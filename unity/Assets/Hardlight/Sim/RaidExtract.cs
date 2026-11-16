@@ -289,6 +289,8 @@ namespace Hardlight.Sim
             return n;
         }
 
+        bool Minors5Full() => Wave5Minors() > HlTune.Wave5Refill && w5Left <= 0;   // more than Wave5Refill left (the queue is waiting on kills)
+
         /// <summary>GDD-D120: room left under the cap now (drops still owed by a group count as taken).</summary>
         public int Wave5Room => Math.Max(0, HlTune.Wave5Cap - Wave5Minors() - w5Left);
 

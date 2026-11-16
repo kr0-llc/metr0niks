@@ -164,8 +164,8 @@ namespace Hardlight.Runtime.Feel
                 // The roster. Sniper: a rising whine for the laser, a sharp ping at the lock, a cracking shot. Tick: a metal clamp on, a clatter off.
                 // Bulwark: a clang on the shield, a shattering break, a rising clank when it returns, a heavy thud for the bash. Boss: an alarm drop at
                 // a new phase, a low roar, a groan rising for the slam tell, a huge boom for the slam, a shimmering chord for the weak point, a long fall.
-                // the laser tone ends where the lock begins: SniperWind - SniperLockAt = 1.15 s (cut early by a cancelled tell)
-                case Sfx.SniperLaser: d = Mix(Sweep(1.15f, 700f, 2300f, 0.26f, false), Tone(1.15f, 90f, 0.2f, 1.5f)); break;
+                // the laser tone ends where the lock begins: SniperWind - SniperLockAt = 1.0 s (1.15 s before GDD-D118's 0.5 s lock; the length now reads the constants) (cut early by a cancelled tell)
+                case Sfx.SniperLaser: d = Mix(Sweep(HlRoster.SniperWind - HlRoster.SniperLockAt, 700f, 2300f, 0.26f, false), Tone(HlRoster.SniperWind - HlRoster.SniperLockAt, 90f, 0.2f, 1.5f)); break;
                 // the lock: a held, flat double tone (2600 + 3300 Hz, square edge) with a hard click, 0.35 s = the lock window; nothing else in the game sustains this high and flat
                 case Sfx.SniperLock: d = Mix(Tone(0.35f, 2600f, 0.5f, 3f, true), Tone(0.35f, 3300f, 0.35f, 3f), NoiseBurst(0.03f, 0.6f, 8000f, 40f)); break;
                 // the ram wind-up: a low growl swelling in pitch over the 0.5 s tell with a metal scrape; the Bulwark's: a slow grinding clank rising over 0.55 s; the dark laser: a short fall
@@ -229,7 +229,7 @@ namespace Hardlight.Runtime.Feel
                 // Warn: a rising tone for the 0.55 s the ring tracks, then a hard two-tone lock (the ring's lock is the last 0.35 s of the 0.9 s tell).
                 // Whoosh: a swelling air rush and a snap. Lob boom: low boom over rubble. Hiss: hydraulic pressure let go. Sting: a low two-note drop.
                 case Sfx.GrabServo: d = Mix(Sweep(0.5f, 380f, 1250f, 0.35f, false), Tone(0.5f, 95f, 0.25f, 1.5f, true), Late(Mix(Thump(0.25f, 70f, 0.9f, 0.8f, 2200f), Metal(0.2f, 420f, 0.5f)), 0.5f)); break;
-                case Sfx.ThrowWarn: d = Mix(Sweep(0.55f, 420f, 1300f, 0.45f, false), Late(Mix(Tone(0.35f, 1500f, 0.5f, 1.2f, true), Tone(0.35f, 1900f, 0.3f, 1.2f), Blip(0f, 2400f)), 0.55f)); break;
+                case Sfx.ThrowWarn: d = Mix(Sweep(HlRoster.ThrowTell - 0.35f, 420f, 1300f, 0.45f, false), Late(Mix(Tone(0.35f, 1500f, 0.5f, 1.2f, true), Tone(0.35f, 1900f, 0.3f, 1.2f), Blip(0f, 2400f)), HlRoster.ThrowTell - 0.35f)); break;   // GDD-D117: the warning lasts the whole tell (a sweep then a 0.35 s chirp; the sweep stretches with ThrowTell)
                 case Sfx.ThrowWhoosh: d = Mix(NoiseBurst(0.5f, 0.8f, 2200f, 3f, true), Sweep(0.3f, 300f, 900f, 0.25f, true), Thump(0.12f, 110f, 0.7f, 0.9f, 2500f)); break;
                 case Sfx.LobBoom: d = Mix(Thump(1.3f, 36f, 1f, 0.9f, 900f), NoiseBurst(1.0f, 0.8f, 1500f, 3f), Grains(0.9f, 0.55f), Metal(0.4f, 260f, 0.35f)); break;
                 case Sfx.GripHiss: d = Mix(NoiseBurst(0.45f, 0.7f, 7000f, 3.5f), Thump(0.1f, 90f, 0.5f, 0.6f, 1500f), Sweep(0.25f, 700f, 200f, 0.2f, true)); break;

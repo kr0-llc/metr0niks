@@ -147,5 +147,19 @@ namespace Hardlight.Tests
             var t = r.SpawnAt(EnemyKind.Tick, false, b.X + 5, b.Z); t.Owner = b.Id;
             Assert.AreEqual(before, Minors(r, b.Id)); Assert.AreEqual(before, r.Wave5Minors());
         }
+
+        // A stall the cap could make: the queue waits for kills, and the straggler rule only ran once the queue was empty, so a wave-5 minor out of every mech's reach
+        // held the whole wave for ever. A mech that stands still in the zone (scripted input, no autopilot): after the cap has held CloseInAfter seconds every living minor is marked.
+        [Test]
+        public void ACapHeldQueue_MarksTheLivingMinorsAfterCloseInAfter_SoNothingCanHoldTheWaveForEver()
+        {
+            var r = BossStage.Activate(BossStage.AtApproach(1, 3, freeze: true));
+            while (r.Tick < r.BossLandAt + (int)((HlTune.Wave5First + 8f) * Hz)) { r.Step(BossStage.Frame(r)); r.Events.Clear(); }
+            Assert.AreEqual(HlTune.Wave5Cap, Minors(r, r.ChargeBossId), "the first group filled the cap");
+            Assert.Greater(r.Queue.Count, 0, "the rest waits");
+            Assert.IsFalse(r.Enemies.Exists(e => e.Alive && e.Marked && e.Id != r.ChargeBossId), "none marked while the wait is young");
+            for (int t = 0; t < (int)((HlTune.CloseInAfter + 2f) * Hz); t++) { r.Step(BossStage.Frame(r)); r.Events.Clear(); }
+            foreach (var e in r.Enemies) if (e.Alive && !e.Trickle && e.Id != r.ChargeBossId && e.Kind != EnemyKind.Boss) Assert.IsTrue(e.Marked, $"{e.Kind} {e.Id} is marked and closes in");
+        }
     }
 }

@@ -607,7 +607,15 @@ namespace Hardlight.Sim
             if (Choosing || Phase == ExtractPhase.Approach) return;   // GDD-D101: wave 5 waits for the activation
             WaveT += dt; Stats.At(0, Wave).Time += dt;
             int alive = 0; foreach (var e in Enemies) if (e.Alive && !e.Trickle) alive++;   // the trickle is not the wave
-            if (Queue.Count > 0 && Wave == Rules.Waves.Length && Phase >= ExtractPhase.Boss) wave5Release(dt);   // GDD-D116, D120: staged lander, then groups under the cap
+            if (Queue.Count > 0 && Wave == Rules.Waves.Length && Phase >= ExtractPhase.Boss)
+            {
+                wave5Release(dt);   // GDD-D116, D120: staged lander, then groups under the cap
+                // GDD-D120: the cap makes the queue wait for kills, and the old straggler rule only ran once the queue was empty. A minor that stays out of reach of every mech would hold the
+                // whole wave (and so the raid) for ever: once the cap has held the queue CloseInAfter seconds, every living minor is marked and closes in (stragglerRecall), as at a wave's tail.
+                if (w5Anchor >= 0 && Minors5Full() && (TailT += dt) >= HlTune.CloseInAfter)
+                    foreach (var e in Enemies) if (e.Alive && !e.Marked && !e.Trickle && e.Id != ChargeBossId && e.Kind != EnemyKind.Boss) { e.Marked = true; Emit(HlEv.Marked, e.Id, 0, e.X, e.Y, e.Z); }
+                if (!Minors5Full()) TailT = 0;
+            }
             else if (Queue.Count > 0)
             {
                 if ((SpawnT -= dt) <= 0)
