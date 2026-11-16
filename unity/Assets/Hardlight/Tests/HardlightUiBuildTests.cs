@@ -392,7 +392,7 @@ namespace Hardlight.Tests
             var rep = ReportScreen.Create(g); rep.Show(true);
             typeof(HlGame).GetProperty("LastReport").SetValue(g, snap);
             rep.Open(r);
-            StringAssert.StartsWith("DONE", rep.Stamp.text);
+            StringAssert.StartsWith("+", rep.Shown.Single(l => l.label.StartsWith("Contract")).value, "the receipt's contract line, from the snapshot (UI S4)");
         }
 
         [Test]
@@ -403,29 +403,6 @@ namespace Hardlight.Tests
             var rep = ReportScreen.Create(g); rep.Show(true); rep.Open(r);
             var page = rep.GetComponentsInChildren<Button>(true).First(b => b.name == "Page");
             Assert.AreEqual(Navigation.Mode.None, page.navigation.mode);
-        }
-
-        [Test]
-        public void TheReport_StampsDoneWithThePay_OrFailed()
-        {
-            Assert.AreEqual("DONE +18", ReportScreen.StampText(true, 18));
-            Assert.AreEqual("DONE", ReportScreen.StampText(true, 0));
-            Assert.AreEqual("FAILED", ReportScreen.StampText(false, 0));
-        }
-
-        [Test]
-        public void TheReport_ShowsOneBestMoment()
-        {
-            var w = new WaveStats { BestCombo = 6, Perfect = 15, KillsWalker = 29, Spans = 2 };
-            Assert.AreEqual("BEST: COMBO x6", ReportScreen.BestMoment(w).head);
-            w.BestCombo = 1; Assert.AreEqual("BEST: 2 SPANS DROPPED", ReportScreen.BestMoment(w).head);
-        }
-
-        [Test]
-        public void TheReport_ListsAtMostThreePartsToBuy()
-        {
-            var l = ReportScreen.BuyNow(new List<(string, int)> { ("a", 10), ("b", 90), ("c", 40), ("d", 70) });
-            Assert.AreEqual(3, l.Count); Assert.AreEqual("b", l[0].name);
         }
 
         [Test]

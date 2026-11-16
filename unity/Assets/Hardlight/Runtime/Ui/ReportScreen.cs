@@ -8,24 +8,35 @@ using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Ui
 {
-    // The report (ASSET-061 r1-a, kept simple: kr0 2026-11-16 "keep this screen simple", "in multiplayer it should work too", "save code ...
-    // a clickable button"): one page. EXTRACTED / MECH DESTROYED / CLIMB COMPLETE with the bank counting up (display only: the bank is
-    // already written), a contract stamp (DONE +N or FAILED), one best moment, the salvage crate and what was left on the floor, up to
-    // three parts the bank can buy now, a SAVE CODE button and TO THE GARAGE (Enter). Co-op: this pilot's numbers (LocalSlot, from the
-    // end snapshot) and one line per partner. The wave table and the seed line are gone from the screen (their helpers stay for tests).
+    // The report (UI S4, kr0's 11-16 canon ASSET-061 report-receipt-v1 and report-destroyed-v1). Extracted and CLIMB COMPLETE are one
+    // receipt over the dimmed street: the title, KREW GARAGE · UNDER THE VIADUCT, the raid's scrap line by line from its sources (GDD
+    // Economy: kills, spans dropped, the contract, revives paid), what was left on the floor and the salvage crate, a dashed rule, BANKED
+    // with a gear and the count-up, and a cyan PAID stamp; a torn zigzag foot. BACK TO THE GARAGE (Enter) and SAVE CODE under it. A death is
+    // the destroyed card: a State red MECH DESTROYED stamp, what was lost, what was kept, how far the climb got, and NEW CLIMB; no count-up
+    // and no code. Co-op: my receipt (LocalSlot, from the end snapshot) and one line per partner under it. Every word is in PlayerWords.
     public sealed class ReportScreen : MonoBehaviour
     {
-        HlGame game; Text title, sub, bank, stamp, stampLine, best, bestLine, salvage, partner, codeText, buyHead; Button cont;
-        RectTransform stampBox; readonly Text[] buyName = new Text[MaxBuy], buyPrice = new Text[MaxBuy]; readonly GameObject[] buyCard = new GameObject[MaxBuy];
+        HlGame game; Text title, bank, stamp, partner, codeText, lost, kept, reached; Button cont, newClimb;
+        RectTransform stampBox, receipt, destroyed, destroyedStamp;
+        readonly Text[] lineLabel = new Text[MaxLines], lineValue = new Text[MaxLines]; readonly GameObject[] lineRow = new GameObject[MaxLines];
         public Button SaveCode { get; private set; }
         public Text Stamp => stamp;
         public Text Partner => partner;
-        public RectTransform StampBox => stampBox;     // the juicer slams this
+        public RectTransform StampBox => stampBox;                 // the juicer slams this (the PAID stamp)
+        public RectTransform ReceiptCard => receipt;               // the juicer feeds it down from the top
+        public RectTransform DestroyedCard => destroyed;           // the destroyed card
+        public RectTransform DestroyedStamp => destroyedStamp;     // the juicer slams this (MECH DESTROYED)
+        public Text BankText => bank;                              // the count-up (the juicer pops it as it lands)
+        public Button NewClimbButton => newClimb;
+        public Button ContinueButton => cont;
+        public bool ShowsReceipt => receipt.gameObject.activeSelf;
         float t; int from, to; bool counting;
-        public GameObject Default => cont.gameObject;
+        public GameObject Default => destroyed.gameObject.activeSelf ? newClimb.gameObject : cont.gameObject;
         public const float CountTime = 3.5f;
-        public const int MaxBuy = 3;
+        public const int MaxLines = 6;
         public int ShownBank { get; private set; }
+        /// The lines on screen, label and value (tests read them).
+        public List<(string label, string value)> Shown { get; } = new List<(string, string)>();
 
         public static ReportScreen Create(HlGame g)
         {
@@ -34,47 +45,54 @@ namespace Hardlight.Runtime.Ui
         }
 
         static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
+        public static readonly Color ReceiptPaper = PInk.Hex("fdfbf4"), SubInk = PInk.Hex("7a6f9a"), PaidCyan = PInk.Hex("1a8fa0");
+        const float RW = 620f, RH = 760f, LineTop = 172f, LineStep = 50f;
 
         void Build()
         {
             var root = HlUi.Node(transform, "Report");
-            var page = HlUi.Img(root, "Page", null, PInk.Hex("f1e8d6"), Vector2.zero, new Vector2(4000, 3000), Mid);
+            var page = HlUi.Img(root, "Page", null, new Color(0.04f, 0.03f, 0.1f, 0.62f), Vector2.zero, new Vector2(4000, 3000), Mid);   // the street, dimmed
             page.raycastTarget = true;
             { var skip = page.gameObject.AddComponent<Button>(); skip.onClick.AddListener(Skip); skip.navigation = new Navigation { mode = Navigation.Mode.None }; skip.transition = Selectable.Transition.None; }   // a click on the page skips the count; never a focus target
-            // the bank
-            var head = HlUi.Img(root, "Bank", HlUi.Panel, HlUi.Paper, new Vector2(-560, 225), new Vector2(700, 540), Mid).rectTransform;
-            title = HlUi.Label(head, "", 96, PInk.Cyan, new Vector2(0, 180), new Vector2(660, 120), TextAnchor.MiddleCenter, true, 4f);
-            bank = HlUi.Label(head, "", 120, HlUi.Ink0, new Vector2(0, 20), new Vector2(660, 150), TextAnchor.MiddleCenter, true);
-            sub = HlUi.Label(head, "", 32, HlUi.Ink0, new Vector2(0, -160), new Vector2(640, 150), TextAnchor.UpperCenter);
-            // the best moment
-            var bm = HlUi.Img(root, "Best", HlUi.Panel, HlUi.Paper, new Vector2(400, 360), new Vector2(1000, 270), Mid).rectTransform;
-            best = HlUi.Label(bm, "", 72, HlUi.Ink0, new Vector2(0, 50), new Vector2(920, 90), TextAnchor.MiddleLeft, true);
-            bestLine = HlUi.Label(bm, "", 34, HlUi.Ink0, new Vector2(0, -50), new Vector2(920, 100), TextAnchor.UpperLeft);
-            // the contract stamp
-            var st = HlUi.Img(root, "Contract", HlUi.Panel, HlUi.Paper, new Vector2(150, 70), new Vector2(500, 270), Mid).rectTransform;
-            stampBox = HlUi.Img(st, "Stamp", HlUi.Border, HlUi.Done, new Vector2(0, 30), new Vector2(400, 130), Mid).rectTransform;
-            stampBox.localRotation = Quaternion.Euler(0, 0, 5f);
-            stamp = HlUi.Label(stampBox, "", 80, HlUi.Done, Vector2.zero, new Vector2(390, 120), TextAnchor.MiddleCenter, true);
-            stampLine = HlUi.Label(st, "", 30, HlUi.Ink0, new Vector2(0, -95), new Vector2(460, 60));
-            // the salvage
-            var sv = HlUi.Img(root, "Salvage", HlUi.Panel, HlUi.Paper, new Vector2(650, 70), new Vector2(500, 270), Mid).rectTransform;
-            HlUi.Label(sv, "SALVAGE", 40, HlUi.Ink0, new Vector2(0, 92), new Vector2(440, 56), TextAnchor.MiddleLeft, true);
-            salvage = HlUi.Label(sv, "", 30, HlUi.Ink0, new Vector2(0, -20), new Vector2(440, 160), TextAnchor.UpperLeft);
-            // you can buy now
-            buyHead = HlUi.Label(root, "YOU CAN BUY NOW", 52, HlUi.Ink0, new Vector2(-610, -150), new Vector2(700, 70), TextAnchor.MiddleLeft, true);
-            for (int i = 0; i < MaxBuy; i++)
+
+            // the receipt
+            receipt = HlUi.Img(root, "Receipt", null, ReceiptPaper, new Vector2(0, 120), new Vector2(RW, RH), Mid).rectTransform;
+            receipt.localRotation = Quaternion.Euler(0, 0, -0.8f);
+            HlUi.Strip(receipt, "Foot", HlUi.Zigzag, ReceiptPaper, new Vector2(0, -RH / 2 - 11), new Vector2(RW, 22), Mid);
+            title = HlUi.Label(receipt, "", 76, HlUi.Ink0, new Vector2(0, 318), new Vector2(RW - 40, 90), TextAnchor.MiddleCenter, true);
+            HlUi.Label(receipt, PlayerWords.ReceiptFrom, 26, SubInk, new Vector2(0, 262), new Vector2(RW - 40, 34));
+            HlUi.Strip(receipt, "Rule", HlUi.Dashes, HlUi.Ink0, new Vector2(0, 228), new Vector2(RW - 70, 4), Mid);
+            for (int i = 0; i < MaxLines; i++)
             {
-                var c = HlUi.Img(root, "Buy" + i, HlUi.Panel, HlUi.Paper, new Vector2(-780 + i * 290, -290), new Vector2(270, 190), Mid).rectTransform;
-                buyName[i] = HlUi.Label(c, "", 30, HlUi.Ink0, new Vector2(0, 30), new Vector2(240, 100), TextAnchor.MiddleCenter);
-                buyPrice[i] = HlUi.Label(c, "", 48, PInk.Pink, new Vector2(0, -55), new Vector2(240, 60), TextAnchor.MiddleCenter, true);
-                buyCard[i] = c.gameObject;
+                var row = HlUi.Node(receipt, "Line" + i); row.anchorMin = row.anchorMax = row.pivot = Mid; row.sizeDelta = new Vector2(RW - 70, 44); row.anchoredPosition = new Vector2(0, LineTop - i * LineStep);
+                HlUi.Strip(row, "Leader", HlUi.Dots, PInk.Hex("9a94b0"), new Vector2(0, -12), new Vector2(RW - 70, 4), Mid);
+                lineLabel[i] = HlUi.Label(row, "", 32, HlUi.Ink0, new Vector2(-60, 0), new Vector2(RW - 190, 44), TextAnchor.MiddleLeft);
+                lineValue[i] = HlUi.Label(row, "", 32, HlUi.Ink0, new Vector2((RW - 70) / 2 - 90, 0), new Vector2(180, 44), TextAnchor.MiddleRight);
+                lineRow[i] = row.gameObject;
             }
-            partner = HlUi.Label(root, "", 32, HlUi.Ink0, new Vector2(-480, -462), new Vector2(900, 80), TextAnchor.MiddleLeft);
-            // the save code and the way on
-            var code = HlUi.Img(root, "Code", HlUi.Panel, HlUi.Dark, new Vector2(500, -190), new Vector2(820, 120), Mid).rectTransform;
-            SaveCode = HlUi.Button(code, "SAVE CODE", new Vector2(-220, 0), new Vector2(320, 76), PInk.Pink, CopyCode, 40);
-            codeText = HlUi.Label(code, "", 26, PInk.Cyan, new Vector2(170, 0), new Vector2(420, 90), TextAnchor.MiddleLeft);
-            cont = HlUi.Button(root, "TO THE GARAGE", new Vector2(500, -380), new Vector2(820, 130), PInk.Pink, Continue, 64);
+            HlUi.Strip(receipt, "Rule2", HlUi.Dashes, HlUi.Ink0, new Vector2(0, LineTop - MaxLines * LineStep + 6), new Vector2(RW - 70, 4), Mid);
+            var bk = HlUi.Node(receipt, "Bank"); bk.anchorMin = bk.anchorMax = bk.pivot = Mid; bk.sizeDelta = new Vector2(RW - 70, 90); bk.anchoredPosition = new Vector2(0, -190);
+            HlUi.Label(bk, PlayerWords.Banked, 64, HlUi.Ink0, new Vector2(-110, 0), new Vector2(330, 90), TextAnchor.MiddleLeft, true);
+            HlUi.Img(bk, "Gear", HlUi.Gear, HlUi.Ink0, new Vector2(70, 0), new Vector2(54, 54), Mid);
+            bank = HlUi.Label(bk, "", 72, HlUi.Ink0, new Vector2(185, 0), new Vector2(180, 90), TextAnchor.MiddleRight, true);
+            stampBox = HlUi.Img(receipt, "Stamp", HlUi.Border, PaidCyan, new Vector2(0, -300), new Vector2(240, 96), Mid).rectTransform;
+            stampBox.localRotation = Quaternion.Euler(0, 0, 6f);
+            stamp = HlUi.Label(stampBox, PlayerWords.Paid, 64, PaidCyan, Vector2.zero, new Vector2(230, 90), TextAnchor.MiddleCenter, true);
+
+            partner = HlUi.Label(root, "", 28, HlUi.Paper, new Vector2(0, -322), new Vector2(1000, 70), TextAnchor.MiddleCenter, false, 1.5f);
+            cont = HlUi.Button(root, PlayerWords.BackToGarage, new Vector2(-40, -432), new Vector2(560, 100), PInk.Pink, Continue, 52);
+            SaveCode = HlUi.Button(root, PlayerWords.SaveCodeCaps, new Vector2(440, -432), new Vector2(300, 80), HlUi.Dark, CopyCode, 36);
+            codeText = HlUi.Label(root, "", 24, PInk.Cyan, new Vector2(440, -494), new Vector2(420, 32), TextAnchor.MiddleCenter);
+
+            // the destroyed card
+            destroyed = HlUi.Img(root, "Destroyed", HlUi.Panel, PInk.Hex("faf5ea"), new Vector2(0, 20), new Vector2(1000, 740), Mid).rectTransform;
+            destroyedStamp = HlUi.Img(destroyed, "DestroyedStamp", HlUi.Border, Feel.HlPalette.GovRed, new Vector2(0, 230), new Vector2(720, 160), Mid).rectTransform;
+            destroyedStamp.localRotation = Quaternion.Euler(0, 0, -3f);
+            HlUi.Label(destroyedStamp, PlayerWords.MechDestroyed, 104, Feel.HlPalette.GovRed, Vector2.zero, new Vector2(700, 150), TextAnchor.MiddleCenter, true);
+            lost = HlUi.Label(destroyed, "", 34, HlUi.Ink0, new Vector2(0, 70), new Vector2(920, 90));
+            kept = HlUi.Label(destroyed, "", 34, HlUi.Ink0, new Vector2(0, -10), new Vector2(920, 50));
+            reached = HlUi.Label(destroyed, "", 46, HlUi.Ink0, new Vector2(0, -80), new Vector2(920, 60), TextAnchor.MiddleCenter, true);
+            newClimb = HlUi.Button(destroyed, PlayerWords.NewClimb, new Vector2(0, -250), new Vector2(600, 100), PInk.Pink, Continue, 56);
         }
 
         public void Show(bool on) { gameObject.SetActive(on); }
@@ -85,69 +103,72 @@ namespace Hardlight.Runtime.Ui
         {
             var g = game; var s = g.Campaign.Save;
             bool died = g.LastWasDeath;
-            title.text = died ? "MECH DESTROYED" : g.LastClimbComplete ? "CLIMB COMPLETE" : "EXTRACTED";
-            title.color = died ? PInk.Pink : PInk.Cyan;
-            sub.text = SubLine(died, g.LastClimbComplete, g.LevelBefore, g.LevelAfter);
-            from = g.BankBefore; to = s.Bank; t = 0; counting = !died && to != from; ShownBank = counting ? from : to;
-            bank.text = $"BANK {ShownBank}";
-            codeText.text = ""; HlUi.SetText(SaveCode, "SAVE CODE");
             var snap = g.LastReport ?? Snapshot(r, g.LocalSlot);   // taken when the raid ended (round 2): my numbers in co-op, never P1's after a teardown
-            var tot = snap.Total;
-            var pl = g.LastPlan;
-            stampBox.gameObject.SetActive(pl != null);
-            if (pl != null)
+            if (snap.ContractName == null && g.LastPlan != null) snap.ContractName = LevelPlan.Name(g.LastPlan.Contract);
+            receipt.gameObject.SetActive(!died); destroyed.gameObject.SetActive(died);
+            cont.gameObject.SetActive(!died); SaveCode.gameObject.SetActive(!died); codeText.gameObject.SetActive(!died);
+            codeText.text = ""; HlUi.SetText(SaveCode, PlayerWords.SaveCodeCaps);
+            Shown.Clear();
+            if (died)
             {
-                int goal = snap.ContractGoal > 0 ? snap.ContractGoal : LevelPlan.Goal(r.Rules, pl.Contract);   // from the end snapshot (round 2), the rules the raid ran on
-                stamp.text = StampText(snap.ContractDone, tot.ScrapContract);
-                var col = snap.ContractDone ? HlUi.Done : PInk.Pink; stamp.color = col; stampBox.GetComponent<Image>().color = col;
-                stampLine.text = $"{LevelPlan.Name(pl.Contract)} · {LevelPlan.Progress(pl.Contract, snap.ContractProgress, goal)}";
+                var d = DestroyedLines(snap, g.LevelBefore, snap.Wave, s.Bank, g.LevelAfter);
+                lost.text = d.lost; kept.text = d.kept; reached.text = d.reached;
+                counting = false; from = to = s.Bank; ShownBank = to;
             }
-            else stampLine.text = "No contract";
-            var (head, line) = BestMoment(tot);
-            best.text = head; bestLine.text = line;
-            string sal = SalvageLines(died ? 0 : g.LastCrateItem, !died && g.LastCrateLeft).TrimStart('\n');
-            string lost = HlGame.CubesLostLine(died ? 0 : g.LastCubesLost);
-            salvage.text = (sal.Length > 0 ? sal : "No crate this raid") + (lost != null ? "\n" + lost : "");
-            var buy = new List<(string, int)>();
-            foreach (var p in Parts.All) if (!g.Campaign.Owns(p.Id) && Parts.Price(p, g.Campaign.Rules) is var price && price > 0 && price <= s.Bank) buy.Add((p.Name, price));
-            var shown = BuyNow(buy);
-            buyHead.gameObject.SetActive(shown.Count > 0);
-            for (int i = 0; i < MaxBuy; i++)
+            else
             {
-                buyCard[i].SetActive(i < shown.Count);
-                if (i < shown.Count) { buyName[i].text = shown[i].name; buyPrice[i].text = shown[i].price.ToString(); }
+                title.text = g.LastClimbComplete ? PlayerWords.ClimbComplete : PlayerWords.Extracted;
+                from = g.BankBefore; to = s.Bank; t = 0; counting = to != from; ShownBank = counting ? from : to;
+                bank.text = ShownBank.ToString();
+                var rc = Receipt(snap, to - from, g.LastCubesLost, g.LastCrateItem);
+                for (int i = 0; i < MaxLines; i++)
+                {
+                    bool on = i < rc.Lines.Count; lineRow[i].SetActive(on);
+                    if (!on) continue;
+                    lineLabel[i].text = rc.Lines[i].Label; lineValue[i].text = rc.Lines[i].Value;
+                    lineValue[i].color = rc.Lines[i].Signed < 0 || rc.Lines[i].Value == PlayerWords.Failed ? PInk.Pink : HlUi.Ink0;
+                    Shown.Add((rc.Lines[i].Label, rc.Lines[i].Value));
+                }
             }
             var sb = new StringBuilder();
             if (snap.Partners != null) foreach (var p in snap.Partners) sb.Append(sb.Length > 0 ? "\n" : "").Append(PartnerLine(p, g.PilotLabel(p.Slot)));
             partner.text = sb.ToString();
         }
 
-        public static string SubLine(bool died, bool climbComplete, int before, int after)
-            => died ? (before == after ? $"Back at level {after}. The raid's scrap is gone; parts and the bank stay." : $"Climb lost: {before} to {after}. The raid's scrap is gone; parts and the bank stay.")
-             : climbComplete ? "Level 5 cleared: the climb starts again at level 1, keeping everything."
-             : $"Banked · {DropSplash.DistrictName(before)} cleared · next: {DropSplash.DistrictName(after)}";
+        // ---- the receipt (pure)
 
-        /// The contract stamp: "DONE +N" (N is what this pilot was paid, if anything) or "FAILED".
-        public static string StampText(bool done, int paid) => done ? (paid > 0 ? $"DONE +{paid}" : "DONE") : "FAILED";
+        /// One receipt line: Signed is what it adds to BANKED (0 for a line that is not scrap: the floor, the crate).
+        public struct Line { public string Label, Value; public int Signed; public bool Summed; }
+        public sealed class ReceiptData { public List<Line> Lines = new List<Line>(); public int Total; }
 
-        /// One best moment: a big combo, else spans dropped, else a run of Perfect hits, else the kills; the line under it gives the rest.
-        public static (string head, string line) BestMoment(WaveStats tot)
+        /// The receipt from the end snapshot (GDD Economy, scrap sources): Kills ×n (+ScrapKills, the Uplink trail's cubes too), Spans dropped ×n
+        /// (+ScrapCollapse, only when a span fell), Contract: name +N or FAILED (only with a contract), Revives −N (co-op, only when this pilot
+        /// paid), Left on the floor N LOST (only when cubes stayed; never subtracted: they were never carried, GDD-D101), Salvage crate: item
+        /// KEPT (only with a crate). At most six lines; Total is what the bank moved (bankDelta), which the summed lines add up to.
+        public static ReceiptData Receipt(Snap s, int bankDelta, int cubesLost, int crate)
         {
-            string head = tot.BestCombo >= 4 ? $"BEST: COMBO x{tot.BestCombo}"
-                        : tot.Spans > 0 ? $"BEST: {tot.Spans} SPAN{(tot.Spans == 1 ? "" : "S")} DROPPED"
-                        : tot.Perfect >= 5 ? $"BEST: {tot.Perfect} PERFECT"
-                        : $"{tot.Kills} KILLS";
-            string line = $"{tot.Perfect} Perfect · {tot.Kills} kills" + (tot.Spans > 0 ? $" · {tot.Spans} spans dropped" : "") + (tot.BestCombo > 1 ? $" · best combo x{tot.BestCombo}" : "");
-            return (head, line);
+            var r = new ReceiptData { Total = bankDelta };
+            var w = s.Total ?? new WaveStats();
+            r.Lines.Add(new Line { Label = PlayerWords.KillsLine(w.Kills), Value = w.ScrapKills.ToString(), Signed = w.ScrapKills, Summed = true });
+            if (w.Spans > 0 || w.ScrapCollapse > 0) r.Lines.Add(new Line { Label = PlayerWords.SpansLine(w.Spans), Value = w.ScrapCollapse.ToString(), Signed = w.ScrapCollapse, Summed = true });
+            if (s.ContractName != null)
+                r.Lines.Add(new Line { Label = PlayerWords.ContractLine(s.ContractName), Value = s.ContractDone ? "+" + w.ScrapContract : PlayerWords.Failed, Signed = w.ScrapContract, Summed = true });
+            if (w.ReviveSpent > 0) r.Lines.Add(new Line { Label = PlayerWords.RevivesLine(w.Revives), Value = "−" + w.ReviveSpent, Signed = -w.ReviveSpent, Summed = true });
+            if (cubesLost > 0) r.Lines.Add(new Line { Label = PlayerWords.FloorLine, Value = $"{cubesLost} {PlayerWords.Lost}" });
+            if (crate != 0) r.Lines.Add(new Line { Label = PlayerWords.CrateLine(ItemInfo.ItemName(crate)), Value = PlayerWords.Kept });
+            if (r.Lines.Count > MaxLines) r.Lines.RemoveRange(MaxLines, r.Lines.Count - MaxLines);
+            return r;
         }
 
-        /// Up to three parts the bank can buy now, dearest first (the ones worth coming back for).
-        public static List<(string name, int price)> BuyNow(List<(string name, int price)> affordable)
+        /// The sum of the scrap lines (a receipt adds up: tests hold it to BANKED).
+        public static int Sum(ReceiptData r) { int n = 0; foreach (var l in r.Lines) if (l.Summed) n += l.Signed; return n; }
+
+        /// The destroyed card's three lines (ASSET-061 c, said plainly): LOST (the raid's scrap and the crate item, the climb back to resetTo),
+        /// KEPT (every part, upgrade and the bank), and how far the climb got (LEVEL, the GDD's word; canon said RAID).
+        public static (string lost, string kept, string reached) DestroyedLines(Snap s, int level, int wave, int bank, int resetTo = 1)
         {
-            var l = new List<(string name, int price)>(affordable);
-            l.Sort((a, b) => b.price.CompareTo(a.price));
-            if (l.Count > MaxBuy) l.RemoveRange(MaxBuy, l.Count - MaxBuy);
-            return l;
+            string lost = PlayerWords.DestroyedLost(Mathf.Max(0, s.Carried), Mathf.Max(1, resetTo), s.CrateItem != 0 ? ItemInfo.ItemName(s.CrateItem) : null);
+            return (lost, PlayerWords.DestroyedKept(bank), PlayerWords.DestroyedReached(Mathf.Max(1, level), Mathf.Max(1, wave)));
         }
 
         /// A partner's line in co-op: their colour and name, made it out, went down or still in the raid (I left), and the scrap they carried.
@@ -158,7 +179,12 @@ namespace Hardlight.Runtime.Ui
 
         /// The report's numbers for one pilot, copied out of the raid (Total is a fresh record, Rows a fresh list).
         public struct PartnerRow { public int Slot; public bool Down, Extracted; public int Scrap; }
-        public sealed class Snap { public int Slot; public WaveStats Total; public System.Collections.Generic.List<WaveRow> Rows; public List<PartnerRow> Partners = new List<PartnerRow>(); public bool ContractDone; public int ContractProgress, ContractGoal; }
+        public sealed class Snap
+        {
+            public int Slot; public WaveStats Total; public List<WaveRow> Rows; public List<PartnerRow> Partners = new List<PartnerRow>();
+            public bool ContractDone; public int ContractProgress, ContractGoal;
+            public int Wave, Carried, CrateItem; public string ContractName;   // UI S4: the wave reached, the scrap this pilot carried and its crate item (the destroyed card), the contract's name (the receipt)
+        }
 
         /// The end snapshot with the partners (co-op): this pilot's numbers at `slot` and one row for every other mech.
         public static Snap Snapshot(Raid r, int slot)
@@ -166,6 +192,8 @@ namespace Hardlight.Runtime.Ui
             var s = Snapshot(r != null ? r.Stats : null, slot);
             if (r == null) return s;
             s.ContractDone = r.ContractDone; s.ContractProgress = r.ContractProgress; s.ContractGoal = r.ContractGoal;
+            s.Wave = r.Wave; s.ContractName = r.Plan != null ? LevelPlan.Name(r.Plan.Contract) : null;
+            if (s.Slot < r.Mechs.Count) { s.Carried = r.Mechs[s.Slot].Scrap; s.CrateItem = r.Mechs[s.Slot].CrateItem; }
             bool out_ = r.State == RaidState.Extracted;   // the team extracted (an abandon leaves the partner still fighting)
             for (int i = 0; i < r.Mechs.Count; i++) if (i != s.Slot) s.Partners.Add(new PartnerRow { Slot = i, Down = r.Mechs[i].Dead, Extracted = out_ && !r.Mechs[i].Dead, Scrap = r.Mechs[i].Scrap });
             return s;
@@ -179,9 +207,9 @@ namespace Hardlight.Runtime.Ui
         /// The report's wave rows for one pilot (U1). The sim keeps the wave clock on player 0 only (Raid.updateWave), so every pilot's TIME
         /// comes from there; kills, damage, Perfect and scrap are the pilot's own. A wave that never ran (a dev jump or a scenario that starts
         /// at wave 5 back-fills empty records: the "0 for waves 1 to 4" capture) has no row: no time and nothing done in it.
-        public static System.Collections.Generic.List<WaveRow> WaveRows(RaidStats stats, int slot)
+        public static List<WaveRow> WaveRows(RaidStats stats, int slot)
         {
-            var rows = new System.Collections.Generic.List<WaveRow>();
+            var rows = new List<WaveRow>();
             if (stats == null || stats.Players.Length == 0) return rows;
             slot = Mathf.Clamp(slot, 0, stats.Players.Length - 1);
             var mine = stats.Players[slot]; var clock = stats.Players[0];
@@ -200,7 +228,7 @@ namespace Hardlight.Runtime.Ui
 
         // The salvage crate in the report (GDD-D88): the item carried out (kept in the garage, marked New) and a crate left on the street.
         /// The highlights block: kills, combo, Perfect, chunks, spans and pods, then the salvage crate lines, then what was left on the floor
-        /// at the extract (GDD-D101: floor cubes are lost), when anything was.
+        /// at the extract (GDD-D101: floor cubes are lost), when anything was. (Off the screen since S4; kept for its tests.)
         public static string Highlights(WaveStats tot, int crateItem, bool crateLeft, int cubesLost)
         {
             string lost = HlGame.CubesLostLine(cubesLost);
@@ -223,7 +251,7 @@ namespace Hardlight.Runtime.Ui
         public const int MaxAffordNames = 4;
 
         // "Affordable now: a, b, c, d and 3 more": short enough to stay on two lines above the Back button.
-        public static string AffordLine(System.Collections.Generic.IReadOnlyList<string> names)
+        public static string AffordLine(IReadOnlyList<string> names)
         {
             if (names.Count == 0) return "";
             var sb = new StringBuilder("Affordable now: ");
@@ -239,10 +267,12 @@ namespace Hardlight.Runtime.Ui
             t += Time.unscaledDeltaTime;
             ShownBank = (int)Mathf.Lerp(from, to, Mathf.SmoothStep(0, 1, t / CountTime));
             if (t >= CountTime) { counting = false; ShownBank = to; }
-            bank.text = $"BANK {ShownBank}";
+            bank.text = ShownBank.ToString();
         }
 
-        public void Skip() { if (counting) { counting = false; ShownBank = to; bank.text = $"BANK {ShownBank}"; } }
-        void Continue() { Skip(); game.ShowGarage(); }
+        public void Skip() { if (counting) { counting = false; ShownBank = to; bank.text = ShownBank.ToString(); } }
+        /// Where BACK TO THE GARAGE and NEW CLIMB go: the garage (a death already put the climb back to level 1); tests swap it.
+        public System.Action Leave;
+        void Continue() { Skip(); if (Leave != null) Leave(); else game.ShowGarage(); }
     }
 }

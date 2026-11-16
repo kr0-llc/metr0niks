@@ -17,6 +17,45 @@ namespace Hardlight.Runtime.Ui
         public static Sprite Fill => fill ??= InkUiArt.Fill();
         public static Sprite Ring => ring ??= InkUiArt.Ring(7f, 0, 4f);
         public static readonly Color Paper = PInk.Hex("fbf6ea"), Dark = PInk.Hex("2c2a3e"), Ink0 = PInk.Ink0;
+        static Sprite zigzag, dashes, dots, hatch, gear;
+        /// The receipt's torn foot (UI S4, canon report-receipt-v1): white teeth pointing down, tinted by the Image; tile it across.
+        public static Sprite Zigzag => zigzag ??= MakeSprite("zigzag", 32, 16, (x, y) => y >= 1f - 2f * Mathf.Abs(x - 0.5f) ? 1f : 0f, true);
+        /// A dashed rule (white, tiled): the receipt's two rules.
+        public static Sprite Dashes => dashes ??= MakeSprite("dashes", 16, 4, (x, y) => x < 0.6f ? 1f : 0f, true);
+        /// A dotted leader (white, tiled): between a receipt line's words and its number.
+        public static Sprite Dots => dots ??= MakeSprite("dots", 8, 4, (x, y) => x < 0.4f && y > 0.25f && y < 0.75f ? 1f : 0f, true);
+        /// The hatched card (garage shelf): a part with no card art yet; grey diagonal stripes on white.
+        public static Sprite Hatch => hatch ??= MakeSprite("hatch", 32, 32, (x, y) => ((x + y) * 4f % 1f) < 0.4f ? 0.82f : 1f, true, true);
+        /// The scrap gear (the shout font has no ⚙): a white cog, tinted by the Image.
+        public static Sprite Gear => gear ??= MakeSprite("gear", 64, 64, (x, y) =>
+        {
+            float dx = x - 0.5f, dy = y - 0.5f, r = Mathf.Sqrt(dx * dx + dy * dy), a = Mathf.Atan2(dy, dx);
+            float rim = Mathf.Cos(a * 8f) > 0.2f ? 0.48f : 0.38f;
+            return r < rim && r > 0.15f ? 1f : 0f;
+        }, false);
+
+        /// A small code-made sprite: f(x, y) in 0..1 gives the white level (0 = clear); grey keeps alpha 1 and darkens instead.
+        static Sprite MakeSprite(string name, int w, int h, Func<float, float, float> f, bool repeat, bool grey = false)
+        {
+            var px = new Color32[w * h];
+            for (int j = 0; j < h; j++)
+                for (int i = 0; i < w; i++)
+                {
+                    float v = f((i + 0.5f) / w, (j + 0.5f) / h);
+                    px[j * w + i] = grey ? new Color32((byte)(255 * v), (byte)(255 * v), (byte)(255 * v), 255) : new Color32(255, 255, 255, (byte)(255 * v));
+                }
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = name, wrapMode = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            tex.SetPixels32(px); tex.Apply(false, false);
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+        }
+
+        /// A tiled strip (a rule, a leader, the torn foot): the sprite repeats along the width.
+        public static Image Strip(Transform parent, string name, Sprite s, Color c, Vector2 pos, Vector2 size, Vector2 anchor)
+        {
+            var img = Img(parent, name, s, c, pos, size, anchor);
+            img.type = Image.Type.Tiled; img.pixelsPerUnitMultiplier = 100f / Mathf.Max(1f, size.y) * s.rect.height / 100f;
+            return img;
+        }
         public static readonly Color Better = PInk.Cyan, Worse = PInk.Pink, Rare = PInk.Hex("5fb7ff"), Epic = PInk.Hex("c58bff");
 
         public static Canvas Canvas(string name, int order)

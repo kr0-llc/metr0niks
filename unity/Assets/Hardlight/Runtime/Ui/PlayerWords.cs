@@ -42,5 +42,25 @@ namespace Hardlight.Runtime.Ui
         public static string MapHint(int slots) => $"<b>TAB</b> CLOSE  ·  <b>{CastKeyRow(slots)}</b> CAST  ·  <b>WHEEL</b> ZOOM";
         /// The in-map nudge.
         public static string CastNudge(int slots) => $"{CastKeys(slots)} cast a power at the map cursor";
+
+        // ==== UI S4 (kr0's 11-16 canon): every new player string sits here so a wording fix is one edit.
+
+        // ---- the report: the receipt (ASSET-061 a-receipt) and the destroyed card (ASSET-061 c)
+        public const string Extracted = "EXTRACTED", ClimbComplete = "CLIMB COMPLETE", MechDestroyed = "MECH DESTROYED";
+        /// The receipt's sub line: the garage under the viaduct (LORE-D7: never "Chop Shop"; place.garage).
+        public const string ReceiptFrom = "KREW GARAGE · UNDER THE VIADUCT";
+        public const string Banked = "BANKED", Paid = "PAID", Failed = "FAILED", Lost = "LOST", Kept = "KEPT";
+        public const string BackToGarage = "BACK TO THE GARAGE", NewClimb = "NEW CLIMB";
+        public static string KillsLine(int n) => $"Kills ×{n}";
+        public static string SpansLine(int n) => $"Spans dropped ×{n}";
+        public static string ContractLine(string name) => $"Contract: {name}";
+        public static string RevivesLine(int n) => n == 1 ? "Revive" : $"Revives ×{n}";
+        public const string FloorLine = "Left on the floor";
+        public static string CrateLine(string item) => $"Salvage crate: {item}";
+        /// NC-4: the crate item is named on the LOST line itself.
+        public static string DestroyedLost(int scrap, int resetTo, string crateItem = null) => $"<b>LOST:</b> {scrap} raid scrap" + (crateItem != null ? $" and the salvage crate's {crateItem}" : "") + $" · the climb goes back to level {resetTo}";
+        /// NC-4: what stays is said whole: owned parts, upgrades and unlocks, the bank.
+        public static string DestroyedKept(int bank) => $"<b>KEPT:</b> every part you owned, every upgrade and unlock, {bank} banked scrap";
+        public static string DestroyedReached(int level, int wave) => $"YOU REACHED LEVEL {level} · WAVE {wave}";
     }
 }
