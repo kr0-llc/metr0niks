@@ -3,9 +3,9 @@ using System.Collections.Generic;
 
 namespace Hardlight.Gen
 {
-    // Marks the Foundry adds. Same names and order as the MarkKind members the build plan appends after `plaza` merges
-    // (Gate, Site, Support, Perch, Vat, Chimney, Vent, Depot, Dock, Pickup), so the hookup is a by-name map.
-    public enum FoundryMarkKind { Gate, Site, Support, Perch, Vat, Chimney, Vent, Depot, Dock, Pickup }
+    // Marks the Foundry adds. Same names and order as the MarkKind members the hookup appends after `plaza` merges (the plan's
+    // Gate .. Pickup, then Pit: a ladle pit in the slag yard floor, apart from a Vat on the gallery deck), so the hookup maps by name.
+    public enum FoundryMarkKind { Gate, Site, Support, Perch, Vat, Chimney, Vent, Depot, Dock, Pickup, Pit }
 
     // A Foundry point of interest in whole metres (y up from the street top). Ref: the gate or site index it belongs to, or -1.
     public struct FoundryMark
@@ -21,7 +21,7 @@ namespace Hardlight.Gen
         public RaidLevel Level;
         public DistrictProfile Profile;
         public MissionLayout Mission;
-        public readonly List<FoundryMark> Marks = new List<FoundryMark>();     // layout marks: vats, pits (Vat at y 0), chimney, vents, perches, supports
+        public readonly List<FoundryMark> Marks = new List<FoundryMark>();     // layout marks: vats, pits, chimney, vents, perches (Support marks are the mission's)
         public readonly List<int[]> Pits = new List<int[]>();                  // ladle pit centres (x, z), PitSize square
         public readonly List<int[]> Perches = new List<int[]>();               // tall-gantry perch decks: centre x, deck top y, centre z
         public readonly List<Rect2> Halls = new List<Rect2>();
@@ -39,6 +39,7 @@ namespace Hardlight.Gen
     public static class FoundryGen
     {
         // cos and sin of 0, 15, ..., 345 degrees, times 1000 (integer: no trig in Gen).
+        public const int Slots = 24;   // the compass: 15 degree slots
         public static readonly int[] Cos = { 1000, 966, 866, 707, 500, 259, 0, -259, -500, -707, -866, -966, -1000, -966, -866, -707, -500, -259, 0, 259, 500, 707, 866, 966 };
         public static readonly int[] Sin = { 0, 259, 500, 707, 866, 966, 1000, 966, 866, 707, 500, 259, 0, -259, -500, -707, -866, -966, -1000, -966, -866, -707, -500, -259 };
 
@@ -202,17 +203,17 @@ namespace Hardlight.Gen
                 int tz0 = p.TunnelPortal[1] - p.TunnelW / 2, tz1 = tz0 + p.TunnelW;
                 F.Tunnel = new Rect2(a3.X1, tz0, p.TunnelPortal[0], tz1);
                 var approach = new Rect2(p.TunnelPortal[0], tz0, p.Streets[5].Area.X0, tz1);   // portal to the east lane
-                int j = p.SiteJitter;
+                int j = 0; foreach (int sj in p.SiteJitter) j = Math.Max(j, sj);
 
                 foreach (var s in p.Streets) keep.Add(s.Area);
                 keep.AddRange(rail); keep.AddRange(plazas);
                 keep.Add(p.InsertPad); keep.Add(p.Depot); keep.Add(p.Dock); keep.Add(p.Pickup); keep.Add(p.YardApron); keep.Add(disc);
                 keep.Add(a1.Grow(j)); keep.Add(a2.Grow(j)); keep.Add(a3.Grow(j)); keep.Add(smelterYard); keep.Add(p.Gallery);
-                keep.Add(F.Tunnel.Grow(2)); keep.Add(approach); keep.Add(p.Spire); keep.Add(p.PipeRack); keep.Add(p.FreightCar);
+                keep.Add(F.Tunnel.Grow(p.KeepM)); keep.Add(approach); keep.Add(p.Spire); keep.Add(p.PipeRack); keep.Add(p.FreightCar);
                 foreach (var s in p.Site1Steps) keep.Add(new Rect2(s[0], s[1], s[2], s[3]));
                 foreach (var s in p.Site2Steps) keep.Add(new Rect2(s[0], s[1], s[2], s[3]));
-                foreach (var pa in p.PerchAt) keep.Add(new Rect2(pa[0] - p.PerchDeck / 2, pa[1] - p.PerchDeck / 2, pa[0] + p.PerchDeck / 2, pa[1] + p.PerchDeck / 2).Grow(2));
-                keep.Add(new Rect2(p.CraneAt[0], p.CraneAt[1], p.CraneAt[0] + 3, p.CraneAt[1] + 3));
+                foreach (var pa in p.PerchAt) keep.Add(new Rect2(pa[0] - p.PerchDeck / 2, pa[1] - p.PerchDeck / 2, pa[0] + p.PerchDeck / 2, pa[1] + p.PerchDeck / 2).Grow(p.KeepM));
+                keep.Add(new Rect2(p.CraneAt[0], p.CraneAt[1], p.CraneAt[0] + p.CraneW, p.CraneAt[1] + p.CraneW));
 
                 // ---- floor paint: rails, pads, yards, the slag yard disc and the terminal's ring
                 for (int i = 0; i + 1 < p.Rail.Length; i++)
@@ -248,13 +249,14 @@ namespace Hardlight.Gen
                             Box(r, 0, h, c);
                             for (int y = 3; y < h; y += 3) Box(r.X0, y, r.Z0, r.W, 1, 1, Ink.Slate);   // container seams on the south face
                         }
-                Box(p.CraneAt[0], 0, p.CraneAt[1], 3, p.CraneH, 3, Ink.Ochre);
-                Box(p.CraneAt[0] - p.CraneJib, p.CraneH - 3, p.CraneAt[1], p.CraneJib + 3, 3, 3, Ink.Ochre);
+                int cw = p.CraneW;
+                Box(p.CraneAt[0], 0, p.CraneAt[1], cw, p.CraneH, cw, Ink.Ochre);
+                Box(p.CraneAt[0] - p.CraneJib, p.CraneH - cw, p.CraneAt[1], p.CraneJib + cw, cw, cw, Ink.Ochre);
 
                 // ---- the slag run's aprons: bollards (1 m), never in a plaza, a crossing street, the rail band or a site's set piece
                 var run = p.Streets[0].Area;
                 for (int x = run.X0; x < run.X1; x += p.BollardStep)
-                    foreach (int z in new[] { run.Z0 - 9, run.Z1 + 8 })
+                    foreach (int z in new[] { run.Z0 - p.BollardSouthOff, run.Z1 + p.BollardNorthOff })
                         if (Free(new Rect2(x, z, x + 1, z + 1))) Box(x, 0, z, 1, 1, 1, Ink.Ochre);
 
                 // ---- rail: the buffer stop at the quay and, half the time, a freight car on the east leg
@@ -267,8 +269,7 @@ namespace Hardlight.Gen
                 for (int i = 0; i < p.GalleryLegX.Length; i++)
                 {
                     int lx = p.GalleryLegX[i];
-                    Box(lx, 0, p.GalleryLegZ, p.LegSize, p.DeckY - p.GalleryThick, p.LegSize, Ink.Rust);
-                    AddMark(FoundryMarkKind.Support, lx + p.LegSize / 2, 0, p.GalleryLegZ + p.LegSize / 2, 0);
+                    Box(lx, 0, p.GalleryLegZ, p.LegSize, p.DeckY - p.GalleryThick, p.LegSize, Ink.Rust);   // Support marks: MissionSites owns them
                 }
                 foreach (int vx in p.VatX)
                 {
@@ -291,7 +292,6 @@ namespace Hardlight.Gen
                 Box(p.Stack, 0, p.ChimneyH, Ink.Rust);
                 for (int y = 12; y < p.ChimneyH; y += 12) Box(p.Stack, y, 1, Ink.Ochre);
                 AddMark(FoundryMarkKind.Chimney, p.Stack.CX, 0, p.Stack.CZ, 1);
-                AddMark(FoundryMarkKind.Support, p.Stack.CX, 0, p.Stack.CZ, 1);
                 F.ChimneyFall = new Rect2(p.Stack.X0, p.Stack.Z0, p.Stack.CX + p.ChimneyH, p.Stack.Z1);
                 foreach (var s in p.Site2Steps) Box(s[0], 0, s[1], s[2] - s[0], s[4], s[3] - s[1], Pick(Ink.Rust, Ink.Ochre, Ink.AwnTeal));
 
@@ -302,7 +302,6 @@ namespace Hardlight.Gen
                 Box(a3.X1 - wt, 0, a3.Z0, wt, wh, tz0 - a3.Z0, Ink.Stone);
                 Box(a3.X1 - wt, 0, tz1, wt, wh, a3.Z1 - tz1, Ink.Stone);
                 Box(p.PumpHouse, 0, p.PumpH, Ink.Stone);
-                AddMark(FoundryMarkKind.Support, p.PumpHouse.CX, 0, p.PumpHouse.CZ, 2);
                 int tl = p.TunnelPortal[0] - a3.X1;
                 int th = p.TunnelClear + p.TunnelRoofT;   // the tunnel's walls carry its roof slab: TunnelClear of air (the streets' headroom), then the slab
                 Box(a3.X1, 0, tz0 - wt, tl, th, wt, Ink.Stone);
@@ -312,8 +311,9 @@ namespace Hardlight.Gen
                     for (int k = 0; k < p.TowerZ.Length; k++)
                     {
                         int r = Range(p.TowerDLo, p.TowerDHi) / 2, h = Range(p.TowerHLo, p.TowerHHi);
-                        Cylinder(p.TowerX[i], p.TowerZ[k], r, 0, h * 3 / 5, Ink.Stone);
-                        Cylinder(p.TowerX[i], p.TowerZ[k], r - 2, h * 3 / 5, h - h * 3 / 5, Ink.Stone);
+                        int waist = h * p.TowerWaistPct / 100;
+                        Cylinder(p.TowerX[i], p.TowerZ[k], r, 0, waist, Ink.Stone);
+                        Cylinder(p.TowerX[i], p.TowerZ[k], r - p.TowerWaistIn, waist, h - waist, Ink.Stone);
                     }
                 foreach (var pipe in p.Pipes) Box(pipe, 0, p.PipeH, Ink.Slate);
                 Box(p.PipeRack, p.RackTop - 2, 2, Ink.Rail);
@@ -335,19 +335,20 @@ namespace Hardlight.Gen
                 for (int i = 0; i < p.PerchAt.Length; i++)
                 {
                     int px = p.PerchAt[i][0], pz = p.PerchAt[i][1], y = Range(p.PerchYLo, p.PerchYHi), hd = p.PerchDeck / 2;
-                    Box(px - hd, y - 2, pz - hd, p.PerchDeck, 2, p.PerchDeck, Ink.Deck);
-                    foreach (int cx in new[] { px - hd, px + hd - 2 })
-                        foreach (int cz in new[] { pz - hd, pz + hd - 2 })
-                            Box(cx, 0, cz, 2, y - 2, 2, Ink.Rust);
+                    int dt = p.PerchDeckT, lg = p.PerchLeg;
+                    Box(px - hd, y - dt, pz - hd, p.PerchDeck, dt, p.PerchDeck, Ink.Deck);
+                    foreach (int cx in new[] { px - hd, px + hd - lg })
+                        foreach (int cz in new[] { pz - hd, pz + hd - lg })
+                            Box(cx, 0, cz, lg, y - dt, lg, Ink.Rust);
                     F.Perches.Add(new[] { px, y, pz });
                     AddMark(FoundryMarkKind.Perch, px, y, pz, i);
                 }
 
                 // ---- steam vents in the yard (marks only; D131 behaviour is slice 8)
-                int vo = Range(0, 7);
+                int vstep = Slots / Math.Max(1, p.VentCount), vo = Range(0, vstep - 1);   // vents evenly round the yard from a drawn slot
                 for (int k = 0; k < p.VentCount; k++)
                 {
-                    int s = (vo + k * (24 / Math.Max(1, p.VentCount))) % 24;
+                    int s = (vo + k * vstep) % Slots;
                     AddMark(FoundryMarkKind.Vent, tx + Along(Cos[s], p.VentR), 0, tzc + Along(Sin[s], p.VentR));
                 }
 
@@ -355,20 +356,27 @@ namespace Hardlight.Gen
                 var ca = p.CanyonArea;
                 int dA = Range(p.HallDLo, p.HallDHi), canyon = Range(p.CanyonLo, p.CanyonHi);
                 int zB = ca.Z0 + dA + canyon, dB = Math.Min(Range(p.HallDLo, p.HallDHi), ca.Z1 - zB);
-                foreach (var row in new[] { new[] { ca.Z0, dA }, new[] { zB, dB } })
+                var rows = new[] { new[] { ca.Z0, dA }, new[] { zB, dB } };
+                for (int ri = 0; ri < rows.Length; ri++)
                 {
+                    int[] row = rows[ri];
                     if (row[1] < p.HallDLo) continue;
-                    for (int x = ca.X0; x + p.HallWLo <= ca.X1;)
+                    for (int x = ca.X0, col = 0; x + p.HallWLo <= ca.X1; col++)
                     {
                         int w = Math.Min(Range(p.HallWLo, p.HallWHi), ca.X1 - x);
                         int gap = Range(p.CanyonLo, p.CanyonHi);
                         if (w < p.HallWLo) break;
                         var r = new Rect2(x, row[0], x + w, row[0] + row[1]);
-                        if (Free(r.Grow(p.HallMargin))) Hall(r);
+                        bool extra = ri == rows.Length - 1 && col >= 3;      // the north row's fourth hall stands only some raids (an open yard otherwise)
+                        if (Free(r.Grow(p.HallMargin)) && (!extra || Pct(p.HallExtraPct))) Hall(r);
                         x += w + gap;
                     }
                 }
-                { var r = new Rect2(p.EastHall.X0, p.EastHall.Z0, p.EastHall.X1, p.EastHall.Z1); if (Free(r.Grow(p.HallMargin))) Hall(r); }
+                for (int i = 0; i < p.EastHalls.Length; i++)                // east of the spine: the first always, the others some raids
+                {
+                    var r = p.EastHalls[i];
+                    if (Free(r.Grow(p.HallMargin)) && (i == 0 || Pct(p.HallExtraPct))) Hall(r);
+                }
 
                 // ---- the RaidLevel the sim reads: route, insertion, terminal, bands (Raid's band test needs a profile switch: hookup)
                 Lv.Route = new int[p.Route.Length][];
@@ -396,7 +404,7 @@ namespace Hardlight.Gen
                 Box(r, 0, h, Ink.Slate);
                 Box(r.X0, 3, r.Z0, r.W, 1, r.D, Ink.Rust);
                 for (int z = r.Z0 + 2; z + 2 <= r.Z1 - 2; z += 4) { Box(r.X0, 6, z, 1, 2, 2, Ink.WinWarm); Box(r.X1 - 1, 6, z, 1, 2, 2, Ink.WinWarm); }
-                for (int z = r.Z0; z + 8 <= r.Z1; z += 8) Box(r.X0, h, z, r.W, 3, 4, Ink.Rust);
+                for (int z = r.Z0; z + p.ToothPitch <= r.Z1; z += p.ToothPitch) Box(r.X0, h, z, r.W, p.ToothH, p.ToothD, Ink.Rust);
                 F.Halls.Add(r);
             }
 
@@ -407,15 +415,15 @@ namespace Hardlight.Gen
             // A pit never lands on the spire, a street, the yard apron, a perch or the map edge. Paint only: nothing stands up.
             void PlacePits()
             {
-                var used = new bool[24]; var pits = new List<Rect2>(); int o = Range(0, 2), hs = p.PitSize / 2;
+                var used = new bool[Slots]; var pits = new List<Rect2>(); int o = Range(0, p.PitStride - 1), hs = p.PitSize / 2;
                 bool Fits(int slot, int rad, bool strict, out Rect2 pit)
                 {
                     int cx = p.T[0] + Along(Cos[slot], rad), cz = p.T[1] + Along(Sin[slot], rad);
                     pit = new Rect2(cx - hs, cz - hs, cx - hs + p.PitSize, cz - hs + p.PitSize);
-                    if (used[slot] || !pit.Grow(1).Inside(p.L, p.D) || pit.Overlaps(p.Spire.Grow(4)) || pit.Overlaps(p.YardApron)) return false;
+                    if (used[slot] || !pit.Grow(p.PitEdgeM).Inside(p.L, p.D) || pit.Overlaps(p.Spire.Grow(p.PitSpireM)) || pit.Overlaps(p.YardApron)) return false;
                     foreach (var st in p.Streets) if (pit.Overlaps(st.Area)) return false;
                     foreach (var pa in p.PerchAt) if (pit.Overlaps(new Rect2(pa[0] - p.PerchDeck, pa[1] - p.PerchDeck, pa[0] + p.PerchDeck, pa[1] + p.PerchDeck))) return false;
-                    if (strict) { for (int n = -1; n <= 1; n++) if (used[(slot + n + 24) % 24]) return false; }
+                    if (strict) { for (int n = -1; n <= 1; n++) if (used[(slot + n + Slots) % Slots]) return false; }
                     else foreach (var q in pits) if (pit.GapSq(q) < (long)p.PitMinApart * p.PitMinApart) return false;
                     return true;
                 }
@@ -425,24 +433,24 @@ namespace Hardlight.Gen
                     Paint(pit.X0, pit.Z0, pit.W, pit.D, Ink.WinWarm);
                     Outline(pit, Ink.Rust);
                     F.Pits.Add(new[] { pit.X0 + hs, pit.Z0 + hs });
-                    AddMark(FoundryMarkKind.Vat, pit.X0 + hs, 0, pit.Z0 + hs);
+                    AddMark(FoundryMarkKind.Pit, pit.X0 + hs, 0, pit.Z0 + hs);
                 }
-                for (int k = 0; k < 24 / 3 && F.Pits.Count < p.PitCount; k++)
+                for (int k = 0; k < Slots / p.PitStride && F.Pits.Count < p.PitCount; k++)
                 {
                     int r = Range(p.PitRLo, p.PitRHi);
                     foreach (int ds in new[] { 0, 1, -1 })
                     {
-                        int s = (o + 3 * k + ds + 24) % 24;
+                        int s = (o + p.PitStride * k + ds + Slots) % Slots;
                         if (Fits(s, r, true, out var at)) { Put(s, at); break; }
                     }
                 }
                 while (F.Pits.Count < p.PitCount)
                 {
                     int best = -1, bestD = 0; var bestPit = new Rect2();
-                    for (int k = 0; k < 24; k++)
+                    for (int k = 0; k < Slots; k++)
                     {
-                        int s = (o + k) % 24, d = 24;
-                        for (int u = 0; u < 24; u++) if (used[u]) { int a = Math.Abs(u - s); d = Math.Min(d, Math.Min(a, 24 - a)); }
+                        int s = (o + k) % Slots, d = Slots;
+                        for (int u = 0; u < Slots; u++) if (used[u]) { int a = Math.Abs(u - s); d = Math.Min(d, Math.Min(a, Slots - a)); }
                         if (d <= bestD) continue;
                         foreach (int rad in new[] { p.PitRLo, p.PitRHi })
                             if (Fits(s, rad, false, out var at)) { best = s; bestD = d; bestPit = at; break; }

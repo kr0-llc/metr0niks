@@ -83,10 +83,11 @@ namespace Hardlight.Gen
 
         // ---- Strike (section 12 "Strike sites")
         public int StrikeSites, StrikeSitesHigh, StrikeHighAlert;
-        public int SiteSize, SiteGap, SiteMinSpacing, SiteKeyGap, SiteJitter, MissionTries;
+        public int SiteSize, SiteGap, SiteMinSpacing, SiteKeyGap, MissionTries;
+        public int[] SiteJitter;            // per site: how far a compound may slide; 0 for a walled site (its walls never move)
         public Rect2[] SiteAnchors;         // ladle gantry, smelter yard, cooling towers pump house
         public int SharedGateSite, SharedGate;   // site 1 may overlap G2's plaza (one raid plays at a time)
-        public int SitePosts, PostGap, PostClear;
+        public int SitePosts, PostGap, PostClear, PostTriesPer, PostScanStep;
 
         // the ladle gantry (site 1): a gallery on legs over the run's north apron, vats on its deck
         public Rect2 Gallery;
@@ -109,19 +110,24 @@ namespace Hardlight.Gen
         public Rect2[] Pipes; public int PipeH;
 
         // ---- the uplink slag yard (section 12 "Uplink slag yard")
-        public int PitCount, PitSize, PitRLo, PitRHi, PitGapMin, PitGaps, PitMinApart, BandOuter, BandPropPct;
+        public int PitCount, PitSize, PitRLo, PitRHi, PitGapMin, PitGaps, PitMinApart, PitStride, PitEdgeM, PitSpireM, BandOuter, BandPropPct;
         public Rect2 Spire; public int SpireH, UplinkTop, UplinkW, StripeY;
         public int[][] PerchAt;             // candidate tall-gantry perches (x, z)
+        public int PerchDeckT, PerchLeg;
         public int PerchDeck, PerchYLo, PerchYHi, PerchUpLo, PerchUpHi, PerchRLo, PerchRHi, PerchGap, PerchPerSector, PerchCount;
         public int VentCount, VentR;
 
         // ---- buildings
         public Rect2 CanyonArea; public int HallWLo, HallWHi, HallDLo, HallDHi, HallHLo, HallHHi, CanyonLo, CanyonHi, HallMargin, HallLo, HallHi;
-        public Rect2 EastHall;
+        public Rect2[] EastHalls; public int HallExtraPct;   // the first east hall always, the second (and row B's fourth) at HallExtraPct
+        public int ToothH, ToothD, ToothPitch;               // the sawtooth roof
+        public int TowerWaistPct, TowerWaistIn;              // a cooling tower narrows by TowerWaistIn above TowerWaistPct of its height
         public int[] StackX, StackZ, FillerZ; public int StackW, StackD, StackHLo, StackHHi;
-        public int[] CraneAt; public int CraneH, CraneJib;
+        public int[] CraneAt; public int CraneW, CraneH, CraneJib;
         public Rect2 FreightCar; public int FreightH, FreightPct;
-        public int BollardStep;
+        public int BollardStep, BollardSouthOff, BollardNorthOff;   // bollards every BollardStep, this far south of the run and north of it
+        public int KeepM;                    // fill keeps this far off the tunnel and the perches
+        public int RubbleH;                  // a collapsed site's rubble (F11; slice 5 moves it to MissionTune when collapses draw rubble)
 
         // ---- walks (F5, F6)
         public int WalkClear, WalkFoot, MaxDrop, RoofClimb, RoofGap;
@@ -184,10 +190,10 @@ namespace Hardlight.Gen
             PlazaGap = 8, PlazaKeyGap = 16, GatePostOff = 4,
 
             StrikeSites = 3, StrikeSitesHigh = 4, StrikeHighAlert = 4,
-            SiteSize = 60, SiteGap = 80, SiteMinSpacing = 120, SiteKeyGap = 40, SiteJitter = 4, MissionTries = 8,
+            SiteSize = 60, SiteGap = 80, SiteMinSpacing = 120, SiteKeyGap = 40, SiteJitter = new[] { 4, 0, 0 }, MissionTries = 8,
             SiteAnchors = new[] { new Rect2(170, 38, 230, 98), new Rect2(80, 342, 140, 402), new Rect2(240, 366, 300, 426) },
             SharedGateSite = 0, SharedGate = 1,
-            SitePosts = 3, PostGap = 8, PostClear = 8,
+            SitePosts = 3, PostGap = 8, PostClear = 8, PostTriesPer = 8, PostScanStep = 4,
 
             Gallery = new Rect2(170, 82, 230, 94), GalleryThick = 2,
             GalleryLegX = new[] { 172, 214, 226 }, GalleryLegZ = 92, LegSize = 2,
@@ -205,7 +211,7 @@ namespace Hardlight.Gen
             PipeRack = new Rect2(196, 368, 240, 376), RackTop = 8,
             Pipes = new[] { new Rect2(199, 326, 343, 330), new Rect2(199, 459, 343, 463) }, PipeH = 4,
 
-            PitCount = 8, PitSize = 10, PitRLo = 66, PitRHi = 76, PitGapMin = 16, PitGaps = 6, PitMinApart = 2, BandOuter = 90, BandPropPct = 15,
+            PitCount = 8, PitSize = 10, PitRLo = 66, PitRHi = 76, PitGapMin = 16, PitGaps = 6, PitMinApart = 2, PitStride = 3, PitEdgeM = 1, PitSpireM = 4, BandOuter = 90, BandPropPct = 15,
             Spire = new Rect2(492, 417, 532, 457), SpireH = 48, UplinkTop = 94, UplinkW = 8, StripeY = 40,
             PerchAt = new[]
             {
@@ -213,19 +219,20 @@ namespace Hardlight.Gen
                 new[] { 420, 380 }, new[] { 440, 420 },                       // sector west (90 to 210)
                 new[] { 470, 265 }, new[] { 505, 258 }, new[] { 545, 262 },   // sector south (210 to 330)
             },
-            PerchDeck = 8, PerchYLo = 34, PerchYHi = 44, PerchUpLo = 25, PerchUpHi = 45, PerchRLo = 64, PerchRHi = 110,
+            PerchDeckT = 2, PerchLeg = 2, PerchDeck = 8, PerchYLo = 34, PerchYHi = 44, PerchUpLo = 25, PerchUpHi = 45, PerchRLo = 64, PerchRHi = 110,
             PerchGap = 8, PerchPerSector = 2, PerchCount = 6,
             VentCount = 3, VentR = 40,
 
             CanyonArea = new Rect2(150, 148, 396, 285),
             HallWLo = 40, HallWHi = 43, HallDLo = 48, HallDHi = 56, HallHLo = 24, HallHHi = 32, CanyonLo = 24, CanyonHi = 26, HallMargin = 8,
             HallLo = 7, HallHi = 9,
-            EastHall = new Rect2(436, 180, 496, 230),
+            EastHalls = new[] { new Rect2(436, 180, 496, 230), new Rect2(520, 184, 576, 232) }, HallExtraPct = 50,
+            ToothH = 3, ToothD = 4, ToothPitch = 8, TowerWaistPct = 60, TowerWaistIn = 2,
             StackX = new[] { 4, 40, 76 }, StackZ = new[] { 3, 96, 128 }, FillerZ = new[] { 160, 196, 232, 268 },
             StackW = 16, StackD = 12, StackHLo = 6, StackHHi = 12,
-            CraneAt = new[] { 100, 112 }, CraneH = 30, CraneJib = 28,
+            CraneAt = new[] { 100, 112 }, CraneW = 3, CraneH = 30, CraneJib = 28,
             FreightCar = new Rect2(430, 158, 494, 162), FreightH = 5, FreightPct = 50,
-            BollardStep = 12,
+            BollardStep = 12, BollardSouthOff = 9, BollardNorthOff = 8, KeepM = 2, RubbleH = 4,
 
             WalkClear = RaidGen.Clear, WalkFoot = 3, MaxDrop = 6, RoofClimb = 4, RoofGap = 6,
         };

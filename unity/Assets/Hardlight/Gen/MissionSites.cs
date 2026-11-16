@@ -44,10 +44,12 @@ namespace Hardlight.Gen
 
     // Places the Convoy and Strike spots on a drawn district, after its layout, on their own stream, in a fixed order: the uplink
     // raid's reserve, the Convoy route and its gates, depot and dock, the Strike sites in zone order, then the pickup (TDD-D39).
-    // A site's compound may move by up to SiteJitter; a draw that breaks a rule is redrawn up to MissionTries times, then the
+    // A site's compound may move by up to its SiteJitter (0 for the walled sites, whose walls never move); a draw that breaks a rule is redrawn up to MissionTries times, then the
     // compound falls back to the profile's anchor. It edits no voxel, so a mission change never moves a building.
     public static class MissionSites
     {
+        // alert: the op's alert (D129: StrikeSitesHigh at StrikeHighAlert and up). FoundryGen.Generate places the alert-2 layout;
+        // a raid at another alert calls Place itself (hookup: District has no alert yet).
         public static MissionLayout Place(RaidLevel lv, DistrictProfile p, int seed, int alert = 2)
         {
             var R = new Rng(unchecked(seed * 0x2545F491 + 0x5173));
@@ -104,7 +106,8 @@ namespace Hardlight.Gen
                 for (int t = 0; t < p.MissionTries; t++)
                 {
                     m.Tries++;
-                    var c = a.Shift(R.Range(-p.SiteJitter, p.SiteJitter + 1), R.Range(-p.SiteJitter, p.SiteJitter + 1));
+                    int jt = p.SiteJitter[i];
+                    var c = a.Shift(R.Range(-jt, jt + 1), R.Range(-jt, jt + 1));
                     if (SiteOk(p, m, i, c, sup, keys)) { pick = c; anchored = false; break; }
                 }
                 var s = new Site { X = pick.X0, Z = pick.Z0, W = pick.W, D = pick.D, SupportChunk = -1, Support = sup, Anchored = anchored };
@@ -125,11 +128,13 @@ namespace Hardlight.Gen
                 else
                 {
                     s.Entry = new[] { p.TunnelPortal[0], 0, p.TunnelPortal[1] };
-                    s.AltEntry = new[] { p.PipeRack.X0, p.RackTop, p.PipeRack.CZ };    // the rack, reached over the fallen chimney
+                    s.AltEntry = new[] { p.PipeRack.X0, p.RackTop, p.PipeRack.CZ };    // the rack, reached over the fallen chimney (it bridges the 44 m the stack falls short)
                 }
                 m.Strike[i] = s;
                 m.Marks.Add(new FoundryMark(FoundryMarkKind.Site, pick.CX, 0, pick.CZ, i));
-                m.Marks.Add(new FoundryMark(FoundryMarkKind.Support, sup[0], sup[1], sup[2], i));
+                // MissionSites owns every Support mark (FoundryGen adds none): the gallery's every leg, else the one support
+                if (i == 0) foreach (int lx in p.GalleryLegX) m.Marks.Add(new FoundryMark(FoundryMarkKind.Support, lx + p.LegSize / 2, 0, p.GalleryLegZ + p.LegSize / 2, i));
+                else m.Marks.Add(new FoundryMark(FoundryMarkKind.Support, sup[0], sup[1], sup[2], i));
             }
 
             // 5. the pickup
@@ -168,13 +173,13 @@ namespace Hardlight.Gen
         {
             var o = new List<int[]>(); int f = p.WalkFoot;
             bool Apart(int x, int z) { foreach (var q in o) { int dx = q[0] - x, dz = q[2] - z; if (dx * dx + dz * dz < p.PostGap * p.PostGap) return false; } return true; }
-            for (int t = 0; t < 8 * p.SitePosts && o.Count < p.SitePosts; t++)
+            for (int t = 0; t < p.PostTriesPer * p.SitePosts && o.Count < p.SitePosts; t++)
             {
                 int x = R.Range(a.X0 + f, a.X1 - f), z = R.Range(a.Z0 + f, a.Z1 - f);
                 if (Apart(x, z) && FoundryGen.FreeSquare(g, x, z, f, p.PostClear)) o.Add(new[] { x, 0, z });
             }
-            for (int z = a.Z0 + f; z < a.Z1 - f && o.Count < p.SitePosts; z += 4)
-                for (int x = a.X0 + f; x < a.X1 - f && o.Count < p.SitePosts; x += 4)
+            for (int z = a.Z0 + f; z < a.Z1 - f && o.Count < p.SitePosts; z += p.PostScanStep)
+                for (int x = a.X0 + f; x < a.X1 - f && o.Count < p.SitePosts; x += p.PostScanStep)
                     if (Apart(x, z) && FoundryGen.FreeSquare(g, x, z, f, p.PostClear)) o.Add(new[] { x, 0, z });
             return o.ToArray();
         }

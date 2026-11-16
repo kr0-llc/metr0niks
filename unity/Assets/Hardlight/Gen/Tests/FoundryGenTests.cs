@@ -1,31 +1,91 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using NUnit.Framework;
 
 namespace Hardlight.Gen.Tests
 {
-    // The Foundry Belt generator (op 2): design/city-planning.md section 12, checks F1 to F14 over seeds 1 to 60, and the mission
-    // sites (TDD-D39). One property per test. First run on .NET 8 (NUnit 3) in the cloud thread, all green; the Editor run is the verifier's.
-    // The full fixture takes about 10 minutes (F5 and F11 walk 60 districts of 28 M cells each).
-    public class FoundryGenTests
+    // The Foundry Belt generator (op 2): design/city-planning.md section 12, checks F1 to F14, and the mission sites (TDD-D39). One
+    // property per test. FoundryGenTests runs them on RaidGenTests' ten seeds, each generated once for the fixture's read-only tests;
+    // FoundryGenSweep (Explicit, category FoundrySweep) runs seeds 1 to 60, section 12's sweep, once per generator change. Run on
+    // .NET 8 (NUnit 3) in the cloud thread, all green; the Editor run is the verifier's. A district is 28 M cells: 28 MB a generate.
+    public class FoundryGenTests : FoundryChecks
     {
-        const int Seeds = 60;
-        static DistrictProfile P => DistrictProfile.Foundry;
+        protected override int[] Seeds => new[] { 1, 2, 3, 4, 5, 6, 7, 8, 42, 1234 };
+        protected override bool Cache => true;
+    }
 
-        static IEnumerable<FoundryLevel> All()
+    [Explicit("60 seeds, minutes: run by name or --category FoundrySweep"), Category("FoundrySweep")]
+    public class FoundryGenSweep : FoundryChecks
+    {
+        protected override int[] Seeds { get { var a = new int[60]; for (int i = 0; i < a.Length; i++) a[i] = i + 1; return a; } }
+    }
+
+    public abstract class FoundryChecks
+    {
+        protected abstract int[] Seeds { get; }
+        protected virtual bool Cache => false;
+        static DistrictProfile P => DistrictProfile.Foundry;
+        List<FoundryLevel> cache;
+        bool[] walkBuf;
+
+        [OneTimeSetUp]
+        public void BuildCache()
         {
-            for (int seed = 1; seed <= Seeds; seed++) yield return FoundryGen.Generate(seed);
+            if (!Cache) return;
+            cache = new List<FoundryLevel>();
+            foreach (int seed in Seeds) cache.Add(FoundryGen.Generate(seed));
         }
+
+        [OneTimeTearDown]
+        public void DropCache() { cache = null; walkBuf = null; }
+
+        // Read-only tests: the fixture's cached districts (or a fresh one per seed in the sweep). A test that changes the grid uses Fresh.
+        protected IEnumerable<FoundryLevel> All()
+        {
+            if (cache != null) { foreach (var f in cache) yield return f; yield break; }
+            foreach (int seed in Seeds) yield return FoundryGen.Generate(seed);
+        }
+
+        protected IEnumerable<FoundryLevel> Fresh() { foreach (int seed in Seeds) yield return FoundryGen.Generate(seed); }
+
+        bool[] Walk(FoundryLevel f, int[] from) =>
+            walkBuf = FoundryGen.Walk(f.Level.Grid, from, f.Profile.WalkClear, f.Profile.WalkFoot, f.Profile.MaxDrop, walkBuf);
+
+        // The floor a mech must reach to be in site i: site 3's inside its compound walls; site 2's compound lies inside the yard walls.
+        static Rect2 Interior(DistrictProfile p, MissionLayout m, int i) => i == 2 ? p.SiteAnchors[2].Grow(-p.WallT) : m.Strike[i].Area;
 
         // ---- pins and determinism
 
         // Recorded 2026-11-16 on .NET 8 in the cloud thread (no Unity there; RaidGenTests' four pins reproduce under the same build, so
         // the integer generator hashes alike). The verifier confirms them in the Editor; re-record only with a cause line.
-        [TestCase(4, "10c3c1b3557bdb76")]
-        [TestCase(42, "6e32c89902320f3e")]
+        // Re-recorded 2026-11-16 (review round 1): hall variety, the Pit mark, the vent offset and the pit second pass change the layout.
+        [TestCase(4, "7fe35bdcdd19bf7e")]
+        [TestCase(42, "07540da84978f8bd")]
         public void MatchesTheRecordedHash(int seed, string hash) =>
             Assert.AreEqual(hash, FoundryGen.Generate(seed).Level.Grid.Hash().ToString("x16"));
+
+        // The layout stream's draw count and a digest of the mission layout (site rects, guard posts, gate plazas and posts), so a
+        // change to either stream shows here even when the voxels come out alike. Recorded with the grid pins above.
+        [TestCase(4, 103, "2870309115b7be72")]
+        [TestCase(42, 101, "0c851623f57c28c1")]
+        public void MatchesTheRecordedDrawsAndSites(int seed, int draws, string sites)
+        {
+            var f = FoundryGen.Generate(seed);
+            Assert.AreEqual(draws, f.Draws, "layout draws");
+            Assert.AreEqual(sites, MissionDigest(f.Mission).ToString("x16"), "mission layout digest");
+        }
+
+        static ulong MissionDigest(MissionLayout m)
+        {
+            ulong h = 14695981039346656037UL;
+            void Add(int v) { unchecked { h = (h ^ (uint)v) * 1099511628211UL; } }
+            void Pt(int[] a) { if (a == null) { Add(-1); return; } foreach (int v in a) Add(v); }
+            Add(m.Tries);
+            foreach (var s in m.Strike) { Add(s.X); Add(s.Z); Add(s.W); Add(s.D); Pt(s.Support); Pt(s.Perch); Pt(s.Entry); Pt(s.AltEntry); foreach (var q in s.Posts) Pt(q); }
+            foreach (var g in m.Gates) { Add(g.X); Add(g.Z); Add(g.Seg); Pt(g.Control); foreach (var q in g.Posts) Pt(q); }
+            Pt(m.Depot); Pt(m.Dock); Pt(m.Pickup);
+            return h;
+        }
 
         [Test]
         public void SameSeedGivesTheSameDistrictAndSites()
@@ -73,6 +133,11 @@ namespace Hardlight.Gen.Tests
             Assert.AreEqual((14, 60, 12), (p.DeckY, p.ChimneyH, p.Headroom));
             foreach (var a in p.SiteAnchors) Assert.AreEqual((p.SiteSize, p.SiteSize), (a.W, a.D));
             Assert.AreEqual(p.ConvoyGates, p.GateAt.Length);
+            // review round 1: the walk is the nav's body (RaidGen.Clear, HlTune.NavClear 11), and the tunnel clears it like a street
+            Assert.GreaterOrEqual(p.WalkClear, RaidGen.Clear);
+            Assert.GreaterOrEqual(p.TunnelClear, p.WalkClear);
+            Assert.AreEqual(p.Headroom, p.TunnelClear);
+            Assert.AreEqual((0, 0), (p.SiteJitter[1], p.SiteJitter[2]), "walled sites do not slide off their walls");
         }
 
         [Test]
@@ -234,13 +299,14 @@ namespace Hardlight.Gen.Tests
             foreach (var f in All())
             {
                 var lv = f.Level; var g = lv.Grid; var p = f.Profile; var m = f.Mission; int seed = lv.Seed;
-                var seen = FoundryGen.Walk(g, lv.Route[0], p.WalkClear, p.WalkFoot, p.MaxDrop);
+                var seen = Walk(f, lv.Route[0]);
                 for (int i = 0; i < lv.Route.Length; i++) Assert.IsTrue(RaidGen.Reaches(g, seen, lv.Route[i], 4), $"seed {seed} route point {i}");
                 Assert.IsTrue(RaidGen.Reaches(g, seen, lv.Extract, 4), $"seed {seed}: the terminal");
                 Assert.IsTrue(RaidGen.Reaches(g, seen, m.Depot, 4), $"seed {seed}: the depot");
                 Assert.IsTrue(RaidGen.Reaches(g, seen, m.Dock, 4), $"seed {seed}: the dock");
                 Assert.IsTrue(RaidGen.Reaches(g, seen, m.Pickup, 4), $"seed {seed}: Pickup");
-                for (int i = 0; i < m.Strike.Length; i++) Assert.IsTrue(ReachesRect(g, seen, m.Strike[i].Area), $"seed {seed}: site {i + 1}");
+                for (int i = 0; i < m.Strike.Length; i++) Assert.IsTrue(ReachesRect(g, seen, Interior(p, m, i)), $"seed {seed}: inside site {i + 1}");
+                Assert.IsTrue(p.Zones[3].Area.Grow(-p.WallT).Contains(m.Strike[1].X, m.Strike[1].Z), $"seed {seed}: site 2 inside the yard walls");
             }
         }
 
@@ -252,19 +318,19 @@ namespace Hardlight.Gen.Tests
             return false;
         }
 
-        // Site 3's street way in is the service tunnel: sealed at the compound wall, no street reaches the compound. 12 seeds: the
-        // tunnel and the compound walls are fixed set pieces.
+        // Site 3's street way in is the service tunnel: open, the nav's body (WalkClear) walks through it into the walled compound;
+        // sealed at the compound wall, no street reaches the compound.
         [Test, Timeout(900000)]
         public void F6_Site3ByStreetIsTheTunnelOnly()
         {
-            for (int seed = 1; seed <= 12; seed++)
+            foreach (var f in Fresh())
             {
-                var f = FoundryGen.Generate(seed); var g = f.Level.Grid; var p = f.Profile; var a3 = p.SiteAnchors[2];
+                var g = f.Level.Grid; var p = f.Profile; var a3 = p.SiteAnchors[2]; int seed = f.Level.Seed;
                 Assert.That(f.Tunnel.W, Is.InRange(p.TunnelLenLo, p.TunnelLenHi), "tunnel length");
                 Assert.AreEqual(p.TunnelW, f.Tunnel.D, "tunnel width");
+                Assert.IsTrue(ReachesRect(g, Walk(f, f.Level.Route[0]), a3.Grow(-p.WallT)), $"seed {seed}: the open tunnel leads into site 3");
                 g.FillBox(a3.X1 - p.WallT, 1, f.Tunnel.Z0, a3.X1, 1 + p.WallH, f.Tunnel.Z1, Ink.Stone);
-                var seen = FoundryGen.Walk(g, f.Level.Route[0], p.WalkClear, p.WalkFoot, p.MaxDrop);
-                Assert.IsFalse(ReachesRect(g, seen, a3.Grow(-p.WallT)), $"seed {seed}: the compound has another street way in");
+                Assert.IsFalse(ReachesRect(g, Walk(f, f.Level.Route[0]), a3.Grow(-p.WallT)), $"seed {seed}: the compound has another street way in");
             }
         }
 
@@ -289,14 +355,16 @@ namespace Hardlight.Gen.Tests
                 for (int z = p.YardGateZ; z < p.YardGateZ + p.YardGateW; z++) for (int x = yard.X1 - p.WallT; x < yard.X1; x++) t2[z * W + x] = p.WallH;
                 Assert.IsTrue(AnyIn(RoofReach(t2, W, g.D, start, p), W, f.Mission.Strike[1].Area), $"seed {seed}: site 2 by roof");
 
-                // site 3: tunnel shut, the stack fallen due east (a body Stack.W high along ChimneyFall), over the pipe rack
+                // site 3: tunnel shut. With the stack standing the roof route is closed; fallen due east (a body Stack.W high along
+                // ChimneyFall) it opens: wall, chimney, then the pipe rack that bridges the 44 m the stack falls short of the compound
                 var t3 = (int[])tops.Clone(); var a3 = p.SiteAnchors[2]; var cf = f.ChimneyFall;
                 for (int z = f.Tunnel.Z0; z < f.Tunnel.Z1; z++) for (int x = a3.X1 - p.WallT; x < a3.X1; x++) t3[z * W + x] = p.WallH;
+                Assert.IsFalse(AnyIn(RoofReach(t3, W, g.D, start, p), W, a3.Grow(-p.WallT)), $"seed {seed}: site 3 by roof while the chimney stands");
                 for (int z = cf.Z0; z < cf.Z1; z++)
                     for (int x = cf.X0; x < cf.X1; x++)
                         t3[z * W + x] = p.Stack.Contains(x, z) ? p.Stack.W : Math.Max(t3[z * W + x], p.Stack.W);
                 Assert.IsTrue(AnyIn(RoofReach(t3, W, g.D, start, p), W, a3.Grow(-p.WallT)), $"seed {seed}: site 3 by roof over the fallen chimney");
-                Assert.LessOrEqual(Math.Abs(cf.X1 - p.PipeRack.X0), 10, "the chimney's tip lands within 10 m of the route on to the pump house");
+                Assert.AreEqual(cf.X1, p.PipeRack.X0, "the fallen chimney's tip meets the pipe rack (section 12's tip-on-the-roof does not fit: 136 + 60 = 196)");
             }
         }
 
@@ -518,10 +586,9 @@ namespace Hardlight.Gen.Tests
         [Test, Timeout(1800000)]
         public void F11_PickupStaysReachableAfterTheThreeCollapses()
         {
-            const int RubbleH = 4;
-            foreach (var f in All())
+            foreach (var f in Fresh())
             {
-                var g = f.Level.Grid; var p = f.Profile; var m = f.Mission;
+                var g = f.Level.Grid; var p = f.Profile; var m = f.Mission; int RubbleH = p.RubbleH;
                 g.FillBox(p.Gallery.X0, 1, p.Gallery.Z0, p.Gallery.X1, g.H, p.Gallery.Z1, 0);
                 foreach (int lx in p.GalleryLegX) g.FillBox(lx, 1, p.GalleryLegZ, lx + p.LegSize, g.H, p.GalleryLegZ + p.LegSize, 0);
                 g.FillBox(p.Gallery.X0, 1, p.Gallery.Z0, p.Gallery.X1, 1 + RubbleH, p.Gallery.Z1, Ink.Rust);
@@ -529,8 +596,8 @@ namespace Hardlight.Gen.Tests
                 g.FillBox(f.ChimneyFall.X0, 1, f.ChimneyFall.Z0, f.ChimneyFall.X1, 1 + p.Stack.W, f.ChimneyFall.Z1, Ink.Rust);
                 g.FillBox(p.PumpHouse.X0, 1, p.PumpHouse.Z0, p.PumpHouse.X1, g.H, p.PumpHouse.Z1, 0);
                 g.FillBox(p.PumpHouse.X0, 1, p.PumpHouse.Z0, p.PumpHouse.X1, 1 + RubbleH, p.PumpHouse.Z1, Ink.Rust);
-                var seen = FoundryGen.Walk(g, m.Pickup, p.WalkClear, p.WalkFoot, p.MaxDrop);
-                for (int i = 0; i < m.Strike.Length; i++) Assert.IsTrue(ReachesRect(g, seen, m.Strike[i].Area), $"seed {f.Level.Seed}: Pickup from site {i + 1}");
+                var seen = Walk(f, m.Pickup);
+                for (int i = 0; i < m.Strike.Length; i++) Assert.IsTrue(ReachesRect(g, seen, Interior(p, m, i)), $"seed {f.Level.Seed}: Pickup from inside site {i + 1}");
             }
         }
 
@@ -574,7 +641,7 @@ namespace Hardlight.Gen.Tests
                 foreach (var h in f.Halls) foot.Add(("hall", h));
                 foreach (var pc in f.Perches) foot.Add(("perch", new Rect2(pc[0] - p.PerchDeck / 2, pc[2] - p.PerchDeck / 2, pc[0] + p.PerchDeck / 2, pc[2] + p.PerchDeck / 2)));
                 foreach (var mk in f.Marks)
-                    if (mk.Kind == FoundryMarkKind.Vat) { int s = (mk.Y == 0 ? p.PitSize : p.VatSize) / 2 + p.VatSize; foot.Add(("spill", new Rect2(mk.X - s, mk.Z - s, mk.X + s, mk.Z + s))); }
+                    if (mk.Kind == FoundryMarkKind.Vat || mk.Kind == FoundryMarkKind.Pit) { int s = (mk.Kind == FoundryMarkKind.Pit ? p.PitSize : p.VatSize) / 2 + p.VatSize; foot.Add(("spill", new Rect2(mk.X - s, mk.Z - s, mk.X + s, mk.Z + s))); }
                 foreach (var pt in LaneSamples(p))
                     foreach (var (name, r) in foot)
                         if (r.Grow(half).Contains(pt[0], pt[1])) Assert.Fail($"seed {seed}: {name} {r} reaches the lane at {pt[0]},{pt[1]}");
@@ -655,7 +722,21 @@ namespace Hardlight.Gen.Tests
                 foreach (var mk in m.Marks) { if (mk.Kind == FoundryMarkKind.Gate) gates++; if (mk.Kind == FoundryMarkKind.Site) sites++; }
                 Assert.AreEqual((p.ConvoyGates, p.StrikeSites), (gates, sites), $"seed {seed} marks");
                 Assert.AreEqual(1, f.Marks.FindAll(mk => mk.Kind == FoundryMarkKind.Chimney).Count);
+                // one owner for Support marks (MissionSites): every gallery leg, the stack, the pump house; pits are Pit, vats only on the deck
+                Assert.AreEqual(0, f.Marks.FindAll(mk => mk.Kind == FoundryMarkKind.Support).Count, $"seed {seed}: FoundryGen adds no Support");
+                Assert.AreEqual(p.GalleryLegX.Length + 2, m.Marks.FindAll(mk => mk.Kind == FoundryMarkKind.Support).Count, $"seed {seed}: Support marks");
+                Assert.AreEqual(f.Pits.Count, f.Marks.FindAll(mk => mk.Kind == FoundryMarkKind.Pit).Count, $"seed {seed}: Pit marks");
+                Assert.IsTrue(f.Marks.FindAll(mk => mk.Kind == FoundryMarkKind.Vat).TrueForAll(mk => mk.Y == p.DeckY), $"seed {seed}: vats stand on the gallery deck");
             }
+        }
+
+        // The canyons change between raids: the north row's fourth hall and the second east hall come and go, so the count spans 7 to 9.
+        [Test]
+        public void TheHallCountVariesBetweenSeeds()
+        {
+            int lo = int.MaxValue, hi = 0;
+            foreach (var f in All()) { lo = Math.Min(lo, f.Halls.Count); hi = Math.Max(hi, f.Halls.Count); }
+            Assert.Greater(hi, lo, $"halls {lo} to {hi}");
         }
 
         // D129: four sites at alert 4 and 5. Section 12 draws three compounds; the fourth has no anchor yet (open for kr0), so Place
@@ -668,35 +749,5 @@ namespace Hardlight.Gen.Tests
             Assert.AreEqual(P.StrikeSitesHigh, m.SitesWanted);
             Assert.AreEqual(P.SiteAnchors.Length, m.Strike.Length);
         }
-
-        // ---- budget probe (TDD-D38): generate, mesh and a walk (the nav's stand-in: Gen cannot see Sim's Nav) vs the Undercity.
-        // Record the printout in tuning-runs/ (README row). Run by name: --filter FoundryGenMeasure.
-        [Test, Explicit("budget probe: run by name and record in tuning-runs/"), Timeout(1800000)]
-        public void FoundryGenMeasure()
-        {
-            foreach (var seed in new[] { 4, 42 })
-            {
-                var sw = Stopwatch.StartNew();
-                var u = RaidGen.Generate(seed); long uGen = sw.ElapsedMilliseconds;
-                long uMesh = MeshAll(u.Grid); sw.Restart();
-                int uWalk = Count(RaidGen.Walkable(u.Grid, u.Route[0])); long uWalkMs = sw.ElapsedMilliseconds;
-                sw.Restart();
-                var f = FoundryGen.Generate(seed); long fGen = sw.ElapsedMilliseconds;
-                long fMesh = MeshAll(f.Level.Grid); sw.Restart();
-                int fWalk = Count(FoundryGen.Walk(f.Level.Grid, f.Level.Route[0], f.Profile.WalkClear, f.Profile.WalkFoot, f.Profile.MaxDrop)); long fWalkMs = sw.ElapsedMilliseconds;
-                TestContext.WriteLine($"seed {seed} undercity {u.Grid.W}x{u.Grid.D}: gen {uGen} ms, mesh {uMesh} ms, walk {uWalkMs} ms, {uWalk} standable cells");
-                TestContext.WriteLine($"seed {seed} foundry {f.Level.Grid.W}x{f.Level.Grid.D}: gen {fGen} ms, mesh {fMesh} ms, walk {fWalkMs} ms, {fWalk} standable cells, x{(double)fWalk / Math.Max(1, uWalk):0.00}, cells {f.Level.Grid.Cells.Length}");
-            }
-            Assert.Pass("recorded in the test output");
-        }
-
-        static long MeshAll(VoxelGrid g)
-        {
-            var sw = Stopwatch.StartNew(); var b = new MeshBuffers();
-            for (int cz = 0; cz < g.ChunksZ; cz++) for (int cx = 0; cx < g.ChunksX; cx++) GreedyMesher.MeshChunk(g, cx, cz, b, Ink.Rgb, Ink.Glows);
-            return sw.ElapsedMilliseconds;
-        }
-
-        static int Count(bool[] a) { int n = 0; foreach (bool b in a) if (b) n++; return n; }
     }
 }
