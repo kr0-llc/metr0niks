@@ -24,6 +24,15 @@ kr0, 2026-11-13: "i want a thorough review of existing UI screens, then many sug
 
 ## Look
 
+Round 4 (r3), for kr0's note: info on the reticle (heat, weapon-specific indicators), built from the layout kr0 starred (r2 c-boss), alternatives and polish.
+
+- `a-reticle-arcs`: kr0's layout; heat on the reticle's left arc, heavy charge on the right
+- `b-perfect-window`: the Perfect window as a white band on the heavy arc
+- `c-shotgun`: the shotgun's 30 m reach and spread; past it the reticle says too far
+- `d-rail`: the rail rifle's pierce line and how many it will hit
+- `e-overheat`: the heat arc turns red; one warning under the reticle
+- `f-minimal`: only armour and Bandwidth as bars; heat and heavy on the reticle alone
+
 Round 3 (r2), for kr0's note: keep armour and heat as bars, keep the boss bar, Bandwidth goes with them with its ticks, no flat card at the bottom, more variation, real in-game frames as backgrounds (2026-11-13/14 captures).
 
 - `a-stack-left`: armour, heat, Bandwidth stacked top-left; ticks every 10 and ▼ markers at power costs; powers listed under
@@ -54,6 +63,7 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-13 | hand (HTML, Playwright) | none | 0 | 5 mockups in `art/drafts/ASSET-057/r1/` |
 | r2 | 2026-11-16 | hand (HTML, Playwright) | none | 0 | 6 mockups in `art/drafts/ASSET-057/r2/`, source `research/2026-11-13-hardlight-ui-review/mockups-r2.html` |
+| r3 | 2026-11-16 | hand (HTML, Playwright) | none | 0 | 6 mockups in `art/drafts/ASSET-057/r3/`, source `research/2026-11-13-hardlight-ui-review/mockups-r3.html` |
 
 ## Critic (2026-11-13)
 
@@ -65,6 +75,6 @@ r2 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r3.md): ▼ 
 
 ## kr0's marks
 
-None yet.
-
 2026-11-15 (Review Desk, sub-20261115232120-854): **fix**, note: "i like being able to see the armor and heat as bars. i like the boss health. i think the bandwidth meter can be with health and armor. i like the ticks for it. i don't like the flat card in the bottom. give more variation. use the real in game view not concept art as a backgroun.". Answered by run r2.
+
+2026-11-16 (Review Desk, sub-20261116014841-427): **fix**, note: "We do want info on the reticle display like heat or weapon specific indicators. marked the layout I like the most.give alternatives. And polish.". Starred: ASSET-057-r2-c-boss.jpg. Answered by run r3.
