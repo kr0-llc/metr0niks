@@ -14,13 +14,13 @@ What stays exactly as the GDD says: the raid's combat, the timing ring, heat, Ne
 
 Loop: **op 1 (First Light)** → garage and the city map open → pick an unlocked district's op → its fixed route of raids and rest stops, ending in the uplink raid → back to the garage with the district's uplink node (or after a death, resuming at the last rest stop) → the next districts unlock → …
 
-## 2. First Light (the prologue)
+## 2. First Light (op 1)
 
-- **When:** a new save starts in First Light, **op 1**, the Undercity's op. It never comes back on a death; it can be replayed from the title (Replay First Light), which pays no scrap and no crate. Completing it opens the garage and the city map.
-- **What it is:** the uplink raid as it plays today, in the Undercity at alert 1, with a starter mech (no frame yet, no tree), the training nudges, wave 1's drones holding fire, the Juggernaut at its level-1 ease (450 health), Blackout and Decoy in the hand.
-- **Tuned to finish:** the prologue cannot be lost for good. A death restarts First Light at wave 1 with a crew comms line ("Again. Slower this time.") and the scrap kept is nothing; after two deaths the Juggernaut drops to 300 health and wave 4's Bulwark is removed.
+- **What it is:** **op 1**, the Undercity's fixed op, and nothing more: the uplink raid as it plays today, at alert 1, with a starter mech (no frame yet, no tree), the training nudges, wave 1's drones holding fire, the Juggernaut at its level-1 ease (450 health), Blackout and Decoy in the hand. kr0 answered No to a special one-time prologue, so it has no special rules (no softening after deaths, replayable like any op as a Sweep).
+- **When:** a new save starts in op 1. Completing it takes the Undercity's uplink node and **opens the garage and the city map**.
 - **Ending beat (stills and comms, no new tech):** the zone charges, the node's lights flip from State red to Krew pink and cyan, Dz33: "We're in." Cut to the garage.
-- **It teaches, in order:** move and dash, light gun, heavy and the ring, collapses (a pillar right on the approach), Trace, a pod race, Netsight Blackout, the terminal hold, the zone. The nudges already cover this; First Light only guarantees each moment happens once.
+- **It teaches, in order:** move and dash, light gun, heavy and the ring, collapses (a pillar right on the approach), Trace, a pod race, Netsight Blackout, the terminal hold, the zone. The nudges already cover this.
+- **Unlocked districts stay unlocked** (kr0, 2026-11-16): once a district is open it never relocks, whatever happens afterwards.
 
 ## 3. The garage (the hub)
 
