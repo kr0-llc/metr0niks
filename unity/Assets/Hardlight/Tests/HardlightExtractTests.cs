@@ -321,11 +321,11 @@ namespace Hardlight.Tests
                 Assert.GreaterOrEqual(Math.Sqrt((q.X - boss.X) * (q.X - boss.X) + (q.Z - boss.Z) * (q.Z - boss.Z)), HlRoster.LandMechClear - 0.01f);
         }
 
-        // GDD-D103, D109: the rest of wave 5 lands 60 to 105 m around the terminal: 15 m past the full 45 m zone, never in it (seeds 1 to 5).
+        // GDD-D103, D122: the rest of wave 5 lands 75 to 110 m around the terminal: 20 m past the full 55 m zone, never in it (seeds 1 to 5).
         [Test]
         public void TheRestOfWave5_LandsOutsideTheFullZone([Values(1, 2, 3, 4, 5)] int seed)
         {
-            Assert.AreEqual(HlTune.ZoneRadius + 15f, HlTune.AroundLo);
+            Assert.AreEqual(HlTune.ZoneRadius + 20f, HlTune.AroundLo);
             var r = Activated(1, 1, seed);
             var ev = Run(r, 12 * Hz);
             var spawns = ev.FindAll(e => e.ev.Type == HlEv.EnemySpawn && e.ev.V == 0 && e.ev.B != (int)EnemyKind.Tick && e.ev.B != (int)EnemyKind.Sniper && e.ev.B != (int)EnemyKind.Boss);   // the boss lands 18 m from the terminal (D105)
@@ -544,22 +544,22 @@ namespace Hardlight.Tests
         // 2026-11-12: "much wider", the zone grows out of the terminal)
 
         [Test]
-        public void TheZone_Is45Metres_WhenGrown()
+        public void TheZone_Is55Metres_WhenGrown()
         {
             var r = AtCharge();
-            Assert.AreEqual(45f, HlTune.ZoneRadius); Assert.AreEqual(45f, r.ZoneR);
-            ToPoint(r, 0, 44f); Assert.IsTrue(r.InZone(r.Mechs[0]), "44 m from the point is inside");
-            ToPoint(r, 0, 46f); Assert.IsFalse(r.InZone(r.Mechs[0]), "46 m is outside");
+            Assert.AreEqual(55f, HlTune.ZoneRadius); Assert.AreEqual(55f, r.ZoneR);
+            ToPoint(r, 0, 54f); Assert.IsTrue(r.InZone(r.Mechs[0]), "54 m from the point is inside");
+            ToPoint(r, 0, 56f); Assert.IsFalse(r.InZone(r.Mechs[0]), "56 m is outside");
         }
 
-        // GDD-D109: the sim's zone equals the generator's pad radius (the one test the two constants stay equal), and the pad reserve is 2R + 4 = 94 m.
+        // GDD-D122: the sim's zone equals the generator's radius (the one test the two constants stay equal), and the clear disc is R + 8 = 63 m.
         [Test]
         public void TheZoneRadius_EqualsTheGeneratorsExtractRadius()
         {
             Assert.AreEqual((float)Hardlight.Gen.RaidGen.ExtractR, HlTune.ZoneRadius);
-            Assert.AreEqual(94, 2 * Hardlight.Gen.RaidGen.ExtractR + 4);
-            Assert.AreEqual(HlTune.ZoneRadius, new Raid(HlTune.Seed, 1).ZoneFull, "the district keeps the full pad");
-            Assert.AreEqual(60f, HlTune.AroundLo); Assert.AreEqual(105f, HlTune.AroundHi);
+            Assert.AreEqual(63, Hardlight.Gen.RaidGen.ClearR);
+            Assert.AreEqual(HlTune.ZoneRadius, new Raid(HlTune.Seed, 1).ZoneFull, "the district keeps the full zone");
+            Assert.AreEqual(75f, HlTune.AroundLo); Assert.AreEqual(110f, HlTune.AroundHi);
         }
 
         [Test]
@@ -571,20 +571,20 @@ namespace Hardlight.Tests
             Assert.IsTrue(r.InReach(r.Mechs[0]));
         }
 
-        // GDD-D103, D109: the zone grows from 0 at the activation tick to ZoneRadius ZoneGrowTime (9 s) later, linearly; ZoneGrown fires once, then.
+        // GDD-D103, D122: the zone grows from 0 at the activation tick to ZoneRadius ZoneGrowTime (11 s) later, linearly; ZoneGrown fires once, then.
         [Test]
         public void TheZone_GrowsFrom0ToFull_OverTheGrowTime()
         {
             var r = Activated(); int t0 = r.Tick;
-            Assert.AreEqual(9f, HlTune.ZoneGrowTime);
+            Assert.AreEqual(11f, HlTune.ZoneGrowTime);
             Assert.AreEqual(0f, r.ZoneR, "the activation tick: nothing yet");
-            var ev = Run(r, (int)(4.5f * Hz));
-            Assert.AreEqual(HlTune.ZoneRadius * 0.5f, r.ZoneR, 1e-3f, "half way at 4.5 s");
+            var ev = Run(r, (int)(5.5f * Hz));
+            Assert.AreEqual(HlTune.ZoneRadius * 0.5f, r.ZoneR, 1e-3f, "half way at 5.5 s");
             Assert.IsFalse(ev.Exists(e => e.ev.Type == HlEv.ZoneGrown));
-            ev = Run(r, (int)(4.5f * Hz));
-            Assert.AreEqual(HlTune.ZoneRadius, r.ZoneR, 1e-4f, "full at 9 s");
+            ev = Run(r, (int)(5.5f * Hz));
+            Assert.AreEqual(HlTune.ZoneRadius, r.ZoneR, 1e-4f, "full at 11 s");
             var grown = ev.FindAll(e => e.ev.Type == HlEv.ZoneGrown);
-            Assert.AreEqual(1, grown.Count); Assert.AreEqual(t0 + 9 * Hz, grown[0].tick); Assert.AreEqual(HlTune.ZoneRadius, grown[0].ev.V);
+            Assert.AreEqual(1, grown.Count); Assert.AreEqual(t0 + 11 * Hz, grown[0].tick); Assert.AreEqual(HlTune.ZoneRadius, grown[0].ev.V);
             Run(r, 2 * Hz);
             Assert.AreEqual(HlTune.ZoneRadius, r.ZoneR, "it stays full");
         }
@@ -689,11 +689,11 @@ namespace Hardlight.Tests
             CollectionAssert.AreEqual(new[] { 8 * Hz, 16 * Hz }, spawns.ConvertAll(e => e.tick - t0));
         }
 
-        // GDD-D103: the charge trickle lands 70 to 110 m from the terminal (was 30 to 60), never inside the full zone, on seeds 1 to 5.
+        // GDD-D103, D122: the charge trickle lands 80 to 120 m from the terminal (70 to 110 for the 45 m zone, 30 to 60 before), never inside the full zone, seeds 1 to 5.
         [Test]
-        public void TheChargeTrickle_Lands70To110MetresOut_NeverInTheZone([Values(1, 2, 3, 4, 5)] int seed)
+        public void TheChargeTrickle_Lands80To120MetresOut_NeverInTheZone([Values(1, 2, 3, 4, 5)] int seed)
         {
-            Assert.AreEqual(70f, HlTune.TrickleLo); Assert.AreEqual(110f, HlTune.TrickleHi);
+            Assert.AreEqual(80f, HlTune.TrickleLo); Assert.AreEqual(120f, HlTune.TrickleHi);
             var r = AtCharge(1, seed); r.Charge = -10f;   // keep it charging
             var ev = Run(r, 60 * Hz, clearEnemies: true);
             var spawns = ev.FindAll(e => e.ev.Type == HlEv.EnemySpawn);

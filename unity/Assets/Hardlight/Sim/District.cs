@@ -89,31 +89,43 @@ namespace Hardlight.Sim
 
         // ---- building the chunks
 
+        // Every deck (RaidLevel.Decks: the transit deck, the metroliner station, the queue canopy, the colonnade) is carved into pillars, cap
+        // beams and spans; every prop of the uplink area's edge band (RaidLevel.Props) is one chunk, never stronger than the boss's plow
+        // (HlTune.PropHpMax), so a charge breaks it; everything else is cut into street and upper blocks.
+        public int[] PropChunk = new int[0];   // RaidLevel.Props index -> chunk id
+
         void Carve()
         {
             var g = Grid; var lv = Level;
-            int dx0 = lv.DeckX, dx1 = lv.DeckX + lv.DeckW;
-            int deckBase = 1 + RaidGen.DeckY - 2;     // grid row of the deck slab's underside (13)
-            int capRow = deckBase - 1;                // the cap beam over each pillar pair (12)
-            // pillar pairs from the marks: one mark per pillar, its Z is the pillar's z + 1
-            var pairZ = new List<int>();
-            foreach (var m in lv.Marks) if (m.Kind == MarkKind.Pillar && !pairZ.Contains(m.Z - 1)) pairZ.Add(m.Z - 1);
-            pairZ.Sort();
-            var capId = new int[pairZ.Count]; var pilA = new int[pairZ.Count]; var pilB = new int[pairZ.Count];
-            for (int i = 0; i < pairZ.Count; i++)
+            int nd = lv.Decks.Count;
+            var capId = new int[nd][]; var pilA = new int[nd][]; var pilB = new int[nd][];
+            for (int d = 0; d < nd; d++)
             {
-                capId[i] = New(ChunkKind.Cap, HlTune.CapHp);
-                pilA[i] = New(ChunkKind.Pillar, HlTune.PillarHp);
-                pilB[i] = New(ChunkKind.Pillar, HlTune.PillarHp);
-                var cap = Chunks[capId[i]]; cap.Holds.Add(pilA[i]); cap.Holds.Add(pilB[i]);
+                int n = lv.Decks[d].Pairs.Count;
+                capId[d] = new int[n]; pilA[d] = new int[n]; pilB[d] = new int[n];
+                for (int i = 0; i < n; i++)
+                {
+                    capId[d][i] = New(ChunkKind.Cap, HlTune.CapHp);
+                    pilA[d][i] = New(ChunkKind.Pillar, HlTune.PillarHp);
+                    pilB[d][i] = New(ChunkKind.Pillar, HlTune.PillarHp);
+                    var cap = Chunks[capId[d][i]]; cap.Holds.Add(pilA[d][i]); cap.Holds.Add(pilB[d][i]);
+                }
             }
             var spanId = new int[lv.Spans.Count];
             for (int i = 0; i < spanId.Length; i++)
             {
                 spanId[i] = New(ChunkKind.Span, HlTune.SpanHp);
-                // span i lies between pair i - 1 and pair i
-                if (i - 1 >= 0) Chunks[spanId[i]].Holds.Add(capId[i - 1]);
-                if (i < capId.Length) Chunks[spanId[i]].Holds.Add(capId[i]);
+                // span j of its deck lies between pair j - 1 and pair j
+                int d = lv.Spans[i].Deck, j = i - lv.Decks[d].Span0;
+                if (j - 1 >= 0) Chunks[spanId[i]].Holds.Add(capId[d][j - 1]);
+                if (j < capId[d].Length) Chunks[spanId[i]].Holds.Add(capId[d][j]);
+            }
+            var propOf = new int[g.W * g.D];
+            PropChunk = new int[lv.Props.Count];
+            for (int k = 0; k < lv.Props.Count; k++)
+            {
+                var p = lv.Props[k]; PropChunk[k] = New(ChunkKind.Block, 0);
+                for (int z = p.Z; z < p.Z + p.D; z++) for (int x = p.X; x < p.X + p.W; x++) if (x >= 0 && z >= 0 && x < g.W && z < g.D) propOf[z * g.W + x] = k + 1;
             }
             var blocks = new Dictionary<long, int>();
             for (int y = 0; y < g.H; y++)
@@ -122,16 +134,15 @@ namespace Hardlight.Sim
                     {
                         int i = g.Index(x, y, z);
                         if (g.Cells[i] == 0) continue;
-                        int id;
+                        int id = 0;
                         if (y == 0) { ChunkOf[i] = GroundId; continue; }
-                        if (x >= dx0 && x < dx1 && y >= deckBase)
+                        for (int d = 0; d < nd && id == 0; d++) id = DeckCell(lv, lv.Decks[d], x, y, z, spanId, capId[d], pilA[d], pilB[d]);
+                        if (id == 0 && propOf[z * g.W + x] > 0)
                         {
-                            int s = 0;
-                            while (s < lv.Spans.Count - 1 && z >= lv.Spans[s].Z1) s++;
-                            id = spanId[s];
+                            int k = propOf[z * g.W + x] - 1; var p = lv.Props[k];
+                            if (y >= 1 + p.Y && y < 1 + p.Y + p.H) id = PropChunk[k];
                         }
-                        else if (x >= dx0 && x < dx1 && (id = PairAt(pairZ, x, y, z, dx0, dx1, capRow, capId, pilA, pilB)) > 0) { }
-                        else
+                        if (id == 0)
                         {
                             bool street = y <= HlTune.StreetBand;
                             int s = street ? HlTune.StreetChunk : HlTune.UpperChunk;
@@ -142,21 +153,35 @@ namespace Hardlight.Sim
                         ChunkOf[i] = (ushort)id;
                         var c = Chunks[id]; c.Cells.Add(i); c.Grow(x, y, z);
                     }
+            var isProp = new HashSet<int>(PropChunk);
             foreach (var c in Chunks)
                 if (c.Kind == ChunkKind.Block)
-                    c.Hp = c.MaxHp = Math.Max(HlTune.BlockHpMin, Math.Min(HlTune.BlockHpMax, c.Cells.Count * HlTune.BlockHpPerVoxel));
+                    c.Hp = c.MaxHp = Math.Max(HlTune.BlockHpMin, Math.Min(isProp.Contains(c.Id) ? HlTune.PropHpMax : HlTune.BlockHpMax, c.Cells.Count * HlTune.BlockHpPerVoxel));
         }
 
-        static int PairAt(List<int> pairZ, int x, int y, int z, int dx0, int dx1, int capRow, int[] capId, int[] pilA, int[] pilB)
+        // The deck chunk a cell belongs to (0 none): a span above the slab's underside within the spans' along range, a cap beam the row
+        // under it, a pillar below that from the deck's floor.
+        static int DeckCell(RaidLevel lv, Deck dk, int x, int y, int z, int[] spanId, int[] capId, int[] pilA, int[] pilB)
         {
-            for (int p = 0; p < pairZ.Count; p++)
+            int u = dk.AlongX ? x : z, w = dk.AlongX ? z : x;
+            if (w < dk.A0 || w >= dk.A0 + dk.W) return 0;
+            int baseRow = 1 + dk.Top - 2, capRow = baseRow - 1;
+            if (y >= baseRow)
             {
-                int pz = pairZ[p];
-                if (y == capRow && z >= pz - 1 && z < pz + 3) return capId[p];
-                if (y < capRow && z >= pz && z < pz + 2)
+                if (u < dk.L0 || u >= dk.L1) return 0;
+                int s = dk.Span0;
+                while (s < dk.Span0 + dk.SpanN - 1 && u >= lv.Spans[s].Z1) s++;
+                return spanId[s];
+            }
+            if (y < 1 + dk.Floor) return 0;
+            for (int p = 0; p < dk.Pairs.Count; p++)
+            {
+                int pz = dk.Pairs[p];
+                if (y == capRow && u >= pz - 1 && u < pz + 3) return capId[p];
+                if (y < capRow && u >= pz && u < pz + 2)
                 {
-                    if (x >= dx0 + 2 && x < dx0 + 4) return pilA[p];
-                    if (x >= dx1 - 4 && x < dx1 - 2) return pilB[p];
+                    if (w >= dk.A0 + 2 && w < dk.A0 + 4) return pilA[p];
+                    if (w >= dk.A0 + dk.W - 4 && w < dk.A0 + dk.W - 2) return pilB[p];
                 }
             }
             return 0;
