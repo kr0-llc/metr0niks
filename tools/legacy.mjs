@@ -5,13 +5,18 @@
 // switches the symbol off again, so the default state is restored even if a suite fails.
 //
 //   node tools/legacy.mjs status | on | off | test [--keep-on]
+//   node tools/legacy.mjs labs status | on | off
+//
+// `labs` does the same for the five old labs (Metro Lab, Voxel2, FrameMech, ProtofactorMech, CircuitForms), gated by the
+// define METR0NIKS_LABS (TDD-D34). Turn it on to open a lab scene or run a lab's tests, off again to keep reloads fast.
 //
 // Needs the Unity CLI (`unity`, or UNITY_CLI) and an open Editor on this project (UNITY_PROJECT_PATH, default ./unity).
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const SYMBOL = 'METR0NIKS_LEGACY';
+const LEGACY = 'METR0NIKS_LEGACY';
+const LABS = 'METR0NIKS_LABS';
 const project = process.env.UNITY_PROJECT_PATH || resolve('unity');
 const home = process.env.LOCALAPPDATA ? `${process.env.LOCALAPPDATA}/Unity/bin/unity.exe` : '';
 const cli = process.env.UNITY_CLI || (home && existsSync(home) ? home : 'unity');
@@ -52,22 +57,28 @@ async function waitIdle(label) {
 
 const read = () => evalCs('return UnityEditor.PlayerSettings.GetScriptingDefineSymbols(UnityEditor.Build.NamedBuildTarget.Standalone);');
 
-async function setLegacy(on) {
+async function setSymbol(SYMBOL, on) {
   const code = `var t = UnityEditor.Build.NamedBuildTarget.Standalone;
 var list = new System.Collections.Generic.List<string>(UnityEditor.PlayerSettings.GetScriptingDefineSymbols(t).Split(new[]{';'}, System.StringSplitOptions.RemoveEmptyEntries));
 list.Remove("${SYMBOL}"); if (${on ? 'true' : 'false'}) list.Add("${SYMBOL}");
 UnityEditor.PlayerSettings.SetScriptingDefineSymbols(t, string.Join(";", list)); return list.Count;`;
   evalCs(code);
   try { unity('script', 'recompile'); } catch { /* may drop while reloading */ }
-  await waitIdle(on ? 'switching legacy on' : 'switching legacy off');
-  console.log(`legacy ${on ? 'ON' : 'off'}: define symbols now "${read().replace(/\s+/g, ' ').trim().slice(0, 200)}"`);
+  await waitIdle(`switching ${SYMBOL} ${on ? 'on' : 'off'}`);
+  console.log(`${SYMBOL} ${on ? 'ON' : 'off'}: define symbols now "${read().replace(/\s+/g, ' ').trim().slice(0, 200)}"`);
 }
 
+const setLegacy = (on) => setSymbol(LEGACY, on);
 const [cmd = 'status', ...flags] = process.argv.slice(2);
 if (cmd === 'status') {
   console.log(read().trim());
 } else if (cmd === 'on' || cmd === 'off') {
   await setLegacy(cmd === 'on');
+} else if (cmd === 'labs') {
+  const sub = flags[0] || 'status';
+  if (sub === 'status') console.log(`${LABS} ${read().split(';').includes(LABS) ? 'ON' : 'off'}: ${read().trim()}`);
+  else if (sub === 'on' || sub === 'off') await setSymbol(LABS, sub === 'on');
+  else { console.error('usage: node tools/legacy.mjs labs status | on | off'); process.exit(2); }
 } else if (cmd === 'test') {
   let failed = false;
   await setLegacy(true);
@@ -89,6 +100,6 @@ if (cmd === 'status') {
   if (failed) { console.error('legacy tests FAILED'); process.exit(1); }
   console.log('legacy tests ok');
 } else {
-  console.error('usage: node tools/legacy.mjs status | on | off | test [--keep-on]');
+  console.error('usage: node tools/legacy.mjs status | on | off | test [--keep-on] | labs status | on | off');
   process.exit(2);
 }
