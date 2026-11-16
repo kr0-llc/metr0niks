@@ -242,6 +242,7 @@ namespace Hardlight.Runtime.Dressing
             for (int i = 0; i < lights.Count; i++) if (lightChunks[i] == chunk && lights[i]) Move(lights[i].gameObject);
             PropsOf(chunk, into);
             foreach (var it in Items) if (it.Chunk == chunk || it.Chunk2 == chunk) dirtyRegions.Add(RegionOf(it.Pos));
+            foreach (var b in Boards) if (b.Chunk == chunk && !b.Standalone) dirtyRegions.Add(RegionOf(b.Pos));
         }
 
         // Each frame: the falling roots follow the sim's drop, smoothed between ticks like DistrictView.Render.

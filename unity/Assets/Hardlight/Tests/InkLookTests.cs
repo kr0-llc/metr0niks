@@ -24,8 +24,8 @@ namespace Hardlight.Tests
         [Test]
         public void LookProfile_EverySwitchDefaultsToTheNewLook()
         {
-            Assert.That(Hardlight.Runtime.Dressing.LookProfile.Names.Length, Is.EqualTo(7));   // night decals signrule stateskin kinds neon rain
-            foreach (var n in Hardlight.Runtime.Dressing.LookProfile.Names) Assert.That(Hardlight.Runtime.Dressing.LookProfile.Get(n), Is.EqualTo(n != "rain"), n);   // rain is off by default (kr0 2026-11-14)
+            Assert.That(Hardlight.Runtime.Dressing.LookProfile.Names.Length, Is.EqualTo(10));   // night decals signrule stateskin kinds neon rain boards props boardwords
+            foreach (var n in Hardlight.Runtime.Dressing.LookProfile.Names) Assert.That(Hardlight.Runtime.Dressing.LookProfile.Get(n), Is.EqualTo(n != "rain" && n != "boardwords"), n);   // rain (kr0 2026-11-14) and boardwords (the words-drawn compare) are off by default
         }
 
         [Test]

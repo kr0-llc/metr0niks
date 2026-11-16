@@ -94,7 +94,7 @@ namespace Hardlight.Runtime.Dressing
 
         // The context one Place run carries: building labels (one flood fill per floor slice), the one neon colour of each building,
         // the lit signs already on each wall run (spacing), the shutters that fascias may hang over, the ad faces so far.
-        sealed class PlaceCtx
+        internal sealed class PlaceCtx
         {
             public Hardlight.Gen.RaidLevel Lv; public bool Rule, Kinds;
             readonly Dictionary<int, int[]> labels = new Dictionary<int, int[]>();
@@ -404,6 +404,7 @@ namespace Hardlight.Runtime.Dressing
         {
             if (neonMat != null) neonMat.SetFloat("_Intensity", 2.4f * Mathf.Clamp01(glow));
             if (haloMat != null) haloMat.SetFloat("_Intensity", 0.55f * Mathf.Clamp01(halo));
+            SetBoardGlow(halo);   // lit board faces follow the sign schedule (none in day); posters never glow
         }
         // Build again on the same district and seed (the look A/B flips a switch Place and the views read).
         // The chunks that already broke or landed stay bare: the dressing of a fallen chunk is not brought back.
@@ -428,11 +429,15 @@ namespace Hardlight.Runtime.Dressing
             ClearGround();
             FreeMeshes();
             Items.Clear(); Items.AddRange(Place(d, seed));
+            PlaceBoards(d, seed);
             var keys = new HashSet<int>();
             foreach (var it in Items) keys.Add(RegionOf(it.Pos));
+            foreach (var b in Boards) if (!b.Standalone) keys.Add(RegionOf(b.Pos));
             foreach (var k in keys) BuildRegion(k);
             BuildProps(d, seed);
+            BuildStandaloneBoards();
             BuildCrates();
+            BuildStreetProps(d, seed);
             BuildGround(d, seed);
             // neon pools: the biggest signs throw coloured light on the street (a few, spread out)
             var used = new HashSet<int>();
@@ -468,6 +473,8 @@ namespace Hardlight.Runtime.Dressing
         // Called by the feel layer each frame with every mech's interpolated feet.
         public void Tick(Vector3 mechFeet)
         {
+            TickBoards(mechFeet);
+            TickStreetProps(mechFeet);
             for (int i = 0; i < crates.Count; i++)
             {
                 var (t, it) = crates[i];
@@ -539,6 +546,7 @@ namespace Hardlight.Runtime.Dressing
         void BuildItems(GameObject root, int key, int chunk)
         {
             lit.Clear(); shut.Clear(); neon.Clear(); halo.Clear();
+            DrawBoards(key, chunk);
             foreach (var it in Items)
             {
                 if (!Draws(it, key, chunk)) continue;
@@ -599,6 +607,7 @@ namespace Hardlight.Runtime.Dressing
             Emit(root, "shutters", shut, shutterMat, true);
             Emit(root, "neon", neon, neonMat, false);
             Emit(root, "halo", halo, haloMat, false);
+            EmitBoards(root);
             foreach (var it in Items)
             {
                 if (it.Kind != Kind.Cable || !Draws(it, key, chunk)) continue;
@@ -669,6 +678,7 @@ namespace Hardlight.Runtime.Dressing
             haloMat = new Material(HlShaderRefs.Find("Hardlight/NeonHalo")) { name = "hl halo" }; haloMat.SetFloat("_Intensity", 0.55f);
             cableMat = new Material(HlPalette.Neon) { name = "hl cable" };
             cableMat.SetColor("_Back", HlPalette.Hex("15121e")); cableMat.SetFloat("_Intensity", 1f); cableMat.SetFloat("_Hum", 0f);
+            BoardMaterials();
         }
 
         // Sign glyphs (look 6): kanji-like characters built from radicals (box, sun, cross, king, tree, water, roof, person, dots, three
@@ -748,7 +758,7 @@ namespace Hardlight.Runtime.Dressing
 
         // ---- a small mesh builder: boxes with metre UVs, glyph quads
 
-        sealed class MeshB
+        internal sealed class MeshB
         {
             public readonly List<Vector3> V = new List<Vector3>(), N = new List<Vector3>();
             public readonly List<Color> C = new List<Color>();
@@ -794,6 +804,34 @@ namespace Hardlight.Runtime.Dressing
                 for (int i = 0; i < 4; i++) { N.Add(Vector3.up); C.Add(c); }
                 U.Add(new Vector2(0, 0)); U.Add(new Vector2(0, d)); U.Add(new Vector2(w, d)); U.Add(new Vector2(w, 0));
                 T.Add(b); T.Add(b + 1); T.Add(b + 2); T.Add(b); T.Add(b + 2); T.Add(b + 3);
+            }
+
+            // A board sheet: w by h metres facing n, the picture the right way round for a viewer in front (u runs to the viewer's right,
+            // Billboards.Tangent). cut 0..3 tears one corner off (bottom-left, top-left, top-right, bottom-right) by frac of each side:
+            // a pentagon, geometry only, no alpha clip.
+            public void Sheet(Vector3 centre, Vector3 n, float w, float h, Color c, Rect uv, int cut = -1, float frac = 0.3f)
+            {
+                Pad();
+                var t = Vector3.Cross(n, Vector3.up) * (w * 0.5f); var up = Vector3.up * (h * 0.5f);
+                c = Lin(c); c.a = 1f;
+                int b = V.Count;
+                void P(float qx, float qy)
+                {
+                    V.Add(centre + t * qx + up * qy); N.Add(n); C.Add(c); U1.Add(Vector3.zero);
+                    U.Add(new Vector2(uv.xMin + (qx * 0.5f + 0.5f) * uv.width, uv.yMin + (qy * 0.5f + 0.5f) * uv.height));
+                }
+                if (cut < 0 || cut > 3)
+                {
+                    P(-1, -1); P(-1, 1); P(1, 1); P(1, -1);
+                    T.Add(b); T.Add(b + 1); T.Add(b + 2); T.Add(b); T.Add(b + 2); T.Add(b + 3);
+                    return;
+                }
+                // corners clockwise as seen from the front; the torn corner becomes two points on its sides
+                float[] kx = { -1, -1, 1, 1 }, ky = { -1, 1, 1, -1 };
+                int nx = (cut + 1) % 4, ox = (cut + 2) % 4, px = (cut + 3) % 4;
+                P(Mathf.Lerp(kx[cut], kx[nx], frac), Mathf.Lerp(ky[cut], ky[nx], frac)); P(kx[nx], ky[nx]); P(kx[ox], ky[ox]); P(kx[px], ky[px]);
+                P(Mathf.Lerp(kx[cut], kx[px], frac), Mathf.Lerp(ky[cut], ky[px], frac));
+                for (int i = 1; i < 4; i++) { T.Add(b); T.Add(b + i); T.Add(b + i + 1); }
             }
 
             // a quad facing rot's forward; size.x wide, size.y tall; uv rect into the glyph atlas; alpha = hum phase

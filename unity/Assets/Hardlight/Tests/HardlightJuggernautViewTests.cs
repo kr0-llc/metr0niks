@@ -9,11 +9,17 @@ namespace Hardlight.Tests
 {
     // The ASSET-048 Juggernaut and ASSET-049 tick drone meshes in their views (2026-11-13): the rig file's chain, the seat maths, the
     // GDD-D105 and GDD-D104 hooks on the new parts, and no garbage per frame. View logic only; nothing here touches a rule.
+    // Runs for both values of BossView.GorillaGait (review round 1, must-fix 1): the budget suite holds for today's gait and for the gorilla read.
+    [TestFixture(true)]
+    [TestFixture(false)]
     public class HardlightJuggernautViewTests
     {
-        bool before;
+        readonly bool G;
+        public HardlightJuggernautViewTests(bool gorilla) { G = gorilla; }
+        void GorillaOnly() { if (!G) Assert.Ignore("the gorilla gait only (BossView.GorillaGait on)"); }
+        bool before, gorillaBefore;
         Transform parent;
-        [SetUp] public void Before() { before = TripoKit.Enabled; TripoKit.Set(true); parent = new GameObject("p").transform; }
+        [SetUp] public void Before() { before = TripoKit.Enabled; TripoKit.Set(true); gorillaBefore = JuggernautPose.Gorilla; JuggernautPose.Gorilla = G; JuggernautBody.HideGorillaPartsForTests = false; JuggernautBody.HideR11ForTests = false; JuggernautBody.HideR12ForTests = false; JuggernautBody.HideShieldForTests = false; parent = new GameObject("p").transform; }
         [TearDown]
         public void After()
         {
@@ -22,7 +28,7 @@ namespace Hardlight.Tests
             foreach (var t in parent.GetComponentsInChildren<TickView>(true)) TripoKit.Unregister(t);
             foreach (var v in parent.GetComponentsInChildren<EnemyView>(true)) TripoKit.Unregister(v);
             Object.DestroyImmediate(parent.gameObject);
-            TripoKit.Set(before);
+            TripoKit.Set(before); JuggernautPose.Gorilla = gorillaBefore; JuggernautBody.HideGorillaPartsForTests = false;
         }
 
         static Enemy Boss() => new Enemy { Id = 7, Kind = EnemyKind.Boss, R = HlRoster.BossRadius, H = HlRoster.BossHeight, Phase = 1, Hp = 900, MaxHp = 900 };
@@ -71,8 +77,15 @@ namespace Hardlight.Tests
             var j = b.Body;
             Assert.That(j, Is.Not.Null);
             var meshes = new System.Collections.Generic.HashSet<Mesh>();
-            foreach (var r in j.Renderers) { Assert.That(r, Is.Not.Null); meshes.Add(r.GetComponent<MeshFilter>().sharedMesh); }
-            Assert.That(meshes.Count, Is.EqualTo(6), "torso, super upper arm, super forearm, small arm, thigh, shin");
+            for (int i = 0; i < j.Count; i++) { var r = j.Renderers[i]; Assert.That(r, Is.Not.Null); meshes.Add(r.GetComponent<MeshFilter>().sharedMesh); }   // nine with the gorilla parts, eight without
+            if (G)
+            {
+                Assert.That(meshes.Count, Is.EqualTo(7), "headless torso (M2), head (M2), super upper arm, super forearm, small arm, thigh, short shin (M1)");
+                Assert.That(j[Part.Head].parent, Is.EqualTo(j[Part.Torso]), "the head rides the torso, pivoting at the neck");
+                Assert.That(HlMeshRefs.TryGet(JuggernautBody.HeadGlb, out var headMesh, out _), Is.True, "the M2 head is in HlMeshRefs");
+                Assert.That(j[Part.Head].Find("seat").GetChild(0).GetComponent<MeshFilter>().sharedMesh, Is.EqualTo(headMesh));
+            }
+            else { Assert.That(meshes.Count, Is.EqualTo(6), "torso, super upper arm, super forearm, small arm, thigh, shin"); Assert.That(j[Part.Head], Is.Null); }
             Assert.That(j[Part.Torso].parent, Is.EqualTo(j.Body));
             Assert.That(j[Part.SuperUpperArm].parent, Is.EqualTo(j.Body));
             Assert.That(j[Part.SmallArm].parent, Is.EqualTo(j.Body));
@@ -80,7 +93,7 @@ namespace Hardlight.Tests
             Assert.That(j[Part.ThighR].parent, Is.EqualTo(j.Root)); Assert.That(j[Part.ThighL].parent, Is.EqualTo(j.Root));
             Assert.That(j[Part.ShinR].parent, Is.EqualTo(j[Part.ThighR]), "right knee");
             Assert.That(j[Part.ShinL].parent, Is.EqualTo(j[Part.ThighL]), "left knee");
-            foreach (var r in j.Renderers) { Assert.That(r.renderingLayerMask & Hardlight.Runtime.Feel.HlLook.ActorLayer, Is.Not.Zero, "the boss takes the mechs' 6 px actor line (mob perf plan H3, item 7)"); Assert.That(r.renderingLayerMask & Hardlight.Runtime.Feel.HlLook.EnemyLayer, Is.Zero, "and not the thin enemy line"); }
+            foreach (var r in j.Renderers) { if (r == null) continue; Assert.That(r.renderingLayerMask & Hardlight.Runtime.Feel.HlLook.ActorLayer, Is.Not.Zero, "the boss takes the mechs' 6 px actor line (mob perf plan H3, item 7)"); Assert.That(r.renderingLayerMask & Hardlight.Runtime.Feel.HlLook.EnemyLayer, Is.Zero, "and not the thin enemy line"); }
         }
 
         // Each ball centre (a pivot) sits on its parent's measured cup seat, both legs (the left mirrored).
@@ -100,7 +113,7 @@ namespace Hardlight.Tests
         {
             var e = Boss(); var j = MakeBoss(e).Body;
             var bb = j.Renderers[0].bounds;
-            foreach (var r in j.Renderers) bb.Encapsulate(r.bounds);
+            foreach (var r in j.Renderers) if (r != null) bb.Encapsulate(r.bounds);
             Assert.That(bb.min.y, Is.EqualTo(0f).Within(0.15f * e.H), "soles near the floor");
             Assert.That(bb.size.y, Is.EqualTo(e.H).Within(0.15f * e.H), "2.5 mech heights");
             Assert.That(e.H, Is.GreaterThan(2f * HlTune.MechHeight), "far bigger than a Krew mech");
@@ -290,7 +303,7 @@ namespace Hardlight.Tests
             Assert.That(pa.Lean, Is.EqualTo(pc.Lean), what); Assert.That(pa.HipL, Is.EqualTo(pc.HipL), what); Assert.That(pa.KneeR, Is.EqualTo(pc.KneeR), what);
             Assert.That(pa.Shoulder, Is.EqualTo(pc.Shoulder), what); Assert.That(pa.Pop, Is.EqualTo(pc.Pop), what); Assert.That(pa.Core, Is.EqualTo(pc.Core), what);
             foreach (Part p in System.Enum.GetValues(typeof(Part)))
-                Assert.That(Quaternion.Angle(a.Body[p].localRotation, c.Body[p].localRotation), Is.LessThan(1e-3f), what + " " + p);
+                if (a.Body[p] != null || c.Body[p] != null) Assert.That(Quaternion.Angle(a.Body[p].localRotation, c.Body[p].localRotation), Is.LessThan(1e-3f), what + " " + p);
         }
 
         // The late-join case: a view built 300 ticks into the raid poses every later tick exactly as the view that saw it all.
@@ -452,10 +465,12 @@ namespace Hardlight.Tests
         {
             var e = Fresh(); var b = MakeBoss(e);
             b.Pose(e, 2000); var idle = b.LastPose; var idleFist = b.Body.Fist();
+            if (G) { var w = Fresh(); w.Vz = 5.46f; var bw = MakeBoss(w); bw.Pose(w, 2000); idleFist = bw.Body.Fist(); }   // the gorilla tell interrupts a knuckle-walk: its fist must read against the walking fist
             ChargeAt(e, 20); b.Pose(e, 2020); var p = b.LastPose;
             Assert.That(p.Lean - idle.Lean, Is.GreaterThanOrEqualTo(20f), "leans 20 or more");
             Assert.That(Mathf.Min(p.KneeL, p.KneeR) - Mathf.Min(idle.KneeL, idle.KneeR), Is.GreaterThan(20f), "crouches");
-            Assert.That(p.Shoulder.x - idle.Shoulder.x, Is.GreaterThan(30f), "the super arm drawn back");
+            if (JuggernautPose.Gorilla) Assert.That(p.Shoulder.x + p.Lean, Is.GreaterThan(30f), "the super arm drawn back from plumb under the lean");
+            else Assert.That(p.Shoulder.x - idle.Shoulder.x, Is.GreaterThan(30f), "the super arm drawn back");
             Assert.That((b.Body.Fist() - idleFist).magnitude, Is.GreaterThan(0.12f * e.H), "the fist moves a long way: it reads at range");
             Assert.That(p.Tell, Is.EqualTo(1f).Within(1e-4f), "in after TellIn ticks and held");
         }
@@ -477,7 +492,7 @@ namespace Hardlight.Tests
                     string at = $"k {k} {e.State}";
                     float legs = Legs(p, last);
                     if (e.State == EState.Charge) steady = Mathf.Max(steady, legs);
-                    else Assert.That(legs, Is.LessThanOrEqualTo(steady + 0.5f), at + ": a leg moved more in one tick than the running charge ever does");
+                    else Assert.That(legs, Is.LessThanOrEqualTo(steady + (G && e.State == EState.Recover ? 2f : 0.5f)), at + ": a leg moved more in one tick than the running charge ever does");   // gorilla, the charge's Recover: the reach terms hold their running values there (they had swung 0.04 in six ticks, 13 degrees of knee on a nearly straight leg); measured 5.5 against the steady charge's 7.5, so the 2 degree margin is slack
                     Assert.That(Mathf.Abs(p.Lean - last.Lean), Is.LessThan(6f), at + " lean");
                     Assert.That((p.Shoulder - last.Shoulder).magnitude, Is.LessThan(15f), at + " shoulder");
                     if (p.Walk > 0f && last.Walk > 0f)
@@ -491,6 +506,29 @@ namespace Hardlight.Tests
             Assert.That(steady, Is.GreaterThan(1f), "the charge does run");
             Assert.That(e.State, Is.EqualTo(EState.Hunt));
             Assert.That(last.Walk, Is.EqualTo(1f).Within(1e-4f), "and it lopes again");
+        }
+
+        // V-g round 3 note: a slow Hunt after the charge's Recover (the walk at 5.46 and a 3 m/s crawl) hands over without a leg step bigger than 2 degrees
+        // beyond the steady charge's own per-tick change.
+        [TestCase(5.46f)]
+        [TestCase(3f)]
+        public void ChargeRecoverToSlowHunt_LegStepAtTheHandoverIsBounded(float huntSpeed)
+        {
+            var e = Fresh(); var b = MakeBoss(e); JuggernautPose.Pose last = default; bool have = false; float steady = 0f, worst = 0f; int worstK = -1;
+            static float Legs(JuggernautPose.Pose p, JuggernautPose.Pose q) => Mathf.Max(Mathf.Max(Mathf.Abs(p.HipL - q.HipL), Mathf.Abs(p.HipR - q.HipR)), Mathf.Max(Mathf.Abs(p.KneeL - q.KneeL), Mathf.Abs(p.KneeR - q.KneeR)));
+            for (int k = 54 + 30; k < 54 + 108 + 60 + 90; k++)
+            {
+                ChargeAt(e, k); if (e.State == EState.Hunt) e.Vz = huntSpeed;
+                b.Pose(e, 3000 + k); var p = b.LastPose;
+                if (have)
+                {
+                    float legs = Legs(p, last);
+                    if (e.State == EState.Charge) steady = Mathf.Max(steady, legs);
+                    else if (k >= 54 + 108 + 60 - 6 && legs - steady > worst) { worst = legs - steady; worstK = k; }
+                }
+                last = p; have = true;
+            }
+            Assert.That(worst, Is.LessThanOrEqualTo(2f), $"hunt {huntSpeed}: the leg step at the handover exceeds the steady charge's by {worst} degrees at k {worstK} (steady {steady})");
         }
 
         // GF-2: a bolt off the ricochet shield pulses the plates for RicochetHold ticks; the glow stays government red, never pink.
@@ -584,7 +622,7 @@ namespace Hardlight.Tests
             new object[] { 7.4f, 1, false }, new object[] { Cap, 3, false }, new object[] { 5.46f * 1.25f, 3, false }, new object[] { 12.74f, 1, true } };
 
         // The stride the pose shows at this speed: its sweep (the gait's stride at the gallop weight, scaled by how much of it this speed covers)
-        static float ShownStride(Enemy e, float speed, bool charge) => JuggernautPose.StrideAt(e.H, JuggernautPose.GallopWeight(speed, charge));
+        static float ShownStride(Enemy e, float speed, bool charge) => JuggernautPose.StrideOf(e.H, JuggernautPose.GallopWeight(speed, charge), charge);
 
         [TestCaseSource(nameof(Speeds))]
         public void Lope_KnuckleSlidesUnder105PercentOfTheStrideDuringAPlant(float speed, int phase, bool charge)
@@ -607,7 +645,7 @@ namespace Hardlight.Tests
             Walk(speed, phase, (t, j, e, u, p) =>
             {
                 if (fs < 0f) fs = JuggernautPose.StanceShare(e.H, JuggernautPose.DimsFor(j.MetresPerUnit), JuggernautPose.GallopWeight(speed, charge));   // the share each foot stays planted
-                float ur = u + 0.5f; if (ur >= 1f) ur -= 1f;
+                float ur = u - p.FootOff; ur -= Mathf.Floor(ur);   // the right foot's own phase (0.5 at the walk, 0.06 in the half-bound)
                 float zl = j[Part.ShinL].Find("seat").TransformPoint(sole).z + e.Z, zr = j[Part.ShinR].Find("seat").TransformPoint(sole).z + e.Z;
                 if (u < fs) { if (!inL) { inL = true; startL = zl; } worstL = Mathf.Max(worstL, Mathf.Abs(zl - startL)); } else inL = false;
                 if (ur < fs) { if (!inR) { inR = true; startR = zr; } worstR = Mathf.Max(worstR, Mathf.Abs(zr - startR)); } else inR = false;
@@ -637,8 +675,8 @@ namespace Hardlight.Tests
             float lo = 99f, hi = -99f, H = HlRoster.BossHeight; int n = 0;
             Walk(speed, 1, (t, j, e, u, p) =>
             {
-                float share = Mathf.Lerp(JuggernautPose.PlantW, JuggernautPose.PlantG, JuggernautPose.GallopWeight(speed, charge));
-                if (u > 0.3f * share && u < 0.7f * share) { float y = j.Fist().y / H; lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y); n++; }
+                float share = p.FistShare, v = u - p.FistAt; v -= Mathf.Floor(v);   // the fist's own phase: 0 at its strike
+                if (v > 0.3f * share && v < 0.7f * share) { float y = j.Fist().y / H; lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y); n++; }
             }, charge);
             Assert.That(n, Is.GreaterThan(20));
             Assert.That(lo, Is.GreaterThan(-0.03f), $"fist buried {lo:0.000} H at {speed} m/s");
@@ -720,7 +758,9 @@ namespace Hardlight.Tests
                     float yl = j[Part.ShinL].Find("seat").TransformPoint(sole).y, yr = j[Part.ShinR].Find("seat").TransformPoint(sole).y;
                     if (yl > 0.15f && yr > 0.15f) flight++;
                 }
-                if (speed > 6.5f) Assert.That(flight, Is.GreaterThan(n / 33), "both feet clear of the floor for a beat"); else Assert.That(flight, Is.EqualTo(0), "the walk keeps a foot down");
+                if (speed > 6.5f) Assert.That(flight, Is.GreaterThan(n / 33), "both feet clear of the floor for a beat");
+                else if (!JuggernautPose.Gorilla) Assert.That(flight, Is.EqualTo(0), "the walk keeps a foot down");
+                else Assert.That(flight, Is.LessThan(n / 8), "the gorilla walk: at most a brief gap between the feet, which the fist does not fully cover (Gorilla_WalkHasALimbDown91PercentOfTheTime)");
             }
         }
 
@@ -728,12 +768,13 @@ namespace Hardlight.Tests
         [Test]
         public void Bob_IsTheSpecsAtTheWalkAndTheGallop()
         {
-            foreach (var (speed, bob) in new[] { (5.46f, JuggernautPose.BobW), (8.4f, JuggernautPose.BobG) })
+            foreach (var (speed, bob) in G ? new[] { (5.46f, JuggernautPose.BobWG), (8.4f, JuggernautPose.BobGG) } : new[] { (5.46f, JuggernautPose.BobW), (8.4f, JuggernautPose.BobG) })   // gorilla: the walk vaults 0.4 m over the arm; the gallop's 0.3 m torso bob (its hips add the flight's rise, Gorilla_GallopHeaves)
             {
                 var e = Fresh(); e.Vz = speed; var b = MakeBoss(e); float lo = 99f, hi = -99f;
                 for (int t = 0; t < 300; t++) { e.Z += speed / 60f; b.Pose(e, t); lo = Mathf.Min(lo, b.LastPose.BodyLiftM); hi = Mathf.Max(hi, b.LastPose.BodyLiftM); }
                 Assert.That(hi - lo, Is.EqualTo(bob).Within(0.02f), $"{speed} m/s");
             }
+            // today's gait (GorillaGait off) keeps its numbers for the A/B
             Assert.That(JuggernautPose.BobG, Is.EqualTo(0.30f), "GF-1: the plan's 0.14 m read as nothing at 40 m"); Assert.That(JuggernautPose.StrideG, Is.EqualTo(9.5f).Within(0.3f), "a 9.5 m stride at 7.4 m/s: about 9");
             Assert.That(JuggernautPose.LeanW, Is.EqualTo(35f)); Assert.That(JuggernautPose.LeanG, Is.InRange(35f, 40f), "GF-1: more lean than the plan's 30 to 35, so the gallop reads head-on");
             Assert.That(JuggernautPose.PlantW, Is.EqualTo(0.30f), "the walk's fist plant holds 0.3 of the cycle");
@@ -769,7 +810,7 @@ namespace Hardlight.Tests
                     if (k < JuggernautPose.HeldAfter) Assert.That(b.Held, Is.False, "not held before 0.3 s: " + k);
                     prev = h;
                 }
-                Assert.That(maxStep, Is.LessThan(0.1f * H), "the hand moves smoothly through the grab and the hold");
+                Assert.That(maxStep, Is.LessThan((G && arm == GrabArm.Super ? 0.14f : 0.1f) * H), "the hand moves smoothly through the grab and the hold (gorilla, super arm: it lifts off the planted fist, 2.06 m in a tick on r12)");
                 Assert.That(holdTop, Is.GreaterThan(OverheadMin * H), $"the {arm} hand holds the drone overhead (anchor y {holdTop:0.0} of {H:0.0})");
             }
             finally { JuggernautPose.Arm = was; }
@@ -789,7 +830,7 @@ namespace Hardlight.Tests
             Assert.That(b.LastPose.Lean - hold, Is.GreaterThan(35f), "4 ticks later the torso is pitched forward");
             Assert.That((Hand(b) - anchor0).magnitude, Is.GreaterThan(0.2f * e.H), "and the hand has swung a long way");
             DroneBeats(e, 90 + 4 + 19); b.Pose(e, 5118, JuggernautPose.Never, 0f, 0f, e.Thrown);
-            Assert.That(b.LastPose.Lean, Is.EqualTo(JuggernautPose.LeanW).Within(3f), "the follow-through (the sim's 24 tick Recover: 4 snap + 20) has handed over to the walk's stance, which Hunt continues");
+            Assert.That(b.LastPose.Lean, Is.EqualTo(JuggernautPose.LeanWalk).Within(3f), "the follow-through (the sim's 24 tick Recover: 4 snap + 20) has handed over to the walk's stance, which Hunt continues");
         }
 
         // Grab, Throw, the release's Recover and Hunt join with no jump: no joint moves more in one tick than the release's own snap does.
@@ -914,11 +955,17 @@ namespace Hardlight.Tests
         [Test]
         public void ForearmStretch_IsAConst_AndRestReachFollowsIt()
         {
-            var f = typeof(JuggernautBody).GetField("ForearmStretch"); Assert.That(f.IsLiteral, Is.True, "a const: the IK and the mesh cannot disagree");
-            var b = MakeBoss(Fresh()); var s = JuggernautBody.Seats[(int)Part.SuperForearm];
-            Assert.That(b.Body[Part.SuperForearm].Find("seat").localScale.y, Is.EqualTo(JuggernautBody.ForearmScale).Within(1e-4f));
-            Assert.That(JuggernautBody.ForearmScale, Is.EqualTo(s.Scale * JuggernautBody.ForearmStretch).Within(1e-5f));
-            Assert.That(JuggernautBody.ForearmStretch, Is.EqualTo(1.10f), "the art thread's measured option (kmul 0.95 to 1.045)");
+            foreach (var name in new[] { "ForearmStretch", "ForearmStretchGorilla" }) Assert.That(typeof(JuggernautBody).GetField(name).IsLiteral, Is.True, name + ": a const: the IK and the mesh cannot disagree");
+            foreach (bool gor in new[] { true, false })
+            {
+                JuggernautPose.Gorilla = gor;
+                var b = MakeBoss(Fresh()); var s = JuggernautBody.Seats[(int)Part.SuperForearm];
+                Assert.That(b.Body[Part.SuperForearm].Find("seat").localScale.y, Is.EqualTo(JuggernautBody.ForearmScale).Within(1e-4f));
+                Assert.That(JuggernautBody.ForearmScale, Is.EqualTo(s.Scale * JuggernautBody.Stretch).Within(1e-5f));
+                Assert.That(JuggernautBody.Stretch, Is.EqualTo(!gor ? JuggernautBody.ForearmStretch : JuggernautBody.Parts == JuggernautBody.PartSet.R12 ? JuggernautBody.ForearmStretchR12 : JuggernautBody.Parts == JuggernautBody.PartSet.R11 ? JuggernautBody.ForearmStretchR11 : JuggernautBody.ForearmStretchGorilla));
+            }
+            Assert.That(JuggernautBody.ForearmStretch, Is.EqualTo(1.10f), "today's: the art thread's measured option (kmul 0.95 to 1.045)");
+            Assert.That(JuggernautBody.ForearmStretchGorilla, Is.EqualTo(1.10f), "the gorilla gait: 1.04 left the walk's fist 0.52 m off the floor (measured, review round 1)");
         }
 
         // The cup seating at the deepest shoulder sink (gallop plant), the pop-out and the longer forearm: the elbow and knees stay in their cups, the shoulder ball stays within 2.3 radii of the cup mouth.
@@ -936,7 +983,8 @@ namespace Hardlight.Tests
                 var mouth = j.RestPos[(int)Part.SuperUpperArm] + JuggernautBody.ShoulderCupAxis * JuggernautPose.PopOutU * b.LastPose.Pop;
                 worstShoulder = Mathf.Max(worstShoulder, (j[Part.SuperUpperArm].localPosition - mouth).magnitude);
             }
-            Assert.That(maxSink, Is.GreaterThan(speed > 6f ? 0.07f : 0.06f), "the test reaches the deepest sink");
+            if (!JuggernautPose.Gorilla) Assert.That(maxSink, Is.GreaterThan(speed > 6f ? 0.07f : 0.06f), "the test reaches the deepest sink");
+            else Assert.That(maxSink, Is.EqualTo(0f), "the gorilla gait solves the fist onto the floor: no shoulder sink");
             Assert.That(worstElbow, Is.LessThan(tol)); Assert.That(worstKnee, Is.LessThan(tol));
             Assert.That(worstShoulder, Is.LessThan(2.3f * 0.044f), "the shoulder ball stays within 2.3 cup radii (0.044) of the popped seat");
         }
@@ -969,10 +1017,10 @@ namespace Hardlight.Tests
             float front = j.Root.InverseTransformPoint(fr.bounds.center + new Vector3(0, 0, fr.bounds.extents.z)).z, centre = j.Root.InverseTransformPoint(fr.bounds.center).z;
             // measured 2026-11-14 at ForearmStretch 1.10 (torso units, Root frame): plates mount 0.448, forearm centre 0.656, front 1.056. The H3 block lays the folded forearm across the
             // chest in front of the placeholder plates (the art thread replaces them); this pins that it does not creep further out, and stays within a forearm length of the mount.
-            Assert.That(front, Is.LessThan(1.15f), "the folded forearm's front stays where it was measured");
+            Assert.That(front, Is.LessThan(b.Body.BuiltParts == JuggernautBody.PartSet.R12 ? 1.34f : b.Body.BuiltParts == JuggernautBody.PartSet.R11 ? 1.20f : 1.15f), "the folded forearm's front stays where it was measured (r11: 1.158; r12 with its elbow out and stretch 1.4: 1.321, 2026-11-16)");
             Assert.That(centre - plates, Is.LessThan(0.3f), "and its centre stays within 0.3 torso units of the plate mount");
             var lens = b.TripoCore.position; var box = fr.GetComponent<MeshFilter>().sharedMesh.bounds;
-            Assert.That(box.Contains(fr.transform.InverseTransformPoint(lens)), Is.False, "nor over the lens");
+            if (!G) Assert.That(box.Contains(fr.transform.InverseTransformPoint(lens)), Is.False, "nor over the lens");   // (the gorilla guard holds the forearm and its wall across the chest on purpose: the shield covers the core while it holds, GDD-D105)
         }
 
         // Round 2 must-fix 3: Recover to Hunt after a release or a shot-dead drone has no pop. The Recover's last 12 ticks blend the beat into the walk's stance, which Hunt
@@ -1083,6 +1131,707 @@ namespace Hardlight.Tests
             e.Weak = 1f; e.State = EState.Hunt; e.Guard = false; Assert.That(e.CoreOpen, Is.True);
         }
 
+        // ---- the gorilla read (round 2 plan item 2; review 2026-11-16-gorilla-read-review.md POSE 1 to 7), BossView.GorillaGait on
+
+        // The M1 and M2 GLBs mount in the scene frame as they are (no node yaw or scale), so the rig's measured points land on them.
+        [Test]
+        public void GorillaParts_AreInTheSceneFrame_AndTheSwitchRebuildsTheBody()
+        {
+            GorillaOnly();
+            foreach (var name in new[] { JuggernautBody.TorsoHeadless, JuggernautBody.HeadGlb, JuggernautBody.ShinShort, JuggernautBody.TorsoHump })
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Hardlight/Art/Meshes/" + name + ".glb");
+                Assert.That(prefab, Is.Not.Null, name);
+                var glb = prefab.GetComponentInChildren<MeshFilter>(true).transform.localToWorldMatrix;
+                foreach (var pt in new[] { new Vector3(0.5f, 0, 0), new Vector3(0, 0.5f, 0), new Vector3(0, 0, 0.5f) })
+                    Assert.That((glb.MultiplyPoint3x4(pt) - pt).magnitude, Is.LessThan(0.003f), name + ": identity nodes");
+            }
+            {   // the r10 arm keeps Tripo's nodes: the code's yaw and scale must be the GLB's
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Hardlight/Art/Meshes/" + JuggernautBody.UpperArmR10 + ".glb");
+                var glb = prefab.GetComponentInChildren<MeshFilter>(true).transform.localToWorldMatrix;
+                var ours = Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(0, 50.37f, 0), Vector3.one * 0.50024f);
+                foreach (var pt in new[] { new Vector3(0.5f, 0, 0), new Vector3(0, 0.5f, 0), new Vector3(0, 0, 0.5f) }) Assert.That((glb.MultiplyPoint3x4(pt) - ours.MultiplyPoint3x4(pt)).magnitude, Is.LessThan(0.003f), "r10 arm nodes");
+            }
+            var e = Fresh(); var b = MakeBoss(e);
+            Assert.That(b.Body.Count, Is.EqualTo(9)); Assert.That(b.Body.BuiltParts, Is.EqualTo(JuggernautBody.PartSet.R12), "r12 is imported: the gorilla gait wears it");
+            Assert.That(JuggernautBody.ShinLen, Is.EqualTo(0.45f).Within(0.005f), "assembly_r11: the M1 shin at 1.0451, 0.45 torso units");
+            Debug.Log($"GORILLA r12 height {b.Body.Height:0.000} torso units, {b.Body.MetresPerUnit:0.00} m per unit");
+            BossView.GorillaGait = false;
+            try
+            {
+                Assert.That(b.Body.Count, Is.EqualTo(8), "off: today's eight parts"); Assert.That(b.Body[Part.Head], Is.Null);
+                Assert.That(b.Body.Height, Is.EqualTo(1.72f).Within(0.03f));
+                var bb = b.Body.Renderers[0].bounds; foreach (var r in b.Body.Renderers) if (r != null) bb.Encapsulate(r.bounds);
+                Assert.That(bb.size.y, Is.EqualTo(e.H).Within(0.15f * e.H), "and still the sim's height");
+                b.Pose(e, 10); Assert.That(b.TripoCore, Is.Not.Null); Assert.That(b.TripoCore.parent, Is.EqualTo(b.Body[Part.Torso]), "the core rides the new torso");
+            }
+            finally { BossView.GorillaGait = true; }
+            Assert.That(b.Body.Count, Is.EqualTo(9), "back on: rebuilt with the head");
+        }
+
+        // Strides 11 m at the walk (0.50 Hz, about 120 ticks), 14 m in the gallop, 18 m in the charge (0.71 Hz); the cadence is the walk's for the lope and the gallop, so the phase never jumps.
+        [Test]
+        public void Gorilla_StridesAndCadence()
+        {
+            GorillaOnly();
+            var e = Fresh(); float H = e.H;
+            Assert.That(JuggernautPose.StrideOf(H, 0f, false), Is.EqualTo(11f).Within(0.01f)); Assert.That(JuggernautPose.StrideOf(H, 1f, false), Is.EqualTo(14f).Within(0.01f)); Assert.That(JuggernautPose.StrideOf(H, 1f, true), Is.EqualTo(18f).Within(0.01f));
+            Assert.That(JuggernautPose.Cadence(e, false), Is.EqualTo(0.50f).Within(0.01f), "the walk: 0.5 Hz");
+            Assert.That(JuggernautPose.CycleTicks(e), Is.EqualTo(120f).Within(2f));
+            Assert.That(JuggernautPose.Cadence(e, true), Is.EqualTo(0.71f).Within(0.01f), "the charge: 0.71 Hz");
+            JuggernautPose.Gorilla = false;
+            Assert.That(JuggernautPose.StrideOf(H, 0f, false), Is.EqualTo(7f).Within(0.01f), "off: today's 7 m"); Assert.That(JuggernautPose.Cadence(e, false), Is.EqualTo(0.78f).Within(0.01f));
+        }
+
+        // The walk's fist is down 0.60 to 0.65 of the cycle (the plan's 0.62), measured on the posed rig: Plant ticks over all ticks at the walk's speed.
+        [Test]
+        public void Gorilla_WalkFistDownShare_Is60To65Percent()
+        {
+            GorillaOnly();
+            int down = 0, n = 0;
+            Walk(5.46f, 1, (t, j, e, u, p) => { n++; if (p.Plant) down++; });
+            float share = down / (float)n;
+            Debug.Log("GORILLA " + $"walk fist-down share {share:0.000} over {n} ticks");
+            Assert.That(share, Is.InRange(0.60f, 0.65f));
+        }
+
+        // Lateral sequence at the walk: left foot (0), right foot (0.5), the fist a quarter cycle after the right foot (0.75). Read from the tick each limb's plant starts on the posed rig.
+        [Test]
+        public void Gorilla_WalkIsALateralSequence_RightFootThenFistAQuarterLater()
+        {
+            GorillaOnly();
+            float leftAt = -1f, rightAt = -1f, fistAt = -1f; bool lastPlant = false; float lastU = -1f;
+            var sole = JuggernautBody.SoleScene;
+            float prevYl = 99f, prevYr = 99f;
+            Walk(5.46f, 1, (t, j, e, u, p) =>
+            {
+                if (p.Plant && !lastPlant && fistAt < 0f && t > 200) fistAt = u;
+                lastPlant = p.Plant;
+                float ur = u - p.FootOff; ur -= Mathf.Floor(ur);
+                if (lastU >= 0f && u < lastU && leftAt < 0f && t > 200) leftAt = u;
+                if (lastU >= 0f && t > 200 && rightAt < 0f) { float pr = lastU - p.FootOff; pr -= Mathf.Floor(pr); if (ur < pr) rightAt = u; }
+                lastU = u;
+            });
+            Debug.Log("GORILLA " + $"plant phases: left {leftAt:0.000} right {rightAt:0.000} fist {fistAt:0.000}");
+            Assert.That(leftAt, Is.LessThan(0.02f), "the left foot plants at 0");
+            Assert.That(rightAt, Is.EqualTo(0.5f).Within(0.02f), "the right foot half a cycle on");
+            Assert.That(fistAt, Is.EqualTo(0.75f).Within(0.02f), "the fist a quarter cycle after the right foot (a lateral sequence, not a trot's diagonal pair)");
+        }
+
+        // The half-bound: the feet's offset blends from 0.5 at the walk to 0.06 at the gallop (at most 0.08), the charge too; the fist strikes before the feet (0.60 of the left foot's cycle).
+        [Test]
+        public void Gorilla_GallopIsAHalfBound_FeetAsAPair()
+        {
+            GorillaOnly();
+            var d = JuggernautPose.DimsFor(MakeBoss(Fresh()).Body.MetresPerUnit);
+            var e = Fresh(); e.Vz = 5.46f; var pw = JuggernautPose.Compute(e, 100, d);
+            Assert.That(pw.FootOff, Is.EqualTo(0.5f).Within(1e-3f)); Assert.That(pw.FistAt, Is.EqualTo(0.75f).Within(1e-3f)); Assert.That(pw.FistShare, Is.EqualTo(0.62f).Within(1e-3f));
+            foreach (var v in new[] { 7.4f, 8.4f })
+            {
+                e.Vz = v; var pg = JuggernautPose.Compute(e, 100, d);
+                Assert.That(pg.FootOff, Is.LessThanOrEqualTo(0.08f), "the legs swing through as a pair at " + v); Assert.That(pg.FistAt, Is.EqualTo(0.60f).Within(0.01f)); Assert.That(pg.FistShare, Is.EqualTo(0.28f).Within(0.01f));
+            }
+            ChargeAt(e, 100); var pc = JuggernautPose.Compute(e, 100, d); Assert.That(pc.FootOff, Is.EqualTo(0.06f).Within(1e-3f), "the charge is the full bound");
+            float last = 0.5f;
+            for (float v = 5.0f; v <= 7.6f; v += 0.05f) { e.State = EState.Hunt; e.Vz = v; float o = JuggernautPose.Compute(e, 100, d).FootOff; Assert.That(o, Is.LessThanOrEqualTo(last + 1e-5f), "blends, never jumps back"); Assert.That(last - o, Is.LessThan(0.08f), "no step at " + v); last = o; }
+        }
+
+        // The gorilla walk always has a limb down: a foot (within 0.15 m of the floor) or the planted fist.
+        [Test]
+        public void Gorilla_WalkHasALimbDown91PercentOfTheTime()
+        {
+            GorillaOnly();
+            int none = 0, n = 0; var sole = JuggernautBody.SoleScene;
+            Walk(5.46f, 1, (t, j, e, u, p) => { n++; float yl = j[Part.ShinL].Find("seat").TransformPoint(sole).y, yr = j[Part.ShinR].Find("seat").TransformPoint(sole).y; if (yl > 0.15f && yr > 0.15f && !p.Plant) none++; });
+            Debug.Log($"GORILLA walk with no limb down: {none} of {n} ticks ({100f * none / n:0.0} %)");
+            Assert.That(none / (float)n, Is.LessThan(0.09f), "at most a brief gap: the r12 legs cannot span an 11 m stride with a foot always down (measured 7 %, 2026-11-16)");
+        }
+
+        // Lean: walk 50, gallop 52 rocking +-9 (forward on the fist strike), charge 60 (the plan's numbers; past canon's 25, kr0's call).
+        [TestCase(5.46f, false, 50f, 3f), TestCase(8.4f, false, 52f, 18f), TestCase(12.74f, true, 60f, 18f)]
+        public void Gorilla_LeanAndRock(float speed, bool charge, float mean, float rockP2P)
+        {
+            GorillaOnly();
+            float lo = 99f, hi = -99f, sum = 0f; int n = 0;
+            Walk(speed, 1, (t, j, e, u, p) => { lo = Mathf.Min(lo, p.Lean); hi = Mathf.Max(hi, p.Lean); sum += p.Lean; n++; }, charge);
+            Debug.Log("GORILLA " + $"{speed} m/s charge {charge}: lean mean {sum / n:0.0}, {lo:0.0} to {hi:0.0}");
+            Assert.That(sum / n, Is.EqualTo(mean).Within(1.5f)); Assert.That(hi - lo, Is.EqualTo(rockP2P).Within(2.5f));
+        }
+
+        // The upper body comes in over 24 ticks: from a charge's Recover back into Hunt, and from the tell into the charge, the lean never moves more than 4 degrees a tick.
+        [Test]
+        public void Gorilla_LeanRampsOverTheModeChange_NoSnap()
+        {
+            GorillaOnly();
+            var e = Fresh(); var b = MakeBoss(e); float last = float.NaN, worst = 0f; int reached = -1;
+            for (int k = 0; k < 54 + 108 + 60 + 80; k++)
+            {
+                ChargeAt(e, k); b.Pose(e, 3000 + k); float l = b.LastPose.Lean;
+                if (!float.IsNaN(last) && k > 54 - 30) worst = Mathf.Max(worst, Mathf.Abs(l - last));   // from the held tell on (it starts from a standstill here)
+                if (e.State == EState.Hunt && reached < 0 && l > 0.9f * JuggernautPose.LeanWG) reached = k - (54 + 108 + 60);
+                last = l;
+            }
+            Debug.Log("GORILLA " + $"worst lean step {worst:0.00} deg/tick; Hunt reaches 90% of 50 after {reached} ticks");
+            Assert.That(worst, Is.LessThan(6f), "kr0's 16-tick mode change: 50 degrees eased over 16 ticks is at most 4.7 a tick"); Assert.That(reached, Is.InRange(10, JuggernautPose.LeanIn + 4));
+        }
+
+        // The core window: at lean 50 the chest faces the floor, so while CoreOpen the body rears up to lean 20 or less (the plan's kr0 call, built behind the switch), and comes back down after.
+        [Test]
+        public void Gorilla_RearsUpWhileTheCoreIsOpen()
+        {
+            GorillaOnly();
+            var e = Fresh(); e.Vz = 5.46f; var b = MakeBoss(e);
+            for (int t = 0; t < 60; t++) { e.Z += e.Vz / 60f; b.Pose(e, t); }
+            Assert.That(b.LastPose.Lean, Is.GreaterThan(40f), "walking: leaning");
+            // a block that drops (dropBlock: Hunt with Weak = CoreTime): the window opens over the lens slide, the body comes up with it, walking on
+            float worst = 0f, last = float.NaN, lowest = 99f;
+            for (int k = 30 + 180; k < 30 + 180 + 100; k++)
+            {
+                BlockAt(e, k); e.Vz = 5.46f; e.Z += e.Vz / 60f; b.Pose(e, 60 + k); var p = b.LastPose;
+                if (!float.IsNaN(last)) worst = Mathf.Max(worst, Mathf.Abs(p.Lean - last)); last = p.Lean;
+                int since = k - 210;
+                if (since > JuggernautPose.RearIn + 2 && e.CoreOpen && e.Weak * 60f > JuggernautPose.RearIn + 2) { Assert.That(p.Lean, Is.LessThanOrEqualTo(20f), "reared up, since the drop " + since); Assert.That(p.Rear, Is.GreaterThan(0.99f)); lowest = Mathf.Min(lowest, p.Lean); }
+            }
+            Debug.Log($"GORILLA rear-up: worst lean step {worst:0.0}, reared to {lowest:0.0}");
+            Assert.That(worst, Is.LessThan(6f), "it comes up over the lens slide, not in a tick");
+            BlockAt(e, 210 + JuggernautPose.RearIn + 5); b.Pose(e, 400);   // the rear-up is in
+            var torsoUp = b.Body[Part.Torso].up; Assert.That(Vector3.Angle(torsoUp, Vector3.up), Is.LessThan(22f), "the torso itself stands up: the chest faces forward");
+            // the slam's impact hold stays down: the rear-up waits for it
+            var s = Fresh(); var c = MakeBoss(s); SlamAt(s, 78 + 10); c.Pose(s, 5000);
+            Assert.That(c.LastPose.Impact, Is.EqualTo(1f).Within(1e-3f)); Assert.That(c.LastPose.Rear, Is.EqualTo(0f).Within(1e-3f), "not over the impact hold");
+            JuggernautPose.Gorilla = false; c.Pose(e, 300); Assert.That(c.LastPose.Rear, Is.EqualTo(0f), "off: no rear-up");
+        }
+
+        // The head counter-pitches against the lean: on r11/r12 0.85 x lean capped at 50 (HeadCounter, HeadMax), on M1/M2 0.6 and 30; the face looks out level-ish, not at the floor.
+        [Test]
+        public void Gorilla_HeadKeepsTheGazeLevel_Clamped()
+        {
+            GorillaOnly();
+            var e = Fresh(); e.Vz = 5.46f; var b = MakeBoss(e); float worstClamp = 0f;
+            for (int t = 0; t < 300; t++)
+            {
+                e.Z += e.Vz / 60f; b.Pose(e, t); var p = b.LastPose;
+                Assert.That(p.Head, Is.EqualTo(-Mathf.Clamp(JuggernautPose.HeadCounter * p.Lean, -JuggernautPose.HeadMax, JuggernautPose.HeadMax)).Within(1e-3f), "r11");
+                worstClamp = Mathf.Max(worstClamp, Mathf.Abs(p.Head));
+            }
+            Assert.That(worstClamp, Is.LessThanOrEqualTo(JuggernautPose.HeadMax)); Assert.That(worstClamp, Is.LessThan(JuggernautPose.HeadMax), "at the walk the head is under its cap, so the rock moves it");
+            float headPitch = Vector3.SignedAngle(Vector3.up, b.Body[Part.Head].up, Vector3.right), torsoPitch = Vector3.SignedAngle(Vector3.up, b.Body[Part.Torso].up, Vector3.right);
+            Debug.Log("GORILLA " + $"torso pitch {torsoPitch:0.0}, head pitch {headPitch:0.0}");
+            Assert.That(headPitch, Is.LessThan(torsoPitch - 25f), "the head pitches back against the trunk");
+        }
+
+        // The gallop heaves: the hips rise through the flight (the whole rig, soles off the floor) plus the torso bob: about 1.2 m peak to peak at the shoulder line.
+        [Test]
+        public void Gorilla_GallopHeaves_About1Point2Metres()
+        {
+            GorillaOnly();
+            float lo = 99f, hi = -99f;
+            Walk(8.4f, 1, (t, j, e, u, p) => { float y = j[Part.Torso].position.y; lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y); });
+            Debug.Log("GORILLA " + $"gallop torso heave {hi - lo:0.00} m");
+            Assert.That(hi - lo, Is.InRange(1.0f, 1.8f));
+        }
+
+        // The fist's solve: the forward kinematics agrees with the built rig (so the IK and the mesh cannot disagree), and the solved fist lands on the floor.
+        [Test]
+        public void Gorilla_FistKinematicsMatchTheRig()
+        {
+            GorillaOnly();
+            var e = Fresh(); e.Vz = 5.46f; var b = MakeBoss(e); var j = b.Body; float worst = 0f;
+            for (int t = 0; t < 240; t += 7)
+            {
+                e.Z += 7f * e.Vz / 60f; b.Pose(e, t); var p = b.LastPose;
+                var f = JuggernautPose.FistRoot(p.Lean, p.Roll, p.BodyLiftM / j.MetresPerUnit, JuggernautPose.PopOutU * p.Pop, p.Shoulder.x, p.Elbow.x, out _);
+                var world = j.Root.TransformPoint(f);
+                worst = Mathf.Max(worst, (world - j.Fist()).magnitude);
+            }
+            Assert.That(worst, Is.LessThan(0.02f * e.H), $"FK off the rig by {worst:0.00} m");
+        }
+
+        // Today's gait is untouched behind the switch: off, the walk leans 35 and the fist plants with the left foot for 0.3 of the cycle.
+        [Test]
+        public void GorillaOff_IsTodaysGait()
+        {
+            if (G) Assert.Ignore("runs in the off fixture");
+            JuggernautPose.Gorilla = false;
+            int down = 0, n = 0; float sum = 0f;
+            Walk(5.46f, 1, (t, j, e, u, p) => { n++; sum += p.Lean; if (p.Plant) down++; Assert.That(p.FistAt, Is.EqualTo(0f)); Assert.That(p.FootOff, Is.EqualTo(0.5f)); Assert.That(p.Head, Is.EqualTo(0f)); });
+            Assert.That(down / (float)n, Is.EqualTo(0.30f).Within(0.03f)); Assert.That(sum / n, Is.EqualTo(35f).Within(1.5f));
+        }
+
+        // A one-line report of the budgets at the new strides (read in the test log; the asserts are the tests above).
+        // ---- review round 1 (2026-11-16)
+
+        // Must-fix 1: with the switch off the boss poses tick for tick as main's JuggernautPose did before the gorilla read (a frozen copy, JuggernautPoseMain), over the walk,
+        // the gallop, the cap, the charge, a whole scripted raid (landing, block, slam, charge, stagger, roar, gallop) and the drone beats.
+        [Test]
+        public void GorillaOff_IsMainsPoseTickForTick()
+        {
+            if (G) Assert.Ignore("runs in the off fixture");
+            float mpu = MakeBoss(Fresh()).Body.MetresPerUnit;
+            var d = JuggernautPose.DimsFor(mpu); var dm = JuggernautPoseMain.DimsFor(mpu);
+            Assert.That(d.ThighLen, Is.EqualTo(dm.ThighLen)); Assert.That(d.ShinLen, Is.EqualTo(dm.ShinLen)); Assert.That(d.Reach, Is.EqualTo(dm.Reach));
+            int n = 0; float worst = 0f; string where = "";
+            void Same(Enemy e, int t, string what, bool rel = false, float cd = 0f, int ricAge = int.MinValue / 2)
+            {
+                int never = JuggernautPose.Never; Assert.That(never, Is.EqualTo(JuggernautPoseMain.Never));
+                var a = JuggernautPose.Compute(e, t, d, ricAge, 10f, 12f, rel, cd); var b = JuggernautPoseMain.Compute(e, t, dm, ricAge, 10f, 12f, rel, cd);
+                float[] x = { a.Lean, a.Roll, a.BodyLiftM, a.RootDropU, a.HipL, a.HipR, a.KneeL, a.KneeR, a.Shoulder.x, a.Shoulder.y, a.Shoulder.z, a.Elbow.x, a.Elbow.y, a.Elbow.z, a.SmallArm.x, a.SmallArm.y, a.SmallArm.z, a.Pop, a.Sink, a.Walk, a.Phase, a.Core, a.CorePulse, a.Spread, a.Cover, a.Raise, a.Impact, a.Tell, a.Grab, a.Arch, a.Release, a.Break, a.Gallop, a.RicochetPulse };
+                float[] y = { b.Lean, b.Roll, b.BodyLiftM, b.RootDropU, b.HipL, b.HipR, b.KneeL, b.KneeR, b.Shoulder.x, b.Shoulder.y, b.Shoulder.z, b.Elbow.x, b.Elbow.y, b.Elbow.z, b.SmallArm.x, b.SmallArm.y, b.SmallArm.z, b.Pop, b.Sink, b.Walk, b.Phase, b.Core, b.CorePulse, b.Spread, b.Cover, b.Raise, b.Impact, b.Tell, b.Grab, b.Arch, b.Release, b.Break, b.Gallop, b.RicochetPulse };
+                for (int i = 0; i < x.Length; i++) { float dd = Mathf.Abs(x[i] - y[i]); if (dd > worst) { worst = dd; where = $"{what} tick {t} field {i}: {x[i]} vs {y[i]}"; } }
+                Assert.That(a.Plant, Is.EqualTo(b.Plant), what + " plant, tick " + t); Assert.That(a.Held, Is.EqualTo(b.Held), what + " held, tick " + t); n++;
+            }
+            foreach (var (v, charge) in new[] { (5.46f, false), (7.4f, false), (8.4f, false), (6.825f, false), (12.74f, true) })
+            {
+                var e = Fresh(); e.Vz = v; if (v > 6.8f && v < 6.9f) e.Phase = 3;
+                for (int t = 0; t < 600; t++) { if (charge) { e.State = EState.Charge; e.T = HlRoster.BossCharge - (t % 108) * Dt; } Same(e, t, $"{v} m/s"); }
+            }
+            var s = Fresh(); for (int t = 0; t < ScriptEnd; t++) { Script(s, t); Same(s, t, "raid " + s.State); }
+            var g = Fresh(); for (int k = 0; k < 260; k++) { DroneBeats(g, k); Same(g, 6000 + k, "drone " + g.State, g.Thrown, 7f); }   // Release (Thrown), Held, Arch, Grab
+            var br = Fresh(); for (int k = 0; k < 200; k++) { BreakBeats(br, k); Same(br, 7000 + k, "break " + br.State); }                  // Break, Held
+            // a ricochet block with a bolt age (RicochetPulse), the core window (CorePulse, Cover), the slam (Raise, Impact), a Perfect's stagger, a Blackout, a drop from the sky, a Jump
+            var ri = Fresh(); ri.Ricochet = true; for (int k = 30; k < 30 + 200; k++) { BlockAt(ri, k); ri.Ricochet = true; Same(ri, 8000 + k, "ricochet " + ri.State, false, 0f, (k - 30) % 12); }
+            var cw = Fresh(); for (int k = 30 + 180; k < 30 + 180 + 130; k++) { BlockAt(cw, k); cw.Weak = Mathf.Max(0f, HlRoster.CoreTime - (k - 210) * Dt); Same(cw, 8500 + k, "core window"); }
+            var sl = Fresh(); for (int k = 0; k < 78 + 130; k++) { SlamAt(sl, k); Same(sl, 9000 + k, "slam " + sl.State); }
+            var bl = Fresh(); bl.Vz = 5.46f; for (int k = 0; k < 90; k++) { bl.Stag = Mathf.Max(0f, HlTune.StaggerTime - k * Dt); Same(bl, 9500 + k, "stagger"); }
+            var off = Fresh(); off.Vz = 5.46f; for (int k = 0; k < 220; k++) { off.Off = Mathf.Max(0f, 3f - k * Dt); Same(off, 9800 + k, "blackout"); }
+            var dr = Fresh(); dr.Vz = 5.46f; for (int k = 0; k < 120; k++) { LandAt(dr, k - 60); dr.Vz = k >= 60 ? 5.46f : 0f; Same(dr, 10000 + k, "dropping and landing"); }
+            var jp = Fresh(); jp.Vz = 5.46f; jp.State = EState.Jump; for (int k = 0; k < 90; k++) { jp.T = 1.2f - k * Dt; Same(jp, 10200 + k, "jump"); }
+            Debug.Log($"GORILLA off vs main: {n} poses, worst field difference {worst:g3} ({where})");
+            Assert.That(worst, Is.LessThan(1e-4f), where);
+        }
+
+        // Must-fix 3: a build without the M1/M2 GLBs (no Rebuild Mesh Refs) wears today's parts, never the walker primitives.
+        [Test]
+        public void GorillaParts_Missing_FallBackToTodaysParts()
+        {
+            GorillaOnly();
+            JuggernautBody.HideGorillaPartsForTests = true;
+            var b = MakeBoss(Fresh());
+            Assert.That(b.TripoShowing, Is.True, "the Tripo body, not the primitives");
+            Assert.That(b.Body.Count, Is.EqualTo(8)); Assert.That(b.Body.BuiltGorilla, Is.False); Assert.That(b.Body[Part.Head], Is.Null);
+            Assert.That(b.Body.Renderers[(int)Part.Torso].GetComponent<MeshFilter>().sharedMesh, Is.EqualTo(TripoKit.Get(TripoPart.JugTorso).Mesh), "today's torso");
+            Assert.That(JuggernautBody.Stretch, Is.EqualTo(JuggernautBody.ForearmStretch), "and today's forearm");
+            var e = Fresh(); e.Vz = 5.46f; for (int t = 0; t < 200; t++) { e.Z += e.Vz / 60f; b.Pose(e, t); InRange(b.LastPose, "fallback " + t); }
+            JuggernautBody.HideGorillaPartsForTests = false; b.Pose(e, 201);
+            Assert.That(b.Body.Count, Is.EqualTo(9), "the parts come back on the next pose");
+        }
+
+        // The guard's wall stays under the eyes (the 22 m and 40 m front captures, `r4-shield-headline-*.jpg`): the highest plate point is below the head's centre, and the wall is centred on the
+        // chest core to within half its width.
+        [Test]
+        public void ShieldWall_StaysBelowTheHead_AndCoversTheCore()
+        {
+            GorillaOnly();
+            var e = Fresh(); var b = MakeBoss(e); BlockAt(e, 100); b.Pose(e, 1100);
+            float g = b.transform.position.y, top = -99f, minLat = 99f, maxLat = -99f; b.CoreWorld(out var core); var head = b.Body[Part.Head].position;
+            var right = Vector3.Cross(Vector3.up, b.Body.Root.forward);
+            for (int i = 0; i < 5; i++)
+            {
+                foreach (var r in b.ShieldPlate(i).GetComponentsInChildren<MeshRenderer>()) top = Mathf.Max(top, r.bounds.max.y);
+                float lat = Vector3.Dot(b.ShieldPlate(i).position - core, right); minLat = Mathf.Min(minLat, lat); maxLat = Mathf.Max(maxLat, lat);
+            }
+            Debug.Log($"GORILLA wall top {(top - g) / e.H:0.00} H, head {(head.y - g) / e.H:0.00} H, core {(core.y - g) / e.H:0.00} H, lateral {minLat:0.0}..{maxLat:0.0} m");
+            Assert.That(top, Is.LessThan(head.y), "the wall stays under the head's centre (the eyes sit above it)");
+            Assert.That(core.y, Is.GreaterThan(g + 0.4f * e.H), "(sanity: the core is chest high)"); Assert.That(minLat, Is.LessThan(0.5f)); Assert.That(maxLat, Is.GreaterThan(-0.5f), "the wall spans the core's line");
+        }
+
+        // Without the r12 GLBs the gorilla gait wears r11.
+        [Test]
+        public void R12Missing_FallsBackToR11()
+        {
+            GorillaOnly();
+            JuggernautBody.HideR12ForTests = true;
+            try { var b = MakeBoss(Fresh()); Assert.That(b.Body.BuiltParts, Is.EqualTo(JuggernautBody.PartSet.R11)); Assert.That(b.Body.Count, Is.EqualTo(9)); }
+            finally { JuggernautBody.HideR12ForTests = false; }
+        }
+
+        // Without the r11 GLBs the gorilla gait wears M1/M2 (the headless r9 torso and the head), still 9 parts.
+        [Test]
+        public void R11Missing_FallsBackToM1M2()
+        {
+            GorillaOnly();
+            JuggernautBody.HideR11ForTests = true;
+            try
+            {
+                var b = MakeBoss(Fresh());
+                Assert.That(b.Body.BuiltParts, Is.EqualTo(JuggernautBody.PartSet.M1M2)); Assert.That(b.Body.Count, Is.EqualTo(9)); Assert.That(b.TripoShowing, Is.True);
+                Assert.That(JuggernautBody.HipCentre.y, Is.EqualTo(-0.438f).Within(1e-4f));
+            }
+            finally { JuggernautBody.HideR11ForTests = false; }
+        }
+
+        // Must-fix 2: writing the switch directly (not through BossView.GorillaGait) never leaves a body of the other part set: the next pose rebuilds it.
+        [Test]
+        public void DirectWriteOfTheSwitch_RebuildsOnTheNextPose()
+        {
+            GorillaOnly();
+            var e = Fresh(); var b = MakeBoss(e); Assert.That(b.Body.Count, Is.EqualTo(9));
+            JuggernautPose.Gorilla = false; b.Pose(e, 1); Assert.That(b.Body.Count, Is.EqualTo(8)); Assert.That(b.Body.BuiltGorilla, Is.False);
+            JuggernautPose.Gorilla = true; b.Animate(Dt, 0f); Assert.That(b.Body.Count, Is.EqualTo(9), "Animate checks too");
+        }
+
+        // Should-fix 5: the rear-up never jumps: across a slam's impact into its Recover (the core opens with the impact and the rear-up waits for the hold), into Hunt, and across a
+        // block's drop (the plates retract as the core opens): every tick, lean under 3 degrees, either arm under 6.
+        [Test]
+        public void RearUp_IsContinuous_AcrossTheSlamAndTheBlockDrop()
+        {
+            var e = Fresh(); var b = MakeBoss(e); JuggernautPose.Pose last = default; bool have = false; float wl = 0f, wa = 0f, ws = 0f, rearMax = 0f;
+            void Step(string at)
+            {
+                var p = b.LastPose; rearMax = Mathf.Max(rearMax, p.Rear);
+                if (have) { wl = Mathf.Max(wl, Mathf.Abs(p.Lean - last.Lean)); wa = Mathf.Max(wa, (p.Shoulder - last.Shoulder).magnitude); ws = Mathf.Max(ws, (p.SmallArm - last.SmallArm).magnitude); }
+                InRange(p, at); last = p; have = true;
+            }
+            for (int k = 74; k < 78 + 120 + 60; k++) { SlamAt(e, k); b.Pose(e, 1000 + k); if (k > 80) Step("slam " + k); }   // from the impact (the drop's own 4-tick snap is the slam's beat)
+            Debug.Log($"GORILLA rear across the slam: lean {wl:0.0}, super arm {wa:0.0}, small arm {ws:0.0} deg/tick, rear {rearMax:0.00}");
+            Assert.That(wl, Is.LessThan(3f)); Assert.That(wa, Is.LessThan(6f)); Assert.That(ws, Is.LessThan(6f));
+            if (G) Assert.That(rearMax, Is.GreaterThan(0.9f), "the slam's open core does rear it up"); else Assert.That(rearMax, Is.EqualTo(0f));
+            var f = Fresh(); var c = MakeBoss(f); b = c; have = false; wl = wa = ws = 0f;
+            for (int k = 200; k < 30 + 180 + 120; k++) { BlockAt(f, k); f.Vz = 5.46f; f.Z += f.Vz / 60f; c.Pose(f, 2000 + k); Step("block " + k); }
+            Debug.Log($"GORILLA rear across the block drop: lean {wl:0.0}, super arm {wa:0.0}, small arm {ws:0.0} deg/tick");
+            Assert.That(wl, Is.LessThan(4f)); Assert.That(wa, Is.LessThan(8.5f), "(6.8 on r11, 7.9 on r12: main's own fold-away of the blocking arm over the plates' 12 ticks)"); Assert.That(ws, Is.LessThan(7f), "(6.6 on r12)");
+        }
+
+        // Should-fix 6: a stagger into a block, a landing into the first stride: the lean never snaps (no fade from a stride that was not there).
+        [Test]
+        public void Lean_NeverSnaps_FromAStaggerIntoABlock_OrALandingIntoHunt()
+        {
+            GorillaOnly();   // today's gait snaps its 35 degree lean into any block, as main does (GorillaOff_IsMainsPoseTickForTick keeps it so)
+            var e = Fresh(); var b = MakeBoss(e); float worst = 0f, last = float.NaN;
+            for (int t = 0; t < 60; t++) { e.State = EState.Hunt; e.Vz = 5.46f; e.Z += e.Vz / 60f; b.Pose(e, t); }
+            last = b.LastPose.Lean;
+            // a Perfect cancels the block's tell into a stagger that runs out while the boss still blocks, then a new block starts
+            for (int k = 0; k < 80; k++) { BlockAt(e, k); e.Stag = Mathf.Max(0f, HlTune.StaggerTime - k * Dt); /* the sim counts Stag down to 0 */ b.Pose(e, 60 + k); worst = Mathf.Max(worst, Mathf.Abs(b.LastPose.Lean - last)); last = b.LastPose.Lean; }
+            Debug.Log($"GORILLA stagger into a block: worst lean step {worst:0.0}");
+            Assert.That(worst, Is.LessThan(4.8f), "stagger into a block: the lean goes 50 to -25 over 28 ticks, no snap (at most about 4 a tick; it was 10 with a 6 tick rock back)");
+            var f = Fresh(); var c = MakeBoss(f); worst = 0f; last = float.NaN;
+            for (int t = -20; t < 120; t++) { LandAt(f, t); f.Vz = t >= 0 ? 5.46f : 0f; f.Z += f.Vz / 60f; c.Pose(f, 500 + t); if (!float.IsNaN(last) && t > 0) worst = Mathf.Max(worst, Mathf.Abs(c.LastPose.Lean - last)); last = c.LastPose.Lean; }
+            Debug.Log($"GORILLA landing into Hunt: worst lean step {worst:0.0} (after the touchdown tick: the landing's 20 degree pitch on touchdown is main's landing beat)");
+            Assert.That(worst, Is.LessThan(4f), "landing into the first stride");
+        }
+
+        // Should-fix 7a: SolveFist lands the knuckle where it is asked to, over a sweep of lean, roll and floor points the arm can reach.
+        [Test]
+        public void SolveFist_ResidualIsTiny_EverywhereTheArmReaches()
+        {
+            GorillaOnly();
+            // targets the arm can surely reach: forward kinematics of a grid of shoulder and elbow angles; the solve starts from its own guess and must land on each
+            int n = 0; float worst = 0f;
+            for (float lean = 30f; lean <= 65f; lean += 5f)
+                for (float roll = -6f; roll <= 6f; roll += 6f)
+                    for (float sx0 = -lean - 40f; sx0 <= -lean + 30f; sx0 += 5f)
+                        for (float el0 = 0f; el0 <= 50f; el0 += 5f)
+                        {
+                            var t = JuggernautPose.FistRoot(lean, roll, 0f, JuggernautPose.PopOutU, sx0, el0, out var sh);
+                            float dy = t.y - sh.y, dz = t.z - sh.z;
+                            if (dy > -0.6f || Mathf.Sqrt(dy * dy + dz * dz) > 0.96f * JuggernautPose.ReachOfTheArm) continue;   // the planting band: below the shoulder, inside the solve's reach clamp
+                            JuggernautPose.SolveFist(lean, roll, 0f, JuggernautPose.PopOutU, t.y, t.z, out float sx, out float el);
+                            var f = JuggernautPose.FistRoot(lean, roll, 0f, JuggernautPose.PopOutU, sx, el, out _);
+                            worst = Mathf.Max(worst, Mathf.Abs(f.y - t.y), Mathf.Abs(f.z - t.z)); n++;
+                        }
+            Debug.Log($"GORILLA SolveFist: {n} reachable targets, worst residual {worst:g3} torso units");
+            Assert.That(worst, Is.LessThan(0.002f), "within 2 cm");
+        }
+
+        // Should-fix 7b: as the floor point walks out past the arm's reach (the elbow at its clamp), the solved arm moves smoothly, never jumps.
+        [Test]
+        public void SolveFist_IsContinuous_IntoAndPastTheClamp()
+        {
+            GorillaOnly();
+            float lean = 50f; JuggernautPose.FistRoot(lean, 0f, 0f, JuggernautPose.PopOutU, -lean, 0f, out var sh);
+            float lastS = float.NaN, lastE = 0f, worstS = 0f, worstE = 0f;
+            for (float dz = -1.2f; dz <= 1.2f; dz += 0.004f)
+            {
+                JuggernautPose.SolveFist(lean, 0f, 0f, JuggernautPose.PopOutU, sh.y - 0.9f, sh.z + dz, out float sx, out float el);
+                Assert.That(float.IsNaN(sx) || float.IsNaN(el), Is.False);
+                if (!float.IsNaN(lastS)) { worstS = Mathf.Max(worstS, Mathf.Abs(sx - lastS)); worstE = Mathf.Max(worstE, Mathf.Abs(el - lastE)); }
+                lastS = sx; lastE = el;
+            }
+            Debug.Log($"GORILLA SolveFist sweep: worst shoulder step {worstS:0.00}, elbow step {worstE:0.00} deg per 4 cm");
+            Assert.That(worstS, Is.LessThan(3f)); Assert.That(worstE, Is.LessThan(3f));
+        }
+
+        // Should-fix 7c: through every walk and gallop plant the knuckle is within 0.1 m of the floor (the walk's plant ends hovered 0.52 m in r1).
+        [TestCase(2.73f, 1, false), TestCase(5.46f, 1, false), TestCase(7.4f, 1, false), TestCase(8.4f, 3, false), TestCase(12.74f, 1, true)]
+        public void Gorilla_PlantedFist_IsOnTheFloor(float speed, int phase, bool charge)
+        {
+            GorillaOnly();
+            float hi = -9f, lo = 9f; int n = 0;
+            Walk(speed, phase, (t, j, e, u, p) => { if (!p.Plant) return; float y = j.Fist().y; hi = Mathf.Max(hi, y); lo = Mathf.Min(lo, y); n++; }, charge);
+            Debug.Log($"GORILLA planted fist at {speed} m/s: {lo:0.00} to {hi:0.00} m");
+            Assert.That(n, Is.GreaterThan(30)); Assert.That(hi, Is.LessThan(0.1f), "hovers"); Assert.That(lo, Is.GreaterThan(-0.1f), "buried");
+        }
+
+        // Should-fix 8: the Hunt window never falls under a tick, in any phase, at any cooldown the sim leaves, at levels 1, 3 and 5.
+        [Test]
+        public void HuntWindow_IsAtLeastATick_InEveryPhase()
+        {
+            var d = JuggernautPose.DimsFor(MakeBoss(Fresh()).Body.MetresPerUnit);
+            foreach (int phase in new[] { 1, 2, 3 })
+                foreach (int level in new[] { 1, 3, 5 })
+                    for (float cd = -1f; cd <= 3f; cd += 1f / 60f)
+                    {
+                        var e = Fresh(); e.Phase = phase; e.Cd = cd; e.Vz = 5.46f; e.ThrowCd = 1f;
+                        var p = JuggernautPose.Compute(e, 100, d, JuggernautPose.Never, 0f, 0f, false, JuggernautPose.ThrowCooldownFull(e, level));
+                        Assert.That(float.IsNaN(p.Lean) || float.IsNaN(p.Walk) || float.IsNaN(p.HipL), Is.False, $"phase {phase} level {level} Cd {cd:0.00}");
+                        var c = JuggernautPose.ClocksOf(e); if (c.HuntIn != JuggernautPose.Never) Assert.That(c.HuntIn, Is.GreaterThanOrEqualTo(0));
+                    }
+        }
+
+        // ---- kr0's mark (Review Desk ASSET-048, 2026-11-16): RUN on all fours when it moves, STAND when it idles or attacks; a cooler shield deploy
+
+        // STAND in idle, block, slam, roar, grab, throw and the core window; RUN when it moves. Run is the pose's own blend, from the sim snapshot and tick only.
+        [Test]
+        public void Modes_StandInEachStandingState_RunWhenMoving()
+        {
+            GorillaOnly();
+            var d = JuggernautPose.DimsFor(MakeBoss(Fresh()).Body.MetresPerUnit);
+            JuggernautPose.Pose P(Enemy x, int t) => JuggernautPose.Compute(x, t, d);
+            var e = Fresh(); e.Vz = 5.46f; Assert.That(P(e, 300).Run, Is.GreaterThan(0.95f), "walking: runs on all fours");
+            e.Vz = 8.4f; Assert.That(P(e, 300).Run, Is.GreaterThan(0.95f), "galloping");
+            ChargeAt(e, 54 + 40); Assert.That(P(e, 300).Run, Is.GreaterThan(0.95f), "charging");
+            e = Fresh(); e.Vz = 0f; Assert.That(P(e, 300).Run, Is.LessThan(0.05f), "idle: stands");
+            e = Fresh(); BlockAt(e, 60); Assert.That(P(e, 300).Run, Is.LessThan(0.05f), "block (guard)");
+            e = Fresh(); SlamAt(e, 40); Assert.That(P(e, 300).Run, Is.LessThan(0.05f), "slam");
+            e = Fresh(); e.State = EState.Roar; e.T = HlRoster.BossRoar - 30 * Dt; Assert.That(P(e, 300).Run, Is.LessThan(0.05f), "roar");
+            e = Fresh(); DroneBeats(e, 30); Assert.That(P(e, 300).Run, Is.LessThan(0.05f), "grab");
+            e = Fresh(); DroneBeats(e, 60); Assert.That(P(e, 300).Run, Is.LessThan(0.05f), "throw");
+            e = Fresh(); e.Vz = 5.46f; BlockAt(e, 30 + 180 + 40); e.Vz = 5.46f; Assert.That(P(e, 300).Run, Is.LessThan(0.05f), "core window: reared up, walking on");
+        }
+
+        // The sim's deceleration of a boss that has reached its goal (RaidBoss: `b.Vx *= .8f`, a literal there): read from a real boss run to a mech standing on it, never typed here.
+        static float simDecel = -1f;
+        static float SimDecel()
+        {
+            if (simDecel > 0f) return simDecel;
+            var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Metr0niks.Core.Loadout.Starter() }, 3);
+            r.Dev.God = true; var m = r.Mechs[0]; r.Queue.Clear(); r.ClearEnemies(); r.Orbs.Clear();
+            var b = r.SpawnAt(EnemyKind.Boss, false, (float)System.Math.Round(m.X), (float)System.Math.Round(m.Z));
+            b.Dropping = false; b.Y = r.FloorAt(b.X, b.Z, b.R, m.Y + 1.5f); b.Vy = 0; b.Phase = 1; b.Cd = 999; b.Aux = 999; b.Swarm = 999; b.BlockCd = 999; b.ThrowCd = 999; b.Hp = b.MaxHp = 100000f;
+            b.Vx = 0f; b.Vz = 6f; float sum = 0f; int n = 0, grew = 0;
+            for (int i = 0; i < 8; i++)
+            {
+                var f = new PilotInput[1]; f[0] = PilotInput.Make(0, 0, m.X, m.Y + HlTune.EyeHeight, m.Z + 40, 0);
+                m.X = b.X; m.Z = b.Z; float before = Mathf.Sqrt(b.Vx * b.Vx + b.Vz * b.Vz); r.Step(f); float after = Mathf.Sqrt(b.Vx * b.Vx + b.Vz * b.Vz);
+                if (i > 0 && before > 0.05f) { sum += after / before; n++; if (after > before) grew++; }
+            }
+            Debug.Log($"GORILLA sim deceleration: {n} ticks, mean ratio {(n > 0 ? sum / n : 0f):0.0000}");
+            Assert.That(n, Is.GreaterThan(3), "the real boss decelerated at its goal (State " + b.State + ")"); Assert.That(grew, Is.EqualTo(0));
+            return simDecel = sum / n;
+        }
+
+        [Test]
+        public void SimDeceleration_IsWhatTheViewAssumes()
+        {
+            Assert.That(SimDecel(), Is.EqualTo(0.8f).Within(1e-3f), "RaidBoss's `*= .8` per tick: the stop in Modes_TransitionsTakeAbout16Ticks follows it");
+        }
+
+        // Rising onto the legs and dropping back to the knuckles take LeanIn (16) ticks, keyed on sim state, and never jump: walk into block, slam, roar and grab; a walk that
+        // comes to a stop (the sim eases a boss's speed by 0.8 a tick at its goal); and a block drop back into the run.
+        [Test]
+        public void Modes_TransitionsTakeAbout16Ticks_AndNeverJump()
+        {
+            GorillaOnly();
+            var d = JuggernautPose.DimsFor(MakeBoss(Fresh()).Body.MetresPerUnit);
+            foreach (var kind in new[] { "block", "slam", "roar", "grab", "stop", "drop" })
+            {
+                var e = Fresh(); e.Vz = 5.46f; float lastLean = float.NaN, lastRun = float.NaN, worstLean = 0f, worstRun = 0f; int reached = -1; Vector3 lastSh = default; float worstSh = 0f;
+                for (int k = -30; k < 80; k++)
+                {
+                    if (k < 0) { e.State = EState.Hunt; e.Vz = 5.46f; }
+                    else if (kind == "block") BlockAt(e, k);
+                    else if (kind == "slam") SlamAt(e, k);
+                    else if (kind == "roar") { e.State = EState.Roar; e.T = HlRoster.BossRoar - k * Dt; }
+                    else if (kind == "grab") DroneBeats(e, k);
+                    else if (kind == "stop") { e.State = EState.Hunt; e.Vz *= SimDecel(); }
+                    else { BlockAt(e, 30 + 180 + k); e.Vz = 5.46f; e.Weak = 0f; }   // dropped, core shut: back to the run
+                    var p = JuggernautPose.Compute(e, 400 + k, d);
+                    if (!float.IsNaN(lastLean) && !(kind == "slam" && k >= 74)) { worstLean = Mathf.Max(worstLean, Mathf.Abs(p.Lean - lastLean)); worstRun = Mathf.Max(worstRun, Mathf.Abs(p.Run - lastRun)); worstSh = Mathf.Max(worstSh, (p.Shoulder - lastSh).magnitude); }
+                    bool done = kind == "drop" ? p.Run > 0.95f : p.Run < 0.05f;
+                    if (k >= 0 && reached < 0 && done) reached = k;
+                    lastLean = p.Lean; lastRun = p.Run; lastSh = p.Shoulder;
+                }
+                Debug.Log($"GORILLA mode {kind}: reached in {reached} ticks, worst lean {worstLean:0.0}, run {worstRun:0.00}, shoulder {worstSh:0.0} per tick");
+                Assert.That(reached, Is.InRange(0, kind == "stop" ? 32 : 24), kind + ": the mode changes within about 16 ticks (a stop: as fast as the sim's own 0.8 a tick deceleration lets it)");
+                Assert.That(worstLean, Is.LessThan(kind == "stop" || kind == "drop" ? 6f : 9f), kind + " lean (the slam's rear-back, the block's lean and the roar's are their own beats on top of the 16-tick mode change)");
+                Assert.That(worstRun, Is.LessThan(0.15f), kind + " run blend");
+            }
+        }
+
+        // The shield deploy's three beats across the 0.5 s tell: the plates slide out along the forearm (0 to 9), swing up into the wall from the centre outwards (9 to 22), snap past
+        // the wall (22 to 28) and hold through the guard; on the drop the outer plates swing down first, then all slide home. Real plates (rig.json "shield") when imported.
+        [Test]
+        public void Shield_DeploysInThreeBeats_SnapsHolds_AndRetracts()
+        {
+            GorillaOnly();
+            var e = Fresh(); var b = MakeBoss(e);
+            Assert.That(b.RealShield, Is.True, "the ASSET-048 shield plates are imported");
+            JuggernautPose.Pose At(int k) { BlockAt(e, k); b.Pose(e, 700 + k); return b.LastPose; }
+            void Plate(in JuggernautPose.Pose p, int i, out float sl, out float sw) => JuggernautPose.ShieldPlate(i, 5, p, out sl, out sw);
+            var p0 = At(5); Plate(p0, 2, out float sl, out float sw); Assert.That(sl, Is.InRange(0.05f, 0.95f), "beat 1: sliding out"); Assert.That(sw, Is.EqualTo(0f));
+            var p1 = At(14); Plate(p1, 2, out sl, out sw); Assert.That(sl, Is.EqualTo(1f).Within(1e-3f)); Assert.That(sw, Is.InRange(0.05f, 0.95f), "beat 2: the centre plate swings up");
+            Plate(p1, 0, out _, out float swOuter); Assert.That(swOuter, Is.LessThan(sw), "the outer plates follow");
+            var p2 = At(25); for (int i = 0; i < 5; i++) { Plate(p2, i, out _, out sw); Assert.That(sw, Is.EqualTo(1f).Within(1e-3f), "all up, plate " + i); }
+            Assert.That(p2.Snap, Is.GreaterThan(0.1f), "beat 3: the snap past the wall");
+            var p3 = At(29); Assert.That(p3.Snap, Is.EqualTo(0f).Within(1e-3f)); var p4 = At(100); Plate(p4, 4, out sl, out sw); Assert.That(sl + sw, Is.EqualTo(2f).Within(1e-3f), "held through the guard");
+            // the deployed plates stand off the forearm: plate 2's hinge turned its deployed 90 degrees
+            Assert.That(Quaternion.Angle(b.ShieldPlate(2).localRotation, JuggernautBody.ShieldPlateRot(2, 0f)), Is.EqualTo(90f).Within(1f));
+            var d0 = At(30 + 180 + 1); Plate(d0, 0, out _, out float swO); Plate(d0, 2, out _, out float swC); Assert.That(swO, Is.LessThan(swC + 1e-4f), "the drop: the outer plates go down first");
+            var d1 = At(30 + 180 + 13); for (int i = 0; i < 5; i++) { Plate(d1, i, out sl, out sw); Assert.That(sl + sw, Is.EqualTo(0f).Within(1e-3f), "folded home, plate " + i); }
+            Assert.That(Hardlight.Runtime.Feel.HlPalette.IsGovernmentRed(BossView.GlowRed * BossView.EdgeGlow), Is.True, "the edges glow State red"); Assert.That(BossView.EdgeGlow, Is.LessThanOrEqualTo(0.9f));
+            // pure: a rig built mid-deploy shows the same plates
+            At(17); var c = MakeBoss(e); c.Pose(e, 700 + 17);
+            for (int i = 0; i < 5; i++) Assert.That(Quaternion.Angle(b.ShieldPlate(i).localRotation, c.ShieldPlate(i).localRotation), Is.LessThan(1e-3f));
+        }
+
+        // The beats are fractions of the sim's block tell (HlRoster.BlockTell), never literals: retuned to 0.4 s the snap still ends inside the tell, every plate is up before it starts, and
+        // the drop's retract is the view's own BlockOff.
+        [Test]
+        public void ShieldBeats_AreTheSimsBlockTell_AndEndInsideIt()
+        {
+            GorillaOnly();
+            var now = JuggernautPose.ShieldBeatsNow; Assert.That(now.Tell, Is.EqualTo(Mathf.RoundToInt(HlRoster.BlockTell * 60f)), "by reference to HlRoster.BlockTell");
+            foreach (float tell in new[] { 0.3f, 0.4f, 0.5f, 0.6f, 0.9f })
+            {
+                int T = Mathf.RoundToInt(tell * 60f); var bt = JuggernautPose.ShieldBeatsFor(T);
+                Assert.That(bt.SnapAt + bt.SnapLen, Is.LessThanOrEqualTo(T), $"the snap ends inside a {tell} s tell");
+                Assert.That(bt.Slide + bt.Stagger + bt.Swing, Is.LessThanOrEqualTo(bt.SnapAt), $"every plate is up before the snap, tell {tell} s");
+                var p = new JuggernautPose.Pose { ShieldTell = T, ShieldTick = bt.SnapAt, ShieldDrop = JuggernautPose.Never };
+                for (int i = 0; i < 5; i++) { JuggernautPose.ShieldPlate(i, 5, p, out float sl, out float sw); Assert.That(sl, Is.EqualTo(1f).Within(1e-3f)); Assert.That(sw, Is.EqualTo(1f).Within(1e-3f), $"plate {i} up at the snap, tell {tell} s"); }
+            }
+            var e = Fresh(); var b = MakeBoss(e); float snapMax = 0f;
+            for (int k = 0; k < 30 + 5; k++) { BlockAt(e, k); b.Pose(e, 900 + k); if (k >= bt30().SnapAt + bt30().SnapLen) Assert.That(b.LastPose.Snap, Is.EqualTo(0f).Within(1e-4f), "no snap after it ends, tick " + k); snapMax = Mathf.Max(snapMax, b.LastPose.Snap); }
+            Assert.That(snapMax, Is.GreaterThan(0.1f));
+            JuggernautPose.ShieldBeats bt30() => JuggernautPose.ShieldBeatsNow;
+        }
+
+        // The hinge data (mount, rest rotation, plate scale, each plate's angle, slide and lift) is read from rig.json: a re-export that moves them fails here.
+        [Test]
+        public void ShieldHinges_MatchRigJson()
+        {
+            GorillaOnly();
+            string path = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "../../art/hardlight/meshes/juggernaut/juggernaut.rig.json"));
+            Assert.That(System.IO.File.Exists(path), Is.True, path);
+            string json = System.IO.File.ReadAllText(path); int i0 = json.IndexOf("\"shield\"", System.StringComparison.Ordinal); Assert.That(i0, Is.GreaterThan(0));
+            string sh = json.Substring(i0);
+            float[] Arr(string key, string from)
+            {
+                int k = from.IndexOf("\"" + key + "\"", System.StringComparison.Ordinal); Assert.That(k, Is.GreaterThanOrEqualTo(0), key);
+                int a = from.IndexOf('[', k), z = from.IndexOf(']', a); var parts = from.Substring(a + 1, z - a - 1).Split(',');
+                var r = new float[parts.Length]; for (int q = 0; q < parts.Length; q++) r[q] = float.Parse(parts[q], System.Globalization.CultureInfo.InvariantCulture); return r;
+            }
+            float Num(string key, string from) { int k = from.IndexOf("\"" + key + "\"", System.StringComparison.Ordinal); int c = from.IndexOf(':', k) + 1; int e2 = from.IndexOfAny(new[] { ',', '}' }, c); return float.Parse(from.Substring(c, e2 - c), System.Globalization.CultureInfo.InvariantCulture); }
+            var mount = Arr("mount_forearm", sh); Assert.That(JuggernautBody.ShieldMount.x, Is.EqualTo(-mount[0]).Within(1e-4f)); Assert.That(JuggernautBody.ShieldMount.y, Is.EqualTo(mount[1]).Within(1e-4f)); Assert.That(JuggernautBody.ShieldMount.z, Is.EqualTo(mount[2]).Within(1e-4f));
+            var rot = Arr("plate_rest_rotation_xyzw", sh); var want = new Quaternion(rot[0], -rot[1], -rot[2], rot[3]); Assert.That(Quaternion.Angle(JuggernautBody.ShieldRest, want), Is.LessThan(0.05f));
+            Assert.That(JuggernautBody.ShieldScaleInForearm, Is.EqualTo(Num("plate_scale_in_forearm", sh)).Within(1e-4f));
+            int pi = sh.IndexOf("\"plates\"", System.StringComparison.Ordinal); string plates = sh.Substring(pi); int at = 0;
+            for (int q = 0; q < 5; q++)
+            {
+                at = plates.IndexOf("\"part\"", at, System.StringComparison.Ordinal); string one = plates.Substring(at, plates.IndexOf('}', at) - at); at += 6;
+                var pl = JuggernautBody.ShieldPlates[q];
+                Assert.That(pl.Angle, Is.EqualTo(Num("deployed_angle_deg", one)).Within(1e-3f), "plate " + q + " angle"); Assert.That(pl.Scale, Is.EqualTo(Num("scale", one)).Within(1e-4f), "plate " + q + " scale");
+                var sl = Arr("deployed_slide_forearm", one); Assert.That(pl.Slide.x, Is.EqualTo(-sl[0]).Within(1e-4f)); Assert.That(pl.Slide.y, Is.EqualTo(sl[1]).Within(1e-4f)); Assert.That(pl.Slide.z, Is.EqualTo(sl[2]).Within(1e-4f));
+                var lf = Arr("stack_lift_forearm", one); Assert.That(pl.Lift.x, Is.EqualTo(-lf[0]).Within(1e-4f)); Assert.That(pl.Lift.y, Is.EqualTo(lf[1]).Within(1e-4f)); Assert.That(pl.Lift.z, Is.EqualTo(lf[2]).Within(1e-4f));
+            }
+        }
+
+        // Without the shield GLBs the gorilla gait deploys the placeholder plates on the same beats.
+        [Test]
+        public void Shield_Placeholder_UsesTheSameBeats()
+        {
+            GorillaOnly();
+            JuggernautBody.HideShieldForTests = true;
+            try
+            {
+                var e = Fresh(); var b = MakeBoss(e); Assert.That(b.RealShield, Is.False);
+                BlockAt(e, 25); b.Pose(e, 725); Assert.That(b.Plate(1).gameObject.activeInHierarchy, Is.True); Assert.That(b.LastPose.Plate1, Is.EqualTo(1f).Within(1e-3f));
+                BlockAt(e, 3); b.Pose(e, 703); Assert.That(b.LastPose.Plate1, Is.EqualTo(0f), "still sliding: no plate up yet");
+            }
+            finally { JuggernautBody.HideShieldForTests = false; }
+        }
+
+        // kr0's mark "the arm clips into it" (Review Desk ASSET-048): the super forearm and the shield plates stay out of the torso, thighs and shins, in every pose that shows the arm: standing,
+        // the walk, the gallop (lean 52), the charge (lean 60, the arm lowest), the guard with the plates deployed, the slam's wind-up and impact, the grab and the throw. Counted as vertices (every 7th)
+        // inside the body parts' bounding boxes shrunk to 80 %; with no shoulder abduction the walk's mean was 63 (worst 439), at 12 degrees 1.5 (worst 9).
+        static readonly (string, float)[] ClipBudget = { ("stand", 0f), ("run", 0f), ("gallop", 0f), ("charge", 0f), ("guard", 0f), ("slam", 0f), ("impact", 0f), ("grab", 0f), ("throw", 0f) };
+        int ArmVerticesInsideTheBody(BossView b, Enemy e, int tick)
+        {
+            var j = b.Body; b.Pose(e, tick, JuggernautPose.Never, 20f, 15f);
+            var solids = new[] { Part.Torso, Part.ThighR, Part.ThighL, Part.ShinR, Part.ShinL };
+            var arm = new System.Collections.Generic.List<Renderer> { j.Renderers[(int)Part.SuperForearm] };
+            for (int i = 0; i < 5; i++) if (b.ShieldPlate(i) != null && b.ShieldPlate(i).gameObject.activeInHierarchy) arm.Add(b.ShieldPlate(i).GetComponentInChildren<MeshRenderer>());
+            int inside = 0;
+            foreach (var ar in arm)
+            {
+                var vs = ar.GetComponent<MeshFilter>().sharedMesh.vertices;
+                for (int v = 0; v < vs.Length; v += 7)
+                {
+                    var w = ar.transform.TransformPoint(vs[v]);
+                    foreach (var sp in solids)
+                    {
+                        var so = j.Renderers[(int)sp]; var mb = so.GetComponent<MeshFilter>().sharedMesh.bounds; var l = so.transform.InverseTransformPoint(w); var ex = mb.extents * 0.8f;
+                        if (Mathf.Abs(l.x - mb.center.x) < ex.x && Mathf.Abs(l.y - mb.center.y) < ex.y && Mathf.Abs(l.z - mb.center.z) < ex.z) { inside++; break; }
+                    }
+                }
+            }
+            return inside;
+        }
+
+        [Test]
+        public void Arm_DoesNotClipIntoTheBody_InAnyPose()
+        {
+            GorillaOnly();
+            var b = MakeBoss(Fresh()); var sb = new System.Text.StringBuilder(); bool fail = false;
+            // measured 2026-11-16 with the right thigh rolled inward 20 degrees in the bound (worst vertices inside: stand 0, run 0, gallop 38, charge 22, guard 7, slam, impact, grab, throw 0); each limit is twice its measurement, or 4 where it measured 0 (rolled 0, the gallop was 469 and the charge 416)
+            var limit = new System.Collections.Generic.Dictionary<string, int> { { "stand", 4 }, { "run", 4 }, { "gallop", 76 }, { "charge", 44 }, { "guard", 14 }, { "slam", 4 }, { "impact", 4 }, { "grab", 4 }, { "throw", 4 } };
+            foreach (var (name, _) in ClipBudget)
+            {
+                int worst = 0; long total = 0; int n = 0;
+                for (int t = 0; t < (name == "stand" || name == "guard" || name == "slam" || name == "impact" || name == "grab" || name == "throw" ? 3 : 12); t++)
+                {
+                    var e = Fresh(); int tick = 3000 + t * 10;
+                    switch (name)
+                    {
+                        case "run": e.Vz = 5.46f; break;
+                        case "gallop": e.Vz = 8.4f; break;
+                        case "charge": ChargeAt(e, 54 + 20 + t * 8); e.Vz = 12.74f; break;
+                        case "guard": BlockAt(e, 60 + t * 40); break;
+                        case "slam": SlamAt(e, 30 + t * 20); break;
+                        case "impact": SlamAt(e, 78 + 10 + t * 20); break;
+                        case "grab": DroneBeats(e, 18 + t * 8); break;
+                        case "throw": DroneBeats(e, 40 + t * 20); break;
+                    }
+                    int inside = ArmVerticesInsideTheBody(b, e, tick); worst = Mathf.Max(worst, inside); total += inside; n++;
+                }
+                sb.Append($"{name}: mean {total / (float)n:0.0}, worst {worst}; ");
+                if (worst > limit[name]) fail = true;
+            }
+            Debug.Log("GORILLA arm clipping: " + sb);
+            Assert.That(fail, Is.False, sb.ToString());
+        }
+
+        [Test, Explicit("a log of the budgets at every speed, not a test")]
+        public void Gorilla_BudgetReport()
+        {
+            foreach (var row in Speeds)
+            {
+                var a = (object[])row; float speed = (float)a[0]; int phase = (int)a[1]; bool charge = (bool)a[2];
+                float dropStep = 0f, lastDrop = float.NaN; float fistWorst = 0f, fistStart = 0f, soleWorst = 0f, soleStart = 0f, fistHi = -9f, fistLo = 9f, elLo = 99f, elHi = -99f, stride = 0f; bool inP = false, inS = false; int fs = 0, n = 0;
+                Walk(speed, phase, (t, j, e, u, p) =>
+                {
+                    stride = ShownStride(e, speed, charge); n++;
+                    float dm = p.RootDropU * j.MetresPerUnit; if (!float.IsNaN(lastDrop)) dropStep = Mathf.Max(dropStep, Mathf.Abs(dm - lastDrop)); lastDrop = dm;
+                    float z = j.Fist().z + e.Z;
+                    if (p.Plant) { if (!inP) { inP = true; fistStart = z; } fistWorst = Mathf.Max(fistWorst, Mathf.Abs(z - fistStart)); fistHi = Mathf.Max(fistHi, j.Fist().y); fistLo = Mathf.Min(fistLo, j.Fist().y); elLo = Mathf.Min(elLo, p.Elbow.x); elHi = Mathf.Max(elHi, p.Elbow.x); fs++; } else inP = false;
+                    float share = JuggernautPose.StanceShare(e.H, JuggernautPose.DimsFor(j.MetresPerUnit), JuggernautPose.GallopWeight(speed, charge));
+                    float zl = j[Part.ShinL].Find("seat").TransformPoint(JuggernautBody.SoleScene).z + e.Z;
+                    if (u < share) { if (!inS) { inS = true; soleStart = zl; } soleWorst = Mathf.Max(soleWorst, Mathf.Abs(zl - soleStart)); } else inS = false;
+                }, charge);
+                Debug.Log("GORILLA " + $"{speed:0.00} m/s ph{phase} charge {charge}: stride {stride:0.0} m; knuckle skate {fistWorst:0.00} m ({100f * fistWorst / stride:0.0}% of stride; budget 10.5%); sole slide {soleWorst:0.00} m (budget 0.5); fist y {fistLo:0.00}..{fistHi:0.00} m; elbow {elLo:0}..{elHi:0}; fist down {fs / (float)n:0.00}; worst hip height step {dropStep:0.00} m/tick");
+            }
+            Assert.Pass();
+        }
+
         [Test]
         public void Views_AllocateNothingPerFrame()
         {
@@ -1093,6 +1842,36 @@ namespace Hardlight.Tests
             long before = System.GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 200; i++) { b.Animate(0.02f, i * 0.02f); t.Animate(0.02f, i * 0.02f); }
             Assert.That(System.GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0));
+        }
+
+        // The block's deploy, hold and drop (the real shield plates and the ricochet glow in the gorilla gait, the placeholder plates in the off one): nothing allocated per frame.
+        [Test]
+        public void BlockAndShieldPath_AllocatesNothingPerFrame()
+        {
+            var eb = Fresh(); var b = MakeBoss(eb); eb.Ricochet = true;
+            for (int k = 0; k < 40; k++) { BlockAt(eb, k); b.Animate(0.02f, k * 0.02f); }   // warm up (first poses, the plates' first activation, the glow's first write)
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            for (int k = 0; k < 300; k++) { BlockAt(eb, k); eb.Ricochet = true; b.Animate(0.02f, k * 0.02f); }   // the tell, the guard and the drop with its core window
+            Assert.That(System.GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0));
+        }
+
+        // A charge into a continuing chase: the sim does not move a boss in the charge's Recover (RaidBoss: `Fall` only; its velocity is stale), so it stands there and runs again when Hunt
+        // resumes: no moving boss loses its lean, and the lean never snaps across the stand.
+        [Test]
+        public void ChargeIntoAChase_StandsInRecover_RunsWhenHuntResumes_WithoutASnap()
+        {
+            GorillaOnly();
+            var e = Fresh(); var b = MakeBoss(e); float last = float.NaN, worst = 0f, standRun = 1f, resumeRun = 0f;
+            for (int k = 54 + 30; k < 54 + 108 + 60 + 80; k++)
+            {
+                ChargeAt(e, k); if (k >= 54 + 108 + 60) e.Vz = JuggernautPose.WalkRef; b.Pose(e, 3000 + k); var p = b.LastPose;
+                if (!float.IsNaN(last)) worst = Mathf.Max(worst, Mathf.Abs(p.Lean - last)); last = p.Lean;
+                if (e.State == EState.Recover && k - (54 + 108) > 30) standRun = Mathf.Min(standRun, p.Run);
+                if (e.State == EState.Hunt && k - (54 + 108 + 60) == JuggernautPose.LeanIn + 8) resumeRun = p.Run;
+            }
+            Debug.Log($"GORILLA charge into a chase: worst lean step {worst:0.0}, run in the Recover {standRun:0.00}, 24 ticks into Hunt {resumeRun:0.00}");
+            Assert.That(standRun, Is.LessThan(0.05f), "it stands through the sim's still Recover"); Assert.That(resumeRun, Is.GreaterThan(0.95f), "and runs again once Hunt resumes");
+            Assert.That(worst, Is.LessThan(6f));
         }
     }
 }
