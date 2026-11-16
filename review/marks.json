@@ -2587,14 +2587,18 @@
       "done_note": "Centreline fixed: the torso turned 5 degrees onto its mirror plane and each leg yawed 41 degrees so the feet point straight ahead (breaker-legs.rig.json 'centreline'); new 4-view sheet and GLB in art/drafts/ASSET-051/r3/. Critic: ship (feedback/synthetic/critic/2026-11-16-asset-051-centreline.md)."
     },
     "art-asset-052": {
-      "mark": "fix",
-      "note": "The diorama scene shouldn't zoom. Just have characters animated inside it. Otherwise it's good loop. What about the edges of seems empty. ",
-      "keep": [],
-      "submission": "sub-20261116031348-610",
-      "rev": "6cd77c86",
-      "at": "2026-11-16T02:56:24.770Z",
-      "done": true,
-      "done_note": "Run r6: fixed frame (no zoom), people animated by body part, edges filled and moving; garage lower-left shaded for the logo."
+      "mark": "keep",
+      "note": "",
+      "keep": [
+        "art/drafts/ASSET-052/r6/ASSET-052-r6-a-rooftop-loop-poster.jpg",
+        "art/drafts/ASSET-052/r6/ASSET-052-r6-b-garage-loop-poster.jpg",
+        "art/drafts/ASSET-052/r6/ASSET-052-r6-a-rooftop-plate.jpeg",
+        "art/drafts/ASSET-052/r6/ASSET-052-r6-b-garage-plate.jpeg"
+      ],
+      "submission": "sub-20261116035955-589",
+      "rev": "fd8e86ed",
+      "at": "2026-11-16T03:58:58.869Z",
+      "done": false
     },
     "art-asset-055": {
       "mark": "fix",
@@ -2857,6 +2861,15 @@
       "at": "2026-11-16T03:36:18.293Z",
       "done": true,
       "done_note": "Moved to content/text/npc/2026-11-06-dao-shop-dialogue.yaml (accepted)."
+    },
+    "dec-gdd-d128": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116035955-589",
+      "rev": "00583ac6",
+      "at": "2026-11-16T03:59:29.287Z",
+      "done": false
     }
   }
 }

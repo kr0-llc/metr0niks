@@ -50,3 +50,5 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-3 | 2026-11-06-dao-shop-dialogue · dialogue.dao-shop-dialogue.3 | accept |  |  | 2026-11-16T03:36:10.677Z |
 | text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-5 | 2026-11-06-dao-shop-dialogue · dialogue.dao-shop-dialogue.5 | accept |  |  | 2026-11-16T03:36:13.377Z |
 | text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-6 | 2026-11-06-dao-shop-dialogue · dialogue.dao-shop-dialogue.6 | accept |  |  | 2026-11-16T03:36:18.293Z |
+| art-asset-052 | ASSET-052 Title diorama: the Krew garage at night as a cutaway stage set | keep | ASSET-052-r6-a-rooftop-loop-poster.jpg, ASSET-052-r6-b-garage-loop-poster.jpg, ASSET-052-r6-a-rooftop-plate.jpeg, ASSET-052-r6-b-garage-plate.jpeg |  | 2026-11-16T03:58:58.869Z |
+| dec-gdd-d128 | GDD-D128 (2026-11-16) | accept |  |  | 2026-11-16T03:59:29.287Z |
