@@ -73,6 +73,10 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 
 r2 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r3.md): ▼ cost marks now show, b lost its card, c says the uplink charges during the fight, d shows wave 5, e heat matches, co-op says P2. Pick: a, with c for the boss.
 
+## Critic (2026-11-16, r3)
+
+r3 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r4.md): d now says the rail goes through every enemy in line out to 126 m; e shows heat locked at 100 with seconds (not a warning at 92); heat warnings use orange, not State red. Pick: b (Perfect window), f as the minimal alternative.
+
 ## kr0's marks
 
 2026-11-15 (Review Desk, sub-20261115232120-854): **fix**, note: "i like being able to see the armor and heat as bars. i like the boss health. i think the bandwidth meter can be with health and armor. i like the ticks for it. i don't like the flat card in the bottom. give more variation. use the real in game view not concept art as a backgroun.". Answered by run r2.

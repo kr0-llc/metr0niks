@@ -69,6 +69,10 @@ All pass ([critic](../../feedback/synthetic/critic/2026-11-13-hardlight-ui-r2.md
 
 r2 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r3.md): co-op says P2; a pilot who went down still banks what they carried (GDD Extract); the strip shows no live boss. Pick: a solo, b co-op, c death.
 
+## Critic (2026-11-16, r3)
+
+r3 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r4.md): all five pass; buttons moved off the captions. Pick: a solo, b co-op, c death.
+
 ## kr0's marks
 
 2026-11-14 (Review Desk, sub-20261114234916-167): no mark; starred r1-a-comic-page. Stays in review until a keep.
