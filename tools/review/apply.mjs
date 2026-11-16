@@ -29,7 +29,7 @@ const NEXT = {
   lore: { accept: 'architect: move the entry out of lore/_proposed/, status canon, LORE-D row, npm run index:build', change: 'lore-writer: revise with the note', reject: 'lore-writer: move to lore/_retired/' },
   text: { accept: 'lore-writer: move the lines out of content/text/_proposed/', change: 'lore-writer: revise the named lines', reject: 'lore-writer: retire the file' },
   decision: { accept: 'architect: set the row Accepted (kr0, date) and fold it into the GDD/TDD', change: 'architect: revise the row with the note', reject: 'architect: set the row Rejected' },
-  question: { '*': 'architect or the asking agent: record the answer where it belongs; set the question answered in review/questions.json' },
+  question: { 'see-note': 'architect or the asking agent: kr0 answered in the note (no option picked); record that answer where it belongs; set the question answered in review/questions.json', '*': 'architect or the asking agent: record the answer where it belongs; set the question answered in review/questions.json' },
   sheet: { keep: 'nothing, already canon', fix: 'art-director: new run from the canon sheet with the note', drop: 'art-director: ask kr0 before retiring canon' },
   board: { 'Keep as canon': 'art-director: add to canon per art/README.md section 5', Fix: 'art-director: read the note', Drop: 'art-director: keep as legacy unless the note says delete; ask kr0 before deleting' },
   sound: { keep: 'nothing', fix: 'juicer: change the HlSynth recipe per the note', drop: 'juicer: remove the cue' },

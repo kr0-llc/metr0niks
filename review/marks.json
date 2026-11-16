@@ -2540,7 +2540,8 @@
       "submission": "sub-20261116014841-427",
       "rev": "b528ed4c",
       "at": "2026-11-16T01:38:55.011Z",
-      "done": false
+      "done": true,
+      "done_note": "New run r3: 5 mockups in art/drafts/ASSET-061/r3/ (UI thread, 2026-11-16)."
     },
     "art-asset-062": {
       "mark": "drop",
@@ -2636,7 +2637,8 @@
       "submission": "sub-20261116014841-427",
       "rev": "f43d18d6",
       "at": "2026-11-16T01:35:57.493Z",
-      "done": false
+      "done": true,
+      "done_note": "New run r3: 6 mockups in art/drafts/ASSET-057/r3/ (UI thread, 2026-11-16)."
     },
     "art-asset-059": {
       "mark": "keep",
@@ -2647,7 +2649,8 @@
       "submission": "sub-20261116014841-427",
       "rev": "ead5616e",
       "at": "2026-11-16T01:31:20.696Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon: art/ui/canon/netsight-v1.jpg; spec status canon."
     },
     "call-a-spatial-grid-for-the-sim-s-separate-pass-mob-p": {
       "mark": "Later",
@@ -2705,7 +2708,8 @@
       "submission": "sub-20261116014841-427",
       "rev": "d785e16c",
       "at": "2026-11-16T01:46:33.206Z",
-      "done": false
+      "done": true,
+      "done_note": "Built ASSET-064, a clickable loadout tree mockup (art/specs/ASSET-064-loadout-tree-explorer.md; live page https://claude.ai/artifact/BVsWehHaFhTnjQB9xuMuhv); question answered."
     }
   }
 }
