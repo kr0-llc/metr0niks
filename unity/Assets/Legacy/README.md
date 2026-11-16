@@ -19,4 +19,8 @@ Everything here is gated by the `METR0NIKS_LEGACY` scripting define (set on each
 - Playing a scene: `node tools/legacy.mjs on` adds the define (the Editor recompiles), open the scene from the table, then `node tools/legacy.mjs off` when done so Hardlight builds stay small.
 - Hardlight assemblies never reference anything in here; `npm test` fails if they do (`tests/legacy/legacy-check.mjs`).
 
+## Labs
+
+The five old labs outside this folder (`MetroLab`, `Voxel2`, `FrameMech`, `ProtofactorMech`, `CircuitForms`) are gated the same way by `METR0NIKS_LABS` (TDD-D34, kr0, 2026-11-16). `node tools/legacy.mjs labs on` (or `npm run labs -- on`) adds the define and recompiles; `labs off` removes it; `labs status` shows it. With it off, their scenes lose their scripts (expected). `tests/legacy/labs-check.mjs` keeps every lab asmdef gated and every lab script under one.
+
 If a legacy scene stops compiling after a Core change, it is not worth fixing unless someone needs it: note it in `BOARD.md` and move on.

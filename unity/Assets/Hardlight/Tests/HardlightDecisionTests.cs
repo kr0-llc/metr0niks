@@ -3,6 +3,7 @@ using Hardlight.Runtime;
 using Hardlight.Sim;
 using NUnit.Framework;
 using Metr0niks.Core;
+using static Hardlight.Tests.RaidFixtures;
 
 namespace Hardlight.Tests
 {
@@ -10,7 +11,6 @@ namespace Hardlight.Tests
     // and a mech at 80% size.
     public class HardlightDecisionTests
     {
-        static Raid Quiet() => new Raid(HlTune.Seed, 1, waves: false);
         static Campaign Fresh() => new Campaign(CampaignSave.NewCampaign(7));
 
         static PilotInput In(Mech m, byte b = 0, float mx = 0, float mz = 0)
@@ -20,9 +20,6 @@ namespace Hardlight.Tests
         }
         static void Run(Raid r, int ticks, byte b = 0, float mx = 0, float mz = 0) { for (int t = 0; t < ticks; t++) r.Step(new[] { In(r.Mechs[0], b, mx, mz) }); }
         static int Count(Raid r, HlEv type, Predicate<HlEvent> also = null) { int n = 0; foreach (var e in r.Events) if (e.Type == type && (also == null || also(e))) n++; return n; }
-        static Enemy Drone(int id, float x, float y, float z, float hp = HlTune.DroneHp) =>
-            new Enemy { Id = id, Kind = EnemyKind.Drone, X = x, Y = y, Z = z, Hp = hp, MaxHp = hp, R = HlTune.DroneRadius, H = 2, Cd = 99, Stag = 100 };
-
         // ---- 1. a new seed every game
 
         [Test]

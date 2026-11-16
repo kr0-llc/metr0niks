@@ -22,7 +22,7 @@
     "overrideReferences": false,
     "precompiledReferences": [],
     "autoReferenced": false,
-    "defineConstraints": [],
+    "defineConstraints": ["METR0NIKS_LABS"],
     "versionDefines": [],
     "noEngineReferences": false
 }

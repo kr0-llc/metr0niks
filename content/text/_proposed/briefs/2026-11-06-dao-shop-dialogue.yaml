@@ -1,11 +1,11 @@
 request_id: 2026-11-06-dao-shop-dialogue
 kind: dialogue
-ask: Dao Mandela's lines at the Chop Shop counter and the Night Bazaar stall - greeting, buying, selling scrap, repairs, a goodbye, and a nervous line when the State is near.
+ask: Dao Mandela's lines at the garage counter and the Night Bazaar stall - greeting, buying, selling scrap, repairs, a goodbye, and a nervous line when the State is near.
 count: 10
 speaker: Dao Mandela
 grounding:
   - char.dao-mandela
-  - place.chop-shop
+  - place.garage
   - place.night-bazaar
   - term.scrap
   - faction.government

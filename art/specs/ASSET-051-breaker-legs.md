@@ -59,3 +59,4 @@ Total 785 CU (532 for r1 and r2, 253 for r3). Prompts: `art/prompts/ASSET-051-br
 | Date | Run | Mark | kr0's words |
 | --- | --- | --- | --- |
 | 2026-11-15 | r2 legs | fix | the bottom of the model's torso is like missing. there are no hips to connect to. for these sorts of reviews it is helpful to see the whole thing assemebled. (answered by r3: new pelvis and the whole mech assembled) |
+| 2026-11-16 | r3 assembled | fix | This is better . Now we need to fix the alignment with the centerline. The parts are askew like the torso and hips and legs. (answered: torso yaw 5, legs yaw -41, critic ship) |

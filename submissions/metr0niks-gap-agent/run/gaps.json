@@ -1,0 +1,1605 @@
+[
+  {
+    "id": "gdd-core-loop",
+    "title": "Core loop",
+    "rule": "",
+    "area": "Core loop",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:38",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named CoreLoop",
+        "hits": []
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-the-raid",
+    "title": "The raid",
+    "rule": "",
+    "area": "The raid",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:44",
+    "status": "present",
+    "coverage": 1,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named Raid",
+        "hits": [
+          "unity/Assets/Hardlight/Dev/DevConsole.cs:14",
+          "unity/Assets/Hardlight/Dev/DevContext.cs:7",
+          "unity/Assets/Hardlight/Dev/DevHost.cs:21"
+        ]
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-waves",
+    "title": "Waves",
+    "rule": "",
+    "area": "The raid",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:46",
+    "status": "present",
+    "coverage": 1,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named Waves",
+        "hits": [
+          "unity/Assets/Hardlight/Dev/DevConsole.cs:252",
+          "unity/Assets/Hardlight/Lab/LabKnobs.cs:55",
+          "unity/Assets/Hardlight/Lab/LabNotes.cs:50"
+        ]
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-extraction",
+    "title": "Extraction",
+    "rule": "",
+    "area": "The raid",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:66",
+    "status": "present",
+    "coverage": 1,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "a raid can end extracted",
+        "hits": [
+          "unity/Assets/Hardlight/Runtime/HlGame.cs:209",
+          "unity/Assets/Hardlight/Runtime/HlHud.cs:295",
+          "unity/Assets/Hardlight/Sim/Raid.cs:657"
+        ]
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-levels",
+    "title": "Levels",
+    "rule": "",
+    "area": "The raid",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:82",
+    "status": "present",
+    "coverage": 1,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named Levels",
+        "hits": [
+          "unity/Assets/Hardlight/Runtime/Feel/HlMusic.cs:24"
+        ]
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-contracts-sector-conditions-and-twists",
+    "title": "Contracts, sector conditions and twists",
+    "rule": "",
+    "area": "The raid",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:97",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named ContractsSectorConditionsTwists",
+        "hits": []
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-death-victory-and-the-climb",
+    "title": "Death, victory and the climb",
+    "rule": "",
+    "area": "The raid",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:121",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named DeathVictoryClimb",
+        "hits": []
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-controls-and-camera",
+    "title": "Controls and camera",
+    "rule": "",
+    "area": "Controls and camera",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:130",
+    "status": "present",
+    "coverage": 1,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "keyboard and mouse input",
+        "hits": [
+          "unity/Assets/Hardlight/Runtime/HlInput.cs:12"
+        ]
+      },
+      {
+        "probe": "the chase camera",
+        "hits": [
+          "unity/Assets/Hardlight/Runtime/ChaseCamera.cs:70"
+        ]
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-combat",
+    "title": "Combat",
+    "rule": "",
+    "area": "Combat",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:155",
+    "status": "present",
+    "coverage": 1,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named Combat",
+        "hits": [
+          "unity/Assets/Hardlight/Lab/Editor/LabSceneSetup.cs:8",
+          "unity/Assets/Hardlight/Runtime/Feel/HlAmbience.cs:55",
+          "unity/Assets/Hardlight/Runtime/HlHud.cs:106"
+        ]
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-light-weapons",
+    "title": "Light weapons",
+    "rule": "",
+    "area": "Combat",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:159",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named LightWeapons",
+        "hits": []
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-heavy-weapons-and-the-timing-ring",
+    "title": "Heavy weapons and the timing ring",
+    "rule": "",
+    "area": "Combat",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:163",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named HeavyWeaponsTimingRing",
+        "hits": []
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-combo-stagger-and-tandem",
+    "title": "Combo, stagger and Tandem",
+    "rule": "",
+    "area": "Combat",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:178",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named ComboStaggerTandem",
+        "hits": []
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-damage-order",
+    "title": "Damage order",
+    "rule": "",
+    "area": "Combat",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:185",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named DamageOrder",
+        "hits": []
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-heat",
+    "title": "Heat",
+    "rule": "",
+    "area": "Combat",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:204",
+    "status": "present",
+    "coverage": 1,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "the heat rule",
+        "hits": [
+          "unity/Assets/Core/Rules/Heat.cs:7"
+        ]
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-damage-to-the-city",
+    "title": "Damage to the city",
+    "rule": "",
+    "area": "Combat",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:211",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named DamageCity",
+        "hits": []
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-netsight",
+    "title": "Netsight",
+    "rule": "",
+    "area": "Netsight",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:215",
+    "status": "present",
+    "coverage": 1,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "Netsight costs and upgrades",
+        "hits": [
+          "unity/Assets/Core/Campaign/NetsightRules.cs:7"
+        ]
+      },
+      {
+        "probe": "the map overlay",
+        "hits": [
+          "unity/Assets/Hardlight/Runtime/NetsightView.cs:16"
+        ]
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-the-mech",
+    "title": "The mech",
+    "rule": "",
+    "area": "The mech",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:248",
+    "status": "present",
+    "coverage": 1,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named Mech",
+        "hits": [
+          "unity/Assets/Hardlight/Dev/DevConsole.cs:222",
+          "unity/Assets/Hardlight/Dev/DevContext.cs:25",
+          "unity/Assets/Hardlight/Gen/RaidGen.cs:386"
+        ]
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-parts",
+    "title": "Parts",
+    "rule": "",
+    "area": "The mech",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:264",
+    "status": "present",
+    "coverage": 1,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named Parts",
+        "hits": [
+          "unity/Assets/Hardlight/Dev/DevConsole.cs:371",
+          "unity/Assets/Hardlight/Runtime/ChaseCamera.cs:75",
+          "unity/Assets/Hardlight/Runtime/EnemyViews/BossView.cs:205"
+        ]
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-weapon-upgrades",
+    "title": "Weapon upgrades",
+    "rule": "",
+    "area": "The mech",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:295",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named WeaponUpgrades",
+        "hits": []
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-wear-and-repair",
+    "title": "Wear and repair",
+    "rule": "",
+    "area": "The mech",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:305",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named WearRepair",
+        "hits": []
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-garage",
+    "title": "Garage",
+    "rule": "",
+    "area": "Garage",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:311",
+    "status": "present",
+    "coverage": 1,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "the garage screen",
+        "hits": [
+          "unity/Assets/Hardlight/Runtime/Ui/GarageScreen.cs:17"
+        ]
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-pods-and-the-salvage-crate",
+    "title": "Pods and the salvage crate",
+    "rule": "",
+    "area": "Pods and the salvage crate",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:322",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named PodsSalvageCrate",
+        "hits": []
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-economy",
+    "title": "Economy",
+    "rule": "",
+    "area": "Economy",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:337",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named Economy",
+        "hits": []
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-enemies",
+    "title": "Enemies",
+    "rule": "",
+    "area": "Enemies",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:367",
+    "status": "present",
+    "coverage": 1,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named Enemies",
+        "hits": [
+          "unity/Assets/Hardlight/Dev/DevConsole.cs:582",
+          "unity/Assets/Hardlight/Ink/Render/InkOutlinePass.cs:22",
+          "unity/Assets/Hardlight/Lab/LabKnobs.cs:20"
+        ]
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-the-juggernaut-the-uplink-boss",
+    "title": "The Juggernaut, the uplink boss",
+    "rule": "",
+    "area": "Enemies",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:383",
+    "status": "present",
+    "coverage": 1,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "the boss enemy kind is spawned",
+        "hits": [
+          "unity/Assets/Hardlight/Runtime/ActorViews.cs:468",
+          "unity/Assets/Hardlight/Runtime/ChaseCamera.cs:89",
+          "unity/Assets/Hardlight/Runtime/Feel/FeelCues.cs:137"
+        ]
+      },
+      {
+        "probe": "the Juggernaut in the sim",
+        "hits": [
+          "unity/Assets/Hardlight/Sim/HlAutopilot.cs:27",
+          "unity/Assets/Hardlight/Sim/HlEvents.cs:138",
+          "unity/Assets/Hardlight/Sim/HlRoster.cs:58"
+        ]
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-the-district",
+    "title": "The district",
+    "rule": "",
+    "area": "The district",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:398",
+    "status": "present",
+    "coverage": 1,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named District",
+        "hits": [
+          "unity/Assets/Hardlight/Lab/LabRunnerLink.cs:24",
+          "unity/Assets/Hardlight/Lab/LabSpawner.cs:61",
+          "unity/Assets/Hardlight/Runtime/ChaseCamera.cs:148"
+        ]
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-destruction",
+    "title": "Destruction",
+    "rule": "",
+    "area": "The district",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:410",
+    "status": "present",
+    "coverage": 1,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named Destruction",
+        "hits": [
+          "unity/Assets/Hardlight/Sim/HlTune.cs:21"
+        ]
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-co-op",
+    "title": "Co-op",
+    "rule": "",
+    "area": "Co-op",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:418",
+    "status": "present",
+    "coverage": 1,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "the co-op host",
+        "hits": [
+          "unity/Assets/Hardlight/Net/NetHost.cs:10"
+        ]
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-interface",
+    "title": "Interface",
+    "rule": "",
+    "area": "Interface",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:434",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named Interface",
+        "hits": []
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-feel",
+    "title": "Feel",
+    "rule": "",
+    "area": "Feel",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:447",
+    "status": "present",
+    "coverage": 1,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named Feel",
+        "hits": [
+          "unity/Assets/Hardlight/Lab/ShowroomApp.cs:8",
+          "unity/Assets/Hardlight/Runtime/ActorViews.cs:13",
+          "unity/Assets/Hardlight/Runtime/DistrictView.Extract.cs:95"
+        ]
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-art-direction",
+    "title": "Art direction",
+    "rule": "",
+    "area": "Art direction",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:458",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named ArtDirection",
+        "hits": []
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-audio",
+    "title": "Audio",
+    "rule": "",
+    "area": "Audio",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:470",
+    "status": "present",
+    "coverage": 1,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named Audio",
+        "hits": [
+          "unity/Assets/Hardlight/Runtime/Feel/CreakFx.cs:115",
+          "unity/Assets/Hardlight/Runtime/Feel/FlagView.cs:100",
+          "unity/Assets/Hardlight/Runtime/Feel/HlAmbience.cs:81"
+        ]
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "gdd-content",
+    "title": "Content",
+    "rule": "",
+    "area": "Content",
+    "source": "gdd",
+    "expect": "present",
+    "docRef": "design/gdd.md:479",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": true,
+    "evidence": [
+      {
+        "probe": "a type or member named Content",
+        "hits": []
+      }
+    ],
+    "score": 0,
+    "why": ""
+  },
+  {
+    "id": "bosses-and-enemies-the-warden",
+    "title": "The Warden",
+    "rule": "Level 5's finale: a four-legged command walker carrying three rooftop snipers on platforms (half damage while any rider is up), a barrage every 8 s, tick packs and a stomp below half health, four breakable legs that bring it down as a collapse. 1,000 health, 60 cubes. Until built, the Juggernaut holds level 5",
+    "area": "Bosses and enemies",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:13",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "a Warden enemy kind or class",
+        "hits": []
+      }
+    ],
+    "score": 0.15,
+    "parts": {
+      "value": 5,
+      "effort": 5,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 1,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.5,
+      "known": 1
+    },
+    "why": "in flight elsewhere: Hardlight/Sim/Raid.cs (event2); Hardlight/Sim (held (--avoid)); Hardlight/Sim/RaidBoss.cs (event2); claimed on BOARD.md: Hardlight/Sim/Raid.cs, Hardlight/Sim/RaidBoss.cs, Hardlight/Sim/HlRoster.cs, Hardlight/Gen/RaidGen.cs, Hardlight/Runtime/EnemyViews/BossView.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "bosses-and-enemies-rooftop-sniper-boss",
+    "title": "Rooftop sniper boss",
+    "rule": "One sniper hopping between the perches you have left standing; wave 3 boss on levels 3 and 4",
+    "area": "Bosses and enemies",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:14",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "a sniper boss",
+        "hits": []
+      }
+    ],
+    "score": 0.15,
+    "parts": {
+      "value": 3,
+      "effort": 3,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 1,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.5,
+      "known": 1
+    },
+    "why": "in flight elsewhere: Hardlight/Sim (held (--avoid)); Hardlight/Sim/RaidBoss.cs (event2); Core/Profile/RulesProfile.cs (consolidate-verify); claimed on BOARD.md: Hardlight/Sim/RaidSniper.cs, Hardlight/Sim/RaidBoss.cs, Core/Profile/RulesProfile.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "bosses-and-enemies-sniper-pair",
+    "title": "Sniper pair",
+    "rule": "Two snipers, two thirds health each, never within 8 m of each other, firing in turn",
+    "area": "Bosses and enemies",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:15",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "the sniper pair",
+        "hits": []
+      }
+    ],
+    "score": 0,
+    "parts": {
+      "value": 3,
+      "effort": 2,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 0,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.5,
+      "known": 1
+    },
+    "why": "blocked by bosses-and-enemies-rooftop-sniper-boss; in flight elsewhere: Hardlight/Sim (held (--avoid)); Core/Profile/RulesProfile.cs (consolidate-verify); claimed on BOARD.md: Hardlight/Sim/RaidSniper.cs, Core/Profile/RulesProfile.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "bosses-and-enemies-wave-3-boss-slot",
+    "title": "Wave-3 boss slot",
+    "rule": "A boss in wave 3 from level 3 (drawn per level), instead of the Elite",
+    "area": "Bosses and enemies",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:16",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "a wave-3 row in RulesProfile.Bosses",
+        "hits": []
+      }
+    ],
+    "score": 0,
+    "parts": {
+      "value": 3,
+      "effort": 1,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 0,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.5,
+      "known": 1
+    },
+    "why": "blocked by bosses-and-enemies-rooftop-sniper-boss; in flight elsewhere: Core/Profile/RulesProfile.cs (consolidate-verify); Hardlight/Gen/RaidGen.cs (plaza); Hardlight/Gen (held (--avoid)); claimed on BOARD.md: Core/Profile/RulesProfile.cs, Hardlight/Gen/RaidGen.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "bosses-and-enemies-wrecker",
+    "title": "Wrecker",
+    "rule": "Keeps its distance and plants charges on the pillars nearest a mech; the blast can start a collapse. Answered by Breach charges",
+    "area": "Bosses and enemies",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:17",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "a Wrecker enemy",
+        "hits": []
+      }
+    ],
+    "score": 0.2,
+    "parts": {
+      "value": 4,
+      "effort": 3,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 1,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.5,
+      "known": 1
+    },
+    "why": "in flight elsewhere: Hardlight/Sim/Raid.cs (event2); Hardlight/Sim (held (--avoid)); Hardlight/Sim/RaidEnemies.cs (event2); claimed on BOARD.md: Hardlight/Sim/Raid.cs, Hardlight/Sim/RaidEnemies.cs, Hardlight/Sim/HlRoster.cs, Hardlight/Runtime/EnemyViews/EnemyViewRoster.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "bosses-and-enemies-tick-drone-blast-on-death",
+    "title": "Tick drone blast on death",
+    "rule": "A shot-down tick explodes where it is (10 damage within 1.5 m, to mechs and enemies) and chains when knocked into other enemies. The build's ticks latch and detonate instead",
+    "area": "Bosses and enemies",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:18",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "a tick that explodes when shot down",
+        "hits": []
+      }
+    ],
+    "score": 0.23,
+    "parts": {
+      "value": 3,
+      "effort": 2,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 1,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.5,
+      "known": 1
+    },
+    "why": "in flight elsewhere: Hardlight/Sim (held (--avoid)); Hardlight/Sim/RaidCombat.cs (event2); Hardlight/Sim/HlRoster.cs (event2); claimed on BOARD.md: Hardlight/Sim/RaidTick.cs, Hardlight/Sim/RaidCombat.cs, Hardlight/Sim/HlRoster.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "parts-arc-caster",
+    "title": "Arc caster (Arm-R)",
+    "rule": "A chain-lightning bolt that jumps to 2 more enemies; built for tick packs",
+    "area": "Parts",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:24",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "an arc caster part",
+        "hits": []
+      }
+    ],
+    "score": 0.4,
+    "parts": {
+      "value": 4,
+      "effort": 2,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 1,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.6666666666666667,
+      "known": 1
+    },
+    "why": "in flight elsewhere: Hardlight/Sim/RaidCombat.cs (event2); Hardlight/Sim (held (--avoid)); claimed on BOARD.md: Core/Campaign/Parts.cs, Hardlight/Sim/RaidCombat.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "parts-redline-vent",
+    "title": "Redline vent (Shoulder)",
+    "rule": "Q: 5 s when heat can pass 100 up to 130 at the cost of armour; usable during a lockout",
+    "area": "Parts",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:25",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "the Redline vent",
+        "hits": []
+      }
+    ],
+    "score": 0.23,
+    "parts": {
+      "value": 3,
+      "effort": 2,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 1,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.5,
+      "known": 1
+    },
+    "why": "in flight elsewhere: Hardlight/Sim/RaidCombat.cs (event2); Hardlight/Sim (held (--avoid)); claimed on BOARD.md: Core/Campaign/Parts.cs, Core/Rules/Heat.cs, Hardlight/Sim/RaidCombat.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "parts-seismic-hammer",
+    "title": "Seismic hammer (Arm-L)",
+    "rule": "ATB ground slam round the mech; a Perfect topples stacks and shakes snipers off perches",
+    "area": "Parts",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:26",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "the seismic hammer",
+        "hits": []
+      }
+    ],
+    "score": 0.2,
+    "parts": {
+      "value": 4,
+      "effort": 3,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 1,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.5,
+      "known": 1
+    },
+    "why": "in flight elsewhere: Hardlight/Sim/RaidCombat.cs (event2); Hardlight/Sim (held (--avoid)); claimed on BOARD.md: Core/Campaign/Parts.cs, Hardlight/Sim/RaidCombat.cs, Hardlight/Sim/RaidSniper.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "parts-breach-charges",
+    "title": "Breach charges (Shoulder)",
+    "rule": "Throw up to 2 sticky charges, detonate together; bring pillars down",
+    "area": "Parts",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:27",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "breach charges",
+        "hits": []
+      }
+    ],
+    "score": 0.2,
+    "parts": {
+      "value": 4,
+      "effort": 3,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 1,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.5,
+      "known": 1
+    },
+    "why": "in flight elsewhere: Hardlight/Sim/RaidWorld.cs (consolidate-verify); Hardlight/Sim (held (--avoid)); Hardlight/Sim/District.cs (plaza); claimed on BOARD.md: Core/Campaign/Parts.cs, Hardlight/Sim/RaidWorld.cs, Hardlight/Sim/District.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "parts-overdrive-core",
+    "title": "Overdrive core (Core)",
+    "rule": "Below 35% armour: power +30 and faster heat drain",
+    "area": "Parts",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:28",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "the overdrive core",
+        "hits": []
+      }
+    ],
+    "score": 0.45,
+    "parts": {
+      "value": 3,
+      "effort": 1,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 1,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.5,
+      "known": 1
+    },
+    "why": "in flight elsewhere: Hardlight/Sim/RaidCombat.cs (event2); Hardlight/Sim (held (--avoid)); claimed on BOARD.md: Core/Campaign/Parts.cs, Hardlight/Sim/RaidCombat.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "parts-grav-skids",
+    "title": "Grav-skids (Legs)",
+    "rule": "Hover drive with two dash charges and wider slides",
+    "area": "Parts",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:29",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "grav-skids legs",
+        "hits": []
+      }
+    ],
+    "score": 0.3,
+    "parts": {
+      "value": 3,
+      "effort": 2,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 1,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.6666666666666667,
+      "known": 1
+    },
+    "why": "in flight elsewhere: Hardlight/Sim/Raid.cs (event2); Hardlight/Sim (held (--avoid)); claimed on BOARD.md: Core/Campaign/Parts.cs, Hardlight/Sim/Raid.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "pods-call-ins-and-netsight-scrap-cache-pod",
+    "title": "Scrap cache pod",
+    "rule": "8 cubes burst out; an enemy that takes it carries the cache",
+    "area": "Pods, call-ins and Netsight",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:35",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "a scrap cache pod",
+        "hits": []
+      }
+    ],
+    "score": 0.34,
+    "parts": {
+      "value": 3,
+      "effort": 2,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 1,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.75,
+      "known": 1
+    },
+    "why": "in flight elsewhere: Hardlight/Sim (held (--avoid)); Hardlight/Sim/HlEvents.cs (event2); claimed on BOARD.md: Core/Rules/PodRules.cs, Hardlight/Sim/HlEvents.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "pods-call-ins-and-netsight-strike-beacon-pod",
+    "title": "Strike beacon pod",
+    "rule": "Four shells in a line toward the cursor; aimed at mechs if an enemy takes it",
+    "area": "Pods, call-ins and Netsight",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:36",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "a strike beacon pod",
+        "hits": []
+      }
+    ],
+    "score": 0.34,
+    "parts": {
+      "value": 3,
+      "effort": 2,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 1,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.75,
+      "known": 1
+    },
+    "why": "in flight elsewhere: Hardlight/Sim (held (--avoid)); Hardlight/Sim/HlEvents.cs (event2); claimed on BOARD.md: Core/Rules/PodRules.cs, Hardlight/Sim/HlEvents.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "pods-call-ins-and-netsight-call-in-supplies",
+    "title": "Call-in supplies",
+    "rule": "Buy up to 2 pods in the garage, call them in with 1 or 2 during a raid",
+    "area": "Pods, call-ins and Netsight",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:37",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "call-in pods bought in the garage",
+        "hits": []
+      }
+    ],
+    "score": 0.26,
+    "parts": {
+      "value": 3,
+      "effort": 3,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 1,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.875,
+      "known": 1
+    },
+    "why": "in flight elsewhere: Hardlight/Sim (held (--avoid)); claimed on BOARD.md: Core/Campaign/CampaignSave.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "pods-call-ins-and-netsight-netsight-mk-iii-effects",
+    "title": "Netsight Mk III effects",
+    "rule": "Mk III also strengthens each ability: Blackout 30 m, Decoy 12 s, Supply lands faster, Trace 12 s. The build's upgrades only cut cost",
+    "area": "Pods, call-ins and Netsight",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:38",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "Mk III strengthens an ability",
+        "hits": []
+      }
+    ],
+    "score": 0.75,
+    "parts": {
+      "value": 3,
+      "effort": 1,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 1,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.8333333333333334,
+      "known": 1
+    },
+    "why": "in flight elsewhere: Core/Campaign/NetsightRules.cs (consolidate-verify); Hardlight/Sim (held (--avoid)); claimed on BOARD.md: Core/Campaign/NetsightRules.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "pods-call-ins-and-netsight-elite-pod-drop",
+    "title": "Elite pod drop",
+    "rule": "An Elite drops a Field repair or Overclock pod where it dies",
+    "area": "Pods, call-ins and Netsight",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:39",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "an Elite drops a pod",
+        "hits": []
+      }
+    ],
+    "score": 0.6,
+    "parts": {
+      "value": 3,
+      "effort": 1,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 1,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.6666666666666667,
+      "known": 1
+    },
+    "why": "in flight elsewhere: Hardlight/Sim/RaidEnemies.cs (event2); Hardlight/Sim (held (--avoid)); Hardlight/Sim/HlEvents.cs (event2); claimed on BOARD.md: Hardlight/Sim/RaidEnemies.cs, Hardlight/Sim/HlEvents.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "contracts-and-sector-conditions-contracts",
+    "title": "Contracts",
+    "rule": "Crush (3 kills with one collapse), Eviction (knock the sniper off its perch twice), Clean sweep (take every pod, at least 5), Untouchable (clear wave 3 losing under 20% armour), Close shave (extract under 15% armour), Blitz (waves 1 and 2 within 75 s), Repo man (kill 2 enemies that took a pod). A visible \"failed\" state on the pause screen",
+    "area": "Contracts and sector conditions",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:45",
+    "status": "partial",
+    "coverage": 0.5,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "contracts exist",
+        "hits": [
+          "unity/Assets/Core/Rules/Levels.cs:6"
+        ]
+      },
+      {
+        "probe": "the designed contracts beyond the built three",
+        "hits": []
+      }
+    ],
+    "score": 0.28,
+    "parts": {
+      "value": 3,
+      "effort": 3,
+      "readiness": 1,
+      "partial": 1.25,
+      "deps": 1,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.75,
+      "known": 1
+    },
+    "why": "in flight elsewhere: Hardlight/Sim (held (--avoid)); Hardlight/Sim/RaidStats.cs (consolidate-verify); Hardlight/Runtime/Ui/PauseScreen.cs (ui-redesign); claimed on BOARD.md: Core/Rules/Levels.cs, Hardlight/Sim/RaidStats.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "contracts-and-sector-conditions-sector-conditions",
+    "title": "Sector conditions",
+    "rule": "Brittle city, Loose pillars, Cold front, Night, Pod rain, Sniper's nest",
+    "area": "Contracts and sector conditions",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:46",
+    "status": "partial",
+    "coverage": 0.5,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "conditions exist",
+        "hits": [
+          "unity/Assets/Core/Rules/Levels.cs:7"
+        ]
+      },
+      {
+        "probe": "the designed conditions beyond the built three",
+        "hits": []
+      }
+    ],
+    "score": 0.19,
+    "parts": {
+      "value": 3,
+      "effort": 3,
+      "readiness": 1,
+      "partial": 1.25,
+      "deps": 1,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.5,
+      "known": 1
+    },
+    "why": "in flight elsewhere: Hardlight/Sim/Raid.cs (event2); Hardlight/Sim (held (--avoid)); Hardlight/Gen/RaidGen.cs (plaza); claimed on BOARD.md: Core/Rules/Levels.cs, Hardlight/Sim/Raid.cs, Hardlight/Gen/RaidGen.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "city-and-world-hazard-props",
+    "title": "Hazard props",
+    "rule": "Water tower, container stacks, gantry crane, slag vat, billboard: supports that fall as collapses with their own effects (slag pools burn and heat)",
+    "area": "City and world",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:54",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "hazard supports",
+        "hits": []
+      }
+    ],
+    "score": 0.12,
+    "parts": {
+      "value": 4,
+      "effort": 5,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 1,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.5,
+      "known": 1
+    },
+    "why": "in flight elsewhere: Hardlight/Sim/District.cs (plaza); Hardlight/Sim (held (--avoid)); Hardlight/Gen/RaidGen.cs (plaza); claimed on BOARD.md: Hardlight/Sim/District.cs, Hardlight/Gen/RaidGen.cs, Hardlight/Runtime/DistrictView.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "city-and-world-generator-marks",
+    "title": "Generator marks",
+    "rule": "Turrets, cameras, patrols and vaults are marked by the district generator but nothing uses them yet",
+    "area": "City and world",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:55",
+    "status": "partial",
+    "coverage": 0.5,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "turret marks read by something",
+        "hits": [
+          "unity/Assets/Hardlight/Gen/RaidGen.cs:6",
+          "unity/Assets/Hardlight/Runtime/ItemViews/ItemMounts.cs:63",
+          "unity/Assets/Hardlight/Runtime/ItemViews/ItemRig.cs:18"
+        ]
+      },
+      {
+        "probe": "a turret in the sim",
+        "hits": []
+      }
+    ],
+    "score": 0.13,
+    "parts": {
+      "value": 2,
+      "effort": 3,
+      "readiness": 1,
+      "partial": 1.25,
+      "deps": 1,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.5,
+      "known": 1
+    },
+    "why": "in flight elsewhere: Hardlight/Gen/RaidGen.cs (plaza); Hardlight/Gen (held (--avoid)); Hardlight/Sim/Raid.cs (event2); claimed on BOARD.md: Hardlight/Gen/RaidGen.cs, Hardlight/Sim/Raid.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "players-and-interface-three-and-four-pilots",
+    "title": "Three and four pilots",
+    "rule": "Colours are designed (pilot 3 all pink, pilot 4 all cyan); the room holds 2 today",
+    "area": "Players and interface",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:61",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "a room of four",
+        "hits": []
+      }
+    ],
+    "score": 0.16,
+    "parts": {
+      "value": 4,
+      "effort": 5,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 1,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.6666666666666667,
+      "known": 1
+    },
+    "why": "in flight elsewhere: Hardlight/Net/NetHost.cs (consolidate-verify); Hardlight/Sim/Raid.cs (event2); Hardlight/Sim (held (--avoid)); claimed on BOARD.md: Hardlight/Net/NetHost.cs, Hardlight/Sim/Raid.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "players-and-interface-saving-to-disk",
+    "title": "Saving to disk",
+    "rule": "The climb is carried by the resume code; a local save file written on every extract, death and purchase is designed",
+    "area": "Players and interface",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:62",
+    "status": "present",
+    "coverage": 1,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "a save store",
+        "hits": [
+          "unity/Assets/Hardlight/Runtime/HlSaveStore.cs:12"
+        ]
+      },
+      {
+        "probe": "an atomic write to disk",
+        "hits": [
+          "unity/Assets/Hardlight/Runtime/HlSaveStore.cs:51"
+        ]
+      }
+    ],
+    "score": 0,
+    "parts": {
+      "present": 0
+    },
+    "why": "already in the game"
+  },
+  {
+    "id": "players-and-interface-match-stats-in-full",
+    "title": "Match stats in full",
+    "rule": "About 15 stats per pilot per wave and a per-wave chart in the raid report (kills by source, damage taken by source, pods stolen, Bandwidth spent, and so on)",
+    "area": "Players and interface",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:63",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "a per-wave chart in the report",
+        "hits": []
+      }
+    ],
+    "score": 0.15,
+    "parts": {
+      "value": 2,
+      "effort": 3,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 1,
+      "sim": 0.6,
+      "inFlight": 0.05,
+      "claimed": 0.75,
+      "known": 1
+    },
+    "why": "in flight elsewhere: Hardlight/Sim/RaidStats.cs (consolidate-verify); Hardlight/Sim (held (--avoid)); Hardlight/Runtime/Ui/ReportScreen.cs (ui-redesign); claimed on BOARD.md: Hardlight/Sim/RaidStats.cs; touches the sim (goldens re-record)"
+  },
+  {
+    "id": "players-and-interface-music",
+    "title": "Music",
+    "rule": "The Warden's own theme, rising a step each time a leg breaks",
+    "area": "Players and interface",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:64",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "the Warden's theme",
+        "hits": []
+      }
+    ],
+    "score": 0,
+    "parts": {
+      "value": 2,
+      "effort": 2,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 0,
+      "sim": 1,
+      "inFlight": 0.05,
+      "claimed": 1,
+      "known": 1
+    },
+    "why": "blocked by bosses-and-enemies-the-warden; in flight elsewhere: Hardlight/Runtime/Feel/HlMusic.cs (ui-redesign)"
+  },
+  {
+    "id": "players-and-interface-settings-reduced-effects",
+    "title": "Settings: Reduced effects",
+    "rule": "Reduced effects",
+    "area": "Players and interface",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:65",
+    "status": "present",
+    "coverage": 1,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "a reduced effects switch",
+        "hits": [
+          "unity/Assets/Hardlight/Runtime/EnemyViews/BossView.cs:310",
+          "unity/Assets/Hardlight/Runtime/Feel/HlFeel.cs:330",
+          "unity/Assets/Hardlight/Runtime/Feel/HlFeelHud.cs:108"
+        ]
+      }
+    ],
+    "score": 0,
+    "parts": {
+      "present": 0
+    },
+    "why": "already in the game"
+  },
+  {
+    "id": "players-and-interface-settings-remappable-keys",
+    "title": "Settings: remappable keys",
+    "rule": "remappable keys",
+    "area": "Players and interface",
+    "source": "backlog",
+    "expect": "missing",
+    "docRef": "design/backlog.md:65",
+    "status": "missing",
+    "coverage": 0,
+    "guessed": false,
+    "evidence": [
+      {
+        "probe": "a key map with defaults, rebind, labels and a saved file",
+        "hits": []
+      },
+      {
+        "probe": "the raid input reads every remappable key through the key map",
+        "hits": []
+      },
+      {
+        "probe": "bindings load from and save to persistentDataPath/hardlight/keys.json",
+        "hits": []
+      },
+      {
+        "probe": "EditMode tests for the key map",
+        "hits": []
+      }
+    ],
+    "score": 30,
+    "parts": {
+      "value": 3,
+      "effort": 1,
+      "readiness": 1,
+      "partial": 1,
+      "deps": 1,
+      "sim": 1,
+      "inFlight": 1,
+      "claimed": 1,
+      "known": 1
+    },
+    "why": "clear"
+  }
+]

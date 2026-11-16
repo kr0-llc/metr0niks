@@ -1,6 +1,7 @@
 using Hardlight.Sim;
 using Metr0niks.Core;
 using NUnit.Framework;
+using static Hardlight.Tests.RaidFixtures;
 
 namespace Hardlight.Tests
 {
@@ -10,8 +11,6 @@ namespace Hardlight.Tests
         static Loadout Antenna(int blackout = 1) { var l = Loadout.Starter(); l.Fitted[(int)Slot.Shoulder] = "uplink"; l.NetMk[1] = (byte)blackout; return l; }
         static Raid Solo(Loadout a) => new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { a });
         static Raid Pair(Loadout a, Loadout b) => new Raid(HlTune.Seed, 2, false, HlTune.Seed, HlTune.MechSpeed, new[] { a, b });
-        static PilotInput Idle(Mech m, byte b = 0) { Raid.Forward(m.Aim, out float fx, out float fz); return PilotInput.Make(0, 0, m.X + fx * 40, m.Y + HlTune.EyeHeight, m.Z + fz * 40, b); }
-
         [Test]
         public void TheGain_IsOnePointFiveOnEverySource()
         {

@@ -22,6 +22,7 @@ Claude is the orchestrator. It does not build, review or audit a slice itself: i
 | City layout in a level lab or level (networks, districts, building types) | city-planner before the architect, then the usual route; city-planner again in review mode on the verifier's captures | It owns `design/city-planning.md`; its checks become EditMode tests |
 | Look of the game (shaders, outlines, hatching, materials, animation feel) | tech-artist in `review` mode; then the usual route with tech-artist as the builder of claimed look files, art-director checks captures against canon | Reviews are read-only; edits only in files the plan claims |
 | Play test a Hardlight build (difficulty, feel, UI/UX), after a verified push and before kr0 plays | playtester (kiter, ace and hands-on passes, dev console scenarios); findings go to the implementer and juicer | Read-only on code; reports in `feedback/synthetic/qa/` |
+| What to build next, or "build something from the backlog" | `npm run gap` picks the top gap (section 3a), then the route above that fits it, with the gap brief as the architect's input | `--build claude` lets the gap agent write a small, view-only gap itself (Sonnet, Read/Edit/Write only, its own Unity test loop); the reviewer and verifier still run after it |
 | Question, research note, board or doc tidy | none | Answer or edit directly. The crew is for changes to the game |
 
 The architect's **Specialists** line overrides the defaults above for that slice. When the route is unclear, take the larger one and say which you chose.
@@ -51,6 +52,15 @@ One builder at a time; specialists may run in parallel. Each agent ends with a n
 | reviewer | Findings, newest problem first; at most 3 rounds, then Open questions for kr0 |
 | verifier | Test output, captures, play log; game-feel brief in `build` mode; push to main |
 | game-feel, `build` | Verdict; `block` sends the slice back to the architect |
+
+### 3a. The gap agent (`tools/gap`, `npm run gap`)
+
+The crew's sense step. It reads `design/gdd.md` and `design/backlog.md`, probes `unity/Assets` for each requirement (curated probes in `tools/gap/probes.json`), and scores every gap with `priority_score()`: player value over effort, down-weighted for sim files (goldens re-record), BOARD.md claims, unmet dependencies, and to almost nothing when a planned file is changed on another live branch.
+
+- **Before planning:** run `npm run gap` and give the architect the top rows of `gaps.md` and the gap's brief. Pass `--avoid <prefixes>` for files kr0 or the coordinator says another thread holds.
+- **Claims:** before the architect's Claims line lands on `BOARD.md`, run `npm run gap -- --check-claims <paths>` (the architect has no Bash; paste the result). `HELD` means another branch changes that file now: re-plan or wait.
+- **After a push:** the verifier runs `npm run gap` and lists, in its BOARD note, backlog rows the code now has (move them to the GDD) and GDD sections with no evidence.
+- **Building:** `--build claude` runs a builder limited to the gap's `touches` files and loops on its probes and Unity test until met (at most `--max-iter`). Its result is a draft for the reviewer, never Done on its own. Add probes and a plan to `probes.json` when the architect plans a backlog item, so the next scan knows it.
 
 ## 4. Keep the agents honest
 

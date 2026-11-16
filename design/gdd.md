@@ -31,7 +31,7 @@ The **Krew** is one of the renegade factions that fight back: like-minded libert
 
 - **Cast:** Dao Mandela, the fixer who runs the Krew's garage; Dz33, the Krew's hacker and the voice in the pilot's ear, who runs Netsight; Spooky J, the Krew's mechanic; and the player.
 - **What a raid is:** a strike on a State or megacorp district. The Krew tears the district down for scrap, then hacks its uplink node. The State answers with a Juggernaut. Once the Juggernaut falls and the Krew holds the ground round the node, the node goes Krew and the pilots are pulled out.
-- **Scrap** is the Krew's only wealth, the **garage** is a chop shop in the underbelly, and **Netsight** is how the Krew turns the State's grid against it.
+- **Scrap** is the Krew's only wealth, the **garage** is a garage in the underbelly, and **Netsight** is how the Krew turns the State's grid against it.
 
 The [lore bible](../lore/bible.md) is the source of truth for the fiction ([index](../lore/INDEX.md)). This GDD names lore entries by id (`place.the-city`, `faction.government`, `faction.crew`, `faction.megacorps`, `place.extraction-point`, `enemy.juggernaut`) and never retells them.
 
@@ -310,7 +310,7 @@ Every weapon (the light guns, the heavy weapons, the mortar and the flash-vent) 
 
 ## Garage
 
-The garage is the only place your build changes: the Krew's chop shop, one bay, your mech standing large with the selected part on it before you buy.
+The garage is the only place your build changes: the Krew's garage, one bay, your mech standing large with the selected part on it before you buy.
 
 - **Parts:** six slot tabs, a short part list (owned, or the price), three stat bars (Armour, Speed, Heat) showing the change, and Power and Weight chips when the part changes them. One button says what it does: FIT, BUY 79, NEED 30 MORE, FITTED. Upgrade and repair sit under it.
 - Buying pays the full price from banked scrap; swapping back to an owned part is free; nothing is sold back. Core and Shoulder can be left empty.

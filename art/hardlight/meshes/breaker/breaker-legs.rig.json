@@ -140,5 +140,11 @@
   "tris": 6218,
   "ref_asset": "asset_RJ42FN57oQupEo76UkRgbEc4",
   "mesh_asset": "asset_cP6uc1XfgKG6YCgjD8857Xjj"
+ },
+ "centreline": {
+  "_how": "kr0 fix mark 2026-11-16 (sub-20261116014841-427): 'fix the alignment with the centerline. The parts are askew like the torso and hips and legs.' Measured: the torso mesh is 5 degrees off its own mirror plane, and the rig's leg rotation left the feet splayed 41 degrees out. Fix: yaw the torso +5 degrees about Y (after its -90 base yaw) and yaw each whole leg (thigh and shin) -41 degrees about the vertical through its hip ball before mirroring for the left leg. The pelvis was already symmetric (0 degrees).",
+  "torso_yaw_deg": 5,
+  "leg_yaw_deg": -41,
+  "pelvis_yaw_deg": 0
  }
 }

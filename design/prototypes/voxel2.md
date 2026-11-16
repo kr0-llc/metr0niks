@@ -2,6 +2,8 @@
 
 Updated Nov 6, 2026 · @kr0 · An exploration scene, not a build of the GDD's rules. It has no sim, no combat and no Hardlight, Core or Legacy references. Goal: explore the voxel packs kr0 bought (the voxel mecha, the animated robots, the part kit, the dystopian characters, the city) and see what a voxel Metr0niks game could look like. Sources, licences and clip tables: `unity/Assets/Voxel2/Packs/SOURCES.md`.
 
+Gated behind `METR0NIKS_LABS` since 2026-11-16 (TDD-D34): run `node tools/legacy.mjs labs on` to compile and open it, `labs off` when done.
+
 ## What it is
 
 - **Scene:** `unity/Assets/Voxel2/Scenes/Voxel2.unity`, built by the menu `Metr0niks > Voxel2 > Build Scene` (one app object that builds the rest on Play). Plain URP Lit as the packs ship: no ink pass, no recolouring or editing of any model (the characters are CC BY-ND 4.0).

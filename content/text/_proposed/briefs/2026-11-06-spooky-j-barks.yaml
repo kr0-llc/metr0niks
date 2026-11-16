@@ -9,7 +9,7 @@ speaker: Spooky J
 grounding:
   - char.spooky-j
   - faction.crew
-  - place.chop-shop
+  - place.garage
   - faction.government
   - faction.megacorps
 context: The Krew garage under the viaduct. Spooky J is a man (he/him), a robotics genius thrown out of academia for speaking against the industrial complex; he works the rack and the gantry. Put the situation name (repair-light, repair-heavy, upgrade-fit or raid-send-off) in each line's context field.

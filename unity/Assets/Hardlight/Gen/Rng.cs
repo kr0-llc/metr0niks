@@ -15,7 +15,7 @@ namespace Hardlight.Gen
         }
 
         public float Float() => (Next() >> 40) / (float)(1 << 24);           // [0, 1)
-        public int Range(int lo, int hiExclusive) => lo + (int)(Next() % (ulong)(hiExclusive - lo));
+        public int Range(int lo, int hiExclusive) => hiExclusive <= lo ? lo : lo + (int)(Next() % (ulong)(hiExclusive - lo));
         public float Range(float lo, float hi) => lo + (hi - lo) * Float();
         public bool Chance(float p) => Float() < p;
         public T Pick<T>(T[] a) => a[Range(0, a.Length)];
