@@ -42,3 +42,4 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | dec-gdd-d122 | GDD-D122 (2026-11-16) | accept |  |  | 2026-11-16T03:09:45.254Z |
 | dec-gdd-d125 | GDD-D125 (2026-11-16) | accept |  |  | 2026-11-16T03:07:51.869Z |
 | dec-gdd-d126 | GDD-D126 (2026-11-16) | change |  | Keep legs slot. Good simplification with mods. Keep the mk upgrades for parts.  | 2026-11-16T03:06:44.199Z |
+| art-asset-048 | ASSET-048 Juggernaut (boss) Tripo part meshes | fix | juggernaut-r10-assembled-5-views.jpg | I like r10 but we can still align the arm better it looks like it is rotated. Improve the gorilla posture and animation. Right now it's in standing mode. It should be able to run like Winston from overwatch and also go into standing mode. the  game. the arm clips into it. make the animation for the shield coming out cooler. make the shield more interesting. the ricochet bullets look weird they should spray back.  | 2026-11-16T03:35:29.110Z |

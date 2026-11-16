@@ -2460,13 +2460,14 @@
     },
     "art-asset-048": {
       "mark": "fix",
-      "note": "The super arm looks like it is dangling instead of being held up by the body strong. Like the shoulder and arm of super need to looks stronger for gorilla movement we are looking for animation like Winston from overwatch.",
-      "keep": [],
-      "submission": "sub-20261116014841-427",
-      "rev": "5b8d5d45",
-      "at": "2026-11-16T01:23:47.759Z",
-      "done": true,
-      "done_note": "r10 super upper arm (short, massive, fused under the pad) and r11 hunched gorilla torso with the head low under a shoulder hump; whole boss assembled: art/drafts/ASSET-048/r11/juggernaut-r11-assembled-5-views.jpg and .glb. Critic: a clear gain, ship as a direction check; the arm still hangs straight in rest pose, which the game's gorilla pose (lean, bent elbow, knuckles forward) has to finish."
+      "note": "I like r10 but we can still align the arm better it looks like it is rotated. Improve the gorilla posture and animation. Right now it's in standing mode. It should be able to run like Winston from overwatch and also go into standing mode. the  game. the arm clips into it. make the animation for the shield coming out cooler. make the shield more interesting. the ricochet bullets look weird they should spray back. ",
+      "keep": [
+        "art/drafts/ASSET-048/r10/juggernaut-r10-assembled-5-views.jpg"
+      ],
+      "submission": "sub-20261116033555-786",
+      "rev": "b279c662",
+      "at": "2026-11-16T03:35:29.110Z",
+      "done": false
     },
     "art-asset-049": {
       "mark": "keep",
