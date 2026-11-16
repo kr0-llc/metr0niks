@@ -58,6 +58,8 @@ The GDD keeps it TBD (GDD-D27); kr0 said on Oct 28 to leave it for now. The draf
 
 - **Power plant ownership vs lore (2026-11-07, architect, for the lore-writer):** `faction.government` says raids target government districts and systems, "power, surveillance, transit", but kr0 made the power plant megacorp-owned (Review Desk, 2026-11-07), so Showcase Street gives it Ochre beacons, not State red. Not a contradiction yet, but the lore-writer should settle it: does the State run the grid through a megacorp contractor, does a raid on power hit a megacorp asset, or does the entry's "power" mean State distribution (substations, pylons) rather than the plant? Nothing in the GDD changes.
 
+- **Street props and boards after the propaganda slice (2026-11-16, architect; outside the "Propaganda, billboards and street props" plan on `BOARD.md`):** the rest of ASSET-032 in game (drone charging post, benches, steaming manholes, trash heaps), the canon crew tag cuts (`tag-graffiti-1..7`, `tag-mural`) as real paste-over art instead of procedural glyph quads, moving video on the plaza screen and ad tower (pirate broadcast takeover in crew pink when the Krew hacks the uplink, after `b-hacked-skull`), and a Tripo lamp post. None adopted.
+
 ### Later (kr0, 2026-11-06)
 
 - **Marker hint in the HUD control strip** (review J-7, 2026-11-08): the bottom control strip lists no "MMB flag", so a solo player learns the middle-click marker (GDD-D91) only from the Netsight map hint. Add it with the next claim of `HlHud`. kr0 renamed the marker **Ping** on 2026-11-10 (GDD-D100, Accepted), so the hint reads "MMB ping"; the string changes in workstream E.
