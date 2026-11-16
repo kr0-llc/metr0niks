@@ -51,16 +51,22 @@ namespace Hardlight.Runtime
             return new Vector2(x - mechXZ.x, z - mechXZ.y);
         }
 
+        // Every remappable key is read through KeyMap.Current; the arrows and the second Shift/Enter keys stay fixed.
+        static bool Hit(Keyboard k, Act a) => k[KeyMap.Current.Get(a)].wasPressedThisFrame;
+        static bool Held(Keyboard k, Act a) => k[KeyMap.Current.Get(a)].isPressed;
+        static float Axis(Keyboard k, Act pos, Act neg, UnityEngine.InputSystem.Controls.KeyControl posArrow, UnityEngine.InputSystem.Controls.KeyControl negArrow)
+            => ((Held(k, pos) || posArrow.isPressed) ? 1 : 0) - ((Held(k, neg) || negArrow.isPressed) ? 1 : 0);
+
         public void Poll()
         {
             var k = Keyboard.current; var m = Mouse.current;
-            if (k != null && k.tabKey.wasPressedThisFrame) { NetsightOpen = !NetsightOpen; if (NetsightOpen && Chase != null) Chase.NetsightView_Reset(); }
+            if (k != null && Hit(k, Act.Netsight)) { NetsightOpen = !NetsightOpen; if (NetsightOpen && Chase != null) Chase.NetsightView_Reset(); }
             if (NetsightOpen && Chase != null)
             {
-                // WASD pans the map camera (the mech is braced anyway), the wheel zooms: view only
+                // the leg keys pan the map camera (the mech is braced anyway), the wheel zooms: view only
                 if (k != null)
                 {
-                    float px = (k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0), pz = (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0);
+                    float px = Axis(k, Act.Right, Act.Left, k.rightArrowKey, k.leftArrowKey), pz = Axis(k, Act.Forward, Act.Back, k.upArrowKey, k.downArrowKey);
                     if (px != 0 || pz != 0)
                     {
                         var (wx, wz) = HlControls.MoveFromCamera(Chase.Yaw, px, pz);
@@ -101,18 +107,18 @@ namespace Hardlight.Runtime
             if (k != null)
             {
                 if (k.escapeKey.wasPressedThisFrame) Cursor.lockState = CursorLockMode.None;
-                if (k.leftShiftKey.wasPressedThisFrame || k.rightShiftKey.wasPressedThisFrame) latched |= PilotInput.Dash;
-                if (k.spaceKey.wasPressedThisFrame) latched |= PilotInput.Jet;
-                if (k.rKey.wasPressedThisFrame) slot = HlTune.PingSlot;   // R: Ping, in the map or out of it
-                if (k.qKey.wasPressedThisFrame) latched |= PilotInput.Ability;   // the shoulder active (siege mortar, Cryo flash-vent): nothing read Q before QA fix round 1
+                if (Hit(k, Act.Dash) || k.rightShiftKey.wasPressedThisFrame) latched |= PilotInput.Dash;
+                if (Hit(k, Act.Jet)) latched |= PilotInput.Jet;
+                if (Hit(k, Act.Ping)) slot = HlTune.PingSlot;   // R: Ping, in the map or out of it
+                if (Hit(k, Act.Ability)) latched |= PilotInput.Ability;   // the shoulder active (siege mortar, Cryo flash-vent): nothing read Q before QA fix round 1
                 // the Extract prompt at 100%: Enter extracts (GDD-D102: F no longer does anything here; Overtime is gone)
-                if (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame) latched |= PilotInput.Extract;
+                if (Hit(k, Act.Extract) || k.numpadEnterKey.wasPressedThisFrame) latched |= PilotInput.Extract;
                 // the hand: with the overlay open, keys 1 to 3 cast the power in that slot at the map cursor
                 if (NetsightOpen)
                 {
-                    if (k.digit1Key.wasPressedThisFrame) slot = 1;
-                    if (k.digit2Key.wasPressedThisFrame) slot = 2;
-                    if (k.digit3Key.wasPressedThisFrame) slot = 3;
+                    if (Hit(k, Act.Slot1)) slot = 1;
+                    if (Hit(k, Act.Slot2)) slot = 2;
+                    if (Hit(k, Act.Slot3)) slot = 3;
                 }
             }
             if (m != null && m.rightButton.wasPressedThisFrame) latched |= PilotInput.Heavy;
@@ -145,10 +151,10 @@ namespace Hardlight.Runtime
             latched = 0;
             if (k != null)
             {
-                right = (k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0);
-                fwd = (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0);
-                if (k.leftShiftKey.isPressed || k.rightShiftKey.isPressed) b |= PilotInput.Dash;
-                if (k.spaceKey.isPressed) b |= PilotInput.Jet;
+                right = Axis(k, Act.Right, Act.Left, k.rightArrowKey, k.leftArrowKey);
+                fwd = Axis(k, Act.Forward, Act.Back, k.upArrowKey, k.downArrowKey);
+                if (Held(k, Act.Dash) || k.rightShiftKey.isPressed) b |= PilotInput.Dash;
+                if (Held(k, Act.Jet)) b |= PilotInput.Jet;
             }
             if (mo != null && Cursor.lockState == CursorLockMode.Locked)
             {
@@ -160,7 +166,7 @@ namespace Hardlight.Runtime
             if (NetsightOpen) b |= PilotInput.Netsight;
             AimPoint = Aim(raid, raid.Mechs[idx]);
             var inp = PilotInput.Make(mx, mz, AimPoint.x, AimPoint.y, AimPoint.z, b);
-            if (k != null && k.eKey.isPressed) inp.Ext |= PilotInput.Use;   // E held: start the boss at the extraction point (GDD-D101; a hold, read every tick)
+            if (k != null && Held(k, Act.Use)) inp.Ext |= PilotInput.Use;   // E held: start the boss at the extraction point (GDD-D101; a hold, read every tick)
             if (slot != 0 && Net != null) { inp = inp.WithSlot(slot, Net.Cursor.x, Net.Cursor.y, Net.Cursor.z); }
             slot = 0; lastIdx = idx;
             if (flag.Flag != 0)

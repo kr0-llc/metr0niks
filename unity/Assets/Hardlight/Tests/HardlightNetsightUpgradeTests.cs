@@ -2,6 +2,7 @@ using Hardlight.Netplay;
 using Hardlight.Sim;
 using Metr0niks.Core;
 using NUnit.Framework;
+using static Hardlight.Tests.RaidFixtures;
 
 namespace Hardlight.Tests
 {
@@ -11,12 +12,6 @@ namespace Hardlight.Tests
         static Loadout Levelled(int blackout = 1, int ping = 1, int decoy = 1) { var l = Loadout.Starter(); l.NetMk[1] = (byte)blackout; l.NetMk[3] = (byte)ping; l.NetMk[4] = (byte)decoy; return l; }
         static Raid Pair(Loadout a = null, Loadout b = null) => new Raid(HlTune.Seed, 2, false, HlTune.Seed, HlTune.MechSpeed, new[] { a ?? Loadout.Starter(), b ?? Loadout.Starter() });
         static Raid Solo(Loadout a = null) => new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { a ?? Loadout.Starter() });
-
-        static PilotInput Idle(Mech m, byte b = 0)
-        {
-            Raid.Forward(m.Aim, out float fx, out float fz);
-            return PilotInput.Make(0, 0, m.X + fx * 40, m.Y + HlTune.EyeHeight, m.Z + fz * 40, b);
-        }
 
         // Pilot `who` opens the map, presses `slot` (1 to 3, or PingSlot) at the point, and lets go.
         static void Press(Raid r, int slot, float x, float y, float z, int who = 0, bool open = true)

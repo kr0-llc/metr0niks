@@ -2,7 +2,7 @@
 id: ASSET-057
 name: "Hardlight in-raid HUD: mockups"
 category: ui
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.crew]
 target: ui
@@ -12,7 +12,7 @@ tool: hand
 model: ""
 credit_budget: 0
 reference_images: []
-canon: []
+canon: [art/ui/canon/hud-v1.jpg]
 tags: [hardlight, ui, mockup, hud, redesign-r2]
 canon_tags: []
 updated: 2026-11-16
@@ -82,3 +82,5 @@ r3 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r4.md): d no
 2026-11-15 (Review Desk, sub-20261115232120-854): **fix**, note: "i like being able to see the armor and heat as bars. i like the boss health. i think the bandwidth meter can be with health and armor. i like the ticks for it. i don't like the flat card in the bottom. give more variation. use the real in game view not concept art as a backgroun.". Answered by run r2.
 
 2026-11-16 (Review Desk, sub-20261116014841-427): **fix**, note: "We do want info on the reticle display like heat or weapon specific indicators. marked the layout I like the most.give alternatives. And polish.". Starred: ASSET-057-r2-c-boss.jpg. Answered by run r3.
+
+2026-11-16 (Review Desk, sub-20261116031348-610): **keep**, note: "Let's keep this one but keep the reticle simple for now. I like the way it works in headlight currently." Starred r3 a-reticle-arcs, moved to `art/ui/canon/hud-v1.jpg`: build the layout (bars top-left with Bandwidth and ticks, boss bar top-centre, powers listed) and keep today's Hardlight reticle; the reticle arcs are not for now.

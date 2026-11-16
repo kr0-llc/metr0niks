@@ -17,7 +17,7 @@ updated: 2026-11-06
 - Its forces are called "security" until the story names them.
 - It is called just "The State", ominously (kr0, 2026-11-06, Review Desk q-story-names).
 - Its propaganda is pseudo-communist: cooperation is mandatory. A dystopia hiding behind a smile and an illusion of diversity and inclusion (kr0, 2026-11-02).
-- Censorship keeps people believing things are OK; it runs through Uplink Crowns (`place.uplink-crowns`, proposed).
+- Censorship keeps people believing things are OK; it runs through uplink nodes (`place.extraction-point`, proposed).
 - State-sanctioned food is Nutrient+ (`term.nutrient-plus`, proposed).
 - Propaganda is red constructivist, a separate look from the clinical white, blue and sodium orange of its districts.
 - Clinical white, blue and sodium orange all belong to the State; its robots and units turn red, with red lights and red lasers on dark gunmetal (kr0, 2026-11-03: "think the matrix"; LORE-D1, reworded 2026-11-06, proposed).

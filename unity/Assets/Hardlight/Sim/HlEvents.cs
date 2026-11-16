@@ -47,7 +47,7 @@ namespace Hardlight.Sim
         // ---- M2
         ChooseStart,     // V seconds before the timer extracts
         ChooseEnd,       // A 1 extract (2 was Overtime, retired by GDD-D102)
-        OvertimeStart,   // unused since GDD-D102 (Overtime removed); kept so the ids after it do not renumber
+        Retired,   // was OvertimeStart: unused since GDD-D102 (Overtime removed); kept so the ids after it do not renumber
         PodMarker,       // A pod id, B type (0 repair, 1 overclock); X..Z where it will land; V seconds to landing
         PodLanded,       // A pod id, B type; X..Z
         PodTaken,        // A pod id, B type; V taker (mech index, or -1 - enemy id); X..Z

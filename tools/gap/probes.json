@@ -1,0 +1,533 @@
+{
+  "_readme": "Curated evidence and plans per requirement id (ids come from tools/gap/lib/requirements.mjs: slug of area and title). probes: regexes a built feature leaves in unity/Assets/{Hardlight,Core} (Tests folders skipped unless tests:true); every probe must hit for 'present'. value 1-5 (what a player gets), effort S/M/L/XL, accepted (kr0 accepted the design), needs (other requirement ids), touches (files under unity/Assets it would change; checked against BOARD.md claims and other worktrees), brief (what the builder is told), test (the Unity test filter that proves it). Edit by hand; the agent never writes this file.",
+  "gdd-the-juggernaut-the-uplink-boss": {
+    "probes": [
+      {
+        "re": "EnemyKind\\s*\\.\\s*Boss",
+        "why": "the boss enemy kind is spawned"
+      },
+      {
+        "re": "Juggernaut",
+        "path": "Sim/",
+        "why": "the Juggernaut in the sim"
+      }
+    ]
+  },
+  "gdd-extraction": {
+    "probes": [
+      {
+        "re": "RaidState\\.Extracted|OnExtracted",
+        "why": "a raid can end extracted"
+      }
+    ]
+  },
+  "gdd-netsight": {
+    "probes": [
+      {
+        "re": "class\\s+NetsightRules",
+        "why": "Netsight costs and upgrades"
+      },
+      {
+        "re": "class\\s+NetsightView",
+        "why": "the map overlay"
+      }
+    ]
+  },
+  "gdd-heat": {
+    "probes": [
+      {
+        "re": "class\\s+Heat\\b",
+        "why": "the heat rule"
+      }
+    ]
+  },
+  "gdd-garage": {
+    "probes": [
+      {
+        "re": "class\\s+GarageScreen",
+        "why": "the garage screen"
+      }
+    ]
+  },
+  "gdd-controls-and-camera": {
+    "probes": [
+      {
+        "re": "class\\s+HlInput",
+        "why": "keyboard and mouse input"
+      },
+      {
+        "re": "class\\s+ChaseCamera",
+        "why": "the chase camera"
+      }
+    ]
+  },
+  "gdd-co-op": {
+    "probes": [
+      {
+        "re": "class\\s+NetHost",
+        "why": "the co-op host"
+      }
+    ]
+  },
+  "bosses-and-enemies-the-warden": {
+    "probes": [
+      {
+        "re": "EnemyKind[^;]*\\bWarden\\b|class\\s+\\w*Warden",
+        "why": "a Warden enemy kind or class"
+      }
+    ],
+    "value": 5,
+    "effort": "XL",
+    "touches": [
+      "Hardlight/Sim/Raid.cs",
+      "Hardlight/Sim/RaidBoss.cs",
+      "Hardlight/Sim/HlRoster.cs",
+      "Hardlight/Gen/RaidGen.cs",
+      "Hardlight/Runtime/EnemyViews/BossView.cs"
+    ]
+  },
+  "bosses-and-enemies-rooftop-sniper-boss": {
+    "probes": [
+      {
+        "re": "SniperBoss|BossSniper",
+        "why": "a sniper boss"
+      }
+    ],
+    "value": 3,
+    "effort": "L",
+    "touches": [
+      "Hardlight/Sim/RaidSniper.cs",
+      "Hardlight/Sim/RaidBoss.cs",
+      "Core/Profile/RulesProfile.cs"
+    ]
+  },
+  "bosses-and-enemies-sniper-pair": {
+    "probes": [
+      {
+        "re": "SniperPair|PairSniper",
+        "why": "the sniper pair"
+      }
+    ],
+    "value": 3,
+    "effort": "M",
+    "needs": [
+      "bosses-and-enemies-rooftop-sniper-boss"
+    ],
+    "touches": [
+      "Hardlight/Sim/RaidSniper.cs",
+      "Core/Profile/RulesProfile.cs"
+    ]
+  },
+  "bosses-and-enemies-wave-3-boss-slot": {
+    "probes": [
+      {
+        "re": "Bosses\\s*=\\s*\\{[^;]*new\\[\\]\\s*\\{\\s*3\\s*,",
+        "why": "a wave-3 row in RulesProfile.Bosses"
+      }
+    ],
+    "value": 3,
+    "effort": "S",
+    "needs": [
+      "bosses-and-enemies-rooftop-sniper-boss"
+    ],
+    "touches": [
+      "Core/Profile/RulesProfile.cs",
+      "Hardlight/Gen/RaidGen.cs"
+    ]
+  },
+  "bosses-and-enemies-wrecker": {
+    "probes": [
+      {
+        "re": "\\bWrecker\\b",
+        "why": "a Wrecker enemy"
+      }
+    ],
+    "value": 4,
+    "effort": "L",
+    "touches": [
+      "Hardlight/Sim/Raid.cs",
+      "Hardlight/Sim/RaidEnemies.cs",
+      "Hardlight/Sim/HlRoster.cs",
+      "Hardlight/Runtime/EnemyViews/EnemyViewRoster.cs"
+    ]
+  },
+  "bosses-and-enemies-tick-drone-blast-on-death": {
+    "probes": [
+      {
+        "re": "TickDeathBlast|BlastOnDeath|TickChain",
+        "why": "a tick that explodes when shot down"
+      }
+    ],
+    "value": 3,
+    "effort": "M",
+    "accepted": true,
+    "touches": [
+      "Hardlight/Sim/RaidTick.cs",
+      "Hardlight/Sim/RaidCombat.cs",
+      "Hardlight/Sim/HlRoster.cs"
+    ]
+  },
+  "parts-arc-caster": {
+    "probes": [
+      {
+        "re": "Id\\s*=\\s*\"arc\"|ArcCaster|GunKind[^;]*\\bArc\\b",
+        "why": "an arc caster part"
+      }
+    ],
+    "value": 4,
+    "effort": "M",
+    "touches": [
+      "Core/Campaign/Parts.cs",
+      "Hardlight/Sim/RaidCombat.cs",
+      "Hardlight/Runtime/Feel/ItemFx.cs"
+    ]
+  },
+  "parts-redline-vent": {
+    "probes": [
+      {
+        "re": "Redline",
+        "why": "the Redline vent"
+      }
+    ],
+    "value": 3,
+    "effort": "M",
+    "touches": [
+      "Core/Campaign/Parts.cs",
+      "Core/Rules/Heat.cs",
+      "Hardlight/Sim/RaidCombat.cs"
+    ]
+  },
+  "parts-seismic-hammer": {
+    "probes": [
+      {
+        "re": "Seismic|HeavyKind[^;]*\\bHammer\\b",
+        "why": "the seismic hammer"
+      }
+    ],
+    "value": 4,
+    "effort": "L",
+    "touches": [
+      "Core/Campaign/Parts.cs",
+      "Hardlight/Sim/RaidCombat.cs",
+      "Hardlight/Sim/RaidSniper.cs"
+    ]
+  },
+  "parts-breach-charges": {
+    "probes": [
+      {
+        "re": "Breach",
+        "why": "breach charges"
+      }
+    ],
+    "value": 4,
+    "effort": "L",
+    "touches": [
+      "Core/Campaign/Parts.cs",
+      "Hardlight/Sim/RaidWorld.cs",
+      "Hardlight/Sim/District.cs"
+    ]
+  },
+  "parts-overdrive-core": {
+    "probes": [
+      {
+        "re": "Overdrive",
+        "why": "the overdrive core"
+      }
+    ],
+    "value": 3,
+    "effort": "S",
+    "touches": [
+      "Core/Campaign/Parts.cs",
+      "Hardlight/Sim/RaidCombat.cs"
+    ]
+  },
+  "parts-grav-skids": {
+    "probes": [
+      {
+        "re": "GravSkid|\"skids\"",
+        "why": "grav-skids legs"
+      }
+    ],
+    "value": 3,
+    "effort": "M",
+    "touches": [
+      "Core/Campaign/Parts.cs",
+      "Hardlight/Sim/Raid.cs",
+      "Hardlight/Sim/HlMoveTune.cs"
+    ]
+  },
+  "pods-call-ins-and-netsight-scrap-cache-pod": {
+    "probes": [
+      {
+        "re": "ScrapCache|PodKind[^;]*\\bCache\\b",
+        "why": "a scrap cache pod"
+      }
+    ],
+    "value": 3,
+    "effort": "M",
+    "touches": [
+      "Core/Rules/PodRules.cs",
+      "Hardlight/Sim/RaidPods.cs",
+      "Hardlight/Sim/HlEvents.cs",
+      "Hardlight/Runtime/Feel/HlPodFx.cs"
+    ]
+  },
+  "pods-call-ins-and-netsight-strike-beacon-pod": {
+    "probes": [
+      {
+        "re": "StrikeBeacon|PodKind[^;]*\\bBeacon\\b",
+        "why": "a strike beacon pod"
+      }
+    ],
+    "value": 3,
+    "effort": "M",
+    "touches": [
+      "Core/Rules/PodRules.cs",
+      "Hardlight/Sim/RaidPods.cs",
+      "Hardlight/Sim/HlEvents.cs",
+      "Hardlight/Runtime/Feel/HlPodFx.cs"
+    ]
+  },
+  "pods-call-ins-and-netsight-call-in-supplies": {
+    "probes": [
+      {
+        "re": "CallIn",
+        "why": "call-in pods bought in the garage"
+      }
+    ],
+    "value": 3,
+    "effort": "L",
+    "touches": [
+      "Core/Campaign/CampaignSave.cs",
+      "Hardlight/Sim/RaidPods.cs",
+      "Hardlight/Runtime/Garage/GarageScreen.cs",
+      "Hardlight/Runtime/HlInput.cs"
+    ]
+  },
+  "pods-call-ins-and-netsight-netsight-mk-iii-effects": {
+    "probes": [
+      {
+        "re": "MkIII|Mk3Effect|BlackoutRadiusAt|DecoySecondsAt",
+        "why": "Mk III strengthens an ability"
+      }
+    ],
+    "value": 3,
+    "effort": "S",
+    "accepted": true,
+    "touches": [
+      "Core/Campaign/NetsightRules.cs",
+      "Hardlight/Sim/Bandwidth.cs",
+      "Hardlight/Sim/RaidEffects.cs"
+    ]
+  },
+  "pods-call-ins-and-netsight-elite-pod-drop": {
+    "probes": [
+      {
+        "re": "EliteDrop|EliteDeathPod|DropPodOnElite",
+        "why": "an Elite drops a pod"
+      }
+    ],
+    "value": 3,
+    "effort": "S",
+    "accepted": true,
+    "touches": [
+      "Hardlight/Sim/RaidEnemies.cs",
+      "Hardlight/Sim/RaidPods.cs",
+      "Hardlight/Sim/HlEvents.cs"
+    ]
+  },
+  "contracts-and-sector-conditions-contracts": {
+    "probes": [
+      {
+        "re": "enum\\s+Contract\\b",
+        "why": "contracts exist"
+      },
+      {
+        "re": "Contract[^;]*\\b(Crush|Eviction|CleanSweep|Untouchable|CloseShave|Blitz|RepoMan)\\b",
+        "why": "the designed contracts beyond the built three"
+      }
+    ],
+    "value": 3,
+    "effort": "L",
+    "touches": [
+      "Core/Rules/Levels.cs",
+      "Hardlight/Sim/RaidPods.cs",
+      "Hardlight/Sim/RaidStats.cs",
+      "Hardlight/Runtime/Ui/PauseScreen.cs"
+    ]
+  },
+  "contracts-and-sector-conditions-sector-conditions": {
+    "probes": [
+      {
+        "re": "enum\\s+Condition\\b",
+        "why": "conditions exist"
+      },
+      {
+        "re": "Condition[^;]*\\b(Brittle|LoosePillars|ColdFront|Night|PodRain|SnipersNest)\\b",
+        "why": "the designed conditions beyond the built three"
+      }
+    ],
+    "value": 3,
+    "effort": "L",
+    "touches": [
+      "Core/Rules/Levels.cs",
+      "Hardlight/Sim/Raid.cs",
+      "Hardlight/Gen/RaidGen.cs"
+    ]
+  },
+  "city-and-world-hazard-props": {
+    "probes": [
+      {
+        "re": "WaterTower|SlagVat|GantryCrane",
+        "why": "hazard supports"
+      }
+    ],
+    "value": 4,
+    "effort": "XL",
+    "touches": [
+      "Hardlight/Sim/District.cs",
+      "Hardlight/Gen/RaidGen.cs",
+      "Hardlight/Runtime/DistrictView.cs"
+    ]
+  },
+  "city-and-world-generator-marks": {
+    "probes": [
+      {
+        "re": "Turret",
+        "why": "turret marks read by something"
+      },
+      {
+        "re": "class\\s+\\w*Turret\\w*\\s*[:{]",
+        "path": "Sim/",
+        "why": "a turret in the sim"
+      }
+    ],
+    "value": 2,
+    "effort": "L",
+    "touches": [
+      "Hardlight/Gen/RaidGen.cs",
+      "Hardlight/Sim/Raid.cs"
+    ]
+  },
+  "players-and-interface-three-and-four-pilots": {
+    "probes": [
+      {
+        "re": "MaxPilots\\s*=\\s*4|MaxPlayers\\s*=\\s*4",
+        "why": "a room of four"
+      }
+    ],
+    "value": 4,
+    "effort": "XL",
+    "touches": [
+      "Hardlight/Net/NetHost.cs",
+      "Hardlight/Sim/Raid.cs",
+      "Hardlight/Runtime/HlGame.Coop.cs"
+    ]
+  },
+  "players-and-interface-saving-to-disk": {
+    "probes": [
+      {
+        "re": "class\\s+HlSaveStore",
+        "why": "a save store"
+      },
+      {
+        "re": "File\\.Replace|File\\.Move",
+        "path": "HlSaveStore",
+        "why": "an atomic write to disk"
+      }
+    ],
+    "value": 4,
+    "effort": "M",
+    "touches": [
+      "Hardlight/Runtime/HlSaveStore.cs"
+    ]
+  },
+  "players-and-interface-match-stats-in-full": {
+    "probes": [
+      {
+        "re": "PerWaveChart|StatsChart",
+        "why": "a per-wave chart in the report"
+      }
+    ],
+    "value": 2,
+    "effort": "L",
+    "touches": [
+      "Hardlight/Sim/RaidStats.cs",
+      "Hardlight/Runtime/Ui/ReportScreen.cs"
+    ]
+  },
+  "players-and-interface-music": {
+    "probes": [
+      {
+        "re": "WardenTheme|LegBreakStep",
+        "why": "the Warden's theme"
+      }
+    ],
+    "value": 2,
+    "effort": "M",
+    "needs": [
+      "bosses-and-enemies-the-warden"
+    ],
+    "touches": [
+      "Hardlight/Runtime/Feel/HlMusic.cs"
+    ]
+  },
+  "players-and-interface-settings-reduced-effects": {
+    "probes": [
+      {
+        "re": "ReducedEffects|Reduced\\s*effects",
+        "why": "a reduced effects switch"
+      }
+    ],
+    "value": 3,
+    "effort": "S",
+    "touches": [
+      "Hardlight/Runtime/Feel/FeelCues.cs"
+    ]
+  },
+  "players-and-interface-settings-remappable-keys": {
+    "probes": [
+      {
+        "re": "class\\s+KeyMap\\b",
+        "why": "a key map with defaults, rebind, labels and a saved file"
+      },
+      {
+        "re": "KeyMap\\.",
+        "path": "Runtime/HlInput.cs",
+        "why": "the raid input reads every remappable key through the key map"
+      },
+      {
+        "re": "keys\\.json",
+        "path": "Runtime/KeyMap.cs",
+        "why": "bindings load from and save to persistentDataPath/hardlight/keys.json"
+      },
+      {
+        "re": "class\\s+\\w*KeyMap\\w*Tests",
+        "tests": true,
+        "why": "EditMode tests for the key map"
+      },
+      {
+        "re": "KeyMap\\.Current",
+        "path": "Runtime/Ui/",
+        "why": "slice 2: a Keys row in Settings rebinds through the key map"
+      },
+      {
+        "re": "KeyMap\\.Current\\.Label",
+        "path": "Runtime/HlHud.cs",
+        "why": "slice 2: the HUD prompts name the bound key"
+      }
+    ],
+    "value": 3,
+    "effort": "S",
+    "accepted": true,
+    "touches": [
+      "Hardlight/Runtime/Ui/SettingsScreen.cs",
+      "Hardlight/Runtime/HlHud.cs",
+      "Hardlight/Runtime/Ui/PauseScreen.cs",
+      "Hardlight/Runtime/Ui/Comms.cs"
+    ],
+    "test": "Hardlight.Tests.HardlightKeyMapTests",
+    "brief": "Remappable keys, slice 2: on top of the built KeyMap (Runtime/KeyMap.cs: Current, Set with swap, Allowed, Label, Save, DefaultPath), add a KEYS section to the uGUI SettingsScreen (one row per Act: name and a button with the bound key's label; click, then press a key to bind; Esc cancels; a refused key says why; Reset keys) that saves with KeyMap.Current.Save(KeyMap.DefaultPath), and make the prompts that name a key (HlHud HoldText/HoldPrompt, PauseScreen's key line, Comms InReach) read KeyMap.Current.Label. Tests in Hardlight/Tests.",
+    "slice1": "Built 2026-11-16 by the gap agent (submissions/metr0niks-gap-agent): KeyMap, keys.json, HlInput through the map, arrows."
+  }
+}
