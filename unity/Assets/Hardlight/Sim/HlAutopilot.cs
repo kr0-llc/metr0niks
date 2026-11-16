@@ -125,10 +125,13 @@ namespace Hardlight.Sim
                 if (mx == 0 && mz == 0) { float dx = podGo.X - p.X, dz = podGo.Z - p.Z, l = Math.Max(0.1f, (float)Math.Sqrt(dx * dx + dz * dz)); mx = dx / l; mz = dz / l; }
                 if (tgt == null) { ax = p.X + mx * 40; az = p.Z + mz * 40; }
             }
-            // a rooftop sniper's laser about to lock: dash across its line (the shot goes to where the mech was)
+            // a rooftop sniper's laser about to lock: dash across its line (the shot goes to where the mech was). Not while heading for or holding the terminal before the
+            // activation (GDD-D118: the lock is 0.5 s now and a dash leaves the terminal's reach, which restarts the 2 s E hold; the 20 damage is the cheaper price)
+            bool nearTerminal = false;
+            if (r.Phase == ExtractPhase.Approach) { float tx = r.ExtractX - p.X, tz = r.ExtractZ - p.Z; nearTerminal = r.InReach(p) || tx * tx + tz * tz < ApproachPull * ApproachPull; }
+            if (!nearTerminal)
             foreach (var e in r.Enemies)
             {
-                if (r.Phase == ExtractPhase.Approach && r.InReach(p)) break;   // GDD-D118: the lock is now 0.5 s and a dash leaves the terminal's reach, which restarts the 2 s E hold: while holding E take the 20 and finish the activation
                 if (!e.Alive || e.Kind != EnemyKind.Sniper || e.Wind <= 0 || e.Wind > HlRoster.SniperLockAt + 0.1f || p.DashCd > 0 || p.Over > 0) continue;
                 float dx = p.X - e.X, dz = p.Z - e.Z, l = Math.Max(0.1f, (float)Math.Sqrt(dx * dx + dz * dz));
                 mx = -dz / l * strafeSign; mz = dx / l * strafeSign; b |= PilotInput.Dash;

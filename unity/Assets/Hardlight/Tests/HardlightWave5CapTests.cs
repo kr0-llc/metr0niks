@@ -161,5 +161,19 @@ namespace Hardlight.Tests
             for (int t = 0; t < (int)((HlTune.CloseInAfter + 2f) * Hz); t++) { r.Step(BossStage.Frame(r)); r.Events.Clear(); }
             foreach (var e in r.Enemies) if (e.Alive && !e.Trickle && e.Id != r.ChargeBossId && e.Kind != EnemyKind.Boss) Assert.IsTrue(e.Marked, $"{e.Kind} {e.Id} is marked and closes in");
         }
+
+        // Review finding 5: a lander killed in its fall (before touch-down) must not park the queue: the groups count from its death.
+        [Test]
+        public void ALanderKilledBeforeTouchDown_DoesNotParkTheWave()
+        {
+            var r = BossStage.Activate(BossStage.AtApproach(1, 3, freeze: true));
+            Enemy b = null;
+            while (b == null || !b.Dropping) { r.Step(BossStage.Frame(r)); r.Events.Clear(); b = BossStage.Boss(r); Assert.Less(r.Tick, r.BossLandAt + 5, "the boss never started to fall"); }
+            r.hitEnemy(b, 1e7f, 0, HitKind.Light, Grade.None, true);
+            Assert.IsFalse(b.Alive);
+            int q = r.Queue.Count;
+            for (int t = 0; t < (int)((HlTune.Wave5First + 3f) * Hz); t++) { r.Step(BossStage.Frame(r)); r.Events.Clear(); }
+            Assert.Less(r.Queue.Count, q, "the rest of wave 5 still lands");
+        }
     }
 }

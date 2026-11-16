@@ -307,7 +307,16 @@ namespace Hardlight.Sim
                 if (ChargeBossId == 0) w5Anchor = Tick;              // it found nowhere to land: the groups count from now
                 return;
             }
-            if (w5Anchor < 0) { if (ChargeBossId != 0) return; w5Anchor = BossLandAt >= 0 ? BossLandAt : Tick; }   // no lander in this wave: count from the staged tick
+            if (w5Anchor < 0)
+            {
+                if (ChargeBossId != 0)
+                {   // the lander is on its way down: wait for its touch-down (wave5Landed); if it died in the fall (killBot, a dev clear) the groups count from now, so the wave still lands
+                    bool falling = false; foreach (var e in Enemies) if (e.Id == ChargeBossId && e.Alive) { falling = true; break; }
+                    if (falling) return;
+                    w5Anchor = Tick;
+                }
+                else w5Anchor = BossLandAt >= 0 ? BossLandAt : Tick;   // no lander in this wave: count from the staged tick
+            }
             if (Tick < w5Anchor + Ticks(HlTune.Wave5First)) return;
             if (w5Left <= 0)
             {
