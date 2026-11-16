@@ -1,6 +1,6 @@
 # Metr0niks campaign spec
 
-Nov 16, 2026 · @kr0 · Updated to kr0's 2026-11-16 notes: start with the Breaker and unlock other frames, choose frames in the garage as in Risk of Rain 2, a much simpler kit per frame, nothing defined by one boss, "garage" and "uplink node" everywhere. Status: **proposed**, design and doc stage only, nothing built. It follows the [world and depth proposal](2026-11-16-world-and-depth.md) on Claude's recommended answers to its five calls (kr0, 2026-11-16: "Continue"; the calls are still open on the Review Desk). It is written as rules, ready to fold into the [GDD](../gdd.md) once kr0 accepts the decision rows GDD-D123 to D127. Clickable loadout mockup: ASSET-064, https://claude.ai/artifact/BVsWehHaFhTnjQB9xuMuhv. Every name is a placeholder until kr0 or the lore-writer names it; every number is a tuning start.
+Nov 16, 2026 · @kr0 · Updated to kr0's 2026-11-16 notes: the core slot stays and each frame's heavy arm plays its own way, start with the Breaker and unlock other frames, choose frames in the garage as in Risk of Rain 2, a much simpler kit per frame, nothing defined by one boss, "garage" and "uplink node" everywhere. Status: **proposed**, design and doc stage only, nothing built. It follows the [world and depth proposal](2026-11-16-world-and-depth.md) on Claude's recommended answers to its five calls (kr0, 2026-11-16: "Continue"; the calls are still open on the Review Desk). It is written as rules, ready to fold into the [GDD](../gdd.md) once kr0 accepts the decision rows GDD-D123 to D127. Clickable loadout mockup: ASSET-064, https://claude.ai/artifact/BVsWehHaFhTnjQB9xuMuhv. Every name is a placeholder until kr0 or the lore-writer names it; every number is a tuning start.
 
 What stays exactly as the GDD says: the raid's combat, the timing ring, heat, Netsight, enemies, the Juggernaut, destruction, pods and the extraction (activate, charge alongside the boss, extract).
 
@@ -80,32 +80,35 @@ One bay and one mech, as kr0 asked, with three stations around it. Each station 
 
 ## 6. Frames
 
-A frame is the mech: base stats, a trait, a signature move on **F**, a co-op role, its own small kit and its own tree. **Every pilot starts with the Breaker; the other frames are unlocked, and you choose your frame in the garage before each op, as in Risk of Rain 2** (kr0, 2026-11-16).
+A frame is the mech: base stats, a trait, **a heavy arm that plays its own way** (kr0, 2026-11-16), a signature move on **F**, a co-op role, its own small kit and its own tree. **Every pilot starts with the Breaker; the other frames are unlocked, and you choose your frame in the garage before each op, as in Risk of Rain 2** (kr0, 2026-11-16).
 
-| Frame | How it unlocks | Armour | Speed | Heat rating | Trait | Signature move (F) | Co-op role |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Breaker | Start | 140 | 80 | 100 | Immune to walker shoves | **Ram:** a 0.4 s shoulder charge, 14 m. Enemies hit take 30 damage and fly 12 m; one slammed into a wall or pillar is stunned 2 s and the chunk takes 150 damage. 12 s recharge, 15 heat | Up close: holds the big threats and brings the city down |
-| Longshot | Take your first uplink node | 100 | 95 | 80 | Steady aim: the torso turns 25% faster | **Brace:** plant for up to 6 s (F again to end): light guns pierce armour and reach 50% further; you can't move; heat drains 30% faster. 10 s recharge | At range: clears snipers and hits weak points |
-| Runner, Tender | Later, each with its own challenge | | | | | | |
+| Frame | How it unlocks | Armour | Speed | Heat rating | Trait | Heavy arm (right mouse) | Signature move (F) | Co-op role |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Breaker | Start | 140 | 80 | 100 | Immune to walker shoves | **Strike:** the timing-ring melee spike, pile-bunker or bunker-buster | **Ram:** a 0.4 s shoulder charge, 14 m. Enemies hit take 30 damage and fly 12 m; one slammed into a wall or pillar is stunned 2 s and the chunk takes 150 damage. 12 s recharge, 15 heat | Up close: holds the big threats and brings the city down |
+| Longshot | Take your first uplink node | 100 | 95 | 80 | Steady aim: the torso turns 25% faster | **Scope:** hold right mouse to scope and charge a shot; release in the glowing sweet spot for a Perfect (see section 7) | **Brace:** plant for up to 6 s (F again to end): light guns pierce armour and reach 50% further; you can't move; heat drains 30% faster. 10 s recharge | At range: clears snipers and hits weak points |
+| Runner, Tender | Later, each with its own challenge | | | | | | | |
 
 - **Choosing:** the garage's frame screen shows every frame; a locked one shows its silhouette and the challenge that unlocks it. You switch frames only at the garage, never inside an op.
 - Speed 100 is today's 8 m/s; armour is max armour; heat rating as the GDD defines it.
 
-## 7. The kit: four slots, two choices each
+## 7. The kit: five slots, a starter and a few choices
 
-Loadouts are deliberately small (kr0, 2026-11-16: "simplify the loadouts a lot"). Each frame has four slots: **Light arm, Heavy arm, Shoulder, Legs.** Each slot holds the frame's starter item or **one alternative**, bought once at the garage. There is no Core slot, no shop list and no part stats to compare: the frame sets the stats, and the three bars (Armour, Speed, Heat rating) show what an alternative changes.
+Loadouts are deliberately small (kr0, 2026-11-16: "simplify the loadouts a lot"). Each frame has five slots: **Light arm, Heavy arm, Shoulder, Legs and Core** (kr0, 2026-11-16: "i liked the core items slot"). Light arm, Heavy arm, Shoulder and Legs hold the frame's starter or **one alternative**; **Core, the build-defining slot, holds the starter or one of two alternatives**. Everything is bought once at the garage. There is no shop list and no part stats to compare: the frame sets the base stats, and the three bars (Armour, Speed, Heat rating) show what a choice changes.
 
 | Slot | Breaker: starter / alternative (price) | Longshot: starter / alternative (price) |
 | --- | --- | --- |
 | Light arm | Minigun / Shotgun (44) | Marksman carbine (new) / Rail rifle (192) |
-| Heavy arm | Pile-bunker / Bunker-buster (158) | Mag-winch / Plasma cutter (79) |
+| Heavy arm | Pile-bunker / Bunker-buster (158) | **Scope cannon** (new) / Mag-winch (96) |
 | Shoulder | Cryo flash-vent / Twin-pod siege mortar (175) | Uplink antenna / Cryo-vent heatsink (52) |
 | Legs | Jump-jets / Siege treads (122) | Jump-jets / Strider servo-legs (88) |
+| Core | Standard reactor / Slag plating (140) / Nanite core (166) | Standard reactor / Cold-fusion cell (245) / Composite frame (26) |
 
+- **Cores:** Standard reactor (the starter: no change); Slag plating (armour +60, speed −20: a wall of a Breaker); Nanite core (after 3 s without damage, repairs 2 armour a second); Cold-fusion cell (more damage and a faster ATB, running cool); Composite frame (armour −15, speed +10: a lighter Longshot).
+- **Scope cannon** (Longshot's heavy arm, new): hold right mouse to **scope**: the view zooms to 2.5×, the torso steadies, you move at 60% speed, and a charge meter fills. A glowing **sweet spot** sweeps onto the meter after 1.0 s: release inside it for a **Perfect**, near it for a **Good**, early or too late for a **Miss** (the same windows and ×2, ×1, ×0.5 damage as the ring: Perfect ± 0.086 s, Good ± 0.31 s). A Perfect pierces every enemy in line and up to three walls, staggers everything it hits for 1 s, and raises the combo; a Good holds it; a Miss drops it. It uses the ATB bar, 28 heat, reaches 120 m, and a braced shot (the F move) widens the sweet spot by half. Tandem, Bandwidth and combo rules work as for any heavy.
 - **Marksman carbine** (Longshot's starter): a 16-damage round three times a second out to 60 m, 6 heat a shot, full damage to armour while braced.
-- **Upgrades, one track per weapon** (kr0 kept the Mk upgrades and liked the mods): Mk I → **Mk II** (+10% damage) → **Mk III** (+10% more and a choice of one of the weapon's two mods, switchable free at the garage). Prices as today: common 35 and 70, rare 61 and 122, epic 105 and 210.
+- **Upgrades, one track per weapon** (cores and legs have none) (kr0 kept the Mk upgrades and liked the mods): Mk I → **Mk II** (+10% damage) → **Mk III** (+10% more and a choice of one of the weapon's two mods, switchable free at the garage). Prices as today: common 35 and 70, rare 61 and 122, epic 105 and 210.
 - **Wear and repair of items** are removed. Armour repair at a safehouse is the in-op cost instead.
-- The GDD's other parts (cores, the Salvage magnet, Composite frame, Nanite core, the reactors) leave the loadout; they can return as frame alternatives for Runner and Tender, or as crate finds, later.
+- The GDD's other parts (the Salvage magnet, the plasma cutter, the hot reactor and Mk3, Grav-skids) leave the loadout for now; they can return as alternatives for Runner and Tender, or as crate finds, later.
 
 ## 8. Mods (at Mk III)
 
@@ -119,8 +122,8 @@ Loadouts are deliberately small (kr0, 2026-11-16: "simplify the loadouts a lot")
 | Breaker | Siege mortar | **Airburst:** shells burst in the air and drop drones | **Incendiary:** each shell leaves a 4 s burning pool (10 a second) |
 | Longshot | Marksman carbine | **Burst:** three-round bursts, more damage per trigger, more heat | **Scope:** braced, every shot is a headshot for +50% |
 | Longshot | Rail rifle | **Overcharge:** hold up to 1.5 s for up to double damage | **Chain:** each slug arcs to one more enemy within 8 m |
+| Longshot | Scope cannon | **Steady breath:** the sweet spot is half as wide again, the charge 0.4 s slower | **Piercer:** a Perfect also pierces buildings without limit and staggers 2 s |
 | Longshot | Mag-winch | **Grapple:** reel yourself to any roof edge within 40 m | **Throwback:** a reeled drone becomes a thrown bomb (26 within 3 m) |
-| Longshot | Plasma cutter | **Torch:** twice the reach, twice the cutting | **Arc:** the beam jumps to a second enemy within 6 m |
 
 ## 9. Frame trees
 
@@ -133,7 +136,7 @@ Three tiers, two picks each, one pick per tier. Tier 1 is open from the start, t
 
 ## 10. Economy
 
-- **One currency, scrap.** Sinks: slot alternatives (8, about 910), weapon Mk upgrades (10 weapons, about 1,900, mods included at Mk III), Netsight Mk upgrades (4 abilities × 105 = 420), safehouse armour repair, Bazaar buys. About 3,200 in all, plus repairs for good.
+- **One currency, scrap.** Sinks: slot alternatives (13, about 1,330, cores included), weapon Mk upgrades (10 weapons, about 1,900, mods included at Mk III), Netsight Mk upgrades (4 abilities × 105 = 420), safehouse armour repair, Bazaar buys. About 3,200 in all, plus repairs for good.
 - **Income targets:** a Strike at alert 1 banks 40 to 60 per pilot; an uplink raid 70 to 110; a whole uplink op 150 to 250. Taking all six uplink nodes banks about 1,800 to 2,500, so a pilot owns most of both frames' kits at the finale, and Sweep ops and the endgame fill the rest.
 - **Crates:** one per op (section 5), no longer once per climb.
 - **Sweep ops pay 60%** at the alert you pick, so they top up a bank without beating the uplink path (about 400 scrap an hour on uplink ops, about 350 on Sweeps at alert 5).
@@ -159,18 +162,18 @@ Three tiers, two picks each, one pick per tier. Tier 1 is open from the start, t
 | The raid: Levels | Alert replaces level; same scale |
 | The raid: Death, victory and the climb | Ops and the campaign replace the climb; First Light replaces the level-1 start |
 | Contracts, conditions, twists | Kept per raid; districts add their signature rule on top |
-| The mech, Parts, Weapon upgrades, Wear | Frames chosen in the garage (Breaker at the start), four slots with two choices each, Mk upgrades with a mod at Mk III; wear removed |
+| The mech, Parts, Weapon upgrades, Wear | Frames chosen in the garage (Breaker at the start), five slots with a starter and one or two alternatives, a frame-specific heavy arm, Mk upgrades with a mod at Mk III; wear removed |
 | Garage | The garage and the safehouse |
 | Co-op | Uplink nodes count for every pilot present (with the section 11 limits) |
 | Content | Counts below |
 
-**Content counts (full campaign):** 1 prologue, 6 districts (5 profiles + the finale), 6 uplink nodes, 6 step kinds (Strike, Convoy, Demolition, Safehouse, Bazaar, Salvage yard; Hold in the endgame), 2 frames (2 more later), 12 tree picks, 4 slots, 16 items (8 starters, 8 alternatives), 20 mods, 3 bosses (Juggernaut built; sniper pair and Warden in the backlog), 4 hazard props.
+**Content counts (full campaign):** 1 prologue, 6 districts (5 profiles + the finale), 6 uplink nodes, 6 step kinds (Strike, Convoy, Demolition, Safehouse, Bazaar, Salvage yard; Hold in the endgame), 2 frames (2 more later), 12 tree picks, 5 slots, 22 items (10 starters, 12 alternatives), 20 mods, 3 bosses (Juggernaut built; sniper pair and Warden in the backlog), 4 hazard props.
 
 ## 14. Build slices (when kr0 moves past the doc stage)
 
 1. **First Light and the garage shell**, with saving to disk (the campaign needs a save file, not a resume code).
 2. **The city map and ops** with Strike, Convoy, Safehouse and the uplink raid, on the Undercity profile; alert in place of level.
-3. **Frames** Breaker (start) and Longshot (unlock), the frame screen, four slots with alternatives, Mk with mods at Mk III; wear removed.
+3. **Frames** Breaker (start) and Longshot (unlock), the frame screen, five slots with alternatives, the Longshot's scope cannon, Mk with mods at Mk III; wear removed.
 4. **The Night Bazaar profile, the sniper pair boss,** and the Bazaar and Salvage stops.
 5. **Trees.** Runner and Tender later.
 6. **Demolition, the other districts, the Warden and props, the endgame.**
@@ -180,6 +183,7 @@ Three tiers, two picks each, one pick per tier. Tier 1 is open from the start, t
 Game-feel ([report](../../feedback/synthetic/game-feel/2026-11-16-campaign-spec.md)) and exploit-hunter ([report](../../feedback/synthetic/exploit-hunter/2026-11-16-campaign-spec.md)) reviewed the first draft: concerns, no block. Applied: fewer Juggernaut fights (GF-1), real choices on the op map from slice 2 with pay and danger shown (GF-2), the Retry op (GF-3), cheaper repair and a free garage repair (GF-4, EX-6), unlocks spread to uplink node 5 (GF-5), Sweeps at 60% with a chosen alert and a random condition (GF-6, GF-10, EX-1), a staged first visit and a teaching op (GF-7), a test lane and trophies in the garage (GF-8), one op length (GF-9), a visible, optional Hold (GF-11), one crate per op (EX-2), the Salvage yard paying after the next raid (EX-3), co-op uplink node rules (EX-4), a fixed Bazaar stock (EX-5), Patch, pulse and share limits (EX-7, EX-8), Afterimage and Overdrive limits (EX-9), the Breaker's 12 s Ram and a tackle that doesn't open the core (EX-10), absolute armour carry (EX-11), and First Light replays paying nothing (EX-12). Not checked yet: mod numbers, Convoy, Demolition and Hold payouts; they need a sweep once built.
 
 ## 16. kr0's marks
+- 2026-11-16, thread: "no i liked the core items slot. i think the different frames should have different heavy arm capabilities specific to their play style. like the longshot should probably get a scope on right click with a fun skill like charging shot to optimal for a perfect combo." Applied: the Core slot is back (five slots), each frame's heavy arm plays its own way (Breaker's melee Strike, Longshot's Scope cannon), sections 6 to 8.
 - 2026-11-16, Review Desk (sub-20261116033809-131): q-city-map **Yes**; q-frames **Yes**: "players start with breaker. they can unlock the others. frame selection can happen in garage. like risk of rain 2. simplify the loadouts a lot." Applied: sections 3, 6 to 8, 10, 13, 14.
 - 2026-11-16, thread: "let's make breaker and longshot the first 2. leave the other 2 for later. i think the different frames should have different items. let's not define things in terms of 'the juggernaut.' let's get rid of 'garage' it should be 'garage' everywhere. lets rename 'crowns' to Uplink nodes everywhere. they are the same towers. simplify." Applied: sections 2 to 9 and every name.
 

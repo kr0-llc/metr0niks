@@ -99,7 +99,7 @@ h1,h2,h3{font-family:var(--display);letter-spacing:.04em;font-weight:400;margin:
   <header class="top">
     <div>
       <h1 class="out">METR<span class="pk">Ø</span>NIKS · LOADOUT TREE</h1>
-      <p>Spooky J's bench in the garage. Every pilot starts with the Breaker; other frames unlock and are chosen here, as in Risk of Rain 2. Each frame has four slots with a starter and one alternative, and one upgrade track per weapon (Mk II, then Mk III with a mod). Updated to kr0's marks of 2026-11-16. Names and numbers are placeholders.</p>
+      <p>Spooky J's bench in the garage. Every pilot starts with the Breaker; other frames unlock and are chosen here, as in Risk of Rain 2. Each frame has five slots (Core with two alternatives), its own heavy arm style, and one upgrade track per weapon (Mk II, then Mk III with a mod). Updated to kr0's marks of 2026-11-16. Names and numbers are placeholders.</p>
     </div>
     <div class="crowns" aria-label="Campaign progress">
       <label for="crowns"><span>Uplink nodes taken</span><b id="crownN">0</b></label>
@@ -115,7 +115,7 @@ h1,h2,h3{font-family:var(--display);letter-spacing:.04em;font-weight:400;margin:
       <h2>Slots</h2>
       <div class="slots" id="slots"></div>
       <div class="legs" id="legs" style="margin-top:10px"></div>
-      <p class="today">Today: six slots, 22 parts, five stats and wear. Here: four slots with two choices each, per frame; the frame sets the stats.</p>
+      <p class="today">Today: six slots, 22 parts, five stats and wear. Here: five slots, a starter and one or two alternatives each, per frame; the frame sets the stats and its heavy arm plays its own way.</p>
     </div>
     <div class="panel">
       <h2 id="partsTitle">Parts</h2>
@@ -152,12 +152,14 @@ h1,h2,h3{font-family:var(--display);letter-spacing:.04em;font-weight:400;margin:
 const FRAMES={
   breaker:{name:"Breaker",role:"The brawler",base:{armour:140,speed:80,heat:100},trait:"Immune to walker shoves.",
     sig:["Ram","F: a shoulder charge. Knocks enemies back 12 m; slammed into a wall or pillar they're stunned 2 s and the chunk takes the hit. 12 s recharge."],
+    heavy:"Strike: a melee spike on the timing ring; Perfects knock enemies through walls.",
     coop:"Up close: holds the big threats and brings the city down.",
     tree:[[["Shieldbreaker","Ram breaks any front shield it hits.","vs shields"],["Scrap plow","Ram drags every scrap cube within 8 m along with you.","economy"]],
           [["Follow-through","A Perfect pile-bunker kill refunds half the ATB bar.","timing"],["Rubble eater","A collapse you cause heals you 10 armour.","city"]],
           [["Shoulder block","Ram into a raised shield drops the block (no weak-point window).","boss"],["Double ram","Ram again within 1 s for free; the second one hits twice as hard.","swarm"]]]},
   longshot:{name:"Longshot",role:"The marksman",unlock:1,how:"Take your first uplink node",base:{armour:100,speed:95,heat:80},trait:"Steady aim: the torso turns 25% faster.",
     sig:["Brace","F: plant for up to 6 s. Light guns pierce armour and reach 50% further; you can't move."],
+    heavy:"Scope: hold right mouse to scope and charge; release in the sweet spot for a piercing Perfect.",
     coop:"At range: clears snipers and hits weak points.",
     tree:[[["Spotter","While braced, Trace costs half and lasts twice as long.","netsight"],["Perch","Brace on a roof: +20% damage.","city"]],
           [["Eviction","Braced shots knock a rooftop sniper off its perch.","vs sniper"],["Cold barrel","While braced, light gun heat is halved.","heat"]],
@@ -175,19 +177,25 @@ const ITEMS={
   shoulder:[{id:"vent",n:"Cryo flash-vent",price:0,d:"Q: dump all heat and slow enemies within 16 m.",st:{heat:-8},r:"r",mods:[["Deep freeze","Enemies in the blast freeze for 1 s instead of slowing."],["Vent jump","The blast also launches you 15 m up."]]},
          {id:"mortar",n:"Siege mortar",price:175,d:"Q: two shells on the cursor every 7 s.",st:{speed:-4,heat:4},r:"e",mods:[["Airburst","Shells burst in the air and knock drones down."],["Incendiary","Each shell leaves a 4 s burning pool."]]}],
   legs:[{id:"jets",n:"Jump-jets",price:0,d:"Shift dashes, Space jets.",st:{},mods:[]},
-         {id:"treads",n:"Siege treads",price:122,d:"Immune to recoil and shoves; no dash or jet; turns at half speed.",st:{armour:25,speed:-12},mods:[]}]},
+         {id:"treads",n:"Siege treads",price:122,d:"Immune to recoil and shoves; no dash or jet; turns at half speed.",st:{armour:25,speed:-12},mods:[]}],
+  core:[{id:"reactor",n:"Standard reactor",price:0,d:"The starter core.",st:{},mods:[]},
+         {id:"slag",n:"Slag plating",price:140,d:"+60 armour, much slower.",st:{armour:60,speed:-20},mods:[]},
+         {id:"nanite",n:"Nanite core",price:166,d:"After 3 s without damage, repairs 2 armour a second.",st:{heat:5},mods:[]}]},
  longshot:{
   light:[{id:"carbine",n:"Marksman carbine",price:0,d:"New: a 16-damage round three times a second out to 60 m.",st:{},r:"c",mods:[["Burst","Three-round bursts: more damage per trigger, more heat."],["Scope","Braced, every shot is a headshot for +50%."]]},
          {id:"rail",n:"Rail rifle",price:192,d:"34-damage slug through every enemy in line.",st:{speed:-4,heat:8},r:"e",mods:[["Overcharge","Hold to charge: up to double damage, 1.5 s."],["Chain","Each slug arcs to one more enemy within 8 m."]]}],
-  heavy:[{id:"winch",n:"Mag-winch",price:0,d:"Reels drones in, yanks snipers, tears out pillars on a Perfect.",st:{},r:"r",mods:[["Grapple","Reel yourself to any roof edge within 40 m."],["Throwback","A reeled drone becomes a thrown bomb."]]},
-         {id:"plasma",n:"Plasma cutter",price:79,d:"Held beam, no ring; ignores armour, cuts buildings fast.",st:{heat:10},r:"r",mods:[["Torch","Beam reaches twice as far and cuts structures twice as fast."],["Arc","The beam jumps to a second enemy within 6 m."]]}],
+  heavy:[{id:"scope",n:"Scope cannon",price:0,d:"New. Hold right mouse to scope and charge; release in the glowing sweet spot for a Perfect that pierces everything in line and staggers. 120 m.",st:{},r:"c",mods:[["Steady breath","The sweet spot is half as wide again; the charge takes 0.4 s longer."],["Piercer","A Perfect also pierces buildings without limit and staggers 2 s."]]},
+         {id:"winch",n:"Mag-winch",price:96,d:"Reels drones in, yanks snipers, tears out pillars on a Perfect.",st:{},r:"r",mods:[["Grapple","Reel yourself to any roof edge within 40 m."],["Throwback","A reeled drone becomes a thrown bomb."]]}],
   shoulder:[{id:"antenna",n:"Uplink antenna",price:0,d:"Passive: +50% Bandwidth gains, abilities cost 20% less.",st:{},mods:[]},
          {id:"heatsink",n:"Cryo-vent heatsink",price:52,d:"Passive cooling: heat drains about 50% faster.",st:{heat:-20},mods:[]}],
   legs:[{id:"jets",n:"Jump-jets",price:0,d:"Shift dashes, Space jets.",st:{},mods:[]},
-         {id:"strider",n:"Strider servo-legs",price:88,d:"Faster; the dash recharges almost twice as fast at half the heat. Less armour.",st:{armour:-10,speed:14},mods:[]}]}
+         {id:"strider",n:"Strider servo-legs",price:88,d:"Faster; the dash recharges almost twice as fast at half the heat. Less armour.",st:{armour:-10,speed:14},mods:[]}],
+  core:[{id:"reactor",n:"Standard reactor",price:0,d:"The starter core.",st:{},mods:[]},
+         {id:"fusion",n:"Cold-fusion cell",price:245,d:"More damage and a faster ATB, running cool.",st:{speed:2,heat:-10},mods:[]},
+         {id:"composite",n:"Composite frame",price:26,d:"Lighter and faster, less armour.",st:{armour:-15,speed:10},mods:[]}]}
 };
-const SLOTS=[{id:"light",label:"Light arm",key:"LMB",icon:"L"},{id:"heavy",label:"Heavy arm",key:"RMB",icon:"H"},{id:"shoulder",label:"Shoulder",key:"Q",icon:"Q"},{id:"legs",label:"Legs",key:"Shift / Space",icon:"G"}];
-const START={breaker:{light:"minigun",heavy:"pile",shoulder:"vent",legs:"jets"},longshot:{light:"carbine",heavy:"winch",shoulder:"antenna",legs:"jets"}};
+const SLOTS=[{id:"light",label:"Light arm",key:"LMB",icon:"L"},{id:"heavy",label:"Heavy arm",key:"RMB",icon:"H"},{id:"shoulder",label:"Shoulder",key:"Q",icon:"Q"},{id:"legs",label:"Legs",key:"Shift / Space",icon:"G"},{id:"core",label:"Core",key:"",icon:"C"}];
+const START={breaker:{light:"minigun",heavy:"pile",shoulder:"vent",legs:"jets",core:"reactor"},longshot:{light:"carbine",heavy:"scope",shoulder:"antenna",legs:"jets",core:"reactor"}};
 const MKC={c:[35,70],r:[61,122],e:[105,210]};
 const TIER_AT=[0,1,2];
 const state={frame:"breaker",slot:"heavy",nodes:0,fit:{breaker:{...START.breaker},longshot:{...START.longshot}},mod:{},mk:{},tree:{}};
@@ -210,7 +218,7 @@ function renderSlots(){
     const p=part(s.id,fit()[s.id]);const m=state.mod[p.id];const mk=p.r?" Mk "+ROM[(state.mk[p.id]||1)-1]:"";
     return btn("slot",state.slot===s.id,`<span class="ic">${s.icon}</span><span><span class="t">${s.label}${s.key?" · "+s.key:""}</span><br><span class="p">${p.n}${mk}</span>${m?`<br><span class="m">Mod: ${esc(m)}</span>`:""}</span>`,`data-s="${s.id}"`);
   }).join("");
-  $("legs").innerHTML=`<b>Frame trait:</b> ${FRAMES[state.frame].trait}`;
+  $("legs").innerHTML=`<b>Frame trait:</b> ${FRAMES[state.frame].trait}<br><b>Heavy arm style:</b> ${FRAMES[state.frame].heavy}`;
 }
 function renderParts(){
   const s=SLOTS.find(x=>x.id===state.slot);
@@ -246,7 +254,7 @@ function renderBuild(){
   const picks=pick.map((j,i)=>j==null?null:f.tree[i][j][0]).filter(Boolean);
   const ups=SLOTS.map(s=>{const p=P(s.id);const m=state.mod[p.id];const mk=(state.mk[p.id]||1)>1?" Mk "+ROM[state.mk[p.id]-1]:"";return m||mk?`${p.n.toLowerCase()}${mk}${m?` with <em>${esc(m)}</em>`:""}`:null;}).filter(Boolean);
   const shoulder=P("shoulder").id==="none"?"no shoulder":P("shoulder").n.toLowerCase();
-  $("read").innerHTML=`<strong>${f.name}</strong>, ${picks.length?picks.map(n=>`<em>${n}</em>`).join(" and "):"no tree picks yet"}. ${P("light").n} and ${P("heavy").n.toLowerCase()}, ${shoulder}, ${P("legs").n.toLowerCase()}.${ups.length?" Upgrades: "+ups.join(", ")+".":""}`;
+  $("read").innerHTML=`<strong>${f.name}</strong>, ${picks.length?picks.map(n=>`<em>${n}</em>`).join(" and "):"no tree picks yet"}. ${P("light").n} and ${P("heavy").n.toLowerCase()}, ${shoulder}, ${P("legs").n.toLowerCase()}, ${P("core").n.toLowerCase()}.${ups.length?" Upgrades: "+ups.join(", ")+".":""}`;
   const s=stats();const max={armour:200,speed:150,heat:150};const col={armour:"var(--cyan)",speed:"var(--pink)",heat:"var(--amber)"};
   $("bars").innerHTML=["armour","speed","heat"].map(k=>`<div class="bar"><span>${k[0].toUpperCase()+k.slice(1)}</span><span class="tr"><i style="width:${Math.max(4,Math.min(100,s[k]/max[k]*100))}%;background:${col[k]}"></i></span><span class="num">${s[k]}</span></div>`).join("")+`<p class="hint" style="color:#4a4560">Heat: higher runs hotter. Three stats only; power and weight live inside each item.</p>`;
 }
@@ -273,7 +281,7 @@ $("crowns").addEventListener("input",e=>{state.nodes=+e.target.value;
   render();});
 // Example builds by name (#longshot), used for the Review Desk captures.
 function preset(){
-  if(location.hash.slice(1)==="longshot"){Object.assign(state,{frame:"longshot",slot:"light",nodes:2});$("crowns").value=2;state.fit.longshot.light="rail";state.mk.rail=3;state.mod.rail="Chain";state.tree.longshot=[0,0,0];}
+  if(location.hash.slice(1)==="longshot"){Object.assign(state,{frame:"longshot",slot:"light",nodes:2});$("crowns").value=2;state.fit.longshot.light="rail";state.fit.longshot.heavy="scope";state.mk.scope=3;state.mod.scope="Steady breath";state.tree.longshot=[0,0,0];state.slot="heavy";}
 }
 preset();
 render();
