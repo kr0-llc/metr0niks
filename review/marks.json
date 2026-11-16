@@ -2460,11 +2460,13 @@
     },
     "art-asset-048": {
       "mark": "fix",
-      "note": "To judge this we need a picture of it assembled in 2d and if possible in 3d",
-      "keep": [],
-      "submission": "sub-20261115232120-854",
-      "rev": "74780f62",
-      "at": "2026-11-15T07:43:16.740Z",
+      "note": "I like r10 but we can still align the arm better it looks like it is rotated. Improve the gorilla posture and animation. Right now it's in standing mode. It should be able to run like Winston from overwatch and also go into standing mode. the  game. the arm clips into it. make the animation for the shield coming out cooler. make the shield more interesting. the ricochet bullets look weird they should spray back. ",
+      "keep": [
+        "art/drafts/ASSET-048/r10/juggernaut-r10-assembled-5-views.jpg"
+      ],
+      "submission": "sub-20261116033555-786",
+      "rev": "b279c662",
+      "at": "2026-11-16T03:35:29.110Z",
       "done": false
     },
     "art-asset-049": {
@@ -2531,16 +2533,17 @@
       "done_note": "Canon: art/ui/canon/pause-v1.jpg; spec status canon."
     },
     "art-asset-061": {
-      "mark": "fix",
-      "note": "give more versions of this. in multiplayer it should work too.  code should be save code. can just hide it and make it a clickable button. keep this screen simple. ",
+      "mark": "keep",
+      "note": "",
       "keep": [
-        "art/drafts/ASSET-061/r1/ASSET-061-r1-a-comic-page.jpg"
+        "art/drafts/ASSET-061/r3/ASSET-061-r3-a-receipt.jpg",
+        "art/drafts/ASSET-061/r2/ASSET-061-r2-c-destroyed.jpg"
       ],
-      "submission": "sub-20261115232120-854",
-      "rev": "3100a18d",
-      "at": "2026-11-15T23:16:42.557Z",
+      "submission": "sub-20261116031348-610",
+      "rev": "7b3f5518",
+      "at": "2026-11-16T03:03:33.730Z",
       "done": true,
-      "done_note": "New run r2: 5 mockups in art/drafts/ASSET-061/r2/ (UI thread, 2026-11-16)."
+      "done_note": "Canon: art/ui/canon/report-receipt-v1.jpg, art/ui/canon/report-destroyed-v1.jpg."
     },
     "art-asset-062": {
       "mark": "drop",
@@ -2549,7 +2552,8 @@
       "submission": "sub-20261115232120-854",
       "rev": "fd5f8935",
       "at": "2026-11-15T23:17:22.544Z",
-      "done": false
+      "done": true,
+      "done_note": "Dropped: every sheet moved to art/drafts/ASSET-062/_retired/, spec status retired."
     },
     "art-asset-063": {
       "mark": "keep",
@@ -2574,20 +2578,21 @@
     },
     "art-asset-051": {
       "mark": "fix",
-      "note": "the bottom of the model's torso is like missing. there are no hips to connect to. for these sorts of reviews it is helpful to see the whole thing assemebled.",
+      "note": "This is better . Now we need to fix the alignment with the centerline. The parts are askew like the torso and hips and legs. ",
       "keep": [],
-      "submission": "sub-20261115232120-854",
-      "rev": "c8eb85a3",
-      "at": "2026-11-15T23:18:26.189Z",
-      "done": false
+      "submission": "sub-20261116014841-427",
+      "rev": "833dd1cc",
+      "at": "2026-11-16T01:25:06.987Z",
+      "done": true,
+      "done_note": "Centreline fixed: the torso turned 5 degrees onto its mirror plane and each leg yawed 41 degrees so the feet point straight ahead (breaker-legs.rig.json 'centreline'); new 4-view sheet and GLB in art/drafts/ASSET-051/r3/. Critic: ship (feedback/synthetic/critic/2026-11-16-asset-051-centreline.md)."
     },
     "art-asset-052": {
       "mark": "fix",
-      "note": "this looks ok for now but try to get the scene to be animated. give other diograma scene to use for the title screen. pull from concept art if required.",
+      "note": "The diorama scene shouldn't zoom. Just have characters animated inside it. Otherwise it's good loop. What about the edges of seems empty. ",
       "keep": [],
-      "submission": "sub-20261115232120-854",
-      "rev": "c9745a37",
-      "at": "2026-11-15T23:20:09.948Z",
+      "submission": "sub-20261116031348-610",
+      "rev": "6cd77c86",
+      "at": "2026-11-16T02:56:24.770Z",
       "done": false
     },
     "art-asset-055": {
@@ -2603,49 +2608,54 @@
       "done_note": "New run r2: 3 mockups in art/drafts/ASSET-055/r2/ (UI thread, 2026-11-16)."
     },
     "art-asset-056": {
-      "mark": "fix",
-      "note": "call them netsight powers not netsight hand. don't need compare screen. give me options for UI of garage view. what is the jobs & code screen.",
+      "mark": "keep",
+      "note": "",
       "keep": [
-        "art/drafts/ASSET-056/r1/ASSET-056-r1-d-netsight-table.jpg",
-        "art/drafts/ASSET-056/r1/ASSET-056-r1-a-refined.jpg"
+        "art/drafts/ASSET-056/r3/ASSET-056-r3-a-shelf.jpg",
+        "art/drafts/ASSET-056/r3/ASSET-056-r3-c-holo-powers.jpg",
+        "art/drafts/ASSET-056/r3/plates/ASSET-056-r3-plate-b.jpeg"
       ],
-      "submission": "sub-20261115232120-854",
-      "rev": "df578aac",
-      "at": "2026-11-15T23:12:33.744Z",
+      "submission": "sub-20261116031348-610",
+      "rev": "233794c8",
+      "at": "2026-11-16T02:59:27.660Z",
       "done": true,
-      "done_note": "New run r2: 5 mockups in art/drafts/ASSET-056/r2/ (UI thread, 2026-11-16)."
+      "done_note": "Canon: art/ui/canon/garage-bay-v1.jpeg, art/ui/canon/garage-shelf-v1.jpg, art/ui/canon/garage-powers-v1.jpg."
     },
     "art-asset-057": {
-      "mark": "fix",
-      "note": "i like being able to see the armor and heat as bars. i like the boss health. i think the bandwidth meter can be with health and armor. i like the ticks for it. i don't like the flat card in the bottom. give more variation. use the real in game view not concept art as a backgroun.",
-      "keep": [],
+      "mark": "keep",
+      "note": "Let's keep this one but keep the reticle simple for now. I like the way it works in headlight currently.",
+      "keep": [
+        "art/drafts/ASSET-057/r3/ASSET-057-r3-a-reticle-arcs.jpg"
+      ],
       "tags": [
         "hardlight",
         "concept-art"
       ],
-      "submission": "sub-20261115232120-854",
-      "rev": "b3fdba11",
-      "at": "2026-11-15T23:14:08.830Z",
+      "submission": "sub-20261116031348-610",
+      "rev": "7fb5a54c",
+      "at": "2026-11-16T03:02:43.712Z",
       "done": true,
-      "done_note": "New run r2: 6 mockups in art/drafts/ASSET-057/r2/ (UI thread, 2026-11-16)."
+      "done_note": "Canon: art/ui/canon/hud-v1.jpg."
     },
     "art-asset-059": {
-      "mark": "fix",
-      "note": "start with what we already have and improve or give new options. these are all not applicable to the current hardlight game.",
-      "keep": [],
-      "submission": "sub-20261115232120-854",
-      "rev": "a56e1058",
-      "at": "2026-11-15T23:14:58.411Z",
+      "mark": "keep",
+      "note": "",
+      "keep": [
+        "art/drafts/ASSET-059/r2/ASSET-059-r2-a-today-cleaned.jpg"
+      ],
+      "submission": "sub-20261116014841-427",
+      "rev": "ead5616e",
+      "at": "2026-11-16T01:31:20.696Z",
       "done": true,
-      "done_note": "New run r2: 3 mockups in art/drafts/ASSET-059/r2/ (UI thread, 2026-11-16)."
+      "done_note": "Canon: art/ui/canon/netsight-v1.jpg; spec status canon."
     },
     "call-a-spatial-grid-for-the-sim-s-separate-pass-mob-p": {
       "mark": "Later",
-      "note": "Now that hardlight is the main game. Do a dedicated coffee and architecture review and consolidate the codee base. We might need to improve animations too. I think they are done in choice rather than like part of the mesh. Start a new thread with this technical stuff. We'll address this and all I mentioned etc ",
+      "note": "Let's start a Seperate thread where we start addressing technical concerns. Now that hardlight is our main game we need to merge and consolidate the code base and do a thorough review and use best practices for game architecture. I'm marking as later but because the review desk doesn't have a see note option.",
       "keep": [],
-      "submission": "sub-20261116001535-119",
-      "rev": "c312ab9b",
-      "at": "2026-11-16T00:13:57.679Z",
+      "submission": "sub-20261116014841-427",
+      "rev": "277a4bee",
+      "at": "2026-11-16T01:48:09.487Z",
       "done": false
     },
     "dec-gdd-d112": {
@@ -2687,6 +2697,90 @@
       "at": "2026-11-16T00:14:46.580Z",
       "done": true,
       "done_note": "Recorded as the State palette in art/bible.md; question marked answered."
+    },
+    "q-simple-loadout": {
+      "mark": "Change",
+      "note": "Show me a tree I explore with these",
+      "keep": [],
+      "submission": "sub-20261116014841-427",
+      "rev": "d785e16c",
+      "at": "2026-11-16T01:46:33.206Z",
+      "done": true,
+      "done_note": "Built ASSET-064, a clickable loadout tree mockup (art/specs/ASSET-064-loadout-tree-explorer.md; live page https://claude.ai/artifact/BVsWehHaFhTnjQB9xuMuhv); question answered."
+    },
+    "dec-gdd-d116": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116031348-610",
+      "rev": "e99789f7",
+      "at": "2026-11-16T03:13:42.380Z",
+      "done": false
+    },
+    "dec-gdd-d117": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116031348-610",
+      "rev": "d562b689",
+      "at": "2026-11-16T03:13:29.559Z",
+      "done": false
+    },
+    "dec-gdd-d118": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116031348-610",
+      "rev": "12cb05d4",
+      "at": "2026-11-16T03:13:07.202Z",
+      "done": false
+    },
+    "dec-gdd-d119": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116031348-610",
+      "rev": "1ab7db0a",
+      "at": "2026-11-16T03:12:25.067Z",
+      "done": false
+    },
+    "dec-gdd-d121": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116031348-610",
+      "rev": "319cf159",
+      "at": "2026-11-16T03:10:19.772Z",
+      "done": false
+    },
+    "dec-gdd-d122": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116031348-610",
+      "rev": "3d1c3d9e",
+      "at": "2026-11-16T03:09:45.254Z",
+      "done": false
+    },
+    "dec-gdd-d125": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116031348-610",
+      "rev": "83e53d8d",
+      "at": "2026-11-16T03:07:51.869Z",
+      "done": true,
+      "done_note": "Row set Accepted (kr0, 2026-11-16)."
+    },
+    "dec-gdd-d126": {
+      "mark": "change",
+      "note": "Keep legs slot. Good simplification with mods. Keep the mk upgrades for parts. ",
+      "keep": [],
+      "submission": "sub-20261116031348-610",
+      "rev": "e065836e",
+      "at": "2026-11-16T03:06:44.199Z",
+      "done": true,
+      "done_note": "Row revised and Accepted as changed: legs slot kept, Mk upgrades kept, mods on top; campaign spec sections 7-8 and ASSET-064 r2 updated."
     }
   }
 }

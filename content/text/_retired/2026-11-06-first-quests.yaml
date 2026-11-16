@@ -3,7 +3,7 @@
   speaker: "Dao Mandela"
   context: "Quest board in the garage. Short job brief in the giver's voice and wants."
   text: "State security is sweeping the Night Bazaar. I need the stall unwatched and the Chop Shop reinforced. Go to the State transit district. Rip the red lasers off their bots and haul the scrap back to the viaduct. Bring it in. I won't ask whose it was. Silence costs extra."
-  grounded_in: [char.dao-mandela, faction.government, place.chop-shop]
+  grounded_in: [char.dao-mandela, faction.government, place.garage]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-first-quests"
 - id: quest.first-quests.2
@@ -19,6 +19,6 @@
   speaker: "Dz33"
   context: "Quest board in the garage. Short job brief in the giver's voice and wants."
   text: "Three Uplink Crowns in the sodium orange district. Forty seconds until the State broadcasts its censorship ping. Twelve seconds to scale the mast. Watch the Rooftop sniper on the pad; its red tell beam means math you will fail. Hack the dish. Everyone out, everyone back. That is the only score I keep."
-  grounded_in: [char.dz33, place.uplink-crowns, enemy.rooftop-sniper, faction.government]
+  grounded_in: [char.dz33, place.extraction-point, enemy.rooftop-sniper, faction.government]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-first-quests"

@@ -43,6 +43,7 @@ namespace Hardlight.Runtime
                 else if (k == "-hlpreflightsecs") float.TryParse(a[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out raidSecs);
             }
             if (string.IsNullOrEmpty(outPath)) return;
+            Diag.DisplaySettings.ForceVSyncOff = true;   // VSync off whatever the player's setting, so frame times stay comparable with the pinned budgets
             Application.logMessageReceived += OnLog;
             var go = new GameObject("HlPreflightProbe"); DontDestroyOnLoad(go); go.AddComponent<HlPreflightProbe>();
         }

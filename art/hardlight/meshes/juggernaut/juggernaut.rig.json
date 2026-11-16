@@ -340,5 +340,396 @@
    "cup_r": 0.061,
    "ball_r": 0.05
   }
+ },
+ "shin-short": {
+  "_how": "M1 (2026-11-16, tech-artist gorilla-read review, 0 CU): juggernaut-shin-short.glb is the r9 shin with the shank (y -0.20 to 0.19) squashed to 0.70; foot unchanged, knee ball moved rigidly. Same assembly as shin (scale 0.945, ball_at, rotation): only the ball centre changes. fit/m1_m2_split.py makes it. Reversible: juggernaut-shin.glb is untouched.",
+  "joints": {
+   "ball": {
+    "center": [
+     0.0736,
+     0.1306,
+     -0.1663
+    ],
+    "r": 0.0532
+   },
+   "sole_y": -0.3
+  },
+  "length_torso_units": 0.407,
+  "tris": 6197
+ },
+ "head": {
+  "_how": "M2 (2026-11-16, 0 CU): the head cut from juggernaut-torso.glb as a 9th part (juggernaut-head.glb), the rest in juggernaut-torso-headless.glb; both openings capped dark, the collar ring hides the cut. Same frame as the torso (torso units, no extra scale or rotation): mount the head as a child of the torso with its pivot at joints.neck.center and counter-pitch it about +X by about 0.6 x lean, at most 30 degrees, so the gaze stays level. Use EITHER juggernaut-torso.glb alone (old, head baked in) OR torso-headless + head, never both. fit/m1_m2_split.py makes them.",
+  "joints": {
+   "neck": {
+    "center": [
+     -0.008,
+     0.31,
+     0.042
+    ]
+   }
+  },
+  "tris": 2205,
+  "torso_headless_tris": 13045,
+  "counter_pitch_per_lean": 0.6,
+  "open": "Critic 2026-11-16: inner-collar shells under 60 tris now stay with the torso (no flaps on the head). Cap the counter-pitch at 30 degrees: past that the head leaves the collar. Spot-check the torso neck band in the Editor.",
+  "counter_pitch_max_deg": 30
+ },
+ "super-upper-arm-r10": {
+  "_how": "r10 (2026-11-16) for kr0's fix mark on ASSET-048: 'The super arm looks like it is dangling instead of being held up by the body strong... animation like Winston from overwatch.' A short, massive armoured upper arm fused under the pad (juggernaut-r10-super-upper-arm.glb, 7,697 tris), the shoulder ball on a gunmetal stem below the pad's rim, elbow cup at the bottom. Draft beside the r9 part until kr0 marks it; to use it, swap the file and these joints/assembly for super-upper-arm and take the super-forearm ball_at from assembly_r10. Tripo output is tilted (align image): long_axis is the dome apex to the elbow cup mouth. long_axis is the pad's dome axis (mean outward normal of the red pad), so the pad sits upright.",
+  "joints": {
+   "ball": {
+    "center": [
+     -0.1924,
+     -0.0562,
+     -0.0792
+    ],
+    "r": 0.0562
+   },
+   "cup": {
+    "center": [
+     -0.0088,
+     -0.1839,
+     0.2447
+    ],
+    "seat": [
+     -0.0099,
+     -0.1807,
+     0.2182
+    ],
+    "r": 0.0458,
+    "axis": [
+     0.041,
+     -0.12,
+     0.992
+    ]
+   },
+   "long_axis": [
+    -0.042,
+    -0.97,
+    0.238
+   ]
+  },
+  "assembly_r10": {
+   "super-upper-arm": {
+    "part": "super-upper-arm-r10",
+    "socket": "torso.shoulder_r_cup",
+    "scale": 1.1738,
+    "length_torso_units": 0.462,
+    "ball_at": [
+     -0.1449,
+     0.1061,
+     -0.089
+    ],
+    "rotation": [
+     0.0099,
+     -0.8727,
+     0.425,
+     0.2401
+    ],
+    "mirror_x": false,
+    "seat_depth_ball_radii": 3.0
+   },
+   "super-forearm": {
+    "part": "super-forearm",
+    "socket": "super-upper-arm-r10.cup",
+    "scale": 2.0765,
+    "ball_at": [
+     -0.4453,
+     -0.2078,
+     -0.0724
+    ],
+    "rotation": [
+     0.2721,
+     -0.0313,
+     -0.0327,
+     0.9612
+    ],
+    "mirror_x": false,
+    "roll_deg": 180
+   }
+  },
+  "assembler_params": {
+   "ua": {
+    "seat": 3.0,
+    "kmul": 1.1
+   },
+   "fa": {
+    "kmul": 0.95,
+    "roll": 180
+   },
+   "sa": {
+    "kmul": 0.8,
+    "seat": -0.45
+   },
+   "th": {
+    "kmul": 1.0
+   },
+   "sh": {
+    "kmul": 1.15
+   }
+  },
+  "ref_asset": "asset_4cuBtgPGcHcN1G7s7YwdavLC",
+  "mesh_asset": "asset_hwcuezeUBPEqSPRA4i3uk6Ak"
+ },
+ "torso-hump": {
+  "_how": "r11 / M3 (2026-11-16): juggernaut-torso-hump.glb, the hunched gorilla torso, HEADLESS (13,585 tris). For kr0's ASSET-048 fix mark (super arm 'dangling instead of being held up by the body strong ... like Winston') and the polish thread's M3. Frame: front +Z (core and neck collar), +Y up, height 1.0 torso unit, bbox centred at the origin (width 0.83, depth 0.63). Cups measured from the mesh (dark-socket clusters, then fit/joints cup2) and made symmetric. The M2 head (juggernaut-head.glb) mounts with its neck pivot [-0.008,0.31,0.042] at neck_collar.seat + head_offset, scaled head_scale; it sits low under the hump. Use this torso OR juggernaut-torso.glb / torso-headless, never two. assembly_r11 is the rest pose of the whole boss with this torso, the r10 super upper arm and the M1 short shin.",
+  "joints": {
+   "shoulder_l_cup": {
+    "seat": [
+     0.356,
+     0.118,
+     0.07
+    ],
+    "center": [
+     0.4,
+     0.118,
+     0.074
+    ],
+    "axis": [
+     0.995,
+     -0.007,
+     0.088
+    ],
+    "r": 0.068
+   },
+   "shoulder_r_cup": {
+    "seat": [
+     -0.356,
+     0.118,
+     0.07
+    ],
+    "center": [
+     -0.4,
+     0.118,
+     0.074
+    ],
+    "axis": [
+     -0.995,
+     -0.007,
+     0.088
+    ],
+    "r": 0.068
+   },
+   "hip_l_cup": {
+    "seat": [
+     0.13,
+     -0.415,
+     0.01
+    ],
+    "center": [
+     0.15,
+     -0.45,
+     0.012
+    ],
+    "axis": [
+     0.43,
+     -0.9,
+     0.06
+    ],
+    "r": 0.06
+   },
+   "hip_r_cup": {
+    "seat": [
+     -0.13,
+     -0.415,
+     0.01
+    ],
+    "center": [
+     -0.15,
+     -0.45,
+     0.012
+    ],
+    "axis": [
+     -0.43,
+     -0.9,
+     0.06
+    ],
+    "r": 0.06
+   },
+   "neck_collar": {
+    "seat": [
+     0.0,
+     0.2,
+     0.17
+    ],
+    "center": [
+     0.007,
+     0.247,
+     0.199
+    ],
+    "axis": [
+     0.05,
+     0.55,
+     0.83
+    ],
+    "r": 0.075
+   }
+  },
+  "head_offset": [
+   0,
+   0.06,
+   0.05
+  ],
+  "ref_asset": "asset_vAii1qJiynEnWKaAbh2inU8L",
+  "mesh_asset": "asset_SVaYEkF2GBLFUccPoF1rocVm",
+  "tris": 13585,
+  "head_scale": 1.25
+ },
+ "assembly_r11": {
+  "super-upper-arm": {
+   "part": "super-upper-arm-r10",
+   "socket": "torso-hump.shoulder_r_cup",
+   "scale": 1.3338,
+   "length_torso_units": 0.525,
+   "ball_at": [
+    -0.2067,
+    0.1191,
+    0.0568
+   ],
+   "rotation": [
+    -0.0953,
+    -0.9708,
+    0.1487,
+    -0.1623
+   ],
+   "mirror_x": false,
+   "seat_depth_ball_radii": 2.0
+  },
+  "super-forearm": {
+   "part": "super-forearm",
+   "socket": "super-upper-arm-r10.cup",
+   "scale": 2.1858,
+   "length_torso_units": 0.75,
+   "ball_at": [
+    -0.3829,
+    -0.0815,
+    -0.2414
+   ],
+   "rotation": [
+    0.2721,
+    -0.0313,
+    -0.0327,
+    0.9612
+   ],
+   "mirror_x": false,
+   "roll_deg": 180
+  },
+  "small-arm": {
+   "part": "small-arm",
+   "socket": "torso-hump.shoulder_l_cup",
+   "scale": 1.8474,
+   "length_torso_units": 0.807,
+   "ball_at": [
+    0.3822,
+    0.1178,
+    0.0723
+   ],
+   "rotation": [
+    0.1173,
+    -0.4732,
+    -0.0146,
+    0.873
+   ],
+   "mirror_x": false
+  },
+  "thigh": {
+   "part": "thigh",
+   "socket": "torso-hump.hip_r_cup",
+   "scale": 2.0958,
+   "length_torso_units": 0.345,
+   "ball_at": [
+    -0.13,
+    -0.415,
+    0.01
+   ],
+   "rotation": [
+    0.2129,
+    0.0645,
+    0.1087,
+    0.9689
+   ],
+   "mirror_x": false
+  },
+  "thigh_m": {
+   "part": "thigh",
+   "socket": "torso-hump.hip_l_cup",
+   "scale": 2.0958,
+   "length_torso_units": 0.345,
+   "ball_at": [
+    0.13,
+    -0.415,
+    0.01
+   ],
+   "rotation": [
+    0.2129,
+    -0.0645,
+    -0.1087,
+    0.9689
+   ],
+   "mirror_x": true
+  },
+  "shin": {
+   "part": "shin-short",
+   "socket": "thigh.cup",
+   "scale": 1.0451,
+   "length_torso_units": 0.45,
+   "ball_at": [
+    -0.1198,
+    -0.7214,
+    0.0177
+   ],
+   "rotation": [
+    0,
+    0.2001,
+    0,
+    0.9798
+   ],
+   "mirror_x": false
+  },
+  "shin_m": {
+   "part": "shin-short",
+   "socket": "thigh_m.cup",
+   "scale": 1.0451,
+   "length_torso_units": 0.45,
+   "ball_at": [
+    0.1198,
+    -0.7214,
+    0.0177
+   ],
+   "rotation": [
+    0,
+    -0.2001,
+    0,
+    0.9798
+   ],
+   "mirror_x": true
+  },
+  "assembler_params": {
+   "head": {
+    "s": 1.25,
+    "dy": 0.06,
+    "dz": 0.05
+   },
+   "ua": {
+    "seat": 2.0,
+    "kmul": 1.25,
+    "roll": 45
+   },
+   "fa": {
+    "kmul": 1.0,
+    "roll": 180,
+    "seat": 2.5
+   },
+   "sa": {
+    "kmul": 0.95,
+    "seat": -0.45
+   },
+   "th": {
+    "kmul": 1.15
+   },
+   "sh": {
+    "kmul": 1.0
+   }
+  }
  }
 }

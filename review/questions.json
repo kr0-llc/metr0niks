@@ -343,6 +343,47 @@
       "added": "2026-11-13",
       "status": "answered",
       "answer": "kr0, 2026-11-16: \"The state colors are red, gun metal, white, grey, sodium orange, etc.\" Recorded as the State palette in art/bible.md."
+    },
+    {
+      "id": "q-city-map",
+      "title": "City map and districts",
+      "ask": "Replace the five-level climb on one district with a city map: five districts plus a finale, each with its own streets, enemies, signature rule and an uplink node the Krew takes for good (section 3)?",
+      "options": ["Yes", "Change", "No", "Later"],
+      "links": ["design/plans/2026-11-16-world-and-depth.md"],
+      "from": "claude (gdd-designer pass)", "added": "2026-11-16", "status": "open"
+    },
+    {
+      "id": "q-op-death",
+      "title": "Death ends the op, not the campaign",
+      "ask": "A run becomes an op of two to four raids in one district. A death ends the op; uplink nodes taken stay taken. This changes the pillar 'Lose the run, keep the garage' (section 5).",
+      "options": ["Yes", "Change", "No", "Later"],
+      "links": ["design/plans/2026-11-16-world-and-depth.md"],
+      "from": "claude (gdd-designer pass)", "added": "2026-11-16", "status": "open"
+    },
+    {
+      "id": "q-frames",
+      "title": "Frames",
+      "ask": "Builds start from a frame (Breaker, Runner, Longshot, Tender), each with a signature move and a co-op role; two frames first (section 7)?",
+      "options": ["Yes", "Change", "No", "Later"],
+      "links": ["design/plans/2026-11-16-world-and-depth.md"],
+      "from": "claude (gdd-designer pass)", "added": "2026-11-16", "status": "open"
+    },
+    {
+      "id": "q-simple-loadout",
+      "title": "Simpler loadout",
+      "ask": "Four slots, three stats, one six-node tree per frame, weapon mods instead of +10% Mk upgrades, and drop wear and repair (section 7)?",
+      "options": ["Yes", "Change", "No", "Later"],
+      "links": ["design/plans/2026-11-16-world-and-depth.md"],
+      "from": "claude (gdd-designer pass)", "added": "2026-11-16", "status": "answered",
+      "answer": "Change (kr0, 2026-11-16, sub-20261116014841-427): \"Show me a tree I explore with these\". Built as ASSET-064, a clickable loadout tree mockup (live page https://claude.ai/artifact/BVsWehHaFhTnjQB9xuMuhv); mark it there."
+    },
+    {
+      "id": "q-first-light",
+      "title": "First Light prologue",
+      "ask": "Today's level 1 becomes a one-time prologue that opens the garage hub and the city map; a death never sends you back to it (section 4)?",
+      "options": ["Yes", "Change", "No", "Later"],
+      "links": ["design/plans/2026-11-16-world-and-depth.md"],
+      "from": "claude (gdd-designer pass)", "added": "2026-11-16", "status": "open"
     }
   ]
 }

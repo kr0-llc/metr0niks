@@ -12,6 +12,8 @@ For the thread that owns `EnemyView*`, `TripoKit`, `TripoRig` and `RaidBoss.cs`.
 | `juggernaut-small-arm.glb` | Left arm, one piece | Child of the torso, left shoulder |
 | `juggernaut-thigh.glb` | Thigh | Child of the torso; mirror on X for the left leg |
 | `juggernaut-shin.glb` | Shin and foot | Child of the thigh; mirror on X for the left leg |
+| `juggernaut-shin-short.glb` | M1 (2026-11-16): the r9 shin, shank squashed to 0.70, 0.41 torso units ball to sole instead of 0.52 | Same mount as the shin; ball centre from `rig.json` `shin-short`. Optional swap |
+| `juggernaut-torso-headless.glb` + `juggernaut-head.glb` | M2 (2026-11-16): the torso with the head cut out at the collar, and the head as a 9th part | Head is a child of the torso, pivot `rig.json` `head.joints.neck`. Use these two OR `juggernaut-torso.glb`, never both |
 
 Each Tripo part comes out about 1 unit long. Load through glTF so the scene node transform is applied.
 
@@ -80,3 +82,22 @@ Shares of total height (top of torso to the lowest sole, 1.72 torso units). The 
 | Lean 35°, mouth, bend 40°, forearm as built | touches (-0.5%) |
 
 Leaning about the hips barely lowers the shoulder, so the lean alone never reaches the ground. A three-point knuckle lope needs a crouch of 30 to 40 degrees at hip and knee, plus either a 10% longer super forearm in the rig or the deeper crouch. Both are rig changes, not redraws. The small arm already ends in an open hand: use it to grab drones out of the air. Its tip sits 33 to 39% up, so it is a grabbing arm, not a walking arm.
+
+## M1 and M2 for the gorilla read (2026-11-16, 0 CU)
+
+Asked by the polish thread from `feedback/synthetic/tech-artist/2026-11-16-gorilla-read-review.md` (MESH). Both are new files beside the old ones, so they can be reverted with a file name, because kr0 has not yet said whether a 50 degree lean past canon is OK. `fit/m1_m2_split.py` makes them from the r9 parts; `fit/preview_m1_m2.py <dir> <out.glb> [lean] [head_counter]` assembles the whole boss with them. Preview: `juggernaut-m1-m2-preview.jpg` (neutral front and side, then lean 50 with the head counter-pitched 30).
+
+- **M1 shorter shin.** `juggernaut-shin-short.glb`: the shank between the ankle (mesh y -0.20) and the underside of the knee ball (0.19) is squashed to 0.70. The foot is unchanged and the knee ball moves down rigidly, so the knee fit (ball 0.0532 in the thigh cup) is unchanged. The shin is now 0.407 torso units from ball to sole, down from 0.517 (the old README's target was 0.36; for that, use 0.55 in `m1_m2_split.py`, or the `_retired/pre-r9` shin). The boss stands at 1.61 torso heights, down from about 1.72. Mount: same `assembly.shin` and `shin_m` scale, ball_at and rotation; use the ball centre from `rig.json` `shin-short`. Re-fit the 2.5-mech height, and re-run the foot-slide budgets (the hip is lower).
+- **M2 head split.** `juggernaut-head.glb` (2,205 tris) and `juggernaut-torso-headless.glb` (13,045 tris), both in the torso's own frame (no extra scale or rotation). The cut follows Tripo's own mesh shells, so no triangle is sliced. Both openings have a dark cap, and the collar ring hides the cut. Mount the head as a child of the torso with its pivot at `head.joints.neck.center` [-0.008, 0.31, 0.042]. To keep the gaze level, counter-pitch it about +X by about 0.6 x lean, capped at 30 degrees (past that the head leaves the collar). The small inner-collar shells (under 60 tris) stay with the torso, so the head has no flaps; spot-check the torso's neck band in the Editor. Critic: `feedback/synthetic/critic/2026-11-16-asset-048-m1-m2.md` (M1 ship; M2 ship after these two fixes, both done).
+- **M3** (the back-hump torso redraw, about 350 CU) is not requested.
+
+## r11: hunched torso and r10 super arm (2026-11-16)
+
+For kr0's ASSET-048 fix mark ("The super arm looks like it is dangling instead of being held up by the body strong ... like Winston from overwatch") and the polish thread's M3. New files beside the old ones, so either can be undone by changing a file name:
+
+- `juggernaut-torso-hump.glb` (13,585 tris): a headless hunched torso with a shoulder hump above the head line, a short deep chest, the core and an open neck collar on the front, and shoulder cups high on the hump. Frame: front +Z, height 1 torso unit, centred. Sockets are in `rig.json` `torso-hump.joints` (shoulder cups r 0.068 at [±0.356, 0.118, 0.07]; hip cups r 0.06 at [±0.13, -0.415, 0.01]; neck collar seat [0, 0.2, 0.17] facing up and forward).
+- Head: the M2 `juggernaut-head.glb`, scaled 1.25, with its neck pivot at the collar seat plus [0, 0.06, 0.05]. It sits low under the hump.
+- `juggernaut-r10-super-upper-arm.glb` (7,697 tris): a short massive upper arm fused under the pad, with the ball on a gunmetal stem under the pad rim. Joints are in `super-upper-arm-r10`; the long axis is the pad's dome axis.
+- `assembly_r11` is the whole boss in rest pose with these parts and the M1 short shins (thigh 1.15, small arm 0.95). Preview: `art/drafts/ASSET-048/r11/juggernaut-r11-assembled-5-views.jpg` and `juggernaut-r11-assembled.glb`.
+- Critic (`feedback/synthetic/critic/2026-11-16-asset-048-r11-hump-assembly.md`): ship as a direction check. The hump is a clear gain. In rest pose the super arm still hangs straight, which the pose has to fix: lean, elbow bent, knuckles forward. Open: the super shoulder pad reads large, the hump back has no panels, and the legs are light under the mass.
+

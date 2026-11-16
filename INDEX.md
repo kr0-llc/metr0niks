@@ -169,6 +169,8 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [decisions/tdd-decisions.md](decisions/tdd-decisions.md) | Metr0niks TDD decision history |
 | [design/gdd-template.md](design/gdd-template.md) | GDD template |
 | [design/gdd.md](design/gdd.md) | Metr0niks GDD: the game (Hardlight) as it plays |
+| [design/plans/2026-11-16-campaign-spec.md](design/plans/2026-11-16-campaign-spec.md) | Campaign spec (proposed): First Light, garage, city map, ops, frames, trees, mods, economy; GDD-D123 to D127 |
+| [design/plans/2026-11-16-world-and-depth.md](design/plans/2026-11-16-world-and-depth.md) | World and depth pass: critique and proposal (city map, ops, frames, simpler loadout, First Light) |
 | [design/backlog.md](design/backlog.md) | Metr0niks design backlog: designed content not yet in the game |
 | [archive/gdd-2026-11-15.md](archive/gdd-2026-11-15.md) | Metr0niks GDD, archived 2026-11-15 (the last general-rules version, design units) |
 | [design/level-design.md](design/level-design.md) | Metr0niks level design: Overpass Sector 4 (five sectors) |
@@ -193,6 +195,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [feedback/synthetic/gdd-review-2026-10-25/prototype-reconciliation.md](feedback/synthetic/gdd-review-2026-10-25/prototype-reconciliation.md) | Metr0niks GDD review: reconciliation with the prototype |
 | [feedback/synthetic/gdd-review-2026-10-25/systems-designer.md](feedback/synthetic/gdd-review-2026-10-25/systems-designer.md) | Systems Designer — Round 1 |
 | [research/2026-11-13-hardlight-ui-review/README.md](research/2026-11-13-hardlight-ui-review/README.md) | Hardlight UI review round 2: every screen critiqued on the current build, fixes, and the ASSET-052..061 mockups (`mockups.html`) |
+| [research/2026-11-16-hardlight-code-review.md](research/2026-11-16-hardlight-code-review.md) | Hardlight code and architecture review (2026-11-16): prioritized findings, dead code, the `Separate()` grid, animation (all procedural today; hybrid clip plan), consolidation batches |
 | [research/2026-11-04-asset-packs.md](research/2026-11-04-asset-packs.md) | Asset packs for the final art direction: isometric packs, modular and rigged mech packs, generate vs buy, shortlist |
 | [research/2026-11-04-ink-shader-approach.md](research/2026-11-04-ink-shader-approach.md) | kr0's ink shader references: It's All Over recipe, Golus wide outlines, Jet Set Radio direction |
 | [research/2026-10-29-action-sprite-studio-runs.md](research/2026-10-29-action-sprite-studio-runs.md) | Action Sprite Studio: what the Tim-o runs were given, and how to run it better |

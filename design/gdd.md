@@ -31,13 +31,13 @@ The **Krew** is one of the renegade factions that fight back: like-minded libert
 
 - **Cast:** Dao Mandela, the fixer who runs the Krew's garage; Dz33, the Krew's hacker and the voice in the pilot's ear, who runs Netsight; Spooky J, the Krew's mechanic; and the player.
 - **What a raid is:** a strike on a State or megacorp district. The Krew tears the district down for scrap, then hacks its uplink node. The State answers with a Juggernaut. Once the Juggernaut falls and the Krew holds the ground round the node, the node goes Krew and the pilots are pulled out.
-- **Scrap** is the Krew's only wealth, the **garage** is a chop shop in the underbelly, and **Netsight** is how the Krew turns the State's grid against it.
+- **Scrap** is the Krew's only wealth, the **garage** is a garage in the underbelly, and **Netsight** is how the Krew turns the State's grid against it.
 
 The [lore bible](../lore/bible.md) is the source of truth for the fiction ([index](../lore/INDEX.md)). This GDD names lore entries by id (`place.the-city`, `faction.government`, `faction.crew`, `faction.megacorps`, `place.extraction-point`, `enemy.juggernaut`) and never retells them.
 
 ## Core loop
 
-- **Raid:** garage, drop in, clear four waves, get to the uplink terminal, activate it to bring in wave 5 and the Juggernaut, kill the Juggernaut, hold the zone while it charges, extract. Extracting banks the scrap you carry and opens the next level. Dying loses the raid's scrap and sends the climb back to level 1.
+- **Raid:** garage, drop in, clear four waves, get to the uplink terminal, activate it to bring in wave 5 and the Juggernaut, hold the zone while it charges and kill the Juggernaut, extract. Extracting banks the scrap you carry and opens the next level. Dying loses the raid's scrap and sends the climb back to level 1.
 - **Climb:** levels 1 to 5, each a new district draw with more and tougher enemies, its own contract, sector condition and twist. Extracting level 5 wins the climb.
 - **Garage:** between raids, spend banked scrap on parts, weapon upgrades, Netsight upgrades and repairs, and pick your Netsight hand.
 
@@ -75,7 +75,7 @@ After wave 4 the raid ends in three steps: **get to the uplink**, **activate it*
   - the **zone** grows out of the terminal from nothing to a 45 m radius over 9 s;
   - the sky turns from day to night over the next 45 s.
 - **Inside the zone:** a mech counts as inside while it is within the zone's radius and within 12 m above or below the floor, or in the air up to 24 m above it.
-- **Charge:** the zone charges from the moment of activation, from 0 to 100%, alongside the boss fight ([GDD-D112](../decisions/gdd-decisions.md)). With every living mech inside it fills in 90 s; with only some inside it fills at that share; with nobody inside it pauses and never drains. Only living mechs count, so a lone survivor charges at full speed. At 100% with the Juggernaut alive the HUD says "CHARGED, KILL THE BOSS" and holds; Extract opens only when the charge is 100% and the Juggernaut is dead. The charge trickle starts at the Juggernaut's death (one pressure source at a time): drones landing 70 to 110 m from the terminal every 8 s, one more per drop for every 20 s of charge, a walker with each drop from 30 s, at most 4 alive. The rest of wave 5 fights on.
+- **Charge:** the zone charges from the moment of activation, from 0 to 100%, alongside the boss fight. With every living mech inside it fills in 90 s; with only some inside it fills at that share; with nobody inside it pauses and never drains. Only living mechs count, so a lone survivor charges at full speed. At 100% with the Juggernaut alive the HUD says "CHARGED · KILL THE BOSS" and holds; Extract opens only when the charge is 100% and the Juggernaut is dead. The charge trickle starts at the Juggernaut's death (one pressure source at a time): drones landing 70 to 110 m from the terminal every 8 s, one more per drop for every 20 s since it fell, a walker with each drop from 30 s, at most 4 alive. The rest of wave 5 fights on.
 - **Trickle enemies** (approach and charge) are never marked, never drop in again near you, and pay half scrap, so waiting is deadlier, never richer.
 - **Extract:** at 100% with the Juggernaut dead an Extract prompt runs for 6 s. Any living pilot can press Enter to go at once; otherwise the team goes when it runs out. If anyone on the team extracts, the raid is a success for every pilot, down or not: each banks the scrap they carried and moves to the next level. Scrap cubes still on the floor and an untouched salvage crate are lost (the report says how many cubes were left). Leaving a raid early, including quitting the game mid-raid, counts as a death.
 
@@ -310,7 +310,7 @@ Every weapon (the light guns, the heavy weapons, the mortar and the flash-vent) 
 
 ## Garage
 
-The garage is the only place your build changes: the Krew's chop shop, one bay, your mech standing large with the selected part on it before you buy.
+The garage is the only place your build changes: the Krew's garage, one bay, your mech standing large with the selected part on it before you buy.
 
 - **Parts:** six slot tabs, a short part list (owned, or the price), three stat bars (Armour, Speed, Heat) showing the change, and Power and Weight chips when the part changes them. One button says what it does: FIT, BUY 79, NEED 30 MORE, FITTED. Upgrade and repair sit under it.
 - Buying pays the full price from banked scrap; swapping back to an owned part is free; nothing is sold back. Core and Shoulder can be left empty.

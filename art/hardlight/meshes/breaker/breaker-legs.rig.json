@@ -1,5 +1,5 @@
 {
- "_how": "ASSET-051 (2026-11-13). Breaker thigh and shin, canon pink-slate, ball and socket: the thigh has the hip ball on top and the knee cup at the bottom, the shin has the knee ball on top. joints are measured from each glb (trimesh scene frame: load with to_geometry so the glb node transform applies; +Y up). The parts' front (pink panel, toes) faces -X in that frame: yaw both by +90 degrees about Y to face +Z (already in assembly.rotation). assembly: the straight leg in torso units (Breaker torso mesh height = 1, as in the v2 README estimate): scale multiplies the part, ball_at is the ball centre with the hip ball at the origin, rotation is a quaternion xyzw about the ball centre. Mirror on X for the left leg. Pivot each part at its ball centre. The torso has no hip cup (flat pelvis plate): put the hip ball centre where the old thigh's hip pivot was.",
+ "_how": "ASSET-051 (2026-11-13). Breaker thigh and shin, canon pink-slate, ball and socket: the thigh has the hip ball on top and the knee cup at the bottom, the shin has the knee ball on top. joints are measured from each glb (trimesh scene frame: load with to_geometry so the glb node transform applies; +Y up). The parts' front (pink panel, toes) faces -X in that frame: yaw both by +90 degrees about Y to face +Z (already in assembly.rotation). assembly: the straight leg in torso units (Breaker torso mesh height = 1, as in the v2 README estimate): scale multiplies the part, ball_at is the ball centre with the hip ball at the origin, rotation is a quaternion xyzw about the ball centre. Mirror on X for the left leg. Pivot each part at its ball centre. The torso has no hip cup (flat pelvis plate): breaker-pelvis (r3) carries the two hip cups; see its own _how.",
  "breaker-thigh": {
   "joints": {
    "ball": {
@@ -87,5 +87,64 @@
   },
   "hip_ball_r": 0.0665
  },
- "limits": "Critic: knee watch (ball 23% wider than the cup and slightly off centre; the cup opens to the outer side). Test a 0-90 degree knee bend for collisions; keep the bend inside what clears."
+ "limits": "Critic: knee watch (ball 23% wider than the cup and slightly off centre; the cup opens to the outer side). Test a 0-90 degree knee bend for collisions; keep the bend inside what clears.",
+ "breaker-pelvis": {
+  "_how": "ASSET-051 r3 (2026-11-16). Pelvis with two hip cups, between the torso's flat pelvis plate and the thigh hip balls. Cups measured in the glb's raw frame (load with to_geometry). Build frame: lateral axis = right cup minus left cup (Y zeroed), front = lateral x up (+Z, the pink plate side), centre between the cups, scale 1.35 in torso units; its top sits 0.03 into the torso's underside at the torso pivot's depth. In that frame the hip ball centres sit at [-0.236,-0.23,-0.016] and [0.236,-0.23,-0.016]. assemble-preview.py builds it.",
+  "joints": {
+   "cupR": {
+    "seat": [
+     0.159,
+     -0.045,
+     0.077
+    ],
+    "axis": [
+     0.91,
+     -0.05,
+     0.4
+    ],
+    "r": 0.048
+   },
+   "cupL": {
+    "seat": [
+     -0.17,
+     -0.042,
+     -0.042
+    ],
+    "axis": [
+     -0.94,
+     0,
+     -0.33
+    ],
+    "r": 0.048
+   }
+  },
+  "assembly": {
+   "scale": 1.35,
+   "top_into_torso": 0.05,
+   "hip_balls": [
+    [
+     -0.283,
+     -0.213,
+     -0.016
+    ],
+    [
+     0.284,
+     -0.209,
+     -0.016
+    ]
+   ],
+   "width_scale": 1.2,
+   "leg_girth_scale": 1.18,
+   "_note": "Critic 2026-11-16: legs were thinner than canon (span ~55% of torso width vs ~77%) and the pelvis narrow; preview widens the pelvis 1.2 on X and the thigh and shin 1.18 on X and Z."
+  },
+  "tris": 6218,
+  "ref_asset": "asset_RJ42FN57oQupEo76UkRgbEc4",
+  "mesh_asset": "asset_cP6uc1XfgKG6YCgjD8857Xjj"
+ },
+ "centreline": {
+  "_how": "kr0 fix mark 2026-11-16 (sub-20261116014841-427): 'fix the alignment with the centerline. The parts are askew like the torso and hips and legs.' Measured: the torso mesh is 5 degrees off its own mirror plane, and the rig's leg rotation left the feet splayed 41 degrees out. Fix: yaw the torso +5 degrees about Y (after its -90 base yaw) and yaw each whole leg (thigh and shin) -41 degrees about the vertical through its hip ball before mirroring for the left leg. The pelvis was already symmetric (0 degrees).",
+  "torso_yaw_deg": 5,
+  "leg_yaw_deg": -41,
+  "pelvis_yaw_deg": 0
+ }
 }
