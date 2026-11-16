@@ -109,11 +109,13 @@ namespace Hardlight.Gen
         }
 
         // The mech walk with the profile's numbers: RaidGen.Walkable with the clearance, half footprint and drop as arguments
-        // (the Foundry's service tunnel is 10 m clear, under RaidGen.Clear's 11). Returns the reached cells, indexed like the grid.
-        public static bool[] Walk(VoxelGrid g, int[] from, int clearM, int footM, int maxDropM)
+        // (the Foundry walks with RaidGen.Clear, 11 m, what the nav bakes, and a 7 m footprint for the 6 m mech). Returns the reached cells, indexed like the grid.
+        // Pass a buffer (any earlier result for a grid of the same size) to reuse it: it is cleared, not reallocated (28 M cells).
+        public static bool[] Walk(VoxelGrid g, int[] from, int clearM, int footM, int maxDropM, bool[] seen = null)
         {
             int v = (int)g.VoxPerM, clear = clearM * v, foot = footM * v, maxDrop = maxDropM * v;
-            var seen = new bool[g.W * g.H * g.D];
+            if (seen == null || seen.Length != g.W * g.H * g.D) seen = new bool[g.W * g.H * g.D];
+            else Array.Clear(seen, 0, seen.Length);
             bool Stand(int x, int y, int z)
             {
                 if (g.Get(x, y - 1, z) == 0) return false;
@@ -302,9 +304,10 @@ namespace Hardlight.Gen
                 Box(p.PumpHouse, 0, p.PumpH, Ink.Stone);
                 AddMark(FoundryMarkKind.Support, p.PumpHouse.CX, 0, p.PumpHouse.CZ, 2);
                 int tl = p.TunnelPortal[0] - a3.X1;
-                Box(a3.X1, 0, tz0 - wt, tl, wh, wt, Ink.Stone);
-                Box(a3.X1, 0, tz1, tl, wh, wt, Ink.Stone);
-                Box(a3.X1, p.TunnelClear, tz0 - wt, tl, wh - p.TunnelClear, p.TunnelW + 2 * wt, Ink.Slate);
+                int th = p.TunnelClear + p.TunnelRoofT;   // the tunnel's walls carry its roof slab: TunnelClear of air (the streets' headroom), then the slab
+                Box(a3.X1, 0, tz0 - wt, tl, th, wt, Ink.Stone);
+                Box(a3.X1, 0, tz1, tl, th, wt, Ink.Stone);
+                Box(a3.X1, p.TunnelClear, tz0 - wt, tl, p.TunnelRoofT, p.TunnelW + 2 * wt, Ink.Slate);
                 for (int i = 0; i < p.TowerX.Length; i++)
                     for (int k = 0; k < p.TowerZ.Length; k++)
                     {

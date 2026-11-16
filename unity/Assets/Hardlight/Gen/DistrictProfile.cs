@@ -103,7 +103,7 @@ namespace Hardlight.Gen
 
         // the cooling towers (site 3): a walled pump-house compound, a covered service tunnel east, four towers, a pipe rack
         public Rect2 PumpHouse; public int PumpH;
-        public int[] TunnelPortal; public int TunnelW, TunnelClear, TunnelLenLo, TunnelLenHi;
+        public int[] TunnelPortal; public int TunnelW, TunnelClear, TunnelRoofT, TunnelLenLo, TunnelLenHi;   // TunnelClear >= WalkClear (the nav bakes 11 m)
         public int[] TowerX, TowerZ; public int TowerDLo, TowerDHi, TowerHLo, TowerHHi;
         public Rect2 PipeRack; public int RackTop;        // from the fallen chimney's tip to the compound wall
         public Rect2[] Pipes; public int PipeH;
@@ -200,7 +200,7 @@ namespace Hardlight.Gen
             Site2Steps = new[] { new[] { 60, 312, 68, 320, 8 }, new[] { 60, 306, 68, 312, 4 } },
 
             PumpHouse = new Rect2(242, 368, 266, 388), PumpH = 12,
-            TunnelPortal = new[] { 345, 395 }, TunnelW = 16, TunnelClear = 10, TunnelLenLo = 30, TunnelLenHi = 60,
+            TunnelPortal = new[] { 345, 395 }, TunnelW = 16, TunnelClear = 12, TunnelRoofT = 2, TunnelLenLo = 30, TunnelLenHi = 60,
             TowerX = new[] { 218, 322 }, TowerZ = new[] { 350, 440 }, TowerDLo = 32, TowerDHi = 34, TowerHLo = 40, TowerHHi = 55,
             PipeRack = new Rect2(196, 368, 240, 376), RackTop = 8,
             Pipes = new[] { new Rect2(199, 326, 343, 330), new Rect2(199, 459, 343, 463) }, PipeH = 4,
@@ -227,7 +227,7 @@ namespace Hardlight.Gen
             FreightCar = new Rect2(430, 158, 494, 162), FreightH = 5, FreightPct = 50,
             BollardStep = 12,
 
-            WalkClear = 10, WalkFoot = 3, MaxDrop = 6, RoofClimb = 4, RoofGap = 6,
+            WalkClear = RaidGen.Clear, WalkFoot = 3, MaxDrop = 6, RoofClimb = 4, RoofGap = 6,
         };
 
         // Strike sites at an alert (D129: 3, or StrikeSitesHigh at alert StrikeHighAlert and up).
