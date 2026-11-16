@@ -1016,7 +1016,7 @@ namespace Hardlight.Runtime
             DropElite = "DROP THE ELITE", ThenHold = "THEN HOLD THE ZONE", HoldZone = "HOLD THE ZONE", Ready = Ui.PlayerWords.UplinkCaps + " READY",
             ExtractEnter = "EXTRACT ▸ ENTER", Ahead = "▲ ";
         /// GDD-D112 (main): the zone charges alongside the boss and holds at 100% until it dies; the beat then says so.
-        public const string ChargedText = "CHARGED · KILL THE BOSS", ChargedElite = "CHARGED · KILL THE ELITE";
+        public const string ChargedText = "CHARGED · DROP IT", ChargedElite = ChargedText;   // main's "CHARGED · KILL THE BOSS" without BOSS (one boss name, GDD-D115; the JUGGERNAUT bar sits under it) and short enough for the co-op top line
 
         /// The beat goes to the top line (the wave line's place) while the boss is up, so the boss bar keeps its home under it.
         public static bool OnTop(Raid r) => r.Phase == ExtractPhase.Boss && !r.Choosing;
@@ -1029,7 +1029,7 @@ namespace Hardlight.Runtime
         }
 
         /// The boss beat with the zone's charge (GDD-D112: it charges during the fight): DROP THE JUGGERNAUT, then DROP THE JUGGERNAUT · n% once
-        /// the charge shows a whole percent, CHARGED · KILL THE BOSS (or THE ELITE) when it is full and the boss still lives. One line: the top line.
+        /// the charge shows a whole percent, CHARGED · DROP IT when it is full and the boss still lives. One line: the top line.
         public static string BossBeat(Raid r)
         {
             bool elite = BossStrip(r) == DropElite;

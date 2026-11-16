@@ -121,9 +121,9 @@ namespace Hardlight.Tests
             Assert.AreEqual("THEN HOLD THE ZONE", ExtractHud.Sub(r, r.Mechs[0]));
         }
 
-        // GDD-D112: at 100% with the boss alive the charge holds; the beat says so (main's CHARGED · KILL THE BOSS).
+        // GDD-D112: at 100% with the boss alive the charge holds; the beat says so (main's CHARGED · KILL THE BOSS, in the one boss name).
         [Test]
-        public void AtFullChargeWithTheBossAlive_TheBeatSaysChargedKillTheBoss()
+        public void AtFullChargeWithTheBossAlive_TheBeatHoldsAt100()
         {
             var r = Growing(10); r.Charge = 1f;
             Assert.IsTrue(r.ChargedHold);
@@ -131,6 +131,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(ExtractHud.ChargedText, HudText.TopLine(r, HudText.Left(r)));
             Assert.IsNull(ExtractHud.Sub(r, r.Mechs[0]), "the beat alone");
             Assert.AreEqual(ExtractHud.ChargedText, NetsightView.ExtractLabel(r, r.Mechs[0]));
+            foreach (var e in r.Enemies) if (e.Kind == EnemyKind.Boss) e.Alive = false;   // the Juggernaut is down, an Elite alone left
             r.ChargeBossId = 77; Assert.AreEqual(ExtractHud.ChargedElite, ExtractHud.Strip(r, r.Mechs[0]), "an Elite alone holds it");
         }
 
