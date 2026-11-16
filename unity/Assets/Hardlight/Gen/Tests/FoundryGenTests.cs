@@ -63,15 +63,17 @@ namespace Hardlight.Gen.Tests
         // road), the stop plazas, the scale house and plate store gantry, the pod pads and cache paint, the flank shed, branch B's sniper
         // gantries and the moved east halls change the voxels and the layout stream (shed and gantry draws); the mission digest now
         // covers the stops, arcs, barricade, train, crane, lift and ambush pockets.
-        [TestCase(4, "b3be50de995e61b8")]
-        [TestCase(42, "237a28a9f2db1ab5")]
+        // Re-recorded 2026-11-16 (convoy route review round 1): B's pod pad moved off the truck lane (paint moves voxels; draws unchanged);
+        // ambush pockets 20 m out, preferring cover, with a cover flag in the digest.
+        [TestCase(4, "84b7f6b280ca0578")]
+        [TestCase(42, "f473ce7dda46be75")]
         public void MatchesTheRecordedHash(int seed, string hash) =>
             Assert.AreEqual(hash, FoundryGen.Generate(seed).Level.Grid.Hash().ToString("x16"));
 
         // The layout stream's draw count and a digest of the mission layout (site rects, guard posts, the Convoy's stops and pockets), so a
         // change to either stream shows here even when the voxels come out alike. Recorded with the grid pins above.
-        [TestCase(4, 100, "7ee27d0f0087926f")]
-        [TestCase(42, 100, "2e44593947d8e2b3")]
+        [TestCase(4, 100, "20e6efbe989deb5c")]
+        [TestCase(42, 100, "c11181d7d8e560c3")]
         public void MatchesTheRecordedDrawsAndSites(int seed, int draws, string sites)
         {
             var f = FoundryGen.Generate(seed);
@@ -137,6 +139,8 @@ namespace Hardlight.Gen.Tests
             Assert.AreEqual((24, 7, 8, 16), (p.FilletR, p.Fillets, p.TruckLaneW, p.ConvoyLaneW));
             Assert.AreEqual((40, 30, 45, 160), (p.StopMinGap, p.ControlLo, p.ControlHi, p.ControlWalkPct));
             Assert.AreEqual((143, 30, 64, 64), (p.BarricadeAt, p.BarricadeClear, p.TrainLen, p.ShuntClear));
+            Assert.AreEqual((20, 60, 6, 4), (p.AmbushOffLo, p.AmbushOffHi, p.AmbushCoverR, p.AmbushCoverH));
+            Assert.AreEqual((5, 1, 2), (p.CanyonHalls, p.EastHallsLo, p.EastHallsHi));
             Assert.AreEqual(8, p.MissionTries);
             Assert.AreEqual((55, 63), (p.ExtractR, p.ExtractR + p.DiscMargin));
             Assert.AreEqual((14, 60, 12), (p.DeckY, p.ChimneyH, p.Headroom));
@@ -580,7 +584,8 @@ namespace Hardlight.Gen.Tests
         }
 
         // Every leg (stop to stop on A, and B's fork leg) has an ambush pocket on each side of the lane: free floor for a mech, off the
-        // lane band and every plaza, AmbushOffLo..AmbushOffHi from the leg's lane.
+        // lane band and every plaza, AmbushOffLo..AmbushOffHi from the leg's lane; a covered spot (a wall or hall beside it) wins
+        // over an open one when the scan finds one; most pockets have cover.
         [Test]
         public void EveryLegHasAmbushPocketsOnBothSides()
         {
@@ -592,6 +597,7 @@ namespace Hardlight.Gen.Tests
                     var mine = Array.FindAll(m.Ambush, a => a[0] == leg);
                     Assert.AreEqual(2, mine.Length, $"seed {seed}: leg {leg} pockets");
                     Assert.AreNotEqual(mine[0][1], mine[1][1], $"seed {seed}: leg {leg} pockets on one side");
+                    foreach (var a in mine) Assert.AreEqual(a[5] == 1, MissionSites.Covered(g, p, a[2], a[4]), $"seed {seed}: leg {leg} pocket {a[2]},{a[4]} cover flag");
                     foreach (var a in mine)
                     {
                         Assert.IsTrue(FoundryGen.FreeSquare(g, a[2], a[4], p.WalkFoot, p.WalkClear), $"seed {seed}: leg {leg} pocket {a[2]},{a[4]} standable");
@@ -603,6 +609,7 @@ namespace Hardlight.Gen.Tests
                     }
                 }
                 Assert.AreEqual(2 * legs, m.Marks.FindAll(k => k.Kind == FoundryMarkKind.Ambush).Count, $"seed {seed}: Ambush marks");
+                Assert.GreaterOrEqual(Array.FindAll(m.Ambush, a => a[5] == 1).Length * 2, m.Ambush.Length, $"seed {seed}: at least half the pockets have cover");
             }
         }
 
@@ -617,6 +624,17 @@ namespace Hardlight.Gen.Tests
                 var west = p.Streets[3].Area; var pad = p.PodPadB;
                 Assert.IsTrue(west.Contains(pad.X0, pad.Z0) && west.Contains(pad.X1 - 1, pad.Z1 - 1), "B's pod pad on the west road");
                 Assert.AreEqual((8, 8), (pad.W, pad.D));
+                Assert.Less(Math.Abs(pad.CX - 130) + Math.Abs(pad.CZ - 210), 16, "B's pod pad near (130,210)");
+                // pods and props off the 8 m truck lane of both branches (review 2026-11-16), like F4's fixtures
+                int th = p.TruckLaneW / 2;
+                var props = new List<(string, Rect2)> { ("B pod pad", pad), ("refuel pod pad", p.PodPad), ("cache", p.Cache), ("scale house", p.ScaleHouse) };
+                foreach (var l in p.GantryLegs) props.Add(("gantry leg", new Rect2(l[0], l[1], l[0] + p.GantryLeg, l[1] + p.GantryLeg)));
+                foreach (var pc in f.BranchPerches) props.Add(("B perch", new Rect2(pc[0] - p.PerchDeck / 2, pc[2] - p.PerchDeck / 2, pc[0] + p.PerchDeck / 2, pc[2] + p.PerchDeck / 2)));
+                foreach (var s in LaneSamples(p))
+                {
+                    var cell = new Rect2(s[0] - th, s[1] - th, s[0] + th, s[1] + th);
+                    foreach (var (nm, r) in props) if (cell.Overlaps(r)) Assert.Fail($"seed {seed}: {nm} {r} on the truck lane at {s[0]},{s[1]}");
+                }
                 Assert.AreEqual(2, m.Marks.FindAll(k => k.Kind == FoundryMarkKind.PodPad).Count, $"seed {seed}: pod pads");
                 Assert.GreaterOrEqual(f.BranchPerches.Count, 2, $"seed {seed}: B sniper spots");
                 int laneX = p.ConvoyBranchB[1][0];
@@ -1032,6 +1050,7 @@ namespace Hardlight.Gen.Tests
                 var p = f.Profile; int seed = f.Level.Seed, half = p.TruckLaneW / 2 + p.LaneMargin;
                 var foot = new List<(string, Rect2)> { ("chimney", f.ChimneyFall), ("pump house", p.PumpHouse) };
                 foreach (var h in f.Halls) foot.Add(("hall", h));
+                foot.Add(("shed", f.Shed));
                 foreach (var pc in f.BranchPerches) foot.Add(("B perch", new Rect2(pc[0] - p.PerchDeck / 2, pc[2] - p.PerchDeck / 2, pc[0] + p.PerchDeck / 2, pc[2] + p.PerchDeck / 2)));
                 foreach (var pc in f.Perches) foot.Add(("perch", new Rect2(pc[0] - p.PerchDeck / 2, pc[2] - p.PerchDeck / 2, pc[0] + p.PerchDeck / 2, pc[2] + p.PerchDeck / 2)));
                 foreach (var mk in f.Marks)
@@ -1068,24 +1087,32 @@ namespace Hardlight.Gen.Tests
 
         // ---- buildings and mission layout
 
-        // Seven to nine foundry halls (the flank shed counted), HallMargin off every street and the rail band, on no plaza (a hall may
-        // border one: the plate store is a loading bay), canyons >= CanyonLo between.
+        // CanyonHalls foundry halls in the canyon rows, EastHallsLo..EastHallsHi east of the spine, and the flank shed apart (review
+        // 2026-11-16: the shed is not a hall); all HallMargin off every street and the rail band, on no plaza (a hall may border one: the
+        // plate store is a loading bay), canyons >= CanyonLo between.
         [Test]
-        public void TheCanyonsHoldSevenToNineHallsOffTheStreets()
+        public void TheCanyonsHoldFiveHallsTheEastOneOrTwoAndTheShed()
         {
             foreach (var f in All())
             {
                 var p = f.Profile; int seed = f.Level.Seed;
-                Assert.That(f.Halls.Count, Is.InRange(p.HallLo, p.HallHi), $"seed {seed}: halls");
+                int canyon = f.Halls.FindAll(h => p.CanyonArea.Contains(h.X0, h.Z0)).Count, east = f.Halls.FindAll(h => Array.IndexOf(p.EastHalls, h) >= 0).Count;
+                Assert.AreEqual(p.CanyonHalls, canyon, $"seed {seed}: canyon halls");
+                Assert.That(east, Is.InRange(p.EastHallsLo, p.EastHallsHi), $"seed {seed}: east halls");
+                Assert.AreEqual(canyon + east, f.Halls.Count, $"seed {seed}: no other halls");
+                Assert.IsFalse(f.Halls.Contains(f.Shed), $"seed {seed}: the shed is not a hall");
+                Assert.IsTrue(p.ShedArea.Contains(f.Shed.X0, f.Shed.Z0) && f.Shed.W == p.ShedArea.W, $"seed {seed}: the flank shed stands");
+                Assert.That(f.Shed.D, Is.InRange(p.ShedDLo, p.ShedDHi), $"seed {seed}: shed depth");
                 var keep = new List<Rect2>(FoundryGen.RailBand(p));
                 foreach (var s in p.Streets) keep.Add(s.Area);
-                for (int i = 0; i < f.Halls.Count; i++)
+                var all = new List<Rect2>(f.Halls) { f.Shed };
+                for (int i = 0; i < all.Count; i++)
                 {
-                    var h = f.Halls[i];
+                    var h = all[i];
                     foreach (var k in keep) Assert.IsFalse(h.Grow(p.HallMargin).Overlaps(k), $"seed {seed}: hall {h} within {p.HallMargin} m of {k}");
                     foreach (var k in p.StopPlaza) Assert.IsFalse(h.Overlaps(k), $"seed {seed}: hall {h} on the plaza {k}");
-                    for (int j = i + 1; j < f.Halls.Count; j++)
-                        Assert.GreaterOrEqual(h.GapSq(f.Halls[j]), (long)p.CanyonLo * p.CanyonLo, $"seed {seed}: canyon between {h} and {f.Halls[j]}");
+                    for (int j = i + 1; j < all.Count; j++)
+                        Assert.GreaterOrEqual(h.GapSq(all[j]), (long)p.CanyonLo * p.CanyonLo, $"seed {seed}: canyon between {h} and {all[j]}");
                 }
             }
         }
@@ -1139,7 +1166,7 @@ namespace Hardlight.Gen.Tests
             }
         }
 
-        // The canyons change between raids: the second east hall comes and goes, so the count spans 7 to 9.
+        // The canyons change between raids: the second east hall comes and goes.
         [Test]
         public void TheHallCountVariesBetweenSeeds()
         {

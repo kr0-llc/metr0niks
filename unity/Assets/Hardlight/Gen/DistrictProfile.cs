@@ -96,6 +96,9 @@ namespace Hardlight.Gen
         public int[][] LiftPocketAt; public int[] LiftRoofFrom;        // the plate store's lift pockets on the ground, and where a scan south finds a hall roof
         public int PocketLo, PocketHi, PocketSpreadDeg, RoofMinY, RoofScan;
         public int AmbushOffLo, AmbushOffHi, AmbushShift;              // ambush pockets beside each leg: off the centreline, along it
+        public int AmbushOffStep, AmbushShiftStep;                     // the scan's steps out from the lane and along it
+        public int AmbushCoverR, AmbushCoverH;                         // a pocket has cover with a wall or hall AmbushCoverH tall within AmbushCoverR of its footprint
+        public int RoofLevelHalf, RoofEdgeIn;                          // a roof pocket's level square (half side); a roof-edge mark this far in from the edge
         public int[][] BPerchAt; public int BPerchYLo, BPerchYHi;      // branch B's sniper gantries over the west road
         public int RoofEdgeR;                                          // branch A's roof edges within this of the canyon street's lane
         public Rect2 ShedArea; public int ShedDLo, ShedDHi, ShedHLo, ShedHHi;   // the flank shed (x fixed, z drawn) west of the canyon street
@@ -137,7 +140,7 @@ namespace Hardlight.Gen
         public int VentCount, VentR;
 
         // ---- buildings
-        public Rect2 CanyonArea; public int HallWLo, HallWHi, HallDLo, HallDHi, HallHLo, HallHHi, CanyonLo, CanyonHi, HallMargin, HallLo, HallHi;
+        public Rect2 CanyonArea; public int HallWLo, HallWHi, HallDLo, HallDHi, HallHLo, HallHHi, CanyonLo, CanyonHi, HallMargin, CanyonHalls, EastHallsLo, EastHallsHi, HallBandY;   // section 12 (review 2026-11-16): five canyon halls, one or two east halls, and the flank shed apart
         public Rect2[] EastHalls; public int HallExtraPct;   // the first east hall always, the second at HallExtraPct
         public int ToothH, ToothD, ToothPitch;               // the sawtooth roof
         public int TowerWaistPct, TowerWaistIn;              // a cooling tower narrows by TowerWaistIn above TowerWaistPct of its height
@@ -230,14 +233,15 @@ namespace Hardlight.Gen
             TrainAt = new[] { 350, 66 }, TrainLen = 64, ShuntClear = 64,
             // the plate store's legs: section 12 puts the north pair at z 325, the plaza's edge; drawn at 323 so all four stand in the plaza
             GantryLegs = new[] { new[] { 246, 285 }, new[] { 274, 285 }, new[] { 246, 323 }, new[] { 274, 323 } }, GantryLeg = 2, GantryDeckT = 2,
-            Cache = new Rect2(377, 337, 383, 343), PodPad = new Rect2(368, 331, 376, 339), PodPadB = new Rect2(126, 206, 134, 214),
+            Cache = new Rect2(377, 337, 383, 343), PodPad = new Rect2(368, 331, 376, 339), PodPadB = new Rect2(134, 206, 142, 214),   // beside B's truck lane (x 126-134) on the west road
             ValveAt = new[] { new[] { 432, 210 }, new[] { 432, 230 }, new[] { 432, 250 } }, SpillCrust = new Rect2(412, 218, 420, 242),
             // the architect's barricade (2026-11-16): on the avenue at x 388, past the spine corner's fillet (x 392) and 30 m clear of the
             // spur band (x 358); 143 m of route after the rail crossing's truck spot (the build plan's 150 put it at x 381, 23 m from the band)
             BarricadeStop = 3, BarricadeAt = 143, BarricadeClear = 30,
             LiftPocketAt = new[] { new[] { 244, 345 }, new[] { 300, 348 } }, LiftRoofFrom = new[] { 306, 284 },
             PocketLo = 40, PocketHi = 70, PocketSpreadDeg = 60, RoofMinY = 20, RoofScan = 24,
-            AmbushOffLo = 14, AmbushOffHi = 60, AmbushShift = 24,
+            AmbushOffLo = 20, AmbushOffHi = 60, AmbushShift = 24, AmbushOffStep = 2, AmbushShiftStep = 4, AmbushCoverR = 6, AmbushCoverH = 4,
+            RoofLevelHalf = 1, RoofEdgeIn = 2,
             BPerchAt = new[] { new[] { 102, 180 }, new[] { 102, 260 } }, BPerchYLo = 20, BPerchYHi = 28,
             RoofEdgeR = 30,
             ShedArea = new Rect2(150, 140, 180, 285), ShedDLo = 48, ShedDHi = 72, ShedHLo = 24, ShedHHi = 28,
@@ -278,7 +282,7 @@ namespace Hardlight.Gen
 
             CanyonArea = new Rect2(220, 140, 396, 285),   // east of the canyon street (x 212 + HallMargin); the flank shed takes its west flank
             HallWLo = 40, HallWHi = 43, HallDLo = 48, HallDHi = 56, HallHLo = 24, HallHHi = 32, CanyonLo = 24, CanyonHi = 25, HallMargin = 8,
-            HallLo = 7, HallHi = 9,
+            CanyonHalls = 5, EastHallsLo = 1, EastHallsHi = 2, HallBandY = 3,
             // east halls north of the quay apron street, clear of the quay gate's plaza and 10 m off the perch gantries (section 12 has the
             // second at z 208-256; 256 would stand under the perch at (545,262))
             EastHalls = new[] { new Rect2(444, 206, 490, 250), new Rect2(520, 204, 576, 248) }, HallExtraPct = 50,

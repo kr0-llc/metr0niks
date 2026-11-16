@@ -48,7 +48,7 @@ namespace Hardlight.Gen
         public int[][] Valves;              // the slag spill's three valve posts
         public int[] CraneHook;             // the furnace gate's ladle crane hook (x, deck y, z)
         public int[][] LiftPockets;         // the plate store's lift spawn pockets (x, y, z): two on the ground, one on a hall roof
-        public int[][] Ambush;              // ambush pockets: leg, side (+1 left of travel, -1 right), x, y, z; legs 0..8 on A, 9 is B's fork leg
+        public int[][] Ambush;              // ambush pockets: leg, side (+1 left of travel, -1 right), x, y, z, cover (1: a wall or hall beside it); legs 0..8 on A, 9 is B's fork leg
         public int[] Depot, Dock, Pickup;   // Pickup: the Strike's way out off the run's east end
         public Rect2[] Reserve;             // the uplink raid's key spots no mission spot may take: insertion pad, slag yard disc, yard apron
         public int Tries;                   // site redraws taken in all
@@ -223,17 +223,21 @@ namespace Hardlight.Gen
                 int lx = -mid[3], lz = mid[2];                                   // left of travel
                 foreach (int side in new[] { 1, -1 })
                 {
-                    int[] hit = null;
-                    for (int s = 0; s <= p.AmbushShift && hit == null; s += p.PostScanStep)
+                    // the first free cell in scan order, unless a later one has cover (a wall or hall beside it): then the first covered
+                    int[] hit = null, open = null;
+                    for (int s = 0; s <= p.AmbushShift && hit == null; s += p.AmbushShiftStep)
                         foreach (int sh in s == 0 ? new[] { 0 } : new[] { s, -s })
                         {
-                            for (int o = p.AmbushOffLo; o <= p.AmbushOffHi && hit == null; o += 2)
+                            for (int o = p.AmbushOffLo; o <= p.AmbushOffHi && hit == null; o += p.AmbushOffStep)
                             {
                                 int x = mid[0] + mid[2] * sh + side * lx * o, z = mid[1] + mid[3] * sh + side * lz * o;
-                                if (OffLane(x, z) && !InPlaza(x, z) && FoundryGen.FreeSquare(g, x, z, p.WalkFoot, p.WalkClear)) hit = new[] { leg, side, x, 0, z };
+                                if (!OffLane(x, z) || InPlaza(x, z) || !FoundryGen.FreeSquare(g, x, z, p.WalkFoot, p.WalkClear)) continue;
+                                if (Covered(g, p, x, z)) hit = new[] { leg, side, x, 0, z, 1 };
+                                else if (open == null) open = new[] { leg, side, x, 0, z, 0 };
                             }
                             if (hit != null) break;
                         }
+                    hit = hit ?? open;
                     if (hit == null) continue;
                     amb.Add(hit);
                     m.Marks.Add(new FoundryMark(FoundryMarkKind.Ambush, hit[2], 0, hit[4], leg));
@@ -242,7 +246,17 @@ namespace Hardlight.Gen
             m.Ambush = amb.ToArray();
         }
 
-        // A standable roof south of (x, zFrom): the first column at or over RoofMinY, then the first cell within RoofScan whose 3 x 3
+        // Cover beside a pocket: a column solid at AmbushCoverH within AmbushCoverR of the mech's footprint round (x, z).
+        public static bool Covered(VoxelGrid g, DistrictProfile p, int x, int z)
+        {
+            int r = p.WalkFoot + p.AmbushCoverR, y = p.AmbushCoverH, v = (int)g.VoxPerM;
+            for (int zz = z - r; zz <= z + r; zz++)
+                for (int xx = x - r; xx <= x + r; xx++)
+                    if (g.InBounds(xx * v, y * v, zz * v) && g.Get(xx * v, y * v, zz * v) != 0) return true;
+            return false;
+        }
+
+        // A standable roof south of (x, zFrom): the first column at or over RoofMinY, then the first cell within RoofScan whose level square
         // tops are level (a sawtooth roof has level bands); (x, top, z), or null.
         static int[] RoofSouth(VoxelGrid g, DistrictProfile p, int x, int zFrom)
         {
@@ -252,7 +266,8 @@ namespace Hardlight.Gen
             for (int k = 0; k < p.RoofScan && z - k > 1; k++)
             {
                 int zz = z - k, t = Top(x, zz); bool level = t >= p.RoofMinY;
-                for (int dz = -1; dz <= 1 && level; dz++) for (int dx = -1; dx <= 1 && level; dx++) level = Top(x + dx, zz + dz) == t;
+                int lh = p.RoofLevelHalf;
+                for (int dz = -lh; dz <= lh && level; dz++) for (int dx = -lh; dx <= lh && level; dx++) level = Top(x + dx, zz + dz) == t;
                 if (level) return new[] { x, t, zz };
             }
             return null;

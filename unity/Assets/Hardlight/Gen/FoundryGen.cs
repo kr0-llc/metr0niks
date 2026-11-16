@@ -28,7 +28,7 @@ namespace Hardlight.Gen
         public readonly List<FoundryMark> Marks = new List<FoundryMark>();     // layout marks: vats, pits, chimney, vents, perches (Support marks are the mission's)
         public readonly List<int[]> Pits = new List<int[]>();                  // ladle pit centres (x, z), PitSize square
         public readonly List<int[]> Perches = new List<int[]>();               // tall-gantry perch decks: centre x, deck top y, centre z
-        public readonly List<Rect2> Halls = new List<Rect2>();                 // foundry halls and the flank shed
+        public readonly List<Rect2> Halls = new List<Rect2>();                 // foundry halls: the canyon rows, then the east halls (the shed is apart)
         public readonly List<int[]> BranchPerches = new List<int[]>();         // branch B's sniper gantry decks: centre x, deck top y, centre z
         public Rect2 Shed;                                                     // the flank shed west of the canyon street (zero if it did not fit)
         public readonly List<Rect2> StateRects = new List<Rect2>();            // where the State's red (AwnRed, until the look slice adds GovRed) may stand
@@ -468,11 +468,10 @@ namespace Hardlight.Gen
                         int gap = Range(p.CanyonLo, p.CanyonHi);
                         if (w < p.HallWLo) break;
                         var r = new Rect2(x, row[0], x + w, row[0] + row[1]);
-                        bool extra = ri == rows.Length - 1 && col >= 3;      // a north row's fourth hall would stand only some raids (none fits east of the canyon street)
-                        if (HallFree(r) && (!extra || Pct(p.HallExtraPct)))
+                        if (HallFree(r))
                         {
                             int h = Hall(r);
-                            if (col == 0) AddMark(FoundryMarkKind.RoofEdge, r.X0 + 2, h + p.ToothH, r.Z0 + 2, ri);   // a tooth top on the canyon street side
+                            if (col == 0) AddMark(FoundryMarkKind.RoofEdge, r.X0 + p.RoofEdgeIn, h + p.ToothH, r.Z0 + p.RoofEdgeIn, ri);   // a tooth top on the canyon street side
                         }
                         x += w + gap;
                     }
@@ -489,9 +488,9 @@ namespace Hardlight.Gen
                     if (HallFree(r))
                     {
                         Box(r, 0, h, Ink.Slate);
-                        Box(r.X0, 3, r.Z0, r.W, 1, r.D, Ink.Rust);
-                        F.Halls.Add(r); F.Shed = r;
-                        AddMark(FoundryMarkKind.RoofEdge, r.X1 - 2, h, r.CZ, 2);
+                        Box(r.X0, p.HallBandY, r.Z0, r.W, 1, r.D, Ink.Rust);
+                        F.Shed = r;
+                        AddMark(FoundryMarkKind.RoofEdge, r.X1 - p.RoofEdgeIn, h, r.CZ, 2);
                     }
                 }
 
@@ -519,7 +518,7 @@ namespace Hardlight.Gen
             {
                 int h = Range(p.HallHLo, p.HallHHi);
                 Box(r, 0, h, Ink.Slate);
-                Box(r.X0, 3, r.Z0, r.W, 1, r.D, Ink.Rust);
+                Box(r.X0, p.HallBandY, r.Z0, r.W, 1, r.D, Ink.Rust);
                 for (int z = r.Z0 + 2; z + 2 <= r.Z1 - 2; z += 4) { Box(r.X0, 6, z, 1, 2, 2, Ink.WinWarm); Box(r.X1 - 1, 6, z, 1, 2, 2, Ink.WinWarm); }
                 for (int z = r.Z0; z + p.ToothPitch <= r.Z1; z += p.ToothPitch) Box(r.X0, h, z, r.W, p.ToothH, p.ToothD, Ink.Rust);
                 F.Halls.Add(r);
