@@ -2884,14 +2884,20 @@
       "done_note": "Canon 2026-11-16: art/levels/megacity/canon/uplink-station-v1.jpg and uplink-breakables-v1.jpg (the r2 sheets; no images starred)."
     },
     "art-asset-066": {
-      "mark": "fix",
-      "note": "we need a better UI for this. we can rely on the map overview concept art as a place to start. give 4 different designs for this view",
-      "keep": [],
-      "submission": "sub-20261116050003-157",
-      "rev": "43eef7a1",
-      "at": "2026-11-16T04:45:12.500Z",
-      "done": true,
-      "done_note": "Four designs made as round 3 (https://claude.ai/artifact/Nw5koaxCyPE2WZn4ovXThp)."
+      "mark": "keep",
+      "note": "",
+      "keep": [
+        "art/drafts/ASSET-066/r4/ASSET-066-r4-late.jpg",
+        "art/drafts/ASSET-066/r5/ASSET-066-r5-start.jpg",
+        "art/drafts/ASSET-066/r5/ASSET-066-r5-mid.jpg",
+        "art/drafts/ASSET-066/r5/ASSET-066-r5-late.jpg",
+        "art/drafts/ASSET-066/r4/ASSET-066-r4-mid.jpg",
+        "art/drafts/ASSET-066/r4/ASSET-066-r4-start.jpg"
+      ],
+      "submission": "sub-20261116061257-406",
+      "rev": "ed8f32e8",
+      "at": "2026-11-16T06:12:37.220Z",
+      "done": false
     },
     "dec-gdd-d120": {
       "mark": "accept",
@@ -2972,6 +2978,15 @@
       "at": "2026-11-16T05:00:36.149Z",
       "done": true,
       "done_note": "Kept: all five views moved to art/levels/foundry-belt/canon/district-map-v1-*.jpg; spec status canon; index rebuilt."
+    },
+    "q-jugg-pad-dome": {
+      "mark": "Keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116061257-406",
+      "rev": "4fb6c951",
+      "at": "2026-11-16T06:12:50.635Z",
+      "done": false
     }
   }
 }

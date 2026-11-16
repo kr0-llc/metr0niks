@@ -63,3 +63,5 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | q-op-death | Death ends the op, not the campaign | Yes |  |  | 2026-11-16T04:51:50.442Z |
 | art-asset-048 | ASSET-048 Juggernaut (boss) Tripo part meshes | keep | juggernaut-assembled-5-views.jpg | lets keep it r12 for now. | 2026-11-16T06:10:23.920Z |
 | art-asset-067 | ASSET-067 Foundry Belt district map: zones, hazards and the three raid routes (mockup) | keep |  |  | 2026-11-16T05:00:36.149Z |
+| art-asset-066 | ASSET-066 Campaign map and ops diagram: fixed ops, rest stops, unlock order (mockup) | keep | ASSET-066-r4-late.jpg, ASSET-066-r5-start.jpg, ASSET-066-r5-mid.jpg, ASSET-066-r5-late.jpg, ASSET-066-r4-mid.jpg, ASSET-066-r4-start.jpg |  | 2026-11-16T06:12:37.220Z |
+| q-jugg-pad-dome | Juggernaut shoulder pad | Keep |  |  | 2026-11-16T06:12:50.635Z |
