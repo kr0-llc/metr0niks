@@ -2459,15 +2459,16 @@
       "done_note": "Accepted row; folded into design/gdd.md (Juggernaut row, Boss placement); lore entry updated. Build handed to the lead thread."
     },
     "art-asset-048": {
-      "mark": "fix",
-      "note": "I like r10 but we can still align the arm better it looks like it is rotated. Improve the gorilla posture and animation. Right now it's in standing mode. It should be able to run like Winston from overwatch and also go into standing mode. the  game. the arm clips into it. make the animation for the shield coming out cooler. make the shield more interesting. the ricochet bullets look weird they should spray back. ",
+      "mark": "keep",
+      "note": "lets keep it r12 for now.",
       "keep": [
-        "art/drafts/ASSET-048/r10/juggernaut-r10-assembled-5-views.jpg"
+        "art/drafts/ASSET-048/r9-assembled/juggernaut-assembled-5-views.jpg"
       ],
-      "submission": "sub-20261116033555-786",
-      "rev": "b279c662",
-      "at": "2026-11-16T03:35:29.110Z",
-      "done": false
+      "submission": "sub-20261116061056-634",
+      "rev": "cd8cb107",
+      "at": "2026-11-16T06:10:23.920Z",
+      "done": true,
+      "done_note": "r12 is the kept round (spec marks table, UNITY-HANDOFF). The starred r9 sheet was not made canon: it is an older render. The art half of the earlier 'run like Winston' mark is done too; the polish thread owns animation and clipping."
     },
     "art-asset-049": {
       "mark": "keep",
@@ -2871,6 +2872,123 @@
       "rev": "00583ac6",
       "at": "2026-11-16T03:59:29.287Z",
       "done": false
+    },
+    "art-asset-065": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "5bf36441",
+      "at": "2026-11-16T04:45:31.683Z",
+      "done": true,
+      "done_note": "Canon 2026-11-16: art/levels/megacity/canon/uplink-station-v1.jpg and uplink-breakables-v1.jpg (the r2 sheets; no images starred)."
+    },
+    "art-asset-066": {
+      "mark": "keep",
+      "note": "",
+      "keep": [
+        "art/drafts/ASSET-066/r4/ASSET-066-r4-late.jpg",
+        "art/drafts/ASSET-066/r5/ASSET-066-r5-start.jpg",
+        "art/drafts/ASSET-066/r5/ASSET-066-r5-mid.jpg",
+        "art/drafts/ASSET-066/r5/ASSET-066-r5-late.jpg",
+        "art/drafts/ASSET-066/r4/ASSET-066-r4-mid.jpg",
+        "art/drafts/ASSET-066/r4/ASSET-066-r4-start.jpg"
+      ],
+      "submission": "sub-20261116061257-406",
+      "rev": "ed8f32e8",
+      "at": "2026-11-16T06:12:37.220Z",
+      "done": true,
+      "done_note": "Kept: the six starred whole-city holo map captures are canon in art/ui/canon/; spec status canon; index rebuilt."
+    },
+    "dec-gdd-d120": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "04aafb4b",
+      "at": "2026-11-16T04:51:34.117Z",
+      "done": true,
+      "done_note": "Row Accepted; folded into the GDD's Planned section (in the build queue)."
+    },
+    "dec-gdd-d124": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "a2cb9eaa",
+      "at": "2026-11-16T04:51:25.101Z",
+      "done": true,
+      "done_note": "Row Accepted."
+    },
+    "dec-gdd-d127": {
+      "mark": "change",
+      "note": "let's make it so unlocked districts remain unlocked.",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "1772e0d5",
+      "at": "2026-11-16T04:51:02.155Z",
+      "done": true,
+      "done_note": "Row revised and Accepted as changed: unlocked districts stay unlocked; First Light is just op 1."
+    },
+    "dec-gdd-d129": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "c5fd50a4",
+      "at": "2026-11-16T04:50:16.088Z",
+      "done": true,
+      "done_note": "Row Accepted (refinements after kr0's view flagged on the row)."
+    },
+    "q-first-light": {
+      "mark": "No",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "0c285d66",
+      "at": "2026-11-16T04:51:57.098Z",
+      "done": true,
+      "done_note": "Answered No: no special prologue; recorded in GDD-D127 and campaign spec section 2."
+    },
+    "q-jugg-shield-eye": {
+      "mark": "Keep eye",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "a56c3ec4",
+      "at": "2026-11-16T04:52:06.180Z",
+      "done": true,
+      "done_note": "Recorded in review/questions.json and the ASSET-048 spec."
+    },
+    "q-op-death": {
+      "mark": "Yes",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "d54eeddf",
+      "at": "2026-11-16T04:51:50.442Z",
+      "done": true,
+      "done_note": "Answered Yes; GDD-D124 Accepted."
+    },
+    "art-asset-067": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116061056-634",
+      "rev": "108f79e5",
+      "at": "2026-11-16T05:00:36.149Z",
+      "done": true,
+      "done_note": "Kept: all five views moved to art/levels/foundry-belt/canon/district-map-v1-*.jpg; spec status canon; index rebuilt."
+    },
+    "q-jugg-pad-dome": {
+      "mark": "Keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116061257-406",
+      "rev": "4fb6c951",
+      "at": "2026-11-16T06:12:50.635Z",
+      "done": true,
+      "done_note": "Recorded in review/questions.json and UNITY-HANDOFF."
     }
   }
 }

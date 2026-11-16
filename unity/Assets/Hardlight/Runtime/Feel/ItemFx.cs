@@ -47,9 +47,7 @@ namespace Hardlight.Runtime.Feel
             shellMat = PInk.Glow(PInk.Orange, 3f, PInk.Orange);
             crateMat = PInk.Glow(PInk.Hex("ffd34d"), 2.2f, PInk.Hex("ffd34d"));
             beamMat = InkVolumeFactory.Blob(PInk.Hex("ffd34d") * 2f, 0f, 0f);
-            var t = GameObject.CreatePrimitive(PrimitiveType.Sphere); sphere = t.GetComponent<MeshFilter>().sharedMesh; Destroy(t);
-            t = GameObject.CreatePrimitive(PrimitiveType.Cube); cube = t.GetComponent<MeshFilter>().sharedMesh; Destroy(t);
-            t = GameObject.CreatePrimitive(PrimitiveType.Cylinder); cyl = t.GetComponent<MeshFilter>().sharedMesh; Destroy(t);
+            sphere = PrimitiveMeshes.Get(PrimitiveType.Sphere); cube = PrimitiveMeshes.Get(PrimitiveType.Cube); cyl = PrimitiveMeshes.Get(PrimitiveType.Cylinder);
         }
 
         // Called by HlFeel.OnSim after the sound and the shared bursts. cue is the map's answer for the event.

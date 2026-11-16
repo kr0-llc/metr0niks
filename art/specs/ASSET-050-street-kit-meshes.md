@@ -11,7 +11,7 @@ format: glb
 tool: scenario
 model: "Gemini 3.1 Flash (ink refs) then Trellis 2 image-to-3D (model_trellis-2)"
 credit_budget: 100
-reference_images: [art/drafts/ASSET-065/r2/breakables.jpg, art/drafts/ASSET-065/r2/station.jpg, art/levels/megacity/canon/street-dressing-v1.jpg, art/levels/megacity/canon/security-base-v1.jpg, art/hardlight/meshes/v3/ac-unit-ref.jpg, art/hardlight/meshes/v3/dumpster-crates-ref.jpg]
+reference_images: [art/levels/megacity/canon/uplink-breakables-v1.jpg, art/levels/megacity/canon/uplink-station-v1.jpg, art/levels/megacity/canon/street-dressing-v1.jpg, art/levels/megacity/canon/security-base-v1.jpg, art/hardlight/meshes/v3/ac-unit-ref.jpg, art/hardlight/meshes/v3/dumpster-crates-ref.jpg]
 reference_approved_by: kr0
 canon: []
 tags: [ink, environment, street, props, lamp-post, light-mast, kiosk, bollard, barricade, vending-machine, ambulance, patrol-car, metroliner, signs, propaganda, mesh, trellis, uplink, hardlight]

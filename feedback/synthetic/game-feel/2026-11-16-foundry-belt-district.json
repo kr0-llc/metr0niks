@@ -1,0 +1,232 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-16-foundry-belt-district",
+  "date": "2026-11-16",
+  "mode": "plan",
+  "brief": { "question": "Is the Foundry Belt op 2 (Convoy, Safehouse, Strike, Uplink) good to play: onboarding, pacing, raid variety, readability, heat and slag, agency, second Juggernaut, Convoy near rule", "scope": ["design/plans/2026-11-16-foundry-belt-district.md", "design/plans/2026-11-16-campaign-spec.md#4", "design/plans/2026-11-16-campaign-spec.md#5", "decisions/gdd-decisions.md#GDD-D129"] },
+  "inputs_read": [
+    { "path": "design/plans/2026-11-16-foundry-belt-district.md" },
+    { "path": "design/plans/2026-11-16-campaign-spec.md" },
+    { "path": "decisions/gdd-decisions.md" }
+  ],
+  "verdict": "concerns",
+  "summary": "On paper only. The three raids are a good idea, but op 2 stacks two new raid types, heat and slag on top of First Light, has no rest stop before the boss, and repeats the Juggernaut. Twelve findings; fix 1, 2 and 5 before build.",
+  "findings": [
+    {
+      "id": "GF-1", "severity": "high",
+      "title": "No rest stop between Strike and the uplink raid: a boss death replays Strike",
+      "evidence": [
+        { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 53, "quote": "Convoy → Safehouse → Strike → Uplink raid" },
+        { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 89, "quote": "relaunching the op resumes at the last rest stop you reached (or its start), with armour as it was." }
+      ],
+      "recommendation": "Put a rest stop (or an automatic checkpoint with a free armour top-up) between Strike and the uplink raid, or save the op after any extracted raid. Also: a lost Convoy before the Safehouse costs the whole raid, so allow a retry from the depot.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign", "beat": "Uplink raid death after Strike", "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "I died to the boss and now I redo a 7 minute Strike to try again" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 0 },
+        "curve": { "Strike_min": "6-8", "Uplink_min": "8-10", "boss_retry_cost_min": "14-18", "armour": "carries from Strike, no repair before the boss" },
+        "knobs": [ { "param": "op route", "file": "design/plans/2026-11-16-campaign-spec.md", "now": "Convoy, Safehouse, Strike, Uplink", "try": "Convoy, Safehouse, Strike, Safehouse, Uplink (or checkpoint on extract)" } ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2", "severity": "high",
+      "title": "Onboarding stacks too much: two new raid types, heat and slag in one op",
+      "evidence": [
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 12, "quote": "The first Convoy and the first Strike; the first rest stop; the first time heat is the constraint" },
+        { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 20, "quote": "It teaches, in order: move and dash, light gun, heavy and the ring, collapses" }
+      ],
+      "recommendation": "Spread the load in the order of the route. Convoy teaches only the near rule, the gate hold (First Light already taught hold E at the terminal) and one ambush. Keep slag out of Convoy except as dressing. Strike introduces alert and response on site 1 only: a lone guarded site with the Netsight marker, a visible alert ring, and a comms line (Dz33) before planting. Introduce heat pressure last, in the uplink raid. Add nudges per new idea, once, as First Light does.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign", "beat": "First Light into Convoy and Strike",
+        "dimension": "pacing",
+        "risk": { "type": "frustration", "player_moment": "I do not know what alerted them or why drones keep landing on me" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "new_ideas_op2": "truck near rule, gate hold, roof ambush, train gate, alert, response drones, fuse, disarm, pickup, slag pool, heat shift, rest stop, op checkpoint (13)", "new_ideas_first_light": "9 over about 10 min, one per beat" },
+        "knobs": [ { "param": "Strike site 1 garrison / guard count", "file": "design/plans/2026-11-16-foundry-belt-district.md", "now": "a garrison and a roof sniper at every site", "try": "site 1 half garrison, no sniper, alert ring shown" } ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3", "severity": "medium",
+      "title": "Loud versus quiet has no payoff: pay is the same and the response is weak",
+      "evidence": [
+        { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 70, "quote": "Normal scrap, +25 per charge planted" },
+        { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 73, "quote": "one drone every 15 s, at most 4 alive" }
+      ],
+      "recommendation": "Make quiet worth it: a bonus per site cleared without an alert (say +15), or louder sites raise the response (drone plus a Walker on the second alert). Otherwise players just shoot everything, as the cap of four drones is easy to kill.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid", "beat": "Strike, any site", "dimension": "agency",
+        "risk": { "type": "disengagement", "player_moment": "Blackout and Decoy do nothing for me, shooting is simpler" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "response": "1 drone / 15 s, max 4 alive", "pay_difference_quiet_vs_loud": 0 },
+        "knobs": [ { "param": "quiet bonus per site", "file": "design/plans/2026-11-16-campaign-spec.md", "now": "none", "try": "+15 scrap if no alert" } ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4", "severity": "medium",
+      "title": "Strike order is mostly fixed, and the slag barrier is stated two ways",
+      "evidence": [
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 57, "quote": "spills slag across the street (a barrier for the rest of the raid)" },
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 38, "quote": "spills a 4 × 4 m pool of molten slag for 8 s" }
+      ],
+      "recommendation": "Pick one: a pool lasts 8 s (then the barrier claim goes), or a lasting barrier that never cuts the way to the pickup. Give each site a real reason to go first (site 2's chimney opens a roof route to site 3; give site 3 an alternate approach so the hardest site is never forced last) and tell the player the Netsight preview of each site's danger.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid", "beat": "Strike site choice", "dimension": "agency",
+        "risk": { "type": "disengagement", "player_moment": "There is one correct order and the rest is a chore" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [ { "param": "slag pool duration", "file": "design/plans/2026-11-16-foundry-belt-district.md", "now": "8 s (section 3) vs rest of raid (section 4)", "try": "8 s everywhere" } ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5", "severity": "high",
+      "title": "Second Juggernaut: back to back with First Light, and the slag twist is untuned",
+      "evidence": [
+        { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 59, "quote": "so the campaign never repeats one fight back to back" },
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 76, "quote": "its pillar slams here spill slag pools (this district's twist on the boss)" }
+      ],
+      "recommendation": "Op 2 can be picked right after op 1, so the same boss comes twice running, against the spec's own rule. Either give op 2 the first of the new bosses, or make the arena a real second fight: a new Juggernaut attack at alert 2 (a slag wave or a ladle sweep), pools that damage the boss and its ticks (25 a second) so the player can lure it, and a telegraph (a glow ring 1 s before a pool forms, an audio sting). Cap the pools live at a number (say 4) so the 45 m zone keeps safe floor, and keep a pool off the terminal.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid", "beat": "Juggernaut intro and zone hold, wave 5", "dimension": "escalation",
+        "risk": { "type": "frustration", "player_moment": "Same boss as last op, and now the floor kills me too" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "pool": "4x4 m, 8 s, 25/s to enemies, 10/s and +15 heat/s to a mech", "arena": "94 m square, zone 45 m", "worst_case_pool_heat_in_5s": 75 },
+        "knobs": [ { "param": "max live slag pools", "file": "design/plans/2026-11-16-foundry-belt-district.md", "now": "unspecified", "try": "4 live, none within 3 m of the terminal" } ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6", "severity": "medium",
+      "title": "The heat rule reads as a mix of buff and penalty, and slag adds heat on top",
+      "evidence": [
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 14, "quote": "heat drains 30% slower, and the heavy weapon charges 15% faster" },
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 38, "quote": "+15 heat a second to a mech in it" }
+      ],
+      "recommendation": "Slower drain is a pure penalty and the player feels it first; the heavy bonus is easy to miss. Show the rule in the briefing and the heat bar tint, and make the buff the headline. Slag heat plus slower drain at the boss is a stack: hold the slag heat at the boss to a lower number or exempt dash i-frames. Run a sweep on heat per second before keeping both.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute", "beat": "Gate fights and boss zone", "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "I overheat in the pool and can't shoot while the boss walks at me" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [ { "param": "heat drain / heavy charge", "file": "game/Tune.cs", "now": "-30% drain, +15% charge", "try": "sweep -15/-30% against baseline in a Convoy gate fight and the boss" } ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7", "severity": "medium",
+      "title": "The three raids share one set piece: the gallery falls in all of them",
+      "evidence": [
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 50, "quote": "a Breaker or a Longshot can bring the gallery down on the garrison" },
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 57, "quote": "Charge the legs; the gallery falls on the run and the garrison under it" }
+      ],
+      "recommendation": "Convoy checkpoint 2, Strike site 1 and uplink band 2 all use the gallery on the slag run. Give each raid its own signature: Convoy the train and the moving truck, Strike the chimney and the pipe farm, the uplink the canyons and the slag yard. Keep the gallery for one of them only (Strike), and let Convoy use the cranes.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid", "beat": "Convoy cp2 vs Strike site 1 vs uplink band 2", "dimension": "escalation",
+        "risk": { "type": "disengagement", "player_moment": "I just did this ten minutes ago" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [ { "param": "Convoy cp2 set piece", "file": "design/plans/2026-11-16-foundry-belt-district.md", "now": "gallery vats over the gate", "try": "a ladle crane swing or a closing blast door" } ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8", "severity": "medium",
+      "title": "Convoy near rule: Longshot, kiting, camping, solo versus co-op are unsettled",
+      "evidence": [
+        { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 74, "quote": "moves only while at least one living mech is within 15 m of it (3 m/s; it stops at once when nobody is near" },
+        { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 74, "quote": "enemies prefer it as a target" }
+      ],
+      "recommendation": "(a) Longshot snipes from 60 m or more, so the class stops the truck by playing itself: use 25 m for the near radius, or tie it to the closest mech, plus a faint ring on the ground. (b) Kiting is safe, as the truck waits; but enemies that prefer the truck turn leaving into bait, so say whether stopped trucks draw the 40 s drops. (c) Camping: no timer, so waiting costs nothing and the 40 s drops feed scrap; stop drops while stationary, or cap them per segment. (d) Solo: no scouting, the player must tank at the barricade; co-op can split a pusher and a guard but the truck still follows the nearest, so tell the truck's movement through a visible lamp (cyan on, red hold). (e) Does a collapse or slag hurt the truck? Say no for friendly fire.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute", "beat": "Between checkpoints", "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "I stepped away to flank and the truck got eaten" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "travel_s_at_3mps": 150, "route_m": 450, "drops": "1 group / 40 s", "truck_armour_alert2": 1200 },
+        "knobs": [ { "param": "near radius", "file": "design/plans/2026-11-16-campaign-spec.md", "now": "15 m", "try": "20 to 25 m with a ground ring" } ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-9", "severity": "medium",
+      "title": "The first Convoy is called gentle but has a roof garrison and a held gate under waves",
+      "evidence": [
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 49, "quote": "It is the first non-wave raid, so it is gentle: a half-wave garrison at each gate" },
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 50, "quote": "the gate control has to be held for 3 s while a wave rolls in" }
+      ],
+      "recommendation": "Checkpoint 3 asks the player to defend a hold while guarding a truck, in the first non-wave raid. Keep the train hold and let it be the one hard beat, but drop the roof garrison at cp2 to flank-only and add a retry from the last checkpoint inside the raid so a destroyed truck does not end the raid.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "raid", "beat": "Convoy checkpoint 3", "dimension": "escalation",
+        "risk": { "type": "frustration", "player_moment": "The truck died at the last gate and I lose 7 minutes" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 1 },
+        "knobs": [ { "param": "first Convoy difficulty", "file": "design/plans/2026-11-16-foundry-belt-district.md", "now": "gentle (open question)", "try": "gentle with one hard beat" } ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-10", "severity": "medium",
+      "title": "Readability: orange on orange, and the cues are not specified for gate, fuse and pool",
+      "evidence": [
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 86, "quote": "a lit gate frame, a charge with a pink ring, a truck with a cyan lamp" },
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 83, "quote": "orange furnace windows, slag glow" }
+      ],
+      "recommendation": "Slag pools, furnace windows and sodium lamps are all orange, so the one orange that hurts must be unique: give pools a pulsing white-hot edge and a hiss, and keep orange glow off the floor elsewhere. A held gate needs a state colour (red locked, cyan open, ring fills as E is held). The charge needs a visible fuse countdown and a blast radius ring on the 25 s fuse, since a mech under the collapse takes 40. Steam vents must not hide the truck or the charge. Capture a mock at 40 m before any art.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute", "beat": "Gate, plant and slag moments", "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I died to something I never saw" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 1 },
+        "knobs": [ { "param": "pool edge cue", "file": "unity/Assets/Metr0niks/Shaders", "now": "none yet", "try": "white-hot pulsing rim, 1 s spawn telegraph" } ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-11", "severity": "low",
+      "title": "Pacing of the 25 minute op: about 14 minutes of non-wave raids before the boss",
+      "evidence": [
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 102, "quote": "Whole op | about 25 min with the rest stop" }
+      ],
+      "recommendation": "The sums fit (7 + 7 + 9 = 23 plus the Safehouse). But the truck travels only about 150 s of a 6 to 8 minute Convoy, so check the rest is fights and not waiting. Put the quiet beat (Safehouse) after Convoy as planned and give Strike a short walk to the pickup. Record the real length in the first sweep.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid", "beat": "Whole op", "dimension": "downtime",
+        "risk": { "type": "disengagement", "player_moment": "I'm just walking beside a truck" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "Convoy": "6-8", "Strike": "6-8", "Uplink": "8-10", "total": "20-26 plus rest" },
+        "knobs": [ { "param": "truck speed", "file": "design/plans/2026-11-16-campaign-spec.md", "now": "3 m/s", "try": "4 m/s, or fewer idle gaps" } ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-12", "severity": "low",
+      "title": "The Convoy route geography is inconsistent",
+      "evidence": [
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 47, "quote": "checkpoint 2: the furnace gate (in the canyons, under the gallery" }
+      ],
+      "recommendation": "The gallery is over the slag run in the south (section 3), not in the canyons in the centre; and the rail crossing is listed twice (a step and checkpoint 3). Fix the route so the player can follow it on a map from 40 m.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid", "beat": "Convoy checkpoint 2", "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I don't know where the truck goes next" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [ { "param": "route order", "file": "design/plans/2026-11-16-foundry-belt-district.md", "now": "weigh-gate, furnace gate, rail crossing, quay gate", "try": "one consistent map with the gallery at cp1 or cp2 on the slag run" } ],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "Any real feel: nothing is built, so every finding is on paper.",
+    "Heat baseline numbers (drain, cap) are not in the plan, so the 30% and 15% shifts could not be sized.",
+    "The Juggernaut's current health and slam timings at alert 2 against the 94 m arena.",
+    "Scrap income of 150 to 250 per pilot (game-balance).",
+    "Co-op scaling of Convoy truck armour and garrisons."
+  ]
+}

@@ -2,7 +2,7 @@
 id: ASSET-066
 name: "Campaign map and ops diagram: fixed ops, rest stops, unlock order (mockup)"
 category: ui
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.garage, char.dao-mandela, place.extraction-point]
 target: ui
@@ -12,9 +12,15 @@ tool: hand
 model: ""
 credit_budget: 0
 reference_images: []
-canon: []
+canon: [art/ui/canon/campaign-map-tilted-v1-start.jpg, art/ui/canon/campaign-map-tilted-v1-mid.jpg, art/ui/canon/campaign-map-tilted-v1-late.jpg, art/ui/canon/campaign-map-topdown-v1-start.jpg, art/ui/canon/campaign-map-topdown-v1-mid.jpg, art/ui/canon/campaign-map-topdown-v1-late.jpg]
 tags: [hardlight, ui, mockup, campaign, city-map, ops, rest-stops, progression, world-and-depth]
-canon_tags: []
+canon_tags:
+  - "art/ui/canon/campaign-map-tilted-v1-start.jpg | campaign city map holo overview whole city tilted isometric uplink nodes start"
+  - "art/ui/canon/campaign-map-tilted-v1-mid.jpg | campaign city map holo overview whole city tilted isometric uplink nodes mid"
+  - "art/ui/canon/campaign-map-tilted-v1-late.jpg | campaign city map holo overview whole city tilted isometric uplink nodes late"
+  - "art/ui/canon/campaign-map-topdown-v1-start.jpg | campaign city map holo overview whole city top down uplink nodes start"
+  - "art/ui/canon/campaign-map-topdown-v1-mid.jpg | campaign city map holo overview whole city top down uplink nodes mid"
+  - "art/ui/canon/campaign-map-topdown-v1-late.jpg | campaign city map holo overview whole city top down uplink nodes late"
 updated: 2026-11-16
 ---
 
@@ -43,8 +49,19 @@ Hand-made HTML, CSS and SVG, rendered with headless Chrome. No image model. Sour
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-16 | hand (HTML, headless Chrome) | none | 0 | live page and 2 captures in `art/drafts/ASSET-066/r1/` |
+| r5 | 2026-11-16 | hand (HTML, SVG, headless Chrome) | none | 0 | kr0: "do top down view of the map": the whole-city holo map now opens top-down (a Tilt button gives the angled view of r4): https://claude.ai/artifact/Jh6hYSrzT4uGKgAq8roErS ; 3 captures in `art/drafts/ASSET-066/r5/` |
+| r4 | 2026-11-16 | hand (HTML, SVG, headless Chrome) | none | 0 | kr0 chose design A and asked for a holo overview of the entire city: https://claude.ai/artifact/Jh6hYSrzT4uGKgAq8roErS ; 3 captures (`start`, `mid`, `late`) in `art/drafts/ASSET-066/r4/` |
+| r3 | 2026-11-16 | hand (HTML, SVG, headless Chrome) | none | 0 | kr0's fix mark ("we need a better UI for this ... rely on the map overview concept art ... give 4 different designs for this view"): four designs of the campaign map view, A holo overview (Netsight art), B Dao's wall, C transit lines, D comic page, on one clickable state: https://claude.ai/artifact/Nw5koaxCyPE2WZn4ovXThp; 4 captures in `art/drafts/ASSET-066/r3/` |
 | r2 | 2026-11-16 | hand (HTML, SVG, headless Chrome) | none | 0 | kr0's Strike and Convoy note: new routes without Demolition and the district schematic; 4 captures in `art/drafts/ASSET-066/r2/` |
 
 ## kr0's marks
 
+2026-11-16 (thread, after r4): "do top down view of the map". Applied in r5.
+
+2026-11-16 (thread, after r3): "i like the holo overview. i think it should be a map of the entire city with holo overview." Applied in r4: one holographic map of the whole city (the Netsight look): the six districts stand in their places on the wire city, the unplayed parts of the city are dark, State uplink towers blink red and become Krew-pink beams with a spreading signal when taken, unlock lines join the districts, and the selected op's route and what each node gives sit under the map.
+
+2026-11-16 (Review Desk, fix): "we need a better UI for this. we can rely on the map overview concept art as a place to start. give 4 different designs for this view". Applied in r3. I took the Netsight map art (`art/ui/canon/netsight-v1.jpg`) as the map overview concept art; tell Claude if another sheet was meant.
+
 2026-11-16 (thread): "Let's make strike different than uplink with the waves ... place explosive ... in guarded areas. Convoy is for protection of a convoy ... Think overwatch ... The districts need to be big enough to accommodate all the different raids." Applied in r2.
+
+2026-11-16 (Review Desk): **keep**, with no note; starred the whole-city holo map in both views (r4 tilted and r5 top-down: start, mid and late states). Moved to `art/ui/canon/campaign-map-<tilted|topdown>-v1-<state>.jpg`. The earlier drafts (r1 to r3: the diagram, the schematics, the four designs) stay as history. Live page: https://claude.ai/artifact/Jh6hYSrzT4uGKgAq8roErS.
