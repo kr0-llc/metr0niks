@@ -180,5 +180,25 @@ namespace Hardlight.Tests
             for (int i = 0; i < 3; i++) yield return null;
             Assert.AreEqual(Phase.Title, game.Phase);
         }
+
+        // UI build S3: the garage's BACK key cap and Esc both go to the title; the campaign stays in memory and CONTINUE waits.
+        [UnityTest]
+        public IEnumerator GarageBack_AndEsc_GoToTheTitle_WithTheCampaignKept()
+        {
+            yield return Load();
+            game.NewCampaign(); game.Campaign.Save.Level = 2; game.ShowGarage();
+            var campaign = game.Campaign;
+            for (int i = 0; i < 3; i++) yield return null;
+            yield return Click(Find("BACK"));
+            Assert.AreEqual(Phase.Title, game.Phase, "BACK goes to the title");
+            Assert.AreSame(campaign, game.Campaign, "the campaign is kept");
+            Find("CONTINUE · LEVEL 2");
+            game.ShowGarage();
+            for (int i = 0; i < 3; i++) yield return null;
+            PressAndRelease(keyboard.escapeKey);
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.AreEqual(Phase.Title, game.Phase, "Esc does the same");
+            Assert.AreSame(campaign, game.Campaign);
+        }
     }
 }

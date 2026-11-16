@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Hardlight.Runtime;
 using Hardlight.Runtime.Feel;
 using Hardlight.Runtime.Ui;
@@ -400,6 +402,214 @@ namespace Hardlight.Tests
             StringAssert.Contains("still in the raid", ReportScreen.PartnerLine(ReportScreen.Snapshot(r, 1).Partners[0], "Dz33"));
             r.State = RaidState.Extracted;
             StringAssert.Contains("made it out", ReportScreen.PartnerLine(ReportScreen.Snapshot(r, 1).Partners[0], "Dz33"));
+        }
+
+        // ==== UI build S3: garage tidy, Netsight keys, names across screens
+
+        static Loadout Hand(params byte[] h) { var l = Loadout.Starter(); l.Hand = h; return l; }
+
+        GarageScreen Garage(int handOpen = 2)
+        {
+            var c = WithCampaign(); c.Save.HandOpen = handOpen;
+            var s = GarageScreen.Create(g); s.Show(true); s.Refresh(); s.RefreshHand();
+            return s;
+        }
+
+        [Test]
+        public void CastKeys_SayOneAndTwo_ForTwoOpenSlots_AndOneToThree_ForThree()
+        {
+            Assert.AreEqual("1 and 2", PlayerWords.CastKeys(2)); Assert.AreEqual("1 to 3", PlayerWords.CastKeys(3));
+            Assert.AreEqual("1 2", PlayerWords.CastKeyRow(2)); Assert.AreEqual("1 2 3", PlayerWords.CastKeyRow(3));
+            Assert.AreEqual("1-2", PlayerWords.CastCap(2)); Assert.AreEqual("1-3", PlayerWords.CastCap(3));
+        }
+
+        [Test]
+        public void CastSlots_ComeFromTheSave_OrFromTheLoadoutsThirdSlot()
+        {
+            var s = CampaignSave.NewCampaign(7);
+            Assert.AreEqual(2, PlayerWords.CastSlots(s)); s.HandOpen = 3; Assert.AreEqual(3, PlayerWords.CastSlots(s));
+            Assert.AreEqual(2, PlayerWords.CastSlots((CampaignSave)null));
+            Assert.AreEqual(2, PlayerWords.CastSlots(Hand(1, 4, 0))); Assert.AreEqual(3, PlayerWords.CastSlots(Hand(1, 4, 5)));
+            Assert.AreEqual("1 to 3", PlayerWords.CastKeys(Hand(1, 4, 5)));
+        }
+
+        [Test]
+        public void TheCastNudge_AndThePauseLine_UseTheOpenSlotsKeys()
+        {
+            StringAssert.StartsWith("1 and 2", new TipNudges(Hand(1, 4, 0)).TextOf(TipId.NetsightCast));
+            StringAssert.StartsWith("1 to 3", new TipNudges(Hand(1, 4, 5)).TextOf(TipId.NetsightCast));
+            StringAssert.Contains("<b>1 2</b> cast", PauseScreen.ControlsLine(Hand(1, 4, 0)));
+            StringAssert.Contains("<b>1 2 3</b> cast", PauseScreen.ControlsLine(Hand(1, 4, 5)));
+        }
+
+        [Test]
+        public void TheMapHint_IsShort_AndListsTheOpenSlotsKeys()
+        {
+            Assert.AreEqual("<b>TAB</b> CLOSE  ·  <b>1 2</b> CAST  ·  <b>WHEEL</b> ZOOM", PlayerWords.MapHint(2));
+            StringAssert.Contains("<b>1 2 3</b> CAST", PlayerWords.MapHint(3));
+            var map = NetsightScreen.Create(g.transform, HlUi.Letter, HlUi.Shout);
+            Assert.AreEqual(PlayerWords.MapHint(2), map.HintText);
+            map.SetCastSlots(3); Assert.AreEqual(PlayerWords.MapHint(3), map.HintText);
+        }
+
+        // ---- garage
+
+        [Test]
+        public void EveryGarageText_IsAtLeast22px_WithBothFoldsBuilt()
+        {
+            var s = Garage();
+            foreach (var t in Texts(s)) Assert.GreaterOrEqual(t.fontSize, GarageScreen.MinText, $"{t.transform.parent.name}/{t.name} '{t.text}'");
+            Assert.AreEqual(22, GarageScreen.MinText);
+        }
+
+        [Test]
+        public void TheGarageLink_SaysNetsightPowers_AndNoTextSaysNetsightHand()
+        {
+            var s = Garage();
+            Assert.AreEqual("Netsight powers", s.PowersLink.GetComponentInChildren<Text>().text);
+            foreach (var t in Texts(s)) Assert.IsFalse(OldWords.IsMatch(t.text), t.text);
+            StringAssert.Contains(PlayerWords.PowersCaps, s.PowersHint.text);
+        }
+
+        [Test]
+        public void ThePowersHint_SaysOneAndTwoCast_UntilTheThirdSlotOpens()
+        {
+            StringAssert.Contains("1 and 2 cast at the map cursor", Garage(2).PowersHint.text);
+            Object.DestroyImmediate(g.gameObject); g = new GameObject("game").AddComponent<HlGame>();
+            StringAssert.Contains("1 to 3 cast at the map cursor", Garage(3).PowersHint.text);
+        }
+
+        [Test]
+        public void TraceStaysTraceR_ApartFromThePowers()
+        {
+            var s = Garage();
+            var cards = s.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Power card") || b.name == "Trace card").ToList();
+            Assert.AreEqual(4, cards.Count);
+            var trace = cards.Single(b => b.name == "Trace card").GetComponentInChildren<Text>().text;
+            StringAssert.Contains(PlayerWords.TraceCaps, trace);
+            foreach (var b in cards.Where(b => b.name != "Trace card")) StringAssert.DoesNotContain("TRACE", b.GetComponentInChildren<Text>().text);
+            var names = cards.Where(b => b.name != "Trace card").Select(b => b.GetComponentInChildren<Text>().text).ToList();
+            Assert.IsTrue(names.Any(t => t.Contains("BLACKOUT")) && names.Any(t => t.Contains("DECOY")) && names.Any(t => t.Contains("SUPPLY")), "the powers are Blackout, Decoy and Supply");
+        }
+
+        [Test]
+        public void TheScrapChip_SaysSCRAPn()
+        {
+            var s = Garage(); g.Campaign.Save.Bank = 140; s.Refresh();
+            Assert.AreEqual("SCRAP 140", s.Scrap.text);
+        }
+
+        [Test]
+        public void SaveCode_CopiesTheResumeCode_InOneClick()
+        {
+            var s = Garage();
+            Assert.AreEqual("SAVE CODE", s.SaveCodeButton.GetComponentInChildren<Text>().text);
+            HlGame.LastCopied = null;
+            s.SaveCodeButton.onClick.Invoke();
+            Assert.IsNotNull(g.ResumeCode()); Assert.AreEqual(g.ResumeCode(), HlGame.LastCopied);
+            Assert.AreEqual("COPIED", s.SaveCodeButton.GetComponentInChildren<Text>().text);
+        }
+
+        [Test]
+        public void TheSeedFold_KeepsTheSeedAndTwist_ButNoCodeButton()
+        {
+            var s = Garage();
+            var fold = s.transform.GetComponentsInChildren<RectTransform>(true).First(r => r.name == "SeedFold");
+            Assert.IsFalse(fold.GetComponentsInChildren<Button>(true).Any(), "the code left the Replay a seed fold");
+            Assert.IsNotNull(fold.GetComponentInChildren<InputField>(true));
+            Assert.IsTrue(fold.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("twist")));
+            Assert.AreEqual(1, s.GetComponentsInChildren<Button>(true).Count(b => b.GetComponentInChildren<Text>() != null && b.GetComponentInChildren<Text>().text.Contains("CODE")));
+        }
+
+        [Test]
+        public void TheGarage_HasABackKeyCapTopLeft()
+        {
+            var s = Garage();
+            Assert.AreEqual("BACK", s.BackButton.GetComponentInChildren<Text>().text);
+            var p = ((RectTransform)s.BackButton.transform).anchoredPosition;
+            Assert.Less(p.x, -800); Assert.Greater(p.y, 440);
+        }
+
+        // ---- the map
+
+        static Raid PlainRaid() { var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1); r.Enemies.Clear(); r.Pods.Clear(); r.Decoys.Clear(); r.Blackouts.Clear(); return r; }
+
+        [Test]
+        public void TheLegend_ListsOnlyWhatIsOnTheMap()
+        {
+            var r = PlainRaid();
+            Assert.AreEqual(NetsightScreen.LegendRow.Crew, NetsightScreen.LegendFor(r, 0));
+            r.Enemies.Add(new Enemy { Id = 1, Kind = EnemyKind.Drone });
+            Assert.AreEqual(NetsightScreen.LegendRow.Crew | NetsightScreen.LegendRow.Drone, NetsightScreen.LegendFor(r, 0));
+            r.Enemies.Add(new Enemy { Id = 2, Kind = EnemyKind.Boss, Elite = true, Ping = 3f });
+            var l = NetsightScreen.LegendFor(r, 1);
+            Assert.IsTrue(l.HasFlag(NetsightScreen.LegendRow.Walker) && l.HasFlag(NetsightScreen.LegendRow.Elite) && l.HasFlag(NetsightScreen.LegendRow.Ping) && l.HasFlag(NetsightScreen.LegendRow.Dashes));
+            Assert.IsFalse(l.HasFlag(NetsightScreen.LegendRow.Pod) || l.HasFlag(NetsightScreen.LegendRow.Decoy));
+            r.Enemies[1].Alive = false; r.Enemies[1].Ping = 0;
+            r.Decoys.Add(new Decoy { T = 5 });
+            Assert.AreEqual(NetsightScreen.LegendRow.Crew | NetsightScreen.LegendRow.Drone | NetsightScreen.LegendRow.Decoy | NetsightScreen.LegendRow.Dashes, NetsightScreen.LegendFor(r, 0));
+        }
+
+        [Test]
+        public void TheLegendCard_ShowsOnlyItsRows_AndHidesWhenEmpty()
+        {
+            var map = NetsightScreen.Create(g.transform, HlUi.Letter, HlUi.Shout);
+            Assert.IsNull(map.LegendText(NetsightScreen.LegendRow.Crew), "nothing on the map, no card");
+            map.ShowLegend(NetsightScreen.LegendRow.Crew | NetsightScreen.LegendRow.Pod);
+            Assert.AreEqual("CREW", map.LegendText(NetsightScreen.LegendRow.Crew));
+            StringAssert.StartsWith("POD", map.LegendText(NetsightScreen.LegendRow.Pod));
+            Assert.IsNull(map.LegendText(NetsightScreen.LegendRow.Drone));
+            Assert.IsNull(map.LegendText(NetsightScreen.LegendRow.Ping));
+        }
+
+        [Test]
+        public void TheMapTitle_HasNoWaveLine_SoItNeverDisagreesWithTheHud()
+        {
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
+            r.Wave = 3; r.Phase = ExtractPhase.Waves;
+            Assert.AreEqual("NETSIGHT", NetsightView.Title(r), "the HUD's top line has WAVE n/4 (S2 review M3: the map said n/5)");
+            r.Wave = 0; Assert.AreEqual("NETSIGHT  ·  GET READY", NetsightView.Title(r));
+            r.Wave = 5; r.Phase = ExtractPhase.Approach; StringAssert.Contains(PlayerWords.UplinkCaps, NetsightView.Title(r));
+            for (int w = 0; w <= 5; w++) { r.Wave = w; foreach (ExtractPhase ph in System.Enum.GetValues(typeof(ExtractPhase))) { r.Phase = ph; StringAssert.DoesNotContain("WAVE", NetsightView.Title(r)); } }
+        }
+
+        // ---- the names sweep: one scan over every player string in Hardlight/Runtime (and the dev console's help)
+
+        internal static readonly Regex OldWords = new Regex(@"(?i)netsight\s+hand|resume\s+code|replay\s+code|\b1\s+and\s+2\s+cast|\b1\s+to\s+3\b|<b>1</b>,\s*<b>2</b>");
+
+        [Test]
+        public void TheNamesScan_FailsOnPlantedOldWords_AndPassesTheNewOnes()
+        {
+            foreach (var bad in new[] { "Netsight hand", "NETSIGHT HAND", "COPY RESUME CODE", "a replay code", "1 and 2 cast", "1 to 3 cast a power", "<b>1</b>, <b>2</b> cast" }) Assert.IsTrue(OldWords.IsMatch(bad), bad);
+            foreach (var ok in new[] { "Netsight powers", "SAVE CODE", "Replay a seed", PlayerWords.MapHint(3), "levels 1 to 5" }) Assert.IsFalse(OldWords.IsMatch(ok), ok);
+        }
+
+        [Test]
+        public void NoPlayerString_OutsidePlayerWords_UsesAnOldNameOrAFixedCastKey()
+        {
+            var lit = new Regex("\"((?:[^\"\\\\]|\\\\.)*)\"");
+            var bad = new List<string>();
+            var root = Path.Combine(Application.dataPath, "Hardlight");
+            var files = Directory.GetFiles(Path.Combine(root, "Runtime"), "*.cs", SearchOption.AllDirectories).Concat(new[] { Path.Combine(root, "Dev", "DevConsole.cs") });
+            foreach (var f in files)
+            {
+                var n = f.Replace('\\', '/');
+                if (n.Contains("/Tests/") || n.EndsWith("/PlayerWords.cs")) continue;
+                foreach (var line in File.ReadAllLines(f))
+                    foreach (Match m in lit.Matches(HardlightBandwidthGainTests.StripComment(line)))
+                        if (OldWords.IsMatch(m.Groups[1].Value)) bad.Add(Path.GetFileName(f) + ": " + m.Groups[1].Value);
+            }
+            Assert.IsEmpty(bad, string.Join("\n", bad));
+        }
+
+        [Test]
+        public void TheMapRoster_NamesTheBossJuggernaut()
+        {
+            var lit = new Regex("\"((?:[^\"\\\\]|\\\\.)*)\"");
+            foreach (var rel in new[] { "Runtime/Ui/NetsightScreen.cs", "Runtime/NetsightView.cs" })
+                foreach (var line in File.ReadAllLines(Path.Combine(Application.dataPath, "Hardlight", rel)))
+                    foreach (Match m in lit.Matches(HardlightBandwidthGainTests.StripComment(line)))
+                        Assert.IsFalse(HardlightHudLayoutTests.IsBadBoss(m.Groups[1].Value), rel + ": " + m.Groups[1].Value);
         }
     }
 }
