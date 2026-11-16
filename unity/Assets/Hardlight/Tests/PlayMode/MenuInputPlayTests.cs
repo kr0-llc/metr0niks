@@ -135,6 +135,40 @@ namespace Hardlight.Tests
         }
 
         [UnityTest]
+        public IEnumerator TabInTitleSettings_NeverLeavesTheSettingsScreen_AndTheEffectsRowReachesTheFeelLayer()
+        {
+            yield return Load();
+            game.SettingsOpen = true;
+            for (int i = 0; i < 2; i++) yield return null;
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            for (int i = 0; i < 12; i++)
+            {
+                PressAndRelease(keyboard.tabKey);
+                yield return null; yield return null;
+                var cur = es.currentSelectedGameObject;
+                Assert.IsNotNull(cur);
+                Assert.IsTrue(cur.transform.IsChildOf(game.Settings.transform), $"Tab {i + 1} landed on {cur.name}, outside Settings");
+            }
+            float was = game.Effects;
+            game.Settings.EffectsVol.value = 30;
+            Assert.AreEqual(0.3f, HlGame.EffectsVolume, 1e-4f, "the feel layer reads the Effects row");
+            game.Effects = was; game.SettingsOpen = false;
+        }
+
+        [UnityTest]
+        public IEnumerator EscFromTheSplash_KeepsTheSeed_NoReroll()
+        {
+            yield return Load();
+            game.NewCampaign(); game.ShowGarage();
+            int seed = game.ChosenSeed;
+            game.ShowSplash();
+            PressAndRelease(keyboard.escapeKey);
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.AreEqual(Phase.Garage, game.Phase);
+            Assert.AreEqual(seed, game.ChosenSeed, "DROP IN, Esc gives the same contract and condition back");
+        }
+
+        [UnityTest]
         public IEnumerator Enter_PressesTheFocusedButton_AndEscGoesBack()
         {
             yield return Load();

@@ -117,6 +117,28 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheTitleButtons_GoQuiet_WhileTheQuestionIsUp()
+        {
+            WithCampaign(3);
+            var title = TitleScreen.Create(g); title.Show(true);
+            title.SyncInteractable();
+            Assert.IsTrue(title.MainInteractable);
+            Assert.IsTrue(title.QuitWord.IsInteractable());
+            title.QuitWord.onClick.Invoke(); title.SyncInteractable();
+            Assert.IsFalse(title.MainInteractable, "Tab and the arrows cannot reach the title behind the question");
+            Assert.IsFalse(title.QuitWord.IsInteractable());
+            Assert.IsTrue(title.Ask.Buttons[2].IsInteractable(), "the question's own buttons still work");
+        }
+
+        [Test]
+        public void TheTitleLogo_StaysOnScreen()
+        {
+            var title = TitleScreen.Create(g); title.Show(true);
+            var logo = Texts(title).First(t => t.text == HlUi.Logo).rectTransform;
+            Assert.GreaterOrEqual(logo.anchoredPosition.x - logo.sizeDelta.x / 2f, -960f, "the M is inside the 1920 reference");
+        }
+
+        [Test]
         public void Quit_WithACampaign_AsksFirst_AndBackCancels()
         {
             WithCampaign(3);
@@ -195,6 +217,8 @@ namespace Hardlight.Tests
             Assert.AreEqual(DropSplash.DistrictName(3).ToUpperInvariant(), s.District.text);
             Assert.AreEqual(0, s.GetComponentsInChildren<Button>(true).Length, "no DEPLOY: the splash drops in by itself");
             Assert.IsFalse(Texts(s).Any(t => t.text.Contains("REPLAY") || t.text.Contains("Twist")), "no seed and no twist");
+            Assert.AreEqual(TipText.BriefingLine, s.Job.text, "the one-line job under the stickers");
+            StringAssert.Contains("Uplink", s.Job.text); StringAssert.Contains("Juggernaut", s.Job.text);
         }
 
         // ---- settings
@@ -220,7 +244,21 @@ namespace Hardlight.Tests
             var s = SettingsScreen.Create(g); s.Open(false);
             s.EffectsVol.value = 30;
             Assert.AreEqual(0.3f, g.Effects, 1e-4f);
-            Assert.AreEqual(0.3f, HlGame.EffectsVolume, 1e-4f, "the feel layer reads it");
+            // HlGame.EffectsVolume reads Instance, set in Awake: checked in PlayMode (MenuInputPlayTests)
+        }
+
+        [Test]
+        public void TheSliderArrows_StepFivePercent()
+        {
+            var s = SettingsScreen.Create(g); s.Open(false);
+            var ink = (InkSlider)s.Master;
+            Assert.AreEqual(5f, ink.Step);
+            ink.value = 50;
+            ink.OnMove(new UnityEngine.EventSystems.AxisEventData(null) { moveDir = UnityEngine.EventSystems.MoveDirection.Right });
+            Assert.AreEqual(55f, ink.value);
+            ink.OnMove(new UnityEngine.EventSystems.AxisEventData(null) { moveDir = UnityEngine.EventSystems.MoveDirection.Left });
+            ink.OnMove(new UnityEngine.EventSystems.AxisEventData(null) { moveDir = UnityEngine.EventSystems.MoveDirection.Left });
+            Assert.AreEqual(45f, ink.value);
         }
 
         [Test]
@@ -298,6 +336,30 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheReportStamp_ReadsTheEndSnapshot_NotTheLiveRaid()
+        {
+            WithCampaign();
+            var r = MakeRaid(); g.LastPlan = r.Plan; r.ContractDone = true;
+            var snap = ReportScreen.Snapshot(r, 0);
+            r.ContractDone = false; r.ContractProgress = 0;          // a teardown after the end
+            Assert.IsTrue(snap.ContractDone);
+            var rep = ReportScreen.Create(g); rep.Show(true);
+            typeof(HlGame).GetProperty("LastReport").SetValue(g, snap);
+            rep.Open(r);
+            StringAssert.StartsWith("DONE", rep.Stamp.text);
+        }
+
+        [Test]
+        public void TheReportSkipArea_IsNeverAFocusTarget()
+        {
+            WithCampaign();
+            var r = MakeRaid(); g.LastPlan = r.Plan;
+            var rep = ReportScreen.Create(g); rep.Show(true); rep.Open(r);
+            var page = rep.GetComponentsInChildren<Button>(true).First(b => b.name == "Page");
+            Assert.AreEqual(Navigation.Mode.None, page.navigation.mode);
+        }
+
+        [Test]
         public void TheReport_StampsDoneWithThePay_OrFailed()
         {
             Assert.AreEqual("DONE +18", ReportScreen.StampText(true, 18));
@@ -332,6 +394,12 @@ namespace Hardlight.Tests
             StringAssert.Contains("Dz33", line); StringAssert.Contains("went down", line); StringAssert.Contains("40 scrap", line);
             StringAssert.Contains(ColorUtility.ToHtmlStringRGB(PartnerCard.SlotColour(0)), line, "in the partner's colour");
             Assert.AreEqual(0, ReportScreen.Snapshot(MakeRaid(1), 0).Partners.Count, "solo: no partner line");
+            // the partner standing: made it out when the team extracted, still in the raid when I left (an abandon)
+            r.Mechs[0].Dead = false;
+            Assert.IsFalse(ReportScreen.Snapshot(r, 1).Partners[0].Extracted);
+            StringAssert.Contains("still in the raid", ReportScreen.PartnerLine(ReportScreen.Snapshot(r, 1).Partners[0], "Dz33"));
+            r.State = RaidState.Extracted;
+            StringAssert.Contains("made it out", ReportScreen.PartnerLine(ReportScreen.Snapshot(r, 1).Partners[0], "Dz33"));
         }
     }
 }
