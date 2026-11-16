@@ -37,7 +37,7 @@ export function parseArgs(argv) {
     if (k === '--build') a.build = v();
     else if (k === '--target') a.target = v();
     else if (k === '--max-iter') a.maxIter = +v();
-    else if (k === '--goal') a.goal = +v();
+    else if (k === '--goal') { const g = v(); a.goal = g === 'all' ? 1e9 : +g; }   // all: until every buildable gap is met
     else if (k === '--verify') a.verify = v();
     else if (k === '--model') a.model = v();
     else if (k === '--json') a.json = true;
@@ -121,7 +121,7 @@ const UNITY = process.env.UNITY_EDITOR || '/home/kr0/Unity/Hub/Editor/6000.6.5f1
 // Headless EditMode tests for one filter. Batchmode runs are muted by the game (no METR0NIKS_AUDIO), and the Editor
 // quits when the run ends, so no Editor is left open.
 export function unityTest(root, filter, outDir) {
-  const xml = join(outDir, 'unity-tests.xml'); const logf = join(outDir, 'unity-tests.log');
+  const xml = resolve(outDir, 'unity-tests.xml'); const logf = resolve(outDir, 'unity-tests.log');   // absolute: Unity reads relative paths from unity/
   if (existsSync(xml)) rmSync(xml);
   const env = { ...process.env }; delete env.METR0NIKS_AUDIO;
   const r = spawnSync(UNITY, ['-batchmode', '-nographics', '-projectPath', join(root, 'unity'), '-runTests', '-testPlatform', 'EditMode', '-testFilter', filter, '-testResults', xml, '-logFile', logf],
@@ -205,7 +205,7 @@ export async function main(argv = process.argv.slice(2)) {
     }
     if (!st.gap) {
       if (st.built.length >= args.goal) { log(`## Final scan\n\n${renderTable(res)}`); save(st); return 0; }
-      if (!pick()) { save(st); return st.built.length ? 0 : 1; }
+      if (!pick()) { log(`## Final scan\n\n${renderTable(res)}`); save(st); return st.built.length ? 0 : 1; }
     }
     st.iter++;
     const gap = res.gaps.find((g) => g.id === st.gap) || res.rows.find((r) => r.id === st.gap);

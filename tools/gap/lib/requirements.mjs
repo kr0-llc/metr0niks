@@ -32,7 +32,7 @@ export function parseBacklog(text, file = 'design/backlog.md') {
 }
 
 function splitCompound(title, rule) {
-  if (title === 'Settings') return rule.split(',').map((r) => ({ title: `Settings: ${r.trim()}`, rule: r.trim() }));
+  if (title === 'Settings') return rule.split(/,(?![^()]*\))/).map((r) => ({ title: `Settings: ${r.trim().replace(/\s*\(.*\)$/, "")}`, rule: r.trim() }));   // commas inside ( ) stay; the title drops the note
   return [{ title, rule }];
 }
 

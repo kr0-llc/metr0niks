@@ -505,18 +505,29 @@
         "re": "class\\s+\\w*KeyMap\\w*Tests",
         "tests": true,
         "why": "EditMode tests for the key map"
+      },
+      {
+        "re": "KeyMap\\.Current",
+        "path": "Runtime/Ui/",
+        "why": "slice 2: a Keys row in Settings rebinds through the key map"
+      },
+      {
+        "re": "KeyMap\\.Current\\.Label",
+        "path": "Runtime/HlHud.cs",
+        "why": "slice 2: the HUD prompts name the bound key"
       }
     ],
     "value": 3,
     "effort": "S",
     "accepted": true,
     "touches": [
-      "Hardlight/Runtime/KeyMap.cs",
-      "Hardlight/Runtime/HlInput.cs",
-      "Hardlight/Tests/HardlightKeyMapTests.cs",
-      "Hardlight/Tests/Hardlight.Tests.asmdef"
+      "Hardlight/Runtime/Ui/SettingsScreen.cs",
+      "Hardlight/Runtime/HlHud.cs",
+      "Hardlight/Runtime/Ui/PauseScreen.cs",
+      "Hardlight/Runtime/Ui/Comms.cs"
     ],
     "test": "Hardlight.Tests.HardlightKeyMapTests",
-    "brief": "Remappable keys, slice 1: the bindings and the input, no Settings screen (the UI redesign thread is replacing the IMGUI Settings drawer with a uGUI SettingsScreen; it adds the KEYS row later on top of this API, so do NOT touch HlGame.cs, any file in Runtime/Ui, or the dev console). (1) New Hardlight/Runtime/KeyMap.cs, namespace Hardlight.Runtime: `public enum Act : byte` for the remappable keyboard actions HlInput reads today, with defaults equal to today's hard-coded keys: Forward W, Back S, Left A, Right D, Dash LeftShift, Jet Space, Ability Q, Ping R, Use E (held), Extract Enter, Netsight Tab, Slot1 Digit1, Slot2 Digit2, Slot3 Digit3. A `KeyMap` class holding one UnityEngine.InputSystem.Key per action: `Default` (new map of defaults), `Get(Act)`, `Set(Act, Key)` that returns false and changes nothing for a refused key (Escape is the pause key; F1 to F12 and H are used elsewhere; Key.None) and that SWAPS when the key is already bound to another action, `Reset()`, `Label(Act)` (short text for UI, e.g. 'Shift', 'Space', 'W', '1'), `Serialize()` to a compact `Act=Key;` string and `static KeyMap Parse(string)` that keeps defaults for any bad, unknown or duplicate entry (never throws), and file IO: `static KeyMap Current` (lazy: loads persistentDataPath/hardlight/keys.json, falls back to defaults), `Load(path)`, `Save(path)` (write temp then replace, never throws). Keep Parse, Set and Serialize free of Unity statics so EditMode tests can call them. The file format is JSON via JsonUtility of a small serializable wrapper holding the Serialize string, or the plain string; your choice, but name the file keys.json. (2) HlInput.Poll and HlInput.Read read each of those actions through `KeyMap.Current` (`keyboard[key].wasPressedThisFrame` / `.isPressed`), including the WASD pan with the Netsight map open. Fixed second keys stay fixed and are not remappable: Right Shift for Dash, Numpad Enter for Extract, and the four arrow keys for the legs (the GDD's controls table says 'WASD or arrows'; today the code reads only WASD, so add the arrows to the legs in Read and to the map pan in Poll). Escape, the mouse buttons and the zoom keys (= and -) stay as they are. (3) New Hardlight/Tests/HardlightKeyMapTests.cs (NUnit EditMode, namespace Hardlight.Tests): defaults equal the old keys for every action; Set swaps on conflict; Escape, F8 and None are refused and change nothing; Serialize then Parse round-trips a changed map; garbage, empty and null strings parse to defaults; a string with one bad entry keeps the good ones; every action has a non-empty label; Save then Load through a temp file round-trips. Add \"Unity.InputSystem\" to the references of Hardlight/Tests/Hardlight.Tests.asmdef if the tests need Key. No Sim, Gen, Core or HUD change. C# 9 for Unity 6."
+    "brief": "Remappable keys, slice 2: on top of the built KeyMap (Runtime/KeyMap.cs: Current, Set with swap, Allowed, Label, Save, DefaultPath), add a KEYS section to the uGUI SettingsScreen (one row per Act: name and a button with the bound key's label; click, then press a key to bind; Esc cancels; a refused key says why; Reset keys) that saves with KeyMap.Current.Save(KeyMap.DefaultPath), and make the prompts that name a key (HlHud HoldText/HoldPrompt, PauseScreen's key line, Comms InReach) read KeyMap.Current.Label. Tests in Hardlight/Tests.",
+    "slice1": "Built 2026-11-16 by the gap agent (submissions/metr0niks-gap-agent): KeyMap, keys.json, HlInput through the map, arrows."
   }
 }
