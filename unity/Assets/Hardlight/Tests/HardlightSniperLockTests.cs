@@ -85,5 +85,20 @@ namespace Hardlight.Tests
             r.DevTeleport(m, r.ExtractX + 60f, r.ExtractZ); s.X = m.X + 40f; s.Z = m.Z; s.Y = r.FloorAt(s.X, s.Z, s.R, m.Y + 1.5f); s.Wind = HlRoster.SniperLockAt - 0.1f;
             Assert.IsTrue(new HlAutopilot(0).Next(r).Has(PilotInput.Dash), "far from the terminal it still dashes across the line");
         }
+
+        // QA coop 3 (2026-11-16): with a drone in sight far from the terminal after wave 4, the pilot walks the way it walks with nothing in sight (to the terminal) and keeps firing.
+        [Test]
+        public void TheAutopilot_AfterWave4_WithADroneInSight_WalksToTheTerminalAndFires()
+        {
+            var r = BossStage.AtApproach(1, 3, freeze: true);
+            var w = r.Level.Route[r.Level.Route.Length - 4];   // a Route point on the way in, well outside ApproachPull
+            var m = r.Mechs[0]; r.DevTeleport(m, w[0], w[2]);
+            var calm = new HlAutopilot(0).Next(r);   // nothing in sight: the walk to the terminal
+            var d = r.SpawnAt(EnemyKind.Drone, false, m.X + 30f, m.Z); d.Dropping = false; d.Cd = 9999f; d.Y = m.Y + 6f;
+            Assert.IsTrue(r.Los(m.X, m.Y + r.Move.EyeHeight, m.Z, d.X, d.CentreY, d.Z), "the drone is in sight");
+            var fight = new HlAutopilot(0).Next(r);
+            Assert.IsTrue(fight.Has(PilotInput.Fire), "it fires");
+            Assert.Greater(fight.MoveXf * calm.MoveXf + fight.MoveZf * calm.MoveZf, 0.5f * (calm.MoveXf * calm.MoveXf + calm.MoveZf * calm.MoveZf), "and walks the same way as with nothing in sight");
+        }
     }
 }

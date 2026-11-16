@@ -161,13 +161,14 @@ namespace Hardlight.Sim
                 }
                 break;
             }
+            bool avoiding = false;   // GDD-D116, D119: set when the move below is a step off a landing marker or out of a smash ring
             // GDD-D116, D119: off the marked landing spot before the boss lands, and out of a ground smash's ring before it locks
             {
                 float sx = 0, sz = 0, sr = 0;
                 if (r.BossIncomingT > 0) { sx = r.BossLandX; sz = r.BossLandZ; sr = HlRoster.BossStompR + 3f; }
                 foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss && e.State == EState.Smash) { sx = e.Ax; sz = e.Az; sr = HlRoster.SmashR + 3f; break; }
                 float kx = p.X - sx, kz = p.Z - sz, al = (float)Math.Sqrt(kx * kx + kz * kz);
-                if (sr > 0 && al < sr) { al = Math.Max(0.1f, al); mx = kx / al; mz = kz / al; }
+                if (sr > 0 && al < sr) { al = Math.Max(0.1f, al); mx = kx / al; mz = kz / al; avoiding = true; }
             }
             // ticks riding on the back: a dash flings them off, a heavy smashes them
             int riding = 0;
@@ -228,6 +229,12 @@ namespace Hardlight.Sim
                     if (cd < 12f) b &= unchecked((byte)~PilotInput.Dash);   // a dash would overshoot the terminal
                 }
                 else if (r.InReach(p)) { mx = 0; mz = 0; }
+                else if (tgt != null && !avoiding && (b & PilotInput.Dash) == 0)
+                {   // GDD-D101 (QA coop 3, 2026-11-16): with a target in sight the fight logic above only strafes and backs off, so beyond ApproachPull the pilot never made progress to the
+                    // terminal while the approach trickle (a drone every 12 s) kept someone in view. After wave 4 the goal is the point: keep firing, but walk to it.
+                    Steer(r, p, r.ExtractX, r.ExtractY + 1, r.ExtractZ, out float sx, out float sz);
+                    if (sx != 0 || sz != 0) { mx = sx; mz = sz; }
+                }
             }
             if (zone)
             {
