@@ -64,6 +64,8 @@ namespace Hardlight.Runtime
             var gm = host.RM(RosterLook.Gunmetal); var red = host.RM(Pal.GovRed); var deep = host.RM(Pal.GovRedDeep);
             var dark = host.RM(Pal.GovDark); var haz = host.RM(RosterLook.Hazard); var black = host.RM(PInk.Ink0);
             var eye = host.RM(Pal.GovGlow, true);
+            bool fam = Dressing.LookProfile.Fleet >= 2;                    // the State family (K): bone number plates and grey shin guards on the gunmetal; red and hazard stay
+            var bone = fam ? host.RM(StatePalette.Bone) : gm; var grey = fam ? host.RM(StatePalette.Grey) : gm;
             root = PInk.Pivot(transform, "scale", Vector3.zero); baseScale = e.H / RigHeight; root.localScale = Vector3.one * baseScale;
 
             // legs: thigh and shin chains on the root, so the hips can sink while the feet stay planted
@@ -77,7 +79,8 @@ namespace Hardlight.Runtime
                 shin[i] = PInk.Pivot(root, "shin", Vector3.zero);
                 Ball(shin[i], Vector3.zero, Vector3.one * 0.17f, gm);                                         // knee joint
                 Ball(shin[i], new Vector3(0, 0.02f, 0.11f), new Vector3(0.22f, 0.24f, 0.14f), red);           // red knee cap
-                Box(shin[i], new Vector3(0, Shin * 0.24f, 0.03f), new Vector3(0.15f, Shin * 0.36f, 0.15f), gm);   // shin guard
+                Box(shin[i], new Vector3(0, Shin * 0.24f, 0.03f), new Vector3(0.15f, Shin * 0.36f, 0.15f), grey);   // shin guard
+                if (fam) Box(thigh[i], new Vector3(s * 0.02f, Thigh * 0.5f, 0.155f), new Vector3(0.1f, 0.15f, 0.02f), bone);   // bone number plate on the thigh
                 Cyl(shin[i], new Vector3(0, Shin * 0.6f, 0), 0.09f, Shin * 0.75f, gm);                       // long thin shin
                 Ball(shin[i], new Vector3(0, Shin, 0), Vector3.one * 0.11f, dark);                           // ankle
                 foot[i] = PInk.Pivot(root, "foot", Vector3.zero);
@@ -94,7 +97,7 @@ namespace Hardlight.Runtime
             for (int k = 0; k < 3; k++) Cyl(hips, new Vector3(0, 0.14f + k * 0.1f, 0), 0.32f - k * 0.02f, 0.06f, gm);   // ribbed waist
             Box(hips, new Vector3(0, 0.43f, 0), new Vector3(0.5f, 0.16f, 0.36f), gm);                         // rib cage
             Box(hips, new Vector3(0, 0.66f, 0.01f), new Vector3(0.62f, 0.38f, 0.4f), red, new Vector3(-4, 0, 0));      // red chest
-            Box(hips, new Vector3(0, 0.62f, 0.2f), new Vector3(0.28f, 0.14f, 0.04f), gm);                     // chest plate
+            Box(hips, new Vector3(0, 0.62f, 0.2f), new Vector3(0.28f, 0.14f, 0.04f), bone);                   // chest plate (bone stencil under the family)
             foreach (var s in new[] { -1, 1 }) Box(hips, new Vector3(s * 0.2f, 0.72f, 0.215f), new Vector3(0.12f, 0.03f, 0.02f), eye);   // chest slit lights
             Box(hips, new Vector3(0, 0.64f, -0.24f), new Vector3(0.38f, 0.4f, 0.12f), gm);                    // back pack
             Box(hips, new Vector3(0, 0.6f, -0.305f), new Vector3(0.12f, 0.22f, 0.02f), dark);                 // vent
@@ -276,13 +279,13 @@ namespace Hardlight.Runtime
     {
         public const int BoneCount = 14;
         public static int BakesForTests;                    // bake runs this run (a test reads it)
-        static Mesh[] meshes; static Material[][] mats;
+        static Mesh[] meshes; static Material[][] mats; static int bakedFleet;
         public static Mesh MeshOf(int bone) => meshes?[bone];
         public static bool Ready
         {
             get
             {
-                if (meshes == null) return false;
+                if (meshes == null || bakedFleet != Dressing.LookProfile.Fleet) return false;   // a look switch re-bakes: the next sniper draws the new colours
                 for (int i = 0; i < meshes.Length; i++)
                 {
                     if (meshes[i] == null && mats[i] != null) return false;
@@ -344,7 +347,7 @@ namespace Hardlight.Runtime
             }
             // the primitives are gone: the pivots stay
             foreach (var mf in filters) { if (Application.isPlaying) Object.Destroy(mf.gameObject); else Object.DestroyImmediate(mf.gameObject); }
-            meshes = nm2; mats = nmat; BakesForTests++;
+            meshes = nm2; mats = nmat; bakedFleet = Dressing.LookProfile.Fleet; BakesForTests++;
         }
     }
 

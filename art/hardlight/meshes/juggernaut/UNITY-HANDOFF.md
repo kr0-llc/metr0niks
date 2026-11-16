@@ -101,3 +101,16 @@ For kr0's ASSET-048 fix mark ("The super arm looks like it is dangling instead o
 - `assembly_r11` is the whole boss in rest pose with these parts and the M1 short shins (thigh 1.15, small arm 0.95). Preview: `art/drafts/ASSET-048/r11/juggernaut-r11-assembled-5-views.jpg` and `juggernaut-r11-assembled.glb`.
 - Critic (`feedback/synthetic/critic/2026-11-16-asset-048-r11-hump-assembly.md`): ship as a direction check. The hump is a clear gain. In rest pose the super arm still hangs straight, which the pose has to fix: lean, elbow bent, knuckles forward. Open: the super shoulder pad reads large, the hump back has no panels, and the legs are light under the mass.
 
+
+## r12 follow-ups and the shield (2026-11-16, polish batch)
+
+Files sit beside r11; nothing is overwritten. Preview: `juggernaut-r12-preview.jpg` (folded front, 35 degrees, back; block check front and 35 degrees; ricochet glow on).
+
+- **r12 parts** (`fit/r12_bulk.py`, 0 CU): `juggernaut-r12-super-upper-arm.glb` (pad dome 28% smaller), `juggernaut-r12-thigh.glb` (+30% mid radius), `juggernaut-r12-shin-short.glb` (+25% calf), `juggernaut-r12-torso-hump.glb` (back seams and a hazard band, texture only). Only vertices away from balls and cups moved, so every joint holds (`rig.json` `r12_parts`).
+- **Arm alignment** (kr0: "the arm looks like it is rotated"): `assembly_r12` rolls the super upper arm 0 degrees about its axis instead of 45, so the forearm and band face straight forward. The elbow moves out, so the forearm `ball_at` changes; the forearm rotation does not.
+- **Shield** (`rig.json` `shield`; read its `_how`): five plates parented under the super forearm, using `juggernaut-shield-centre.glb` once and `juggernaut-shield-side.glb` four times (outer two at scale 0.85). Each plate's pivot is its hinge knuckle, and its hinge axis is local +Z.
+  - Folded: all plates lie along the forearm toward the elbow, with the eye plate on top.
+  - Deploy: slide each plate by `deployed_slide_forearm`, then rotate it by `deployed_angle_deg` (-74 to -106) about +Z. The plates form one overlapping wall that covers the chest core when the forearm is raised across the chest with its band forward.
+  - Glow: each plate material carries an `emissiveTexture` mask with `emissiveFactor` 0. Raise the factor toward State red on a ricochet, and the ricochet spray comes from the wall's face.
+  - The polish thread owns the deploy animation, the clipping fix and the ricochet logic.
+- **kr0, 2026-11-16:** keep the State eye stencil. **Open for kr0:** the pad still reads as a separate dome (critic). The striped side plates differ from canon's plain red slabs.
