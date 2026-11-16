@@ -2986,7 +2986,8 @@
       "submission": "sub-20261116061257-406",
       "rev": "4fb6c951",
       "at": "2026-11-16T06:12:50.635Z",
-      "done": false
+      "done": true,
+      "done_note": "Recorded in review/questions.json and UNITY-HANDOFF."
     }
   }
 }
