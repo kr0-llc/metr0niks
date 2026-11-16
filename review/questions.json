@@ -404,7 +404,8 @@
       "ask": "r12 shrinks the super shoulder pad 28%, but the critic says it still reads as a separate dome taller than the head. Shrink it more and wrap the hazard band round it (a local edit, 0 CU), or keep it?",
       "options": ["Shrink more", "Keep", "Later"],
       "links": ["art/hardlight/meshes/juggernaut/juggernaut-r12-preview.jpg"],
-      "from": "claude (Juggernaut thread)", "added": "2026-11-16", "status": "open"
+      "from": "claude (Juggernaut thread)", "added": "2026-11-16", "status": "answered",
+      "answer": "kr0, 2026-11-16 (Review Desk): Keep. The r12 shoulder pad stays as it is."
     }
   ]
 }

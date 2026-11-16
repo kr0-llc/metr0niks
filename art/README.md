@@ -69,6 +69,7 @@ kr0 marks keep, fix or drop (and stars the images to keep) on the **Review Desk*
 | `art/CANON.md` | **Start here.** Generated map of every canon file, by asset and lore id (`npm run index:build`) |
 | `art/style/` | `hardlight-ink.md` (the look) and `unit-lore.md` (lore per unit); indexed by the RAG |
 | `art/levels/megacity/` | Megacity level concepts: `canon/` and a reference page |
+| `art/levels/foundry-belt/` | Foundry Belt district map (ASSET-067): `canon/` |
 | `art/hardlight/` | Evidence from the build: captures, playtest shots, `meshes/` (Scenario/Tripo meshes and refs). Not reference art |
 | `art/audits/` | Art gap audits: pipeline as it is, coverage matrix, ranked gaps, questions for kr0 (`2026-11-08-art-gap-audit.md`) |
 
