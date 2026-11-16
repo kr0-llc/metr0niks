@@ -172,6 +172,9 @@ Remappable keys slice 2 belongs to the UI thread and is not planned here.
 7. **Old saves**: a pilot with an extract counts First Light as done. Default yes.
 8. **Raid kinds not built yet** inside an op play as stand-in Uplink raids until their slice lands. Default yes (lets the op loop be tested early).
 9. **District size budget**: if 600 x 480 misses the budget, drop to 540 x 432? Default: measure first, ask before changing.
+10. **Op raid start floor** (exploit-hunter EX-5, built in slice 1): a raid inside an op never starts below `MinStartArmorFrac` (25%) of max armour, which adds to the spec's "armour as it was". Default 25%; GDD wording when 6a makes it playable.
+11. **One op in progress at a time** (slice 1): starting another op needs `LeaveOp` first, which restarts the left op at step 0 next time (paid steps then pay at Sweep rates). Default yes.
+12. **Garage refit mid-op**: `Buy` and `Fit` have no in-op guard (the spec puts refits at the Safehouse); a refit only clamps armour down. Allow it? Default allowed until 6a's garage flow decides.
 
 ## 17. Queries still to run (architect had no Bash)
 
