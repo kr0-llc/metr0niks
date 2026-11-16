@@ -13,8 +13,8 @@ The State's armour foundry: a belt of furnace halls, slag yards and cooling towe
 | Route | **Convoy → Safehouse → Strike → Safehouse → Uplink raid** (about 28 minutes; the second rest stop is a checkpoint before the boss) |
 | Signature rule | **Furnace draft** (Strike and uplink raid only; the Convoy runs at normal heat): the heavy weapon charges 15% faster, but heat drains 30% slower. A heat-management district: the buff arrives with the pressure |
 | Hazard props | Slag vats on iron galleries, ladle cranes, chimney stacks, cooling towers; slag pools |
-| New for the player | The first Convoy, then the first Strike, then heat as the constraint: taught one at a time (section 4) |
-| Boss at the uplink node | **The slag Juggernaut**: the Juggernaut with one new attack, the slag slam (section 4), so op 2 is not a repeat of First Light |
+| New for the player | The first Convoy (a real test), the first Strike, steam and heat as constraints, and a boss that is a team of snipers |
+| Boss at the uplink node | **A sniper team** (a stand-in until the real bosses exist): three snipers on the perches round the slag yard, fighting in turn; see section 4 |
 | Look | Iron and soot, orange furnace windows, steam, sodium lamps; day to night as the boss lands |
 
 ## 2. Layout
@@ -37,7 +37,7 @@ One district of about 600 × 480 m (the proposed size for every district), built
 
 - **Slag vats and galleries:** the iron gallery over the slag run carries four vats on three legs. Break the legs and it falls as a collapse; a vat that lands spills a 4 × 4 m pool of molten slag for 8 s (25 damage a second to enemies and their tick drones, 10 to mechs, +8 heat a second to a mech in it); pools never hurt the Convoy truck or block the pickup route. Slag lights the street at night. These rules are in [the backlog](../backlog.md) (hazard props) and need building.
 - **Chimney stacks:** a chimney falls when its base breaks, across the canyon below it: rubble blocks the street and makes a bridge to the next roof.
-- **Steam vents:** periodic jets in the cooling towers that hide a mech from a sniper's lock for 2 s. A readable cue 1 s before each. *(An idea, not yet a rule.)*
+- **Steam vents (a mechanic, kr0 2026-11-16):** periodic jets in the cooling towers and pipe farm. A jet hides a mech standing in it from a sniper's lock for 2 s and from enemy sight at range (guards lose you; Trace still shows them), with a readable cue (a hiss and a white warning plume) 1 s before each jet, then 4 s of steam, then 6 s of calm. Steam never hides the Convoy truck, and a steam jet vents heat: a mech standing in one sheds 10 heat a second. It is a place to hide, to cool down and to plant quietly, and the snipers' perches are mostly above the steam.
 - **Heat (Furnace draft):** the heavy weapon charges 15% faster, so Perfects come quicker, but heat drains 30% slower: a heavy-firing Breaker runs out of room fast, and vents, the Cryo parts and a Longshot's cool aim matter more here than anywhere before. Dz33's briefing leads with the buff. The two numbers need a heat sweep (the plan has no baseline yet).
 
 ## 4. The three raids in this district
@@ -46,7 +46,7 @@ One district of about 600 × 480 m (the proposed size for every district), built
 
 A Krew truck loaded with stolen armour plate has to reach the quay. Route (about 450 m): **depot** at the scrap yard gate → along the slag run → **checkpoint 1: the weigh-gate** (a State scale house, small garrison) → along the run to **checkpoint 2: the furnace gate** (under the gallery where the run meets the avenue: a garrison on the flanks; no roof snipers on this first Convoy) → up the avenue through the canyons → **checkpoint 3: the rail crossing** (a barricade across the spur; a freight train blocks it until the gate control is held) → **checkpoint 4: the quay gate** → the **dock**. The truck moves only while a mech is within 20 m (GDD-D129).
 
-- **What it teaches, and only this:** the **stay-near rule** (the truck's lamp is cyan while it moves and amber while held; a ground ring shows the 20 m), the **gate hold** (hold E is already learned at the terminal), and **one ambush** from the flank. It is the first non-wave raid, so it is gentle: a half-wave garrison at each gate, one ambush per segment, no Bulwarks until checkpoint 3, no snipers on the roofs (the checkpoint 2 roof garrison attacks from the flanks only). Normal heat rules: the Furnace draft starts in the Strike.
+- **It is a real test** (kr0, 2026-11-16: "let convoy be a real test"): the stay-near rule (the truck's lamp is cyan while it moves and amber while held; a ground ring shows the 20 m), the gate hold and the ambushes are the whole raid, and they are not softened. Each gate holds a **full wave-1-sized garrison** at alert 2 plus a **roof sniper** at checkpoint 2, one **Bulwark** from checkpoint 2, and each segment has two ambushes. The fairness stays: a death mid-Convoy resumes at the last gate, the truck can be repaired at a gate, and the rules are always visible. Normal heat rules: the Furnace draft starts in the Strike. The first-play risk (too much at once after First Light) is accepted by kr0; the first sweep decides whether to relax anything.
 - **Set pieces:** the **train** at checkpoint 3 is the one hard beat: it cannot be passed or shot, so the gate control is held for 3 s while a wave rolls in. At checkpoint 2 a **ladle crane** swings containers over the lane: shoot the hook to drop one on the garrison. (The gallery collapse belongs to the Strike only.) A death mid-Convoy resumes at the last gate, so a failed truck costs minutes, not the raid.
 - **Reward:** normal scrap plus the delivery bonus; the truck's plate is why the Krew wants it.
 
@@ -73,7 +73,7 @@ The GDD's raid: four waves climbing the five bands, then the terminal, the boss 
 | 4 | Gantry decks and pipes | Iron decks at 14 m; collapses everywhere |
 | 5 | Control spire podium | The open slag yard at the foot of the spire |
 
-- **The boss arena:** the **slag yard** at the foot of the control spire, a clear podium of at least 94 m square (the 45 m zone plus room to run) ringed by ladle pits and a gantry. The Juggernaut lands 18 m from the terminal as the GDD says; it gains one new attack, the **slag slam**: a 1 s white-hot glow on the ground, then a pool (8 s, at most 4 alive, never on the terminal), which also burns its tick drones, so players can lure them in. The zone is never a safe flat floor for long.
+- **The boss: a sniper team** (kr0, 2026-11-16: "let's get teams of snipers for now. reuse other bosses"). A stand-in until the real bosses exist, built from the sniper that already plays. Three snipers land on the perches round the **slag yard** at the foot of the control spire (hall roofs and the gantry, 25 to 45 m up), each with two thirds of a sniper's health (scaled to alert 2) and 9 cubes; they **fire in turn** so one is always telling, **never perch within 8 m of each other**, and hop to a new perch every 6 to 9 s. **Killing all three** is the boss: the charge trickle and the extract wait for it, as for any boss. A perch is a structure: bring the gantry down (its legs, or a charge from the Strike's lesson) and the sniper falls with it. The Mag-winch yanks one off its perch; a Longshot's Scope cannon and Brace are made for this; a Breaker has to climb with jets or collapse the roof. Steam jets in the yard hide a mech from a lock for 2 s: the team's counterplay. The slag yard is a clear podium of at least 94 m square (the 45 m zone plus room to run) ringed by ladle pits; the team lands at the activation as the boss does (GDD).
 - **Wave notes at alert 2:** drones, walkers, an Elite on wave 3, snipers on the hall roofs, tick packs, one Bulwark from wave 4, as the GDD's table. Bulwarks are strong in the narrow canyons: a good place to learn to flank.
 
 ## 5. Look
@@ -105,11 +105,16 @@ Follows [the art bible](../../art/bible.md) and the ink look; this district's ow
 
 [Report](../../feedback/synthetic/game-feel/2026-11-16-foundry-belt-district.md): concerns, no block. Applied: a second Safehouse before the boss (GF-1), onboarding phased one idea at a time and the Furnace draft only from the Strike on (GF-2, GF-6), a quiet bonus and an alternate way into site 3 (GF-3, GF-4), a different boss attack so op 2 is not First Light again (GF-5), the gallery collapse kept for the Strike (GF-7), the Convoy near rule at 20 m with a ring and lamp, drops that pause while stopped, a retry from the last gate (GF-8, GF-9), readability signals (GF-10) and a fixed route (GF-12). Not checked: heat baselines, real feel, co-op scaling.
 
-## 9. Open for kr0
+## 9. kr0's answers (2026-11-16, thread)
 
-- **Who owns it:** the State's own foundry (the default here, with megacorp contractors) or a megacorp's? It changes the garrison skins and one line of lore (lore-writer).
-- **Heat rule:** "heat drains 30% slower, the heavy charges 15% faster" (default) or a pure handicap.
-- **Steam vents** as a mechanic, or only as dressing.
-- **A different boss for op 2** (the slag Juggernaut is the default so the first new district isn't blocked on unbuilt bosses); the alternative is the sniper pair, which is built with the Night Bazaar.
-- **Difficulty of the first Convoy:** gentle (default) or a real test.
+1. **The foundry is State owned** (with megacorp contractors as colour). The garrison wears State red; one line for the lore-writer.
+2. **Steam is a mechanic** (section 3).
+3. **Op 2 gets a different boss: a team of snipers**, and other bosses are reused for now (see the campaign spec's boss table).
+4. **Sweeps stay minimal** for now (the campaign spec, section 4).
+5. **The Convoy is a real test** (section 4).
+
+## 10. Still open
+
+- **Heat rule:** "the heavy charges 15% faster, heat drains 30% slower" starts in the Strike and the uplink raid; it needs a sweep once built.
 - **Names:** weigh-gate, furnace gate, rail crossing, quay gate, ladle gantry, smelter yard, cooling towers, control spire are working names.
+- **Sniper team numbers** (three snipers, two thirds health, fire in turn, 8 m apart) are Claude's, taken from the old sniper pair; they need a sweep.

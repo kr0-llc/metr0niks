@@ -44,19 +44,19 @@ kr0, 2026-11-16: "districts should have predetermined ops. district 1 is the upl
 - **The city map opens after op 1.** From then on the garage's map shows every district as completed, unlocked or locked. You select any unlocked district's op. Completing an op **takes that district's uplink node** and unlocks the next districts.
 - **Unlock order:** Undercity (op 1) → Foundry Belt (op 2) and Night Bazaar (op 3), either order → The Stacks (needs both) → Glass Quarter → Ministry Core (the finale). Six uplink nodes in all.
 - **Alert** is the op's fixed difficulty, 1 to 5. It sets enemy counts, health, damage and scrap exactly as the GDD's level scale does today (alert 1 = level 1, alert 5 = level 5).
-- **Sweep ops** replay a completed district's op for scrap: you pick their alert (1 up to the op's own); each draws one sector condition, contract and twist from the GDD's lists; they pay 60% scrap and carry no crate.
+- **Sweeps stay minimal for now** (kr0, 2026-11-16): a completed district's op can be replayed as it is, at its own alert, for 60% scrap and no crate. No alert choice, no random conditions.
 - **District profile** (each district is its own place): the generator's street grid, building kinds, deck or not, a landmark, its hazard prop, its enemy mix, a signature rule, its boss. Each raid draws a new layout from the profile.
 
 | Op | District | Alert | Fixed route (raid or rest stop, in order) | Unlocks | Signature rule | Boss at the uplink node |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Undercity | 1 | Uplink raid (First Light, as today) | Ops 2 and 3, the garage and the city map | Deck spans everywhere; collapses are cheap | Juggernaut |
-| 2 | Foundry Belt | 2 | Convoy → Safehouse → Strike → Safehouse → Uplink raid | Op 4 (with op 3) | Heat drains 30% slower; slag vats | The slag Juggernaut (the Juggernaut with a slag slam; a different attack from First Light's) |
-| 3 | Night Bazaar | 2 | Strike → Safehouse → Convoy → Bazaar stall → Uplink raid | Op 4 (with op 2) | Two extra pods a wave; enemies steal pods at any health | Sniper pair (backlog; built with this district) |
-| 4 | The Stacks | 3 | Strike → Convoy → Safehouse → Strike → Salvage yard → Uplink raid | Op 5 | A sniper on every block; long sightlines | Sniper boss (backlog) |
-| 5 | Glass Quarter | 4 | Strike → Safehouse → Convoy → Bazaar stall → Uplink raid | Op 6 | Megacorp security: drones fire in pairs | The Warden (backlog) |
-| 6 | Ministry Core | 5 | Strike → Safehouse → Convoy → Safehouse → Strike → Uplink raid | The endgame | Every rule above | Warden, then the Juggernaut |
+| 2 | Foundry Belt | 2 | Convoy → Safehouse → Strike → Safehouse → Uplink raid | Op 4 (with op 3) | Heat drains 30% slower; slag vats | A sniper team (three snipers on the perches round the slag yard; a stand-in built from the sniper) |
+| 3 | Night Bazaar | 2 | Strike → Safehouse → Convoy → Bazaar stall → Uplink raid | Op 4 (with op 2) | Two extra pods a wave; enemies steal pods at any health | The Juggernaut, reused (a stand-in; the sniper pair comes later) |
+| 4 | The Stacks | 3 | Strike → Convoy → Safehouse → Strike → Salvage yard → Uplink raid | Op 5 | A sniper on every block; long sightlines | A bigger sniper team (four snipers and Bulwark escorts; a stand-in) |
+| 5 | Glass Quarter | 4 | Strike → Safehouse → Convoy → Bazaar stall → Uplink raid | Op 6 | Megacorp security: drones fire in pairs | The Juggernaut, reused (a stand-in; the Warden comes later) |
+| 6 | Ministry Core | 5 | Strike → Safehouse → Convoy → Safehouse → Strike → Uplink raid | The endgame | Every rule above | The sniper team and the Juggernaut together (stand-ins) |
 
-**Boss count:** First Light, the Foundry Belt's slag arena and the finale use the Juggernaut; every other uplink node has its own boss, so the campaign never repeats one fight back to back. Until the backlog bosses are built, a district's boss can stand in as the Juggernaut with its arena's rule.
+**Bosses for now** (kr0, 2026-11-16: "let's get teams of snipers for now. reuse other bosses"): the Juggernaut, reused in ops 1, 3 and 5, and **teams of snipers** (built from the sniper that already plays) in ops 2, 4 and 6. The sniper pair, the Warden and the other designed bosses stay in the backlog until they are built; each district's own look and arena still make its fight different.
 
 **Length:** op 1 about 10 minutes, ops 2 and 3 about 25, op 4 about 35, op 5 about 30, op 6 about 45: the campaign is about 3 hours before Sweeps.
 
@@ -151,7 +151,7 @@ Three tiers, two picks each, one pick per tier. Tier 1 is open from the start, t
 - **One currency, scrap.** Sinks: slot alternatives (13, about 1,330, cores included), weapon Mk upgrades (10 weapons, about 1,900, mods included at Mk III), Netsight Mk upgrades (4 abilities × 105 = 420), safehouse armour repair, Bazaar buys. About 3,200 in all, plus repairs for good.
 - **Income targets:** a Strike at alert 1 banks 40 to 60 per pilot; an uplink raid 70 to 110; a whole uplink op 150 to 250. Taking all six uplink nodes banks about 1,800 to 2,500, so a pilot owns most of both frames' kits at the finale, and Sweep ops and the endgame fill the rest.
 - **Crates:** one per op (section 5), no longer once per climb.
-- **Sweep ops pay 60%** at the alert you pick, so they top up a bank without beating the uplink path (about 400 scrap an hour on uplink ops, about 350 on Sweeps at alert 5).
+- **Sweeps pay 60%** and stay minimal (section 4), so they top up a bank without beating the uplink path.
 
 ## 11. Co-op
 
@@ -195,6 +195,7 @@ Three tiers, two picks each, one pick per tier. Tier 1 is open from the start, t
 Game-feel ([report](../../feedback/synthetic/game-feel/2026-11-16-campaign-spec.md)) and exploit-hunter ([report](../../feedback/synthetic/exploit-hunter/2026-11-16-campaign-spec.md)) reviewed the first draft: concerns, no block. (Superseded in part by kr0's fixed ops: the op-map choices and retry op are now a fixed route with checkpoints at rest stops, and alert is fixed per op.) Applied: fewer Juggernaut fights (GF-1), real choices on the op map from slice 2 with pay and danger shown (GF-2), the Retry op (GF-3), cheaper repair and a free garage repair (GF-4, EX-6), unlocks spread to uplink node 5 (GF-5), Sweeps at 60% with a chosen alert and a random condition (GF-6, GF-10, EX-1), a staged first visit and a teaching op (GF-7), a test lane and trophies in the garage (GF-8), one op length (GF-9), a visible, optional Hold (GF-11), one crate per op (EX-2), the Salvage yard paying after the next raid (EX-3), co-op uplink node rules (EX-4), a fixed Bazaar stock (EX-5), Patch, pulse and share limits (EX-7, EX-8), Afterimage and Overdrive limits (EX-9), the Breaker's 12 s Ram and a tackle that doesn't open the core (EX-10), absolute armour carry (EX-11), and First Light replays paying nothing (EX-12). Not checked yet: mod numbers, Convoy, Demolition and Hold payouts; they need a sweep once built.
 
 ## 16. kr0's marks
+- 2026-11-16, thread: "1. state owned 2. sure steam can be a mechanic 3. op 2 should get a different boss. we don't have it yet. let's get teams of snipers for now. reuse other bosses. 4. keep sweeps minimal for now. let convey be a real test." Applied: the Foundry Belt design, the boss table and Sweeps in section 4.
 - 2026-11-16, thread: "make the foundry belt op 2. start the design of that level." Applied: the Foundry Belt is op 2 and the Night Bazaar op 3 (both unlock after op 1, both unlock op 4); its district design is [2026-11-16-foundry-belt-district.md](2026-11-16-foundry-belt-district.md).
 - 2026-11-16, thread: "Let's make strike different than uplink with the waves. Maybe they have to place explosive different part of the district in guarded areas. Convoy is for protection of a convoy getting somewhere. Think overwatch. The dinner goes through different check points, players must be near by for convoy to move. The districts need to be big enough to accommodate all the different raids." Applied: section 5 raid types, op routes in section 4 (Demolition retired into Strike), district size; Claude's numbers inside it (sites, ranges, fuses, truck speed and armour, 600 × 480 m) are proposals for kr0. I read "the dinner" as the convoy truck.
 - 2026-11-16, thread: "districts should have predetermined ops. district 1 is the uplink raid as is. etc. count first light as op 1. after op 1 is complete, the city map is unlocked and players can select the next unlocked district. completing the op for that district unlocks the next ones. show me a mockups. give me like a diagram showing the progression of levels and rest stops." Applied: sections 1 to 6 and 9; mockup ASSET-066. Claude's calls inside it: fixed per-op alert (no high-water mark), a rest stop is a checkpoint (death resumes there), unlock graph 1 → 2 and 3 → 4 → 5 → 6, node thresholds shifted by one because First Light is node 1.
@@ -211,5 +212,5 @@ The five Review Desk calls (q-city-map, q-op-death, q-frames, q-first-light; q-s
 - **District names** (lore-writer to propose): default the placeholders above.
 - **Armour carries between raids in an op:** default yes; it makes the safehouse matter.
 - **Frame move on F:** default yes (Q stays the shoulder).
-- **Sweep ops pay full scrap:** default yes, at the current alert.
+- **Sweeps:** minimal for now (kr0, 2026-11-16), 60% scrap.
 - **Endgame contested uplink nodes:** default as section 12.
