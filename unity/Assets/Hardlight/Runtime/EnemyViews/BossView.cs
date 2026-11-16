@@ -45,6 +45,16 @@ namespace Hardlight.Runtime
         // A/B switches (eval in Play): PopOut slides the super shoulder pivot out of its deep seat for a block, a slam or a knuckle plant
         // (plan item 1; off = the rig's rest seat, the pad sweeps into the torso). The pose numbers themselves are JuggernautPose statics.
         public static bool PopOut = true;
+        /// The gorilla read (kr0 2026-11-16, round 2 plan item 2; A/B by eval in Play, `Hardlight.Runtime.BossView.GorillaGait = false`): on, the lean-50 lateral-sequence knuckle-walk,
+        /// the three-point half-bound gallop, the 11/14/18 m strides, the fist solved onto the floor, the core-window rear-up, and the M1 short shin plus the M2 head cut free
+        /// (counter-pitched against the lean); off, today's gait and parts exactly. Flipping it rebuilds every live boss body.
+        public static bool GorillaGait
+        {
+            get => JuggernautPose.Gorilla;
+            set { if (JuggernautPose.Gorilla == value) return; JuggernautPose.Gorilla = value; for (int i = all.Count - 1; i >= 0; i--) { if (all[i] == null) all.RemoveAt(i); else all[i].Rebuild(); } }
+        }
+        static readonly System.Collections.Generic.List<BossView> all = new System.Collections.Generic.List<BossView>(2);
+        Material[] ventMatsBuilt;
         // Emission strengths (statics, so they can be tuned live). The ricochet plates glow in GlowRed, a saturated government red: emitting
         // the albedo red (#e0283c) washed out to salmon under the night look at 0.8 (round 3 captures, saturation 0.59).
         public static float RicochetGlow = 0.35f, RicochetPulseGlow = 0.8f, CoreGlowStrength = 0.6f, CorePulseGlow = 0.9f;
@@ -111,7 +121,9 @@ namespace Hardlight.Runtime
             shield.gameObject.SetActive(false);
             slamLine = RosterLook.Line(transform, "slam line", 0.7f);
             slamRing = RosterLook.Line(transform, "slam ring", 0.5f, 32, true);
+            ventMatsBuilt = ventMats;
             BuildTripo(e, coreMat, ventMats);
+            all.Add(this);
             TripoKit.Register(this);
             ApplyTripo(TripoKit.Enabled);
             // the chest core (GDD-D105's damage route) and the shield are never hidden round the lens (EnemyView.HideAroundLens)
@@ -128,7 +140,7 @@ namespace Hardlight.Runtime
                 return m;
             });
             if (jug == null) return;
-            dims = JuggernautPose.DimsFor(jug.MetresPerUnit);
+            dims = JuggernautPose.DimsFor(jug.MetresPerUnit, jug.Lo);
             var torso = jug[JuggernautBody.Part.Torso];
             var ta = TripoKit.Get(TripoPart.JugTorso);
             var tb = TripoKit.Oriented(ta, TripoKit.Yaw[(int)TripoPart.JugTorso]);
@@ -174,7 +186,23 @@ namespace Hardlight.Runtime
         /// Re-grades the body's materials from TripoKit.BossLook (the A/B).
         public void ApplyLook() { var look = Look; foreach (var m in jugMats) TripoKit.Apply(m, look); }
 
-        void OnDestroy() { TripoKit.Unregister(this); }
+        void OnDestroy() { TripoKit.Unregister(this); all.Remove(this); }
+
+        /// Builds the Tripo body again from the parts GorillaGait picks (M1 and M2, or today's): the old body goes, the core, vents and shield mount come back on the new torso.
+        public void Rebuild()
+        {
+            if (jug == null || jug.BuiltGorilla == JuggernautPose.Gorilla) return;
+            if (shield != null) shield.SetParent(rootShake, false);
+            var old = jug.Root.gameObject; old.SetActive(false);
+            if (Application.isPlaying) Destroy(old); else DestroyImmediate(old);
+            jug = null; jugMats.Clear(); reachRends = null; shownHot = shownCore = -1f;
+            for (int i = 0; i < jugVents.Length; i++) jugVents[i] = null;
+            for (int i = 0; i < jugVentBoxes.Length; i++) jugVentBoxes[i] = null;
+            var e = host != null ? host.Last : null;
+            BuildTripo(e != null ? e : new Enemy { H = HlRoster.BossHeight, R = HlRoster.BossRadius, Phase = 1 }, coreMat, ventMatsBuilt);
+            lastPhase = -1;
+            ApplyTripo(TripoKit.Enabled);
+        }
         // A pooled or re-enabled view starts clean. The pose keeps no history (JuggernautPose is a function of the snapshot and the tick),
         // so the only state to drop is the Raid it read the tick from and the test-only tick counter.
         // The HUD keeps the boss bar and WEAK POINT off the real chest core (Ui.BossBarPlace, ship check QA-1).
@@ -306,21 +334,27 @@ namespace Hardlight.Runtime
             }
         }
 
-        // Plant dust (GF-1, view only): a puff at the fist and the left foot as the gait phase passes 0 (the knuckle plants with the left foot) and at the right foot at 0.5. The phase comes from
-        // the pose (a pure function of the tick); the puffs go through the Feel layer's capped burst pool (no allocation, scaled by Reduced effects).
+        // Plant dust (GF-1, view only): a puff at each foot and at the fist as the gait phase passes its plant (the left foot at 0, the right at the pose's FootOff, the fist at FistAt;
+        // today's gait: the fist with the left foot, the right at 0.5). The phase comes from the pose (a pure function of the tick); the puffs go through the Feel layer's capped burst
+        // pool (no allocation, scaled by Reduced effects).
         float prevU = -1f;
+        static bool Passed(float prev, float u, float at) { float a = prev - at, b = u - at; a -= Mathf.Floor(a); b -= Mathf.Floor(b); return b < a && a - b > 0.5f; }   // the phase wrapped past at
         void PlantDust(Enemy e)
         {
             float u = pose.Phase; var fl = HlRunner.Instance != null ? HlRunner.Instance.FeelLayer : null;
             if (fl == null || fl.Bursts == null || pose.Walk < 0.5f || e.Dropping) { prevU = u; return; }
-            bool left = prevU >= 0f && u < prevU && prevU - u > 0.5f, right = prevU >= 0f && prevU < 0.5f && u >= 0.5f && u - prevU < 0.5f;
+            bool any = prevU >= 0f;
+            bool left = any && Passed(prevU, u, 0f), right = any && Passed(prevU, u, pose.FootOff), fist = any && Passed(prevU, u, pose.FistAt);
             prevU = u;
-            if (!left && !right) return;
+            if (!left && !right && !fist) return;
             float ground = transform.position.y; int n = e.State == EState.Charge ? 3 : pose.Gallop > 0.5f ? 2 : 1;
-            var seat = jug[left ? JuggernautBody.Part.ShinL : JuggernautBody.Part.ShinR].GetChild(0);
-            var foot = seat.TransformPoint(JuggernautBody.SoleScene); foot.y = ground;
-            fl.Bursts.Emit(Hardlight.Runtime.Feel.Burst.Dust, foot, n, Vector3.zero, 1.2f);
-            if (left) { var fist = jug.Fist(); fist.y = ground; fl.Bursts.Emit(Hardlight.Runtime.Feel.Burst.Dust, fist, n, Vector3.zero, 1.2f); }
+            if (left || right)
+            {
+                var seat = jug[left ? JuggernautBody.Part.ShinL : JuggernautBody.Part.ShinR].GetChild(0);
+                var foot = seat.TransformPoint(JuggernautBody.SoleScene); foot.y = ground;
+                fl.Bursts.Emit(Hardlight.Runtime.Feel.Burst.Dust, foot, n, Vector3.zero, 1.2f);
+            }
+            if (fist) { var f = jug.Fist(); f.y = ground; fl.Bursts.Emit(Hardlight.Runtime.Feel.Burst.Dust, f, n, Vector3.zero, 1.2f); }
         }
 
         // A drone this boss threw is still in flight (the Recover after it is the release's, not a charge's or a shot-dead drone's).
@@ -377,6 +411,7 @@ namespace Hardlight.Runtime
             jug.Turn(JuggernautBody.Part.SuperUpperArm, p.Shoulder);
             jug.Turn(JuggernautBody.Part.SuperForearm, p.Elbow);
             jug.Turn(JuggernautBody.Part.SmallArm, p.SmallArm);
+            if (jug[JuggernautBody.Part.Head] != null) jug.Turn(JuggernautBody.Part.Head, new Vector3(p.Head, 0f, 0f));   // M2: the gaze stays level against the lean
             jug.ShoulderPop(PopOut ? JuggernautPose.PopOutU * p.Pop : 0f, p.Sink);
             jugCore.localScale = Vector3.one * Mathf.Lerp(LensShut, LensOpen + LensPulse * p.CorePulse, p.Core);
             for (int i = 0; i < 18; i++)
