@@ -1,0 +1,193 @@
+<title>Campaign Map Designs</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Patrick+Hand+SC&family=Inter:wght@400;600&display=swap">
+<style>
+/* Layout: one shared campaign state (ops completed, one selected) shown through four different city-map designs behind tabs. Shared bar on top; each design fills the stage. Ink comic panels on night indigo, one look in both themes. */
+:root{
+  --night:#1d1b2e; --dark:#2c2a3e; --paper:#fbf6ea; --paper2:#efe6d2; --ink:#17151f;
+  --pink:#ff4f9a; --cyan:#38e1ff; --amber:#ffb340; --red:#e0283c; --mute:#8a849e; --lock:#cfc6b3;
+  --holo:#0b2a33; --holo2:#124554;
+  --display:"Bangers","Impact","Arial Black",sans-serif;
+  --hand:"Patrick Hand SC","Comic Sans MS","Trebuchet MS",sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--night);color:var(--paper);font-family:var(--body);font-size:15px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px;
+  background-image:radial-gradient(circle at 12% 0%,rgba(255,79,154,.14),transparent 40%),radial-gradient(circle at 92% 8%,rgba(56,225,255,.12),transparent 40%)}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1,h2,h3{font-family:var(--display);letter-spacing:.04em;font-weight:400;margin:0;text-wrap:balance}
+.out{color:#fff;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:3px 3px 0 var(--ink)}
+.pk{color:var(--pink)}
+.top{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:flex-end;justify-content:space-between}
+.top h1{font-size:clamp(32px,5.5vw,50px);line-height:.95}
+.top p{margin:4px 0 0;max-width:68ch;color:#d9d2e8}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--dark);border:3px solid var(--ink);border-radius:10px;padding:8px 12px;font-family:var(--hand);font-size:18px}
+.bar b{font-family:var(--display);font-weight:400;font-size:26px;color:var(--cyan);letter-spacing:.04em}
+.btn{all:unset;cursor:pointer;font-family:var(--display);letter-spacing:.05em;font-size:20px;background:var(--pink);color:#fff;border:4px solid var(--ink);border-radius:8px;padding:2px 14px;box-shadow:3px 3px 0 rgba(0,0,0,.4);text-shadow:2px 2px 0 var(--ink)}
+.btn:disabled{background:var(--lock);color:#6d6578;text-shadow:none;cursor:not-allowed}
+.btn.g{background:var(--paper2);color:var(--ink);text-shadow:none}
+.btn:focus-visible,.tab:focus-visible,[role=button]:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tab{all:unset;cursor:pointer;font-family:var(--display);letter-spacing:.05em;font-size:20px;border:3px solid var(--ink);border-radius:8px;padding:2px 14px;background:#fff;color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--pink);color:#fff}
+.stage{border:4px solid var(--ink);border-radius:10px;box-shadow:6px 6px 0 rgba(0,0,0,.35);overflow:hidden;min-width:0}
+.cap{font-size:13px;color:#bdb5d1;margin:2px 0 0}
+.step{display:inline-flex;align-items:center;gap:6px;border:3px solid var(--ink);border-radius:8px;padding:2px 9px;background:var(--cyan);color:var(--ink);font-family:var(--display);letter-spacing:.04em;font-size:16px}
+.step.rest{background:var(--amber);border-radius:999px}
+.step.up{background:var(--pink);color:#fff}
+.steps{display:flex;flex-wrap:wrap;gap:6px 4px;align-items:center}
+.steps i{font-style:normal;font-family:var(--display);font-size:18px}
+.card{background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:10px;padding:12px;box-shadow:5px 5px 0 rgba(0,0,0,.4)}
+.card h3{font-size:30px;line-height:1}
+.card p{margin:3px 0;font-size:14px}
+.badge{display:inline-block;font-family:var(--hand);font-size:16px;border:3px solid var(--ink);border-radius:8px;padding:0 9px;background:#fff;margin:2px 4px 2px 0}
+.badge.al{background:var(--amber)}.badge.dn{background:var(--pink);color:#fff}.badge.st{background:var(--cyan)}.badge.lk{background:var(--lock)}
+/* A: holo */
+.A{background:linear-gradient(180deg,#071c22,#0b2a33);display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);min-height:560px}
+.A svg{width:100%;height:100%;display:block;min-height:520px}
+.A .side{padding:14px;display:flex;flex-direction:column;gap:10px;justify-content:flex-end;background:rgba(0,0,0,.25)}
+/* B: wall */
+.B{background:#7a5a3c;background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.06) 0 6px,transparent 6px 12px);padding:16px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;min-height:560px}
+.B .pins{position:relative;min-height:520px}
+.B .pins svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pin{position:absolute;width:30%;background:#fff;color:var(--ink);border:3px solid var(--ink);padding:8px 8px 6px;box-shadow:4px 5px 0 rgba(0,0,0,.4);cursor:pointer;text-align:left;font:inherit}
+.pin .ph{height:62px;border:2px solid var(--ink);margin-bottom:5px;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:28px;color:#fff;letter-spacing:.05em}
+.pin b{font-family:var(--display);font-weight:400;font-size:19px;letter-spacing:.04em}
+.pin small{display:block;font-family:var(--hand);font-size:14px}
+.pin.locked{filter:grayscale(1);opacity:.75}
+.pin.sel{outline:4px solid var(--pink);z-index:3}
+.stamp{position:absolute;top:36px;right:6px;transform:rotate(-12deg);font-family:var(--display);font-size:20px;color:var(--red);border:3px solid var(--red);padding:0 6px;background:rgba(255,255,255,.85)}
+/* C: transit */
+.C{background:#f1ead8;color:var(--ink);padding:10px;overflow-x:auto}
+.C svg{min-width:1300px;display:block}
+.C .det{margin-top:8px}
+/* D: comic */
+.D{background:#fbf6ea;color:var(--ink);padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.panel{border:4px solid var(--ink);background:#fff;min-height:170px;padding:8px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;position:relative;text-align:left;font:inherit;color:inherit}
+.panel .t{font-family:var(--display);font-size:24px;letter-spacing:.04em;line-height:1}
+.panel .n{font-family:var(--hand);font-size:15px}
+.panel.locked{background:repeating-radial-gradient(circle at 20% 30%,#2c2a3e 0 2px,#17151f 2px 5px);color:#fff}
+.panel.locked .t::after{content:" ?";color:var(--pink)}
+.panel.sel{outline:5px solid var(--pink);z-index:2}
+.panel.done{background:#ffe1ee}
+.cap2{font-family:var(--hand);font-size:15px;background:#ffe9a8;border:2px solid var(--ink);padding:1px 7px;display:inline-block;margin:2px 3px 0 0}
+.D .wide{grid-column:1 / -1}
+@media (max-width:900px){.A,.B{grid-template-columns:1fr}.D{grid-template-columns:1fr 1fr}.pin{width:46%}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 class="out">METR<span class="pk">Ø</span>NIKS · CAMPAIGN MAP · 4 DESIGNS</h1>
+      <p>Four different ways to show the city map the garage opens after op 1. All four read the same state: districts completed, unlocked or locked (unlocked districts stay unlocked), the selected op's fixed route of raids and rest stops, and the uplink nodes held. Click a district, then "Complete this op". Design A follows the Netsight overview art. Proposed.</p>
+    </div>
+    <div class="bar" aria-live="polite">Uplink nodes <b id="nodes">0</b> of 6 <button class="btn g" id="reset">Reset</button></div>
+  </header>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="stage" id="stage"></div>
+  <p class="cap" id="cap"></p>
+</div>
+
+<script>
+const OPS=[
+ {n:1,name:"Undercity",alert:1,len:"about 10 min",needs:[],route:["U"],rule:"Deck spans everywhere: collapses are cheap.",boss:"Juggernaut",tag:"First Light"},
+ {n:2,name:"Foundry Belt",alert:2,len:"about 28 min",needs:[1],route:["C","H","S","H","U"],rule:"Furnace draft: heavy charges faster, heat drains slower.",boss:"Sniper team",tag:"Furnaces and slag"},
+ {n:3,name:"Night Bazaar",alert:2,len:"about 25 min",needs:[1],route:["S","H","C","B","U"],rule:"Extra pods; enemies steal them.",boss:"Juggernaut (reused)",tag:"Market and neon"},
+ {n:4,name:"The Stacks",alert:3,len:"about 35 min",needs:[2,3],route:["S","C","H","S","Y","U"],rule:"A sniper on every block.",boss:"Bigger sniper team",tag:"Megablocks"},
+ {n:5,name:"Glass Quarter",alert:4,len:"about 30 min",needs:[4],route:["S","H","C","B","U"],rule:"Megacorp drones fire in pairs.",boss:"Juggernaut (reused)",tag:"Glass towers"},
+ {n:6,name:"Ministry Core",alert:5,len:"about 45 min",needs:[5],route:["S","H","C","H","S","U"],rule:"Every rule above.",boss:"Sniper team and Juggernaut",tag:"The finale"}
+];
+const ST={S:["Strike","raid"],C:["Convoy","raid"],U:["Uplink raid","up"],H:["Safehouse","rest"],B:["Bazaar stall","rest"],Y:["Salvage yard","rest"]};
+const done=new Set();let sel=1,design="A";
+const $=id=>document.getElementById(id);
+const op=n=>OPS[n-1];
+// Unlocked districts remain unlocked: a district is open once its needs are all done, and never closes.
+const status=n=>done.has(n)?"done":(op(n).needs.every(d=>done.has(d)))?"open":"locked";
+const col={done:"#ff4f9a",open:"#38e1ff",locked:"#6d7a80"};
+function chips(r){return `<div class="steps">`+r.map((c,i)=>`<span class="step ${ST[c][1]==="rest"?"rest":ST[c][1]==="up"?"up":""}">${ST[c][0]}</span>${i<r.length-1?"<i>›</i>":""}`).join("")+`</div>`;}
+function card(){
+  const o=op(sel),s=status(sel);
+  return `<div class="card"><h3>Op ${o.n} · ${o.name}</h3><div><span class="badge al">alert ${o.alert}</span><span class="badge ${s==="done"?"dn":s==="open"?"st":"lk"}">${s==="done"?"node held":s==="open"?"unlocked":"locked"}</span><span class="badge">${o.len}</span></div>
+  <p><b>Rule:</b> ${o.rule}</p><p><b>Boss:</b> ${o.boss}</p><p style="margin-top:6px"><b>Route</b> (rest stops are checkpoints)</p>${chips(o.route)}<p style="margin-top:8px">${s==="open"?`<button class="btn" data-go="${o.n}">Complete this op</button>`:s==="done"?`<button class="btn g" data-undo="${o.n}">Undo (mockup)</button>`:`<button class="btn" disabled>Locked</button>`}</p></div>`;
+}
+const EDGES=[[1,2],[1,3],[2,4],[3,4],[4,5],[5,6]];
+/* A: holo overview */
+function A(){
+  const P={1:[130,330],2:[340,170],3:[340,470],4:[600,320],5:[820,230],6:[1020,380]};
+  let h=`<svg viewBox="0 0 1180 640" role="img" aria-label="Holographic city overview"><defs><pattern id="gr" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#1d6b7d" stroke-width="1" opacity=".55"/></pattern><marker id="ma" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#38e1ff"/></marker></defs><rect width="1180" height="640" fill="url(#gr)"/>`;
+  for(let i=0;i<46;i++){const x=(i*173)%1150+10,y=(i*97)%620+10,w=22+(i*13)%38,hh=14+(i*7)%30;h+=`<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="#0e3a47" stroke="#1d6b7d" stroke-width="1" opacity=".6"/>`;}
+  for(const [a,b] of EDGES){const [x1,y1]=P[a],[x2,y2]=P[b];const live=status(b)!=="locked";h+=`<path d="M${x1} ${y1} Q ${(x1+x2)/2} ${(y1+y2)/2-60} ${x2} ${y2}" fill="none" stroke="${live?"#38e1ff":"#3b6772"}" stroke-width="${live?4:3}" stroke-dasharray="${live?"0":"9 7"}" marker-end="url(#ma)"/>`;}
+  for(const o of OPS){const [x,y]=P[o.n],s=status(o.n),c=col[s],big=sel===o.n;
+    h+=`<g role="button" tabindex="0" data-sel="${o.n}" style="cursor:pointer" aria-label="Op ${o.n} ${o.name} ${s}">
+      <polygon points="${x},${y-62} ${x+90},${y-18} ${x},${y+26} ${x-90},${y-18}" fill="${c}" opacity="${s==="locked"?.35:.9}" stroke="#e8fbff" stroke-width="${big?5:2}"/>
+      <polygon points="${x-90},${y-18} ${x},${y+26} ${x},${y+56} ${x-90},${y+12}" fill="#0b2a33" stroke="#e8fbff" stroke-width="2" opacity=".9"/><polygon points="${x+90},${y-18} ${x},${y+26} ${x},${y+56} ${x+90},${y+12}" fill="#071c22" stroke="#e8fbff" stroke-width="2" opacity=".9"/>
+      <text x="${x}" y="${y-22}" text-anchor="middle" font-family="Bangers" font-size="30" fill="${s==="locked"?"#cfe":"#17151f"}">${o.n}</text>
+      <text x="${x}" y="${y+88}" text-anchor="middle" font-family="Bangers" font-size="22" letter-spacing="1" fill="#e8fbff">${o.name.toUpperCase()}</text>
+      <text x="${x}" y="${y+108}" text-anchor="middle" font-family="'Patrick Hand SC'" font-size="16" fill="${c}">${s==="done"?"node held":s==="open"?"unlocked · alert "+o.alert:"locked"}</text>
+      ${s==="done"?`<rect x="${x-3}" y="${y-130}" width="6" height="70" fill="#ff4f9a"/><circle cx="${x}" cy="${y-134}" r="9" fill="#ff4f9a" stroke="#fff" stroke-width="2"/>`:""}</g>`;}
+  h+=`<text x="20" y="620" font-family="'Patrick Hand SC'" font-size="16" fill="#7fc7d6">NETSIGHT · CITY OVERVIEW · pink towers are uplink nodes held</text></svg>`;
+  return `<div class="A">${h}<div class="side">${card()}</div></div>`;
+}
+/* B: Dao's wall */
+function B(){
+  const pos={1:[3,3,-3],2:[36,6,2],3:[36,45,-2],4:[68,22,3],5:[6,50,2],6:[68,62,-3]};
+  const edgeXY={1:[18,16],2:[51,20],3:[51,58],4:[83,35],5:[21,62],6:[83,75]};
+  let str=`<svg viewBox="0 0 100 100" preserveAspectRatio="none">`;
+  for(const [a,b] of EDGES){const [x1,y1]=edgeXY[a],[x2,y2]=edgeXY[b];str+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${status(b)==="locked"?"#a8896a":"#e0283c"}" stroke-width="${status(b)==="locked"?.4:.7}" stroke-dasharray="${status(b)==="locked"?"1.5 1.5":"0"}"/>`;}
+  str+=`</svg>`;
+  const cols=["#8c8478","#c8571a","#c04bd0","#4a5ea8","#4aa0b8","#6a5a78"];
+  const pins=OPS.map(o=>{const [x,y,r]=pos[o.n],s=status(o.n);return `<div class="pin ${s==="locked"?"locked":""} ${sel===o.n?"sel":""}" role="button" tabindex="0" data-sel="${o.n}" style="left:${x}%;top:${y}%;transform:rotate(${r}deg)"><div class="ph" style="background:${cols[o.n-1]}">${o.n}</div><b>${o.name}</b><small>${o.tag} · alert ${o.alert}</small>${s==="done"?`<span class="stamp">TAKEN</span>`:s==="locked"?`<span class="stamp" style="color:#555;border-color:#555">LOCKED</span>`:`<span class="stamp" style="color:#0a7a8a;border-color:#0a7a8a">OPEN</span>`}</div>`;}).join("");
+  return `<div class="B"><div class="pins">${str}${pins}</div><div style="align-self:end">${card()}<p class="cap" style="color:#f0e6d0">Dao's wall: a pin and red string for every district.</p></div></div>`;
+}
+/* C: transit lines */
+function C(){
+  const row={1:150,2:80,3:220,4:150,5:150,6:150};
+  const x0={1:40,2:150,3:150,4:470,5:790,6:1090};
+  const gap=50;
+  const colr={1:"#ff4f9a",2:"#ff7a1a",3:"#c04bd0",4:"#4a5ea8",5:"#2aa6b8",6:"#e0283c"};
+  let h=`<svg viewBox="0 0 1500 330" role="img" aria-label="Campaign as a transit map">`;
+  const endx=o=>x0[o]+(op(o).route.length-1)*gap, st=o=>[x0[o],row[o]], en=o=>[endx(o),row[o]];
+  for(const [a,b] of EDGES){const [x1,y1]=en(a),[x2,y2]=st(b);const live=status(b)!=="locked";h+=`<path d="M${x1} ${y1} C ${x1+40} ${y1}, ${x2-40} ${y2}, ${x2} ${y2}" fill="none" stroke="${live?"#17151f":"#a9a08e"}" stroke-width="7" ${live?"":'stroke-dasharray="10 8"'}/>`;}
+  for(const o of OPS){const s=status(o.n),y=row[o.n],c=s==="locked"?"#b8b09c":colr[o.n];
+    h+=`<g role="button" tabindex="0" data-sel="${o.n}" style="cursor:pointer" aria-label="Op ${o.n} ${o.name} ${s}"><line x1="${x0[o.n]}" y1="${y}" x2="${endx(o.n)}" y2="${y}" stroke="${c}" stroke-width="${sel===o.n?16:10}" stroke-linecap="round"/>`;
+    o.route.forEach((k,i)=>{const x=x0[o.n]+i*gap,t=ST[k][1];
+      h+=t==="raid"?`<rect x="${x-12}" y="${y-12}" width="24" height="24" fill="#fff" stroke="#17151f" stroke-width="4"/><text x="${x}" y="${y+6}" text-anchor="middle" font-family="Bangers" font-size="15" fill="#17151f">${ST[k][0][0]}</text>`
+        :t==="rest"?`<circle cx="${x}" cy="${y}" r="13" fill="#ffb340" stroke="#17151f" stroke-width="4"/><text x="${x}" y="${y+5}" text-anchor="middle" font-family="Bangers" font-size="14">R</text>`
+        :`<circle cx="${x}" cy="${y}" r="19" fill="#fff" stroke="#17151f" stroke-width="5"/><circle cx="${x}" cy="${y}" r="9" fill="${s==="done"?"#ff4f9a":"#17151f"}"/>`;});
+    const ty=o.n===1?y+62:y-32, sy=o.n===1?y+82:y+40; h+=`<text x="${x0[o.n]}" y="${ty}" font-family="Bangers" font-size="20" letter-spacing="1" fill="#17151f">OP ${o.n} · ${o.name.toUpperCase()}</text><text x="${x0[o.n]}" y="${sy}" font-family="'Patrick Hand SC'" font-size="15" fill="#4a4560">${s==="done"?"node held":s==="open"?"unlocked":"locked"} · alert ${o.alert}</text></g>`;}
+  h+=`<text x="40" y="318" font-family="'Patrick Hand SC'" font-size="15" fill="#4a4560">Squares are raids (S Strike, C Convoy), orange circles are rest stops, the ringed station is the uplink raid.</text></svg>`;
+  return `<div class="C">${h}<div class="det">${card()}</div></div>`;
+}
+/* D: comic page */
+function D(){
+  const bg=["#8c8478","#c8571a","#c04bd0","#4a5ea8","#4aa0b8","#6a5a78"];
+  const panels=OPS.map(o=>{const s=status(o.n);return `<button class="panel ${s} ${sel===o.n?"sel":""}" data-sel="${o.n}" ${s==="locked"?"":`style="background-image:linear-gradient(180deg,${bg[o.n-1]}33,#fff 70%)"`}><div class="t">${o.n}. ${s==="locked"?"":o.name}</div><div class="n">${s==="done"?"NODE HELD — the tower is Krew now":s==="open"?"UNLOCKED — "+o.tag:"Not yet…"}</div></button>`;}).join("");
+  const o=op(sel),s=status(sel);
+  const cap=`<div class="panel wide" style="cursor:default;min-height:0"><div class="t">OP ${o.n} · ${o.name.toUpperCase()}</div><div style="margin:6px 0">${o.route.map((k,i)=>`<span class="cap2">${i+1}. ${ST[k][0]}${ST[k][1]==="rest"?" (checkpoint)":""}</span>`).join("")}</div><div class="n">Alert ${o.alert} · ${o.len} · Rule: ${o.rule} · Boss: ${o.boss}</div><div style="margin-top:6px">${s==="open"?`<button class="btn" data-go="${o.n}">Complete this op</button>`:s==="done"?`<button class="btn g" data-undo="${o.n}">Undo (mockup)</button>`:`<button class="btn" disabled>Locked</button>`}</div></div>`;
+  return `<div class="D">${panels}${cap}</div>`;
+}
+const CAPS={A:"A · Holo overview: the Netsight map as the campaign map. District plates stand on the cyan wire city; nodes you hold grow a pink tower; the selected op's card sits at the side.",
+ B:"B · Dao's wall: a corkboard in the garage with a pinned card and red string for every district, stamped TAKEN, OPEN or LOCKED; the route sits on a card below.",
+ C:"C · Transit lines: every op is a coloured line; raids are squares, rest stops are circles, the uplink raid is the ringed terminus; lines join at the districts they unlock. Shows the whole campaign's length at a glance.",
+ D:"D · Comic page: each district is a panel; locked panels are blacked out with a question mark; the selected op's route runs along the bottom as caption boxes."};
+function render(){
+  $("nodes").textContent=done.size;
+  $("stage").innerHTML=({A,B,C,D})[design]();
+  $("tabs").innerHTML=[["A","A · Holo overview"],["B","B · Dao's wall"],["C","C · Transit lines"],["D","D · Comic page"]].map(([k,t])=>`<button class="tab" role="tab" aria-selected="${design===k}" data-d="${k}">${t}</button>`).join("");
+  $("cap").textContent=CAPS[design];
+}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-d],[data-sel],[data-go],[data-undo],#reset");if(!t)return;
+  if(t.dataset.d)design=t.dataset.d;
+  else if(t.dataset.sel)sel=+t.dataset.sel;
+  else if(t.dataset.go){done.add(+t.dataset.go);}
+  else if(t.dataset.undo){const n=+t.dataset.undo;if(!OPS.some(x=>done.has(x.n)&&x.needs.includes(n)))done.delete(n);}
+  else if(t.id==="reset"){done.clear();sel=1;}
+  render();
+});
+document.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const t=e.target.closest("[data-sel]");if(!t)return;e.preventDefault();sel=+t.dataset.sel;render();});
+(function(){const h=location.hash.slice(1);if(["A","B","C","D"].includes(h[0]))design=h[0];if(h.includes("mid")){[1,2,3].forEach(n=>done.add(n));sel=4;}})();
+render();
+</script>

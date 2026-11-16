@@ -22,6 +22,9 @@ namespace Hardlight.Runtime.Ui
         Image stripBack;
         RectTransform chooseRoot, markers;
         readonly List<(Image img, Text t)> pods = new List<(Image, Text)>();
+        // What each text shows now, as a key: a string is built and set only when its key changes (as HlHud does), not every frame.
+        readonly List<long> podKeys = new List<long>();
+        int chipKey = -2, lv0 = -1, timerKey = int.MinValue; long stripKey = -2; float armor0 = float.NaN, maxArmor0 = float.NaN; int scrap0 = -1;
 
         public static LoopHud Create(HlGame g, HlRunner r)
         {
@@ -89,7 +92,8 @@ namespace Hardlight.Runtime.Ui
         {
             var r = run.Raid; if (r == null || game.Campaign == null) return;
             var m = r.Mechs[Mathf.Clamp(run.LocalIdx, 0, r.Mechs.Count - 1)];   // my own mech: a guest keeps their own scrap and armour on the prompt (review 2026-11-07)
-            chip.text = r.Plan != null ? LevelPlan.Name(r.Plan.Condition).ToUpperInvariant() : "";
+            int ck = r.Plan != null ? (int)r.Plan.Condition : -1;
+            if (ck != chipKey) { chipKey = ck; chip.text = r.Plan != null ? LevelPlan.Name(r.Plan.Condition).ToUpperInvariant() : ""; }
             Chip.gameObject.SetActive(chip.text.Length > 0);
             if (StripLeft > 0 && (StripLeft -= Time.unscaledDeltaTime) <= 0) stripBack.gameObject.SetActive(false);
 
@@ -97,17 +101,23 @@ namespace Hardlight.Runtime.Ui
             if (r.Breather > 0 && r.Wave < RulesProfile.Default.Waves.Length && r.Wave > 0)
             {
                 WaveTable.Counts(RulesProfile.Default, r.Wave + 1, r.LevelNo, r.Plan, out int d, out int w, out int e);
-                strip.text = $"WAVE {r.Wave + 1} IN {r.Breather:0}: {d} drone{(d == 1 ? "" : "s")}, {w + e} walker{(w + e == 1 ? "" : "s")}{(e > 0 ? " (an Elite)" : "")}";
+                long sk = ((((r.Wave * 4096L + d) * 4096 + w) * 4096 + e) * 4096) + (long)System.Math.Round(r.Breather, System.MidpointRounding.AwayFromZero);
+                if (sk != stripKey) { stripKey = sk; strip.text = $"WAVE {r.Wave + 1} IN {r.Breather:0}: {d} drone{(d == 1 ? "" : "s")}, {w + e} walker{(w + e == 1 ? "" : "s")}{(e > 0 ? " (an Elite)" : "")}"; }
             }
-            else strip.text = "";
+            else if (stripKey != -1) { stripKey = -1; strip.text = ""; }
 
             // the prompt
             chooseRoot.gameObject.SetActive(r.Choosing);
             if (r.Choosing)
             {
                 int lv = r.LevelNo, next = lv >= RulesProfile.Default.MaxLevel ? 1 : lv + 1;
-                keep.text = $"<b>ENTER: EXTRACT</b>\nKeep {m.Scrap} · level {lv} to {next}\nArmour {m.Armor:0}/{m.MaxArmor:0}";
-                timer.text = $"{Mathf.CeilToInt(r.ChooseT)}  (the timer extracts)";
+                if (m.Scrap != scrap0 || lv != lv0 || m.Armor != armor0 || m.MaxArmor != maxArmor0)
+                {
+                    scrap0 = m.Scrap; lv0 = lv; armor0 = m.Armor; maxArmor0 = m.MaxArmor;
+                    keep.text = $"<b>ENTER: EXTRACT</b>\nKeep {m.Scrap} · level {lv} to {next}\nArmour {m.Armor:0}/{m.MaxArmor:0}";
+                }
+                int tk = Mathf.CeilToInt(r.ChooseT);
+                if (tk != timerKey) { timerKey = tk; timer.text = $"{tk}  (the timer extracts)"; }
             }
 
             // pods (the Netsight map carries its own labels, so the street tags go while it is open: one label per pod, QA UX-2)
@@ -128,9 +138,10 @@ namespace Hardlight.Runtime.Ui
                 {
                     var img = HlUi.Img(markers, "Pod", HlUi.Ring, PInk.Cyan, Vector2.zero, new Vector2(54, 54), new Vector2(0.5f, 0.5f));
                     var t = HlUi.Label(img.rectTransform, "", 26, HlUi.Paper, new Vector2(0, -44), new Vector2(200, 34), TextAnchor.MiddleCenter, false, 1.5f);
-                    pods.Add((img, t));
+                    pods.Add((img, t)); podKeys.Add(-1);
                 }
-                var (im, tx) = pods[k++];
+                int slot = k++;
+                var (im, tx) = pods[slot];
                 im.gameObject.SetActive(true);
                 im.color = o.Type == PodType.Repair ? PInk.Cyan : PInk.Pink;
                 var vp = cam.WorldToViewportPoint(new Vector3(o.X, o.Y + 3, o.Z));
@@ -150,8 +161,13 @@ namespace Hardlight.Runtime.Ui
                 if (on && pos.magnitude < 120f) fade = Mathf.Min(fade, 0.2f);
                 var ic = im.color; ic.a = Mathf.Lerp(0.15f, 1f, fade); im.color = ic;
                 var tc = tx.color; tc.a = fade; tx.color = tc;
-                string kind = o.Type == PodType.Repair ? "REPAIR" : "OVERCLOCK";
-                tx.text = o.Landed ? kind : $"{kind} {o.T:0.0}";
+                long pk = ((o.Type == PodType.Repair ? 1L : 0L) * 2 + (o.Landed ? 1L : 0L)) * 100000 + (o.Landed ? 0L : (long)System.Math.Round(o.T * 10.0, System.MidpointRounding.AwayFromZero));
+                if (pk != podKeys[slot])
+                {
+                    podKeys[slot] = pk;
+                    string kind = o.Type == PodType.Repair ? "REPAIR" : "OVERCLOCK";
+                    tx.text = o.Landed ? kind : $"{kind} {o.T:0.0}";
+                }
             }
             for (int i = k; i < pods.Count; i++) pods[i].img.gameObject.SetActive(false);
         }

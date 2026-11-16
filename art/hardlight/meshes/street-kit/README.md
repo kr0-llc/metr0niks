@@ -1,6 +1,6 @@
 # Street kit meshes (uplink area breakables)
 
-Spec: `art/specs/ASSET-050-street-kit-meshes.md`. Concept: `art/drafts/ASSET-065/r2/breakables.jpg` and `station.jpg` (ASSET-065). Layout and counts: `design/city-planning.md` §11 (breakables and the metroliner station). Status: draft until kr0 marks them on the Review Desk.
+Spec: `art/specs/ASSET-050-street-kit-meshes.md`. Concept: `art/levels/megacity/canon/uplink-breakables-v1.jpg` and `station.jpg` (ASSET-065, canon). Layout and counts: `design/city-planning.md` §11 (breakables and the metroliner station). Status: draft until kr0 marks them on the Review Desk.
 
 ![preview](street-kit-preview.jpg)
 

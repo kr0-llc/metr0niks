@@ -8,7 +8,7 @@ namespace Hardlight.Runtime.Feel
 {
     // Every burst in the feel layer, from four pooled particle systems (no per-event allocation):
     //   shards: opaque inked chunks (Hardlight/Shard; the ink pass outlines them), tumbling under gravity, shrinking out
-    //   puffs:  InkPoc's ink blobs for dust and steam, eaten in from the ragged edge as they fade
+    //   puffs:  Hardlight.Ink's ink blobs for dust and steam, eaten in from the ragged edge as they fade
     //   streaks: stretched hot strokes for sparks and muzzle flashes
     //   glows:  one-frame neon flares (drone shots, jets)
     // plus inked crack edges: jagged ink strokes drawn round a broken chunk's hole on what still stands.
@@ -20,12 +20,12 @@ namespace Hardlight.Runtime.Feel
         public float Scale = 1f;          // 0.6 with reduced effects (fewer particles, never bigger)
 
         static readonly Color Slate = HlPalette.Hex("5d6080"), SlateLight = HlPalette.Hex("9a9cb8"), Ink = HlPalette.Hex("1a1626"),
-            Dust = HlPalette.Hex("8a86a6"), DustDark = HlPalette.Hex("5a5678"), Spark = HlPalette.Hex("fff1d8"), Pink = HlPalette.Hex("ff4f9a"),
+            Dust = HlPalette.Hex("8a86a6"), DustDark = HlPalette.Hex("5a5678"), Spark = HlPalette.Hex("fff1d8"), Pink = Brand.Pink,
             Cyan = HlPalette.Hex("44e0ff");
 
         public void Init()
         {
-            var tmp = GameObject.CreatePrimitive(PrimitiveType.Cube); var cube = tmp.GetComponent<MeshFilter>().sharedMesh; Destroy(tmp);
+            var cube = PrimitiveMeshes.Get(PrimitiveType.Cube);
             var shardMat = new Material(HlPalette.Shard) { name = "hl shard", enableInstancing = true };
             shards = Make("shards", MaxShards, shardMat, ParticleSystemRenderMode.Mesh, cube, 1f);
             var main = shards.main; main.gravityModifier = 1.6f;

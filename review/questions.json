@@ -359,7 +359,8 @@
       "ask": "A run is a district's fixed op (a set route of raids and rest stops). Rest stops are checkpoints: a death loses that raid's scrap and resumes the op at the last rest stop; uplink nodes taken stay taken. This changes the pillar 'Lose the run, keep the garage' (section 5).",
       "options": ["Yes", "Change", "No", "Later"],
       "links": ["design/plans/2026-11-16-world-and-depth.md"],
-      "from": "claude (gdd-designer pass)", "added": "2026-11-16", "status": "open"
+      "from": "claude (gdd-designer pass)", "added": "2026-11-16", "status": "answered",
+      "answer": "Yes (kr0, 2026-11-16). GDD-D124 Accepted: a death loses that raid's scrap and resumes the op at the last rest stop; nothing resets."
     },
     {
       "id": "q-frames",
@@ -385,7 +386,8 @@
       "ask": "Today's raid becomes First Light, op 1: a one-time prologue that opens the garage hub and the city map; a death never sends you back to it (section 4)?",
       "options": ["Yes", "Change", "No", "Later"],
       "links": ["design/plans/2026-11-16-world-and-depth.md"],
-      "from": "claude (gdd-designer pass)", "added": "2026-11-16", "status": "open"
+      "from": "claude (gdd-designer pass)", "added": "2026-11-16", "status": "answered",
+      "answer": "No (kr0, 2026-11-16, sub-20261116045010-*, no note). Recorded in GDD-D127: no special one-time prologue; First Light is just op 1; unlocked districts stay unlocked."
     },
     {
       "id": "q-jugg-shield-eye", "kind": "question",
@@ -393,7 +395,8 @@
       "ask": "The Juggernaut shield's centre plate carries a State eye stencil (the skull was dropped as Krew pirate imagery). Keep an eye as a State emblem, or pick another mark?",
       "options": ["Keep eye", "Other mark", "Plain red", "Later"],
       "links": ["art/hardlight/meshes/juggernaut/juggernaut-r12-preview.jpg", "art/drafts/ASSET-048/shield/plate-centre-eye-1k.png", "feedback/synthetic/critic/2026-11-16-asset-048-r12-shield.md"],
-      "from": "claude (Juggernaut thread)", "added": "2026-11-16", "status": "open"
+      "from": "claude (Juggernaut thread)", "added": "2026-11-16", "status": "answered",
+      "answer": "kr0, 2026-11-16 (Review Desk): Keep eye. The State eye stays on the shield's centre plate."
     },
     {
       "id": "q-jugg-pad-dome", "kind": "question",
