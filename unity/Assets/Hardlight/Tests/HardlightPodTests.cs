@@ -1,18 +1,13 @@
 using Hardlight.Sim;
 using Metr0niks.Core;
 using NUnit.Framework;
+using static Hardlight.Tests.RaidFixtures;
 
 namespace Hardlight.Tests
 {
     // Workstream A (fix pass): the repair pod, one rule per test.
     public class HardlightPodTests
     {
-        static PilotInput Idle(Mech m)
-        {
-            Raid.Forward(m.Aim, out float fx, out float fz);
-            return PilotInput.Make(0, 0, m.X + fx * 40, m.Y + HlTune.EyeHeight, m.Z + fz * 40, 0);
-        }
-
         [Test]
         public void TheDefaultProfile_HealsFortyPercent_NotFifty()
         {
