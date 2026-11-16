@@ -957,6 +957,33 @@ namespace Hardlight.Tests
                 Assert.IsFalse(Overlap(path, Corners((RectTransform)b.transform)), "the saved path box over " + b.name);
         }
 
+        // Review round 3, G1: the submit guard turns the same EventSystem back on, when the key is up and when HlGame is disabled.
+        [Test]
+        public void SubmitGuard_RestoresTheSameEventSystem_OnDisable()
+        {
+            var es = new GameObject("es a", typeof(UnityEngine.EventSystems.EventSystem)).GetComponent<UnityEngine.EventSystems.EventSystem>();
+            var other = new GameObject("es b", typeof(UnityEngine.EventSystems.EventSystem)).GetComponent<UnityEngine.EventSystems.EventSystem>();
+            UnityEngine.EventSystems.EventSystem current = null; g.EventSystemForGuard = () => current;
+            try
+            {
+                var late = typeof(HlGame).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic);
+                var disable = typeof(HlGame).GetMethod("OnDisable", BindingFlags.Instance | BindingFlags.NonPublic);
+                current = es;
+                late.Invoke(g, null);   // the first frame of a phase: guarded
+                Assert.IsTrue(g.SubmitGuarded); Assert.IsFalse(es.sendNavigationEvents, "navigation off on the opening frame");
+                current = other;   // the current one changed meanwhile
+                disable.Invoke(g, null);
+                Assert.IsTrue(es.sendNavigationEvents, "OnDisable turns the one it turned off back on"); Assert.IsTrue(other.sendNavigationEvents);
+                Assert.IsFalse(g.SubmitGuarded);
+                // the normal lift: a new phase guards, the next frame with no key down ends it on the same EventSystem
+                current = es; g.ResetGuardPhaseForTest();
+                late.Invoke(g, null); Assert.IsFalse(es.sendNavigationEvents);
+                current = other;
+                if (!HlGame.SubmitKeyDown(UnityEngine.InputSystem.Keyboard.current)) { late.Invoke(g, null); Assert.IsTrue(es.sendNavigationEvents, "lifted on the same EventSystem"); }
+            }
+            finally { Object.DestroyImmediate(es.gameObject); Object.DestroyImmediate(other.gameObject); }
+        }
+
         // ---- Netsight r2-a
 
         static Raid NetRaid() { var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1); r.Enemies.Clear(); r.Pods.Clear(); r.Decoys.Clear(); r.Blackouts.Clear(); return r; }

@@ -117,6 +117,32 @@ namespace Hardlight.Tests
             Assert.AreEqual(Phase.Garage, game.Phase, "a fresh Enter presses BACK TO THE GARAGE");
         }
 
+        // Verifier F1 as the player saw it (review round 3, G2): a held main Enter on UPLINK READY, with the operating system's key auto-repeat (X11
+        // sends a release and a press about every 30 ms while a key is held), extracts and keeps on "pressing" when the receipt opens 1.6 s later.
+        // Before the guard, a repeat pressed BACK TO THE GARAGE and the receipt never showed.
+        [UnityTest]
+        public IEnumerator AHeldEnter_WithKeyRepeat_OnUplinkReady_KeepsTheReceipt()
+        {
+            yield return Load();
+            game.NewCampaign(); game.ShowGarage(); game.DropIn();
+            float t0 = Time.realtimeSinceStartup;
+            while (game.Phase != Phase.Raid && Time.realtimeSinceStartup - t0 < 6f) yield return null;
+            var run = Object.FindFirstObjectByType<HlRunner>(); var r = run.Raid;
+            r.Enemies.Clear(); r.Queue.Clear(); r.Wave = Metr0niks.Core.RulesProfile.Default.Waves.Length; r.Breather = 0;
+            t0 = Time.realtimeSinceStartup;
+            while (!r.Choosing && Time.realtimeSinceStartup - t0 < 3f) yield return null;
+            Assert.IsTrue(r.Choosing, "UPLINK READY");
+            t0 = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - t0 < 2.6f)   // held 2.6 s, auto-repeating
+            {
+                Press(keyboard.enterKey); yield return null; yield return new WaitForSecondsRealtime(0.03f);
+                Release(keyboard.enterKey); yield return null;
+            }
+            Assert.AreEqual(Phase.Report, game.Phase, "the hold extracted, the receipt opened under it and was not pressed away");
+            yield return new WaitForSecondsRealtime(1f);
+            Assert.AreEqual(Phase.Report, game.Phase, "and it is still up 1 s after the key came up");
+        }
+
         // Verifier F1, held: a held Enter across the screen change never submits; the guard lifts when it comes up.
         [UnityTest]
         public IEnumerator AHeldEnter_DoesNotSubmitTheNextScreen()
@@ -128,7 +154,8 @@ namespace Hardlight.Tests
             for (int i = 0; i < 10; i++) yield return null;
             Assert.AreEqual(Phase.Garage, game.Phase, "the held key did not press DROP IN");
             Assert.IsTrue(game.SubmitGuarded);
-            Release(keyboard.enterKey); yield return null; yield return null;
+            Release(keyboard.enterKey);
+            yield return new WaitForSecondsRealtime(HlGame.SubmitQuiet + 0.1f); yield return null;
             Assert.IsFalse(game.SubmitGuarded, "released: menus take Enter again");
         }
 

@@ -342,19 +342,41 @@ namespace Hardlight.Runtime
 
         // ---- the submit guard (verifier F1): a key press that opened a screen never also presses that screen's default button. When the phase
         // changes, the EventSystem's navigation events (submit, move, cancel) stay off for the opening frame and until Enter, numpad Enter and
-        // Space are all up; the mouse is never blocked. One place for every menu a key opens (the report after an Enter extract, the garage, ...).
-        Phase guardPhase = (Phase)(-1); bool guarding;
+        // Space have all been up for SubmitQuiet (so an auto-repeating held key never submits); the mouse is never blocked. One place for every menu a key opens (the report after an Enter extract, the garage, ...).
+        Phase guardPhase = (Phase)(-1); bool guarding; UnityEngine.EventSystems.EventSystem guardEs;
         public bool SubmitGuarded => guarding;
         public static bool SubmitKeyDown(Keyboard k) => k != null && (k.enterKey.isPressed || k.numpadEnterKey.isPressed || k.spaceKey.isPressed);
 
+        /// A submit key counts as held until it has been up this long: an OS key auto-repeat (X11 sends release and press pairs about every 30 ms
+        /// while a key is held) must not read as a fresh press on the new screen (verifier F1: a held Enter skipped the receipt).
+        public const float SubmitQuiet = 0.25f;
+        float lastSubmitDown = -99f;
+
         void LateUpdate()
         {
-            var es = UnityEngine.EventSystems.EventSystem.current;
-            if (Phase != guardPhase) { guardPhase = Phase; guarding = true; if (es != null) es.sendNavigationEvents = false; return; }   // the opening frame
-            if (!guarding) return;
-            if (SubmitKeyDown(Keyboard.current)) return;
-            guarding = false; if (es != null) es.sendNavigationEvents = true;
+            if (SubmitKeyDown(Keyboard.current)) lastSubmitDown = Time.unscaledTime;
+            if (Phase != guardPhase)
+            {   // the opening frame: navigation off on the EventSystem that is current now, remembered so the same one is turned back on
+                guardPhase = Phase; EndGuard();
+                guarding = true; guardEs = EventSystemForGuard != null ? EventSystemForGuard() : UnityEngine.EventSystems.EventSystem.current; if (guardEs != null) guardEs.sendNavigationEvents = false;
+                return;
+            }
+            if (!guarding || Time.unscaledTime - lastSubmitDown < SubmitQuiet) return;
+            EndGuard();
         }
+
+        /// Turns navigation back on for the EventSystem the guard turned off (review round 3, G1: also when HlGame is disabled or destroyed).
+        void EndGuard()
+        {
+            if (guarding && guardEs != null) guardEs.sendNavigationEvents = true;
+            guarding = false; guardEs = null;
+        }
+
+        void OnDisable() => EndGuard();
+        /// Tests: where the guard finds the current EventSystem (EditMode never enables one, so EventSystem.current stays empty there).
+        public Func<UnityEngine.EventSystems.EventSystem> EventSystemForGuard;
+        /// Tests: the next LateUpdate counts as a phase change (guards again).
+        public void ResetGuardPhaseForTest() { guardPhase = (Phase)(-1); }
 
         void OnApplicationFocus(bool focus)
         {
