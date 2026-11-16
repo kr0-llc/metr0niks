@@ -1,0 +1,131 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Hardlight.Runtime.Dressing
+{
+    /// The two board families (art/style/hardlight-ink.md, Signs and lettering): State propaganda (red constructivist, smiles) and
+    /// megacorp ads (glossy cyan and magenta). Never on one face or one building together.
+    public enum Faction : byte { State, Commerce }
+
+    /// One canon ASSET-042 cut a board can show. Pic is the picture rect in fractions of the cut (v up, 0 at the bottom): the drawn
+    /// lettering (clean but unaccepted lines and garbled bands alike) lies outside it, so the default draw never shows image-model words
+    /// (art/bible.md, Text in images). Bands are where the lettering is; a test checks Pic misses every one.
+    public struct BoardCut
+    {
+        public string Id; public Faction Fac; public int W, H; public Rect Pic; public bool Words; public Rect[] Bands;
+        public float Aspect => W / (float)H;
+        public float PicAspect => Pic.width * W / (Pic.height * H);
+    }
+
+    // Board art refs (BOARD.md, Propaganda, billboards and street props, item 1): the two family atlases and their rect JSON, held by one
+    // ScriptableObject in Resources (Resources/HlBoardRefs.asset) the way HlShaderRefs holds the shaders. The textures stay in Art/Boards,
+    // outside Resources (npm test caps every Resources file at 2 MB). The atlases are tools/boards/pack_v0.py's repack of the canon cuts.
+    public sealed class BoardRefs : ScriptableObject
+    {
+        public Texture2D state, commerce;
+        public TextAsset rects;
+
+        /// Free pack prefabs for StreetPropKit rows whose Source is PackPrefab (empty until kr0 adds a pack; research/2026-11-16-asset-store-free-street-props.md).
+        [Serializable] public class PropPrefab { public StreetPropKind kind; public GameObject prefab; }
+        public PropPrefab[] propPrefabs = new PropPrefab[0];
+
+        public bool PrefabFor(StreetPropKind k, out GameObject prefab)
+        {
+            prefab = null;
+            if (propPrefabs != null) foreach (var p in propPrefabs) if (p != null && p.kind == k && p.prefab != null) { prefab = p.prefab; return true; }
+            return false;
+        }
+
+        static Rect Top(float x0, float top, float x1, float bottom) => new Rect(x0, 1f - bottom, x1 - x0, bottom - top);   // from top-down fractions
+
+        /// The cuts, by family. Pic and Bands come from the cuts read at 10 percent steps (tools/boards, 2026-11-16).
+        public static readonly BoardCut[] Cuts =
+        {
+            new BoardCut { Id = "a-eye-crowd", Fac = Faction.State, W = 678, H = 829, Words = true, Pic = Top(.03f, .02f, .97f, .765f), Bands = new[] { Top(0, .775f, 1, 1) } },
+            new BoardCut { Id = "a-brick-hands", Fac = Faction.State, W = 393, H = 411, Words = true, Pic = Top(.04f, .03f, .96f, .71f), Bands = new[] { Top(0, .72f, 1, 1) } },
+            new BoardCut { Id = "a-many-hands", Fac = Faction.State, W = 373, H = 411, Words = true, Pic = Top(.04f, .03f, .96f, .71f), Bands = new[] { Top(0, .72f, 1, 1) } },
+            new BoardCut { Id = "a-gear-heart", Fac = Faction.State, W = 339, H = 410, Words = true, Pic = Top(.04f, .03f, .96f, .72f), Bands = new[] { Top(0, .73f, 1, 1) } },
+            new BoardCut { Id = "a-labor-tower", Fac = Faction.State, W = 506, H = 774, Words = true, Pic = Top(.03f, .02f, .97f, .73f), Bands = new[] { Top(0, .74f, 1, 1) } },
+            new BoardCut { Id = "a-officer-drones", Fac = Faction.State, W = 470, H = 896, Words = true, Pic = Top(.03f, .01f, .97f, .835f), Bands = new[] { Top(0, .85f, 1, 1) } },   // the English line starts at 0.858 (pixel scan), the picture ends near 0.84
+            new BoardCut { Id = "a-feeds-all", Fac = Faction.State, W = 504, H = 787, Words = true, Pic = Top(.04f, .255f, .96f, .795f), Bands = new[] { Top(0, 0, 1, .245f), Top(0, .805f, 1, 1) } },   // the Nutrient+ wrappers stay (canon, narrative-consistency pass)
+            new BoardCut { Id = "f-eye-truss", Fac = Faction.State, W = 603, H = 386, Words = true, Pic = Top(.10f, .10f, .90f, .58f), Bands = new[] { Top(0, .60f, 1, .82f) } },
+            new BoardCut { Id = "b-exec-smile", Fac = Faction.Commerce, W = 520, H = 411, Words = true, Pic = Top(.05f, .07f, .70f, .72f), Bands = new[] { Top(0, .78f, 1, .97f), Top(.74f, .03f, 1, .22f) } },
+            new BoardCut { Id = "b-grin", Fac = Faction.Commerce, W = 586, H = 498, Words = true, Pic = Top(.08f, .09f, .92f, .545f), Bands = new[] { Top(0, .80f, 1, .97f), Top(0, .59f, 1, .80f) } },
+            new BoardCut { Id = "b-helper-bot", Fac = Faction.Commerce, W = 610, H = 486, Words = true, Pic = Top(.13f, .16f, .59f, .56f), Bands = new[] { Top(.65f, .10f, .92f, .28f), Top(0, .70f, 1, .90f) } },
+            new BoardCut { Id = "b-holo-doctor", Fac = Faction.Commerce, W = 345, H = 643, Words = false, Pic = Top(.08f, .03f, .92f, .72f), Bands = new Rect[0] },
+            new BoardCut { Id = "b-pill-pack", Fac = Faction.Commerce, W = 457, H = 592, Words = false, Pic = Top(.06f, .04f, .94f, .96f), Bands = new Rect[0] },
+            new BoardCut { Id = "b-umbrella-family", Fac = Faction.Commerce, W = 504, H = 594, Words = true, Pic = Top(.10f, .05f, .90f, .78f), Bands = new[] { Top(0, .80f, 1, .97f) } },
+        };
+
+        /// Cuts kept off v0 and why (narrative-consistency 2026-11-16 and the plan): a test checks none is in Cuts.
+        public static readonly string[] Excluded = { "a-not-ours", "b-metro-fuel-a", "b-metro-fuel-b", "b-titan-flex", "a-re-education", "f-torn-fist", "b-nutrient", "b-hacked-skull" };
+
+        /// The Commerce family's tint in the board material (NC-8): it pulls the ads' magenta at least 20 degrees of hue off crew pink #ff4f9a.
+        public static readonly Color CommerceTint = new Color(0.82f, 0.9f, 1f, 1f);
+
+        static int[] stateIdx, commerceIdx;
+        /// Indices into Cuts of one family, in table order.
+        public static int[] Of(Faction f)
+        {
+            if (stateIdx == null)
+            {
+                var s = new List<int>(); var c = new List<int>();
+                for (int i = 0; i < Cuts.Length; i++) (Cuts[i].Fac == Faction.State ? s : c).Add(i);
+                stateIdx = s.ToArray(); commerceIdx = c.ToArray();
+            }
+            return f == Faction.State ? stateIdx : commerceIdx;
+        }
+
+        /// The picture rect cropped to a face of aspect w / h, centred (so a wide pole board takes a band of a tall poster). Cut fractions, v up.
+        public static Rect Fit(in BoardCut c, float aspect)
+        {
+            var p = c.Pic; float a = c.PicAspect;
+            if (a > aspect) { float nw = p.width * aspect / a; return new Rect(p.x + (p.width - nw) * 0.5f, p.y, nw, p.height); }
+            float nh = p.height * a / aspect; return new Rect(p.x, p.y + (p.height - nh) * 0.5f, p.width, nh);
+        }
+
+        // ---- the atlas rects (JSON from tools/boards/pack_v0.py)
+
+        [Serializable] public class InkLine { public float a, b; }   // a line of lettering found in the cut's pixels by tools/boards/pack_v0.py: top and bottom, fractions of the cut from the top
+        [Serializable] public class RectJson { public string id, family; public int x, y, w, h; public float u0, v0, u1, v1; public InkLine[] ink; }
+        [Serializable] public class AtlasInfo { public string file, magenta; public int width, height; }
+        [Serializable] public class Atlases { public AtlasInfo state, commerce; }
+        [Serializable] public class AtlasJson { public Atlases atlases; public RectJson[] rects; }
+
+        AtlasJson parsed; Dictionary<string, RectJson> byId;
+        public AtlasJson Json { get { Parse(); return parsed; } }
+
+        void Parse()
+        {
+            if (parsed != null || rects == null) return;
+            parsed = JsonUtility.FromJson<AtlasJson>(rects.text);
+            byId = new Dictionary<string, RectJson>();
+            foreach (var r in parsed.rects) byId[r.id] = r;
+        }
+
+        /// The atlas UV rect of a cut (v up), or false when the atlas does not hold it.
+        public bool TryUv(string id, out Rect uv)
+        {
+            Parse(); uv = default;
+            if (byId == null || !byId.TryGetValue(id, out var r)) return false;
+            uv = new Rect(r.u0, r.v0, r.u1 - r.u0, r.v1 - r.v0); return true;
+        }
+
+        /// A rect in cut fractions mapped into the atlas, half a texel in so a neighbour never bleeds across.
+        public static Rect Into(Rect atlas, Rect frac, float texel)
+        {
+            float x0 = atlas.x + frac.x * atlas.width, y0 = atlas.y + frac.y * atlas.height;
+            float x1 = x0 + frac.width * atlas.width, y1 = y0 + frac.height * atlas.height;
+            return Rect.MinMaxRect(x0 + texel, y0 + texel, x1 - texel, y1 - texel);
+        }
+
+        static BoardRefs cached; static bool tried;
+        /// The refs asset (one Resources.Load, cached); null when it is missing (the boards then draw frames and slots only).
+        public static BoardRefs Load()
+        {
+            if (cached == null && !tried) { tried = true; cached = Resources.Load<BoardRefs>("HlBoardRefs"); }
+            return cached;
+        }
+    }
+}
