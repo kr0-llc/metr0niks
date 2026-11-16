@@ -356,7 +356,7 @@
     {
       "id": "q-op-death",
       "title": "Death ends the op, not the campaign",
-      "ask": "A run becomes an op of two to four raids in one district. A death ends the op; uplink nodes taken stay taken. This changes the pillar 'Lose the run, keep the garage' (section 5).",
+      "ask": "A run is a district's fixed op (a set route of raids and rest stops). Rest stops are checkpoints: a death loses that raid's scrap and resumes the op at the last rest stop; uplink nodes taken stay taken. This changes the pillar 'Lose the run, keep the garage' (section 5).",
       "options": ["Yes", "Change", "No", "Later"],
       "links": ["design/plans/2026-11-16-world-and-depth.md"],
       "from": "claude (gdd-designer pass)", "added": "2026-11-16", "status": "open"
@@ -382,7 +382,7 @@
     {
       "id": "q-first-light",
       "title": "First Light prologue",
-      "ask": "Today's level 1 becomes a one-time prologue that opens the garage hub and the city map; a death never sends you back to it (section 4)?",
+      "ask": "Today's raid becomes First Light, op 1: a one-time prologue that opens the garage hub and the city map; a death never sends you back to it (section 4)?",
       "options": ["Yes", "Change", "No", "Later"],
       "links": ["design/plans/2026-11-16-world-and-depth.md"],
       "from": "claude (gdd-designer pass)", "added": "2026-11-16", "status": "open"
