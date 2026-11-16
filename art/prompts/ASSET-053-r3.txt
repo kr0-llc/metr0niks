@@ -1,0 +1,27 @@
+# ASSET-053 r3: pose variations (kr0 keep, 2026-11-15: "vary the pose of the breaker and keep."; ASSET-055 fix 2026-11-15: "right now we only have 1 map.").
+# So: one district (the one map), four bands or moments of it, a different Breaker pose in each. Base prompt; one PANEL line is appended per image (4 images, the run cap).
+# Refs, in order: 1 art/characters/breaker/canon/turnaround-v1.jpg (the mech), 2 art/ui/canon/drop-splash-underpass-v1.jpeg (the canon splash look; composition NOT copied),
+#   3 a canon megacity concept for the band: Undercity art/levels/megacity/canon/undercity-valley-v1.jpg; Overpass deck art/levels/megacity/canon/stacked-interchange-v6.jpg;
+#   Podium plaza art/levels/megacity/canon/plaza-siege-v1.jpg; Uplink node art/levels/megacity/canon/uplink-tower-v1.jpg.
+# Model: gemini-3.1-flash-image, 16:9, 2K, direct over tools/gemini/client.mjs. No colour codes in the prompt.
+
+BASE:
+A single wide 16:9 splash panel from an inked comic book, washed edge to edge with no border, frame or paper margin: bold black ink line with a slight wobble, thick outer silhouettes, flat watercolour washes with soft blooms, cream paper grain, no halftone. Night, rain streaks, layered blue haze for depth. Same look as the splash panel in reference 2, but a new composition and a new pose. Dynamic, punchy, one strong moment.
+
+The mech is the Breaker from reference 1, exactly as on its sheet: about 8 m tall, rounded pink and slate armour, one glowing pink lens, a rotary cannon on one arm and a long spike on the other, hand-painted crew tags as abstract shapes. Pink and slate, never red. Use reference 3 only for the place's ink look and the scale of the city.
+
+All four panels are the same one district of the megacity at different heights and moments of one raid: the undercity at the bottom, the elevated road deck above it, the podium plaza on top, and the uplink node tower on the podium. Same night, same rain, same city.
+
+Scale: a door is 2 m, a street lamp 6 m, the mech 8 m; the towers far above it.
+
+Composition rule: keep the top third calm (mostly dark sky, haze and distant silhouettes, no bright detail; a huge name goes there later) and a band across the bottom fifth calm (plain wet ground and shadow; two stickers go there later). The action lives in the middle band.
+
+Colour rules: the mech is crew hot pink and slate with a pink lens. Government red only on State things (lamps, barriers, a distant patrol drone's eyes), never on the mech. Warm sodium orange is street light only.
+
+No people. No text of any kind: no letters, numbers, signs with writing, labels, captions, logos, speech bubbles, sound-effect words or panel borders. Signs and billboards are blank shapes of colour.
+
+PANELS (one per image):
+undercity: The undercity at the bottom of the district (reference 3): shacks and stacks under the huge concrete deck on pillars, sodium lamp pools on wet concrete, a few pink and cyan windows. POSE: the Breaker still in mid-air, dropping feet-first between two pillars, back jets firing two bright cyan-white thrust plumes downward, knees bent ready for impact, arms out for balance, the cannon arm trailing; puddles below just starting to ripple and steam from the jet wash. It has not touched the ground yet.
+overpass-deck: The elevated road deck above the undercity (reference 3): a wide concrete deck on huge pillars, crash barriers, lamp posts, the city lights falling away below the edge. POSE: the Breaker sliding sideways to a stop along the wet deck after landing, low and braced, one foot forward carving a groove, its spike hand dragging on the concrete and throwing a long fan of bright sparks, a long wake of spray behind it; seen side-on from slightly ahead.
+podium-plaza: The podium plaza on top of the district (reference 3): a wide paved plaza between glass towers, planters, a blank billboard frame, State barriers with red lamps at its far edge. POSE: the Breaker just landed and standing tall and wide, feet planted in a cracked crater ring, the rotary cannon arm raised high and level, aimed across the plaza at a distant red-eyed patrol drone; the other arm low; seen from a low angle, three-quarter front.
+uplink-node: The foot of the uplink node (reference 3): a tall steel lattice comms tower bristling with satellite dishes and small red State lamps, rising out of the podium into the rain, a low terminal at its base. POSE: the Breaker landed in a deep crouch with one hand on the ground beside the terminal, seen from behind and a little to the side, its head and shoulders turned to look back over its shoulder toward the viewer, the pink lens glowing; the tower towering above it.

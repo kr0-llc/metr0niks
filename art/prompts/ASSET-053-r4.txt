@@ -1,0 +1,19 @@
+# ASSET-053 r4: one retry of the uplink-node panel (r3's drew a round single-lens mech like Tim-o, not the Breaker, and no look back).
+# Same BASE as art/prompts/ASSET-053-r3.txt (copied below). Refs, in order: 1 art/characters/breaker/canon/turnaround-v1.jpg, 2 art/ui/canon/drop-splash-underpass-v1.jpeg, 3 art/levels/megacity/canon/uplink-tower-v1.jpg.
+# Model: gemini-3.1-flash-image, 16:9, 2K. 1 image.
+
+BASE:
+A single wide 16:9 splash panel from an inked comic book, washed edge to edge with no border, frame or paper margin: bold black ink line with a slight wobble, thick outer silhouettes, flat watercolour washes with soft blooms, cream paper grain, no halftone. Night, rain streaks, layered blue haze for depth. Same look as the splash panel in reference 2, but a new composition and a new pose. Dynamic, punchy, one strong moment.
+
+The mech is the Breaker from reference 1, exactly as on its sheet and nothing else: about 8 m tall, a broad rounded pink and slate torso with big shoulder pads, a small sunken head with one glowing pink lens, two pink round ports on its back, a rotary cannon on one arm and a long spike on the other, hand-painted crew tags as abstract shapes. Pink and slate, never red. Use reference 3 only for the tower's ink look and the scale of the city.
+
+Scale: a door is 2 m, a street lamp 6 m, the mech 8 m; the tower far above it.
+
+Composition rule: keep the top third calm (dark sky, haze and the tower fading up into it, no bright detail; a huge name goes there later) and a band across the bottom fifth calm (plain wet ground and shadow). The action lives in the middle band.
+
+Colour rules: the mech is crew hot pink and slate with a pink lens. Government red only on State things (the tower's small lamps), never on the mech. Warm sodium orange is street light only.
+
+No people. No text of any kind: no letters, numbers, signs with writing, labels, captions, logos, speech bubbles, sound-effect words or panel borders.
+
+PANEL uplink-node:
+The foot of the uplink node on the podium plaza (reference 3): a tall steel lattice comms tower bristling with satellite dishes and small red State lamps rising into the rain, a low console terminal on a concrete plinth at its base. POSE: the Breaker landed in a deep crouch beside the terminal, one hand flat on the wet ground, seen from behind and a little to the left, exactly like the back three-quarter view on its sheet, the two pink ports on its back glowing; its head and shoulders twisted to look back over its shoulder toward the viewer, the pink lens catching the light. A splash ring of water around it.

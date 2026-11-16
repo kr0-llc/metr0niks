@@ -533,7 +533,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(4, snap.Total.Kills);
         }
 
-        // ---- UI build S2: the boss bar and banner (canon uplink-boss-banner-v1, lettered JUGGERNAUT; kr0 2026-11-16, LORE-D7)
+        // ---- UI build S2: the boss bar and banner (canon uplink-boss-banner-v1, lettered JUGGERNAUT; kr0 2026-11-16, LORE-D8)
 
         sealed class BossRig : System.IDisposable
         {

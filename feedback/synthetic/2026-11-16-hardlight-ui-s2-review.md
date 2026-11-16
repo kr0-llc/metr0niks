@@ -1,7 +1,7 @@
 # Reviewer: Hardlight UI build S2 (raid HUD, Uplink beats, JUGGERNAUT), round 1
 
 Date: 2026-11-16. Branch `ui-redesign`, commits 4ba2891d (views) and ed33d083 (tests), implementer note d7b896ed.
-Read against: BOARD.md "Hardlight UI build: plan (architect, 2026-11-16)" S2 items 1 to 6, its Tests, Player moment and Fun criteria; GDD Interface; kr0's art-asset-057 mark (`feedback/human/2026-11-16-review-desk-marks.md`); LORE-D7 (Uplink, the pink-1 Upl1nk, JUGGERNAUT); canon `art/ui/canon/uplink-one-name-v1.jpg` and `uplink-boss-banner-v1.jpg`.
+Read against: BOARD.md "Hardlight UI build: plan (architect, 2026-11-16)" S2 items 1 to 6, its Tests, Player moment and Fun criteria; GDD Interface; kr0's art-asset-057 mark (`feedback/human/2026-11-16-review-desk-marks.md`); LORE-D8 (Uplink, the pink-1 Upl1nk, JUGGERNAUT); canon `art/ui/canon/uplink-one-name-v1.jpg` and `uplink-boss-banner-v1.jpg`.
 Not run in Unity: I read the code and measured text widths from the shipped TTFs (`Resources/Fonts/Bangers-Regular.ttf`, `PatrickHandSC-Regular.ttf`, advance widths from hmtx).
 
 **Verdict: changes requested.** The work matches the plan and the canon closely. Four must-fix items: a layout overlap the tests miss, a boss fill that blinks toward pink, a wave count the map still writes as n/5, and one test that checks nothing. After those, the slice can go to the verifier.

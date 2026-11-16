@@ -193,7 +193,7 @@ namespace Hardlight.Runtime.Ui
         }
 
         /// The Metr0niks logo text: the 0 is a zero in the brand pink (#ff4f9a).
-        public const string Logo = "Metr<color=#ff4f9a>0</color>niks";
+        public const string Logo = Brand.WordmarkText;
 
         // A labelled bar: the track, the current fill, and a preview fill drawn under it in the better or worse colour.
         public sealed class Bar

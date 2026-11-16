@@ -241,8 +241,6 @@ namespace Hardlight.Sim
             }
         }
 
-        public bool IsGrounded(int id) => id < grounded.Length && grounded[id];
-
         // ---- damage and breaking
 
         public Chunk ChunkAtCell(int x, int y, int z)

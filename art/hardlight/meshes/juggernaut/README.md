@@ -13,6 +13,8 @@ Every joint is a ball and socket. The part nearer the body has an OPEN cup; the 
 | `juggernaut-super-forearm.glb` | Forearm sleeve, yellow hazard band and big fist (r9) | elbow ball on a stem | 7,982 | asset_7cpga48whYQM5T22qUzHWyku (r9) | asset_AxcH6bULkEEn4nCWUx6kt81Y |
 | `juggernaut-small-arm.glb` | Small left arm with its pad, one piece | shoulder ball | 6,012 | asset_9n73azvToqzGqwD6VS8RPwvv (r3) | asset_aquQHBhASSSvFwxFQFaADYPn |
 | `juggernaut-thigh.glb` | Thigh (mirror for the left) | hip ball, knee cup | 5,686 | asset_WPYSiivphVKeJDfuyYVw7wdD (r6) | asset_1TWtt9gPYcHhH7noi3ZLR8EA |
+| `juggernaut-shin-short.glb` | M1 2026-11-16: r9 shin with the shank at 0.70 (0.41 torso units) for short gorilla legs | knee ball | 6,197 | (made from r9, 0 CU) | (made from r9) |
+| `juggernaut-head.glb`, `juggernaut-torso-headless.glb` | M2 2026-11-16: the head as its own part (counter-pitch pivot at the collar) and the torso without it | neck pivot | 2,205 + 13,045 | (cut from the torso, 0 CU) | (cut from the torso) |
 | `juggernaut-shin.glb` | Shin and foot (mirror for the left), r9: gunmetal frame, red knee cap and guard | knee ball | 6,197 | asset_eocevXek7WWd46kECtDWSNWz (r9) | asset_E2TWZP36QqB4kNWUsH9YF2mY |
 
 The super arm was redrawn and remeshed as r8 after the canon comparison (bigger pad over the shoulder, canon-like forearm); the v2 super arm is in `_retired/v2/`. The polish pass (r9, after the tech-artist's in-game review) remeshed the super upper arm, super forearm and shin; the versions they replaced are in `_retired/pre-r9/`. Each file has `-ref.jpg` (the image Tripo saw) and `-thumb.jpg` (front, side, three-quarter, three.js, flat light).
@@ -39,3 +41,7 @@ The super arm was redrawn and remeshed as r8 after the canon comparison (bigger 
 ## Not done (needs kr0's PC or the lead thread's claimed files)
 
 Unity import (playbook step 8: `TripoKit` part enum, Rebuild Mesh Refs), mount and three-point lope animation in `EnemyView` (step 9), grade and verify (step 10). The Sim boss (`RaidBoss.cs`) and GDD-D105's block belong to the lead thread.
+
+## r12 and the shield (2026-11-16)
+
+r12 parts (smaller pad, heavier legs, back panels, arm roll 0) and the five-plate fold-out shield on the super forearm: see `UNITY-HANDOFF.md` "r12 follow-ups and the shield", `rig.json` `assembly_r12`, `r12_parts` and `shield`, and `juggernaut-r12-preview.jpg`. Scripts: `fit/r12_bulk.py`, `fit/shield_plates.py`, `fit/shield_rig.py`.

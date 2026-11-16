@@ -2,7 +2,7 @@ using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Ui
 {
-    // The words the player reads for the raid's names, in one place (UI build S2 started it; S3 widens it to every screen). kr0 2026-11-16 (LORE-D7):
+    // The words the player reads for the raid's names, in one place (UI build S2 started it; S3 widens it to every screen). kr0 2026-11-16 (LORE-D8):
     // "Uplink" is the objective's one official name ("UPLINK" in caps), never "uplink node"; "Upl1nk" is occasional leet styling, always with
     // the 1 in crew pink like the brand's 0. The wave-5 boss is the Juggernaut (the Warden is a different, unbuilt boss). S3 (kr0 2026-11-16,
     // art-asset-056: "call them netsight powers not netsight hand"): the powers are Blackout, Decoy and Supply; Trace stays "Trace (R)" and is
@@ -12,7 +12,7 @@ namespace Hardlight.Runtime.Ui
     {
         public const string Uplink = "Uplink", UplinkCaps = "UPLINK";
         /// The leet styling, coloured: the 1 always carries the crew pink.
-        public const string UplinkLeet = "Upl<color=#ff4f9a>1</color>nk";
+        public const string UplinkLeet = "Upl" + Brand.PinkTag + "1</color>nk";
         public const string Juggernaut = "JUGGERNAUT";
 
         public const string Powers = "Netsight powers", PowersCaps = "NETSIGHT POWERS";

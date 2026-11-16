@@ -25,6 +25,7 @@ namespace Hardlight.Runtime.Dressing
         public static bool Kinds = true;        // five building kinds: one colour block, trim and roof prop each (HlDressing, BoardPalette)
         public static bool Neon = true;         // the cyberpunk lighting (HlLook): ink-pass grade, window runs, sign spill, haze, LUT, as the blend brings them in
         public static bool Rain = false;        // ambient rain at night (HlWeather); off by default (kr0 2026-11-14), `look rain on` for it
+        public static int StateFleet = 2;       // the State colour family (TripoKit, tech-artist K): 0 old one-red grade, 1 the red ramp, 2 the family (red, gunmetal, white, grey, sodium orange). `look statefleet 0|1|2`
         public static bool LowQuality = false;  // `look quality low`: no spill lights, 4 pool lights, no LUT, no bloom, no rain (a look value, not an asset)
 
         // Raised after any switch changes, so the owners can rebuild (the dressing) or re-apply (HlLook.ApplyProfile).
@@ -82,6 +83,23 @@ namespace Hardlight.Runtime.Dressing
             throw new ArgumentException("look night auto|on|off|0..1");
         }
 
+        /// The grade the State units draw: 0 when StateSkin is off (look old), else StateFleet (clamped 0..2).
+        public static int Fleet => !StateSkin ? 0 : StateFleet < 0 ? 0 : StateFleet > 2 ? 2 : StateFleet;
+
+        public static void SetStateFleet(int level)
+        {
+            level = level < 0 ? 0 : level > 2 ? 2 : level;
+            if (StateFleet == level) return;
+            StateFleet = level; Changed?.Invoke();
+        }
+
+        /// Parses the `look statefleet` word: 0, 1 or 2.
+        public static void SetStateFleet(string word)
+        {
+            if (!int.TryParse(word, NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) || n < 0 || n > 2) throw new ArgumentException("look statefleet 0|1|2");
+            SetStateFleet(n);
+        }
+
         public static void SetQuality(bool low)
         {
             if (LowQuality == low) return;
@@ -93,6 +111,7 @@ namespace Hardlight.Runtime.Dressing
         {
             var mode = on ? NightMode.Auto : NightMode.Off;
             bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Rain || LowQuality;
+            if (on && StateFleet != 2) { StateFleet = 2; any = true; }   // look new is the defaults, the family included
             NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = on; Rain = false; LowQuality = false;
             if (any) Changed?.Invoke();
         }
@@ -108,6 +127,7 @@ namespace Hardlight.Runtime.Dressing
                 if (n == "night") sb.Append(NightSwitch == NightMode.Fixed ? FixedBlend.ToString("0.##", CultureInfo.InvariantCulture) : NightSwitch.ToString().ToLowerInvariant());
                 else sb.Append(Get(n) ? "on" : "off");
             }
+            sb.Append(" statefleet ").Append(StateFleet);
             sb.Append(" quality ").Append(LowQuality ? "low" : "high");
             return sb.ToString();
         }

@@ -13,6 +13,10 @@ namespace Hardlight.InkKit
         [HideInInspector] public bool firing, grounded = true, jetting;
         [HideInInspector] public float charge;                // 0..1 while the heavy arm winds up
         [HideInInspector] public float strike;                // 1 at the moment of the strike, decays to 0
+        /// The body lag's targets integrated over this frame (pitch, roll; degree-seconds), when the driver knows them better than a frame
+        /// difference (Hardlight: ActorViews' TickLag integrates each sim tick's acceleration over the visual time the frame covers, so a one-tick
+        /// dash leans the same at any frame rate and the lean settles while no tick runs). Null: the lag reads (velocity - last frame's) / dt.
+        public Vector2? ExternalLagImpulse;
 
         public Transform Hips, TorsoYaw, TorsoPitch, ArmL, ArmR, Barrels, Lance, Muzzle, LanceTip;
         public Transform[] Nozzles;
@@ -132,6 +136,17 @@ namespace Hardlight.InkKit
             return thigh;
         }
 
+        /// The body lag's targets for an acceleration (local: x right, z forward, Breaker units): x pitch, y roll, in degrees.
+        public static Vector2 LagTarget(Vector3 localAccel) => new Vector2(Mathf.Clamp(-localAccel.z * 0.6f, -9f, 9f), Mathf.Clamp(localAccel.x * 0.5f, -6f, 6f));
+
+        /// One frame of dt of the body lag that tilts the hips toward target (LagTarget; pitch also leans into the stride). Frame-rate
+        /// independent: pitch is a SmoothDamp, roll eases by 1 - exp(-6 dt). Kept separate so a test can run it at any fps.
+        public static void LagStep(ref float lagPitch, ref float pitchVel, ref float lagRoll, Vector2 target, float stride, float dt)
+        {
+            lagPitch = Mathf.SmoothDamp(lagPitch, target.x + stride * 5f, ref pitchVel, 0.18f, Mathf.Infinity, dt);
+            lagRoll = Mathf.Lerp(lagRoll, target.y, 1f - Mathf.Exp(-6f * dt));
+        }
+
         /// The walk cycle math, kept separate so it can be tested: returns thigh swing and knee bend (degrees)
         /// for a leg at the given gait phase and stride amount (0 idle, 1 full walk).
         public static Vector2 LegPose(float phase, float stride)
@@ -167,11 +182,17 @@ namespace Hardlight.InkKit
             ApplyLeg(thighR, shinR, footR, r, tuck);
 
             // body: a heavy bob twice per cycle, sway, idle breathing, and lag that tilts against acceleration
-            var accel = (velocity - lastVel) / dt;
+            // Hardlight hands over the frame's integrated targets (ExternalLagImpulse, Mac performance plan S3); the Lab, garage and old
+            // scenes keep the frame difference
+            Vector2 target;
+            if (ExternalLagImpulse.HasValue)
+            {
+                var t = ExternalLagImpulse.Value / dt;
+                target = new Vector2(Mathf.Clamp(t.x, -18f, 18f), Mathf.Clamp(t.y, -12f, 12f));   // a catch-up frame may run ahead of real time: at most 2x the lean
+            }
+            else target = LagTarget(Quaternion.Euler(0, -LegYaw, 0) * ((velocity - lastVel) / dt));
             lastVel = velocity;
-            var localAccel = Quaternion.Euler(0, -LegYaw, 0) * accel;
-            lagPitch = Mathf.SmoothDamp(lagPitch, Mathf.Clamp(-localAccel.z * 0.6f, -9f, 9f) + stride * 5f, ref bobVel, 0.18f);
-            lagRoll = Mathf.Lerp(lagRoll, Mathf.Clamp(localAccel.x * 0.5f, -6f, 6f), 6f * dt);
+            LagStep(ref lagPitch, ref bobVel, ref lagRoll, target, stride, dt);
             float bob = -Mathf.Abs(Mathf.Cos(phase)) * 0.12f * stride + Mathf.Sin(Time.time * 1.6f) * 0.02f * (1 - stride);
             Hips.localPosition = new Vector3(0, 1.55f + bob - tuck * 0.15f, 0);
             Hips.localRotation = Quaternion.Euler(lagPitch + tuck * 10f, 0, Mathf.Sin(phase) * 3f * stride - lagRoll);
@@ -196,72 +217,9 @@ namespace Hardlight.InkKit
             ArmR.localRotation = Quaternion.Euler(armPitch + windBack - punch * 20f, -charge * 14f + punch * 6f, 0);
             ArmR.localPosition = new Vector3(1.05f, 0.25f, 0.05f - charge * 0.35f + punch * 0.45f);
             Lance.localPosition = new Vector3(0, 0, 1.15f - charge * 0.35f + Mathf.Pow(punch, 0.5f) * 1.3f);
-            PoseScenarioMesh(bob, stride);
         }
 
         float yawVel;
-
-        // ---- the Scenario image-to-3D mesh (art/ink-poc/breaker.glb): one rigid textured mesh, no rig ----
-        Transform meshPivot;
-        Renderer[] procedural;
-        public bool HasScenarioMesh => meshPivot != null;
-        public bool UseScenarioMesh { get; private set; }
-
-        /// Loads the GLB from Resources, gives every part InkLit with its baked texture, and scales it to the
-        /// procedural mech's height. Returns false if the mesh isn't there (glTFast missing or no file).
-        public bool AttachScenarioMesh(float height = 3.7f)
-        {
-            var prefab = Resources.Load<GameObject>("Hardlight/breaker-retired");
-            if (prefab == null) return false;
-            procedural = GetComponentsInChildren<Renderer>();
-            meshPivot = Ink.Pivot(transform, "ScenarioMesh", Vector3.zero);
-            var inst = Instantiate(prefab, meshPivot, false);
-            foreach (var r in inst.GetComponentsInChildren<Renderer>())
-            {
-                var mats = r.sharedMaterials;
-                for (int i = 0; i < mats.Length; i++)
-                {
-                    Texture tex = null;
-                    if (mats[i] != null)
-                        foreach (var prop in new[] { "baseColorTexture", "_BaseMap", "_MainTex" })
-                            if (mats[i].HasProperty(prop) && mats[i].GetTexture(prop) != null) { tex = mats[i].GetTexture(prop); break; }
-                    var m = new Material(Shader.Find("Hardlight/Kit/InkLit"));
-                    m.SetColor("_BaseColor", Color.white);
-                    m.SetTexture("_BaseMap", tex);
-                    m.SetFloat("_MapSaturation", 1.35f);
-                    m.SetFloat("_HatchDensity", 1.4f);
-                    m.SetColor("_NetColor", Ink.Pink);
-                    mats[i] = m;
-                }
-                r.sharedMaterials = mats;
-            }
-            var b = new Bounds(inst.transform.position, Vector3.zero);
-            foreach (var r in inst.GetComponentsInChildren<Renderer>()) b.Encapsulate(r.bounds);
-            float s = height / Mathf.Max(0.01f, b.size.y);
-            inst.transform.localScale *= s;
-            inst.transform.localPosition = new Vector3(-(b.center.x - transform.position.x) * s, -(b.min.y - transform.position.y) * s, -(b.center.z - transform.position.z) * s);
-            SetScenarioMesh(false);
-            return true;
-        }
-
-        public void SetScenarioMesh(bool on)
-        {
-            if (meshPivot == null) on = false;
-            UseScenarioMesh = on;
-            if (meshPivot != null) meshPivot.gameObject.SetActive(on);
-            if (procedural != null) foreach (var r in procedural) if (r != null) r.enabled = !on;
-        }
-
-        void PoseScenarioMesh(float bob, float stride)
-        {
-            if (!UseScenarioMesh) return;
-            // a rigid mesh can only bob, lean and turn: the whole body faces the aim, the walk is a sway
-            meshPivot.localPosition = new Vector3(0, bob + Mathf.Abs(Mathf.Sin(phase)) * 0.06f * stride, 0);
-            meshPivot.localRotation = Quaternion.Euler(lagPitch * 0.6f, Mathf.DeltaAngle(LegYaw, torsoYawWorld) + MeshYawOffset, Mathf.Sin(phase) * 4f * stride - lagRoll);
-        }
-
-        /// The GLB's facing, in degrees, if Tripo exported it turned.
-        public float MeshYawOffset;
 
         public void Kick() => recoil = 1f;
 

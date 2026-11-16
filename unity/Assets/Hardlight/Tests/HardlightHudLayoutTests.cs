@@ -13,7 +13,7 @@ using UnityEngine.UI;
 namespace Hardlight.Tests
 {
     // UI build S2, the raid HUD (kr0's ASSET-057 notes, 2026-11-15: armour and heat as bars, the Bandwidth meter with them and its ticks, no flat
-    // card at the bottom; LORE-D7: one name, Uplink, and JUGGERNAUT on the boss). Views only; one rule per test.
+    // card at the bottom; LORE-D8: one name, Uplink, and JUGGERNAUT on the boss). Views only; one rule per test.
     public class HardlightHudLayoutTests
     {
         static Loadout With(params string[] ids)
@@ -285,7 +285,7 @@ namespace Hardlight.Tests
         static readonly string[] BossScanned = { "Runtime/HlHud.cs", "Runtime/Ui/PlayerWords.cs" };
 
         /// True when a player string uses an old name for the objective's beats: EXTRACTION, ZONE CHARGED, EXTRACTING, "uplink node" (any case),
-        /// or the leet "Upl1nk" with a bare 1 (the 1 must carry the crew pink, LORE-D7).
+        /// or the leet "Upl1nk" with a bare 1 (the 1 must carry the crew pink, LORE-D8).
         internal static bool IsBad(string s)
         {
             if (s.Contains("EXTRACTION") || s.Contains("ZONE CHARGED") || s.Contains("EXTRACTING")) return true;

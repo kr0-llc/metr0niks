@@ -81,7 +81,7 @@ namespace Hardlight.Tests
             Assert.IsNull(ExtractHud.Strip(r, r.Mechs[0]));
         }
 
-        // UI build S2, canon uplink-one-name-v1 (one name, Uplink: kr0 2026-11-16, LORE-D7): the four beats and the boss's, strip over sub line.
+        // UI build S2, canon uplink-one-name-v1 (one name, Uplink: kr0 2026-11-16, LORE-D8): the four beats and the boss's, strip over sub line.
         [Test]
         public void InTheApproach_TheStripSaysGetToTheUplink_AndTheSubGivesTheDistance()
         {

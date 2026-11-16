@@ -280,7 +280,7 @@ namespace Hardlight.Runtime
             titleRoot = Node(transform, "Title");
             Img(titleRoot, "Shade", null, new Color(0.08f, 0.07f, 0.16f, 0.72f), Vector2.zero, new Vector2(4000, 3000), new Vector2(0.5f, 0.5f));
             var tp = Img(titleRoot, "Card", panel, paper, new Vector2(0, 40), new Vector2(1060, 560), new Vector2(0.5f, 0.5f));
-            Label(tp.rectTransform, "Metr<color=#ff4f9a>0</color>niks", shout, 120, PInk.Ink0, new Vector2(0, 170), 0f);
+            Label(tp.rectTransform, Brand.Wordmark(), shout, 120, PInk.Ink0, new Vector2(0, 170), 0f);
             Label(tp.rectTransform, "HARDLIGHT RAID", shout, 84, PInk.Pink, new Vector2(0, 60), 3f);
             Label(tp.rectTransform, "Drop into the district. Hold the street, break the deck, survive five waves.\nExtract with the scrap. Die and it is gone.",
                 letter, 34, PInk.Ink0, new Vector2(0, -50), 0f);
@@ -518,12 +518,12 @@ namespace Hardlight.Runtime
             bool subOn = shownSub != null;
             if (extractSub.gameObject.activeSelf != subOn) extractSub.gameObject.SetActive(subOn);
             bool calm = Hardlight.Runtime.Feel.FeelSettings.Reduced;
-            if (r.Phase == ExtractPhase.Charge) { int inside = r.InsideCount(); if (shownInside >= 0 && inside != shownInside) stripPop = 1f; shownInside = inside; } else shownInside = -1;
+            if (r.Charging) { int inside = r.InsideCount(); if (shownInside >= 0 && inside != shownInside) stripPop = 1f; shownInside = inside; } else shownInside = -1;
             stripPop = Mathf.MoveTowards(stripPop, 0, 2.5f * dt);
             if (on)
             {
                 extractRoot.localScale = Vector3.one * (1f + (calm ? 0.03f : 0.08f) * stripPop);
-                bool choose = r.Choosing, charge = !choose && r.Phase == ExtractPhase.Charge;
+                bool choose = r.Choosing, charge = !choose && r.Charging;
                 SetShown((RectTransform)extractFill.transform.parent, charge || choose);
                 bool paused = !choose && ExtractHud.Paused(r);
                 if (charge)
@@ -1015,6 +1015,8 @@ namespace Hardlight.Runtime
         public const string GetTo = "GET TO THE " + Ui.PlayerWords.UplinkCaps, ZoneOpens = "THE ZONE OPENS", DropBoss = "DROP THE " + Ui.PlayerWords.Juggernaut,
             DropElite = "DROP THE ELITE", ThenHold = "THEN HOLD THE ZONE", HoldZone = "HOLD THE ZONE", Ready = Ui.PlayerWords.UplinkCaps + " READY",
             ExtractEnter = "EXTRACT ▸ ENTER", Ahead = "▲ ";
+        /// GDD-D112 (main): the zone charges alongside the boss and holds at 100% until it dies; the beat then says so.
+        public const string ChargedText = "CHARGED · KILL THE BOSS", ChargedElite = "CHARGED · KILL THE ELITE";
 
         /// The beat goes to the top line (the wave line's place) while the boss is up, so the boss bar keeps its home under it.
         public static bool OnTop(Raid r) => r.Phase == ExtractPhase.Boss && !r.Choosing;
@@ -1025,6 +1027,19 @@ namespace Hardlight.Runtime
             foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss) return DropBoss;
             return r.ChargeBossId != 0 ? DropElite : DropBoss;
         }
+
+        /// The boss beat with the zone's charge (GDD-D112: it charges during the fight): DROP THE JUGGERNAUT, then DROP THE JUGGERNAUT · n% once
+        /// the charge shows a whole percent, CHARGED · KILL THE BOSS (or THE ELITE) when it is full and the boss still lives. One line: the top line.
+        public static string BossBeat(Raid r)
+        {
+            bool elite = BossStrip(r) == DropElite;
+            if (r.ChargedHold) return elite ? ChargedElite : ChargedText;
+            int pct = Percent(r.Charge);
+            return pct > 0 ? (elite ? DropElite : DropBoss) + " · " + pct + "%" : elite ? DropElite : DropBoss;
+        }
+
+        /// Same key, same BossBeat: the Elite, the hold at 100% and the whole percent.
+        public static int BossKey(Raid r) => (BossStrip(r) == DropElite ? 1 : 0) + (r.ChargedHold ? 2 : 0) + 4 * Percent(r.Charge);
 
         /// What the card prints: the strings carry ▲ and ▸ as written in the canon frame, but the HUD's fonts (Bangers, Patrick Hand) have neither,
         /// so the ahead ▲ is drawn as a small arrow (HasAhead) and ▸ prints as ›.
@@ -1046,10 +1061,11 @@ namespace Hardlight.Runtime
         /// how many live, whether this mech is in it or dead. Same key, same strings, so the HUD builds them only when it changes.
         public static long Key(Raid r, Mech m)
         {
-            bool approach = r.Phase == ExtractPhase.Approach, charge = r.Phase == ExtractPhase.Charge;
+            bool approach = r.Phase == ExtractPhase.Approach, charge = r.Charging;
             long k = (long)r.Phase;
             k = k * 2 + (r.Choosing ? 1 : 0);
             k = k * 2 + (r.Phase == ExtractPhase.Boss && BossStrip(r) == DropElite ? 1 : 0);
+            k = k * 2 + (r.ChargedHold ? 1 : 0);
             k = k * 2 + (m.Dead ? 1 : 0);
             k = k * 2 + (r.InZone(m) ? 1 : 0);
             k = k * 2 + (r.InReach(m) ? 1 : 0);
@@ -1063,7 +1079,7 @@ namespace Hardlight.Runtime
         /// The charge as a whole percent, rounded down so 100 shows only when it is full.
         public static int Percent(float charge) => Mathf.Clamp(Mathf.FloorToInt(charge * 100f + 1e-3f), 0, 100);
 
-        public static bool Paused(Raid r) => r.Phase == ExtractPhase.Charge && r.InsideCount() == 0;
+        public static bool Paused(Raid r) => r.Charging && !r.ChargedHold && r.InsideCount() == 0;
 
         /// The strip's beat: GET TO THE UPLINK while it waits, HOLD E · HACK IT in its reach (GDD-D103), the boss beat while the boss is up, the
         /// charge while it runs, UPLINK READY at 100%; null when it has nothing to say (the waves).
@@ -1073,9 +1089,10 @@ namespace Hardlight.Runtime
             switch (r.Phase)
             {
                 case ExtractPhase.Approach: return !m.Dead && r.InReach(m) ? HoldText : GetTo;
-                case ExtractPhase.Boss: return BossStrip(r);
+                case ExtractPhase.Boss: return BossBeat(r);
                 case ExtractPhase.Charge:
                     {
+                        if (r.ChargedHold) return ChargedText;   // GDD-D112: full, but the boss lives
                         int inside = r.InsideCount();
                         return inside == 0 ? PausedText : HoldZone + " · " + Percent(r.Charge) + "%";
                     }
@@ -1091,7 +1108,7 @@ namespace Hardlight.Runtime
             switch (r.Phase)
             {
                 case ExtractPhase.Approach: return !m.Dead && r.InReach(m) ? ZoneOpens : Ahead + WholeMetres(r, m) + " M";
-                case ExtractPhase.Boss: return ThenHold;
+                case ExtractPhase.Boss: return r.ChargedHold ? null : ThenHold;   // full: the beat alone says it (GDD-D112)
                 case ExtractPhase.Charge:
                     {
                         int living = Living(r), inside = r.InsideCount();
@@ -1116,7 +1133,7 @@ namespace Hardlight.Runtime
             m.ActivateT <= 0 ? 0f : Mathf.Clamp01((m.ActivateT + renderSeconds) / Mathf.Max(0.01f, rules.ActivateHold));
 
         /// The edge arrow points at the terminal while it waits (until the mech is in its reach), and back to the zone during the charge for a mech outside.
-        public static bool ArrowShown(Raid r, Mech m) => !m.Dead && (r.Phase == ExtractPhase.Approach ? !r.InReach(m) : r.Phase == ExtractPhase.Charge && !r.InZone(m));
+        public static bool ArrowShown(Raid r, Mech m) => !m.Dead && (r.Phase == ExtractPhase.Approach ? !r.InReach(m) : r.Charging && !r.InZone(m));
 
         /// What is left of the combo timer, 1 full to 0 gone; between ticks the render time runs at the still rate when the mech stands still.
         public static float ComboFill(Mech m, RulesProfile rules, float renderSeconds)
@@ -1159,7 +1176,7 @@ namespace Hardlight.Runtime
         public static string TopLine(Raid r, int left)
         {
             if (r.State != RaidState.Playing) return null;
-            if (ExtractHud.OnTop(r)) return ExtractHud.BossStrip(r);
+            if (ExtractHud.OnTop(r)) return ExtractHud.BossBeat(r);
             return WaveLine(r, left);
         }
 
@@ -1167,7 +1184,7 @@ namespace Hardlight.Runtime
         public static long TopKey(Raid r, int left)
         {
             if (r.State != RaidState.Playing || r.Done) return -2;
-            if (ExtractHud.OnTop(r)) return ExtractHud.BossStrip(r) == ExtractHud.DropElite ? -11 : -10;
+            if (ExtractHud.OnTop(r)) return -10 - ExtractHud.BossKey(r);
             if (r.Choosing || r.Phase != ExtractPhase.Waves) return -3;
             return r.Wave * 100000L + left;
         }

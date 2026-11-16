@@ -2,20 +2,13 @@ using System;
 using Hardlight.Sim;
 using NUnit.Framework;
 using Metr0niks.Core;
+using static Hardlight.Tests.RaidFixtures;
 
 namespace Hardlight.Tests
 {
     // M3, Netsight: one rule per test (BOARD.md "Hardlight M3, Netsight: plan").
     public class HardlightNetsightTests
     {
-        static Raid Quiet(int players = 1) => new Raid(HlTune.Seed, players, waves: false);
-
-        static PilotInput Idle(Mech m, byte b = 0)
-        {
-            Raid.Forward(m.Aim, out float fx, out float fz);
-            return PilotInput.Make(0, 0, m.X + fx * 40, m.Y + HlTune.EyeHeight, m.Z + fz * 40, b);
-        }
-
         static int Count(Raid r, HlEv type, System.Predicate<HlEvent> also = null) { int n = 0; foreach (var e in r.Events) if (e.Type == type && (also == null || also(e))) n++; return n; }
 
         static Enemy Drone(int id, float x, float y, float z, float hp = HlTune.DroneHp) =>

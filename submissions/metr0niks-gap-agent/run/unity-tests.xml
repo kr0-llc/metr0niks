@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="9" result="Passed" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-16 03:40:54Z" end-time="2026-11-16 03:40:54Z" duration="0.2641009">
+  <test-suite type="TestSuite" id="1000" name="unity" fullname="unity" runstate="Runnable" testcasecount="2730" result="Passed" start-time="2026-11-16 03:40:54Z" end-time="2026-11-16 03:40:54Z" duration="0.264101" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="3090" name="Hardlight.Tests.dll" fullname="/home/kr0/Developer/Metr0niks/.claude/worktrees/compassionate-yonath-c80fcd/unity/Library/ScriptAssemblies/Hardlight.Tests.dll" runstate="Runnable" testcasecount="1312" result="Passed" start-time="2026-11-16 03:40:54Z" end-time="2026-11-16 03:40:54Z" duration="0.177955" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="2638738" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="3091" name="Hardlight" fullname="Hardlight" runstate="Runnable" testcasecount="1312" result="Passed" start-time="2026-11-16 03:40:54Z" end-time="2026-11-16 03:40:54Z" duration="0.156935" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="3092" name="Tests" fullname="Hardlight.Tests" runstate="Runnable" testcasecount="1312" result="Passed" start-time="2026-11-16 03:40:54Z" end-time="2026-11-16 03:40:54Z" duration="0.089975" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="2435" name="HardlightKeyMapTests" fullname="Hardlight.Tests.HardlightKeyMapTests" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-11-16 03:40:54Z" end-time="2026-11-16 03:40:54Z" duration="0.049630" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="2436" name="Defaults_EqualTheOldHardCodedKeys" fullname="Hardlight.Tests.HardlightKeyMapTests.Defaults_EqualTheOldHardCodedKeys" methodname="Defaults_EqualTheOldHardCodedKeys" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="1418991776" result="Passed" start-time="2026-11-16 03:40:54Z" end-time="2026-11-16 03:40:54Z" duration="0.017379" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2443" name="EveryAction_HasALabel" fullname="Hardlight.Tests.HardlightKeyMapTests.EveryAction_HasALabel" methodname="EveryAction_HasALabel" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="1793270742" result="Passed" start-time="2026-11-16 03:40:54Z" end-time="2026-11-16 03:40:54Z" duration="0.003553" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2442" name="Parse_DuplicateKeyKeepsTheFirstEntry" fullname="Hardlight.Tests.HardlightKeyMapTests.Parse_DuplicateKeyKeepsTheFirstEntry" methodname="Parse_DuplicateKeyKeepsTheFirstEntry" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="1380133300" result="Passed" start-time="2026-11-16 03:40:54Z" end-time="2026-11-16 03:40:54Z" duration="0.002320" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2440" name="Parse_GarbageEmptyAndNullGiveDefaults" fullname="Hardlight.Tests.HardlightKeyMapTests.Parse_GarbageEmptyAndNullGiveDefaults" methodname="Parse_GarbageEmptyAndNullGiveDefaults" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="669817442" result="Passed" start-time="2026-11-16 03:40:54Z" end-time="2026-11-16 03:40:54Z" duration="0.002022" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2441" name="Parse_OneBadEntryKeepsTheGoodOnes" fullname="Hardlight.Tests.HardlightKeyMapTests.Parse_OneBadEntryKeepsTheGoodOnes" methodname="Parse_OneBadEntryKeepsTheGoodOnes" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="252072607" result="Passed" start-time="2026-11-16 03:40:54Z" end-time="2026-11-16 03:40:54Z" duration="0.000246" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2444" name="SaveThenLoad_RoundTripsThroughATempFile" fullname="Hardlight.Tests.HardlightKeyMapTests.SaveThenLoad_RoundTripsThroughATempFile" methodname="SaveThenLoad_RoundTripsThroughATempFile" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="1095777953" result="Passed" start-time="2026-11-16 03:40:54Z" end-time="2026-11-16 03:40:54Z" duration="0.003475" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2439" name="SerializeThenParse_RoundTripsAChangedMap" fullname="Hardlight.Tests.HardlightKeyMapTests.SerializeThenParse_RoundTripsAChangedMap" methodname="SerializeThenParse_RoundTripsAChangedMap" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="2096535726" result="Passed" start-time="2026-11-16 03:40:54Z" end-time="2026-11-16 03:40:54Z" duration="0.000398" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2438" name="Set_RefusesEscapeF8AndNoneAndChangesNothing" fullname="Hardlight.Tests.HardlightKeyMapTests.Set_RefusesEscapeF8AndNoneAndChangesNothing" methodname="Set_RefusesEscapeF8AndNoneAndChangesNothing" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="1676829680" result="Passed" start-time="2026-11-16 03:40:54Z" end-time="2026-11-16 03:40:54Z" duration="0.000353" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2437" name="Set_SwapsWhenTheKeyIsBoundElsewhere" fullname="Hardlight.Tests.HardlightKeyMapTests.Set_SwapsWhenTheKeyIsBoundElsewhere" methodname="Set_SwapsWhenTheKeyIsBoundElsewhere" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="1171249091" result="Passed" start-time="2026-11-16 03:40:54Z" end-time="2026-11-16 03:40:54Z" duration="0.000158" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Saving results to: /home/kr0/.config/unity3d/DefaultCompany/unity/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

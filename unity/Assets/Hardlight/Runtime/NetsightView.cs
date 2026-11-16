@@ -44,7 +44,7 @@ namespace Hardlight.Runtime
         public static double LastSetOpenMs { get; private set; }     // the Stopwatch on SetOpen (dev readout; a warning in the Editor past SlowSetOpenMs)
         public const double SlowSetOpenMs = 4.0;
         public const float DashLen = 3f, DashGap = 2f, DashWidth = 0.55f;
-        int titleKey = int.MinValue; string title = "NETSIGHT";
+        long titleKey = long.MinValue; string title = "NETSIGHT";
 
         public void Init(Raid r, DistrictView d)
         {
@@ -207,7 +207,7 @@ namespace Hardlight.Runtime
         string TitleFor()
         {
             int left = raid.Phase == ExtractPhase.Waves ? HudText.Left(raid) : 0;
-            int key = raid.Wave * 1000 + left + (int)raid.Phase * 1000000 + (raid.Choosing ? 10000000 : 0) + (raid.Phase == ExtractPhase.Boss && ExtractHud.BossStrip(raid) == ExtractHud.DropElite ? 20000000 : 0);
+            long key = raid.Wave * 1000L + left + (int)raid.Phase * 1000000L + (raid.Choosing ? 10000000L : 0) + (raid.Phase == ExtractPhase.Boss ? 20000000L * (1 + ExtractHud.BossKey(raid)) : 0);
             if (key != titleKey) { titleKey = key; title = Title(raid); }
             return title;
         }
@@ -220,7 +220,7 @@ namespace Hardlight.Runtime
             if (raid == null) return "NETSIGHT";
             if (raid.Choosing) return "NETSIGHT  ·  " + ExtractHud.Ready;
             if (raid.Phase == ExtractPhase.Approach) return "NETSIGHT  ·  " + ExtractHud.GetTo;
-            if (raid.Phase == ExtractPhase.Boss) return "NETSIGHT  ·  " + ExtractHud.BossStrip(raid);
+            if (raid.Phase == ExtractPhase.Boss) return "NETSIGHT  ·  " + ExtractHud.BossBeat(raid);
             if (raid.Phase == ExtractPhase.Charge) return "NETSIGHT  ·  " + ExtractHud.HoldZone;
             var wave = HudText.WaveLine(raid);
             return wave != null ? "NETSIGHT  ·  " + wave : "NETSIGHT";
@@ -282,7 +282,8 @@ namespace Hardlight.Runtime
         public static string ExtractLabel(Raid r, Mech m)
         {
             if (r.Choosing || r.Phase >= ExtractPhase.Choose) return ExtractHud.Ready;
-            if (r.Phase == ExtractPhase.Charge) return $"{ExtractHud.HoldZone}  ·  {ExtractHud.Percent(r.Charge)}%";
+            if (r.ChargedHold) return ExtractHud.BossStrip(r) == ExtractHud.DropElite ? ExtractHud.ChargedElite : ExtractHud.ChargedText;   // GDD-D112: full, the boss lives
+            if (r.Charging) return $"{ExtractHud.HoldZone}  ·  {ExtractHud.Percent(r.Charge)}%";
             if (r.Phase == ExtractPhase.Boss) return "UPLINK  ·  HACKED";
             return $"UPLINK  ·  {ExtractHud.Metres(r, m):0} m";
         }
@@ -306,7 +307,7 @@ namespace Hardlight.Runtime
             var at = p + Vector3.up * PictoHeight;
             picto.transform.position = at; picto.transform.rotation = cam.transform.rotation;
             picto.transform.localScale = Vector3.one * (PictoSize / Mathf.Max(0.01f, picto.sprite.bounds.size.x));
-            int key = raid.Phase == ExtractPhase.Charge ? 100000 + ExtractHud.Percent(raid.Charge) : raid.Phase >= ExtractPhase.Choose ? 200000 : raid.Phase == ExtractPhase.Boss ? 300000 : Mathf.RoundToInt(ExtractHud.Metres(raid, m));
+            int key = raid.Charging ? 100000 + ExtractHud.Percent(raid.Charge) + (raid.ChargedHold ? 1000 : 0) : raid.Phase >= ExtractPhase.Choose ? 200000 : raid.Phase == ExtractPhase.Boss ? 300000 : Mathf.RoundToInt(ExtractHud.Metres(raid, m));
             if (key != extractKey) { extractKey = key; extractLabel = ExtractLabel(raid, m); }
             Map.Label(at + Vector3.up * (PictoSize * 0.6f), extractLabel, ExtractColour);
         }

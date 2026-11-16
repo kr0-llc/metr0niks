@@ -46,6 +46,15 @@ namespace Hardlight.Runtime
             return old;
         }
 
+        /// Mac only (Mac performance plan, kr0 2026-11-15): Retina off, so a Retina MacBook draws the 1280x720 window at 1280x720 and not
+        /// 2560x1440 through the ink, SSAO and bloom passes. Returns the setting it found, which Build puts back in its finally.
+        public static bool MacRetinaOff(BuildTarget target)
+        {
+            bool old = PlayerSettings.macRetinaSupport;
+            if (target == BuildTarget.StandaloneOSX) PlayerSettings.macRetinaSupport = false;
+            return old;
+        }
+
         static void Build(BuildTarget target, string defaultDir, string exe)
         {
             SetBuildScenes();
@@ -55,7 +64,7 @@ namespace Hardlight.Runtime
             var product = PlayerSettings.productName; var company = PlayerSettings.companyName; var fullscreen = PlayerSettings.fullScreenMode;
             var resizable = PlayerSettings.resizableWindow; var w = PlayerSettings.defaultScreenWidth; var h = PlayerSettings.defaultScreenHeight;
             var background = PlayerSettings.runInBackground; var compression = PlayerSettings.WebGL.compressionFormat; var fallback = PlayerSettings.WebGL.decompressionFallback;
-            bool ok = false;
+            bool ok = false; bool retina = PlayerSettings.macRetinaSupport;
             object macArch = target == BuildTarget.StandaloneOSX ? MacArchitecture("x64ARM64") : null;   // universal binary
             var buildTarget = target == BuildTarget.WebGL ? NamedBuildTarget.WebGL : NamedBuildTarget.Standalone;
             var stripping = PlayerSettings.GetManagedStrippingLevel(buildTarget);
@@ -73,6 +82,7 @@ namespace Hardlight.Runtime
                 PlayerSettings.fullScreenMode = FullScreenMode.Windowed; PlayerSettings.resizableWindow = true;
                 PlayerSettings.defaultScreenWidth = 1280; PlayerSettings.defaultScreenHeight = 720;
                 PlayerSettings.SetManagedStrippingLevel(buildTarget, ManagedStrippingLevel.Medium);   // smaller managed code; the LAN smoke test proves Netcode survives it
+                retina = MacRetinaOff(target);
                 PlayerSettings.runInBackground = true;       // a copy that is not focused must keep stepping (two copies on one PC)
                 PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip; PlayerSettings.WebGL.decompressionFallback = true;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -92,6 +102,7 @@ namespace Hardlight.Runtime
                 PlayerSettings.SetManagedStrippingLevel(buildTarget, stripping);
                 PlayerSettings.runInBackground = background; PlayerSettings.WebGL.compressionFormat = compression; PlayerSettings.WebGL.decompressionFallback = fallback;
                 if (macArch != null) MacArchitecture(macArch);
+                PlayerSettings.macRetinaSupport = retina;
                 if (File.Exists(IdPath)) { AssetDatabase.DeleteAsset(IdPath); }
                 AssetDatabase.SaveAssets();
             }

@@ -41,6 +41,8 @@ namespace Hardlight.Runtime
         public sealed class MechView
         {
             public Hardlight.InkKit.Breaker Breaker; public Vector3 Prev, Cur; public float PrevAim, CurAim;
+            public Vector3 PrevVel, CurVel;   // sim velocity at the last two ticks: Render interpolates it
+            public readonly Diag.TickLag Lag = new Diag.TickLag();   // every tick's velocity change, integrated per frame for the Breaker's body lag (review M1)
         }
 
         public void Init(Raid r)
@@ -127,6 +129,7 @@ namespace Hardlight.Runtime
             {
                 var m = raid.Mechs[i]; var v = Mechs[i];
                 v.Prev = v.Cur; v.Cur = new Vector3(m.X, m.Y, m.Z); v.PrevAim = v.CurAim; v.CurAim = m.Aim;
+                v.PrevVel = v.CurVel; v.CurVel = new Vector3(m.Vx, m.Vy, m.Vz); v.Lag.Tick(v.CurVel / mechScale * 2f);
             }
             liveIds.Clear(); int built = 0;
             foreach (var e in raid.Enemies)
@@ -211,11 +214,14 @@ namespace Hardlight.Runtime
             for (int i = 0; i < Mechs.Count; i++)
             {
                 var m = raid.Mechs[i]; var v = Mechs[i]; var b = v.Breaker;
-                if (m.Dead) { b.enabled = false; continue; }
+                if (m.Dead) { b.enabled = false; v.Lag.Impulse(alpha, 0f); continue; }   // the lag clock keeps up, so a revive does not replay old ticks
                 b.transform.position = Vector3.Lerp(v.Prev, v.Cur, alpha);
                 // the Breaker animates in its own (unscaled) units: twice the local velocity with twice the stride length
                 // gives a full 30 degree swing at 8 m/s and a step of about 4 m, so the feet stay locked to the ground
-                b.velocity = new Vector3(m.Vx, m.Vy, m.Vz) / mechScale * 2f;
+                // the velocity is interpolated like the position, and the lag gets every tick's acceleration over the visual time this frame
+                // covers, so a one-tick dash or jet tilts the body the same at 30 or 144 fps and the lean settles while no tick runs (Mac plan, S3)
+                b.velocity = Vector3.Lerp(v.PrevVel, v.CurVel, alpha) / mechScale * 2f;
+                b.ExternalLagImpulse = v.Lag.Impulse(alpha, b.LegYaw);
                 b.StrideLength = 3f;
                 b.aimYaw = Mathf.LerpAngle(v.PrevAim, v.CurAim, alpha) * Mathf.Rad2Deg;
                 b.aimPitch = -m.AimPitch * Mathf.Rad2Deg;
@@ -487,7 +493,13 @@ namespace Hardlight.Runtime
             // juicer hook: government units are red (kr0, 2026-11-02); an Elite keeps an amber trim.
             // Ink pass: a rounded shell with chamfered plates, rounded shoulders, hydraulic pistons, twin eye lamps, antennae.
             var white = M(Elite ? EliteSkin.Plate : Feel.HlPalette.GovRed); var blue = M(Elite ? Feel.HlPalette.EliteTrim : Feel.HlPalette.GovRedDeep); var dark = M(Feel.HlPalette.GovDark);
-            var pale = M(Elite ? EliteSkin.PlateEdge : Feel.HlPalette.GovPale); var visor = M(Elite ? EliteSkin.Core : Feel.HlPalette.GovGlow, true);   // Elite: State-red plates, gold edges, a white-gold visor
+            var pale = M(Elite ? EliteSkin.Trim : Feel.HlPalette.GovPale); var visor = M(Elite ? EliteSkin.Core : Feel.HlPalette.GovGlow, true);   // Elite: State-red plates, gold (white-gold under the family) edges, a white-gold visor
+            bool lensSwap = Kind == EnemyKind.Bulwark && Dressing.LookProfile.Fleet >= 2;
+            if (lensSwap)
+            {
+                // the State family's Bulwark (K): a gunmetal body with red joints and white (bone) trim, its eyes amber until it commits
+                white = M(StatePalette.Gunmetal); dark = M(StatePalette.GunmetalDark); pale = M(StatePalette.Bone); visor = M(StatePalette.SodiumAmber, true);
+            }
             var root = PInk.Pivot(transform, "scale", Vector3.zero); primRoot = root;
             root.localScale = Vector3.one * (h / 3.2f);
             body = PInk.Pivot(root, "Body", new Vector3(0, 1.9f, 0));
@@ -505,7 +517,7 @@ namespace Hardlight.Runtime
             PInk.Ball(head, Vector3.zero, new Vector3(1.1f, 0.75f, 0.95f), white);                        // dome head
             PInk.Cyl(head, new Vector3(0, -0.3f, 0), 0.7f, 0.18f, dark);                                  // neck ring
             PInk.Box(head, new Vector3(0, 0.02f, 0.4f), new Vector3(0.82f, 0.18f, 0.08f), dark);          // visor slot
-            foreach (var s in new[] { -1, 1 }) PInk.Ball(head, new Vector3(s * 0.26f, 0.02f, 0.44f), new Vector3(0.22f, 0.16f, 0.1f), visor);   // twin eyes
+            foreach (var s in new[] { -1, 1 }) { var eyeGo = PInk.Ball(head, new Vector3(s * 0.26f, 0.02f, 0.44f), new Vector3(0.22f, 0.16f, 0.1f), visor); if (lensSwap) AddLensRenderer(eyeGo.GetComponent<Renderer>()); }   // twin eyes
             PInk.Cyl(head, new Vector3(0.3f, 0.65f, -0.1f), 0.04f, 0.9f, dark, new Vector3(0, 0, -8));    // antennae
             PInk.Ball(head, new Vector3(0.36f, 1.1f, -0.1f), Vector3.one * 0.12f, visor);
             PInk.Cyl(head, new Vector3(-0.28f, 0.55f, -0.1f), 0.03f, 0.55f, dark, new Vector3(0, 0, 10));
@@ -633,7 +645,7 @@ namespace Hardlight.Runtime
             }
         }
 
-        void ApplyBlock(int q, bool off)
+        void ApplyBlock(int q, bool off, bool lensRedBlock = false)
         {
             if (rendsDirty)
             {
@@ -641,16 +653,17 @@ namespace Hardlight.Runtime
                 foreach (var r in GetComponentsInChildren<Renderer>(true)) if (r is MeshRenderer || r is SkinnedMeshRenderer) rends.Add(r);
                 rendsDirty = false; appliedKey = int.MinValue;
             }
-            int key = q | (off ? 1 << 8 : 0) | (lookEpoch << 9);
+            int key = q | (off ? 1 << 8 : 0) | (lensRedBlock ? 1 << 9 : 0) | (lookEpoch << 10);
             if (key == appliedKey) return;
             appliedKey = key;
             MaterialPropertyBlock b = null;
-            if (q > 0 || off)
+            if (q > 0 || off || lensRedBlock)
             {
                 b = block ??= new MaterialPropertyBlock();
                 b.Clear();
                 b.SetFloat("_Flash", q * (0.8f / FlashSteps));
                 b.SetColor(FlashColorId, Feel.HlPalette.GovFlash);   // never the shader's default crew pink (ship check QA-3)
+                if (lensRedBlock) b.SetColor(SkinLightId, Feel.HlPalette.GovGlow);   // the State lens turns red while the unit commits (StatePalette.LensIsRed); amber is the material's
                 if (off) { b.SetColor("_EmissionColor", Color.black); b.SetFloat("_MapSaturation", 0.1f); }
             }
             BlockAppliesForTests++;
@@ -728,7 +741,8 @@ namespace Hardlight.Runtime
             }
             else if (Kind == EnemyKind.Drone) { spinRate = 720f; spin = 0f; }
             shownOff = e.Off > 0;   // Blackout (GDD-D74): a shut-off enemy reads as lights out
-            ApplyBlock(flashQ, shownOff);
+            int lens = UpdateLens(e);
+            ApplyBlock(flashQ, shownOff, LensBlockKind && lens == 2);
             HideAroundLens();
             mark.gameObject.SetActive(e.Marked);
             if (e.Marked) mark.localRotation = Quaternion.Euler(0, Time.time * 120f, 0);

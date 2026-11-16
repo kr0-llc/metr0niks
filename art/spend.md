@@ -5,6 +5,8 @@ Every Scenario run (images, 3D, audio) appends one row here in the same commit t
 cap_starts: 2026-11-07
 weekly_cap_cu: 2000
 
+kr0 top-up 2026-11-16 (project chat, 03:32Z): "we have 4000 more scenario credit. let threads use it." Rows charged to it start `kr0-ok: 4,000 CU top-up 2026-11-16` and give the thread's running total of the 4,000.
+
 Weeks run Monday to Sunday (UTC). To go over the cap, kr0 says so in the thread and the row's note starts with `kr0-ok:` and quotes where. Spec is an `ASSET-NNN` id, `bakeoff`, `soundtrack` or `backfill`.
 
 | date | thread | spec | model | CU | note |
@@ -35,3 +37,9 @@ Weeks run Monday to Sunday (UTC). To go over the cap, kr0 says so in the thread 
 | 2026-11-14 | Create Juggernaut concept art and model | ASSET-062 | Gemini 3.1 | 110 | kr0-ok: kr0's 3,000 CU polish cap, 300 CU for this study (relayed by the coordinator, request from "Polish Hardlight visuals and ship to itch"). State fleet colour study A, B, C plus 2 rerolls |
 | 2026-11-14 | Create Juggernaut concept art and model | ASSET-063 | Gemini 3.1 | 104 | kr0-ok: kr0's 3,000 CU polish cap, 150 CU for these views (relayed by the coordinator, request from "Polish Hardlight visuals and ship to itch"). Megacity day and dusk views, 3 plus 2 rerolls |
 | 2026-11-15 | Create Juggernaut concept art and model | ASSET-062 | Gemini 3.1 | 63 | kr0-ok: same 300 CU study cap inside kr0's 3,000 CU polish cap; round r3 for kr0's fix mark (sub-20261114234916-167), 2 sheets plus 1 reroll (63 CU) |
+| 2026-11-16 | Create Juggernaut concept art and model | ASSET-051 | Gemini 3.1 + Tripo P2 | 253 | kr0-ok: kr0's 3,000 CU polish cap; r3 for kr0's fix mark (sub-20261115232120-854, missing hips): Breaker pelvis ref 13 CU and mesh 240 CU |
+| 2026-11-16 | Create Juggernaut concept art and model | ASSET-048 | Gemini 3.1 + Tripo P2 | 521 | kr0-ok: kr0's 3,000 CU polish cap; r10 for kr0's fix mark (sub-20261116014841-427, dangling super arm): 3 refs 41 CU, 2 meshes 480 CU (the first, run without the runbook settings, retired) |
+| 2026-11-16 | Create Juggernaut concept art and model | ASSET-048 | Gemini 3.1 + Tripo P2 | 268 | kr0-ok: polish cap, 400 CU for M3 (polish thread request relayed by the coordinator): hunched torso, 2 refs 28 CU, mesh 240 CU |
+| 2026-11-16 | Create Juggernaut concept art and model | ASSET-050 | Gemini 3.1 + Trellis 2 | 383 | kr0-ok: 4,000 CU top-up 2026-11-16; polish batch: street kit, Trellis test 55, metroliner car ref 13, seven meshes 315. Running total 506 of 4,000 |
+| 2026-11-16 | Create Juggernaut concept art and model | ASSET-048 | Gemini 3.1 + Trellis 2 | 143 | kr0-ok: 4,000 CU top-up 2026-11-16; shield request (coordinator, 300 CU cap): 2 shield sheets 40, eye-stencil edit 13, two plate meshes 90. r12 follow-ups were local, 0 CU. Running total 649 of 4,000 |
+| 2026-11-16 | Create Juggernaut concept art and model | ASSET-065 | Gemini 3.1 | 123 | kr0-ok: 4,000 CU top-up 2026-11-16; polish batch (relayed by the coordinator, 1,900 CU cap): uplink podium station and breakables sheets, r1 2+2 at 2K (82), r2 1+1 (41). Running total 123 of 4,000 |

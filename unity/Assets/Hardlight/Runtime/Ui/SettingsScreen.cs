@@ -10,6 +10,9 @@ namespace Hardlight.Runtime.Ui
     // the old IMGUI drawer. Rows: camera view (four chips), master, music and effects volume (0 to 100%), mouse (30% to 300% of the
     // default), invert Y, show tips, reduced effects (the same switch as F8). Values read as percents or words. Every change writes its
     // PlayerPrefs key at once; Esc (HlGame) and BACK close it and flush. In a raid the pause keeps SettingsModal's dim and HUD rules.
+    // A second page, DISPLAY (merge of main, Mac performance plan kr0 2026-11-15, f1035ff5): VSync (hl.vsync), render scale (hl.renderScale),
+    // the FPS monitor (hl.diag.overlay), the performance log with its consent line (hl.diag.log), Report a bug (BugReportPanel: the frame
+    // is grabbed with this screen hidden, then the description form takes the card until SAVE or CANCEL) and Open logs folder.
     public sealed class SettingsScreen : MonoBehaviour
     {
         HlGame game;
@@ -24,6 +27,23 @@ namespace Hardlight.Runtime.Ui
         public Button Reduced { get; private set; }
         public Button Back { get; private set; }
         public readonly Button[] Cameras = new Button[CameraViews.Names.Length];
+        // the DISPLAY page and the bug report form
+        public Button DisplayTab { get; private set; }
+        public Button GameTab { get; private set; }
+        public Button VSync { get; private set; }
+        public readonly Button[] Scales = new Button[Diag.DisplaySettings.Scales.Length];
+        public Button FpsMonitor { get; private set; }
+        public Button PerfLog { get; private set; }
+        public Button ReportBug { get; private set; }
+        public Button OpenLogs { get; private set; }
+        public Button SaveReport { get; private set; }
+        public Button CancelReport { get; private set; }
+        public InputField Description { get; private set; }
+        public enum Page { Game, Display, Report }
+        public Page Shown { get; private set; }
+        bool built;
+        RectTransform gamePage, displayPage, reportPage;
+        Text statusHead, reportCount, reportLog; InputField statusPath; string shownStatus; Canvas canvas;
         Text masterV, musicV, effectsV, mouseV;
         bool filling;
         public System.Action Closed;          // the screen that opened it takes the focus back
@@ -47,6 +67,11 @@ namespace Hardlight.Runtime.Ui
             var card = HlUi.Img(root, "Card", HlUi.Panel, HlUi.Paper, new Vector2(0, 0), new Vector2(1300, 940), Mid).rectTransform;
             HlUi.Label(card, "SETTINGS", 84, HlUi.Ink0, new Vector2(0, 390), new Vector2(1200, 100), TextAnchor.MiddleCenter, true);
 
+            gamePage = HlUi.Node(card, "Game"); displayPage = HlUi.Node(card, "Display"); reportPage = HlUi.Node(card, "Report");
+            BuildDisplay(displayPage); BuildReport(reportPage);
+            DisplayTab = HlUi.Button(card, "DISPLAY ›", new Vector2(430, -390), new Vector2(300, 80), HlUi.Dark, () => ShowPage(Page.Display), 34);
+            GameTab = HlUi.Button(card, "‹ GAME", new Vector2(-430, -390), new Vector2(300, 80), HlUi.Dark, () => ShowPage(Page.Game), 34);
+            var frame = card; card = gamePage;
             float y = 290;
             Row(card, "Camera view", y);
             for (int i = 0; i < Cameras.Length; i++) { int k = i; Cameras[i] = HlUi.Button(card, CameraViews.Names[i].ToUpperInvariant(), new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 64), HlUi.Dark, () => SetCamera(k), 28); }
@@ -58,7 +83,71 @@ namespace Hardlight.Runtime.Ui
             y -= 80; Row(card, "Show tips", y); Tips = Chip(card, y, () => SetTips(!TipSettings.Show));
             y -= 80; Row(card, "Reduced effects", y); Reduced = Chip(card, y, () => SetReduced(!FeelSettings.Reduced));
             HlUi.Label(card, "also F8 in a raid", 26, HlUi.Ink0, new Vector2(240, y), new Vector2(400, 40), TextAnchor.MiddleLeft);
-            Back = HlUi.Button(card, "BACK", new Vector2(0, -390), new Vector2(420, 90), PInk.Pink, Close, 44);
+            Back = HlUi.Button(frame, "BACK", new Vector2(0, -390), new Vector2(420, 90), PInk.Pink, Close, 44);
+            ShowPage(Page.Game); built = true;
+        }
+
+        void BuildDisplay(Transform card)
+        {
+            float y = 290;
+            Row(card, "VSync", y); VSync = Chip(card, y, () => SetVSync(!Diag.DisplaySettings.VSync));
+            y -= 90; Row(card, "Render scale", y);
+            for (int i = 0; i < Scales.Length; i++) { int k = i; Scales[i] = HlUi.Button(card, Diag.DisplaySettings.ScaleNames[i], new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 64), HlUi.Dark, () => SetScale(k), 28); }
+            HlUi.Label(card, "DIAGNOSTICS", 40, HlUi.Ink0, new Vector2(0, y - 85), new Vector2(1200, 60), TextAnchor.MiddleCenter, true);
+            y -= 170; Row(card, "FPS monitor", y); FpsMonitor = Chip(card, y, () => SetOverlay(!Diag.DiagSettings.Overlay));
+            y -= 80; Row(card, "Performance log", y); PerfLog = Chip(card, y, () => SetLog(!Diag.DiagSettings.Log));
+            HlUi.Label(card, Diag.DiagSettings.LogConsent, 26, HlUi.Ink0, new Vector2(0, y - 70), new Vector2(1100, 70), TextAnchor.MiddleLeft);
+            y -= 165;
+            ReportBug = HlUi.Button(card, "REPORT A BUG", new Vector2(-230, y), new Vector2(420, 76), HlUi.Dark, BeginReport, 34);
+            OpenLogs = HlUi.Button(card, "OPEN LOGS FOLDER", new Vector2(230, y), new Vector2(420, 76), HlUi.Dark, () => Diag.BugReportPanel.Instance?.OpenLogs(), 30);
+            statusHead = HlUi.Label(card, "", 26, PInk.Pink, new Vector2(0, y - 62), new Vector2(1100, 40), TextAnchor.MiddleLeft);
+            statusPath = HlUi.Field(card, "", new Vector2(0, y - 112), new Vector2(1100, 52), 24); statusPath.readOnly = true;   // selectable, to copy; never widens the card
+            statusPath.gameObject.SetActive(false);
+        }
+
+        void BuildReport(Transform card)
+        {
+            HlUi.Label(card, "REPORT A BUG", 56, PInk.Pink, new Vector2(0, 300), new Vector2(1200, 80), TextAnchor.MiddleCenter, true);
+            HlUi.Label(card, "What happened? What were you doing just before?", 34, HlUi.Ink0, new Vector2(0, 230), new Vector2(1100, 50), TextAnchor.MiddleLeft);
+            Description = HlUi.Field(card, "Type it here", new Vector2(0, 70), new Vector2(1100, 250), 30);
+            Description.lineType = InputField.LineType.MultiLineNewline; Description.characterLimit = Diag.BugReport.MaxDescription;
+            { var t = Description.textComponent; t.alignment = TextAnchor.UpperLeft; t.horizontalOverflow = HorizontalWrapMode.Wrap; ((Text)Description.placeholder).alignment = TextAnchor.UpperLeft; }
+            Description.onValueChanged.AddListener(v => { var b = Diag.BugReportPanel.Instance; if (b != null) { b.Description = v; reportCount.text = b.CountLine; } });
+            reportCount = HlUi.Label(card, "", 26, HlUi.Ink0, new Vector2(0, -80), new Vector2(1100, 40), TextAnchor.MiddleRight);
+            HlUi.Label(card, Diag.BugReportPanel.ZipLine, 26, HlUi.Ink0, new Vector2(0, -135), new Vector2(1100, 40), TextAnchor.MiddleLeft);
+            reportLog = HlUi.Label(card, "", 26, HlUi.Ink0, new Vector2(0, -185), new Vector2(1100, 40), TextAnchor.MiddleLeft);
+            SaveReport = HlUi.Button(card, "SAVE", new Vector2(-230, -390), new Vector2(420, 90), PInk.Pink, () => { Diag.BugReportPanel.Instance?.Save(); SyncReport(); }, 44);
+            CancelReport = HlUi.Button(card, "CANCEL", new Vector2(230, -390), new Vector2(420, 90), HlUi.Dark, () => { Diag.BugReportPanel.Instance?.Cancel(); SyncReport(); }, 44);
+        }
+
+        /// Shows one page: GAME (the play rows), DISPLAY (display and diagnostics) or the bug report form (no BACK and no tabs under it).
+        public void ShowPage(Page p)
+        {
+            Shown = p;
+            gamePage.gameObject.SetActive(p == Page.Game); displayPage.gameObject.SetActive(p == Page.Display); reportPage.gameObject.SetActive(p == Page.Report);
+            DisplayTab.gameObject.SetActive(p == Page.Game); GameTab.gameObject.SetActive(p == Page.Display);
+            if (Back != null) Back.gameObject.SetActive(p != Page.Report);
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            if (es != null && built && gameObject.activeInHierarchy) es.SetSelectedGameObject(p == Page.Game ? Default : p == Page.Display ? VSync.gameObject : Description.gameObject);
+        }
+
+        void BeginReport() { var b = Diag.BugReportPanel.Instance; if (b != null) b.Begin(); }
+
+        // The form follows BugReportPanel: open after the grab, closed after SAVE or CANCEL (back on DISPLAY, the status under the buttons).
+        void SyncReport()
+        {
+            var b = Diag.BugReportPanel.Instance;
+            bool open = b != null && b.Open;
+            if (open && Shown != Page.Report) { Description.SetTextWithoutNotify(b.Description); reportCount.text = b.CountLine; reportLog.text = Diag.BugReportPanel.LogLine; ShowPage(Page.Report); }
+            else if (!open && Shown == Page.Report) ShowPage(Page.Display);
+            string st = b != null ? b.Status : null;
+            if (!ReferenceEquals(st, shownStatus))
+            {
+                shownStatus = st;
+                statusHead.text = b != null ? b.StatusHead : "";
+                string path = b != null ? b.StatusPath : "";
+                statusPath.gameObject.SetActive(path.Length > 0); statusPath.SetTextWithoutNotify(path);
+            }
         }
 
         static void Row(Transform card, string label, float y) => HlUi.Label(card, label, 38, HlUi.Ink0, new Vector2(LabelX, y), new Vector2(380, 60), TextAnchor.MiddleLeft);
@@ -80,6 +169,7 @@ namespace Hardlight.Runtime.Ui
             gameObject.SetActive(true);
             Shade.color = SettingsModal.DimFor(netLive);
             Refresh();
+            ShowPage(Diag.BugReportPanel.Instance != null && Diag.BugReportPanel.Instance.Open ? Page.Report : Page.Game);
             var es = UnityEngine.EventSystems.EventSystem.current;
             if (es != null) es.SetSelectedGameObject(Default);
         }
@@ -104,11 +194,21 @@ namespace Hardlight.Runtime.Ui
             EffectsVol.SetValueWithoutNotify(ToPercent(game.Effects)); effectsV.text = Percent(ToPercent(game.Effects));
             Mouse.SetValueWithoutNotify(MousePercent(game.MouseSensitivity)); mouseV.text = Percent(MousePercent(game.MouseSensitivity));
             HlUi.SetText(Invert, OnOff(game.InvertY)); HlUi.SetText(Tips, OnOff(TipSettings.Show)); HlUi.SetText(Reduced, OnOff(FeelSettings.Reduced));
+            HlUi.SetText(VSync, OnOff(Diag.DisplaySettings.VSync)); HlUi.SetText(FpsMonitor, OnOff(Diag.DiagSettings.Overlay)); HlUi.SetText(PerfLog, OnOff(Diag.DiagSettings.Log));
+            int sc = Diag.DisplaySettings.ScaleIndex(Diag.DisplaySettings.RenderScale);
+            for (int i = 0; i < Scales.Length; i++) Scales[i].GetComponent<Image>().color = i == sc ? PInk.Pink : HlUi.Dark;
             filling = false;
         }
 
         bool shownReduced;
-        void Update() { if (shownReduced != FeelSettings.Reduced) { shownReduced = FeelSettings.Reduced; Refresh(); } }
+        void Update()
+        {
+            if (shownReduced != FeelSettings.Reduced) { shownReduced = FeelSettings.Reduced; Refresh(); }
+            if (canvas == null) canvas = GetComponent<Canvas>();
+            bool show = !Diag.BugReportPanel.Capturing;   // the bug report's screenshot is taken without this screen
+            if (canvas.enabled != show) canvas.enabled = show;
+            SyncReport();
+        }
 
         // ---- each row writes its key at once (flushed on close)
 
@@ -120,6 +220,11 @@ namespace Hardlight.Runtime.Ui
         public void SetInvert(bool on) { game.InvertY = on; PlayerPrefs.SetInt(HlGame.InvertKey, on ? 1 : 0); Refresh(); }
         public void SetTips(bool on) { TipSettings.Show = on; Refresh(); }
         public void SetReduced(bool on) { FeelSettings.Reduced = on; PlayerPrefs.SetInt(FeelSettings.Key, on ? 1 : 0); Refresh(); }
+        // DISPLAY: each switch is main's own setting (it writes its key and applies at once)
+        public void SetVSync(bool on) { Diag.DisplaySettings.VSync = on; Refresh(); }
+        public void SetScale(int i) { Diag.DisplaySettings.RenderScale = Diag.DisplaySettings.Scales[Mathf.Clamp(i, 0, Scales.Length - 1)]; Refresh(); }
+        public void SetOverlay(bool on) { Diag.DiagSettings.Overlay = on; Refresh(); }
+        public void SetLog(bool on) { Diag.DiagSettings.Log = on; Refresh(); }
 
         /// Every label on the screen, for the "no 0.110" check.
         public IEnumerable<string> Labels() { foreach (var t in GetComponentsInChildren<Text>(true)) yield return t.text; }

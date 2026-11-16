@@ -212,7 +212,7 @@ namespace Hardlight.Runtime.Ui
         public static string SalvageLines(int item, bool left)
         {
             string s = "";
-            if (item != 0) s += $"\n<color=#ff4f9a><b>Salvage crate: {ItemInfo.ItemName(item)}</b></color>, yours in the garage.";
+            if (item != 0) s += $"\n{Brand.PinkTag}<b>Salvage crate: {ItemInfo.ItemName(item)}</b></color>, yours in the garage.";
             if (left) s += "\n<color=#c07a10>Salvage crate left behind.</color>";
             return s;
         }

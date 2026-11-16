@@ -10,7 +10,7 @@ namespace Hardlight.Runtime.Ui
     public enum CommsBeat : byte { None, GetToUplink, InReach, Activated, Grown, ChargeDone }
 
     // Every comms string in one place (content-ready: a later pass can move them to content/text with lore ids). Barks: at most 8 words each
-    // (lore/style.md), the objective named as the player sees it (Uplink, LORE-D7; "Upl1nk" is the allowed leet styling), its 1 always printed
+    // (lore/style.md), the objective named as the player sees it (Uplink, LORE-D8; "Upl1nk" is the allowed leet styling), its 1 always printed
     // in the crew pink like the brand's 0 (Styled).
     public static class CommsLines
     {
@@ -41,7 +41,7 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < upTo; i++)
             {
                 char c = s[i];
-                if ((c == '0' || c == '1') && Glitched(s, i)) sb.Append("<color=#ff4f9a>").Append(c).Append("</color>");
+                if ((c == '0' || c == '1') && Glitched(s, i)) sb.Append(Brand.PinkTag).Append(c).Append("</color>");
                 else sb.Append(c);
             }
             if (upTo < s.Length) sb.Append("<color=#00000000>").Append(s, upTo, s.Length - upTo).Append("</color>");   // the untyped tail is clear, so the wrap never jumps

@@ -5,7 +5,7 @@
   npc: char.spooky-j
   context: "NPC profile take: scornful lecturer"
   text: "Personality: scornful and sharp; a lecturer with nobody left to lecture but the machines. Speech: precise engineering words dropped into street talk; diagnoses before he greets; one cutting verdict, then silence. Behavior: grades every repair like an exam paper; talks to the mech, not the pilot, until the work is done. Backstory: a robotics genius from the inner city with advanced degrees in mechatronics and AI, he spoke out against the industrial complex and was kicked out of academia. Now his afro is going grey and his classroom is the rack and the gantry under the viaduct. He trusts Dao Mandela to find any part and ask nothing; he respects Dz33 as the one other person in the garage who knows AI. Samples: 'Fail. Resubmit the left leg'. 'Who taught you to land, a megacorp?'"
-  grounded_in: [char.spooky-j, char.dao-mandela, char.dz33, place.chop-shop, faction.megacorps]
+  grounded_in: [char.spooky-j, char.dao-mandela, char.dz33, place.garage, faction.megacorps]
   flags: [{ with: char.dao-mandela, flag: ally }, { with: char.dz33, flag: ally }]
   status: proposed
   source: "gemini gemini-3.1-pro-preview + lore-writer edit, 2026-11-06-spooky-j (from npc_backstory.spooky-j-backstory.1)"
@@ -16,8 +16,8 @@
   speaker: "Spooky J"
   npc: char.spooky-j
   context: "NPC profile take: tired craftsman"
-  text: "Personality: tired and patient; a craftsman who stopped expecting thanks and kept working anyway. Speech: slow and low, half of every sentence said to the part in his hands; names the part before the problem; ends on a small instruction. Behavior: asks how the legs felt, never how the raid went; keeps a pilot's broken pieces on the rack until the pilot comes back for them. Backstory: he grew up in the inner city, earned advanced degrees in mechatronics and AI, and lost academia for saying the industrial complex out loud. Now he works the gantry in the Chop Shop, fitting parts and repairing wear, and his afro has gone grey doing it. Dao Mandela keeps the scrap coming and the questions out; Dz33 watches the pilots on the Netsight while he fixes what they break. Samples: 'Easy. Step down slow'. 'Wear's honest. Pilots aren't.'"
-  grounded_in: [char.spooky-j, char.dao-mandela, char.dz33, place.chop-shop, term.netsight, term.scrap]
+  text: "Personality: tired and patient; a craftsman who stopped expecting thanks and kept working anyway. Speech: slow and low, half of every sentence said to the part in his hands; names the part before the problem; ends on a small instruction. Behavior: asks how the legs felt, never how the raid went; keeps a pilot's broken pieces on the rack until the pilot comes back for them. Backstory: he grew up in the inner city, earned advanced degrees in mechatronics and AI, and lost academia for saying the industrial complex out loud. Now he works the gantry in the garage, fitting parts and repairing wear, and his afro has gone grey doing it. Dao Mandela keeps the scrap coming and the questions out; Dz33 watches the pilots on the Netsight while he fixes what they break. Samples: 'Easy. Step down slow'. 'Wear's honest. Pilots aren't.'"
+  grounded_in: [char.spooky-j, char.dao-mandela, char.dz33, place.garage, term.netsight, term.scrap]
   flags: [{ with: char.dao-mandela, flag: ally }, { with: char.dz33, flag: friend }]
   status: proposed
   source: "gemini gemini-3.1-pro-preview + lore-writer edit, 2026-11-06-spooky-j (from npc_backstory.spooky-j-backstory.2)"
@@ -29,7 +29,7 @@
   npc: char.spooky-j
   context: "NPC profile take: amused exile"
   text: "Personality: amused and irreverent; finds the joke in a wrecked chassis and the irony in his own exile. Speech: quick asides; dresses street fixes in lecture-hall words, a peer-reviewed bolt, a tenured cable; laughs at his own line before the pilot can. Behavior: teases Dao about prices and Dz33 about her numbers, and backs both of them the second it matters. Backstory: an inner-city kid who beat the system: a robotics genius with advanced degrees in mechatronics and AI. Then he spoke against the industrial complex and academia showed him the door. He calls the grey in his afro tenure. Now he tunes mechs on the rack under the viaduct. He thinks Dao Mandela could find a spare part in an empty room; he thinks Dz33 is the only one in the garage who gets his AI jokes. Samples: 'Peer-reviewed. Mostly by your face'. 'Lovely dent. Very academic.'"
-  grounded_in: [char.spooky-j, char.dao-mandela, char.dz33, place.chop-shop]
+  grounded_in: [char.spooky-j, char.dao-mandela, char.dz33, place.garage]
   flags: [{ with: char.dao-mandela, flag: friend }, { with: char.dz33, flag: friend }]
   status: proposed
   source: "gemini gemini-3.1-pro-preview + lore-writer edit, 2026-11-06-spooky-j (from npc_backstory.spooky-j-backstory.3)"
@@ -41,7 +41,7 @@
   npc: char.spooky-j
   context: "NPC profile take: wary keeper"
   text: "Personality: wary and quiet, warm only up close; his fight is keeping other people's machines alive. Speech: low voice, short sentences, checks the door before a joke; says we about the Krew, rarely I. Behavior: works at the back of the garage, away from the State lamps; wipes every tool before he puts it down; never lets a pilot leave with a loose bolt. Backstory: a robotics genius from the inner city with degrees in mechatronics and AI, he spoke out against the industrial complex and it cost him academia. He works like someone is still taking notes. Under the viaduct his afro has gone grey over the gantry. Dao Mandela moves parts through the garage in silence, which he respects; Dz33 trusts machines over people, and he understands why. Samples: 'Quiet. Let the reactor talk'. 'Bolts tight. Go before the lamps turn.'"
-  grounded_in: [char.spooky-j, char.dao-mandela, char.dz33, place.chop-shop, faction.crew, faction.government]
+  grounded_in: [char.spooky-j, char.dao-mandela, char.dz33, place.garage, faction.crew, faction.government]
   flags: [{ with: char.dao-mandela, flag: friend }, { with: char.dz33, flag: ally }]
   status: proposed
   source: "gemini gemini-3.1-pro-preview + lore-writer edit, 2026-11-06-spooky-j (from npc_backstory.spooky-j-backstory.4)"
@@ -53,7 +53,7 @@
   npc: char.spooky-j
   context: "NPC profile take: dry engineer"
   text: "Personality: dry and clinical; every wreck is an engineering problem and every pilot a variable he cannot fully control. Speech: diagnosis first, measured, part names and percentages; states the cost in wear, not in feelings. Behavior: reads the damage before the pilot climbs out; refuses to praise a repair that only works; never hurries a weld. Backstory: a robotics genius from the inner city with advanced degrees in mechatronics and AI. He criticised the industrial complex and academia expelled him. The afro went grey; the standards did not. Now he runs the rack and the gantry for the Krew, stripping stolen mechs and building them back better. Dao Mandela supplies the parts and never asks where they came from; Dz33 feeds the pilots numbers he would sign his name to. Samples: 'Left actuator, sixty percent. Acceptable'. 'Inefficient. But it walks.'"
-  grounded_in: [char.spooky-j, char.dao-mandela, char.dz33, place.chop-shop, faction.crew]
+  grounded_in: [char.spooky-j, char.dao-mandela, char.dz33, place.garage, faction.crew]
   flags: [{ with: char.dao-mandela, flag: ally }, { with: char.dz33, flag: ally }]
   status: proposed
   source: "gemini gemini-3.1-pro-preview + lore-writer edit, 2026-11-06-spooky-j (from npc_backstory.spooky-j-backstory.5)"
@@ -64,7 +64,7 @@
   speaker: "Spooky J"
   context: "Garage bark: repair, mech came back lightly scratched"
   text: "Scratches. You call that a raid?"
-  grounded_in: [char.spooky-j, place.chop-shop]
+  grounded_in: [char.spooky-j, place.garage]
   status: proposed
   source: "lore-writer, 2026-11-06, 2026-11-06-spooky-j (gemini barks call failed: 502)"
 
@@ -74,7 +74,7 @@
   speaker: "Spooky J"
   context: "Garage bark: repair, mech came back lightly scratched"
   text: "Cosmetic. Dao will charge you anyway."
-  grounded_in: [char.spooky-j, char.dao-mandela, place.chop-shop]
+  grounded_in: [char.spooky-j, char.dao-mandela, place.garage]
   status: proposed
   source: "lore-writer, 2026-11-06, 2026-11-06-spooky-j (gemini barks call failed: 502)"
 
@@ -84,7 +84,7 @@
   speaker: "Spooky J"
   context: "Garage bark: repair, mech came back lightly scratched"
   text: "Two dents and a sulking lens. Easy."
-  grounded_in: [char.spooky-j, place.chop-shop]
+  grounded_in: [char.spooky-j, place.garage]
   status: proposed
   source: "lore-writer, 2026-11-06, 2026-11-06-spooky-j (gemini barks call failed: 502)"
 
@@ -94,7 +94,7 @@
   speaker: "Spooky J"
   context: "Garage bark: repair, mech came back lightly scratched"
   text: "Light wear. I'll grade it a pass."
-  grounded_in: [char.spooky-j, place.chop-shop]
+  grounded_in: [char.spooky-j, place.garage]
   status: proposed
   source: "lore-writer, 2026-11-06, 2026-11-06-spooky-j (gemini barks call failed: 502)"
 
@@ -104,7 +104,7 @@
   speaker: "Spooky J"
   context: "Garage bark: repair, mech came back lightly scratched"
   text: "Barely a lesson in this one, pilot."
-  grounded_in: [char.spooky-j, place.chop-shop]
+  grounded_in: [char.spooky-j, place.garage]
   status: proposed
   source: "lore-writer, 2026-11-06, 2026-11-06-spooky-j (gemini barks call failed: 502)"
 
@@ -114,7 +114,7 @@
   speaker: "Spooky J"
   context: "Garage bark: repair, mech came back badly wrecked"
   text: "This was a mech. Now it's scrap."
-  grounded_in: [char.spooky-j, place.chop-shop, term.scrap]
+  grounded_in: [char.spooky-j, place.garage, term.scrap]
   status: proposed
   source: "lore-writer, 2026-11-06, 2026-11-06-spooky-j (gemini barks call failed: 502)"
 
@@ -124,7 +124,7 @@
   speaker: "Spooky J"
   context: "Garage bark: repair, mech came back badly wrecked"
   text: "Leave it. I'll rebuild it from the bolts."
-  grounded_in: [char.spooky-j, place.chop-shop]
+  grounded_in: [char.spooky-j, place.garage]
   status: proposed
   source: "lore-writer, 2026-11-06, 2026-11-06-spooky-j (gemini barks call failed: 502)"
 
@@ -134,7 +134,7 @@
   speaker: "Spooky J"
   context: "Garage bark: repair, mech came back badly wrecked"
   text: "Actuators screaming. Honestly, so am I."
-  grounded_in: [char.spooky-j, place.chop-shop]
+  grounded_in: [char.spooky-j, place.garage]
   status: proposed
   source: "lore-writer, 2026-11-06, 2026-11-06-spooky-j (gemini barks call failed: 502)"
 
@@ -144,7 +144,7 @@
   speaker: "Spooky J"
   context: "Garage bark: repair, mech came back badly wrecked"
   text: "That's not wear. That's a funeral."
-  grounded_in: [char.spooky-j, place.chop-shop]
+  grounded_in: [char.spooky-j, place.garage]
   status: proposed
   source: "lore-writer, 2026-11-06, 2026-11-06-spooky-j (gemini barks call failed: 502)"
 
@@ -154,7 +154,7 @@
   speaker: "Spooky J"
   context: "Garage bark: repair, mech came back badly wrecked"
   text: "Two degrees, and I'm welding confetti."
-  grounded_in: [char.spooky-j, place.chop-shop]
+  grounded_in: [char.spooky-j, place.garage]
   status: proposed
   source: "lore-writer, 2026-11-06, 2026-11-06-spooky-j (gemini barks call failed: 502)"
 
@@ -164,7 +164,7 @@
   speaker: "Spooky J"
   context: "Garage bark: fitting a new part or upgrade on the rack or gantry"
   text: "New arm. Don't introduce it to walls."
-  grounded_in: [char.spooky-j, place.chop-shop]
+  grounded_in: [char.spooky-j, place.garage]
   status: proposed
   source: "lore-writer, 2026-11-06, 2026-11-06-spooky-j (gemini barks call failed: 502)"
 
@@ -174,7 +174,7 @@
   speaker: "Spooky J"
   context: "Garage bark: fitting a new part or upgrade on the rack or gantry"
   text: "Gantry's up. Questions after it's bolted."
-  grounded_in: [char.spooky-j, place.chop-shop]
+  grounded_in: [char.spooky-j, place.garage]
   status: proposed
   source: "lore-writer, 2026-11-06, 2026-11-06-spooky-j (gemini barks call failed: 502)"
 
@@ -184,7 +184,7 @@
   speaker: "Spooky J"
   context: "Garage bark: fitting a new part or upgrade on the rack or gantry"
   text: "Fitted. Smarter than the megacorp version now."
-  grounded_in: [char.spooky-j, place.chop-shop, faction.megacorps]
+  grounded_in: [char.spooky-j, place.garage, faction.megacorps]
   status: proposed
   source: "lore-writer, 2026-11-06, 2026-11-06-spooky-j (gemini barks call failed: 502)"
 
@@ -194,7 +194,7 @@
   speaker: "Spooky J"
   context: "Garage bark: fitting a new part or upgrade on the rack or gantry"
   text: "Tighter plates, cleaner wiring. Feel that?"
-  grounded_in: [char.spooky-j, place.chop-shop]
+  grounded_in: [char.spooky-j, place.garage]
   status: proposed
   source: "lore-writer, 2026-11-06, 2026-11-06-spooky-j (gemini barks call failed: 502)"
 
@@ -204,7 +204,7 @@
   speaker: "Spooky J"
   context: "Garage bark: fitting a new part or upgrade on the rack or gantry"
   text: "Cables crossed on purpose. Trust me."
-  grounded_in: [char.spooky-j, place.chop-shop]
+  grounded_in: [char.spooky-j, place.garage]
   status: proposed
   source: "lore-writer, 2026-11-06, 2026-11-06-spooky-j (gemini barks call failed: 502)"
 
@@ -214,7 +214,7 @@
   speaker: "Spooky J"
   context: "Garage bark: the pilot leaves the garage for a raid"
   text: "Go. Break their things, not mine."
-  grounded_in: [char.spooky-j, place.chop-shop, faction.government]
+  grounded_in: [char.spooky-j, place.garage, faction.government]
   status: proposed
   source: "lore-writer, 2026-11-06, 2026-11-06-spooky-j (gemini barks call failed: 502)"
 
@@ -224,7 +224,7 @@
   speaker: "Spooky J"
   context: "Garage bark: the pilot leaves the garage for a raid"
   text: "Walk out whole. Limp back if you must."
-  grounded_in: [char.spooky-j, place.chop-shop]
+  grounded_in: [char.spooky-j, place.garage]
   status: proposed
   source: "lore-writer, 2026-11-06, 2026-11-06-spooky-j (gemini barks call failed: 502)"
 
@@ -234,7 +234,7 @@
   speaker: "Spooky J"
   context: "Garage bark: the pilot leaves the garage for a raid"
   text: "Take out their lamps. Bring my plates home."
-  grounded_in: [char.spooky-j, place.chop-shop, faction.government]
+  grounded_in: [char.spooky-j, place.garage, faction.government]
   status: proposed
   source: "lore-writer, 2026-11-06, 2026-11-06-spooky-j (gemini barks call failed: 502)"
 
@@ -254,6 +254,6 @@
   speaker: "Spooky J"
   context: "Garage bark: the pilot leaves the garage for a raid"
   text: "Out you go. I'll keep the gantry warm."
-  grounded_in: [char.spooky-j, place.chop-shop]
+  grounded_in: [char.spooky-j, place.garage]
   status: proposed
   source: "lore-writer, 2026-11-06, 2026-11-06-spooky-j (gemini barks call failed: 502)"

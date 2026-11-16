@@ -42,8 +42,8 @@ namespace Hardlight.Runtime.Feel
         public void Init(HlRunner r, HlFeel f)
         {
             runner = r; feel = f;
-            var c = GameObject.CreatePrimitive(PrimitiveType.Cylinder); cyl = c.GetComponent<MeshFilter>().sharedMesh; Destroy(c);
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad); quad = q.GetComponent<MeshFilter>().sharedMesh; Destroy(q);
+            cyl = PrimitiveMeshes.Get(PrimitiveType.Cylinder);
+            quad = PrimitiveMeshes.Get(PrimitiveType.Quad);
             shader = HlPalette.PodBeacon;
             hud = HlPodHud.Create(transform);
         }

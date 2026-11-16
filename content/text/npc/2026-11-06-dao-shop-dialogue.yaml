@@ -1,0 +1,39 @@
+- id: dialogue.dao-shop-dialogue.1
+  kind: dialogue
+  speaker: "Dao Mandela"
+  context: "Greeting the player in the garage menu."
+  text: "Put the mech in the bay. We patch it, you pay in scrap. Simple math."
+  grounded_in: [char.dao-mandela, place.garage, term.scrap]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"
+  accepted: "kr0, 2026-11-16, Review Desk mark accept (sub-20261116033809-131)"
+
+- id: dialogue.dao-shop-dialogue.3
+  kind: dialogue
+  speaker: "Dao Mandela"
+  context: "Buying extracted scrap from the player."
+  text: "Good haul. I don't care which security unit this armor plating belonged to. Dump the scrap, take your cut."
+  grounded_in: [char.dao-mandela, term.scrap, faction.government]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"
+  accepted: "kr0, 2026-11-16, Review Desk mark accept (sub-20261116033809-131)"
+
+- id: dialogue.dao-shop-dialogue.5
+  kind: dialogue
+  speaker: "Dao Mandela"
+  context: "Evaluating a heavily damaged mech for repairs."
+  text: "Stripped chassis, fried nodes. For the Krew that's a good day."
+  grounded_in: [char.dao-mandela, place.garage, faction.crew, term.scrap]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"
+  accepted: "kr0, 2026-11-16, Review Desk mark accept (sub-20261116033809-131)"
+
+- id: dialogue.dao-shop-dialogue.6
+  kind: dialogue
+  speaker: "Dao Mandela"
+  context: "Selling a suspicious part at the bazaar."
+  text: "Sourced fresh from the El tracks. Don't stare at the serial numbers, just pay."
+  grounded_in: [char.dao-mandela, place.night-bazaar]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"
+  accepted: "kr0, 2026-11-16, Review Desk mark accept (sub-20261116033809-131)"

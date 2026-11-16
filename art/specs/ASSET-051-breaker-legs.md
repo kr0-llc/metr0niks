@@ -49,10 +49,14 @@ See `art/prompts/ASSET-051-breaker-legs.txt` (r1 from words with the canon sheet
 | r1 refs (2) | 2026-11-13 | Gemini 3.1 1K, canon refs | thigh asset_M7Z65GbBrZRep86WVeqXkdEg, shin asset_fxZ5n581L4NUcXx1AEy6oKFF | 26 | Critic fail: extra rings at the knee and the ankle |
 | r2 refs (2) | 2026-11-13 | Gemini 3.1 1K, edits of r1 | thigh asset_tmp4Moc7db8WhbZFfEore7tu, shin asset_hiXjuVPeyvqmiRD3MFUFeT3R | 26 | Critic pass |
 | meshes (2) | 2026-11-13 | Tripo P2 | thigh asset_8Vmg8hzvv8zju3mr6egxxsgi, shin asset_yDtubFGUPmwsUHqSGi2MBBkJ | 480 | Critic: ship over the old legs, knee watch |
+| r3 pelvis ref | 2026-11-16 | Gemini 3.1 1K, canon pelvis crop asset_haPMf1mNMWfWQS3T2z4Ej2jo + thigh ref | asset_RJ42FN57oQupEo76UkRgbEc4 (`art/drafts/ASSET-051/r3/pelvis-ref-a.jpg`) | 13 | For kr0's fix mark: the missing hips |
+| r3 pelvis mesh | 2026-11-16 | Tripo P2 | asset_cP6uc1XfgKG6YCgjD8857Xjj (`art/hardlight/meshes/breaker/breaker-pelvis.glb`, 6,218 tris) | 240 | Fitted with two hip cups; whole Breaker assembled: `art/drafts/ASSET-051/r3/breaker-assembled-4-views.jpg` and `breaker-assembled.glb`. Critic: ship after a free re-render (arms hang down, pelvis 1.2x wider, legs 1.18x thicker), done |
 
-Total 532 CU. Prompts: `art/prompts/ASSET-051-breaker-legs.txt`. Critic: `feedback/synthetic/critic/2026-11-13-asset-051-breaker-legs.md`.
+Total 785 CU (532 for r1 and r2, 253 for r3). Prompts: `art/prompts/ASSET-051-breaker-legs.txt`. Critic: `feedback/synthetic/critic/2026-11-13-asset-051-breaker-legs.md`.
 
 ## kr0's marks
 
 | Date | Run | Mark | kr0's words |
 | --- | --- | --- | --- |
+| 2026-11-15 | r2 legs | fix | the bottom of the model's torso is like missing. there are no hips to connect to. for these sorts of reviews it is helpful to see the whole thing assemebled. (answered by r3: new pelvis and the whole mech assembled) |
+| 2026-11-16 | r3 assembled | fix | This is better . Now we need to fix the alignment with the centerline. The parts are askew like the torso and hips and legs. (answered: torso yaw 5, legs yaw -41, critic ship) |

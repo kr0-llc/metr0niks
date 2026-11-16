@@ -440,6 +440,7 @@ namespace Hardlight.Runtime
             Volume = PlayerPrefs.GetFloat(VolumeKey, 1f); Music = PlayerPrefs.GetFloat(Feel.HlMusic.Key, Feel.HlMusic.DefaultVolume); MouseSensitivity = PlayerPrefs.GetFloat(MouseKey, MouseDefault); InvertY = PlayerPrefs.GetInt(InvertKey, 0) == 1;
             Effects = PlayerPrefs.GetFloat(EffectsKey, 1f);
             CameraIndex = CameraViews.Load();
+            Diag.DiagHost.Ensure(gameObject);   // the monitor, the perf log and the bug report live on this object; VSync and render scale go on screen
         }
 
         public void SaveSettings()

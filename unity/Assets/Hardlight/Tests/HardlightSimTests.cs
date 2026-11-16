@@ -4,20 +4,13 @@ using Hardlight.Sim;
 using Hardlight.Gen;
 using NUnit.Framework;
 using Metr0niks.Core;
+using static Hardlight.Tests.RaidFixtures;
 
 namespace Hardlight.Tests
 {
     // One rule per test (BOARD.md, Hardlight Raid slice M1).
     public class HardlightSimTests
     {
-        static Raid Quiet(int players = 1) => new Raid(HlTune.Seed, players, waves: false);
-
-        static PilotInput Idle(Mech m, byte b = 0, float mx = 0, float mz = 0)
-        {
-            Raid.Forward(m.Aim, out float fx, out float fz);
-            return PilotInput.Make(mx, mz, m.X + fx * 40, m.Y + HlTune.EyeHeight, m.Z + fz * 40, b);
-        }
-
         static void Run(Raid r, int ticks, Func<Mech, PilotInput> input)
         {
             var inp = new PilotInput[r.Mechs.Count];

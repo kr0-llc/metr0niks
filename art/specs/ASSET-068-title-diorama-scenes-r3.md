@@ -2,9 +2,9 @@
 id: ASSET-068
 name: "Hardlight title diorama, round 3: three other scenes from canon concept art and motion loops"
 category: ui
-status: review
+status: retired
 owner: art-director
-lore_ids: [faction.crew, place.chop-shop, place.the-city, frame.breaker]
+lore_ids: [faction.crew, place.garage, place.the-city, frame.breaker]
 target: key-art
 size: 1920x1080
 format: jpg
@@ -41,19 +41,21 @@ Options (r2, latest: `art/drafts/ASSET-068/r2/ASSET-068-r2-<option>.jpg`; r1 kep
 
 ## Prompt
 
-Title frames: `art/prompts/ASSET-064-068-r1-mockups.html` (one page, every frame), rendered by `art/prompts/ui-r3-render.cjs` (Playwright core with the system Chrome, 1920x1080, deviceScaleFactor 1). Loops: `art/prompts/ASSET-068-r1-loops.html` (one scene per `#name`), captured by `art/prompts/ui-r3-loops.cjs` (120 frames at 15 fps by setting each CSS animation's time, then ffmpeg H.264). No image model.
+Title frames: `art/prompts/ASSET-069-068-r1-mockups.html` (one page, every frame), rendered by `art/prompts/ui-r3-render.cjs` (Playwright core with the system Chrome, 1920x1080, deviceScaleFactor 1). Loops: `art/prompts/ASSET-068-r1-loops.html` (one scene per `#name`), captured by `art/prompts/ui-r3-loops.cjs` (120 frames at 15 fps by setting each CSS animation's time, then ffmpeg H.264). No image model.
 
 ## Runs
 
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-16 | hand (HTML, Playwright + Chrome) | none | 0 | 3 title frames and 4 loops in `art/drafts/ASSET-068/r1/`. 0 Scenario credits, no image generation (HTML/CSS loops cost nothing). Self-check: canon art only, logo zero reads as Ø in pink, no State red added. |
-| r2 | 2026-11-16 | hand (HTML, Playwright + Chrome) | none | 0 | 3 r2 frames and 3 r2 loops in `art/drafts/ASSET-068/r2/` (ASSET-068-r2-loop-chopshop/market/stacks.mp4; the ASSET-052 diorama loop stays r1). Fixed the fail b: every lettered sign on the market art is blanked with a plain panel in its own colour, in the frame and the loop. a: shutter graffiti and wall glyphs blanked; c: the crew mech gets pink lamps, and c is labelled a layout variant. Title links per plan S1 (NEW CLIMB · CO-OP · SETTINGS · QUIT) and the save-code card has a paste field, PASTE and LOAD. Source `art/prompts/ASSET-064-068-r2-mockups.html`. |
+| r2 | 2026-11-16 | hand (HTML, Playwright + Chrome) | none | 0 | 3 r2 frames and 3 r2 loops in `art/drafts/ASSET-068/r2/` (ASSET-068-r2-loop-chopshop/market/stacks.mp4; the ASSET-052 diorama loop stays r1). Fixed the fail b: every lettered sign on the market art is blanked with a plain panel in its own colour, in the frame and the loop. a: shutter graffiti and wall glyphs blanked; c: the crew mech gets pink lamps, and c is labelled a layout variant. Title links per plan S1 (NEW CLIMB · CO-OP · SETTINGS · QUIT) and the save-code card has a paste field, PASTE and LOAD. Source `art/prompts/ASSET-069-068-r2-mockups.html`. |
 
 ## Critic (2026-11-16)
 
-[critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r3.md): Fail b (image-model sign lettering) fixed in r2. a 0.75, c 0.65 pass with fixes, folded into r2. Shared fixes in r2: heat is ink warming to pink (no amber, sodium orange is street light only); save codes shown as real-length `HL1-…` strings (wrapped or ellipsed); no fixed district names (LEVEL n + condition); contract stamp in palette pink, not teal; text at least 22 px; combo beside the heat bar; wave 5 shown as the Uplink beat (DROP THE JUGGERNAUT · THEN HOLD THE ZONE · n LEFT, GDD-D115 proposed) instead of WAVE 5/5; title links per plan S1.
+[critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r3-branch.md): Fail b (image-model sign lettering) fixed in r2. a 0.75, c 0.65 pass with fixes, folded into r2. Shared fixes in r2: heat is ink warming to pink (no amber, sodium orange is street light only); save codes shown as real-length `HL1-…` strings (wrapped or ellipsed); no fixed district names (LEVEL n + condition); contract stamp in palette pink, not teal; text at least 22 px; combo beside the heat bar; wave 5 shown as the Uplink beat (DROP THE JUGGERNAUT · THEN HOLD THE ZONE · n LEFT, GDD-D115 proposed) instead of WAVE 5/5; title links per plan S1.
 
 ## kr0's marks
 
 None yet. (Round 2 marks this answers: ASSET-052, 2026-11-15.)
+
+Retired 2026-11-16 (merge of main into ui-redesign): superseded by ASSET-052 runs r3 to r6 (kept r6 loops, art/ui/canon/title-*-loop-v1.mp4), which kr0 already marked on main. Kept for history.
