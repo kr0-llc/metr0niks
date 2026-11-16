@@ -10,4 +10,6 @@ Each prototype is a build that explores or implements part of [the GDD](../gdd.m
 | CircuitForms, FrameMech | none yet | `unity/Assets/CircuitForms/`, `unity/Assets/FrameMech/` | Pack showcase scenes by other threads; see `BOARD.md` |
 | Voxel Excursion (legacy) | [../legacy/voxel-gdd.md](../legacy/voxel-gdd.md), [../legacy/voxel-tdd.md](../legacy/voxel-tdd.md) | `unity/Assets/Legacy/` | Frozen |
 
+The five old labs (Voxel2, Metro Lab, CircuitForms, FrameMech, ProtofactorMech) compile only with the `METR0NIKS_LABS` define (TDD-D34, kr0, 2026-11-16): `node tools/legacy.mjs labs on` (or `npm run labs -- on`) to work in one, `labs off` after. Hardlight and Core never reference them.
+
 New prototype: add a spec and a TDD here, a row above and rows in `INDEX.md`.

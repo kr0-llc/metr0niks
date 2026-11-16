@@ -24,7 +24,7 @@ Updated Nov 7, 2026 · architect, for kr0 · The technical design of Metro Lab: 
 | `Metr0niks.MetroLab.PlayTests` | `Tests/PlayMode/` | `.Gen`, `.Rendering`, `.Runtime`, `.Levels`, test runner, nunit | The scene starts (the city first) |
 | `Metr0niks.MetroLab.Levels.PlayTests` | `Tests/PlayMode/Levels/` | `.Gen`, `.Levels`, `.Runtime`, Hardlight and Core (as `.Levels`), test runner, nunit | Level loads, holds, swaps, leaks |
 
-Names stay, so nothing serialized moves. No runtime assembly has a define constraint; the test assemblies have only `UNITY_INCLUDE_TESTS`. All have `autoReferenced: false`. None references Legacy, and nothing outside `MetroLab/` references them. Apart from `.Levels` and its PlayMode tests `.Levels.PlayTests` (which look inside Hardlight's runner), none references Core or Hardlight; `.Levels.Editor` references only `.Levels`.
+Names stay, so nothing serialized moves. Every assembly has the define constraint `METR0NIKS_LABS` (TDD-D34, 2026-11-16; before that, none had one); the test assemblies also have `UNITY_INCLUDE_TESTS`. `node tools/legacy.mjs labs on` turns it on. All have `autoReferenced: false`. None references Legacy, and nothing outside `MetroLab/` references them. Apart from `.Levels` and its PlayMode tests `.Levels.PlayTests` (which look inside Hardlight's runner), none references Core or Hardlight; `.Levels.Editor` references only `.Levels`.
 
 ## 3 The move
 
@@ -155,9 +155,9 @@ Accepted by the architect, as `design/city-planning.md` section 6 left open. The
 | Tests | `Tests/`: `MetroGenTests`, `MetroNetworkTests`, `MetroScaleTests`, `MetroSettingsTests`, `MetroZoneTests`, `MetroInkLookTests`; 119 `[Test]` and `[TestCase]` lines. The last verify counted 532 cases (2026-11-02); Slice 1 records the real count before the move |
 | Goldens | Plan and chunk hashes in `MetroGenTests` and `MetroSettingsTests`. Slice 1 changes none |
 | Starts | EditMode opens the scene: runner present, `InkVolume` set, no missing scripts. PlayMode enters the scene: plan built, live chunks above 0, no error logged |
-| Repo check | `tests/metrolab/metrolab-check.mjs` in `npm test`: no define constraint, references only `Metr0niks.MetroLab.*` and Unity, no `CityLab`, `RaidLab` or `InkPoc` in any `.cs`, no scene GUID that resolves under `Legacy/`, no `Resources` folder, no `RuntimeInitializeOnLoadMethod` or `AlwaysLinkAssembly`, scene not in Build Settings, Gen free of `UnityEngine` |
+| Repo check | `tests/metrolab/metrolab-check.mjs` in `npm test`: only the `METR0NIKS_LABS` define constraint (plus `UNITY_INCLUDE_TESTS` on tests), references only `Metr0niks.MetroLab.*` and Unity, no `CityLab`, `RaidLab` or `InkPoc` in any `.cs`, no scene GUID that resolves under `Legacy/`, no `Resources` folder, no `RuntimeInitializeOnLoadMethod` or `AlwaysLinkAssembly`, scene not in Build Settings, Gen free of `UnityEngine` |
 | Levels *(Slice 2)* | Hardlight level's grid equals `RaidGen.Generate(HlTune.Seed)` on two builds (the district is fixed, see section 6); the sandbox prefab matches the scene's transforms and holds no pack GUID (this checkout has no pack, which proves it); swaps leave one camera, one listener, no strays. PlayMode: Play lands in Hardlight's level at tick 0. `MetroLabStartPlayTests` picks the city first, since it no longer loads by default. The repo check allows Hardlight references on `.Levels` only and fails on a prefab GUID missing from disk. Verify: no diff under `Assets/Hardlight` or `Assets/FrameMech` |
-| Run | `unity command test run --mode EditMode --filter Metr0niks.MetroLab`; the define must be off first (`node tools/legacy.mjs status`) |
+| Run | `unity command test run --mode EditMode --filter Metr0niks.MetroLab`; turn the labs on first (`node tools/legacy.mjs labs on`) |
 | Not covered | Real keys and mouse; how the walk feels; whether a silhouette reads (a person and `city-planner` on captures) |
 
 ## 11 Performance and size
@@ -179,6 +179,6 @@ Accepted by the architect, as `design/city-planning.md` section 6 left open. The
 | A Hardlight change breaks `.Levels` *(Slice 2)* | The level leans on public `HlRunner` members and on the flags tests already use. A broken compile shows at once; a changed start order shows in the PlayMode test |
 | The sandbox prefab drifts from the scene *(Slice 2)* | The EditMode comparison fails; run the bake again |
 | Default compile grows | About 5,500 lines plus the seven base files; measure in Slice 1 |
-| Metro Lab breaks with no one watching | It now compiles by default, so its failure blocks everyone's Play; the crew fixes it the same day, as with any assembly |
+| Metro Lab breaks with no one watching | It is gated behind `METR0NIKS_LABS` (TDD-D34), so with the define off its failure blocks no one; with it on, the crew fixes it the same day |
 | Canon sheets are flat, cream-paper JPGs with words on them | Cuts need hand rectangles; the review shows them to kr0 before they are used widely |
 | Warning UAC1001 at `MetroLabRunner.cs:26` | Now seen in the default project. Harmless; not fixed in Slice 1 because it could drop the scene's saved settings |
