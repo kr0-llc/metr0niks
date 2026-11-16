@@ -1,0 +1,283 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-16-convoy-redesign",
+  "date": "2026-11-16",
+  "mode": "plan",
+  "brief": {
+    "question": "Does the redesigned 15 to 20 minute Convoy (GDD-D132, ten stops, three acts) stay interesting for 17 minutes: verb variety, escalation, rest beats, set-piece spacing, the branch trade-off, the dock finale, solo vs two-pilot at 30 to 45 m from the truck, frustration risks, readability, and too-literal Overwatch or First Light repeats?",
+    "scope": [
+      "decisions/gdd-decisions.md#GDD-D132",
+      "design/plans/2026-11-16-foundry-belt-district.md#4",
+      "design/plans/2026-11-16-foundry-belt-build-plan.md#5",
+      "design/plans/2026-11-16-foundry-belt-build-plan.md#13"
+    ],
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "decisions/gdd-decisions.md" },
+    { "path": "design/plans/2026-11-16-foundry-belt-district.md" },
+    { "path": "design/plans/2026-11-16-foundry-belt-build-plan.md" },
+    { "path": "tools/schemas/specialist-report.schema.json" },
+    { "path": "feedback/synthetic/game-feel/2026-11-16-foundry-belt-district.json" }
+  ],
+  "verdict": "concerns",
+  "summary": "On paper only. The arc is sound (acts, varied stops, rests, resumes) and the arithmetic checks out at 17:30. Fix before build: branch A is dominated, the dock pause can stall the finale, solo has no answer at 30 to 45 m, act 2 stacks three new enemies at once, and the resume floor.",
+  "findings": [
+    {
+      "id": "GF-1", "severity": "high",
+      "title": "The branch has no real trade-off: A is strictly worse than B",
+      "evidence": [
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 62, "quote": "A, the canyon street (about 190 m north between the halls, 24 m wide): short, a heavy ambush with tick packs and a roof sniper on both sides." },
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 62, "quote": "B, the west road (about 330 m: ...): open sightlines, lighter drops, a supply pod halfway" }
+      ],
+      "recommendation": "There is no timer, so A's only prize is 30 s of walking, and B has lighter drops and a pod. Nobody picks A twice. Pay for risk: A gives +30 scrap per pilot (x alert scale) and a 25 s lull on clear; B keeps the pod (truck +10%, mech armour top-up) but runs 3 timed drops at the act-3 cadence of 30 s plus 2 sniper pings on the truck, so it costs about the same total enemies spread over 110 s instead of 45 s. Netsight shows both as 'short and loud' vs 'long and steady'. Lock the lane to the first ring held 2 s, so a co-op split cannot make two lanes.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute", "beat": "Stop 5, the fork", "dimension": "agency",
+        "risk": { "type": "disengagement", "player_moment": "We always take the west road: it is safer and pays a pod, the choice is not a choice" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "A_m": 190, "B_m": 330, "A_time_s": 110, "B_time_s": 140, "walk_diff_s": 47, "A_bonus_scrap_now": 0, "B_pod_now": 1 },
+        "knobs": [
+          { "param": "BranchABonus (new)", "file": "design/plans/2026-11-16-foundry-belt-build-plan.md", "now": "none", "try": "+30 scrap per pilot x alert scale, 25 s lull" },
+          { "param": "B drop interval / pod", "file": "design/plans/2026-11-16-foundry-belt-build-plan.md", "now": "act-2 35 s, pod unspecified", "try": "30 s on B, pod repairs truck 10%" },
+          { "param": "BranchHold lock", "file": "design/plans/2026-11-16-foundry-belt-build-plan.md", "now": "BranchHold 2 s, no tie rule", "try": "first ring held 2 s locks the lane" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2", "severity": "high",
+      "title": "Dock rule is stated two ways, and the harsh one can stall the finale; the surge is only 18 s",
+      "evidence": [
+        { "path": "decisions/gdd-decisions.md", "line": 7, "quote": "unloading 90 s, paused while an enemy is within 10 m of the truck and no mech is near; at 80% \"last load\"" },
+        { "path": "design/plans/2026-11-16-foundry-belt-build-plan.md", "line": 84, "quote": "fills only with a mech within `ConvoyNearR` and no enemy within `DockContestR` 10 m" }
+      ],
+      "recommendation": "Pick one. As built in the plan, one tick drone touching a truck that every enemy prefers stops the bar with no progress, the worst possible stall at minute 17. Make it a slow, not a stop: 33% fill rate while an enemy is within 10 m, 0% only when no mech is within 20 m. Move LastLoadAt from 0.8 to 0.6 (36 s of surge, not 18 s) and lock the bar at 100% minus 5% until the Elite is dead so the Elite is the finale's gate, shown as a pink 'KILL THE ELITE' marker. Drops every 20 s stay.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid", "beat": "Stop 10, the dock, LAST LOAD", "dimension": "pacing",
+        "risk": { "type": "frustration", "player_moment": "The bar stopped and I cannot see why; one drone is chewing the truck and we are stuck" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "unload_s": 90, "surge_s_now": 18, "surge_s_try": 36, "drops_in_surge_now": 1, "drops_in_surge_try": 2, "enemy_near_effect_now": "stop", "enemy_near_effect_try": "x0.33" },
+        "knobs": [
+          { "param": "LastLoadAt", "file": "design/plans/2026-11-16-foundry-belt-build-plan.md", "now": "0.8", "try": "0.6" },
+          { "param": "DockContestR effect", "file": "design/plans/2026-11-16-foundry-belt-build-plan.md", "now": "pauses the bar", "try": "fill x0.33; Elite alive locks the bar at 0.95" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3", "severity": "high",
+      "title": "Solo has no answer to controls 30 to 45 m from a truck that enemies prefer",
+      "evidence": [
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 85, "quote": "Every stop puts its control 30 to 45 m from the parked truck ... a solo pilot does both in turn" },
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 60, "quote": "hold its 8 m ring for 30 s (an enemy in the ring pauses it) while two half-waves come down the spur from both ends" }
+      ],
+      "recommendation": "'In turn' only works if progress never decays and the truck survives while the pilot is away. A solo pilot 35 m from the truck at the signal box sees half-waves from both ends go for the truck. Rules: held progress is kept when you leave (state it, show 'paused 12/30 s'); solo scales hold times x0.67 (capture 15 to 10 s, signal box 30 to 20 s, valves unchanged) and the stop's half-waves enter 8 s apart, not together; the truck gets a 10 s 'shield' of +50% armour when a stop's timer starts with one pilot alive in the ring. Two-pilot play keeps the numbers as written. Check that solo already scales wave size; if not, scale stop waves x0.7 solo.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute", "beat": "Stop 3 rail crossing and stop 1 capture, solo", "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "I held the box for 20 s and the truck died behind me; I cannot be in two places" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "control_dist_m": "30-45", "round_trip_s_at_8mps": "8-11", "solo_hold_scale_try": 0.67, "capture_s_solo": 10, "signal_box_s_solo": 20 },
+        "knobs": [
+          { "param": "SoloHoldScale (new)", "file": "design/plans/2026-11-16-foundry-belt-build-plan.md", "now": "none", "try": "0.67 on CaptureTime, ControlHold" },
+          { "param": "half-wave entry offset", "file": "design/plans/2026-11-16-foundry-belt-build-plan.md", "now": "both ends together", "try": "8 s apart when solo" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4", "severity": "medium",
+      "title": "Act 2 opens with Bulwark, roof sniper and tick packs together; stop 1 is the heaviest garrison of act 1",
+      "evidence": [
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 53, "quote": "Act 2, the canyons (stops 4 to 7): the first Bulwark, roof snipers on the hall roofs and tick packs join" },
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 58, "quote": "The State holds the scale house: a full wave-1 garrison." }
+      ],
+      "recommendation": "Introduce one enemy per stop. Stop 4: the Bulwark only, with the pincer. Stop 5: snipers (A both sides, B one at range). Stop 6: tick packs out of the pipe farm. Then the plate store is the first time all three meet. Front-load less: stop 1 at 70% of wave 1, stop 2 light, stop 9 full plus a Bulwark, so the first stop teaches the ring rule instead of punishing it; kr0's 'real test' stays true by act 3.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid", "beat": "Stops 1 and 4", "dimension": "escalation",
+        "risk": { "type": "frustration", "player_moment": "Three new enemies landed in the first ambush of act 2 and I did not know which to kill" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "new_enemy_types_at_stop4_now": 3, "now_try": "1 / 1 / 1 over stops 4, 5, 6", "stop1_garrison_now": "1.0 x wave 1", "stop1_try": 0.7 },
+        "knobs": [
+          { "param": "act-2 enemy intro", "file": "design/plans/2026-11-16-foundry-belt-build-plan.md", "now": "all at ActStops[1] = 4", "try": "Bulwark at 4, sniper at 5, ticks at 6" },
+          { "param": "stop 1 GarrisonShare", "file": "design/plans/2026-11-16-foundry-belt-build-plan.md", "now": "1.0 of wave 1", "try": "0.7" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5", "severity": "medium",
+      "title": "Variety is thinner than claimed: five of ten stops are 'stand near a ring while a bar fills'",
+      "evidence": [
+        { "path": "decisions/gdd-decisions.md", "line": 7, "quote": "each a different verb: a contested capture ..., a loading hold (the truck stands 75 s under a crane while three waves come)" },
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 67, "quote": "The truck unloads onto the barge for 90 s. The bar fills only while a mech is within 20 m" }
+      ],
+      "recommendation": "Capture, signal box, loading, refuel and dock all reduce to a bar and a ring; loading (75 s) and dock (90 s) are the same verb with the same rule, so the finale repeats minute 10. Break the loading into three 25 s lifts, each starting when its wave is cleared (the crane arm swings in, the bar fills, the next wave lands): three small fights with breath, 75 s total kept. Give the spill a danger verb: a crust front creeps toward the truck at 1 m/s while valves are open, so the valves are a race. Keep the dock as the one unbroken hold; then no two stops share a bar.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid", "beat": "Stops 6, 8 and 10", "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "Another bar, another circle; I am standing near the truck again" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "bar_stops": "1 capture, 3 signal, 6 loading, 7 refuel, 10 dock", "ring_stops_of_10": 5, "loading_try": "3 x 25 s lifts, wave-gated" },
+        "knobs": [
+          { "param": "LoadHold", "file": "design/plans/2026-11-16-foundry-belt-build-plan.md", "now": "75 s continuous", "try": "3 lifts of 25 s, each after its wave clears" },
+          { "param": "Spill crust front (new)", "file": "design/plans/2026-11-16-foundry-belt-build-plan.md", "now": "static lane block", "try": "creeps 1 m/s toward the truck until the valves break" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6", "severity": "medium",
+      "title": "Drive legs are long and the ambush recipe is one line; the 332 m leg breaks the plan's own 90 s test",
+      "evidence": [
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 81, "quote": "|-- 50m --|- 200m (incl. gate) -|- 332m -----------|- 190m (B 330m) -|-60m-|-120m-|- 135m --|- 110m -|- 90m -|" },
+        { "path": "design/plans/2026-11-16-foundry-belt-build-plan.md", "line": 84, "quote": "the longest stretch with no player decision (a stop, a branch, an ambush) is under 90 s" }
+      ],
+      "recommendation": "At 3 m/s the 332 m leg is 111 s and branch B 110 s, and driving is 7:09 of 17:30 (41%). 'Half-wave, flanks' twice a leg will feel the same by minute 8. Write six named ambush recipes (pincer off the roofs, flank from side streets, a barricade the truck stops at until shot or rammed, a sniper nest painting the truck, a tick swarm from a vent, a Bulwark plug) and never repeat one within a leg. Add one mid-leg beat to the 332 m leg at about 150 m (the barricade, 8 s stop). Define an ambush as a decision only if its recipe differs from the last one.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute", "beat": "Rail crossing to fork (x 350 to the avenue)", "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "We are walking beside a slow truck again and the ambush is the same flank" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "driving_s": 429, "driving_share_pct": 41, "longest_leg_m": 332, "longest_leg_s": 111, "ambushes_per_leg": 2, "recipes_now": 1, "recipes_try": 6 },
+        "knobs": [
+          { "param": "AmbushesPerLeg recipes", "file": "design/plans/2026-11-16-foundry-belt-build-plan.md", "now": "2 set ambushes (half-wave, flanks)", "try": "6 named recipes, no repeat in a leg" },
+          { "param": "mid-leg barricade (new)", "file": "design/plans/2026-11-16-foundry-belt-district.md", "now": "none", "try": "one on the 332 m leg at 150 m, 8 s" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7", "severity": "medium",
+      "title": "Only one real rest in 17 minutes (12:15); the act turns arrive mid-fight",
+      "evidence": [
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 53, "quote": "Every cleared stop gives a 15 s lull with no drops, and two stops are rests (the load-out and the refuel)" },
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 77, "quote": "[DEPOT]---[WEIGH]---[FURN]---[RAIL]---canyon run--[FORK]---A canyon---[PLATE]---[REFUEL]---[SPILL]---[QUAY]---[DOCK]=>extract" },
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 61, "quote": "Act 2 begins. Walkers drop off the hall roofs in a pincer" }
+      ],
+      "recommendation": "The load-out is before play, so the first true breather is at 12:15: about 11 minutes of 15 s lulls. Make the train's departure at the rail crossing a 25 s no-drop beat with the act-2 title card (the train leaving is the spectacle), and make the fork a 20 s calm with Dz33's route read (drops already pause while stopped). That gives rests at 5:00, 7:30 and 12:15, none longer than 6:45 apart. Put each act card in a lull, never on top of the ambush. Keep the refuel at 40 s.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid", "beat": "0:45 to 12:15", "dimension": "downtime",
+        "risk": { "type": "frustration", "player_moment": "Eleven minutes of fighting and no chance to breathe or fix the truck" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "rests_now": "0:00 depot, 12:15 refuel", "longest_without_rest_now_min": 11.5, "rests_try": "5:00 rail shunt 25 s, 7:30 fork 20 s, 12:15", "longest_try_min": 6.75 },
+        "knobs": [
+          { "param": "TrainShunt lull (new)", "file": "design/plans/2026-11-16-foundry-belt-build-plan.md", "now": "TrainShunt 8 s, StopLull 15 s", "try": "25 s no-drop beat plus act-2 card" },
+          { "param": "fork calm", "file": "design/plans/2026-11-16-foundry-belt-build-plan.md", "now": "none", "try": "20 s, no enemy alive" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8", "severity": "medium",
+      "title": "Resume rules can spiral: the truck returns with the armour it had, and a third loss at the dock costs 17 minutes",
+      "evidence": [
+        { "path": "decisions/gdd-decisions.md", "line": 7, "quote": "a destroyed truck resumes at the last checkpoint with the armour it had there, at most 2 times a raid; the third loss loses the raid" },
+        { "path": "design/plans/2026-11-16-foundry-belt-build-plan.md", "line": 84, "quote": "`StopRepair` 10% truck armour on clearing; a destroyed truck resumes at the last checkpoint" }
+      ],
+      "recommendation": "A truck that cleared a stop at 12% armour returns at 12%, dies again in the same stop and spends the 2 resumes in 5 minutes. Floor the resume armour at 40% (`TruckResumeFloor`), and show 'Truck resumes left: 2' on the HUD. Spend a resume only when the truck is destroyed, never on a mech death. Make the loading lifts and the dock's 50% mark checkpoints so a dock loss replays about 60 s, not the whole dock plus the gate. Say whether a mech death in co-op resumes the team or revives the pilot; as written a solo death replays up to 2:15.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid", "beat": "Truck destroyed, any stop", "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "It came back with almost no armour and died again before I could do anything" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "resumes": 2, "replay_per_resume_s": "75-135", "floor_now": 0, "floor_try": 0.4, "dock_replay_try_s": 60 },
+        "knobs": [
+          { "param": "TruckResumeFloor (new)", "file": "design/plans/2026-11-16-foundry-belt-build-plan.md", "now": "armour it had", "try": "max(armour there, 0.40)" },
+          { "param": "dock checkpoint", "file": "design/plans/2026-11-16-foundry-belt-build-plan.md", "now": "stop clear only", "try": "also at 50% unloaded and between loading lifts" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-9", "severity": "medium",
+      "title": "Reward cadence: one payout (80) after 17 minutes, plus pods",
+      "evidence": [
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 87, "quote": "normal scrap (a long raid with many kills), plus the delivery bonus of 80 x the alert scale (was 40)" }
+      ],
+      "recommendation": "A 17 minute raid should hand something back every 90 to 120 s. Add a stop stamp (+6 scrap per pilot x alert scale per cleared stop, 60 over ten) with a stinger and the strip tick, keep delivery at 80, and make the truck visibly change: loaded plate after stop 6 (low engine note, rear sag), cleaner and brighter after the refuel. The fork's A bonus and B pod add two more beats. Delivery stays the climax number.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid", "beat": "Whole Convoy", "dimension": "reward_cadence",
+        "risk": { "type": "disengagement", "player_moment": "Fifteen minutes in, nothing has paid me but the scrap I picked up" },
+        "rubric": { "readable": 2, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "payouts_now": "1 at the end", "stop_stamp_try": 6, "stamps_total_try": 60, "delivery": 80 },
+        "knobs": [
+          { "param": "StopPay (new)", "file": "design/plans/2026-11-16-foundry-belt-build-plan.md", "now": "none", "try": "6 x alert scale per cleared stop" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-10", "severity": "medium",
+      "title": "Readability: many stops share cyan, and a pilot 40 m away cannot see why the truck is stopped or hurt",
+      "evidence": [
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 86, "quote": "the capture ring fills cyan and freezes red when contested; gates are red while locked and cyan when open" },
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 49, "quote": "its lamp is cyan while it moves and amber while held" }
+      ],
+      "recommendation": "Cyan means route, truck lamp, ring fill and open gate at once, over orange everywhere. Use shape: route as dashed chevrons, rings as circles with a numeric dial, gates as bars; use pink for the thing you must act on now. Always show a reason chip over the truck ('HOLDING: take the plaza 6/15 s'). For 30 to 45 m play add an edge-of-screen truck bar with an arrow, a bark when the truck is under fire or below 30% (8 words or fewer), and a lamp change within 0.1 s. The route strip from the district doc belongs on the HUD with the act and stop number.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second", "beat": "Any held control 30 to 45 m from the truck", "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "The truck stopped and I do not know if I am the problem" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "cyan_uses": "route, truck lamp, ring fill, open gate", "truck_alert_below": 0.3, "bark_words_max": 8 },
+        "knobs": [
+          { "param": "HUD truck bar and reason chip", "file": "design/plans/2026-11-16-foundry-belt-district.md", "now": "ring and lamp only", "try": "edge bar, reason chip, under-fire bark, strip on HUD" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-11", "severity": "low",
+      "title": "Frozen rings can be held hostage by one enemy on a roof or in cover",
+      "evidence": [
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 58, "quote": "an enemy in the ring freezes it; it never drains" }
+      ],
+      "recommendation": "Count only enemies within 6 m of the floor in the 12 m ring (a roof sniper above does not freeze it), and after 45 s frozen by 2 or fewer enemies outline them with a Trace mark; at 90 s credit 5 s. Apply the same rule to the signal box (8 m) and the dock (10 m). Exploit-hunter owns the abuse side (pulling an enemy into a ring to stall).",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute", "beat": "Stops 1, 3 and 10", "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "The ring is red and I cannot find what is in it" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "ring_height_cap_m": 6, "trace_after_s": 45, "credit_after_s": 90, "credit_s": 5 },
+        "knobs": [
+          { "param": "ring contest height and anti-stall", "file": "design/plans/2026-11-16-foundry-belt-build-plan.md", "now": "any enemy in the ring", "try": "6 m height cap, Trace at 45 s, 5 s credit at 90 s" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-12", "severity": "low",
+      "title": "Overwatch and First Light echoes: the capture, the overtime and the wave tables are close copies",
+      "evidence": [
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 58, "quote": "stood 15 s in the 12 m capture ring with no enemy in it" },
+        { "path": "design/plans/2026-11-16-foundry-belt-district.md", "line": 67, "quote": "Overtime, every enemy on the truck, and we hold" }
+      ],
+      "recommendation": "Capture-first then payload and an overtime finish is Overwatch's hybrid map; D132 cites it itself. The branch, crane hook, valves and quay barge are ours, so keep those loud. Make the capture ours: the ring is the scale house's weigh plate and the barrier is a State gate lifted by the held plate, and call the finale 'Last load', never overtime in the UI. Against First Light, 'three waves' (stop 6) and 'wave-3 sized' (stop 10) read as two small uplink raids: give each stop one signature enemy mix not used in a wave table (stop 6 pipe-farm ticks, stop 10 the Elite plus a Bulwark pair).",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "campaign", "beat": "Stops 1, 6 and 10", "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "This is an Overwatch map, then First Light's waves again" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "curve": { "wave_table_stops": "1, 6, 10", "signature_mix_try": "6 ticks + pipes, 10 Elite + 2 Bulwarks" },
+        "knobs": [
+          { "param": "stop 6 and 10 enemy mix", "file": "design/plans/2026-11-16-foundry-belt-build-plan.md", "now": "LoadWaves 3, wave-3 sized surge", "try": "scripted mixes, not wave-table sizes" }
+        ],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "Mech speed and dash numbers, so the 8 to 11 s round trips are an estimate",
+    "Whether solo already scales wave sizes (no file read)",
+    "Truck armour damage budget across 17 minutes: needs a sim run or sweep, none exists",
+    "Exploit abuse (parking, ring stalling, resumes as a free retry): exploit-hunter's plan pass",
+    "Lore and Dz33 or Spooky J line wording: lore-writer and narrative-consistency",
+    "Economy of 220 to 350 scrap per pilot per op, and shared Convoy length in ops 3 to 6 (open question 14)"
+  ]
+}

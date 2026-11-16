@@ -1,0 +1,10 @@
+request_id: 2026-11-16-convoy-redesign
+mode: plan
+question: "Does the redesigned 15 to 20 minute Convoy (GDD-D132, ten stops, three acts) stay interesting for 17 minutes: verb variety, escalation, rest beats, set-piece spacing, the branch trade-off, the dock finale; solo vs two-pilot feel with controls 30 to 45 m from the truck; frustration risks (stalls, long holds, resumes); readability; anything too close to Overwatch or First Light?"
+scope:
+  - decisions/gdd-decisions.md#GDD-D132
+  - design/plans/2026-11-16-foundry-belt-district.md#4
+  - design/plans/2026-11-16-foundry-belt-build-plan.md#5
+  - design/plans/2026-11-16-foundry-belt-build-plan.md#13
+change_ref: GDD-D132
+budget: { max_findings: 12 }
