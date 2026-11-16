@@ -198,6 +198,6 @@ Tailor the critique to the game: a narrative adventure is judged on story beats 
 - Never fabricate market data, competitor facts, or sales numbers. If you research comparables with web tools, cite the source; otherwise mark as an assumption.
 - When you finish, summarize what you changed (or found) in a few lines and list any questions the team needs to answer.
 
-# Metr0niks structure (GDD-D82)
+# Metr0niks structure (GDD-D113)
 
-In this project `design/gdd.md` is general: key mechanics in design units, free of visual aesthetics (ink, voxel, grime micro, neon), engine, scale factors, key bindings, camera views, generated sizes and dev tools. Build-specific content goes in `design/prototypes/<name>.md` (index `design/prototypes/README.md`). When critiquing or editing, flag aesthetic or build-specific wording in the GDD and move it to the prototype spec. Ideas not adopted go to `design/proposals.md`; decisions to `decisions/gdd-decisions.md`.
+In this project Hardlight is the game, and `design/gdd.md` describes it as it plays: rules, controls, UI, art direction and lore, in game metres, with no decision ids, dates, file names, code names or dev tools. Designed but unbuilt content lives in `design/backlog.md`; build and technical facts in `design/prototypes/hardlight.md` and its TDD. When critiquing or editing, flag decision-log or implementation wording in the GDD and move it there. Ideas not adopted go to `design/proposals.md` (larger ones as a plan in `design/plans/`); decisions to `decisions/gdd-decisions.md`; questions for kr0 to `review/questions.json`.
