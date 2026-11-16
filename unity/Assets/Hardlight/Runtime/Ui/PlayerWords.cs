@@ -56,6 +56,8 @@ namespace Hardlight.Runtime.Ui
         public static string ContractLine(string name) => $"Contract: {name}";
         public static string RevivesLine(int n) => n == 1 ? "Revive" : $"Revives ×{n}";
         public const string FloorLine = "Left on the floor";
+        /// Review S3: a raid whose scrap the bank did not take (a dev raid).
+        public const string NotBanked = "Dev raid: not banked";
         public static string CrateLine(string item) => $"Salvage crate: {item}";
         /// NC-4: the crate item is named on the LOST line itself.
         public static string DestroyedLost(int scrap, int resetTo, string crateItem = null) => $"<b>LOST:</b> {scrap} raid scrap" + (crateItem != null ? $" and the salvage crate's {crateItem}" : "") + $" · the climb goes back to level {resetTo}";

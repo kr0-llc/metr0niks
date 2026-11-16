@@ -18,7 +18,7 @@ namespace Hardlight.Runtime.Ui
     {
         HlGame game; Text title, bank, stamp, partner, codeText, lost, kept, reached; Button cont, newClimb;
         RectTransform stampBox, receipt, destroyed, destroyedStamp;
-        readonly Text[] lineLabel = new Text[MaxLines], lineValue = new Text[MaxLines]; readonly GameObject[] lineRow = new GameObject[MaxLines];
+        readonly Text[] lineLabel = new Text[MaxLines], lineValue = new Text[MaxLines]; readonly GameObject[] lineRow = new GameObject[MaxLines]; readonly RectTransform[] leader = new RectTransform[MaxLines];
         public Button SaveCode { get; private set; }
         public Text Stamp => stamp;
         public Text Partner => partner;
@@ -32,9 +32,12 @@ namespace Hardlight.Runtime.Ui
         public bool ShowsReceipt => receipt.gameObject.activeSelf;
         float t; int from, to; bool counting;
         public GameObject Default => destroyed.gameObject.activeSelf ? newClimb.gameObject : cont.gameObject;
-        public const float CountTime = 3.5f;
+        public const float CountTime = 1.5f;   // review S7: BANKED settles well inside the 3 s read (the number is the raid's take, small)
         public const int MaxLines = 6;
+        /// The bank as the count passes it (BankBefore to the bank; the juicer's tick reads it). BANKED prints the take: ShownBank - BankBefore.
         public int ShownBank { get; private set; }
+        /// What BANKED prints: the raid's take, counting from 0 (review M1; canon BANKED 39 is the lines' sum, not the bank).
+        public int ShownTake => ShownBank - from;
         /// The lines on screen, label and value (tests read them).
         public List<(string label, string value)> Shown { get; } = new List<(string, string)>();
 
@@ -47,6 +50,8 @@ namespace Hardlight.Runtime.Ui
         static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
         public static readonly Color ReceiptPaper = PInk.Hex("fdfbf4"), SubInk = PInk.Hex("7a6f9a"), PaidCyan = PInk.Hex("1a8fa0");
         const float RW = 620f, RH = 760f, LineTop = 172f, LineStep = 50f;
+        public const int LineSize = 32; public const float LineW = 920f, LineH = 92f;   // the destroyed card's LOST and KEPT boxes
+        public Text LostText => lost; public Text KeptText => kept; public Text ReachedText => reached;
 
         void Build()
         {
@@ -65,7 +70,7 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < MaxLines; i++)
             {
                 var row = HlUi.Node(receipt, "Line" + i); row.anchorMin = row.anchorMax = row.pivot = Mid; row.sizeDelta = new Vector2(RW - 70, 44); row.anchoredPosition = new Vector2(0, LineTop - i * LineStep);
-                HlUi.Strip(row, "Leader", HlUi.Dots, PInk.Hex("9a94b0"), new Vector2(0, -12), new Vector2(RW - 70, 4), Mid);
+                leader[i] = HlUi.Strip(row, "Leader", HlUi.Dots, PInk.Hex("9a94b0"), new Vector2(0, -12), new Vector2(RW - 70, 4), Mid).rectTransform;
                 lineLabel[i] = HlUi.Label(row, "", 32, HlUi.Ink0, new Vector2(-60, 0), new Vector2(RW - 190, 44), TextAnchor.MiddleLeft);
                 lineValue[i] = HlUi.Label(row, "", 32, HlUi.Ink0, new Vector2((RW - 70) / 2 - 90, 0), new Vector2(180, 44), TextAnchor.MiddleRight);
                 lineRow[i] = row.gameObject;
@@ -86,13 +91,14 @@ namespace Hardlight.Runtime.Ui
 
             // the destroyed card
             destroyed = HlUi.Img(root, "Destroyed", HlUi.Panel, PInk.Hex("faf5ea"), new Vector2(0, 20), new Vector2(1000, 740), Mid).rectTransform;
-            destroyedStamp = HlUi.Img(destroyed, "DestroyedStamp", HlUi.Border, Feel.HlPalette.GovRed, new Vector2(0, 230), new Vector2(720, 160), Mid).rectTransform;
+            destroyedStamp = HlUi.Img(destroyed, "DestroyedStamp", HlUi.Border, Feel.HlPalette.GovRed, new Vector2(0, 236), new Vector2(720, 160), Mid).rectTransform;
             destroyedStamp.localRotation = Quaternion.Euler(0, 0, -3f);
             HlUi.Label(destroyedStamp, PlayerWords.MechDestroyed, 104, Feel.HlPalette.GovRed, Vector2.zero, new Vector2(700, 150), TextAnchor.MiddleCenter, true);
-            lost = HlUi.Label(destroyed, "", 34, HlUi.Ink0, new Vector2(0, 70), new Vector2(920, 90));
-            kept = HlUi.Label(destroyed, "", 34, HlUi.Ink0, new Vector2(0, -10), new Vector2(920, 50));
-            reached = HlUi.Label(destroyed, "", 46, HlUi.Ink0, new Vector2(0, -80), new Vector2(920, 60), TextAnchor.MiddleCenter, true);
-            newClimb = HlUi.Button(destroyed, PlayerWords.NewClimb, new Vector2(0, -250), new Vector2(600, 100), PInk.Pink, Continue, 56);
+            // review S2: LOST and KEPT each get two lines' room (a named crate item, a five-digit bank)
+            lost = HlUi.Label(destroyed, "", LineSize, HlUi.Ink0, new Vector2(0, 92), new Vector2(LineW, LineH));
+            kept = HlUi.Label(destroyed, "", LineSize, HlUi.Ink0, new Vector2(0, -4), new Vector2(LineW, LineH));
+            reached = HlUi.Label(destroyed, "", 46, HlUi.Ink0, new Vector2(0, -108), new Vector2(LineW, 60), TextAnchor.MiddleCenter, true);
+            newClimb = HlUi.Button(destroyed, PlayerWords.NewClimb, new Vector2(0, -262), new Vector2(600, 100), PInk.Pink, Continue, 56);
         }
 
         public void Show(bool on) { gameObject.SetActive(on); }
@@ -111,7 +117,7 @@ namespace Hardlight.Runtime.Ui
             Shown.Clear();
             if (died)
             {
-                var d = DestroyedLines(snap, g.LevelBefore, snap.Wave, s.Bank, g.LevelAfter);
+                var d = DestroyedLines(snap, snap.Level > 0 ? snap.Level : g.LevelBefore, snap.Wave, s.Bank, g.LevelAfter);   // review S4: the raid's level (a co-op guest can play below its own)
                 lost.text = d.lost; kept.text = d.kept; reached.text = d.reached;
                 counting = false; from = to = s.Bank; ShownBank = to;
             }
@@ -119,8 +125,9 @@ namespace Hardlight.Runtime.Ui
             {
                 title.text = g.LastClimbComplete ? PlayerWords.ClimbComplete : PlayerWords.Extracted;
                 from = g.BankBefore; to = s.Bank; t = 0; counting = to != from; ShownBank = counting ? from : to;
-                bank.text = ShownBank.ToString();
+                bank.text = ShownTake.ToString();
                 var rc = Receipt(snap, to - from, g.LastCubesLost, g.LastCrateItem);
+                stampBox.gameObject.SetActive(!rc.NotBanked);   // review S3: a dev raid banks nothing: no PAID
                 for (int i = 0; i < MaxLines; i++)
                 {
                     bool on = i < rc.Lines.Count; lineRow[i].SetActive(on);
@@ -128,6 +135,7 @@ namespace Hardlight.Runtime.Ui
                     lineLabel[i].text = rc.Lines[i].Label; lineValue[i].text = rc.Lines[i].Value;
                     lineValue[i].color = rc.Lines[i].Signed < 0 || rc.Lines[i].Value == PlayerWords.Failed ? PInk.Pink : HlUi.Ink0;
                     Shown.Add((rc.Lines[i].Label, rc.Lines[i].Value));
+                    FitLeader(i);
                 }
             }
             var sb = new StringBuilder();
@@ -135,11 +143,20 @@ namespace Hardlight.Runtime.Ui
             partner.text = sb.ToString();
         }
 
+        // The dotted leader runs only between the words and the number (canon), not under them.
+        void FitLeader(int i)
+        {
+            float w = RW - 70, left = -w / 2 + Mathf.Min(lineLabel[i].preferredWidth, RW - 190) + 6f, right = w / 2 - Mathf.Min(lineValue[i].preferredWidth, 180f) - 6f;
+            var l = leader[i]; float len = Mathf.Max(0f, right - left);
+            l.sizeDelta = new Vector2(len, 4); l.anchoredPosition = new Vector2((left + right) * 0.5f, -12);
+            l.gameObject.SetActive(len > 8f);
+        }
+
         // ---- the receipt (pure)
 
         /// One receipt line: Signed is what it adds to BANKED (0 for a line that is not scrap: the floor, the crate).
         public struct Line { public string Label, Value; public int Signed; public bool Summed; }
-        public sealed class ReceiptData { public List<Line> Lines = new List<Line>(); public int Total; }
+        public sealed class ReceiptData { public List<Line> Lines = new List<Line>(); public int Total; public bool NotBanked; }
 
         /// The receipt from the end snapshot (GDD Economy, scrap sources): Kills ×n (+ScrapKills, the Uplink trail's cubes too), Spans dropped ×n
         /// (+ScrapCollapse, only when a span fell), Contract: name +N or FAILED (only with a contract), Revives −N (co-op, only when this pilot
@@ -154,6 +171,12 @@ namespace Hardlight.Runtime.Ui
             if (s.ContractName != null)
                 r.Lines.Add(new Line { Label = PlayerWords.ContractLine(s.ContractName), Value = s.ContractDone ? "+" + w.ScrapContract : PlayerWords.Failed, Signed = w.ScrapContract, Summed = true });
             if (w.ReviveSpent > 0) r.Lines.Add(new Line { Label = PlayerWords.RevivesLine(w.Revives), Value = "−" + w.ReviveSpent, Signed = -w.ReviveSpent, Summed = true });
+            int sum = Sum(r);
+            if (sum != bankDelta)
+            {   // review S3: the bank did not take the raid's scrap (a dev raid banks nothing): one line says so, so the receipt still adds up
+                int d = bankDelta - sum; r.NotBanked = true;
+                r.Lines.Add(new Line { Label = PlayerWords.NotBanked, Value = (d < 0 ? "−" : "+") + Mathf.Abs(d), Signed = d, Summed = true });
+            }
             if (cubesLost > 0) r.Lines.Add(new Line { Label = PlayerWords.FloorLine, Value = $"{cubesLost} {PlayerWords.Lost}" });
             if (crate != 0) r.Lines.Add(new Line { Label = PlayerWords.CrateLine(ItemInfo.ItemName(crate)), Value = PlayerWords.Kept });
             if (r.Lines.Count > MaxLines) r.Lines.RemoveRange(MaxLines, r.Lines.Count - MaxLines);
@@ -183,7 +206,7 @@ namespace Hardlight.Runtime.Ui
         {
             public int Slot; public WaveStats Total; public List<WaveRow> Rows; public List<PartnerRow> Partners = new List<PartnerRow>();
             public bool ContractDone; public int ContractProgress, ContractGoal;
-            public int Wave, Carried, CrateItem; public string ContractName;   // UI S4: the wave reached, the scrap this pilot carried and its crate item (the destroyed card), the contract's name (the receipt)
+            public int Wave, Carried, CrateItem, Level; public string ContractName;   // UI S4: the wave reached, the scrap this pilot carried and its crate item (the destroyed card), the contract's name (the receipt)
         }
 
         /// The end snapshot with the partners (co-op): this pilot's numbers at `slot` and one row for every other mech.
@@ -192,7 +215,7 @@ namespace Hardlight.Runtime.Ui
             var s = Snapshot(r != null ? r.Stats : null, slot);
             if (r == null) return s;
             s.ContractDone = r.ContractDone; s.ContractProgress = r.ContractProgress; s.ContractGoal = r.ContractGoal;
-            s.Wave = r.Wave; s.ContractName = r.Plan != null ? LevelPlan.Name(r.Plan.Contract) : null;
+            s.Wave = r.Wave; s.Level = r.LevelNo; s.ContractName = r.Plan != null ? LevelPlan.Name(r.Plan.Contract) : null;
             if (s.Slot < r.Mechs.Count) { s.Carried = r.Mechs[s.Slot].Scrap; s.CrateItem = r.Mechs[s.Slot].CrateItem; }
             bool out_ = r.State == RaidState.Extracted;   // the team extracted (an abandon leaves the partner still fighting)
             for (int i = 0; i < r.Mechs.Count; i++) if (i != s.Slot) s.Partners.Add(new PartnerRow { Slot = i, Down = r.Mechs[i].Dead, Extracted = out_ && !r.Mechs[i].Dead, Scrap = r.Mechs[i].Scrap });
@@ -267,10 +290,10 @@ namespace Hardlight.Runtime.Ui
             t += Time.unscaledDeltaTime;
             ShownBank = (int)Mathf.Lerp(from, to, Mathf.SmoothStep(0, 1, t / CountTime));
             if (t >= CountTime) { counting = false; ShownBank = to; }
-            bank.text = ShownBank.ToString();
+            bank.text = ShownTake.ToString();
         }
 
-        public void Skip() { if (counting) { counting = false; ShownBank = to; bank.text = ShownBank.ToString(); } }
+        public void Skip() { if (counting) { counting = false; ShownBank = to; bank.text = ShownTake.ToString(); } }
         /// Where BACK TO THE GARAGE and NEW CLIMB go: the garage (a death already put the climb back to level 1); tests swap it.
         public System.Action Leave;
         void Continue() { Skip(); if (Leave != null) Leave(); else game.ShowGarage(); }

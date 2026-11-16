@@ -34,7 +34,7 @@ namespace Hardlight.Tests
 
         static void SetSnap(HlGame g, ReportScreen.Snap s) => typeof(HlGame).GetProperty("LastReport").SetValue(g, s);
 
-        ReportScreen Open(ReportScreen.Snap s, bool died = false, bool climbComplete = false, int bankBefore = 100, int bankAfter = 139)
+        ReportScreen Open(ReportScreen.Snap s, bool died = false, bool climbComplete = false, int bankBefore = 100, int bankAfter = 131)   // the default Snap carries 31
         {
             g.LastWasDeath = died; g.LastClimbComplete = climbComplete; g.BankBefore = bankBefore; g.Campaign.Save.Bank = bankAfter; g.LevelBefore = 3; g.LevelAfter = 1;
             SetSnap(g, s);
@@ -44,20 +44,69 @@ namespace Hardlight.Tests
 
         static IEnumerable<Text> Texts(Component c) => c.GetComponentsInChildren<Text>(true);
 
+        // Review M2: the rule end to end, through the Sim's own scrap paths (the cube pickup, the contract pay, the revive), for both co-op slots;
+        // then the bank (Campaign.Advance) and what BANKED prints on screen.
         [Test]
         public void Receipt_LinesSumToBanked()
         {
-            var s = Snap(kills: 24, scrapKills: 31, spans: 2, scrapSpans: 6, done: true, pay: 18);
-            var r = ReportScreen.Receipt(s, 55, 19, 0);
-            Assert.AreEqual(55, ReportScreen.Sum(r)); Assert.AreEqual(55, r.Total);
-            // the co-op guest slot: slot 1's own numbers, revives paid out of its pocket
-            var raid = MakeRaid(2);
-            var w = raid.Stats.At(1, 1); w.KillsWalker = 5; w.ScrapKills = 20; w.ScrapContract = 12; w.Revives = 1; w.ReviveSpent = 8;
-            raid.ContractDone = true;
-            var guest = ReportScreen.Snapshot(raid, 1);
-            var gr = ReportScreen.Receipt(guest, 24, 0, 0);
-            Assert.AreEqual(24, ReportScreen.Sum(gr), "20 + 12 - 8");
-            StringAssert.Contains("×5", gr.Lines[0].Label);
+            var plan = new LevelPlan { Level = 2, Contract = Contract.FullCombo, Condition = Condition.HeatWave, Twist = Twist.Wave4Elite };
+            var r = new Raid(HlTune.Seed, 2, false, HlTune.Seed, HlTune.MechSpeed, null, 2, plan);
+            r.Enemies.Clear();
+            var a = r.Mechs[0]; var b = r.Mechs[1];
+            void Step(int n) { for (int i = 0; i < n; i++) r.Step(new[] { RaidFixtures.Idle(r.Mechs[0]), RaidFixtures.Idle(r.Mechs[1]) }); }
+            int price = Revive.Price(r.Rules, r.LevelNo);
+            r.Scraps.Add(new ScrapCube { X = a.X, Y = a.Y + 0.5f, Z = a.Z, Worth = 7, Settled = true });
+            r.Scraps.Add(new ScrapCube { X = a.X, Y = a.Y + 0.5f, Z = a.Z, Worth = 4, Settled = true, Source = RaidStats.SrcCollapse });
+            r.Scraps.Add(new ScrapCube { X = b.X, Y = b.Y + 0.5f, Z = b.Z, Worth = price + 9, Settled = true });
+            r.Scraps.Add(new ScrapCube { X = b.X, Y = b.Y + 0.5f, Z = b.Z, Worth = 3, Settled = true, Source = RaidStats.SrcCollapse });
+            Step(90);
+            Assert.AreEqual(0, r.Scraps.Count, "every cube picked up");
+            r.Stats.At(0, 1).BestCombo = LevelPlan.Goal(r.Rules, Contract.FullCombo); Step(1);
+            Assert.IsTrue(r.ContractDone, "the contract paid");
+            a.Dead = true; a.Armor = 0; a.Ring = -1; r.reviveCheck();
+            Assert.IsFalse(a.Dead, "revived"); Assert.Greater(r.Stats.Total(1).ReviveSpent, 0, "the partner paid");
+            for (int slot = 0; slot < 2; slot++)
+            {
+                var snap = ReportScreen.Snapshot(r, slot);
+                Assert.AreEqual(r.Mechs[slot].Scrap, ReportScreen.Sum(ReportScreen.Receipt(snap, r.Mechs[slot].Scrap, 0, 0)), "slot " + slot + ": the lines add up to what the Sim carried");
+                Assert.IsFalse(ReportScreen.Receipt(snap, r.Mechs[slot].Scrap, 0, 0).NotBanked);
+            }
+            // the guest banks: the screen's BANKED is the take, equal to the lines
+            var guest = ReportScreen.Snapshot(r, 1);
+            g.Campaign.Save.Bank = 100; int before = g.Campaign.Save.Bank;
+            g.Campaign.Advance(r, 1);
+            var rep = Open(guest, bankBefore: before, bankAfter: g.Campaign.Save.Bank);
+            rep.Skip();
+            Assert.AreEqual(r.Mechs[1].Scrap.ToString(), rep.BankText.text, "BANKED is the raid's take, not the bank");
+            Assert.AreEqual(ReportScreen.Sum(ReportScreen.Receipt(guest, g.Campaign.Save.Bank - before, 0, 0)).ToString(), rep.BankText.text);
+        }
+
+        // Review M1: BANKED counts from 0 to the raid's take; the bank before the raid never shows.
+        [Test]
+        public void Banked_ShowsTheTake_NotTheBank()
+        {
+            var rep = Open(Snap(kills: 24, scrapKills: 31, spans: 2, scrapSpans: 6, done: true, pay: 2), bankBefore: 100, bankAfter: 139);
+            Assert.AreEqual("0", rep.BankText.text, "the count starts at 0");
+            rep.Skip();
+            Assert.AreEqual("39", rep.BankText.text);
+            int sum = 0; foreach (var l in rep.Shown) if (int.TryParse(l.value.Replace("+", ""), out int v)) sum += v;
+            Assert.AreEqual(39, sum, "the shown lines add up to BANKED");
+            Assert.AreEqual(1.5f, ReportScreen.CountTime, "review S7: BANKED settles inside the 3 s read");
+        }
+
+        // Review S3: a dev raid banks nothing; the receipt says so in one line (so it still adds up) and drops PAID.
+        [Test]
+        public void DevRaid_SaysNotBanked_NoPaid()
+        {
+            var rep = Open(Snap(scrapKills: 31), bankBefore: 100, bankAfter: 100);
+            rep.Skip();
+            Assert.AreEqual("0", rep.BankText.text);
+            var dev = rep.Shown.Single(l => l.label == PlayerWords.NotBanked);
+            Assert.AreEqual("−31", dev.value);
+            Assert.IsFalse(rep.StampBox.gameObject.activeInHierarchy, "no PAID");
+            Assert.AreEqual(0, ReportScreen.Sum(ReportScreen.Receipt(Snap(scrapKills: 31), 0, 0, 0)), "it still adds up");
+            var normal = Open(Snap(scrapKills: 31), bankBefore: 100, bankAfter: 131);
+            Assert.IsTrue(normal.StampBox.gameObject.activeInHierarchy); Assert.IsFalse(normal.Shown.Any(l => l.label == PlayerWords.NotBanked));
         }
 
         [Test]
@@ -159,6 +208,7 @@ namespace Hardlight.Tests
             var rep = Open(Snap(scrapKills: 62), died: true, bankBefore: 142, bankAfter: 142);
             Assert.IsFalse(rep.ShowsReceipt); Assert.IsTrue(rep.DestroyedCard.gameObject.activeInHierarchy);
             Assert.AreEqual(142, rep.ShownBank, "no count-up");
+            Assert.AreEqual(0, rep.ShownTake);
             Assert.IsFalse(rep.SaveCode.gameObject.activeInHierarchy, "no code button");
             Assert.IsTrue(Texts(rep).Any(t => t.text == PlayerWords.MechDestroyed && t.gameObject.activeInHierarchy));
             Assert.AreEqual(Hardlight.Runtime.Feel.HlPalette.GovRed, rep.DestroyedStamp.GetComponent<Image>().color, "the stamp is State red (kr0's default)");
@@ -166,6 +216,35 @@ namespace Hardlight.Tests
             bool went = false; rep.Leave = () => went = true;
             rep.NewClimbButton.onClick.Invoke();
             Assert.IsTrue(went, "NEW CLIMB goes to the garage");
+        }
+
+        // Review S4: YOU REACHED names the raid's level (a co-op guest can play below its own level).
+        [Test]
+        public void Destroyed_ReachedLevel_IsTheRaids()
+        {
+            var raid = MakeRaid(2, 2); raid.Wave = 3;
+            var snap = ReportScreen.Snapshot(raid, 1);
+            Assert.AreEqual(2, snap.Level);
+            var rep = Open(snap, died: true, bankBefore: 50, bankAfter: 50);   // LevelBefore is 3 (Open)
+            Assert.AreEqual("YOU REACHED LEVEL 2 · WAVE 3", rep.ReachedText.text);
+        }
+
+        // Review S2: LOST and KEPT fit their boxes at the worst case (a five-digit bank, a named crate item).
+        [Test]
+        public void Destroyed_LostAndKept_FitTheirBoxes()
+        {
+            var s = Snap(scrapKills: 6200); s.CrateItem = SalvageRules.PartItem("rail");
+            var rep = Open(s, died: true, bankBefore: 12345, bankAfter: 12345);
+            foreach (var t in new[] { rep.LostText, rep.KeptText, rep.ReachedText })
+            {
+                var settings = t.GetGenerationSettings(t.rectTransform.rect.size);
+                float h = t.cachedTextGeneratorForLayout.GetPreferredHeight(t.text, settings) / t.pixelsPerUnit;
+                Assert.LessOrEqual(h, t.rectTransform.rect.height + 0.5f, $"'{t.text}' needs {h} px in a {t.rectTransform.rect.height} px box");
+            }
+            StringAssert.Contains("Rail rifle", rep.LostText.text); StringAssert.Contains("12345", rep.KeptText.text);
+            var lost = rep.LostText.rectTransform; var kept = rep.KeptText.rectTransform; var reached = rep.ReachedText.rectTransform;
+            Assert.LessOrEqual(kept.anchoredPosition.y + kept.rect.height / 2, lost.anchoredPosition.y - lost.rect.height / 2 + 0.5f, "KEPT under LOST");
+            Assert.LessOrEqual(reached.anchoredPosition.y + reached.rect.height / 2, kept.anchoredPosition.y - kept.rect.height / 2 + 0.5f, "REACHED under KEPT");
         }
 
         [Test]
