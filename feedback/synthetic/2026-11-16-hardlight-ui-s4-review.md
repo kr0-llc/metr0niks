@@ -97,3 +97,44 @@ Not run in Unity. I read the code, traced every scrap path in `Sim/` and `Core/C
 ## Hand-back
 
 To the implementer: M1, M2, S1 to S4, S6, and the test gaps. To the juicer: acknowledge the `HardlightOverclockFeelTests` edit; S7 if game-feel agrees. To the architect: S5 (or the implementer, it is in `BossBarPlace`), the doc list above, and the plan's stack-bound wording. This is round 1 of 3.
+
+## Round 2
+
+Date: 2026-11-16. Diff bcb40e86..aaccdd1d: report 85e397cf, garage 035e3f1a, HUD and title e4fc36b8, BOARD aaccdd1d, architect docs 9e9c6aee. Not run in Unity. The implementer's full EditMode run: 2348 total, 2331 passed, 1 failed (the known -nographics StateSkin test).
+
+**Verdict: one must-fix (R2-M1), then approve.** Every round-1 item is closed, apart from those the coordinator listed as not done. R2-M1 was introduced by the S5 fix.
+
+### Round-1 items
+
+- **M1, closed.** BANKED prints `ShownTake` (`ShownBank - from`) in `Open`, `Tick` and `Skip`. The juicer's ticks still read `ShownBank`. `Banked_ShowsTheTake_NotTheBank` asserts "0" at the start, "39" after `Skip`, and that the shown lines add up to it.
+- **M2, closed.** This is the test I asked for. A 2-player raid with no enemies picks up cubes from both sources with each mech (`Step`, through `updateScrap`). It pays the contract through the Sim and runs a real `reviveCheck` paid by slot 1. For both slots it asserts `Sum(Receipt(Snapshot)) == Mechs[slot].Scrap`. Then `Campaign.Advance` banks for the guest, and the screen's BANKED text equals the take and the sum. It would have caught M1.
+- **S1, closed.** The holo has its own `netMsg`. `PickPower` and `UpgradeNet` write to it, `Done` writes to whichever line is visible, and `OpenTab` clears both. `Garage_PowersError_ShowsOnTheHolo` checks the line is `activeInHierarchy`.
+- **S2, closed.** LOST and KEPT are 920 x 92 at 32 px, with REACHED and NEW CLIMB moved down. My check: LOST [46,138], KEPT [-50,42], REACHED [-138,-78], the button [-312,-212], the stamp [156,316], the card down to -350. Nothing touches. `Destroyed_LostAndKept_FitTheirBoxes` measures preferred heights at bank 12345 with a crate item, which is the right test.
+- **S3, closed.** When the summed lines differ from the bank delta, one "Dev raid: not banked −N" line is added and the PAID stamp is hidden. Tested.
+- **S4, closed.** `Snap.Level = r.LevelNo` is used on the destroyed card. Tested with a level-2 raid and `LevelBefore` 3.
+- **S5, fixed, but see R2-M1.** `BossBarPlace.DockTop` is 24 while the beat is under the bar. The JUGGERNAUT label moved up 4 px, clear of the track.
+- **S6, closed.** The plate is a crop of the canon `garage-bay-v1` at `Resources/Ui/Garage/plate` (349 KB), with an `AspectRatioFitter` (EnvelopeParent). Tested.
+- **S7, closed.** `CountTime` is 1.5 s, so the total settles about 1.9 s after the report opens. Game-feel should still confirm it on the captures.
+- **Nits:** closed: the leader dots now run only between the words and the number (`FitLeader`); the shelf positions changed and a new `Garage_ShelfPieces_NoOverlap` test covers them; `SetBackdrop` calls `Begin` on the title; the image is active before `Prepare`; `HlGame.GarageUi` exists; the scrap chip no longer wraps. Accepted as not done: the condition tag riding up, the crate's ALREADY OWNED, the camera-back-on test, the reduced-effects toggle on the title and `TipNudges.cs:94`. Carry the last one and the camera test to the next slice that claims those files.
+- **Docs (9e9c6aee), closed:** the spec and TDD now describe the loop default, VP8 in `Art/Title` behind `TitleLoops`, `PosterFade`, the receipt and the destroyed card, the crew-tab garage, Netsight r2-a and the L row in Controls.
+
+### Must fix
+
+**R2-M1. In co-op at 16:9 and 16:10, the docked boss bar always clashes with the partner card, so the bar drops to the bottom band for the whole fight.**
+- Where: `BossBarPlace.Choose` (BossBarPlace.cs:77-93) with `docked = true`, called from `HlHud.PlaceBossBar` (HlHud.cs:505). `BusyFor` adds the partner card whenever it shows (HlHud.cs:483).
+- Numbers at 1920 x 1080: the docked bar is x [550, 1370], 24 to 154 px from the top. The partner card is `PartnerCard.At` (546, -30), 300 x 150, so x [546, 846], 30 to 180 px from the top. They overlap, so `homeFree` is false on every frame. The first loop in `Choose` then searches up from `LowFloor` (120 px from the bottom) and returns the first free band. The bar and its beat sit in the bottom 20%, which should be empty. They stay there for the whole boss fight in every co-op raid, even with nothing in the top band. At 21:9 (bar x from 850) there is no clash. Round 1's home (222 px from the top) cleared the card, so this is new. The solo-only rig tests cannot see it.
+- Fix (pick one):
+  - (a) In `Choose`, when the docked home is busy, try the undocked home (`TopY(canvas, false)`) with the same checks before the search. This is the smallest change and keeps round 1's co-op placement.
+  - (b) Shrink or offset the docked bar so it clears the partner card's right edge (x 846 at 1920 wide). With the bar centred, that needs `BarW` under about 228 px, which is too narrow, so (a) is the fix.
+- Test: in `HardlightHudLayoutTests`, build a 2-player rig with the partner card shown, at 1920 x 1080 and 1920 x 1200, boss phase, no column. Assert the bar's top is within 230 px of the canvas top, never below the canvas middle, and that the bar does not overlap `PartnerCard`'s rect.
+
+### Low
+
+- With the first-visit hint showing ("Nothing to buy yet", bank 0 and no extracts) and POWERS open, the hint back y [364, 420] overlaps the taller holo's top edge (370) by 6 px. Move the hint to y 400, or hide it on POWERS.
+- On the shelf, the bar labels (y [33, 67]) touch `Chips` (y [63, 91]) by 4 px. The new shelf test leaves the bars out. Add the three bar labels to its set.
+- `hardlight-tdd.md:153` still says the R and TAB key caps sit "of the vitals panel". `hardlight-tdd.md:239` says "the implementer is adding it" about the end-to-end receipt test, which is now done. Both are one-line edits for the architect.
+- The "Dev raid: not banked" line would also print if `MaxBank` ever clamped the bank. That cannot happen at 1,000,000, but name it "Not banked" if the cap ever drops. In a dev raid with all six other lines, the cap of six lines cuts the crate line. Dev only.
+
+### Round 3
+
+If R2-M1 is fixed as (a) with its co-op test, approve without another full pass. The verifier should then capture the boss phase in co-op at 1920 x 1080 and 1920 x 1200.
