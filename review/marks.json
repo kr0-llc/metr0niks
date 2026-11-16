@@ -2459,14 +2459,14 @@
       "done_note": "Accepted row; folded into design/gdd.md (Juggernaut row, Boss placement); lore entry updated. Build handed to the lead thread."
     },
     "art-asset-048": {
-      "mark": "fix",
-      "note": "I like r10 but we can still align the arm better it looks like it is rotated. Improve the gorilla posture and animation. Right now it's in standing mode. It should be able to run like Winston from overwatch and also go into standing mode. the  game. the arm clips into it. make the animation for the shield coming out cooler. make the shield more interesting. the ricochet bullets look weird they should spray back. ",
+      "mark": "keep",
+      "note": "lets keep it r12 for now.",
       "keep": [
-        "art/drafts/ASSET-048/r10/juggernaut-r10-assembled-5-views.jpg"
+        "art/drafts/ASSET-048/r9-assembled/juggernaut-assembled-5-views.jpg"
       ],
-      "submission": "sub-20261116033555-786",
-      "rev": "b279c662",
-      "at": "2026-11-16T03:35:29.110Z",
+      "submission": "sub-20261116061056-634",
+      "rev": "cd8cb107",
+      "at": "2026-11-16T06:10:23.920Z",
       "done": false
     },
     "art-asset-049": {
@@ -2961,6 +2961,15 @@
       "at": "2026-11-16T04:51:50.442Z",
       "done": true,
       "done_note": "Answered Yes; GDD-D124 Accepted."
+    },
+    "art-asset-067": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116061056-634",
+      "rev": "108f79e5",
+      "at": "2026-11-16T05:00:36.149Z",
+      "done": false
     }
   }
 }

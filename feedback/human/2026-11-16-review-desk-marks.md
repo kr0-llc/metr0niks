@@ -61,3 +61,5 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | q-first-light | First Light prologue | No |  |  | 2026-11-16T04:51:57.098Z |
 | q-jugg-shield-eye | Juggernaut shield stencil | Keep eye |  |  | 2026-11-16T04:52:06.180Z |
 | q-op-death | Death ends the op, not the campaign | Yes |  |  | 2026-11-16T04:51:50.442Z |
+| art-asset-048 | ASSET-048 Juggernaut (boss) Tripo part meshes | keep | juggernaut-assembled-5-views.jpg | lets keep it r12 for now. | 2026-11-16T06:10:23.920Z |
+| art-asset-067 | ASSET-067 Foundry Belt district map: zones, hazards and the three raid routes (mockup) | keep |  |  | 2026-11-16T05:00:36.149Z |
