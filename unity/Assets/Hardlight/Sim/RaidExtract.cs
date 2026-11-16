@@ -34,6 +34,12 @@ namespace Hardlight.Sim
         public bool FinalClear;                           // wave 5 is clear (the charge may still be running)
         public int CubesLost;                             // floor cubes left behind at the extract (the report; not hashed, set at the end)
         public int PhaseTick;                             // the tick the current phase began (the timers count whole ticks from the next one)
+        public float ApproachT => Phase == ExtractPhase.Approach ? (Tick - PhaseTick) * FixedClock.Dt : 0;   // seconds since the point lit
+        public float ChargeT => Phase == ExtractPhase.Charge ? (Tick - PhaseTick) * FixedClock.Dt : 0;       // seconds since the boss died (the charge trickle's clock)
+        /// <summary>GDD-D112: the zone charges from the activation on, alongside the boss fight (Boss) and after it (Charge).</summary>
+        public bool Charging => Phase == ExtractPhase.Boss || Phase == ExtractPhase.Charge;
+        /// <summary>GDD-D112: the zone is at 100% and wave 5's boss (or Elite) still lives: the charge holds ("CHARGED · KILL THE BOSS").</summary>
+        public bool ChargedHold => Phase == ExtractPhase.Boss && Charge >= 1f;
         float chargeTickT;
         static int Ticks(float s) => Math.Max(1, (int)Math.Round(s * FixedClock.Hz));
         int trickleStep, lastInside = -1;
@@ -143,7 +149,11 @@ namespace Hardlight.Sim
                 updateActivation(dt, inputs);
                 if (Phase == ExtractPhase.Approach) approachTrickle(dt);
             }
-            else if (Phase == ExtractPhase.Boss && Tick - PhaseTick == Ticks(HlTune.ZoneGrowTime)) Emit(HlEv.ZoneGrown, 0, 0, ExtractX, ExtractY, ExtractZ, ZoneFull);
+            else if (Phase == ExtractPhase.Boss)
+            {
+                if (Tick - PhaseTick == Ticks(HlTune.ZoneGrowTime)) Emit(HlEv.ZoneGrown, 0, 0, ExtractX, ExtractY, ExtractZ, ZoneFull);
+                if (Tick > PhaseTick) chargeStep(dt);   // GDD-D112: the zone charges alongside the boss and holds at 100% until it dies
+            }
             else if (Phase == ExtractPhase.Charge && Tick > PhaseTick) updateCharge(dt);
         }
 
@@ -204,6 +214,7 @@ namespace Hardlight.Sim
         void activate(Mech q)
         {
             Phase = ExtractPhase.Boss; ChargeBossId = 0; PhaseTick = Tick; Activator = q.Idx; ActivatedAt = Tick;   // the zone grows from this tick (ZoneGrowth)
+            Charge = 0; lastInside = -1; chargeTickT = 0;   // GDD-D112: and charges from it
             foreach (var m in Mechs) m.ActivateT = 0;
             Emit(HlEv.Activated, q.Idx, 0, ExtractX, ExtractY, ExtractZ, HlTune.ZoneGrowTime);
             beginWave(Rules.Waves.Length);
@@ -218,25 +229,18 @@ namespace Hardlight.Sim
             dropTrickle(false, 1, Rules.ApproachCap, false);
         }
 
-        // Wave 5's boss (or Elite) is down: the zone starts charging and the charge trickle comes.
+        // Wave 5's boss (or Elite) is down: the charge trickle comes, and the zone goes on charging from where it stood (GDD-D112: it has charged
+        // since the activation; at 100% the prompt opens on the next tick).
         internal void startCharge()
         {
-            Phase = ExtractPhase.Charge; Charge = 0; PhaseTick = Tick; trickleStep = 0; lastInside = -1; chargeTickT = 0;
+            Phase = ExtractPhase.Charge; PhaseTick = Tick; trickleStep = 0; lastInside = -1; chargeTickT = 0;
             Emit(HlEv.ChargeStart, 0, 0, ExtractX, ExtractY, ExtractZ);
         }
 
-        // Charge += dt / ChargeTime x inside / living (living mechs only): nobody inside pauses it, it never drains. At 100% the prompt opens.
+        // After the boss: the charge goes on; at 100% the prompt opens; the charge trickle comes.
         void updateCharge(float dt)
         {
-            int living = 0, inside = 0;
-            foreach (var q in Mechs) { if (q.Dead) continue; living++; if (InZone(q)) inside++; }
-            if (living > 0 && inside > 0) Charge = Math.Min(1f, Charge + dt / Rules.ChargeTime * inside / living);
-            if (Charge >= 1f - 1e-5f) Charge = 1f;
-            if (inside != lastInside || (chargeTickT -= dt) <= 0 || Charge >= 1f)
-            {
-                lastInside = inside; chargeTickT = HlTune.ChargeTickEvery;
-                Emit(HlEv.ChargeTick, living, inside, ExtractX, ExtractY, ExtractZ, Charge * 100f);
-            }
+            chargeStep(dt);
             if (Charge >= 1f) { Emit(HlEv.ChargeDone, 0); beginChoose(); return; }
             int el = Tick - PhaseTick;
             if (el % Ticks(Rules.TrickleEvery) != 0) return;
@@ -244,6 +248,21 @@ namespace Hardlight.Sim
             if (step > trickleStep) { trickleStep = step; Emit(HlEv.TrickleStep, 1, step); }
             bool walker = el >= Ticks(Rules.TrickleWalkerAt);
             dropTrickle(true, 1 + step + (walker ? 1 : 0), Rules.TrickleCap, walker);
+        }
+
+        // Charge += dt / ChargeTime x inside / living (living mechs only): nobody inside pauses it, it never drains, it stops at 100%.
+        void chargeStep(float dt)
+        {
+            int living = 0, inside = 0;
+            foreach (var q in Mechs) { if (q.Dead) continue; living++; if (InZone(q)) inside++; }
+            bool wasFull = Charge >= 1f;
+            if (living > 0 && inside > 0) Charge = Math.Min(1f, Charge + dt / Rules.ChargeTime * inside / living);
+            if (Charge >= 1f - 1e-5f) Charge = 1f;
+            if (inside != lastInside || (chargeTickT -= dt) <= 0 || (Charge >= 1f && !wasFull))
+            {
+                lastInside = inside; chargeTickT = HlTune.ChargeTickEvery;
+                Emit(HlEv.ChargeTick, living, inside, ExtractX, ExtractY, ExtractZ, Charge * 100f);
+            }
         }
 
         // Up to n enemies (the first a walker when asked), never past cap living trickle enemies. Approach: ahead along the Route; charge: TrickleLo to

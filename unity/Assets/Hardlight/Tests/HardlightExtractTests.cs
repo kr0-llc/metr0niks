@@ -479,17 +479,53 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void EveryLivingMechInside_ChargesIn60Seconds()
+        public void EveryLivingMechInside_ChargesIn90Seconds()   // GDD-D112: 90 s (was 60)
         {
+            Assert.AreEqual(90f, RulesProfile.Default.ChargeTime);
             var r = AtCharge();
-            Assert.That(TicksTo(r, () => r.Phase == ExtractPhase.Choose, 70 * Hz), Is.InRange(60 * Hz - 2, 60 * Hz + 2));
+            Assert.That(TicksTo(r, () => r.Phase == ExtractPhase.Choose, 100 * Hz), Is.InRange(90 * Hz - 4, 90 * Hz + 2));
         }
 
         [Test]
-        public void OneOfTwoInside_ChargesIn120Seconds()
+        public void OneOfTwoInside_ChargesIn180Seconds()
         {
             var r = AtCharge(2); Away(r, 1);
-            Assert.That(TicksTo(r, () => r.Phase == ExtractPhase.Choose, 130 * Hz), Is.InRange(120 * Hz - 60, 120 * Hz + 4));
+            Assert.That(TicksTo(r, () => r.Phase == ExtractPhase.Choose, 190 * Hz), Is.InRange(180 * Hz - 60, 180 * Hz + 4));
+        }
+
+        // GDD-D112: the zone charges from the activation, alongside the boss fight; the boss's death no longer resets it.
+        [Test]
+        public void TheCharge_RunsFromTheActivation_AlongsideTheBoss()
+        {
+            var r = Activated();
+            Assert.AreEqual(0f, r.Charge, "nothing on the activation tick");
+            Assert.IsTrue(r.Charging);
+            Run(r, 30 * Hz);
+            Assert.AreEqual(ExtractPhase.Boss, r.Phase, "the boss still lives");
+            Assert.AreNotEqual(0, r.ChargeBossId);
+            Assert.That(r.Charge, Is.InRange(0.30f, 0.34f), "about a third after 30 s of a 90 s charge");
+            float before = r.Charge;
+            Kill(r, r.Enemies.Find(e => e.Id == r.ChargeBossId));
+            Assert.AreEqual(ExtractPhase.Charge, r.Phase);
+            Assert.AreEqual(before, r.Charge, 1e-6f, "the boss's death keeps the charge");
+        }
+
+        // GDD-D112: at 100% with the boss alive the charge holds (CHARGED · KILL THE BOSS) and no prompt opens; the boss's death opens it next tick.
+        [Test]
+        public void AtFull_WithTheBossAlive_ItHolds_UntilTheBossDies()
+        {
+            var r = Activated();
+            var ev = Run(r, 95 * Hz);
+            Assert.AreEqual(1f, r.Charge);
+            Assert.AreEqual(ExtractPhase.Boss, r.Phase, "no prompt while the boss lives");
+            Assert.IsTrue(r.ChargedHold);
+            Assert.AreEqual("CHARGED · KILL THE BOSS", Hardlight.Runtime.ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.IsFalse(ev.Exists(e => e.ev.Type == HlEv.ChargeDone));
+            Assert.Less(ev.FindAll(e => e.ev.Type == HlEv.ChargeTick && e.ev.V >= 100f).Count, 10, "the held 100% ticks once a second, not once a frame");
+            Kill(r, r.Enemies.Find(e => e.Id == r.ChargeBossId));
+            ev = Run(r, 2);
+            Assert.IsTrue(ev.Exists(e => e.ev.Type == HlEv.ChargeDone));
+            Assert.AreEqual(ExtractPhase.Choose, r.Phase);
         }
 
         [Test]
@@ -640,7 +676,7 @@ namespace Hardlight.Tests
         public void ALoneSurvivor_ChargesAtFullSpeed()
         {
             var r = AtCharge(2); r.Mechs[1].Dead = true;
-            Assert.That(TicksTo(r, () => r.Phase == ExtractPhase.Choose, 70 * Hz), Is.InRange(60 * Hz - 60, 60 * Hz + 2));
+            Assert.That(TicksTo(r, () => r.Phase == ExtractPhase.Choose, 100 * Hz), Is.InRange(90 * Hz - 60, 90 * Hz + 2));
         }
 
         [Test]

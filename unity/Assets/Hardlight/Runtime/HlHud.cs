@@ -460,12 +460,12 @@ namespace Hardlight.Runtime
             bool subOn = shownSub != null;
             if (extractSub.gameObject.activeSelf != subOn) extractSub.gameObject.SetActive(subOn);
             bool calm = Hardlight.Runtime.Feel.FeelSettings.Reduced;
-            if (r.Phase == ExtractPhase.Charge) { int inside = r.InsideCount(); if (shownInside >= 0 && inside != shownInside) stripPop = 1f; shownInside = inside; } else shownInside = -1;
+            if (r.Charging) { int inside = r.InsideCount(); if (shownInside >= 0 && inside != shownInside) stripPop = 1f; shownInside = inside; } else shownInside = -1;
             stripPop = Mathf.MoveTowards(stripPop, 0, 2.5f * dt);
             if (on)
             {
                 extractRoot.localScale = Vector3.one * (1f + (calm ? 0.03f : 0.08f) * stripPop);
-                bool charge = r.Phase == ExtractPhase.Charge;
+                bool charge = r.Charging;
                 extractFill.transform.parent.gameObject.SetActive(charge);
                 bool paused = ExtractHud.Paused(r);
                 if (charge)
@@ -970,7 +970,7 @@ namespace Hardlight.Runtime
     // What the HUD says about the extraction point (GDD-D101) and the still combo (GDD-D97). Pure: reads the raid, the tests call it directly.
     public static class ExtractHud
     {
-        public const string HoldText = "HOLD E · ACTIVATE UPLINK", HoldPrompt = "HOLD E", LockedPrompt = "LOCKED IN", PausedText = "PAUSED · NOBODY IN THE ZONE", StillText = "STILL · DRAINS x2";
+        public const string HoldText = "HOLD E · ACTIVATE UPLINK", HoldPrompt = "HOLD E", LockedPrompt = "LOCKED IN", PausedText = "PAUSED · NOBODY IN THE ZONE", ChargedText = "CHARGED · KILL THE BOSS", StillText = "STILL · DRAINS x2";
 
         public static int Living(Raid r) { int n = 0; foreach (var q in r.Mechs) if (!q.Dead) n++; return n; }
 
@@ -984,7 +984,7 @@ namespace Hardlight.Runtime
         /// how many live, whether this mech is in it or dead. Same key, same strings, so the HUD builds them only when it changes.
         public static long Key(Raid r, Mech m)
         {
-            bool approach = r.Phase == ExtractPhase.Approach, charge = r.Phase == ExtractPhase.Charge;
+            bool approach = r.Phase == ExtractPhase.Approach, charge = r.Charging;
             long k = (long)r.Phase;
             k = k * 2 + (m.Dead ? 1 : 0);
             k = k * 2 + (r.InZone(m) ? 1 : 0);
@@ -999,7 +999,7 @@ namespace Hardlight.Runtime
         /// The charge as a whole percent, rounded down so 100 shows only when it is full.
         public static int Percent(float charge) => Mathf.Clamp(Mathf.FloorToInt(charge * 100f + 1e-3f), 0, 100);
 
-        public static bool Paused(Raid r) => r.Phase == ExtractPhase.Charge && r.InsideCount() == 0;
+        public static bool Paused(Raid r) => r.Charging && !r.ChargedHold && r.InsideCount() == 0;
 
         /// The strip: the distance to the uplink terminal while it waits, HOLD E · ACTIVATE UPLINK in its reach (GDD-D103), the charge while it runs;
         /// null when it has nothing to say.
@@ -1008,8 +1008,10 @@ namespace Hardlight.Runtime
             switch (r.Phase)
             {
                 case ExtractPhase.Approach: return !m.Dead && r.InReach(m) ? HoldText : $"UPLINK · {WholeMetres(r, m)} m";
+                case ExtractPhase.Boss:
                 case ExtractPhase.Charge:
                     {
+                        if (r.ChargedHold) return ChargedText;   // GDD-D112: full, but the boss lives
                         int inside = r.InsideCount();
                         return inside == 0 ? PausedText : $"CHARGING {Percent(r.Charge)}% · {inside}/{Living(r)} IN ZONE";
                     }
@@ -1020,7 +1022,7 @@ namespace Hardlight.Runtime
         /// The sub line during the charge when only some living mechs are inside: who is out and how fast it fills (it is slower, not broken).
         public static string Sub(Raid r, Mech m)
         {
-            if (r.Phase != ExtractPhase.Charge) return null;
+            if (!r.Charging || r.ChargedHold) return null;
             int living = Living(r), inside = r.InsideCount();
             if (inside == 0 || inside >= living) return null;
             string speed = inside * 2 == living ? "HALF SPEED" : $"{Mathf.RoundToInt(100f * inside / living)}% SPEED";
@@ -1039,7 +1041,7 @@ namespace Hardlight.Runtime
             m.ActivateT <= 0 ? 0f : Mathf.Clamp01((m.ActivateT + renderSeconds) / Mathf.Max(0.01f, rules.ActivateHold));
 
         /// The edge arrow points at the terminal while it waits (until the mech is in its reach), and back to the zone during the charge for a mech outside.
-        public static bool ArrowShown(Raid r, Mech m) => !m.Dead && (r.Phase == ExtractPhase.Approach ? !r.InReach(m) : r.Phase == ExtractPhase.Charge && !r.InZone(m));
+        public static bool ArrowShown(Raid r, Mech m) => !m.Dead && (r.Phase == ExtractPhase.Approach ? !r.InReach(m) : r.Charging && !r.InZone(m));
 
         /// What is left of the combo timer, 1 full to 0 gone; between ticks the render time runs at the still rate when the mech stands still.
         public static float ComboFill(Mech m, RulesProfile rules, float renderSeconds)

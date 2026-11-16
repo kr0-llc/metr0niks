@@ -58,7 +58,7 @@ namespace Metr0niks.Core
         public float ApproachGrace = 10f, ApproachEvery = 12f;
         public int ApproachCap = 2;                             // living approach-trickle enemies at most
         public float ActivateHold = 2f;                         // seconds of Use held inside the zone to start wave 5
-        public float ChargeTime = 60f;                          // seconds to 100% with every living mech inside (the inside share otherwise)
+        public float ChargeTime = 90f;                          // seconds to 100% with every living mech inside (the inside share otherwise); GDD-D112: from the activation, alongside the boss
         public float TrickleEvery = 8f, TrickleStepEvery = 20f, TrickleWalkerAt = 30f;   // charge trickle: a drop every 8 s (6 until GDD-D102), one more a drop every 20 s, a walker joins from 30 s
         public int TrickleCap = 4;                              // living charge-trickle enemies at most (6 until GDD-D102)
         public float TrickleScrap = 0.5f;                       // a trickle kill pays half (a ScrapPayout multiplier, rounded once)

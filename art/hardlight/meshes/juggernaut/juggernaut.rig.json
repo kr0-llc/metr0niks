@@ -340,5 +340,38 @@
    "cup_r": 0.061,
    "ball_r": 0.05
   }
+ },
+ "shin-short": {
+  "_how": "M1 (2026-11-16, tech-artist gorilla-read review, 0 CU): juggernaut-shin-short.glb is the r9 shin with the shank (y -0.20 to 0.19) squashed to 0.70; foot unchanged, knee ball moved rigidly. Same assembly as shin (scale 0.945, ball_at, rotation): only the ball centre changes. fit/m1_m2_split.py makes it. Reversible: juggernaut-shin.glb is untouched.",
+  "joints": {
+   "ball": {
+    "center": [
+     0.0736,
+     0.1306,
+     -0.1663
+    ],
+    "r": 0.0532
+   },
+   "sole_y": -0.3
+  },
+  "length_torso_units": 0.407,
+  "tris": 6197
+ },
+ "head": {
+  "_how": "M2 (2026-11-16, 0 CU): the head cut from juggernaut-torso.glb as a 9th part (juggernaut-head.glb), the rest in juggernaut-torso-headless.glb; both openings capped dark, the collar ring hides the cut. Same frame as the torso (torso units, no extra scale or rotation): mount the head as a child of the torso with its pivot at joints.neck.center and counter-pitch it about +X by about 0.6 x lean, at most 30 degrees, so the gaze stays level. Use EITHER juggernaut-torso.glb alone (old, head baked in) OR torso-headless + head, never both. fit/m1_m2_split.py makes them.",
+  "joints": {
+   "neck": {
+    "center": [
+     -0.008,
+     0.31,
+     0.042
+    ]
+   }
+  },
+  "tris": 2205,
+  "torso_headless_tris": 13045,
+  "counter_pitch_per_lean": 0.6,
+  "open": "Critic 2026-11-16: inner-collar shells under 60 tris now stay with the torso (no flaps on the head). Cap the counter-pitch at 30 degrees: past that the head leaves the collar. Spot-check the torso neck band in the Editor.",
+  "counter_pitch_max_deg": 30
  }
 }
