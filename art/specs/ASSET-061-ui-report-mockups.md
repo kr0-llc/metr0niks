@@ -2,7 +2,7 @@
 id: ASSET-061
 name: "Hardlight raid report: mockups"
 category: ui
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.crew]
 target: ui
@@ -12,7 +12,7 @@ tool: hand
 model: ""
 credit_budget: 0
 reference_images: []
-canon: []
+canon: [art/ui/canon/report-receipt-v1.jpg, art/ui/canon/report-destroyed-v1.jpg]
 tags: [hardlight, ui, mockup, report, redesign-r2]
 canon_tags: []
 updated: 2026-11-16
@@ -80,3 +80,5 @@ r3 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r4.md): all 
 2026-11-15 (Review Desk, sub-20261115232120-854): **fix**, note: "give more versions of this. in multiplayer it should work too.  code should be save code. can just hide it and make it a clickable button. keep this screen simple. ". Answered by run r2.
 
 2026-11-16 (Review Desk, sub-20261116014841-427): **fix**, note: "I like concept of the receipt and these simple ones. ". Starred: ASSET-061-r2-c-destroyed.jpg, ASSET-061-r2-a-simple.jpg. Answered by run r3.
+
+2026-11-16 (Review Desk, sub-20261116031348-610): **keep**; starred r3 a-receipt and r2 c-destroyed, moved to `art/ui/canon/report-receipt-v1.jpg` and `report-destroyed-v1.jpg`.
