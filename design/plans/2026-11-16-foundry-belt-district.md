@@ -10,7 +10,7 @@ The State's armour foundry: a belt of furnace halls, slag yards and cooling towe
 | --- | --- |
 | Op | 2, unlocked by First Light (op 1); with the Night Bazaar (op 3) it unlocks op 4 |
 | Alert | 2 (enemy counts, health, damage and scrap as the GDD's level 2) |
-| Route | **Convoy → Safehouse → Strike → Safehouse → Uplink raid** (about 28 minutes; the second rest stop is a checkpoint before the boss) |
+| Route | **Convoy → Safehouse → Strike → Safehouse → Uplink raid** (about 40 minutes with the 17 minute Convoy of [GDD-D132](../../decisions/gdd-decisions.md), proposed; the second rest stop is a checkpoint before the boss) |
 | Signature rule | **Furnace draft** (Strike and uplink raid only; the Convoy runs at normal heat): the heavy weapon charges 15% faster, but heat drains 30% slower. A heat-management district: the buff arrives with the pressure |
 | Hazard props | Slag vats on iron galleries, ladle cranes, chimney stacks, cooling towers; slag pools |
 | New for the player | The first Convoy (a real test), the first Strike, steam and heat as constraints, and a boss that is a team of snipers |
@@ -24,12 +24,12 @@ One district of about 600 × 480 m (the proposed size for every district), built
 | Zone | Where (west to east, north to south) | What is there | Used by |
 | --- | --- | --- | --- |
 | **Scrap yard** | South-west corner | Stacked containers, loading cranes, the freight spur; the Krew's way in | Insertion (uplink raid), Convoy depot |
-| **Slag run** | The long south street | An open street; the iron gallery on three legs with its slag vats spans the junction where the run meets the main avenue | Convoy route and gate 2, uplink band 2, Strike site 1 |
-| **Furnace canyons** | Centre | Seven halls of 3 to 7 m along 3 to 4 m canyons; the tallest roofs; narrow, vertical | Uplink bands 3 and 4, Convoy checkpoint 2, snipers |
-| **Smelter yard** | North-west | A walled yard round the old smelter and its chimney stack | Strike site 2 |
-| **Cooling towers** | North-centre | Four round towers and a pipe farm; steam | Strike site 3 |
-| **Quay** | East edge | A rail loading quay and the slag barge dock | Convoy dock, Strike pickup |
-| **Control spire** | North-east | The foundry's control tower with the uplink node on top; a clear slag yard at its foot | Uplink terminal, boss arena, band 5 |
+| **Slag run** | The long south street | An open street; the iron gallery on three legs with its slag vats spans the junction where the run meets the main avenue | Convoy act 1 (weigh-gate, furnace gate, rail crossing), uplink band 2, Strike site 1 |
+| **Furnace canyons** | Centre | Seven halls of 3 to 7 m along 3 to 4 m canyons; the tallest roofs; narrow, vertical | Uplink bands 3 and 4, Convoy canyon run and branch, snipers |
+| **Smelter yard** | North-west | A walled yard round the old smelter and its chimney stack | Strike site 2; Convoy branch B passes its wall |
+| **Cooling towers** | North-centre | Four round towers and a pipe farm; steam | Strike site 3; Convoy plate store and refuel on the north street |
+| **Quay** | East edge | A rail loading quay and the slag barge dock | Convoy quay gate and dock, Strike pickup |
+| **Control spire** | North-east | The foundry's control tower with the uplink node on top; a clear slag yard at its foot | Uplink terminal, boss arena, band 5; Convoy slag spill on the quay road at its west foot |
 
 **Streets and flow.** A main avenue runs west to east through the canyons; a rail spur and the slag run run along the south. Every zone connects by street and by roof, and a broken chunk can reroute enemies, as everywhere. See the top-down schematic (ASSET-067, https://claude.ai/artifact/1TAheEdgqSRsNqRBadRR5y). The generator keeps the usual checks (a walk from insertion to the uplink, streets wide enough for two mechs, clear floor under the whole 45 m zone) and adds ones for the mission sites (section 4).
 
@@ -44,11 +44,47 @@ One district of about 600 × 480 m (the proposed size for every district), built
 
 ### Convoy (op 2, raid 1): "Get the plate out"
 
-A Krew truck loaded with stolen armour plate has to reach the quay. Route (about 450 m): **depot** at the scrap yard gate → along the slag run → **checkpoint 1: the weigh-gate** (a State scale house, small garrison) → along the run to **checkpoint 2: the furnace gate** (under the gallery where the run meets the avenue: a garrison on the flanks; no roof snipers on this first Convoy) → up the avenue through the canyons → **checkpoint 3: the rail crossing** (a barricade across the spur; a freight train blocks it until the gate control is held) → **checkpoint 4: the quay gate** → the **dock**. The truck moves only while a mech is within 20 m (GDD-D129).
+A Krew truck has to cross the whole foundry: out of the scrap yard empty, loaded with stolen armour plate at the plate store halfway, and out by barge from the quay. kr0, 2026-11-16: "The convoy mission should be relatively long and interesting like overwatch escort mission. We're expecting like at least 15-20 minutes with different stops etc." This is [GDD-D132](../../decisions/gdd-decisions.md) (Proposed: kr0 asked for the length; the stops, the route and every number are the architect's), which replaces the 450 m, 6 to 8 minute Convoy of [GDD-D129](../../decisions/gdd-decisions.md).
 
-- **It is a real test** (kr0, 2026-11-16: "let convoy be a real test"): the stay-near rule (the truck's lamp is cyan while it moves and amber while held; a ground ring shows the 20 m), the gate hold and the ambushes are the whole raid, and they are not softened. Each gate holds a **full wave-1-sized garrison** at alert 2 plus a **roof sniper** at checkpoint 2, one **Bulwark** from checkpoint 2, and each segment has two ambushes. The fairness stays: a death mid-Convoy resumes at the last gate, the truck can be repaired at a gate, and the rules are always visible. Normal heat rules: the Furnace draft starts in the Strike. The first-play risk (too much at once after First Light) is accepted by kr0; the first sweep decides whether to relax anything.
-- **Set pieces:** the **train** at checkpoint 3 is the one hard beat: it cannot be passed or shot, so the gate control is held for 3 s while a wave rolls in. At checkpoint 2 a **ladle crane** swings containers over the lane: shoot the hook to drop one on the garrison. (The gallery collapse belongs to the Strike only.) A death mid-Convoy resumes at the last gate, so a failed truck costs minutes, not the raid.
-- **Reward:** normal scrap plus the delivery bonus; the truck's plate is why the Krew wants it.
+**Kept from D129:** the truck moves at 3 m/s only while a living mech is within 20 m (its lamp is cyan while it moves and amber while held; a ground ring shows the 20 m), never rolls back, has armour (600 x the alert scale), enemies prefer it, and collapses, slag and mechs never hurt it. Ambush drops pause while it is stopped. A mech's death resumes at the last checkpoint. Normal heat rules: the Furnace draft starts in the Strike.
+
+**The route** (about **1,300 m** on the short branch, about 1,430 m on the long one, against 450 m before): a serpentine that crosses the district three times, west to east along the **slag run**, east to west along the **avenue through the furnace canyons**, west to east along the **north street** under the cooling towers, then down the **quay road** past the control spire's foot to the **quay**. It shares streets with the Strike (site 1 is the gallery on the run) and the uplink raid (bands 2 to 4, the slag yard's west edge): only one raid plays at a time, and each raid draws its own layout. The city-planner redraws [city planning](../city-planning.md) section 12's route to this.
+
+**Three acts.** Act 1, **the run** (stops 0 to 3): drones and walkers; a drop every 40 s. Act 2, **the canyons** (stops 4 to 7): the first **Bulwark**, **roof snipers** on the hall roofs and tick packs join; a drop every 35 s. Act 3, **the quay** (stops 8 to 10): everything, and the alert's **Elite** at the last load; a drop every 30 s. Every cleared stop gives a **15 s lull** with no drops, and two stops are rests (the load-out and the refuel), so the raid breathes between fights.
+
+| # | Phase | Where (section 12 coordinates, approximate) | What happens | Good team | Player moment |
+| --- | --- | --- | --- | --- | --- |
+| 0 | **Load-out** (rest) | Depot, scrap yard (88, 66) | No enemies. Dz33's briefing, the route on Netsight with every stop marked. The truck starts when a pilot holds E 2 s at the cab, or after 45 s | 0:45 | "We know the road" |
+| 1 | **Weigh-gate: take the plaza** (contested capture) | Slag run, x 150 (50 m out) | The State holds the scale house: a full wave-1 garrison. The truck rolls to the plaza edge and waits until a mech has stood **15 s** in the 12 m capture ring with no enemy in it (an enemy in the ring freezes it; it never drains). Then the barrier lifts | 1:35 | "Push in, plant the flag, wave the truck through" |
+| 2 | **Furnace gate under the gallery** | Slag run, x 150 to 330; the gate at x 200 under the gallery | A light garrison at the gate (hold E **3 s**), two flank ambushes on the run. The **ladle crane** swings containers over the lane: shoot the hook to drop one on the ambush as a collapse. The gallery itself stays up (its collapse is the Strike's) | 1:30 | "The crane did the work" |
+| 3 | **Rail crossing** (held control) | Where the run meets the spur, x 350 | A freight train stands across the lane and cannot be passed or shot. The **signal box** is across the tracks, about 35 m from the parked truck: hold its 8 m ring for **30 s** (an enemy in the ring pauses it) while two half-waves come down the spur from both ends. The train is shunted away (8 s) and the barrier lifts | 1:30 | "One of us holds the box, one holds the truck" |
+| 4 | **Canyon run** (ambush) | East along the run to the spine (x 416), north 50 m, then west along the avenue through the canyons to x 200 | Act 2 begins. Walkers drop off the hall roofs in a pincer, the first **Bulwark** stands in the avenue ahead, a roof sniper paints the truck from the halls. The truck keeps moving if someone stays with it | 2:10 | "The canyon closed on us and we kept it rolling" |
+| 5 | **The branch** (team choice) | Avenue at x 200 | The truck stops at a fork; Netsight shows both lanes and their threat; standing 2 s in a lane's entry ring picks it. **A, the canyon street** (about 190 m north between the halls, 24 m wide): short, a heavy ambush with tick packs and a roof sniper on both sides. **B, the west road** (about 330 m: on west past the smelter yard wall, north, then back east on the north street): open sightlines, lighter drops, a **supply pod** halfway | A 1:50, B 2:20 | "We chose the fight" or "we chose the long way and it paid a pod" |
+| 6 | **Plate store** (loading hold) | North street, x 260, a hall's loading bay on the south side, the cooling towers across the street | The truck stands **75 s** under a gantry crane while the plate is loaded (the bar fills only while a mech is within 20 m). Three waves come from the pipe farm, the towers and the roofs. Steam jets across the street hide a mech, never the truck | 1:35 | "We held the truck still under fire and it came out heavy" |
+| 7 | **Refuel at Spooky J's cache** (rest) | North street at the east lane, x 384 | **40 s**, no drops. A **repair pod** lands; the truck regains **30%** of its armour. A Dz33 line: the last stretch is hot | 1:20 | "Breathe, patch up, look at the quay" |
+| 8 | **Slag spill** (clear the lane) | Quay road, x 440, z about 230, below the control spire's west yard | Act 3 begins. A ladle on the spire's yard tips and a slag spill crusts across the lane (about 24 m). Break the **three quench valves** on the pipe along the road (spread over about 40 m); the lane crusts and clears 8 s after the last. Drops land from the spire side. The spill never hurts the truck | 1:30 | "Shoot the valves, watch it steam and harden" |
+| 9 | **Quay gate** | Quay road meets the rail band, x 480, z 160 | A full garrison with a Bulwark; hold E **3 s** | 1:30 | "Last door" |
+| 10 | **Dock defence** (overtime) | Dock, x 552, z 104 | The truck unloads onto the barge for **90 s**. The bar fills only while a mech is within 20 m and pauses while an enemy is within **10 m** of the truck. At **80%**, **LAST LOAD**: the final surge (wave-3 sized, with the alert's Elite) and a drop every 20 s until the bar is full. Then the extraction point lights beside the dock | 2:15 | "Overtime, every enemy on the truck, and we hold" |
+| | **Total** | about 1,300 m (A) | | **17:30** (B 18:00) | |
+
+**Timing budget (good team of two, branch A).** Driving 1,286 m at 3 m/s is 7:09; the truck held about 10% of its moving time adds about 0:45; the stops (load-out 45 s, capture 75 s, gate 25 s, signal box 75 s, branch fight 45 s, loading 75 s, refuel 40 s, spill 45 s, quay gate 50 s, dock 105 s) add about 9:40. A sharp team that never loses the truck finishes in about 15 minutes; a team that keeps getting pulled off it, or resumes once, takes 20 or more.
+
+**Route strip** (minutes are cumulative for a good team on branch A):
+
+```
+ ACT 1: THE RUN                         ACT 2: THE CANYONS                                  ACT 3: THE QUAY
+ 0:00      0:45      2:20     3:50     5:20        7:30     9:20       10:55     12:15      13:45     15:15    17:30
+ [DEPOT]---[WEIGH]---[FURN]---[RAIL]---canyon run--[FORK]---A canyon---[PLATE]---[REFUEL]---[SPILL]---[QUAY]---[DOCK]=>extract
+  rest     capture   gate+    signal   ambush,      choose  \--B west--/ load 75s  rest 40s   valves    gate     unload 90s
+  45s      15s ring  crane    box 30s  Bulwark,     2s ring   road +0:30                                         LAST LOAD 80%
+  SW yard  run x150  run x200 run x350 sniper       av. x200            north st  north st   quay rd   quay     dock
+ |-- 50m --|- 200m (incl. gate) -|- 332m -----------|- 190m (B 330m) -|-60m-|-120m-|- 135m --|- 110m -|- 90m -|
+```
+
+- **It is a real test** (kr0, 2026-11-16: "let convoy be a real test"): garrisons are full wave-1-sized at alert 2, the stay-near rule is never softened, and each leg carries its set ambushes. The fairness: every cleared stop is a **checkpoint** (a death resumes there) and repairs the truck 10%; the refuel repairs 30%; if the **truck is destroyed** the raid resumes at the last checkpoint with the armour it had there, at most **2 times** a raid, and only the third loss loses the raid. A 17 minute raid cannot hang on one mistake.
+- **Co-op roles.** An **anchor** keeps the ring and soaks for the truck (enemies prefer it; a Breaker's Ram clears walkers out of the lane), and a **point** runs ahead to capture, hold the controls and kill the roof snipers (a Longshot's Scope). Every stop puts its control 30 to 45 m from the parked truck (the capture ring, the gate controls, the signal box, the valves), so a pair splits and has to talk; a solo pilot does both in turn, since the truck is parked at a stop anyway.
+- **Readability.** Each stop has its own signal: the capture ring fills cyan and freezes red when contested; gates are red while locked and cyan when open; the signal box ring shows a 30 s dial; the plate store shows a loading bar over the truck; the valves glow white until broken; the dock bar turns pink at the last load. The route ahead is drawn on the ground in faint cyan and on Netsight, with the next stop's icon.
+- **Reward:** normal scrap (a long raid with many kills), plus the delivery bonus of **80 x the alert scale** (was 40); the plate is why the Krew wants it.
 
 ### Strike (op 2, raid 3): "Three charges"
 
@@ -87,8 +123,8 @@ Follows [the art bible](../../art/bible.md) and the ink look; this district's ow
 
 ## 6. What has to exist (for the planning, not decided here)
 
-- **Generator:** a Foundry profile (building kinds and heights above, the three levels, a larger grid); the mission-site placement (three Strike sites, the Convoy route graph with four gates, the pickup and the dock); checks that each site is reachable by street and by roof and that the Convoy route is wide enough for a truck and two mechs; nav bake for a larger grid. *(Technical decisions go to the TDD.)*
-- **Sim:** the Convoy truck, the gates and holds, the Strike charges, garrisons and alert and response (GDD-D129); slag pools and the slag-vat prop; the guarded-site AI (patrol, alert, call a response).
+- **Generator:** a Foundry profile (building kinds and heights above, the three levels, a larger grid); the mission-site placement (three Strike sites, the Convoy route of about 1,300 m with its two-lane branch, eight stop plazas, the depot and the dock, [GDD-D132](../../decisions/gdd-decisions.md); the pickup); checks that each site is reachable by street and by roof and that the Convoy route is wide enough for a truck and two mechs; nav bake for a larger grid. *(Technical decisions go to the TDD.)*
+- **Sim:** the Convoy truck, its stop kinds (capture, gate, held control, branch, loading hold, refuel, spill, dock with the last load), acts and checkpoints, the Strike charges, garrisons and alert and response (GDD-D129); slag pools and the slag-vat prop; the guarded-site AI (patrol, alert, call a response).
 - **Art:** concept sheets for the foundry exterior, the canyon, the gallery with its vats, the control spire and uplink tower, the truck, the gate frames and the charge prop (art-director, then critic); building meshes for the new kinds (tech-artist); the day and night palettes for this district.
 - **Lore:** who owns the foundry (see below), a briefing line from Dz33 and Spooky J, and the uplink node's entry (`place.extraction-point`) reused.
 
@@ -96,10 +132,10 @@ Follows [the art bible](../../art/bible.md) and the ink look; this district's ow
 
 | Raid | Length | What a good player feels |
 | --- | --- | --- |
-| Convoy | 6 to 8 min | "I kept the truck alive by staying close and using the gallery" |
+| Convoy | 15 to 20 min, about 17:30 for a good team of two on branch A (18:00 on B); a sharp team about 15; at most 2 truck resumes ([GDD-D132](../../decisions/gdd-decisions.md), proposed) | "Every stop asked something new, we split and rejoined round the truck, and the last load at the dock was overtime" |
 | Strike | 6 to 8 min | "I planned the order and the quiet ones paid off" |
 | Uplink raid | 8 to 10 min | "The slag made the boss fight move" |
-| Whole op | about 25 min with the rest stop | Scrap income 150 to 250 per pilot (the spec's economy) |
+| Whole op | about 40 min with the two rest stops | Scrap income about 220 to 350 per pilot (the spec's 150 to 250 plus the longer Convoy's kills and its 80 delivery; the economy needs a look once built) |
 
 ## 8. Game-feel review (2026-11-16)
 
@@ -116,5 +152,6 @@ Follows [the art bible](../../art/bible.md) and the ink look; this district's ow
 ## 10. Still open
 
 - **Heat rule:** "the heavy charges 15% faster, heat drains 30% slower" starts in the Strike and the uplink raid; it needs a sweep once built.
-- **Names:** weigh-gate, furnace gate, rail crossing, quay gate, ladle gantry, smelter yard, cooling towers, control spire are working names.
+- **Names:** weigh-gate, furnace gate, rail crossing, quay gate, ladle gantry, smelter yard, cooling towers, control spire are working names; so are the Convoy's plate store, signal box, quay road and Spooky J's cache.
+- **The 15 to 20 minute Convoy** ([GDD-D132](../../decisions/gdd-decisions.md), proposed): kr0's questions are in the [build plan](2026-11-16-foundry-belt-build-plan.md) section 16 (13 to 18).
 - **Sniper team numbers** (three snipers, two thirds health, fire in turn, 8 m apart) are Claude's, taken from the old sniper pair; they need a sweep.

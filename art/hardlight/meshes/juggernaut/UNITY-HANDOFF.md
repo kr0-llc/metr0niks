@@ -113,5 +113,5 @@ Files sit beside r11; nothing is overwritten. Preview: `juggernaut-r12-preview.j
   - Deploy: slide each plate by `deployed_slide_forearm`, then rotate it by `deployed_angle_deg` (-74 to -106) about +Z. The plates form one overlapping wall that covers the chest core when the forearm is raised across the chest with its band forward.
   - Glow: each plate material carries an `emissiveTexture` mask with `emissiveFactor` 0. Raise the factor toward State red on a ricochet, and the ricochet spray comes from the wall's face.
   - The polish thread owns the deploy animation, the clipping fix and the ricochet logic.
-- **kr0, 2026-11-16:** keep the State eye stencil. **Open for kr0:** the pad still reads as a separate dome (critic). The striped side plates differ from canon's plain red slabs.
+- **kr0, 2026-11-16:** keep the State eye stencil. **kr0 kept the r12 pad as it is.** The striped side plates differ from canon's plain red slabs.
 - **kr0, 2026-11-16: "lets keep it r12 for now."** Import `assembly_r12` and the r12 parts (not r9, r10 or r11) and the shield.

@@ -105,9 +105,10 @@ namespace Hardlight.Runtime.Feel
             if (repick)
             {
                 if (goneOf != d) { goneOf = d; goneFn = d.IsGone; }
-                int n = SelectNearest(d.Items, goneFn, cam.position, picked, pickedD, cam.forward);
+                var cands = d.SpillItems.Count > 0 ? d.SpillItems : d.Items;   // the signs plus the lit board faces (plaza screen, ad tower), inside the same 12
+                int n = SelectNearest(cands, goneFn, cam.position, picked, pickedD, cam.forward);
                 fade.Retarget(picked, Mathf.Min(n, cap));
-                fadeItems = d.Items;
+                fadeItems = cands;
             }
             if (fadeItems == null) return;
             int moved = fade.Step(dt);

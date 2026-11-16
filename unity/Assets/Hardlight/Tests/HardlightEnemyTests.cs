@@ -439,7 +439,7 @@ namespace Hardlight.Tests
         static Enemy BossAt(Raid r, out Mech m, float dist = 30f)
         {
             m = Plaza(r); Raid.Forward(m.Aim, out float fx, out float fz);
-            var b = Put(r, EnemyKind.Boss, m.X + fx * dist, m.Z + fz * dist); b.Phase = 1; b.Aux = 999; b.Swarm = 999; b.BlockCd = 999;   // no shield block (GDD-D105) unless a test asks
+            var b = Put(r, EnemyKind.Boss, m.X + fx * dist, m.Z + fz * dist); b.Phase = 1; b.Aux = 999; b.Swarm = 999; b.BlockCd = 999; b.SmashCd = 999;   // no shield block (GDD-D105) and no ground smash (GDD-D119) unless a test asks
             return b;
         }
 

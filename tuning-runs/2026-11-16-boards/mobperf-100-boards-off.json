@@ -1,0 +1,18 @@
+{
+ "name": "mobperf-100-boards-off",
+ "note": "Mob perf: 100 enemies (40% walker 30% drone 20% tick 10% sniper) + 2 bulwark, level 3, seed 4242, god on. Boards slice: `look boards off` first (props stay on).",
+ "level": 3,
+ "seed": "4242",
+ "flags": {
+  "god": true
+ },
+ "commands": [
+  "look boards off",
+  "spawn walker 40 ahead 20",
+  "spawn drone 30 ahead 28",
+  "spawn tick 20 ahead 36",
+  "spawn sniper 10 ahead 44",
+  "spawn bulwark ahead 52",
+  "spawn bulwark ahead 60"
+ ]
+}
