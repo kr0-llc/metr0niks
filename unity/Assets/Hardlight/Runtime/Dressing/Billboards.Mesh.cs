@@ -23,7 +23,7 @@ namespace Hardlight.Runtime.Dressing
         readonly MeshB bState = new MeshB(), bCommerce = new MeshB(), bStateLit = new MeshB(), bCommerceLit = new MeshB();
         static readonly Color Gunmetal = BoardPalette.Hex("3a3c58"), FrameDark = BoardPalette.Hex("24233a"), CommerceInk = BoardPalette.Hex("1d1b2c");
         /// The floodlight on a lit board face at full night (flat _EmissionColor until HlInkLit takes its _BaseGlow line; every channel at most 1).
-        public static readonly Color Flood = new Color(0.85f, 0.8f, 0.72f, 1f);
+        public static readonly Color Flood = new Color(0.4f, 0.38f, 0.34f, 1f);   // added flat on the face: more washes the picture out (captures 2026-11-16)
         static readonly Color SpillWarm = BoardPalette.Hex("fff0d0");
 
         void PlaceBoards(District d, int seed)
@@ -130,9 +130,9 @@ namespace Hardlight.Runtime.Dressing
                     Framed(frame, b, n, rot, mid, total);
                     for (int s = -1; s <= 1; s += 2)
                     {
-                        var c = b.Pos + t * s * (b.W * 0.5f + 1f + Billboards.BannerW * 0.5f) + Vector3.up * (Billboards.BannerH * 0.5f - b.H * 0.5f - 0.5f) - n * 0.15f;
-                        frame.Box(c, rot, new Vector3(Billboards.BannerW, Billboards.BannerH, 0.3f), BuildingKinds.StateRed);
-                        frame.Box(c + n * 0.05f + Vector3.up * (Billboards.BannerH * 0.2f), rot, new Vector3(Billboards.BannerW * 0.62f, Billboards.BannerW * 0.62f, 0.3f), BuildingKinds.StateCream);   // the emblem field (a glyph block)
+                        var c = b.Pos + t * s * (b.W * 0.5f + 1f + Billboards.BannerW * 0.5f) + Vector3.up * (Billboards.BannerH * 0.5f - b.H * 0.5f - 0.5f) - n * (b.Out * 0.5f);
+                        frame.Box(c, rot, new Vector3(Billboards.BannerW, Billboards.BannerH, b.Out), BuildingKinds.StateRed);
+                        frame.Box(c + n * (b.Out * 0.5f) + Vector3.up * (Billboards.BannerH * 0.2f), rot, new Vector3(Billboards.BannerW * 0.62f, Billboards.BannerW * 0.62f, 0.1f), BuildingKinds.StateCream);   // the emblem field (a glyph block)
                     }
                     break;
                 case BoardKind.Rooftop:

@@ -417,7 +417,7 @@ namespace Hardlight.Tests
                 Assert.AreEqual(0f, day.r + day.g + day.b, "no glow by day");
                 dr.SetSignLevel(HlDayNight.SignGlow(1f), HlDayNight.Signs(1f));
                 var e = dr.BoardMaterial(Faction.Commerce, true).GetColor("_EmissionColor");
-                Assert.Greater(Mathf.Max(e.r, e.g, e.b), 0.5f); Assert.LessOrEqual(Mathf.Max(e.r, e.g, e.b), Billboards.MaxEmission);
+                Assert.Greater(Mathf.Max(e.r, e.g, e.b), 0.2f); Assert.LessOrEqual(Mathf.Max(e.r, e.g, e.b), Billboards.MaxEmission);
                 foreach (var f in new[] { Faction.State, Faction.Commerce }) { var p = dr.BoardMaterial(f, false).GetColor("_EmissionColor"); Assert.AreEqual(0f, p.r + p.g + p.b, "posters never glow"); }
             }
             finally { Object.DestroyImmediate(go); }

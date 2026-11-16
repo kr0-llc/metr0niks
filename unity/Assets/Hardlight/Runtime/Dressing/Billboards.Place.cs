@@ -314,6 +314,8 @@ namespace Hardlight.Runtime.Dressing
 
         // ---- the plaza screen: exactly one, 16 x 9 m on the vault's face over the plaza, two 4 x 14 m red banners either side
 
+        /// Framed boards (wall, screen, tower) stand this far off the wall, clear of the facades' 1 m ink bands and cornices.
+        public const float StandOff = 1.2f;
         public const float ScreenW = 16f, ScreenH = 9f, BannerW = 4f, BannerH = 14f;
 
         static void PlazaScreen(Ctx c)
@@ -369,8 +371,8 @@ namespace Hardlight.Runtime.Dressing
         {
             float bottom = k.Y + 12f;
             var n = Outward(k.Dir);
-            var pos = FaceAt(k) + n * 0.3f + Vector3.up * (bottom - k.Y + ScreenH * 0.5f);
-            var b = Make(BoardKind.PlazaScreen, Faction.State, cut, k, pos, ScreenW, ScreenH, 0f, 0.5f);
+            var pos = FaceAt(k) + n * StandOff + Vector3.up * (bottom - k.Y + ScreenH * 0.5f);
+            var b = Make(BoardKind.PlazaScreen, Faction.State, cut, k, pos, ScreenW, ScreenH, 0f, StandOff + 0.15f);
             b.Lit = true; b.Chunk = ChunkAt(c, k.X, Mathf.FloorToInt(pos.y), k.Z);
             // the banners widen the board's box
             var t = Tangent(k.Dir); float reach = ScreenW * 0.5f + 1f + BannerW;
@@ -398,8 +400,8 @@ namespace Hardlight.Runtime.Dressing
                 {
                     float bottom = k.Y + TowerBottom + i * (TowerH + TowerGap);
                     if (!WallBehind(c, k, a - TowerW * 0.5f, a + TowerW * 0.5f, bottom, bottom + TowerH) || NearSigns(c, k.Dir, Plane(k.Dir, FaceAt(k)), a - TowerW * 0.5f, a + TowerW * 0.5f, bottom, bottom + TowerH, 0.5f, false)) break;
-                    var pos = FaceAt(k) + Outward(k.Dir) * 0.3f + Vector3.up * (bottom - k.Y + TowerH * 0.5f);
-                    var b = Make(BoardKind.AdTower, Faction.Commerce, PickCut(Faction.Commerce, k.H >> (i * 5)), k, pos, TowerW, TowerH, 0f, 0.45f);
+                    var pos = FaceAt(k) + Outward(k.Dir) * StandOff + Vector3.up * (bottom - k.Y + TowerH * 0.5f);
+                    var b = Make(BoardKind.AdTower, Faction.Commerce, PickCut(Faction.Commerce, k.H >> (i * 5)), k, pos, TowerW, TowerH, 0f, StandOff + 0.15f);
                     b.Lit = true; b.Group = i; b.Chunk = ChunkAt(c, k.X, Mathf.FloorToInt(pos.y), k.Z);
                     if (NearKeepOut(c, b) || ConflictsAny(c, FaceOf(b))) break;
                     made.Add(b);
@@ -440,8 +442,8 @@ namespace Hardlight.Runtime.Dressing
             if (!OpenBelow(c, k, a - w * 0.5f, a + w * 0.5f, bottom - 0.4f)) return false;
             if (NearSigns(c, k.Dir, Plane(k.Dir, FaceAt(k)), a - w * 0.5f, a + w * 0.5f, bottom, bottom + slot + h, 0.6f, false)) return false;
             if (OverBoards(c, k.Dir, Plane(k.Dir, FaceAt(k)), a - w * 0.5f, a + w * 0.5f, bottom, bottom + slot + h)) return false;
-            var pos = FaceAt(k) + Outward(k.Dir) * 0.3f + Vector3.up * (bottom - k.Y + slot + h * 0.5f);
-            b = Make(BoardKind.Wall, f, cut, k, pos, w, h, slot, 0.45f);
+            var pos = FaceAt(k) + Outward(k.Dir) * StandOff + Vector3.up * (bottom - k.Y + slot + h * 0.5f);
+            b = Make(BoardKind.Wall, f, cut, k, pos, w, h, slot, StandOff + 0.15f);
             Bound(ref b, 0.35f);
             b.Chunk = ChunkAt(c, k.X, Mathf.FloorToInt(pos.y), k.Z); b.Upgraded = upgraded;
             return !NearKeepOut(c, b) && !ConflictsAny(c, FaceOf(b));
