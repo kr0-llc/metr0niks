@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Hardlight.Runtime.Ui;
 using UnityEngine;
 using UnityEngine.UI;
+using PInk = Hardlight.InkKit.Ink;
 
 namespace Hardlight.Runtime.Feel
 {
@@ -58,12 +59,7 @@ namespace Hardlight.Runtime.Feel
         }
 
         /// The stamp panel's sideways shake t seconds after the stamp lands: a decaying swing never past ShakePx. Reduced: 0.
-        public static float Shake(float t, bool reduced)
-        {
-            if (reduced || t < 0f || t >= ShakeTime) return 0f;
-            float d = 1f - t / ShakeTime;
-            return ShakePx * d * Mathf.Sin(t * 2f * Mathf.PI * 30f);
-        }
+        public static float Shake(float t, bool reduced) => Shake(t, ShakePx, ShakeTime, reduced);
 
         /// The pause page's offset in y (px): PauseSlide below, easing up to 0 over PauseIn. Reduced: 0.
         public static float PauseOffset(float t, bool reduced)
@@ -82,6 +78,63 @@ namespace Hardlight.Runtime.Feel
         public static Vector3 Breath(float time, bool reduced) => reduced ? Vector3.zero :
             new Vector3(Mathf.Sin(time * 2f * Mathf.PI * 0.07f) * BreathX, Mathf.Sin(time * 2f * Mathf.PI * 0.05f + 1f) * BreathY, Mathf.Sin(time * 2f * Mathf.PI * 0.04f + 2f) * BreathZ);
 
+        // the receipt (UI S4): the paper feeds down from above over FeedTime (ease-out), each line prints at LineAt(i) with a printer tick,
+        // BANKED prints after the last line, PAID slams at StampAt (after every line). Reduced: no feed, the lines fade in on the same beats.
+        public const float FeedTime = 0.4f, FeedFrom = 220f, LineAt0 = 0.08f, LineGap = 0.055f;
+        // the destroyed card: the State-red MECH DESTROYED stamp slams heavier (bigger start, longer fall, a wider and longer shake of the card)
+        public const float DestroyedAt = 0.18f, DestroyedSlam = 0.12f, DestroyedFrom = 1.6f, DestroyedAfter = 0.09f;
+        public const float DestroyedShakePx = 10f, DestroyedShakeTime = 0.22f;
+        // the garage crew tabs: the shelf (or Dao's card) slides up into place; the powers holo flickers in with a cyan scan line
+        public const float TabSlide = 0.15f, TabSlideFrom = 48f, HoloFlicker = 0.15f;
+        // the title: the poster crossfades to the loop's first frame
+        public const float PosterFade = 0.3f;
+        /// No menu motion holds a button back longer than this (seconds) (kr0, S4: UI feel, never in the way).
+        public const float MaxInputDelay = 0.15f;
+        /// The most flicker dips (alpha falls) a holo shows: one burst, never a strobe.
+        public const int MaxFlickerDips = 2;
+
+        /// The receipt's offset in y (px): FeedFrom above, easing down to 0 over FeedTime. Reduced: 0.
+        public static float FeedOffset(float t, bool reduced)
+        {
+            if (reduced) return 0f;
+            float k = Clamp01(t / FeedTime);
+            return FeedFrom * (1f - k) * (1f - k);
+        }
+
+        /// When receipt line i prints (seconds from the report opening). Line `count` is the BANKED row.
+        public static float LineAt(int i) => LineAt0 + i * LineGap;
+
+        /// A decaying sideways swing never past px, over time seconds. Reduced: 0.
+        public static float Shake(float t, float px, float time, bool reduced)
+        {
+            if (reduced || t < 0f || t >= time) return 0f;
+            float d = 1f - t / time;
+            return px * d * Mathf.Sin(t * 2f * Mathf.PI * 30f);
+        }
+
+        /// A garage panel's offset in y (px) after its tab opens: TabSlideFrom below, easing up to 0 over TabSlide. Reduced: 0.
+        public static float TabOffset(float t, bool reduced)
+        {
+            if (reduced || t < 0f) return 0f;
+            float k = Clamp01(t / TabSlide);
+            return -TabSlideFrom * (1f - k) * (1f - k);
+        }
+
+        /// The powers holo's alpha as it flickers in: two short dips, then steady at 1 by HoloFlicker. Reduced: a plain fade over FadeTime.
+        public static float HoloAlpha(float t, bool reduced)
+        {
+            if (reduced) return Appear(t, true);
+            if (t < 0f) return 0f;
+            float k = t / HoloFlicker;
+            return k < 0.25f ? 0.7f : k < 0.4f ? 0.15f : k < 0.6f ? 0.85f : k < 0.7f ? 0.4f : 1f;
+        }
+
+        /// The holo's scan line, 0 (top) to 1 (bottom) over HoloFlicker; -1 when it is gone (or reduced: never drawn).
+        public static float HoloScan(float t, bool reduced) => reduced || t < 0f || t >= HoloFlicker ? -1f : t / HoloFlicker;
+
+        /// The poster's alpha over the first video frame: 1 to 0 over PosterFade.
+        public static float PosterAlpha(float t) => 1f - Clamp01(t / PosterFade);
+
         /// True on the frame a clock passes a mark (a cue fires once).
         public static bool Crossed(float prev, float now, float at) => prev < at && now >= at;
 
@@ -90,9 +143,10 @@ namespace Hardlight.Runtime.Feel
     }
 
     // The menus' feel layer: the splash slam and stamp, the ink wipe into the raid, the title's camera breath, button hover and press,
-    // the pause page sliding in, the report's count ticks and contract stamp, the Effects slider preview. A watcher that reads the
-    // screens through their public hooks (HlGame.Splash, Report, Pause, Title) and moves only their transforms, alphas and sounds;
-    // it never writes game state. Booted once per play session; idle with no HlGame.
+    // the pause page sliding in, the report's receipt feed, printer ticks, count ticks and PAID stamp, the destroyed card's stamp,
+    // the garage tab slide and holo flicker, the title poster's crossfade to the loop, the Effects slider preview. A watcher that reads the
+    // screens through their public hooks (HlGame.Splash, Report, Pause, Title, the GarageScreen's OnTab) and moves only their transforms,
+    // alphas and sounds; it never writes game state. Booted once per play session; idle with no HlGame.
     public sealed class UiFeel : MonoBehaviour
     {
         public static UiFeel Instance { get; private set; }
@@ -113,17 +167,15 @@ namespace Hardlight.Runtime.Feel
         CanvasGroup splashGroup, nameGroup, sticker0Group, sticker1Group; RectTransform sticker0, sticker1; float splashT = -1f;
         // wipe
         Canvas wipeCanvas; RectTransform wipeBand; Image wipeImg; float wipeT = -1f;
-        // report
-        CanvasGroup stampGroup; RectTransform stampPanel; Vector2 stampPanelAt; Text bankText; float reportT = -1f, countPopT = -1f, lastCount = -9f;
-        int lastShown; bool counted, countDone, stampDone;
-
-        // DONE or FAILED from the snapshot the report stamps from (its own fallback too), never from its text (review S3)
-        static bool StampDone(HlGame g)
-        {
-            var snap = g.LastReport;
-            if (snap == null) { var run = HlRunner.Instance; if (run != null && run.Raid != null) snap = ReportScreen.Snapshot(run.Raid, g.LocalSlot); }
-            return snap != null && snap.ContractDone;
-        }
+        // report: the receipt (feed, lines, BANKED row, PAID stamp) and the destroyed card (its stamp)
+        CanvasGroup stampGroup, receiptGroup, bankGroup, destroyedGroup, dStampGroup; RectTransform receipt, bankRow, destroyed, dStamp; Vector2 receiptAt, destroyedAt;
+        readonly RectTransform[] lineRows = new RectTransform[ReportScreen.MaxLines]; readonly CanvasGroup[] lineGroups = new CanvasGroup[ReportScreen.MaxLines];
+        Text bankText; float reportT = -1f, countPopT = -1f, lastCount = -9f;
+        int lastShown; bool counted, countDone;
+        // garage
+        GarageScreen garage; RectTransform slider; Vector2 sliderAt; float tabT = -1f, holoT = -1f; CanvasGroup holoGroup; RectTransform holoScan;
+        // title
+        TitleBackdrop backdrop; RawImage posterFade; Texture2D posterSeen; float fadeT = -1f;
         // pause
         CanvasGroup pauseGroup; Vector2 pauseAt; bool pauseWas; float pauseT = -1f;
         // buttons and the effects slider
@@ -131,7 +183,12 @@ namespace Hardlight.Runtime.Feel
         Vector3 breathLeft = new Vector3(float.NaN, 0f, 0f), breathOff;
 
         void Awake() { Instance = this; }
-        void OnDestroy() { if (Instance == this) Instance = null; }
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+            if (garage != null) garage.OnTab -= OnTab;
+            if (backdrop != null) backdrop.FirstFrame -= OnFirstFrame;
+        }
 
         static CanvasGroup Group(Component c) { if (c == null) return null; var g = c.GetComponent<CanvasGroup>(); if (g == null) g = c.gameObject.AddComponent<CanvasGroup>(); g.interactable = true; return g; }
 
@@ -146,15 +203,86 @@ namespace Hardlight.Runtime.Feel
                 sticker0Group = Group(sticker0); sticker1Group = Group(sticker1);
             }
             var r = g.Report;
-            if (r != null && r.StampBox != null)
-            {
-                stampGroup = Group(r.StampBox); stampPanel = (RectTransform)r.StampBox.parent; stampPanelAt = stampPanel.anchoredPosition;
-                var bank = r.transform.Find("Report/Bank");
-                if (bank != null) foreach (var t in bank.GetComponentsInChildren<Text>(true)) if (t.fontSize >= 100) bankText = t;   // the 120 pt BANK line
-            }
+            if (r != null) BindReport(r);
+            BindGarage(g.GetComponentInChildren<GarageScreen>(true));
+            BindTitle(g.Title != null ? g.Title.Backdrop : null);
             var p = g.Pause;
             if (p != null && p.Root != null) { pauseGroup = Group(p.Root); pauseAt = p.Root.anchoredPosition; }
             BuildWipe();
+        }
+
+        /// The receipt's line row i and its BANKED row (ReportScreen names them Line0..5 and Bank); the tests pin the names.
+        public static RectTransform ReceiptLine(RectTransform receipt, int i) => receipt.Find("Line" + i) as RectTransform;
+        public static RectTransform BankRow(RectTransform receipt) => receipt.Find("Bank") as RectTransform;
+
+        void BindReport(ReportScreen r)
+        {
+            receipt = r.ReceiptCard; destroyed = r.DestroyedCard; dStamp = r.DestroyedStamp; bankText = r.BankText;   // UI S4: the 72 pt count
+            if (r.StampBox != null) stampGroup = Group(r.StampBox);
+            if (receipt != null)
+            {
+                receiptAt = receipt.anchoredPosition; receiptGroup = Group(receipt);
+                for (int i = 0; i < lineRows.Length; i++) { lineRows[i] = ReceiptLine(receipt, i); lineGroups[i] = Group(lineRows[i]); }
+                bankRow = BankRow(receipt); bankGroup = Group(bankRow);
+            }
+            if (destroyed != null) { destroyedAt = destroyed.anchoredPosition; destroyedGroup = Group(destroyed); }
+            dStampGroup = Group(dStamp);
+        }
+
+        void BindGarage(GarageScreen s)
+        {
+            if (garage != null) garage.OnTab -= OnTab;
+            garage = s; tabT = holoT = -1f; slider = null; holoGroup = null; holoScan = null;
+            if (s == null) return;
+            s.OnTab += OnTab;
+            if (s.PowersHolo != null)
+            {
+                holoGroup = Group(s.PowersHolo);
+                var go = new GameObject("Scan", typeof(RectTransform), typeof(Image));
+                go.transform.SetParent(s.PowersHolo, false);
+                holoScan = (RectTransform)go.transform; holoScan.anchorMin = new Vector2(0f, 1f); holoScan.anchorMax = new Vector2(1f, 1f); holoScan.pivot = new Vector2(0.5f, 0.5f);
+                holoScan.sizeDelta = new Vector2(0f, 6f);
+                var img = go.GetComponent<Image>(); img.color = new Color(PInk.Cyan.r, PInk.Cyan.g, PInk.Cyan.b, 0.85f); img.raycastTarget = false;
+                go.SetActive(false);
+            }
+        }
+
+        void BindTitle(TitleBackdrop b)
+        {
+            if (backdrop != null) backdrop.FirstFrame -= OnFirstFrame;
+            backdrop = b; fadeT = -1f;
+            if (b == null || b.Image == null) return;
+            b.FirstFrame += OnFirstFrame;
+            if (posterFade == null)
+            {
+                var go = new GameObject("PosterFade", typeof(RectTransform), typeof(RawImage));
+                go.transform.SetParent(b.Image.transform.parent, false);
+                var rt = (RectTransform)go.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
+                go.AddComponent<AspectRatioFitter>().aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+                posterFade = go.GetComponent<RawImage>(); posterFade.raycastTarget = false;
+                go.SetActive(false);
+            }
+        }
+
+        // a crew tab opened: PARTS slides the shelf up, NEXT RAID Dao's card, POWERS flickers the holo in; each has its own soft sound
+        void OnTab(GarageScreen.Tab t)
+        {
+            UiSfx.Play(UiCues.Tab(t));
+            if (slider != null && tabT >= 0f) slider.anchoredPosition = sliderAt;   // a quick second click: the last slide lands first
+            slider = t == GarageScreen.Tab.Parts ? garage.Panel : t == GarageScreen.Tab.NextRaid ? garage.Note : null;
+            tabT = slider != null ? 0f : -1f;
+            if (slider != null) sliderAt = slider.anchoredPosition;
+            holoT = t == GarageScreen.Tab.Powers ? 0f : -1f;
+            if (t != GarageScreen.Tab.Powers) EndHolo();
+        }
+
+        void OnFirstFrame()
+        {
+            if (posterFade == null || posterSeen == null) return;
+            posterFade.texture = posterSeen;
+            var fit = posterFade.GetComponent<AspectRatioFitter>(); fit.aspectRatio = posterSeen.width / (float)Mathf.Max(1, posterSeen.height);
+            posterFade.transform.SetSiblingIndex(backdrop.Image.transform.GetSiblingIndex() + 1);   // just over the loop, under the logo and buttons
+            posterFade.color = Color.white; posterFade.gameObject.SetActive(true); fadeT = 0f;
         }
 
         void BuildWipe()
@@ -181,7 +309,9 @@ namespace Hardlight.Runtime.Feel
             {
                 if (ph == Phase.Splash) { splashT = 0f; UiSfx.Play(UiCues.SplashIn); }
                 if (was == Phase.Splash && ph == Phase.Raid) { wipeT = 0f; UiSfx.Play(UiCues.InkWipe); }
-                if (ph == Phase.Report) { stampDone = StampDone(g); reportT = 0f; counted = countDone = false; countPopT = -1f; lastShown = g.Report != null ? g.Report.ShownBank : 0; }
+                if (ph == Phase.Report) { reportT = 0f; counted = countDone = false; countPopT = -1f; lastShown = g.Report != null ? g.Report.ShownBank : 0; }
+                if (was == Phase.Report) EndReport();
+                if (was == Phase.Garage) EndGarage();
                 was = ph;
             }
             if (ph == Phase.Splash) TickSplash(dt, reduced);
@@ -189,6 +319,8 @@ namespace Hardlight.Runtime.Feel
             if (ph == Phase.Report) TickReport(g, dt, reduced);
             TickPause(g, dt, reduced);
             if (ph == Phase.Title) TickTitle(g, reduced);
+            TickPoster(g, dt);
+            if (ph == Phase.Garage) TickGarage(dt, reduced);
             TickButtons(g, dt);
             TickEffects(g);
         }
@@ -234,33 +366,135 @@ namespace Hardlight.Runtime.Feel
         {
             var r = g.Report; if (r == null) return;
             float prev = reportT; reportT += dt; float t = reportT;
-            // the contract stamp: hidden, then slammed onto the page at StampAt with a thud and a short shake of its panel
+            if (r.ShowsReceipt) TickReceipt(g, r, prev, t, dt, reduced);
+            else if (destroyed != null && destroyed.gameObject.activeInHierarchy) TickDestroyed(prev, t, reduced);
+        }
+
+        // the receipt feeds down from above while its lines print one by one (a tick each), BANKED prints last and counts, PAID slams
+        void TickReceipt(HlGame g, ReportScreen r, float prev, float t, float dt, bool reduced)
+        {
+            int lines = 0;
+            for (int i = 0; i < lineRows.Length; i++)
+            {
+                if (lineRows[i] == null || !lineRows[i].gameObject.activeSelf) continue;
+                float at = UiMotion.LineAt(lines);
+                if (lineGroups[i] != null) lineGroups[i].alpha = UiMotion.Appear(t - at, reduced);
+                if (UiMotion.Crossed(prev, t, at)) UiSfx.Play(UiCues.PrinterTick(lines));
+                lines++;
+            }
+            float bankAt = UiMotion.LineAt(lines);
+            if (bankGroup != null) bankGroup.alpha = UiMotion.Appear(t - bankAt, reduced);
+            if (UiMotion.Crossed(prev, t, bankAt)) UiSfx.Play(UiCues.PrinterTick(lines));
+            if (receiptGroup != null) receiptGroup.alpha = UiMotion.Appear(t, reduced);
+            // the PAID stamp: hidden, then slammed onto the receipt at StampAt with a thud, a confirm and a short shake of the paper
+            float shake = 0f;
             if (r.StampBox != null && r.StampBox.gameObject.activeInHierarchy)
             {
                 float st = t - UiMotion.StampAt;
                 r.StampBox.localScale = Vector3.one * (st < 0f ? 1f : UiMotion.Slam(st, UiMotion.StampFrom, UiMotion.StampSlam, reduced));
                 if (stampGroup != null) stampGroup.alpha = UiMotion.Appear(st, reduced);
                 float land = UiMotion.StampAt + (reduced ? 0f : UiMotion.StampSlam);
-                bool done = stampDone;
-                if (UiMotion.Crossed(prev, t, land)) UiSfx.Play(UiCues.Stamp(done));
-                if (UiMotion.Crossed(prev, t, land + UiMotion.StampAfter)) UiSfx.Play(UiCues.StampAfter(done));
-                if (stampPanel != null) stampPanel.anchoredPosition = stampPanelAt + new Vector2(UiMotion.Shake(t - land, reduced), 0f);
+                if (UiMotion.Crossed(prev, t, land)) UiSfx.Play(UiCues.Stamp(true));          // the stamp always says PAID (S4); FAILED is a line
+                if (UiMotion.Crossed(prev, t, land + UiMotion.StampAfter)) UiSfx.Play(UiCues.StampAfter(true));
+                shake = UiMotion.Shake(t - land, reduced);
             }
-            // the bank count: a rising scrap tick as the number moves, a chord and a pop as it lands on the bank
+            if (receipt != null) receipt.anchoredPosition = receiptAt + new Vector2(shake, UiMotion.FeedOffset(t, reduced));
+            // the bank count: a rising scrap tick as the number moves (once BANKED is printed), a chord and a pop as it lands on the bank
             int shown = r.ShownBank, to = g.Campaign != null ? g.Campaign.Save.Bank : shown;
             if (shown != lastShown)
             {
                 lastShown = shown; counted = true;
                 var c = UiCues.CountTick(UiMotion.CountProgress(shown, g.BankBefore, to));
-                if (Time.unscaledTime - lastCount >= c.Gap) { lastCount = Time.unscaledTime; UiSfx.Play(c); }
+                if (t >= bankAt && Time.unscaledTime - lastCount >= c.Gap) { lastCount = Time.unscaledTime; UiSfx.Play(c); }
             }
             if (counted && !countDone && shown == to) { countDone = true; countPopT = 0f; UiSfx.Play(UiCues.CountDone); }
             if (countPopT >= 0f && bankText != null)
             {
                 countPopT += dt;
                 bankText.rectTransform.localScale = Vector3.one * UiMotion.Pop(countPopT, UiMotion.CountPopFrom, UiMotion.CountPop, reduced);
-                if (countPopT >= UiMotion.CountPop) countPopT = -1f;
+                if (countPopT >= UiMotion.CountPop) { countPopT = -1f; bankText.rectTransform.localScale = Vector3.one; }
             }
+        }
+
+        // the destroyed card: up at once (a fade), then the State-red stamp slams down heavier than PAID with a low thud, a refusal and a wider shake
+        void TickDestroyed(float prev, float t, bool reduced)
+        {
+            if (destroyedGroup != null) destroyedGroup.alpha = UiMotion.Appear(t, reduced);
+            float shake = 0f;
+            if (dStamp != null)
+            {
+                float st = t - UiMotion.DestroyedAt;
+                dStamp.localScale = Vector3.one * (st < 0f ? 1f : UiMotion.Slam(st, UiMotion.DestroyedFrom, UiMotion.DestroyedSlam, reduced));
+                if (dStampGroup != null) dStampGroup.alpha = UiMotion.Appear(st, reduced);
+                float land = UiMotion.DestroyedAt + (reduced ? 0f : UiMotion.DestroyedSlam);
+                if (UiMotion.Crossed(prev, t, land)) UiSfx.Play(UiCues.DestroyedStamp);
+                if (UiMotion.Crossed(prev, t, land + UiMotion.DestroyedAfter)) UiSfx.Play(UiCues.DestroyedAfter);
+                shake = UiMotion.Shake(t - land, UiMotion.DestroyedShakePx, UiMotion.DestroyedShakeTime, reduced);
+            }
+            destroyed.anchoredPosition = destroyedAt + new Vector2(shake, 0f);
+        }
+
+        // leaving the report mid-motion never leaves the paper offset, a line hidden or the count enlarged
+        void EndReport()
+        {
+            reportT = -1f;
+            if (receipt != null) receipt.anchoredPosition = receiptAt;
+            if (destroyed != null) destroyed.anchoredPosition = destroyedAt;
+            if (receiptGroup != null) receiptGroup.alpha = 1f;
+            if (bankGroup != null) bankGroup.alpha = 1f;
+            if (destroyedGroup != null) destroyedGroup.alpha = 1f;
+            for (int i = 0; i < lineGroups.Length; i++) if (lineGroups[i] != null) lineGroups[i].alpha = 1f;
+            if (bankText != null) bankText.rectTransform.localScale = Vector3.one;
+            if (dStamp != null) dStamp.localScale = Vector3.one;
+            countPopT = -1f;
+        }
+
+        // the garage tab motion: the shelf or Dao's card slides up, the holo flickers in under a cyan scan line
+        void TickGarage(float dt, bool reduced)
+        {
+            if (tabT >= 0f && slider != null)
+            {
+                tabT += dt;
+                slider.anchoredPosition = sliderAt + new Vector2(0f, UiMotion.TabOffset(tabT, reduced));
+                if (tabT >= UiMotion.TabSlide) { slider.anchoredPosition = sliderAt; tabT = -1f; }
+            }
+            if (holoT >= 0f && holoGroup != null)
+            {
+                holoT += dt;
+                holoGroup.alpha = UiMotion.HoloAlpha(holoT, reduced);
+                float scan = UiMotion.HoloScan(holoT, reduced);
+                if (holoScan != null)
+                {
+                    if (holoScan.gameObject.activeSelf != scan >= 0f) holoScan.gameObject.SetActive(scan >= 0f);
+                    if (scan >= 0f) holoScan.anchoredPosition = new Vector2(0f, -scan * garage.PowersHolo.rect.height);
+                }
+                if (holoT >= Mathf.Max(UiMotion.HoloFlicker, reduced ? UiMotion.FadeTime : 0f)) EndHolo();
+            }
+        }
+
+        void EndHolo()
+        {
+            holoT = -1f;
+            if (holoGroup != null) holoGroup.alpha = 1f;
+            if (holoScan != null && holoScan.gameObject.activeSelf) holoScan.gameObject.SetActive(false);
+        }
+
+        void EndGarage()
+        {
+            if (slider != null && tabT >= 0f) slider.anchoredPosition = sliderAt;
+            tabT = -1f; EndHolo();
+        }
+
+        // the title: remember the poster while it shows; on the loop's first frame (OnFirstFrame) it fades off the video over PosterFade
+        void TickPoster(HlGame g, float dt)
+        {
+            if (backdrop == null || backdrop.Image == null) return;
+            if (g.Phase == Phase.Title && backdrop.Image.texture is Texture2D poster) posterSeen = poster;
+            if (fadeT < 0f || posterFade == null) return;
+            fadeT += dt;
+            float a = g.Phase == Phase.Title ? UiMotion.PosterAlpha(fadeT) : 0f;
+            posterFade.color = new Color(1f, 1f, 1f, a);
+            if (a <= 0f) { fadeT = -1f; posterFade.gameObject.SetActive(false); posterFade.texture = null; }
         }
 
         void TickPause(HlGame g, float dt, bool reduced)

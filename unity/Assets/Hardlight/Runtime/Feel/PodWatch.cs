@@ -14,13 +14,16 @@ namespace Hardlight.Runtime.Feel
         public const float FizzleTime = 0.7f, LostLineTime = 6f;
         public const float BeaconHeight = 70f, SeenMargin = 24f;   // a pod within 24 px of the edge still counts as seen
         // px at 1080 p. The top-left keep-outs come from the cards' own rects, so a layout move cannot drift from them (juice review S2):
-        // the stack (vitals, effects chips, comms card; the comms card is the widest and the lowest piece) and, right of the vitals, the
+        // the stack (bars, cast list, effects chips, comms card; the comms card is the widest and the lowest piece: CommsCard.At is its lowest place, UI S4) and, right of the vitals, the
         // co-op partner card. An arrow inside one drops below it with ArrowRoom to spare (about half an arrow).
         public const float HudBottom = 240f, ArrowRoom = 32f;
         public static readonly float HudTopLeftW = Ui.CommsCard.At.x + Ui.CommsCard.Width + 20f;
         public static readonly float HudTopLeftH = -Ui.CommsCard.At.y + Ui.CommsCard.Height + ArrowRoom;
         public static readonly float PartnerL = Ui.PartnerCard.At.x - 14f, PartnerR = Ui.PartnerCard.At.x + Ui.PartnerCard.Size.x + 14f;
         public static readonly float PartnerH = -Ui.PartnerCard.At.y + Ui.PartnerCard.Size.y + ArrowRoom;
+        // the scrap count top right (UI S4, HlHud.ScrapTop..): an arrow on the right edge inside its band drops under it, ArrowRoom clear
+        public static readonly float ScrapL = HlHud.ScrapW + 40f + 14f;              // px in from the right edge
+        public static readonly float ScrapTopY = HlHud.ScrapTop - ArrowRoom, ScrapFootY = HlHud.ScrapTop + HlHud.ScrapH + ArrowRoom;   // px down from the top
         public const float ArrowMargin = 190f;                   // px at 1080 p: inside the Loop HUD's own pod label on the screen edge
 
         // Enemies the wave still has to kill: the ones alive plus the ones not yet dropped.
@@ -86,6 +89,7 @@ namespace Hardlight.Runtime.Feel
             pos = onScreen ? new Vector2(screen.x, screen.y) : c + d * s;
             if (!onScreen && pos.x < HudTopLeftW * k && pos.y > h - HudTopLeftH * k) pos.y = h - HudTopLeftH * k;   // and below the top-left stack
             if (!onScreen && pos.x > PartnerL * k && pos.x < PartnerR * k && pos.y > h - PartnerH * k) pos.y = h - PartnerH * k;   // and below the partner card (co-op; harmless solo)
+            if (!onScreen && pos.x > w - ScrapL * k && pos.y < h - ScrapTopY * k && pos.y > h - ScrapFootY * k) pos.y = h - ScrapFootY * k;   // and off the scrap count
             angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
             return !onScreen;
         }

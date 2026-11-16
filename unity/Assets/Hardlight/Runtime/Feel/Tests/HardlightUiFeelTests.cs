@@ -2,6 +2,8 @@ using Hardlight.Runtime;
 using Hardlight.Runtime.Feel;
 using NUnit.Framework;
 using UnityEngine;
+using Hardlight.Runtime.Ui;
+using Metr0niks.Core;
 
 namespace Hardlight.Tests
 {
@@ -285,7 +287,9 @@ namespace Hardlight.Tests
         public void EveryUiCueHasASynthSound()
         {
             var cues = new[] { UiCues.SplashIn, UiCues.NameStamp, UiCues.Sticker, UiCues.InkWipe, UiCues.CountTick(0.5f), UiCues.CountDone, UiCues.Stamp(true), UiCues.Stamp(false),
-                UiCues.StampAfter(true), UiCues.StampAfter(false), UiCues.PauseIn, UiCues.BeatTick, UiCues.BwChime(0), UiCues.EffectsPreview };
+                UiCues.StampAfter(true), UiCues.StampAfter(false), UiCues.PauseIn, UiCues.BeatTick, UiCues.BwChime(0), UiCues.EffectsPreview,
+                UiCues.PrinterTick(0), UiCues.PrinterTick(1), UiCues.DestroyedStamp, UiCues.DestroyedAfter,
+                UiCues.Tab(GarageScreen.Tab.Parts), UiCues.Tab(GarageScreen.Tab.Powers), UiCues.Tab(GarageScreen.Tab.NextRaid) };
             foreach (var c in cues) { Assert.AreNotEqual(Sfx.None, c.Sound); Assert.Greater(c.Volume, 0f); Assert.LessOrEqual(c.Volume, 1f); }
         }
 
@@ -356,6 +360,156 @@ namespace Hardlight.Tests
         {
             Assert.GreaterOrEqual(PodWatch.HudTopLeftW, Hardlight.Runtime.Ui.CommsCard.At.x + Hardlight.Runtime.Ui.CommsCard.Width);
             Assert.GreaterOrEqual(PodWatch.HudTopLeftH, -Hardlight.Runtime.Ui.CommsCard.At.y + Hardlight.Runtime.Ui.CommsCard.Height);
+        }
+
+        // ---- UI S4 (juicer, 2026-11-16): the receipt, the destroyed card, the garage tabs, the title poster, the scrap keep-out
+
+        [Test]
+        public void ReceiptFeedsDownToRestInFourTenths()
+        {
+            Assert.Greater(UiMotion.FeedOffset(0f, false), 0f, "starts above its place");
+            Assert.AreEqual(0f, UiMotion.FeedOffset(UiMotion.FeedTime, false), 1e-4f);
+            Assert.LessOrEqual(UiMotion.FeedTime, 0.4f);
+        }
+
+        [Test]
+        public void ReceiptLinesPrintWhileThePaperFeeds()
+        {
+            for (int i = 1; i < ReportScreen.MaxLines; i++) Assert.Greater(UiMotion.LineAt(i), UiMotion.LineAt(i - 1));
+            Assert.LessOrEqual(UiMotion.LineAt(ReportScreen.MaxLines - 1), UiMotion.FeedTime, "the last line prints before the paper stops");
+        }
+
+        [Test]
+        public void BankedPrintsBeforeThePaidStamp()
+        {
+            Assert.Less(UiMotion.LineAt(ReportScreen.MaxLines), UiMotion.StampAt, "six lines, then BANKED, then PAID");
+        }
+
+        [Test]
+        public void PrinterTickSitsUnderTheStampAndTheChord()
+        {
+            Assert.Less(UiCues.PrinterTick(0).Volume, UiCues.Stamp(true).Volume);
+            Assert.Less(UiCues.PrinterTick(0).Volume, UiCues.CountDone.Volume);
+            Assert.AreNotEqual(UiCues.PrinterTick(0).Pitch, UiCues.PrinterTick(1).Pitch, "two pitches by turn");
+        }
+
+        [Test]
+        public void DestroyedStampFallsLongerAndShakesWiderThanPaid()
+        {
+            Assert.Greater(UiMotion.DestroyedSlam, UiMotion.StampSlam);
+            Assert.Greater(UiMotion.DestroyedShakePx, UiMotion.ShakePx);
+            Assert.LessOrEqual(UiMotion.DestroyedFrom, UiMotion.MaxScale);
+        }
+
+        [Test]
+        public void DestroyedThudIsLowerAndLouderThanPaid()
+        {
+            Assert.Less(UiCues.DestroyedStamp.Pitch, UiCues.Stamp(true).Pitch);
+            Assert.GreaterOrEqual(UiCues.DestroyedStamp.Volume, UiCues.Stamp(true).Volume);
+        }
+
+        [Test]
+        public void DestroyedShakeIsCappedAndShort()
+        {
+            float max = 0f;
+            foreach (float t in Times) max = Mathf.Max(max, Mathf.Abs(UiMotion.Shake(t, UiMotion.DestroyedShakePx, UiMotion.DestroyedShakeTime, false)));
+            Assert.LessOrEqual(max, UiMotion.DestroyedShakePx);
+            Assert.LessOrEqual(UiMotion.DestroyedShakePx, 12f, "a UI shake, not a combat one");
+            Assert.AreEqual(0f, UiMotion.Shake(UiMotion.DestroyedShakeTime, UiMotion.DestroyedShakePx, UiMotion.DestroyedShakeTime, false));
+        }
+
+        [Test]
+        public void ReducedEffectsKeepTheS4ScreensStill()
+        {
+            foreach (float t in Times)
+            {
+                Assert.AreEqual(0f, UiMotion.FeedOffset(t, true));
+                Assert.AreEqual(0f, UiMotion.TabOffset(t, true));
+                Assert.AreEqual(0f, UiMotion.Shake(t, UiMotion.DestroyedShakePx, UiMotion.DestroyedShakeTime, true));
+                Assert.AreEqual(1f, UiMotion.Slam(t, UiMotion.DestroyedFrom, UiMotion.DestroyedSlam, true));
+                Assert.AreEqual(-1f, UiMotion.HoloScan(t, true));
+            }
+        }
+
+        [Test]
+        public void ReducedHoloFadesInWithoutAFlicker()
+        {
+            float last = 0f;
+            foreach (float t in Times) { float a = UiMotion.HoloAlpha(t, true); Assert.GreaterOrEqual(a, last); last = a; }
+            Assert.AreEqual(1f, last);
+        }
+
+        [Test]
+        public void HoloFlickerIsOneShortBurstNeverAStrobe()
+        {
+            int dips = 0; float last = 0f;
+            for (float t = 0f; t <= UiMotion.HoloFlicker + 0.05f; t += 0.002f) { float a = UiMotion.HoloAlpha(t, false); if (a < last - 0.05f) dips++; last = a; }
+            Assert.LessOrEqual(dips, UiMotion.MaxFlickerDips);
+            Assert.AreEqual(1f, UiMotion.HoloAlpha(UiMotion.HoloFlicker, false), "steady once it is in");
+        }
+
+        [Test]
+        public void HoloScanSweepsTopToBottomOnce()
+        {
+            Assert.AreEqual(0f, UiMotion.HoloScan(0f, false));
+            Assert.Greater(UiMotion.HoloScan(UiMotion.HoloFlicker * 0.5f, false), UiMotion.HoloScan(0.01f, false));
+            Assert.AreEqual(-1f, UiMotion.HoloScan(UiMotion.HoloFlicker, false), "gone when the flicker ends");
+        }
+
+        [Test]
+        public void ShelfSlidesUpFromBelowToRest()
+        {
+            Assert.AreEqual(-UiMotion.TabSlideFrom, UiMotion.TabOffset(0f, false), 1e-4f);
+            Assert.AreEqual(0f, UiMotion.TabOffset(UiMotion.TabSlide, false), 1e-4f);
+        }
+
+        [Test]
+        public void TabMotionEndsInsideTheInputCap()
+        {
+            Assert.LessOrEqual(UiMotion.TabSlide, UiMotion.MaxInputDelay);
+            Assert.LessOrEqual(UiMotion.HoloFlicker, UiMotion.MaxInputDelay);
+            Assert.LessOrEqual(UiMotion.FadeTime, UiMotion.MaxInputDelay, "the reduced fade too");
+        }
+
+        [Test]
+        public void PowersTabHumsAndTheOthersSlide()
+        {
+            Assert.AreEqual(Sfx.NetIn, UiCues.Tab(GarageScreen.Tab.Powers).Sound);
+            Assert.AreEqual(Sfx.Whoosh, UiCues.Tab(GarageScreen.Tab.Parts).Sound);
+            Assert.AreEqual(Sfx.Whoosh, UiCues.Tab(GarageScreen.Tab.NextRaid).Sound);
+            Assert.Less(UiCues.Tab(GarageScreen.Tab.Powers).Volume, UiCues.Stamp(true).Volume, "under the button's own click weight");
+        }
+
+        [Test]
+        public void PosterCrossfadesToTheLoopInThreeTenths()
+        {
+            Assert.AreEqual(1f, UiMotion.PosterAlpha(0f));
+            Assert.AreEqual(0.5f, UiMotion.PosterAlpha(UiMotion.PosterFade * 0.5f), 1e-4f);
+            Assert.AreEqual(0f, UiMotion.PosterAlpha(UiMotion.PosterFade));
+        }
+
+        [Test]
+        public void ReceiptRowsAndBankCountAreWhereTheFeelLooks()
+        {
+            var g = new GameObject("game").AddComponent<HlGame>();
+            try
+            {
+                g.Campaign = new Campaign(CampaignSave.NewCampaign(7));
+                var rep = ReportScreen.Create(g);
+                for (int i = 0; i < ReportScreen.MaxLines; i++) Assert.IsNotNull(UiFeel.ReceiptLine(rep.ReceiptCard, i), "Line" + i);
+                var bank = UiFeel.BankRow(rep.ReceiptCard);
+                Assert.IsNotNull(bank);
+                Assert.IsTrue(rep.BankText.transform.IsChildOf(bank), "the count pops inside the BANKED row");
+            }
+            finally { Object.DestroyImmediate(g.gameObject); }
+        }
+
+        [Test]
+        public void PodArrowOnTheRightEdgeSitsOffTheScrap()
+        {
+            Assert.IsTrue(PodWatch.EdgeArrow(new Vector3(2500, 970, 30), 1920, 1080, 190, out var pos, out _));
+            Assume.That(pos.x, Is.GreaterThan(1920f - 40f - HlHud.ScrapW), "the arrow is on the scrap's span");
+            Assert.LessOrEqual(pos.y, 1080f - (HlHud.ScrapTop + HlHud.ScrapH) - 30f, "half an arrow clear of the scrap's foot");
         }
     }
 }

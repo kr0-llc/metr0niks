@@ -441,6 +441,15 @@ namespace Hardlight.Runtime.Feel
         public static Cue BeatTick => new Cue { Sound = Sfx.UiClick, Volume = 0.45f, Pitch = 1.15f, Gap = 0.25f };
         /// A Bandwidth tick lighting: the confirm chord, higher for each slot (0, 1, 2), so the ear hears which power is ready.
         public static Cue BwChime(int slot) => new Cue { Sound = Sfx.UiConfirm, Volume = 0.4f, Pitch = 1.3f + 0.15f * (slot < 0 ? 0 : slot > 2 ? 2 : slot), Gap = 0.15f };
+        /// A receipt line printing (UI S4): a soft, high printer tick, two pitches by turn so the run of lines sounds mechanical.
+        public static Cue PrinterTick(int line) => new Cue { Sound = Sfx.UiClick, Volume = 0.3f, Pitch = (line & 1) == 0 ? 1.8f : 1.65f };
+        /// MECH DESTROYED landing: the stamp thud, lower and heavier than PAID, then the State's refusal (DestroyedAfter, 90 ms later).
+        public static Cue DestroyedStamp => new Cue { Sound = Sfx.Land, Volume = 1f, Pitch = 0.62f };
+        public static Cue DestroyedAfter => new Cue { Sound = Sfx.Denied, Volume = 0.4f, Pitch = 0.85f };
+        /// A garage crew tab opening (the button's own click plays too): a paper slide for the shelf and Dao's card, a soft holo hum for POWERS.
+        public static Cue Tab(Hardlight.Runtime.Ui.GarageScreen.Tab t) =>
+            t == Hardlight.Runtime.Ui.GarageScreen.Tab.Powers ? new Cue { Sound = Sfx.NetIn, Volume = 0.3f, Pitch = 1.3f }
+            : new Cue { Sound = Sfx.Whoosh, Volume = 0.2f, Pitch = t == Hardlight.Runtime.Ui.GarageScreen.Tab.Parts ? 1.6f : 1.8f };
         /// The Effects slider moving: a click at the new level so the player hears it.
         public static Cue EffectsPreview => new Cue { Sound = Sfx.UiClick, Volume = 1f, Pitch = 1f, Gap = 0.08f };
 

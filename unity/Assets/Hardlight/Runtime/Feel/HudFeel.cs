@@ -92,7 +92,7 @@ namespace Hardlight.Runtime.Feel
     public sealed class HudFeel : MonoBehaviour
     {
         HlRunner run; HlHud hud; Raid raid; float findT;
-        RectTransform banner, extract; CanvasGroup bannerGroup; readonly RectTransform[] tick = new RectTransform[Loadout.HandSize];
+        RectTransform banner, extract, underBar, popping; CanvasGroup bannerGroup; readonly RectTransform[] tick = new RectTransform[Loadout.HandSize];
         Vector2 bannerAt; int bannerSeen; float bannerT = -1f; bool bannerMoved;
         string beat; bool beatKnown; float stripT = -1f, lastBeat = -9f, lastChime = -9f;
         readonly TickWatch watch = new TickWatch(Loadout.HandSize); readonly float[] tickT = { -1f, -1f, -1f };
@@ -108,7 +108,7 @@ namespace Hardlight.Runtime.Feel
         {
             run = r; hud = r.Hud; raid = null;
             banner = hud.BannerRoot; bannerGroup = banner.GetComponent<CanvasGroup>(); bannerAt = banner.anchoredPosition; bannerSeen = hud.BannerCount; bannerT = -1f; bannerMoved = false;
-            extract = Find(hud.transform, "Extract");
+            extract = Find(hud.transform, "Extract"); underBar = null; popping = null;
             for (int i = 0; i < tick.Length; i++) tick[i] = Find(hud.transform, "tick" + (i + 1));
         }
 
@@ -135,7 +135,7 @@ namespace Hardlight.Runtime.Feel
         // a restart, a new level or the raid ending mid-pulse never leaves a notch or the banner enlarged (review M2)
         void ResetMotion()
         {
-            stripT = -1f;
+            stripT = -1f; if (popping != null && popping != extract) popping.localScale = Vector3.one; popping = null;
             for (int i = 0; i < tickT.Length; i++) { tickT[i] = -1f; if (tick[i] != null) tick[i].localScale = Vector3.one; }
             if (bannerMoved && banner != null) { banner.anchoredPosition = bannerAt; banner.localScale = Vector3.one; bannerMoved = false; }
         }
@@ -158,28 +158,41 @@ namespace Hardlight.Runtime.Feel
             bannerMoved = true;
         }
 
-        // the Uplink strip: a new beat (not a new number) pops the card and ticks once; the map hiding the strip is not a change
+        // the Uplink strip: a new beat (not a new number) pops the card and ticks once; the map hiding the strip is not a change.
+        // With the boss up the beat sits under the JUGGERNAUT bar (UI S4, HlHud.BossBeatText): the same tick, and that line pops.
         void TickStrip(float dt, bool reduced)
         {
             if (!hud.StreetShown) return;
-            string text = hud.StripText;
-            if (!ReferenceEquals(text, beat) && !HudMotion.SameBeat(text, beat)) Beat(text);
+            string top = hud.StripText, text = top ?? hud.BossBeatText;
+            if (!ReferenceEquals(text, beat) && !HudMotion.SameBeat(text, beat)) { if (Beat(text)) popping = top != null ? extract : UnderBar(text); }
             else { beat = text; beatKnown = true; }   // same beat, new number: remember the text, no tick
-            if (stripT < 0f || extract == null) return;
+            if (stripT < 0f || popping == null) return;
             stripT += dt;
             float s = HudMotion.StripScale(stripT, reduced);
-            if (extract.gameObject.activeInHierarchy && s > extract.localScale.x) extract.localScale = new Vector3(s, s, 1f);   // never under the HUD's own pop
-            if (stripT >= HudMotion.StripPop) stripT = -1f;
+            if (popping == extract) { if (extract.gameObject.activeInHierarchy && s > extract.localScale.x) extract.localScale = new Vector3(s, s, 1f); }   // never under the HUD's own pop
+            else popping.localScale = new Vector3(s, s, 1f);
+            if (stripT >= HudMotion.StripPop) { stripT = -1f; if (popping != extract) popping.localScale = Vector3.one; popping = null; }
         }
 
-        void Beat(string now)
+        // the cyan line under the boss bar: found once by its text, when its first beat lands (no per-frame search)
+        RectTransform UnderBar(string text)
+        {
+            if (underBar != null || text == null) return underBar;
+            var boss = Find(hud.transform, "Boss"); if (boss == null) return null;
+            foreach (var t in boss.GetComponentsInChildren<UnityEngine.UI.Text>(true)) if (t.text == text) { underBar = t.rectTransform; break; }
+            return underBar;
+        }
+
+        bool Beat(string now)
         {
             bool fire = beatKnown && now != null;
             beat = now; beatKnown = true;
-            if (!fire) return;
+            if (!fire) return false;
+            if (popping != null && popping != extract) popping.localScale = Vector3.one;   // a beat inside the last pop: that one lands first
             stripT = 0f;
             var c = UiCues.BeatTick;
             if (Time.unscaledTime - lastBeat >= c.Gap) { lastBeat = Time.unscaledTime; UiSfx.Play(c); }
+            return true;
         }
 
         // a Bandwidth tick lighting: once per crossing, the tick pulses and the chime rises with the slot (one chime a frame, the highest)
