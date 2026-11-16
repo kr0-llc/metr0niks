@@ -91,10 +91,10 @@ namespace Hardlight.Sim
             SeparateGrid();
         }
 
-        /// <summary>Tests only (TDD-D35; tests may also call Separate and SeparateBrute directly): true runs the brute-force pass every tick, the oracle the grid is proven against.</summary>
-        internal static bool SeparateBruteOnly;
+        /// <summary>Tests only (TDD-D35; tests may also call Separate and SeparateBrute directly): per raid, never static: true runs the brute-force pass every tick, the oracle the grid is proven against.</summary>
+        internal bool SeparateBruteOnly;
         /// <summary>Below this many pushable enemies the brute force runs (it is the same answer, and cheaper). Tests lower it.</summary>
-        internal static int SeparateGridMin = 24;
+        internal int SeparateGridMin = 24;
         /// <summary>Ticks whose Separate ran on the grid (not hashed; tests read it).</summary>
         internal int SeparateGridPasses;
         internal readonly SepGrid sepGrid = new SepGrid();

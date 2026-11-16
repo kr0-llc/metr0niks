@@ -12,10 +12,6 @@ namespace Hardlight.Tests
     // ticks around the mech so some latch.
     public class HardlightSeparateGridTests
     {
-        int minBefore;
-        [SetUp] public void Before() { minBefore = Raid.SeparateGridMin; Raid.SeparateBruteOnly = false; }
-        [TearDown] public void After() { Raid.SeparateGridMin = minBefore; Raid.SeparateBruteOnly = false; }
-
         static int Bits(float v) => BitConverter.SingleToInt32Bits(v);
 
         // ---- one pass, called directly: piles that the first push spreads across several cells
@@ -57,8 +53,8 @@ namespace Hardlight.Tests
         [Test]
         public void OnePassOnPilesMatchesTheBruteForceBitForBit()
         {
-            Raid.SeparateGridMin = 0;   // the grid even for a small mob
             Raid brute = Piles(), grid = Piles();
+            grid.SeparateGridMin = 0;   // the grid even for a small mob
             Assert.AreEqual(brute.StateHash(), grid.StateHash(), "the two raids start the same");
             for (int pass = 1; pass <= 40; pass++)
             {
@@ -81,6 +77,29 @@ namespace Hardlight.Tests
             for (int i = 0; i < 5; i++) Land(r, r.SpawnAt(EnemyKind.Walker, false, m.X + 20f, m.Z + i));
             r.Separate();
             Assert.AreEqual(0, r.SeparateGridPasses, "under SeparateGridMin the brute force runs");
+        }
+
+        // A position or radius the cell maths cannot vouch for (not a number, |x| or |z| from 16,384 m, R above 16 m or below 0) runs the brute force.
+        [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)]
+        public void APositionOrRadiusOutOfRangeRunsTheBruteForce(int which)
+        {
+            var r = new Raid(HlTune.Seed, 1, waves: false);
+            r.SeparateGridMin = 0;
+            var m = r.Mechs[0];
+            for (int i = 0; i < 30; i++) Land(r, r.SpawnAt(EnemyKind.Walker, false, m.X + 20f + (i % 6) * 3f, m.Z + (i / 6) * 3f));
+            r.Separate();
+            Assert.AreEqual(1, r.SeparateGridPasses, "in range, the grid runs");
+            var e = r.Enemies[7];
+            switch (which)
+            {
+                case 0: e.X = float.NaN; break;
+                case 1: e.Z = 16384f; break;
+                case 2: e.X = -20000f; break;
+                case 3: e.R = 16.5f; break;
+                default: e.R = -1f; break;
+            }
+            r.Separate();
+            Assert.AreEqual(1, r.SeparateGridPasses, "out of range, the brute force runs");
         }
 
         // ---- whole raids in lockstep: 400 mobs on level 3 with the autopilot, waves on
@@ -141,33 +160,28 @@ namespace Hardlight.Tests
         {
             Raid brute = Mob(seed, mobs), grid = Mob(seed, mobs);
             Assert.AreEqual(brute.StateHash(), grid.StateHash(), $"seed {seed}: the two raids start the same");
+            brute.SeparateBruteOnly = true;   // the oracle
             HlAutopilot apB = new HlAutopilot(0), apG = new HlAutopilot(0);
             PilotInput[] fB = new PilotInput[1], fG = new PilotInput[1];
             latched = 0; int climbing = 0, boss = 0, bulwark = 0, elite = 0, sniper = 0, most = 0;
-            try
+            for (int t = 1; t <= ticks; t++)
             {
-                for (int t = 1; t <= ticks; t++)
+                fB[0] = apB.Next(brute); brute.Step(fB); brute.Events.Clear();
+                fG[0] = apG.Next(grid); grid.Step(fG); grid.Events.Clear();
+                AssertSame(brute, grid, $"seed {seed} tick {t}");
+                if (brute.StateHash() != grid.StateHash()) Assert.Fail($"seed {seed} tick {t}: StateHash differs");
+                most = Math.Max(most, grid.Enemies.Count);
+                foreach (var e in grid.Enemies)
                 {
-                    Raid.SeparateBruteOnly = true;
-                    fB[0] = apB.Next(brute); brute.Step(fB); brute.Events.Clear();
-                    Raid.SeparateBruteOnly = false;
-                    fG[0] = apG.Next(grid); grid.Step(fG); grid.Events.Clear();
-                    AssertSame(brute, grid, $"seed {seed} tick {t}");
-                    if (brute.StateHash() != grid.StateHash()) Assert.Fail($"seed {seed} tick {t}: StateHash differs");
-                    most = Math.Max(most, grid.Enemies.Count);
-                    foreach (var e in grid.Enemies)
-                    {
-                        if (!e.Alive || e.Dropping) continue;
-                        if (e.Latch >= 0) latched++;
-                        if (e.Climbing) climbing++;
-                        if (e.Kind == EnemyKind.Boss) boss++;
-                        if (e.Kind == EnemyKind.Bulwark) bulwark++;
-                        if (e.Kind == EnemyKind.Sniper) sniper++;
-                        if (e.Elite) elite++;
-                    }
+                    if (!e.Alive || e.Dropping) continue;
+                    if (e.Latch >= 0) latched++;
+                    if (e.Climbing) climbing++;
+                    if (e.Kind == EnemyKind.Boss) boss++;
+                    if (e.Kind == EnemyKind.Bulwark) bulwark++;
+                    if (e.Kind == EnemyKind.Sniper) sniper++;
+                    if (e.Elite) elite++;
                 }
             }
-            finally { Raid.SeparateBruteOnly = false; }
             Assert.AreEqual(0, brute.SeparateGridPasses, $"seed {seed}: the oracle never ran the grid");
             Assert.Greater(grid.SeparateGridPasses, ticks / 2, $"seed {seed}: the grid ran");
             Assert.Greater(boss, 0, $"seed {seed}: a landed boss"); Assert.Greater(bulwark, 0, $"seed {seed}: a landed Bulwark");
