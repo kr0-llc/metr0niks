@@ -49,6 +49,24 @@ MonoBehaviour:
   - name: juggernaut-r10-super-upper-arm
     mesh: {fileID: 4609282153931553780, guid: a63a3c2b206858bc2a3664205ee72ab4, type: 3}
     texture: {fileID: 2800000, guid: c700dd0b2d15bd2d79252623f666f6e0, type: 3}
+  - name: juggernaut-r12-shin-short
+    mesh: {fileID: 2999249635115894773, guid: c41ec74186815cbf6b8b22d58da7eb57, type: 3}
+    texture: {fileID: 2800000, guid: 95e73ca33e75b578d9f581d14e8f6069, type: 3}
+  - name: juggernaut-r12-super-upper-arm
+    mesh: {fileID: 4609282153931553780, guid: 2a38b36855dcee55698214d1c99ffab9, type: 3}
+    texture: {fileID: 2800000, guid: c61b0294c0d41dbee9cec657ec4830a8, type: 3}
+  - name: juggernaut-r12-thigh
+    mesh: {fileID: -341724095567681326, guid: 8df53d1c2d6a472e2912366fb1544e21, type: 3}
+    texture: {fileID: 2800000, guid: ec7bd75b8a5c54946999f2c94b70c8a6, type: 3}
+  - name: juggernaut-r12-torso-hump
+    mesh: {fileID: -4621814674056431817, guid: 005f29946d8879e07a15111e34c1de1d, type: 3}
+    texture: {fileID: 2800000, guid: 56949181c0cc9a5699ba9607b9969be5, type: 3}
+  - name: juggernaut-shield-centre
+    mesh: {fileID: 5427706560825636534, guid: b89c90f04812a6db7a1cf96d330d92f6, type: 3}
+    texture: {fileID: 2800000, guid: 1f8ee7aa528ffc61aa35463fcfaa122f, type: 3}
+  - name: juggernaut-shield-side
+    mesh: {fileID: 5665491816556460969, guid: cc90d2e2c8b67a2c6881d1aeeb5e49bc, type: 3}
+    texture: {fileID: 2800000, guid: 022dffa5cb34549cdbc6d1cfbc6b7d02, type: 3}
   - name: juggernaut-shin
     mesh: {fileID: 2999249635115894773, guid: 2c2c3cd8835356302bc076188acf691a, type: 3}
     texture: {fileID: 2800000, guid: dee1850e2f99b8a81a57ffc2154fcd82, type: 3}
