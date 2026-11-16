@@ -2532,17 +2532,16 @@
       "done_note": "Canon: art/ui/canon/pause-v1.jpg; spec status canon."
     },
     "art-asset-061": {
-      "mark": "fix",
-      "note": "I like concept of the receipt and these simple ones. ",
+      "mark": "keep",
+      "note": "",
       "keep": [
-        "art/drafts/ASSET-061/r2/ASSET-061-r2-c-destroyed.jpg",
-        "art/drafts/ASSET-061/r2/ASSET-061-r2-a-simple.jpg"
+        "art/drafts/ASSET-061/r3/ASSET-061-r3-a-receipt.jpg",
+        "art/drafts/ASSET-061/r2/ASSET-061-r2-c-destroyed.jpg"
       ],
-      "submission": "sub-20261116014841-427",
-      "rev": "b528ed4c",
-      "at": "2026-11-16T01:38:55.011Z",
-      "done": true,
-      "done_note": "New run r3: 5 mockups in art/drafts/ASSET-061/r3/ (UI thread, 2026-11-16)."
+      "submission": "sub-20261116031348-610",
+      "rev": "7b3f5518",
+      "at": "2026-11-16T03:03:33.730Z",
+      "done": false
     },
     "art-asset-062": {
       "mark": "drop",
@@ -2587,20 +2586,12 @@
     },
     "art-asset-052": {
       "mark": "fix",
-      "note": "Try to animate the scene in a long loop. I marked some for keeping.",
-      "keep": [
-        "art/drafts/ASSET-052/r3/ASSET-052-r3-c-uplink-rooftop.jpeg",
-        "art/drafts/ASSET-052/r3/ASSET-052-r3-c-uplink-rooftop-web.jpg",
-        "art/drafts/ASSET-052/r3/layers/ASSET-052-r3-c-layer-dz33.png",
-        "art/drafts/ASSET-052/r3/layers/ASSET-052-r3-c-layer-spooky-j.png",
-        "art/drafts/ASSET-052/r2/ASSET-052-r2-full.jpeg",
-        "art/drafts/ASSET-052/r2/ASSET-052-r2-full-web.jpg"
-      ],
-      "submission": "sub-20261116014841-427",
-      "rev": "d2f720dc",
-      "at": "2026-11-16T01:26:39.151Z",
-      "done": true,
-      "done_note": "r5: 24 s loops of the rooftop and the garage cutaway (art/drafts/ASSET-052/r5/)."
+      "note": "The diorama scene shouldn't zoom. Just have characters animated inside it. Otherwise it's good loop. What about the edges of seems empty. ",
+      "keep": [],
+      "submission": "sub-20261116031348-610",
+      "rev": "6cd77c86",
+      "at": "2026-11-16T02:56:24.770Z",
+      "done": false
     },
     "art-asset-055": {
       "mark": "fix",
@@ -2615,34 +2606,32 @@
       "done_note": "New run r2: 3 mockups in art/drafts/ASSET-055/r2/ (UI thread, 2026-11-16)."
     },
     "art-asset-056": {
-      "mark": "fix",
-      "note": "Make sure match with diorama from title screen or at least a view from the front of the diorama. Like we transition to it from title screen. Separately make alternative UI concepts.",
+      "mark": "keep",
+      "note": "",
       "keep": [
-        "art/drafts/ASSET-056/r1/ASSET-056-r1-d-netsight-table.jpg",
-        "art/drafts/ASSET-056/r2/ASSET-056-r2-b-bottom-shelf.jpg",
-        "art/drafts/ASSET-056/r1/ASSET-056-r1-b-stations.jpg"
+        "art/drafts/ASSET-056/r3/ASSET-056-r3-a-shelf.jpg",
+        "art/drafts/ASSET-056/r3/ASSET-056-r3-c-holo-powers.jpg",
+        "art/drafts/ASSET-056/r3/plates/ASSET-056-r3-plate-b.jpeg"
       ],
-      "submission": "sub-20261116014841-427",
-      "rev": "8983a991",
-      "at": "2026-11-16T01:35:09.758Z",
-      "done": true,
-      "done_note": "r3 plates (garage from the front of the title diorama) + r4: 6 UI mockups in art/drafts/ASSET-056/r3/."
+      "submission": "sub-20261116031348-610",
+      "rev": "233794c8",
+      "at": "2026-11-16T02:59:27.660Z",
+      "done": false
     },
     "art-asset-057": {
-      "mark": "fix",
-      "note": "We do want info on the reticle display like heat or weapon specific indicators. marked the layout I like the most.give alternatives. And polish.",
+      "mark": "keep",
+      "note": "Let's keep this one but keep the reticle simple for now. I like the way it works in headlight currently.",
       "keep": [
-        "art/drafts/ASSET-057/r2/ASSET-057-r2-c-boss.jpg"
+        "art/drafts/ASSET-057/r3/ASSET-057-r3-a-reticle-arcs.jpg"
       ],
       "tags": [
         "hardlight",
         "concept-art"
       ],
-      "submission": "sub-20261116014841-427",
-      "rev": "f43d18d6",
-      "at": "2026-11-16T01:35:57.493Z",
-      "done": true,
-      "done_note": "New run r3: 6 mockups in art/drafts/ASSET-057/r3/ (UI thread, 2026-11-16)."
+      "submission": "sub-20261116031348-610",
+      "rev": "7fb5a54c",
+      "at": "2026-11-16T03:02:43.712Z",
+      "done": false
     },
     "art-asset-059": {
       "mark": "keep",
@@ -2714,6 +2703,78 @@
       "at": "2026-11-16T01:46:33.206Z",
       "done": true,
       "done_note": "Built ASSET-064, a clickable loadout tree mockup (art/specs/ASSET-064-loadout-tree-explorer.md; live page https://claude.ai/artifact/BVsWehHaFhTnjQB9xuMuhv); question answered."
+    },
+    "dec-gdd-d116": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116031348-610",
+      "rev": "e99789f7",
+      "at": "2026-11-16T03:13:42.380Z",
+      "done": false
+    },
+    "dec-gdd-d117": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116031348-610",
+      "rev": "d562b689",
+      "at": "2026-11-16T03:13:29.559Z",
+      "done": false
+    },
+    "dec-gdd-d118": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116031348-610",
+      "rev": "12cb05d4",
+      "at": "2026-11-16T03:13:07.202Z",
+      "done": false
+    },
+    "dec-gdd-d119": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116031348-610",
+      "rev": "1ab7db0a",
+      "at": "2026-11-16T03:12:25.067Z",
+      "done": false
+    },
+    "dec-gdd-d121": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116031348-610",
+      "rev": "319cf159",
+      "at": "2026-11-16T03:10:19.772Z",
+      "done": false
+    },
+    "dec-gdd-d122": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116031348-610",
+      "rev": "3d1c3d9e",
+      "at": "2026-11-16T03:09:45.254Z",
+      "done": false
+    },
+    "dec-gdd-d125": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116031348-610",
+      "rev": "83e53d8d",
+      "at": "2026-11-16T03:07:51.869Z",
+      "done": false
+    },
+    "dec-gdd-d126": {
+      "mark": "change",
+      "note": "Keep legs slot. Good simplification with mods. Keep the mk upgrades for parts. ",
+      "keep": [],
+      "submission": "sub-20261116031348-610",
+      "rev": "e065836e",
+      "at": "2026-11-16T03:06:44.199Z",
+      "done": false
     }
   }
 }
