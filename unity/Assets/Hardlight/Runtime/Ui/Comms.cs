@@ -40,7 +40,7 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < upTo; i++)
             {
                 char c = s[i];
-                if ((c == '0' || c == '1') && Glitched(s, i)) sb.Append("<color=#ff4f9a>").Append(c).Append("</color>");
+                if ((c == '0' || c == '1') && Glitched(s, i)) sb.Append(Brand.PinkTag).Append(c).Append("</color>");
                 else sb.Append(c);
             }
             if (upTo < s.Length) sb.Append("<color=#00000000>").Append(s, upTo, s.Length - upTo).Append("</color>");   // the untyped tail is clear, so the wrap never jumps

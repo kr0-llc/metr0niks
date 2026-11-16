@@ -41,3 +41,7 @@ The super arm was redrawn and remeshed as r8 after the canon comparison (bigger 
 ## Not done (needs kr0's PC or the lead thread's claimed files)
 
 Unity import (playbook step 8: `TripoKit` part enum, Rebuild Mesh Refs), mount and three-point lope animation in `EnemyView` (step 9), grade and verify (step 10). The Sim boss (`RaidBoss.cs`) and GDD-D105's block belong to the lead thread.
+
+## r12 and the shield (2026-11-16)
+
+r12 parts (smaller pad, heavier legs, back panels, arm roll 0) and the five-plate fold-out shield on the super forearm: see `UNITY-HANDOFF.md` "r12 follow-ups and the shield", `rig.json` `assembly_r12`, `r12_parts` and `shield`, and `juggernaut-r12-preview.jpg`. Scripts: `fit/r12_bulk.py`, `fit/shield_plates.py`, `fit/shield_rig.py`.

@@ -33,7 +33,6 @@ namespace Hardlight.Runtime.Feel
         HlRunner runner; Shader sprite;
         readonly List<Tell> live = new List<Tell>();
         readonly Stack<Tell> free = new Stack<Tell>();
-        Mesh quad;
         public int Active => live.Count;
         public int Lanes => Count(Mode.Lane);
         public int Arcs => Count(Mode.Arc);
@@ -131,20 +130,11 @@ namespace Hardlight.Runtime.Feel
                 t.Go.transform.SetParent(transform, false);
                 t.Line = t.Go.AddComponent<LineRenderer>(); t.Line.sharedMaterial = new Material(sprite) { name = "ground tell line" }; t.Line.useWorldSpace = true; t.Line.loop = true; t.Line.shadowCastingMode = ShadowCastingMode.Off;
                 var shade = new GameObject("shade"); shade.transform.SetParent(t.Go.transform, false);
-                shade.AddComponent<MeshFilter>().sharedMesh = Quad();
+                shade.AddComponent<MeshFilter>().sharedMesh = PrimitiveMeshes.GroundQuad();
                 t.Shade = shade.AddComponent<MeshRenderer>(); t.Shade.sharedMaterial = t.Mat; t.Shade.shadowCastingMode = ShadowCastingMode.Off;
             }
-            t.Go.SetActive(true); t.Age = 0; t.Who = null; t.How = Mode.Ring; if (t.Shade != null) t.Shade.GetComponent<MeshFilter>().sharedMesh = Quad(); live.Add(t);
+            t.Go.SetActive(true); t.Age = 0; t.Who = null; t.How = Mode.Ring; if (t.Shade != null) t.Shade.GetComponent<MeshFilter>().sharedMesh = PrimitiveMeshes.GroundQuad(); live.Add(t);
             return t;
-        }
-
-        Mesh Quad()
-        {
-            if (quad != null) return quad;
-            quad = new Mesh { name = "ground tell quad" };
-            quad.vertices = new[] { new Vector3(-.5f, 0, -.5f), new Vector3(-.5f, 0, .5f), new Vector3(.5f, 0, .5f), new Vector3(.5f, 0, -.5f) };
-            quad.triangles = new[] { 0, 1, 2, 0, 2, 3 }; quad.RecalculateBounds();
-            return quad;
         }
 
         void AddRing(Vector3 c, float radius, Color col, float life, float fill)
@@ -247,8 +237,6 @@ namespace Hardlight.Runtime.Feel
             foreach (var t in live) Drop(t);
             foreach (var t in free) Drop(t);
             live.Clear(); free.Clear();
-            if (quad != null) Kill(quad);
-            quad = null;
         }
         static void Drop(Tell t)
         {

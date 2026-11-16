@@ -1,28 +1,32 @@
 ---
 id: ASSET-050
-name: "Street kit meshes (lamp post, bollard, police barricade, vending machine) and State sign wording"
+name: "Street kit meshes (uplink area breakables) and State sign wording"
 category: environment
-status: spec
+status: review
 owner: art-director
 lore_ids: [faction.government, faction.megacorps, place.the-city]
-target: concept
-size: GLB props, 4k triangles
+target: mesh
+size: GLB props, 4k triangles (8k vehicles)
 format: glb
 tool: scenario
-model: "Gemini 3.1 Flash (ink refs) then Tripo P2 image-to-3D"
+model: "Gemini 3.1 Flash (ink refs) then Trellis 2 image-to-3D (model_trellis-2)"
 credit_budget: 100
-reference_images: [art/levels/megacity/canon/street-dressing-v1.jpg, art/levels/megacity/canon/security-base-v1.jpg, art/hardlight/meshes/v3/ac-unit-ref.jpg, art/hardlight/meshes/v3/dumpster-crates-ref.jpg]
+reference_images: [art/levels/megacity/canon/uplink-breakables-v1.jpg, art/levels/megacity/canon/uplink-station-v1.jpg, art/levels/megacity/canon/street-dressing-v1.jpg, art/levels/megacity/canon/security-base-v1.jpg, art/hardlight/meshes/v3/ac-unit-ref.jpg, art/hardlight/meshes/v3/dumpster-crates-ref.jpg]
+reference_approved_by: kr0
 canon: []
-tags: [ink, environment, street, props, lamp-post, bollard, barricade, vending-machine, signs, propaganda, mesh, tripo, hardlight]
+tags: [ink, environment, street, props, lamp-post, light-mast, kiosk, bollard, barricade, vending-machine, ambulance, patrol-car, metroliner, signs, propaganda, mesh, trellis, uplink, hardlight]
 canon_tags: []
-updated: 2026-11-13
+updated: 2026-11-16
 ---
 
 ## Why
 
 Plan item 6, "District ambience and State skins: plan" on `BOARD.md` (kr0, 2026-11-13: signs in odd places, buildings without identity). The generated district needs four real street props in the ink look instead of primitives, and kr0 needs wording to mark for the State signs. The vending machine was refused by Tripo in ASSET-035 (429 cooldown) and is redone here.
 
-## Look
+## 2026-11-16 update: the uplink area street kit
+
+The polish thread (via the coordinator, 2026-11-16, kr0's 4,000 CU top-up, about 1,100 CU for this item) replaced the four-prop list with the uplink area breakables from `design/city-planning.md` §11. Refs are cut from the ASSET-065 r2 sheets (critic-gated in `feedback/synthetic/critic/2026-11-16-asset-065-uplink-sheets.md`), meshes go to `art/hardlight/meshes/street-kit/` (README there). Parts: kiosk, megacorp vending machine (magenta panel, never crew pink `#ff4f9a`), 14 m sodium light mast, grey concrete barricade, ambulance, State patrol car, metroliner car (one car, used 3 times). Simple pivots at the base centre, no joints. Trellis 2 (45 CU) replaced Tripo (220 to 240 CU) after a side-by-side test on the ambulance; Hunyuan 3D 2.1 failed it (a flat slab). Meshes are cut to budget locally (`street-kit/fit/decimate.py`). The original look notes below still hold; the bollard and red police barricade are not in this round.
+
 
 - Ink look of the v3 props (`art/hardlight/meshes/v3/`): slate concrete, gunmetal, rust and ochre; pastel neon only on the vending panel. Each prop drawn alone on white, three-quarter view. No lettering in the image: sign faces are blank panels, text is set in engine.
 - Lamp post: sodium head (warm amber lamp), gunmetal post with a bracket arm. Scale: a 8 m mech stands beside it, so the post is about 9 m tall; thin silhouette, readable at game zoom.
@@ -30,6 +34,14 @@ Plan item 6, "District ambience and State skins: plan" on `BOARD.md` (kr0, 2026-
 - Police barricade: State red (government red as in `security-base-v1.jpg`) panel on a gunmetal frame, one black and yellow hazard stripe, blank plate; low and wide, about 3 m.
 - Vending machine: gunmetal body, one glossy cyan and magenta megacorp panel as the single ad face (blank art, no words), a dark dispensing slot; megacorp colours stay on this panel only and never touch State red.
 - Triangles about 4k each, one mesh per prop.
+
+**Budget:** kr0 approved 1,100 CU on 2026-11-16 (decision card in "Create Juggernaut concept art and model"), charged to the 4,000 CU top-up; the field above stays at the test's 100 ceiling and `art/spend.md` holds the real rows.
+
+The mesh reference (the ASSET-065 r2 sheet crops) was approved by kr0 on the same card.
+
+## Look
+
+The ink look of `art/bible.md` carried onto meshes: one baked ink texture per part (hand-drawn line and flat fills from the ASSET-065 r2 sheet), unlit-friendly material (metallic 0, roughness 1). State units in red, gunmetal, white, grey and sodium orange; the vending machine is Megacorp magenta, never crew pink `#ff4f9a`.
 
 ## Prompt
 
@@ -69,7 +81,11 @@ Open points for kr0: pick or cut slogans and names, fix the Chinese, and confirm
 
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
-| (not run) | | | | | Spec only; the Juggernaut art thread generates later |
+| r2 test | 2026-11-16 | Trellis 2 vs Hunyuan 3D 2.1 (ambulance from ASSET-065 r1 crop) | asset_Cmzaa3U1du9mnRYwiUZmcncE, asset_aEY9hxDL7B82Vp62Rox4mfcr | 55 | Trellis kept as the method; Hunyuan a flat slab; test mesh not kept |
+| r2 ref | 2026-11-16 | Gemini 3.1 flash, 1K | asset_m8qtdjEH2JTNV2pYKKWU4L46 | 13 | `art/drafts/ASSET-050/r2/metroliner-car-ref.jpg` |
+| r2 meshes | 2026-11-16 | Trellis 2, 1024, refs `art/drafts/ASSET-050/r2/crops/*-1k.png` | mast asset_vBbwjiToX96tMBh4kEi62GAo, kiosk asset_A8Jc1XYjbnXYw1WUxfHSV3LL, vending asset_5fdBNmhhN6o62CqQH6ktzmkz, barricade asset_z3SZZiJD3YXdejcoHHGjNFKV, patrol car asset_xugZ8dFEL5ZkiYfaPR6h3gsj, metroliner car asset_3xBV9AUgSq72r7E2vd2Jt53y, ambulance asset_BjV9mvuEeNQ5Qv6y6THa4KQE | 315 | `art/hardlight/meshes/street-kit/street-*.glb`, preview `street-kit-preview.jpg` |
+
+Total 383 CU of the 1,100 CU item budget.
 
 ## kr0's marks
 

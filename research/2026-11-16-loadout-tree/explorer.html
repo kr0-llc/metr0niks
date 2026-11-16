@@ -103,7 +103,7 @@ h1,h2,h3{font-family:var(--display);letter-spacing:.04em;font-weight:400;margin:
     </div>
     <div class="crowns" aria-label="Campaign progress">
       <label for="crowns"><span>Uplink nodes taken</span><b id="crownN">0</b></label>
-      <input id="crowns" type="range" min="0" max="5" value="0">
+      <input id="crowns" type="range" min="0" max="6" value="0">
       <small id="crownNote">2 of 3 tiers open.</small>
     </div>
   </header>
@@ -130,7 +130,7 @@ h1,h2,h3{font-family:var(--display);letter-spacing:.04em;font-weight:400;margin:
       <h2 id="treeTitle">Tree</h2>
       <div class="sig" id="sig"></div>
       <div class="tree" id="tree"></div>
-      <p class="hint" style="margin-top:8px">One pick per tier. Tiers open with uplink nodes taken (0, 1, 2). Respec is free at the garage.</p>
+      <p class="hint" style="margin-top:8px">One pick per tier. Tiers open with uplink nodes taken (0, 3, 4; First Light is the first node). Respec is free at the garage.</p>
     </div>
   </section>
 
@@ -157,7 +157,7 @@ const FRAMES={
     tree:[[["Shieldbreaker","Ram breaks any front shield it hits.","vs shields"],["Scrap plow","Ram drags every scrap cube within 8 m along with you.","economy"]],
           [["Follow-through","A Perfect pile-bunker kill refunds half the ATB bar.","timing"],["Rubble eater","A collapse you cause heals you 10 armour.","city"]],
           [["Shoulder block","Ram into a raised shield drops the block (no weak-point window).","boss"],["Double ram","Ram again within 1 s for free; the second one hits twice as hard.","swarm"]]]},
-  longshot:{name:"Longshot",role:"The marksman",unlock:1,how:"Take your first uplink node",base:{armour:100,speed:95,heat:80},trait:"Steady aim: the torso turns 25% faster.",
+  longshot:{name:"Longshot",role:"The marksman",unlock:2,how:"Complete op 2 (the second uplink node)",base:{armour:100,speed:95,heat:80},trait:"Steady aim: the torso turns 25% faster.",
     sig:["Brace","F: plant for up to 6 s. Light guns pierce armour and reach 50% further; you can't move."],
     heavy:"Scope: hold right mouse to scope and charge; release in the sweet spot for a piercing Perfect.",
     coop:"At range: clears snipers and hits weak points.",
@@ -197,7 +197,7 @@ const ITEMS={
 const SLOTS=[{id:"light",label:"Light arm",key:"LMB",icon:"L"},{id:"heavy",label:"Heavy arm",key:"RMB",icon:"H"},{id:"shoulder",label:"Shoulder",key:"Q",icon:"Q"},{id:"legs",label:"Legs",key:"Shift / Space",icon:"G"},{id:"core",label:"Core",key:"",icon:"C"}];
 const START={breaker:{light:"minigun",heavy:"pile",shoulder:"vent",legs:"jets",core:"reactor"},longshot:{light:"carbine",heavy:"scope",shoulder:"antenna",legs:"jets",core:"reactor"}};
 const MKC={c:[35,70],r:[61,122],e:[105,210]};
-const TIER_AT=[0,1,2];
+const TIER_AT=[0,3,4];
 const state={frame:"breaker",slot:"heavy",nodes:0,fit:{breaker:{...START.breaker},longshot:{...START.longshot}},mod:{},mk:{},tree:{}};
 function sample(){state.mk.pile=3;state.mod.pile="Quake";state.mk.minigun=2;state.tree.breaker=[0,null,null];}
 sample();
@@ -261,7 +261,7 @@ function renderBuild(){
 function render(){
   $("crownN").textContent=state.nodes;
   const tiers=TIER_AT.filter(t=>state.nodes>=t).length;
-  $("crownNote").textContent=`${tiers} of 3 tiers open.${state.nodes>=4?" Alternate signature moves open.":" Alternate signature moves at 4."}`;
+  $("crownNote").textContent=`${tiers} of 3 tiers open.${state.nodes>=5?" Alternate signature moves open.":" Alternate signature moves at 5."}`;
   renderFrames();renderSlots();renderParts();renderTree();renderBuild();
 }
 document.addEventListener("click",e=>{
@@ -281,7 +281,7 @@ $("crowns").addEventListener("input",e=>{state.nodes=+e.target.value;
   render();});
 // Example builds by name (#longshot), used for the Review Desk captures.
 function preset(){
-  if(location.hash.slice(1)==="longshot"){Object.assign(state,{frame:"longshot",slot:"light",nodes:2});$("crowns").value=2;state.fit.longshot.light="rail";state.fit.longshot.heavy="scope";state.mk.scope=3;state.mod.scope="Steady breath";state.tree.longshot=[0,0,0];state.slot="heavy";}
+  if(location.hash.slice(1)==="longshot"){Object.assign(state,{frame:"longshot",slot:"light",nodes:4});$("crowns").value=4;state.fit.longshot.light="rail";state.fit.longshot.heavy="scope";state.mk.scope=3;state.mod.scope="Steady breath";state.tree.longshot=[0,0,0];state.slot="heavy";}
 }
 preset();
 render();

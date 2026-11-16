@@ -20,6 +20,7 @@ namespace Hardlight.Runtime.Ui
         public string[] Names = new string[0]; public int[] Pings = new int[0];
         Image frame, armor, heat, atb, arrow; Text title, state, dist, tag, revive, banner; RectTransform root, canvas, bars;
         long shownKey = long.MinValue, bannerKey = long.MinValue;
+        string shownTitle, shownState; int shownTitleP = -1, shownPing = -1, shownDist = -1;   // the last strings shown: Text.text is set only when one changes
         public string BannerText => banner != null && banner.gameObject.activeSelf ? banner.text : "";   // tests read what the screen says
         public string CardLine => revive != null && revive.gameObject.activeSelf ? revive.text : "";
 
@@ -96,10 +97,15 @@ namespace Hardlight.Runtime.Ui
             frame.color = col;
             string name = p < Names.Length && !string.IsNullOrEmpty(Names[p]) ? Names[p] : "Pilot " + (p + 1);
             int ping = p < Pings.Length ? Pings[p] : 0;
-            title.text = $"P{p + 1} · {name}" + (ping > 0 ? $" · {ping} ms" : "");
+            if (p != shownTitleP || ping != shownPing || name != shownTitle)
+            {
+                shownTitleP = p; shownPing = ping; shownTitle = name;
+                title.text = $"P{p + 1} · {name}" + (ping > 0 ? $" · {ping} ms" : "");
+            }
             armor.fillAmount = m.MaxArmor > 0 ? m.Armor / m.MaxArmor : 0; heat.fillAmount = m.Heat / 100f; atb.fillAmount = m.Atb / RulesProfile.Default.AtbFill;
             heat.color = m.Over > 0 ? PInk.Orange : PInk.Pink;
-            state.text = m.Dead ? "DOWN" : m.Over > 0 ? "OVERHEAT" : "";
+            string st = m.Dead ? "DOWN" : m.Over > 0 ? "OVERHEAT" : "";
+            if (st != shownState) { shownState = st; state.text = st; }
             TickRevive(r, local, p, m.Dead, name);
             // off screen: an edge arrow with the distance; on screen: nothing (the mech is there)
             var me = r.Mechs[local];
@@ -115,7 +121,8 @@ namespace Hardlight.Runtime.Ui
                 float k = Mathf.Min(0.44f * size.x / Mathf.Max(0.01f, Mathf.Abs(d.x)), 0.40f * size.y / Mathf.Max(0.01f, Mathf.Abs(d.y)));
                 arrow.rectTransform.anchoredPosition = d * k;
                 float dx = m.X - me.X, dz = m.Z - me.Z;
-                dist.text = Mathf.RoundToInt(Mathf.Sqrt(dx * dx + dz * dz)) + " m";
+                int metres = Mathf.RoundToInt(Mathf.Sqrt(dx * dx + dz * dz));
+                if (metres != shownDist) { shownDist = metres; dist.text = metres + " m"; }
             }
             // the partner's brace: a cyan tag over their mech (the juicer may dress it)
             bool braced = m.Braced && on && !m.Dead;

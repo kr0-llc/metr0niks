@@ -2871,6 +2871,96 @@
       "rev": "00583ac6",
       "at": "2026-11-16T03:59:29.287Z",
       "done": false
+    },
+    "art-asset-065": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "5bf36441",
+      "at": "2026-11-16T04:45:31.683Z",
+      "done": true,
+      "done_note": "Canon 2026-11-16: art/levels/megacity/canon/uplink-station-v1.jpg and uplink-breakables-v1.jpg (the r2 sheets; no images starred)."
+    },
+    "art-asset-066": {
+      "mark": "fix",
+      "note": "we need a better UI for this. we can rely on the map overview concept art as a place to start. give 4 different designs for this view",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "43eef7a1",
+      "at": "2026-11-16T04:45:12.500Z",
+      "done": true,
+      "done_note": "Four designs made as round 3 (https://claude.ai/artifact/Nw5koaxCyPE2WZn4ovXThp)."
+    },
+    "dec-gdd-d120": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "04aafb4b",
+      "at": "2026-11-16T04:51:34.117Z",
+      "done": true,
+      "done_note": "Row Accepted; folded into the GDD's Planned section (in the build queue)."
+    },
+    "dec-gdd-d124": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "a2cb9eaa",
+      "at": "2026-11-16T04:51:25.101Z",
+      "done": true,
+      "done_note": "Row Accepted."
+    },
+    "dec-gdd-d127": {
+      "mark": "change",
+      "note": "let's make it so unlocked districts remain unlocked.",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "1772e0d5",
+      "at": "2026-11-16T04:51:02.155Z",
+      "done": true,
+      "done_note": "Row revised and Accepted as changed: unlocked districts stay unlocked; First Light is just op 1."
+    },
+    "dec-gdd-d129": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "c5fd50a4",
+      "at": "2026-11-16T04:50:16.088Z",
+      "done": true,
+      "done_note": "Row Accepted (refinements after kr0's view flagged on the row)."
+    },
+    "q-first-light": {
+      "mark": "No",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "0c285d66",
+      "at": "2026-11-16T04:51:57.098Z",
+      "done": true,
+      "done_note": "Answered No: no special prologue; recorded in GDD-D127 and campaign spec section 2."
+    },
+    "q-jugg-shield-eye": {
+      "mark": "Keep eye",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "a56c3ec4",
+      "at": "2026-11-16T04:52:06.180Z",
+      "done": true,
+      "done_note": "Recorded in review/questions.json and the ASSET-048 spec."
+    },
+    "q-op-death": {
+      "mark": "Yes",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "d54eeddf",
+      "at": "2026-11-16T04:51:50.442Z",
+      "done": true,
+      "done_note": "Answered Yes; GDD-D124 Accepted."
     }
   }
 }

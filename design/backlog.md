@@ -53,6 +53,8 @@ All under Raid rules (Contracts, Sector conditions) in the archive.
 | --- | --- | --- |
 | Hazard props | Water tower, container stacks, gantry crane, slag vat, billboard: supports that fall as collapses with their own effects (slag pools burn and heat) | Destruction and environment |
 | Generator marks | Turrets, cameras, patrols and vaults are marked by the district generator but nothing uses them yet | (build only) |
+| Demolition raid | Bring down a marked State tower before 4 minutes run out; double collapse scrap. Folded into Strike (2026-11-16: the charge brings the structure down); can return as its own raid type | Campaign spec (design/plans) |
+| Hold raid | Defend a liberated uplink node through four waves of counterattack (endgame) | Campaign spec (design/plans) |
 
 ## Players and interface
 

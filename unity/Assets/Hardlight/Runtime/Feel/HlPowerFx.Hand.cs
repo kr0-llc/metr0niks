@@ -39,8 +39,7 @@ namespace Hardlight.Runtime.Feel
             if (pingMarkMat != null) return;
             pingMarkMat = Mark(Amber); decoyMarkMat = Mark(Hot);
             sweepMat = NewNeon("hl ping sweep"); decoyRingMat = NewNeon("hl decoy ring"); supplyMat = NewNeon("hl supply column");
-            var o = GameObject.CreatePrimitive(PrimitiveType.Cube); holo = o.GetComponent<MeshFilter>().sharedMesh; Destroy(o);
-            o = GameObject.CreatePrimitive(PrimitiveType.Sphere); diamond = o.GetComponent<MeshFilter>().sharedMesh; Destroy(o);
+            holo = PrimitiveMeshes.Get(PrimitiveType.Cube); diamond = PrimitiveMeshes.Get(PrimitiveType.Sphere);
         }
 
         void HandOnSim(in HlEvent e)
