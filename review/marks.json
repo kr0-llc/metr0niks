@@ -2465,7 +2465,8 @@
       "submission": "sub-20261116014841-427",
       "rev": "5b8d5d45",
       "at": "2026-11-16T01:23:47.759Z",
-      "done": false
+      "done": true,
+      "done_note": "r10 super upper arm (short, massive, fused under the pad) and r11 hunched gorilla torso with the head low under a shoulder hump; whole boss assembled: art/drafts/ASSET-048/r11/juggernaut-r11-assembled-5-views.jpg and .glb. Critic: a clear gain, ship as a direction check; the arm still hangs straight in rest pose, which the game's gorilla pose (lean, bent elbow, knuckles forward) has to finish."
     },
     "art-asset-049": {
       "mark": "keep",
@@ -2581,7 +2582,8 @@
       "submission": "sub-20261116014841-427",
       "rev": "833dd1cc",
       "at": "2026-11-16T01:25:06.987Z",
-      "done": false
+      "done": true,
+      "done_note": "Centreline fixed: the torso turned 5 degrees onto its mirror plane and each leg yawed 41 degrees so the feet point straight ahead (breaker-legs.rig.json 'centreline'); new 4-view sheet and GLB in art/drafts/ASSET-051/r3/. Critic: ship (feedback/synthetic/critic/2026-11-16-asset-051-centreline.md)."
     },
     "art-asset-052": {
       "mark": "fix",
