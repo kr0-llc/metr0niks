@@ -94,6 +94,18 @@ namespace Metr0niks.Core
         public int NetUpgrade2 = 35, NetUpgrade3 = 70;   // scrap to take a Netsight ability to Mk II and Mk III (GDD-D79)
         public float MechArmor = 100f;
 
+        // ---- campaign: the op economy (TDD-D41 Campaign block; Foundry Belt build plan section 13). All placeholders until kr0 marks
+        // them. Read outside a raid only, so not hashed or sent (hardlight-tdd section 12). The op table (alerts, routes) is in Ops.All.
+        public int RepairPerScrap = 4;           // Safehouse repair: armour restored per scrap (1 scrap per 4 armour; a part of 4 still costs 1)
+        public float SweepPay = 0.60f;           // a Sweep, a step replayed after a resume, or a raid outside the pilot's own op step banks this share of the scrap, rounded half up, with no crate
+        public bool CratePerOp = true;           // one salvage crate per op (kept per op in OpProgress.CrateOps); false: op raids carry no crate
+        public int MaxAlert = 5;                 // the alert cap (a Salvage yard's next raid runs one higher, never above this)
+        public float MinStartArmorFrac = 0.25f;  // an op's raid never starts below this share of max armour, rounded up (exploit-hunter EX-5)
+        public int SalvageAlertUp = 1;           // how much higher the raid after a Salvage yard runs
+        public int ConvoyDelivery = 40;          // Convoy: scrap on delivery, x the alert's scrap scale (slice 4 reads it)
+        public int ChargePay = 25;               // Strike: scrap per charge planted (slice 5 reads it)
+        public int QuietPay = 15;                // Strike: quiet bonus for a charge planted with no alert at its site (slice 5 reads it)
+
         public bool Has(Features f) => (Features & f) == f;
 
         // A copy with edits: RulesProfile.Default.With(p => p.RingGood = 0.4f). Default itself is never edited.
