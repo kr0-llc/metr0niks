@@ -59,6 +59,10 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 
 [critic](../../feedback/synthetic/critic/2026-11-13-hardlight-ui-r2.md): a to c said WAVE 2/4 (fixed to 2/5); d showed uplink charge while the boss lives, an 8 s Overclock and a mislabelled boss (fixed: charge waits for the boss, 15 s x1.5, Warden). Still open: e moves the sector condition off the HUD, which [GDD-D86](../../decisions/gdd-decisions.md) keeps. Pick: a or b.
 
+## Critic (2026-11-16)
+
+r2 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r3.md): ▼ cost marks now show, b lost its card, c says the uplink charges during the fight, d shows wave 5, e heat matches, co-op says P2. Pick: a, with c for the boss.
+
 ## kr0's marks
 
 None yet.

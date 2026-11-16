@@ -54,6 +54,10 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 
 [critic](../../feedback/synthetic/critic/2026-11-13-hardlight-ui-r2.md): c's live inset fights Tab as the overview toggle ([GDD-D72](../../decisions/gdd-decisions.md)); the 'hold Tab to grow' line is removed but the idea needs a rule. Pick: a.
 
+## Critic (2026-11-16)
+
+r2 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r3.md): b casts with 1 at the cursor and counts the drones it catches; c gained a Bandwidth meter. Pick: a.
+
 ## kr0's marks
 
 None yet.
