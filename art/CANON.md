@@ -83,9 +83,9 @@ Not canon yet. Do not use as reference.
 | ASSET-057 | [Hardlight in-raid HUD: mockups](specs/ASSET-057-ui-hud-mockups.md) | review | `faction.crew` |
 | ASSET-059 | [Hardlight Netsight map in ink: mockups](specs/ASSET-059-ui-netsight-mockups.md) | review | `faction.crew` |
 | ASSET-061 | [Hardlight raid report: mockups](specs/ASSET-061-ui-report-mockups.md) | review | `faction.crew` |
-| ASSET-062 | [State fleet colour study, three variants](specs/ASSET-062-state-fleet-colour-study.md) | review | `faction.government` |
 
 ## Retired
 
 - ASSET-001 Breaker frame concept, Grime Micro
 - ASSET-039 Netsight ink hologram concept
+- ASSET-062 State fleet colour study, three variants

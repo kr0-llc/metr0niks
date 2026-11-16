@@ -19,9 +19,9 @@
       "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqQYdHWuQhcNeo9CX3LagrEw",
       "title": "Create Juggernaut concept art and model",
       "match": [
-        "^(art|canon)-asset-0(4[5-9]|5[01]|62)$",
+        "^(art|canon)-asset-0(4[5-9]|51|6[23])$",
         "^lore-enemy-juggernaut$",
-        "^gal-(drafts-asset-0(4[5-9]|5[01]|62)|characters-(juggernaut|tick-drone)|hardlight-meshes-(juggernaut|tick-drone))",
+        "^gal-(drafts-asset-0(4[5-9]|51|6[23])|characters-(juggernaut|tick-drone)|hardlight-meshes-(juggernaut|tick-drone))",
         "juggernaut",
         "^mesh-hardlight-meshes-tick-drone"
       ]

@@ -5,6 +5,7 @@ New Breaker thigh and shin in the canon pink-slate look (`art/characters/breaker
 | File | Part | Joints | Tris | Ref asset (r2) | Mesh asset |
 | --- | --- | --- | --- | --- | --- |
 | `breaker-thigh.glb` | Thigh: slate plates, pink front panel, pink and mint spray | hip ball on top, knee cup at the bottom (it opens to the outer side) | 5,959 | asset_tmp4Moc7db8WhbZFfEore7tu | asset_8Vmg8hzvv8zju3mr6egxxsgi |
+| `breaker-pelvis.glb` | Pelvis (r3, 2026-11-16): slate hip block with a pink front plate, the missing piece between the torso's flat plate and the legs | two hip cups, one each side, for the thigh balls | 6,218 | asset_RJ42FN57oQupEo76UkRgbEc4 (`breaker-pelvis-ref.jpg`) | asset_cP6uc1XfgKG6YCgjD8857Xjj |
 | `breaker-shin.glb` | Shin and boot: pink knee cap, pink toe cap | knee ball on top | 5,736 | asset_hiXjuVPeyvqmiRD3MFUFeT3R | asset_yDtubFGUPmwsUHqSGi2MBBkJ |
 
 Each part has a `-ref.jpg` (the image Tripo saw) and a `-thumb.jpg` (front, side and three-quarter, flat light). `breaker-leg-vs-canon.jpg` shows the assembled right leg under the canon sheet.
@@ -21,4 +22,6 @@ Critic (`feedback/synthetic/critic/2026-11-13-asset-051-breaker-legs.md`): ship 
 - The thigh reads about 20% heavier than the shin, the reverse of canon.
 - Test the knee bend from 0 to 90 degrees for collisions.
 
-Spend: 52 CU of images (2 rounds) and 480 CU of meshes.
+Spend: 52 CU of images (2 rounds) and 480 CU of meshes; r3 pelvis 13 CU ref and 240 CU mesh.
+
+**Assembled preview (r3).** kr0 marked ASSET-051 fix on 2026-11-15: the torso had no hips to connect to, and reviews should show the whole mech. `assemble-preview.py` (trimesh, paths are the thread's scratch dir, adjust `D`) puts torso, both arms, pelvis and both legs together; the output is `art/drafts/ASSET-051/r3/breaker-assembled.glb` (textures cut to 512 px for review) and `breaker-assembled-4-views.jpg`. Assembled height is 2.11 torso units. After the critic (`feedback/synthetic/critic/2026-11-16-asset-051-breaker-assembled.md`) the preview widens the pelvis 1.2x, thickens the thigh and shin 1.18x (canon legs are heavier), sinks the pelvis 0.05 into the torso to close the waist gap, and pitches both arms 25 degrees down so the weapons hang as in canon. The arms are on the README u,v,w pivots, so they are approximate.
