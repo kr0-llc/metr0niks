@@ -448,6 +448,9 @@ Plan: [design/plans/2026-11-16-foundry-belt-build-plan.md](design/plans/2026-11-
 - **Unverified:** C# compile and every EditMode test (JsonUtility on `uint` and `byte[]` in `OpProgress` included). For 6a: the runtime must fill `RaidResult.OpId/OpStep/Kind/Present/ArmorEnd` (`CampaignExtensions.Advance` still only feeds the climb), pass `LoseRaid(false)` for a guest, and `HlGame.PersistCampaign` stays false. Open for kr0: may a pilot hold one op in progress only (today: another op needs `LeaveOp` first).
 - Sim events for the juicer: none.
 
+
+**Slice 1 verifier (2026-11-16, kr0-linux, Unity 6000.6.5f1 batchmode, music off).** Tip 4615381 in worktree `Metr0niks-foundry`. `npm test` passes. Recompile 0 errors. Metr0niks.Core.Tests 272/272 (OpsTests 9, CampaignOpSaveTests 31 x 2 profiles, CampaignCodeTests 11, NetsightUpgradeTests 34, ItemPartTests 22). Hardlight.Tests 1543 passed, 1 failed, 52 skipped: the failure is `HardlightStateSkinTests.TheWalkerReadsAsMixedRedAndGunmetal` under -nographics (known environmental; the fixture passes 24/24 with graphics). Goldens 3/3 and co-op replay 3/3 unchanged. Pushed to main. Reviews: `feedback/synthetic/2026-11-16-foundry-s1-ops-save-review.md` (round 2, R2-1 fixed), exploit-hunter `2026-11-16-foundry-s1-ops-save` (concerns, applied).
+
 ## In flight
 
 | Thread | Owns files | Status |
