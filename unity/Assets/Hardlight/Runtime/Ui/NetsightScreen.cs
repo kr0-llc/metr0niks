@@ -201,7 +201,7 @@ namespace Hardlight.Runtime.Ui
                 (NetsightArt.Mech(), CrewPink, "CREW"), (NetsightArt.Drone(), EnemyRed, "DRONE"), (NetsightArt.Walker(), EnemyRed, "WALKER"),
                 (NetsightArt.Crown(), MarkAmber, "ELITE  (crown)"), (NetsightArt.Crate(), PodCyan, "POD  ·  landing or ready"),
                 (NetsightArt.MechHolo(), CrewPink, "DECOY  ·  hologram"),
-                (Hardlight.Runtime.Feel.FlagView.DiamondSprite(), Hardlight.Runtime.Feel.FlagView.Colour(0), "PING  ·  middle click"),
+                (Hardlight.Runtime.Feel.FlagView.DiamondSprite(), Hardlight.Runtime.Feel.FlagView.Colour(0), PlayerWords.Ping),
             };
             legendCard = Box(host, "legend", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -390), new Vector2(300, 100), Paper, panel).rectTransform;
             Words(legendCard, "LEGEND", shout, 32, Ink, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(280, 40), TextAnchor.MiddleCenter, false);

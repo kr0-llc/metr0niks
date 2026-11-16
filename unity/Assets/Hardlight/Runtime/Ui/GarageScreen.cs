@@ -40,6 +40,11 @@ namespace Hardlight.Runtime.Ui
         public Text PowersHint => handHint;
         public bool PowersOpen => handPanel.gameObject.activeSelf;
         public bool SeedOpen => seedPanel.gameObject.activeSelf;
+        public Text Message => msg;                                // the error line under the buttons
+        public Button ActionButton => action;
+        public Button UpgradeButton => upgrade;
+        public Button RepairButton => repair;
+        bool copied;                                               // SAVE CODE says COPIED until the code changes (S3 review S2)
         /// The smallest font size the garage uses (1080p reference): every Text is at least this.
         public const int MinText = 22;
         public IReadOnlyList<Button> Rows => rows;
@@ -63,7 +68,7 @@ namespace Hardlight.Runtime.Ui
         }
 
         static readonly Color PanelBack = PInk.Hex("f4ecdc"), NoteBack = PInk.Hex("e9f6f7");
-        const float PW = 600f, PH = 800f, RowH = 66f, PX = 620f;
+        const float PW = 600f, PH = 800f, RowH = 66f, PX = 620f, BarStep = 62f;
 
         void Build()
         {
@@ -101,33 +106,33 @@ namespace Hardlight.Runtime.Ui
             listContent.anchoredPosition = Vector2.zero; listContent.sizeDelta = new Vector2(0, RowH);
             list = vp.gameObject.AddComponent<ScrollRect>(); list.content = listContent; list.viewport = vp; list.horizontal = false; list.movementType = ScrollRect.MovementType.Clamped; list.scrollSensitivity = 30f;
             line = HlUi.Label(body, "", MinText, HlUi.Ink0, new Vector2(0, 62), new Vector2(PW - 50, 54), TextAnchor.MiddleLeft, false, 0f);
-            Chips = HlUi.Label(body, "", MinText, PInk.Hex("6a5a8a"), new Vector2(0, 24), new Vector2(PW - 50, 28), TextAnchor.MiddleLeft, true);
+            Chips = HlUi.Label(body, "", MinText, PInk.Hex("6a5a8a"), new Vector2(0, 20), new Vector2(PW - 50, 28), TextAnchor.MiddleLeft, true);
             // three bars with a + or - for the selected part's change
             bars = new HlUi.Bar[Bars.Length]; signs = new Text[Bars.Length];
             for (int i = 0; i < Bars.Length; i++)
             {
-                float y = -10 - i * 70;
+                float y = -10 - i * BarStep;
                 HlUi.Label(body, Bars[i].ToString().ToUpperInvariant(), 24, HlUi.Ink0, new Vector2(-PW / 2 + 130, y), new Vector2(220, 30), TextAnchor.MiddleLeft, true);
                 bars[i] = HlUi.MakeBar(body, "", new Vector2(-26, y - 30), PW - 130);
                 var track = (RectTransform)bars[i].Now.transform.parent; track.sizeDelta = new Vector2(PW - 130, 30);
                 bars[i].Value.fontSize = MinText; bars[i].Value.rectTransform.anchoredPosition = new Vector2((PW - 130) / 2 - 116, 0);
                 signs[i] = HlUi.Label(body, "", 44, HlUi.Ink0, new Vector2(PW / 2 - 40, y - 30), new Vector2(44, 44), TextAnchor.MiddleCenter, true);
             }
-            float below = -10 - Bars.Length * 70;
-            action = HlUi.Button(body, "FIT", new Vector2(0, below - 26), new Vector2(280, 76), PInk.Pink, Act, 40);
-            upgrade = HlUi.Button(body, "UPGRADE", new Vector2(-140, below - 98), new Vector2(270, 48), HlUi.Paper, Upgrade, MinText, false);
-            repair = HlUi.Button(body, "REPAIR", new Vector2(140, below - 98), new Vector2(270, 48), HlUi.Paper, Repair, MinText, false);
+            float below = -10 - Bars.Length * BarStep;   // the bars sit 62 apart so the error line clears the pinned note (S3 review M3)
+            action = HlUi.Button(body, "FIT", new Vector2(0, below - 32), new Vector2(280, 76), PInk.Pink, Act, 40);
+            upgrade = HlUi.Button(body, "UPGRADE", new Vector2(-140, below - 100), new Vector2(270, 48), HlUi.Paper, Upgrade, MinText, false);
+            repair = HlUi.Button(body, "REPAIR", new Vector2(140, below - 100), new Vector2(270, 48), HlUi.Paper, Repair, MinText, false);
             msg = HlUi.Label(body, "", MinText, PInk.Pink, new Vector2(0, below - 138), new Vector2(PW - 40, 28), TextAnchor.MiddleCenter, false, 0f);
 
             // the shared contract, pinned over the panel's lower left corner
-            Note = HlUi.Img(root, "ContractNote", HlUi.Panel, NoteBack, new Vector2(420, -380), new Vector2(330, 300), new Vector2(0.5f, 0.5f)).rectTransform;
+            Note = HlUi.Img(root, "ContractNote", HlUi.Panel, NoteBack, new Vector2(420, -395), new Vector2(330, 280), new Vector2(0.5f, 0.5f)).rectTransform;
             Note.localRotation = Quaternion.Euler(0, 0, 2.5f);
-            HlUi.Img(Note, "Pin", HlUi.Ring, PInk.Pink, new Vector2(0, 142), new Vector2(26, 26), new Vector2(0.5f, 0.5f));
-            NoteHead = HlUi.Label(Note, "CONTRACT · SHARED", MinText, PInk.Hex("1a7f86"), new Vector2(0, 112), new Vector2(300, 28), TextAnchor.MiddleCenter, true);
-            noteName = HlUi.Label(Note, "", 30, HlUi.Ink0, new Vector2(0, 78), new Vector2(300, 36), TextAnchor.MiddleCenter, true);
-            noteLine = HlUi.Label(Note, "", MinText, HlUi.Ink0, new Vector2(0, 16), new Vector2(304, 84), TextAnchor.MiddleCenter);
-            noteGoal = HlUi.Label(Note, "", 24, HlUi.Ink0, new Vector2(0, -48), new Vector2(300, 30), TextAnchor.MiddleCenter, true);
-            notePay = HlUi.Label(Note, "", MinText, HlUi.Ink0, new Vector2(0, -78), new Vector2(300, 28), TextAnchor.MiddleCenter);
+            HlUi.Img(Note, "Pin", HlUi.Ring, PInk.Pink, new Vector2(0, 128), new Vector2(26, 26), new Vector2(0.5f, 0.5f));
+            NoteHead = HlUi.Label(Note, "CONTRACT · SHARED", MinText, PInk.Hex("1a7f86"), new Vector2(0, 100), new Vector2(300, 28), TextAnchor.MiddleCenter, true);
+            noteName = HlUi.Label(Note, "", 30, HlUi.Ink0, new Vector2(0, 68), new Vector2(300, 36), TextAnchor.MiddleCenter, true);
+            noteLine = HlUi.Label(Note, "", MinText, HlUi.Ink0, new Vector2(0, 10), new Vector2(304, 80), TextAnchor.MiddleCenter);
+            noteGoal = HlUi.Label(Note, "", 24, HlUi.Ink0, new Vector2(0, -50), new Vector2(300, 30), TextAnchor.MiddleCenter, true);
+            notePay = HlUi.Label(Note, "", MinText, HlUi.Ink0, new Vector2(0, -80), new Vector2(300, 28), TextAnchor.MiddleCenter);
             noteLevel = HlUi.Label(Note, "", MinText, HlUi.Dark, new Vector2(0, -110), new Vector2(304, 28), TextAnchor.MiddleCenter);
 
             // DROP IN, big and pink, bottom right
@@ -168,14 +173,29 @@ namespace Hardlight.Runtime.Ui
             hint = HlUi.Label(hintBack.rectTransform, "", MinText, HlUi.Ink0, Vector2.zero, new Vector2(500, 52), TextAnchor.MiddleCenter, false, 0f);
         }
 
-        public void Show(bool on) { if (on && !gameObject.activeSelf && saveCode != null) { codeText.text = ""; HlUi.SetText(saveCode, PlayerWords.SaveCodeCaps); } gameObject.SetActive(on); }
+        public void Show(bool on)
+        {
+            if (on && !gameObject.activeSelf && saveCode != null) { ResetCode(); CloseFolds(); }   // a fresh visit: no fold left open from the last one (S3 review S3)
+            gameObject.SetActive(on);
+        }
+
+        void ResetCode() { copied = false; codeText.text = ""; HlUi.SetText(saveCode, PlayerWords.SaveCodeCaps); }
+
+        /// Closes an open fold (powers or seed); true when one was open. Esc does this before it leaves the garage, and picking a tab or a part
+        /// does it so the mech in the bay shows the part (kr0 2026-11-08: the part shows on the mech before you buy).
+        public bool CloseFolds()
+        {
+            bool was = handPanel.gameObject.activeSelf || seedPanel.gameObject.activeSelf;
+            handPanel.gameObject.SetActive(false); seedPanel.gameObject.SetActive(false);
+            return was;
+        }
 
         // SAVE CODE: one click copies the code (HlGame.ResumeCode) and says so under the button.
         void CopyCode()
         {
             if (game == null || game.Campaign == null) return;
             game.CopyResumeCode();
-            HlUi.SetText(saveCode, "COPIED"); codeText.text = HlGame.ShortCode(game.ResumeCode());
+            copied = true; HlUi.SetText(saveCode, "COPIED"); codeText.text = HlGame.ShortCode(game.ResumeCode());
         }
 
         void Fold(RectTransform p)
@@ -186,9 +206,9 @@ namespace Hardlight.Runtime.Ui
             if (open && p == handPanel) ShowHand();
         }
 
-        void PickSlot(Slot s) { slot = s; selected = game.Campaign.FittedIn(slot); msg.text = ""; Refresh(); list.verticalNormalizedPosition = 1f; }
+        void PickSlot(Slot s) { CloseFolds(); slot = s; selected = game.Campaign.FittedIn(slot); msg.text = ""; Refresh(); list.verticalNormalizedPosition = 1f; }
 
-        void PickRow(string id) { selected = id; msg.text = ""; if (id != null && SalvageRules.IsNew(game.Campaign.Save, id)) { SalvageRules.MarkSeen(game.Campaign.Save, id); game.Save(game.Campaign.Save); } Refresh(); OnSelect?.Invoke(slot, id); }   // a crate item is New until the player looks at it
+        void PickRow(string id) { CloseFolds(); selected = id; msg.text = ""; if (id != null && SalvageRules.IsNew(game.Campaign.Save, id)) { SalvageRules.MarkSeen(game.Campaign.Save, id); game.Save(game.Campaign.Save); } Refresh(); OnSelect?.Invoke(slot, id); }   // a crate item is New until the player looks at it
 
         public void Refresh()
         {
@@ -241,6 +261,7 @@ namespace Hardlight.Runtime.Ui
             HlUi.SetText(repair, $"Repair all · {rep}");
             ShowPlan(); if (handPanel.gameObject.activeSelf) ShowHand();
             bank.text = $"SCRAP {s.Bank}";
+            if (copied && game.ResumeCode() != HlGame.LastCopied) ResetCode();   // a buy, fit or upgrade changed the code: copy it again (S3 review S2)
             if (seedField.text != game.SeedText) seedField.SetTextWithoutNotify(game.SeedText);
             bool first = s.Bank == 0 && s.Records.Extracts == 0;
             hint.text = first ? "Nothing to buy yet: drop in, extract, spend the scrap here." : "";

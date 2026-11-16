@@ -16,14 +16,16 @@ namespace Hardlight.Runtime.Ui
         public const string Juggernaut = "JUGGERNAUT";
 
         public const string Powers = "Netsight powers", PowersCaps = "NETSIGHT POWERS";
-        public const string Trace = "Trace (R)", TraceCaps = "TRACE (R)";
-        public const string Ping = "Ping (middle mouse)";
+        public const string TraceCaps = "TRACE (R)";
+        public const string Ping = "Ping (middle mouse)";   // the pause CONTROLS row and the map legend (S3 review S1)
         public const string SaveCode = "save code", SaveCodeCaps = "SAVE CODE";
 
-        /// The slots a pilot can cast from: 2, or 3 once the third is open. From the save (garage, pause) ...
-        public static int CastSlots(CampaignSave s) => s == null ? 2 : Clamp(s.HandOpen);
-        /// ... or from the raid's loadout: the third slot counts once it holds a power (a locked slot is always empty, CampaignSave.Validate).
-        public static int CastSlots(Loadout l) => l != null && l.Hand != null && l.Hand.Length >= 3 && l.Hand[2] != 0 ? 3 : 2;
+        /// The slots a pilot can cast from: 2, or 3 once the third slot is open and holds a power. One rule for every screen (S3 review M2): an
+        /// open but empty third slot casts nothing, so its key is not shown. From the save (garage, pause) ...
+        public static int CastSlots(CampaignSave s) => s != null && s.HandOpen >= 3 && ThirdHolds(s.Hand) ? 3 : 2;
+        /// ... or from the raid's loadout (a locked slot is always empty, CampaignSave.Validate).
+        public static int CastSlots(Loadout l) => l != null && ThirdHolds(l.Hand) ? 3 : 2;
+        static bool ThirdHolds(byte[] h) => h != null && h.Length >= 3 && h[2] != 0;
         static int Clamp(int n) => n >= 3 ? 3 : 2;
 
         /// "1 and 2" or "1 to 3", for a sentence: "1 and 2 cast at the map cursor".

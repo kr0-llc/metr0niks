@@ -317,14 +317,14 @@ namespace Hardlight.Runtime
                 if (SettingsOpen) SettingsOpen = false;                // Esc closes Settings first (and saves)
                 else if (Phase == Phase.Title && title.Confirming) title.CancelAsk();
                 else if (Phase == Phase.Lobby) LeaveLobby();
-                else if (Phase == Phase.Garage) GarageBack();
+                else if (Phase == Phase.Garage) { if (!garage.CloseFolds()) GarageBack(); }   // an open fold closes first (S3 review S3)
                 else if (Phase == Phase.Splash) { keepSeed = true; ShowGarage(); }   // back from the splash: the same seed, no reroll
                 else if (Phase == Phase.Report) ShowGarage();
             }
         }
 
-        /// The garage's BACK key cap and Esc (UI build S3): to the title with the campaign kept in memory (CONTINUE waits); a co-op garage goes back to its lobby.
-        public void GarageBack() { if (Phase != Phase.Garage) return; if (coopGarage) ReturnToLobby(); else ShowTitle(); }
+        /// The garage's BACK key cap and Esc (UI build S3): to the title with the campaign kept in memory (CONTINUE waits); in co-op back to the lobby.
+        public void GarageBack() { if (Phase != Phase.Garage) return; if (InCoop) ReturnToLobby(); else ShowTitle(); }   // the same co-op check as DROP IN
 
         public GameObject DefaultButton() => SettingsOpen ? settings.Default : Phase == Phase.Lobby ? lobby.Default : Phase == Phase.Title ? title.Default : Phase == Phase.Garage ? garage.Default : Phase == Phase.Report ? report.Default : null;
 

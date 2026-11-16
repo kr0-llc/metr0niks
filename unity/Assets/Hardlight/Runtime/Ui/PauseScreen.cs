@@ -182,8 +182,8 @@ namespace Hardlight.Runtime.Ui
             if (legs != null && legs.NoDash) Row((null, "no dash or jets on " + legs.Name));
             else Row(("SHIFT", "dash"), ("SPACE", "jets"));
             Row(("TAB", "Netsight"), (PlayerWords.CastCap(castSlots), "cast"));
-            Row(("R", "Trace"), ("E", "use"));
-            Row(("ESC", "resume"));
+            Row(("R", "Trace"), (null, PlayerWords.Ping));   // the crew Ping is taught here and in the map legend (S3 review S1)
+            Row(("E", "use"), ("ESC", "resume"));
             return rows;
         }
 
