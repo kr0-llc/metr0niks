@@ -43,11 +43,14 @@ Hand-made HTML, CSS and SVG, rendered with headless Chrome. No image model. Sour
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-16 | hand (HTML, headless Chrome) | none | 0 | live page and 2 captures in `art/drafts/ASSET-066/r1/` |
+| r5 | 2026-11-16 | hand (HTML, SVG, headless Chrome) | none | 0 | kr0: "do top down view of the map": the whole-city holo map now opens top-down (a Tilt button gives the angled view of r4): https://claude.ai/artifact/Jh6hYSrzT4uGKgAq8roErS ; 3 captures in `art/drafts/ASSET-066/r5/` |
 | r4 | 2026-11-16 | hand (HTML, SVG, headless Chrome) | none | 0 | kr0 chose design A and asked for a holo overview of the entire city: https://claude.ai/artifact/Jh6hYSrzT4uGKgAq8roErS ; 3 captures (`start`, `mid`, `late`) in `art/drafts/ASSET-066/r4/` |
 | r3 | 2026-11-16 | hand (HTML, SVG, headless Chrome) | none | 0 | kr0's fix mark ("we need a better UI for this ... rely on the map overview concept art ... give 4 different designs for this view"): four designs of the campaign map view, A holo overview (Netsight art), B Dao's wall, C transit lines, D comic page, on one clickable state: https://claude.ai/artifact/Nw5koaxCyPE2WZn4ovXThp; 4 captures in `art/drafts/ASSET-066/r3/` |
 | r2 | 2026-11-16 | hand (HTML, SVG, headless Chrome) | none | 0 | kr0's Strike and Convoy note: new routes without Demolition and the district schematic; 4 captures in `art/drafts/ASSET-066/r2/` |
 
 ## kr0's marks
+
+2026-11-16 (thread, after r4): "do top down view of the map". Applied in r5.
 
 2026-11-16 (thread, after r3): "i like the holo overview. i think it should be a map of the entire city with holo overview." Applied in r4: one holographic map of the whole city (the Netsight look): the six districts stand in their places on the wire city, the unplayed parts of the city are dark, State uplink towers blink red and become Krew-pink beams with a spreading signal when taken, unlock lines join the districts, and the selected op's route and what each node gives sit under the map.
 

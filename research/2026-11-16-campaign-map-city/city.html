@@ -62,15 +62,15 @@ h1,h2,h3{font-family:var(--display);letter-spacing:.04em;font-weight:400;margin:
   <header class="top">
     <div>
       <h1 class="out">METR<span class="pk">Ø</span>NIKS · THE CITY</h1>
-      <p>The garage's city map, as a holographic overview of the whole city. The six districts you fight through stand where they would in the city; the rest of the city is still dark. Every uplink node you take beams in Krew pink and its signal spreads. Click a district, then "Complete this op". Proposed.</p>
+      <p>The garage's city map, as a top-down holographic overview of the whole city (a Tilt button gives the angled view). The six districts you fight through stand where they would in the city; the rest of the city is still dark. Every uplink node you take beams in Krew pink and its signal spreads. Click a district, then "Complete this op". Proposed.</p>
     </div>
     <div class="bar" aria-live="polite">Uplink nodes <b id="nodes">0</b> of 6 <button class="btn g s" id="reset">Reset</button></div>
   </header>
 
   <div class="stage">
-    <svg id="svg" viewBox="0 0 1500 800" role="img" aria-label="Holographic overview of the whole city"></svg>
+    <svg id="svg" viewBox="300 0 900 800" role="img" aria-label="Holographic overview of the whole city"></svg>
     <div class="hud"><b>NETSIGHT · CITY OVERVIEW</b><span id="hudtxt"></span><span>The city goes on in every direction; uncharted districts stay dark until the Krew reaches them.</span></div>
-    <div class="zoom"><button class="btn g s" data-z="1.25" aria-label="Zoom in">+</button><button class="btn g s" data-z="0.8" aria-label="Zoom out">−</button><button class="btn g s" data-z="0">Fit</button></div>
+    <div class="zoom"><button class="btn g s" data-z="1.25" aria-label="Zoom in">+</button><button class="btn g s" data-z="0.8" aria-label="Zoom out">−</button><button class="btn g s" data-z="0">Fit</button><button class="btn g s" data-view="1" id="viewbtn">Tilt</button></div>
     <div class="legend"><span><i class="sw" style="background:#ff4f9a"></i>Krew-held</span><span><i class="sw" style="background:#38e1ff"></i>unlocked</span><span><i class="sw" style="background:#1d5a6a"></i>locked</span><span><i class="sw" style="background:#2a3b40;border-color:#6d8a92"></i>uncharted city</span><span><i class="sw" style="background:#e0283c"></i>State uplink tower</span></div>
   </div>
 
@@ -101,18 +101,20 @@ const done=new Set();let sel=1,zoom=1,cx=750,cy=400;
 const $=id=>document.getElementById(id);
 const op=n=>OPS[n-1];
 const status=n=>done.has(n)?"done":op(n).needs.every(d=>done.has(d))?"open":"locked"; // unlocked districts stay unlocked
-const iso=(x,y,z=0)=>[750+(x-y)*0.7,40+(x+y)*0.285-z];
+let mode="top";
+const iso=(x,y,z=0)=>mode==="top"?[750+(x-500)*0.76,400+(y-500)*0.76]:[750+(x-y)*0.7,40+(x+y)*0.285-z];
 const cen=o=>{const p=o.poly;return[(p[0][0]+p[2][0])/2,(p[0][1]+p[2][1])/2];};
 function rnd(i){const t=Math.sin(i*127.1+311.7)*43758.5453;return t-Math.floor(t);}
 function poly(pts,fill,stroke,sw,extra=""){return `<polygon points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${extra}/>`;}
 function box(x,y,w,d,hh,top,l,r){
+  if(mode==="top"){const p=iso(x,y),q=iso(x+w,y+d),k=hh*0.12;return `<rect x="${p[0]+k}" y="${p[1]+k}" width="${q[0]-p[0]}" height="${q[1]-p[1]}" fill="#000" opacity=".45"/><rect x="${p[0]}" y="${p[1]}" width="${q[0]-p[0]}" height="${q[1]-p[1]}" fill="${top}" stroke="#0b2a33" stroke-width=".6" opacity="${(0.55+hh/220).toFixed(2)}"/>`;}
   const a=iso(x,y,hh),b=iso(x+w,y,hh),c=iso(x+w,y+d,hh),dd=iso(x,y+d,hh);
   const b0=iso(x+w,y,0),c0=iso(x+w,y+d,0),d0=iso(x,y+d,0);
   return poly([dd,c,c0,d0],l,"#0b2a33",.5)+poly([b,c,c0,b0],r,"#0b2a33",.5)+poly([a,b,c,dd],top,"#cfeff5",.6);
 }
 function shade(hex,k){const n=parseInt(hex.slice(1),16);const f=v=>Math.max(0,Math.min(255,Math.round(v*k)));return `rgb(${f(n>>16&255)},${f(n>>8&255)},${f(n&255)})`;}
 function draw(){
-  let h=`<defs><pattern id="gr" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#14515f" stroke-width="1" opacity=".5"/></pattern><radialGradient id="fog" cx="50%" cy="50%" r="60%"><stop offset="0.55" stop-color="#041217" stop-opacity="0"/><stop offset="1" stop-color="#041217" stop-opacity=".92"/></radialGradient></defs><rect width="1500" height="800" fill="url(#gr)"/>`;
+  let h=`<defs><pattern id="gr" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#14515f" stroke-width="1" opacity=".5"/></pattern><radialGradient id="fog" cx="50%" cy="50%" r="60%"><stop offset="0.55" stop-color="#041217" stop-opacity="0"/><stop offset="1" stop-color="#041217" stop-opacity=".92"/></radialGradient></defs><rect x="-400" y="-200" width="2300" height="1200" fill="url(#gr)"/>`;
   // ground plane diamond
   h+=poly([iso(0,0),iso(1000,0),iso(1000,1000),iso(0,1000)],"#06222a","#1d7a8c",2);
   // streets
@@ -130,16 +132,16 @@ function draw(){
   // district outlines (clickable) + signal rings + towers + labels
   for(const o of OPS){const st=status(o.n),c=st==="done"?"#ff4f9a":st==="open"?"#38e1ff":"#3f8795";
     h+=`<g role="button" tabindex="0" data-sel="${o.n}" style="cursor:pointer" aria-label="Op ${o.n} ${o.name} ${st}">`+poly(o.poly.map(p=>iso(p[0],p[1])),"rgba(0,0,0,0.001)",sel===o.n?"#ffffff":c,sel===o.n?5:2.5,'stroke-linejoin="round"')+`</g>`;}
-  for(const o of OPS){const [x,y]=cen(o),st=status(o.n);const base=iso(x,y,0),top=iso(x,y,st==="done"?150:120);
+  for(const o of OPS){const [x,y]=cen(o),st=status(o.n);const base=iso(x,y,0),top=mode==="top"?iso(x,y,0):iso(x,y,st==="done"?150:120);
     if(st==="done"){for(let k=0;k<3;k++){const r=120+k*80;const pts=[];for(let a=0;a<48;a++){const th=a/48*Math.PI*2;pts.push(iso(x+Math.cos(th)*r,y+Math.sin(th)*r,2));}h+=`<polygon points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="#ff4f9a" stroke-width="${3-k*.7}" class="pulse" style="animation-delay:${k*.5}s" opacity="${.7-k*.18}"/>`;}
-      h+=`<line x1="${base[0]}" y1="${base[1]}" x2="${top[0]}" y2="${top[1]-30}" stroke="#ff4f9a" stroke-width="7"/><line x1="${top[0]}" y1="${top[1]-30}" x2="${top[0]}" y2="${top[1]-190}" stroke="#ff9ac6" stroke-width="3" opacity=".6"/><circle cx="${top[0]}" cy="${top[1]-30}" r="11" fill="#fff" stroke="#ff4f9a" stroke-width="4"/>`;}
-    else{h+=`<line x1="${base[0]}" y1="${base[1]}" x2="${top[0]}" y2="${top[1]}" stroke="#e0283c" stroke-width="5"/><circle class="blink" cx="${top[0]}" cy="${top[1]}" r="8" fill="#e0283c" stroke="#fff" stroke-width="2"/>`;}
-    const P2=op(o.n).poly,ly=iso(P2[2][0],P2[2][1],0);ly[1]+=40;const lab=`OP ${o.n} · ${o.name.toUpperCase()}`;const wv=lab.length*10+16;
+      h+=mode==="top"?`<circle cx="${top[0]}" cy="${top[1]}" r="26" fill="#ff4f9a" opacity=".35"/><circle cx="${top[0]}" cy="${top[1]}" r="12" fill="#fff" stroke="#ff4f9a" stroke-width="5"/><path d="M${top[0]-30} ${top[1]} H${top[0]+30} M${top[0]} ${top[1]-30} V${top[1]+30}" stroke="#ff9ac6" stroke-width="2"/>`:`<line x1="${base[0]}" y1="${base[1]}" x2="${top[0]}" y2="${top[1]-30}" stroke="#ff4f9a" stroke-width="7"/><line x1="${top[0]}" y1="${top[1]-30}" x2="${top[0]}" y2="${top[1]-190}" stroke="#ff9ac6" stroke-width="3" opacity=".6"/><circle cx="${top[0]}" cy="${top[1]-30}" r="11" fill="#fff" stroke="#ff4f9a" stroke-width="4"/>`;}
+    else{h+=mode==="top"?`<circle class="blink" cx="${top[0]}" cy="${top[1]}" r="10" fill="#e0283c" stroke="#fff" stroke-width="3"/><circle cx="${top[0]}" cy="${top[1]}" r="22" fill="none" stroke="#e0283c" stroke-width="2" opacity=".6"/>`:`<line x1="${base[0]}" y1="${base[1]}" x2="${top[0]}" y2="${top[1]}" stroke="#e0283c" stroke-width="5"/><circle class="blink" cx="${top[0]}" cy="${top[1]}" r="8" fill="#e0283c" stroke="#fff" stroke-width="2"/>`;}
+    const P2=op(o.n).poly,ly=mode==="top"?iso((P2[0][0]+P2[2][0])/2,P2[0][1]):iso(P2[2][0],P2[2][1],0);ly[1]+=mode==="top"?-10:40;const lab=`OP ${o.n} · ${o.name.toUpperCase()}`;const wv=lab.length*10+16;
     h+=`<g role="button" tabindex="-1" data-sel="${o.n}" style="cursor:pointer"><rect x="${ly[0]-wv/2}" y="${ly[1]-22}" width="${wv}" height="28" rx="6" fill="${sel===o.n?"#ffffff":"#fbf6ea"}" stroke="#17151f" stroke-width="3"/><text x="${ly[0]}" y="${ly[1]-3}" text-anchor="middle" font-family="Bangers" font-size="19" letter-spacing="1" fill="#17151f">${lab}</text><text x="${ly[0]}" y="${ly[1]+22}" text-anchor="middle" font-family="'Patrick Hand SC'" font-size="16" fill="${st==="done"?"#ff9ac6":st==="open"?"#38e1ff":"#8ab5bf"}">${st==="done"?"node held":st==="open"?"unlocked · alert "+o.alert:"locked"}</text></g>`;}
   // unlock signal lines
   for(const [a,b] of [[1,2],[1,3],[2,4],[3,4],[4,5],[5,6]]){const A=cen(op(a)),B=cen(op(b));const live=status(b)!=="locked";const p1=iso(A[0],A[1],14),p2=iso(B[0],B[1],14);h+=`<line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="${live?"#38e1ff":"#2f6a78"}" stroke-width="${live?4:3}" stroke-dasharray="${live?"0":"10 8"}" opacity=".9"/>`;}
   h+=`<rect width="1500" height="800" fill="url(#fog)" pointer-events="none"/>`;
-  const w=1500/zoom,hh=800/zoom;$("svg").setAttribute("viewBox",`${cx-w/2} ${cy-hh/2} ${w} ${hh}`);
+  const baseW=mode==="top"?900:1500,w=baseW/zoom,hh=800/zoom;$("svg").setAttribute("viewBox",`${cx-w/2} ${cy-hh/2} ${w} ${hh}`);
   $("svg").innerHTML=h;
 }
 function chips(r){return `<div class="steps">`+r.map((c,i)=>`<span class="step ${c==="H"||c==="B"||c==="Y"?"rest":c==="U"?"up":""}">${ST[c][0]}</span>${i<r.length-1?"<i>›</i>":""}`).join("")+`</div>`;}
@@ -152,15 +154,16 @@ function ui(){
 }
 function render(){draw();ui();}
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-sel],[data-go],[data-undo],[data-z],#reset");if(!t)return;
+  const t=e.target.closest("[data-sel],[data-go],[data-undo],[data-z],[data-view],#reset");if(!t)return;
   if(t.dataset.sel)sel=+t.dataset.sel;
   else if(t.dataset.go)done.add(+t.dataset.go);
   else if(t.dataset.undo){const n=+t.dataset.undo;if(!OPS.some(x=>done.has(x.n)&&x.needs.includes(n)))done.delete(n);}
   else if(t.dataset.z!==undefined){const z=+t.dataset.z;zoom=z===0?1:Math.max(1,Math.min(2.5,zoom*z));if(z===0||zoom===1){cx=750;cy=400;}else{const o=op(sel),c=cen(o),p=iso(c[0],c[1],60);cx=p[0];cy=p[1];}}
+  else if(t.dataset.view){mode=mode==="top"?"iso":"top";zoom=1;cx=750;cy=400;$("viewbtn").textContent=mode==="top"?"Tilt":"Top-down";}
   else if(t.id==="reset"){done.clear();sel=1;zoom=1;cx=750;cy=400;}
   render();
 });
 document.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const t=e.target.closest("[data-sel]");if(!t)return;e.preventDefault();sel=+t.dataset.sel;render();});
-(function(){const h=location.hash.slice(1);if(h==="mid"){[1,2,3].forEach(n=>done.add(n));sel=4;}if(h==="start")sel=1;if(h==="late"){[1,2,3,4,5].forEach(n=>done.add(n));sel=6;}})();
+(function(){const h=location.hash.slice(1);if(h.endsWith("iso"))mode="iso";if(h.startsWith("mid")){[1,2,3].forEach(n=>done.add(n));sel=4;}if(h.startsWith("start"))sel=1;if(h.startsWith("late")){[1,2,3,4,5].forEach(n=>done.add(n));sel=6;}})();
 render();
 </script>
