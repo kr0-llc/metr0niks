@@ -2597,7 +2597,8 @@
       "submission": "sub-20261116014841-427",
       "rev": "d2f720dc",
       "at": "2026-11-16T01:26:39.151Z",
-      "done": false
+      "done": true,
+      "done_note": "r5: 24 s loops of the rooftop and the garage cutaway (art/drafts/ASSET-052/r5/)."
     },
     "art-asset-055": {
       "mark": "fix",
@@ -2622,7 +2623,8 @@
       "submission": "sub-20261116014841-427",
       "rev": "8983a991",
       "at": "2026-11-16T01:35:09.758Z",
-      "done": false
+      "done": true,
+      "done_note": "r3 plates (garage from the front of the title diorama) + r4: 6 UI mockups in art/drafts/ASSET-056/r3/."
     },
     "art-asset-057": {
       "mark": "fix",
