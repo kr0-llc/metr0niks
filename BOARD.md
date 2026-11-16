@@ -513,6 +513,13 @@ Review: `research/2026-11-16-hardlight-code-review.md` (kr0's desk mark; the `Se
 - **Unity skills:** `metr0niks-unity`; no official `unity:*` skill fits; no new package. **Specialists:** none (no rule change).
 - **Commit 1 built (implementer, 2026-11-16, branch `detmath`, not pushed):** `Core/Det/DetMath.cs` (`Sin`, `Cos`, `Atan2`, `Sqrt`, `ToInt`, `Fingerprint`, `Pi`/`HalfPi`/`TwoPi`), `Core/Tests/DetMathTests.cs`, `tests/core/detmath-table.mjs` (BigInt table and constants, a fround model of the C#, the golden and fingerprint pins), `tests/core/detmath-ban.mjs` (live now with a PENDING list of the 90 unmigrated calls in 9 files; a file over its count fails; commit 2 empties it). One change to the plan: `Sin`/`Cos` reduce `|x|` by 2pi in three Cody-Waite parts before the table index, since `|x| * 4096/2pi` in float alone misses the 2e-6 bound past about 30 rad; model max error sin 6.6e-7, cos 6.9e-7, atan2 3.0e-7. Review round 1 (`feedback/synthetic/2026-11-16-detmath-review.md`, changes needed, small) applied: explicit `(float)` casts (golden unchanged `0x2515E38B41ACBE89`), subnormal probes (fingerprint re-pinned from the model, `0x8836EFA01E90E6A8`), ratcheting and hardened ban, the four signed-zero Atan2 cases documented and tested, these docs. Note: the ratchet fails any thread that removes a pending call without lowering its count. Not run: Unity compile and EditMode (no Editor here); the verifier runs `Metr0niks.Core.Tests` and, if `Golden_TableAndSweepBits` or `Fingerprint_IsPinnedAndStable` fails, reports the printed hash (that runtime does not round like the model) rather than re-pinning.
 
+## Open items: sim round 2 (verifier, 2026-11-16)
+
+- `Playthrough(coop,3)` (coop, level 3, seed 5) timed out at 900 s on event2 with no ActivateHold. Unverified whether main fails it too. The reviewer's suspected lines are `HlRoster` `SniperLockAt` / `SniperHitR` and the autopilot dodge window. Not run again: kr0 has not allowed autopilot or QA playthroughs.
+- The Linux `hash3600` pin is unchecked.
+- `HardlightCoopReplayTests` and the QA Playthrough were left out of the headless EditMode run on purpose.
+- Verified 2026-11-16 on the merge of origin/main: `npm test` ok; headless EditMode (Hardlight fixtures minus Playthrough and CoopReplay): 2348 cases, 2244 passed, 0 failed, 104 skipped (ignored measures).
+
 ## Open for kr0
 
 All of these are on the Review Desk or in the master plan's **Approve** block.
