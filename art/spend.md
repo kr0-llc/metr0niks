@@ -5,6 +5,8 @@ Every Scenario run (images, 3D, audio) appends one row here in the same commit t
 cap_starts: 2026-11-07
 weekly_cap_cu: 2000
 
+kr0 top-up 2026-11-16 (project chat, 03:32Z): "we have 4000 more scenario credit. let threads use it." Rows charged to it start `kr0-ok: 4,000 CU top-up 2026-11-16` and give the thread's running total of the 4,000.
+
 Weeks run Monday to Sunday (UTC). To go over the cap, kr0 says so in the thread and the row's note starts with `kr0-ok:` and quotes where. Spec is an `ASSET-NNN` id, `bakeoff`, `soundtrack` or `backfill`.
 
 | date | thread | spec | model | CU | note |
