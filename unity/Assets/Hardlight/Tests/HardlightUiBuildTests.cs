@@ -470,7 +470,7 @@ namespace Hardlight.Tests
         {
             var s = Garage();
             Assert.AreEqual("Netsight powers", s.PowersLink.GetComponentInChildren<Text>().text);
-            foreach (var t in Texts(s)) Assert.IsFalse(OldWords.IsMatch(t.text), t.text);
+            foreach (var t in Texts(s)) Assert.IsFalse(Regex.IsMatch(t.text, @"(?i)netsight\s+hand|resume\s+code"), t.text);   // the keys ("1 and 2 cast") are PlayerWords' own, so not OldWords here
             StringAssert.Contains(PlayerWords.PowersCaps, s.PowersHint.text);
         }
 

@@ -218,7 +218,7 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < tabs.Count; i++) tabs[i].GetComponent<Image>().color = i == (int)slot ? PInk.Hex("ff8cba") : HlUi.Paper;
 
             // the list: the slot's parts (Empty first for a slot with no starter part)
-            foreach (var t in rows) Destroy(t.gameObject);
+            foreach (var t in rows) { if (Application.isPlaying) Destroy(t.gameObject); else DestroyImmediate(t.gameObject); }   // edit mode tests refresh too
             rows.Clear();
             var parts = SlotParts(slot);
             for (int i = 0; i < parts.Count; i++) rows.Add(Row(parts[i], i));
