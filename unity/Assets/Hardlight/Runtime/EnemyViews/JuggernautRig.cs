@@ -390,7 +390,10 @@ namespace Hardlight.Runtime
         public static float BobWG = 0.40f, BobGG = 0.30f, FlightRiseG = 0.19f, VaultPeakG = 0.30f;   // the gallop's 1.2 m heave: 0.3 m of torso bob plus the hips rising FlightRiseG torso units (about 1.2 m) through the flight
         public static Vector3 SmallTuckW = new Vector3(-35f, 0f, -15f), SmallTuckG = new Vector3(-45f, 0f, -25f); public static float SmallSway = 4f;
         public static float SwingElbowG = 22f, SwingDipG = 10f, PopLeadG = 0.08f;
-        public static float HeadCounter = 0.6f, HeadMax = 30f;   // rig.json head: about 0.6 x lean, capped at 30 (past it the head leaves the collar)
+        // The head's counter-pitch. rig.json's M2 note says about 0.6 x lean, capped at 30 (past that the head leaves the r9 collar). On the r11 hump the head sits low under the
+        // hump: close-ups at 14 m (2026-11-16) show it seated at 50, with the face level at the charge. 0.85 x lean capped at 50 keeps the gaze near level at the walk (42), gallop (44 +-8)
+        // and charge (50); a look call for kr0. On M1/M2 (the r9 collar) it stays at the art note's 0.6 and 30.
+        public static float HeadCounter = 0.85f, HeadMax = 50f, HeadCounterM2 = 0.6f, HeadMaxM2 = 30f;
         public static float RearLean = 18f, RearFlex = 40f, RearOut = 35f, RearElbow = 30f;   // the core-window rear-up: lean 20 or less, both arms swung out from the bared chest
 
         // the active gait's numbers (the gorilla read's when Gorilla is on, today's when off)
@@ -1093,7 +1096,8 @@ namespace Hardlight.Runtime
                 p.Rear = rear;
                 // the rig's ranges as hard limits (an overlay such as the tell's crouch on a running stride would pass them)
                 p.Elbow.x = Mathf.Clamp(p.Elbow.x, ElbowMin + 0.1f, ElbowMax - 0.1f); p.KneeL = Mathf.Clamp(p.KneeL, 0f, 44.9f); p.KneeR = Mathf.Clamp(p.KneeR, 0f, 44.9f); p.HipL = Mathf.Clamp(p.HipL, -15f, 49.9f); p.HipR = Mathf.Clamp(p.HipR, -15f, 49.9f);
-                p.Head = -Mathf.Clamp(HeadCounter * p.Lean, -HeadMax, HeadMax);   // the gaze kept level (M2's head; today's torso has it baked in)
+                bool r11 = JuggernautBody.Parts == JuggernautBody.PartSet.R11;
+                p.Head = -Mathf.Clamp((r11 ? HeadCounter : HeadCounterM2) * p.Lean, -(r11 ? HeadMax : HeadMaxM2), r11 ? HeadMax : HeadMaxM2);   // the gaze kept level (M2's head; today's torso has it baked in)
             }
             return p;
         }

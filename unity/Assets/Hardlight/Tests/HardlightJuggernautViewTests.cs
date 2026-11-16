@@ -1287,10 +1287,10 @@ namespace Hardlight.Tests
             for (int t = 0; t < 300; t++)
             {
                 e.Z += e.Vz / 60f; b.Pose(e, t); var p = b.LastPose;
-                Assert.That(p.Head, Is.EqualTo(-Mathf.Clamp(0.6f * p.Lean, -30f, 30f)).Within(1e-3f));
+                Assert.That(p.Head, Is.EqualTo(-Mathf.Clamp(JuggernautPose.HeadCounter * p.Lean, -JuggernautPose.HeadMax, JuggernautPose.HeadMax)).Within(1e-3f), "r11");
                 worstClamp = Mathf.Max(worstClamp, Mathf.Abs(p.Head));
             }
-            Assert.That(worstClamp, Is.LessThanOrEqualTo(30f));
+            Assert.That(worstClamp, Is.LessThanOrEqualTo(JuggernautPose.HeadMax)); Assert.That(worstClamp, Is.LessThan(JuggernautPose.HeadMax), "at the walk the head is under its cap, so the rock moves it");
             float headPitch = Vector3.SignedAngle(Vector3.up, b.Body[Part.Head].up, Vector3.right), torsoPitch = Vector3.SignedAngle(Vector3.up, b.Body[Part.Torso].up, Vector3.right);
             Debug.Log("GORILLA " + $"torso pitch {torsoPitch:0.0}, head pitch {headPitch:0.0}");
             Assert.That(headPitch, Is.LessThan(torsoPitch - 25f), "the head pitches back against the trunk");
