@@ -233,6 +233,7 @@ Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` 
 - Preflight: `HlPreflightProbe` runs in the player with `-hlpreflight PATH` (seed `-hlseed`, default 4242; seconds `-hlpreflightsecs`, default 90) and writes a JSON report; `preflight.ps1` compares it with the budgets and the hash.
 - Hot paths avoid allocation (`StateHasher` is a struct passed by ref; the nav caches neighbours after a 30 ms hitch on the big district).
 - Many mobs (2026-11-13, Linux dev player, 1080p, RTX 3090; `tuning-runs/2026-11-13-mob-perf/README.md`): 200 mobs average 7.3 to 7.5 ms on a quiet machine (10.7 before), 176 materials (1734), 4335 renderers (11407); a 200-mob spawn at once peaks at 48 to 78 ms (232.7 before). Shared machine: the table there says which rows are comparable.
+- `Separate()` spatial grid (TDD-D35): **proposed, branch grid.** A live uniform grid with the O(n^2) pass kept as the oracle (`SeparateBrute`); positions and `StateHash` bitwise-equal to it (`HardlightSeparateGridTests`), so no golden moves. Before: 0.81 ms per tick at 200 enemies, 1.76 ms at 400; after: run `HardlightMobPerfMeasure.SeparateMsPerTickBruteAgainstGrid` (**unverified**, no Unity run yet).
 - The budgets were set on kr0's PC at one build (`d569751`); no lower-spec machine target is stated: **unverified**.
 
 ## 12. Technical risks and open questions
