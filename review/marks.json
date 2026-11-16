@@ -2970,7 +2970,8 @@
       "submission": "sub-20261116061056-634",
       "rev": "108f79e5",
       "at": "2026-11-16T05:00:36.149Z",
-      "done": false
+      "done": true,
+      "done_note": "Kept: all five views moved to art/levels/foundry-belt/canon/district-map-v1-*.jpg; spec status canon; index rebuilt."
     }
   }
 }
