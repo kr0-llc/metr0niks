@@ -125,7 +125,11 @@ namespace Hardlight.Sim
                 if (mx == 0 && mz == 0) { float dx = podGo.X - p.X, dz = podGo.Z - p.Z, l = Math.Max(0.1f, (float)Math.Sqrt(dx * dx + dz * dz)); mx = dx / l; mz = dz / l; }
                 if (tgt == null) { ax = p.X + mx * 40; az = p.Z + mz * 40; }
             }
-            // a rooftop sniper's laser about to lock: dash across its line (the shot goes to where the mech was)
+            // a rooftop sniper's laser about to lock: dash across its line (the shot goes to where the mech was). Not while heading for or holding the terminal before the
+            // activation (GDD-D118: the lock is 0.5 s now and a dash leaves the terminal's reach, which restarts the 2 s E hold; the 20 damage is the cheaper price)
+            bool nearTerminal = false;
+            if (r.Phase == ExtractPhase.Approach) { float tx = r.ExtractX - p.X, tz = r.ExtractZ - p.Z; nearTerminal = r.InReach(p) || tx * tx + tz * tz < ApproachPull * ApproachPull; }
+            if (!nearTerminal)
             foreach (var e in r.Enemies)
             {
                 if (!e.Alive || e.Kind != EnemyKind.Sniper || e.Wind <= 0 || e.Wind > HlRoster.SniperLockAt + 0.1f || p.DashCd > 0 || p.Over > 0) continue;
@@ -156,6 +160,15 @@ namespace Hardlight.Sim
                     if (p.DashCd <= 0 && p.Over <= 0 && (p.Prev & PilotInput.Dash) == 0 && bl < 8f) b |= PilotInput.Dash;
                 }
                 break;
+            }
+            bool avoiding = false;   // GDD-D116, D119: set when the move below is a step off a landing marker or out of a smash ring
+            // GDD-D116, D119: off the marked landing spot before the boss lands, and out of a ground smash's ring before it locks
+            {
+                float sx = 0, sz = 0, sr = 0;
+                if (r.BossIncomingT > 0) { sx = r.BossLandX; sz = r.BossLandZ; sr = HlRoster.BossStompR + 3f; }
+                foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss && e.State == EState.Smash) { sx = e.Ax; sz = e.Az; sr = HlRoster.SmashR + 3f; break; }
+                float kx = p.X - sx, kz = p.Z - sz, al = (float)Math.Sqrt(kx * kx + kz * kz);
+                if (sr > 0 && al < sr) { al = Math.Max(0.1f, al); mx = kx / al; mz = kz / al; avoiding = true; }
             }
             // ticks riding on the back: a dash flings them off, a heavy smashes them
             int riding = 0;
@@ -216,6 +229,12 @@ namespace Hardlight.Sim
                     if (cd < 12f) b &= unchecked((byte)~PilotInput.Dash);   // a dash would overshoot the terminal
                 }
                 else if (r.InReach(p)) { mx = 0; mz = 0; }
+                else if (tgt != null && !avoiding && (b & PilotInput.Dash) == 0)
+                {   // GDD-D101 (QA coop 3, 2026-11-16): with a target in sight the fight logic above only strafes and backs off, so beyond ApproachPull the pilot never made progress to the
+                    // terminal while the approach trickle (a drone every 12 s) kept someone in view. After wave 4 the goal is the point: keep firing, but walk to it.
+                    Steer(r, p, r.ExtractX, r.ExtractY + 1, r.ExtractZ, out float sx, out float sz);
+                    if (sx != 0 || sz != 0) { mx = sx; mz = sz; }
+                }
             }
             if (zone)
             {

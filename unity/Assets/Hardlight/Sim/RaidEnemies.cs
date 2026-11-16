@@ -112,8 +112,11 @@ namespace Hardlight.Sim
             if (Wave == 1 && b.Kind == EnemyKind.Drone) b.Cd = Math.Max(b.Cd, HlTune.OpeningGrace);   // opening grace: its first orb waits (Cd counts down while it hunts)
             Emit(HlEv.EnemyLanded, b.Id, (int)b.Kind, b.X, b.Y, b.Z);
             // GDD-D103, GDD-D105: wave 5's boss (or Elite) lands by the terminal (LandFromNode out, LandMechClear from every mech): that first
-            // drop is never a landing hit. Only that one: every later redeploy lands AroundLo or more from the terminal (nearZone), so it hits as usual.
-            if (b.Armored && !(b.Id == ChargeBossId && Dist2(b.X, b.Z, ExtractX, ExtractZ) < HlTune.AroundLo * HlTune.AroundLo))
+            // drop is never the plain landing hit. Only that one: every later redeploy lands AroundLo or more from the terminal (nearZone), so it hits as usual.
+            // GDD-D116: when the landing was staged (a marker shown BossLandDelay ahead), the boss's touch-down is the stomp: BossStompDmg within BossStompR.
+            bool pointDrop = b.Id == ChargeBossId && Dist2(b.X, b.Z, ExtractX, ExtractZ) < HlTune.AroundLo * HlTune.AroundLo;
+            if (pointDrop) { wave5Landed(b); if (b.Kind == EnemyKind.Boss && BossLandAt >= 0) landingStomp(b); }
+            if (b.Armored && !pointDrop)
                 foreach (var q in Mechs)
                     if (!q.Dead && Math.Abs(q.Y - b.Y) < 4 && Dist2(q.X, q.Z, b.X, b.Z) < (b.R + Move.MechRadius) * (b.R + Move.MechRadius))
                         hitMech(q, 10 * b.DmgMul, 3, q.X, q.Y, q.Z);   // T: 10 x emul(b), x the level's damage

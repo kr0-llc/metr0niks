@@ -11,6 +11,9 @@ namespace Hardlight.Tests
     {
         const int Hz = 60;
 
+        // GDD-D128: the single-bolt tests below pin RicochetSpray 1 (GDD-D105's bolt); the spray has its own tests (HardlightRicochetSprayTests).
+        [TearDown] public void RestoreSpray() => HlRoster.RicochetSpray = 3;
+
         static Raid Quiet() => new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 3);
         static PilotInput Stand(Mech m, byte b = 0) { Raid.Forward(m.Aim, out float fx, out float fz); return PilotInput.Make(0, 0, m.X + fx * 40, m.Y + HlTune.EyeHeight, m.Z + fz * 40, b); }
         static void Step(Raid r) => r.Step(new[] { Stand(r.Mechs[0]) });
@@ -190,6 +193,7 @@ namespace Hardlight.Tests
         [Test]
         public void ARicochetBolt_DealsTheShotsDamageMinusHalf()
         {
+            HlRoster.RicochetSpray = 1;
             Assert.AreEqual(0.5f, HlRoster.RicochetCut);
             var r = Quiet(); var b = Blocking(r, out var m, true); Around(b, m, 0f, 20f);
             float shot = 22f * m.Stats.DmgMul * m.Stats.GunUp;
@@ -205,6 +209,7 @@ namespace Hardlight.Tests
         [Test]
         public void ARicochetBolt_HitsTheShooter_WhoStandsStill()
         {
+            HlRoster.RicochetSpray = 1;
             var r = Quiet(); var b = Blocking(r, out var m, true); Around(b, m, 0f, 20f); Face(b, m);
             r.hitEnemy(b, 20f, 0, HitKind.Light, Grade.None);
             float dmg = r.Orbs[0].Dmg, armour = m.Armor;
@@ -215,6 +220,7 @@ namespace Hardlight.Tests
         [Test]
         public void ARicochetBolt_CanBeDodged()
         {
+            HlRoster.RicochetSpray = 1;
             var r = Quiet(); var b = Blocking(r, out var m, true); Around(b, m, 0f, 20f); Face(b, m);
             r.hitEnemy(b, 20f, 0, HitKind.Light, Grade.None);
             float armour = m.Armor;
@@ -237,6 +243,7 @@ namespace Hardlight.Tests
         [Test]
         public void ARicochetBolt_NeverHitsAnEnemy()
         {
+            HlRoster.RicochetSpray = 1;
             var r = Quiet(); var b = Blocking(r, out var m, true); Around(b, m, 0f, 24f); Face(b, m);
             var w = r.SpawnAt(EnemyKind.Walker, false, (b.X + m.X) * 0.5f, (b.Z + m.Z) * 0.5f);
             w.Dropping = false; w.Y = r.FloorAt(w.X, w.Z, w.R, m.Y + 1.5f); w.Cd = 999; float hp = w.Hp;
@@ -271,6 +278,7 @@ namespace Hardlight.Tests
         [Test]
         public void ABoltOnAHalf_RoundsUp()
         {
+            HlRoster.RicochetSpray = 1;
             var r = Quiet(); var b = Blocking(r, out var m, true); Around(b, m, 0f, 20f);
             float baseDmg = 5f / (m.Stats.DmgMul * m.Stats.GunUp);   // a shot worth 5: the bolt is 2.5, rounded once, half up
             r.hitEnemy(b, baseDmg, 0, HitKind.Light, Grade.None);

@@ -41,6 +41,9 @@ namespace Hardlight.Runtime.Feel
         // the Juggernaut's drone grab and throw (GDD-D111, kr0 2026-11-14): the hand closing, the warning tone that locks with the ring, the release,
         // the burst, the hydraulic hiss of a broken grip, the boss-arrives stinger; synthesised like the rest, appended so the earlier indices never move
         GrabServo, ThrowWarn, ThrowWhoosh, LobBoom, GripHiss, BossSting,
+        // the Juggernaut event, round 2 (GDD-D116, D119, D128): the 8 s rising drone of the incoming boss, the smash's warning tone, the blow, the shockwave rolling out,
+        // the ricochet spray's zing; synthesised, lazy, appended so the earlier indices never move
+        IncomingDrone, SmashWarn, SmashBlow, WaveRoll, SprayZing,
     }
 
     public enum Burst : byte { None, Chips, Sparks, Kill, Shards, Dust, DustRing, Muzzle, RedFlare, Steam, Jet, RedCharge }
@@ -77,7 +80,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.EnemyShot:
                     return new Cue { Sound = Sfx.DroneZap, Volume = 0.35f, Pitch = 1f, Burst = Burst.RedFlare, Count = 1, World = true, Gap = 0.05f };
                 case HlEv.EnemyLanded:
-                    return new Cue { Sound = Sfx.Land, Volume = 0.55f, Pitch = 0.9f, Burst = Burst.DustRing, Count = 16, Trauma = 0.12f, World = true };
+                    return new Cue { Sound = Sfx.Land, Volume = 0.55f, Pitch = 0.9f, Burst = Burst.DustRing, Count = 16, Trauma = 0.12f, World = true, Gap = 0.06f };   // Gap: a wave-5 group landing in one tick is one thud, not six (D120)
                 case HlEv.WalkerTell:
                     return new Cue { Sound = Sfx.RamWindup, Volume = TellLoud.Ram, Pitch = 1f, Trauma = 0.05f, World = true };
                 case HlEv.WalkerCharge:
@@ -153,10 +156,11 @@ namespace Hardlight.Runtime.Feel
                     return e.B == 1 ? new Cue { Sound = Sfx.HoldTick, Volume = 0.3f, Pitch = ExtractFeel.HoldPitch(e.V) }
                                     : new Cue { Sound = Sfx.HoldLost, Volume = 0.3f, Pitch = 1f, Gap = 0.2f };
                 case HlEv.Activated: return new Cue { Sound = Sfx.ActivateThud, Volume = 1f, Pitch = 1f, Burst = Burst.DustRing, Count = 40, Trauma = 0.45f, Punch = -4f, Flash = 0.3f };
-                case HlEv.ChargeStart: return new Cue { Sound = Sfx.ChargeUp, Volume = 0.7f, Pitch = 1f, Punch = -2f };
+                case HlEv.ChargeStart: return EventCues.For(e);
                 // a Tandem (GDD-D98): the loudest grade in the game, its own two-note chord, the full five-frame hold and the deepest lens punch (TandemFx)
                 case HlEv.Tandem: return TandemCues.For(e);
                 case HlEv.BossGrab: case HlEv.BossThrowTell: case HlEv.BossThrow: case HlEv.LobImpact: case HlEv.BossGripBreak: return ThrowCues.For(e);
+                case HlEv.BossIncoming: case HlEv.SmashTell: case HlEv.Smash: case HlEv.Shockwave: case HlEv.Ricochet: return EventCues.For(e);
                 case HlEv.ChargeDone: return new Cue { Sound = Sfx.ChargeChord, Volume = 0.95f, Pitch = 1f, Burst = Burst.Sparks, Count = 30, Trauma = 0.2f, Punch = -5f, Flash = 0.4f };
                 default: return ItemCues.For(e);     // EnemySpawn, Stagger: the drop-in and the tilt read on their own; Pack A's events are in ItemCues
             }

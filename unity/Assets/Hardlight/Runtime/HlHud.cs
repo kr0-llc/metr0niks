@@ -518,7 +518,7 @@ namespace Hardlight.Runtime
         {
             Enemy boss = null;
             foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss) { boss = e; break; }
-            bool on = boss != null && show;
+            bool on = boss != null && show && r.BossLanded;     // GDD-D116: the bar and its name come up at the landing, not while the boss falls
             if (bossRoot.gameObject.activeSelf != on) bossRoot.gameObject.SetActive(on);
             if (!on) { bossShown = -1; bossPhaseShown = -1; bossWeak.gameObject.SetActive(false); return; }
             PlaceBossBar(boss, cam, ExtractHud.OnTop(r) && r.State == RaidState.Playing);   // the beat under the bar: docked near the top (review S5)
@@ -561,6 +561,7 @@ namespace Hardlight.Runtime
                 shownStrip = street ? ExtractHud.Strip(r, m) : null; shownSub = street ? ExtractHud.Sub(r, m) : null;
                 beatOnTop = shownStrip != null && ExtractHud.OnTop(r);
                 if (shownStrip != null) extractText.text = shownStrip;
+                if (street && r.BossIncomingT > 0f) stripPop = 1f;      // a small pop each second of the INCOMING count
                 if (shownSub != null)
                 {
                     extractSub.text = ExtractHud.Printable(shownSub);
@@ -594,7 +595,7 @@ namespace Hardlight.Runtime
                     extractFill.fillAmount = ExtractHud.ChooseFill(r);
                     extractFill.color = PInk.Pink;
                 }
-                extractText.color = paused ? PInk.Pink : PInk.Ink0;
+                extractText.color = r.BossIncomingT > 0f ? Feel.ThrowFeel.LockedRed : paused ? PInk.Pink : PInk.Ink0;
             }
             // the hold ring: round the crosshair while the local mech is in the zone before the boss; fills with its own ActivateT; a white flash as the boss comes
             holdFlash = Mathf.MoveTowards(holdFlash, 0, 3f * dt);
@@ -1183,6 +1184,7 @@ namespace Hardlight.Runtime
             k = k * 16 + (charge ? Mathf.Min(15, Living(r)) : 0);
             k = k * 101 + (charge ? Percent(r.Charge) : 0);
             k = k * 100000 + (approach ? Mathf.Clamp(WholeMetres(r, m), 0, 99999) : 0);
+            k = k * 10 + Mathf.Min(9, Feel.IncomingFeel.Whole(r.BossIncomingT));       // GDD-D116: the INCOMING countdown's whole seconds
             return k;
         }
 
@@ -1202,6 +1204,7 @@ namespace Hardlight.Runtime
                 case ExtractPhase.Boss: return r.ChargedHold ? (BossStrip(r) == DropElite ? ChargedElite : ChargedText) : BossBeat(r);   // the card and the map keep the full charged line
                 case ExtractPhase.Charge:
                     {
+                        if (r.BossIncomingT > 0f) return Feel.IncomingFeel.Strip(r.BossIncomingT);   // GDD-D116: the boss is coming, the zone has not started charging
                         if (r.ChargedHold) return ChargedText;   // GDD-D112: full, but the boss lives
                         int inside = r.InsideCount();
                         return inside == 0 ? PausedText : HoldZone + " · " + Percent(r.Charge) + "%";

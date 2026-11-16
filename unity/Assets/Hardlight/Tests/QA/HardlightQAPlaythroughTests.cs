@@ -84,6 +84,16 @@ namespace Hardlight.Tests.QA
                 StringAssert.Contains(key, text);
         }
 
+        // The end-state dump (2026-11-16, the coop 3 timeout): a recorder that saw one scripted step reports every pilot's place and the last events. No policy runs.
+        [Test]
+        public void TheJson_HasAnEndStateWithEveryPilotAndTheLastEvents()
+        {
+            var r = new Raid(4, 2, true, HlTune.Seed, HlTune.MechSpeed, null, 1, null); var rec = new QaRecorder(2);
+            var idle = new PilotInput[2]; rec.Before(r, idle); r.Step(idle); rec.After(r, idle);
+            var text = QaJson.Write(rec.Finish(r, 0f));
+            foreach (var key in new[] { "\"endState\"", "\"phase\"", "\"pilots\"", "\"distToTerminal\"", "\"inReach\"", "\"inZone\"", "\"dead\"", "\"lastEvents\"" }) StringAssert.Contains(key, text);
+        }
+
         [Test]
         public void Rookie_StandsStillForTheFirstTenSeconds()
         {

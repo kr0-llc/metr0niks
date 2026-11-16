@@ -32,7 +32,7 @@ namespace Hardlight.Sim
             else if (b.Phase < 2 && hp <= HlRoster.BossPhase2) enterPhase(b, 2, hp);
             bool rage = b.Phase >= 3;
             float sm = rage ? HlRoster.BossEnrageSpeed : 1f;
-            b.Cd -= dt; b.Aux -= dt; b.Swarm -= dt; b.ThrowCd -= dt;
+            b.Cd -= dt; b.Aux -= dt; b.Swarm -= dt; b.ThrowCd -= dt; b.SmashCd -= dt;
             b.BlockCd -= dt;                                           // GDD-D105: counted from each block's start, the block itself included
             if (b.State == EState.Block) { bossBlock(b, dt); return; }
             if (b.State == EState.Tell)
@@ -49,6 +49,7 @@ namespace Hardlight.Sim
                 if ((b.T -= dt) <= 0) { callSwarm(b); b.State = EState.Hunt; }
                 return;
             }
+            if (b.State == EState.Smash) { bossSmashTell(b, dt); return; }
             if (b.State == EState.Grab) { bossGrab(b, dt); return; }
             if (b.State == EState.Throw) { bossThrowTell(b, dt); return; }
             if (b.State == EState.Slam)
@@ -70,9 +71,10 @@ namespace Hardlight.Sim
                 return;
             }
             if (b.BlockCd <= 0 && b.Weak <= 0) { startBlock(b, rage); return; }   // GDD-D105: never during a charge or a slam, nor while the core is already open
+            Chunk inReach = null; bool looked = false;   // GDD-D119: the pillar slam stays preferred when a pillar is in reach
             if (b.Phase >= 2 && b.Aux <= 0)
             {
-                var pillar = slamTarget(b, p);
+                var pillar = inReach = slamTarget(b, p); looked = true;
                 if (pillar != null)
                 {
                     b.State = EState.Slam; b.T = HlRoster.BossSlamTell; b.Perch = pillar.Id;
@@ -82,6 +84,7 @@ namespace Hardlight.Sim
                 }
                 b.Aux = 0.5f;   // nothing to grab yet: look again shortly
             }
+            if (b.SmashCd <= 0 && (looked ? inReach : slamTarget(b, p)) == null && startSmash(b)) return;   // GDD-D119: no pillar in reach: the ground smash
             if (b.ThrowCd <= 0 && startGrab(b)) return;     // GDD-D111: after the roar, block and slam checks, before the charge tell
             if (sees && dist < HlRoster.BossTellRange && b.Cd <= 0)
             {
@@ -287,10 +290,31 @@ namespace Hardlight.Sim
             float ox = e.X + fx * out_, oy = e.CentreY, oz = e.Z + fz * out_;
             float tx = to.X - ox, ty = to.Y + Move.ChestY - oy, tz = to.Z - oz, td = (float)Math.Sqrt(tx * tx + ty * ty + tz * tz);
             if (td < 1e-3f) return;
-            float s = HlRoster.RicochetSpeed;
-            Orbs.Add(new Orb { X = ox, Y = oy, Z = oz, Vx = tx / td * s, Vy = ty / td * s, Vz = tz / td * s, Life = HlRoster.RicochetLife, Dmg = dmg, From = e.Id, Red = true });
-            Emit(HlEv.Ricochet, e.Id, to.Idx, ox, oy, oz, dmg, Grade.None, to.X, to.Y + Move.ChestY, to.Z);
+            float s = HlRoster.RicochetSpeed, ux = tx / td, uy = ty / td, uz = tz / td;
+            // GDD-D128: the spray. n bolts at fixed yaw offsets (k - (n - 1) / 2) x RicochetSpreadDeg, the rounded damage split into whole numbers (the first R mod n get one
+            // more; a 0 bolt is not spawned), no more than RicochetMax red bolts of this boss alive (the bolts that do not fit are absorbed).
+            int n = Math.Max(1, HlRoster.RicochetSpray), total = (int)dmg, alive = 0;
+            foreach (var o in Orbs) if (o.Red && o.From == e.Id) alive++;
+            for (int k = 0; k < n; k++)
+            {
+                int part = total / n + (k < total % n ? 1 : 0);
+                if (part <= 0 || alive >= HlRoster.RicochetMax) continue;
+                int step = 2 * k - (n - 1);                           // in half spread steps: -2, 0, 2 for three bolts
+                float bx = ux, bz = uz;
+                if (step != 0)
+                {   // rotate the horizontal part by step half-spreads: whole spreads by repeated RicochetSpreadCos/Sin, a leftover half (an even n) by HalfCos/HalfSin
+                    float c = 1f, sn = 0f; int half = step < 0 ? -step : step;
+                    for (int h = 0; h < half / 2; h++) { float c2 = c * HlRoster.RicochetSpreadCos - sn * HlRoster.RicochetSpreadSin; sn = sn * HlRoster.RicochetSpreadCos + c * HlRoster.RicochetSpreadSin; c = c2; }
+                    if (half % 2 == 1) { float hc = HalfCos, hs = HalfSin, c2 = c * hc - sn * hs; sn = sn * hc + c * hs; c = c2; }
+                    if (step < 0) sn = -sn;
+                    bx = ux * c + uz * sn; bz = -ux * sn + uz * c;
+                }
+                Orbs.Add(new Orb { X = ox, Y = oy, Z = oz, Vx = bx * s, Vy = uy * s, Vz = bz * s, Life = HlRoster.RicochetLife, Dmg = part, From = e.Id, Red = true });
+                alive++;
+                Emit(HlEv.Ricochet, e.Id, to.Idx, ox, oy, oz, part, Grade.None, ox + bx * td, oy + uy * td, oz + bz * td);
+            }
         }
+        const float HalfCos = 0.994055131f, HalfSin = 0.108866875f;   // cos and sin of 6.25 degrees (an even spray's half step)
 
         // ---- GDD-D111: the drone grab and throw. The Juggernaut snatches a hovering drone with its super arm (Grab, GrabTime), holds it overhead with a red ring on the
         // ground where it will land (Throw, ThrowTell; the aim tracks the target until the last LobLock seconds, then locks), and releases it: the drone leaves the wave
@@ -452,6 +476,125 @@ namespace Hardlight.Sim
                 }
                 Emit(HlEv.LobImpact, l.From, 0, l.X, l.Y, l.Z, HlRoster.LobFar);
             }
+        }
+
+        // ---- GDD-D119: the ground fist smash. With no pillar in slam reach and a grounded mech SmashLo to SmashHi away, it rears up (SmashTell): the ring
+        // SmashAhead in front of it toward that mech tracks it until the last SmashLock seconds, then locks. The fists come down: SmashDmg within SmashR of the
+        // impact, chunks within SmashBreakR take SmashStruct, a shockwave (Quake) runs out to QuakeR for QuakeDmg to mechs on the ground, and the core opens SmashCore.
+
+        // The smash's target: the nearest living grounded mech SmashLo to SmashHi away on the floor plan, ties by the lower Idx (co-op machines agree).
+        Mech smashTarget(Enemy b)
+        {
+            Mech best = null; float bd = float.MaxValue, lo2 = HlRoster.SmashLo * HlRoster.SmashLo, hi2 = HlRoster.SmashHi * HlRoster.SmashHi;
+            foreach (var q in Mechs)
+            {
+                if (q.Dead || !q.Grounded || Math.Abs(q.Y - b.Y) > 8f) continue;
+                float d2 = Dist2(q.X, q.Z, b.X, b.Z);
+                if (d2 < lo2 || d2 > hi2 || d2 >= bd) continue;
+                bd = d2; best = q;
+            }
+            return best;
+        }
+
+        // The impact point: SmashAhead from the boss toward the mech, on the boss's floor.
+        void aimSmash(Enemy b, Mech t)
+        {
+            float dx = t.X - b.X, dz = t.Z - b.Z, l = (float)Math.Sqrt(dx * dx + dz * dz);
+            if (l < 1e-3f) { Forward(b.Head, out dx, out dz); l = 1f; }
+            b.Ax = b.X + dx / l * HlRoster.SmashAhead; b.Az = b.Z + dz / l * HlRoster.SmashAhead; b.Ay = b.Y;
+        }
+
+        bool startSmash(Enemy b)
+        {
+            var t = smashTarget(b); if (t == null) return false;
+            b.State = EState.Smash; b.T = HlRoster.SmashTell; b.Vx = 0; b.Vz = 0;
+            aimSmash(b, t);
+            Emit(HlEv.SmashTell, b.Id, t.Idx, b.Ax, b.Ay, b.Az, HlRoster.SmashTell);
+            return true;
+        }
+
+        void bossSmashTell(Enemy b, float dt)
+        {
+            b.Vx = 0; b.Vz = 0; Fall(b, dt);
+            float was = b.T;
+            if (b.T > HlRoster.SmashLock) { var t = smashTarget(b); if (t != null) aimSmash(b, t); }   // the ring tracks the mech until the lock
+            b.Head = AngTo(b.Head, Metr0niks.Core.DetMath.Atan2(b.Ax - b.X, b.Az - b.Z), 6f, dt);   // DetMath, not System.Math (detmath-ban)
+            b.T -= dt;
+            if (was > HlRoster.SmashLock && b.T <= HlRoster.SmashLock) Emit(HlEv.SmashTell, b.Id, -2, b.Ax, b.Ay, b.Az, b.T);   // locked
+            if (b.T <= 0) doSmash(b);
+        }
+
+        void doSmash(Enemy b)
+        {
+            float x = b.Ax, y = b.Ay, z = b.Az; int hit = 0, mask = 0;
+            for (int i = 0; i < Mechs.Count; i++)
+            {
+                var q = Mechs[i];
+                if (q.Dead || Math.Abs(q.Y - y) > 6f || Dist2(q.X, q.Z, x, z) > HlRoster.SmashR * HlRoster.SmashR) continue;
+                hitMech(q, HlRoster.SmashDmg * b.DmgMul, 1, q.X, q.Y, q.Z); hit++; if (i < 31) mask |= 1 << i;   // the blow's mechs are not hit again by the wave
+            }
+            smashChunks(x, y, z);
+            Quakes.Add(new Quake { X = x, Y = y, Z = z, R = 0, Dmg = HlRoster.QuakeDmg * b.DmgMul, From = b.Id, Hit = mask });
+            b.SmashCd = b.Phase >= 2 ? HlRoster.SmashEveryP2 : HlRoster.SmashEvery;
+            b.Weak = Math.Max(b.Weak, HlRoster.SmashCore);
+            b.State = EState.Recover; b.T = HlRoster.BossRecover; b.Cd = Math.Max(b.Cd, HlRoster.BossCooldown * 0.5f);
+            Emit(HlEv.Smash, b.Id, hit, x, y, z, HlRoster.SmashR);
+            Emit(HlEv.Shockwave, b.Id, 0, x, y, z, HlRoster.QuakeR, Grade.None, HlRoster.QuakeSpeed, HlRoster.QuakeDmg * b.DmgMul, 0);
+            Emit(HlEv.BossWeak, b.Id, 2, b.X, b.CentreY, b.Z, HlRoster.SmashCore);
+        }
+
+        // Every standing chunk (not the ground) whose floor plan comes within SmashBreakR of the impact and that stands at the impact's floor takes SmashStruct.
+        void smashChunks(float x, float y, float z)
+        {
+            float r2 = HlRoster.SmashBreakR * HlRoster.SmashBreakR; int W = District.Grid.W, D = District.Grid.D;
+            for (int i = 0; i < District.Chunks.Count; i++)
+            {
+                var c = District.Chunks[i];
+                if (c == null || c.Kind == ChunkKind.Ground || c.State != ChunkState.Standing || c.Cells.Count == 0) continue;
+                if (c.MinY > y + 4f || c.MaxY + 1 < y) continue;
+                float nx = Math.Max(c.MinX, Math.Min(x, c.MaxX + 1)), nz = Math.Max(c.MinZ, Math.Min(z, c.MaxZ + 1));
+                if (Dist2(nx, nz, x, z) > r2) continue;
+                int cell = c.Cells[0];
+                District.Damage(cell % W, cell / (W * D), (cell / W) % D, HlRoster.SmashStruct, -1);
+            }
+        }
+
+        // The shockwaves run out at QuakeSpeed to QuakeR; a living mech on the ground the ring passes takes its damage once. A mech in the air as it passes is missed.
+        void updateQuakes(float dt)
+        {
+            for (int i = Quakes.Count - 1; i >= 0; i--)
+            {
+                var w = Quakes[i];
+                float r0 = w.R; w.R = Math.Min(HlRoster.QuakeR, w.R + HlRoster.QuakeSpeed * dt);
+                for (int k = 0; k < Mechs.Count && k < 31; k++)
+                {
+                    var q = Mechs[k];
+                    if ((w.Hit & (1 << k)) != 0 || q.Dead || !q.Grounded || Math.Abs(q.Y - w.Y) > 4f) continue;
+                    float d2 = Dist2(q.X, q.Z, w.X, w.Z);
+                    if (d2 <= r0 * r0 || d2 > w.R * w.R) continue;
+                    w.Hit |= 1 << k;
+                    hitMech(q, (float)Math.Round(w.Dmg), 1, q.X, q.Y, q.Z);
+                }
+                if (w.R >= HlRoster.QuakeR) Quakes.RemoveAt(i); else Quakes[i] = w;
+            }
+        }
+
+        // GDD-D116: the staged boss touches down on its marker: whoever stands under it takes the stomp (BossStompDmg within BossStompR, as the pillar slam's).
+        void landingStomp(Enemy b)
+        {
+            foreach (var q in Mechs)
+                if (!q.Dead && Math.Abs(q.Y - b.Y) < 6 && Dist2(q.X, q.Z, b.X, b.Z) < HlRoster.BossStompR * HlRoster.BossStompR)
+                    hitMech(q, HlRoster.BossStompDmg * b.DmgMul, 3, q.X, q.Y, q.Z);
+        }
+
+        // GDD-D117: a heavy hit on the held drone (a Perfect or not) breaks the grip: the drone falls, the boss recovers GripRecover and its throw cooldown starts over.
+        void gripHeavy(Enemy d)
+        {
+            Enemy b = null; foreach (var e in Enemies) if (e.Alive && e.Grip == d.Id) { b = e; break; }
+            d.HeldBy = 0; d.Dropping = true; d.Vy = 0;
+            if (b == null) return;
+            b.Grip = 0; b.State = EState.Recover; b.T = HlRoster.GripRecover; b.ThrowCd = throwCooldown(b);
+            Emit(HlEv.BossGripBreak, b.Id, d.Id, d.X, d.Y, d.Z, 3f);
         }
 
         int swarmAlive(Enemy b)

@@ -24,12 +24,14 @@ namespace Hardlight.Tests
             return r;
         }
 
-        // The mech stands 3 m from the terminal (as a pilot holding E does), then the dev jump begins wave 5 in the Boss phase: the same state activate() leaves.
-        public static Raid AtActivation(int level, int seed = HlTune.Seed, float stand = 3f)
+        // The mech stands 3 m from the terminal and holds E through the real activation (round 2: the dev jump is not staged, GDD-D116). Before round 2 this was a dev jump to
+        // wave 5 (the "Before" tables of the findings). `before` runs at the lit terminal, before the hold (the planted approach leftovers).
+        public static Raid AtActivation(int level, int seed = HlTune.Seed, float stand = 3f, Action<Raid> before = null)
         {
-            var r = Make(level, seed);
-            r.DevTeleport(r.Mechs[0], r.ExtractX + stand, r.ExtractZ);
-            r.DevJumpWave(5);
+            var r = BossStage.AtApproach(1, level, seed, freeze: false, god: true);
+            before?.Invoke(r);
+            BossStage.Activate(r, null, stand);
+            r.Events.Clear();
             return r;
         }
 
@@ -109,7 +111,7 @@ namespace Hardlight.Tests
                 if (boss == null || e.A != boss.Id) continue;
                 switch (e.Type)
                 {
-                    case HlEv.BossSlam: t.Slam++; if (t.FirstSlam < 0) t.FirstSlam = clock; break;
+                    case HlEv.BossSlam: case HlEv.Smash: t.Slam++; if (t.FirstSlam < 0) t.FirstSlam = clock; break;   // round 2: the ground smash (GDD-D119) counts as a slam
                     case HlEv.BossThrow: t.Throw++; if (t.FirstThrow < 0) t.FirstThrow = clock; break;
                     case HlEv.BossBlockUp: t.BlockUp++; if (t.FirstBlock < 0) t.FirstBlock = clock; break;
                     case HlEv.WalkerCharge: t.Charge++; if (t.FirstCharge < 0) t.FirstCharge = clock; break;
@@ -196,7 +198,7 @@ namespace Hardlight.Tests
             r.Queue.Clear(); r.ClearEnemies();
             var b = r.SpawnAt(EnemyKind.Boss, false, (float)Math.Round(m.X + fx * dist), (float)Math.Round(m.Z + fz * dist));
             b.Dropping = false; b.Y = r.FloorAt(b.X, b.Z, b.R, m.Y + 1.5f); b.Vy = 0;
-            b.Phase = 1; b.Cd = 999; b.Aux = 999; b.Swarm = 999; b.BlockCd = 999; b.ThrowCd = 0; b.Hp = b.MaxHp = 1e6f; b.Head = (float)Math.Atan2(m.X - b.X, m.Z - b.Z);
+            b.Phase = 1; b.Cd = 999; b.Aux = 999; b.Swarm = 999; b.BlockCd = 999; b.ThrowCd = 0; b.SmashCd = 999; b.Hp = b.MaxHp = 1e6f; b.Head = (float)Math.Atan2(m.X - b.X, m.Z - b.Z);
             var d = r.SpawnAt(EnemyKind.Drone, false, b.X + 4f, b.Z + 6f); d.Dropping = false; d.Vy = 0; d.Y = b.Y + 8f; d.Cd = 9999f; d.Wind = 0;
             r.Events.Clear();
             float hp0 = d.Hp; int dHits = 0, bHits = 0, shots = 0; float dDmg = 0; float tGrab = -1, tKill = -1, tThrow = -1, tNow = 0; string firstBlock = "";
@@ -255,7 +257,7 @@ namespace Hardlight.Tests
             {
                 s = Find(r, EnemyKind.Sniper); if (s == null) break;
                 bool winding = s.Wind > 0; float mx = 0, mz = 0; byte btn = 0;
-                if (mode >= 1 && winding && s.Wind <= HlRoster.SniperLockAt + 0.15f) { mz = dir; if (mode == 2) btn = PilotInput.Dash; }
+                if (mode >= 1 && winding && s.Wind <= 0.5f) { mz = dir; if (mode == 2) btn = PilotInput.Dash; }
                 if (!winding && mode >= 1 && i % 90 == 0) dir = -dir;
                 r.Step(new[] { PilotInput.Make(mx, mz, s.X, s.CentreY, s.Z, btn) });
                 foreach (var e in r.Events) if (e.Type == HlEv.SniperShot) { shots++; if (e.B == 1) hits++; }
@@ -271,8 +273,8 @@ namespace Hardlight.Tests
         // plant: put two approach-trickle drones (Trickle = true, as the approach leaves them) beside the boss's landing before step 1.
         public static string Mobs(int level, int brain, bool plant, float seconds = 120f)
         {
-            var r = AtActivation(level); var m = r.Mechs[0]; var sb = new StringBuilder();
-            if (plant) for (int k = 0; k < 2; k++) { var e = r.SpawnAt(EnemyKind.Drone, false, r.ExtractX + 70 + k * 6, r.ExtractZ + (k * 2 - 1) * 10); e.Trickle = true; }
+            var r = AtActivation(level, before: q => { if (plant) for (int k = 0; k < 2; k++) { var e = q.SpawnAt(EnemyKind.Drone, false, q.ExtractX + 70 + k * 6, q.ExtractZ + (k * 2 - 1) * 10); e.Trickle = true; } });
+            var m = r.Mechs[0]; var sb = new StringBuilder();
             var tal = new Tally(); int maxAll = 0, kills = 0; float tMax = 0; int sumSecs = 0, sumMinor = 0;
             int ticks = (int)(seconds * HZ);
             sb.AppendLine($"level {level}, {(brain == 0 ? "mech stands, no fire" : brain == 1 ? "mech shoots the nearest visible minor" : "mech shoots only the boss")}{(plant ? ", 2 approach-trickle drones planted" : "")}; per 10 s: alive minors (drone/walker/elite/sniper/tick/bulwark), swarm, trickle, queue, boss hp%, mech armour");

@@ -44,7 +44,7 @@ namespace Hardlight.Sim
             addHeat(p, Move.GunHeat);
         }
 
-        public static float HitRadius(Enemy e) => e.Kind == EnemyKind.Drone ? e.R * 1.4f : e.R * 1.35f;
+        public static float HitRadius(Enemy e) => e.Kind == EnemyKind.Drone ? e.R * 1.4f * (e.HeldBy != 0 ? HlRoster.HeldHitMul : 1f) : e.R * 1.35f;   // GDD-D117: a held drone is hit as big as it is drawn
 
         public static bool RaySphere(float ox, float oy, float oz, float dx, float dy, float dz, float cx, float cy, float cz, float r, out float t)
         {
@@ -217,6 +217,7 @@ namespace Hardlight.Sim
             if (e.Kind == EnemyKind.Bulwark && hitFromBehind(e, by)) d *= HlRoster.BulwarkBackMul;   // the back is the weak side
             if (e.Stag > 0) d *= 1 + HlTune.StaggerTaken;
             if (e.Ping > 0) d *= HlTune.PingDmg;   // a pinged enemy is marked: it takes more from every hit
+            if (e.HeldBy != 0) d *= HlRoster.HeldDmgMul;   // GDD-D117: the drone in the Juggernaut's fist takes double
             bool weak = e.Kind == EnemyKind.Boss && e.Weak > 0;   // a boss's weak points are open: hits count double and ignore its armour
             if (e.Armored && kind == HitKind.Light && !ignoreArmor && !weak) d *= HlTune.WalkerMinigun;
             if (weak) d *= HlRoster.BossWeakMul; else if (e.Kind == EnemyKind.Boss) d *= HlRoster.BossOutsideMul;
@@ -229,11 +230,12 @@ namespace Hardlight.Sim
             Emit(HlEv.EnemyHit, e.Id, by, e.X, e.CentreY, e.Z, d, grade);
             if (perfectHeavy) tandemMark(e, by, tandem, anchor, d);
             if (e.Hp <= 0) { killBot(e); return d; }
+            if (e.HeldBy != 0 && kind == HitKind.Heavy) gripHeavy(e);   // GDD-D117: any heavy hit on the held drone breaks the grip
             if (dropAfter) dropBlock(e, by);   // a Perfect into the shield drops the block (the core opens after this hit)
             if (perfectHeavy)
             {
                 e.Stag = HlTune.StaggerTime + (tandem ? Rules.TandemStagger : 0f);
-                if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.State == EState.Grab || e.State == EState.Throw || e.BlockTelling) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; }
+                if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.State == EState.Grab || e.State == EState.Throw || e.State == EState.Smash || e.BlockTelling) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; }
                 Emit(HlEv.Stagger, e.Id, by, e.X, e.CentreY, e.Z);
             }
             return d;

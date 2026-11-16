@@ -74,7 +74,7 @@ namespace Hardlight.Runtime
         public static readonly Hardlight.Sim.EState[] LensRedStates =
         {
             Hardlight.Sim.EState.Tell, Hardlight.Sim.EState.Charge, Hardlight.Sim.EState.Jump, Hardlight.Sim.EState.Slam,
-            Hardlight.Sim.EState.Roar, Hardlight.Sim.EState.Grab, Hardlight.Sim.EState.Throw,
+            Hardlight.Sim.EState.Roar, Hardlight.Sim.EState.Grab, Hardlight.Sim.EState.Throw, Hardlight.Sim.EState.Smash,   // Smash: GDD-D119, a committed attack
         };
         /// The states that keep it amber: hunting, recovering, holding a guard.
         public static readonly Hardlight.Sim.EState[] LensAmberStates = { Hardlight.Sim.EState.Hunt, Hardlight.Sim.EState.Recover, Hardlight.Sim.EState.Block };

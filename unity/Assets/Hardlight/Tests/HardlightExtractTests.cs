@@ -58,6 +58,8 @@ namespace Hardlight.Tests
         // Far from the point, on the plaza side of the Route.
         static void Away(Raid r, int i) { var w = r.Level.Route[r.Level.Route.Length - 4]; r.DevTeleport(r.Mechs[i], w[0], w[2]); Assert.IsFalse(r.InZone(r.Mechs[i])); }
 
+        static int Staged => (int)Math.Round(HlTune.BossLandDelay * Hz);   // GDD-D116: the boss lands this many ticks after the activation
+
         static Raid Activated(int players = 1, int level = 1, int seed = HlTune.Seed)
         {
             var r = AtApproach(players, level, seed);
@@ -291,7 +293,7 @@ namespace Hardlight.Tests
             // GDD-D108: the profile's Bosses row puts the Juggernaut in wave 5 at every level; with that row removed the Elite keeps the slot and lands the same way (GDD-D105).
             var r = AtApproach(1, 1, seed, RulesProfile.Default.With(p => p.Bosses = new int[0][])); ToPoint(r, 0, -3f);
             float ax = r.Mechs[0].X, az = r.Mechs[0].Z;
-            var ev = Run(r, 2 * Hz + 30, use: true);
+            var ev = Run(r, 2 * Hz + Staged + 30, use: true);   // GDD-D116: it drops BossLandDelay after the activation
             var elite = ev.Find(e => e.ev.Type == HlEv.EnemySpawn && e.ev.V == 1).ev;
             Assert.AreEqual(HlEv.EnemySpawn, elite.Type, "an Elite dropped");
             AssertPointLanding(r, elite, ax, az, seed);
@@ -302,7 +304,7 @@ namespace Hardlight.Tests
         {
             var r = AtApproach(1, 5, seed); ToPoint(r, 0, -3f);
             float ax = r.Mechs[0].X, az = r.Mechs[0].Z;
-            var ev = Run(r, 2 * Hz + 30, use: true);
+            var ev = Run(r, 2 * Hz + Staged + 30, use: true);   // GDD-D116: it drops BossLandDelay after the activation
             var boss = ev.Find(e => e.ev.Type == HlEv.EnemySpawn && e.ev.B == (int)EnemyKind.Boss).ev;
             Assert.AreEqual(HlEv.EnemySpawn, boss.Type, "the boss dropped");
             AssertPointLanding(r, boss, ax, az, seed);
@@ -314,7 +316,7 @@ namespace Hardlight.Tests
         {
             var r = AtApproach(2, 5); ToPoint(r, 0, -3f);
             r.DevTeleport(r.Mechs[1], r.ExtractX + HlRoster.LandFromNode, r.ExtractZ);   // where the boss would land
-            var ev = Run(r, 2 * Hz + 30, use: true);
+            var ev = Run(r, 2 * Hz + Staged + 30, use: true);   // GDD-D116: it drops BossLandDelay after the activation
             var boss = ev.Find(e => e.ev.Type == HlEv.EnemySpawn && e.ev.B == (int)EnemyKind.Boss).ev;
             Assert.AreEqual(HlEv.EnemySpawn, boss.Type, "the boss dropped");
             foreach (var q in r.Mechs)
@@ -327,7 +329,7 @@ namespace Hardlight.Tests
         {
             Assert.AreEqual(HlTune.ZoneRadius + 15f, HlTune.AroundLo);
             var r = Activated(1, 1, seed);
-            var ev = Run(r, 12 * Hz);
+            var ev = Run(r, 20 * Hz);   // GDD-D116, D120: the boss lands at 8 s, the first group from 11 s
             var spawns = ev.FindAll(e => e.ev.Type == HlEv.EnemySpawn && e.ev.V == 0 && e.ev.B != (int)EnemyKind.Tick && e.ev.B != (int)EnemyKind.Sniper && e.ev.B != (int)EnemyKind.Boss);   // the boss lands 18 m from the terminal (D105)
             Assert.Greater(spawns.Count, 2);
             foreach (var s in spawns)
@@ -399,7 +401,7 @@ namespace Hardlight.Tests
         {
             var r = Activated(1, level); var m = r.Mechs[0];
             r.Dev.God = false; float armour = m.Armor; bool landed = false;
-            for (int t = 0; t < 5 * Hz && !landed; t++)
+            for (int t = 0; t < 5 * Hz + Staged && !landed; t++)
             {
                 r.Step(Frame(r));
                 foreach (var e in r.Events) if (e.Type == HlEv.EnemyLanded && e.A == r.ChargeBossId) landed = true;
@@ -412,14 +414,14 @@ namespace Hardlight.Tests
             Assert.AreEqual(armour, m.Armor, "no landing hit");
         }
 
-        // The exemption itself (review round 1 of the GDD-D105 build): a pilot who walks under the boss slot's first drop is not hit by it,
-        // though it comes down on them. The clearance above makes this rare; this pins the stepDrop rule.
+        // GDD-D116 replaces the GDD-D105 exemption: the boss's first drop comes down on the marked spot BossLandDelay after the activation, and a pilot
+        // who walks under it takes the stomp (BossStompDmg x the level's damage), not the plain landing hit and not nothing.
         [Test]
-        public void Wave5sBossFirstDrop_OnAPilotUnderIt_IsNoLandingHit([Values(1, 5)] int level)
+        public void Wave5sBossFirstDrop_OnAPilotUnderIt_IsTheStomp([Values(1, 5)] int level)
         {
             var r = Activated(1, level); var m = r.Mechs[0];
             Enemy b = null;
-            for (int t = 0; t < 5 * Hz && b == null; t++) { r.Step(Frame(r)); r.Events.Clear(); b = r.Enemies.Find(e => e.Id == r.ChargeBossId && e.Dropping); }
+            for (int t = 0; t < 5 * Hz + Staged && b == null; t++) { r.Step(Frame(r)); r.Events.Clear(); b = r.Enemies.Find(e => e.Id == r.ChargeBossId && e.Dropping); }
             Assert.IsNotNull(b, "the boss slot is dropping");
             r.DevTeleport(m, b.X, b.Z);
             r.Dev.God = false; float armour = m.Armor; bool landed = false;
@@ -431,7 +433,7 @@ namespace Hardlight.Tests
             }
             Assert.IsTrue(landed);
             Assert.Less(Math.Sqrt((m.X - b.X) * (m.X - b.X) + (m.Z - b.Z) * (m.Z - b.Z)), b.R + r.Move.MechRadius, "it came down on the pilot");
-            Assert.AreEqual(armour, m.Armor, "no landing hit");
+            Assert.AreEqual(armour - HlRoster.BossStompDmg * b.DmgMul, m.Armor, 0.01f, "the stomp, once");
         }
 
         // Only the first drop on the terminal is spared: a later redeploy of the same boss lands with its usual hit (review round 2).
@@ -439,7 +441,7 @@ namespace Hardlight.Tests
         public void ALaterRedeployOfThatBoss_StillHits()
         {
             var r = Activated(1, 5); var m = r.Mechs[0];
-            for (int t = 0; t < 5 * Hz && r.Enemies.Find(e => e.Id == r.ChargeBossId)?.Dropping != false; t++) { r.Step(Frame(r)); r.Events.Clear(); }
+            for (int t = 0; t < 5 * Hz + Staged && r.Enemies.Find(e => e.Id == r.ChargeBossId)?.Dropping != false; t++) { r.Step(Frame(r)); r.Events.Clear(); }
             var b = r.Enemies.Find(e => e.Id == r.ChargeBossId);
             Assert.IsFalse(b.Dropping, "the first drop landed");
             int n = -1;
@@ -469,7 +471,7 @@ namespace Hardlight.Tests
         public void TheCharge_StartsOnTheBossesDeath_NotBefore()
         {
             var r = Activated();
-            Run(r, 3 * Hz);
+            Run(r, 3 * Hz + Staged);
             Assert.AreNotEqual(0, r.ChargeBossId);
             var other = r.Enemies.Find(e => e.Alive && e.Id != r.ChargeBossId && !e.Dropping);
             if (other != null) { Kill(r, other); Run(r, 1); }
@@ -493,13 +495,15 @@ namespace Hardlight.Tests
             Assert.That(TicksTo(r, () => r.Phase == ExtractPhase.Choose, 190 * Hz), Is.InRange(180 * Hz - 60, 180 * Hz + 4));
         }
 
-        // GDD-D112: the zone charges from the activation, alongside the boss fight; the boss's death no longer resets it.
+        // GDD-D112, D116: the zone charges from the boss's landing, alongside the boss fight; the boss's death no longer resets it.
         [Test]
-        public void TheCharge_RunsFromTheActivation_AlongsideTheBoss()
+        public void TheCharge_RunsFromTheLanding_AlongsideTheBoss()
         {
             var r = Activated();
             Assert.AreEqual(0f, r.Charge, "nothing on the activation tick");
-            Assert.IsTrue(r.Charging);
+            Assert.IsFalse(r.Charging, "not before the boss is down");
+            Run(r, Staged);
+            Assert.IsTrue(r.Charging); Assert.AreEqual(0f, r.Charge);
             Run(r, 30 * Hz);
             Assert.AreEqual(ExtractPhase.Boss, r.Phase, "the boss still lives");
             Assert.AreNotEqual(0, r.ChargeBossId);
@@ -515,7 +519,7 @@ namespace Hardlight.Tests
         public void AtFull_WithTheBossAlive_ItHolds_UntilTheBossDies()
         {
             var r = Activated();
-            var ev = Run(r, 95 * Hz);
+            var ev = Run(r, 95 * Hz + Staged);
             Assert.AreEqual(1f, r.Charge);
             Assert.AreEqual(ExtractPhase.Boss, r.Phase, "no prompt while the boss lives");
             Assert.IsTrue(r.ChargedHold);
@@ -748,11 +752,14 @@ namespace Hardlight.Tests
         public void TheTrickle_IsNeverMarked()
         {
             var r = AtApproach();
-            Run(r, 11 * Hz);   // one approach drop (at the 10 s grace, GDD-D107) stands on the road
-            Assert.IsTrue(r.Enemies.Exists(e => e.Trickle));
             ToPoint(r, 0); Run(r, 2 * Hz, use: true);
-            Run(r, 40 * Hz);   // wave 5 drags past CloseInAfter: its enemies are marked
-            Assert.IsTrue(r.Enemies.Exists(e => !e.Trickle && e.Marked), "the wave was marked");
+            for (int t = 0; t < 120 * Hz; t++)   // GDD-D120: the team mows the wave's minors as they land, so its list is spent and the charge trickle runs alongside the boss
+            {
+                r.Step(Frame(r)); r.Events.Clear();
+                foreach (var e in r.Enemies) if (e.Alive && !e.Dropping && !e.Trickle && e.Id != r.ChargeBossId) e.Alive = false;
+            }
+            Assert.IsTrue(r.Enemies.Exists(e => e.Trickle), "the charge trickle is down");
+            Assert.IsTrue(r.Enemies.Exists(e => !e.Trickle && e.Marked), "the wave (its boss) was marked");
             Assert.IsFalse(r.Enemies.Exists(e => e.Trickle && e.Marked));
         }
 
