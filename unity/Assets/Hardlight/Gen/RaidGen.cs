@@ -28,7 +28,7 @@ namespace Hardlight.Gen
 
     // Breakables of the uplink area's edge band (city-planning section 11): each is one chunk (District), under the boss's plow.
     public enum PropKind : byte { Mast, Monument, Board, Kiosk, Barricade, Van, Ambulance, Patrol, Planter }
-    public struct Prop { public PropKind Kind; public int X, Y, Z, W, H, D; }
+    public struct Prop { public PropKind Kind; public int X, Y, Z, W, H, D; public bool Commerce; }   // Commerce: a megacorp ad board (the hospital's health board), not a State poster board
 
     // A spawn pocket (city-planning section 11): wave 5's rest and the charge trickle land only here. Centre in metres, radius R, and the
     // landing cells the generator counted up to RaidGen.MinPocketCells (standable, 9 m clear, a clear line at 4 m to the zone's rim).
@@ -473,7 +473,7 @@ namespace Hardlight.Gen
                 return true;
             }
 
-            void AddProp(PropKind k, int x, int z, int w, int h, int d) => Lv.Props.Add(new Prop { Kind = k, X = x, Y = PodY, Z = z, W = w, H = h, D = d });
+            void AddProp(PropKind k, int x, int z, int w, int h, int d, bool commerce = false) => Lv.Props.Add(new Prop { Kind = k, X = x, Y = PodY, Z = z, W = w, H = h, D = d, Commerce = commerce });
 
             // Tries rings of radii round the band from a random start; the long side lies radial (along the major axis of the direction) or
             // tangential, then the other way round. Returns false when nothing fits.
@@ -513,11 +513,12 @@ namespace Hardlight.Gen
                 blocked.Add(new[] { tx + 67, tz - BandR - 1, 4, 2 * BandR + 3 }); blocked.Add(new[] { tx + 85, tz - BandR - 1, BandR, 2 * BandR + 3 });
                 blocked.Add(Lv.Forecourt); blocked.Add(colonnade);
 
-                // Fixed breakables: the hospital's gate line (3 barricades, 12 m gaps) and 2 ambulances in the forecourt; a kiosk at each station
+                // Fixed breakables: the hospital's gate line (3 barricades, 12 m gaps), 2 ambulances and the Commerce health board in the forecourt; a kiosk at each station
                 // stair's foot, and a barricade by one stair.
                 for (int i = 0; i < 3; i++) AddProp(PropKind.Barricade, tx - 40 + 20 * i, Zs(side, 64, 66), 8, 3, 2);
-                AddProp(PropKind.Ambulance, tx - 24, Zs(side, 80, 85), 10, 3, 5);
-                AddProp(PropKind.Ambulance, tx - 2, Zs(side, 80, 85), 10, 3, 5);
+                AddProp(PropKind.Ambulance, tx - 30, Zs(side, 79, 84), 10, 3, 5);
+                AddProp(PropKind.Ambulance, tx - 10, Zs(side, 79, 84), 10, 3, 5);
+                AddProp(PropKind.Board, tx + 10, Zs(side, 76, 88), 2, 14, 12, true);   // the hospital's health ad board, in the Commerce family (kr0: a megacorp hospital)
                 AddProp(PropKind.Kiosk, stX - 7, Zs(1, 61, 65), 4, 4, 4);
                 AddProp(PropKind.Kiosk, stX - 7, Zs(-1, 61, 65), 4, 4, 4);
                 AddProp(PropKind.Barricade, tx + 44, Zs(-side, 46, 54), 2, 3, 8);
@@ -542,7 +543,7 @@ namespace Hardlight.Gen
                 if (bestBox != null) AddProp(PropKind.Monument, bestBox[0], bestBox[1], 16, 16, 16);
                 ChooseGaps(g0);
 
-                // Six Sodium masts on the 76 m ring, 48 m or more apart; two poster boards; then the free breakables. A greedy pass can strand a
+                // Six Sodium masts on the 76 m ring, 48 m or more apart; a State poster board; then the free breakables. A greedy pass can strand a
                 // prop, so up to 48 passes from new random starts, keeping the first that places all 31 (else the fullest).
                 int keep = Lv.Props.Count; List<Prop> bestSet = null;
                 for (int pass = 0; pass < 48; pass++)
@@ -632,7 +633,7 @@ namespace Hardlight.Gen
             {
                 for (int m = 0; m < 6; m++)
                     if (!PlaceFree(PropKind.Mast, 2, 2, 14, true, new[] { 76, 72, 80, 68, 84 }, b => MastsApart(b))) break;
-                for (int i = 0; i < 2; i++) PlaceFree(PropKind.Board, 12, 1, 14, false, new[] { 80, 72 });
+                PlaceFree(PropKind.Board, 12, 1, 14, false, new[] { 80, 72 });   // the State poster board (the hospital's own ad board is the other)
                 var free = new[] { PropKind.Van, PropKind.Van, PropKind.Van, PropKind.Van, PropKind.Patrol, PropKind.Patrol, PropKind.Planter, PropKind.Planter,
                     PropKind.Planter, PropKind.Planter, PropKind.Kiosk, PropKind.Kiosk, PropKind.Barricade, PropKind.Barricade };
                 foreach (var k in free)
@@ -731,9 +732,10 @@ namespace Hardlight.Gen
                         Box(stX - 6, PodY, s > 0 ? TZ + 40 + i : TZ - 41 - i, 6, top - PodY - i, 1, Ink.Stone);
             }
 
-            // The hospital (catalogue row 19, canon hospital-v1; a State clinic for now): a 56 x 56 x 12 m block, a cross-plan ward tower to
+            // The hospital (catalogue row 19, canon hospital-v1; a MEGACORP hospital, kr0 2026-11-16): a 56 x 56 x 12 m block, a cross-plan ward tower to
             // 81..86 m, the cyan ring glyph on the face toward T and a cyan helipad ring on the roof, a health board, a ramp up the block's
-            // east side to its roof; the forecourt toward T with the queue canopy on 3 pillar pairs. Cream, AwnTeal, no red.
+            // east side to its roof; the forecourt toward T with the queue canopy on 3 pillar pairs. Cream and glass with cyan and megacorp magenta
+            // accents: never State red, never crew pink.
             void Hospital(int hx, int hz)
             {
                 int top = Range(81, 87), face = Sd > 0 ? hz : hz + 55;
@@ -741,13 +743,13 @@ namespace Hardlight.Gen
                 reserved.Add(new[] { hx - 2, hz - 2, 70, 60 });
                 Box(hx, PodY, hz, 56, 12, 56, Ink.Cream);
                 Windows(hx, PodY, hz, 56, 56, 12, Ink.WinCyan, 40);
-                Box(hx, PodY + 11, hz, 56, 1, 56, Ink.AwnTeal);
+                Box(hx, PodY + 11, hz, 56, 1, 56, Ink.Glass);
                 int t0x = hx + 8, t0z = hz + 8, th = top - PodY - 12;
                 Box(t0x, PodY + 12, t0z + 10, 40, th, 20, Ink.Cream);
                 Box(t0x + 10, PodY + 12, t0z, 20, th, 40, Ink.Cream);
                 Windows(t0x, PodY + 12, t0z + 10, 40, 20, th, Ink.WinCyan, 45);
                 Windows(t0x + 10, PodY + 12, t0z, 20, 40, th, Ink.WinCyan, 45);
-                for (int y = PodY + 24; y < top - 2; y += 12) { Box(t0x, y, t0z + 10, 40, 1, 20, Ink.AwnTeal); Box(t0x + 10, y, t0z, 20, 1, 40, Ink.AwnTeal); }
+                for (int y = PodY + 24; y < top - 2; y += 12) { byte band = (y - PodY) % 24 == 0 ? Ink.Magenta : Ink.Glass; Box(t0x, y, t0z + 10, 40, 1, 20, band); Box(t0x + 10, y, t0z, 20, 1, 40, band); }   // glossy glass and megacorp magenta bands
                 int gz = Sd > 0 ? t0z : t0z + 39, gcx = t0x + 20, gcy = top - 12;   // the ring glyph on the face toward T
                 for (int y = gcy - 7; y < gcy + 7; y++)
                     for (int x = gcx - 7; x < gcx + 7; x++)
@@ -767,6 +769,7 @@ namespace Hardlight.Gen
                 Box(hx + 56, PodY, hz + 24, 8, 12, 8, Ink.Pave);
                 int fz = Lv.Forecourt[1];
                 Box(Lv.Forecourt[0], PodY - 1, fz, 56, 1, 26, Ink.Pave);
+                Box(Lv.Forecourt[0], PodY - 1, Sd > 0 ? fz : fz + 25, 56, 1, 1, Ink.NeonCyan);          // a cyan kerb line along the forecourt's outer edge
                 AddDeck(true, Zs(Sd, 68, 78), 10, TX - 40, TX + 8, CanopyTop, PodY, new List<int> { TX - 33, TX - 17, TX - 1 }, Ink.Glass);
             }
 
@@ -801,7 +804,12 @@ namespace Hardlight.Gen
                         foreach (int bx in new[] { 3, 11 }) { Box(x + bx, y + 1, z, 2, 4, 1, Ink.AwnRed); Box(x + bx, y + 1, z + 15, 2, 4, 1, Ink.AwnRed); }
                         break;
                     case PropKind.Board:                                            // a poster board on two legs (State posters: the boards slice dresses the panel)
-                        if (ax) { Box(x, y, z, 1, 8, 1, Ink.Rail); Box(x + w - 1, y, z, 1, 8, 1, Ink.Rail); Box(x, y + 8, z, w, 6, 1, Ink.Slate); }
+                        if (p.Commerce)                                             // the megacorp health ad: a magenta panel, a cyan cross
+                        {
+                            Box(x, y, z, w, 8, 1, Ink.Rail); Box(x, y, z + d - 1, w, 8, 1, Ink.Rail); Box(x, y + 8, z, w, 6, d, Ink.Magenta);
+                            Box(x, y + 9, z + d / 2 - 1, 1, 4, 2, Ink.NeonCyan); Box(x, y + 10, z + d / 2 - 3, 1, 2, 6, Ink.NeonCyan);
+                        }
+                        else if (ax) { Box(x, y, z, 1, 8, 1, Ink.Rail); Box(x + w - 1, y, z, 1, 8, 1, Ink.Rail); Box(x, y + 8, z, w, 6, 1, Ink.Slate); }
                         else { Box(x, y, z, 1, 8, 1, Ink.Rail); Box(x, y, z + d - 1, 1, 8, 1, Ink.Rail); Box(x, y + 8, z, 1, 6, d, Ink.Slate); }
                         break;
                     case PropKind.Kiosk:
@@ -810,8 +818,8 @@ namespace Hardlight.Gen
                         Box(x, y, z, w, 3, d, Ink.Stone); break;
                     case PropKind.Van:
                         Box(x, y, z, w, 3, d, Ink.Cream); Box(x, y + 2, z, w, 1, d, Ink.Slate); break;
-                    case PropKind.Ambulance:
-                        Box(x, y, z, w, 3, d, Ink.Cream); Box(x, y + 1, z, w, 1, d, Ink.AwnTeal); break;
+                    case PropKind.Ambulance:                                        // megacorp white with a cyan stripe
+                        Box(x, y, z, w, 3, d, Ink.Cream); Box(x, y + 1, z, w, 1, d, Ink.WinCyan); break;
                     case PropKind.Patrol:                                           // a State patrol car with a red lamp
                         Box(x, y, z, w, 2, d, Ink.Slate); Box(x + w / 2, y + 2, z + d / 2, 1, 1, 1, Ink.AwnRed); break;
                     case PropKind.Planter:

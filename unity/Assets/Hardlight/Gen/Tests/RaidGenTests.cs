@@ -14,10 +14,12 @@ namespace Hardlight.Gen.Tests
         // around it move, and every later Range draw moves with them.
         // Re-recorded 2026-11-16 (GDD-D121, D122): the district is 480 m long and the uplink area goes down right after the podium (terminal at L - 96 centred
         // in z, 63 m clear disc, edge band with 31 breakables, station, hospital, vault and colonnade), so the podium and every later draw move.
-        [TestCase(1, 1, "8f78932c8de1ddc9")]
-        [TestCase(4, 1, "e4f3218ac19c7ed2")]
-        [TestCase(42, 1, "a789f404020e2c6f")]
-        [TestCase(1, 2, "b75d9ca25fbe3e14")]
+        // Re-recorded again 2026-11-16 (kr0: a megacorp hospital): the hospital's palette (glass and magenta bands, cyan kerb, a new Ink.Magenta), a Commerce health board
+        // on the forecourt and the ambulances' place move cells (no Range draw moves, only the fixed props and colours).
+        [TestCase(1, 1, "0125509836082f11")]
+        [TestCase(4, 1, "c949ef2c160c3b0c")]
+        [TestCase(42, 1, "9191981fb762ad8d")]
+        [TestCase(1, 2, "6dd22d0bd3569820")]
         public void MatchesTheRecordedHash(int seed, int v, string hash) =>
             Assert.AreEqual(hash, RaidGen.Generate(seed, v).Grid.Hash().ToString("x16"));
 
@@ -398,7 +400,7 @@ namespace Hardlight.Gen.Tests
                 }
         }
 
-        // (5) One hospital: a 56 x 56 x 12 m block 90 m or more from the terminal on the side away from the insertion, its ward tower (81 to 86 m) the tallest
+        // (5) One hospital (megacorp): a 56 x 56 x 12 m block 90 m or more from the terminal on the side away from the insertion, its ward tower (81 to 86 m) the tallest
         // roof within 120 m; the forecourt between it and the terminal; the vault on the other side, 90 m or more out.
         [Test]
         public void Uplink_OneHospitalTheTallestRoofOppositeTheVault() { for (int s = 1; s <= UplinkSeeds; s++) CheckHospital(RaidGen.Generate(s), s); }
@@ -414,6 +416,17 @@ namespace Hardlight.Gen.Tests
             Assert.Less(System.Math.Abs(f[1] + f[3] / 2 - cz), System.Math.Abs(h[1] + h[3] / 2 - cz), $"seed {seed}: the forecourt is between");
             foreach (var b in new[] { h, v })
                 for (int z = b[1]; z < b[1] + b[3]; z++) for (int x = b[0]; x < b[0] + b[2]; x++) Assert.GreaterOrEqual(CellT(lv, x, z), 90f, $"seed {seed}: {x},{z}");
+            // kr0 2026-11-16: a megacorp hospital: one Commerce health board (a PropKind.Board) on the forecourt, the other board a State poster board
+            int commerce = 0, boards = 0;
+            foreach (var p in lv.Props)
+                if (p.Kind == PropKind.Board)
+                {
+                    boards++;
+                    if (!p.Commerce) continue;
+                    commerce++;
+                    Assert.IsTrue(InBox(p.X, p.Z, f[0], f[1], f[2], f[3]) && InBox(p.X + p.W - 1, p.Z + p.D - 1, f[0], f[1], f[2], f[3]), $"seed {seed}: the health board is on the forecourt");
+                }
+            Assert.AreEqual((1, 2), (commerce, boards), $"seed {seed}: one Commerce health board and one State poster board");
             var g = lv.Grid; int top = 0, tx = -1, tz = -1;
             for (int z = 0; z < g.D; z++)
                 for (int x = 0; x < g.W; x++)
@@ -524,7 +537,8 @@ namespace Hardlight.Gen.Tests
             Assert.IsTrue(three, $"seed {seed}: three pockets 60 degrees apart");
         }
 
-        // (10) Colour roles in the area (section 9, check 6): PadPaint only on the terminal's ring, Sodium (WinWarm) only on the masts, no red on the hospital.
+        // (10) Colour roles in the area (section 9, check 6): PadPaint only on the terminal's ring, Sodium (WinWarm) only on the masts, no State red and no crew
+        // pink on the megacorp hospital (cyan and megacorp magenta accents instead).
         [Test]
         public void Uplink_ColourRolesHold() { for (int s = 1; s <= UplinkSeeds; s++) CheckColours(RaidGen.Generate(s), s); }
         static void CheckColours(RaidLevel lv, int seed)
@@ -538,9 +552,21 @@ namespace Hardlight.Gen.Tests
                         if (c == Ink.PadPaint) Assert.LessOrEqual(CellT(lv, x, z), RaidGen.TerminalPadR + 0.5f, $"seed {seed}: pad paint at {x},{z}");
                         if (c == Ink.WinWarm) { bool mast = false; foreach (var p in lv.Props) if (p.Kind == PropKind.Mast && InBox(x, z, p.X, p.Z, p.W, p.D)) mast = true; Assert.IsTrue(mast, $"seed {seed}: sodium off a mast at {x},{y},{z}"); }
                     }
+            int magenta = 0, cyan = 0;
             for (int z = h[1]; z < h[1] + h[3]; z++)
                 for (int x = h[0]; x < h[0] + h[2] + 8; x++)
-                    for (int y = 0; y < g.H; y++) Assert.AreNotEqual(Ink.AwnRed, g.Get(x, y, z), $"seed {seed}: red on the hospital at {x},{y},{z}");
+                    for (int y = 0; y < g.H; y++)
+                    {
+                        byte c = g.Get(x, y, z);
+                        Assert.AreNotEqual(Ink.AwnRed, c, $"seed {seed}: State red on the hospital at {x},{y},{z}");
+                        Assert.AreNotEqual(Ink.NeonPink, c, $"seed {seed}: crew pink on the hospital at {x},{y},{z}");
+                        if (c == Ink.Magenta) magenta++; if (c == Ink.NeonCyan) cyan++;
+                    }
+            Assert.Greater(magenta, 100, $"seed {seed}: megacorp magenta accents"); Assert.Greater(cyan, 100, $"seed {seed}: cyan glyph and helipad ring");
+            foreach (var p in lv.Props)   // the forecourt's ambulances and its health board carry no State red or crew pink either
+                if (p.Kind == PropKind.Ambulance || p.Commerce)
+                    for (int z = p.Z; z < p.Z + p.D; z++) for (int x = p.X; x < p.X + p.W; x++)
+                        for (int y = 0; y < g.H; y++) { Assert.AreNotEqual(Ink.AwnRed, g.Get(x, y, z)); Assert.AreNotEqual(Ink.NeonPink, g.Get(x, y, z)); }
         }
 
         // (11) Budget: generation stays well inside the raid build budget (preflight raidBuildMs 3000), and the solid voxels per square metre stay within today's
