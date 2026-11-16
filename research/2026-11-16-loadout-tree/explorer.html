@@ -58,6 +58,9 @@ h1,h2,h3{font-family:var(--display);letter-spacing:.04em;font-weight:400;margin:
 .mods{margin-top:12px;border-top:3px solid var(--ink);padding-top:10px;display:flex;flex-direction:column;gap:8px}
 .mods h3{font-size:20px}
 .opt.mod[aria-pressed="true"]{background:var(--amber)}
+.mkrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.opt.mk[aria-pressed="true"]{background:var(--pink);color:#fff}
+.opt.mk[aria-pressed="true"] .d{color:#ffe1ee}
 .hint{font-size:13px;color:#5b5570;margin:0}
 .tree{display:flex;flex-direction:column;gap:6px}
 .tier{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;position:relative}
@@ -96,7 +99,7 @@ h1,h2,h3{font-family:var(--display);letter-spacing:.04em;font-weight:400;margin:
   <header class="top">
     <div>
       <h1 class="out">METR<span class="pk">Ø</span>NIKS · LOADOUT TREE</h1>
-      <p>Spooky J's bench, as proposed for the world and depth pass. Pick a frame, fit four slots, choose a mod per weapon and one node per tier. Every pick changes how you play, not a percentage. All content is proposed; names and numbers are placeholders.</p>
+      <p>Spooky J's bench, as proposed for the world and depth pass. Pick a frame, fit five slots, take each weapon to Mk II or III, choose a mod per weapon and one node per tier. Updated to kr0's marks of 2026-11-16: legs stay a slot, Mk upgrades stay, mods come on top. All content is proposed; names and numbers are placeholders.</p>
     </div>
     <div class="crowns" aria-label="Campaign progress">
       <label for="crowns"><span>Uplink Crowns taken</span><b id="crownN">1</b></label>
@@ -112,7 +115,7 @@ h1,h2,h3{font-family:var(--display);letter-spacing:.04em;font-weight:400;margin:
       <h2>Slots</h2>
       <div class="slots" id="slots"></div>
       <div class="legs" id="legs" style="margin-top:10px"></div>
-      <p class="today">Today: six slots, five stats, thirteen upgrade tracks. Here: four slots, three stats; legs come with the frame.</p>
+      <p class="today">Today: six slots, five stats and wear. Here: five slots, three stats, no wear; each frame adds a trait.</p>
     </div>
     <div class="panel">
       <h2 id="partsTitle">Parts</h2>
@@ -120,7 +123,7 @@ h1,h2,h3{font-family:var(--display);letter-spacing:.04em;font-weight:400;margin:
       <div class="mods" id="modsBox">
         <h3 id="modsTitle">Mods</h3>
         <div class="list" id="mods"></div>
-        <p class="hint">One mod fitted at a time. Bought once with scrap, swapped free at the Chop Shop or a safehouse. Mods replace the old +10% Mk II and Mk III.</p>
+        <p class="hint">Mk II and III add 10% damage a level. A mod changes how the weapon plays: one fitted at a time, bought once, swapped free at the Chop Shop or a safehouse.</p>
       </div>
     </div>
     <div class="panel treecol">
@@ -140,32 +143,32 @@ h1,h2,h3{font-family:var(--display);letter-spacing:.04em;font-weight:400;margin:
   </section>
 
   <footer class="foot">
-    <span>Mockup for Review Desk question q-simple-loadout (kr0: "Show me a tree I explore with these").</span>
+    <span>Mockup for Review Desk question q-simple-loadout and GDD-D126 (kr0: "Show me a tree I explore with these").</span>
     <span>Proposal: design/plans/2026-11-16-world-and-depth.md, section 7.</span>
   </footer>
 </div>
 
 <script>
 const FRAMES={
-  breaker:{name:"Breaker",role:"The brawler",unlock:0,base:{armour:140,speed:80,heat:100},legs:"Stomper legs: immune to walker shoves; one jump-jet, no air dash.",
+  breaker:{name:"Breaker",role:"The brawler",unlock:0,base:{armour:140,speed:80,heat:100},legs:"Immune to walker shoves.",
     sig:["Ram","F: a shoulder charge. Knocks enemies back 12 m; slammed into a wall or pillar they're stunned 2 s and the chunk takes the hit. 12 s recharge."],
     coop:"Holds the Juggernaut's attention.",
     tree:[[["Shieldbreaker","Ram breaks a Bulwark's shield from the front.","vs Bulwark"],["Scrap plow","Ram drags every scrap cube within 8 m along with you.","economy"]],
           [["Follow-through","A Perfect pile-bunker kill refunds half the ATB bar.","timing"],["Rubble eater","A collapse you cause heals you 10 armour.","city"]],
           [["Juggernaut tackle","Ram into the Juggernaut's raised shield drops the block (the core stays shut).","boss"],["Double ram","Ram again within 1 s for free; the second one hits twice as hard.","swarm"]]]},
-  runner:{name:"Runner",role:"The skirmisher",unlock:0,base:{armour:80,speed:125,heat:95},legs:"Sprint jets: two dash charges, an air dash and one jump-jet.",
-    sig:["Slipstream","Passive: two dash charges. A Perfect refunds one."],
+  runner:{name:"Runner",role:"The skirmisher",unlock:0,base:{armour:80,speed:125,heat:95},legs:"Dashes cost 25% less heat.",
+    sig:["Slipstream","Passive: legs that dash get a second dash charge. A Perfect refunds one."],
     coop:"Grabs pods and kites the trickle off the zone.",
     tree:[[["Magnet sprint","Dashing through a scrap cube pulls in every cube within 10 m.","economy"],["Pod thief","Take pods from three times as far; an enemy can't steal a pod you're dashing to.","pods"]],
           [["Hit and run","A dash within 1 s of a Perfect costs no heat.","heat"],["Afterimage","A dash leaves a 2 s decoy that draws drone fire; one at a time, and snipers and the Juggernaut ignore it.","swarm"]],
           [["Overdrive loop","A Perfect at a ×4 combo refills one dash charge.","timing"],["Wall run","Dash along a building face; tick drones can't latch on while you run.","city"]]]},
-  longshot:{name:"Longshot",role:"The marksman",unlock:2,base:{armour:100,speed:95,heat:80},legs:"Anchor legs: one jump-jet; plant to Brace.",
+  longshot:{name:"Longshot",role:"The marksman",unlock:2,base:{armour:100,speed:95,heat:80},legs:"Steady aim: the torso turns 25% faster.",
     sig:["Brace","F: plant for up to 6 s. Light guns pierce armour and reach 50% further; you can't move."],
     coop:"Clears snipers and hits the core window.",
     tree:[[["Spotter","While braced, Trace costs half and lasts twice as long.","netsight"],["Perch","Brace on a roof: +20% damage.","city"]],
           [["Eviction","Braced shots knock a rooftop sniper off its perch.","vs sniper"],["Cold barrel","While braced, light gun heat is halved.","heat"]],
           [["Core shot","Braced hits on an open chest core deal triple damage.","boss"],["Rail line","Braced rail rifle shots hit every enemy in a 3 m wide line.","swarm"]]]},
-  tender:{name:"Tender",role:"The support",unlock:4,base:{armour:110,speed:100,heat:100},legs:"Walker legs: one dash, one jump-jet. A fourth Netsight hand slot.",
+  tender:{name:"Tender",role:"The support",unlock:4,base:{armour:110,speed:100,heat:100},legs:"A fourth Netsight hand slot.",
     sig:["Patch beam","F (hold, up to 6 s): repairs your partner 6 armour a second within 20 m. Solo it repairs you at 3 a second until you're hit, up to half your armour per raid."],
     coop:"Keeps the zone charging.",
     tree:[[["Coolant","Patch also drains your partner's heat 20 a second.","heat"],["Relay","Your Netsight casts can land at your partner's position from anywhere.","netsight"]],
@@ -188,6 +191,10 @@ const SLOTS=[
     {id:"vent",n:"Cryo flash-vent",price:70,d:"Q: dump all heat and slow enemies within 16 m.",st:{heat:-8},mods:[["Deep freeze","Enemies in the blast freeze for 1 s instead of slowing.",80],["Vent jump","The blast also launches you 15 m up.",70]]},
     {id:"magnet",n:"Salvage magnet",price:35,d:"Passive: scrap flies to you from 44 m.",st:{},mods:[]},
     {id:"antenna",n:"Uplink antenna",price:96,d:"Passive: +50% Bandwidth gains, abilities cost 20% less.",st:{},mods:[]}]},
+  {id:"legs",label:"Legs",key:"Shift / Space",icon:"G",parts:[
+    {id:"jets",n:"Jump-jets",price:0,d:"Shift dashes, Space jets.",st:{},mods:[]},
+    {id:"strider",n:"Strider servo-legs",price:88,d:"Faster; the dash recharges almost twice as fast at half the heat. Less armour.",st:{armour:-10,speed:14},mods:[]},
+    {id:"treads",n:"Siege treads",price:122,d:"Immune to recoil and shoves; no dash or jet; turns at half speed.",st:{armour:25,speed:-12},mods:[]}]},
   {id:"core",label:"Core",key:"",icon:"C",parts:[
     {id:"reactor",n:"Standard reactor",price:0,d:"The starter core.",st:{},mods:[]},
     {id:"hot",n:"Hot reactor",price:150,d:"More damage and a faster ATB; runs hot.",st:{speed:4,heat:16},mods:[]},
@@ -196,9 +203,11 @@ const SLOTS=[
     {id:"slag",n:"Slag plating",price:140,d:"+60 armour, much slower.",st:{armour:60,speed:-20},mods:[]},
     {id:"composite",n:"Composite frame",price:26,d:"Lighter and faster, less armour.",st:{armour:-15,speed:10},mods:[]}]}
 ];
-const state={frame:"breaker",slot:"heavy",crowns:1,fit:{light:"minigun",heavy:"pile",shoulder:"none",core:"reactor"},mod:{},tree:{}};
+const state={frame:"breaker",slot:"heavy",crowns:1,fit:{light:"minigun",heavy:"pile",shoulder:"none",legs:"jets",core:"reactor"},mod:{},mk:{},tree:{}};
+const RAR={minigun:"c",pile:"c",shotgun:"r",buster:"r",winch:"r",plasma:"r",vent:"r",rail:"e",mortar:"e"};
+const MKC={c:[35,70],r:[61,122],e:[105,210]};
 const TIER_AT=[0,1,3];
-function sample(){state.mod.pile="Quake";state.fit.shoulder="mortar";state.tree.breaker=[0,0,null];}
+function sample(){state.mod.pile="Quake";state.mk.pile=2;state.fit.shoulder="mortar";state.tree.breaker=[0,0,null];}
 sample();
 const $=id=>document.getElementById(id);
 const part=(s,id)=>SLOTS.find(x=>x.id===s).parts.find(p=>p.id===id);
@@ -213,10 +222,10 @@ function renderFrames(){
 }
 function renderSlots(){
   $("slots").innerHTML=SLOTS.map(s=>{
-    const p=part(s.id,state.fit[s.id]);const m=state.mod[p.id];
-    return btn("slot",state.slot===s.id,`<span class="ic">${s.icon}</span><span><span class="t">${s.label}${s.key?" · "+s.key:""}</span><br><span class="p">${p.n}</span>${m?`<br><span class="m">Mod: ${esc(m)}</span>`:""}</span>`,`data-s="${s.id}"`);
+    const p=part(s.id,state.fit[s.id]);const m=state.mod[p.id];const mk=RAR[p.id]?" Mk "+["I","II","III"][(state.mk[p.id]||1)-1]:"";
+    return btn("slot",state.slot===s.id,`<span class="ic">${s.icon}</span><span><span class="t">${s.label}${s.key?" · "+s.key:""}</span><br><span class="p">${p.n}${mk}</span>${m?`<br><span class="m">Mod: ${esc(m)}</span>`:""}</span>`,`data-s="${s.id}"`);
   }).join("");
-  $("legs").innerHTML=`<b>Legs (from the frame):</b> ${FRAMES[state.frame].legs}`;
+  $("legs").innerHTML=`<b>Frame trait:</b> ${FRAMES[state.frame].legs}`;
 }
 function renderParts(){
   const s=SLOTS.find(x=>x.id===state.slot);
@@ -224,8 +233,10 @@ function renderParts(){
   $("parts").innerHTML=s.parts.map(p=>btn("opt",state.fit[s.id]===p.id,`<span class="row"><span class="n">${p.n}</span><span class="c">${p.price?p.price+" scrap":"owned"}</span></span><span class="d">${p.d}</span>`,`data-p="${p.id}"`)).join("");
   const p=part(s.id,state.fit[s.id]);
   $("modsBox").hidden=!p.mods.length;
-  $("modsTitle").textContent=`Mods for the ${p.n.toLowerCase()}`;
-  $("mods").innerHTML=p.mods.map(([n,d,c])=>btn("opt mod",state.mod[p.id]===n,`<span class="row"><span class="n">${n}</span><span class="c">${c} scrap</span></span><span class="d">${d}</span>`,`data-m="${esc(n)}"`)).join("");
+  $("modsTitle").textContent=`Upgrades and mods for the ${p.n.toLowerCase()}`;
+  const cur=state.mk[p.id]||1, cost=MKC[RAR[p.id]]||[0,0];
+  const mkRow=RAR[p.id]?`<div class="mkrow">${[1,2,3].map(l=>btn("opt mk",cur>=l,`<span class="n">Mk ${["I","II","III"][l-1]}</span><span class="d">${l===1?"owned":cost[l-2]+" scrap · +"+(l-1)*10+"%"}</span>`,`data-k="${l}"`)).join("")}</div>`:"";
+  $("mods").innerHTML=mkRow+p.mods.map(([n,d,c])=>btn("opt mod",state.mod[p.id]===n,`<span class="row"><span class="n">${n}</span><span class="c">${c} scrap</span></span><span class="d">${d}</span>`,`data-m="${esc(n)}"`)).join("");
 }
 function renderTree(){
   const f=FRAMES[state.frame];const pick=state.tree[state.frame]||[null,null,null];
@@ -247,9 +258,9 @@ function renderBuild(){
   const f=FRAMES[state.frame];const pick=state.tree[state.frame]||[];
   const P=id=>part(id,state.fit[id]);
   const nodes=pick.map((j,i)=>j==null?null:f.tree[i][j][0]).filter(Boolean);
-  const mods=SLOTS.map(s=>{const p=P(s.id);const m=state.mod[p.id];return m?`${p.n.toLowerCase()} with <em>${esc(m)}</em>`:null;}).filter(Boolean);
+  const mods=SLOTS.map(s=>{const p=P(s.id);const m=state.mod[p.id];const mk=(state.mk[p.id]||1)>1?" Mk "+["I","II","III"][state.mk[p.id]-1]:"";return m||mk?`${p.n.toLowerCase()}${mk}${m?` with <em>${esc(m)}</em>`:""}`:null;}).filter(Boolean);
   const shoulder=P("shoulder").id==="none"?"no shoulder":P("shoulder").n.toLowerCase();
-  $("read").innerHTML=`<strong>${f.name}</strong>, ${nodes.length?nodes.map(n=>`<em>${n}</em>`).join(" and "):"no tree picks yet"}. ${P("light").n} and ${P("heavy").n.toLowerCase()}, ${shoulder}, ${P("core").n.toLowerCase()}.${mods.length?" Mods: "+mods.join(", ")+".":""}`;
+  $("read").innerHTML=`<strong>${f.name}</strong>, ${nodes.length?nodes.map(n=>`<em>${n}</em>`).join(" and "):"no tree picks yet"}. ${P("light").n} and ${P("heavy").n.toLowerCase()}, ${shoulder}, ${P("legs").n.toLowerCase()}, ${P("core").n.toLowerCase()}.${mods.length?" Upgrades: "+mods.join(", ")+".":""}`;
   const s=stats();const max={armour:200,speed:150,heat:150};const col={armour:"var(--cyan)",speed:"var(--pink)",heat:"var(--amber)"};
   $("bars").innerHTML=["armour","speed","heat"].map(k=>`<div class="bar"><span>${k[0].toUpperCase()+k.slice(1)}</span><span class="tr"><i style="width:${Math.max(4,Math.min(100,s[k]/max[k]*100))}%;background:${col[k]}"></i></span><span class="num">${s[k]}</span></div>`).join("")+`<p class="hint" style="color:#4a4560">Heat: higher runs hotter. Three stats only; power and weight live inside each part.</p>`;
 }
@@ -265,6 +276,7 @@ document.addEventListener("click",e=>{
   if(b.dataset.f){state.frame=b.dataset.f;}
   else if(b.dataset.s){state.slot=b.dataset.s;}
   else if(b.dataset.p){state.fit[state.slot]=b.dataset.p;}
+  else if(b.dataset.k!==undefined){const p=state.fit[state.slot];state.mk[p]=+b.dataset.k;}
   else if(b.dataset.m!==undefined){const p=state.fit[state.slot];state.mod[p]=state.mod[p]===b.dataset.m?undefined:b.dataset.m;}
   else if(b.dataset.t!==undefined){const t=+b.dataset.t,j=+b.dataset.j;const arr=state.tree[state.frame]||(state.tree[state.frame]=[null,null,null]);arr[t]=arr[t]===j?null:j;}
   else return;

@@ -28,7 +28,7 @@ One bay and one mech, as kr0 asked, with three stations around it. Each station 
 
 | Station | Who | What you do there |
 | --- | --- | --- |
-| The bench | Spooky J | Pick your frame; fit the four slots; buy parts and mods; set tree nodes (free respec) |
+| The bench | Spooky J | Pick your frame; fit the five slots; buy parts, Mk upgrades and mods; set tree nodes (free respec) |
 | The rig | Dz33 | Set the Netsight hand; upgrade abilities (Mk II and III, cost only, as today); hear the next district's briefing |
 | The counter | Dao Mandela | The city map: choose the next op; see alert, Crowns, records |
 
@@ -80,37 +80,38 @@ One bay and one mech, as kr0 asked, with three stations around it. Each station 
 
 ## 6. Frames
 
-A frame is the mech's chassis: base stats, built-in legs, one signature move on **F**, a co-op role and its own tree. Frames are free; they unlock with Crowns.
+A frame is the mech's chassis: base stats, a frame trait, one signature move on **F**, a co-op role and its own tree. Legs stay a slot (kr0, 2026-11-16). Frames are free; they unlock with Crowns.
 
-| Frame | Unlock | Armour | Speed | Heat rating | Legs | Signature move (F) | Co-op role |
+| Frame | Unlock | Armour | Speed | Heat rating | Frame trait | Signature move (F) | Co-op role |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Breaker | Start | 140 | 80 | 100 | One jump-jet, no air dash; immune to walker shoves | **Ram:** a 0.4 s shoulder charge, 14 m. Enemies hit take 30 damage and fly 12 m; one slammed into a wall or pillar is stunned 2 s and the chunk takes 150 damage. 12 s recharge, 15 heat | Holds the Juggernaut's attention |
-| Runner | Start | 80 | 125 | 95 | Two dash charges, an air dash, one jump-jet | **Slipstream** (passive): two dash charges; a Perfect refunds one | Grabs pods, kites the trickle off the zone |
-| Longshot | 2 Crowns | 100 | 95 | 80 | One dash, one jump-jet | **Brace:** plant for up to 6 s (F again to end): light guns pierce armour and reach 50% further; you can't move; heat drains 30% faster. 10 s recharge | Clears snipers, hits the core window |
-| Tender | 4 Crowns | 110 | 100 | 100 | One dash, one jump-jet | **Patch beam** (hold F, up to 6 s, then 6 s to recharge): repairs your partner 6 armour a second within 20 m (solo: you, 3 a second, broken by damage, never above 50% of your max in a raid). 10 heat a second | Keeps the zone charging; a fourth Netsight hand slot |
+| Breaker | Start | 140 | 80 | 100 | Immune to walker shoves | **Ram:** a 0.4 s shoulder charge, 14 m. Enemies hit take 30 damage and fly 12 m; one slammed into a wall or pillar is stunned 2 s and the chunk takes 150 damage. 12 s recharge, 15 heat | Holds the Juggernaut's attention |
+| Runner | Start | 80 | 125 | 95 | Light on its feet: dashes cost 25% less heat | **Slipstream** (passive): legs that dash get a second dash charge; a Perfect refunds one | Grabs pods, kites the trickle off the zone |
+| Longshot | 2 Crowns | 100 | 95 | 80 | Steady aim: the torso turns 25% faster | **Brace:** plant for up to 6 s (F again to end): light guns pierce armour and reach 50% further; you can't move; heat drains 30% faster. 10 s recharge | Clears snipers, hits the core window |
+| Tender | 4 Crowns | 110 | 100 | 100 | A fourth Netsight hand slot | **Patch beam** (hold F, up to 6 s, then 6 s to recharge): repairs your partner 6 armour a second within 20 m (solo: you, 3 a second, broken by damage, never above 50% of your max in a raid). 10 heat a second | Keeps the zone charging |
 
 - Speed 100 is today's 8 m/s; armour is max armour; heat rating as the GDD defines it.
 - **Rules:** one frame per raid; you switch frames only at the Chop Shop or a safehouse; parts and mods fit every frame.
 - **Crown 5** unlocks each frame's alternate signature move (one more choice per frame, picked at the bench), so every Crown up to the finale gives something: tier 1 at the start, tier 2 at 1 Crown, Longshot at 2, tier 3 at 3, Tender at 4, alternate moves at 5.
 
-## 7. The four slots and the parts
+## 7. The five slots and the parts
 
-Light arm (left mouse), Heavy arm (right mouse), Shoulder (Q), Core. Legs come with the frame. The GDD's parts map onto them:
+Light arm (left mouse), Heavy arm (right mouse), Shoulder (Q), Legs, Core (kr0, 2026-11-16: "Keep legs slot"). The GDD's parts map onto them:
 
 | Slot | Parts (price in scrap) |
 | --- | --- |
 | Light arm | Minigun (starter), Shotgun 44, Rail rifle 192 |
 | Heavy arm | Pile-bunker (starter), Plasma cutter 79, Mag-winch 96, Bunker-buster 158 |
 | Shoulder | Empty, Salvage magnet 35, Cryo flash-vent 70, Uplink antenna 96, Twin-pod siege mortar 175 (the Cryo-vent heatsink becomes a Core) |
+| Legs | Jump-jets (starter), Strider servo-legs 88, Siege treads 122 (Grav-skids from the backlog later) |
 | Core | Standard reactor (starter), Composite frame 26, Cryo-vent heatsink 52, Slag plating 140, Hot reactor 150 (today's Mk2 and Mk3 merged), Nanite core 166, Cold-fusion cell 245 |
 
 - **Three stats** on screen: Armour, Speed, Heat rating. Power and weight stay inside each part's numbers; the garage shows the change in the three bars only.
-- **Legs parts** (Strider, Siege treads) retire: their identity moves into the Runner and Breaker frames.
+- **Mk upgrades stay** (kr0, 2026-11-16: "Keep the mk upgrades for parts"): every weapon goes Mk I to Mk III for +10% damage a level at today's prices (common 35 and 70, rare 61 and 122, epic 105 and 210); mods come on top of them.
 - **Wear and repair of parts** are removed. Armour repair at a safehouse is the in-op cost instead.
 
 ## 8. Weapon mods
 
-Each weapon has two mods. A mod is bought once and fitted one at a time per weapon, free to swap at the Chop Shop or a safehouse. Mods replace the Mk II and Mk III damage upgrades (Netsight keeps its Mk track at Dz33).
+Each weapon has two mods. A mod is bought once and fitted one at a time per weapon, free to swap at the Chop Shop or a safehouse. Mods sit on top of the Mk upgrades: Mk sharpens a weapon, a mod changes how it plays. Netsight keeps its Mk track at Dz33.
 
 | Weapon | Mod A | Mod B |
 | --- | --- | --- |
@@ -139,7 +140,7 @@ Three tiers, two nodes each, one pick per tier. Tier 1 is open from the start, t
 
 ## 10. Economy
 
-- **One currency, scrap.** Sinks: parts (18 to buy, about 2,100), mods (18, about 1,550), Netsight Mk upgrades (4 abilities × 105 = 420), safehouse armour repair, Bazaar buys. About 4,000 in all, plus repairs for good.
+- **One currency, scrap.** Sinks: parts (18 to buy, about 2,100), weapon Mk upgrades (9 weapons, about 1,760), mods (18, about 1,550), Netsight Mk upgrades (4 abilities × 105 = 420), safehouse armour repair, Bazaar buys. About 5,800 in all, plus repairs for good.
 - **Income targets:** a Strike at alert 1 banks 40 to 60 per pilot; a Crown raid 70 to 110; a whole Crown op 150 to 250. Taking the six Crowns banks about 1,800 to 2,500, so a pilot owns roughly half the parts and mods at the finale, and Sweep ops and the endgame fill the rest.
 - **Crates:** one per op (section 5), no longer once per climb.
 - **Sweep ops pay 60%** at the alert you pick, so they top up a bank without beating the Crown path (about 400 scrap an hour on Crown ops, about 350 on Sweeps at alert 5).
@@ -165,18 +166,18 @@ Three tiers, two nodes each, one pick per tier. Tier 1 is open from the start, t
 | The raid: Levels | Alert replaces level; same scale |
 | The raid: Death, victory and the climb | Ops and the campaign replace the climb; First Light replaces the level-1 start |
 | Contracts, conditions, twists | Kept per raid; districts add their signature rule on top |
-| The mech, Parts, Weapon upgrades, Wear | Frames, four slots, three stats, mods; wear removed |
+| The mech, Parts, Weapon upgrades, Wear | Frames, five slots (legs kept), three stats, Mk upgrades kept, mods added; wear removed |
 | Garage | The Chop Shop and the safehouse |
 | Co-op | Crowns count for every pilot present |
 | Content | Counts below |
 
-**Content counts (full campaign):** 1 prologue, 6 districts (5 profiles + the finale), 6 Crowns, 5 node kinds (Strike, Convoy, Demolition, Safehouse, Bazaar, Salvage yard; Hold in the endgame), 4 frames, 24 tree nodes, 4 slots, 22 parts, 18 mods, 3 bosses (Juggernaut built; sniper pair and Warden in the backlog), 4 hazard props.
+**Content counts (full campaign):** 1 prologue, 6 districts (5 profiles + the finale), 6 Crowns, 5 node kinds (Strike, Convoy, Demolition, Safehouse, Bazaar, Salvage yard; Hold in the endgame), 4 frames, 24 tree nodes, 5 slots, 22 parts, 18 mods, 3 bosses (Juggernaut built; sniper pair and Warden in the backlog), 4 hazard props.
 
 ## 14. Build slices (when kr0 moves past the doc stage)
 
 1. **First Light and the Chop Shop shell**, with saving to disk (the campaign needs a save file, not a resume code).
 2. **The city map and ops** with Strike, Convoy, Safehouse and the Crown raid, on the Undercity profile; alert in place of level.
-3. **Frames** Breaker and Runner, four slots, three stats, mods for the starter weapons; wear removed.
+3. **Frames** Breaker and Runner, five slots, three stats, mods for the starter weapons; wear removed.
 4. **The Night Bazaar profile, the sniper pair boss,** and the Bazaar and Salvage stops.
 5. **Trees, Longshot and Tender.**
 6. **Demolition, the other districts, the Warden and props, the endgame.**
@@ -185,7 +186,11 @@ Three tiers, two nodes each, one pick per tier. Tier 1 is open from the start, t
 
 Game-feel ([report](../../feedback/synthetic/game-feel/2026-11-16-campaign-spec.md)) and exploit-hunter ([report](../../feedback/synthetic/exploit-hunter/2026-11-16-campaign-spec.md)) reviewed the first draft: concerns, no block. Applied: fewer Juggernaut fights (GF-1), real choices on the op map from slice 2 with pay and danger shown (GF-2), the Crown retry op (GF-3), cheaper repair and a free Chop Shop repair (GF-4, EX-6), unlocks spread to Crown 5 (GF-5), Sweeps at 60% with a chosen alert and a random condition (GF-6, GF-10, EX-1), a staged first visit and a teaching op (GF-7), a test lane and trophies in the Chop Shop (GF-8), one op length (GF-9), a visible, optional Hold (GF-11), one crate per op (EX-2), the Salvage yard paying after the next raid (EX-3), co-op Crown rules (EX-4), a fixed Bazaar stock (EX-5), Patch, pulse and share limits (EX-7, EX-8), Afterimage and Overdrive limits (EX-9), the Breaker's 12 s Ram and a tackle that doesn't open the core (EX-10), absolute armour carry (EX-11), and First Light replays paying nothing (EX-12). Not checked yet: mod numbers, Convoy, Demolition and Hold payouts; they need a sweep once built.
 
-## 16. Open for kr0
+## 16. kr0's marks
+
+- 2026-11-16, Review Desk: GDD-D125 (frames) **accepted**. GDD-D126 **changed**: "Keep legs slot. Good simplification with mods. Keep the mk upgrades for parts." Applied above: five slots, Mk upgrades kept, mods on top, wear still removed.
+
+## 17. Open for kr0
 
 The five Review Desk calls (q-city-map, q-op-death, q-frames, q-first-light; q-simple-loadout is now ASSET-064), and these smaller ones, each with Claude's default:
 
