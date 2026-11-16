@@ -2539,7 +2539,8 @@
       "submission": "sub-20261115232120-854",
       "rev": "3100a18d",
       "at": "2026-11-15T23:16:42.557Z",
-      "done": false
+      "done": true,
+      "done_note": "New run r2: 5 mockups in art/drafts/ASSET-061/r2/ (UI thread, 2026-11-16)."
     },
     "art-asset-062": {
       "mark": "drop",
@@ -2598,7 +2599,8 @@
       "submission": "sub-20261115232120-854",
       "rev": "a49f20a7",
       "at": "2026-11-15T23:09:56.625Z",
-      "done": false
+      "done": true,
+      "done_note": "New run r2: 3 mockups in art/drafts/ASSET-055/r2/ (UI thread, 2026-11-16)."
     },
     "art-asset-056": {
       "mark": "fix",
@@ -2610,7 +2612,8 @@
       "submission": "sub-20261115232120-854",
       "rev": "df578aac",
       "at": "2026-11-15T23:12:33.744Z",
-      "done": false
+      "done": true,
+      "done_note": "New run r2: 5 mockups in art/drafts/ASSET-056/r2/ (UI thread, 2026-11-16)."
     },
     "art-asset-057": {
       "mark": "fix",
@@ -2623,7 +2626,8 @@
       "submission": "sub-20261115232120-854",
       "rev": "b3fdba11",
       "at": "2026-11-15T23:14:08.830Z",
-      "done": false
+      "done": true,
+      "done_note": "New run r2: 6 mockups in art/drafts/ASSET-057/r2/ (UI thread, 2026-11-16)."
     },
     "art-asset-059": {
       "mark": "fix",
@@ -2632,7 +2636,8 @@
       "submission": "sub-20261115232120-854",
       "rev": "a56e1058",
       "at": "2026-11-15T23:14:58.411Z",
-      "done": false
+      "done": true,
+      "done_note": "New run r2: 3 mockups in art/drafts/ASSET-059/r2/ (UI thread, 2026-11-16)."
     },
     "call-a-spatial-grid-for-the-sim-s-separate-pass-mob-p": {
       "mark": "Later",

@@ -15,7 +15,7 @@ reference_images: []
 canon: []
 tags: [hardlight, ui, mockup, hud, redesign-r2]
 canon_tags: []
-updated: 2026-11-13
+updated: 2026-11-16
 ---
 
 ## Why
@@ -24,7 +24,16 @@ kr0, 2026-11-13: "i want a thorough review of existing UI screens, then many sug
 
 ## Look
 
-Today: the top-left column stacks pilot panel, effects, comms, condition and partner card down to a third of the screen; armour and heat are both pink; the Bandwidth number and hand cards are built but hidden, so a cast can't be planned without the map; five things share the top centre. Star the options to build; Fix with a note to mix them. kr0 2026-11-03 kept the rules 'show it when it changes' and 'one look everywhere'; the HUD layout was not picked yet.
+Round 3 (r2), for kr0's note: keep armour and heat as bars, keep the boss bar, Bandwidth goes with them with its ticks, no flat card at the bottom, more variation, real in-game frames as backgrounds (2026-11-13/14 captures).
+
+- `a-stack-left`: armour, heat, Bandwidth stacked top-left; ticks every 10 and ▼ markers at power costs; powers listed under
+- `b-bottom-left`: the three bars bottom-left by the mech; powers as one key row
+- `c-boss`: the Juggernaut bar top-centre with the uplink line under it
+- `d-reticle`: heat and heavy charge on the reticle, armour and Bandwidth short bars under it
+- `e-combat`: option A in a busy wave
+- `f-coop`: the partner's armour as one slim row under yours
+
+Round 1 (r1): Today: the top-left column stacks pilot panel, effects, comms, condition and partner card down to a third of the screen; armour and heat are both pink; the Bandwidth number and hand cards are built but hidden, so a cast can't be planned without the map; five things share the top centre. Star the options to build; Fix with a note to mix them. kr0 2026-11-03 kept the rules 'show it when it changes' and 'one look everywhere'; the HUD layout was not picked yet.
 
 Options (1920x1080 layout mockups; backgrounds are canon art or ASSET-052/053 drafts, not in-game frames):
 
@@ -33,6 +42,7 @@ Options (1920x1080 layout mockups; backgrounds are canon art or ASSET-052/053 dr
 - `c-gutter`: HUD C: comic gutter: the whole HUD in a cream panel border at the bottom
 - `d-busy`: HUD A under load: boss, uplink, Overclock, combo, a tip and comms at once, with a fixed priority
 - `e-callouts`: HUD redlines: what moves where, from today's HUD
+
 
 ## Prompt
 
@@ -43,6 +53,7 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-13 | hand (HTML, Playwright) | none | 0 | 5 mockups in `art/drafts/ASSET-057/r1/` |
+| r2 | 2026-11-16 | hand (HTML, Playwright) | none | 0 | 6 mockups in `art/drafts/ASSET-057/r2/`, source `research/2026-11-13-hardlight-ui-review/mockups-r2.html` |
 
 ## Critic (2026-11-13)
 
@@ -51,3 +62,5 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 ## kr0's marks
 
 None yet.
+
+2026-11-15 (Review Desk, sub-20261115232120-854): **fix**, note: "i like being able to see the armor and heat as bars. i like the boss health. i think the bandwidth meter can be with health and armor. i like the ticks for it. i don't like the flat card in the bottom. give more variation. use the real in game view not concept art as a backgroun.". Answered by run r2.
