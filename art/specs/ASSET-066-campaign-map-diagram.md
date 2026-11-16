@@ -1,5 +1,5 @@
 ---
-id: ASSET-065
+id: ASSET-066
 name: "Campaign map and ops diagram: fixed ops, rest stops, unlock order (mockup)"
 category: ui
 status: review
@@ -41,6 +41,6 @@ Hand-made HTML, CSS and SVG, rendered with headless Chrome. No image model. Sour
 
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
-| r1 | 2026-11-16 | hand (HTML, headless Chrome) | none | 0 | live page and 2 captures in `art/drafts/ASSET-065/r1/` |
+| r1 | 2026-11-16 | hand (HTML, headless Chrome) | none | 0 | live page and 2 captures in `art/drafts/ASSET-066/r1/` |
 
 ## kr0's marks
