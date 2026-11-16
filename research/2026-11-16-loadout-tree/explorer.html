@@ -101,7 +101,7 @@ h1,h2,h3{font-family:var(--display);letter-spacing:.04em;font-weight:400;margin:
     <div class="crowns" aria-label="Campaign progress">
       <label for="crowns"><span>Uplink Crowns taken</span><b id="crownN">1</b></label>
       <input id="crowns" type="range" min="0" max="5" value="1">
-      <small id="crownNote">Tier 2 is open. Longshot unlocks at 1 Crown, Tender at 2.</small>
+      <small id="crownNote">Tier 2 is open. Longshot unlocks at 2 Crowns, Tender at 4.</small>
     </div>
   </header>
 
@@ -148,29 +148,29 @@ h1,h2,h3{font-family:var(--display);letter-spacing:.04em;font-weight:400;margin:
 <script>
 const FRAMES={
   breaker:{name:"Breaker",role:"The brawler",unlock:0,base:{armour:140,speed:80,heat:100},legs:"Stomper legs: immune to walker shoves; one jump-jet, no air dash.",
-    sig:["Ram","F: a shoulder charge. Knocks enemies back 12 m; slammed into a wall or pillar they're stunned 2 s and the chunk takes the hit. 8 s recharge."],
+    sig:["Ram","F: a shoulder charge. Knocks enemies back 12 m; slammed into a wall or pillar they're stunned 2 s and the chunk takes the hit. 12 s recharge."],
     coop:"Holds the Juggernaut's attention.",
     tree:[[["Shieldbreaker","Ram breaks a Bulwark's shield from the front.","vs Bulwark"],["Scrap plow","Ram drags every scrap cube within 8 m along with you.","economy"]],
           [["Follow-through","A Perfect pile-bunker kill refunds half the ATB bar.","timing"],["Rubble eater","A collapse you cause heals you 10 armour.","city"]],
-          [["Juggernaut tackle","Ram into the Juggernaut's raised shield drops the block and opens the chest core.","boss"],["Double ram","Ram again within 1 s for free; the second one hits twice as hard.","swarm"]]]},
+          [["Juggernaut tackle","Ram into the Juggernaut's raised shield drops the block (the core stays shut).","boss"],["Double ram","Ram again within 1 s for free; the second one hits twice as hard.","swarm"]]]},
   runner:{name:"Runner",role:"The skirmisher",unlock:0,base:{armour:80,speed:125,heat:95},legs:"Sprint jets: two dash charges, an air dash and one jump-jet.",
     sig:["Slipstream","Passive: two dash charges. A Perfect refunds one."],
     coop:"Grabs pods and kites the trickle off the zone.",
     tree:[[["Magnet sprint","Dashing through a scrap cube pulls in every cube within 10 m.","economy"],["Pod thief","Take pods from three times as far; an enemy can't steal a pod you're dashing to.","pods"]],
-          [["Hit and run","A dash within 1 s of a Perfect costs no heat.","heat"],["Afterimage","Each dash leaves a 2 s decoy that draws drone fire.","swarm"]],
-          [["Overdrive loop","A Perfect at a ×4 combo refills both dash charges.","timing"],["Wall run","Dash along a building face; tick drones can't latch on while you run.","city"]]]},
-  longshot:{name:"Longshot",role:"The marksman",unlock:1,base:{armour:100,speed:95,heat:80},legs:"Anchor legs: one jump-jet; plant to Brace.",
+          [["Hit and run","A dash within 1 s of a Perfect costs no heat.","heat"],["Afterimage","A dash leaves a 2 s decoy that draws drone fire; one at a time, and snipers and the Juggernaut ignore it.","swarm"]],
+          [["Overdrive loop","A Perfect at a ×4 combo refills one dash charge.","timing"],["Wall run","Dash along a building face; tick drones can't latch on while you run.","city"]]]},
+  longshot:{name:"Longshot",role:"The marksman",unlock:2,base:{armour:100,speed:95,heat:80},legs:"Anchor legs: one jump-jet; plant to Brace.",
     sig:["Brace","F: plant for up to 6 s. Light guns pierce armour and reach 50% further; you can't move."],
     coop:"Clears snipers and hits the core window.",
     tree:[[["Spotter","While braced, Trace costs half and lasts twice as long.","netsight"],["Perch","Brace on a roof: +20% damage.","city"]],
           [["Eviction","Braced shots knock a rooftop sniper off its perch.","vs sniper"],["Cold barrel","While braced, light gun heat is halved.","heat"]],
           [["Core shot","Braced hits on an open chest core deal triple damage.","boss"],["Rail line","Braced rail rifle shots hit every enemy in a 3 m wide line.","swarm"]]]},
-  tender:{name:"Tender",role:"The support",unlock:2,base:{armour:110,speed:100,heat:100},legs:"Walker legs: one dash, one jump-jet. A fourth Netsight hand slot.",
-    sig:["Patch beam","F (hold): repairs your partner 6 armour a second within 20 m. Solo it repairs you at 3 a second until you're hit."],
+  tender:{name:"Tender",role:"The support",unlock:4,base:{armour:110,speed:100,heat:100},legs:"Walker legs: one dash, one jump-jet. A fourth Netsight hand slot.",
+    sig:["Patch beam","F (hold, up to 6 s): repairs your partner 6 armour a second within 20 m. Solo it repairs you at 3 a second until you're hit, up to half your armour per raid."],
     coop:"Keeps the zone charging.",
     tree:[[["Coolant","Patch also drains your partner's heat 20 a second.","heat"],["Relay","Your Netsight casts can land at your partner's position from anywhere.","netsight"]],
-          [["Shared bandwidth","A quarter of every Bandwidth gain you make also goes to your partner.","netsight"],["Zone anchor","While you stand in the zone it charges 15% faster.","zone"]],
-          [["Blackout pulse","Every 10 s of Patch sends out a 6 m Blackout around its target.","netsight"],["Nanite cloud","Patch heals everyone within 6 m of its target.","co-op"]]]}
+          [["Shared bandwidth","A quarter of every Bandwidth gain you make also goes to your partner (at most 40 a raid).","netsight"],["Zone anchor","While you stand in the zone it charges 15% faster.","zone"]],
+          [["Blackout pulse","Every 20 s of Patch that heals sends out a 6 m Blackout around its target.","netsight"],["Nanite cloud","Patch heals everyone within 6 m of its target.","co-op"]]]}
 };
 const SLOTS=[
   {id:"light",label:"Light arm",key:"LMB",icon:"L",parts:[
@@ -277,8 +277,8 @@ $("crowns").addEventListener("input",e=>{state.crowns=+e.target.value;
 // Example builds by name (#runner, #tender), used for the Review Desk captures.
 function preset(){
   const h=location.hash.slice(1);
-  if(h==="runner"){Object.assign(state,{frame:"runner",slot:"light",crowns:1});state.fit.light="rail";state.mod.rail="Chain";state.tree.runner=[1,0,null];}
-  if(h==="tender"){Object.assign(state,{frame:"tender",slot:"shoulder",crowns:3});state.fit.shoulder="antenna";state.tree.tender=[1,1,0];$("crowns").value=3;}
+  if(h==="runner"){Object.assign(state,{frame:"runner",slot:"light",crowns:1});$("crowns").value=1;state.fit.light="rail";state.mod.rail="Chain";state.tree.runner=[1,0,null];}
+  if(h==="tender"){Object.assign(state,{frame:"tender",slot:"shoulder",crowns:4});state.fit.shoulder="antenna";state.tree.tender=[1,1,0];$("crowns").value=4;}
 }
 preset();
 render();
