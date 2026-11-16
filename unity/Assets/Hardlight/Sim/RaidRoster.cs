@@ -77,25 +77,42 @@ namespace Hardlight.Sim
 
         // A node the boss fits on: wave placement tries a few picks for one whose 7 m footprint and full height are clear.
         // An Elite's drop-in: a node it fits with a route to a mech over nodes it fits (up to 12 picks, then the first). A pick that already fits draws nothing extra.
+        const int EliteTries = 12;
         int pickEliteSpawn(int band)
         {
             if (band > 0 && atPoint() && ChargeBossId == 0 && BossLandNode >= 0) return BossLandNode;   // GDD-D116: an Elite in the boss slot takes the marked spot too
             if (band > 0 && atPoint()) { BodyOf(EnemyKind.Walker, true, out float er, out float eh); int pn = pickPointLanding(er, eh); if (pn >= 0) return pn; }   // GDD-D105: wave 5's Elite lands by the terminal like the boss
             int first = -1;
-            for (int tries = 0; tries < 12; tries++)
+            for (int tries = 0; tries < EliteTries; tries++)
             {
                 int n = pickSpawn(band, true);
                 if (n < 0) continue;
                 if (first < 0) first = n;
                 if (EliteRouteOk(n)) return n;
             }
-            return first;
+            return nearestEliteFit(first, band);
+        }
+
+        // 2026-11-16: when none of the picks fit (band 5 seed 4: the band's sight set is all podium-prop nodes no Elite fits), the nearest node to the first pick
+        // that is in the band, outside the zone, fits the Elite and has an Elite route. No draw, so a raid whose picks fit is unchanged.
+        int nearestEliteFit(int first, int band)
+        {
+            if (first < 0) return first;
+            int best = -1; float bd = float.MaxValue;
+            for (int n = 0; n < Nav.Count; n++)
+            {
+                if (!Nav.Alive[n] || !InBand(band, n) || nearZone(n) || !Nav.Fits(n, Nav.FitElite)) continue;
+                float d = Dist2(Nav.NX[n], Nav.NZ[n], Nav.NX[first], Nav.NZ[first]);
+                if (d >= bd || !EliteRouteOk(n)) continue;
+                best = n; bd = d;
+            }
+            return best >= 0 ? best : first;
         }
 
         int pickEliteNear()
         {
             int first = -1;
-            for (int tries = 0; tries < 12; tries++)
+            for (int tries = 0; tries < EliteTries; tries++)
             {
                 int n = pickNear(true);
                 if (n < 0) continue;

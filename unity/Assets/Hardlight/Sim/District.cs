@@ -328,6 +328,8 @@ namespace Hardlight.Sim
         // ---- creak, fall, land
 
         public readonly List<int> Falling = new List<int>();
+        // Rubble ids of fallen cap beams and pillars: a falling span shears through them like it does the standing pair (2026-11-16: the station span landed on its own cap's rubble 4 m up and the stopped train stayed).
+        readonly HashSet<int> structRubble = new HashSet<int>();
 
         public void Step(float dt)
         {
@@ -377,12 +379,13 @@ namespace Hardlight.Sim
                     if (y < 0) { land = s; break; }
                     if (Grid.Get(c.PieceX[k], y, c.PieceZ[k]) == 0) continue;
                     // a span shears off the pair still standing at its other end and drops past it
-                    if (c.Kind == ChunkKind.Span) { var o = Chunks[ChunkOf[Grid.Index(c.PieceX[k], y, c.PieceZ[k])]]; if (o.Kind == ChunkKind.Cap || o.Kind == ChunkKind.Pillar) continue; }
+                    if (c.Kind == ChunkKind.Span) { var o = Chunks[ChunkOf[Grid.Index(c.PieceX[k], y, c.PieceZ[k])]]; if (o.Kind == ChunkKind.Cap || o.Kind == ChunkKind.Pillar || structRubble.Contains(o.Id)) continue; }
                     land = s; break;
                 }
             if (land < 0) return false;
             c.Drop = land; c.State = ChunkState.Gone;
             var r = Chunks[New(ChunkKind.Rubble, 0)];
+            if (c.Kind == ChunkKind.Cap || c.Kind == ChunkKind.Pillar) structRubble.Add(r.Id);
             for (int k = 0; k < c.PieceX.Length; k++)
             {
                 int x = c.PieceX[k], y = c.PieceY[k] - land, z = c.PieceZ[k];
