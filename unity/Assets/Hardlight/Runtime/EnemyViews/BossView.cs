@@ -191,10 +191,11 @@ namespace Hardlight.Runtime
         /// Builds the Tripo body again from the parts GorillaGait picks (M1 and M2, or today's): the old body goes, the core, vents and shield mount come back on the new torso.
         public void Rebuild()
         {
-            if (jug == null || jug.BuiltGorilla == JuggernautPose.Gorilla) return;
+            if (jug == null || jug.BuiltGorilla == JuggernautBody.GorillaParts) return;
             if (shield != null) shield.SetParent(rootShake, false);
             var old = jug.Root.gameObject; old.SetActive(false);
             if (Application.isPlaying) Destroy(old); else DestroyImmediate(old);
+            foreach (var m in jugMats) if (m != null) { if (Application.isPlaying) Destroy(m); else DestroyImmediate(m); }   // boss materials are its own (never shared); the host's list tolerates freed ones
             jug = null; jugMats.Clear(); reachRends = null; shownHot = shownCore = -1f;
             for (int i = 0; i < jugVents.Length; i++) jugVents[i] = null;
             for (int i = 0; i < jugVentBoxes.Length; i++) jugVentBoxes[i] = null;
@@ -267,6 +268,7 @@ namespace Hardlight.Runtime
         public void Animate(float dt, float t)
         {
             var e = host.Last; if (e == null) return;
+            if (jug != null && jug.BuiltGorilla != JuggernautBody.GorillaParts) Rebuild();   // the switch was written directly (JuggernautPose.Gorilla): never pose a body of the other part set
             int tick;
             if (raid != null) tick = raid.Tick; else { tickAcc += dt * JuggernautPose.Hz; tick = (int)tickAcc; }
             if (e.Phase != lastPhase)
@@ -377,6 +379,7 @@ namespace Hardlight.Runtime
         /// Poses the body for this tick from the sim's Enemy; tests drive it directly (no engine time).
         public void Pose(Enemy e, int tick, int ricochetAge = JuggernautPose.Never, float reachYaw = 0f, float reachPitch = 0f, bool released = false, float throwCdFull = 0f)
         {
+            if (jug != null && jug.BuiltGorilla != JuggernautBody.GorillaParts) Rebuild();
             pose = JuggernautPose.Compute(e, tick, in dims, ricochetAge, reachYaw, reachPitch, released, throwCdFull);
             spread = pose.Spread; open = pose.Core; raise = pose.Raise;
             Glows();

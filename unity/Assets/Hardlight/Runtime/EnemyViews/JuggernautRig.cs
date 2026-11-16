@@ -80,8 +80,26 @@ namespace Hardlight.Runtime
             return g;
         }
         static readonly Seat[] SeatsGorilla = MakeGorillaSeats();
-        /// The seats of the parts in use (GorillaGait on: 9 with M1 and M2; off: today's 8).
-        public static Seat[] Seats => Gorilla ? SeatsGorilla : SeatsToday;
+        /// The seats of the parts in use (GorillaGait on with M1 and M2 in HlMeshRefs: 9; otherwise today's 8).
+        public static Seat[] Seats => GorillaParts ? SeatsGorilla : SeatsToday;
+        /// The M1 and M2 parts are in use: the switch is on and all three GLBs are in HlMeshRefs. A build that skipped Rebuild Mesh Refs falls back to today's parts (logged once),
+        /// never to the walker primitives.
+        public static bool GorillaParts => Gorilla && PartsReady;
+        public static bool HideGorillaPartsForTests;   // test hook: behave as if the M1/M2 GLBs were missing
+        static int partsReady = -1;
+        static bool PartsReady
+        {
+            get
+            {
+                if (HideGorillaPartsForTests) return false;
+                if (partsReady < 0)
+                {
+                    partsReady = HlMeshRefs.TryGet(TorsoHeadless, out _, out _) && HlMeshRefs.TryGet(HeadGlb, out _, out _) && HlMeshRefs.TryGet(ShinShort, out _, out _) ? 1 : 0;
+                    if (partsReady == 0) Debug.LogWarning("Juggernaut: the M1/M2 parts are not in HlMeshRefs (Hardlight > Build > Rebuild Mesh Refs); the gorilla gait runs on today's parts");
+                }
+                return partsReady == 1;
+            }
+        }
 
         // An M1 or M2 part, straight from HlMeshRefs (its texture is already 2048 px); null until Hardlight > Build > Rebuild Mesh Refs has picked the GLB up.
         static readonly System.Collections.Generic.Dictionary<string, TripoAsset> extras = new System.Collections.Generic.Dictionary<string, TripoAsset>();
@@ -127,10 +145,11 @@ namespace Hardlight.Runtime
         /// too, not just the length): the forearm's axis (tip minus ball) is 38 degrees off every node axis, so a length-only stretch would need a shear the node cannot hold.
         /// A const, read at Build and by RestReach and Dims alike, so the IK and the mesh cannot disagree. The shoulder sink (PlantSinkW, PlantSinkG) closes the rest of the reach.
         public const float ForearmStretch = 1.10f;
-        /// The gorilla gait's forearm (BossView.GorillaGait): back toward the rig's own length, since the lean of 50 brings the shoulder down to the reach. Measured 2026-11-16 (the
-        /// IK in JuggernautPose.SolveFist, the M1 shin): at 1.04 the planted fist reaches the floor through the whole plant at lean 50 to 60 with the elbow at 10 to 48 degrees.
-        public const float ForearmStretchGorilla = 1.04f;
-        public static float Stretch => Gorilla ? ForearmStretchGorilla : ForearmStretch;
+        /// The gorilla gait's forearm (BossView.GorillaGait). The plan asked for 1.04 "if the lean gives the reach": measured 2026-11-16 (review round 1, SolveFist on the M1 legs), it does
+        /// not at the walk's plant ends (the fist hovered 0.52 m at 1.04, and lowering the hips for it needs knees past the rig's 45), so it stays at today's 1.10: this arm only spans
+        /// 0.78 to 1.10 torso units of reach whatever the elbow does.
+        public const float ForearmStretchGorilla = 1.10f;
+        public static float Stretch => GorillaParts ? ForearmStretchGorilla : ForearmStretch;   // (1.04 was measured on the M1 legs)
         public static float ForearmScale => Seats[(int)Part.SuperForearm].Scale * Stretch;
         /// The small arm's open hand: the tip of its three fingers (rig: small-arm tip, scene frame); the held drone's anchor sits a little in from it.
         public static readonly Vector3 SmallHandTip = G(0.0319f, -0.245f, 0.0521f);
@@ -144,7 +163,7 @@ namespace Hardlight.Runtime
         public readonly Renderer[] Renderers = new Renderer[PartCount];
         public float Height;          // torso units, foot sole to the top of the head, in the A-pose
         public float Lo;              // torso units: the lowest point of the A-pose (the floor in the Root's frame before any crouch)
-        public bool BuiltGorilla;     // which parts this body was built with (BossView rebuilds it when GorillaGait flips)
+        public bool BuiltGorilla;     // built with the M1/M2 parts (BossView rebuilds the body when this and JuggernautBody.GorillaParts disagree)
         public int Count;             // parts built: 9 or 8
         public Vector3 RootRest;      // Root.localPosition that stands the soles on the parent's origin (a crouch drops the root below it)
 
@@ -166,7 +185,7 @@ namespace Hardlight.Runtime
         {
             var seats = Seats;
             for (int i = 0; i < seats.Length; i++) if (Asset(seats[i]) == null) return null;
-            var b = new JuggernautBody { BuiltGorilla = Gorilla, Count = seats.Length };
+            var b = new JuggernautBody { BuiltGorilla = GorillaParts, Count = seats.Length };
             b.Root = new GameObject("juggernaut").transform;
             b.Root.SetParent(parent, false);
             b.Body = Pivot(b.Root, "body", Vector3.zero, Quaternion.identity, HipCentre, Quaternion.identity);
@@ -331,9 +350,10 @@ namespace Hardlight.Runtime
         // up to lean RearLean (kr0's call in the round 2 plan: built behind this switch). The head (M2) counter-pitches against the lean to keep the gaze level.
         public static bool Gorilla = true;
         public static float LeanWG = 50f, LeanGG = 52f, LeanCG = 60f, RockG = 9f, NodWG = 1.5f;
-        public const int LeanIn = 24, TellArmOut = 12;
+        public const int LeanIn = 24, TellArmOut = 12, RearIn = 45;
         public const float KneeMaxG = 44.5f;
-        public const int StrideOutG = 18;   // the gorilla stride's fade as a charge stops (its legs swing further than today's)   // the upper body's ramp (lean and arm) into a stride: 50 degrees in 12 ticks would snap
+        public const int StrideOutG = 18;   // the gorilla stride's fade as a charge stops (its legs swing further than today's)
+        // LeanIn: the upper body's ramp (lean and arm) into a stride: 50 degrees in 12 ticks would snap
         public static float FistAtW = 0.75f, FistAtG = 0.60f, FistShareW = 0.62f, FistShareG = 0.28f, FootOffW = 0.5f, FootOffG = 0.06f;
         public static float StrideWG = 11f, StrideGG = 14f, StrideCG = 18f, HipFrontG = 30f, HipBackG = 15f, GallopStanceG = 0.28f;   // the hips swing 30 forward, 15 back (the rig note's -15): at 11 m each foot is down 0.47 of the walk and the fist covers the gap (a long double support bent the rear knee to 60)
         public static float BobWG = 0.40f, BobGG = 0.30f, FlightRiseG = 0.16f, VaultPeakG = 0.30f;   // the gallop's 1.2 m heave: 0.3 m of torso bob plus the hips rising FlightRiseG torso units (about 1.2 m) through the flight
@@ -353,7 +373,7 @@ namespace Hardlight.Runtime
         public static float LeanWalk => Gorilla ? LeanWG : LeanW;
         /// Ticks Hunt's clock (HuntIn) runs after a charge or a slam: the legs come in over StrideIn, the gorilla lean over LeanIn.
         /// (In phase 3 a charge's cooldown is short: Cd reaches 0 about 19 ticks into Hunt, so the window never runs into a Cd that has stopped counting.)
-        static int HuntWindow(Enemy e) => Gorilla ? Mathf.Min(LeanIn, Ticks(BossCooldownAt(e)) - Ticks(HlRoster.BossRecover) - 1) : StrideIn;
+        static int HuntWindow(Enemy e) => Gorilla ? Mathf.Max(1, Mathf.Min(LeanIn, Ticks(BossCooldownAt(e)) - Ticks(HlRoster.BossRecover) - 1)) : StrideIn;   // never under 1 (Ramp over 0 ticks)
 
         struct Beat { public float Lean, Knee, Hip; public Vector3 Shoulder, Elbow, Small; public float Lift; }
         static Beat Lerp(in Beat a, in Beat b, float t) => new Beat { Lean = Mathf.Lerp(a.Lean, b.Lean, t), Knee = Mathf.Lerp(a.Knee, b.Knee, t), Hip = Mathf.Lerp(a.Hip, b.Hip, t),
@@ -533,7 +553,7 @@ namespace Hardlight.Runtime
         /// in over ChargeIn ticks; its Recover: eased out over StrideOut. Anything else: none.
         public static float Walk(Enemy e, float throwCdFull = 0f) => WalkWith(e, throwCdFull, StrideIn);
         /// Walk with Hunt's ease-in after a charge or slam over rampTicks (the gorilla upper body uses LeanIn).
-        static float WalkWith(Enemy e, float throwCdFull, int rampTicks)
+        static float WalkWith(Enemy e, float throwCdFull, int rampTicks, bool stagFade = true)
         {
             if (e.Dropping) return 0f;
             var c = ClocksOf(e, false, throwCdFull);
@@ -544,7 +564,7 @@ namespace Hardlight.Runtime
             float w = Mathf.Clamp(v / (Cadence(e, false) * StrideAt(e.H, GallopWeight(v, false))), 0f, 1.25f);   // capped at 1.25: the sim never runs faster than 1.25 x what the stride covers (the cap speed over the walk gait's cover); the share of a full stride the sweep covers at this speed
             if (c.HuntIn != Never) w *= Ramp(c.HuntIn, rampTicks);
             if (c.HuntHold) w = Mathf.Max(w, 1f);
-            if (e.Stag > 0f) w *= 1f - Ramp(Ticks(e.Stag), StagOut);   // the sim stands still while staggered (its velocity is stale)
+            if (e.Stag > 0f && stagFade) w *= 1f - Ramp(Ticks(e.Stag), StagOut);   // the sim stands still while staggered (its velocity is stale)
             if (e.Off > 0f) w *= 1f - Ramp(Ticks(e.Off), OffFade);     // and while shut off
             return w;
         }
@@ -606,7 +626,7 @@ namespace Hardlight.Runtime
             float cz0 = 0f, cw0 = 0f, cz1 = 0f, cw1 = 0f;   // the reach caps (gorilla): each foot's z and the cap's weight
             for (int f = 0; f < 2; f++)
             {
-                float ui = u - off * f; ui -= Mathf.Floor(ui);
+                float ui = g2 ? u - off * f : u + 0.5f * f; ui -= Mathf.Floor(ui);   // (today's gait: main's arithmetic, bit for bit)
                 float cw, cz;
                 if (ui >= fs)
                 {
@@ -616,7 +636,7 @@ namespace Hardlight.Runtime
                 else
                 {
                     float p = ui / fs, w = PlantWeight(p); cz = walk * lg * (sf - (sf + sb) * p);
-                    if (p >= 0.5f) sinceLift = 0f; else untilLand = 0f;   // a planted foot with no weight yet (just landed) or none left (leaving) is where the flight starts or ends
+                    if (g2) { if (p >= 0.5f) sinceLift = 0f; else untilLand = 0f; }   // gorilla: a planted foot with no weight yet (just landed) or none left (leaving) is where the flight starts or ends (today's gait keeps its one-sample edge)
                     sum += w * Over(cz, r0); wsum += w;
                     cw = p < 0.5f ? 1f : w;
                 }
@@ -627,7 +647,9 @@ namespace Hardlight.Runtime
             else
             {
                 // flight (no foot down): ease from the leaving foot's height to the landing foot's
-                float t = Smooth(sinceLift / Mathf.Max(sinceLift + untilLand, 1e-3f));
+                float t;
+                if (g2) t = Smooth(sinceLift / Mathf.Max(sinceLift + untilLand, 1e-3f));
+                else { float m = u - Mathf.Floor(u * 2f) * 0.5f; t = Smooth((m - fs) / Mathf.Max(0.5f - fs, 1e-3f)); }   // today's gait: main's formula exactly (its feet are always half a cycle apart)
                 hh = Mathf.Lerp(Over(-walk * lg * sb, r0), Over(walk * lg * sf, r0), t) + Rise(g) * Mathf.Sin(Mathf.PI * t) * Mathf.Min(1f, walk * 2f);   // and up: the body is in the air
             }
             if (g2)
@@ -663,7 +685,7 @@ namespace Hardlight.Runtime
             else
             {
                 float q = (u - fs) / (1f - fs);
-                float uEnd = fs + oi, uStart = oi; uEnd -= Mathf.Floor(uEnd); uStart -= Mathf.Floor(uStart);   // where this foot's stance ended and the next starts, in the left foot's phase
+                float uEnd = Gorilla ? fs + oi : fs - oi, uStart = Gorilla ? oi : -oi; uEnd -= Mathf.Floor(uEnd); uStart -= Mathf.Floor(uStart);   // (today's gait keeps main's expression, bit for bit)   // where this foot's stance ended and the next starts, in the left foot's phase
                 Stance(-walk * lg * sb, HipHeight(uEnd, fs, off, walk, r0, d, g) - exEnd, d, out _, out float kS);
                 Stance(walk * lg * sf, HipHeight(uStart, fs, off, walk, r0, d, g) - exStart, d, out _, out float kE);
                 float heel = q < 0.3f ? Mathf.Sin(Mathf.PI * q / 0.3f) * (HeelLift + GallopHeel * g) : 0f;
@@ -706,7 +728,15 @@ namespace Hardlight.Runtime
             return at + body * (sh + arm);
         }
         public const float ElbowMin = -20f, ElbowMax = 60f;
-        static float reachFor = -1f, reach2d;
+        static float reachFor = -1f, reach2d;   // (a static cache keyed on the forearm scale: pure, but not for poses run on worker threads)
+        /// The arm's longest reach in its swing plane (torso units), for the tests.
+        public static float ReachOfTheArm => SagittalReach;
+        /// The shortest and the longest swing-plane reach over the rig's elbow range (torso units): this arm is nearly a fixed length (about 1.00 to 1.07).
+        public static void ReachRange(out float min, out float max)
+        {
+            min = float.MaxValue; max = 0f;
+            for (float el = ElbowMin; el <= ElbowMax; el += 2f) { var f = FistRoot(0f, 0f, 0f, 0f, 0f, el, out var sh); var v = f - sh; float r = Mathf.Sqrt(v.y * v.y + v.z * v.z); min = Mathf.Min(min, r); max = Mathf.Max(max, r); }
+        }
         /// The super arm's longest reach in its swing plane (torso units): the elbow at about 25 (the bend this rig reaches furthest at), the shoulder's sideways offset taken out.
         static float SagittalReach
         {
@@ -769,11 +799,11 @@ namespace Hardlight.Runtime
             return t;
         }
         // How far the root must come down so the shoulder is within the arm's reach of the floor point z (the bound's flight would otherwise lift the vaulting body off its own fist).
-        /// The hips' drop for the fist's reach at gait phase uu (torso units): solved through the fist's plant, eased from its leaving value to its landing value between plants; only in the
-        /// bound (scaled by the gallop weight: the walk has no flight to come down from) and for a body leaning enough to plant. Continuous in uu, so the legs can carry it.
+        /// The hips' drop for the fist's reach at gait phase uu (torso units): solved through the fist's plant, eased from its leaving value to its landing value between plants, for a
+        /// body leaning enough to plant. Continuous in uu, so the legs carry it (each planted knee bends for it).
         static float Excess(float uu, in GaitCtx k, in Dims d, float zLand, float travel)
         {
-            float w = k.G * Smooth(Mathf.Clamp01((k.LeanAmp - 0.3f) / 0.5f));
+            float w = Smooth(Mathf.Clamp01((k.LeanAmp - 0.6f) / 0.4f));   // only near full lean (a slow, half-leaning boss lets the fist hover rather than fold its knees past the rig's 45); the walk too (its plant ends were 0.5 m out of reach, review round 1): the planted knees take it
             if (w <= 0f) return 0f;
             float v = uu - k.Fo; v -= Mathf.Floor(v);
             if (v < k.Pf) return w * ReachExcess(TrunkAt(uu, k, d), FistZ(v, zLand, travel, k.Pf), d);
@@ -852,12 +882,15 @@ namespace Hardlight.Runtime
                 amp = Mathf.Min(walk, 1f); float zw = walk * Sweep(e.H, d, g, chargeGait);
                 float r0 = Span(crouch * amp, d);
                 // the upper body's share: in over LeanIn ticks as a charge starts or Hunt resumes, eased out over the charge's Recover (RecoverRise), the stride's share in Hunt
-                // (the tell and the charge hold the lean: the tell adds the charge's 10 on top; a block, a slam or a roar starts from a stride, so the lean fades out over StrideIn
+                // (the tell and the charge hold the lean: the tell adds the charge's 10 on top; a block, a slam or a roar starts from a stride, so the lean fades out over LeanIn
                 // ticks rather than snapping 50 degrees: the pose keeps no history, so this assumes the boss was walking, as Hunt almost always is)
                 int fromStride = c.BlockTell != Never ? c.BlockTell : c.Slam != Never ? c.Slam : c.Roar != Never ? c.Roar : Never;
+                // a stagger takes the lean out over LeanIn from its start (the overlay's snap back is the jolt) and gives it back over its last StagOut ticks
+                float spreadLa = c.Drop != Never ? 1f - Smooth(Ramp(c.Drop, LeanIn)) : spread;   // after a block drop the stance comes back over LeanIn, not the plates' 12 ticks
+                float stagLa = c.Stag != Never ? Mathf.Max(1f - Smooth(Ramp(c.Stag, LeanIn)), 1f - Ramp(Ticks(e.Stag), StagOut)) : 1f;
                 float la = recov || e.State == EState.Tell || e.State == EState.Charge ? 1f : c.Rise != Never ? 1f - Smooth(Ramp(c.Rise, RecoverRise))
-                    : e.State == EState.Hunt && !e.Dropping ? Mathf.Min(1f, 2f * WalkWith(e, throwCdFull, 1)) * (c.HuntIn != Never ? Ramp(c.HuntIn, HuntWindow(e)) : 1f) * (1f - land) * (1f - spread)   // full lean from half the stride's share (a slow boss still knuckle-walks), in over the window
-                    : fromStride != Never && !e.Dropping ? 1f - Smooth(Ramp(fromStride, StrideIn)) : 0f;
+                    : e.State == EState.Hunt && !e.Dropping ? Mathf.Min(1f, 2f * WalkWith(e, throwCdFull, 1, false)) * (c.HuntIn != Never ? Ramp(c.HuntIn, HuntWindow(e)) : 1f) * (1f - land) * (1f - spreadLa) * stagLa   // full lean from half the stride's share (a slow boss still knuckle-walks), in over the window
+                    : fromStride != Never && !e.Dropping ? (1f - Smooth(Ramp(fromStride, LeanIn))) * (1f - land) * stagLa : 0f;   // (a landing or a stagger had no lean to fade from)
                 var k = new GaitCtx { G = g, Fs = fs, Off = off, Zw = zw, R0 = r0, Fo = fo, Pf = pf, LeanBase = lean, LeanAmp = la, Amp = amp, Walk = walk, Cycle = CycleTicks(e) };
                 var t = TrunkAt(u, k, d);
                 // the fist: planted (solved onto the floor, sliding back under the body exactly as far as the sim moves it), or swinging from where it left to where it lands
@@ -884,7 +917,7 @@ namespace Hardlight.Runtime
                     sx = r < 0.3f ? sxE + SwingDipG * amp * Mathf.Sin(Mathf.PI * r / 0.3f) : Mathf.Lerp(sxE, sxS, Smooth((r - 0.3f) / 0.55f));   // a short pull back, then the reach
                     el = Mathf.Lerp(elE, elS, Smooth(r)) + SwingElbowG * amp * Mathf.Sin(Mathf.PI * r);
                 }
-                float armW = Smooth(Mathf.Clamp01((la - 0.3f) / 0.5f));   // a boss barely leaning stands with the arm hanging (the floor is out of reach)
+                float armW = Smooth(Mathf.Clamp01(la));   // a boss barely leaning stands with the arm hanging (the floor is out of reach); eased over the whole ramp so the arms never swing in fast
                 // the tell does not plant: the arm hangs plumb under the lean (the tell's draw pulls it back from there), and the solved arm comes back over 12 ticks of the charge
                 float ik = c.Tell != Never ? 0f : c.Charge != Never ? Smooth(Ramp(c.Charge, TellArmOut)) : 1f;
                 p.Shoulder = new Vector3(Mathf.Lerp(-t.Lean, sx, ik) * armW, 0f, 0f); p.Elbow = new Vector3(el * ik * armW, 0f, 0f);
@@ -1015,7 +1048,9 @@ namespace Hardlight.Runtime
             {
                 // ---- the core window's rear-up (kr0's call, round 2 plan): at lean 50 the chest faces the floor, so while CoreOpen the body comes up to RearLean or less and both arms
                 // swing out from the bared chest; never over the slam's impact hold or a block's plates (it comes in as they go)
-                float rear = Smooth(p.Core) * (1f - impact) * (1f - spread);
+                // ticks the window has been open: a slam's from its impact (Recover or the Hunt after it: Weak counts down from BossWeakTime), a dropped block's from the drop
+                int openFor = c.SlamRecover ? c.Impact : c.Drop != Never ? c.Drop : e.Weak > HlRoster.CoreTime + 0.5f / Hz ? Ticks(HlRoster.BossWeakTime - e.Weak) : RearIn;
+                float rear = (e.CoreOpen ? Smooth(Mathf.Min(Ramp(openFor, RearIn), Ramp(Ticks(e.Weak), RearIn))) : 0f) * (1f - impact) * (c.Drop != Never ? Smooth(Ramp(c.Drop, LeanIn)) : 1f - spread);   // after a block drop, in as slowly as the stance   // over RearIn ticks, slower than the lens (the arms swing a long way)
                 if (rear > 0f)
                 {
                     p.Lean = Mathf.Lerp(p.Lean, Mathf.Min(p.Lean, RearLean), rear);
@@ -1025,7 +1060,7 @@ namespace Hardlight.Runtime
                 }
                 p.Rear = rear;
                 // the rig's ranges as hard limits (an overlay such as the tell's crouch on a running stride would pass them)
-                p.KneeL = Mathf.Clamp(p.KneeL, 0f, 44.9f); p.KneeR = Mathf.Clamp(p.KneeR, 0f, 44.9f); p.HipL = Mathf.Clamp(p.HipL, -15f, 49.9f); p.HipR = Mathf.Clamp(p.HipR, -15f, 49.9f);
+                p.Elbow.x = Mathf.Clamp(p.Elbow.x, ElbowMin + 0.1f, ElbowMax - 0.1f); p.KneeL = Mathf.Clamp(p.KneeL, 0f, 44.9f); p.KneeR = Mathf.Clamp(p.KneeR, 0f, 44.9f); p.HipL = Mathf.Clamp(p.HipL, -15f, 49.9f); p.HipR = Mathf.Clamp(p.HipR, -15f, 49.9f);
                 p.Head = -Mathf.Clamp(HeadCounter * p.Lean, -HeadMax, HeadMax);   // the gaze kept level (M2's head; today's torso has it baked in)
             }
             return p;
