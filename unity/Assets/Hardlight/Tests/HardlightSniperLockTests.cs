@@ -60,5 +60,19 @@ namespace Hardlight.Tests
             Dodge(2, out int shots, out int hits);
             Assert.Greater(shots, 0); Assert.AreEqual(0, hits);
         }
+
+        // The autopilot decision only (one Next call on a staged state, no run): holding E at the terminal with a sniper about to lock, it keeps holding and does not dash out
+        // of the terminal's reach (a dash would restart the 2 s hold, and the longer lock of GDD-D118 widened the dash window).
+        [Test]
+        public void TheAutopilot_HoldingEAtTheTerminal_DoesNotDashAwayFromASniperLock()
+        {
+            var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 3);
+            r.Dev.God = true; r.DevJumpWave(4); r.Queue.Clear(); r.ClearEnemies(); r.Step(new PilotInput[1]);
+            Assert.AreEqual(ExtractPhase.Approach, r.Phase);
+            var m = r.Mechs[0]; r.DevTeleport(m, r.ExtractX + 1f, r.ExtractZ);
+            var s = r.SpawnAt(EnemyKind.Sniper, false, m.X + 40f, m.Z); s.Dropping = false; s.Y = r.FloorAt(s.X, s.Z, s.R, m.Y + 1.5f); s.Wind = HlRoster.SniperLockAt - 0.1f;
+            var inp = new HlAutopilot(0).Next(r);
+            Assert.IsTrue(inp.Using, "it holds E"); Assert.IsFalse(inp.Has(PilotInput.Dash), "and does not dash out of reach");
+        }
     }
 }

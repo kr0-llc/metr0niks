@@ -128,6 +128,7 @@ namespace Hardlight.Sim
             // a rooftop sniper's laser about to lock: dash across its line (the shot goes to where the mech was)
             foreach (var e in r.Enemies)
             {
+                if (r.Phase == ExtractPhase.Approach && r.InReach(p)) break;   // GDD-D118: the lock is now 0.5 s and a dash leaves the terminal's reach, which restarts the 2 s E hold: while holding E take the 20 and finish the activation
                 if (!e.Alive || e.Kind != EnemyKind.Sniper || e.Wind <= 0 || e.Wind > HlRoster.SniperLockAt + 0.1f || p.DashCd > 0 || p.Over > 0) continue;
                 float dx = p.X - e.X, dz = p.Z - e.Z, l = Math.Max(0.1f, (float)Math.Sqrt(dx * dx + dz * dz));
                 mx = -dz / l * strafeSign; mz = dx / l * strafeSign; b |= PilotInput.Dash;

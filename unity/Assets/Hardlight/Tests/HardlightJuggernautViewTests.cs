@@ -883,7 +883,7 @@ namespace Hardlight.Tests
                 if (rel > 0) { last2 = v.LastPose; have2 = true; }
                 if (rel > 0 && b.State == EState.Hunt) { huntTicks++; if (huntTicks > 40) break; }
             }
-            Assert.That(grab, Is.InRange(34, 38), "0.6 s grab"); Assert.That(thr, Is.InRange(52, 56), "0.9 s throw"); Assert.That(rel, Is.InRange(22, 26), "0.4 s release Recover"); Assert.That(heldSeen, Is.True);
+            Assert.That(grab, Is.InRange(GrabTk - 2, GrabTk + 2), "the grab (HlRoster.GrabTime)"); Assert.That(thr, Is.InRange(ThrowTk - 2, ThrowTk + 2), "the held tell (HlRoster.ThrowTell)"); Assert.That(rel, Is.InRange(22, 26), "0.4 s release Recover"); Assert.That(heldSeen, Is.True);
             Assert.That(holdTop, Is.GreaterThan(0.85f * H), "the drone's anchor is overhead through the throw tell");
             Assert.That(huntTicks, Is.GreaterThan(40), "the run went on into Hunt");
             Assert.That(worstLean, Is.LessThan(6f), "live sim: the lean never snaps from the release's Recover into Hunt"); Assert.That(worstLeg, Is.LessThan(24f), "nor the legs"); Assert.That(worstArm, Is.LessThan(14f), "nor the arms");
@@ -986,7 +986,7 @@ namespace Hardlight.Tests
         {
             foreach (var kind in new[] { "throw", "break" })
             {
-                var e = Fresh(); var b = MakeBoss(e); JuggernautPose.Pose last = default; bool have = false; float worstLean = 0f, worstLeg = 0f, worstArm = 0f; int hunt0 = kind == "throw" ? 114 : 118, from = kind == "throw" ? 100 : 100;
+                var e = Fresh(); var b = MakeBoss(e); JuggernautPose.Pose last = default; bool have = false; float worstLean = 0f, worstLeg = 0f, worstArm = 0f; int hunt0 = kind == "throw" ? ThrowEnd + 24 : GrabTk + 34 + 48, from = kind == "throw" ? ThrowEnd + 10 : GrabTk + 34 + 30;   // the beats follow HlRoster.GrabTime and ThrowTell (were 114, 118 and 100 at 0.6 and 0.9 s)
                 for (int k = from; k < hunt0 + 40; k++)
                 {
                     if (kind == "throw") DroneBeats(e, k); else BreakBeats(e, k);
