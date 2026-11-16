@@ -2708,7 +2708,8 @@
       "submission": "sub-20261116014841-427",
       "rev": "d785e16c",
       "at": "2026-11-16T01:46:33.206Z",
-      "done": false
+      "done": true,
+      "done_note": "Built ASSET-064, a clickable loadout tree mockup (art/specs/ASSET-064-loadout-tree-explorer.md; live page https://claude.ai/artifact/BVsWehHaFhTnjQB9xuMuhv); question answered."
     }
   }
 }
