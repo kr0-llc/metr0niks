@@ -1621,6 +1621,39 @@ namespace Hardlight.Tests
             finally { JuggernautBody.HideShieldForTests = false; }
         }
 
+        // kr0's mark "the arm clips into it" (Review Desk ASSET-048): the super forearm and the shield plates stay out of the torso, thighs and shins, standing and through a run cycle.
+        // Counted as vertices (every 7th) inside the body parts' bounding boxes shrunk to 80 %: with no shoulder abduction the mean was 63 (worst 439); at 12 degrees 1.5 (worst 9).
+        [Test]
+        public void Arm_DoesNotClipIntoTheBody_StandingOrRunning()
+        {
+            GorillaOnly();
+            var e0 = Fresh(); var b = MakeBoss(e0); var j = b.Body;
+            var solids = new[] { Part.Torso, Part.ThighR, Part.ThighL, Part.ShinR, Part.ShinL };
+            var arm = new System.Collections.Generic.List<Renderer> { j.Renderers[(int)Part.SuperForearm] };
+            for (int i = 0; i < 5; i++) if (b.ShieldPlate(i) != null) arm.Add(b.ShieldPlate(i).GetComponentInChildren<MeshRenderer>());
+            int worst = 0; long total = 0; int n = 0;
+            for (int t = -1; t < 120; t += 10)
+            {
+                var e = Fresh(); if (t >= 0) e.Vz = 5.46f; b.Pose(e, 3000 + Mathf.Max(t, 0)); int inside = 0;
+                foreach (var ar in arm)
+                {
+                    var vs = ar.GetComponent<MeshFilter>().sharedMesh.vertices;
+                    for (int v = 0; v < vs.Length; v += 7)
+                    {
+                        var w = ar.transform.TransformPoint(vs[v]);
+                        foreach (var sp in solids)
+                        {
+                            var so = j.Renderers[(int)sp]; var mb = so.GetComponent<MeshFilter>().sharedMesh.bounds; var l = so.transform.InverseTransformPoint(w); var ex = mb.extents * 0.8f;
+                            if (Mathf.Abs(l.x - mb.center.x) < ex.x && Mathf.Abs(l.y - mb.center.y) < ex.y && Mathf.Abs(l.z - mb.center.z) < ex.z) { inside++; break; }
+                        }
+                    }
+                }
+                worst = Mathf.Max(worst, inside); total += inside; n++;
+            }
+            Debug.Log($"GORILLA arm clipping: mean {total / (float)n:0.0} vertices inside the body boxes, worst {worst}");
+            Assert.That(worst, Is.LessThan(40)); Assert.That(total / (float)n, Is.LessThan(8f));
+        }
+
         [Test, Explicit("a log of the budgets at every speed, not a test")]
         public void Gorilla_BudgetReport()
         {
