@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 
 namespace Hardlight.Runtime.Dressing
 {
-    public enum StreetPropKind : byte { Bollard, StencilPlate, Vending, Kiosk, NewsBox, Barrel }
+    public enum StreetPropKind : byte { Bollard, StencilPlate, Vending, Kiosk, NewsBox, Barrel, Mast }
     /// Where a prop's mesh comes from: procedural ink boxes now; a Tripo GLB through HlMeshRefs (Art/Meshes, Ref = its name) or a free pack
     /// prefab (BoardRefs.propPrefabs, Ref = the kind) later. Changing a row's source never moves a prop: placement reads only the row's size.
     public enum PropSource : byte { Procedural, TripoGlb, PackPrefab }
@@ -21,9 +21,10 @@ namespace Hardlight.Runtime.Dressing
         {
             new PropRow { Kind = StreetPropKind.Bollard, Source = PropSource.Procedural, Ref = "", Size = new Vector3(0.4f, 1.1f, 0.4f), Cap = 40, Where = "rows of 3 to 5 at avenue kerbs and plaza edges; trampled like crates" },
             new PropRow { Kind = StreetPropKind.StencilPlate, Source = PropSource.Procedural, Ref = "", Size = new Vector3(0.9f, 0.32f, 0.03f), Cap = HlWeather.MaxBarricades, Where = "on HlWeather's grey concrete barricades" },
-            new PropRow { Kind = StreetPropKind.Vending, Source = PropSource.Procedural, Ref = "", Size = new Vector3(1.2f, 2.1f, 0.85f), Cap = 8, Where = "undercity and plaza; gunmetal, a Commerce picture panel" },
-            new PropRow { Kind = StreetPropKind.Kiosk, Source = PropSource.Procedural, Ref = "", Size = new Vector3(2.4f, 2.6f, 1.8f), Cap = 6, Where = "undercity and plaza" },
+            new PropRow { Kind = StreetPropKind.Vending, Source = PropSource.TripoGlb, Ref = "street-vending", Size = new Vector3(1.5f, 2.5f, 1.2f), Cap = 8, Where = "undercity and plaza; gunmetal, a Commerce picture panel" },
+            new PropRow { Kind = StreetPropKind.Kiosk, Source = PropSource.TripoGlb, Ref = "street-kiosk", Size = new Vector3(3.9f, 4.0f, 4.8f), Cap = 6, Where = "undercity and plaza" },
             new PropRow { Kind = StreetPropKind.NewsBox, Source = PropSource.Procedural, Ref = "", Size = new Vector3(0.6f, 1.1f, 0.5f), Cap = 10, Where = "civic band; State red and gunmetal" },
+            new PropRow { Kind = StreetPropKind.Mast, Source = PropSource.TripoGlb, Ref = "street-mast", Size = new Vector3(1.1f, 14f, 5.7f), Cap = 6, Where = "avenue kerbs and plaza edges; a 14 m sodium mast whose arm reaches over the street above the 11 m headroom (the lamp head is dark by day; BoardLook-style schedule later)" },
             new PropRow { Kind = StreetPropKind.Barrel, Source = PropSource.Procedural, Ref = "", Size = new Vector3(0.7f, 1.0f, 0.7f), Cap = 6, Where = "undercity; an emissive flicker, no light" },
         };
 
@@ -45,7 +46,7 @@ namespace Hardlight.Runtime.Dressing
         public static List<StreetProp> Place(District d, int seed, IReadOnlyList<HlDressing.Item> items)
         {
             var list = new List<StreetProp>(); var g = d.Grid; var lv = d.Level; seed ^= Salt;
-            var count = new int[6]; var cells = new HashSet<long>();
+            var count = new int[System.Enum.GetValues(typeof(StreetPropKind)).Length]; var cells = new HashSet<long>();
             var blockers = new List<HlDressing.Item>();
             foreach (var it in items) if (it.Kind == HlDressing.Kind.Crate || it.Kind == HlDressing.Kind.Shutter) blockers.Add(it);
             var ins = Billboards.InsertPoint(lv);
@@ -83,9 +84,9 @@ namespace Hardlight.Runtime.Dressing
                 StreetPropKind kind;
                 uint r = (h >> 8) % 8;
                 if (band == Band.Undercity) kind = r < 3 ? StreetPropKind.Vending : r < 5 ? StreetPropKind.Kiosk : r < 7 ? StreetPropKind.Barrel : StreetPropKind.Bollard;
-                else if (band == Band.Avenue) kind = StreetPropKind.Bollard;
+                else if (band == Band.Avenue) kind = r < 2 ? StreetPropKind.Mast : StreetPropKind.Bollard;
                 else if (band == Band.Civic) kind = r < 6 ? StreetPropKind.NewsBox : StreetPropKind.Bollard;
-                else if (plaza) kind = r < 3 ? StreetPropKind.Vending : r < 5 ? StreetPropKind.Kiosk : StreetPropKind.Bollard;
+                else if (plaza) kind = r < 3 ? StreetPropKind.Vending : r < 4 ? StreetPropKind.Mast : r < 5 ? StreetPropKind.Kiosk : StreetPropKind.Bollard;
                 else continue;
                 var row = StreetPropKit.Row(kind);
                 int rowN = kind == StreetPropKind.Bollard ? 3 + (int)((h >> 4) % 3) : 1;
@@ -146,6 +147,8 @@ namespace Hardlight.Runtime.Dressing
         public readonly List<StreetProp> StreetPropList = new List<StreetProp>();
         readonly List<(Transform t, Item it)> streetProps = new List<(Transform, Item)>();
         Material fireMat;
+        readonly Material[] glbMats = new Material[8];
+        readonly TripoAsset[] glbAssets = new TripoAsset[8];
         public int StreetPropObjects => streetProps.Count;
 
         void BuildStreetProps(District d, int seed)
@@ -176,6 +179,16 @@ namespace Hardlight.Runtime.Dressing
                     var inst = Instantiate(prefab, p.Pos, rot, root);
                     streetProps.Add((inst.transform, new Item { Kind = Kind.Crate, Pos = p.Pos + Vector3.up * row.Size.y * 0.5f, Size = row.Size, Chunk = p.Chunk }));
                     props.Add((inst, p.Chunk, 0));
+                    continue;
+                }
+                if (row.Source == PropSource.TripoGlb && TryGlb(p.Kind, row, out var ga, out var gm))
+                {
+                    var g = new GameObject(p.Kind.ToString().ToLowerInvariant());
+                    g.transform.SetParent(root, false); g.transform.SetPositionAndRotation(p.Pos, rot);
+                    g.AddComponent<MeshFilter>().sharedMesh = ga.Mesh;
+                    var gr = g.AddComponent<MeshRenderer>(); gr.sharedMaterial = gm; gr.renderingLayerMask |= Feel.HlLook.SpillLayer;
+                    if (p.Kind != StreetPropKind.Mast) streetProps.Add((g.transform, new Item { Kind = Kind.Crate, Pos = p.Pos + Vector3.up * (row.Size.y * 0.5f), Size = new Vector3(row.Size.x, row.Size.y, row.Size.z), Chunk = p.Chunk }));   // a mast is steel 14 m high: the mech does not trample it
+                    props.Add((g, p.Chunk, 0));
                     continue;
                 }
                 body.Clear(); extra.Clear();
@@ -231,6 +244,23 @@ namespace Hardlight.Runtime.Dressing
                 props.Add((go, p.Chunk, 0));
             }
             if (plates.V.Count > 0) Emit(root.gameObject, "stencil plates", plates, litMat, false);
+        }
+
+        // The row's GLB through HlMeshRefs (Art/Meshes, the street kit of ASSET-050), one shared mesh and one instanced ink material per kind;
+        // false (the procedural box draws instead) when the mesh is not in the refs. The vending machine keeps the megacorp magenta: its material
+        // takes BoardRefs.CommerceTint, as the Commerce boards do (hue test in HardlightStreetPropsTests).
+        bool TryGlb(StreetPropKind k, in PropRow row, out TripoAsset a, out Material m)
+        {
+            int i = (int)k; a = glbAssets[i]; m = glbMats[i];
+            if (a != null && m != null && a.Mesh != null) return true;
+            a = null; m = null;
+            if (!HlMeshRefs.TryGet(row.Ref, out var mesh, out var tex) || mesh == null) return false;
+            a = glbAssets[i] = new TripoAsset { Name = row.Ref, Mesh = mesh, Tex = tex, HadTexture = tex != null };
+            m = glbMats[i] = TripoKit.MakeMaterial(a, Hardlight.InkKit.Ink.Orange);
+            var tint = k == StreetPropKind.Vending ? BoardRefs.CommerceTint : Color.white;
+            m.SetColor("_BaseColor", new Color(1.2f * tint.r, 1.2f * tint.g, 1.2f * tint.b, 1f));
+            m.SetFloat("_HatchDensity", 0.7f);
+            return true;
         }
 
         Rect PanelUv(int cut, float aspect)

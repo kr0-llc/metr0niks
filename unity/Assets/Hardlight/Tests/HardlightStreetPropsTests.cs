@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Hardlight.Runtime;
 using Hardlight.Runtime.Dressing;
 using Hardlight.Runtime.Feel;
 using Hardlight.Sim;
@@ -33,7 +34,7 @@ namespace Hardlight.Tests
         public void Kit_OneRowPerKindWithASourceAndACap()
         {
             var kinds = new HashSet<StreetPropKind>();
-            foreach (var r in StreetPropKit.Rows) { Assert.IsTrue(kinds.Add(r.Kind), r.Kind + " once"); Assert.Greater(r.Cap, 0); Assert.Greater(r.Size.y, 0f); Assert.AreEqual(PropSource.Procedural, r.Source, "procedural boxes now"); }
+            foreach (var r in StreetPropKit.Rows) { Assert.IsTrue(kinds.Add(r.Kind), r.Kind + " once"); Assert.Greater(r.Cap, 0); Assert.Greater(r.Size.y, 0f); Assert.IsTrue(r.Source == PropSource.Procedural || (r.Source == PropSource.TripoGlb && r.Ref.StartsWith("street-")), "procedural boxes, or a street-kit GLB with the box as fallback"); }
             Assert.AreEqual(System.Enum.GetValues(typeof(StreetPropKind)).Length, kinds.Count);
         }
 
@@ -65,7 +66,7 @@ namespace Hardlight.Tests
         {
             foreach (int s in Seeds)
             {
-                var n = new int[6]; foreach (var p in P(s)) n[(int)p.Kind]++;
+                var n = new int[7]; foreach (var p in P(s)) n[(int)p.Kind]++;
                 foreach (var r in StreetPropKit.Rows) Assert.LessOrEqual(n[(int)r.Kind], r.Cap, "seed " + s + " " + r.Kind);
             }
         }
@@ -73,9 +74,9 @@ namespace Hardlight.Tests
         [Test]
         public void Place_EveryKindShowsUpOverEightSeeds()
         {
-            var n = new int[6]; foreach (int s in Seeds) foreach (var p in P(s)) n[(int)p.Kind]++;
+            var n = new int[7]; foreach (int s in Seeds) foreach (var p in P(s)) n[(int)p.Kind]++;
             foreach (var r in StreetPropKit.Rows) Debug.Log("HLPROPS " + r.Kind + " " + n[(int)r.Kind] + " over 8 seeds");
-            foreach (var k in new[] { StreetPropKind.Bollard, StreetPropKind.Vending, StreetPropKind.Kiosk, StreetPropKind.NewsBox, StreetPropKind.Barrel }) Assert.Greater(n[(int)k], 0, k.ToString());
+            foreach (var k in new[] { StreetPropKind.Bollard, StreetPropKind.Vending, StreetPropKind.Kiosk, StreetPropKind.NewsBox, StreetPropKind.Barrel, StreetPropKind.Mast }) Assert.Greater(n[(int)k], 0, k.ToString());
         }
 
         [Test]
@@ -87,7 +88,7 @@ namespace Hardlight.Tests
                     if (p.Kind == StreetPropKind.StencilPlate) continue;
                     Assert.GreaterOrEqual(HlDressing.FreeRun(D(s).Grid, p.Cx, p.Cy, p.Cz, p.Dir), HlDressing.LaneWidth + 2, "seed " + s + " " + p.Kind);
                     var face = new Vector3(p.Cx + 0.5f, p.Cy, p.Cz + 0.5f); var d = p.Pos - face; d.y = 0;
-                    Assert.LessOrEqual(Mathf.Abs(Vector3.Dot(d, Billboards.Outward(p.Dir))), 2.5f, "at the wall foot");
+                    Assert.LessOrEqual(Mathf.Abs(Vector3.Dot(d, Billboards.Outward(p.Dir))), Mathf.Max(2.5f, StreetPropKit.Row(p.Kind).Size.z * 0.5f + 0.6f), "at the wall foot");
                 }
         }
 
@@ -119,6 +120,50 @@ namespace Hardlight.Tests
             var bars = new List<HlWeather.Barricade>(); HlWeather.PlaceBarricades(D(4), bars);
             int n = 0; foreach (var p in P(4)) if (p.Kind == StreetPropKind.StencilPlate) n++;
             Assert.AreEqual(Mathf.Min(bars.Count, StreetPropKit.Row(StreetPropKind.StencilPlate).Cap), n);
+        }
+
+        [Test]
+        public void Glb_StreetKitMeshesAreInTheRefsWithTheirTextures()
+        {
+            foreach (var r in StreetPropKit.Rows)
+                if (r.Source == PropSource.TripoGlb)
+                {
+                    Assert.IsTrue(HlMeshRefs.TryGet(r.Ref, out var mesh, out var tex), r.Ref + " in HlMeshRefs");
+                    Assert.IsNotNull(mesh); Assert.IsNotNull(tex);
+                    var b = mesh.bounds.size; Assert.That(b.y, Is.EqualTo(r.Size.y).Within(r.Size.y * 0.1f), r.Ref + " height matches its row (metres)");
+                }
+        }
+
+        [Test]
+        public void Glb_BuiltPropsUseTheMeshAndOneMaterialPerKind()
+        {
+            var go = new GameObject("dressing"); var dr = go.AddComponent<HlDressing>();
+            try
+            {
+                dr.Build(D(4), 4);
+                var mats = new Dictionary<string, HashSet<Material>>(); int glb = 0;
+                foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true))
+                    if (mf.sharedMesh != null && (mf.name == "vending" || mf.name == "kiosk" || mf.name == "mast")) { glb++; var n = mf.name; if (!mats.ContainsKey(n)) mats[n] = new HashSet<Material>(); mats[n].Add(mf.GetComponent<MeshRenderer>().sharedMaterial); }
+                Assert.Greater(glb, 0, "some street-kit props stand in the district");
+                foreach (var kv in mats) Assert.AreEqual(1, kv.Value.Count, kv.Key + ": one shared material");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void Glb_VendingMaterialIsTintedOffCrewPink()
+        {
+            // the baked panel is megacorp magenta; the material multiplies it by the Commerce tint, which the boards test pins 20 degrees off crew pink
+            Assert.That(BoardRefs.CommerceTint.r, Is.LessThan(BoardRefs.CommerceTint.b));
+            var go = new GameObject("dressing"); var dr = go.AddComponent<HlDressing>();
+            try
+            {
+                dr.Build(D(4), 4);
+                foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true))
+                    if (mf.sharedMesh != null && mf.name == "vending") { var c = mf.GetComponent<MeshRenderer>().sharedMaterial.GetColor("_BaseColor"); Assert.Less(c.r, c.b, "red is pulled back"); return; }
+                Assert.Inconclusive("no vending machine on seed 4");
+            }
+            finally { Object.DestroyImmediate(go); }
         }
 
         [Test]
