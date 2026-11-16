@@ -13,6 +13,9 @@
 //   npm run gap                                   scan only: the gap table and the pick, nothing written to the game
 //   npm run gap -- --build claude [--target <id>] [--max-iter 3] [--goal 1] [--verify unity|none] [--model sonnet]
 //   npm run gap -- --avoid 'Hardlight/Sim,Hardlight/Gen'   treat these as held by another thread (prefixes under unity/Assets)
+//   npm run gap -- --check-claims 'Runtime/HlInput.cs,Ui/X.cs'   who holds these files now (the architect's claim check)
+//   npm run gap -- --build crew           write the brief, stop (exit 3) for a crew implementer; then:
+//   npm run gap -- --resume <run dir>     check its work (probes, Unity tests) and loop: next brief (exit 3), done (0) or out of tries (1)
 //   npm run gap -- --json                         the scan as JSON (for other agents)
 // Every run writes tools/gap/runs/<stamp>/{gaps.json,gaps.md,run-log.md,brief-<n>.md}.
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
@@ -21,14 +24,14 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadRequirements } from './lib/requirements.mjs';
 import { indexCode, probe } from './lib/scan.mjs';
-import { loadClaims, normalise } from './lib/claims.mjs';
+import { loadClaims, normalise, collides } from './lib/claims.mjs';
 import { priority_score } from './lib/score.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(HERE, '../..');
 
 export function parseArgs(argv) {
-  const a = { build: null, target: null, maxIter: 3, goal: 1, verify: 'unity', model: 'sonnet', json: false, worktrees: true, avoid: [], out: null, root: ROOT };
+  const a = { build: null, target: null, maxIter: 3, goal: 1, verify: 'unity', model: 'sonnet', json: false, worktrees: true, avoid: [], checkClaims: null, resume: null, out: null, root: ROOT };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i]; const v = () => argv[++i];
     if (k === '--build') a.build = v();
@@ -40,7 +43,9 @@ export function parseArgs(argv) {
     else if (k === '--json') a.json = true;
     else if (k === '--no-worktrees') a.worktrees = false;
     else if (k === '--avoid') a.avoid.push(...v().split(',').map((x) => x.trim()).filter(Boolean));
+    else if (k === '--check-claims') a.checkClaims = v().split(',').map((x) => x.trim()).filter(Boolean);
     else if (k === '--out') a.out = v();
+    else if (k === '--resume') a.resume = v();
     else if (k === '--root') a.root = resolve(v());
     else throw new Error(`unknown option ${k}`);
   }
@@ -105,11 +110,10 @@ export function writeBrief(gap, iter, feedback) {
 }
 
 function build(args, brief, log) {
-  if (args.build === 'none') { log('Builder: none. The brief is the hand-off to the crew implementer.'); return { ok: false, handoff: true }; }
   const r = spawnSync('claude', ['-p', brief, '--model', args.model, '--permission-mode', 'acceptEdits', '--allowedTools', 'Read,Grep,Glob,Edit,Write', '--output-format', 'text'],
     { cwd: args.root, encoding: 'utf8', timeout: 45 * 60 * 1000, maxBuffer: 32 << 20 });
   log(`Builder (claude -p, ${args.model}) exit ${r.status}. Its report:\n\n${(r.stdout || r.stderr || '').trim().slice(0, 4000)}`);
-  return { ok: r.status === 0 };
+  return { ok: r.status === 0, noLogin: /Not logged in|\/login/.test(r.stdout + r.stderr) };
 }
 
 const UNITY = process.env.UNITY_EDITOR || '/home/kr0/Unity/Hub/Editor/6000.6.5f1/Editor/Unity';
@@ -134,49 +138,89 @@ export function unityTest(root, filter, outDir) {
   return { ok, summary: `${n('total')} tests: ${n('passed')} passed, ${n('failed')} failed, ${n('skipped')} skipped`, detail: fails.join('\n') };
 }
 
+// The crew's claim check: before a plan claims files, say who already holds each one (live branches, then BOARD.md).
+export function checkClaims(root, paths, { worktrees = true } = {}) {
+  const { claimed, inFlight } = loadClaims(root, { worktrees });
+  return paths.map((p) => {
+    const flight = [...inFlight].filter(([h]) => collides(p, h)).map(([h, br]) => `${h} on ${br}`);
+    const board = [...claimed].filter((h) => collides(p, h));
+    return { path: normalise(p), free: !flight.length, inFlight: flight, board };
+  });
+}
+
 export async function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  const out = args.out || join(HERE, 'runs', stamp);
-  mkdirSync(out, { recursive: true });
-  const logLines = [`# Gap agent run ${stamp}`, ''];
-  const log = (s) => { logLines.push(s, ''); if (!args.json) console.log(s + '\n'); };
-  const save = () => writeFileSync(join(out, 'run-log.md'), logLines.join('\n'));
-
-  let res = scan(args.root, args);
-  writeFileSync(join(out, 'gaps.json'), JSON.stringify(res.rows.map(({ meta, ...r }) => r), null, 2));
-  writeFileSync(join(out, 'gaps.md'), renderTable(res));
-  if (args.json) { console.log(JSON.stringify({ gaps: res.gaps.map(({ meta, ...g }) => g), stale: res.stale.map((s) => s.id), regressions: res.regressions.map((s) => s.id) }, null, 2)); return 0; }
-  log(`## Scan 0\n\n${renderTable(res)}`);
-  if (!args.build) { log(`Top gap: **${res.gaps[0]?.title}**. Run with \`--build claude\` to build it, or \`--build none\` for a brief.`); save(); return 0; }
-
-  const built = [];
-  while (built.length < args.goal) {
-    const gap = args.target && !built.length ? res.gaps.find((g) => g.id === args.target) : res.gaps.find((g) => g.score > 0 && !built.includes(g.id));
-    if (!gap) { log('No buildable gap left (every remaining one is blocked, held or present).'); break; }
-    log(`## Goal ${built.length + 1}: ${gap.title}\n\nPicked \`${gap.id}\` at score ${gap.score} (${JSON.stringify(gap.parts)}): ${gap.why}.`);
-    let feedback = null; let met = false;
-    for (let iter = 1; iter <= args.maxIter && !met; iter++) {
-      const brief = writeBrief(gap, iter, feedback);
-      writeFileSync(join(out, `brief-${gap.id}-${iter}.md`), brief);
-      const b = build(args, brief, log); save();
-      if (b.handoff) { save(); return 0; }
-      res = scan(args.root, args);
-      const now = res.rows.find((r) => r.id === gap.id);
-      const unmet = now.evidence.filter((e) => !e.hits.length).map((e) => e.probe);
-      let t = { ok: true, summary: 'not run (--verify none)', detail: '' };
-      if (args.verify === 'unity' && gap.meta.test) t = unityTest(args.root, gap.meta.test, out);
-      log(`### Check ${iter}\n\nProbes: ${now.status}${unmet.length ? ` (not met: ${unmet.join('; ')})` : ''}. Unity: ${t.summary}.${t.detail ? `\n\n${t.detail}` : ''}`);
-      met = now.status === 'present' && t.ok;
-      if (!met) feedback = [unmet.length ? `Probes not met: ${unmet.join('; ')}` : '', `Unity: ${t.summary}`, t.detail].filter(Boolean).join('\n\n');
-      save();
-    }
-    if (!met) { log(`Goal not met after ${args.maxIter} iterations. Stop: a person (or the crew reviewer) takes it from here.`); save(); return 1; }
-    built.push(gap.id);
-    log(`Goal met: ${gap.title} is in the game and its tests pass.`);
+  if (args.checkClaims) {
+    const r = checkClaims(args.root, args.checkClaims, args);
+    for (const c of r) console.log(`${c.free ? 'free' : 'HELD'}  ${c.path}${c.inFlight.length ? `  in flight: ${c.inFlight.join(', ')}` : ''}${c.board.length ? `  (BOARD.md claims: ${c.board.join(', ')})` : ''}`);
+    return r.every((c) => c.free) ? 0 : 1;
   }
-  log(`## Final scan\n\n${renderTable(res)}`); save();
-  return 0;
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const out = args.resume ? resolve(args.resume) : args.out || join(HERE, 'runs', stamp);
+  mkdirSync(out, { recursive: true });
+  const logPath = join(out, 'run-log.md'); const statePath = join(out, 'state.json');
+  const logLines = args.resume && existsSync(logPath) ? [readFileSync(logPath, 'utf8').trimEnd(), ''] : [`# Gap agent run ${stamp}`, ''];
+  const log = (s) => { logLines.push(s, ''); if (!args.json) console.log(s + '\n'); };
+  const save = (state) => { writeFileSync(logPath, logLines.join('\n')); if (state) writeFileSync(statePath, JSON.stringify(state, null, 2)); };
+
+  // A resumed run carries its options from state.json (the builder was a person or a crew subagent in between).
+  let st = args.resume ? JSON.parse(readFileSync(statePath, 'utf8')) : null;
+  if (st) Object.assign(args, st.args, { resume: args.resume });
+  let res = scan(args.root, args);
+  if (!st) {
+    writeFileSync(join(out, 'gaps.json'), JSON.stringify(res.rows.map(({ meta, ...r }) => r), null, 2));
+    writeFileSync(join(out, 'gaps.md'), renderTable(res));
+    if (args.json) { console.log(JSON.stringify({ gaps: res.gaps.map(({ meta, ...g }) => g), stale: res.stale.map((s) => s.id), regressions: res.regressions.map((s) => s.id) }, null, 2)); return 0; }
+    log(`## Scan 0\n\n${renderTable(res)}`);
+    if (!args.build) { log(`Top gap: **${res.gaps[0]?.title}**. Run with \`--build claude\` or \`--build crew\` to build it.`); save(); return 0; }
+    const { root, ...keep } = args;
+    st = { args: keep, built: [], gap: null, iter: 0, feedback: null };
+  }
+
+  // One step of the goal loop: pick (when no gap is open), brief, build, check. Returns an exit code when it stops.
+  const pick = () => {
+    const gap = args.target && !st.built.length ? res.gaps.find((g) => g.id === args.target) : res.gaps.find((g) => g.score > 0 && !st.built.includes(g.id));
+    if (!gap) { log('No buildable gap left (every remaining one is blocked, held or present).'); return false; }
+    log(`## Goal ${st.built.length + 1}: ${gap.title}\n\nPicked \`${gap.id}\` at score ${gap.score} (${JSON.stringify(gap.parts)}): ${gap.why}.`);
+    st.gap = gap.id; st.iter = 0; st.feedback = null; return true;
+  };
+  const check = () => {
+    const now = res.rows.find((r) => r.id === st.gap);
+    const unmet = now.evidence.filter((e) => !e.hits.length).map((e) => e.probe);
+    let t = { ok: true, summary: 'not run (--verify none)', detail: '' };
+    if (args.verify === 'unity' && now.meta.test) t = unityTest(args.root, now.meta.test, out);
+    log(`### Check ${st.iter}\n\nProbes: ${now.status}${unmet.length ? ` (not met: ${unmet.join('; ')})` : ''}. Unity: ${t.summary}.${t.detail ? `\n\n${t.detail}` : ''}`);
+    const met = now.status === 'present' && t.ok;
+    st.feedback = met ? null : [unmet.length ? `Probes not met: ${unmet.join('; ')}` : '', `Unity: ${t.summary}`, t.detail].filter(Boolean).join('\n\n');
+    return met;
+  };
+
+  for (;;) {
+    if (args.resume && st.gap) {
+      // back from the builder: check what it did
+      args.resume = null;
+      if (check()) { st.built.push(st.gap); log(`Goal met: \`${st.gap}\` is in the game and its tests pass.`); st.gap = null; }
+      else if (st.iter >= args.maxIter) { log(`Goal not met after ${args.maxIter} iterations. Stop: a person (or the crew reviewer) takes it from here.`); save(st); return 1; }
+      save(st);
+    }
+    if (!st.gap) {
+      if (st.built.length >= args.goal) { log(`## Final scan\n\n${renderTable(res)}`); save(st); return 0; }
+      if (!pick()) { save(st); return st.built.length ? 0 : 1; }
+    }
+    st.iter++;
+    const gap = res.gaps.find((g) => g.id === st.gap) || res.rows.find((r) => r.id === st.gap);
+    const brief = writeBrief(gap, st.iter, st.feedback); const briefPath = join(out, `brief-${gap.id}-${st.iter}.md`);
+    writeFileSync(briefPath, brief);
+    if (args.build === 'crew' || args.build === 'none') {
+      log(`Builder: the crew implementer. Brief: \`${briefPath}\`. When it is done: \`npm run gap -- --resume ${out}\`.`);
+      save(st); return 3;
+    }
+    const b = build(args, brief, log);
+    if (!b.ok && b.noLogin) { log('The claude CLI is not logged in here: hand the brief to the crew implementer instead.'); args.build = 'crew'; st.args.build = 'crew'; st.iter--; continue; }
+    save(st);
+    res = scan(args.root, args);
+    args.resume = 'in-process';
+  }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
