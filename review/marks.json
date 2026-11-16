@@ -2490,7 +2490,8 @@
       "submission": "sub-20261115232120-854",
       "rev": "8c42bdc8",
       "at": "2026-11-15T23:20:36.069Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon: art/ui/canon/drop-splash-*-v1.jpeg (5); pose-variation run r3 in the UI thread."
     },
     "art-asset-054": {
       "mark": "keep",
@@ -2501,7 +2502,8 @@
       "submission": "sub-20261115232120-854",
       "rev": "6bd90970",
       "at": "2026-11-15T23:09:21.847Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon: art/ui/canon/title-poster-v1.jpg."
     },
     "art-asset-058": {
       "mark": "keep",

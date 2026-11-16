@@ -2,7 +2,7 @@
 id: ASSET-053
 name: "Drop splash panels: one comic splash per district, the Breaker landing"
 category: ui
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.overpass-sector-4, frame.breaker, faction.crew, faction.government]
 target: key-art
@@ -12,10 +12,10 @@ tool: gemini
 model: "gemini-3.1-flash-image"
 credit_budget: 100
 reference_images: [art/characters/breaker/canon/turnaround-v1.jpg, art/levels/megacity/canon/undercity-valley-v1.jpg, art/levels/megacity/canon/avenue-canyon-v4.jpg, art/levels/megacity/canon/cyber-factory-v1.jpg, art/levels/megacity/canon/tech-hq-v1.jpg, art/levels/megacity/canon/junction-station-v1.jpg]
-canon: []
+canon: [art/ui/canon/drop-splash-glass-quarter-v1.jpeg, art/ui/canon/drop-splash-smelter-row-v1.jpeg, art/ui/canon/drop-splash-underpass-v1.jpeg, art/ui/canon/drop-splash-freight-yard-v1.jpeg, art/ui/canon/drop-splash-terminus-yard-v1.jpeg]
 tags: [hardlight, ui, splash, drop, loading, comic, districts, underpass, freight-yard, smelter-row, glass-quarter, terminus-yard, ink, key-art]
 canon_tags: []
-updated: 2026-11-15
+updated: 2026-11-16
 ---
 
 ## Why
@@ -50,3 +50,5 @@ All five panels pass ([critic](../../feedback/synthetic/critic/2026-11-13-hardli
 ## kr0's marks
 
 2026-11-14 (Review Desk, sub-20261114234916-167): no mark; starred all five panels (r1 glass-quarter, smelter-row, underpass, freight-yard; r2 terminus-yard). Stays in review until a keep.
+
+2026-11-15 (Review Desk, sub-20261115232120-854): **keep**, note "vary the pose of the breaker and keep." All five starred panels moved to `art/ui/canon/`; a pose-variation run (r3) follows.

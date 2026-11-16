@@ -2,7 +2,7 @@
 id: ASSET-054
 name: "Hardlight title screen and resume code: mockups"
 category: ui
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.crew]
 target: ui
@@ -12,10 +12,10 @@ tool: hand
 model: ""
 credit_budget: 0
 reference_images: []
-canon: []
+canon: [art/ui/canon/title-poster-v1.jpg]
 tags: [hardlight, ui, mockup, title, redesign-r2]
 canon_tags: []
-updated: 2026-11-15
+updated: 2026-11-16
 ---
 
 ## Why
@@ -50,3 +50,5 @@ All pass ([critic](../../feedback/synthetic/critic/2026-11-13-hardlight-ui-r2.md
 ## kr0's marks
 
 2026-11-14 (Review Desk, sub-20261114234916-167): no mark; starred r1-a-poster-diorama. Stays in review until a keep.
+
+2026-11-15 (Review Desk, sub-20261115232120-854): **keep**, starred r1-a-poster-diorama; moved to `art/ui/canon/title-poster-v1.jpg`.
