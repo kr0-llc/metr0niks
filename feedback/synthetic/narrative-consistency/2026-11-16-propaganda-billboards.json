@@ -1,0 +1,770 @@
+{
+ "agent": "narrative-consistency",
+ "request_id": "2026-11-16-propaganda-billboards",
+ "date": "2026-11-16",
+ "mode": "plan",
+ "brief": {
+  "request_id": "2026-11-16-propaganda-billboards",
+  "mode": "plan",
+  "question": "Does the board content of the propaganda, billboards and street props plan fit the lore: drawn brand names, State propaganda voice and palette, crew tags and 'Not ours. We remember.', the 14 ASSET-050 lines, and megacorp ads in their own section?",
+  "scope": [
+   "BOARD.md#propaganda-billboards-and-street-props-plan",
+   "art/specs/ASSET-050-street-kit-meshes.md#state-sign-wording-proposed-for-kr0-s-marks-on-the-review-desk",
+   "art/specs/ASSET-042-showcase-kit-cuts.md",
+   "art/style/hardlight-ink.md#signs-and-lettering",
+   "lore/factions/faction.government.md",
+   "lore/factions/faction.megacorps.md",
+   "lore/terms/term.nutrient-plus.md",
+   "art/bible.md"
+  ],
+  "change_ref": "BOARD.md#propaganda-billboards-and-street-props-plan",
+  "evidence": [
+   "art/levels/megacity/canon/state-propaganda-v1.jpg",
+   "art/levels/megacity/canon/billboards-v1.jpg",
+   "art/levels/megacity/canon/megacorp-ads-v1.jpg",
+   "art/levels/megacity/canon/shop-signs-v1.jpg",
+   "art/levels/megacity/canon/underbelly-signs-v1.jpg",
+   "art/levels/megacity/canon/kit/atlas/kit-atlas.png"
+  ],
+  "budget": {
+   "max_findings": 12
+  }
+ },
+ "inputs_read": [
+  {
+   "path": "lore/README.md"
+  },
+  {
+   "path": "lore/bible.md"
+  },
+  {
+   "path": "lore/style.md"
+  },
+  {
+   "path": "lore/factions/faction.government.md"
+  },
+  {
+   "path": "lore/factions/faction.megacorps.md"
+  },
+  {
+   "path": "lore/factions/faction.crew.md"
+  },
+  {
+   "path": "lore/terms/term.nutrient-plus.md"
+  },
+  {
+   "path": "art/bible.md"
+  },
+  {
+   "path": "art/style/hardlight-ink.md"
+  },
+  {
+   "path": "art/specs/ASSET-050-street-kit-meshes.md"
+  },
+  {
+   "path": "art/specs/ASSET-042-showcase-kit-cuts.md"
+  },
+  {
+   "path": "BOARD.md"
+  },
+  {
+   "path": "design/gdd.md"
+  },
+  {
+   "path": "art/levels/megacity/canon/state-propaganda-v1.jpg"
+  },
+  {
+   "path": "art/levels/megacity/canon/billboards-v1.jpg"
+  },
+  {
+   "path": "art/levels/megacity/canon/megacorp-ads-v1.jpg"
+  },
+  {
+   "path": "art/levels/megacity/canon/shop-signs-v1.jpg"
+  },
+  {
+   "path": "art/levels/megacity/canon/underbelly-signs-v1.jpg"
+  },
+  {
+   "path": "art/levels/megacity/canon/kit/atlas/kit-atlas.png"
+  }
+ ],
+ "verdict": "concerns",
+ "summary": "No block. Nutrient+ passes (canon, both families). Metro-Fuel, Titan-Flex and Helper-Bot-5000 have no lore entry: keep them off until proposed entries exist. 'Not ours. We remember.' has no lore source and sits inside the picture of a State cut, so band cropping cannot remove it. ASSET-050: 14 of 15 marks pass; Sky Glow fails. The 40 m rule meets 'own section' only on one street side.",
+ "findings": [
+  {
+   "id": "NC-1",
+   "severity": "high",
+   "title": "'Not ours. We remember.' has no lore source and is painted inside the picture of a State cut",
+   "evidence": [
+    {
+     "path": "art/levels/megacity/canon/state-propaganda-v1.jpg",
+     "quote": "NOT OURS. WE REMEMBER. (pink spray over a cracked State screen; cut a-not-ours)"
+    },
+    {
+     "path": "art/specs/ASSET-042-showcase-kit-cuts.md",
+     "line": 171,
+     "quote": "Restored: Nutrient+, \"The State feeds all\", \"Not ours\", re-education screen, the full Titan-Flex board, both METRO-FUEL ads."
+    },
+    {
+     "path": "lore/style.md",
+     "line": 30,
+     "quote": "Lorem ipsum, \"chosen one\", jokes that break the fourth wall, slurs, and any text an image model put on an art board."
+    },
+    {
+     "path": "lore/bible.md",
+     "line": 24,
+     "quote": "Open: comes from kr0's story thread."
+    }
+   ],
+   "recommendation": "Smallest fix: add a-not-ours to plan item 1's exclusion list next to the walker poster and the kr0 sign, and keep it out of the ASSET-064 State atlas until a proposed line exists. The words are the picture, not a band, so the plan's crop does not remove them.",
+   "routes_to": "architect",
+   "details": {
+    "kind": "uncited_fact",
+    "a": {
+     "path": "art/levels/megacity/canon/state-propaganda-v1.jpg",
+     "line": null,
+     "quote": "NOT OURS. WE REMEMBER.",
+     "lore_id": null
+    },
+    "b": {
+     "path": "lore/style.md",
+     "line": 30,
+     "quote": "any text an image model put on an art board.",
+     "lore_id": null
+    },
+    "canon_status": {
+     "a": "not_in_bible",
+     "b": "canon"
+    },
+    "options": [
+     "Exclude a-not-ours from item 1 and ASSET-064 (no lore change).",
+     "Lore-writer drafts a proposed bark or tag line for the Krew in content/text/_proposed/ with lore ids; it implies a past the Krew lost (timeline is open), so kr0 must accept that implication; ASSET-064 paints the screen clean and lays the line as a separate crew tag quad.",
+     "Keep the picture without the words: ASSET-064 paints the spray out, leaving a cracked State screen."
+    ],
+    "proposed": true,
+    "blast_radius": [
+     "BOARD.md (item 1, item 2)",
+     "art/specs/ASSET-064-hardlight-board-kit.md",
+     "content/text/_proposed/signs/",
+     "faction.crew",
+     "lore/bible.md Timeline"
+    ],
+    "note": "The pink tag on a State face also breaks the plan's family split: item 2 puts every State cut in the State atlas, and item 4 keeps civic walls clean. A pre-tagged State cut could land on a civic wall."
+   }
+  },
+  {
+   "id": "NC-2",
+   "severity": "medium",
+   "title": "METRO-FUEL is drawn on the can and in the band of two canon cuts; no lore entry",
+   "evidence": [
+    {
+     "path": "art/levels/megacity/canon/billboards-v1.jpg",
+     "quote": "METRO-FUEL (on the can and in the bottom band; cuts b-metro-fuel-a, b-metro-fuel-b)"
+    },
+    {
+     "path": "lore/style.md",
+     "line": 9,
+     "quote": "A new proper noun needs a lore entry (proposed is fine) before it appears in any line."
+    }
+   ],
+   "recommendation": "Smallest fix: keep both Metro-Fuel cuts off the item 1 list (the can lettering is inside the picture) until item 2 paints the can blank, or until a proposed entry exists. Real-brand risk: medium. 'Metro Fuel' reads as an ordinary trading name and may match a real fuel distributor; kr0 should run a trademark check. This agent cannot use the web.",
+   "routes_to": "architect",
+   "details": {
+    "kind": "uncited_fact",
+    "a": {
+     "path": "art/levels/megacity/canon/billboards-v1.jpg",
+     "line": null,
+     "quote": "METRO-FUEL",
+     "lore_id": null
+    },
+    "b": {
+     "path": "lore/factions/faction.megacorps.md",
+     "line": 25,
+     "quote": "No real company names (style.md): individual megacorps have no names yet.",
+     "lore_id": "faction.megacorps"
+    },
+    "canon_status": {
+     "a": "not_in_bible",
+     "b": "canon"
+    },
+    "options": [
+     "ASSET-064 paints the can blank and the band flat; no name in game.",
+     "Lore-writer drafts a proposed term entry for Metro-Fuel as a product (an energy drink sold by an unnamed megacorp), not a company. kr0 checks the trademark first.",
+     "Rename the product in the proposed entry, then paint the new name in engine."
+    ],
+    "proposed": true,
+    "blast_radius": [
+     "art/levels/megacity/canon/kit/cuts/b-metro-fuel-a.png",
+     "art/levels/megacity/canon/kit/cuts/b-metro-fuel-b.png",
+     "art/specs/ASSET-064-hardlight-board-kit.md",
+     "lore/terms/ (new)",
+     "faction.megacorps"
+    ],
+    "fit": "Fits faction.megacorps (processed food and drink, cyan and magenta). A drink is not food, but the lore keeps product lines ambiguous."
+   }
+  },
+  {
+   "id": "NC-3",
+   "severity": "medium",
+   "title": "TITAN-FLEX copy block on b-titan-flex: no lore entry and a possible real-brand collision",
+   "evidence": [
+    {
+     "path": "art/levels/megacity/canon/megacorp-ads-v1.jpg",
+     "quote": "TITAN-FLEX UPGRADE. EMPOWER. OUTPERFORM."
+    },
+    {
+     "path": "design/gdd.md",
+     "line": 468,
+     "quote": "- **Never:** real brands, logos or cities; gore."
+    }
+   ],
+   "recommendation": "Smallest fix: crop or paint the top-left copy block (it is a block, not a bottom band, so state the crop rect) and keep the arm picture. Brand risk: medium to high. 'Titan' plus 'flex' is used by real hose and fitness products. kr0 should check before any name ships. The pirate-broadcast half is fine: faction.crew line 21 covers it.",
+   "routes_to": "architect",
+   "details": {
+    "kind": "uncited_fact",
+    "a": {
+     "path": "art/levels/megacity/canon/megacorp-ads-v1.jpg",
+     "line": null,
+     "quote": "TITAN-FLEX ARM UPGRADE",
+     "lore_id": null
+    },
+    "b": {
+     "path": "lore/style.md",
+     "line": 8,
+     "quote": "No real brands, companies, products or people. No real cities.",
+     "lore_id": null
+    },
+    "canon_status": {
+     "a": "not_in_bible",
+     "b": "canon"
+    },
+    "options": [
+     "Paint the copy block out in ASSET-064; keep the arm and the pink PIRATE BROADCAST half (crew hack, lore-backed).",
+     "Proposed term entry for an implant line under an unnamed megacorp, with a new name that kr0 has checked.",
+     "Drop b-titan-flex; b-implant-arm already carries the implant ad with no name."
+    ],
+    "proposed": true,
+    "blast_radius": [
+     "art/levels/megacity/canon/kit/cuts/b-titan-flex.png",
+     "art/specs/ASSET-064-hardlight-board-kit.md",
+     "faction.megacorps",
+     "faction.crew"
+    ]
+   }
+  },
+  {
+   "id": "NC-4",
+   "severity": "low",
+   "title": "HELPER-BOT-5000 appears in the b-helper-bot band only; no lore entry",
+   "evidence": [
+    {
+     "path": "art/levels/megacity/canon/megacorp-ads-v1.jpg",
+     "quote": "HELPER-BOT-5000 [glyphs] EFFICIENT. SILENT. LOYAL."
+    },
+    {
+     "path": "lore/factions/faction.megacorps.md",
+     "line": 21,
+     "quote": "They also make technology and robots (kr0, 2026-11-02)."
+    }
+   ],
+   "recommendation": "Nothing to change in the plan: the name sits in the bottom band, so item 1's crop removes it. Fits megacorp robots. Brand risk: low (generic '-5000' parody). If kr0 wants it named in game, the lore-writer drafts a proposed term first. The speech bubble 'UNWAVERING SERVICE.' is inside the picture. It reads as plain ad copy; flag it in item 1's crop list or accept it.",
+   "routes_to": "architect",
+   "details": {
+    "kind": "uncited_fact",
+    "a": {
+     "path": "art/levels/megacity/canon/megacorp-ads-v1.jpg",
+     "line": null,
+     "quote": "HELPER-BOT-5000",
+     "lore_id": null
+    },
+    "b": {
+     "path": "lore/style.md",
+     "line": 9,
+     "quote": "A new proper noun needs a lore entry (proposed is fine) before it appears in any line.",
+     "lore_id": null
+    },
+    "canon_status": {
+     "a": "not_in_bible",
+     "b": "canon"
+    },
+    "options": [
+     "Crop the band (as planned); the bubble stays as image text, tracked like Nutrient+.",
+     "Proposed term entry, then typeset the name in engine."
+    ],
+    "proposed": true,
+    "blast_radius": [
+     "art/levels/megacity/canon/kit/cuts/b-helper-bot.png",
+     "lore/terms/ (new, option 2)"
+    ]
+   }
+  },
+  {
+   "id": "NC-5",
+   "severity": "low",
+   "title": "Neuro-Happy and four other names are sheet captions only; no cut carries them, so the plan should not list them",
+   "evidence": [
+    {
+     "path": "art/specs/ASSET-042-showcase-kit-cuts.md",
+     "line": 117,
+     "quote": "The captions printed under each board on the sheets are sheet labels, not part of the ad, and are not cut."
+    },
+    {
+     "path": "BOARD.md",
+     "line": 360,
+     "quote": "the megacorp names drawn in the cuts: Nutrient+, Metro-Fuel, Titan-Flex, Helper-Bot-5000, Neuro-Happy, as no real brand"
+    }
+   ],
+   "recommendation": "Fix the BOARD specialists line: Neuro-Happy is not drawn in any cut (b-pill-pack is picture-only). The captions NEURO-HAPPY, LIFE-SECURE INSURANCE, HEALTH-LINK PLAN, SAFE-HOME MONITOR and CORPORATE CONFORMITY never reach the game. If ASSET-064 or a later pass ever paints them, Life-Secure and Health-Link carry a high real-brand risk (similar real insurer and health-network names); kr0 checks first.",
+   "routes_to": "architect",
+   "details": {
+    "kind": "uncited_fact",
+    "a": {
+     "path": "art/levels/megacity/canon/megacorp-ads-v1.jpg",
+     "line": null,
+     "quote": "NEURO-HAPPY (Pill Line) EMOTION CONTROL.",
+     "lore_id": null
+    },
+    "b": {
+     "path": "BOARD.md",
+     "line": 360,
+     "quote": "Nutrient+, Metro-Fuel, Titan-Flex, Helper-Bot-5000, Neuro-Happy, as no real brand",
+     "lore_id": null
+    },
+    "canon_status": {
+     "a": "not_in_bible",
+     "b": "not_in_bible"
+    },
+    "options": [
+     "Drop Neuro-Happy from the BOARD line; no art change.",
+     "Note in ASSET-064 that sheet captions are never painted."
+    ],
+    "blast_radius": [
+     "BOARD.md (line 360)",
+     "art/specs/ASSET-064-hardlight-board-kit.md"
+    ]
+   }
+  },
+  {
+   "id": "NC-6",
+   "severity": "low",
+   "title": "A megacorp ad speaks in the State's voice: 'HAPPINESS IS MANDATORY. SERVE THE CITY.'",
+   "evidence": [
+    {
+     "path": "art/levels/megacity/canon/megacorp-ads-v1.jpg",
+     "quote": "HAPPINESS IS MANDATORY. SERVE THE CITY. (cut b-grin)"
+    },
+    {
+     "path": "lore/factions/faction.megacorps.md",
+     "line": 18,
+     "quote": "the megacorps are open cronies of the State and do not pretend otherwise, unlike the State's smiling propaganda"
+    }
+   ],
+   "recommendation": "Nothing to change now: the line is in b-grin's band, so the crop removes it. If kr0 wants words on Commerce faces later, keep 'mandatory' for State lines and give megacorp copy a sales voice.",
+   "routes_to": "kr0",
+   "details": {
+    "kind": "tone",
+    "a": {
+     "path": "art/levels/megacity/canon/megacorp-ads-v1.jpg",
+     "line": null,
+     "quote": "HAPPINESS IS MANDATORY. SERVE THE CITY.",
+     "lore_id": null
+    },
+    "b": {
+     "path": "lore/factions/faction.government.md",
+     "line": 19,
+     "quote": "Its propaganda is pseudo-communist: cooperation is mandatory.",
+     "lore_id": "faction.government"
+    },
+    "canon_status": {
+     "a": "not_in_bible",
+     "b": "proposed"
+    },
+    "options": [
+     "Read it as cronyism (the megacorps echo the State openly) and allow it.",
+     "Keep the 'mandatory' formula for the State only; megacorp copy sells."
+    ],
+    "blast_radius": [
+     "art/levels/megacity/canon/kit/cuts/b-grin.png",
+     "content/text/_proposed/signs/"
+    ]
+   }
+  },
+  {
+   "id": "NC-7",
+   "severity": "medium",
+   "title": "State palette: art/bible.md set (2026-11-16) has no blue; faction.government still lists blue",
+   "evidence": [
+    {
+     "path": "art/bible.md",
+     "line": 30,
+     "quote": "State palette (kr0, 2026-11-16, Review Desk q-state-red-skin):** red, gunmetal, white, grey, sodium orange, etc."
+    },
+    {
+     "path": "lore/factions/faction.government.md",
+     "line": 23,
+     "quote": "Clinical white, blue and sodium orange all belong to the State; its robots and units turn red"
+    }
+   ],
+   "recommendation": "No conflict on the posters: red constructivist on cream, smiling, diverse crowds, Nutrient+ handed out and 'Unity is mandatory' all match faction.government lines 19 to 22. The open point is board frames and props (newspaper boxes, plates): use the art-bible set, and note in the plan that blue is not used. The lore edit stays with kr0 (LORE-D1, already listed as open in art/bible.md).",
+   "routes_to": "kr0",
+   "details": {
+    "kind": "lore_vs_lore",
+    "a": {
+     "path": "art/bible.md",
+     "line": 30,
+     "quote": "red, gunmetal, white, grey, sodium orange, etc.",
+     "lore_id": null
+    },
+    "b": {
+     "path": "lore/factions/faction.government.md",
+     "line": 23,
+     "quote": "Clinical white, blue and sodium orange all belong to the State",
+     "lore_id": "faction.government"
+    },
+    "canon_status": {
+     "a": "not_in_bible",
+     "b": "proposed"
+    },
+    "options": [
+     "kr0 settles LORE-D1 to the art-bible set (drop blue from the lore line).",
+     "Keep blue as district light only (not board or prop paint) and say so in both files.",
+     "Leave both as they are and let the plan use the art-bible set (it already does)."
+    ],
+    "blast_radius": [
+     "faction.government",
+     "art/bible.md",
+     "decisions/lore-decisions.md (LORE-D1)",
+     "BOARD.md item 7"
+    ]
+   }
+  },
+  {
+   "id": "NC-8",
+   "severity": "medium",
+   "title": "Megacorp magenta overlaps crew pink: the ad cuts use a hot pink close to #ff4f9a",
+   "evidence": [
+    {
+     "path": "lore/factions/faction.megacorps.md",
+     "line": 24,
+     "quote": "Their ads get a separate section from State propaganda, in glossy cyan and magenta."
+    },
+    {
+     "path": "art/bible.md",
+     "line": 30,
+     "quote": "Rules: pink and cyan belong to the crew."
+    }
+   ],
+   "recommendation": "Smallest fix: give the Commerce family a magenta hex visibly apart from crew pink #ff4f9a (more purple), and say so in ASSET-064. The player moment needs it: the plan puts crew-pink tags at the shack doors and a cyan and magenta ad tower down the same avenue, and the street must still read 'whose street'.",
+   "routes_to": "kr0",
+   "details": {
+    "kind": "lore_vs_lore",
+    "a": {
+     "path": "lore/factions/faction.megacorps.md",
+     "line": 24,
+     "quote": "in glossy cyan and magenta.",
+     "lore_id": "faction.megacorps"
+    },
+    "b": {
+     "path": "art/bible.md",
+     "line": 30,
+     "quote": "Never put government red on a crew mech, and never give the government pink or cyan.",
+     "lore_id": null
+    },
+    "canon_status": {
+     "a": "canon",
+     "b": "not_in_bible"
+    },
+    "options": [
+     "A separate megacorp magenta hex in art/bible.md; ASSET-064 grades the Commerce atlas to it.",
+     "Accept the overlap: the megacorps are not the government, so the art-bible ban does not reach them; say so in art/bible.md.",
+     "Megacorp cyan is glossy and cool, crew cyan is #38e1ff: kr0 sets both hexes."
+    ],
+    "blast_radius": [
+     "art/bible.md",
+     "art/specs/ASSET-064-hardlight-board-kit.md",
+     "art/style/hardlight-ink.md",
+     "faction.megacorps",
+     "faction.crew"
+    ]
+   }
+  },
+  {
+   "id": "NC-9",
+   "severity": "medium",
+   "title": "The 40 m rule meets 'own section' on one street side only: facing faces, the podium and the props are open",
+   "evidence": [
+    {
+     "path": "BOARD.md",
+     "line": 348,
+     "quote": "megacorp only on Megacorp-kind towers and the podium band; no megacorp face within 40 m of a State face on the same street side."
+    },
+    {
+     "path": "art/style/hardlight-ink.md",
+     "line": 96,
+     "quote": "Megacorp ads (`faction.megacorps`) are glossy cyan and magenta, drawn as their own section, never mixed with State posters."
+    }
+   ],
+   "recommendation": "The lore line came from sheet layout. It sets no distance, so 40 m is a fair reading and kr0's call. Smallest fix: add to item 4 and its test (a) faces across a street 20 m or less count as the same section, (b) podium plates (State) and the podium band (megacorp) cannot share a podium face within 40 m, (c) the insertion-cone upgrade in item 5 obeys the 40 m rule, (d) a Commerce-panel vending machine never stands within 40 m of a State newspaper box or plate on the same kerb, or say that props are exempt.",
+   "routes_to": "architect",
+   "details": {
+    "kind": "lore_vs_lore",
+    "a": {
+     "path": "lore/factions/faction.megacorps.md",
+     "line": 24,
+     "quote": "Their ads get a separate section from State propaganda, in glossy cyan and magenta.",
+     "lore_id": "faction.megacorps"
+    },
+    "b": {
+     "path": "BOARD.md",
+     "line": 348,
+     "quote": "no megacorp face within 40 m of a State face on the same street side.",
+     "lore_id": null
+    },
+    "canon_status": {
+     "a": "canon",
+     "b": "not_in_bible"
+    },
+    "options": [
+     "Keep 40 m same side; add the four clauses to item 4 and the item 11 test.",
+     "kr0 defines 'own section' as one per building plus atlas split, and no distance: drop the 40 m clause.",
+     "Wider: no State and megacorp face both visible within one street segment between junctions."
+    ],
+    "blast_radius": [
+     "BOARD.md items 4, 5, 7, 11",
+     "Runtime/Dressing/Billboards.Place.cs (planned)",
+     "HardlightBoardsTests (planned)",
+     "faction.megacorps"
+    ]
+   }
+  },
+  {
+   "id": "NC-10",
+   "severity": "medium",
+   "title": "ASSET-050 'Sky Glow' names a megacorp product while the lore says megacorps have no names yet",
+   "evidence": [
+    {
+     "path": "art/specs/ASSET-050-street-kit-meshes.md",
+     "line": 63,
+     "quote": "| 5 | Megacorp tower ad (cyan and magenta section, not State red) | Sky Glow, Live Brighter | 天光，更亮生活 |"
+    },
+    {
+     "path": "lore/factions/faction.megacorps.md",
+     "line": 25,
+     "quote": "No real company names (style.md): individual megacorps have no names yet."
+    }
+   ],
+   "recommendation": "Mark name 5 fail for now. If it is a product, not a company, the lore-writer adds a proposed term entry before kr0 marks it. Brand risk: medium ('Skyglow' is a common product word). It also sits in a list titled State sign wording, and plan item 8 typesets only into the State atlas, so it has no slot (see NC-12).",
+   "routes_to": "kr0",
+   "details": {
+    "kind": "uncited_fact",
+    "a": {
+     "path": "art/specs/ASSET-050-street-kit-meshes.md",
+     "line": 63,
+     "quote": "Sky Glow, Live Brighter",
+     "lore_id": null
+    },
+    "b": {
+     "path": "lore/factions/faction.megacorps.md",
+     "line": 25,
+     "quote": "individual megacorps have no names yet.",
+     "lore_id": "faction.megacorps"
+    },
+    "canon_status": {
+     "a": "not_in_bible",
+     "b": "canon"
+    },
+    "options": [
+     "Cut the line.",
+     "Keep the slogan without a name ('Live brighter'), Commerce family.",
+     "Proposed term entry for Sky Glow as a product line; kr0 checks the trademark."
+    ],
+    "proposed": true,
+    "blast_radius": [
+     "art/specs/ASSET-050-street-kit-meshes.md",
+     "content/text/_proposed/signs/",
+     "faction.megacorps"
+    ]
+   }
+  },
+  {
+   "id": "NC-11",
+   "severity": "low",
+   "title": "ASSET-050 lines: 14 pass, Sky Glow fails; Chinese script differs from the canon posters",
+   "evidence": [
+    {
+     "path": "art/specs/ASSET-050-street-kit-meshes.md",
+     "line": 46,
+     "quote": "| 1 | Unity is mandatory | 团结是义务 |"
+    },
+    {
+     "path": "art/levels/megacity/canon/state-propaganda-v1.jpg",
+     "quote": "UNITY IS MANDATORY. 團結是必須的 (traditional characters on every State poster)"
+    }
+   ],
+   "recommendation": "Per-line marks are in details.line_marks; every English line is 8 words or fewer, none names a real brand, city or leader. Smallest fix: the lore-writer picks one script (simplified or traditional) for State plates in content/text/_proposed/signs/ and flags slogan 8 and name 4, where the Chinese says something else than the English. A native reader still checks all Chinese.",
+   "routes_to": "kr0",
+   "details": {
+    "kind": "tone",
+    "a": {
+     "path": "art/specs/ASSET-050-street-kit-meshes.md",
+     "line": 53,
+     "quote": "| 8 | Many faces, one State | 万人一心 |",
+     "lore_id": null
+    },
+    "b": {
+     "path": "art/style/hardlight-ink.md",
+     "line": 94,
+     "quote": "Signs are Chinglish: English mixed with Chinese characters. Multilingual puns are welcome.",
+     "lore_id": null
+    },
+    "canon_status": {
+     "a": "not_in_bible",
+     "b": "not_in_bible"
+    },
+    "options": [
+     "Simplified throughout (matches the underbelly sheet and ASSET-050).",
+     "Traditional for State plates (matches the canon posters), simplified for shops.",
+     "Leave mixed; Chinglish allows it."
+    ],
+    "blast_radius": [
+     "art/specs/ASSET-050-street-kit-meshes.md",
+     "content/text/_proposed/signs/",
+     "tools/boards/typeset.py (CJK font, kr0 question)"
+    ],
+    "line_marks": [
+     {
+      "line": "S1 Unity is mandatory",
+      "mark": "pass",
+      "why": "3 words; the slogan kr0 gave (hardlight-ink.md line 95); matches 'cooperation is mandatory'."
+     },
+     {
+      "line": "S2 Smile, you are safe",
+      "mark": "pass",
+      "why": "4 words; the smile hides the threat."
+     },
+     {
+      "line": "S3 A tidy street is a happy street",
+      "mark": "pass",
+      "why": "7 words; cheerful order."
+     },
+     {
+      "line": "S4 Report a neighbour, earn a hug",
+      "mark": "pass",
+      "why": "6 words; implies the State rewards informers, which no lore entry says yet; fine as voice, kr0 confirms."
+     },
+     {
+      "line": "S5 Safety is everyone's duty",
+      "mark": "pass",
+      "why": "4 words; Chinese echoes a common real public-safety slogan, not a brand."
+     },
+     {
+      "line": "S6 The State loves you",
+      "mark": "pass",
+      "why": "4 words; names no leader."
+     },
+     {
+      "line": "S7 Queue calmly, live longer",
+      "mark": "pass",
+      "why": "4 words; veiled threat; Chinese is clumsy, which Chinglish allows; native check."
+     },
+     {
+      "line": "S8 Many faces, one State",
+      "mark": "pass",
+      "why": "4 words; the 'illusion of diversity' line (faction.government line 19); Chinese means 'ten thousand people, one heart', not 'one State'."
+     },
+     {
+      "line": "N1 Lucky Noodle",
+      "mark": "pass",
+      "why": "Generic shop name, common in real life but not a brand; a proper noun, so a proposed entry or a 'generic sign' note first."
+     },
+     {
+      "line": "N2a Happy Clinic",
+      "mark": "pass",
+      "why": "Generic; split from N2 so kr0 can mark each."
+     },
+     {
+      "line": "N2b Fresh Fresh Market",
+      "mark": "pass",
+      "why": "Chinglish doubling fits."
+     },
+     {
+      "line": "N3 Transit Office, Please Wait",
+      "mark": "pass",
+      "why": "4 words; State procedure voice."
+     },
+     {
+      "line": "N4 State Annex 7, Authorised Smiles Only",
+      "mark": "pass",
+      "why": "6 words; the pun fits 'smile hides the dystopia'; the Chinese only says 'State Annex No. 7', so it drops the pun."
+     },
+     {
+      "line": "N5 Sky Glow, Live Brighter",
+      "mark": "fail",
+      "why": "Names a megacorp brand (NC-10); Commerce family, not State; brand risk."
+     },
+     {
+      "line": "N6 kr0 Noodle",
+      "mark": "pass",
+      "why": "Easter egg allowed (hardlight-ink.md line 99) with the 0 in #ff4f9a; 零号面 is a good pun. Needs the pink 0 in typeset (NC-12)."
+     }
+    ]
+   }
+  },
+  {
+   "id": "NC-12",
+   "severity": "low",
+   "title": "Plan item 8 typesets only into the State atlas: shop names, the Commerce line and kr0's pink 0 have no slot",
+   "evidence": [
+    {
+     "path": "BOARD.md",
+     "line": 352,
+     "quote": "renders only accepted lines into the text slots of the State atlas; until kr0 accepts a line its slot stays the glyph block."
+    },
+    {
+     "path": "art/style/hardlight-ink.md",
+     "line": 99,
+     "quote": "A kr0 easter-egg sign is allowed. Write it kr0, with the 0 pink (#ff4f9a)."
+    }
+   ],
+   "recommendation": "Smallest fix: one sentence in item 8. Either shop and Commerce lines wait for a later slice (say so), or typeset.py also writes Commerce and shop slots and colours a 0 in 'kr0' #ff4f9a. The kr0 sign stays excluded as a drawn cut either way (ASSET-042 line 117).",
+   "routes_to": "architect",
+   "details": {
+    "kind": "uncited_fact",
+    "a": {
+     "path": "BOARD.md",
+     "line": 352,
+     "quote": "renders only accepted lines into the text slots of the State atlas",
+     "lore_id": null
+    },
+    "b": {
+     "path": "art/specs/ASSET-050-street-kit-meshes.md",
+     "line": 64,
+     "quote": "| 6 | Easter egg (noodle shack variant) | kr0 Noodle (0 pink, #ff4f9a) | 零号面 |",
+     "lore_id": null
+    },
+    "canon_status": {
+     "a": "not_in_bible",
+     "b": "not_in_bible"
+    },
+    "options": [
+     "State lines only in this slice; shop and Commerce lines are out of scope (item 12).",
+     "Extend typeset.py to the Commerce atlas and shop panels, with a pink-0 rule and a boards-check test."
+    ],
+    "blast_radius": [
+     "BOARD.md items 8, 11, 12",
+     "tools/boards/typeset.py (planned)",
+     "tests/tools/boards-check.mjs (planned)"
+    ]
+   }
+  }
+ ],
+ "not_checked": [
+  "Every in-picture word on the State cuts besides NUTRIENT+: these are band text and cropped by item 1 (One heart, one mechanism; Many hands, one build; Labor is glory; Cooperation is security; The State feeds all; Screen reserved for re-education). Their voice fits faction.government, but they are image-model text (style.md line 30) and need proposed lines before any is typeset.",
+  "f-torn-fist ('Unity' unit, damaged): a raised fist reads as a resistance symbol on a State board; whose art is it? Not checked against lore.",
+  "Shop and underbelly cuts: picture-only (glyphs painted out, ASSET-042 line 115); the sheets' English shop words (Cyber Cafe, Hugging Lounge, Adult VR Parlour, Back-Alley Cyber Clinic) are not cut. Adult VR Parlour and Hostess Club tone was not checked.",
+  "BoardWords toggle (item 9) shows image-model words in a dev compare; not checked whether it can ship in a player build.",
+  "Real-brand collisions are judged from general knowledge only; no web or trademark search was run.",
+  "Uplink Crown ownership of the plaza screen (State or megacorp) not checked."
+ ]
+}
