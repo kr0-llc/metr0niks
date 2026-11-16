@@ -262,7 +262,7 @@ namespace Hardlight.Runtime
                 // UI S4 (canon hud-v1): JUGGERNAUT over the red bar, no paper; the boss beat in cyan under it (BossBeatLine)
                 var bp = Img(combatRoot, "Boss", null, new Color(0, 0, 0, 0), new Vector2(0, -222), new Vector2(Ui.BossBarPlace.BarW, Ui.BossBarPlace.BarH), new Vector2(0.5f, 1)); bossRoot = bp.rectTransform; bossTrack = bp;
                 var lbl = Label(bossRoot, Ui.PlayerWords.Juggernaut, shout, 46, Color.white, Vector2.zero, 2.5f); BossLabel = lbl.text;
-                { var r = lbl.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 1f); r.anchoredPosition = new Vector2(0, 2); r.sizeDelta = new Vector2(600, 50); lbl.alignment = TextAnchor.MiddleCenter; }
+                { var r = lbl.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 1f); r.anchoredPosition = new Vector2(0, 6); r.sizeDelta = new Vector2(600, 50); lbl.alignment = TextAnchor.MiddleCenter; }
                 var tr = Img(bossRoot, "Track", panel, Color.white, new Vector2(BossTrackX, BossTrackY), new Vector2(BossTrackW, 34), new Vector2(0.5f, 0.5f));
                 bossFill = Img(tr.rectTransform, "Fill", fill, Hardlight.Runtime.Feel.HlPalette.GovRed, Vector2.zero, Vector2.zero, new Vector2(0, 0));
                 { var f = bossFill.rectTransform; f.anchorMin = Vector2.zero; f.anchorMax = Vector2.one; f.offsetMin = new Vector2(4, 4); f.offsetMax = new Vector2(-4, -4); bossFill.type = Image.Type.Filled; bossFill.fillMethod = Image.FillMethod.Horizontal; }
@@ -493,7 +493,7 @@ namespace Hardlight.Runtime
             Comms = comms != null && comms.Visible, Effects = effects != null ? effects.Shown : 0, Partner = Partner != null && Partner.CardShown,
         };
 
-        void PlaceBossBar(Enemy boss, Camera cam)
+        void PlaceBossBar(Enemy boss, Camera cam, bool docked)
         {
             var canvas = ((RectTransform)transform).rect.size;
             Ui.BossBarPlace.Points(boss, out var core, out var head);
@@ -502,7 +502,7 @@ namespace Hardlight.Runtime
             Rect col = new Rect(); Vector2 coreAt = default; float corePx = 0f;
             if (cam != null) col = Ui.BossBarPlace.Column(core, head, boss.R, cam.transform.position, cam.transform.rotation, cam.fieldOfView, canvas, out coreAt, out corePx);
             BusyFor(canvas, LiveUp(), busy);
-            float y = Ui.BossBarPlace.Choose(bossY < 0f ? Ui.BossBarPlace.TopY(canvas) : bossY, col, canvas, busy);
+            float y = Ui.BossBarPlace.Choose(bossY < 0f ? Ui.BossBarPlace.TopY(canvas, docked) : bossY, col, canvas, busy, docked);
             if (!Mathf.Approximately(y, bossY))
             {
                 bossY = y;
@@ -521,7 +521,7 @@ namespace Hardlight.Runtime
             bool on = boss != null && show;
             if (bossRoot.gameObject.activeSelf != on) bossRoot.gameObject.SetActive(on);
             if (!on) { bossShown = -1; bossPhaseShown = -1; bossWeak.gameObject.SetActive(false); return; }
-            PlaceBossBar(boss, cam);
+            PlaceBossBar(boss, cam, ExtractHud.OnTop(r) && r.State == RaidState.Playing);   // the beat under the bar: docked near the top (review S5)
             float share = Mathf.Clamp01(boss.Hp / Mathf.Max(1f, boss.MaxHp));
             bossFill.fillAmount = share;
             bool resist = boss.Off > 0f;

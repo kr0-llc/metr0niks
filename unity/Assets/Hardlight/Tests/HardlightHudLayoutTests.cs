@@ -267,6 +267,11 @@ namespace Hardlight.Tests
                 Assert.IsNull(rig.Hud.WaveText, "the top line hides while the bar carries the beat");
                 Assert.AreEqual(ExtractHud.UnderBar(r), rig.Hud.BossBeatText);
                 Assert.AreEqual("JUGGERNAUT", rig.Hud.BossLabel);
+                // review S5: the bar docks near the top while it carries the beat (canon hud-v1)
+                var c = new Vector2(1920f, 1080f);
+                Assert.LessOrEqual(c.y - (BossBarPlace.TopY(c, true) + BossBarPlace.BarH), 40f, "docked: JUGGERNAUT within 40 px of the top");
+                var size = ((RectTransform)rig.Hud.transform).rect.size;
+                if (size.y >= 600f && rig.Hud.BossBarRect.y >= BossBarPlace.TopY(size, true) - 0.5f) Assert.LessOrEqual(size.y - rig.Hud.BossBarRect.yMax, 40f, "the live bar is docked");
             }
             var raid = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1); raid.Phase = ExtractPhase.Boss;
             StringAssert.StartsWith("UPLINK CHARGING ", PlayerWords.UplinkCharging(40)); Assert.AreEqual("UPLINK CHARGING 40% · HOLD THE ZONE", PlayerWords.UplinkCharging(40));

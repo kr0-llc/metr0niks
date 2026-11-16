@@ -177,11 +177,11 @@ namespace Hardlight.Runtime
 
         public void ResetBrokenSave() { NewCampaign(); ShowGarage(); }
 
-        /// The title's backdrop (TitleBackdrop): LiveGarage (default), CityOrbit or Still with a picture.
+        /// The title's backdrop (TitleBackdrop): Loop (default), LiveGarage, CityOrbit or Still with a picture.
         public void SetBackdrop(TitleBackdrop.Mode mode, Texture2D still = null)
         {
             title.Backdrop.Set(mode, still);
-            if (Phase == Phase.Title) garageRoot.gameObject.SetActive(title.Backdrop.NeedsGarage);
+            if (Phase == Phase.Title) { garageRoot.gameObject.SetActive(title.Backdrop.NeedsGarage); title.Backdrop.Begin(); }   // a loop picked on the title starts now
         }
 
         // The drop splash between the garage's DROP IN and the raid (ASSET-053/055, kr0 2026-11-03): it runs DropIn itself after
@@ -437,6 +437,7 @@ namespace Hardlight.Runtime
         public TitleScreen Title => title;
         public DropSplash Splash => splash;
         public ReportScreen Report => report;
+        public GarageScreen GarageUi => garage;   // the garage screen (UiFeel binds to it)
 
         void LoadSettings()
         {

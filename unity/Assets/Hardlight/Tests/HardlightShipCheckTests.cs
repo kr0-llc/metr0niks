@@ -628,7 +628,7 @@ namespace Hardlight.Tests
                 Assert.AreEqual(ExtractHud.UnderBar(rig.Raid), rig.Hud.BossBeatText, "the beat under the bar");
                 var canvas = ((RectTransform)rig.Hud.transform).rect.size;
                 if (canvas.x < 1900f || canvas.y < 1000f) Assert.Inconclusive("the batch screen gave the HUD canvas " + canvas + ": too small to lay out the bar");
-                Assert.AreEqual(BossBarPlace.TopY(canvas), rig.Hud.BossBarRect.y, 0.01f, "the bar is home under it");
+                Assert.AreEqual(BossBarPlace.TopY(canvas, true), rig.Hud.BossBarRect.y, 0.01f, "the bar is home, docked near the top while it carries the beat (review S5)");
             }
         }
     }

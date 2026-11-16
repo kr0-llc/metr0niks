@@ -22,6 +22,9 @@ namespace Hardlight.Runtime.Ui
         public static Rect BarAt(float y, Vector2 canvas) => new Rect(canvas.x * 0.5f - BarW * 0.5f, y, BarW, BarH);
         /// The home band: top centre under the wave line.
         public static float TopY(Vector2 canvas) => canvas.y - TopFromTop - BarH;
+        /// Review S5 (canon hud-v1): while the beat sits under the bar the top line is hidden, so the bar docks near the top.
+        public const float DockTop = 24f;
+        public static float TopY(Vector2 canvas, bool docked) => canvas.y - (docked ? DockTop : TopFromTop) - BarH;
 
         static bool Busy(Rect r, System.Collections.Generic.IReadOnlyList<Rect> busy)
         {
@@ -71,9 +74,9 @@ namespace Hardlight.Runtime.Ui
         /// is free of the HUD and the boss's column; go home (top) once home is free and the column clears it by ReturnMargin; else the lowest
         /// free band from LowFloor up to the middle; else the highest free band from home down to the middle; else the free band (or any band)
         /// with the least cover of the column.
-        public static float Choose(float nowY, Rect column, Vector2 canvas, System.Collections.Generic.IReadOnlyList<Rect> busy)
+        public static float Choose(float nowY, Rect column, Vector2 canvas, System.Collections.Generic.IReadOnlyList<Rect> busy, bool docked = false)
         {
-            float top = TopY(canvas);
+            float top = TopY(canvas, docked);
             bool none = column.width <= 0f || column.height <= 0f;
             bool homeFree = !Busy(BarAt(top, canvas), busy);
             if (homeFree && (none || Overlap(Grow(BarAt(top, canvas), Mathf.Approximately(nowY, top) ? 0f : ReturnMargin), column) <= 0f)) return top;

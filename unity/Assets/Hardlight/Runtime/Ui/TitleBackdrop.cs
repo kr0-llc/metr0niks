@@ -108,6 +108,7 @@ namespace Hardlight.Runtime.Ui
             Target = new RenderTexture(Width, Height, 0, RenderTextureFormat.ARGB32) { name = "TitleLoop" };
             Target.Create();
             Player.clip = clip; Player.targetTexture = Target;
+            if (!Image.gameObject.activeSelf) Image.gameObject.SetActive(true);   // a VideoPlayer on an inactive object does not prepare (a missing poster)
             Preparing = true;
             Player.Prepare();
         }
