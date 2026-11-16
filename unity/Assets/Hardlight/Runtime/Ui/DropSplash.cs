@@ -9,7 +9,7 @@ namespace Hardlight.Runtime.Ui
 {
     // The drop splash (ASSET-053 panels, ASSET-055 b without the route map; kr0 2026-11-03 "briefing A, drop splash"): it replaces the
     // mission briefing. DROP IN shows the level's comic panel full-bleed, LEVEL n OF 5 and the district huge top-left, the contract and
-    // the condition as two stickers; after Hold seconds (unscaled) or any key after SkipAfter, HlGame.DropIn runs (it writes the in-raid
+    // the condition as two stickers and the one-line job under them; after Hold seconds (unscaled) or any key after SkipAfter, HlGame.DropIn runs (it writes the in-raid
     // mark, as before; nothing is written here). Esc goes back to the garage (HlGame.MenuInput). Solo only: co-op starts from the lobby.
     public sealed class DropSplash : MonoBehaviour
     {
@@ -23,6 +23,7 @@ namespace Hardlight.Runtime.Ui
         public Text District { get; private set; }
         public Text Contract { get; private set; }
         public Text Condition { get; private set; }
+        public Text Job { get; private set; }                         // the one-line job (TipText.BriefingLine), under the stickers
         public RectTransform Root { get; private set; }             // the juicer scales this in
         public float T { get; private set; }
 
@@ -52,8 +53,9 @@ namespace Hardlight.Runtime.Ui
             fit = go.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; fit.aspectRatio = 16f / 9f;
             Level = HlUi.Label(Root, "", 56, PInk.Pink, new Vector2(-480, 440), new Vector2(940, 70), TextAnchor.MiddleLeft, true, 3f);
             District = HlUi.Label(Root, "", 170, HlUi.Paper, new Vector2(-330, 320), new Vector2(1240, 200), TextAnchor.MiddleLeft, true, 6f);
-            Contract = Sticker(new Vector2(-520, -400), -3f, "CONTRACT");
-            Condition = Sticker(new Vector2(60, -410), 2.5f, "CONDITION");
+            Contract = Sticker(new Vector2(-520, -350), -3f, "CONTRACT");
+            Condition = Sticker(new Vector2(60, -360), 2.5f, "CONDITION");
+            Job = HlUi.Label(Root, TipText.BriefingLine, 36, HlUi.Paper, new Vector2(-230, -488), new Vector2(1420, 56), TextAnchor.MiddleLeft, false, 2.5f);
         }
 
         Text Sticker(Vector2 pos, float tilt, string head)
@@ -84,6 +86,7 @@ namespace Hardlight.Runtime.Ui
             District.text = DistrictName(lvl).ToUpperInvariant();
             Contract.text = p != null ? LevelPlan.Name(p.Contract) : "None";
             Condition.text = p != null ? LevelPlan.Name(p.Condition) : "None";
+            Job.text = TipText.BriefingLine;
         }
 
         void Update()

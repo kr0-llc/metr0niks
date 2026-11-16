@@ -9,7 +9,7 @@ namespace Hardlight.Runtime
 
         public const string ZoneChargeTip = "Stay in the ring to charge it";
         public const string BriefingOld = "Clear five waves, then extract.";
-        public const string BriefingZone = "Clear four waves, activate the uplink at the far point, hold the zone to extract.";
+        public const string BriefingZone = "Clear the waves, get to the Uplink, drop the Juggernaut, hold the zone.";   // the one-line job, shown on the drop splash (UI build S1 round 2)
 
         public static string BriefingLine => ExtractionZone ? BriefingZone : BriefingOld;
     }
