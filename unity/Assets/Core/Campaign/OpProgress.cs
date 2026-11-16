@@ -8,7 +8,7 @@ namespace Metr0niks.Core
     // start), CarriedArmor the armour the next raid starts with and CheckpointArmor the armour a death goes back to. Sweep marks
     // a replay of a taken op (always IsDone(Op), never chosen by a caller). Paid and CrateOps outlive an op (exploit-hunter
     // EX-1, EX-4): Paid holds, per op, the route steps that already paid in full; CrateOps the ops whose crate item was banked.
-    // OpSeed is drawn once at the op's start and kept across checkpoints and quits (EX-8); SalvagePending is reserved for the
+    // OpSeed comes from SeedBase and the op id, so checkpoints, quits and leaving never reroll it (EX-8, review L6); SalvagePending is reserved for the
     // Salvage yard's item (slice 10; 0 none, else a SalvageRules item code). Public fields only so JsonUtility reads and writes it.
     [Serializable]
     public sealed class OpProgress
@@ -20,7 +20,8 @@ namespace Metr0niks.Core
         public bool Sweep, InOp;
         public byte[] Paid = new byte[Ops.Count];   // by op id - 1: bit n set when route step n has paid in full
         public uint CrateOps;                       // by op bit: this op's crate item has been banked
-        public int OpSeed;
+        public int OpSeed;                          // Ops.SeedFor(SeedBase, Op) while in an op
+        public int SeedBase;                        // drawn once, at the first op ever started, and kept for good (0: not drawn yet)
         public int SalvagePending;
 
         public static OpProgress Fresh() => new OpProgress { Unlocked = Ops.Bit(Ops.FirstLight) };
@@ -68,7 +69,9 @@ namespace Metr0niks.Core
         {
             if ((Done & ~Ops.AllBits) != 0 || (Unlocked & ~Ops.AllBits) != 0 || (CrateOps & ~Ops.AllBits) != 0) return "an op past op " + Ops.Count + " is marked";
             if (!IsUnlocked(Ops.FirstLight)) return "op 1 is not unlocked";
+            if ((Done & ~Ops.UnlockedBy(Done)) != 0) return "an op is done before the ops it needs";
             if (Unlocked != Ops.UnlockedBy(Done)) return "the unlocked ops do not follow from the ops done";
+            if (SeedBase < 0 || SeedBase > CampaignSave.MaxSeed) return "op seed base out of range";
             if (Paid == null || Paid.Length != Ops.Count) return "paid steps missing";
             for (int id = 1; id <= Ops.Count; id++) if ((Paid[id - 1] >> Ops.Get(id).Route.Length) != 0) return $"op {id} has a paid step past its route";
             int cap = ArmorCap(rules);
@@ -86,7 +89,8 @@ namespace Metr0niks.Core
             if (Step < 0 || Step >= def.Route.Length) return $"step {Step} is past op {Op}'s route";
             if (Checkpoint < 0 || Checkpoint > Step) return $"checkpoint {Checkpoint} is out of range";
             if (Checkpoint > 0 && !Ops.IsRestStop(def.Route[Checkpoint])) return $"checkpoint {Checkpoint} is not a rest stop";
-            if (OpSeed <= 0 || OpSeed > CampaignSave.MaxSeed) return "op seed out of range";
+            if (SeedBase <= 0 || OpSeed != Ops.SeedFor(SeedBase, Op)) return "op seed does not match the op";
+            if (!Sweep) for (int i = 0; i < Step; i++) if (Ops.IsRaid(def.Route[i]) && !StepPaid(Op, i)) return $"op {Op} is past raid step {i}, which never paid";
             if (SalvagePending != 0 && !SalvageRules.IsItem(SalvagePending)) return $"pending salvage {SalvagePending} is not an item";
             return null;
         }

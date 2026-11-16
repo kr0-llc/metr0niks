@@ -81,17 +81,29 @@ namespace Metr0niks.Core.Tests
 
         [Test] public void StartOp_OnTheOpInProgress_ResumesItNeverRestarts_AndKeepsTheOpSeed()
         {
-            var c = WithTaken(1); Assert.IsNull(c.StartOp(2, 4321)); Assert.AreEqual(4321, c.Progress.OpSeed);
+            var c = WithTaken(1); Assert.IsNull(c.StartOp(2, 4321));
+            int seed = c.Progress.OpSeed; Assert.AreEqual(Ops.SeedFor(c.Progress.SeedBase, 2), seed);
             Extract(c, 0, 40); c.LeaveRestStop(); Extract(c, 0, 30);   // at the second Safehouse
             Assert.IsNull(c.StartOp(2, 999)); Assert.AreEqual(3, c.Progress.Step); Assert.AreEqual(3, c.Progress.Checkpoint);
-            Assert.AreEqual(4321, c.Progress.OpSeed, "quit and relaunch never rerolls the op");
+            Assert.AreEqual(seed, c.Progress.OpSeed, "quit and relaunch never rerolls the op");
+            Assert.IsNull(c.LeaveOp()); Assert.IsNull(c.StartOp(2, 5555)); Assert.AreEqual(seed, c.Progress.OpSeed, "nor does leaving and starting again");
             Assert.AreEqual(System.Math.Max(Floor, 30), c.ArmorNow(), "no free garage refill inside an op");
+        }
+
+        [Test] public void EachOpHasItsOwnSeed_FromTheSavesSeedBase()
+        {
+            var c = Fresh(); Assert.IsNull(c.StartOp(1, 1234)); Assert.AreEqual(1234, c.Progress.SeedBase);
+            Assert.AreEqual(Ops.SeedFor(1234, 1), c.Progress.OpSeed); Extract(c, 0, Full);
+            Assert.AreEqual(1234, c.Progress.SeedBase, "the base outlives the op"); Assert.IsNull(c.StartOp(2, 77));
+            Assert.AreEqual(1234, c.Progress.SeedBase); Assert.AreEqual(Ops.SeedFor(1234, 2), c.Progress.OpSeed);
+            Assert.AreNotEqual(Ops.SeedFor(1234, 1), Ops.SeedFor(1234, 2));
         }
 
         [Test] public void LeaveOp_IsRefusedMidRaid_AndKeepsThePaidSteps()
         {
             var c = WithTaken(1); c.StartOp(2); c.BeginRaid();
             Assert.IsNotNull(c.LeaveOp()); Assert.IsTrue(c.Progress.InOp); Assert.IsTrue(c.Save.InRaid);
+            Assert.AreEqual("in a raid", c.StartOp(2), "no resume mid-raid"); Assert.AreEqual(0, c.Progress.Step);
             Extract(c, 50, Full); c.LeaveRestStop();
             Assert.IsNull(c.LeaveOp()); Assert.IsFalse(c.Progress.InOp); Assert.IsTrue(c.Progress.StepPaid(2, 0));
             int bank = c.Save.Bank;
@@ -275,16 +287,28 @@ namespace Metr0niks.Core.Tests
             Assert.IsFalse(c.Owns("rail"), "a Sweep pays no crate item"); Assert.IsFalse(c.Progress.InOp);
         }
 
-        [Test] public void OneCratePerOp_KeptPerOp_AndTheClimbsFlagDoesNotBlockAnOp()
+        [Test] public void TheOpsCrate_IsOnItsUplinkRaidOnly_KeptPerOp_AndApartFromTheClimbsFlag()
         {
             var c = WithTaken(1); c.Save.CrateTaken = true; int bank = c.Save.Bank;
             Assert.IsNull(c.StartOp(2));
-            Assert.AreNotEqual(0UL, c.ToLoadout().CratePool, "the climb's crate mark does not reach ops");
+            Assert.AreEqual(0UL, c.ToLoadout().CratePool, "the Convoy carries no crate");
             Assert.IsNull(Extract(c, 33, Full, SalvageRules.PartItem("rail"))); Assert.AreEqual(bank + 33, c.Save.Bank);
-            Assert.IsTrue(c.Owns("rail")); Assert.IsTrue(c.Progress.CrateBanked(2));
-            c.LeaveRestStop();
-            Assert.AreEqual(0UL, c.ToLoadout().CratePool, "this op's crate is banked");
-            Assert.IsNull(Extract(c, 0, Full, SalvageRules.PartItem("nanite"))); Assert.IsFalse(c.Owns("nanite"));
+            Assert.IsFalse(c.Owns("rail"), "a crate item from a Convoy is stripped");
+            c.LeaveRestStop(); Assert.AreEqual(StepKind.Strike, c.CurrentStep); Assert.AreEqual(0UL, c.ToLoadout().CratePool);
+            Assert.IsNull(Extract(c, 0, Full, SalvageRules.PartItem("rail"))); Assert.IsFalse(c.Owns("rail"), "nor from a Strike");
+            c.LeaveRestStop(); Assert.AreEqual(StepKind.Uplink, c.CurrentStep);
+            Assert.AreNotEqual(0UL, c.ToLoadout().CratePool, "the uplink raid carries the op's crate; the climb's mark does not reach ops");
+            Assert.IsNull(Extract(c, 0, Full, SalvageRules.PartItem("rail")));
+            Assert.IsTrue(c.Owns("rail")); Assert.IsTrue(c.Progress.CrateBanked(2)); Assert.IsTrue(c.Progress.IsDone(2));
+        }
+
+        [Test] public void AnOpsCrate_LeavesTheClimbsCrateMarkAlone()
+        {
+            var c = WithTaken(1); Assert.IsFalse(c.Save.CrateTaken);
+            Assert.IsNull(c.StartOp(2));
+            for (int i = 0; i < 4; i++) { if (c.AtRestStop) c.LeaveRestStop(); else Extract(c, 0, Full); }
+            Assert.IsNull(Extract(c, 0, Full, SalvageRules.PartItem("rail")));
+            Assert.IsTrue(c.Owns("rail")); Assert.IsFalse(c.Save.CrateTaken);
         }
 
         // ---- the save and the code
@@ -300,7 +324,8 @@ namespace Metr0niks.Core.Tests
             q.Checkpoint = 1; Assert.IsNotNull(c.Save.Validate(P), "checkpoint past the step"); q.Checkpoint = 0;
             q.Op = 4; Assert.IsNotNull(c.Save.Validate(P), "op 4 not unlocked"); q.Op = 2;
             q.Sweep = true; Assert.IsNotNull(c.Save.Validate(P), "a Sweep of an op not taken"); q.Sweep = false;
-            q.OpSeed = 0; Assert.IsNotNull(c.Save.Validate(P), "an op without a seed"); q.OpSeed = 5;
+            int seed = q.OpSeed;
+            q.OpSeed = 0; Assert.IsNotNull(c.Save.Validate(P), "an op without a seed"); q.OpSeed = seed + 1; Assert.IsNotNull(c.Save.Validate(P), "a seed that is not the op's"); q.OpSeed = seed;
             q.SalvagePending = 9999; Assert.IsNotNull(c.Save.Validate(P), "pending salvage not an item"); q.SalvagePending = 0;
             Assert.IsNull(c.Save.Validate(P));
             q.Unlocked |= 1u << 6; Assert.IsNotNull(c.Save.Validate(P), "a bit past op 6"); q.Unlocked &= Ops.AllBits;
@@ -308,19 +333,21 @@ namespace Metr0niks.Core.Tests
             q.Unlocked &= ~Ops.Bit(3); Assert.IsNotNull(c.Save.Validate(P), "op 3 follows from op 1 done"); q.Unlocked |= Ops.Bit(3);
             q.Done |= Ops.Bit(2); q.Unlocked = Ops.UnlockedBy(q.Done); Assert.IsNotNull(c.Save.Validate(P), "op 2 is done but runs as a first run"); q.Done &= ~Ops.Bit(2); q.Unlocked = Ops.UnlockedBy(q.Done);
             q.Paid[0] = 0x80; Assert.IsNotNull(c.Save.Validate(P), "a paid step past op 1's route"); q.Paid[0] = 1;
+            q.Done = Ops.Bit(1) | Ops.Bit(4); q.Unlocked = Ops.UnlockedBy(q.Done); Assert.IsNotNull(c.Save.Validate(P), "op 4 done before ops 2 and 3"); q.Done = Ops.Bit(1); q.Unlocked = Ops.UnlockedBy(q.Done);
+            q.Step = 4; Assert.IsNotNull(c.Save.Validate(P), "a first run past raid steps that never paid"); q.Step = 0;
             Assert.IsNull(c.Save.Validate(P));
             c.LeaveOp(); q.Step = 1; Assert.IsNotNull(c.Save.Validate(P), "a step outside an op"); q.Step = 0;
-            c.Save.Ops = null; Assert.IsNotNull(c.Save.Validate(P));
+            c.Save.OpState = null; Assert.IsNotNull(c.Save.Validate(P));
         }
 
         [Test] public void TheSave_RoundTripsThroughJsonUtility_MidOp()
         {
-            var c = WithTaken(1); c.StartOp(2, 777); Extract(c, 12, 41, SalvageRules.PartItem("rail")); c.Progress.SalvagePending = SalvageRules.SupplyItem;
+            var c = WithTaken(1); c.StartOp(2, 777); Extract(c, 12, 41); c.Progress.CrateOps = Ops.Bit(1); c.Progress.SalvagePending = SalvageRules.SupplyItem;
             var json = UnityEngine.JsonUtility.ToJson(c.Save);
-            StringAssert.Contains("\"Version\":4", json); StringAssert.Contains("\"Ops\":", json);
+            StringAssert.Contains("\"Version\":4", json); StringAssert.Contains("\"OpState\":", json);
             var back = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); back.Migrate();
             Assert.IsNull(back.Validate(P));
-            AssertSame(c.Progress, back.Ops);
+            AssertSame(c.Progress, back.OpState);
         }
 
         static void AssertSame(OpProgress q, OpProgress p)
@@ -331,23 +358,23 @@ namespace Metr0niks.Core.Tests
             CollectionAssert.AreEqual(q.Paid, p.Paid);
         }
 
-        static string WithoutOps(string json) => System.Text.RegularExpressions.Regex.Replace(json, ",?\"Ops\":\\{[^}]*\\}", "");
+        static string WithoutOps(string json) => System.Text.RegularExpressions.Regex.Replace(json, ",?\"OpState\":\\{[^}]*\\}", "");
 
         [Test] public void AVersion3File_Loads_WithOp1Unlocked_AndDoneWhenThePilotHasExtracted()
         {
             var s = CampaignSave.NewCampaign(7);
             var json = WithoutOps(UnityEngine.JsonUtility.ToJson(s)).Replace("\"Version\":4", "\"Version\":3");
-            StringAssert.DoesNotContain("\"Ops\"", json);
+            StringAssert.DoesNotContain("\"OpState\"", json);
             var old = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); Assert.AreEqual(3, old.Version); old.Migrate();
             Assert.AreEqual(CampaignSave.CurrentVersion, old.Version); Assert.IsNull(old.Validate(P));
-            Assert.AreEqual(Bits(1), old.Ops.Unlocked); Assert.AreEqual(0u, old.Ops.Done);
+            Assert.AreEqual(Bits(1), old.OpState.Unlocked); Assert.AreEqual(0u, old.OpState.Done);
 
             s.Records.Extracts = 3; s.Level = 2; s.Highest = 2;
             json = WithoutOps(UnityEngine.JsonUtility.ToJson(s)).Replace("\"Version\":4", "\"Version\":3");
             old = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); old.Migrate();
             Assert.IsNull(old.Validate(P));
-            Assert.AreEqual(Bits(1), old.Ops.Done, "a pilot with an extract is not sent back through First Light"); Assert.AreEqual(Bits(1, 2, 3), old.Ops.Unlocked);
-            Assert.IsFalse(old.Ops.InOp);
+            Assert.AreEqual(Bits(1), old.OpState.Done, "a pilot with an extract is not sent back through First Light"); Assert.AreEqual(Bits(1, 2, 3), old.OpState.Unlocked);
+            Assert.IsFalse(old.OpState.InOp);
         }
 
         [Test] public void AVersion3FileThatStillHoldsAnOpsBlock_IsMigratedFromItsRecords()
@@ -355,7 +382,7 @@ namespace Metr0niks.Core.Tests
             var c = WithTaken(1, 2); c.Save.Records.Extracts = 0;
             var json = UnityEngine.JsonUtility.ToJson(c.Save).Replace("\"Version\":4", "\"Version\":3");
             var old = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); old.Migrate();
-            Assert.AreEqual(Bits(1), old.Ops.Unlocked, "a version 3 file never carried ops: they come from the records");
+            Assert.AreEqual(Bits(1), old.OpState.Unlocked, "a version 3 file never carried ops: they come from the records");
         }
 
         static string Code(List<byte> body)
@@ -372,11 +399,11 @@ namespace Metr0niks.Core.Tests
 
         [Test] public void AVersion5Code_RoundTripsTheOpBlock()
         {
-            var c = WithTaken(1); c.StartOp(2, 777); Extract(c, 12, 41, SalvageRules.PartItem("rail")); c.LeaveRestStop(); c.Progress.SalvagePending = SalvageRules.SupplyItem;
+            var c = WithTaken(1); c.StartOp(2, 777); Extract(c, 12, 41); c.Progress.CrateOps = Ops.Bit(1); c.LeaveRestStop(); c.Progress.SalvagePending = SalvageRules.SupplyItem;
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var b));
-            AssertSame(c.Progress, b.Ops);
+            AssertSame(c.Progress, b.OpState);
             var s = WithTaken(1); s.StartOp(1);
-            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(s.Save), P, out b)); Assert.IsTrue(b.Ops.Sweep && b.Ops.InOp);
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(s.Save), P, out b)); Assert.IsTrue(b.OpState.Sweep && b.OpState.InOp);
         }
 
         [Test] public void AVersion4Code_StillLoads_WithOp1Unlocked_AndDoneWhenThePilotHasExtracted()
@@ -384,11 +411,11 @@ namespace Metr0niks.Core.Tests
             var s = CampaignSave.NewCampaign(7);
             var body = Body(CampaignCode.Encode(s)); body.RemoveRange(body.Count - CampaignCode.OpBlockBytes, CampaignCode.OpBlockBytes); body[0] = 4;
             Assert.IsNull(CampaignCode.Decode(Code(body), P, out var b));
-            Assert.AreEqual(Bits(1), b.Ops.Unlocked); Assert.AreEqual(0u, b.Ops.Done);
+            Assert.AreEqual(Bits(1), b.OpState.Unlocked); Assert.AreEqual(0u, b.OpState.Done);
             s.Records.Extracts = 2;
             body = Body(CampaignCode.Encode(s)); body.RemoveRange(body.Count - CampaignCode.OpBlockBytes, CampaignCode.OpBlockBytes); body[0] = 4;
             Assert.IsNull(CampaignCode.Decode(Code(body), P, out b));
-            Assert.AreEqual(Bits(1), b.Ops.Done); Assert.AreEqual(Bits(1, 2, 3), b.Ops.Unlocked);
+            Assert.AreEqual(Bits(1), b.OpState.Done); Assert.AreEqual(Bits(1, 2, 3), b.OpState.Unlocked);
         }
 
         [Test] public void ACodeWithABadOpBlock_IsRefused()

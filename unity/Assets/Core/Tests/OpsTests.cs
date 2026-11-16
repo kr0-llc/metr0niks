@@ -61,6 +61,25 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(0u, Ops.Bit(0)); Assert.AreEqual(0u, Ops.Bit(7)); Assert.AreEqual(63u, Ops.AllBits);
         }
 
+        // The RulesProfile Campaign block's defaults, pinned to the Foundry Belt build plan section 13 (TDD-D41): changing one is
+        // one line there plus one line here. MinStartArmorFrac is exploit-hunter EX-5; SalvageAlertUp is campaign spec section 5.
+        [Test] public void Defaults_MatchThePlan()
+        {
+            var d = RulesProfile.Default;
+            Assert.AreEqual(4, d.RepairPerScrap); Assert.AreEqual(0.60f, d.SweepPay); Assert.IsTrue(d.CratePerOp); Assert.AreEqual(5, d.MaxAlert);
+            Assert.AreEqual(40, d.ConvoyDelivery); Assert.AreEqual(25, d.ChargePay); Assert.AreEqual(15, d.QuietPay);
+            Assert.AreEqual(0.25f, d.MinStartArmorFrac); Assert.AreEqual(1, d.SalvageAlertUp);
+        }
+
+        [Test] public void AnOpsSeed_IsFixedByTheBaseAndTheOp_AndInRange()
+        {
+            for (int id = 1; id <= Ops.Count; id++)
+            {
+                int s = Ops.SeedFor(4242, id);
+                Assert.AreEqual(s, Ops.SeedFor(4242, id)); Assert.That(s, Is.InRange(1, CampaignSave.MaxSeed));
+            }
+        }
+
         [Test] public void RestStops_AreSafehouseBazaarAndSalvage_TheRestAreRaids()
         {
             Assert.IsTrue(Ops.IsRestStop(StepKind.Safehouse)); Assert.IsTrue(Ops.IsRestStop(StepKind.Bazaar)); Assert.IsTrue(Ops.IsRestStop(StepKind.Salvage));

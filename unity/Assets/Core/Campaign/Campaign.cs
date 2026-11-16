@@ -37,8 +37,11 @@ namespace Metr0niks.Core
             if (Loadout.HandValid(Save.Hand)) l.Hand = (byte[])Save.Hand.Clone();
             for (int id = 0; id < l.NetMk.Length && Save.NetMk != null && id < Save.NetMk.Length; id++) l.NetMk[id] = (byte)Math.Max(1, Math.Min(3, (int)Save.NetMk[id]));
             foreach (var o in Save.Owned) { l.Wear[o.Id] = o.Wear; l.Mk[o.Id] = o.Mk; }
-            // One crate item per climb (GDD-D92) or per op: inside an op, none on a Sweep, a replayed step or an op whose crate was banked (EX-4)
-            bool none = Save.Ops != null && Save.Ops.InOp ? !Rules.CratePerOp || !StepPaysFull() || Save.Ops.CrateBanked(Save.Ops.Op) : Save.CrateTaken;
+            // One crate item per climb (GDD-D92) or per op: inside an op, none on a Sweep, a replayed step or an op whose crate was banked (EX-4),
+            // and only on the op's uplink raid (campaign spec section 5, review M1)
+            bool none = Save.OpState != null && Save.OpState.InOp
+                ? !Rules.CratePerOp || CurrentStep != StepKind.Uplink || !StepPaysFull() || Save.OpState.CrateBanked(Save.OpState.Op)
+                : Save.CrateTaken;
             l.CratePool = none ? 0UL : SalvageRules.Pool(Save);
             return l;
         }
@@ -183,7 +186,7 @@ namespace Metr0niks.Core
         public bool ResolveInterrupted()
         {
             if (!Save.InRaid) return false;
-            if (Save.Ops != null && Save.Ops.InOp) LoseRaid(); else Lose();   // slice 6a: a guest left in another pilot's op passes ownStep false
+            if (Save.OpState != null && Save.OpState.InOp) LoseRaid(); else Lose();   // slice 6a: a guest left in another pilot's op passes ownStep false
             return true;
         }
 
@@ -192,7 +195,11 @@ namespace Metr0niks.Core
         void BankExtract(RaidResult res)
         {
             Save.Bank = Math.Min(Rules.MaxBank, Save.Bank + res.Scrap);
-            if (res.CrateItem != 0) { SalvageRules.Apply(Save, res.CrateItem); Save.CrateTaken = true; }   // the salvage crate's item: owned free (a death never reaches here); no more crates this climb or op
+            if (res.CrateItem != 0)   // the salvage crate's item: owned free (a death never reaches here)
+            {
+                SalvageRules.Apply(Save, res.CrateItem);
+                if (Save.OpState == null || !Save.OpState.InOp) Save.CrateTaken = true;   // no more crates this climb; an op keeps its own mark (CrateOps, review L5)
+            }
             float wear = Rules.WearShare * res.Taken / Math.Max(1f, res.MaxArmor);
             foreach (var id in Save.Fitted)
             {
@@ -208,10 +215,10 @@ namespace Metr0niks.Core
         // ---- the ops (GDD-D123/D124, campaign spec sections 4 and 5, TDD-D40, exploit-hunter 2026-11-16 EX-1 to EX-9). The climb's
         // Advance and Lose stay for the old path until slice 6a moves the game onto ops.
 
-        public OpProgress Progress => Save.Ops;
-        public OpDef CurrentOp => Save.Ops != null && Save.Ops.InOp ? Ops.Get(Save.Ops.Op) : null;
+        public OpProgress Progress => Save.OpState;
+        public OpDef CurrentOp => Save.OpState != null && Save.OpState.InOp ? Ops.Get(Save.OpState.Op) : null;
         // The step to play next, or null outside an op.
-        public StepKind? CurrentStep { get { var op = CurrentOp; return op == null ? (StepKind?)null : op.Route[Save.Ops.Step]; } }
+        public StepKind? CurrentStep { get { var op = CurrentOp; return op == null ? (StepKind?)null : op.Route[Save.OpState.Step]; } }
         public bool AtRestStop { get { var k = CurrentStep; return k.HasValue && Ops.IsRestStop(k.Value); } }
 
         // The alert the next raid of the op runs at (1..MaxAlert): the op's own, SalvageAlertUp higher right after a Salvage yard. 0 outside an op.
@@ -221,7 +228,7 @@ namespace Metr0niks.Core
             {
                 var op = CurrentOp; if (op == null) return 0;
                 int a = op.Alert;
-                int s = Save.Ops.Step;
+                int s = Save.OpState.Step;
                 if (s > 0 && op.Route[s - 1] == StepKind.Salvage) a += Rules.SalvageAlertUp;
                 return Math.Max(1, Math.Min(Rules.MaxAlert, a));
             }
@@ -233,24 +240,25 @@ namespace Metr0niks.Core
         public int MinStartArmor() => Math.Min(MaxArmorNow(), (int)Math.Ceiling(MaxArmorNow() * Math.Max(0f, Rules.MinStartArmorFrac)));
         // The armour the next raid starts with: carried inside an op (clamped to the max after a refit, never under the floor),
         // full outside one (the garage repairs for free only between ops).
-        public int ArmorNow() => Save.Ops != null && Save.Ops.InOp ? Math.Max(MinStartArmor(), Math.Min(Save.Ops.CarriedArmor, MaxArmorNow())) : MaxArmorNow();
+        public int ArmorNow() => Save.OpState != null && Save.OpState.InOp ? Math.Max(MinStartArmor(), Math.Min(Save.OpState.CarriedArmor, MaxArmorNow())) : MaxArmorNow();
 
         // Keeps the stored armour inside the fitted mech's max after a refit (Validate checks it).
         void ClampCarried()
         {
-            var p = Save.Ops; if (p == null || !p.InOp) return;
+            var p = Save.OpState; if (p == null || !p.InOp) return;
             int max = MaxArmorNow();
             p.CarriedArmor = Math.Min(p.CarriedArmor, max); p.CheckpointArmor = Math.Min(p.CheckpointArmor, max);
         }
 
         // Starts op id at full armour, or resumes it at its last rest stop with the armour it had there when it is the op in
         // progress: never a restart (EX-2). A taken op runs as a Sweep, decided by this pilot's own Done bit, never by the caller.
-        // The seed (SeedCode range; anything else falls back to the save's raid seed) is drawn once here and kept across
-        // checkpoints and quits (EX-8). Starting a different op while one is in progress is refused: LeaveOp first.
+        // The seed (SeedCode range; anything else falls back to the save's raid seed) becomes the save's seed base the first time
+        // any op starts; each op's seed is then Ops.SeedFor(base, id), so no quit, leave or restart rerolls it (EX-8, review L6). Starting a different op while one is in progress is refused: LeaveOp first.
         // Returns null or why not.
         public string StartOp(int id, int seed = 0)
         {
-            var p = Save.Ops; var op = Ops.Get(id);
+            var p = Save.OpState; var op = Ops.Get(id);
+            if (Save.InRaid) return "in a raid";   // review L3
             if (p == null || op == null) return "no such op";
             if (!p.IsUnlocked(id)) return "locked";
             if (p.InOp)
@@ -261,7 +269,8 @@ namespace Metr0niks.Core
             }
             p.Clear();
             p.InOp = true; p.Op = id; p.Sweep = p.IsDone(id);
-            p.OpSeed = SeedCode.IsValid(seed) ? seed : SeedCode.IsValid(Save.ClimbSeed) ? Save.ClimbSeed : 1;
+            if (p.SeedBase == 0) p.SeedBase = SeedCode.IsValid(seed) ? seed : SeedCode.IsValid(Save.ClimbSeed) ? Save.ClimbSeed : 1;
+            p.OpSeed = Ops.SeedFor(p.SeedBase, id);
             p.CarriedArmor = p.CheckpointArmor = MaxArmorNow();   // an op starts at full armour
             return null;
         }
@@ -271,13 +280,13 @@ namespace Metr0niks.Core
         public string LeaveOp()
         {
             if (Save.InRaid) return "in a raid";
-            if (Save.Ops == null || !Save.Ops.InOp) return "no op in progress";
-            Save.Ops.Clear();
+            if (Save.OpState == null || !Save.OpState.InOp) return "no op in progress";
+            Save.OpState.Clear();
             return null;
         }
 
         // True when this pilot's current step would pay in full: a first run of the op and a step that has not paid before.
-        public bool StepPaysFull() { var p = Save.Ops; return CurrentOp != null && !p.Sweep && !p.StepPaid(p.Op, p.Step); }
+        public bool StepPaysFull() { var p = Save.OpState; return CurrentOp != null && !p.Sweep && !p.StepPaid(p.Op, p.Step); }
 
         // An extract. The result must name this pilot's own op and step and say the pilot was there (EX-3); anything else (a guest
         // in someone else's op, a stale result) only banks the scrap at SweepPay with no crate item and moves nothing, and the
@@ -287,7 +296,7 @@ namespace Metr0niks.Core
         // and unlocks the next ops; reaching a rest stop saves the op there. Null: the route moved.
         public string CompleteRaid(RaidResult res)
         {
-            var p = Save.Ops; var op = CurrentOp;
+            var p = Save.OpState; var op = CurrentOp;
             if (!res.Present) return "not present at the extract: nothing banked";
             bool mine = op != null && res.OpId == op.Id && res.OpStep == p.Step && res.Kind == op.Route[p.Step] && Ops.IsRaid(res.Kind);
             if (!mine)
@@ -298,7 +307,7 @@ namespace Metr0niks.Core
             }
             bool full = StepPaysFull();
             if (!full) res.Scrap = SweepScrap(res.Scrap);
-            if (!full || !Rules.CratePerOp || p.CrateBanked(op.Id)) res.CrateItem = 0;
+            if (!full || !Rules.CratePerOp || p.CrateBanked(op.Id) || op.Route[p.Step] != StepKind.Uplink) res.CrateItem = 0;   // the crate is the uplink raid's only
             BankExtract(res);
             if (full) p.MarkPaid(op.Id, p.Step);
             if (res.CrateItem != 0) p.CrateOps |= Ops.Bit(op.Id);
@@ -319,7 +328,7 @@ namespace Metr0niks.Core
         // Saves the op at the rest stop it stands on: a later death resumes here. Returns null or why not.
         public string ReachRestStop()
         {
-            var p = Save.Ops;
+            var p = Save.OpState;
             if (!AtRestStop) return "not at a rest stop";
             p.Checkpoint = p.Step; p.CheckpointArmor = p.CarriedArmor;
             return null;
@@ -332,8 +341,8 @@ namespace Metr0niks.Core
             var bad = ReachRestStop();
             if (bad != null) return bad;
             ClampCarried();
-            Save.Ops.CheckpointArmor = Save.Ops.CarriedArmor;
-            Save.Ops.Step++;
+            Save.OpState.CheckpointArmor = Save.OpState.CarriedArmor;
+            Save.OpState.Step++;
             return null;
         }
 
@@ -347,7 +356,7 @@ namespace Metr0niks.Core
         // Repairs up to this much armour at a Safehouse (capped at the mech's max) and pays for it. Returns null or why not.
         public string SafehouseRepair(int armour)
         {
-            var p = Save.Ops;
+            var p = Save.OpState;
             if (CurrentStep != StepKind.Safehouse) return "not at a Safehouse";
             ClampCarried();
             int now = Math.Min(p.CarriedArmor, MaxArmorNow());
@@ -367,7 +376,7 @@ namespace Metr0niks.Core
         public void LoseRaid(bool ownStep = true)
         {
             Save.InRaid = false; Save.Records.Deaths++;
-            var p = Save.Ops;
+            var p = Save.OpState;
             if (!ownStep || p == null || !p.InOp) return;
             p.Step = p.Checkpoint; p.CarriedArmor = p.CheckpointArmor;
         }
@@ -383,6 +392,6 @@ namespace Metr0niks.Core
         public float ArmorEnd;                        // the mech's armour at the extract, carried to the op's next raid
         public int OpId, OpStep;                      // the op and route step the raid was started for
         public StepKind Kind;                         // the raid kind it played
-        public bool Present;
+        public bool Present;                          // covers EX-3's AliveAtActivation: in Hardlight a dead mech cannot extract
     }
 }

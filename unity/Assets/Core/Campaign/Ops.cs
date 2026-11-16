@@ -78,6 +78,14 @@ namespace Metr0niks.Core
             return u;
         }
 
+        // The op's seed (EX-8, review L6): fixed by the save's seed base and the op id, so quitting, leaving and starting the op
+        // again never rerolls its layouts or stock. 1..CampaignSave.MaxSeed.
+        public static int SeedFor(int seedBase, int id)
+        {
+            var r = new SplitMix(unchecked(seedBase * 31 + id));
+            return 1 + r.Range(0, CampaignSave.MaxSeed);
+        }
+
         public static bool IsRestStop(StepKind k) => k == StepKind.Safehouse || k == StepKind.Bazaar || k == StepKind.Salvage;
         public static bool IsRaid(StepKind k) => !IsRestStop(k);
     }
