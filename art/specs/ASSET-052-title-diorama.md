@@ -15,7 +15,7 @@ reference_images: [art/levels/megacity/canon/crew-garage-v1.jpg, art/characters/
 canon: []
 tags: [hardlight, ui, title, splash, diorama, garage, ink, parallax, key-art]
 canon_tags: []
-updated: 2026-11-13
+updated: 2026-11-16
 ---
 
 ## Why
@@ -50,4 +50,4 @@ Nothing passes clean ([critic](../../feedback/synthetic/critic/2026-11-13-hardli
 
 ## kr0's marks
 
-None yet.
+2026-11-15 (Review Desk, `feedback/human/2026-11-16-review-desk-marks.md`): **fix**. kr0: "this looks ok for now but try to get the scene to be animated. give other diograma scene to use for the title screen. pull from concept art if required." Answered by round 3, ASSET-068.

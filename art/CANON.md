@@ -84,6 +84,11 @@ Not canon yet. Do not use as reference.
 | ASSET-059 | [Hardlight Netsight map in ink: mockups](specs/ASSET-059-ui-netsight-mockups.md) | review | `faction.crew` |
 | ASSET-061 | [Hardlight raid report: mockups](specs/ASSET-061-ui-report-mockups.md) | review | `faction.crew` |
 | ASSET-062 | [State fleet colour study, three variants](specs/ASSET-062-state-fleet-colour-study.md) | review | `faction.government` |
+| ASSET-064 | [Hardlight in-raid HUD, round 3: five layouts over real raid captures](specs/ASSET-064-ui-hud-r3.md) | review | `faction.crew` `char.dz33` |
+| ASSET-065 | [Hardlight garage view, round 3: five layouts over the build's garage](specs/ASSET-065-ui-garage-r3.md) | review | `faction.crew` `place.chop-shop` `char.dz33` |
+| ASSET-066 | [Hardlight Netsight map, round 3: four improvements on the current map](specs/ASSET-066-ui-netsight-r3.md) | review | `faction.crew` `char.dz33` |
+| ASSET-067 | [Hardlight raid report, round 3: five simple versions with a save code button](specs/ASSET-067-ui-report-r3.md) | review | `faction.crew` |
+| ASSET-068 | [Hardlight title diorama, round 3: three other scenes from canon concept art and motion loops](specs/ASSET-068-title-diorama-scenes-r3.md) | review | `faction.crew` `place.chop-shop` `place.the-city` `frame.breaker` |
 
 ## Retired
 

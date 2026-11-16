@@ -48,4 +48,6 @@ All pass ([critic](../../feedback/synthetic/critic/2026-11-13-hardlight-ui-r2.md
 
 ## kr0's marks
 
+2026-11-15 (Review Desk, `feedback/human/2026-11-16-review-desk-marks.md`): **fix**; kept ASSET-061-r1-a-comic-page.jpg. kr0: "give more versions of this. in multiplayer it should work too.  code should be save code. can just hide it and make it a clickable button. keep this screen simple. " Answered by round 3, ASSET-067.
+
 2026-11-14 (Review Desk, sub-20261114234916-167): no mark; starred r1-a-comic-page. Stays in review until a keep.

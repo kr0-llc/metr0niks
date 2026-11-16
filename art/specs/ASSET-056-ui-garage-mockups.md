@@ -15,7 +15,7 @@ reference_images: []
 canon: []
 tags: [hardlight, ui, mockup, garage, redesign-r2]
 canon_tags: []
-updated: 2026-11-13
+updated: 2026-11-16
 ---
 
 ## Why
@@ -53,4 +53,4 @@ kr0 2026-11-08 (older garage thread): keep it simple, one bay, no multiple workb
 
 ## kr0's marks
 
-None yet.
+2026-11-15 (Review Desk, `feedback/human/2026-11-16-review-desk-marks.md`): **fix**; kept ASSET-056-r1-d-netsight-table.jpg, ASSET-056-r1-a-refined.jpg. kr0: "call them netsight powers not netsight hand. don't need compare screen. give me options for UI of garage view. what is the jobs & code screen." Answered by round 3, ASSET-065.

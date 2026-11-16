@@ -15,7 +15,7 @@ reference_images: []
 canon: []
 tags: [hardlight, ui, mockup, netsight, redesign-r2]
 canon_tags: []
-updated: 2026-11-13
+updated: 2026-11-16
 ---
 
 ## Why
@@ -48,4 +48,4 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 
 ## kr0's marks
 
-None yet.
+2026-11-15 (Review Desk, `feedback/human/2026-11-16-review-desk-marks.md`): **fix**. kr0: "start with what we already have and improve or give new options. these are all not applicable to the current hardlight game." Answered by round 3, ASSET-066.

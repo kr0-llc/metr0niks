@@ -15,7 +15,7 @@ reference_images: []
 canon: []
 tags: [hardlight, ui, mockup, hud, redesign-r2]
 canon_tags: []
-updated: 2026-11-13
+updated: 2026-11-16
 ---
 
 ## Why
@@ -50,4 +50,4 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 
 ## kr0's marks
 
-None yet.
+2026-11-15 (Review Desk, `feedback/human/2026-11-16-review-desk-marks.md`): **fix #hardlight #concept-art**. kr0: "i like being able to see the armor and heat as bars. i like the boss health. i think the bandwidth meter can be with health and armor. i like the ticks for it. i don't like the flat card in the bottom. give more variation. use the real in game view not concept art as a backgroun." Answered by round 3, ASSET-064.
