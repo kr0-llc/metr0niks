@@ -82,13 +82,6 @@ namespace Hardlight.Sim
                 }
         }
 
-        public int ColOf(float x, float z)
-        {
-            int cx = (int)Math.Floor(x / S), cz = (int)Math.Floor(z / S);
-            if (cx < 0 || cz < 0 || cx >= NW || cz >= ND) return -1;
-            return cz * NW + cx;
-        }
-
         // The node under a point: same column (or a neighbour if the column is empty), closest height at or below y + 2.
         public int NodeAt(float x, float y, float z)
         {

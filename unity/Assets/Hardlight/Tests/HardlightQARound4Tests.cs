@@ -5,14 +5,13 @@ using Metr0niks.Core;
 using Hardlight.Sim;
 using NUnit.Framework;
 using UnityEngine;
+using static Hardlight.Tests.RaidFixtures;
 
 namespace Hardlight.Tests
 {
     // Fix round from playtester run 3 (2026-11-03), one rule per test.
     public class HardlightQARound4Tests
     {
-        static Raid Quiet() => new Raid(HlTune.Seed, 1, waves: false);
-
         // UX-1: the Netsight cursor reaches the far corner of the generated district (it was clamped to 190 m on a 400 x 336 m map).
         [Test]
         public void NetsightCursor_ReachesTheFarCorner_OfTheGeneratedDistrict()

@@ -33,6 +33,8 @@ namespace Hardlight.Runtime
         {
             var red = host.RM(Pal.GovRed); var deep = host.RM(Pal.GovRedDeep); var dark = host.RM(Pal.GovDark); var haz = host.RM(RosterLook.Hazard);
             var slit = host.RM(Pal.GovGlow, true); coreMat = host.RM(Pal.GovGlow, true);
+            bool fam = Dressing.LookProfile.Fleet >= 2;                    // the State family (K): the hazard bands are white (bone) on a red shield over a gunmetal body
+            if (fam) haz = host.RM(StatePalette.Bone);
             float h = e.H, r = e.R;
             plate = PInk.Pivot(transform, "shield", new Vector3(0, 0, r + 0.7f));                                       // wielded in front, the body shows round it
             PInk.Box(plate, new Vector3(0, h * 0.5f, 0), new Vector3(r * 1.7f, h * 0.78f, 0.45f), red);                  // the slab
@@ -41,6 +43,7 @@ namespace Hardlight.Runtime
             foreach (float k in new[] { 0.28f, 0.62f })                                                                  // hazard bands across it
                 PInk.Box(plate, new Vector3(0, h * k, 0.3f), new Vector3(r * 1.5f, 0.42f, 0.05f), haz, new Vector3(0, 0, -7));
             PInk.Box(plate, new Vector3(0, h * 0.1f, 0.3f), new Vector3(r * 1.7f, 0.3f, 0.12f), dark);                   // bottom skid
+            if (fam) PInk.Box(plate, new Vector3(-r * 0.55f, h * 0.62f, 0.34f), new Vector3(r * 0.34f, h * 0.12f, 0.04f), host.RM(StatePalette.Bone));   // number plate
             flash = PInk.Box(plate, new Vector3(0, h * 0.5f, 0.34f), new Vector3(r * 1.8f, h * 0.84f, 0.06f), host.RM(Color.white, true)).transform; flash.gameObject.SetActive(false);   // the break flash
             core = PInk.Ball(transform, new Vector3(0, h * 0.55f, -r * 0.95f), Vector3.one * 1.1f, coreMat).transform;   // the exposed power core on the open back
             PInk.Box(transform, new Vector3(0, h * 0.55f, -r * 0.8f), new Vector3(r * 1.1f, h * 0.35f, 0.5f), dark);     // the open back's machinery

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Hardlight.Sim;
 using Metr0niks.Core;
 using NUnit.Framework;
+using static Hardlight.Tests.RaidFixtures;
 
 namespace Hardlight.Tests
 {
@@ -12,12 +13,6 @@ namespace Hardlight.Tests
     public class HardlightBlackoutTests
     {
         static Raid Quiet(int players = 1) { var r = new Raid(HlTune.Seed, players, waves: false); r.Dev.God = true; return r; }
-
-        static PilotInput Idle(Mech m, byte b = 0)
-        {
-            Raid.Forward(m.Aim, out float fx, out float fz);
-            return PilotInput.Make(0, 0, m.X + fx * 40, m.Y + HlTune.EyeHeight, m.Z + fz * 40, b);
-        }
 
         static void Steps(Raid r, int ticks) { for (int i = 0; i < ticks; i++) r.Step(new[] { Idle(r.Mechs[0]) }); }
         static void Seconds(Raid r, float s) => Steps(r, (int)Math.Round(s * FixedClock.Hz));

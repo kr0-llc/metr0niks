@@ -1,0 +1,369 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="55" result="Passed" total="55" passed="55" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-16 03:45:06Z" end-time="2026-11-16 03:45:23Z" duration="17.810018">
+  <test-suite type="TestSuite" id="1000" name="unity" fullname="unity" runstate="Runnable" testcasecount="2736" result="Passed" start-time="2026-11-16 03:45:06Z" end-time="2026-11-16 03:45:23Z" duration="17.810018" total="55" passed="55" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="3096" name="Hardlight.Tests.dll" fullname="/home/kr0/Developer/Metr0niks/.claude/worktrees/compassionate-yonath-c80fcd/unity/Library/ScriptAssemblies/Hardlight.Tests.dll" runstate="Runnable" testcasecount="1318" result="Passed" start-time="2026-11-16 03:45:06Z" end-time="2026-11-16 03:45:23Z" duration="17.666748" total="55" passed="55" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="2660971" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="3097" name="Hardlight" fullname="Hardlight" runstate="Runnable" testcasecount="1318" result="Passed" start-time="2026-11-16 03:45:06Z" end-time="2026-11-16 03:45:23Z" duration="17.632595" total="55" passed="55" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="3098" name="Tests" fullname="Hardlight.Tests" runstate="Runnable" testcasecount="1318" result="Passed" start-time="2026-11-16 03:45:06Z" end-time="2026-11-16 03:45:23Z" duration="17.615809" total="55" passed="55" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1740" name="HardlightCameraViewTests" fullname="Hardlight.Tests.HardlightCameraViewTests" classname="Hardlight.Tests.HardlightCameraViewTests" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-11-16 03:45:06Z" end-time="2026-11-16 03:45:08Z" duration="2.177346" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1741" name="Chase_IsTodaysCamera" fullname="Hardlight.Tests.HardlightCameraViewTests.Chase_IsTodaysCamera" methodname="Chase_IsTodaysCamera" classname="Hardlight.Tests.HardlightCameraViewTests" runstate="Runnable" seed="1228289031" result="Passed" start-time="2026-11-16 03:45:06Z" end-time="2026-11-16 03:45:06Z" duration="0.018173" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1742" name="FarChase_IsThirtyPercentFartherAndFourMetresHigher" fullname="Hardlight.Tests.HardlightCameraViewTests.FarChase_IsThirtyPercentFartherAndFourMetresHigher" methodname="FarChase_IsThirtyPercentFartherAndFourMetresHigher" classname="Hardlight.Tests.HardlightCameraViewTests" runstate="Runnable" seed="583789850" result="Passed" start-time="2026-11-16 03:45:06Z" end-time="2026-11-16 03:45:06Z" duration="0.001122" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1750" name="InTheOpen_PitchedDown_TheAimHitsTheFloorAhead" fullname="Hardlight.Tests.HardlightCameraViewTests.InTheOpen_PitchedDown_TheAimHitsTheFloorAhead" methodname="InTheOpen_PitchedDown_TheAimHitsTheFloorAhead" classname="Hardlight.Tests.HardlightCameraViewTests" runstate="Runnable" seed="709756294" result="Passed" start-time="2026-11-16 03:45:06Z" end-time="2026-11-16 03:45:06Z" duration="0.507303" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1751" name="InTheOpen_PitchedUp_TheLensStaysAboveTheFloor_AndTheAimRises" fullname="Hardlight.Tests.HardlightCameraViewTests.InTheOpen_PitchedUp_TheLensStaysAboveTheFloor_AndTheAimRises" methodname="InTheOpen_PitchedUp_TheLensStaysAboveTheFloor_AndTheAimRises" classname="Hardlight.Tests.HardlightCameraViewTests" runstate="Runnable" seed="579549551" result="Passed" start-time="2026-11-16 03:45:06Z" end-time="2026-11-16 03:45:07Z" duration="0.425929" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1743" name="Shoulder_IsCloserAndOffsetFurtherRight" fullname="Hardlight.Tests.HardlightCameraViewTests.Shoulder_IsCloserAndOffsetFurtherRight" methodname="Shoulder_IsCloserAndOffsetFurtherRight" classname="Hardlight.Tests.HardlightCameraViewTests" runstate="Runnable" seed="1834639350" result="Passed" start-time="2026-11-16 03:45:07Z" end-time="2026-11-16 03:45:07Z" duration="0.000388" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1746" name="TheHandCard_ShowsKeyNameCostAndReady" fullname="Hardlight.Tests.HardlightCameraViewTests.TheHandCard_ShowsKeyNameCostAndReady" methodname="TheHandCard_ShowsKeyNameCostAndReady" classname="Hardlight.Tests.HardlightCameraViewTests" runstate="Runnable" seed="1630024230" result="Passed" start-time="2026-11-16 03:45:07Z" end-time="2026-11-16 03:45:07Z" duration="0.006129" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1745" name="TheSetting_IsSavedAsHlCamera_AndClamped" fullname="Hardlight.Tests.HardlightCameraViewTests.TheSetting_IsSavedAsHlCamera_AndClamped" methodname="TheSetting_IsSavedAsHlCamera_AndClamped" classname="Hardlight.Tests.HardlightCameraViewTests" runstate="Runnable" seed="795585709" result="Passed" start-time="2026-11-16 03:45:07Z" end-time="2026-11-16 03:45:07Z" duration="0.001374" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1744" name="TopDown_LooksDownAndSitsOnTheMech" fullname="Hardlight.Tests.HardlightCameraViewTests.TopDown_LooksDownAndSitsOnTheMech" methodname="TopDown_LooksDownAndSitsOnTheMech" classname="Hardlight.Tests.HardlightCameraViewTests" runstate="Runnable" seed="1810248029" result="Passed" start-time="2026-11-16 03:45:07Z" end-time="2026-11-16 03:45:07Z" duration="0.000323" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1747" name="UnderADeck_ThePitchReachesTheFloorAndTheUnderside" fullname="Hardlight.Tests.HardlightCameraViewTests.UnderADeck_ThePitchReachesTheFloorAndTheUnderside" methodname="UnderADeck_ThePitchReachesTheFloorAndTheUnderside" classname="Hardlight.Tests.HardlightCameraViewTests" runstate="Runnable" seed="1263855766" result="Passed" start-time="2026-11-16 03:45:07Z" end-time="2026-11-16 03:45:07Z" duration="0.000263" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1748" name="UnderTheDeck_PitchedDown_TheAimHitsTheFloorInFrontOfTheMech" fullname="Hardlight.Tests.HardlightCameraViewTests.UnderTheDeck_PitchedDown_TheAimHitsTheFloorInFrontOfTheMech" methodname="UnderTheDeck_PitchedDown_TheAimHitsTheFloorInFrontOfTheMech" classname="Hardlight.Tests.HardlightCameraViewTests" runstate="Runnable" seed="2074061735" result="Passed" start-time="2026-11-16 03:45:07Z" end-time="2026-11-16 03:45:07Z" duration="0.401478" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1749" name="UnderTheDeck_PitchedUp_TheAimRisesAboveEyeHeightOrMeetsTheUnderside" fullname="Hardlight.Tests.HardlightCameraViewTests.UnderTheDeck_PitchedUp_TheAimRisesAboveEyeHeightOrMeetsTheUnderside" methodname="UnderTheDeck_PitchedUp_TheAimRisesAboveEyeHeightOrMeetsTheUnderside" classname="Hardlight.Tests.HardlightCameraViewTests" runstate="Runnable" seed="444696216" result="Passed" start-time="2026-11-16 03:45:07Z" end-time="2026-11-16 03:45:08Z" duration="0.418692" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1752" name="WalkingUnderADeck_WritesTheDeckClampIntoThePitch_SoTheMouseHasNoDeadZone" fullname="Hardlight.Tests.HardlightCameraViewTests.WalkingUnderADeck_WritesTheDeckClampIntoThePitch_SoTheMouseHasNoDeadZone" methodname="WalkingUnderADeck_WritesTheDeckClampIntoThePitch_SoTheMouseHasNoDeadZone" classname="Hardlight.Tests.HardlightCameraViewTests" runstate="Runnable" seed="1338746739" result="Passed" start-time="2026-11-16 03:45:08Z" end-time="2026-11-16 03:45:08Z" duration="0.376869" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="2135" name="HardlightFlagTests" fullname="Hardlight.Tests.HardlightFlagTests" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" testcasecount="21" result="Passed" start-time="2026-11-16 03:45:08Z" end-time="2026-11-16 03:45:19Z" duration="10.526390" total="21" passed="21" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="2155" name="ACrosshairFlag_LandsAtThePressPoint_NotTheLaterAim" fullname="Hardlight.Tests.HardlightFlagTests.ACrosshairFlag_LandsAtThePressPoint_NotTheLaterAim" methodname="ACrosshairFlag_LandsAtThePressPoint_NotTheLaterAim" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" seed="529602644" result="Passed" start-time="2026-11-16 03:45:08Z" end-time="2026-11-16 03:45:09Z" duration="0.427102" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2156" name="ADeadPilotsMiddleClick_IsNeverPending" fullname="Hardlight.Tests.HardlightFlagTests.ADeadPilotsMiddleClick_IsNeverPending" methodname="ADeadPilotsMiddleClick_IsNeverPending" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" seed="1035928554" result="Passed" start-time="2026-11-16 03:45:09Z" end-time="2026-11-16 03:45:09Z" duration="0.408661" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2136" name="Bytes_RoundTripThroughTheWire" fullname="Hardlight.Tests.HardlightFlagTests.Bytes_RoundTripThroughTheWire" methodname="Bytes_RoundTripThroughTheWire" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" seed="2003274757" result="Passed" start-time="2026-11-16 03:45:09Z" end-time="2026-11-16 03:45:09Z" duration="0.003004" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2152" name="DelayDropsFrom12To4_TwoPresses16TicksApart_AreTwoFlagsAndNoLost" fullname="Hardlight.Tests.HardlightFlagTests.DelayDropsFrom12To4_TwoPresses16TicksApart_AreTwoFlagsAndNoLost" methodname="DelayDropsFrom12To4_TwoPresses16TicksApart_AreTwoFlagsAndNoLost" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" seed="1769634678" result="Passed" start-time="2026-11-16 03:45:09Z" end-time="2026-11-16 03:45:09Z" duration="0.391542" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2154" name="Echo_MatchesItsFrameByThePressCounter" fullname="Hardlight.Tests.HardlightFlagTests.Echo_MatchesItsFrameByThePressCounter" methodname="Echo_MatchesItsFrameByThePressCounter" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" seed="1903563950" result="Passed" start-time="2026-11-16 03:45:09Z" end-time="2026-11-16 03:45:10Z" duration="0.371739" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2153" name="Echo_RefusesInside15Ticks_OnTheSendersClock" fullname="Hardlight.Tests.HardlightFlagTests.Echo_RefusesInside15Ticks_OnTheSendersClock" methodname="Echo_RefusesInside15Ticks_OnTheSendersClock" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" seed="2123467643" result="Passed" start-time="2026-11-16 03:45:10Z" end-time="2026-11-16 03:45:10Z" duration="0.421247" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2145" name="Echo_ThenFrame_IsOneFlagAndOnePlaced" fullname="Hardlight.Tests.HardlightFlagTests.Echo_ThenFrame_IsOneFlagAndOnePlaced" methodname="Echo_ThenFrame_IsOneFlagAndOnePlaced" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" seed="1999773809" result="Passed" start-time="2026-11-16 03:45:10Z" end-time="2026-11-16 03:45:10Z" duration="0.391934" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2146" name="Echo_WithNoFrame_IsTakenBack" fullname="Hardlight.Tests.HardlightFlagTests.Echo_WithNoFrame_IsTakenBack" methodname="Echo_WithNoFrame_IsTakenBack" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" seed="975313442" result="Passed" start-time="2026-11-16 03:45:10Z" end-time="2026-11-16 03:45:11Z" duration="0.403582" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2147" name="EchoRemoval_HidesAtOnce_AndTheFrameRemovesItQuietly" fullname="Hardlight.Tests.HardlightFlagTests.EchoRemoval_HidesAtOnce_AndTheFrameRemovesItQuietly" methodname="EchoRemoval_HidesAtOnce_AndTheFrameRemovesItQuietly" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" seed="549190046" result="Passed" start-time="2026-11-16 03:45:11Z" end-time="2026-11-16 03:45:11Z" duration="0.406865" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2139" name="EnemyFlag_FollowsAndEndsOnTheKill" fullname="Hardlight.Tests.HardlightFlagTests.EnemyFlag_FollowsAndEndsOnTheKill" methodname="EnemyFlag_FollowsAndEndsOnTheKill" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" seed="171943942" result="Passed" start-time="2026-11-16 03:45:11Z" end-time="2026-11-16 03:45:12Z" duration="0.492677" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2138" name="Flag_ExpiresAfter480Ticks" fullname="Hardlight.Tests.HardlightFlagTests.Flag_ExpiresAfter480Ticks" methodname="Flag_ExpiresAfter480Ticks" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" seed="1406661627" result="Passed" start-time="2026-11-16 03:45:12Z" end-time="2026-11-16 03:45:12Z" duration="0.382082" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2137" name="Flags_NeverChangeTheStateHash" fullname="Hardlight.Tests.HardlightFlagTests.Flags_NeverChangeTheStateHash" methodname="Flags_NeverChangeTheStateHash" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" seed="249866578" result="Passed" start-time="2026-11-16 03:45:12Z" end-time="2026-11-16 03:45:14Z" duration="1.642086" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2141" name="FourthFlag_ReplacesTheOldest" fullname="Hardlight.Tests.HardlightFlagTests.FourthFlag_ReplacesTheOldest" methodname="FourthFlag_ReplacesTheOldest" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" seed="2070603900" result="Passed" start-time="2026-11-16 03:45:14Z" end-time="2026-11-16 03:45:14Z" duration="0.411625" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2144" name="FrameGap_DropsAGuestsPressInside7FrameTicks" fullname="Hardlight.Tests.HardlightFlagTests.FrameGap_DropsAGuestsPressInside7FrameTicks" methodname="FrameGap_DropsAGuestsPressInside7FrameTicks" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" seed="368669710" result="Passed" start-time="2026-11-16 03:45:14Z" end-time="2026-11-16 03:45:15Z" duration="0.403966" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2151" name="MapFlagsInPx_AndAFlagOnACastTick_NeverChangeTheHash_AndTheCastKeepsItsCursor" fullname="Hardlight.Tests.HardlightFlagTests.MapFlagsInPx_AndAFlagOnACastTick_NeverChangeTheHash_AndTheCastKeepsItsCursor" methodname="MapFlagsInPx_AndAFlagOnACastTick_NeverChangeTheHash_AndTheCastKeepsItsCursor" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" seed="1461539102" result="Passed" start-time="2026-11-16 03:45:15Z" end-time="2026-11-16 03:45:16Z" duration="1.484529" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2140" name="PodFlag_EndsWhenThePodIsTaken" fullname="Hardlight.Tests.HardlightFlagTests.PodFlag_EndsWhenThePodIsTaken" methodname="PodFlag_EndsWhenThePodIsTaken" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" seed="493299969" result="Passed" start-time="2026-11-16 03:45:16Z" end-time="2026-11-16 03:45:17Z" duration="0.397857" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2143" name="ReFlag_ByTheOtherPilot_DoesNotRemoveMine" fullname="Hardlight.Tests.HardlightFlagTests.ReFlag_ByTheOtherPilot_DoesNotRemoveMine" methodname="ReFlag_ByTheOtherPilot_DoesNotRemoveMine" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" seed="1558432140" result="Passed" start-time="2026-11-16 03:45:17Z" end-time="2026-11-16 03:45:17Z" duration="0.395059" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2142" name="ReFlag_Within3m_RemovesIt" fullname="Hardlight.Tests.HardlightFlagTests.ReFlag_Within3m_RemovesIt" methodname="ReFlag_Within3m_RemovesIt" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" seed="1582182877" result="Passed" start-time="2026-11-16 03:45:17Z" end-time="2026-11-16 03:45:17Z" duration="0.414708" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2149" name="Resolve_FromTheCrosshair_EnemyPodOrHere" fullname="Hardlight.Tests.HardlightFlagTests.Resolve_FromTheCrosshair_EnemyPodOrHere" methodname="Resolve_FromTheCrosshair_EnemyPodOrHere" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" seed="366719266" result="Passed" start-time="2026-11-16 03:45:17Z" end-time="2026-11-16 03:45:18Z" duration="0.424211" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2150" name="Resolve_FromTheMap_SnapsWithin4mAcrossTheGround" fullname="Hardlight.Tests.HardlightFlagTests.Resolve_FromTheMap_SnapsWithin4mAcrossTheGround" methodname="Resolve_FromTheMap_SnapsWithin4mAcrossTheGround" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" seed="163439503" result="Passed" start-time="2026-11-16 03:45:18Z" end-time="2026-11-16 03:45:18Z" duration="0.438370" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2148" name="Silent_IsReadableWhileFastForwarding" fullname="Hardlight.Tests.HardlightFlagTests.Silent_IsReadableWhileFastForwarding" methodname="Silent_IsReadableWhileFastForwarding" classname="Hardlight.Tests.HardlightFlagTests" runstate="Runnable" seed="443299506" result="Passed" start-time="2026-11-16 03:45:18Z" end-time="2026-11-16 03:45:19Z" duration="0.393733" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="2435" name="HardlightKeyMapTests" fullname="Hardlight.Tests.HardlightKeyMapTests" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" testcasecount="15" result="Passed" start-time="2026-11-16 03:45:19Z" end-time="2026-11-16 03:45:19Z" duration="0.024989" total="15" passed="15" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="2436" name="Defaults_EqualTheOldHardCodedKeys" fullname="Hardlight.Tests.HardlightKeyMapTests.Defaults_EqualTheOldHardCodedKeys" methodname="Defaults_EqualTheOldHardCodedKeys" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="1790058397" result="Passed" start-time="2026-11-16 03:45:19Z" end-time="2026-11-16 03:45:19Z" duration="0.001046" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2449" name="EveryAction_HasALabel" fullname="Hardlight.Tests.HardlightKeyMapTests.EveryAction_HasALabel" methodname="EveryAction_HasALabel" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="2126391223" result="Passed" start-time="2026-11-16 03:45:19Z" end-time="2026-11-16 03:45:19Z" duration="0.001278" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2443" name="Load_ACorruptOrEmptyFileGivesDefaults" fullname="Hardlight.Tests.HardlightKeyMapTests.Load_ACorruptOrEmptyFileGivesDefaults" methodname="Load_ACorruptOrEmptyFileGivesDefaults" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="1101567365" result="Passed" start-time="2026-11-16 03:45:19Z" end-time="2026-11-16 03:45:19Z" duration="0.005998" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2441" name="ManySets_KeepEveryKeyDistinctAndReadable" fullname="Hardlight.Tests.HardlightKeyMapTests.ManySets_KeepEveryKeyDistinctAndReadable" methodname="ManySets_KeepEveryKeyDistinctAndReadable" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="1974658836" result="Passed" start-time="2026-11-16 03:45:19Z" end-time="2026-11-16 03:45:19Z" duration="0.003721" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2442" name="Parse_APartialFileSwapsLikeSet" fullname="Hardlight.Tests.HardlightKeyMapTests.Parse_APartialFileSwapsLikeSet" methodname="Parse_APartialFileSwapsLikeSet" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="570861757" result="Passed" start-time="2026-11-16 03:45:19Z" end-time="2026-11-16 03:45:19Z" duration="0.000657" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2444" name="Parse_ASwapWrittenOutKeepsBothKeys" fullname="Hardlight.Tests.HardlightKeyMapTests.Parse_ASwapWrittenOutKeepsBothKeys" methodname="Parse_ASwapWrittenOutKeepsBothKeys" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="1066832313" result="Passed" start-time="2026-11-16 03:45:19Z" end-time="2026-11-16 03:45:19Z" duration="0.000244" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2448" name="Parse_DuplicateKeyKeepsTheFirstEntry" fullname="Hardlight.Tests.HardlightKeyMapTests.Parse_DuplicateKeyKeepsTheFirstEntry" methodname="Parse_DuplicateKeyKeepsTheFirstEntry" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="911753114" result="Passed" start-time="2026-11-16 03:45:19Z" end-time="2026-11-16 03:45:19Z" duration="0.000345" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2446" name="Parse_GarbageEmptyAndNullGiveDefaults" fullname="Hardlight.Tests.HardlightKeyMapTests.Parse_GarbageEmptyAndNullGiveDefaults" methodname="Parse_GarbageEmptyAndNullGiveDefaults" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="733160034" result="Passed" start-time="2026-11-16 03:45:19Z" end-time="2026-11-16 03:45:19Z" duration="0.000291" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2447" name="Parse_OneBadEntryKeepsTheGoodOnes" fullname="Hardlight.Tests.HardlightKeyMapTests.Parse_OneBadEntryKeepsTheGoodOnes" methodname="Parse_OneBadEntryKeepsTheGoodOnes" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="635068362" result="Passed" start-time="2026-11-16 03:45:19Z" end-time="2026-11-16 03:45:19Z" duration="0.000373" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2450" name="SaveThenLoad_RoundTripsThroughATempFile" fullname="Hardlight.Tests.HardlightKeyMapTests.SaveThenLoad_RoundTripsThroughATempFile" methodname="SaveThenLoad_RoundTripsThroughATempFile" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="172931885" result="Passed" start-time="2026-11-16 03:45:19Z" end-time="2026-11-16 03:45:19Z" duration="0.002577" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2445" name="SerializeThenParse_RoundTripsAChangedMap" fullname="Hardlight.Tests.HardlightKeyMapTests.SerializeThenParse_RoundTripsAChangedMap" methodname="SerializeThenParse_RoundTripsAChangedMap" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="1661546389" result="Passed" start-time="2026-11-16 03:45:19Z" end-time="2026-11-16 03:45:19Z" duration="0.000518" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2438" name="Set_RefusesEscapeF8AndNoneAndChangesNothing" fullname="Hardlight.Tests.HardlightKeyMapTests.Set_RefusesEscapeF8AndNoneAndChangesNothing" methodname="Set_RefusesEscapeF8AndNoneAndChangesNothing" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="1657661740" result="Passed" start-time="2026-11-16 03:45:19Z" end-time="2026-11-16 03:45:19Z" duration="0.000233" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2439" name="Set_RefusesKeysTheGameReadsElsewhere" fullname="Hardlight.Tests.HardlightKeyMapTests.Set_RefusesKeysTheGameReadsElsewhere" methodname="Set_RefusesKeysTheGameReadsElsewhere" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="1043341712" result="Passed" start-time="2026-11-16 03:45:19Z" end-time="2026-11-16 03:45:19Z" duration="0.000401" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2437" name="Set_SwapsWhenTheKeyIsBoundElsewhere" fullname="Hardlight.Tests.HardlightKeyMapTests.Set_SwapsWhenTheKeyIsBoundElsewhere" methodname="Set_SwapsWhenTheKeyIsBoundElsewhere" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="735642871" result="Passed" start-time="2026-11-16 03:45:19Z" end-time="2026-11-16 03:45:19Z" duration="0.000168" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2440" name="Set_TheKeyTheActionHolds_IsANoOpThatSucceeds" fullname="Hardlight.Tests.HardlightKeyMapTests.Set_TheKeyTheActionHolds_IsANoOpThatSucceeds" methodname="Set_TheKeyTheActionHolds_IsANoOpThatSucceeds" classname="Hardlight.Tests.HardlightKeyMapTests" runstate="Runnable" seed="1810714716" result="Passed" start-time="2026-11-16 03:45:19Z" end-time="2026-11-16 03:45:19Z" duration="0.000183" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="2689" name="HardlightQARound4Tests" fullname="Hardlight.Tests.HardlightQARound4Tests" classname="Hardlight.Tests.HardlightQARound4Tests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-11-16 03:45:19Z" end-time="2026-11-16 03:45:23Z" duration="4.781162" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="2697" name="Boss_DoesNotWedge_AtTheRecurringCells" fullname="Hardlight.Tests.HardlightQARound4Tests.Boss_DoesNotWedge_AtTheRecurringCells" classname="Hardlight.Tests.HardlightQARound4Tests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-16 03:45:19Z" end-time="2026-11-16 03:45:22Z" duration="3.611093" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="2694" name="Boss_DoesNotWedge_AtTheRecurringCells(85,167)" fullname="Hardlight.Tests.HardlightQARound4Tests.Boss_DoesNotWedge_AtTheRecurringCells(85,167)" methodname="Boss_DoesNotWedge_AtTheRecurringCells" classname="Hardlight.Tests.HardlightQARound4Tests" runstate="Runnable" seed="693067103" result="Passed" start-time="2026-11-16 03:45:19Z" end-time="2026-11-16 03:45:20Z" duration="1.160625" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="2695" name="Boss_DoesNotWedge_AtTheRecurringCells(101,77)" fullname="Hardlight.Tests.HardlightQARound4Tests.Boss_DoesNotWedge_AtTheRecurringCells(101,77)" methodname="Boss_DoesNotWedge_AtTheRecurringCells" classname="Hardlight.Tests.HardlightQARound4Tests" runstate="Runnable" seed="1434670957" result="Passed" start-time="2026-11-16 03:45:20Z" end-time="2026-11-16 03:45:21Z" duration="1.266565" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="2696" name="Boss_DoesNotWedge_AtTheRecurringCells(141,277)" fullname="Hardlight.Tests.HardlightQARound4Tests.Boss_DoesNotWedge_AtTheRecurringCells(141,277)" methodname="Boss_DoesNotWedge_AtTheRecurringCells" classname="Hardlight.Tests.HardlightQARound4Tests" runstate="Runnable" seed="1842140646" result="Passed" start-time="2026-11-16 03:45:21Z" end-time="2026-11-16 03:45:22Z" duration="1.182298" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="2693" name="Boss_FitsFewerNodesThanAWalker" fullname="Hardlight.Tests.HardlightQARound4Tests.Boss_FitsFewerNodesThanAWalker" methodname="Boss_FitsFewerNodesThanAWalker" classname="Hardlight.Tests.HardlightQARound4Tests" runstate="Runnable" seed="1322004360" result="Passed" start-time="2026-11-16 03:45:22Z" end-time="2026-11-16 03:45:23Z" duration="0.417935" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2690" name="NetsightCursor_ReachesTheFarCorner_OfTheGeneratedDistrict" fullname="Hardlight.Tests.HardlightQARound4Tests.NetsightCursor_ReachesTheFarCorner_OfTheGeneratedDistrict" methodname="NetsightCursor_ReachesTheFarCorner_OfTheGeneratedDistrict" classname="Hardlight.Tests.HardlightQARound4Tests" runstate="Runnable" seed="780615707" result="Passed" start-time="2026-11-16 03:45:23Z" end-time="2026-11-16 03:45:23Z" duration="0.362923" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2691" name="NetsightPan_StopsAtTheDistrictEdgePlusMargin" fullname="Hardlight.Tests.HardlightQARound4Tests.NetsightPan_StopsAtTheDistrictEdgePlusMargin" methodname="NetsightPan_StopsAtTheDistrictEdgePlusMargin" classname="Hardlight.Tests.HardlightQARound4Tests" runstate="Runnable" seed="777149013" result="Passed" start-time="2026-11-16 03:45:23Z" end-time="2026-11-16 03:45:23Z" duration="0.383073" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2692" name="PodTags_StayOffTheContractCard_AndOffEachOther" fullname="Hardlight.Tests.HardlightQARound4Tests.PodTags_StayOffTheContractCard_AndOffEachOther" methodname="PodTags_StayOffTheContractCard_AndOffEachOther" classname="Hardlight.Tests.HardlightQARound4Tests" runstate="Runnable" seed="999281298" result="Passed" start-time="2026-11-16 03:45:23Z" end-time="2026-11-16 03:45:23Z" duration="0.001248" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Saving results to: /home/kr0/.config/unity3d/DefaultCompany/unity/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

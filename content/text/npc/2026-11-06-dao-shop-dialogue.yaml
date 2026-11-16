@@ -6,6 +6,7 @@
   grounded_in: [char.dao-mandela, place.garage, term.scrap]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"
+  accepted: "kr0, 2026-11-16, Review Desk mark accept (sub-20261116033809-131)"
 
 - id: dialogue.dao-shop-dialogue.3
   kind: dialogue
@@ -15,6 +16,7 @@
   grounded_in: [char.dao-mandela, term.scrap, faction.government]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"
+  accepted: "kr0, 2026-11-16, Review Desk mark accept (sub-20261116033809-131)"
 
 - id: dialogue.dao-shop-dialogue.5
   kind: dialogue
@@ -24,6 +26,7 @@
   grounded_in: [char.dao-mandela, place.garage, faction.crew, term.scrap]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"
+  accepted: "kr0, 2026-11-16, Review Desk mark accept (sub-20261116033809-131)"
 
 - id: dialogue.dao-shop-dialogue.6
   kind: dialogue
@@ -33,12 +36,4 @@
   grounded_in: [char.dao-mandela, place.night-bazaar]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"
-
-- id: dialogue.dao-shop-dialogue.10
-  kind: dialogue
-  speaker: "Dao Mandela"
-  context: "Warning the player of an imminent State raid at the bazaar."
-  text: "Security is sweeping the market. If they find Krew tech under these stalls, this whole block burns. Move."
-  grounded_in: [char.dao-mandela, faction.government, faction.crew, place.night-bazaar]
-  status: proposed
-  source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"
+  accepted: "kr0, 2026-11-16, Review Desk mark accept (sub-20261116033809-131)"
