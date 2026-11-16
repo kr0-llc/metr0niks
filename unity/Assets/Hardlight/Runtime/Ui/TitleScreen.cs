@@ -39,7 +39,7 @@ namespace Hardlight.Runtime.Ui
             // arrows never reach a button behind a modal
             var root = HlUi.Node(top, "Main"); main = root.gameObject.AddComponent<CanvasGroup>();
             // a soft dark wash under the logo corner so the paper letters read on any backdrop
-            HlUi.Img(root, "Wash", null, new Color(0.06f, 0.05f, 0.12f, 0.62f), new Vector2(0, 0), new Vector2(980, 560), Vector2.zero);
+            HlUi.Img(root, "Wash", HlUi.SoftCorner, new Color(0.06f, 0.05f, 0.12f, 0.8f), new Vector2(0, 0), new Vector2(1240, 720), Vector2.zero);   // soft-edged, fading up and right
             HlUi.Label(root, HlUi.Logo, 170, HlUi.Paper, new Vector2(-500, -110), new Vector2(900, 190), TextAnchor.MiddleLeft, true, 5f);
             HlUi.Label(root, "HARDLIGHT RAID", 70, PInk.Pink, new Vector2(-500, -215), new Vector2(900, 90), TextAnchor.MiddleLeft, true, 3f);
             cont = HlUi.Button(root, "CONTINUE", new Vector2(-640, -320), new Vector2(620, 104), PInk.Pink, Primary_, 56);
@@ -91,7 +91,7 @@ namespace Hardlight.Runtime.Ui
             bool was = gameObject.activeSelf;
             gameObject.SetActive(on);
             if (!on) { if (Ask != null) Ask.Show(false); Backdrop.End(); return; }   // the loop stops and its RenderTexture is released
-            if (!was || (!Backdrop.Playing && !Backdrop.Preparing && Backdrop.FallbackReason == null)) Backdrop.Begin();
+            if (!was || (!Backdrop.Playing && !Backdrop.Preparing)) Backdrop.Begin();   // every showing retries a loop that is not playing (verifier F3)
             var s = game.Campaign?.Save;
             HlUi.SetText(cont, PrimaryLabel(s != null ? s.Level : 0));
             newWord.gameObject.SetActive(s != null); newDot.SetActive(s != null);   // with no campaign the pink button is NEW CLIMB

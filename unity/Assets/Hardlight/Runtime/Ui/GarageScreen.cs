@@ -100,6 +100,7 @@ namespace Hardlight.Runtime.Ui
         public static readonly Color HoloFill = new Color(0.03f, 0.16f, 0.2f, 0.82f), HoloRim = PInk.Hex("44e0ff");
         static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
         public const float TopY = 476f;
+        public const float CardPad = 12f; public const int CardName = 24, CardStateSize = 26;   // the card's inner margin and its two text sizes (verifier F2)
         const float SW = 1880f, SH = 290f, SY = -390f, CardW = 250f, CardH = 250f, CardStep = 266f, ListX = -150f, ListW = 1100f, DX = 690f;
 
         void Build()
@@ -542,18 +543,21 @@ namespace Hardlight.Runtime.Ui
             var rt = (RectTransform)b.transform; rt.anchorMin = rt.anchorMax = new Vector2(0, 0.5f); rt.pivot = new Vector2(0, 0.5f); rt.anchoredPosition = new Vector2(8 + i * CardStep, 0);
             b.GetComponentInChildren<Text>().text = "";
             var face = HlUi.Img(b.transform, "Face", HlUi.Panel, PInk.Hex("fbf6ea"), Vector2.zero, new Vector2(CardW - 12, CardH - 12), Mid);
+            // verifier F2: the words keep CardPad clear of the face's ink edge; the name has a row of its own (two lines for the long ones),
+            // the price or FITTED sits under it on the right
+            float fw = CardW - 12, half = fw / 2, inner = fw - 2 * CardPad;
             var cardArt = CardArt(id);
-            var pic = HlUi.Img(face.rectTransform, "Art", cardArt != null ? cardArt : HlUi.Hatch, Color.white, new Vector2(0, 26), new Vector2(CardW - 24, CardH - 76), Mid);
+            var pic = HlUi.Img(face.rectTransform, "Art", cardArt != null ? cardArt : HlUi.Hatch, Color.white, new Vector2(0, 28), new Vector2(inner, 100), Mid);
             pic.preserveAspect = cardArt != null;
             if (cardArt == null) { pic.type = Image.Type.Tiled; pic.name = "Hatch"; }   // a part with no card art yet (ASSET-043 is a spec)
-            var t = HlUi.Label(face.rectTransform, p == null ? "Empty" : p.Name, MinText + 2, HlUi.Ink0, new Vector2(-30, -(CardH - 12) / 2 + 26), new Vector2(CardW - 80, 40), TextAnchor.MiddleLeft);
+            var t = HlUi.Label(face.rectTransform, p == null ? "Empty" : p.Name, CardName, HlUi.Ink0, new Vector2(0, -51), new Vector2(inner, 52), TextAnchor.MiddleLeft);
             t.name = "Name";
-            var st = HlUi.Label(face.rectTransform, CardState(c, slot, p), 26, HlUi.Ink0, new Vector2((CardW - 12) / 2 - 50, -(CardH - 12) / 2 + 26), new Vector2(96, 40), TextAnchor.MiddleRight, true);
+            var st = HlUi.Label(face.rectTransform, CardState(c, slot, p), CardStateSize, HlUi.Ink0, new Vector2(0, -half + CardPad + 15), new Vector2(inner, 30), TextAnchor.MiddleRight, true);
             st.name = "State";
             var chip = RangeChip(p);
             if (chip.HasValue)
             {
-                var cl = HlUi.Label(face.rectTransform, chip.Value.text, MinText, chip.Value.weak ? PInk.Pink : HlUi.Dark, new Vector2(0, (CardH - 12) / 2 - 20), new Vector2(CardW - 30, 28), TextAnchor.MiddleLeft, chip.Value.weak);
+                var cl = HlUi.Label(face.rectTransform, chip.Value.text, MinText, chip.Value.weak ? PInk.Pink : HlUi.Dark, new Vector2(0, half - CardPad - 14), new Vector2(inner, 28), TextAnchor.MiddleLeft, chip.Value.weak);
                 cl.name = "Range";
             }
             return b;

@@ -69,7 +69,12 @@ namespace Hardlight.Runtime.Ui
             Player.renderMode = VideoRenderMode.RenderTexture; Player.audioOutputMode = VideoAudioOutputMode.None; Player.source = VideoSource.VideoClip;
             Player.errorReceived += (p, msg) => { Debug.LogWarning("[Hardlight] title loop: " + msg); Fallback("error"); };
             Player.prepareCompleted += p => { if (Preparing) p.Play(); };
-            Player.started += p => { if (!Preparing) return; Preparing = false; Playing = true; Image.texture = Target; FirstFrame?.Invoke(); };
+            Player.started += p =>
+            {
+                if (!Preparing) return;
+                if (Feel.FeelSettings.Reduced) { Fallback("reduced"); return; }   // reduced effects came on while it prepared: the poster stays
+                Preparing = false; Playing = true; FallbackReason = null; Image.texture = Target; FirstFrame?.Invoke();   // late or not, the clip crossfades in
+            };
             Set(Current, null);
         }
 
@@ -113,12 +118,16 @@ namespace Hardlight.Runtime.Ui
             Player.Prepare();
         }
 
-        /// Per frame (the title's Update, unscaled): the prepare timeout.
+        /// Per frame (the title's Update, unscaled): the prepare timeout. Verifier F3 (a cold launch never played the loop): a slow prepare keeps the
+        /// poster up past PrepareTimeout but no longer stops the player, so the clip still crossfades in when it is ready (while the title is up);
+        /// a load hitch counts as at most MaxTickDt.
+        public const float MaxTickDt = 0.1f;
+        public bool LateClip => Preparing && FallbackReason == "timeout";
         public void Tick(float dt)
         {
             if (!Preparing) return;
-            waited += dt;
-            if (KeepPoster(false, false, false, waited, Player != null && Player.isPrepared)) Fallback("timeout");
+            waited += Mathf.Min(dt, MaxTickDt);
+            if (FallbackReason == null && KeepPoster(false, false, false, waited, Player != null && Player.isPrepared)) FallbackReason = "timeout";   // the poster stays; the player keeps preparing
         }
 
         void Fallback(string why)

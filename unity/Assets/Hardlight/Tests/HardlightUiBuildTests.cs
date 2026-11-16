@@ -845,9 +845,9 @@ namespace Hardlight.Tests
             Assert.AreEqual("reduced", b.FallbackReason); Assert.IsNull(b.Target); Assert.AreEqual(Resources.Load<Texture2D>(TitleBackdrop.GaragePoster), b.Image.texture);
             FeelSettings.Reduced = false; title.Show(false); b.ForceVideo = true; title.Show(true);
             Assert.IsTrue(b.Preparing || b.FallbackReason != null);
-            b.Tick(TitleBackdrop.PrepareTimeout + 0.1f);
-            Assert.IsFalse(b.Preparing); Assert.IsNotNull(b.FallbackReason, "timed out or errored: the poster stays");
-            Assert.IsNull(b.Target); Assert.AreEqual(Resources.Load<Texture2D>(TitleBackdrop.GaragePoster), b.Image.texture);
+            for (int i = 0; i < 30; i++) b.Tick(0.1f);   // 3 s, past PrepareTimeout
+            Assert.IsNotNull(b.FallbackReason, "timed out or errored: the poster stays");
+            Assert.AreEqual(Resources.Load<Texture2D>(TitleBackdrop.GaragePoster), b.Image.texture);
             if (Application.isBatchMode) { b.ForceVideo = false; title.Show(false); title.Show(true); Assert.AreEqual("batch", b.FallbackReason); }
         }
 
@@ -876,6 +876,85 @@ namespace Hardlight.Tests
                 Assert.Greater(clip.length, 1.0);
                 Assert.IsNotNull(Resources.Load<Texture2D>(TitleBackdrop.PosterPath(c)), c + " poster");
             }
+        }
+
+        // Verifier F3: a cold launch timed the prepare out and never played the loop. Now the poster stays past the timeout but the player keeps
+        // preparing, a load hitch counts as at most MaxTickDt, and every showing of the title retries a loop that is not playing.
+        [Test]
+        public void Title_LateClip_StillCrossfadesIn()
+        {
+            var title = TitleScreen.Create(g); var b = title.Backdrop; b.ForceVideo = true; FeelSettings.Reduced = false;
+            title.Show(true);
+            if (b.FallbackReason == "error" || b.FallbackReason == "missing") Assert.Inconclusive("the player errored at once here: " + b.FallbackReason);
+            Assert.IsTrue(b.Preparing);
+            b.Tick(5f); Assert.IsNull(b.FallbackReason, "one 5 s load hitch counts as " + TitleBackdrop.MaxTickDt + " s");
+            for (int i = 0; i < 30; i++) b.Tick(0.1f);
+            Assert.AreEqual("timeout", b.FallbackReason); Assert.IsTrue(b.LateClip, "past the timeout ...");
+            Assert.IsTrue(b.Preparing, "... the player keeps preparing"); Assert.IsNotNull(b.Target, "and keeps its RenderTexture");
+            Assert.AreEqual(Resources.Load<Texture2D>(TitleBackdrop.GaragePoster), b.Image.texture, "the poster stays up meanwhile");
+            title.Show(false); Assert.IsNull(b.Target, "hiding the title still releases it");
+            title.Show(true); Assert.IsTrue(b.Preparing || b.FallbackReason != null, "a new showing retries");
+        }
+
+        [Test]
+        public void Title_Wash_IsSoftEdged()
+        {
+            var title = TitleScreen.Create(g);
+            var wash = title.GetComponentsInChildren<Image>(true).First(i => i.name == "Wash");
+            Assert.AreEqual(HlUi.SoftCorner, wash.sprite, "a soft gradient, not a hard box");
+            var tex = HlUi.SoftCorner.texture;
+            Assert.Greater(tex.GetPixel(2, 2).a, 0.9f, "dark at the logo's corner"); Assert.Less(tex.GetPixel(63, 63).a, 0.05f, "clear at the far corner");
+        }
+
+        // Verifier F2: at 1080p the part cards cut the first letter of the name and the end of FITTED and the price.
+        [Test]
+        public void Garage_CardText_FitsTheCard()
+        {
+            var s = Garage();
+            LogAssert.ignoreFailingMessages = true;   // switching slots rebuilds the cards with Destroy
+            try
+            {
+                foreach (var slotName in GarageScreen.SlotNames)
+                {
+                    s.GetComponentsInChildren<Button>(true).First(b => b.name == "Tab " + slotName).onClick.Invoke();
+                    foreach (var row in s.Rows)
+                    {
+                        var face = (RectTransform)row.transform.Find("Face");
+                        var inner = new Rect(-face.sizeDelta.x / 2 + GarageScreen.CardPad - 0.5f, -face.sizeDelta.y / 2 + GarageScreen.CardPad - 0.5f, face.sizeDelta.x - 2 * GarageScreen.CardPad + 1f, face.sizeDelta.y - 2 * GarageScreen.CardPad + 1f);
+                        foreach (var t in face.GetComponentsInChildren<Text>(true))
+                        {
+                            var r = RectOf(t.rectTransform);
+                            Assert.IsTrue(inner.Contains(r.min) && inner.Contains(r.max), $"{row.name}/{t.name} '{t.text}' keeps {GarageScreen.CardPad} px from the card edge");
+                            var set = t.GetGenerationSettings(t.rectTransform.rect.size);
+                            float w = t.cachedTextGeneratorForLayout.GetPreferredWidth(t.text, set) / t.pixelsPerUnit, h = t.cachedTextGeneratorForLayout.GetPreferredHeight(t.text, set) / t.pixelsPerUnit;
+                            if (t.name != "Name") Assert.LessOrEqual(w, r.width + 0.5f, $"{row.name}/{t.name} '{t.text}' fits on one line");
+                            Assert.LessOrEqual(h, r.height + 0.5f, $"{row.name}/{t.name} '{t.text}' fits its box");
+                        }
+                        string id = row.name.Substring(4);
+                        bool hasArt = GarageScreen.CardArt(id == "empty" ? null : id) != null;
+                        Assert.AreEqual(!hasArt, face.Find("Hatch") != null, row.name + ": the hatched card where there is no art");
+                    }
+                }
+            }
+            finally { LogAssert.ignoreFailingMessages = false; }
+        }
+
+        [Test]
+        public void Pod_DistanceWords_HiddenOffTheMap()
+        {
+            Assert.AreEqual("42 m", HlPodHud.DistText(42.4f));
+            Assert.AreEqual("", HlPodHud.DistText(12136f), "verifier: 12136 m is off the map");
+            Assert.AreEqual("", HlPodHud.DistText(float.NaN));
+        }
+
+        [Test]
+        public void Settings_SavedPath_ClearsTheButtons()
+        {
+            var st = SettingsScreen.Create(g); st.Open(false); st.ShowPage(SettingsScreen.Page.Display);
+            st.StatusPath.gameObject.SetActive(true);
+            var path = Corners((RectTransform)st.StatusPath.transform);
+            foreach (var b in new[] { st.Back, st.GameTab, st.ReportBug, st.OpenLogs })
+                Assert.IsFalse(Overlap(path, Corners((RectTransform)b.transform)), "the saved path box over " + b.name);
         }
 
         // ---- Netsight r2-a

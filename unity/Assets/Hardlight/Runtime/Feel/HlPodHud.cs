@@ -150,11 +150,15 @@ namespace Hardlight.Runtime.Feel
             colour.a = Mathf.Lerp(0.55f, 1f, pulse);
             a.Fill.color = colour;
             a.Dist.color = colour;
-            a.Dist.text = Mathf.RoundToInt(metres) + " m";
+            a.Dist.text = DistText(metres);
             // the number sits on the centre side of the arrow so it never runs off the edge
             var inward = -new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad));
             a.Dist.rectTransform.anchoredPosition = inward * 52f;
         }
+
+        /// The arrow's distance words: whole metres, none past MaxMetres (a pod that far is off the map: verifier 2026-11-16 saw "12136 m").
+        public const float MaxMetres = 999f;
+        public static string DistText(float metres) => metres > MaxMetres || float.IsNaN(metres) ? "" : Mathf.RoundToInt(metres) + " m";
 
         public void HideArrows(int from)
         {

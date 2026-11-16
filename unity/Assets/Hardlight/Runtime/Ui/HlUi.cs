@@ -17,7 +17,9 @@ namespace Hardlight.Runtime.Ui
         public static Sprite Fill => fill ??= InkUiArt.Fill();
         public static Sprite Ring => ring ??= InkUiArt.Ring(7f, 0, 4f);
         public static readonly Color Paper = PInk.Hex("fbf6ea"), Dark = PInk.Hex("2c2a3e"), Ink0 = PInk.Ink0;
-        static Sprite zigzag, dashes, dots, hatch, gear, down;
+        static Sprite zigzag, dashes, dots, hatch, gear, down, softCorner;
+        /// A soft dark corner (verifier: the title's logo wash was a hard-edged box): full at the bottom-left, fading out to the top and the right.
+        public static Sprite SoftCorner => softCorner ??= MakeSprite("soft corner", 64, 64, (x, y) => (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 1f, x))) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.4f, 1f, y))), false);
         /// A ▼ (the fonts have no triangle): the Bandwidth markers over the bar (HUD and Netsight).
         public static Sprite Down => down ??= MakeSprite("down", 32, 24, (x, y) => y > 2f * Mathf.Abs(x - 0.5f) ? 1f : 0f, false);
         /// The receipt's torn foot (UI S4, canon report-receipt-v1): white teeth pointing down, tinted by the Image; tile it across.

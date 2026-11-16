@@ -36,6 +36,7 @@ namespace Hardlight.Runtime.Ui
         public Button PerfLog { get; private set; }
         public Button ReportBug { get; private set; }
         public Button OpenLogs { get; private set; }
+        public InputField StatusPath => statusPath;
         public Button SaveReport { get; private set; }
         public Button CancelReport { get; private set; }
         public InputField Description { get; private set; }
@@ -97,11 +98,11 @@ namespace Hardlight.Runtime.Ui
             y -= 170; Row(card, "FPS monitor", y); FpsMonitor = Chip(card, y, () => SetOverlay(!Diag.DiagSettings.Overlay));
             y -= 80; Row(card, "Performance log", y); PerfLog = Chip(card, y, () => SetLog(!Diag.DiagSettings.Log));
             HlUi.Label(card, Diag.DiagSettings.LogConsent, 26, HlUi.Ink0, new Vector2(0, y - 70), new Vector2(1100, 70), TextAnchor.MiddleLeft);
-            y -= 165;
+            y -= 160;   // verifier F4: the saved path box sat on the GAME and BACK buttons
             ReportBug = HlUi.Button(card, "REPORT A BUG", new Vector2(-230, y), new Vector2(420, 76), HlUi.Dark, BeginReport, 34);
             OpenLogs = HlUi.Button(card, "OPEN LOGS FOLDER", new Vector2(230, y), new Vector2(420, 76), HlUi.Dark, () => Diag.BugReportPanel.Instance?.OpenLogs(), 30);
-            statusHead = HlUi.Label(card, "", 26, PInk.Pink, new Vector2(0, y - 62), new Vector2(1100, 40), TextAnchor.MiddleLeft);
-            statusPath = HlUi.Field(card, "", new Vector2(0, y - 112), new Vector2(1100, 52), 24); statusPath.readOnly = true;   // selectable, to copy; never widens the card
+            statusHead = HlUi.Label(card, "", 26, PInk.Pink, new Vector2(0, y - 58), new Vector2(1100, 40), TextAnchor.MiddleLeft);
+            statusPath = HlUi.Field(card, "", new Vector2(0, y - 100), new Vector2(1100, 52), 24); statusPath.readOnly = true;   // selectable, to copy; never widens the card
             statusPath.gameObject.SetActive(false);
         }
 
