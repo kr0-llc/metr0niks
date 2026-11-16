@@ -2598,7 +2598,8 @@
       "submission": "sub-20261116035955-589",
       "rev": "fd8e86ed",
       "at": "2026-11-16T03:58:58.869Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon: both r6 loops, posters and plates in art/ui/canon/title-*-v1."
     },
     "art-asset-055": {
       "mark": "fix",

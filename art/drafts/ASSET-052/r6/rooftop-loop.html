@@ -328,7 +328,7 @@ function renderAt(t) {
   g.globalCompositeOperation = 'source-over';
 }
 window.renderAt = renderAt; window.LOOP = T;
-window.ready = Promise.all([load('plate', 'ASSET-052-r6-a-rooftop-plate.jpeg'), load('spooky', R3 + 'layers/ASSET-052-r3-c-layer-spooky-j.png'), load('dz33', R3 + 'layers/ASSET-052-r3-c-layer-dz33.png')]).then(() => {
+window.ready = Promise.all([load('plate', '../../../ui/canon/title-rooftop-plate-v1.jpeg'), load('spooky', R3 + 'layers/ASSET-052-r3-c-layer-spooky-j.png'), load('dz33', R3 + 'layers/ASSET-052-r3-c-layer-dz33.png')]).then(() => {
   pup.spooky = Puppet(img.spooky, RIG.spooky, { cell: 5 });
   pup.dz33 = Puppet(img.dz33, RIG.dz33, { cell: 5 });
   for (const k of ['edgeTL', 'edgeTR']) { const c = PATCH[k]; pup[k] = Puppet({ img: img.plate, crop: c }, RIG[k].map(b => ({ ...b, a: [b.a[0] - c[0], b.a[1] - c[1]], b: b.b && [b.b[0] - c[0], b.b[1] - c[1]], pivot: b.pivot && [b.pivot[0] - c[0], b.pivot[1] - c[1]] })), { cell: 8, edgeFade: 26 }); }

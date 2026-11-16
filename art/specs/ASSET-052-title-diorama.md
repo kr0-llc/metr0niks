@@ -2,7 +2,7 @@
 id: ASSET-052
 name: "Title diorama: the Krew garage at night as a cutaway stage set"
 category: ui
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.garage, faction.crew, char.dao-mandela, char.spooky-j, char.dz33, frame.breaker]
 target: key-art
@@ -12,7 +12,7 @@ tool: gemini
 model: "gemini-3.1-flash-image"
 credit_budget: 100
 reference_images: [art/levels/megacity/canon/crew-garage-v1.jpg, art/characters/breaker/canon/turnaround-v1.jpg, art/characters/dao-mandela/canon/sheet-v1.jpg, art/characters/spooky-j/canon/sheet-v1.jpg, art/characters/dz33/canon/sheet-v1.jpg, art/levels/megacity/canon/undercity-stacks-v1.jpg, art/levels/megacity/canon/uplink-tower-v1.jpg, art/levels/megacity/canon/black-market-street-v1.jpg]
-canon: []
+canon: [art/ui/canon/title-rooftop-loop-v1.mp4, art/ui/canon/title-garage-loop-v1.mp4, art/ui/canon/title-rooftop-loop-poster-v1.jpg, art/ui/canon/title-garage-loop-poster-v1.jpg, art/ui/canon/title-rooftop-plate-v1.jpeg, art/ui/canon/title-garage-plate-v1.jpeg]
 tags: [hardlight, ui, title, splash, diorama, garage, ink, parallax, key-art, animated, loop, rooftop, uplink, undercity]
 canon_tags: []
 updated: 2026-11-16
@@ -62,3 +62,7 @@ Nothing passes clean ([critic](../../feedback/synthetic/critic/2026-11-13-hardli
 2026-11-15 (Review Desk, sub-20261115232120-854): **fix**, "this looks ok for now but try to get the scene to be animated. give other diograma scene to use for the title screen. pull from concept art if required." Run r3 (and the r4 fix) answers it.
 
 2026-11-16 (Review Desk): **fix**, "Try to animate the scene in a long loop. I marked some for keeping." Starred: `r3/ASSET-052-r3-c-uplink-rooftop.jpeg` (with its layers `r3/layers/...-dz33.png`, `...-spooky-j.png`) and `r2/ASSET-052-r2-full.jpeg`. Run r5 answers it.
+
+2026-11-16 (Review Desk): **fix** on r5, "The diorama scene shouldn't zoom. Just have characters animated inside it. Otherwise it's good loop. What about the edges of seems empty." Run r6 answers it.
+
+2026-11-16 (Review Desk, sub-20261116035955-589): **keep** r6. Starred both posters and both plates; moved to `art/ui/canon/` with the two loops they stand for (title-rooftop-loop-v1.mp4, title-garage-loop-v1.mp4). The loop pages in `r6/` now load the canon plates.

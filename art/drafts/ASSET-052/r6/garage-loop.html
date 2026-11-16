@@ -249,7 +249,7 @@ function renderAt(t) {
 }
 window.renderAt = renderAt; window.LOOP = T;
 const L5 = '../r5/garage/';
-window.ready = Promise.all([load('plate', 'ASSET-052-r6-b-garage-plate.jpeg'), load('spooky', L5 + 'ASSET-052-r5-b-layer-spooky-j.png'), load('dz33', L5 + 'ASSET-052-r5-b-layer-dz33.png'),
+window.ready = Promise.all([load('plate', '../../../ui/canon/title-garage-plate-v1.jpeg'), load('spooky', L5 + 'ASSET-052-r5-b-layer-spooky-j.png'), load('dz33', L5 + 'ASSET-052-r5-b-layer-dz33.png'),
   load('dao', 'layers/ASSET-052-r6-b-layer-dao.png'), load('parts', 'layers/ASSET-052-r6-b-layer-counter-parts.png')]).then(() => {
   pup.spooky = Puppet(img.spooky, RIG.spooky, { cell: 4 });
   pup.dz33 = Puppet(img.dz33, RIG.dz33, { cell: 4 });
