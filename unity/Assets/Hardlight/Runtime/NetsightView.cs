@@ -183,6 +183,7 @@ namespace Hardlight.Runtime
             dashUsed = 0;
             float phase = calm ? 0f : t * 1.6f;
             Map.Begin(cam, TitleFor());
+            Map.SetCastSlots(Ui.PlayerWords.CastSlots(LocalMech != null ? LocalMech.Loadout : null));
             DrawHandFootprints(phase);
             DrawLivePowers(phase, t);
             DrawExtract(cam, phase);
@@ -205,19 +206,22 @@ namespace Hardlight.Runtime
 
         string TitleFor()
         {
-            int alive = 0; foreach (var e in raid.Enemies) if (e.Alive) alive++;
-            int left = alive + raid.Queue.Count, key = raid.Wave * 1000 + left + (int)raid.Phase * 1000000 + (raid.Choosing ? 10000000 : 0) + (raid.Phase == ExtractPhase.Boss && ExtractHud.BossStrip(raid) == ExtractHud.DropElite ? 20000000 : 0);
-            if (key != titleKey)
-            {
-                titleKey = key;
-                title = raid.Wave == 0 ? "NETSIGHT  ·  GET READY"
-                    : raid.Choosing ? "NETSIGHT  ·  " + ExtractHud.Ready
-                    : raid.Phase == ExtractPhase.Approach ? "NETSIGHT  ·  " + ExtractHud.GetTo
-                    : raid.Phase == ExtractPhase.Boss ? "NETSIGHT  ·  " + ExtractHud.BossStrip(raid)
-                    : raid.Phase == ExtractPhase.Charge ? "NETSIGHT  ·  " + ExtractHud.HoldZone
-                    : $"NETSIGHT  ·  WAVE {raid.Wave}/{RulesProfile.Default.Waves.Length}  ·  {left} LEFT";
-            }
+            int key = (raid.Wave == 0 ? 1 : 0) + (int)raid.Phase * 10 + (raid.Choosing ? 1000 : 0) + (raid.Phase == ExtractPhase.Boss && ExtractHud.BossStrip(raid) == ExtractHud.DropElite ? 2000 : 0);
+            if (key != titleKey) { titleKey = key; title = Title(raid); }
             return title;
+        }
+
+        /// The map's title tab: NETSIGHT, with the Uplink beat once the waves are done. No wave line (UI build S3: the HUD's top line has it;
+        /// the old WAVE n/5 also disagreed with the HUD's n/4, S2 review M3). Pure.
+        public static string Title(Raid raid)
+        {
+            if (raid == null) return "NETSIGHT";
+            return raid.Choosing ? "NETSIGHT  ·  " + ExtractHud.Ready
+                : raid.Phase == ExtractPhase.Approach ? "NETSIGHT  ·  " + ExtractHud.GetTo
+                : raid.Phase == ExtractPhase.Boss ? "NETSIGHT  ·  " + ExtractHud.BossStrip(raid)
+                : raid.Phase == ExtractPhase.Charge ? "NETSIGHT  ·  " + ExtractHud.HoldZone
+                : raid.Wave == 0 ? "NETSIGHT  ·  GET READY"
+                : "NETSIGHT";
         }
 
         // The hand at the cursor: Blackout and Ping are circles of their radius, Decoy the radius enemies stop at, Supply a small square for the pod, Mark the pillar ring

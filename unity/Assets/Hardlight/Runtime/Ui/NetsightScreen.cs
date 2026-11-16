@@ -132,7 +132,7 @@ namespace Hardlight.Runtime.Ui
             Box(tab.transform, "dot l", new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(26, 0), new Vector2(14, 14), PInk.Pink, NetsightArt.Disc());
             Box(tab.transform, "dot r", new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-26, 0), new Vector2(14, 14), PInk.Pink, NetsightArt.Disc());
             // the hint strip: fixed, in the bottom border, never over the map
-            hintText = Words(flapBottom, "<b>MOUSE</b> cursor      <b>WASD</b> pan      <b>WHEEL</b> zoom      <b>1  2  3</b> cast      <b>R</b> trace      <b>MIDDLE</b> ping      <b>TAB</b> closes", letter, 26, Ink,
+            hintText = Words(flapBottom, PlayerWords.MapHint(2), letter, 26, Ink,
                 new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 6), new Vector2(1500, 34), TextAnchor.MiddleCenter, false);
             // compass and legend on the right edge, under the combo readout
             Box(flapTop, "compass disc", new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(540, -84), new Vector2(112, 112), Paper, NetsightArt.Disc());
@@ -163,26 +163,89 @@ namespace Hardlight.Runtime.Ui
         // tick rate to 0.72 of the closed one; the pools still grow on first use.)
         public bool CanvasOn => canvas.enabled;
 
+        // ---- the legend: only what is on the map now (UI build S3, kr0 2026-11-03: no permanent eight rows)
+
+        [System.Flags] public enum LegendRow { None = 0, Crew = 1, Drone = 2, Walker = 4, Elite = 8, Pod = 16, Decoy = 32, Ping = 64, Dashes = 128 }
+        public const int LegendRows = 8;
+        RectTransform legendCard; readonly RectTransform[] legendLines = new RectTransform[LegendRows];
+        public LegendRow LegendShown { get; private set; } = (LegendRow)(-1);
+
+        /// The rows the map legend shows for what is on the map: crew alive, drones (drone and tick pictograms), walkers (walker, sniper,
+        /// bulwark, the Juggernaut), an Elite, a pod, a Decoy, a crew Ping (flags live), and the dash key while a Blackout, a Decoy or a Trace
+        /// is on the map. Pure: reads the raid.
+        public static LegendRow LegendFor(Raid raid, int pingsLive)
+        {
+            var r = LegendRow.None;
+            if (raid == null) return r;
+            foreach (var m in raid.Mechs) if (!m.Dead) { r |= LegendRow.Crew; break; }
+            bool traced = false;
+            foreach (var e in raid.Enemies)
+            {
+                if (!e.Alive) continue;
+                int kind = (int)e.Kind;
+                r |= kind == 1 || kind == 2 || kind == 4 || kind == 5 ? LegendRow.Walker : LegendRow.Drone;
+                if (e.Elite) r |= LegendRow.Elite;
+                if (e.Ping > 0) traced = true;
+            }
+            if (raid.Pods.Count > 0) r |= LegendRow.Pod;
+            if (raid.Decoys.Count > 0) r |= LegendRow.Decoy;
+            if (pingsLive > 0) r |= LegendRow.Ping;
+            if (traced || raid.Blackouts.Count > 0 || raid.Decoys.Count > 0) r |= LegendRow.Dashes;
+            return r;
+        }
+
         void BuildLegend(RectTransform host)
         {
             var rows = new (Sprite s, Color c, string text)[]
             {
-                (NetsightArt.Mech(), CrewPink, "CREW  ·  P1, P2"), (NetsightArt.Drone(), EnemyRed, "DRONE"), (NetsightArt.Walker(), EnemyRed, "WALKER"),
+                (NetsightArt.Mech(), CrewPink, "CREW"), (NetsightArt.Drone(), EnemyRed, "DRONE"), (NetsightArt.Walker(), EnemyRed, "WALKER"),
                 (NetsightArt.Crown(), MarkAmber, "ELITE  (crown)"), (NetsightArt.Crate(), PodCyan, "POD  ·  landing or ready"),
                 (NetsightArt.MechHolo(), CrewPink, "DECOY  ·  hologram"),
                 (Hardlight.Runtime.Feel.FlagView.DiamondSprite(), Hardlight.Runtime.Feel.FlagView.Colour(0), "PING  ·  middle click"),
             };
-            float h = 56 + rows.Length * 36 + 40;
-            var card = Box(host, "legend", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -390), new Vector2(300, h), Paper, panel);
-            Words(card.transform, "LEGEND", shout, 32, Ink, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(280, 40), TextAnchor.MiddleCenter, false);
+            legendCard = Box(host, "legend", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -390), new Vector2(300, 100), Paper, panel).rectTransform;
+            Words(legendCard, "LEGEND", shout, 32, Ink, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(280, 40), TextAnchor.MiddleCenter, false);
             for (int i = 0; i < rows.Length; i++)
             {
-                float y = -56 - i * 36 - 16;
-                Box(card.transform, "icon", new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(34, y), new Vector2(30, 30), rows[i].c, rows[i].s);
-                Words(card.transform, rows[i].text, letter, 22, Ink, new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(62, y), new Vector2(230, 30), TextAnchor.MiddleLeft, false);
+                var line = Node(legendCard, "row " + rows[i].text); line.anchorMin = line.anchorMax = new Vector2(0, 1); line.pivot = new Vector2(0, 0.5f); line.sizeDelta = new Vector2(300, 36);
+                Box(line, "icon", new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(34, 0), new Vector2(30, 30), rows[i].c, rows[i].s);
+                Words(line, rows[i].text, letter, 22, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(62, 0), new Vector2(230, 30), TextAnchor.MiddleLeft, false);
+                legendLines[i] = line;
             }
-            Words(card.transform, "<color=#1aa6c9><b>- - -</b></color>  dashes: Blackout, Trace, Decoy", letter, 20, Ink, new Vector2(0, 0), new Vector2(0, 0.5f), new Vector2(20, 22), new Vector2(270, 28), TextAnchor.MiddleLeft, false);
+            var dash = Node(legendCard, "row dashes"); dash.anchorMin = dash.anchorMax = new Vector2(0, 1); dash.pivot = new Vector2(0, 0.5f); dash.sizeDelta = new Vector2(300, 36);
+            Words(dash, "<color=#1aa6c9><b>- - -</b></color>  Blackout, Trace, Decoy", letter, 22, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(270, 30), TextAnchor.MiddleLeft, false);
+            legendLines[LegendRows - 1] = dash;
+            ShowLegend(LegendRow.None);
         }
+
+        /// Shows the rows in `rows` stacked under LEGEND (the card hides when nothing is on the map). Re-lays out only on a change.
+        public void ShowLegend(LegendRow rows)
+        {
+            if (rows == LegendShown) return;
+            LegendShown = rows;
+            int n = 0;
+            for (int i = 0; i < LegendRows; i++)
+            {
+                bool on = ((int)rows & (1 << i)) != 0;
+                if (legendLines[i].gameObject.activeSelf != on) legendLines[i].gameObject.SetActive(on);
+                if (on) legendLines[i].anchoredPosition = new Vector2(0, -72 - n++ * 36);
+            }
+            legendCard.gameObject.SetActive(n > 0);
+            legendCard.sizeDelta = new Vector2(300, 56 + n * 36 + 14);
+        }
+
+        /// The legend row's text (tests): null when the row is hidden.
+        public string LegendText(LegendRow row)
+        {
+            for (int i = 0; i < LegendRows; i++) if ((int)row == 1 << i) return legendLines[i].gameObject.activeSelf && legendCard.gameObject.activeSelf ? legendLines[i].GetComponentInChildren<Text>(true).text : null;
+            return null;
+        }
+
+        int hintSlots = 2;
+        /// The hint strip, from the open cast slots (PlayerWords.MapHint).
+        public void SetCastSlots(int slots) { if (slots == hintSlots) return; hintSlots = slots; hintText.text = PlayerWords.MapHint(slots); }
+        public string HintText => hintText.text;
+        public string TitleText => titleText.text;
 
         // ---- open and close
 
@@ -395,12 +458,13 @@ namespace Hardlight.Runtime.Ui
                 mk.Label.gameObject.SetActive(true); mk.Label.color = CrewPink; mk.Label.text = "DECOY  " + Mathf.CeilToInt(d.T) + "s";
             }
             Trim(holos, k);
-            DrawFlags(now);
+            int pings = DrawFlags(now);
+            ShowLegend(LegendFor(raid, pings));
         }
 
         // The crew Flags (GDD-D91; FlagView hides its world markers while the map is open): the same inked diamond, in the owner's colour,
         // standing over what it flags with its word under it. No ring, so a flag never reads as a pinged enemy (amber ring).
-        void DrawFlags(float now)
+        int DrawFlags(float now)
         {
             int k = 0;
             var board = HlRunner.Instance != null ? HlRunner.Instance.Flags : null;
@@ -418,9 +482,10 @@ namespace Hardlight.Runtime.Ui
                     mk.Label.gameObject.SetActive(true); mk.Label.color = col; mk.Label.text = f.Label;
                 }
             Trim(flags, k);
+            return k;
         }
 
-        static string KindName(int k) => k == 2 ? "SNIPER" : k == 3 ? "TICK" : k == 4 ? "BULWARK" : k == 5 ? "BOSS" : "";
+        static string KindName(int k) => k == 2 ? "SNIPER" : k == 3 ? "TICK" : k == 4 ? "BULWARK" : k == 5 ? PlayerWords.Juggernaut : "";   // the boss is the Juggernaut (S2 review S5, LORE-D7)
 
         /// The reticle at the cursor and the hand's cost chips beside it; the denied flash (a red shake, the chip and the reason) after a refused cast.
         public void DrawCursor(Vector3 cursorWorld, bool snapped, Power[] hand, int[] inside, Mech local)

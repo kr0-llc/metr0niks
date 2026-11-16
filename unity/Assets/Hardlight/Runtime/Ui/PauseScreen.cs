@@ -143,7 +143,7 @@ namespace Hardlight.Runtime.Ui
                 Progress.Set(0, 0, 1, true, "");
                 LevelLine.text = where;
             }
-            int cast = game != null && game.Campaign != null ? game.Campaign.Save.HandOpen : 2;
+            int cast = PlayerWords.CastSlots(game != null && game.Campaign != null ? game.Campaign.Save : null);
             var l = r.Mechs[me].Loadout;
             if (!ReferenceEquals(l, shownLoadout) || cast != shownCast) { shownLoadout = l; shownCast = cast; BuildKeys(l, cast); }
         }
@@ -181,13 +181,13 @@ namespace Hardlight.Runtime.Ui
             if (sh != null && sh.Active != ActiveKind.None) Row(("Q", sh.Name));
             if (legs != null && legs.NoDash) Row((null, "no dash or jets on " + legs.Name));
             else Row(("SHIFT", "dash"), ("SPACE", "jets"));
-            Row(("TAB", "Netsight"), (castSlots >= 3 ? "1-3" : "1-2", "cast"));
+            Row(("TAB", "Netsight"), (PlayerWords.CastCap(castSlots), "cast"));
             Row(("R", "Trace"), ("E", "use"));
             Row(("ESC", "resume"));
             return rows;
         }
 
-        // "LMB Minigun · RMB Pile-bunker (on the ATB ring) · Q Siege mortar · Shift dash · Space jets · Tab Netsight, 1 and 2 cast, R Trace"
+        // "LMB Minigun · RMB Pile-bunker (on the ATB ring) · Q Siege mortar · Shift dash · Space jets · Tab Netsight, 1 2 cast, R Trace" (keys from the loadout's slots)
         public static string ControlsLine(Loadout l)
         {
             var sb = new StringBuilder();
@@ -198,7 +198,7 @@ namespace Hardlight.Runtime.Ui
             if (sh != null && sh.Active != ActiveKind.None) sb.Append("  ·  <b>Q</b> ").Append(sh.Name);
             if (legs != null && legs.NoDash) sb.Append("  ·  no dash or jets (").Append(legs.Name).Append(')');
             else sb.Append("  ·  <b>Shift</b> dash  ·  <b>Space</b> jets");
-            sb.Append("\n<b>Tab</b> Netsight  ·  <b>1</b>, <b>2</b> cast  ·  <b>R</b> Trace  ·  <b>Esc</b> resume");
+            sb.Append("\n<b>Tab</b> Netsight  ·  <b>").Append(PlayerWords.CastKeyRow(PlayerWords.CastSlots(l))).Append("</b> cast  ·  <b>R</b> Trace  ·  <b>Esc</b> resume");
             return sb.ToString();
         }
     }

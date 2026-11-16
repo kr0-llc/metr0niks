@@ -144,7 +144,7 @@ namespace Hardlight.Dev
             Add("give", "PART", "own and fit a part (minigun shotgun rail pile buster winch plasma cryo vent mortar magnet jets strider treads composite slag nanite mk1 mk2 mk3 fusion)", NetPolicy.Lobby, a => Give(Arg(a, 1)));
             Add("fit", "SLOT PART", "fit a part in core|armr|arml|shoulder|legs|reactor (owning it for free)", NetPolicy.Lobby, a => Fit(Arg(a, 1), Arg(a, 2)));
             Add("loadout", "PRESET", "fit a whole build: " + string.Join(" ", new List<string>(Presets.Keys).ToArray()), NetPolicy.Lobby, a => Preset(Arg(a, 1)));
-            Add("hand", "P1 P2 [P3]", "set the Netsight hand: two or three of blackout decoy supply (ids 1, 4, 5); a third power opens slot 3 and Supply unlocks it", NetPolicy.Lobby, a => Hand(a));
+            Add("hand", "P1 P2 [P3]", "set the Netsight powers in the slots: two or three of blackout decoy supply (ids 1, 4, 5); a third power opens slot 3 and Supply unlocks it", NetPolicy.Lobby, a => Hand(a));
             Add("unlock", "supply|slot3", "dev only: unlock Supply or the third hand slot (the real unlock rule is open)", NetPolicy.Lobby, a => Unlock(Arg(a, 1)));
             Add("cast", "POWER [ahead M]", "cast blackout, decoy or supply at a point ahead of the mech (default 30 m), spending Bandwidth", NetPolicy.Off, a => Cast(a));
             Add("god", "on|off", "no damage taken", NetPolicy.HostRaid, a => Flag("god", OnOff(a, 1)), true, a => NetFlag("god", OnOff(a, 1)));
@@ -164,8 +164,8 @@ namespace Hardlight.Dev
             Add("hud", "on|off", "show or hide the HUD", NetPolicy.Any, a => Hud(OnOff(a, 1)));
             Add("screenshot", "[name]", "save a PNG to the -hlshots folder (default Temp/shots)", NetPolicy.Any, a => Shot(a.Length > 1 ? a[1] : null), false);
             Add("log", "state", "one JSON line of the key raid state", NetPolicy.Any, a => Arg(a, 1).ToLowerInvariant() == "state" ? LogState() : "error: log state", false);
-            Add("code", "", "print the resume code for the current campaign (also on the garage and report screens)", NetPolicy.Any, a => Code(), false);
-            Add("resume", "CODE", "load a campaign from a resume code (not during a raid)", NetPolicy.Lobby, a => Resume(Rest(a, 1)));
+            Add("code", "", "print the save code for the current campaign (also the SAVE CODE button on the garage, pause and report screens)", NetPolicy.Any, a => Code(), false);
+            Add("resume", "CODE", "load a campaign from a save code (not during a raid)", NetPolicy.Lobby, a => Resume(Rest(a, 1)));
             Add("scenario", "FILE", "load a scenario JSON (a path, or a name in Assets/Hardlight/Dev/Scenarios)", NetPolicy.Off, a => RunScenario(Arg(a, 1)));
         }
 

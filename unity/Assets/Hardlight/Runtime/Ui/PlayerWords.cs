@@ -1,13 +1,44 @@
+using Metr0niks.Core;
+
 namespace Hardlight.Runtime.Ui
 {
-    // The words the player reads for the raid's names, in one place (UI build S2; S3 widens it to every screen). kr0 2026-11-16 (LORE-D7):
+    // The words the player reads for the raid's names, in one place (UI build S2 started it; S3 widens it to every screen). kr0 2026-11-16 (LORE-D7):
     // "Uplink" is the objective's one official name ("UPLINK" in caps), never "uplink node"; "Upl1nk" is occasional leet styling, always with
-    // the 1 in crew pink like the brand's 0. The wave-5 boss is the Juggernaut (the Warden is a different, unbuilt boss). Pure strings.
+    // the 1 in crew pink like the brand's 0. The wave-5 boss is the Juggernaut (the Warden is a different, unbuilt boss). S3 (kr0 2026-11-16,
+    // art-asset-056: "call them netsight powers not netsight hand"): the powers are Blackout, Decoy and Supply; Trace stays "Trace (R)" and is
+    // not a power; the crew flag is Ping on the middle mouse; the code that carries a campaign is the save code. Cast keys follow the open
+    // slots, never a fixed "1 to 3". Pure strings.
     public static class PlayerWords
     {
         public const string Uplink = "Uplink", UplinkCaps = "UPLINK";
         /// The leet styling, coloured: the 1 always carries the crew pink.
         public const string UplinkLeet = "Upl<color=#ff4f9a>1</color>nk";
         public const string Juggernaut = "JUGGERNAUT";
+
+        public const string Powers = "Netsight powers", PowersCaps = "NETSIGHT POWERS";
+        public const string Trace = "Trace (R)", TraceCaps = "TRACE (R)";
+        public const string Ping = "Ping (middle mouse)";
+        public const string SaveCode = "save code", SaveCodeCaps = "SAVE CODE";
+
+        /// The slots a pilot can cast from: 2, or 3 once the third is open. From the save (garage, pause) ...
+        public static int CastSlots(CampaignSave s) => s == null ? 2 : Clamp(s.HandOpen);
+        /// ... or from the raid's loadout: the third slot counts once it holds a power (a locked slot is always empty, CampaignSave.Validate).
+        public static int CastSlots(Loadout l) => l != null && l.Hand != null && l.Hand.Length >= 3 && l.Hand[2] != 0 ? 3 : 2;
+        static int Clamp(int n) => n >= 3 ? 3 : 2;
+
+        /// "1 and 2" or "1 to 3", for a sentence: "1 and 2 cast at the map cursor".
+        public static string CastKeys(int slots) => Clamp(slots) >= 3 ? "1 to 3" : "1 and 2";
+        public static string CastKeys(Loadout l) => CastKeys(CastSlots(l));
+        /// "1 2" or "1 2 3", for a hint strip of key names.
+        public static string CastKeyRow(int slots) => Clamp(slots) >= 3 ? "1 2 3" : "1 2";
+        /// "1-2" or "1-3", for one key cap (pause CONTROLS).
+        public static string CastCap(int slots) => Clamp(slots) >= 3 ? "1-3" : "1-2";
+
+        /// The garage's Netsight powers fold: one line, the keys from the open slots.
+        public static string PowersHint(int slots) => $"<b>{PowersCaps}</b>: pick a slot, then a power. {CastKeys(slots)} cast at the map cursor.";
+        /// The map's hint strip (kr0 2026-11-03: shorter; Tab is the only close).
+        public static string MapHint(int slots) => $"<b>TAB</b> CLOSE  ·  <b>{CastKeyRow(slots)}</b> CAST  ·  <b>WHEEL</b> ZOOM";
+        /// The in-map nudge.
+        public static string CastNudge(int slots) => $"{CastKeys(slots)} cast a power at the map cursor";
     }
 }
