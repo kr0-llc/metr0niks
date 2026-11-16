@@ -13,7 +13,9 @@ namespace Hardlight.Runtime.Feel
         public const float CalmRate = 0.7f, WarnRate = 2.4f;      // flashes per second; the warning stays under 3 Hz
         public const float FizzleTime = 0.7f, LostLineTime = 6f;
         public const float BeaconHeight = 70f, SeenMargin = 24f;   // a pod within 24 px of the edge still counts as seen
-        public const float HudBottom = 240f, HudTopLeftW = 540f, HudTopLeftH = 260f;   // the same strip as HlHud's (px at 1080 p)
+        // px at 1080 p. The top-left stack (UI build S2): the vitals, the effects chips and the comms card end at y 438 (Ui.CommsCard.At, Height)
+        // and the comms card is the widest piece (x 40 + 640); an arrow there drops below it with half an arrow of room (S2 review S7).
+        public const float HudBottom = 240f, HudTopLeftW = 700f, HudTopLeftH = 470f;
         public const float ArrowMargin = 190f;                   // px at 1080 p: inside the Loop HUD's own pod label on the screen edge
 
         // Enemies the wave still has to kill: the ones alive plus the ones not yet dropped.
@@ -77,7 +79,7 @@ namespace Hardlight.Runtime.Feel
             float k = h / 1080f, my = d.y < 0 ? Mathf.Max(margin, HudBottom * k + 40f * k) : margin;   // an arrow low on the screen stays above the hand cards
             float s = Mathf.Min((w * 0.5f - margin) / Mathf.Max(Mathf.Abs(d.x), 1e-4f), (h * 0.5f - my) / Mathf.Max(Mathf.Abs(d.y), 1e-4f));
             pos = onScreen ? new Vector2(screen.x, screen.y) : c + d * s;
-            if (!onScreen && pos.x < HudTopLeftW * k && pos.y > h - HudTopLeftH * k) pos.y = h - HudTopLeftH * k;   // and below the P1 panel
+            if (!onScreen && pos.x < HudTopLeftW * k && pos.y > h - HudTopLeftH * k) pos.y = h - HudTopLeftH * k;   // and below the top-left stack
             angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
             return !onScreen;
         }

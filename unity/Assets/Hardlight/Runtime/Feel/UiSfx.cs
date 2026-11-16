@@ -2,26 +2,48 @@ using UnityEngine;
 
 namespace Hardlight.Runtime.Feel
 {
-    // Menu sounds (click, confirm, hover) for the garage, title and report. Own voice and clips, built on first use,
-    // so the menus sound without the raid's HlAudio. 2D, quiet, and a hover never plays twice inside 60 ms.
+    // Menu and HUD sounds (click, confirm, hover, the splash thud, the report count, the Bandwidth chime: UiCues). Own small voice pool
+    // and clips (the existing HlSynth recipes, built on first use), so the menus sound without the raid's HlAudio. 2D and quiet;
+    // every level is Volume x the Settings Effects volume (HlGame.EffectsVolume); a hover never plays twice inside 60 ms.
     public static class UiSfx
     {
-        static AudioSource src; static AudioClip click, confirm, hover, tip, comms;
+        public const int Voices = 4;
+        static readonly AudioSource[] pool = new AudioSource[Voices];
+        static readonly AudioClip[] clips = new AudioClip[256];
+        static int next;
         static float lastHover = -9;
         public static float Volume = 0.5f;
 
-        public static void Play(Sfx s)
+        /// The per-sound trim: the hover is a whisper, the tip chime and the comms click sit under a click.
+        public static float Gain(Sfx s) => s == Sfx.UiHover ? 0.4f : s == Sfx.TipChime || s == Sfx.CommsClick ? 0.55f : 1f;
+
+        /// Pure: the level one UI sound plays at (0..1): the cue's own volume, the trim, the UI level and the effects volume.
+        public static float Level(Sfx s, float cueVolume, float uiVolume, float effects) =>
+            Mathf.Clamp01(cueVolume * Gain(s) * uiVolume * Mathf.Clamp01(effects));
+
+        public static void Play(Sfx s) => Play(s, 1f, 1f);
+        public static void Play(in Cue c) => Play(c.Sound, c.Volume, c.Pitch);
+
+        public static void Play(Sfx s, float volume, float pitch)
         {
-            if (!Application.isPlaying || AudioGate.Muted) return;
+            if (s == Sfx.None || !Application.isPlaying || AudioGate.Muted) return;
             if (s == Sfx.UiHover) { if (Time.unscaledTime - lastHover < 0.06f) return; lastHover = Time.unscaledTime; }
-            if (src == null)
+            float level = Level(s, volume, Volume, HlGame.EffectsVolume);
+            if (level <= 0.001f) return;
+            if (pool[0] == null)
             {
                 var go = new GameObject("ui sfx") { hideFlags = HideFlags.HideAndDontSave };
                 Object.DontDestroyOnLoad(go);
-                src = go.AddComponent<AudioSource>(); src.playOnAwake = false; src.spatialBlend = 0f;
+                for (int i = 0; i < Voices; i++) { var a = go.AddComponent<AudioSource>(); a.playOnAwake = false; a.spatialBlend = 0f; pool[i] = a; }
             }
-            AudioClip c = s == Sfx.CommsClick ? (comms ??= HlSynth.Build(s)) : s == Sfx.TipChime ? (tip ??= HlSynth.Build(s)) : s == Sfx.UiConfirm ? (confirm ??= HlSynth.Build(s)) : s == Sfx.UiHover ? (hover ??= HlSynth.Build(s)) : (click ??= HlSynth.Build(Sfx.UiClick));
-            src.PlayOneShot(c, s == Sfx.UiHover ? Volume * 0.4f : s == Sfx.TipChime || s == Sfx.CommsClick ? Volume * 0.55f : Volume);
+            var clip = clips[(int)s];
+            if (clip == null) clip = clips[(int)s] = HlSynth.Build(s);
+            // a free voice, else the next in turn
+            int pick = -1;
+            for (int i = 0; i < Voices; i++) if (!pool[i].isPlaying) { pick = i; break; }
+            if (pick < 0) { pick = next; next = (next + 1) % Voices; }
+            var src = pool[pick];
+            src.pitch = pitch; src.PlayOneShot(clip, level);
         }
     }
 }
