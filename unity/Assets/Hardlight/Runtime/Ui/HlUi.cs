@@ -153,7 +153,7 @@ namespace Hardlight.Runtime.Ui
             var handle = Img(handleArea, "Handle", Ring, Ink0, Vector2.zero, new Vector2(44, 0), Mid);
             var hr = handle.rectTransform; hr.anchorMin = new Vector2(0, 0); hr.anchorMax = new Vector2(0, 1); hr.sizeDelta = new Vector2(44, 12); hr.anchoredPosition = Vector2.zero;
             handle.raycastTarget = true;
-            var s = track.gameObject.AddComponent<UnityEngine.UI.Slider>();
+            var s = track.gameObject.AddComponent<InkSlider>();
             s.fillRect = fr; s.handleRect = hr; s.targetGraphic = handle; s.direction = UnityEngine.UI.Slider.Direction.LeftToRight;
             s.minValue = min; s.maxValue = max; s.wholeNumbers = true;
             var focus = track.gameObject.AddComponent<Outline>(); focus.effectColor = new Color(1f, 0.31f, 0.6f, 0f); focus.effectDistance = new Vector2(5, -5);
@@ -251,5 +251,21 @@ namespace Hardlight.Runtime.Ui
     {
         public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData e) => Hardlight.Runtime.Feel.UiSfx.Play(Hardlight.Runtime.Feel.Sfx.UiHover);
         public void OnSelect(UnityEngine.EventSystems.BaseEventData e) => Hardlight.Runtime.Feel.UiSfx.Play(Hardlight.Runtime.Feel.Sfx.UiHover);
+    }
+}
+
+namespace Hardlight.Runtime.Ui
+{
+    // A slider whose arrow keys move Step units (5%), not the 1 unit wholeNumbers gives (100 presses from 100% to 0%).
+    public sealed class InkSlider : UnityEngine.UI.Slider
+    {
+        public float Step = 5f;
+        public override void OnMove(UnityEngine.EventSystems.AxisEventData e)
+        {
+            if (!IsActive() || !IsInteractable()) { base.OnMove(e); return; }
+            if (e.moveDir == UnityEngine.EventSystems.MoveDirection.Left) value -= Step;
+            else if (e.moveDir == UnityEngine.EventSystems.MoveDirection.Right) value += Step;
+            else base.OnMove(e);
+        }
     }
 }

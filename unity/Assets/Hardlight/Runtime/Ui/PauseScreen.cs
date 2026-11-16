@@ -124,7 +124,7 @@ namespace Hardlight.Runtime.Ui
             int me = Mathf.Clamp(localIdx, 0, r.Mechs.Count - 1);
             var sc = Shade.color; sc.a = net ? ShadeNet : ShadeSolo; Shade.color = sc;
             NetLine.text = net ? $"The raid keeps running · armour {r.Mechs[me].Armor:0}" : "";
-            string where = $"<b>LEVEL {r.LevelNo}</b> · {DropSplash.DistrictName(r.LevelNo)} · seed {r.Seed}";
+            string where = $"<b>LEVEL {r.LevelNo}</b> · {DropSplash.DistrictName(r.LevelNo)}";   // canon pause-v1: no seed
             if (r.Plan != null)
             {
                 var c = r.Plan.Contract; int goal = LevelPlan.Goal(rules, c);
@@ -135,7 +135,7 @@ namespace Hardlight.Runtime.Ui
                 Progress.Set(r.ContractProgress, r.ContractProgress, Mathf.Max(1, goal), true, LevelPlan.Progress(c, r.ContractProgress, goal));
                 int pay = LevelPlan.Pay(rules, r.LevelNo), paidMe = me < r.Stats.Players.Length ? r.Stats.Total(me).ScrapContract : 0;
                 Reward.text = r.ContractDone && paidMe > 0 ? $"Paid: +{paidMe} scrap into your raid scrap" : r.ContractDone ? "Done: paid to the pilots who were standing" : $"Reward: +{pay} scrap, kept only if you extract";
-                LevelLine.text = $"{where}\n<b>{LevelPlan.Name(r.Plan.Condition)}</b>: {LevelPlan.Desc(r.Plan.Condition)}";
+                LevelLine.text = $"{where} · {LevelPlan.Name(r.Plan.Condition)}";
             }
             else
             {
@@ -148,7 +148,7 @@ namespace Hardlight.Runtime.Ui
             if (!ReferenceEquals(l, shownLoadout) || cast != shownCast) { shownLoadout = l; shownCast = cast; BuildKeys(l, cast); }
         }
 
-        static bool ContractFailed(Raid r) => false;   // commit 3b adds the failed state
+        static bool ContractFailed(Raid r) => false;   // no contract fails mid-raid today: an unfinished one shows FAILED on the report only
 
         void BuildKeys(Loadout l, int cast)
         {

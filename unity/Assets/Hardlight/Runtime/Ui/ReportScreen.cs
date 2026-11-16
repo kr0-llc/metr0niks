@@ -39,7 +39,8 @@ namespace Hardlight.Runtime.Ui
         {
             var root = HlUi.Node(transform, "Report");
             var page = HlUi.Img(root, "Page", null, PInk.Hex("f1e8d6"), Vector2.zero, new Vector2(4000, 3000), Mid);
-            page.raycastTarget = true; page.gameObject.AddComponent<Button>().onClick.AddListener(Skip);   // a click on the page skips the count
+            page.raycastTarget = true;
+            { var skip = page.gameObject.AddComponent<Button>(); skip.onClick.AddListener(Skip); skip.navigation = new Navigation { mode = Navigation.Mode.None }; skip.transition = Selectable.Transition.None; }   // a click on the page skips the count; never a focus target
             // the bank
             var head = HlUi.Img(root, "Bank", HlUi.Panel, HlUi.Paper, new Vector2(-560, 225), new Vector2(700, 540), Mid).rectTransform;
             title = HlUi.Label(head, "", 96, PInk.Cyan, new Vector2(0, 180), new Vector2(660, 120), TextAnchor.MiddleCenter, true, 4f);
@@ -96,10 +97,10 @@ namespace Hardlight.Runtime.Ui
             stampBox.gameObject.SetActive(pl != null);
             if (pl != null)
             {
-                int goal = r.ContractGoal > 0 ? r.ContractGoal : LevelPlan.Goal(r.Rules, pl.Contract);   // the rules the raid ran on
-                stamp.text = StampText(r.ContractDone, tot.ScrapContract);
-                var col = r.ContractDone ? HlUi.Done : PInk.Pink; stamp.color = col; stampBox.GetComponent<Image>().color = col;
-                stampLine.text = $"{LevelPlan.Name(pl.Contract)} · {LevelPlan.Progress(pl.Contract, r.ContractProgress, goal)}";
+                int goal = snap.ContractGoal > 0 ? snap.ContractGoal : LevelPlan.Goal(r.Rules, pl.Contract);   // from the end snapshot (round 2), the rules the raid ran on
+                stamp.text = StampText(snap.ContractDone, tot.ScrapContract);
+                var col = snap.ContractDone ? HlUi.Done : PInk.Pink; stamp.color = col; stampBox.GetComponent<Image>().color = col;
+                stampLine.text = $"{LevelPlan.Name(pl.Contract)} · {LevelPlan.Progress(pl.Contract, snap.ContractProgress, goal)}";
             }
             else stampLine.text = "No contract";
             var (head, line) = BestMoment(tot);
@@ -149,22 +150,24 @@ namespace Hardlight.Runtime.Ui
             return l;
         }
 
-        /// A partner's line in co-op: their colour and name, made it out or went down, and the scrap they carried at the end.
+        /// A partner's line in co-op: their colour and name, made it out, went down or still in the raid (I left), and the scrap they carried.
         public static string PartnerLine(PartnerRow p, string name)
-            => $"<color=#{ColorUtility.ToHtmlStringRGB(PartnerCard.SlotColour(p.Slot))}><b>{name}</b></color> {(p.Down ? "went down" : "made it out")} · {p.Scrap} scrap carried";
+            => $"<color=#{ColorUtility.ToHtmlStringRGB(PartnerCard.SlotColour(p.Slot))}><b>{name}</b></color> {(p.Down ? "went down" : p.Extracted ? "made it out" : "still in the raid")} · {p.Scrap} scrap carried";
 
         public struct WaveRow { public int Wave, Kills, Perfect, Scrap; public float Dealt, Taken, Time; }
 
         /// The report's numbers for one pilot, copied out of the raid (Total is a fresh record, Rows a fresh list).
-        public struct PartnerRow { public int Slot; public bool Down; public int Scrap; }
-        public sealed class Snap { public int Slot; public WaveStats Total; public System.Collections.Generic.List<WaveRow> Rows; public List<PartnerRow> Partners = new List<PartnerRow>(); }
+        public struct PartnerRow { public int Slot; public bool Down, Extracted; public int Scrap; }
+        public sealed class Snap { public int Slot; public WaveStats Total; public System.Collections.Generic.List<WaveRow> Rows; public List<PartnerRow> Partners = new List<PartnerRow>(); public bool ContractDone; public int ContractProgress, ContractGoal; }
 
         /// The end snapshot with the partners (co-op): this pilot's numbers at `slot` and one row for every other mech.
         public static Snap Snapshot(Raid r, int slot)
         {
             var s = Snapshot(r != null ? r.Stats : null, slot);
             if (r == null) return s;
-            for (int i = 0; i < r.Mechs.Count; i++) if (i != s.Slot) s.Partners.Add(new PartnerRow { Slot = i, Down = r.Mechs[i].Dead, Scrap = r.Mechs[i].Scrap });
+            s.ContractDone = r.ContractDone; s.ContractProgress = r.ContractProgress; s.ContractGoal = r.ContractGoal;
+            bool out_ = r.State == RaidState.Extracted;   // the team extracted (an abandon leaves the partner still fighting)
+            for (int i = 0; i < r.Mechs.Count; i++) if (i != s.Slot) s.Partners.Add(new PartnerRow { Slot = i, Down = r.Mechs[i].Dead, Extracted = out_ && !r.Mechs[i].Dead, Scrap = r.Mechs[i].Scrap });
             return s;
         }
         public static Snap Snapshot(RaidStats stats, int slot)
