@@ -1,0 +1,9 @@
+- id: dialogue.dao-shop-dialogue.10
+  kind: dialogue
+  speaker: "Dao Mandela"
+  context: "Warning the player of an imminent State raid at the bazaar."
+  text: "Security is sweeping the market. If they find Krew tech under these stalls, this whole block burns. Move."
+  grounded_in: [char.dao-mandela, faction.government, faction.crew, place.night-bazaar]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"
+  retired: "kr0, 2026-11-16, Review Desk mark reject (sub-20261116033809-131)"
