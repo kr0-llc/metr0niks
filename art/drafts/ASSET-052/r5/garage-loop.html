@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASSET-052 r5 garage cutaway long loop (draft, not canon)</title>
+<style>
+  html, body { margin: 0; background: #0e1118; color: #f4ecdc; font: 14px/1.4 system-ui, sans-serif; }
+  #wrap { max-width: 1920px; margin: 0 auto; }
+  canvas { display: block; width: 100%; height: auto; }
+  p { margin: 8px 12px; opacity: .75; }
+  body.capture p { display: none; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" width="1920" height="1080"></canvas></div>
+<p>Draft for kr0's review (ASSET-052 r5, kr0's 2026-11-16 fix "Try to animate the scene in a long loop"). The starred r2 garage cutaway as a 24 s seamless loop: a people-free plate (one Gemini edit of r2-full, which also blanks the two street signs that printed colour codes), Spooky J, Dz33 and Dao Mandela cut from r2-full, and code-drawn events on one timeline. Not canon.</p>
+<script>
+// Pure function of t (seconds), period T: seamless loop, deterministic capture.
+// Timeline (s): 0.8-3.6 weld | 4.2-4.9 weld | 2-5 a car's lights sweep the street | 5.5 pink sign stutters
+//               6-9 Dao sorts parts (leans in) | 8-13 Dz33 raises the hologram | 10.5-14.5 long weld | 13.2 lightning outside
+//               15-19 Dao again | 16.5-22 rain heavier | 17 cyan strip dies and comes back | 18-21 a second car | 19.6-21 weld | 22.4 sign stutter
+const T = 24, W = 1920, H = 1080, SW = 2752, SH = 1536, K = H / SH;
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const G = 'garage/';
+const L = {
+  spooky: { src: G + 'ASSET-052-r5-b-layer-spooky-j.png', x: 1460, y: 345, pivot: [70, 335] },
+  dz33:   { src: G + 'ASSET-052-r5-b-layer-dz33.png',     x: 1615, y: 935, pivot: [80, 400] },
+  dao:    { src: G + 'ASSET-052-r5-b-layer-dao.png',      x: 2360, y: 895, pivot: [100, 450] },
+};
+const SHUTTER = [300, 530, 910, 1090];                       // the street seen through the half-open shutter
+const SIGNS = { pink: [310, 550, 500, 660], pinkV: [530, 540, 590, 660], cyan: [630, 590, 830, 670] };
+const STRIPS = [[1060, 380, 1290, 'p'], [2020, 384, 2200, 'c'], [2456, 370, 2630, 'c']];
+const FANS = [[1124, 470, 46], [1566, 484, 46]];
+const EYE = [1800, 424], SPARK = [1642, 440], TABLE = [1880, 1164, 190, 44], LAMP = [2344, 1010];
+const PUDDLES = [[420, 960], [560, 1010], [700, 975], [780, 1050], [480, 1060]];
+const TAU = Math.PI * 2;
+const mod = (t, p = T) => ((t % p) + p) % p;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const sm = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+function win(t, a, b, fi = 0.3, fo = 0.3) { t = mod(t); return t >= a && t <= b ? Math.min(sm((t - a) / fi), sm((b - t) / fo)) : 0; }
+function rnd(i) { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+const img = {};
+function load(k, src) { return new Promise((r, j) => { const im = new Image(); im.onload = () => { img[k] = im; r(); }; im.onerror = () => j(src); im.src = src; }); }
+function glow(x, y, r, col, a) {
+  if (a <= 0.003) return;
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, col.replace('A', a)); gr.addColorStop(1, col.replace('A', 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+}
+const WELDS = [[0.8, 3.6], [4.2, 4.9], [10.5, 14.5], [19.6, 21.0]];
+const welding = t => Math.max(...WELDS.map(([a, b]) => win(t, a, b, 0.35, 0.3)));
+const arcOn = t => WELDS.some(([a, b]) => mod(t) > a + 0.3 && mod(t) < b - 0.1);
+const holo = t => 0.25 + 0.75 * win(t, 8, 13, 1.2, 1.5);
+const dao = t => Math.max(win(t, 6, 9, 0.6, 0.6), win(t, 15, 19, 0.6, 0.8));
+const storm = t => 0.4 + 0.6 * win(t, 16.5, 22, 1.5, 2);
+function lightning(t) { t = mod(t); const f = (c, w) => Math.exp(-((t - c) ** 2) / (2 * w * w)); return Math.min(1, f(13.2, 0.04) + 0.7 * f(13.42, 0.05) + 0.2 * f(13.7, 0.12)); }
+const flick = (t, c, w) => mod(t) > c && mod(t) < c + w;
+
+const rain = [];
+for (let i = 0; i < 220; i++) { const near = i % 3 === 0; rain.push({ x: SHUTTER[0] + rnd(i) * (SHUTTER[2] - SHUTTER[0] + 80), y0: rnd(i + 99) * 600, laps: near ? 40 : 28, len: near ? 34 : 18, w: near ? 2.2 : 1.3, a: near ? 0.5 : 0.3, k: rnd(i + 555) }); }
+const motes = [];
+for (let i = 0; i < 40; i++) motes.push({ x: rnd(i + 7) * 600 - 300, y: rnd(i + 17) * 260, ph: rnd(i + 27), r: 2 + 3 * rnd(i + 37) });
+
+function renderAt(t) {
+  t = mod(t); const u = t / T;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  g.fillStyle = '#f4ecdc'; g.fillRect(0, 0, W, H);
+  // slow dolly toward the bay and back
+  const push = 0.5 - 0.5 * Math.cos(TAU * u), z = 1.0 + 0.07 * push;
+  const fx = 1650, fy = 820, k = K * z;
+  const ox = W / 2 - (SW / 2 + (fx - SW / 2) * push * 0.6) * k + 4 * Math.sin(TAU * u * 2), oy = H / 2 - (SH / 2 + (fy - SH / 2) * push * 0.6) * k;
+  g.setTransform(k, 0, 0, k, ox, oy);
+  g.drawImage(img.plate, 0, 0);
+  const lt = lightning(t), st = storm(t);
+
+  // the street outside: signs, car lights, lightning, rain, ripples (clipped to the shutter opening)
+  g.save(); g.beginPath(); g.rect(SHUTTER[0], SHUTTER[1], SHUTTER[2] - SHUTTER[0], SHUTTER[3] - SHUTTER[1]); g.clip();
+  g.globalCompositeOperation = 'screen';
+  const pinkOff = flick(t, 5.5, 0.07) || flick(t, 5.65, 0.05) || flick(t, 22.4, 0.2);
+  const [p0, p1, p2, p3] = SIGNS.pink, [c0, c1, c2, c3] = SIGNS.cyan, [v0, v1, v2, v3] = SIGNS.pinkV;
+  if (pinkOff) { g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgba(60,50,90,0.75)'; g.fillRect(p0, p1, p2 - p0, p3 - p1); g.globalCompositeOperation = 'screen'; }
+  else glow((p0 + p2) / 2, (p1 + p3) / 2, 160, 'rgba(255,79,154,A)', 0.12 + 0.05 * Math.sin(TAU * t * 1.3));
+  glow((c0 + c2) / 2, (c1 + c3) / 2, 150, 'rgba(56,225,255,A)', 0.12 + 0.04 * Math.sin(TAU * t * 0.9 + 1));
+  if (mod(t, 4) < 2) { g.fillStyle = 'rgba(255,79,154,0.18)'; g.fillRect(v0, v1 + (v3 - v1) * (mod(t, 2) < 1 ? 0 : 0.5), v2 - v0, (v3 - v1) / 2); }
+  for (const [a, b, dir, col] of [[2, 5, 1, '244,236,220'], [18, 21, -1, '255,180,210']]) {
+    const e = win(t, a, b, 0.5, 0.5); if (!e) continue;
+    const q = (mod(t) - a) / (b - a), x = dir > 0 ? SHUTTER[0] - 150 + q * 900 : SHUTTER[2] + 150 - q * 900;
+    glow(x, 980, 220, `rgba(${col},A)`, 0.35 * e); glow(x, 1060, 120, `rgba(${col},A)`, 0.3 * e);
+  }
+  if (lt > 0.01) { g.fillStyle = `rgba(215,220,255,${0.7 * lt})`; g.fillRect(SHUTTER[0], SHUTTER[1], SHUTTER[2] - SHUTTER[0], SHUTTER[3] - SHUTTER[1]); }
+  g.globalCompositeOperation = 'source-over';
+  rain.forEach(d => { const show = clamp((st - d.k) * 6); if (show <= 0) return;
+    const span = SHUTTER[3] - SHUTTER[1] + 80, y = SHUTTER[1] - 40 + ((d.y0 + u * d.laps * span) % span), x = d.x - (y - SHUTTER[1]) * 0.12 * (0.5 + st);
+    g.strokeStyle = `rgba(215,222,245,${d.a * show})`; g.lineWidth = d.w; g.beginPath(); g.moveTo(x, y); g.lineTo(x - d.len * 0.12, y + d.len); g.stroke(); });
+  PUDDLES.forEach(([x, y], i) => { for (let j = 0; j < 3; j++) { const per = 1.3 + rnd(i * 5 + j), q = mod(t + rnd(i + j * 9) * 3, per) / per;
+    g.strokeStyle = `rgba(220,225,255,${0.4 * (1 - q) * (0.4 + st)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x + j * 26, y + j * 6, 5 + 30 * q, 2 + 8 * q, 0, 0, TAU); g.stroke(); } });
+  g.restore();
+  // lightning spills a cold rectangle of light onto the garage floor
+  if (lt > 0.01) { g.globalCompositeOperation = 'screen'; glow(800, 1150, 600, 'rgba(190,200,255,A)', 0.35 * lt); }
+
+  // neon strips: buzz, one dies and comes back
+  g.globalCompositeOperation = 'screen';
+  STRIPS.forEach(([x0, y, x1, c], i) => {
+    const dead = i === 1 && (flick(t, 17, 0.9) && mod(t, 0.16) < 0.1 || flick(t, 17.9, 0.5));
+    if (dead) { g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgba(50,50,80,0.8)'; g.fillRect(x0, y - 9, x1 - x0, 18); g.globalCompositeOperation = 'screen'; return; }
+    const a = 0.16 + 0.06 * Math.sin(TAU * (t * 0.7 + i * 0.3));
+    g.fillStyle = c === 'p' ? `rgba(255,79,154,${a})` : `rgba(56,225,255,${a})`; g.fillRect(x0 - 30, y - 30, x1 - x0 + 60, 60);
+  });
+  // fans turn: a soft dark blade sweep
+  g.globalCompositeOperation = 'multiply';
+  FANS.forEach(([x, y, r], i) => { const a0 = TAU * t * (i ? 0.75 : 0.5);
+    for (let b = 0; b < 3; b++) { g.fillStyle = 'rgba(70,70,100,0.35)'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, a0 + b * TAU / 3, a0 + b * TAU / 3 + 0.6); g.closePath(); g.fill(); } });
+  // the Breaker's lens breathes; brighter when the arc is lit
+  g.globalCompositeOperation = 'screen';
+  glow(EYE[0], EYE[1], 60, 'rgba(255,79,154,A)', 0.35 + 0.2 * Math.sin(TAU * t / 4) + 0.2 * welding(t));
+
+  // the crew
+  g.globalCompositeOperation = 'source-over';
+  const wd = welding(t), sp = L.spooky;
+  g.save(); g.translate(sp.x + sp.pivot[0], sp.y + sp.pivot[1]); g.rotate(0.018 * wd - 0.008 * (1 - wd) + 0.003 * Math.sin(TAU * t / 6)); g.drawImage(img.spooky, -sp.pivot[0], -sp.pivot[1]); g.restore();
+  const dz = L.dz33, hl = holo(t);
+  g.save(); g.translate(dz.x + dz.pivot[0], dz.y + dz.pivot[1]); g.scale(1, 1 + 0.006 * Math.sin(TAU * t / 4)); g.rotate(-0.012 * win(t, 8, 13, 1, 1.5)); g.drawImage(img.dz33, -dz.pivot[0], -dz.pivot[1]); g.restore();
+  const da = L.dao, dl = dao(t);
+  g.save(); g.translate(da.x + da.pivot[0], da.y + da.pivot[1]); g.rotate(-0.02 * dl + 0.006 * dl * Math.sin(TAU * t * 1.5)); g.scale(1, 1 + 0.005 * Math.sin(TAU * t / 3)); g.drawImage(img.dao, -da.pivot[0], -da.pivot[1]); g.restore();
+
+  // Dao's work lamp: warm light, one stutter
+  g.globalCompositeOperation = 'screen';
+  const lampOn = !(flick(t, 9.6, 0.06) || flick(t, 9.75, 0.04));
+  glow(LAMP[0], LAMP[1], 240, 'rgba(255,214,170,A)', lampOn ? 0.22 + 0.03 * Math.sin(TAU * t * 2) : 0.05);
+  motes.forEach(m => { const q = mod(t / 12 + m.ph, 1); glow(LAMP[0] - 40 + m.x * 0.6 + 20 * Math.sin(TAU * (q + m.ph)), LAMP[1] + 260 - q * 320 + m.y * 0.2, m.r, 'rgba(255,230,200,A)', 0.5 * Math.sin(Math.PI * q) * (lampOn ? 1 : 0.2)); });
+
+  // the holo-table: a drawn, text-free map that rises when Dz33 works it
+  const [tx, ty, rx, ry] = TABLE;
+  glow(tx, ty, 260, 'rgba(56,225,255,A)', 0.2 + 0.25 * hl);
+  g.lineWidth = 3;
+  for (let j = 0; j < 4; j++) { const q = mod(t * 0.4 + j / 4, 1);
+    g.strokeStyle = `rgba(56,225,255,${(0.2 + 0.5 * hl) * (1 - q)})`; g.beginPath(); g.ellipse(tx, ty, rx * (0.2 + 0.8 * q), ry * (0.2 + 0.8 * q), 0, 0, TAU); g.stroke(); }
+  // a little city in light boxes standing on the table top, growing as she raises it (no glyphs)
+  const rise = 12 + 30 * hl;
+  for (let j = 0; j < 14; j++) {
+    const a = rnd(j + 40) * TAU, rr = 0.25 + 0.6 * rnd(j + 60), bx = tx + Math.cos(a) * rx * rr - 10, by = ty + Math.sin(a) * ry * rr - 6;
+    const bh = (10 + 50 * rnd(j + 3)) * (0.3 + 0.7 * hl) * (1 + 0.08 * Math.sin(TAU * (t / 3 + rnd(j)))), bw = 16 + 8 * rnd(j + 9);
+    g.fillStyle = `rgba(56,225,255,${0.10 + 0.2 * hl})`; g.strokeStyle = `rgba(56,225,255,${0.25 + 0.45 * hl})`; g.lineWidth = 2;
+    g.fillRect(bx, by - bh, bw, bh); g.strokeRect(bx, by - bh, bw, bh);
+  }
+  const ping = mod(t, 3) / 3; g.strokeStyle = `rgba(255,79,154,${0.7 * (1 - ping) * hl})`; g.lineWidth = 3;
+  g.beginPath(); g.ellipse(tx + 60, ty - rise * 0.6, 10 + 60 * ping, 4 + 20 * ping, 0, 0, TAU); g.stroke();
+
+  // welding: hot core, light on the mech's shoulder, a spray of sparks falling to the catwalk
+  if (arcOn(t)) { const fl = 0.75 + 0.25 * rnd(Math.floor(t * 30));
+    glow(SPARK[0], SPARK[1], 80, 'rgba(160,240,255,A)', 0.95 * fl); glow(SPARK[0], SPARK[1], 18, 'rgba(255,255,255,A)', fl); glow(SPARK[0] + 60, SPARK[1], 260, 'rgba(120,220,255,A)', 0.18 * fl); }
+  for (let n = 0; n < 60; n++) {
+    const birth = Math.floor(t * 40) / 40 - n / 40, age = t - birth; if (age > 0.7 || !arcOn(birth)) continue;
+    const id = Math.round(birth * 40), s = age / 0.7, ang = -Math.PI * (0.05 + 0.6 * rnd(id)) + 0.3, v = 200 + 260 * rnd(id + 7);
+    glow(SPARK[0] + Math.cos(ang) * v * age, SPARK[1] + Math.sin(ang) * v * age + 1000 * age * age, 10 * (1 - s) + 4, 'rgba(220,252,255,A)', 1 - s * s);
+  }
+  g.globalCompositeOperation = 'source-over';
+}
+window.renderAt = renderAt; window.LOOP = T;
+window.ready = Promise.all([load('plate', G + 'ASSET-052-r5-b-garage-plate.jpeg'), load('spooky', L.spooky.src), load('dz33', L.dz33.src), load('dao', L.dao.src)]).then(() => {
+  if (location.hash === '#capture') { document.body.classList.add('capture'); return; }
+  const t0 = performance.now(); (function loop(now) { renderAt((now - t0) / 1000); requestAnimationFrame(loop); })(t0);
+});
+</script>
+</body>
+</html>

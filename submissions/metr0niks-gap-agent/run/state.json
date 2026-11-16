@@ -1,0 +1,26 @@
+{
+  "args": {
+    "build": "crew",
+    "target": null,
+    "maxIter": 3,
+    "goal": 1,
+    "verify": "unity",
+    "model": "sonnet",
+    "json": false,
+    "worktrees": true,
+    "avoid": [
+      "Hardlight/Sim",
+      "Hardlight/Gen",
+      "Core/Det"
+    ],
+    "checkClaims": null,
+    "resume": null,
+    "out": "submissions/metr0niks-gap-agent/run"
+  },
+  "built": [
+    "players-and-interface-settings-remappable-keys"
+  ],
+  "gap": null,
+  "iter": 1,
+  "feedback": null
+}

@@ -7,7 +7,7 @@ status: canon
 summary: "Spooky J: Krew mechanic, a robotics genius from the inner city thrown out of academia for speaking against the industrial complex."
 relations:
   - { rel: member_of, id: faction.crew }
-  - { rel: related_to, id: place.chop-shop }
+  - { rel: related_to, id: place.garage }
 rules: []
 source: "kr0, 2026-11-03, Hardlight UI review marks (crew-mech)"
 updated: 2026-11-06

@@ -2,24 +2,24 @@
 id: place.extraction-point
 type: place
 name: Uplink node
-aliases: [the uplink node, the uplink crown, the Crown, the extraction point, the far point]
+aliases: [the uplink node, the uplink tower, the extraction point, the far point]
 status: canon
-summary: "The lit comms tower (an Uplink Crown) at the heart of a raided district. The Krew activates the terminal at its foot; once the boss falls and the area is held, the node goes Krew."
+summary: "The lit comms tower with dishes and lights at the heart of a raided district. The Krew activates its terminal; once the boss falls and the area is held, the node goes Krew."
 relations:
   - { rel: part_of, id: place.the-city }
   - { rel: related_to, id: faction.crew }
   - { rel: related_to, id: faction.government }
-  - { rel: related_to, id: place.uplink-crowns }
+  - { rel: controlled_by, id: faction.megacorps }
   - { rel: related_to, id: enemy.juggernaut }
 rules: [GDD-D101, GDD-D102]
 source: "kr0, 2026-11-12, Review Desk lore-place-extraction-point (accept with change: no podium, uplink node, hack, boss response, Krew control); lore-writer, 2026-11-12, rewrite of the 2026-11-11 proposal (2026-11-11-workstream-i); kr0, 2026-11-13 (the uplink node is the uplink crown; call it uplink node)"
-updated: 2026-11-13
+updated: 2026-11-16
 ---
 
 ## Facts
 
-- The uplink node is an Uplink Crown (`place.uplink-crowns`): a tall tower with satellite dishes and lights. The name players see is "uplink node"; the fiction is the Crown's (kr0, 2026-11-13).
-- The Crown is a State (or megacorp) mast used for censorship; the Krew's hack turns it into a pirate broadcast across the metro (kr0, 2026-11-02; place.uplink-crowns).
+- Uplink nodes are the tall comms towers ringed with lights and satellite dishes; the name is "uplink node" everywhere, and the older name "Uplink Crown" is retired (kr0, 2026-11-16, LORE-D7).
+- Each one is owned by the State or a megacorp; the State uses them for censorship, so people believe things are OK; the Krew's hack turns one into a pirate broadcast across the metro (kr0, 2026-11-02).
 - The terminal sits at the foot of the tower (kr0, 2026-11-13, art note). The Krew activates it there; the lit tower above is what the district sees.
 - Canon by kr0, 2026-11-12 (Review Desk: "largely correct", with the change below). Id kept; the earlier "podium", "seal" and "cutter" wording is dropped.
 - Every raided district has one uplink node. The Krew activates it in order to hack it (kr0, 2026-11-12).
@@ -33,7 +33,7 @@ updated: 2026-11-13
 
 ## Open questions
 
-- Do raided districts only hold State Crowns, with megacorp Crowns elsewhere in the city?
+- Do raided districts only hold State uplink nodes, with megacorp uplink nodes elsewhere in the city?
 - Does a Krew-held node also start the pirate broadcast, or only cut State orders?
 - "Secures the area after some time": whether this is the same 60 s hold as GDD-D101 or a longer one.
 - Whether the Warden's "District sealed. Nobody leaves." (proposed bark) still fits; the seal idea is gone.

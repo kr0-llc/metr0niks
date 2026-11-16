@@ -9,6 +9,7 @@ def piv(g,u,v,w):
     lo,hi=g.bounds;return lo+(hi-lo)*np.array([u,v,w])
 T=yaw(raw('breaker-torso.glb'),-90)   # raw +X forward -> +Z
 k=1/np.ptp(T.vertices[:,1]);T.apply_scale(k)   # torso height 1
+T=yaw(T,float(__import__('os').environ.get('TY','5'))  # torso yaw: 5 degrees makes it mirror-symmetric about the centreline (kr0 2026-11-16))
 T.apply_translation(-piv(T,0.5,0,0.5))
 # shoulders: u 0.08 / 0.92 on lateral X; which is left? left = +X in glTF (+Z front, +Y up -> +X is model's left)
 shL=piv(T,0.97,0.58,0.55);shR=piv(T,0.03,0.58,0.55)
@@ -49,6 +50,8 @@ for side,hip,mir in (('R',hipR,False),('L',hipL,True)):
         v=R.from_quat(a['rotation']).apply((g.vertices-c)*a['scale'])
         v[:,0]*=LG;v[:,2]*=LG
         v=v+np.array(a['ball_at'])*np.array([LG,1,LG])
+        LY=np.radians(float(__import__('os').environ.get('LY','-41'))  # leg yaw about the hip: -41 points the feet straight ahead (kr0 2026-11-16))
+        v=v@np.array([[np.cos(LY),0,np.sin(LY)],[0,1,0],[-np.sin(LY),0,np.cos(LY)]]).T
         if mir: v[:,0]*=-1
         g.vertices=v+hip
         if mir: g.invert()

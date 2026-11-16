@@ -389,6 +389,10 @@ function card(it) {
     const v = (current(it) || {}).mark === o ? '' : o;
     save(it, { mark: v }); render(true);
   } }, o));
+  if (it.kind === 'question' && opts.length) row.append(el('button', { type: 'button', class: 'opt', 'data-v': 'see-note', title: 'My answer is in the note', 'aria-pressed': String(m.mark === 'see-note'), onclick: () => {
+    save(it, { mark: (current(it) || {}).mark === 'see-note' ? '' : 'see-note' }); render(true);
+    const ta = document.querySelector(`#i-${CSS.escape(it.id)} textarea`); if (ta) ta.focus();
+  } }, 'See note'));
   if (it.kind === 'question' && !opts.length) row.append(el('button', { type: 'button', class: 'opt', 'data-v': 'answered', 'aria-pressed': String(m.mark === 'answered'), onclick: () => { save(it, { mark: (current(it) || {}).mark === 'answered' ? '' : 'answered' }); render(true); } }, 'Answered (in note)'));
   if (it.kind === 'sound') {
     const sel = el('select', { 'aria-label': 'Source for ' + it.title, onchange: e => save(it, { source: e.target.value }) },

@@ -1,0 +1,31 @@
+# ASSET-056 r3: background plates for the garage UI. kr0, 2026-11-16, verbatim: "Make sure match with diorama from title screen or at least a view from the front of the diorama. Like we transition to it from title screen."
+# The orchestrator draws the UI on top; these are the clean backgrounds only.
+# Model: gemini-3.1-flash-image, 16:9, 2K, direct over tools/gemini/client.mjs (no Grime Micro suffix).
+# Refs, in order: 1 art/drafts/ASSET-052/r2/ASSET-052-r2-full.jpeg (the title cutaway kr0 starred; a draft, used as the layout reference, not canon),
+#   2 art/characters/breaker/canon/turnaround-v1.jpg, 3 art/characters/dao-mandela/canon/sheet-v1.jpg, 4 art/characters/spooky-j/canon/sheet-v1.jpg, 5 art/characters/dz33/canon/sheet-v1.jpg
+# Run cap 4 images: plates A to C (one per camera); A and C came back as copies of the title cutaway, so the 4th image is E (below) instead of the bonus strip D.
+# E refs: 1 a crop of r2-full around the bay (mech, holo-table, counter), then refs 2 to 5 as above.
+
+BASE:
+Reference 1 is the title screen: a cutaway of the renegade crew's mech garage at night. Draw the SAME garage, the same room, the same props and colours, as the next shot after the title: the camera has pushed in through the open cutaway wall and now stands inside the bay, in front of the mech. Same hand-inked comic style: black ink line with a slight wobble, thicker on outer silhouettes, flat watercolour washes with soft blooms, cream paper grain, muted indigo and slate night washes. Neon is the only saturated light: hot pink and bright cyan. Never glossy 3D, never photo detail. Washed edge to edge: no paper margin, no border, no frame.
+
+The mech is the Breaker from reference 2, exactly as on its sheet: about 8 m tall, rounded pink and slate armour, one glowing pink lens, a long drill spike on its right arm and exactly one rotary cannon on its left arm; never two cannons, never red. It stands in the steel repair gantry with the catwalk at chest height, as in reference 1. The people are drawn exactly as on their sheets, each a quarter of the mech's height: Spooky J (reference 4: older man, grey-streaked afro, goggles, canvas apron) on the catwalk working on the mech's shoulder with a small cyan-white welding spark; Dz33 (reference 5: short blonde girl, green hoodie, headset, cyan wrist rig) at the round holo-table, its faint cyan glow a plain abstract map with no symbols; Dao Mandela (reference 3: cornrows, head lamp, olive jacket with a pink patch, satchel) behind the parts counter with its warm work lamp. Exactly three people, each shown once; nobody else, no other mechs.
+
+Composition for a game menu: the mech and the crew fill the left two thirds; the right third of the image is calm and darker (the shadowed side wall, shelving, cables in shadow: nothing bright, no people), and a band along the bottom is plain dark floor; menu panels go there later.
+
+No text of any kind: no letters, numbers, signs with writing, labels, logos, brand marks, graffiti words. Neon signs are blank glowing shapes; tags are abstract pink and cyan shapes.
+
+PLATE A (straight on):
+Camera straight on to the mech at chest height, a little left of centre, the whole mech in frame from feet to head, the half-open shutter and the wet neon street glimpsed at the far left.
+
+PLATE B (three-quarter, closer):
+Camera lower and closer, three-quarter from the mech's left, the mech's head near the top edge and its feet near the bottom band; Spooky J large on the catwalk beside the shoulder, Dz33 and the holo-table in the foreground left, Dao small at the counter behind.
+
+PLATE C (the push-in middle):
+The halfway point of the move from the title shot: the cutaway's front edge (the cut wall and roof beam) still frames the top and left of the image, the camera halfway into the bay, the whole room still readable, the mech centre-left.
+
+PANEL D (bonus, push-in strip):
+One wide image of three panels side by side, no gutters text: the same garage from far (the full cutaway as in reference 1), middle (half inside) and near (in front of the mech), as three frames of one camera move.
+
+PLATE E (pushed in, from a crop of the title shot):
+Reference 1 is now a crop of the title cutaway around the bay. Continue the camera move into it: we stand on the garage floor about ten metres in front of the mech, eye level with its knees, inside the room. Do not draw the outside of the building, the cut walls, the roof edge or any cream paper: the inside of the garage fills the whole frame edge to edge. The Breaker stands in its gantry left of centre, from its feet to its head, the catwalk across its chest with Spooky J welding its shoulder; Dz33 at the round holo-table in front of its left foot; Dao Mandela behind the parts counter with the warm lamp in the middle distance on the right of the mech. The right third of the frame is the dim side wall with shelving and coiled cables in shadow, no neon and no people there; the bottom sixth is plain dark concrete floor with a faint wet sheen.

@@ -506,7 +506,7 @@ namespace Hardlight.Tests
         public void APrewarmedPooledWalkerIsRegradedByAStateSkinToggle()
         {
             Assume.That(TripoKit.Available(TripoPart.WalkerBody));
-            Hardlight.Runtime.Dressing.LookProfile.SetAll(true);
+            Hardlight.Runtime.Dressing.LookProfile.SetAll(true); Hardlight.Runtime.Dressing.LookProfile.SetStateFleet(1);
             try
             {
                 TripoKit.ResetGrade(); EnemyView.ResetShared();      // what ActorViews.Init does at a raid start
@@ -518,7 +518,7 @@ namespace Hardlight.Tests
                 Assert.IsTrue(Near(hull.GetColor("_GradeDark"), TripoKit.GovGrade[0]), "State skin ramp");
                 Hardlight.Runtime.Dressing.LookProfile.SetAll(false); TripoKit.RegradeGov();
                 Assert.IsTrue(Near(hull.GetColor("_GradeDark"), TripoKit.GovGradeOld[0]), "the old ramp after the toggle reached the pooled walker's shared material");
-                Hardlight.Runtime.Dressing.LookProfile.SetAll(true); TripoKit.RegradeGov();
+                Hardlight.Runtime.Dressing.LookProfile.SetAll(true); Hardlight.Runtime.Dressing.LookProfile.SetStateFleet(1); TripoKit.RegradeGov();
                 Assert.IsTrue(Near(hull.GetColor("_GradeDark"), TripoKit.GovGrade[0]));
             }
             finally { Hardlight.Runtime.Dressing.LookProfile.SetAll(true); TripoKit.ResetGrade(); EnemyView.ResetShared(); }
@@ -528,7 +528,7 @@ namespace Hardlight.Tests
         public void APooledEliteKeepsItsEliteGradeAfterARegrade()
         {
             Assume.That(TripoKit.Available(TripoPart.WalkerBody));
-            Hardlight.Runtime.Dressing.LookProfile.SetAll(true);
+            Hardlight.Runtime.Dressing.LookProfile.SetAll(true); Hardlight.Runtime.Dressing.LookProfile.SetStateFleet(1);
             try
             {
                 TripoKit.ResetGrade(); EnemyView.ResetShared();
