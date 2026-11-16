@@ -93,11 +93,11 @@ h1,h2,h3{font-family:var(--display);letter-spacing:.04em;font-weight:400;margin:
 <script>
 const OPS=[
  {n:1,name:"Undercity",alert:1,len:"about 10 min",needs:[],route:["U"],rule:"Deck spans everywhere: collapses are cheap.",boss:"Juggernaut",tag:"First Light"},
- {n:2,name:"Foundry Belt",alert:2,len:"about 28 min",needs:[1],route:["C","H","S","H","U"],rule:"Furnace draft: heavy charges faster, heat drains slower.",boss:"Slag Juggernaut",tag:"Furnaces and slag"},
- {n:3,name:"Night Bazaar",alert:2,len:"about 25 min",needs:[1],route:["S","H","C","B","U"],rule:"Extra pods; enemies steal them.",boss:"Sniper pair",tag:"Market and neon"},
- {n:4,name:"The Stacks",alert:3,len:"about 35 min",needs:[2,3],route:["S","C","H","S","Y","U"],rule:"A sniper on every block.",boss:"Sniper boss",tag:"Megablocks"},
- {n:5,name:"Glass Quarter",alert:4,len:"about 30 min",needs:[4],route:["S","H","C","B","U"],rule:"Megacorp drones fire in pairs.",boss:"The Warden",tag:"Glass towers"},
- {n:6,name:"Ministry Core",alert:5,len:"about 45 min",needs:[5],route:["S","H","C","H","S","U"],rule:"Every rule above.",boss:"Warden, then Juggernaut",tag:"The finale"}
+ {n:2,name:"Foundry Belt",alert:2,len:"about 28 min",needs:[1],route:["C","H","S","H","U"],rule:"Furnace draft: heavy charges faster, heat drains slower.",boss:"Sniper team",tag:"Furnaces and slag"},
+ {n:3,name:"Night Bazaar",alert:2,len:"about 25 min",needs:[1],route:["S","H","C","B","U"],rule:"Extra pods; enemies steal them.",boss:"Juggernaut (reused)",tag:"Market and neon"},
+ {n:4,name:"The Stacks",alert:3,len:"about 35 min",needs:[2,3],route:["S","C","H","S","Y","U"],rule:"A sniper on every block.",boss:"Bigger sniper team",tag:"Megablocks"},
+ {n:5,name:"Glass Quarter",alert:4,len:"about 30 min",needs:[4],route:["S","H","C","B","U"],rule:"Megacorp drones fire in pairs.",boss:"Juggernaut (reused)",tag:"Glass towers"},
+ {n:6,name:"Ministry Core",alert:5,len:"about 45 min",needs:[5],route:["S","H","C","H","S","U"],rule:"Every rule above.",boss:"Sniper team and Juggernaut",tag:"The finale"}
 ];
 const ST={S:["Strike","raid"],C:["Convoy","raid"],U:["Uplink raid","up"],H:["Safehouse","rest"],B:["Bazaar stall","rest"],Y:["Salvage yard","rest"]};
 const done=new Set();let sel=1,design="A";
