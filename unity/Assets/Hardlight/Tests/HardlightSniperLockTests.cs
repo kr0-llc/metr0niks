@@ -66,9 +66,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheAutopilot_HoldingEAtTheTerminal_DoesNotDashAwayFromASniperLock()
         {
-            var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 3);
-            r.Dev.God = true; r.DevJumpWave(4); r.Queue.Clear(); r.ClearEnemies(); r.Step(new PilotInput[1]);
-            Assert.AreEqual(ExtractPhase.Approach, r.Phase);
+            var r = BossStage.AtApproach(1, 3, freeze: false);   // wave 4 cleared, the terminal lit
             var m = r.Mechs[0]; r.DevTeleport(m, r.ExtractX + 1f, r.ExtractZ);
             var s = r.SpawnAt(EnemyKind.Sniper, false, m.X + 40f, m.Z); s.Dropping = false; s.Y = r.FloorAt(s.X, s.Z, s.R, m.Y + 1.5f); s.Wind = HlRoster.SniperLockAt - 0.1f;
             var inp = new HlAutopilot(0).Next(r);
