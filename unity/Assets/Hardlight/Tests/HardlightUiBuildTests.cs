@@ -169,7 +169,9 @@ namespace Hardlight.Tests
                 var garage = new Vector3(96f, 140f, -160f);
                 var b = new TitleBackdrop(); var root = new GameObject("root", typeof(RectTransform)).GetComponent<RectTransform>();
                 b.Attach(root);
-                Assert.AreEqual(TitleBackdrop.Mode.LiveGarage, b.Current, "the live bay is the default");
+                Assert.AreEqual(TitleBackdrop.Mode.Loop, b.Current, "the garage loop is the default (UI S4)");
+                Assert.IsFalse(b.NeedsGarage, "the 3D bay is off while the loop shows");
+                b.Set(TitleBackdrop.Mode.LiveGarage, null);
                 b.Place(cam, garage, 0f);
                 Assert.Less(Vector3.Distance(cam.transform.position, garage), 40f, "LiveGarage: the camera is in the bay");
                 Assert.AreEqual(TitleBackdrop.GarageFov, cam.fieldOfView, 1e-4f);
@@ -466,13 +468,13 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheMapHint_IsShort_AndListsTheOpenSlotsKeys()
+        public void Netsight_ControlsCardFromSlots()
         {
-            Assert.AreEqual("<b>TAB</b> CLOSE  ·  <b>1 2</b> CAST  ·  <b>WHEEL</b> ZOOM", PlayerWords.MapHint(2));
-            StringAssert.Contains("<b>1 2 3</b> CAST", PlayerWords.MapHint(3));
+            Assert.AreEqual("<b>MOUSE</b> aim · <b>1 2</b> cast · <b>WHEEL</b> zoom\n<b>R</b> trace · <b>TAB</b> back to the street", PlayerWords.MapControls(2));
+            StringAssert.Contains("<b>1 2 3</b> cast", PlayerWords.MapControls(3));
             var map = NetsightScreen.Create(g.transform, HlUi.Letter, HlUi.Shout);
-            Assert.AreEqual(PlayerWords.MapHint(2), map.HintText);
-            map.SetCastSlots(3); Assert.AreEqual(PlayerWords.MapHint(3), map.HintText);
+            Assert.AreEqual(PlayerWords.MapControls(2), map.ControlsText);
+            map.SetCastSlots(3); Assert.AreEqual(PlayerWords.MapControls(3), map.ControlsText);
         }
 
         // ---- garage
@@ -486,52 +488,21 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheGarageLink_SaysNetsightPowers_AndNoTextSaysNetsightHand()
-        {
-            var s = Garage();
-            Assert.AreEqual("Netsight powers", s.PowersLink.GetComponentInChildren<Text>().text);
-            foreach (var t in Texts(s)) Assert.IsFalse(Regex.IsMatch(t.text, @"(?i)netsight\s+hand|resume\s+code"), t.text);   // the keys ("1 and 2 cast") are PlayerWords' own, so not OldWords here
-            StringAssert.Contains(PlayerWords.PowersCaps, s.PowersHint.text);
-        }
-
-        [Test]
         public void AnOpenButEmptyThirdSlot_SaysOneAndTwo_OnGaragePauseNudgeAndMap()
         {
-            var s = Garage(3);   // HandOpen 3, Hand {1, 4, 0}: reachable (the crate gives slot 3 before Supply), S3 review M2
+            Garage(3);   // HandOpen 3, Hand {1, 4, 0}: reachable (the crate gives slot 3 before Supply), S3 review M2
             var save = g.Campaign.Save; var l = g.Campaign.ToLoadout();
             Assert.AreEqual(3, save.HandOpen); Assert.AreEqual(0, save.Hand[2]);
-            StringAssert.Contains("1 and 2 cast", s.PowersHint.text, "garage");
             CollectionAssert.Contains(PauseScreen.ControlRows(l, PlayerWords.CastSlots(save)).SelectMany(r => r).Select(x => x.key).ToList(), "1-2", "pause");
             StringAssert.StartsWith("1 and 2", new TipNudges(l).TextOf(TipId.NetsightCast), "nudge");
             Assert.AreEqual(PlayerWords.MapHint(2), PlayerWords.MapHint(PlayerWords.CastSlots(l)), "map");
         }
 
         [Test]
-        public void ThePowersHint_SaysOneAndTwoCast_UntilTheThirdSlotOpens()
-        {
-            StringAssert.Contains("1 and 2 cast at the map cursor", Garage(2).PowersHint.text);
-            Object.DestroyImmediate(g.gameObject); g = new GameObject("game").AddComponent<HlGame>();
-            StringAssert.Contains("1 to 3 cast at the map cursor", Garage(3, 5).PowersHint.text);
-        }
-
-        [Test]
-        public void TraceStaysTraceR_ApartFromThePowers()
-        {
-            var s = Garage();
-            var cards = s.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Power card") || b.name == "Trace card").ToList();
-            Assert.AreEqual(4, cards.Count);
-            var trace = cards.Single(b => b.name == "Trace card").GetComponentInChildren<Text>().text;
-            StringAssert.Contains(PlayerWords.TraceCaps, trace);
-            foreach (var b in cards.Where(b => b.name != "Trace card")) StringAssert.DoesNotContain("TRACE", b.GetComponentInChildren<Text>().text);
-            var names = cards.Where(b => b.name != "Trace card").Select(b => b.GetComponentInChildren<Text>().text).ToList();
-            Assert.IsTrue(names.Any(t => t.Contains("BLACKOUT")) && names.Any(t => t.Contains("DECOY")) && names.Any(t => t.Contains("SUPPLY")), "the powers are Blackout, Decoy and Supply");
-        }
-
-        [Test]
-        public void TheScrapChip_SaysSCRAPn()
+        public void TheScrapChip_SaysNSCRAP()
         {
             var s = Garage(); g.Campaign.Save.Bank = 140; s.Refresh();
-            Assert.AreEqual("SCRAP 140", s.Scrap.text);
+            Assert.AreEqual("140 SCRAP", s.Scrap.text, "canon garage-shelf-v1");
         }
 
         [Test]
@@ -562,25 +533,6 @@ namespace Hardlight.Tests
             finally { LogAssert.ignoreFailingMessages = false; }
         }
 
-        [Test]
-        public void AFold_ClosesWhenATabIsPicked_OnReopen_AndBeforeEscLeaves()
-        {
-            var s = Garage();
-            LogAssert.ignoreFailingMessages = true;
-            try
-            {
-                s.PowersLink.onClick.Invoke(); Assert.IsTrue(s.PowersOpen);
-                s.GetComponentsInChildren<Button>(true).First(b => b.name == "Tab CORE").onClick.Invoke();
-                Assert.IsFalse(s.PowersOpen, "the mech in the bay shows the picked part, not paper");
-                s.PowersLink.onClick.Invoke(); s.Show(false); s.Show(true);
-                Assert.IsFalse(s.PowersOpen, "a fresh visit starts closed");
-                s.PowersLink.onClick.Invoke();
-                Assert.IsTrue(s.CloseFolds(), "Esc closes the fold first ...");
-                Assert.IsFalse(s.CloseFolds(), "... and leaves only when none is open");
-            }
-            finally { LogAssert.ignoreFailingMessages = false; }
-        }
-
         // Separating axes for two convex quads (world corners): true when they overlap.
         static bool Overlap(Vector3[] a, Vector3[] b)
         {
@@ -599,16 +551,6 @@ namespace Hardlight.Tests
         static Vector3[] Corners(RectTransform r) { var c = new Vector3[4]; r.GetWorldCorners(c); return c; }
 
         [Test]
-        public void TheContractNote_NeverCoversTheErrorLineOrTheButtons()
-        {
-            var s = Garage();
-            var note = Corners(s.Note);
-            Assert.IsTrue(Overlap(note, Corners(s.Note)), "self-test: a quad overlaps itself");
-            foreach (var r in new[] { s.Message.rectTransform, (RectTransform)s.ActionButton.transform, (RectTransform)s.UpgradeButton.transform, (RectTransform)s.RepairButton.transform })
-                Assert.IsFalse(Overlap(note, Corners(r)), r.name + " under the pinned note");
-        }
-
-        [Test]
         public void TheSeedFold_KeepsTheSeedAndTwist_ButNoCodeButton()
         {
             var s = Garage();
@@ -620,12 +562,12 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheGarage_HasABackKeyCapTopLeft()
+        public void TheGarage_HasABackKeyCapTopRight()
         {
             var s = Garage();
             Assert.AreEqual("BACK", s.BackButton.GetComponentInChildren<Text>().text);
             var p = ((RectTransform)s.BackButton.transform).anchoredPosition;
-            Assert.Less(p.x, -800); Assert.Greater(p.y, 440);
+            Assert.Greater(p.x, 800); Assert.Greater(p.y, 440);
         }
 
         // ---- the map
@@ -652,6 +594,7 @@ namespace Hardlight.Tests
         public void TheLegendCard_ShowsOnlyItsRows_AndHidesWhenEmpty()
         {
             var map = NetsightScreen.Create(g.transform, HlUi.Letter, HlUi.Shout);
+            map.ToggleLegend();   // UI S4: the legend shows after L
             Assert.IsNull(map.LegendText(NetsightScreen.LegendRow.Crew), "nothing on the map, no card");
             map.ShowLegend(NetsightScreen.LegendRow.Crew | NetsightScreen.LegendRow.Pod);
             Assert.AreEqual("CREW", map.LegendText(NetsightScreen.LegendRow.Crew));
@@ -680,6 +623,287 @@ namespace Hardlight.Tests
             r.Wave = 0; Assert.AreEqual("NETSIGHT  ·  GET READY", NetsightView.Title(r));
             r.Wave = 5; r.Phase = ExtractPhase.Approach; StringAssert.Contains(PlayerWords.UplinkCaps, NetsightView.Title(r));
             for (int w = 0; w <= 5; w++) { r.Wave = w; foreach (ExtractPhase ph in System.Enum.GetValues(typeof(ExtractPhase))) { r.Phase = ph; StringAssert.DoesNotContain("/5", NetsightView.Title(r)); } }
+        }
+
+        // ==== UI S4 (BOARD plan 2026-11-16, kr0's 11-16 canon): garage tabs, shelf and holo; title loop; Netsight r2-a; the L key
+
+        static string Words(Button b) => b.GetComponentInChildren<Text>().text;
+
+        [Test]
+        public void Garage_TabsCrewNames_OneOpen()
+        {
+            var s = Garage();
+            Assert.AreEqual(PlayerWords.TabParts, Words(s.TabButton(GarageScreen.Tab.Parts)));
+            Assert.AreEqual("PARTS · SPOOKY J", PlayerWords.TabParts); Assert.AreEqual("POWERS · DZ33", PlayerWords.TabPowers); Assert.AreEqual("NEXT RAID · DAO", PlayerWords.TabNextRaid);
+            Assert.AreEqual(GarageScreen.Tab.Parts, s.Current, "PARTS by default");
+            foreach (GarageScreen.Tab t in Enum.GetValues(typeof(GarageScreen.Tab)))
+            {
+                s.TabButton(t).onClick.Invoke();
+                Assert.AreEqual(t, s.Current, "one click opens " + t);
+                int pink = 0; foreach (GarageScreen.Tab u in Enum.GetValues(typeof(GarageScreen.Tab))) if (s.TabButton(u).GetComponent<Image>().color == Hardlight.InkKit.Ink.Pink) pink++;
+                Assert.AreEqual(1, pink, "only the open tab is pink");
+                Assert.AreEqual(t == GarageScreen.Tab.Parts, s.Panel.gameObject.activeSelf, "the shelf");
+                Assert.AreEqual(t == GarageScreen.Tab.Powers, s.PowersHolo.gameObject.activeSelf, "the holo");
+                Assert.AreEqual(t == GarageScreen.Tab.NextRaid, s.Note.gameObject.activeSelf, "Dao's card");
+            }
+            Assert.IsTrue(s.CloseFolds(), "Esc takes an open tab back to PARTS first ...");
+            Assert.AreEqual(GarageScreen.Tab.Parts, s.Current);
+            Assert.IsFalse(s.CloseFolds(), "... and leaves only from PARTS");
+            foreach (var t in Texts(s)) Assert.IsFalse(Regex.IsMatch(t.text, @"(?i)netsight\s+hand|resume\s+code|chop\s*shop"), t.text);
+        }
+
+        [Test]
+        public void Garage_ShelfCards_ArtOrHatch_PriceOrFitted()
+        {
+            var s = Garage(); var c = g.Campaign;
+            Assert.AreEqual(GarageScreen.SlotParts(Slot.ArmR).Count, s.Rows.Count);
+            foreach (var row in s.Rows)
+            {
+                var imgs = row.GetComponentsInChildren<Image>(true);
+                bool art = imgs.Any(i => i.name == "Art" && i.sprite != null && i.sprite != HlUi.Hatch), hatch = imgs.Any(i => i.name == "Hatch" && i.sprite == HlUi.Hatch);
+                Assert.IsTrue(art ^ hatch, row.name + ": card art or the hatched card");
+                string id = row.name.Substring(4); var p = Parts.Get(id);
+                string state = row.GetComponentsInChildren<Text>(true).First(t => t.name == "State").text;
+                if (c.FittedIn(Slot.ArmR) == id) Assert.AreEqual(PlayerWords.Fitted, state, row.name);
+                else if (c.Owns(id)) StringAssert.Contains(PlayerWords.Owned, state, row.name);
+                else StringAssert.Contains(Parts.Price(p, c.Rules).ToString(), state, row.name + " shows its price");
+            }
+            Assert.IsTrue(s.Rows.Any(r => r.GetComponentsInChildren<Image>(true).Any(i => i.name == "Art" && i.sprite != HlUi.Hatch)) || GarageScreen.CardArt("rail") == null, "some arm-R part has art (the rail rifle)");
+        }
+
+        [Test]
+        public void Garage_BuyButton_SaysBuyFromDao()
+        {
+            var c = WithCampaign(); c.Save.Bank = 999;
+            int price = Parts.Price(Parts.Get("shotgun"), c.Rules);
+            Assert.AreEqual($"BUY FROM DAO · {price}", GarageScreen.ActionLabel(c, Slot.ArmR, "shotgun"), "NC-2: Dao sells the parts");
+            c.Save.Bank = price - 30; Assert.AreEqual("NEED 30 MORE", GarageScreen.ActionLabel(c, Slot.ArmR, "shotgun"));
+            Assert.AreEqual(PlayerWords.Fitted, GarageScreen.ActionLabel(c, Slot.ArmR, c.FittedIn(Slot.ArmR)), "FIT, UPGRADE and REPAIR keep their words");
+        }
+
+        [Test]
+        public void Garage_PowersHolo_CostsFromBandwidth()
+        {
+            var s = Garage(); var c = g.Campaign; s.OpenTab(GarageScreen.Tab.Powers);
+            foreach (int id in new[] { NetsightRules.Blackout, NetsightRules.Decoy })
+                Assert.AreEqual($"Mk {PlayerWords.Roman(c.NetMkOf(id))} · {Mathf.RoundToInt(Bandwidth.Cost((Power)id, c.NetMkOf(id), false))}", s.PowerSub(id), "canon \"Mk II · 34\"");
+            c.Save.NetMk[NetsightRules.Blackout] = 2; s.RefreshHand();
+            Assert.AreEqual($"Mk II · {Mathf.RoundToInt(Bandwidth.Cost(Power.Blackout, 2, false))}", s.PowerSub(NetsightRules.Blackout), "the Mk moves the cost");
+            Assert.AreEqual("1", s.PowerKey(NetsightRules.Blackout)); Assert.AreEqual("2", s.PowerKey(NetsightRules.Decoy), "the key of the slot it sits in");
+        }
+
+        [Test]
+        public void Garage_SupplyLocked_CrateUnlocks()
+        {
+            var s = Garage(); s.OpenTab(GarageScreen.Tab.Powers);
+            Assert.IsFalse(g.Campaign.NetUnlocked(NetsightRules.Supply));
+            Assert.AreEqual("FROM A SALVAGE CRATE", s.PowerSub(NetsightRules.Supply), "NC-7");
+            Assert.AreEqual("", s.PowerKey(NetsightRules.Supply), "no key: not in a slot");
+            g.Campaign.Save.NetUnlocked[NetsightRules.Supply] = true; s.RefreshHand();
+            StringAssert.StartsWith("Mk I · ", s.PowerSub(NetsightRules.Supply));
+        }
+
+        [Test]
+        public void Garage_TraceAlwaysOnR()
+        {
+            var s = Garage(); s.OpenTab(GarageScreen.Tab.Powers);
+            Assert.AreEqual("R", s.PowerKey(NetsightRules.Ping));
+            Assert.AreEqual($"ALWAYS ON · {Mathf.RoundToInt(Bandwidth.Cost(Power.Trace, 1, false))}", s.PowerSub(NetsightRules.Ping));
+            var before = (byte[])g.Campaign.Save.Hand.Clone();
+            s.PowerCard(NetsightRules.Ping).onClick.Invoke();
+            CollectionAssert.AreEqual(before, g.Campaign.Save.Hand, "Trace never goes in a slot");
+        }
+
+        [Test]
+        public void Garage_PowersHint_SlotsAndUpgradePrice()
+        {
+            var s = Garage(); var c = g.Campaign;
+            int price = c.NetUpgradePrice(NetsightRules.Blackout);
+            Assert.Greater(price, 0);
+            Assert.AreEqual($"Two slots. Click a power to swap it; UPGRADE {price} on a selected one.", s.PowersHint.text, "canon garage-powers-v1");
+            Object.DestroyImmediate(g.gameObject); g = new GameObject("game").AddComponent<HlGame>();
+            StringAssert.StartsWith("Three slots.", Garage(3, 5).PowersHint.text, "NC-7: the slot count from the open slots");
+        }
+
+        [Test]
+        public void Garage_PowerClick_SwapsThroughPickPower()
+        {
+            var s = Garage(); var c = g.Campaign; c.Save.NetUnlocked[NetsightRules.Supply] = true; s.OpenTab(GarageScreen.Tab.Powers);
+            s.PowerCard(NetsightRules.Decoy).onClick.Invoke();            // slotted: selects slot 2
+            s.PowerCard(NetsightRules.Supply).onClick.Invoke();           // unslotted: into the selected slot
+            Assert.AreEqual(NetsightRules.Supply, c.Save.Hand[1]); Assert.AreEqual(NetsightRules.Blackout, c.Save.Hand[0]);
+            Assert.AreEqual("2", s.PowerKey(NetsightRules.Supply)); Assert.AreEqual("", s.PowerKey(NetsightRules.Decoy));
+        }
+
+        [Test]
+        public void Garage_NextRaid_ContractConditionTwistSeed()
+        {
+            var s = Garage(); s.OpenTab(GarageScreen.Tab.NextRaid);
+            Assert.AreEqual("LEVEL 2", s.NoteLevel.text, "NC-11: the card opens with the level");
+            var pl = g.Campaign.PlanFor(g.ChosenSeed);
+            Assert.AreEqual(LevelPlan.Name(pl.Contract), s.NoteName);
+            Assert.IsTrue(Texts(s.Note).Any(t => t.text == LevelPlan.Name(pl.Condition).ToUpperInvariant()), "the condition");
+            var fold = s.Note.GetComponentsInChildren<RectTransform>(true).First(r => r.name == "SeedFold");
+            Assert.IsNotNull(fold.GetComponentInChildren<InputField>(true), "Replay a seed");
+            Assert.IsTrue(fold.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("twist: " + LevelPlan.Desc(pl.Twist))));
+        }
+
+        static Rect RectOf(RectTransform r) => new Rect(r.anchoredPosition - Vector2.Scale(r.sizeDelta, r.pivot), r.sizeDelta);
+
+        [Test]
+        public void Garage_NoOverlap_16x9_16x10_21x9()
+        {
+            var s = Garage();
+            var top = new List<RectTransform> { (RectTransform)s.Scrap.transform.parent, (RectTransform)s.SaveCodeButton.transform, (RectTransform)s.BackButton.transform };
+            foreach (GarageScreen.Tab t in Enum.GetValues(typeof(GarageScreen.Tab))) top.Add((RectTransform)s.TabButton(t).transform);
+            var pieces = new List<RectTransform>(top) { s.Panel, (RectTransform)s.DropButton.transform };
+            Assert.IsTrue(RectOf(s.Panel).Overlaps(RectOf(s.Panel)), "self-test");
+            for (int i = 0; i < pieces.Count; i++) for (int j = i + 1; j < pieces.Count; j++) Assert.IsFalse(RectOf(pieces[i]).Overlaps(RectOf(pieces[j])), pieces[i].name + " over " + pieces[j].name);
+            foreach (var over in new[] { s.PowersHolo, s.Note }) foreach (var p in pieces) if (p != s.Panel) Assert.IsFalse(RectOf(over).Overlaps(RectOf(p)), over.name + " over " + p.name);
+            // the screen keeps the whole 1920 x 1080 layout at any aspect (CanvasScaler Expand): every piece sits inside it, so 16:9, 16:10 and 21:9 all show it
+            foreach (var canvas in new[] { new Vector2(1920, 1080), new Vector2(1920, 1200), new Vector2(2520, 1080) })
+                foreach (var p in pieces.Concat(new[] { s.PowersHolo, s.Note }))
+                {
+                    var r = RectOf(p);
+                    Assert.IsTrue(r.xMin >= -canvas.x / 2 && r.xMax <= canvas.x / 2 && r.yMin >= -canvas.y / 2 && r.yMax <= canvas.y / 2, $"{canvas}: {p.name} at {r}");
+                }
+        }
+
+        [Test]
+        public void Garage_Backdrop_LiveByDefault_PlateBehindASwitch()
+        {
+            bool had = PlayerPrefs.HasKey(GarageScreen.BackdropKey); int was = PlayerPrefs.GetInt(GarageScreen.BackdropKey, 0);
+            try
+            {
+                PlayerPrefs.DeleteKey(GarageScreen.BackdropKey);
+                var s = Garage();
+                Assert.AreEqual(GarageBackdrop.Live, GarageScreen.Backdrop); Assert.IsFalse(s.PlateImage.gameObject.activeSelf, "the live 3D bay");
+                GarageScreen.Backdrop = GarageBackdrop.Plate; s.ApplyBackdrop();
+                Assert.IsTrue(s.PlateImage.gameObject.activeSelf); Assert.IsNotNull(s.PlateImage.texture, "the canon plate");
+            }
+            finally { if (had) PlayerPrefs.SetInt(GarageScreen.BackdropKey, was); else PlayerPrefs.DeleteKey(GarageScreen.BackdropKey); }
+        }
+
+        // ---- the title loop
+
+        [Test]
+        public void Title_DefaultLoop_PosterFirst()
+        {
+            var title = TitleScreen.Create(g); title.Show(true);
+            var b = title.Backdrop;
+            Assert.AreEqual(TitleBackdrop.Mode.Loop, b.Current); Assert.AreEqual(TitleBackdrop.Clip.Garage, b.LoopClip, "the garage loop by default");
+            Assert.IsTrue(b.Image.gameObject.activeSelf); Assert.IsNotNull(b.Image.texture);
+            Assert.AreEqual(Resources.Load<Texture2D>(TitleBackdrop.GaragePoster), b.Image.texture, "the canon poster shows first");
+            Assert.IsTrue(b.CoversScreen, "the 3D camera can be off");
+        }
+
+        [Test]
+        public void Title_PosterFallback_ErrorTimeoutBatchReduced()
+        {
+            Assert.IsTrue(TitleBackdrop.KeepPoster(true, false, false, 0f, false), "reduced effects");
+            Assert.IsTrue(TitleBackdrop.KeepPoster(false, true, false, 0f, false), "batch mode");
+            Assert.IsTrue(TitleBackdrop.KeepPoster(false, false, true, 0f, true), "a player error");
+            Assert.IsTrue(TitleBackdrop.KeepPoster(false, false, false, 2f, false), "not prepared in 2 s");
+            Assert.IsFalse(TitleBackdrop.KeepPoster(false, false, false, 1.9f, false)); Assert.IsFalse(TitleBackdrop.KeepPoster(false, false, false, 5f, true));
+            var title = TitleScreen.Create(g); var b = title.Backdrop;
+            FeelSettings.Reduced = true; title.Show(true);
+            Assert.AreEqual("reduced", b.FallbackReason); Assert.IsNull(b.Target); Assert.AreEqual(Resources.Load<Texture2D>(TitleBackdrop.GaragePoster), b.Image.texture);
+            FeelSettings.Reduced = false; title.Show(false); b.ForceVideo = true; title.Show(true);
+            Assert.IsTrue(b.Preparing || b.FallbackReason != null);
+            b.Tick(TitleBackdrop.PrepareTimeout + 0.1f);
+            Assert.IsFalse(b.Preparing); Assert.IsNotNull(b.FallbackReason, "timed out or errored: the poster stays");
+            Assert.IsNull(b.Target); Assert.AreEqual(Resources.Load<Texture2D>(TitleBackdrop.GaragePoster), b.Image.texture);
+            if (Application.isBatchMode) { b.ForceVideo = false; title.Show(false); title.Show(true); Assert.AreEqual("batch", b.FallbackReason); }
+        }
+
+        [Test]
+        public void Title_LoopStopsAndReleasesOnHide()
+        {
+            var title = TitleScreen.Create(g); var b = title.Backdrop; b.ForceVideo = true; FeelSettings.Reduced = false;
+            title.Show(true);
+            Assert.IsTrue(b.Target != null || b.FallbackReason != null, "the player got a RenderTexture (or fell back at once)");
+            var rt = b.Target;
+            title.Show(false);
+            Assert.IsNull(b.Target, "released"); Assert.IsFalse(b.Preparing); Assert.IsFalse(b.Playing); Assert.IsFalse(b.Player.isPlaying);
+            Assert.IsNull(b.Player.targetTexture);
+            Assert.IsTrue(rt == null, "the RenderTexture is destroyed");
+        }
+
+        [Test]
+        public void Title_ClipsLoad_NoAudioTrack()
+        {
+            foreach (var c in new[] { TitleBackdrop.Clip.Garage, TitleBackdrop.Clip.Rooftop })
+            {
+                var clip = TitleBackdrop.ClipFor(c);
+                Assert.IsNotNull(clip, c + " loads as a VideoClip");
+                Assert.AreEqual(0, clip.audioTrackCount, c + " has no audio");
+                Assert.AreEqual(1920, (int)clip.width); Assert.AreEqual(1080, (int)clip.height);
+                Assert.Greater(clip.length, 1.0);
+                Assert.IsNotNull(Resources.Load<Texture2D>(TitleBackdrop.PosterPath(c)), c + " poster");
+            }
+        }
+
+        // ---- Netsight r2-a
+
+        static Raid NetRaid() { var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1); r.Enemies.Clear(); r.Pods.Clear(); r.Decoys.Clear(); r.Blackouts.Clear(); return r; }
+
+        [Test]
+        public void Netsight_CatchCount_RadiiAndIgnores()
+        {
+            var r = NetRaid(); var at = Vector3.zero;
+            int id = 1;
+            void Add(EnemyKind k, float x) => r.Enemies.Add(new Enemy { Id = id++, Kind = k, X = x, Z = 0f });
+            Add(EnemyKind.Drone, 10f); Add(EnemyKind.Walker, 23f); Add(EnemyKind.Sniper, 5f); Add(EnemyKind.Boss, 12f);   // inside 24 m
+            Add(EnemyKind.Walker, 30f); Add(EnemyKind.Tick, 40f); Add(EnemyKind.Bulwark, 59f); Add(EnemyKind.Sniper, 50f); // 24 to 60 m
+            Add(EnemyKind.Drone, 70f);                                                                                      // out of both
+            Assert.AreEqual(24f, HlTune.BlackoutRadius); Assert.AreEqual(60f, HlTune.DecoyRange);
+            Assert.AreEqual(4, NetsightView.CatchCount(r, Power.Blackout, at), "Blackout: every enemy within 24 m");
+            Assert.AreEqual(5, NetsightView.CatchCount(r, Power.Decoy, at), "Decoy: drones, walkers, ticks and Bulwarks within 60 m; snipers and the Juggernaut ignore it");
+            Assert.AreEqual(0, NetsightView.CatchCount(r, Power.Supply, at)); Assert.AreEqual(0, NetsightView.CatchCount(r, Power.Trace, at));
+            r.Enemies[0].Alive = false; Assert.AreEqual(3, NetsightView.CatchCount(r, Power.Blackout, at), "the dead are not caught");
+            Assert.AreEqual("7 INSIDE", PlayerWords.Inside(7));
+        }
+
+        [Test]
+        public void Netsight_HeaderBarMatchesHud()
+        {
+            var map = NetsightScreen.Create(g.transform, HlUi.Letter, HlUi.Shout);
+            var meter = map.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "meter");
+            Assert.AreEqual(HlHud.Segments - 1, meter.Cast<Transform>().Count(t => t.name == "seg"), "the HUD's ten segments");
+            Assert.AreEqual(Loadout.HandSize, meter.Cast<Transform>().Count(t => t.name.StartsWith("mark ")), "a ▼ per slot, as on the HUD");
+            Assert.AreEqual(HudText.TickX(40f, NetsightScreen.MeterW) / NetsightScreen.MeterW, HudText.TickX(40f, HlHud.BarW) / HlHud.BarW, 0.02f, "a cost sits at the same share of both bars");
+            Assert.IsNull(map.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(t => t.name == "title"), "the old title tab is gone");
+        }
+
+        [Test]
+        public void Netsight_LegendHiddenUntilL()
+        {
+            var map = NetsightScreen.Create(g.transform, HlUi.Letter, HlUi.Shout);
+            map.ShowLegend(NetsightScreen.LegendRow.Crew | NetsightScreen.LegendRow.Drone);
+            Assert.IsFalse(map.LegendOpen); Assert.IsFalse(map.LegendCardShown, "folded to the L · LEGEND cap");
+            Assert.IsTrue(Texts(map).Any(t => t.text == "L · LEGEND"));
+            map.ToggleLegend(); Assert.IsTrue(map.LegendCardShown, "L shows it");
+            map.ToggleLegend(); Assert.IsFalse(map.LegendCardShown, "L again folds it");
+        }
+
+        [Test]
+        public void Netsight_SoloSaysYou()
+        {
+            Assert.AreEqual("YOU", PlayerWords.MapPilot(0, true, false), "solo: YOU, never P1");
+            Assert.AreEqual("P2  (YOU)", PlayerWords.MapPilot(1, true, true)); Assert.AreEqual("P1", PlayerWords.MapPilot(0, false, true));
+            var lit = new Regex("\"((?:[^\"\\\\]|\\\\.)*)\"");
+            foreach (var line in File.ReadAllLines(Path.Combine(Application.dataPath, "Hardlight", "Runtime", "Ui", "NetsightScreen.cs")))
+                foreach (Match m in lit.Matches(HardlightBandwidthGainTests.StripComment(line))) StringAssert.DoesNotContain("(YOU)", m.Groups[1].Value, "the marker words live in PlayerWords.MapPilot");
+        }
+
+        [Test]
+        public void KeyMap_LegendDefaultL_Remaps()
+        {
+            var m = KeyMap.Default;
+            Assert.AreEqual(UnityEngine.InputSystem.Key.L, m.Get(Act.Legend));
+            Assert.IsTrue(m.Set(Act.Legend, UnityEngine.InputSystem.Key.K)); Assert.AreEqual(UnityEngine.InputSystem.Key.K, m.Get(Act.Legend));
+            Assert.AreEqual(UnityEngine.InputSystem.Key.K, KeyMap.Parse(m.Serialize()).Get(Act.Legend), "saved and read back");
+            Assert.IsTrue(m.Set(Act.Legend, UnityEngine.InputSystem.Key.Tab)); Assert.AreEqual(UnityEngine.InputSystem.Key.K, m.Get(Act.Netsight), "a taken key swaps");
         }
 
         // ---- the names sweep: one scan over every player string in Hardlight/Runtime (and the dev console's help)

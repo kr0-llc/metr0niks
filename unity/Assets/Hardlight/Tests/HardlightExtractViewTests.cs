@@ -128,7 +128,7 @@ namespace Hardlight.Tests
             var r = Growing(10); r.Charge = 1f;
             Assert.IsTrue(r.ChargedHold);
             Assert.AreEqual(ExtractHud.ChargedText, ExtractHud.Strip(r, r.Mechs[0]));
-            Assert.AreEqual(ExtractHud.ChargedText, HudText.TopLine(r, HudText.Left(r)));
+            Assert.AreEqual(ExtractHud.ChargedTop, HudText.TopLine(r, HudText.Left(r)), "UI S4: the top line drops UPLINK (the full line sits under the bar)");
             Assert.IsNull(ExtractHud.Sub(r, r.Mechs[0]), "the beat alone");
             Assert.AreEqual(ExtractHud.ChargedText, NetsightView.ExtractLabel(r, r.Mechs[0]));
             foreach (var e in r.Enemies) if (e.Kind == EnemyKind.Boss) e.Alive = false;   // the Juggernaut is down, an Elite alone left

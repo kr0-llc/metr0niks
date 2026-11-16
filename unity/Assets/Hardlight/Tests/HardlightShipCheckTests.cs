@@ -611,9 +611,10 @@ namespace Hardlight.Tests
             }
         }
 
-        // Review S2 M4: a live HUD in the boss phase puts the beat on the top line, keeps the Uplink card down, and the bar stays home.
+        // Review S2 M4, UI S4: a live HUD in the boss phase puts the beat under the JUGGERNAUT bar (the top line hides), keeps the Uplink card
+        // down, and the bar stays home.
         [Test]
-        public void WithTheBossUp_TheBeatTakesTheTopLine_SoTheBarKeepsItsHome()
+        public void WithTheBossUp_TheBeatSitsUnderTheBar_AndTheBarKeepsItsHome()
         {
             using (var rig = new BossRig())
             {
@@ -621,9 +622,10 @@ namespace Hardlight.Tests
                 rig.Raid.Phase = ExtractPhase.Boss;
                 var b = rig.Boss(900); b.Z = m.Z - 80f;   // behind the lens: no head-to-core column on screen
                 rig.Tick(); rig.Tick();
-                Assert.IsTrue(rig.Hud.StripOnTop, "the beat is on the top line");
+                Assert.IsTrue(rig.Hud.StripOnTop, "the beat is off the Uplink card");
                 Assert.IsFalse(rig.Hud.transform.Find("Combat/Extract").gameObject.activeSelf, "the Uplink card stays down");
-                Assert.AreEqual("DROP THE JUGGERNAUT", rig.Hud.WaveText);
+                Assert.IsNull(rig.Hud.WaveText, "the top line hides");
+                Assert.AreEqual(ExtractHud.UnderBar(rig.Raid), rig.Hud.BossBeatText, "the beat under the bar");
                 var canvas = ((RectTransform)rig.Hud.transform).rect.size;
                 if (canvas.x < 1900f || canvas.y < 1000f) Assert.Inconclusive("the batch screen gave the HUD canvas " + canvas + ": too small to lay out the bar");
                 Assert.AreEqual(BossBarPlace.TopY(canvas), rig.Hud.BossBarRect.y, 0.01f, "the bar is home under it");

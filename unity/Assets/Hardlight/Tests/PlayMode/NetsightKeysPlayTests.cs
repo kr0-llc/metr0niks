@@ -87,5 +87,27 @@ namespace Hardlight.Tests
             Assert.IsTrue(game.IsPaused, "the pause stays");
             Assert.IsTrue(run.Input.NetsightOpen, "the map stays");
         }
+
+        // UI S4: L (KeyMap Act.Legend) folds the legend out and back with the map open; Tab still closes the map, Esc still pauses.
+        [UnityTest]
+        public IEnumerator L_TogglesTheLegend_TabStillCloses_EscStillPauses()
+        {
+            yield return Load();
+            yield return Tap(kb.tabKey);
+            Assert.IsTrue(run.Net.Open);
+            var map = run.Net.Map;
+            Assert.IsFalse(map.LegendOpen, "the legend starts folded");
+            yield return Tap(kb.lKey);
+            Assert.IsTrue(map.LegendOpen, "L shows the legend");
+            Assert.IsTrue(run.Net.Open, "and keeps the map open");
+            yield return Tap(kb.lKey);
+            Assert.IsFalse(map.LegendOpen, "L again folds it");
+            yield return Tap(kb.escapeKey);
+            Assert.IsTrue(game.IsPaused, "Esc still pauses");
+            yield return Tap(kb.escapeKey);
+            for (int i = 0; i < 3; i++) yield return null;
+            yield return Tap(kb.tabKey);
+            Assert.IsFalse(run.Net.Open, "Tab still closes it");
+        }
     }
 }

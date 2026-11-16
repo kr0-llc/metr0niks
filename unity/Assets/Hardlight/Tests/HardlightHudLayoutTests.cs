@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using Hardlight.Runtime;
 using Hardlight.Runtime.Feel;
@@ -55,20 +56,25 @@ namespace Hardlight.Tests
         // ---- the vitals panel
 
         [Test]
-        public void TheVitalsPanel_HoldsArmourHeatHeavyAndBandwidth_InAtMost200Px()
+        public void Hud_NoVitalsPanel_ThreeBarsWithNumbers()
         {
             using (var rig = new Rig())
             {
-                rig.Tick();
+                var m = rig.Raid.Mechs[0]; m.Heat = 44f; m.Bw.Value = 46f; rig.Tick();
                 var p1 = rig.Piece("Combat/P1");
-                Assert.LessOrEqual(p1.sizeDelta.y, 200f, "at most 200 px high at 1080 p");
-                foreach (var n in new[] { "ARMOUR", "HEAT", "HEAVY", "BANDWIDTH" }) Assert.IsNotNull(p1.Find(n), n + " is in the vitals panel");
+                var img = p1.GetComponent<Image>(); Assert.IsTrue(img.sprite == null && img.color.a == 0f, "no cream panel (UI S4, canon hud-v1)");
+                Assert.LessOrEqual(p1.sizeDelta.y, 200f, "the bars stay in 200 px");
+                foreach (var n in new[] { "ARMOUR", "HEAT", "BANDWIDTH" }) Assert.IsNotNull(p1.Find(n), n + " bar");
+                Assert.IsNotNull(p1.Find("HEAVY"), "the slim heavy line under heat");
                 Assert.AreEqual("ARMOUR", rig.Hud.ArmourLabel); Assert.AreEqual("HEAT", rig.Hud.HeatLabel);
+                Assert.AreEqual(Mathf.CeilToInt(m.Armor).ToString(), rig.Hud.ArmourNumber); Assert.AreEqual("44", rig.Hud.HeatNumber); Assert.AreEqual("46", rig.Hud.BandwidthNumber);
+                m.Over = 2.5f; rig.Tick(); Assert.AreEqual("LOCKED 2.5 s", rig.Hud.HeatLabel, "HEAT says LOCKED n s");
+                Assert.AreEqual(HlHud.Segments - 1, p1.Find("BANDWIDTH").Cast<Transform>().Count(t => t.name == "Seg"), "ten segments");
             }
         }
 
         [Test]
-        public void TheBandwidthBar_HasOneTickPerOpenSlot_AtItsCost_WithTheMkAndTheUplinkAntenna()
+        public void Hud_BandwidthMarkersAtCost_KeyLabels()
         {
             var l = With("uplink"); l.NetMk[l.Hand[0]] = 2;
             using (var rig = new Rig(l))
@@ -81,7 +87,10 @@ namespace Hardlight.Tests
                     if (pw == Power.None) { Assert.IsNull(rig.Hud.TickX(i), "a closed slot has no tick"); continue; }
                     float cost = Bandwidth.Cost(pw, l.NetMkOf(l.Hand[i]), true);
                     Assert.AreEqual(HudText.TickX(cost, HlHud.BarW), rig.Hud.TickX(i).Value, 1e-3f, pw + " sits at its cost");
-                    Assert.AreEqual((i + 1).ToString(), rig.Hud.TickKey(i), "the tick carries its cast key");
+                    Assert.AreEqual((i + 1).ToString(), rig.Hud.TickKey(i), "the ▼ carries its cast key");
+                    var mark = rig.Piece("Combat/P1/BANDWIDTH/tick" + (i + 1));
+                    Assert.AreEqual(HlUi.Down, mark.GetComponent<Image>().sprite, "a ▼ marker");
+                    Assert.Greater(mark.anchoredPosition.y - mark.sizeDelta.y * 0.5f, HlHud.BarH * 0.5f, "above the bar");
                 }
                 Assert.AreNotEqual(Bandwidth.Cost((Power)l.Hand[0], 2, true), Bandwidth.Cost((Power)l.Hand[0], 1, false), "Mk II with the antenna moves the tick");
             }
@@ -171,32 +180,122 @@ namespace Hardlight.Tests
                         var r = At(g.rectTransform, root, canvas);
                         Assert.GreaterOrEqual(r.yMin, canvas.y * 0.2f - 0.5f, $"{canvas}: {g.name} under {g.transform.parent.name} sits in the bottom 20% at {r}");
                     }
-                Assert.IsTrue(rig.Hud.AbilityCap.gameObject.activeSelf, "the Q cap was up for the check");
+                Assert.IsTrue(rig.Hud.CastRow(4).gameObject.activeSelf, "the Q row was up for the check");
             }
         }
 
         [Test]
-        public void TheTopLeftStack_EndsAbove440_WithCommsAnEffectAndTheConditionUp()
+        public void Hud_TopLeftStackBound()
         {
-            using (var rig = new Rig())
+            var l = With("mortar"); l.Hand = new byte[] { 1, 4, 5 };   // five list rows: 1 2 3 R Q (a third slot holding Supply)
+            using (var rig = new Rig(l))
             {
-                var m = rig.Raid.Mechs[0]; m.Overclock = 5f; rig.Tick();
+                var m = rig.Raid.Mechs[0]; m.Overclock = 5f; rig.Tick(); rig.Tick();
+                Assert.AreEqual(5, rig.Hud.CastList().Count, "five rows up");
                 Assert.IsTrue(rig.Hud.Effects.ChipActive(0), "an effect is up");
                 var root = (RectTransform)rig.Hud.transform;
                 foreach (var canvas in Canvases)
                 {
                     var union = At(rig.Piece("Combat/P1"), root, canvas);
-                    foreach (var path in new[] { "Combat/Effect1", "Combat/Comms" })
+                    var parts = new List<RectTransform> { rig.Piece("Combat/Effect1"), rig.Piece("Combat/Comms") };
+                    for (int i = 0; i < HlHud.CastRows; i++) parts.Add(rig.Hud.CastRow(i));
+                    foreach (var r0 in parts)
                     {
-                        var r = At(rig.Piece(path), root, canvas);
+                        var r = At(r0, root, canvas);
                         union = Rect.MinMaxRect(Mathf.Min(union.xMin, r.xMin), Mathf.Min(union.yMin, r.yMin), Mathf.Max(union.xMax, r.xMax), Mathf.Max(union.yMax, r.yMax));
                     }
                     var chip = LoopHud.ChipAt(false);   // LoopHud's own canvas, the same scaler: top-left anchored
                     float chipFoot = -chip.y + LoopHud.ChipH;
-                    Assert.LessOrEqual(canvas.y - union.yMin, 440f, $"{canvas}: the stack ends at y {canvas.y - union.yMin}");
-                    Assert.LessOrEqual(chipFoot, HlHud.VitalsTop + HlHud.VitalsH, "the condition tag sits inside the vitals panel");
+                    Assert.LessOrEqual(canvas.y - union.yMin, 560f, $"{canvas}: the stack ends at y {canvas.y - union.yMin}");
+                    Assert.LessOrEqual(chipFoot, -EffectChips.Top, "the condition tag sits above the effects");
+                    Assert.GreaterOrEqual(-chip.y, -(HlHud.CastTop - 4 * HlHud.CastStep - HlHud.CastH), "and under the fifth row");
                     var vitals = At(rig.Piece("Combat/P1"), root, canvas);
-                    Assert.IsFalse(vitals.Overlaps(BossBarPlace.BarAt(BossBarPlace.TopY(canvas), canvas)), "the vitals clear the boss bar's home");
+                    Assert.IsFalse(vitals.Overlaps(BossBarPlace.BarAt(BossBarPlace.TopY(canvas), canvas)), "the bars clear the boss bar's home");
+                }
+            }
+        }
+
+        [Test]
+        public void Hud_CastListFromLoadout_DimUnderCost()
+        {
+            using (var rig = new Rig(With("mortar")))
+            {
+                var m = rig.Raid.Mechs[0]; var l = m.Loadout;
+                float c0 = Bandwidth.Cost((Power)l.Hand[0], l.NetMkOf(l.Hand[0]), m.Stats.Uplink);
+                m.Bw.Value = c0; rig.Tick();
+                var list = rig.Hud.CastList();
+                Assert.AreEqual(new[] { "1", "2", "R", "Q" }, list.Select(x => x.key).ToArray(), "the open slots, Trace, the shoulder (Q kept: kr0's default)");
+                Assert.AreEqual(HudText.CastWords(NetsightView.Name((Power)l.Hand[0]).ToUpperInvariant(), c0), list[0].words, "[1] BLACKOUT 40");
+                Assert.IsFalse(list[0].dim, "covered: lit");
+                float c1 = Bandwidth.Cost((Power)l.Hand[1], l.NetMkOf(l.Hand[1]), m.Stats.Uplink);
+                Assert.AreEqual(c1 > c0, list[1].dim, "a row under its cost is dim");
+                m.Bw.Value = 0f; rig.Tick(); Assert.IsTrue(rig.Hud.CastList()[0].dim);
+            }
+            using (var rig = new Rig())
+            {
+                rig.Tick();
+                Assert.IsFalse(rig.Hud.CastList().Any(x => x.key == "Q"), "no shoulder fitted: no Q row");
+                Assert.IsFalse(rig.Hud.CastList().Any(x => x.key == "3"), "a locked third slot: no row");
+            }
+        }
+
+        [Test]
+        public void Hud_ScrapTopRight()
+        {
+            using (var rig = new Rig())
+            {
+                rig.Raid.Mechs[0].Scrap = 142; rig.Tick();
+                Assert.AreEqual("142", rig.Hud.ScrapText, "the number by a gear (canon hud-v1)");
+                Assert.IsTrue(rig.Hud.ScrapRoot.Find("Gear") != null, "a gear image (the shout font has no ⚙)");
+                var root = (RectTransform)rig.Hud.transform;
+                foreach (var canvas in Canvases)
+                {
+                    var r = At(rig.Hud.ScrapRoot, root, canvas);
+                    Assert.Greater(r.xMin, canvas.x * 0.75f, $"{canvas}: right"); Assert.Greater(r.yMin, canvas.y * 0.6f, $"{canvas}: top");
+                }
+            }
+        }
+
+        [Test]
+        public void Hud_BossBeatUnderBar_NotTopLine()
+        {
+            using (var rig = new Rig())
+            {
+                var r = rig.Raid; r.Wave = 5; r.Phase = ExtractPhase.Boss;
+                r.Enemies.Add(new Enemy { Id = 900, Kind = EnemyKind.Boss, Hp = 100, MaxHp = 100, X = r.Mechs[0].X, Z = r.Mechs[0].Z + 40, R = 4, H = 12 });
+                rig.Tick();
+                Assert.IsNull(rig.Hud.WaveText, "the top line hides while the bar carries the beat");
+                Assert.AreEqual(ExtractHud.UnderBar(r), rig.Hud.BossBeatText);
+                Assert.AreEqual("JUGGERNAUT", rig.Hud.BossLabel);
+            }
+            var raid = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1); raid.Phase = ExtractPhase.Boss;
+            StringAssert.StartsWith("UPLINK CHARGING ", PlayerWords.UplinkCharging(40)); Assert.AreEqual("UPLINK CHARGING 40% · HOLD THE ZONE", PlayerWords.UplinkCharging(40));
+            Assert.AreEqual("UPLINK CHARGED · DROP THE JUGGERNAUT", ExtractHud.ChargedText, "NC-1: names what to drop");
+            Assert.AreEqual("UPLINK CHARGED · DROP THE ELITE", ExtractHud.ChargedElite, "NC-1: the Elite variant");
+            // every beat fits under the bar at its size
+            var go = new GameObject("beat width", typeof(RectTransform), typeof(Text));
+            try
+            {
+                var t = go.GetComponent<Text>(); t.font = HlUi.Shout; t.fontSize = HlHud.BeatSize; t.horizontalOverflow = HorizontalWrapMode.Overflow;
+                foreach (var s in new[] { PlayerWords.UplinkCharging(100), ExtractHud.ChargedText, ExtractHud.ChargedElite, ExtractHud.PausedText, ExtractHud.DropBoss })
+                { t.text = s; Assert.LessOrEqual(t.preferredWidth + 8f, BossBarPlace.BarW, s + " fits under the bar"); }
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void Hud_ReticleUnchanged()
+        {
+            using (var rig = new Rig())
+            {
+                rig.Tick();
+                var cross = rig.Piece("Combat/Crosshair");
+                var want = new[] { ("Ring", 120f), ("Cross", 96f), ("HoldTrack", 190f), ("Hold", 190f), ("Text", 320f), ("Timing", 120f), ("Text", 1600f) };   // the S2 tree: rings, cross, the hold ring and label, timing, the grade
+                Assert.AreEqual(want.Length, cross.childCount, "the crosshair group keeps its children");
+                for (int i = 0; i < want.Length; i++)
+                {
+                    var c = (RectTransform)cross.GetChild(i);
+                    Assert.AreEqual(want[i].Item1, c.name, "child " + i); Assert.AreEqual(want[i].Item2, c.sizeDelta.x, 0.01f, c.name + " size");
                 }
             }
         }
@@ -218,7 +317,7 @@ namespace Hardlight.Tests
             r.ChargeBossId = 77; lines.Add(HudText.TopLine(r, 0));              // the Elite alone
             CollectionAssert.Contains(lines, ExtractHud.DropBoss); CollectionAssert.Contains(lines, ExtractHud.DropElite);
             // GDD-D112 (main): the charge rides the boss beat, and the hold at 100% says so
-            lines.Add(ExtractHud.DropBoss + " · 99%"); lines.Add(ExtractHud.DropElite + " · 99%"); lines.Add(ExtractHud.ChargedText); lines.Add(ExtractHud.ChargedElite);
+            lines.Add(ExtractHud.DropBoss + " · 99%"); lines.Add(ExtractHud.DropElite + " · 99%"); lines.Add(ExtractHud.ChargedTop); lines.Add(ExtractHud.ChargedEliteTop);   // UI S4: with the boss up its beat sits under the bar; an Elite alone keeps the top line
             var go = new GameObject("top line width", typeof(RectTransform), typeof(Text));
             try
             {
@@ -231,21 +330,6 @@ namespace Hardlight.Tests
                 }
             }
             finally { Object.DestroyImmediate(go); }
-        }
-
-        // Review S2 S2: a tick is a notch over the bar's top rim, never through the BANDWIDTH word.
-        [Test]
-        public void TheTicks_SitOnTheTopRim_ClearOfTheBandwidthWord()
-        {
-            using (var rig = new Rig())
-            {
-                rig.Tick();
-                Assert.IsTrue(rig.Hud.TickX(0).HasValue);
-                var tick = rig.Piece("Combat/P1/BANDWIDTH/tick1");
-                float foot = tick.anchoredPosition.y - tick.sizeDelta.y * 0.5f;
-                Assert.GreaterOrEqual(foot, HlHud.WordH * 0.5f, "the notch's foot is above the word's glyphs");
-                Assert.LessOrEqual(foot, HlHud.BarH * 0.5f, "and it still touches the bar");
-            }
         }
 
         [Test]
