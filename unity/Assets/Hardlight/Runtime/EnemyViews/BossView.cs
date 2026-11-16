@@ -61,6 +61,9 @@ namespace Hardlight.Runtime
         public static Color GlowRed = new Color(1f, 0.02f, 0.06f);
         public const float LensShut = 0.06f, LensOpen = 0.24f, LensPulse = 0.05f;   // the lens in torso units (GF-3: 0.16 read as a dot at 40 m)   // emission strengths of the ricochet plates and the core lens: the plan said 1.2, but the post stack tonemaps any red past about 1.0 to pink-white (captures at 1.2 and 1.3 read pink and cream)
 
+        /// The r11 hump's marks as fractions of its bounds (front +Z): the core low on the short chest, the phase vents on the back, the shield mount in front of the core.
+        public static Vector3 HumpCoreUvw = new Vector3(0.5f, 0.43f, 0.97f), HumpVentUvw = new Vector3(0.5f, 0.5f, 0.03f), HumpShieldUvw = new Vector3(0.5f, 0.43f, 1.2f);
+
         public static BossView Attach(EnemyView host, Enemy e)
         {
             var v = host.gameObject.AddComponent<BossView>(); v.host = host; v.Build(e);
@@ -142,10 +145,13 @@ namespace Hardlight.Runtime
             if (jug == null) return;
             dims = JuggernautPose.DimsFor(jug.MetresPerUnit, jug.Lo);
             var torso = jug[JuggernautBody.Part.Torso];
-            var ta = TripoKit.Get(TripoPart.JugTorso);
-            var tb = TripoKit.Oriented(ta, TripoKit.Yaw[(int)TripoPart.JugTorso]);
-            float k = JuggernautBody.NodeScale(TripoPart.JugTorso);
-            jugCoreAt = k * TripoKit.Frac(tb, new Vector3(0.5f, 0.6f, 0.93f));
+            // the marks sit at fractions of the torso's bounds: today's torso (its M2 cut keeps the frame, so the old bounds), or the r11 hump (centred, its core lower on the chest)
+            bool hump = jug.BuiltParts == JuggernautBody.PartSet.R11;
+            Bounds tb; float k;
+            if (hump) { tb = JuggernautBody.Asset(JuggernautBody.Seats[(int)JuggernautBody.Part.Torso]).Mesh.bounds; k = 1f; }
+            else { tb = TripoKit.Oriented(TripoKit.Get(TripoPart.JugTorso), TripoKit.Yaw[(int)TripoPart.JugTorso]); k = JuggernautBody.NodeScale(TripoPart.JugTorso); }
+            Vector3 coreUvw = hump ? HumpCoreUvw : new Vector3(0.5f, 0.6f, 0.93f), ventUvw = hump ? HumpVentUvw : new Vector3(0.5f, 0.55f, 0.04f), shieldUvw = hump ? HumpShieldUvw : new Vector3(0.5f, 0.55f, 1.15f);
+            jugCoreAt = k * TripoKit.Frac(tb, coreUvw);
             jugCore = PInk.Ball(torso, jugCoreAt, Vector3.one * 0.06f, coreMat).transform;
             host.KeepDrawn(jugCore);   // the Tripo chest core, registered the moment it exists (never hidden round the lens)
             int vb = 0;
@@ -155,13 +161,13 @@ namespace Hardlight.Runtime
                 foreach (var s in new[] { -1, 1 })
                     for (int n = 0; n < 3; n++)
                     {
-                        var box = PInk.Box(g.transform, k * TripoKit.Frac(tb, new Vector3(0.5f + s * 0.18f, 0.55f + n * 0.06f, 0.04f)), new Vector3(0.12f, 0.02f, 0.03f), ventMats[i]).transform;
+                        var box = PInk.Box(g.transform, k * TripoKit.Frac(tb, ventUvw + new Vector3(s * 0.18f, n * 0.06f, 0f)), new Vector3(0.12f, 0.02f, 0.03f), ventMats[i]).transform;
                         jugVentBoxes[vb] = box; jugVentRest[vb] = box.localPosition; vb++;
                     }
                 g.SetActive(i == 0);
             }
             // the shield plates are sized in metres: a mount at the chest that undoes the body's scale
-            jugShieldMount = PInk.Pivot(torso, "shield mount", k * TripoKit.Frac(tb, new Vector3(0.5f, 0.55f, 1.15f)));
+            jugShieldMount = PInk.Pivot(torso, "shield mount", k * TripoKit.Frac(tb, shieldUvw));
             jugShieldMount.localScale = Vector3.one / jug.Root.localScale.x;
         }
 
@@ -191,7 +197,7 @@ namespace Hardlight.Runtime
         /// Builds the Tripo body again from the parts GorillaGait picks (M1 and M2, or today's): the old body goes, the core, vents and shield mount come back on the new torso.
         public void Rebuild()
         {
-            if (jug == null || jug.BuiltGorilla == JuggernautBody.GorillaParts) return;
+            if (jug == null || jug.BuiltParts == JuggernautBody.Parts) return;
             if (shield != null) shield.SetParent(rootShake, false);
             var old = jug.Root.gameObject; old.SetActive(false);
             if (Application.isPlaying) Destroy(old); else DestroyImmediate(old);
@@ -268,7 +274,7 @@ namespace Hardlight.Runtime
         public void Animate(float dt, float t)
         {
             var e = host.Last; if (e == null) return;
-            if (jug != null && jug.BuiltGorilla != JuggernautBody.GorillaParts) Rebuild();   // the switch was written directly (JuggernautPose.Gorilla): never pose a body of the other part set
+            if (jug != null && jug.BuiltParts != JuggernautBody.Parts) Rebuild();   // the switch was written directly (JuggernautPose.Gorilla): never pose a body of the other part set
             int tick;
             if (raid != null) tick = raid.Tick; else { tickAcc += dt * JuggernautPose.Hz; tick = (int)tickAcc; }
             if (e.Phase != lastPhase)
@@ -379,7 +385,7 @@ namespace Hardlight.Runtime
         /// Poses the body for this tick from the sim's Enemy; tests drive it directly (no engine time).
         public void Pose(Enemy e, int tick, int ricochetAge = JuggernautPose.Never, float reachYaw = 0f, float reachPitch = 0f, bool released = false, float throwCdFull = 0f)
         {
-            if (jug != null && jug.BuiltGorilla != JuggernautBody.GorillaParts) Rebuild();
+            if (jug != null && jug.BuiltParts != JuggernautBody.Parts) Rebuild();
             pose = JuggernautPose.Compute(e, tick, in dims, ricochetAge, reachYaw, reachPitch, released, throwCdFull);
             spread = pose.Spread; open = pose.Core; raise = pose.Raise;
             Glows();

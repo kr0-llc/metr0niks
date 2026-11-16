@@ -26,7 +26,7 @@ namespace Hardlight.Runtime
         static Quaternion Q(float x, float y, float z, float w) => new Quaternion(x, -y, -z, w);
 
         // per part: its mesh, the GLB mesh node's uniform scale, the ball centre (scene frame), the A-pose (scale, ball_at, rotation), mirror
-        public struct Seat { public TripoPart Mesh; public float Node; public Vector3 Ball; public float Scale; public Vector3 At; public Quaternion Rot; public bool Mirror; public Part Parent; public string Extra; }   // Extra: a GLB by name in HlMeshRefs (the M1 and M2 parts, already in the scene frame: no node yaw or scale)
+        public struct Seat { public TripoPart Mesh; public float Node; public Vector3 Ball; public float Scale; public Vector3 At; public Quaternion Rot; public bool Mirror; public Part Parent; public string Extra; public float ExtraYaw; }   // Extra: a GLB by name in HlMeshRefs (the M1 and M2 parts, already in the scene frame: no node yaw or scale)
 
         // the GLB mesh node's scale (its matrix is a uniform scale times a small yaw); the yaw is TripoKit.Yaw
         public static float NodeScale(TripoPart p)
@@ -80,25 +80,51 @@ namespace Hardlight.Runtime
             return g;
         }
         static readonly Seat[] SeatsGorilla = MakeGorillaSeats();
-        /// The seats of the parts in use (GorillaGait on with M1 and M2 in HlMeshRefs: 9; otherwise today's 8).
-        public static Seat[] Seats => GorillaParts ? SeatsGorilla : SeatsToday;
-        /// The M1 and M2 parts are in use: the switch is on and all three GLBs are in HlMeshRefs. A build that skipped Rebuild Mesh Refs falls back to today's parts (logged once),
-        /// never to the walker primitives.
-        public static bool GorillaParts => Gorilla && PartsReady;
-        public static bool HideGorillaPartsForTests;   // test hook: behave as if the M1/M2 GLBs were missing
-        static int partsReady = -1;
-        static bool PartsReady
+
+        // r11 (art thread 2026-11-16, rig.json "torso-hump", "super-upper-arm-r10", "assembly_r11"): the hunched headless torso (M3), the short massive r10 super upper arm, the
+        // M1 shins and the M2 head scaled 1.25 under the hump. The torso is centred (its hip cups at y -0.415, z 0.01), so the body pivot, the shoulder cup axis and the elbow cup move.
+        public const string TorsoHump = "juggernaut-torso-hump", UpperArmR10 = "juggernaut-r10-super-upper-arm";
+        static Seat[] MakeR11Seats()
         {
-            get
+            var t = SeatsToday;
+            var r = new Seat[PartCount];
+            r[(int)Part.Torso] = new Seat { Mesh = TripoPart.JugTorso, Extra = TorsoHump, Node = 1f, Ball = Vector3.zero, Scale = 1f, At = Vector3.zero, Rot = Quaternion.identity, Parent = Part.Torso };
+            // the r10 arm GLB keeps Tripo's two scene nodes: a 0.50024 scale and a 39.63 degree yaw (code yaw 90 - 39.63, the TripoKit rule)
+            r[(int)Part.SuperUpperArm] = new Seat { Mesh = TripoPart.JugUpperArm, Extra = UpperArmR10, Node = 0.50024f, ExtraYaw = 50.37f, Ball = G(-0.1924f, -0.0562f, -0.0792f), Scale = 1.3338f,
+                At = G(-0.2067f, 0.1191f, 0.0568f), Rot = Q(-0.0953f, -0.9708f, 0.1487f, -0.1623f), Parent = Part.Torso };
+            r[(int)Part.SuperForearm] = t[(int)Part.SuperForearm]; r[(int)Part.SuperForearm].Scale = 2.1858f; r[(int)Part.SuperForearm].At = G(-0.3829f, -0.0815f, -0.2414f);
+            r[(int)Part.SmallArm] = t[(int)Part.SmallArm]; r[(int)Part.SmallArm].Scale = 1.8474f; r[(int)Part.SmallArm].At = G(0.3822f, 0.1178f, 0.0723f);
+            r[(int)Part.ThighR] = t[(int)Part.ThighR]; r[(int)Part.ThighR].Scale = 2.0958f; r[(int)Part.ThighR].At = G(-0.13f, -0.415f, 0.01f);
+            r[(int)Part.ThighL] = t[(int)Part.ThighL]; r[(int)Part.ThighL].Scale = 2.0958f; r[(int)Part.ThighL].At = G(0.13f, -0.415f, 0.01f);
+            r[(int)Part.ShinR] = new Seat { Mesh = TripoPart.JugShin, Extra = ShinShort, Node = 1f, Ball = ShortShinBall, Scale = 1.0451f, At = G(-0.1198f, -0.7214f, 0.0177f), Rot = Q(0f, 0.2001f, 0f, 0.9798f), Parent = Part.ThighR };
+            r[(int)Part.ShinL] = new Seat { Mesh = TripoPart.JugShin, Extra = ShinShort, Node = 1f, Ball = ShortShinBall, Scale = 1.0451f, At = G(0.1198f, -0.7214f, 0.0177f), Rot = Q(0f, -0.2001f, 0f, 0.9798f), Mirror = true, Parent = Part.ThighL };
+            r[(int)Part.Head] = new Seat { Mesh = TripoPart.JugTorso, Extra = HeadGlb, Node = 1f, Ball = Neck, Scale = 1.25f, At = G(0f, 0.2f + 0.06f, 0.17f + 0.05f), Rot = Quaternion.identity, Parent = Part.Torso };
+            return r;
+        }
+        static readonly Seat[] SeatsR11 = MakeR11Seats();
+
+        /// Which parts a body wears: Today (8, the r9 set), M1M2 (9: short shin, headless torso and head), R11 (9: the hunched torso, the r10 super arm, the short shins, the head).
+        public enum PartSet { Today, M1M2, R11 }
+        /// GorillaGait on: r11 if its GLBs are in HlMeshRefs, else M1/M2, else today's (logged once; never the walker primitives). Off: today's.
+        public static PartSet Parts => !Gorilla || HideGorillaPartsForTests ? PartSet.Today : Ready(PartSet.R11) ? PartSet.R11 : Ready(PartSet.M1M2) ? PartSet.M1M2 : PartSet.Today;
+        /// The seats of the parts in use.
+        public static Seat[] Seats { get { switch (Parts) { case PartSet.R11: return SeatsR11; case PartSet.M1M2: return SeatsGorilla; default: return SeatsToday; } } }
+        public static bool GorillaParts => Parts != PartSet.Today;
+        public static bool HideGorillaPartsForTests;   // test hook: behave as if the M1/M2 and r11 GLBs were missing
+        public static bool HideR11ForTests;            // test hook: behave as if only the r11 GLBs were missing
+        static readonly int[] ready = { 1, -1, -1 };
+        static bool Ready(PartSet p)
+        {
+            if (p == PartSet.R11 && HideR11ForTests) return false;
+            ref int r = ref ready[(int)p];
+            if (r < 0)
             {
-                if (HideGorillaPartsForTests) return false;
-                if (partsReady < 0)
-                {
-                    partsReady = HlMeshRefs.TryGet(TorsoHeadless, out _, out _) && HlMeshRefs.TryGet(HeadGlb, out _, out _) && HlMeshRefs.TryGet(ShinShort, out _, out _) ? 1 : 0;
-                    if (partsReady == 0) Debug.LogWarning("Juggernaut: the M1/M2 parts are not in HlMeshRefs (Hardlight > Build > Rebuild Mesh Refs); the gorilla gait runs on today's parts");
-                }
-                return partsReady == 1;
+                bool ok = HlMeshRefs.TryGet(HeadGlb, out _, out _) && HlMeshRefs.TryGet(ShinShort, out _, out _)
+                    && (p == PartSet.R11 ? HlMeshRefs.TryGet(TorsoHump, out _, out _) && HlMeshRefs.TryGet(UpperArmR10, out _, out _) : HlMeshRefs.TryGet(TorsoHeadless, out _, out _));
+                r = ok ? 1 : 0;
+                if (!ok) Debug.LogWarning($"Juggernaut: the {p} parts are not in HlMeshRefs (Hardlight > Build > Rebuild Mesh Refs); the gorilla gait falls back");
             }
+            return r == 1;
         }
 
         // An M1 or M2 part, straight from HlMeshRefs (its texture is already 2048 px); null until Hardlight > Build > Rebuild Mesh Refs has picked the GLB up.
@@ -112,16 +138,17 @@ namespace Hardlight.Runtime
             if (tex != null) tex.hideFlags |= HideFlags.DontUnloadUnusedAsset;
             return extras[s.Extra] = new TripoAsset { Name = s.Extra, Mesh = mesh, Tex = tex, HadTexture = tex != null };
         }
-        static float SeatYaw(in Seat s) => s.Extra != null ? 0f : TripoKit.Yaw[(int)s.Mesh];
+        static float SeatYaw(in Seat s) => s.Extra != null ? s.ExtraYaw : TripoKit.Yaw[(int)s.Mesh];
 
         // measured sockets (scene frame of the part that has the cup) and the fist, for the tests and the slam line
-        public static readonly Vector3 UpperArmElbowSeat = G(0.0045f, -0.1177f, 0.094f), ThighKneeSeat = G(-0.0073f, -0.0519f, 0.0141f);
+        public static readonly Vector3 ThighKneeSeat = G(-0.0073f, -0.0519f, 0.0141f);
+        public static Vector3 UpperArmElbowSeat => Parts == PartSet.R11 ? G(-0.0134f, -0.1704f, 0.1329f) : G(0.0045f, -0.1177f, 0.094f);   // (r10: the cup seat taken 2 ball radii in, where assembly_r11 seats the forearm ball)
         public static readonly Vector3 ForearmTip = G(0.0067f, -0.1407f, 0.1197f);
         /// The sole point in the shin's scene frame (x flipped like every rig point): the plant dust and the foot tests read it.
         public static readonly Vector3 SoleScene = G(0.0736f, -0.3f, -0.1663f);
         public const float ShinSoleY = -0.3f;                       // the shin's sole in its scene frame (rig: shin.joints.sole_y)
         // the super shoulder cup's outward axis (torso frame; glTF [-0.918, 0.089, 0.387], x flipped): the pop-out slides the pivot along it
-        public static readonly Vector3 ShoulderCupAxis = new Vector3(0.918f, 0.089f, 0.387f).normalized;
+        public static Vector3 ShoulderCupAxis => Parts == PartSet.R11 ? new Vector3(0.995f, -0.007f, 0.088f).normalized : new Vector3(0.918f, 0.089f, 0.387f).normalized;   // r11: the hump's shoulder cup
 
         // Leg and arm lengths in torso units, from the seats: the pose maths (JuggernautPose) keeps feet and knuckles planted with them.
         public static float ThighLen => (Seats[(int)Part.ShinR].At - Seats[(int)Part.ThighR].At).magnitude;
@@ -139,7 +166,7 @@ namespace Hardlight.Runtime
         /// The right sole's height in the A-pose (torso units, Root frame): the floor estimate when a body's measured Lo is not to hand.
         public static float SoleRestY { get { var s = Seats[(int)Part.ShinR]; return (s.At + s.Rot * (s.Scale * (SoleScene - s.Ball))).y; } }
         // the hip centre: the body pivot (lean and bob turn the torso and arms about it; the legs hang from the root)
-        public static readonly Vector3 HipCentre = new Vector3(0f, -0.438f, 0f);
+        public static Vector3 HipCentre => Parts == PartSet.R11 ? new Vector3(0f, -0.415f, 0.01f) : new Vector3(0f, -0.438f, 0f);   // r11: between the hump's hip cups
 
         /// The super forearm's scale multiplier on the rig's (gorilla gait reach, option 1 of UNITY-HANDOFF: kmul 0.95 to 1.045 is x1.10). It scales the whole part (fist and girth
         /// too, not just the length): the forearm's axis (tip minus ball) is 38 degrees off every node axis, so a length-only stretch would need a shear the node cannot hold.
@@ -149,7 +176,9 @@ namespace Hardlight.Runtime
         /// not at the walk's plant ends (the fist hovered 0.52 m at 1.04, and lowering the hips for it needs knees past the rig's 45), so it stays at today's 1.10: this arm only spans
         /// 0.78 to 1.10 torso units of reach whatever the elbow does.
         public const float ForearmStretchGorilla = 1.10f;
-        public static float Stretch => GorillaParts ? ForearmStretchGorilla : ForearmStretch;   // (1.04 was measured on the M1 legs)
+        public static float Stretch => Parts == PartSet.R11 ? ForearmStretchR11 : GorillaParts ? ForearmStretchGorilla : ForearmStretch;
+        /// r11's forearm (assembly_r11 already scales it to 2.1858): measured as below.
+        public const float ForearmStretchR11 = 1.25f;
         public static float ForearmScale => Seats[(int)Part.SuperForearm].Scale * Stretch;
         /// The small arm's open hand: the tip of its three fingers (rig: small-arm tip, scene frame); the held drone's anchor sits a little in from it.
         public static readonly Vector3 SmallHandTip = G(0.0319f, -0.245f, 0.0521f);
@@ -163,7 +192,8 @@ namespace Hardlight.Runtime
         public readonly Renderer[] Renderers = new Renderer[PartCount];
         public float Height;          // torso units, foot sole to the top of the head, in the A-pose
         public float Lo;              // torso units: the lowest point of the A-pose (the floor in the Root's frame before any crouch)
-        public bool BuiltGorilla;     // built with the M1/M2 parts (BossView rebuilds the body when this and JuggernautBody.GorillaParts disagree)
+        public PartSet BuiltParts;    // the part set this body was built with (BossView rebuilds it when JuggernautBody.Parts says otherwise)
+        public bool BuiltGorilla => BuiltParts != PartSet.Today;
         public int Count;             // parts built: 9 or 8
         public Vector3 RootRest;      // Root.localPosition that stands the soles on the parent's origin (a crouch drops the root below it)
 
@@ -185,7 +215,7 @@ namespace Hardlight.Runtime
         {
             var seats = Seats;
             for (int i = 0; i < seats.Length; i++) if (Asset(seats[i]) == null) return null;
-            var b = new JuggernautBody { BuiltGorilla = GorillaParts, Count = seats.Length };
+            var b = new JuggernautBody { BuiltParts = Parts, Count = seats.Length };
             b.Root = new GameObject("juggernaut").transform;
             b.Root.SetParent(parent, false);
             b.Body = Pivot(b.Root, "body", Vector3.zero, Quaternion.identity, HipCentre, Quaternion.identity);
@@ -320,6 +350,7 @@ namespace Hardlight.Runtime
         public static float BlockFlex = 55f, BlockYaw = 30f, CoverYaw = 25f, CoverRoll = 25f, BlockElbow = 40f, BlockLean = 6f;
         public const int SpreadTicks = 21, CoverTicks = 6, BlockOff = 12;
         // the charge tell (review must-fix 4): a crouch, a 24 degree lean and the super arm drawn back, in over 8 ticks and held for the tell
+        public static float TellDrawG = 55f;   // the gorilla tell draws the arm back from plumb under the lean (r11's short arm needs more to read at range)
         public static float TellLean = 24f, TellKnee = 28f, TellHip = 30f, TellDraw = 40f, TellElbow = 35f, TellSmall = 25f; public const int TellIn = 8;
         // the charge on top of the lope lean, the recovery after it, stagger and roar (item 4)
         public static float ChargeLean = 10f, StagLean = 25f, RoarLean = 18f, RoarOut = 35f, RoarFlex = 40f;
@@ -356,7 +387,7 @@ namespace Hardlight.Runtime
         // LeanIn: the upper body's ramp (lean and arm) into a stride: 50 degrees in 12 ticks would snap
         public static float FistAtW = 0.75f, FistAtG = 0.60f, FistShareW = 0.62f, FistShareG = 0.28f, FootOffW = 0.5f, FootOffG = 0.06f;
         public static float StrideWG = 11f, StrideGG = 14f, StrideCG = 18f, HipFrontG = 30f, HipBackG = 15f, GallopStanceG = 0.28f;   // the hips swing 30 forward, 15 back (the rig note's -15): at 11 m each foot is down 0.47 of the walk and the fist covers the gap (a long double support bent the rear knee to 60)
-        public static float BobWG = 0.40f, BobGG = 0.30f, FlightRiseG = 0.16f, VaultPeakG = 0.30f;   // the gallop's 1.2 m heave: 0.3 m of torso bob plus the hips rising FlightRiseG torso units (about 1.2 m) through the flight
+        public static float BobWG = 0.40f, BobGG = 0.30f, FlightRiseG = 0.19f, VaultPeakG = 0.30f;   // the gallop's 1.2 m heave: 0.3 m of torso bob plus the hips rising FlightRiseG torso units (about 1.2 m) through the flight
         public static Vector3 SmallTuckW = new Vector3(-35f, 0f, -15f), SmallTuckG = new Vector3(-45f, 0f, -25f); public static float SmallSway = 4f;
         public static float SwingElbowG = 22f, SwingDipG = 10f, PopLeadG = 0.08f;
         public static float HeadCounter = 0.6f, HeadMax = 30f;   // rig.json head: about 0.6 x lean, capped at 30 (past it the head leaves the collar)
@@ -743,6 +774,7 @@ namespace Hardlight.Runtime
             get
             {
                 float k = JuggernautBody.ForearmScale;
+                k += 100f * (int)JuggernautBody.Parts;   // keyed on the part set too
                 if (reachFor != k)
                 {
                     reachFor = k; reach2d = 0f;
@@ -1006,7 +1038,7 @@ namespace Hardlight.Runtime
                 p.KneeL += TellKnee * tell; p.KneeR += TellKnee * tell; p.HipL += TellHip * tell; p.HipR += TellHip * tell;
                 drop = Mathf.Max(drop, Lift(TellHip * tell, TellKnee * tell, d));
             }
-            if (tellArm > 0f) { p.Shoulder.x += TellDraw * tellArm; p.Elbow.x += TellElbow * tellArm; p.SmallArm.x -= TellSmall * tellArm; }
+            if (tellArm > 0f) { p.Shoulder.x += (Gorilla ? TellDrawG : TellDraw) * tellArm; p.Elbow.x += TellElbow * tellArm; p.SmallArm.x -= TellSmall * tellArm; }
             p.Tell = tell;
             // the charge's extras ease in with it and out over StrideOut of its Recover; the Recover's lean then comes up from the charge's
             // (the gorilla gait has the charge's lean in its own base, 60, and solves the arm onto the floor: no overlay, and its Recover eases the lean out itself)

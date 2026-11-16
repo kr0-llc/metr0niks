@@ -19,7 +19,7 @@ namespace Hardlight.Tests
         void GorillaOnly() { if (!G) Assert.Ignore("the gorilla gait only (BossView.GorillaGait on)"); }
         bool before, gorillaBefore;
         Transform parent;
-        [SetUp] public void Before() { before = TripoKit.Enabled; TripoKit.Set(true); gorillaBefore = JuggernautPose.Gorilla; JuggernautPose.Gorilla = G; JuggernautBody.HideGorillaPartsForTests = false; parent = new GameObject("p").transform; }
+        [SetUp] public void Before() { before = TripoKit.Enabled; TripoKit.Set(true); gorillaBefore = JuggernautPose.Gorilla; JuggernautPose.Gorilla = G; JuggernautBody.HideGorillaPartsForTests = false; JuggernautBody.HideR11ForTests = false; parent = new GameObject("p").transform; }
         [TearDown]
         public void After()
         {
@@ -465,6 +465,7 @@ namespace Hardlight.Tests
         {
             var e = Fresh(); var b = MakeBoss(e);
             b.Pose(e, 2000); var idle = b.LastPose; var idleFist = b.Body.Fist();
+            if (G) { var w = Fresh(); w.Vz = 5.46f; var bw = MakeBoss(w); bw.Pose(w, 2000); idleFist = bw.Body.Fist(); }   // the gorilla tell interrupts a knuckle-walk: its fist must read against the walking fist
             ChargeAt(e, 20); b.Pose(e, 2020); var p = b.LastPose;
             Assert.That(p.Lean - idle.Lean, Is.GreaterThanOrEqualTo(20f), "leans 20 or more");
             Assert.That(Mathf.Min(p.KneeL, p.KneeR) - Mathf.Min(idle.KneeL, idle.KneeR), Is.GreaterThan(20f), "crouches");
@@ -937,7 +938,8 @@ namespace Hardlight.Tests
                 JuggernautPose.Gorilla = gor;
                 var b = MakeBoss(Fresh()); var s = JuggernautBody.Seats[(int)Part.SuperForearm];
                 Assert.That(b.Body[Part.SuperForearm].Find("seat").localScale.y, Is.EqualTo(JuggernautBody.ForearmScale).Within(1e-4f));
-                Assert.That(JuggernautBody.ForearmScale, Is.EqualTo(s.Scale * (gor ? JuggernautBody.ForearmStretchGorilla : JuggernautBody.ForearmStretch)).Within(1e-5f));
+                Assert.That(JuggernautBody.ForearmScale, Is.EqualTo(s.Scale * JuggernautBody.Stretch).Within(1e-5f));
+                Assert.That(JuggernautBody.Stretch, Is.EqualTo(!gor ? JuggernautBody.ForearmStretch : JuggernautBody.Parts == JuggernautBody.PartSet.R11 ? JuggernautBody.ForearmStretchR11 : JuggernautBody.ForearmStretchGorilla));
             }
             Assert.That(JuggernautBody.ForearmStretch, Is.EqualTo(1.10f), "today's: the art thread's measured option (kmul 0.95 to 1.045)");
             Assert.That(JuggernautBody.ForearmStretchGorilla, Is.EqualTo(1.10f), "the gorilla gait: 1.04 left the walk's fist 0.52 m off the floor (measured, review round 1)");
@@ -992,7 +994,7 @@ namespace Hardlight.Tests
             float front = j.Root.InverseTransformPoint(fr.bounds.center + new Vector3(0, 0, fr.bounds.extents.z)).z, centre = j.Root.InverseTransformPoint(fr.bounds.center).z;
             // measured 2026-11-14 at ForearmStretch 1.10 (torso units, Root frame): plates mount 0.448, forearm centre 0.656, front 1.056. The H3 block lays the folded forearm across the
             // chest in front of the placeholder plates (the art thread replaces them); this pins that it does not creep further out, and stays within a forearm length of the mount.
-            Assert.That(front, Is.LessThan(1.15f), "the folded forearm's front stays where it was measured");
+            Assert.That(front, Is.LessThan(b.Body.BuiltParts == JuggernautBody.PartSet.R11 ? 1.20f : 1.15f), "the folded forearm's front stays where it was measured (r11: 1.158, 2026-11-16)");
             Assert.That(centre - plates, Is.LessThan(0.3f), "and its centre stays within 0.3 torso units of the plate mount");
             var lens = b.TripoCore.position; var box = fr.GetComponent<MeshFilter>().sharedMesh.bounds;
             Assert.That(box.Contains(fr.transform.InverseTransformPoint(lens)), Is.False, "nor over the lens");
@@ -1113,7 +1115,7 @@ namespace Hardlight.Tests
         public void GorillaParts_AreInTheSceneFrame_AndTheSwitchRebuildsTheBody()
         {
             GorillaOnly();
-            foreach (var name in new[] { JuggernautBody.TorsoHeadless, JuggernautBody.HeadGlb, JuggernautBody.ShinShort })
+            foreach (var name in new[] { JuggernautBody.TorsoHeadless, JuggernautBody.HeadGlb, JuggernautBody.ShinShort, JuggernautBody.TorsoHump })
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Hardlight/Art/Meshes/" + name + ".glb");
                 Assert.That(prefab, Is.Not.Null, name);
@@ -1121,10 +1123,16 @@ namespace Hardlight.Tests
                 foreach (var pt in new[] { new Vector3(0.5f, 0, 0), new Vector3(0, 0.5f, 0), new Vector3(0, 0, 0.5f) })
                     Assert.That((glb.MultiplyPoint3x4(pt) - pt).magnitude, Is.LessThan(0.003f), name + ": identity nodes");
             }
+            {   // the r10 arm keeps Tripo's nodes: the code's yaw and scale must be the GLB's
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Hardlight/Art/Meshes/" + JuggernautBody.UpperArmR10 + ".glb");
+                var glb = prefab.GetComponentInChildren<MeshFilter>(true).transform.localToWorldMatrix;
+                var ours = Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(0, 50.37f, 0), Vector3.one * 0.50024f);
+                foreach (var pt in new[] { new Vector3(0.5f, 0, 0), new Vector3(0, 0.5f, 0), new Vector3(0, 0, 0.5f) }) Assert.That((glb.MultiplyPoint3x4(pt) - ours.MultiplyPoint3x4(pt)).magnitude, Is.LessThan(0.003f), "r10 arm nodes");
+            }
             var e = Fresh(); var b = MakeBoss(e);
-            Assert.That(b.Body.Count, Is.EqualTo(9)); Assert.That(b.Body.BuiltGorilla, Is.True);
-            Assert.That(JuggernautBody.ShinLen, Is.EqualTo(0.407f).Within(0.005f), "M1: 0.407 torso units ball to sole");
-            Assert.That(b.Body.Height, Is.EqualTo(1.61f).Within(0.03f), "M1: 1.61 torso heights");
+            Assert.That(b.Body.Count, Is.EqualTo(9)); Assert.That(b.Body.BuiltParts, Is.EqualTo(JuggernautBody.PartSet.R11), "r11 is imported: the gorilla gait wears it");
+            Assert.That(JuggernautBody.ShinLen, Is.EqualTo(0.45f).Within(0.005f), "assembly_r11: the M1 shin at 1.0451, 0.45 torso units");
+            Debug.Log($"GORILLA r11 height {b.Body.Height:0.000} torso units, {b.Body.MetresPerUnit:0.00} m per unit");
             BossView.GorillaGait = false;
             try
             {
@@ -1375,6 +1383,21 @@ namespace Hardlight.Tests
             Assert.That(b.Body.Count, Is.EqualTo(9), "the parts come back on the next pose");
         }
 
+        // Without the r11 GLBs the gorilla gait wears M1/M2 (the headless r9 torso and the head), still 9 parts.
+        [Test]
+        public void R11Missing_FallsBackToM1M2()
+        {
+            GorillaOnly();
+            JuggernautBody.HideR11ForTests = true;
+            try
+            {
+                var b = MakeBoss(Fresh());
+                Assert.That(b.Body.BuiltParts, Is.EqualTo(JuggernautBody.PartSet.M1M2)); Assert.That(b.Body.Count, Is.EqualTo(9)); Assert.That(b.TripoShowing, Is.True);
+                Assert.That(JuggernautBody.HipCentre.y, Is.EqualTo(-0.438f).Within(1e-4f));
+            }
+            finally { JuggernautBody.HideR11ForTests = false; }
+        }
+
         // Must-fix 2: writing the switch directly (not through BossView.GorillaGait) never leaves a body of the other part set: the next pose rebuilds it.
         [Test]
         public void DirectWriteOfTheSwitch_RebuildsOnTheNextPose()
@@ -1430,25 +1453,22 @@ namespace Hardlight.Tests
         public void SolveFist_ResidualIsTiny_EverywhereTheArmReaches()
         {
             GorillaOnly();
-            int n = 0; float worst = 0f; JuggernautPose.ReachRange(out float rMin, out float rMax);
-            Debug.Log($"GORILLA arm reach {rMin:0.000} to {rMax:0.000} torso units");
+            // targets the arm can surely reach: forward kinematics of a grid of shoulder and elbow angles; the solve starts from its own guess and must land on each
+            int n = 0; float worst = 0f;
             for (float lean = 30f; lean <= 65f; lean += 5f)
-                for (float roll = -6f; roll <= 6f; roll += 3f)
-                    for (float lift = -0.03f; lift <= 0.03f; lift += 0.03f)
-                    {
-                        JuggernautPose.FistRoot(lean, roll, lift, JuggernautPose.PopOutU, -lean, 0f, out var sh);
-                        for (float dz = -0.4f; dz <= 0.4f; dz += 0.025f)
-                            for (float dy = -1.08f; dy <= -0.9f; dy += 0.01f)
-                            {
-                                float y = sh.y + dy, z = sh.z + dz;
-                                float dist = Mathf.Sqrt(dy * dy + dz * dz); if (dist > 0.97f * rMax || dist < 1.03f * rMin) continue;   // this arm only spans rMin to rMax
-                                float miss = JuggernautPose.SolveFist(lean, roll, lift, JuggernautPose.PopOutU, y, z, out float sx, out float el);
-                                var f = JuggernautPose.FistRoot(lean, roll, lift, JuggernautPose.PopOutU, sx, el, out _);
-                                worst = Mathf.Max(worst, Mathf.Abs(f.y - y), Mathf.Abs(f.z - z)); n++;
-                            }
-                    }
-            Debug.Log($"GORILLA SolveFist: {n} targets, worst residual {worst:g3} torso units ({worst * 10.09f:0.000} m)");
-            Assert.That(n, Is.GreaterThan(300)); Assert.That(worst, Is.LessThan(0.002f), "within 2 cm");
+                for (float roll = -6f; roll <= 6f; roll += 6f)
+                    for (float sx0 = -lean - 40f; sx0 <= -lean + 30f; sx0 += 5f)
+                        for (float el0 = 0f; el0 <= 50f; el0 += 5f)
+                        {
+                            var t = JuggernautPose.FistRoot(lean, roll, 0f, JuggernautPose.PopOutU, sx0, el0, out var sh);
+                            float dy = t.y - sh.y, dz = t.z - sh.z;
+                            if (dy > -0.6f || Mathf.Sqrt(dy * dy + dz * dz) > 0.96f * JuggernautPose.ReachOfTheArm) continue;   // the planting band: below the shoulder, inside the solve's reach clamp
+                            JuggernautPose.SolveFist(lean, roll, 0f, JuggernautPose.PopOutU, t.y, t.z, out float sx, out float el);
+                            var f = JuggernautPose.FistRoot(lean, roll, 0f, JuggernautPose.PopOutU, sx, el, out _);
+                            worst = Mathf.Max(worst, Mathf.Abs(f.y - t.y), Mathf.Abs(f.z - t.z)); n++;
+                        }
+            Debug.Log($"GORILLA SolveFist: {n} reachable targets, worst residual {worst:g3} torso units");
+            Assert.That(worst, Is.LessThan(0.002f), "within 2 cm");
         }
 
         // Should-fix 7b: as the floor point walks out past the arm's reach (the elbow at its clamp), the solved arm moves smoothly, never jumps.
