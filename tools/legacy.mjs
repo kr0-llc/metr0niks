@@ -76,7 +76,7 @@ if (cmd === 'status') {
   await setLegacy(cmd === 'on');
 } else if (cmd === 'labs') {
   const sub = flags[0] || 'status';
-  if (sub === 'status') console.log(`${LABS} ${read().split(';').includes(LABS) ? 'ON' : 'off'}: ${read().trim()}`);
+  if (sub === 'status') console.log(`${LABS} ${read().split(/[;\s]+/).includes(LABS) ? 'ON' : 'off'}: ${read().trim()}`);
   else if (sub === 'on' || sub === 'off') await setSymbol(LABS, sub === 'on');
   else { console.error('usage: node tools/legacy.mjs labs status | on | off'); process.exit(2); }
 } else if (cmd === 'test') {
