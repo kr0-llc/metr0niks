@@ -86,6 +86,7 @@ Not canon yet. Do not use as reference.
 | ASSET-064 | [Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)](specs/ASSET-064-loadout-tree-explorer.md) | review | `frame.breaker` `frame.longshot` `char.spooky-j` `place.garage` |
 | ASSET-065 | [Uplink area concept sheets: podium station and breakables](specs/ASSET-065-uplink-area-sheets.md) | review | `place.the-city` |
 | ASSET-066 | [Campaign map and ops diagram: fixed ops, rest stops, unlock order (mockup)](specs/ASSET-066-campaign-map-diagram.md) | review | `place.garage` `char.dao-mandela` `place.extraction-point` |
+| ASSET-067 | [Foundry Belt district map: zones, hazards and the three raid routes (mockup)](specs/ASSET-067-foundry-belt-map.md) | review | `place.extraction-point` `faction.government` |
 
 ## Retired
 

@@ -24,14 +24,14 @@ One district of about 600 × 480 m (the proposed size for every district), built
 | Zone | Where (west to east, north to south) | What is there | Used by |
 | --- | --- | --- | --- |
 | **Scrap yard** | South-west corner | Stacked containers, loading cranes, the freight spur; the Krew's way in | Insertion (uplink raid), Convoy depot |
-| **Slag run** | The long south street | An open street under an iron gallery on three legs, slag vats overhead | Convoy route, uplink band 2, Strike site 1 |
+| **Slag run** | The long south street | An open street; the iron gallery on three legs with its slag vats spans the junction where the run meets the main avenue | Convoy route and gate 2, uplink band 2, Strike site 1 |
 | **Furnace canyons** | Centre | Seven halls of 3 to 7 m along 3 to 4 m canyons; the tallest roofs; narrow, vertical | Uplink bands 3 and 4, Convoy checkpoint 2, snipers |
 | **Smelter yard** | North-west | A walled yard round the old smelter and its chimney stack | Strike site 2 |
 | **Cooling towers** | North-centre | Four round towers and a pipe farm; steam | Strike site 3 |
 | **Quay** | East edge | A rail loading quay and the slag barge dock | Convoy dock, Strike pickup |
 | **Control spire** | North-east | The foundry's control tower with the uplink node on top; a clear slag yard at its foot | Uplink terminal, boss arena, band 5 |
 
-**Streets and flow.** A main avenue runs west to east through the canyons; a rail spur and the slag run run along the south. Every zone connects by street and by roof, and a broken chunk can reroute enemies, as everywhere. The generator keeps the usual checks (a walk from insertion to the uplink, streets wide enough for two mechs, clear floor under the whole 45 m zone) and adds ones for the mission sites (section 4).
+**Streets and flow.** A main avenue runs west to east through the canyons; a rail spur and the slag run run along the south. Every zone connects by street and by roof, and a broken chunk can reroute enemies, as everywhere. See the top-down schematic (ASSET-067, https://claude.ai/artifact/1TAheEdgqSRsNqRBadRR5y). The generator keeps the usual checks (a walk from insertion to the uplink, streets wide enough for two mechs, clear floor under the whole 45 m zone) and adds ones for the mission sites (section 4).
 
 ## 3. The hazards
 
@@ -44,7 +44,7 @@ One district of about 600 × 480 m (the proposed size for every district), built
 
 ### Convoy (op 2, raid 1): "Get the plate out"
 
-A Krew truck loaded with stolen armour plate has to reach the quay. Route (about 450 m): **depot** at the scrap yard gate → along the slag run → **checkpoint 1: the weigh-gate** (a State scale house, small garrison) → up the main avenue → **checkpoint 2: the furnace gate** (in the canyons, under the gallery: a garrison on the roofs shoots down) → the rail crossing → **checkpoint 3: the rail crossing** (a barricade across the spur; a freight train blocks it until the gate control is held) → **checkpoint 4: the quay gate** → the **dock**. The truck moves only while a mech is within 15 m (GDD-D129).
+A Krew truck loaded with stolen armour plate has to reach the quay. Route (about 450 m): **depot** at the scrap yard gate → along the slag run → **checkpoint 1: the weigh-gate** (a State scale house, small garrison) → along the run to **checkpoint 2: the furnace gate** (under the gallery where the run meets the avenue: a garrison on the roofs shoots down) → up the avenue through the canyons → **checkpoint 3: the rail crossing** (a barricade across the spur; a freight train blocks it until the gate control is held) → **checkpoint 4: the quay gate** → the **dock**. The truck moves only while a mech is within 15 m (GDD-D129).
 
 - **What it teaches:** stay near the objective, clear a gate, hold E at a control, an ambush from above. It is the first non-wave raid, so it is gentle: a half-wave garrison at each gate, one ambush per segment, no Bulwarks until checkpoint 3.
 - **Set pieces:** at checkpoint 2 the gallery's vats hang over the gate: a Breaker or a Longshot can bring the gallery down on the garrison. The train at checkpoint 3 cannot be passed or shot: the gate control has to be held for 3 s while a wave rolls in.
