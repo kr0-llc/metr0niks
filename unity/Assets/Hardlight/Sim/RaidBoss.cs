@@ -518,7 +518,7 @@ namespace Hardlight.Sim
             b.Vx = 0; b.Vz = 0; Fall(b, dt);
             float was = b.T;
             if (b.T > HlRoster.SmashLock) { var t = smashTarget(b); if (t != null) aimSmash(b, t); }   // the ring tracks the mech until the lock
-            b.Head = AngTo(b.Head, (float)Math.Atan2(b.Ax - b.X, b.Az - b.Z), 6f, dt);
+            b.Head = AngTo(b.Head, Metr0niks.Core.DetMath.Atan2(b.Ax - b.X, b.Az - b.Z), 6f, dt);   // DetMath, not System.Math (detmath-ban)
             b.T -= dt;
             if (was > HlRoster.SmashLock && b.T <= HlRoster.SmashLock) Emit(HlEv.SmashTell, b.Id, -2, b.Ax, b.Ay, b.Az, b.T);   // locked
             if (b.T <= 0) doSmash(b);
