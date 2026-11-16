@@ -2889,7 +2889,8 @@
       "submission": "sub-20261116050003-157",
       "rev": "43eef7a1",
       "at": "2026-11-16T04:45:12.500Z",
-      "done": false
+      "done": true,
+      "done_note": "Four designs made as round 3 (https://claude.ai/artifact/Nw5koaxCyPE2WZn4ovXThp)."
     },
     "dec-gdd-d120": {
       "mark": "accept",
@@ -2898,7 +2899,8 @@
       "submission": "sub-20261116050003-157",
       "rev": "04aafb4b",
       "at": "2026-11-16T04:51:34.117Z",
-      "done": false
+      "done": true,
+      "done_note": "Row Accepted; folded into the GDD's Planned section (in the build queue)."
     },
     "dec-gdd-d124": {
       "mark": "accept",
@@ -2907,7 +2909,8 @@
       "submission": "sub-20261116050003-157",
       "rev": "a2cb9eaa",
       "at": "2026-11-16T04:51:25.101Z",
-      "done": false
+      "done": true,
+      "done_note": "Row Accepted."
     },
     "dec-gdd-d127": {
       "mark": "change",
@@ -2916,7 +2919,8 @@
       "submission": "sub-20261116050003-157",
       "rev": "1772e0d5",
       "at": "2026-11-16T04:51:02.155Z",
-      "done": false
+      "done": true,
+      "done_note": "Row revised and Accepted as changed: unlocked districts stay unlocked; First Light is just op 1."
     },
     "dec-gdd-d129": {
       "mark": "accept",
@@ -2925,7 +2929,8 @@
       "submission": "sub-20261116050003-157",
       "rev": "c5fd50a4",
       "at": "2026-11-16T04:50:16.088Z",
-      "done": false
+      "done": true,
+      "done_note": "Row Accepted (refinements after kr0's view flagged on the row)."
     },
     "q-first-light": {
       "mark": "No",
@@ -2934,7 +2939,8 @@
       "submission": "sub-20261116050003-157",
       "rev": "0c285d66",
       "at": "2026-11-16T04:51:57.098Z",
-      "done": false
+      "done": true,
+      "done_note": "Answered No: no special prologue; recorded in GDD-D127 and campaign spec section 2."
     },
     "q-jugg-shield-eye": {
       "mark": "Keep eye",
@@ -2953,7 +2959,8 @@
       "submission": "sub-20261116050003-157",
       "rev": "d54eeddf",
       "at": "2026-11-16T04:51:50.442Z",
-      "done": false
+      "done": true,
+      "done_note": "Answered Yes; GDD-D124 Accepted."
     }
   }
 }

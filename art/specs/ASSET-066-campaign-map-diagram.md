@@ -43,8 +43,11 @@ Hand-made HTML, CSS and SVG, rendered with headless Chrome. No image model. Sour
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-16 | hand (HTML, headless Chrome) | none | 0 | live page and 2 captures in `art/drafts/ASSET-066/r1/` |
+| r3 | 2026-11-16 | hand (HTML, SVG, headless Chrome) | none | 0 | kr0's fix mark ("we need a better UI for this ... rely on the map overview concept art ... give 4 different designs for this view"): four designs of the campaign map view, A holo overview (Netsight art), B Dao's wall, C transit lines, D comic page, on one clickable state: https://claude.ai/artifact/Nw5koaxCyPE2WZn4ovXThp; 4 captures in `art/drafts/ASSET-066/r3/` |
 | r2 | 2026-11-16 | hand (HTML, SVG, headless Chrome) | none | 0 | kr0's Strike and Convoy note: new routes without Demolition and the district schematic; 4 captures in `art/drafts/ASSET-066/r2/` |
 
 ## kr0's marks
+
+2026-11-16 (Review Desk, fix): "we need a better UI for this. we can rely on the map overview concept art as a place to start. give 4 different designs for this view". Applied in r3. I took the Netsight map art (`art/ui/canon/netsight-v1.jpg`) as the map overview concept art; tell Claude if another sheet was meant.
 
 2026-11-16 (thread): "Let's make strike different than uplink with the waves ... place explosive ... in guarded areas. Convoy is for protection of a convoy ... Think overwatch ... The districts need to be big enough to accommodate all the different raids." Applied in r2.
