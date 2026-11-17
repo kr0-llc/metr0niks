@@ -2,7 +2,7 @@
 id: ASSET-068
 name: "Warden (Uplink boss) part meshes"
 category: enemy
-status: drafting
+status: review
 owner: art-director
 lore_ids: [enemy.warden, faction.government]
 target: mesh
@@ -23,7 +23,7 @@ updated: 2026-11-17
 
 **Budget:** kr0 approved 700 CU (Trellis 2) on a decision card in thread "Build Warden boss, concept to animated mesh", 2026-11-17 13:16Z; the field above stays at the test's 100 ceiling and `art/spend.md` holds the real rows.
 
-kr0, 2026-11-17: build the Warden boss from concept to in-game mesh with animations; it becomes the Uplink boss. The concept is canon and is not redrawn: `art/characters/warden/canon/turnaround-v1.jpg` (ASSET-010, kept 2026-11-02). This spec covers runbook steps 3 to 6 (`art/hardlight/meshes/MESH-RUNBOOK.md`); meshing (step 7 on) waits for the critic and kr0's 700 CU card.
+kr0, 2026-11-17: build the Warden boss from concept to in-game mesh with animations; it becomes the Uplink boss. The concept is canon and is not redrawn: `art/characters/warden/canon/turnaround-v1.jpg` (ASSET-010, kept 2026-11-02). This spec covers runbook steps 3 to 11 (`art/hardlight/meshes/MESH-RUNBOOK.md`); step 12 (Unity) is the next slice.
 
 **Budget:** r1 ran under the 100 CU no-card limit (91 CU). kr0 approved the 700 CU card on 2026-11-17 13:16Z; it covers the r2 redraws and the Trellis 2 meshes (6 parts at 45 CU = 270 CU).
 
@@ -86,8 +86,11 @@ Planned for meshing (not run): Trellis 2 (`model_trellis-2`, 45 CU), resolution 
 | m1 meshes | 2026-11-17 | Trellis 2 (`model_trellis-2`), resolution 1024, decimationTarget 100000, texture 2048; then local decimation | hull asset_gCWcZZJwkKAZA7fpCYPzDWWK (from r2/hull.png), lower leg asset_A2kwhurCzpSMYybCS74AXaAt (from r1/lower-leg.png), pincer asset_Mp7694pqRLnSrzbLKC74s6pT (from r1/pincer-r2.png) | 135 | `art/hardlight/meshes/warden/warden-{hull,lower-leg,pincer}.glb`, renders in `warden/renders/`. Hull 14,999 tris, lower leg 6,999, pincer 6,000; 1024 textures. All joints survived (see Mesh notes). Critic's r2 report: hull and lower leg pass; the pincer was meshed as the fixed size the palm is redrawn to fit |
 | r3 three redraws | 2026-11-17 | Gemini 3.1 Flash 1K (upper leg 1, claw arm 2 plus 1 safety-blocked send not billed, claw palm 2) | upper leg asset_fGVhdaHca26s7fNx1FGxQV7g, claw arm asset_MQ7ciuzkQveh3VYNFzEPnfdD (try 1 asset_eUHVZBBtSnZbaj4eWRRyzGE2 retired), claw palm asset_UnsB3Kaae271T1BXMEKpdRh1 (try 1 asset_XL5CLcu3Jh5F9eACR5BrrRHp retired) | 65 | `art/drafts/ASSET-068/r3/`, prompts `art/prompts/ASSET-068-{upper-leg,claw-arm,claw-palm}-r3.txt`. Measured (Python on the PNG, rotated to the ball-to-cup axis; length = ball centre to cup-mouth centre; hole = the dark opening): **upper leg pass** ball 32% (target 28, +14%), knee hole 29% (target 30); still tilted 16 degrees. **Claw arm pass** (reroll) ball 21% (target 19, +9%), wrist hole 26% (target 23, +13%); it added a disc hub at the elbow (on canon, no hole). Try 1 kept the r2 sizes (ball 25%, hole 16%): the r2 image as reference pinned them, so the reroll dropped it. **Claw palm fail** (out of rerolls): try 1 was a near copy of r2 (ball 35% of block width, target 62; holes 25%); the reroll (r2 dropped as reference) overshot: ball 59% of the whole height (target 57) but 99% of a narrow block's width (target 62), holes 30% of width (target 33 to 35), hole / ball 0.30 against the plan's 0.58. Against the pincer mesh (ball r 0.0106 W) its cups are 0.58 to 0.91 of the ball depending on which palm size sets the scale. Needs one more round: state the block wider than the ball |
 | r4 claw palm | 2026-11-17 | Gemini 3.1 Flash 1K (3, claws crop only as reference) | try 1 asset_B44zuwyhpenxp9SNTqEZPebX (retired), try 2 asset_TFTJfSEw3bk59KQ7VP225NPU (retired), try 3 asset_HMGnxjsxHqig5NjHRUUjzoNo | 39 | `art/drafts/ASSET-068/r4/claw-palm.png` (try 3), prompt `art/prompts/ASSET-068-claw-palm-r4.txt`. **Fail on ball/block, cap reached.** Measured (Python on the PNG): try 1 ball 184 px / block 640 = 0.29, cups 0.33 to 0.38; try 2 ball 211 / 540 = 0.39 (0.47 of the front face); try 3 ball 230 / 592 = 0.39, cup mouth ring 0.38 of block, dark hole 0.21. Block now wide, one lamp, upright, cups open and equal, but the ball stays at about 0.4 of the block width whatever the stated fraction (target 0.62); the model undershoots ball size and overshoots block width. Idea for a next round (needs kr0): draw the ball and block as two images and join them, or scale the ball in a local edit, or accept ball 0.39 and size the palm mesh to the pincer's ball instead |
+| m2 meshes | 2026-11-17 | Trellis 2 (`model_trellis-2`), resolution 1024, decimationTarget 100000, texture 2048 (as m1); then local decimation | upper leg asset_y7CB8Qdpj9snr7ReKLcUgB5y (from r3/upper-leg.png), claw arm asset_thadXPkFPXv9A6uGErdFYL9P (from r3/claw-arm.png), claw palm asset_sK9aCZByn9tnG54ZvQ765V7A (from r4/claw-palm.png) | 135 | `art/hardlight/meshes/warden/warden-{upper-leg,claw-arm,claw-palm}.glb`, renders `renders/warden-{upper-leg,claw-arm,claw-palm}-views.png` (blue = fitted ball, pink = fitted cup mouth). Upper leg 6,998 tris, claw arm 9,123 (6,999 before the wrist carve), palm 6,000; 1024 textures. Critic's three risks: **upper-leg ball fused to the strut top: no** (ball clear on a bare stem, 272 inliers); **elbow disc read as a ball: no** (a flat disc; the ball fit stays at the shoulder, three RANSAC seeds agree within 4 percent); **claw-arm wrist cup filled in: yes** (the end came out as a shallow dome, its centre 0.04 raw proud of the rim), fixed locally at 0 CU (row below). Knee bore and both palm pincer bores open and deep (`renders/warden-cup-fits-depth.png`) |
+| m2 local edits | 2026-11-17 | Python, local (`fit/carve.py`, `fit/palmball.py`) | none | 0 | **Claw arm wrist carve:** the filled end was subdivided twice and the vertices inside r 0.11 (raw units) pushed 0.13 down the end axis into an open bore with a steep wall, floor texels darkened; bore r 0.0193 W at the rig scale, depth about 1.2 ball radii. A few ragged rim triangles remain (texture pass). **Claw palm ball scale** (kr0: no redraw): in the palm mesh the vertices above a cut plane on the stem (y 0.16 raw, just above the block's top collar) were scaled about the fitted ball centre by 1.317, with a smoothstep blend from 1.0 at the cut to 1.317 at the ball's underside and a lift of 0.317 ball radii so the stem keeps its length; same faces and UVs, nothing tears. Ball r 0.0142 to 0.0187 W (refit r 0.17707 raw against 0.17702 asked), now 0.54 of the block width (was 0.41; plan 0.62); wrist ratio 0.97 against the carved arm cup after the arm's 0.89 nudge. Original kept as `warden-claw-palm.raw.glb` (same pivot and scale), `renders/warden-claw-palm-raw-views.png` |
+| assembly | 2026-11-17 | Python, local (`fit/cupview.py`, `fit/prep_parts.py`, `fit/assemble.py`, `fit/previews.py`, `fit/cmp.py`) | none | 0 | Runbook steps 8 to 11. `warden.rig.json` (16 instances, hull cups, joints, 2 empty rider platform sockets), `warden-assembled.glb` (125,233 tris, feet on y = 0), `warden-assembled-preview.jpg`, `warden-joints-preview.jpg`, `warden-vs-canon.jpg`. Every joint 0.94 to 1.05 (Mesh notes, m2). Visible differences from canon listed in Mesh notes for kr0 and the critic |
 
-Total 382 CU of kr0's 700 CU card (91 r1 + 52 r2 + 135 m1 + 65 r3 + 39 r4; Scenario usage for the project on 2026-11-17 reads 343). Next: the critic on r3 upper leg, claw arm and claw palm; a palm r4 (block about 1.6 times the ball's width, two cups each a third of the block's width); then Trellis 2 on upper leg, claw arm and palm; then runbook step 8 (cup fits on the hull, the knee and wrist seats).
+Total 517 CU of kr0's 700 CU card (91 r1 + 52 r2 + 135 m1 + 65 r3 + 39 r4 + 135 m2; Scenario usage for the project on 2026-11-17 reads 517). Next: the critic on the assembled joints (runbook step 10) and on `warden-vs-canon.jpg` (step 11), then kr0's marks; then step 12 (Unity import from `warden.rig.json`).
 
 ## Mesh notes (m1, runbook step 7)
 
@@ -102,6 +105,50 @@ Units and pivots: every GLB is in hull widths (W = 1.0), orientation as Trellis 
 | Pincer | 6,000 | longest side 0.10; pivot at the hinge ball centre | Ball survives (fit r = 0.0106 W, plan 0.011, 0.96; 309 inliers); stem intact. Rivets are lost in the texture |
 
 Renders (front 0, side 90, three-quarter -35 degrees; blue circle = the fitted ball): `art/hardlight/meshes/warden/renders/warden-{hull,lower-leg,pincer}-views.png`.
+
+## Mesh notes (m2 and assembly, runbook steps 7 to 11)
+
+New local tools in `art/hardlight/meshes/warden/fit/`: `wj.py` (RANSAC sphere fit, ball and cup), `zbuf.py` and `cupview.py` (bore fit: for a cup, search view directions within 40 degrees of a start axis and keep the one where the bore's opening is largest; that direction is the cup axis, sqrt(area/pi) its radius, the pit centre at rim depth its mouth), `hullcups.py` (first pass that found the six hull bores' start points), `carve.py` and `palmball.py` (the two local edits), `prep_parts.py` (pivot and plan scale, writes `fit/parts.json`), `assemble.py` (seats and rig), `scene_render.py`, `previews.py` and `cmp.py` (previews and canon comparison). Python 3 in a venv with trimesh, xatlas, scipy, fast-simplification, Pillow; no GL.
+
+Units and pivots as for m1: hull widths (W = 1.0), pivot at the ball centre, orientation as Trellis gave it: the upper leg lies along local X (ball at the origin, knee cup toward -X); the claw arm's ball is up (+Y), its elbow bends toward -X and the wrist cup opens down and toward +X; the palm's ball is up, its two pincer cups open down (-Y) side by side along X, the lamp faces +Z.
+
+| Part | Tris | Plan length (W) | Ball r (W, plan scale) | Cup r (W, plan scale) |
+| --- | --- | --- | --- | --- |
+| Upper leg | 6,998 | 0.20 | 0.0287 | knee 0.0233 (bore 0.7 of the raw length deep) |
+| Claw arm | 9,123 | 0.18 | 0.0165 | wrist 0.0216 (carved) |
+| Claw palm | 6,000 | 0.07 wide | 0.0187 (edited; raw 0.0142) | pincer a 0.0110, b 0.0110 |
+
+Hull cups (fitted on `warden-hull.glb`, then left and right averaged into one symmetric pair; raw values in the rig): front hips r 0.0346 / 0.0341, axis forward-down-out (0.30, -0.65, 0.70); rear hips r 0.0297 / 0.0318, axis back-down-out (0.31, -0.69, -0.65); shoulders r 0.0143 / 0.0139 at the very front of the belly (x 0.114, y 0.028, z 0.221), axis forward and down (0.11, -0.57, 0.81). The shoulder stubs are lower and more forward than the m1 note guessed (the first fits landed on the stub bodies; the depth crops in `renders/warden-cup-fits-depth.png` show the final circles on the bores).
+
+**Joints after the scale nudges** (upper leg x1.12 = 0.224 W long, lower leg x0.90 = 0.414 W, claw arm x0.89 = 0.16 W, palm and pincer x1.0; every ball 0.9 ball radii inside its cup mouth, along that cup's own axis):
+
+| Joint | Ball r (W) | Cup r (W) | Ratio |
+| --- | --- | --- | --- |
+| Hip, front (x2) | 0.0321 | 0.0343 | 0.94 |
+| Hip, rear (x2) | 0.0321 | 0.0307 | 1.05 |
+| Knee (x4) | 0.0275 | 0.0261 | 1.05 |
+| Shoulder (x2) | 0.0146 | 0.0141 | 1.04 |
+| Wrist (x2) | 0.0187 | 0.0193 | 0.97 |
+| Pincer hinge a (x2) | 0.0106 | 0.0110 | 0.96 |
+| Pincer hinge b (x2) | 0.0106 | 0.0111 | 0.96 |
+
+At plan scale (no nudge) the hip would be 0.84 front and the knee 1.31: the upper leg's knee bore came out smaller than drawn, so the upper leg is up 12 percent and the lower leg down 10 percent, both inside 15 percent. On the raw (unsymmetrised) cups the hips read 0.93 to 1.08.
+
+**Neutral stance** (`warden.rig.json`, `params`): legs splayed on the diagonals, upper legs 25 to 40 degrees off their cup axes, out and a little down (0.74, -0.25, +/-0.60); blades hang from the knee with a 12 degree outward lean, spikes out; claw arms forward and down from the shoulder stubs (0.10, -0.80, 0.45), elbows out, palms near upright (34 degrees off the wrist axis, lamp forward), the two pincers of each palm opened 8 degrees and bulging outward with the hooks curling toward each other. Ground at y = -0.372 in the hull frame (the assembled GLB is shifted so the feet stand on y = 0); 0.88 W from ground to stack tops (canon about 0.87). Claws end 0.11 W above the ground. Nothing crosses the hull: the closest approach of each upper leg to the hull away from its own ball is 0.004 to 0.012 W (the strut passes just under the belly stub rim), the claw arms 0.03 W.
+
+**Rider sockets:** two empty platform sockets in the rig (`hull.sockets.rider_platform_{l,r}`, floor at (+/-0.40, 0.235, -0.01) in the hull frame, up +Y, facing +Z) for the reused Rooftop sniper view. The previews show a red box figure on each, preview only; nothing is in the GLB.
+
+**Visible differences from canon** (`warden-vs-canon.jpg`, for the critic and kr0):
+
+1. Legs: canon draws thick jointed struts, an upper strut down to a low round knee hub, then a strut rising to the blade hub; the mesh has one slim straight strut nearly level out to the blade top, so the legs read thinner and spindlier and the knee hub is missing.
+2. Blades: canon's blades are broad and curved and rise above the knee; the mesh blades are flat, thin edge-on in the front view, and start at knee height.
+3. Side view: canon splays the front and rear legs well past the hull's nose and tail; the mesh legs splay less fore and aft.
+4. Claw arms: canon's are thicker, with red rings at shoulder and wrist and pale gunmetal pincers close under the face; the mesh arms are thin, the palm is a plain box block, the pincers are dark, large C hooks.
+5. Colour: the mesh legs and palms are a cool blue-grey; canon's gunmetal is warm brown-grey. Belly stubs and cup interiors are grey, not dark.
+6. Hull back: Trellis invented a dark mouth-like vent with red lights in the rear panel; canon has a plain red recessed panel there.
+7. Hull: the face block is taller and boxier than canon's rounded one; wings and hazard bands, the eye cluster, the teeth and the four perforated stacks match.
+8. Riders and seated pilots are not modelled (sockets only), as planned.
+9. No ink lines (Unity draws them).
 
 ## Open for kr0
 
