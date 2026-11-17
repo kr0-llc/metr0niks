@@ -3,7 +3,10 @@ using System.Collections.Generic;
 
 namespace Hardlight.Gen
 {
-    public enum MarkKind { Insert, Uplink, Patrol, Turret, Camera, Vault, Extract, Pillar, Glass }
+    // Append only: the values are hashed and pinned. Gate .. RoofEdge are the Foundry's (FoundryMarkKind, same names and order; the
+    // hookup maps by name): the Foundry puts its layout marks and the mission marks on RaidLevel.Marks after the standard ones.
+    public enum MarkKind { Insert, Uplink, Patrol, Turret, Camera, Vault, Extract, Pillar, Glass,
+        Gate, Site, Support, Perch, Vat, Chimney, Vent, Depot, Dock, Pickup, Pit, Barricade, Valve, Crane, Train, Pocket, Ambush, PodPad, SniperSpot, RoofEdge }
 
     // A point of interest in whole metres (y up from the street top). Holds: the deck spans a pillar carries.
     public struct Mark
@@ -37,6 +40,8 @@ namespace Hardlight.Gen
     public sealed class RaidLevel
     {
         public int Seed, VoxPerM;
+        public ProfileId Profile = ProfileId.Undercity;   // which district this is (the Undercity unless FoundryGen drew it)
+        public MissionLayout Mission;                     // the raids' spots: null for the Undercity, set by FoundryGen
         public VoxelGrid Grid;
         public readonly List<Mark> Marks = new List<Mark>();
         public readonly List<Span> Spans = new List<Span>();

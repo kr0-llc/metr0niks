@@ -3,8 +3,8 @@ using System.Collections.Generic;
 
 namespace Hardlight.Gen
 {
-    // Marks the Foundry adds. Same names and order as the MarkKind members the hookup appends after `plaza` merges (the plan's
-    // Gate .. Pickup, then Pit: a ladle pit in the slag yard floor, apart from a Vat on the gallery deck), so the hookup maps by name.
+    // Marks the Foundry adds. Same names and order as the MarkKind members Gate .. RoofEdge (Pit: a ladle pit in the slag yard floor,
+    // apart from a Vat on the gallery deck), so Generate maps them onto RaidLevel.Marks by name.
     // GDD-D132's Convoy appends: Barricade (a lane blocker), Valve (the spill's posts), Crane (the furnace gate's hook, the plate store's
     // gantry), Train (at the rail crossing), Pocket (the plate store's lift spawns), Ambush (a leg's spawn pocket, Ref = leg), PodPad
     // (supply pod landing), SniperSpot (branch B's gantries over the west road), RoofEdge (standable roofs beside branch A's canyon street).
@@ -19,7 +19,8 @@ namespace Hardlight.Gen
     }
 
     // What FoundryGen draws: the RaidLevel the sim and views already read (grid, Route, Extract, standard marks), plus the Foundry's
-    // own layout facts and the mission layout. Until `plaza` merges, Mission and Profile live here, not on RaidLevel (BOARD hand-off).
+    // own layout facts and the mission layout. Mission and Profile are also on Level (RaidLevel.Mission, RaidLevel.Profile), and every mark
+    // here is copied onto Level.Marks (FoundryGen.Generate), so a District built from Level alone sees the whole Foundry.
     public sealed class FoundryLevel
     {
         public RaidLevel Level;
@@ -59,8 +60,16 @@ namespace Hardlight.Gen
             b.Build();
             b.G.MarkAllDirty();
             b.F.Mission = MissionSites.Place(b.F.Level, p, seed);
+            var lv = b.F.Level;
+            lv.Mission = b.F.Mission; lv.Profile = ProfileId.FoundryBelt;
+            // the layout marks, then the mission's, onto the standard list by name (the enums share names and order)
+            foreach (var m in b.F.Marks) lv.Marks.Add(new Mark(ToMark(m.Kind), m.X, m.Y, m.Z));
+            foreach (var m in b.F.Mission.Marks) lv.Marks.Add(new Mark(ToMark(m.Kind), m.X, m.Y, m.Z));
             return b.F;
         }
+
+        // A Foundry mark kind as the MarkKind of the same name (Ref is not carried: Level.Marks has no Ref; read the FoundryLevel for it).
+        public static MarkKind ToMark(FoundryMarkKind k) => (MarkKind)Enum.Parse(typeof(MarkKind), k.ToString());
 
         // The rail spur as rectangles, one per leg, RailW wide round the centreline (corners filled).
         public static List<Rect2> RailBand(DistrictProfile p)

@@ -1185,5 +1185,40 @@ namespace Hardlight.Gen.Tests
             Assert.AreEqual(P.StrikeSitesHigh, m.SitesWanted);
             Assert.AreEqual(P.SiteAnchors.Length, m.Strike.Length);
         }
+
+        // ---- the hookup: RaidLevel.Mission, Profile and the Foundry marks on Level.Marks (2026-11-17)
+
+        [Test]
+        public void TheLevelCarriesTheMissionProfileAndEveryFoundryMark()
+        {
+            var f = FoundryGen.Generate(4); var lv = f.Level;
+            Assert.AreEqual(ProfileId.FoundryBelt, lv.Profile);
+            Assert.AreSame(f.Mission, lv.Mission);
+            Assert.AreEqual(ProfileId.Undercity, RaidGen.Generate(4).Profile);
+            Assert.IsNull(RaidGen.Generate(4).Mission);
+            // every FoundryMark (layout, then mission) is on Level.Marks by name, in order, after the standard marks
+            var all = new List<FoundryMark>(f.Marks); all.AddRange(f.Mission.Marks);
+            int std = lv.Marks.Count - all.Count;
+            Assert.GreaterOrEqual(std, 3);
+            for (int i = 0; i < all.Count; i++)
+            {
+                var a = all[i]; var b = lv.Marks[std + i];
+                Assert.AreEqual(a.Kind.ToString(), b.Kind.ToString(), $"mark {i}");
+                Assert.AreEqual((a.X, a.Y, a.Z), (b.X, b.Y, b.Z), $"mark {i}");
+            }
+            foreach (FoundryMarkKind k in Enum.GetValues(typeof(FoundryMarkKind))) Assert.IsTrue(Enum.IsDefined(typeof(MarkKind), k.ToString()), k.ToString());
+            foreach (var k in new[] { MarkKind.Gate, MarkKind.Site, MarkKind.Support, MarkKind.Vat, MarkKind.Pit, MarkKind.Depot, MarkKind.Dock, MarkKind.Pickup })
+                Assert.IsTrue(lv.Marks.Exists(m => m.Kind == k), k.ToString());
+        }
+
+        [Test]
+        public void MarkKind_KeepsItsOldValuesAndAppendsTheFoundryKindsInOrder()
+        {
+            var old = new[] { "Insert", "Uplink", "Patrol", "Turret", "Camera", "Vault", "Extract", "Pillar", "Glass" };
+            for (int i = 0; i < old.Length; i++) Assert.AreEqual(i, (int)Enum.Parse(typeof(MarkKind), old[i]), old[i]);
+            int n = old.Length;
+            foreach (FoundryMarkKind k in Enum.GetValues(typeof(FoundryMarkKind)))
+                Assert.AreEqual(n + (int)k, (int)Enum.Parse(typeof(MarkKind), k.ToString()), k.ToString());
+        }
     }
 }
