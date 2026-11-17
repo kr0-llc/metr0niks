@@ -69,6 +69,7 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(4, d.RepairPerScrap); Assert.AreEqual(0.60f, d.SweepPay); Assert.IsTrue(d.CratePerOp); Assert.AreEqual(5, d.MaxAlert);
             Assert.AreEqual(40, d.ConvoyDelivery); Assert.AreEqual(25, d.ChargePay); Assert.AreEqual(15, d.QuietPay);
             Assert.AreEqual(0.25f, d.MinStartArmorFrac); Assert.AreEqual(1, d.SalvageAlertUp);
+            Assert.AreEqual(0.55f, d.StandInPay, "6a EX-5: stand-in Strike and Convoy pay");
         }
 
         [Test] public void AnOpsSeed_IsFixedByTheBaseAndTheOp_AndInRange()

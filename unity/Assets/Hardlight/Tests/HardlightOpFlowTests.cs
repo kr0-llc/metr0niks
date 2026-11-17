@@ -193,7 +193,8 @@ namespace Hardlight.Tests
             Assert.AreEqual(3, guest.Progress.Op, "one op at a time: the guest's own op stays");
             guest.BeginRaid(7); int bank = guest.Save.Bank;
             OpFlow.Extracted(guest, room, Res(room, 100, 60), true, out var note);
-            Assert.AreEqual(bank + (int)Math.Floor(100 * RulesProfile.Default.SweepPay + 0.5f), guest.Save.Bank);
+            int standIn = (int)Math.Floor(100 * RulesProfile.Default.StandInPay + 0.5f);   // the Convoy stand-in pays 55 (EX-5) ...
+            Assert.AreEqual(bank + (int)Math.Floor(standIn * RulesProfile.Default.SweepPay + 0.5f), guest.Save.Bank, "... then Sweep pay outside the pilot's own step");
             Assert.AreEqual(3, guest.Progress.Op); Assert.AreEqual(0, guest.Progress.Step); Assert.IsNotNull(note);
         }
 
@@ -220,40 +221,144 @@ namespace Hardlight.Tests
             Assert.AreEqual(1, guest.Progress.Step, "a team wipe: the op resumes at the last rest stop");
         }
 
-        [Test] public void UplinkNodeCredit_ForAPresentLivingGuest_WhenTheDistrictIsOpenOnTheirMap()
+        // A guest who paid op 2's raid steps on their own save, then left it at the second Safehouse (step 3) while the room plays step 4.
+        static Campaign GuestWhoPaidTheRoute()
         {
-            var guest = AfterFirstLight();                                 // op 2 open, not in it
+            var g = AfterFirstLight(); g.StartOp(2, 7);
+            PlayAndExtract(g, 30, 70); g.LeaveRestStop();                   // Convoy paid, Safehouse
+            PlayAndExtract(g, 30, 60);                                      // Strike paid, at the second Safehouse (step 3)
+            return g;
+        }
+
+        [Test] public void UplinkNodeCredit_ForAPresentLivingGuest_WhoPaidTheRoute()
+        {
+            var guest = GuestWhoPaidTheRoute();
             var room = Stamp(2, Ops.Get(2).Route.Length - 1);
+            Assert.IsFalse(OpFlow.OwnStep(guest, room), "the guest stands on step 3");
             guest.BeginRaid(7);
             OpFlow.Extracted(guest, room, Res(room, 50, 60), true, out var note);
             Assert.IsTrue(guest.Progress.IsDone(2)); StringAssert.Contains("uplink node", note);
+            Assert.IsFalse(guest.Progress.InOp, "the guest's op 2 closes with its node");
             Assert.IsNull(guest.Save.Validate(RulesProfile.Default));
         }
 
-        [Test] public void NoUplinkNodeCredit_WhenLocked_Dead_OrNotTheUplinkStep()
+        [Test] public void NoUplinkNodeCredit_WhenLocked_Dead_NotTheUplinkStep_OrTheRouteUnpaid()
         {
-            var locked = Fresh(); locked.BeginRaid(7);                     // op 2 is not open: op 1 not taken
             var uplink = Stamp(2, Ops.Get(2).Route.Length - 1);
-            OpFlow.Extracted(locked, uplink, Res(uplink, 50, 60), true, out _);
+            var locked = Fresh(); locked.BeginRaid(7); int bank = locked.Save.Bank;   // op 2 is not open: op 1 not taken
+            OpFlow.Extracted(locked, uplink, Res(uplink, 50, 60), true, out var note);
             Assert.IsFalse(locked.Progress.IsDone(2), "a fresh save can't be carried to a node");
+            Assert.AreEqual(bank, locked.Save.Bank, "EX-3: an op not open on the pilot's map pays nothing"); Assert.IsFalse(locked.Save.InRaid);
 
-            var dead = AfterFirstLight(); dead.BeginRaid(7);
+            var dead = GuestWhoPaidTheRoute(); dead.BeginRaid(7);
             OpFlow.Extracted(dead, uplink, Res(uplink, 50, 0), false, out _);
             Assert.IsFalse(dead.Progress.IsDone(2), "not alive");
 
-            var strike = AfterFirstLight(); strike.BeginRaid(7); var s = Stamp(2, 2);
+            var strike = GuestWhoPaidTheRoute(); strike.BeginRaid(7); var s = Stamp(2, 2);
             OpFlow.Extracted(strike, s, Res(s, 50, 60), true, out _);
             Assert.IsFalse(strike.Progress.IsDone(2), "only the uplink raid takes the node");
+
+            var taxi = AfterFirstLight(); taxi.BeginRaid(7);               // op 2 open, its route never played
+            OpFlow.Extracted(taxi, uplink, Res(uplink, 50, 60), true, out _);
+            Assert.IsFalse(taxi.Progress.IsDone(2), "EX-4: no node without the route's raid steps paid");
         }
 
-        [Test] public void AGuestBehindInTheSameOp_TakesTheNode_AndItsOpCloses()
+        [Test] public void AGuestBehindInTheSameOp_DoesNotTakeTheNode()
         {
             var guest = AfterFirstLight(); guest.StartOp(2, 7);            // the guest is at op 2's start; the room plays op 2's uplink
             var room = Stamp(2, Ops.Get(2).Route.Length - 1);
             guest.BeginRaid(7);
             OpFlow.Extracted(guest, room, Res(room, 50, 60), true, out _);
-            Assert.IsTrue(guest.Progress.IsDone(2)); Assert.IsFalse(guest.Progress.InOp);
+            Assert.IsFalse(guest.Progress.IsDone(2)); Assert.IsTrue(guest.Progress.InOp); Assert.AreEqual(0, guest.Progress.Step);
             Assert.IsNull(guest.Save.Validate(RulesProfile.Default));
+        }
+
+        // ---- one node rule for everyone (EX-2, review M6)
+
+        [Test] public void ADownedPilot_OnTheirOwnUplinkStep_BanksAtSweepPay_AndTakesNoNode()
+        {
+            var c = Fresh(); OpFlow.SoloDrop(c, 77, out var s); c.BeginRaid(5); int bank = c.Save.Bank;
+            Assert.AreEqual(OpAfter.Garage, OpFlow.Extracted(c, s, Res(s, 100, 0), false, out var note));
+            Assert.IsFalse(c.Progress.IsDone(1)); Assert.IsTrue(c.Progress.InOp); Assert.AreEqual(0, c.Progress.Step);
+            Assert.AreEqual(bank + (int)Math.Floor(100 * RulesProfile.Default.SweepPay + 0.5f), c.Save.Bank); Assert.IsFalse(c.Save.InRaid);
+            Assert.IsFalse(c.Progress.StepPaid(1, 0), "the step still pays in full when the pilot extracts it standing");
+            StringAssert.Contains("Sweep", note);
+        }
+
+        [Test] public void AnAbsentPilot_BanksNothing_AndTakesNoNode()
+        {
+            var c = Fresh(); OpFlow.SoloDrop(c, 77, out var s); c.BeginRaid(5); int bank = c.Save.Bank;
+            OpFlow.Extracted(c, s, Res(s, 100, 50, present: false), true, out _);
+            Assert.AreEqual(bank, c.Save.Bank); Assert.IsFalse(c.Progress.IsDone(1));
+        }
+
+        [Test] public void ADownedPilot_OnAnEarlierStep_StillAdvances()
+        {
+            var c = AfterFirstLight(); c.StartOp(2, 77); OpFlow.SoloDrop(c, 77, out var s); c.BeginRaid(5);
+            OpFlow.Extracted(c, s, Res(s, 40, 0), false, out _);
+            Assert.AreEqual(1, c.Progress.Step, "the team's extract carries a downed pilot through a raid step (only the node needs them standing)");
+        }
+
+        // ---- stand-in pay (EX-5), co-op armour (EX-1), seeds (EX-6), the room's stamp (EX-8), the crash (EX-7)
+
+        [Test] public void StandIns_PayTheirShare_UplinkRaidsPayInFull()
+        {
+            var r = RulesProfile.Default;
+            Assert.AreEqual(55, OpFlow.StepScrap(r, StepKind.Convoy, 100)); Assert.AreEqual(55, OpFlow.StepScrap(r, StepKind.Strike, 100));
+            Assert.AreEqual(100, OpFlow.StepScrap(r, StepKind.Uplink, 100));
+            var c = AfterFirstLight(); c.StartOp(2, 77); int bank = c.Save.Bank;
+            PlayAndExtract(c, 100, 70);
+            Assert.AreEqual(bank + 55, c.Save.Bank, "op 2's Convoy stand-in banks 55% on its first run");
+        }
+
+        [Test] public void ACoopRaid_NeverRefillsArmour()
+        {
+            Assert.AreEqual(10f, OpFlow.CoopArmorEnd(30, 20, 80), "started at 30 carried, took 20");
+            Assert.AreEqual(0f, OpFlow.CoopArmorEnd(30, 45, 55));
+            Assert.AreEqual(25f, OpFlow.CoopArmorEnd(90, 10, 25), "never above what the mech ended with");
+        }
+
+        [Test] public void OpRaidSeeds_AreTheSteps_AndATypedSeedOnlyPlaysASweep()
+        {
+            var c = AfterFirstLight(); c.StartOp(2, 77);
+            var s = Stamp(2, 0);
+            int want = OpFlow.RaidSeed(c.Progress.OpSeed, 0);
+            Assert.AreEqual(want, OpFlow.SeedFor(c, s, 5, null)); Assert.AreEqual(want, OpFlow.SeedFor(c, s, 6, 4242), "a typed seed does not pick a first run's raid");
+            c.LeaveOp(); c.Progress.Take(2); c.Progress.Take(3); c.StartOp(2, 77);
+            Assert.IsTrue(c.Progress.Sweep);
+            Assert.AreEqual(4242, OpFlow.SeedFor(c, s, 6, 4242), "a Sweep may play a typed seed");
+            var fresh = Fresh(9); var fl = Stamp(1, 0);
+            int before = OpFlow.SeedFor(fresh, fl, 321, 4242);
+            OpFlow.SoloDrop(fresh, 321, out _);
+            Assert.AreEqual(321, fresh.Progress.SeedBase, "the roll, never the typed seed, is the seed base");
+            Assert.AreEqual(before, OpFlow.RaidSeed(fresh.Progress.OpSeed, 0), "the preview before the op started is the raid it plays");
+        }
+
+        [Test] public void TheRoomsStamp_IsCheckedAgainstTheOpAndTheSetup()
+        {
+            var r = RulesProfile.Default;
+            Assert.AreEqual(2, OpFlow.CheckRoomStamp(2, 2, (byte)StepKind.Strike, 2, 2, r).OpId);
+            Assert.IsFalse(OpFlow.CheckRoomStamp(2, 2, (byte)StepKind.Strike, 1, 1, r).IsOp, "a wrong alert");
+            Assert.IsFalse(OpFlow.CheckRoomStamp(2, 2, (byte)StepKind.Strike, 2, 1, r).IsOp, "the setup built another level");
+            Assert.IsFalse(OpFlow.CheckRoomStamp(2, 1, (byte)StepKind.Safehouse, 2, 2, r).IsOp, "a rest stop is no raid");
+            Assert.IsFalse(OpFlow.CheckRoomStamp(2, 2, (byte)StepKind.Convoy, 2, 2, r).IsOp, "the wrong kind");
+            Assert.IsFalse(OpFlow.CheckRoomStamp(9, 0, 0, 2, 2, r).IsOp); Assert.IsFalse(OpFlow.CheckRoomStamp(2, 7, 0, 2, 2, r).IsOp);
+            Assert.AreEqual(4, OpFlow.CheckRoomStamp(4, 5, (byte)StepKind.Uplink, 4, 4, r).Alert, "the raid after op 4's Salvage yard runs one higher");
+        }
+
+        [Test] public void ACrash_InAnotherPilotsOp_IsADeathThatMovesNothing()
+        {
+            var guest = AfterFirstLight(); guest.StartOp(2, 7);
+            PlayAndExtract(guest, 30, 70); guest.LeaveRestStop();           // own op 2 at step 2, checkpoint 1
+            guest.BeginRaid(7, 3, 0); int deaths = guest.Save.Records.Deaths;   // the room's op 3
+            Assert.IsTrue(guest.ResolveInterrupted());
+            Assert.AreEqual(2, guest.Progress.Step, "LoseRaid(false)"); Assert.AreEqual(deaths + 1, guest.Save.Records.Deaths);
+            guest.BeginRaid(7, 2, 2);                                       // its own step
+            Assert.IsTrue(guest.ResolveInterrupted()); Assert.AreEqual(1, guest.Progress.Step, "its own step: back to the checkpoint");
+            var climb = AfterFirstLight(); climb.StartOp(2, 7); PlayAndExtract(climb, 30, 70); climb.LeaveRestStop();
+            climb.Save.Level = 3; climb.BeginRaid(7, -1, 0);              // a dev climb raid
+            Assert.IsTrue(climb.ResolveInterrupted());
+            Assert.AreEqual(2, climb.Progress.Step, "a climb raid's crash leaves the op alone"); Assert.AreEqual(RulesProfile.Default.DeathResetLevel, climb.Save.Level);
         }
 
         [Test] public void TheClimbPath_StaysForARaidWithNoOp()
@@ -265,14 +370,46 @@ namespace Hardlight.Tests
 
         // ---- the save's folder
 
-        [Test] public void TheSave_GoesToATempFolder_InAutomatedRuns()
+        [Test] public void TheSaveFolder_IsNeverKr0sRealSave_UnlessARealSessionAsks()
         {
-            Assert.AreEqual("/x/y", HlGame.SaveDirFor("/x/y", true));
-            var auto = HlGame.SaveDirFor(null, true);
-            Assert.IsNotNull(auto); StringAssert.StartsWith(Path.GetTempPath(), auto);
-            Assert.AreNotEqual(auto, HlGame.SaveDirFor(null, true), "a fresh folder each time");
-            Assert.IsNull(HlGame.SaveDirFor(null, false), "a real run uses persistentDataPath/hardlight");
+            string[] none = new string[0];
+            Assert.AreEqual("/x/y", HlSaveStore.ResolveDir("/x/y", none, null, true, true, true), "a code override wins");
+            Assert.AreEqual("/a/b", HlSaveStore.ResolveDir(null, new[] { "Unity", "-hlsavedir", "/a/b" }, "/env", false, false, false), "-hlsavedir");
+            Assert.AreEqual("/env", HlSaveStore.ResolveDir(null, none, "/env", false, false, false), "HL_SAVE_DIR");
+            var noSave = HlSaveStore.ResolveDir(null, new[] { "-hlnosave" }, null, false, false, false);
+            Assert.IsNotNull(noSave); StringAssert.StartsWith(Path.GetTempPath(), noSave);
+            var auto = HlSaveStore.ResolveDir(null, none, null, true, true, true);
+            Assert.IsNotNull(auto, "an automated run ignores the Editor opt-in"); StringAssert.StartsWith(Path.GetTempPath(), auto);
+            Assert.AreNotEqual(auto, HlSaveStore.ResolveDir(null, none, null, true, false, false), "a fresh folder each time");
+            Assert.AreEqual(HlSaveStore.EditorSandbox, HlSaveStore.ResolveDir(null, none, null, false, true, false), "Editor play: the sandbox");
+            Assert.IsNull(HlSaveStore.ResolveDir(null, none, null, false, true, true), "Editor play with kr0's opt-in: the real save");
+            Assert.IsNull(HlSaveStore.ResolveDir(null, none, null, false, false, false), "a built player: the real save");
+        }
+
+        [Test] public void UnderTheTestRunner_TheGamesSave_IsNotTheRealOne()
+        {
+            var real = Path.Combine(Application.persistentDataPath, "hardlight");
+            var dir = HlGame.SaveDir();
+            Assert.IsNotNull(dir); Assert.AreNotEqual(real, dir);
+            Assert.AreNotEqual(real, new HlSaveStore(dir).Dir);
             Assert.IsTrue(HlGame.PersistCampaign, "campaign saves are on by default (TDD-D40, plan 16.6)");
+        }
+
+        [Test] public void Backups_AreTimestamped_AndNeverOverwritten()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "hl-opflow-bak-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var store = new HlSaveStore(dir);
+                var a = CampaignSave.NewCampaign(7); a.Bank = 111; Assert.IsTrue(store.Write(a)); Assert.IsTrue(store.Backup());
+                var b = CampaignSave.NewCampaign(8); b.Bank = 222; Assert.IsTrue(store.Write(b)); Assert.IsTrue(store.Backup());
+                var all = store.Backups();
+                Assert.AreEqual(2, all.Length, "a second new campaign keeps the first backup");
+                StringAssert.Contains("\"Bank\": 111", File.ReadAllText(all[0]) + File.ReadAllText(all[1]));
+                StringAssert.Contains("\"Bank\": 222", File.ReadAllText(all[0]) + File.ReadAllText(all[1]));
+                Assert.IsFalse(File.Exists(store.Path));
+            }
+            finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
         }
     }
 }

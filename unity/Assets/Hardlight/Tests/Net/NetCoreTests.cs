@@ -185,6 +185,45 @@ namespace Hardlight.Tests
             rig.Host.SetLevel(1); Assert.AreEqual(1, rig.Host.EffectiveLevel, "the host can pick lower");
         }
 
+        // ---- Foundry slice 6a: the room's op rides at the end of the Lobby message (review M4/M7)
+
+        [Test]
+        public void Lobby_TheRoomsOpReachesTheGuest_AndSetsTheRaidLevel()
+        {
+            var rig = new Rig(); var c = rig.Add(highest: 1);
+            rig.Host.SetOp(2, 2, (byte)StepKind.Strike, 2); rig.Run(1.5);
+            Assert.AreEqual(2, c.HostOpId); Assert.AreEqual(2, c.HostOpStep); Assert.AreEqual((byte)StepKind.Strike, c.HostOpKind); Assert.AreEqual(2, c.HostOpAlert);
+            Assert.AreEqual(2, rig.Host.EffectiveLevel, "an op room plays the host's op alert, not capped by a guest's Highest");
+            Assert.AreEqual(2, c.EffectiveLevelShown);
+            rig.Host.SetOp(0, 3, 1, 4); rig.Run(1.5);
+            Assert.AreEqual(0, c.HostOpId, "no op: the climb room"); Assert.AreEqual(0, rig.Host.OpAlert);
+            Assert.AreEqual(1, rig.Host.EffectiveLevel, "back to the climb level, capped at the lowest Highest");
+            rig.Host.SetOp(6, 0, (byte)StepKind.Strike, 9);
+            Assert.AreEqual(RulesProfile.Default.MaxLevel, rig.Host.EffectiveLevel, "clamped to the max level");
+        }
+
+        [Test]
+        public void Lobby_AMessageWithoutTheOpFields_ReadsAsNoOp()
+        {
+            var old = new R(new W(MsgKind.Lobby).I(1).Done()); old.I();
+            Assert.IsFalse(old.More, "an older host's Lobby ends here");
+            var now = new R(new W(MsgKind.Lobby).I(1).I(2).Done()); now.I();
+            Assert.IsTrue(now.More); Assert.AreEqual(2, now.I()); Assert.IsFalse(now.More);
+        }
+
+        [Test]
+        public void Start_AsksForTheOpFirst_SoTheSetupPlaysTheCurrentStep()
+        {
+            var rig = new Rig(new NetConfig { Countdown = 0.2 }); var c = rig.Add();
+            rig.Host.SetOp(2, 0, (byte)StepKind.Convoy, 2); rig.Run(0.5);
+            rig.Host.BeforeRaid = () => rig.Host.SetOp(5, 0, (byte)StepKind.Strike, 4);   // the host's op moved after the last Lobby
+            rig.Host.SetReady(true); c.SetReady(true); rig.Run(0.5);
+            Assert.IsTrue(rig.Host.RequestStart());
+            Assert.IsTrue(rig.RunUntil(() => rig.Host.Setup != null, 6), "the raid started");
+            Assert.AreEqual(4, rig.Host.Setup.Level, "the setup plays the op step pushed at the start");
+            Assert.AreEqual(5, rig.Host.OpId);
+        }
+
         [Test]
         public void Lobby_StartWaitsForEveryoneReady_AndAnUnreadyCancelsTheCountdown()
         {

@@ -14,13 +14,15 @@ namespace Hardlight.Tests
     // The real scene and HlGame's own end path; the "real" save here is a temp folder, never kr0's file.
     public class DevRaidSavePlayTests
     {
-        [TearDown] public void After() { HlGame.SaveDirOverride = null; HlGame.PersistCampaign = false; }
+        bool persistWas;
+        [SetUp] public void Before() { persistWas = HlGame.PersistCampaign; }
+        [TearDown] public void After() { HlGame.SaveDirOverride = null; HlGame.PersistCampaign = persistWas; }   // the previous value (6a review M10), never a hard-coded default
 
         [UnityTest]
         public IEnumerator ADevRaid_ExtractsIntoASandboxAndLeavesTheSaveItStartedOn()
         {
             var real = Path.Combine(Path.GetTempPath(), "hardlight-play-" + System.Guid.NewGuid().ToString("N"));
-            HlGame.SaveDirOverride = real; HlGame.PersistCampaign = true;    // saving is off by default; this rule is about the disk save
+            HlGame.SaveDirOverride = real; HlGame.PersistCampaign = true;    // this rule is about the disk save (on by default since Foundry 6a)
 #if UNITY_EDITOR
             yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
                 "Assets/Scenes/HardlightRaid.unity", new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
