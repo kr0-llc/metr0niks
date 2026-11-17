@@ -1,0 +1,26 @@
+# ASSET-068 claw palm r3. Gemini 3.1 Flash 1K 1:1.
+# Try 1 (refs: r2 palm asset_4WP7ms4osx5YfQoHrXeBtrGH, claws crop asset_DzidiDLvRmGgwC4bud8AYqE2) -> asset_XL5CLcu3Jh5F9eACR5BrrRHp, r3/_retired/claw-palm-try1.png: near copy of r2.
+
+Redraw the palm block in reference image 1 (the previous drawing of this part) in the SAME cool gunmetal with the same crisp red lamp, but FIX THE JOINT SIZES. Draw ONLY the palm block of one claw of the Warden, alone, floating on white. IMPORTANT: this is NOT the whole Warden: NO arm, NO hull, NO pincer fingers.
+A small chunky block in cool dark GUNMETAL grey (#3b4048, blue-grey steel, NOT brown, NOT beige, no rust), with a small crisp red (#e0283c) lamp on its front face. The block is about as tall as it is wide; drop the side pads.
+TOP END: one solid round gunmetal ball on a very short stem. Make the ball MUCH BIGGER than in reference image 1, about TWICE its size: the ball is about 60 percent of the block's width across, nearly two thirds as wide as the block, and the ball is about 57 percent of the whole part's height (ball top to block bottom).
+BOTTOM FACE: TWO OPEN round cup sockets side by side, the SAME size as each other. Make each cup BIGGER than in reference image 1, about one and a half times its size: each dark empty opening is about one third of the block's width across, so the two holes together fill most of the underside with only a thin web of metal between them and a thin rim outside. Both open straight DOWN, nothing in them. Each cup is made to take a pincer finger's ball that is about one third of the block's width across.
+The part stands UPRIGHT, perfectly vertical and symmetric left to right, seen from slightly BELOW so both cups show as equal round mouths on a flat level underside. Clean three-quarter view.
+JOINT RULE: every joint is a ball and a socket. The part nearer the body ends in an OPEN round cup socket (a hollow ring with a dark empty centre, nothing in it); the part further out begins with a solid round gunmetal ball that fits that cup. Never draw a ball and a cup on the same end.
+The Warden, a government boss: a colossal four-legged crab-like command walker. Red armour (#e0283c) on dark gunmetal (#3b4048), black and yellow hazard bands, glowing red lamp eyes, hard angles, symmetric issued panels, no pink and no cyan anywhere.
+Match the plates, colours and linework of the reference images (they are crops of this same machine from its approved sheet, plus the previous drawing of this part).
+Rendered in the INK LOOK of the reference images: hand-inked black linework with slightly wobbly pen lines, flat watercolour washes, chunky readable shapes.
+Pure white background (#ffffff), no paper texture, no shadow, no ground, no scenery. ONE object only, isolated, centred, fully inside the frame with a margin, lit evenly. No text, no labels, no numbers, no letters, no logos, no arrows, no extra views.
+
+# Reroll, r2 drawing dropped as a reference, claws crop only -> asset_UnsB3Kaae271T1BXMEKpdRh1, r3/claw-palm.png.
+
+Draw ONLY the palm block of one claw of the Warden, alone, floating on white. IMPORTANT: this is NOT the whole Warden: NO arm, NO hull, NO pincer fingers. It is a short chunky joint piece built mostly around its THREE round joints.
+SHAPE, top to bottom: a BIG solid round gunmetal ball on top, then a very short neck, then a short squat gunmetal block, then two cup sockets underneath.
+THE TOP BALL IS BIG: its diameter is 60 percent of the block's width, almost as wide as the two bottom cups together, and the ball alone takes up more than half of the whole part's height. The block under it is short and squat, only about as tall as the ball is wide. A small ball on a tall block is WRONG.
+BOTTOM FACE: TWO OPEN round cup sockets side by side, the same size, each dark empty opening one third of the block's width across, so the two holes fill the underside with only a thin web of metal between them. Both open straight DOWN, nothing in them.
+Cool dark GUNMETAL grey (#3b4048, blue-grey steel, NOT brown, no rust), one small crisp red (#e0283c) lamp on the block's front face, no side pads. Upright, vertical, symmetric left to right, seen from slightly BELOW so both cups show as equal round mouths. Clean three-quarter view.
+JOINT RULE: every joint is a ball and a socket. The part nearer the body ends in an OPEN round cup socket (a hollow ring with a dark empty centre, nothing in it); the part further out begins with a solid round gunmetal ball that fits that cup. Never draw a ball and a cup on the same end.
+The Warden, a government boss: a colossal four-legged crab-like command walker. Red armour (#e0283c) on dark gunmetal (#3b4048), black and yellow hazard bands, glowing red lamp eyes, hard angles, symmetric issued panels, no pink and no cyan anywhere.
+Match the plates, colours and linework of the reference images (they are crops of this same machine from its approved sheet).
+Rendered in the INK LOOK of the reference images: hand-inked black linework with slightly wobbly pen lines, flat watercolour washes, chunky readable shapes.
+Pure white background (#ffffff), no paper texture, no shadow, no ground, no scenery. ONE object only, isolated, centred, fully inside the frame with a margin, lit evenly. No text, no labels, no numbers, no letters, no logos, no arrows, no extra views.
