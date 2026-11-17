@@ -44,6 +44,7 @@ namespace Hardlight.Runtime
             {
                 Link.Host.Seed = ChosenSeed;
                 if (!hostLevelTouched) Link.Host.SetLevel(s.Level);
+                PushRoomOp();                              // HlGame.Ops: the room plays the host's op step at its alert
             }
         }
 
@@ -66,9 +67,11 @@ namespace Hardlight.Runtime
         {
             garageRoot.gameObject.SetActive(false); var save = Campaign.Save;
             RaidSeed = setup.Seed; BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = setup.Plan;
+            PrepareNetOp(setup);                           // HlGame.Ops: the room's op; this pilot's own op joins or moves on from its rest stop
             Campaign.BeginRaid(setup.Seed);
             Save(save);                                    // EX-1: the in-raid mark is on disk before the first tick
             run.StartNetRaid(setup, feed);
+            AfterOpStart(false);
             Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false; netEndHandled = false; netAfterRaid = false; coopGarage = false;
             title.Show(false); briefing.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); SetHud(true);
             run.CameraFree = false; run.Paused = false;

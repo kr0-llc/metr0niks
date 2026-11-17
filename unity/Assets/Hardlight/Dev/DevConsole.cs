@@ -166,6 +166,8 @@ namespace Hardlight.Dev
             Add("log", "state", "one JSON line of the key raid state", NetPolicy.Any, a => Arg(a, 1).ToLowerInvariant() == "state" ? LogState() : "error: log state", false);
             Add("code", "", "print the resume code for the current campaign (also on the garage and report screens)", NetPolicy.Any, a => Code(), false);
             Add("resume", "CODE", "load a campaign from a resume code (not during a raid)", NetPolicy.Lobby, a => Resume(Rest(a, 1)));
+            Add("freshsave", "", "start a brand-new campaign on the save (the old file is kept as player-0.bak.json; not during a raid)", NetPolicy.Off, a => NeedGame().FreshSave());
+            Add("op", "N", "take every op before N, then start op N and open it (sandboxed save)", NetPolicy.Off, a => DevOp(Int(a, 1)));
             Add("scenario", "FILE", "load a scenario JSON (a path, or a name in Assets/Hardlight/Dev/Scenarios)", NetPolicy.Off, a => RunScenario(Arg(a, 1)));
         }
 
@@ -218,6 +220,20 @@ namespace Hardlight.Dev
             var err = g.ResumeFromCode(code); if (err != null) throw new Exception(err);
             if (g.Phase == Phase.Title) g.ShowGarage();
             return "resumed: level " + g.Campaign.Save.Level + ", bank " + g.Campaign.Save.Bank;
+        }
+        // Foundry slice 6a: jump to op N for hand tests (its requirements taken as done), in the sandboxed save.
+        string DevOp(int id)
+        {
+            var g = NeedGame();
+            if (g.Phase == Phase.Raid) throw new Exception("leave the raid first");
+            if (Ops.Get(id) == null) throw new Exception("no op " + id + " (1 to " + Ops.Count + ")");
+            EnsureSandbox();
+            if (g.Campaign == null) g.NewCampaign();
+            var p = g.Campaign.Progress;
+            if (p.InOp && p.Op != id) g.Campaign.LeaveOp();
+            for (int r = 1; r < id; r++) if (!Ops.Unlockable(id, p.Done) && Ops.Unlockable(r, p.Done)) p.Take(r);
+            var err = g.PickOp(id); if (err != null) throw new Exception(err);
+            return "op " + id + ": " + g.Phase;
         }
         Mech NeedMech() { NeedRaid(); var m = Ctx.Mech; if (m == null) throw new Exception("no mech"); return m; }
         HlGame NeedGame() { var g = Ctx.Game; if (g == null) throw new Exception("needs the running game (not available here)"); return g; }
