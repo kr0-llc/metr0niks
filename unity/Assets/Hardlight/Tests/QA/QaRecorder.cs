@@ -36,6 +36,8 @@ namespace Hardlight.Tests.QA
         readonly List<JObj> waves = new List<JObj>(); int waveStartTick = -1, curWave;
         int maxEventsInTick, ticksWith8Plus, fireHeldLocked, totalEvents, shotsFired;
         readonly List<int> deathTicks = new List<int>();
+        // End-state dump (2026-11-16, the coop 3 timeout): the last 20 events that are not shot noise, as text, for a run that does not end.
+        readonly List<string> lastEvents = new List<string>();
 
         public QaRecorder(int players)
         {
@@ -74,6 +76,8 @@ namespace Hardlight.Tests.QA
             foreach (var e in r.Events)
             {
                 evCount[(int)e.Type]++;
+                if (e.Type != HlEv.Shot && e.Type != HlEv.EnemyHit && e.Type != HlEv.EnemyShot && e.Type != HlEv.DroneTell && e.Type != HlEv.ChunkDamaged && e.Type != HlEv.ChunkStage && e.Type != HlEv.ScrapCollected && e.Type != HlEv.Still)
+                { lastEvents.Add($"t{tick} {e.Type} a{e.A} b{e.B} ({e.X:0},{e.Y:0},{e.Z:0}) v{e.V:0.##}"); if (lastEvents.Count > 20) lastEvents.RemoveAt(0); }
                 switch (e.Type)
                 {
                     case HlEv.Shot: shotsFired++; break;
@@ -158,6 +162,23 @@ namespace Hardlight.Tests.QA
             return o;
         }
 
+        // Where every pilot stands when the run ends (outcome timeout most of all): alive or dead, distance to the uplink terminal, its height off the terminal's floor,
+        // whether it is in reach of the terminal or in the zone, plus the wave, the extraction phase and the last events.
+        static JObj EndState(Raid r)
+        {
+            var pilots = new List<object>();
+            foreach (var m in r.Mechs)
+            {
+                float dx = m.X - r.ExtractX, dz = m.Z - r.ExtractZ;
+                pilots.Add(new JObj().Put("idx", m.Idx).Put("dead", m.Dead).Put("armour", m.Armor).Put("grounded", m.Grounded)
+                    .Put("distToTerminal", (float)Math.Sqrt(dx * dx + dz * dz)).Put("dyToTerminal", m.Y - r.ExtractY)
+                    .Put("inReach", r.InReach(m)).Put("inZone", r.InZone(m)).Put("activateHold", m.ActivateT)
+                    .Put("x", m.X).Put("y", m.Y).Put("z", m.Z));
+            }
+            return new JObj().Put("tick", r.Tick).Put("wave", r.Wave).Put("phase", r.Phase.ToString()).Put("choosing", r.Choosing).Put("queue", r.Queue.Count)
+                .Put("enemiesAlive", r.Enemies.FindAll(e => e.Alive).Count).Put("pilots", pilots);
+        }
+
         public JObj Finish(Raid r, float wallMs)
         {
             float secs = r.Tick * Dt, mins = Math.Max(1f / 60f, secs / 60f);
@@ -211,6 +232,7 @@ namespace Hardlight.Tests.QA
                 .Put("events", new JObj().Put("total", totalEvents).Put("perMinute", totalEvents / mins).Put("perMinuteWithoutShots", (totalEvents - shotsFired) / mins)
                     .Put("maxInOneTick", maxEventsInTick).Put("ticksWith8OrMore", ticksWith8Plus).Put("byType", evByType))
                 .Put("feelTiming", new JObj().Put("tickMs", 1000f * Dt).Put("pressToCue", resp).Put("fireHeldWhileHeatLockedTicks", fireHeldLocked))
+                .Put("endState", EndState(r).Put("lastEvents", lastEvents.ToArray()))
                 .Put("stateHash", r.StateHash().ToString("x16"));
         }
     }

@@ -79,3 +79,21 @@ Where a metroliner station fits (`design/city-planning.md` rows 3 and 8: El stat
 3. Sniper: view only first (ring off the floor, beam and dot on the chest), then `SniperHitR` 2.6 to 1.8 and `SniperLockAt` 0.35 to 0.5.
 4. Mobs: land the wave-5 minors in 2 or 3 groups spaced by the boss's block and throw beats instead of 11 to 16 in 7 s; cap living wave-5 minors at 6 (queue the rest until one dies); expire approach-trickle drones at activation. For D112 the same cap should include the trickle (cap 4 minus living minors).
 5. Pad size: the floor is already 58 m open; add breakables around it (station, rim buildings, the vault as a hospital) rather than more floor; keep the central disc.
+
+## After: round 2 rules built (implementer, 2026-11-16, slice S; GDD-D116 to D120 and D128 Proposed)
+
+Same probe (`HardlightBossEventMeasure`, scripted `PilotInput`, no autopilot), re-run on commit 7ee46a86. One change to the probe: it now reaches wave 5 by the real activation (hold E 2 s at the terminal), because the dev jump to wave 5 is not staged (GDD-D116); the "Before" tables above used the dev jump. `BossAlone` clocks from the boss's landing in both runs. `Slams` counts the pillar slam and the new ground smash (`Smash`). Raw output: the probe's `BOSS_PROBE_OUT` text files.
+
+| What | Before | After |
+| --- | --- | --- |
+| Slams at the terminal, mech standing, 60 s (L1 / L3, no fire) | 0 / 0 | 4 / 4, first 12.2 s after the landing (the first block at 8.1 s comes first) |
+| Slams, mech firing at the boss (L1 / L3) | 0 / 0 | 2 (boss dead by then) / 4 |
+| Held drone, minigun with a 0.3 s reaction, 20 / 30 / 40 m, muzzle or camera cursor on the drone | thrown in all 12 (52 of 60 or 72 hp dealt) | shot dead in all 12: 1.02 s after the grab (L1, 8 hits), 1.10 s (L3, 9 hits); the window is 2.2 s |
+| Held drone, pilot firing at the boss's centre | thrown | thrown (unchanged: the cancel needs aiming at the drone) |
+| Sniper, 7 shots: stand / walk sideways from 0.5 s before the shot / dash | 7 / 7 / 0 of 5 hit | 7 / 0 / 0 of 5 hit |
+| Peak living minors, wave 5, the probe's six rows (swarm ticks excluded) | 11 to 18 | 6 in every row; rows with an enraged swarm show 11 counting its ticks (outside the cap, a watch item) |
+| Minors alive at 120 s, L3, the pilot shoots only the boss | 12 (4 of them trickle) | 6 (the rest of the list waits in the queue; the boss dead, the charge trickle inside the cap) |
+| Approach-trickle drones planted before the activation | stayed and fought | recalled at the activation (`TrickleRecalled`, no pay) |
+| Charge trickle during the fight (`TrickleDuringCharge` true) | only after the boss's death | from the moment wave 5's list is spent, inside the 6 |
+
+Not measured here (tests instead): the 8 s staging (`HardlightBossStagingTests`: lands on tick activation + 480 on the fixed spot, stomp 18 x level damage within 9 m, charge from the landing), the shockwave and jump dodge (`HardlightJuggernautSmashTests`), the ricochet spray (`HardlightRicochetSprayTests`).

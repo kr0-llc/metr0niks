@@ -36,8 +36,24 @@ namespace Hardlight.Sim
         public int PhaseTick;                             // the tick the current phase began (the timers count whole ticks from the next one)
         public float ApproachT => Phase == ExtractPhase.Approach ? (Tick - PhaseTick) * FixedClock.Dt : 0;   // seconds since the point lit
         public float ChargeT => Phase == ExtractPhase.Charge ? (Tick - PhaseTick) * FixedClock.Dt : 0;       // seconds since the boss died (the charge trickle's clock)
-        /// <summary>GDD-D112: the zone charges from the activation on, alongside the boss fight (Boss) and after it (Charge).</summary>
-        public bool Charging => Phase == ExtractPhase.Boss || Phase == ExtractPhase.Charge;
+        /// <summary>GDD-D112, D116: the zone charges from the boss's landing on (BossLanded), alongside the fight (Boss) and after it (Charge).</summary>
+        public bool Charging => (Phase == ExtractPhase.Boss && BossLanded) || Phase == ExtractPhase.Charge;
+
+        // ---- GDD-D116: the staged arrival. At the activation the landing spot is picked by GDD-D105's rule and fixed; the boss (or the Elite in its slot)
+        // drops so that it touches down BossLandDelay later, on that spot. -1 / unset: no staging (a dev jump to wave 5 lands it at once, as before).
+        public int BossLandAt = -1;                       // the tick it lands (ActivatedAt + BossLandDelay x Hz); hashed once set
+        public int BossLandNode = -1;                     // the nav node of the fixed spot
+        public float BossLandX, BossLandY, BossLandZ;     // the spot (the views' marker and ring)
+        int bossDropAt = -1;                              // the tick its drop-in starts, so that the fall ends on BossLandAt
+        /// <summary>GDD-D116: true once the staged boss is down (always true without staging): the charge counts from here.</summary>
+        public bool BossLanded => BossLandAt < 0 || Tick >= BossLandAt;
+        /// <summary>GDD-D116: seconds to the staged landing (0 once landed or without staging): the HUD's INCOMING count.</summary>
+        public float BossIncomingT => BossLandAt < 0 || Phase != ExtractPhase.Boss ? 0f : Math.Max(0, BossLandAt - Tick) * FixedClock.Dt;
+
+        // ---- GDD-D120: wave 5 in groups under a cap. w5Anchor: the tick its point lander touched down (groups count from it); w5Group: the tick the last group
+        // began (-1 none yet); w5Left: drops still owed by the group being released. TrickleFrom: the tick the charge trickle counts from (-1 not started).
+        int w5Anchor = -1, w5Group = -1, w5Left;
+        public int TrickleFrom = -1;
         /// <summary>GDD-D112: the zone is at 100% and wave 5's boss (or Elite) still lives: the charge holds ("CHARGED · KILL THE BOSS").</summary>
         public bool ChargedHold => Phase == ExtractPhase.Boss && Charge >= 1f;
         float chargeTickT;
@@ -152,7 +168,10 @@ namespace Hardlight.Sim
             else if (Phase == ExtractPhase.Boss)
             {
                 if (Tick - PhaseTick == Ticks(HlTune.ZoneGrowTime)) Emit(HlEv.ZoneGrown, 0, 0, ExtractX, ExtractY, ExtractZ, ZoneFull);
-                if (Tick > PhaseTick) chargeStep(dt);   // GDD-D112: the zone charges alongside the boss and holds at 100% until it dies
+                if (Tick == BossLandAt) Emit(HlEv.ChargeStart, 0, 1, ExtractX, ExtractY, ExtractZ);   // GDD-D116: the boss is down, the charge starts (B 1: the landing)
+                if (Tick > PhaseTick && (BossLandAt < 0 || Tick > BossLandAt)) chargeStep(dt);   // GDD-D112, D116: the zone charges alongside the boss from its landing and holds at 100% until it dies
+                if (HlTune.TrickleDuringCharge && TrickleFrom < 0 && w5Anchor >= 0 && Queue.Count == 0 && Wave == Rules.Waves.Length) TrickleFrom = Tick;   // GDD-D120: wave 5's list is spent
+                if (TrickleFrom >= 0) chargeTrickle();
             }
             else if (Phase == ExtractPhase.Charge && Tick > PhaseTick) updateCharge(dt);
         }
@@ -214,11 +233,107 @@ namespace Hardlight.Sim
         void activate(Mech q)
         {
             Phase = ExtractPhase.Boss; ChargeBossId = 0; PhaseTick = Tick; Activator = q.Idx; ActivatedAt = Tick;   // the zone grows from this tick (ZoneGrowth)
-            Charge = 0; lastInside = -1; chargeTickT = 0;   // GDD-D112: and charges from it
+            Charge = 0; lastInside = -1; chargeTickT = 0;   // GDD-D112, D116: and charges from the boss's landing
             foreach (var m in Mechs) m.ActivateT = 0;
+            TrickleFrom = -1; trickleStep = 0;
+            recallTrickle();
             Emit(HlEv.Activated, q.Idx, 0, ExtractX, ExtractY, ExtractZ, HlTune.ZoneGrowTime);
             beginWave(Rules.Waves.Length);
+            stageLanding();
         }
+
+        // GDD-D120: the approach trickle's leftovers lift off at the activation: gone, with no scrap, Bandwidth, kill credit or stats.
+        void recallTrickle()
+        {
+            foreach (var e in Enemies)
+            {
+                if (!e.Alive || !e.Trickle) continue;
+                e.Alive = false; e.Hp = 0;
+                Emit(HlEv.TrickleRecalled, e.Id, (int)e.Kind, e.X, e.Y, e.Z);
+            }
+        }
+
+        // GDD-D116: the landing spot is picked now by GDD-D105's rule (away from the activator, clear of every mech as they stand now) and fixed; the drop-in
+        // starts so that its fall (stepDrop, from DropHeight) ends on ActivatedAt + BossLandDelay. Whoever stands on the marker then takes the landing stomp.
+        void stageLanding()
+        {
+            BossLandAt = -1; BossLandNode = -1; bossDropAt = -1;
+            if (Queue.Count == 0 || (Queue[0] != 6 && Queue[0] != 2)) return;   // no boss or Elite slot: nothing to stage
+            float r, h;
+            if (Queue[0] == 6) { r = HlRoster.BossRadius; h = Move.BossHeight; } else BodyOf(EnemyKind.Walker, true, out r, out h);
+            int n = pickPointLanding(r, h);
+            if (n < 0) return;
+            BossLandNode = n; BossLandX = Nav.NX[n]; BossLandY = Nav.NY[n]; BossLandZ = Nav.NZ[n];
+            BossLandAt = ActivatedAt + Ticks(HlTune.BossLandDelay);
+            bossDropAt = BossLandAt - (DropTicks(BossLandX, BossLandZ, BossLandY, r) - 1);   // the drop-in's first fall step runs on its spawn tick
+            Emit(HlEv.BossIncoming, Activator, BossLandAt, BossLandX, BossLandY, BossLandZ, HlTune.BossLandDelay);
+        }
+
+        // How many stepDrop ticks a body dropped in at (x, z) over floorY falls before it touches down (the same arithmetic as stepDrop).
+        int DropTicks(float x, float z, float floorY, float r)
+        {
+            float y = floorY + HlTune.DropHeight, vy = 0, dt = FixedClock.Dt;
+            for (int k = 1; k < 100000; k++)
+            {
+                vy -= HlTune.DropGravity * dt; y += vy * dt;
+                if (y <= FloorAt(x, z, r, y)) return k;
+            }
+            return 1;
+        }
+
+        // GDD-D120: wave 5's minors alive now: everything but its boss (or the Elite in the boss slot) and the enraged tick swarm; the charge trickle counts.
+        public int Wave5Minors()
+        {
+            int n = 0;
+            foreach (var e in Enemies) if (e.Alive && e.Id != ChargeBossId && e.Kind != EnemyKind.Boss && e.Owner == 0) n++;
+            return n;
+        }
+
+        bool Minors5Full() => Wave5Minors() > HlTune.Wave5Refill && w5Left <= 0;   // more than Wave5Refill left (the queue is waiting on kills)
+
+        /// <summary>GDD-D120: room left under the cap now (drops still owed by a group count as taken).</summary>
+        public int Wave5Room => Math.Max(0, HlTune.Wave5Cap - Wave5Minors() - w5Left);
+
+        // GDD-D116, D120: wave 5's queue after the activation (updateWave calls it while the queue holds anything). The point lander drops first, on the staged
+        // tick; the rest lands in groups that only fill up to Wave5Cap: the first Wave5First after the landing, the next when Wave5Refill or fewer are left or
+        // Wave5GroupGap after the last group. Within a group the drops keep the wave's stagger (a tick pack still lands together).
+        void wave5Release(float dt)
+        {
+            byte k0 = Queue[0];
+            if ((k0 == 6 || k0 == 2) && ChargeBossId == 0 && w5Anchor < 0)
+            {
+                if (bossDropAt >= 0 && Tick < bossDropAt) return;   // GDD-D116: the marker is down, the boss is not yet
+                Queue.RemoveAt(0); Spawn(k0); SpawnT = Rules.WaveStagger;
+                if (ChargeBossId == 0) w5Anchor = Tick;              // it found nowhere to land: the groups count from now
+                return;
+            }
+            if (w5Anchor < 0)
+            {
+                if (ChargeBossId != 0)
+                {   // the lander is on its way down: wait for its touch-down (wave5Landed); if it died in the fall (killBot, a dev clear) the groups count from now, so the wave still lands
+                    bool falling = false; foreach (var e in Enemies) if (e.Id == ChargeBossId && e.Alive) { falling = true; break; }
+                    if (falling) return;
+                    w5Anchor = Tick;
+                }
+                else w5Anchor = BossLandAt >= 0 ? BossLandAt : Tick;   // no lander in this wave: count from the staged tick
+            }
+            if (Tick < w5Anchor + Ticks(HlTune.Wave5First)) return;
+            if (w5Left <= 0)
+            {
+                int minors = Wave5Minors();
+                if (w5Group >= 0 && minors > HlTune.Wave5Refill && Tick - w5Group < Ticks(HlTune.Wave5GroupGap)) return;
+                int room = HlTune.Wave5Cap - minors;
+                if (room <= 0) return;
+                w5Left = room; w5Group = Tick; SpawnT = 0;
+            }
+            if ((SpawnT -= dt) > 0) return;
+            SpawnT = Rules.WaveStagger; byte k = Queue[0]; Queue.RemoveAt(0); Spawn(k); w5Left--;
+            if (k == 4 && Queue.Count > 0 && Queue[0] == 4 && w5Left > 0) SpawnT = HlRoster.TickPackGap;   // a tick pack lands together
+            if (Queue.Count == 0) w5Left = 0;
+        }
+
+        /// <summary>GDD-D120: the lander's first touch-down (stepDrop): the groups count from it.</summary>
+        internal void wave5Landed(Enemy b) { if (b.Id == ChargeBossId && w5Anchor < 0) w5Anchor = Tick; }
 
         // The approach trickle (GDD-D107): nothing for ApproachGrace, then one drone every ApproachEvery ahead along the Route, at most ApproachCap
         // alive; it never grows, however long the team waits (so farming before E stays possible but light).
@@ -233,7 +348,8 @@ namespace Hardlight.Sim
         // since the activation; at 100% the prompt opens on the next tick).
         internal void startCharge()
         {
-            Phase = ExtractPhase.Charge; PhaseTick = Tick; trickleStep = 0; lastInside = -1; chargeTickT = 0;
+            Phase = ExtractPhase.Charge; PhaseTick = Tick; lastInside = -1; chargeTickT = 0;
+            if (TrickleFrom < 0) { TrickleFrom = Tick; trickleStep = 0; }   // GDD-D112: the trickle starts at the death (GDD-D120: unless wave 5's spent list started it already)
             Emit(HlEv.ChargeStart, 0, 0, ExtractX, ExtractY, ExtractZ);
         }
 
@@ -242,8 +358,15 @@ namespace Hardlight.Sim
         {
             chargeStep(dt);
             if (Charge >= 1f) { Emit(HlEv.ChargeDone, 0); beginChoose(); return; }
-            int el = Tick - PhaseTick;
-            if (el % Ticks(Rules.TrickleEvery) != 0) return;
+            chargeTrickle();
+        }
+
+        // The charge trickle, counted from TrickleFrom: one more enemy a drop every TrickleStepEvery, a walker first from TrickleWalkerAt (GDD-D103), inside its own
+        // TrickleCap and wave 5's cap (GDD-D120).
+        void chargeTrickle()
+        {
+            int el = Tick - TrickleFrom;
+            if (el <= 0 || el % Ticks(Rules.TrickleEvery) != 0) return;
             int step = el / Ticks(Rules.TrickleStepEvery);
             if (step > trickleStep) { trickleStep = step; Emit(HlEv.TrickleStep, 1, step); }
             bool walker = el >= Ticks(Rules.TrickleWalkerAt);
@@ -271,7 +394,8 @@ namespace Hardlight.Sim
         {
             int living = 0;
             foreach (var e in Enemies) if (e.Alive && e.Trickle) living++;
-            for (int k = 0; k < n && living < cap; k++)
+            int room = charge ? Wave5Room : int.MaxValue;   // GDD-D120: the charge trickle fills only wave 5's room
+            for (int k = 0; k < n && living < cap && room > 0; k++, room--)
             {
                 bool w = walker && k == 0;
                 int node = charge ? pickOutside(HlTune.TrickleLo, HlTune.TrickleHi, w) : pickTrickle();
@@ -284,8 +408,9 @@ namespace Hardlight.Sim
         // ---- where the trickle and wave 5 land
 
         // A node lo to hi metres from the point, near its floor height (and with a walk to a mech for a walker), or -1.
-        internal int pickAround(float lo, float hi, bool walks)
+        internal int pickAround(float lo, float hi, bool walks, bool pockets = false)
         {
+            bool inPockets = pockets && Level.Pockets.Count > 0;
             cands.Clear();
             float lo2 = lo * lo, hi2 = hi * hi;
             for (int n = 0; n < Nav.Count; n++)
@@ -293,6 +418,7 @@ namespace Hardlight.Sim
                 if (!Nav.Alive[n] || Math.Abs(Nav.NY[n] - ExtractY) > HlTune.AroundFloor) continue;
                 float d2 = Dist2(Nav.NX[n], Nav.NZ[n], ExtractX, ExtractZ);
                 if (d2 < lo2 || d2 > hi2) continue;
+                if (inPockets && Level.PocketAt(Nav.NX[n], Nav.NZ[n]) < 0) continue;
                 if (walks && Nav.PathMetres(Flow, n) == float.MaxValue) continue;
                 cands.Add(n);
             }
@@ -307,7 +433,10 @@ namespace Hardlight.Sim
         // the zone's full radius never lands inside it (GDD-D103: the charge trickle and wave 5).
         internal int pickOutside(float lo, float hi, bool walks)
         {
-            int n = pickAround(lo, hi, walks);
+            // GDD-D121: wave 5's rest and the charge trickle land in the spawn pockets around the plaza; with none usable, anywhere in the ring.
+            int n = pickAround(lo, hi, walks, true);
+            if (n < 0) n = pickAround(lo, hi * HlTune.OutsideWiden, walks, true);
+            if (n < 0) n = pickAround(lo, hi, walks);
             return n >= 0 ? n : pickAround(lo, hi * HlTune.OutsideWiden, walks);
         }
 
@@ -353,6 +482,7 @@ namespace Hardlight.Sim
         {
             Phase = n == Rules.Waves.Length ? ExtractPhase.Boss : ExtractPhase.Waves;
             ChargeBossId = 0; FinalClear = false; Charge = 0; PhaseTick = Tick; Activator = -1;
+            BossLandAt = -1; BossLandNode = -1; bossDropAt = -1; TrickleFrom = -1; trickleStep = 0;   // GDD-D116: a dev jump lands wave 5 at once (no staging)
             ActivatedAt = n == Rules.Waves.Length ? Tick : -1;
             foreach (var q in Mechs) q.ActivateT = 0;
         }
@@ -364,6 +494,9 @@ namespace Hardlight.Sim
             h.F(chargeTickT); h.U((ulong)trickleStep); h.U((ulong)(lastInside + 1));
             if (Activator >= 0) { h.U(0xAC1); h.U((ulong)Activator); }
             if (ActivatedAt >= 0) { h.U(0xACA); h.U((ulong)ActivatedAt); }
+            if (BossLandAt >= 0) { h.U(0xB1A); h.U((ulong)BossLandAt); h.U((ulong)BossLandNode); h.U((ulong)bossDropAt); }
+            if (w5Anchor >= 0 || w5Group >= 0 || w5Left > 0) { h.U(0x5CA); h.U((ulong)(w5Anchor + 1)); h.U((ulong)(w5Group + 1)); h.U((ulong)w5Left); }
+            if (TrickleFrom >= 0) { h.U(0x7F1); h.U((ulong)TrickleFrom); }
         }
     }
 }

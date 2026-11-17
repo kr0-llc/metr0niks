@@ -19,11 +19,11 @@ namespace Hardlight.Runtime.Dressing
         // The band of a column: undercity below the avenue, the avenue (deck, ramp, lanes), the civic strip, the government podium.
         public static Band BandOf(RaidLevel lv, int x) => x < lv.AvA ? Band.Undercity : x < lv.AvB ? Band.Avenue : x < lv.PodX ? Band.Civic : Band.Podium;
 
-        // The vault tower's footprint (with its ink bands), as RaidGen builds it: PlazaWidth east of the podium wall, centred on the plaza street.
+        // The vault tower's footprint (with its ink bands), read from RaidLevel.Vault (x, z, w, d) as RaidGen places it (GDD-D121).
         public static bool IsVault(RaidLevel lv, int x, int z)
         {
-            int pc = lv.PlazaSt + RaidGen.St / 2, vx = lv.PodX + PlazaWidth, vz = Mathf.Max(0, Mathf.Min(RaidGen.D - VaultSize, pc - VaultSize / 2));
-            return x >= vx - 1 && x <= vx + VaultSize && z >= vz - 1 && z <= vz + VaultSize;
+            var v = lv.Vault;
+            return v != null && x >= v[0] - 1 && x <= v[0] + v[2] && z >= v[1] - 1 && z <= v[1] + v[3];
         }
 
         // The kind of a building from its band and wall byte. Only the civic Indigo wall is State (the annex); the avenue's pillars, deck

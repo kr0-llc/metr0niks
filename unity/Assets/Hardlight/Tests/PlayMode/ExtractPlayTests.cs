@@ -74,9 +74,9 @@ namespace Hardlight.Tests
             Assert.AreEqual(5, raid.Wave);
             yield return Ticks(raid, 3 * 60);
             yield return null;   // the view ticks in LateUpdate
-            Assert.That(raid.ZoneR, Is.InRange(HlTune.ZoneRadius * 0.4f, HlTune.ZoneRadius * 0.7f), "about half grown at 3 s");
+            Assert.That(raid.ZoneR, Is.InRange(HlTune.ZoneRadius * 0.2f, HlTune.ZoneRadius * 0.4f), "about a quarter grown at 3 s of 11 (GDD-D122)");
             Assert.AreEqual(raid.ZoneR, run.DistrictView.WallRadiusShown, 1f, "the wall follows the sim's growing radius");
-            yield return Ticks(raid, 4 * 60);
+            yield return Ticks(raid, 9 * 60);
             Assert.AreEqual(HlTune.ZoneRadius, raid.ZoneR, "grown");
             HlGame.SaveDirOverride = null;
         }

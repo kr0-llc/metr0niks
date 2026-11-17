@@ -8,7 +8,7 @@ namespace Hardlight.Sim
     public enum RaidState : byte { Playing, Extracted, Lost }
     // Drone and Walker are the riot drone and the police walker; the rest of the roster (GDD-D66) is appended so the earlier numbers never move.
     public enum EnemyKind : byte { Drone, Walker, Sniper, Tick, Bulwark, Boss }
-    public enum EState : byte { Hunt, Tell, Charge, Recover, Jump, Slam, Roar, Block, Grab, Throw }   // Block appended (GDD-D105), Grab and Throw (GDD-D111, the Juggernaut lifts a drone and lobs it): never renumber
+    public enum EState : byte { Hunt, Tell, Charge, Recover, Jump, Slam, Roar, Block, Grab, Throw, Smash }   // Block appended (GDD-D105), Grab and Throw (GDD-D111, the Juggernaut lifts a drone and lobs it), Smash = 10 (GDD-D119, the ground fist smash): never renumber
     public enum HitKind : byte { Light, Heavy, Collapse, Impact }
 
     public sealed class Mech
@@ -94,6 +94,7 @@ namespace Hardlight.Sim
         // ThrowCd: seconds to the boss's next grab; Thrown: the drone was released as ammo (it left the wave: no scrap, Bandwidth or kill credit).
         // Hashed only when set, so every hash before the first grab is as it was.
         public int Grip, HeldBy; public float ThrowCd; public bool Thrown;
+        public float SmashCd;                             // GDD-D119: the boss's ground smash cooldown (SmashFirst after it lands; hashed for the boss only)
         public bool Armored => Kind == EnemyKind.Walker || Kind == EnemyKind.Bulwark || Kind == EnemyKind.Boss;
         public float CentreY => Kind == EnemyKind.Drone ? Y : Y + H * 0.5f;
         public bool Roster => Kind >= EnemyKind.Sniper;
@@ -105,6 +106,8 @@ namespace Hardlight.Sim
     public sealed class Crate { public int Id; public float X, Y, Z; }
 
     // A drone the Juggernaut threw (GDD-D111): flies a ballistic arc from (X, Y, Z) with (Vx, Vy, Vz) until T runs out, then bursts at the aim point (Ax, Az).
+    /// <summary>GDD-D119: a ground shockwave from a smash: a ring at (X, Y, Z) whose radius R grows at QuakeSpeed to QuakeR; Hit is a bit per mech index already hit.</summary>
+    public struct Quake { public float X, Y, Z, R, Dmg; public int From, Hit; }
     public struct Lob { public float X, Y, Z, Vx, Vy, Vz, T, Dmg; public int From; public float Ax, Az; }
 
     public struct Orb { public float X, Y, Z, Vx, Vy, Vz, Life, Dmg; public int From; public bool Red; }   // Red: a Juggernaut ricochet bolt (GDD-D105), else a drone orb
@@ -125,6 +128,7 @@ namespace Hardlight.Sim
         public readonly List<Enemy> Enemies = new List<Enemy>();
         public readonly List<Orb> Orbs = new List<Orb>();
         public readonly List<Lob> Lobs = new List<Lob>();   // GDD-D111: thrown drones in flight
+        public readonly List<Quake> Quakes = new List<Quake>();   // GDD-D119: the smash's shockwave rings running out
         public readonly List<Shell> Shells = new List<Shell>();
         public readonly List<Crate> Crates = new List<Crate>();
         public readonly List<ScrapCube> Scraps = new List<ScrapCube>();
@@ -219,7 +223,7 @@ namespace Hardlight.Sim
                 else updateBot(Enemies[i], dt);
             }
             Separate(); SeparateMechs();
-            updateOrbs(dt); updateLobs(dt);
+            updateOrbs(dt); updateLobs(dt); updateQuakes(dt);
             updateScrap(dt);
             Enemies.RemoveAll(e => !e.Alive);
             contractTick();          // last, as sim.js: a mech killed this tick is not paid
@@ -546,7 +550,7 @@ namespace Hardlight.Sim
         {
             b.Off = 0; b.OffFall = false;
             b.Wind = 0; b.Cd = Math.Max(b.Cd, HlTune.BlackoutGrace);
-            if (b.State == EState.Tell || b.State == EState.Charge || b.State == EState.Slam || b.State == EState.Roar || b.State == EState.Block || b.State == EState.Grab || b.State == EState.Throw) { b.State = EState.Hunt; b.T = 0; b.HitDone = false; b.Guard = false; }   // Block: GDD-D105 (bossClock breaks it first)
+            if (b.State == EState.Tell || b.State == EState.Charge || b.State == EState.Slam || b.State == EState.Roar || b.State == EState.Block || b.State == EState.Grab || b.State == EState.Throw || b.State == EState.Smash) { b.State = EState.Hunt; b.T = 0; b.HitDone = false; b.Guard = false; }   // Block: GDD-D105 (bossClock breaks it first)
             Emit(HlEv.EnemyOn, b.Id, (int)b.Kind, b.X, b.CentreY, b.Z);
         }
 
@@ -575,6 +579,7 @@ namespace Hardlight.Sim
         void beginWave(int n)
         {
             Wave = n; Breather = 0; SpawnT = 0; WaveT = 0; TailT = 0; Queue.Clear(); FinalClear = false;
+            w5Anchor = -1; w5Group = -1; w5Left = 0;   // GDD-D120: wave 5's groups (RaidExtract)
             WaveTable.Counts(Rules, n, LevelNo, Plan, out int drones, out int walkers, out int elites);
             WaveTable.Roster(Rules, n, LevelNo, out int snipers, out int ticks, out int bulwarks);
             bool boss = WaveTable.HasBoss(Rules, n, LevelNo);   // a boss takes the place of one Elite (GDD-D71)
@@ -602,7 +607,16 @@ namespace Hardlight.Sim
             if (Choosing || Phase == ExtractPhase.Approach) return;   // GDD-D101: wave 5 waits for the activation
             WaveT += dt; Stats.At(0, Wave).Time += dt;
             int alive = 0; foreach (var e in Enemies) if (e.Alive && !e.Trickle) alive++;   // the trickle is not the wave
-            if (Queue.Count > 0)
+            if (Queue.Count > 0 && Wave == Rules.Waves.Length && Phase >= ExtractPhase.Boss)
+            {
+                wave5Release(dt);   // GDD-D116, D120: staged lander, then groups under the cap
+                // GDD-D120: the cap makes the queue wait for kills, and the old straggler rule only ran once the queue was empty. A minor that stays out of reach of every mech would hold the
+                // whole wave (and so the raid) for ever: once the cap has held the queue CloseInAfter seconds, every living minor is marked and closes in (stragglerRecall), as at a wave's tail.
+                if (w5Anchor >= 0 && Minors5Full() && (TailT += dt) >= HlTune.CloseInAfter)
+                    foreach (var e in Enemies) if (e.Alive && !e.Marked && !e.Trickle && e.Id != ChargeBossId && e.Kind != EnemyKind.Boss) { e.Marked = true; Emit(HlEv.Marked, e.Id, 0, e.X, e.Y, e.Z); }
+                if (!Minors5Full()) TailT = 0;
+            }
+            else if (Queue.Count > 0)
             {
                 if ((SpawnT -= dt) <= 0)
                 {
@@ -968,11 +982,12 @@ namespace Hardlight.Sim
                 if (e.PerfBy >= 0) { h.U(0x7A4D); h.U((ulong)e.PerfBy); h.U((ulong)e.PerfTick); h.B(e.Chained); }
                 if (e.Off > 0 || e.OffFall) { h.U(0x0FF); h.F(e.Off); h.B(e.OffFall); }
                 if (e.Roster) { h.U(0x4A5); h.U((ulong)(e.Perch + 1)); h.F(e.Ax); h.F(e.Ay); h.F(e.Az); h.F(e.JumpIn); h.F(e.FallFrom); h.F(e.Aux); h.F(e.Retry); h.U((ulong)(e.Latch + 1)); h.F(e.Shield); h.U((ulong)e.Phase); h.U((ulong)e.Owner); h.F(e.Weak); h.F(e.Swarm); h.F(e.Crouch); h.F(e.FinX); h.F(e.FinY); h.F(e.FinZ); }
-                if (e.Kind == EnemyKind.Boss) { h.U(0xB10C); h.F(e.BlockCd); h.U((ulong)e.Blocks); h.B(e.Guard); h.B(e.Ricochet); }
+                if (e.Kind == EnemyKind.Boss) { h.U(0xB10C); h.F(e.BlockCd); h.U((ulong)e.Blocks); h.B(e.Guard); h.B(e.Ricochet); h.F(e.SmashCd); }
                 if (e.Grip != 0 || e.HeldBy != 0 || e.ThrowCd > 0 || e.Thrown) { h.U(0x6819); h.U((ulong)e.Grip); h.U((ulong)e.HeldBy); h.F(e.ThrowCd); h.B(e.Thrown); }
             }
             if (packLeft > 0) { h.U(0x7AC); h.U((ulong)packLeft); h.F(packX); h.F(packZ); }
             foreach (var o in Orbs) { h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.Vx); h.F(o.Vy); h.F(o.Vz); h.F(o.Life); h.F(o.Dmg); if (o.Red) h.U(0x8ED); }
+            if (Quakes.Count > 0) { h.U(0x9AE); h.U((ulong)Quakes.Count); foreach (var q in Quakes) { h.F(q.X); h.F(q.Y); h.F(q.Z); h.F(q.R); h.F(q.Dmg); h.U((ulong)q.Hit); } }
             if (Lobs.Count > 0) { h.U(0x10B5); h.U((ulong)Lobs.Count); foreach (var l in Lobs) { h.F(l.X); h.F(l.Y); h.F(l.Z); h.F(l.Vx); h.F(l.Vy); h.F(l.Vz); h.F(l.T); h.F(l.Dmg); h.F(l.Ax); h.F(l.Az); } }
             foreach (var s in Scraps) { h.F(s.X); h.F(s.Y); h.F(s.Z); h.F(s.Vx); h.F(s.Vy); h.F(s.Vz); h.B(s.Settled); h.U((ulong)s.Worth); h.U((ulong)s.Source); }
             if (Shells.Count > 0) { h.U((ulong)Shells.Count); foreach (var sh in Shells) { h.F(sh.X); h.F(sh.Y); h.F(sh.Z); h.F(sh.T); h.U((ulong)sh.By); h.U((ulong)sh.Idx); } }

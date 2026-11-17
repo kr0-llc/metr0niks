@@ -34,11 +34,13 @@ namespace Hardlight.Tests
         // and a Perfect on a wall chunk no longer pays +15 Bandwidth (the per-mech Bw term). The trickle change does not reach these 30 s runs.
         // All three re-recorded 2026-11-12 in the Editor for GDD-D103: RaidGen reserves 64 m for the 30 m zone and paints only the terminal's 5 m pad
         // (no ring, no posts), so every district grid and its hash move. The 30 s runs never reach the terminal.
-        const ulong Level1SoloWithElite = 13114907832527554115UL;
+        const ulong Level1SoloWithElite = 9321093802933077406UL;   // re-recorded 2026-11-16 (plaza merge, 480 m district + uplink area GDD-D121/D122 with sim round 2 on main)
         // Re-recorded 2026-11-11 (workstream E): Bandwidth gains x1.5 move the per-mech Bw term. No other rule moved.
         // Both re-recorded 2026-11-13 in the Editor for GDD-D107: an Overclock pod taken in the 30 s now speeds the gun x1.5 (not the ATB x2),
         // adds x1.25 damage and x1.5 heat. The Elite run takes no Overclock and did not move; the approach change does not reach these runs.
-        const ulong Level1Solo = 9697581922467544637UL, Level3Pair = 13607624903889992413UL;
+        // Level3Pair re-recorded 2026-11-16 in the Editor (-batchmode, Mono) for GDD-D118 (Proposed): the rooftop sniper's hit radius 2.6 to 1.8 m and its lock 0.35 to 0.5 s
+        // change a shot the pair meets in its 30 s. Level1Solo and the Elite run did not move; GDD-D116, D117, D119, D120 and D128 do not reach these 30 s runs (no wave 5, no boss).
+        const ulong Level1Solo = 11050234199808574796UL, Level3Pair = 9596750705311292739UL;   // re-recorded 2026-11-16 (plaza merge, same cause as the Elite run above)
 
         static ulong Play(Raid r, int ticks)
         {

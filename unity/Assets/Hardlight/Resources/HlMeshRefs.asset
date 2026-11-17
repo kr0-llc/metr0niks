@@ -106,12 +106,24 @@ MonoBehaviour:
   - name: skybridge
     mesh: {fileID: 361466045991183332, guid: ed75e87e3db7223449d4518c4331a71e, type: 3}
     texture: {fileID: 2800000, guid: 8b72ce30067e71948acd689d70ab69c2, type: 3}
+  - name: street-ambulance
+    mesh: {fileID: -780830572462372624, guid: 69dc464642a2fda72a20b65b6b3a39ba, type: 3}
+    texture: {fileID: 2800000, guid: 4a8ab2ce6a3c63a5a887629e7b4392cc, type: 3}
+  - name: street-barricade
+    mesh: {fileID: -780830572462372624, guid: fe63a5e99f625aa409d2a0cda858f76b, type: 3}
+    texture: {fileID: 2800000, guid: b1886a32f63f00ed4a7b48b932cbbcf2, type: 3}
   - name: street-kiosk
     mesh: {fileID: -780830572462372624, guid: 121ea2213a9ccb699b8673b35244c946, type: 3}
     texture: {fileID: 2800000, guid: 50dcb163ed8318de287f884287cd3a82, type: 3}
   - name: street-mast
     mesh: {fileID: -780830572462372624, guid: e728af12336ab7155887f81ddb3b4b75, type: 3}
     texture: {fileID: 2800000, guid: 8f722d3b48820bfeaa33b68143b9af88, type: 3}
+  - name: street-metroliner-car
+    mesh: {fileID: -780830572462372624, guid: e501143fa12f12a77251da0461af1212, type: 3}
+    texture: {fileID: 2800000, guid: 18b80db8641608278ba2a1ef83f2f68a, type: 3}
+  - name: street-patrol-car
+    mesh: {fileID: -780830572462372624, guid: 1f33f2387554352ef1ee87669ffb61fc, type: 3}
+    texture: {fileID: 2800000, guid: a4af4458c2b35167490443d89d240c36, type: 3}
   - name: street-vending
     mesh: {fileID: -780830572462372624, guid: 74228a2af124e6e278e5d84803c36567, type: 3}
     texture: {fileID: 2800000, guid: dcf87cd9b60a898909482b5825009fe3, type: 3}
