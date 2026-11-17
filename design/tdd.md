@@ -26,7 +26,8 @@ This is the general technical design of Metr0niks: the engineering rules every p
 - **Randomness:** one seeded stream per raid, owned by the sim. Random draws in a view (particles, pitch variation) never feed back into rules. The climb plan has its own stream.
 - **Input:** one record per pilot per tick, so a raid can be replayed from its inputs and played over a network.
 - **Events:** everything a view needs that is not state is an event. Event ids are append-only so nothing downstream renumbers.
-- **State hash:** covers every field a rule reads and lists the view-only fields it leaves out. It is a same-build guarantee, not a format.
+- **State hash:** covers every field a rule reads and lists the view-only fields it leaves out. It is a same-build guarantee, not a format: one build id gives one hash on every supported platform (TDD-D36).
+- **Platform-proof math** (TDD-D36): rules use only IEEE float `+ - * /`, compares, `Sqrt` and `Floor`; trig goes through the shared core's `DetMath`, never the runtime's math library, and an unbounded float-to-int cast goes through `DetMath.ToInt`. A test bans the rest in rules code. Each machine hashes a fixed math sweep at boot (`DetMath.Fingerprint`) and co-op refuses a machine whose fingerprint differs. 32-bit x86 (x87) is not a supported platform.
 - **Golden hashes** guard every rule move. A change that moves a hash re-records it in its own commit with the reason in a comment.
 
 ## Data and tuning
