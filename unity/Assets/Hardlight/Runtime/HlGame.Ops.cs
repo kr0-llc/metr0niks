@@ -17,28 +17,32 @@ namespace Hardlight.Runtime
         public OpStamp RaidOp { get; private set; }
         /// Where the report's Continue leads (consumed by ShowGarage).
         public OpAfter NextAfterReport { get; private set; }
-        public string LastOpNote;                        // what the last op end did (log and tests)
-        string standIn; float standInT;
+        public string LastOpNote;                        // what the last op end did (shown as a banner and logged)
+        /// Dev console (`level N`, `restart`, level scenarios, 6a review H2): Drop in plays the old climb raid at Save.Level on the chosen
+        /// seed, outside the op flow, as before 6a. Cleared by `op N` and `freshsave`.
+        public bool DevClimb;
+        string banner; float bannerUntil; bool bannerInRaid;   // the stand-in toast (in the raid) or the op note (after it); real time
+        float opStartArmor;                              // this pilot's carried armour when a co-op op raid started (EX-1)
 
-        // ---- the save's folder (TDD-D40: the campaign is saved to disk; tests and automated runs never touch kr0's file)
+        // ---- the save's folder (TDD-D40, 6a review H1: kr0's real save is written only by a real session that asked for it)
 
-        /// The folder the campaign save goes to: the override when set, a fresh temp folder for any automated run (the Test Runner,
-        /// batchmode, -hlpreflight or -autopilot), else null (persistentDataPath/hardlight, kr0's real save).
-        public static string SaveDirFor(string overrideDir, bool automated)
+        /// The folder this session's campaign save goes to (HlSaveStore.ResolveDir); null is kr0's real save in a built player only.
+        public static string SaveDir()
         {
-            if (overrideDir != null) return overrideDir;
-            return automated ? Path.Combine(Path.GetTempPath(), "hardlight-auto-" + Guid.NewGuid().ToString("N").Substring(0, 8)) : null;
+            string env = null; try { env = Environment.GetEnvironmentVariable(HlSaveStore.EnvSaveDir); } catch (Exception) { }
+            return HlSaveStore.ResolveDir(SaveDirOverride, Environment.GetCommandLineArgs(), env, AutomatedRun, Application.isEditor, HlSaveStore.UseRealSaveInEditor);
         }
         // A game built without Start (an EditMode test's AddComponent) gets its store on first use, never kr0's folder in a test run.
-        void EnsureStore() { if (Store == null) Store = new HlSaveStore(SaveDirFor(SaveDirOverride, AutomatedRun)); }
+        void EnsureStore() { if (Store == null) Store = new HlSaveStore(SaveDir()); }
         static bool AutomatedRun => Application.isBatchMode || Feel.AudioGate.TestRun || Feel.AudioGate.Automated;
 
-        /// Dev console "freshsave": a brand-new campaign on the current save (the old one is kept as player-0.bak.json).
+        /// Dev console "freshsave" (the console sandboxes the session first): a brand-new campaign; the old file is kept as a timestamped backup.
         public string FreshSave()
         {
             if (Phase == Phase.Raid) return "leave the raid first";
+            DevClimb = false;
             NewCampaign(); ShowGarage();
-            return "fresh save: First Light is next" + (PersistCampaign ? " (old save kept as " + Path.GetFileName(Store.BackupPath) + ")" : "");
+            return "fresh save: First Light is next" + (PersistCampaign && Store != null ? " (save folder " + Store.Dir + ")" : "");
         }
 
         // ---- solo: what Drop in plays
@@ -46,15 +50,34 @@ namespace Hardlight.Runtime
         // Called first thing in DropIn. False: no raid starts (the city map or a rest stop opened instead).
         bool PrepareSoloDrop(out OpStamp stamp)
         {
-            var d = OpFlow.SoloDrop(Campaign, ChosenSeed, out stamp);
+            stamp = OpStamp.None;
+            if (DevClimb) { RaidOp = OpStamp.None; return true; }   // the dev climb raid (H2)
+            var d = OpFlow.SoloDrop(Campaign, PendingSeed, out stamp);   // the roll, never a typed seed, becomes the seed base (EX-6)
             if (d == OpFlow.Drop.CityMap) { RaidOp = OpStamp.None; ShowCityMap(); return false; }
             if (d == OpFlow.Drop.RestStop) { RaidOp = OpStamp.None; Save(Campaign.Save); ShowRestStop(); return false; }
             RaidOp = stamp;
             return true;
         }
 
-        // The seed, level and plan an op step's raid is built from: the step's own seed unless the player typed one, the op's alert.
-        int OpSeed(OpStamp s) => SeedIsTyped ? ChosenSeed : OpFlow.RaidSeed(Campaign.Progress.OpSeed, s.Step);
+        // An op step's raid seed (EX-6, review M1/M3): RaidSeed(OpSeed, step), solo and co-op; a typed seed only on a Sweep.
+        int OpSeed(OpStamp s) => OpFlow.SeedFor(Campaign, s, PendingSeed, SeedIsTyped ? ChosenSeed : (int?)null);
+
+        /// What the next Drop in plays, for the garage and the briefing (review M6): an op step's seed and alert, else the chosen seed at
+        /// the climb level. Null when Drop in opens the city map or a rest stop instead.
+        public (int seed, int level, string what)? NextRaidPreview()
+        {
+            if (Campaign == null) return null;
+            if (DevClimb) return (ChosenSeed, Campaign.Save.Level, null);
+            var p = Campaign.Progress; OpStamp s;
+            if (p == null) return (ChosenSeed, Campaign.Save.Level, null);
+            if (p.InOp) { if (Campaign.AtRestStop) return null; s = OpFlow.Current(Campaign); }
+            else if (!p.IsDone(Ops.FirstLight)) s = new OpStamp { OpId = Ops.FirstLight, Step = 0, Kind = StepKind.Uplink, Alert = Ops.Get(Ops.FirstLight).Alert };
+            else return null;
+            return (OpSeed(s), Math.Max(1, Math.Min(Campaign.Rules.MaxLevel, s.Alert)), $"OP {s.OpId} {OpFlow.OpName(s.OpId).ToUpperInvariant()} · STEP {s.Step + 1} {OpFlow.Name(s.Kind).ToUpperInvariant()} · ALERT {s.Alert}");
+        }
+
+        // The in-raid mark's op stamp (EX-7): a crash loses only this pilot's own step.
+        void BeginRaidMark(int seed) { if (RaidOp.IsOp) Campaign.BeginRaid(seed, RaidOp.OpId, RaidOp.Step); else Campaign.BeginRaid(seed, -1, 0); }
 
         // After run.Restart (solo) or the net start: the carried armour (solo only) and the stand-in toast.
         void AfterOpStart(bool solo)
@@ -67,10 +90,11 @@ namespace Hardlight.Runtime
                 m.Armor = Mathf.Clamp(OpFlow.StartArmor(Campaign), 1f, m.MaxArmor);
             }
             var op = Ops.Get(RaidOp.OpId);
-            standIn = op != null ? OpFlow.StandInNote(RaidOp.Kind, op.District) : null;
-            standInT = standIn != null ? 6f : 0f;
-            if (standIn != null) { Toast = standIn; if (!solo && Link != null) Link.Toasts.Push(standIn, NetLink.Now, false); Debug.Log("[Hardlight] " + standIn); }
+            var note = op != null ? OpFlow.StandInNote(RaidOp.Kind, op.District) : null;
+            if (note != null) { ShowBanner(note, true); if (!solo && Link != null) Link.Toasts.Push(note, NetLink.Now, false); Debug.Log("[Hardlight] " + note); }
         }
+
+        void ShowBanner(string text, bool inRaid) { banner = text; bannerInRaid = inRaid; bannerUntil = Time.unscaledTime + (inRaid ? 6f : 8f); }
 
         // ---- the end of an op raid (called from OnExtracted and EndByDeath)
 
@@ -78,9 +102,15 @@ namespace Hardlight.Runtime
         {
             int idx = run.LocalIdx;
             var res = OpFlow.Result(run.Raid, idx, RaidOp, true);
+            if (run.NetLive) res.ArmorEnd = OpFlow.CoopArmorEnd(opStartArmor, res.Taken, res.ArmorEnd);   // EX-1: a co-op raid started full
             bool alive = !run.Raid.Mechs[idx].Dead;
             NextAfterReport = OpFlow.Extracted(Campaign, RaidOp, res, alive, out LastOpNote);
-            if (LastOpNote != null) Debug.Log("[Hardlight] op extract: " + LastOpNote);
+            if (LastOpNote != null)
+            {
+                Debug.Log("[Hardlight] op extract: " + LastOpNote);
+                ShowBanner(LastOpNote, false);
+                if (run.NetLive && Link != null) Link.Toasts.Push(LastOpNote, NetLink.Now, false);
+            }
         }
 
         void OpLost() { NextAfterReport = OpFlow.Lost(Campaign, RaidOp); LastOpNote = null; }
@@ -121,8 +151,9 @@ namespace Hardlight.Runtime
         {
             var p = Campaign.Progress;
             bool resume = p != null && p.InOp && p.Op == id;   // the op in progress plays on from its step: StartOp would rewind it to the checkpoint
-            var err = resume ? null : Campaign.StartOp(id, ChosenSeed);
+            var err = resume ? null : Campaign.StartOp(id, PendingSeed);   // never a typed seed as the seed base (EX-6)
             if (err != null) return err;
+            DevClimb = false;
             Save(Campaign.Save);
             if (Campaign.AtRestStop) ShowRestStop(); else DropIn();
             return null;
@@ -166,26 +197,33 @@ namespace Hardlight.Runtime
         /// The host's op as the room shows it; also sent to the guests in the lobby.
         public OpStamp RoomOp() => Campaign != null ? OpFlow.RoomOp(Campaign) : OpStamp.None;
 
+        Action pushRoomOp;
+
+        // The host's room op and its step seed, pushed on every change (NetTick, every frame in the lobby; SetOp is a no-op when nothing
+        // changed) and once more as the raid is set up (NetHost.BeforeRaid), so host and guests stamp the same step (review M2/M4).
         void PushRoomOp()
         {
-            if (Link == null || Link.Host == null) return;
+            if (Link == null || Link.Host == null || Campaign == null) return;
+            var h = Link.Host;
+            if (pushRoomOp == null) pushRoomOp = PushRoomOp;   // one delegate, not one a frame
+            h.BeforeRaid = pushRoomOp;
             var s = RoomOp();
-            Link.Host.SetOp(s.OpId, s.Step, (byte)s.Kind, s.Alert);
+            h.SetOp(s.OpId, s.Step, (byte)s.Kind, s.Alert);
+            if (s.IsOp) h.Seed = OpSeed(s);                // the step's own seed, not the garage roll (review M1, EX-6)
         }
 
-        // At the net start, before BeginRaid: the op this raid plays for every machine, and this pilot's own op joins or moves on.
+        // At the net start, before BeginRaid: every machine (the host too) reads the op the room's last Lobby message carried, checks it
+        // against the setup (EX-8), and this pilot's own op joins or moves on from its rest stop.
         void PrepareNetOp(RaidSetup setup)
         {
-            OpStamp s;
-            if (Link.Host != null) s = RoomOp();
-            else
-            {
-                var c = Link.Client;
-                s = c != null && c.HostOpId > 0 ? new OpStamp { OpId = c.HostOpId, Step = c.HostOpStep, Kind = (StepKind)c.HostOpKind, Alert = c.HostOpAlert } : OpStamp.None;
-                if (s.IsOp && (Ops.Get(s.OpId) == null || s.Step < 0 || s.Step >= Ops.Get(s.OpId).Route.Length || Ops.Get(s.OpId).Route[s.Step] != s.Kind)) s = OpStamp.None;
-            }
-            OpFlow.JoinRoomOp(Campaign, s, setup.Seed);
+            int id, step, alert; byte kind;
+            if (Link.Host != null) { var h = Link.Host; id = h.OpId; step = h.OpStep; kind = h.OpKind; alert = h.OpAlert; }
+            else { var c = Link.Client; id = c != null ? c.HostOpId : 0; step = c != null ? c.HostOpStep : 0; kind = c != null ? c.HostOpKind : (byte)0; alert = c != null ? c.HostOpAlert : 0; }
+            var s = id > 0 ? OpFlow.CheckRoomStamp(id, step, kind, alert, setup.Level, Campaign.Rules) : OpStamp.None;
+            if (id > 0 && !s.IsOp) { ShowBanner("The room's op did not check out: a free raid, your op does not move.", true); Debug.LogWarning($"[Hardlight] room op {id}/{step}/{kind}/{alert} at level {setup.Level} rejected"); }
+            OpFlow.JoinRoomOp(Campaign, s, PendingSeed);
             RaidOp = s;
+            opStartArmor = s.IsOp ? Campaign.ArmorNow() : 0f;
         }
 
         // ---- the placeholder screens (IMGUI; slice 6b replaces them)
@@ -195,20 +233,21 @@ namespace Hardlight.Runtime
         // Drawn from HlGame.OnGUI. True when it drew a placeholder screen.
         bool OpGui()
         {
-            if (Phase == Phase.Raid && standInT > 0 && standIn != null)
-            {
-                standInT -= Time.unscaledDeltaTime;
-                GUI.Label(new Rect(Screen.width * 0.5f - 300, 72, 600, 40), standIn, GUI.skin.box);
-                return false;
-            }
+            if (banner != null && Time.unscaledTime < bannerUntil && (Phase == Phase.Raid) == bannerInRaid && Phase != Phase.Title)
+                GUI.Label(new Rect(Screen.width * 0.5f - 320, 72, 640, 44), banner, GUI.skin.box);   // real time, not per OnGUI event (review L3)
             if (Phase != Phase.CityMap && Phase != Phase.RestStop) return false;
+            var was = GUI.matrix; bool on = GUI.enabled;
             float scale = Mathf.Max(1, Screen.height / 900f);
             GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
             float w = 560, h = 620;
-            GUILayout.BeginArea(new Rect((Screen.width / scale - w) * 0.5f, (Screen.height / scale - h) * 0.5f, w, h), GUI.skin.box);
-            if (Phase == Phase.CityMap) CityMapGui(); else RestStopGui();
-            if (!string.IsNullOrEmpty(opMsg)) GUILayout.Label(opMsg);
-            GUILayout.EndArea();
+            try
+            {
+                GUILayout.BeginArea(new Rect((Screen.width / scale - w) * 0.5f, (Screen.height / scale - h) * 0.5f, w, h), GUI.skin.box);
+                if (Phase == Phase.CityMap) CityMapGui(); else RestStopGui();
+                if (!string.IsNullOrEmpty(opMsg)) GUILayout.Label(opMsg);
+                GUILayout.EndArea();
+            }
+            finally { GUI.matrix = was; GUI.enabled = on; }   // review L4
             return true;
         }
 

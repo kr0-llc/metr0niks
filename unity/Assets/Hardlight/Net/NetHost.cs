@@ -60,6 +60,7 @@ namespace Hardlight.Netplay
         // and alert. OpId 0: no op, the room plays the climb level. Sent at the end of the Lobby message, so every guest knows which op
         // step its result names.
         public int OpId, OpStep, OpAlert; public byte OpKind;
+        public Action BeforeRaid;                 // asked first thing when the raid is set up: the game pushes its current op (SetOp) and seed
         public void SetOp(int id, int step, byte kind, int alert)
         {
             if (id <= 0) { id = 0; step = 0; kind = 0; alert = 0; }
@@ -95,6 +96,7 @@ namespace Hardlight.Netplay
 
         void BeginRaid()
         {
+            BeforeRaid?.Invoke();
             var conn = new List<PilotInfo>(); foreach (var p in PilotList) if (p.Connected) conn.Add(p);
             PilotList.Clear(); pending.Clear(); last.Clear(); leftAt.Clear(); devCarry.Clear(); hostDevFlags = 0; later.Clear();
             var peers = new Dictionary<int, int>(slotOf); slotOf.Clear();

@@ -56,19 +56,66 @@ namespace Hardlight.Runtime
             catch (Exception e) { LastError = "the save can't be written: " + e.Message; return false; }
         }
 
-        public string BackupPath => System.IO.Path.Combine(Dir, $"player-{Player}.bak.json");
+        // The newest backup this store wrote, else the pre-6a name.
+        public string BackupPath => lastBackup ?? System.IO.Path.Combine(Dir, $"player-{Player}.bak.json");
+        string lastBackup;
 
-        // Moves the current save to player-<n>.bak.json (replacing an older backup) so a new campaign never destroys it.
+        // Moves the current save to player-<n>.bak-<yyyyMMdd-HHmmss>[-k].json so a new campaign never destroys it. Backups are never
+        // overwritten or deleted (6a review M7, exploit-hunter EX-9): a second new campaign keeps both older files.
         public bool Backup()
         {
             try
             {
                 if (!File.Exists(Path)) return true;
-                if (File.Exists(BackupPath)) File.Delete(BackupPath);
-                File.Move(Path, BackupPath);
+                string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss"), to = System.IO.Path.Combine(Dir, $"player-{Player}.bak-{stamp}.json");
+                for (int k = 2; File.Exists(to); k++) to = System.IO.Path.Combine(Dir, $"player-{Player}.bak-{stamp}-{k}.json");
+                File.Move(Path, to);
+                lastBackup = to;
                 return true;
             }
             catch (Exception e) { LastError = "the old save can't be backed up: " + e.Message; return false; }
+        }
+
+        // Every backup in the folder, oldest first by name.
+        public string[] Backups()
+        {
+            if (!Directory.Exists(Dir)) return new string[0];
+            var l = Directory.GetFiles(Dir, $"player-{Player}.bak*.json"); Array.Sort(l, StringComparer.Ordinal); return l;
+        }
+
+        // ---- where the save lives (6a review H1): kr0's real save is written only by a real play session that asked for it
+
+        public const string ArgSaveDir = "-hlsavedir", ArgNoSave = "-hlnosave", EnvSaveDir = "HL_SAVE_DIR";
+        public static readonly string EditorSandbox = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hardlight-editor-save");
+
+        /// The Editor uses its own sandbox save (EditorSandbox) unless this is set: Hardlight > Save > Use Real Save In Editor (EditorPrefs).
+        /// The Test Runner, batchmode, -hlnosave and the automated flags win over it.
+        public static bool UseRealSaveInEditor
+        {
+#if UNITY_EDITOR
+            get => UnityEditor.EditorPrefs.GetBool(RealSaveKey, false);
+            set => UnityEditor.EditorPrefs.SetBool(RealSaveKey, value);
+#else
+            get => false; set { }
+#endif
+        }
+        public const string RealSaveKey = "Hardlight.UseRealSaveInEditor";
+
+        /// The folder a game's save goes to; null means kr0's real save (persistentDataPath/hardlight). In order: the code override;
+        /// -hlsavedir PATH, then HL_SAVE_DIR; -hlnosave, or any automated run (Test Runner, batchmode, -hlpreflight, -autopilot), gets a
+        /// fresh temp folder; the Editor gets EditorSandbox unless UseRealSaveInEditor; a built player gets the real save.
+        public static string ResolveDir(string overrideDir, string[] args, string env, bool automated, bool editor, bool realInEditor)
+        {
+            if (!string.IsNullOrEmpty(overrideDir)) return overrideDir;
+            if (args != null)
+                for (int i = 0; i < args.Length; i++)
+                    if (string.Equals(args[i], ArgSaveDir, StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length && args[i + 1].Length > 0) return args[i + 1];
+            if (!string.IsNullOrWhiteSpace(env)) return env.Trim();
+            bool noSave = false;
+            if (args != null) foreach (var a in args) if (string.Equals(a, ArgNoSave, StringComparison.OrdinalIgnoreCase)) noSave = true;
+            if (noSave || automated) return System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hardlight-auto-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+            if (editor && !realInEditor) return EditorSandbox;
+            return null;
         }
 
         public void Delete()

@@ -286,6 +286,9 @@ namespace Hardlight.Runtime.Ui
         {
             var c = game.Campaign; var rules = c.Rules;
             int level = c.Save.Level; var pl = c.PlanFor(game.ChosenSeed);
+            var next = game.NextRaidPreview();   // Foundry 6a review M6: an op step plays its own seed at the op's alert
+            int seedShown = game.ChosenSeed; string opLine = null;
+            if (next.HasValue) { seedShown = next.Value.seed; level = next.Value.level; pl = LevelPlan.For(seedShown, level); opLine = next.Value.what; }
             var lobby = Lobby();
             if (lobby.HasValue) { level = Math.Max(1, lobby.Value.level); pl = LevelPlan.For(lobby.Value.seed, level); }   // the room's raid, not this pilot's save
             noteName.text = LevelPlan.Name(pl.Contract);
@@ -293,7 +296,7 @@ namespace Hardlight.Runtime.Ui
             noteGoal.text = $"0/{LevelPlan.Goal(rules, pl.Contract)}";
             notePay.text = $"+{LevelPlan.Pay(rules, level)} scrap each";
             noteLevel.text = $"LEVEL {level} · {LevelPlan.Name(pl.Condition).ToUpperInvariant()}";
-            seedLabel.text = (game.SeedIsTyped ? $"SEED {game.ChosenSeed} (typed)" : $"SEED {game.ChosenSeed} (random)") + $" · twist: {LevelPlan.Desc(pl.Twist)}";
+            seedLabel.text = (opLine != null && !lobby.HasValue ? $"{opLine} · SEED {seedShown}" : game.SeedIsTyped ? $"SEED {game.ChosenSeed} (typed)" : $"SEED {game.ChosenSeed} (random)") + $" · twist: {LevelPlan.Desc(pl.Twist)}";
         }
 
         // ---- the Netsight hand (in its fold)

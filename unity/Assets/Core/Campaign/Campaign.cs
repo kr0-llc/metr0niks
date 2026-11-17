@@ -153,9 +153,13 @@ namespace Metr0niks.Core
         // ---- the climb
 
         // Marks the raid in the file. The seed is saved only if it fits Validate (it always should: SeedCode makes 1..Max).
-        public void BeginRaid(int seed = 0)
+        public void BeginRaid(int seed = 0) => BeginRaid(seed, 0, 0);   // unstamped: a crash keeps the pre-6a rule
+
+        // The same, stamped with the op step the raid plays (opId -1: a climb or dev raid), so a crash resolves the right way (EX-7).
+        public void BeginRaid(int seed, int opId, int opStep)
         {
             Save.InRaid = true; Save.InRaidLevel = Save.Level;
+            Save.InRaidOp = opId; Save.InRaidStep = opStep;
             if (SeedCode.IsValid(seed)) Save.ClimbSeed = seed;
         }
 
@@ -181,12 +185,17 @@ namespace Metr0niks.Core
             if (Save.Level < before) Save.CrateTaken = false;   // the climb is lost: the next one may carry a crate (the item itself was lost with the death)
         }
 
-        // On load: a raid left without an end event counts as a death. Inside an op it is that raid lost, which resumes the op
-        // at its checkpoint (TDD-D40, GDD-D124); outside one, the climb's death.
+        // On load: a raid left without an end event counts as a death. A raid stamped with an op step (BeginRaid's opId > 0) is that raid
+        // lost: this pilot's own step resumes the op at its checkpoint (TDD-D40, GDD-D124), anyone else's (a guest in another pilot's op)
+        // counts the death and moves nothing (LoseRaid(false), EX-7). A climb or dev raid (-1) is the climb's death. A file from before
+        // slice 6a (0) keeps the old rule: inside an op the op's raid, else the climb's.
         public bool ResolveInterrupted()
         {
             if (!Save.InRaid) return false;
-            if (Save.OpState != null && Save.OpState.InOp) LoseRaid(); else Lose();   // slice 6a: a guest left in another pilot's op passes ownStep false
+            var p = Save.OpState;
+            if (Save.InRaidOp > 0) LoseRaid(p != null && p.InOp && p.Op == Save.InRaidOp && p.Step == Save.InRaidStep);
+            else if (Save.InRaidOp == 0 && p != null && p.InOp) LoseRaid();
+            else Lose();
             return true;
         }
 

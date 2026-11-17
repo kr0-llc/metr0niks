@@ -19,7 +19,7 @@ namespace Hardlight.Runtime
         public static HlGame Instance { get; private set; }
         public static string SaveDirOverride;                     // tests point the save somewhere else (never kr0's file)
         // TDD-D40 (plan 16.6, default on, open for kr0): the campaign is saved to disk at the write points; the resume code (CampaignCode)
-        // stays as an export and the dev console's "freshsave" starts over. Automated runs save to a temp folder (SaveDirFor). Settings
+        // stays as an export and the dev console's "freshsave" starts over. Where it goes: HlGame.SaveDir (HlSaveStore.ResolveDir: -hlsavedir, -hlnosave, a temp folder for automated runs, an Editor sandbox). Settings
         // (PlayerPrefs) always persist. Was false (kr0 2026-11-03: no run saves while testing).
         public static bool PersistCampaign = true;
         public Phase Phase { get; private set; }
@@ -64,7 +64,7 @@ namespace Hardlight.Runtime
         void Start()
         {
             run = GetComponent<HlRunner>();
-            Store = new HlSaveStore(SaveDirFor(SaveDirOverride, AutomatedRun));   // tests and automated runs never write kr0's file (HlGame.Ops)
+            Store = new HlSaveStore(SaveDir());   // tests, agents and the Editor never write kr0's file unless asked (HlGame.Ops, review H1)
             LoadSettings();
             var s = PersistCampaign ? Store.Load() : null;
             LoadError = s == null && PersistCampaign ? Store.LastError : null;
@@ -150,7 +150,9 @@ namespace Hardlight.Runtime
         {
             var err = CampaignCode.Decode(text, RulesProfile.Default, out var save);
             if (err != null) return err;
-            Campaign = new Campaign(save); LoadError = null; SeedText = ""; RollSeed();
+            if (PersistCampaign) { EnsureStore(); Store.Backup(); }   // the save on disk is kept before the code replaces it (review M5)
+            Campaign = new Campaign(save); LoadError = null; SeedText = ""; RollSeed(); DevClimb = false;
+            Save(Campaign.Save);                                  // the loaded campaign is the save now (the old file is the backup)
             Toast = "Campaign loaded from the code: level " + save.Level + ", " + save.Bank + " scrap.";
             return null;
         }
@@ -188,7 +190,7 @@ namespace Hardlight.Runtime
             int seed = op.IsOp ? OpSeed(op) : ChosenSeed; RaidSeed = seed;
             int level = op.IsOp ? op.Alert : save.Level;   // an op raid plays at the op's alert (alert n = level n)
             BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = LevelPlan.For(seed, level);
-            Campaign.BeginRaid(seed);
+            BeginRaidMark(seed);                           // the in-raid mark carries the op step (6a EX-7)
             Save(save);                                    // EX-1: the in-raid mark (and the seed) is on disk before the first tick
             run.Restart(Campaign.ToLoadout(), level, LastPlan, seed);
             AfterOpStart(true);

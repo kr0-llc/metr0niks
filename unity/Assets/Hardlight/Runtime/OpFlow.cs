@@ -76,6 +76,27 @@ namespace Hardlight.Runtime
             return 1 + r.Range(0, CampaignSave.MaxSeed);
         }
 
+        // The seed an op step's raid plays, solo and co-op (6a review M1/M3, exploit-hunter EX-6): RaidSeed of this pilot's op seed. An op
+        // not started yet uses the seed base it will get (the save's, or rolledSeed for the first op ever, which StartOp then keeps). A
+        // typed seed applies only to a Sweep of a taken op; it never becomes the seed base.
+        public static int SeedFor(Campaign c, OpStamp s, int rolledSeed, int? typedSeed)
+        {
+            var p = c.Progress;
+            if (typedSeed.HasValue && SeedCode.IsValid(typedSeed.Value) && p != null && p.IsDone(s.OpId)) return typedSeed.Value;
+            int opSeed;
+            if (p != null && p.InOp && p.Op == s.OpId) opSeed = p.OpSeed;
+            else
+            {
+                int b = p != null && p.SeedBase != 0 ? p.SeedBase : SeedCode.IsValid(rolledSeed) ? rolledSeed : SeedCode.IsValid(c.Save.ClimbSeed) ? c.Save.ClimbSeed : 1;
+                opSeed = Ops.SeedFor(b, s.OpId);
+            }
+            return RaidSeed(opSeed, s.Step);
+        }
+
+        // The scrap a step's raid banks before the campaign's own rules: a Strike or Convoy played as a stand-in Uplink raid pays
+        // StandInPay of it until slices 4 and 5 (exploit-hunter EX-5), rounded half up.
+        public static int StepScrap(RulesProfile rules, StepKind k, int scrap) => Built(k) ? scrap : Math.Max(0, (int)Math.Floor(scrap * rules.StandInPay + 0.5f));
+
         // The step this pilot's own op plays next, or None when the current step is a rest stop or no op is in progress.
         public static OpStamp Current(Campaign c)
         {
@@ -113,17 +134,28 @@ namespace Hardlight.Runtime
             var op = c.CurrentOp; int step = p.Step;
             if (Ops.IsRestStop(op.Route[step])) step++;
             if (step >= op.Route.Length) return OpStamp.None;
-            var s = StampAt(op.Id, step); s.Alert = step == p.Step ? c.AlertNow : AlertAt(c, op, step);
-            return s;
+            return StampAt(op.Id, step, c.Rules);
         }
 
-        static OpStamp StampAt(int id, int step) { var op = Ops.Get(id); return new OpStamp { OpId = id, Step = step, Kind = op.Route[step], Alert = op.Alert }; }
+        static OpStamp StampAt(int id, int step, RulesProfile rules = null) { var op = Ops.Get(id); return new OpStamp { OpId = id, Step = step, Kind = op.Route[step], Alert = AlertAt(rules ?? RulesProfile.Default, op, step) }; }
 
-        static int AlertAt(Campaign c, OpDef op, int step)
+        // The alert an op's step runs at: the op's own, SalvageAlertUp higher right after a Salvage yard (Campaign.AlertNow's rule).
+        public static int AlertAt(RulesProfile rules, OpDef op, int step)
         {
             int a = op.Alert;
-            if (step > 0 && op.Route[step - 1] == StepKind.Salvage) a += c.Rules.SalvageAlertUp;
-            return Math.Max(1, Math.Min(c.Rules.MaxAlert, a));
+            if (step > 0 && op.Route[step - 1] == StepKind.Salvage) a += rules.SalvageAlertUp;
+            return Math.Max(1, Math.Min(rules.MaxAlert, a));
+        }
+
+        // The op step the room says it plays, checked on every machine (exploit-hunter EX-8, 6a review M2): a known op, a raid step on its
+        // route of that kind, the alert that step runs at, and the raid level the setup built (the alert, capped at MaxLevel). Anything else
+        // is None: the raid plays, but as a free raid that moves no op.
+        public static OpStamp CheckRoomStamp(int id, int step, byte kind, int alert, int setupLevel, RulesProfile rules)
+        {
+            var op = Ops.Get(id);
+            if (op == null || step < 0 || step >= op.Route.Length || (byte)op.Route[step] != kind || !Ops.IsRaid(op.Route[step])) return OpStamp.None;
+            if (alert != AlertAt(rules, op, step) || setupLevel != Math.Max(1, Math.Min(rules.MaxLevel, alert))) return OpStamp.None;
+            return StampAt(id, step, rules);
         }
 
         // Before a co-op raid, on every machine: a pilot in the room's op, standing on the rest stop just before the room's step, moves
@@ -167,18 +199,34 @@ namespace Hardlight.Runtime
         // rest stop is reached and checkpointed; the last step takes the node). Anyone else (a guest in another pilot's op): banked
         // at Sweep pay with no crate (EX-3), plus the uplink node rule of campaign spec section 11 (CreditNode). Returns where the
         // game goes after the report; note says what happened, for the log and the toast.
+        //
+        // One node rule for everyone (exploit-hunter EX-2, 6a review M6): on an op's last step a pilot who was not there alive at the
+        // extract (downed and carried out, or absent) banks at Sweep pay but does not advance and does not take the node. A raid outside
+        // the pilot's own step pays only when that op is open on the pilot's own map (EX-3). Stand-in Strike and Convoy pay StandInPay (EX-5).
         public static OpAfter Extracted(Campaign c, OpStamp s, RaidResult res, bool alive, out string note)
         {
             note = null;
             var p = c.Progress;
             bool firstLightBefore = p != null && p.IsDone(Ops.FirstLight);
+            if (s.IsOp) res.Scrap = StepScrap(c.Rules, s.Kind, res.Scrap);
+            bool there = res.Present && alive;
             if (OwnStep(c, s))
             {
+                var op = Ops.Get(s.OpId);
+                if (s.Step == op.Route.Length - 1 && !there)
+                {
+                    res.OpStep = -1;                                    // not this step's result: CompleteRaid banks it at Sweep pay and moves nothing
+                    note = c.CompleteRaid(res);
+                    note = "down at the extract: banked at Sweep pay, the uplink node stays the State's" + (note != null && note.StartsWith("not present") ? " (" + note + ")" : "");
+                    return OpAfter.Garage;
+                }
                 note = c.CompleteRaid(res);
                 if (!p.InOp) return p.IsDone(s.OpId) ? OpAfter.CityMap : OpAfter.Garage;
                 return c.AtRestStop ? OpAfter.RestStop : OpAfter.Garage;
             }
+            if (s.IsOp && (p == null || !p.IsUnlocked(s.OpId))) { res.Scrap = 0; res.CrateItem = 0; }
             note = c.CompleteRaid(res);
+            if (s.IsOp && (p == null || !p.IsUnlocked(s.OpId))) note = $"op {s.OpId} isn't open on your map: nothing banked";
             if (CreditNode(c, s, res.Present && alive)) note = (note == null ? "" : note + "; ") + $"op {s.OpId}'s uplink node taken";
             return !firstLightBefore && p != null && p.IsDone(Ops.FirstLight) ? OpAfter.CityMap : OpAfter.Garage;
         }
@@ -193,6 +241,7 @@ namespace Hardlight.Runtime
             if (p == null || op == null || !presentAndAlive) return false;
             if (s.Step != op.Route.Length - 1 || s.Kind != StepKind.Uplink) return false;
             if (!p.IsUnlocked(s.OpId) || p.IsDone(s.OpId)) return false;
+            for (int i = 0; i < s.Step; i++) if (Ops.IsRaid(op.Route[i]) && !p.StepPaid(s.OpId, i)) return false;   // EX-4: no taxi past the route
             p.Take(s.OpId);
             if (p.InOp && p.Op == s.OpId) p.Clear();
             return true;
@@ -211,5 +260,9 @@ namespace Hardlight.Runtime
         // The armour a solo op raid starts with (Campaign.ArmorNow: carried, never under the floor). Co-op raids start full until
         // slice 3's RaidSpec carries each pilot's start armour on the wire.
         public static int StartArmor(Campaign c) => c.ArmorNow();
+
+        // A co-op raid's armour to carry (exploit-hunter EX-1): the mech started full, so the carried armour less the damage taken, never
+        // more than the mech ended with: a co-op raid, a room of one included, never refills armour.
+        public static float CoopArmorEnd(float carriedBefore, float taken, float armorNow) => Math.Max(0f, Math.Min(armorNow, carriedBefore - taken));
     }
 }

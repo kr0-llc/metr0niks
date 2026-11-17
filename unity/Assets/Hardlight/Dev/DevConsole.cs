@@ -166,7 +166,7 @@ namespace Hardlight.Dev
             Add("log", "state", "one JSON line of the key raid state", NetPolicy.Any, a => Arg(a, 1).ToLowerInvariant() == "state" ? LogState() : "error: log state", false);
             Add("code", "", "print the resume code for the current campaign (also on the garage and report screens)", NetPolicy.Any, a => Code(), false);
             Add("resume", "CODE", "load a campaign from a resume code (not during a raid)", NetPolicy.Lobby, a => Resume(Rest(a, 1)));
-            Add("freshsave", "", "start a brand-new campaign on the save (the old file is kept as player-0.bak.json; not during a raid)", NetPolicy.Off, a => NeedGame().FreshSave());
+            Add("freshsave", "", "start a brand-new campaign in this session's sandboxed save (the old file is kept as a timestamped backup; not during a raid)", NetPolicy.Off, a => { var g = NeedGame(); EnsureSandbox(); return g.FreshSave(); });
             Add("op", "N", "take every op before N, then start op N and open it (sandboxed save)", NetPolicy.Off, a => DevOp(Int(a, 1)));
             Add("scenario", "FILE", "load a scenario JSON (a path, or a name in Assets/Hardlight/Dev/Scenarios)", NetPolicy.Off, a => RunScenario(Arg(a, 1)));
         }
@@ -258,6 +258,7 @@ namespace Hardlight.Dev
             if (g.Campaign == null) g.NewCampaign();
             n = Math.Max(1, Math.Min(g.Campaign.Rules.MaxLevel, n));
             g.Campaign.Save.Level = n; g.Campaign.Save.Highest = Math.Max(g.Campaign.Save.Highest, n);
+            g.DevClimb = true;                              // Foundry 6a review H2: dev raids play the climb at this level, outside the op flow
             return restart ? "level " + n + "; " + Restart() : "level " + n;
         }
 
@@ -285,12 +286,16 @@ namespace Hardlight.Dev
                 EnsureSandbox();
                 if (g.Campaign == null) g.NewCampaign();
                 if (!g.SeedIsTyped && g.PendingSeed <= 0) g.RollSeed();
+                g.DevClimb = true;                          // Foundry 6a review H2: a dev restart is the climb raid at Save.Level, as before ops
+                var before = Ctx.Raid;
                 g.DropIn();
+                if (g.Phase != Phase.Raid || Ctx.Raid == null || Ctx.Raid == before) throw new Exception("no raid started (" + g.Phase + ")");
             }
             else if (run != null) run.Restart();
             else throw new Exception("needs the running game");
             ApplySession();
             var r = Ctx.Raid;
+            if (r == null) throw new Exception("no raid started");
             return "restarted: level " + r.LevelNo + ", seed " + r.Seed;
         }
 
