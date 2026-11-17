@@ -256,9 +256,9 @@ namespace Hardlight.Sim
             moveMech(p, inp, pressed, dt);
             p.AimX = inp.AimXf; p.AimY = inp.AimYf; p.AimZ = inp.AimZf;
             float ex = p.AimX - p.X, ez = p.AimZ - p.Z;
-            if (ex * ex + ez * ez > 1f) p.Aim = AngTo(p.Aim, (float)Math.Atan2(ex, ez), Move.TorsoTurn * p.Stats.TorsoTurnMul * (p.Retract > 0 ? 0.5f : 1f), dt);
+            if (ex * ex + ez * ez > 1f) p.Aim = AngTo(p.Aim, DetMath.Atan2(ex, ez), Move.TorsoTurn * p.Stats.TorsoTurnMul * (p.Retract > 0 ? 0.5f : 1f), dt);
             float hy = p.AimY - (p.Y + Move.EyeHeight);
-            p.AimPitch = (float)Math.Atan2(hy, Math.Max(1f, (float)Math.Sqrt(ex * ex + ez * ez)));
+            p.AimPitch = DetMath.Atan2(hy, Math.Max(1f, (float)Math.Sqrt(ex * ex + ez * ez)));
             // heat
             if (p.Over > 0)
             {
@@ -305,7 +305,7 @@ namespace Hardlight.Sim
             if ((pressed & PilotInput.Dash) != 0 && !p.Stats.NoDash && p.DashCd <= 0 && p.Over <= 0 && p.ShoveT <= 0 && (p.Grounded || (p.AirDashReady && Rules.Has(Features.AirDash))))
             {
                 if (airDash) p.AirDashReady = false;
-                float dx = il > 0.01f ? ix / il : (float)Math.Sin(p.Leg), dz = il > 0.01f ? iz / il : (float)Math.Cos(p.Leg);
+                float dx = il > 0.01f ? ix / il : DetMath.Sin(p.Leg), dz = il > 0.01f ? iz / il : DetMath.Cos(p.Leg);
                 p.Vx = dx * Move.DashSpeed; p.Vz = dz * Move.DashSpeed; p.DashT = Move.DashTime; p.DashCd = p.Stats.DashCooldown;
                 addHeat(p, Move.DashHeat * p.Stats.DashHeatMul);
                 Emit(HlEv.Dash, p.Idx, airDash ? 1 : 0, p.X, p.Y, p.Z);
@@ -344,7 +344,7 @@ namespace Hardlight.Sim
             if (wasAir && p.Grounded) { p.JetReady = true; p.AirDashReady = true; }
             if (wasAir && p.Grounded) Emit(HlEv.Landed, p.Idx, 0, p.X, p.Y, p.Z, -vyWas);
             float sp = p.Speed;
-            if (sp > 0.3f) p.Leg = AngTo(p.Leg, (float)Math.Atan2(p.Vx, p.Vz), Move.LegTurn * p.Stats.LegTurnMul * (p.DashT > 0 ? 3f : 1f), dt);
+            if (sp > 0.3f) p.Leg = AngTo(p.Leg, DetMath.Atan2(p.Vx, p.Vz), Move.LegTurn * p.Stats.LegTurnMul * (p.DashT > 0 ? 3f : 1f), dt);
         }
 
         void addHeat(Mech p, float h)

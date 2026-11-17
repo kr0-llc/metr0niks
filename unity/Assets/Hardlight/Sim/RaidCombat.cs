@@ -7,7 +7,7 @@ namespace Hardlight.Sim
     // The mech's weapons and the hit path (sim.js fireMinigun, updatePile, gradeRing, firePile, hitEnemy, knockBot, killBot).
     public sealed partial class Raid
     {
-        public static void Forward(float yaw, out float fx, out float fz) { fx = (float)Math.Sin(yaw); fz = (float)Math.Cos(yaw); }
+        public static void Forward(float yaw, out float fx, out float fz) { fx = DetMath.Sin(yaw); fz = DetMath.Cos(yaw); }
 
         // The minigun's barrel tip: on the left arm, at chest height, a little forward of the torso.
         public static void Muzzle(Mech p, out float x, out float y, out float z, HlMoveTune t = null)
@@ -173,8 +173,8 @@ namespace Hardlight.Sim
                 if (b.Y > p.Y + Move.MechHeight + 2 || b.Y + b.H < p.Y - 2) continue;
                 float dx = b.X - p.X, dz = b.Z - p.Z, d = (float)Math.Sqrt(dx * dx + dz * dz);
                 if (d > reach + b.R + Move.MechRadius) continue;
-                float ang = Math.Abs((float)Math.Atan2(ca * dz - sa * dx, ca * dx + sa * dz));
-                if (d > b.R && ang > HlTune.PileCone + Math.Atan2(b.R, d)) continue;
+                float ang = Math.Abs(DetMath.Atan2(ca * dz - sa * dx, ca * dx + sa * dz));
+                if (d > b.R && ang > HlTune.PileCone + DetMath.Atan2(b.R, d)) continue;
                 hitEnemy(b, Move.PileDmg, p.Idx, HitKind.Heavy, grade); connected = true;
                 float k = Move.PileKnock(grade);
                 if (b.Alive && k > 0 && b.Kind != EnemyKind.Boss) knockBot(b, ca, sa, k, perfect ? HlTune.KnockStruct : HlTune.KnockStruct * 0.5f, p.Idx);
@@ -316,7 +316,7 @@ namespace Hardlight.Sim
         {
             // the nearest standing pillar inside a 30 degree cone around the aim pulls the knock up to 9 degrees its way
             float best = HlTune.KnockPullRange * HlTune.KnockPullRange, turn = 0; bool found = false;
-            float cone = (float)Math.Cos(HlTune.KnockPullCone * Math.PI / 180);
+            float cone = DetMath.Cos(HlTune.KnockPullCone * (DetMath.Pi / 180f));
             foreach (var c in District.Chunks)
             {
                 if (c.Kind != ChunkKind.Pillar || c.State != ChunkState.Standing) continue;
@@ -324,12 +324,12 @@ namespace Hardlight.Sim
                 float dx = c.CentreX - b.X, dz = c.CentreZ - b.Z, d2 = dx * dx + dz * dz;
                 if (d2 >= best || d2 < 1e-4f || (dx * ux + dz * uz) / (float)Math.Sqrt(d2) < cone) continue;
                 best = d2; found = true;
-                turn = (float)Math.Atan2(ux * dz - uz * dx, ux * dx + uz * dz);   // signed angle from the aim to the pillar
+                turn = DetMath.Atan2(ux * dz - uz * dx, ux * dx + uz * dz);   // signed angle from the aim to the pillar
             }
             if (found)
             {
                 float max = HlTune.KnockPullDeg * (float)Math.PI / 180, a = Math.Max(-max, Math.Min(max, turn));
-                float c0 = (float)Math.Cos(a), s0 = (float)Math.Sin(a);
+                float c0 = DetMath.Cos(a), s0 = DetMath.Sin(a);
                 float nx = ux * c0 - uz * s0, nz = ux * s0 + uz * c0; ux = nx; uz = nz;
             }
             b.KnockT = HlTune.KnockTime; b.KVx = ux * dist / HlTune.KnockTime; b.KVz = uz * dist / HlTune.KnockTime;
