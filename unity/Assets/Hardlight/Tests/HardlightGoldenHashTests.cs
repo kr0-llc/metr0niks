@@ -34,6 +34,7 @@ namespace Hardlight.Tests
         // and a Perfect on a wall chunk no longer pays +15 Bandwidth (the per-mech Bw term). The trickle change does not reach these 30 s runs.
         // All three re-recorded 2026-11-12 in the Editor for GDD-D103: RaidGen reserves 64 m for the 30 m zone and paints only the terminal's 5 m pad
         // (no ring, no posts), so every district grid and its hash move. The 30 s runs never reach the terminal.
+        // TDD-D36 (2026-11-17, cause: TDD-D36 DetMath replaces System.Math trig): all three move once; RE-RECORD in the Editor (verifier, Batch 3 commit 3). No rule changed.
         const ulong Level1SoloWithElite = 9321093802933077406UL;   // re-recorded 2026-11-16 (plaza merge, 480 m district + uplink area GDD-D121/D122 with sim round 2 on main)
         // Re-recorded 2026-11-11 (workstream E): Bandwidth gains x1.5 move the per-mech Bw term. No other rule moved.
         // Both re-recorded 2026-11-13 in the Editor for GDD-D107: an Overclock pod taken in the 30 s now speeds the gun x1.5 (not the ATB x2),

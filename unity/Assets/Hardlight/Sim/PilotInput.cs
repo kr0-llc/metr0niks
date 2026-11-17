@@ -1,4 +1,5 @@
 using System;
+using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
@@ -42,11 +43,16 @@ namespace Hardlight.Sim
         public float AimZf => AimZ / 16f;
         public bool Has(byte b) => (Buttons & b) != 0;
         public float Pxf => Px / 16f; public float Pyf => Py / 16f; public float Pzf => Pz / 16f;
-        public PilotInput WithSlot(int slot, float x, float y, float z) { var o = this; o.Power = (byte)slot; o.Px = (int)Math.Round(x * 16f); o.Py = (int)Math.Round(y * 16f); o.Pz = (int)Math.Round(z * 16f); return o; }
+        // A view point (aim, ability target) in 1/16 m. Inputs are quantised once, on the machine that sends them, and travel
+        // as ints, so the cast never caused a desync; the clamp (DetMath.ToInt, TDD-D36) only keeps a far ray or a NaN from the
+        // view from becoming int.MinValue on x64 and a saturated value on ARM64 in a local replay or test. Math.Round of a
+        // float is exact and so is its trip back to float, so every in-range value keeps its old int.
+        static int Q16(float v) => DetMath.ToInt((float)Math.Round(v * 16f));
+        public PilotInput WithSlot(int slot, float x, float y, float z) { var o = this; o.Power = (byte)slot; o.Px = Q16(x); o.Py = Q16(y); o.Pz = Q16(z); return o; }
         public PilotInput WithDev(byte flags, byte op, short arg) { var o = this; o.DevFlags = flags; o.DevOp = op; o.DevArg = arg; return o; }
         public PilotInput WithUse(bool on) { var o = this; o.Ext = (byte)(on ? o.Ext | Use : o.Ext & ~Use); return o; }
         public PilotInput WithFlag(byte flag, short id) { var o = this; o.Flag = flag; o.FlagId = id; return o; }
-        public PilotInput WithPower(Power p, float x, float y, float z) { var o = this; o.Power = (byte)p; o.Px = (int)Math.Round(x * 16f); o.Py = (int)Math.Round(y * 16f); o.Pz = (int)Math.Round(z * 16f); return o; }
+        public PilotInput WithPower(Power p, float x, float y, float z) { var o = this; o.Power = (byte)p; o.Px = Q16(x); o.Py = Q16(y); o.Pz = Q16(z); return o; }
 
         public static PilotInput Make(float mx, float mz, float ax, float ay, float az, byte buttons)
         {
@@ -55,7 +61,7 @@ namespace Hardlight.Sim
             return new PilotInput
             {
                 MoveX = (short)Math.Round(mx * 256f), MoveZ = (short)Math.Round(mz * 256f),
-                AimX = (int)Math.Round(ax * 16f), AimY = (int)Math.Round(ay * 16f), AimZ = (int)Math.Round(az * 16f),
+                AimX = Q16(ax), AimY = Q16(ay), AimZ = Q16(az),
                 Buttons = buttons,
             };
         }
@@ -72,8 +78,8 @@ namespace Hardlight.Sim
         // turns (right, forward) into a world move vector. Returns (x, z), length at most 1.
         public static (float x, float z) MoveFromCamera(float yawDeg, float right, float forward)
         {
-            double a = yawDeg * Math.PI / 180.0;
-            float s = (float)Math.Sin(a), c = (float)Math.Cos(a);
+            float a = yawDeg * (DetMath.Pi / 180f);
+            float s = DetMath.Sin(a), c = DetMath.Cos(a);
             float x = right * c + forward * s, z = -right * s + forward * c;
             float l = (float)Math.Sqrt(x * x + z * z);
             if (l > 1f) { x /= l; z /= l; }

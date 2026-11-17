@@ -51,10 +51,10 @@ namespace Hardlight.Tests
                 Host.SetLocal("Host", 1, 5, Loadout.Starter());
             }
 
-            public NetClient Add(string token = "tok1", string build = null, int highest = 5, Loadout lo = null)
+            public NetClient Add(string token = "tok1", string build = null, int highest = 5, Loadout lo = null, string math = null)
             {
                 var ct = Net.Client(Wires[Host]);
-                var c = new NetClient(ct, () => T, token, "Guest " + token, build == null ? Cfg : new NetConfig { Build = build });
+                var c = new NetClient(ct, () => T, token, "Guest " + token, build == null && math == null ? Cfg : new NetConfig { Build = build ?? Cfg.Build, MathTag = math ?? Cfg.MathTag });
                 c.LocalSampler = () =>
                 {
                     var p = PilotInput.Make(0, 1, 100, 1, 100, (byte)(n2++ % 70 < 20 ? PilotInput.Fire : 0));
@@ -250,6 +250,16 @@ namespace Hardlight.Tests
             rig.Run(0.5);
             bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
             Assert.IsTrue(rejected, "a Hello with protocol 2 gets a Reject"); Assert.AreEqual(1, rig.Host.Pilots.Count);
+        }
+
+        [Test]
+        public void Lobby_SameBuildOtherMathIsRejectedAsMath()
+        {
+            var rig = new Rig(new NetConfig { MathTag = "00000000000000aa" }); var c = rig.Add("a", math: "00000000000000bb"); rig.Run(0.5);
+            Assert.AreEqual(NetErr.MathMismatch, c.Rejected); Assert.AreEqual("00000000000000aa", c.RejectedBuild, "the host's tag");
+            Assert.AreEqual(1, rig.Host.Pilots.Count);
+            var ok = new Rig(new NetConfig { MathTag = "00000000000000aa" }); var d = ok.Add("a", math: "00000000000000aa"); ok.Run(0.5);
+            Assert.IsNull(d.Rejected); Assert.AreEqual(2, ok.Host.Pilots.Count);
         }
 
         [Test]
@@ -601,7 +611,21 @@ namespace Hardlight.Tests
             var inp = PilotInput.Make(0.5f, 0, 10, 2, 10, PilotInput.Fire).WithDev((byte)(DevOps.Set | DevOps.God | DevOps.InfAmmo), DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Walker, true, 5));
             var back = new R(new W(MsgKind.Input).Input(inp).Done()).Input();
             Assert.AreEqual(inp, back); Assert.AreEqual(inp.DevArg, back.DevArg);
-            Assert.AreEqual(7, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7)");
+            Assert.AreEqual(8, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), DetMath and the fingerprint another (8)");
+        }
+
+        // ---- protocol 8: the DetMath fingerprint in the join payload (TDD-D36)
+
+        [Test]
+        public void ThePayload_CarriesTheMathFingerprint_AndASameBuildMismatchIsRefusedAsMath()
+        {
+            string idProto = HlBuild.Id + "|" + HlBuild.Protocol;
+            Assert.AreEqual(idProto + "|" + DetMath.Fingerprint().ToString("x16"), NetSession.ConnectionPayload());
+            Assert.AreEqual("M|" + HlBuild.MathTag, NetSession.RefuseReason(idProto + "|0000000000000000"), "same build, other math");
+            Assert.AreEqual("V|" + HlBuild.Id, NetSession.RefuseReason(HlBuild.Id + "|7"), "a protocol 7 build sends no fingerprint");
+            Assert.AreEqual("V|" + HlBuild.Id, NetSession.RefuseReason("other.build|" + HlBuild.Protocol + "|" + HlBuild.MathTag), "another build");
+            Assert.AreEqual("V|" + HlBuild.Id, NetSession.RefuseReason(""));
+            StringAssert.Contains("math", NetErrors.Text(NetErr.MathMismatch, "x", "y"));
         }
 
         [Test]
@@ -772,7 +796,7 @@ namespace Hardlight.Tests
             rig.Run(0.5);
             bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
             Assert.IsTrue(rejected, "a build without the flag bytes is refused"); Assert.AreEqual(1, rig.Host.Pilots.Count);
-            Assert.AreEqual(7, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
+            Assert.AreEqual(8, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
         }
 
         // ---- protocol 7: the Ext byte (Use, E held: start the boss at the extraction point, GDD-D101)

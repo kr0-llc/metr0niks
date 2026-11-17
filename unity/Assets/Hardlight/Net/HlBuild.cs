@@ -1,13 +1,23 @@
+using Metr0niks.Core;
 using UnityEngine;
 
 namespace Hardlight.Netplay
 {
-    // The build id both machines must share (TDD-D26: determinism holds for one build only). The build script writes
-    // `date.commit` into Resources/HlBuild.txt; in the Editor there is no file, so the id is "dev" and two dev runs match.
+    // The build id both machines must share (TDD-D26, narrowed by TDD-D36: one build id on every supported platform). The
+    // build script writes `date.commit` into Resources/HlBuild.txt; in the Editor there is no file, so the id is "dev" and
+    // two dev runs match. MathTag is this machine's DetMath fingerprint: two machines on one build whose DetMath output,
+    // fused multiply-add or flush-to-zero behaviour differs are refused at the door, never desynced. It does NOT detect a
+    // runtime that keeps floats wider than float32 between casts (the probes are cast at every step); desktop players are
+    // Mono, whose x64 and ARM64 JIT neither fuse nor widen (unverified until the verifier compares the logged tags).
     public static class HlBuild
     {
-        public const int Protocol = 7;            // bump on any message change (3: the Setup message carries a flag byte and the changed tune; 4: dev bytes in each input; 5: the loadout carries the crate pool; 6: the crew Flag in each input; 7: the Ext byte (Use, E) in each input)
-        static string id;
+        public const int Protocol = 8;            // bump on any message change (3: the Setup message carries a flag byte and the changed tune; 4: dev bytes in each input; 5: the loadout carries the crate pool; 6: the crew Flag in each input; 7: the Ext byte (Use, E) in each input; 8: DetMath sim math, fingerprint in the payload)
+        static string id, mathTag;
+        public static string MathTag => mathTag ??= DetMath.Fingerprint().ToString("x16");
+
+        // Logged once at startup, so every player's log carries its build id and math tag (the cross-platform evidence).
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void LogTag() => Debug.Log($"[Hardlight.Net] build {Id} protocol {Protocol} math {MathTag}");
         public static string Override;            // tests
         public static string Id
         {

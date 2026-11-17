@@ -32,7 +32,7 @@ namespace Hardlight.Sim
         static void PackSlot(float cx, float cz, int i, out float x, out float z)
         {
             float r = i == 0 ? 0f : HlRoster.TickPackSpread * (float)Math.Sqrt(i), a = i * 2.39996f;
-            x = cx + (float)Math.Cos(a) * r; z = cz + (float)Math.Sin(a) * r;
+            x = cx + DetMath.Cos(a) * r; z = cz + DetMath.Sin(a) * r;
         }
 
         void tickAI(Enemy b, float dt)
@@ -58,8 +58,8 @@ namespace Hardlight.Sim
             if (b.Climbing) { climbStep(b, mx, mz, dt); return; }
             if (ml > 0.2f && !(lured && ml < HlTune.DecoyStop))
             {
-                b.Head = AngTo(b.Head, (float)Math.Atan2(mx, mz), 14f, dt);
-                b.Vx = (float)Math.Sin(b.Head) * HlRoster.TickSpeed; b.Vz = (float)Math.Cos(b.Head) * HlRoster.TickSpeed;
+                b.Head = AngTo(b.Head, DetMath.Atan2(mx, mz), 14f, dt);
+                b.Vx = DetMath.Sin(b.Head) * HlRoster.TickSpeed; b.Vz = DetMath.Cos(b.Head) * HlRoster.TickSpeed;
             }
             else { b.Vx *= 0.8f; b.Vz *= 0.8f; }
             float ox = b.X, oy = b.Y, oz = b.Z;
@@ -109,7 +109,7 @@ namespace Hardlight.Sim
         {
             float v = HlRoster.TickClimbSpeed * dt;
             b.Vx = b.Vz = 0; b.Vy = 0;
-            b.Head = (float)Math.Atan2(-b.Nx, -b.Nz);           // it faces the wall
+            b.Head = DetMath.Atan2(-b.Nx, -b.Nz);           // it faces the wall
             float dot = mx * b.Nx + mz * b.Nz, ml = (float)Math.Sqrt(mx * mx + mz * mz);
             if (dot < -HlRoster.TickClimbFlip * ml) b.ClimbUp = true; else if (dot > HlRoster.TickClimbFlip * ml) b.ClimbUp = false;
             if (b.ClimbUp)
@@ -153,7 +153,7 @@ namespace Hardlight.Sim
             if (p == null || p.Dead) { b.Latch = -1; return; }
             float slot = (b.Id % 5 - 2) * 0.5f;                                         // spread behind the torso, never in front of the gun
             float a = p.Aim + (float)Math.PI + slot;
-            b.X = p.X + (float)Math.Sin(a) * Move.MechRadius * 0.9f; b.Z = p.Z + (float)Math.Cos(a) * Move.MechRadius * 0.9f;
+            b.X = p.X + DetMath.Sin(a) * Move.MechRadius * 0.9f; b.Z = p.Z + DetMath.Cos(a) * Move.MechRadius * 0.9f;
             b.Y = p.Y + Move.ChestY - b.H * 0.5f + (b.Id % 3) * 0.35f;
             b.Head = a; b.Vy = 0;
             if (p.Over <= 0) addHeat(p, HlRoster.TickHeat * dt);
@@ -201,7 +201,7 @@ namespace Hardlight.Sim
                 Emit(HlEv.TickShaken, e.Id, p.Idx, e.X, e.Y, e.Z, how);
                 if (how == 1) { hitEnemy(e, Move.PileDmg, p.Idx, HitKind.Heavy, grade); continue; }
                 float a = e.Id * 2.4f;                                                   // thrown clear, a different way each
-                e.KnockT = HlTune.KnockTime; e.KVx = (float)Math.Sin(a) * HlRoster.TickShakeDist / HlTune.KnockTime; e.KVz = (float)Math.Cos(a) * HlRoster.TickShakeDist / HlTune.KnockTime;
+                e.KnockT = HlTune.KnockTime; e.KVx = DetMath.Sin(a) * HlRoster.TickShakeDist / HlTune.KnockTime; e.KVz = DetMath.Cos(a) * HlRoster.TickShakeDist / HlTune.KnockTime;
                 e.KStruct = 0; e.KnockBy = p.Idx; e.Stag = HlRoster.TickShakeStun;
             }
         }
