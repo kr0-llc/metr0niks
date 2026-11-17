@@ -27,7 +27,14 @@ namespace Hardlight.Netplay
         ISession session; NetworkManager nm; UnityTransport utp;
         Task op; Func<NetErr> after; bool cancelled; bool joinedLan, hostedLan;
 
-        public static string ConnectionPayload() => HlBuild.Id + "|" + HlBuild.Protocol;
+        // Id|Protocol|MathTag (TDD-D36). A pilot on the same build and protocol whose math fingerprint differs gets "M|", not "V|".
+        public static string ConnectionPayload() => HlBuild.Id + "|" + HlBuild.Protocol + "|" + HlBuild.MathTag;
+        public static string RefuseReason(string payload)
+        {
+            int cut = payload.LastIndexOf('|');
+            bool sameBuild = cut > 0 && payload.Substring(0, cut) == HlBuild.Id + "|" + HlBuild.Protocol;
+            return sameBuild ? "M|" + HlBuild.MathTag : "V|" + HlBuild.Id;
+        }
 
         NetworkManager Manager()
         {
@@ -49,7 +56,7 @@ namespace Hardlight.Netplay
             res.CreatePlayerObject = false;
             if (req.ClientNetworkId == NetworkManager.ServerClientId) { res.Approved = true; return; }
             var s = req.Payload != null && req.Payload.Length > 0 ? Encoding.UTF8.GetString(req.Payload) : "";
-            if (s != ConnectionPayload()) { res.Approved = false; res.Reason = "V|" + HlBuild.Id; return; }
+            if (s != ConnectionPayload()) { res.Approved = false; res.Reason = RefuseReason(s); return; }
             res.Approved = nm.ConnectedClientsIds.Count <= MaxPilots;   // one over: a pilot's ghost connection may still be counted; the host's Hello check decides who really is in
             if (!res.Approved) res.Reason = "FULL";
         }
