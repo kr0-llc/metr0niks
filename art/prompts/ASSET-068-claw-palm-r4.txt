@@ -1,0 +1,21 @@
+# ASSET-068 claw palm r4. Gemini 3.1 Flash 1K 1:1. Reference: claws crop only (asset_DzidiDLvRmGgwC4bud8AYqE2); no r2/r3 image (it copies the old sizes).
+# Why: r3 try 1 copied r2's small ball; the reroll made the block as narrow as the ball (cups 0.30 of ball width, target ~0.58). r4 states the block 1.6 times the ball.
+
+Draw ONLY the palm block of one claw of the Warden, alone, floating on white. This is NOT the whole Warden: no arm, no hull, no pincer fingers.
+PROPORTIONS, in plain words, use these exactly. Let the BALL's width be 5 units. The BLOCK is 8 units wide, so the block is one and a half to two times as wide as the ball (about 1.6 times); the ball is a bit more than HALF as wide as the block (5 of 8, about 62 percent). Block height about 7 units.
+TOP: one single solid round gunmetal ball (5 units wide) sitting centred on top of the block on a very short stem. It is solid, with no hole.
+BOTTOM FACE of the wide block: TWO OPEN round cups side by side, the same size as each other, opening straight DOWN. Each cup opening is about one third of the block's width (2.7 units), so two cups of 2.7 units with a gap of about 1 unit between them and a thin rim at each side. Each opening is dark and empty, nothing in it.
+The block is cool dark GUNMETAL grey (#3b4048, blue-grey steel, not brown, no rust) with one small crisp red (#e0283c) lamp on its front face, no side pads. The part stands UPRIGHT, perfectly vertical and symmetric left to right, seen from slightly below so both cups show as round mouths on a level underside.
+JOINT RULE: every joint is a ball and a socket. The part nearer the body ends in an OPEN round cup socket (a hollow ring with a dark empty centre, nothing in it); the part further out begins with a solid round gunmetal ball that fits that cup. Never draw a ball and a cup on the same end.
+Match the plates, colours and linework of the reference image (a crop of this same machine from its approved sheet). Rendered in its INK LOOK: hand-inked black linework with slightly wobbly pen lines, flat watercolour washes, chunky readable shapes.
+Pure white background (#ffffff), no paper texture, no shadow, no ground, no scenery. ONE object only, isolated, centred, fully inside the frame with a margin, lit evenly. No text, no labels, no numbers, no letters, no logos, no arrows, no extra views.
+
+# Try 1 -> asset_B44zuwyhpenxp9SNTqEZPebX, r4/_retired/claw-palm-try1.png: measured ball 184 px, block 640 px: ball/block 0.29 (target 0.62, fail), cup ~0.33-0.38 ok. The model drew a squat wide block (wide 3/4 view) and a small ball.
+# Try 2: same, but ball made nearly as wide as the two cups together, view front-on, block tall as wide.
+Same prompt as above, with these changes: the block is a compact upright block about as tall as it is wide (a short cube, 8 units by 8 units, seen nearly straight on from the front and only slightly from below, no wide perspective). The ball on top is BIG: 5 units across, so its width is about the same as the two cups together, and wider than half the block. The ball is clearly large, a bit more than half as wide as the block below it, like a big knob on a small box. Keep the stem very short.
+
+# Try 2 -> asset_TFTJfSEw3bk59KQ7VP225NPU, r4/_retired/claw-palm-try2.png: ball 211 px, block 540 px wide with its side face (445 front face): ball/block 0.39 (0.47 on the front face), cups 0.33 of block: ball still too small, view 3/4 with a side face.
+# Try 3: ball stated as four fifths of the block width (the model undershoots by about 0.7), strictly front view, no side face.
+Same as try 2 except: the block is 8 units wide, seen strictly from the FRONT and slightly from below, a flat front face with no visible side face. The ball on top is 6 units across, three quarters as wide as the block, and the ball is almost as wide as the two cups together plus the gap; keep the stem very short.
+
+# Try 3 -> asset_HMGnxjsxHqig5NjHRUUjzoNo, r4/claw-palm.png (kept as the closest clean front view, still FAIL): ball 230 px, block 592 px: ball/block 0.39 (target 0.62); cup ring mouth ~225 px = 0.38, dark hole ~123 px = 0.21. Cap of 3 images reached.

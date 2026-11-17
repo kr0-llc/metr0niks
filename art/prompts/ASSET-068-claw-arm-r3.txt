@@ -1,0 +1,40 @@
+# ASSET-068 claw arm r3. Gemini 3.1 Flash 1K 1:1.
+# Send A (refs: r2 claw arm asset_GddqJwLUohKSgv6EVEnakgTM, claws crop asset_DzidiDLvRmGgwC4bud8AYqE2): blocked by the safety filter, no image, not billed.
+
+Redraw the claw arm in reference image 1 (the previous drawing of this part) with the SAME shape, gentle elbow bend and solid red collar, but FIX THE JOINT SIZES. Draw ONLY one claw arm of the Warden, from the shoulder ball to the wrist cup, alone, floating on white. IMPORTANT: this is NOT the whole Warden: NO hull, NO legs, NO pincers, NO hand.
+TOP END: one solid round gunmetal ball on a short stem. Make the ball SMALLER than in reference image 1, about three quarters of its size: the ball is about 19 percent of the distance from the ball's centre to the wrist cup's centre, about one and a half times as wide as the arm tube. Below the stem, with a visible gap of bare gunmetal, a plain SOLID red (#e0283c) ring collar, a flat band with NO hollow, NO hole and NO socket in it.
+The elbow is a plain smooth gunmetal bend, a gentle dog-leg: NO hub, NO ring, NO hole, NO red parts there.
+BOTTOM END, the wrist, the ONLY open cup: make it BIGGER than in reference image 1, about one and a half times its size. The arm flares into a round bell mouth whose dark empty opening is about 23 percent of the ball-to-cup distance across, about TWICE as wide as the arm tube and a little WIDER than the shoulder ball, a hollow ring with a dark centre and a thin rim, facing straight down, seen slightly from below so the hollow shows.
+Hanging straight down, vertical, clean three-quarter view.
+JOINT RULE: every joint is a ball and a socket. The part nearer the body ends in an OPEN round cup socket (a hollow ring with a dark empty centre, nothing in it); the part further out begins with a solid round gunmetal ball that fits that cup. Never draw a ball and a cup on the same end.
+The Warden, a government boss: a colossal four-legged crab-like command walker. Red armour (#e0283c) on dark gunmetal (#3b4048), black and yellow hazard bands, glowing red lamp eyes, hard angles, symmetric issued panels, no pink and no cyan anywhere.
+Match the plates, colours and linework of the reference images (they are crops of this same machine from its approved sheet, plus the previous drawing of this part).
+Rendered in the INK LOOK of the reference images: hand-inked black linework with slightly wobbly pen lines, flat watercolour washes, chunky readable shapes.
+Pure white background (#ffffff), no paper texture, no shadow, no ground, no scenery. ONE object only, isolated, centred, fully inside the frame with a margin, lit evenly. No text, no labels, no numbers, no letters, no logos, no arrows, no extra views.
+
+# Send B, reworded (same refs) -> asset_eUHVZBBtSnZbaj4eWRRyzGE2, r3/_retired/claw-arm-try1.png: a copy of r2, joints unchanged (ball 25%, wrist hole 16%).
+
+Redraw the robot claw arm in reference image 1 (the previous drawing of this part) with the SAME shape, gentle elbow bend and solid red collar, but with corrected joint sizes. Draw ONLY one mechanical claw arm of the Warden walker, from the shoulder ball joint to the wrist socket, alone, floating on white. IMPORTANT: this is NOT the whole Warden: NO hull, NO legs, NO pincers, NO hand.
+SHOULDER (top end): one solid round gunmetal ball joint on a short neck. It is a little SMALLER than in reference image 1: the ball's width is about 19 percent of the arm's joint-to-joint length, about one and a half times the width of the arm. Below the neck, with a visible gap of bare gunmetal, a plain SOLID red (#e0283c) collar band.
+ELBOW: a plain smooth gunmetal bend, a gentle dog-leg, with no hub, ring, hole or red part.
+WRIST (bottom end), the only socket: a wide round steel socket collar, WIDER than in reference image 1, its dark empty opening about 23 percent of the arm's joint-to-joint length across, about twice the width of the arm and a little wider than the shoulder ball, with a thin rim, opening straight down, seen slightly from below so the empty socket shows.
+Hanging straight down, vertical, clean three-quarter view of a machine part.
+JOINT RULE: every joint is a ball and a socket. The part nearer the body ends in an OPEN round cup socket (a hollow ring with a dark empty centre, nothing in it); the part further out begins with a solid round gunmetal ball that fits that cup. Never draw a ball and a cup on the same end.
+The Warden, a government boss: a colossal four-legged crab-like command walker. Red armour (#e0283c) on dark gunmetal (#3b4048), black and yellow hazard bands, glowing red lamp eyes, hard angles, symmetric issued panels, no pink and no cyan anywhere.
+Match the plates, colours and linework of the reference images (they are crops of this same machine from its approved sheet).
+Rendered in the INK LOOK of the reference images: hand-inked black linework with slightly wobbly pen lines, flat watercolour washes, chunky readable shapes.
+Pure white background (#ffffff), no paper texture, no shadow, no ground, no scenery. ONE object only, isolated, centred, fully inside the frame with a margin, lit evenly. No text, no labels, no numbers, no letters, no logos, no arrows, no extra views.
+
+# Reroll, r2 drawing dropped as a reference (it pinned the sizes), claws crop only -> asset_MQ7ciuzkQveh3VYNFzEPnfdD, r3/claw-arm.png (kept).
+
+Draw ONLY one mechanical claw arm of the Warden walker, from the shoulder ball joint to the wrist socket, alone, floating on white. IMPORTANT: this is NOT the whole Warden: NO hull, NO legs, NO pincers, NO hand. A slim segmented dark gunmetal (#3b4048) arm with one gentle smooth elbow bend, as on the reference crop.
+SIZES, compared with each other: the WRIST SOCKET at the bottom is the BIGGEST round thing on the part; the shoulder ball at the top is SMALLER than the wrist socket's opening.
+SHOULDER (top end): one solid round gunmetal ball joint on a short neck, only a little wider than the arm, about 1.4 times the arm's width, and about one fifth of the arm's joint-to-joint length. Below the neck, with a gap of bare gunmetal, a plain SOLID red (#e0283c) collar band.
+ELBOW: a plain smooth gunmetal bend with no hub, ring, hole or red part.
+WRIST (bottom end), the only socket: a wide round gunmetal socket collar, its dark empty opening about twice the arm's width and clearly WIDER than the shoulder ball, about one quarter of the arm's joint-to-joint length across, with a thin rim, opening straight down, seen slightly from below so the empty socket shows. Same dark gunmetal as the arm, not silver.
+Hanging straight down, vertical, clean three-quarter view of a machine part.
+JOINT RULE: every joint is a ball and a socket. The part nearer the body ends in an OPEN round cup socket (a hollow ring with a dark empty centre, nothing in it); the part further out begins with a solid round gunmetal ball that fits that cup. Never draw a ball and a cup on the same end.
+The Warden, a government boss: a colossal four-legged crab-like command walker. Red armour (#e0283c) on dark gunmetal (#3b4048), black and yellow hazard bands, glowing red lamp eyes, hard angles, symmetric issued panels, no pink and no cyan anywhere.
+Match the plates, colours and linework of the reference images (they are crops of this same machine from its approved sheet).
+Rendered in the INK LOOK of the reference images: hand-inked black linework with slightly wobbly pen lines, flat watercolour washes, chunky readable shapes.
+Pure white background (#ffffff), no paper texture, no shadow, no ground, no scenery. ONE object only, isolated, centred, fully inside the frame with a margin, lit evenly. No text, no labels, no numbers, no letters, no logos, no arrows, no extra views.
