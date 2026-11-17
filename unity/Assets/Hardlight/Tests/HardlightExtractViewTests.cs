@@ -44,6 +44,23 @@ namespace Hardlight.Tests
             return r;
         }
 
+        // GDD-D116 (main): until the landing tick the beat is the INCOMING countdown; these tests read the beat after it, so the boss has landed.
+        static Raid Landed(Raid r) { r.BossLandAt = r.Tick; return r; }
+
+        [Test]
+        public void BeforeTheLanding_EveryBossBeatIsTheIncomingCountdown_ThenTheBeat()
+        {
+            var r = Growing(10);
+            Assert.Greater(r.BossIncomingT, 0f, "the boss is still coming");
+            string inc = Hardlight.Runtime.Feel.IncomingFeel.Strip(r.BossIncomingT);
+            Assert.AreEqual(inc, ExtractHud.Strip(r, r.Mechs[0]), "the card");
+            Assert.AreEqual(inc, HudText.TopLine(r, HudText.Left(r)), "the top line");
+            Assert.AreEqual(inc, ExtractHud.UnderBar(r), "under the bar");
+            Landed(r);
+            Assert.AreEqual(ExtractHud.DropBoss, HudText.TopLine(r, HudText.Left(r)), "landed: the beat");
+            StringAssert.DoesNotStartWith("INCOMING", ExtractHud.UnderBar(r), "landed: under the bar too");
+        }
+
         sealed class Rig : System.IDisposable
         {
             public HlHud Hud; public Camera Cam; public Raid Raid;
@@ -104,7 +121,7 @@ namespace Hardlight.Tests
         [Test]
         public void WithTheBossUp_TheBeatSaysDropTheJuggernaut_ThenHoldTheZone_OnTheTopLine()
         {
-            var r = Growing(10);
+            var r = Landed(Growing(10));
             Assert.AreEqual("DROP THE JUGGERNAUT", ExtractHud.Strip(r, r.Mechs[0]));
             Assert.AreEqual("THEN HOLD THE ZONE", ExtractHud.Sub(r, r.Mechs[0]));
             Assert.IsTrue(ExtractHud.OnTop(r), "the beat takes the top line so the boss bar keeps its home");
@@ -115,7 +132,7 @@ namespace Hardlight.Tests
         [Test]
         public void WithTheBossUp_AndTheZoneCharging_TheTopLineCarriesThePercent()
         {
-            var r = Growing(10); r.Charge = 0.42f;
+            var r = Landed(Growing(10)); r.Charge = 0.42f;
             Assert.AreEqual("DROP THE JUGGERNAUT · 42%", ExtractHud.Strip(r, r.Mechs[0]));
             Assert.AreEqual("DROP THE JUGGERNAUT · 42%", HudText.TopLine(r, HudText.Left(r)));
             Assert.AreEqual("THEN HOLD THE ZONE", ExtractHud.Sub(r, r.Mechs[0]));
@@ -125,7 +142,7 @@ namespace Hardlight.Tests
         [Test]
         public void AtFullChargeWithTheBossAlive_TheBeatHoldsAt100()
         {
-            var r = Growing(10); r.Charge = 1f;
+            var r = Landed(Growing(10)); r.Charge = 1f;
             Assert.IsTrue(r.ChargedHold);
             Assert.AreEqual(ExtractHud.ChargedText, ExtractHud.Strip(r, r.Mechs[0]));
             Assert.AreEqual(ExtractHud.ChargedTop, HudText.TopLine(r, HudText.Left(r)), "UI S4: the top line drops UPLINK (the full line sits under the bar)");

@@ -1119,6 +1119,7 @@ namespace Hardlight.Runtime
         /// IN THE ZONE when nobody is in it, UPLINK CHARGED · DROP THE JUGGERNAUT (or THE ELITE) at 100%; DROP THE JUGGERNAUT before the charge.
         public static string UnderBar(Raid r)
         {
+            if (r.BossIncomingT > 0f) return Feel.IncomingFeel.Strip(r.BossIncomingT);   // the countdown until it lands
             bool elite = BossStrip(r) == DropElite;
             if (r.ChargedHold) return elite ? ChargedElite : ChargedText;
             if (Paused(r)) return PausedText;
@@ -1143,6 +1144,7 @@ namespace Hardlight.Runtime
         /// the charge shows a whole percent, CHARGED · DROP IT when it is full and the boss still lives. One line: the top line.
         public static string BossBeat(Raid r)
         {
+            if (r.BossIncomingT > 0f) return Feel.IncomingFeel.Strip(r.BossIncomingT);   // GDD-D116 (main): INCOMING · n until the landing tick, then the beat
             bool elite = BossStrip(r) == DropElite;
             if (r.ChargedHold) return elite ? ChargedEliteTop : ChargedTop;
             int pct = Percent(r.Charge);
@@ -1150,7 +1152,7 @@ namespace Hardlight.Runtime
         }
 
         /// Same key, same BossBeat: the Elite, the hold at 100% and the whole percent.
-        public static int BossKey(Raid r) => (BossStrip(r) == DropElite ? 1 : 0) + (r.ChargedHold ? 2 : 0) + 4 * Percent(r.Charge);
+        public static int BossKey(Raid r) => (BossStrip(r) == DropElite ? 1 : 0) + (r.ChargedHold ? 2 : 0) + 4 * Percent(r.Charge) + 404 * (r.BossIncomingT > 0f ? 1 + Feel.IncomingFeel.Whole(r.BossIncomingT) : 0);
 
         /// What the card prints: the strings carry ▲ and ▸ as written in the canon frame, but the HUD's fonts (Bangers, Patrick Hand) have neither,
         /// so the ahead ▲ is drawn as a small arrow (HasAhead) and ▸ prints as ›.
@@ -1201,7 +1203,7 @@ namespace Hardlight.Runtime
             switch (r.Phase)
             {
                 case ExtractPhase.Approach: return !m.Dead && r.InReach(m) ? HoldText : GetTo;
-                case ExtractPhase.Boss: return r.ChargedHold ? (BossStrip(r) == DropElite ? ChargedElite : ChargedText) : BossBeat(r);   // the card and the map keep the full charged line
+                case ExtractPhase.Boss: if (r.BossIncomingT > 0f) return Feel.IncomingFeel.Strip(r.BossIncomingT); return r.ChargedHold ? (BossStrip(r) == DropElite ? ChargedElite : ChargedText) : BossBeat(r);   // the card and the map keep the full charged line
                 case ExtractPhase.Charge:
                     {
                         if (r.BossIncomingT > 0f) return Feel.IncomingFeel.Strip(r.BossIncomingT);   // GDD-D116: the boss is coming, the zone has not started charging
