@@ -1219,6 +1219,7 @@ namespace Hardlight.Gen.Tests
             int n = old.Length;
             foreach (FoundryMarkKind k in Enum.GetValues(typeof(FoundryMarkKind)))
                 Assert.AreEqual(n + (int)k, (int)Enum.Parse(typeof(MarkKind), k.ToString()), k.ToString());
+            Assert.AreEqual(n + Enum.GetValues(typeof(FoundryMarkKind)).Length, Enum.GetValues(typeof(MarkKind)).Length, "MarkKind count (review L4)");
         }
     }
 }

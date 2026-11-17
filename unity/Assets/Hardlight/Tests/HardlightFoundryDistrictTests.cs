@@ -10,7 +10,7 @@ namespace Hardlight.Tests
     public class HardlightFoundryDistrictTests
     {
         [Test]
-        public void TheFoundryDistrict_BuildsChunksAndABakedNav_OnSeed4()
+        public void TheFoundryDistrict_BuildsChunksAndItsGridBakesANav_OnSeed4()
         {
             var d = new District(4, new List<HlEvent>(), ProfileId.FoundryBelt);
             Assert.AreEqual(ProfileId.FoundryBelt, d.Level.Profile);
@@ -22,6 +22,8 @@ namespace Hardlight.Tests
             int goal = nav.NodeAt(d.Level.Extract[0], d.Level.Extract[1], d.Level.Extract[2]);
             Assert.GreaterOrEqual(goal, 0, "the terminal stands on a nav node");
             Assert.IsTrue(d.Level.Marks.Exists(m => m.Kind == MarkKind.Site));
+            var d2 = new District(4, new List<HlEvent>(), ProfileId.FoundryBelt);
+            Assert.AreEqual(d.Chunks.Count, d2.Chunks.Count, "two builds match");
         }
 
         [Test]
@@ -31,6 +33,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(ProfileId.Undercity, d.Level.Profile);
             Assert.IsNull(d.Level.Mission);
             Assert.AreEqual(RaidGen.Generate(4).Grid.Hash(), d.Level.Grid.Hash());
+            Assert.IsTrue(d.Level.Marks.TrueForAll(m => m.Kind <= MarkKind.Glass), "no Foundry mark kind on the Undercity (review L5)");
         }
     }
 }
