@@ -25,7 +25,7 @@ updated: 2026-11-17
 
 kr0, 2026-11-17: build the Warden boss from concept to in-game mesh with animations; it becomes the Uplink boss. The concept is canon and is not redrawn: `art/characters/warden/canon/turnaround-v1.jpg` (ASSET-010, kept 2026-11-02). This spec covers runbook steps 3 to 6 (`art/hardlight/meshes/MESH-RUNBOOK.md`); meshing (step 7 on) waits for the critic and kr0's 700 CU card.
 
-**Budget:** this run is capped at 100 CU, under the no-card limit. kr0 has a card open for 700 CU (pending) that would cover the Trellis 2 meshes (6 parts at 45 CU = 270 CU, plus redraws).
+**Budget:** r1 ran under the 100 CU no-card limit (91 CU). kr0 approved the 700 CU card on 2026-11-17 13:16Z; it covers the r2 redraws and the Trellis 2 meshes (6 parts at 45 CU = 270 CU).
 
 ## Look
 
@@ -81,9 +81,9 @@ Planned for meshing (not run): Trellis 2 (`model_trellis-2`, 45 CU), resolution 
 | --- | --- | --- | --- | --- | --- |
 | r1 part images | 2026-11-17 | Gemini 3.1 Flash 1K (6) | hull asset_GskzWjkokXg4vr61X7atW2zV, upper leg asset_8M1ntkoabkHXKwWEYTvs89fB, lower leg asset_q2wJmc2XVMA4sfRxTTaGmi4X, claw arm asset_V2TBsmi3ZrLzKefXvEUAb1NQ, claw palm asset_zCmsUsMZMMaaGMFEMNTUUHoZ, pincer asset_Hdy6fNK7rpmhMJFSCEQbaKWZ (retired) | 78 | `art/drafts/ASSET-068/r1/`. Self-check: pincer dropped (a socket ring in the middle of the finger and a second ball at the hook, which breaks the joint rule), moved to `r1/_retired/pincer-r1.png`. For the critic: the hull is drawn nearly straight on, not 3/4; the prompt said five stacks, canon and the drawing have four (the prompt was wrong, the image follows canon); the upper leg's knee cup faces sideways (a clevis ring), not down the axis; the palm is brown-grey, not canon gunmetal |
 | r1 pincer redraw | 2026-11-17 | Gemini 3.1 Flash 1K | asset_j5THp87XiRnRjfmByu6Dc3Kx | 13 | `art/drafts/ASSET-068/r1/pincer-r2.png`: one solid hook, one ball, no other joint |
-| r2 four redraws | planned | Gemini 3.1 Flash 1K (4: hull, upper leg, claw arm, claw palm) | not run | 52 (4 x 13) | Prompts written: `art/prompts/ASSET-068-{hull,upper-leg,claw-arm,claw-palm}-r2.txt`, each applying the critic's fix (feedback/synthetic/critic/2026-11-17-asset-068-part-refs.md) and the re-measured ball and cup sizes. Needs kr0's budget card: the 100 CU no-card budget is used (91 spent). Lower leg and pincer-r2 are kept from r1. |
+| r2 four redraws | 2026-11-17 | Gemini 3.1 Flash 1K (4: hull, upper leg, claw arm, claw palm) | hull asset_Scfa9ng5CR9dAL6SV5xEnN6P, upper leg asset_9P4ZdfYMv3moc5LoA5BJw9dc, claw arm asset_GddqJwLUohKSgv6EVEnakgTM, claw palm asset_4WP7ms4osx5YfQoHrXeBtrGH | 52 | `art/drafts/ASSET-068/r2/` from the r2 prompts; refs: hull front 3/4 + hull-front crops, upper leg leg-front + leg-rear 3/4, claw arm claws + front 3/4, palm claws. Charged to kr0's 700 CU card. Self-check, no joint-rule break, so no rerolls: hull now three-quarter from front-left and above, four stacks, no chairs, platforms are recessed floors with three thicker posts and a rail (still thinner than asked), but its five or six pipe-mouth cups face forward and outward, not down (watch for the critic); upper leg has one ball on a stem clear of the red ring and an open cup along the axis at the knee, no clevis, length about 3 widths; claw arm has one ball, a solid red collar with no hollow (the stem rises straight out of the collar, no bare gap), a plain smooth elbow bend, open cup only at the wrist; claw palm is cool gunmetal, near upright (a few degrees tilt), two equal cups seen from below, one ball on top, crisp red lamp. Ball and cup sizes are for the critic to measure. |
 
-Total 91 CU of the 100 CU cap. Next: the critic (runbook step 6) on the six images in `r1/`, then redraws within the 700 CU card, then Trellis 2.
+Total 143 CU of kr0's 700 CU card (91 r1 + 52 r2). Next: the critic on the four r2 images (with lower leg and pincer-r2 kept from r1), then Trellis 2 on the passing set.
 
 ## Open for kr0
 
