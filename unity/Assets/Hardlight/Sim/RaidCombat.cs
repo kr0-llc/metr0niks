@@ -328,7 +328,7 @@ namespace Hardlight.Sim
             }
             if (found)
             {
-                float max = HlTune.KnockPullDeg * (float)Math.PI / 180, a = Math.Max(-max, Math.Min(max, turn));
+                float max = HlTune.KnockPullDeg * DetMath.Pi / 180, a = Math.Max(-max, Math.Min(max, turn));
                 float c0 = DetMath.Cos(a), s0 = DetMath.Sin(a);
                 float nx = ux * c0 - uz * s0, nz = ux * s0 + uz * c0; ux = nx; uz = nz;
             }

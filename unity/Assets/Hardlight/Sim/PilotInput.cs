@@ -43,9 +43,10 @@ namespace Hardlight.Sim
         public float AimZf => AimZ / 16f;
         public bool Has(byte b) => (Buttons & b) != 0;
         public float Pxf => Px / 16f; public float Pyf => Py / 16f; public float Pzf => Pz / 16f;
-        // A view point (aim, ability target) in 1/16 m. The view's ray can reach far past the map, so the cast clamps the
-        // same way on every CPU (TDD-D36: a bare out-of-range cast gives int.MinValue on x64 and saturates on ARM64).
-        // Math.Round of a float is exact and so is its trip back to float, so every in-range value keeps its old int.
+        // A view point (aim, ability target) in 1/16 m. Inputs are quantised once, on the machine that sends them, and travel
+        // as ints, so the cast never caused a desync; the clamp (DetMath.ToInt, TDD-D36) only keeps a far ray or a NaN from the
+        // view from becoming int.MinValue on x64 and a saturated value on ARM64 in a local replay or test. Math.Round of a
+        // float is exact and so is its trip back to float, so every in-range value keeps its old int.
         static int Q16(float v) => DetMath.ToInt((float)Math.Round(v * 16f));
         public PilotInput WithSlot(int slot, float x, float y, float z) { var o = this; o.Power = (byte)slot; o.Px = Q16(x); o.Py = Q16(y); o.Pz = Q16(z); return o; }
         public PilotInput WithDev(byte flags, byte op, short arg) { var o = this; o.DevFlags = flags; o.DevOp = op; o.DevArg = arg; return o; }
