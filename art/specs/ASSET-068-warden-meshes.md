@@ -10,7 +10,7 @@ size: 1024x1024 part images; GLB parts about 100k tris before local decimation
 format: glb
 tool: scenario
 model: "Gemini 3.1 Flash (part images) then Trellis 2 image-to-3D (model_trellis-2)"
-credit_budget: 700
+credit_budget: 100
 reference_images: [art/characters/warden/canon/turnaround-v1.jpg, art/hardlight/meshes/warden/crops/hull-front.jpg, art/hardlight/meshes/warden/crops/front34.jpg, art/hardlight/meshes/warden/crops/leg-front.jpg, art/hardlight/meshes/warden/crops/leg-rear34.jpg, art/hardlight/meshes/warden/crops/claws.jpg]
 reference_approved_by: kr0
 canon: []
@@ -21,7 +21,7 @@ updated: 2026-11-17
 
 ## Why
 
-Budget: kr0 approved 700 CU (Trellis 2) on a decision card in thread "Build Warden boss, concept to animated mesh", 2026-11-17 13:16Z.
+**Budget:** kr0 approved 700 CU (Trellis 2) on a decision card in thread "Build Warden boss, concept to animated mesh", 2026-11-17 13:16Z; the field above stays at the test's 100 ceiling and `art/spend.md` holds the real rows.
 
 kr0, 2026-11-17: build the Warden boss from concept to in-game mesh with animations; it becomes the Uplink boss. The concept is canon and is not redrawn: `art/characters/warden/canon/turnaround-v1.jpg` (ASSET-010, kept 2026-11-02). This spec covers runbook steps 3 to 6 (`art/hardlight/meshes/MESH-RUNBOOK.md`); meshing (step 7 on) waits for the critic and kr0's 700 CU card.
 
