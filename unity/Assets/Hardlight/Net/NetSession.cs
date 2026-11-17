@@ -56,7 +56,12 @@ namespace Hardlight.Netplay
             res.CreatePlayerObject = false;
             if (req.ClientNetworkId == NetworkManager.ServerClientId) { res.Approved = true; return; }
             var s = req.Payload != null && req.Payload.Length > 0 ? Encoding.UTF8.GetString(req.Payload) : "";
-            if (s != ConnectionPayload()) { res.Approved = false; res.Reason = RefuseReason(s); return; }
+            if (s != ConnectionPayload())
+            {
+                res.Approved = false; res.Reason = RefuseReason(s);
+                if (res.Reason.StartsWith("M|")) Debug.Log($"[Hardlight.Net] refused a pilot: payload {s}, host {ConnectionPayload()} (math tags differ, TDD-D36)");
+                return;
+            }
             res.Approved = nm.ConnectedClientsIds.Count <= MaxPilots;   // one over: a pilot's ghost connection may still be counted; the host's Hello check decides who really is in
             if (!res.Approved) res.Reason = "FULL";
         }

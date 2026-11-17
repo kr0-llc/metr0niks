@@ -337,6 +337,12 @@ namespace Hardlight.Netplay
         {
             string build = r.Str(); int proto = r.I(); string token = r.Str(), name = r.Str();
             if (build != BuildId || proto != HlBuild.Protocol) { Send(peer, new W(MsgKind.Reject).I((int)NetErr.VersionMismatch).Str(BuildId).Done()); return; }
+            string math = r.Str();   // protocol 8 (TDD-D36): the same build must also round float math the same way; the NGO payload checks it first, this is the second check
+            if (math != MathId)
+            {
+                UnityEngine.Debug.Log($"[Hardlight.Net] refused a pilot on build {build}: math tag {math}, host {MathId} (TDD-D36)");
+                Send(peer, new W(MsgKind.Reject).I((int)NetErr.MathMismatch).Str(MathId).Done()); return;
+            }
             int slot = -1;
             for (int i = 1; i < PilotList.Count; i++) if (PilotList[i].Token == token && token != "") slot = i;
             if (slot >= 0 && PilotList[slot].Connected)

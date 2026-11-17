@@ -51,10 +51,10 @@ namespace Hardlight.Tests
                 Host.SetLocal("Host", 1, 5, Loadout.Starter());
             }
 
-            public NetClient Add(string token = "tok1", string build = null, int highest = 5, Loadout lo = null)
+            public NetClient Add(string token = "tok1", string build = null, int highest = 5, Loadout lo = null, string math = null)
             {
                 var ct = Net.Client(Wires[Host]);
-                var c = new NetClient(ct, () => T, token, "Guest " + token, build == null ? Cfg : new NetConfig { Build = build });
+                var c = new NetClient(ct, () => T, token, "Guest " + token, build == null && math == null ? Cfg : new NetConfig { Build = build ?? Cfg.Build, MathTag = math ?? Cfg.MathTag });
                 c.LocalSampler = () =>
                 {
                     var p = PilotInput.Make(0, 1, 100, 1, 100, (byte)(n2++ % 70 < 20 ? PilotInput.Fire : 0));
@@ -211,6 +211,16 @@ namespace Hardlight.Tests
             rig.Run(0.5);
             bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
             Assert.IsTrue(rejected, "a Hello with protocol 2 gets a Reject"); Assert.AreEqual(1, rig.Host.Pilots.Count);
+        }
+
+        [Test]
+        public void Lobby_SameBuildOtherMathIsRejectedAsMath()
+        {
+            var rig = new Rig(new NetConfig { MathTag = "00000000000000aa" }); var c = rig.Add("a", math: "00000000000000bb"); rig.Run(0.5);
+            Assert.AreEqual(NetErr.MathMismatch, c.Rejected); Assert.AreEqual("00000000000000aa", c.RejectedBuild, "the host's tag");
+            Assert.AreEqual(1, rig.Host.Pilots.Count);
+            var ok = new Rig(new NetConfig { MathTag = "00000000000000aa" }); var d = ok.Add("a", math: "00000000000000aa"); ok.Run(0.5);
+            Assert.IsNull(d.Rejected); Assert.AreEqual(2, ok.Host.Pilots.Count);
         }
 
         [Test]
