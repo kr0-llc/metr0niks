@@ -10,7 +10,7 @@ The State's armour foundry: a belt of furnace halls, slag yards and cooling towe
 | --- | --- |
 | Op | 2, unlocked by First Light (op 1); with the Night Bazaar (op 3) it unlocks op 4 |
 | Alert | 2 (enemy counts, health, damage and scrap as the GDD's level 2) |
-| Route | **Convoy → Safehouse → Strike → Safehouse → Uplink raid** (about 40 minutes with the 18 minute Convoy of [GDD-D132](../../decisions/gdd-decisions.md), proposed; the second rest stop is a checkpoint before the boss) |
+| Route | **Convoy → Safehouse → Strike → Safehouse → Uplink raid** (about 40 minutes with the 18 minute Convoy of [GDD-D132](../../decisions/gdd-decisions.md), accepted 2026-11-17; the second rest stop is a checkpoint before the boss) |
 | Signature rule | **Furnace draft** (Strike and uplink raid only; the Convoy runs at normal heat): the heavy weapon charges 15% faster, but heat drains 30% slower. A heat-management district: the buff arrives with the pressure |
 | Hazard props | Slag vats on iron galleries, ladle cranes, chimney stacks, cooling towers; slag pools |
 | New for the player | The first Convoy (a real test), the first Strike, steam and heat as constraints, and a boss that is a team of snipers |
@@ -44,7 +44,7 @@ One district of about 600 × 480 m (the proposed size for every district), built
 
 ### Convoy (op 2, raid 1): "Get the plate out"
 
-A Krew truck has to cross the whole foundry: out of the scrap yard empty, loaded with stolen armour plate at the plate store halfway, and out by barge from the quay. kr0, 2026-11-16: "The convoy mission should be relatively long and interesting like overwatch escort mission. We're expecting like at least 15-20 minutes with different stops etc." This is [GDD-D132](../../decisions/gdd-decisions.md) (Proposed: kr0 asked for the length; the stops, the route and every number are the architect's), which replaces the 450 m, 6 to 8 minute Convoy of [GDD-D129](../../decisions/gdd-decisions.md).
+A Krew truck has to cross the whole foundry: out of the scrap yard empty, loaded with stolen armour plate at the plate store halfway, and out by barge from the quay. kr0, 2026-11-16: "The convoy mission should be relatively long and interesting like overwatch escort mission. We're expecting like at least 15-20 minutes with different stops etc." This is [GDD-D132](../../decisions/gdd-decisions.md) (Accepted 2026-11-17; kr0 asked for the length; the stops, the route and every number are the architect's), which replaces the 450 m, 6 to 8 minute Convoy of [GDD-D129](../../decisions/gdd-decisions.md).
 
 **Kept from D129:** the truck moves at 3 m/s only while a living mech is within 20 m (its lamp is cyan while it moves and amber while held; a ground ring shows the 20 m), never rolls back, has armour (600 x the alert scale), enemies prefer it, and collapses, slag and mechs never hurt it. Ambush drops pause while it is stopped. A mech's death resumes at the last checkpoint. Normal heat rules: the Furnace draft starts in the Strike.
 
@@ -139,7 +139,7 @@ Follows [the art bible](../../art/bible.md) and the ink look; this district's ow
 
 | Raid | Length | What a good player feels |
 | --- | --- | --- |
-| Convoy | 15 to 20 min, about 17:50 for a good team of two on branch A (18:20 on B); a sharp team 15 to 16; a destroyed truck loses the raid; no stretch over about 6 minutes without a rest ([GDD-D132](../../decisions/gdd-decisions.md), proposed; game-feel GF-1 to GF-11 applied) | "Every stop asked something new, we split and rejoined round the truck, and we held the last load until the Elite fell" |
+| Convoy | 15 to 20 min, about 17:50 for a good team of two on branch A (18:20 on B); a sharp team 15 to 16; a destroyed truck loses the raid; no stretch over about 6 minutes without a rest ([GDD-D132](../../decisions/gdd-decisions.md), accepted 2026-11-17; game-feel GF-1 to GF-11 applied) | "Every stop asked something new, we split and rejoined round the truck, and we held the last load until the Elite fell" |
 | Strike | 6 to 8 min | "I planned the order and the quiet ones paid off" |
 | Uplink raid | 8 to 10 min | "The slag made the boss fight move" |
 | Whole op | about 40 min with the two rest stops | Scrap income about 220 to 350 per pilot (the spec's 150 to 250 plus the longer Convoy's kills and its 80 delivery; the economy needs a look once built) |
@@ -160,5 +160,5 @@ Follows [the art bible](../../art/bible.md) and the ink look; this district's ow
 
 - **Heat rule:** "the heavy charges 15% faster, heat drains 30% slower" starts in the Strike and the uplink raid; it needs a sweep once built.
 - **Names:** weigh-gate, furnace gate, rail crossing, quay gate, ladle gantry, smelter yard, cooling towers, control spire are working names; so are the Convoy's plate store, signal box, quay road and Spooky J's cache.
-- **The 15 to 20 minute Convoy** ([GDD-D132](../../decisions/gdd-decisions.md), proposed): kr0's questions are in the [build plan](2026-11-16-foundry-belt-build-plan.md) section 16 (13 to 19). Game-feel plan review: [report](../../feedback/synthetic/game-feel/2026-11-16-convoy-redesign.md), concerns, no block; GF-1 to GF-11 applied in section 4, GF-12 (how close to Overwatch and First Light to stay) is kr0's.
+- **The 15 to 20 minute Convoy** ([GDD-D132](../../decisions/gdd-decisions.md), accepted 2026-11-17): kr0's questions are in the [build plan](2026-11-16-foundry-belt-build-plan.md) section 16 (13 to 19). Game-feel plan review: [report](../../feedback/synthetic/game-feel/2026-11-16-convoy-redesign.md), concerns, no block; GF-1 to GF-11 applied in section 4, GF-12 (how close to Overwatch and First Light to stay) is kr0's.
 - **Sniper team numbers** (three snipers, two thirds health, fire in turn, 8 m apart) are Claude's, taken from the old sniper pair; they need a sweep.
