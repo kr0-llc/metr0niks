@@ -4,11 +4,14 @@
 // Read-only on the data folder except feedback/<id>/report.json, whose status field the Feedback tab sets.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pickMinimap } from './minimaps/view.mjs';
 
 export const STATUSES = ['new', 'triaged', 'planned', 'fixed', 'wontfix'];
 export const LAYERS = ['players', 'enemies', 'pickups', 'kills', 'deaths'];
 export const defaultData = () => process.env.HL_WEB_DATA || path.join(os.homedir(), '.local/share/metr0niks-web');
 const here = path.dirname(fileURLToPath(import.meta.url));
+export const MINIMAP_DIR = path.join(here, 'minimaps');     // <kind>-L<level>-S<seed>.json, written by unity/Assets/Hardlight/Web/Editor/MinimapExport.cs
+export const minimapNames = (dir = MINIMAP_DIR) => listDir(dir).filter(f => /^[a-z]+-L\d+-S-?\d+\.json$/.test(f)).sort();
 const idOk = s => /^[A-Za-z0-9][A-Za-z0-9.-]*$/.test(s) && s.length <= 80;
 
 // ---- reading the data folder (tolerant: a bad line or file is skipped) ----
@@ -66,14 +69,17 @@ export function usageSummary(events) {
 export function heatLayer(raids, layer, opts = {}) {
   if (!LAYERS.includes(layer)) throw new Error('unknown layer');
   const cell = opts.cell || 4; let w = 0, d = 0, n = 0;
-  const bins = new Map(), points = [];
+  const bins = new Map(), points = [], paths = [];
   const add = (x, z, v) => { if (!Number.isFinite(x) || !Number.isFinite(z)) return; const c = Math.floor(x / cell), r = Math.floor(z / cell); if (c < 0 || r < 0) return; const k = r * 100000 + c; bins.set(k, (bins.get(k) || 0) + v); };
   const wanted = { pickups: ['crate', 'pod', 'scrap'], kills: ['kill'], deaths: ['down', 'lost'] }[layer];
   for (const r of raids) {
     if (!r || typeof r !== 'object') continue;
     n++; if (r.district) { w = Math.max(w, +r.district.w || 0); d = Math.max(d, +r.district.d || 0); }
     if (layer === 'players') {
-      for (const t of r.tracks || []) for (let i = 0; i + 2 < t.length; i += 3) { const x = t[i + 1] / 10, z = t[i + 2] / 10; add(x, z, 1); }
+      for (const t of r.tracks || []) {
+        for (let i = 0; i + 2 < t.length; i += 3) { const x = t[i + 1] / 10, z = t[i + 2] / 10; add(x, z, 1); }
+        if (raids.length <= 3 && t.length >= 6) { const p = []; for (let i = 0; i + 2 < t.length; i += 3) p.push([t[i + 1] / 10, t[i + 2] / 10]); paths.push(p); }   // the mechs' own routes, when few raids are on screen
+      }
     } else if (layer === 'enemies') {
       const gc = (r.district && +r.district.cell) || cell;   // the stored grid's own cell size
       for (const g of r.grid || []) { const x = (g[0] + 0.5) * gc, z = (g[1] + 0.5) * gc; add(x, z, g[2]); }
@@ -83,7 +89,7 @@ export function heatLayer(raids, layer, opts = {}) {
   }
   const cells = []; let max = 0, total = 0;
   for (const [k, v] of bins) { const r = Math.floor(k / 100000), c = k % 100000; cells.push([c, r, Math.round(v * 100) / 100]); max = Math.max(max, v); total += v; }
-  return { layer, w, d, cell, raids: n, max, total: Math.round(total * 100) / 100, cells, points };
+  return { layer, w, d, cell, raids: n, max, total: Math.round(total * 100) / 100, cells, points, paths };
 }
 
 // ---- feedback status: the only write ----
@@ -115,7 +121,7 @@ export function create(data) {
       if (req.method !== 'GET') return send(res, 405, { error: 'method' });
       if (p === '/' || p === '/index.html') return send(res, 200, fs.readFileSync(path.join(here, 'dashboard.html')), 'text/html; charset=utf-8');
       if (p === '/api/usage') return send(res, 200, usageSummary(readEvents(data)));
-      if (p === '/api/raids') return send(res, 200, readRaids(data).map(r => ({ id: r.id, build: r.build, surface: r.surface, level: r.level, kind: r.kind, outcome: r.outcome, seconds: r.seconds, mechs: (r.tracks || []).length, received: r.received })));
+      if (p === '/api/raids') return send(res, 200, readRaids(data).map(r => ({ id: r.id, build: r.build, surface: r.surface, level: r.level, kind: r.kind, districtSeed: r.districtSeed, outcome: r.outcome, seconds: r.seconds, mechs: (r.tracks || []).length, received: r.received })));
       if (p === '/api/meta') { const rs = readRaids(data); return send(res, 200, { builds: [...new Set(rs.map(r => r.build))].sort(), levels: [...new Set(rs.map(r => r.level))].sort((a, b) => a - b), layers: LAYERS, statuses: STATUSES }); }
       if (p === '/api/heat') {
         const q = url.searchParams, layer = q.get('layer') || 'players';
@@ -124,8 +130,12 @@ export function create(data) {
         if (q.get('build') && q.get('build') !== 'all') rs = rs.filter(r => r.build === q.get('build'));
         if (q.get('level') && q.get('level') !== 'all') rs = rs.filter(r => String(r.level) === q.get('level'));
         if (q.get('raid')) rs = rs.filter(r => r.id === q.get('raid'));
-        return send(res, 200, heatLayer(rs, layer));
+        const out = heatLayer(rs, layer), pick = pickMinimap(rs, minimapNames());
+        return send(res, 200, { ...out, map: pick.file, mapNote: pick.note });
       }
+      const mm = /^\/api\/minimap\/([a-z]+-L\d+-S-?\d+\.json)$/.exec(p);
+      if (mm) { const f = path.join(MINIMAP_DIR, mm[1]); if (!minimapNames().includes(mm[1])) return send(res, 404, { error: 'not found' }); return send(res, 200, fs.readFileSync(f)); }
+      if (p === '/minimaps/view.mjs') return send(res, 200, fs.readFileSync(path.join(MINIMAP_DIR, 'view.mjs')), 'text/javascript; charset=utf-8');
       if (p === '/api/feedback') return send(res, 200, readFeedback(data));
       const s = /^\/api\/feedback\/([^/]+)\/shot\.png$/.exec(p);
       if (s) { const id = decodeURIComponent(s[1]); const root = path.resolve(data, 'feedback'), f = path.resolve(root, idOk(id) ? id : '..', 'shot.png'); if (!f.startsWith(root + path.sep) || !fs.existsSync(f)) return send(res, 404, { error: 'not found' }); return send(res, 200, fs.readFileSync(f), 'image/png'); }

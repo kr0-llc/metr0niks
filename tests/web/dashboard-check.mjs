@@ -1,6 +1,8 @@
 // tools/web/dashboard.mjs and feedback-pull.mjs: aggregation, heat binning, local-only bind, status writes, pull once.
 import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import assert from 'node:assert/strict'; import { execFileSync } from 'node:child_process';
 import { create, listen, usageSummary, heatLayer, setStatus, HOST } from '../../tools/web/dashboard.mjs';
+import { fitView, toCanvas, toWorld, cellRect, pickMinimap, decodeMap, cellColour } from '../../tools/web/minimaps/view.mjs';
+import { minimapNames, MINIMAP_DIR } from '../../tools/web/dashboard.mjs';
 import { pull } from '../../tools/web/feedback-pull.mjs';
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hldash-')); const data = path.join(tmp, 'data');
@@ -41,6 +43,38 @@ h = heatLayer([raid], 'deaths'); ok(h.total === 1, 'deaths'); h = heatLayer([rai
 h = heatLayer([raid, raid], 'kills'); ok(h.raids === 2 && h.total === 4, 'two raids add');
 assert.throws(() => heatLayer([raid], 'nope')); n++;
 
+// minimap: the world-to-canvas transform (z is north, drawn up), file selection, and the committed files
+{
+  const v = fitView(480, 336, 960, 680); ok(v.s === 2 && v.width === 960 && v.height === 672, 'fit scale');
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  let p = toCanvas(0, 0, v); ok(near(p[0], 0) && near(p[1], 672), 'origin (south-west) is the bottom-left corner');
+  p = toCanvas(480, 336, v); ok(near(p[0], 960) && near(p[1], 0), 'far corner (north-east) is the top-right');
+  p = toCanvas(0, 336, v); ok(near(p[0], 0) && near(p[1], 0), 'north-west is top-left');
+  p = toCanvas(9, 278, v); ok(p[1] < toCanvas(9, 20, v)[1], 'higher z draws higher on the canvas (north up)');
+  const back = toWorld(...toCanvas(123.5, 77.25, v), v); ok(near(back[0], 123.5) && near(back[1], 77.25), 'round trip');
+  const q = cellRect(0, 0, 4, v); ok(near(q.x, 0) && near(q.y, 672 - 8) && near(q.w, 8), 'row 0 cell sits on the south edge');
+  const names = ['uplink-L1-S4.json', 'uplink-L2-S4.json', 'strike-L2-S4.json'];
+  ok(pickMinimap([{ kind: 'uplink', level: 2, districtSeed: 4 }], names).file === 'uplink-L2-S4.json', 'exact file');
+  ok(pickMinimap([{ kind: 'uplink', level: 5, districtSeed: 4 }], names).file === 'uplink-L1-S4.json', 'an uplink level without a file takes the seed\'s map (the Undercity ignores the level)');
+  ok(pickMinimap([{ level: 1 }], names).file === 'uplink-L1-S4.json', 'kind and seed default to uplink and 4');
+  let pk = pickMinimap([{ kind: 'strike', level: 3, districtSeed: 4 }], names); ok(pk.file === null && /strike-L3-S4/.test(pk.note), 'a Foundry level without a file falls back to the plain frame, with a note');
+  pk = pickMinimap([{ kind: 'uplink', level: 1, districtSeed: 9 }], names); ok(pk.file === null && pk.note, 'unknown seed falls back');
+  pk = pickMinimap([{ kind: 'uplink', level: 1, districtSeed: 4 }, { kind: 'uplink', level: 3, districtSeed: 4 }], names); ok(pk.file === 'uplink-L1-S4.json', 'mixed uplink levels share the one map');
+  pk = pickMinimap([{ kind: 'uplink', level: 1, districtSeed: 4 }, { kind: 'strike', level: 2, districtSeed: 4 }], names); ok(pk.file === null && /pick one/.test(pk.note), 'mixed kinds: no map, a note');
+  ok(pickMinimap([], names).file === null, 'no raids, no map');
+  const files = minimapNames(); ok(files.includes('uplink-L1-S4.json'), 'the default district map is committed');
+  for (let l = 1; l <= 5; l++) ok(files.includes(`uplink-L${l}-S4.json`), 'default level ' + l);
+  for (const f of files) {
+    const txt = fs.readFileSync(path.join(MINIMAP_DIR, f)); ok(txt.length < 300 * 1024, f + ' under 300 KB');
+    const m = JSON.parse(txt.toString('utf8')); const dm = decodeMap(m);
+    ok(m.w > 0 && m.d > 0 && m.h.length === Math.ceil(m.d / m.cell) && m.h.every(r => r.length === Math.ceil(m.w / m.cell)) && m.g.length === m.h.length && m.t.length === m.h.length, f + ' raster matches its size');
+    ok(Array.isArray(m.route) && m.route.length >= 2 && m.spawn && m.extract, f + ' route, spawn, extract');
+    let tall = 0; for (let z = 0; z < dm.cd; z++) for (let x = 0; x < dm.cw; x++) if (dm.h(x, z) > 0) tall++; ok(tall > dm.cw * dm.cd * 0.1 && tall < dm.cw * dm.cd * 0.95, f + ' has both buildings and open street');
+    ok(m.spawn[0] >= 0 && m.spawn[0] <= m.w && m.spawn[1] >= 0 && m.spawn[1] <= m.d, f + ' spawn inside the map');
+  }
+  ok(cellColour(0, 1, [], 0).join() === '20,20,28' && cellColour(30, 1, [], 4)[0] > 100 && cellColour(20, 1, [], 25)[0] < 80, 'street dark, building light, plaza floor mid');
+}
+
 // the server: loopback only, API shapes, status writes
 await assert.rejects(listen(create(data), 0, '0.0.0.0'), /local only/); n++;
 await assert.rejects(listen(create(data), 0, '::'), /local only/); n++;
@@ -49,6 +83,10 @@ const base = 'http://127.0.0.1:' + srv.address().port; const j = async p => (awa
 ok((await fetch(base + '/')).status === 200, 'page'); ok((await j('/api/usage')).sessions === 2, 'usage api');
 ok((await j('/api/raids')).length === 1 && (await j('/api/heat?layer=kills&build=b1&level=1')).total === 2 && (await j('/api/heat?layer=kills&level=9')).raids === 0, 'raids and heat api');
 ok((await fetch(base + '/api/heat?layer=x')).status === 400, 'bad layer');
+{ const hh = await j('/api/heat?layer=players&level=1'); ok(hh.map === 'uplink-L1-S4.json' && hh.paths.length === 1, 'heat api names its minimap and carries the mech routes');
+  const mj = await fetch(base + '/api/minimap/uplink-L1-S4.json'); ok(mj.status === 200 && JSON.parse(await mj.text()).w === 480, 'minimap api');
+  ok((await fetch(base + '/api/minimap/..%2Fdashboard.mjs')).status === 404 && (await fetch(base + '/api/minimap/nope-L1-S4.json')).status === 404, 'minimap api serves only the minimap files');
+  ok((await fetch(base + '/minimaps/view.mjs')).headers.get('content-type').startsWith('text/javascript'), 'view module served'); }
 const fb = await j('/api/feedback'); ok(fb.length === 1 && fb[0].hasShot && fb[0].status === 'new', 'feedback api');
 ok((await fetch(base + '/api/feedback/fb1/shot.png')).headers.get('content-type') === 'image/png', 'shot');
 ok((await fetch(base + '/api/feedback/..%2F..%2Fx/shot.png')).status === 404, 'no shot outside');
