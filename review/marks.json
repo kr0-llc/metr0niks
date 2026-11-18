@@ -3155,6 +3155,42 @@
       "rev": "007165a0",
       "at": "2026-11-18T03:26:29.013Z",
       "done": false
+    },
+    "art-asset-069": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261118083005-674",
+      "rev": "ce7576e7",
+      "at": "2026-11-18T08:29:27.063Z",
+      "done": false
+    },
+    "dec-gdd-d115": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261118083005-674",
+      "rev": "3d23567c",
+      "at": "2026-11-18T08:27:37.717Z",
+      "done": false
+    },
+    "dec-tdd-d42": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261118083005-674",
+      "rev": "0916bb8f",
+      "at": "2026-11-18T06:52:24.013Z",
+      "done": false
+    },
+    "q-detmath-cross-runtime": {
+      "mark": "Leave it until a cross-platform build test",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261118083005-674",
+      "rev": "efa603d4",
+      "at": "2026-11-18T08:28:30.785Z",
+      "done": false
     }
   }
 }
