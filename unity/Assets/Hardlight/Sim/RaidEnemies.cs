@@ -158,7 +158,7 @@ namespace Hardlight.Sim
 
         void droneAI(Enemy b, float dt)
         {
-            var p = nearestPlayer(b.X, b.Z);
+            var p = huntTarget(b);
             float gx = b.X, gz = b.Z, want = 0;
             float floor = FloorAt(b.X, b.Z, 1f, b.Y);
             float alt = Math.Max(floor + 4f, (p != null ? p.Y : floor) + HlTune.DroneHover);
@@ -244,7 +244,7 @@ namespace Hardlight.Sim
 
         void loaderAI(Enemy b, float dt)
         {
-            var p = nearestPlayer(b.X, b.Z);
+            var p = huntTarget(b);
             b.Cd -= dt;
             float dmgMul = b.DmgMul;
             if (b.State == EState.Tell)
@@ -335,6 +335,7 @@ namespace Hardlight.Sim
                         float dx = o.X - q.X, dz = o.Z - q.Z, dy = o.Y - (q.Y + Move.ChestY);
                         if (dx * dx + dz * dz < Move.OrbHitR * Move.OrbHitR && Math.Abs(dy) < Move.OrbHitHalfH) { hitMech(q, o.Dmg, 0, o.X, o.Y, o.Z); dead = true; break; }   // a drone orb or a ricochet bolt (GDD-D105): mechs only
                     }
+                if (!dead && Truck != null && orbHitsTruck(o)) dead = true;
                 if (dead) Orbs.RemoveAt(i); else Orbs[i] = o;
             }
         }

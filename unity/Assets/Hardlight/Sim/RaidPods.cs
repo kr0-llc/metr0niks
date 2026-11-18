@@ -9,6 +9,7 @@ namespace Hardlight.Sim
         public int Id; public PodType Type;
         public float X, Y, Z, Drop, T;                    // T: time to landing (the 3 s marker), then 0
         public bool Landed;
+        public float TruckShare;                          // Convoy: a pod laid for the truck also repairs this share of its armour (hashed only when set)
     }
 
     // Drop pods (sim.js randomPod / updatePods, M2 plan): one a wave plus a second at 40% (always from level 3), landing
@@ -115,6 +116,7 @@ namespace Hardlight.Sim
                 Emit(HlEv.Repaired, q.Idx, 0, q.X, q.Y, q.Z, got);
             }
             else { q.Overclock = Rules.OverclockTime; Emit(HlEv.Overclock, q.Idx, 0, q.X, q.Y, q.Z, Rules.OverclockTime); }
+            if (o.TruckShare > 0 && Truck != null) repairTruck(o.TruckShare);
             PodsTakenByMechs++; Stats.At(q.Idx, Wave).PodsTaken++;
             Emit(HlEv.PodTaken, o.Id, (int)o.Type, o.X, o.Y, o.Z, q.Idx);
         }
@@ -156,7 +158,7 @@ namespace Hardlight.Sim
         void HashPods(ref StateHasher h)
         {
             h.U((ulong)podIds); h.U((ulong)podAt.Count); foreach (var a in podAt) h.F(a);
-            foreach (var o in Pods) { h.U((ulong)o.Id); h.U((ulong)o.Type); h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.T); h.B(o.Landed); }
+            foreach (var o in Pods) { h.U((ulong)o.Id); h.U((ulong)o.Type); h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.T); h.B(o.Landed); if (o.TruckShare > 0) h.F(o.TruckShare); }
         }
 
         // ---- the contract (sim.js contractTick / contractDone; garage rework 3a): progress counts only work credited to a mech,

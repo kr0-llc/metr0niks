@@ -217,6 +217,7 @@ namespace Hardlight.Sim
             District.OnBlocks = (by, n) => { if (by < Mechs.Count) Stats.At(by, Wave).Blocks += n; };
             District.OnFall = c => { if (c.Kind == ChunkKind.Span && c.LastBy >= 0) Stats.At(c.LastBy, Wave).Spans++; };
             RefreshFlow();
+            if (Spec.Kind == RaidKind.Convoy) initConvoy();   // the truck, the route, the depot (RaidConvoy)
         }
 
         // One fixed tick. inputs[i] drives Mechs[i]; missing entries are an idle pilot.
@@ -386,6 +387,7 @@ namespace Hardlight.Sim
 
         void hitMech(Mech q, float dmg, int how, float x, float y, float z)
         {
+            if (q == TruckMech) { hitTruck(dmg, -1, x, y, z); return; }   // the Convoy truck as a hunt target
             if (q.Dead || dmg <= 0 || Dev.God) return;
             q.UnhitT = 0;
             if (q.Braced) dmg *= HlTune.BraceDamage;
@@ -699,6 +701,7 @@ namespace Hardlight.Sim
         {
             if (State != RaidState.Playing) return;
             foreach (var q in Mechs) if (!q.Dead) return;
+            if (Spec.Kind == RaidKind.Convoy && convoyResume()) return;   // a crew wipe resumes at the last checkpoint
             State = RaidState.Lost; Banked = 0;
             Emit(HlEv.RaidLost, Wave);
         }
@@ -884,6 +887,7 @@ namespace Hardlight.Sim
             District.NavDirty.Clear();
             goals.Clear();
             foreach (var q in Mechs) if (!q.Dead) goals.Add(Nav.NodeAt(q.X, q.Y, q.Z));
+            if (Truck != null) convoyGoals(goals);
             Nav.Flow(Flow, goals);
             bool bs = false;
             foreach (var e in Enemies) if (e.Alive && e.Kind == EnemyKind.Boss) { bs = true; break; }
@@ -979,6 +983,7 @@ namespace Hardlight.Sim
             HashPods(ref h);
             HashExtract(ref h);
             HashGarrisons(ref h);
+            HashConvoy(ref h);
             h.U((ulong)Queue.Count); foreach (var k in Queue) h.U(k);
             foreach (var p in Mechs)
             {
