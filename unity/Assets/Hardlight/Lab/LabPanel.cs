@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using Hardlight.Runtime;
+using Hardlight.Runtime.Diag;
 using Hardlight.Sim;
 using Metr0niks.Core;
 using UnityEngine;
@@ -21,6 +22,9 @@ namespace Hardlight.Lab
         public LabMode Mode = LabMode.Arena;
         public LabPossess Possess { get; private set; }
         public bool SidebarOpen, CombatOn = true;
+        public bool Modal;                              // the feedback form is up (LabFeedback): the mouse is free and the mech holds still, like the sidebar
+        public LabFeedback Feedback { get; private set; }
+        bool Ui => SidebarOpen || Modal;
 
         HlRunner runner;
         bool uiWas, pendingApply, godSet, onlyChanged; int devFrames, pushedRev;
@@ -42,6 +46,8 @@ namespace Hardlight.Lab
             Debug.Assert(runner != null, "LabPanel needs an HlRunner in the scene", this);
             Possess = GetComponent<LabPossess>(); if (Possess == null) Possess = gameObject.AddComponent<LabPossess>();
             Possess.Panel = this;
+            Feedback = GetComponent<LabFeedback>(); if (Feedback == null) Feedback = gameObject.AddComponent<LabFeedback>();
+            Feedback.Panel = this;
             RefreshPresets();
             Apply();                                   // the scene opens in the arena: no waves, god on, combat running
             status = "Arena ready · F3 opens the panel";
@@ -77,15 +83,15 @@ namespace Hardlight.Lab
             if (pendingApply) { pendingApply = false; Apply(); }
             var raid = runner.Raid;
             if (Session.Rev != pushedRev) { pushedRev = Session.Rev; Session.PushLive(raid); }   // a Live slider moved: the fight keeps going with the new number
-            if (SidebarOpen != uiWas)
+            if (Ui != uiWas)
             {
-                uiWas = SidebarOpen; runner.InputMuted = SidebarOpen;
-                if (!SidebarOpen) runner.ScriptedInput = null;
-                bool free = SidebarOpen || raid.State != RaidState.Playing;               // after an end the runner had freed the cursor: keep it free
+                uiWas = Ui; runner.InputMuted = Ui;
+                if (!Ui) runner.ScriptedInput = null;
+                bool free = Ui || raid.State != RaidState.Playing;               // after an end the runner had freed the cursor: keep it free
                 Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free;
             }
             if (Possess != null && Possess.Status != possessSeen) { possessSeen = Possess.Status; if (possessSeen.Length > 0) status = possessSeen; }
-            if (SidebarOpen && (Possess == null || !Possess.Active)) { var m = raid.Mechs[0]; runner.ScriptedInput = PilotInput.Make(0, 0, m.AimX, m.AimY, m.AimZ, 0); }   // the mech holds still and keeps its aim
+            if (Ui && (Possess == null || !Possess.Active)) { var m = raid.Mechs[0]; runner.ScriptedInput = PilotInput.Make(0, 0, m.AimX, m.AimY, m.AimZ, 0); }   // the mech holds still and keeps its aim
             if (!Session.Arena) raid.WavesOn = Session.WavesOn;
             // God and Freeze on change only, so the dev console's god and freeze toggles stick. DevHost puts the console session's switches on every
             // new raid at its first frame, so for a few frames after a rebuild the Lab's own win.
@@ -101,7 +107,7 @@ namespace Hardlight.Lab
             if (!LabRunnerLink.Rebuild(runner, Session)) { status = "Rebuild failed: the runner has no settable Raid (see the Console)"; ours = runner.Raid; return; }
             runner.Paused = false;
             runner.Raid.Dev.Freeze = !CombatOn; runner.Raid.Dev.God = godSet = Session.God; devFrames = 3;
-            appliedKey = Key(); pushedRev = Session.Rev; ours = runner.Raid; Spawner.ResetCount(); uiWas = !SidebarOpen;
+            appliedKey = Key(); pushedRev = Session.Rev; ours = runner.Raid; Spawner.ResetCount(); uiWas = !Ui;
             status = (Session.Arena ? "Arena" : "Undercity level " + Session.Level) + " built · rules " + Session.RulesHash().Substring(0, 8);
         }
 
@@ -122,11 +128,11 @@ namespace Hardlight.Lab
         // ---- IMGUI
         void OnGUI()
         {
-            if (runner == null || runner.Raid == null) return;
+            if (runner == null || runner.Raid == null || BugReportPanel.Capturing) return;   // the feedback screenshot is taken with the Lab's panel hidden
             LabUi.Begin(out float w, out float h);
             DrawTop(w);
             DrawStrip(w, h);
-            if (!SidebarOpen) return;
+            if (!SidebarOpen || Modal) return;
             DrawSidebar(new Rect(8, 8, 340, h - 8 - 36 - 8));
             if (Mode == LabMode.Tuning) DrawSliders(new Rect(w - 428, 8, 420, h - 8 - 36 - 8));
         }

@@ -20,6 +20,8 @@ namespace Hardlight.Runtime.Diag
         /// True for the frame the screenshot is taken: the Settings screen draws nothing.
         public static bool Capturing { get; private set; }
         public static BugReportPanel Instance { get; private set; }
+        /// A host with no HlGame (the Hardlight Lab) draws this form itself: F2 leaves it open, and the screenshot is kept for its box. LabJson adds the host's context to the post.
+        public static bool OwnForm; public static Func<string> LabJson;
 
         public bool Open { get; private set; }
         public int FormId { get; private set; }   // counts the forms opened: the Settings page fills each one once
@@ -94,7 +96,7 @@ namespace Hardlight.Runtime.Diag
             ClearTex();
             if (HlWeb.Enabled && tex != null) tex = Fit(tex);
             try { shot = tex != null ? tex.EncodeToPNG() : null; } catch (Exception) { shot = null; }
-            if (HlWeb.Enabled) shotTex = tex; else if (tex != null) Destroy(tex);
+            if (HlWeb.Enabled || OwnForm) shotTex = tex; else if (tex != null) Destroy(tex);
             description = ""; Status = null; Box = default; Open = true; FormId++;
         }
 
@@ -143,7 +145,7 @@ namespace Hardlight.Runtime.Diag
             fromHotkey = true;
             yield return Grab();
             var run = HlRunner.Instance; var game = run != null ? run.Game : null;
-            if (game == null) { fromHotkey = false; Cancel(); yield break; }
+            if (game == null) { fromHotkey = false; if (!OwnForm) Cancel(); yield break; }
             pausedByUs = false;
             if (game.Phase == Phase.Raid && !game.IsPaused && !game.RaidEnded) { game.SetPaused(true); pausedByUs = true; }   // SetPaused asks the room only for a standing pilot (EX-6)
             HlCursor.Free(); Cursor.visible = true;
@@ -183,7 +185,7 @@ namespace Hardlight.Runtime.Diag
         void SaveWeb()
         {
             if (sending) return;
-            string json = FeedbackPost.Build(Hardlight.Netplay.HlBuild.Id, HlWeb.Uid, description, Box, BugReport.SystemText(), Context(), HlWeb.Base64(shot));
+            string json = FeedbackPost.Build(Hardlight.Netplay.HlBuild.Id, HlWeb.Uid, description, Box, BugReport.SystemText(), Context(), HlWeb.Base64(shot), LabJson?.Invoke());
             sendId = HlWeb.PostFeedback(json);
             if (sendId <= 0) { Status = "Not sent (text kept)"; return; }
             sending = true; Status = "Sending...";

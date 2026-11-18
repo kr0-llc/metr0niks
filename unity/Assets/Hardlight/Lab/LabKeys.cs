@@ -40,6 +40,7 @@ namespace Hardlight.Lab
             if (s.Playing) l.Add("F5 " + (s.CombatOn ? "stop combat (shots in flight still land)" : "start combat"));
             if (s.Playing && s.Mode == LabMode.Arena && s.HasLast) l.Add("F6 spawn " + (string.IsNullOrEmpty(s.Pick) ? "again" : s.Pick) + " at aim");
             if (s.Playing) l.Add("F7 clear enemies");
+            l.Add("F2 feedback");
             if (s.Sidebar) { l.Add("mouse: click the panel (the mech holds still)"); if (!s.Playing) l.Add("R restart"); return l; }
             if (!s.Playing) { l.Add("R restart"); return l; }
             if (s.Puppet != null) { l.AddRange(s.Puppet); return l; }   // possessing: only the puppet's controls
