@@ -38,7 +38,7 @@ namespace Hardlight.Netplay
 
         public NetHost(INetTransport t, Func<double> clock, NetConfig cfg = null) : base(t, clock, cfg)
         {
-            pause = new NetPause(Cfg.PauseCountdown, Cfg.PauseBudget, Cfg.PauseWindow, Cfg.PauseMax);
+            pause = new NetPause(Cfg.PauseCountdown, Cfg.PauseBudget, Cfg.PauseWindow, Cfg.PauseMax, Cfg.PauseAllowance);
             var me = new PilotInfo { Slot = 0, Name = "Pilot 1", Connected = true, Token = "host", Summary = "Starter" };
             AddSlot(me);
             LocalSlot = 0; Phase = NetPhase.Lobby; LastRecv = Clock();
@@ -165,7 +165,7 @@ namespace Hardlight.Netplay
                 Send(peer, w.Done());
             }
             live.Add(peer);
-            if (pause.Frozen) Send(peer, PauseNow(Clock(), false));   // a rejoin or resync while paused lands on tick N and sits on the pause
+            if (pause.Frozen) Send(peer, PauseNow(Clock(), 0));   // a rejoin or resync while paused lands on tick N and sits on the pause
         }
 
         PilotInput PendingFor(int slot, int tick)
@@ -274,13 +274,13 @@ namespace Hardlight.Netplay
                     if (due - closed > 8) { raidStart += (due - closed - 8) / (double)FixedClock.Hz; due = closed + 8; }
                     while (closed < due) CloseFrame();
                 }
-                for (int s = 1; s < PilotList.Count; s++) if (!PilotList[s].Connected && PilotList[s].Token != "" && now - leftAt[s] > Cfg.RejoinWindow) PilotList[s].Token = "";   // the slot's 60 s are up
+                if (!pause.Frozen) for (int s = 1; s < PilotList.Count; s++) if (!PilotList[s].Connected && PilotList[s].Token != "" && now - leftAt[s] > Cfg.RejoinWindow) PilotList[s].Token = "";   // the slot's 60 s are up (frozen while paused, EX-1)
             }
             if (now - lastPing > 1.0)
             {
                 lastPing = now;
                 foreach (var kv in slotOf) if (PilotList[kv.Value].Connected) Send(kv.Key, new W(MsgKind.Ping).U((ulong)(now * 1000)).I(PilotList[kv.Value].PingMs).Done());
-                if (Phase == NetPhase.Raid && pause.Frozen) { var pm = PauseNow(now, false); foreach (var peer in live) Send(peer, pm); }   // the state again each second (the countdown stays true)
+                if (Phase == NetPhase.Raid && pause.Frozen) { var pm = PauseNow(now, 0); foreach (var peer in live) Send(peer, pm); }   // the state again each second (the countdown stays true)
             }
             if (Phase == NetPhase.Raid && !pause.Frozen && now - lastDelayCheck > 2.0)
             {
@@ -302,8 +302,10 @@ namespace Hardlight.Netplay
             var res = pause.Request(slot, on, now);
             if (res == PauseResult.Refused)
             {
-                if (pause.LastRefusal != PauseRefusal.Budget) return;
-                if (slot == 0) Say(NetErr.PauseLimit); else if (peer >= 0) Send(peer, PauseNow(now, true));
+                var why = pause.LastRefusal;
+                if (why != PauseRefusal.Budget && why != PauseRefusal.Allowance) return;
+                byte code = why == PauseRefusal.Allowance ? RefusedTime : RefusedBudget;
+                if (slot == 0) Say(code == RefusedTime ? NetErr.PauseTimeUsed : NetErr.PauseLimit); else if (peer >= 0) Send(peer, PauseNow(now, code));
                 return;
             }
             if (res != PauseResult.Unchanged) PauseChanged(now);
@@ -313,12 +315,24 @@ namespace Hardlight.Netplay
         {
             bool wasFrozen = PauseState != PauseState.Running;
             PauseState = pause.State; PausedBy = pause.By; PausedAtTick = closed; ResumeAtLocal = pause.ResumeAt;
-            if (!pause.Frozen && wasFrozen) { raidStart = now - closed / (double)FixedClock.Hz; LastFrameAt = now; }   // no burst of frames on resume
-            var m = PauseNow(now, false);
+            if (pause.Frozen && !wasFrozen) frozenSince = now;
+            if (!pause.Frozen && wasFrozen)
+            {
+                raidStart = now - closed / (double)FixedClock.Hz; LastFrameAt = now;   // no burst of frames on resume
+                for (int s = 0; s < leftAt.Count; s++) leftAt[s] = RejoinClock(leftAt[s], frozenSince, now);   // EX-1: the rejoin window does not run while paused
+            }
+            var m = PauseNow(now, 0);
             foreach (var peer in live) Send(peer, m);
         }
 
-        byte[] PauseNow(double now, bool refused) => PauseMessage(pause.State, pause.By, closed, (int)Math.Round(pause.ResumeIn(now) * 1000), refused);
+        double frozenSince;
+        public const byte RefusedBudget = 1, RefusedTime = 2;   // the Pause message's trailing byte to a refused guest
+
+        byte[] PauseNow(double now, byte refused) => PauseMessage(pause.State, pause.By, closed, (int)Math.Round(pause.ResumeIn(now) * 1000), refused);
+
+        /// When a dropped pilot's 60 s rejoin window counts from after a pause frozen from `since` to `now`: a pilot who left before the
+        /// pause gets the paused span back; one who left during it counts from the resume (exploit EX-1).
+        public static double RejoinClock(double leftAt, double since, double now) => leftAt < since ? leftAt + (now - since) : now;
 
         void BroadcastLobby(double now)
         {

@@ -18,6 +18,7 @@ namespace Hardlight.Netplay
         public int HashEvery = 60;
         public double PauseCountdown = NetPause.PauseCountdown, PauseWindow = NetPause.PauseWindow, PauseMax = NetPause.PauseMax;   // GDD-D139: the co-op pause
         public int PauseBudget = NetPause.PauseBudget;
+        public double PauseAllowance = NetPause.PauseAllowance;   // paused seconds per pilot per raid (EX-2, kr0's starting value)
         public string Build;                      // tests: a pretend build id; null = HlBuild.Id
         public string MathTag;                    // tests: a pretend DetMath fingerprint tag; null = HlBuild.MathTag (TDD-D36)
     }
@@ -88,9 +89,9 @@ namespace Hardlight.Netplay
         protected void ClearPause() { PauseState = PauseState.Running; PausedBy = NetPause.NoSlot; PausedAtTick = 0; ResumeAtLocal = 0; }
 
         /// Host to all (protocol 16): the room's pause state, who paused, the closed tick it stands on, the countdown left in ms, and
-        /// whether this copy answers the receiver's own refused request (1) or not (0).
-        public static byte[] PauseMessage(PauseState st, int by, int tick, int countdownMs, bool refused) =>
-            new W(MsgKind.Pause).B((byte)st).B((byte)Math.Max(0, Math.Min(NetPause.NoSlot, by))).I(tick).I(countdownMs).B((byte)(refused ? 1 : 0)).Done();
+        /// whether this copy answers the receiver's own refused request: 0 no, 1 the 3-per-60 s budget, 2 the paused seconds are used up.
+        public static byte[] PauseMessage(PauseState st, int by, int tick, int countdownMs, byte refused) =>
+            new W(MsgKind.Pause).B((byte)st).B((byte)Math.Max(0, Math.Min(NetPause.NoSlot, by))).I(tick).I(countdownMs).B(refused).Done();
         /// Guest to host: pause (1) or resume (0).
         public static byte[] PauseAsk(bool on) => new W(MsgKind.Pause).B((byte)(on ? 1 : 0)).Done();
         public event Action<NetErr, string> Note;

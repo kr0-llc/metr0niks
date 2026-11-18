@@ -881,7 +881,7 @@ namespace Hardlight.Tests
         [Test]
         public void Messages_ThePauseMessageRoundTrips()
         {
-            var r = new R(NetPeer.PauseMessage(PauseState.Resuming, 1, 1234, 2500, true));
+            var r = new R(NetPeer.PauseMessage(PauseState.Resuming, 1, 1234, 2500, 1));
             Assert.AreEqual(MsgKind.Pause, r.Kind);
             Assert.AreEqual((byte)PauseState.Resuming, r.B()); Assert.AreEqual(1, r.B()); Assert.AreEqual(1234, r.I()); Assert.AreEqual(2500, r.I()); Assert.AreEqual(1, r.B());
             Assert.IsFalse(r.More);
@@ -1010,6 +1010,40 @@ namespace Hardlight.Tests
             rig.Wires[c].Send(0, NetPeer.PauseAsk(true)); rig.Run(0.5);
             Assert.AreEqual(PauseState.Running, rig.Host.PauseState); Assert.AreEqual(NetPhase.Lobby, rig.Host.Phase);
             rig.Host.RequestPause(true); Assert.AreEqual(PauseState.Running, rig.Host.PauseState);
+        }
+
+        [Test]
+        public void RejoinClock_TheWindowDoesNotRunWhilePaused()
+        {
+            Assert.AreEqual(150, NetHost.RejoinClock(100, 120, 170), 1e-9, "left before the pause: the paused 50 s are given back");
+            Assert.AreEqual(170, NetHost.RejoinClock(130, 120, 170), 1e-9, "left during the pause: the window starts at the resume");
+        }
+
+        [Test]
+        public void Pause_ADroppedPilotKeepsTheirSlotThroughALongPause()
+        {
+            var rig = new Rig(); var c = rig.Add("tok-w"); rig.StartRaid(); rig.Run(2);
+            rig.Net.Drop(rig.Wires[c]); rig.Run(10);
+            rig.Host.RequestPause(true); rig.Run(70);   // 80 s since the drop, 70 of them paused
+            rig.Host.RequestPause(false); rig.Run(4);
+            Assert.AreEqual("tok-w", rig.Host.Pilots[1].Token, "the 60 s window does not run while the room is paused");
+            rig.Cl.Remove(c); rig.Raids.Remove(c);
+            var back = rig.Add("tok-w"); rig.Run(3);
+            Assert.IsTrue(back.Welcomed); Assert.IsNull(back.Rejected);
+        }
+
+        [Test]
+        public void Pause_PastThePausedSecondsAllowance_TheGuestIsRefusedAndTold()
+        {
+            var rig = new Rig(new NetConfig { PauseAllowance = 5 }); var c = rig.Add(); rig.StartRaid(); rig.Run(1);
+            c.RequestPause(true); rig.Run(7);
+            Assert.AreNotEqual(PauseState.Paused, rig.Host.PauseState, "past the allowance the pause counts down by itself");
+            rig.Run(4); Assert.AreEqual(PauseState.Running, rig.Host.PauseState);
+            c.RequestPause(true); rig.Run(1);
+            Assert.AreEqual(PauseState.Running, rig.Host.PauseState, "the raid keeps running");
+            Assert.IsTrue(c.Log.Contains(NetErr.PauseTimeUsed + ":"), "the guest hears why");
+            rig.Host.RequestPause(true); rig.Run(0.5);
+            Assert.AreEqual(PauseState.Paused, rig.Host.PauseState, "the host has their own allowance");
         }
 
         [Test]

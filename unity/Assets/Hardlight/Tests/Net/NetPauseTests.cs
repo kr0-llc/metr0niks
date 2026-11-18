@@ -108,7 +108,7 @@ namespace Hardlight.Tests
         [Test]
         public void Max_APauseEndsByItselfAfterThreeHundredSeconds_ThroughTheCountdown()
         {
-            var p = Live(); p.Request(0, true, 100);
+            var p = new NetPause(allowance: 1000); p.Begin(); p.Request(0, true, 100);   // past the 120 s allowance: the cap alone
             Assert.IsFalse(p.Tick(399.9)); Assert.AreEqual(PauseState.Paused, p.State);
             Assert.IsTrue(p.Tick(400)); Assert.AreEqual(PauseState.Resuming, p.State);
             Assert.IsTrue(p.Tick(403)); Assert.AreEqual(PauseState.Running, p.State);
@@ -143,6 +143,33 @@ namespace Hardlight.Tests
         {
             var p = Live();
             Assert.AreEqual(PauseResult.Refused, p.Request(-1, true, 0)); Assert.AreEqual(PauseRefusal.BadSlot, p.LastRefusal);
+        }
+    
+        [Test]
+        public void Allowance_PastItsSecondsAPilotIsRefused()
+        {
+            var p = new NetPause(allowance: 120); p.Begin();
+            p.Request(1, true, 0); p.Request(1, false, 100); p.Tick(103);   // 103 s used (the countdown counts)
+            Assert.AreEqual(103, p.Used(1, 103), 1e-9);
+            Assert.AreEqual(PauseResult.Paused, p.Request(1, true, 200)); p.Tick(217);
+            Assert.AreEqual(PauseState.Resuming, p.State, "at 120 s the pause counts down by itself");
+            p.Tick(221);
+            Assert.AreEqual(PauseResult.Refused, p.Request(1, true, 300)); Assert.AreEqual(PauseRefusal.Allowance, p.LastRefusal);
+            Assert.AreEqual(PauseResult.Paused, p.Request(0, true, 300), "the partner keeps their own seconds");
+        }
+
+        [Test]
+        public void Allowance_ThePauserIsChargedEvenWhenThePartnerResumes()
+        {
+            var p = Live(); p.Request(1, true, 0); p.Request(0, false, 10); p.Tick(13);
+            Assert.AreEqual(13, p.Used(1, 13), 1e-9); Assert.AreEqual(0, p.Used(0, 13), 1e-9);
+        }
+
+        [Test]
+        public void Allowance_ANewRaidGivesItBack()
+        {
+            var p = Live(); p.Request(1, true, 0); p.Tick(50); p.Begin();
+            Assert.AreEqual(0, p.Used(1, 60), 1e-9);
         }
     }
 }

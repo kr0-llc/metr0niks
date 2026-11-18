@@ -129,8 +129,8 @@ namespace Hardlight.Netplay
                 case MsgKind.Pause:
                     {
                         if (Phase != NetPhase.Raid) break;
-                        var st = (PauseState)r.B(); int by = r.B(), tick = r.I(), ms = r.I(); bool refused = r.More && r.B() != 0;
-                        if (refused) Say(NetErr.PauseLimit);
+                        var st = (PauseState)r.B(); int by = r.B(), tick = r.I(), ms = r.I(); int refused = r.More ? r.B() : 0;
+                        if (refused == 1) Say(NetErr.PauseLimit); else if (refused == 2) Say(NetErr.PauseTimeUsed);
                         if (st != PauseState) LastFrameAt = now;     // a change is news: no RECONNECTING flash on resume
                         PauseState = st > PauseState.Resuming ? PauseState.Running : st; PausedBy = by; PausedAtTick = tick; ResumeAtLocal = now + ms / 1000.0;
                         break;   // frames queued up to the tick still step: the host closed them before it paused

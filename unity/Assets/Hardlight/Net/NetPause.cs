@@ -5,7 +5,7 @@ namespace Hardlight.Netplay
 {
     public enum PauseState : byte { Running = 0, Paused = 1, Resuming = 2 }
     public enum PauseResult { Unchanged, Paused, Resuming, Refused }
-    public enum PauseRefusal { None, NotInRaid, Budget, BadSlot }
+    public enum PauseRefusal { None, NotInRaid, Budget, BadSlot, Allowance }
 
     // The co-op pause (GDD-D139) as a plain state machine on the host's clock, like NetFlow: no engine, no sim. The host owns it and
     // stops closing frames while it is not Running, so every machine stands on the same closed tick and nothing about the raid moves.
@@ -15,12 +15,13 @@ namespace Hardlight.Netplay
     public sealed class NetPause
     {
         public const double PauseCountdown = 3.0, PauseWindow = 60.0, PauseMax = 300.0;   // the defaults (NetConfig carries the live values)
+        public const double PauseAllowance = 120.0;   // kr0, 2026-11-18 (GDD-D139 starting value): paused seconds per pilot per raid
         public const int PauseBudget = 3;
         public const int NoSlot = 255;
-        public readonly double Countdown, Window, Max; public readonly int Budget;
+        public readonly double Countdown, Window, Max, Allowance; public readonly int Budget;
 
-        public NetPause(double countdown = PauseCountdown, int budget = PauseBudget, double window = PauseWindow, double max = PauseMax)
-        { Countdown = countdown; Budget = budget; Window = window; Max = max; }
+        public NetPause(double countdown = PauseCountdown, int budget = PauseBudget, double window = PauseWindow, double max = PauseMax, double allowance = PauseAllowance)
+        { Countdown = countdown; Budget = budget; Window = window; Max = max; Allowance = allowance; }
 
         public PauseState State { get; private set; }
         public int By { get; private set; } = NoSlot;          // the slot that paused (NoSlot while Running)
@@ -30,6 +31,18 @@ namespace Hardlight.Netplay
         public PauseRefusal LastRefusal { get; private set; }
 
         readonly Dictionary<int, List<double>> starts = new Dictionary<int, List<double>>();
+        readonly Dictionary<int, double> used = new Dictionary<int, double>();   // paused seconds each pilot has spent this raid (as the pauser, countdown included)
+        double accountedTo;
+
+        /// Paused seconds the slot has used this raid (exploit EX-2), counted up to `now`.
+        public double Used(int slot, double now) { Accrue(now); return used.TryGetValue(slot, out var u) ? u : 0; }
+
+        // the time since the last call goes to whoever holds the pause (the pauser keeps it through the countdown)
+        void Accrue(double now)
+        {
+            if (Frozen && By != NoSlot && now > accountedTo) used[By] = (used.TryGetValue(By, out var u) ? u : 0) + (now - accountedTo);
+            accountedTo = Math.Max(accountedTo, now);
+        }
 
         public bool Frozen => State != PauseState.Running;
         public double ResumeIn(double now) => State == PauseState.Resuming ? Math.Max(0, ResumeAt - now) : 0;
@@ -37,7 +50,7 @@ namespace Hardlight.Netplay
         /// A raid starts (or ends): back to Running with every pilot's budget full.
         public void Begin() { Reset(); Live = true; }
         public void End() { Reset(); Live = false; }
-        void Reset() { State = PauseState.Running; By = NoSlot; Since = 0; ResumeAt = 0; starts.Clear(); LastRefusal = PauseRefusal.None; }
+        void Reset() { State = PauseState.Running; By = NoSlot; Since = 0; ResumeAt = 0; starts.Clear(); used.Clear(); accountedTo = 0; LastRefusal = PauseRefusal.None; }
 
         /// How many pauses the slot may still start at `now` (the rolling window).
         public int BudgetLeft(int slot, double now)
@@ -53,10 +66,12 @@ namespace Hardlight.Netplay
         {
             LastRefusal = PauseRefusal.None;
             if (!Live) return Refuse(PauseRefusal.NotInRaid);
+            Accrue(now);
             if (slot < 0 || slot >= NoSlot) return Refuse(PauseRefusal.BadSlot);
             if (on)
             {
                 if (State == PauseState.Paused) return PauseResult.Unchanged;
+                if (Used(slot, now) >= Allowance) return Refuse(PauseRefusal.Allowance);
                 if (BudgetLeft(slot, now) <= 0) return Refuse(PauseRefusal.Budget);
                 if (!starts.TryGetValue(slot, out var l)) starts[slot] = l = new List<double>();
                 l.Add(now);
@@ -75,14 +90,17 @@ namespace Hardlight.Netplay
         /// The pilot in `slot` left or dropped: their pause counts down (the partner fights on).
         public bool PilotLeft(int slot, double now)
         {
+            Accrue(now);
             if (State != PauseState.Paused || By != slot) return false;
             StartCountdown(now); return true;
         }
 
-        /// Time passes: a pause past PauseMax starts the countdown; a countdown that ran out runs the room. True when the state changed.
+        /// Time passes: a pause past PauseMax, or a pauser past their Allowance, starts the countdown; a countdown that ran out runs the room.
+        /// True when the state changed.
         public bool Tick(double now)
         {
-            if (State == PauseState.Paused && now - Since >= Max) { StartCountdown(now); return true; }
+            Accrue(now);
+            if (State == PauseState.Paused && (now - Since >= Max || (used.TryGetValue(By, out var u) && u >= Allowance))) { StartCountdown(now); return true; }
             if (State == PauseState.Resuming && now >= ResumeAt) { State = PauseState.Running; By = NoSlot; ResumeAt = 0; return true; }
             return false;
         }
