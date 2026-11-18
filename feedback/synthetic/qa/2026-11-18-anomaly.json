@@ -1,0 +1,143 @@
+{
+  "persona": "anomaly",
+  "request_id": "2026-11-18-anomaly",
+  "date": "2026-11-18",
+  "runs_read": [
+    "unity/Assets/Hardlight/Sim/RaidPropaganda.cs",
+    "unity/Assets/Hardlight/Sim/RaidBoss.cs",
+    "unity/Assets/Hardlight/Sim/RaidConvoy.cs",
+    "unity/Assets/Hardlight/Sim/RaidConvoyStops.cs",
+    "unity/Assets/Hardlight/Runtime/Dressing/PropagandaTargets.cs",
+    "unity/Assets/Hardlight/Runtime/OpFlow.cs",
+    "unity/Assets/Hardlight/Sim/CampaignExtensions.cs",
+    "unity/Assets/Core/Campaign/CampaignCode.cs"
+  ],
+  "other_inputs_read": [
+    "design/prototypes/hardlight.md",
+    "unity/Assets/Hardlight/Net/HlBuild.cs",
+    "unity/Assets/Hardlight/Net/NetMsg.cs",
+    "unity/Assets/Hardlight/Sim/RaidSpec.cs",
+    "unity/Assets/Hardlight/Sim/HlEvents.cs",
+    "unity/Assets/Hardlight/Runtime/Dressing/LookProfile.cs",
+    "unity/Assets/Hardlight/Runtime/Dressing/Billboards.Mesh.cs",
+    "unity/Assets/Core/Campaign/Ops.cs"
+  ],
+  "verdict": { "fun": 3, "clarity": 3, "overall": "concerns", "basis": "numbers" },
+  "summary": "Audit of the four merged branches by reading code, no play (fun and clarity are 3 by default). Dread leap, quake ring and PropagandaDown stay deterministic and protocol is 12 everywhere. Bugs: the op path never banks the board tally, a stale board-list cache and unverified cross-arch quantisation can desync co-op, and Convoy cannot be started in the game.",
+  "bugs": [
+    {
+      "id": "QA-1", "severity": "medium",
+      "title": "Op raids never bank the propaganda tally: First Light's 'Torn, all time' stays 0",
+      "repro": ["feedback/synthetic/qa/repro/2026-11-18-QA-1.json", "New sandbox save, First Light, seed 4, god on: tear 3 boards, extract.", "Report shows the Dao row (3 boards) but 'Torn, all time: 0'; `code` after Continue has Torn 0."],
+      "expected": "Records.Torn grows by the boards this pilot tore, on every extract (climb and op, down pilot too per GDD-D136).",
+      "actual": "OpFlow.Result builds the RaidResult without Propaganda, so Campaign.BankExtract adds 0.",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/OpFlow.cs", "line": 187, "quote": "Scrap = m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, BestCombo = bestCombo, CrateItem = m.CrateItem," },
+        { "path": "unity/Assets/Core/Campaign/Campaign.cs", "line": 235, "quote": "r.Torn = (int)Math.Min(SaveRecords.MaxTorn, Math.Max(0L, (long)r.Torn + Math.Max(0, res.Propaganda)));" },
+        { "path": "unity/Assets/Hardlight/Sim/CampaignExtensions.cs", "line": 24, "quote": "int torn = raid.Stats.Total(Math.Min(idx, raid.Stats.Players.Length - 1)).Propaganda;" }
+      ],
+      "routes_to": "implementer", "oracle": "sequence", "repro_scenario": "feedback/synthetic/qa/repro/2026-11-18-QA-1.json"
+    },
+    {
+      "id": "QA-2", "severity": "medium",
+      "title": "Board-list cache keyed by seed and chunk count only: a stale list can differ between co-op machines",
+      "repro": ["Solo raid at seed S, then a co-op raid at the same seed S with another level or district seed whose chunk count is equal; host reuses the cached list, the guest (fresh) builds a new one.", "Compare `log state` at tick 1 (scenario 2026-11-18-coop-propaganda-hash)."],
+      "expected": "The list depends only on the district and seed.",
+      "actual": "For(d, seed) returns the cached list when the seed and Chunks.Count match, whatever the level, profile or district seed.",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Dressing/PropagandaTargets.cs", "line": 23, "quote": "if (cached != null && cachedSeed == seed && cachedChunks == d.Chunks.Count) return new List<PropTarget>(cached);" }
+      ],
+      "routes_to": "implementer", "oracle": "desync"
+    },
+    {
+      "id": "QA-3", "severity": "medium",
+      "title": "Board boxes are quantised from Unity float math (not DetMath): unverified across Windows x64 and Mac ARM64",
+      "repro": ["Two machines of different CPU architecture, co-op, same seed.", "Compare `log state` at tick 1: propFnv is hashed from the first tick (HashPropaganda)."],
+      "expected": "Both machines build identical integer boxes (TDD-D36 rule: same sim inputs).",
+      "actual": "Mathf.FloorToInt(b.Lo.x * 10f) of positions the placement computes in float; a value at a decimetre boundary may land one step apart.",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Dressing/PropagandaTargets.cs", "line": 58, "quote": "Lx = Mathf.FloorToInt(b.Lo.x * 10f), Ly = Mathf.FloorToInt(b.Lo.y * 10f), Lz = Mathf.FloorToInt(b.Lo.z * 10f)," }
+      ],
+      "routes_to": "implementer", "oracle": "desync"
+    },
+    {
+      "id": "QA-4", "severity": "low",
+      "title": "Convoy cannot be started in the game: `op 2` is refused (Strike unbuilt) and no runtime path builds RaidSpec.Convoy",
+      "repro": ["Dev console: `op 2` (sandbox save).", "Expect 'not built yet (Strike)'; HlRunner.Restart has no spec argument, so no scenario or setup line reaches a Convoy raid."],
+      "expected": "The Convoy slice 4 is playable for the release pass, or the plan says it is not.",
+      "actual": "Only EditMode, dotnet and PlayMode tests (ConvoyBot, ConvoyNearPlayTests) build a Convoy raid.",
+      "evidence": [
+        { "path": "unity/Assets/Core/Campaign/Ops.cs", "line": 92, "quote": "static readonly bool[] Built = { true /*Uplink*/, false /*Strike*/, true /*Convoy: slice 4," },
+        { "path": "unity/Assets/Hardlight/Runtime/HlRunner.cs", "line": 224, "quote": "Raid = new Raid(Seed, 1, true, HlTune.Seed, null, loadout != null ? new[] { loadout } : null, level, plan, Rules," }
+      ],
+      "routes_to": "kr0", "oracle": "sequence"
+    },
+    {
+      "id": "QA-5", "severity": "low",
+      "title": "`look celband nan` and `celline nan` store NaN: the cel shader and outline width go NaN",
+      "repro": ["feedback/synthetic/qa/plans/2026-11-18-look-cel-nan.json", "Console: `look celband nan`; float.TryParse accepts NaN and both clamps compare false."],
+      "expected": "A non-finite value is refused with an error line.",
+      "actual": "CelBand = NaN; HlLook.CelGlobal and ActorLinePx pass NaN on (Mathf.Clamp keeps NaN).",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Dressing/LookProfile.cs", "line": 143, "quote": "case \"celband\": CelBand = v < 0.05f ? 0.05f : v > 0.95f ? 0.95f : v; break;" }
+      ],
+      "routes_to": "implementer", "oracle": "nan"
+    },
+    {
+      "id": "QA-6", "severity": "low",
+      "title": "Convoy gate stops wait on every guard with no timeout (the dock has LockBreak, the gates do not)",
+      "repro": ["Not reachable in the build yet (QA-4). In a PlayMode Convoy: leave one gate guard unreachable (stuck pocket) and hold the console."],
+      "expected": "A stuck guard cannot hold the raid for ever.",
+      "actual": "gate() returns each tick while garrisonAlive(CurStop); the truck holds at StopWhy 5 and the raid never progresses.",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoyStops.cs", "line": 223, "quote": "if (garrisonAlive(CurStop)) { StopWhy = 5; return; }" }
+      ],
+      "routes_to": "architect", "oracle": "softlock"
+    },
+    {
+      "id": "QA-7", "severity": "low",
+      "title": "A Setup with kind Convoy on the Undercity profile builds a Convoy raid with no truck: it never ends",
+      "repro": ["Hostile or mismatched Setup bytes: kind 2, profile 0 (RaidSpec.FromWire accepts it).", "initConvoy returns early, Truck stays null, updateConvoy returns every tick."],
+      "expected": "FromWire refuses a Convoy off the Foundry.",
+      "actual": "Kind and profile are range-checked separately only.",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/RaidSpec.cs", "line": 40, "quote": "if (kind > (byte)RaidKind.Convoy || profile < (byte)ProfileId.Undercity || profile > (byte)ProfileId.FoundryBelt" },
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoy.cs", "line": 54, "quote": "if (m == null || Spec.Profile != ProfileId.FoundryBelt) return;   // a Convoy needs the Foundry's route" }
+      ],
+      "routes_to": "implementer", "oracle": "softlock"
+    },
+    {
+      "id": "QA-8", "severity": "low",
+      "title": "A mid-raid `look` flip re-places boards with other switches than the sim list: the wrong board vanishes",
+      "repro": ["Tear a board, then `look old` (Billboards re-placed with SignRule and Kinds off).", "Torn indices are Place indices of the old list; tornBoards is kept for the same district."],
+      "expected": "The board that fell stays gone and no other leaves.",
+      "actual": "tornBoards.Contains(i) now names another board; a target may stand with no board drawn.",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Dressing/Billboards.Mesh.cs", "line": 54, "quote": "if (!ReferenceEquals(tornFor, d)) { tornBoards.Clear(); tornFor = d; }" }
+      ],
+      "routes_to": "implementer", "oracle": "sequence"
+    }
+  ],
+  "ux_confusions": [],
+  "best_moment": {
+    "what": "The dread kit adds no Rng draw and no System trig: the leap, quake ring and wrecks are plain float arithmetic and DetMath, hashed only when Dread, so co-op stays in step.",
+    "evidence": [ { "path": "unity/Assets/Hardlight/Sim/Raid.cs", "line": 1019, "quote": "if (e.Dread) { h.U(0xD7EAD); h.F(e.QuakeCd); h.F(e.LeapCd); h.B(e.Quaking); h.U((ulong)e.Volley); }" } ]
+  },
+  "worst_moment": {
+    "what": "The shipped path for the board tally (First Light is an op) loses it: OpFlow.Result never sets Propaganda.",
+    "evidence": [ { "path": "unity/Assets/Hardlight/Runtime/OpFlow.cs", "line": 187, "quote": "Scrap = m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, BestCombo = bestCombo, CrateItem = m.CrateItem," } ]
+  },
+  "top_fixes": [
+    { "fix": "Set RaidResult.Propaganda = raid.Stats.Total(idx).Propaganda in OpFlow.Result and add an OpFlow test that the tally banks.", "why": "First Light, the whole shipped campaign, banks 0 boards today.", "routes_to": "implementer", "refs": ["QA-1"] },
+    { "fix": "Key the PropagandaTargets cache on the district (reference or level, profile, district seed, chunk count) and send or compare PropagandaTargets.Hash at the co-op start.", "why": "A stale or architecture-dependent board list is a tick-1 desync that no hash check names.", "routes_to": "implementer", "refs": ["QA-2", "QA-3"] },
+    { "fix": "Decide whether the release shows Convoy: if yes, wire a RaidSpec into HlRunner.Restart and a dev `setup convoy`; if no, say on BOARD that only tests reach it.", "why": "The break pass cannot play it as the plan stands.", "routes_to": "kr0", "refs": ["QA-4"] }
+  ],
+  "not_checked": [
+    "No Editor play: Juggernaut leap, quake ring and wrecks only read, scenarios written (feedback/synthetic/qa/plans/).",
+    "Billboards.Place against HlDressing items: whether every drawn State board is a target (view parity).",
+    "Frame cost of propRay with the real board count (scan of all targets per ray).",
+    "Convoy truck, stops, checkpoints and resume: read for exceptions, not played (QA-4).",
+    "Warden under the dread code (e.W guards read, not played).",
+    "Golden hash pins after the merge (npm test and Unity EditMode not run in this step)."
+  ]
+}

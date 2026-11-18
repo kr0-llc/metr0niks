@@ -1,0 +1,9 @@
+{
+  "name": "2026-11-18-propaganda-cap-collapse",
+  "note": "Break-it, propaganda on a collapse: level 3 demolition at Mk 3, god, infinite ammo, wave 2. Bring whole buildings down with heavy hits and Wrecking blows so many boards fall in one tick (every board credited to the chunk's LastBy, pay stops at 20 a pilot, the tally counts them all). Watch rscrap (nan oracle: scrap out of range), the PropagandaDown count against the report, and the frame time of one tick that tears 30 boards.",
+  "level": 3, "wave": 2, "loadout": "demolition", "mk": 3,
+  "flags": { "god": true, "infinite": ["ammo", "heat"] },
+  "spawns": ["walker elite 6 ahead 25"],
+  "camera": "far",
+  "check": true
+}

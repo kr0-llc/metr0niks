@@ -1,0 +1,7 @@
+{
+  "name": "2026-11-18-mk3-empty-wallet-boss",
+  "note": "Break-it: `mk 3` on an empty wallet (bank 0, raid scrap 0), then the dread Juggernaut at level 5 with no god: die to it twice. The Mk tier must not take scrap, the revive price must not go below 0, the report after death must show no Dao row and no negative bank.",
+  "level": 5, "wave": 1, "scrap": 0, "rscrap": 0, "mk": 3, "netmk": 3,
+  "spawns": ["boss ahead 40"],
+  "check": true
+}

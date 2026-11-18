@@ -1,0 +1,8 @@
+{
+  "name": "2026-11-18-coop-downed-at-extract",
+  "note": "Break-it, a downed pilot at the extract (co-op host, no god): wave 4 cleared so the terminal lights; elite walkers 12 m ahead of the host kill the host's mech while the guest holds E at the terminal and extracts with wave 5's boss down. The host banks 0 scrap and 0 crate item but keeps the board tally (GDD-D136); both machines' reports and `code` after the raid must agree with that. Repeat with the guest down and the host extracting.",
+  "level": 1, "wave": 4,
+  "spawns": ["walker elite 6 ahead 12"],
+  "script": [ { "t": 1, "cmd": "clear queue" }, { "t": 5, "cmd": "check" }, { "t": 30, "cmd": "log state" } ],
+  "check": true
+}

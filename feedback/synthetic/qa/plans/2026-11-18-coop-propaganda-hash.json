@@ -1,0 +1,8 @@
+{
+  "name": "2026-11-18-coop-propaganda-hash",
+  "note": "Break-it, co-op desync of the board list (host applies this in the lobby; the guest first types `look old` and `look boards off`, then both start the raid): both machines tear the same boards the same tick, so `log state` hashes must match at the same tick. Compare at 10 s, 30 s and after a board falls with its chunk. The guest's local look must change nothing in the sim (PropagandaTargets forces SignRule and Kinds on).",
+  "level": 1, "wave": 1, "seed": "4",
+  "flags": { "god": true, "infinite": ["ammo"] },
+  "script": [ { "t": 10, "cmd": "log state" }, { "t": 30, "cmd": "log state" }, { "t": 60, "cmd": "log state" } ],
+  "check": true
+}
