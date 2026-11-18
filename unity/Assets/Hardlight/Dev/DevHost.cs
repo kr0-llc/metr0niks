@@ -18,6 +18,10 @@ namespace Hardlight.Dev
         Vector2 scroll;
         readonly List<string> lines = new List<string> { "Hardlight dev console. help lists the commands; backquote closes it. The raid is held while this is open (in co-op your mech stands still instead)." };
         int histPos = -1;
+        // Tab completion (DevConsole.Complete.cs): the list under the line, cached per input; repeated Tab cycles through it
+        List<DevConsole.Suggestion> sugg = new List<DevConsole.Suggestion>(); string suggFor, usage;
+        List<DevConsole.Suggestion> cycleList; string cycleBase, cycleShown; int cycleIdx; bool moveEnd;
+        GUIStyle hint;
         HlRunner hooked; Raid lastRaid;
         GUIStyle label, field, title, box;
         Texture2D paperTex, fieldTex;
@@ -103,17 +107,12 @@ namespace Hardlight.Dev
             title = new GUIStyle(label) { fontSize = 15, fontStyle = FontStyle.Bold };
             field = new GUIStyle(GUI.skin.textField) { font = font, fontSize = 15, normal = { background = fieldTex, textColor = Dark }, focused = { background = fieldTex, textColor = Dark }, hover = { background = fieldTex, textColor = Dark } };
             box = new GUIStyle(GUI.skin.box) { normal = { background = paperTex } };
+            hint = new GUIStyle(label) { fontSize = 13, wordWrap = false, clipping = TextClipping.Clip };
         }
 
-        /// Verifier pass 3 (P3-1): Linux has neither Consolas nor Courier New, so the console drew no text. The first monospace font the OS has,
-        /// else Unity's built-in LegacyRuntime font.
-        public static readonly string[] Monos = { "Consolas", "Courier New", "DejaVu Sans Mono", "Liberation Mono", "Ubuntu Mono", "Noto Sans Mono", "Menlo" };
-        public static Font ConsoleFont()
-        {
-            var have = new HashSet<string>(Font.GetOSInstalledFontNames());
-            foreach (var n in Monos) if (have.Contains(n)) return Font.CreateDynamicFontFromOSFont(n, 14);
-            return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        }
+        /// Verifier pass 3 (P3-1) drew no text on Linux with Consolas; then (2026-11-18) Unity 6.6's IMGUI text path refused OS fonts made by
+        /// CreateDynamicFontFromOSFont ("Unable to load font face", the console's text came out washed out). Unity's built-in font always loads.
+        public static Font ConsoleFont() => Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
         void OnGUI()
         {
@@ -125,9 +124,11 @@ namespace Hardlight.Dev
                 if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) { Submit(); e.Use(); return; }
                 if (e.keyCode == KeyCode.UpArrow) { History(1); e.Use(); return; }
                 if (e.keyCode == KeyCode.DownArrow) { History(-1); e.Use(); return; }
-                if (e.keyCode == KeyCode.Tab) { Complete(); e.Use(); return; }
+                if (e.keyCode == KeyCode.Tab) { Complete(e.shift); e.Use(); return; }
+                if (e.character == '\t') { e.Use(); return; }                                       // the Tab character never types
             }
             Styles();
+            GUI.color = GUI.contentColor = GUI.backgroundColor = Color.white;   // another OnGUI may leave a tint or fade behind; the console draws at full ink
             float s = Mathf.Max(1f, Screen.height / 900f);
             GUI.matrix = Matrix4x4.Scale(Vector3.one * s);
             float w = Screen.width / s, h = Screen.height / s, ph = h * 0.42f;
@@ -140,13 +141,82 @@ namespace Hardlight.Dev
             scroll = GUILayout.BeginScrollView(scroll, GUILayout.ExpandHeight(true));
             foreach (var l in lines) GUILayout.Label(l, label);
             GUILayout.EndScrollView();
+            Suggestions(w - 28);
             GUILayout.BeginHorizontal();
-            GUILayout.Label("&gt;", title, GUILayout.Width(18));
+            GUILayout.Label(">", title, GUILayout.Width(18));
             GUI.SetNextControlName("hlconsole");
             input = GUILayout.TextField(input, 300, field);
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
             if (focusNext) { GUI.FocusControl("hlconsole"); focusNext = false; }
+            if (moveEnd && e.type == EventType.Repaint)
+            {
+                var te = (TextEditor)GUIUtility.GetStateObject(typeof(TextEditor), GUIUtility.keyboardControl);
+                if (te != null) { te.text = input; te.MoveTextEnd(); }
+                moveEnd = false;
+            }
+        }
+
+        // ---- completion
+
+        const string Dim = "#8a8798", Ink = "#2c2a3e", Hot = "#ff4f9a";
+
+        // The suggestion rows above the input: while the name is typed, one row per command (name, args, help); then the command's usage
+        // and its argument values on one line, the cycled one in pink. A command this machine would refuse in co-op is grey.
+        void Suggestions(float width)
+        {
+            if (input != suggFor)
+            {
+                suggFor = input; var c = HlDev.Console;
+                sugg = input.Trim().Length == 0 ? new List<DevConsole.Suggestion>() : c.Suggest(input);
+                usage = c.Usage(input);
+                if (input != cycleShown) cycleList = null;
+            }
+            if (usage != null) GUILayout.Label("<color=" + Dim + ">" + Esc(usage) + "</color>", hint, GUILayout.Width(width));
+            var shown = cycleList ?? sugg;
+            if (shown.Count == 0) return;
+            if (usage == null)
+            {
+                int rows = Mathf.Min(6, shown.Count);
+                int from = cycleList != null ? Mathf.Clamp(cycleIdx - rows + 1, 0, shown.Count - rows) : 0;
+                for (int i = from; i < from + rows; i++)
+                {
+                    var s = shown[i]; bool on = cycleList != null && i == cycleIdx;
+                    string col = on ? Hot : s.Blocked ? Dim : Ink;
+                    GUILayout.Label("<color=" + col + "><b>" + s.Text + "</b></color>  <color=" + Dim + ">" + Esc(s.Hint ?? "") + (s.Blocked ? " (off here)" : "") + "</color>", hint, GUILayout.Width(width));
+                }
+                if (shown.Count > rows) GUILayout.Label("<color=" + Dim + ">... " + (shown.Count - rows) + " more (Tab cycles)</color>", hint, GUILayout.Width(width));
+            }
+            else
+            {
+                var sb = new System.Text.StringBuilder();
+                for (int i = 0; i < shown.Count; i++)
+                {
+                    bool on = cycleList != null && i == cycleIdx;
+                    sb.Append("<color=").Append(on ? Hot : shown[i].Blocked ? Dim : Ink).Append(">").Append(on ? "<b>" : "").Append(Esc(shown[i].Text)).Append(on ? "</b>" : "").Append("</color>   ");
+                }
+                GUILayout.Label(sb.ToString(), label, GUILayout.Width(width));
+            }
+        }
+
+        // Tab: complete the word or extend it to the common prefix; when that adds nothing, cycle through the matches (Shift+Tab goes back).
+        void Complete(bool back)
+        {
+            var c = HlDev.Console;
+            if (cycleList != null && input == cycleShown)
+            {
+                cycleIdx = (cycleIdx + (back ? cycleList.Count - 1 : 1)) % cycleList.Count;
+                input = cycleShown = DevConsole.Replace(cycleBase, cycleList[cycleIdx].Text); moveEnd = true; return;
+            }
+            cycleList = null;
+            var next = c.Complete(input);
+            if (next != input) { input = next; moveEnd = true; return; }
+            var s = c.Suggest(input);
+            if (s.Count > 1)
+            {
+                cycleBase = input; cycleList = s; cycleIdx = back ? s.Count - 1 : 0;
+                input = cycleShown = DevConsole.Replace(input, s[cycleIdx].Text); moveEnd = true;
+            }
         }
 
         void Submit()
@@ -155,7 +225,7 @@ namespace Hardlight.Dev
             if (text.Length == 0) return;
             var c = HlDev.Console;
             if (c.History.Count == 0 || c.History[c.History.Count - 1] != text) c.History.Add(text);
-            lines.Add("<color=#ff4f9a>&gt;</color> " + Esc(text));
+            lines.Add("<color=" + Hot + ">\u203A</color> <color=" + Ink + ">" + Esc(text) + "</color>");
             string res = c.Run(text);
             Debug.Log("HLDEV " + text + " -> " + res);
             foreach (var l in res.Split('\n')) lines.Add(Esc(l));
@@ -163,21 +233,13 @@ namespace Hardlight.Dev
             scroll.y = float.MaxValue;
         }
 
-        static string Esc(string s) => s.Replace("<", "&lt;");
+        static string Esc(string s) => s.Replace("<", "\u2039");   // IMGUI rich text has no entities: a ‹ can never open a tag
 
         void History(int dir)
         {
             var h = HlDev.Console.History; if (h.Count == 0) return;
             histPos = Mathf.Clamp(histPos + dir, -1, h.Count - 1);
-            input = histPos < 0 ? "" : h[h.Count - 1 - histPos];
-        }
-
-        void Complete()
-        {
-            var word = input.Trim().ToLowerInvariant(); if (word.Length == 0 || word.Contains(" ")) return;
-            string hit = null; int n = 0;
-            foreach (var name in HlDev.Console.CommandNames()) if (name.StartsWith(word)) { hit = name; n++; }
-            if (n == 1) input = hit + " ";
+            input = histPos < 0 ? "" : h[h.Count - 1 - histPos]; moveEnd = true;
         }
     }
 }
