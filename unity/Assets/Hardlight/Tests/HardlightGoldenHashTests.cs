@@ -36,14 +36,14 @@ namespace Hardlight.Tests
         // (no ring, no posts), so every district grid and its hash move. The 30 s runs never reach the terminal.
         // All three re-recorded 2026-11-17 in the Editor (-batchmode, Mono), cause: TDD-D36 DetMath replaces System.Math trig. No rule changed.
         // Level1Solo equals the .NET value; Level3Pair and the Elite run differ from .NET (14494675069587176805, 2980571773084814213), so another runtime-dependent float path remains.
-        // All three re-recorded 2026-11-18 in the Editor (-batchmode, Mono), cause: GDD-D138 monsters harder (drone fire 1.7 s and orbs 12 m/s, opening grace 4 s, walker 1.6 x SpeedK and cooldown 1.1, waves 1-2 fuller, Elite x1.4). Checked: with the pre-D138 Sim files every pin passed, so only D138 moved them.
-        public const ulong Level1SoloWithElite = 4537672132740746781UL;   // re-recorded 2026-11-18 (GDD-D138)
+        // All three re-recorded 2026-11-18 in the Editor (-batchmode, Mono), cause: GDD-D138 monsters harder (drone fire 1.7 s and orbs 12 m/s, opening grace 4 s, walker 1.6 x SpeedK and cooldown 1.1, waves 1-2 fuller, Elite x1.4). Checked: with the pre-D138 numbers every old pin passed, so only D138 moved them. Final values with the walker walk backed off to 1.3 (1.6 tried).
+        public const ulong Level1SoloWithElite = 8756389970662876831UL;   // re-recorded 2026-11-18 (GDD-D138)
         // Re-recorded 2026-11-11 (workstream E): Bandwidth gains x1.5 move the per-mech Bw term. No other rule moved.
         // Both re-recorded 2026-11-13 in the Editor for GDD-D107: an Overclock pod taken in the 30 s now speeds the gun x1.5 (not the ATB x2),
         // adds x1.25 damage and x1.5 heat. The Elite run takes no Overclock and did not move; the approach change does not reach these runs.
         // Level3Pair re-recorded 2026-11-16 in the Editor (-batchmode, Mono) for GDD-D118 (Proposed): the rooftop sniper's hit radius 2.6 to 1.8 m and its lock 0.35 to 0.5 s
         // change a shot the pair meets in its 30 s. Level1Solo and the Elite run did not move; GDD-D116, D117, D119, D120 and D128 do not reach these 30 s runs (no wave 5, no boss).
-        public const ulong Level1Solo = 18350457842827824369UL, Level3Pair = 12444152436915169136UL;   // re-recorded 2026-11-18 (GDD-D138, see above)
+        public const ulong Level1Solo = 9794719789494572145UL, Level3Pair = 9111354165231486933UL;   // re-recorded 2026-11-18 (GDD-D138, see above)
 
         static ulong Play(Raid r, int ticks)
         {

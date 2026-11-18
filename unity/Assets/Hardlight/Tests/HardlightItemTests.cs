@@ -618,7 +618,7 @@ namespace Hardlight.Tests
             Assert.Greater(seen.ContainsKey(HlEv.WinchHook) ? seen[HlEv.WinchHook] : 0, 0, "the winch fired");
             Assert.Greater(seen.ContainsKey(HlEv.MortarLaunch) ? seen[HlEv.MortarLaunch] : 0, 0, "the mortar fired");
             seen.Clear(); shots.Clear();
-            Play(Level3(With("rail", "vent")), 2400, seen, shots);
+            Play(Level3(With("rail", "vent")), 4800, seen, shots);   // GDD-D138: 80 s (was 40): with the new wave numbers the vent's three-close trigger no longer comes inside 40 s on this seed
             Assert.That(shots.ContainsKey(3f) && shots[3f] > 3, "the rail fired");
             Assert.Greater(seen.ContainsKey(HlEv.VentDump) ? seen[HlEv.VentDump] : 0, 0, "the vent fired");
         }

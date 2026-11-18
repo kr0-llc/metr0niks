@@ -35,9 +35,9 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheWalker_WalksFaster_AndRamsAgainSooner()
+        public void TheWalker_KeepsItsWalk_AndRamsAgainSooner()
         {
-            Assert.AreEqual(1.6f * HlTune.SpeedK, HlTune.WalkerSpeed, 1e-5f); Assert.AreEqual(1.1f, HlTune.WalkerCooldown);
+            Assert.AreEqual(1.3f * HlTune.SpeedK, HlTune.WalkerSpeed, 1e-5f); Assert.AreEqual(1.1f, HlTune.WalkerCooldown);   // GDD-D138: walk 1.6 tried, backed off after the remeasure
             Assert.AreEqual(HlTune.WalkerSpeed, HlMoveTune.Default.WalkerSpeed);
         }
 

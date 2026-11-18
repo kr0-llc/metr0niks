@@ -80,7 +80,7 @@ namespace Hardlight.Sim
         public const float DroneWindUp = 0.45f;    // the drone holds still and tells before each orb
         public const float OrbHitR = 2.2f * MechScale, OrbHitHalfH = 4.5f * MechScale;   // the orb's hit box round the mech's chest
         public const float MarkedRange = 18f;      // one of the last of a wave closes in to this (pacing)
-        public const float WalkerHp = 160f, WalkerSpeed = 1.6f * SpeedK /* GDD-D138: was 1.3 */, WalkerRadius = 2.6f, WalkerHeight = 7f;
+        public const float WalkerHp = 160f, WalkerSpeed = 1.3f * SpeedK /* GDD-D138: tried 1.6, backed off (the remeasure: level-1 ace died before wave 3 to walker rams) */, WalkerRadius = 2.6f, WalkerHeight = 7f;
         public const float WalkerEngage = 2.2f * LenK, WalkerTell = 0.5f, WalkerCharge = 1.8f, WalkerChargeSpeed = 5f * SpeedK;
         public const float WalkerDmg = 22f, WalkerShove = 1.5f * LenK, WalkerRecover = 0.8f, WalkerCooldown = 1.1f /* GDD-D138: was 1.5 */, WalkerMinigun = 0.5f;
         public const float EliteHp = 2f, EliteDmg = 1.4f /* GDD-D138: was 1.25 */, EliteScrap = 1.5f, EliteSize = 1.3f;

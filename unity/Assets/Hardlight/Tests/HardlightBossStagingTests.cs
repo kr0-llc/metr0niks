@@ -235,7 +235,7 @@ namespace Hardlight.Tests
         // Re-recorded 2026-11-17 in the Editor (-batchmode, Mono), cause: TDD-D36 DetMath replaces System.Math trig. No rule changed. Differs from the .NET value 14966816240702631825.
         // Re-recorded 2026-11-18 (Editor, -batchmode, Mono), cause: the Juggernaut dread kit (kr0 2026-11-18: leap, wider quake, Dread timers on the wave-5 boss).
         // Re-recorded 2026-11-18 (Editor, -batchmode, Mono), cause: GDD-D138 (faster walkers and drone fire in the wave-5 groups); the pre-D138 Sim kept the old pin.
-        const ulong ScriptedWave5 = 11459466868663689859UL;
+        const ulong ScriptedWave5 = 4336532004587929389UL;
         [Test]
         public void AScriptedWave5_ThroughTheLandingTheFirstSmashAndTheNextGroup_KeepsItsStateHash()
         {
