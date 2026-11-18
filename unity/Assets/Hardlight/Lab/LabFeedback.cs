@@ -22,7 +22,7 @@ namespace Hardlight.Lab
         void Awake()
         {
             HlWeb.Surface = SurfaceId;
-            BugReportPanel.OwnForm = true; BugReportPanel.LabJson = Json;
+            BugReportPanel.OwnForm = true; BugReportPanel.LabJson = Json; FeedbackHotkey.ExtraFocus = () => GUIUtility.keyboardControl != 0;
             Report = GetComponent<BugReportPanel>(); if (Report == null) Report = gameObject.AddComponent<BugReportPanel>();
             urlField = HlWeb.BaseUrl;
         }
@@ -30,7 +30,7 @@ namespace Hardlight.Lab
         void OnDestroy()
         {
             if (BugReportPanel.LabJson == (System.Func<string>)Json) { BugReportPanel.OwnForm = false; BugReportPanel.LabJson = null; }
-            HlWeb.Surface = null;
+            HlWeb.Surface = null; FeedbackHotkey.ExtraFocus = null;
             if (Panel != null) Panel.Modal = false;
         }
 

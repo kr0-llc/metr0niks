@@ -73,7 +73,8 @@ namespace Hardlight.Runtime.Diag
             bool f2 = k != null && k.f2Key.wasPressedThisFrame;
             bool q = typedQuestion; typedQuestion = false;
             bool console = HlGame.DevConsoleOpen != null && HlGame.DevConsoleOpen();
-            if ((f2 && !console) || (q && FeedbackHotkey.Wants('?', FeedbackHotkey.TextFieldFocused(), console, Open)))
+            bool typing = FeedbackHotkey.TextFieldFocused();
+            if ((f2 && !console && !typing) || (q && FeedbackHotkey.Wants('?', typing, console, Open)))
                 if (!Open && !Capturing && !sending && !fromHotkey) StartCoroutine(FromHotkey());
             Poll();
             WatchHotkey();
@@ -241,8 +242,13 @@ namespace Hardlight.Runtime.Diag
         public static bool Wants(char ch, bool textFieldFocused, bool consoleOpen, bool formOpen) => ch == '?' && !textFieldFocused && !consoleOpen && !formOpen;
 
         /// A uGUI InputField holds the keyboard focus now.
+        /// A host with its own IMGUI text fields (the Lab) says here when one has the keyboard.
+        public static System.Func<bool> ExtraFocus;
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() { ExtraFocus = null; BugReportPanel.OwnForm = false; BugReportPanel.LabJson = null; Hardlight.Web.HlWeb.Surface = null; }
+
         public static bool TextFieldFocused()
         {
+            if (ExtraFocus != null && ExtraFocus()) return true;
             var es = UnityEngine.EventSystems.EventSystem.current;
             var go = es != null ? es.currentSelectedGameObject : null;
             if (go == null) return false;
