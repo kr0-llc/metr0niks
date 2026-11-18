@@ -124,8 +124,12 @@ namespace Hardlight.Runtime.Ui
             Shown.Clear();
             if (died)
             {
-                var d = DestroyedLines(snap, snap.Level > 0 ? snap.Level : g.LevelBefore, snap.Wave, s.Bank, g.LevelAfter);   // review S4: the raid's level (a co-op guest can play below its own)
+                var op = g.RaidOp; var prog = g.Campaign.Progress;
+                var d = op.IsOp   // release pass (run 2, finding 2): an op raid's death is not the climb's; it goes back to the op's last rest stop
+                    ? OpDestroyedLines(snap, op, prog != null && prog.InOp && prog.Op == op.OpId ? prog.Step : op.Step, s.Bank)
+                    : DestroyedLines(snap, snap.Level > 0 ? snap.Level : g.LevelBefore, snap.Wave, s.Bank, g.LevelAfter);   // review S4: the raid's level (a co-op guest can play below its own)
                 lost.text = d.lost; kept.text = d.kept; reached.text = d.reached;
+                HlUi.SetText(newClimb, op.IsOp ? PlayerWords.BackToGarage : PlayerWords.NewClimb);
                 counting = false; from = to = s.Bank; ShownBank = to;
             }
             else
@@ -223,6 +227,21 @@ namespace Hardlight.Runtime.Ui
         {
             string lost = PlayerWords.DestroyedLost(Mathf.Max(0, s.Carried), Mathf.Max(1, resetTo), s.CrateItem != 0 ? ItemInfo.ItemName(s.CrateItem) : null);
             return (lost, PlayerWords.DestroyedKept(bank), PlayerWords.DestroyedReached(Mathf.Max(1, level), Mathf.Max(1, wave)));
+        }
+
+        /// The destroyed card for an op raid (release pass 2026-11-18): LOST says the raid's scrap and the step's progress, not the climb;
+        /// the big line says OP LOST and the step the op goes back to (Campaign.LoseRaid: the last rest stop). A wave count only for an
+        /// Uplink raid (a Convoy or a Strike has no waves). stepNow is the op's step after the loss.
+        public static (string lost, string kept, string reached) OpDestroyedLines(Snap s, OpStamp op, int stepNow, int bank)
+        {
+            var def = Ops.Get(op.OpId);
+            int to = def != null ? Mathf.Clamp(stepNow, 0, def.Route.Length - 1) : 0;
+            string toName = def != null ? OpFlow.Name(def.Route[to]).ToUpperInvariant() : "?";
+            string crate = s.CrateItem != 0 ? $" and the salvage crate's {ItemInfo.ItemName(s.CrateItem)}" : "";
+            string wave = op.Kind == StepKind.Uplink && s.Wave > 0 ? $" (wave {s.Wave})" : "";
+            string lost = $"<b>LOST:</b> {Mathf.Max(0, s.Carried)} raid scrap{crate} · this {OpFlow.Name(op.Kind)}{wave}";
+            string reached = $"OP LOST · BACK TO STEP {to + 1} {toName}";
+            return (lost, PlayerWords.DestroyedKept(bank), reached);
         }
 
         /// A partner's line in co-op: their colour and name, made it out, went down or still in the raid (I left), and the scrap they carried.
