@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using Hardlight.Gen;
 using Hardlight.Sim;
 using Metr0niks.Core;
 using UnityEngine;
@@ -24,18 +25,27 @@ namespace Hardlight.Lab
     {
         public RulesProfile Rules = Fresh();
         public HlMoveTune Move = HlMoveTune.Default.With(_ => { });      // the movement and combat numbers, a copy like Rules
-        public bool WavesOn = true, God; public int Level = 1; public string PresetName = "";
+        public bool WavesOn = true, God = true, Arena = true; public int Level = 1; public string PresetName = "";   // the Lab opens in the Arena, god on (Lab redesign L1)
 
         static RulesProfile Fresh() => RulesProfile.Default.With(_ => { });
 
-        public void ResetAll() { Rules = Fresh(); Move = HlMoveTune.Default.With(_ => { }); WavesOn = true; God = false; Level = 1; PresetName = ""; }
+        public void ResetAll() { Rules = Fresh(); Move = HlMoveTune.Default.With(_ => { }); WavesOn = true; God = true; Arena = true; Level = 1; PresetName = ""; }
         public float Get(Knob k) => k.Get(Rules, Move);
         public void Set(Knob k, float v) => k.Set(Rules, Move, Math.Max(k.Min, Math.Min(k.Max, v)));
         public bool Changed(Knob k) => Math.Abs(k.Get(Rules, Move) - k.Default) > 1e-6f;
 
         public List<Knob> ChangedKnobs() { var l = new List<Knob>(); foreach (var k in LabKnobs.All) if (Changed(k)) l.Add(k); return l; }
 
-        public Raid Build(int seed) => new Raid(seed, 1, WavesOn, HlTune.Seed, null, null, Level, null, Rules.With(_ => { }), Move.With(_ => { }));
+        // The district the next Build draws: the Arena (TDD-D46: no waves there) or the Undercity at the level.
+        public RaidSpec Spec() => new RaidSpec { Profile = Arena ? ProfileId.Arena : ProfileId.Undercity, Alert = Level };
+
+        public Raid Build(int seed)
+        {
+            var raid = Arena ? new Raid(Spec(), seed, 1, false, HlTune.Seed, null, null, null, Rules.With(_ => { }), Move.With(_ => { }))
+                             : new Raid(seed, 1, WavesOn, HlTune.Seed, null, null, Level, null, Rules.With(_ => { }), Move.With(_ => { }));
+            raid.Dev.God = God;
+            return raid;
+        }
 
         // A short hex of every slider value: two sessions with the same hash have the same rules.
         public string RulesHash()

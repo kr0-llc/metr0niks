@@ -15,6 +15,9 @@ namespace Metr0niks.Core
         // a save from before it reads 0 (JsonUtility leaves a missing field at 0, so no version bump). At most MaxTorn (EX-3).
         public int Torn;
         public const int MaxTorn = 1000000;
+        // GDD-D140, GDD-D141, TDD-D45 (Proposed): the poster collection and the bestiary, bitmasks in Collection's order. Bank only on an
+        // extract; a new campaign starts them empty. Validate refuses a bit past Collection.PosterCuts / Monsters.
+        public int Posters, Bestiary;
     }
 
     // One player's campaign file (versioned JSON data; the Runtime's HlSaveStore writes it with a temp file and a rename).
@@ -71,6 +74,8 @@ namespace Metr0niks.Core
             if (opBad != null) return opBad;
             if (Bank < 0 || Bank > rules.MaxBank) return $"scrap {Bank} is out of range";
             if (Records != null && (Records.Torn < 0 || Records.Torn > SaveRecords.MaxTorn)) return $"boards torn {Records.Torn} out of range";
+            if (Records != null && (Records.Posters & ~Collection.PosterMaskAll) != 0) return "the poster collection holds an unknown cut";
+            if (Records != null && (Records.Bestiary & ~Collection.MonsterMaskAll) != 0) return "the bestiary holds an unknown monster";
             if (Level < 1 || Level > rules.MaxLevel) return $"level {Level} is out of range";
             if (Highest < 1 || Highest > rules.MaxLevel) return $"highest level {Highest} is out of range";
             if (Level > Highest + 1) return $"level {Level} is above the highest reached + 1";

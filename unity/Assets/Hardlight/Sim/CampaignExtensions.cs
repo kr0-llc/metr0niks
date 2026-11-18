@@ -12,6 +12,18 @@ namespace Hardlight.Sim
             return (level, c) => LevelPlan.Feasible(rules, level, c, spans);
         }
 
+        // GDD-D140 and GDD-D141 (TDD-D45): what pilot idx's save collects from the raid. Nothing for a downed pilot (GDD-D136) or a raid a
+        // dev switch or a co-op dev input touched (exploit-hunter EX-2). The Warden joins the bestiary by play only once its switch is on in the
+        // shipped rules (RulesProfile.Default): the dev console's `bosses warden` never fills its card. OpFlow.Result uses the same.
+        public static void Collected(Raid raid, int idx, out int cuts, out int seen)
+        {
+            cuts = seen = 0;
+            if (idx < 0 || idx >= raid.Mechs.Count || raid.Mechs[idx].Dead || raid.Dev.Any || raid.Dev.Used) return;
+            cuts = raid.PropagandaCuts(idx);
+            seen = raid.SeenMask;
+            if (!WaveTable.WardenSwitch(RulesProfile.Default)) seen &= ~(1 << Collection.Warden);
+        }
+
         // Banks one finished raid's player into the campaign (Core's Campaign knows nothing of a Raid).
         public static void Advance(this Campaign campaign, Raid raid, int idx)
         {
@@ -22,10 +34,11 @@ namespace Hardlight.Sim
             int bestCombo = 0;
             foreach (var w in raid.Stats.Players[Math.Min(idx, raid.Stats.Players.Length - 1)]) bestCombo = Math.Max(bestCombo, w.BestCombo);
             int torn = raid.Stats.Total(Math.Min(idx, raid.Stats.Players.Length - 1)).Propaganda;   // GDD-D135: banked into Records.Torn with the scrap
+            Collected(raid, idx, out int cuts, out int seen);
             campaign.Advance(new RaidResult
             {
                 Scrap = down ? 0 : m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, BestCombo = bestCombo,
-                CrateItem = down ? 0 : m.CrateItem, Propaganda = down ? 0 : torn,   // GDD-D136: a downed pilot banks no tally either. CrateItem: the Elite's salvage crate this pilot carried out (a SalvageRules item code)
+                CrateItem = down ? 0 : m.CrateItem, Propaganda = down ? 0 : torn, PropCuts = cuts, Seen = seen,   // GDD-D136: a downed pilot banks no tally either. CrateItem: the Elite's salvage crate this pilot carried out (a SalvageRules item code)
             });
         }
     }

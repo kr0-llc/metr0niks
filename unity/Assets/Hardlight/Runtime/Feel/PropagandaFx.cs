@@ -1,6 +1,9 @@
 using Hardlight.Runtime.Dressing;
+using Hardlight.Runtime.Ui;
 using Hardlight.Sim;
+using Metr0niks.Core;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Hardlight.Runtime.Feel
 {
@@ -11,6 +14,13 @@ namespace Hardlight.Runtime.Feel
     //   the rip       FeelCues: a quiet paper rip, rate-limited so a raked row of posters is a ripple, not a wall
     //   the chip      a pink "+1" over the board for the pilot who was paid (a partner's chip is theirs, not drawn here); once a raid, at the cap, a grey "DAO'S PAID OUT"
     //   the coin      the scrap tick, local pilot only
+    //   NEW POSTER    GDD-D140 (Proposed): a tear of a cut the local pilot has never collected shows a bigger, longer pink "NEW POSTER +10" in place
+    //                 of the "+1" (the 9 lands on extract; past the cap "+9"), with a brighter coin and a confirm chime. New = not in the save's
+    //                 Records.Posters and not torn earlier this raid (exploit-hunter EX-5: the raid's own tears are OR'd in, read before this
+    //                 tear's bit, so a second tear of the same new cut shows a plain "+1"). Never in a dev raid (it banks nothing).
+    //   NEW MONSTER   GDD-D141 (Proposed): the first time a kind the bestiary lacks spawns this raid, one grey "NEW MONSTER: <name>" card
+    //                 eases in over the HUD (upper middle, off the crosshair and the top bars) and fades; once per kind per raid, no hit-stop,
+    //                 no sound beyond a soft paper tick. Read from Raid.SeenMask (a boss's kind is known a tick after its EnemySpawn).
     // Pooled: at most MaxChips world chips (the oldest is reused), no allocation after the pool has been touched. Never strobes: one soft rise and fade, no flash.
 
     /// Pure numbers and the cue behind the tear; the EditMode tests read them.
@@ -19,6 +29,31 @@ namespace Hardlight.Runtime.Feel
         public const int MaxChips = 6, ChipSparks = 8, ChipPaper = 10, ChipPale = 6;
         public const float ChipLife = 1.1f, ChipRise = 2.2f, ChipHeight = 0.9f, ChipToward = 1.5f, RipGap = 0.04f, CoinVolume = 0.35f;
         public const string PaidText = "+", CapText = "DAO'S PAID OUT";
+        /// LORE-WRITER: Dao's bark on a new poster (at most 8 words, char.dao-mandela). Blank: no bark is played or shown.
+        public const string NewPosterBark = "";
+        public const string NewPosterText = "NEW POSTER +", NewMonsterText = "NEW MONSTER: ";
+        public const float NewChipScale = 1.35f, NewChipLife = 1.6f, NewCoinVolume = 0.5f, NewCoinPitch = 1.35f, NewChimeVolume = 0.35f;
+        public const float MonsterLife = 2.2f, MonsterIn = 0.2f, MonsterOut = 0.6f;
+        /// Where the NEW MONSTER card sits on the 1920 x 1080 HUD canvas (upper middle: under the top bars, above the crosshair).
+        public static readonly Vector2 MonsterAt = new Vector2(0, 250);
+
+        /// GDD-D140, EX-5: is this tear's cut new to the local pilot? cut is PropTarget.Cut (255: not a collection cut), saved the save's
+        /// Records.Posters, before the cuts this pilot tore earlier this raid (read before this tear's bit is set).
+        public static bool IsNewPoster(int cut, int saved, int before) => cut >= 0 && cut < Collection.PosterCuts && !Collection.Has(saved | before, cut);
+
+        /// The NEW chip's text: the whole new-poster pay (PropNewPay) when the tear paid its +1, else only the bonus (past the cap).
+        public static string NewPayText(float v) => NewPosterText + (v >= 1f ? HlTune.PropNewPay : Collection.NewPosterBonus);
+
+        /// The monsters to announce now: seen this raid, not in the bestiary, not shown yet; the Warden only while its switch is on in the
+        /// shipped rules (the bestiary cannot take it otherwise: CampaignExtensions.Collected).
+        public static int MonstersToAnnounce(int seen, int bestiary, int shown, bool wardenOn)
+        {
+            int m = seen & ~bestiary & ~shown & Collection.MonsterMaskAll;
+            return wardenOn ? m : m & ~(1 << Collection.Warden);
+        }
+
+        /// The NEW MONSTER card's alpha at age: eases in, holds, fades out; 0 past MonsterLife. Never flashes.
+        public static float MonsterAlpha(float age) => age < 0f || age >= MonsterLife ? 0f : Mathf.Min(Mathf.Clamp01(age / MonsterIn), Mathf.Clamp01((MonsterLife - age) / MonsterOut));
 
         /// The rip: quiet (a poster is not a kill), at the board, a hair of shake and nothing else; the burst is PropagandaFx's, so the cue carries none.
         public static Cue For(in HlEvent e) => new Cue { Sound = Sfx.PropRip, Volume = 0.55f, Pitch = 0.95f + (e.A % 5) * 0.025f, Trauma = 0.02f, World = true, Gap = RipGap };
@@ -41,11 +76,15 @@ namespace Hardlight.Runtime.Feel
     /// Draws the tear. Created by HlFeel after the dressing; cleared when the raid changes.
     public sealed class PropagandaFx : MonoBehaviour
     {
-        sealed class Chip { public TextMesh Tm; public bool On; public float Age; public Vector3 At; public Color Col; }
+        sealed class Chip { public TextMesh Tm; public bool On; public float Age, Life = PropagandaFeel.ChipLife; public Vector3 At, Base; public Color Col; }
         readonly Chip[] chips = new Chip[PropagandaFeel.MaxChips];
         HlRunner runner; HlFeel feel; Raid seen; bool capShown; int next; Font font; Material mat;
         static readonly Color Pink = HlPalette.Hex("ff4f9a"), Pale = HlPalette.Hex("f0d6da"), PaidOut = HlPalette.Hex("b9b4c8");
         public int Torn { get; private set; }
+        public int NewPosterChips { get; private set; }
+        public int NewMonsterCards { get; private set; }
+        int raidCuts, monstersShown;                                  // this raid: the cuts the local pilot tore (seen through the events), the NEW MONSTER kinds shown
+        RectTransform monsterCard; Text monsterText; CanvasGroup monsterGroup; float monsterAge = -1f;
         public int ChipsShown { get; private set; }
         public int CapChips { get; private set; }
         public int ActiveChips { get { int n = 0; foreach (var c in chips) if (c != null && c.On) n++; return n; } }
@@ -56,7 +95,12 @@ namespace Hardlight.Runtime.Feel
         void Start() { if (runner != null) { runner.SimEvent -= OnSim; runner.SimEvent += OnSim; } }
         void OnDisable() { if (runner != null) runner.SimEvent -= OnSim; }
 
-        public void Clear() { for (int i = 0; i < chips.Length; i++) Off(chips[i]); capShown = false; next = 0; }
+        public void Clear() { for (int i = 0; i < chips.Length; i++) Off(chips[i]); capShown = false; next = 0; raidCuts = 0; monstersShown = 0; monsterAge = -1f; if (monsterCard != null) monsterCard.gameObject.SetActive(false); }
+
+        /// The local pilot's save masks (0 with no game or campaign: an EditMode test, a lab scene).
+        int SavedPosters => runner != null && runner.Game != null && runner.Game.Campaign != null ? runner.Game.Campaign.Save.Records.Posters : 0;
+        int SavedBestiary => runner != null && runner.Game != null && runner.Game.Campaign != null ? runner.Game.Campaign.Save.Records.Bestiary : 0;
+        bool HasSave => runner != null && runner.Game != null && runner.Game.Campaign != null;
 
         static void Off(Chip c) { if (c == null) return; c.On = false; if (c.Tm != null) c.Tm.gameObject.SetActive(false); }
 
@@ -76,8 +120,20 @@ namespace Hardlight.Runtime.Feel
             feel.Bursts.Emit(Burst.Chips, at, PropagandaFeel.Count(PropagandaFeel.ChipPale, reduced), Vector3.down, 1.6f, Pale);
             feel.Bursts.Emit(Burst.Sparks, at, PropagandaFeel.Count(PropagandaFeel.ChipSparks, reduced), Vector3.up, 1.2f, Pink);
             if (e.B != runner.LocalIdx) return;                       // the chip and the coin belong to the pilot who was paid
+            int cut = e.A >= 0 && e.A < raid.Propaganda.Count ? raid.Propaganda[e.A].Cut : 255;
+            int bit = cut < Collection.PosterCuts ? 1 << cut : 0;
+            int before = (raid.PropagandaCuts(e.B) & ~bit) | raidCuts;   // EX-5: the raid's own tears, without this tear's bit (the sim set it this tick)
+            bool fresh = HasSave && !raid.Dev.Any && !raid.Dev.Used && PropagandaFeel.IsNewPoster(cut, SavedPosters, before);
+            raidCuts |= bit;
             string pay = PropagandaFeel.PayText(e.V);
-            if (pay != null)
+            if (fresh)
+            {
+                NewPosterChips++;
+                feel.Audio.Play(Sfx.Scrap, PropagandaFeel.NewCoinVolume, PropagandaFeel.NewCoinPitch, null);
+                UiSfx.Play(Sfx.UiConfirm, PropagandaFeel.NewChimeVolume, 1.3f);       // the collection chime: brighter than a repeat's coin
+                Show(at, PropagandaFeel.NewPayText(e.V), Pink, PropagandaFeel.NewChipScale, PropagandaFeel.NewChipLife);
+            }
+            else if (pay != null)
             {
                 feel.Audio.Play(Sfx.Scrap, PropagandaFeel.CoinVolume, 1.15f, null);
                 Show(at, pay, Pink);
@@ -85,16 +141,17 @@ namespace Hardlight.Runtime.Feel
             if (!capShown && PropagandaFeel.AtCap(raid.PropagandaPaid(e.B)))
             {
                 capShown = true; CapChips++;                          // once a raid, grey, a little higher than the +1 it follows
-                Show(at + Vector3.up * 1.2f, PropagandaFeel.CapText, PaidOut);
+                Show(at + Vector3.up * (fresh ? 1.8f : 1.2f), PropagandaFeel.CapText, PaidOut);
             }
         }
 
-        void Show(Vector3 at, string text, Color col)
+        void Show(Vector3 at, string text, Color col, float scale = 1f, float life = PropagandaFeel.ChipLife)
         {
             if (runner.Cam != null) at += (runner.Cam.transform.position - at).normalized * PropagandaFeel.ChipToward;   // off the wall, toward the lens
             int slot = next; next = (next + 1) % chips.Length;                  // the oldest chip is reused when all are up
             var c = chips[slot] ?? (chips[slot] = Make());
-            c.On = true; c.Age = 0f; c.At = at; c.Col = col; ChipsShown++;
+            c.On = true; c.Age = 0f; c.At = at; c.Col = col; c.Life = life; ChipsShown++;
+            c.Tm.transform.localScale = c.Base * scale;
             c.Tm.text = text; c.Tm.color = col; c.Tm.gameObject.SetActive(true);
             Place(c, 0f);
         }
@@ -110,27 +167,62 @@ namespace Hardlight.Runtime.Feel
             mr.sharedMaterial = mat; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false;
             float lineH = Mathf.Max(0.0001f, mr.bounds.size.y);       // size by measurement, as the garage tags do: one line is ChipHeight metres tall
             go.transform.localScale = Vector3.one * (PropagandaFeel.ChipHeight * 1.15f / lineH);
-            return new Chip { Tm = tm };
+            return new Chip { Tm = tm, Base = go.transform.localScale };
         }
 
         void Place(Chip c, float age)
         {
             var t = c.Tm.transform; t.position = c.At + Vector3.up * PropagandaFeel.Rise(age, FeelSettings.Reduced);
             if (runner.Cam != null) t.rotation = runner.Cam.transform.rotation;
-            var col = c.Col; col.a = PropagandaFeel.Alpha(age); c.Tm.color = col;
+            var col = c.Col; col.a = PropagandaFeel.Alpha(age * PropagandaFeel.ChipLife / c.Life); c.Tm.color = col;   // a longer chip fades on the same curve
         }
 
         void Update()
         {
             if (runner != null && runner.Raid != null && !ReferenceEquals(seen, runner.Raid)) { seen = runner.Raid; Clear(); Torn = 0; }
+            AnnounceMonsters();
             for (int i = 0; i < chips.Length; i++)
             {
                 var c = chips[i]; if (c == null || !c.On) continue;
                 c.Age += Time.unscaledDeltaTime;
-                if (c.Age >= PropagandaFeel.ChipLife) { Off(c); continue; }
+                if (c.Age >= c.Life) { Off(c); continue; }
                 Place(c, c.Age);
             }
         }
+
+        // GDD-D141: one card per new kind per raid (if two kinds arrive together, the second waits for the first card to finish)
+        void AnnounceMonsters()
+        {
+            var raid = runner != null ? runner.Raid : null;
+            if (monsterAge >= 0f)
+            {
+                monsterAge += Time.unscaledDeltaTime;
+                if (monsterGroup != null) monsterGroup.alpha = PropagandaFeel.MonsterAlpha(monsterAge);
+                if (monsterAge >= PropagandaFeel.MonsterLife) { monsterAge = -1f; if (monsterCard != null) monsterCard.gameObject.SetActive(false); }
+                return;
+            }
+            if (raid == null || !HasSave || raid.Dev.Any || raid.Dev.Used || runner.Game.Phase != Phase.Raid) return;
+            int fresh = PropagandaFeel.MonstersToAnnounce(raid.SeenMask, SavedBestiary, monstersShown, WaveTable.WardenSwitch(RulesProfile.Default));
+            if (fresh == 0) return;
+            int bit = 0; while ((fresh & (1 << bit)) == 0) bit++;
+            monstersShown |= 1 << bit; NewMonsterCards++;
+            ShowMonsterCard(PropagandaFeel.NewMonsterText + CollectionScreen.MonsterName(bit).ToUpperInvariant());
+        }
+
+        void ShowMonsterCard(string text)
+        {
+            if (monsterCard == null)
+            {
+                var c = HlUi.Canvas("HlNewMonster", 26); c.transform.SetParent(transform, false);
+                var img = HlUi.Img(c.transform, "NewMonster", HlUi.Panel, PInk_(0x2c2a3e, 0.92f), PropagandaFeel.MonsterAt, new Vector2(620, 64), new Vector2(0.5f, 0.5f));
+                monsterCard = img.rectTransform; monsterGroup = img.gameObject.AddComponent<CanvasGroup>(); monsterGroup.blocksRaycasts = false; monsterGroup.interactable = false;
+                monsterText = HlUi.Label(monsterCard, "", 34, PaidOut, Vector2.zero, new Vector2(600, 58), TextAnchor.MiddleCenter, true, 2f);
+            }
+            monsterText.text = text; monsterAge = 0f; monsterGroup.alpha = 0f; monsterCard.gameObject.SetActive(true);
+            UiSfx.Play(Sfx.UiClick, 0.35f, 0.85f);                                   // a soft paper tick: a note, not an alarm
+        }
+
+        static Color PInk_(int rgb, float a) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, a);
 
         void OnDestroy() { if (mat != null && mat != (font != null ? font.material : null)) { if (Application.isPlaying) Destroy(mat); else DestroyImmediate(mat); } }
     }

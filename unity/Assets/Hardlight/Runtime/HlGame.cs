@@ -9,7 +9,7 @@ using Metr0niks.Core;
 
 namespace Hardlight.Runtime
 {
-    public enum Phase { Title, Garage, Splash, Raid, Report, Lobby, CityMap, RestStop }   // CityMap, RestStop: the op flow (slice 6a, HlGame.Ops); appended
+    public enum Phase { Title, Garage, Splash, Raid, Report, Lobby, CityMap, RestStop, Collection }   // CityMap, RestStop: the op flow (slice 6a, HlGame.Ops); Collection: GDD-D140/D140 (CollectionScreen); appended
 
     // The M2 loop in the one HardlightRaid scene: Title -> Garage -> Raid -> Report -> Garage. The district stays loaded;
     // the title camera orbits it. Writes the save at the moments EX-1 names: Drop in (the in-raid mark, before the first
@@ -24,7 +24,7 @@ namespace Hardlight.Runtime
         // flag as an opt-in: the dev console's `persist on|off`. Where a save goes is HlGame.SaveDir (HlSaveStore.ResolveDir). Settings
         // (PlayerPrefs) always persist.
         public static bool PersistCampaign = false;
-        public Phase Phase { get => phase; private set { phase = value; SyncOpScreens(); } }   // the setter shows the city map or the rest stop screen (HlGame.Ops)
+        public Phase Phase { get => phase; private set { phase = value; SyncOpScreens(); SyncCollection(); } }   // the setter shows the city map or the rest stop screen (HlGame.Ops), and the collection
         Phase phase;
         public HlSaveStore Store;
         public Campaign Campaign;
@@ -81,7 +81,7 @@ namespace Hardlight.Runtime
                 Campaign = new Campaign(s);
                 if (Campaign.ResolveInterrupted()) { Save(s); LoadError = null; Toast = "Your last raid was left mid-way: it counts as a death."; }
             }
-            title = TitleScreen.Create(this); splash = DropSplash.Create(this); settings = SettingsScreen.Create(this); music = Feel.HlMusic.Create(this, run); garage = GarageScreen.Create(this); cityMap = CityMapScreen.Create(this); safehouse = SafehouseScreen.Create(this); report = ReportScreen.Create(this); pause = PauseScreen.Create(this); loopHud = LoopHud.Create(this, run);
+            title = TitleScreen.Create(this); splash = DropSplash.Create(this); settings = SettingsScreen.Create(this); music = Feel.HlMusic.Create(this, run); garage = GarageScreen.Create(this); cityMap = CityMapScreen.Create(this); safehouse = SafehouseScreen.Create(this); report = ReportScreen.Create(this); collection = CollectionScreen.Create(this); pause = PauseScreen.Create(this); loopHud = LoopHud.Create(this, run);
             Link = NetLink.Create(transform); Link.OnDesync = WriteDesyncReport; Link.TuneSource = () => run.Tune; Link.RulesSource = () => run.Rules; Link.SpecSource = () => run.TakeSpec(); lobby = LobbyScreen.Create(this, Link); overlay = NetOverlay.Create(this, Link, run);
             lobby.Show(false); HlNetBoot.Attach(this, run);
             BuildGarageStage();
@@ -157,7 +157,7 @@ namespace Hardlight.Runtime
             int seed = Math.Abs(Environment.TickCount) % 1000000 + 1;
             Campaign = new Campaign(CampaignSave.NewCampaign(seed));
             Save(Campaign.Save);
-            LoadError = null;
+            LoadError = null; ForgetCollectionMarks();
         }
 
         // ---- the resume code (kr0 2026-11-03)
@@ -174,7 +174,7 @@ namespace Hardlight.Runtime
             var err = CampaignCode.Decode(text, RulesProfile.Default, out var save);
             if (err != null) return err;
             if (PersistCampaign) { EnsureStore(); Store.Backup(); }   // the save on disk is kept before the code replaces it (review M5)
-            Campaign = new Campaign(save); LoadError = null; SeedText = ""; RollSeed(); DevClimb = false;
+            Campaign = new Campaign(save); LoadError = null; SeedText = ""; RollSeed(); DevClimb = false; ForgetCollectionMarks();
             Save(Campaign.Save);                                  // the loaded campaign is the save now (the old file is the backup)
             Toast = "Campaign loaded from the code: level " + save.Level + ", " + save.Bank + " scrap.";
             return null;
@@ -190,6 +190,7 @@ namespace Hardlight.Runtime
                 case Phase.Garage: garage.Refresh(); break;
                 case Phase.CityMap: cityMap.Refresh(); break;
                 case Phase.RestStop: safehouse.Refresh(); break;
+                case Phase.Collection: collection.Refresh(); break;
                 case Phase.Report: report.Open(run.Raid); report.Skip(); break;
                 case Phase.Raid: run.RefreshMechViews(); break;
             }
@@ -359,13 +360,14 @@ namespace Hardlight.Runtime
                 else if (Phase == Phase.Splash) { keepSeed = true; ShowGarage(); }   // back from the splash: the same seed, no reroll
                 else if (Phase == Phase.Report) ShowGarage();
                 else if (Phase == Phase.CityMap) ShowGarage();
+                else if (Phase == Phase.Collection) CloseCollection();
             }
         }
 
         /// The garage's BACK key cap and Esc (UI build S3): to the title with the campaign kept in memory (CONTINUE waits); in co-op back to the lobby.
         public void GarageBack() { if (Phase != Phase.Garage) return; if (InCoop) ReturnToLobby(); else ShowTitle(); }   // the same co-op check as DROP IN
 
-        public GameObject DefaultButton() => SettingsOpen ? settings.Default : Phase == Phase.Lobby ? lobby.Default : Phase == Phase.Title ? title.Default : Phase == Phase.Garage ? garage.Default : Phase == Phase.Report ? report.Default : Phase == Phase.CityMap ? cityMap.Default : Phase == Phase.RestStop ? safehouse.Default : null;
+        public GameObject DefaultButton() => SettingsOpen ? settings.Default : Phase == Phase.Lobby ? lobby.Default : Phase == Phase.Title ? title.Default : Phase == Phase.Garage ? garage.Default : Phase == Phase.Report ? report.Default : Phase == Phase.CityMap ? cityMap.Default : Phase == Phase.RestStop ? safehouse.Default : Phase == Phase.Collection ? collection.Default : null;
 
         static void StepFocus(UnityEngine.EventSystems.EventSystem es, int dir)
         {
@@ -511,7 +513,7 @@ namespace Hardlight.Runtime
             bool covered = ph == Phase.Title && title.Backdrop.CoversScreen;   // UI S4: the 3D camera is off while the title loop (or its poster) fills the screen
             if (cam.enabled == covered) cam.enabled = !covered;
             if (ph == Phase.Title) { title.Backdrop.Place(cam, GaragePos, orbit); if (GarageMech != null) GarageMech.Turntable.rotation = Quaternion.Euler(0, 160f, 0); return; }
-            if (ph == Phase.Garage || ph == Phase.Splash || ph == Phase.CityMap || ph == Phase.RestStop)
+            if (ph == Phase.Garage || ph == Phase.Splash || ph == Phase.CityMap || ph == Phase.RestStop || ph == Phase.Collection)
             {
                 // UI S4: the front view framed like canon garage-bay-v1 (the title's diorama from the front), with a slow breathing drift
                 float t = Time.unscaledTime;
@@ -582,6 +584,49 @@ namespace Hardlight.Runtime
         public DropSplash Splash => splash;
         public ReportScreen Report => report;
         public GarageScreen GarageUi => garage;   // the garage screen (UiFeel binds to it)
+        public CollectionScreen CollectionUi => collection;
+
+        // ---- the collection (GDD-D140 posters, GDD-D141 monsters, TDD-D45; Proposed). Views only: the masks are read from the save.
+
+        CollectionScreen collection; Phase collectionFrom = Phase.Title;
+        /// The save's poster and bestiary masks when the last raid dropped in (-1: no raid since the campaign was made or loaded). The report's
+        /// NEW row and the collection's NEW stickers are what the bank added since then.
+        public int PostersBefore = -1, BestiaryBefore = -1;
+        int postersAck, monstersAck;   // the bits the collection screen has shown since that raid (a NEW sticker shows once)
+        /// The cuts and monsters the last raid banked that the collection screen has not shown yet.
+        public int UnseenPosters => Campaign == null || PostersBefore < 0 ? 0 : Campaign.Save.Records.Posters & ~PostersBefore & ~postersAck;
+        public int UnseenMonsters => Campaign == null || BestiaryBefore < 0 ? 0 : Campaign.Save.Records.Bestiary & ~BestiaryBefore & ~monstersAck;
+        /// The cuts the last raid added to the collection (the report's NEW row; 0 after a death, a dev raid or a downed extract).
+        public int NewPostersLastRaid => Campaign == null || PostersBefore < 0 ? 0 : Campaign.Save.Records.Posters & ~PostersBefore;
+        public int NewMonstersLastRaid => Campaign == null || BestiaryBefore < 0 ? 0 : Campaign.Save.Records.Bestiary & ~BestiaryBefore;
+
+        void ForgetCollectionMarks() { PostersBefore = BestiaryBefore = -1; postersAck = monstersAck = 0; }
+
+        // The Phase setter's hook: the collection is up in its phase only; a drop-in takes the masks the report and the stickers compare to.
+        void SyncCollection()
+        {
+            if (collection != null) collection.Show(phase == Phase.Collection);
+            if (phase == Phase.Raid && Campaign != null) { PostersBefore = Campaign.Save.Records.Posters; BestiaryBefore = Campaign.Save.Records.Bestiary; postersAck = monstersAck = 0; }
+        }
+
+        /// Opens the collection (the title's small words, the garage's button via CollectionScreen.Open). Esc and BACK return there.
+        public void ShowCollection()
+        {
+            if (collection == null || Phase == Phase.Collection || Phase == Phase.Raid) return;
+            collectionFrom = Phase == Phase.Title ? Phase.Title : Phase.Garage;
+            garageRoot.gameObject.SetActive(true); run.Paused = true; run.CameraFree = true; SetHud(false);
+            title.Show(false); splash.Show(false); garage.Show(false); report.Show(false); lobby.Show(false);
+            Phase = Phase.Collection;
+            Cursor.lockState = CursorLockMode.None;
+        }
+
+        /// Back from the collection: its NEW stickers count as seen; the garage keeps its seed (as back from the splash).
+        public void CloseCollection()
+        {
+            if (Phase != Phase.Collection) return;
+            if (Campaign != null) { postersAck |= Campaign.Save.Records.Posters; monstersAck |= Campaign.Save.Records.Bestiary; }
+            if (collectionFrom == Phase.Title) ShowTitle(); else { keepSeed = true; ShowGarage(); }
+        }
 
         void LoadSettings()
         {

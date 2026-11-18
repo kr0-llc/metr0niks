@@ -63,7 +63,7 @@ namespace Hardlight.Runtime.Dressing
                 {
                     Lx = Mathf.FloorToInt(b.Lo.x * 10f), Ly = Mathf.FloorToInt(b.Lo.y * 10f), Lz = Mathf.FloorToInt(b.Lo.z * 10f),
                     Hx = Mathf.CeilToInt(b.Hi.x * 10f), Hy = Mathf.CeilToInt(b.Hi.y * 10f), Hz = Mathf.CeilToInt(b.Hi.z * 10f),
-                    Kind = (byte)b.Kind, Chunk = b.Chunk, Place = i, By = -1,
+                    Kind = (byte)b.Kind, Chunk = b.Chunk, Place = i, By = -1, Cut = CutOf(b.Cut),
                 };
                 if (b.Kind == BoardKind.PasteUp || b.Kind == BoardKind.Field)
                     t = PropTarget.PadFlush(t, b.Dir, Mathf.RoundToInt(Billboards.Plane(b.Dir, b.Pos) * 10f), PadDm);
@@ -72,12 +72,20 @@ namespace Hardlight.Runtime.Dressing
             return list;
         }
 
+        /// GDD-D140: a board's BoardRefs cut as its poster index in Collection.PosterIds; 255 (no bit) for a cut outside the collection.
+        public static byte CutOf(int boardCut)
+        {
+            if (boardCut < 0 || boardCut >= BoardRefs.Cuts.Length) return 255;
+            int k = Metr0niks.Core.Collection.PosterIndex(BoardRefs.Cuts[boardCut].Id);
+            return k < 0 ? (byte)255 : (byte)k;
+        }
+
         /// A 64-bit FNV of a list (tests pin it for seeds 4 and 42).
         public static ulong Hash(List<PropTarget> list)
         {
             ulong h = 1469598103934665603UL;
             void Mix(int v) { unchecked { h ^= (uint)v; h *= 1099511628211UL; } }
-            foreach (var t in list) { Mix(t.Lx); Mix(t.Ly); Mix(t.Lz); Mix(t.Hx); Mix(t.Hy); Mix(t.Hz); Mix(t.Kind); Mix(t.Chunk); Mix(t.Place); }
+            foreach (var t in list) { Mix(t.Lx); Mix(t.Ly); Mix(t.Lz); Mix(t.Hx); Mix(t.Hy); Mix(t.Hz); Mix(t.Kind); Mix(t.Chunk); Mix(t.Place); Mix(t.Cut); }
             return h ^ (ulong)list.Count;
         }
     }

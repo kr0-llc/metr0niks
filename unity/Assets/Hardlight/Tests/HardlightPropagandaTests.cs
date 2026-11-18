@@ -323,8 +323,9 @@ namespace Hardlight.Tests
             Assert.AreEqual(on, off);
         }
 
-        // count and FNV per raid seed, recorded on kr0's Unity machine (kr0-linux, 2026-11-18, at 7a0c221d); re-record only on a deliberate placement change
-        static readonly Dictionary<int, (int count, ulong hash)> Pins = new Dictionary<int, (int, ulong)> { { 4, (112, 10882631971999863674UL) }, { 42, (99, 4559297525242072704UL) } };
+        // count and FNV per raid seed, recorded on kr0's Unity machine; re-record only on a deliberate placement change. The hashes moved (recorded
+        // on kr0-linux at dca271c6) since GDD-D140 mixed PropTarget.Cut into the FNV (2026-11-18); the counts did not move.
+        static readonly Dictionary<int, (int count, ulong hash)> Pins = new Dictionary<int, (int, ulong)> { { 4, (112, 16950367467341111680UL) }, { 42, (99, 3071864645002115542UL) } };
 
         [Test] public void TheList_IsPinnedForSeeds4And42()
         {

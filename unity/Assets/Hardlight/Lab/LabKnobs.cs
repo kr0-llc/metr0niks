@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using Hardlight.Sim;
 using Metr0niks.Core;
 
@@ -14,20 +13,11 @@ namespace Hardlight.Lab
         public float Default => Get(RulesProfile.Default, HlMoveTune.Default);
     }
 
-    // The sliders (RulesProfile and HlMoveTune fields) and the HlTune rows that are still fixed.
+    // The sliders (RulesProfile and HlMoveTune fields). The read-only list of fixed HlTune numbers is cut (Lab redesign L2: kr0 does not use it).
     public static class LabKnobs
     {
         public static readonly string[] Groups = { "Movement", "Weapons", "Enemies", "Rules" };
         public static readonly IReadOnlyList<Knob> All = Build();
-
-        // HlTune numbers that are still fixed: not in HlMoveTune, so the lab can show them but not change them.
-        public static readonly (string Group, string[] Names)[] ReadOnly =
-        {
-            ("Weapons", new[] { "GunStruct", "PileHeat", "PileCone", "PileRetract", "KnockTime", "StaggerTime" }),
-            ("Enemies", new[] { "DroneWindUp", "WalkerTell", "WalkerCharge", "WalkerShove", "WalkerRecover", "EliteHp", "EliteDmg" }),
-        };
-
-        public static float TuneValue(string name) => Convert.ToSingle(typeof(HlTune).GetField(name, BindingFlags.Public | BindingFlags.Static).GetRawConstantValue());
 
         public static Knob Find(string key) { foreach (var k in All) if (k.Key == key) return k; return null; }
 

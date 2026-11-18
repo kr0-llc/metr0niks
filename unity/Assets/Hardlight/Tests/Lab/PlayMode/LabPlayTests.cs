@@ -8,7 +8,7 @@ using UnityEngine.TestTools;
 
 namespace Hardlight.LabTests
 {
-    // The lab scene as kr0 meets it: a slider and Apply reach the live raid, the animation viewer draws every clip.
+    // The lab scene as kr0 meets it: it opens in the arena, a slider and Apply reach the live raid, every unit button spawns.
     public class LabPlayTests
     {
         HlRunner runner; LabPanel panel;
@@ -67,7 +67,7 @@ namespace Hardlight.LabTests
             panel.Apply();
             yield return null;
             Assert.That(runner.Raid.Move.DashSpeed, Is.EqualTo(40f)); Assert.That(Hardlight.Sim.HlMoveTune.Default.DashSpeed, Is.EqualTo(Hardlight.Sim.HlTune.DashSpeed));
-            panel.Spawner.Kind = Hardlight.Sim.EnemyKind.Walker; panel.Spawner.Elite = true; panel.Spawner.Count = 2;
+            panel.Spawner.Unit = LabUnit.EliteWalker; panel.Spawner.Count = 2;
             int made = panel.Spawner.Spawn(runner.Raid);
             Assert.That(made, Is.GreaterThan(0));
             Assert.That(runner.Raid.Enemies.Count, Is.EqualTo(made));
@@ -81,37 +81,44 @@ namespace Hardlight.LabTests
             panel.Apply(); Assert.That(panel.Spawner.Total, Is.EqualTo(0), "the spawn count is per raid");
         }
         [UnityTest]
-        public IEnumerator GodModeKeepsTheArmourUp()
+        public IEnumerator Lab_OpensInTheArena()
         {
             yield return Load();
-            panel.Session.God = true;
             yield return null;
-            runner.Raid.Mechs[0].Armor = 1f;
-            yield return null;
-            Assert.That(runner.Raid.Mechs[0].Armor, Is.GreaterThan(1000f));
-            panel.Session.God = false; yield return null;
-            Assert.That(runner.Raid.Mechs[0].MaxArmor, Is.EqualTo(runner.Raid.Mechs[0].Stats.MaxArmor));
+            Assert.That(runner.Raid.Spec.Profile, Is.EqualTo(Hardlight.Gen.ProfileId.Arena));
+            Assert.That(runner.Raid.WavesOn, Is.False, "no waves");
+            Assert.That(runner.Raid.Dev.God, Is.True, "god on");
+            Assert.That(runner.Raid.Dev.Freeze, Is.False, "combat running");
+            Assert.That(runner.Paused, Is.False);
+            int t0 = runner.Raid.Tick;
+            for (int i = 0; i < 30; i++) yield return null;
+            Assert.That(runner.Raid.Tick, Is.GreaterThan(t0), "the arena runs");
+            Assert.That(runner.Raid.Enemies.Count, Is.EqualTo(0), "no wave dropped in");
         }
 
         [UnityTest]
-        public IEnumerator TheAnimationViewerDrawsEveryClipOfEveryRig()
+        public IEnumerator GodModeIsTheSimsDevGod()
         {
             yield return Load();
-            var a = panel.Anim; var m = runner.Raid.Mechs[0];
-            foreach (LabAnim.RigKind kind in System.Enum.GetValues(typeof(LabAnim.RigKind)))
+            panel.Session.God = true; yield return null;
+            Assert.That(runner.Raid.Dev.God, Is.True);
+            panel.Session.God = false; yield return null;
+            Assert.That(runner.Raid.Dev.God, Is.False);
+            Assert.That(runner.Raid.Mechs[0].MaxArmor, Is.EqualTo(runner.Raid.Mechs[0].Stats.MaxArmor), "no armour top-up");
+        }
+
+        [UnityTest]
+        public IEnumerator EveryUnitButtonSpawnsAndTheViewsFollow()
+        {
+            yield return Load();
+            panel.Spawner.Count = 1;
+            foreach (var u in LabSpawner.Units)
             {
-                a.Kind = kind;
-                a.Spawn(runner.Raid, new Vector3(m.X + 20, m.Y, m.Z), runner.Cam);
-                Assert.That(a.Spawned, Is.True, kind.ToString());
-                for (int c = 0; c < a.Clips.Length; c++)
-                {
-                    a.ClipIndex = c; a.ClipTime = 0.5f;
-                    for (int i = 0; i < 3; i++) { a.Tick(0.016f); yield return null; }
-                    a.Playing = false; a.ClipTime = 0.2f; a.Tick(0.016f); yield return null; a.Playing = true;   // a scrub while paused
-                }
-                a.Despawn();
-                Assert.That(a.Spawned, Is.False);
+                panel.DoClear();
+                Assert.That(panel.DoSpawn(u, LabSpawner.Where.Ahead), Is.EqualTo(1), u.ToString());
+                for (int i = 0; i < 10; i++) yield return null;
             }
+            Assert.That(panel.Spawner.Total, Is.EqualTo(LabSpawner.Units.Length));
         }
     }
 }

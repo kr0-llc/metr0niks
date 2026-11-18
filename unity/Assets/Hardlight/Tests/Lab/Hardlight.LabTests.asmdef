@@ -4,6 +4,8 @@
     "references": [
         "Hardlight.Lab",
         "Hardlight.Sim",
+        "Hardlight.Gen",
+        "Unity.InputSystem",
         "Hardlight.Runtime",
         "Metr0niks.Core",
         "UnityEngine.TestRunner",

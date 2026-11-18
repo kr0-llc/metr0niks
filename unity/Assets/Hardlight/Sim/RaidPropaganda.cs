@@ -12,6 +12,7 @@ namespace Hardlight.Sim
     {
         public int Lx, Ly, Lz, Hx, Hy, Hz;   // the board's box in integer decimetres (world metres x 10)
         public byte Kind;                    // the view's BoardKind (PasteUp 0, Field 1, Wall 2, Rooftop 3, Pole 4, PlazaScreen 5)
+        public byte Cut;                     // GDD-D140: the poster cut it shows, its index in Collection.PosterIds (bit of Records.Posters)
         public int Chunk;                    // the District chunk it hangs on: it falls when that chunk breaks
         public int Place;                    // its index in Billboards.Place's list (the juicer's down set)
         public bool Down;                    // torn down this raid
@@ -44,25 +45,29 @@ namespace Hardlight.Sim
     {
         PropTarget[] props = Array.Empty<PropTarget>();
         int[] propPaid = Array.Empty<int>();
+        int[] propCuts = Array.Empty<int>();
         ulong propFnv;
 
         /// The raid's targets (empty for every raid built without a list: goldens, replays, sim tests).
         public IReadOnlyList<PropTarget> Propaganda => props;
         /// Scrap Dao has paid pilot p this raid (at most HlTune.PropCap).
         public int PropagandaPaid(int p) => p >= 0 && p < propPaid.Length ? propPaid[p] : 0;
+        /// GDD-D140: the poster cuts pilot p tore this raid (Collection bits). Not hashed: it only reads Down, By and Cut, which the hash
+        /// already holds, and nothing in the sim reads it back. Campaign.BankExtract pays the new ones and adds them to the collection.
+        public int PropagandaCuts(int p) => p >= 0 && p < propCuts.Length ? propCuts[p] : 0;
 
         /// Hands the raid its target list, once, before the first tick (HlRunner, solo and co-op paths). Every target starts up.
         public void SetPropaganda(IReadOnlyList<PropTarget> list)
         {
             if (Tick != 0) throw new InvalidOperationException("SetPropaganda after the first tick");
             int n = list != null ? list.Count : 0;
-            props = new PropTarget[n]; propPaid = new int[Mechs.Count];
+            props = new PropTarget[n]; propPaid = new int[Mechs.Count]; propCuts = new int[Mechs.Count];
             ulong h = 1469598103934665603UL;
             void Mix(int v) { unchecked { h ^= (uint)v; h *= 1099511628211UL; } }
             for (int i = 0; i < n; i++)
             {
                 var t = list[i]; t.Down = false; t.By = -1; props[i] = t;
-                Mix(t.Lx); Mix(t.Ly); Mix(t.Lz); Mix(t.Hx); Mix(t.Hy); Mix(t.Hz); Mix(t.Kind); Mix(t.Chunk); Mix(t.Place);
+                Mix(t.Lx); Mix(t.Ly); Mix(t.Lz); Mix(t.Hx); Mix(t.Hy); Mix(t.Hz); Mix(t.Kind); Mix(t.Chunk); Mix(t.Place); Mix(t.Cut);
             }
             propFnv = h ^ (ulong)n;
         }
@@ -118,6 +123,7 @@ namespace Hardlight.Sim
             if (credit)
             {
                 var st = Stats.At(by, Wave); st.Propaganda++;
+                if (props[i].Cut < Collection.PosterCuts) propCuts[by] |= 1 << props[i].Cut;   // GDD-D140: the tearer's own cut
                 pay = Math.Max(0, Math.Min(HlTune.PropPay, HlTune.PropCap - propPaid[by]));
                 if (pay > 0) { Mechs[by].Scrap += pay; propPaid[by] += pay; st.ScrapPropaganda += pay; }
             }
@@ -132,6 +138,36 @@ namespace Hardlight.Sim
             h.U(0xB0A2DUL); h.U(propFnv);
             for (int i = 0; i < props.Length; i++) if (props[i].Down) { h.U((ulong)i); h.U((ulong)(props[i].By + 1)); }
             foreach (int p in propPaid) h.U((ulong)p);
+        }
+
+        // ---- GDD-D141: the bestiary. Every monster that spawns in the raid is seen by the team; CampaignExtensions.Advance and OpFlow
+        // hand SeenMask to each pilot who banks the raid. Not hashed and never read by the sim (a record, not a rule input).
+        int seenKinds;
+        readonly List<Enemy> seenBosses = new List<Enemy>();   // a boss's BossKind is set after dropIn emits (RaidWarden): read it when asked
+
+        /// The monsters seen this raid, as Collection bits (Drone .. Warden).
+        public int SeenMask
+        {
+            get
+            {
+                int m = seenKinds;
+                foreach (var b in seenBosses) m |= 1 << (b.Boss == BossKind.Warden ? Collection.Warden : Collection.Juggernaut);
+                return m;
+            }
+        }
+
+        // Called where an enemy is made (dropIn, after its EnemySpawn). A Warden leg or rider platform (Part) is not a monster.
+        void seen(Enemy e)
+        {
+            switch (e.Kind)
+            {
+                case EnemyKind.Drone: seenKinds |= 1 << Collection.Drone; break;
+                case EnemyKind.Walker: seenKinds |= 1 << Collection.Walker; break;
+                case EnemyKind.Sniper: seenKinds |= 1 << Collection.Sniper; break;
+                case EnemyKind.Tick: seenKinds |= 1 << Collection.Tick; break;
+                case EnemyKind.Bulwark: seenKinds |= 1 << Collection.Bulwark; break;
+                case EnemyKind.Boss: if (!seenBosses.Contains(e)) seenBosses.Add(e); break;
+            }
         }
     }
 }

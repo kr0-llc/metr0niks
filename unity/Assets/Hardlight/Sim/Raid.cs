@@ -874,6 +874,7 @@ namespace Hardlight.Sim
             e.MaxHp = e.Hp; e.Cd = Math.Max(e.Cd, 0.6f + Rng.Float());
             Enemies.Add(e); Spawned++; if (e.Elite) EliteSpawned++;
             Emit(HlEv.EnemySpawn, e.Id, (int)kind, e.X, floorY, e.Z, e.Elite ? 1 : 0);
+            seen(e);   // GDD-D141: the bestiary (RaidPropaganda.cs)
             return e;
         }
 

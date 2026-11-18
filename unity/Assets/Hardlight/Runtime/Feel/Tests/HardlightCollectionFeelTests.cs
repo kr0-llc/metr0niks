@@ -1,0 +1,115 @@
+using Hardlight.Runtime.Feel;
+using Hardlight.Runtime.Ui;
+using Hardlight.Sim;
+using Metr0niks.Core;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Hardlight.Tests
+{
+    // The collection's feel layer (GDD-D140 posters, GDD-D141 monsters, TDD-D45; Proposed): the NEW chips in the raid, the report's NEW row and
+    // strip, and the collection screen's deal. Pure numbers and maps, one rule per test; the rules are HardlightCollectionTests and CollectionTests.
+    public class HardlightCollectionFeelTests
+    {
+        // ---- the NEW POSTER chip (EX-5)
+
+        [Test] public void ACutNotInTheSaveIsNew() { Assert.IsTrue(PropagandaFeel.IsNewPoster(2, 0b0001, 0)); }
+        [Test] public void ACutInTheSaveIsNotNew() { Assert.IsFalse(PropagandaFeel.IsNewPoster(0, 0b0001, 0)); }
+        [Test] public void ASecondTearOfANewCutInOneRaidIsNotNewAgain() { Assert.IsFalse(PropagandaFeel.IsNewPoster(3, 0, 1 << 3), "EX-5: the raid's own earlier tear counts"); }
+        [Test] public void ABoardWithNoCollectionCutIsNeverNew() { Assert.IsFalse(PropagandaFeel.IsNewPoster(255, 0, 0)); Assert.IsFalse(PropagandaFeel.IsNewPoster(Collection.PosterCuts, 0, 0)); }
+        [Test] public void TheNewChipSaysTheWholePayAndPastTheCapOnlyTheBonus()
+        {
+            Assert.AreEqual("NEW POSTER +" + HlTune.PropNewPay, PropagandaFeel.NewPayText(1f));
+            Assert.AreEqual("NEW POSTER +" + Collection.NewPosterBonus, PropagandaFeel.NewPayText(0f));
+        }
+        [Test] public void TheNewChipIsBiggerAndLongerThanARepeatsButStillShort()
+        {
+            Assert.Greater(PropagandaFeel.NewChipScale, 1f); Assert.Greater(PropagandaFeel.NewChipLife, PropagandaFeel.ChipLife); Assert.LessOrEqual(PropagandaFeel.NewChipLife, 2f);
+        }
+
+        // ---- the NEW MONSTER card
+
+        [Test] public void AMonsterSeenAndNotInTheBestiaryIsAnnounced() { Assert.AreEqual(1 << Collection.Walker, PropagandaFeel.MonstersToAnnounce(1 << Collection.Walker, 0, 0, true)); }
+        [Test] public void AMonsterAlreadyInTheBestiaryIsNot() { Assert.AreEqual(0, PropagandaFeel.MonstersToAnnounce(1 << Collection.Drone, 1 << Collection.Drone, 0, true)); }
+        [Test] public void AKindIsAnnouncedOncePerRaid() { Assert.AreEqual(0, PropagandaFeel.MonstersToAnnounce(1 << Collection.Tick, 0, 1 << Collection.Tick, true)); }
+        [Test] public void TheWardenIsNotAnnouncedWhileItsSwitchIsOff()
+        {
+            Assert.AreEqual(0, PropagandaFeel.MonstersToAnnounce(1 << Collection.Warden, 0, 0, false));
+            Assert.AreEqual(1 << Collection.Warden, PropagandaFeel.MonstersToAnnounce(1 << Collection.Warden, 0, 0, true));
+        }
+        [Test] public void TheMonsterCardEasesInAndOutAndNeverFlashes()
+        {
+            Assert.AreEqual(0f, PropagandaFeel.MonsterAlpha(0f)); Assert.AreEqual(0f, PropagandaFeel.MonsterAlpha(PropagandaFeel.MonsterLife));
+            Assert.AreEqual(1f, PropagandaFeel.MonsterAlpha(PropagandaFeel.MonsterLife * 0.5f), 1e-4f);
+            int turns = 0; float prev = 0f; int dir = 1;
+            for (float t = 0f; t <= PropagandaFeel.MonsterLife; t += 0.02f) { float a = PropagandaFeel.MonsterAlpha(t); int d = a > prev + 1e-5f ? 1 : a < prev - 1e-5f ? -1 : dir; if (d != dir) { turns++; dir = d; } prev = a; }
+            Assert.LessOrEqual(turns, 1, "one rise and one fall: no strobe");
+        }
+        [Test] public void TheMonsterCardSitsInsideTheHudAndOffTheCrosshair()
+        {
+            Assert.Greater(PropagandaFeel.MonsterAt.y, 150f); Assert.Less(PropagandaFeel.MonsterAt.y + 32f, 540f - 120f, "under the top bars");
+        }
+
+        // ---- the report
+
+        [Test] public void TheNewRowAddsTheBonusSoTheReceiptStillAddsUp()
+        {
+            var snap = new ReportScreen.Snap { Total = new WaveStats { ScrapKills = 10, Propaganda = 2, ScrapPropaganda = 2 } };
+            int bank = 10 + 2 + 2 * Collection.NewPosterBonus;
+            var r = ReportScreen.Receipt(snap, bank, 0, 0, 2);
+            var row = r.Lines.Find(l => l.Label == ReportScreen.NewPostersLine(2));
+            Assert.AreEqual("+" + 2 * Collection.NewPosterBonus, row.Value); Assert.IsFalse(r.NotBanked); Assert.AreEqual(bank, ReportScreen.Sum(r));
+        }
+        [Test] public void NoNewPostersNoNewRow()
+        {
+            var r = ReportScreen.Receipt(new ReportScreen.Snap { Total = new WaveStats { ScrapKills = 10 } }, 10, 0, 0, 0);
+            Assert.IsFalse(r.Lines.Exists(l => l.Label != null && l.Label.StartsWith("NEW")));
+        }
+        [Test] public void TheNewRowSaysPosterOrPosters() { Assert.AreEqual("NEW · 1 poster", ReportScreen.NewPostersLine(1)); Assert.AreEqual("NEW · 3 posters", ReportScreen.NewPostersLine(3)); }
+        [Test] public void TheCollectionLineCountsTheSave() { Assert.AreEqual("Collection: 3 of 8", ReportScreen.CollectionLine(0b10101, 0, 1)); }
+        [Test] public void AQuietRaidHasNoCollectionLine() { Assert.IsNull(ReportScreen.CollectionLine(0b10101, 0, 0)); }
+        [Test] public void TheStripPinsOneAfterAnotherAfterTheCount()
+        {
+            Assert.AreEqual(0f, ReportScreen.StripIn(ReportScreen.CountTime, 0, false), "nothing before the count lands");
+            Assert.Greater(ReportScreen.StripIn(ReportScreen.StripDelay + ReportScreen.StripSlide, 0, false), ReportScreen.StripIn(ReportScreen.StripDelay + ReportScreen.StripSlide, 1, false));
+            Assert.AreEqual(1f, ReportScreen.StripIn(0f, 5, true), "reduced effects: pinned at once");
+        }
+        [Test] public void TheStripStaysOnTheScreenBesideTheReceipt()
+        {
+            for (int j = 0; j < ReportScreen.StripMax; j++)
+            {
+                var p = ReportScreen.StripPos(j);
+                Assert.Greater(p.x - ReportScreen.StripW / 2, 310f, "right of the receipt"); Assert.Less(p.x + ReportScreen.StripW / 2 + ReportScreen.StripFrom, 960f);
+                Assert.Less(Mathf.Abs(p.y) + ReportScreen.StripH / 2, 540f);
+            }
+        }
+
+        // ---- the collection screen (layout and deal)
+
+        [Test] public void EveryTileAndCardFitsTheReferenceScreen()
+        {
+            for (int i = 0; i < Collection.PosterCuts; i++) { var p = CollectionScreen.TilePos(i); Assert.Less(Mathf.Abs(p.x) + CollectionScreen.TileW / 2, 960f); Assert.Less(Mathf.Abs(p.y) + CollectionScreen.TileH / 2, 540f); }
+            for (int i = 0; i < Collection.Monsters; i++) { var p = CollectionScreen.CardPos(i); Assert.Less(Mathf.Abs(p.x) + CollectionScreen.CardW / 2, 960f); Assert.Less(Mathf.Abs(p.y) + CollectionScreen.CardH / 2, 540f); }
+        }
+        [Test] public void NoTwoTilesOverlap()
+        {
+            for (int a = 0; a < Collection.PosterCuts; a++) for (int b = a + 1; b < Collection.PosterCuts; b++)
+            {
+                var d = CollectionScreen.TilePos(a) - CollectionScreen.TilePos(b);
+                Assert.IsTrue(Mathf.Abs(d.x) >= CollectionScreen.TileW || Mathf.Abs(d.y) >= CollectionScreen.TileH, $"{a} and {b}");
+            }
+        }
+        [Test] public void TheDealStaggersAndReducedEffectsSkipIt()
+        {
+            Assert.Greater(CollectionScreen.Deal(CollectionScreen.DealTime * 0.5f, 0, false), CollectionScreen.Deal(CollectionScreen.DealTime * 0.5f, 3, false));
+            Assert.AreEqual(1f, CollectionScreen.Deal(0f, 7, true));
+            Assert.AreEqual(1f, CollectionScreen.DealScale(1f), 1e-5f); Assert.AreEqual(CollectionScreen.DealFrom, CollectionScreen.DealScale(0f), 1e-5f);
+        }
+        [Test] public void TheTabsCountTheSave()
+        {
+            Assert.AreEqual("POSTERS 2 OF 8", CollectionScreen.TabLabel(CollectionScreen.Tab.Posters, 0b11));
+            Assert.AreEqual("MONSTERS 0 OF 7", CollectionScreen.TabLabel(CollectionScreen.Tab.Monsters, 0));
+        }
+        [Test] public void TheDaoLineAndTheBarkAreLeftToTheLoreWriter() { Assert.AreEqual("", CollectionScreen.DaoLine); Assert.AreEqual("", PropagandaFeel.NewPosterBark); }
+    }
+}

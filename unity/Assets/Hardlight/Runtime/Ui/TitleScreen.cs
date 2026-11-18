@@ -53,6 +53,7 @@ namespace Hardlight.Runtime.Ui
             newDot = Dot(words);
             coopWord = HlUi.Word(words, "CO-OP", Vector2.zero, () => game.OpenLobby(), 44);
             Dot(words);
+            HlUi.Word(words, "COLLECTION", Vector2.zero, () => game.ShowCollection(), 44); Dot(words);   // GDD-D140/D140: the posters and the bestiary
             settingsWord = HlUi.Word(words, "SETTINGS", Vector2.zero, () => game.SettingsOpen = true, 44);
             Dot(words);
             quitWord = HlUi.Word(words, "QUIT", Vector2.zero, () => AskFirst(Quit), 44);
