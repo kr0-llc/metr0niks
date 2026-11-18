@@ -54,7 +54,7 @@ namespace Hardlight.Runtime.Ui
         public const string Banked = "BANKED", Failed = "FAILED", Lost = "LOST", Kept = "KEPT";
         /// The receipt's stamp (kr0 2026-11-17: BANKED, not PAID).
         public const string ReceiptStamp = Banked;
-        public const string BackToGarage = "BACK TO THE GARAGE", NewClimb = "NEW CLIMB";
+        public const string BackToGarage = "BACK TO THE GARAGE", ToCityMap = "ON TO THE CITY MAP", NewClimb = "NEW CLIMB";
         public static string KillsLine(int n) => $"Kills ×{n}";
         public static string SpansLine(int n) => n > 0 ? $"Spans dropped ×{n}" : Rubble;
         /// The receipt's collapse line when no span fell, only blocks (release pass: it read "Spans dropped ×0 ... 6").

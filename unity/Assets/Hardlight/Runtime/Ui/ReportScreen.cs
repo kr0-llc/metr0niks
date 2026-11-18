@@ -135,6 +135,7 @@ namespace Hardlight.Runtime.Ui
             else
             {
                 title.text = g.LastClimbComplete ? PlayerWords.ClimbComplete : PlayerWords.Extracted;
+                HlUi.SetText(cont, g.ReportGoesToCityMap ? PlayerWords.ToCityMap : PlayerWords.BackToGarage);   // release pass: an op extract goes on to the city map, so the button says so
                 from = g.BankBefore; to = s.Bank; t = 0; counting = to != from; ShownBank = counting ? from : to;
                 bank.text = ShownTake.ToString();
                 var rc = Receipt(snap, to - from, g.LastCubesLost, g.LastCrateItem);
