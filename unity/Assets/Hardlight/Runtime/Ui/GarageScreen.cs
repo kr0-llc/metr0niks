@@ -24,7 +24,7 @@ namespace Hardlight.Runtime.Ui
         Slot slot = Slot.ArmR; string selected;
         readonly List<Button> tabs = new List<Button>(); readonly List<Button> rows = new List<Button>();
         HlUi.Bar[] bars; Text[] signs; Text bank, hint, msg, line, noteName, noteLine, bwLine, noteGoal, notePay, noteLevel, seedLabel, codeText, handHint;
-        Button action, upgrade, repair, drop;
+        Button action, upgrade, repair, drop, counter; Text opStatus;
         static readonly int[] NetCards = { NetsightRules.Blackout, NetsightRules.Decoy, NetsightRules.Supply, NetsightRules.Ping };
         readonly Button[] powerCards = new Button[NetCards.Length], slotButtons = new Button[Loadout.HandSize]; int handSlot, netSel = NetsightRules.Blackout; Button netUpgrade;
         InputField seedField; Image hintBack; RectTransform handPanel, seedPanel, listContent; ScrollRect list;
@@ -63,6 +63,9 @@ namespace Hardlight.Runtime.Ui
             bank = HlUi.Label(bk.rectTransform, "", 44, HlUi.Paper, Vector2.zero, new Vector2(240, 66), TextAnchor.MiddleCenter, true);
             HlUi.Button(root, "Netsight hand", new Vector2(-848, 420), new Vector2(170, 40), HlUi.Paper, () => Fold(handPanel), 20, false);
             HlUi.Button(root, "Replay a seed", new Vector2(-670, 420), new Vector2(170, 40), HlUi.Paper, () => Fold(seedPanel), 20, false);
+            // Dao's counter opens the city map once First Light is taken (slice 6b); a one-line status says where the campaign stands
+            counter = HlUi.Button(root, "Opens after First Light", new Vector2(-420, 420), new Vector2(290, 40), HlUi.Paper, () => { if (game != null && CounterOpen(game.Campaign)) game.ShowCityMap(); }, 20, false);
+            opStatus = HlUi.Label(root, "", 20, HlUi.Paper, new Vector2(140, 490), new Vector2(440, 36), TextAnchor.MiddleCenter, false, 1.5f);
 
             // the panel
             Panel = HlUi.Img(root, "Panel", HlUi.Panel, PanelBack, new Vector2(650, 130), new Vector2(PW, PH), new Vector2(0.5f, 0.5f)).rectTransform;
@@ -154,6 +157,37 @@ namespace Hardlight.Runtime.Ui
 
         public void Show(bool on) { gameObject.SetActive(on); }
 
+        // ---- Dao's counter (slice 6b): the way to the city map. Hidden in the co-op garage (the room plays the host's op).
+
+        public Button Counter => counter;
+        public string StatusText => opStatus.text;
+        /// True once First Light is taken: the counter opens the map.
+        public static bool CounterOpen(Campaign c) => c != null && c.Progress != null && c.Progress.IsDone(Ops.FirstLight);
+
+        public void RefreshCounter()
+        {
+            bool coop = game != null && game.InCoop; var c = game != null ? game.Campaign : null;
+            counter.gameObject.SetActive(!coop); opStatus.gameObject.SetActive(!coop);
+            bool open = CounterOpen(c);
+            counter.interactable = open;
+            HlUi.SetText(counter, open ? "DAO'S COUNTER: CITY MAP" : "Opens after First Light");
+            opStatus.text = coop ? "" : StatusLine(c);
+        }
+
+        /// One line on the campaign: the op in progress with its step and alert, else what is next, else the nodes taken.
+        public static string StatusLine(Campaign c)
+        {
+            var p = c != null ? c.Progress : null; if (p == null) return "";
+            if (p.InOp)
+            {
+                var op = Ops.Get(p.Op);
+                return $"OP {p.Op} {OpFlow.OpName(p.Op).ToUpperInvariant()} · STEP {p.Step + 1}/{op.Route.Length} · ALERT {op.Alert}{(p.Sweep ? " · SWEEP" : "")}";
+            }
+            if (!p.IsDone(Ops.FirstLight)) return $"NEXT: FIRST LIGHT · ALERT {Ops.Get(Ops.FirstLight).Alert}";
+            int n = 0; for (int id = 1; id <= Ops.Count; id++) if (p.IsDone(id)) n++;
+            return $"{n} OF {Ops.Count} NODES TAKEN";
+        }
+
         void Fold(RectTransform p)
         {
             bool open = !p.gameObject.activeSelf;
@@ -169,6 +203,7 @@ namespace Hardlight.Runtime.Ui
         public void Refresh()
         {
             HlUi.SetText(drop, game.InCoop ? "BACK TO LOBBY" : "DROP IN");
+            RefreshCounter();
             var c = game.Campaign; var s = c.Save;
             if (selected == null && Parts.Starter[(int)slot] != null) selected = c.FittedIn(slot);
             for (int i = 0; i < tabs.Count; i++) tabs[i].GetComponent<Image>().color = i == (int)slot ? PInk.Hex("ff8cba") : HlUi.Paper;

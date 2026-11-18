@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Hardlight.Netplay;
+using Hardlight.Runtime.Ui;
 using UnityEngine;
 using Metr0niks.Core;
 
@@ -10,7 +11,7 @@ namespace Hardlight.Runtime
     // its extract opens the city map; a picked op runs its route step by step, each raid built from its step (a kind not built yet
     // plays as an Uplink raid in the Undercity, with a toast); rest stops write the checkpoint; a death returns to the garage and
     // the op resumes there. The decisions live in OpFlow (engine-free); this wires them to the phases, the save and the room.
-    // The city map and the rest stop are IMGUI placeholders until slice 6b's CityMapScreen and SafehouseScreen.
+    // The city map and the rest stop are uGUI screens (slice 6b: CityMapScreen, SafehouseScreen).
     public sealed partial class HlGame
     {
         /// The op step the current or last raid was started for (OpStamp.None: a climb raid).
@@ -125,7 +126,7 @@ namespace Hardlight.Runtime
             return false;
         }
 
-        // ---- the phases (placeholders until slice 6b)
+        // ---- the phases
 
         public void ShowCityMap()
         {
@@ -226,81 +227,23 @@ namespace Hardlight.Runtime
             opStartArmor = s.IsOp ? Campaign.ArmorNow() : 0f;
         }
 
-        // ---- the placeholder screens (IMGUI; slice 6b replaces them)
+        // ---- the op screens (slice 6b: CityMapScreen and SafehouseScreen, uGUI) and the banner
 
-        Vector2 opScroll; string opMsg;
+        CityMapScreen cityMap; SafehouseScreen safehouse;
 
-        // Drawn from HlGame.OnGUI. True when it drew a placeholder screen.
+        // The Phase setter's hook: exactly one of the two op screens is up in its phase. Null before Start has built them.
+        void SyncOpScreens()
+        {
+            if (cityMap != null) cityMap.Show(Phase == Phase.CityMap);
+            if (safehouse != null) safehouse.Show(Phase == Phase.RestStop);
+        }
+
+        // Drawn from HlGame.OnGUI: the stand-in toast and the op note (IMGUI over the uGUI screens). Always false: nothing else is drawn here.
         bool OpGui()
         {
             if (banner != null && Time.unscaledTime < bannerUntil && (Phase == Phase.Raid) == bannerInRaid && Phase != Phase.Title)
                 GUI.Label(new Rect(Screen.width * 0.5f - 320, 72, 640, 44), banner, GUI.skin.box);   // real time, not per OnGUI event (review L3)
-            if (Phase != Phase.CityMap && Phase != Phase.RestStop) return false;
-            var was = GUI.matrix; bool on = GUI.enabled;
-            float scale = Mathf.Max(1, Screen.height / 900f);
-            GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
-            float w = 560, h = 620;
-            try
-            {
-                GUILayout.BeginArea(new Rect((Screen.width / scale - w) * 0.5f, (Screen.height / scale - h) * 0.5f, w, h), GUI.skin.box);
-                if (Phase == Phase.CityMap) CityMapGui(); else RestStopGui();
-                if (!string.IsNullOrEmpty(opMsg)) GUILayout.Label(opMsg);
-                GUILayout.EndArea();
-            }
-            finally { GUI.matrix = was; GUI.enabled = on; }   // review L4
-            return true;
-        }
-
-        void CityMapGui()
-        {
-            var p = Campaign.Progress;
-            GUILayout.Label("CITY MAP (placeholder)  ·  bank " + Campaign.Save.Bank + " scrap");
-            opScroll = GUILayout.BeginScrollView(opScroll);
-            foreach (var op in Ops.All)
-            {
-                string state = p.IsDone(op.Id) ? "TAKEN" : p.IsUnlocked(op.Id) ? "OPEN" : "LOCKED";
-                bool current = p.InOp && p.Op == op.Id;
-                GUILayout.Label($"Op {op.Id}  {OpFlow.OpName(op.Id)}  ·  alert {op.Alert}  ·  {state}{(current ? $"  ·  IN PROGRESS, step {p.Step + 1}" : "")}");
-                GUILayout.Label("   " + RouteLine(op, current ? p.Step : -1));
-                GUI.enabled = p.IsUnlocked(op.Id) && (!p.InOp || current);
-                if (GUILayout.Button(current ? "Resume" : p.IsDone(op.Id) ? "Sweep (60% scrap, no crate)" : "Start")) opMsg = PickOp(op.Id);
-                GUI.enabled = true;
-            }
-            GUILayout.EndScrollView();
-            if (p.InOp && GUILayout.Button($"Leave op {p.Op} (restarts at step 1 next time)")) opMsg = LeaveCurrentOp();
-            if (GUILayout.Button("Back to the garage")) { opMsg = null; ShowGarage(); }
-        }
-
-        void RestStopGui()
-        {
-            var p = Campaign.Progress; var op = Campaign.CurrentOp; var k = Campaign.CurrentStep.Value;
-            GUILayout.Label($"{OpFlow.Name(k).ToUpperInvariant()} (placeholder)  ·  op {op.Id} {OpFlow.OpName(op.Id)}, step {p.Step + 1} of {op.Route.Length}");
-            GUILayout.Label("   " + RouteLine(op, p.Step));
-            GUILayout.Label($"Checkpoint saved here. Armour {Campaign.ArmorNow()} / {Campaign.MaxArmorNow()}  ·  bank {Campaign.Save.Bank} scrap");
-            if (k == StepKind.Safehouse)
-            {
-                int want = Campaign.MaxArmorNow() - p.CarriedArmor;
-                GUI.enabled = want > 0 && Campaign.Save.Bank > 0;
-                if (GUILayout.Button(want > 0 ? $"Repair to full ({Campaign.SafehouseRepairPrice(want)} scrap)" : "Armour is full")) opMsg = RepairAtSafehouse();
-                GUI.enabled = true;
-            }
-            else GUILayout.Label($"The {OpFlow.Name(k)} isn't built yet: nothing to buy here.");
-            var next = op.Route[p.Step + 1];
-            if (GUILayout.Button($"Continue: {OpFlow.Name(next)}")) opMsg = ContinueFromRestStop();
-            if (GUILayout.Button("Quit here (the op resumes at this stop)")) opMsg = QuitAtRestStop();
-        }
-
-        static string RouteLine(OpDef op, int at)
-        {
-            var sb = new System.Text.StringBuilder();
-            for (int i = 0; i < op.Route.Length; i++)
-            {
-                if (i > 0) sb.Append(" > ");
-                if (i == at) sb.Append('[');
-                sb.Append(OpFlow.Name(op.Route[i]));
-                if (i == at) sb.Append(']');
-            }
-            return sb.ToString();
+            return false;
         }
     }
 }

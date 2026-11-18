@@ -22,7 +22,8 @@ namespace Hardlight.Runtime
         // stays as an export and the dev console's "freshsave" starts over. Where it goes: HlGame.SaveDir (HlSaveStore.ResolveDir: -hlsavedir, -hlnosave, a temp folder for automated runs, an Editor sandbox). Settings
         // (PlayerPrefs) always persist. Was false (kr0 2026-11-03: no run saves while testing).
         public static bool PersistCampaign = true;
-        public Phase Phase { get; private set; }
+        public Phase Phase { get => phase; private set { phase = value; SyncOpScreens(); } }   // the setter shows the city map or the rest stop screen (HlGame.Ops)
+        Phase phase;
         public HlSaveStore Store;
         public Campaign Campaign;
         public string LoadError;
@@ -73,7 +74,7 @@ namespace Hardlight.Runtime
                 Campaign = new Campaign(s);
                 if (Campaign.ResolveInterrupted()) { Save(s); LoadError = null; Toast = "Your last raid was left mid-way: it counts as a death."; }
             }
-            title = TitleScreen.Create(this); briefing = BriefingScreen.Create(this); briefing.Show(false); music = Feel.HlMusic.Create(this, run); garage = GarageScreen.Create(this); report = ReportScreen.Create(this); pause = PauseScreen.Create(this); loopHud = LoopHud.Create(this, run);
+            title = TitleScreen.Create(this); briefing = BriefingScreen.Create(this); briefing.Show(false); music = Feel.HlMusic.Create(this, run); garage = GarageScreen.Create(this); cityMap = CityMapScreen.Create(this); safehouse = SafehouseScreen.Create(this); report = ReportScreen.Create(this); pause = PauseScreen.Create(this); loopHud = LoopHud.Create(this, run);
             Link = NetLink.Create(transform); Link.OnDesync = WriteDesyncReport; Link.TuneSource = () => run.Tune; lobby = LobbyScreen.Create(this, Link); overlay = NetOverlay.Create(this, Link, run);
             lobby.Show(false); HlNetBoot.Attach(this, run);
             BuildGarageStage();
@@ -166,6 +167,8 @@ namespace Hardlight.Runtime
                 case Phase.Title: title.Show(true); break;
                 case Phase.Garage: garage.Refresh(); break;
                 case Phase.Briefing: briefing.Show(true); break;
+                case Phase.CityMap: cityMap.Refresh(); break;
+                case Phase.RestStop: safehouse.Refresh(); break;
                 case Phase.Report: report.Open(run.Raid); report.Skip(); break;
                 case Phase.Raid: run.RefreshMechViews(); break;
             }
@@ -317,7 +320,7 @@ namespace Hardlight.Runtime
             }
         }
 
-        public GameObject DefaultButton() => Phase == Phase.Lobby ? lobby.Default : Phase == Phase.Title ? title.Default : Phase == Phase.Garage ? garage.Default : Phase == Phase.Briefing ? briefing.Default : Phase == Phase.Report ? report.Default : null;
+        public GameObject DefaultButton() => Phase == Phase.Lobby ? lobby.Default : Phase == Phase.Title ? title.Default : Phase == Phase.Garage ? garage.Default : Phase == Phase.Briefing ? briefing.Default : Phase == Phase.Report ? report.Default : Phase == Phase.CityMap ? cityMap.Default : Phase == Phase.RestStop ? safehouse.Default : null;
 
         static void StepFocus(UnityEngine.EventSystems.EventSystem es, int dir)
         {
@@ -393,7 +396,7 @@ namespace Hardlight.Runtime
 
         void OnGUI()
         {
-            if (OpGui()) return;                             // HlGame.Ops: the city map and rest stop placeholders, the stand-in toast
+            if (OpGui()) return;                             // HlGame.Ops: the stand-in toast and the op note
             if (Phase != Phase.Raid || !IsPaused || !settingsOpen || Diag.BugReportPanel.Capturing) return;   // the bug report's screenshot is taken without the drawer
             // a modal (U2): a dimmed screen, the drawer centred, the HUD hidden (Update), never over the vitals
             var was = GUI.color; GUI.color = Ui.SettingsModal.DimFor(run != null && run.NetLive); GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); GUI.color = was;
