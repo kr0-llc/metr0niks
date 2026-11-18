@@ -78,7 +78,7 @@ namespace Hardlight.Tests
         {
             var n = new int[Kinds]; foreach (int s in Seeds) foreach (var p in P(s)) n[(int)p.Kind]++;
             foreach (var r in StreetPropKit.Rows) Debug.Log("HLPROPS " + r.Kind + " " + n[(int)r.Kind] + " over 8 seeds");
-            foreach (var k in new[] { StreetPropKind.Bollard, StreetPropKind.Vending, StreetPropKind.Kiosk, StreetPropKind.NewsBox, StreetPropKind.Barrel, StreetPropKind.Mast, StreetPropKind.Wreck }) Assert.Greater(n[(int)k], 0, k.ToString());
+            foreach (var k in new[] { StreetPropKind.Bollard, StreetPropKind.Vending, StreetPropKind.Kiosk, StreetPropKind.NewsBox, StreetPropKind.Barrel, StreetPropKind.Mast }) Assert.Greater(n[(int)k], 0, k.ToString());
         }
 
         [Test]
@@ -219,7 +219,7 @@ namespace Hardlight.Tests
                 Assert.IsTrue(p.Band == Band.Undercity || p.Band == Band.Avenue, "seed " + s + " " + p.Band);
                 Assert.Less(p.Pos.y, Hardlight.Gen.RaidGen.PodY, "seed " + s + ": never on the podium");
                 var lv = D(s).Level; var e = p.Pos - new Vector3(lv.Extract[0] + 0.5f, p.Pos.y, lv.Extract[2] + 0.5f); e.y = 0;
-                Assert.GreaterOrEqual(e.magnitude, lv.ExtractR + StreetProps.ClearDiscPad + StreetPropKit.Row(StreetPropKind.Wreck).Size.x * 0.5f - 0.01f, "seed " + s + ": the hull outside the uplink's clear disc");
+                Assert.GreaterOrEqual(e.magnitude, lv.ExtractR + StreetProps.ClearDiscPad + StreetProps.HullHalfDiagonal - 0.01f, "seed " + s + ": the hull outside the uplink's clear disc");
             }
         }
 
@@ -243,16 +243,49 @@ namespace Hardlight.Tests
             }
         }
 
+        // The hulk's whole box (10 m along the wall, 5 m out, 4.4 m up, read 0.5 m inside its faces) holds no solid voxel: no deck slab,
+        // awning or overhang cuts through it.
+        [Test]
+        public void Wreck_NoVoxelInsideTheHull()
+        {
+            var size = StreetPropKit.Row(StreetPropKind.Wreck).Size;
+            foreach (var (s, p) in Wrecks())
+            {
+                var g = D(s).Grid; var n = Billboards.Outward(p.Dir); var t = Billboards.Tangent(p.Dir);
+                for (float a = -size.x * 0.5f + 0.5f; a <= size.x * 0.5f - 0.5f + 1e-3f; a += 0.5f)
+                    for (float o = -size.z * 0.5f + 0.5f; o <= size.z * 0.5f - 0.5f + 1e-3f; o += 0.5f)
+                        for (float h = 0.5f; h <= size.y - 0.5f + 1e-3f; h += 0.5f)
+                        {
+                            var q = p.Pos + t * a + n * o + Vector3.up * h;
+                            Assert.AreEqual(0, g.Get(Mathf.FloorToInt(q.x), Mathf.FloorToInt(q.y), Mathf.FloorToInt(q.z)), $"seed {s} wreck at {p.Pos}: solid at {q}");
+                        }
+            }
+        }
+
+        // Wrecks need an 11 m flat wall run on a wide street, so not every seed has one: over forty seeds at least one stands.
+        [Test]
+        public void Wreck_ShowsUpOverFortySeeds()
+        {
+            int n = 0;
+            for (int s = 1; s <= 40; s++)
+            {
+                var d = s <= Seeds.Length ? D(s) : new District(s, new List<HlEvent>());   // only the eight test seeds stay cached (a district is a large grid)
+                foreach (var p in StreetProps.Place(d, s, HlDressing.Place(d, s))) if (p.Kind == StreetPropKind.Wreck) n++;
+            }
+            Debug.Log("HLPROPS Wreck " + n + " over 40 seeds");
+            Assert.Greater(n, 0);
+        }
+
         // The wrecks go down after the rest: with them taken out, every other prop stands exactly where it did.
         [Test]
         public void Wreck_NeverMovesAnotherProp()
         {
             var rows = StreetPropKit.Rows; int w = System.Array.FindIndex(rows, r => r.Kind == StreetPropKind.Wreck); int cap = rows[w].Cap;
-            var with = StreetProps.Place(D(5), 5, HlDressing.Place(D(5), 5));
+            var withWrecks = StreetProps.Place(D(5), 5, HlDressing.Place(D(5), 5));
             List<StreetProp> without;
             try { rows[w].Cap = 0; without = StreetProps.Place(D(5), 5, HlDressing.Place(D(5), 5)); }
             finally { rows[w].Cap = cap; }
-            var rest = with.FindAll(p => p.Kind != StreetPropKind.Wreck);
+            var rest = withWrecks.FindAll(p => p.Kind != StreetPropKind.Wreck);
             Assert.AreEqual(without.Count, rest.Count);
             for (int i = 0; i < rest.Count; i++) { Assert.AreEqual(without[i].Pos, rest[i].Pos); Assert.AreEqual(without[i].Kind, rest[i].Kind); }
         }

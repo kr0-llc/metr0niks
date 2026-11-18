@@ -114,7 +114,7 @@ namespace Hardlight.Runtime.Dressing
                 if (cells.Contains(cell)) continue;
                 float outM = kind == StreetPropKind.Bollard ? 1.6f : row.Size.z * 0.5f + 0.1f;
                 float span = kind == StreetPropKind.Bollard ? (rowN - 1) * 1.6f + 1f : row.Size.x + 1f;
-                if (!Spot(g, blockers, ins, ext, extR, x, y, z, dir, row.Size.z, outM, span, out var at)) continue;
+                if (!Spot(g, blockers, ins, ext, extR, x, y, z, dir, row.Size.z, outM, span, 2f, out var at)) continue;
                 var n = new Vector3(DX[dir], 0, DZ[dir]); var t = Billboards.Tangent(dir);
                 if (kind == StreetPropKind.Vending && Near(news, at, VendingNewsGap)) continue;
                 if (kind == StreetPropKind.NewsBox && Near(vend, at, VendingNewsGap)) continue;
@@ -138,7 +138,7 @@ namespace Hardlight.Runtime.Dressing
             Vector3 ins, Vector3 ext, HashSet<long> cells, List<StreetProp> list)
         {
             var g = d.Grid; var lv = d.Level; var row = StreetPropKit.Row(StreetPropKind.Wreck);
-            float clear = lv.ExtractR + ClearDiscPad + row.Size.x * 0.5f;   // the whole hull outside the clear disc
+            float clear = lv.ExtractR + ClearDiscPad + HullHalfDiagonal;   // the whole hull, corners too, outside the clear disc
             int others = list.Count, placed = 0;
             foreach (var (h, x, y, z, dir) in cands)
             {
@@ -148,7 +148,7 @@ namespace Hardlight.Runtime.Dressing
                 if (band != Band.Undercity && band != Band.Avenue) continue;
                 long cell = Cell(x, y, z);
                 if (cells.Contains(cell)) continue;
-                if (!Spot(g, blockers, ins, ext, clear, x, y, z, dir, row.Size.z, row.Size.z * 0.5f + 0.1f, row.Size.x + 1f, out var at)) continue;
+                if (!Spot(g, blockers, ins, ext, clear, x, y, z, dir, row.Size.z, row.Size.z * 0.5f + 0.1f, row.Size.x + 1f, row.Size.y, out var at)) continue;
                 bool near = false;
                 for (int i = 0; i < list.Count && !near; i++)
                 {
@@ -168,13 +168,18 @@ namespace Hardlight.Runtime.Dressing
             }
         }
 
+        /// Half the wreck footprint's diagonal (10 x 5 m: about 5.59 m): how far a hull corner reaches from its centre.
+        public static float HullHalfDiagonal { get { var s = StreetPropKit.Row(StreetPropKind.Wreck).Size; return 0.5f * Mathf.Sqrt(s.x * s.x + s.z * s.z); } }
+
         static long Cell(int x, int y, int z) => ((long)(x / 10) << 32) ^ ((long)(z / 10) << 8) ^ y;
 
         // A wall foot a prop of this depth and span can stand at: the street across open for the walk lane plus the prop, away from the
         // insertion and outside the given radius of the extraction point, off shutters and crates, the wall behind the whole prop and the
-        // floor flat under it. at: the prop's base centre.
+        // floor flat under it. at: the prop's base centre. height: 2 for every prop but the wreck (the old check: cells y and y + 2 on the
+        // prop's line); a taller prop also needs every cell from y to its top free over its whole footprint (span by depth), so a 4.4 m
+        // hulk never stands into a deck slab, awning or overhang.
         static bool Spot(VoxelGrid g, List<HlDressing.Item> blockers, Vector3 ins, Vector3 ext, float extR, int x, int y, int z, int dir,
-            float depth, float outM, float span, out Vector3 at)
+            float depth, float outM, float span, float height, out Vector3 at)
         {
             at = default;
             if (HlDressing.FreeRun(g, x, y, z, dir) < HlDressing.LaneWidth + 2 + depth) return false;
@@ -196,6 +201,14 @@ namespace Hardlight.Runtime.Dressing
                 var q = at + t * s; int qx = Mathf.FloorToInt(q.x), qz = Mathf.FloorToInt(q.z);
                 if (g.Get(px, y + 1, pz) == 0 || g.Get(qx, y - 1, qz) == 0 || g.Get(qx, y, qz) != 0 || g.Get(qx, y + 2, qz) != 0) return false;
             }
+            if (height <= 2f) return true;
+            int top = Mathf.CeilToInt(height);
+            for (float s = -span * 0.5f; s <= span * 0.5f + 0.01f; s += 0.5f)
+                for (float o = 0.1f; o <= depth + 0.11f; o += 0.5f)
+                {
+                    var q = face + t * s + n * o; int qx = Mathf.FloorToInt(q.x), qz = Mathf.FloorToInt(q.z);
+                    for (int k = 0; k < top; k++) if (g.Get(qx, y + k, qz) != 0) return false;
+                }
             return true;
         }
 
