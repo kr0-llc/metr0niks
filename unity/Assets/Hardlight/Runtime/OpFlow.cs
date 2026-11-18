@@ -183,9 +183,9 @@ namespace Hardlight.Runtime
             int bestCombo = 0;
             int p = Math.Min(idx, raid.Stats.Players.Length - 1);
             foreach (var w in raid.Stats.Players[p]) bestCombo = Math.Max(bestCombo, w.BestCombo);
-            // GDD-D135: the boards torn bank into Records.Torn as in CampaignExtensions.Advance (QA-1, 2026-11-18: an op raid banked 0). The same rule:
-            // the tally is kept whether or not the pilot is down; the campaign's death rule applies to scrap and crate only.
-            int torn = raid.Stats.Total(p).Propaganda;
+            // GDD-D135: the boards torn bank into Records.Torn as in CampaignExtensions.Advance (QA-1, 2026-11-18: an op raid banked 0); GDD-D136:
+            // a pilot who is down at the extract banks no tally, like no scrap and no crate (CampaignExtensions: down ? 0 : torn).
+            int torn = m.Dead ? 0 : raid.Stats.Total(p).Propaganda;
             return new RaidResult
             {
                 Scrap = m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, BestCombo = bestCombo, CrateItem = m.CrateItem, Propaganda = torn,
@@ -201,14 +201,14 @@ namespace Hardlight.Runtime
         // The team is what matters (kr0 2026-11-18, q-foundry-node-down, reverses EX-2 and review M8): when the team extracts, every
         // pilot in the raid advances their own op, and takes the uplink node on the op's last step, even if down or dead at the extract
         // (no revive in the raid; they come back for the next one). A pilot who died (alive false) banks nothing from that raid: no scrap,
-        // no crate item, the death rule. A raid outside the pilot's own step pays only when that op is open on the pilot's own map (EX-3)
+        // no crate item, no torn-board tally (GDD-D136), the death rule. A raid outside the pilot's own step pays only when that op is open on the pilot's own map (EX-3)
         // and a guest's node needs every earlier raid step paid on the guest's own save (EX-4). A co-op extract never refills armour (EX-1).
         public static OpAfter Extracted(Campaign c, OpStamp s, RaidResult res, bool alive, out string note)
         {
             note = null;
             var p = c.Progress;
             bool firstLightBefore = p != null && p.IsDone(Ops.FirstLight);
-            if (!alive) { res.Scrap = 0; res.CrateItem = 0; res.ArmorEnd = Math.Max(1f, res.ArmorEnd); }   // died in the raid: nothing unbanked comes out, the pilot still moves on
+            if (!alive) { res.Scrap = 0; res.CrateItem = 0; res.Propaganda = 0; res.ArmorEnd = Math.Max(1f, res.ArmorEnd); }   // died in the raid: nothing unbanked comes out, the pilot still moves on
             if (OwnStep(c, s))
             {
                 note = c.CompleteRaid(res);

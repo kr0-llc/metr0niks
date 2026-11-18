@@ -254,7 +254,30 @@ namespace Hardlight.Runtime
             if (cracks.TryGetValue(id, out var cr)) { if (cr.root) Destroy(cr.root.gameObject); cracks.Remove(id); }
         }
 
-        // Falling pieces follow the sim's drop, smoothed between ticks.
+        // The lens line (release pass 2026-11-18, playtester finding 3): a falling piece between the chase camera and the pilot's mech
+        // hides until it falls clear, so a death under a collapse still shows the mech and what hit it. View only.
+        public const float LensRadius = 1.5f;
+        Vector3 lensCam, lensMech; bool lensOn;
+        /// The camera and the mech it follows, this frame (HlRunner, before Render); on false nothing hides.
+        public void SetLens(Vector3 cam, Vector3 mech, bool on) { lensCam = cam; lensMech = mech; lensOn = on; }
+
+        /// True when the segment a..b passes within r of the box min..max (the box grown by r, then a slab test). No allocation.
+        public static bool SegmentNearBox(Vector3 a, Vector3 b, Vector3 min, Vector3 max, float r)
+        {
+            min -= new Vector3(r, r, r); max += new Vector3(r, r, r);
+            float t0 = 0f, t1 = 1f; var d = b - a;
+            for (int i = 0; i < 3; i++)
+            {
+                float o = a[i], v = d[i], lo = min[i], hi = max[i];
+                if (Mathf.Abs(v) < 1e-6f) { if (o < lo || o > hi) return false; continue; }
+                float u0 = (lo - o) / v, u1 = (hi - o) / v; if (u0 > u1) { float t = u0; u0 = u1; u1 = t; }
+                t0 = Mathf.Max(t0, u0); t1 = Mathf.Min(t1, u1);
+                if (t0 > t1) return false;
+            }
+            return true;
+        }
+
+        // Falling pieces follow the sim's drop, smoothed between ticks; one on the lens line hides (SetLens).
         public void Render(float alpha)
         {
             if (district == null) return;
@@ -262,8 +285,12 @@ namespace Hardlight.Runtime
             {
                 var ch = district.Chunks[kv.Key];
                 if (!kv.Value) continue;
-                float drop = ch.State == ChunkState.Falling ? ch.Drop + ch.DropV * FixedClock.Dt * alpha : ch.Drop;
-                kv.Value.position = new Vector3(ch.MinX, ch.MinY - 1 - drop, ch.MinZ);
+                bool falling = ch.State == ChunkState.Falling;
+                float drop = falling ? ch.Drop + ch.DropV * FixedClock.Dt * alpha : ch.Drop;
+                var at = new Vector3(ch.MinX, ch.MinY - 1 - drop, ch.MinZ);
+                kv.Value.position = at;
+                bool hide = lensOn && falling && SegmentNearBox(lensCam, lensMech, at, at + new Vector3(ch.MaxX - ch.MinX + 1, ch.MaxY - ch.MinY + 2, ch.MaxZ - ch.MinZ + 1), LensRadius);
+                var go = kv.Value.gameObject; if (go.activeSelf == hide) go.SetActive(!hide);
             }
         }
     }

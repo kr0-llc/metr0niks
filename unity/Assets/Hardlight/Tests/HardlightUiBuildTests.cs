@@ -70,6 +70,25 @@ namespace Hardlight.Tests
             CollectionAssert.IsEmpty(bad, "IMGUI in Hardlight.Runtime: " + string.Join(", ", bad));
         }
 
+        [Test]
+        public void TheOpNote_ShowsInItsScreen_HidesOnTheTitle_AndExpires()
+        {
+            var go = new GameObject("op note test"); var game = go.AddComponent<HlGame>();
+            try
+            {
+                game.ShowOpNote("Op saved at this rest stop.", false, 100f);
+                game.TickOpNote(101f, Phase.Garage); Assert.AreEqual("Op saved at this rest stop.", game.OpNoteShown, "up on the menus");
+                game.TickOpNote(101f, Phase.Raid); Assert.IsNull(game.OpNoteShown, "a menu note never shows in a raid");
+                game.TickOpNote(101f, Phase.Title); Assert.IsNull(game.OpNoteShown, "never on the title");
+                game.TickOpNote(107.9f, Phase.Garage); Assert.IsNotNull(game.OpNoteShown);
+                game.TickOpNote(108.1f, Phase.Garage); Assert.IsNull(game.OpNoteShown, "gone after 8 s");
+                game.ShowOpNote("Room op did not check out.", true, 200f);
+                game.TickOpNote(205f, Phase.Raid); Assert.IsNotNull(game.OpNoteShown);
+                game.TickOpNote(206.1f, Phase.Raid); Assert.IsNull(game.OpNoteShown, "a raid note lasts 6 s");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
         // ---- text sizes at the 1920x1080 reference
 
         [Test]
@@ -742,6 +761,8 @@ namespace Hardlight.Tests
             var s = Garage(); s.OpenTab(GarageScreen.Tab.NextRaid);
             // Before First Light, DROP IN plays First Light (op 1, alert 1): the card shows that raid, not the save's climb level (stale since the op rule)
             var next = g.NextRaidPreview();
+            Assert.IsTrue(next.HasValue); Assert.AreEqual(1, next.Value.level, "First Light plays at alert 1"); StringAssert.StartsWith("OP 1 FIRST LIGHT", next.Value.what);
+            Assert.AreEqual("LEVEL 1", s.NoteLevel.text, "the card shows First Light's level");
             Assert.AreEqual(PlayerWords.NextRaidLevel(next.HasValue ? next.Value.level : g.Campaign.Save.Level), s.NoteLevel.text, "NC-11: the card opens with the level");
             var pl = next.HasValue ? LevelPlan.For(next.Value.seed, next.Value.level) : g.Campaign.PlanFor(g.ChosenSeed);
             Assert.AreEqual(LevelPlan.Name(pl.Contract), s.NoteName);

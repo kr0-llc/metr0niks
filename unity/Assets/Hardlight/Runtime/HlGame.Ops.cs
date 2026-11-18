@@ -92,7 +92,7 @@ namespace Hardlight.Runtime
             }
         }
 
-        void ShowBanner(string text, bool inRaid) { banner = text; bannerInRaid = inRaid; bannerUntil = Time.unscaledTime + (inRaid ? 6f : 8f); }
+        void ShowBanner(string text, bool inRaid) => ShowOpNote(text, inRaid, Time.unscaledTime);
 
         // ---- the end of an op raid (called from OnExtracted and EndByDeath)
 
@@ -255,9 +255,15 @@ namespace Hardlight.Runtime
         GameObject opNoteRoot; UnityEngine.UI.Text opNoteText;
         /// Tests: the op note on screen now, or null.
         public string OpNoteShown => opNoteRoot != null && opNoteRoot.activeSelf ? opNoteText.text : null;
-        void TickOpNote()
+        /// The op note shows while its time runs, in the kind of screen it was posted for (raid or not), never on the title.
+        public static bool OpNoteOn(string text, float now, float until, bool postedForRaid, Phase at) => text != null && now < until && (at == Phase.Raid) == postedForRaid && at != Phase.Title;
+        /// Posts the op note (the same as the flow's own notes): 6 s in a raid, 8 s on the menus.
+        public void ShowOpNote(string text, bool inRaid, float now) { banner = text; bannerInRaid = inRaid; bannerUntil = now + (inRaid ? 6f : 8f); }
+        void TickOpNote() => TickOpNote(Time.unscaledTime, Phase);
+        /// One frame of the strip at this time and phase (tests call it directly).
+        public void TickOpNote(float now, Phase at)
         {
-            bool on = banner != null && Time.unscaledTime < bannerUntil && (Phase == Phase.Raid) == bannerInRaid && Phase != Phase.Title;
+            bool on = OpNoteOn(banner, now, bannerUntil, bannerInRaid, at);
             if (on && opNoteRoot == null)
             {
                 opNoteRoot = new GameObject("OpNote", typeof(RectTransform), typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler));

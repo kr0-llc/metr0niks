@@ -1,0 +1,22 @@
+# UI and immersion pass review (ui-pass, caee0c1a..7936646f), 2026-11-18
+
+Verdict: pass-with-fixes (1 rule mismatch, 2 minor notes). Read cold; no Editor, no code edits.
+
+## Findings, newest problem first
+
+1. HIGH (rule mismatch, GDD-D136) - `unity/Assets/Hardlight/Runtime/OpFlow.cs:184-192` (`Result`) and `Tests/HardlightOpFlowTests.cs:248-254`.
+   `Result` banks `Propaganda = torn` for a dead pilot and the new test pins "a down pilot keeps the tally". GDD-D136 (Accepted, gdd.md:82, :449) says a pilot down at the extract banks nothing, and `CampaignExtensions.Advance` (CampaignExtensions.cs:28, in this branch via the merge) now sets `Propaganda = down ? 0 : torn`. `OpFlow.Extracted` (OpFlow.cs:210) zeroes only `Scrap` and `CrateItem` for `!alive`, so a downed op pilot still banks torn boards into Records.Torn while a climb pilot banks 0. The comment at :185-186 cites the pre-D136 rule. Fix: zero `res.Propaganda` in the `!alive` branch (or `Result` when `Mechs[idx].Dead`), correct the comment, and change the test so a dead pilot's tally is 0 through `Extracted`. QA-1 itself (live pilot banked 0 in an op) is fixed correctly.
+2. LOW (test honesty, 41f49d6b) - the splash/garage Next Raid tests were stale in a believable way (a new save drops into First Light, level and plan differ from `PlanFor(ChosenSeed)`); they now compare with `NextRaidPreview()`, not loosened. Caveat: the `HasValue ? ... : old path` fallback keeps the old assert alive only for a non-First-Light save, so the First Light case is now checked only against the preview's own output (tautology risk). Add one literal check that a fresh save shows level/name of op 1, alert 1. The `NoRuntimeType_DeclaresOnGUI` test was satisfied by removing OnGUI, not by editing it: correct.
+3. LOW (HlBursts.ClearLens, Feel/HlBursts.cs:~286-297) - no garbage after the first call (buffer reused, `GetCurrentSize` is a struct call). Cost per frame: two `GetParticles` copies of up to MaxShards/MaxPuffs particles even when nothing is dropped, plus a `SetParticles` on a drop. Fine for a view; early-out on `particleCount == 0` exists. If profiling shows it, skip when no burst was emitted this frame. Particles are cosmetic, so no sim or determinism risk (HlFeel LateUpdate, view only; Netsight guard present). Note it drops debris for every mech view, including near-miss shards that sell a hit; 2.2 m is generous (a 8 m mech): consider 1.5 m after a fun pass.
+4. LOW (PropagandaTargets cache, Dressing/PropagandaTargets.cs:19-33) - keyed on the same `District` object via `WeakReference`: correct, and the copy returned on each call avoids shared mutation. Check that `PropTarget` holds no strong reference to the `District` (it would keep the weak ref alive and defeat the "never keeps an old raid's district alive" claim); not verified in this read. A raid that rebuilds an identical district misses the cache (a rebuild cost, not a bug).
+5. OK (OnGUI to uGUI, HlGame.Ops.cs `TickOpNote`, HlGame.cs:311) - built lazily on one overlay canvas (order 900, 1920x1080 scaler matching height), toggled by `SetActive`, text set only when the string reference changes, runs before the `run == null` early-out so it also shows on the garage/map. Same visibility predicate as the old IMGUI. No raycaster, so it never eats clicks. Note a frame of `banner` expiry uses `unscaledTime`: fine while paused.
+6. OK (rule scope) - the ui-pass commits touch Sim only through the merge: `CampaignExtensions` (D136) and Crackdown (D137, `RaidCrackdown.cs`, protocol 14) came from main, not from this pass. No Sim/Core change was authored by the ui-pass commits. OpFlow is Runtime. I did not re-review Crackdown here (separate slice, its own tests).
+7. OK (palette and naming) - Crackdown strip uses `HlPalette.GovRed` and a dark ink dim; cards fade through `HudCover` (alpha only, 0.35). Locked city-map start is grey, not pink (the pink there was the focus outline). Wording changes "resume code" to "save code" and "Uplink" caps strings go through `PlayerWords`. No "Metroniks" or "upl1nk" spelling found in the diff. The op note panel uses Paper/Ink0, no crew pink.
+
+## Missing or weak tests
+- D136 propaganda for a down op pilot (item 1).
+- A literal First Light assertion (item 2).
+- No test that `TickOpNote` hides the strip after `bannerUntil` or in a different phase (`OpNoteShown` exists to enable one).
+
+## Open questions for kr0
+None needed; item 1 follows an accepted rule.
