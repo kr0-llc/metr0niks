@@ -223,6 +223,7 @@ namespace Hardlight.Runtime
             Feed = null; netRaid = false; LocalIdx = 0; InputMuted = false; SyncProgress = 1f;
             Raid = new Raid(Seed, 1, true, HlTune.Seed, null, loadout != null ? new[] { loadout } : null, level, plan, Rules, Tune != null ? Tune.With(_ => { }) : null);
             Log = new InputLog(Seed, 1, loadout != null ? new[] { loadout } : null, level, plan, Tune, Rules);
+            Raid.SetPropaganda(global::Hardlight.Runtime.Dressing.PropagandaTargets.For(Raid.District, Raid.Seed));   // GDD-D135: the boards the dressing draws (HlFeel builds it on runner.Seed)
             Flags.Clear(); Flags.Silent = false;
             pilot = new HlAutopilot(0);
             DistrictView.Init(Raid.District);
@@ -382,6 +383,7 @@ namespace Hardlight.Runtime
         {
             Feed = feed; LocalIdx = Mathf.Clamp(feed.LocalSlot, 0, s.Players - 1); Seed = s.Seed; netRaid = true; InputMuted = false;
             Raid = s.Build(); Log = s.NewLog(); Flags.Clear(); Flags.Silent = false;
+            Raid.SetPropaganda(global::Hardlight.Runtime.Dressing.PropagandaTargets.For(Raid.District, Raid.Seed));   // GDD-D135: same list on every machine (same seeds)
             pilot = new HlAutopilot(LocalIdx);
             RebuildViews();
             var m = Raid.Mechs[LocalIdx];

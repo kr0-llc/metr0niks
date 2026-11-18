@@ -41,6 +41,7 @@ namespace Hardlight.Sim
             }
             if (hit != null) { kind = 1; hitEnemy(hit, Move.GunDmg, p.Idx, HitKind.Light, Grade.None); }
             Emit(HlEv.Shot, p.Idx, kind, tx, ty, tz, 0, Grade.None, tx + ux * best, ty + uy * best, tz + uz * best);
+            propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
             addHeat(p, Move.GunHeat);
         }
 
@@ -104,6 +105,7 @@ namespace Hardlight.Sim
                 { best = wd; hit = null; kind = 2; District.Damage(hx, hy, hz, HlTune.ShotgunStruct, p.Idx); }
                 if (hit != null) { kind = 1; hitEnemy(hit, HlTune.ShotgunDmg, p.Idx, HitKind.Light, Grade.None); }
                 Emit(HlEv.Shot, p.Idx, kind, tx, ty, tz, 1, Grade.None, tx + ux * best, ty + uy * best, tz + uz * best);
+                propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
             }
             addHeat(p, HlTune.ShotgunHeat);
         }
@@ -127,6 +129,7 @@ namespace Hardlight.Sim
             bool wall = District.Ray(tx, ty, tz, ux, uy, uz, best, out int hx, out int hy, out int hz, out float wd) && wd < best;
             if (wall) { best = wd; hit = null; }
             float bx = tx + ux * best, by = ty + uy * best, bz = tz + uz * best;
+            propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
             Emit(HlEv.BusterBlast, p.Idx, 0, bx, by, bz, HlTune.BusterBlast, grade, tx, ty, tz);
             bool connected = false;
             if (hit != null) { hitEnemy(hit, HlTune.BusterDmg, p.Idx, HitKind.Heavy, grade); connected = true; }
@@ -184,6 +187,7 @@ namespace Hardlight.Sim
             int done = -1;
             foreach (float h in LanceHeights)
             {
+                propRay(p.Idx, p.X + ca * Move.MechRadius * .5f, p.Y + h, p.Z + sa * Move.MechRadius * .5f, ca, 0, sa, District.Ray(p.X + ca * Move.MechRadius * .5f, p.Y + h, p.Z + sa * Move.MechRadius * .5f, ca, 0, sa, reach + Move.MechRadius, out _, out _, out _, out float pw) ? pw : reach + Move.MechRadius);   // GDD-D135: up to where the wall stops the lance
                 if (!District.Ray(p.X + ca * Move.MechRadius * .5f, p.Y + h, p.Z + sa * Move.MechRadius * .5f, ca, 0, sa, reach + Move.MechRadius, out int hx, out int hy, out int hz, out _)) continue;
                 var c = District.ChunkAtCell(hx, hy, hz);
                 if (c == null || c.Id == done) continue;

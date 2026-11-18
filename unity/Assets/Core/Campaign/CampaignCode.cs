@@ -11,16 +11,21 @@ namespace Metr0niks.Core
     // FNV-1a 32-bit checksum of everything before it. Version 3 (GDD-D88) has no salvaged list (blueprints are gone); codes of versions 1 and 2 still read and drop it.
     // Version 5 (TDD-D40) appends the op block (OpProgress, OpBlockBytes); codes of versions 1 to 4 read with OpProgress.ForOldSave
     // (op 1 unlocked, done when the pilot has extracted).
+    // Version 6 (TDD-D43, Proposed) appends the lifetime Torn tally (int32) after the op block; codes of versions 1 to 5 read Torn 0.
     // An in-raid mark is never stored (a code is a garage state), but a version 5 code does carry a position inside an op (a rest stop or the next raid's step). Decode builds a CampaignSave and runs Validate on it.
     // Part indexes are positions in Parts.All: reordering the list means a new version.
     public static class CampaignCode
     {
         public const string Prefix = "HL1-";
-        const byte Version = 5;   // 5 appends the op block (TDD-D40; older codes read as OpProgress.ForOldSave); 4 appends the crate-taken flag (GDD-D92; older codes read it false); 3 drops the salvaged-parts list (GDD-D88); 2 (GDD-D79) appends the Netsight levels (ids 1, 3, 4, 5), Supply unlocked and the open hand slots; version 1 codes still read, with the defaults
+        const byte Version = 6;   // 6 appends Records.Torn (TDD-D43; older codes read 0); 5 appends the op block (TDD-D40; older codes read as OpProgress.ForOldSave); 4 appends the crate-taken flag (GDD-D92; older codes read it false); 3 drops the salvaged-parts list (GDD-D88); 2 (GDD-D79) appends the Netsight levels (ids 1, 3, 4, 5), Supply unlocked and the open hand slots; version 1 codes still read, with the defaults
 
         // The op block at the end of a version 5 body: done, unlocked, op, step, checkpoint, flags (1 in an op, 2 Sweep), crate ops,
         // the paid steps (one byte per op), then carried armour, checkpoint armour, op seed, seed base and pending salvage item (int32 each).
-        public const int OpBlockBytes = 7 + Ops.Count + 5 * 4;
+        public const int OpBytes = 7 + Ops.Count + 5 * 4;
+        public const int TornBytes = 4;   // version 6: Records.Torn, int32, after the op block
+        /// Everything after the crate-taken flag: the op block (version 5) and the Torn tally (version 6). Strip it from a body to make a
+        /// version 4 code; the op block starts at body.Count - OpBlockBytes.
+        public const int OpBlockBytes = OpBytes + TornBytes;
 
         static readonly int[] NetIds = { NetsightRules.Blackout, NetsightRules.Ping, NetsightRules.Decoy, NetsightRules.Supply };
 
@@ -47,6 +52,7 @@ namespace Metr0niks.Core
             w.Write((byte)p.CrateOps);
             for (int i = 0; i < Ops.Count; i++) w.Write(p.Paid != null && i < p.Paid.Length ? p.Paid[i] : (byte)0);
             w.Write(p.CarriedArmor); w.Write(p.CheckpointArmor); w.Write(p.OpSeed); w.Write(p.SeedBase); w.Write(p.SalvagePending);
+            w.Write(r.Torn);   // version 6
             w.Flush();
             var body = ms.ToArray();
             var all = new byte[body.Length + 4]; Array.Copy(body, all, body.Length);
@@ -111,6 +117,7 @@ namespace Metr0niks.Core
                     }
                 }
                 else s.OpState = OpProgress.ForOldSave(s.Records.Extracts);   // codes 1 to 4: op 1 unlocked, done if the pilot has extracted
+                if (ver >= 6) s.Records.Torn = r.ReadInt32();   // codes 1 to 5 read 0
                 if (r.BaseStream.Position != r.BaseStream.Length) return "The code has extra data; copy it again whole.";
                 if (!Loadout.HandValid(s.Hand)) s.Hand = Loadout.MigrateHand(s.Hand);   // a code from before the Structural mark left (id 2) reads as the next power in
                 var bad = s.Validate(rules);

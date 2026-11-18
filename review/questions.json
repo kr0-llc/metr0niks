@@ -1119,6 +1119,61 @@
       "from": "lore-writer",
       "added": "2026-11-18",
       "status": "open"
+    },
+    {
+      "id": "q-propaganda-which",
+      "kind": "question",
+      "title": "Which boards does Dao pay for?",
+      "ask": "GDD-D135 built default: State propaganda only (posters, banners and plates, wall, rooftop and pole billboards, the plaza screen). Megacorp ads stay up and pay nothing.",
+      "options": [
+        "State only (as built)",
+        "State and megacorp ads"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "decisions/tdd-decisions.md",
+        "feedback/synthetic/exploit-hunter/2026-11-18-dao-propaganda-pay.md"
+      ],
+      "from": "Pay players for destroyed propaganda",
+      "added": "2026-11-18",
+      "status": "open"
+    },
+    {
+      "id": "q-propaganda-pay",
+      "kind": "question",
+      "title": "How much does Dao pay per board?",
+      "ask": "Built: 1 scrap a board, at most 20 per pilot per raid; the tally counts past the cap. Exploit-hunter: one rake fills the cap in under a minute (+20 to 33% on a level-1 extract).",
+      "options": [
+        "Keep 1 and cap 20",
+        "Cap 10",
+        "Pay by kind, no cap"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "decisions/tdd-decisions.md",
+        "feedback/synthetic/exploit-hunter/2026-11-18-dao-propaganda-pay.md"
+      ],
+      "from": "Pay players for destroyed propaganda",
+      "added": "2026-11-18",
+      "status": "open"
+    },
+    {
+      "id": "q-propaganda-tally",
+      "kind": "question",
+      "title": "What is the all-time tally for?",
+      "ask": "Each pilot's resume code now keeps Torn (all-time boards). It shows on the raid report only. Sweeps and replayed steps count at full rate, so it stays a vanity count unless it unlocks something.",
+      "options": [
+        "Vanity count only",
+        "Unlock something later (first-pay steps only)"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "decisions/tdd-decisions.md",
+        "feedback/synthetic/exploit-hunter/2026-11-18-dao-propaganda-pay.md"
+      ],
+      "from": "Pay players for destroyed propaganda",
+      "added": "2026-11-18",
+      "status": "open"
     }
   ]
 }
