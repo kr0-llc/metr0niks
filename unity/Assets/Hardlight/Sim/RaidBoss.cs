@@ -8,7 +8,10 @@ namespace Hardlight.Sim
     //   1  armoured charge: a tell, then a plowing run; half damage from the minigun and shotgun.
     //   2  (two thirds health) pillar-grab slam: it picks a pillar near a mech, tells, and tears out that pillar and its partner, which
     //      drops the span they hold through the usual collapse rules. Weak points open after each slam: hits count double, armour ignored.
-    //   3  (one third health) enraged: faster, shorter cooldowns, and it calls a tick swarm now and every BossSwarmEvery seconds.
+    //   3  (half health since kr0 2026-11-18; a third before) enraged: faster, shorter cooldowns, and it calls a tick swarm now and every BossSwarmEvery seconds;
+    //      a charge chains into the ground smash and a throw is a volley of two.
+    // kr0 2026-11-18 ("much more terrifying"), once it lands (Dread): from phase 2 a quake ring (a 34 m shockwave, jump or dash), and in every phase a leap slam
+    // at a mech 16 to 42 m away (a fixed red ring where it lands). The wave-3 Juggernaut's fallen span burns (RaidDeckBoss, updateWrecks).
     // It never takes pods, ignores a Decoy, is not knocked back, and a Perfect heavy staggers it as usual (which cancels a charge or a slam).
     // GDD-D105: in every phase it folds its super-arm into a shield (a tell, then a hold) BlockFirst after it lands and every BlockEvery after;
     // every second block reflects shots as red bolts, and when the block drops its chest core opens for CoreTime (the slam's weak-point window).
@@ -34,8 +37,10 @@ namespace Hardlight.Sim
             bool rage = b.Phase >= 3;
             float sm = rage ? HlRoster.BossEnrageSpeed : 1f;
             b.Cd -= dt; b.Aux -= dt; b.Swarm -= dt; b.ThrowCd -= dt; b.SmashCd -= dt;
+            if (b.Dread) { b.QuakeCd -= dt; b.LeapCd -= dt; }                // kr0 2026-11-18: the quake ring and the leap slam
+            if (b.Quaking && b.State != EState.Roar) b.Quaking = false;      // a Blackout knocked the quake ring's tell down
             b.BlockCd -= dt;                                           // GDD-D105: counted from each block's start, the block itself included
-            // GDD-D134: ridden down, its SmashCd still holds the first landing's SmashFirst (6 s; it never ran on the deck), so it reads 3 s after this
+            // GDD-D134: ridden down, its SmashCd still holds the first landing's SmashFirst (4 s; it never ran on the deck), so it reads 3 s after this
             // landing at SmashFirst - DeckStreetSmashFirst: the guard ends there (no new clock, nothing hashed changes once it is back to 0)
             if (b.DeckStep == DeckLanded && b.SmashCd <= HlRoster.SmashFirst - HlRoster.DeckStreetSmashFirst) b.DeckStep = 0;
             if (b.State == EState.Block) { bossBlock(b, dt); return; }
@@ -50,9 +55,10 @@ namespace Hardlight.Sim
             if (b.State == EState.Roar)
             {
                 Fall(b, dt);
-                if ((b.T -= dt) <= 0) { callSwarm(b); b.State = EState.Hunt; }
+                if ((b.T -= dt) <= 0) { if (b.Quaking) doQuakeRing(b); else { callSwarm(b); b.State = EState.Hunt; } }
                 return;
             }
+            if (b.State == EState.Jump) { bossLeapCrouch(b, dt); return; }   // kr0 2026-11-18: the leap's crouch (the flight runs in updateBot)
             if (b.State == EState.Smash) { bossSmashTell(b, dt); return; }
             if (b.State == EState.Grab) { bossGrab(b, dt); return; }
             if (b.State == EState.Throw) { bossThrowTell(b, dt); return; }
@@ -70,11 +76,12 @@ namespace Hardlight.Sim
             bool sees = dist < Move.DroneSight * 1.2f && Math.Abs(p.Y - b.Y) < 6 && Los(b.X, b.Y + b.H * .5f, b.Z, p.X, p.Y + Move.ChestY, p.Z);
             if (rage && b.Swarm <= 0 && swarmAlive(b) < HlRoster.BossSwarmMax)
             {
-                b.State = EState.Roar; b.T = HlRoster.BossRoar;
+                b.State = EState.Roar; b.T = HlRoster.BossRoar; b.Quaking = false;
                 Emit(HlEv.BossTell, b.Id, 3, b.X, b.Y, b.Z, HlRoster.BossRoar);
                 return;
             }
             if (b.BlockCd <= 0 && b.Weak <= 0 && b.DeckStep != DeckOpen) { startBlock(b, rage); return; }   // GDD-D105: never during a charge or a slam, nor while the core is already open
+            if (b.Dread && b.Phase >= HlRoster.QuakeRingPhase && b.QuakeCd <= 0 && b.DeckStep == 0 && startQuakeRing(b, rage)) return;   // kr0 2026-11-18: the quake ring
             Chunk inReach = null; bool looked = false;   // GDD-D119: the pillar slam stays preferred when a pillar is in reach
             if (b.Phase >= 2 && b.Aux <= 0)
             {
@@ -91,6 +98,7 @@ namespace Hardlight.Sim
             bool opening = b.DeckStep == DeckOpen;   // GDD-D134 fallback: no deck, it opens with a ground smash (street under the deck: pillars in reach everywhere)
             if (opening && b.DeckT >= HlRoster.DeckStreetSmashFirst + HlRoster.DeckStreetOpenWindow) { b.DeckStep = 0; opening = false; }   // no mech in the smash's range: it fights as usual
             if (b.SmashCd <= 0 && (opening || (looked ? inReach : slamTarget(b, p)) == null) && startSmash(b)) { b.DeckStep = 0; return; }   // GDD-D119: no pillar in reach: the ground smash
+            if (b.Dread && !opening && b.LeapCd <= 0 && startLeap(b)) return;   // kr0 2026-11-18: the leap slam at a mech 16 to 42 m away (the wave-3 boss: from the end of its 3 s guard)
             if (!opening && b.DeckStep != DeckLanded && b.ThrowCd <= 0 && startGrab(b)) return;     // GDD-D111: after the roar, block and slam checks, before the charge tell
             if (!opening && b.DeckStep != DeckLanded && sees && dist < HlRoster.BossTellRange && b.Cd <= 0)
             {
@@ -172,6 +180,7 @@ namespace Hardlight.Sim
             if (b.HitDone || b.Retry >= 3 || (b.T -= dt) <= 0)
             {
                 b.State = EState.Recover; b.T = HlRoster.BossRecover; b.Cd = HlRoster.BossCooldown * (rage ? HlRoster.BossEnrageCooldown : 1f);
+                if (rage && b.Dread && HlRoster.EnrageChain && b.DeckStep == 0) startSmash(b);   // kr0 2026-11-18: enraged, the charge chains into the ground smash's tell (a mech in its 8 to 22 m)
             }
         }
 
@@ -432,6 +441,8 @@ namespace Hardlight.Sim
             Lobs.Add(new Lob { X = x, Y = y, Z = z, Vx = dx / flight, Vz = dz / flight, Vy = (b.Ay - y + 0.5f * g * flight * (flight + FixedClock.Dt)) / flight, T = flight, Dmg = HlRoster.LobDmgNear * b.DmgMul, From = b.Id, Ax = b.Ax, Az = b.Az });
             d.Alive = false; d.Hp = 0; d.Thrown = true; d.HeldBy = 0;        // spent as ammo: no scrap, Bandwidth or kill credit, no EnemyKilled
             b.Grip = 0; b.State = EState.Recover; b.T = HlRoster.ThrowRecover; b.ThrowCd = throwCooldown(b);
+            if (b.Dread && b.Phase >= 3 && b.Volley + 1 < HlRoster.ThrowVolley) { b.Volley++; b.ThrowCd = HlRoster.ThrowVolleyGap; }   // kr0 2026-11-18: an enraged volley, the next grab right after
+            else b.Volley = 0;
             Emit(HlEv.BossThrow, b.Id, d.Id, x, y, z, flight, Grade.None, b.Ax, b.Ay, b.Az);
         }
 
@@ -441,7 +452,7 @@ namespace Hardlight.Sim
             Enemy b = null; foreach (var e in Enemies) if (e.Alive && e.Grip == d.Id) { b = e; break; }
             d.HeldBy = 0;
             if (b == null) return;
-            b.Grip = 0; b.State = EState.Recover; b.T = HlRoster.GripRecover; b.ThrowCd = throwCooldown(b);
+            b.Grip = 0; b.State = EState.Recover; b.T = HlRoster.GripRecover; b.ThrowCd = throwCooldown(b); b.Volley = 0;
             Emit(HlEv.BossGripBreak, b.Id, d.Id, d.X, d.Y, d.Z, 0f);
         }
 
@@ -449,7 +460,7 @@ namespace Hardlight.Sim
         void breakGrip(Enemy b, int why)
         {
             var d = gripOf(b);
-            b.Grip = 0; b.ThrowCd = throwCooldown(b);
+            b.Grip = 0; b.ThrowCd = throwCooldown(b); b.Volley = 0;
             if (b.State == EState.Grab || b.State == EState.Throw) { b.State = EState.Hunt; b.T = 0; }
             if (d != null) { d.HeldBy = 0; d.Dropping = true; d.Vy = 0; Emit(HlEv.BossGripBreak, b.Id, d.Id, d.X, d.Y, d.Z, why); }
         }
@@ -540,7 +551,7 @@ namespace Hardlight.Sim
                 hitMech(q, HlRoster.SmashDmg * b.DmgMul, 1, q.X, q.Y, q.Z); hit++; if (i < 31) mask |= 1 << i;   // the blow's mechs are not hit again by the wave
             }
             smashChunks(x, y, z);
-            Quakes.Add(new Quake { X = x, Y = y, Z = z, R = 0, Dmg = HlRoster.QuakeDmg * b.DmgMul, From = b.Id, Hit = mask });
+            Quakes.Add(new Quake { X = x, Y = y, Z = z, R = 0, Dmg = HlRoster.QuakeDmg * b.DmgMul, From = b.Id, Hit = mask, Max = HlRoster.QuakeR, Speed = HlRoster.QuakeSpeed });
             b.SmashCd = b.Phase >= 2 ? HlRoster.SmashEveryP2 : HlRoster.SmashEvery;
             b.Weak = Math.Max(b.Weak, HlRoster.SmashCore);
             b.State = EState.Recover; b.T = HlRoster.BossRecover; b.Cd = Math.Max(b.Cd, HlRoster.BossCooldown * 0.5f);
@@ -565,23 +576,26 @@ namespace Hardlight.Sim
             }
         }
 
-        // The shockwaves run out at QuakeSpeed to QuakeR; a living mech on the ground the ring passes takes its damage once. A mech in the air as it passes is missed.
+        // The shockwaves run out at their Speed to their Max (the smash's: QuakeSpeed to QuakeR); a living mech on the ground the ring passes takes its damage once.
+        // A mech in the air as it passes is missed; so is a dashing mech, on the quake ring (Dash, kr0 2026-11-18).
         void updateQuakes(float dt)
         {
             for (int i = Quakes.Count - 1; i >= 0; i--)
             {
                 var w = Quakes[i];
-                float r0 = w.R; w.R = Math.Min(HlRoster.QuakeR, w.R + HlRoster.QuakeSpeed * dt);
+                float max = w.Max > 0 ? w.Max : HlRoster.QuakeR, sp = w.Speed > 0 ? w.Speed : HlRoster.QuakeSpeed;
+                float r0 = w.R; w.R = Math.Min(max, w.R + sp * dt);
                 for (int k = 0; k < Mechs.Count && k < 31; k++)
                 {
                     var q = Mechs[k];
                     if ((w.Hit & (1 << k)) != 0 || q.Dead || !q.Grounded || Math.Abs(q.Y - w.Y) > 4f) continue;
+                    if (w.Dash && q.DashT > 0) continue;
                     float d2 = Dist2(q.X, q.Z, w.X, w.Z);
                     if (d2 <= r0 * r0 || d2 > w.R * w.R) continue;
                     w.Hit |= 1 << k;
                     hitMech(q, (float)Math.Round(w.Dmg), 1, q.X, q.Y, q.Z);
                 }
-                if (w.R >= HlRoster.QuakeR) Quakes.RemoveAt(i); else Quakes[i] = w;
+                if (w.R >= max) Quakes.RemoveAt(i); else Quakes[i] = w;
             }
         }
 
@@ -600,8 +614,179 @@ namespace Hardlight.Sim
             Enemy b = null; foreach (var e in Enemies) if (e.Alive && e.Grip == d.Id) { b = e; break; }
             d.HeldBy = 0; d.Dropping = true; d.Vy = 0;
             if (b == null) return;
-            b.Grip = 0; b.State = EState.Recover; b.T = HlRoster.GripRecover; b.ThrowCd = throwCooldown(b);
+            b.Grip = 0; b.State = EState.Recover; b.T = HlRoster.GripRecover; b.ThrowCd = throwCooldown(b); b.Volley = 0;
             Emit(HlEv.BossGripBreak, b.Id, d.Id, d.X, d.Y, d.Z, 3f);
+        }
+
+        // ---- the dread kit (kr0 2026-11-18: "the juggernaut is way too easy. he should be much more terrifying"; HlRoster). Live once it lands (Dread).
+
+        // The quake ring: a living mech on its floor within QuakeRingR. It rears up (the Roar pose, Quaking) for QuakeRingTell with a red ring of the full reach
+        // on the ground (BossTell B 4: V the tell, X2 the reach, Y2 the ring's speed, Z2 its damage), then pounds: a shockwave out to QuakeRingR at QuakeRingSpeed.
+        bool startQuakeRing(Enemy b, bool rage)
+        {
+            bool near = false; float r2 = HlRoster.QuakeRingR * HlRoster.QuakeRingR;
+            foreach (var q in Mechs) if (!q.Dead && Math.Abs(q.Y - b.Y) < 6f && Dist2(q.X, q.Z, b.X, b.Z) <= r2) { near = true; break; }
+            if (!near) return false;
+            b.State = EState.Roar; b.Quaking = true; b.T = HlRoster.QuakeRingTell; b.Vx = 0; b.Vz = 0;
+            b.QuakeCd = rage ? HlRoster.QuakeRingEveryRage : HlRoster.QuakeRingEvery;
+            Emit(HlEv.BossTell, b.Id, 4, b.X, b.Y, b.Z, HlRoster.QuakeRingTell, Grade.None, HlRoster.QuakeRingR, HlRoster.QuakeRingSpeed, HlRoster.QuakeRingDmg * b.DmgMul);
+            return true;
+        }
+
+        void doQuakeRing(Enemy b)
+        {
+            b.Quaking = false;
+            float dmg = HlRoster.QuakeRingDmg * b.DmgMul;
+            Quakes.Add(new Quake { X = b.X, Y = b.Y, Z = b.Z, R = 0, Dmg = dmg, From = b.Id, Hit = 0, Max = HlRoster.QuakeRingR, Speed = HlRoster.QuakeRingSpeed, Dash = true });
+            b.State = EState.Recover; b.T = HlRoster.BossRecover;
+            Emit(HlEv.Shockwave, b.Id, 1, b.X, b.Y, b.Z, HlRoster.QuakeRingR, Grade.None, HlRoster.QuakeRingSpeed, dmg, 0);   // B 1: the quake ring (0: a smash's or a leap's wave)
+        }
+
+        /// <summary>kr0 2026-11-18: the leap's crouch (State Jump, T above LeapAir): a Perfect stagger or a Blackout still knocks it down.</summary>
+        internal static bool LeapCrouch(Enemy e) => e.Kind == EnemyKind.Boss && e.W == null && e.State == EState.Jump && e.T > HlRoster.LeapAir;
+        /// <summary>kr0 2026-11-18: the leap in the air (State Jump, T at most LeapAir): committed, it lands whatever hits it.</summary>
+        internal static bool LeapAirborne(Enemy e) => e.Kind == EnemyKind.Boss && e.W == null && e.State == EState.Jump && e.T <= HlRoster.LeapAir;
+
+        // The leap's target: the nearest living mech LeapLo to LeapHi away on the floor plan and within LeapRise of the boss's feet, ties by the lower Idx.
+        Mech leapTarget(Enemy b)
+        {
+            Mech best = null; float bd = float.MaxValue, lo2 = HlRoster.LeapLo * HlRoster.LeapLo, hi2 = HlRoster.LeapHi * HlRoster.LeapHi;
+            foreach (var q in Mechs)
+            {
+                if (q.Dead || Math.Abs(q.Y - b.Y) > HlRoster.LeapRise) continue;
+                float d2 = Dist2(q.X, q.Z, b.X, b.Z);
+                if (d2 < lo2 || d2 > hi2 || d2 >= bd) continue;
+                bd = d2; best = q;
+            }
+            return best;
+        }
+
+        // Where it lands: the mech's spot, or the first of three points stepped back toward the boss (85, 70, 55% of the way), where the body fits on a
+        // floor within LeapRise of its feet. False: nowhere it fits.
+        bool leapSpot(Enemy b, Mech t, out float x, out float y, out float z)
+        {
+            float dx = t.X - b.X, dz = t.Z - b.Z;
+            for (int k = 0; k < 4; k++)
+            {
+                float f = 1f - 0.15f * k, px = b.X + dx * f, pz = b.Z + dz * f;
+                float fl = FloorAt(px, pz, b.R, t.Y + 1f);
+                if (Math.Abs(fl - b.Y) > HlRoster.LeapRise || Blocked(px, pz, fl, b.R, b.H)) continue;
+                x = px; y = fl; z = pz; return true;
+            }
+            x = y = z = 0; return false;
+        }
+
+        // The crouch: the landing point is fixed now (BossTell B 5: X..Z the boss, V the crouch seconds, X2..Z2 the landing point), so moving out of the ring dodges it.
+        bool startLeap(Enemy b)
+        {
+            var t = leapTarget(b); if (t == null) return false;
+            if (!leapSpot(b, t, out float x, out float y, out float z)) { b.LeapCd = HlRoster.LeapRetry; return false; }
+            b.State = EState.Jump; b.T = HlRoster.LeapTell + HlRoster.LeapAir; b.Vx = 0; b.Vz = 0;
+            b.LeapCd = b.Phase >= 3 ? HlRoster.LeapEveryRage : HlRoster.LeapEvery;   // a leap a Perfect knocks out of its crouch still spends the cooldown (set again at the landing)
+            b.Ax = x; b.Ay = y; b.Az = z;
+            if (b.DeckStep == DeckLanded) b.DeckStep = 0;
+            Emit(HlEv.BossTell, b.Id, 5, b.X, b.Y, b.Z, HlRoster.LeapTell, Grade.None, x, y, z);
+            return true;
+        }
+
+        void bossLeapCrouch(Enemy b, float dt)
+        {
+            b.Vx = 0; b.Vz = 0; Fall(b, dt);
+            b.Head = AngTo(b.Head, DetMath.Atan2(b.Ax - b.X, b.Az - b.Z), 6f, dt);
+            if ((b.T -= dt) > HlRoster.LeapAir) return;
+            b.FinX = b.X; b.FinY = b.Y; b.FinZ = b.Z; b.Vy = 0;   // up: the flight runs from here (updateBot, bossLeapAir)
+            Emit(HlEv.BossLeap, b.Id, 0, b.X, b.Y, b.Z, HlRoster.LeapAir, Grade.None, b.Ax, b.Ay, b.Az);
+        }
+
+        // The flight: a straight line on the floor plan from the take-off to the landing point and a parabola LeapArc high, over LeapAir. It passes over what is in its way.
+        void bossLeapAir(Enemy b, float dt)
+        {
+            b.Vx = 0; b.Vz = 0; b.Vy = 0;
+            b.T -= dt;
+            float s = 1f - Math.Max(0f, b.T) / HlRoster.LeapAir;
+            b.X = b.FinX + (b.Ax - b.FinX) * s; b.Z = b.FinZ + (b.Az - b.FinZ) * s;
+            b.Y = b.FinY + (b.Ay - b.FinY) * s + 4f * HlRoster.LeapArc * s * (1f - s);
+            if (b.T <= 0) leapLand(b);
+        }
+
+        // The landing: LeapDmg within LeapR (those mechs are not hit again by the wave), props within SmashBreakR break, the smash's shockwave runs out, the core opens LeapCore.
+        // The eight ring directions leapLand tries around a landing spot a fallen chunk took while the boss was in the air (fixed, no trig in the rule).
+        static readonly float[] leapDx = { 1f, 0.70710678f, 0f, -0.70710678f, -1f, -0.70710678f, 0f, 0.70710678f };
+        static readonly float[] leapDz = { 0f, 0.70710678f, 1f, 0.70710678f, 0f, -0.70710678f, -1f, -0.70710678f };
+
+        void leapLand(Enemy b)
+        {
+            // the spot was clear at the take-off; a chunk may have fallen on it since: land at the nearest clear spot on rings of 2, 4 and 6 m, else where it is
+            if (Blocked(b.Ax, b.Az, b.Ay, b.R, b.H))
+            {
+                bool found = false;
+                for (int ring = 1; ring <= 3 && !found; ring++)
+                    for (int k = 0; k < 8; k++)
+                    {
+                        float px = b.Ax + leapDx[k] * 2f * ring, pz = b.Az + leapDz[k] * 2f * ring, fl = FloorAt(px, pz, b.R, b.Ay + 1f);
+                        if (Math.Abs(fl - b.Ay) > HlRoster.LeapRise || Blocked(px, pz, fl, b.R, b.H)) continue;
+                        b.Ax = px; b.Ay = fl; b.Az = pz; found = true; break;
+                    }
+                if (!found) { b.Ax = b.X; b.Az = b.Z; b.Ay = FloorAt(b.X, b.Z, b.R, b.Y + 1f); }
+            }
+            b.X = b.Ax; b.Y = b.Ay; b.Z = b.Az; b.Vy = 0;
+            int hit = 0, mask = 0; float r2 = HlRoster.LeapR * HlRoster.LeapR;
+            for (int i = 0; i < Mechs.Count; i++)
+            {
+                var q = Mechs[i];
+                if (q.Dead || Math.Abs(q.Y - b.Y) > 6f || Dist2(q.X, q.Z, b.X, b.Z) > r2) continue;
+                hitMech(q, HlRoster.LeapDmg * b.DmgMul, 1, q.X, q.Y, q.Z); hit++; if (i < 31) mask |= 1 << i;
+            }
+            smashChunks(b.X, b.Y, b.Z);
+            Quakes.Add(new Quake { X = b.X, Y = b.Y, Z = b.Z, R = 0, Dmg = HlRoster.QuakeDmg * b.DmgMul, From = b.Id, Hit = mask, Max = HlRoster.QuakeR, Speed = HlRoster.QuakeSpeed });
+            bool rage = b.Phase >= 3;
+            b.LeapCd = rage ? HlRoster.LeapEveryRage : HlRoster.LeapEvery;
+            b.Weak = Math.Max(b.Weak, HlRoster.LeapCore);
+            b.State = EState.Recover; b.T = HlRoster.LeapRecover; b.Cd = Math.Max(b.Cd, HlRoster.BossCooldown * 0.5f);
+            Emit(HlEv.BossLeapLand, b.Id, hit, b.X, b.Y, b.Z, HlRoster.LeapR);
+            Emit(HlEv.Shockwave, b.Id, 0, b.X, b.Y, b.Z, HlRoster.QuakeR, Grade.None, HlRoster.QuakeSpeed, HlRoster.QuakeDmg * b.DmgMul, 0);
+            Emit(HlEv.BossWeak, b.Id, 4, b.X, b.CentreY, b.Z, HlRoster.LeapCore);
+        }
+
+        // The wave-3 Juggernaut's fallen span burns (deckLand): WreckCount fires spread along its long axis on the rubble (one at the boss when the span is gone).
+        void spawnWrecks(Enemy b, Chunk s)
+        {
+            int n = s != null ? HlRoster.WreckCount : 1;
+            bool alongX = s != null && s.MaxX - s.MinX >= s.MaxZ - s.MinZ;
+            float len = s == null ? 0f : alongX ? s.MaxX + 1 - s.MinX : s.MaxZ + 1 - s.MinZ;
+            float cx = s != null ? s.CentreX : b.X, cz = s != null ? s.CentreZ : b.Z;
+            for (int k = 0; k < n; k++)
+            {
+                float off = (k - (n - 1) * 0.5f) * len / n;
+                float x = alongX ? cx + off : cx, z = alongX ? cz : cz + off;
+                float y = FloorAt(x, z, 1f, b.Y + 2f);
+                Wrecks.Add(new Wreck { X = x, Y = y, Z = z, R = HlRoster.WreckR, T = HlRoster.WreckTime, Arm = HlRoster.WreckArm, Pulse = 0, Dmg = HlRoster.WreckDmg * b.DmgMul, From = b.Id });
+                Emit(HlEv.Wreck, b.Id, k, x, y, z, HlRoster.WreckR, Grade.None, HlRoster.WreckTime, HlRoster.WreckArm, 0);
+            }
+        }
+
+        // The fires: each hurts every living mech whose feet are in it (floor plan within R, from 1 m under its floor to WreckHigh over it) every WreckEvery once Arm has run out.
+        void updateWrecks(float dt)
+        {
+            for (int i = Wrecks.Count - 1; i >= 0; i--)
+            {
+                var w = Wrecks[i];
+                w.T -= dt;
+                if (w.T <= 0) { Wrecks.RemoveAt(i); continue; }
+                if (w.Arm > 0) { w.Arm -= dt; Wrecks[i] = w; continue; }
+                w.Pulse -= dt;
+                if (w.Pulse <= 0)
+                {
+                    w.Pulse += HlRoster.WreckEvery;
+                    float r2 = w.R * w.R;
+                    foreach (var q in Mechs)
+                    {
+                        if (q.Dead || q.Y < w.Y - 1f || q.Y > w.Y + HlRoster.WreckHigh || Dist2(q.X, q.Z, w.X, w.Z) > r2) continue;
+                        hitMech(q, (float)Math.Round(w.Dmg), 2, q.X, q.Y, q.Z);
+                    }
+                }
+                Wrecks[i] = w;
+            }
         }
 
         int swarmAlive(Enemy b)

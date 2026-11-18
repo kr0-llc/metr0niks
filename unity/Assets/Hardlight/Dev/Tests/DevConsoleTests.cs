@@ -341,7 +341,7 @@ namespace Hardlight.Tests.Dev
             { "level", DevConsole.NetPolicy.Lobby }, { "scrap", DevConsole.NetPolicy.Lobby }, { "give", DevConsole.NetPolicy.Lobby }, { "fit", DevConsole.NetPolicy.Lobby },
             { "loadout", DevConsole.NetPolicy.Lobby }, { "hand", DevConsole.NetPolicy.Lobby }, { "unlock", DevConsole.NetPolicy.Lobby }, { "resume", DevConsole.NetPolicy.Lobby },
             { "wave", DevConsole.NetPolicy.HostRaid }, { "god", DevConsole.NetPolicy.HostRaid }, { "freeze", DevConsole.NetPolicy.HostRaid }, { "infinite", DevConsole.NetPolicy.HostRaid },
-            { "spawn", DevConsole.NetPolicy.HostRaid }, { "clear", DevConsole.NetPolicy.HostRaid }, { "killall", DevConsole.NetPolicy.HostRaid }, { "boss", DevConsole.NetPolicy.HostRaid },
+            { "spawn", DevConsole.NetPolicy.HostRaid }, { "clear", DevConsole.NetPolicy.HostRaid }, { "killall", DevConsole.NetPolicy.HostRaid }, { "boss", DevConsole.NetPolicy.HostRaid }, { "crackdown", DevConsole.NetPolicy.HostRaid },
             { "tune", DevConsole.NetPolicy.HostLobby }, { "bosses", DevConsole.NetPolicy.HostLobby },
             { "seed", DevConsole.NetPolicy.Off }, { "restart", DevConsole.NetPolicy.Off }, { "rscrap", DevConsole.NetPolicy.Off }, { "bandwidth", DevConsole.NetPolicy.Off },
             { "heat", DevConsole.NetPolicy.Off }, { "armor", DevConsole.NetPolicy.Off }, { "atb", DevConsole.NetPolicy.Off }, { "cast", DevConsole.NetPolicy.Off },

@@ -393,9 +393,9 @@ namespace Hardlight.Tests
         // ================================================================== the boss
 
         [Test]
-        public void Boss_Has900Hp_AndTakesMostDamageThroughItsWeakPoints()
+        public void Boss_Has1500Hp_AndTakesMostDamageThroughItsWeakPoints()
         {
-            Assert.AreEqual(900f, HlRoster.BossHp);
+            Assert.AreEqual(1500f, HlRoster.BossHp);   // kr0 2026-11-18: "much more terrifying" (was 900)
             var r = QuietLevel(3); var b = BossAt(r, out _); b.Hp = b.MaxHp = 10000f; b.Weak = 0;
             float closed = r.hitEnemy(b, 100f, 0, HitKind.Impact, Grade.None);
             b.Weak = 3f;

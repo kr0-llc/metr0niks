@@ -256,6 +256,8 @@ namespace Hardlight.Runtime.Feel
                 case Sfx.HullGroan: d = Mix(Sweep(Hardlight.Sim.HlWarden.CollapseTime, 120f, 38f, 0.8f, true), Creak(Hardlight.Sim.HlWarden.CollapseTime), Metal(Hardlight.Sim.HlWarden.CollapseTime, 140f, 0.4f)); break;
                 case Sfx.DeckWarn: d = Mix(Sweep(Hardlight.Sim.HlRoster.DeckSmashTell, 60f, 200f, 0.6f, false), Creak(Hardlight.Sim.HlRoster.DeckSmashTell), Late(Mix(Tone(0.35f, 900f, 0.45f, 1.2f, true), Blip(0f, 1500f)), Hardlight.Sim.HlRoster.DeckSmashTell - 0.35f)); break;
                 case Sfx.WardenStep: d = Mix(Thump(0.6f, 30f, 1f, 0.5f, 600f), Metal(0.3f, 120f, 0.3f), NoiseBurst(0.4f, 0.3f, 700f, 6f)); break;
+                // Dao pays for propaganda: a paper rip, a dry tearing hiss over a short falling scrape, then a soft flap
+                case Sfx.PropRip: d = Mix(NoiseBurst(0.22f, 0.8f, 5200f, 7f), Sweep(0.16f, 1900f, 650f, 0.25f, true), Late(Thump(0.08f, 150f, 0.35f, 0.3f, 900f), 0.12f)); break;
                 default: d = new float[64]; break;
             }
             Normalise(d, 0.92f);

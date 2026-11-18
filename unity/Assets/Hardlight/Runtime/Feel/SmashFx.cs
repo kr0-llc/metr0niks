@@ -28,7 +28,15 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.Smash:
                     return new Cue { Sound = Sfx.SmashBlow, Volume = 1f, Pitch = 1f, Burst = Burst.DustRing, Count = 44, Trauma = SmashFeel.BlowTrauma, Punch = -3f, Flash = 0.2f, World = true, Stop = Sfx.SmashWarn };
                 case HlEv.Shockwave:
-                    return new Cue { Sound = Sfx.WaveRoll, Volume = 0.75f, Pitch = 1f, World = true };
+                    return e.B == 1 ? new Cue { Sound = Sfx.WaveRoll, Volume = 1f, Pitch = 0.7f, Burst = Burst.DustRing, Count = 40, Trauma = 0.3f, Punch = -3f, World = true }   // kr0 2026-11-18: the quake ring, the whole street rolls
+                                    : new Cue { Sound = Sfx.WaveRoll, Volume = 0.75f, Pitch = 1f, World = true };
+                // kr0 2026-11-18, the dread kit: the leap's whoosh off the ground, its landing (the blow, under the slam), a wreck catching fire (three at once share the Gap)
+                case HlEv.BossLeap:
+                    return new Cue { Sound = Sfx.ThrowWhoosh, Volume = 0.9f, Pitch = 0.6f, Burst = Burst.DustRing, Count = 30, Trauma = 0.15f, World = true };
+                case HlEv.BossLeapLand:
+                    return new Cue { Sound = Sfx.BossSlam, Volume = 1f, Pitch = 0.9f, Burst = Burst.DustRing, Count = 50, Trauma = SmashFeel.BlowTrauma, Punch = -4f, Flash = 0.2f, World = true };
+                case HlEv.Wreck:
+                    return new Cue { Sound = Sfx.Crumble, Volume = 0.6f, Pitch = 0.8f, Burst = Burst.Steam, Count = 12, World = true, Gap = 0.1f };
                 case HlEv.Ricochet:
                     return new Cue { Sound = Sfx.SprayZing, Volume = 0.55f, Pitch = 1f, World = true, Gap = 0.08f };
                 default: return default;
@@ -60,6 +68,12 @@ namespace Hardlight.Runtime.Feel
         public static float WaveAlpha(float age) => age <= WaveLife ? 1f : Mathf.Clamp01(1f - (age - WaveLife) / WaveFade);
 
         public static bool WaveDone(float age) => age >= WaveLife + WaveFade;
+
+        // kr0 2026-11-18: a wave of any reach and speed (the quake ring runs 34 m at 22 m/s); the three above are these with the smash's numbers.
+        public static float WaveRadius(float age, float reach, float speed) => Mathf.Min(reach, speed * Mathf.Max(0f, age));
+        public static float WaveAlpha(float age, float life) => age <= life ? 1f : Mathf.Clamp01(1f - (age - life) / WaveFade);
+        public static bool WaveDone(float age, float life) => age >= life + WaveFade;
+        public const float WreckEvery = 0.22f;                     // seconds between a burning wreck's flame puffs (each wreck, from the raid's list)
 
         public struct RingLook { public float Reticle, WidthBlow, WidthReticle, Fill, Alpha; public bool Locked; }
 
@@ -215,7 +229,7 @@ namespace Hardlight.Runtime.Feel
         public IncomingView Incoming { get; private set; }
         public SmashTellView Tell { get; private set; }
         public SprayFx Spray { get; private set; }
-        sealed class Wave { public LineRenderer Lr; public float Age; public Vector3 C; public readonly float[] Delta = new float[ThrowFeel.HeightSamples]; }
+        sealed class Wave { public LineRenderer Lr; public float Age, R = SmashFeel.WaveR, Speed = SmashFeel.WaveSpeed; public Vector3 C; public readonly float[] Delta = new float[ThrowFeel.HeightSamples]; }
         sealed class Crack { public LineRenderer[] Lines = new LineRenderer[SmashFeel.CracksPer]; public float Age; public bool Used; }
         readonly List<Wave> waves = new List<Wave>(); readonly Stack<Wave> freeWaves = new Stack<Wave>();
         readonly List<Crack> cracks = new List<Crack>(); readonly Stack<Crack> freeCracks = new Stack<Crack>();
@@ -231,6 +245,9 @@ namespace Hardlight.Runtime.Feel
         public int Holds { get; private set; }
         public float HoldTotal { get; private set; }
         public int FallSparks { get; private set; }
+        public int Leaps { get; private set; }                     // kr0 2026-11-18: leap landings drawn
+        public int WreckPuffs { get; private set; }                // kr0 2026-11-18: flame puffs over the burning wrecks
+        float wreckEmit;
         public int ChipBursts { get; private set; }
 
         public void Init(HlRunner r, HlFeel f)
@@ -268,7 +285,8 @@ namespace Hardlight.Runtime.Feel
                     if (e.B >= 0) Tell.Begin(e.A);
                     break;
                 case HlEv.Smash: Smash(e, raid); break;
-                case HlEv.Shockwave: AddWave(raid, new Vector3(e.X, e.Y + SmashFeel.WaveHeight, e.Z)); break;
+                case HlEv.Shockwave: AddWave(raid, new Vector3(e.X, e.Y + SmashFeel.WaveHeight, e.Z), e.V, e.X2); break;   // the event's own reach and speed (the quake ring: 34 m at 22 m/s)
+                case HlEv.BossLeapLand: LeapLand(e, raid); break;
                 case HlEv.BossGripBreak:
                     if (e.V >= 3f) { fallId = e.B; fallT = FallSeconds; fallEmit = 0f; if (feel != null) feel.Audio.Play(Sfx.FallWhine, 0.6f, 1f, new Vector3(e.X, e.Y, e.Z)); }   // GDD-D117: the heavy hit made it let go; the drone falls
                     break;
@@ -324,6 +342,29 @@ namespace Hardlight.Runtime.Feel
             }
         }
 
+        // kr0 2026-11-18: the leap lands like a smash with a wider blow: shards, a crack, the lens pulled toward it, and the pilot it hit held a beat.
+        void LeapLand(in HlEvent e, Raid raid)
+        {
+            Leaps++;
+            var at = new Vector3(e.X, e.Y, e.Z);
+            if (feel != null) { feel.Bursts.Floor(at.y - 0.5f); feel.Bursts.Emit(Burst.Shards, at, ThrowFeel.Count(22, FeelSettings.Reduced), Vector3.zero, HlRoster.LeapR); }
+            if (LookGate.Decals) AddCrack(raid, at);
+            float hold = 0f; var tick = runner.TickEvents;
+            for (int i = 0; tick != null && i < tick.Count; i++)
+            {
+                var h = tick[i];
+                if (h.Type != HlEv.MechHit || h.A != runner.LocalIdx) continue;
+                float dx = h.X - at.x, dz = h.Z - at.z;
+                if (dx * dx + dz * dz <= HlRoster.LeapR * HlRoster.LeapR && Mathf.Abs(h.Y - at.y) <= 6f) { hold = SmashFeel.HitStopSeconds; break; }
+            }
+            if (hold > 0f) { Holds++; HoldTotal += hold; if (feel != null) { feel.HoldFrame(hold); feel.CameraFx.Shake.Add(SmashFeel.HitTrauma); feel.Hud.Impact(); } }
+            if (feel != null && runner.Cam != null)
+            {
+                var cp = runner.Cam.transform.position; float push = SmashFeel.Nudge(Vector3.Distance(cp, at), FeelSettings.Reduced);
+                if (push > 0f) feel.CameraFx.PushToward(at - cp, push);
+            }
+        }
+
         void EnsureMats()
         {
             if (waveMat != null) return;
@@ -333,9 +374,11 @@ namespace Hardlight.Runtime.Feel
             if (unit == null) { unit = new Vector3[48]; for (int i = 0; i < 48; i++) { float a = i * Mathf.PI * 2f / 48; unit[i] = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); } }
         }
 
-        void AddWave(Raid raid, Vector3 c)
+        void AddWave(Raid raid, Vector3 c, float radius = SmashFeel.WaveR, float speed = SmashFeel.WaveSpeed)
         {
             if (waves.Count >= SmashFeel.MaxWaves) return;
+            if (radius <= 0f) radius = SmashFeel.WaveR;
+            if (speed <= 0f) speed = SmashFeel.WaveSpeed;
             EnsureMats();
             Wave w;
             if (freeWaves.Count > 0) w = freeWaves.Pop();
@@ -346,10 +389,10 @@ namespace Hardlight.Runtime.Feel
                 lr.alignment = LineAlignment.TransformZ; lr.transform.rotation = Quaternion.Euler(-90f, 0f, 0f);     // a ribbon lying flat on the ground: a jump clears it
                 w = new Wave { Lr = lr };
             }
-            w.Lr.gameObject.SetActive(true); w.Age = 0f; w.C = c;
-            if (raid != null) ThrowFeel.SampleGround(raid, c.x, c.z, c.y, SmashFeel.WaveR, w.Delta); else System.Array.Clear(w.Delta, 0, w.Delta.Length);
+            w.Lr.gameObject.SetActive(true); w.Age = 0f; w.C = c; w.R = radius; w.Speed = speed;
+            if (raid != null) ThrowFeel.SampleGround(raid, c.x, c.z, c.y, radius, w.Delta); else System.Array.Clear(w.Delta, 0, w.Delta.Length);
             waves.Add(w);
-            if (feel != null && !LookGate.LowQuality) { feel.Bursts.Floor(c.y - 0.5f); feel.Bursts.Emit(Burst.DustRing, c, ThrowFeel.Count(36, FeelSettings.Reduced), Vector3.zero, SmashFeel.WaveR * 0.7f); }
+            if (feel != null && !LookGate.LowQuality) { feel.Bursts.Floor(c.y - 0.5f); feel.Bursts.Emit(Burst.DustRing, c, ThrowFeel.Count(36, FeelSettings.Reduced), Vector3.zero, Mathf.Min(radius, SmashFeel.WaveR) * 0.7f); }
         }
 
         void AddCrack(Raid raid, Vector3 at)
@@ -394,12 +437,13 @@ namespace Hardlight.Runtime.Feel
             for (int i = waves.Count - 1; i >= 0; i--)
             {
                 var w = waves[i]; w.Age += dt;
-                if (SmashFeel.WaveDone(w.Age)) { w.Lr.gameObject.SetActive(false); freeWaves.Push(w); waves.RemoveAt(i); continue; }
-                float r = Mathf.Max(0.3f, SmashFeel.WaveRadius(w.Age));
-                for (int k = 0; k < 48; k++) { buf[k] = w.C + unit[k] * r; buf[k].y += ThrowFeel.RingDelta(w.Delta, k, 48, r, SmashFeel.WaveR); }
+                float life = w.R / w.Speed;
+                if (SmashFeel.WaveDone(w.Age, life)) { w.Lr.gameObject.SetActive(false); freeWaves.Push(w); waves.RemoveAt(i); continue; }
+                float r = Mathf.Max(0.3f, SmashFeel.WaveRadius(w.Age, w.R, w.Speed));
+                for (int k = 0; k < 48; k++) { buf[k] = w.C + unit[k] * r; buf[k].y += ThrowFeel.RingDelta(w.Delta, k, 48, r, w.R); }
                 w.Lr.SetPositions(buf);
-                w.Lr.widthMultiplier = SmashFeel.WaveWidth * Mathf.Lerp(1.4f, 0.8f, Mathf.Clamp01(w.Age / SmashFeel.WaveLife));
-                var col = HlPalette.GovFlash; col.a = SmashFeel.WaveAlpha(w.Age); w.Lr.startColor = w.Lr.endColor = col;
+                w.Lr.widthMultiplier = SmashFeel.WaveWidth * Mathf.Lerp(1.4f, 0.8f, Mathf.Clamp01(w.Age / life));
+                var col = HlPalette.GovFlash; col.a = SmashFeel.WaveAlpha(w.Age, life); w.Lr.startColor = w.Lr.endColor = col;
             }
             for (int i = cracks.Count - 1; i >= 0; i--)
             {
@@ -407,6 +451,19 @@ namespace Hardlight.Runtime.Feel
                 if (a <= 0f) { Hide(c); freeCracks.Push(c); cracks.RemoveAt(i); continue; }
                 var col = HlPalette.GovDark; col.a = a;
                 foreach (var lr in c.Lines) lr.startColor = lr.endColor = col;
+            }
+            wreckEmit -= dt;
+            if (wreckEmit <= 0f && feel != null && runner != null && runner.Raid != null && runner.Raid.Wrecks.Count > 0)
+            {   // kr0 2026-11-18: the burning span: orange embers and smoke over every live wreck (the sim's list; no state of its own)
+                wreckEmit = SmashFeel.WreckEvery;
+                var wr = runner.Raid.Wrecks;
+                for (int i = 0; i < wr.Count; i++)
+                {
+                    var w = wr[i]; var c = new Vector3(w.X, w.Y + 0.4f, w.Z);
+                    feel.Bursts.Emit(Burst.Sparks, c, ThrowFeel.Count(3, FeelSettings.Reduced), Vector3.up, w.R * 0.5f, GroundTells.WreckOrange);
+                    if (!LookGate.LowQuality) feel.Bursts.Emit(Burst.Steam, c + Vector3.up, 1, Vector3.up, w.R * 0.4f);
+                    WreckPuffs++;
+                }
             }
             if (fallT > 0f && runner != null && runner.Raid != null)
             {

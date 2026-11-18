@@ -16,11 +16,14 @@ namespace Hardlight.Sim
         public InputLog(int seed, int players, Loadout[] loadouts = null, int level = 1, LevelPlan plan = null, HlMoveTune move = null, RulesProfile rules = null, RaidSpec spec = null) : base(seed, players)
         { Loadouts = loadouts; Level = level; Plan = plan; Move = move; Rules = rules; Spec = spec; }
 
-        public Raid Replay(bool waves = true)
+        /// props: the raid's propaganda targets (GDD-D135, Raid.Propaganda). A raid the runner built has a list, and its replay needs the
+        /// same one or the hashes part at the first torn board; a raid built without one replays with none.
+        public Raid Replay(bool waves = true, System.Collections.Generic.IReadOnlyList<PropTarget> props = null)
         {
             var mv = Move != null ? Move.With(_ => { }) : null;
             var r = Spec == null ? new Raid(Seed, Players, waves, HlTune.Seed, null, Loadouts, Level, Plan, Rules, mv)
                 : new Raid(Spec.Alert == Level ? Spec : Spec.With(x => x.Alert = Level), Seed, Players, waves, HlTune.Seed, null, Loadouts, Plan, Rules, mv);   // null speed: the tune's own (the default is HlTune.MechSpeed)
+            if (props != null) r.SetPropaganda(props);
             var frame = new PilotInput[Players];
             for (int t = 0; t < Ticks; t++)
             {

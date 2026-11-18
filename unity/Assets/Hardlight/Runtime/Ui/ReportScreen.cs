@@ -148,6 +148,7 @@ namespace Hardlight.Runtime.Ui
             }
             var sb = new StringBuilder();
             if (snap.Partners != null) foreach (var p in snap.Partners) sb.Append(sb.Length > 0 ? "\n" : "").Append(PartnerLine(p, g.PilotLabel(p.Slot)));
+            if (!died) { var torn = TornLine((snap.Total ?? new WaveStats()).Propaganda, s.Records != null ? s.Records.Torn : 0); if (torn != null) sb.Append(sb.Length > 0 ? "\n" : "").Append(torn); }   // GDD-D135: this pilot's tally, under the receipt
             partner.text = sb.ToString();
         }
 
@@ -192,6 +193,8 @@ namespace Hardlight.Runtime.Ui
             if (s.ContractName != null)
                 r.Lines.Add(new Line { Label = PlayerWords.ContractLine(s.ContractName), Value = s.ContractDone ? "+" + w.ScrapContract : PlayerWords.Failed, Signed = w.ScrapContract, Summed = true });
             if (w.ReviveSpent > 0) r.Lines.Add(new Line { Label = PlayerWords.RevivesLine(w.Revives), Value = "−" + w.ReviveSpent, Signed = -w.ReviveSpent, Summed = true });
+            if (w.Propaganda > 0)   // Dao pays for propaganda (GDD-D135): one row, this pilot's own boards and the scrap they paid (every board counts; the pay stops at the cap)
+                r.Lines.Add(new Line { Label = DaoLine(w.Propaganda), Value = "+" + w.ScrapPropaganda, Signed = w.ScrapPropaganda, Summed = true });
             int sum = Sum(r);
             if (sum != bankDelta)
             {   // review S3: the bank did not take the raid's scrap (a dev raid banks nothing): one line says so, so the receipt still adds up
@@ -200,9 +203,16 @@ namespace Hardlight.Runtime.Ui
             }
             if (cubesLost > 0) r.Lines.Add(new Line { Label = PlayerWords.FloorLine, Value = $"{cubesLost} {PlayerWords.Lost}" });
             if (crate != 0) r.Lines.Add(new Line { Label = PlayerWords.CrateLine(ItemInfo.ItemName(crate)), Value = PlayerWords.Kept });
+            for (int i = r.Lines.Count - 1; i >= 0 && r.Lines.Count > MaxLines; i--) if (!r.Lines[i].Summed) r.Lines.RemoveAt(i);   // a full receipt drops the floor and crate lines before any scrap line
             if (r.Lines.Count > MaxLines) r.Lines.RemoveRange(MaxLines, r.Lines.Count - MaxLines);
             return r;
         }
+
+        /// Dao's row: "DAO PAYS · 14 boards" (the value column carries "+X"); a single board is "1 board".
+        public static string DaoLine(int boards) => $"DAO PAYS · {boards} {(boards == 1 ? "board" : "boards")}";
+
+        /// The lifetime tally under the receipt (CampaignSave.Records.Torn, banked on extract); null when this raid tore nothing.
+        public static string TornLine(int boardsThisRaid, int tornAllTime) => boardsThisRaid > 0 ? $"Torn, all time: {tornAllTime}" : null;
 
         /// The sum of the scrap lines (a receipt adds up: tests hold it to BANKED).
         public static int Sum(ReceiptData r) { int n = 0; foreach (var l in r.Lines) if (l.Summed) n += l.Signed; return n; }

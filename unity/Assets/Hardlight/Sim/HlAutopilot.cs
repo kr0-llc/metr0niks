@@ -167,6 +167,7 @@ namespace Hardlight.Sim
                 float sx = 0, sz = 0, sr = 0;
                 if (r.BossIncomingT > 0) { sx = r.BossLandX; sz = r.BossLandZ; sr = HlRoster.BossStompR + 3f; }
                 foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss && e.State == EState.Smash) { sx = e.Ax; sz = e.Az; sr = HlRoster.SmashR + 3f; break; }
+                foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss && e.State == EState.Jump && e.W == null) { sx = e.Ax; sz = e.Az; sr = HlRoster.LeapR + 3f; break; }   // kr0 2026-11-18: out of the leap's landing ring
                 float kx = p.X - sx, kz = p.Z - sz, al = (float)Math.Sqrt(kx * kx + kz * kz);
                 if (sr > 0 && al < sr) { al = Math.Max(0.1f, al); mx = kx / al; mz = kz / al; avoiding = true; }
             }

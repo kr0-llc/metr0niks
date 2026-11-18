@@ -21,10 +21,11 @@ namespace Hardlight.Sim
             bool down = m.Dead;
             int bestCombo = 0;
             foreach (var w in raid.Stats.Players[Math.Min(idx, raid.Stats.Players.Length - 1)]) bestCombo = Math.Max(bestCombo, w.BestCombo);
+            int torn = raid.Stats.Total(Math.Min(idx, raid.Stats.Players.Length - 1)).Propaganda;   // GDD-D135: banked into Records.Torn with the scrap
             campaign.Advance(new RaidResult
             {
                 Scrap = down ? 0 : m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, BestCombo = bestCombo,
-                CrateItem = down ? 0 : m.CrateItem,   // the Elite's salvage crate this pilot carried out (a SalvageRules item code)
+                CrateItem = down ? 0 : m.CrateItem, Propaganda = down ? 0 : torn,   // GDD-D136: a downed pilot banks no tally either. CrateItem: the Elite's salvage crate this pilot carried out (a SalvageRules item code)
             });
         }
     }

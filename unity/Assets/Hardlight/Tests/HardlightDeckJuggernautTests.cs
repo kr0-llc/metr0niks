@@ -183,7 +183,7 @@ namespace Hardlight.Tests
             CollectionAssert.AreEqual(before, g.Cells);
         }
 
-        [TestCase(1, 270f), TestCase(2, 486f), TestCase(3, 643f), TestCase(4, 734f), TestCase(5, 826f)]
+        [TestCase(1, 450f), TestCase(2, 810f), TestCase(3, 1071f), TestCase(4, 1224f), TestCase(5, 1377f)]   // BossHp 1500 since kr0 2026-11-18 (were 270 to 826)
         public void ItsHealth_IsTheUplinkJuggernautsTimesPoint6(int level, float hp)
         {
             var b = Boss(Deck(level));
