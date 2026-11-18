@@ -1,7 +1,7 @@
 {
  "upper-leg": {
   "scale_from_trellis": 0.22668,
-  "faces": 6998,
+  "faces": 7318,
   "ball": {
    "center": [
     0,
@@ -24,7 +24,7 @@
    "r": 0.02333
   },
   "length": 0.2,
-  "note": "axis ball->knee cup is local -X; the r3 image leaned 16 degrees, Trellis laid the strut along X"
+  "note": "axis ball->knee cup is local -X; the r3 image leaned 16 degrees, Trellis laid the strut along X. a1 (2026-11-17): outer skin x1.4 across (fit/thicken.py, ball and knee bore kept), knee collar ring added"
  },
  "claw-arm": {
   "scale_from_trellis": 0.20518,
@@ -56,7 +56,7 @@
    0,
    0
   ],
-  "note": "plan length 0.18; the rig scales it by 0.89 (critic r3 nudge). Wrist cup carved locally (the Trellis wrist bore came out filled)"
+  "note": "plan length 0.18; the rig scales it by 0.89 (critic r3 nudge). Wrist cup carved locally (the Trellis wrist bore came out filled). a1: x1.3 across its bent centre line (ball and wrist bore kept; fit/thicken.py)"
  },
  "claw-palm": {
   "scale_from_trellis": 0.1058,
@@ -160,7 +160,7 @@
   "tip": [
    0.0033,
    -0.4293,
-   0.0635
+   0.0658
   ],
   "spike_side": [
    0,
@@ -172,7 +172,8 @@
    -0.823,
    0.567
   ],
-  "length": 0.46
+  "length": 0.46,
+  "note": "a1 (2026-11-17): blade body x1.5 across (local Z, anchored at the inner edge, spikes shifted out; fit/thicken.py)"
  },
  "pincer": {
   "scale_from_trellis": null,

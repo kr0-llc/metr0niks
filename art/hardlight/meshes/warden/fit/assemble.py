@@ -3,12 +3,12 @@
 # Frame: the hull's (hull widths W = 1, +Y up, face toward +Z, hull base at y = 0, x = 0 centreline).
 # Each child: rotate so its axis (ball -> far end) points along the stance direction and its roll reference
 # (spikes, elbow, lamp, hook bulge) faces the stance side; scale by the plan nudge; put the ball centre on the
-# parent's seat = cup mouth moved SEAT ball radii in along the cup's own axis. Right side parts are placed, the
+# parent's seat = cup mouth moved SEAT ball radii in along the cup's own axis (seat_hip and seat_wrist for those joints, a1). Right side parts are placed, the
 # left side is the mirror image (x -> -x) of the right. Rear legs are placed on their own cups.
 import sys, json, numpy as np, trimesh
 D = __file__.rsplit('/', 2)[0] + '/'
 P = json.load(open(D + 'fit/parts.json'))
-prm = dict(ul_k=1.12, ll_k=0.90, arm_k=0.89, palm_k=1.0, pin_k=1.0, seat=0.9,
+prm = dict(ul_k=1.12, ll_k=0.90, arm_k=0.89, palm_k=1.0, pin_k=1.0, seat=0.9, seat_hip=1.3, seat_wrist=1.3,
            leg_front=[0.744, -0.248, 0.595], leg_rear=[0.744, -0.248, -0.595], blade_lean=12.0,
            arm_dir=[0.10, -0.80, 0.45], palm_dir=[0.0, -1.0, 0.2], pincer_open=8.0)
 if len(sys.argv) > 1: prm.update(json.load(open(sys.argv[1])))
@@ -24,12 +24,12 @@ def sym(r, l):
 CUP = {'hip_f': sym('hip_fr', 'hip_fl'), 'hip_r': sym('hip_rr', 'hip_rl'), 'shoulder': sym('shoulder_r', 'shoulder_l')}
 def frame(u, s):
     u = unit(u); s = np.asarray(s, float) - u * (u @ s); s = unit(s); return np.stack([u, s, np.cross(u, s)], 1)
-def place(part, u_loc, s_loc, U, Sw, k, seat_mouth, seat_axis, mirror=False):
+def place(part, u_loc, s_loc, U, Sw, k, seat_mouth, seat_axis, mirror=False, seat=None):
     """returns 4x4 world matrix; local vectors are given for the unmirrored mesh"""
     Mi = MX if mirror else np.eye(3)
     R = frame(U, Sw) @ frame(Mi @ u_loc, Mi @ s_loc).T
     rb = P[part]['ball']['r'] * k
-    pos = np.asarray(seat_mouth) - unit(seat_axis) * prm['seat'] * rb
+    pos = np.asarray(seat_mouth) - unit(seat_axis) * (prm['seat'] if seat is None else seat) * rb
     M = np.eye(4); M[:3, :3] = R @ (k * Mi); M[:3, 3] = pos
     return M, R, rb
 def apply(M, p): return M[:3, :3] @ np.asarray(p) + M[:3, 3]
@@ -43,7 +43,7 @@ def joint(name, a, b, ball_r, cup_r, pos):
 for tag, cup, d in [('front', CUP['hip_f'], prm['leg_front']), ('rear', CUP['hip_r'], prm['leg_rear'])]:
     d = unit(d); out = unit([d[0], 0, d[2]])
     k = prm['ul_k']; ul = P['upper-leg']
-    M, R, rb = place('upper-leg', [-1, 0, 0], [0, 0, 1], d, [0, 1, 0], k, cup['mouth'], cup['axis'])
+    M, R, rb = place('upper-leg', [-1, 0, 0], [0, 0, 1], d, [0, 1, 0], k, cup['mouth'], cup['axis'], seat=prm['seat_hip'])
     add('upper_leg_%s_r' % tag, 'upper-leg', 'hull', M, R, k, False, 'r')
     joint('hip_%s' % tag, 'hull', 'upper_leg_%s_r' % tag, rb, cup['r'], apply(M, [0, 0, 0]))
     kc = ul['knee_cup']; km, ka, kr = apply(M, kc['mouth']), adir(M, kc['axis']), kc['r'] * k
@@ -60,7 +60,7 @@ wc = ca['wrist_cup']; wm, wa, wr = apply(M, wc['mouth']), adir(M, wc['axis']), w
 pa = P['claw-palm']; kp = prm['palm_k']
 PD = unit(prm['palm_dir']) if prm.get('palm_dir') else wa   # the palm hangs near upright (canon), the ball turns in the wrist cup
 print('palm off wrist axis deg', round(float(np.degrees(np.arccos(PD @ wa))), 1))
-M2, R2, rb2 = place('claw-palm', [0, -1, 0], pa['lamp_side'], PD, [0, 0, 1], kp, wm, wa)
+M2, R2, rb2 = place('claw-palm', [0, -1, 0], pa['lamp_side'], PD, [0, 0, 1], kp, wm, wa, seat=prm['seat_wrist'])
 add('claw_palm_r', 'claw-palm', 'claw_arm_r', M2, R2, kp, False, 'r'); joint('wrist', 'claw_arm_r', 'claw_palm_r', rb2, wr, apply(M2, [0, 0, 0]))
 side_x = adir(M2, [1, 0, 0])  # the palm's +x in the world (cup b side)
 pc = P['pincer']; kq = prm['pin_k']; op = np.radians(prm['pincer_open'])
@@ -85,7 +85,7 @@ ground = min(W[n].vertices[:, 1].min() for n in W if n.startswith('lower_leg'))
 low_claw = min(W[n].vertices[:, 1].min() for n in W if n.startswith('pincer'))
 from scipy.spatial import cKDTree
 hullV = meshes['hull'].vertices; ht = cKDTree(meshes['hull'].sample(60000))
-clear = {}
+clear = {}   # crossings: fit/clipcheck.py (a1)
 for n, g in W.items():
     if n.startswith(('upper_leg', 'claw_arm')):   # parts that hang from the hull: closest approach away from their own ball
         b = apply([e for e in inst if e['name'] == n][0]['M'], [0, 0, 0]); v = g.vertices[np.linalg.norm(g.vertices - b, axis=1) > 0.06]

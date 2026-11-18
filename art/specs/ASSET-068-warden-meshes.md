@@ -2,7 +2,7 @@
 id: ASSET-068
 name: "Warden (Uplink boss) part meshes"
 category: enemy
-status: review
+status: canon
 owner: art-director
 lore_ids: [enemy.warden, faction.government]
 target: mesh
@@ -13,10 +13,10 @@ model: "Gemini 3.1 Flash (part images) then Trellis 2 image-to-3D (model_trellis
 credit_budget: 100
 reference_images: [art/characters/warden/canon/turnaround-v1.jpg, art/hardlight/meshes/warden/crops/hull-front.jpg, art/hardlight/meshes/warden/crops/front34.jpg, art/hardlight/meshes/warden/crops/leg-front.jpg, art/hardlight/meshes/warden/crops/leg-rear34.jpg, art/hardlight/meshes/warden/crops/claws.jpg]
 reference_approved_by: kr0
-canon: []
+canon: [art/hardlight/meshes/warden/warden-hull.glb, art/hardlight/meshes/warden/warden-upper-leg.glb, art/hardlight/meshes/warden/warden-lower-leg.glb, art/hardlight/meshes/warden/warden-claw-arm.glb, art/hardlight/meshes/warden/warden-claw-palm.glb, art/hardlight/meshes/warden/warden-pincer.glb, art/hardlight/meshes/warden/warden-assembled.glb, art/hardlight/meshes/warden/warden.rig.json, art/hardlight/meshes/warden/warden-vs-canon.jpg, art/hardlight/meshes/warden/warden-assembled-preview.jpg]
 tags: [ink, enemies, boss, warden, quadruped, crab, mesh, trellis, uplink, hardlight]
 canon_tags: []
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## Why
@@ -89,8 +89,9 @@ Planned for meshing (not run): Trellis 2 (`model_trellis-2`, 45 CU), resolution 
 | m2 meshes | 2026-11-17 | Trellis 2 (`model_trellis-2`), resolution 1024, decimationTarget 100000, texture 2048 (as m1); then local decimation | upper leg asset_y7CB8Qdpj9snr7ReKLcUgB5y (from r3/upper-leg.png), claw arm asset_thadXPkFPXv9A6uGErdFYL9P (from r3/claw-arm.png), claw palm asset_sK9aCZByn9tnG54ZvQ765V7A (from r4/claw-palm.png) | 135 | `art/hardlight/meshes/warden/warden-{upper-leg,claw-arm,claw-palm}.glb`, renders `renders/warden-{upper-leg,claw-arm,claw-palm}-views.png` (blue = fitted ball, pink = fitted cup mouth). Upper leg 6,998 tris, claw arm 9,123 (6,999 before the wrist carve), palm 6,000; 1024 textures. Critic's three risks: **upper-leg ball fused to the strut top: no** (ball clear on a bare stem, 272 inliers); **elbow disc read as a ball: no** (a flat disc; the ball fit stays at the shoulder, three RANSAC seeds agree within 4 percent); **claw-arm wrist cup filled in: yes** (the end came out as a shallow dome, its centre 0.04 raw proud of the rim), fixed locally at 0 CU (row below). Knee bore and both palm pincer bores open and deep (`renders/warden-cup-fits-depth.png`) |
 | m2 local edits | 2026-11-17 | Python, local (`fit/carve.py`, `fit/palmball.py`) | none | 0 | **Claw arm wrist carve:** the filled end was subdivided twice and the vertices inside r 0.11 (raw units) pushed 0.13 down the end axis into an open bore with a steep wall, floor texels darkened; bore r 0.0193 W at the rig scale, depth about 1.2 ball radii. A few ragged rim triangles remain (texture pass). **Claw palm ball scale** (kr0: no redraw): in the palm mesh the vertices above a cut plane on the stem (y 0.16 raw, just above the block's top collar) were scaled about the fitted ball centre by 1.317, with a smoothstep blend from 1.0 at the cut to 1.317 at the ball's underside and a lift of 0.317 ball radii so the stem keeps its length; same faces and UVs, nothing tears. Ball r 0.0142 to 0.0187 W (refit r 0.17707 raw against 0.17702 asked), now 0.54 of the block width (was 0.41; plan 0.62); wrist ratio 0.97 against the carved arm cup after the arm's 0.89 nudge. Original kept as `warden-claw-palm.raw.glb` (same pivot and scale), `renders/warden-claw-palm-raw-views.png` |
 | assembly | 2026-11-17 | Python, local (`fit/cupview.py`, `fit/prep_parts.py`, `fit/assemble.py`, `fit/previews.py`, `fit/cmp.py`) | none | 0 | Runbook steps 8 to 11. `warden.rig.json` (16 instances, hull cups, joints, 2 empty rider platform sockets), `warden-assembled.glb` (125,233 tris, feet on y = 0), `warden-assembled-preview.jpg`, `warden-joints-preview.jpg`, `warden-vs-canon.jpg`. Every joint 0.94 to 1.05 (Mesh notes, m2). Visible differences from canon listed in Mesh notes for kr0 and the critic |
+| fix round a1 | 2026-11-17 | Python, local (`fit/thicken.py`, `fit/retex.py`, `fit/faceid.py`, `fit/assemble.py`, `fit/clipcheck.py`, `fit/previews.py`, `fit/cmp.py`) | none | 0 | Critic `feedback/synthetic/critic/2026-11-17-asset-068-assembly.md` (fix first), ranked actions 1 to 6, all local. Hips seated 1.6 ball radii and wrists 1.9 (were 0.9); hull back vent and its glyphs painted out to the plain panel red; legs, palms, pincers, arms remapped to warm gunmetal (pincers pale), belly and stubs darkened and softened; leg pose (0.62, -0.10, +/-0.78); upper-leg skin x1.4 with a thicker stem and a knee collar; blades x1.5 across; claw arms x1.3 across. Balls and cups untouched: every joint ratio unchanged, 0.94 to 1.05. Rebuilt `warden-assembled.glb` (126,513 tris), `warden-assembled-preview.jpg`, `warden-joints-preview.jpg`, `warden-vs-canon.jpg`, `warden.rig.json`. Prior GLBs are in git history (commit 7da0b5d). Details in Mesh notes (fix round a1) |
 
-Total 517 CU of kr0's 700 CU card (91 r1 + 52 r2 + 135 m1 + 65 r3 + 39 r4 + 135 m2; Scenario usage for the project on 2026-11-17 reads 517). Next: the critic on the assembled joints (runbook step 10) and on `warden-vs-canon.jpg` (step 11), then kr0's marks; then step 12 (Unity import from `warden.rig.json`).
+Total 517 CU of kr0's 700 CU card (91 r1 + 52 r2 + 135 m1 + 65 r3 + 39 r4 + 135 m2; Scenario usage for the project on 2026-11-17 reads 517). Critic (steps 10 and 11): fix first; fix round a1 done at 0 CU, so still 517. Next: the critic re-checks a1, then kr0's marks; then step 12 (Unity import from `warden.rig.json`).
 
 ## Mesh notes (m1, runbook step 7)
 
@@ -150,6 +151,48 @@ At plan scale (no nudge) the hip would be 0.84 front and the knee 1.31: the uppe
 8. Riders and seated pilots are not modelled (sockets only), as planned.
 9. No ink lines (Unity draws them).
 
+## Mesh notes (fix round a1, critic actions 1 to 6)
+
+All edits are local and cost 0 CU. They rebuild from the committed m2 parts in this order: `fit/thicken.py` (geometry), then `fit/retex.py` (texture), then `fit/assemble.py` with `params` as in `warden.rig.json`. Faces and UVs stay the same except for the knee collar. Each part keeps its pivot, its ball and its cups. `fit/parts.json` records the new face counts and the new lower-leg tip.
+
+1. **Seating.** The rig now has a seat depth for each joint: `seat_hip` 1.6 and `seat_wrist` 1.9 ball radii, against 0.9 before. The knee, shoulder and pincers stay at 0.9. At 1.3 the upper leg's thin pin neck still showed between the stub and the tube, so the neck is now a stem (x2.2, radius 0.018 W, still inside both bores) and the hips sit at 1.6. In the 3/4 below view, the hip stub rim now wraps the leg stem. At wrist 1.3 the palm's stem still showed, because the palm hangs 34 degrees off the wrist cup's axis, so the wrist sits at 1.9. At 2.3 the block butts against the arm. The critic saw an "empty hex stub beside the leg" in the joints preview front view. That stub is the **shoulder** stub, 0.14 W inboard. The joints row draws only the hull and the leg, so the stub looks empty there. In the full assembly the claw arm sits in it.
+2. **Back vent.** `fit/faceid.py` renders the hull from the back and maps each pixel to the face drawn there. The faces inside the convex outline of the dark hole, and behind z -0.12, are painted plain panel red (160, 49, 49), sampled from the back panel, at 0.86 for the recess, with a light mottle. That covers the walls, the teeth and the red glyphs: 826 faces. The faces further forward are the front mouth, seen through the hole, and stay. The hazard bands are untouched. The hull, rendered from the back, both sides, the front, the top and below, shows no glyph or text-like marks. What remains are the side grilles (bars) and the front eye dots, which canon has.
+3. **Metal colour.** The non-red texels of the upper leg, lower leg, claw arm, palm and pincers are remapped to a warm gunmetal tint (1.07, 1.00, 0.90). Red paint and hazard yellow are kept by a soft mask. Target mean luminance: upper leg 92, lower leg 98, arm 82, palm 88, pincers 148 (pale). Canon samples: struts (125,116,102) lit and (69,64,59) in shade, pincers (165,152,130). The hull belly and stubs below the hazard band go to dark warm gunmetal (mean 62; canon belly (61,50,44)) with a 1.6 px blur that softens the stair-stepped texels. The front teeth stay white.
+4. **Legs.** The rig's `leg_front` and `leg_rear` change from (0.744, -0.248, +/-0.595) to (0.62, -0.10, +/-0.78): the upper leg rises 9 degrees and splays 13 degrees further fore and aft. With the leg level (y 0.0) the stance was 0.82 W, against 0.87 in canon, so -0.10 is the compromise. Height from the ground to the stack tops is now 0.837 W (was 0.881; canon about 0.87). The claws end 0.08 W above the ground (was 0.11). In the upper leg, the outer skin is scaled x1.4 across the axis. A ray test keeps the knee-bore wall and floor in place, so engraved panels on the skin scale with it. The scale ramps in from the stem and tapers to x1.16 at the knee mouth, so the bent lower-leg stem clears the lip. A gunmetal collar ring (r 0.039 to 0.043, 0.026 long, set 0.016 back from the mouth; part units, x1.12 in the rig) gives the knee its hub. At rig scale the tube is now about 0.088 W across, against 0.063 before.
+5. **Blades.** The blade body is x1.5 across (local Z, the spike edge outward). It is anchored on the inner edge for each 0.03 W slab. The spikes shift outward without stretching, and the ball and neck stay in place. The blade now reads broad in the front view.
+6. **Claw arms.** The arm is x1.3 across its bent centre line (ball to elbow to wrist), using a soft blend of the two segments. The ball and the carved wrist bore are kept.
+
+**Joints after a1.** No ball or cup radius changed, so the ratios are as in m2:
+
+| Joint | Ball r (W) | Cup r (W) | Ratio | Seat (ball radii) |
+| --- | --- | --- | --- | --- |
+| Hip, front (x2) | 0.0321 | 0.0343 | 0.94 | 1.6 |
+| Hip, rear (x2) | 0.0321 | 0.0307 | 1.05 | 1.6 |
+| Knee (x4) | 0.0275 | 0.0261 | 1.05 | 0.9 |
+| Shoulder (x2) | 0.0146 | 0.0141 | 1.04 | 0.9 |
+| Wrist (x2) | 0.0187 | 0.0193 | 0.97 | 1.9 |
+| Pincer hinge a (x2) | 0.0106 | 0.0110 | 0.96 | 0.9 |
+| Pincer hinge b (x2) | 0.0106 | 0.0111 | 0.96 | 0.9 |
+
+**Crossing check** (`fit/clipcheck.py`). The parts are not watertight, so the check counts the edges of a part that pass through a triangle of another part, measured from the part's own ball:
+
+- **Hull top: nothing reaches it.** Every crossing is at belly height, y 0.11 or lower in the hull frame. The stack tops are at 0.51.
+- **Legs and claws: no contact.** Legs against claw arms, front legs against rear legs, and the two pincers of each palm do not cross.
+- **Knees: within the cup.** The crossings stay within 1.7 ball radii, the ball inside its cup.
+- **Hips: the tube root sits in the stub.** The upper-leg tube's first 0.02 W sits inside its hip stub (crossings out to 0.088 W from the ball, which is 2.7 ball radii). This is the seat the critic asked for, and it is why the closest belly clearance away from the ball is now 0.0004 to 0.0014 W.
+- **Wrists: the block top sits in the bell.** The palm block's top collar sits inside the arm's wrist bell (out to 0.05 W, 2.65 ball radii).
+- **Shoulders: the collar sits in the stub.** The claw arm's shoulder collar sits inside its stub (out to 0.045 W). In m2 the arm crossed 2.17 ball radii from its ball, so this is unchanged in kind.
+- **Left against right.** The left and right counts differ because the raw hull is not quite symmetric.
+
+**Still different from canon** (critic items 7 to 11, left for the Unity ink and material pass):
+
+- The face block is boxier than canon's.
+- The riders are sockets only.
+- The side grilles are invented.
+- There are no ink lines, and the red is glossy.
+- The blades still hang from the knee: canon's rise above it, which needs a redraw.
+- The palms are still plain blocks.
+
 ## Open for kr0
 
 - Riders: the canon sheet draws seated red pilots at railed consoles; the lore says Rooftop snipers. The plan reuses the in-game Rooftop sniper rig. Which do you want on the platforms?
@@ -157,5 +200,7 @@ At plan scale (no nudge) the hip would be 0.84 front and the knee 1.31: the uppe
 - Size: the lore gives a 6 x 6 m body 5 m up; the style notes say about 28 to 35 m tall. The meshes are made scale-free; the view sets the size.
 
 ## kr0's marks
+
+kr0 marked keep on the Review Desk (submission sub-20261118015943-313, 2026-11-18, no note): the fix-round a1 parts, rig and assembly are canon. Canon files stay in `art/hardlight/meshes/warden/` (as the tick drone's ASSET-049).
 
 None yet.

@@ -15,7 +15,7 @@ namespace Hardlight.Dev
     // BeforeStep hook), so it always lands on a tick boundary. In a networked session each command follows its co-op policy
     // (NetPolicy): the host's raid commands go into the frame through NetQueue, my own save is free in the lobby, the rest is off.
     // Solo is unchanged. Nothing here touches kr0's save: the first command that could write it moves the session to a temp folder (EnsureSandbox).
-    public sealed class DevConsole
+    public sealed partial class DevConsole
     {
         public readonly DevContext Ctx;
         public readonly DevSession Session;
@@ -166,7 +166,7 @@ namespace Hardlight.Dev
             Add("log", "state", "one JSON line of the key raid state", NetPolicy.Any, a => Arg(a, 1).ToLowerInvariant() == "state" ? LogState() : "error: log state", false);
             Add("code", "", "print the resume code for the current campaign (also on the garage and report screens)", NetPolicy.Any, a => Code(), false);
             Add("resume", "CODE", "load a campaign from a resume code (not during a raid)", NetPolicy.Lobby, a => Resume(Rest(a, 1)));
-            Add("scenario", "FILE", "load a scenario JSON (a path, or a name in Assets/Hardlight/Dev/Scenarios)", NetPolicy.Off, a => RunScenario(Arg(a, 1)));
+            RegisterSetup();   // mk, item, setup, scenarios, scenario, check (DevConsole.Setup.cs)
         }
 
         string Help()
