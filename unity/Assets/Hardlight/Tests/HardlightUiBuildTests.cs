@@ -789,7 +789,7 @@ namespace Hardlight.Tests
             var s = Garage();
             var bound = new Rect(-GarageScreenShelf.x / 2, -GarageScreenShelf.y / 2, GarageScreenShelf.x, GarageScreenShelf.y);
             var set = new List<RectTransform> { s.Message.rectTransform, (RectTransform)s.ActionButton.transform, (RectTransform)s.UpgradeButton.transform, (RectTransform)s.RepairButton.transform, s.Chips.rectTransform };
-            set.Add(s.Panel.GetComponentsInChildren<Text>(true).First(t => t.rectTransform.anchoredPosition.y > 100f && t.rectTransform.parent == s.Panel).rectTransform);   // the part's one line
+            set.Add(s.Line.rectTransform);   // the part's one line
             foreach (var b in GarageScreen.Bars) set.Add(s.Panel.GetComponentsInChildren<Text>(true).First(t => t.name == "Bar " + b).rectTransform);   // review round 2: the bar labels too
             for (int i = 0; i < set.Count; i++)
             {

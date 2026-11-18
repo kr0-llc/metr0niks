@@ -154,7 +154,7 @@ namespace Hardlight.Tests
             Assert.LessOrEqual(all.Lines.Count, ReportScreen.MaxLines); Assert.AreEqual(6, ReportScreen.MaxLines);
             var rep = Open(Snap(spans: 1, scrapSpans: 3, done: true, pay: 18, revives: 1, spent: 8));
             Assert.LessOrEqual(rep.Shown.Count, 6);
-            Assert.AreEqual(1, Texts(rep).Count(t => t.text == PlayerWords.Banked && t.gameObject.activeInHierarchy), "one total");
+            Assert.AreEqual(1, Texts(rep).Count(t => t.text == PlayerWords.Banked && t != rep.Stamp && t.gameObject.activeInHierarchy), "one total (the stamp says BANKED too)");
             Assert.AreEqual(1, rep.GetComponentsInChildren<Button>(true).Count(b => b.gameObject.activeInHierarchy && b.name == PlayerWords.BackToGarage), "one way on");
         }
 
@@ -166,6 +166,38 @@ namespace Hardlight.Tests
             HlGame.LastCopied = null;
             rep.SaveCode.onClick.Invoke();
             Assert.IsNotNull(g.ResumeCode()); Assert.AreEqual(g.ResumeCode(), HlGame.LastCopied);
+        }
+
+        // kr0 2026-11-17: the receipt's stamp says BANKED, not PAID
+        [Test]
+        public void ReceiptStamp_SaysBanked()
+        {
+            Assert.AreEqual("BANKED", PlayerWords.ReceiptStamp);
+            var rep = Open(Snap());
+            Assert.AreEqual("BANKED", rep.Stamp.text);
+            Assert.IsFalse(Texts(rep).Any(t => t.text.Contains("PAID")), "no PAID on the receipt");
+            Assert.LessOrEqual(rep.Stamp.preferredWidth, ((RectTransform)rep.Stamp.transform).sizeDelta.x + 1f, "BANKED fits its stamp");
+        }
+
+        // kr0 2026-11-17: the receipt's header is KREW GARAGE, nothing after it
+        [Test]
+        public void ReceiptHeader_IsKrewGarage()
+        {
+            Assert.AreEqual("KREW GARAGE", PlayerWords.ReceiptFrom);
+            var rep = Open(Snap());
+            Assert.IsTrue(Texts(rep).Any(t => t.text == "KREW GARAGE" && t.gameObject.activeInHierarchy));
+            Assert.IsFalse(Texts(rep).Any(t => t.text.Contains("VIADUCT")));
+        }
+
+        // kr0 2026-11-17: the MECH DESTROYED stamp is ink black, not State red
+        [Test]
+        public void DestroyedStamp_IsInkBlack()
+        {
+            var rep = Open(Snap(scrapKills: 62), died: true, bankBefore: 142, bankAfter: 142);
+            Assert.AreEqual(HlUi.Ink0, rep.DestroyedStamp.GetComponent<Image>().color, "the stamp's border");
+            var word = rep.DestroyedStamp.GetComponentsInChildren<Text>(true).First(t => t.text == PlayerWords.MechDestroyed);
+            Assert.AreEqual(HlUi.Ink0, word.color, "the stamp's words");
+            Assert.AreNotEqual(Hardlight.Runtime.Feel.HlPalette.GovRed, word.color);
         }
 
         internal static readonly Regex ChopShop = new Regex(@"(?i)chop\s*shop");
@@ -211,7 +243,6 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, rep.ShownTake);
             Assert.IsFalse(rep.SaveCode.gameObject.activeInHierarchy, "no code button");
             Assert.IsTrue(Texts(rep).Any(t => t.text == PlayerWords.MechDestroyed && t.gameObject.activeInHierarchy));
-            Assert.AreEqual(Hardlight.Runtime.Feel.HlPalette.GovRed, rep.DestroyedStamp.GetComponent<Image>().color, "the stamp is State red (kr0's default)");
             Assert.AreSame(rep.NewClimbButton.gameObject, rep.Default);
             bool went = false; rep.Leave = () => went = true;
             rep.NewClimbButton.onClick.Invoke();
@@ -253,7 +284,7 @@ namespace Hardlight.Tests
             var rep = Open(Snap(), climbComplete: true);
             Assert.IsTrue(rep.ShowsReceipt); Assert.IsFalse(rep.DestroyedCard.gameObject.activeInHierarchy);
             Assert.IsTrue(Texts(rep).Any(t => t.text == PlayerWords.ClimbComplete && t.gameObject.activeInHierarchy));
-            Assert.IsTrue(rep.StampBox.gameObject.activeInHierarchy); Assert.AreEqual(PlayerWords.Paid, rep.Stamp.text);
+            Assert.IsTrue(rep.StampBox.gameObject.activeInHierarchy); Assert.AreEqual(PlayerWords.ReceiptStamp, rep.Stamp.text);
         }
 
         [Test]
