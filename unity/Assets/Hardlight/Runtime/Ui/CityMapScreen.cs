@@ -194,6 +194,7 @@ namespace Hardlight.Runtime.Ui
             Msg = HlUi.Label(card, "", 20, KrewPink, new Vector2(0, -198), new Vector2(440, 50), TextAnchor.MiddleCenter);
             StartButton = HlUi.Button(card, "START", new Vector2(0, -300), new Vector2(400, 92), PInk.Pink, PressStartIgnoreResult, 40);
             startText = StartButton.GetComponentInChildren<Text>();
+            { var cs = StartButton.colors; cs.disabledColor = new Color(0.9f, 0.9f, 0.9f, 1f); StartButton.colors = cs; }   // opaque when off: the pink focus outline must not show through a locked button
             { // the lock glyph on a coming-soon op's button (release pass 2026-11-18): a grey padlock left of LOCKED · COMING SOON
                 var body = HlUi.Img(StartButton.transform, "Lock", HlUi.Panel, LockGlyph, new Vector2(-172, -4), new Vector2(30, 24), new Vector2(0.5f, 0.5f));
                 HlUi.Img(body.rectTransform, "Shackle", HlUi.Ring, LockGlyph, new Vector2(0, 17), new Vector2(22, 22), new Vector2(0.5f, 0.5f));
