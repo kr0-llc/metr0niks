@@ -69,7 +69,7 @@ These are level 1's counts; they grow with the level (see Levels). Wave 3 always
 After wave 4 the raid ends in three steps: **get to the Uplink**, **activate it**, then **kill the Juggernaut and hold the zone**.
 
 - **The Uplink terminal:** every district has one, on the far side of the podium from the insertion, at least 70% of the district's length away. It is the console at the foot of the district's Uplink.
-- **Get to Uplink:** wave 4's clear gives the usual wave-cleared sting and report, then the terminal lights a beacon seen from anywhere. The HUD gives its distance with an edge arrow, Netsight shows it and the route, crew comms tell you to go, and a trail of scrap cubes runs along the route. There is no timer. A light trickle keeps the walk honest: nothing for 10 s, then one drone every 12 s, landing 40 to 80 m ahead on the route, at most 2 alive, never growing.
+- **Get to Uplink:** wave 4's clear gives the usual wave-cleared sting and report, then the terminal lights a beacon seen from anywhere. The HUD gives its distance with an edge arrow, Netsight shows it and the route, crew comms tell you to go, and a trail of scrap cubes runs along the route. There is no timer. A light trickle keeps the walk honest: nothing for 10 s, then one drone every 12 s, landing 40 to 80 m ahead on the route, at most 2 alive, never growing (the walk's growing pressure is Crackdown's, below).
 - **Activate:** any living mech within 4 m of the terminal holds E for 2 s. Letting go or stepping out of reach starts the hold over. On activation the approach trickle stops (its enemies still alive leave, paying nothing) and the boss's arrival is staged in beats:
   - a warning and a marker show where the Juggernaut will land, a red streak coming down and a ring on the ground: 18 m from the terminal, on the side away from the pilot who activated it and at least 12 m from every mech;
   - 8 s later it lands on that spot, with an 18-damage stomp within 9 m; its sting, the boss bar and the zone's charge start at the landing;
@@ -80,6 +80,22 @@ After wave 4 the raid ends in three steps: **get to the Uplink**, **activate it*
 - **Charge:** the zone charges from the moment the Juggernaut lands, from 0 to 100%, alongside the boss fight. With every living mech inside it fills in 90 s; with only some inside it fills at that share; with nobody inside it pauses and never drains. Only living mechs count, so a lone survivor charges at full speed. At 100% with the Juggernaut alive the HUD says "CHARGED · KILL THE BOSS" and holds; Extract opens only when the charge is 100% and the Juggernaut is dead. The **charge trickle** starts when wave 5's last group has landed or the Juggernaut dies, whichever comes first, so a pilot who only kites the boss still meets enemies while the zone charges: drones landing 80 to 120 m from the terminal every 8 s, one more per drop for every 20 s since it started, a walker with each drop from 30 s, at most 4 of its own alive and inside wave 5's cap of 6. The rest of wave 5 fights on.
 - **Trickle enemies** (approach and charge) are never marked, never drop in again near you, and pay half scrap, so waiting is deadlier, never richer.
 - **Extract:** at 100% with the Juggernaut dead an Extract prompt runs for 6 s. Any living pilot can press Enter to go at once; otherwise the team goes when it runs out. If anyone on the team extracts, the raid is a success for every pilot, down or not, and everyone moves on. A pilot who is down at the extract banks nothing from that raid (no scrap, no crate item: what isn't banked is lost on death) but moves on with the team, in an op taking the Uplink node too ([GDD-D136](../decisions/gdd-decisions.md)). Scrap cubes still on the floor and an untouched salvage crate are lost (the report says how many cubes were left). Leaving a raid early, including quitting the game mid-raid, counts as a death.
+
+### Crackdown
+
+The State answers every raid, whatever the wave or event ([GDD-D137](../decisions/gdd-decisions.md), Accepted 2026-11-18). **Crackdown** is a meter in the background of every raid (not heat, which is the mech's): it climbs one point a second, two a second once wave 4 is clear, and with noise: a drone or tick drone kill 1, a walker 3, a sniper or Bulwark 4, an Elite 6, a broken chunk 1, a dropped span 15, an alerted guard site 10. It never falls and never needs clearing.
+
+| Tier | Points | Patrol every | Units a patrol | Alive at most | Leads with |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 150 | 40 s | 1 | 2 | a drone |
+| 2 | 300 | 30 s | 2 | 3 | a walker |
+| 3 | 450 | 24 s | 2 | 4 | a walker |
+| 4 | 600 | 18 s | 3 | 5 | an Elite (one alive at a time) |
+| 5 | 750 | 12 s | 3 | 6 | an Elite |
+
+- **Patrols** land near the mechs, out of their sight, and hunt them. They are not part of any wave (a wave clears without them), are never marked, pay half scrap like the trickle, and stay on the field when the Uplink is activated. Once wave 5 is down they only fill its room under the cap of 6. A patrol unit left 160 m behind every mech lifts off. Nothing lands while the Extract prompt is up.
+- **The pressure to leave:** time alone reaches tier 1 at 2:30 and tier 2 at 5:00; past wave 4 the clock runs double, so the team that farms before pressing E meets walkers, then Elites, more often. Farming stays allowed; it just gets dangerous, and never richer.
+- **On the HUD:** a quiet strip under the scrap count: CRACKDOWN in the State's red, five tier ticks and a thin bar; a new tier pulses once. The Krew says tiers 1, 3 and 5 on the comms card.
 
 ### Levels
 
