@@ -109,12 +109,14 @@ namespace Hardlight.Sim
             if (!g) { b.FallFrom = Math.Max(b.FallFrom, y0); return; }
             if (b.FallFrom <= 0) return;
             float drop = b.FallFrom - b.Y; b.FallFrom = 0;
+            bool rider = b.Slot >= 0; b.Slot = -1;   // GDD-D133: an unseated Warden rider takes the flat fall (no stun bonus on its own fall)
             int credit = b.Perch >= 0 && b.Perch < District.Chunks.Count ? District.Chunks[b.Perch].LastBy : -1;
             b.Perch = -1; b.Wind = 0; b.JumpIn = HlRoster.SniperRetry;
             if (drop < HlRoster.SniperFallMin) return;
             Emit(HlEv.SniperFell, b.Id, 0, b.X, b.Y, b.Z, HlRoster.SniperFallDmg);
-            b.Stag = HlRoster.SniperStun;
+            if (!rider) b.Stag = HlRoster.SniperStun;
             hitEnemy(b, HlRoster.SniperFallDmg, credit, HitKind.Collapse, Metr0niks.Core.Grade.None);
+            if (rider) b.Stag = HlRoster.SniperStun;
         }
 
         void sniperAI(Enemy b, float dt)
