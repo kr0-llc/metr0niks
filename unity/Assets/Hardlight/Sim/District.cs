@@ -68,11 +68,11 @@ namespace Hardlight.Sim
         public const int GroundId = 1;
 
         // profile: the Undercity (RaidGen, the default: every existing call) or the Foundry Belt (FoundryGen at the alert-2 mission
-        // layout until a raid passes its alert; the district's Level.Mission and Level.Profile say which).
-        public District(int seed, List<HlEvent> events, ProfileId profile = ProfileId.Undercity)
+        // layout unless a raid passes its alert (Raid does: the Strike's site count follows it); the district's Level.Mission and Level.Profile say which).
+        public District(int seed, List<HlEvent> events, ProfileId profile = ProfileId.Undercity, int alert = 2)
         {
             Events = events ?? new List<HlEvent>();
-            Level = profile == ProfileId.FoundryBelt ? FoundryGen.Generate(seed, 1).Level : RaidGen.Generate(seed, 1);
+            Level = profile == ProfileId.FoundryBelt ? FoundryGen.Generate(seed, 1, DistrictProfile.Foundry, alert).Level : RaidGen.Generate(seed, 1);
             Grid = Level.Grid;
             ChunkOf = new ushort[Grid.Cells.Length];
             Chunks.Add(new Chunk { Id = 0, State = ChunkState.Gone });

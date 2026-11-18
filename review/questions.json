@@ -1009,6 +1009,94 @@
       "status": "open"
     },
     {
+      "id": "q-jsr-look",
+      "kind": "question",
+      "title": "How far toward a Jet Set Radio look?",
+      "ask": "Option 1 of the JSR paper: keep cream paper, brush ink and washes, and add flat two-band cel shading on actors, bigger flat Krew colour blocks, an even thick jump-flood silhouette, Krew graffiti decals and dash motion lines, behind a look switch. Or go further to clean cel shading with ink only on the lines, or keep today's ink.",
+      "options": [
+        "Ink plus cel layer (recommended)",
+        "Full cel, ink on lines only",
+        "Keep today's ink"
+      ],
+      "links": [
+        "design/jsr-influence-options.md",
+        "research/2026-11-04-ink-shader-approach.md",
+        "feedback/synthetic/tech-artist/2026-11-04-ink-look-review.md"
+      ],
+      "from": "Jet Set Radio thread",
+      "added": "2026-11-18",
+      "status": "open"
+    },
+    {
+      "id": "q-jsr-tagging",
+      "kind": "question",
+      "title": "Should pilots tag over State propaganda?",
+      "ask": "Option 2: small Krew tags spray in one press on the move, big spots (monument, ad tower, the Uplink node) use the timing ring, and a tagged board turns to the tagger's pink or cyan. It extends GDD-D135 (Dao pays for torn boards) with a cap per raid.",
+      "options": [
+        "Yes, tags plus the ring for big spots",
+        "Small tags only",
+        "Keep tear-down only (GDD-D135)"
+      ],
+      "links": [
+        "design/jsr-influence-options.md",
+        "decisions/gdd-decisions.md"
+      ],
+      "from": "Jet Set Radio thread",
+      "added": "2026-11-18",
+      "status": "open"
+    },
+    {
+      "id": "q-jsr-radio",
+      "kind": "question",
+      "title": "Turn Krew comms into a pirate radio?",
+      "ask": "Option 3: a Krew pirate station cuts into the State grid; a host (Dz33, or a new DJ) reads the drop splash, Uplink beats and the raid receipt, and music plays as a radio mix. Keep the synthwave spine, or widen it with breakbeat and street-pop cuts?",
+      "options": [
+        "Radio, synthwave plus breakbeat",
+        "Radio, synthwave only",
+        "No radio, comms as they are"
+      ],
+      "links": [
+        "design/jsr-influence-options.md",
+        "design/gdd.md"
+      ],
+      "from": "Jet Set Radio thread",
+      "added": "2026-11-18",
+      "status": "open"
+    },
+    {
+      "id": "q-jsr-crackdown",
+      "kind": "question",
+      "title": "Add a Crackdown meter that escalates the State?",
+      "ask": "Option 4: a raid meter (not the mech's heat) rises with tags, torn boards and spans dropped, and steps up the State's answer (more drones, walkers, roof snipers, a gunship). It would give the scaling for farming before pressing E that you asked for on 2026-11-12. Start as a modifier on today's waves?",
+      "options": [
+        "Yes, as a wave modifier",
+        "Only before the Uplink is pressed",
+        "No, keep fixed waves"
+      ],
+      "links": [
+        "design/jsr-influence-options.md"
+      ],
+      "from": "Jet Set Radio thread",
+      "added": "2026-11-18",
+      "status": "open"
+    },
+    {
+      "id": "q-jsr-rails",
+      "kind": "question",
+      "title": "Prototype rail-riding mechs in a lab?",
+      "ask": "Option 5: dash onto metroliner tracks, overpass rails or Foundry conveyors to mag-clamp and ride at speed, shooting the light gun, then jump off. Large and risky for a 6.5 m mech in a small district, so a lab scene first. The tag editor (option 6) would wait until tagging lands.",
+      "options": [
+        "Lab prototype later",
+        "Not for Metr0niks"
+      ],
+      "links": [
+        "design/jsr-influence-options.md"
+      ],
+      "from": "Jet Set Radio thread",
+      "added": "2026-11-18",
+      "status": "open"
+    },
+    {
       "id": "q-krew-comms-lines",
       "kind": "question",
       "title": "Krew comms lines in the raid",

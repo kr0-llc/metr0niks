@@ -92,3 +92,24 @@ Yes in Waves, Boss and Charge: a pilot who moves or fires while wave, kills, ene
 - **Implementer:** R2-2 with its test; R2-3 and R2-4's `-hlscenario` routing optional. Items 8 and 13 stay optional.
 - **Verifier:** `unity recompile`, EditMode `--filter Hardlight.Dev`; confirm `break-extract-order` lights the terminal with wave 5 to come, and (after R2-2) that it no longer logs `FAIL softlock` while the tester waits.
 - Round 2 of 3.
+
+## TDD-D42 accepted: switch on (2026-11-18)
+
+Reviewed `d668df4` (code and tests) and `0ac6c67` (docs). Verdict: **ship with notes.** No `Sim/`, `Core/`, `Gen/` or `Net/` file changed; the protocol did not change.
+
+**Compile hazards:** none. Every member used exists: `DevScenario.CoopEnabled` (now `= true`), `DevScenario.ApplyCoop`, `DevConsole.CoopGate`, `Coop(r, guest, inRaid)`, `HostLobby`, `NetQueue.Pending`, `r.Dev.Any`, `StateHash`. The new `CoopOffIsRefused` is a static helper that only calls `Coop`, `NewRaid` and `StringAssert`, all static in the fixture.
+
+**Tests and the static:** `DevSetupTests` resets the switch to `true` in SetUp and TearDown, and the new `Coop_DefaultIsOn_HostInRaidSetupWaveIsAccepted` asserts the default. `Coop_SwitchOff_ScenarioAndSetupStayRefused` sets `false` itself and TearDown restores it. `DevConsoleTests.Coop_OffIsRefusedForHostAndGuest` sets `false` in try/finally, so no fixture leaks the static. No other fixture reads or writes `CoopEnabled`. `DevPlayTests` runs `scenario wave3-boss` solo, so it is not affected. Nothing still assumes the switch is off by default. The test list is the only thing not run here: I read it; I did not run Unity.
+
+**Guests with the switch on:** still cannot reach host-only effects. `ApplyCoop` refuses a guest in a raid (`DevScenario.cs:142`), a guest's raid fields log "skipped: host only in co-op" (`:162`), a script runs only for the host in a raid (`:169`), and `commands[]` lines go through `c.Exec`, which applies each command's `NetPolicy` (a guest's `god`, `wave`, `spawn` and the like answer "host only"). `Coop_GuestLobby_GarageSideOnly`, `Coop_GuestInRaid_IsRefused` and `Coop_AGuestsGodIsRefusedAndQueuesNothing` cover it, now with the switch on.
+
+**Stale wording (docs, for the architect or verifier; the review does not edit):**
+1. `BOARD.md:803` (verified row) still says "[TDD-D42] Proposed (scenarios in co-op, behind a switch, off until kr0 accepts)". Medium-low: it contradicts the accepted row at `BOARD.md:719`. Change to "Accepted 2026-11-18, on by default".
+2. `BOARD.md:719` says "`DevScenario.CoopEnabled = false` (a static; the tests set it true ...)". The default is `true` now; the tests reset it to `true` and the switch-off tests set `false`. Reword.
+3. `decisions/tdd-decisions.md:3` says "Status is Proposed until kr0 accepts"; that is the file's general rule and is fine. The D42 row itself says Accepted. The hardlight spec, the Hardlight TDD and every code comment and refusal string are clean ("dev switch off"; no "pending").
+4. Low: `design/prototypes/hardlight.md:155` still says "default pending kr0" for "a dev raid banks nothing". That is a different open question (`design/plans/2026-11-08-hardlight-plan.md:107`), not D42; leave it.
+
+**Notes:**
+- Low: `CoopEnabled` is a plain public static, true in every build that compiles `Dev/`. If the dev console ships in a release build, a host can queue `setup` raid ops there; the same was already true of the host console commands, so this adds no new reach, but confirm `Dev/` stays behind the dev-build guard.
+- Low: the refusal text "(dev switch off)" is fine for a kill switch, but a QA agent cannot flip it from the console. Say so in the runbook if the hunter is expected to test the off path.
+- Still open from earlier rounds: R2-2 to R2-5 above are unchanged by this commit.

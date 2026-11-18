@@ -1,0 +1,111 @@
+using System;
+using System.Linq;
+using System.Reflection;
+using Metr0niks.Core;
+
+namespace Hardlight.Sim
+{
+    // Every number a Strike, Convoy, garrison, sniper team or hazard steps (build plan section 13, TDD-D41), as one instance passed in
+    // through the RaidSpec, the way HlMoveTune is. Defaults are the plan's placeholders, in the field initialisers: a change is one
+    // line here plus one line in MissionTuneTests.Defaults_MatchThePlan. A raid with a changed tune hashes differently (Raid.StateHash
+    // hashes it only when it is not the default), and RaidSetup carries a changed one on the wire (Setup flag bit 1) so co-op machines agree.
+    // Every field is a float or an int; the wire sends both as floats, by name order.
+    public sealed class MissionTune
+    {
+        // ---- the Convoy (slice 4)
+        public float ConvoyNearR = 12f;                  // the stay-near radius (kr0, 2026-11-18: "closer like in overwatch escort"; the brief said 15, GDD-D129 20)
+        public float TruckSpeed = 3f, TruckArmor = 600f; // m/s; armour x the alert scale
+        public float GateHold = 3f;                      // hold E at a gate
+        public int AmbushesPerLeg = 2, AmbushRecipes = 6;   // six named recipes, none repeated in a leg
+        public int ActStart0 = 0, ActStart1 = 3, ActStart2 = 7;   // the stop each act starts at (0 = the depot, 3 = leaving the rail crossing, 7 = the slag spill)
+        public float SegmentDrop0 = 40f, SegmentDrop1 = 35f, SegmentDrop2 = 30f;   // seconds between segment drops, per act
+        public float StopLull = 15f;                     // the rest after a cleared stop
+        public float Stop1GarrisonShare = 0.7f;          // of wave 1
+        public float BarricadeAt = 143f, BarricadeHp = 1600f;   // metres into the stop 3 to 4 leg; about 8 s of two mechs' fire (HP is a placeholder: slice 4 measures it)
+        public float LoadOutWait = 30f;                  // the truck starts on E held 2 s, or after this
+        public float CaptureR = 12f, CaptureTime = 15f;
+        public float ControlR = 8f, ControlHold = 30f, ShuntCalm = 25f;
+        public float RingHeightCap = 6f, RingTraceAt = 45f, RingCreditAt = 90f, RingCredit = 5f;
+        public float SoloHoldScale = 0.67f, StopWaveStagger = 8f, TruckShield = 10f;
+        public float BranchHold = 2f, ForkCalm = 20f;
+        public float BranchAPay = 30f, BranchALull = 25f, BranchBDropEvery = 30f, BranchBPodRepair = 0.10f;
+        public int BranchBSniperPings = 2;
+        public int LoadLifts = 3; public float LoadLiftTime = 25f;
+        public float RefuelTime = 40f, RefuelRepair = 0.30f, StopRepair = 0.10f;
+        public int SpillValves = 3; public float ValveHp = 120f, CrustSpeed = 1f, SpillLen = 24f;
+        public float DockUnload = 90f, DockContestR = 10f, DockContestFill = 0.33f, DockCheckpointAt = 0.5f;
+        public float LastLoadAt = 0.6f, LastLoadDropEvery = 20f, DockLockAt = 0.95f;
+        public int TruckResumes = 0; public float ResumeArmorFloor = 0f;   // kr0 2026-11-16: a destroyed truck loses at once; the floor is unused
+        public float StopPay = 6f;                       // scrap a cleared stop, x the alert scale
+        // ---- the shared garrison AI (this slice)
+        public float GuardSight = 25f, GuardHear = 40f;  // a guard sees a mech within GuardSight; gunfire within GuardHear alerts the site
+        public float ResponseEvery = 15f; public int ResponseCap = 4;   // one response drone every 15 s, at most 4 alive per site
+        public float ResponseLo = 40f, ResponseHi = 70f; // the drone lands this far from the site's centre
+        public float QuietAfter = 20f;                   // seconds with no sight and no gunfire: the site is quiet again
+        // ---- the Strike (slice 5)
+        public float PlantHold = 4f, PlantR = 4f, FuseTime = 25f, DisarmHold = 3f, ChargeMechDmg = 40f, PickupHold = 2f;
+        public float GarrisonShare = 0.5f; public int Site3Bulwarks = 2;
+        // ---- the sniper team (slice 7)
+        public int TeamSize = 3, TeamCubes = 9;
+        public float TeamHpShare = 2f / 3f, TeamMinGap = 8f, TeamHopLo = 6f, TeamHopHi = 9f;
+        // ---- hazards (slice 8)
+        public float PoolSize = 4f, PoolTime = 8f, PoolEnemyDps = 25f, PoolMechDps = 10f, PoolHeat = 8f;
+        public float VentCue = 1f, VentJet = 4f, VentCalm = 6f, VentCool = 10f;
+
+        public static readonly MissionTune Default = new MissionTune();   // never edit; use With
+
+        public MissionTune With(Action<MissionTune> edit) { var c = (MissionTune)MemberwiseClone(); edit(c); return c; }
+
+        // The wire form (RaidSetup flag bit 1, InputLog): every public numeric field, by name order, ints as floats. FromArray refuses
+        // another build's field count, and WireHash covers the names.
+        static readonly FieldInfo[] WireFields = typeof(MissionTune).GetFields(BindingFlags.Public | BindingFlags.Instance)
+            .Where(f => f.FieldType == typeof(float) || f.FieldType == typeof(int)).OrderBy(f => f.Name, StringComparer.Ordinal).ToArray();
+        public static int WireCount => WireFields.Length;
+        public float[] ToArray()
+        {
+            var v = new float[WireFields.Length];
+            for (int i = 0; i < v.Length; i++) { var o = WireFields[i].GetValue(this); v[i] = o is int n ? n : (float)o; }
+            return v;
+        }
+        /// <summary>True when every value is finite and not negative (every tunable is a time, a length, a count or a share): the check a tune off the wire passes.</summary>
+        public static bool Valid(float[] v)
+        {
+            foreach (float f in v) if (float.IsNaN(f) || float.IsInfinity(f) || f < 0f || f > 16777216f) return false;   // 2^24: the ints travel as floats
+            return true;
+        }
+        public static MissionTune FromArray(float[] v)
+        {
+            if (v == null || v.Length != WireFields.Length || !Valid(v)) return null;
+            var t = new MissionTune();
+            for (int i = 0; i < v.Length; i++) Set(WireFields[i], t, v[i]);
+            return t;
+        }
+        static void Set(FieldInfo f, MissionTune t, float v) { if (f.FieldType == typeof(int)) f.SetValue(t, (int)Math.Round(v)); else f.SetValue(t, v); }
+        // Set one field by name (a dev `tune`-style command); false if there is no such numeric field.
+        public bool TrySet(string name, float value)
+        {
+            foreach (var f in WireFields) if (string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase)) { Set(f, this, value); return true; }
+            return false;
+        }
+
+        // Hashed by Raid.StateHash only when the tune is not the default, so a default raid keeps its old hash.
+        public void Hash(ref StateHasher h) { foreach (float f in ToArray()) h.F(f); }
+
+        static float[] defaultWire;
+        public bool IsDefault
+        {
+            get
+            {
+                var a = ToArray(); var b = defaultWire ?? (defaultWire = Default.ToArray());
+                for (int i = 0; i < a.Length; i++) if (BitConverter.SingleToInt32Bits(a[i]) != BitConverter.SingleToInt32Bits(b[i])) return false;
+                return true;
+            }
+        }
+
+        // FNV-1a over the sorted field names: both ends of a Setup message must agree on the field set, not just its size.
+        public static uint WireHash
+        {
+            get { uint h = 2166136261; foreach (var f in WireFields) { foreach (char c in f.Name) { h ^= c; h *= 16777619; } h ^= 0xFF; h *= 16777619; } return h; }
+        }
+    }
+}
