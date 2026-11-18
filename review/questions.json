@@ -1174,6 +1174,25 @@
       "from": "Pay players for destroyed propaganda",
       "added": "2026-11-18",
       "status": "open"
+    },
+    {
+      "id": "q-elite-walker-concept",
+      "kind": "question",
+      "title": "Elite walker: which concept?",
+      "ask": "Pick the new Elite walker design to mesh and animate (gameplay unchanged: double health, x1.4 damage, double ram, crate carrier).",
+      "options": [
+        "A Ram Marshal",
+        "B Breach Rhino",
+        "C Riot Captain",
+        "D Siege Hound"
+      ],
+      "links": [
+        "art/drafts/ASSET-075/concept-r1/",
+        "art/specs/ASSET-075-elite-walker.md"
+      ],
+      "from": "art-director",
+      "added": "2026-11-18",
+      "status": "open"
     }
   ]
 }
