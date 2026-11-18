@@ -1,0 +1,290 @@
+using System.Collections.Generic;
+using Hardlight.Sim;
+using Metr0niks.Core;
+using NUnit.Framework;
+
+namespace Hardlight.Tests
+{
+    // Dao pays for propaganda (GDD-D135 and TDD-D43, Proposed; BOARD.md plan items 1 to 6): the target rules. One rule per test. The sim
+    // tests build their targets by hand (integer decimetre boxes); the list built from the board placement is tested in
+    // HardlightPropagandaListTests below (Unity only: it needs the dressing).
+    public class HardlightPropagandaTests
+    {
+        static PropTarget Box(float x0, float y0, float z0, float x1, float y1, float z1, int chunk = 0, int place = 0) => new PropTarget
+        {
+            Lx = (int)System.Math.Floor(x0 * 10), Ly = (int)System.Math.Floor(y0 * 10), Lz = (int)System.Math.Floor(z0 * 10),
+            Hx = (int)System.Math.Ceiling(x1 * 10), Hy = (int)System.Math.Ceiling(y1 * 10), Hz = (int)System.Math.Ceiling(z1 * 10),
+            Chunk = chunk, Place = place, By = -1,
+        };
+
+        static Raid Quiet(int players = 1) => new Raid(HlTune.Seed, players, waves: false);
+
+        // a 12 m cube of open air straddling mech m's forward line, d metres ahead (the street east of the insertion is open)
+        static PropTarget Ahead(Mech m, float d, float half = 6f)
+        {
+            Raid.Forward(m.Aim, out float fx, out float fz);
+            float cx = m.X + fx * d, cz = m.Z + fz * d;
+            return Box(cx - half, m.Y, cz - half, cx + half, m.Y + 20f, cz + half);
+        }
+
+        static PilotInput Fire(Mech m)
+        {
+            Raid.Forward(m.Aim, out float fx, out float fz);
+            return PilotInput.Make(0, 0, m.X + fx * 40, m.Y + HlTune.EyeHeight, m.Z + fz * 40, PilotInput.Fire);
+        }
+
+        static List<HlEvent> Downs(Raid r) => r.Events.FindAll(e => e.Type == HlEv.PropagandaDown);
+
+        // fire until the first PropagandaDown (or 2 s), collecting every PropagandaDown seen
+        static List<HlEvent> FireUntilDown(Raid r, int shooter, int ticks = 120)
+        {
+            var seen = new List<HlEvent>();
+            for (int t = 0; t < ticks && seen.Count == 0; t++)
+            {
+                var inp = new PilotInput[r.Mechs.Count];
+                for (int i = 0; i < inp.Length; i++) inp[i] = i == shooter ? Fire(r.Mechs[i]) : PilotInput.Make(0, 0, r.Mechs[i].X + 40, r.Mechs[i].Y + HlTune.EyeHeight, r.Mechs[i].Z, 0);
+                r.Events.Clear(); r.Step(inp); seen.AddRange(Downs(r));
+            }
+            return seen;
+        }
+
+        // ---- the slab test
+
+        [Test] public void Slab_ARayThroughTheBox_Hits()
+        {
+            var b = Box(10, 0, -1, 11, 2, 1);
+            Assert.IsTrue(Raid.PropSlab(0, 1, 0, 1, 0, 0, 50, b));
+        }
+
+        [Test] public void Slab_ARayAlongTheFace_Hits()
+        {
+            var b = Box(10, 0, -1, 11, 2, 1);
+            Assert.IsTrue(Raid.PropSlab(10, 1, -5, 0, 0, 1, 50, b));   // in the plane x = 10, the box's face
+        }
+
+        [Test] public void Slab_ARayBesideTheBox_OrStoppingShortOfIt_Misses()
+        {
+            var b = Box(10, 0, -1, 11, 2, 1);
+            Assert.IsFalse(Raid.PropSlab(0, 1, 3, 1, 0, 0, 50, b));     // 2 m to the side
+            Assert.IsFalse(Raid.PropSlab(0, 1, 0, 1, 0, 0, 9.5f, b));   // stops 0.5 m short
+        }
+
+        // ---- EX-7: flush posters are padded on the street side only
+
+        [Test] public void PadFlush_PadsTheStreetSideAndNeverReachesIntoTheWall()
+        {
+            var t = PropTarget.PadFlush(Box(100, 2, 0, 100.05f, 4, 3), 0, 1000, 4);   // a face looking +x off the wall plane x = 100
+            Assert.AreEqual(1000, t.Lx); Assert.AreEqual(1004, t.Hx);
+            var w = PropTarget.PadFlush(Box(99.95f, 2, 0, 100, 4, 3), 1, 1000, 4);   // a face looking -x
+            Assert.AreEqual(996, w.Lx); Assert.AreEqual(1000, w.Hx);
+        }
+
+        [Test] public void AGrazingRayAlongAWall_DoesNotTearTheWholeRow()
+        {
+            var r = Quiet(); var row = new List<PropTarget>();
+            for (int i = 0; i < 6; i++) row.Add(PropTarget.PadFlush(Box(100, 2, i * 4, 100.05f, 4, i * 4 + 3), 0, 1000, 4));
+            r.SetPropaganda(row);
+            r.propRay(0, 100.6f, 3, -10, 0, 0, 1, 60);   // 0.6 m off the wall, along it: outside the 0.4 m pad
+            r.propRay(0, 99.8f, 3, -10, 0, 0, 1, 60);    // inside the wall (a rail slug): the pad does not reach in
+            Assert.AreEqual(0, Downs(r).Count);
+            r.propRay(0, 130f, 3, 5, -1, 0, 0, 30);      // a shot that stops on the wall face (x = 100) crosses the pad: one poster
+            Assert.AreEqual(1, Downs(r).Count); Assert.AreEqual(1, Downs(r)[0].A);
+        }
+
+        // ---- the minigun tears and Dao pays
+
+        [Test] public void AMinigunRay_AtAPosterOnAWall_TearsItAndPaysTheShooter1()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            Raid.Muzzle(m, out float mx, out float my, out float mz, r.Move);
+            if (!r.District.Ray(mx, my, mz, 1, 0, 0, 300, out int hx, out _, out _, out _)) Assert.Inconclusive("no wall east of the insertion");
+            var poster = PropTarget.PadFlush(Box(hx, my - 3, mz - 3, hx, my + 3, mz + 3), 1, hx * 10, 4);   // on the wall's west face
+            r.SetPropaganda(new[] { poster });
+            int before = m.Scrap;
+            var downs = new List<HlEvent>();
+            for (int t = 0; t < 120 && downs.Count == 0; t++)
+            {
+                r.Events.Clear(); r.Step(new[] { PilotInput.Make(0, 0, hx, my, mz, PilotInput.Fire) }); downs.AddRange(Downs(r));
+            }
+            Assert.AreEqual(1, downs.Count, "the poster on the wall the shot stopped on");
+            Assert.AreEqual(0, downs[0].B); Assert.AreEqual(HlTune.PropPay, (int)downs[0].V);
+            Assert.AreEqual(before + HlTune.PropPay, m.Scrap);
+            Assert.IsTrue(r.Propaganda[0].Down);
+            Assert.AreEqual(1, r.Stats.Total(0).Propaganda); Assert.AreEqual(HlTune.PropPay, r.Stats.Total(0).ScrapPropaganda);
+        }
+
+        [Test] public void InCoop_TheCreditGoesToTheShooter_NotThePartner()
+        {
+            var r = Quiet(2); var shooter = r.Mechs[1];
+            r.SetPropaganda(new[] { Ahead(shooter, 12f, 3f) });
+            int partner = r.Mechs[0].Scrap, mine = shooter.Scrap;
+            var downs = FireUntilDown(r, 1);
+            Assert.AreEqual(1, downs.Count); Assert.AreEqual(1, downs[0].B);
+            Assert.AreEqual(mine + HlTune.PropPay, shooter.Scrap); Assert.AreEqual(partner, r.Mechs[0].Scrap);
+            Assert.AreEqual(0, r.Stats.Total(0).Propaganda); Assert.AreEqual(1, r.Stats.Total(1).Propaganda);
+        }
+
+        [Test] public void ThePay_StopsAtTheCap_WhileTheTallyCountsOn()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            var list = new List<PropTarget>();
+            for (int i = 0; i < HlTune.PropCap + 5; i++) list.Add(Ahead(m, 10f + i * 0.2f, 3f));   // 25 boards stacked on one line: one shot tears them all
+            r.SetPropaganda(list);
+            int before = m.Scrap;
+            var downs = FireUntilDown(r, 0);
+            Assert.AreEqual(HlTune.PropCap + 5, downs.Count);
+            Assert.AreEqual(before + HlTune.PropCap * HlTune.PropPay, m.Scrap);
+            Assert.AreEqual(HlTune.PropCap + 5, r.Stats.Total(0).Propaganda);
+            Assert.AreEqual(HlTune.PropCap, r.PropagandaPaid(0));
+            Assert.AreEqual(0f, downs[downs.Count - 1].V, "a board past the cap pays nothing");
+        }
+
+        [Test] public void ADownBoard_NeverPaysTwice()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            r.SetPropaganda(new[] { Ahead(m, 12f, 3f) });
+            FireUntilDown(r, 0);
+            int after = m.Scrap;
+            Assert.AreEqual(0, FireUntilDown(r, 0, 30).Count);
+            Assert.AreEqual(after, m.Scrap);
+        }
+
+        // ---- a chunk's boards fall with it
+
+        static Chunk AStandingBlock(Raid r)
+        {
+            foreach (var c in r.District.Chunks) if (c.Kind == ChunkKind.Block && c.State == ChunkState.Standing) return c;
+            Assert.Fail("no standing block"); return null;
+        }
+
+        [Test] public void AChunkBreak_CreditsItsLastBy()
+        {
+            var r = Quiet(2); var c = AStandingBlock(r);
+            r.SetPropaganda(new[] { Box(0, 0, 0, 1, 1, 1, c.Id) });
+            int before = r.Mechs[1].Scrap;
+            c.LastBy = 1; r.District.Break(c);
+            Assert.IsTrue(r.Propaganda[0].Down); Assert.AreEqual(1, r.Propaganda[0].By);
+            Assert.AreEqual(before + HlTune.PropPay, r.Mechs[1].Scrap);
+        }
+
+        [Test] public void AnEnemysBreak_PaysNobody()
+        {
+            var r = Quiet(); var c = AStandingBlock(r);
+            r.SetPropaganda(new[] { Box(0, 0, 0, 1, 1, 1, c.Id) });
+            int before = r.Mechs[0].Scrap;
+            c.LastBy = -1; r.District.Break(c);
+            Assert.IsTrue(r.Propaganda[0].Down); Assert.AreEqual(-1, r.Propaganda[0].By);
+            Assert.AreEqual(before, r.Mechs[0].Scrap); Assert.AreEqual(0, r.Stats.Total(0).Propaganda);
+        }
+
+        // ---- the campaign: the tally banks where scrap banks (TDD-D43)
+
+        [Test] public void AnExtract_AddsTheRaidsBoardsToTorn()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            r.SetPropaganda(new[] { Ahead(m, 12f, 3f) });
+            FireUntilDown(r, 0);
+            var c = new Campaign(CampaignSave.NewCampaign(7)); c.Save.Records.Torn = 5;
+            c.Advance(r, 0);
+            Assert.AreEqual(6, c.Save.Records.Torn);
+        }
+
+        [Test] public void ADeath_KeepsTorn()
+        {
+            var c = new Campaign(CampaignSave.NewCampaign(7)); c.Save.Records.Torn = 9; c.Save.InRaid = true;
+            c.Lose();
+            Assert.AreEqual(9, c.Save.Records.Torn);
+        }
+
+        [Test] public void Torn_IsClampedAtItsMaximum_AndNeverWraps()
+        {
+            var c = new Campaign(CampaignSave.NewCampaign(7)); c.Save.Records.Torn = SaveRecords.MaxTorn - 1;
+            c.Advance(new RaidResult { Propaganda = int.MaxValue, MaxArmor = 100 });
+            Assert.AreEqual(SaveRecords.MaxTorn, c.Save.Records.Torn);
+        }
+
+        // ---- the hash
+
+        [Test] public void TheSameListAndInputs_GiveEqualHashesOnTwoRaids()
+        {
+            Raid Run()
+            {
+                var r = Quiet(); r.SetPropaganda(new[] { Ahead(r.Mechs[0], 12f, 3f), Box(0, 0, 0, 1, 1, 1, AStandingBlock(r).Id) });
+                FireUntilDown(r, 0); return r;
+            }
+            var a = Run(); var b = Run();
+            Assert.AreEqual(a.Tick, b.Tick); Assert.AreEqual(a.StateHash(), b.StateHash());
+        }
+
+        [Test] public void ARaidWithNoList_HashesAsBefore()
+        {
+            var a = Quiet(); var b = Quiet(); b.SetPropaganda(new PropTarget[0]);
+            for (int t = 0; t < 30; t++) { a.Step(new[] { Fire(a.Mechs[0]) }); b.Step(new[] { Fire(b.Mechs[0]) }); }
+            Assert.AreEqual(a.StateHash(), b.StateHash());
+        }
+
+        [Test] public void ATornBoard_ChangesTheHash()
+        {
+            var a = Quiet(); var b = Quiet(); var t = Ahead(a.Mechs[0], 12f, 3f);
+            a.SetPropaganda(new[] { t }); b.SetPropaganda(new[] { t });
+            Assert.AreEqual(a.StateHash(), b.StateHash());
+            b.propRay(0, -1000, -1000, -1000, 1, 0, 0, 1);   // misses: still equal
+            Assert.AreEqual(a.StateHash(), b.StateHash());
+            b.propChunk(t.Chunk, -1);
+            Assert.AreNotEqual(a.StateHash(), b.StateHash());
+        }
+
+        [Test] public void SetPropaganda_AfterTheFirstTick_IsRefused()
+        {
+            var r = Quiet(); r.Step(new[] { Fire(r.Mechs[0]) });
+            Assert.Throws<System.InvalidOperationException>(() => r.SetPropaganda(new PropTarget[0]));
+        }
+    }
+
+#if UNITY_5_3_OR_NEWER
+    // The list the runner hands the raid (Runtime/Dressing/PropagandaTargets): State boards only, the same with every look switch,
+    // and pinned (count and FNV) for seeds 4 and 42 so both co-op machines are known to build the same list.
+    public class HardlightPropagandaListTests
+    {
+        static readonly Dictionary<int, District> districts = new Dictionary<int, District>();
+        static District D(int seed) { if (!districts.TryGetValue(seed, out var d)) districts[seed] = d = new District(HlTune.Seed, new List<HlEvent>()); return d; }
+
+        [TearDown] public void Off() => Hardlight.Runtime.Dressing.LookProfile.SetAll(true);
+
+        [Test] public void TheList_HoldsStateBoardsOnly_InPlaceOrder()
+        {
+            var d = D(4);
+            var boards = Hardlight.Runtime.Dressing.Billboards.Place(d, 4, Hardlight.Runtime.Dressing.HlDressing.Place(d, 4));
+            var list = Hardlight.Runtime.Dressing.PropagandaTargets.Build(d, 4);
+            Assert.Greater(list.Count, 0);
+            int last = -1;
+            foreach (var t in list) { Assert.AreEqual(Hardlight.Runtime.Dressing.Faction.State, boards[t.Place].Fac); Assert.Greater(t.Place, last); last = t.Place; }
+        }
+
+        [Test] public void TheList_IsTheSameWithEveryLookSwitchOff()
+        {
+            var d = D(4);
+            Hardlight.Runtime.Dressing.LookProfile.SetAll(true);
+            var on = Hardlight.Runtime.Dressing.PropagandaTargets.Hash(Hardlight.Runtime.Dressing.PropagandaTargets.Build(d, 4));
+            Hardlight.Runtime.Dressing.LookProfile.SetAll(false);
+            var off = Hardlight.Runtime.Dressing.PropagandaTargets.Hash(Hardlight.Runtime.Dressing.PropagandaTargets.Build(d, 4));
+            Assert.AreEqual(on, off);
+        }
+
+        // count and FNV per raid seed; 0 until the verifier records them from the log line on kr0's Unity machine (no Unity in the cloud thread)
+        static readonly Dictionary<int, (int count, ulong hash)> Pins = new Dictionary<int, (int, ulong)> { { 4, (0, 0UL) }, { 42, (0, 0UL) } };
+
+        [Test] public void TheList_IsPinnedForSeeds4And42()
+        {
+            foreach (var kv in Pins)
+            {
+                var list = Hardlight.Runtime.Dressing.PropagandaTargets.Build(D(kv.Key), kv.Key);
+                ulong h = Hardlight.Runtime.Dressing.PropagandaTargets.Hash(list);
+                UnityEngine.Debug.Log($"HLPROPPIN {kv.Key} count {list.Count} hash {h}");
+                if (kv.Value.hash == 0UL) { Assert.Inconclusive($"record the pin: seed {kv.Key} count {list.Count} hash {h}UL"); continue; }
+                Assert.AreEqual(kv.Value.count, list.Count, "seed " + kv.Key); Assert.AreEqual(kv.Value.hash, h, "seed " + kv.Key);
+            }
+        }
+    }
+#endif
+}
