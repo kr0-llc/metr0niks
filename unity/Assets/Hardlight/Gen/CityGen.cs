@@ -229,10 +229,12 @@ namespace Hardlight.Gen
                     b.Box(x, 0, z, 2, h, 2, c);
                     if (h > 2 && b.R.Chance(.15f)) b.Box(x + .5f, h - 1.5f, z - .01f, .5f, .5f, .02f, Palette.WindowWarm);
                 }
-            for (int i = 0; i < 4; i++)   // pylons on the ring
+            for (int i = 0; i < 4; i++)   // pylons on the ring, at 45, 135, 225 and 315 degrees
             {
-                double a = Math.PI / 4 + i * Math.PI / 2;
-                b.Box(cx + (float)Math.Cos(a) * rx * .47f - .75f, 0, cz + (float)Math.Sin(a) * ry * .47f - .75f, 1.5f, Math.Min(6, b.Hm - .5f), 1.5f, Palette.Ochre);
+                // cos and sin of 45 + 90 i degrees as float literals (TDD-D36: no System.Math trig in Gen); the same
+                // bits the old (float)Math.Cos/Sin gave, so the city does not move.
+                float ca = i == 0 || i == 3 ? 0.70710677f : -0.70710677f, sa = i < 2 ? 0.70710677f : -0.70710677f;
+                b.Box(cx + ca * rx * .47f - .75f, 0, cz + sa * ry * .47f - .75f, 1.5f, Math.Min(6, b.Hm - .5f), 1.5f, Palette.Ochre);
             }
         }
 

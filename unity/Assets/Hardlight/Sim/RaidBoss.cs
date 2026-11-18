@@ -37,7 +37,7 @@ namespace Hardlight.Sim
             if (b.State == EState.Block) { bossBlock(b, dt); return; }
             if (b.State == EState.Tell)
             {
-                b.Head = AngTo(b.Head, (float)Math.Atan2(b.Cx, b.Cz), 12, dt);
+                b.Head = AngTo(b.Head, DetMath.Atan2(b.Cx, b.Cz), 12, dt);
                 if ((b.T -= dt) <= 0) { b.State = EState.Charge; b.T = HlRoster.BossCharge; b.HitDone = false; b.Retry = 0; Emit(HlEv.WalkerCharge, b.Id, 0, b.X, b.Y, b.Z); }
                 Fall(b, dt); return;
             }
@@ -55,7 +55,7 @@ namespace Hardlight.Sim
             if (b.State == EState.Slam)
             {
                 float tx = b.Ax - b.X, tz = b.Az - b.Z;
-                b.Head = AngTo(b.Head, (float)Math.Atan2(tx, tz), 4f, dt);
+                b.Head = AngTo(b.Head, DetMath.Atan2(tx, tz), 4f, dt);
                 Fall(b, dt);
                 if ((b.T -= dt) <= 0) doSlam(b);
                 return;
@@ -111,11 +111,11 @@ namespace Hardlight.Sim
             float mx = gx - b.X, mz = gz - b.Z, ml = (float)Math.Sqrt(mx * mx + mz * mz);
             if (ml > .05f)
             {
-                float th = (float)Math.Atan2(mx, mz);
+                float th = DetMath.Atan2(mx, mz);
                 b.Head = AngTo(b.Head, th, HlRoster.BossTurn, dt);
-                float fw = Math.Max(0, (float)Math.Cos(Math.Atan2(Math.Sin(th - b.Head), Math.Cos(th - b.Head))));
+                float fw = Math.Max(0, DetMath.Cos(DetMath.Atan2(DetMath.Sin(th - b.Head), DetMath.Cos(th - b.Head))));
                 float spd = bossSpeed(b, p, dist, rage);
-                b.Vx = (float)Math.Sin(b.Head) * spd * fw; b.Vz = (float)Math.Cos(b.Head) * spd * fw;
+                b.Vx = DetMath.Sin(b.Head) * spd * fw; b.Vz = DetMath.Cos(b.Head) * spd * fw;
             }
             else { b.Vx *= .8f; b.Vz *= .8f; }
             bool g = true;
@@ -145,7 +145,7 @@ namespace Hardlight.Sim
         // The plowing run: it keeps its heading, rams a mech once, and breaks what is in its way (up to three blows) without stopping.
         void bossCharge(Enemy b, float dt, float sm, bool rage)
         {
-            b.Head = (float)Math.Atan2(b.Cx, b.Cz);
+            b.Head = DetMath.Atan2(b.Cx, b.Cz);
             bool g = true; float speed = HlRoster.BossChargeSpeed * sm;
             int bl = MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, b.Cx * speed * dt, b.Cz * speed * dt, b.R, b.H, Move.Gravity, dt);
             float reach = b.R + Move.MechRadius + .3f;
@@ -228,7 +228,7 @@ namespace Hardlight.Sim
         void bossBlock(Enemy b, float dt)
         {
             var p = nearestPlayer(b.X, b.Z);
-            if (p != null) b.Head = AngTo(b.Head, (float)Math.Atan2(p.X - b.X, p.Z - b.Z), HlRoster.BlockTurn, dt);
+            if (p != null) b.Head = AngTo(b.Head, DetMath.Atan2(p.X - b.X, p.Z - b.Z), HlRoster.BlockTurn, dt);
             b.Vx = 0; b.Vz = 0; Fall(b, dt);
             if (b.Guard || (b.T -= dt) > 0) return;      // the hold itself counts down in bossClock, in real time
             b.Guard = true; b.T = HlRoster.BlockHold;
@@ -286,7 +286,7 @@ namespace Hardlight.Sim
         {
             float dmg = (float)Math.Round(shot * (1f - HlRoster.RicochetCut), MidpointRounding.AwayFromZero);   // rounded once, half up (as the TDD's other money and damage halves)
             if (dmg <= 0) return;
-            float fx = (float)Math.Sin(e.Head), fz = (float)Math.Cos(e.Head), out_ = e.R + HlRoster.RicochetOut;
+            float fx = DetMath.Sin(e.Head), fz = DetMath.Cos(e.Head), out_ = e.R + HlRoster.RicochetOut;
             float ox = e.X + fx * out_, oy = e.CentreY, oz = e.Z + fz * out_;
             float tx = to.X - ox, ty = to.Y + Move.ChestY - oy, tz = to.Z - oz, td = (float)Math.Sqrt(tx * tx + ty * ty + tz * tz);
             if (td < 1e-3f) return;
@@ -370,7 +370,7 @@ namespace Hardlight.Sim
         // Where the held drone sits: over the boss's head, on the side of its super arm.
         void fistOf(Enemy b, out float x, out float y, out float z)
         {
-            float fx = (float)Math.Sin(b.Head), fz = (float)Math.Cos(b.Head);
+            float fx = DetMath.Sin(b.Head), fz = DetMath.Cos(b.Head);
             x = b.X + fx * b.R * 0.6f; z = b.Z + fz * b.R * 0.6f; y = b.Y + b.H + 1.5f;
         }
 
@@ -379,7 +379,7 @@ namespace Hardlight.Sim
             var d = gripOf(b);
             if (d == null || !d.Alive) { b.Grip = 0; b.State = EState.Hunt; return; }
             b.Vx = 0; b.Vz = 0; Fall(b, dt);
-            b.Head = AngTo(b.Head, (float)Math.Atan2(d.X - b.X, d.Z - b.Z), 8f, dt);
+            b.Head = AngTo(b.Head, DetMath.Atan2(d.X - b.X, d.Z - b.Z), 8f, dt);
             float left = Math.Max(b.T, dt);                                  // the drone is drawn to the fist over what is left of the grab
             fistOf(b, out float fx, out float fy, out float fz);
             float k = Math.Min(1f, dt / left);
@@ -407,7 +407,7 @@ namespace Hardlight.Sim
             if (d == null || !d.Alive) { b.Grip = 0; b.State = EState.Hunt; return; }
             b.Vx = 0; b.Vz = 0; Fall(b, dt);
             if (b.T > HlRoster.LobLock) aimThrow(b, false);                  // the ring tracks the target until the last LobLock seconds
-            b.Head = AngTo(b.Head, (float)Math.Atan2(b.Ax - b.X, b.Az - b.Z), 6f, dt);
+            b.Head = AngTo(b.Head, DetMath.Atan2(b.Ax - b.X, b.Az - b.Z), 6f, dt);
             fistOf(b, out float fx, out float fy, out float fz);
             d.X = fx; d.Y = fy; d.Z = fz; d.Vx = 0; d.Vy = 0; d.Vz = 0;
             if ((b.T -= dt) > 0) return;
@@ -611,7 +611,7 @@ namespace Hardlight.Sim
             for (int i = 0; i < n; i++)
             {
                 float a = i * 6.2831853f / n + b.Id, rr = b.R + 3.5f;
-                float x = b.X + (float)Math.Cos(a) * rr, z = b.Z + (float)Math.Sin(a) * rr;
+                float x = b.X + DetMath.Cos(a) * rr, z = b.Z + DetMath.Sin(a) * rr;
                 float floor = FloorAt(x, z, HlRoster.TickRadius, b.Y + 6f);
                 if (Blocked(x, z, floor, HlRoster.TickRadius, HlRoster.TickHeight)) { x = b.X; z = b.Z; floor = b.Y; }
                 dropIn(EnemyKind.Tick, false, x, z, floor).Owner = b.Id;

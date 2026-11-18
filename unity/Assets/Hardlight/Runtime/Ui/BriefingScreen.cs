@@ -46,7 +46,9 @@ namespace Hardlight.Runtime.Ui
         {
             var c = game.Campaign; if (c == null) return;
             int lvl = c.Save.Level; int s = game.ChosenSeed;
-            var p = c.PlanFor(s);
+            var next = game.NextRaidPreview();   // Foundry 6a review M6: an op step plays its own seed at the op's alert
+            if (next.HasValue) { s = next.Value.seed; lvl = next.Value.level; }
+            var p = LevelPlan.For(s, lvl);
             level.text = $"LEVEL {lvl} OF {Districts.Length} · {DistrictName(lvl).ToUpperInvariant()}";
             plan.text = $"<b>Contract: {LevelPlan.Name(p.Contract)}</b>\n{LevelPlan.Desc(RulesProfile.Default, p.Contract)}\n\n<b>Condition: {LevelPlan.Name(p.Condition)}</b>\n{LevelPlan.Desc(p.Condition)}\n\n<b>Twist</b>\n{LevelPlan.Desc(p.Twist)}";
             var sb = new StringBuilder("<b>Your frame</b>\n");

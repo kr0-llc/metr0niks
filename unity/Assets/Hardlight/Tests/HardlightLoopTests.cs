@@ -453,8 +453,8 @@ namespace Hardlight.Tests
         [Test]
         public void NewCampaign_KeepsTheOldSaveAsABak()
         {
-            HlGame.PersistCampaign = true;                       // 2026-11-03: saving is off by default; this EX-1 rule is tested with it on
-            try { NewCampaignBakBody(); } finally { HlGame.PersistCampaign = false; }
+            bool was = HlGame.PersistCampaign; HlGame.PersistCampaign = true;   // on by default since Foundry slice 6a (TDD-D40); the store is a temp folder
+            try { NewCampaignBakBody(); } finally { HlGame.PersistCampaign = was; }
         }
 
         [Test]
@@ -462,15 +462,15 @@ namespace Hardlight.Tests
         {
             var dir = Path.Combine(Path.GetTempPath(), "hl-test-" + Guid.NewGuid().ToString("N"));
             var go = new GameObject("hl-test-game");
+            bool was = HlGame.PersistCampaign; HlGame.PersistCampaign = false;   // on by default since Foundry slice 6a; the off switch still writes nothing
             try
             {
-                Assert.IsFalse(HlGame.PersistCampaign, "off by default");
                 var g = go.AddComponent<HlGame>(); g.Store = new HlSaveStore(dir);
                 g.NewCampaign();
                 Assert.IsTrue(g.Save(g.Campaign.Save), "a save call is a no-op that succeeds");
                 Assert.IsFalse(Directory.Exists(dir) && Directory.GetFiles(dir).Length > 0, "nothing on disk");
             }
-            finally { UnityEngine.Object.DestroyImmediate(go); if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+            finally { HlGame.PersistCampaign = was; UnityEngine.Object.DestroyImmediate(go); if (Directory.Exists(dir)) Directory.Delete(dir, true); }
         }
 
         [Test]

@@ -44,6 +44,7 @@ namespace Hardlight.Runtime
             {
                 Link.Host.Seed = ChosenSeed;
                 if (!hostLevelTouched) Link.Host.SetLevel(s.Level);
+                PushRoomOp();                              // HlGame.Ops: the room plays the host's op step at its alert
             }
         }
 
@@ -66,9 +67,11 @@ namespace Hardlight.Runtime
         {
             garageRoot.gameObject.SetActive(false); var save = Campaign.Save;
             RaidSeed = setup.Seed; BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = setup.Plan;
-            Campaign.BeginRaid(setup.Seed);
+            PrepareNetOp(setup);                           // HlGame.Ops: the room's op; this pilot's own op joins or moves on from its rest stop
+            BeginRaidMark(setup.Seed);
             Save(save);                                    // EX-1: the in-raid mark is on disk before the first tick
             run.StartNetRaid(setup, feed);
+            AfterOpStart(false);
             Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false; netEndHandled = false; netAfterRaid = false; coopGarage = false;
             title.Show(false); briefing.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); SetHud(true);
             run.CameraFree = false; run.Paused = false;
@@ -104,6 +107,7 @@ namespace Hardlight.Runtime
             var feed = Link.Feed;
             if (feed == null) return;
             if (run.NetLive) run.Hud.Partner.Pings = Pings(feed);
+            if (Link.Host != null && Phase != Phase.Raid) PushRoomOp();   // HlGame.Ops: the room's op follows every change of the host's (review M2)
             if (feed.TakeSetup(out var setup))
             {
                 if (Phase == Phase.Raid && run.NetLive) { run.StartNetRaid(setup, feed); run.Hud.Partner.Names = Names(feed); }     // a resync or a rejoin: rebuilt from the host's log

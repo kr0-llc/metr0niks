@@ -51,10 +51,10 @@ namespace Hardlight.Tests
                 Host.SetLocal("Host", 1, 5, Loadout.Starter());
             }
 
-            public NetClient Add(string token = "tok1", string build = null, int highest = 5, Loadout lo = null)
+            public NetClient Add(string token = "tok1", string build = null, int highest = 5, Loadout lo = null, string math = null)
             {
                 var ct = Net.Client(Wires[Host]);
-                var c = new NetClient(ct, () => T, token, "Guest " + token, build == null ? Cfg : new NetConfig { Build = build });
+                var c = new NetClient(ct, () => T, token, "Guest " + token, build == null && math == null ? Cfg : new NetConfig { Build = build ?? Cfg.Build, MathTag = math ?? Cfg.MathTag });
                 c.LocalSampler = () =>
                 {
                     var p = PilotInput.Make(0, 1, 100, 1, 100, (byte)(n2++ % 70 < 20 ? PilotInput.Fire : 0));
@@ -185,6 +185,45 @@ namespace Hardlight.Tests
             rig.Host.SetLevel(1); Assert.AreEqual(1, rig.Host.EffectiveLevel, "the host can pick lower");
         }
 
+        // ---- Foundry slice 6a: the room's op rides at the end of the Lobby message (review M4/M7)
+
+        [Test]
+        public void Lobby_TheRoomsOpReachesTheGuest_AndSetsTheRaidLevel()
+        {
+            var rig = new Rig(); var c = rig.Add(highest: 1);
+            rig.Host.SetOp(2, 2, (byte)StepKind.Strike, 2); rig.Run(1.5);
+            Assert.AreEqual(2, c.HostOpId); Assert.AreEqual(2, c.HostOpStep); Assert.AreEqual((byte)StepKind.Strike, c.HostOpKind); Assert.AreEqual(2, c.HostOpAlert);
+            Assert.AreEqual(2, rig.Host.EffectiveLevel, "an op room plays the host's op alert, not capped by a guest's Highest");
+            Assert.AreEqual(2, c.EffectiveLevelShown);
+            rig.Host.SetOp(0, 3, 1, 4); rig.Run(1.5);
+            Assert.AreEqual(0, c.HostOpId, "no op: the climb room"); Assert.AreEqual(0, rig.Host.OpAlert);
+            Assert.AreEqual(1, rig.Host.EffectiveLevel, "back to the climb level, capped at the lowest Highest");
+            rig.Host.SetOp(6, 0, (byte)StepKind.Strike, 9);
+            Assert.AreEqual(RulesProfile.Default.MaxLevel, rig.Host.EffectiveLevel, "clamped to the max level");
+        }
+
+        [Test]
+        public void Lobby_AMessageWithoutTheOpFields_ReadsAsNoOp()
+        {
+            var old = new R(new W(MsgKind.Lobby).I(1).Done()); old.I();
+            Assert.IsFalse(old.More, "an older host's Lobby ends here");
+            var now = new R(new W(MsgKind.Lobby).I(1).I(2).Done()); now.I();
+            Assert.IsTrue(now.More); Assert.AreEqual(2, now.I()); Assert.IsFalse(now.More);
+        }
+
+        [Test]
+        public void Start_AsksForTheOpFirst_SoTheSetupPlaysTheCurrentStep()
+        {
+            var rig = new Rig(new NetConfig { Countdown = 0.2 }); var c = rig.Add();
+            rig.Host.SetOp(2, 0, (byte)StepKind.Convoy, 2); rig.Run(0.5);
+            rig.Host.BeforeRaid = () => rig.Host.SetOp(5, 0, (byte)StepKind.Strike, 4);   // the host's op moved after the last Lobby
+            rig.Host.SetReady(true); c.SetReady(true); rig.Run(0.5);
+            Assert.IsTrue(rig.Host.RequestStart());
+            Assert.IsTrue(rig.RunUntil(() => rig.Host.Setup != null, 6), "the raid started");
+            Assert.AreEqual(4, rig.Host.Setup.Level, "the setup plays the op step pushed at the start");
+            Assert.AreEqual(5, rig.Host.OpId);
+        }
+
         [Test]
         public void Lobby_StartWaitsForEveryoneReady_AndAnUnreadyCancelsTheCountdown()
         {
@@ -211,6 +250,16 @@ namespace Hardlight.Tests
             rig.Run(0.5);
             bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
             Assert.IsTrue(rejected, "a Hello with protocol 2 gets a Reject"); Assert.AreEqual(1, rig.Host.Pilots.Count);
+        }
+
+        [Test]
+        public void Lobby_SameBuildOtherMathIsRejectedAsMath()
+        {
+            var rig = new Rig(new NetConfig { MathTag = "00000000000000aa" }); var c = rig.Add("a", math: "00000000000000bb"); rig.Run(0.5);
+            Assert.AreEqual(NetErr.MathMismatch, c.Rejected); Assert.AreEqual("00000000000000aa", c.RejectedBuild, "the host's tag");
+            Assert.AreEqual(1, rig.Host.Pilots.Count);
+            var ok = new Rig(new NetConfig { MathTag = "00000000000000aa" }); var d = ok.Add("a", math: "00000000000000aa"); ok.Run(0.5);
+            Assert.IsNull(d.Rejected); Assert.AreEqual(2, ok.Host.Pilots.Count);
         }
 
         [Test]
@@ -562,7 +611,21 @@ namespace Hardlight.Tests
             var inp = PilotInput.Make(0.5f, 0, 10, 2, 10, PilotInput.Fire).WithDev((byte)(DevOps.Set | DevOps.God | DevOps.InfAmmo), DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Walker, true, 5));
             var back = new R(new W(MsgKind.Input).Input(inp).Done()).Input();
             Assert.AreEqual(inp, back); Assert.AreEqual(inp.DevArg, back.DevArg);
-            Assert.AreEqual(7, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7)");
+            Assert.AreEqual(8, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), DetMath and the fingerprint another (8)");
+        }
+
+        // ---- protocol 8: the DetMath fingerprint in the join payload (TDD-D36)
+
+        [Test]
+        public void ThePayload_CarriesTheMathFingerprint_AndASameBuildMismatchIsRefusedAsMath()
+        {
+            string idProto = HlBuild.Id + "|" + HlBuild.Protocol;
+            Assert.AreEqual(idProto + "|" + DetMath.Fingerprint().ToString("x16"), NetSession.ConnectionPayload());
+            Assert.AreEqual("M|" + HlBuild.MathTag, NetSession.RefuseReason(idProto + "|0000000000000000"), "same build, other math");
+            Assert.AreEqual("V|" + HlBuild.Id, NetSession.RefuseReason(HlBuild.Id + "|7"), "a protocol 7 build sends no fingerprint");
+            Assert.AreEqual("V|" + HlBuild.Id, NetSession.RefuseReason("other.build|" + HlBuild.Protocol + "|" + HlBuild.MathTag), "another build");
+            Assert.AreEqual("V|" + HlBuild.Id, NetSession.RefuseReason(""));
+            StringAssert.Contains("math", NetErrors.Text(NetErr.MathMismatch, "x", "y"));
         }
 
         [Test]
@@ -733,7 +796,7 @@ namespace Hardlight.Tests
             rig.Run(0.5);
             bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
             Assert.IsTrue(rejected, "a build without the flag bytes is refused"); Assert.AreEqual(1, rig.Host.Pilots.Count);
-            Assert.AreEqual(7, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
+            Assert.AreEqual(8, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
         }
 
         // ---- protocol 7: the Ext byte (Use, E held: start the boss at the extraction point, GDD-D101)

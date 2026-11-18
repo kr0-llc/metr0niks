@@ -105,6 +105,7 @@ namespace Metr0niks.Core
         public int ConvoyDelivery = 40;          // Convoy: scrap on delivery, x the alert's scrap scale (slice 4 reads it)
         public int ChargePay = 25;               // Strike: scrap per charge planted (slice 5 reads it)
         public int QuietPay = 15;                // Strike: quiet bonus for a charge planted with no alert at its site (slice 5 reads it)
+        public float StandInPay = 0.55f;         // a Strike or Convoy step played as a stand-in Uplink raid banks this share of its scrap until slices 4 and 5 (exploit-hunter 6a EX-5)
 
         public bool Has(Features f) => (Features & f) == f;
 

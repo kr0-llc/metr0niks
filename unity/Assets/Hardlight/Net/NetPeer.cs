@@ -17,6 +17,7 @@ namespace Hardlight.Netplay
         public double Countdown = 3.0;
         public int HashEvery = 60;
         public string Build;                      // tests: a pretend build id; null = HlBuild.Id
+        public string MathTag;                    // tests: a pretend DetMath fingerprint tag; null = HlBuild.MathTag (TDD-D36)
     }
 
     public sealed class DesyncReport
@@ -75,6 +76,7 @@ namespace Hardlight.Netplay
         public string Name = "Pilot";
         public bool Quiet;                         // the raid is over: say nothing more (the log still hears it)
         protected string BuildId => Cfg.Build ?? HlBuild.Id;
+        protected string MathId => Cfg.MathTag ?? HlBuild.MathTag;
 
         public abstract void Pump();
         public abstract void AfterStep(int tick, Func<ulong> hash);

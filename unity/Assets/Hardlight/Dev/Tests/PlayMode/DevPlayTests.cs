@@ -150,6 +150,20 @@ namespace Hardlight.Tests.Dev
             Assert.AreEqual(1f / 60f, Metr0niks.Core.FixedClock.Dt, 1e-6f, "the sim tick itself is unchanged");
         }
 
+        // Foundry 6a review H2: dev raids keep playing the climb at the dev level, outside the op flow, even once First Light is taken.
+        [UnityTest]
+        public IEnumerator LevelAndRestart_PlayTheClimbLevel_OutsideTheOpFlow()
+        {
+            yield return Load();
+            game.NewCampaign(); game.Campaign.Progress.Take(Metr0niks.Core.Ops.FirstLight); game.ShowGarage();   // a solo Drop in would open the city map
+            StringAssert.DoesNotContain("error", HlDev.Run("level 3; restart"));
+            Assert.AreEqual(Phase.Raid, game.Phase); Assert.AreEqual(3, run.Raid.LevelNo);
+            Assert.IsFalse(game.RaidOp.IsOp, "a dev raid moves no op");
+            var first = run.Raid;
+            StringAssert.DoesNotContain("error", HlDev.Run("restart"));
+            Assert.AreNotSame(first, run.Raid, "restart builds a new raid"); Assert.AreEqual(3, run.Raid.LevelNo);
+        }
+
         [UnityTest]
         public IEnumerator ScrapCommand_ShowsInTheGarageAtOnce()
         {
