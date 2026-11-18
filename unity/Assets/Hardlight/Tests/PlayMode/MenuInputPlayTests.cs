@@ -114,7 +114,8 @@ namespace Hardlight.Tests
             // a press made while the screen is up still works (the guard is only for the press that opened it)
             PressAndRelease(keyboard.enterKey);
             for (int i = 0; i < 3; i++) yield return null;
-            Assert.AreEqual(Phase.Garage, game.Phase, "a fresh Enter presses BACK TO THE GARAGE");
+            // First Light is op 1: leaving its receipt opens the city map (plan "Garage hub and city map", HlGame.RouteAfterReport), not the garage.
+            Assert.AreEqual(Phase.CityMap, game.Phase, "a fresh Enter presses BACK TO THE GARAGE, and an op's extract routes on to the city map");
         }
 
         // Verifier F1 as the player saw it (review round 3, G2): a held main Enter on UPLINK READY, with the operating system's key auto-repeat (X11
