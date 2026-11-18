@@ -81,6 +81,10 @@ kr0 marked this call Later on 2026-11-16 and asked for a separate technical thre
 
 Working names for the op 2 district, none with a lore id yet (lore-writer: draft entries under `lore/_proposed/`; kr0 decides). Used in [city planning](city-planning.md) section 12 and the [district design](plans/2026-11-16-foundry-belt-district.md). **Foundry Belt** (the district; the old city-planning table already says "Foundry Belt"), **scrap yard**, **slag run**, **furnace canyons**, **smelter yard**, **cooling towers** and its **pump house**, **quay**, **control spire**, **slag yard** (the uplink podium), **ladle pits**, **ladle gantry** (Strike site 1), **east service tunnel**, and the four Convoy gates **weigh-gate**, **furnace gate**, **rail crossing**, **quay gate**. Building kinds: foundry hall, smelter, cooling tower, gantry, control spire. The foundry is State owned (kr0, 2026-11-16), so the State's `faction.government` is the owner; no new faction.
 
+### Collection: left out of the first slice (2026-11-18, architect)
+
+Out of scope of [GDD-D139](../decisions/gdd-decisions.md), [GDD-D140](../decisions/gdd-decisions.md) and [TDD-D45](../decisions/tdd-decisions.md); none is a rule until kr0 says so. A **megacorp ad set** (7 cuts, pays nothing; the Commerce family kept apart from State posters); an **Enforcer card** once the unit exists; **discovery by kill or per-pilot sight**; a **full-screen poster view** with a Dao comment and a 3D or turntable monster viewer; a **trophy** for 8 of 8 and 7 of 7; **new-poster pay at the tear** (needs every pilot's collection in `RaidSetup`); a collection that **survives a new campaign**; slogans per cut (lore-writer, only text grounded in `faction.government`).
+
 ### Dao pays for propaganda: left out of the first slice (2026-11-18, architect)
 
 Out of scope of [GDD-D135](../decisions/gdd-decisions.md) and [TDD-D43](../decisions/tdd-decisions.md) (BOARD plan "Dao pays for propaganda"); none is a rule until kr0 says so.
