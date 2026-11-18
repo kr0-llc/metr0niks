@@ -26,4 +26,57 @@ ok(!fs.existsSync(path.join(data, 'feedback', id2, 'shot.png')), 'a non-PNG is d
 r = await post('/api/event', 'x'.repeat(5000)).catch(() => ({ status: 413 })); ok(r.status === 413, 'size cap');
 r = await post('/api/event', '[1]'); ok(r.status === 400, 'not an object');
 r = await post('/api/other', {}); ok(r.status === 405, 'unknown route');
+// hardening
+r = await fetch(base + '/'); ok(r.headers.get('x-content-type-options') === 'nosniff' && r.headers.get('referrer-policy') === 'no-referrer', 'security headers');
+const csp = r.headers.get('content-security-policy'); ok(/default-src 'self'/.test(csp) && /wasm-unsafe-eval/.test(csp) && !/\*/.test(csp) && !/https?:/.test(csp), 'html carries a same-origin CSP');
+r = await fetch(base + '/Build/a.wasm.br'); ok(!r.headers.get('content-security-policy') && r.headers.get('x-content-type-options') === 'nosniff', 'CSP on html only, nosniff on all');
+r = await fetch(base + '/healthz'); ok(r.status === 200 && (await r.text()) === 'ok', 'healthz');
+r = await fetch(base + '/api/event'); ok(r.status === 404, 'GET /api never served');
+r = await fetch(base + '/api/feedback/x'); ok(r.status === 404, 'GET /api/* never served');
+r = await fetch(base + '/missing'); ok(r.headers.get('x-content-type-options') === 'nosniff', 'headers on errors too');
+r = await post('/api/event', { a: 1 }); ok(!r.headers.get('access-control-allow-origin'), 'no CORS headers by default');
+r = await fetch(base + '/api/event', { method: 'OPTIONS', headers: { Origin: 'https://evil.example' } }); ok(r.status === 405 && !r.headers.get('access-control-allow-origin'), 'OPTIONS refused for unlisted origin');
+r = await fetch(base + '/api/event', { method: 'POST', headers: { Origin: 'https://evil.example' }, body: '{}' }); ok(r.status === 403, 'cross-origin POST refused');
+r = await fetch(base + '/api/event', { method: 'POST', headers: { Origin: base }, body: '{"a":1}' }); ok(r.status === 200, 'same-origin POST with Origin ok');
+// a data folder inside the served root is never served
+const root2 = path.join(tmp, 'site2'), data2 = path.join(root2, 'data'); fs.mkdirSync(data2, { recursive: true }); fs.writeFileSync(path.join(data2, 'report.json'), 'secret'); fs.writeFileSync(path.join(root2, 'index.html'), 'x');
+const s2 = create(root2, data2); await new Promise(r => s2.listen(0, '127.0.0.1', r)); r = await fetch('http://127.0.0.1:' + s2.address().port + '/data/report.json'); ok(r.status === 404, 'data folder inside the root is not served'); s2.close();
+// sanitising: strings, depth, keys, unknown keys kept
+r = await post('/api/event', { name: 'n', long: 'y'.repeat(400), deep: { a: { b: { c: { d: { e: { f: { g: 'x' } } } } } } }, extra: 7 }); 
+const evs = fs.readFileSync(path.join(data, 'events', fs.readdirSync(path.join(data, 'events'))[0]), 'utf8').trim().split('\n').map(JSON.parse); const last = evs[evs.length - 1];
+ok(last.extra === 7 && JSON.stringify(last.deep).includes('null') && !JSON.stringify(last).includes('"g"'), 'depth limited, unknown keys kept');
+r = await post('/api/raid', { build: 'b', note: 'z'.repeat(100000) }); ok(r.status === 200, 'raid with huge string accepted but cut');
+const rf = path.join(data, 'raids', 'b', fs.readdirSync(path.join(data, 'raids', 'b'))[0]); ok(JSON.parse(fs.readFileSync(rf, 'utf8')).note.length === 500, 'string field cut to 500');
+r = await post('/api/event', { name: 'k'.repeat(3000) }); ok(r.status === 200, 'long field cut to fit event cap');
+const many = {}; for (let i = 0; i < 90; i++) many['k' + i] = 'v'.repeat(500); r = await post('/api/feedback', many); ok(r.status === 413, 'whole record over route cap refused');
+// screenshots: 4 MB cap after decode, signature required
+const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+r = await post('/api/feedback', { text: 'big', shot: Buffer.concat([sig, Buffer.alloc((4 << 20) + 10)]).toString('base64') }); ok(r.status === 413, 'screenshot over 4 MB refused');
+r = await post('/api/feedback', { text: 'ok', shot: Buffer.concat([sig, Buffer.alloc(3 << 20)]).toString('base64') }); const bid = (await r.json()).id; ok(r.status === 200 && fs.statSync(path.join(data, 'feedback', bid, 'shot.png')).size > 3e6, 'screenshot under 4 MB kept');
+// rate limits (own server, tiny limits, a fake clock) with the client key from CF-Connecting-IP
+let clock = 1e6; const s3 = create(root, path.join(tmp, 'data3'), { rates: { '/api/event': 3, '/api/raid': 2, '/api/feedback': 1 }, now: () => clock });
+await new Promise(r => s3.listen(0, '127.0.0.1', r)); const b3 = 'http://127.0.0.1:' + s3.address().port;
+const p3 = (route, ip) => fetch(b3 + route, { method: 'POST', headers: ip ? { 'CF-Connecting-IP': ip } : {}, body: '{}' });
+const codes = []; for (let i = 0; i < 5; i++) codes.push((await p3('/api/event', '1.1.1.1')).status); ok(codes.join() === '200,200,200,429,429', 'event limit then 429');
+ok((await p3('/api/event', '2.2.2.2')).status === 200, 'another client (CF-Connecting-IP) has its own budget');
+ok((await p3('/api/raid', '1.1.1.1')).status === 200 && (await p3('/api/raid', '1.1.1.1')).status === 200 && (await p3('/api/raid', '1.1.1.1')).status === 429, 'raid limit is per route');
+ok((await p3('/api/feedback', '1.1.1.1')).status === 200 && (await p3('/api/feedback', '1.1.1.1')).status === 429, 'feedback limit');
+ok((await p3('/api/event')).status === 200, 'no header falls back to the socket address');
+clock += 61000; ok((await p3('/api/event', '1.1.1.1')).status === 200, 'budget returns after a minute');
+for (let i = 0; i < 4; i++) await p3('/api/event', 'ip' + i); clock += 61000; await p3('/api/event', 'late');
+ok(s3.quota.used > 0, 'quota counts writes'); s3.close();
+// storage cap: counter seeded from the folder, writes refused with 507
+const d4 = path.join(tmp, 'data4'); fs.mkdirSync(d4); fs.writeFileSync(path.join(d4, 'old.bin'), Buffer.alloc(1000));
+const s4 = create(root, d4, { maxBytes: 1200 }); await new Promise(r => s4.listen(0, '127.0.0.1', r)); const b4 = 'http://127.0.0.1:' + s4.address().port;
+ok(s4.quota.used === 1000, 'counter seeded by one walk');
+let r4 = await fetch(b4 + '/api/event', { method: 'POST', body: JSON.stringify({ a: 'x'.repeat(100) }) }); ok(r4.status === 200, 'under the cap');
+r4 = await fetch(b4 + '/api/event', { method: 'POST', body: JSON.stringify({ a: 'x'.repeat(200) }) }); ok(r4.status === 507, 'over the cap: 507'); s4.close();
+// http server limits
+ok(srv.requestTimeout > 0 && srv.headersTimeout > 0 && srv.maxHeadersCount > 0 && srv.maxHeadersCount <= 100, 'timeouts and header limits set');
+// CORS allow list
+const s5 = create(root, path.join(tmp, 'data5'), { origins: ['https://lab.example'] }); await new Promise(r => s5.listen(0, '127.0.0.1', r)); const b5 = 'http://127.0.0.1:' + s5.address().port;
+r = await fetch(b5 + '/api/event', { method: 'OPTIONS', headers: { Origin: 'https://lab.example' } }); ok(r.status === 204 && r.headers.get('access-control-allow-origin') === 'https://lab.example', 'listed origin: preflight ok');
+r = await fetch(b5 + '/api/event', { method: 'POST', headers: { Origin: 'https://lab.example' }, body: '{}' }); ok(r.status === 200 && r.headers.get('access-control-allow-origin') === 'https://lab.example', 'listed origin: POST ok with CORS header');
+r = await fetch(b5 + '/api/event', { method: 'POST', body: '{}' }); ok(r.status === 200 && !r.headers.get('access-control-allow-origin'), 'no Origin (desktop): works, no CORS');
+r = await fetch(b5 + '/'); ok(!r.headers.get('access-control-allow-origin'), 'GET never CORS'); s5.close();
 srv.close(); fs.rmSync(tmp, { recursive: true, force: true }); console.log(`web-server-check: ${n} checks pass`);
