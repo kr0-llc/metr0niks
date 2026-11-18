@@ -10,10 +10,10 @@ Note: the archived GDD is written in design units; the build scales lengths by a
 
 | Item | Designed rule, in short | Archive section |
 | --- | --- | --- |
-| The Warden | Level 5's finale: a four-legged command walker carrying three rooftop snipers on platforms (half damage while any rider is up), a barrage every 8 s, tick packs and a stomp below half health, four breakable legs that bring it down as a collapse. 1,000 health, 60 cubes. Until built, the Juggernaut holds level 5. **In progress (2026-11-17):** being built as the Uplink boss behind a switch, adapted to game metres ([GDD-D133](../decisions/gdd-decisions.md), Proposed; plan on `BOARD.md`) | Enemies and AI (The Warden) |
+| The Warden | Level 5's finale: a four-legged command walker carrying three rooftop snipers on platforms (half damage while any rider is up), a barrage every 8 s, tick packs and a stomp below half health, four breakable legs that bring it down as a collapse. 1,000 health, 60 cubes. Until built, the Juggernaut holds level 5. **In progress:** built as the Uplink boss behind a switch (off), adapted to game metres, now being tuned ([GDD-D133](../decisions/gdd-decisions.md), Accepted 2026-11-18; two riders, as the canon art; plan on `BOARD.md`) | Enemies and AI (The Warden) |
 | Rooftop sniper boss | One sniper hopping between the perches you have left standing; wave 3 boss on levels 3 and 4 | Enemies and AI (Bosses) |
 | Sniper pair | Two snipers, two thirds health each, never within 8 m of each other, firing in turn | Enemies and AI (Bosses) |
-| Wave-3 boss slot | A boss in wave 3 from level 3 (drawn per level), instead of the Elite. **In progress (2026-11-17):** the Juggernaut on the overpass in wave 3 at every level, with the Warden switch ([GDD-D134](../decisions/gdd-decisions.md), Proposed) | Raid rules (Waves) |
+| Wave-3 boss slot | A boss in wave 3 from level 3 (drawn per level), instead of the Elite. **In progress:** the Juggernaut on the overpass in wave 3 at every level, built behind the Warden switch (off) ([GDD-D134](../decisions/gdd-decisions.md), Accepted 2026-11-18) | Raid rules (Waves) |
 | Wrecker | Keeps its distance and plants charges on the pillars nearest a mech; the blast can start a collapse. Answered by Breach charges | Enemies and AI (Wrecker) |
 | Tick drone blast on death | A shot-down tick explodes where it is (10 damage within 1.5 m, to mechs and enemies) and chains when knocked into other enemies. The build's ticks latch and detonate instead | Enemies and AI (Tick drone) |
 
@@ -61,10 +61,10 @@ All under Raid rules (Contracts, Sector conditions) in the archive.
 | Item | Designed rule, in short |
 | --- | --- |
 | Three and four pilots | Colours are designed (pilot 3 all pink, pilot 4 all cyan); the room holds 2 today |
-| Saving to disk | The climb is carried by the resume code; a local save file written on every extract, death and purchase is designed |
+| Saving to disk | Not wanted for now: kr0 chose the resume code as the only save (2026-11-18, [TDD-D40](../decisions/tdd-decisions.md)). A local save file is built but switched off (`PersistCampaign` false) |
 | Match stats in full | About 15 stats per pilot per wave and a per-wave chart in the raid report (kills by source, damage taken by source, pods stolen, Bandwidth spent, and so on) |
 | Music | The Warden's own theme, rising a step each time a leg breaks |
-| Settings | Reduced effects (built: F8 in the raid), remappable keys (the key map, saved bindings and arrow keys are built; a Keys row in Settings and prompts that name the bound key are not) |
+| Settings | Reduced effects (built: in Settings and on F8), remappable keys (the key map, saved bindings in `keys.json` and arrow keys are built; a Keys row in Settings and prompts that name the bound key are not) |
 
 ## Metro Lab (paused lab)
 
