@@ -696,6 +696,7 @@ namespace Hardlight.Dev
                 else if (w == "night") Hardlight.Runtime.Dressing.LookProfile.SetNight(Arg(a, 2));
                 else if (w == "statefleet") Hardlight.Runtime.Dressing.LookProfile.SetStateFleet(Arg(a, 2));
                 else if (w == "celband" || w == "celline" || w == "celenemy") Hardlight.Runtime.Dressing.LookProfile.SetCelValue(w, Arg(a, 2));
+                else if (w == "facadefade" || w == "sodium" || w == "roofvariety" || w == "grime") Hardlight.Runtime.Dressing.LookProfile.SetFacadeValue(w, Arg(a, 2));
                 else if (w == "quality")
                 {
                     string q = Arg(a, 2).ToLowerInvariant();

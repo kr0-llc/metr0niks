@@ -233,6 +233,8 @@ Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` 
 
 ## 9. Rendering and shaders
 
+**Buildings pass (2026-11-18, release pass; `look facade|signwords|roofs` on by default, tunables `look facadefade|sodium|roofvariety|grime <n>`):** District walls carry `_FacadeKind` per material (DistrictView, from BuildingKinds.Of) and draw kind facades from HlFacade.hlsl inside the HlWindow cell; sign text is set at start into one R8 atlas from an OS font (SignAtlas), falling back to English or to the radical glyphs. The sign atlas falls back to the old radical glyphs if the font draws nothing or any entry is blank (logged once as `HLSIGNS`); proven on Linux GL only, Mac and Windows smoke pending.
+
 - **Pipeline:** URP; the ink look is built at runtime by `Hardlight.Ink` (`InkLook`, `InkVolumeFactory`, `InkUiArt`, `Shapes`, `Breaker`) and the feel-side `HlLook`/`HlInkPass`.
 - **Shaders** (`Hardlight/Shaders/`): `HlInk.hlsl`, `HlInkLit`, `HlInkOutline`, `HlInkJfa`, `HlNeon`, `HlNeonHalo`, `HlNetMark`, `HlNetsight`, `HlPodBeacon`, `HlShard`, `HlZoneField`.
 - **`HlShaderRefs`:** a ScriptableObject in `Resources/HlShaderRefs.asset` that keeps the shaders found by name in a player build; `Required` lists the names code asks for; `HlShaderRefs.Find` is the only way Runtime gets a shader; `Missing()` returns names the asset lacks.

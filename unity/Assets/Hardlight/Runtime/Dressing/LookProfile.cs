@@ -13,7 +13,7 @@ namespace Hardlight.Runtime.Dressing
     // Dressing reads Decals, SignRule, Kinds, Boards, Props and BoardWords at Build; HlLook (tech-artist) reads Night, StateSkin, Neon, Rain and Quality.
     public static class LookProfile
     {
-        public static readonly string[] Names = { "night", "decals", "signrule", "stateskin", "kinds", "neon", "rain", "boards", "props", "boardwords", "cel" };
+        public static readonly string[] Names = { "night", "decals", "signrule", "stateskin", "kinds", "neon", "rain", "boards", "props", "boardwords", "cel", "facade", "signwords", "roofs" };
 
         public static NightMode NightSwitch = NightMode.Auto;   // the day-to-night blend (HlLook, HlDayNight): auto = the sim's blend, a raid starts in day
         public static float FixedBlend;                          // the blend NightMode.Fixed holds
@@ -33,6 +33,16 @@ namespace Hardlight.Runtime.Dressing
         // Cel look (JSR paper option 1, kr0 2026-11-18; tech-artist): flat two-band cel shading on mechs and enemies and a thick, even
         // jump-flood outline (mechs heavy, enemies lighter). Needs ink v2 (HlLook.InkV2); off is the v2 look exactly. `look cel on|off`.
         public static bool Cel = true;
+        // Buildings pass (tech-artist, kr0 2026-11-18 "improve the buildings"; feedback/synthetic/tech-artist/2026-11-18-buildings-review.md items 1 to 3).
+        // facade: the kind-aware facade in HlInkLit (window rhythm per building kind, lit and unlit window variety, sodium spill on the first
+        // metres at night, a longer ink fade); DistrictView sets it per material. signwords: the Chinglish sign words (SignWords, SignAtlas)
+        // on shop neon, State tickers and megacorp faces. roofs: a second roof prop and a crown per roof, by kind (HlDressing.Props).
+        public static bool Facade = true, SignWords = true, Roofs = true;
+        public const float DefaultFacadeFade = 140f, DefaultSodium = 0.8f, DefaultRoofVariety = 0.7f, DefaultGrime = 1f;
+        public static float FacadeFade = DefaultFacadeFade;     // metres where the facade ink is gone (was 80 under ink v2); `look facadefade 140`, 60..220
+        public static float Sodium = DefaultSodium;             // sodium street-light spill on the first 6 m of walls at night; `look sodium 0.8`, 0..1.5
+        public static float RoofVariety = DefaultRoofVariety;   // share of roofs that get a second prop; `look roofvariety 0.7`, 0..1
+        public static float Grime = DefaultGrime;               // facade grime: soot streaks and a dirty plinth; `look grime 1`, 0..2
         public const float DefaultCelBand = 0.4f, DefaultCelLine = 9f, DefaultCelEnemyLine = 4.5f;
         public static float CelBand = DefaultCelBand;            // where light turns to shadow (N.L times shadow, 0..1); `look celband 0.4`
         public static float CelLine = DefaultCelLine;            // the mech outline in px at 1080p; `look celline 9`
@@ -56,6 +66,9 @@ namespace Hardlight.Runtime.Dressing
                 case "props": return Props;
                 case "boardwords": return BoardWords;
                 case "cel": return Cel;
+                case "facade": return Facade;
+                case "signwords": return SignWords;
+                case "roofs": return Roofs;
                 default: throw new ArgumentException("no look switch " + name + " (" + string.Join(" ", Names) + ")");
             }
         }
@@ -77,6 +90,9 @@ namespace Hardlight.Runtime.Dressing
                 case "props": Props = on; break;
                 case "boardwords": BoardWords = on; break;
                 case "cel": Cel = on; break;
+                case "facade": Facade = on; break;
+                case "signwords": SignWords = on; break;
+                case "roofs": Roofs = on; break;
             }
             Changed?.Invoke();
         }
@@ -128,16 +144,16 @@ namespace Hardlight.Runtime.Dressing
         public static void SetAll(bool on)
         {
             var mode = on ? NightMode.Auto : NightMode.Off;
-            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Rain || BoardWords || LowQuality;
+            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || BoardWords || LowQuality;
             if (on && StateFleet != 2) { StateFleet = 2; any = true; }   // look new is the defaults, the family included
-            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = on; Rain = false; BoardWords = false; LowQuality = false;
+            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; BoardWords = false; LowQuality = false;
             if (any) Changed?.Invoke();
         }
 
         /// Sets a cel tunable (`look celband|celline|celenemy <n>`): band 0.05..0.95, lines 1..20 px at 1080p.
         public static void SetCelValue(string name, string word)
         {
-            if (!float.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out float v)) throw new ArgumentException("look " + name + " <number>");
+            if (!float.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) || float.IsNaN(v) || float.IsInfinity(v)) throw new ArgumentException("look " + name + " <number>");
             switch (Norm(name))
             {
                 case "celband": CelBand = v < 0.05f ? 0.05f : v > 0.95f ? 0.95f : v; break;
@@ -146,6 +162,34 @@ namespace Hardlight.Runtime.Dressing
                 default: throw new ArgumentException("look celband|celline|celenemy <number>");
             }
             Changed?.Invoke();
+        }
+
+        /// Sets a buildings tunable (`look facadefade|sodium|roofvariety|grime <n>`), clamped (FacadeValue).
+        public static void SetFacadeValue(string name, string word)
+        {
+            if (!float.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) || float.IsNaN(v) || float.IsInfinity(v)) throw new ArgumentException("look " + name + " <number>");
+            float c = FacadeValue(name, v);
+            switch (Norm(name))
+            {
+                case "facadefade": FacadeFade = c; break;
+                case "sodium": Sodium = c; break;
+                case "roofvariety": RoofVariety = c; break;
+                case "grime": Grime = c; break;
+            }
+            Changed?.Invoke();
+        }
+
+        /// The clamp of each buildings tunable: facadefade 60..220 m, sodium 0..1.5, roofvariety 0..1, grime 0..2.
+        public static float FacadeValue(string name, float v)
+        {
+            switch (Norm(name))
+            {
+                case "facadefade": return v < 60f ? 60f : v > 220f ? 220f : v;
+                case "sodium": return v < 0f ? 0f : v > 1.5f ? 1.5f : v;
+                case "roofvariety": return v < 0f ? 0f : v > 1f ? 1f : v;
+                case "grime": return v < 0f ? 0f : v > 2f ? 2f : v;
+                default: throw new ArgumentException("look facadefade|sodium|roofvariety|grime <number>");
+            }
         }
 
         static string Norm(string s) => (s ?? "").ToLowerInvariant().Replace("-", "").Replace("_", "");
@@ -163,6 +207,10 @@ namespace Hardlight.Runtime.Dressing
             sb.Append(" celband ").Append(CelBand.ToString("0.##", CultureInfo.InvariantCulture))
               .Append(" celline ").Append(CelLine.ToString("0.#", CultureInfo.InvariantCulture))
               .Append(" celenemy ").Append(CelEnemyLine.ToString("0.#", CultureInfo.InvariantCulture));
+            sb.Append(" facadefade ").Append(FacadeFade.ToString("0", CultureInfo.InvariantCulture))
+              .Append(" sodium ").Append(Sodium.ToString("0.##", CultureInfo.InvariantCulture))
+              .Append(" roofvariety ").Append(RoofVariety.ToString("0.##", CultureInfo.InvariantCulture))
+              .Append(" grime ").Append(Grime.ToString("0.##", CultureInfo.InvariantCulture));
             sb.Append(" quality ").Append(LowQuality ? "low" : "high");
             return sb.ToString();
         }
