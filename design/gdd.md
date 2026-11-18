@@ -1,8 +1,8 @@
 # Metr0niks GDD
 
-Updated Nov 15, 2026 · @kr0
+Updated Nov 18, 2026 · @kr0
 
-Metr0niks is the game; Hardlight is its build, no longer a prototype. This document describes the game as it plays today. It holds rules and design only. The reasons behind each rule are in the [decision history](../decisions/gdd-decisions.md), how it is built is in the [TDD](tdd.md) and the [Hardlight build spec](prototypes/hardlight.md), designed content not yet in the game is in the [backlog](backlog.md), and ideas not adopted are in [proposals](proposals.md). Distances are in metres and speeds in metres per second, as the player experiences them. Every number is a tuning value and can move.
+Metr0niks is the game; Hardlight is its build, no longer a prototype. This document describes the game as it plays today. It holds rules and design only. The reasons behind each rule are in the [decision history](../decisions/gdd-decisions.md), how it is built is in the [TDD](tdd.md) and the [Hardlight build spec](prototypes/hardlight.md), designed content not yet in the game is in the [backlog](backlog.md), and ideas not adopted are in [proposals](proposals.md). Distances are in metres and speeds in metres per second, as the player experiences them. Every number is a tuning value and can move. Anything not in the game on main yet is tagged **In progress** (being built on a branch or behind a switch) or **Planned** (accepted, not started), with its decision; everything untagged plays on main as of 2026-11-18.
 
 ## Overview
 
@@ -19,7 +19,7 @@ Metr0niks is a third-person co-op mech extraction brawler set in a megacity that
 
 **Audience:** players who want a fast, arcade-like action game with good music: fans of Sonic, Jet Set Radio, Risk of Rain, the GameCube mech games and a little Mega Man.
 
-**Platform and scope:** PC (Windows, macOS, Linux), keyboard and mouse. One mode, the Raid, played solo or in two-player co-op, one mech per player. Each climb's raids are drawn from a seed.
+**Platform and scope:** PC (Windows, macOS, Linux), keyboard and mouse. One mode, the Raid, played solo or in two-player co-op, one mech per player, inside a campaign of ops on a city map (see The campaign; today only op 1, First Light, is playable). Each raid is drawn from a seed.
 
 **Non-goals:** no PvP, no other modes, no touch or phone controls, no accounts or server-held saves, no map damage that carries between raids, no colour-blind modes yet.
 
@@ -37,9 +37,10 @@ The [lore bible](../lore/bible.md) is the source of truth for the fiction ([inde
 
 ## Core loop
 
-- **Raid:** garage, drop in, clear four waves, get to the uplink terminal, activate it to bring in wave 5 and the Juggernaut, hold the zone while it charges and kill the Juggernaut, extract. Extracting banks the scrap you carry and opens the next level. Dying loses the raid's scrap and sends the climb back to level 1.
-- **Climb:** levels 1 to 5, each a new district draw with more and tougher enemies, its own contract, sector condition and twist. Extracting level 5 wins the climb.
-- **Garage:** between raids, spend banked scrap on parts, weapon upgrades, Netsight upgrades and repairs, and pick your Netsight hand.
+- **Raid:** drop in, clear four waves, get to the Uplink terminal, activate it to bring in wave 5 and the Juggernaut, hold the zone while it charges and kill the Juggernaut, extract. Extracting banks the scrap you carry and moves you on. Dying loses the raid's scrap.
+- **Op:** a district's fixed route of raids and rest stops that ends in its Uplink raid. A new save starts with op 1, **First Light**: one Uplink raid in the Undercity at level 1. Its extract takes the Undercity's Uplink node and opens the **city map** in the garage. A death in an op costs that raid's scrap and resumes the op; nothing goes back to level 1. See The campaign.
+- **Garage:** before an op, spend banked scrap on parts, weapon upgrades, Netsight upgrades and repairs, and pick your Netsight hand. Once an op's first raid is done, nothing is refitted until the op ends or is left.
+- **Climb (being replaced by ops):** levels 1 to 5, each a new district draw with more and tougher enemies, its own contract, sector condition and twist; extracting level 5 wins the climb, and a death sends it back to level 1. Since the op flow landed (2026-11-18) a solo pilot no longer reaches it: after First Light, Drop in opens the city map. A co-op room whose host has taken First Light and has no op in progress still plays the climb, and so does the dev console's `level N`. Ops replace it ([GDD-D123](../decisions/gdd-decisions.md), [GDD-D124](../decisions/gdd-decisions.md)).
 
 ## The raid
 
@@ -55,33 +56,34 @@ A raid is five waves in one district. It ends when the team extracts or every me
 | 4 | 4 | 1 | 0 | 0 | 4 | 1 | |
 | 5 | 4 | 1 | 0 | 1 | 4 | 1 | Juggernaut |
 
-These are level 1's counts; they grow with the level (see Levels). Wave 3 always holds an Elite. Wave 5 always holds the Juggernaut, which lands at the uplink terminal when it is activated.
+These are level 1's counts; they grow with the level (see Levels). Wave 3 always holds an Elite. Wave 5 always holds the Juggernaut, which lands by the Uplink terminal 8 s after it is activated.
 
 - **Drop-in:** enemies drop from the sky one every 0.8 s: the boss first, then Elites, Bulwarks, walkers, snipers, drones, and finally the tick drones as one pack. Each lands on open ground away from the mechs.
-- **Bands:** the district climbs in five bands from the Undercity to the podium. Waves 1 to 4 land in the band of their number, 60 to 100 m from the mechs along the way ahead, so the raid moves forward; wave 1 lands in sight of the insertion, and two twists move the insertion or wave 4. Wave 5 always lands round the uplink.
+- **Bands:** the district climbs in five bands from the Undercity to the podium. Waves 1 to 4 land in the band of their number, 60 to 100 m from the mechs along the way ahead, so the raid moves forward; wave 1 lands in sight of the insertion, and two twists move the insertion or wave 4. Wave 5 always lands round the Uplink.
 - **First shots:** wave 1's drones hold their fire for 6 s after they land, so a new pilot sees them before they shoot.
 - **Clearing:** a wave is clear when no enemy of it is left. Waves 1 to 3 are followed by a 3 s breather and the next wave. Wave 4's clear opens the extraction (below).
 - **The last few:** once two or fewer enemies of a wave are left, or 20 s after its last drop, the rest are marked on the HUD and hunt the mechs. A straggler that can't reach the fight drops in again near the mechs, out of their sight, so a wave never stalls.
 
 ### Extraction
 
-After wave 4 the raid ends in three steps: **get to the uplink**, **activate it**, then **kill the Juggernaut and hold the zone**.
+After wave 4 the raid ends in three steps: **get to the Uplink**, **activate it**, then **kill the Juggernaut and hold the zone**.
 
-- **The uplink terminal:** every district has one, on the far side of the podium from the insertion, at least 70% of the district's length away. It is the console at the foot of the district's Uplink.
+- **The Uplink terminal:** every district has one, on the far side of the podium from the insertion, at least 70% of the district's length away. It is the console at the foot of the district's Uplink.
 - **Get to Uplink:** wave 4's clear gives the usual wave-cleared sting and report, then the terminal lights a beacon seen from anywhere. The HUD gives its distance with an edge arrow, Netsight shows it and the route, crew comms tell you to go, and a trail of scrap cubes runs along the route. There is no timer. A light trickle keeps the walk honest: nothing for 10 s, then one drone every 12 s, landing 40 to 80 m ahead on the route, at most 2 alive, never growing.
-- **Activate:** any living mech within 4 m of the terminal holds E for 2 s. Letting go or stepping out of reach starts the hold over. On activation wave 5 drops at once and the approach trickle stops:
-  - the Juggernaut lands 18 m from the terminal, on the side away from the pilot who activated it and at least 12 m from every mech;
-  - the rest of wave 5 lands 60 to 105 m around the terminal;
-  - the **zone** grows out of the terminal from nothing to a 45 m radius over 9 s;
+- **Activate:** any living mech within 4 m of the terminal holds E for 2 s. Letting go or stepping out of reach starts the hold over. On activation the approach trickle stops (its enemies still alive leave, paying nothing) and the boss's arrival is staged in beats:
+  - a warning and a marker show where the Juggernaut will land, a red streak coming down and a ring on the ground: 18 m from the terminal, on the side away from the pilot who activated it and at least 12 m from every mech;
+  - 8 s later it lands on that spot, with an 18-damage stomp within 9 m; its sting, the boss bar and the zone's charge start at the landing;
+  - the rest of wave 5 lands in groups 75 to 110 m around the terminal, and never piles up: at most 6 of its minor enemies (everything but the Juggernaut and its enraged tick swarm) are alive at once; the first group lands 3 s after the Juggernaut, each next group when 2 or fewer are left or 20 s after the last;
+  - the **zone** grows out of the terminal from nothing to a 55 m radius over 11 s;
   - the sky turns from day to night over the next 45 s.
 - **Inside the zone:** a mech counts as inside while it is within the zone's radius and within 12 m above or below the floor, or in the air up to 24 m above it.
-- **Charge:** the zone charges from the moment of activation, from 0 to 100%, alongside the boss fight. With every living mech inside it fills in 90 s; with only some inside it fills at that share; with nobody inside it pauses and never drains. Only living mechs count, so a lone survivor charges at full speed. At 100% with the Juggernaut alive the HUD says "CHARGED · KILL THE BOSS" and holds; Extract opens only when the charge is 100% and the Juggernaut is dead. The charge trickle starts at the Juggernaut's death (one pressure source at a time): drones landing 70 to 110 m from the terminal every 8 s, one more per drop for every 20 s since it fell, a walker with each drop from 30 s, at most 4 alive. The rest of wave 5 fights on.
+- **Charge:** the zone charges from the moment the Juggernaut lands, from 0 to 100%, alongside the boss fight. With every living mech inside it fills in 90 s; with only some inside it fills at that share; with nobody inside it pauses and never drains. Only living mechs count, so a lone survivor charges at full speed. At 100% with the Juggernaut alive the HUD says "CHARGED · KILL THE BOSS" and holds; Extract opens only when the charge is 100% and the Juggernaut is dead. The **charge trickle** starts when wave 5's last group has landed or the Juggernaut dies, whichever comes first, so a pilot who only kites the boss still meets enemies while the zone charges: drones landing 80 to 120 m from the terminal every 8 s, one more per drop for every 20 s since it started, a walker with each drop from 30 s, at most 4 of its own alive and inside wave 5's cap of 6. The rest of wave 5 fights on.
 - **Trickle enemies** (approach and charge) are never marked, never drop in again near you, and pay half scrap, so waiting is deadlier, never richer.
-- **Extract:** at 100% with the Juggernaut dead an Extract prompt runs for 6 s. Any living pilot can press Enter to go at once; otherwise the team goes when it runs out. If anyone on the team extracts, the raid is a success for every pilot, down or not: each banks the scrap they carried and moves to the next level. Scrap cubes still on the floor and an untouched salvage crate are lost (the report says how many cubes were left). Leaving a raid early, including quitting the game mid-raid, counts as a death.
+- **Extract:** at 100% with the Juggernaut dead an Extract prompt runs for 6 s. Any living pilot can press Enter to go at once; otherwise the team goes when it runs out. If anyone on the team extracts, the raid is a success for every pilot, down or not, and everyone moves on. In an op a pilot who is down at the extract banks nothing from that raid (no scrap, no crate item) but moves on with the team and takes the Uplink node (kr0, 2026-11-18); on the climb a downed pilot still banks what they carried. Scrap cubes still on the floor and an untouched salvage crate are lost (the report says how many cubes were left). Leaving a raid early, including quitting the game mid-raid, counts as a death.
 
 ### Levels
 
-Each raid is one level of the climb, 1 to 5. Per level above 1, each value grows by a share of its level-1 value (it adds, it does not compound: walker health is 160, 192, 224, 256, 288):
+Each raid plays at a level, 1 to 5: in an op the op's alert sets it (First Light is level 1); on the climb it is the climb's step. Per level above 1, each value grows by a share of its level-1 value (it adds, it does not compound: walker health is 160, 192, 224, 256, 288):
 
 | Grows by | What |
 | --- | --- |
@@ -120,12 +122,12 @@ A contract is shared: completing it pays every living mech 15 scrap × (1 + 0.10
 
 ### Death, victory and the climb
 
-- **Armour:** every raid starts with every mech at full armour. A mech is destroyed at 0 armour; the raid is lost when every mech is destroyed.
-- **On death:** you lose the raid's scrap and any salvage crate item, and the climb goes back to level 1 on a new seed. Parts, weapon and Netsight upgrades, Netsight unlocks and banked scrap are never lost, and a death puts no wear on parts.
+- **Armour:** outside an op every raid starts at full armour; inside an op a mech carries its armour from raid to raid, with no floor, and only a Safehouse rest stop repairs it. A mech is destroyed at 0 armour; the raid is lost when every mech is destroyed.
+- **On death:** you lose the raid's scrap and any salvage crate item. In an op you resume at its last rest stop (First Light, which has none, starts over); on the climb the climb goes back to level 1 on a new seed. Parts, weapon and Netsight upgrades, Netsight unlocks and banked scrap are never lost, and a death puts no wear on parts.
 - **Starter mech:** the starter build (minigun, pile-bunker, jump-jets, Reactor Mk1) is free and can't be lost, so a pilot with no scrap can always drop in.
-- **Victory:** extracting level 5 completes the climb ("CLIMB COMPLETE"). The next climb starts at level 1 with everything kept.
-- **Seed:** every climb has a seed that decides its contracts, conditions, twists, where enemies land, pod timing and the other random draws. A new climb draws a new seed. In the garage a pilot can type a seed (or a seed and level, such as `1234-L2`) to replay or share a climb.
-- **Your climb travels with you:** the garage gives a resume code that carries your level, bank, parts, upgrades, Netsight hand and records, so a climb can be picked up later or on another machine.
+- **Victory:** taking an op's Uplink node completes the op. On the climb, extracting level 5 completes it ("CLIMB COMPLETE") and the next climb starts at level 1 with everything kept.
+- **Seed:** every raid's seed decides its contracts, conditions, twists, where enemies land, pod timing and the other random draws. Each op's raids are seeded from the save, so quitting never rerolls them. A typed seed (or a seed and level, such as `1234-L2`) applies only to a Sweep of a taken op, and to the climb.
+- **Your campaign travels with you:** the resume code carries your bank, parts, upgrades, Netsight hand, records and op progress, so a campaign can be picked up later or on another machine. It is the only save: no save file is written (kr0, 2026-11-18). Settings are kept on the device.
 
 ## Controls and camera
 
@@ -143,7 +145,7 @@ A third-person twin-stick: the legs and the torso are steered separately, so you
 | Tab | Open or close the Netsight map; with it open, 1 to 3 cast the hand's abilities at the map cursor |
 | R | Trace, always available |
 | Middle mouse | Ping, the crew marker |
-| E (hold) | Activate the uplink terminal |
+| E (hold) | Activate the Uplink terminal |
 | Enter | The main button of an open screen; extract now when the zone is charged |
 | Esc | Close the map; otherwise the pause screen (it pauses the raid only in solo) |
 | H | Hide tips for the rest of the raid |
@@ -217,7 +219,7 @@ Guns and blasts damage the buildings and pillars they hit. The pile-bunker, bunk
 Netsight is the Krew's hack of the district grid: a holographic overview map where the pilot plays abilities. It is the pillar "the city is a weapon" in your hands. Every pilot can open it.
 
 - **Open and close:** Tab toggles the map; the camera cuts to the overview at once. While it is open the mech **braces**: it can't move, fire, dash or jet and takes half damage, and a shield dome shows the partner to cover it. Time never slows, solo or co-op.
-- **The map:** enemies as heat signatures, mechs as icons in their pilot's colour, pods, Pings, the uplink and the route once it opens. The cursor starts on your mech and previews an ability's footprint and how many enemies it covers.
+- **The map:** enemies as heat signatures, mechs as icons in their pilot's colour, pods, Pings, the Uplink and the route once it opens. The cursor starts on your mech and previews an ability's footprint and how many enemies it covers.
 - **Bandwidth:** each pilot's casting meter, 0 to 100, starting empty, with no passive fill. It fills from your own Perfects (only when the heavy hits an enemy), kills and chunk breaks; overflow is wasted. A good raid earns 4 to 6 casts.
 
 | Gain | Bandwidth |
@@ -350,6 +352,8 @@ Scrap is the only currency. One cube is one scrap, and cubes must be picked up: 
 | Collapse landing | 2 to 4 for a big piece |
 | Contract | 15 × the level's step, to every living mech |
 
+**In progress:** Dao pays 1 scrap into raid scrap for each State propaganda board a pilot tears down (one hit, or the chunk it hangs on), at most 20 per pilot per raid, and each pilot keeps a lifetime **Torn** record carried by the resume code ([GDD-D135](../decisions/gdd-decisions.md), Proposed; built on a branch, not on main).
+
 **Kill payout:** a normal kill pays half its cubes; a kill by a Perfect heavy pays double, so a Perfect kill is worth four normal kills. The combo (+10% a step) and a collapse kill (+15%) add together, then everything multiplies: cubes × payout × Elite (1.5) × level scale × condition × (1 + combo and collapse bonus) × ½ for trickle enemies, rounded once. Example: a level-3 walker that rolls 9 cubes, killed by a Perfect at a ×3 combo: 9 × 2 × 1.4 × 1.2 = 30 scrap. The Juggernaut's cubes are doubled and then eased like its health (×0.5 on level 1).
 
 | Sink | Cost | Repeatable |
@@ -373,39 +377,40 @@ Security units of the State. They drop in from the sky, wear State red on dark g
 | Riot drone | 60 | The basic flier. Hovers at 8 m, sees about 60 m and engages within about 40 m: holds still for a 0.45 s tell, then fires a 7-damage orb every 2.2 s, strafes and holds its range |
 | Police walker | 160, armoured | A hunched four-legged walker. Closes to about 14 m, tells for 0.5 s, then charges in a straight line for 1.8 s: 22 damage and a big shove, plowing through barriers and walls. 0.8 s to recover, 1.5 s before it charges again. Doesn't shoot |
 | Elite | 320 (double a walker's) | A gold-trimmed walker, bigger, with 25% more damage and 1.5 times the scrap. Wave 3 always has one; the first Elite carries the salvage crate |
-| Rooftop sniper | 110 | Perches on roof edges and hops to a new perch every 7 to 10 s. Its laser tracks you for 1.5 s and locks for the last 0.35 s, then fires for 20: a dash out of the locked spot dodges it. Knock it off its perch (fall damage and a 2 s stun) or catch it on the street |
+| Rooftop sniper | 110 | Perches on roof edges and hops to a new perch every 7 to 10 s. Its laser paints your mech's body for 1.5 s and locks for the last 0.5 s, then fires for 20 every 4 s: it hits only a mech whose body is still within 1.8 m of the locked point, so a sidestep, dash or jump at the lock dodges it, and a wall blocks it. Knock it off its perch (fall damage and a 2 s stun) or catch it on the street |
 | Tick drone | 18 | Small crawlers in packs that run straight at a mech, climbing walls at half speed when their way is blocked. A tick latches on, adds 5 heat a second and detonates after 3 s for 6 damage. A dash flings latched ticks off; any heavy smashes them; the flash-vent and mortar hit them three times as hard |
 | Bulwark | 220, armoured | A slow walker behind a riot shield that blocks every hit within 60° of its front. Bashes at close range for 15 and a big shove. A Perfect heavy or a collapse breaks the shield for 5 s; hits into its back do 50% more. Slow to turn, so one pilot holds it while the other flanks |
 
 - **Armoured** enemies take half damage from the minigun and shotgun; the rail rifle and plasma cutter ignore armour.
 - **Decoy** draws drones, walkers, Bulwarks and tick drones; snipers and the Juggernaut ignore it.
 
-### The Juggernaut, the uplink boss
+### The Juggernaut, the Uplink boss
 
-The State's answer when the Krew hacks an Uplink: a boss walker far bigger than any Krew mech, moving on its knuckles like a gorilla, with a super-arm that turns into a shield and a chest core that is its weak point. It lands by the terminal at the start of wave 5 on every level.
+The State's answer when the Krew hacks an Uplink: a boss walker far bigger than any Krew mech, moving on its knuckles like a gorilla, with a super-arm that turns into a shield and a chest core that is its weak point. It lands by the terminal 8 s after the Uplink is activated, on every level.
 
 - **Health:** 900 × the level's growth × its ease: 450 on level 1, 810, 1,071, 1,224 and 1,377 on level 5. It takes only 60% of a hit's damage outside its weak-point windows, and light guns do half against its armour. Shoves and knockback don't move it.
 - **Phases:** it changes at two thirds and one third of its health.
 - **Movement:** walks at 5.5 m/s and gallops faster when every mech is over 30 m away, but never faster than the nearest mech's own top speed: a careful pilot is never run down, only a mistake gets caught.
 - **Charge:** within 30 m it tells for 0.9 s, then charges for 1.8 s at 12.7 m/s, plowing through buildings and pillars: 28 damage and a big shove. A Perfect stagger stops it.
-- **Shield block:** 6 s after it lands and then every 12 s, its super-arm folds into a shield (0.5 s tell) for 3 s. Hits into its front 120° do nothing; sides and back hit as usual. Every second block is a **ricochet** block (the plates glow red): each gun shot it stops flies back as a dodgeable red bolt for half the shot's damage. A Perfect heavy into the shield staggers it and drops the block.
-- **Chest core:** when a block ends, and after a pillar slam, its chest core opens for a few seconds: hits there do double damage with armour ignored.
+- **Shield block:** 6 s after it lands and then every 12 s, its super-arm folds into a shield (0.5 s tell) for 3 s. Hits into its front 120° do nothing; sides and back hit as usual. Every second block is a **ricochet** block (the plates glow red): each gun shot it stops sprays back as three dodgeable red bolts in a 25° fan that share half the shot's damage (at most 24 bolts alive; they hit the first mech in their path, a partner included). A Perfect heavy into the shield staggers it and drops the block.
+- **Chest core:** when a block ends, after a ground smash (2.5 s) and after a pillar slam (4.5 s), its chest core opens: hits there do double damage with armour ignored.
 - **Pillar slam (from the second phase):** every 8 s it tells for 1.3 s, then tears out a pillar pair, with a stomp of 18 damage within 9 m. Its weak points then open for 4.5 s.
-- **Drone grab and throw:** 4 s after it lands and every 7 s after, it snatches a riot drone out of the air, holds it overhead for 0.9 s with a red ring on the ground at a mech 12 to 48 m away, then throws it: 26 damage within 3 m, 14 within 7 m. Shooting the held drone dead, a Perfect stagger or a Blackout breaks the grip. A thrown drone pays nothing.
+- **Ground smash:** when no pillar is in its slam reach and a mech on the ground is 8 to 22 m away, every 10 s (8 s from the second phase, first at 6 s after landing) it rears up for 1.1 s with both fists overhead and a red ring 8 m ahead toward the mech (tracking, locked for the last 0.35 s), then smashes: 24 damage within 5 m, and a shockwave ring out to 14 m for 12 to mechs on the ground (a jump clears it). Props within 6 m break. With a pillar in reach (second phase on) it prefers the pillar slam.
+- **Drone grab and throw:** 4 s after it lands and every 7 s after, it snatches a riot drone out of the air (0.9 s), holds it overhead for 1.3 s with a red ring on the ground at a mech 12 to 48 m away, then throws it: 26 damage within 3 m, 14 within 7 m. A held drone takes double damage and is hit as big as it is drawn; shooting it dead, any heavy hit on it, a Perfect stagger or a Blackout breaks the grip. A thrown drone pays nothing.
 - **Enraged (last third):** it moves 25% faster, charges and blocks more often, and roars to call in tick drone packs every 15 s.
 - **Blackout** shuts it off for only 3 s. Killing it gives 40 Bandwidth, a big scrap drop, the boss's tick drones die with it, and the zone starts to charge.
 
 ## The district
 
-Each raid is a State district drawn from the climb's seed: a city block that climbs from the Undercity to a podium plaza, about 400 by 336 m and up to 96 m tall.
+Each raid is a State district drawn from the climb's seed: a city block that climbs from the Undercity to a podium plaza, about 480 by 336 m and up to 96 m tall.
 
 - **Shape:** 20 m streets between buildings of varied height, plazas, alleys and a raised overpass deck on pillars. Street level has headroom for a standing mech; the deck spans are the main collapse targets.
 - **Building kinds:** noodle shacks, clinics, transit buildings, State annexes and megacorp towers, each with its own colour and read, so a street says whose street it is.
 - **Bands:** five height bands from the Undercity to the podium; wave N lands in band N.
-- **Routes:** every district is connected: a mech can walk from the insertion to the podium and the uplink, and a broken chunk can open a new route or reroute enemies round the rubble.
+- **Routes:** every district is connected: a mech can walk from the insertion to the podium and the Uplink, and a broken chunk can open a new route or reroute enemies round the rubble.
 - **Drop-in:** pilot 1 lands at the insertion, pilot 2 beside them.
-- **The uplink:** the terminal at the foot of the node, on the far side of the podium, with clear floor round it for the whole 45 m zone.
-- **Fairness:** every district can be walked from the insertion to the uplink, puts the uplink well away from the insertion, keeps clear floor under the whole zone, and has streets wide enough for two mechs side by side.
+- **The Uplink:** the terminal at the foot of the node, about 96 m from the far end, centred across the podium. Round it: a 63 m disc of clear floor (the fight floor, the whole 55 m zone plus 8 m); then an edge band of breakables (light masts, a State monument, poster boards, kiosks, barricades, parked vehicles, planters) with wide gaps to run through; then a hospital, a vault tower and an elevated metroliner station whose stopped train falls with its span. At least 10 pillars stand within reach of the Juggernaut's pillar slam. Wave 5 and the charge trickle land in spawn pockets outside the band.
+- **Fairness:** every district can be walked from the insertion to the Uplink, puts the Uplink well away from the insertion, keeps clear floor under the whole zone, and has streets wide enough for two mechs side by side.
 
 ### Destruction
 
@@ -425,7 +430,8 @@ Two pilots share one raid and one district, one mech each. The host runs the roo
 - **Wallets:** each pilot keeps their own raid scrap from the cubes they pick up, and banks it into their own save. The contract pays every living pilot.
 - **Partner down:** the other pilot fights on, and the downed pilot's camera follows them under a banner that says what brings them back.
 - **Revive:** at the clear of waves 1 to 3 and of wave 4, the living pilot with the most scrap who can afford it pays the revive price (40, 44, 48, 52, 56 by level) and the downed mech returns beside them with 30% armour. If nobody can pay, the check waits for the next clear. There is no revive once wave 5 starts.
-- **Down at extract:** if anyone on the team extracts, it counts as a success for every pilot, including one whose mech is down: they bank what they carried and move to the next level with the team.
+- **Down at extract:** if anyone on the team extracts, it counts as a success for every pilot, including one whose mech is down: they move on with the team. In an op the downed pilot banks nothing from that raid; on the climb they bank what they carried.
+- **The room's raid:** the room plays the host's op step at the host's alert, or First Light if the host has not taken it; a host with no op in progress plays the climb.
 - **Results:** each pilot's own climb moves on its own: an extract advances a pilot's level (unless the room played below it), a death sends that pilot's climb back to level 1. A pilot who leaves mid-raid takes a death; if the guest leaves, the host fights on alone; if the host leaves, the raid is over for both.
 - **Pause:** co-op never pauses; Esc shows the pause screen while the raid keeps running.
 
@@ -433,8 +439,10 @@ Two pilots share one raid and one district, one mech each. The host runs the roo
 
 ## Interface
 
+**In progress:** the build already follows kr0's UI picks in [GDD-D115](../decisions/gdd-decisions.md) (Proposed; this section is rewritten when kr0 accepts it): a drop splash instead of the briefing, the raid report as a receipt (or a MECH DESTROYED card), one **save code** (today's resume code) on the report, pause and garage, "Netsight powers" for the hand, Settings with master, music and effects volume, mouse, invert Y, Show tips and reduced effects, "WAVE n/4" then the Uplink beats, and Tab or Esc in the Netsight map. Keys can be remapped in `keys.json`; a Keys row in Settings is not built.
+
 - **Title:** the game's name over key art, with Continue climb (level N), New climb or Drop in, Play with a friend (host or join), Settings and Records (highest level, best combo, spans dropped, contracts completed).
-- **Briefing:** one line on the job: clear four waves, activate the uplink at the far point, hold the zone to extract.
+- **Briefing:** one line on the job: clear four waves, activate the Uplink at the far point, hold the zone to extract.
 - **Raid HUD:** armour, heat (or "locked" with seconds), dash, the heavy weapon's charge, the shoulder active's cooldown, active effects such as Overclock with time left, level, wave and enemies left, raid scrap, the boss bar, the Netsight hand and Bandwidth meter, the condition chip, and the contract strip when it changes. A cursor ring shows heat and ATB charge, the timing ring shows during a press, and the combo sits beside the heat bar. Marks show a wave's last enemies; edge marks show shooters off screen; toasts announce waves, pods, collapses and partner events.
 - **Extraction HUD:** "UPLINK · n m" with an edge arrow during the approach, "HOLD E · ACTIVATE UPLINK" with a fill ring in reach, then the zone's percent and how many living mechs are inside, then the 6 s Extract prompt. Crew comms from Dz33 type in at the top left through the extraction.
 - **Boss bar:** docks at the top centre, clear of other HUD pieces; WEAK POINT floats beside the open chest core.
@@ -459,7 +467,7 @@ Presentation only: none of it pauses or slows the fight.
 
 The look is **ink cyberpunk**: heavy brush outlines, hatching and flat washes, as if a comic page were lit by neon. The full guide is the [art bible](../art/bible.md); reference art starts at [art/CANON.md](../art/CANON.md).
 
-- **Day to night:** a raid starts in daylight: a blue sky with flat inked clouds, cream sunlight, signs and lamps dark. When the uplink is activated and the Juggernaut lands, the sky turns through a warm dusk to night over 45 s: lamps, then signs, then windows light up room by room, and neon takes over. The climax of every raid happens at night.
+- **Day to night:** a raid starts in daylight: a blue sky with flat inked clouds, cream sunlight, signs and lamps dark. When the Uplink is activated and the Juggernaut lands, the sky turns through a warm dusk to night over 45 s: lamps, then signs, then windows light up room by room, and neon takes over. The climax of every raid happens at night.
 - **Night:** indigo sky with pink and cyan neon glow, sodium street lamps, lit window runs, sign light spilling onto walls, haze in the distance. Neon is the only saturated light.
 - **Colour rules:** pink (`#ff4f9a`) and cyan (`#38e1ff`) belong to the Krew. The State's units and their lasers are **red** on dark gunmetal; government red never goes on a Krew mech, and pink or cyan never on the State. Each building kind keeps its own muted colour, below the neon.
 - **The Krew's mechs:** hand-made and loved: rounded torsos, asymmetric bolt-on parts, visible repairs, one big readable tool. The default skin is Night Krew: graphite plates with glowing neon tags and lamps in the pilot's pink or cyan, and a neon edge line.
@@ -473,7 +481,7 @@ Direction: synthwave and retrowave. Analog-style synth bass, gated reverb drums,
 
 - **Mix:** warnings (collapse creak, enemy tells, overheat, low armour) always cut through. The ring's grade sounds play on release with no delay. Rapid repeats (minigun, pickups, block hits) vary in pitch and are limited in number. In co-op the partner's sounds are slightly quieter.
 - **Music:** title and garage theme; briefing; a combat loop for the waves; a harder boss layer while the Juggernaut is alive; a breather between waves; the extract sting; the climb-over sting; the victory theme.
-- **Effects:** every mech action (steps, dash, jet, servo, hits, alarms), every weapon and its grade, every enemy's drop-in, tell, attack and death, Netsight (open, gain, cast, Blackout power-down and reboot, Trace sweep, Decoy hum), the city (block hits, chunk breaks, collapse creak and impact), pods, scrap pickups, the uplink (beacon, hold tone and lock-in, charge), and the interface.
+- **Effects:** every mech action (steps, dash, jet, servo, hits, alarms), every weapon and its grade, every enemy's drop-in, tell, attack and death, Netsight (open, gain, cast, Blackout power-down and reboot, Trace sweep, Decoy hum), the city (block hits, chunk breaks, collapse creak and impact), pods, scrap pickups, the Uplink (beacon, hold tone and lock-in, charge), and the interface.
 - **Crew comms:** Dz33's short lines on the extraction ("Get to the Upl1nk…", "Hold E. Patch us in."; "Upl1nk" is the occasional leet styling of the official name Uplink, always with the 1 in crew pink, kr0 2026-11-16) and a dry cockpit voice for warnings (heat critical, armour critical, pod inbound, pod lost, contract complete), never more than one line every 3 s.
 
 ## Content
@@ -481,10 +489,11 @@ Direction: synthwave and retrowave. Analog-style synth bass, gated reverb drums,
 | Content | Count |
 | --- | --- |
 | Modes | 1, the Raid, solo or two-player co-op |
+| Ops | 6 on the city map; 1 playable (First Light), the rest wait for Convoy and Strike |
 | Levels per climb | 5 |
 | Waves per raid | 5, plus the extraction |
 | Enemy types | 6: riot drone, police walker, Elite, rooftop sniper, tick drone, Bulwark |
-| Bosses | 1: the Juggernaut |
+| Bosses | 1 in play: the Juggernaut. **In progress:** the Warden as the Uplink boss and the Juggernaut on the overpass in wave 3, built behind a switch that is off ([GDD-D133](../decisions/gdd-decisions.md), [GDD-D134](../decisions/gdd-decisions.md), Accepted) |
 | Parts | 22 in 6 slots and 3 rarities (4 free starters) |
 | Upgradable weapons | 9, two levels each |
 | Netsight abilities | 4, two upgrade levels each; a hand of 3 |
@@ -493,22 +502,31 @@ Direction: synthwave and retrowave. Analog-style synth bass, gated reverb drums,
 | Sector conditions | 3 |
 | Twists | 3 |
 
-More bosses (the sniper bosses; the Warden is planned, see the section below), enemies (the Wrecker), parts, pods, contracts, conditions and hazard props are designed and waiting in the [backlog](backlog.md).
+More bosses (the sniper bosses; the Warden is in progress, see The campaign), enemies (the Wrecker), parts, pods, contracts, conditions and hazard props are designed and waiting in the [backlog](backlog.md).
 
-## Planned: the campaign
+## The campaign
 
-*This section describes where the game is going. None of it is built yet; everything above this section is how the game plays today. The rules, numbers and mockups are in the [campaign spec](plans/2026-11-16-campaign-spec.md); the choices are decision rows GDD-D123 to D127 and D129 in the [decision history](../decisions/gdd-decisions.md).*
+The campaign turns one raid played over and over into ops across the city. The rules, numbers and mockups are in the [campaign spec](plans/2026-11-16-campaign-spec.md); the choices are [GDD-D123](../decisions/gdd-decisions.md) to [GDD-D127](../decisions/gdd-decisions.md) and [GDD-D129](../decisions/gdd-decisions.md) to [GDD-D132](../decisions/gdd-decisions.md). Each part below says whether it plays today.
 
-Today the game is one raid played over and over. The plan turns it into a campaign across the city:
+**Built (on main, 2026-11-18)**
 
-- **First Light and the garage.** A new save starts with **op 1, First Light**: the raid above, in the Undercity, which ends with the uplink tower flipping to the Krew. Completing it opens the **garage** (a place with Spooky J's bench, Dz33's rig and Dao's counter, not a menu) and the **city map**.
-- **Districts and ops.** The city map shows six districts. Each has one fixed **op**: a set route of raids and rest stops that always ends in the district's uplink raid. Completing an op takes the district's **uplink node** for good and unlocks the next districts; unlocked districts stay unlocked (the Undercity unlocks the Foundry Belt and the Night Bazaar, both unlock the Stacks, then the Glass Quarter, then the Ministry Core). Each district has its own streets, enemies, signature rule and boss. A completed op can be replayed as a Sweep for scrap.
-- **Raid types.** Besides the uplink raid (waves, then the terminal and the boss), a **Strike** is a mission to plant explosive charges at several guarded sites across the district, and a **Convoy** is an Overwatch-style escort of a truck through checkpoints that only moves while a pilot is near it. Districts are bigger so each can hold every raid type.
-- **Rest stops** between raids (Safehouse, Bazaar stall, Salvage yard) let you repair and shop (never refit: frame, parts, hand and upgrades change only in the garage before an op), and are checkpoints: a death costs that raid's scrap and resumes the op at the last rest stop. Nothing resets: no level 1.
-- **Frames and a simple kit.** Every pilot starts with the **Breaker**; the **Longshot** and others unlock with uplink nodes, and you choose your frame in the garage before each op. Each frame has five slots (Light arm, Heavy arm, Shoulder, Legs, Core) with a starter and one or two alternatives, a heavy arm that plays its own way (the Breaker's melee Strike, the Longshot's Scope cannon with a charge-to-the-sweet-spot Perfect), one upgrade track per weapon (Mk II, then Mk III with a mod) and a small three-tier tree.
+- **First Light.** A new save starts with **op 1, First Light**: one Uplink raid in the Undercity at level 1, which ends with the Uplink flipping to the Krew. Its extract takes the Undercity's **Uplink node** and opens the city map.
+- **The city map** (Dao's counter in the garage, after First Light): the six districts in a top-down view or tilted (T), each done, open or locked; a selected op shows its route card (the steps, alert, boss, signature rule) and what it gives. Completing an op takes the district's Uplink node for good and unlocks the next districts; unlocked districts stay unlocked (the Undercity unlocks the Foundry Belt and the Night Bazaar, both unlock the Stacks, then the Glass Quarter, then the Ministry Core). A taken op can be replayed as a **Sweep**: 60% of the scrap, no crate. An op whose route holds a raid type that is not built reads NOT BUILT YET and cannot start (no stand-ins, kr0 2026-11-18); today that is ops 2 to 6.
+- **Op rules.** One op at a time (leave it to start another). A death costs that raid's scrap and resumes the op at its last rest stop. Armour carries from raid to raid with no floor. Refits (frame, parts, hand, upgrades) happen only in the garage before an op's first raid; a **Safehouse** rest stop repairs and is the checkpoint. When the team extracts, every pilot present moves on and takes the node, but a pilot who was down banks nothing from that raid. Progress is carried only by the resume code.
+- **The garage** is still today's garage screen, with Dao's counter and a line for the op in progress; Spooky J's bench and Dz33's rig as places are not built.
 
-- **Status (2026-11-18):** the Foundry Belt's generator and district hookup are on main (slice 2; the raid and views stay on the Undercity until slice 3). The Convoy is a **15 to 20 minute escort in three acts** with eight distinct stops and a team-chosen route branch ([GDD-D132](../decisions/gdd-decisions.md), Accepted). The **Warden** is planned as the Uplink boss behind a switch, and the **Juggernaut** as the wave-3 boss that smashes the overpass ([GDD-D133 and D134](../decisions/gdd-decisions.md), Accepted 2026-11-18; the Warden's canon meshes and rig are in, ASSET-068).
-- **Wave 5 never piles up** (accepted, in the build queue): at most 6 of wave 5's minor enemies are alive at once; they land in groups as the field clears, and the charge trickle starts when the last group has landed or the Juggernaut dies, so a pilot who only kites the boss still meets enemies while the zone charges.
+**In progress**
+
+- **The Foundry Belt (op 2).** Its generator and district hookup are on main; the raid on it (raid kinds, garrisons, the Furnace draft) is being built ([GDD-D130](../decisions/gdd-decisions.md), [GDD-D131](../decisions/gdd-decisions.md)).
+- **Convoy:** an Overwatch-style escort, 15 to 20 minutes in three acts, eight distinct stops and a team-chosen route branch; the truck moves only while a pilot is within 12 m of it, and a destroyed truck loses the raid at once ([GDD-D129](../decisions/gdd-decisions.md), [GDD-D132](../decisions/gdd-decisions.md)). Not playable until its slice lands.
+- **The Warden at the Uplink and the Juggernaut on the overpass** ([GDD-D133](../decisions/gdd-decisions.md), [GDD-D134](../decisions/gdd-decisions.md), Accepted 2026-11-18): the Warden (two riders, legs to break, a barrage) becomes the Uplink boss at every Uplink, and the Juggernaut moves to wave 3 in the Elite's place, landing on an overpass span and smashing the road. Both are built behind one switch that stays off until kr0 says the Warden looks good; its fight is being tuned. The rules move into Enemies when the switch flips on.
+
+**Planned**
+
+- **Strike:** plant explosive charges at several guarded sites across the district ([GDD-D129](../decisions/gdd-decisions.md)). Districts are bigger so each can hold every raid type.
+- **More rest stops:** the Bazaar stall and the Salvage yard (shop and repair, never refit).
+- **Frames and a simple kit:** every pilot starts with the **Breaker**; the **Longshot** and others unlock with Uplink nodes, chosen in the garage before each op. Five slots (Light arm, Heavy arm, Shoulder, Legs, Core) with a starter and one or two alternatives, a heavy arm that plays its own way (the Breaker's melee Strike, the Longshot's Scope cannon), one upgrade track per weapon (Mk II, then Mk III with a mod) and a small three-tier tree ([GDD-D125](../decisions/gdd-decisions.md), [GDD-D126](../decisions/gdd-decisions.md)).
+- **The other districts:** the Night Bazaar, the Stacks, the Glass Quarter and the Ministry Core, each with its own streets, enemies, signature rule and boss.
 
 ## Glossary
 
@@ -522,15 +540,16 @@ Today the game is one raid played over and over. The plan turns it into a campai
 | Decoy | The Netsight hologram that draws enemies away |
 | Banked scrap | Scrap kept between raids, spent in the garage |
 | Brace | The Netsight state: no moving or firing, half damage taken |
-| Charge | The zone filling from 0 to 100% from activation; Extract needs the Juggernaut dead too |
+| Charge | The zone filling from 0 to 100% from the Juggernaut's landing; Extract needs the Juggernaut dead too |
 | Chunk | A group of blocks that breaks as one |
-| Climb | One run from level 1 until a death or a victory, with its own seed |
+| Climb | The old loop, being replaced by ops: one run from level 1 until a death or a victory |
 | Combo | The ×1 to ×4 counter raised by Perfects |
 | Contract | A level's optional shared goal for bonus scrap |
+| Op | A district's fixed route of raids and rest stops, ending in its Uplink raid |
 | Field repair | The pod that restores 40% armour |
 | Elite | A gold-trimmed walker with double health; carries the salvage crate |
 | Extract | Leaving the district once the zone is charged; banks the scrap you carry |
-| Juggernaut | The State's boss walker that answers the uplink hack on wave 5 |
+| Juggernaut | The State's boss walker that answers the Uplink hack on wave 5 |
 | Level | The climb step a raid plays at, 1 to 5 |
 | Lockout | The 3 s after heat reaches 100 |
 | Mk I, II, III | A weapon's or ability's upgrade level (not the reactors' Mk1 to Mk3, which are parts) |
@@ -542,7 +561,8 @@ Today the game is one raid played over and over. The plan turns it into a campai
 | Raid | One run through a district: five waves and the extraction |
 | Salvage crate | The Elite's crate: one random part or Netsight unlock |
 | Sector condition | A level's rule change for the whole raid |
-| Seed | The number that decides a climb's random draws |
+| Seed | The number that decides a raid's random draws |
+| Sweep | A replay of a taken op: 60% scrap, no crate |
 | Synergy lane | A part's play style: Heat, Timing, City, Swarm or Netsight |
 | Span | The stretch of overpass deck between two pillars |
 | Stagger | The second after a Perfect when an enemy can't act and takes more damage |
@@ -552,9 +572,9 @@ Today the game is one raid played over and over. The plan turns it into a campai
 | Trickle | Enemies that keep coming during the approach and the charge; half scrap |
 | Twist | A level's one-off change to where you drop in or who joins a wave |
 | Uplink | The State's comms node; its terminal is where wave 5 starts and the zone grows |
-| Wave | One group of enemies; waves 2 to 4 start 3 s after the last one clears, wave 5 when the uplink is activated |
+| Wave | One group of enemies; waves 2 to 4 start 3 s after the last one clears, wave 5 when the Uplink is activated |
 | Wear | Durability damage on a part, cut on repair |
-| Zone | The 45 m circle round the uplink that must be held while it charges |
+| Zone | The 55 m circle round the Uplink that must be held while it charges |
 
 ## Links
 

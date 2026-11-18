@@ -952,6 +952,59 @@
       "from": "verifier",
       "added": "2026-11-18",
       "status": "open"
+    },
+    {
+      "id": "q-gdd-d115-accept",
+      "kind": "question",
+      "title": "Fold the built UI into the GDD (GDD-D115)?",
+      "ask": "The UI on main already follows your picks in GDD-D115 (drop splash instead of a briefing, receipt report, one save code, 'Netsight powers', the new Settings rows, WAVE n/4 then the Uplink beats). The row is still Proposed and says the GDD's Interface text changes only after you accept it, so today the GDD's Interface section describes the old UI with a note on top. Accept so the section is rewritten to match the build?",
+      "options": [
+        "Accept",
+        "Change",
+        "Later"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "design/gdd.md"
+      ],
+      "from": "GDD audit thread",
+      "added": "2026-11-18",
+      "status": "open"
+    },
+    {
+      "id": "q-climb-after-first-light",
+      "kind": "question",
+      "title": "What does a solo pilot play after First Light?",
+      "ask": "Since the op flow landed, a solo Drop in after First Light opens only the city map, and ops 2 to 6 read NOT BUILT YET (no stand-ins). So a solo pilot can only Sweep First Light (level 1, 60% scrap, no crate) until Convoy or Strike lands; levels 2 to 5 are reachable only in co-op (a host with no op plays the old climb) or with the dev console. Keep it, or bring the climb back on Drop in until op 2 plays?",
+      "options": [
+        "Keep as built",
+        "Climb on Drop in until op 2 plays",
+        "Retire the climb in co-op too"
+      ],
+      "links": [
+        "design/gdd.md",
+        "unity/Assets/Hardlight/Runtime/OpFlow.cs"
+      ],
+      "from": "GDD audit thread",
+      "added": "2026-11-18",
+      "status": "open"
+    },
+    {
+      "id": "q-down-pilot-climb",
+      "kind": "question",
+      "title": "Downed pilot's scrap on the climb",
+      "ask": "Your rule 'when you die you lose your stuff that isn't banked' is built for ops: a pilot down at a team extract moves on but banks nothing. The old climb (still played in co-op) keeps GDD-D114: a downed pilot banks what they carried. Apply the new rule to the climb too, or leave the climb as it is while ops replace it?",
+      "options": [
+        "Apply to the climb too",
+        "Leave the climb as is"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "design/gdd.md"
+      ],
+      "from": "GDD audit thread",
+      "added": "2026-11-18",
+      "status": "open"
     }
   ]
 }
