@@ -1,0 +1,334 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Hardlight.Gen;
+using Hardlight.Sim;
+using Metr0niks.Core;
+using NUnit.Framework;
+
+namespace Hardlight.Tests
+{
+    // The Strike (GDD-D129, build plan slice 5): plant, fuse, disarm, collapse, quiet bonus, double response, pickup and the final response.
+    // Scripted frames on the Foundry district; one rule per test. Guards are cleared where a test is about the charge and not the alert.
+    public class HardlightStrikeTests
+    {
+        const float Hz = 60f;
+        static readonly PilotInput Use = new PilotInput { Ext = PilotInput.Use };
+
+        static Raid Make(int districtSeed = 4, int players = 1, Action<MissionTune> tune = null, int alert = 2)
+        {
+            var spec = RaidSpec.Uplink(alert).With(s => { s.Kind = RaidKind.Strike; s.Profile = ProfileId.FoundryBelt; s.Rule = RaidRule.FurnaceDraft; if (tune != null) s.Tune = s.Tune.With(tune); });
+            var r = new Raid(spec, 77, players, true, districtSeed);
+            foreach (var m in r.Mechs) m.Armor = m.MaxArmor = 1e6f;
+            r.Step(null);   // the sites are laid out on the first tick
+            return r;
+        }
+
+        static void Run(Raid r, float seconds, Func<int, PilotInput[]> inputs = null)
+        {
+            int n = (int)Math.Round(seconds * Hz);
+            for (int i = 0; i < n && r.State == RaidState.Playing; i++) r.Step(inputs == null ? null : inputs(i));
+        }
+
+        static PilotInput[] Hold(Raid r) { var a = new PilotInput[r.Mechs.Count]; for (int i = 0; i < a.Length; i++) a[i] = Use; return a; }
+
+        // Puts mech k on free floor within reach of the site's leg: the nearest spot (0.1 m steps out from the footprint's edge) that is not solid.
+        static bool Near(Raid r, int site, int leg, int k = 0, float want = 2.6f)
+        {
+            var s = r.Strikes[site]; var m = r.Mechs[k]; var c = r.District.Chunks[s.Chunks[leg]];
+            for (float d = want; d <= 3.9f; d += 0.1f)
+                for (int a = 0; a < 4; a++)
+                {
+                    float x = a == 0 ? c.MaxX + 1 + d : a == 1 ? c.MinX - d : c.CentreX, z = a == 2 ? c.MaxZ + 1 + d : a == 3 ? c.MinZ - d : c.CentreZ;
+                    float y = r.FloorAt(x, z, Move.MechRadius, s.Legs[leg][1] + 4);
+                    if (r.Blocked(x, z, y, Move.MechRadius, Move.MechHeight)) continue;
+                    m.X = x; m.Z = z; m.Y = y; m.Vx = m.Vz = m.Vy = 0; m.Grounded = true;
+                    return true;
+                }
+            return false;
+        }
+
+        static bool Plant(Raid r, int site, int k = 0)
+        {
+            if (!Near(r, site, 0, k)) return false;
+            Run(r, r.Tune.PlantHold + 0.2f, i => Hold(r));
+            return r.Strikes[site].State != StrikeSite.Open;
+        }
+
+        static readonly HlMoveTune Move = new HlMoveTune();
+
+        static int Count(Raid r, HlEv t) { int n = 0; foreach (var e in r.Events) if (e.Type == t) n++; return n; }
+
+        // ---- the sites
+
+        [Test] public void ThreeSites_EachWithAGarrison_AndASupportChunk()
+        {
+            var r = Make();
+            Assert.AreEqual(3, r.Strikes.Count); Assert.AreEqual(3, r.Garrisons.Count);
+            foreach (var s in r.Strikes) { Assert.IsTrue(s.Chunks.All(c => c > 0), "support chunk"); Assert.That(r.Level.Mission.Strike[s.Id].SupportChunk, Is.GreaterThan(0)); }
+            Assert.AreEqual(3, r.Strikes[0].Legs.Count, "the gallery has three legs");
+            int[] n = new int[3]; foreach (var e in r.Enemies) if (e.Site >= 0) n[e.Site]++;
+            Assert.AreEqual(2, n[0], "site 1: half of wave 1, no sniper"); Assert.IsFalse(r.Enemies.Any(e => e.Site == 0 && e.Kind == EnemyKind.Sniper));
+            Assert.AreEqual(2, r.Enemies.Count(e => e.Site == 2 && e.Kind == EnemyKind.Bulwark), "site 3 has the Bulwark pair");
+            Assert.AreEqual(1, r.Enemies.Count(e => e.Site == 2 && e.Kind == EnemyKind.Sniper), "and a roof sniper");
+            Assert.AreEqual(1, Count(r, HlEv.StrikeStart));
+        }
+
+        // ---- plant
+
+        [Test] public void APlant_NeedsTheHold_AndReach()
+        {
+            var r = Make(); r.ClearEnemies();
+            Assert.IsTrue(Near(r, 0, 0), "a free spot within reach of the leg");
+            Run(r, r.Tune.PlantHold - 0.3f, i => Hold(r));
+            Assert.AreEqual(StrikeSite.Open, r.Strikes[0].State, "not yet");
+            Assert.AreEqual(0, Count(r, HlEv.ChargePlanted));
+            Run(r, 0.5f, i => Hold(r));
+            Assert.AreEqual(StrikeSite.Planted, r.Strikes[0].State);
+            Assert.AreEqual(1, Count(r, HlEv.ChargePlanted));
+            Assert.AreEqual(r.Tune.FuseTime, r.Strikes[0].Fuse, 0.6f);
+
+            var r2 = Make(); r2.ClearEnemies(); Near(r2, 0, 0);
+            r2.Mechs[0].X += 6f; r2.Mechs[0].Y = r2.FloorAt(r2.Mechs[0].X, r2.Mechs[0].Z, 2f, 6);   // out of reach
+            Run(r2, 6f, i => Hold(r2));
+            Assert.AreEqual(StrikeSite.Open, r2.Strikes[0].State, "out of PlantR");
+        }
+
+        [Test] public void LettingGo_StartsTheHoldOver()
+        {
+            var r = Make(); r.ClearEnemies(); Near(r, 0, 0);
+            Run(r, 3f, i => Hold(r));
+            Run(r, 0.1f);                                    // a gap
+            Assert.AreEqual(0f, r.PlantShare(0));
+            Run(r, 3f, i => Hold(r));
+            Assert.AreEqual(StrikeSite.Open, r.Strikes[0].State, "3 s + 3 s with a break is not 4 s");
+        }
+
+        // ---- fuse and collapse
+
+        [Test] public void TheFuse_BringsTheSupportDown_AsACollapse()
+        {
+            var r = Make(); r.ClearEnemies();
+            Assert.IsTrue(Plant(r, 1));
+            var c = r.District.Chunks[r.Strikes[1].Chunks[0]];
+            Run(r, r.Tune.FuseTime - 2f);
+            Assert.AreEqual(ChunkState.Standing, c.State, "still up before the fuse ends");
+            Assert.Greater(Count(r, HlEv.FuseTick), 10, "a tick a second");
+            r.Mechs[0].X -= 20f; r.Mechs[0].Y = r.FloorAt(r.Mechs[0].X, r.Mechs[0].Z, 2f, 6);
+            Run(r, 2.5f);
+            Assert.AreEqual(StrikeSite.Blown, r.Strikes[1].State); Assert.AreEqual(1, Count(r, HlEv.ChargeBlown));
+            Assert.AreNotEqual(ChunkState.Standing, c.State, "the support let go");
+            Assert.Greater(Count(r, HlEv.ChunkCreak), 1, "and what rests on the chimney's base creaks with it");
+            Run(r, 12f);
+            Assert.Greater(Count(r, HlEv.ChunkLanded), 0, "it fell and landed");
+        }
+
+        [Test] public void TheGalleryComesDown_OnAllThreeLegs()
+        {
+            var r = Make(); r.ClearEnemies();
+            Assert.IsTrue(Plant(r, 0));
+            r.Mechs[0].X = r.Strikes[0].LegX(0) - 30f; r.Mechs[0].Y = r.FloorAt(r.Mechs[0].X, r.Mechs[0].Z, 2f, 6);
+            Run(r, r.Tune.FuseTime + 1f);
+            foreach (int id in r.Strikes[0].Chunks) Assert.AreNotEqual(ChunkState.Standing, r.District.Chunks[id].State);
+        }
+
+        [Test] public void TheCollapse_HurtsAnEnemyAndAMechInTheFootprint()
+        {
+            var r = Make(tune: t => t.GuardSight = 0.5f); r.ClearEnemies();   // the guard beside the mech does not see it: nothing else drops or disarms
+            float fx = 0, fz = 0, fy = 0; bool found = false; int si = 0;   // a free spot hard against a base (a walker is slim): the enemy stands there
+            for (si = 0; si < 3 && !found; si++)
+            {
+                var c0 = r.District.Chunks[r.Strikes[si].Chunks[0]];
+                for (int a = 0; a < 40 && !found; a++)
+                {
+                    float d = 0.2f + (a / 4) * 0.2f;
+                    fx = a % 4 == 0 ? c0.MaxX + 1 + d : a % 4 == 1 ? c0.MinX - d : c0.CentreX; fz = a % 4 == 2 ? c0.MaxZ + 1 + d : a % 4 == 3 ? c0.MinZ - d : c0.CentreZ;
+                    fy = r.FloorAt(fx, fz, HlTune.WalkerRadius, 4);
+                    found = fy < 1.5f && !r.Blocked(fx, fz, fy, HlTune.WalkerRadius, HlTune.WalkerHeight);
+                }
+            }
+            si--;
+            Assert.IsTrue(found);
+            Assert.IsTrue(Plant(r, si));
+            var s = r.Strikes[si]; var c = r.District.Chunks[s.Chunks[0]];
+            var foe = r.SpawnAt(EnemyKind.Walker, false, fx, fz);
+            foe.Dropping = false; foe.Y = fy; foe.Stag = 1e6f; foe.Cd = 99; foe.Site = s.Id;   // a guard at its post: it neither walks off nor disarms
+            var m = r.Mechs[0]; Assert.IsTrue(Near(r, si, 0, 0, 3.3f));
+            float before = m.Armor;
+            Run(r, r.Tune.FuseTime + 0.5f);
+            Assert.IsFalse(foe.Alive, "crushed: hp " + foe.Hp + " at " + foe.X + "," + foe.Y + "," + foe.Z + " chunk " + c.MinX + "-" + c.MaxX + " " + c.MinZ + "-" + c.MaxZ + " state " + r.Strikes[si].State);
+            Assert.GreaterOrEqual(before - m.Armor, r.Tune.ChargeMechDmg - 0.01f, "a mech in the collapse takes ChargeMechDmg");
+        }
+
+        // ---- disarm
+
+        [Test] public void AnEnemyOnTheCharge_DisarmsIt_InDisarmHold()
+        {
+            var r = Make(); r.ClearEnemies();
+            Assert.IsTrue(Plant(r, 1));
+            var s = r.Strikes[1];
+            var foe = r.SpawnAt(EnemyKind.Walker, false, r.Mechs[0].X, r.Mechs[0].Z);   // where the planter stood: free floor within reach
+            foe.Stag = 1e6f; foe.Cd = 99; foe.Dropping = false; foe.Y = r.Mechs[0].Y;
+            r.Mechs[0].X -= 30f; r.Mechs[0].Y = r.FloorAt(r.Mechs[0].X, r.Mechs[0].Z, 2f, 6);
+            Run(r, r.Tune.DisarmHold - 0.5f);
+            Assert.AreEqual(StrikeSite.Planted, s.State, "not yet");
+            Run(r, 1f);
+            Assert.AreEqual(StrikeSite.Open, s.State); Assert.AreEqual(1, Count(r, HlEv.ChargeDisarmed)); Assert.AreEqual(1, Count(r, HlEv.DisarmStart));
+            Assert.AreEqual(0, Count(r, HlEv.ChargeBlown));
+        }
+
+        [Test] public void AGuardAtItsPost_DoesNotDisarm()
+        {
+            var r = Make(); r.ClearEnemies();
+            Assert.IsTrue(Plant(r, 1));
+            var s = r.Strikes[1];
+            r.AddGuard(s.G, EnemyKind.Walker, false, s.LegX(0) + 1.5f, r.FloorAt(s.LegX(0) + 1.5f, s.LegZ(0), 2f, 6), s.LegZ(0)).Cd = 99;
+            r.Mechs[0].X -= 30f; r.Mechs[0].Y = r.FloorAt(r.Mechs[0].X, r.Mechs[0].Z, 2f, 6);
+            Run(r, 6f);
+            Assert.AreEqual(StrikeSite.Planted, s.State);
+        }
+
+        // ---- pay
+
+        [Test] public void TheQuietBonus_PaysOncePerSite_AndNotAfterAnAlert()
+        {
+            var r = Make(); r.ClearEnemies();
+            int s0 = r.Mechs[0].Scrap;
+            Assert.IsTrue(Plant(r, 0));
+            Assert.AreEqual(s0 + r.Rules.QuietPay, r.Mechs[0].Scrap, "planted with no alert");
+            Assert.AreEqual(1, Count(r, HlEv.QuietBonus));
+            // disarm by hand and plant again: no second bonus
+            r.Strikes[0].State = StrikeSite.Open;
+            Assert.IsTrue(Plant(r, 0));
+            Assert.AreEqual(1, Count(r, HlEv.QuietBonus), "once a site");
+
+            var q = Make(); q.ClearEnemies();
+            q.Strikes[1].G.Alerts = 1;   // an alert was raised at site 2 (it has calmed since)
+            int b = q.Mechs[0].Scrap;
+            Assert.IsTrue(Plant(q, 1));
+            Assert.AreEqual(b, q.Mechs[0].Scrap); Assert.AreEqual(0, Count(q, HlEv.QuietBonus));
+        }
+
+        [Test] public void TheBlast_PaysChargePay_ToEachLivingMech()
+        {
+            var r = Make(players: 2); r.ClearEnemies();
+            Assert.IsTrue(Plant(r, 1));
+            r.Mechs[1].X = r.Mechs[0].X - 40f; r.Mechs[1].Y = r.FloorAt(r.Mechs[1].X, r.Mechs[1].Z, 2f, 6);
+            int a = r.Mechs[0].Scrap, b = r.Mechs[1].Scrap;
+            r.Mechs[0].X -= 30f; r.Mechs[0].Y = r.FloorAt(r.Mechs[0].X, r.Mechs[0].Z, 2f, 6);
+            Run(r, r.Tune.FuseTime + 0.5f);
+            Assert.AreEqual(a + r.Rules.ChargePay, r.Mechs[0].Scrap); Assert.AreEqual(b + r.Rules.ChargePay, r.Mechs[1].Scrap);
+        }
+
+        // ---- double response
+
+        [Test] public void ASecondAlert_DoublesTheSitesResponse()
+        {
+            var r = Make(); r.ClearEnemies();
+            var g = r.Strikes[0].G;
+            g.Alerts = 1; Run(r, 0.1f);
+            Assert.AreEqual(1f, g.Mul);
+            g.Alerts = 2; Run(r, 0.1f);
+            Assert.AreEqual(2f, g.Mul); Assert.AreEqual(1f, r.Strikes[1].G.Mul, "only that site");
+        }
+
+        // ---- the pickup
+
+        // Plants and blows every site quickly (a 1 s fuse) from a spot near each leg, then returns the raid at the last blast.
+        static Raid AllBlown(int districtSeed, int[] order, int players = 1)
+        {
+            var r = Make(districtSeed, players, t => t.FuseTime = 1f); r.ClearEnemies();
+            foreach (int i in order)
+            {
+                Assert.IsTrue(Plant(r, i), "plant site " + i + " on seed " + districtSeed);
+                var m = r.Mechs[0]; m.X += 25f; m.Y = r.FloorAt(m.X, m.Z, 2f, 6);   // out of the footprint
+                Run(r, 1.5f);
+                Assert.AreEqual(StrikeSite.Blown, r.Strikes[i].State);
+            }
+            return r;
+        }
+
+        [Test] public void TheLastBlast_LightsThePickup_AndDropsOneFinalResponse()
+        {
+            var r = Make(4, 1, t => t.FuseTime = 1f); r.ClearEnemies();
+            Assert.IsFalse(r.PickupOn);
+            foreach (int i in new[] { 2, 0, 1 })
+            {
+                Assert.IsTrue(Plant(r, i)); var m = r.Mechs[0]; m.X += 25f; m.Y = r.FloorAt(m.X, m.Z, 2f, 6);
+                Run(r, 1.5f);
+                Assert.AreEqual(i == 1, r.PickupOn, "lit only after the last blast");
+            }
+            var M = r.Level.Mission;
+            Assert.AreEqual(M.Pickup[0] + 0.5f, r.PickupX); Assert.AreEqual(1, Count(r, HlEv.PickupLit));
+            Assert.AreEqual(1, Count(r, HlEv.FinalResponse), "once");
+            WaveTable.Counts(r.Rules, 3, r.LevelNo, null, out int d, out int w, out int e); WaveTable.Roster(r.Rules, 3, r.LevelNo, out int sn, out int ti, out int bw);
+            var fin = r.Events.First(x => x.Type == HlEv.FinalResponse);
+            Assert.AreEqual(d + w + e + sn + ti + bw, fin.A, "wave 3's size");
+            Assert.Greater(r.Enemies.Count(x => x.Alive), 0);
+            foreach (var s in r.Strikes) Assert.Greater(Math.Sqrt((r.PickupX - s.G.X) * (r.PickupX - s.G.X) + (r.PickupZ - s.G.Z) * (r.PickupZ - s.G.Z)), 60.0, "the pickup is far from every site");
+            Run(r, 30f);
+            Assert.AreEqual(1, Count(r, HlEv.FinalResponse), "never again");
+        }
+
+        [Test] public void HoldingAtThePickup_Extracts_AfterPickupHold()
+        {
+            var r = AllBlown(4, new[] { 0, 1, 2 }); r.ClearEnemies();
+            var m = r.Mechs[0]; m.X = r.PickupX - 2f; m.Z = r.PickupZ; m.Y = r.FloorAt(m.X, m.Z, 2f, 8);
+            Run(r, r.Tune.PickupHold - 0.4f, i => Hold(r));
+            Assert.AreEqual(RaidState.Playing, r.State);
+            Run(r, 0.6f, i => Hold(r));
+            Assert.AreEqual(RaidState.Extracted, r.State);
+            Assert.AreEqual(1, Count(r, HlEv.Extracted));
+        }
+
+        [Test] public void NoPickup_BeforeTheLastBlast()
+        {
+            var r = Make(); r.ClearEnemies();
+            var m = r.Mechs[0]; m.X = r.Level.Mission.Pickup[0]; m.Z = r.Level.Mission.Pickup[2]; m.Y = r.FloorAt(m.X, m.Z, 2f, 8);
+            Run(r, 5f, i => Hold(r));
+            Assert.AreEqual(RaidState.Playing, r.State);
+        }
+
+        // ---- any order, any seed
+
+        static readonly int[][] Orders = { new[] { 0, 1, 2 }, new[] { 0, 2, 1 }, new[] { 1, 0, 2 }, new[] { 1, 2, 0 }, new[] { 2, 0, 1 }, new[] { 2, 1, 0 } };
+
+        static void CompleteStrike(int seed)
+        {
+            var r = AllBlown(seed, Orders[seed % Orders.Length]); r.ClearEnemies();
+            Assert.IsTrue(r.PickupOn, "seed " + seed);
+            var m = r.Mechs[0]; m.X = r.PickupX - 2f; m.Z = r.PickupZ; m.Y = r.FloorAt(m.X, m.Z, 2f, 8);
+            Run(r, r.Tune.PickupHold + 0.5f, i => Hold(r));
+            Assert.AreEqual(RaidState.Extracted, r.State, "seed " + seed);
+        }
+
+        [TestCase(1), TestCase(2), TestCase(3)] public void AScriptedStrike_Completes_InAnyOrder(int seed) => CompleteStrike(seed);
+
+        [Test, Explicit("the 20-seed sweep: about 30 s a seed"), Category("StrikeSweep")]
+        public void Sweep_Seeds1To20() { for (int s = 1; s <= 20; s++) CompleteStrike(s); }
+
+        // ---- co-op: the same inputs give the same hash on two machines, and the Strike state is in it
+
+        [Test] public void CoopStrike_ReplaysToTheSameHash()
+        {
+            ulong Play()
+            {
+                var r = Make(4, 2, t => t.FuseTime = 2f); r.ClearEnemies();
+                Near(r, 1, 0, 0); Near(r, 1, 0, 1, 3.8f);
+                Run(r, 6f, i => Hold(r));
+                Run(r, 4f);
+                return r.StateHash();
+            }
+            Assert.AreEqual(Play(), Play());
+            var a = Make(4, 2, t => t.FuseTime = 2f); a.ClearEnemies(); var h0 = a.StateHash();
+            Near(a, 1, 0, 0); Run(a, 6f, i => Hold(a));
+            Assert.AreNotEqual(h0, a.StateHash());
+        }
+
+        [Test] public void AnUplinkRaid_HashesNoStrikeState()
+        {
+            var r = new Raid(RaidSpec.Uplink(1), 77, 1, true);
+            Assert.AreEqual(0, r.Strikes.Count);
+        }
+    }
+}

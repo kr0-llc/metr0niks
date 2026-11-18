@@ -85,9 +85,30 @@ namespace Hardlight.Sim
                 if (c.State == ChunkState.Creaking) { c.State = ChunkState.Standing; c.Links.Add(GroundId); Chunks[GroundId].Links.Add(c.Id); Anchored++; }
             Events.Clear();
             Settle();
+            FillSupportChunks();
         }
 
         public int Anchored;
+
+        // Foundry Strike sites (slice 5): the chunk that holds each site's support up (Site.SupportChunk; -1 for a site whose column is empty).
+        // The first block over the ground at the support's column; the Strike's charge brings it (and what rests on it) down.
+        void FillSupportChunks()
+        {
+            var m = Level.Mission;
+            if (m == null || m.Strike == null) return;
+            for (int i = 0; i < m.Strike.Length; i++) m.Strike[i].SupportChunk = SupportChunkAt(m.Strike[i].Support[0], m.Strike[i].Support[2]);
+        }
+
+        /// <summary>The standing chunk over the ground in the column (x, z), or -1: what a charge planted there collapses.</summary>
+        public int SupportChunkAt(int x, int z)
+        {
+            for (int y = 1; y < Grid.H; y++)
+            {
+                var c = ChunkAtCell(x, y, z);
+                if (c != null && c.Kind != ChunkKind.Ground) return c.Id;
+            }
+            return -1;
+        }
 
         // ---- building the chunks
 
@@ -449,6 +470,16 @@ namespace Hardlight.Sim
             if (Math.Abs(d) < 1e-6f) return;
             float t0 = (h - o) / d, t1 = (h + 1 - o) / d;
             tmin = Math.Max(tmin, Math.Min(t0, t1));
+        }
+
+        /// <summary>The Strike's charge (slice 5): the chunk lets go at once as the usual creak and fall, taking whatever rests on it with it (a collapse, not a break: it lands, crushes and leaves rubble). By is the planter, who is credited. False when c is not a standing block, pillar or cap.</summary>
+        public bool Collapse(Chunk c, int by)
+        {
+            if (c == null || c.State != ChunkState.Standing || c.Kind == ChunkKind.Ground || c.Kind == ChunkKind.Rubble) return false;
+            c.State = ChunkState.Creaking; c.Timer = HlTune.CreakTime; c.LastBy = by;
+            Emit(HlEv.ChunkCreak, c);
+            settleBy = by; Settle(); settleBy = -1;
+            return true;
         }
 
         // GDD-D134: the Juggernaut's road smash breaks a standing span loose. It creaks as a span whose end went (SpanCreakTime), then falls as one

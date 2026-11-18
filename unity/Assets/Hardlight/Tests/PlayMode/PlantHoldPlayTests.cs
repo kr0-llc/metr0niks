@@ -1,0 +1,67 @@
+using System.Collections;
+using Hardlight.Gen;
+using Hardlight.Runtime;
+using Hardlight.Sim;
+using NUnit.Framework;
+using UnityEngine.InputSystem;
+using UnityEngine.TestTools;
+
+namespace Hardlight.Tests
+{
+    // The Strike's plant hold and the pickup hold through the real keyboard (GDD-D129): E is the Uplink's hold key, read by HlInput as PilotInput.Use,
+    // and the Strike reads the same bit (no new input). The raid is built in the test (the scene's op flow plays a Strike as an Uplink raid until
+    // slice 6a wires RaidSpec), so this drives HlInput.Read against a Foundry Strike raid directly. Cannot run in the cloud thread: the verifier runs it in the Editor.
+    public class PlantHoldPlayTests : InputTestFixture
+    {
+        Keyboard kb;
+
+        public override void Setup()
+        {
+            base.Setup();
+            InputSystem.AddDevice<UnityEngine.InputSystem.Mouse>();
+            kb = InputSystem.AddDevice<Keyboard>();
+        }
+
+        static Raid MakeStrike()
+        {
+            var spec = RaidSpec.Uplink(2).With(s => { s.Kind = RaidKind.Strike; s.Profile = ProfileId.FoundryBelt; s.Rule = RaidRule.FurnaceDraft; });
+            var r = new Raid(spec, 77, 1, true, 4);
+            r.Mechs[0].Armor = r.Mechs[0].MaxArmor = 1e6f;
+            r.Step(null); r.ClearEnemies();
+            return r;
+        }
+
+        // Steps the raid n ticks with the keyboard read through HlInput each tick.
+        static void Tick(Raid r, HlInput input, int n) { for (int i = 0; i < n; i++) r.Step(new[] { input.Read(r, 0) }); }
+
+        [Test]
+        public void HoldingE_NearASupport_PlantsAfterPlantHold_AndLettingGoStartsOver()
+        {
+            var r = MakeStrike(); var input = new HlInput();
+            var s = r.Strikes[1]; var c = r.District.Chunks[s.Chunks[0]];
+            var m = r.Mechs[0];
+            m.X = c.MaxX + 1 + 2.6f; m.Z = c.CentreZ; m.Y = r.FloorAt(m.X, m.Z, 2f, 6);
+            Press(kb.eKey);
+            Tick(r, input, 120);
+            Assert.AreEqual(StrikeSite.Open, s.State, "two seconds is not the hold");
+            Assert.Greater(r.PlantShare(0), 0.3f, "the ring is filling");
+            Release(kb.eKey);
+            Tick(r, input, 2);
+            Assert.AreEqual(0f, r.PlantShare(0), "letting go starts the hold over");
+            Press(kb.eKey);
+            Tick(r, input, (int)((r.Tune.PlantHold + 0.3f) * 60));
+            Release(kb.eKey);
+            Assert.AreEqual(StrikeSite.Planted, s.State, "PlantHold seconds of E planted it");
+        }
+
+        [Test]
+        public void HoldingE_AwayFromEverySupport_PlantsNothing()
+        {
+            var r = MakeStrike(); var input = new HlInput();
+            Press(kb.eKey);
+            Tick(r, input, 6 * 60);
+            Release(kb.eKey);
+            foreach (var s in r.Strikes) Assert.AreEqual(StrikeSite.Open, s.State);
+        }
+    }
+}

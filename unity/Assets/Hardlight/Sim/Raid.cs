@@ -965,6 +965,7 @@ namespace Hardlight.Sim
             HashPods(ref h);
             HashExtract(ref h);
             HashGarrisons(ref h);
+            HashStrike(ref h);
             h.U((ulong)Queue.Count); foreach (var k in Queue) h.U(k);
             foreach (var p in Mechs)
             {
