@@ -201,7 +201,7 @@ namespace Hardlight.Runtime.Ui
                 startLock = body.rectTransform; startLock.gameObject.SetActive(false);
             }
             codeButton = HlUi.Button(card, PlayerWords.SaveCodeCaps, new Vector2(0, -468), new Vector2(400, 44), HlUi.Paper, () => { if (game != null) { game.CopyResumeCode(); Msg.text = "Save code copied."; } }, 18, false);
-            LeaveButton = HlUi.Button(card, "LEAVE OP", new Vector2(0, -400), new Vector2(400, 50), HlUi.Dark, () => PressLeave(), 18, false);
+            LeaveButton = HlUi.Button(card, "LEAVE OP", new Vector2(0, -400), new Vector2(440, 50), HlUi.Dark, () => PressLeave(), 18, false);
         }
 
         void PressStartIgnoreResult() { PressStart(); }
@@ -321,7 +321,7 @@ namespace Hardlight.Runtime.Ui
             BankText.text = game != null && game.Campaign != null ? $"BANK {game.Campaign.Save.Bank}" : "BANK 0";
             Title.text = OpFlow.OpName(Selected).ToUpperInvariant();
             bool current = p != null && p.InOp && p.Op == Selected;
-            Sub.text = $"OP {Selected} · {OpFlow.Name(op.District).ToUpperInvariant()} · ALERT {op.Alert}\n{NodeWord(p, Selected)}{(current ? $" · IN PROGRESS, STEP {p.Step + 1} OF {op.Route.Length}" : "")}  ·  {Tags[Selected]}";
+            Sub.text = SubLine(p, Selected);
             for (int i = 0; i < chips.Count; i++)
             {
                 bool on = i < op.Route.Length;
@@ -344,11 +344,24 @@ namespace Hardlight.Runtime.Ui
             startText.fontSize = soon ? 30 : 40; startText.color = soon || !StartEnabled ? LockGlyph : Color.white;
             startLock.gameObject.SetActive(soon);
             LeaveButton.gameObject.SetActive(p != null && p.InOp);
-            if (p != null && p.InOp) HlUi.SetText(LeaveButton, $"LEAVE OP {p.Op} (restarts at step 1)");
+            if (p != null && p.InOp) HlUi.SetText(LeaveButton, LeaveLabel(p.Op));
             HlUi.SetText(TiltButton, Tilted ? "TOP-DOWN (T)" : "TILT (T)");
             { var code = game != null ? game.ResumeCode() : null; codeButton.gameObject.SetActive(code != null); if (code != null) HlUi.SetText(codeButton, "COPY " + PlayerWords.SaveCodeCaps + " · " + HlGame.ShortCode(code)); }
             zoomText.text = $"x{Zoom:0.0}";
         }
+
+        /// The card's two-line sub head (review 2026-11-18: the in-progress coming-soon card wrapped to three): the op, district and alert, then
+        /// its state with the step in progress, or its state and tag.
+        public static string SubLine(OpProgress p, int id)
+        {
+            var op = Ops.Get(id);
+            bool current = p != null && p.InOp && p.Op == id;
+            string second = current ? $"{(NodeSoon(p, id) || Viewless(id) ? "COMING SOON" : "IN PROGRESS")} · STEP {p.Step + 1} OF {op.Route.Length}" : $"{NodeWord(p, id)}  ·  {Tags[id]}";
+            return $"OP {id} · {OpFlow.Name(op.District).ToUpperInvariant()} · ALERT {op.Alert}\n{second}";
+        }
+
+        /// The Leave button: what leaving keeps (Campaign.LeaveOp: banked scrap, unlocks and paid steps stay; the op restarts at step 1).
+        public static string LeaveLabel(int op) => $"LEAVE OP {op} · keeps scrap, unlocks, paid steps";
 
         /// The small print under the card's story: Sweep pay, what is not built yet, or the op to leave first.
         public static string NoteFor(Campaign c, int id)
@@ -360,7 +373,7 @@ namespace Hardlight.Runtime.Ui
             bool current = p != null && p.InOp && p.Op == id;
             var notBuilt = current ? null : OpFlow.NotBuiltLine(id);
             if (notBuilt != null) { parts.Add(char.ToUpperInvariant(notBuilt[0]) + notBuilt.Substring(1) + "."); parts.Add(OpFlow.NextOpsLine); }
-            else if (Viewless(id)) parts.Add(OpFlow.ComingSoonLine(id) + (current ? ". Leave the op, or wait for the next build." : "."));
+            else if (Viewless(id)) parts.Add(OpFlow.ComingSoonLine(id) + (current ? ".\nLeave it (it restarts at step 1) or wait for the next build." : "."));
             return string.Join("\n", parts);
         }
 

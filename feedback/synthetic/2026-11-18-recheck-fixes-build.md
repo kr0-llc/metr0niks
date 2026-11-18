@@ -35,3 +35,13 @@ Recompile: 0 errors. EditMode in the open Editor:
 - Flip `OpFlow.DefaultViews` for Convoy and Strike when slice V-c lands (one line; the city map tests' `ReleaseGate_*` then need their expectations moved).
 
 Sim events for the juicer: none new (view-only pass).
+
+## Review follow-up (pass-with-fixes, `2026-11-18-recheck-fixes-review.md`)
+
+1. Boss bar fade: the beat cue keeps full alpha and the name never goes under 0.5 (`BossBarPlace.NameFloor`). Each has its own CanvasGroup that ignores the bar's group. Track and pips still fade to 35%.
+2. `OpFlow.SoloDrop` checks the whole op for views before the rest-stop return, so resuming op 2 at a Safehouse goes straight to the map note. Turning on views for Convoy alone no longer plays op 2; the whole route must have views.
+3. Tests: `ReleaseGate_AnOp2ResumeAtItsRestStop_GoesToTheMapNote_NotTheSafehouse`, `ReleaseGate_PickOp_RefusesAnOp2InProgress_AndChangesNothing`, `TheInProgressComingSoonCard_HasATwoLineSubHead_AndLeaveSaysWhatIsKept`.
+4. City map card: `SubLine` gives two lines (for op 2 in progress: "COMING SOON · STEP 1 OF 5"). The Leave button reads "LEAVE OP n · keeps scrap, unlocks, paid steps" (`Campaign.LeaveOp`). The note says the op restarts at step 1.
+5. DevConsole in release builds: the `Hardlight.Dev` asmdef has `defineConstraints: UNITY_EDITOR || DEVELOPMENT_BUILD`, so it is compiled out of non-development players. `HardlightBuild.cs` only adds `BuildOptions.Development` with `-hlDevBuild`, and no Runtime asmdef references `Hardlight.Dev`. `OpFlow.DevViewsBypass` is set only by `Dev/DevConsole.cs`, so it stays false in a release build and also resets at every Play (SubsystemRegistration).
+
+Counts after the follow-up: HardlightCityMapViewTests 40/40, HardlightOpFlowTests 41/41, HardlightHudLayoutTests 32/32, HardlightUiBuildTests 77/77, HardlightShipCheckTests 23/24 (1 inconclusive, the 1280x720 batch canvas).

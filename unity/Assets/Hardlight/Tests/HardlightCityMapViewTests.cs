@@ -79,6 +79,35 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void ReleaseGate_AnOp2ResumeAtItsRestStop_GoesToTheMapNote_NotTheSafehouse()
+        {
+            var c = AtFoundrySafehouse();                 // op 2 played its Convoy with the views on, then stood at the Safehouse
+            OpFlow.ResetViewsBuilt();                     // the shipped build: no Convoy or Strike views
+            Assert.IsTrue(c.AtRestStop);
+            Assert.AreEqual(OpFlow.Drop.CityMap, OpFlow.SoloDrop(c, 77, out var s), "straight to the map note"); Assert.IsFalse(s.IsOp);
+            Open(c); Assert.AreEqual(2, map.Selected); Assert.IsFalse(map.StartEnabled);
+            StringAssert.Contains("Coming soon", map.Note.text);
+        }
+
+        [Test]
+        public void ReleaseGate_PickOp_RefusesAnOp2InProgress_AndChangesNothing()
+        {
+            var c = WithDone(1); Assert.IsNull(c.StartOp(2, 7)); Open(c);
+            int step = c.Progress.Step;
+            StringAssert.StartsWith("Coming soon", g.PickOp(2));
+            Assert.IsTrue(c.Progress.InOp); Assert.AreEqual(2, c.Progress.Op); Assert.AreEqual(step, c.Progress.Step); Assert.IsFalse(c.Save.InRaid, "no raid began");
+        }
+
+        [Test]
+        public void TheInProgressComingSoonCard_HasATwoLineSubHead_AndLeaveSaysWhatIsKept()
+        {
+            var c = WithDone(1); Assert.IsNull(c.StartOp(2, 7)); Open(c);
+            Assert.AreEqual(2, map.Sub.text.Split('\n').Length); StringAssert.Contains("COMING SOON · STEP 1 OF 5", map.Sub.text);
+            var leave = map.LeaveButton.GetComponentInChildren<Text>().text;
+            foreach (var w in new[] { "scrap", "unlocks", "paid steps" }) StringAssert.Contains(w, leave);
+        }
+
+        [Test]
         public void AnUnbuiltOpsNode_SaysComingSoon_NotOpen()
         {
             Open(WithDone(1));

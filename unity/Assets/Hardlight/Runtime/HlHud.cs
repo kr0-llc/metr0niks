@@ -462,7 +462,10 @@ namespace Hardlight.Runtime
         // is open, so the player sees when hits count double.
         // Ship check QA-1, round 2: the bar takes a free band (Ui.BossBarPlace.Choose) clear of the boss's head-to-core column and of the
         // HUD pieces that are up (BusyFor), and WEAK POINT sits beside the core.
-        float bossY = -1f; CanvasGroup bossFade;
+        float bossY = -1f; CanvasGroup bossFade, bossBeatGroup, bossNameGroup;
+        /// The beat cue's and the boss name's alpha (tests): the beat stays 1, the name never under BossBarPlace.NameFloor.
+        public float BossBeatAlpha => bossBeatGroup != null ? bossBeatGroup.alpha : 1f;
+        public float BossNameAlpha => bossNameGroup != null ? bossNameGroup.alpha : 1f;
         /// The boss bar's alpha (1, or BossBarPlace.FadedAlpha while the boss stands under it).
         public float BossBarAlpha => bossFade != null ? bossFade.alpha : 1f;
         readonly List<Rect> busy = new List<Rect>(12);
@@ -534,8 +537,16 @@ namespace Hardlight.Runtime
                 bossRoot.anchoredPosition = new Vector2(0f, y);
             }
             var bar = Ui.BossBarPlace.BarAt(bossY, canvas);
-            if (bossFade == null) bossFade = bossRoot.gameObject.AddComponent<CanvasGroup>();
+            if (bossFade == null)
+            {
+                bossFade = bossRoot.gameObject.AddComponent<CanvasGroup>();
+                // review 2026-11-18: the beat cue never fades (it is the tell to act on); the name keeps a 0.5 floor; track and pips fade
+                bossBeatGroup = bossBeat.gameObject.AddComponent<CanvasGroup>(); bossBeatGroup.ignoreParentGroups = true;
+                bossNameGroup = bossLabelText.gameObject.AddComponent<CanvasGroup>(); bossNameGroup.ignoreParentGroups = true;
+            }
             bossFade.alpha = Mathf.MoveTowards(bossFade.alpha, Ui.BossBarPlace.AlphaFor(bar, col), Time.unscaledDeltaTime * 4f);
+            bossBeatGroup.alpha = 1f;
+            bossNameGroup.alpha = Mathf.Max(Ui.BossBarPlace.NameFloor, bossFade.alpha);
             bool onCanvas = col.width > 0f && coreAt.x > 0f && coreAt.x < canvas.x && coreAt.y > 0f && coreAt.y < canvas.y;
             bossWeak.rectTransform.anchoredPosition = onCanvas ? Ui.BossBarPlace.WeakAt(coreAt, corePx, bar, canvas) : Ui.BossBarPlace.WeakBesideBar(bar, canvas);
         }

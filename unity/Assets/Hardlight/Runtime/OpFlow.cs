@@ -179,6 +179,7 @@ namespace Hardlight.Runtime
                 if (p.IsDone(Ops.FirstLight)) return Drop.CityMap;
                 if (c.StartOp(Ops.FirstLight, seed) != null) return Drop.CityMap;
             }
+            if (c.CurrentOp != null && Ops.Startable(c.CurrentOp.Id) && !Playable(c.CurrentOp.Id)) return Drop.CityMap;   // review 2026-11-18: a viewless op (op 2) goes to the map note, even from its rest stop
             if (c.AtRestStop) return Drop.RestStop;
             stamp = Current(c);
             if (stamp.IsOp && (!Ops.KindBuilt(stamp.Kind) || !ViewsBuilt(stamp.Kind))) { stamp = OpStamp.None; return Drop.CityMap; }   // an op resumed on a kind not built (or with no views yet, e.g. a resume code into op 2): the map, where it can be left

@@ -106,6 +106,7 @@ namespace Hardlight.Runtime.Ui
             return top;
         }
 
+        public const float NameFloor = 0.5f;     // the boss's name never fades under this (review 2026-11-18); the beat cue never fades
         public const float FadedAlpha = 0.35f;   // the bar over the boss: the core and the head read through it
         /// The bar's alpha: faded while the boss's head-to-core column is under it, else full.
         public static float AlphaFor(Rect bar, Rect column) => column.width > 0f && column.height > 0f && Overlap(bar, column) > 0f ? FadedAlpha : 1f;

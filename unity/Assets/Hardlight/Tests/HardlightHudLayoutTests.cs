@@ -547,6 +547,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(BossBarPlace.FadedAlpha, BossBarPlace.AlphaFor(bar, Rect.MinMaxRect(900f, 600f, 1100f, 1200f)), "the boss under it: faded");
             Assert.AreEqual(1f, BossBarPlace.AlphaFor(bar, Rect.MinMaxRect(900f, 100f, 1100f, 400f)), "the boss below it: full");
             Assert.AreEqual(1f, BossBarPlace.AlphaFor(bar, new Rect()), "no boss on screen: full");
+            Assert.GreaterOrEqual(BossBarPlace.NameFloor, 0.5f, "the name never fades past half");
         }
 
         [Test]

@@ -32,6 +32,8 @@ namespace Hardlight.Tests
             var c = Fresh(); c.Progress.Take(1); Assert.IsNull(c.StartOp(2, 7));
             Assert.AreEqual(OpFlow.Drop.CityMap, OpFlow.SoloDrop(c, 77, out var s)); Assert.IsFalse(s.IsOp);
             OpFlow.SetViewsBuilt(StepKind.Convoy, true);
+            Assert.AreEqual(OpFlow.Drop.CityMap, OpFlow.SoloDrop(c, 77, out s), "the whole op is gated: its Strike still has no views");
+            OpFlow.SetViewsBuilt(StepKind.Strike, true);
             Assert.AreEqual(OpFlow.Drop.Raid, OpFlow.SoloDrop(c, 77, out s)); Assert.AreEqual(StepKind.Convoy, s.Kind);
         }
 
