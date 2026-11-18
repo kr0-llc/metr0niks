@@ -119,7 +119,7 @@ namespace Hardlight.Tests
                 Assert.AreEqual(0, r.Queue.Count, "the list is spent");
                 Assert.AreEqual(ExtractPhase.Boss, r.Phase);
                 Assert.AreEqual(-1, r.TrickleFrom);
-                Assert.IsFalse(r.Enemies.Exists(e => e.Alive && e.Trickle));
+                Assert.IsFalse(r.Enemies.Exists(e => e.Alive && e.Trickle && !e.Crack));   // GDD-D137: a Crackdown patrol is not the charge trickle
             }
             finally { HlTune.TrickleDuringCharge = was; }
         }

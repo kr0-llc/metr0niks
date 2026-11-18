@@ -190,5 +190,20 @@ namespace Hardlight.Sim
         /// <summary>GDD-D120 and exploit note EX-1: true (the default) the charge trickle starts once wave 5's list is spent, alongside the boss, inside the same cap;
         /// false it waits for the boss's death (GDD-D112 as accepted). A switch for kr0's A/B; tests flip it and restore it.</summary>
         public static bool TrickleDuringCharge = true;
+
+        // ---- Crackdown (GDD-D137, kr0 2026-11-18; RaidCrackdown): the State's pressure, always on, never cleared. Integer points.
+        /// <summary>The switch: true in the game. Characterization pins recorded before Crackdown turn it off for their run and restore it.</summary>
+        public static bool CrackdownOn = true;
+        public const int CrackPerSecond = 1;        // raid time: points a second
+        public const int CrackLateMul = 2;          // ... x2 once wave 4 is clear (the Uplink lit and on): the pressure to leave
+        public const int CrackKillDrone = 1, CrackKillWalker = 3, CrackKillHeavy = 4, CrackKillElite = 6;   // noise per kill (drone and tick drone; walker; sniper and Bulwark; Elite). The boss: none
+        public const int CrackChunk = 1, CrackSpan = 15, CrackAlert = 10, CrackBoard = 2;   // a broken chunk, a dropped span, a guarded site alerted, a torn propaganda board (GDD-D135)
+        public const int CrackMax = 1000;           // the meter stops here
+        public static readonly int[] CrackTiers = { 150, 300, 450, 600, 750 };   // the meter's points at tiers 1 to 5 (time alone: 2:30, 5:00, ...)
+        public static readonly float[] CrackEvery = { 0f, 40f, 30f, 24f, 18f, 12f };   // seconds between patrols, by tier (0: none)
+        public static readonly int[] CrackGroup = { 0, 1, 2, 2, 3, 3 };          // units a patrol, by tier
+        public static readonly int[] CrackCap = { 0, 2, 3, 4, 5, 6 };            // patrol units alive at most, by tier
+        public const int CrackWalkerTier = 2, CrackEliteTier = 4;               // a patrol leads with a walker from tier 2, with an Elite (one alive at a time) from tier 4
+        public const float CrackLeash = 160f;       // a patrol unit this far from every living mech lifts off (no scrap)
     }
 }

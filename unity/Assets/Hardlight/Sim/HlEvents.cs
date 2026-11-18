@@ -207,12 +207,15 @@ namespace Hardlight.Sim
         PickupLit,       // X..Z the pickup point (after the last blast)
         FinalResponse,   // A drones dropped
         PickupHold,      // A mech, V share 0 to 1
+        // ---- Dao pays for propaganda (GDD-D135); appended at the end, never renumber
+        PropagandaDown,  // GDD-D135: A target index (Raid.Propaganda[A].Place is its Billboards.Place index), B pilot credited (-1 nobody); X..Z the board's centre; V scrap Dao paid (0 past the cap)
         // ---- the Juggernaut's dread kit (kr0 2026-11-18: "much more terrifying"); appended at the end, never renumber
         BossLeap,        // A boss: it leaves the ground; X..Z the take-off; X2..Z2 the landing point (the BossTell B 5 ring); V seconds in the air (HlRoster.LeapAir)
         BossLeapLand,    // A boss, B mechs hit; X..Z the landing; V the blow radius (HlRoster.LeapR). A Shockwave (B 0) and a BossWeak (B 4) follow the same tick
         Wreck,           // A boss, B the fire's index; X..Z its centre on the rubble; V its radius; X2 seconds it burns; Y2 seconds before it hurts (the tell)
-        // ---- Dao pays for propaganda (GDD-D135); appended at the end, never renumber
-        PropagandaDown,  // GDD-D135: A target index (Raid.Propaganda[A].Place is its Billboards.Place index), B pilot credited (-1 nobody); X..Z the board's centre; V scrap Dao paid (0 past the cap)
+        // ---- Crackdown (GDD-D137, RaidCrackdown); appended at the end, never renumber
+        CrackdownTier,   // A the new tier (1 to 5), B the meter's points
+        CrackdownDrop,   // A the patrol unit's enemy id, B the tier; X..Z where it lands (EnemySpawn fires too)
     }
 
     public struct HlEvent

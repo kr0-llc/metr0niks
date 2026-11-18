@@ -25,7 +25,7 @@ namespace Hardlight.Sim
             campaign.Advance(new RaidResult
             {
                 Scrap = down ? 0 : m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, BestCombo = bestCombo,
-                CrateItem = down ? 0 : m.CrateItem, Propaganda = torn,   // the Elite's salvage crate this pilot carried out (a SalvageRules item code)
+                CrateItem = down ? 0 : m.CrateItem, Propaganda = down ? 0 : torn,   // GDD-D136: a downed pilot banks no tally either. CrateItem: the Elite's salvage crate this pilot carried out (a SalvageRules item code)
             });
         }
     }

@@ -1,4 +1,4 @@
-# Monsters harder (GDD-D137), 2026-11-18
+# Monsters harder (GDD-D138), 2026-11-18
 
 Stub: the verifier fills the After columns. Evidence: `feedback/synthetic/qa/2026-11-18-playtester.md`. Probe: QaRunner `kiter` and `ace`, seeds 4 to 6, levels 1, 3, 5.
 

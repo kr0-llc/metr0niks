@@ -154,6 +154,46 @@
         "term.scrap",
         "place.extraction-point"
       ]
+    },
+    {
+      "event": "CrackdownRising",
+      "speaker": "dao-mandela",
+      "variants": [
+        "State is waking up. Keep it moving.",
+        "Patrols are out. Do not get comfortable.",
+        "They heard you. Work faster, pilot."
+      ],
+      "lore": [
+        "char.dao-mandela",
+        "faction.government"
+      ]
+    },
+    {
+      "event": "CrackdownHigh",
+      "speaker": "dz33",
+      "variants": [
+        "Crackdown is climbing. Heavies are coming.",
+        "State traffic is spiking. Elites next.",
+        "Their dispatch is screaming your name."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.government"
+      ]
+    },
+    {
+      "event": "CrackdownMax",
+      "speaker": "dao-mandela",
+      "variants": [
+        "Full crackdown. Finish it and get out.",
+        "Whole city is on you. Leave now.",
+        "No scrap is worth this. Get out."
+      ],
+      "lore": [
+        "char.dao-mandela",
+        "faction.government",
+        "place.extraction-point"
+      ]
     }
   ]
 }
