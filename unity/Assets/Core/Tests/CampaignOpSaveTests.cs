@@ -440,25 +440,13 @@ namespace Metr0niks.Core.Tests
             var b = new List<byte>(System.Convert.FromBase64String(t)); b.RemoveRange(b.Count - 4, 4); return b;
         }
 
-        [Test] public void AVersion5Code_RoundTripsTheOpBlock()
+        [Test] public void ACode_RoundTripsTheOpBlock()
         {
             var c = WithTaken(1); c.StartOp(2, 777); Extract(c, 12, 41); c.Progress.CrateOps = Ops.Bit(1); c.LeaveRestStop(); c.Progress.SalvagePending = SalvageRules.SupplyItem;
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var b));
             AssertSame(c.Progress, b.OpState);
             var s = WithTaken(1); s.StartOp(1);
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(s.Save), P, out b)); Assert.IsTrue(b.OpState.Sweep && b.OpState.InOp);
-        }
-
-        [Test] public void AVersion4Code_StillLoads_WithOp1Unlocked_AndDoneWhenThePilotHasExtracted()
-        {
-            var s = CampaignSave.NewCampaign(7);
-            var body = Body(CampaignCode.Encode(s)); body.RemoveRange(body.Count - CampaignCode.OpBlockBytes, CampaignCode.OpBlockBytes); body[0] = 4;
-            Assert.IsNull(CampaignCode.Decode(Code(body), P, out var b));
-            Assert.AreEqual(Bits(1), b.OpState.Unlocked); Assert.AreEqual(0u, b.OpState.Done);
-            s.Records.Extracts = 2;
-            body = Body(CampaignCode.Encode(s)); body.RemoveRange(body.Count - CampaignCode.OpBlockBytes, CampaignCode.OpBlockBytes); body[0] = 4;
-            Assert.IsNull(CampaignCode.Decode(Code(body), P, out b));
-            Assert.AreEqual(Bits(1), b.OpState.Done); Assert.AreEqual(Bits(1, 2, 3), b.OpState.Unlocked);
         }
 
         [Test] public void ACodeWithABadOpBlock_IsRefused()

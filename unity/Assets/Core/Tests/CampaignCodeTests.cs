@@ -28,55 +28,44 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(6, b.Records.Extracts); Assert.AreEqual(120, b.Records.MostBanked);
             Assert.IsFalse(b.InRaid);
         }
-        [Test] public void AVersion2Code_StillReads_AndTheOldSalvagedListIsDropped()
-        {
-            // a version 2 body: ... hand, salvaged count + part indexes (nanite), Netsight levels, Supply flag, open slots
-            var s = Rich(); var v3 = CampaignCode.Encode(s);
-            var all = System.Convert.FromBase64String(Pad(v3.Substring(4)));
-            var body = new List<byte>(all); body.RemoveRange(body.Count - 4, 4);
-            body.RemoveRange(body.Count - CampaignCode.OpBlockBytes, CampaignCode.OpBlockBytes);   // nor the op block (version 5)
-            body.RemoveAt(body.Count - 1);                   // a version 2 code has no crate-taken flag
-            int at = body.Count - (4 + 1 + 1);               // before the four NetMk bytes, Supply flag and HandOpen
-            body.InsertRange(at, new byte[] { 1, (byte)Parts.IndexOf("nanite") });   // salvaged: one part
-            body[0] = 2;
-            var bytes = body.ToArray(); uint h = 2166136261u; foreach (var x in bytes) { h ^= x; h *= 16777619u; }
-            var full = new List<byte>(bytes); for (int i = 0; i < 4; i++) full.Add((byte)(h >> (8 * i)));
-            var code = "HL1-" + System.Convert.ToBase64String(full.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-            Assert.IsNull(CampaignCode.Decode(code, RulesProfile.Default, out var b));
-            Assert.AreEqual(s.Bank, b.Bank); CollectionAssert.AreEqual(s.Fitted, b.Fitted); Assert.AreEqual(s.Owned.Count, b.Owned.Count);
-            Assert.AreEqual(CampaignSave.CurrentVersion, b.Version);
-        }
-        [Test] public void TheCrateTakenFlag_RoundTripsInTheCode_AndAnOlderCodeReadsItFalse()
+        [Test] public void TheCrateTakenFlag_RoundTripsInTheCode()
         {
             var s = Rich(); s.CrateTaken = true;
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out var b)); Assert.IsTrue(b.CrateTaken);
             s.CrateTaken = false; Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out b)); Assert.IsFalse(b.CrateTaken);
-            // a version 3 code is the v5 body without the op block and the crate byte
-            s.CrateTaken = true; var all = System.Convert.FromBase64String(Pad(CampaignCode.Encode(s).Substring(4)));
-            var body = new List<byte>(all); body.RemoveRange(body.Count - 4, 4);
-            body.RemoveRange(body.Count - CampaignCode.OpBlockBytes, CampaignCode.OpBlockBytes); body.RemoveAt(body.Count - 1); body[0] = 3;
-            uint h = 2166136261u; foreach (var x in body) { h ^= x; h *= 16777619u; }
-            for (int i = 0; i < 4; i++) body.Add((byte)(h >> (8 * i)));
-            var v3 = "HL1-" + System.Convert.ToBase64String(body.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-            Assert.IsNull(CampaignCode.Decode(v3, RulesProfile.Default, out b)); Assert.IsFalse(b.CrateTaken);
         }
-        [Test] public void AVersion6Code_RoundTripsTorn()
+        [Test] public void ACode_RoundTripsTorn()
         {
             var s = Rich(); s.Records.Torn = 314;
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out var b));
             Assert.AreEqual(314, b.Records.Torn);
         }
-        [Test] public void AVersion5Code_ReadsTornAsZero()
+        [Test] public void AVersion7Code_RoundTripsBothCollections()   // TDD-D45
         {
-            var s = Rich(); s.Records.Torn = 314;
-            var all = System.Convert.FromBase64String(Pad(CampaignCode.Encode(s).Substring(4)));
-            var body = new List<byte>(all); body.RemoveRange(body.Count - 4, 4);
-            body.RemoveRange(body.Count - CampaignCode.TornBytes, CampaignCode.TornBytes); body[0] = 5;   // a version 5 code ends at the op block
+            var s = Rich(); s.Records.Posters = 0b1010_0101; s.Records.Bestiary = 0b101_0011;
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out var b));
+            Assert.AreEqual(0b1010_0101, b.Records.Posters); Assert.AreEqual(0b101_0011, b.Records.Bestiary);
+        }
+        [Test] public void AnOlderCode_IsRefused_AsFromAnOlderBuild()   // no backward compatibility (kr0 2026-11-18)
+        {
+            for (byte v = 1; v < CampaignCode.Version; v++)
+                Assert.AreEqual(CampaignCode.OlderBuild, CampaignCode.Decode(Recode(CampaignCode.Encode(Rich()), body => body[0] = v), RulesProfile.Default, out _), "version " + v);
+        }
+        [Test] public void ACodeWithAStrayCollectionBit_IsRefusedByValidate()
+        {
+            var s = Rich(); s.Records.Posters = 1 << Collection.PosterCuts;
+            StringAssert.Contains("not a valid campaign", CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out _));
+            s.Records.Posters = 0; s.Records.Bestiary = 1 << Collection.Monsters;
+            StringAssert.Contains("not a valid campaign", CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out _));
+        }
+        // a code's body changed by edit, with a fresh checksum
+        static string Recode(string code, System.Action<List<byte>> edit)
+        {
+            var body = new List<byte>(System.Convert.FromBase64String(Pad(code.Substring(4)))); body.RemoveRange(body.Count - 4, 4);
+            edit(body);
             uint h = 2166136261u; foreach (var x in body) { h ^= x; h *= 16777619u; }
             for (int i = 0; i < 4; i++) body.Add((byte)(h >> (8 * i)));
-            var v5 = "HL1-" + System.Convert.ToBase64String(body.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-            Assert.IsNull(CampaignCode.Decode(v5, RulesProfile.Default, out var b));
-            Assert.AreEqual(0, b.Records.Torn); Assert.AreEqual(s.Bank, b.Bank);
+            return "HL1-" + System.Convert.ToBase64String(body.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         }
         [Test] public void ACodeWithTornOutOfRange_IsRefusedByValidate()
         {

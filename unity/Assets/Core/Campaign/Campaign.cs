@@ -215,7 +215,8 @@ namespace Metr0niks.Core
 
         // One extract's banking, shared by the climb and the ops: the wallet, the crate item, wear on fitted non-starter parts
         // (WearShare x damage taken / max armour) and the records.
-        void BankExtract(RaidResult res)
+        // sweep: the raid pays at Sweep rates (a Sweep, a replayed step, a foreign step), so the new-poster bonus does too (exploit-hunter EX-3).
+        void BankExtract(RaidResult res, bool sweep = false)
         {
             Save.Bank = Math.Min(Rules.MaxBank, Save.Bank + res.Scrap);
             if (res.CrateItem != 0)   // the salvage crate's item: owned free (a death never reaches here)
@@ -233,6 +234,14 @@ namespace Metr0niks.Core
             var r = Save.Records; r.Extracts++; r.MostBanked = Math.Max(r.MostBanked, res.Scrap);
             r.BestCombo = Math.Max(r.BestCombo, res.BestCombo);
             r.Torn = (int)Math.Min(SaveRecords.MaxTorn, Math.Max(0L, (long)r.Torn + Math.Max(0, res.Propaganda)));   // GDD-D135: the tally banks where scrap banks (EX-3: clamped, never wraps)
+            // GDD-D139 (TDD-D45): each cut this pilot tore and had not collected pays Collection.NewPosterBonus (the tear's 1 was paid in the raid)
+            // and joins the collection, once per cut per save; GDD-D140: the monsters seen join the bestiary. Unknown bits are dropped.
+            int newCuts = res.PropCuts & Collection.PosterMaskAll & ~r.Posters;
+            long bonus = (long)Collection.Count(newCuts) * Collection.NewPosterBonus;
+            if (sweep) bonus = SweepScrap((int)bonus);   // at most 72, so the int cast is safe
+            Save.Bank = (int)Math.Min(Rules.MaxBank, (long)Save.Bank + bonus);
+            r.Posters |= newCuts;
+            r.Bestiary |= res.Seen & Collection.MonsterMaskAll;
             ClampCarried();   // wear can lower the max under an op's stored armour
         }
 
@@ -328,13 +337,13 @@ namespace Metr0niks.Core
             if (!mine)
             {
                 res.Scrap = SweepScrap(res.Scrap); res.CrateItem = 0;
-                BankExtract(res);
+                BankExtract(res, sweep: true);
                 return op == null ? "no op in progress: banked at Sweep pay" : "not this pilot's op step: banked at Sweep pay";
             }
             bool full = StepPaysFull();
             if (!full) res.Scrap = SweepScrap(res.Scrap);
             if (!full || !Rules.CratePerOp || p.CrateBanked(op.Id) || op.Route[p.Step] != StepKind.Uplink) res.CrateItem = 0;   // the crate is the uplink raid's only
-            BankExtract(res);
+            BankExtract(res, sweep: !full);
             if (full) p.MarkPaid(op.Id, p.Step);
             if (res.CrateItem != 0) p.CrateOps |= Ops.Bit(op.Id);
             p.Step++;
@@ -415,6 +424,8 @@ namespace Metr0niks.Core
         public float Taken, MaxArmor;
         public int CrateItem;                         // the salvage crate item this player carried out (SalvageRules item code, 0: none)
         public int Propaganda;                        // GDD-D135: State boards this player tore down in the raid (banked into Records.Torn on an extract)
+        public int PropCuts;                          // GDD-D139: the poster cuts this player tore in the raid (Collection bits; 0 for a downed pilot)
+        public int Seen;                              // GDD-D140: the monsters that spawned in the raid (Collection bits; 0 for a downed pilot)
         // Ops (TDD-D40, exploit-hunter EX-3, EX-5); the climb ignores them. Present: this pilot extracted from this raid.
         public float ArmorEnd;                        // the mech's armour at the extract, carried to the op's next raid
         public int OpId, OpStep;                      // the op and route step the raid was started for
