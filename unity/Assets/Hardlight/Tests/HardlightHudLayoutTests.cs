@@ -206,7 +206,8 @@ namespace Hardlight.Tests
                     }
                     var chip = LoopHud.ChipAt(false);   // LoopHud's own canvas, the same scaler: top-left anchored
                     float chipFoot = -chip.y + LoopHud.ChipH;
-                    Assert.LessOrEqual(canvas.y - union.yMin, 560f, $"{canvas}: the stack ends at y {canvas.y - union.yMin}");
+                    Assert.LessOrEqual(canvas.y - union.yMin, 580f,   // 560 until the Krew comms card took a portrait (104 tall, kr0 2026-11-18)
+                         $"{canvas}: the stack ends at y {canvas.y - union.yMin}");
                     Assert.LessOrEqual(chipFoot, -EffectChips.Top, "the condition tag sits above the effects");
                     Assert.GreaterOrEqual(-chip.y, -(HlHud.CastTop - 4 * HlHud.CastStep - HlHud.CastH), "and under the fifth row");
                     var vitals = At(rig.Piece("Combat/P1"), root, canvas);
@@ -452,9 +453,17 @@ namespace Hardlight.Tests
         [Test]
         public void EveryCommsLine_AsPrinted_ColoursTheUpl1nksOne()
         {
+            var krew = KrewLines.Load();
+            foreach (CommsBeat b in System.Enum.GetValues(typeof(CommsBeat)))
+                for (int v = 0; v < krew.VariantCount(b); v++)
+                {
+                    var kl = krew.Variant(b, v);
+                    Assert.IsFalse(IsBad(CommsLines.Styled(kl, kl.Length)), b + " (Krew line): " + CommsLines.Styled(kl, kl.Length));
+                }
             for (var b = CommsBeat.GetToUplink; b <= CommsBeat.ChargeDone; b++)
             {
                 var line = CommsLines.For(b);
+                if (line == null) continue;   // JuggernautIncoming and ZonePaused speak only from the lines file
                 Assert.IsFalse(IsBad(CommsLines.Styled(line, line.Length)), b + ": " + CommsLines.Styled(line, line.Length));
             }
             StringAssert.Contains("Upl<color=#ff4f9a>1</color>nk", CommsLines.Styled(CommsLines.GetToUplink, CommsLines.GetToUplink.Length));

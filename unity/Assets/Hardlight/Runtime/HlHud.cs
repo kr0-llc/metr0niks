@@ -234,17 +234,9 @@ namespace Hardlight.Runtime
             effects = Ui.EffectsRow.Create(combatRoot);          // active effects under the vitals (GDD-D107)
             { var ht = (RectTransform)heat.rectTransform.parent; heatGlow = Img(ht, "OverclockGlow", border, PInk.Pink, Vector2.zero, Vector2.zero, new Vector2(0, 0)); var g = heatGlow.rectTransform; g.anchorMin = Vector2.zero; g.anchorMax = Vector2.one; g.offsetMin = new Vector2(-9, -9); g.offsetMax = new Vector2(9, 9); heatGlow.enabled = false; }
             Partner = Ui.PartnerCard.Create(combatRoot);
-            { // crew comms (Ui.Comms): top left under the effects, never over the crosshair
-                var cc = Img(combatRoot, "Comms", panel, paper, Ui.CommsCard.At, new Vector2(Ui.CommsCard.Width, Ui.CommsCard.Height), new Vector2(0, 1));
-                commsRt = cc.rectTransform;
-                var tag = Img(cc.rectTransform, "Tag", null, PInk.Pink, new Vector2(14, 0), new Vector2(118, 40), new Vector2(0, 0.5f));
-                Label(tag.rectTransform, Ui.CommsLines.Tag, shout, 28, Color.white, Vector2.zero, 0f).rectTransform.sizeDelta = new Vector2(118, 40);
-                var ct = Label(cc.rectTransform, "", letter, 32, PInk.Ink0, new Vector2(70, 0), 0f);
-                ct.rectTransform.sizeDelta = new Vector2(Ui.CommsCard.Width - 170f, Ui.CommsCard.Height - 8f); ct.alignment = TextAnchor.MiddleLeft;
-                ct.horizontalOverflow = HorizontalWrapMode.Wrap; ct.supportRichText = true;
-                var cur = Img(cc.rectTransform, "Cursor", null, PInk.Pink, new Vector2(-20, 16), new Vector2(14, 22), new Vector2(1, 0));
-                cur.gameObject.SetActive(false);
-                comms = new Ui.CommsCard(cc.rectTransform, ct, cur);
+            { // Krew comms (Ui.Comms): top left under the effects, never over the crosshair; the speaker's portrait on the left
+                comms = Ui.CommsCard.Build(combatRoot, letter, shout);
+                commsRt = comms.Root;
             }
             comboRoot = Node(combatRoot, "Combo");
             comboRoot.anchorMin = comboRoot.anchorMax = new Vector2(1, 1); comboRoot.anchoredPosition = new Vector2(-150, -90);
@@ -812,7 +804,7 @@ namespace Hardlight.Runtime
             tabCard.color = any ? PInk.Pink : CardIdle; tabKey.color = any ? Color.white : PInk.Ink0;
             hintRoot.anchoredPosition = tabAt + new Vector2(sh, 0f);
             TickTips(r, m, idx, cam, TipDt >= 0 ? TipDt : dt);
-            if (comms.Tick(r, m, TipDt >= 0 ? TipDt : dt, Feel.FeelSettings.Reduced)) Feel.UiSfx.Play(Feel.Sfx.CommsClick);
+            if (comms.Tick(r, m, TipDt >= 0 ? TipDt : dt, Feel.FeelSettings.Reduced, any)) Feel.UiSfx.Play(Feel.Sfx.CommsClick);
             { // [R] TRACE cost: ready when the meter covers it and the cooldown is over; the cap's fill is the cooldown, then the meter toward its cost
                 float cost = Bandwidth.Cost(Power.Trace, m.Loadout.NetMkOf((int)Power.Trace), m.Stats.Uplink); bool okBw = HudText.TickLit(bwv, cost), okCd = m.PingCd <= 0, ready = okBw && okCd;
                 pingFill.fillAmount = !okCd ? 1f - Mathf.Clamp01(m.PingCd / HlTune.PingCooldown) : Mathf.Clamp01(bwv / cost); pingFill.color = HudText.CapFill(ready);
@@ -836,7 +828,7 @@ namespace Hardlight.Runtime
             }
             { // the comms card rides up under the effect chips that are up (UI S4)
                 int ef = effects != null ? effects.Shown : 0;
-                if (ef != shownEffects) { shownEffects = ef; commsRt.anchoredPosition = new Vector2(Ui.CommsCard.At.x, Ui.CommsCard.TopFor(ef)); }
+                if (ef != shownEffects) { shownEffects = ef; comms.Top = Ui.CommsCard.TopFor(ef); commsRt.anchoredPosition = new Vector2(Ui.CommsCard.At.x, comms.Top); }
             }
             TickWiggle(TipDt >= 0 ? TipDt : dt);
             bool mapOpen = !Street(m);
@@ -1298,6 +1290,11 @@ namespace Hardlight.Runtime
         /// The waves the line counts: 1 to 4 (the fifth is the boss's: the beats and the banner say it).
         public static int Counted(RulesProfile rules) => Mathf.Max(1, rules.Waves.Length - 1);
 
+        /// kr0 2026-11-18: once the last counted wave (wave 4) is done, no wave counter and no remaining count from then on: the Uplink phase
+        /// owns the top. Done = the point is lit (any phase past Waves), or nothing of wave 4 is left (its clear tick: no "WAVE 4/4 · 0 LEFT").
+        public static bool FinalWaveDone(Raid r, int left) =>
+            r.Wave >= Counted(r.Rules) && (r.Phase != ExtractPhase.Waves || (left <= 0 && r.Queue.Count == 0));
+
         /// WAVE n/4 · k LEFT in waves 1 to 4, GET READY before the first; null from the point lighting on (no "Final wave", no "WAVE 5/5").
         public static string WaveLine(Raid r) => WaveLine(r, Left(r));
         public static string WaveLine(Raid r, int left)
@@ -1305,7 +1302,7 @@ namespace Hardlight.Runtime
             if (r.Done || r.Choosing || r.State != RaidState.Playing || r.Phase != ExtractPhase.Waves) return null;
             int n = Counted(r.Rules);
             if (r.Wave <= 0) return "GET READY";
-            if (r.Wave > n) return null;
+            if (r.Wave > n || FinalWaveDone(r, left)) return null;
             return "WAVE " + r.Wave + "/" + n + " · " + left + " LEFT";
         }
 
