@@ -158,7 +158,10 @@ namespace Hardlight.Runtime.Dressing
                         if (have.Contains(n)) { font = Font.CreateDynamicFontFromOSFont(n, 64); fname = n; break; }
                 if (font == null) { font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); fname = "LegacyRuntime"; }
                 if (font == null || !Has(font, "AZ")) return null;
-                return Render(font, zh, fname, glyphPx, glyphSize, readable);
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                var at = Render(font, zh, fname, glyphPx, glyphSize, readable);
+                Debug.Log("HLSIGNS atlas " + (at != null ? "font " + fname + (zh ? " (Chinese)" : " (English only)") : "failed, radical glyphs") + " in " + sw.ElapsedMilliseconds + " ms");
+                return at;
             }
             catch (System.Exception e) { Debug.LogWarning("SignAtlas: no sign words (" + e.Message + "); the radical glyphs stay"); return null; }
         }
@@ -223,17 +226,23 @@ namespace Hardlight.Runtime.Dressing
                 placed[k] = new Vector2(sx, sy); sx += e.Wd + Gutter; shelf = Mathf.Max(shelf, e.Ht);
             }
 
-            // ---- draw: GL quads from the font texture into a render target, read back once
+            // ---- draw: GL quads from the font texture into a render target, read back once. The quads are drawn with UI/Default (in the
+            // project's Always Included shaders, so a player build keeps it) and _TextureSampleAdd (1,1,1,0): the alpha-only font texture
+            // gives white with the glyph's coverage as alpha, the same as the font's own GUI/Text shader, which a player may strip.
             var rt = RenderTexture.GetTemporary(W, H, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
             var prev = RenderTexture.active;
             var zeros = new List<Rect>();
-            Color32[] px;
+            byte[] px = new byte[W * H];
+            Material mat = null;
             try
             {
+                var ui = Shader.Find("UI/Default");
+                mat = ui != null ? new Material(ui) { mainTexture = font.material.mainTexture } : new Material(font.material);
+                if (ui != null) mat.SetVector("_TextureSampleAdd", new Vector4(1f, 1f, 1f, 0f));
                 RenderTexture.active = rt;
                 GL.Clear(true, true, Color.clear);
                 GL.PushMatrix(); GL.LoadPixelMatrix(0, W, 0, H);
-                font.material.SetPass(0);
+                mat.SetPass(0);
                 GL.Begin(GL.QUADS); GL.Color(Color.white);
                 void Glyph(char c, int size, float x, float y)
                 {
@@ -259,26 +268,37 @@ namespace Hardlight.Runtime.Dressing
                 GL.End(); GL.PopMatrix();
                 var read = new Texture2D(W, H, TextureFormat.RGBA32, false, true);
                 read.ReadPixels(new Rect(0, 0, W, H), 0, 0, false); read.Apply(false);
-                px = read.GetPixels32();
+                var raw = read.GetRawTextureData<byte>();   // RGBA32: the red byte of each pixel, no Color32 copy
+                for (int i = 0; i < px.Length; i++) px[i] = raw[i * 4];
                 Object.DestroyImmediate(read);
             }
-            finally { RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt); }
+            finally { RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt); if (mat != null) Object.DestroyImmediate(mat); }
 
             // a read back upside down (some graphics APIs): the marker shows at the top instead, so flip every row
-            int Cover(int y0) { int s = 0; for (int y = y0; y < y0 + 80; y++) for (int x = W - 90; x < W; x++) s += px[y * W + x].r; return s; }
-            if (Cover(H - 80) > Cover(0)) for (int y = 0; y < H / 2; y++) for (int x = 0; x < W; x++) { int a = y * W + x, b = (H - 1 - y) * W + x; var t = px[a]; px[a] = px[b]; px[b] = t; }
-            for (int y = 0; y < 100; y++) for (int x = W - 100; x < W; x++) px[y * W + x] = default;   // marker gone
-            var r8 = new Color32[W * H];
-            for (int i = 0; i < px.Length; i++) { byte v = px[i].r; r8[i] = new Color32(v, v, v, 255); }
+            long Cover(int y0) { long s = 0; for (int y = y0; y < y0 + 80; y++) for (int x = W - 90; x < W; x++) s += px[y * W + x]; return s; }
+            long lo = Cover(0), hi = Cover(H - 80);
+            if (lo == 0 && hi == 0) { Debug.LogWarning("SignAtlas: the font drew nothing (" + fname + "); the radical glyphs stay"); return null; }
+            if (hi > lo) for (int y = 0; y < H / 2; y++) for (int x = 0; x < W; x++) { int a = y * W + x, b = (H - 1 - y) * W + x; var t = px[a]; px[a] = px[b]; px[b] = t; }
+            for (int y = 0; y < 100; y++) for (int x = W - 100; x < W; x++) px[y * W + x] = 0;   // marker gone
+            // a garbled atlas (strokes missing from most entries) is worse than no words: every placed entry must carry ink
+            int blank = 0, placedN = 0;
+            for (int k = 0; k < entries.Count; k++)
+            {
+                var e = entries[k]; var o = placed[k]; if (o.x < 0) continue;
+                placedN++; long ink = 0;
+                for (int y = (int)o.y; y < (int)(o.y + e.Ht) && ink == 0; y++) for (int x = (int)o.x; x < (int)(o.x + e.Wd); x++) ink += px[y * W + x];
+                if (ink == 0) blank++;
+            }
+            if (placedN == 0 || blank > 0) { Debug.LogWarning("SignAtlas: " + blank + " of " + placedN + " entries blank (" + fname + "); the radical glyphs stay"); return null; }
             // kr0's zero gets its slash (the styled wordmark's slashed zero)
-            foreach (var z in zeros) Slash(r8, z);
+            foreach (var z in zeros) Slash(px, z);
             // the graffiti row: the old atlas's bottom row of radicals, cells 0..7 and 0..1 again so a run of 3 never wraps
             if (glyphPx != null)
                 for (int y = 0; y < Cell; y++)
                     for (int x = 0; x < Cell * 10; x++)
                     {
                         int sxp = x % (Cell * 8); if (sxp >= glyphSize) continue;
-                        r8[(H - Cell + y) * W + x] = glyphPx[y * glyphSize + sxp];
+                        px[(H - Cell + y) * W + x] = glyphPx[y * glyphSize + sxp].r;
                     }
 
             for (int k = 0; k < entries.Count; k++)
@@ -289,7 +309,7 @@ namespace Hardlight.Runtime.Dressing
                 else { at.HRect[e.Word] = r; at.HAspect[e.Word] = e.Wd / e.Ht; }
             }
             var tex = new Texture2D(W, H, TextureFormat.R8, true) { name = "hl sign words", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
-            tex.SetPixels32(r8); tex.Apply(true, !readable);   // readable only for tests
+            tex.SetPixelData(px, 0); tex.Apply(true, !readable);   // readable only for tests
             at.Tex = tex;
             return at;
         }
@@ -351,7 +371,7 @@ namespace Hardlight.Runtime.Dressing
         }
 
         // A slash from the zero's bottom-left to its top-right, as thick as its stroke.
-        static void Slash(Color32[] px, Rect z)
+        static void Slash(byte[] px, Rect z)
         {
             float t = Mathf.Max(1.5f, z.width * 0.11f);
             var a = new Vector2(z.xMin + z.width * 0.12f, z.yMin + z.height * 0.1f); var b = new Vector2(z.xMax - z.width * 0.12f, z.yMax - z.height * 0.1f);
@@ -362,7 +382,7 @@ namespace Hardlight.Runtime.Dressing
                     if (x < 0 || y < 0 || x >= W || y >= H) continue;
                     var p = new Vector2(x, y); float k = Mathf.Clamp01(Vector2.Dot(p - a, ab) / l2);
                     byte v = (byte)(255 * Mathf.Clamp01(t * 0.5f - Vector2.Distance(p, a + ab * k) + 0.5f));
-                    int i = y * W + x; if (v > px[i].r) px[i] = new Color32(v, v, v, 255);
+                    int i = y * W + x; if (v > px[i]) px[i] = v;
                 }
         }
     }

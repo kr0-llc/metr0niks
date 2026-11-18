@@ -186,7 +186,7 @@ namespace Hardlight.Runtime.Dressing
             uint key = WordKey(bkey, h, ctx.Seed);
             w = 1 + SignWords.Shop(bk, key);
             // kr0 Noodle only on a building whose neon is already brand pink (one neon colour per building, and the 0 is pink)
-            if (bkey != 0 && SignWords.All[w - 1].PinkZero && neon != NeonPink) w = 1 + SignWords.ShopNoEgg(bk, key);
+            if (SignWords.All[w - 1].PinkZero && neon != NeonPink) w = 1 + SignWords.ShopNoEgg(bk, key);   // with or without a building key
             if (bkey != 0) ctx.WordOf[wk] = w;
             return w;
         }
@@ -269,6 +269,14 @@ namespace Hardlight.Runtime.Dressing
                 else if (pillar && ((h >> 14) & 255) < 200 && Slot(14, 4))
                     list.Add(Mk(new Item { Kind = Kind.Trim, State = true, Chunk = At(y + 3.6f), Pos = face + n * 0.1f + Vector3.up * 3.6f, Size = new Vector3(1.1f, 0.7f, 0.2f), Dir = dir, Colour = BuildingKinds.StateCream, Glyph = StateGlyph(h >> 5) }));
             }
+            // the lit sign on a shop's shutter (the neon the street camera sees most) names the shop; elsewhere it stays a crew tag
+            int ShutterWord()
+            {
+                if (!BuildingKinds.NeonAllowed(band, bk) || pillar) return 0;
+                // the egg needs the building's own neon to be pink already (rule on), or the tag's pink (rule off)
+                Color neon = rule && bkey != 0 ? (ctx.Neon.TryGetValue(bkey, out var bc) ? bc : Color.clear) : (((h >> 14) & 1) == 0 ? NeonPink : NeonCyan);
+                return ShopWord(ctx, bk, bkey, h, neon);
+            }
             if (!(rule && pillar))
             {
                 if ((h & 255) < 105 && Slot(0, 8))
@@ -278,7 +286,7 @@ namespace Hardlight.Runtime.Dressing
                     if (rule) ctx.Shutters.Add(new PlaceCtx.ShutterAt { It = sh, Wall = wall, Band = band, Bk = bk, Bkey = bkey, H = h });
                 }
                 if ((h & 255) < 105 && ((h >> 10) & 1) == 0 && Slot(7, 8))
-                    list.Add(Mk(new Item { Kind = Kind.Graffiti, Chunk = anchor, Pos = face + n * 0.38f + Vector3.up * (1.6f + ((h >> 12) & 3) * 0.5f), Size = new Vector3(3.6f, 1.8f, 0), Dir = dir, Colour = ((h >> 14) & 1) == 0 ? NeonPink : NeonCyan, Glyph = (int)(h >> 16) & 63 }));
+                    list.Add(Mk(new Item { Kind = Kind.Graffiti, Chunk = anchor, Pos = face + n * 0.38f + Vector3.up * (1.6f + ((h >> 12) & 3) * 0.5f), Size = new Vector3(3.6f, 1.8f, 0), Dir = dir, Colour = WordColour(ShutterWord(), ((h >> 14) & 1) == 0 ? NeonPink : NeonCyan), Glyph = (int)(h >> 16) & 63, Word = ShutterWord() }));
             }
             long run = RunKey(dir, x, z, y); float along = Along(dir, x, z);
             bool neonOk = BuildingKinds.NeonAllowed(band, bk) && !pillar;
@@ -586,7 +594,10 @@ namespace Hardlight.Runtime.Dressing
                         shut.Box(it.Pos, rot, it.Size, it.Colour);
                         lit.Box(it.Pos + Vector3.up * (it.Size.y * 0.5f + 0.25f) + n * 0.15f, rot, new Vector3(it.Size.x + 0.4f, 0.5f, it.Size.z + 0.3f), HlPalette.Hex("2c2d42"));
                         break;
-                    case Kind.Graffiti: neon.Quad(it.Pos, rot, it.Size, it.Colour * 0.55f, GUv(it.Glyph, 3, true), 0.2f); break;
+                    case Kind.Graffiti:
+                        if (WordUv(it.Word, false, it.Size, out var gsz, out var guv)) neon.Quad(it.Pos, rot, gsz, it.Colour, guv, 0.2f, true);   // a shop's shutter sign
+                        else neon.Quad(it.Pos, rot, it.Size, it.Colour * 0.55f, GUv(it.Glyph, 3, true), 0.2f);
+                        break;
                     case Kind.BladeSign:
                         {
                             lit.Box(it.Pos, rot, it.Size + new Vector3(0, 0.3f, 0.3f), HlPalette.Hex("1d1b2c"));
@@ -719,12 +730,12 @@ namespace Hardlight.Runtime.Dressing
         /// The largest panel of aspect a (width over height) inside w by h.
         public static Vector3 FitPanel(float a, float w, float h) { float ph = Mathf.Min(h, w / Mathf.Max(a, 1e-3f)); return new Vector3(ph * a, ph, 0f); }
 
-        public const float TickerMinW = 3.2f, TickerMaxW = 5f, TickerMaxH = 1f;
-        /// A State plate's ticker (plates 1.4 m and wider with a slogan): 3.2 to 5 m wide, at most 1 m tall, 0.3 m under the plate.
+        public const float TickerMinW = 4.4f, TickerMaxW = 6f, TickerMaxH = 1.4f;
+        /// A State plate's ticker (plates 1.4 m and wider with a slogan): 4.4 to 6 m wide, at most 1.4 m tall, 0.3 m under the plate.
         public bool StateTicker(in Item it, out Vector3 pos, out Vector3 size, out Rect uv)
         {
             pos = default;
-            if (it.Size.x < 1.4f || !WordUv(it.Word, false, new Vector3(Mathf.Clamp(it.Size.x + 2f, TickerMinW, TickerMaxW), TickerMaxH, 0f), out size, out uv)) { size = default; uv = default; return false; }
+            if (it.Size.x < 1.4f || !WordUv(it.Word, false, new Vector3(Mathf.Clamp(it.Size.x + 3f, TickerMinW, TickerMaxW), TickerMaxH, 0f), out size, out uv)) { size = default; uv = default; return false; }
             pos = it.Pos - Vector3.up * (it.Size.y * 0.5f + 0.32f + size.y * 0.5f);
             return true;
         }

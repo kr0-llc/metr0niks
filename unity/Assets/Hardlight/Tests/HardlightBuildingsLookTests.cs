@@ -121,9 +121,13 @@ namespace Hardlight.Tests
                 Assert.AreEqual(SignFaction.State, s.Faction); Assert.AreNotEqual(BuildingKind.StateAnnex, s.Kind, "the annex plate only on the annex");
                 Assert.AreEqual(SignFaction.State, SignWords.All[SignWords.State(BuildingKind.StateAnnex, key)].Faction);
                 Assert.AreEqual(SignFaction.Megacorp, SignWords.All[SignWords.Megacorp(key)].Faction);
-                Assert.AreEqual(SignWords.Shop(BuildingKind.Noodle, key), SignWords.Shop(BuildingKind.Noodle, key), "pure");
             }
             Assert.IsTrue(kr0Seen, "the easter egg shows up");
+            // pinned picks: a reorder of the table or a change of the hash shows here (the word is part of what a district looks like)
+            Assert.AreEqual("cyber-cafe", SignWords.All[SignWords.Shop(BuildingKind.Noodle, 12345)].Id);
+            Assert.AreEqual("lucky-noodle", SignWords.All[SignWords.Shop(BuildingKind.Noodle, 777)].Id);
+            Assert.AreEqual("queue-calm", SignWords.All[SignWords.State(BuildingKind.Clinic, 12345)].Id);
+            Assert.AreEqual("many-faces", SignWords.All[SignWords.State(BuildingKind.Clinic, 4242)].Id);
             var egg = System.Array.Find(SignWords.All, w => w.PinkZero);
             StringAssert.Contains("kr0", egg.En, "written kr0, with a zero");
             Assert.AreEqual(SignWords.Kr0Pink, BoardPalette.Hex("ff4f9a"));
@@ -134,7 +138,7 @@ namespace Hardlight.Tests
         [Test]
         public void SignWords_PlacementPutsEachLineOnItsOwnFaction()
         {
-            int shops = 0, plates = 0, ads = 0, kr0 = 0;
+            int shops = 0, plates = 0, ads = 0, kr0 = 0, shutters = 0;
             foreach (var seed in Seeds)
             {
                 var names = new Dictionary<(long, BuildingKind), int>();
@@ -150,7 +154,8 @@ namespace Hardlight.Tests
                     }
                     else
                     {
-                        Assert.IsTrue(IsShopSign(it)); Assert.AreEqual(SignFaction.Shop, w.Faction, "shop names on shops"); shops++;
+                        Assert.IsTrue(IsShopSign(it) || it.Kind == HlDressing.Kind.Graffiti); Assert.AreEqual(SignFaction.Shop, w.Faction, "shop names on shops"); shops++;
+                        if (it.Kind == HlDressing.Kind.Graffiti) { shutters++; Assert.IsTrue(BuildingKinds.NeonAllowed(BuildingKinds.BandOf(D(seed).Level, it.Cx), it.Bld), "shutter words only on undercity shops"); }
                         if (w.PinkZero) { kr0++; Assert.AreEqual(SignWords.Kr0Pink, it.Colour, "kr0's 0 is pink"); Assert.AreEqual(BuildingKind.Noodle, it.Bld); }
                         if (it.Bkey != 0)
                         {
@@ -160,8 +165,25 @@ namespace Hardlight.Tests
                     }
                 }
             }
-            Assert.Greater(shops, 0); Assert.Greater(plates, 0);
+            Assert.Greater(shops, 0); Assert.Greater(plates, 0); Assert.Greater(shutters, 0, "the shutter signs carry words");
             Debug.Log($"HLWORDS shops {shops} plates {plates} ads {ads} kr0 {kr0}");
+        }
+
+        [Test]
+        public void SignWords_TwoPlaceCallsMatch()
+        {
+            var a = HlDressing.Place(D(42), 42); var b = HlDressing.Place(D(42), 42);
+            Assert.AreEqual(a.Count, b.Count);
+            for (int i = 0; i < a.Count; i++) { Assert.AreEqual(a[i].Word, b[i].Word); Assert.AreEqual(a[i].Colour, b[i].Colour); Assert.AreEqual(a[i].Pos, b[i].Pos); }
+        }
+
+        [Test]
+        public void Facade_InkLitCompilesWithoutErrors()
+        {
+            var sh = Shader.Find("Hardlight/InkLit");
+            Assert.IsNotNull(sh);
+            Assert.IsFalse(UnityEditor.ShaderUtil.ShaderHasError(sh), "HlInkLit with HlFacade.hlsl compiles on this graphics API (Metal and DX11 still need a player build)");
+            var m = new Material(sh); try { m.SetFloat("_FacadeKind", 4f); Assert.AreEqual(4f, m.GetFloat("_FacadeKind")); } finally { Object.DestroyImmediate(m); }
         }
 
         [Test]

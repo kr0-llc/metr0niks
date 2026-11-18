@@ -81,19 +81,22 @@ HlFacadeOut HlFacade(int kind, float u, float y, float2 f, float fw, float2 cell
     }
     else if (kind == 2)
     {
-        // clinic: ribbon windows across the bay, mullions every 1.05 m, a sill band; a pilaster every second bay
+        // clinic: a ribbon of paired panes (two 1.8 m panes per bay, a 0.3 m mullion between) on a continuous sill and head band, a
+        // pilaster every second bay. Review round 1: the hard-edged band and 1.05 m mullions turned to moire stripes at 40 m, so the band
+        // edge is soft, the mullions are wide and every pane keeps an ink frame that fades later than the fine lines.
         float pil = step(fmod(abs(cellId.x), 2.0), 0.5);
         float pw = 0.05;
         float inPil = pil * step(f.x, pw);
-        float rib = step(0.42, f.y) * step(f.y, 0.78) * (1 - inPil);
-        float ribAA = (1 - smoothstep(0.0, fw * 1.5, max(0.42 - f.y, f.y - 0.78)));
-        o.win = rib * ribAA * above; ly = saturate((f.y - 0.42) / 0.36);
-        float mull = rib * HlFLine(abs(frac(f.x * 4.0) - 0.5) , 0.03, fw * 4.0) * fine;
-        float edges = HlFLine(abs(f.y - 0.42), 0.014, fw) + HlFLine(abs(f.y - 0.78), 0.012, fw);
-        float sill = HlFLine(abs(f.y - 0.38), 0.02, fw) * 0.8;
+        float2 pp = float2(frac(f.x * 2.0), f.y);
+        float pane = HlFBox(pp, float2(0.5, 0.6), float2(0.42, 0.17), max(fw * 2.0, 0.02)) * (1 - inPil);
+        o.win = pane * above; ly = saturate((f.y - 0.43) / 0.34);
+        float mid = saturate(1.6 - fw * 1.2);              // the frames outlast the fine lines
+        float frame = HlFFrame(pp, float2(0.5, 0.6), float2(0.42, 0.17), 0.02, fw * 2.0) * mid;
+        float div = pane * HlFLine(abs(pp.x - 0.5), 0.012, fw * 2.0) * fine;
+        float band = HlFLine(abs(f.y - 0.4), 0.018, fw) + HlFLine(abs(f.y - 0.8), 0.014, fw) * 0.7;
         float pline = pil * (HlFLine(abs(f.x - pw), 0.01, fw) + HlFLine(f.x, 0.01, fw));
         float spandrel = HlFLine(abs(f.y - 0.14), 0.008, fw) * fine * 0.6;
-        o.lines = (floorLine * 0.5 + mull * 0.55 + edges * 0.6 + sill + pline * 0.6 + spandrel) * above;
+        o.lines = (floorLine * 0.5 + frame * 0.7 + div * 0.5 + band * 0.7 + pline * 0.6 + spandrel) * above;
         if (inPil > 0.5) o.shade = 1.06;
         streakAmt = 0.55;
     }
@@ -140,10 +143,10 @@ HlFacadeOut HlFacade(int kind, float u, float y, float2 f, float fw, float2 cell
         float tran = HlFLine(abs(f.y - 0.66), 0.008, fw) * fine * 0.6;
         float span = HlFLine(abs(f.y - 0.13), 0.012, fw);
         o.lines = (floorLine * 0.55 + mull * 0.5 + tran + span * 0.6) * above;
-        float streak = smoothstep(0.86, 0.9, frac(u * 0.045 + y * 0.03 + cellId.x * 0.0)) * (1 - smoothstep(0.93, 0.97, frac(u * 0.045 + y * 0.03)));
+        float glint = smoothstep(0.86, 0.9, frac(u * 0.045 + y * 0.03)) * (1 - smoothstep(0.93, 0.97, frac(u * 0.045 + y * 0.03)));
         gv = 0.85 + 0.15 * gv;                           // mostly sky reflection, a few dark rooms
         if (InkHash12(cellId * 1.3 + 7.0) < 0.25) gv = 0.1;
-        o.glass = HlGlass(gv, ly, f) * (1.0 + 0.35 * streak);
+        o.glass = HlGlass(gv, ly, f) * (1.0 + 0.35 * glint);
         streakAmt = 0.25;
     }
     if (kind != 5) o.glass = HlGlass(gv, ly, f);
