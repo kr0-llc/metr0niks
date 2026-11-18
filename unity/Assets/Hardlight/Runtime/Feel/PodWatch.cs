@@ -54,6 +54,10 @@ namespace Hardlight.Runtime.Feel
             return $"{head} — expire at wave clear ({left} {(left == 1 ? "enemy" : "enemies")} left)";
         }
 
+        /// The arrow's distance (verifier pass 3: "5103 M" at a pod 14 m away): along the ground from my mech to the pod's pad. A pod still
+        /// falling sits high above its pad, so the 3D distance counted its altitude.
+        public static float GroundMetres(Vector3 mech, Vector3 pod) { float dx = pod.x - mech.x, dz = pod.z - mech.z; return Mathf.Sqrt(dx * dx + dz * dz); }
+
         public static string LostLine(int n) => n == 1 ? "1 pod lost" : $"{n} pods lost";
 
         // Flashes a second. Reduced effects keep the calm rate, so nothing flashes faster.

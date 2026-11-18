@@ -169,24 +169,24 @@ namespace Hardlight.Runtime.Ui
             // the detail column
             // N8 (verifier pass 2: a two-line description was clipped by the shelf's top edge): the line hangs from the top (UpperLeft) in a
             // box with room for three lines (the Bunker-buster's), from the list's right edge to the shelf's, so it can only grow down; the
-            // chips, the three bars (30 px apart), the action button and the error line are packed under it
+            // chips, the three bars (28 px apart), the action button and the error line are packed under it, 4 px apart and 3 px inside the shelf
             line = HlUi.Label(Panel, "", MinText, HlUi.Ink0, new Vector2(LineX, LineTop - LineH / 2), new Vector2(LineW, LineH), TextAnchor.UpperLeft, false, 0f);
             line.name = "Line"; line.lineSpacing = 0.86f;
-            Chips = HlUi.Label(Panel, "", MinText, PInk.Hex("6a5a8a"), new Vector2(DX, 42), new Vector2(460, 24), TextAnchor.MiddleLeft, true);
+            Chips = HlUi.Label(Panel, "", MinText, PInk.Hex("6a5a8a"), new Vector2(DX, 38), new Vector2(460, 24), TextAnchor.MiddleLeft, true);
             bars = new HlUi.Bar[Bars.Length]; signs = new Text[Bars.Length];
             for (int i = 0; i < Bars.Length; i++)
             {
-                float y = 15 - i * 30;
-                HlUi.Label(Panel, Bars[i].ToString().ToUpperInvariant(), 28, HlUi.Ink0, new Vector2(DX - 160, y), new Vector2(140, 28), TextAnchor.MiddleLeft, true).name = "Bar " + Bars[i];
+                float y = 10 - i * 28;
+                HlUi.Label(Panel, Bars[i].ToString().ToUpperInvariant(), 28, HlUi.Ink0, new Vector2(DX - 160, y), new Vector2(140, 24), TextAnchor.MiddleLeft, true).name = "Bar " + Bars[i];
                 bars[i] = HlUi.MakeBar(Panel, "", new Vector2(DX + 20, y), 220);
-                var track = (RectTransform)bars[i].Now.transform.parent; track.sizeDelta = new Vector2(220, 26);
+                var track = (RectTransform)bars[i].Now.transform.parent; track.sizeDelta = new Vector2(220, 22);
                 bars[i].Value.text = ""; bars[i].Value.gameObject.SetActive(false); bars[i].Label.gameObject.SetActive(false);
-                signs[i] = HlUi.Label(Panel, "", MinText, HlUi.Ink0, new Vector2(DX + 180, y), new Vector2(90, 28), TextAnchor.MiddleCenter, true);
+                signs[i] = HlUi.Label(Panel, "", MinText, HlUi.Ink0, new Vector2(DX + 180, y), new Vector2(90, 24), TextAnchor.MiddleCenter, true);
             }
-            action = HlUi.Button(Panel, PlayerWords.Fit, new Vector2(DX - 70, -89), new Vector2(320, 54), PInk.Pink, Act, 32);
-            upgrade = HlUi.Button(Panel, "UPGRADE", new Vector2(DX + 165, -80), new Vector2(140, 34), HlUi.Paper, Upgrade, MinText, false);
-            repair = HlUi.Button(Panel, "REPAIR", new Vector2(DX + 165, -116), new Vector2(140, 34), HlUi.Paper, Repair, MinText, false);
-            msg = HlUi.Label(Panel, "", MinText, PInk.Pink, new Vector2(DX - 70, -131), new Vector2(320, 28), TextAnchor.MiddleCenter, false, 0f);
+            action = HlUi.Button(Panel, PlayerWords.Fit, new Vector2(DX - 70, -87), new Vector2(320, 50), PInk.Pink, Act, 32);
+            upgrade = HlUi.Button(Panel, "UPGRADE", new Vector2(DX + 165, -79), new Vector2(140, 34), HlUi.Paper, Upgrade, MinText, false);
+            repair = HlUi.Button(Panel, "REPAIR", new Vector2(DX + 165, -117), new Vector2(140, 34), HlUi.Paper, Repair, MinText, false);
+            msg = HlUi.Label(Panel, "", MinText, PInk.Pink, new Vector2(DX - 70, -129), new Vector2(320, 26), TextAnchor.MiddleCenter, false, 0f);
         }
 
         void BuildHolo(RectTransform root)

@@ -79,7 +79,7 @@ namespace Hardlight.Runtime.Ui
                 lineValue[i] = HlUi.Label(row, "", 32, HlUi.Ink0, new Vector2((RW - 70) / 2 - 90, 0), new Vector2(180, 44), TextAnchor.MiddleRight);
                 lineRow[i] = row.gameObject;
             }
-            HlUi.Strip(receipt, "Rule2", HlUi.Dashes, HlUi.Ink0, new Vector2(0, LineTop - MaxLines * LineStep + 6), new Vector2(RW - 70, 4), Mid);
+            var rule2 = HlUi.Strip(receipt, "Rule2", HlUi.Dashes, HlUi.Ink0, new Vector2(0, LineTop - MaxLines * LineStep + 6), new Vector2(RW - 70, 4), Mid).rectTransform;
             var bk = HlUi.Node(receipt, "Bank"); bk.anchorMin = bk.anchorMax = bk.pivot = Mid; bk.sizeDelta = new Vector2(RW - 70, 90); bk.anchoredPosition = new Vector2(0, -190);
             HlUi.Label(bk, PlayerWords.Banked, 64, HlUi.Ink0, new Vector2(-110, 0), new Vector2(330, 90), TextAnchor.MiddleLeft, true);
             HlUi.Img(bk, "Gear", HlUi.Gear, HlUi.Ink0, new Vector2(70, 0), new Vector2(54, 54), Mid);
@@ -87,6 +87,9 @@ namespace Hardlight.Runtime.Ui
             stampBox = HlUi.Img(receipt, "Stamp", HlUi.Border, PaidCyan, new Vector2(0, -300), new Vector2(StampW, 96), Mid).rectTransform;
             stampBox.localRotation = Quaternion.Euler(0, 0, 6f);
             stamp = HlUi.Label(stampBox, PlayerWords.ReceiptStamp, 64, PaidCyan, Vector2.zero, new Vector2(StampW - 10, 90), TextAnchor.MiddleCenter, true);
+            // pass 3: with fewer than six lines the paper closes up, so BANKED follows the last line; the receipt's centre stays put (the
+            // feel layer feeds it from there), the pieces over the lines keep their distance from the top, the ones under them rise
+            foreach (Transform c in receipt) { var rt = (RectTransform)c; (rt == rule2 || rt == bk || rt == stampBox || rt.name == "Foot" ? below : above).Add((rt, rt.anchoredPosition)); }
 
             partner = HlUi.Label(root, "", 28, HlUi.Paper, new Vector2(0, -322), new Vector2(1000, 70), TextAnchor.MiddleCenter, false, 1.5f);
             cont = HlUi.Button(root, PlayerWords.BackToGarage, new Vector2(-40, -432), new Vector2(560, 100), PInk.Pink, Continue, 52);
@@ -131,6 +134,7 @@ namespace Hardlight.Runtime.Ui
                 from = g.BankBefore; to = s.Bank; t = 0; counting = to != from; ShownBank = counting ? from : to;
                 bank.text = ShownTake.ToString();
                 var rc = Receipt(snap, to - from, g.LastCubesLost, g.LastCrateItem);
+                CloseUp(rc.Lines.Count);
                 stampBox.gameObject.SetActive(!rc.NotBanked);   // review S3: a dev raid banks nothing: no PAID
                 for (int i = 0; i < MaxLines; i++)
                 {
@@ -145,6 +149,19 @@ namespace Hardlight.Runtime.Ui
             var sb = new StringBuilder();
             if (snap.Partners != null) foreach (var p in snap.Partners) sb.Append(sb.Length > 0 ? "\n" : "").Append(PartnerLine(p, g.PilotLabel(p.Slot)));
             partner.text = sb.ToString();
+        }
+
+        readonly List<(RectTransform rt, Vector2 at)> above = new List<(RectTransform, Vector2)>(), below = new List<(RectTransform, Vector2)>();
+
+        /// How far the paper closes up for n lines (pass 3: three lines left a tall gap before BANKED).
+        public static float CloseBy(int lines) => Mathf.Max(0, MaxLines - Mathf.Max(1, lines)) * LineStep;
+
+        void CloseUp(int lines)
+        {
+            float s = CloseBy(lines);
+            receipt.sizeDelta = new Vector2(RW, RH - s);
+            foreach (var (rt, at) in above) rt.anchoredPosition = at - new Vector2(0, s * 0.5f);
+            foreach (var (rt, at) in below) rt.anchoredPosition = at + new Vector2(0, s * 0.5f);
         }
 
         // The dotted leader runs only between the words and the number (canon), not under them.

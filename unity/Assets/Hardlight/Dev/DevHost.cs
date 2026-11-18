@@ -98,11 +98,21 @@ namespace Hardlight.Dev
             if (label != null) return;
             paperTex = new Texture2D(1, 1) { hideFlags = HideFlags.HideAndDontSave }; paperTex.SetPixel(0, 0, Paper); paperTex.Apply();
             fieldTex = new Texture2D(1, 1) { hideFlags = HideFlags.HideAndDontSave }; fieldTex.SetPixel(0, 0, new Color(1f, 1f, 1f)); fieldTex.Apply();
-            var font = Font.CreateDynamicFontFromOSFont(new[] { "Consolas", "Courier New" }, 14);
+            var font = ConsoleFont();
             label = new GUIStyle(GUI.skin.label) { font = font, fontSize = 14, richText = true, wordWrap = true, normal = { textColor = Dark } };
             title = new GUIStyle(label) { fontSize = 15, fontStyle = FontStyle.Bold };
             field = new GUIStyle(GUI.skin.textField) { font = font, fontSize = 15, normal = { background = fieldTex, textColor = Dark }, focused = { background = fieldTex, textColor = Dark }, hover = { background = fieldTex, textColor = Dark } };
             box = new GUIStyle(GUI.skin.box) { normal = { background = paperTex } };
+        }
+
+        /// Verifier pass 3 (P3-1): Linux has neither Consolas nor Courier New, so the console drew no text. The first monospace font the OS has,
+        /// else Unity's built-in LegacyRuntime font.
+        public static readonly string[] Monos = { "Consolas", "Courier New", "DejaVu Sans Mono", "Liberation Mono", "Ubuntu Mono", "Noto Sans Mono", "Menlo" };
+        public static Font ConsoleFont()
+        {
+            var have = new HashSet<string>(Font.GetOSInstalledFontNames());
+            foreach (var n in Monos) if (have.Contains(n)) return Font.CreateDynamicFontFromOSFont(n, 14);
+            return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         }
 
         void OnGUI()

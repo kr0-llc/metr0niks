@@ -89,7 +89,7 @@ namespace Hardlight.Runtime.Ui
             }
         }
 
-        /// The breather strip (WAVE n IN s: ...) shows between waves 1 and the last, once the HUD's toast is down: N7 (verifier pass 2: "WAVE 2 IN 1"
+        /// The breather strip (WAVE n IN s: ...) shows between waves 1 and the last, once the WAVE n CLEARED toast is down (any other toast leaves it up): N7 (verifier pass 2: "WAVE 2 IN 1"
         /// drew over "WAVE 1 CLEARED"), one line at a time in that band.
         public static bool BreatherShows(int wave, int waves, float breather, bool toastUp) => breather > 0 && wave > 0 && wave < waves && !toastUp;
 
@@ -109,7 +109,7 @@ namespace Hardlight.Runtime.Ui
             if (StripLeft > 0 && (StripLeft -= Time.unscaledDeltaTime) <= 0) stripBack.gameObject.SetActive(false);
 
             // breather strip: what the next wave brings
-            if (BreatherShows(r.Wave, RulesProfile.Default.Waves.Length, r.Breather, run.Hud != null && run.Hud.ToastUp))
+            if (BreatherShows(r.Wave, RulesProfile.Default.Waves.Length, r.Breather, run.Hud != null && run.Hud.ClearedToastUp))
             {
                 WaveTable.Counts(RulesProfile.Default, r.Wave + 1, r.LevelNo, r.Plan, out int d, out int w, out int e);
                 long sk = ((((r.Wave * 4096L + d) * 4096 + w) * 4096 + e) * 4096) + (long)System.Math.Round(r.Breather, System.MidpointRounding.AwayFromZero);

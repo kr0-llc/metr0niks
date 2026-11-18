@@ -111,8 +111,11 @@ namespace Hardlight.Runtime
         public void SetLocalSlot(int slot) { localIdx = slot; pilotTag.text = HudText.PilotTag(slot, true); pilotTag.color = Ui.PartnerCard.SlotColour(slot); }
         public bool TitleShown => titleRoot.gameObject.activeSelf;
         public string GradeText => grade.text; public string ToastText => toast.text;
-        /// A toast is up (WAVE n CLEARED and the rest): LoopHud's breather strip waits for it (N7).
-        public bool ToastUp => toastT > 0f;   // tests read what the HUD printed
+        public bool ToastUp => toastT > 0f;
+        /// The WAVE n CLEARED toast is the one up: LoopHud's breather strip waits for it alone (N7; review S1: a dash or cast toast in the
+        /// breather no longer hides the countdown).
+        public bool ClearedToastUp => toastT > 0f && toastCleared;
+        bool toastCleared;   // tests read what the HUD printed
         public string WaveText => wave.gameObject.activeSelf ? wave.text : null;
         public RectTransform Vitals => p1Root;
         public string ArmourLabel => armorLabel.text; public string HeatLabel => heatLabel.text;
@@ -442,7 +445,7 @@ namespace Hardlight.Runtime
                     { float dx = e.X2 - mechAt.x, dy = e.Y2 - mechAt.y, dz = e.Z2 - mechAt.z; if (dx * dx + dy * dy + dz * dz < 9f * HlRoster.SniperHitR * HlRoster.SniperHitR) { lockAt = new Vector3(e.X, e.Y, e.Z); lockT = LockMarkTime; } }
                     break;
                 case HlEv.WaveStart: { var w = HudText.WaveToast(e.A, RulesProfile.Default.Waves.Length); if (w != null) Toast(w); break; }      // wave 5 is the boss's: the banner says it
-                case HlEv.WaveCleared: { var w = HudText.ClearedToast(e.A, RulesProfile.Default.Waves.Length); if (w != null) Toast(w); break; }
+                case HlEv.WaveCleared: { var w = HudText.ClearedToast(e.A, RulesProfile.Default.Waves.Length); if (w != null) { Toast(w); toastCleared = true; } break; }
                 case HlEv.Overheat: Toast("Overheated: guns locked"); break;
                 case HlEv.EnemySpawn: if (e.V > 0) Toast("Elite walker inbound"); break;
                 case HlEv.EnemyOff:
@@ -641,7 +644,7 @@ namespace Hardlight.Runtime
             }
         }
 
-        void Toast(string s) { toast.text = s; toastT = 2.2f; }
+        void Toast(string s) { toast.text = s; toastT = 2.2f; toastCleared = false; }
 
         /// Shift or Space pressed on legs that cannot dash: says why, once per press. The sim also emits DashDenied B 4 for siege treads, which the HUD ignores
         /// because this line already says why. Returns whether it flashed.
