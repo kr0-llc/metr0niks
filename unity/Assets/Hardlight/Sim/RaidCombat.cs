@@ -7,7 +7,7 @@ namespace Hardlight.Sim
     // The mech's weapons and the hit path (sim.js fireMinigun, updatePile, gradeRing, firePile, hitEnemy, knockBot, killBot).
     public sealed partial class Raid
     {
-        public static void Forward(float yaw, out float fx, out float fz) { fx = (float)Math.Sin(yaw); fz = (float)Math.Cos(yaw); }
+        public static void Forward(float yaw, out float fx, out float fz) { fx = DetMath.Sin(yaw); fz = DetMath.Cos(yaw); }
 
         // The minigun's barrel tip: on the left arm, at chest height, a little forward of the torso.
         public static void Muzzle(Mech p, out float x, out float y, out float z, HlMoveTune t = null)
@@ -176,11 +176,11 @@ namespace Hardlight.Sim
                 if (b.Y > p.Y + Move.MechHeight + 2 || b.Y + b.H < p.Y - 2) continue;
                 float dx = b.X - p.X, dz = b.Z - p.Z, d = (float)Math.Sqrt(dx * dx + dz * dz);
                 if (d > reach + b.R + Move.MechRadius) continue;
-                float ang = Math.Abs((float)Math.Atan2(ca * dz - sa * dx, ca * dx + sa * dz));
-                if (d > b.R && ang > HlTune.PileCone + Math.Atan2(b.R, d)) continue;
+                float ang = Math.Abs(DetMath.Atan2(ca * dz - sa * dx, ca * dx + sa * dz));
+                if (d > b.R && ang > HlTune.PileCone + DetMath.Atan2(b.R, d)) continue;
                 hitEnemy(b, Move.PileDmg, p.Idx, HitKind.Heavy, grade); connected = true;
                 float k = Move.PileKnock(grade);
-                if (b.Alive && k > 0 && b.Kind != EnemyKind.Boss) knockBot(b, ca, sa, k, perfect ? HlTune.KnockStruct : HlTune.KnockStruct * 0.5f, p.Idx);
+                if (b.Alive && k > 0 && b.Kind != EnemyKind.Boss && !b.Fixed) knockBot(b, ca, sa, k, perfect ? HlTune.KnockStruct : HlTune.KnockStruct * 0.5f, p.Idx);
             }
             // the lance into the world: two heights straight ahead, each chunk once
             float st = perfect ? HlTune.PileStructPerfect : grade == Grade.Good ? HlTune.PileStructGood : HlTune.PileStructMiss;
@@ -223,8 +223,9 @@ namespace Hardlight.Sim
             if (e.Ping > 0) d *= HlTune.PingDmg;   // a pinged enemy is marked: it takes more from every hit
             if (e.HeldBy != 0) d *= HlRoster.HeldDmgMul;   // GDD-D117: the drone in the Juggernaut's fist takes double
             bool weak = e.Kind == EnemyKind.Boss && e.Weak > 0;   // a boss's weak points are open: hits count double and ignore its armour
+            if (e.W != null) d *= wardenHullMul(e);   // GDD-D133 (RaidWarden): the hull takes half while a rider rides
             if (e.Armored && kind == HitKind.Light && !ignoreArmor && !weak) d *= HlTune.WalkerMinigun;
-            if (weak) d *= HlRoster.BossWeakMul; else if (e.Kind == EnemyKind.Boss) d *= HlRoster.BossOutsideMul;
+            if (weak) d *= HlRoster.BossWeakMul; else if (e.Kind == EnemyKind.Boss && e.W == null) d *= HlRoster.BossOutsideMul;   // GDD-D133: the Warden has no outside cut
             if (e.Kind == EnemyKind.Tick && kind == HitKind.Impact) d *= HlRoster.TickImpactMul;   // Cryo vent and mortar splash
             d = (float)Math.Round(d);
             if (by >= 0) e.LastBy = by;
@@ -236,7 +237,7 @@ namespace Hardlight.Sim
             if (e.Hp <= 0) { killBot(e); return d; }
             if (e.HeldBy != 0 && kind == HitKind.Heavy) gripHeavy(e);   // GDD-D117: any heavy hit on the held drone breaks the grip
             if (dropAfter) dropBlock(e, by);   // a Perfect into the shield drops the block (the core opens after this hit)
-            if (perfectHeavy)
+            if (perfectHeavy && !e.Fixed)   // GDD-D133: a Perfect never staggers the Warden (only a leg break does) or its parts
             {
                 e.Stag = HlTune.StaggerTime + (tandem ? Rules.TandemStagger : 0f);
                 if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.State == EState.Grab || e.State == EState.Throw || e.State == EState.Smash || e.BlockTelling) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; }
@@ -269,6 +270,7 @@ namespace Hardlight.Sim
 
         void killBot(Enemy b)
         {
+            if (b.Kind == EnemyKind.Part) { b.Alive = false; b.Hp = 0; partBroken(b); return; }   // GDD-D133 (RaidWarden): a leg or platform breaks: no scrap, 9 Bandwidth
             if (b.HeldBy != 0) gripShot(b);   // GDD-D111: the boss was holding it
             b.Alive = false; b.Hp = 0;
             if (b.Climbing) { letGo(b); b.Y = FloorAt(b.X, b.Z, b.R, b.Y); }   // GDD-D104: shot off a wall, it falls and goes down where it lands
@@ -278,7 +280,7 @@ namespace Hardlight.Sim
             {
                 Rolled = lo + Rng.Range(0, hi - lo + 1),
                 PerfectHeavy = b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect && b.Off <= 0,   // GDD-D76: a shut-off enemy pays the normal half even on a Perfect
-                EliteMul = b.Elite ? HlTune.EliteScrap : b.Kind == EnemyKind.Boss ? HlRoster.BossScrapMul * HlRoster.BossEase(LevelNo) : 1f,
+                EliteMul = b.Elite ? HlTune.EliteScrap : b.Kind == EnemyKind.Boss ? HlRoster.BossScrapMul * HlRoster.BossEase(LevelNo) * (b.Deck3 ? HlRoster.DeckEase : 1f) * (b.W != null ? HlWarden.ScrapMul : 1f) : 1f,   // GDD-D134: the wave-3 Juggernaut pays x0.6
                 Level = LevelNo, ScrapStorm = Has(Condition.ScrapStorm),
                 Combo = pl != null ? pl.Combo : 1,
                 CollapseKill = b.LastKind == HitKind.Collapse,   // T: the demolition bonus is for collapse and hazard kills only
@@ -286,7 +288,7 @@ namespace Hardlight.Sim
             });
             if (pl != null)
             {
-                pl.Kills++; pl.Bw.Add(KillBandwidth(b.Kind));
+                pl.Kills++; pl.Bw.Add(b.Deck3 ? HlRoster.DeckBw : b.W != null ? HlWarden.KillBw : KillBandwidth(b.Kind));   // GDD-D134: 25 for the wave-3 Juggernaut; GDD-D133 the Warden's
                 var ks = Stats.At(pl.Idx, Wave);
                 if (b.Kind == EnemyKind.Drone || b.Kind == EnemyKind.Tick) ks.KillsDrone++; else ks.KillsWalker++;
                 if (b.LastKind == HitKind.Light) ks.KillsLight++; else if (b.LastKind == HitKind.Heavy) ks.KillsHeavy++;
@@ -320,7 +322,7 @@ namespace Hardlight.Sim
         {
             // the nearest standing pillar inside a 30 degree cone around the aim pulls the knock up to 9 degrees its way
             float best = HlTune.KnockPullRange * HlTune.KnockPullRange, turn = 0; bool found = false;
-            float cone = (float)Math.Cos(HlTune.KnockPullCone * Math.PI / 180);
+            float cone = DetMath.Cos(HlTune.KnockPullCone * (DetMath.Pi / 180f));
             foreach (var c in District.Chunks)
             {
                 if (c.Kind != ChunkKind.Pillar || c.State != ChunkState.Standing) continue;
@@ -328,12 +330,12 @@ namespace Hardlight.Sim
                 float dx = c.CentreX - b.X, dz = c.CentreZ - b.Z, d2 = dx * dx + dz * dz;
                 if (d2 >= best || d2 < 1e-4f || (dx * ux + dz * uz) / (float)Math.Sqrt(d2) < cone) continue;
                 best = d2; found = true;
-                turn = (float)Math.Atan2(ux * dz - uz * dx, ux * dx + uz * dz);   // signed angle from the aim to the pillar
+                turn = DetMath.Atan2(ux * dz - uz * dx, ux * dx + uz * dz);   // signed angle from the aim to the pillar
             }
             if (found)
             {
-                float max = HlTune.KnockPullDeg * (float)Math.PI / 180, a = Math.Max(-max, Math.Min(max, turn));
-                float c0 = (float)Math.Cos(a), s0 = (float)Math.Sin(a);
+                float max = HlTune.KnockPullDeg * DetMath.Pi / 180, a = Math.Max(-max, Math.Min(max, turn));
+                float c0 = DetMath.Cos(a), s0 = DetMath.Sin(a);
                 float nx = ux * c0 - uz * s0, nz = ux * s0 + uz * c0; ux = nx; uz = nz;
             }
             b.KnockT = HlTune.KnockTime; b.KVx = ux * dist / HlTune.KnockTime; b.KVz = uz * dist / HlTune.KnockTime;

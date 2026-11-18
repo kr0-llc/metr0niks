@@ -51,12 +51,14 @@ namespace Hardlight.Tests
             run.StepTicks(1); run.ScriptedInput = null;
             Assert.AreEqual(RaidState.Extracted, r.State);
             Assert.AreEqual(bankAfterBuy + 30, game.Campaign.Save.Bank);
-            Assert.AreEqual(2, game.Campaign.Save.Level);
+            // Foundry slice 6a: a new save's first raid is op 1, First Light; its extract takes the Undercity's node (not a climb level)
+            Assert.IsTrue(game.Campaign.Progress.IsDone(Ops.FirstLight)); Assert.AreEqual(1, game.Campaign.Save.Level);
             float t = 0; while (game.Phase != Phase.Report && t < 5) { t += Time.unscaledDeltaTime; yield return null; }
             Assert.AreEqual(Phase.Report, game.Phase);
+            game.ShowGarage();                                    // the report's Continue
+            Assert.AreEqual(Phase.CityMap, game.Phase, "First Light's extract opens the city map");
             game.ShowGarage();
             Assert.AreEqual(Phase.Garage, game.Phase);
-            Assert.AreEqual(2, game.Campaign.Save.Level);
         }
 
         [UnityTest]
@@ -79,9 +81,13 @@ namespace Hardlight.Tests
             game.NewCampaign(); game.Campaign.Save.Level = 3; game.Campaign.Save.Highest = 3; game.ShowGarage(); game.DropIn();
             for (int i = 0; i < 5; i++) yield return null;
             game.SetPaused(true);
+            int deaths = game.Campaign.Save.Records.Deaths;
             game.Abandon();
             Assert.IsTrue(game.LastWasDeath);
-            Assert.AreEqual(RulesProfile.Default.DeathResetLevel, game.Campaign.Save.Level);
+            // Foundry slice 6a: an op raid's death resumes the op at its checkpoint; the climb level is not touched
+            Assert.AreEqual(deaths + 1, game.Campaign.Save.Records.Deaths);
+            Assert.IsTrue(game.Campaign.Progress.InOp); Assert.AreEqual(Ops.FirstLight, game.Campaign.Progress.Op); Assert.AreEqual(0, game.Campaign.Progress.Step);
+            Assert.AreEqual(3, game.Campaign.Save.Level);
             Assert.IsFalse(game.Campaign.Save.InRaid);
             float t = 0; while (game.Phase != Phase.Report && t < 5) { t += Time.unscaledDeltaTime; yield return null; }
             Assert.AreEqual(Phase.Report, game.Phase);

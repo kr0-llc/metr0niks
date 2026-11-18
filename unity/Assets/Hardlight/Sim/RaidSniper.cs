@@ -1,4 +1,5 @@
 using System;
+using Metr0niks.Core;
 using System.Collections.Generic;
 
 namespace Hardlight.Sim
@@ -102,21 +103,25 @@ namespace Hardlight.Sim
         // it takes the fall damage and a stun, and its perch is forgotten.
         void sniperBody(Enemy b, float dt)
         {
+            if (b.Host != 0) return;   // GDD-D133: a seated Warden rider is carried (RaidWarden.placeParts)
             float y0 = b.Y; bool g = true;
             MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, 0, 0, b.R, b.H, Move.Gravity, dt);
             if (!g) { b.FallFrom = Math.Max(b.FallFrom, y0); return; }
             if (b.FallFrom <= 0) return;
             float drop = b.FallFrom - b.Y; b.FallFrom = 0;
+            bool rider = b.Slot >= 0; b.Slot = -1;   // GDD-D133: an unseated Warden rider takes the flat fall (no stun bonus on its own fall)
             int credit = b.Perch >= 0 && b.Perch < District.Chunks.Count ? District.Chunks[b.Perch].LastBy : -1;
             b.Perch = -1; b.Wind = 0; b.JumpIn = HlRoster.SniperRetry;
             if (drop < HlRoster.SniperFallMin) return;
             Emit(HlEv.SniperFell, b.Id, 0, b.X, b.Y, b.Z, HlRoster.SniperFallDmg);
-            b.Stag = HlRoster.SniperStun;
+            if (!rider) b.Stag = HlRoster.SniperStun;
             hitEnemy(b, HlRoster.SniperFallDmg, credit, HitKind.Collapse, Metr0niks.Core.Grade.None);
+            if (rider) b.Stag = HlRoster.SniperStun;
         }
 
         void sniperAI(Enemy b, float dt)
         {
+            if (b.Host != 0) { riderAI(b, dt); return; }   // GDD-D133 (RaidWarden): seated on a Warden's platform
             if (b.State == EState.Jump) { stepHop(b, dt); return; }
             sniperBody(b, dt);
             if (b.FallFrom > 0 || b.Stag > 0) { b.Wind = 0; return; }   // falling, or just landed hard
@@ -126,7 +131,7 @@ namespace Hardlight.Sim
             float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
             float cy = p.Y + Move.ChestY;
             bool sees = dist < HlRoster.SniperSight && Los(ex, ey, ez, p.X, cy, p.Z);
-            b.Head = AngTo(b.Head, (float)Math.Atan2(dx, dz), 6f, dt);
+            b.Head = AngTo(b.Head, DetMath.Atan2(dx, dz), 6f, dt);
             b.Cd -= dt * (b.Overclocked ? Rules.EnemyOverclockMul : 1f); b.JumpIn -= dt;
             if (sees) b.T = 0; else b.T += dt;                                   // T: seconds without sight of a mech
             bool winding = b.Wind > 0, near = dist < HlRoster.SniperNearHop;

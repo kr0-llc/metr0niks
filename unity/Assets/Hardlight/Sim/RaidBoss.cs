@@ -27,17 +27,21 @@ namespace Hardlight.Sim
         void bossAI(Enemy b, float dt)
         {
             if (b.Phase == 0) { b.Phase = 1; }
+            if (b.DeckStep != 0 && deckAI(b, dt)) return;   // GDD-D134 (RaidDeckBoss): holding its span, then the road smash
             float hp = b.Hp / b.MaxHp;
-            if (b.Phase < 3 && hp <= HlRoster.BossPhase3) enterPhase(b, 3, hp);
-            else if (b.Phase < 2 && hp <= HlRoster.BossPhase2) enterPhase(b, 2, hp);
+            if (b.Phase < 3 && hp <= HlRoster.BossPhase3 && !b.Deck3) enterPhase(b, 3, hp);   // GDD-D134: the wave-3 Juggernaut has no phase 3
+            else if (b.Phase < 2 && hp <= (b.Deck3 ? HlRoster.DeckPhase2 : HlRoster.BossPhase2)) enterPhase(b, 2, hp);
             bool rage = b.Phase >= 3;
             float sm = rage ? HlRoster.BossEnrageSpeed : 1f;
             b.Cd -= dt; b.Aux -= dt; b.Swarm -= dt; b.ThrowCd -= dt; b.SmashCd -= dt;
             b.BlockCd -= dt;                                           // GDD-D105: counted from each block's start, the block itself included
+            // GDD-D134: ridden down, its SmashCd still holds the first landing's SmashFirst (6 s; it never ran on the deck), so it reads 3 s after this
+            // landing at SmashFirst - DeckStreetSmashFirst: the guard ends there (no new clock, nothing hashed changes once it is back to 0)
+            if (b.DeckStep == DeckLanded && b.SmashCd <= HlRoster.SmashFirst - HlRoster.DeckStreetSmashFirst) b.DeckStep = 0;
             if (b.State == EState.Block) { bossBlock(b, dt); return; }
             if (b.State == EState.Tell)
             {
-                b.Head = AngTo(b.Head, (float)Math.Atan2(b.Cx, b.Cz), 12, dt);
+                b.Head = AngTo(b.Head, DetMath.Atan2(b.Cx, b.Cz), 12, dt);
                 if ((b.T -= dt) <= 0) { b.State = EState.Charge; b.T = HlRoster.BossCharge; b.HitDone = false; b.Retry = 0; Emit(HlEv.WalkerCharge, b.Id, 0, b.X, b.Y, b.Z); }
                 Fall(b, dt); return;
             }
@@ -55,7 +59,7 @@ namespace Hardlight.Sim
             if (b.State == EState.Slam)
             {
                 float tx = b.Ax - b.X, tz = b.Az - b.Z;
-                b.Head = AngTo(b.Head, (float)Math.Atan2(tx, tz), 4f, dt);
+                b.Head = AngTo(b.Head, DetMath.Atan2(tx, tz), 4f, dt);
                 Fall(b, dt);
                 if ((b.T -= dt) <= 0) doSlam(b);
                 return;
@@ -70,7 +74,7 @@ namespace Hardlight.Sim
                 Emit(HlEv.BossTell, b.Id, 3, b.X, b.Y, b.Z, HlRoster.BossRoar);
                 return;
             }
-            if (b.BlockCd <= 0 && b.Weak <= 0) { startBlock(b, rage); return; }   // GDD-D105: never during a charge or a slam, nor while the core is already open
+            if (b.BlockCd <= 0 && b.Weak <= 0 && b.DeckStep != DeckOpen) { startBlock(b, rage); return; }   // GDD-D105: never during a charge or a slam, nor while the core is already open
             Chunk inReach = null; bool looked = false;   // GDD-D119: the pillar slam stays preferred when a pillar is in reach
             if (b.Phase >= 2 && b.Aux <= 0)
             {
@@ -84,9 +88,11 @@ namespace Hardlight.Sim
                 }
                 b.Aux = 0.5f;   // nothing to grab yet: look again shortly
             }
-            if (b.SmashCd <= 0 && (looked ? inReach : slamTarget(b, p)) == null && startSmash(b)) return;   // GDD-D119: no pillar in reach: the ground smash
-            if (b.ThrowCd <= 0 && startGrab(b)) return;     // GDD-D111: after the roar, block and slam checks, before the charge tell
-            if (sees && dist < HlRoster.BossTellRange && b.Cd <= 0)
+            bool opening = b.DeckStep == DeckOpen;   // GDD-D134 fallback: no deck, it opens with a ground smash (street under the deck: pillars in reach everywhere)
+            if (opening && b.DeckT >= HlRoster.DeckStreetSmashFirst + HlRoster.DeckStreetOpenWindow) { b.DeckStep = 0; opening = false; }   // no mech in the smash's range: it fights as usual
+            if (b.SmashCd <= 0 && (opening || (looked ? inReach : slamTarget(b, p)) == null) && startSmash(b)) { b.DeckStep = 0; return; }   // GDD-D119: no pillar in reach: the ground smash
+            if (!opening && b.DeckStep != DeckLanded && b.ThrowCd <= 0 && startGrab(b)) return;     // GDD-D111: after the roar, block and slam checks, before the charge tell
+            if (!opening && b.DeckStep != DeckLanded && sees && dist < HlRoster.BossTellRange && b.Cd <= 0)
             {
                 b.State = EState.Tell; b.T = HlRoster.BossTell; b.Cx = dx / dist; b.Cz = dz / dist;
                 Emit(HlEv.WalkerTell, b.Id, 0, b.X, b.Y, b.Z);
@@ -111,11 +117,11 @@ namespace Hardlight.Sim
             float mx = gx - b.X, mz = gz - b.Z, ml = (float)Math.Sqrt(mx * mx + mz * mz);
             if (ml > .05f)
             {
-                float th = (float)Math.Atan2(mx, mz);
+                float th = DetMath.Atan2(mx, mz);
                 b.Head = AngTo(b.Head, th, HlRoster.BossTurn, dt);
-                float fw = Math.Max(0, (float)Math.Cos(Math.Atan2(Math.Sin(th - b.Head), Math.Cos(th - b.Head))));
+                float fw = Math.Max(0, DetMath.Cos(DetMath.Atan2(DetMath.Sin(th - b.Head), DetMath.Cos(th - b.Head))));
                 float spd = bossSpeed(b, p, dist, rage);
-                b.Vx = (float)Math.Sin(b.Head) * spd * fw; b.Vz = (float)Math.Cos(b.Head) * spd * fw;
+                b.Vx = DetMath.Sin(b.Head) * spd * fw; b.Vz = DetMath.Cos(b.Head) * spd * fw;
             }
             else { b.Vx *= .8f; b.Vz *= .8f; }
             bool g = true;
@@ -145,7 +151,7 @@ namespace Hardlight.Sim
         // The plowing run: it keeps its heading, rams a mech once, and breaks what is in its way (up to three blows) without stopping.
         void bossCharge(Enemy b, float dt, float sm, bool rage)
         {
-            b.Head = (float)Math.Atan2(b.Cx, b.Cz);
+            b.Head = DetMath.Atan2(b.Cx, b.Cz);
             bool g = true; float speed = HlRoster.BossChargeSpeed * sm;
             int bl = MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, b.Cx * speed * dt, b.Cz * speed * dt, b.R, b.H, Move.Gravity, dt);
             float reach = b.R + Move.MechRadius + .3f;
@@ -228,7 +234,7 @@ namespace Hardlight.Sim
         void bossBlock(Enemy b, float dt)
         {
             var p = nearestPlayer(b.X, b.Z);
-            if (p != null) b.Head = AngTo(b.Head, (float)Math.Atan2(p.X - b.X, p.Z - b.Z), HlRoster.BlockTurn, dt);
+            if (p != null) b.Head = AngTo(b.Head, DetMath.Atan2(p.X - b.X, p.Z - b.Z), HlRoster.BlockTurn, dt);
             b.Vx = 0; b.Vz = 0; Fall(b, dt);
             if (b.Guard || (b.T -= dt) > 0) return;      // the hold itself counts down in bossClock, in real time
             b.Guard = true; b.T = HlRoster.BlockHold;
@@ -286,7 +292,7 @@ namespace Hardlight.Sim
         {
             float dmg = (float)Math.Round(shot * (1f - HlRoster.RicochetCut), MidpointRounding.AwayFromZero);   // rounded once, half up (as the TDD's other money and damage halves)
             if (dmg <= 0) return;
-            float fx = (float)Math.Sin(e.Head), fz = (float)Math.Cos(e.Head), out_ = e.R + HlRoster.RicochetOut;
+            float fx = DetMath.Sin(e.Head), fz = DetMath.Cos(e.Head), out_ = e.R + HlRoster.RicochetOut;
             float ox = e.X + fx * out_, oy = e.CentreY, oz = e.Z + fz * out_;
             float tx = to.X - ox, ty = to.Y + Move.ChestY - oy, tz = to.Z - oz, td = (float)Math.Sqrt(tx * tx + ty * ty + tz * tz);
             if (td < 1e-3f) return;
@@ -370,7 +376,7 @@ namespace Hardlight.Sim
         // Where the held drone sits: over the boss's head, on the side of its super arm.
         void fistOf(Enemy b, out float x, out float y, out float z)
         {
-            float fx = (float)Math.Sin(b.Head), fz = (float)Math.Cos(b.Head);
+            float fx = DetMath.Sin(b.Head), fz = DetMath.Cos(b.Head);
             x = b.X + fx * b.R * 0.6f; z = b.Z + fz * b.R * 0.6f; y = b.Y + b.H + 1.5f;
         }
 
@@ -379,7 +385,7 @@ namespace Hardlight.Sim
             var d = gripOf(b);
             if (d == null || !d.Alive) { b.Grip = 0; b.State = EState.Hunt; return; }
             b.Vx = 0; b.Vz = 0; Fall(b, dt);
-            b.Head = AngTo(b.Head, (float)Math.Atan2(d.X - b.X, d.Z - b.Z), 8f, dt);
+            b.Head = AngTo(b.Head, DetMath.Atan2(d.X - b.X, d.Z - b.Z), 8f, dt);
             float left = Math.Max(b.T, dt);                                  // the drone is drawn to the fist over what is left of the grab
             fistOf(b, out float fx, out float fy, out float fz);
             float k = Math.Min(1f, dt / left);
@@ -407,7 +413,7 @@ namespace Hardlight.Sim
             if (d == null || !d.Alive) { b.Grip = 0; b.State = EState.Hunt; return; }
             b.Vx = 0; b.Vz = 0; Fall(b, dt);
             if (b.T > HlRoster.LobLock) aimThrow(b, false);                  // the ring tracks the target until the last LobLock seconds
-            b.Head = AngTo(b.Head, (float)Math.Atan2(b.Ax - b.X, b.Az - b.Z), 6f, dt);
+            b.Head = AngTo(b.Head, DetMath.Atan2(b.Ax - b.X, b.Az - b.Z), 6f, dt);
             fistOf(b, out float fx, out float fy, out float fz);
             d.X = fx; d.Y = fy; d.Z = fz; d.Vx = 0; d.Vy = 0; d.Vz = 0;
             if ((b.T -= dt) > 0) return;
@@ -582,9 +588,10 @@ namespace Hardlight.Sim
         // GDD-D116: the staged boss touches down on its marker: whoever stands under it takes the stomp (BossStompDmg within BossStompR, as the pillar slam's).
         void landingStomp(Enemy b)
         {
+            float r = b.W != null ? HlWarden.LandStompR : HlRoster.BossStompR, dmg = b.W != null ? HlWarden.LandStompDmg : HlRoster.BossStompDmg;   // GDD-D133: the Warden's 16 m ring
             foreach (var q in Mechs)
-                if (!q.Dead && Math.Abs(q.Y - b.Y) < 6 && Dist2(q.X, q.Z, b.X, b.Z) < HlRoster.BossStompR * HlRoster.BossStompR)
-                    hitMech(q, HlRoster.BossStompDmg * b.DmgMul, 3, q.X, q.Y, q.Z);
+                if (!q.Dead && Math.Abs(q.Y - b.Y) < 6 && Dist2(q.X, q.Z, b.X, b.Z) < r * r)
+                    hitMech(q, dmg * b.DmgMul, 3, q.X, q.Y, q.Z);
         }
 
         // GDD-D117: a heavy hit on the held drone (a Perfect or not) breaks the grip: the drone falls, the boss recovers GripRecover and its throw cooldown starts over.
@@ -611,7 +618,7 @@ namespace Hardlight.Sim
             for (int i = 0; i < n; i++)
             {
                 float a = i * 6.2831853f / n + b.Id, rr = b.R + 3.5f;
-                float x = b.X + (float)Math.Cos(a) * rr, z = b.Z + (float)Math.Sin(a) * rr;
+                float x = b.X + DetMath.Cos(a) * rr, z = b.Z + DetMath.Sin(a) * rr;
                 float floor = FloorAt(x, z, HlRoster.TickRadius, b.Y + 6f);
                 if (Blocked(x, z, floor, HlRoster.TickRadius, HlRoster.TickHeight)) { x = b.X; z = b.Z; floor = b.Y; }
                 dropIn(EnemyKind.Tick, false, x, z, floor).Owner = b.Id;

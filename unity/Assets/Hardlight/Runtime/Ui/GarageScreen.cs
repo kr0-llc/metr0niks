@@ -31,7 +31,7 @@ namespace Hardlight.Runtime.Ui
         Slot slot = Slot.ArmR; string selected;
         readonly List<Button> tabs = new List<Button>(); readonly List<Button> rows = new List<Button>();
         HlUi.Bar[] bars; Text[] signs; Text bank, hint, msg, line, noteName, noteLine, bwLine, noteGoal, notePay, noteLevel, noteCond, seedLabel, codeText, handHint, costLine;
-        Button action, upgrade, repair, drop, back, saveCode; Text netMsg;
+        Button action, upgrade, repair, drop, back, saveCode, counter; Text netMsg, opStatus;
         readonly Button[] crewTabs = new Button[3];
         static readonly int[] NetCards = { NetsightRules.Blackout, NetsightRules.Decoy, NetsightRules.Supply, NetsightRules.Ping };
         readonly Button[] powerCards = new Button[NetCards.Length]; int handSlot, netSel = NetsightRules.Blackout; Button netUpgrade;
@@ -122,6 +122,9 @@ namespace Hardlight.Runtime.Ui
             HlUi.Img(chip.rectTransform, "Gear", HlUi.Gear, HlUi.Ink0, new Vector2(-100, 0), new Vector2(44, 44), Mid);
             bank = HlUi.Label(chip.rectTransform, "", 44, HlUi.Ink0, new Vector2(30, 0), new Vector2(200, 72), TextAnchor.MiddleCenter, true);
             bank.horizontalOverflow = HorizontalWrapMode.Overflow;   // a six-digit bank never wraps
+            // Dao's counter opens the city map once First Light is taken (slice 6b); a one-line status says where the campaign stands
+            counter = HlUi.Button(root, "Opens after First Light", new Vector2(-740, 405), new Vector2(330, 48), HlUi.Paper, () => { if (game != null && CounterOpen(game.Campaign)) game.ShowCityMap(); }, MinText, false);
+            opStatus = HlUi.Label(root, "", MinText, HlUi.Paper, new Vector2(-700, 358), new Vector2(520, 36), TextAnchor.MiddleCenter, false, 1.5f);
             string[] tabWords = { PlayerWords.TabParts, PlayerWords.TabPowers, PlayerWords.TabNextRaid };
             for (int i = 0; i < 3; i++)
             {
@@ -245,6 +248,37 @@ namespace Hardlight.Runtime.Ui
             seedField.onValueChanged.AddListener(t => game.SetSeedText(t));
         }
 
+        // ---- Dao's counter (slice 6b): the way to the city map. Hidden in the co-op garage (the room plays the host's op).
+
+        public Button Counter => counter;
+        public string StatusText => opStatus.text;
+        /// True once First Light is taken: the counter opens the map.
+        public static bool CounterOpen(Campaign c) => c != null && c.Progress != null && c.Progress.IsDone(Ops.FirstLight);
+
+        public void RefreshCounter()
+        {
+            bool coop = game != null && game.InCoop; var c = game != null ? game.Campaign : null;
+            counter.gameObject.SetActive(!coop); opStatus.gameObject.SetActive(!coop);
+            bool open = CounterOpen(c);
+            counter.interactable = open;
+            HlUi.SetText(counter, open ? "DAO'S COUNTER: CITY MAP" : "Opens after First Light");
+            opStatus.text = coop ? "" : StatusLine(c);
+        }
+
+        /// One line on the campaign: the op in progress with its step and alert, else what is next, else the nodes taken.
+        public static string StatusLine(Campaign c)
+        {
+            var p = c != null ? c.Progress : null; if (p == null) return "";
+            if (p.InOp)
+            {
+                var op = Ops.Get(p.Op);
+                return $"OP {p.Op} {OpFlow.OpName(p.Op).ToUpperInvariant()} · STEP {p.Step + 1}/{op.Route.Length} · ALERT {op.Alert}{(p.Sweep ? " · SWEEP" : "")}";
+            }
+            if (!p.IsDone(Ops.FirstLight)) return $"NEXT: FIRST LIGHT · ALERT {Ops.Get(Ops.FirstLight).Alert}";
+            int n = 0; for (int id = 1; id <= Ops.Count; id++) if (p.IsDone(id)) n++;
+            return $"{n} OF {Ops.Count} NODES TAKEN";
+        }
+
         public void Show(bool on)
         {
             if (on && !gameObject.activeSelf && saveCode != null) { ResetCode(); CloseFolds(); }   // a fresh visit opens on PARTS (S3 review S3)
@@ -308,6 +342,7 @@ namespace Hardlight.Runtime.Ui
 
         public void Refresh()
         {
+            RefreshCounter();
             HlUi.SetText(drop, game.InCoop ? "BACK TO LOBBY" : "DROP IN");
             var c = game.Campaign; var s = c.Save;
             if (selected == null && Parts.Starter[(int)slot] != null) selected = c.FittedIn(slot);
@@ -342,19 +377,21 @@ namespace Hardlight.Runtime.Ui
             Chips.text = ChipText(a, b);
             line.text = PartLine(sel, slot);
             bool owned = selected == null || c.Owns(selected), fitted = c.FittedIn(slot) == selected;
-            action.interactable = !fitted && (owned || c.CanBuy(selected));
+            bool refit = c.CanRefit();   // mid-op the garage is read only (Foundry rule, kr0 2026-11-18): grey the refit controls and say why
+            action.interactable = refit && !fitted && (owned || c.CanBuy(selected));
             HlUi.SetText(action, ActionLabel(c, slot, selected));
             int up = selected != null ? c.UpgradePrice(selected) : 0; var o = c.Owned(selected ?? "");
             bool canUp = sel != null && sel.IsWeapon && owned && o != null;
             upgrade.gameObject.SetActive(canUp);
             if (canUp)
             {
-                upgrade.interactable = o.Mk < 3 && s.Bank >= up;
+                upgrade.interactable = refit && o.Mk < 3 && s.Bank >= up;
                 HlUi.SetText(upgrade, o.Mk >= 3 ? "Mk III (max)" : $"Mk {Roman(o.Mk + 1)} · {up}");
             }
             int rep = c.RepairAllPrice();
             repair.gameObject.SetActive(rep > 0);
-            repair.interactable = rep > 0 && s.Bank > 0;
+            repair.interactable = refit && rep > 0 && s.Bank > 0;
+            if (!refit) msg.text = Campaign.RefitRefused;
             HlUi.SetText(repair, $"Repair · {rep}");
             ShowPlan(); ShowHand();
             bank.text = PlayerWords.ScrapChip(s.Bank);
@@ -427,6 +464,9 @@ namespace Hardlight.Runtime.Ui
         {
             var c = game.Campaign; var rules = c.Rules;
             int level = c.Save.Level; var pl = c.PlanFor(game.ChosenSeed);
+            var next = game.NextRaidPreview();   // Foundry 6a review M6: an op step plays its own seed at the op's alert
+            int seedShown = game.ChosenSeed; string opLine = null;
+            if (next.HasValue) { seedShown = next.Value.seed; level = next.Value.level; pl = LevelPlan.For(seedShown, level); opLine = next.Value.what; }
             var lobby = Lobby();
             if (lobby.HasValue) { level = Math.Max(1, lobby.Value.level); pl = LevelPlan.For(lobby.Value.seed, level); }   // the room's raid, not this pilot's save
             noteLevel.text = PlayerWords.NextRaidLevel(level);
@@ -435,7 +475,7 @@ namespace Hardlight.Runtime.Ui
             noteGoal.text = $"0/{LevelPlan.Goal(rules, pl.Contract)}";
             notePay.text = $"+{LevelPlan.Pay(rules, level)} scrap each";
             noteCond.text = LevelPlan.Name(pl.Condition).ToUpperInvariant();
-            seedLabel.text = (game.SeedIsTyped ? $"SEED {game.ChosenSeed} (typed)" : $"SEED {game.ChosenSeed} (random)") + $" · twist: {LevelPlan.Desc(pl.Twist)}";
+            seedLabel.text = (opLine != null && !lobby.HasValue ? $"{opLine} · SEED {seedShown}" : game.SeedIsTyped ? $"SEED {game.ChosenSeed} (typed)" : $"SEED {game.ChosenSeed} (random)") + $" · twist: {LevelPlan.Desc(pl.Twist)}";
         }
 
         // ---- the Netsight powers (the holo)
@@ -512,7 +552,8 @@ namespace Hardlight.Runtime.Ui
             bool selUnlocked = netSel == NetsightRules.Ping || c.NetUnlocked(netSel);
             costLine.text = selUnlocked ? $"<b>{selName}</b>  {CostText((Power)netSel, nmk, uplink)}" : $"<b>{selName}</b>  LOCKED: {ItemInfo.CrateGives}";
             netUpgrade.gameObject.SetActive(selUnlocked && NetsightRules.Upgradable(netSel));
-            netUpgrade.interactable = selUnlocked && nmk < 3 && save.Bank >= price;
+            netUpgrade.interactable = c.CanRefit() && selUnlocked && nmk < 3 && save.Bank >= price;
+            if (!c.CanRefit()) netMsg.text = Campaign.RefitRefused;
             HlUi.SetText(netUpgrade, nmk >= 3 ? "MK III (MAX)" : $"UPGRADE · {price}");
         }
 

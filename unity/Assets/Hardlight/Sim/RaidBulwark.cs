@@ -31,7 +31,7 @@ namespace Hardlight.Sim
         {
             if (!hitSource(by, out float sx, out float sz)) return false;
             float dx = sx - e.X, dz = sz - e.Z;
-            return dx * (float)Math.Sin(e.Head) + dz * (float)Math.Cos(e.Head) < 0f;
+            return dx * DetMath.Sin(e.Head) + dz * DetMath.Cos(e.Head) < 0f;
         }
 
         void breakShield(Enemy e)
@@ -57,7 +57,7 @@ namespace Hardlight.Sim
         {
             float dx = x - e.X, dz = z - e.Z, l = (float)Math.Sqrt(dx * dx + dz * dz);
             if (l < 1e-3f) return true;
-            return (dx * (float)Math.Sin(e.Head) + dz * (float)Math.Cos(e.Head)) / l >= (float)Math.Cos(halfDeg * Math.PI / 180);
+            return (dx * DetMath.Sin(e.Head) + dz * DetMath.Cos(e.Head)) / l >= DetMath.Cos(halfDeg * (DetMath.Pi / 180f));
         }
 
         void bulwarkAI(Enemy b, float dt)
@@ -67,7 +67,7 @@ namespace Hardlight.Sim
             if (b.Shield > 0 && (b.Shield -= dt) <= 0) { b.Shield = 0; Emit(HlEv.ShieldUp, b.Id, 0, b.X, b.CentreY, b.Z); }
             if (b.State == EState.Tell)
             {
-                b.Head = AngTo(b.Head, (float)Math.Atan2(b.Cx, b.Cz), HlRoster.BulwarkTellTurn, dt);   // mid-charge it barely turns
+                b.Head = AngTo(b.Head, DetMath.Atan2(b.Cx, b.Cz), HlRoster.BulwarkTellTurn, dt);   // mid-charge it barely turns
                 Fall(b, dt);
                 if ((b.T -= dt) <= 0) { bash(b); b.State = EState.Recover; b.T = HlRoster.BashRecover; b.Cd = HlRoster.BashCooldown; }
                 return;
@@ -92,7 +92,7 @@ namespace Hardlight.Sim
                 if (p == null) { Fall(b, dt); return; }
                 float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
                 bool sees = dist < Move.DroneSight && Math.Abs(p.Y - b.Y) < 4 && Los(b.X, b.Y + b.H * .6f, b.Z, p.X, p.Y + Move.ChestY, p.Z);
-                float off = Math.Abs((float)Math.Atan2(Math.Sin(Math.Atan2(dx, dz) - b.Head), Math.Cos(Math.Atan2(dx, dz) - b.Head)));
+                float off = Math.Abs(DetMath.Atan2(DetMath.Sin(DetMath.Atan2(dx, dz) - b.Head), DetMath.Cos(DetMath.Atan2(dx, dz) - b.Head)));
                 if (sees && dist < HlRoster.BashRange && b.Cd <= 0 && off < 0.6f)
                 {
                     b.State = EState.Tell; b.T = HlRoster.BashTell; b.Cx = dx / dist; b.Cz = dz / dist;
@@ -115,11 +115,11 @@ namespace Hardlight.Sim
             float ml = (float)Math.Sqrt(mx * mx + mz * mz);
             if (move && ml > .05f)
             {
-                float th = (float)Math.Atan2(mx, mz);
+                float th = DetMath.Atan2(mx, mz);
                 b.Head = AngTo(b.Head, th, HlRoster.BulwarkTurn, dt);
-                float err = Math.Abs((float)Math.Atan2(Math.Sin(th - b.Head), Math.Cos(th - b.Head)));
-                float fw = err < 1.8f ? Math.Max(HlRoster.BulwarkKeepWalk, (float)Math.Cos(err)) : 0f;   // it never stops pressing forward while it turns
-                b.Vx = (float)Math.Sin(b.Head) * HlRoster.BulwarkSpeed * fw; b.Vz = (float)Math.Cos(b.Head) * HlRoster.BulwarkSpeed * fw;
+                float err = Math.Abs(DetMath.Atan2(DetMath.Sin(th - b.Head), DetMath.Cos(th - b.Head)));
+                float fw = err < 1.8f ? Math.Max(HlRoster.BulwarkKeepWalk, DetMath.Cos(err)) : 0f;   // it never stops pressing forward while it turns
+                b.Vx = DetMath.Sin(b.Head) * HlRoster.BulwarkSpeed * fw; b.Vz = DetMath.Cos(b.Head) * HlRoster.BulwarkSpeed * fw;
             }
             else { b.Vx *= .8f; b.Vz *= .8f; }
             bool g = true;
@@ -129,7 +129,7 @@ namespace Hardlight.Sim
         // The bash: a blow in the shield's arc. A mech inside BashHitR and the arc takes the damage and a shove; the chunk in front takes BashStruct.
         void bash(Enemy b)
         {
-            float fx = (float)Math.Sin(b.Head), fz = (float)Math.Cos(b.Head);
+            float fx = DetMath.Sin(b.Head), fz = DetMath.Cos(b.Head);
             bool hit = false;
             foreach (var q in Mechs)
             {

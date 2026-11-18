@@ -49,6 +49,7 @@ namespace Hardlight.Runtime
         public Raid Raid { get; private set; }
         public InputLog Log { get; private set; }
         public HlMoveTune Tune;                       // the tune the next Restart builds with; null = default (the dev console's `tune`, TDD-D28)
+        public RulesProfile Rules;                    // the rules the next Restart builds with; null = RulesProfile.Default (the dev console's `bosses`, GDD-D133's switch)
         public event Action<HlEvent> SimEvent;      // every sim event, after the plain views have seen it
         public float Alpha { get; private set; }
         public ChaseCamera Chase { get; private set; }
@@ -220,8 +221,8 @@ namespace Hardlight.Runtime
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
             Feed = null; netRaid = false; LocalIdx = 0; InputMuted = false; SyncProgress = 1f;
-            Raid = new Raid(Seed, 1, true, HlTune.Seed, null, loadout != null ? new[] { loadout } : null, level, plan, null, Tune != null ? Tune.With(_ => { }) : null);
-            Log = new InputLog(Seed, 1, loadout != null ? new[] { loadout } : null, level, plan, Tune);
+            Raid = new Raid(Seed, 1, true, HlTune.Seed, null, loadout != null ? new[] { loadout } : null, level, plan, Rules, Tune != null ? Tune.With(_ => { }) : null);
+            Log = new InputLog(Seed, 1, loadout != null ? new[] { loadout } : null, level, plan, Tune, Rules);
             Raid.SetPropaganda(global::Hardlight.Runtime.Dressing.PropagandaTargets.For(Raid.District, Raid.Seed));   // GDD-D135: the boards the dressing draws (HlFeel builds it on runner.Seed)
             Flags.Clear(); Flags.Silent = false;
             pilot = new HlAutopilot(0);

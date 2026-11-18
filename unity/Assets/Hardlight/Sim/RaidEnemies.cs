@@ -1,4 +1,5 @@
 using System;
+using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
@@ -13,9 +14,13 @@ namespace Hardlight.Sim
             if (b.Ping > 0) b.Ping = Math.Max(0, b.Ping - dt);
             if (b.SlowT > 0) { b.SlowT = Math.Max(0, b.SlowT - dt); dt *= HlTune.VentSlow; }   // Cryo flash-vent: its whole clock runs slow
             if (b.HeldBy != 0) { if (b.Off > 0 && (b.Off -= realDt) <= 0) reboot(b); return; }   // GDD-D111: a drone in the Juggernaut's fist is carried (RaidBoss), it does nothing of its own; a Blackout's timer and a Ping still run out
+            if (b.Kind == EnemyKind.Part) { partTick(b, realDt); return; }   // GDD-D133 (RaidWarden): a Warden's leg or platform is carried by its host
             if (b.Dropping) { stepDrop(b, dt); return; }
+            if (b.W != null) { wardenTick(b, dt, realDt); return; }   // GDD-D133 (RaidWarden): the Warden runs its own Blackout, stagger and AI
             if (b.Kind == EnemyKind.Boss) bossClock(b, realDt);   // GDD-D105: the core window and the block's hold run in real time, staggered or shut off
             if (b.Off > 0 && (b.Off -= realDt) <= 0) reboot(b);   // the circle is over: wake with the grace and the charge reset
+            if (b.DeckStep == DeckRide) { deckRide(b); return; }   // GDD-D134 (RaidDeckBoss): it rides its span down, shut off or staggered alike
+            if (b.DeckStep == DeckHold || b.DeckStep == DeckTell || b.DeckStep == DeckOpen) b.DeckT += realDt;   // GDD-D134: the 3 s and 10 s count real time since it landed, through a stagger or Blackout
             if (b.Climbing && (b.KnockT > 0 || b.Off > 0 || b.Stag > 0)) letGo(b);   // GDD-D104: knocked, shut off or stunned on a wall, it falls
             if (b.KnockT > 0) { stepKnock(b, dt); return; }
             if (b.Off > 0) { stepOff(b, dt); return; }          // shut off: no AI, no orbs, no charge, no pod; only gravity and a stagger timer
@@ -68,7 +73,7 @@ namespace Hardlight.Sim
         // near the mechs, whether or not it is "moving". Drones and ticks fly or sprint and close on their own. Returns true when it redeployed.
         internal bool stragglerRecall(Enemy b, float dt)
         {
-            if (!b.Marked || b.Latch >= 0 || b.State != EState.Hunt && b.Kind != EnemyKind.Sniper) { b.Strag = 0; b.Away = 0; return false; }
+            if (!b.Marked || b.Latch >= 0 || b.Host != 0 || b.State != EState.Hunt && b.Kind != EnemyKind.Sniper) { b.Strag = 0; b.Away = 0; return false; }   // Host: GDD-D133, a seated Warden rider
             var p = nearestPlayer(b.X, b.Z);
             if (b.Kind != EnemyKind.Boss && p != null)       // QA-1: a Bulwark circling at 30 m under a kiting mech stalled a wave for 7 minutes, inside StragRange
             {
@@ -161,7 +166,7 @@ namespace Hardlight.Sim
                 b.Wind = 0;
                 float lx = dec.X - b.X, lz = dec.Z - b.Z, ll = (float)Math.Sqrt(lx * lx + lz * lz);
                 if (ll > HlTune.DecoyStop) { gx = dec.X; gz = dec.Z; want = Move.DroneSpeed; }
-                b.Head = AngTo(b.Head, (float)Math.Atan2(lx, lz), 4f, dt);
+                b.Head = AngTo(b.Head, DetMath.Atan2(lx, lz), 4f, dt);
                 alt = Math.Max(alt, dec.Y + HlTune.DroneHover);
             }
             else if (p != null)
@@ -186,10 +191,10 @@ namespace Hardlight.Sim
                     gx = b.X - uz * b.Strafe * 4 + ux * back * 4; gz = b.Z + ux * b.Strafe * 4 + uz * back * 4;
                     want = Move.DroneSpeed * .6f;
                 }
-                float ta = (float)Math.Atan2(dx, dz);
+                float ta = DetMath.Atan2(dx, dz);
                 b.Head = AngTo(b.Head, ta, 4f, dt);
                 b.Cd -= dt * (b.Overclocked ? Rules.EnemyOverclockMul : 1f);
-                float off = Math.Abs((float)Math.Atan2(Math.Sin(ta - b.Head), Math.Cos(ta - b.Head)));
+                float off = Math.Abs(DetMath.Atan2(DetMath.Sin(ta - b.Head), DetMath.Cos(ta - b.Head)));
                 // a wind-up tell (DroneTell), then the orb goes where the mech is at the end of it
                 if (b.Wind <= 0 && sees && b.Cd <= 0 && off < .2f && dist < Move.DroneRange * 1.2f)
                 {
@@ -200,7 +205,7 @@ namespace Hardlight.Sim
                 {
                     b.Wind = 0;
                     b.Cd = Move.DroneFireEvery * (.85f + Rng.Float() * .3f);
-                    float ox = b.X + (float)Math.Sin(b.Head) * 1.5f, oz = b.Z + (float)Math.Cos(b.Head) * 1.5f, oy = b.Y - .4f;
+                    float ox = b.X + DetMath.Sin(b.Head) * 1.5f, oz = b.Z + DetMath.Cos(b.Head) * 1.5f, oy = b.Y - .4f;
                     float tx = p.X - ox, ty = p.Y + Move.ChestY + 0.5f * Move.MechScale - oy, tz = p.Z - oz, td = (float)Math.Sqrt(tx * tx + ty * ty + tz * tz);
                     float s = Move.DroneShotSpeed;
                     Orbs.Add(new Orb { X = ox, Y = oy, Z = oz, Vx = tx / td * s, Vy = ty / td * s, Vz = tz / td * s, Life = HlTune.DroneShotLife, Dmg = Move.DroneShotDmg * b.DmgMul, From = b.Id });
@@ -242,13 +247,13 @@ namespace Hardlight.Sim
             float dmgMul = b.DmgMul;
             if (b.State == EState.Tell)
             {
-                b.Head = AngTo(b.Head, (float)Math.Atan2(b.Cx, b.Cz), 12, dt);
+                b.Head = AngTo(b.Head, DetMath.Atan2(b.Cx, b.Cz), 12, dt);
                 if ((b.T -= dt) <= 0) { b.State = EState.Charge; b.T = HlTune.WalkerCharge; b.HitDone = false; Emit(HlEv.WalkerCharge, b.Id, 0, b.X, b.Y, b.Z); }
                 Fall(b, dt); return;
             }
             if (b.State == EState.Charge)
             {
-                b.Head = (float)Math.Atan2(b.Cx, b.Cz);
+                b.Head = DetMath.Atan2(b.Cx, b.Cz);
                 bool g = true;
                 int bl = MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, b.Cx * Move.WalkerChargeSpeed * dt, b.Cz * Move.WalkerChargeSpeed * dt, b.R, b.H, Move.Gravity, dt);
                 if (p != null && !b.HitDone && Math.Abs(p.Y - b.Y) < 6 && Dist2(p.X, p.Z, b.X, b.Z) < (b.R + Move.MechRadius + .3f) * (b.R + Move.MechRadius + .3f))
@@ -268,10 +273,10 @@ namespace Hardlight.Sim
                 float lx = dec.X - b.X, lz = dec.Z - b.Z, ll = (float)Math.Sqrt(lx * lx + lz * lz);
                 if (ll > HlTune.DecoyStop)
                 {
-                    float th = (float)Math.Atan2(lx, lz);
+                    float th = DetMath.Atan2(lx, lz);
                     b.Head = AngTo(b.Head, th, 3f, dt);
-                    float fw = Math.Max(0, (float)Math.Cos(Math.Atan2(Math.Sin(th - b.Head), Math.Cos(th - b.Head))));
-                    b.Vx = (float)Math.Sin(b.Head) * Move.WalkerSpeed * fw; b.Vz = (float)Math.Cos(b.Head) * Move.WalkerSpeed * fw;
+                    float fw = Math.Max(0, DetMath.Cos(DetMath.Atan2(DetMath.Sin(th - b.Head), DetMath.Cos(th - b.Head))));
+                    b.Vx = DetMath.Sin(b.Head) * Move.WalkerSpeed * fw; b.Vz = DetMath.Cos(b.Head) * Move.WalkerSpeed * fw;
                 }
                 else { b.Vx *= .8f; b.Vz *= .8f; }
                 bool gd = true;
@@ -295,10 +300,10 @@ namespace Hardlight.Sim
             float mx = gx - b.X, mz = gz - b.Z, ml = (float)Math.Sqrt(mx * mx + mz * mz);
             if (ml > .05f)
             {
-                float th = (float)Math.Atan2(mx, mz);
+                float th = DetMath.Atan2(mx, mz);
                 b.Head = AngTo(b.Head, th, 3f, dt);
-                float fw = Math.Max(0, (float)Math.Cos(Math.Atan2(Math.Sin(th - b.Head), Math.Cos(th - b.Head))));
-                b.Vx = (float)Math.Sin(b.Head) * Move.WalkerSpeed * fw; b.Vz = (float)Math.Cos(b.Head) * Move.WalkerSpeed * fw;
+                float fw = Math.Max(0, DetMath.Cos(DetMath.Atan2(DetMath.Sin(th - b.Head), DetMath.Cos(th - b.Head))));
+                b.Vx = DetMath.Sin(b.Head) * Move.WalkerSpeed * fw; b.Vz = DetMath.Cos(b.Head) * Move.WalkerSpeed * fw;
             }
             else { b.Vx *= .8f; b.Vz *= .8f; }
             bool gr = true;

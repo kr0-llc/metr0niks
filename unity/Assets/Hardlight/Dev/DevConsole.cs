@@ -153,6 +153,7 @@ namespace Hardlight.Dev
             Add("infinite", "heat|bandwidth|ammo on|off", "heat stays 0 / Bandwidth stays full / cutter energy and shoulder cooldown never run out", NetPolicy.HostRaid, a => Flag("inf" + Arg(a, 1).ToLowerInvariant(), OnOff(a, 2)), true, a => NetFlag("inf" + Arg(a, 1).ToLowerInvariant(), OnOff(a, 2)));
             Add("timescale", "X", "step the sim faster or slower (0.05..8); the tick itself stays 60 Hz", NetPolicy.Off, a => TimeScale(Num(a, 1)));
             Add("tune", "[FIELD VALUE | reset]", "set a tune field (MechScale, GunRange, DroneSight, DroneRange, WalkerEngage, or any HlMoveTune number) for the next restart; no args lists the changes", NetPolicy.HostLobby, a => Tune(a));
+            Add("bosses", "warden|juggernaut", "GDD-D133's switch for the next restart: warden = the Juggernaut on wave 3 (the overpass, GDD-D134) and the Warden at the Uplink; juggernaut = today's rules", NetPolicy.HostLobby, a => Bosses(a));
             Add("spawn", "KIND [elite] [n] [at X Z | ahead M]", "drop enemies in: drone walker sniper tick bulwark boss (default 25 m ahead)", NetPolicy.HostRaid, a => Spawn(a), true, a => NetSpawn(a));
             Add("clear", "[queue]", "remove every living enemy (no credit); 'queue' also empties the rest of the wave", NetPolicy.HostRaid, a => Clear(a), true, a => NetClear(a));
             Add("killall", "", "kill every living enemy with credit (scrap, Bandwidth, stats)", NetPolicy.HostRaid, a => KillAll(), true, a => NetOp(DevOps.KillAll, 0, "killall"));
@@ -166,6 +167,9 @@ namespace Hardlight.Dev
             Add("log", "state", "one JSON line of the key raid state", NetPolicy.Any, a => Arg(a, 1).ToLowerInvariant() == "state" ? LogState() : "error: log state", false);
             Add("code", "", "print the save code for the current campaign (also the SAVE CODE button on the garage, pause and report screens)", NetPolicy.Any, a => Code(), false);
             Add("resume", "CODE", "load a campaign from a save code (not during a raid)", NetPolicy.Lobby, a => Resume(Rest(a, 1)));
+            Add("persist", "on|off", "turn the opt-in disk save on or off (the save code is the default save, kr0 2026-11-18)", NetPolicy.Off, a => { var g = NeedGame(); if (a.Length < 2) return "disk saves are " + (HlGame.PersistCampaign ? "on" : "off"); bool on = OnOff(a, 1); EnsureSandbox(); return g.SetPersist(on); }, false);
+            Add("freshsave", "", "start a brand-new campaign in this session's sandboxed save (the old file is kept as a timestamped backup; not during a raid)", NetPolicy.Off, a => { var g = NeedGame(); EnsureSandbox(); return g.FreshSave(); });
+            Add("op", "N", "take every op before N, then start op N and open it (sandboxed save)", NetPolicy.Off, a => DevOp(Int(a, 1)));
             RegisterSetup();   // mk, item, setup, scenarios, scenario, check (DevConsole.Setup.cs)
         }
 
@@ -219,6 +223,20 @@ namespace Hardlight.Dev
             if (g.Phase == Phase.Title) g.ShowGarage();
             return "resumed: level " + g.Campaign.Save.Level + ", bank " + g.Campaign.Save.Bank;
         }
+        // Foundry slice 6a: jump to op N for hand tests (its requirements taken as done), in the sandboxed save.
+        string DevOp(int id)
+        {
+            var g = NeedGame();
+            if (g.Phase == Phase.Raid) throw new Exception("leave the raid first");
+            if (Ops.Get(id) == null) throw new Exception("no op " + id + " (1 to " + Ops.Count + ")");
+            EnsureSandbox();
+            if (g.Campaign == null) g.NewCampaign();
+            var p = g.Campaign.Progress;
+            if (p.InOp && p.Op != id) g.Campaign.LeaveOp();
+            for (int r = 1; r < id; r++) if (!Ops.Unlockable(id, p.Done) && Ops.Unlockable(r, p.Done)) p.Take(r);
+            var err = g.PickOp(id); if (err != null) throw new Exception(err);
+            return "op " + id + ": " + g.Phase;
+        }
         Mech NeedMech() { NeedRaid(); var m = Ctx.Mech; if (m == null) throw new Exception("no mech"); return m; }
         HlGame NeedGame() { var g = Ctx.Game; if (g == null) throw new Exception("needs the running game (not available here)"); return g; }
 
@@ -242,6 +260,7 @@ namespace Hardlight.Dev
             if (g.Campaign == null) g.NewCampaign();
             n = Math.Max(1, Math.Min(g.Campaign.Rules.MaxLevel, n));
             g.Campaign.Save.Level = n; g.Campaign.Save.Highest = Math.Max(g.Campaign.Save.Highest, n);
+            g.DevClimb = true;                              // Foundry 6a review H2: dev raids play the climb at this level, outside the op flow
             return restart ? "level " + n + "; " + Restart() : "level " + n;
         }
 
@@ -269,12 +288,16 @@ namespace Hardlight.Dev
                 EnsureSandbox();
                 if (g.Campaign == null) g.NewCampaign();
                 if (!g.SeedIsTyped && g.PendingSeed <= 0) g.RollSeed();
+                g.DevClimb = true;                          // Foundry 6a review H2: a dev restart is the climb raid at Save.Level, as before ops
+                var before = Ctx.Raid;
                 g.DropIn();
+                if (g.Phase != Phase.Raid || Ctx.Raid == null || Ctx.Raid == before) throw new Exception("no raid started (" + g.Phase + ")");
             }
             else if (run != null) run.Restart();
             else throw new Exception("needs the running game");
             ApplySession();
             var r = Ctx.Raid;
+            if (r == null) throw new Exception("no raid started");
             return "restarted: level " + r.LevelNo + ", seed " + r.Seed;
         }
 
@@ -338,6 +361,20 @@ namespace Hardlight.Dev
             var names = HlMoveTune.WireNames;
             for (int i = 0; i < now.Length; i++) if (now[i] != def[i]) sb.Append(names[i]).Append('=').Append(F(now[i])).Append(' ');
             return sb.Length == 0 ? "tune: default" : "tune: " + sb.ToString().TrimEnd();
+        }
+
+        // `bosses`: GDD-D133's switch, the rules the next Restart builds with (as `tune`, the raid in play keeps its own). In co-op the host's setup carries it
+        // to every machine (Setup flag bit 2). No argument says which is set.
+        string Bosses(string[] a)
+        {
+            var run = Ctx.Run; if (run == null) throw new Exception("needs the running game");
+            if (a.Length < 2) return "bosses: " + (run.Rules != null && WaveTable.WardenSwitch(run.Rules) ? "warden" : "juggernaut");
+            switch (a[1].ToLowerInvariant())
+            {
+                case "warden": run.Rules = RulesProfile.WardenUplink; return "bosses warden: the Juggernaut on wave 3 (the overpass), the Warden at the Uplink; applies at the next restart";
+                case "juggernaut": run.Rules = null; return "bosses juggernaut: wave 3 holds the Elite, the Juggernaut is the Uplink boss; applies at the next restart";
+                default: throw new Exception("bosses warden or bosses juggernaut");
+            }
         }
 
         // ---- parts
@@ -541,7 +578,7 @@ namespace Hardlight.Dev
 
         // ---- enemies
 
-        static bool KindOf(string s, out EnemyKind k) => Enum.TryParse(s, true, out k) && Enum.IsDefined(typeof(EnemyKind), k) && !char.IsDigit(s[0]);
+        static bool KindOf(string s, out EnemyKind k) => Enum.TryParse(s, true, out k) && Enum.IsDefined(typeof(EnemyKind), k) && k != EnemyKind.Part && !char.IsDigit(s[0]);   // a Warden part (GDD-D133) never drops alone
 
         string Cast(string[] a)
         {

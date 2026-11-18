@@ -667,9 +667,10 @@ namespace Metr0niks.Core
 
         static float Floor(float v) => (float)Math.Floor(v);
 
-        // A hash of fixed Sin/Cos/Atan2 outputs, of a*b+c probes whose last bit a fused multiply-add or a
-        // double-precision register changes, and of subnormal results that flush-to-zero changes. Two machines with the same build and the same fingerprint run the
-        // sim's math bit for bit alike; a different fingerprint means refuse the join.
+        // A hash of fixed Sin/Cos/Atan2 outputs, of a*b+c probes whose last bit a fused multiply-add changes, and of
+        // subnormal results that flush-to-zero changes. It does not see a runtime that keeps floats wider than float32
+        // between casts (the probes are cast at every step). Two machines with the same build and the same fingerprint
+        // run DetMath bit for bit alike; a different fingerprint means refuse the join.
         public static ulong Fingerprint()
         {
             var h = StateHasher.Start();
@@ -688,7 +689,7 @@ namespace Metr0niks.Core
                 float e2 = (float)(e + e);
                 float c = -(float)(1f + e2);
                 float p = (float)(a * a);                    // 1 + 2e + e^2: e^2's last bit rounds away for odd k
-                h.F((float)(p + c));                         // fused or wide, the exact e^2 shows through
+                h.F((float)(p + c));                         // a fused op shows the exact e^2; a wide runtime does not (every step is cast)
             }
             // Denormal probes: flush-to-zero or denormals-are-zero (a native plugin's FTZ/DAZ, ARMv7 NEON) changes these.
             for (int k = 1; k <= 16; k++)

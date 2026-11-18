@@ -32,6 +32,9 @@ namespace Metr0niks.Core
         public int ClimbSeed = 1;                     // the seed of the last (or next) raid, kept so a run can be replayed (kr0 2026-11-02; supersedes EX-3)
         public bool InRaid;                           // set at Drop in, cleared at the end: a file left with it is a death
         public int InRaidLevel;
+        // The op step the in-raid mark was set for (Foundry 6a, exploit-hunter EX-7): -1 a climb or dev raid, 0 unknown (a file from before
+        // 6a), else the op id with InRaidStep its route step. ResolveInterrupted loses only this pilot's own step. A missing field reads 0.
+        public int InRaidOp, InRaidStep;
         public SaveRecords Records = new SaveRecords();
         public byte[] Hand = Loadout.DefaultHand();   // the Netsight hand, three power ids (Loadout.Hand); an old save without it reads as the default
         public byte[] NetMk = { 1, 1, 1, 1, 1, 1 };   // each Netsight ability's level 1..3 by power id (1, 3, 4, 5 used); never lost on a death
