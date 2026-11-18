@@ -80,7 +80,7 @@ namespace Hardlight.Sim
                 return;
             }
             float gx, gz;
-            var p = nearestPlayer(b.X, b.Z);
+            var p = huntTarget(b);
             if (DecoyFor(b.X, b.Z, out var dec))                                // a Decoy: it walks at the hologram and does not bash
             {
                 float lx = dec.X - b.X, lz = dec.Z - b.Z;
@@ -139,6 +139,7 @@ namespace Hardlight.Sim
                 hitMech(q, HlRoster.BashDmg * b.DmgMul, 1, q.X, q.Y + Move.ChestY, q.Z); hit = true;
                 if (!q.Stats.Immune) { q.ShoveT = 0.3f; q.ShoveX = fx * HlRoster.BashShove / 0.3f; q.ShoveZ = fz * HlRoster.BashShove / 0.3f; }
             }
+            if (Truck != null) bashTruck(b);
             Emit(HlEv.BulwarkBash, b.Id, hit ? 1 : 0, b.X + fx * b.R, b.Y + b.H * 0.4f, b.Z + fz * b.R);
             // the blow into the world: low and high, so a pillar in front of it takes it
             for (int k = 0; k < 2; k++)

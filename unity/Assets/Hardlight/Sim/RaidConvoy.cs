@@ -1,8 +1,507 @@
+using System;
+using System.Collections.Generic;
+using Hardlight.Gen;
+using Metr0niks.Core;
+
 namespace Hardlight.Sim
 {
-    // The Convoy (GDD-D129, D132, build plan slice 4): the truck, its stops, the acts. Slice 3 only gives it its entry point.
+    /// <summary>The Convoy's truck (GDD-D129, D132): a point on the route polyline. It rolls only while a living mech is within MissionTune.ConvoyNearR, never rolls back, and loses the raid when its armour runs out.</summary>
+    public sealed class ConvoyTruck
+    {
+        public float X, Y, Z, Dx, Dz = 1f;       // where it is and which way it faces (a unit vector on the ground)
+        public float Arc;                        // metres along the chosen branch
+        public float Armor, MaxArmor, Shield;    // Shield: seconds of no damage left (solo: the TruckShield when a stop's timer starts)
+        public bool Alive = true, Loaded, Rolling;
+        public byte Why;                         // while not Rolling: why (HlEv.TruckMove): 0 no pilot near, 1 stop work, 2 blocked, 3 contested, 4 spill, 5 waiting at a gate
+    }
+
+    /// <summary>A checkpoint (every cleared stop, each lift, the dock at 50%): what a resume restores. Phase 0 the stop Next-1 is cleared; 1 the plate store's lift Lifts is done; 2 the dock is half unloaded.</summary>
+    public sealed class ConvoyCheckpoint
+    {
+        public int No, Next, Phase, Branch, Lifts, Act;
+        public float Arc, Armor, Fill; public bool Loaded;
+    }
+
+    // The Convoy (GDD-D129, D132, build plan slice 4, TDD-D37): the truck, stay-near, the route, the acts, the segment drops, the set ambushes,
+    // the barricade, the lulls, the checkpoints and the resume. The stop machine is RaidConvoyStops. Every number is MissionTune; nothing here
+    // reads a wall clock or System trig. A Convoy raid runs no waves: its own drops and the stops' garrisons are its enemies.
     public sealed partial class Raid
     {
-        void updateConvoy(float dt, PilotInput[] inputs) { }
+        public ConvoyTruck Truck;                              // null in every raid but a Convoy on the Foundry
+        internal Mech TruckMech;                               // the truck as a hunt target: never in Mechs; hitMech on it is the truck's damage
+        public int Branch;                                     // 0 not chosen, 1 branch A, 2 branch B
+        public int Act;                                        // 0 the depot, 1 to 3
+        public float Calm;                                     // seconds of no drops left (a lull or calm)
+        public int CheckpointNo, Resumes;
+        public ConvoyCheckpoint Cp;
+        public bool Delivered;
+        public float ExitX, ExitZ; public bool ExitLit;        // the extraction ring that lights beside the dock after the delivery
+        public int ResumeStop => Cp != null ? Cp.Next : 0;     // the stop a resume goes back to (the next one to reach)
+        public const int NoStop = -1;
+
+        float[][] routeX, routeZ; float[] routeLen;            // branch A (0) and B (1), a sample every metre
+        float dropT, exitT; int segCount, lastDone = -1, reached;
+        int[] stopGarr; int[][] legRecipe; int[] legFired; int legDrawn;
+        bool bulwarkSpawned, sniperSpawned, tickSpawned, eliteOn;
+        bool lastTruckRolling; byte lastTruckWhy = 255;
+        readonly List<int> convoyCands = new List<int>();
+
+        void initConvoy()
+        {
+            var m = Level.Mission;
+            if (m == null || Spec.Profile != ProfileId.FoundryBelt) return;   // a Convoy needs the Foundry's route
+            var P = DistrictProfile.Foundry;
+            routeX = new float[2][]; routeZ = new float[2][]; routeLen = new float[2];
+            for (int b = 0; b < 2; b++)
+            {
+                var q = b == 0 ? P.ConvoyRoute : FoundryGen.BranchB(P);
+                long mm = FoundryGen.LengthMm(q, P.FilletR); int n = (int)(mm / 1000) + 2;
+                routeLen[b] = mm / 1000f; routeX[b] = new float[n]; routeZ[b] = new float[n];
+                int lastX = q[0][0], lastZ = q[0][1];
+                for (int k = 0; k < n; k++)
+                {
+                    var pt = FoundryGen.PointAt(q, k * 1000L, P.FilletR);
+                    if (pt != null) { lastX = pt[0]; lastZ = pt[1]; }
+                    routeX[b][k] = lastX; routeZ[b][k] = lastZ;
+                }
+            }
+            float scale = LevelScale.Dmg(Rules, LevelNo);
+            Truck = new ConvoyTruck { MaxArmor = Tune.TruckArmor * scale, Armor = Tune.TruckArmor * scale };
+            TruckMech = new Mech { Idx = -1, Armor = 1e9f, MaxArmor = 1e9f };
+            placeTruck(0f);
+            for (int i = 0; i < Mechs.Count; i++) standNearTruck(Mechs[i], i);
+            // the garrisons of the weigh-gate (0.7 of wave 1), the furnace gate (wave 1) and the quay gate (wave 3 and a Bulwark)
+            stopGarr = new int[m.Stops.Length];
+            for (int i = 0; i < stopGarr.Length; i++) stopGarr[i] = -1;
+            stopGarr[1] = placeGarrison(1, 1, Tune.Stop1GarrisonShare, false);
+            stopGarr[2] = placeGarrison(2, 1, 1f, false);
+            stopGarr[8] = placeGarrison(8, 3, 1f, true);
+            legRecipe = new int[m.Stops.Length][]; legFired = new int[m.Stops.Length];
+            initStops(m);
+            Cp = new ConvoyCheckpoint { No = 0, Next = 1, Phase = 0, Arc = 0f, Armor = Truck.Armor, Act = 0 };
+            Emit(HlEv.ConvoyStart, m.Stops.Length - 2, 0, Truck.X, Truck.Y, Truck.Z);
+            beginStop(0);
+        }
+
+        // ---- the tick
+
+        void updateConvoy(float dt, PilotInput[] inputs)
+        {
+            if (Truck == null || State != RaidState.Playing) return;
+            if (Calm > 0) Calm = Math.Max(0, Calm - dt);
+            if (Truck.Shield > 0) Truck.Shield = Math.Max(0, Truck.Shield - dt);
+            updateStop(dt, inputs);
+            moveTruck(dt);
+            if (CurStop < 0 && NextStop <= LastStopIdx && Truck.Arc >= stopArc(NextStop) - 0.01f) beginStop(NextStop);
+            updateDrops(dt);
+            updateExit(dt, inputs);
+            TruckMech.X = Truck.X; TruckMech.Y = Truck.Y; TruckMech.Z = Truck.Z; TruckMech.Dead = !Truck.Alive;
+        }
+
+        bool anyNearTruck()
+        {
+            float r2 = Tune.ConvoyNearR * Tune.ConvoyNearR;
+            foreach (var m in Mechs) if (!m.Dead && Dist2(m.X, m.Z, Truck.X, Truck.Z) <= r2) return true;
+            return false;
+        }
+
+        // ---- the route and the truck
+
+        float routeEnd => routeLen[Branch == 2 ? 1 : 0];
+
+        void routeAt(int b, float arc, out float x, out float z, out float dx, out float dz)
+        {
+            var X = routeX[b]; var Z = routeZ[b];
+            arc = Math.Max(0f, Math.Min(arc, X.Length - 1.001f));
+            int i = (int)arc; float f = arc - i;
+            x = X[i] + (X[i + 1] - X[i]) * f; z = Z[i] + (Z[i + 1] - Z[i]) * f;
+            int j = Math.Min(X.Length - 1, i + 2), h = Math.Max(0, i - 1);
+            dx = X[j] - X[h]; dz = Z[j] - Z[h]; float l = (float)Math.Sqrt(dx * dx + dz * dz);
+            if (l > 1e-4f) { dx /= l; dz /= l; } else { dx = 0; dz = 1; }
+        }
+
+        /// <summary>The route point `arc` metres along the chosen branch (branch A until one is chosen).</summary>
+        public void RoutePoint(float arc, out float x, out float z) { routeAt(Branch == 2 ? 1 : 0, arc, out x, out z, out _, out _); }
+
+        void placeTruck(float arc)
+        {
+            Truck.Arc = arc;
+            routeAt(Branch == 2 ? 1 : 0, arc, out float x, out float z, out float dx, out float dz);
+            Truck.X = x; Truck.Z = z; Truck.Dx = dx; Truck.Dz = dz;
+            Truck.Y = FloorAt(x, z, Tune.TruckR, Truck.Y);
+        }
+
+        void standNearTruck(Mech m, int i)
+        {
+            float px = -Truck.Dz, pz = Truck.Dx;                         // across the lane
+            float side = (i % 2 == 0 ? 1 : -1) * (6f + (i / 2) * 5f);
+            m.X = Truck.X - Truck.Dx * 8f + px * side; m.Z = Truck.Z - Truck.Dz * 8f + pz * side;
+            m.Y = FloorAt(m.X, m.Z, Move.MechRadius, Truck.Y + 4f); m.Vx = m.Vz = m.Vy = 0; m.Grounded = true;
+            m.AimX = Truck.X; m.AimY = m.Y + Move.EyeHeight; m.AimZ = Truck.Z;
+            for (int k = 0; k < m.HistX.Length; k++) { m.HistX[k] = m.X; m.HistZ[k] = m.Z; }
+        }
+
+        // The arc the truck may reach this tick and why it stops there; then the move itself.
+        void moveTruck(float dt)
+        {
+            float lim; byte why = 1;
+            if (CurStop >= 0) { lim = StopLimit; why = StopWhy; }
+            else if (NextStop <= LastStopIdx) lim = stopArc(NextStop);
+            else lim = routeEnd;
+            if (BarOn && BarArc - Tune.TruckR - 2f < lim) { lim = BarArc - Tune.TruckR - 2f; why = 2; }
+            bool near = anyNearTruck();
+            float a = Truck.Arc; bool roll = false; byte w = 0;
+            if (a >= lim - 1e-3f) { w = why; if (lim < a) lim = a; }
+            else if (!near) w = 0;
+            else { roll = true; a = Math.Min(lim, a + Tune.TruckSpeed * dt); }
+            if (a > Truck.Arc) placeTruck(a);
+            Truck.Rolling = roll; Truck.Why = roll ? (byte)0 : w;
+            if (roll != lastTruckRolling || Truck.Why != lastTruckWhy)
+            {
+                lastTruckRolling = roll; lastTruckWhy = Truck.Why;
+                Emit(HlEv.TruckMove, roll ? 1 : 0, Truck.Why, Truck.X, Truck.Y, Truck.Z, Truck.MaxArmor > 0 ? Truck.Armor / Truck.MaxArmor : 0f);
+            }
+        }
+
+        // ---- the truck as a target
+
+        // The enemy's hunted body: the nearest living mech, or the truck while it is no more than TruckAggro times farther (the stay-near anchor soaks for it). Any other raid: the nearest mech.
+        Mech huntTarget(Enemy b)
+        {
+            var m = nearestPlayer(b.X, b.Z);
+            if (Truck == null || !Truck.Alive) return m;
+            if (m == null) return TruckMech;
+            float k = Tune.TruckAggro;
+            return Dist2(b.X, b.Z, Truck.X, Truck.Z) <= Dist2(b.X, b.Z, m.X, m.Z) * k * k ? TruckMech : m;
+        }
+
+        // The flow goals gain the truck's node, so enemies hunting it walk to it.
+        void convoyGoals(List<int> g) { if (Truck != null && Truck.Alive) g.Add(Nav.NodeAt(Truck.X, Truck.Y, Truck.Z)); }
+
+        void hitTruck(float dmg, int by, float x, float y, float z)
+        {
+            if (Truck == null || !Truck.Alive || dmg <= 0 || Dev.God || Truck.Shield > 0) return;
+            Truck.Armor -= dmg;
+            Emit(HlEv.TruckHit, by, 0, x, y, z, dmg);
+            if (Truck.Armor > 0) return;
+            Truck.Armor = 0; Truck.Alive = false; Truck.Rolling = false;
+            Emit(HlEv.TruckDown, 0, 0, Truck.X, Truck.Y, Truck.Z);
+            State = RaidState.Lost; Banked = 0;   // kr0, 2026-11-16: a destroyed truck loses the raid at once; no resumes
+            Emit(HlEv.RaidLost, Wave);
+        }
+
+        bool orbHitsTruck(Orb o)
+        {
+            if (Truck == null || !Truck.Alive || Dist2(o.X, o.Z, Truck.X, Truck.Z) > Tune.TruckR * Tune.TruckR || o.Y < Truck.Y - 1f || o.Y > Truck.Y + Tune.TruckH) return false;
+            hitTruck(o.Dmg, o.From, o.X, o.Y, o.Z);
+            return true;
+        }
+
+        // A Bulwark's blow lands on the truck when the truck is in its arc and reach.
+        void bashTruck(Enemy b)
+        {
+            if (Truck == null || !Truck.Alive) return;
+            float dx = Truck.X - b.X, dz = Truck.Z - b.Z, d = (float)Math.Sqrt(dx * dx + dz * dz);
+            if (d <= HlRoster.BashHitR + Tune.TruckR && InFront(b, Truck.X, Truck.Z)) hitTruck(HlRoster.BashDmg * b.DmgMul, b.Id, Truck.X, Truck.Y + 2f, Truck.Z);
+        }
+
+        void repairTruck(float share)
+        {
+            if (!Truck.Alive || share <= 0) return;
+            Truck.Armor = Math.Min(Truck.MaxArmor, Truck.Armor + Truck.MaxArmor * share);
+        }
+
+        // ---- shooting a fixture: a firing mech whose aim line passes within r of (x, y, z) hurts it at the minigun's rate (GunDmg x GunRate); heavy hits do not count
+        // (the barricade, the crane's hook and the quench valves are marks, not voxels). Returns the damage this tick and the mech that dealt it (-1 none).
+        float shotAt(float x, float y, float z, float r, float dt, out int by)
+        {
+            by = -1; float dmg = 0;
+            foreach (var p in Mechs)
+            {
+                if (p.Dead || !(p.Firing || p.Beaming) || p.Over > 0) continue;
+                Muzzle(p, out float tx, out float ty, out float tz, Move);
+                float dx = p.AimX - tx, dy = p.AimY - ty, dz = p.AimZ - tz, d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                if (d < 1f) continue;
+                float ux = dx / d, uy = dy / d, uz = dz / d;
+                float t = Math.Max(0f, Math.Min(Move.GunRange, (x - tx) * ux + (y - ty) * uy + (z - tz) * uz));
+                float qx = tx + ux * t - x, qy = ty + uy * t - y, qz = tz + uz * t - z;
+                if (qx * qx + qy * qy + qz * qz > r * r) continue;
+                if (!Los(tx, ty, tz, x, y, z)) continue;
+                dmg += Move.GunDmg * Move.GunRate * dt; if (by < 0) by = p.Idx;
+            }
+            return dmg;
+        }
+
+        // ---- scrap and revives at a checkpoint
+
+        float scrapScale => LevelScale.Scrap(Rules, LevelNo);
+
+        void payAll(int amount)
+        {
+            foreach (var q in Mechs) if (!q.Dead) { q.Scrap += amount; Stats.At(q.Idx, Wave).ScrapContract += amount; }
+        }
+
+        void makeCheckpoint(int phase, int stopForEvent)
+        {
+            Cp = new ConvoyCheckpoint { No = ++CheckpointNo, Next = NextStop, Phase = phase, Arc = Truck.Arc, Armor = Truck.Armor, Branch = Branch, Lifts = Lifts, Fill = DockFill, Loaded = Truck.Loaded, Act = Act };
+            Emit(HlEv.Checkpoint, Cp.No, stopForEvent, Truck.X, Truck.Y, Truck.Z);
+            // a down mech stands up beside the truck, free: its death only cost it the way to here
+            int k = 0;
+            foreach (var d in Mechs)
+            {
+                if (!d.Dead) { k++; continue; }
+                standNearTruck(d, k++);
+                ReviveReset(d); d.Armor = Revive.Armor(Rules, d.MaxArmor);
+                Emit(HlEv.Revived, d.Idx, -1, d.X, d.Y, d.Z, 0);
+            }
+        }
+
+        // Everyone is down: back to the last checkpoint (the truck as it stood, the crew whole, the field cleared), never the loss; the truck's own death is the loss (hitTruck).
+        bool convoyResume()
+        {
+            if (Truck == null || !Truck.Alive || Cp == null) return false;
+            Resumes++;
+            Branch = Cp.Branch; Act = Cp.Act; Lifts = Cp.Lifts; DockFill = Cp.Fill; Truck.Loaded = Cp.Loaded;
+            placeTruck(Cp.Arc); Truck.Armor = Cp.Armor; Truck.Shield = Tune.TruckShield;
+            Enemies.RemoveAll(e => !(e.Site >= 0 && e.RespOf < 0 && stopOfGarrison(e.Site) >= Cp.Next));   // only the guards of the stops still ahead stay
+            Orbs.Clear(); Lobs.Clear(); Quakes.Clear(); Shells.Clear(); Pods.Clear();
+            foreach (var g in Garrisons) if (stopOfGarrison(g.Id) < Cp.Next) { g.Alerted = false; g.Calm = 0; }
+            int k = 0;
+            foreach (var d in Mechs) { standNearTruck(d, k++); ReviveReset(d); d.Armor = d.MaxArmor; }
+            NextStop = Cp.Next; CurStop = -1; Calm = Tune.StopLull; dropT = actInterval(); segCount = 0;
+            resetStopState();
+            if (Cp.Phase == 1 || Cp.Phase == 2) { NextStop = Cp.Next; beginStop(Cp.Next, true); }   // a lift or the dock's half: back inside the stop, as it stood
+            Emit(HlEv.Checkpoint, Cp.No, Cp.Next, Truck.X, Truck.Y, Truck.Z, 1f);   // V 1: a resume
+            RefreshFlow();
+            return true;
+        }
+
+        int stopOfGarrison(int g) { for (int i = 0; i < stopGarr.Length; i++) if (stopGarr[i] == g) return i; return int.MaxValue; }
+
+        // ---- the acts, segment drops and set ambushes
+
+        float actInterval() => Act <= 1 ? Tune.SegmentDrop0 : Act == 2 ? Tune.SegmentDrop1 : Tune.SegmentDrop2;
+
+        void startAct(int act)
+        {
+            Act = act; dropT = actInterval();
+            Emit(HlEv.ActStart, act, 0, Truck.X, Truck.Y, Truck.Z);
+        }
+
+        // The wave of an act: act 1 is wave 1, act 2 wave 2, act 3 wave 3.
+        void actCounts(float share, int wave, out int drones, out int walkers)
+        {
+            WaveTable.Counts(Rules, wave, LevelNo, null, out int d, out int w, out _);
+            drones = (int)Math.Round(d * share); walkers = (int)Math.Round(w * share);
+        }
+
+        bool onBranchB => Branch == 2 && NextStop >= 5 && CurStop < 0 && NextStop == 5;
+
+        void updateDrops(float dt)
+        {
+            if (Delivered || Act == 0) return;
+            if (stopDrops(dt)) return;                                 // a stop that drops on its own (the slag spill, the dock's last load)
+            if (!Truck.Rolling || Calm > 0 || CurStop >= 0) return;
+            if ((dropT -= dt) <= 0) { dropT = onBranchB ? Tune.BranchBDropEvery : actInterval(); segmentDrop(); }
+            updateLegBeats();
+        }
+
+        // Which leg the truck is on: leg k runs from stop k to stop k+1.
+        int curLeg => NextStop - 1;
+
+        void updateLegBeats()
+        {
+            int leg = curLeg;
+            if (leg < 1 || leg >= LastStopIdx) return;                 // no ambush on the first leg: the weigh-gate is the first fight
+            if (legRecipe[leg] == null)
+            {
+                int a = Rng.Range(0, Tune.AmbushRecipes), b = (a + 1 + Rng.Range(0, Tune.AmbushRecipes - 1)) % Tune.AmbushRecipes;
+                legRecipe[leg] = new[] { a, b };                       // two different recipes: none twice in a leg
+            }
+            float a0 = stopArc(leg), a1 = stopArc(leg + 1), at = (Truck.Arc - a0) / Math.Max(1f, a1 - a0);
+            for (int k = 0; k < 2 && k < Tune.AmbushesPerLeg; k++)
+            {
+                if ((legFired[leg] & (1 << k)) != 0 || at < (k == 0 ? Tune.AmbushAt1 : Tune.AmbushAt2)) continue;
+                legFired[leg] |= 1 << k;
+                ambush(legRecipe[leg][k], leg);
+                break;
+            }
+            // the newcomers (GF-4): the first Bulwark stands in the avenue ahead on the stop 3 to 4 leg
+            if (leg == 3 && !bulwarkSpawned && at >= 0.20f) { bulwarkSpawned = true; spawnAhead(EnemyKind.Bulwark, false, 50f, 0f); }
+            // branch A is the heavy ambush: roof snipers both sides
+            if (leg == 4 && Branch == 1 && (legFired[leg] & 4) == 0 && at >= 0.45f)
+            {
+                legFired[leg] |= 4;
+                for (int i = 0; i < 2; i++) if (sniperOnNow()) spawnSniper(); else spawnAhead(EnemyKind.Drone, false, 45f, 0f);
+                spawnAhead(EnemyKind.Walker, false, 40f, 6f); spawnAhead(EnemyKind.Walker, false, 40f, -6f);
+            }
+            // branch B: the two sniper pings and the pod at the midpoint (the west road's open sightlines)
+            if (leg == 4 && Branch == 2)
+            {
+                for (int k = 0; k < Tune.BranchBSniperPings; k++)
+                    if ((legFired[leg] & (8 << k)) == 0 && at >= (k + 1) / (float)(Tune.BranchBSniperPings + 1) * 0.8f) { legFired[leg] |= 8 << k; if (sniperOnNow()) spawnSniper(); }
+                if ((legFired[leg] & 2048) == 0 && at >= 0.5f) { legFired[leg] |= 2048; var pb = DistrictProfile.Foundry.PodPadB; layTruckPod(pb.CX, pb.CZ, Tune.BranchBPodRepair); }
+            }
+            // branch A pays and rests at its end (the rejoin)
+            if (leg == 4 && Branch == 1 && (legFired[leg] & 1024) == 0 && at >= 0.97f)
+            {
+                legFired[leg] |= 1024;
+                payAll((int)Math.Round(Tune.BranchAPay)); Calm = Math.Max(Calm, Tune.BranchALull);
+            }
+        }
+
+        bool sniperOnNow() => reached >= 4;
+
+        // One segment drop: a small group from the act's table at 40 to 70 m from the truck on a node the walkers can reach.
+        void segmentDrop(bool spire = false)
+        {
+            segCount++;
+            int n = Tune.SegDropSize + Math.Max(0, Mechs.Count - 1);
+            var kinds = new List<EnemyKind>();
+            for (int i = 0; i < n; i++) kinds.Add(Act <= 1 ? (i % 3 == 2 ? EnemyKind.Walker : EnemyKind.Drone) : (i % 3 == 0 ? EnemyKind.Drone : EnemyKind.Walker));
+            if (Act >= 3 && Tune.ActBulwarkEvery > 0 && segCount % Tune.ActBulwarkEvery == 0) kinds[kinds.Count - 1] = EnemyKind.Bulwark;
+            if (reached >= 5 && segCount % 3 == 0) for (int i = 0; i < kinds.Count; i++) kinds[i] = EnemyKind.Tick;   // a tick pack now and then once the plate store is reached
+            int c = pickAroundTruck(Tune.SegDropLo, Tune.SegDropHi, kinds.Contains(EnemyKind.Walker) || kinds.Contains(EnemyKind.Bulwark), spire);
+            if (c < 0) return;
+            spawnGroup(kinds, Nav.NX[c], Nav.NZ[c], Nav.NY[c]);
+        }
+
+        // A drop-in node lo to hi metres from the truck, 20 m or more from every mech, that a walker can reach; `spire` prefers the quay's north side. -1 when none.
+        int pickAroundTruck(float lo, float hi, bool walks, bool spire)
+        {
+            for (int pass = 0; pass < 3; pass++)
+            {
+                convoyCands.Clear();
+                float clear = pass == 0 ? 20f : 0f;
+                for (int n = 0; n < Nav.Count; n++)
+                {
+                    if (!Nav.Alive[n]) continue;
+                    float d2 = Dist2(Nav.NX[n], Nav.NZ[n], Truck.X, Truck.Z);
+                    if (d2 < lo * lo || d2 > hi * hi * (pass == 2 ? 2.25f : 1f)) continue;
+                    if (spire && pass < 2 && Nav.NZ[n] < Truck.Z) continue;
+                    if (walks && Nav.PathMetres(Flow, n) == float.MaxValue) continue;
+                    bool near = false;
+                    foreach (var q in Mechs) if (!q.Dead && Dist2(Nav.NX[n], Nav.NZ[n], q.X, q.Z) < clear * clear) { near = true; break; }
+                    if (!near) convoyCands.Add(n);
+                }
+                if (convoyCands.Count > 0) return convoyCands[Rng.Range(0, convoyCands.Count)];
+            }
+            return -1;
+        }
+
+        // The group lands round a centre in a sunflower spiral, 4 m apart (a node under each, the centre's when there is none).
+        void spawnGroup(List<EnemyKind> kinds, float cx, float cz, float cy, bool elite = false)
+        {
+            for (int i = 0; i < kinds.Count; i++)
+            {
+                float x, z; PackSlot(cx, cz, i, out x, out z);
+                if (i > 0) { float k = 4f / HlRoster.TickPackSpread; x = cx + (x - cx) * k; z = cz + (z - cz) * k; }
+                int n = Nav.NodeAt(x, cy, z);
+                if (n < 0 || !Nav.Alive[n] || Math.Abs(Nav.NY[n] - cy) > 3f || Dist2(Nav.NX[n], Nav.NZ[n], cx, cz) > 100f) n = Nav.NodeAt(cx, cy, cz);
+                if (n < 0) continue;
+                dropIn(kinds[i], elite && i == 0 && kinds[i] == EnemyKind.Walker, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
+            }
+        }
+
+        // One body `ahead` metres along the route (negative: behind), `side` metres across the lane.
+        void spawnAhead(EnemyKind kind, bool elite, float ahead, float side)
+        {
+            routeAt(Branch == 2 ? 1 : 0, Math.Max(0f, Math.Min(routeEnd - 2f, Truck.Arc + ahead)), out float x, out float z, out float dx, out float dz);
+            x += -dz * side; z += dx * side;
+            int n = Nav.NodeAt(x, Truck.Y, z);
+            if (n < 0 || !Nav.Alive[n] || Dist2(Nav.NX[n], Nav.NZ[n], x, z) > 144f) n = pickAroundTruck(Math.Abs(ahead) * 0.6f, Math.Abs(ahead) * 1.4f + 10f, kind != EnemyKind.Drone, false);
+            if (n < 0) return;
+            if (kind == EnemyKind.Tick) { dropIn(kind, false, Nav.NX[n], Nav.NZ[n], Nav.NY[n]); return; }
+            dropIn(kind, elite, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
+        }
+
+        // The six recipes (GF-6). Newcomers a recipe wants but the raid has not reached yet drop as their predecessors.
+        void ambush(int recipe, int leg)
+        {
+            int act = Math.Max(1, Act); bool bul = lastDone >= 3, sn = reached >= 4, tk = reached >= 5;
+            int extra = Math.Max(0, Mechs.Count - 1);
+            int pk = leg == 4 && Branch == 2 ? 9 : leg;
+            float sx = Truck.X, sz = Truck.Z;
+            var pockets = new List<int[]>();
+            foreach (var a in Level.Mission.Ambush) if (a[0] == pk) pockets.Add(a);
+            Emit(HlEv.AmbushDrop, recipe, leg, pockets.Count > 0 ? pockets[0][2] : sx, 0, pockets.Count > 0 ? pockets[0][4] : sz);
+            switch (recipe)
+            {
+                case 0:   // roof pincer: walkers off both sides
+                    for (int i = 0; i < pockets.Count && i < 2; i++) dropAtPocket(EnemyKind.Walker, pockets[i]);
+                    for (int i = pockets.Count; i < 2; i++) spawnAhead(EnemyKind.Walker, false, 40f, i == 0 ? 8f : -8f);
+                    for (int i = 0; i < extra + act - 1; i++) spawnAhead(EnemyKind.Drone, false, 45f, i % 2 == 0 ? 6f : -6f);
+                    break;
+                case 1:   // rear chase: drones close in behind the truck
+                    for (int i = 0; i < 3 + extra; i++) spawnAhead(EnemyKind.Drone, false, -(35f + 4f * i), i % 2 == 0 ? 5f : -5f);
+                    break;
+                case 2:   // lane block: a wall of walkers (and the Bulwark, once seen) ahead in the lane
+                    spawnAhead(bul ? EnemyKind.Bulwark : EnemyKind.Walker, false, 55f, 0f);
+                    for (int i = 0; i < 1 + extra + act - 1; i++) spawnAhead(EnemyKind.Walker, false, 48f + 5f * i, i % 2 == 0 ? 5f : -5f);
+                    break;
+                case 3:   // flank pair: a walker and a drone off one side
+                    { var p = pockets.Count > 0 ? pockets[segCount % pockets.Count] : null;
+                      if (p != null) { dropAtPocket(EnemyKind.Walker, p); dropAtPocket(EnemyKind.Drone, p); } else { spawnAhead(EnemyKind.Walker, false, 40f, 8f); spawnAhead(EnemyKind.Drone, false, 40f, 8f); }
+                      for (int i = 0; i < extra + act - 1; i++) spawnAhead(EnemyKind.Drone, false, 50f, -7f); }
+                    break;
+                case 4:   // sniper and screen: a roof sniper (a drone before the snipers arrive) behind two drones
+                    if (sn) spawnSniper(); else spawnAhead(EnemyKind.Drone, false, 55f, 7f);
+                    for (int i = 0; i < 2 + extra; i++) spawnAhead(EnemyKind.Drone, false, 42f, i % 2 == 0 ? 4f : -4f);
+                    break;
+                default:  // tick rush: a pack runs down the lane
+                    for (int i = 0; i < 4 + extra; i++) spawnAhead(tk ? EnemyKind.Tick : EnemyKind.Drone, false, 45f, (i - 1.5f) * 3f);
+                    break;
+            }
+        }
+
+        void dropAtPocket(EnemyKind kind, int[] p)
+        {
+            int n = Nav.NodeAt(p[2], p[3], p[4]);
+            if (n < 0 || !Nav.Alive[n]) n = pickAroundTruck(35f, 60f, kind != EnemyKind.Drone, false);
+            if (n >= 0) dropIn(kind, false, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
+        }
+
+        // A repair pod for the truck: it lands on the pad after its marker; a mech that takes it is repaired as by any pod and the truck regains `share` of its armour.
+        void layTruckPod(float x, float z, float share)
+        {
+            int n = Nav.NodeAt(x, Truck.Y, z);
+            if (n < 0 || !Nav.Alive[n]) n = nearestNode(x, z);
+            if (n < 0) return;
+            var o = new Pod { Id = ++podIds, Type = PodType.Repair, X = Nav.NX[n], Y = Nav.NY[n], Z = Nav.NZ[n], T = Tune.PodLandAfter, TruckShare = share };
+            Pods.Add(o); PodsDropped++;
+            Emit(HlEv.PodMarker, o.Id, (int)o.Type, o.X, o.Y, o.Z, o.T);
+        }
+
+        // ---- the extraction ring after the delivery
+
+        void updateExit(float dt, PilotInput[] inputs)
+        {
+            if (!ExitLit) return;
+            bool any = false;
+            for (int i = 0; i < Mechs.Count; i++)
+            {
+                var m = Mechs[i];
+                if (m.Dead || inputs == null || i >= inputs.Length || !inputs[i].Using || Dist2(m.X, m.Z, ExitX, ExitZ) > Tune.ExitR * Tune.ExitR) continue;
+                any = true;
+            }
+            exitT = any ? exitT + dt : 0f;
+            if (exitT >= Tune.ExitHold) extract();
+        }
+
+        // ---- hash (a Convoy only: every other raid hashes as before)
+
+        void HashConvoy(ref StateHasher h)
+        {
+            if (Truck == null) return;
+            h.U(0xC0A0); var t = Truck;
+            h.F(t.X); h.F(t.Y); h.F(t.Z); h.F(t.Arc); h.F(t.Armor); h.F(t.MaxArmor); h.F(t.Shield); h.B(t.Alive); h.B(t.Loaded); h.B(t.Rolling); h.U(t.Why);
+            h.U((ulong)Branch); h.U((ulong)(Act)); h.F(Calm); h.F(dropT); h.U((ulong)segCount); h.U((ulong)(lastDone + 1)); h.U((ulong)reached);
+            h.U((ulong)CheckpointNo); h.U((ulong)Resumes); h.B(Delivered); h.B(ExitLit); h.F(exitT);
+            h.B(bulwarkSpawned); h.B(sniperSpawned); h.B(tickSpawned); h.B(eliteOn);
+            foreach (var lr in legRecipe) if (lr != null) { h.U((ulong)(lr[0] + 1)); h.U((ulong)(lr[1] + 1)); } else h.U(0);
+            foreach (int f in legFired) h.U((ulong)f);
+            if (Cp != null) { h.U((ulong)Cp.No); h.U((ulong)Cp.Next); h.U((ulong)Cp.Phase); h.F(Cp.Arc); h.F(Cp.Armor); h.U((ulong)Cp.Branch); h.U((ulong)Cp.Lifts); h.F(Cp.Fill); h.B(Cp.Loaded); h.U((ulong)Cp.Act); }
+            HashStops(ref h);
+        }
     }
 }

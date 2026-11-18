@@ -67,7 +67,7 @@ namespace Metr0niks.Core.Tests
         {
             var d = RulesProfile.Default;
             Assert.AreEqual(4, d.RepairPerScrap); Assert.AreEqual(0.60f, d.SweepPay); Assert.IsTrue(d.CratePerOp); Assert.AreEqual(5, d.MaxAlert);
-            Assert.AreEqual(40, d.ConvoyDelivery); Assert.AreEqual(25, d.ChargePay); Assert.AreEqual(15, d.QuietPay);
+            Assert.AreEqual(80, d.ConvoyDelivery); Assert.AreEqual(25, d.ChargePay); Assert.AreEqual(15, d.QuietPay);
             Assert.AreEqual(0f, d.MinStartArmorFrac, "kr0 2026-11-18: no start-armour floor"); Assert.AreEqual(1, d.SalvageAlertUp);
         }
 

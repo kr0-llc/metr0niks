@@ -21,7 +21,7 @@ namespace Hardlight.Sim
         public float SegmentDrop0 = 40f, SegmentDrop1 = 35f, SegmentDrop2 = 30f;   // seconds between segment drops, per act
         public float StopLull = 15f;                     // the rest after a cleared stop
         public float Stop1GarrisonShare = 0.7f;          // of wave 1
-        public float BarricadeAt = 143f, BarricadeHp = 1600f;   // metres into the stop 3 to 4 leg; about 8 s of two mechs' fire (HP is a placeholder: slice 4 measures it)
+        public float BarricadeAt = 143f, BarricadeHp = 700f;   // metres into the stop 3 to 4 leg; BarricadeHp is about 8 s of two mechs' minigun fire (2 x GunDmg x GunRate = 88 a second; measured in slice 4: the first draft's 1600 took 18 s)
         public float LoadOutWait = 30f;                  // the truck starts on E held 2 s, or after this
         public float CaptureR = 12f, CaptureTime = 15f;
         public float ControlR = 8f, ControlHold = 30f, ShuntCalm = 25f;
@@ -51,6 +51,22 @@ namespace Hardlight.Sim
         // ---- hazards (slice 8)
         public float PoolSize = 4f, PoolTime = 8f, PoolEnemyDps = 25f, PoolMechDps = 10f, PoolHeat = 8f;
         public float VentCue = 1f, VentJet = 4f, VentCalm = 6f, VentCool = 10f;
+
+        // ---- slice 4 build additions (appended: the wire and the hash read every numeric field by name order)
+        public float TruckAggro = 2f;                    // an enemy hunts the truck while it is no more than this many times farther than the nearest living mech
+        public float TruckR = 4f, TruckH = 6f;           // the truck's hit cylinder (orbs and bashes), and the standoff the barricade and the crust keep from its centre
+        public float DepotHold = 2f;                     // E held this long at the cab starts the truck (or LoadOutWait runs out)
+        public float ConsoleR = 6f;                      // a gate console's, a crane console's and the cab's use radius (a control spot with ring radius 0)
+        public float SegDropLo = 40f, SegDropHi = 70f;   // a segment drop lands this far from the truck
+        public int SegDropSize = 3, ActBulwarkEvery = 2; // enemies in a segment drop (one more a pilot beyond the first); in act 3 every Nth drop holds a Bulwark
+        public float AmbushAt1 = 0.30f, AmbushAt2 = 0.65f;   // the set ambushes fire this far into a leg
+        public float HalfWaveShare = 0.5f;               // a half-wave of the rail crossing: this share of the act's wave
+        public float ExitR = 6f, ExitHold = 2f, ExitDx = -22f, ExitDz = 16f;   // the extraction ring that lights beside the dock (offset from it); E held ExitHold s inside it
+        public float HookTime = 1f, CraneDropDmg = 200f; // seconds of fire on the ladle crane's hook, and what its container does to enemies under it
+        public float AimHitR = 2.5f;                     // how near a firing mech's aim line must pass a hook, valve or barricade to hit it
+        public float BarricadeHitR = 6f, ValveHitR = 2f, HookHitR = 3f;
+        public float LastLoadSize = 1f;                  // the final surge: this share of a wave-3 group (plus its Elite)
+        public float PodLandAfter = 3f;                  // a repair pod laid for the truck lands this many seconds after its marker
 
         public static readonly MissionTune Default = new MissionTune();   // never edit; use With
 

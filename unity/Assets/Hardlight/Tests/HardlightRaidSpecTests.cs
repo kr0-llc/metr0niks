@@ -1,3 +1,4 @@
+using System.Linq;
 using Hardlight.Gen;
 using Hardlight.Sim;
 using Metr0niks.Core;
@@ -108,7 +109,7 @@ namespace Hardlight.Tests
                 var r = new Raid(RaidSpec.Uplink(2).With(s => { s.Profile = ProfileId.FoundryBelt; s.Kind = kind; }), 4, 1, true, 4);
                 var idle = new PilotInput[1];
                 for (int t = 0; t < 120; t++) { idle[0] = RaidFixtures.Idle(r.Mechs[0]); r.Step(idle); }
-                Assert.AreEqual(0, r.Enemies.Count, kind + " drops no wave");
+                Assert.AreEqual(0, r.Enemies.Count(e => e.Site < 0), kind + " drops no wave (the Convoy's stops hold guards: slice 4)");
             }
         }
     }
