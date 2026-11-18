@@ -48,8 +48,15 @@ namespace Hardlight.Sim
         {
             var e = dropIn(kind, elite, x, z, y);
             e.Dropping = false; e.Y = y + (kind == EnemyKind.Drone ? HlTune.DroneHover : 0f); e.Vy = 0;
-            e.Site = g.Id; e.Post = post; e.GuardHp = e.Hp;
+            e.Site = g.Id; e.Post = post; e.GuardHp = e.Hp; e.Alerted = g.Alerted;   // a guard added to an alerted site is up at once
             return e;
+        }
+
+        int garrEv;   // Events.Count at the start of this Step: the events after it are this tick's
+        bool heavyThisTick(int mech)
+        {
+            for (int i = garrEv; i < Events.Count; i++) if (Events[i].Type == HlEv.Heavy && Events[i].A == mech) return true;   // a heavy blow is gunfire too (Heavy fires on a press, not a held button)
+            return false;
         }
 
         /// <summary>Steam, a Blackout or a decoy may hide a mech from a guard's eyes (slice 8's steam fills this; gunfire is still heard).</summary>
@@ -65,7 +72,8 @@ namespace Hardlight.Sim
                 int cause = -1;
                 foreach (var e in Enemies)
                 {
-                    if (!e.Alive || e.Site != g.Id || e.Dropping) continue;
+                    if (e.Site != g.Id || e.Dropping) continue;
+                    if (!e.Alive) { if (e.GuardHp > 0) { if (cause < 0) cause = 2; e.GuardHp = 0; } continue; }   // killed in one blow this tick (a corpse stays listed until the end of Step): a hit all the same
                     if (e.Hp < e.GuardHp - 1e-4f && cause < 0) cause = 2;   // hit
                     e.GuardHp = e.Hp;
                     if (e.Off > 0) continue;                                 // a shut-off guard neither sees nor hears
@@ -73,7 +81,7 @@ namespace Hardlight.Sim
                     {
                         if (m.Dead) continue;
                         float d2 = Dist2(e.X, e.Z, m.X, m.Z);
-                        if ((m.Firing || m.Beaming) && d2 <= hear2 && cause < 0) cause = 1;   // gunfire
+                        if ((m.Firing || m.Beaming || heavyThisTick(m.Idx)) && d2 <= hear2 && cause < 0) cause = 1;   // gunfire
                         if (d2 <= sight2 && !hiddenFromGuards(m) && Los(e.X, e.CentreY, e.Z, m.X, m.Y + Move.ChestY, m.Z)) { cause = 0; }   // sight outranks the others
                     }
                 }

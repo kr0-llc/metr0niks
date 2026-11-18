@@ -116,6 +116,43 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void ATuneWithNonFiniteOrNegativeValuesIsRefused()
+        {
+            foreach (float bad in new[] { float.NaN, float.PositiveInfinity, -1f })
+            {
+                var v = new MissionTune().ToArray(); v[0] = bad;
+                Assert.IsNull(MissionTune.FromArray(v), "value " + bad);
+            }
+            var spec = RaidSpec.Uplink().With(x => x.Tune = new MissionTune().With(t => t.QuietAfter = 30f));
+            var bytes = new W(MsgKind.Start).Setup(Setup(spec)).Done();
+            // corrupt the first float of the tune block to NaN: find it after the flag byte (the spec has no spec bytes, only the tune)
+            int at = 1 + 4 * 4 + 1 + 4 + 1;   // kind, four ints, the flag byte, the name hash, the count
+            System.BitConverter.GetBytes(float.NaN).CopyTo(bytes, at);
+            Assert.Throws<System.IO.InvalidDataException>(() => new R(bytes).Setup());
+        }
+
+        [Test]
+        public void TheSpecHashesItsTuneWithoutReflectionOnTheHotPath()
+        {
+            var spec = RaidSpec.Uplink().With(s => s.Tune = new MissionTune().With(t => t.GuardSight = 30f));
+            var a = StateHasher.Start(); spec.Hash(ref a);
+            var b = StateHasher.Start(); spec.Hash(ref b);
+            Assert.AreEqual(a.Value, b.Value);
+            Assert.AreNotEqual(StateHasher.Start().Value, a.Value);
+            var c = StateHasher.Start(); RaidSpec.Uplink().Hash(ref c);
+            Assert.AreEqual(StateHasher.Start().Value, c.Value, "a plain spec adds nothing");
+        }
+
+        [Test]
+        public void TheWardenSpecKeepsACustomProfile()
+        {
+            var custom = RulesProfile.Default.With(p => p.MechArmor = 77f);
+            var r = new Raid(RaidSpec.Uplink().With(s => s.Boss = BossKind.Warden), 77, 1, true, HlTune.Seed, null, null, null, custom);
+            Assert.IsTrue(WaveTable.WardenSwitch(r.Rules));
+            Assert.AreEqual(77f, r.Rules.MechArmor);
+        }
+
+        [Test]
         public void ARaidSpecOutOfRangeIsRefused()
         {
             Assert.IsNull(RaidSpec.FromWire(1, 9, 1, 0, 0));

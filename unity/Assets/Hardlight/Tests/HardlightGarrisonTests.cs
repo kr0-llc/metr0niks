@@ -126,6 +126,48 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void AGuardKilledInOneBlowStillAlertsItsSite()
+        {
+            var r = Make(); var g = Site(r, 0, 90, 2);   // 90 m off: unseen, unheard
+            Run(r, 1); Assert.IsFalse(g.Alerted);
+            var e = r.Enemies[0]; e.Hp = 0; e.Alive = false;   // what a one-hit kill leaves in the list before the end of Step
+            var ev = new List<HlEvent>(); Run(r, 1, 0, ev);
+            Assert.IsTrue(g.Alerted); Assert.AreEqual(2, ev.First(x => x.Type == HlEv.SiteAlert).B);
+        }
+
+        [Test]
+        public void AHeavyBlowIsGunfire()
+        {
+            var r = Make(); var g = Site(r, 0, 35, 1);
+            r.Mechs[0].Atb = r.Rules.AtbFill;
+            var ev = new List<HlEvent>();
+            Run(r, 0.05f, PilotInput.Heavy, ev); Run(r, 1f, 0, ev);
+            Assert.IsTrue(ev.Any(x => x.Type == HlEv.Heavy), "the blow landed");
+            Assert.IsTrue(g.Alerted, "a heavy blow within GuardHear alerts without the gun firing");
+        }
+
+        [Test]
+        public void AnUnalertedGuardFallsWhenItsFloorGoes()
+        {
+            var r = Make(); var m = r.Mechs[0];
+            var g = r.AddGarrison(m.X, m.Z + 100);
+            float fy = r.FloorAt(g.X, g.Z, 3f, 40);
+            var e = r.AddGuard(g, EnemyKind.Walker, false, g.X, fy + 12f, g.Z);
+            Run(r, 3f);
+            Assert.IsFalse(g.Alerted);
+            Assert.Less(e.Y, fy + 1f, "it came down to the street");
+        }
+
+        [Test]
+        public void AGuardAddedToAnAlertedSiteStartsAlerted()
+        {
+            var r = Make(); var g = Site(r, 0, 35, 1);
+            Run(r, 1, PilotInput.Fire); Assert.IsTrue(g.Alerted);
+            var e = r.AddGuard(g, EnemyKind.Drone, false, g.X, r.FloorAt(g.X + 6, g.Z, 3f, 40), g.Z + 6);
+            Assert.IsTrue(e.Alerted);
+        }
+
+        [Test]
         public void AGuardWhoIsHitAlertsItsSite()
         {
             var r = Make(); var g = Site(r, 0, 90, 2);

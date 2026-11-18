@@ -177,7 +177,7 @@ namespace Hardlight.Sim
         {
             Spec = spec ?? RaidSpec.Uplink();
             Rules = rules ?? RulesProfile.Default;
-            if (Spec.Boss == BossKind.Warden && !WaveTable.WardenSwitch(Rules)) Rules = RulesProfile.WardenUplink;   // GDD-D133's switch, asked for by the spec
+            if (Spec.Boss == BossKind.Warden && !WaveTable.WardenSwitch(Rules)) Rules = Rules.With(p => p.Bosses = new[] { new[] { 3, 1, (int)BossKind.Juggernaut }, new[] { 5, 1, (int)BossKind.Warden } });   // GDD-D133's switch, asked for by the spec: only the boss table changes, a custom profile keeps the rest
             Move = move ?? new HlMoveTune();
             Seed = seed; MechSpeed = mechSpeed ?? Move.MechSpeed; LevelNo = Math.Max(1, Math.Min(Rules.MaxLevel, Spec.Alert)); Plan = plan;
             Rng = new SplitMix(seed * 7919 + 13);
@@ -210,7 +210,7 @@ namespace Hardlight.Sim
         public void Step(PilotInput[] inputs)
         {
             if (State != RaidState.Playing) return;
-            Tick++;
+            Tick++; garrEv = Events.Count;
             float dt = FixedClock.Dt;
             if (inputs != null && inputs.Length > 0 && (inputs[0].DevFlags & DevOps.Set) != 0) ApplyDevInput(inputs[0]);   // co-op dev: the host's console, same tick everywhere
             if (Dev.Any) devPre();

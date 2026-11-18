@@ -148,7 +148,7 @@ namespace Hardlight.Netplay
                 if (mh != MissionTune.WireHash) throw new InvalidDataException("mission tune field names differ from this build (hash " + mh.ToString("x8") + ", ours " + MissionTune.WireHash.ToString("x8") + ")");
                 int n1 = b.ReadByte(); var mv = new float[n1]; for (int i = 0; i < n1; i++) mv[i] = b.ReadSingle();
                 s.Spec.Tune = MissionTune.FromArray(mv);
-                if (s.Spec.Tune == null) throw new InvalidDataException("mission tune has " + n1 + " fields, this build has " + MissionTune.WireCount);
+                if (s.Spec.Tune == null) throw new InvalidDataException("mission tune has " + n1 + " fields (this build has " + MissionTune.WireCount + ") or a value that is not finite and non-negative");
             }
             if ((flags & RaidSetup.WardenBit) != 0) s.Rules = RulesProfile.WardenUplink;   // GDD-D133's switch: the host's `bosses warden`
             if (Bool()) s.Plan = new LevelPlan { Level = I(), Contract = (Contract)I(), Condition = (Condition)I(), Twist = (Twist)I() };
