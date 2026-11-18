@@ -17,7 +17,7 @@ Two scenes. Menu `Hardlight/Play Lab` opens the **Showroom**; `Hardlight/Play Co
 
 ## Files here
 - `YYYY-MM-DD-notes.md`: one file a day, written by either scene.
-- `presets/*.json`: slider presets from the sandbox panel.
+- `presets/*.json`: slider presets from the Lab's Tuning mode. Saving one also appends a row to `tuning-runs/lab-presets.jsonl`, so it joins the sweep history. In Tuning mode each slider says LIVE (acts in the running raid at once) or restart (waits for the Restart button); changed sliders are orange, `r` resets one, the Find box filters.
 - `shots/`: screenshots.
 
 ## Not yet

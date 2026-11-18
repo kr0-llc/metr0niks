@@ -23,11 +23,11 @@ namespace Hardlight.Lab
         public bool SidebarOpen, CombatOn = true;
 
         HlRunner runner;
-        bool uiWas, pendingApply, godSet; int devFrames;
+        bool uiWas, pendingApply, godSet, onlyChanged; int devFrames, pushedRev;
         Raid ours;                                      // the Raid this panel built; another one in the runner means the runner restarted on its own (R after an end)
         public string AppliedKey => appliedKey;
         public string LastAction => status;
-        string appliedKey = "", status = "", presetName = "my-preset", possessSeen = "";
+        string appliedKey = "", status = "", presetName = "my-preset", possessSeen = "", filter = "";
         string[] presets = new string[0];
         Vector2 scrollL, scrollR;
         readonly HashSet<string> folded = new HashSet<string>();
@@ -47,8 +47,8 @@ namespace Hardlight.Lab
             status = "Arena ready · F3 opens the panel";
         }
 
-        // What the running raid was built from: the sliders, the district and the level (waves, god and combat act live).
-        string Key() => Session.RulesHash() + "|" + (Session.Arena ? "arena" : "undercity") + "|" + Session.Level;
+        // What the running raid was built from: the Restart sliders, the district and the level. The Live sliders, waves, god and combat act at once.
+        string Key() => Session.RestartKey();
 
         void OnDestroy() { Time.timeScale = 1f; }
 
@@ -76,6 +76,7 @@ namespace Hardlight.Lab
             }
             if (pendingApply) { pendingApply = false; Apply(); }
             var raid = runner.Raid;
+            if (Session.Rev != pushedRev) { pushedRev = Session.Rev; Session.PushLive(raid); }   // a Live slider moved: the fight keeps going with the new number
             if (SidebarOpen != uiWas)
             {
                 uiWas = SidebarOpen; runner.InputMuted = SidebarOpen;
@@ -100,7 +101,7 @@ namespace Hardlight.Lab
             if (!LabRunnerLink.Rebuild(runner, Session)) { status = "Rebuild failed: the runner has no settable Raid (see the Console)"; ours = runner.Raid; return; }
             runner.Paused = false;
             runner.Raid.Dev.Freeze = !CombatOn; runner.Raid.Dev.God = godSet = Session.God; devFrames = 3;
-            appliedKey = Key(); ours = runner.Raid; Spawner.ResetCount(); uiWas = !SidebarOpen;
+            appliedKey = Key(); pushedRev = Session.Rev; ours = runner.Raid; Spawner.ResetCount(); uiWas = !SidebarOpen;
             status = (Session.Arena ? "Arena" : "Undercity level " + Session.Level) + " built · rules " + Session.RulesHash().Substring(0, 8);
         }
 
@@ -248,15 +249,20 @@ namespace Hardlight.Lab
             if (!Session.Arena) Session.WavesOn = LabUi.Check(Session.WavesOn, "Waves");
             bool pending = Key() != appliedKey;
             GUI.contentColor = pending ? Orange : Color.white;
-            if (GUILayout.Button(pending ? "Restart (applies your changes)" : "Restart", GUILayout.Height(34))) pendingApply = true;
+            var wait = Session.PendingRestart();
+            if (GUILayout.Button(pending ? "Restart (applies " + (wait.Count > 0 ? wait.Count + " restart slider" + (wait.Count > 1 ? "s" : "") : "the district") + ")" : "Restart", GUILayout.Height(34))) pendingApply = true;
             GUI.contentColor = Color.white;
             if (GUILayout.Button("Reset all")) { Session.ResetAll(); pendingApply = true; }
-            GUILayout.Label($"{Session.ChangedKnobs().Count} sliders changed · rules {Session.RulesHash().Substring(0, 8)}" + (pending ? " · not built yet" : ""), LabUi.Small);
+            GUILayout.Label($"{Session.ChangedKnobs().Count} sliders changed · rules {Session.RulesHash().Substring(0, 8)}" + (pending ? " · restart sliders not built yet" : " · everything built"), LabUi.Small);
 
             GUILayout.Label("PRESETS", LabUi.Heading);
             GUILayout.BeginHorizontal();
             presetName = GUILayout.TextField(presetName);
-            if (GUILayout.Button("Save", GUILayout.Width(60))) { Session.Save(LabPaths.Presets, presetName); RefreshPresets(); status = "Saved preset " + presetName; }
+            if (GUILayout.Button("Save", GUILayout.Width(60)))
+            {
+                try { Session.Save(LabPaths.Presets, presetName, LabPaths.SweepFile); RefreshPresets(); status = "Saved preset " + presetName + " and added it to the sweep (tuning-runs/lab-presets.jsonl)"; }
+                catch (System.Exception e) { status = "Not saved: " + e.Message; }
+            }
             GUILayout.EndHorizontal();
             foreach (var n in presets)
                 if (GUILayout.Button("Load " + n)) { Session.LoadFile(LabPaths.Presets, n); presetName = n; pendingApply = true; status = "Loaded preset " + n; }
@@ -265,16 +271,25 @@ namespace Hardlight.Lab
         void DrawSliders(Rect r)
         {
             GUILayout.BeginArea(r, GUI.skin.box);
-            GUILayout.Label("Sliders take effect on Restart (left panel). Orange: changed. r: back to default.", LabUi.Small);
+            GUILayout.Label("LIVE sliders act at once in the running raid (wave and level numbers on what spawns next). A restart slider would wait for Restart (left panel); the district and level do. Orange: changed. r: back to default.", LabUi.Small);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Find", GUILayout.Width(40)); filter = GUILayout.TextField(filter);
+            if (GUILayout.Button("x", GUILayout.Width(26))) filter = "";
+            onlyChanged = LabUi.Check(onlyChanged, "changed");
+            GUILayout.EndHorizontal();
+            bool searching = filter.Length > 0 || onlyChanged;
             scrollR = GUILayout.BeginScrollView(scrollR);
             foreach (var g in LabKnobs.Groups)
             {
-                if (!Fold(g)) continue;
-                foreach (var k in LabKnobs.All) if (k.Group == g) DrawKnob(k);
+                if (!searching && !Fold(g)) continue;
+                foreach (var k in LabKnobs.All) if (k.Group == g && Shown(k)) DrawKnob(k);
             }
             GUILayout.EndScrollView();
             GUILayout.EndArea();
         }
+
+        bool Shown(Knob k) =>
+            (filter.Length == 0 || k.Key.IndexOf(filter, System.StringComparison.OrdinalIgnoreCase) >= 0) && (!onlyChanged || Session.Changed(k));
 
         bool Fold(string name)
         {
@@ -289,10 +304,13 @@ namespace Hardlight.Lab
             float v = Session.Get(k);
             GUI.contentColor = changed ? Orange : Color.white;
             GUILayout.BeginHorizontal();
-            if (k.IsFlag) Session.Set(k, LabUi.Check(v >= 0.5f, k.Key) ? 1f : 0f);
+            GUI.contentColor = k.Live ? Green : Red;
+            GUILayout.Label(k.Live ? "LIVE" : "restart", LabUi.Small, GUILayout.Width(54));
+            GUI.contentColor = changed ? Orange : Color.white;
+            if (k.IsFlag) { bool on = LabUi.Check(v >= 0.5f, k.Key); if (on != (v >= 0.5f)) Session.Set(k, on ? 1f : 0f); }
             else
             {
-                GUILayout.Label(k.Key, GUILayout.Width(150));
+                GUILayout.Label(k.Key, GUILayout.Width(140));
                 float nv = GUILayout.HorizontalSlider(v, k.Min, k.Max);
                 if (k.IsInt) nv = Mathf.Round(nv);
                 if (!Mathf.Approximately(nv, v)) Session.Set(k, nv);

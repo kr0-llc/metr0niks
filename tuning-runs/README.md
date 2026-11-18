@@ -8,6 +8,10 @@ Trimmed 2026-10-30. The full history up to tuning pass 1 is in [archive/tuning-h
 - Determinism: one seeded stream, fixed 1/60 s ticks, every batch replays its first match and compares `stateHash()`.
 - Pilot v2 dodges, flanks, uses Q and call-ins. Its numbers are a regression guard, not a promise about players.
 
+## kr0's lab presets
+
+Saving a preset in the Hardlight Lab (Tuning mode, Save) writes `feedback/human/lab/presets/<name>.json` and appends one line to [lab-presets.jsonl](lab-presets.jsonl): kr0's hand-tuned numbers as a sweep row (TDD-D48). Fields: `date`, `label` (the preset name), `persona` "kr0-hand", `source` "lab", `build`, `profile` (arena or undercity), `level`, `waves`, `rulesHash`, `tune` {slider: value} (only the sliders that differ), `defaults` {slider: default}, `note`. The slider keys are the `RulesProfile` and `HlMoveTune` field names (`Wave2.Walkers` for a wave cell, `AirDash` for the flag), so a sweep loads `tune` as its overrides. `npm test` runs `tests/tuning/lab-presets-check.mjs` over the file. Sliders tagged LIVE act in the running raid; the rest apply on Restart, so a row is what the raid felt like after Restart.
+
 ## Current values (after tuning pass 1, GDD-D57)
 
 | T key | Value | Was |

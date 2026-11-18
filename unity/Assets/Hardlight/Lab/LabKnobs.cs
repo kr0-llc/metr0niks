@@ -9,6 +9,7 @@ namespace Hardlight.Lab
     public sealed class Knob
     {
         public string Key, Group; public float Min, Max; public bool IsInt, IsFlag;
+        public bool Live = true;       // Live: written into the running raid between ticks. Restart: a value the raid built once and caches (LabKnobs.RestartKeys)
         public Func<RulesProfile, HlMoveTune, float> Get; public Action<RulesProfile, HlMoveTune, float> Set;
         public float Default => Get(RulesProfile.Default, HlMoveTune.Default);
     }
@@ -17,6 +18,10 @@ namespace Hardlight.Lab
     public static class LabKnobs
     {
         public static readonly string[] Groups = { "Movement", "Weapons", "Enemies", "Rules" };
+        // The knobs a running Raid cannot take, because its constructor caches the value. Pinned by the Lab tests: LiveKnob_EqualsRebuild fails for
+        // a knob left off this list, RestartKnobs_AreExactlyTheCached for one on it that works live.
+        public static readonly HashSet<string> RestartKeys = new HashSet<string> {  };
+
         public static readonly IReadOnlyList<Knob> All = Build();
 
         public static Knob Find(string key) { foreach (var k in All) if (k.Key == key) return k; return null; }
@@ -57,6 +62,7 @@ namespace Hardlight.Lab
             F(l, "Rules", "ScrapMagnet", 0f, 40f); F(l, "Rules", "ScrapStormMul", 1f, 3f);
             F(l, "Rules", "LvScrap", 0f, 1f); F(l, "Rules", "PodHeal", 0f, 1f); F(l, "Rules", "OverclockTime", 0f, 40f);
             Moves(l);
+            foreach (var k in l) k.Live = !RestartKeys.Contains(k.Key);
             return l;
         }
 

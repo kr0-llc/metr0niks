@@ -7,6 +7,8 @@
         "Metr0niks.Core",
         "Hardlight.Ink",
         "Hardlight.Gen",
+        "Hardlight.Web",
+        "Hardlight.Net",
         "Unity.RenderPipelines.Core.Runtime",
         "UnityEngine.UI",
         "Unity.RenderPipelines.Universal.Runtime",
