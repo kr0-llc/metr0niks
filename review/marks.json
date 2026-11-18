@@ -2999,6 +2999,69 @@
       "at": "2026-11-18T01:58:46.445Z",
       "done": true,
       "done_note": "2026-11-18: ASSET-068 set canon (parts, rig, assembly, comparison listed under canon:), index rebuilt."
+    },
+    "dec-gdd-d133": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261118021509-547",
+      "rev": "b0f2110b",
+      "at": "2026-11-18T02:03:12.104Z",
+      "done": false
+    },
+    "dec-gdd-d134": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261118021509-547",
+      "rev": "dd72094a",
+      "at": "2026-11-18T02:01:27.919Z",
+      "done": false
+    },
+    "dec-tdd-d37": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261118021509-547",
+      "rev": "90fa4acb",
+      "at": "2026-11-18T02:15:05.590Z",
+      "done": false
+    },
+    "dec-tdd-d38": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261118021509-547",
+      "rev": "2dfb926b",
+      "at": "2026-11-18T02:13:37.267Z",
+      "done": false
+    },
+    "dec-tdd-d39": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261118021509-547",
+      "rev": "3a11b7c2",
+      "at": "2026-11-18T02:07:15.556Z",
+      "done": false
+    },
+    "dec-tdd-d40": {
+      "mark": "accept",
+      "note": "option B.",
+      "keep": [],
+      "submission": "sub-20261118021509-547",
+      "rev": "e455a9a8",
+      "at": "2026-11-18T02:10:12.458Z",
+      "done": false
+    },
+    "dec-tdd-d41": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261118021509-547",
+      "rev": "e401d418",
+      "at": "2026-11-18T02:09:15.627Z",
+      "done": false
     }
   }
 }
