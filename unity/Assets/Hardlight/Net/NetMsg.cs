@@ -18,12 +18,20 @@ namespace Hardlight.Netplay
         public int Seed, DistrictSeed, Level, Players; public LevelPlan Plan; public Loadout[] Loadouts;
         public HlMoveTune Move;                           // null = the default tune (flag byte 0 on the wire)
         public RulesProfile Rules;                        // null = RulesProfile.Default; GDD-D133's switch (RulesProfile.WardenUplink) is flag bit 2 on the wire
-        public const byte WardenBit = 4;                  // Setup flag bit 2 (bit 1 is MissionTune's, TDD-D41)
+        public RaidSpec Spec;                             // null = the Uplink / Undercity spec at Level (the old raid). Its Alert is Level: Build and the wire both take it from there (TDD-D37)
+        public const byte TuneBit = 1, MissionBit = 2, WardenBit = 4, SpecBit = 8;   // Setup flag bits: 0 the changed HlMoveTune (TDD-D28), 1 a changed MissionTune (TDD-D41), 2 GDD-D133's switch, 3 the spec's kind, profile, rule and boss (TDD-D37)
+        /// <summary>The spec a machine builds from: Spec with its Alert set to Level, or null for the plain one.</summary>
+        public RaidSpec BuildSpec => Spec == null ? null : Spec.Alert == Level ? Spec : Spec.With(x => x.Alert = Level);
+        /// <summary>True when the wire must carry the spec's kind, profile, rule and boss (a plain spec, even with a changed MissionTune, needs only the tune).</summary>
+        public bool WiresSpec => Spec != null && !Spec.IsPlain;
+        public bool WiresMission => Spec != null && !Spec.Tune.IsDefault;
         // The wire carries only "switch on or off", so the host builds from exactly what a guest will read back:
         // any profile with the switch maps to the preset, any other to null (Default).
         public static RulesProfile WireRules(RulesProfile r) => r != null && WaveTable.WardenSwitch(r) ? RulesProfile.WardenUplink : null;
-        public Raid Build() => new Raid(Seed, Players, true, DistrictSeed, null, Loadouts, Level, Plan, Rules, Move != null ? Move.With(_ => { }) : null);
-        public InputLog NewLog() => new InputLog(Seed, Players, Loadouts, Level, Plan, Move, Rules);
+        public Raid Build() => Spec == null
+            ? new Raid(Seed, Players, true, DistrictSeed, null, Loadouts, Level, Plan, Rules, Move != null ? Move.With(_ => { }) : null)
+            : new Raid(BuildSpec, Seed, Players, true, DistrictSeed, null, Loadouts, Plan, Rules, Move != null ? Move.With(_ => { }) : null);
+        public InputLog NewLog() => new InputLog(Seed, Players, Loadouts, Level, Plan, Move, Rules, BuildSpec);
     }
 
     public sealed class PilotInfo
@@ -70,8 +78,10 @@ namespace Hardlight.Netplay
             I(s.Seed).I(s.DistrictSeed).I(s.Level).I(s.Players);
             bool tuned = s.Move != null && !s.Move.IsDefault;
             bool warden = s.Rules != null && WaveTable.WardenSwitch(s.Rules);
-            B((byte)((tuned ? 1 : 0) | (warden ? RaidSetup.WardenBit : 0)));                              // flag byte, bit 0: the changed tune follows (TDD-D28); bit 1: reserved for MissionTune (TDD-D41); bit 2: GDD-D133's switch
+            B((byte)((tuned ? RaidSetup.TuneBit : 0) | (s.WiresMission ? RaidSetup.MissionBit : 0) | (warden ? RaidSetup.WardenBit : 0) | (s.WiresSpec ? RaidSetup.SpecBit : 0)));   // flag byte: see RaidSetup's bits
             if (tuned) { var v = s.Move.ToArray(); b.Write(HlMoveTune.WireHash); b.Write((byte)v.Length); foreach (float f in v) b.Write(f); }
+            if (s.WiresSpec) b.Write(s.Spec.WireBytes());   // protocol 10 (TDD-D37)
+            if (s.WiresMission) { var v = s.Spec.Tune.ToArray(); b.Write(MissionTune.WireHash); b.Write((byte)v.Length); foreach (float f in v) b.Write(f); }   // protocol 10 (TDD-D41)
             Bool(s.Plan != null);
             if (s.Plan != null) { I(s.Plan.Level).I((int)s.Plan.Contract).I((int)s.Plan.Condition).I((int)s.Plan.Twist); }
             b.Write((byte)s.Loadouts.Length); foreach (var l in s.Loadouts) Loadout(l ?? Metr0niks.Core.Loadout.Starter());
@@ -123,6 +133,21 @@ namespace Hardlight.Netplay
                 int n0 = b.ReadByte(); var v = new float[n0]; for (int i = 0; i < n0; i++) v[i] = b.ReadSingle();
                 s.Move = HlMoveTune.FromArray(v);
                 if (s.Move == null) throw new InvalidDataException("tune has " + n0 + " fields, this build has " + HlMoveTune.WireCount);
+            }
+            if ((flags & RaidSetup.SpecBit) != 0)
+            {
+                byte k = b.ReadByte(), pf = b.ReadByte(), ru = b.ReadByte(), bo = b.ReadByte();
+                s.Spec = RaidSpec.FromWire(s.Level, k, pf, ru, bo);
+                if (s.Spec == null) throw new InvalidDataException("raid spec out of range (kind " + k + ", profile " + pf + ", rule " + ru + ", boss " + bo + ")");
+            }
+            if ((flags & RaidSetup.MissionBit) != 0)
+            {
+                if (s.Spec == null) s.Spec = RaidSpec.Uplink(s.Level);
+                uint mh = b.ReadUInt32();
+                if (mh != MissionTune.WireHash) throw new InvalidDataException("mission tune field names differ from this build (hash " + mh.ToString("x8") + ", ours " + MissionTune.WireHash.ToString("x8") + ")");
+                int n1 = b.ReadByte(); var mv = new float[n1]; for (int i = 0; i < n1; i++) mv[i] = b.ReadSingle();
+                s.Spec.Tune = MissionTune.FromArray(mv);
+                if (s.Spec.Tune == null) throw new InvalidDataException("mission tune has " + n1 + " fields, this build has " + MissionTune.WireCount);
             }
             if ((flags & RaidSetup.WardenBit) != 0) s.Rules = RulesProfile.WardenUplink;   // GDD-D133's switch: the host's `bosses warden`
             if (Bool()) s.Plan = new LevelPlan { Level = I(), Contract = (Contract)I(), Condition = (Condition)I(), Twist = (Twist)I() };
