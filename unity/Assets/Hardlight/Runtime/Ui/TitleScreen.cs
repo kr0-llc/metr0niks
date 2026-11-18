@@ -40,7 +40,7 @@ namespace Hardlight.Runtime.Ui
             var root = HlUi.Node(top, "Main"); main = root.gameObject.AddComponent<CanvasGroup>();
             // a soft dark wash under the logo corner so the paper letters read on any backdrop
             HlUi.Img(root, "Wash", HlUi.SoftCorner, new Color(0.06f, 0.05f, 0.12f, 0.8f), new Vector2(0, 0), new Vector2(1240, 720), Vector2.zero);   // soft-edged, fading up and right
-            HlUi.Label(root, HlUi.Logo, 170, HlUi.Paper, new Vector2(-500, -110), new Vector2(900, 190), TextAnchor.MiddleLeft, true, 5f);
+            Brand.Style(HlUi.Label(root, HlUi.Logo, 170, HlUi.Paper, new Vector2(-500, -110), new Vector2(900, 190), TextAnchor.MiddleLeft, true, 5f));   // the slashed pink 0 (kr0 2026-11-17)
             HlUi.Label(root, "HARDLIGHT RAID", 70, PInk.Pink, new Vector2(-500, -215), new Vector2(900, 90), TextAnchor.MiddleLeft, true, 3f);
             cont = HlUi.Button(root, "CONTINUE", new Vector2(-640, -320), new Vector2(620, 104), PInk.Pink, Primary_, 56);
 

@@ -9,10 +9,10 @@ using Metr0niks.Core;
 namespace Hardlight.Runtime.Ui
 {
     // The report (UI S4, kr0's 11-16 canon ASSET-061 report-receipt-v1 and report-destroyed-v1). Extracted and CLIMB COMPLETE are one
-    // receipt over the dimmed street: the title, KREW GARAGE · UNDER THE VIADUCT, the raid's scrap line by line from its sources (GDD
+    // receipt over the dimmed street: the title, KREW GARAGE, the raid's scrap line by line from its sources (GDD
     // Economy: kills, spans dropped, the contract, revives paid), what was left on the floor and the salvage crate, a dashed rule, BANKED
-    // with a gear and the count-up, and a cyan PAID stamp; a torn zigzag foot. BACK TO THE GARAGE (Enter) and SAVE CODE under it. A death is
-    // the destroyed card: a State red MECH DESTROYED stamp, what was lost, what was kept, how far the climb got, and NEW CLIMB; no count-up
+    // with a gear and the count-up, and a cyan BANKED stamp; a torn zigzag foot. BACK TO THE GARAGE (Enter) and SAVE CODE under it. A death is
+    // the destroyed card: an ink black MECH DESTROYED stamp, what was lost, what was kept, how far the climb got, and NEW CLIMB; no count-up
     // and no code. Co-op: my receipt (LocalSlot, from the end snapshot) and one line per partner under it. Every word is in PlayerWords.
     public sealed class ReportScreen : MonoBehaviour
     {
@@ -22,7 +22,7 @@ namespace Hardlight.Runtime.Ui
         public Button SaveCode { get; private set; }
         public Text Stamp => stamp;
         public Text Partner => partner;
-        public RectTransform StampBox => stampBox;                 // the juicer slams this (the PAID stamp)
+        public RectTransform StampBox => stampBox;                 // the juicer slams this (the BANKED stamp)
         public RectTransform ReceiptCard => receipt;               // the juicer feeds it down from the top
         public RectTransform DestroyedCard => destroyed;           // the destroyed card
         public RectTransform DestroyedStamp => destroyedStamp;     // the juicer slams this (MECH DESTROYED)
@@ -49,6 +49,10 @@ namespace Hardlight.Runtime.Ui
 
         static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
         public static readonly Color ReceiptPaper = PInk.Hex("fdfbf4"), SubInk = PInk.Hex("7a6f9a"), PaidCyan = PInk.Hex("1a8fa0");
+        /// kr0 2026-11-17: the MECH DESTROYED stamp is ink black (it was State red).
+        public static readonly Color DestroyedInk = HlUi.Ink0;
+        /// The BANKED stamp's width (six letters at 64 pt, kr0 2026-11-17: BANKED, not PAID).
+        public const float StampW = 300f;
         const float RW = 620f, RH = 760f, LineTop = 172f, LineStep = 50f;
         public const int LineSize = 32; public const float LineW = 920f, LineH = 92f;   // the destroyed card's LOST and KEPT boxes
         public Text LostText => lost; public Text KeptText => kept; public Text ReachedText => reached;
@@ -80,9 +84,9 @@ namespace Hardlight.Runtime.Ui
             HlUi.Label(bk, PlayerWords.Banked, 64, HlUi.Ink0, new Vector2(-110, 0), new Vector2(330, 90), TextAnchor.MiddleLeft, true);
             HlUi.Img(bk, "Gear", HlUi.Gear, HlUi.Ink0, new Vector2(70, 0), new Vector2(54, 54), Mid);
             bank = HlUi.Label(bk, "", 72, HlUi.Ink0, new Vector2(185, 0), new Vector2(180, 90), TextAnchor.MiddleRight, true);
-            stampBox = HlUi.Img(receipt, "Stamp", HlUi.Border, PaidCyan, new Vector2(0, -300), new Vector2(240, 96), Mid).rectTransform;
+            stampBox = HlUi.Img(receipt, "Stamp", HlUi.Border, PaidCyan, new Vector2(0, -300), new Vector2(StampW, 96), Mid).rectTransform;
             stampBox.localRotation = Quaternion.Euler(0, 0, 6f);
-            stamp = HlUi.Label(stampBox, PlayerWords.Paid, 64, PaidCyan, Vector2.zero, new Vector2(230, 90), TextAnchor.MiddleCenter, true);
+            stamp = HlUi.Label(stampBox, PlayerWords.ReceiptStamp, 64, PaidCyan, Vector2.zero, new Vector2(StampW - 10, 90), TextAnchor.MiddleCenter, true);
 
             partner = HlUi.Label(root, "", 28, HlUi.Paper, new Vector2(0, -322), new Vector2(1000, 70), TextAnchor.MiddleCenter, false, 1.5f);
             cont = HlUi.Button(root, PlayerWords.BackToGarage, new Vector2(-40, -432), new Vector2(560, 100), PInk.Pink, Continue, 52);
@@ -91,9 +95,9 @@ namespace Hardlight.Runtime.Ui
 
             // the destroyed card
             destroyed = HlUi.Img(root, "Destroyed", HlUi.Panel, PInk.Hex("faf5ea"), new Vector2(0, 20), new Vector2(1000, 740), Mid).rectTransform;
-            destroyedStamp = HlUi.Img(destroyed, "DestroyedStamp", HlUi.Border, Feel.HlPalette.GovRed, new Vector2(0, 236), new Vector2(720, 160), Mid).rectTransform;
+            destroyedStamp = HlUi.Img(destroyed, "DestroyedStamp", HlUi.Border, DestroyedInk, new Vector2(0, 236), new Vector2(720, 160), Mid).rectTransform;
             destroyedStamp.localRotation = Quaternion.Euler(0, 0, -3f);
-            HlUi.Label(destroyedStamp, PlayerWords.MechDestroyed, 104, Feel.HlPalette.GovRed, Vector2.zero, new Vector2(700, 150), TextAnchor.MiddleCenter, true);
+            HlUi.Label(destroyedStamp, PlayerWords.MechDestroyed, 104, DestroyedInk, Vector2.zero, new Vector2(700, 150), TextAnchor.MiddleCenter, true).name = "DestroyedWord";
             // review S2: LOST and KEPT each get two lines' room (a named crate item, a five-digit bank)
             lost = HlUi.Label(destroyed, "", LineSize, HlUi.Ink0, new Vector2(0, 92), new Vector2(LineW, LineH));
             kept = HlUi.Label(destroyed, "", LineSize, HlUi.Ink0, new Vector2(0, -4), new Vector2(LineW, LineH));

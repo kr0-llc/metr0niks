@@ -47,9 +47,11 @@ namespace Hardlight.Runtime.Ui
 
         // ---- the report: the receipt (ASSET-061 a-receipt) and the destroyed card (ASSET-061 c)
         public const string Extracted = "EXTRACTED", ClimbComplete = "CLIMB COMPLETE", MechDestroyed = "MECH DESTROYED";
-        /// The receipt's sub line: the garage under the viaduct (LORE-D7: never "Chop Shop"; place.garage).
-        public const string ReceiptFrom = "KREW GARAGE · UNDER THE VIADUCT";
-        public const string Banked = "BANKED", Paid = "PAID", Failed = "FAILED", Lost = "LOST", Kept = "KEPT";
+        /// The receipt's sub line (LORE-D7: never "Chop Shop"; place.garage). kr0 2026-11-17: KREW GARAGE alone.
+        public const string ReceiptFrom = "KREW GARAGE";
+        public const string Banked = "BANKED", Failed = "FAILED", Lost = "LOST", Kept = "KEPT";
+        /// The receipt's stamp (kr0 2026-11-17: BANKED, not PAID).
+        public const string ReceiptStamp = Banked;
         public const string BackToGarage = "BACK TO THE GARAGE", NewClimb = "NEW CLIMB";
         public static string KillsLine(int n) => $"Kills ×{n}";
         public static string SpansLine(int n) => $"Spans dropped ×{n}";
