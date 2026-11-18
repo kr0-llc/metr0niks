@@ -207,7 +207,7 @@ namespace Hardlight.Runtime.Ui
             bool traced = false;
             foreach (var e in raid.Enemies)
             {
-                if (!e.Alive) continue;
+                if (!e.Alive || !OnTheMap(e)) continue;
                 int kind = (int)e.Kind;
                 r |= kind == 1 || kind == 2 || kind == 4 || kind == 5 ? LegendRow.Walker : LegendRow.Drone;
                 if (e.Elite) r |= LegendRow.Elite;
@@ -451,7 +451,7 @@ namespace Hardlight.Runtime.Ui
             k = 0;
             foreach (var e in raid.Enemies)
             {
-                if (!e.Alive) continue;
+                if (!e.Alive || !OnTheMap(e)) continue;
                 var mk = Get(foes, k++, e.Id, now);
                 int kind = (int)e.Kind;      // 0 drone, 1 walker; the roster packs add 2 sniper, 3 tick, 4 bulwark, 5 boss (read by number so this view does not need them to build)
                 bool heavy = kind == 1 || kind == 2 || kind == 4 || kind == 5, roster = kind >= 2;
@@ -465,7 +465,7 @@ namespace Hardlight.Runtime.Ui
                 if (e.Elite || e.Ping > 0 || roster)
                 {
                     mk.Label.gameObject.SetActive(true); mk.Label.color = tint;
-                    mk.Label.text = (roster ? KindName(kind) + "  " : e.Elite ? "ELITE  " : "") + (e.Ping > 0 ? "TRACED " + Mathf.CeilToInt(e.Ping) + "s" : "");
+                    mk.Label.text = (roster ? (kind == 5 && e.W != null ? WardenName : KindName(kind)) + "  " : e.Elite ? "ELITE  " : "") + (e.Ping > 0 ? "TRACED " + Mathf.CeilToInt(e.Ping) + "s" : "");
                 }
             }
             Trim(foes, k);
@@ -518,6 +518,11 @@ namespace Hardlight.Runtime.Ui
             Trim(flags, k);
             return k;
         }
+
+        /// GDD-D133: a Warden's four legs and two rider platforms are parts of its body (EnemyKind.Part), not foes of their own: the map shows one boss
+        /// marker for the Warden, as for the Juggernaut. Its riders are snipers and keep their own markers.
+        public static bool OnTheMap(Enemy e) => e != null && e.Kind != EnemyKind.Part;
+        const string WardenName = "WARDEN";   // the boss bar's name in the plan (GDD-D133)
 
         static string KindName(int k) => k == 2 ? "SNIPER" : k == 3 ? "TICK" : k == 4 ? "BULWARK" : k == 5 ? PlayerWords.Juggernaut : "";   // the boss is the Juggernaut (S2 review S5, LORE-D8)
 
