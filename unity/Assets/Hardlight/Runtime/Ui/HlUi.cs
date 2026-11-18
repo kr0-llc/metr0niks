@@ -12,31 +12,35 @@ namespace Hardlight.Runtime.Ui
         static Font letter, shout; static Sprite panel, border, fill, ring;
         public static Font Letter => letter ??= Resources.Load<Font>("Fonts/PatrickHandSC-Regular");
         public static Font Shout => shout ??= Resources.Load<Font>("Fonts/Bangers-Regular");
-        public static Sprite Panel => panel ??= InkUiArt.Panel();
-        public static Sprite Border => border ??= InkUiArt.Panel(1f, false);
-        public static Sprite Fill => fill ??= InkUiArt.Fill();
-        public static Sprite Ring => ring ??= InkUiArt.Ring(7f, 0, 4f);
+        public static Sprite Panel => Live(ref panel, () => InkUiArt.Panel());
+        public static Sprite Border => Live(ref border, () => InkUiArt.Panel(1f, false));
+        public static Sprite Fill => Live(ref fill, () => InkUiArt.Fill());
+        public static Sprite Ring => Live(ref ring, () => InkUiArt.Ring(7f, 0, 4f));
         public static readonly Color Paper = PInk.Hex("fbf6ea"), Dark = PInk.Hex("2c2a3e"), Ink0 = PInk.Ink0;
         static Sprite zigzag, dashes, dots, hatch, gear, down, softCorner;
         /// A soft dark corner (verifier: the title's logo wash was a hard-edged box): full at the bottom-left, fading out to the top and the right.
-        public static Sprite SoftCorner => softCorner ??= MakeSprite("soft corner", 64, 64, (x, y) => (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 1f, x))) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.4f, 1f, y))), false);
+        public static Sprite SoftCorner => Live(ref softCorner, () => MakeSprite("soft corner", 64, 64, (x, y) => (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 1f, x))) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.4f, 1f, y))), false));
         /// A ▼ (the fonts have no triangle): the Bandwidth markers over the bar (HUD and Netsight).
-        public static Sprite Down => down ??= MakeSprite("down", 32, 24, (x, y) => y > 2f * Mathf.Abs(x - 0.5f) ? 1f : 0f, false);
+        public static Sprite Down => Live(ref down, () => MakeSprite("down", 32, 24, (x, y) => y > 2f * Mathf.Abs(x - 0.5f) ? 1f : 0f, false));
         /// The receipt's torn foot (UI S4, canon report-receipt-v1): white teeth pointing down, tinted by the Image; tile it across.
-        public static Sprite Zigzag => zigzag ??= MakeSprite("zigzag", 32, 16, (x, y) => y >= 1f - 2f * Mathf.Abs(x - 0.5f) ? 1f : 0f, true);
+        public static Sprite Zigzag => Live(ref zigzag, () => MakeSprite("zigzag", 32, 16, (x, y) => y >= 1f - 2f * Mathf.Abs(x - 0.5f) ? 1f : 0f, true));
         /// A dashed rule (white, tiled): the receipt's two rules.
-        public static Sprite Dashes => dashes ??= MakeSprite("dashes", 16, 4, (x, y) => x < 0.6f ? 1f : 0f, true);
+        public static Sprite Dashes => Live(ref dashes, () => MakeSprite("dashes", 16, 4, (x, y) => x < 0.6f ? 1f : 0f, true));
         /// A dotted leader (white, tiled): between a receipt line's words and its number.
-        public static Sprite Dots => dots ??= MakeSprite("dots", 8, 4, (x, y) => x < 0.4f && y > 0.25f && y < 0.75f ? 1f : 0f, true);
+        public static Sprite Dots => Live(ref dots, () => MakeSprite("dots", 8, 4, (x, y) => x < 0.4f && y > 0.25f && y < 0.75f ? 1f : 0f, true));
         /// The hatched card (garage shelf): a part with no card art yet; grey diagonal stripes on white.
-        public static Sprite Hatch => hatch ??= MakeSprite("hatch", 32, 32, (x, y) => ((x + y) * 4f % 1f) < 0.4f ? 0.82f : 1f, true, true);
+        public static Sprite Hatch => Live(ref hatch, () => MakeSprite("hatch", 32, 32, (x, y) => ((x + y) * 4f % 1f) < 0.4f ? 0.82f : 1f, true, true));
         /// The scrap gear (the shout font has no ⚙): a white cog, tinted by the Image.
-        public static Sprite Gear => gear ??= MakeSprite("gear", 64, 64, (x, y) =>
+        public static Sprite Gear => Live(ref gear, () => MakeSprite("gear", 64, 64, (x, y) =>
         {
             float dx = x - 0.5f, dy = y - 0.5f, r = Mathf.Sqrt(dx * dx + dy * dy), a = Mathf.Atan2(dy, dx);
             float rim = Mathf.Cos(a * 8f) > 0.2f ? 0.48f : 0.38f;
             return r < rim && r > 0.15f ? 1f : 0f;
-        }, false);
+        }, false));
+
+        /// A cached code-made sprite that is remade when Unity destroyed it (a test run's asset unload, a scene reset): `??=` sees a
+        /// destroyed sprite as not null, and every Image then drew nothing (release pass 2026-11-18).
+        static Sprite Live(ref Sprite s, Func<Sprite> make) { if (s == null) s = make(); return s; }
 
         /// A small code-made sprite: f(x, y) in 0..1 gives the white level (0 = clear); grey keeps alpha 1 and darkens instead.
         static Sprite MakeSprite(string name, int w, int h, Func<float, float, float> f, bool repeat, bool grey = false)

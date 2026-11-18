@@ -497,6 +497,19 @@ namespace Hardlight.Tests
             map.SetCastSlots(3); Assert.AreEqual(PlayerWords.MapControls(3), map.ControlsText);
         }
 
+        [Test]
+        public void Netsight_BandwidthBar_IsEmptyAtZero_AndFullAtMax()
+        {
+            var map = NetsightScreen.Create(g.transform, HlUi.Letter, HlUi.Shout);
+            Assert.IsNotNull(map.BandwidthFill.sprite, "a Filled image with no sprite ignores fillAmount (run 2: full at 0)");
+            var cam = new GameObject("cam").AddComponent<Camera>(); cam.transform.SetParent(g.transform, false); map.Begin(cam, "NETSIGHT");
+            var r = PlainRaid(); var m = r.Mechs[0]; var hand = new Power[Loadout.HandSize]; var inside = new int[Loadout.HandSize];
+            m.Bw.Value = 0f; map.DrawCursor(Vector3.zero, false, hand, inside, m);
+            Assert.AreEqual(0f, map.BandwidthFill.fillAmount, 1e-4f);
+            m.Bw.Value = HlTune.BandwidthMax; map.DrawCursor(Vector3.zero, false, hand, inside, m);
+            Assert.AreEqual(1f, map.BandwidthFill.fillAmount, 1e-4f);
+        }
+
         // ---- garage
 
         [Test]
