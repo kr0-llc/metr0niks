@@ -531,7 +531,7 @@ namespace Hardlight.Tests
         public void NoDeck_ItLandsOnTheStreet()
         {
             var r = NoDeck(); Land(r, out var b);
-            Assert.IsTrue(b.Deck3); Assert.AreEqual(-1, b.Span); Assert.AreEqual(0, b.DeckStep);
+            Assert.IsTrue(b.Deck3); Assert.AreEqual(-1, b.Span); Assert.AreEqual(Raid.DeckOpen, b.DeckStep, "its opening smash still to come");
             Assert.Less(b.Y, RaidGen.DeckY, "on the street");
         }
 
@@ -552,6 +552,27 @@ namespace Hardlight.Tests
             });
             Assert.AreEqual(land + HlRoster.DeckStreetSmashFirst * Hz, t, 2);
             Assert.IsFalse(charged, "the smash opens");
+            Assert.AreEqual(0, b.DeckStep, "the opening is spent: from here the D119 pillar rule applies");
+        }
+
+        // Verifier run 2026-11-18: under the deck a capped pillar is always in reach, so D119's "no pillar in reach" never let the opening smash
+        // start. The fallback's opening smash ignores the pillar; it only waits for a mech in the smash's 8 to 22 m, for DeckStreetOpenWindow.
+        [Test]
+        public void NoDeck_TheOpeningLapses_WhenNoMechComesIntoItsRange()
+        {
+            var r = NoDeck(); int land = Land(r, out var b);
+            var m = r.Mechs[0];
+            float dz = b.Z > r.District.Grid.D / 2f ? -30f : 30f;   // beyond SmashHi 22 m
+            bool smash = false;
+            for (int i = 0; i < (int)((HlRoster.DeckStreetSmashFirst + HlRoster.DeckStreetOpenWindow) * Hz) + 2 * Hz; i++)
+            {
+                m.X = b.X; m.Z = b.Z + dz; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, b.Y + 1f); m.Vx = m.Vz = m.Vy = 0; m.Grounded = true;
+                Step(r);
+                foreach (var e in r.Events) if (e.Type == HlEv.SmashTell) smash = true;
+                r.Events.Clear();
+            }
+            Assert.IsFalse(smash, "no mech in range: no smash");
+            Assert.AreEqual(0, b.DeckStep, "the opening lapsed: it fights as the Juggernaut does");
         }
 
         // ---- the wave-3 ease

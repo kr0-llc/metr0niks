@@ -15,7 +15,7 @@ namespace Hardlight.Sim
     // Every pick is in a fixed order with no random draw, so co-op machines drop the same span on the same tick.
     public sealed partial class Raid
     {
-        public const byte DeckHold = 1, DeckTell = 2, DeckRide = 3;    // Enemy.DeckStep (0: on the street)
+        public const byte DeckHold = 1, DeckTell = 2, DeckRide = 3, DeckOpen = 4;    // Enemy.DeckStep (0: on the street; DeckOpen: the fallback, on the street with its opening ground smash still to come)
 
         readonly List<int> deckCands = new List<int>();
         readonly Nav.Field deckField = new Nav.Field();
@@ -38,6 +38,7 @@ namespace Hardlight.Sim
                 int n = pickDeckStreet();
                 if (n < 0) return;
                 e = dropIn(EnemyKind.Boss, false, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
+                e.DeckStep = DeckOpen;   // RaidBoss.bossAI: its first action is the ground smash, pillar in reach or not
             }
             e.Deck3 = true;
             e.Hp *= HlRoster.DeckEase; e.MaxHp = e.Hp;   // 270, 486, 643, 734, 826 on levels 1 to 5

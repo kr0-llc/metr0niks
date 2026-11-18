@@ -126,6 +126,7 @@ namespace Hardlight.Sim
         public const float DeckSmashTell = 1.6f;               // the rear-up: both fists overhead, the whole span shaded red (then the span creaks HlTune.SpanCreakTime)
         public const float DeckCore = 2.5f;                    // it lands on the street with the stomp (BossStompDmg within BossStompR) and its chest core opens this long
         public const float DeckStreetSmashFirst = 3f;          // no deck (GDD-D134 fallback): it lands on the street and opens with a ground smash no sooner than this
+        public const float DeckStreetOpenWindow = 5f;          // ... and holds its charge and grab for it this long after that (no mech in the smash's 8 to 22 m by then: it fights as usual)
         public const float DeckEase = 0.6f;                    // wave-3 ease: health and scrap x0.6 of the Uplink Juggernaut at that level (270, 486, 643, 734, 826)
         public const float DeckBw = 25f;                       // Bandwidth on the kill (the Uplink Juggernaut pays HlTune.BwBoss)
         public const float DeckPhase2 = 0.5f;                  // two phases only: the second (pillar slam) at half health; no phase 3 (no enrage, no tick swarm)

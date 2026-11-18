@@ -95,7 +95,7 @@ namespace Hardlight.Sim
         // Hashed only when set, so every hash before the first grab is as it was.
         public int Grip, HeldBy; public float ThrowCd; public bool Thrown;
         public float SmashCd;                             // GDD-D119: the boss's ground smash cooldown (SmashFirst after it lands; hashed for the boss only)
-        // GDD-D134 (RaidDeckBoss): the wave-3 Juggernaut (eased, two phases); the span it holds (-1 none, and after the ride); DeckStep 1 holding, 2 the tell, 3 riding the span down, 0 on the street; seconds since it landed on the deck. Hashed only when Deck3.
+        // GDD-D134 (RaidDeckBoss): the wave-3 Juggernaut (eased, two phases); the span it holds (-1 none, and after the ride); DeckStep 1 holding, 2 the tell, 3 riding the span down, 4 the no-deck fallback before its opening ground smash, 0 on the street; seconds since it landed (deck or fallback). Hashed only when Deck3.
         public bool Deck3; public int Span = -1; public byte DeckStep; public float DeckT;
         public bool Armored => Kind == EnemyKind.Walker || Kind == EnemyKind.Bulwark || Kind == EnemyKind.Boss;
         public float CentreY => Kind == EnemyKind.Drone ? Y : Y + H * 0.5f;
