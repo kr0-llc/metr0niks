@@ -82,7 +82,7 @@ namespace Hardlight.Runtime
                 if (Campaign.ResolveInterrupted()) { Save(s); LoadError = null; Toast = "Your last raid was left mid-way: it counts as a death."; }
             }
             title = TitleScreen.Create(this); splash = DropSplash.Create(this); settings = SettingsScreen.Create(this); music = Feel.HlMusic.Create(this, run); garage = GarageScreen.Create(this); cityMap = CityMapScreen.Create(this); safehouse = SafehouseScreen.Create(this); report = ReportScreen.Create(this); pause = PauseScreen.Create(this); loopHud = LoopHud.Create(this, run);
-            Link = NetLink.Create(transform); Link.OnDesync = WriteDesyncReport; Link.TuneSource = () => run.Tune; Link.RulesSource = () => run.Rules; lobby = LobbyScreen.Create(this, Link); overlay = NetOverlay.Create(this, Link, run);
+            Link = NetLink.Create(transform); Link.OnDesync = WriteDesyncReport; Link.TuneSource = () => run.Tune; Link.RulesSource = () => run.Rules; Link.SpecSource = () => run.TakeSpec(); lobby = LobbyScreen.Create(this, Link); overlay = NetOverlay.Create(this, Link, run);
             lobby.Show(false); HlNetBoot.Attach(this, run);
             BuildGarageStage();
             run.SimEvent += OnSim;
@@ -255,7 +255,9 @@ namespace Hardlight.Runtime
         // no scrap, no level, no wear, no death; the in-raid mark is cleared. So neither the save nor the resume code ever carries it.
         bool EndDevRaid()
         {
-            if (run.Raid == null || !run.Raid.Dev.Used) return false;
+            // a Convoy raid the dev console started (`convoy`): nothing banks until the op flow plays real Convoys (op 2 waits for the Strike step)
+            bool devConvoy = run.Raid != null && run.Raid.Spec != null && run.Raid.Spec.Kind == RaidKind.Convoy && !RaidOp.IsOp;
+            if (run.Raid == null || !(run.Raid.Dev.Used || devConvoy)) return false;
             ended = true; LastWasDeath = false; LastClimbComplete = false;
             Campaign.Save.InRaid = false;
             LevelAfter = Campaign.Save.Level;

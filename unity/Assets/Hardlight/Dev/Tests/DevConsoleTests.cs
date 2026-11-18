@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using Hardlight.Dev;
+using Hardlight.Gen;
 using Hardlight.Runtime;
 using Hardlight.Sim;
 using Metr0niks.Core;
@@ -349,8 +350,33 @@ namespace Hardlight.Tests.Dev
             { "freshsave", DevConsole.NetPolicy.Off }, { "op", DevConsole.NetPolicy.Off }, { "persist", DevConsole.NetPolicy.Off },   // Foundry slice 6a
             // QA plan 2026-11-18: scenario and setup are Any and refuse themselves in co-op only when the DevScenario.CoopEnabled switch is off (TDD-D42 accepted: on by default), so scenario dump works for anyone
             { "scenario", DevConsole.NetPolicy.Any }, { "setup", DevConsole.NetPolicy.Any }, { "scenarios", DevConsole.NetPolicy.Any }, { "check", DevConsole.NetPolicy.Any },
-            { "mk", DevConsole.NetPolicy.Lobby }, { "item", DevConsole.NetPolicy.Lobby },
+            { "mk", DevConsole.NetPolicy.Lobby }, { "item", DevConsole.NetPolicy.Lobby }, { "convoy", DevConsole.NetPolicy.Lobby },
         };
+
+        // ---- convoy (the dev way into the Convoy while op 2 waits for the Strike step)
+
+        [Test] public void Convoy_IsARegisteredLobbyCommandThatNeedsTheRunningGame()
+        {
+            var c = Console(NewRaid());
+            Assert.AreEqual(DevConsole.NetPolicy.Lobby, c.PolicyOf("convoy"));
+            StringAssert.StartsWith("error: needs the running game", c.Run("convoy 4"));
+        }
+
+        [Test] public void Convoy_BuildsAConvoyRaidOnTheFoundryWithItsTruck()
+        {
+            var spec = RaidSpec.Convoy(2);
+            var r = HlRunner.BuildRaid(spec, 4, null, 2, LevelPlan.For(4, 2), null, null);
+            Assert.AreEqual(RaidKind.Convoy, r.Spec.Kind); Assert.AreEqual(ProfileId.FoundryBelt, r.Spec.Profile); Assert.AreEqual(2, r.LevelNo);
+            Assert.IsNotNull(r.Truck, "the Convoy's truck stands at the depot");
+            Assert.IsNull(HlRunner.BuildRaid(null, 4, null, 2, LevelPlan.For(4, 2), null, null).Truck, "no spec: the plain raid, no truck");
+        }
+
+        [Test] public void Convoy_TheOpTwoErrorPointsToIt()
+        {
+            StringAssert.Contains("convoy", DevConsole.OpError(2, "not built yet: its route has a Strike step"));
+            Assert.AreEqual("locked", DevConsole.OpError(2, "locked"));
+            Assert.AreEqual("not built yet: x", DevConsole.OpError(3, "not built yet: x"));
+        }
 
         // ---- look (the district look A/B; view only, anyone any time)
 
