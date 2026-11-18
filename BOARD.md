@@ -606,6 +606,7 @@ All of these are on the Review Desk or in the master plan's **Approve** block.
   - Round 1 ships without any of these.
 - Warden and overpass Juggernaut (2026-11-17): [GDD-D133](decisions/gdd-decisions.md) and [GDD-D134](decisions/gdd-decisions.md) (accept, change or reject); two riders as the canon art shows (the lore says three); whether to try the overpass Juggernaut on wave 3 before the Warden is ready (Juggernaut on waves 3 and 5); the Warden at every Juggernaut Uplink (ops 1, 3, 5) or from op 3 on, leaving First Light's Uplink to the Juggernaut.
 - Break-it QA (2026-11-18): [TDD-D42](decisions/tdd-decisions.md) (scenarios and `setup` in co-op, routed per field, raid side queued for the host's drop-in); the agent's name `anomaly-hunter`; its `play` mode stays dormant until you lift the no-autopilot rule (say when).
+- Dev edits in a saved campaign (exploit-hunter EX-1, `feedback/synthetic/exploit-hunter/2026-11-18-dev-setup-audit.md`): in a dev build, `mk`, `item`, `give`, `fit` and `scrap` change a campaign that a later raid with no host command banks, and its resume code carries the change into a release build (Mk 3 and crate items with no salvage). Mark such a campaign as dev (bank nothing, flag the code), or accept it as a dev-build convenience?
 - Tick run speed 10.9 m/s (`HlRoster.TickSpeed`, a rule): at that speed no step can read; the H3 plan only caps the view's step rate. Lower the speed, or keep it and accept a skating pack?
 
 ## Last 5 decisions
