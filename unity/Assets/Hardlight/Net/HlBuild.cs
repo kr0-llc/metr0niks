@@ -11,7 +11,7 @@ namespace Hardlight.Netplay
     // Mono, whose x64 and ARM64 JIT neither fuse nor widen (unverified until the verifier compares the logged tags).
     public static class HlBuild
     {
-        public const int Protocol = 12;           // bump on any message change (12: the propaganda board list in the sim, GDD-D135, so a peer without it would desync; 3: the Setup message carries a flag byte and the changed tune; 4: dev bytes in each input; 5: the loadout carries the crate pool; 6: the crew Flag in each input; 7: the Ext byte (Use, E) in each input; 8: Setup flag bit 2, GDD-D133's boss switch; 9: DetMath sim math, fingerprint in the payload; 10: the Warden fight under the switch, W1; 11: Setup flag bits 1 and 3, the MissionTune and the raid spec, TDD-D37 and D41)
+        public const int Protocol = 13;           // bump on any message change (12: the propaganda board list in the sim, GDD-D135, so a peer without it would desync; 3: the Setup message carries a flag byte and the changed tune; 4: dev bytes in each input; 5: the loadout carries the crate pool; 6: the crew Flag in each input; 7: the Ext byte (Use, E) in each input; 8: Setup flag bit 2, GDD-D133's boss switch; 9: DetMath sim math, fingerprint in the payload; 10: the Warden fight under the switch, W1; 11: Setup flag bits 1 and 3, the MissionTune and the raid spec, TDD-D37 and D41); 13: the Juggernaut dread kit (sim change, no message change: pre-dread builds refuse dread builds)
         static string id, mathTag;
         public static string MathTag => mathTag ??= DetMath.Fingerprint().ToString("x16");
 
