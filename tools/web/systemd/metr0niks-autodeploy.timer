@@ -1,0 +1,11 @@
+[Unit]
+Description=Metr0niks auto deploy every 10 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=10min
+Persistent=true
+Unit=metr0niks-autodeploy.service
+
+[Install]
+WantedBy=timers.target

@@ -176,7 +176,9 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [decisions/tdd-decisions.md](decisions/tdd-decisions.md) | Metr0niks TDD decision history |
 | [design/gdd-template.md](design/gdd-template.md) | GDD template |
 | [design/gdd.md](design/gdd.md) | Metr0niks GDD: the game (Hardlight) as it plays |
-| [tools/web/README.md](tools/web/README.md) | Web stack: build.sh, serve.mjs and its API, the local-only dashboard, feedback:pull, the data folder and the surface field |
+| [tools/web/README.md](tools/web/README.md) | Web stack: build.sh, serve.mjs and its API, the local-only dashboard, feedback:pull, the data folder and the surface field, auto deploy of main (autodeploy.sh, systemd units, releases, rollback) |
+| [tools/web/systemd/](tools/web/systemd/) | systemd user units for the web server, dashboard and auto deploy timer (copies of what runs in ~/.config/systemd/user) |
+| [tests/web/deploy-check.mjs](tests/web/deploy-check.mjs) | Auto deploy decisions: changed paths, retries, Editor cap, keep 3 releases, link swap |
 | [design/plans/2026-11-18-online-play-plan.md](design/plans/2026-11-18-online-play-plan.md) | Online play plan: WebGL on Firebase Hosting, guest and Google sign-in, telemetry and heat maps, feedback tool, web versus Steam; TDD-D44 |
 | [design/plans/2026-11-16-foundry-belt-build-plan.md](design/plans/2026-11-16-foundry-belt-build-plan.md) | Foundry Belt and remaining mechanics build plan: slice order (ops and save, Foundry generator, raid kinds, Convoy, Strike, op flow, city map and Safehouse, sniper team, hazards, then campaign slices 3 to 6 and the backlog), tunables, TDD-D37 to D41, risks, open calls |
 | [design/plans/2026-11-16-foundry-belt-district.md](design/plans/2026-11-16-foundry-belt-district.md) | Foundry Belt district design (op 2): layout, hazards, Convoy, Strike, uplink raid, look |

@@ -1,0 +1,13 @@
+[Unit]
+Description=Metr0niks web build server (Hardlight, port 8377)
+After=network.target
+
+[Service]
+# Runs serve.mjs from the deploy clone so it follows main; autodeploy.sh restarts it when tools/web changes.
+WorkingDirectory=%h/Developer/Metr0niks-web
+ExecStart=/usr/bin/node tools/web/serve.mjs %h/.local/share/metr0niks-web/deploy/current 8377
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

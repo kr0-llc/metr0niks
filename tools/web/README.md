@@ -5,9 +5,46 @@ How the browser build is built, served, watched and triaged. Plan: [design/plans
 | Piece | What it does |
 | --- | --- |
 | `build.sh` | `bash tools/web/build.sh` builds the WebGL player (about 15 min, Brotli, hashed names) into `unity/Builds/Hardlight-WebGL`. |
+| `autodeploy.sh`, `deploy-lib.mjs`, `deploy-state.mjs`, `systemd/` | Auto deploy of main (section below): timer, deploy clone, releases, rollback. |
 | `serve.mjs` | `node tools/web/serve.mjs [dir] [port]` serves the build on 8377 (`.br` and `.gz` with `Content-Encoding`) and takes what the game posts. This is the only server the public tunnel may point at. |
 | `dashboard.mjs` + `dashboard.html` | `node tools/web/dashboard.mjs` the private dashboard on **http://127.0.0.1:8378**. |
 | `feedback-pull.mjs` | `npm run feedback:pull` copies new feedback into the repo for triage. |
+
+## Auto deploy (main to the local server)
+
+Every push to main that changes the game is built and served by itself. A user timer runs `autodeploy.sh` every 10 minutes (and 2 minutes after boot; `Persistent=true` catches up after sleep).
+
+**What it does each run:** `flock` (two runs never overlap), `git fetch origin main` in the deploy clone, then `deploy-state.mjs decide`:
+- compares the last deployed commit (`state.json`) with origin/main for `unity/Assets unity/Packages unity/ProjectSettings` only; a docs, tools or lore push does not rebuild (the commit is just remembered);
+- skips and logs when 5 or more Unity Editors are open (max 5 on this machine; the deploy clone's own batch run is not counted);
+- after a failed build keeps the old release and retries the same commit at most 3 times; a newer commit starts again;
+- otherwise `git reset --hard origin/main` in the clone, `bash tools/web/build.sh`, and on success a new release folder, the previous release's `Build/*` hard-linked in (a player who loaded the old page can still fetch its hashed files), `current` repointed atomically (temp symlink, `mv -T` style rename), the newest 3 releases kept, `state.json` and `deploy.log` written.
+
+The decisions are plain functions in `deploy-lib.mjs`, tested by `tests/web/deploy-check.mjs` (changed paths, retry and Editor-cap logic, prune keep 3, the link swap, state.json); `autodeploy.sh` only calls them.
+
+**The deploy clone** `~/Developer/Metr0niks-web` is a throwaway: a plain `git clone` of `git@github.com:kr0-llc/metr0niks.git` (made with `--reference` to the main checkout to save time). The script resets it to origin/main before every build, so never edit or commit there. Its `unity/Library` stays between builds, so only the first build is slow (a full import, 15 to 40 minutes). Nothing touches your other checkouts.
+
+| Path | What |
+| --- | --- |
+| `~/.local/share/metr0niks-web/deploy/current` | symlink to the live release; this is the folder `serve.mjs` serves |
+| `.../deploy/releases/<yyyymmddThhmmss>-<buildId>/` | the newest 3 builds |
+| `.../deploy/state.json` | last deployed `commit`, `buildId`, `finishedAt`, `seconds`, `result`, `size`, `release`, `log`; `failed` `{commit, attempts, at}` and `lastFailure` after a failed build |
+| `.../deploy/deploy.log` | append-only: one line per deploy, failure or skip |
+| `.../deploy/logs/` | one build log per run |
+| `.../deploy/bin/` | stable copy of `autodeploy.sh`, `deploy-lib.mjs`, `deploy-state.mjs` (the script is replaced mid-run otherwise; it refreshes these after every build) |
+| `~/.config/systemd/user/metr0niks-*.{service,timer}` | the units; copies in `tools/web/systemd/` |
+
+**Units** (systemd user): `metr0niks-web.service` (`node tools/web/serve.mjs ~/.local/share/metr0niks-web/deploy/current 8377`), `metr0niks-dashboard.service` (127.0.0.1:8378), `metr0niks-autodeploy.service` (oneshot) and `metr0niks-autodeploy.timer`. The server and dashboard run from the deploy clone so they follow main; a deploy that changed `tools/web` restarts them. `/version` on the server returns `{buildId, deployedAt}` of the build being served (`build-id.txt`, cached 5 s).
+
+**Install** (once): `mkdir -p ~/.local/share/metr0niks-web/deploy/bin ~/.config/systemd/user && cp tools/web/{autodeploy.sh,deploy-lib.mjs,deploy-state.mjs} ~/.local/share/metr0niks-web/deploy/bin/ && cp tools/web/systemd/* ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now metr0niks-web metr0niks-dashboard metr0niks-autodeploy.timer`. To keep them running after logout: `loginctl enable-linger $USER` (may ask for sudo).
+
+**Check:** `systemctl --user status metr0niks-autodeploy.timer` (next run), `journalctl --user -u metr0niks-autodeploy -n 50`, `cat ~/.local/share/metr0niks-web/deploy/state.json`, `tail ~/.local/share/metr0niks-web/deploy/deploy.log`, `curl -s http://127.0.0.1:8377/version`.
+
+**Force a build now:** `systemctl --user start metr0niks-autodeploy.service` (a no-op when the commit is already deployed or nothing under the Unity folders changed; to rebuild anyway, delete `state.json`).
+
+**Roll back:** pick an older release and repoint the link, no restart needed (the server reads through the link):
+`cd ~/.local/share/metr0niks-web/deploy && ls releases && ln -s releases/<name> current.new && mv -T current.new current`.
+The next timer run will build again only when main has a newer Unity change than `state.json`'s commit; to pin the rollback, `systemctl --user stop metr0niks-autodeploy.timer`.
 
 ## serve.mjs API
 

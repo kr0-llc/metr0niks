@@ -1,0 +1,9 @@
+[Unit]
+Description=Metr0niks auto deploy: build the latest main and publish it to the web server
+
+[Service]
+Type=oneshot
+# A stable copy (deploy/bin, refreshed by the script after each build): the clone is reset to origin/main while the script runs.
+ExecStart=/bin/bash %h/.local/share/metr0niks-web/deploy/bin/autodeploy.sh
+TimeoutStartSec=3h
+Nice=10

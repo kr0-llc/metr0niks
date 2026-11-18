@@ -1,0 +1,88 @@
+// Pure parts of the web auto deploy (tools/web/autodeploy.sh, see tools/web/README.md "Auto deploy"): what to do about a commit,
+// who counts as an open Unity Editor, which releases to keep, how the `current` link moves. No git, no Unity in here: testable.
+import fs from 'node:fs'; import path from 'node:path';
+
+export const WATCHED = ['unity/Assets', 'unity/Packages', 'unity/ProjectSettings'];  // a push that touches none of these never rebuilds
+export const MAX_EDITORS = 5;      // this machine runs at most 5 Unity Editors (standing rule); at 5 the deploy waits
+export const MAX_ATTEMPTS = 3;     // one commit is tried 3 times, then left alone until a newer commit arrives
+export const KEEP = 3;             // releases kept on disk
+
+// state: the parsed state.json (or {}). changed: did WATCHED change between state.commit and head. editors: open Editors now.
+// Returns { action: 'build' | 'skip', reason }.
+export function decide(state, head, changed, editors) {
+  state = state || {};
+  if (state.failed && state.failed.commit === head && state.failed.attempts >= MAX_ATTEMPTS)
+    return { action: 'skip', reason: `commit ${head.slice(0, 8)} failed ${state.failed.attempts} times; waiting for a newer commit` };
+  if (state.commit === head && state.buildId) return { action: 'skip', reason: 'up to date' };
+  if (state.commit && !changed) return { action: 'skip', reason: `no change under ${WATCHED.join(' ')} since ${state.commit.slice(0, 8)}`, advance: true };
+  if (editors >= MAX_EDITORS) return { action: 'skip', reason: `${editors} Unity Editors open (max ${MAX_EDITORS}); will retry` };
+  return { action: 'build', reason: state.commit ? 'Unity inputs changed' : 'first build' };
+}
+
+// Count Unity Editors in `ps -eo pid,args` text. Only lines whose program is .../Editor/Unity count (so a shell that merely mentions it does not);
+// a run whose -projectPath is `exclude` (the deploy clone's own batch build) is left out.
+export function countEditors(psText, exclude = '') {
+  let n = 0;
+  for (const line of String(psText).split('\n')) {
+    const m = line.trim().match(/^\d+\s+(\S*\/Editor\/Unity)(\s.*)?$/); if (!m) continue;
+    const pp = (m[2] || '').match(/-projectpath\s+(\S+)/i);
+    if (exclude && pp && path.resolve(pp[1]) === path.resolve(exclude)) continue;
+    n++;
+  }
+  return n;
+}
+
+// Failure bookkeeping: same commit again adds one attempt; a new commit starts at 1.
+export function recordFailure(state, head, now) {
+  const f = state.failed && state.failed.commit === head ? state.failed.attempts + 1 : 1;
+  return { ...state, failed: { commit: head, attempts: f, at: now } };
+}
+
+// Release folders are named <yyyymmddThhmmss>-<buildId>, so name order is time order. Returns the ones to delete (never `current`).
+export function pruneList(names, keep = KEEP, current = '') {
+  const sorted = [...names].sort();
+  return sorted.slice(0, Math.max(0, sorted.length - keep)).filter(n => n !== current);
+}
+export const releaseName = (when, buildId) => when.toISOString().replace(/[-:]/g, '').slice(0, 15) + '-' + String(buildId).replace(/[^A-Za-z0-9.-]/g, '_');
+
+// Hard-link every file of the previous release's Build/ that the new one lacks (hashed names: an open page can still fetch its files).
+export function linkOldBuild(prevDir, newDir) {
+  const from = path.join(prevDir, 'Build'), to = path.join(newDir, 'Build'); let n = 0;
+  if (!fs.existsSync(from)) return 0; fs.mkdirSync(to, { recursive: true });
+  for (const f of fs.readdirSync(from, { withFileTypes: true })) {
+    if (!f.isFile() || fs.existsSync(path.join(to, f.name))) continue;
+    fs.linkSync(path.join(from, f.name), path.join(to, f.name)); n++;
+  }
+  return n;
+}
+
+// Atomic: temp symlink beside the link, then rename over it (rename(2) replaces the old link in one step).
+export function swapSymlink(link, target) {
+  const tmp = link + '.tmp-' + process.pid;
+  try { fs.unlinkSync(tmp); } catch { /* none */ }
+  fs.symlinkSync(target, tmp); fs.renameSync(tmp, link);
+}
+
+export function dirSize(dir) {
+  let n = 0;
+  for (const e of fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }) : []) {
+    const p = path.join(dir, e.name); if (e.isDirectory()) n += dirSize(p); else if (e.isFile()) n += fs.statSync(p).size;
+  }
+  return n;
+}
+
+// Move the finished build into releases/, link the old files, repoint `current`, prune. Returns the release folder name.
+export function publish(deployDir, buildOut, buildId, when = new Date()) {
+  const rel = path.join(deployDir, 'releases'); fs.mkdirSync(rel, { recursive: true });
+  const link = path.join(deployDir, 'current'); let prev = '';
+  try { prev = fs.realpathSync(link); } catch { /* first release */ }
+  const name = releaseName(when, buildId), dest = path.join(rel, name);
+  fs.renameSync(buildOut, dest);
+  const linked = prev && prev !== dest ? linkOldBuild(prev, dest) : 0;
+  swapSymlink(link, dest);
+  for (const old of pruneList(fs.readdirSync(rel), KEEP, name)) fs.rmSync(path.join(rel, old), { recursive: true, force: true });
+  return { name, dest, linked, size: dirSize(dest) };
+}
+
+export function readState(file) { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return {}; } }
+export function writeState(file, s) { const t = file + '.tmp'; fs.writeFileSync(t, JSON.stringify(s, null, 2) + '\n'); fs.renameSync(t, file); }
