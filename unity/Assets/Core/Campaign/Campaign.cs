@@ -209,6 +209,7 @@ namespace Metr0niks.Core
             Save.InRaid = false;
             var r = Save.Records; r.Extracts++; r.MostBanked = Math.Max(r.MostBanked, res.Scrap);
             r.BestCombo = Math.Max(r.BestCombo, res.BestCombo);
+            r.Torn = (int)Math.Min(SaveRecords.MaxTorn, Math.Max(0L, (long)r.Torn + Math.Max(0, res.Propaganda)));   // GDD-D135: the tally banks where scrap banks (EX-3: clamped, never wraps)
             ClampCarried();   // wear can lower the max under an op's stored armour
         }
 
@@ -388,6 +389,7 @@ namespace Metr0niks.Core
         public int Scrap, BestCombo;
         public float Taken, MaxArmor;
         public int CrateItem;                         // the salvage crate item this player carried out (SalvageRules item code, 0: none)
+        public int Propaganda;                        // GDD-D135: State boards this player tore down in the raid (banked into Records.Torn on an extract)
         // Ops (TDD-D40, exploit-hunter EX-3, EX-5); the climb ignores them. Present: this pilot extracted from this raid.
         public float ArmorEnd;                        // the mech's armour at the extract, carried to the op's next raid
         public int OpId, OpStep;                      // the op and route step the raid was started for
