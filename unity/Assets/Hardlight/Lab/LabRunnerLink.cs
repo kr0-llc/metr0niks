@@ -18,6 +18,7 @@ namespace Hardlight.Lab
         public static bool Rebuild(HlRunner r, LabSession s)
         {
             if (!Available) { Debug.LogError("Lab: HlRunner.Raid has no settable backing field; the lab cannot rebuild with its rules."); return false; }
+            r.Spec = s.Spec();                 // the throwaway raid Restart builds is the small arena (or the Undercity), never a wrong district
             r.Restart(null, s.Level, null);
             var raid = s.Build(r.Seed);
             RaidField.SetValue(r, raid);

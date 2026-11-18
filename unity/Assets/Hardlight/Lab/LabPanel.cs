@@ -32,16 +32,19 @@ namespace Hardlight.Lab
         readonly HashSet<string> folded = new HashSet<string>();
         static readonly Color Orange = new Color(1f, 0.62f, 0.2f), Grey = new Color(1f, 1f, 1f, 0.45f);
 
+        // Before HlRunner.Awake builds its first raid (this script runs at -100): that raid is the small arena, not the whole Undercity.
+        void Awake() { var r = FindAnyObjectByType<HlRunner>(); if (r != null) r.Spec = Session.Spec(); }
+
         void Start()
         {
             runner = HlRunner.Instance != null ? HlRunner.Instance : FindAnyObjectByType<HlRunner>();
             Debug.Assert(runner != null, "LabPanel needs an HlRunner in the scene", this);
-            appliedKey = Key(); ours = runner.Raid;
             RefreshPresets();
+            Apply();                                   // the scene opens in the arena: no waves, god on, combat running (Lab redesign L1)
         }
 
         // What the running raid was built from: the sliders and the level (waves and god mode act live).
-        string Key() => Session.RulesHash() + "|" + Session.Level;
+        string Key() => Session.RulesHash() + "|" + (Session.Arena ? "arena" : "undercity") + "|" + Session.Level;
 
         void OnDestroy() { Time.timeScale = 1f; Anim.Despawn(); }
 
@@ -72,7 +75,7 @@ namespace Hardlight.Lab
                 Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free;
             }
             if (open && tab == 1) { if (!Anim.Spawned) PlaceRig(); Anim.Tick(Time.deltaTime); }
-            runner.Raid.WavesOn = Session.WavesOn;
+            if (!Session.Arena) runner.Raid.WavesOn = Session.WavesOn;
             God();
         }
 

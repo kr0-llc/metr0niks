@@ -3,7 +3,7 @@ namespace Hardlight.Gen
     // Which district a level was drawn for. The values match Metr0niks.Core.DistrictId (Undercity 1, FoundryBelt 2, ...) so a cast
     // carries one to the other; Gen references no other assembly, so it keeps its own enum, named so it never clashes with Core's
     // in a file that imports both namespaces.
-    public enum ProfileId : byte { Undercity = 1, FoundryBelt = 2 }
+    public enum ProfileId : byte { Undercity = 1, FoundryBelt = 2, Arena = 3 }   // Arena: the Lab's own district (ArenaGen, TDD-D46); RaidSpec.FromWire refuses it
 
     // A half-open rectangle in whole metres on the ground plane: [X0, X1) x [Z0, Z1). x east, z north.
     public struct Rect2

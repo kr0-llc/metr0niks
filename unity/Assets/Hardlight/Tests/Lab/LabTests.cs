@@ -85,7 +85,7 @@ namespace Hardlight.LabTests
         [Test]
         public void ADefaultSessionBuildsTheSameRaidAsTheGame()
         {
-            var lab = new LabSession().Build(HlTune.Seed); var game = new Raid(HlTune.Seed);
+            var lab = new LabSession { Arena = false, God = false }.Build(HlTune.Seed); var game = new Raid(HlTune.Seed);   // the Undercity with the lab's defaults
             for (int i = 0; i < 120; i++) { lab.Step(new PilotInput[1]); game.Step(new PilotInput[1]); }
             Assert.That(lab.StateHash(), Is.EqualTo(game.StateHash()));
         }
@@ -93,7 +93,7 @@ namespace Hardlight.LabTests
         [Test]
         public void WavesOffAndTheLevelJumpReachTheRaid()
         {
-            var s = new LabSession { WavesOn = false, Level = 4 };
+            var s = new LabSession { WavesOn = false, Arena = false, Level = 4 };
             var raid = s.Build(HlTune.Seed);
             Assert.That(raid.WavesOn, Is.False); Assert.That(raid.LevelNo, Is.EqualTo(4));
             for (int i = 0; i < 60 * 20; i++) raid.Step(new PilotInput[1]);
@@ -103,9 +103,9 @@ namespace Hardlight.LabTests
         [Test]
         public void ResetAllPutsEveryThingBack()
         {
-            var s = new LabSession { WavesOn = false, God = true, Level = 5 }; s.Set(K("AtbFill"), 3f);
+            var s = new LabSession { WavesOn = false, God = false, Arena = false, Level = 5 }; s.Set(K("AtbFill"), 3f);
             s.ResetAll();
-            Assert.That(s.ChangedKnobs(), Is.Empty); Assert.That(s.WavesOn, Is.True); Assert.That(s.God, Is.False); Assert.That(s.Level, Is.EqualTo(1));
+            Assert.That(s.ChangedKnobs(), Is.Empty); Assert.That(s.WavesOn, Is.True); Assert.That(s.God, Is.True); Assert.That(s.Arena, Is.True); Assert.That(s.Level, Is.EqualTo(1));
         }
 
         [Test]

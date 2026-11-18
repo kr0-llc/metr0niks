@@ -108,8 +108,8 @@ namespace Hardlight.LabTests
         [Test]
         public void ADefaultSessionStillMatchesTheGameAndATunedOneDoesNot()
         {
-            Assert.That(new LabSession().Build(HlTune.Seed).StateHash(), Is.EqualTo(new Raid(HlTune.Seed).StateHash()));
-            var s = new LabSession(); s.Set(K("GunRate"), 20f);
+            Assert.That(new LabSession { Arena = false, God = false }.Build(HlTune.Seed).StateHash(), Is.EqualTo(new Raid(HlTune.Seed).StateHash()));   // the Undercity, god off: the game's raid
+            var s = new LabSession { Arena = false, God = false }; s.Set(K("GunRate"), 20f);
             Assert.That(s.Build(HlTune.Seed).StateHash(), Is.Not.EqualTo(new Raid(HlTune.Seed).StateHash()));
         }
 
