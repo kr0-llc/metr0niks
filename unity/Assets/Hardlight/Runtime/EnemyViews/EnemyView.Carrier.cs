@@ -31,6 +31,12 @@ namespace Hardlight.Runtime
             foreach (var x in new[] { -0.3f, 0.3f }) PInk.Box(root, new Vector3(x * s, 0, 0), new Vector3(s * 0.12f, s * 0.86f, s * 0.86f), gold);   // gold bands
             PInk.Box(root, new Vector3(0, s * 0.42f, 0), new Vector3(s * 0.7f, s * 0.05f, s * 0.2f), gold);                                      // the lit seam
             foreach (var rr in root.GetComponentsInChildren<MeshRenderer>(true)) rr.renderingLayerMask = (rr.renderingLayerMask & ~Feel.HlLook.ActorLayer) | Feel.HlLook.EnemyLayer; rendsDirty = true;   // enemy mask only
+            if (eliteView != null)
+            {
+                // the Riot Captain carries it on the base's back, behind the torso, and it rides the gait
+                root.SetParent(eliteView.Rig.Base, false);
+                root.localPosition = EliteRigData.CrateSeat * eliteView.Rig.Mpu;
+            }
             root.gameObject.SetActive(false);
         }
     }
