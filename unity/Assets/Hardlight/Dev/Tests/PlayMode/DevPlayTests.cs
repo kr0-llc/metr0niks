@@ -171,7 +171,7 @@ namespace Hardlight.Tests.Dev
             game.NewCampaign(); game.ShowGarage();
             HlDev.Run("scrap 500");
             bool shown = false;
-            foreach (var t in Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) if (t.text == "SCRAP 500") shown = true;
+            foreach (var t in Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) if (t.text == Hardlight.Runtime.Ui.PlayerWords.ScrapChip(500)) shown = true;
             Assert.IsTrue(shown, "the garage bank reads 500 with no restart");
             StringAssert.StartsWith("HL1-", game.ResumeCode());
         }

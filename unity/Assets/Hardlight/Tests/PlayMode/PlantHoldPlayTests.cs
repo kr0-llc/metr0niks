@@ -14,6 +14,22 @@ namespace Hardlight.Tests
     public class PlantHoldPlayTests : InputTestFixture
     {
         Keyboard kb;
+        UnityEngine.GameObject camGo;
+
+        // HlInput.Read aims through the chase camera (a null one threw in these tests from the start, release pass 2026-11-18): give it a bare one.
+        HlInput NewInput()
+        {
+            camGo = new UnityEngine.GameObject("PlantHoldCam");
+            var cam = camGo.AddComponent<UnityEngine.Camera>();
+            var chase = camGo.AddComponent<ChaseCamera>(); chase.Cam = cam;
+            return new HlInput { Chase = chase };
+        }
+
+        public override void TearDown()
+        {
+            if (camGo != null) UnityEngine.Object.DestroyImmediate(camGo);
+            base.TearDown();
+        }
 
         public override void Setup()
         {
@@ -37,7 +53,7 @@ namespace Hardlight.Tests
         [Test]
         public void HoldingE_NearASupport_PlantsAfterPlantHold_AndLettingGoStartsOver()
         {
-            var r = MakeStrike(); var input = new HlInput();
+            var r = MakeStrike(); var input = NewInput();
             var s = r.Strikes[1]; var c = r.District.Chunks[s.Chunks[0]];
             var m = r.Mechs[0];
             m.X = c.MaxX + 1 + 2.6f; m.Z = c.CentreZ; m.Y = r.FloorAt(m.X, m.Z, 2f, 6);
@@ -57,7 +73,7 @@ namespace Hardlight.Tests
         [Test]
         public void HoldingE_AwayFromEverySupport_PlantsNothing()
         {
-            var r = MakeStrike(); var input = new HlInput();
+            var r = MakeStrike(); var input = NewInput();
             Press(kb.eKey);
             Tick(r, input, 6 * 60);
             Release(kb.eKey);
