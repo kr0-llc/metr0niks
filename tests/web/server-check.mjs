@@ -15,9 +15,10 @@ ok(fs.readFileSync(path.join(data, 'events', fs.readdirSync(path.join(data, 'eve
 r = await post('/api/raid', { build: '../../x', level: 1, samples: [] }); ok(r.status === 200, 'raid');
 const dirs = fs.readdirSync(path.join(data, 'raids')); ok(dirs.length === 1 && !dirs[0].includes('/') && !dirs[0].startsWith('.'), 'build id cannot leave raids/');
 const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(8)]);
-r = await post('/api/feedback', { text: 'x'.repeat(900), box: [0.1, 0.1, 0.5, 0.5], shot: png.toString('base64') }); const id = (await r.json()).id;
+r = await post('/api/feedback', { text: 'x'.repeat(900), surface: 'lab', box: [0.1, 0.1, 0.5, 0.5], shot: png.toString('base64') }); const id = (await r.json()).id;
 const rep = JSON.parse(fs.readFileSync(path.join(data, 'feedback', id, 'report.json'), 'utf8'));
 ok(rep.text.length === 500 && rep.status === 'new' && rep.shot === undefined && fs.existsSync(path.join(data, 'feedback', id, 'shot.png')), 'feedback stored, text cut, png split out');
+ok(rep.surface === 'lab', 'feedback keeps the surface id');
 r = await post('/api/feedback', { text: 'a', shot: Buffer.from('not a png at all').toString('base64') }); const id2 = (await r.json()).id;
 ok(!fs.existsSync(path.join(data, 'feedback', id2, 'shot.png')), 'a non-PNG is dropped');
 r = await post('/api/event', 'x'.repeat(5000)).catch(() => ({ status: 413 })); ok(r.status === 413, 'size cap');

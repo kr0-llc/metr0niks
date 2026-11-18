@@ -13,16 +13,33 @@ namespace Hardlight.Web
         int Status(int id);
         /// Esc-like events since the last call (fullscreen left, pointer lock lost with focus) and clears them; the browser ate the Esc key.
         int TakeEscLike() => 0;
+        /// The game itself is about to release the pointer (dev console, raid end, a menu): the browser's pointer-lock loss is not an Esc.
+        void GameReleased() { }
     }
 
-    /// Decides when an Esc-like browser event opens the pause: only ever opens, one per frame however many events came, and not within
-    /// Debounce seconds after a real Esc press (a browser that sends both would otherwise open then close).
+    /// Decides when an Esc-like browser event opens the pause. The caller drains the count every frame in every phase (Frame), so a count
+    /// left from a menu, a raid end or the garage never lands on the next raid; it acts only in a live raid that has not ended. It only
+    /// ever opens, once per frame however many events came, and not within Debounce seconds after a real Esc or after the game released
+    /// the pointer itself (HlWeb.GameReleasedPointer). A real Esc within Debounce after an Esc-like opened the pause is the same press and
+    /// does not toggle it closed (RealEscToggles).
     public sealed class EscLikeGate
     {
         public const float Debounce = 0.3f;
-        float lastRealEsc = -100f;
+        float lastRealEsc = -100f, openedAt = -100f;
         public void RealEsc(float now) => lastRealEsc = now;
-        public bool Opens(int escLike, bool paused, float now) => escLike > 0 && !paused && now - lastRealEsc >= Debounce;
+        public bool Opens(int escLike, bool paused, float now) => Frame(escLike, true, paused, now, -100f);
+
+        /// One frame: escLike is the count just drained; liveRaid is a raid that is playing and not ended; releasedAt is when the game last
+        /// released the pointer itself. True: open the pause now.
+        public bool Frame(int escLike, bool liveRaid, bool paused, float now, float releasedAt)
+        {
+            bool open = escLike > 0 && liveRaid && !paused && now - lastRealEsc >= Debounce && now - releasedAt >= Debounce;
+            if (open) openedAt = now;
+            return open;
+        }
+
+        /// A real Esc toggles the pause unless an Esc-like opened it just now (the same press seen twice).
+        public bool RealEscToggles(float now) => now - openedAt >= Debounce;
     }
 
     /// The guest id: a 32-hex Guid kept in PlayerPrefs (hl.web.uid), saved at once. Uid is the seam for Google sign-in later.
@@ -51,9 +68,44 @@ namespace Hardlight.Web
     // (Editor, Windows, Mac, Linux) Enabled is false and nothing is sent. Failures are logged once and never reach the game.
     public static class HlWeb
     {
-        public static bool Enabled => Override ?? (Application.platform == RuntimePlatform.WebGLPlayer);
+        /// Sending is on for the WebGL player, or for another surface that set both Surface and BaseUrl itself (a desktop lab build). The
+        /// itch builds set neither, so they stay silent.
+        public static bool Enabled => Override ?? (Application.platform == RuntimePlatform.WebGLPlayer || (SurfaceSet && BaseUrl.Length > 0));
         public static bool? Override;               // tests
-        public static IWebSink Sink = new FetchSink();
+        public static IWebSink Sink = Application.platform == RuntimePlatform.WebGLPlayer ? (IWebSink)new FetchSink() : new DesktopSink();
+
+        /// Which game sent a post ("web" by default; the Hardlight Lab sets its own). Rides on every event, raid file and feedback post.
+        public static string Surface { get => surface; set { SurfaceSet = !string.IsNullOrEmpty(value); surface = SurfaceSet ? value : DefaultSurface; } }
+        public const string DefaultSurface = "web";
+        static string surface = DefaultSurface;
+        public static bool SurfaceSet { get; private set; }
+
+        /// Where posts go: empty = relative to the page (the web build). From HL_FEEDBACK_URL, else the PlayerPrefs key hl.web.baseUrl.
+        public const string BaseUrlKey = "hl.web.baseUrl", BaseUrlEnv = "HL_FEEDBACK_URL";
+        static string baseUrl;
+        public static string BaseUrl
+        {
+            get
+            {
+                if (baseUrl != null) return baseUrl;
+                string s = null;
+                try { s = Environment.GetEnvironmentVariable(BaseUrlEnv); } catch (Exception) { }
+                if (string.IsNullOrEmpty(s)) { try { s = PlayerPrefs.GetString(BaseUrlKey, ""); } catch (Exception) { } }
+                return baseUrl = (s ?? "").Trim().TrimEnd('/');
+            }
+            set => baseUrl = (value ?? "").Trim().TrimEnd('/');
+        }
+        public static string Url(string route) => BaseUrl + route;
+
+        /// When the game last released the pointer itself (unscaled seconds); EscLikeGate ignores Esc-like events just after it.
+        public static float GameReleasedAt { get; private set; } = -100f;
+        /// Call before the game unlocks the cursor on its own (dev console, raid end, a menu it opens): not an Esc.
+        public static void GameReleasedPointer()
+        {
+            GameReleasedAt = Time.unscaledTime;
+            if (!Enabled) return;
+            try { Sink.GameReleased(); } catch (Exception) { }
+        }
 
         public const string EventRoute = "/api/event", RaidRoute = "/api/raid", FeedbackRoute = "/api/feedback";
 
@@ -63,7 +115,7 @@ namespace Hardlight.Web
         public static void PostEvent(string name, Action<HlJson> extra = null)
         {
             if (!Enabled) return;
-            var j = new HlJson().Obj().Prop("event", name).Prop("build", Hardlight.Netplay.HlBuild.Id).Prop("uid", Uid);
+            var j = new HlJson().Obj().Prop("event", name).Prop("build", Hardlight.Netplay.HlBuild.Id).Prop("uid", Uid).Prop("surface", Surface);
             extra?.Invoke(j);
             Send(EventRoute, j.EndObj().ToString(), true);
         }
@@ -75,7 +127,7 @@ namespace Hardlight.Web
 
         static int Send(string route, string json, bool keepalive)
         {
-            try { return Sink.Post(route, json, keepalive); }
+            try { return Sink.Post(Url(route), json, keepalive); }
             catch (Exception e) { Debug.LogWarning("[Hardlight.Web] " + route + " not sent: " + e.Message); return 0; }
         }
 
@@ -97,10 +149,38 @@ namespace Hardlight.Web
             public int Status(int id) => HlWebStatus(id);
             [DllImport("__Internal")] static extern int HlWebTakeEscLike();
             public int TakeEscLike() => HlWebTakeEscLike();
+            [DllImport("__Internal")] static extern void HlWebGameReleased();
+            public void GameReleased() => HlWebGameReleased();
 #else
             public int Post(string route, string json, bool keepalive) => 0;
             public int Status(int id) => 1;
 #endif
+        }
+
+        // Off WebGL: a plain HTTP POST, used only when a surface configured itself (Enabled). Status is polled like the fetch bridge.
+        sealed class DesktopSink : IWebSink
+        {
+            readonly System.Collections.Generic.Dictionary<int, UnityEngine.Networking.UnityWebRequest> live = new System.Collections.Generic.Dictionary<int, UnityEngine.Networking.UnityWebRequest>();
+            int next = 1;
+            public int Post(string url, string json, bool keepalive)
+            {
+                if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return 0;   // a relative route means nothing off the web
+                var r = new UnityEngine.Networking.UnityWebRequest(url, "POST")
+                {
+                    uploadHandler = new UnityEngine.Networking.UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(json ?? "")),
+                    downloadHandler = new UnityEngine.Networking.DownloadHandlerBuffer(),
+                };
+                r.SetRequestHeader("Content-Type", "application/json");
+                r.SendWebRequest();
+                int id = next++; live[id] = r; return id;
+            }
+            public int Status(int id)
+            {
+                if (!live.TryGetValue(id, out var r)) return 2;
+                if (!r.isDone) return 0;
+                int st = r.result == UnityEngine.Networking.UnityWebRequest.Result.Success ? 1 : 2;
+                r.Dispose(); live.Remove(id); return st;
+            }
         }
     }
 }

@@ -21,11 +21,13 @@ namespace Hardlight.Tests
             public int TakeEscLike() { int n = EscLike; EscLike = 0; return n; }
             public int Post(string route, string json, bool keepalive) { Posts.Add((route, json, keepalive)); return Posts.Count; }
             public int Status(int id) => Result;
+            public int Released;
+            public void GameReleased() => Released++;
         }
 
         IWebSink oldSink; FakeSink sink;
-        [SetUp] public void SetUp() { oldSink = HlWeb.Sink; sink = new FakeSink(); HlWeb.Sink = sink; HlWeb.Override = null; }
-        [TearDown] public void TearDown() { HlWeb.Sink = oldSink; HlWeb.Override = null; Guest.Uid = Guest.GuestUid; }
+        [SetUp] public void SetUp() { oldSink = HlWeb.Sink; sink = new FakeSink(); HlWeb.Sink = sink; HlWeb.Override = null; HlWeb.Surface = null; HlWeb.BaseUrl = ""; }
+        [TearDown] public void TearDown() { HlWeb.Sink = oldSink; HlWeb.Override = null; HlWeb.Surface = null; HlWeb.BaseUrl = ""; Guest.Uid = Guest.GuestUid; }
 
         // A small structural check: brackets balance outside strings, strings close, no NaN or Infinity literal.
         static void AssertJson(string j)
@@ -218,6 +220,67 @@ namespace Hardlight.Tests
             Assert.IsTrue(g.Opens(1, false, 5f + EscLikeGate.Debounce + 0.01f), "later it counts again");
         }
 
+        // ---- review round 1: the Esc-like count is drained every frame, a game-made release is no Esc, open then close cannot happen
+
+        [Test] public void EscLike_ACountFromOutsideTheRaidNeverOpensTheNextRaid()
+        {
+            var g = new EscLikeGate();
+            Assert.IsFalse(g.Frame(1, false, false, 10f, -100f), "the garage or the report: drained, nothing opens");
+            Assert.IsFalse(g.Frame(0, true, false, 10.02f, -100f), "the first frame of the next raid sees nothing left");
+        }
+
+        [Test] public void EscLike_IsNotOpenedByAPointerReleaseTheGameMadeItself()
+        {
+            var g = new EscLikeGate();
+            Assert.IsFalse(g.Frame(1, true, false, 10.1f, 10f), "the dev console or the raid end freed the cursor");
+            Assert.IsTrue(g.Frame(1, true, false, 10f + EscLikeGate.Debounce + 0.01f, 10f), "a later browser Esc still opens");
+        }
+
+        [Test] public void EscLike_HlWebMarksTheGamesOwnRelease()
+        {
+            HlWeb.GameReleasedPointer(); Assert.AreEqual(0, sink.Released, "off the web the page is not told");
+            HlWeb.Override = true; HlWeb.GameReleasedPointer();
+            Assert.AreEqual(1, sink.Released); Assert.AreEqual(Time.unscaledTime, HlWeb.GameReleasedAt, 1e-4f);
+        }
+
+        [Test] public void EscLike_ARealEscJustAfterAnEscLikeOpenedThePauseDoesNotCloseIt()
+        {
+            var g = new EscLikeGate();
+            Assert.IsTrue(g.Frame(1, true, false, 20f, -100f));
+            Assert.IsFalse(g.RealEscToggles(20.1f), "the pointer-lock loss came a frame before the keydown: the same press");
+            Assert.IsTrue(g.RealEscToggles(20f + EscLikeGate.Debounce + 0.01f), "a later Esc closes as usual");
+        }
+
+        // ---- the surface id and a configurable base URL (the Hardlight Lab posts from desktop)
+
+        [Test] public void Surface_DefaultDesktopSendsNothing_EvenWithABaseUrl()
+        {
+            HlWeb.PostEvent("session_start"); Assert.AreEqual(0, sink.Posts.Count, "itch build: no surface, no URL");
+            HlWeb.BaseUrl = "https://example.test"; HlWeb.PostEvent("session_start");
+            Assert.AreEqual(0, sink.Posts.Count, "a URL alone is not enough: the surface must set itself");
+            HlWeb.BaseUrl = ""; HlWeb.Surface = "lab"; HlWeb.PostEvent("session_start");
+            Assert.AreEqual(0, sink.Posts.Count, "a surface without a URL sends nothing either");
+        }
+
+        [Test] public void Surface_AConfiguredSurfacePostsToTheBaseUrlWithItsId()
+        {
+            HlWeb.Surface = "lab"; HlWeb.BaseUrl = "https://example.test/";
+            HlWeb.PostEvent("session_start");
+            Assert.AreEqual(1, sink.Posts.Count); Assert.AreEqual("https://example.test/api/event", sink.Posts[0].route);
+            StringAssert.Contains("\"surface\":\"lab\"", sink.Posts[0].json);
+        }
+
+        [Test] public void Surface_IsWebByDefaultOnEveryPost()
+        {
+            HlWeb.Override = true;
+            Assert.AreEqual("web", HlWeb.Surface);
+            HlWeb.PostEvent("raid_start"); StringAssert.Contains("\"surface\":\"web\"", sink.Posts[0].json); Assert.AreEqual("/api/event", sink.Posts[0].route);
+            var fb = FeedbackPost.Build("b", "u", "t", default, "sys", default, ""); StringAssert.Contains("\"surface\":\"web\"", fb);
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
+            var rec = new RaidRecorder(r, HlTune.Seed, "b", "u");
+            Assert.IsTrue(WebHost.Send(r, rec)); StringAssert.Contains("\"surface\":\"web\"", sink.Posts[sink.Posts.Count - 1].json);
+        }
+
         [Test] public void Guest_UidIsStable32Hex()
         {
             PlayerPrefs.DeleteKey(Guest.Key); Guest.ResetCache();
@@ -282,6 +345,86 @@ namespace Hardlight.Tests
             var go = new GameObject("panel"); var p = go.AddComponent<BugReportPanel>();
             try { p.Save(); Assert.IsFalse(p.Holding); p.Poll(); Assert.IsTrue(p.Holding, "WatchHotkey leaves Settings open while this is true"); Assert.AreEqual("Sent. Thank you.", p.Status); }
             finally { Object.DestroyImmediate(go); }
+        }
+
+        // ---- GDD-D139: ? opens the feedback form (and pauses), never while typing
+
+        [TestCase('?', false, false, false, true)]
+        [TestCase('?', true, false, false, false)]    // a text field has focus (seed, name, the form's own box)
+        [TestCase('?', false, true, false, false)]    // the dev console is open
+        [TestCase('?', false, false, true, false)]    // the form is already open
+        [TestCase('/', false, false, false, false)]   // only the typed ? counts, whatever key made it
+        public void FeedbackHotkey_WantsOnlyAQuestionMarkTypedOutsideAField(char ch, bool field, bool console, bool form, bool want)
+            => Assert.AreEqual(want, FeedbackHotkey.Wants(ch, field, console, form));
+
+        [Test] public void KeyMap_SlashCannotBeBound()
+        {
+            Assert.IsFalse(Hardlight.Runtime.KeyMap.Allowed(UnityEngine.InputSystem.Key.Slash), "? is the feedback key");
+            var m = new Hardlight.Runtime.KeyMap(); Assert.IsFalse(m.Set(Hardlight.Runtime.Act.Use, UnityEngine.InputSystem.Key.Slash));
+        }
+
+        [Test] public void PauseScreen_NamesWhoPausedTheRoom()
+        {
+            Assert.AreEqual("PAUSED BY YOU", Hardlight.Runtime.Ui.PauseScreen.NetLineFor("YOU"));
+            Assert.AreEqual("PAUSED BY KR0", Hardlight.Runtime.Ui.PauseScreen.NetLineFor("KR0"));
+            Assert.AreEqual("", Hardlight.Runtime.Ui.PauseScreen.NetLineFor(null), "solo: no line");
+        }
+
+        [Test] public void NetOverlay_CountsTheResumeDownInWholeSeconds()
+        {
+            Assert.AreEqual("RESUMING 3", Hardlight.Runtime.Ui.NetOverlay.ResumingText(3.0));
+            Assert.AreEqual("RESUMING 3", Hardlight.Runtime.Ui.NetOverlay.ResumingText(2.01));
+            Assert.AreEqual("RESUMING 1", Hardlight.Runtime.Ui.NetOverlay.ResumingText(0.4));
+            Assert.AreEqual("RESUMING 1", Hardlight.Runtime.Ui.NetOverlay.ResumingText(0), "never 0 on screen");
+        }
+
+        // ---- the F2 form on a small browser canvas (kr0's web run, 2026-11-18: 960 x 600 CSS at devicePixelRatio 2)
+
+        [Test] public void ReportPage_WebLayoutStaysInsideTheCard()
+        {
+            HlWeb.Override = true;
+            var s = Hardlight.Runtime.Ui.SettingsScreen.Create(null);
+            try
+            {
+                s.gameObject.SetActive(true); s.ShowPage(Hardlight.Runtime.Ui.SettingsScreen.Page.Report);
+                Assert.IsNotNull(s.ShotView, "the web form has the screenshot");
+                var card = s.Card; var cr = card.rect; var corners = new Vector3[4]; int checkedN = 0;
+                foreach (var rt in card.Find("Report").GetComponentsInChildren<RectTransform>(false))
+                {
+                    if (rt.name == "Report") continue;
+                    rt.GetWorldCorners(corners);
+                    foreach (var wc in corners)
+                    {
+                        var p = card.InverseTransformPoint(wc);
+                        Assert.That(p.x, Is.InRange(cr.xMin - 0.5f, cr.xMax + 0.5f), rt.name + " runs off the card sideways");
+                        Assert.That(p.y, Is.InRange(cr.yMin - 0.5f, cr.yMax + 0.5f), rt.name + " runs off the card top or bottom");
+                    }
+                    checkedN++;
+                }
+                Assert.Greater(checkedN, 8);
+            }
+            finally { Object.DestroyImmediate(s.gameObject); }
+        }
+
+        [Test] public void ShotBoxView_ShowsTheFrozenFrame()
+        {
+            var parent = new GameObject("p", typeof(RectTransform)); var tex = new Texture2D(1280, 800);
+            try
+            {
+                var v = ShotBoxView.Create(parent.transform, Vector2.zero, new Vector2(640, 360));
+                v.Show(tex, default);
+                var img = v.GetComponent<UnityEngine.UI.RawImage>();
+                Assert.AreSame(tex, img.texture); Assert.IsTrue(img.enabled);
+                var size = ((RectTransform)v.transform).sizeDelta; Assert.AreEqual(576, size.x, 0.5f); Assert.AreEqual(360, size.y, 0.5f);
+            }
+            finally { Object.DestroyImmediate(parent); Object.DestroyImmediate(tex); }
+        }
+
+        [Test] public void ShotCheck_AFlatPictureIsNoScreenshot()
+        {
+            var flat = new Color32[25]; for (int i = 0; i < flat.Length; i++) flat[i] = new Color32(255, 255, 255, 255);
+            Assert.IsTrue(ShotCheck.Flat(flat));
+            flat[12] = new Color32(20, 30, 40, 255); Assert.IsFalse(ShotCheck.Flat(flat));
         }
     }
 }

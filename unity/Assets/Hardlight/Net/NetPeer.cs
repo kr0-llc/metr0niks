@@ -16,6 +16,9 @@ namespace Hardlight.Netplay
         public double RejoinWindow = 60.0;
         public double Countdown = 3.0;
         public int HashEvery = 60;
+        public double PauseCountdown = NetPause.PauseCountdown, PauseWindow = NetPause.PauseWindow, PauseMax = NetPause.PauseMax;   // GDD-D139: the co-op pause
+        public int PauseBudget = NetPause.PauseBudget;
+        public double PauseAllowance = NetPause.PauseAllowance;   // paused seconds per pilot per raid (EX-2, kr0's starting value)
         public string Build;                      // tests: a pretend build id; null = HlBuild.Id
         public string MathTag;                    // tests: a pretend DetMath fingerprint tag; null = HlBuild.MathTag (TDD-D36)
     }
@@ -47,6 +50,11 @@ namespace Hardlight.Netplay
         IReadOnlyList<PilotInfo> Pilots { get; }
         event Action<NetErr, string> Note;
         void Leave(NetErr reason = NetErr.None);
+        // GDD-D139, protocol 17: the co-op pause. The host owns it (NetPause) and holds its frames while it is not Running.
+        PauseState PauseState { get; }
+        int PausedBy { get; }                 // the slot that paused (NetPause.NoSlot while Running)
+        double ResumeIn { get; }              // seconds left on the resume countdown (0 unless Resuming)
+        void RequestPause(bool on);           // this pilot asks the room to pause (true) or resume (false)
     }
 
     // Shared by host and client: the transport, the clock, notes, the frame buffer and the hash book.
@@ -71,7 +79,21 @@ namespace Hardlight.Netplay
         public int DelayTicks { get; protected set; } = 6;
         public IReadOnlyList<PilotInfo> Pilots => PilotList;
         public int Backlog => Frames.Count;
-        public bool Stalled => Phase == NetPhase.Raid && Frames.Count == 0 && PendingSetup == null && Clock() - LastFrameAt > Cfg.StallAfter;
+        public bool Stalled => Phase == NetPhase.Raid && PauseState == PauseState.Running && Frames.Count == 0 && PendingSetup == null && Clock() - LastFrameAt > Cfg.StallAfter;   // a paused room is still, not stalled
+        public PauseState PauseState { get; protected set; }
+        public int PausedBy { get; protected set; } = NetPause.NoSlot;
+        public int PausedAtTick { get; protected set; }       // the closed tick the room stands on (the last Pause message's tick)
+        protected double ResumeAtLocal;
+        public double ResumeIn => PauseState == PauseState.Resuming ? Math.Max(0, ResumeAtLocal - Clock()) : 0;
+        public abstract void RequestPause(bool on);
+        protected void ClearPause() { PauseState = PauseState.Running; PausedBy = NetPause.NoSlot; PausedAtTick = 0; ResumeAtLocal = 0; }
+
+        /// Host to all (protocol 17): the room's pause state, who paused, the closed tick it stands on, the countdown left in ms, and
+        /// whether this copy answers the receiver's own refused request: 0 no, 1 the 3-per-60 s budget, 2 the paused seconds are used up.
+        public static byte[] PauseMessage(PauseState st, int by, int tick, int countdownMs, byte refused) =>
+            new W(MsgKind.Pause).B((byte)st).B((byte)Math.Max(0, Math.Min(NetPause.NoSlot, by))).I(tick).I(countdownMs).B(refused).Done();
+        /// Guest to host: pause (1) or resume (0).
+        public static byte[] PauseAsk(bool on) => new W(MsgKind.Pause).B((byte)(on ? 1 : 0)).Done();
         public event Action<NetErr, string> Note;
         public string Name = "Pilot";
         public bool Quiet;                         // the raid is over: say nothing more (the log still hears it)

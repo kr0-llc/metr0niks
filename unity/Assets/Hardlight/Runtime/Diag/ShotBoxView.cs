@@ -20,6 +20,7 @@ namespace Hardlight.Runtime.Diag
             v.imageRt = (RectTransform)go.transform; v.imageRt.anchorMin = v.imageRt.anchorMax = v.imageRt.pivot = new Vector2(0.5f, 0.5f);
             v.imageRt.anchoredPosition = pos; v.imageRt.sizeDelta = maxSize; v.maxSize = maxSize;
             v.image = go.GetComponent<RawImage>(); v.image.color = Color.white; v.image.raycastTarget = true;
+            v.image.enabled = false;   // nothing drawn until Show hands it the frozen frame (a bare RawImage is a white box)
             var box = new GameObject("Box", typeof(RectTransform), typeof(Image));
             box.transform.SetParent(go.transform, false);
             v.boxRt = (RectTransform)box.transform; v.boxRt.anchorMin = v.boxRt.anchorMax = Vector2.zero; v.boxRt.pivot = Vector2.zero;
@@ -30,6 +31,8 @@ namespace Hardlight.Runtime.Diag
         }
 
         /// Shows a texture (or nothing) fitted inside the maximum size, aspect kept, and the box already chosen.
+        public Texture Shown => image.texture;
+
         public void Show(Texture tex, FeedbackBox box)
         {
             image.texture = tex; image.enabled = tex != null;

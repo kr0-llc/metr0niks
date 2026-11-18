@@ -68,7 +68,7 @@ namespace Hardlight.Dev
             if (open)
             {
                 HlDev.Console.EnsureSandbox();      // a console session never writes kr0's save
-                Cursor.lockState = CursorLockMode.None; Cursor.visible = true; focusNext = true;
+                Hardlight.Runtime.HlCursor.Free(); Cursor.visible = true; focusNext = true;   // the game's own release: not an Esc on the web
             }
             else
             {

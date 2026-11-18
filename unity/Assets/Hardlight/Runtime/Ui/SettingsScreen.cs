@@ -66,6 +66,7 @@ namespace Hardlight.Runtime.Ui
             var root = HlUi.Node(transform, "Settings");
             Shade = HlUi.Img(root, "Shade", null, SettingsModal.Dim, Vector2.zero, new Vector2(4000, 3000), Mid); Shade.raycastTarget = true;
             var card = HlUi.Img(root, "Card", HlUi.Panel, HlUi.Paper, new Vector2(0, 0), new Vector2(1300, 940), Mid).rectTransform;
+            Card = card;
             HlUi.Label(card, "SETTINGS", 84, HlUi.Ink0, new Vector2(0, 390), new Vector2(1200, 100), TextAnchor.MiddleCenter, true);
 
             gamePage = HlUi.Node(card, "Game"); displayPage = HlUi.Node(card, "Display"); reportPage = HlUi.Node(card, "Report");
@@ -106,6 +107,10 @@ namespace Hardlight.Runtime.Ui
             statusPath.gameObject.SetActive(false);
         }
 
+        /// The paper card every page sits on.
+        public RectTransform Card { get; private set; }
+        public Diag.ShotBoxView ShotView => shotView;
+
         void BuildReport(Transform card)
         {
             // Desktop keeps its layout. On the web (TDD-D44) the frozen screenshot sits under the title with the one box the player drags,
@@ -143,11 +148,8 @@ namespace Hardlight.Runtime.Ui
         {
             var b = Diag.BugReportPanel.Instance;
             bool open = b != null && b.Open;
-            if (open && Shown != Page.Report)
-            {
-                Description.SetTextWithoutNotify(b.Description); reportCount.text = b.CountLine; reportLog.text = Diag.BugReportPanel.LogLine; ShowPage(Page.Report);
-                if (shotView != null) shotView.Show(b.ShotTexture, b.Box);
-            }
+            if (open && Shown != Page.Report) { FillReport(b); ShowPage(Page.Report); }
+            else if (open && formShown != b.FormId) FillReport(b);   // Open() already showed the page (F2 or ?): the form still needs its text and picture
             if (open && shotView != null) reportLog.text = b.Status ?? "";   // web: Sending... or Not sent (text kept)
             else if (!open && Shown == Page.Report) ShowPage(Page.Display);
             string st = b != null ? b.Status : null;
@@ -157,6 +159,20 @@ namespace Hardlight.Runtime.Ui
                 statusHead.text = b != null ? b.StatusHead : "";
                 string path = b != null ? b.StatusPath : "";
                 statusPath.gameObject.SetActive(path.Length > 0); statusPath.SetTextWithoutNotify(path);
+            }
+        }
+
+        int formShown = -1;
+        // The form's text and the frozen screenshot (web) for the report BugReportPanel just opened.
+        void FillReport(Diag.BugReportPanel b)
+        {
+            formShown = b.FormId;
+            Description.SetTextWithoutNotify(b.Description); reportCount.text = b.CountLine; reportLog.text = Diag.BugReportPanel.LogLine;
+            if (shotView != null)
+            {
+                shotView.Show(b.ShotTexture, b.Box);
+                if (Hardlight.Web.HlWeb.Enabled)   // evidence for the browser check: what the form was laid out on
+                    Debug.Log($"[Hardlight] feedback form: screen {Screen.width}x{Screen.height}, canvas {((RectTransform)transform).rect.size}, scale {(canvas != null ? canvas.scaleFactor : 0f):0.###}, card {Card.rect.size}, shot {(b.ShotTexture != null ? b.ShotTexture.width + "x" + b.ShotTexture.height : "none")}");
             }
         }
 
@@ -179,7 +195,9 @@ namespace Hardlight.Runtime.Ui
             gameObject.SetActive(true);
             Shade.color = SettingsModal.DimFor(netLive);
             Refresh();
-            ShowPage(Diag.BugReportPanel.Instance != null && Diag.BugReportPanel.Instance.Open ? Page.Report : Page.Game);
+            var bp = Diag.BugReportPanel.Instance;
+            if (bp != null && bp.Open) FillReport(bp);   // F2 or ?: the page opens straight on the form, with its picture
+            ShowPage(bp != null && bp.Open ? Page.Report : Page.Game);
             var es = UnityEngine.EventSystems.EventSystem.current;
             if (es != null) es.SetSelectedGameObject(Default);
         }

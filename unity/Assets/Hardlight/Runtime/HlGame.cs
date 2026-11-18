@@ -314,6 +314,7 @@ namespace Hardlight.Runtime
         void Update()
         {
             TickOpNote();   // HlGame.Ops: the op note strip (uGUI)
+            int escLike = Hardlight.Web.HlWeb.TakeEscLike();   // drained every frame in every phase: a count from a menu or a raid end never lands on the next raid
             if (run == null || run.Raid == null) return;
             var k = Keyboard.current;
             if (Phase == Phase.Raid)
@@ -321,14 +322,15 @@ namespace Hardlight.Runtime
                 // co-op: the raid left Playing here but its end event was never dispatched (a fast-forward stepped over it): end it now (review 2026-11-07)
                 if (!run.Cam.enabled) run.Cam.enabled = true;   // a raid always renders (the title loop turns the camera off)
                 if (MissedTheEnd(run.NetLive, run.Raid.State, ended)) { if (run.Raid.State == RaidState.Extracted) OnExtracted(); else EndByDeath(); }
-                if (k != null && k.escapeKey.wasPressedThisFrame && !ended) { escGate.RealEsc(Time.unscaledTime); RaidEsc(); }
-                else if (!ended && escGate.Opens(Hardlight.Web.HlWeb.TakeEscLike(), IsPaused, Time.unscaledTime)) SetPaused(true);   // the browser ate the Esc (fullscreen exit): open only, never close
+                float nowT = Time.unscaledTime; bool live = !ended && run.Raid.State == RaidState.Playing;
+                if (k != null && k.escapeKey.wasPressedThisFrame && !ended) { escGate.RealEsc(nowT); if (escGate.RealEscToggles(nowT)) RaidEsc(); }   // an Esc-like just opened it: the same press, no close
+                else if (escGate.Frame(escLike, live, IsPaused, nowT, Hardlight.Web.HlWeb.GameReleasedAt)) SetPaused(true);   // the browser ate the Esc (fullscreen exit): open only, never close
                 if (ended) { run.Paused = true; if ((endT += Time.unscaledDeltaTime) > 1.6f) ShowReport(); }
-                else if (run.NetLive) { run.Paused = false; run.InputMuted = IsPaused; }      // net play: the sim cannot stop for a menu
-                else run.Paused = IsPaused;
+                else if (run.NetLive) { run.Paused = false; RoomEdges(); run.InputMuted = IsPaused; }   // net play: the room's pause holds the frames (GDD-D139); my open menu on a running room mutes my mech
+                else { run.Paused = IsPaused; lastRoom = PauseState.Running; }
                 if (ended && SettingsOpen) SettingsOpen = false;
                 ShowPause(IsPaused && !ended && !SettingsOpen);
-                bool modal = Ui.SettingsModal.HideHud(true, IsPaused, SettingsOpen, ended, run.NetLive);
+                bool modal = Ui.SettingsModal.HideHud(true, IsPaused, SettingsOpen, ended, run.NetLive && !RoomPaused);
                 run.Hud.SetModal(modal); loopHud.SetModal(modal);
             }
             else { ShowPause(false); run.Hud.SetModal(false); loopHud.SetModal(false); CameraFor(Phase); MenuInput(k); }
@@ -428,7 +430,7 @@ namespace Hardlight.Runtime
 
         void OnApplicationFocus(bool focus)
         {
-            // losing focus in solo pauses the raid (not in batch, tests or the autopilot)
+            // losing focus pauses only a solo raid (not in batch, tests or the autopilot): co-op runs two copies on one PC with runInBackground (GDD-D139)
             if (!focus && Phase == Phase.Raid && !ended && !run.NetLive && !Application.isBatchMode && !run.Autopilot && run.ScriptedInput == null) SetPaused(true);
         }
 
@@ -440,10 +442,68 @@ namespace Hardlight.Runtime
             else SetPaused(!IsPaused);
         }
 
+        /// Opens or closes my pause. Solo: the sim stands still. Co-op (GDD-D139): asks the room to pause or resume for everyone (the host
+        /// decides: a refused pilot keeps the menu on a running raid, muted); the room's answer comes back through RoomEdges.
         public void SetPaused(bool p)
         {
-            IsPaused = p; if (run.NetLive) run.InputMuted = p; else run.Paused = p; if (SettingsOpen) SettingsOpen = false;
-            Cursor.lockState = p ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = p;
+            var room = RoomPause;
+            SetLocalPause(p); if (SettingsOpen) SettingsOpen = false;
+            if (!run.NetLive || run.Feed == null) return;
+            if (p) { if (MayPauseRoom) run.Feed.RequestPause(true); }   // a dead pilot or an ended raid opens only my menu (EX-6)
+            else if (CoopPauseRules.SendsResume(room)) run.Feed.RequestPause(false);   // a refused menu or the countdown sends nothing (EX-5)
+        }
+
+        /// This pilot may stop the co-op room: the raid is live and not over, and my mech is standing.
+        public bool MayPauseRoom => run != null && run.Raid != null && CoopPauseRules.MayPauseRoom(ended, run.Raid.State == RaidState.Playing, run.Raid.Mechs[Mathf.Clamp(run.LocalIdx, 0, run.Raid.Mechs.Count - 1)].Dead);
+
+        /// The feedback form that opened my pause closed: resume only a pause I made and still hold (review 7).
+        public void EndFormPause()
+        {
+            switch (CoopPauseRules.OnFormClosed(run.NetLive, RoomPause, run.Feed != null ? run.Feed.PausedBy : -1, run.LocalIdx))
+            {
+                case CoopPauseRules.FormClose.Resume: SetPaused(false); break;
+                case CoopPauseRules.FormClose.CloseLocal: SetLocalPause(false); break;
+                default: break;   // my partner's pause: my pause screen stays
+            }
+        }
+
+        void SetLocalPause(bool p)
+        {
+            IsPaused = p; if (run.NetLive) run.InputMuted = p; else run.Paused = p;
+            if (p) HlCursor.Free(); else Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = p;
+        }
+
+        // ---- the co-op pause (GDD-D139): the room's state, read from the feed
+
+        /// The room's pause in a co-op raid; Running solo.
+        public PauseState RoomPause => run != null && run.NetLive && run.Feed != null ? run.Feed.PauseState : PauseState.Running;
+        public bool RoomPaused => RoomPause != PauseState.Running;
+        PauseState lastRoom;
+
+        /// Who paused the room, for the pause screen: "YOU", the partner's name, or null while the room runs.
+        public string PausedByName
+        {
+            get
+            {
+                if (!RoomPaused) return null;
+                int by = run.Feed.PausedBy;
+                if (by == run.LocalIdx) return "YOU";
+                foreach (var p in run.Feed.Pilots) if (p.Slot == by && !string.IsNullOrEmpty(p.Name)) return p.Name.ToUpperInvariant();
+                return "YOUR PARTNER";
+            }
+        }
+
+        // The room changed: a pause (mine or my partner's) opens my pause screen; the countdown closes it (unless Settings or the
+        // feedback form is open: then my mech stays muted until I close it) and drops presses made before the pause.
+        void RoomEdges()
+        {
+            var now = RoomPause;
+            var e = CoopPauseRules.OnRoom(lastRoom, now, IsPaused);
+            lastRoom = now;
+            if (e.OpenMenu) SetLocalPause(true);
+            if (e.ClearLatched) run.Input.ClearLatched();   // into the countdown and again out of it: nothing pressed before tick N+1 lands (EX-3)
+            if (e.CloseMenu && !SettingsOpen) { if (pause != null && pause.Confirming) pause.SetConfirm(false); SetLocalPause(false); }
         }
 
         void CameraFor(Phase ph)
@@ -492,7 +552,7 @@ namespace Hardlight.Runtime
         {
             if (pause == null) return;
             if (on != pause.gameObject.activeSelf) { pause.Show(on); pauseFillT = 0; }
-            if (on && (pauseFillT -= Time.unscaledDeltaTime) <= 0) { pause.Fill(run.Raid, run.LocalIdx, run.NetLive); pauseFillT = 0.25f; }   // co-op keeps running under the menu
+            if (on && (pauseFillT -= Time.unscaledDeltaTime) <= 0) { pause.Fill(run.Raid, run.LocalIdx, run.NetLive && !RoomPaused, PausedByName); pauseFillT = 0.25f; }   // a refused co-op pause keeps running under the menu
         }
 
         /// Settings (SettingsScreen, uGUI): one screen for the title and the pause. Setting it false closes and saves.
@@ -505,7 +565,7 @@ namespace Hardlight.Runtime
                 if (value)
                 {
                     settings.Closed = RefocusAfterSettings;
-                    settings.Open(run != null && run.NetLive);
+                    settings.Open(run != null && run.NetLive && !RoomPaused);   // the light dim only while the raid runs under it
                 }
                 else settings.Close();
             }

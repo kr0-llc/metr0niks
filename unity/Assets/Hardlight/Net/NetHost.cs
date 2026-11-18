@@ -33,8 +33,12 @@ namespace Hardlight.Netplay
         public Func<RaidSpec> SpecSource;           // asked when a raid is set up: a one-shot spec (the dev console's `convoy`); null = the plain Uplink raid
         public Func<RulesProfile> RulesSource;      // asked when a raid is set up: the rules it is built with; null = RulesProfile.Default (GDD-D133's switch rides as Setup flag bit 2; normalised by RaidSetup.WireRules)
 
+        readonly NetPause pause;
+        public NetPause Pause => pause;            // tests read the budget and the state machine
+
         public NetHost(INetTransport t, Func<double> clock, NetConfig cfg = null) : base(t, clock, cfg)
         {
+            pause = new NetPause(Cfg.PauseCountdown, Cfg.PauseBudget, Cfg.PauseWindow, Cfg.PauseMax, Cfg.PauseAllowance);
             var me = new PilotInfo { Slot = 0, Name = "Pilot 1", Connected = true, Token = "host", Summary = "Starter" };
             AddSlot(me);
             LocalSlot = 0; Phase = NetPhase.Lobby; LastRecv = Clock();
@@ -114,6 +118,7 @@ namespace Hardlight.Netplay
             closed = 0; log.Clear(); hostHash.Clear(); clientHash.Clear(); CountdownLeft = -1;
             Frames.Reset(); raidStart = Clock(); LastFrameAt = raidStart;
             PendingSetup = setup; Phase = NetPhase.Raid; SyncTarget = 0;
+            pause.Begin(); ClearPause();
             foreach (var kv in slotOf) { SendStart(kv.Key); }
         }
 
@@ -125,6 +130,7 @@ namespace Hardlight.Netplay
         {
             if (Phase != NetPhase.Raid) return;
             Phase = NetPhase.Lobby; live.Clear(); Frames.Reset(); PendingSetup = null; SyncTarget = 0; CountdownLeft = -1;
+            pause.End(); ClearPause();
             log.Clear(); hostHash.Clear(); clientHash.Clear(); LastClosed = null;
             for (int s = PilotList.Count - 1; s >= 1; s--)
                 if (!PilotList[s].Connected)
@@ -159,6 +165,7 @@ namespace Hardlight.Netplay
                 Send(peer, w.Done());
             }
             live.Add(peer);
+            if (pause.Frozen) Send(peer, PauseNow(Clock(), 0));   // a rejoin or resync while paused lands on tick N and sits on the pause
         }
 
         PilotInput PendingFor(int slot, int tick)
@@ -260,17 +267,22 @@ namespace Hardlight.Netplay
             }
             else if (Phase == NetPhase.Raid)
             {
-                int due = (int)((now - raidStart) * FixedClock.Hz);
-                if (due - closed > 8) { raidStart += (due - closed - 8) / (double)FixedClock.Hz; due = closed + 8; }
-                while (closed < due) CloseFrame();
-                for (int s = 1; s < PilotList.Count; s++) if (!PilotList[s].Connected && PilotList[s].Token != "" && now - leftAt[s] > Cfg.RejoinWindow) PilotList[s].Token = "";   // the slot's 60 s are up
+                if (pause.Tick(now)) PauseChanged(now);
+                if (!pause.Frozen)   // GDD-D139: a paused room closes no frame, so every machine stands on the same tick
+                {
+                    int due = (int)((now - raidStart) * FixedClock.Hz);
+                    if (due - closed > 8) { raidStart += (due - closed - 8) / (double)FixedClock.Hz; due = closed + 8; }
+                    while (closed < due) CloseFrame();
+                }
+                if (!pause.Frozen) for (int s = 1; s < PilotList.Count; s++) if (!PilotList[s].Connected && PilotList[s].Token != "" && now - leftAt[s] > Cfg.RejoinWindow) PilotList[s].Token = "";   // the slot's 60 s are up (frozen while paused, EX-1)
             }
             if (now - lastPing > 1.0)
             {
                 lastPing = now;
                 foreach (var kv in slotOf) if (PilotList[kv.Value].Connected) Send(kv.Key, new W(MsgKind.Ping).U((ulong)(now * 1000)).I(PilotList[kv.Value].PingMs).Done());
+                if (Phase == NetPhase.Raid && pause.Frozen) { var pm = PauseNow(now, 0); foreach (var peer in live) Send(peer, pm); }   // the state again each second (the countdown stays true)
             }
-            if (Phase == NetPhase.Raid && now - lastDelayCheck > 2.0)
+            if (Phase == NetPhase.Raid && !pause.Frozen && now - lastDelayCheck > 2.0)
             {
                 lastDelayCheck = now; int maxRtt = 0;
                 foreach (var p in PilotList) if (p.Slot != 0 && p.Connected) maxRtt = Math.Max(maxRtt, p.PingMs);
@@ -279,6 +291,48 @@ namespace Hardlight.Netplay
             }
         }
         double lastLobbyTick;
+
+        // ---- the co-op pause (GDD-D139, protocol 17)
+
+        /// The host's own pilot asks to pause or resume.
+        public override void RequestPause(bool on) { if (Phase == NetPhase.Raid) AskPause(0, on, Clock(), -1); }
+
+        void AskPause(int slot, bool on, double now, int peer)
+        {
+            var res = pause.Request(slot, on, now);
+            if (res == PauseResult.Refused)
+            {
+                var why = pause.LastRefusal;
+                if (why != PauseRefusal.Budget && why != PauseRefusal.Allowance) return;
+                byte code = why == PauseRefusal.Allowance ? RefusedTime : RefusedBudget;
+                if (slot == 0) Say(code == RefusedTime ? NetErr.PauseTimeUsed : NetErr.PauseLimit); else if (peer >= 0) Send(peer, PauseNow(now, code));
+                return;
+            }
+            if (res != PauseResult.Unchanged) PauseChanged(now);
+        }
+
+        void PauseChanged(double now)
+        {
+            bool wasFrozen = PauseState != PauseState.Running;
+            PauseState = pause.State; PausedBy = pause.By; PausedAtTick = closed; ResumeAtLocal = pause.ResumeAt;
+            if (pause.Frozen && !wasFrozen) frozenSince = now;
+            if (!pause.Frozen && wasFrozen)
+            {
+                raidStart = now - closed / (double)FixedClock.Hz; LastFrameAt = now;   // no burst of frames on resume
+                for (int s = 0; s < leftAt.Count; s++) leftAt[s] = RejoinClock(leftAt[s], frozenSince, now);   // EX-1: the rejoin window does not run while paused
+            }
+            var m = PauseNow(now, 0);
+            foreach (var peer in live) Send(peer, m);
+        }
+
+        double frozenSince;
+        public const byte RefusedBudget = 1, RefusedTime = 2;   // the Pause message's trailing byte to a refused guest
+
+        byte[] PauseNow(double now, byte refused) => PauseMessage(pause.State, pause.By, closed, (int)Math.Round(pause.ResumeIn(now) * 1000), refused);
+
+        /// When a dropped pilot's 60 s rejoin window counts from after a pause frozen from `since` to `now`: a pilot who left before the
+        /// pause gets the paused span back; one who left during it counts from the resume (exploit EX-1).
+        public static double RejoinClock(double leftAt, double since, double now) => leftAt < since ? leftAt + (now - since) : now;
 
         void BroadcastLobby(double now)
         {
@@ -319,6 +373,7 @@ namespace Hardlight.Netplay
             else if (Phase == NetPhase.Raid)
             {
                 p.Connected = false; leftAt[slot] = now; Say(NetErr.PilotLeft, p.Name);
+                if (pause.PilotLeft(slot, now)) PauseChanged(now);   // the pauser left: the countdown starts, the host fights on
             }
         }
 
@@ -345,6 +400,7 @@ namespace Hardlight.Netplay
                         double sent = r.U() / 1000.0; int ms = (int)Math.Round((now - sent) * 1000);
                         p.PingMs = p.PingMs == 0 ? ms : (p.PingMs * 3 + ms) / 4; break;
                     }
+                case MsgKind.Pause: if (Phase == NetPhase.Raid) AskPause(slot, r.B() != 0, now, peer); break;
                 case MsgKind.Hash: if (Phase == NetPhase.Raid) OnClientHash(slot, r.I(), r.U()); break;   // a late hash after the raid ended is dropped
                 case MsgKind.Bye: T.Kick(peer); OnGone(peer, now); break;
             }

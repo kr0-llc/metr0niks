@@ -97,6 +97,37 @@ namespace Hardlight.Tests
             Assert.AreEqual(guest.Raid.Mechs[1].Loadout.Hash(), run.Raid.Mechs[1].Loadout.Hash());
         }
 
+        // GDD-D139: the guest pauses and the real host's raid stops on the same tick with the pause screen naming the guest; the host's
+        // RESUME runs the 3 s countdown on both and both step on together with equal hashes. Then the host's own pause stops the guest.
+        // Waits are generous: a loaded machine runs this scene at a few frames a second.
+        [UnityTest]
+        public IEnumerator Host_GuestPresses_EscBothPauseAndResumeTogether()
+        {
+            yield return Load();
+            var guest = new Remote(); yield return HostWithGuest(guest);
+            var client = (NetClient)guest.Peer;
+            yield return Until(() => run.Raid.Tick > 60, 12, guest, "the raid to run a second");
+            client.RequestPause(true);
+            yield return Until(() => game.RoomPaused && game.IsPaused, 6, guest, "the host's pause screen to open");
+            Assert.AreEqual("GUEST", game.PausedByName);
+            yield return Until(() => guest.Raid.Tick == run.Raid.Tick, 6, guest, "both on tick N");
+            int n = run.Raid.Tick;
+            float t = 0; while (t < 1.0f) { guest.Pump(); t += Time.unscaledDeltaTime; yield return null; }
+            Assert.AreEqual(n, run.Raid.Tick, "the host's raid stands still"); Assert.AreEqual(n, guest.Raid.Tick, "the guest's too");
+            Assert.IsFalse(run.Feed.Stalled);
+            game.SetPaused(false);   // the host's RESUME
+            yield return Until(() => client.PauseState == PauseState.Resuming, 4, guest, "the guest's countdown");
+            Assert.IsFalse(game.IsPaused, "the pause screen closes for the countdown");
+            yield return Until(() => game.RoomPause == PauseState.Running && run.Raid.Tick > n + 30, 15, guest, "both to step on");
+            yield return Until(() => guest.Raid.Tick >= run.Raid.Tick - 10 && guest.Raid.Tick > n + 30, 8, guest, "the guest to step on");
+            var hh = game.Link.Host.HostHashes; int same = 0;
+            foreach (var kv in guest.Hashes) if (hh.TryGetValue(kv.Key, out var h)) { Assert.AreEqual(h, kv.Value, "StateHash at tick " + kv.Key); same++; }
+            Assert.GreaterOrEqual(same, 1, "hashes compared");
+            game.SetPaused(true);   // the host's Esc
+            yield return Until(() => client.PauseState == PauseState.Paused && client.PausedBy == 0, 6, guest, "the guest to stand on the host's pause");
+            game.SetPaused(false);
+        }
+
         // Both raids reach the Extract prompt's end on tick k (the same change on both machines keeps them in step).
         static void ExtractAt(Raid r, int k) { if (r.Tick == k) { r.Choosing = true; r.ChooseT = 0.001f; } }
 

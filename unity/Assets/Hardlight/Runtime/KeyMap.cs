@@ -54,6 +54,8 @@ namespace Hardlight.Runtime
             switch (k)
             {
                 case Key.Escape: case Key.H: case Key.Backquote:
+                case Key.Slash:   // ? opens the feedback form (GDD-D139); on most layouts ? is Shift + /
+
                 case Key.UpArrow: case Key.DownArrow: case Key.LeftArrow: case Key.RightArrow:
                 case Key.RightShift: case Key.NumpadEnter: case Key.Equals: case Key.Minus:
                 // system keys: the OS or the keyboard takes them (review finding 4)

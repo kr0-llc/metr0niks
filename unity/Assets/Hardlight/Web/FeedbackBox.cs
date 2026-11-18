@@ -50,7 +50,7 @@ namespace Hardlight.Web
         public static string Build(string build, string uid, string text, FeedbackBox box, string system, Context c, string shotBase64)
         {
             var j = new HlJson().Obj();
-            j.Prop("build", build ?? "").Prop("uid", uid ?? "").Prop("text", text ?? "");
+            j.Prop("build", build ?? "").Prop("uid", uid ?? "").Prop("surface", HlWeb.Surface).Prop("text", text ?? "");
             j.Key("box"); box.Write(j);
             j.Prop("system", system ?? "");
             j.Prop("inRaid", c.InRaid);

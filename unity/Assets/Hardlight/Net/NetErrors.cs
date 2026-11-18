@@ -6,6 +6,8 @@ namespace Hardlight.Netplay
         None, NoInternet, Timeout, Transient, NoSuchRoom, RoomFull, VersionMismatch, HostClosed, HostLeft, Dropped,
         LanUnreachable, Desync, DesyncEnd, RaidInProgress, BadCode, PilotLeft, PilotRejoined, Busy, Other,
         MathMismatch,   // TDD-D36: same build, but this machine's float math rounds unlike the host's (appended: ids are sent)
+        PauseLimit,     // GDD-D139: this pilot used their 3 pauses in 60 s, so the menu opens on a running raid
+        PauseTimeUsed,  // GDD-D139: this pilot used their paused seconds for this raid
     }
 
     public static class NetErrors
@@ -34,6 +36,8 @@ namespace Hardlight.Netplay
                 case NetErr.PilotLeft: return a + " left. Their mech stands idle; they can rejoin for 60 s.";
                 case NetErr.PilotRejoined: return a + " is back.";
                 case NetErr.Busy: return "Already working on it.";
+                case NetErr.PauseLimit: return "Pause limit: the raid runs.";
+                case NetErr.PauseTimeUsed: return "Your pause time for this raid is used up: the raid runs.";
                 case NetErr.MathMismatch: return "Your computer and the host's round the game's math differently, so you can't raid together on these two.";
                 default: return "Something went wrong. Try again.";
             }
