@@ -98,6 +98,7 @@ Shader "Hardlight/InkLit"
             float4 _InkHatchColor;
             float _InkNetsight;
             float4 _HlNeon;         // Day to night (HlLook, HlDayNight): x the window schedule 0..1 (0 = the old day window cells only, today's day look exactly), y facade saturation, z haze
+            float4 _HlCel;          // cel look (HlLook.CelGlobal, `look cel`): x on, y light band threshold, zw the bake's two grade steps; actors only (rendering layer bits 8 and 9, HlLook.ActorLayer and EnemyLayer)
             float _HlWinSeed;       // the raid's window seed, 24 bits (HlNeonMath.WinSeedOf Raid.Seed and level, the same on both co-op machines)
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float4 color : COLOR; };
@@ -160,6 +161,8 @@ Shader "Hardlight/InkLit"
                 float3 ws = i.positionWS;
                 if (_SeeThrough > 0.5) HlClipColour(ws, i.positionCS.xy);
                 float3 n = normalize(i.normalWS);
+                // cel look: mechs, bosses and enemies (HlLook.ActorLayer bit 8, EnemyLayer bit 9) get flat two-band shading; the world keeps the ink v2 wash
+                bool cel = _HlCel.x > 0.5 && (asuint(unity_RenderingLayer.x) & 0x300u) != 0u;
 
                 float3 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
                 tex = lerp(dot(tex, float3(0.299, 0.587, 0.114)).xxx, tex, _MapSaturation);
@@ -182,6 +185,7 @@ Shader "Hardlight/InkLit"
                     {
                         // v2 (finding 3): posterize the bake to three soft steps, so the ramp, not the bake, does the shading
                         float gq = saturate((floor(gl * 3.0) + smoothstep(0.8, 1.0, frac(gl * 3.0))) * 0.5);
+                        if (cel) gq = lerp(_HlCel.z, _HlCel.w, smoothstep(0.44, 0.52, gl));   // cel: the bake keeps two flat steps, the light bands do the rest
                         gm = gq < 0.5 ? lerp(_GradeDark.rgb, _GradeMid.rgb, gq * 2) : lerp(_GradeMid.rgb, _GradeLight.rgb, (gq - 0.5) * 2);
                         // v2 (finding 4): two colour blocks, body and accent, split by the bake's blue-minus-red (TripoKit crew palettes)
                         if (_GradeSplitAt.z > 0.5)
@@ -215,7 +219,7 @@ Shader "Hardlight/InkLit"
                 float rim = smoothstep(0.28, 0.48, w) * (1 - smoothstep(0.48, 0.56, w));
                 float gran = InkNoise3(ws * 9.0);
                 float washMul = (0.84 + 0.32 * w) * (1 - 0.16 * rim) * (0.96 + 0.08 * gran);
-                albedo *= lerp(1, washMul, _InkWash);
+                if (!cel) albedo *= lerp(1, washMul, _InkWash);   // cel: flat colour blocks, no wash mottling
                 // grime: the foot of a wall is darker and dirtier (the boards' streets), fading out over _Grime metres
                 if (_Grime > 0 && abs(n.y) < 0.5) albedo *= lerp(0.62 + 0.12 * gran, 1.0, saturate((ws.y - 1.0) / _Grime + (w - 0.5) * 0.6));
 
@@ -303,7 +307,7 @@ Shader "Hardlight/InkLit"
                 {
                     float3 sp = abs(n.y) > 0.7 ? float3(ws.x * 0.5, ws.z * 0.5, 0.3) : float3((ws.x + ws.z) * 0.45, ws.y * 0.09, 0.7);
                     float dry = InkNoise3(sp * float3(1.0, 1.0, 1.0)) * 0.6 + InkNoise3(sp * float3(3.1, 3.1, 1.0) + 7.0) * 0.4;
-                    albedo *= 1 + (dry - 0.5) * 0.28 * _InkWash;
+                    if (!cel) albedo *= 1 + (dry - 0.5) * 0.28 * _InkWash;
                 }
 
                 Light L = GetMainLight(TransformWorldToShadowCoord(ws));
@@ -312,6 +316,7 @@ Shader "Hardlight/InkLit"
                 float wob = (InkNoise3(ws * 2.3) - 0.5) * _InkRamp.z;
                 float band = lit > _InkRamp.x + wob ? 1.0 : (lit > _InkRamp.y + wob ? 0.5 : 0.0);
                 float litW = max(fwidth(lit) * 2.5, 0.02);   // outside the branch: derivatives stay well defined
+                float celAA = max(fwidth(lit) * 0.75, 0.004);
 
                 float3 litCol = albedo * lerp(float3(1, 1, 1), L.color, 0.35);
                 float3 shadowCol = albedo * _InkShadowTint.rgb;
@@ -322,6 +327,7 @@ Shader "Hardlight/InkLit"
                     c = lerp(shadowCol, litCol, step(_InkRamp.x + wob, lit));
                     c *= 1.0 - 0.18 * (1.0 - smoothstep(0.0, litW, abs(lit - (_InkRamp.x + wob))));
                 }
+                if (cel) c = lerp(shadowCol, litCol, smoothstep(_HlCel.y - celAA, _HlCel.y + celAA, lit));   // cel: two flat bands, a crisp anti-aliased edge, no wobble
 
                 float3 an = abs(n);
                 float2 huv = an.y > an.x && an.y > an.z ? ws.xz : (an.x > an.z ? ws.zy : ws.xy);
@@ -343,6 +349,7 @@ Shader "Hardlight/InkLit"
                     hatch = max(h1 * max(crowd, contact * 0.6), h2 * 0.8 * smoothstep(0.24, 0.36, occ));
                 }
                 hatch *= saturate(1.6 - distance(ws, _WorldSpaceCameraPos) / 26.0);
+                if (cel) hatch = 0;   // cel: shadow is one flat block
                 c = lerp(c, _InkHatchColor.rgb, saturate(hatch * _InkHatch));
                 c = max(c, litCol * (0.5 * famMetal));   // State family (K): gunmetal never sinks below half its lit colour (StatePalette.MetalFloor). A night floor off the albedo was tried (review round): it did not lift the legs at 40 m, whose black is the line pass, so it is not kept   // State family (K): gunmetal never sinks below half its lit colour (StatePalette.MetalFloor)
 
