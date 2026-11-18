@@ -207,6 +207,7 @@ namespace Hardlight.Sim
                 {
                     b.Wind = 0;
                     b.Cd = Move.DroneFireEvery * (.85f + Rng.Float() * .3f);
+                    if (LevelNo >= HlTune.DroneBurstFrom) { if (b.Burst == 0) { b.Burst = 1; b.Cd = HlTune.DroneBurstGap; } else b.Burst = 0; }   // GDD-D138: the burst's second orb, then the normal cooldown
                     float ox = b.X + DetMath.Sin(b.Head) * 1.5f, oz = b.Z + DetMath.Cos(b.Head) * 1.5f, oy = b.Y - .4f;
                     float tx = p.X - ox, ty = p.Y + Move.ChestY + 0.5f * Move.MechScale - oy, tz = p.Z - oz, td = (float)Math.Sqrt(tx * tx + ty * ty + tz * tz);
                     float s = Move.DroneShotSpeed;
@@ -266,7 +267,7 @@ namespace Hardlight.Sim
                 }
                 if (bl != 0 && District.Ray(b.X, b.Y + 2, b.Z, b.Cx, 0, b.Cz, b.R + 2, out int hx, out int hy, out int hz, out _))
                     District.Damage(hx, hy, hz, 40, -1);   // a ram plows into what it hits
-                if (b.HitDone || bl != 0 || (b.T -= dt) <= 0) { b.State = EState.Recover; b.T = HlTune.WalkerRecover; b.Cd = HlTune.WalkerCooldown; }
+                if (b.HitDone || bl != 0 || (b.T -= dt) <= 0) { b.State = EState.Recover; b.T = HlTune.WalkerRecover; b.Cd = HlTune.WalkerCooldown * (b.Elite ? HlTune.EliteCooldownMul : 1f); }   // GDD-D138: an Elite rams again at once
                 return;
             }
             if (b.State == EState.Recover) { Fall(b, dt); if ((b.T -= dt) <= 0) b.State = EState.Hunt; return; }

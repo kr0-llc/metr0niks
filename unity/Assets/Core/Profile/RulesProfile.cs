@@ -42,7 +42,7 @@ namespace Metr0niks.Core
         public float ScrapStormMul = 1.3f;   // (OvertimeScrap retired by GDD-D102)
 
         // ---- waves and levels (GDD T.waves; drones, walkers, elites per wave)
-        public int[][] Waves = { new[] { 3, 0, 0 }, new[] { 3, 1, 0 }, new[] { 3, 0, 1 }, new[] { 4, 1, 0 }, new[] { 4, 1, 1 } };   // GDD-D71: one drone fewer a wave from 2 on, so the roster below fits level 1
+        public int[][] Waves = { new[] { 3, 1, 0 }, new[] { 4, 1, 0 }, new[] { 3, 0, 1 }, new[] { 4, 1, 0 }, new[] { 4, 1, 1 } };   // GDD-D71: one drone fewer a wave from 2 on, so the roster below fits level 1; GDD-D138: waves 1 and 2 were {3,0,0} and {3,1,0}
         public float WaveStagger = 0.8f, WaveBreather = 3f, ChooseTime = 6f;
         public int DroneCap = 6;
         // ---- the roster beyond drones, walkers and Elites (GDD-D66 one roster, GDD-D71 build order). Per wave at level 1:

@@ -166,7 +166,7 @@ namespace Hardlight.Sim
             else if (was > HlRoster.SniperLockAt) Emit(HlEv.SniperLock, b.Id, 0, ex, ey, ez, 0, Metr0niks.Core.Grade.None, b.Ax, b.Ay, b.Az);
             if (b.Wind > 0) return;
             b.Wind = 0;
-            b.Cd = SpacedCd(b, HlRoster.SniperEvery * (0.9f + Rng.Float() * 0.2f));
+            b.Cd = SpacedCd(b, (LevelNo >= HlRoster.SniperHardFrom ? HlRoster.SniperEveryHard : HlRoster.SniperEvery) * (0.9f + Rng.Float() * 0.2f));
             fireSniper(b, ex, ey, ez);
         }
 

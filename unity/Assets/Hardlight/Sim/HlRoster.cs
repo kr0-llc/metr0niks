@@ -13,6 +13,7 @@ namespace Hardlight.Sim
         public const float SniperSight = 120f;                 // 15 GDD metres, cut to the district
         public const float SniperRangeLo = 33f, SniperRangeHi = 102f;   // a perch is picked this far from the mech it hunts
         public const float SniperWind = 1.5f, SniperLockAt = 0.5f;  // the laser tracks the mech's body, then locks this long before the shot (GDD-D118: was 0.35)
+        public const float SniperEveryHard = 3.2f; public const int SniperHardFrom = 3;   // GDD-D138: from level 3 a sniper shoots every 3.2 s (levels 1 and 2 and the Warden riders keep SniperEvery)
         public const float SniperEvery = 4.0f, SniperDmg = 20f, SniperHitR = 1.8f;   // a mech whose chest is still within this of the locked point is hit (GDD-D118: was 2.6, so a walking sidestep at the lock dodges)
         public const float SniperHopMin = 7f, SniperHopMax = 10f;  // seconds on a perch before it hops (the GDD: 6 to 9)
         public const float SniperBlindHop = 2f, SniperNearHop = 30f;
@@ -29,10 +30,10 @@ namespace Hardlight.Sim
         // ---- tick drone: a fast swarm that latches onto the mech and adds heat until shaken off
         public const float TickHp = 18f, TickRadius = 1.0f, TickHeight = 1.3f;
         public const float TickSpeed = 6f * HlTune.SpeedK, TickSight = 12f * HlTune.LenK;
-        public const float TickLatchRange = 3.2f;              // centre distance to the mech at which it latches
+        public const float TickLatchRange = 4.0f;   /* GDD-D138: was 3.2 */             // centre distance to the mech at which it latches
         public const float TickHeat = 5f;                      // heat per second, each latched tick (a mech drains 20)
         public const float TickShakeDist = 7f, TickShakeStun = 0.9f;   // a dash flings a latched tick this far and stuns it
-        public const float TickFuse = 3f, TickBlastDmg = 6f, TickBeepFrom = 1.2f, TickPointBlank = 4f, TickBeepEvery = 0.3f;   // latched this long and it detonates (modest damage, no scrap); it beeps for the last TickBeepFrom seconds
+        public const float TickFuse = 3f, TickBlastDmg = 10f /* GDD-D138: was 6 */, TickBeepFrom = 1.2f, TickPointBlank = 4f, TickBeepEvery = 0.3f;   // latched this long and it detonates (modest damage, no scrap); it beeps for the last TickBeepFrom seconds
         public const float TickImpactMul = 3f;                 // Cryo vent and mortar splash (Impact hits) hurt it three times over
         public const float TickPackSpread = 2.4f, TickPackGap = 0.1f;   // metres between the ticks of a landing pack; seconds between their drops
         public const float TickDropHeight = 14f;
@@ -47,7 +48,7 @@ namespace Hardlight.Sim
 
         // ---- Bulwark: a slow walker behind a frontal shield, with a shoving bash
         public const float BulwarkHp = 220f, BulwarkRadius = 2.7f, BulwarkHeight = 7.2f;
-        public const float BulwarkSpeed = 1.1f * HlTune.SpeedK, BulwarkTurn = 0.35f, BulwarkTellTurn = 0.15f;   // m/s and rad/s: slow to turn (half the first cut, slower still in a bash wind-up), so getting behind it works
+        public const float BulwarkSpeed = 1.4f * HlTune.SpeedK /* GDD-D138: was 1.1 */, BulwarkTurn = 0.35f, BulwarkTellTurn = 0.15f;   // m/s and rad/s: slow to turn (half the first cut, slower still in a bash wind-up), so getting behind it works
         public const float BulwarkBackMul = 1.5f, BulwarkKeepWalk = 0.3f;   // hits from behind (outside its front half) do x1.5; it keeps this share of its speed while it is still turning
         public const float ShieldHalfAngle = 60f;              // degrees either side of its heading: the shield blocks inside it
         public const float ShieldBreak = 5f;                   // seconds the shield stays down after a Perfect or a collapse

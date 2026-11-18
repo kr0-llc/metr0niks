@@ -157,7 +157,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void EliteWalker_RamsForAQuarterMore()
+        public void EliteWalker_RamsForEliteDmgMore()
         {
             var r = Quiet(); var m = r.Mechs[0];
             var w = new Enemy { Id = 4, Kind = EnemyKind.Walker, Elite = true, DmgMul = HlTune.EliteDmg,   // as Spawn sets it (M2: DmgMul carries Elite and level)
@@ -165,7 +165,7 @@ namespace Hardlight.Tests
             w.Y = r.FloorAt(w.X, w.Z, w.R, m.Y + 2); r.Enemies.Add(w);
             float dmg = 0;
             for (int t = 0; t < 180 && dmg == 0; t++) { r.Step(new[] { Idle(m) }); foreach (var e in r.Events) if (e.Type == HlEv.MechHit && e.B == 1) dmg = e.V; r.Events.Clear(); }
-            Assert.AreEqual(27.5f, dmg, 1e-3f);
+            Assert.AreEqual(HlTune.WalkerDmg * 1.4f, dmg, 1e-3f);   // GDD-D138: x1.4 (was x1.25, 27.5)
         }
 
         // ---- T4 to T8

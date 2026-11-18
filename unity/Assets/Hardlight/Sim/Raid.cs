@@ -58,6 +58,7 @@ namespace Hardlight.Sim
         public float Iso;                                 // seconds a boss has stood where no route it fits leads to a mech (QA run 3)
         public float Strag;                               // seconds marked and far from every mech (the straggler recall)
         public float Wind;                                // a drone's wind-up before an orb (s left)
+        public int Burst;                                 // GDD-D138: 1 while a drone's burst has its second orb to come (level DroneBurstFrom up); hashed only when set
         public float Off;                                 // Blackout (GDD-D76): seconds shut off (cannot move, fire, charge, plant or take a pod); hashed only when > 0
         public bool OffFall;                              // a shut-off drone still falling to the floor
         public float SlowT;                               // Pack A: Cryo flash-vent slow, seconds left (enemy time runs at VentSlow)
@@ -1010,6 +1011,7 @@ namespace Hardlight.Sim
                 h.F(e.KnockT); h.F(e.KVx); h.F(e.KVz); h.F(e.KStruct); h.U((ulong)(e.KnockBy + 1)); h.F(e.Cx); h.F(e.Cz); h.B(e.HitDone);
                 h.F(e.StuckT); h.F(e.StuckX); h.F(e.StuckZ); h.F(e.Wind); h.F(e.DmgMul); h.U((ulong)(e.PodId + 1)); h.B(e.Overclocked); h.U((ulong)(e.LastBy + 1)); h.U((ulong)e.LastKind); h.U((ulong)e.LastGrade);   // killBot reads LastGrade (a Perfect kill doubles scrap)
                 if (e.SlowT > 0) h.F(e.SlowT);
+                if (e.Burst != 0) { h.U(0xB0257); h.U((ulong)e.Burst); }
                 if (e.Trickle) h.U(0x7C1);
                 if (e.Climbing) { h.U(0xC11B); h.U((ulong)(e.Nx + 1)); h.U((ulong)(e.Nz + 1)); h.B(e.ClimbUp); h.F(e.StuckY); }
                 if (e.PerfBy >= 0) { h.U(0x7A4D); h.U((ulong)e.PerfBy); h.U((ulong)e.PerfTick); h.B(e.Chained); }

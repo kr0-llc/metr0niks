@@ -632,7 +632,7 @@ namespace Hardlight.Tests
             Assert.IsTrue(t.Alive, "not before the fuse is out"); Assert.AreEqual(0, Count(r, HlEv.TickBoom));
             Run(r, 12);
             Assert.IsFalse(t.Alive); Assert.AreEqual(1, Count(r, HlEv.TickBoom));
-            Assert.AreEqual(armor - HlRoster.TickBlastDmg * t.DmgMul, m.Armor, 0.01f, "a modest blast: about 6");
+            Assert.AreEqual(armor - HlRoster.TickBlastDmg * t.DmgMul, m.Armor, 0.01f, "the blast: 10 (GDD-D138, was 6)");
             Assert.AreEqual(0, r.Scraps.Count, "no scrap"); Assert.AreEqual(kills, m.Kills, "and no kill credit");
             Assert.AreEqual(0, Count(r, HlEv.EnemyKilled));
         }

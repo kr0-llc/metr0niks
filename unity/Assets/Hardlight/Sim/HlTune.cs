@@ -69,18 +69,22 @@ namespace Hardlight.Sim
         // Drone fire, prototype tuning (coordinator for kr0, 2026-11-02, reversible). Before: fire every 1.25 s (T), orbs at
         // 8.5 x 1.82 = 15.5 m/s, hit box 3.2 m round x 5.2 m half-height, no tell; the autopilot extracted 0 of seeds 4-8,
         // every point of damage from orbs. After: the numbers below; DroneShotDmg stays T's 7. Results on BOARD.md.
-        public const float DroneSight = 10f * LenK, DroneRange = 6.5f * LenK, DroneFireEvery = 2.2f;
-        public const float DroneShotSpeed = 10f, DroneShotDmg = 7f, DroneShotLife = 5f;
+        public const float DroneSight = 10f * LenK, DroneRange = 6.5f * LenK, DroneFireEvery = 1.7f;   // GDD-D138: was 2.2
+        public const float DroneShotSpeed = 12f,   /* GDD-D138: was 10 */ DroneShotDmg = 7f, DroneShotLife = 5f;
         // Opening grace (answers review R2): a wave 1 drone holds fire this many seconds after its own landing, so the first
         // contact of a raid is a look at the street, not damage (an idle mech died in about 18 s at level 1). 0 = off. Wave 1 only.
-        public const float OpeningGrace = 6f;
+        public const float OpeningGrace = 4f;     // GDD-D138: was 6
+        // GDD-D138 (drone burst): from this level up a drone fires two orbs, DroneBurstGap apart (each with its own DroneTell and wind-up), then the normal cooldown.
+        public const int DroneBurstFrom = 3;
+        public const float DroneBurstGap = 0.6f;
         public const float DroneWindUp = 0.45f;    // the drone holds still and tells before each orb
         public const float OrbHitR = 2.2f * MechScale, OrbHitHalfH = 4.5f * MechScale;   // the orb's hit box round the mech's chest
         public const float MarkedRange = 18f;      // one of the last of a wave closes in to this (pacing)
-        public const float WalkerHp = 160f, WalkerSpeed = 1.3f * SpeedK, WalkerRadius = 2.6f, WalkerHeight = 7f;
+        public const float WalkerHp = 160f, WalkerSpeed = 1.6f * SpeedK /* GDD-D138: was 1.3 */, WalkerRadius = 2.6f, WalkerHeight = 7f;
         public const float WalkerEngage = 2.2f * LenK, WalkerTell = 0.5f, WalkerCharge = 1.8f, WalkerChargeSpeed = 5f * SpeedK;
-        public const float WalkerDmg = 22f, WalkerShove = 1.5f * LenK, WalkerRecover = 0.8f, WalkerCooldown = 1.5f, WalkerMinigun = 0.5f;
-        public const float EliteHp = 2f, EliteDmg = 1.25f, EliteScrap = 1.5f, EliteSize = 1.3f;
+        public const float WalkerDmg = 22f, WalkerShove = 1.5f * LenK, WalkerRecover = 0.8f, WalkerCooldown = 1.1f /* GDD-D138: was 1.5 */, WalkerMinigun = 0.5f;
+        public const float EliteHp = 2f, EliteDmg = 1.4f /* GDD-D138: was 1.25 */, EliteScrap = 1.5f, EliteSize = 1.3f;
+        public const float EliteCooldownMul = 0.5f;   // GDD-D138: an Elite walker's post-ram cooldown is halved (it tells and rams again as soon as it recovers)
         public const float DropHeight = 45f, DropGravity = 40f;
         public const int DroneScrapMin = 3, DroneScrapMax = 5, WalkerScrapMin = 8, WalkerScrapMax = 10;
 
