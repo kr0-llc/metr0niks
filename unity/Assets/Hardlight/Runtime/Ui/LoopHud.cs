@@ -69,6 +69,16 @@ namespace Hardlight.Runtime.Ui
             listening = on;
         }
         void OnEnable() { Listen(true); }
+        /// The CONTRACT strip in canvas units from the bottom left (built at top centre, 100 px down, 900 x 64).
+        public static Rect ContractStripRect(Vector2 canvas) => new Rect(canvas.x * 0.5f - 450f, canvas.y - 100f - 64f, 900f, 64f);
+        /// The rect pod tags keep out of while the strip is up: the strip, merged with the beat band when there is one.
+        public static Rect KeepWithStrip(Rect beatBand, Vector2 canvas)
+        {
+            var st = ContractStripRect(canvas);
+            if (beatBand.width <= 0f) return st;
+            return Rect.MinMaxRect(Mathf.Min(st.xMin, beatBand.xMin), Mathf.Min(st.yMin, beatBand.yMin), Mathf.Max(st.xMax, beatBand.xMax), Mathf.Max(st.yMax, beatBand.yMax));
+        }
+
         void OnDisable() { Listen(false); StripLeft = 0; if (stripBack != null) stripBack.gameObject.SetActive(false); }
 
         // A contract step, done or failed puts the strip up for StripTime seconds.
@@ -144,6 +154,7 @@ namespace Hardlight.Runtime.Ui
             }
             Feel.PodWatch.Group(tagAt, Screen.height, tagGroup);
             Rect keep = run.Hud != null ? run.Hud.BeatBand : default;
+            if (stripBack.gameObject.activeSelf) keep = KeepWithStrip(keep, size);   // release pass (run 2, finding 9): the CONTRACT strip hid REPAIR 0.9
             for (int ti = 0; ti < tn; ti++)
             {
                 if (tagGroup[ti] != ti) continue;

@@ -125,6 +125,9 @@ namespace Hardlight.Runtime
 
         // ---- the phases
 
+        // The dev views bypass never outlives a play session (domain reload may be off).
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetDevViewsBypass() => OpFlow.DevViewsBypass = false;
+
         public void ShowCityMap()
         {
             if (Campaign == null) NewCampaign();
@@ -149,6 +152,7 @@ namespace Hardlight.Runtime
         {
             var p = Campaign.Progress;
             bool resume = p != null && p.InOp && p.Op == id;   // the op in progress plays on from its step: StartOp would rewind it to the checkpoint
+            if (Ops.Startable(id) && !OpFlow.Playable(id)) return OpFlow.ComingSoonLine(id);   // release gate: no Convoy or Strike without its views (start or resume); dev `op N` bypasses
             var err = resume ? null : Campaign.StartOp(id, PendingSeed);   // never a typed seed as the seed base (EX-6)
             if (err != null) return err;
             DevClimb = false;

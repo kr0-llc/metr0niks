@@ -32,6 +32,8 @@ namespace Hardlight.Runtime.Ui
         string titleShown = "";
         public bool Visible => t > 0f;
         public float Openness => t;
+        /// The header's Bandwidth fill (tests read its fillAmount: it must show 0 at 0 Bandwidth).
+        public Image BandwidthFill => bwFill;
 
         sealed class Marker
         {
@@ -142,7 +144,8 @@ namespace Hardlight.Runtime.Ui
             Words(head.transform, "BANDWIDTH", shout, 34, HeaderCyan, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(232, -2), new Vector2(170, 60), TextAnchor.MiddleLeft, false);
             var track = Box(head.transform, "meter", new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(MeterX, 0), new Vector2(MeterW, MeterH), Color.white, panel);
             bwFill = Box(track.transform, "fill", Vector2.zero, Vector2.zero, new Vector2(4, 4), new Vector2(MeterW - 8, MeterH - 8), PInk.Cyan);
-            bwFill.type = Image.Type.Filled; bwFill.fillMethod = Image.FillMethod.Horizontal; { var fr = bwFill.rectTransform; fr.anchorMin = Vector2.zero; fr.anchorMax = Vector2.one; fr.offsetMin = new Vector2(4, 4); fr.offsetMax = new Vector2(-4, -4); }
+            bwFill.sprite = HlUi.Fill; bwFill.type = Image.Type.Filled; bwFill.fillMethod = Image.FillMethod.Horizontal; { var fr = bwFill.rectTransform;   // release pass: a Filled image needs a sprite, or fillAmount is ignored (run 2: the bar was full at 0)
+                fr.anchorMin = Vector2.zero; fr.anchorMax = Vector2.one; fr.offsetMin = new Vector2(4, 4); fr.offsetMax = new Vector2(-4, -4); }
             for (int i = 1; i < HlHud.Segments; i++) Box(track.transform, "seg", new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(HudText.TickX(HlTune.BandwidthMax * i / HlHud.Segments, MeterW), 0), new Vector2(2, MeterH - 8), new Color(Ink.r, Ink.g, Ink.b, 0.55f));
             for (int i = 0; i < Loadout.HandSize; i++)
             {

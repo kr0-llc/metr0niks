@@ -462,7 +462,12 @@ namespace Hardlight.Runtime
         // is open, so the player sees when hits count double.
         // Ship check QA-1, round 2: the bar takes a free band (Ui.BossBarPlace.Choose) clear of the boss's head-to-core column and of the
         // HUD pieces that are up (BusyFor), and WEAK POINT sits beside the core.
-        float bossY = -1f;
+        float bossY = -1f; CanvasGroup bossFade, bossBeatGroup, bossNameGroup;
+        /// The beat cue's and the boss name's alpha (tests): the beat stays 1, the name never under BossBarPlace.NameFloor.
+        public float BossBeatAlpha => bossBeatGroup != null ? bossBeatGroup.alpha : 1f;
+        public float BossNameAlpha => bossNameGroup != null ? bossNameGroup.alpha : 1f;
+        /// The boss bar's alpha (1, or BossBarPlace.FadedAlpha while the boss stands under it).
+        public float BossBarAlpha => bossFade != null ? bossFade.alpha : 1f;
         readonly List<Rect> busy = new List<Rect>(12);
         public Rect BossBarRect => Ui.BossBarPlace.BarAt(bossY, ((RectTransform)transform).rect.size);
         /// The beat band pod tags and arrows keep out of (quiet beacons, rec 2), canvas units from the bottom left: the boss bar (its name, bar
@@ -524,7 +529,7 @@ namespace Hardlight.Runtime
             Rect col = new Rect(); Vector2 coreAt = default; float corePx = 0f;
             if (cam != null) col = Ui.BossBarPlace.Column(core, head, boss.R, cam.transform.position, cam.transform.rotation, cam.fieldOfView, canvas, out coreAt, out corePx);
             BusyFor(canvas, LiveUp(), busy);
-            float y = Ui.BossBarPlace.Choose(bossY < 0f ? Ui.BossBarPlace.TopY(canvas, docked) : bossY, col, canvas, busy, docked);
+            float y = Ui.BossBarPlace.Home(canvas, busy, docked);   // release pass: always the top band, faded over the boss (never the bottom band over the barrage)
             if (!Mathf.Approximately(y, bossY))
             {
                 bossY = y;
@@ -532,6 +537,16 @@ namespace Hardlight.Runtime
                 bossRoot.anchoredPosition = new Vector2(0f, y);
             }
             var bar = Ui.BossBarPlace.BarAt(bossY, canvas);
+            if (bossFade == null)
+            {
+                bossFade = bossRoot.gameObject.AddComponent<CanvasGroup>();
+                // review 2026-11-18: the beat cue never fades (it is the tell to act on); the name keeps a 0.5 floor; track and pips fade
+                bossBeatGroup = bossBeat.gameObject.AddComponent<CanvasGroup>(); bossBeatGroup.ignoreParentGroups = true;
+                bossNameGroup = bossLabelText.gameObject.AddComponent<CanvasGroup>(); bossNameGroup.ignoreParentGroups = true;
+            }
+            bossFade.alpha = Mathf.MoveTowards(bossFade.alpha, Ui.BossBarPlace.AlphaFor(bar, col), Time.unscaledDeltaTime * 4f);
+            bossBeatGroup.alpha = 1f;
+            bossNameGroup.alpha = Mathf.Max(Ui.BossBarPlace.NameFloor, bossFade.alpha);
             bool onCanvas = col.width > 0f && coreAt.x > 0f && coreAt.x < canvas.x && coreAt.y > 0f && coreAt.y < canvas.y;
             bossWeak.rectTransform.anchoredPosition = onCanvas ? Ui.BossBarPlace.WeakAt(coreAt, corePx, bar, canvas) : Ui.BossBarPlace.WeakBesideBar(bar, canvas);
         }
@@ -1089,11 +1104,33 @@ namespace Hardlight.Runtime
             waveGroup.alpha = HudCover.Step(waveGroup.alpha, top, udt);
         }
 
+        // Release pass 2026-11-18 (playtester run 2, finding 8): an edge mark slides in along its own direction until it is clear of the
+        // HUD pieces that are up (stat block, scrap and Crackdown, chips, the boss bar), so it never cuts BANDWIDTH or sits on the pips.
+        public const float ArrowRadius = 30f;
+        readonly List<Rect> arrowBusy = new List<Rect>(14);
+
+        /// An arrow's centre-origin position, moved toward the screen centre along its own ray until its disc (radius) is clear of every busy
+        /// rect (bottom-left canvas origin). Pure, for the test.
+        public static Vector2 ClearOfHud(Vector2 pos, Vector2 canvas, IReadOnlyList<Rect> busy, float radius = ArrowRadius)
+        {
+            if (busy == null || busy.Count == 0) return pos;
+            var half = canvas * 0.5f; float len = pos.magnitude; if (len < 1f) return pos;
+            var dir = pos / len;
+            for (float k = len; k > 40f; k -= 8f)
+            {
+                var p = dir * k + half; bool hit = false;
+                for (int i = 0; i < busy.Count && !hit; i++) { var b = busy[i]; hit = p.x > b.xMin - radius && p.x < b.xMax + radius && p.y > b.yMin - radius && p.y < b.yMax + radius; }
+                if (!hit) return dir * k;
+            }
+            return pos;
+        }
+
         // Off-screen marks: enemies that are shooting, charging or marked, pinned to the screen edge.
         void Arrows(Raid r, Mech m, Camera cam)
         {
             int n = 0;
             var rt = (RectTransform)transform; var size = rt.rect.size;
+            bool busyBuilt = false;
             foreach (var e in r.Enemies)
             {
                 if (!e.Alive || e.Dropping) continue;
@@ -1106,7 +1143,16 @@ namespace Hardlight.Runtime
                 if (d.sqrMagnitude < 1e-4f) d = Vector2.up;
                 Vector2 pos;
                 if (on) pos = new Vector2(d.x * size.x, d.y * size.y + 40);
-                else { d.Normalize(); float k = Mathf.Min(0.44f * size.x / Mathf.Max(0.01f, Mathf.Abs(d.x)), 0.42f * size.y / Mathf.Max(0.01f, Mathf.Abs(d.y))); pos = d * k; }
+                else
+                {
+                    d.Normalize(); float k = Mathf.Min(0.44f * size.x / Mathf.Max(0.01f, Mathf.Abs(d.x)), 0.42f * size.y / Mathf.Max(0.01f, Mathf.Abs(d.y))); pos = d * k;
+                    if (!busyBuilt)
+                    {
+                        busyBuilt = true; BusyFor(size, LiveUp(), arrowBusy);
+                        if (bossRoot.gameObject.activeInHierarchy) arrowBusy.Add(BossBarRect);
+                    }
+                    pos = ClearOfHud(pos, size, arrowBusy);
+                }
                 if (n >= arrows.Count) arrows.Add(Img(arrowsRoot, "Arrow", ringPlain, PInk.Orange, Vector2.zero, new Vector2(46, 46), new Vector2(0.5f, 0.5f)));
                 var a = arrows[n++];
                 a.gameObject.SetActive(true);

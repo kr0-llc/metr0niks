@@ -128,7 +128,8 @@ namespace Hardlight.Runtime.Feel
             if (raid != seen) { seen = raid; Clear(); }
             var mech = raid.Mechs[Mathf.Clamp(runner.LocalIdx, 0, raid.Mechs.Count - 1)];   // arrows point from my mech
             // the Netsight map carries its own pod labels: the street pod line and arrows stay off while it is open (QA UX-2)
-            bool shown = !runner.CameraFree && !runner.Hud.TitleShown && raid.State == RaidState.Playing && !runner.Paused && HlHud.StreetVisible(mech);
+            bool shown = !runner.CameraFree && !runner.Hud.TitleShown && raid.State == RaidState.Playing && !runner.Paused && HlHud.StreetVisible(mech)
+                && runner.Hud.gameObject.activeInHierarchy;   // release pass (run 2): `hud off` hides the pod arrows, beacons and PODS box with the HUD
             float dt = Time.unscaledDeltaTime;
             bool reduced = FeelSettings.Reduced;
 

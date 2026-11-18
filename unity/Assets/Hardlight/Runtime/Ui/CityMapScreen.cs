@@ -201,7 +201,7 @@ namespace Hardlight.Runtime.Ui
                 startLock = body.rectTransform; startLock.gameObject.SetActive(false);
             }
             codeButton = HlUi.Button(card, PlayerWords.SaveCodeCaps, new Vector2(0, -468), new Vector2(400, 44), HlUi.Paper, () => { if (game != null) { game.CopyResumeCode(); Msg.text = "Save code copied."; } }, 18, false);
-            LeaveButton = HlUi.Button(card, "LEAVE OP", new Vector2(0, -400), new Vector2(400, 50), HlUi.Dark, () => PressLeave(), 18, false);
+            LeaveButton = HlUi.Button(card, "LEAVE OP", new Vector2(0, -400), new Vector2(440, 50), HlUi.Dark, () => PressLeave(), 18, false);
         }
 
         void PressStartIgnoreResult() { PressStart(); }
@@ -248,17 +248,31 @@ namespace Hardlight.Runtime.Ui
         void ClickNode(int id) { if (Select(id)) Hardlight.Runtime.Feel.UiSfx.Play(Hardlight.Runtime.Feel.Sfx.UiClick); }
 
         /// Whether the card's main button can be pressed now: the selected op is open or taken and no other op is in progress.
-        public bool StartEnabled { get { var p = Progress; return p != null && State(Selected) != NodeState.Locked && !(p.InOp && p.Op != Selected) && (Ops.Startable(Selected) || (p.InOp && p.Op == Selected)); } }
+        public bool StartEnabled { get { var p = Progress; return p != null && State(Selected) != NodeState.Locked && !(p.InOp && p.Op != Selected) && (Ops.Startable(Selected) || (p.InOp && p.Op == Selected)) && !Viewless(Selected); } }
+
+        /// Release gate (playtester run 2, finding 1): the op's rules are built but a step has no views (OpFlow.ViewsBuilt), so it cannot be started or resumed.
+        static bool Viewless(int id) => Ops.Startable(id) && !OpFlow.Playable(id);
 
         public const string ComingSoonLabel = "LOCKED · COMING SOON";
         /// An open op whose raids are not built yet (Ops.Startable): it shows locked, in gunmetal, never as a live pink button.
-        public static bool ComingSoon(OpProgress p, int id) => p != null && StateOf(p, id) != NodeState.Locked && !p.InOp && !Ops.Startable(id);
+        public static bool ComingSoon(OpProgress p, int id)
+        {
+            if (p == null || StateOf(p, id) == NodeState.Locked || (p.InOp && p.Op != id)) return false;   // another op in progress: its own gunmetal "OP N IN PROGRESS"
+            return Viewless(id) || (!p.InOp && !Ops.Startable(id));
+        }
+
+        /// An open (not taken) district that this build cannot play: its node says COMING SOON in grey, never OPEN in cyan (run 2, finding 10).
+        public static bool NodeSoon(OpProgress p, int id) => p != null && StateOf(p, id) == NodeState.Open && (!Ops.Startable(id) || Viewless(id));
+
+        /// The word under a district's name.
+        public static string NodeWord(OpProgress p, int id) => NodeSoon(p, id) ? "COMING SOON" : StateWord(StateOf(p, id));
 
         /// What the card's main button says.
         public static string StartLabel(OpProgress p, int id)
         {
             if (p == null || StateOf(p, id) == NodeState.Locked) return "LOCKED";
             if (p.InOp && p.Op != id) return $"OP {p.Op} IN PROGRESS";
+            if (Viewless(id)) return ComingSoonLabel;   // release gate: no Convoy or Strike without its views, not even a resume
             if (p.InOp) return $"RESUME · STEP {p.Step + 1}";
             if (!Ops.Startable(id)) return ComingSoonLabel;   // kr0 2026-11-18: no stand-ins; the op starts when its kinds are built
             return p.IsDone(id) ? "SWEEP" : "START";
@@ -307,7 +321,7 @@ namespace Hardlight.Runtime.Ui
             BankText.text = game != null && game.Campaign != null ? $"BANK {game.Campaign.Save.Bank}" : "BANK 0";
             Title.text = OpFlow.OpName(Selected).ToUpperInvariant();
             bool current = p != null && p.InOp && p.Op == Selected;
-            Sub.text = $"OP {Selected} · {OpFlow.Name(op.District).ToUpperInvariant()} · ALERT {op.Alert}\n{StateWord(st)}{(current ? $" · IN PROGRESS, STEP {p.Step + 1} OF {op.Route.Length}" : "")}  ·  {Tags[Selected]}";
+            Sub.text = SubLine(p, Selected);
             for (int i = 0; i < chips.Count; i++)
             {
                 bool on = i < op.Route.Length;
@@ -326,15 +340,28 @@ namespace Hardlight.Runtime.Ui
             HlUi.SetText(StartButton, StartLabel(p, Selected));
             StartButton.interactable = StartEnabled;
             bool soon = ComingSoon(p, Selected);
-            StartButton.image.color = soon ? SoonGunmetal : PInk.Pink;
-            startText.fontSize = soon ? 30 : 40; startText.color = soon ? LockGlyph : Color.white;
+            StartButton.image.color = soon || !StartEnabled ? SoonGunmetal : PInk.Pink;   // a disabled button (another op in progress) is gunmetal too, never a live pink
+            startText.fontSize = soon ? 30 : 40; startText.color = soon || !StartEnabled ? LockGlyph : Color.white;
             startLock.gameObject.SetActive(soon);
             LeaveButton.gameObject.SetActive(p != null && p.InOp);
-            if (p != null && p.InOp) HlUi.SetText(LeaveButton, $"LEAVE OP {p.Op} (restarts at step 1)");
+            if (p != null && p.InOp) HlUi.SetText(LeaveButton, LeaveLabel(p.Op));
             HlUi.SetText(TiltButton, Tilted ? "TOP-DOWN (T)" : "TILT (T)");
             { var code = game != null ? game.ResumeCode() : null; codeButton.gameObject.SetActive(code != null); if (code != null) HlUi.SetText(codeButton, "COPY " + PlayerWords.SaveCodeCaps + " · " + HlGame.ShortCode(code)); }
             zoomText.text = $"x{Zoom:0.0}";
         }
+
+        /// The card's two-line sub head (review 2026-11-18: the in-progress coming-soon card wrapped to three): the op, district and alert, then
+        /// its state with the step in progress, or its state and tag.
+        public static string SubLine(OpProgress p, int id)
+        {
+            var op = Ops.Get(id);
+            bool current = p != null && p.InOp && p.Op == id;
+            string second = current ? $"{(NodeSoon(p, id) || Viewless(id) ? "COMING SOON" : "IN PROGRESS")} · STEP {p.Step + 1} OF {op.Route.Length}" : $"{NodeWord(p, id)}  ·  {Tags[id]}";
+            return $"OP {id} · {OpFlow.Name(op.District).ToUpperInvariant()} · ALERT {op.Alert}\n{second}";
+        }
+
+        /// The Leave button: what leaving keeps (Campaign.LeaveOp: banked scrap, unlocks and paid steps stay; the op restarts at step 1).
+        public static string LeaveLabel(int op) => $"LEAVE OP {op} · keeps scrap, unlocks, paid steps";
 
         /// The small print under the card's story: Sweep pay, what is not built yet, or the op to leave first.
         public static string NoteFor(Campaign c, int id)
@@ -346,6 +373,7 @@ namespace Hardlight.Runtime.Ui
             bool current = p != null && p.InOp && p.Op == id;
             var notBuilt = current ? null : OpFlow.NotBuiltLine(id);
             if (notBuilt != null) { parts.Add(char.ToUpperInvariant(notBuilt[0]) + notBuilt.Substring(1) + "."); parts.Add(OpFlow.NextOpsLine); }
+            else if (Viewless(id)) parts.Add(OpFlow.ComingSoonLine(id) + (current ? ".\nLeave it (it restarts at step 1) or wait for the next build." : "."));
             return string.Join("\n", parts);
         }
 
@@ -422,10 +450,10 @@ namespace Hardlight.Runtime.Ui
             // each district's ground, tinted by its state, with its outline; the selected one is outlined white
             for (int id = 1; id <= Ops.Count; id++)
             {
-                var r = Rects[id]; var st = nodes[id].State; var c = ColorOf(st);
+                var r = Rects[id]; var st = nodes[id].State; bool soon = NodeSoon(Progress, id); var c = soon ? LockedGrey : ColorOf(st);
                 AddQuad(q, P(r[0], r[1]), P(r[2], r[1]), P(r[2], r[3]), P(r[0], r[3]), A(c, st == NodeState.Locked ? 0.12f : 0.26f));
                 Outline(q, r, id == Selected ? 6f : 2.5f, id == Selected ? Color.white : A(c, st == NodeState.Locked ? 0.6f : 1f));
-                if (st == NodeState.Open) Outline(pulse.Quads, r, 9f, OpenCyan);
+                if (st == NodeState.Open && !soon) Outline(pulse.Quads, r, 9f, OpenCyan);   // only a playable open op pulses
             }
             // the blocks, far to near
             foreach (var b in Boxes()) DrawBox(q, b);
@@ -444,8 +472,9 @@ namespace Hardlight.Runtime.Ui
                 var poly = new Vector2[4]; for (int i = 0; i < 4; i++) poly[i] = corners[i];   // map-viewport space; the hit area is this polygon, not its box
                 n.Hit.GetComponent<NodeHit>().Poly = poly;
                 n.Label.rectTransform.anchoredPosition = P(c.x, c.y, 0) + new Vector2(0, Tilted ? -52f : -8f);
-                n.Label.text = $"{OpFlow.Name(Ops.Get(id).District).ToUpperInvariant()}\n<size=18>{StateWord(n.State)}</size>";
-                n.Label.color = n.State == NodeState.Done ? KrewPink : n.State == NodeState.Open ? OpenCyan : LockedGrey;
+                bool soon = NodeSoon(Progress, id);
+                n.Label.text = $"{OpFlow.Name(Ops.Get(id).District).ToUpperInvariant()}\n<size=18>{NodeWord(Progress, id)}</size>";
+                n.Label.color = n.State == NodeState.Done ? KrewPink : soon ? LockedGrey : n.State == NodeState.Open ? OpenCyan : LockedGrey;
                 n.Lock.gameObject.SetActive(n.State == NodeState.Locked);
                 n.Lock.anchoredPosition = P(c.x, c.y, 0) + new Vector2(0, Tilted ? 6f : 40f);
             }
@@ -457,7 +486,7 @@ namespace Hardlight.Runtime.Ui
         void DrawBox(List<MapGraphic.Quad> l, Box b)
         {
             var st = b.Op == 0 ? (NodeState?)null : nodes[b.Op].State;
-            Color top = st == null ? DarkBlock : ColorOf(st.Value);
+            Color top = st == null ? DarkBlock : NodeSoon(Progress, b.Op) ? LockedGrey : ColorOf(st.Value);   // a coming-soon district's blocks are grey, like its name
             float alpha = st == NodeState.Locked ? 0.55f : 0.55f + b.H / 220f;
             if (!Tilted)
             {

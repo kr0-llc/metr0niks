@@ -1,0 +1,262 @@
+{
+ "persona": "playtester",
+ "request_id": "2026-11-18-playtester-run2",
+ "date": "2026-11-18",
+ "runs_read": [
+  "art/hardlight/playtest/2026-11-18-recheck/01-garage-first.jpg",
+  "art/hardlight/playtest/2026-11-18-recheck/05-w1-autopilot.jpg",
+  "art/hardlight/playtest/2026-11-18-recheck/08-netsight.jpg",
+  "art/hardlight/playtest/2026-11-18-recheck/14-warden-banner.jpg",
+  "art/hardlight/playtest/2026-11-18-recheck/20-warden-far.jpg",
+  "art/hardlight/playtest/2026-11-18-recheck/21-warden-tell-3.jpg",
+  "art/hardlight/playtest/2026-11-18-recheck/23-death-7.jpg",
+  "art/hardlight/playtest/2026-11-18-recheck/27-convoy-run.jpg",
+  "art/hardlight/playtest/2026-11-18-recheck/29-convoy-abandon-report.jpg",
+  "art/hardlight/playtest/2026-11-18-recheck/32-city-map-op3-locked.jpg",
+  "art/hardlight/playtest/2026-11-18-recheck/35-strike-netsight.jpg",
+  "art/hardlight/playtest/2026-11-18-recheck/40-day-street-chase.jpg"
+ ],
+ "other_inputs_read": [
+  "feedback/synthetic/qa/2026-11-18-playtester.md",
+  "BOARD.md",
+  "unity/Assets/Hardlight/Runtime/Ui/NetsightScreen.cs",
+  "unity/Assets/Hardlight/Runtime/HlHud.cs"
+ ],
+ "verdict": {
+  "fun": 3,
+  "clarity": 3,
+  "overall": "block",
+  "basis": "numbers_and_captures"
+ },
+ "summary": "Re-check: Warden naming, filled barrage rings, garage overlaps, Netsight controls and wording are fixed; the death camera and day look are partly fixed. Op 2 now starts from the city map, but Convoy and Strike have no view (no truck, sites or objective, GET READY for ever): a blocker. Also: op loss shows climb wording, and the Netsight Bandwidth bar is full at 0.",
+ "bugs": [
+  {
+   "id": "QA-1",
+   "severity": "high",
+   "title": "Op 2 Convoy and Strike have no view: no truck, sites or objective line; GET READY for ever",
+   "repro": [
+    "dev: op 2 (or the city map START on op 2)",
+    "wait 30 s: the truck at 81,66 in the sim is not drawn; top line GET READY",
+    "dev: strike 4: no sites or charges drawn, none on Netsight"
+   ],
+   "expected": "The truck, route and stop shapes, an objective line, or op 2 locked until they exist",
+   "actual": "An empty yard and GET READY",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-recheck/28-convoy-truck.jpg",
+     "quote": "Top line GET READY 34 s in; no truck on screen; sim Truck at 81,66 Why=0"
+    }
+   ],
+   "routes_to": "implementer",
+   "oracle": "softlock"
+  },
+  {
+   "id": "QA-2",
+   "severity": "high",
+   "title": "Losing an op raid shows climb wording (back to level 1, level 2 wave 1, NEW CLIMB)",
+   "repro": [
+    "dev: op 2",
+    "HlGame.Abandon()",
+    "report: LOST ... the climb goes back to level 1; map still shows op 2 RESUME STEP 1"
+   ],
+   "expected": "Op wording: op 2 step 1 lost, back to the city map",
+   "actual": "Climb wording and a wave count for a Convoy",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-recheck/29-convoy-abandon-report.jpg",
+     "quote": "LOST: 9 raid scrap · the climb goes back to level 1 / YOU REACHED LEVEL 2 · WAVE 1"
+    }
+   ],
+   "routes_to": "implementer",
+   "oracle": "sequence"
+  },
+  {
+   "id": "QA-3",
+   "severity": "high",
+   "title": "Netsight Bandwidth bar is full at 0 Bandwidth",
+   "repro": [
+    "dev: strike 4; netsight open",
+    "number 0, cards say You need more bandwidth, bar full cyan"
+   ],
+   "expected": "The bar fills with Bandwidth",
+   "actual": "Always full; likely Image.Type.Filled with no sprite (NetsightScreen.cs:144-145)",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-recheck/35-strike-netsight.jpg",
+     "quote": "BANDWIDTH bar full cyan, number 0"
+    }
+   ],
+   "routes_to": "implementer"
+  },
+  {
+   "id": "QA-4",
+   "severity": "medium",
+   "title": "Death frame: own smoke blob covers the lower half, no cause on the report",
+   "repro": [
+    "level 3, bosses juggernaut, wave 5, armor 6, stand at the boss"
+   ],
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-recheck/23-death-7.jpg",
+     "quote": "Dark wreck smoke fills the lower centre at armour 0; chunks fall over the top"
+    }
+   ],
+   "routes_to": "juicer"
+  },
+  {
+   "id": "QA-5",
+   "severity": "medium",
+   "title": "Boss bar jumps to the bottom in far camera and covers the barrage discs at the mech's feet",
+   "repro": [
+    "bosses warden; restart; wave 5; tp to the Uplink; cam far"
+   ],
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-recheck/21-warden-tell-3.jpg",
+     "quote": "WARDEN bar at y 590 over the red barrage discs by the mech"
+    }
+   ],
+   "routes_to": "implementer"
+  },
+  {
+   "id": "QA-6",
+   "severity": "medium",
+   "title": "Unlabelled orange dashed rings render over the HUD stat column",
+   "repro": [
+    "any raid; rings clamp over BANDWIDTH; hud off removes them"
+   ],
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-recheck/41-hud-off-rings.jpg",
+     "quote": "With hud off the rings are gone, so they are HUD elements"
+    }
+   ],
+   "routes_to": "implementer"
+  },
+  {
+   "id": "QA-7",
+   "severity": "low",
+   "title": "Walker body clips into the crew mech in melee",
+   "repro": [
+    "L1 wave 2, autopilot"
+   ],
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-recheck/06-w2.jpg",
+     "quote": "Red walker body inside the crew mech"
+    }
+   ],
+   "routes_to": "juicer"
+  }
+ ],
+ "ux_confusions": [
+  {
+   "id": "UX-1",
+   "where": "HUD pod markers",
+   "what": "REPAIR 87 M lies on OVERCLOCK 65 M; the CONTRACT card hides REPAIR 0.9",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-recheck/37-day-street-b.jpg",
+     "quote": "REPAIR 87 M overlapping OVERCLOCK 65 M"
+    }
+   ]
+  },
+  {
+   "id": "UX-2",
+   "where": "City map",
+   "what": "Night Bazaar node says OPEN while the panel says Not built yet and LOCKED COMING SOON; red markers sit on node names",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-recheck/32-city-map-op3-locked.jpg",
+     "quote": "Node: NIGHT BAZAAR OPEN; button: LOCKED · COMING SOON"
+    }
+   ]
+  },
+  {
+   "id": "UX-3",
+   "where": "HUD Crackdown",
+   "what": "The tiny CRACKDOWN label sits under the scrap gear and number, so it reads as 0 CRACKDOWN",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-recheck/14-warden-banner.jpg",
+     "quote": "gear 0 then CRACKDOWN in small red under it"
+    }
+   ]
+  },
+  {
+   "id": "UX-4",
+   "where": "HUD effect chip",
+   "what": "OVERCLOCK title sits on its fill bar; the sub-line is about 9 px at 720",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-recheck/10-blackout-street.jpg",
+     "quote": "OVERCLOCK 5.6s / 50% FIRE · 25% DMG HEAT x1.5"
+    }
+   ]
+  },
+  {
+   "id": "UX-5",
+   "where": "Garage and briefing",
+   "what": "Contract conditions (HEAT WAVE, SCRAP STORM) never say what they do; Minigun and Shotgun cards have blank thumbnails",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-recheck/01-garage-first.jpg",
+     "quote": "Minigun and Shotgun cards show hatched blanks; Rail rifle has an image"
+    }
+   ]
+  }
+ ],
+ "best_moment": {
+  "what": "The Warden in the far camera: red hull, eyes and teeth, legs, the lock line, filled barrage discs to dodge",
+  "evidence": [
+   {
+    "path": "art/hardlight/playtest/2026-11-18-recheck/20-warden-far.jpg",
+    "quote": "WARDEN bar, red spider boss, lock line to the mech"
+   }
+  ]
+ },
+ "worst_moment": {
+  "what": "Op 2 Convoy: an empty yard, GET READY, the truck invisible; the autopilot walked 176 m away from it",
+  "evidence": [
+   {
+    "path": "art/hardlight/playtest/2026-11-18-recheck/27-convoy-run.jpg",
+    "quote": "GET READY at 34 s, no objective"
+   }
+  ]
+ },
+ "top_fixes": [
+  {
+   "fix": "Gate op 2 back to LOCKED · COMING SOON until the Convoy and Strike views (slice V-c) exist",
+   "why": "A player who finishes First Light starts op 2 and finds no goal",
+   "routes_to": "implementer",
+   "refs": [
+    "QA-1"
+   ]
+  },
+  {
+   "fix": "Op branch in ReportScreen: op name, step, what is kept, back to the city map",
+   "why": "The loss screen states the wrong consequence",
+   "routes_to": "implementer",
+   "refs": [
+    "QA-2"
+   ]
+  },
+  {
+   "fix": "Give the Netsight Bandwidth fill a sprite (or scale its rect) so fillAmount works",
+   "why": "The resource you spend in Netsight is never shown",
+   "routes_to": "implementer",
+   "refs": [
+    "QA-3"
+   ]
+  }
+ ],
+ "not_checked": [
+  "kiter and ace headless sweeps (hands-on only by brief)",
+  "setup elites stacking (finding 4 of the first pass)",
+  "Drop splash LEVEL 1 OF 5 and the receipt wording",
+  "Netsight WASD pan and zoom",
+  "Convoy past the first stop (no view to play it)",
+  "a death under a building collapse (staged death was a Juggernaut hit in the open)",
+  "limb clipping in motion (stills only)"
+ ]
+}

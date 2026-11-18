@@ -74,20 +74,22 @@ namespace Hardlight.Runtime.Ui
             var c = new Chip();
             var bg = HlUi.Img(parent, "Effect" + (slot + 1), HlUi.Panel, HlUi.Paper, new Vector2(r.x, r.yMax), r.size, new Vector2(0, 1));
             c.Root = bg.rectTransform;
-            c.Name = HlUi.Label(c.Root, "", 24, PInk.Pink, new Vector2(10, -4), new Vector2(250, 26), TextAnchor.MiddleLeft, true);
+            // release pass 2026-11-18 (playtester run 2, finding 12: the title sat on its own fill bar): name and seconds on the top row, the
+            // what-it-does line under them, the draining bar along the chip's foot, nothing on top of anything
+            c.Name = HlUi.Label(c.Root, "", 24, PInk.Pink, new Vector2(10, -4), new Vector2(250, NameH), TextAnchor.MiddleLeft, true);
             c.Name.rectTransform.anchorMin = c.Name.rectTransform.anchorMax = new Vector2(0, 1); c.Name.rectTransform.pivot = new Vector2(0, 1);
-            c.Name.rectTransform.anchoredPosition = new Vector2(14, -2);
-            c.Time = HlUi.Label(c.Root, "", 26, PInk.Ink0, Vector2.zero, new Vector2(150, 28), TextAnchor.MiddleRight);
+            c.Name.rectTransform.anchoredPosition = new Vector2(14, -1);
+            c.Time = HlUi.Label(c.Root, "", 24, PInk.Ink0, Vector2.zero, new Vector2(150, NameH), TextAnchor.MiddleRight);
             c.Time.rectTransform.anchorMin = c.Time.rectTransform.anchorMax = new Vector2(1, 1); c.Time.rectTransform.pivot = new Vector2(1, 1);
-            c.Time.rectTransform.anchoredPosition = new Vector2(-14, -3);
-            var track = HlUi.Img(c.Root, "Track", null, new Color(0.08f, 0.07f, 0.12f, 0.28f), new Vector2(14, -27), new Vector2(r.width - 28f, 5), new Vector2(0, 1));
+            c.Time.rectTransform.anchoredPosition = new Vector2(-14, -1);
+            var track = HlUi.Img(c.Root, "Track", null, new Color(0.08f, 0.07f, 0.12f, 0.28f), new Vector2(14, -(EffectChips.Height - BarH - 1f)), new Vector2(r.width - 28f, BarH), new Vector2(0, 1));
             c.Bar = HlUi.Img(track.rectTransform, "Fill", HlUi.Fill, PInk.Pink, Vector2.zero, Vector2.zero, Vector2.zero);
             var f = c.Bar.rectTransform; f.anchorMin = Vector2.zero; f.anchorMax = Vector2.one; f.offsetMin = f.offsetMax = Vector2.zero;
             c.Bar.type = Image.Type.Filled; c.Bar.fillMethod = Image.FillMethod.Horizontal;
-            c.Line = HlUi.Label(c.Root, "", EffectChips.LineSize, HlUi.Dark, Vector2.zero, new Vector2(r.width - 28f, 22), TextAnchor.MiddleLeft);   // release pass: 22 px at 1080, was 17
+            c.Line = HlUi.Label(c.Root, "", EffectChips.LineSize, HlUi.Dark, Vector2.zero, new Vector2(r.width - 28f, LineH), TextAnchor.MiddleLeft);   // release pass: 22 px at 1080, was 17
             c.Line.rectTransform.anchorMin = c.Line.rectTransform.anchorMax = new Vector2(0, 1); c.Line.rectTransform.pivot = new Vector2(0, 1);
-            c.Line.rectTransform.anchoredPosition = new Vector2(14, -31);
-            c.Line.horizontalOverflow = HorizontalWrapMode.Overflow;
+            c.Line.rectTransform.anchoredPosition = new Vector2(14, -1f - NameH);
+            c.Line.horizontalOverflow = HorizontalWrapMode.Overflow; c.Line.verticalOverflow = VerticalWrapMode.Overflow;
             c.Root.gameObject.SetActive(false);
             return c;
         }
@@ -122,7 +124,13 @@ namespace Hardlight.Runtime.Ui
             Shown = n;
         }
 
+        public const float NameH = 24f, LineH = 22f, BarH = 4f;   // rows inside the 52 px chip: 1 + 24 + 22, then the bar at the foot
+
         // read by the tests
+        public RectTransform ChipNameRect(int i) => chips[i].Name.rectTransform;
+        public RectTransform ChipBar(int i) => (RectTransform)chips[i].Bar.rectTransform.parent;
+        public RectTransform ChipLineRect(int i) => chips[i].Line.rectTransform;
+        public int ChipLineSize(int i) => chips[i].Line.fontSize;
         public bool ChipActive(int i) => chips[i].Root.gameObject.activeSelf;
         public string ChipTime(int i) => chips[i].Time.text;
         public string ChipName(int i) => chips[i].Name.text;
