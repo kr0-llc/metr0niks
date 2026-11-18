@@ -370,6 +370,26 @@ namespace Hardlight.Tests
             Assert.AreEqual(HlRoster.DeckCore, b.Weak, 1e-4f); Assert.IsTrue(b.CoreOpen); Assert.AreEqual(HlRoster.DeckCore, ev.V, 1e-4f);
         }
 
+        // Verifier decision 2026-11-18: the 3 s opening guard also covers the ridden-down boss, so D134's 2.5 s open core is a free punish window.
+        [Test]
+        public void AfterTheRide_NoSmashChargeOrGrab_For3sAfterItsLanding()
+        {
+            var r = Deck(); Land(r, out var b);
+            Assert.Greater(RunTo(r, HlEv.DeckLand, 20 * Hz, out _), 0, "it rode the span down");
+            var m = r.Mechs[0];
+            float dz = b.Z > r.District.Grid.D / 2f ? -15f : 15f;   // inside the smash's 8 to 22 m and the charge's tell range
+            var acts = new List<HlEv>();
+            for (int i = 0; i < HlRoster.DeckStreetSmashFirst * Hz - 2; i++)
+            {
+                m.X = b.X; m.Z = b.Z + dz; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, b.Y + 1f); m.Vx = m.Vz = m.Vy = 0; m.Grounded = true;
+                Step(r);
+                foreach (var e in r.Events)
+                    if (e.A == b.Id && (e.Type == HlEv.SmashTell || e.Type == HlEv.WalkerCharge || e.Type == HlEv.BossGrab || (e.Type == HlEv.BossTell && e.B == 1))) acts.Add(e.Type);
+                r.Events.Clear();
+            }
+            CollectionAssert.IsEmpty(acts, "the core-open punish window stays free");
+        }
+
         // A mech on the street under the boss's span (stepped in after the landing, so the span was still picked): the hits it takes at the landing.
         static List<HlEvent> UnderTheSpan(out Raid raid)
         {
