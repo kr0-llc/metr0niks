@@ -89,7 +89,7 @@ namespace Hardlight.Runtime
                 case TipId.Netsight: return "Bandwidth ready. TAB opens Netsight";
                 case TipId.NetsightCast: return castText;
                 case TipId.Overheat: return "Heat 100: locked 3 s. Ease off the trigger";
-                case TipId.Elite: return "Gold trim: an Elite. It may carry a crate";
+                case TipId.Elite: return "The Riot Captain: an Elite. It may carry a crate";
                 case TipId.Crate: return "The Elite dropped a crate: walk into it";
                 case TipId.Boss: return "A boss. Aim for the glowing weak points";
                 case TipId.ZoneCharge: return TipText.ZoneChargeTip;

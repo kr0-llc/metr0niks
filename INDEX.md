@@ -130,7 +130,8 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/specs/ASSET-014-runner.md](art/specs/ASSET-014-runner.md) | Art spec: Runner 360 reference sheet |
 | [art/specs/ASSET-015-support-frame.md](art/specs/ASSET-015-support-frame.md) | Art spec: Crew support frame 360 reference sheet |
 | [art/specs/ASSET-016-longshot.md](art/specs/ASSET-016-longshot.md) | Art spec: Longshot 360 reference sheet |
-| [feedback/human/lab/](feedback/human/lab/README.md) | Hardlight lab: the Showroom (assets and animations) and the combat sandbox; kr0's dated notes, presets (JSON) and screenshots |
+| [feedback/human/lab/](feedback/human/lab/README.md) | Hardlight Lab (arena, spawn, possess, live tuning) and the Showroom; kr0's presets (JSON), Showroom notes and screenshots |
+| [tuning-runs/lab-presets.jsonl](tuning-runs/lab-presets.jsonl) | Sweep rows appended by the Lab's preset Save (persona kr0-hand, source lab); checked by `tests/tuning/lab-presets-check.mjs` |
 | [feedback/human/2026-11-02-megapolis-battlefields.md](feedback/human/2026-11-02-megapolis-battlefields.md) | kr0's marks on the megapolis battlefields, round 1 |
 | [decisions/lore-decisions.md](decisions/lore-decisions.md) | Metr0niks lore decision history |
 | [.claude/agents/implementer.md](.claude/agents/implementer.md) | Core: implementer (builds with tests) |

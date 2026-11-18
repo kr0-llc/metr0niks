@@ -161,9 +161,23 @@ namespace Hardlight.Web
         sealed class DesktopSink : IWebSink
         {
             readonly System.Collections.Generic.Dictionary<int, UnityEngine.Networking.UnityWebRequest> live = new System.Collections.Generic.Dictionary<int, UnityEngine.Networking.UnityWebRequest>();
+            readonly System.Collections.Generic.Dictionary<int, float> doneAt = new System.Collections.Generic.Dictionary<int, float>();
+            readonly System.Collections.Generic.List<int> drop = new System.Collections.Generic.List<int>();
             int next = 1;
+            // A fire-and-forget event is never polled: dispose a finished request 30 s after it finished (a poller has long read it by then).
+            void Sweep()
+            {
+                float now = UnityEngine.Time.realtimeSinceStartup; drop.Clear();
+                foreach (var kv in live)
+                {
+                    if (!kv.Value.isDone) continue;
+                    if (!doneAt.TryGetValue(kv.Key, out float t)) doneAt[kv.Key] = now; else if (now - t > 30f) drop.Add(kv.Key);
+                }
+                foreach (int id in drop) { live[id].Dispose(); live.Remove(id); doneAt.Remove(id); }
+            }
             public int Post(string url, string json, bool keepalive)
             {
+                Sweep();
                 if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return 0;   // a relative route means nothing off the web
                 var r = new UnityEngine.Networking.UnityWebRequest(url, "POST")
                 {
@@ -179,7 +193,7 @@ namespace Hardlight.Web
                 if (!live.TryGetValue(id, out var r)) return 2;
                 if (!r.isDone) return 0;
                 int st = r.result == UnityEngine.Networking.UnityWebRequest.Result.Success ? 1 : 2;
-                r.Dispose(); live.Remove(id); return st;
+                r.Dispose(); live.Remove(id); doneAt.Remove(id); return st;
             }
         }
     }

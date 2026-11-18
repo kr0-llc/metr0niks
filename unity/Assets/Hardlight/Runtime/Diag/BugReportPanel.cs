@@ -20,6 +20,8 @@ namespace Hardlight.Runtime.Diag
         /// True for the frame the screenshot is taken: the Settings screen draws nothing.
         public static bool Capturing { get; private set; }
         public static BugReportPanel Instance { get; private set; }
+        /// A host with no HlGame (the Hardlight Lab) draws this form itself: F2 leaves it open, and the screenshot is kept for its box. LabJson adds the host's context to the post.
+        public static bool OwnForm; public static Func<string> LabJson;
 
         public bool Open { get; private set; }
         public int FormId { get; private set; }   // counts the forms opened: the Settings page fills each one once
@@ -71,7 +73,8 @@ namespace Hardlight.Runtime.Diag
             bool f2 = k != null && k.f2Key.wasPressedThisFrame;
             bool q = typedQuestion; typedQuestion = false;
             bool console = HlGame.DevConsoleOpen != null && HlGame.DevConsoleOpen();
-            if ((f2 && !console) || (q && FeedbackHotkey.Wants('?', FeedbackHotkey.TextFieldFocused(), console, Open)))
+            bool typing = FeedbackHotkey.TextFieldFocused();
+            if ((f2 && !console && !typing) || (q && FeedbackHotkey.Wants('?', typing, console, Open)))
                 if (!Open && !Capturing && !sending && !fromHotkey) StartCoroutine(FromHotkey());
             Poll();
             WatchHotkey();
@@ -94,7 +97,7 @@ namespace Hardlight.Runtime.Diag
             ClearTex();
             if (HlWeb.Enabled && tex != null) tex = Fit(tex);
             try { shot = tex != null ? tex.EncodeToPNG() : null; } catch (Exception) { shot = null; }
-            if (HlWeb.Enabled) shotTex = tex; else if (tex != null) Destroy(tex);
+            if (HlWeb.Enabled || OwnForm) shotTex = tex; else if (tex != null) Destroy(tex);
             description = ""; Status = null; Box = default; Open = true; FormId++;
         }
 
@@ -143,7 +146,7 @@ namespace Hardlight.Runtime.Diag
             fromHotkey = true;
             yield return Grab();
             var run = HlRunner.Instance; var game = run != null ? run.Game : null;
-            if (game == null) { fromHotkey = false; Cancel(); yield break; }
+            if (game == null) { fromHotkey = false; if (!OwnForm) Cancel(); yield break; }
             pausedByUs = false;
             if (game.Phase == Phase.Raid && !game.IsPaused && !game.RaidEnded) { game.SetPaused(true); pausedByUs = true; }   // SetPaused asks the room only for a standing pilot (EX-6)
             HlCursor.Free(); Cursor.visible = true;
@@ -183,7 +186,7 @@ namespace Hardlight.Runtime.Diag
         void SaveWeb()
         {
             if (sending) return;
-            string json = FeedbackPost.Build(Hardlight.Netplay.HlBuild.Id, HlWeb.Uid, description, Box, BugReport.SystemText(), Context(), HlWeb.Base64(shot));
+            string json = FeedbackPost.Build(Hardlight.Netplay.HlBuild.Id, HlWeb.Uid, description, Box, BugReport.SystemText(), Context(), HlWeb.Base64(shot), LabJson?.Invoke());
             sendId = HlWeb.PostFeedback(json);
             if (sendId <= 0) { Status = "Not sent (text kept)"; return; }
             sending = true; Status = "Sending...";
@@ -239,8 +242,13 @@ namespace Hardlight.Runtime.Diag
         public static bool Wants(char ch, bool textFieldFocused, bool consoleOpen, bool formOpen) => ch == '?' && !textFieldFocused && !consoleOpen && !formOpen;
 
         /// A uGUI InputField holds the keyboard focus now.
+        /// A host with its own IMGUI text fields (the Lab) says here when one has the keyboard.
+        public static System.Func<bool> ExtraFocus;
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() { ExtraFocus = null; BugReportPanel.OwnForm = false; BugReportPanel.LabJson = null; Hardlight.Web.HlWeb.Surface = null; }
+
         public static bool TextFieldFocused()
         {
+            if (ExtraFocus != null && ExtraFocus()) return true;
             var es = UnityEngine.EventSystems.EventSystem.current;
             var go = es != null ? es.currentSelectedGameObject : null;
             if (go == null) return false;

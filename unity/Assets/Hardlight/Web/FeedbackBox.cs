@@ -47,7 +47,7 @@ namespace Hardlight.Web
     {
         public struct Context { public bool InRaid; public int Level, RaidSeed, DistrictSeed, Tick; public float MechX, MechZ; }
 
-        public static string Build(string build, string uid, string text, FeedbackBox box, string system, Context c, string shotBase64)
+        public static string Build(string build, string uid, string text, FeedbackBox box, string system, Context c, string shotBase64, string labJson = null)
         {
             var j = new HlJson().Obj();
             j.Prop("build", build ?? "").Prop("uid", uid ?? "").Prop("surface", HlWeb.Surface).Prop("text", text ?? "");
@@ -59,6 +59,7 @@ namespace Hardlight.Web
                 j.Prop("level", c.Level).Prop("raidSeed", c.RaidSeed).Prop("districtSeed", c.DistrictSeed).Prop("tick", c.Tick);
                 j.Key("mech").Obj().Prop("x", c.MechX, 1).Prop("z", c.MechZ, 1).EndObj();
             }
+            if (!string.IsNullOrEmpty(labJson)) j.Key("lab").Raw(labJson);   // the Hardlight Lab's own context (surface "lab"), already JSON
             j.Prop("shot", shotBase64 ?? "");
             return j.EndObj().ToString();
         }

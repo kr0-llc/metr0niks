@@ -184,6 +184,21 @@ namespace Hardlight.LabTests
         }
 
         [Test]
+        public void Release_MidSmash_ReturnsToTheAiWithoutAStuckState()
+        {
+            var r = WithOne(EnemyKind.Boss, out var e, false, 30f);
+            for (int i = 0; i < 600 && e.SmashCd > 0; i++) { r.Possess(e.Id); r.Step(Idle); }
+            r.Possess(e.Id); AimAtMech(r); r.PuppetIn.Alt = true;
+            for (int i = 0; i < 60 && e.State != EState.Smash; i++) r.Step(Idle);
+            Assert.That(e.State, Is.EqualTo(EState.Smash), "it is mid-smash");
+            r.Release();
+            for (int i = 0; i < 300 && e.State == EState.Smash; i++) r.Step(Idle);
+            Assert.That(e.State, Is.Not.EqualTo(EState.Smash), "bossAI runs the smash out and leaves it");
+            float x = e.X, z = e.Z; for (int i = 0; i < 180; i++) r.Step(Idle);
+            Assert.That(Dist(e.X, e.Z, x, z) > 0.5f || e.State != EState.Hunt, Is.True, "back on its own AI, not frozen");
+        }
+
+        [Test]
         public void Release_HandsBackToTheAi()
         {
             var r = WithOne(EnemyKind.Walker, out var e, false, 30f);

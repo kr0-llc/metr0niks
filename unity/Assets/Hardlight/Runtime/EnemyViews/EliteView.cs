@@ -1,0 +1,175 @@
+using Hardlight.Sim;
+using UnityEngine;
+using PInk = Hardlight.InkKit.Ink;
+
+namespace Hardlight.Runtime
+{
+    // The Elite walker's motion (ASSET-075, the Riot Captain): EliteRig posed from the sim's Enemy every frame, on twos like the walker.
+    //   Walk and run: diagonal gait on the four legs (thigh swings, knee folds on the lift), the base bobs and rolls, the torso counter-sways
+    //   and the arms swing against the front legs. Ram (GDD-D138: an Elite rams again after half the cooldown, so the beats come twice):
+    //   Tell, the torso rears back, fists come up and the rear legs dig in; Charge, the torso pitches into the plow with both fists driven
+    //   forward and the legs at full stride; Recover, it slumps forward and rises. Hit: a jolt back on each new flash. Stagger: reels back
+    //   and wobbles. Blackout: sags, arms limp. Death: EliteWreck, a copy of the body that buckles and sinks where it fell.
+    // Read from the sim; changes no rule.
+    public struct ElitePose
+    {
+        public float Drop, BasePitch, BaseRoll, TorsoPitch, TorsoYaw, ArmRaise, ElbowBend, Dig, GaitMul;   // drop as a share of the height; angles in degrees
+
+        public static ElitePose Of(EState state, float tLeft, float stag, float off)
+        {
+            ElitePose p;
+            switch (state)
+            {
+                case EState.Tell:
+                {
+                    float k = Mathf.Clamp01(1f - tLeft / HlTune.WalkerTell); k = k * k * (3f - 2f * k);
+                    p = new ElitePose { Drop = 0.06f * k, BasePitch = -8f * k, TorsoPitch = -22f * k, ArmRaise = -95f * k, ElbowBend = -55f * k, Dig = 28f * k, GaitMul = 0f };
+                    break;
+                }
+                case EState.Charge: p = new ElitePose { Drop = 0.05f, BasePitch = 10f, TorsoPitch = 28f, ArmRaise = -80f, ElbowBend = -5f, Dig = 6f, GaitMul = 1.6f }; break;
+                case EState.Recover:
+                {
+                    float r = Mathf.Clamp01(tLeft / HlTune.WalkerRecover);
+                    p = new ElitePose { Drop = 0.04f * r, BasePitch = 6f * r, TorsoPitch = 18f * r, ArmRaise = -25f * r, ElbowBend = -20f * r, Dig = 10f * r, GaitMul = 0f };
+                    break;
+                }
+                default: p = new ElitePose { GaitMul = 1f }; break;
+            }
+            if (stag > 0f) { p.TorsoPitch -= 20f; p.ArmRaise += 25f; p.GaitMul = 0f; }
+            if (off > 0f) { p = new ElitePose { Drop = 0.05f, BasePitch = 4f, TorsoPitch = 32f, ArmRaise = 12f, ElbowBend = -10f, GaitMul = 0f }; }
+            return p;
+        }
+    }
+
+    public sealed class EliteView
+    {
+        public const float SwingDeg = 26f, KneeDeg = 38f, ArmSwingDeg = 18f, HitKickDeg = 7f;
+        readonly EliteRig rig; readonly float h;
+        float phase, heldPhase, nextTick, kick, lastFlash;
+        ElitePose held;
+        public EliteRig Rig => rig;
+
+        EliteView(EliteRig rig, float h) { this.rig = rig; this.h = h; }
+
+        /// Builds the rig under parent at the Elite's height h (the sim's H); null without the part meshes.
+        public static EliteView Build(Transform parent, float h, System.Func<TripoAsset, Material> material)
+        {
+            var rig = EliteRig.Build(parent, h, material);
+            return rig == null ? null : new EliteView(rig, h);
+        }
+
+        public void Reset() { phase = heldPhase = 0f; nextTick = 0f; kick = 0f; lastFlash = 0f; held = default; rig.ResetPose(); }
+
+        /// One frame: e is the sim's enemy, t a per-enemy clock, now Time.time.
+        public void Animate(Enemy e, float t, float now, float dt)
+        {
+            float speed = new Vector2(e.Vx, e.Vz).magnitude;
+            if (e.State == EState.Charge) speed = HlTune.WalkerChargeSpeed;
+            phase += speed * dt * 0.8f;
+            if (e.Flash > lastFlash + 0.01f) kick = 1f;                    // a new hit: jolt back
+            lastFlash = e.Flash; kick = Mathf.MoveTowards(kick, 0f, dt * 6f);
+            bool tick = now >= nextTick;
+            if (tick) { nextTick = now + EnemyView.Twos; heldPhase = phase; held = ElitePose.Of(e.State, e.T, e.Stag, e.Off); }
+            Apply(held, heldPhase, Mathf.Clamp01(speed / 2f), t, e.Stag > 0f, kick);
+        }
+
+        /// Writes a pose onto the rig (tests call it).
+        public void Apply(in ElitePose p, float ph, float walk, float t, bool stag, float hit)
+        {
+            var P = rig.Pivots; var R = rig.Rest; var RP = rig.RestPos;
+            float g = walk * p.GaitMul;
+            // base: drop, bob on each footfall, pitch and roll
+            float bob = Mathf.Abs(Mathf.Sin(ph * 1.6f)) * h * 0.02f * g;
+            P[EliteRigData.Base].localPosition = RP[EliteRigData.Base] + Vector3.up * (bob - p.Drop * h);
+            P[EliteRigData.Base].localRotation = Quaternion.Euler(p.BasePitch + Mathf.Cos(ph * 3.2f) * 1.5f * g, 0f, Mathf.Sin(ph * 1.6f) * 2.5f * g + p.BaseRoll) * R[EliteRigData.Base];
+            // legs: diagonal pairs; a negative angle about the body's right axis swings the foot forward
+            for (int i = 0; i < 4; i++)
+            {
+                float lp = ph * 1.6f + (i < 2 ? 0f : Mathf.PI);
+                bool rear = EliteRigData.Thighs[i] == EliteRigData.ThighRl || EliteRigData.Thighs[i] == EliteRigData.ThighRr;
+                float sw = -Mathf.Sin(lp) * SwingDeg * g + (rear ? p.Dig : -p.Dig * 0.5f);
+                float knee = Mathf.Max(0f, Mathf.Cos(lp)) * KneeDeg * g + (rear ? p.Dig * 0.6f : 0f);
+                int th = EliteRigData.Thighs[i], sh = EliteRigData.Shins[i];
+                P[th].localRotation = Quaternion.AngleAxis(sw, Vector3.right) * R[th];
+                P[sh].localRotation = Quaternion.AngleAxis(knee, Quaternion.Inverse(R[th]) * Vector3.right) * R[sh];   // the shin folds back about the body's right axis
+            }
+            // torso: lean, counter-sway, a hit jolt and a stagger wobble
+            float wob = stag ? Mathf.Sin(t * 9f) * 6f : 0f;
+            P[EliteRigData.Torso].localRotation = Quaternion.Euler(p.TorsoPitch - hit * HitKickDeg + wob, Mathf.Sin(ph * 1.6f) * 6f * g + p.TorsoYaw, -Mathf.Sin(ph * 1.6f) * 2f * g) * R[EliteRigData.Torso];
+            // arms: swing against the front legs, raised for the ram; elbows bend
+            for (int a = 0; a < 2; a++)
+            {
+                float side = a == 0 ? 1f : -1f;
+                float swing = Mathf.Sin(ph * 1.6f) * ArmSwingDeg * g * side;
+                int ua = EliteRigData.Arms[a], fa = EliteRigData.Forearms[a];
+                P[ua].localRotation = Quaternion.AngleAxis(p.ArmRaise + swing + hit * 10f, Vector3.right) * R[ua];
+                P[fa].localRotation = Quaternion.AngleAxis(p.ElbowBend - Mathf.Max(0f, swing) * 0.6f, Quaternion.Inverse(R[ua]) * Vector3.right) * R[fa];
+            }
+        }
+    }
+
+    // A dead Elite's body: a copy of the rig in its last pose that buckles (front legs fold, torso slumps forward, arms drop), then sinks into
+    // the street and goes. The sim has already removed the enemy; this is a view of its death only.
+    public sealed class EliteWreck : MonoBehaviour
+    {
+        public const float Buckle = 0.7f, Hold = 1.4f, Sink = 0.9f;
+        Transform[] pivots; Quaternion[] from; float age, h; Vector3 base0;
+
+        public static EliteWreck Spawn(EliteRig rig, float h)
+        {
+            if (rig == null || rig.Root == null) return null;
+            var copy = Instantiate(rig.Root.gameObject, rig.Root.position, rig.Root.rotation);
+            copy.name = "elite wreck";
+            var w = copy.AddComponent<EliteWreck>(); w.h = h;
+            w.pivots = new Transform[rig.Pivots.Length]; w.from = new Quaternion[rig.Pivots.Length];
+            for (int i = 0; i < rig.Pivots.Length; i++)
+            {
+                var path = PathOf(rig.Pivots[i], rig.Root);
+                w.pivots[i] = path.Length == 0 ? copy.transform : copy.transform.Find(path);
+                w.from[i] = w.pivots[i] != null ? w.pivots[i].localRotation : Quaternion.identity;
+            }
+            foreach (var tn in copy.GetComponentsInChildren<Transform>(true)) if (tn.name == "carried crate" || tn.name == "tell") tn.gameObject.SetActive(false);   // the crate drops in the sim; the lamp is out
+            if (w.pivots[EliteRigData.Base] != null) w.base0 = w.pivots[EliteRigData.Base].localPosition;
+            foreach (var r in copy.GetComponentsInChildren<Renderer>(true)) r.SetPropertyBlock(null);
+            return w;
+        }
+
+        static string PathOf(Transform t, Transform root)
+        {
+            var s = t.name;
+            for (var p = t.parent; p != null && p != root; p = p.parent) s = p.name + "/" + s;
+            return t == root ? "" : s;
+        }
+
+        void Update()
+        {
+            age += Time.deltaTime;
+            float k = Mathf.Clamp01(age / Buckle); k = k * k * (3f - 2f * k);
+            Bend(EliteRigData.Torso, 40f * k, Vector3.right);
+            Bend(EliteRigData.Base, 14f * k, Vector3.right);
+            foreach (int a in EliteRigData.Arms) Bend(a, 30f * k, Vector3.right);
+            Bend(EliteRigData.ThighFr, -35f * k, Vector3.right); Bend(EliteRigData.ThighFl, -35f * k, Vector3.right);
+            Bend(EliteRigData.ShinFr, 70f * k, Vector3.right); Bend(EliteRigData.ShinFl, 70f * k, Vector3.right);
+            var b = pivots[EliteRigData.Base];
+            if (b != null) b.localPosition = base0 + Vector3.down * h * 0.16f * k;
+            float sink = Mathf.Clamp01((age - Buckle - Hold) / Sink);
+            transform.position += Vector3.down * sink * h * Time.deltaTime * 0.9f;
+            if (age > Buckle + Hold + Sink) Destroy(gameObject);
+        }
+
+        void Bend(int i, float deg, Vector3 axis)
+        {
+            var p = pivots[i]; if (p == null) return;
+            p.localRotation = Quaternion.AngleAxis(deg, axis) * from[i];
+        }
+
+        /// The red chest lamp the walker's tell ball becomes on the Elite (shown in Tell and Charge by EnemyView).
+        public static Transform ChestLamp(EliteRig rig, Material glow)
+        {
+            var t = PInk.Pivot(rig.Torso, "tell", EliteRigData.ChestLamp * rig.Mpu);
+            PInk.Ball(t, Vector3.zero, Vector3.one * rig.Mpu * 0.07f, glow);
+            t.gameObject.SetActive(false);
+            return t;
+        }
+    }
+}

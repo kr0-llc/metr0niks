@@ -6,6 +6,7 @@
         "Hardlight.Sim",
         "Hardlight.Gen",
         "Hardlight.Runtime",
+        "Hardlight.Web",
         "Metr0niks.Core",
         "Hardlight.Ink",
         "Unity.InputSystem",

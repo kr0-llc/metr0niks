@@ -148,7 +148,7 @@ namespace Hardlight.Runtime
             // views of enemies the sim has removed: one pass over the views against the set of live ids (it was one pass over the enemies per view)
             goneIds.Clear();
             foreach (var kv in enemies) { CaptureScansForTests++; if (!liveIds.Contains(kv.Key)) goneIds.Add(kv.Key); }
-            foreach (int id in goneIds) { var v = enemies[id]; enemies.Remove(id); if (v && !pool.Park(v)) Kill(v.gameObject); }
+            foreach (int id in goneIds) { var v = enemies[id]; enemies.Remove(id); if (v && v.Last != null && v.Last.Hp <= 0f && Application.isPlaying) v.SpawnWreck(); if (v && !pool.Park(v)) Kill(v.gameObject); }
         }
 
         static void Kill(GameObject go) { if (Application.isPlaying) Destroy(go); else DestroyImmediate(go); }   // EditMode tests run Capture too
@@ -683,6 +683,7 @@ namespace Hardlight.Runtime
             if (tTell != null) tTell.gameObject.SetActive(false);
             if (crateOnBack != null) crateOnBack.gameObject.SetActive(false);
             if (rosterView is SniperView sv) sv.ResetState();
+            eliteView?.Reset();
         }
 
         bool heldFlash;

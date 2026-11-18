@@ -15,10 +15,12 @@ ok(fs.readFileSync(path.join(data, 'events', fs.readdirSync(path.join(data, 'eve
 r = await post('/api/raid', { build: '../../x', level: 1, samples: [] }); ok(r.status === 200, 'raid');
 const dirs = fs.readdirSync(path.join(data, 'raids')); ok(dirs.length === 1 && !dirs[0].includes('/') && !dirs[0].startsWith('.'), 'build id cannot leave raids/');
 const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(8)]);
-r = await post('/api/feedback', { text: 'x'.repeat(900), surface: 'lab', box: [0.1, 0.1, 0.5, 0.5], shot: png.toString('base64') }); const id = (await r.json()).id;
+const lab = { mode: 'tuning', preset: 'p "1"', rulesHash: 'abc', changed: [{ key: 'GunDmg', value: 7, default: 4, live: true }], spawned: { total: 2, units: { Drone: 2 } }, possessing: null };
+r = await post('/api/feedback', { text: 'x'.repeat(900), surface: 'lab', lab, box: [0.1, 0.1, 0.5, 0.5], shot: png.toString('base64') }); const id = (await r.json()).id;
 const rep = JSON.parse(fs.readFileSync(path.join(data, 'feedback', id, 'report.json'), 'utf8'));
 ok(rep.text.length === 500 && rep.status === 'new' && rep.shot === undefined && fs.existsSync(path.join(data, 'feedback', id, 'shot.png')), 'feedback stored, text cut, png split out');
 ok(rep.surface === 'lab', 'feedback keeps the surface id');
+ok(rep.lab && rep.lab.mode === 'tuning' && rep.lab.preset === 'p "1"' && rep.lab.changed[0].key === 'GunDmg' && rep.lab.spawned.units.Drone === 2 && rep.lab.possessing === null, 'feedback keeps the lab object whole');
 r = await post('/api/feedback', { text: 'a', shot: Buffer.from('not a png at all').toString('base64') }); const id2 = (await r.json()).id;
 ok(!fs.existsSync(path.join(data, 'feedback', id2, 'shot.png')), 'a non-PNG is dropped');
 r = await post('/api/event', 'x'.repeat(5000)).catch(() => ({ status: 413 })); ok(r.status === 413, 'size cap');

@@ -31,10 +31,38 @@ namespace Hardlight.Lab
 
         public void ResetAll() { Rules = Fresh(); Move = HlMoveTune.Default.With(_ => { }); WavesOn = true; God = true; Arena = true; Level = 1; PresetName = ""; }
         public float Get(Knob k) => k.Get(Rules, Move);
-        public void Set(Knob k, float v) => k.Set(Rules, Move, Math.Max(k.Min, Math.Min(k.Max, v)));
+        public void Set(Knob k, float v) { k.Set(Rules, Move, Math.Max(k.Min, Math.Min(k.Max, v))); Rev++; }
+        public int Rev;                  // counts slider writes: the panel pushes the Live ones into the running raid when it moves
         public bool Changed(Knob k) => Math.Abs(k.Get(Rules, Move) - k.Default) > 1e-6f;
 
         public List<Knob> ChangedKnobs() { var l = new List<Knob>(); foreach (var k in LabKnobs.All) if (Changed(k)) l.Add(k); return l; }
+
+        // Live tuning (TDD-D48): write every Live slider into the running raid's own Rules and Move copies (Build made them, never
+        // RulesProfile.Default), set MechSpeed (readonly on Raid, per raid) and re-derive each mech's stats from its loadout (armour keeps its
+        // fraction). Called between ticks. Restart knobs are left: the raid built them in its constructor.
+        public static readonly System.Reflection.FieldInfo MechSpeedField = typeof(Raid).GetField("MechSpeed");
+        public void PushLive(Raid raid)
+        {
+            foreach (var k in LabKnobs.All) if (k.Live) k.Set(raid.Rules, raid.Move, Get(k));
+            MechSpeedField?.SetValue(raid, Move.MechSpeed);
+            foreach (var m in raid.Mechs)
+            {
+                float be = m.BeamE, cd = m.AbilCd; bool lk = m.BeamLock, bm = m.Beaming;      // DevSetLoadout resets the ability state: a slider must not cancel a held beam or refill the shoulder active
+                raid.DevSetLoadout(m, m.Loadout);
+                m.BeamE = be; m.AbilCd = cd; m.BeamLock = lk; m.Beaming = bm;
+            }
+        }
+
+        // A short hex of the Restart sliders, the district and the level: what the running raid was built from. Live sliders are not in it.
+        public string RestartKey()
+        {
+            ulong h = 14695981039346656037UL;
+            foreach (var k in LabKnobs.All)
+                if (!k.Live) foreach (char c in k.Key + "=" + Get(k).ToString("R", CultureInfo.InvariantCulture) + ";") { h ^= c; h *= 1099511628211UL; }
+            return h.ToString("x16") + "|" + (Arena ? "arena" : "undercity") + "|" + Level;
+        }
+
+        public List<Knob> PendingRestart() { var l = new List<Knob>(); foreach (var k in LabKnobs.All) if (!k.Live && Changed(k)) l.Add(k); return l; }
 
         // The district the next Build draws: the Arena (TDD-D46: no waves there) or the Undercity at the level.
         public RaidSpec Spec() => new RaidSpec { Profile = Arena ? ProfileId.Arena : ProfileId.Undercity, Alert = Level };
@@ -73,11 +101,13 @@ namespace Hardlight.Lab
         // ---- files: feedback/human/lab/presets/<name>.json
         public static string SafeName(string n) { foreach (char c in Path.GetInvalidFileNameChars()) n = n.Replace(c, '_'); return n.Trim().Length == 0 ? "preset" : n.Trim(); }
 
-        public void Save(string dir, string name)
+        // sweepFile: tuning-runs/lab-presets.jsonl. A save also appends the preset as one sweep row (LabSweepRow, TDD-D48).
+        public void Save(string dir, string name, string sweepFile = null, string note = "")
         {
             Directory.CreateDirectory(dir);
             PresetName = name;
             File.WriteAllText(Path.Combine(dir, SafeName(name) + ".json"), JsonUtility.ToJson(ToPreset(name), true));
+            if (!string.IsNullOrEmpty(sweepFile)) LabSweepRow.Append(sweepFile, LabSweepRow.Line(this, name, note));
         }
 
         public void LoadFile(string dir, string name) => Load(JsonUtility.FromJson<LabPreset>(File.ReadAllText(Path.Combine(dir, SafeName(name) + ".json"))));
@@ -97,6 +127,7 @@ namespace Hardlight.Lab
         public static string Root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
         public static string LabDir => Path.Combine(Root, "feedback", "human", "lab");
         public static string Presets => Path.Combine(LabDir, "presets");
+        public static string SweepFile => Path.Combine(Root, "tuning-runs", "lab-presets.jsonl");
         public static string Shots => Path.Combine(LabDir, "shots");
     }
 }

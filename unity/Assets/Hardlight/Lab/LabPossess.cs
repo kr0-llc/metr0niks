@@ -40,6 +40,7 @@ namespace Hardlight.Lab
             if (!Active) return;
             var b = raid.PuppetBody();
             if (b == null) { End("The puppet died: back in your mech"); return; }
+            if (raid.State != RaidState.Playing) { End(!raid.Dev.God ? "God is off and your mech went down: puppet released (R restarts)" : "The raid ended: puppet released (R restarts)"); return; }
             runner.Autopilot = true; runner.ScriptedInput = null; runner.CameraFree = true;
             raid.PuppetIn = ReadInput(b);
         }
@@ -107,7 +108,10 @@ namespace Hardlight.Lab
             yaw = e.Head * Mathf.Rad2Deg; pitch = 12f;
             runner.Autopilot = true; runner.ScriptedInput = null; runner.CameraFree = true;
             if (!SidebarOpen) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
-            Status = "Possessing " + KindName(e) + ": P to go back";
+            string note = "";
+            if (Panel != null && !Panel.CombatOn) { Panel.SetCombat(true); note = " (combat was stopped: turned on, F5 stops it)"; }
+            if (!r.Dev.God) note += " · God is off: your mech can die and release you";
+            Status = "Possessing " + KindName(e) + ": P to go back" + note;
             return true;
         }
 

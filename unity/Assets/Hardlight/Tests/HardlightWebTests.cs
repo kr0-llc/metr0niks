@@ -253,6 +253,17 @@ namespace Hardlight.Tests
 
         // ---- the surface id and a configurable base URL (the Hardlight Lab posts from desktop)
 
+        [Test] public void FeedbackPost_LabSurface()
+        {
+            HlWeb.Surface = "lab";
+            string lab = "{\"mode\":\"tuning\",\"preset\":\"say \\\"hi\\\"\",\"changed\":[{\"key\":\"GunDmg\",\"value\":7,\"default\":4,\"live\":true}],\"possessing\":null}";
+            var j = FeedbackPost.Build("b", "u", "t", default, "sys", default, "QUJD", lab);
+            AssertJson(j);
+            StringAssert.Contains("\"surface\":\"lab\"", j); StringAssert.Contains("\"lab\":" + lab, j); StringAssert.Contains("\"shot\":\"QUJD\"", j);
+            var none = FeedbackPost.Build("b", "u", "t", default, "sys", default, ""); AssertJson(none); StringAssert.DoesNotContain("\"lab\":", none);
+            Assert.IsTrue(FeedbackPost.Build("b", "u", "t", default, "sys", default, "", "").IndexOf("\"lab\":") < 0, "an empty lab object is left out");
+        }
+
         [Test] public void Surface_DefaultDesktopSendsNothing_EvenWithABaseUrl()
         {
             HlWeb.PostEvent("session_start"); Assert.AreEqual(0, sink.Posts.Count, "itch build: no surface, no URL");

@@ -33,12 +33,14 @@ namespace Hardlight.Tests
             try
             {
                 var elite = Make(root, true); var plain = Make(root, false);
-                Assert.IsTrue(elite.HasEliteSkin); Assert.IsFalse(plain.HasEliteSkin);
+                Assert.IsFalse(plain.HasEliteSkin); Assert.IsNull(plain.EliteBody);
+                Assert.IsFalse(HasColor(plain, EliteSkin.Plate)); Assert.IsFalse(HasColor(plain, EliteSkin.Core));
+                Assert.IsNull(SkinOf(plain));
+                if (elite.EliteBody != null) return;   // ASSET-075: with its part meshes the Elite is its own body (HardlightEliteRigTests)
+                Assert.IsTrue(elite.HasEliteSkin);
                 Assert.IsTrue(HasColor(elite, EliteSkin.Plate), "dark State-red plates");
                 Assert.IsTrue(HasColor(elite, EliteSkin.Core), "white-gold visor and core");
-                Assert.IsFalse(HasColor(plain, EliteSkin.Plate)); Assert.IsFalse(HasColor(plain, EliteSkin.Core));
                 Assert.IsNotNull(SkinOf(elite), "crest, shoulder slabs and edge lines");
-                Assert.IsNull(SkinOf(plain));
             }
             finally { Object.DestroyImmediate(root.gameObject); }
         }
@@ -52,7 +54,8 @@ namespace Hardlight.Tests
                 var elite = Make(root, true);
                 // in the mask as enemies: EnemyLayer alone (the mask pass drew a part on both layers twice; the thinner line is the same)
                 uint both = HlLook.ActorLayer | HlLook.EnemyLayer;
-                foreach (var r in SkinOf(elite).GetComponentsInChildren<MeshRenderer>(true))
+                foreach (var r in (SkinOf(elite) ?? elite.EliteBody.Rig.Root).GetComponentsInChildren<MeshRenderer>(true))
+                    if (r.transform.parent.name != "tell")
                     Assert.AreEqual(HlLook.EnemyLayer, r.renderingLayerMask & both);
             }
             finally { Object.DestroyImmediate(root.gameObject); }

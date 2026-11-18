@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using Hardlight.Runtime;
+using Hardlight.Runtime.Diag;
 using Hardlight.Sim;
 using Metr0niks.Core;
 using UnityEngine;
@@ -21,13 +22,16 @@ namespace Hardlight.Lab
         public LabMode Mode = LabMode.Arena;
         public LabPossess Possess { get; private set; }
         public bool SidebarOpen, CombatOn = true;
+        public bool Modal;                              // the feedback form is up (LabFeedback): the mouse is free and the mech holds still, like the sidebar
+        public LabFeedback Feedback { get; private set; }
+        bool Ui => SidebarOpen || Modal;
 
         HlRunner runner;
-        bool uiWas, pendingApply, godSet; int devFrames;
+        bool uiWas, pendingApply, godSet, onlyChanged; int devFrames, pushedRev;
         Raid ours;                                      // the Raid this panel built; another one in the runner means the runner restarted on its own (R after an end)
         public string AppliedKey => appliedKey;
         public string LastAction => status;
-        string appliedKey = "", status = "", presetName = "my-preset", possessSeen = "";
+        string appliedKey = "", status = "", presetName = "my-preset", possessSeen = "", filter = "";
         string[] presets = new string[0];
         Vector2 scrollL, scrollR;
         readonly HashSet<string> folded = new HashSet<string>();
@@ -42,13 +46,15 @@ namespace Hardlight.Lab
             Debug.Assert(runner != null, "LabPanel needs an HlRunner in the scene", this);
             Possess = GetComponent<LabPossess>(); if (Possess == null) Possess = gameObject.AddComponent<LabPossess>();
             Possess.Panel = this;
+            Feedback = GetComponent<LabFeedback>(); if (Feedback == null) Feedback = gameObject.AddComponent<LabFeedback>();
+            Feedback.Panel = this;
             RefreshPresets();
             Apply();                                   // the scene opens in the arena: no waves, god on, combat running
             status = "Arena ready · F3 opens the panel";
         }
 
-        // What the running raid was built from: the sliders, the district and the level (waves, god and combat act live).
-        string Key() => Session.RulesHash() + "|" + (Session.Arena ? "arena" : "undercity") + "|" + Session.Level;
+        // What the running raid was built from: the Restart sliders, the district and the level. The Live sliders, waves, god and combat act at once.
+        string Key() => Session.RestartKey();
 
         void OnDestroy() { Time.timeScale = 1f; }
 
@@ -76,15 +82,16 @@ namespace Hardlight.Lab
             }
             if (pendingApply) { pendingApply = false; Apply(); }
             var raid = runner.Raid;
-            if (SidebarOpen != uiWas)
+            if (Session.Rev != pushedRev) { pushedRev = Session.Rev; Session.PushLive(raid); }   // a Live slider moved: the fight keeps going with the new number
+            if (Ui != uiWas)
             {
-                uiWas = SidebarOpen; runner.InputMuted = SidebarOpen;
-                if (!SidebarOpen) runner.ScriptedInput = null;
-                bool free = SidebarOpen || raid.State != RaidState.Playing;               // after an end the runner had freed the cursor: keep it free
+                uiWas = Ui; runner.InputMuted = Ui;
+                if (!Ui) runner.ScriptedInput = null;
+                bool free = Ui || raid.State != RaidState.Playing;               // after an end the runner had freed the cursor: keep it free
                 Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free;
             }
             if (Possess != null && Possess.Status != possessSeen) { possessSeen = Possess.Status; if (possessSeen.Length > 0) status = possessSeen; }
-            if (SidebarOpen && (Possess == null || !Possess.Active)) { var m = raid.Mechs[0]; runner.ScriptedInput = PilotInput.Make(0, 0, m.AimX, m.AimY, m.AimZ, 0); }   // the mech holds still and keeps its aim
+            if (Ui && (Possess == null || !Possess.Active)) { var m = raid.Mechs[0]; runner.ScriptedInput = PilotInput.Make(0, 0, m.AimX, m.AimY, m.AimZ, 0); }   // the mech holds still and keeps its aim
             if (!Session.Arena) raid.WavesOn = Session.WavesOn;
             // God and Freeze on change only, so the dev console's god and freeze toggles stick. DevHost puts the console session's switches on every
             // new raid at its first frame, so for a few frames after a rebuild the Lab's own win.
@@ -100,7 +107,7 @@ namespace Hardlight.Lab
             if (!LabRunnerLink.Rebuild(runner, Session)) { status = "Rebuild failed: the runner has no settable Raid (see the Console)"; ours = runner.Raid; return; }
             runner.Paused = false;
             runner.Raid.Dev.Freeze = !CombatOn; runner.Raid.Dev.God = godSet = Session.God; devFrames = 3;
-            appliedKey = Key(); ours = runner.Raid; Spawner.ResetCount(); uiWas = !SidebarOpen;
+            appliedKey = Key(); pushedRev = Session.Rev; ours = runner.Raid; Spawner.ResetCount(); uiWas = !Ui;
             status = (Session.Arena ? "Arena" : "Undercity level " + Session.Level) + " built · rules " + Session.RulesHash().Substring(0, 8);
         }
 
@@ -121,11 +128,11 @@ namespace Hardlight.Lab
         // ---- IMGUI
         void OnGUI()
         {
-            if (runner == null || runner.Raid == null) return;
+            if (runner == null || runner.Raid == null || BugReportPanel.Capturing) return;   // the feedback screenshot is taken with the Lab's panel hidden
             LabUi.Begin(out float w, out float h);
             DrawTop(w);
             DrawStrip(w, h);
-            if (!SidebarOpen) return;
+            if (!SidebarOpen || Modal) return;
             DrawSidebar(new Rect(8, 8, 340, h - 8 - 36 - 8));
             if (Mode == LabMode.Tuning) DrawSliders(new Rect(w - 428, 8, 420, h - 8 - 36 - 8));
         }
@@ -248,15 +255,21 @@ namespace Hardlight.Lab
             if (!Session.Arena) Session.WavesOn = LabUi.Check(Session.WavesOn, "Waves");
             bool pending = Key() != appliedKey;
             GUI.contentColor = pending ? Orange : Color.white;
-            if (GUILayout.Button(pending ? "Restart (applies your changes)" : "Restart", GUILayout.Height(34))) pendingApply = true;
+            var wait = Session.PendingRestart();
+            if (GUILayout.Button(pending ? "Restart (applies " + (wait.Count > 0 ? wait.Count + " restart slider" + (wait.Count > 1 ? "s" : "") : "the district") + ")" : "Restart", GUILayout.Height(34))) pendingApply = true;
             GUI.contentColor = Color.white;
             if (GUILayout.Button("Reset all")) { Session.ResetAll(); pendingApply = true; }
-            GUILayout.Label($"{Session.ChangedKnobs().Count} sliders changed · rules {Session.RulesHash().Substring(0, 8)}" + (pending ? " · not built yet" : ""), LabUi.Small);
+            GUILayout.Label($"{Session.ChangedKnobs().Count} sliders changed · rules {Session.RulesHash().Substring(0, 8)}" + (pending ? " · restart sliders not built yet" : " · everything built"), LabUi.Small);
 
             GUILayout.Label("PRESETS", LabUi.Heading);
+            GUILayout.Label("Saving writes the preset and a row in tuning-runs/lab-presets.jsonl: the preset name and the note are committed to the repo.", LabUi.Small);
             GUILayout.BeginHorizontal();
             presetName = GUILayout.TextField(presetName);
-            if (GUILayout.Button("Save", GUILayout.Width(60))) { Session.Save(LabPaths.Presets, presetName); RefreshPresets(); status = "Saved preset " + presetName; }
+            if (GUILayout.Button("Save", GUILayout.Width(60)))
+            {
+                try { Session.Save(LabPaths.Presets, presetName, LabPaths.SweepFile); RefreshPresets(); status = "Saved preset " + presetName + " and added it to the sweep (tuning-runs/lab-presets.jsonl)"; }
+                catch (System.Exception e) { status = "Not saved: " + e.Message; }
+            }
             GUILayout.EndHorizontal();
             foreach (var n in presets)
                 if (GUILayout.Button("Load " + n)) { Session.LoadFile(LabPaths.Presets, n); presetName = n; pendingApply = true; status = "Loaded preset " + n; }
@@ -265,16 +278,25 @@ namespace Hardlight.Lab
         void DrawSliders(Rect r)
         {
             GUILayout.BeginArea(r, GUI.skin.box);
-            GUILayout.Label("Sliders take effect on Restart (left panel). Orange: changed. r: back to default.", LabUi.Small);
+            GUILayout.Label("LIVE sliders act at once in the running raid (wave and level numbers on what spawns next). A restart slider would wait for Restart (left panel); the district and level do. Orange: changed. r: back to default.", LabUi.Small);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Find", GUILayout.Width(40)); filter = GUILayout.TextField(filter);
+            if (GUILayout.Button("x", GUILayout.Width(26))) filter = "";
+            onlyChanged = LabUi.Check(onlyChanged, "changed");
+            GUILayout.EndHorizontal();
+            bool searching = filter.Length > 0 || onlyChanged;
             scrollR = GUILayout.BeginScrollView(scrollR);
             foreach (var g in LabKnobs.Groups)
             {
-                if (!Fold(g)) continue;
-                foreach (var k in LabKnobs.All) if (k.Group == g) DrawKnob(k);
+                if (!searching && !Fold(g)) continue;
+                foreach (var k in LabKnobs.All) if (k.Group == g && Shown(k)) DrawKnob(k);
             }
             GUILayout.EndScrollView();
             GUILayout.EndArea();
         }
+
+        bool Shown(Knob k) =>
+            (filter.Length == 0 || k.Key.IndexOf(filter, System.StringComparison.OrdinalIgnoreCase) >= 0) && (!onlyChanged || Session.Changed(k));
 
         bool Fold(string name)
         {
@@ -289,10 +311,13 @@ namespace Hardlight.Lab
             float v = Session.Get(k);
             GUI.contentColor = changed ? Orange : Color.white;
             GUILayout.BeginHorizontal();
-            if (k.IsFlag) Session.Set(k, LabUi.Check(v >= 0.5f, k.Key) ? 1f : 0f);
+            GUI.contentColor = !k.Live ? Red : k.NewSpawns ? Orange : Green;
+            GUILayout.Label(k.Tag, LabUi.Small, GUILayout.Width(54));
+            GUI.contentColor = changed ? Orange : Color.white;
+            if (k.IsFlag) { bool on = LabUi.Check(v >= 0.5f, k.Key); if (on != (v >= 0.5f)) Session.Set(k, on ? 1f : 0f); }
             else
             {
-                GUILayout.Label(k.Key, GUILayout.Width(150));
+                GUILayout.Label(k.Key, GUILayout.Width(140));
                 float nv = GUILayout.HorizontalSlider(v, k.Min, k.Max);
                 if (k.IsInt) nv = Mathf.Round(nv);
                 if (!Mathf.Approximately(nv, v)) Session.Set(k, nv);
