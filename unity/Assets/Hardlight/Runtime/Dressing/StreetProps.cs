@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 
 namespace Hardlight.Runtime.Dressing
 {
-    public enum StreetPropKind : byte { Bollard, StencilPlate, Vending, Kiosk, NewsBox, Barrel, Mast }
+    public enum StreetPropKind : byte { Bollard, StencilPlate, Vending, Kiosk, NewsBox, Barrel, Mast, Wreck }
     /// Where a prop's mesh comes from: procedural ink boxes now; a Tripo GLB through HlMeshRefs (Art/Meshes, Ref = its name) or a free pack
     /// prefab (BoardRefs.propPrefabs, Ref = the kind) later. Changing a row's source never moves a prop: placement reads only the row's size.
     public enum PropSource : byte { Procedural, TripoGlb, PackPrefab }
@@ -21,26 +21,45 @@ namespace Hardlight.Runtime.Dressing
         {
             new PropRow { Kind = StreetPropKind.Bollard, Source = PropSource.Procedural, Ref = "", Size = new Vector3(0.4f, 1.1f, 0.4f), Cap = 40, Where = "rows of 3 to 5 at avenue kerbs and plaza edges; trampled like crates" },
             new PropRow { Kind = StreetPropKind.StencilPlate, Source = PropSource.Procedural, Ref = "", Size = new Vector3(0.9f, 0.32f, 0.03f), Cap = HlWeather.MaxBarricades, Where = "on HlWeather's grey concrete barricades" },
-            new PropRow { Kind = StreetPropKind.Vending, Source = PropSource.TripoGlb, Ref = "street-vending", Size = new Vector3(1.5f, 2.5f, 1.2f), Cap = 8, Where = "undercity and plaza; gunmetal, a Commerce picture panel" },
-            new PropRow { Kind = StreetPropKind.Kiosk, Source = PropSource.TripoGlb, Ref = "street-kiosk", Size = new Vector3(3.9f, 4.0f, 4.8f), Cap = 6, Where = "undercity and plaza" },
+            new PropRow { Kind = StreetPropKind.Vending, Source = PropSource.TripoGlb, Ref = "street-vending", Size = new Vector3(1.7f, 2.5f, 1.4f), Cap = 8, Where = "undercity and plaza; gunmetal, a Commerce picture panel" },
+            new PropRow { Kind = StreetPropKind.Kiosk, Source = PropSource.TripoGlb, Ref = "street-kiosk", Size = new Vector3(3.4f, 4.0f, 3.7f), Cap = 6, Where = "undercity and plaza" },
             new PropRow { Kind = StreetPropKind.NewsBox, Source = PropSource.Procedural, Ref = "", Size = new Vector3(0.6f, 1.1f, 0.5f), Cap = 10, Where = "civic band; State red and gunmetal" },
-            new PropRow { Kind = StreetPropKind.Mast, Source = PropSource.TripoGlb, Ref = "street-mast", Size = new Vector3(1.1f, 14f, 5.7f), Cap = 6, Where = "avenue kerbs and plaza edges; a 14 m sodium mast whose arm reaches over the street above the 11 m headroom (the lamp head is dark by day; BoardLook-style schedule later)" },
+            new PropRow { Kind = StreetPropKind.Mast, Source = PropSource.TripoGlb, Ref = "street-mast", Size = new Vector3(2.8f, 14f, 5.9f), Cap = 6, Where = "avenue kerbs and plaza edges; a 14 m sodium mast whose arm reaches over the street above the 11 m headroom (the lamp head is dark by day; BoardLook-style schedule later)" },
             new PropRow { Kind = StreetPropKind.Barrel, Source = PropSource.Procedural, Ref = "", Size = new Vector3(0.7f, 1.0f, 0.7f), Cap = 6, Where = "undercity; an emissive flicker, no light" },
+            // The size is the hulk laid along the wall (x along, z out): 10 m long, 5 m deep, the taller hulk's 4.4 m. Ref is the first variant; Wrecks lists both.
+            new PropRow { Kind = StreetPropKind.Wreck, Source = PropSource.TripoGlb, Ref = "street-patrol-car-derelict", Size = new Vector3(10f, 4.4f, 5f), Cap = 3, Where = "undercity and under the avenue deck, against a back wall off the walk lane, never on the podium or in the uplink's clear disc; a rusted hulk, background only (not a breakable, not trampled)" },
         };
+
+        /// The derelict hulks (art/hardlight/meshes/street-kit/derelict, kr0 keep 2026-11-18): rusted r2 vehicles, natural size in their own axes
+        /// (x across, y up, z along; front +Z, base-centre pivot). A wreck takes one by its placement hash (StreetProp.Variant).
+        public static readonly (string Ref, Vector3 Nat)[] Wrecks =
+        {
+            ("street-patrol-car-derelict", new Vector3(4.9f, 3.5f, 10f)),
+            ("street-ambulance-derelict", new Vector3(4.1f, 4.4f, 10f)),
+        };
+
+        /// The GLB a prop draws: the row's, or for a wreck its variant's.
+        public static string RefOf(in StreetProp p) => p.Kind == StreetPropKind.Wreck ? Wrecks[p.Variant % Wrecks.Length].Ref : Row(p.Kind).Ref;
 
         public static PropRow Row(StreetPropKind k) { foreach (var r in Rows) if (r.Kind == k) return r; return default; }
     }
 
-    public struct StreetProp { public StreetPropKind Kind; public Vector3 Pos; public float Yaw; public int Dir, Chunk; public uint Hash; public Band Band; public int Cx, Cy, Cz; }   // Cx, Cy, Cz: the wall cell it stands against (wall-foot props)
+    public struct StreetProp { public StreetPropKind Kind; public Vector3 Pos; public float Yaw; public int Dir, Chunk; public uint Hash; public Band Band; public int Cx, Cy, Cz; public byte Variant; }   // Cx, Cy, Cz: the wall cell it stands against (wall-foot props); Variant: which hulk a wreck is
 
     // Placement (pure; the same district and seed always give the same props; HlDressing.Hash under its own salt). Every wall-foot prop
     // stands where the street across is open for LaneWidth + 2 metres (the walk lane stays clear), off shutters and crates, apart from
     // the insertion and the extraction zone, one per 10 m cell, capped per kind. Vending machines (a megacorp panel) keep 12 m from
-    // State newspaper boxes (narrative-consistency NC-9).
+    // State newspaper boxes (narrative-consistency NC-9). Wrecks go down in a second pass over the same wall feet once the rest stand, so
+    // they never move another prop: undercity and avenue only, below the podium, outside the uplink's clear disc, apart from each other
+    // and from every prop already placed.
     public static class StreetProps
     {
         public const int Salt = 0x5A12E7;
         public const float VendingNewsGap = 12f;
+        /// The uplink's clear disc is ExtractR + ClearDiscPad (design/city-planning.md section 11: R + 8 = 63 m); a wreck keeps its whole hull outside it.
+        public const float ClearDiscPad = 8f;
+        /// Centre to centre: between two wrecks, and from a wreck to any other prop.
+        public const float WreckGap = 40f, WreckPropGap = 8f;
         static readonly int[] DX = { 1, -1, 0, 0 }, DZ = { 0, 0, 1, -1 };
 
         public static List<StreetProp> Place(District d, int seed, IReadOnlyList<HlDressing.Item> items)
@@ -91,34 +110,12 @@ namespace Hardlight.Runtime.Dressing
                 var row = StreetPropKit.Row(kind);
                 int rowN = kind == StreetPropKind.Bollard ? 3 + (int)((h >> 4) % 3) : 1;
                 if (count[(int)kind] + rowN > row.Cap) continue;
-                long cell = ((long)(x / 10) << 32) ^ ((long)(z / 10) << 8) ^ y;
+                long cell = Cell(x, y, z);
                 if (cells.Contains(cell)) continue;
-                if (HlDressing.FreeRun(g, x, y, z, dir) < HlDressing.LaneWidth + 2 + row.Size.z) continue;
-                var n = new Vector3(DX[dir], 0, DZ[dir]); var t = Billboards.Tangent(dir);
-                var face = new Vector3(x + 0.5f, y, z + 0.5f) + n * 0.5f;
                 float outM = kind == StreetPropKind.Bollard ? 1.6f : row.Size.z * 0.5f + 0.1f;
-                var at = face + n * outM;
-                if ((at - ins).sqrMagnitude < 12f * 12f) continue;
-                var e = at - ext; e.y = 0; if (e.magnitude < extR) continue;
                 float span = kind == StreetPropKind.Bollard ? (rowN - 1) * 1.6f + 1f : row.Size.x + 1f;
-                bool blocked = false;
-                foreach (var it in blockers)
-                {
-                    if (it.Dir != dir || Mathf.Abs(Billboards.Plane(dir, it.Pos) - Billboards.Plane(dir, face)) > 3f || Mathf.Abs(it.Pos.y - (y + 1f)) > 4f) continue;
-                    float half = it.Size.x * 0.5f + span * 0.5f + 1.5f;
-                    if (Mathf.Abs(Billboards.Along(dir, it.Pos) - Billboards.Along(dir, face)) < half) { blocked = true; break; }
-                }
-                if (blocked) continue;
-                // the wall stands behind the whole prop and the floor is flat under it
-                bool fits = true;
-                for (float s = -span * 0.5f; s <= span * 0.5f + 0.01f && fits; s += 0.5f)
-                {
-                    var p = face + t * s;
-                    int px = Mathf.FloorToInt(p.x - n.x * 0.6f), pz = Mathf.FloorToInt(p.z - n.z * 0.6f);
-                    var q = at + t * s; int qx = Mathf.FloorToInt(q.x), qz = Mathf.FloorToInt(q.z);
-                    if (g.Get(px, y + 1, pz) == 0 || g.Get(qx, y - 1, qz) == 0 || g.Get(qx, y, qz) != 0 || g.Get(qx, y + 2, qz) != 0) fits = false;
-                }
-                if (!fits) continue;
+                if (!Spot(g, blockers, ins, ext, extR, x, y, z, dir, row.Size.z, outM, span, out var at)) continue;
+                var n = new Vector3(DX[dir], 0, DZ[dir]); var t = Billboards.Tangent(dir);
                 if (kind == StreetPropKind.Vending && Near(news, at, VendingNewsGap)) continue;
                 if (kind == StreetPropKind.NewsBox && Near(vend, at, VendingNewsGap)) continue;
                 float yaw = Quaternion.LookRotation(n, Vector3.up).eulerAngles.y;
@@ -132,7 +129,74 @@ namespace Hardlight.Runtime.Dressing
                 if (kind == StreetPropKind.Vending) vend.Add(at);
                 count[(int)kind] += rowN; cells.Add(cell);
             }
+            PlaceWrecks(d, cands, blockers, ins, ext, cells, list);
             return list;
+        }
+
+        // The second pass: the same candidates in the same hash order, so the wrecks are as deterministic as the rest and leave them where they stood.
+        static void PlaceWrecks(District d, List<(uint h, int x, int y, int z, int dir)> cands, List<HlDressing.Item> blockers,
+            Vector3 ins, Vector3 ext, HashSet<long> cells, List<StreetProp> list)
+        {
+            var g = d.Grid; var lv = d.Level; var row = StreetPropKit.Row(StreetPropKind.Wreck);
+            float clear = lv.ExtractR + ClearDiscPad + row.Size.x * 0.5f;   // the whole hull outside the clear disc
+            int others = list.Count, placed = 0;
+            foreach (var (h, x, y, z, dir) in cands)
+            {
+                if (placed >= row.Cap) break;
+                if (y >= RaidGen.PodY) continue;
+                var band = BuildingKinds.BandOf(lv, x);
+                if (band != Band.Undercity && band != Band.Avenue) continue;
+                long cell = Cell(x, y, z);
+                if (cells.Contains(cell)) continue;
+                if (!Spot(g, blockers, ins, ext, clear, x, y, z, dir, row.Size.z, row.Size.z * 0.5f + 0.1f, row.Size.x + 1f, out var at)) continue;
+                bool near = false;
+                for (int i = 0; i < list.Count && !near; i++)
+                {
+                    var q = list[i].Pos - at; q.y = 0;
+                    float gap = i < others ? WreckPropGap : WreckGap;
+                    if (q.sqrMagnitude < gap * gap) near = true;
+                }
+                if (near) continue;
+                var n = new Vector3(DX[dir], 0, DZ[dir]);
+                list.Add(new StreetProp
+                {
+                    Kind = StreetPropKind.Wreck, Pos = new Vector3(at.x, y, at.z), Yaw = Quaternion.LookRotation(n, Vector3.up).eulerAngles.y, Dir = dir,
+                    Chunk = FloorChunk(d, Mathf.FloorToInt(at.x), y - 1, Mathf.FloorToInt(at.z)), Hash = h, Band = band, Cx = x, Cy = y, Cz = z,
+                    Variant = (byte)((h >> 16) % (uint)StreetPropKit.Wrecks.Length),
+                });
+                cells.Add(cell); placed++;
+            }
+        }
+
+        static long Cell(int x, int y, int z) => ((long)(x / 10) << 32) ^ ((long)(z / 10) << 8) ^ y;
+
+        // A wall foot a prop of this depth and span can stand at: the street across open for the walk lane plus the prop, away from the
+        // insertion and outside the given radius of the extraction point, off shutters and crates, the wall behind the whole prop and the
+        // floor flat under it. at: the prop's base centre.
+        static bool Spot(VoxelGrid g, List<HlDressing.Item> blockers, Vector3 ins, Vector3 ext, float extR, int x, int y, int z, int dir,
+            float depth, float outM, float span, out Vector3 at)
+        {
+            at = default;
+            if (HlDressing.FreeRun(g, x, y, z, dir) < HlDressing.LaneWidth + 2 + depth) return false;
+            var n = new Vector3(DX[dir], 0, DZ[dir]); var t = Billboards.Tangent(dir);
+            var face = new Vector3(x + 0.5f, y, z + 0.5f) + n * 0.5f;
+            at = face + n * outM;
+            if ((at - ins).sqrMagnitude < 12f * 12f) return false;
+            var e = at - ext; e.y = 0; if (e.magnitude < extR) return false;
+            foreach (var it in blockers)
+            {
+                if (it.Dir != dir || Mathf.Abs(Billboards.Plane(dir, it.Pos) - Billboards.Plane(dir, face)) > 3f || Mathf.Abs(it.Pos.y - (y + 1f)) > 4f) continue;
+                float half = it.Size.x * 0.5f + span * 0.5f + 1.5f;
+                if (Mathf.Abs(Billboards.Along(dir, it.Pos) - Billboards.Along(dir, face)) < half) return false;
+            }
+            for (float s = -span * 0.5f; s <= span * 0.5f + 0.01f; s += 0.5f)
+            {
+                var p = face + t * s;
+                int px = Mathf.FloorToInt(p.x - n.x * 0.6f), pz = Mathf.FloorToInt(p.z - n.z * 0.6f);
+                var q = at + t * s; int qx = Mathf.FloorToInt(q.x), qz = Mathf.FloorToInt(q.z);
+                if (g.Get(px, y + 1, pz) == 0 || g.Get(qx, y - 1, qz) == 0 || g.Get(qx, y, qz) != 0 || g.Get(qx, y + 2, qz) != 0) return false;
+            }
+            return true;
         }
 
         static bool Near(List<Vector3> l, Vector3 p, float r) { foreach (var q in l) { var d = q - p; d.y = 0; if (d.sqrMagnitude < r * r) return true; } return false; }
@@ -147,8 +211,12 @@ namespace Hardlight.Runtime.Dressing
         public readonly List<StreetProp> StreetPropList = new List<StreetProp>();
         readonly List<(Transform t, Item it)> streetProps = new List<(Transform, Item)>();
         Material fireMat;
-        readonly Material[] glbMats = new Material[8];
-        readonly TripoAsset[] glbAssets = new TripoAsset[8];
+        /// GLB cache slots: one per StreetPropKind, and the wreck's further variants after it (Wreck + Variant).
+        public const int GlbSlots = 10;
+        /// Tests only: false makes every street-kit GLB miss, so each prop draws its procedural box (the fallback).
+        public static bool StreetGlbOn = true;
+        readonly Material[] glbMats = new Material[GlbSlots];
+        readonly TripoAsset[] glbAssets = new TripoAsset[GlbSlots];
         public int StreetPropObjects => streetProps.Count;
 
         void BuildStreetProps(District d, int seed)
@@ -181,13 +249,14 @@ namespace Hardlight.Runtime.Dressing
                     props.Add((inst, p.Chunk, 0));
                     continue;
                 }
-                if (row.Source == PropSource.TripoGlb && TryGlb(p.Kind, row, out var ga, out var gm))
+                if (row.Source == PropSource.TripoGlb && TryGlb(p, out var ga, out var gm))
                 {
-                    var g = new GameObject(p.Kind.ToString().ToLowerInvariant());
-                    g.transform.SetParent(root, false); g.transform.SetPositionAndRotation(p.Pos, rot);
+                    bool wreck = p.Kind == StreetPropKind.Wreck;
+                    var g = new GameObject(wreck ? StreetPropKit.RefOf(p) : p.Kind.ToString().ToLowerInvariant());
+                    g.transform.SetParent(root, false); g.transform.SetPositionAndRotation(p.Pos, wreck ? rot * Quaternion.Euler(0, 90f, 0) : rot);   // a hulk's long axis (its +Z) along the wall
                     g.AddComponent<MeshFilter>().sharedMesh = ga.Mesh;
                     var gr = g.AddComponent<MeshRenderer>(); gr.sharedMaterial = gm; gr.renderingLayerMask |= Feel.HlLook.SpillLayer;
-                    if (p.Kind != StreetPropKind.Mast) streetProps.Add((g.transform, new Item { Kind = Kind.Crate, Pos = p.Pos + Vector3.up * (row.Size.y * 0.5f), Size = new Vector3(row.Size.x, row.Size.y, row.Size.z), Chunk = p.Chunk }));   // a mast is steel 14 m high: the mech does not trample it
+                    if (p.Kind != StreetPropKind.Mast && !wreck) streetProps.Add((g.transform, new Item { Kind = Kind.Crate, Pos = p.Pos + Vector3.up * (row.Size.y * 0.5f), Size = new Vector3(row.Size.x, row.Size.y, row.Size.z), Chunk = p.Chunk }));   // a mast is steel 14 m high, a wreck a background hulk: the mech tramples neither
                     props.Add((g, p.Chunk, 0));
                     continue;
                 }
@@ -216,6 +285,12 @@ namespace Hardlight.Runtime.Dressing
                         body.Box(Vector3.up * 0.98f, id, new Vector3(s.x + 0.04f, 0.16f, s.z + 0.04f), Gunmetal);
                         body.Box(new Vector3(0, 0.6f, s.z * 0.5f + 0.02f), id, new Vector3(s.x * 0.7f, 0.3f, 0.03f), BuildingKinds.StateCream);   // the window
                         break;
+                    case StreetPropKind.Wreck:
+                        // the fallback hulk: a rust-brown hull on dark wheel blocks with a lower cab at one end, laid along the wall (x)
+                        body.Box(new Vector3(0, 0.35f, 0), id, new Vector3(s.x - 1f, 0.7f, s.z - 0.6f), FrameDark);
+                        body.Box(new Vector3(0, 1.6f, 0), id, new Vector3(s.x, 1.8f, s.z - 0.4f), BoardPalette.Hex("6b4a36"));
+                        body.Box(new Vector3(-s.x * 0.2f, 3.1f, 0), id, new Vector3(s.x * 0.5f, 1.2f, s.z - 0.8f), BoardPalette.Hex("57412f"));
+                        break;
                     case StreetPropKind.Barrel:
                         body.Box(Vector3.up * (s.y * 0.5f), id, s, BoardPalette.Hex("5a463e"));
                         body.Box(Vector3.up * (s.y * 0.3f), id, new Vector3(s.x + 0.04f, 0.08f, s.z + 0.04f), FrameDark);
@@ -240,22 +315,27 @@ namespace Hardlight.Runtime.Dressing
                 var mr = go.AddComponent<MeshRenderer>();
                 mr.sharedMaterials = second != null ? new[] { litMat, second } : new[] { litMat };
                 mr.renderingLayerMask |= Feel.HlLook.SpillLayer;
-                streetProps.Add((go.transform, new Item { Kind = Kind.Crate, Pos = p.Pos + Vector3.up * (s.y * 0.5f), Size = s, Chunk = p.Chunk }));
+                if (p.Kind != StreetPropKind.Wreck) streetProps.Add((go.transform, new Item { Kind = Kind.Crate, Pos = p.Pos + Vector3.up * (s.y * 0.5f), Size = s, Chunk = p.Chunk }));
                 props.Add((go, p.Chunk, 0));
             }
             if (plates.V.Count > 0) Emit(root.gameObject, "stencil plates", plates, litMat, false);
         }
 
         // The row's GLB through HlMeshRefs (Art/Meshes, the street kit of ASSET-050), one shared mesh and one instanced ink material per kind;
-        // false (the procedural box draws instead) when the mesh is not in the refs. The vending machine keeps the megacorp magenta: its material
-        // takes BoardRefs.CommerceTint, as the Commerce boards do (hue test in HardlightStreetPropsTests).
-        bool TryGlb(StreetPropKind k, in PropRow row, out TripoAsset a, out Material m)
+        // false (the procedural box draws instead) when the mesh is not in the refs. The m3 meshes bake their megacorp violet 40+ degrees
+        // off crew pink; the vending machine's material also takes BoardRefs.CommerceTint (red pulled back), as the Commerce boards do (hue
+        // test in HardlightStreetPropsTests). Everything else is untinted. A wreck caches each hulk in its own slot (Wreck + Variant).
+        bool TryGlb(in StreetProp p, out TripoAsset a, out Material m)
         {
-            int i = (int)k; a = glbAssets[i]; m = glbMats[i];
+            var k = p.Kind; string name = StreetPropKit.RefOf(p);
+            int i = (int)k + (k == StreetPropKind.Wreck ? p.Variant % StreetPropKit.Wrecks.Length : 0);
+            a = null; m = null;
+            if (!StreetGlbOn) return false;
+            a = glbAssets[i]; m = glbMats[i];
             if (a != null && m != null && a.Mesh != null) return true;
             a = null; m = null;
-            if (!HlMeshRefs.TryGet(row.Ref, out var mesh, out var tex) || mesh == null) return false;
-            a = glbAssets[i] = new TripoAsset { Name = row.Ref, Mesh = mesh, Tex = tex, HadTexture = tex != null };
+            if (!HlMeshRefs.TryGet(name, out var mesh, out var tex) || mesh == null) return false;
+            a = glbAssets[i] = new TripoAsset { Name = name, Mesh = mesh, Tex = tex, HadTexture = tex != null };
             m = glbMats[i] = TripoKit.MakeMaterial(a, Hardlight.InkKit.Ink.Orange);
             var tint = k == StreetPropKind.Vending ? BoardRefs.CommerceTint : Color.white;
             m.SetColor("_BaseColor", new Color(1.2f * tint.r, 1.2f * tint.g, 1.2f * tint.b, 1f));

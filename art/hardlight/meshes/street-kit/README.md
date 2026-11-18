@@ -20,7 +20,7 @@ All parts are one mesh with one baked ink texture, unlit-friendly (metallic 0, r
 | `street-metroliner-car.glb` | 8,000 | 6.4 / 6.0 / 26.0 | Sealed bullet-nose State pod on a mag-rail shoe (r3 b); place 3 nose to tail; scale x and y to 5 m |
 | `street-metro-pod-c.glb` | 8,000 | 6.0 / 5.8 / 26.0 | Variant c, heavier roof cables |
 
-Unity uses copies in `unity/Assets/Hardlight/Art/Meshes/` (`PlazaKitTable.cs`); they are still the r2 meshes until an implementer swaps them and kr0's PC verifies it.
+Unity uses copies in `unity/Assets/Hardlight/Art/Meshes/` (`PlazaKitTable.cs`); the m3 meshes were copied over the r2 copies on 2026-11-18 (same `.meta` files, so GUIDs hold), and the two derelict hulks were added as background wrecks (`StreetPropKind.Wreck` in `Runtime/Dressing/StreetProps.cs`); kr0's PC still has to rebuild the mesh refs (Hardlight > Build > Rebuild Mesh Refs) and verify them.
 
 ## How they were made
 

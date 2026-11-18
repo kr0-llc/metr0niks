@@ -2,7 +2,7 @@ using Hardlight.Gen;
 
 namespace Hardlight.Runtime
 {
-    // Which street-kit mesh (art/hardlight/meshes/street-kit, ASSET-050) stands in for each breakable of the uplink area (GDD-D121,
+    // Which street-kit mesh (art/hardlight/meshes/street-kit, ASSET-050 and the m3 meshes of ASSET-069) stands in for each breakable of the uplink area (GDD-D121,
     // design/city-planning.md section 11), and how it is fitted. Pure data and arithmetic: no scene, no sim state. The sim keeps the voxel
     // chunk for collision and breaking; DistrictView.PlazaKit hides the voxels and mounts the mesh over the same box, and falls back to
     // the voxel box when a slot has no mesh or the mesh is not in HlMeshRefs.
@@ -37,21 +37,22 @@ namespace Hardlight.Runtime
     {
         public const string KitDir = "art/hardlight/meshes/street-kit";
 
-        // Natural sizes are the kit README's table (2026-11-16). Targets: the mast is 14 m (section 11); the kiosk 4 m with its awning; the barricade
-        // is scaled to the box's 8 m length (a 1.5 x scale); the vehicles keep the README's 10 m length and natural height (section 11 says 3 m, the
-        // README says they read a little tall: scale y here if kr0 wants exactly 3); the metroliner car is 5 x 5 x 26 (y x 0.735, as the README says).
+        // Natural sizes are the kit README's table (the grimy-future m3 meshes, ASSET-069, kept by kr0 2026-11-18). Targets: the mast is 14 m
+        // (section 11); the kiosk 4 m; the barricade is scaled to the box's 8 m length (x 8/4.3, the same on y and z); the patrol car is
+        // 6.5 m wide, so x is scaled to section 11's 5 m slot (x 0.77, as the README says) with its natural height and 10 m length; the
+        // ambulance keeps its natural 4.3 x 4.2 x 10; the metroliner car is 5 x 5 x 26 (x and y scaled, about 0.78 and 0.83).
         static readonly KitFit[] table =
         {
-            /* Mast     */ new KitFit("street-mast", 1.1f, 14.0f, 5.7f, 1.1f, 14.0f, 5.7f, false, 0f, 14f),
+            /* Mast     */ new KitFit("street-mast", 2.8f, 14.0f, 5.9f, 2.8f, 14.0f, 5.9f, false, 0f, 14f),
             /* Monument */ new KitFit(null, 0, 0, 0, 0, 0, 0, false, 0f, 0f, "no kit mesh (the README: van, planter and State monument were not asked for)"),
             /* Board    */ new KitFit(null, 0, 0, 0, 0, 0, 0, false, 0f, 0f, "no kit mesh; the boards slice dresses the poster boards from RaidLevel.Props"),
-            /* Kiosk    */ new KitFit("street-kiosk", 3.9f, 4.0f, 4.8f, 3.9f, 4.0f, 4.8f, false, 0f, 4f),
-            /* Barricade*/ new KitFit("street-barricade", 5.3f, 1.5f, 1.6f, 8.0f, 2.264f, 2.415f, true, 8f, 3f),
+            /* Kiosk    */ new KitFit("street-kiosk", 3.4f, 4.0f, 3.7f, 3.4f, 4.0f, 3.7f, false, 0f, 4f),
+            /* Barricade*/ new KitFit("street-barricade", 4.3f, 1.5f, 1.2f, 8.0f, 2.791f, 2.233f, true, 8f, 3f),
             /* Van      */ new KitFit(null, 0, 0, 0, 0, 0, 0, false, 0f, 0f, "no kit mesh (no van in the kit); the voxel van stays"),
-            /* Ambulance*/ new KitFit("street-ambulance", 4.1f, 4.4f, 10.0f, 4.1f, 4.4f, 10.0f, false, 10f, 4.5f),
-            /* Patrol   */ new KitFit("street-patrol-car", 4.9f, 3.5f, 10.0f, 4.9f, 3.5f, 10.0f, false, 10f, 4.5f),
+            /* Ambulance*/ new KitFit("street-ambulance", 4.3f, 4.2f, 10.0f, 4.3f, 4.2f, 10.0f, false, 10f, 4.5f),
+            /* Patrol   */ new KitFit("street-patrol-car", 6.5f, 3.9f, 10.0f, 5.0f, 3.9f, 10.0f, false, 10f, 4.5f),
             /* Planter  */ new KitFit(null, 0, 0, 0, 0, 0, 0, false, 0f, 0f, "no kit mesh (no planter in the kit); the voxel planter and tree stay"),
-            /* TrainCar */ new KitFit("street-metroliner-car", 5.1f, 6.8f, 26.0f, 5.0f, 5.0f, 26.0f, false, 26f, 5f),
+            /* TrainCar */ new KitFit("street-metroliner-car", 6.4f, 6.0f, 26.0f, 5.0f, 5.0f, 26.0f, false, 26f, 5f),
         };
 
         public static int Count => table.Length;
