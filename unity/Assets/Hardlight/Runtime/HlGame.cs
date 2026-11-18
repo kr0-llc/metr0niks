@@ -24,7 +24,8 @@ namespace Hardlight.Runtime
         // flag as an opt-in: the dev console's `persist on|off`. Where a save goes is HlGame.SaveDir (HlSaveStore.ResolveDir). Settings
         // (PlayerPrefs) always persist.
         public static bool PersistCampaign = false;
-        public Phase Phase { get; private set; }
+        public Phase Phase { get => phase; private set { phase = value; SyncOpScreens(); } }   // the setter shows the city map or the rest stop screen (HlGame.Ops)
+        Phase phase;
         public HlSaveStore Store;
         public Campaign Campaign;
         public string LoadError;
@@ -80,7 +81,7 @@ namespace Hardlight.Runtime
                 Campaign = new Campaign(s);
                 if (Campaign.ResolveInterrupted()) { Save(s); LoadError = null; Toast = "Your last raid was left mid-way: it counts as a death."; }
             }
-            title = TitleScreen.Create(this); splash = DropSplash.Create(this); settings = SettingsScreen.Create(this); music = Feel.HlMusic.Create(this, run); garage = GarageScreen.Create(this); report = ReportScreen.Create(this); pause = PauseScreen.Create(this); loopHud = LoopHud.Create(this, run);
+            title = TitleScreen.Create(this); splash = DropSplash.Create(this); settings = SettingsScreen.Create(this); music = Feel.HlMusic.Create(this, run); garage = GarageScreen.Create(this); cityMap = CityMapScreen.Create(this); safehouse = SafehouseScreen.Create(this); report = ReportScreen.Create(this); pause = PauseScreen.Create(this); loopHud = LoopHud.Create(this, run);
             Link = NetLink.Create(transform); Link.OnDesync = WriteDesyncReport; Link.TuneSource = () => run.Tune; Link.RulesSource = () => run.Rules; lobby = LobbyScreen.Create(this, Link); overlay = NetOverlay.Create(this, Link, run);
             lobby.Show(false); HlNetBoot.Attach(this, run);
             BuildGarageStage();
@@ -187,6 +188,8 @@ namespace Hardlight.Runtime
             {
                 case Phase.Title: title.Show(true); break;
                 case Phase.Garage: garage.Refresh(); break;
+                case Phase.CityMap: cityMap.Refresh(); break;
+                case Phase.RestStop: safehouse.Refresh(); break;
                 case Phase.Report: report.Open(run.Raid); report.Skip(); break;
                 case Phase.Raid: run.RefreshMechViews(); break;
             }
@@ -354,7 +357,7 @@ namespace Hardlight.Runtime
         /// The garage's BACK key cap and Esc (UI build S3): to the title with the campaign kept in memory (CONTINUE waits); in co-op back to the lobby.
         public void GarageBack() { if (Phase != Phase.Garage) return; if (InCoop) ReturnToLobby(); else ShowTitle(); }   // the same co-op check as DROP IN
 
-        public GameObject DefaultButton() => SettingsOpen ? settings.Default : Phase == Phase.Lobby ? lobby.Default : Phase == Phase.Title ? title.Default : Phase == Phase.Garage ? garage.Default : Phase == Phase.Report ? report.Default : null;
+        public GameObject DefaultButton() => SettingsOpen ? settings.Default : Phase == Phase.Lobby ? lobby.Default : Phase == Phase.Title ? title.Default : Phase == Phase.Garage ? garage.Default : Phase == Phase.Report ? report.Default : Phase == Phase.CityMap ? cityMap.Default : Phase == Phase.RestStop ? safehouse.Default : null;
 
         static void StepFocus(UnityEngine.EventSystems.EventSystem es, int dir)
         {

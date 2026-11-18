@@ -36,3 +36,4 @@ crashlytics-build.properties
 /[Aa]ssets/DefaultNetworkPrefabs.asset*
 # WebGL builds drop Burst output here
 /[Dd]ata/Plugins/lib_burst_generated*
+mono_crash.*
