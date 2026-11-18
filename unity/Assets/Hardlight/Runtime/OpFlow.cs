@@ -181,10 +181,14 @@ namespace Hardlight.Runtime
         {
             var m = raid.Mechs[idx];
             int bestCombo = 0;
-            foreach (var w in raid.Stats.Players[Math.Min(idx, raid.Stats.Players.Length - 1)]) bestCombo = Math.Max(bestCombo, w.BestCombo);
+            int p = Math.Min(idx, raid.Stats.Players.Length - 1);
+            foreach (var w in raid.Stats.Players[p]) bestCombo = Math.Max(bestCombo, w.BestCombo);
+            // GDD-D135: the boards torn bank into Records.Torn as in CampaignExtensions.Advance (QA-1, 2026-11-18: an op raid banked 0). The same rule:
+            // the tally is kept whether or not the pilot is down; the campaign's death rule applies to scrap and crate only.
+            int torn = raid.Stats.Total(p).Propaganda;
             return new RaidResult
             {
-                Scrap = m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, BestCombo = bestCombo, CrateItem = m.CrateItem,
+                Scrap = m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, BestCombo = bestCombo, CrateItem = m.CrateItem, Propaganda = torn,
                 ArmorEnd = m.Armor, OpId = s.OpId, OpStep = s.Step, Kind = s.Kind, Present = present,
             };
         }

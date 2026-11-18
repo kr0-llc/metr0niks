@@ -16,15 +16,21 @@ namespace Hardlight.Runtime.Dressing
 
         static int cachedSeed = int.MinValue, cachedChunks = -1;
         static List<PropTarget> cached;
+        static readonly System.WeakReference<District> cachedDistrict = new System.WeakReference<District>(null);   // never keeps an old raid's district alive
 
-        /// The target list of a district built from seed (cached per seed: the district a raid builds is always the same for a seed).
+        /// The target list of a district built from seed, cached for that very district object (QA-2, 2026-11-18: a different district with
+        /// the same seed and chunk count, e.g. another profile, never reuses the list).
         public static List<PropTarget> For(District d, int seed)
         {
-            if (cached != null && cachedSeed == seed && cachedChunks == d.Chunks.Count) return new List<PropTarget>(cached);
+            if (cached != null && cachedSeed == seed && cachedChunks == d.Chunks.Count && cachedDistrict.TryGetTarget(out var was) && ReferenceEquals(was, d))
+                return new List<PropTarget>(cached);
             var list = Build(d, seed);
-            cached = list; cachedSeed = seed; cachedChunks = d.Chunks.Count;
+            cached = list; cachedSeed = seed; cachedChunks = d.Chunks.Count; cachedDistrict.SetTarget(d);
             return new List<PropTarget>(list);
         }
+
+        /// Tests: true when the next For(d, seed) would come from the cache.
+        public static bool Cached(District d, int seed) => cached != null && cachedSeed == seed && cachedChunks == d.Chunks.Count && cachedDistrict.TryGetTarget(out var was) && ReferenceEquals(was, d);
 
         /// Builds the list (no cache). The look switches HlDressing.Place reads and Billboards' budget fallbacks are set to their defaults
         /// for the call and put back after it, without raising LookProfile.Changed (nothing rebuilds).

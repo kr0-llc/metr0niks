@@ -245,6 +245,14 @@ namespace Hardlight.Tests
             Assert.AreEqual(StepKind.Strike, r.Kind, "the step's own kind"); Assert.IsTrue(r.Present);
         }
 
+        [Test] public void TheResult_CarriesTheBoardsTorn_LikeTheClimb_EvenForADeadPilot()
+        {
+            var raid = new Raid(3, 1); raid.Stats.At(0, 1).Propaganda = 2; raid.Stats.At(0, 3).Propaganda = 1;
+            Assert.AreEqual(3, OpFlow.Result(raid, 0, Stamp(1, 0), true).Propaganda, "QA-1: an op raid banks its torn boards (GDD-D135)");
+            raid.Mechs[0].Dead = true;
+            Assert.AreEqual(3, OpFlow.Result(raid, 0, Stamp(1, 0), true).Propaganda, "the same rule as CampaignExtensions.Advance: a down pilot keeps the tally");
+        }
+
         // ---- co-op (campaign spec section 11)
 
         [Test] public void TheRoom_PlaysTheHostsStep_AndTheStepAfterARestStop()
