@@ -732,6 +732,22 @@ Rules: [campaign spec](design/plans/2026-11-16-campaign-spec.md) sections 2 to 4
 
 Sim events for the juicer: `HlEv.PropagandaDown` (A target index, `Raid.Propaganda[A].Place` = the board's index in `HlDressing.Boards` / `Billboards.Place`; B pilot credited or -1; X..Z the board's centre; V scrap paid, 0 past the cap). Per pilot: `Raid.PropagandaPaid(p)` (reaches `HlTune.PropCap` once: the "DAO'S PAID OUT" chip), `Stats.Total(p).Propaganda` and `.ScrapPropaganda` (the report row), `CampaignSave.Records.Torn` (all time).
 
+**Juicer (2026-11-18, ship-first; not pushed).** Built plan item 5 from the implementer's events. **Sim hash:** `git diff -- unity/Assets/Hardlight/Sim | sha1sum` is `da39a3ee5e6b4b0d3255bfef95601890afd80709` (empty diff) before and after: I touched nothing in `Sim/`, `Tune.cs` or `tests/reference-sim/`. **Unverified compile (no Unity here):** `Feel/PropagandaFx.cs` (new, with `.meta`), `Dressing/Billboards.Mesh.cs`, `Feel/{FeelCues,HlSynth,HlFeel}.cs`, `Ui/ReportScreen.cs`, `Feel/Tests/HardlightPropagandaFeelTests.cs` (new, with `.meta`); the verifier compiles and runs `HardlightPropagandaFeelTests`. `npm test`: pass.
+- **Outside the claim, two one-line edits in `Feel/HlFeel.cs`** (hand-over with the other juicers): `Where` returns the event's X..Z for `PropagandaDown`, and `Awake` adds `PropagandaFx` after the dressing exists (nothing else could create it).
+- **Board leaves the dressing:** `HlDressing.TearBoard(place)` (in `Billboards.Mesh.cs`): wall boards drop out of their region mesh (region marked dirty, rebuilt in `LateUpdate`), pole and roof boards are hidden, a lit board leaves the neon spill list. The torn set survives a look rebuild of the same district and clears for a new one.
+- **Report:** one summed row "DAO PAYS · N boards" with "+X" (X is the capped pay, N counts every board), and "Torn, all time: T" under the receipt (the partner line area), only when this raid tore a board. A full receipt now drops the floor and crate lines before any scrap line.
+- **Not done:** no reduced-effects switch beyond halved bursts and a shorter chip rise; no Dao bark (lore-writer); the cap chip shows for the local pilot only.
+
+**Feedback map (game-feel to grade).**
+
+| Event or action | Visual | Audio | Motion | Timing |
+| --- | --- | --- | --- | --- |
+| `PropagandaDown`, any pilot | Board leaves the wall on the event frame; 10 red and 6 pale paper chips, 8 pink sparks (half with reduced effects) | `PropRip` paper rip, 0.55 volume, pitch varies a little by target, rate gate 40 ms | Trauma 0.02 (a hair), no hit-stop, no flash | Same frame as the event; burst life as the shared Bursts |
+| Paid to me (V at least 1) | Pink "+1" world chip, 0.9 m tall, 1.5 m toward the lens, rises 2.2 m (0.9 m reduced) and fades from 40 percent of its life | Scrap tick (`Scrap`, 0.35 volume, pitch 1.15) | Billboarded to the camera | 1100 ms; at most 6 chips, the oldest is reused |
+| My pay reaches 20 | Grey "DAO'S PAID OUT" chip 1.2 m above the "+1", once a raid | None extra | As above | 1100 ms, once |
+| A partner's tear | The same burst and rip by distance; no chip, no coin | World sound only | None | Event frame |
+| Report | Row "DAO PAYS · N boards" / "+X"; "Torn, all time: T" | None new | The receipt's existing feed-in | With the receipt |
+
 ## In flight
 
 | Thread | Owns files | Status |
