@@ -11,7 +11,7 @@ namespace Hardlight.Netplay
     // Mono, whose x64 and ARM64 JIT neither fuse nor widen (unverified until the verifier compares the logged tags).
     public static class HlBuild
     {
-        public const int Protocol = 9;            // bump on any message change (3: the Setup message carries a flag byte and the changed tune; 4: dev bytes in each input; 5: the loadout carries the crate pool; 6: the crew Flag in each input; 7: the Ext byte (Use, E) in each input; 8: Setup flag bit 2, GDD-D133's boss switch; 9: DetMath sim math, fingerprint in the payload)
+        public const int Protocol = 10;            // bump on any message change (3: the Setup message carries a flag byte and the changed tune; 4: dev bytes in each input; 5: the loadout carries the crate pool; 6: the crew Flag in each input; 7: the Ext byte (Use, E) in each input; 8: Setup flag bit 2, GDD-D133's boss switch; 9: DetMath sim math, fingerprint in the payload; 10: the Warden fight under the switch, W1
         static string id, mathTag;
         public static string MathTag => mathTag ??= DetMath.Fingerprint().ToString("x16");
 
