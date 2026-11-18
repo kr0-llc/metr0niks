@@ -2569,7 +2569,7 @@
       "done_note": "Starred dusk view moved to art/levels/megacity/canon/avenue-dusk-boss-v1.jpg, spec status canon, art/CANON.md rebuilt."
     },
     "art-asset-050": {
-      "mark": "",
+      "mark": "keep",
       "note": "",
       "keep": [
         "art/drafts/ASSET-050/r3/metroliner-c.jpg",
@@ -2579,9 +2579,9 @@
         "art/drafts/ASSET-050/r3/vehicles-d.jpg",
         "art/drafts/ASSET-050/r3/furniture-d.jpg"
       ],
-      "submission": "sub-20261118031838-270",
+      "submission": "sub-20261118032816-784",
       "rev": "835da504",
-      "at": "2026-11-18T03:10:40.622Z",
+      "at": "2026-11-18T03:25:37.399Z",
       "done": false
     },
     "art-asset-051": {
@@ -3118,6 +3118,42 @@
       "submission": "sub-20261118031838-270",
       "rev": "0e9f141b",
       "at": "2026-11-18T03:16:13.890Z",
+      "done": false
+    },
+    "q-foundry-node-down": {
+      "mark": "see-note",
+      "note": "for coop, the whole team is what matters. if the team finishes a raid they move on to the next one and their friend comes back but without the scrap wins from when they died. when you die you lose your stuff that isn't banked.",
+      "keep": [],
+      "submission": "sub-20261118032816-784",
+      "rev": "aec3efc9",
+      "at": "2026-11-18T03:28:12.308Z",
+      "done": false
+    },
+    "q-foundry-refit": {
+      "mark": "Only before the op",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261118032816-784",
+      "rev": "b28e68c8",
+      "at": "2026-11-18T03:26:02.684Z",
+      "done": false
+    },
+    "q-foundry-standin-pay": {
+      "mark": "see-note",
+      "note": "dont have standins. continue until these are built",
+      "keep": [],
+      "submission": "sub-20261118032816-784",
+      "rev": "45f89a93",
+      "at": "2026-11-18T03:27:02.315Z",
+      "done": false
+    },
+    "q-foundry-typed-seed": {
+      "mark": "OK",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261118032816-784",
+      "rev": "007165a0",
+      "at": "2026-11-18T03:26:29.013Z",
       "done": false
     }
   }

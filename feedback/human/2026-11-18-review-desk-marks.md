@@ -19,3 +19,8 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | art-asset-050 | ASSET-050 Street kit meshes (uplink area breakables) and State sign wording |  | metroliner-c.jpg, metroliner-b.jpg, derelict-preview.jpg, ambulance-c.jpg, vehicles-d.jpg, furniture-d.jpg |  | 2026-11-18T03:10:40.622Z |
 | q-foundry-armor-floor | Armour floor at an op's start | No floor |  |  | 2026-11-18T03:16:22.844Z |
 | q-foundry-stay-near | Convoy stay-near distance | see-note |  | closer like in overwatch escort | 2026-11-18T03:16:13.890Z |
+| art-asset-050 | ASSET-050 Street kit meshes (uplink area breakables) and State sign wording | keep | metroliner-c.jpg, metroliner-b.jpg, derelict-preview.jpg, ambulance-c.jpg, vehicles-d.jpg, furniture-d.jpg |  | 2026-11-18T03:25:37.399Z |
+| q-foundry-node-down | Down at the Uplink extract | see-note |  | for coop, the whole team is what matters. if the team finishes a raid they move on to the next one and their friend comes back but without the scrap wins from when they died. when you die you lose your stuff that isn't banked. | 2026-11-18T03:28:12.308Z |
+| q-foundry-refit | Garage refits mid-op | Only before the op |  |  | 2026-11-18T03:26:02.684Z |
+| q-foundry-standin-pay | Pay for Strike and Convoy stand-ins | see-note |  | dont have standins. continue until these are built | 2026-11-18T03:27:02.315Z |
+| q-foundry-typed-seed | Typed seeds in ops | OK |  |  | 2026-11-18T03:26:29.013Z |
