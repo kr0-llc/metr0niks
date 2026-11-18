@@ -13,7 +13,7 @@ namespace Hardlight.Runtime.Dressing
     // Dressing reads Decals, SignRule, Kinds, Boards, Props and BoardWords at Build; HlLook (tech-artist) reads Night, StateSkin, Neon, Rain and Quality.
     public static class LookProfile
     {
-        public static readonly string[] Names = { "night", "decals", "signrule", "stateskin", "kinds", "neon", "rain", "boards", "props", "boardwords" };
+        public static readonly string[] Names = { "night", "decals", "signrule", "stateskin", "kinds", "neon", "rain", "boards", "props", "boardwords", "cel" };
 
         public static NightMode NightSwitch = NightMode.Auto;   // the day-to-night blend (HlLook, HlDayNight): auto = the sim's blend, a raid starts in day
         public static float FixedBlend;                          // the blend NightMode.Fixed holds
@@ -30,6 +30,13 @@ namespace Hardlight.Runtime.Dressing
         public static bool BoardWords = false;  // off: boards crop the drawn lettering (text slots hold glyph blocks); on: the ASSET-042 cuts as kr0 kept them, words drawn
         public static int StateFleet = 2;       // the State colour family (TripoKit, tech-artist K): 0 old one-red grade, 1 the red ramp, 2 the family (red, gunmetal, white, grey, sodium orange). `look statefleet 0|1|2`
         public static bool LowQuality = false;  // `look quality low`: no spill lights, 4 pool lights, no LUT, no bloom, no rain (a look value, not an asset)
+        // Cel look (JSR paper option 1, kr0 2026-11-18; tech-artist): flat two-band cel shading on mechs and enemies and a thick, even
+        // jump-flood outline (mechs heavy, enemies lighter). Needs ink v2 (HlLook.InkV2); off is the v2 look exactly. `look cel on|off`.
+        public static bool Cel = true;
+        public const float DefaultCelBand = 0.4f, DefaultCelLine = 9f, DefaultCelEnemyLine = 4.5f;
+        public static float CelBand = DefaultCelBand;            // where light turns to shadow (N.L times shadow, 0..1); `look celband 0.4`
+        public static float CelLine = DefaultCelLine;            // the mech outline in px at 1080p; `look celline 9`
+        public static float CelEnemyLine = DefaultCelEnemyLine;  // enemies and bosses, px at 1080p, never wider than a mech; `look celenemy 4.5`
 
         // Raised after any switch changes, so the owners can rebuild (the dressing) or re-apply (HlLook.ApplyProfile).
         public static event Action Changed;
@@ -48,6 +55,7 @@ namespace Hardlight.Runtime.Dressing
                 case "boards": return Boards;
                 case "props": return Props;
                 case "boardwords": return BoardWords;
+                case "cel": return Cel;
                 default: throw new ArgumentException("no look switch " + name + " (" + string.Join(" ", Names) + ")");
             }
         }
@@ -68,6 +76,7 @@ namespace Hardlight.Runtime.Dressing
                 case "boards": Boards = on; break;
                 case "props": Props = on; break;
                 case "boardwords": BoardWords = on; break;
+                case "cel": Cel = on; break;
             }
             Changed?.Invoke();
         }
@@ -119,10 +128,24 @@ namespace Hardlight.Runtime.Dressing
         public static void SetAll(bool on)
         {
             var mode = on ? NightMode.Auto : NightMode.Off;
-            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Rain || BoardWords || LowQuality;
+            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Rain || BoardWords || LowQuality;
             if (on && StateFleet != 2) { StateFleet = 2; any = true; }   // look new is the defaults, the family included
-            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = on; Rain = false; BoardWords = false; LowQuality = false;
+            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = on; Rain = false; BoardWords = false; LowQuality = false;
             if (any) Changed?.Invoke();
+        }
+
+        /// Sets a cel tunable (`look celband|celline|celenemy <n>`): band 0.05..0.95, lines 1..20 px at 1080p.
+        public static void SetCelValue(string name, string word)
+        {
+            if (!float.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out float v)) throw new ArgumentException("look " + name + " <number>");
+            switch (Norm(name))
+            {
+                case "celband": CelBand = v < 0.05f ? 0.05f : v > 0.95f ? 0.95f : v; break;
+                case "celline": CelLine = v < 1f ? 1f : v > 20f ? 20f : v; break;
+                case "celenemy": CelEnemyLine = v < 1f ? 1f : v > 20f ? 20f : v; break;
+                default: throw new ArgumentException("look celband|celline|celenemy <number>");
+            }
+            Changed?.Invoke();
         }
 
         static string Norm(string s) => (s ?? "").ToLowerInvariant().Replace("-", "").Replace("_", "");
@@ -137,6 +160,9 @@ namespace Hardlight.Runtime.Dressing
                 else sb.Append(Get(n) ? "on" : "off");
             }
             sb.Append(" statefleet ").Append(StateFleet);
+            sb.Append(" celband ").Append(CelBand.ToString("0.##", CultureInfo.InvariantCulture))
+              .Append(" celline ").Append(CelLine.ToString("0.#", CultureInfo.InvariantCulture))
+              .Append(" celenemy ").Append(CelEnemyLine.ToString("0.#", CultureInfo.InvariantCulture));
             sb.Append(" quality ").Append(LowQuality ? "low" : "high");
             return sb.ToString();
         }

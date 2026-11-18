@@ -235,7 +235,7 @@ namespace Hardlight.Runtime.Feel
         bool appliedV2;
         static readonly int FocusId = Shader.PropertyToID("_HlFocus"), FadeId = Shader.PropertyToID("_HlFade"),
             LineId = Shader.PropertyToID("_HlLine"), SkyId = Shader.PropertyToID("_HlSky"),
-            InkV2Id = Shader.PropertyToID("_HlInkV2"), PaperTexId = Shader.PropertyToID("_HlPaperTex");
+            InkV2Id = Shader.PropertyToID("_HlInkV2"), PaperTexId = Shader.PropertyToID("_HlPaperTex"), CelId = Shader.PropertyToID("_HlCel");
 
         public void Init(HlRunner r)
         {
@@ -312,6 +312,7 @@ namespace Hardlight.Runtime.Feel
             if (jfaMat != null) CoreUtils.Destroy(jfaMat);
             if (paperTex != null) Destroy(paperTex);
             Shader.SetGlobalFloat(InkV2Id, 0f);
+            Shader.SetGlobalVector(CelId, Vector4.zero);
             if (ink != null) ink.injectPass = true;
         }
 
@@ -323,6 +324,12 @@ namespace Hardlight.Runtime.Feel
             pass.ActorLines = InkV2 && jfaMat != null && runner != null && cam == runner.Cam;
             cam.GetUniversalAdditionalCameraData().scriptableRenderer?.EnqueuePass(pass);
         }
+
+        /// The cel look shows only on top of ink v2 (its outline is the v2 jump flood): `look cel on` with v2 off draws v2-off exactly.
+        public static bool CelActive => InkV2 && LookProfile.Cel;
+
+        /// _HlCel for Hardlight/InkLit: x on, y the light band threshold (0.05..0.95), z the bake's two steps (0.42 and 0.9 of the grade ramp).
+        public static Vector4 CelGlobal(bool on, float band) => on ? new Vector4(1f, Mathf.Clamp(band, 0.05f, 0.95f), 0.42f, 0.9f) : Vector4.zero;
 
         /// The actor line in pixels at this screen height (ActorLine is px at 1080p), clamped to what the flood covers well.
         public static float ActorLinePx(float at1080, int screenHeight)
@@ -403,14 +410,17 @@ namespace Hardlight.Runtime.Feel
             float k = Screen.height / 1080f;
             Shader.SetGlobalVector(LineId, new Vector4(Silhouette * Mathf.Max(0.6f, k), Interior * Mathf.Max(0.6f, k), InteriorDarkness, ThinFrom));
             Shader.SetGlobalFloat(InkV2Id, InkV2 ? 1f : 0f);
+            bool cel = CelActive;
+            Shader.SetGlobalVector(CelId, CelGlobal(cel, LookProfile.CelBand));
             if (pass != null)
             {
-                float px = ActorLinePx(ActorLine, Screen.height);
+                // cel look (LookProfile.Cel): the thick mech line and a lighter enemy line, even (no boil along the contour)
+                float px = ActorLinePx(cel ? LookProfile.CelLine : ActorLine, Screen.height);
                 pass.NarrowGlobals = InkV2;
                 pass.ActorLinePx = px;
-                pass.EnemyLinePx = Mathf.Min(ActorLinePx(EnemyLine, Screen.height), px);   // never wider than a mech
+                pass.EnemyLinePx = Mathf.Min(ActorLinePx(cel ? LookProfile.CelEnemyLine : EnemyLine, Screen.height), px);   // never wider than a mech
                 pass.JfaFirstStep = JfaFirstStep(px + 2f);
-                pass.ActorBoil = ink != null ? ink.lineBoil : 0.5f;
+                pass.ActorBoil = cel ? 0f : ink != null ? ink.lineBoil : 0.5f;
             }
             if (appliedV2 != InkV2) { appliedV2 = InkV2; if (runner != null) runner.InkGrade(); ApplyProfile(); }   // A/B in Play: the grade values follow the toggle, the profile over them
             Shader.SetGlobalVector(SkyId, SkyHaze);
