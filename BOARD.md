@@ -865,6 +865,8 @@ Sim events for the juicer: `HlEv.PropagandaDown` (A target index, `Raid.Propagan
 | A partner's tear | The same burst and rip by distance; no chip, no coin | World sound only | None | Event frame |
 | Report | Row "DAO PAYS · N boards" / "+X"; "Torn, all time: T" | None new | The receipt's existing feed-in | With the receipt |
 
+**Verifier (2026-11-18, ship-first, on main).** Branch `claude/project-thread-8wvrvk` merged with origin/main (Foundry slice 3, Warden W3; `PropagandaDown`, `PropRip` appended after theirs) and pushed to main. Net protocol 11 to 12 (the board list is in the sim, so a build without it desyncs). Review round 1 fixes in (replay takes the list, `OnFall` pays, lance ray stops at the wall); `NetPlayTests.Remote` now builds its raid with the list, as `HlRunner.StartNetRaid` does (that was the rejoin desync in pass 2). kr0-linux batchmode at 37f7cc92: compile clean; EditMode 312/312 (Propaganda 21, PropagandaList 3 with pins seed 4 count 112 / seed 42 count 99, PropagandaFeel 11, CampaignCode 14, CampaignOpSave 68, GoldenHash 4, Boards 45, ReportReceipt 21, NetCore 63, Salvage 25, TuneData 16, Flag 21); PlayMode NetPlayTests 9/9 on rerun (first run 3 timeouts in `Until`, no desync note, sync 1.00; main passes 9/9: timing flake under load, watch it). Pre-existing on main, not this slice: `HardlightCoopReplayTests` Tandem pins (2 fail on main too). Not done: playtest and game-feel build grade (kr0 tests by hand), garage records panel, Dao bark. Sfx enum at 126 of the 128 cue slots. kr0's questions on the Review Desk: q-propaganda-which, q-propaganda-pay, q-propaganda-tally.
+
 ## In flight
 
 | Thread | Owns files | Status |
