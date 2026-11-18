@@ -17,7 +17,11 @@ namespace Hardlight.Netplay
     {
         public int Seed, DistrictSeed, Level, Players; public LevelPlan Plan; public Loadout[] Loadouts;
         public HlMoveTune Move;                           // null = the default tune (flag byte 0 on the wire)
-        public RulesProfile Rules;                        // null = RulesProfile.Default; GDD-D133's switch (RulesProfile.WardenUplink) is flag bit 1 on the wire
+        public RulesProfile Rules;                        // null = RulesProfile.Default; GDD-D133's switch (RulesProfile.WardenUplink) is flag bit 2 on the wire
+        public const byte WardenBit = 4;                  // Setup flag bit 2 (bit 1 is MissionTune's, TDD-D41)
+        // The wire carries only "switch on or off", so the host builds from exactly what a guest will read back:
+        // any profile with the switch maps to the preset, any other to null (Default).
+        public static RulesProfile WireRules(RulesProfile r) => r != null && WaveTable.WardenSwitch(r) ? RulesProfile.WardenUplink : null;
         public Raid Build() => new Raid(Seed, Players, true, DistrictSeed, null, Loadouts, Level, Plan, Rules, Move != null ? Move.With(_ => { }) : null);
         public InputLog NewLog() => new InputLog(Seed, Players, Loadouts, Level, Plan, Move, Rules);
     }
@@ -66,7 +70,7 @@ namespace Hardlight.Netplay
             I(s.Seed).I(s.DistrictSeed).I(s.Level).I(s.Players);
             bool tuned = s.Move != null && !s.Move.IsDefault;
             bool warden = s.Rules != null && WaveTable.WardenSwitch(s.Rules);
-            B((byte)((tuned ? 1 : 0) | (warden ? 2 : 0)));                                              // flag byte, bit 0: the changed tune follows (TDD-D28); bit 1: GDD-D133's switch (protocol 8)
+            B((byte)((tuned ? 1 : 0) | (warden ? RaidSetup.WardenBit : 0)));                              // flag byte, bit 0: the changed tune follows (TDD-D28); bit 1: reserved for MissionTune (TDD-D41); bit 2: GDD-D133's switch
             if (tuned) { var v = s.Move.ToArray(); b.Write(HlMoveTune.WireHash); b.Write((byte)v.Length); foreach (float f in v) b.Write(f); }
             Bool(s.Plan != null);
             if (s.Plan != null) { I(s.Plan.Level).I((int)s.Plan.Contract).I((int)s.Plan.Condition).I((int)s.Plan.Twist); }
@@ -120,7 +124,7 @@ namespace Hardlight.Netplay
                 s.Move = HlMoveTune.FromArray(v);
                 if (s.Move == null) throw new InvalidDataException("tune has " + n0 + " fields, this build has " + HlMoveTune.WireCount);
             }
-            if ((flags & 2) != 0) s.Rules = RulesProfile.WardenUplink;   // GDD-D133's switch: the host's `bosses warden`
+            if ((flags & RaidSetup.WardenBit) != 0) s.Rules = RulesProfile.WardenUplink;   // GDD-D133's switch: the host's `bosses warden`
             if (Bool()) s.Plan = new LevelPlan { Level = I(), Contract = (Contract)I(), Condition = (Condition)I(), Twist = (Twist)I() };
             int n = b.ReadByte(); s.Loadouts = new Loadout[n];
             for (int i = 0; i < n; i++) s.Loadouts[i] = Loadout();

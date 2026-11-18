@@ -257,6 +257,56 @@ namespace Hardlight.Tests
             Assert.IsTrue(rig.Raids[rig.Cl[0]].Move.IsDefault);
         }
 
+        // GDD-D133's switch on the wire (Setup flag bit 2): the preset comes back as the preset, the default as null
+        [Test]
+        public void Setup_TheWardenSwitchRoundTrips_AndTheDefaultComesBackNull()
+        {
+            var s = new RaidSetup { Seed = 77, DistrictSeed = HlTune.Seed, Level = 1, Players = 2, Plan = LevelPlan.For(77, 1), Loadouts = new[] { Loadout.Starter(), Loadout.Starter() }, Rules = RulesProfile.WardenUplink };
+            var on = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
+            Assert.AreSame(RulesProfile.WardenUplink, on.Rules); Assert.IsTrue(WaveTable.WardenSwitch(on.Rules));
+            s.Rules = null;
+            Assert.IsNull(new R(new W(MsgKind.Start).Setup(s).Done()).Setup().Rules, "no switch: null, Default");
+            s.Rules = RulesProfile.Default;
+            Assert.IsNull(new R(new W(MsgKind.Start).Setup(s).Done()).Setup().Rules, "the Default profile: null");
+        }
+
+        // the host normalises: whatever its RulesSource gives, it builds from what the guest will read back
+        [Test]
+        public void Setup_TheHostNormalisesItsRules_ToThePresetOrNull()
+        {
+            Assert.AreSame(RulesProfile.WardenUplink, RaidSetup.WireRules(RulesProfile.WardenUplink.With(p => p.MaxLevel = p.MaxLevel)));
+            Assert.IsNull(RaidSetup.WireRules(RulesProfile.Default.With(p => p.MaxLevel = p.MaxLevel)));
+            Assert.IsNull(RaidSetup.WireRules(null));
+            var odd = RulesProfile.WardenUplink.With(p => p.MaxLevel = p.MaxLevel);
+            var rig = new Rig(); rig.Host.RulesSource = () => odd; var c = rig.Add(); rig.StartRaid();
+            Assert.AreSame(RulesProfile.WardenUplink, rig.Raids[rig.Host].Rules, "the host builds from the preset, not its own object");
+            Assert.AreSame(RulesProfile.WardenUplink, rig.Raids[c].Rules);
+        }
+
+        // GDD-D134 in co-op: the host's `bosses warden` reaches the guest; wave 3's deck Juggernaut lands, smashes and rides
+        // its span down on the same ticks on both machines, hashes equal throughout
+        [Test]
+        public void Setup_TheWardenSwitch_HostAndGuestStayInSyncThroughTheDeckSmash()
+        {
+            var rig = new Rig(); rig.Host.RulesSource = () => RulesProfile.WardenUplink; var c = rig.Add(); rig.StartRaid(); rig.Run(1);
+            Assert.IsTrue(WaveTable.WardenSwitch(rig.Raids[c].Rules), "the guest builds with the switch on");
+            rig.Probe = r => { foreach (var e in r.Enemies) if (e.Deck3) return 1 + e.DeckStep * 10 + (e.Span + 1) * 100; return 0; };
+            rig.HostDev.Enqueue(Dev(DevOps.God, DevOps.Wave, 3));
+            bool rode = false;
+            for (int i = 0; i < 40 * 60 && !rode; i++)
+            {
+                rig.Run(1.0 / 60);
+                foreach (var e in rig.Raids[rig.Host].Enemies) if (e.Deck3 && e.DeckStep == Raid.DeckRide) rode = true;
+            }
+            Assert.IsTrue(rode, "the deck Juggernaut smashed its span and rode it");
+            rig.Run(4);
+            int same = 0, seen = 0;
+            foreach (var kv in rig.Probes[rig.Host]) if (rig.Probes[c].TryGetValue(kv.Key, out var v)) { Assert.AreEqual(kv.Value, v, "deck state at tick " + kv.Key); same++; if (v != 0) seen++; }
+            Assert.Greater(seen, 60, "both machines saw the deck boss");
+            AssertSameHashes(rig, rig.Host, c, 10);
+            Assert.AreEqual(0, rig.Desyncs);
+        }
+
         // ---- frames
 
         [Test]

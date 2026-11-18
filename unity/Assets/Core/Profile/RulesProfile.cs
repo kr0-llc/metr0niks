@@ -47,8 +47,8 @@ namespace Metr0niks.Core
         public int DroneCap = 6;
         // ---- the roster beyond drones, walkers and Elites (GDD-D66 one roster, GDD-D71 build order). Per wave at level 1:
         // { rooftop snipers, tick drones (one pack), Bulwarks }. Snipers and Bulwarks follow the walker count, ticks the drone
-        // count (capped by TickCap). A boss takes an Elite's slot: Bosses rows are { wave, first level }; from that level on
-        // that wave holds a boss in place of one Elite (lower levels keep the Elite).
+        // count (capped by TickCap). A boss takes an Elite's slot: from a Bosses row's first level on, that wave holds a boss in place
+        // of one Elite (lower levels keep the Elite).
         public int[][] Roster = { new[] { 0, 0, 0 }, new[] { 1, 3, 0 }, new[] { 0, 3, 0 }, new[] { 0, 4, 1 }, new[] { 1, 4, 1 } };
         // Bosses rows are { wave, first level, kind } (GDD-D133: kind is a BossKind, 0 Juggernaut, 1 Warden; a row without it is a Juggernaut).
         public int[][] Bosses = { new[] { 5, 1, (int)BossKind.Juggernaut } };   // GDD-D108: the Juggernaut is wave 5's boss at every level (the wave-3 slot is an Elite on every level; the sniper bosses and the Warden are unbuilt)

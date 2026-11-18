@@ -82,5 +82,27 @@ namespace Hardlight.Tests
             var r = new Raid(77, 1); r.Wave = 1; r.Spawn(2);
             Assert.AreEqual(Level1SoloWithElite, Play(r, 1800));
         }
+
+        // GDD-D134 with GDD-D133's switch: a scripted pair (idle frames, no autopilot) on HardlightDeckJuggernautTests.Quick (waves 1 and 2 empty,
+        // wave 3 the boss alone) through the deck Juggernaut's landing, the road smash, the ride and the street landing: 40 s.
+        // NOT RECORDED YET: written in a cloud thread without Unity. The verifier records the Editor value (-batchmode, Mono) in place of 0.
+        const ulong DeckJuggernaut = 0UL;
+
+        [Test]
+        public void DeckJuggernautPairKeepsItsStateHash()
+        {
+            var r = new Raid(HlTune.Seed, 2, true, HlTune.Seed, null, null, 1, null, HardlightDeckJuggernautTests.Quick);
+            bool smashed = false;
+            for (int t = 0; t < 40 * BossStage.Hz; t++)
+            {
+                r.Step(BossStage.Frame(r));
+                foreach (var e in r.Events) if (e.Type == HlEv.DeckSmash) smashed = true;
+                r.Events.Clear();
+            }
+            Assert.IsTrue(smashed, "the run covers the road smash");
+            ulong h = r.StateHash();
+            if (DeckJuggernaut == 0UL) Assert.Inconclusive("record on Unity: DeckJuggernaut = " + h + "UL");
+            Assert.AreEqual(DeckJuggernaut, h);
+        }
     }
 }

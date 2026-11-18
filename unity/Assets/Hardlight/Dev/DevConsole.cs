@@ -342,7 +342,7 @@ namespace Hardlight.Dev
         }
 
         // `bosses`: GDD-D133's switch, the rules the next Restart builds with (as `tune`, the raid in play keeps its own). In co-op the host's setup carries it
-        // to every machine (Setup flag bit 1). No argument says which is set.
+        // to every machine (Setup flag bit 2). No argument says which is set.
         string Bosses(string[] a)
         {
             var run = Ctx.Run; if (run == null) throw new Exception("needs the running game");

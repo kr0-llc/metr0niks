@@ -8,7 +8,7 @@ namespace Hardlight.Sim
     {
         public Loadout[] Loadouts; public int Level = 1; public LevelPlan Plan;
         public HlMoveTune Move;                           // the raid's tune; null = the defaults (TDD-D28)
-        public byte Flags => (byte)(Move != null && !Move.IsDefault ? 1 : 0);   // bit 0: a changed tune rides with the log (NetMsg writes it as the flag byte)
+        public byte Flags => (byte)(Move != null && !Move.IsDefault ? 1 : 0);   // bit 0 only: a changed tune rides with the log. Not the wire byte: NetMsg writes RaidSetup's own flag byte (bit 0 the tune, bit 1 MissionTune's, bit 2 the GDD-D133 switch, carried here as Rules)
 
         public RulesProfile Rules;                        // the raid's rules; null = RulesProfile.Default (GDD-D133's switch: RulesProfile.WardenUplink)
 

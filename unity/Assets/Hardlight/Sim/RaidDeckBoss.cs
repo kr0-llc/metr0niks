@@ -15,7 +15,7 @@ namespace Hardlight.Sim
     // Every pick is in a fixed order with no random draw, so co-op machines drop the same span on the same tick.
     public sealed partial class Raid
     {
-        internal const byte DeckHold = 1, DeckTell = 2, DeckRide = 3;   // Enemy.DeckStep (0: on the street)
+        public const byte DeckHold = 1, DeckTell = 2, DeckRide = 3;    // Enemy.DeckStep (0: on the street)
 
         readonly List<int> deckCands = new List<int>();
         readonly Nav.Field deckField = new Nav.Field();
@@ -65,21 +65,34 @@ namespace Hardlight.Sim
             Chunk found = null;
             while (deckCands.Count > 0 && found == null)
             {
-                int bi = 0; float bd = float.MaxValue;   // the nearest left, ties by the lower id (the list runs in id order)
-                for (int i = 0; i < deckCands.Count; i++)
-                {
-                    var c = District.Chunks[deckCands[i]];
-                    float d = Dist2(c.CentreX, c.CentreZ, ax, az);
-                    if (d < bd) { bd = d; bi = i; }
-                }
+                int bi = NearestSpan(District.Chunks, deckCands, ax, az);
                 var s = District.Chunks[deckCands[bi]]; deckCands.RemoveAt(bi);
                 if (!DeckLanding(s, out float x, out float z, out float f)) continue;
                 if (!walkKnown) { walkBefore = WalkInsertionToUplink(); walkKnown = true; }
-                if (walkBefore && !SpanFallKeepsWalk(s)) continue;   // no walk to begin with: nothing to keep
+                if (walkBefore && !(DeckWalkCheck != null ? DeckWalkCheck(s) : SpanFallKeepsWalk(s))) continue;   // no walk to begin with: nothing to keep
                 found = s; lx = x; lz = z; lf = f;
             }
-            if (walkKnown) { RefreshFlow(); bossFlowTick = -1; eliteFlowTick = -1; }   // the check rebaked nav columns (node ids may have moved): every field again
+            // The walk check rebaked the nav in each tested span's box twice. Nav.Rebake frees and pops node ids through a stack, so ids inside those
+            // boxes may come back permuted: deterministic (the same order on every machine), and every flow field is rebuilt here, but any node id
+            // stored across this call (BossLandNode, w5Anchor, a walker's goal) in such a box would point elsewhere. None is live when wave 3's boss drops.
+            if (walkKnown) { RefreshFlow(); bossFlowTick = -1; eliteFlowTick = -1; }
             return found;
+        }
+
+        // Tests only (never set by the game, not hashed): stands in for SpanFallKeepsWalk, so a test can mark a span whose fall would cut the walk.
+        internal Func<Chunk, bool> DeckWalkCheck;
+
+        /// <summary>The index in `ids` of the span nearest (ax, az) on the floor plan; on a tie the lower span id, whatever the list order.</summary>
+        internal static int NearestSpan(List<Chunk> chunks, List<int> ids, float ax, float az)
+        {
+            int bi = -1; float bd = float.MaxValue;
+            for (int i = 0; i < ids.Count; i++)
+            {
+                var c = chunks[ids[i]];
+                float d = Dist2(c.CentreX, c.CentreZ, ax, az);
+                if (bi < 0 || d < bd || (d == bd && ids[i] < ids[bi])) { bd = d; bi = i; }
+            }
+            return bi;
         }
 
         // Band 3 is the deck (Raid.InBand): a span whose centre lies in the band's x range and whose top reaches the deck.
@@ -121,7 +134,7 @@ namespace Hardlight.Sim
                     int off = side == 0 ? k : -k;
                     float px = alongX ? cx + off : cx, pz = alongX ? cz : cz + off;
                     float fl = FloorAt(px, pz, HlRoster.BossRadius, District.Grid.H);
-                    if (District.ChunkAtCell((int)Math.Floor(px), (int)fl - 1, (int)Math.Floor(pz)) != s) continue;
+                    if (!footprintOn(s, px, pz, (int)fl - 1)) continue;
                     if (Blocked(px, pz, fl, HlRoster.BossRadius, Move.BossHeight)) continue;
                     bool near = false;
                     foreach (var q in Mechs) if (!q.Dead && Dist2(q.X, q.Z, px, pz) < clear2) { near = true; break; }
@@ -129,6 +142,21 @@ namespace Hardlight.Sim
                     x = px; z = pz; f = fl; return true;
                 }
             return false;
+        }
+
+        // Review round 1, nit 10: every whole-metre cell under the body's footprint (cell centre within BossRadius) has this span at the floor's
+        // layer, so the body overlaps no end cap or neighbouring span and rides down clear of standing voxels.
+        bool footprintOn(Chunk s, float px, float pz, int y)
+        {
+            float r = HlRoster.BossRadius, r2 = r * r;
+            int x0 = (int)Math.Floor(px - r), x1 = (int)Math.Floor(px + r), z0 = (int)Math.Floor(pz - r), z1 = (int)Math.Floor(pz + r);
+            for (int ix = x0; ix <= x1; ix++)
+                for (int iz = z0; iz <= z1; iz++)
+                {
+                    if (Dist2(ix + 0.5f, iz + 0.5f, px, pz) > r2) continue;
+                    if (District.ChunkAtCell(ix, y, iz) != s) return false;
+                }
+            return true;
         }
 
         // True when a walk (the nav, as the walkers use it) leads from the insertion to the uplink terminal. With no node at either end: true (nothing to keep).
@@ -224,8 +252,9 @@ namespace Hardlight.Sim
             var s = deckSpan(b);
             if (b.DeckStep == DeckHold)
             {
-                if (s == null || s.State != ChunkState.Standing) { startRide(b, s); return true; }   // its span went from under it (a cap broke): it rides it down
-                b.DeckT += dt; b.Vx = 0; b.Vz = 0;
+                if (s == null || s.State == ChunkState.Gone) { loseDeck(b); return true; }           // its span was shot out from under it: it just falls
+                if (s.State != ChunkState.Standing) { startRide(b, s); return true; }                 // its span went from under it (a cap broke): it rides it down
+                b.Vx = 0; b.Vz = 0;   // DeckT runs in RaidEnemies.updateBot, in real time
                 var p = nearestPlayer(b.X, b.Z);
                 if (p != null) b.Head = AngTo(b.Head, DetMath.Atan2(p.X - b.X, p.Z - b.Z), HlRoster.BossTurn, dt);
                 Fall(b, dt);
@@ -234,9 +263,10 @@ namespace Hardlight.Sim
             }
             if (b.DeckStep == DeckTell)
             {
-                if (s == null || s.State != ChunkState.Standing) { startRide(b, s); return true; }
+                if (s == null || s.State == ChunkState.Gone) { loseDeck(b); return true; }
+                if (s.State != ChunkState.Standing) { startRide(b, s); return true; }
                 if (b.State != EState.Smash) { startDeckTell(b, s); return true; }   // a Perfect stagger or a Blackout knocked the tell down: it rears up again
-                b.DeckT += dt; b.Vx = 0; b.Vz = 0; Fall(b, dt);
+                b.Vx = 0; b.Vz = 0; Fall(b, dt);
                 var p = nearestPlayer(b.X, b.Z);
                 if (p != null) b.Head = AngTo(b.Head, DetMath.Atan2(p.X - b.X, p.Z - b.Z), HlRoster.BossTurn, dt);   // the fists come down toward the nearest mech
                 if ((b.T -= dt) <= 0) doDeckSmash(b, s);
@@ -273,8 +303,16 @@ namespace Hardlight.Sim
 
         void startRide(Enemy b, Chunk s)
         {
-            b.DeckStep = DeckRide; b.State = EState.Recover; b.T = 0; b.Vx = 0; b.Vz = 0; b.Vy = 0;
-            b.Ay = b.Y + (s != null && s.State == ChunkState.Falling ? s.Drop : 0f);   // its feet as if the span had not dropped yet: it rides at Ay - Drop
+            bool falling = s != null && s.State == ChunkState.Falling;
+            b.DeckStep = DeckRide; b.State = EState.Recover; b.T = falling ? 1f : 0f; b.Vx = 0; b.Vz = 0; b.Vy = 0;   // T > 0: it has dropped with the span
+            b.Ay = b.Y + (falling ? s.Drop : 0f);   // its feet as if the span had not dropped yet: it rides at Ay - Drop
+        }
+
+        // Review round 1, item 4: the span was broken out (Gone without a fall) under the holding, rearing or creak-riding boss. No ride, no stomp,
+        // no free core: it is a street boss from here and gravity (Fall, in Recover then Hunt) brings it down where it stands.
+        void loseDeck(Enemy b)
+        {
+            b.DeckStep = 0; b.Span = -1; b.State = EState.Recover; b.T = HlRoster.BossRecover; b.Vx = 0; b.Vz = 0; b.Vy = 0;
         }
 
         // Riding (RaidEnemies.updateBot runs it before the stagger and Blackout returns): it stands on the creaking span, drops with it, and lands
@@ -284,7 +322,8 @@ namespace Hardlight.Sim
             var s = deckSpan(b);
             b.Vx = 0; b.Vz = 0; b.Vy = 0;
             if (s != null && s.State == ChunkState.Creaking) return;
-            if (s != null && s.State == ChunkState.Falling) { b.Y = b.Ay - s.Drop; return; }
+            if (s != null && s.State == ChunkState.Falling) { b.T = 1f; b.Y = b.Ay - s.Drop; return; }
+            if (b.T <= 0f) { loseDeck(b); return; }   // gone before it ever fell (broken out mid-creak): it just falls
             deckLand(b, s);
         }
 

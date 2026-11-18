@@ -146,6 +146,43 @@ namespace Hardlight.Tests
             Assert.AreEqual(b.Span, again.Id); Assert.AreEqual(b.X, x); Assert.AreEqual(b.Z, z);
         }
 
+        [Test]
+        public void ThePick_TiesGoToTheLowerSpanId()
+        {
+            var chunks = new List<Chunk> { new Chunk { Id = 0 }, new Chunk { Id = 1 }, new Chunk { Id = 2 }, new Chunk { Id = 3 } };
+            void Box(Chunk c, int x) { c.MinX = x; c.MaxX = x + 9; c.MinZ = 0; c.MaxZ = 9; c.MinY = 0; c.MaxY = 1; }
+            Box(chunks[1], 100); Box(chunks[2], -120); Box(chunks[3], 100);   // centres x 105, -115, 105 (z 5)
+            // the anchor at x -5: spans 1 and 3 are 110 m off and so is span 2: a three-way tie, listed out of id order
+            var ids = new List<int> { 3, 2, 1 };
+            Assert.AreEqual(1, ids[Raid.NearestSpan(chunks, ids, -5f, 5f)], "the lowest id");
+            Assert.AreEqual(3, ids[Raid.NearestSpan(chunks, new List<int> { 3, 2 }, 105f, 5f)], "no tie: the nearest");
+        }
+
+        [Test]
+        public void ASpanWhoseFallWouldCutTheWalk_IsSkipped_ForTheNextNearest()
+        {
+            var first = Boss(Deck());
+            Assume.That(first.Span, Is.GreaterThanOrEqualTo(0), "this seed lands on a span");
+            int cut = first.Span;
+            bool walk = false; var tried = new List<int>();
+            var r = Deck(1, null, true, HlTune.Seed, x => { walk = x.WalkInsertionToUplink(); x.DeckWalkCheck = c => { tried.Add(c.Id); return c.Id != cut; }; });
+            Assert.IsTrue(walk, "precondition: a walk from the insertion to the uplink exists");
+            var b = Boss(r);
+            Assert.AreEqual(cut, tried[0], "the nearest was tested first");
+            Assert.AreNotEqual(cut, b.Span, "and skipped");
+            if (b.Span >= 0) Assert.AreEqual(tried[tried.Count - 1], b.Span, "the next span that keeps the walk");
+        }
+
+        [Test]
+        public void TheWalkCheck_PutsTheGridBackExactly()
+        {
+            var r = Deck(); var b = Boss(r);
+            Assume.That(b.Span, Is.GreaterThanOrEqualTo(0));
+            var g = r.District.Grid; var before = (byte[])g.Cells.Clone();
+            r.SpanFallKeepsWalk(r.District.Chunks[b.Span]);
+            CollectionAssert.AreEqual(before, g.Cells);
+        }
+
         [TestCase(1, 270f), TestCase(2, 486f), TestCase(3, 643f), TestCase(4, 734f), TestCase(5, 826f)]
         public void ItsHealth_IsTheUplinkJuggernautsTimesPoint6(int level, float hp)
         {
@@ -220,6 +257,24 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheSpan_FallsAsOnePiece_EveryVoxelInOneFall()
+        {
+            var r = Deck(); Land(r, out var b); var s = r.District.Chunks[b.Span];
+            int cells = s.Cells.Count, spansBefore = r.District.SpansFallen;
+            Assert.Greater(cells, 0);
+            int falls = 0, lands = 0;
+            for (int i = 0; i < 25 * Hz && s.State != ChunkState.Gone; i++)
+            {
+                Step(r);
+                foreach (var e in r.Events) { if (e.Type == HlEv.ChunkFall && e.A == s.Id) falls++; if (e.Type == HlEv.ChunkLanded && e.A == s.Id) lands++; }
+                r.Events.Clear();
+            }
+            Assert.AreEqual(1, falls); Assert.AreEqual(1, lands);
+            Assert.AreEqual(cells, s.PieceX.Length, "the falling piece carries every voxel the span had");
+            Assert.AreEqual(spansBefore + 1, r.District.SpansFallen, "one span fell, no piece of another");
+        }
+
+        [Test]
         public void TheNeighbours_KeepStandingOnTheirCaps()
         {
             var r = Deck(); Land(r, out var b); var s = r.District.Chunks[b.Span];
@@ -246,6 +301,42 @@ namespace Hardlight.Tests
             var hits = new List<HlEvent>();
             RunTo(r, HlEv.DeckSmash, 3 * Hz, out _, -1, () => { foreach (var e in r.Events) if (e.Type == HlEv.MechHit && e.B == 1) hits.Add(e); });
             Assert.AreEqual(1, hits.Count); Assert.AreEqual(HlRoster.SmashDmg, hits[0].V, 1e-3f);
+        }
+
+        // The blow's reading (GDD-D119's ground smash, kept by the review): 5 m round the impact, SmashAhead (8 m) in front of the boss toward the
+        // nearest mech. A mech held `dist` metres from the boss along the deck; `street`: on the street under that point instead. Returns the blow's hits.
+        static int BlowHits(float dist, bool street = false)
+        {
+            var r = Deck(1, null, god: false); Land(r, out var b);
+            AlongDeck(r, b, dist, out float x, out float z);
+            for (int i = 0; i < 3 * Hz; i++) Step(r);
+            var m = r.Mechs[0];
+            float y = street ? r.FloorAt(x, z, HlTune.MechRadius, 3f) : b.Y;
+            if (street) Assert.Less(y, b.Y - 6f, "precondition: the street under the deck");
+            r.DevTeleport(m, x, z, y); r.Events.Clear();
+            Action hold = () => { m.X = x; m.Z = z; m.Y = y; m.Vx = m.Vz = m.Vy = 0; m.Grounded = true; };
+            Assert.Greater(RunTo(r, HlEv.DeckSmashTell, 8 * Hz, out _, -1, hold), 0, "the tell came");
+            int hits = 0;
+            Assert.Greater(RunTo(r, HlEv.DeckSmash, 3 * Hz, out _, -1, () => { foreach (var e in r.Events) if (e.Type == HlEv.MechHit && e.B == 1) hits++; hold(); }), 0);
+            return hits;
+        }
+
+        [Test]
+        public void TheBlow_HitsAMech4_5mFromTheImpact()
+        {
+            Assert.AreEqual(1, BlowHits(HlRoster.SmashAhead + 4.5f));
+        }
+
+        [Test]
+        public void TheBlow_MissesAMech6mFromTheImpact()
+        {
+            Assert.AreEqual(0, BlowHits(HlRoster.SmashAhead + 6f));
+        }
+
+        [Test]
+        public void TheBlow_MissesAMechOnTheStreetUnderTheImpact()
+        {
+            Assert.AreEqual(0, BlowHits(HlRoster.SmashAhead, street: true), "more than 6 m below the deck");
         }
 
         // ---- the ride and the landing
@@ -319,6 +410,40 @@ namespace Hardlight.Tests
             Assert.IsTrue(hits.Exists(e => Math.Abs(e.V - HlTune.LandEnemyDmg) < 1e-3f), "400");
         }
 
+        // ---- the span shot out from under it (review round 1, item 4): no ride, no stomp, no free core; gravity brings it down
+
+        static void ShotOut(bool inTell)
+        {
+            var r = Deck(1, null, god: false); Land(r, out var b); var s = r.District.Chunks[b.Span];
+            if (inTell) Assert.Greater(RunTo(r, HlEv.DeckSmashTell, 12 * Hz, out _), 0);
+            else for (int i = 0; i < Hz; i++) Step(r);
+            float y0 = b.Y; r.Events.Clear();
+            r.District.Break(s);
+            Step(r);
+            Assert.AreEqual(0, b.DeckStep); Assert.AreEqual(-1, b.Span);
+            Assert.Greater(b.Y, y0 - 1f, "no teleport to the street: it starts to fall");
+            bool land = false, weak = false, stomp = false;
+            for (int i = 0; i < 6 * Hz; i++)
+            {
+                foreach (var e in r.Events)
+                {
+                    if (e.Type == HlEv.DeckLand) land = true;
+                    if (e.Type == HlEv.BossWeak && e.A == b.Id) weak = true;
+                    if (e.Type == HlEv.MechHit && e.B == 3) stomp = true;
+                }
+                r.Events.Clear(); Step(r);
+            }
+            Assert.IsFalse(land, "no deck landing"); Assert.IsFalse(weak, "no free core"); Assert.IsFalse(stomp, "no stomp");
+            Assert.AreEqual(0f, b.Weak, 1e-4f);
+            Assert.Less(b.Y, y0 - 4f, "it fell to the street");
+        }
+
+        [Test]
+        public void ASpanShotOutInTheHold_ItJustFalls() => ShotOut(false);
+
+        [Test]
+        public void ASpanShotOutInTheTell_ItJustFalls() => ShotOut(true);
+
         // ---- a stagger or a Blackout only delays the smash
 
         [Test]
@@ -351,6 +476,21 @@ namespace Hardlight.Tests
             Assert.AreEqual(HlRoster.DeckSmashTell * Hz, smash - again, 1);
         }
 
+        [Test]
+        public void TheTenSecondCap_CountsRealTimeThroughAStagger()
+        {
+            var r = Deck(); int land = Land(r, out var b);
+            Assert.Greater(MinMechDist(r, b.X, b.Z), HlRoster.DeckSmashNear, "precondition: the crew is far");
+            for (int i = 0; i < 9 * Hz + 30; i++) Step(r);
+            r.Events.Clear();
+            int hit = r.Tick; r.hitEnemy(b, 20f, 0, HitKind.Heavy, Grade.Perfect);   // staggered across the 10 s mark
+            float stag = b.Stag;
+            Assert.Greater(stag, 0.5f, "staggered across the 10 s mark");
+            int t = RunTo(r, HlEv.DeckSmashTell, 5 * Hz, out _);
+            Assert.AreEqual(hit + (int)Math.Ceiling(stag * Hz), t, 3, "the smash fires as it recovers, not 10 s of its own clock later");
+            Assert.GreaterOrEqual(b.DeckT, HlRoster.DeckSmashBy);
+        }
+
         // ---- the walk from the insertion to the uplink
 
         [Test]
@@ -366,6 +506,20 @@ namespace Hardlight.Tests
             Step(r);   // the landing's nav rebake runs in the next tick's RefreshFlow
             Assert.AreEqual(ChunkState.Gone, s.State);
             Assert.IsTrue(!before || r.WalkInsertionToUplink(), "seed " + seed + ": the walk was cut");
+        }
+
+        // Review round 1, nit 12: the walk test above passes on a fallback seed, so this one counts the seeds that really picked a span.
+        // 10 of 20 is a floor, not a measured value: the verifier records the real count on Unity and raises it.
+        [Test]
+        public void TheSpanPick_FindsASpan_OnAtLeastHalfOfSeeds1To20()
+        {
+            int picked = 0; var none = new List<int>();
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                var b = Boss(Deck(1, null, true, seed));
+                if (b.Span >= 0) picked++; else none.Add(seed);
+            }
+            Assert.GreaterOrEqual(picked, 10, "seeds with no span: " + string.Join(",", none));
         }
 
         // ---- no deck: the street and an opening ground smash
@@ -426,6 +580,25 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void ItsKill_PaysTheUplinkJuggernautsScrapTimesPoint6()
+        {
+            var r = NoDeck(); Land(r, out var b);
+            foreach (var e in r.Enemies) if (e != b) e.Alive = false;   // only the boss draws from the stream in the kill
+            var m = r.Mechs[0];
+            r.Rng.S = 0x1234567890ABCDEFUL;
+            var rng = r.Rng;   // a copy: the same draw the kill makes
+            int rolled = HlRoster.BossScrapMin + rng.Range(0, HlRoster.BossScrapMax - HlRoster.BossScrapMin + 1);
+            float uplink = HlRoster.BossScrapMul * HlRoster.BossEase(1);
+            int want = ScrapPayout.Cubes(r.Rules, new ScrapPayout.Kill { Rolled = rolled, EliteMul = uplink * HlRoster.DeckEase, Level = 1, Combo = m.Combo, ScrapStorm = r.Has(Condition.ScrapStorm) });
+            int full = ScrapPayout.Cubes(r.Rules, new ScrapPayout.Kill { Rolled = rolled, EliteMul = uplink, Level = 1, Combo = m.Combo, ScrapStorm = r.Has(Condition.ScrapStorm) });
+            r.Events.Clear(); r.DevKillAll();
+            var ev = r.Events.Find(e => e.Type == HlEv.EnemyKilled && e.A == b.Id);
+            Assert.AreEqual(HlEv.EnemyKilled, ev.Type, "the boss died");
+            Assert.AreEqual(want, (int)Math.Round(ev.V), "x0.6 of the uplink Juggernaut's " + full);
+            Assert.Less(want, full);
+        }
+
+        [Test]
         public void ItsKill_Pays25Bandwidth()
         {
             var r = NoDeck(); Land(r, out _);
@@ -437,7 +610,7 @@ namespace Hardlight.Tests
         // ---- co-op: the span, the trigger and the timings come from the sim, so a replay through inputs drops the same span on the same tick
 
         // Waves 1 and 2 empty and wave 3 the boss alone, so idle frames reach the road smash in about 20 s.
-        static readonly RulesProfile Quick = RulesProfile.WardenUplink.With(p =>
+        internal static readonly RulesProfile Quick = RulesProfile.WardenUplink.With(p =>
         {
             p.Waves[0] = new[] { 0, 0, 0 }; p.Waves[1] = new[] { 0, 0, 0 }; p.Waves[2] = new[] { 0, 0, 1 };
             p.Roster[0] = new[] { 0, 0, 0 }; p.Roster[1] = new[] { 0, 0, 0 }; p.Roster[2] = new[] { 0, 0, 0 };
