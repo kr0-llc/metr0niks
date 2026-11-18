@@ -103,6 +103,7 @@ namespace Hardlight.Runtime.Ui
         public Text BankText { get; private set; }
         public Button StartButton { get; private set; }
         public Button LeaveButton { get; private set; }
+        Button codeButton;
         public Button TiltButton { get; private set; }
         public GameObject Default => StartButton.gameObject;
         readonly List<Image> chips = new List<Image>();
@@ -189,6 +190,7 @@ namespace Hardlight.Runtime.Ui
             Note = HlUi.Label(card, "", 18, Amber, new Vector2(0, -130), new Vector2(440, 64), TextAnchor.UpperLeft);
             Msg = HlUi.Label(card, "", 20, KrewPink, new Vector2(0, -198), new Vector2(440, 50), TextAnchor.MiddleCenter);
             StartButton = HlUi.Button(card, "START", new Vector2(0, -300), new Vector2(400, 92), PInk.Pink, PressStartIgnoreResult, 40);
+            codeButton = HlUi.Button(card, "RESUME CODE", new Vector2(0, -468), new Vector2(400, 44), HlUi.Paper, () => { if (game != null) { game.CopyResumeCode(); Msg.text = "Resume code copied."; } }, 18, false);
             LeaveButton = HlUi.Button(card, "LEAVE OP", new Vector2(0, -400), new Vector2(400, 50), HlUi.Dark, () => PressLeave(), 18, false);
         }
 
@@ -236,7 +238,7 @@ namespace Hardlight.Runtime.Ui
         void ClickNode(int id) { if (Select(id)) Hardlight.Runtime.Feel.UiSfx.Play(Hardlight.Runtime.Feel.Sfx.UiClick); }
 
         /// Whether the card's main button can be pressed now: the selected op is open or taken and no other op is in progress.
-        public bool StartEnabled { get { var p = Progress; return p != null && State(Selected) != NodeState.Locked && !(p.InOp && p.Op != Selected); } }
+        public bool StartEnabled { get { var p = Progress; return p != null && State(Selected) != NodeState.Locked && !(p.InOp && p.Op != Selected) && (Ops.Startable(Selected) || (p.InOp && p.Op == Selected)); } }
 
         /// What the card's main button says.
         public static string StartLabel(OpProgress p, int id)
@@ -244,6 +246,7 @@ namespace Hardlight.Runtime.Ui
             if (p == null || StateOf(p, id) == NodeState.Locked) return "LOCKED";
             if (p.InOp && p.Op != id) return $"OP {p.Op} IN PROGRESS";
             if (p.InOp) return $"RESUME · STEP {p.Step + 1}";
+            if (!Ops.Startable(id)) return "NOT BUILT YET";   // kr0 2026-11-18: no stand-ins; the op starts when its kinds are built
             return p.IsDone(id) ? "SWEEP" : "START";
         }
 
@@ -311,19 +314,20 @@ namespace Hardlight.Runtime.Ui
             LeaveButton.gameObject.SetActive(p != null && p.InOp);
             if (p != null && p.InOp) HlUi.SetText(LeaveButton, $"LEAVE OP {p.Op} (restarts at step 1)");
             HlUi.SetText(TiltButton, Tilted ? "TOP-DOWN (T)" : "TILT (T)");
+            { var code = game != null ? game.ResumeCode() : null; codeButton.gameObject.SetActive(code != null); if (code != null) HlUi.SetText(codeButton, "COPY RESUME CODE · " + HlGame.ShortCode(code)); }
             zoomText.text = $"x{Zoom:0.0}";
         }
 
-        /// The small print under the card's story: Sweep pay, a stand-in warning, or the op to leave first.
+        /// The small print under the card's story: Sweep pay, what is not built yet, or the op to leave first.
         public static string NoteFor(Campaign c, int id)
         {
             var op = Ops.Get(id); if (c == null || op == null) return "";
             var p = c.Progress; var parts = new List<string>();
             if (p != null && p.InOp && p.Op != id) parts.Add($"Leave op {p.Op} first (one op at a time).");
             if (p != null && p.IsDone(id)) parts.Add($"Sweep: replay for {Mathf.RoundToInt(c.Rules.SweepPay * 100f)}% scrap, no crate.");
-            bool standIn = OpFlow.DistrictPlayed(op.District) != op.District;
-            foreach (var k in op.Route) if (Ops.IsRaid(k) && !OpFlow.Built(k)) standIn = true;
-            if (standIn) parts.Add("Stand-in: its raids play as Uplink raids in the Undercity for now.");
+            bool current = p != null && p.InOp && p.Op == id;
+            var notBuilt = current ? null : OpFlow.NotBuiltLine(id);
+            if (notBuilt != null) { parts.Add(char.ToUpperInvariant(notBuilt[0]) + notBuilt.Substring(1) + "."); parts.Add(OpFlow.NextOpsLine); }
             return string.Join("\n", parts);
         }
 

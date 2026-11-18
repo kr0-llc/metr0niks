@@ -22,7 +22,7 @@ namespace Hardlight.Tests
         public IEnumerator ADevRaid_ExtractsIntoASandboxAndLeavesTheSaveItStartedOn()
         {
             var real = Path.Combine(Path.GetTempPath(), "hardlight-play-" + System.Guid.NewGuid().ToString("N"));
-            HlGame.SaveDirOverride = real; HlGame.PersistCampaign = true;    // this rule is about the disk save (on by default since Foundry 6a)
+            HlGame.SaveDirOverride = real; HlGame.PersistCampaign = true;    // this rule is about the opt-in disk save (off by default)
 #if UNITY_EDITOR
             yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
                 "Assets/Scenes/HardlightRaid.unity", new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));

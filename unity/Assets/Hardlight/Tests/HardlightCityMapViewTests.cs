@@ -23,7 +23,7 @@ namespace Hardlight.Tests
             map = CityMapScreen.Create(g); map.Show(true);
         }
 
-        [TearDown] public void Drop() { if (root != null) Object.DestroyImmediate(root); root = null; }
+        [TearDown] public void Drop() { Ops.ResetBuilt(); if (root != null) Object.DestroyImmediate(root); root = null; }
 
         // ---- the states: done, open, locked per done subset
 
@@ -196,10 +196,37 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void AnOpWhoseRaidsAreNotBuilt_SaysItIsAStandIn()
+        public void AnOpWhoseRaidsAreNotBuilt_SaysNotBuiltYet_AndItsStartIsDisabled()
         {
             Open(WithDone(1)); map.Select(2);
-            StringAssert.Contains("Stand-in", map.Note.text);
+            StringAssert.Contains("Not built yet (Convoy, Strike)", map.Note.text); StringAssert.Contains(OpFlow.NextOpsLine, map.Note.text);
+            Assert.AreEqual("NOT BUILT YET", map.StartButton.GetComponentInChildren<Text>().text); Assert.IsFalse(map.StartEnabled);
+            Assert.AreEqual(CityMapScreen.NodeState.Open, map.ShownState(2), "it is still open on the map");
+            Assert.AreEqual("not built yet", g.Campaign.StartOp(2, 7)?.Substring(0, 13) ?? "started", "Campaign.StartOp refuses it too");
+        }
+
+        [Test]
+        public void OnceItsKindsAreBuilt_TheOpCanStart_AndAnOpInProgressCanAlwaysBeResumed()
+        {
+            Ops.SetBuilt(StepKind.Convoy, true); Ops.SetBuilt(StepKind.Strike, true);
+            var c = WithDone(1); Assert.IsNull(c.StartOp(2, 7)); Open(c);
+            Assert.IsTrue(map.StartEnabled);
+            Ops.ResetBuilt(); map.Refresh();
+            Assert.IsTrue(map.StartEnabled, "an op in progress can be resumed or left even if its kinds went unbuilt");
+            StringAssert.StartsWith("RESUME", map.StartButton.GetComponentInChildren<Text>().text);
+        }
+
+        [Test]
+        public void TheGarage_GreysTheRefitControls_MidOp_AndSaysWhy()
+        {
+            Ops.SetBuilt(StepKind.Convoy, true); Ops.SetBuilt(StepKind.Strike, true);
+            root = new GameObject("game"); g = root.AddComponent<HlGame>(); var c = WithDone(1); g.Campaign = c;
+            c.Save.Bank = 9999;
+            Assert.IsNull(c.StartOp(2, 7)); Assert.IsTrue(c.CanRefit(), "an op at its first step has not begun");
+            c.Progress.Step = 1; Assert.IsFalse(c.CanRefit());
+            var gs = GarageScreen.Create(g); gs.Refresh();
+            Assert.IsFalse(gs.ActionButton.interactable); Assert.IsFalse(gs.RepairButton.interactable);
+            Assert.AreEqual(Campaign.RefitRefused, gs.Message);
         }
 
         // ---- the main button
@@ -207,6 +234,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheMainButton_SaysStart_Resume_Sweep_Or_Locked_AndIsDisabledWhenItCannotRun()
         {
+            Ops.SetBuilt(StepKind.Convoy, true); Ops.SetBuilt(StepKind.Strike, true); Ops.SetBuilt(StepKind.Bazaar, true);
             Open(Fresh());
             Assert.AreEqual("START", CityMapScreen.StartLabel(g.Campaign.Progress, 1)); Assert.IsTrue(map.StartEnabled);
             Assert.AreEqual("LOCKED", CityMapScreen.StartLabel(g.Campaign.Progress, 4));
@@ -218,6 +246,7 @@ namespace Hardlight.Tests
         [Test]
         public void WhileAnotherOpIsInProgress_TheOtherOpsStartIsDisabled_AndTheCardSaysWhy()
         {
+            Ops.SetBuilt(StepKind.Convoy, true); Ops.SetBuilt(StepKind.Strike, true); Ops.SetBuilt(StepKind.Bazaar, true);
             var c = WithDone(1); Assert.IsNull(c.StartOp(2, 7));
             Open(c); Assert.AreEqual(2, map.Selected, "the map opens on the op in progress");
             Assert.IsTrue(map.StartEnabled); Assert.IsTrue(map.LeaveButton.gameObject.activeSelf);
@@ -303,6 +332,7 @@ namespace Hardlight.Tests
 
         Campaign AtFoundrySafehouse()
         {
+            Ops.SetBuilt(StepKind.Convoy, true); Ops.SetBuilt(StepKind.Strike, true);
             var c = WithDone(1); Assert.IsNull(c.StartOp(2, 77));
             Assert.AreEqual(OpFlow.Drop.Raid, OpFlow.SoloDrop(c, 77, out var s));
             c.BeginRaid(OpFlow.RaidSeed(c.Progress.OpSeed, s.Step));
@@ -368,6 +398,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheGarageStatusLine_SaysWhatIsNext_TheOpInProgress_OrTheNodesTaken()
         {
+            Ops.SetBuilt(StepKind.Convoy, true); Ops.SetBuilt(StepKind.Strike, true); Ops.SetBuilt(StepKind.Bazaar, true);
             var c = Fresh(); Assert.AreEqual("NEXT: FIRST LIGHT · ALERT 1", GarageScreen.StatusLine(c));
             c.Progress.Take(1); Assert.AreEqual("1 OF 6 NODES TAKEN", GarageScreen.StatusLine(c));
             Assert.IsNull(c.StartOp(3, 7)); Assert.AreEqual("OP 3 NIGHT BAZAAR · STEP 1/5 · ALERT 2", GarageScreen.StatusLine(c));

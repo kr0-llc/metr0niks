@@ -32,3 +32,7 @@ Vehicles are scaled to 10 m long (§11: vehicles 10 x 3 x 5 m); their natural he
 ## Not in this kit
 
 The van, planter and State monument are drawn on the sheet but were not asked for as meshes. A concrete barricade may also come from Concrete Props Pack (free on the Asset Store, see `research/2026-11-16-asset-store-free-street-props.md`) if kr0 adds it.
+
+## kr0's fix mark (2026-11-18) and round r3
+
+kr0 marked these r2 meshes fix: they read as a modern metro, not the grimy dystopian future; the cars and train look anachronistic. They stay in use until r3 meshes replace them. Round r3 (spec `art/specs/ASSET-050-street-kit-meshes.md`) drafts grimy-future 2D refs for the live breakables in `art/drafts/ASSET-050/r3/`, and derelict variants of the patrol car, ambulance and metroliner car (same geometry, brown rust and faded texture; the kiosk and vending variants were retired) in `art/drafts/ASSET-050/r3/derelict/`, as background decoration, not breakables. Neither is in this folder until kr0 keeps them.

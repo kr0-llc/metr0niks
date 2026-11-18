@@ -22,7 +22,7 @@ namespace Hardlight.Runtime
         /// Dev console (`level N`, `restart`, level scenarios, 6a review H2): Drop in plays the old climb raid at Save.Level on the chosen
         /// seed, outside the op flow, as before 6a. Cleared by `op N` and `freshsave`.
         public bool DevClimb;
-        string banner; float bannerUntil; bool bannerInRaid;   // the stand-in toast (in the raid) or the op note (after it); real time
+        string banner; float bannerUntil; bool bannerInRaid;   // the op notes (a room op that did not check out in the raid, the extract note after it); real time
         float opStartArmor;                              // this pilot's carried armour when a co-op op raid started (EX-1)
 
         // ---- the save's folder (TDD-D40, 6a review H1: kr0's real save is written only by a real session that asked for it)
@@ -43,7 +43,7 @@ namespace Hardlight.Runtime
             if (Phase == Phase.Raid) return "leave the raid first";
             DevClimb = false;
             NewCampaign(); ShowGarage();
-            return "fresh save: First Light is next" + (PersistCampaign && Store != null ? " (save folder " + Store.Dir + ")" : "");
+            return "fresh campaign: First Light is next" + (PersistCampaign && Store != null ? " (save folder " + Store.Dir + ")" : " (resume code only; `code` prints it)");
         }
 
         // ---- solo: what Drop in plays
@@ -80,7 +80,7 @@ namespace Hardlight.Runtime
         // The in-raid mark's op stamp (EX-7): a crash loses only this pilot's own step.
         void BeginRaidMark(int seed) { if (RaidOp.IsOp) Campaign.BeginRaid(seed, RaidOp.OpId, RaidOp.Step); else Campaign.BeginRaid(seed, -1, 0); }
 
-        // After run.Restart (solo) or the net start: the carried armour (solo only) and the stand-in toast.
+        // After run.Restart (solo) or the net start: the carried armour (solo only).
         void AfterOpStart(bool solo)
         {
             if (!RaidOp.IsOp) return;
@@ -90,9 +90,6 @@ namespace Hardlight.Runtime
                 var m = run.Raid.Mechs[0];
                 m.Armor = Mathf.Clamp(OpFlow.StartArmor(Campaign), 1f, m.MaxArmor);
             }
-            var op = Ops.Get(RaidOp.OpId);
-            var note = op != null ? OpFlow.StandInNote(RaidOp.Kind, op.District) : null;
-            if (note != null) { ShowBanner(note, true); if (!solo && Link != null) Link.Toasts.Push(note, NetLink.Now, false); Debug.Log("[Hardlight] " + note); }
         }
 
         void ShowBanner(string text, bool inRaid) { banner = text; bannerInRaid = inRaid; bannerUntil = Time.unscaledTime + (inRaid ? 6f : 8f); }
@@ -173,14 +170,28 @@ namespace Hardlight.Runtime
             return null;
         }
 
-        /// Rest stop: quit here. The op is saved at this stop; relaunching it resumes here.
+        /// Rest stop: quit here. The op is saved at this stop (on disk when PersistCampaign is on); either way the resume code carries it, so
+        /// it is copied and shown on the title.
         public string QuitAtRestStop()
         {
             var err = Campaign.QuitAtRestStop();
             if (err != null) return err;
             Save(Campaign.Save);
+            CopyResumeCode();
+            Toast = "Op saved at this rest stop. Resume code copied: " + ShortCode(ResumeCode()) + " (paste it under Replay a seed in the garage to carry on).";
             ShowTitle();
             return null;
+        }
+
+        /// Dev console `persist on|off`: the opt-in disk save (kr0 2026-11-18 chose the resume code only, so it is off by default).
+        public string SetPersist(bool on)
+        {
+            if (on == PersistCampaign) return "disk saves are " + (on ? "on" : "off");
+            PersistCampaign = on;
+            if (!on) return "disk saves off: the resume code carries the campaign";
+            EnsureStore();
+            if (Campaign != null) Save(Campaign.Save);
+            return "disk saves on, folder " + Store.Dir;
         }
 
         /// Safehouse: repair to full, as far as the bank pays (1 scrap per RepairPerScrap armour).

@@ -48,10 +48,20 @@ namespace Metr0niks.Core
 
         // ---- the garage
 
+        // Refits happen only before an op (kr0 2026-11-18, q-foundry-refit: "Only before the op"): no frame, part, loadout or upgrade
+        // change once an op has moved on from its start. A rest stop offers Safehouse repair, never a refit. Every refit action below
+        // (SetHand, Buy, Fit, Upgrade, UpgradeNet) answers RefitRefused while this is false; a view reads CanRefit to grey its controls and
+        // shows RefitRefused. An op still at its first step (started, or lost and about to retry: Step 0, nothing extracted) has not begun:
+        // the garage is the only screen a pilot who died in First Light can reach, so it must still refit. Repair All of worn parts is
+        // upkeep, not a refit, and stays. A climb or dev raid (no op) refits as before.
+        public const string RefitRefused = "no refits during an op: finish or leave it first (a rest stop offers Safehouse repair)";
+        public bool CanRefit() => Save.OpState == null || !Save.OpState.InOp || Save.OpState.Step == 0;
+
         // Puts power 1, 4 or 5 in hand slot 0..2. A slot at or past HandOpen and a locked ability answer "locked"; Ping and id 2 are
         // refused ("no such slot or power"). A power already in another slot swaps places, so the hand never repeats. Returns null or why not.
         public string SetHand(int slot, int power)
         {
+            if (!CanRefit()) return RefitRefused;
             if (slot < 0 || slot >= Loadout.HandSize || !Loadout.InHandSet(power)) return "no such slot or power";
             if (slot >= Save.HandOpen || !NetUnlocked(power)) return "locked";
             if (!Loadout.HandValid(Save.Hand)) Save.Hand = Loadout.MigrateHand(Save.Hand);
@@ -70,6 +80,7 @@ namespace Metr0niks.Core
 
         public string UpgradeNet(int id)
         {
+            if (!CanRefit()) return RefitRefused;
             if (!NetsightRules.Upgradable(id)) return "no such ability";
             if (!NetUnlocked(id)) return "locked";
             int mk = NetMkOf(id);
@@ -85,6 +96,7 @@ namespace Metr0niks.Core
         // Buys a part and fits it. Returns null, or why not.
         public string Buy(string id)
         {
+            if (!CanRefit()) return RefitRefused;
             var p = Parts.Get(id);
             if (p == null) return "unknown part";
             if (Owns(id)) return "already owned";
@@ -100,6 +112,7 @@ namespace Metr0niks.Core
         // Fits an owned part (free), or empties a slot that has no starter part (id null).
         public string Fit(Slot slot, string id)
         {
+            if (!CanRefit()) return RefitRefused;
             if (id == null) { if (Parts.Starter[(int)slot] != null) return "this slot can't be empty"; Save.Fitted[(int)slot] = null; ClampCarried(); return null; }
             var p = Parts.Get(id);
             if (p == null || p.Slot != slot) return "wrong slot";
@@ -113,6 +126,7 @@ namespace Metr0niks.Core
 
         public string Upgrade(string id)
         {
+            if (!CanRefit()) return RefitRefused;
             var p = Parts.Get(id); var o = Owned(id);
             if (p == null || o == null) return "not owned";
             if (!p.IsWeapon) return "only weapons upgrade";
@@ -276,6 +290,8 @@ namespace Metr0niks.Core
                 p.Step = p.Checkpoint; p.CarriedArmor = p.CheckpointArmor;
                 return null;
             }
+            var unbuilt = Ops.FirstUnbuilt(id);   // no stand-ins (kr0 2026-11-18): an op with a step kind that is not built yet is not startable
+            if (unbuilt.HasValue) return $"not built yet: its route has a {unbuilt.Value} step (it opens when {Ops.UnbuiltKinds(id)} {(Ops.UnbuiltKinds(id).Contains(",") ? "are" : "is")} built)";
             p.Clear();
             p.InOp = true; p.Op = id; p.Sweep = p.IsDone(id);
             if (p.SeedBase == 0) p.SeedBase = SeedCode.IsValid(seed) ? seed : SeedCode.IsValid(Save.ClimbSeed) ? Save.ClimbSeed : 1;
@@ -327,7 +343,7 @@ namespace Metr0niks.Core
                 p.Clear(); return null;
             }
             float end = Math.Max(0f, Math.Min(MaxArmorNow(), res.ArmorEnd));
-            p.CarriedArmor = (int)Math.Ceiling(end);   // a mech that got out with any armour carries at least 1
+            p.CarriedArmor = Math.Max(1, (int)Math.Ceiling(end));   // a mech that got out with any armour carries at least 1
             if (Ops.IsRestStop(op.Route[p.Step])) ReachRestStop();
             return null;
         }

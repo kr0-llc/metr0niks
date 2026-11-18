@@ -1,0 +1,5 @@
+{
+  "name": "wave4-elites-mk3",
+  "note": "kr0's example scene (2026-11-18): level 3, wave 4, the demolition build at Mk 3 on every fitted weapon, 10 elite walkers dropped in after the wave.",
+  "level": 3, "wave": 4, "loadout": "demolition", "mk": 3, "elites": 10
+}

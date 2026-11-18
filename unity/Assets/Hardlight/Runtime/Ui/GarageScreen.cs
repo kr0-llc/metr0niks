@@ -32,6 +32,10 @@ namespace Hardlight.Runtime.Ui
         public RectTransform Note { get; private set; }             // the pinned contract note
         public GameObject Default => drop.gameObject;
         public Button DropButton => drop;
+        public Button ActionButton => action;   // tests read the refit greying
+        public Button UpgradeButton => upgrade;
+        public Button RepairButton => repair;
+        public string Message => msg.text;
         public IReadOnlyList<Button> Rows => rows;
         public Text NoteHead { get; private set; }
         public Text Chips { get; private set; }                    // Power and Weight, only when the selected part changes them (GDD-D87)
@@ -236,19 +240,21 @@ namespace Hardlight.Runtime.Ui
             Chips.text = ChipText(a, b);
             line.text = sel == null ? $"<b>Empty</b>: nothing on the {SlotWords[(int)slot]}." : $"<b>{sel.Name}</b>: {(string.IsNullOrEmpty(sel.Verb) ? sel.Desc : sel.Verb)}";
             bool owned = selected == null || c.Owns(selected), fitted = c.FittedIn(slot) == selected;
-            action.interactable = !fitted && (owned || c.CanBuy(selected));
+            bool refit = c.CanRefit();   // mid-op the garage is read only (Foundry rule, kr0 2026-11-18): grey the refit controls and say why
+            action.interactable = refit && !fitted && (owned || c.CanBuy(selected));
             HlUi.SetText(action, ActionLabel(c, slot, selected));
             int up = selected != null ? c.UpgradePrice(selected) : 0; var o = c.Owned(selected ?? "");
             bool canUp = sel != null && sel.IsWeapon && owned && o != null;
             upgrade.gameObject.SetActive(canUp);
             if (canUp)
             {
-                upgrade.interactable = o.Mk < 3 && s.Bank >= up;
+                upgrade.interactable = refit && o.Mk < 3 && s.Bank >= up;
                 HlUi.SetText(upgrade, o.Mk >= 3 ? "Mk III (max)" : $"Upgrade to Mk {Roman(o.Mk + 1)} · {up}");
             }
             int rep = c.RepairAllPrice();
             repair.gameObject.SetActive(rep > 0);
-            repair.interactable = rep > 0 && s.Bank > 0;
+            repair.interactable = refit && rep > 0 && s.Bank > 0;
+            if (!refit) msg.text = Campaign.RefitRefused;
             HlUi.SetText(repair, $"Repair all · {rep}");
             ShowPlan(); if (handPanel.gameObject.activeSelf) ShowHand();
             bank.text = $"{s.Bank}";
@@ -365,7 +371,7 @@ namespace Hardlight.Runtime.Ui
             {
                 bool open = i < save.HandOpen;
                 slotButtons[i].GetComponentInChildren<Text>().text = open ? $"<b>[{i + 1}]</b> {NetsightView.Name((Power)hand[i])}" + (SalvageRules.IsNew(save, CampaignSave.NewSlot3) && i == 2 ? "  <color=#ff4f9a><b>NEW</b></color>" : "") : $"[{i + 1}] LOCKED: {ItemInfo.CrateGives}";
-                slotButtons[i].interactable = open;
+                slotButtons[i].interactable = open && c.CanRefit();
                 slotButtons[i].GetComponent<Image>().color = open && i == handSlot ? PInk.Hex("ffd6e6") : open ? PInk.Hex("fff3d6") : PInk.Hex("cfc9bb");
             }
             for (int i = 0; i < powerCards.Length; i++)
@@ -379,7 +385,7 @@ namespace Hardlight.Runtime.Ui
                 powerCards[i].GetComponent<Image>().color = id == netSel ? PInk.Hex("ffd6e6") : at >= 0 ? PInk.Hex("fff3d6") : unlocked ? PInk.Hex("cfc9bb") : PInk.Hex("b7b1a3");
             }
             int price = c.NetUpgradePrice(netSel); int nmk = c.NetMkOf(netSel);
-            netUpgrade.interactable = c.NetUnlocked(netSel) && nmk < 3 && save.Bank >= price;
+            netUpgrade.interactable = c.CanRefit() && c.NetUnlocked(netSel) && nmk < 3 && save.Bank >= price;
             HlUi.SetText(netUpgrade, !c.NetUnlocked(netSel) ? "LOCKED" : nmk >= 3 ? "MK III (MAX)" : $"{NetsightView.Name((Power)netSel)} MK {Roman(nmk + 1)} · {price}");
         }
 

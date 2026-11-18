@@ -11,6 +11,10 @@ namespace Metr0niks.Core.Tests
         readonly RulesProfile P;
         public CampaignOpSaveTests(RulesProfile profile) { P = profile; }
 
+        // Ops 2 to 6 start only once their step kinds are built (kr0 2026-11-18); these tests are about the route rules, so build them all.
+        [SetUp] public void BuildEveryKind() { foreach (StepKind k in System.Enum.GetValues(typeof(StepKind))) Ops.SetBuilt(k, true); }
+        [TearDown] public void ShipTheTable() => Ops.ResetBuilt();
+
         Campaign Fresh(int bank = 0) { var s = CampaignSave.NewCampaign(7); s.Bank = bank; return new Campaign(s, P); }
         // A campaign with these ops' nodes taken (each one through the real rules: start, then extract every raid and leave every stop).
         Campaign WithTaken(params int[] ids) { var c = Fresh(); foreach (int id in ids) Finish(c, id); return c; }
@@ -31,7 +35,6 @@ namespace Metr0niks.Core.Tests
             return new RaidResult { Scrap = scrap, MaxArmor = 100f, ArmorEnd = armourEnd, CrateItem = crate, Present = true,
                 OpId = op?.Id ?? 0, OpStep = c.Progress.Step, Kind = op != null ? op.Route[c.Progress.Step] : StepKind.Uplink };
         }
-        int Floor => (int)System.Math.Ceiling(Full * P.MinStartArmorFrac);
         static uint Bits(params int[] ids) { uint b = 0; foreach (int id in ids) b |= Ops.Bit(id); return b; }
         int Full => (int)System.Math.Floor(P.MechArmor + 0.5f);
 
@@ -86,7 +89,7 @@ namespace Metr0niks.Core.Tests
             Extract(c, 0, 40); c.LeaveRestStop(); Extract(c, 0, 30);   // at the second Safehouse
             Assert.IsNull(c.StartOp(2, 999)); Assert.AreEqual(3, c.Progress.Step); Assert.AreEqual(3, c.Progress.Checkpoint);
             Assert.AreEqual(seed, c.Progress.OpSeed, "quit and relaunch never rerolls the op");
-            Assert.AreEqual(System.Math.Max(Floor, 30), c.ArmorNow(), "no free garage refill inside an op");
+            Assert.AreEqual(30, c.ArmorNow(), "no free garage refill inside an op");
             Assert.IsNull(c.LeaveOp()); Assert.IsNull(c.StartOp(2, 5555)); Assert.AreEqual(seed, c.Progress.OpSeed, "nor does leaving and starting again");
             Assert.AreEqual(0, c.Progress.Step, "a left op starts over"); Assert.AreEqual(Full, c.ArmorNow(), "a new start is at full armour");
         }
@@ -223,14 +226,52 @@ namespace Metr0niks.Core.Tests
 
         // ---- armour
 
-        [Test] public void Armour_CarriesAsAWholeNumber_ClampedToTheMax_NeverStartsUnderTheFloor_AndAnOpStartsFull()
+        [Test] public void Armour_CarriesAsAWholeNumber_ClampedToTheMax_AnOpStartsFull()
         {
             var c = WithTaken(1); c.StartOp(2);
             Assert.AreEqual(Full, c.ArmorNow());
             Extract(c, 0, 0.3f); Assert.AreEqual(1, c.Progress.CarriedArmor, "any armour left rounds up to 1");
-            Assert.AreEqual(Floor, c.ArmorNow(), "a raid never starts under MinStartArmorFrac of max");
+            Assert.AreEqual(1, c.ArmorNow(), "default: no start-armour floor (kr0 2026-11-18), the raid starts at the carried armour");
             c.LeaveRestStop(); Extract(c, 0, Full + 500f); Assert.AreEqual(Full, c.ArmorNow(), "clamped to the max");
             Assert.IsNull(c.Save.Validate(P));
+        }
+
+        // ---- refits only before an op (kr0 2026-11-18, q-foundry-refit: "Only before the op")
+
+        [Test] public void NoRefit_OnceAnOpHasMovedOn_ButBeforeAndAtItsStartYes()
+        {
+            var c = WithTaken(1); c.Save.Bank = P.MaxBank; Assert.IsTrue(c.CanRefit(), "between ops");
+            Assert.IsNull(c.Buy("slag")); Assert.IsNull(c.Fit(Slot.Core, Parts.Starter[(int)Slot.Core])); Assert.IsNull(c.Fit(Slot.Core, "slag"));
+            Assert.IsNull(c.StartOp(2)); Assert.IsTrue(c.CanRefit(), "started, nothing extracted: the op has not begun (a death at step 0 retries here)");
+            c.BeginRaid(); c.LoseRaid(); Assert.IsTrue(c.CanRefit(), "a death at the start retries from the garage");
+            Extract(c, 0, Full - 20); Assert.IsFalse(c.CanRefit());          // op 2's first raid paid: now at its Safehouse
+            int bank = c.Save.Bank; string fitted = c.FittedIn(Slot.Core);
+            Assert.AreEqual(Campaign.RefitRefused, c.Buy("slag2"), "buy"); Assert.AreEqual(Campaign.RefitRefused, c.Fit(Slot.Core, Parts.Starter[(int)Slot.Core]), "fit");
+            Assert.AreEqual(Campaign.RefitRefused, c.Upgrade("slag"), "weapon upgrade"); Assert.AreEqual(Campaign.RefitRefused, c.UpgradeNet(1), "Netsight upgrade");
+            Assert.AreEqual(Campaign.RefitRefused, c.SetHand(0, 1), "loadout hand");
+            StringAssert.Contains("Safehouse repair", Campaign.RefitRefused);
+            Assert.AreEqual(bank, c.Save.Bank); Assert.AreEqual(fitted, c.FittedIn(Slot.Core), "nothing changed");
+            Assert.IsNull(c.SafehouseRepair(4), "the rest stop repairs");
+            c.LeaveRestStop(); Assert.IsFalse(c.CanRefit(), "still mid-op after the stop");
+            c.BeginRaid(); c.LoseRaid(); Assert.IsFalse(c.CanRefit(), "a death back to the rest stop is still mid-op");
+            c.LeaveOp(); Assert.IsTrue(c.CanRefit(), "leaving the op opens the garage again");
+        }
+
+        [Test] public void ARefit_AfterAnOpIsTaken_IsOpenAgain()
+        {
+            var c = WithTaken(1, 2); Assert.IsTrue(c.CanRefit()); c.Save.Bank = P.MaxBank; Assert.IsNull(c.Buy("slag"));
+        }
+
+        [Test] public void MinStartArmorFrac_DefaultsToNoFloor_AndAProfileValueRaisesTheStart()
+        {
+            Assert.AreEqual(0f, RulesProfile.Default.MinStartArmorFrac);
+            var floored = P.With(p => p.MinStartArmorFrac = 0.25f);
+            var c = new Campaign(CampaignSave.NewCampaign(7), floored);
+            Finish(c, 1); Assert.IsNull(c.StartOp(2));
+            int floor = (int)System.Math.Ceiling(c.MaxArmorNow() * 0.25f);
+            Extract(c, 0, 0.3f); Assert.AreEqual(1, c.Progress.CarriedArmor);
+            Assert.AreEqual(floor, c.ArmorNow(), "a profile floor lifts a low carried armour to MinStartArmorFrac of max");
+            Assert.AreEqual(floor, c.MinStartArmor());
         }
 
         [Test] public void ARefitToALowerMax_ClampsTheCarriedArmour_AndTheSaveStillValidates()
@@ -238,7 +279,8 @@ namespace Metr0niks.Core.Tests
             var c = WithTaken(1); c.Save.Bank = P.MaxBank; Assert.IsNull(c.Buy("slag"));   // +60 armour
             Assert.IsNull(c.StartOp(2)); int big = c.MaxArmorNow(); Assert.Greater(big, Full);
             Extract(c, 0, big);
-            Assert.IsNull(c.Fit(Slot.Core, Parts.Starter[(int)Slot.Core]));
+            Assert.IsNotNull(c.Fit(Slot.Core, Parts.Starter[(int)Slot.Core]), "no refits once the op has moved on (kr0 2026-11-18); a hand-edited save is the way to a lower max");
+            c.Save.Fitted[(int)Slot.Core] = Parts.Starter[(int)Slot.Core]; c.LeaveRestStop();
             Assert.AreEqual(c.MaxArmorNow(), c.Progress.CarriedArmor); Assert.IsNull(c.Save.Validate(P));
             c.Progress.CarriedArmor = c.MaxArmorNow() + 1; Assert.IsNotNull(c.Save.Validate(P), "above the fitted mech's max");
         }

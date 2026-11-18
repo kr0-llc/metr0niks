@@ -453,7 +453,7 @@ namespace Hardlight.Tests
         [Test]
         public void NewCampaign_KeepsTheOldSaveAsABak()
         {
-            bool was = HlGame.PersistCampaign; HlGame.PersistCampaign = true;   // on by default since Foundry slice 6a (TDD-D40); the store is a temp folder
+            bool was = HlGame.PersistCampaign; HlGame.PersistCampaign = true;   // off by default (kr0 2026-11-18: resume code only); this EX-1 rule is the opt-in disk save, on a temp folder
             try { NewCampaignBakBody(); } finally { HlGame.PersistCampaign = was; }
         }
 
@@ -462,7 +462,7 @@ namespace Hardlight.Tests
         {
             var dir = Path.Combine(Path.GetTempPath(), "hl-test-" + Guid.NewGuid().ToString("N"));
             var go = new GameObject("hl-test-game");
-            bool was = HlGame.PersistCampaign; HlGame.PersistCampaign = false;   // on by default since Foundry slice 6a; the off switch still writes nothing
+            bool was = HlGame.PersistCampaign; HlGame.PersistCampaign = false;   // the default: nothing is written
             try
             {
                 var g = go.AddComponent<HlGame>(); g.Store = new HlSaveStore(dir);

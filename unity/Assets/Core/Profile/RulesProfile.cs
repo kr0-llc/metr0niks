@@ -100,12 +100,11 @@ namespace Metr0niks.Core
         public float SweepPay = 0.60f;           // a Sweep, a step replayed after a resume, or a raid outside the pilot's own op step banks this share of the scrap, rounded half up, with no crate
         public bool CratePerOp = true;           // one salvage crate per op (kept per op in OpProgress.CrateOps); false: op raids carry no crate
         public int MaxAlert = 5;                 // the alert cap (a Salvage yard's next raid runs one higher, never above this)
-        public float MinStartArmorFrac = 0.25f;  // an op's raid never starts below this share of max armour, rounded up (exploit-hunter EX-5)
+        public float MinStartArmorFrac = 0f;  // a tunable floor: an op raid never starts below this share of max armour, rounded up. kr0 2026-11-18: no floor (0)
         public int SalvageAlertUp = 1;           // how much higher the raid after a Salvage yard runs
         public int ConvoyDelivery = 40;          // Convoy: scrap on delivery, x the alert's scrap scale (slice 4 reads it)
         public int ChargePay = 25;               // Strike: scrap per charge planted (slice 5 reads it)
         public int QuietPay = 15;                // Strike: quiet bonus for a charge planted with no alert at its site (slice 5 reads it)
-        public float StandInPay = 0.55f;         // a Strike or Convoy step played as a stand-in Uplink raid banks this share of its scrap until slices 4 and 5 (exploit-hunter 6a EX-5)
 
         public bool Has(Features f) => (Features & f) == f;
 

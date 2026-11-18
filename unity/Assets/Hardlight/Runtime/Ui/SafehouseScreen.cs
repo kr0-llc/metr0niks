@@ -22,7 +22,7 @@ namespace Hardlight.Runtime.Ui
         public Button Continue { get; private set; }
         public Button Quit { get; private set; }
         public GameObject Default => Continue.gameObject;
-        HlUi.Bar armour;
+        HlUi.Bar armour; Button codeButton;
         static readonly Color PanelBack = PInk.Hex("f4ecdc");
 
         public static SafehouseScreen Create(HlGame g)
@@ -37,7 +37,7 @@ namespace Hardlight.Runtime.Ui
         {
             var root = HlUi.Node(transform, "Safehouse");
             HlUi.Img(root, "Dim", null, new Color(0.02f, 0.03f, 0.06f, 0.55f), Vector2.zero, new Vector2(1920, 1080), new Vector2(0.5f, 0.5f));
-            var p = HlUi.Img(root, "Panel", HlUi.Panel, PanelBack, Vector2.zero, new Vector2(780, 780), new Vector2(0.5f, 0.5f)).rectTransform;
+            var p = HlUi.Img(root, "Panel", HlUi.Panel, PanelBack, Vector2.zero, new Vector2(780, 840), new Vector2(0.5f, 0.5f)).rectTransform;
             Title = HlUi.Label(p, "SAFEHOUSE", 60, HlUi.Ink0, new Vector2(0, 322), new Vector2(700, 70), TextAnchor.MiddleCenter, true);
             Sub = HlUi.Label(p, "", 24, HlUi.Ink0, new Vector2(0, 262), new Vector2(700, 36), TextAnchor.MiddleCenter);
             RouteText = HlUi.Label(p, "", 20, PInk.Hex("6a5a8a"), new Vector2(0, 218), new Vector2(720, 56), TextAnchor.MiddleCenter);
@@ -47,6 +47,7 @@ namespace Hardlight.Runtime.Ui
             Repair = HlUi.Button(p, "REPAIR", new Vector2(0, -40), new Vector2(460, 76), HlUi.Dark, () => DoRepair(), 26, false);
             Msg = HlUi.Label(p, "", 22, PInk.Pink, new Vector2(0, -112), new Vector2(700, 36), TextAnchor.MiddleCenter);
             Continue = HlUi.Button(p, "CONTINUE", new Vector2(0, -220), new Vector2(560, 100), PInk.Pink, () => DoContinue(), 44);
+            codeButton = HlUi.Button(p, "RESUME CODE", new Vector2(0, -385), new Vector2(560, 40), HlUi.Paper, () => { if (game != null) { game.CopyResumeCode(); msg = "Resume code copied."; Msg.text = msg; } }, 18, false);
             Quit = HlUi.Button(p, "QUIT HERE", new Vector2(0, -318), new Vector2(560, 56), HlUi.Paper, () => DoQuit(), 20, false);
         }
 
@@ -80,6 +81,7 @@ namespace Hardlight.Runtime.Ui
             else Note.text = $"The {OpFlow.Name(k)} isn't built yet: nothing to buy here.";
             Msg.text = msg;
             HlUi.SetText(Continue, $"CONTINUE: {OpFlow.Name(op.Route[System.Math.Min(p.Step + 1, op.Route.Length - 1)]).ToUpperInvariant()}");
+            { var code = game.ResumeCode(); codeButton.gameObject.SetActive(code != null); if (code != null) HlUi.SetText(codeButton, "COPY RESUME CODE · " + HlGame.ShortCode(code)); }
             HlUi.SetText(Quit, "QUIT HERE (the op resumes at this stop)");
         }
 

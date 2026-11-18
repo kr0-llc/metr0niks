@@ -1,0 +1,8 @@
+{
+  "name": "break-extract-order",
+  "note": "Break-it: level 1 jumped to wave 4 with god on; wave 4's queue is emptied and its enemies killed, so the uplink terminal lights (Approach) with wave 5 still to come. check watch is on. Walk to the terminal, hold E, then try to extract before wave 5's boss is down: extract must wait for it. A FAIL sequence line is the bug. Nothing kills the wave-5 boss for you.",
+  "level": 1, "wave": 4,
+  "flags": { "god": true },
+  "script": [ { "t": 0.5, "cmd": "clear queue" }, { "t": 1, "cmd": "killall" }, { "t": 3, "cmd": "check" } ],
+  "check": true
+}
