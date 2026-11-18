@@ -158,7 +158,8 @@ namespace Hardlight.Tests
             var fieldMat = r.FieldMat; Assert.NotNull(fieldMat);
             float glowWork = fieldMat.GetColor("_EmissionColor").g;
             yield return Capture("items2-nanite");
-            Assert.Greater(glowWork, 3f, "the field burns brighter while it works");
+            // ItemRig: glow = 1.1 + 1.8 work + 0.3 sin(t 2.2), so full work swings 2.6 to 3.2 with the wall clock and idle never passes 1.4: test the gap, not the phase
+            Assert.Greater(glowWork, 2.5f, "the field burns brighter while it works");
         }
     }
 }
