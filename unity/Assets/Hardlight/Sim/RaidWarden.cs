@@ -148,10 +148,10 @@ namespace Hardlight.Sim
             }
         }
 
-        // A part's tick (RaidEnemies.updateBot): nothing of its own; a Blackout's timer still runs out.
+        // A part's tick (RaidEnemies.updateBot): nothing of its own; a Blackout's timer still runs out (EnemyOn, as reboot, so a dimmed view wakes).
         void partTick(Enemy p, float realDt)
         {
-            if (p.Off > 0 && (p.Off -= realDt) <= 0) p.Off = 0;
+            if (p.Off > 0 && (p.Off -= realDt) <= 0) { p.Off = 0; Emit(HlEv.EnemyOn, p.Id, (int)p.Kind, p.X, p.CentreY, p.Z); }
         }
 
         // ---- the Warden's tick (RaidEnemies.updateBot, once it has landed): Blackout, stagger, the collapse, barrage, claws, stomp, hatch, walk

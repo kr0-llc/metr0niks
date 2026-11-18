@@ -177,7 +177,7 @@ namespace Hardlight.Sim
                 if (d > b.R && ang > HlTune.PileCone + Math.Atan2(b.R, d)) continue;
                 hitEnemy(b, Move.PileDmg, p.Idx, HitKind.Heavy, grade); connected = true;
                 float k = Move.PileKnock(grade);
-                if (b.Alive && k > 0 && b.Kind != EnemyKind.Boss) knockBot(b, ca, sa, k, perfect ? HlTune.KnockStruct : HlTune.KnockStruct * 0.5f, p.Idx);
+                if (b.Alive && k > 0 && b.Kind != EnemyKind.Boss && !b.Fixed) knockBot(b, ca, sa, k, perfect ? HlTune.KnockStruct : HlTune.KnockStruct * 0.5f, p.Idx);
             }
             // the lance into the world: two heights straight ahead, each chunk once
             float st = perfect ? HlTune.PileStructPerfect : grade == Grade.Good ? HlTune.PileStructGood : HlTune.PileStructMiss;
@@ -284,7 +284,7 @@ namespace Hardlight.Sim
             });
             if (pl != null)
             {
-                pl.Kills++; pl.Bw.Add(b.Deck3 ? HlRoster.DeckBw : KillBandwidth(b.Kind));   // GDD-D134: 25 for the wave-3 Juggernaut
+                pl.Kills++; pl.Bw.Add(b.Deck3 ? HlRoster.DeckBw : b.W != null ? HlWarden.KillBw : KillBandwidth(b.Kind));   // GDD-D134: 25 for the wave-3 Juggernaut; GDD-D133 the Warden's
                 var ks = Stats.At(pl.Idx, Wave);
                 if (b.Kind == EnemyKind.Drone || b.Kind == EnemyKind.Tick) ks.KillsDrone++; else ks.KillsWalker++;
                 if (b.LastKind == HitKind.Light) ks.KillsLight++; else if (b.LastKind == HitKind.Heavy) ks.KillsHeavy++;
