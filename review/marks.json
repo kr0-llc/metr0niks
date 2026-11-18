@@ -2997,7 +2997,8 @@
       "submission": "sub-20261118015943-313",
       "rev": "1fbf07fc",
       "at": "2026-11-18T01:58:46.445Z",
-      "done": false
+      "done": true,
+      "done_note": "2026-11-18: ASSET-068 set canon (parts, rig, assembly, comparison listed under canon:), index rebuilt."
     }
   }
 }

@@ -2,7 +2,7 @@
 id: ASSET-068
 name: "Warden (Uplink boss) part meshes"
 category: enemy
-status: review
+status: canon
 owner: art-director
 lore_ids: [enemy.warden, faction.government]
 target: mesh
@@ -13,10 +13,10 @@ model: "Gemini 3.1 Flash (part images) then Trellis 2 image-to-3D (model_trellis
 credit_budget: 100
 reference_images: [art/characters/warden/canon/turnaround-v1.jpg, art/hardlight/meshes/warden/crops/hull-front.jpg, art/hardlight/meshes/warden/crops/front34.jpg, art/hardlight/meshes/warden/crops/leg-front.jpg, art/hardlight/meshes/warden/crops/leg-rear34.jpg, art/hardlight/meshes/warden/crops/claws.jpg]
 reference_approved_by: kr0
-canon: []
+canon: [art/hardlight/meshes/warden/warden-hull.glb, art/hardlight/meshes/warden/warden-upper-leg.glb, art/hardlight/meshes/warden/warden-lower-leg.glb, art/hardlight/meshes/warden/warden-claw-arm.glb, art/hardlight/meshes/warden/warden-claw-palm.glb, art/hardlight/meshes/warden/warden-pincer.glb, art/hardlight/meshes/warden/warden-assembled.glb, art/hardlight/meshes/warden/warden.rig.json, art/hardlight/meshes/warden/warden-vs-canon.jpg, art/hardlight/meshes/warden/warden-assembled-preview.jpg]
 tags: [ink, enemies, boss, warden, quadruped, crab, mesh, trellis, uplink, hardlight]
 canon_tags: []
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## Why
@@ -200,5 +200,7 @@ All edits are local and cost 0 CU. They rebuild from the committed m2 parts in t
 - Size: the lore gives a 6 x 6 m body 5 m up; the style notes say about 28 to 35 m tall. The meshes are made scale-free; the view sets the size.
 
 ## kr0's marks
+
+kr0 marked keep on the Review Desk (submission sub-20261118015943-313, 2026-11-18, no note): the fix-round a1 parts, rig and assembly are canon. Canon files stay in `art/hardlight/meshes/warden/` (as the tick drone's ASSET-049).
 
 None yet.
