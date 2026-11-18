@@ -14,7 +14,9 @@ namespace Hardlight.Sim
             if (b.Ping > 0) b.Ping = Math.Max(0, b.Ping - dt);
             if (b.SlowT > 0) { b.SlowT = Math.Max(0, b.SlowT - dt); dt *= HlTune.VentSlow; }   // Cryo flash-vent: its whole clock runs slow
             if (b.HeldBy != 0) { if (b.Off > 0 && (b.Off -= realDt) <= 0) reboot(b); return; }   // GDD-D111: a drone in the Juggernaut's fist is carried (RaidBoss), it does nothing of its own; a Blackout's timer and a Ping still run out
+            if (b.Kind == EnemyKind.Part) { partTick(b, realDt); return; }   // GDD-D133 (RaidWarden): a Warden's leg or platform is carried by its host
             if (b.Dropping) { stepDrop(b, dt); return; }
+            if (b.W != null) { wardenTick(b, dt, realDt); return; }   // GDD-D133 (RaidWarden): the Warden runs its own Blackout, stagger and AI
             if (b.Kind == EnemyKind.Boss) bossClock(b, realDt);   // GDD-D105: the core window and the block's hold run in real time, staggered or shut off
             if (b.Off > 0 && (b.Off -= realDt) <= 0) reboot(b);   // the circle is over: wake with the grace and the charge reset
             if (b.DeckStep == DeckRide) { deckRide(b); return; }   // GDD-D134 (RaidDeckBoss): it rides its span down, shut off or staggered alike
@@ -29,7 +31,7 @@ namespace Hardlight.Sim
                 else if (b.Kind != EnemyKind.Drone) { Fall(b, dt); }
                 return;
             }
-            if (b.Site >= 0 && !b.Alerted) return;                 // RaidGarrison: a guard stands at its post until its site is alerted
+            if (b.Site >= 0 && !b.Alerted) { if (b.Kind != EnemyKind.Drone && b.Kind != EnemyKind.Sniper) Fall(b, dt); return; }                 // RaidGarrison: a guard stands at its post until its site is alerted
             if (stragglerRecall(b, dt)) return;
             switch (b.Kind)
             {
@@ -72,7 +74,7 @@ namespace Hardlight.Sim
         // near the mechs, whether or not it is "moving". Drones and ticks fly or sprint and close on their own. Returns true when it redeployed.
         internal bool stragglerRecall(Enemy b, float dt)
         {
-            if (!b.Marked || b.Latch >= 0 || b.State != EState.Hunt && b.Kind != EnemyKind.Sniper) { b.Strag = 0; b.Away = 0; return false; }
+            if (!b.Marked || b.Latch >= 0 || b.Host != 0 || b.State != EState.Hunt && b.Kind != EnemyKind.Sniper) { b.Strag = 0; b.Away = 0; return false; }   // Host: GDD-D133, a seated Warden rider
             var p = nearestPlayer(b.X, b.Z);
             if (b.Kind != EnemyKind.Boss && p != null)       // QA-1: a Bulwark circling at 30 m under a kiting mech stalled a wave for 7 minutes, inside StragRange
             {

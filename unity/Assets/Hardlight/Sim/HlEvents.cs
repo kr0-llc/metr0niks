@@ -156,6 +156,19 @@ namespace Hardlight.Sim
         DeckSmashTell,   // A boss, B the span chunk; X..Z the span's centre; V the tell seconds (HlRoster.DeckSmashTell). Fires again when a stagger or a Blackout knocked the tell down and it rears up anew
         DeckSmash,       // A boss, B the span chunk; X..Z the fists' impact (HlRoster.SmashAhead in front of it, on its floor); V mechs hit by the blow (HlRoster.SmashR). The span starts its creak this tick (ChunkCreak follows; ChunkFall and ChunkLanded as any span)
         DeckLand,        // A boss, B the span chunk it rode down; X..Z where it lands on the rubble; V the core window seconds (HlRoster.DeckCore). The stomp's MechHit (B 3) and BossWeak (B 3) come the same tick
+        // ---- the Warden, the Uplink boss (GDD-D133, with its switch on; RaidWarden); appended at the end, never renumber
+        WardenBarrage,   // A warden, B the target mech; X..Z where that mech stood at the call (the line's centre, on its floor); V the ring lead (HlWarden.ShellRing); X2, Z2 the aim (unit, floor plan). A WardenShellRing per shell follows the same tick
+        WardenShellRing, // A warden, B the shell's index (0 nearest the Warden); X..Z its impact point (on the floor); V seconds to its impact (2.0, 2.15, 2.3, 2.45)
+        WardenShell,     // A warden, B mechs hit; X..Z the impact; V the radius (HlWarden.ShellR); X2 the shell's index
+        WardenClawTell,  // A warden, B the target mech; X..Z the arc's middle on the floor; V the tell seconds (0.8); X2, Y2 the arc's inner and outer radius from the centre; Z2 the heading (radians)
+        WardenClaw,      // A warden, B mechs hit; X..Z the arc's middle; V the damage (each hit mech is also shoved HlWarden.ClawShove)
+        WardenStompTell, // A warden, B the target mech; X..Z its centre; V the tell seconds (1.0); X2 the ring's radius (13)
+        WardenStomp,     // A warden, B mechs hit; X..Z its centre; V the radius
+        WardenHatch,     // A warden; X..Z the belly hatch. B 0: the tell (V its seconds, 1.0); B n > 0: n ticks dropped (their EnemySpawn the same tick)
+        WardenLegBreak,  // A warden, B the leg's slot (0 front_r, 1 rear_r, 2 front_l, 3 rear_l: WardenRigData.LegUpper order); X..Z the leg; V legs broken so far; X2 the breaker (-1 none). A Stagger (A the warden) follows
+        WardenCollapse,  // A warden; X..Z its centre; X2, Y2 the hull's half width and depth; Z2 the heading. B 0: the fourth leg broke, the footprint shades red, V the drop seconds (1.2). B 1: the hull is down, V mechs hit
+        RiderFall,       // A the rider (a Sniper), B 0 it drops alive (its platform broke, or the Warden died: SniperFell when it lands) / 1 shot dead on its seat; X..Z the seat; V the platform slot (0 the Warden's left)
+        WardenPlatformBreak, // A warden, B the platform slot; X..Z the platform; X2 the breaker (-1 none). A RiderFall follows when a rider sat on it
         // ---- the Foundry Belt: garrisons (built, slice 3), then the Convoy (slice 4) and the Strike (slice 5) ids, all reserved here so those slices never share this file; appended at the end, never renumber
         SiteAlert,       // A garrison, B 0 a guard saw a mech / 1 gunfire within GuardHear / 2 a guard was hit; X, Z the site's centre; V the site's alert count (2 on a second alert)
         SiteQuiet,       // A garrison; X, Z the site's centre (QuietAfter seconds with no sight, gunfire or hit: the guards stand down)

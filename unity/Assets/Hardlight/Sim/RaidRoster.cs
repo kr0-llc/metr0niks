@@ -46,6 +46,7 @@ namespace Hardlight.Sim
                 b.Perch = chunkUnder(b);
                 b.JumpIn = Rng.Range(HlRoster.SniperHopMin, HlRoster.SniperHopMax);
             }
+            else if (b.Kind == EnemyKind.Boss && b.W != null) landWarden(b);   // GDD-D133 (RaidWarden)
             else if (b.Kind == EnemyKind.Boss)
             {
                 b.Phase = 1; b.Aux = HlRoster.BossSlamEvery * 0.5f; b.BlockCd = HlRoster.BlockFirst; b.ThrowCd = HlRoster.ThrowFirst; b.SmashCd = HlRoster.SmashFirst;   // GDD-D119: the first smash no sooner than SmashFirst   // GDD-D105: the first block BlockFirst after it lands
@@ -66,6 +67,7 @@ namespace Hardlight.Sim
         {
             if (b.Kind == EnemyKind.Sniper) { b.Wind = 0; return; }
             if (b.Kind != EnemyKind.Boss) return;
+            if (b.W != null) wardenDown(b);   // GDD-D133: seated riders drop and fight on; its parts and ticks go below
             if (b.Grip != 0) dropHeld(b);   // the held drone falls and fights on
             foreach (var t in Enemies)
             {

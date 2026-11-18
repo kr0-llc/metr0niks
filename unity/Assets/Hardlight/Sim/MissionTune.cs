@@ -91,9 +91,15 @@ namespace Hardlight.Sim
             for (int i = 0; i < v.Length; i++) { var o = WireFields[i].GetValue(this); v[i] = o is int n ? n : (float)o; }
             return v;
         }
+        /// <summary>True when every value is finite and not negative (every tunable is a time, a length, a count or a share): the check a tune off the wire passes.</summary>
+        public static bool Valid(float[] v)
+        {
+            foreach (float f in v) if (float.IsNaN(f) || float.IsInfinity(f) || f < 0f || f > 16777216f) return false;   // 2^24: the ints travel as floats
+            return true;
+        }
         public static MissionTune FromArray(float[] v)
         {
-            if (v == null || v.Length != WireFields.Length) return null;
+            if (v == null || v.Length != WireFields.Length || !Valid(v)) return null;
             var t = new MissionTune();
             for (int i = 0; i < v.Length; i++) Set(WireFields[i], t, v[i]);
             return t;
@@ -109,11 +115,12 @@ namespace Hardlight.Sim
         // Hashed by Raid.StateHash only when the tune is not the default, so a default raid keeps its old hash.
         public void Hash(ref StateHasher h) { foreach (float f in ToArray()) h.F(f); }
 
+        static float[] defaultWire;
         public bool IsDefault
         {
             get
             {
-                var a = ToArray(); var b = Default.ToArray();
+                var a = ToArray(); var b = defaultWire ?? (defaultWire = Default.ToArray());
                 for (int i = 0; i < a.Length; i++) if (BitConverter.SingleToInt32Bits(a[i]) != BitConverter.SingleToInt32Bits(b[i])) return false;
                 return true;
             }

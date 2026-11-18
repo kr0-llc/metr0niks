@@ -32,6 +32,8 @@ namespace Hardlight.Runtime.Feel
         public ThrowFx Throw { get; private set; }
         public EventViewsFx Round2 { get; private set; }          // the Juggernaut event, round 2 (incoming marker, smash, spray)
         public CreakFx Creak { get; private set; }
+        public WardenFx Warden { get; private set; }               // the Warden, the Uplink boss (GDD-D133, W3)
+        public DeckSmashFx Deck { get; private set; }              // the Juggernaut's road smash on the overpass (GDD-D134)
         public TandemFx Tandem { get; private set; }
         public HlDressing Dressing { get; private set; }
         readonly RateGate gate = new RateGate();
@@ -76,6 +78,8 @@ namespace Hardlight.Runtime.Feel
             Throw = new GameObject("throw fx").AddComponent<ThrowFx>(); Throw.transform.SetParent(transform, false); Throw.Init(runner, this);
             Round2 = new GameObject("event views fx").AddComponent<EventViewsFx>(); Round2.transform.SetParent(transform, false); Round2.Init(runner, this);
             Creak = gameObject.AddComponent<CreakFx>(); Creak.Init(runner, this);
+            Warden = new GameObject("warden fx").AddComponent<WardenFx>(); Warden.transform.SetParent(transform, false); Warden.Init(runner, this);
+            Deck = new GameObject("deck smash fx").AddComponent<DeckSmashFx>(); Deck.transform.SetParent(transform, false); Deck.Init(runner, this);
             Tandem = gameObject.AddComponent<TandemFx>(); Tandem.Init(runner);
             Dressing = new GameObject("dressing").AddComponent<HlDressing>();
             Dressing.transform.SetParent(transform, false);
@@ -130,6 +134,8 @@ namespace Hardlight.Runtime.Feel
             Throw.OnSim(e);
             Round2.OnSim(e);
             Creak.OnSim(e);
+            Warden.OnSim(e);
+            Deck.OnSim(e);
             if (chargeVoice.Note(e)) Audio.Play(Sfx.ChargeStutter, 0.55f, 1f, null);   // the zone just emptied: the drone skips
             if (uplink.Note(e, Local) == UplinkBeat.Lock) { Audio.Play(Sfx.UplinkLock, UplinkFeel.LockVolume, 1f, null); if (holdTone.isPlaying) holdTone.Stop(); }   // the crisp lock-in over the thud
             if (RosterExtras.HoldsFrame(e.Type)) HitStop(cue.HitStop, e.A);          // the shield plate shattering, the boss's slam and fall: a held beat (capped like the rest)
@@ -284,7 +290,14 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.ExtractOpen: case HlEv.Activated: return new Vector3(e.X, e.Y, e.Z);      // the extraction point
                 case HlEv.BossIncoming: case HlEv.SmashTell: case HlEv.Smash: case HlEv.Shockwave: case HlEv.Ricochet: return new Vector3(e.X, e.Y, e.Z);   // round 2: the marker, the ring, the impact, the wave, the plate
                 case HlEv.BossGrab: case HlEv.BossThrowTell: case HlEv.BossThrow: case HlEv.LobImpact: case HlEv.BossGripBreak: return new Vector3(e.X, e.Y, e.Z);   // GDD-D111: the drone, the aim ring, the release, the burst
-                case HlEv.Tandem: case HlEv.Revived: return new Vector3(e.X, e.Y, e.Z);   // the chained enemy's centre; where the revived mech stands up
+                case HlEv.Tandem: case HlEv.Revived: return new Vector3(e.X, e.Y, e.Z);
+                case HlEv.WardenBarrage:                                            // the stacks fire: the sound is at the Warden, not at the line it aims at
+                    foreach (var en in raid.Enemies) if (en.Id == e.A) return new Vector3(en.X, en.Y + Hardlight.Sim.HlWarden.Height, en.Z);
+                    return new Vector3(e.X, e.Y, e.Z);
+                case HlEv.WardenShellRing: case HlEv.WardenShell: case HlEv.WardenClawTell: case HlEv.WardenClaw: case HlEv.WardenStompTell: case HlEv.WardenStomp:
+                case HlEv.WardenHatch: case HlEv.WardenLegBreak: case HlEv.WardenCollapse: case HlEv.RiderFall: case HlEv.WardenPlatformBreak:
+                case HlEv.DeckSmashTell: case HlEv.DeckSmash: case HlEv.DeckLand:
+                    return new Vector3(e.X, e.Y, e.Z);                               // GDD-D133, D134: each carries its own point (a ring, the arc, a leg, the seat, the span, the landing)
                 case HlEv.MechHit: case HlEv.RingStart: case HlEv.HeavyDenied: case HlEv.Combo: case HlEv.Cooled: case HlEv.Landed: return MechAt(raid, e.A, local);
                 default:
                     {
@@ -339,7 +352,7 @@ namespace Hardlight.Runtime.Feel
             if (runner.Raid != seenRaid)
             {
                 seenRaid = runner.Raid;
-                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); knocks.Clear(); Audio.StopHum(); tellVoices.Clear(); Audio.StopAll(Sfx.SniperLaser); Round2.Clear(); Power.Clear(); Blackout.Clear(); Off.Clear(); Dash.Clear(); Creak.Clear(); Tandem.Clear(); Throw.Clear(); chargeVoice.Clear(); uplink.Clear(); if (drone.isPlaying) drone.Stop(); if (holdTone.isPlaying) holdTone.Stop(); holdT = 0; easeT = 0; RestoreMech();
+                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); knocks.Clear(); Audio.StopHum(); tellVoices.Clear(); Audio.StopAll(Sfx.SniperLaser); Round2.Clear(); Power.Clear(); Blackout.Clear(); Off.Clear(); Dash.Clear(); Creak.Clear(); Warden.Clear(); Deck.Clear(); Tandem.Clear(); Throw.Clear(); chargeVoice.Clear(); uplink.Clear(); if (drone.isPlaying) drone.Stop(); if (holdTone.isPlaying) holdTone.Stop(); holdT = 0; easeT = 0; RestoreMech();
                 // (the graded-material sets are reset by ActorViews.Init, which also rebuilds the shared enemy materials and the pool: one owner)
                 Dressing.Build(runner.Raid.District, runner.Seed);
                 if (runner.Chase != null) runner.Chase.Pitch = HlLook.StartPitch;

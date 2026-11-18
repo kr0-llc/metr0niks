@@ -1,0 +1,159 @@
+{
+  "proposed": true,
+  "lines": [
+    {
+      "event": "GetToUplink",
+      "speaker": "dao-mandela",
+      "variants": [
+        "Get to the Uplink. Then we talk scrap.",
+        "Contract is the Upl1nk. Go earn it.",
+        "Uplink is lit. That is the job, pilot."
+      ],
+      "lore": [
+        "char.dao-mandela",
+        "place.extraction-point",
+        "term.scrap"
+      ]
+    },
+    {
+      "event": "InReach",
+      "speaker": "dz33",
+      "variants": [
+        "In reach. Hold E and patch me in.",
+        "Security says do not touch. Hold E.",
+        "Their censor tower. Hold E, make it ours."
+      ],
+      "lore": [
+        "char.dz33",
+        "place.extraction-point",
+        "faction.government"
+      ]
+    },
+    {
+      "event": "Activated",
+      "speaker": "dz33",
+      "variants": [
+        "Hack is running. The State noticed. Brace.",
+        "We are in. Something heavy is inbound.",
+        "Patched in. Procedure says send the big one."
+      ],
+      "lore": [
+        "char.dz33",
+        "place.extraction-point",
+        "faction.government"
+      ]
+    },
+    {
+      "event": "Grown",
+      "speaker": "spooky-j",
+      "variants": [
+        "Zone is full. Plant the legs, hold it.",
+        "Stay in the ring. I have rebuilt worse.",
+        "Hold the zone. Bring the frame back whole."
+      ],
+      "lore": [
+        "char.spooky-j",
+        "place.extraction-point",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "ChargeDone",
+      "speaker": "dao-mandela",
+      "variants": [
+        "Job done. Come home, get paid.",
+        "Out now. Floor scrap stays on the floor.",
+        "Charged. Scrap only counts once you are out."
+      ],
+      "lore": [
+        "char.dao-mandela",
+        "term.scrap",
+        "place.extraction-point"
+      ]
+    },
+    {
+      "event": "NetsightReady",
+      "speaker": "dz33",
+      "variants": [
+        "Bandwidth up. TAB for Netsight.",
+        "Netsight is live. Spend it, pilot.",
+        "I installed those powers. TAB. Use them."
+      ],
+      "lore": [
+        "char.dz33",
+        "term.netsight",
+        "term.bandwidth"
+      ]
+    },
+    {
+      "event": "JuggernautIncoming",
+      "speaker": "spooky-j",
+      "variants": [
+        "Juggernaut. Chest core is the weak point.",
+        "When the shield drops, hit the chest.",
+        "Heavy forearm, soft chest. Bad design. Exploit it."
+      ],
+      "lore": [
+        "char.spooky-j",
+        "enemy.juggernaut",
+        "faction.government"
+      ]
+    },
+    {
+      "event": "ZonePaused",
+      "speaker": "dz33",
+      "variants": [
+        "Zone is empty. Clock stopped. Get back in.",
+        "Charge paused. I count zero pilots inside.",
+        "Ring is empty. Security thanks you."
+      ],
+      "lore": [
+        "char.dz33",
+        "place.extraction-point",
+        "faction.government"
+      ]
+    },
+    {
+      "event": "Overheat",
+      "speaker": "spooky-j",
+      "variants": [
+        "You cooked the barrels. Ease off.",
+        "Overheated. That is a fail, pilot.",
+        "Heat lock. Stop strangling the trigger."
+      ],
+      "lore": [
+        "char.spooky-j",
+        "frame.breaker",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "EliteInbound",
+      "speaker": "dao-mandela",
+      "variants": [
+        "Gold trim inbound. That one pays.",
+        "Elite walker. Bring me what it carries.",
+        "Strip that walker, I will price it."
+      ],
+      "lore": [
+        "char.dao-mandela",
+        "enemy.police-walker",
+        "term.scrap"
+      ]
+    },
+    {
+      "event": "CrateOpened",
+      "speaker": "dao-mandela",
+      "variants": [
+        "Nice part. Only yours if you get out.",
+        "I will buy that. Once it is home.",
+        "I do not ask whose it was. Extract."
+      ],
+      "lore": [
+        "char.dao-mandela",
+        "term.scrap",
+        "place.extraction-point"
+      ]
+    }
+  ]
+}

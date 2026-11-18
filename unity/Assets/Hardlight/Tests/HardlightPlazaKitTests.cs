@@ -50,7 +50,30 @@ namespace Hardlight.Tests
                 Assert.LessOrEqual(f.TarY, f.MaxHeight + 0.01f, $"{s} height"); Assert.GreaterOrEqual(f.TarY, 0.5f * f.MaxHeight, $"{s} height");
                 if (f.BoxLong > 0f) Assert.AreEqual(f.BoxLong, f.LongAxisX ? f.TarX : f.TarZ, 0.15f * f.BoxLong, $"{s} long side");
             }
-            Assert.AreEqual(0.735f, PlazaKitTable.Of(KitSlot.TrainCar).ScaleY, 0.01f, "the README's y scale for the metroliner car");
+            Assert.AreEqual(5f / 6f, PlazaKitTable.Of(KitSlot.TrainCar).ScaleY, 0.01f, "the m3 metroliner car is 6 m tall, scaled to 5");
+            Assert.AreEqual(5f / 6.4f, PlazaKitTable.Of(KitSlot.TrainCar).ScaleX, 0.01f, "and 6.4 m wide, scaled to 5");
+        }
+
+        // Section 11's vehicle slot is 10 m long and at most 5 m wide: the m3 patrol car (6.5 m wide) is scaled into it, the ambulance fits as it is.
+        [Test]
+        public void TheVehicles_FitSectionElevensSlot()
+        {
+            foreach (var s in new[] { KitSlot.Patrol, KitSlot.Ambulance })
+            {
+                var f = PlazaKitTable.Of(s);
+                Assert.LessOrEqual(f.TarX, 5f + 1e-4f, $"{s} width"); Assert.AreEqual(10f, f.TarZ, 1e-4f, $"{s} length");
+            }
+            Assert.AreEqual(5f / 6.5f, PlazaKitTable.Of(KitSlot.Patrol).ScaleX, 0.01f, "the README's x scale for the patrol car");
+            Assert.AreEqual(1f, PlazaKitTable.Of(KitSlot.Patrol).ScaleY, 1e-4f, "natural height, under the 4.5 m cap");
+        }
+
+        // The barricade keeps its proportions when it is scaled to the box's 8 m length.
+        [Test]
+        public void TheBarricade_ScalesUniformlyToEightMetres()
+        {
+            var f = PlazaKitTable.Of(KitSlot.Barricade);
+            Assert.AreEqual(8f, f.TarX, 1e-4f);
+            Assert.AreEqual(f.ScaleX, f.ScaleY, 0.005f); Assert.AreEqual(f.ScaleX, f.ScaleZ, 0.005f);
         }
 
         [Test]

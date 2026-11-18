@@ -371,7 +371,7 @@ namespace Hardlight.Dev
             if (a.Length < 2) return "bosses: " + (run.Rules != null && WaveTable.WardenSwitch(run.Rules) ? "warden" : "juggernaut");
             switch (a[1].ToLowerInvariant())
             {
-                case "warden": run.Rules = RulesProfile.WardenUplink; return "bosses warden: the Juggernaut on wave 3 (the overpass), the Warden at the Uplink (the Juggernaut stands in until the Warden is built); applies at the next restart";
+                case "warden": run.Rules = RulesProfile.WardenUplink; return "bosses warden: the Juggernaut on wave 3 (the overpass), the Warden at the Uplink; applies at the next restart";
                 case "juggernaut": run.Rules = null; return "bosses juggernaut: wave 3 holds the Elite, the Juggernaut is the Uplink boss; applies at the next restart";
                 default: throw new Exception("bosses warden or bosses juggernaut");
             }
@@ -578,7 +578,7 @@ namespace Hardlight.Dev
 
         // ---- enemies
 
-        static bool KindOf(string s, out EnemyKind k) => Enum.TryParse(s, true, out k) && Enum.IsDefined(typeof(EnemyKind), k) && !char.IsDigit(s[0]);
+        static bool KindOf(string s, out EnemyKind k) => Enum.TryParse(s, true, out k) && Enum.IsDefined(typeof(EnemyKind), k) && k != EnemyKind.Part && !char.IsDigit(s[0]);   // a Warden part (GDD-D133) never drops alone
 
         string Cast(string[] a)
         {

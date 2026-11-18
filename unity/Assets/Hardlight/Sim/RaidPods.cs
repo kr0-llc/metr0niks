@@ -60,7 +60,7 @@ namespace Hardlight.Sim
                 {
                     if (!e.Alive || e.Dropping || e.Off > 0) continue;   // a shut-off enemy takes no pod
                     if (e.Kind == EnemyKind.Drone && e.PodId != o.Id) continue;   // a drone only takes the pod it is going for
-                    if (e.Kind == EnemyKind.Sniper || e.Kind == EnemyKind.Tick) continue;   // a sniper holds its roof, a tick has no hands
+                    if (e.Kind == EnemyKind.Sniper || e.Kind == EnemyKind.Tick || e.Fixed) continue;   // a sniper holds its roof, a tick has no hands; GDD-D133: the Warden never takes pods
                     float reach = e.Armored ? e.R : HlTune.PodTake;
                     float dy = e.Kind == EnemyKind.Drone ? e.Y - HlTune.DroneHover - o.Y : e.Y - o.Y;
                     if (Math.Abs(dy) > 6 || Dist2(e.X, e.Z, o.X, o.Z) > reach * reach) continue;
