@@ -970,7 +970,8 @@
       ],
       "from": "GDD audit thread",
       "added": "2026-11-18",
-      "status": "open"
+      "status": "answered",
+      "answer": "Accept (kr0, 2026-11-18, Review Desk, commit 0e6d529b). GDD-D115 Accepted; the GDD Interface section rewritten to the built UI and the word swaps applied."
     },
     {
       "id": "q-climb-after-first-light",

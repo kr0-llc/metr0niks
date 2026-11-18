@@ -39,7 +39,7 @@ The [lore bible](../lore/bible.md) is the source of truth for the fiction ([inde
 
 - **Raid:** drop in, clear four waves, get to the Uplink terminal, activate it to bring in wave 5 and the Juggernaut, hold the zone while it charges and kill the Juggernaut, extract. Extracting banks the scrap you carry and moves you on. Dying loses the raid's scrap.
 - **Op:** a district's fixed route of raids and rest stops that ends in its Uplink raid. A new save starts with op 1, **First Light**: one Uplink raid in the Undercity at level 1. Its extract takes the Undercity's Uplink node and opens the **city map** in the garage. A death in an op costs that raid's scrap and resumes the op; nothing goes back to level 1. See The campaign.
-- **Garage:** before an op, spend banked scrap on parts, weapon upgrades, Netsight upgrades and repairs, and pick your Netsight hand. Once an op's first raid is done, nothing is refitted until the op ends or is left.
+- **Garage:** before an op, spend banked scrap on parts, weapon upgrades, Netsight upgrades and repairs, and pick your Netsight powers. Once an op's first raid is done, nothing is refitted until the op ends or is left.
 - **Climb (being replaced by ops):** levels 1 to 5, each a new district draw with more and tougher enemies, its own contract, sector condition and twist; extracting level 5 wins the climb, and a death sends it back to level 1. Since the op flow landed (2026-11-18) a solo pilot no longer reaches it: after First Light, Drop in opens the city map. A co-op room whose host has taken First Light and has no op in progress still plays the climb, and so does the dev console's `level N`. Ops replace it ([GDD-D123](../decisions/gdd-decisions.md), [GDD-D124](../decisions/gdd-decisions.md)).
 
 ## The raid
@@ -127,7 +127,7 @@ A contract is shared: completing it pays every living mech 15 scrap × (1 + 0.10
 - **Starter mech:** the starter build (minigun, pile-bunker, jump-jets, Reactor Mk1) is free and can't be lost, so a pilot with no scrap can always drop in.
 - **Victory:** taking an op's Uplink node completes the op. On the climb, extracting level 5 completes it ("CLIMB COMPLETE") and the next climb starts at level 1 with everything kept.
 - **Seed:** every raid's seed decides its contracts, conditions, twists, where enemies land, pod timing and the other random draws. Each op's raids are seeded from the save, so quitting never rerolls them. A typed seed (or a seed and level, such as `1234-L2`) applies only to a Sweep of a taken op, and to the climb.
-- **Your campaign travels with you:** the resume code carries your bank, parts, upgrades, Netsight hand, records and op progress, so a campaign can be picked up later or on another machine. It is the only save: no save file is written (kr0, 2026-11-18). Settings are kept on the device.
+- **Your campaign travels with you:** the save code carries your bank, parts, upgrades, Netsight powers, records and op progress, so a campaign can be picked up later or on another machine. It is the only save: no save file is written (kr0, 2026-11-18). Settings are kept on the device.
 
 ## Controls and camera
 
@@ -142,7 +142,7 @@ A third-person twin-stick: the legs and the torso are steered separately, so you
 | Q | Shoulder active, if one is fitted |
 | Shift | Dash in your drive direction, on the ground or once in the air |
 | Space | Jump-jet, the vertical boost; one per airtime, back on landing |
-| Tab | Open or close the Netsight map; with it open, 1 to 3 cast the hand's abilities at the map cursor |
+| Tab | Open or close the Netsight map; with it open, 1 to 3 cast your Netsight powers at the map cursor |
 | R | Trace, always available |
 | Middle mouse | Ping, the crew marker |
 | E (hold) | Activate the Uplink terminal |
@@ -216,10 +216,10 @@ Guns and blasts damage the buildings and pillars they hit. The pile-bunker, bunk
 
 ## Netsight
 
-Netsight is the Krew's hack of the district grid: a holographic overview map where the pilot plays abilities. It is the pillar "the city is a weapon" in your hands. Every pilot can open it.
+Netsight is the Krew's hack of the district grid: a holographic overview map where the pilot casts powers. It is the pillar "the city is a weapon" in your hands. Every pilot can open it.
 
 - **Open and close:** Tab toggles the map; the camera cuts to the overview at once. While it is open the mech **braces**: it can't move, fire, dash or jet and takes half damage, and a shield dome shows the partner to cover it. Time never slows, solo or co-op.
-- **The map:** enemies as heat signatures, mechs as icons in their pilot's colour, pods, Pings, the Uplink and the route once it opens. The cursor starts on your mech and previews an ability's footprint and how many enemies it covers.
+- **The map:** enemies as heat signatures, mechs as icons in their pilot's colour, pods, Pings, the Uplink and the route once it opens. The cursor starts on your mech and previews a power's footprint and how many enemies it covers.
 - **Bandwidth:** each pilot's casting meter, 0 to 100, starting empty, with no passive fill. It fills from your own Perfects (only when the heavy hits an enemy), kills and chunk breaks; overflow is wasted. A good raid earns 4 to 6 casts.
 
 | Gain | Bandwidth |
@@ -233,11 +233,11 @@ Netsight is the Krew's hack of the district grid: a holographic overview map whe
 | Juggernaut kill | 40 |
 | Tandem chain | 5 each |
 
-- **Abilities:** four. **Trace** is every pilot's default, always on R and never in the hand. The others go in the hand, picked in the garage. Every pilot starts with two hand slots holding Blackout and Decoy. **Supply** and a **third slot** are separate unlocks a salvage crate can give; Supply can go in any slot once unlocked.
-- **Casting:** a hand ability is cast from the map with 1, 2 or 3 at the map cursor; the map holds for a beat to show the result. Trace is cast with R at any time, map open or not. Too little Bandwidth: nothing happens and the card flashes "You need more bandwidth".
-- **Upgrades:** each ability goes from Mk I to Mk III in the garage for 35 scrap, then 70. Each level cuts its Bandwidth cost by 15%. Levels are never lost.
+- **Powers and Trace:** **Trace (R)** is every pilot's default, always on R and never in a slot. The **powers** (Blackout, Decoy and Supply) go in slots, picked in the garage. Every pilot starts with two slots holding Blackout and Decoy. **Supply** and a **third slot** are separate unlocks a salvage crate can give; Supply can go in any slot once unlocked.
+- **Casting:** a power is cast from the map with 1, 2 or 3 at the map cursor; the map holds for a beat to show the result. Trace is cast with R at any time, map open or not. Too little Bandwidth: nothing happens and the card flashes "You need more bandwidth".
+- **Upgrades:** each power, and Trace, goes from Mk I to Mk III in the garage for 35 scrap, then 70. Each level cuts its Bandwidth cost by 15%. Levels are never lost.
 
-| Ability | Cost Mk I / II / III | Effect |
+| Power | Cost Mk I / II / III | Effect |
 | --- | --- | --- |
 | Blackout | 40 / 34 / 28 | Cuts the network in a 24 m circle for 10 s. Every enemy inside shuts off where it is: no moving, firing, charging or taking pods. Enemies that walk in shut off for the time left; enemies that drop in shut off for at most 3 s. Shut-off enemies take damage normally. Survivors reboot with a short grace. The Juggernaut shuts off for only 3 s |
 | Decoy | 25 / 21 / 18 | A hologram mech. Drones, walkers, Bulwarks and tick drones within 60 m walk to it for 8 s and don't attack. Snipers and the Juggernaut ignore it |
@@ -280,7 +280,7 @@ The garage sells 22 parts in three rarities. The four starters are free. Every o
 | Shoulder | Twin-pod siege mortar | Epic · 175 | power +5, weight +24, speed −4 | Q lobs two shells onto the cursor, 16 to 57 m away, every 7 s: 30 damage at the centre, 15 at the edge of a 7 m splash, and a hole in the city. 18 heat |
 | Shoulder | Cryo flash-vent | Rare · 70 | weight +10, heat −15 | Q dumps all heat, even in a lockout, and slows enemies within 16 m to 40% for 3 s (8 damage). 10 s recharge |
 | Shoulder | Salvage magnet | Common · 35 | weight +6 | Scrap cubes fly to you from 44 m instead of 19 m |
-| Shoulder | Uplink antenna | Rare · 96 | weight +6 | Your Bandwidth gains are 50% bigger and your Netsight abilities cost 20% less. No active |
+| Shoulder | Uplink antenna | Rare · 96 | weight +6 | Your Bandwidth gains are 50% bigger and your Netsight powers and Trace cost 20% less. No active |
 | Legs | Jump-jets (starter) | Common · free | weight +8 | Shift dashes (10 heat), Space jets |
 | Legs | Strider servo-legs | Rare · 88 | armour −10, speed +14, weight +2 | The dash recharges almost twice as fast and costs half the heat |
 | Legs | Siege treads | Rare · 122 | armour +25, speed −8, weight +38 | Immune to recoil and walker shoves. No dash or jet; turns at half speed |
@@ -314,11 +314,11 @@ Every weapon (the light guns, the heavy weapons, the mortar and the flash-vent) 
 
 The garage is the only place your build changes: the Krew's garage, one bay, your mech standing large with the selected part on it before you buy.
 
-- **Parts:** six slot tabs, a short part list (owned, or the price), three stat bars (Armour, Speed, Heat) showing the change, and Power and Weight chips when the part changes them. One button says what it does: FIT, BUY 79, NEED 30 MORE, FITTED. Upgrade and repair sit under it.
+- **Parts:** six slot tabs, a short part list (owned, or the price), three stat bars (Armour, Speed, Heat) showing the change, and Power and Weight chips when the part changes them. One button says what it does: FIT, BUY FROM DAO · 79, NEED 30 MORE, LOCKED or FITTED. Upgrade and repair sit under it.
 - Buying pays the full price from banked scrap; swapping back to an owned part is free; nothing is sold back. Core and Shoulder can be left empty.
-- **Netsight hand:** shows the four abilities with their level and cost, picks the hand, upgrades abilities, and says a salvage crate can unlock what is locked.
-- **Next level card:** the level you are about to play, its contract, sector condition and twist, so you can fit for them. A part a crate gave is marked "New".
-- **Replay a seed:** the seed field, the twist and the resume code.
+- **Netsight powers:** shows Blackout, Decoy, Supply and Trace with their level and cost, puts powers in the slots, upgrades them, and says a salvage crate can unlock what is locked.
+- **Next raid (Dao's card):** the level you are about to play, its contract, sector condition and twist, so you can fit for them. A part a crate gave is marked "New".
+- **Replay a seed:** the seed field and the twist (the save code has its own button).
 - **Drop in** starts the raid; in co-op both pilots shop, then both ready up.
 
 ## Pods and the salvage crate
@@ -352,7 +352,7 @@ Scrap is the only currency. One cube is one scrap, and cubes must be picked up: 
 | Collapse landing | 2 to 4 for a big piece |
 | Contract | 15 × the level's step, to every living mech |
 
-**In progress:** Dao pays 1 scrap into raid scrap for each State propaganda board a pilot tears down (one hit, or the chunk it hangs on), at most 20 per pilot per raid, and each pilot keeps a lifetime **Torn** record carried by the resume code ([GDD-D135](../decisions/gdd-decisions.md), Proposed; built on a branch, not on main).
+**In progress:** Dao pays 1 scrap into raid scrap for each State propaganda board a pilot tears down (one hit, or the chunk it hangs on), at most 20 per pilot per raid, and each pilot keeps a lifetime **Torn** record carried by the save code ([GDD-D135](../decisions/gdd-decisions.md), Proposed; built on a branch, not on main).
 
 **Kill payout:** a normal kill pays half its cubes; a kill by a Perfect heavy pays double, so a Perfect kill is worth four normal kills. The combo (+10% a step) and a collapse kill (+15%) add together, then everything multiplies: cubes × payout × Elite (1.5) × level scale × condition × (1 + combo and collapse bonus) × ½ for trickle enemies, rounded once. Example: a level-3 walker that rolls 9 cubes, killed by a Perfect at a ×3 combo: 9 × 2 × 1.4 × 1.2 = 30 scrap. The Juggernaut's cubes are doubled and then eased like its health (×0.5 on level 1).
 
@@ -360,7 +360,7 @@ Scrap is the only currency. One cube is one scrap, and cubes must be picked up: 
 | --- | --- | --- |
 | Buy a part | 26 to 245 | No |
 | Upgrade a weapon | 35 to 210 a level | Twice per weapon |
-| Upgrade a Netsight ability | 35, then 70 | Twice per ability |
+| Upgrade a Netsight power or Trace | 35, then 70 | Twice each |
 | Repair a worn part | price × wear × 25 to 75% | Yes |
 | Revive a co-op partner | 40 × (1 + 0.10 × (level − 1)) from raid scrap | Yes |
 
@@ -424,7 +424,7 @@ Each raid is a State district drawn from the climb's seed: a city block that cli
 
 Two pilots share one raid and one district, one mech each. The host runs the room; the guest joins with a room code or over the LAN.
 
-- **The room** plays the host's seed and level, never above the highest level every pilot has reached. Each pilot brings their own build, parts, upgrades and Netsight hand.
+- **The room** plays the host's seed and level, never above the highest level every pilot has reached. Each pilot brings their own build, parts, upgrades and Netsight powers.
 - **Colours:** pilot 1 wears pink tags and cyan lamps, pilot 2 cyan tags and pink lamps.
 - **No friendly fire:** player weapons only hurt enemies. Mechs are hurt by enemies and collapses, and a Juggernaut ricochet bolt hits whichever mech is in its path.
 - **Wallets:** each pilot keeps their own raid scrap from the cubes they pick up, and banks it into their own save. The contract pays every living pilot.
@@ -439,18 +439,22 @@ Two pilots share one raid and one district, one mech each. The host runs the roo
 
 ## Interface
 
-**In progress:** the build already follows kr0's UI picks in [GDD-D115](../decisions/gdd-decisions.md) (Proposed; this section is rewritten when kr0 accepts it): a drop splash instead of the briefing, the raid report as a receipt (or a MECH DESTROYED card), one **save code** (today's resume code) on the report, pause and garage, "Netsight powers" for the hand, Settings with master, music and effects volume, mouse, invert Y, Show tips and reduced effects, "WAVE n/4" then the Uplink beats, and Tab or Esc in the Netsight map. Keys can be remapped in `keys.json`; a Keys row in Settings is not built.
+One look on every player screen: cream paper panels in the ink fonts, crew pink and cyan, State red only on State things.
 
-- **Title:** the game's name over key art, with Continue climb (level N), New climb or Drop in, Play with a friend (host or join), Settings and Records (highest level, best combo, spans dropped, contracts completed).
-- **Briefing:** one line on the job: clear four waves, activate the Uplink at the far point, hold the zone to extract.
-- **Raid HUD:** armour, heat (or "locked" with seconds), dash, the heavy weapon's charge, the shoulder active's cooldown, active effects such as Overclock with time left, level, wave and enemies left, raid scrap, the boss bar, the Netsight hand and Bandwidth meter, the condition chip, and the contract strip when it changes. A cursor ring shows heat and ATB charge, the timing ring shows during a press, and the combo sits beside the heat bar. Marks show a wave's last enemies; edge marks show shooters off screen; toasts announce waves, pods, collapses and partner events.
-- **Extraction HUD:** "UPLINK · n m" with an edge arrow during the approach, "HOLD E · ACTIVATE UPLINK" with a fill ring in reach, then the zone's percent and how many living mechs are inside, then the 6 s Extract prompt. Crew comms from Dz33 type in at the top left through the extraction.
-- **Boss bar:** docks at the top centre, clear of other HUD pieces; WEAK POINT floats beside the open chest core.
-- **Pause (solo):** Esc, opening Settings or the window losing focus pauses the raid. Pause shows the contract in full (name, what to do, progress, pay), the level, condition, twist and seed, and your fitted parts' keys.
+- **Title:** the logo (Metr0niks, HARDLIGHT RAID under it) over a looping diorama of the garage. One main button, CONTINUE · LEVEL N, or NEW CLIMB with no save; under it NEW CLIMB · CO-OP · SETTINGS · QUIT. A "Have a save code?" card loads a save code. With a save, NEW CLIMB and QUIT ask once and offer to copy the save code first.
+- **Garage:** see Garage. Three tabs named for the crew: PARTS · SPOOKY J, POWERS · DZ33 and NEXT RAID · DAO, the scrap count, a SAVE CODE button and DROP IN; after First Light, Dao's counter opens the city map.
+- **City map:** the six districts, top-down or tilted (T); a route card for the selected op with Start, Resume, Sweep or Leave op. A **Safehouse** screen between an op's raids offers repair, Continue and Quit here.
+- **Drop splash:** DROP IN shows the district's panel full screen for about 2.5 s while the raid loads: the level, the district's name, the contract and condition, and the one-line job. Any key skips it after 1 s; Esc goes back to the garage. There is no briefing screen and no second confirm.
+- **Raid HUD:** top left, ARMOUR, HEAT (orange and LOCKED with seconds during a lockout) and BANDWIDTH as outlined bars, Bandwidth in ten segments with a marker at each power's cost that lights when the meter covers it. Under them the cast list ([1] BLACKOUT 40, [2] DECOY 25, a [3] when the third slot holds a power, [R] TRACE, and [Q] with its cooldown when a shoulder active is fitted), the condition tag, active effects such as Overclock with time left, and the crew comms card. Scrap sits top right. The top line reads WAVE n/4 · k LEFT for waves 1 to 4, then the Uplink beats. A cursor ring shows heat and ATB charge, the timing ring shows during a press, and the combo sits beside it. Marks show a wave's last enemies, edge marks show shooters off screen, and toasts announce waves, pods, collapses and partner events. The contract shows only as a short strip when its progress changes. In solo the bottom of the screen holds nothing but tips and pods.
+- **Uplink beats:** one card names each step of wave 5: GET TO THE UPLINK with the distance and an edge arrow; HOLD E · HACK IT with a fill ring in reach; DROP THE JUGGERNAUT · THEN HOLD THE ZONE once it is called; HOLD THE ZONE with the charge percent and how many living mechs are inside (PAUSED · NOBODY IN THE ZONE when empty); and at 100% with the boss dead UPLINK READY · EXTRACT ▸ ENTER, a single stamp whose 6 s run-out extracts the team. Crew comms from Dz33 type in through the extraction. The Uplink has one player-facing name, **Uplink**; "Upl1nk", with the 1 in crew pink, is only occasional comms flavour.
+- **Boss:** as the Juggernaut lands a banner reads JUGGERNAUT across the screen once. Its bar docks top centre, lettered JUGGERNAUT, with phase pips, and the Uplink beat sits under it; while the boss's body would cover it the bar moves to the lowest free band. WEAK POINT floats beside the open chest core, never over it.
+- **Netsight map:** a header with the Bandwidth bar and the wave or Uplink beat; big power cards bottom centre with key, name and cost, each counting how many enemies it would catch at the cursor; a controls card; a legend on L. Tab returns to the street; Esc opens the pause.
+- **Pause:** Esc, opening Settings or the window losing focus pauses the raid in solo (co-op keeps running under it). Three panels: RESUME, SETTINGS, ABANDON RAID (it asks once: leaving counts as a death) and the tips row; the contract in full (name, what to do, progress, pay, then the level, district and condition) with a SAVE CODE button; and the controls for the fitted parts and the cast slots.
 - **Wave report:** in each breather a strip under the wave-cleared toast shows that wave's kills, damage dealt and taken, Perfects and scrap. The game never pauses for it.
-- **Raid report** (extracted or dead): the raid's scrap counting up by source into your bank (or down to zero and marked lost), the contract's result, the cubes left on the floor, a per-wave table of your numbers, and highlights such as best combo, best multi-kill and spans dropped.
+- **Raid report:** an extract is a **receipt** from the Krew garage: the raid's scrap by source (kills, spans dropped, the contract paid or FAILED, revives paid), the cubes left on the floor, the salvage crate's item if you carried one, and one BANKED total counting up under a BANKED stamp, with BACK TO THE GARAGE and SAVE CODE. A death is a **MECH DESTROYED** card: what was lost, what is kept, how far you reached, and a button back to the garage. In co-op each pilot's receipt also says whether the partner made it out, went down or is still in the raid.
+- **Save code:** the one code the player sees (it carries the campaign, see Death, victory and the climb), behind a SAVE CODE button on the report, the pause and the garage; the button copies it. The seed's replay code lives only in the garage's Replay a seed field.
 - **Teaching:** no tutorial screens. The game teaches through the level and short nudges: when a feature goes unused (moving, jumping and dashing, firing, the heavy, Trace, Netsight, casting) a small tip nudges you, and a tip marks the first time an important moment happens (first overheat, first Elite and its crate, the boss, the zone charging). One at a time, never while you are taking damage, never again once you have used the feature. Tips can be turned off in Settings or hidden for the raid with H.
-- **Settings:** camera view, music volume, effects volume and Show tips, saved on this device.
+- **Settings:** camera view, master, music and effects volume, mouse sensitivity, invert Y, Show tips and reduced effects (also F8 in the raid: every motion becomes a fade), plus display and diagnostics (VSync, render scale, FPS monitor, an opt-in performance log and a bug report), saved on this device. Keys can be remapped in a key file; a Keys row in Settings is **Planned**.
 
 ## Feel
 
@@ -480,7 +484,7 @@ The look is **ink cyberpunk**: heavy brush outlines, hatching and flat washes, a
 Direction: synthwave and retrowave. Analog-style synth bass, gated reverb drums, arpeggiated leads and neon pads. Effects are chunky, mechanical and punchy with a synthetic edge: servo whine, heavy metal impacts and filtered sub-bass for big hits. Music follows the raid; effects carry the information the player needs.
 
 - **Mix:** warnings (collapse creak, enemy tells, overheat, low armour) always cut through. The ring's grade sounds play on release with no delay. Rapid repeats (minigun, pickups, block hits) vary in pitch and are limited in number. In co-op the partner's sounds are slightly quieter.
-- **Music:** title and garage theme; briefing; a combat loop for the waves; a harder boss layer while the Juggernaut is alive; a breather between waves; the extract sting; the climb-over sting; the victory theme.
+- **Music:** title and garage theme; the drop splash; a combat loop for the waves; a harder boss layer while the Juggernaut is alive; a breather between waves; the extract sting; the climb-over sting; the victory theme.
 - **Effects:** every mech action (steps, dash, jet, servo, hits, alarms), every weapon and its grade, every enemy's drop-in, tell, attack and death, Netsight (open, gain, cast, Blackout power-down and reboot, Trace sweep, Decoy hum), the city (block hits, chunk breaks, collapse creak and impact), pods, scrap pickups, the Uplink (beacon, hold tone and lock-in, charge), and the interface.
 - **Crew comms:** Dz33's short lines on the extraction ("Get to the Upl1nk…", "Hold E. Patch us in."; "Upl1nk" is the occasional leet styling of the official name Uplink, always with the 1 in crew pink, kr0 2026-11-16) and a dry cockpit voice for warnings (heat critical, armour critical, pod inbound, pod lost, contract complete), never more than one line every 3 s.
 
@@ -496,7 +500,7 @@ Direction: synthwave and retrowave. Analog-style synth bass, gated reverb drums,
 | Bosses | 1 in play: the Juggernaut. **In progress:** the Warden as the Uplink boss and the Juggernaut on the overpass in wave 3, built behind a switch that is off ([GDD-D133](../decisions/gdd-decisions.md), [GDD-D134](../decisions/gdd-decisions.md), Accepted) |
 | Parts | 22 in 6 slots and 3 rarities (4 free starters) |
 | Upgradable weapons | 9, two levels each |
-| Netsight abilities | 4, two upgrade levels each; a hand of 3 |
+| Netsight | 3 powers and Trace, two upgrade levels each; up to 3 slots |
 | Pods | 2: Field repair, Overclock |
 | Contracts | 3 |
 | Sector conditions | 3 |
@@ -512,7 +516,7 @@ The campaign turns one raid played over and over into ops across the city. The r
 
 - **First Light.** A new save starts with **op 1, First Light**: one Uplink raid in the Undercity at level 1, which ends with the Uplink flipping to the Krew. Its extract takes the Undercity's **Uplink node** and opens the city map.
 - **The city map** (Dao's counter in the garage, after First Light): the six districts in a top-down view or tilted (T), each done, open or locked; a selected op shows its route card (the steps, alert, boss, signature rule) and what it gives. Completing an op takes the district's Uplink node for good and unlocks the next districts; unlocked districts stay unlocked (the Undercity unlocks the Foundry Belt and the Night Bazaar, both unlock the Stacks, then the Glass Quarter, then the Ministry Core). A taken op can be replayed as a **Sweep**: 60% of the scrap, no crate. An op whose route holds a raid type that is not built reads NOT BUILT YET and cannot start (no stand-ins, kr0 2026-11-18); today that is ops 2 to 6.
-- **Op rules.** One op at a time (leave it to start another). A death costs that raid's scrap and resumes the op at its last rest stop. Armour carries from raid to raid with no floor. Refits (frame, parts, hand, upgrades) happen only in the garage before an op's first raid; a **Safehouse** rest stop repairs and is the checkpoint. When the team extracts, every pilot present moves on and takes the node, but a pilot who was down banks nothing from that raid. Progress is carried only by the resume code.
+- **Op rules.** One op at a time (leave it to start another). A death costs that raid's scrap and resumes the op at its last rest stop. Armour carries from raid to raid with no floor. Refits (frame, parts, powers, upgrades) happen only in the garage before an op's first raid; a **Safehouse** rest stop repairs and is the checkpoint. When the team extracts, every pilot present moves on and takes the node, but a pilot who was down banks nothing from that raid. Progress is carried only by the save code.
 - **The garage** is still today's garage screen, with Dao's counter and a line for the op in progress; Spooky J's bench and Dz33's rig as places are not built.
 
 **In progress**
@@ -535,9 +539,9 @@ The campaign turns one raid played over and over into ops across the city. The r
 | ATB | The heavy weapon's charge bar |
 | Band | One of the district's five height stages; wave N lands in band N |
 | Bandwidth | Netsight's casting meter, 0 to 100 per pilot |
-| Blackout | The Netsight ability that shuts off every enemy in a circle |
+| Blackout | The Netsight power that shuts off every enemy in a circle |
 | Bulwark | The State walker behind a riot shield |
-| Decoy | The Netsight hologram that draws enemies away |
+| Decoy | The Netsight power, a hologram that draws enemies away |
 | Banked scrap | Scrap kept between raids, spent in the garage |
 | Brace | The Netsight state: no moving or firing, half damage taken |
 | Charge | The zone filling from 0 to 100% from the Juggernaut's landing; Extract needs the Juggernaut dead too |
@@ -552,9 +556,9 @@ The campaign turns one raid played over and over into ops across the city. The r
 | Juggernaut | The State's boss walker that answers the Uplink hack on wave 5 |
 | Level | The climb step a raid plays at, 1 to 5 |
 | Lockout | The 3 s after heat reaches 100 |
-| Mk I, II, III | A weapon's or ability's upgrade level (not the reactors' Mk1 to Mk3, which are parts) |
+| Mk I, II, III | A weapon's, power's or Trace's upgrade level (not the reactors' Mk1 to Mk3, which are parts) |
 | Overclock | The pod that speeds up your attacks for 15 s |
-| Netsight | The Krew's hologram map of the district, where abilities are cast |
+| Netsight | The Krew's hologram map of the district, where powers are cast |
 | Ping | The crew marker on the middle mouse button; changes nothing in play |
 | Pod | A one-use boost that drops during a wave; a race with the enemy |
 | Revive | Bringing a downed partner back at a wave clear, paid in scrap |
@@ -568,7 +572,7 @@ The campaign turns one raid played over and over into ops across the city. The r
 | Stagger | The second after a Perfect when an enemy can't act and takes more damage |
 | Tandem | Two pilots' Perfects chained on one enemy |
 | Timing ring | The ring that grades a heavy shot Perfect, Good or Miss |
-| Trace | The always-on Netsight ability on R that outlines every enemy |
+| Trace | The always-on Netsight cast on R (not a power) that outlines every enemy |
 | Trickle | Enemies that keep coming during the approach and the charge; half scrap |
 | Twist | A level's one-off change to where you drop in or who joins a wave |
 | Uplink | The State's comms node; its terminal is where wave 5 starts and the zone grows |
