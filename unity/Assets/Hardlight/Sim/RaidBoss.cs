@@ -710,8 +710,25 @@ namespace Hardlight.Sim
         }
 
         // The landing: LeapDmg within LeapR (those mechs are not hit again by the wave), props within SmashBreakR break, the smash's shockwave runs out, the core opens LeapCore.
+        // The eight ring directions leapLand tries around a landing spot a fallen chunk took while the boss was in the air (fixed, no trig in the rule).
+        static readonly float[] leapDx = { 1f, 0.70710678f, 0f, -0.70710678f, -1f, -0.70710678f, 0f, 0.70710678f };
+        static readonly float[] leapDz = { 0f, 0.70710678f, 1f, 0.70710678f, 0f, -0.70710678f, -1f, -0.70710678f };
+
         void leapLand(Enemy b)
         {
+            // the spot was clear at the take-off; a chunk may have fallen on it since: land at the nearest clear spot on rings of 2, 4 and 6 m, else where it is
+            if (Blocked(b.Ax, b.Az, b.Ay, b.R, b.H))
+            {
+                bool found = false;
+                for (int ring = 1; ring <= 3 && !found; ring++)
+                    for (int k = 0; k < 8; k++)
+                    {
+                        float px = b.Ax + leapDx[k] * 2f * ring, pz = b.Az + leapDz[k] * 2f * ring, fl = FloorAt(px, pz, b.R, b.Ay + 1f);
+                        if (Math.Abs(fl - b.Ay) > HlRoster.LeapRise || Blocked(px, pz, fl, b.R, b.H)) continue;
+                        b.Ax = px; b.Ay = fl; b.Az = pz; found = true; break;
+                    }
+                if (!found) { b.Ax = b.X; b.Az = b.Z; b.Ay = FloorAt(b.X, b.Z, b.R, b.Y + 1f); }
+            }
             b.X = b.Ax; b.Y = b.Ay; b.Z = b.Az; b.Vy = 0;
             int hit = 0, mask = 0; float r2 = HlRoster.LeapR * HlRoster.LeapR;
             for (int i = 0; i < Mechs.Count; i++)
