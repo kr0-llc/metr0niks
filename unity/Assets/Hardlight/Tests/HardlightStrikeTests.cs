@@ -68,7 +68,9 @@ namespace Hardlight.Tests
             foreach (var s in r.Strikes) { Assert.IsTrue(s.Chunks.All(c => c > 0), "support chunk"); Assert.That(r.Level.Mission.Strike[s.Id].SupportChunk, Is.GreaterThan(0)); }
             Assert.AreEqual(3, r.Strikes[0].Legs.Count, "the gallery has three legs");
             int[] n = new int[3]; foreach (var e in r.Enemies) if (e.Site >= 0) n[e.Site]++;
-            Assert.AreEqual(2, n[0], "site 1: half of wave 1, no sniper"); Assert.IsFalse(r.Enemies.Any(e => e.Site == 0 && e.Kind == EnemyKind.Sniper));
+            WaveTable.Counts(r.Rules, 1, r.LevelNo, r.Plan, out int w1d, out int w1w, out _);   // GDD-D138: wave 1 holds a walker now, so read the table (was a literal 2)
+            int half(int c) => c <= 0 ? 0 : Math.Max(1, (int)Math.Ceiling(c * r.Tune.GarrisonShare - 1e-4f));
+            Assert.AreEqual(half(w1d) + half(w1w), n[0], "site 1: half of wave 1, no sniper"); Assert.IsFalse(r.Enemies.Any(e => e.Site == 0 && e.Kind == EnemyKind.Sniper));
             Assert.AreEqual(2, r.Enemies.Count(e => e.Site == 2 && e.Kind == EnemyKind.Bulwark), "site 3 has the Bulwark pair");
             Assert.AreEqual(1, r.Enemies.Count(e => e.Site == 2 && e.Kind == EnemyKind.Sniper), "and a roof sniper");
             Assert.AreEqual(1, Count(r, HlEv.StrikeStart));
