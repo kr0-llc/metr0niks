@@ -142,3 +142,21 @@ MonoBehaviour:
   - name: walker-leg
     mesh: {fileID: -4066820905958108111, guid: 0c166c4f65ddeb945a28656aebfcaf07, type: 3}
     texture: {fileID: 2800000, guid: db144b4a9e505dd4a855c079ad136c98, type: 3}
+  - name: warden-claw-arm
+    mesh: {fileID: -780830572462372624, guid: 0c2b167969ce4d539be673650d5f3b07, type: 3}
+    texture: {fileID: 2800000, guid: 49c540e68db7a0c28832c04cbe1302f0, type: 3}
+  - name: warden-claw-palm
+    mesh: {fileID: -780830572462372624, guid: a31f1f349add44ff9fdd4a487f53e965, type: 3}
+    texture: {fileID: 2800000, guid: c8024613b1a01421c9e27b7d06195929, type: 3}
+  - name: warden-hull
+    mesh: {fileID: -780830572462372624, guid: 8575711126ec44c3becce2b9cdb03f04, type: 3}
+    texture: {fileID: 2800000, guid: bda4cab786ded9743a499dacb9d3bda9, type: 3}
+  - name: warden-lower-leg
+    mesh: {fileID: -780830572462372624, guid: bca3712ea56542f09a42f55693d21468, type: 3}
+    texture: {fileID: 2800000, guid: a920addc689f7cf91987b18a267d5cc8, type: 3}
+  - name: warden-pincer
+    mesh: {fileID: -780830572462372624, guid: 1478714f8a0748c0894289a82cfe5b23, type: 3}
+    texture: {fileID: 2800000, guid: d30bbbe25b85545dea6993d4670c4de7, type: 3}
+  - name: warden-upper-leg
+    mesh: {fileID: -780830572462372624, guid: 53b1d37000f24844af554fc30f590ce1, type: 3}
+    texture: {fileID: 2800000, guid: 5eb55f7b5720e1fffab1d2bafef60afb, type: 3}
