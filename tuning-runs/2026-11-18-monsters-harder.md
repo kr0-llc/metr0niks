@@ -1,6 +1,6 @@
 # Monsters harder (GDD-D138), 2026-11-18
 
-Stub: the verifier fills the After columns. Evidence: `feedback/synthetic/qa/2026-11-18-playtester.md`. Probe: QaRunner `kiter` and `ace`, seeds 4 to 6, levels 1, 3, 5.
+Measured by the implementer, 2026-11-18, in the Editor (6000.6.5f1, headless EditMode `HardlightQAKiterTests`, kiter cap 240 s, ace cap 900 s), on main 1a6a3494 (Crackdown, dread kit, Strike) merged into `monsters-harder`. Evidence: `feedback/synthetic/qa/2026-11-18-playtester.md`. Probe: QaRunner `kiter` and `ace`, seeds 4 to 6, levels 1, 3, 5.
 
 | Knob | Before | After | Notes |
 | --- | --- | --- | --- |
@@ -8,7 +8,7 @@ Stub: the verifier fills the After columns. Evidence: `feedback/synthetic/qa/202
 | `HlTune.DroneShotSpeed` | 10 | 12 | |
 | `HlTune.DroneBurstFrom` / `DroneBurstGap` | none | level 3 / 0.6 s | new |
 | `HlTune.OpeningGrace` | 6 | 4 | |
-| `HlTune.WalkerSpeed` | 1.3 x SpeedK | 1.6 x SpeedK | |
+| `HlTune.WalkerSpeed` | 1.3 x SpeedK | **1.3 x SpeedK** | 1.6 tried and backed off: level-1 ace died before wave 3 in 2 of 3 runs, all to walker rams (see cut 1) |
 | `HlTune.WalkerCooldown` | 1.5 | 1.1 | tell 0.5 kept |
 | `HlTune.EliteDmg` / `EliteCooldownMul` | 1.25 / none | 1.4 / 0.5 | |
 | `HlRoster.TickLatchRange` / `TickBlastDmg` | 3.2 / 6 | 4.0 / 10 | |
@@ -18,4 +18,19 @@ Stub: the verifier fills the After columns. Evidence: `feedback/synthetic/qa/202
 
 Before (playtester, ace, armour lost over 3 runs): L1 near-boss 160, orb 100, walker-ram 28; L3 walker-ram 128, orb 106; L5 walker-ram 171.
 Targets: kiter loses armour to something other than orbs at L3; ace L1 extract 1/3 to 1/3 or 2/3 with at least 100 armour lost before wave 5; L1 waves 1 and 2 land at least one hit on a pilot who never dodges; L5 not worse than 2/3 dead before wave 4 (spiky today).
-After: (verifier)
+## After
+
+Three probes on the same base and seeds (4, 5, 6): **main** = today's main with the pre-D138 numbers (checked: it reproduces the old goldens bit for bit); **cut 1** = D138 as planned (walker 1.6); **final** = D138 with the walker walk backed off to 1.3. "before" = the playtester's 2026-11-18 table (an older main, before Crackdown).
+
+| Pass | Lvl | Extract (before / main / cut 1 / final) | Survival s, final (main) | Ace died in wave, final (main) | Armour lost by source, final (sum of 3) |
+| --- | --- | --- | --- | --- | --- |
+| kiter | 1 | 0/3 all | 212, 136, 120 (202, 159, 240 timeout) | n/a | orb 217, walker-ram 101, near-drone 7 (main: orb 259) |
+| kiter | 3 | 0/3 all | 70, 55, 94 (175, 119, 201) | n/a | orb 260, walker-ram 24 (main: orb 276, others 16) |
+| kiter | 5 | 0/3 all | 25, 30, 28 (51, 117, 60) | n/a | orb 139, walker-ram 104, near-walker 9 (main: orb 277) |
+| ace | 1 | 1/3, 0/3, 0/3, 0/3 | 446, 449, 362 (224, 454, 360) | 5, 5, 5 (3, 5, 5) | orb 126, near-boss 94, boss-ram 38, walker-ram 35, bulwark-bash 15, near-bulwark 7, near-walker 7, tick-latched 7 |
+| ace | 3 | 0/3 all | 281, 535, 326 (359, 456, 204) | 5, 4, 3 (4, 5, 4) | walker-ram 144, orb 138, bulwark-bash 17, near-drone 16 |
+| ace | 5 | 0/3 all | 401, 115, 16 (448, 385, 82) | 5, 2, 1 (5, 4, 2) | orb 176, walker-ram 86, boss-ram 50, sniper-lock 26, bulwark-bash 20 |
+
+Cut 1 (walker 1.6), for the record: kiter L1 162, 102, 42 s (orb 140, walker-ram 131); ace L1 died in waves 4, 2, 3 (walker-ram 241, orb 63); ace L3 waves 5, 2, 3; ace L5 waves 5, 4, 1.
+
+**Read against the targets.** Kiter now loses armour to walker rams as well as orbs at every level (target met). Ace L1 reaches wave 5 in 3 of 3 with 100 or more armour lost before the boss; it extracts 0 of 3, as main already does (main moved from the playtester's 1/3 before this change). Level 3 is about where it was. **Level 5 is spikier at the start:** the ace dies in wave 1 at 16 s on seed 6 (main: wave 2 at 82 s; this seed was already the spiky one) and a kiter lasts 25 to 30 s (main 51 to 117). The cause is wave 1's new walker, which level 5 scales to 2 walkers beside 5 drones. Not backed off here (the plan's L5 trigger, "extract to 0 with more deaths before wave 5", does not fire: main is 0/3 with 2 deaths before wave 5, final 0/3 with 2). Next knob if game-feel calls it: keep the wave-1 walker to levels 1 and 2 (or cap wave 1 at one walker), then the burst gap.
