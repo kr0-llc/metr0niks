@@ -200,9 +200,20 @@ namespace Hardlight.Tests
         {
             Open(WithDone(1)); map.Select(2);
             StringAssert.Contains("Not built yet (Strike)", map.Note.text); StringAssert.Contains(OpFlow.NextOpsLine, map.Note.text);
-            Assert.AreEqual("NOT BUILT YET", map.StartButton.GetComponentInChildren<Text>().text); Assert.IsFalse(map.StartEnabled);
+            Assert.AreEqual(CityMapScreen.ComingSoonLabel, map.StartButton.GetComponentInChildren<Text>().text); Assert.IsFalse(map.StartEnabled);
             Assert.AreEqual(CityMapScreen.NodeState.Open, map.ShownState(2), "it is still open on the map");
             Assert.AreEqual("not built yet", g.Campaign.StartOp(2, 7)?.Substring(0, 13) ?? "started", "Campaign.StartOp refuses it too");
+        }
+
+        [Test]
+        public void AComingSoonOp_ShowsLocked_InGunmetalWithALock_NotAPinkButton()
+        {
+            Open(WithDone(1)); map.Select(2);
+            Assert.AreEqual(CityMapScreen.SoonGunmetal, map.StartButton.image.color, "release pass: no live pink on an op that cannot start");
+            Assert.IsTrue(map.StartLockShown);
+            map.Select(1);
+            Assert.AreEqual(Hardlight.InkKit.Ink.Pink, map.StartButton.image.color, "a playable op keeps the pink button");
+            Assert.IsFalse(map.StartLockShown);
         }
 
         [Test]
