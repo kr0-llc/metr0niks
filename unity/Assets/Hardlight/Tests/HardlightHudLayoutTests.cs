@@ -414,14 +414,27 @@ namespace Hardlight.Tests
         }
 
         /// The boss's words in the beats, the banner and the bar: JUGGERNAUT, never BOSS (the old bar label) or WARDEN (an unbuilt boss, NC-3).
-        internal static bool IsBadBoss(string s) => Regex.IsMatch(s, @"\bBOSS\b") || Regex.IsMatch(s, @"(?i)\bwarden\b");
+        /// The Warden is built (GDD-D133, behind its switch) and names itself when it is the boss (release pass 2026-11-18), so WARDEN is no longer banned.
+        internal static bool IsBadBoss(string s) => Regex.IsMatch(s, @"\bBOSS\b");
+
+        [Test]
+        public void ACardOverAThreat_FadesToFaded_AndComesBackWhenClear()
+        {
+            var card = new Rect(550, 754, HlHud.ExtractW, HlHud.ExtractH);
+            Assert.IsTrue(HudCover.Covers(card, card.center), "a walker under the card");
+            Assert.IsFalse(HudCover.Covers(card, new Vector2(card.center.x, card.yMin - 300f)), "one well below it");
+            float a = 1f; for (int i = 0; i < 60; i++) a = HudCover.Step(a, true, 1f / 60f);
+            Assert.AreEqual(HudCover.Faded, a, 1e-4f, "faded in a second");
+            for (int i = 0; i < 60; i++) a = HudCover.Step(a, false, 1f / 60f);
+            Assert.AreEqual(1f, a, 1e-4f, "back once clear");
+        }
 
         [Test]
         public void TheWordScan_FailsOnPlantedOldNames_AndPassesTheNewOnes()
         {
             foreach (var bad in new[] { "ZONE CHARGED", "EXTRACTION  ·  50%", "EXTRACTING", "GET TO THE UPLINK NODE", "the uplink node", "Get to the Upl1nk", "UPL1NK" }) Assert.IsTrue(IsBad(bad), bad);
             foreach (var ok in new[] { "GET TO THE UPLINK", "Get to the Upl<color=#ff4f9a>1</color>nk...", "UPLINK READY", "EXTRACT ▸ ENTER", "EXTRACTED!", "HOLD THE ZONE · 40%" }) Assert.IsFalse(IsBad(ok), ok);
-            Assert.IsTrue(IsBadBoss("BOSS")); Assert.IsTrue(IsBadBoss("WARDEN")); Assert.IsTrue(IsBadBoss("Warden · weak point"));
+            Assert.IsTrue(IsBadBoss("BOSS")); Assert.IsFalse(IsBadBoss("WARDEN"), "the Warden names itself");
             Assert.IsFalse(IsBadBoss("JUGGERNAUT")); Assert.IsFalse(IsBadBoss("Boss")); Assert.IsFalse(IsBadBoss("DROP THE JUGGERNAUT"));
         }
 

@@ -13,7 +13,9 @@ namespace Hardlight.Runtime.Ui
         public const string Uplink = "Uplink", UplinkCaps = "UPLINK";
         /// The leet styling, coloured: the 1 always carries the crew pink.
         public const string UplinkLeet = "Upl" + Brand.PinkTag + "1</color>nk";
-        public const string Juggernaut = "JUGGERNAUT";
+        public const string Juggernaut = "JUGGERNAUT", Warden = "WARDEN";
+        /// The boss's name on the bar, the banner and the beat: from the boss's own kind (release pass: the Warden was called JUGGERNAUT).
+        public static string BossName(BossKind k) => k == BossKind.Warden ? Warden : Juggernaut;
 
         public const string Powers = "Netsight powers", PowersCaps = "NETSIGHT POWERS";
         public const string TraceCaps = "TRACE (R)";

@@ -92,6 +92,10 @@ namespace Hardlight.Runtime.Feel
 
         /// The fill of a filling tell (0 at the call, 1 at the hit): the shell disc and the stomp disc grow to their edge as the hit nears.
         public static float Fill(float age, float total) => total <= 0f ? 1f : Mathf.Clamp01(age / total);
+        /// A barrage shell's disc: filled from the call (a third of the ring, so a mark at the screen's edge reads as a filled tell, not a thin
+        /// circle; release pass 2026-11-18), growing to the full ring at the hit.
+        public const float ShellFillFrom = 0.35f, ShellLine = 0.6f;
+        public static float ShellFill(float progress) => Mathf.Lerp(ShellFillFrom, 1f, Mathf.Clamp01(progress));
 
         /// The tell's pulse: faster as the hit nears, steady with reduced effects (never a strobe: at most 3.5 Hz).
         public static float Pulse(float age, float progress, bool reduced) => reduced ? 1f : 0.7f + 0.3f * Mathf.Sin(age * (8f + 14f * Mathf.Clamp01(progress)));
@@ -259,7 +263,7 @@ namespace Hardlight.Runtime.Feel
                         var s = Take(KShell, e.A, e.B, Mathf.Max(0.1f, e.V));
                         s.C = new Vector3(e.X, e.Y + WardenFeel.Lift, e.Z); s.Radius = HlWarden.ShellR;
                         var w = Find(raid, e.A); s.From = w != null ? new Vector3(w.X, w.Y, w.Z) : s.C;
-                        s.Line.widthMultiplier = 0.4f; s.SetRing(s.C, s.Radius, 0f);
+                        s.Line.widthMultiplier = WardenFeel.ShellLine; s.SetRing(s.C, s.Radius, s.Radius * WardenFeel.ShellFill(0f));
                         break;
                     }
                 case HlEv.WardenShell:
@@ -474,7 +478,8 @@ namespace Hardlight.Runtime.Feel
                 switch (s.Kind)
                 {
                     case KShell:
-                        s.SetRing(s.C, s.Radius, s.Radius * p);
+                        s.SetRing(s.C, s.Radius, s.Radius * WardenFeel.ShellFill(p));
+                        fc.a = Mathf.Max(fc.a, 0.3f * pulse);   // the shell's disc reads from the call
                         if (WardenFeel.Streak(s.Total - s.Age, out float k))
                         {
                             var back = s.From - s.C; back.y = 0f; back = back.sqrMagnitude > 1e-4f ? back.normalized * 8f : Vector3.zero;

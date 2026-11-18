@@ -61,6 +61,20 @@ namespace Hardlight.Tests
             StringAssert.DoesNotStartWith("INCOMING", ExtractHud.UnderBar(r), "landed: under the bar too");
         }
 
+        [Test]
+        public void TheBossBeat_AndBanner_NameTheWarden_WhenTheBossIsTheWarden()
+        {
+            var r = Landed(Growing(10)); r.ClearEnemies();
+            var w = new Enemy { Id = 901, Kind = EnemyKind.Boss, Boss = BossKind.Warden, W = new WardenState(), Hp = 100f, MaxHp = 100f };
+            r.Enemies.Add(w);
+            Assert.AreEqual(ExtractHud.DropWarden, ExtractHud.BossStrip(r), "release pass: the Warden's beat names the Warden");
+            StringAssert.Contains(Hardlight.Runtime.Ui.PlayerWords.Warden, ExtractHud.BossBeat(r));
+            Assert.AreEqual(Hardlight.Runtime.Ui.PlayerWords.Warden, BossBanner.WordFor(r, w.Id));
+            w.Boss = BossKind.Juggernaut; w.W = null;
+            Assert.AreEqual(ExtractHud.DropBoss, ExtractHud.BossStrip(r), "the Juggernaut keeps its name");
+            Assert.AreEqual(Hardlight.Runtime.Ui.PlayerWords.Juggernaut, BossBanner.WordFor(r, w.Id));
+        }
+
         sealed class Rig : System.IDisposable
         {
             public HlHud Hud; public Camera Cam; public Raid Raid;

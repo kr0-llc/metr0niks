@@ -143,6 +143,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void AShellDisc_IsFilledFromTheCall_AndFullAtTheHit()
+        {
+            Assert.Greater(WardenFeel.ShellFill(0f), 0.25f, "the barrage tell is a filled disc from the call, never a thin ring");
+            Assert.AreEqual(1f, WardenFeel.ShellFill(1f), 1e-5f);
+            Assert.Less(WardenFeel.ShellFill(0.2f), WardenFeel.ShellFill(0.8f));
+        }
+
+        [Test]
         public void ATellFills_FromEmptyAtTheCall_ToFullAtTheHit()
         {
             Assert.AreEqual(0f, WardenFeel.Fill(0f, 2f)); Assert.AreEqual(0.5f, WardenFeel.Fill(1f, 2f), 1e-5f); Assert.AreEqual(1f, WardenFeel.Fill(3f, 2f));

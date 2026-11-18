@@ -1079,7 +1079,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheMapRoster_NamesTheBossJuggernaut()
+        public void TheMapRoster_NamesTheBossByItsKind_NeverBareBoss()
         {
             var lit = new Regex("\"((?:[^\"\\\\]|\\\\.)*)\"");
             foreach (var rel in new[] { "Runtime/Ui/NetsightScreen.cs", "Runtime/NetsightView.cs" })
