@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Metr0niks dashboard</title>
+<style>
+:root{--bg:#0d0d10;--panel:#17171c;--line:#2a2a33;--fg:#e8e6e1;--dim:#8b8a93;--pink:#ff4f9a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif}
+header{display:flex;gap:24px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0}.z{color:var(--pink)}nav button{background:none;border:0;color:var(--dim);font:inherit;padding:6px 12px;cursor:pointer;border-bottom:2px solid transparent}
+nav button.on{color:var(--fg);border-color:var(--pink)}main{padding:20px;max-width:1200px;margin:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:20px}
+.card,.fb{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px}.card b{display:block;font-size:24px}.card span{color:var(--dim);font-size:12px}
+table{border-collapse:collapse;width:100%;margin-bottom:20px}th,td{text-align:left;padding:5px 10px;border-bottom:1px solid var(--line)}th{color:var(--dim);font-weight:500}
+h2{font-size:14px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin:20px 0 8px}
+select,button.b{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:4px 8px;font:inherit}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px}canvas{background:#08080a;border:1px solid var(--line);max-width:100%}
+.fb{display:grid;grid-template-columns:minmax(0,420px) 1fr;gap:16px;margin-bottom:14px}.shot{position:relative;line-height:0}.shot img{width:100%}
+.shot i{position:absolute;border:2px solid var(--pink);background:#ff4f9a22}pre{white-space:pre-wrap;color:var(--dim);font-size:12px;margin:6px 0 0}
+a{color:var(--pink)}.dim{color:var(--dim)}@media(max-width:700px){.fb{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>Metr<span class="z">0</span>niks dashboard</h1><nav id="nav"></nav><span class="dim" style="margin-left:auto">local only</span></header>
+<main id="m"></main>
+<script>
+const $=(s,e=document)=>e.querySelector(s),api=u=>fetch(u).then(r=>r.json()),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tabs=['Usage','Heat maps','Feedback','Raids'];let tab=decodeURIComponent(location.hash.slice(1))||'Usage',heatRaid='';
+function nav(){$('#nav').innerHTML=tabs.map(t=>`<button class="${t==tab?'on':''}" data-t="${t}">${t}</button>`).join('');$('#nav').onclick=e=>{if(e.target.dataset.t)go(e.target.dataset.t)}}
+function go(t,raid=''){tab=t;heatRaid=raid;location.hash=t;nav();({Usage:usage,'Heat maps':heat,Feedback:feedback,Raids:raids}[t]||usage)()}
+const tbl=(o,cols)=>`<table><tr><th></th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr>${Object.entries(o).sort().map(([k,v])=>`<tr><td>${esc(k)}</td>${cols.map(c=>`<td>${esc(v[c[1]]??0)}</td>`).join('')}</tr>`).join('')}</table>`;
+async function usage(){const u=await api('/api/usage');const c=(n,l)=>`<div class="card"><b>${n}</b><span>${l}</span></div>`;
+$('#m').innerHTML=`<div class="cards">${c(u.sessions,'sessions')}${c(u.guests,'unique guests')}${c(u.raidsStarted,'raids started')}${c(u.raidsFinished,'raids finished')}${c(u.medianRaidSeconds+' s','median raid')}</div>
+<h2>Outcomes</h2>${tbl(Object.fromEntries(Object.entries(u.outcomes).map(([k,v])=>[k,{n:v}])),[['raids','n']])}
+<h2>Raids per level</h2>${tbl(Object.fromEntries(Object.entries(u.perLevel).map(([k,v])=>[k,{n:v}])),[['started','n']])}
+${['perDay','perBuild','perSurface'].map(k=>`<h2>${{perDay:'Per day',perBuild:'Per build',perSurface:'Per surface'}[k]}</h2>`+tbl(u[k],[['sessions','sessions'],['guests','guests'],['raids started','raidsStarted'],['raids finished','raidsFinished']])).join('')}`}
+async function heat(){const meta=await api('/api/meta');const opt=(a,sel)=>a.map(v=>`<option ${v==sel?'selected':''}>${esc(v)}</option>`).join('');
+$('#m').innerHTML=`<div class="bar">Build <select id="hb"><option>all</option>${opt(meta.builds)}</select> Level <select id="hl"><option>all</option>${opt(meta.levels)}</select> Layer <select id="hy">${opt(meta.layers)}</select>${heatRaid?`<span>Raid <b>${esc(heatRaid)}</b> <a href="#" id="hx">all raids</a></span>`:''}<span id="hn" class="dim"></span></div><canvas id="cv" width="960" height="680"></canvas>`;
+const draw=async()=>{const q=new URLSearchParams({build:$('#hb').value,level:$('#hl').value,layer:$('#hy').value});if(heatRaid)q.set('raid',heatRaid);const h=await api('/api/heat?'+q);
+$('#hn').textContent=`${h.raids} raids, ${h.cells.length} cells, ${h.points.length} points`;drawHeat($('#cv'),h)};
+['hb','hl','hy'].forEach(i=>$('#'+i).onchange=draw);const x=$('#hx');if(x)x.onclick=e=>{e.preventDefault();go('Heat maps')};draw()}
+function drawHeat(cv,h){const g=cv.getContext('2d');g.fillStyle='#08080a';g.fillRect(0,0,cv.width,cv.height);if(!h.w||!h.d){g.fillStyle='#8b8a93';g.fillText('no raid data',20,30);return}
+const s=Math.min(cv.width/h.w,cv.height/h.d);cv.height=Math.ceil(h.d*s);const g2=cv.getContext('2d');g2.fillStyle='#0f0f13';g2.fillRect(0,0,h.w*s,h.d*s);
+g2.strokeStyle='#1d1d25';g2.lineWidth=1;for(let x=0;x<=h.w;x+=40){g2.beginPath();g2.moveTo(x*s,0);g2.lineTo(x*s,h.d*s);g2.stroke()}for(let z=0;z<=h.d;z+=40){g2.beginPath();g2.moveTo(0,z*s);g2.lineTo(h.w*s,z*s);g2.stroke()}
+for(const[c,r,v]of h.cells){const t=Math.sqrt(v/h.max);g2.fillStyle=`rgba(255,${Math.round(220-170*t)},${Math.round(60+90*t)},${0.15+0.8*t})`;g2.fillRect(c*h.cell*s,r*h.cell*s,h.cell*s,h.cell*s)}
+g2.fillStyle='#fff';for(const[x,z]of h.points){g2.beginPath();g2.arc(x*s,z*s,2.5,0,7);g2.fill()}
+g2.fillStyle='#8b8a93';g2.fillText(`${h.w} x ${h.d} m, cell ${h.cell} m, z runs down`,8,14)}
+async function feedback(){const f=await api('/api/feedback');const st=['new','triaged','planned','fixed','wontfix'];
+$('#m').innerHTML=f.length?f.map(r=>{const b=r.box&&typeof r.box=='object'?r.box:null;return`<div class="fb"><div class="shot">${r.hasShot?`<img src="/api/feedback/${encodeURIComponent(r.id)}/shot.png">`:'<span class="dim">no screenshot</span>'}${b&&r.hasShot?`<i style="left:${b.x*100}%;top:${b.y*100}%;width:${b.w*100}%;height:${b.h*100}%"></i>`:''}</div>
+<div><b>${esc(r.text)||'<span class="dim">(no text)</span>'}</b><div class="dim">${esc(r.received)} | ${esc(r.surface)} | build ${esc(r.build)} | level ${esc(r.level)} | tick ${esc(r.tick)}${r.mech?` | mech ${esc(r.mech.x)}, ${esc(r.mech.z)}`:''}</div>
+<p>Status <select data-id="${esc(r.id)}">${(st.includes(r.status)?st:[...st,r.status]).map(s=>`<option ${s==r.status?'selected':''}>${esc(s)}</option>`).join('')}</select> <span class="dim">${esc(r.id)}</span></p>
+<details><summary class="dim">system</summary><pre>${esc(r.system)}</pre></details></div></div>`}).join(''):'<p class="dim">No feedback yet.</p>';
+$('#m').onchange=async e=>{const s=e.target;if(!s.dataset.id)return;const r=await fetch(`/api/feedback/${encodeURIComponent(s.dataset.id)}/status`,{method:'POST',body:JSON.stringify({status:s.value})});s.style.outline=r.ok?'2px solid #4a4':'2px solid #c44'}}
+async function raids(){const r=await api('/api/raids');$('#m').innerHTML=`<table><tr><th>received</th><th>build</th><th>surface</th><th>level</th><th>kind</th><th>outcome</th><th>seconds</th><th>mechs</th><th></th></tr>${r.map(x=>`<tr><td>${esc(x.received)}</td><td>${esc(x.build)}</td><td>${esc(x.surface)}</td><td>${esc(x.level)}</td><td>${esc(x.kind)}</td><td>${esc(x.outcome)}</td><td>${esc(x.seconds)}</td><td>${esc(x.mechs)}</td><td><a href="#" data-r="${esc(x.id)}">heat map</a></td></tr>`).join('')}</table>`;
+$('#m').onclick=e=>{const id=e.target.dataset&&e.target.dataset.r;if(id){e.preventDefault();go('Heat maps',id)}}}
+nav();go(tabs.includes(tab)?tab:'Usage');
+</script></body></html>
