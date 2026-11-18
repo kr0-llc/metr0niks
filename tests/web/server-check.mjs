@@ -79,4 +79,20 @@ r = await fetch(b5 + '/api/event', { method: 'OPTIONS', headers: { Origin: 'http
 r = await fetch(b5 + '/api/event', { method: 'POST', headers: { Origin: 'https://lab.example' }, body: '{}' }); ok(r.status === 200 && r.headers.get('access-control-allow-origin') === 'https://lab.example', 'listed origin: POST ok with CORS header');
 r = await fetch(b5 + '/api/event', { method: 'POST', body: '{}' }); ok(r.status === 200 && !r.headers.get('access-control-allow-origin'), 'no Origin (desktop): works, no CORS');
 r = await fetch(b5 + '/'); ok(!r.headers.get('access-control-allow-origin'), 'GET never CORS'); s5.close();
+// /version from build-id.txt, and a symlinked root (autodeploy serves .../deploy/current) still serves and still cannot escape
+r = await fetch(base + '/version'); ok(r.status === 404, '/version without build-id.txt: 404');
+const rel1 = path.join(tmp, 'rel1'); fs.mkdirSync(path.join(rel1, 'Build'), { recursive: true }); fs.writeFileSync(path.join(rel1, 'index.html'), '<p>one'); fs.writeFileSync(path.join(rel1, 'Build', 'h.wasm.br'), 'y'); fs.writeFileSync(path.join(rel1, 'build-id.txt'), '2026-11-18.abc1234\n');
+const link = path.join(tmp, 'current'); fs.symlinkSync(rel1, link);
+let clk = 1000; const s6 = create(link, path.join(tmp, 'data6'), { now: () => clk }); await new Promise(r => s6.listen(0, '127.0.0.1', r)); const b6 = 'http://127.0.0.1:' + s6.address().port;
+r = await fetch(b6 + '/version'); let v = await r.json(); ok(r.status === 200 && v.buildId === '2026-11-18.abc1234' && !Number.isNaN(Date.parse(v.deployedAt)), '/version reports the build id');
+ok(r.headers.get('x-content-type-options') === 'nosniff' && r.headers.get('referrer-policy') === 'no-referrer' && r.headers.get('cache-control') === 'no-store' && r.headers.get('content-type') === 'application/json', '/version has the security headers');
+r = await fetch(b6 + '/'); ok(r.status === 200 && (await r.text()) === '<p>one', 'symlinked root serves index.html');
+r = await fetch(b6 + '/Build/h.wasm.br'); ok(r.status === 200 && r.headers.get('content-encoding') === 'br', 'symlinked root serves Build files');
+r = await fetch(b6 + '/..%2Fsecret.txt'); ok(r.status === 404, 'symlinked root: no escape');
+r = await fetch(b6 + '/..%2Frel1%2Findex.html'); ok(r.status === 404, 'symlinked root: no walk out and back in');
+const rel2 = path.join(tmp, 'rel2'); fs.mkdirSync(rel2); fs.writeFileSync(path.join(rel2, 'index.html'), '<p>two'); fs.writeFileSync(path.join(rel2, 'build-id.txt'), 'NEW');
+fs.symlinkSync(rel2, link + '.t'); fs.renameSync(link + '.t', link);
+r = await fetch(b6 + '/version'); v = await r.json(); ok(v.buildId === '2026-11-18.abc1234', '/version is cached for a few seconds');
+clk += 6000; r = await fetch(b6 + '/version'); v = await r.json(); ok(v.buildId === 'NEW', '/version follows the swapped link after the cache expires');
+r = await fetch(b6 + '/'); ok((await r.text()) === '<p>two', 'swapped link serves the new release'); s6.close();
 srv.close(); fs.rmSync(tmp, { recursive: true, force: true }); console.log(`web-server-check: ${n} checks pass`);

@@ -91,7 +91,7 @@ export function create(root, data, opts = {}) {
   const rates = { ...defaultRates, ...(opts.rates || {}) };
   const maxBytes = opts.maxBytes ?? (Number(process.env.HL_WEB_MAX_BYTES) || 5 * 1024 ** 3);
   const origins = new Set(opts.origins ?? (process.env.HL_WEB_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean));
-  const clock = opts.now || Date.now;
+  const clock = opts.now || Date.now; let ver = null;
   const quota = { used: dirSize(data), max: maxBytes };
   const hits = new Map(); let swept = clock();                      // "route|client" -> timestamps within the last minute
   const limited = (route, client) => {
@@ -128,6 +128,10 @@ export function create(root, data, opts = {}) {
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); res.end(); return; }
     if (url.pathname === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }); res.end('ok'); return; }
+    if (url.pathname === '/version') {                                // the build id that is live, from the served folder (cached 5 s; the folder may be a symlink that autodeploy swaps)
+      const t = clock(); if (!ver || t - ver.at > 5000) { try { const f = path.join(root, 'build-id.txt'); ver = { at: t, v: { buildId: fs.readFileSync(f, 'utf8').trim(), deployedAt: fs.statSync(f).mtime.toISOString() } }; } catch { ver = { at: t, v: null }; } }
+      res.writeHead(ver.v ? 200 : 404, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(ver.v || { error: 'no build-id.txt' })); return;
+    }
     let rel; try { rel = decodeURIComponent(url.pathname); } catch { res.writeHead(400); res.end(); return; }
     if (rel === '/api' || rel.startsWith('/api/')) { res.writeHead(404); res.end('not found'); return; }
     if (rel.endsWith('/')) rel += 'index.html';
