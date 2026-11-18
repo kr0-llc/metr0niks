@@ -301,7 +301,7 @@ namespace Hardlight.Lab
 
         void DrawAnim()
         {
-            int kind = GUILayout.Toolbar((int)Anim.Kind, new[] { "Breaker", "Drone", "Walker" });
+            int kind = GUILayout.Toolbar((int)Anim.Kind, new[] { "Breaker", "Drone", "Walker", "Warden" });
             if (kind != (int)Anim.Kind) { Anim.Kind = (LabAnim.RigKind)kind; Anim.ClipIndex = 0; Anim.Despawn(); }
             if (Anim.Kind == LabAnim.RigKind.Walker) { bool e = LabUi.Check(Anim.Elite, "Elite"); if (e != Anim.Elite) { Anim.Elite = e; Anim.Despawn(); } }
             if (GUILayout.Button("Place in front of the camera")) PlaceRig();
