@@ -207,6 +207,9 @@ namespace Hardlight.Sim
         PickupLit,       // X..Z the pickup point (after the last blast)
         FinalResponse,   // A drones dropped
         PickupHold,      // A mech, V share 0 to 1
+        // ---- Crackdown (GDD-D137, RaidCrackdown); appended at the end, never renumber
+        CrackdownTier,   // A the new tier (1 to 5), B the meter's points
+        CrackdownDrop,   // A the patrol unit's enemy id, B the tier; X..Z where it lands (EnemySpawn fires too)
     }
 
     public struct HlEvent

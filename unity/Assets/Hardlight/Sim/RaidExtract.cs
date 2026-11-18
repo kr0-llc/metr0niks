@@ -247,7 +247,7 @@ namespace Hardlight.Sim
         {
             foreach (var e in Enemies)
             {
-                if (!e.Alive || !e.Trickle) continue;
+                if (!e.Alive || !e.Trickle || e.Crack) continue;   // GDD-D137: a Crackdown patrol stays: the meter never clears
                 e.Alive = false; e.Hp = 0;
                 Emit(HlEv.TrickleRecalled, e.Id, (int)e.Kind, e.X, e.Y, e.Z);
             }
@@ -394,7 +394,7 @@ namespace Hardlight.Sim
         void dropTrickle(bool charge, int n, int cap, bool walker)
         {
             int living = 0;
-            foreach (var e in Enemies) if (e.Alive && e.Trickle) living++;
+            foreach (var e in Enemies) if (e.Alive && e.Trickle && !e.Crack) living++;   // GDD-D137: Crackdown patrols have their own cap
             int room = charge ? Wave5Room : int.MaxValue;   // GDD-D120: the charge trickle fills only wave 5's room
             for (int k = 0; k < n && living < cap && room > 0; k++, room--)
             {
