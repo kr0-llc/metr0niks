@@ -318,7 +318,7 @@ namespace Hardlight.Runtime
             if (Raid.State != RaidState.Playing)
             {
                 if (!LoopMode) Hud.ShowEnd(Raid);
-                if (Cursor.lockState == CursorLockMode.Locked) Cursor.lockState = CursorLockMode.None;
+                if (Cursor.lockState == CursorLockMode.Locked) HlCursor.Free();   // the game's own release: not an Esc on the web
                 if (!pacingLogged) { pacingLogged = true; Debug.Log($"Hardlight: {Raid.State} on wave {Raid.Wave} at {Raid.Clock:0} s; first contact {FirstContact:0.0} s, longest gap with no enemy in view {LongestGap:0.0} s"); }
             }
         }

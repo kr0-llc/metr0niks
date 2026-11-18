@@ -22,6 +22,12 @@ mergeInto(LibraryManager.library, {
   // Esc in fullscreen: Keyboard Lock (Chrome, Edge) lets Esc reach Unity while fullscreen (holding Esc 2 s still exits). Browsers
   // without it (Firefox, Safari) eat Esc: leaving fullscreen, or losing pointer lock while the page has focus, counts as "Esc-like"
   // and C# polls HlWebTakeEscLike (returns and clears the count). Listeners install on the first call.
+  // C# calls this just before it unlocks the cursor on its own (dev console, raid end, a menu): the pointer-lock loss that follows is
+  // not an Esc for 500 ms.
+  HlWebGameReleased: function () {
+    if (!Module.hlWeb) Module.hlWeb = { next: 1, status: {} };
+    Module.hlWeb.gameRel = performance.now();
+  },
   HlWebTakeEscLike: function () {
     if (!Module.hlWeb) Module.hlWeb = { next: 1, status: {} };
     var w = Module.hlWeb;
@@ -42,7 +48,8 @@ mergeInto(LibraryManager.library, {
       document.addEventListener('fullscreenchange', onFs);
       document.addEventListener('webkitfullscreenchange', onFs);
       document.addEventListener('pointerlockchange', function () {
-        if (!document.pointerLockElement && document.hasFocus() && !k.locked) k.esc++;
+        var mine = w.gameRel && (performance.now() - w.gameRel) < 500;   // the game released the pointer itself (HlWebGameReleased)
+        if (!document.pointerLockElement && document.hasFocus() && !k.locked && !mine) k.esc++;
       });
       if (fsEl()) onFs();
     }

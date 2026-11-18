@@ -145,8 +145,8 @@ namespace Hardlight.Runtime.Diag
             var run = HlRunner.Instance; var game = run != null ? run.Game : null;
             if (game == null) { fromHotkey = false; Cancel(); yield break; }
             pausedByUs = false;
-            if (game.Phase == Phase.Raid && !game.IsPaused) { game.SetPaused(true); pausedByUs = true; }
-            Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+            if (game.Phase == Phase.Raid && !game.IsPaused && !game.RaidEnded) { game.SetPaused(true); pausedByUs = true; }   // SetPaused asks the room only for a standing pilot (EX-6)
+            HlCursor.Free(); Cursor.visible = true;
             game.SettingsOpen = true;
             watching = true;   // from here, the form closing puts things back
         }
@@ -161,7 +161,7 @@ namespace Hardlight.Runtime.Diag
             if (Open) Cancel();
             if (game == null) return;
             if (settingsOpen) game.SettingsOpen = false;
-            if (pausedByUs && game.Phase == Phase.Raid && game.IsPaused) game.SetPaused(false);   // co-op: asks the room to resume (the 3 s countdown)
+            if (pausedByUs && game.Phase == Phase.Raid && game.IsPaused) game.EndFormPause();   // co-op: resumes only a pause this pilot made (review 7)
             else if (game.Phase == Phase.Raid && !game.IsPaused) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
             pausedByUs = false;
         }
