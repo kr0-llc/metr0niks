@@ -37,7 +37,9 @@ namespace Hardlight.LabTests
             var list = ShowroomCatalogue.Build();
             int parts = 0, assembled = 0;
             foreach (var e in list) { if (e.Assembled) assembled++; else parts++; }
-            Assert.That(assembled, Is.EqualTo(5));   // Breaker, drone, walker, Elite walker, Warden (W2) Assert.That(parts, Is.EqualTo(Enum.GetValues(typeof(TripoPart)).Length));
+            // Breaker, drone, walker, Elite walker, Warden (W2)
+            Assert.That(assembled, Is.EqualTo(5));
+            Assert.That(parts, Is.EqualTo(Enum.GetValues(typeof(TripoPart)).Length));
             var all = string.Join("|", list.ConvertAll(e => e.Source));
             foreach (var f in new[] { "breaker-torso", "breaker-leg", "breaker-thigh", "breaker-shin", "breaker-arm-minigun", "breaker-arm-bunker", "breaker-minigun-housing", "breaker-barrels", "riot-drone", "police-walker", "walker-body", "walker-leg", "rubble-pile", "Warden/warden-hull" })
                 Assert.That(all, Does.Contain(f + ".glb"), f);

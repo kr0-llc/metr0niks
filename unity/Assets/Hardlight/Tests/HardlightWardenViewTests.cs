@@ -76,6 +76,14 @@ namespace Hardlight.Tests
         }
 
         // ---- the built rig
+        // the host and the per-GLB materials the build made
+        static void Destroy(GameObject host)
+        {
+            var done = new System.Collections.Generic.HashSet<Material>();
+            foreach (var r in host.GetComponentsInChildren<Renderer>()) if (r.sharedMaterial != null && done.Add(r.sharedMaterial)) UnityEngine.Object.DestroyImmediate(r.sharedMaterial);
+            UnityEngine.Object.DestroyImmediate(host);
+        }
+
         static WardenRig Build(out GameObject host)
         {
             Assert.That(WardenRig.Ready, Is.True, "the Warden GLBs are not in HlMeshRefs: run Hardlight > Build > Rebuild Mesh Refs");
@@ -126,7 +134,7 @@ namespace Hardlight.Tests
                     Assert.That(a.size.x, Is.EqualTo(b.size.x).Within(0.05f), WardenRigData.Parts[i].Name + " width"); Assert.That(a.center.y, Is.EqualTo(b.center.y).Within(0.05f), WardenRigData.Parts[i].Name + " height");
                 }
             }
-            finally { UnityEngine.Object.DestroyImmediate(host); }
+            finally { Destroy(host); }
         }
 
         // ---- the gait
@@ -186,6 +194,8 @@ namespace Hardlight.Tests
             }
         }
 
+        const float SeatTol = 0.02f;   // metres: a seated ball moves less than this off its cup seat
+
         [Test]
         public void Joints_StaySeated_ThroughACycleAndEveryPose()
         {
@@ -201,7 +211,7 @@ namespace Hardlight.Tests
                         var at = jt.At * R.Mpu; if (side == 1) at.x = -at.x;
                         var seatLocal = Quaternion.Inverse(R.Rot[par]) * (at - R.Pos[par]);
                         var seat = pose.Pos[par] + pose.Rot[par] * seatLocal;
-                        Assert.That((seat - pose.Pos[ch]).magnitude, Is.LessThanOrEqualTo(jt.CupR * R.Mpu), $"{what}: {jt.Name} {Sd(jt.Child)} left its cup");
+                        Assert.That((seat - pose.Pos[ch]).magnitude, Is.LessThanOrEqualTo(SeatTol), $"{what}: {jt.Name} {Sd(jt.Child)} left its cup");
                         checks++;
                     }
             }
@@ -233,6 +243,8 @@ namespace Hardlight.Tests
             {
                 default, new WardenGaitInput { Travel = 1e6f, Velocity = new Vector2(0f, Walk) }, new WardenGaitInput { Travel = float.NaN, Velocity = new Vector2(0f, Walk) },
                 new WardenGaitInput { Velocity = new Vector2(1e-7f, 0f), Travel = 2f }, new WardenGaitInput { TurnRate = -3f, Travel = 11f }, new WardenGaitInput { ClawOpen = 5f, Stomp = -2f, Collapse = 9f },
+                new WardenGaitInput { Velocity = new Vector2(float.NaN, 1f), TurnRate = float.NaN, Travel = 3f, Time = float.NaN },
+                new WardenGaitInput { Broken = new Vector4(float.NaN, 1f, 0.5f, 0f), Ground = new Vector4(float.NaN, 2f, -1f, float.PositiveInfinity), Heading = float.NaN, Velocity = new Vector2(0f, Walk), Travel = 7f },
             };
             foreach (var g in inputs)
             {
@@ -271,6 +283,323 @@ namespace Hardlight.Tests
             Assert.That(prev, Is.EqualTo(WardenGait.CollapseBaseY).Within(1e-3f), "the belly on the floor at full collapse");
             var rest = WardenGait.Evaluate(default);
             Assert.That(rest.HullPos.y, Is.EqualTo(R.HullY).Within(0.1f), "at rest the hull stands at the rig's height (belly about 8.6 m up)");
+        }
+    
+        // ---- round 1 (reviewer): the caller-held feet across transitions, two rigs agree, reach in the poses, the claws clear the hull, cones, broken legs, ground
+
+        delegate void Schedule(float t, out Vector2 v, out float w);
+        const int Hz = 600;   // the track's fine step: every frame rate below is a whole number of these
+        sealed class Track { public Vector3[] P; public float[] H, Trav; public Vector2[] V; public float[] W; public int N; }
+
+        // the sim's side, at a fine fixed step: position, heading, travel (distance walked + TurnRadius x |heading turned|) and velocities
+        static Track Integrate(Schedule f, float seconds)
+        {
+            int n = Mathf.CeilToInt(seconds * Hz) + 1; float dt = 1f / Hz;
+            var k = new Track { P = new Vector3[n], H = new float[n], Trav = new float[n], V = new Vector2[n], W = new float[n], N = n };
+            Vector3 p = Vector3.zero; float h = 0f, trav = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                f(i * dt, out var v, out var w);
+                k.P[i] = p; k.H[i] = h; k.Trav[i] = trav; k.V[i] = v; k.W[i] = w;
+                p += Quaternion.AngleAxis(h * Mathf.Rad2Deg, Vector3.up) * new Vector3(v.x, 0f, v.y) * dt;
+                h += w * dt; trav += WardenGait.TravelRate(v, w) * dt;
+            }
+            return k;
+        }
+        static WardenGaitInput At(Track k, int i) => new WardenGaitInput { Travel = k.Trav[i], Position = k.P[i], Heading = k.H[i], Velocity = k.V[i], TurnRate = k.W[i], Time = i / (float)Hz };
+        static Vector3 WorldOf(Track k, int i, Vector3 root) => k.P[i] + Quaternion.AngleAxis(k.H[i] * Mathf.Rad2Deg, Vector3.up) * root;
+
+        // plays the track at a frame rate (every sub fine steps) with a WardenFeet; returns the worst slip of a foot while it is down
+        static float Slip(Track k, int sub, out float worstReach)
+        {
+            var feet = new WardenFeet(); var pose = new WardenPose();
+            var plant = new Vector3[4]; var down = new bool[4]; float worst = 0f; worstReach = 0f;
+            for (int i = 0; i < k.N; i += sub)
+            {
+                WardenGait.Evaluate(At(k, i), R, feet, pose);
+                for (int l = 0; l < 4; l++)
+                {
+                    if (!pose.Stance[l]) { down[l] = false; continue; }
+                    var p = WorldOf(k, i, pose.Tip[l]);
+                    if (!down[l]) { plant[l] = p; down[l] = true; }
+                    worst = Mathf.Max(worst, (p - plant[l]).magnitude);
+                    worstReach = Mathf.Max(worstReach, (pose.Tip[l] - pose.Target[l]).magnitude);
+                }
+            }
+            return worst;
+        }
+
+        static float Ramp(float t, float a, float b) => Mathf.Clamp01((t - a) / (b - a));
+        static readonly (string, Schedule)[] Transitions =
+        {
+            ("stop and start over 0.5 s", (float t, out Vector2 v, out float w) => { w = 0f; v = new Vector2(0f, Walk * (1f - Ramp(t, 6f, 6.5f) + Ramp(t, 9.5f, 10f))); }),
+            ("stop and start over 1 s", (float t, out Vector2 v, out float w) => { w = 0f; v = new Vector2(0f, Walk * (1f - Ramp(t, 6.3f, 7.3f) + Ramp(t, 10f, 11f))); }),
+            ("walk to turn in place", (float t, out Vector2 v, out float w) => { float a = Ramp(t, 6f, 6.5f); v = new Vector2(0f, Walk * (1f - a)); w = 25f * Mathf.Deg2Rad * a; }),
+            ("walk to crab", (float t, out Vector2 v, out float w) => { float a = Ramp(t, 6f, 6.5f) * Mathf.PI * 0.5f; v = new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * Walk; w = 0f; }),
+            ("walk to back up", (float t, out Vector2 v, out float w) => { w = 0f; v = new Vector2(0f, Walk * (1f - 2f * Ramp(t, 6f, 7f))); }),
+            ("walk, stop, turn, crab", (float t, out Vector2 v, out float w) =>
+                { float stop = Ramp(t, 4f, 4.5f), turn = Ramp(t, 6f, 6.5f) * (1f - Ramp(t, 10f, 10.5f)), crab = Ramp(t, 10f, 10.5f);
+                  v = new Vector2(Walk * crab, Walk * (1f - stop)); w = 25f * Mathf.Deg2Rad * turn; }),
+        };
+
+        [Test]
+        public void PlantedFeet_HoldAcrossStopsStartsAndModeSwitches()
+        {
+            foreach (var (name, f) in Transitions)
+            {
+                var k = Integrate(f, 16f);
+                float slip = Slip(k, Hz / 30, out float reach);
+                Assert.That(slip, Is.LessThan(0.1f), name + ": planted foot slip (m)");
+                Assert.That(reach, Is.LessThan(0.05f), name + ": a planted foot out of reach (m)");
+            }
+        }
+
+        [Test]
+        public void TwoRigs_AtDifferentFrameRates_AgreeAtTheSameInput()
+        {
+            var k = Integrate(Transitions[5].Item2, 14f);
+            var fa = new WardenFeet(); var fb = new WardenFeet(); var pa = new WardenPose(); var pb = new WardenPose();
+            int sa = Hz / 60, sb = Hz / 25, every = 120;   // 60 and 25 fps meet every 0.2 s
+            float worst = 0f; int checks = 0;
+            for (int i = 0; i < k.N; i++)
+            {
+                if (i % sa == 0) WardenGait.Evaluate(At(k, i), R, fa, pa);
+                if (i % sb == 0) WardenGait.Evaluate(At(k, i), R, fb, pb);
+                if (i % every != 0) continue;
+                Assert.That((pa.HullPos - pb.HullPos).magnitude, Is.LessThan(1e-4f));
+                for (int l = 0; l < 4; l++) { worst = Mathf.Max(worst, (pa.Tip[l] - pb.Tip[l]).magnitude); }
+                checks++;
+            }
+            Assert.That(checks, Is.GreaterThan(50));
+            Assert.That(worst, Is.LessThan(0.05f), "60 fps and 25 fps feet (m)");
+            // and the same on two built rigs: every pivot where the other's is
+            var ra = Build(out var ha); var rb = Build(out var hb);
+            try
+            {
+                ra.Apply(pa); rb.Apply(pb);
+                for (int i = 0; i < WardenRigData.PartCount; i++)
+                    Assert.That((ra.Pivots[i].position - rb.Pivots[i].position).magnitude, Is.LessThan(0.05f), WardenRigData.Parts[i].Name);
+            }
+            finally { Destroy(ha); Destroy(hb); }
+        }
+
+        [Test]
+        public void StompAndCollapse_FeetReachTheirTargets()
+        {
+            foreach (var g in new[] { new WardenGaitInput { Stomp = 1f }, new WardenGaitInput { Collapse = 1f }, new WardenGaitInput { Stomp = 1f, Velocity = new Vector2(0f, Walk), Travel = 2f },
+                                      new WardenGaitInput { Collapse = 1f, Velocity = new Vector2(0f, Walk), Travel = 4f }, new WardenGaitInput { Stomp = 0.5f }, new WardenGaitInput { Collapse = 0.5f } })
+            {
+                var p = WardenGait.Evaluate(g);
+                for (int l = 0; l < 4; l++) Assert.That((p.Tip[l] - p.Target[l]).magnitude, Is.LessThan(0.05f), $"stomp {g.Stomp} collapse {g.Collapse}: leg {l} short of its target");
+            }
+        }
+
+        [Test]
+        public void Claws_NeverSwingIntoTheHull()
+        {
+            float W = R.Mpu; var pose = new WardenPose(); int checks = 0;
+            bool InHull(Vector3 q) => Mathf.Abs(q.x) < 0.5f * W && q.y > 0f && q.y < 0.5094f * W && Mathf.Abs(q.z) < 0.2841f * W;   // the hull mesh's bounds (hull frame)
+            foreach (var g in PoseInputs())
+                foreach (var tm in new[] { 0f, 2.2f, 4.5f })
+                {
+                    var gi = g; gi.Time = tm; WardenGait.Evaluate(gi, R, pose);
+                    for (int c = 0; c < 2; c++)
+                    {
+                        Assert.That(InHull(pose.Pos[WardenRigData.PalmOf[c]]), Is.False, $"palm {c} in the hull (open {g.ClawOpen} strike {g.ClawStrike} stomp {g.Stomp} collapse {g.Collapse})");
+                        for (int s = 0; s < 2; s++)
+                        {
+                            int pi = WardenRigData.PincersOf[c, s];
+                            var tip = pose.Pos[pi] + pose.Rot[pi] * (WardenRigData.Local(pi, WardenRigData.PincerTipGltf) * W);
+                            Assert.That(InHull(pose.Pos[pi]) || InHull(tip), Is.False, $"pincer {pi} in the hull (open {g.ClawOpen} strike {g.ClawStrike} stomp {g.Stomp} collapse {g.Collapse})");
+                            checks++;
+                        }
+                    }
+                }
+            Assert.That(checks, Is.GreaterThan(1000));
+        }
+
+        // The hip: the upper leg stays in a cone about its hull cup's outward axis (rig.json hull.cups), so the strut never swings up into the hull.
+        public const float HipConeDeg = 100f;   // measured worst 96.8 (a foot planted in the walk, then backing up); rest 37. The strut swings along the hull side, not into it. A regression envelope: the clip test below is the real check
+        static readonly Vector3 CupFront = new Vector3(0.2957f, -0.6502f, 0.6999f), CupRear = new Vector3(0.3123f, -0.6924f, -0.6504f);   // glTF, the +X (rig "_r") side
+
+        [Test]
+        public void UpperLegs_StayInTheirHipCupCones()
+        {
+            var pose = new WardenPose(); float worst = 0f, elev = -90f; (float, string) worstBy = (0f, ""); string elevBy = "";
+            void Check(string what)
+            {
+                for (int l = 0; l < 4; l++)
+                {
+                    var c = (WardenGait.SideZ(l) > 0f ? CupFront : CupRear).normalized;
+                    var cup = new Vector3(WardenGait.SideX(l) * c.x, c.y, c.z);   // the glTF +X cup is Unity -X, the rig "_r" side (SideX -1)
+                    var axis = pose.Pos[WardenRigData.LegLower[l]] - pose.Pos[WardenRigData.LegUpper[l]];
+                    float a = Vector3.Angle(axis, cup); worst = Mathf.Max(worst, a); float e = Mathf.Asin(axis.normalized.y) * Mathf.Rad2Deg; if (e > elev) { elev = e; elevBy = what; } if (a > worstBy.Item1) worstBy = (a, what);
+                    
+                }
+            }
+            WardenGait.RestPose(R, pose); Check("rest");
+            for (int i = 0; i < 48; i++) foreach (var (name, v, w) in Moves) { WardenGait.Evaluate(Steady(v, w, i * 0.25f), R, pose); Check(name); }
+            foreach (var g in PoseInputs()) { WardenGait.Evaluate(g, R, pose); Check($"pose o{g.ClawOpen} s{g.ClawStrike} st{g.Stomp} c{g.Collapse} v{g.Velocity.y}"); }
+            foreach (var (name, f) in Transitions)
+            {
+                var k = Integrate(f, 16f); var feet = new WardenFeet();
+                for (int i = 0; i < k.N; i += Hz / 15) { WardenGait.Evaluate(At(k, i), R, feet, pose); Check(name); }
+            }
+            Assert.That(worst, Is.LessThan(HipConeDeg), $"the widest strut swing {worst:0.0} degrees off its cup axis at {worstBy.Item2}");
+            Assert.That(elev, Is.LessThanOrEqualTo(WardenGait.KneeRiseDeg + 0.1f), $"the strut rose {elev:0.0} degrees at {elevBy}: past the knee ceiling");
+            Debug.Log($"WARDEN hip cone: worst {worst:0.0} degrees at {worstBy.Item2}, max elevation {elev:0.0} at {elevBy} (limit {HipConeDeg})");
+        }
+
+        // The real check behind the cone: at the highest-strut poses of every gait, transition and pose weight, the upper legs' vertices stay
+        // outside the hull mesh (generalised winding number against the hull's triangles; meshes in their Unity frame, mirror applied).
+        const float GrazeM = 0.1f;   // metres: a strut may graze the skin, never cut in. Measured worst 0.093 m (after a stop or a switch to back-up; the hull is 26 m wide)
+
+        [Test]
+        public void UpperLegs_DoNotCutIntoTheHull_AtTheirHighestPoses()
+        {
+            Assert.That(HlMeshRefs.TryGet("warden-hull", out var hullMesh, out _), Is.True);
+            Assert.That(HlMeshRefs.TryGet("warden-upper-leg", out var legMesh, out _), Is.True);
+            var hv = hullMesh.vertices; var ht = hullMesh.triangles;
+            var lv = legMesh.vertices;
+            var samples = new System.Collections.Generic.List<Vector3>();
+            // the ball (r 0.0287, local) sits in the hull's cup by design: seated 1.6 ball radii deep (seat_hip), so only the strut beyond 3 ball radii counts
+            for (int i = 0; i < lv.Length; i += Mathf.Max(1, lv.Length / 160)) if (lv[i].magnitude > 0.086f) samples.Add(lv[i]);
+            // candidate poses: keep the two highest struts per leg
+            var best = new (float, WardenPose)[4, 2]; var tag = new string[4, 2]; string now = "";
+            var cone = new (float, WardenPose)[4]; var coneTag = new string[4];
+            void Offer(WardenPose p)
+            {
+                for (int l = 0; l < 4; l++)
+                {
+                    var axis = p.Pos[WardenRigData.LegLower[l]] - p.Pos[WardenRigData.LegUpper[l]];
+                    float e = axis.normalized.y;
+                    var cc = (WardenGait.SideZ(l) > 0f ? CupFront : CupRear).normalized; float ca = Vector3.Angle(axis, new Vector3(WardenGait.SideX(l) * cc.x, cc.y, cc.z));
+                    if (cone[l].Item2 == null || ca > cone[l].Item1) { var cp = new WardenPose(); Copy(p, cp); cone[l] = (ca, cp); coneTag[l] = now + " (widest cone)"; }
+                    int slot = best[l, 0].Item2 == null || e > best[l, 0].Item1 ? 0 : best[l, 1].Item2 == null || e > best[l, 1].Item1 ? 1 : -1;
+                    if (slot < 0) continue;
+                    var copy = new WardenPose(); Copy(p, copy);
+                    if (slot == 0) { best[l, 1] = best[l, 0]; tag[l, 1] = tag[l, 0]; }
+                    best[l, slot] = (e, copy); tag[l, slot] = now;
+                }
+            }
+            var pose = new WardenPose();
+            now = "rest"; WardenGait.RestPose(R, pose); Offer(pose);
+            for (int i = 0; i < 48; i++) foreach (var (name, v, w) in Moves) { now = name; WardenGait.Evaluate(Steady(v, w, i * 0.25f), R, pose); Offer(pose); }
+            foreach (var g in PoseInputs()) { now = $"pose st{g.Stomp} c{g.Collapse}"; WardenGait.Evaluate(g, R, pose); Offer(pose); }
+            foreach (var (name, f) in Transitions) { now = name; var k = Integrate(f, 16f); var feet = new WardenFeet(); for (int i = 0; i < k.N; i += Hz / 15) { WardenGait.Evaluate(At(k, i), R, feet, pose); Offer(pose); } }
+            var restPose = new WardenPose(); WardenGait.RestPose(R, restPose);
+            var fails = new System.Collections.Generic.List<string>();
+            for (int l = 0; l < 4; l++)
+                for (int b = -1; b < 3; b++)
+                {
+                    var p = b < 0 ? restPose : b == 2 ? cone[l].Item2 : best[l, b].Item2; string why = b < 0 ? "rest" : b == 2 ? coneTag[l] : tag[l, b]; float el = b < 0 || b == 2 ? 0f : best[l, b].Item1; int up = WardenRigData.LegUpper[l]; var part = WardenRigData.Parts[up];
+                    int inside = 0; float deep = 0f;
+                    foreach (var q in samples)
+                    {
+                        var m = part.Mirror ? new Vector3(-q.x, q.y, q.z) : q;
+                        var hullPt = (p.Pos[up] + p.Rot[up] * (m * part.Scale * R.Mpu)) / R.Mpu;   // hull mesh units
+                        if (Winding(hullPt, hv, ht) <= 0.5f) continue;
+                        inside++;
+                        if (inside > 6) continue;   // the depth of the first few is enough to judge a graze from a cut
+                        // its depth: the distance to the hull's surface (metres)
+                        float best2 = float.MaxValue;
+                        for (int t = 0; t < ht.Length; t += 3) best2 = Mathf.Min(best2, (ClosestOnTriangle(hullPt, hv[ht[t]], hv[ht[t + 1]], hv[ht[t + 2]]) - hullPt).sqrMagnitude);
+                        deep = Mathf.Max(deep, Mathf.Sqrt(best2) * R.Mpu);
+                    }
+                    if (deep >= GrazeM) fails.Add($"leg {l} ({why}): an upper-leg strut vertex {deep:0.00} m deep in the hull at strut elevation {Mathf.Asin(el) * Mathf.Rad2Deg:0.0} degrees");
+                    if (inside > 0) Debug.Log($"WARDEN graze leg {l} ({why}): {inside} of {samples.Count} strut vertices, {deep:0.000} m deep");
+                }
+            Assert.That(fails, Is.Empty, string.Join("; ", fails));
+        }
+
+        // Ericson, Real-Time Collision Detection 5.1.5
+        static Vector3 ClosestOnTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
+        {
+            Vector3 ab = b - a, ac = c - a, ap = p - a;
+            float d1 = Vector3.Dot(ab, ap), d2 = Vector3.Dot(ac, ap);
+            if (d1 <= 0f && d2 <= 0f) return a;
+            Vector3 bp = p - b; float d3 = Vector3.Dot(ab, bp), d4 = Vector3.Dot(ac, bp);
+            if (d3 >= 0f && d4 <= d3) return b;
+            float vc = d1 * d4 - d3 * d2;
+            if (vc <= 0f && d1 >= 0f && d3 <= 0f) return a + ab * (d1 / (d1 - d3));
+            Vector3 cp = p - c; float d5 = Vector3.Dot(ab, cp), d6 = Vector3.Dot(ac, cp);
+            if (d6 >= 0f && d5 <= d6) return c;
+            float vb = d5 * d2 - d1 * d6;
+            if (vb <= 0f && d2 >= 0f && d6 <= 0f) return a + ac * (d2 / (d2 - d6));
+            float va = d3 * d6 - d5 * d4;
+            if (va <= 0f && (d4 - d3) >= 0f && (d5 - d6) >= 0f) return b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6)));
+            float den = 1f / (va + vb + vc);
+            return a + ab * (vb * den) + ac * (vc * den);
+        }
+
+        static void Copy(WardenPose a, WardenPose b)
+        {
+            b.HullPos = a.HullPos; b.HullRot = a.HullRot;
+            System.Array.Copy(a.Pos, b.Pos, a.Pos.Length); System.Array.Copy(a.Rot, b.Rot, a.Rot.Length);
+        }
+
+        // generalised winding number of a closed triangle mesh around p (1 inside, 0 outside)
+        static float Winding(Vector3 p, Vector3[] v, int[] t)
+        {
+            double sum = 0;
+            for (int i = 0; i < t.Length; i += 3)
+            {
+                Vector3 a = v[t[i]] - p, b = v[t[i + 1]] - p, c = v[t[i + 2]] - p;
+                double la = a.magnitude, lb = b.magnitude, lc = c.magnitude;
+                double det = Vector3.Dot(a, Vector3.Cross(b, c));
+                double div = la * lb * lc + Vector3.Dot(a, b) * lc + Vector3.Dot(b, c) * la + Vector3.Dot(c, a) * lb;
+                sum += 2.0 * System.Math.Atan2(det, div);
+            }
+            return (float)System.Math.Abs(sum / (4.0 * System.Math.PI));
+        }
+
+        [Test]
+        public void Standstill_AllFourFeetAreDown_AndTheWalkHasThree()
+        {
+            foreach (var trav in new[] { 0f, 0.7f, 1.6f, 3.1f, 4.4f, 5.9f })
+            {
+                var p = WardenGait.Evaluate(new WardenGaitInput { Travel = trav });
+                for (int l = 0; l < 4; l++) { Assert.That(p.Stance[l], Is.True, $"travel {trav}: leg {l} down at a standstill"); Assert.That(p.Tip[l].y, Is.EqualTo(0f).Within(0.05f)); }
+                var w = WardenGait.Evaluate(new WardenGaitInput { Travel = trav + 0.0123f, Velocity = new Vector2(0f, Walk) });
+                int n = 0; for (int l = 0; l < 4; l++) if (w.Stance[l]) n++;
+                Assert.That(n, Is.EqualTo(3), $"travel {trav}: the walk");
+            }
+        }
+
+        [Test]
+        public void BrokenLeg_Drags_OnTheFloor_AndTheHullLists6Degrees()
+        {
+            for (int l = 0; l < 4; l++)
+            {
+                var b = Vector4.zero; b[l] = 1f;
+                var p = WardenGait.Evaluate(new WardenGaitInput { Broken = b });
+                Assert.That(p.Stance[l], Is.False, "a dragging leg is not planted");
+                Assert.That(p.Tip[l].y, Is.EqualTo(0f).Within(0.05f), $"leg {l} drags on the floor");
+                Assert.That(Vector3.Angle(p.HullRot * Vector3.up, Vector3.up), Is.EqualTo(WardenGait.BrokenListDeg).Within(0.1f), $"leg {l}: the list");
+                var corner = new Vector3(R.Pos[WardenRigData.LegUpper[l]].x, 0f, R.Pos[WardenRigData.LegUpper[l]].z);
+                Assert.That(p.ToRoot(corner).y, Is.LessThan(p.ToRoot(-corner).y), $"leg {l}: the hull lists toward the broken leg");
+                // walking on three: the broken foot stays on the floor, never lifts
+                for (int i = 0; i < 40; i++)
+                {
+                    var q = WardenGait.Evaluate(new WardenGaitInput { Broken = b, Velocity = new Vector2(0f, Walk), Travel = i * 0.15f });
+                    Assert.That(q.Tip[l].y, Is.EqualTo(0f).Within(0.05f), $"leg {l} drags while walking");
+                    Assert.That(q.Stance[l], Is.False);
+                }
+            }
+        }
+
+        [Test]
+        public void Feet_StandOnTheFloorHeightTheCallerGives()
+        {
+            var ground = new Vector4(1.2f, 0.4f, -0.6f, 0f);
+            var p = WardenGait.Evaluate(new WardenGaitInput { Ground = ground });
+            for (int l = 0; l < 4; l++) Assert.That(p.Tip[l].y, Is.EqualTo(ground[l]).Within(0.05f), "standing leg " + l);
+            var feet = new WardenFeet(); var pose = new WardenPose();
+            for (int i = 0; i < 120; i++)
+            {
+                WardenGait.Evaluate(new WardenGaitInput { Ground = ground, Velocity = new Vector2(0f, Walk), Travel = Walk * i / 30f, Position = new Vector3(0f, 0f, Walk * i / 30f) }, R, feet, pose);
+                for (int l = 0; l < 4; l++) if (pose.Stance[l]) Assert.That(pose.Tip[l].y, Is.EqualTo(ground[l]).Within(0.05f), $"planted leg {l} at frame {i}");
+            }
         }
     }
 }

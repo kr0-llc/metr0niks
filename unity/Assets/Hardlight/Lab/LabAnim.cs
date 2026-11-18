@@ -82,7 +82,8 @@ namespace Hardlight.Lab
         };
 
         // The Warden (plan W2): its gait and poses are pure functions of the clip time here (WardenGait), so every clip is exact.
-        // Walk: a 40 m circle (20 m radius) at the GDD-D133 walk, 1.5 m/s, the travel rounded so the loop lands on a whole gait cycle.
+        // Walk: a 40 m circle (20 m radius) at the GDD-D133 walk, 1.5 m/s, the travel rounded so the loop lands on a whole gait cycle (a 1 % rescale:
+        // about 5 cm of planted slip in this preview only, not a gait bug). The clips are stateless (no WardenFeet): steady motion only.
         public const float WardenWalk = 1.5f, WardenCircleR = 20f, WardenTurnDeg = 25f;
         static float WardenLoop => 2f * Mathf.PI * WardenCircleR / WardenWalk;
         static void W(LabAnim a, float t, Vector3 pos, float headingDeg, WardenGaitInput g)
@@ -172,7 +173,12 @@ namespace Hardlight.Lab
 
         static void Kill(UnityEngine.Object o) { if (Application.isPlaying) UnityEngine.Object.Destroy(o); else UnityEngine.Object.DestroyImmediate(o); }
 
-        public void Despawn() { if (root) Kill(root); root = null; breaker = null; enemyView = null; enemy = null; warden = null; }
+        public void Despawn()
+        {
+            // the Warden's materials are made per spawn (one per GLB): free them with it
+            if (warden != null) { var done = new System.Collections.Generic.HashSet<Material>(); foreach (var r in warden.Renderers) if (r != null && r.sharedMaterial != null && done.Add(r.sharedMaterial)) Kill(r.sharedMaterial); }
+            if (root) Kill(root); root = null; breaker = null; enemyView = null; enemy = null; warden = null;
+        }
 
         public Clip CurrentClip => Clips[Mathf.Clamp(ClipIndex, 0, Clips.Length - 1)];
 
