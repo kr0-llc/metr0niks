@@ -66,12 +66,25 @@ namespace Hardlight.Runtime
                     m.SetFloat("_Grime", 7f);
                     if (RInk.Glows(i)) m.SetColor("_EmissionColor", col * Dressing.BoardPalette.Glow(i));
                     m.SetColor("_NetColor", new Color(0.27f, 0.88f, 1f, 0f));
+                    Facade(m, (Dressing.Band)b, i);
                     inkMats[b][i] = m;
                     if (b == 0) colourIndex[(k << 8) | (RInk.Glows(i) ? 0u : 0xffu)] = i;
                 }
             }
             crackMat = new Material(inkLit) { name = "hardlight crack" };
             crackMat.SetColor("_BaseColor", new Color(0.09f, 0.08f, 0.14f));
+        }
+
+        static readonly int FacadeKindId = Shader.PropertyToID("_FacadeKind"), FacadeParamsId = Shader.PropertyToID("_FacadeParams");
+
+        /// The facade a material draws (buildings pass, LookProfile.Facade): its building kind, one per (band, wall byte) like the colour
+        /// block, so the kinds cost no new material and no new draw call; 0 is the old cell. Pure: tests read it.
+        public static int FacadeKindOf(Dressing.Band band, byte wall) => Dressing.LookProfile.Facade ? (int)Dressing.BuildingKinds.Of(band, wall) : 0;
+
+        static void Facade(Material m, Dressing.Band band, byte i)
+        {
+            m.SetFloat(FacadeKindId, FacadeKindOf(band, i));
+            m.SetVector(FacadeParamsId, new Vector4(Dressing.LookProfile.FacadeFade, Dressing.LookProfile.Sodium, Dressing.LookProfile.Grime, 0f));
         }
 
         static Color Raw(uint k) => new Color(((k >> 16) & 255) / 255f, ((k >> 8) & 255) / 255f, (k & 255) / 255f);
@@ -86,6 +99,7 @@ namespace Hardlight.Runtime
                     var col = Dressing.BoardPalette.District(i, Raw(RInk.Rgb[i]), (Dressing.Band)b);
                     inkMats[b][i].SetColor("_BaseColor", col);
                     if (RInk.Glows(i)) inkMats[b][i].SetColor("_EmissionColor", col * Dressing.BoardPalette.Glow(i));
+                    Facade(inkMats[b][i], (Dressing.Band)b, i);
                 }
         }
 
