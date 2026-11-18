@@ -12,8 +12,8 @@ namespace Hardlight.Dev
 {
     // Setting up a scene for QA (plan "Break-it QA agent and dev console scenarios", 2026-11-18): mk, item, setup, scenarios,
     // scenario (and scenario dump) and check. Registered by RegisterSetup at the end of Register, so DevConsole.cs keeps one line.
-    // Scenarios and setup in a networked session sit behind DevScenario.CoopEnabled (TDD-D42 Proposed): off, they answer
-    // "off in co-op" as `scenario` always did.
+    // Scenarios and setup in a networked session sit behind DevScenario.CoopEnabled (TDD-D42 Accepted, on by default): with the
+    // switch off, they answer "off in co-op" as `scenario` always did.
     public sealed partial class DevConsole
     {
         /// The scenario applied last (a file or `setup`): what `scenario dump` writes.
@@ -100,10 +100,10 @@ namespace Hardlight.Dev
             return true;
         }
 
-        // TDD-D42: off (the default) a scenario or setup in co-op is refused, as before. Returns null when it may run.
+        // TDD-D42: with the dev switch off a scenario or setup in co-op is refused, as before. Returns null when it may run.
         string CoopGate(string name)
         {
-            if (Ctx.Net && !DevScenario.CoopEnabled) throw new Exception(name + " is off in co-op (TDD-D42 pending)");
+            if (Ctx.Net && !DevScenario.CoopEnabled) throw new Exception(name + " is off in co-op (dev switch off)");
             return null;
         }
 

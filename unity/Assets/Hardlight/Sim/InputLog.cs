@@ -10,14 +10,17 @@ namespace Hardlight.Sim
         public HlMoveTune Move;                           // the raid's tune; null = the defaults (TDD-D28)
         public byte Flags => (byte)(Move != null && !Move.IsDefault ? 1 : 0);   // bit 0 only: a changed tune rides with the log. Not the wire byte: NetMsg writes RaidSetup's own flag byte (bit 0 the tune, bit 1 MissionTune's, bit 2 the GDD-D133 switch, carried here as Rules)
 
+        public RaidSpec Spec;                             // the raid's kind, profile, rule, boss and mission tune; null = the Uplink / Undercity spec at Level (TDD-D37)
         public RulesProfile Rules;                        // the raid's rules; null = RulesProfile.Default (GDD-D133's switch: RulesProfile.WardenUplink)
 
-        public InputLog(int seed, int players, Loadout[] loadouts = null, int level = 1, LevelPlan plan = null, HlMoveTune move = null, RulesProfile rules = null) : base(seed, players)
-        { Loadouts = loadouts; Level = level; Plan = plan; Move = move; Rules = rules; }
+        public InputLog(int seed, int players, Loadout[] loadouts = null, int level = 1, LevelPlan plan = null, HlMoveTune move = null, RulesProfile rules = null, RaidSpec spec = null) : base(seed, players)
+        { Loadouts = loadouts; Level = level; Plan = plan; Move = move; Rules = rules; Spec = spec; }
 
         public Raid Replay(bool waves = true)
         {
-            var r = new Raid(Seed, Players, waves, HlTune.Seed, null, Loadouts, Level, Plan, Rules, Move != null ? Move.With(_ => { }) : null);   // null speed: the tune's own (the default is HlTune.MechSpeed)
+            var mv = Move != null ? Move.With(_ => { }) : null;
+            var r = Spec == null ? new Raid(Seed, Players, waves, HlTune.Seed, null, Loadouts, Level, Plan, Rules, mv)
+                : new Raid(Spec.Alert == Level ? Spec : Spec.With(x => x.Alert = Level), Seed, Players, waves, HlTune.Seed, null, Loadouts, Plan, Rules, mv);   // null speed: the tune's own (the default is HlTune.MechSpeed)
             var frame = new PilotInput[Players];
             for (int t = 0; t < Ticks; t++)
             {

@@ -34,6 +34,7 @@ namespace Hardlight.Runtime
             kit.Clear();
             if (!PlazaKitOn || district == null || KitLoader == null) return;
             var lv = district.Level;
+            if (lv.Profile != ProfileId.Undercity) return;   // the kit stands on the uplink area's props and the metroliner deck: Undercity only (TDD-D37)
             for (int k = 0; k < lv.Props.Count; k++)
             {
                 var p = lv.Props[k]; var slot = PlazaKitTable.SlotOf(p.Kind); var fit = PlazaKitTable.Of(slot);

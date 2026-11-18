@@ -173,9 +173,8 @@ namespace Hardlight.Tests
         [Test]
         public void Comms_LinesAreBarks_InOnePlace()
         {
-            foreach (CommsBeat b in System.Enum.GetValues(typeof(CommsBeat)))
+            foreach (var b in new[] { CommsBeat.GetToUplink, CommsBeat.InReach, CommsBeat.Activated, CommsBeat.Grown, CommsBeat.ChargeDone })   // the fallback's five
             {
-                if (b == CommsBeat.None) continue;
                 var s = CommsLines.For(b);
                 Assert.IsNotNull(s, b.ToString());
                 Assert.LessOrEqual(s.Split(' ').Length, 8, "a bark is at most 8 words (lore/style.md): " + s);
@@ -198,6 +197,7 @@ namespace Hardlight.Tests
             var hud = HlHud.Create(); hud.TipDt = 0.016f; var cam = new GameObject("cam").AddComponent<Camera>();
             try
             {
+                hud.Comms.Lines = KrewLines.Fallback();   // today's words: this test is about the pink 1 (the Krew's lines: HardlightKrewCommsTests)
                 hud.Tick(r, 0, cam, Vector3.zero, false);
                 hud.OnEvent(Ev(HlEv.ExtractOpen));
                 for (int i = 0; i < 90; i++) hud.Tick(r, 0, cam, Vector3.zero, false);
