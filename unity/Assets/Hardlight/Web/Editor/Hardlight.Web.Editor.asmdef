@@ -1,0 +1,17 @@
+{
+    "name": "Hardlight.Web.Editor",
+    "rootNamespace": "Hardlight.Web.Editor",
+    "references": [
+        "Hardlight.Sim",
+        "Hardlight.Gen"
+    ],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
