@@ -10,7 +10,7 @@ namespace Hardlight.Runtime.Dressing
     // roof prop here.
     public enum Band : byte { Undercity, Avenue, Civic, Podium }
     public enum BuildingKind : byte { None, Noodle, Clinic, Transit, StateAnnex, Megacorp }
-    public enum RoofKind : byte { None, TankPair, AcBank, Dish, Mast, Garden }
+    public enum RoofKind : byte { None, TankPair, AcBank, Dish, Mast, Garden, WaterTower, Antenna, VentStack, Shack, LampMast }
 
     public static class BuildingKinds
     {
@@ -97,6 +97,25 @@ namespace Hardlight.Runtime.Dressing
                 case BuildingKind.Megacorp: return RoofKind.Garden;
                 default: return RoofKind.None;
             }
+        }
+
+        // Roof variety (buildings pass, LookProfile.Roofs): the main prop is one of the kind's set (RoofOf first, so `look roofs off` is
+        // today's map), a second prop comes from the second set; each kind keeps its own read (State: masts, megacorp: gardens and fins).
+        static readonly RoofKind[] noodle = { RoofKind.TankPair, RoofKind.WaterTower, RoofKind.Shack }, noodle2 = { RoofKind.VentStack, RoofKind.Antenna, RoofKind.LampMast };
+        static readonly RoofKind[] clinic = { RoofKind.AcBank, RoofKind.VentStack, RoofKind.WaterTower }, clinic2 = { RoofKind.Antenna, RoofKind.LampMast, RoofKind.VentStack };
+        static readonly RoofKind[] transit = { RoofKind.Dish, RoofKind.AcBank, RoofKind.Antenna }, transit2 = { RoofKind.VentStack, RoofKind.LampMast, RoofKind.Dish };
+        static readonly RoofKind[] annex = { RoofKind.Mast, RoofKind.Antenna }, annex2 = { RoofKind.VentStack, RoofKind.LampMast };
+        static readonly RoofKind[] mega = { RoofKind.Garden, RoofKind.AcBank, RoofKind.Antenna }, mega2 = { RoofKind.Antenna, RoofKind.VentStack };
+        static readonly RoofKind[] none = new RoofKind[0];
+
+        public static RoofKind[] RoofSet(BuildingKind k)
+        {
+            switch (k) { case BuildingKind.Noodle: return noodle; case BuildingKind.Clinic: return clinic; case BuildingKind.Transit: return transit; case BuildingKind.StateAnnex: return annex; case BuildingKind.Megacorp: return mega; default: return none; }
+        }
+
+        public static RoofKind[] SecondSet(BuildingKind k)
+        {
+            switch (k) { case BuildingKind.Noodle: return noodle2; case BuildingKind.Clinic: return clinic2; case BuildingKind.Transit: return transit2; case BuildingKind.StateAnnex: return annex2; case BuildingKind.Megacorp: return mega2; default: return none; }
         }
 
         // Neon shop signs only on the undercity's shops; the civic strip, the podium, the vault and the deck pillars never carry neon.
