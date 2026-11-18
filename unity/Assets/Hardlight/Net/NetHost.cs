@@ -292,7 +292,7 @@ namespace Hardlight.Netplay
         }
         double lastLobbyTick;
 
-        // ---- the co-op pause (GDD-D139, protocol 16)
+        // ---- the co-op pause (GDD-D139, protocol 17)
 
         /// The host's own pilot asks to pause or resume.
         public override void RequestPause(bool on) { if (Phase == NetPhase.Raid) AskPause(0, on, Clock(), -1); }

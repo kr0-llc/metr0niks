@@ -661,7 +661,7 @@ namespace Hardlight.Tests
             var inp = PilotInput.Make(0.5f, 0, 10, 2, 10, PilotInput.Fire).WithDev((byte)(DevOps.Set | DevOps.God | DevOps.InfAmmo), DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Walker, true, 5));
             var back = new R(new W(MsgKind.Input).Input(inp).Done()).Input();
             Assert.AreEqual(inp, back); Assert.AreEqual(inp.DevArg, back.DevArg);
-            Assert.AreEqual(16, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), the boss switch bit another (8), DetMath and the fingerprint another (9), the Warden another (10), the mission tune and the raid spec another (11)");
+            Assert.AreEqual(17, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), the boss switch bit another (8), DetMath and the fingerprint another (9), the Warden another (10), the mission tune and the raid spec another (11)");
         }
 
         // ---- protocol 9: the DetMath fingerprint in the join payload (TDD-D36)
@@ -846,7 +846,7 @@ namespace Hardlight.Tests
             rig.Run(0.5);
             bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
             Assert.IsTrue(rejected, "a build without the flag bytes is refused"); Assert.AreEqual(1, rig.Host.Pilots.Count);
-            Assert.AreEqual(16, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
+            Assert.AreEqual(17, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
         }
 
         // ---- protocol 7: the Ext byte (Use, E held: start the boss at the extraction point, GDD-D101)
@@ -876,7 +876,7 @@ namespace Hardlight.Tests
             Assert.IsTrue(rep.Using, "E is a hold: a late frame keeps it held");
         }
 
-        // ---- protocol 16: the co-op pause (GDD-D139). The host stops closing frames; nothing in the raid moves.
+        // ---- protocol 17: the co-op pause (GDD-D139). The host stops closing frames; nothing in the raid moves.
 
         [Test]
         public void Messages_ThePauseMessageRoundTrips()
@@ -888,15 +888,17 @@ namespace Hardlight.Tests
             var ask = new R(NetPeer.PauseAsk(true)); Assert.AreEqual(MsgKind.Pause, ask.Kind); Assert.AreEqual(1, ask.B()); Assert.IsFalse(ask.More);
         }
 
+        const int PrePause = 16;   // the last protocol without the Pause message (16: main's poster cut, GDD-D140)
+
         [Test]
-        public void Lobby_AProtocol15PeerIsRefused()
+        public void Lobby_APeerWithoutThePauseMessageIsRefused()
         {
             var rig = new Rig(); var ct = rig.Net.Client(rig.Wires[rig.Host]); rig.Run(0.2);
-            ct.Send(0, new W(MsgKind.Hello).Str(rig.Cfg.Build ?? HlBuild.Id).I(15).Str("old15").Str("Protocol 15 guest").Str(rig.Cfg.MathTag ?? HlBuild.MathTag).Done());
+            ct.Send(0, new W(MsgKind.Hello).Str(rig.Cfg.Build ?? HlBuild.Id).I(PrePause).Str("old-prepause").Str("Pre-pause guest").Str(rig.Cfg.MathTag ?? HlBuild.MathTag).Done());
             rig.Run(0.5);
             bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
             Assert.IsTrue(rejected, "a build without the Pause message is refused"); Assert.AreEqual(1, rig.Host.Pilots.Count);
-            Assert.AreEqual(16, HlBuild.Protocol);
+            Assert.AreEqual(PrePause + 1, HlBuild.Protocol, "the Pause message is the newest protocol step");
         }
 
         [Test]

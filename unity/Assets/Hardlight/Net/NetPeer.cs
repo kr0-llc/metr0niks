@@ -50,7 +50,7 @@ namespace Hardlight.Netplay
         IReadOnlyList<PilotInfo> Pilots { get; }
         event Action<NetErr, string> Note;
         void Leave(NetErr reason = NetErr.None);
-        // GDD-D139, protocol 16: the co-op pause. The host owns it (NetPause) and holds its frames while it is not Running.
+        // GDD-D139, protocol 17: the co-op pause. The host owns it (NetPause) and holds its frames while it is not Running.
         PauseState PauseState { get; }
         int PausedBy { get; }                 // the slot that paused (NetPause.NoSlot while Running)
         double ResumeIn { get; }              // seconds left on the resume countdown (0 unless Resuming)
@@ -88,7 +88,7 @@ namespace Hardlight.Netplay
         public abstract void RequestPause(bool on);
         protected void ClearPause() { PauseState = PauseState.Running; PausedBy = NetPause.NoSlot; PausedAtTick = 0; ResumeAtLocal = 0; }
 
-        /// Host to all (protocol 16): the room's pause state, who paused, the closed tick it stands on, the countdown left in ms, and
+        /// Host to all (protocol 17): the room's pause state, who paused, the closed tick it stands on, the countdown left in ms, and
         /// whether this copy answers the receiver's own refused request: 0 no, 1 the 3-per-60 s budget, 2 the paused seconds are used up.
         public static byte[] PauseMessage(PauseState st, int by, int tick, int countdownMs, byte refused) =>
             new W(MsgKind.Pause).B((byte)st).B((byte)Math.Max(0, Math.Min(NetPause.NoSlot, by))).I(tick).I(countdownMs).B(refused).Done();
