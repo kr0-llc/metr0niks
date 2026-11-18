@@ -53,6 +53,8 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.BossTell:
                     return e.B == 1 ? new Cue { Sound = Sfx.Charge, Volume = 0.8f, Pitch = 0.6f, World = true }
                          : e.B == 2 ? new Cue { Sound = Sfx.BossSlamTell, Volume = 0.9f, Pitch = 1f, Trauma = 0.12f, World = true }
+                         : e.B == 4 ? new Cue { Sound = Sfx.BossRoar, Volume = 1f, Pitch = 0.75f, Burst = Burst.RedFlare, Count = 4, Trauma = 0.3f, Punch = 3f, World = true }   // kr0 2026-11-18: the quake ring's rear-up, lower than the swarm roar
+                         : e.B == 5 ? new Cue { Sound = Sfx.BossSlamTell, Volume = 0.95f, Pitch = 0.8f, Burst = Burst.DustRing, Count = 14, Trauma = 0.1f, World = true }   // kr0 2026-11-18: the leap's crouch
                          : new Cue { Sound = Sfx.BossRoar, Volume = 1f, Pitch = 1f, Burst = Burst.RedFlare, Count = 3, Trauma = 0.35f, Punch = 3f, World = true };
                 case HlEv.BossSlam:
                     return new Cue { Sound = Sfx.BossSlam, Volume = 1f, Pitch = 1f, Burst = Burst.DustRing, Count = 60, Trauma = 0.7f, HitStop = 0.08f, Punch = -6f, Flash = 0.5f, World = true };

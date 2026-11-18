@@ -11,6 +11,7 @@ namespace Hardlight.Sim
     // the deck) and its span breaks loose (District.Drop: the creak, then the usual fall and landing, which crush what is under it). It rides the
     // span down untouched, lands on the rubble with the stomp, its core opens DeckCore, and it fights on the street as the Juggernaut does, eased
     // (DeckEase, DeckBw, two phases). A stagger or a Blackout in the tell only delays the smash: it rears up again once it recovers.
+    // kr0 2026-11-18 ("more terrifying"): the fallen span burns (HlRoster.Wreck*) and it leaps at a mech DeckLeapFirst after the landing; from phase 2 the quake ring.
     // No deck it may land on: it lands on the street in band 3 and opens with a ground smash no sooner than DeckStreetSmashFirst (RaidRoster.landRoster).
     // Every pick is in a fixed order with no random draw, so co-op machines drop the same span on the same tick.
     public sealed partial class Raid
@@ -41,7 +42,7 @@ namespace Hardlight.Sim
                 e.DeckStep = DeckOpen;   // RaidBoss.bossAI: its first action is the ground smash, pillar in reach or not
             }
             e.Deck3 = true;
-            e.Hp *= HlRoster.DeckEase; e.MaxHp = e.Hp;   // 270, 486, 643, 734, 826 on levels 1 to 5
+            e.Hp *= HlRoster.DeckEase; e.MaxHp = e.Hp;   // 450, 810, 1071, 1224, 1377 on levels 1 to 5 (BossHp 1500, kr0 2026-11-18)
         }
 
         /// <summary>GDD-D134: the span the wave-3 Juggernaut lands on: a standing deck span in band 3 whose two end caps stand, with a landing point
@@ -336,6 +337,8 @@ namespace Hardlight.Sim
             int span = b.Span;
             b.DeckStep = DeckLanded; b.Span = -1;   // RaidBoss.bossAI: no charge or grab until 3 s after this landing (smash: SmashCd from its first landing)
             landingStomp(b);
+            spawnWrecks(b, s);                     // kr0 2026-11-18: the fallen span burns (RaidBoss.updateWrecks)
+            b.LeapCd = HlRoster.DeckLeapFirst;     // ... and it leaps at a mech as its 3 s guard ends (RaidBoss.startLeap)
             b.Weak = Math.Max(b.Weak, HlRoster.DeckCore);
             b.State = EState.Recover; b.T = HlRoster.BossRecover;
             Emit(HlEv.DeckLand, b.Id, span, b.X, b.Y, b.Z, HlRoster.DeckCore);

@@ -56,23 +56,23 @@ namespace Hardlight.Sim
         public const float BulwarkCrackEvery = 8f;            // QA-1: a marked Bulwark (one of the last) cracks its own shield for ShieldBreak seconds every 8 s, so a kiter cannot stall the wave behind it
 
         // ---- the boss (Juggernaut-style, 2.5 mech heights): charge, pillar-grab slam, enraged tick swarm
-        public const float BossHp = 900f, BossRadius = 3.7f, BossHeight = 2.5f * HlTune.MechHeight;
+        public const float BossHp = 1500f, BossRadius = 3.7f, BossHeight = 2.5f * HlTune.MechHeight;
         // GDD-D110 (kr0, 2026-11-14: "make juggernaut run faster and be more formidable"): walk 3.0 GDD = 5.46 m/s (was 1.2 = 2.18), a gallop in the open, a faster charge.
-        public const float BossSpeed = 3.0f * HlTune.SpeedK, BossTurn = 2.2f;
+        public const float BossSpeed = 3.0f * HlTune.SpeedK, BossTurn = 3.0f;   // kr0 2026-11-18 ("more terrifying"): turn 3.0 rad/s (was 2.2), so a strafe round it no longer buys a free back
         public const float BossGallop = 1.35f, BossGallopFrom = 30f;   // x1.35 when the nearest mech is farther than 30 m: 7.4 m/s
         public const float BossMaxSpeed = 8.4f;                        // whatever the multipliers, never faster than this, and never faster than the nearest mech's own top speed (a mech on foot is caught by its mistakes)
-        public const float BossPhase2 = 2f / 3f, BossPhase3 = 1f / 3f;      // health shares at which phases 2 and 3 begin
-        public const float BossTell = 0.9f, BossCharge = 1.8f, BossChargeSpeed = 7f * HlTune.SpeedK, BossRecover = 1.0f, BossCooldown = 2.2f;   // GDD-D110: charge 12.7 m/s (was 10.9), cooldown 2.2 s (was 2.5; the first cut was 1.8), ram 28 (the first cut 32)
-        public const float BossDmg = 28f, BossShove = 9f, BossPlow = 200f;   // a ram plows chunks (a pillar holds 150)
-        public const float BossTellRange = 30f;             // it starts a charge inside this range, in sight
-        public const float BossSlamTell = 1.3f, BossSlamEvery = 8f, BossSlamReach = 30f, BossSlamMechRange = 28f, BossStompR = 9f, BossStompDmg = 18f;
+        public const float BossPhase2 = 2f / 3f, BossPhase3 = 0.5f;         // health shares at which phases 2 and 3 begin (kr0 2026-11-18: it enrages at half health, was a third)
+        public const float BossTell = 0.9f, BossCharge = 1.8f, BossChargeSpeed = 7f * HlTune.SpeedK, BossRecover = 1.0f, BossCooldown = 1.6f;   // kr0 2026-11-18: cooldown 1.6 s (was 2.2): no idle window between attacks   // GDD-D110: charge 12.7 m/s (was 10.9), cooldown 2.2 s (was 2.5; the first cut was 1.8), ram 28 (the first cut 32)
+        public const float BossDmg = 38f, BossShove = 11f, BossPlow = 200f;   // kr0 2026-11-18: ram 38 (was 28), shove 11 m (was 9)   // a ram plows chunks (a pillar holds 150)
+        public const float BossTellRange = 34f;             // it starts a charge inside this range, in sight
+        public const float BossSlamTell = 1.3f, BossSlamEvery = 6f, BossSlamReach = 30f, BossSlamMechRange = 28f, BossStompR = 10f, BossStompDmg = 26f;   // kr0 2026-11-18: slam every 6 s (was 8), stomp 26 within 10 m (was 18 within 9)
         public const float BossWeakTime = 4.5f, BossWeakMul = 2f, BossOutsideMul = 0.6f;   // outside the windows the boss takes x0.6: the weak points are the main route           // after a slam: weak points open, hits count double and ignore armour
-        public const float BossRoar = 1.0f, BossSwarmEvery = 15f;
-        public const int BossSwarmSize = 5, BossSwarmMax = 8;
-        public const float BossEnrageSpeed = 1.25f, BossEnrageCooldown = 0.6f;   // multipliers in phase 3
+        public const float BossRoar = 1.0f, BossSwarmEvery = 12f;   // kr0 2026-11-18: a swarm every 12 s (was 15), 6 ticks (was 5)
+        public const int BossSwarmSize = 6, BossSwarmMax = 8;
+        public const float BossEnrageSpeed = 1.25f, BossEnrageCooldown = 0.5f;   // multipliers in phase 3 (kr0 2026-11-18: cooldown x0.5, was x0.6; the speed stays, so a careful pilot is still never run down)
         public const int BossScrapMin = 18, BossScrapMax = 22;
         public const float BossScrapMul = 2f;
-        /// <summary>GDD-D108: the Juggernaut is wave 5's boss at every level; levels 1 and 2 are eased on its health and its scrap (level 1: 900 x 0.5 = 450, the GDD's own number).</summary>
+        /// <summary>GDD-D108: the Juggernaut is wave 5's boss at every level; levels 1 and 2 are eased on its health and its scrap (level 1: 1500 x 0.5 = 750; kr0 2026-11-18 raised 900 to 1500).</summary>
         public static float BossEase(int level) => level <= 1 ? 0.5f : level == 2 ? 0.75f : 0.85f;
 
         // ---- the drone grab and throw (GDD-D111, kr0 2026-11-14: "picks up drones right from the air and throws them at players")
@@ -81,16 +81,16 @@ namespace Hardlight.Sim
         public const float GrabReach = 16f, GrabLo = 3f, GrabHi = 14f;              // a drone within 16 m on the floor plan and 3 to 14 m above the boss's feet
         public const float ThrowMin = 12f, ThrowMax = 48f;                          // the target mech: 12 to 48 m away
         public const float LobSpeed = 32f, LobFlightMin = 0.8f, LobFlightMax = 1.5f, LobGravity = 25f, LobLead = 0.6f;
-        public const float LobNear = 3f, LobFar = 7f, LobDmgNear = 26f, LobDmgFar = 14f;   // burst radii and damage (x the level's DmgMul)
-        public const float ThrowFirst = 4f, ThrowEvery = 7f, ThrowEveryEnraged = 5f, ThrowLevel1Mul = 1.4f;
+        public const float LobNear = 3f, LobFar = 7f, LobDmgNear = 30f, LobDmgFar = 16f;   // burst radii and damage (x the level's DmgMul); kr0 2026-11-18: 30 and 16 (were 26 and 14)
+        public const float ThrowFirst = 3f, ThrowEvery = 6f, ThrowEveryEnraged = 4f, ThrowLevel1Mul = 1.4f;   // kr0 2026-11-18: first 3 s, every 6 s, 4 s enraged (were 4, 7, 5)
         public const float GripRecover = 0.8f, ThrowRecover = 0.4f;                  // after a held drone is shot dead (or takes a heavy hit, GDD-D117); after the release
 
         // ---- the ground fist smash (GDD-D119, Proposed, kr0 2026-11-16: "I didn't see the boss use smash fist"): from phase 1, when no pillar is in slam reach
         public const float SmashLo = 8f, SmashHi = 22f;                              // a grounded mech this far away on the floor plan
-        public const float SmashEvery = 10f, SmashEveryP2 = 8f, SmashFirst = 6f;     // cooldown (phase 1; phase 2 on), and the first no sooner than this after it lands
+        public const float SmashEvery = 7f, SmashEveryP2 = 5.5f, SmashFirst = 4f;    // cooldown (phase 1; phase 2 on), and the first no sooner than this after it lands (kr0 2026-11-18: were 10, 8, 6; SmashFirst must stay above DeckStreetSmashFirst)
         public const float SmashTell = 1.1f, SmashLock = 0.35f, SmashAhead = 8f;     // the tell; the ring 8 m ahead toward the mech tracks it, then locks for the last 0.35 s
-        public const float SmashDmg = 24f, SmashR = 5f;                              // the blow: 24 (x the level's DmgMul) within 5 m of the impact
-        public const float QuakeR = 14f, QuakeSpeed = 30f, QuakeDmg = 12f;           // then a ground shockwave out to 14 m at 30 m/s: 12 to mechs on the ground (a jump dodges it)
+        public const float SmashDmg = 32f, SmashR = 5f;                              // the blow: 32 (x the level's DmgMul) within 5 m of the impact (kr0 2026-11-18: was 24)
+        public const float QuakeR = 18f, QuakeSpeed = 30f, QuakeDmg = 16f;           // then a ground shockwave out to 18 m at 30 m/s: 16 to mechs on the ground (a jump dodges it); kr0 2026-11-18: were 14 m and 12
         public const float SmashBreakR = 6f, SmashStruct = 200f;                     // chunks within 6 m of the impact take 200 structure (a pillar holds 150)
         public const float SmashCore = 2.5f;                                         // the chest core opens this long after a smash
 
@@ -117,6 +117,31 @@ namespace Hardlight.Sim
         public const float LandMechClear = 12f;                // ... at least this far from every living mech
         public const float LandNodeClear = 8f;                 // ... and never on the terminal: no closer than this to it
 
+        // ---- the dread kit (kr0 2026-11-18: "the juggernaut is way too easy. he should be much more terrifying"). Agent tuning (kr0 2026-11-15: tuning is
+        // the crew's judgement); every number a tunable, every new hit has a tell of at least 0.8 s and a red ground mark. Live once it lands (Enemy.Dread).
+        // The quake ring: from phase 2 it rears up and pounds the ground; a red ring the size of the wave shows the reach for the whole tell, then a shockwave
+        // runs out to QuakeRingR. A jump or a dash clears it (mechs on the ground and not dashing are hit, once).
+        public const int QuakeRingPhase = 2;
+        public const float QuakeRingFirst = 10f, QuakeRingEvery = 13f, QuakeRingEveryRage = 8f;   // the first no sooner than this after it lands; then every 13 s (8 s enraged)
+        public const float QuakeRingTell = 1.2f, QuakeRingR = 34f, QuakeRingSpeed = 22f, QuakeRingDmg = 20f;   // tell; reach 34 m at 22 m/s (1.5 s out); 20 (x DmgMul)
+        // The leap slam: a mech LeapLo to LeapHi away (and within LeapRise of its floor) is leapt at. It crouches LeapTell with a red ring where it will land
+        // (the mech's spot at the tell, fixed: moving out of it dodges), flies LeapAir (committed: a stagger no longer stops it once it is up), and lands
+        // with LeapDmg within LeapR and the smash's shockwave (QuakeR, QuakeDmg); props within SmashBreakR break. Its core opens LeapCore after.
+        public const float LeapLo = 16f, LeapHi = 42f, LeapRise = 10f;
+        public const float LeapFirst = 8f, LeapEvery = 11f, LeapEveryRage = 7f;
+        public const float LeapTell = 1.0f, LeapAir = 0.9f, LeapArc = 9f, LeapR = 7f, LeapDmg = 30f, LeapCore = 1.5f, LeapRecover = 0.8f, LeapRetry = 1f;
+        // Enraged (phase 3): a charge that ends with a mech in the ground smash's 8 to 22 m goes straight into the smash's tell (chained), and a throw is a
+        // volley of ThrowVolley drones, the next grab ThrowVolleyGap after a release.
+        public const bool EnrageChain = true;
+        public const int ThrowVolley = 2;
+        public const float ThrowVolleyGap = 0.6f;
+        // The wave-3 Juggernaut after the road smash: it leaps DeckLeapFirst after its landing on the rubble (the end of the 3 s guard), and the fallen span
+        // burns: WreckCount fires along it, WreckR each, for WreckTime; after WreckArm (the tell: flames, an orange ring) a mech whose feet are in one (on
+        // the ground or up to WreckHigh over it) takes WreckDmg (x DmgMul) every WreckEvery.
+        public const float DeckLeapFirst = 3f;
+        public const int WreckCount = 3;
+        public const float WreckR = 5f, WreckTime = 18f, WreckArm = 0.8f, WreckEvery = 0.5f, WreckDmg = 4f, WreckHigh = 2.5f;
+
         // ---- GDD-D134 (Accepted 2026-11-18; with GDD-D133's switch on): the Juggernaut lands on the overpass deck on wave 3 and smashes the road.
         // Every number is the architect's; a test reads each one.
         public const float DeckMechClear = 12f;                // the span it lands on: its landing point at least this far from every living mech
@@ -127,7 +152,7 @@ namespace Hardlight.Sim
         public const float DeckCore = 2.5f;                    // it lands on the street with the stomp (BossStompDmg within BossStompR) and its chest core opens this long
         public const float DeckStreetSmashFirst = 3f;          // no deck (GDD-D134 fallback): it lands on the street and opens with a ground smash no sooner than this
         public const float DeckStreetOpenWindow = 5f;          // ... and holds its charge and grab for it this long after that (no mech in the smash's 8 to 22 m by then: it fights as usual)
-        public const float DeckEase = 0.6f;                    // wave-3 ease: health and scrap x0.6 of the Uplink Juggernaut at that level (270, 486, 643, 734, 826)
+        public const float DeckEase = 0.6f;                    // wave-3 ease: health and scrap x0.6 of the Uplink Juggernaut at that level (450, 810, 1071, 1224, 1377 since kr0 2026-11-18)
         public const float DeckBw = 25f;                       // Bandwidth on the kill (the Uplink Juggernaut pays HlTune.BwBoss)
         public const float DeckPhase2 = 0.5f;                  // two phases only: the second (pillar slam) at half health; no phase 3 (no enrage, no tick swarm)
     }

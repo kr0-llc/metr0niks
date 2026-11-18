@@ -88,7 +88,8 @@ namespace Hardlight.Tests
         // GDD-D134 with GDD-D133's switch: a scripted pair (idle frames, no autopilot) on HardlightDeckJuggernautTests.Quick (waves 1 and 2 empty,
         // wave 3 the boss alone) through the deck Juggernaut's landing, the road smash, the ride and the street landing: 40 s.
         // Recorded by the verifier on Unity 6000.6.5f1 (Editor, Mono), 2026-11-18; re-recorded 2026-11-18 (Editor, -batchmode, Mono), cause: TDD-D36 DetMath replaces System.Math trig. No rule changed.
-        const ulong DeckJuggernaut = 18439608580661040501UL;
+        // Re-recorded 2026-11-18 (Editor, -batchmode, Mono), cause: the Juggernaut dread kit (leap, wider quake, the burning wreck on the fallen span).
+        const ulong DeckJuggernaut = 3597592639499430179UL;
 
         [Test]
         public void DeckJuggernautPairKeepsItsStateHash()

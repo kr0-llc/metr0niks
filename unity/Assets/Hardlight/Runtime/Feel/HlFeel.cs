@@ -290,6 +290,7 @@ namespace Hardlight.Runtime.Feel
                     return new Vector3(e.X, e.Y, e.Z);
                 case HlEv.ExtractOpen: case HlEv.Activated: return new Vector3(e.X, e.Y, e.Z);      // the extraction point
                 case HlEv.BossIncoming: case HlEv.SmashTell: case HlEv.Smash: case HlEv.Shockwave: case HlEv.Ricochet: case HlEv.PropagandaDown: return new Vector3(e.X, e.Y, e.Z);   // round 2 (and the torn board's centre): the marker, the ring, the impact, the wave, the plate
+                case HlEv.BossLeap: case HlEv.BossLeapLand: case HlEv.Wreck: return new Vector3(e.X, e.Y, e.Z);   // kr0 2026-11-18: the take-off, the landing, the fire
                 case HlEv.BossGrab: case HlEv.BossThrowTell: case HlEv.BossThrow: case HlEv.LobImpact: case HlEv.BossGripBreak: return new Vector3(e.X, e.Y, e.Z);   // GDD-D111: the drone, the aim ring, the release, the burst
                 case HlEv.Tandem: case HlEv.Revived: return new Vector3(e.X, e.Y, e.Z);
                 case HlEv.WardenBarrage:                                            // the stacks fire: the sound is at the Warden, not at the line it aims at

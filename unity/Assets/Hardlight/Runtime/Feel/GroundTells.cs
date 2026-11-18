@@ -18,6 +18,7 @@ namespace Hardlight.Runtime.Feel
     {
         public const int MaxTells = 12, RingSegments = 48, MaxCreakShades = 6;
         public static readonly Color SlamRed = new Color(1f, 0.28f, 0.24f), PillarAmber = new Color(1f, 0.76f, 0.28f), Dust = new Color(0.82f, 0.74f, 0.6f);
+        public static readonly Color WreckOrange = new Color(1f, 0.52f, 0.12f);   // kr0 2026-11-18: the burning span (sodium orange, the state palette)
 
         sealed class Tell
         {
@@ -101,6 +102,19 @@ namespace Hardlight.Runtime.Feel
             {
                 AddRing(new Vector3(e.X, raid.FloorAt(e.X, e.Z, 1f, e.Y + 1f) + 0.2f, e.Z), HlRoster.BossStompR, SlamRed, Mathf.Max(0.3f, e.V), 0.9f);
                 AddRing(new Vector3(e.X2, raid.FloorAt(e.X2, e.Z2, 1f, e.Y2) + 0.2f, e.Z2), 3.2f, PillarAmber, Mathf.Max(0.3f, e.V), 0f);
+            }
+            else if (e.Type == HlEv.BossTell && e.B == 4)
+            {   // kr0 2026-11-18, the quake ring: its whole reach (X2) in red for the tell; the wave itself is EventViewsFx's
+                AddRing(new Vector3(e.X, raid.FloorAt(e.X, e.Z, 1f, e.Y + 1f) + 0.2f, e.Z), Mathf.Max(1f, e.X2), SlamRed, Mathf.Max(0.3f, e.V), 0.12f);
+                AddRing(new Vector3(e.X, raid.FloorAt(e.X, e.Z, 1f, e.Y + 1f) + 0.2f, e.Z), HlRoster.BossRadius + 1f, SlamRed, Mathf.Max(0.3f, e.V), 0.6f);
+            }
+            else if (e.Type == HlEv.BossTell && e.B == 5)
+            {   // kr0 2026-11-18, the leap: where it will land (fixed at the tell), through the crouch and the flight
+                AddRing(new Vector3(e.X2, raid.FloorAt(e.X2, e.Z2, 1f, e.Y2 + 1f) + 0.2f, e.Z2), HlRoster.LeapR, SlamRed, Mathf.Max(0.3f, e.V + HlRoster.LeapAir), 0.9f);
+            }
+            else if (e.Type == HlEv.Wreck)
+            {   // kr0 2026-11-18, a burning wreck: its reach for as long as it burns (X2)
+                AddRing(new Vector3(e.X, e.Y + 0.2f, e.Z), Mathf.Max(1f, e.V), WreckOrange, Mathf.Max(0.3f, e.X2), 0.35f);
             }
             else if (e.Type == HlEv.ChunkCreak && e.A >= 0 && e.A < raid.District.Chunks.Count && CreakShades < MaxCreakShades)
             {
