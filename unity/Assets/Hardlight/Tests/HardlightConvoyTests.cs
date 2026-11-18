@@ -186,6 +186,7 @@ namespace Hardlight.Tests
             var r = Make(2); var b = new ConvoyBot(r); var ev = new List<HlEvent>();
             for (int t = 0; t < 60 * 60 * 30 && r.State == RaidState.Playing; t++) { r.Step(b.Tick()); ev.AddRange(r.Events); r.Events.Clear(); }
             runRaid = r; runEvents = ev;
+            TestContext.Out.WriteLine("scripted run: " + (int)r.Clock / 60 + ":" + ((int)r.Clock % 60).ToString("D2") + " " + r.State);
         }
 
         [Test]
