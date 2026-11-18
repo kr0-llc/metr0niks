@@ -30,3 +30,26 @@ Tabs: Usage (sessions, unique guests, raids started and finished, outcomes, raid
 ## feedback:pull
 
 `npm run feedback:pull [-- --dry-run]` copies every item with status `new` to `feedback/human/web/<id>/` (`report.md` with text, level, build, surface, tick, box and system, and a relative link to `shot.png`; the PNG is copied), then sets the source status to `pulled`. It never overwrites an existing folder (the item is skipped and stays `new`). This is how Claude triages feedback from every surface: run it, read the new folders, record verdicts as human feedback.
+
+## Exposure model (public tunnel)
+
+`serve.mjs` is the only thing a Cloudflare tunnel (`play.kr0.space` to `127.0.0.1:8377`) may reach. It listens on 127.0.0.1 only, so every request comes through the tunnel or from this machine.
+
+**Public:** the files of the build folder (and nothing outside it), `GET /healthz` (`200 ok`), and `POST /api/event|raid|feedback`.
+**Private, never served:** every `GET /api/*` (404), anything under the data folder (even if it sits inside the build folder), and the dashboard (`dashboard.mjs`, 127.0.0.1:8378, never behind a tunnel). Nothing a client sends chooses a path.
+
+| Limit | Value |
+| --- | --- |
+| Rate per client per minute (key = `CF-Connecting-IP` if present, else the socket address; the header can only come from the tunnel because the server binds loopback) | event 60, raid 20, feedback 6; over it `429`. In memory, idle clients pruned each minute, hard bound 20000 clients |
+| Request body | event 4 KB, raid 1 MB, feedback 6 MB; over it `413` |
+| Stored record (after cleaning) | event 4 KB, raid 1 MB, feedback `report.json` 32 KB; over it `413`. Unknown top-level keys are kept |
+| Cleaning | every string cut to 500 characters, nesting depth 6 (deeper becomes null), 100 keys per object, 20000 items per array |
+| Screenshot | PNG signature required (else dropped), at most 4 MB after base64 decode (else `413`) |
+| Data folder size | `HL_WEB_MAX_BYTES`, default 5 GB; a running counter seeded by one walk at start; writes over it `507` |
+| HTTP server | `requestTimeout` 30 s, `headersTimeout` 10 s, `keepAliveTimeout` 5 s, 50 headers, 16 KB of headers |
+
+**Headers on every response:** `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`. The HTML page also gets a Content-Security-Policy: same-origin scripts, styles, images, connect, fonts, workers, media; `'wasm-unsafe-eval'` for the WebGL player; `'unsafe-inline'` for scripts and styles because the Unity template's `index.html` has one inline `<script>` block (no nonce or hash, since the template changes per build); `data:` and `blob:` where the loader needs them; no objects, no `<base>`, no forms.
+
+**CORS:** none by default (same-origin only). A browser POST whose `Origin` is neither the page's own host (`Host` or `X-Forwarded-Host`) nor listed gets `403`. `HL_WEB_ORIGINS` (comma separated, exact origins, default none) lets those origins use `OPTIONS` and `POST` with `Access-Control-Allow-Origin`. Desktop surfaces send no `Origin`, so they work without it.
+
+**Env vars:** `HL_WEB_DATA` (data folder), `HL_WEB_MAX_BYTES` (cap), `HL_WEB_ORIGINS` (CORS list). The rate limits are fixed in code (`create(root, data, { rates, maxBytes, origins })` overrides them in tests).

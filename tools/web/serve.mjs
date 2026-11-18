@@ -5,62 +5,146 @@
 //   POST /api/feedback  text, box, context, PNG as base64 (6 MB) -> feedback/<id>/{report.json,shot.png}
 //   node tools/web/serve.mjs [dir] [port]     default unity/Builds/Hardlight-WebGL on 8377; data in HL_WEB_DATA or ~/.local/share/metr0niks-web
 // Nothing a client sends chooses a path: ids are made here, the build id is reduced to [A-Za-z0-9.-].
+// Hardened for a public tunnel: see tools/web/README.md (Exposure model).
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const types = { '.html': 'text/html', '.js': 'application/javascript', '.wasm': 'application/wasm', '.data': 'application/octet-stream', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.ico': 'image/x-icon', '.txt': 'text/plain' };
-const limits = { '/api/event': 4 << 10, '/api/raid': 1 << 20, '/api/feedback': 6 << 20 };
+const limits = { '/api/event': 4 << 10, '/api/raid': 1 << 20, '/api/feedback': 6 << 20 };         // request body caps
+const recordCaps = { '/api/event': 4 << 10, '/api/raid': 1 << 20, '/api/feedback': 32 << 10 };      // stored record caps (feedback: report.json without the shot)
+const defaultRates = { '/api/event': 60, '/api/raid': 20, '/api/feedback': 6 };                      // per client per minute
+const MAX_SHOT = 4 << 20, MAX_STR = 500, MAX_DEPTH = 6, MAX_KEYS = 100, MAX_ARR = 20000, MAX_CLIENTS = 20000;
 const safe = (s, n = 40) => String(s ?? '').replace(/[^A-Za-z0-9.-]/g, '_').replace(/^\.+/, '_').slice(0, n) || 'unknown';
 const newId = () => new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14) + '-' + crypto.randomBytes(4).toString('hex');
+const fail = (status, message) => Object.assign(new Error(message), { status });
+
+// Every string cut to 500 chars, nesting limited, objects and arrays bounded; unknown keys survive. `shot` (the PNG) is exempt at the top level.
+export function clean(v, depth = 0, top = false) {
+  if (typeof v === 'string') return v.length > MAX_STR ? v.slice(0, MAX_STR) : v;
+  if (v === null || typeof v === 'number' || typeof v === 'boolean') return v;
+  if (typeof v !== 'object' || depth >= MAX_DEPTH) return null;
+  if (Array.isArray(v)) return v.slice(0, MAX_ARR).map(x => clean(x, depth + 1));
+  const o = {}; let n = 0;
+  for (const k of Object.keys(v)) {
+    if (++n > MAX_KEYS) break;
+    o[k.slice(0, 100)] = top && k === 'shot' && typeof v[k] === 'string' ? v[k] : clean(v[k], depth + 1);
+  }
+  return o;
+}
+
+export function dirSize(dir) {
+  let n = 0;
+  for (const e of fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }) : []) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) n += dirSize(p); else if (e.isFile()) n += fs.statSync(p).size;
+  }
+  return n;
+}
 
 function body(req, max) {
   return new Promise((ok, bad) => {
     const parts = []; let n = 0;
-    req.on('data', c => { n += c.length; if (n > max) { bad(Object.assign(new Error('too large'), { status: 413 })); req.destroy(); } else parts.push(c); });
-    req.on('end', () => { try { ok(JSON.parse(Buffer.concat(parts).toString('utf8'))); } catch { bad(Object.assign(new Error('bad json'), { status: 400 })); } });
+    req.on('data', c => { n += c.length; if (n > max) { if (n - c.length <= max) bad(fail(413, 'too large')); parts.length = 0; } else parts.push(c); });   // stop buffering, keep draining until the reply is out
+    req.on('end', () => { try { ok(JSON.parse(Buffer.concat(parts).toString('utf8'))); } catch { bad(fail(400, 'bad json')); } });
     req.on('error', bad);
   });
 }
 
-export function store(data, route, j, now = new Date()) {
-  if (j === null || typeof j !== 'object' || Array.isArray(j)) throw Object.assign(new Error('bad json'), { status: 400 });
-  const id = newId(); j.received = now.toISOString();
+// quota: { used, max } running byte counter of the data folder (create() seeds it once); omitted in direct calls = no cap.
+export function store(data, route, j, now = new Date(), quota = null) {
+  if (j === null || typeof j !== 'object' || Array.isArray(j)) throw fail(400, 'bad json');
+  j = clean(j, 0, true); const id = newId(); j.received = now.toISOString();
+  let png = null;
+  if (route === '/api/feedback') {
+    if (typeof j.shot === 'string') {
+      if (j.shot.length > Math.ceil(MAX_SHOT * 4 / 3) + 4) throw fail(413, 'screenshot too large');
+      const b = Buffer.from(j.shot, 'base64');
+      if (b.length > MAX_SHOT) throw fail(413, 'screenshot too large');
+      if (b.length > 8 && b.readUInt32BE(0) === 0x89504e47 && b.readUInt32BE(4) === 0x0d0a1a0a) png = b;
+    }
+    delete j.shot; j.text = String(j.text ?? '').slice(0, 500); j.status = 'new';
+  }
+  const text = route === '/api/feedback' ? JSON.stringify(j, null, 2) : JSON.stringify(j);
+  const size = Buffer.byteLength(text) + (png ? png.length : 0) + 1;
+  if (Buffer.byteLength(text) > recordCaps[route]) throw fail(413, 'record too large');
+  if (quota && quota.used + size > quota.max) throw fail(507, 'storage full');
   if (route === '/api/event') {
     fs.mkdirSync(path.join(data, 'events'), { recursive: true });
-    fs.appendFileSync(path.join(data, 'events', now.toISOString().slice(0, 10) + '.ndjson'), JSON.stringify(j) + '\n');
+    fs.appendFileSync(path.join(data, 'events', now.toISOString().slice(0, 10) + '.ndjson'), text + '\n');
   } else if (route === '/api/raid') {
     const dir = path.join(data, 'raids', safe(j.build)); fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, id + '.json'), JSON.stringify(j));
+    fs.writeFileSync(path.join(dir, id + '.json'), text);
   } else {
     const dir = path.join(data, 'feedback', id); fs.mkdirSync(dir, { recursive: true });
-    const png = typeof j.shot === 'string' ? Buffer.from(j.shot, 'base64') : null; delete j.shot;
-    if (png && png.length > 8 && png.readUInt32BE(0) === 0x89504e47) fs.writeFileSync(path.join(dir, 'shot.png'), png);
-    j.text = String(j.text ?? '').slice(0, 500); j.status = 'new';
-    fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(j, null, 2));
+    if (png) fs.writeFileSync(path.join(dir, 'shot.png'), png);
+    fs.writeFileSync(path.join(dir, 'report.json'), text);
   }
+  if (quota) quota.used += size;
   return id;
 }
 
-export function create(root, data) {
-  return http.createServer(async (req, res) => {
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+
+// opts: { rates: {route: perMinute}, maxBytes, origins: [..], now: () => ms }  (defaults from HL_WEB_MAX_BYTES and HL_WEB_ORIGINS)
+export function create(root, data, opts = {}) {
+  root = path.resolve(root); data = path.resolve(data);
+  const rates = { ...defaultRates, ...(opts.rates || {}) };
+  const maxBytes = opts.maxBytes ?? (Number(process.env.HL_WEB_MAX_BYTES) || 5 * 1024 ** 3);
+  const origins = new Set(opts.origins ?? (process.env.HL_WEB_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean));
+  const clock = opts.now || Date.now;
+  const quota = { used: dirSize(data), max: maxBytes };
+  const hits = new Map(); let swept = clock();                      // "route|client" -> timestamps within the last minute
+  const limited = (route, client) => {
+    const t = clock();
+    if (t - swept > 60000 || hits.size > MAX_CLIENTS) {            // prune idle clients; hard bound if everything is fresh
+      for (const [k, a] of hits) if (!a.length || t - a[a.length - 1] >= 60000) hits.delete(k);
+      if (hits.size > MAX_CLIENTS) hits.clear();
+      swept = t;
+    }
+    const k = route + '|' + client; const a = (hits.get(k) || []).filter(x => t - x < 60000);
+    if (a.length >= rates[route]) { hits.set(k, a); return true; }
+    a.push(t); hits.set(k, a); return false;
+  };
+  const srv = http.createServer({ maxHeaderSize: 16 << 10 }, async (req, res) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'no-referrer');
     const url = new URL(req.url, 'http://x');
+    const origin = req.headers.origin;
+    const host = req.headers['x-forwarded-host'] || req.headers.host;
+    const sameOrigin = !origin || (() => { try { return new URL(origin).host === host; } catch { return false; } })();
+    const allowed = !!origin && origins.has(origin);
+    if (allowed) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
+    if (req.method === 'OPTIONS') {
+      if (!allowed) { res.writeHead(405); res.end(); return; }
+      res.writeHead(204, { 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '600' }); res.end(); return;
+    }
     if (req.method === 'POST' && limits[url.pathname]) {
-      try { const id = store(data, url.pathname, await body(req, limits[url.pathname])); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: true, id })); }
-      catch (e) { res.writeHead(e.status || 500); res.end(e.status ? e.message : 'error'); }
+      if (!sameOrigin && !allowed) { res.writeHead(403); res.end('origin not allowed'); return; }
+      const cf = req.headers['cf-connecting-ip'];
+      const client = (typeof cf === 'string' && cf ? cf.slice(0, 64) : req.socket.remoteAddress) || 'unknown';
+      if (limited(url.pathname, client)) { res.writeHead(429, { 'Retry-After': '60' }); res.end('slow down'); return; }
+      try { const id = store(data, url.pathname, await body(req, limits[url.pathname]), new Date(), quota); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: true, id })); }
+      catch (e) { res.writeHead(e.status || 500, { Connection: 'close' }); res.end(e.status ? e.message : 'error'); res.on('finish', () => req.destroy()); }
       return;
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); res.end(); return; }
+    if (url.pathname === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }); res.end('ok'); return; }
     let rel; try { rel = decodeURIComponent(url.pathname); } catch { res.writeHead(400); res.end(); return; }
+    if (rel === '/api' || rel.startsWith('/api/')) { res.writeHead(404); res.end('not found'); return; }
     if (rel.endsWith('/')) rel += 'index.html';
     const file = path.join(root, rel);
-    if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end('not found'); return; }
+    const inData = file === data || file.startsWith(data + path.sep);
+    if (inData || !file.startsWith(root + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end('not found'); return; }
     const head = {}; let name = file;
     if (name.endsWith('.br')) { head['Content-Encoding'] = 'br'; name = name.slice(0, -3); }
     else if (name.endsWith('.gz')) { head['Content-Encoding'] = 'gzip'; name = name.slice(0, -3); }
     head['Content-Type'] = types[path.extname(name)] || 'application/octet-stream';
     head['Cache-Control'] = rel.startsWith('/Build/') ? 'public, max-age=31536000, immutable' : 'no-cache';   // hashed names never change
+    if (head['Content-Type'] === 'text/html') head['Content-Security-Policy'] = CSP;
     res.writeHead(200, head); if (req.method === 'HEAD') res.end(); else fs.createReadStream(file).pipe(res);
   });
+  srv.requestTimeout = 30000; srv.headersTimeout = 10000; srv.keepAliveTimeout = 5000; srv.maxHeadersCount = 50;
+  srv.quota = quota;
+  return srv;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
