@@ -95,6 +95,8 @@ namespace Hardlight.Sim
         // Hashed only when set, so every hash before the first grab is as it was.
         public int Grip, HeldBy; public float ThrowCd; public bool Thrown;
         public float SmashCd;                             // GDD-D119: the boss's ground smash cooldown (SmashFirst after it lands; hashed for the boss only)
+        // GDD-D134 (RaidDeckBoss): the wave-3 Juggernaut (eased, two phases); the span it holds (-1 none, and after the ride); DeckStep 1 holding, 2 the tell, 3 riding the span down, 4 the no-deck fallback before its opening ground smash, 5 the 3 s after the ride's landing (no charge or grab), 0 on the street; seconds since it landed (deck or fallback). Hashed only when Deck3.
+        public bool Deck3; public int Span = -1; public byte DeckStep; public float DeckT;
         public bool Armored => Kind == EnemyKind.Walker || Kind == EnemyKind.Bulwark || Kind == EnemyKind.Boss;
         public float CentreY => Kind == EnemyKind.Drone ? Y : Y + H * 0.5f;
         public bool Roster => Kind >= EnemyKind.Sniper;
@@ -256,9 +258,9 @@ namespace Hardlight.Sim
             moveMech(p, inp, pressed, dt);
             p.AimX = inp.AimXf; p.AimY = inp.AimYf; p.AimZ = inp.AimZf;
             float ex = p.AimX - p.X, ez = p.AimZ - p.Z;
-            if (ex * ex + ez * ez > 1f) p.Aim = AngTo(p.Aim, (float)Math.Atan2(ex, ez), Move.TorsoTurn * p.Stats.TorsoTurnMul * (p.Retract > 0 ? 0.5f : 1f), dt);
+            if (ex * ex + ez * ez > 1f) p.Aim = AngTo(p.Aim, DetMath.Atan2(ex, ez), Move.TorsoTurn * p.Stats.TorsoTurnMul * (p.Retract > 0 ? 0.5f : 1f), dt);
             float hy = p.AimY - (p.Y + Move.EyeHeight);
-            p.AimPitch = (float)Math.Atan2(hy, Math.Max(1f, (float)Math.Sqrt(ex * ex + ez * ez)));
+            p.AimPitch = DetMath.Atan2(hy, Math.Max(1f, (float)Math.Sqrt(ex * ex + ez * ez)));
             // heat
             if (p.Over > 0)
             {
@@ -305,7 +307,7 @@ namespace Hardlight.Sim
             if ((pressed & PilotInput.Dash) != 0 && !p.Stats.NoDash && p.DashCd <= 0 && p.Over <= 0 && p.ShoveT <= 0 && (p.Grounded || (p.AirDashReady && Rules.Has(Features.AirDash))))
             {
                 if (airDash) p.AirDashReady = false;
-                float dx = il > 0.01f ? ix / il : (float)Math.Sin(p.Leg), dz = il > 0.01f ? iz / il : (float)Math.Cos(p.Leg);
+                float dx = il > 0.01f ? ix / il : DetMath.Sin(p.Leg), dz = il > 0.01f ? iz / il : DetMath.Cos(p.Leg);
                 p.Vx = dx * Move.DashSpeed; p.Vz = dz * Move.DashSpeed; p.DashT = Move.DashTime; p.DashCd = p.Stats.DashCooldown;
                 addHeat(p, Move.DashHeat * p.Stats.DashHeatMul);
                 Emit(HlEv.Dash, p.Idx, airDash ? 1 : 0, p.X, p.Y, p.Z);
@@ -344,7 +346,7 @@ namespace Hardlight.Sim
             if (wasAir && p.Grounded) { p.JetReady = true; p.AirDashReady = true; }
             if (wasAir && p.Grounded) Emit(HlEv.Landed, p.Idx, 0, p.X, p.Y, p.Z, -vyWas);
             float sp = p.Speed;
-            if (sp > 0.3f) p.Leg = AngTo(p.Leg, (float)Math.Atan2(p.Vx, p.Vz), Move.LegTurn * p.Stats.LegTurnMul * (p.DashT > 0 ? 3f : 1f), dt);
+            if (sp > 0.3f) p.Leg = AngTo(p.Leg, DetMath.Atan2(p.Vx, p.Vz), Move.LegTurn * p.Stats.LegTurnMul * (p.DashT > 0 ? 3f : 1f), dt);
         }
 
         void addHeat(Mech p, float h)
@@ -779,6 +781,7 @@ namespace Hardlight.Sim
         {
             if (k == 3) { spawnSniper(); return; }
             if (k == 4) { spawnTick(); return; }
+            if (k == 6 && WaveTable.DeckJuggernaut(Rules, Wave, LevelNo)) { spawnDeckBoss(); return; }   // GDD-D134 (RaidDeckBoss): the switch is on and this is the overpass Juggernaut
             var kind = k == 0 ? EnemyKind.Drone : k == 5 ? EnemyKind.Bulwark : k == 6 ? EnemyKind.Boss : EnemyKind.Walker;
             int n = kind == EnemyKind.Boss ? pickBossSpawn() : k == 2 ? pickEliteSpawn(BandOf(Wave)) : pickSpawn(BandOf(Wave), kind != EnemyKind.Drone);
             if (n < 0) return;
@@ -983,6 +986,7 @@ namespace Hardlight.Sim
                 if (e.Off > 0 || e.OffFall) { h.U(0x0FF); h.F(e.Off); h.B(e.OffFall); }
                 if (e.Roster) { h.U(0x4A5); h.U((ulong)(e.Perch + 1)); h.F(e.Ax); h.F(e.Ay); h.F(e.Az); h.F(e.JumpIn); h.F(e.FallFrom); h.F(e.Aux); h.F(e.Retry); h.U((ulong)(e.Latch + 1)); h.F(e.Shield); h.U((ulong)e.Phase); h.U((ulong)e.Owner); h.F(e.Weak); h.F(e.Swarm); h.F(e.Crouch); h.F(e.FinX); h.F(e.FinY); h.F(e.FinZ); }
                 if (e.Kind == EnemyKind.Boss) { h.U(0xB10C); h.F(e.BlockCd); h.U((ulong)e.Blocks); h.B(e.Guard); h.B(e.Ricochet); h.F(e.SmashCd); }
+                if (e.Deck3) { h.U(0xDEC3); h.U((ulong)(e.Span + 1)); h.U(e.DeckStep); h.F(e.DeckT); }   // GDD-D134: switch-off raids never set it
                 if (e.Grip != 0 || e.HeldBy != 0 || e.ThrowCd > 0 || e.Thrown) { h.U(0x6819); h.U((ulong)e.Grip); h.U((ulong)e.HeldBy); h.F(e.ThrowCd); h.B(e.Thrown); }
             }
             if (packLeft > 0) { h.U(0x7AC); h.U((ulong)packLeft); h.F(packX); h.F(packZ); }

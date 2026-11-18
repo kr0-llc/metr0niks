@@ -78,7 +78,7 @@ namespace Hardlight.Runtime
                 if (Campaign.ResolveInterrupted()) { Save(s); LoadError = null; Toast = "Your last raid was left mid-way: it counts as a death."; }
             }
             title = TitleScreen.Create(this); splash = DropSplash.Create(this); settings = SettingsScreen.Create(this); music = Feel.HlMusic.Create(this, run); garage = GarageScreen.Create(this); report = ReportScreen.Create(this); pause = PauseScreen.Create(this); loopHud = LoopHud.Create(this, run);
-            Link = NetLink.Create(transform); Link.OnDesync = WriteDesyncReport; Link.TuneSource = () => run.Tune; lobby = LobbyScreen.Create(this, Link); overlay = NetOverlay.Create(this, Link, run);
+            Link = NetLink.Create(transform); Link.OnDesync = WriteDesyncReport; Link.TuneSource = () => run.Tune; Link.RulesSource = () => run.Rules; lobby = LobbyScreen.Create(this, Link); overlay = NetOverlay.Create(this, Link, run);
             lobby.Show(false); HlNetBoot.Attach(this, run);
             BuildGarageStage();
             run.SimEvent += OnSim;
