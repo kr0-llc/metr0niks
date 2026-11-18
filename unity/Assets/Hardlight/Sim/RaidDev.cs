@@ -82,7 +82,7 @@ namespace Hardlight.Sim
                 case DevOps.Spawn:
                     {
                         DevOps.UnpackSpawn(p.DevArg, out var kind, out bool elite, out int n);
-                        if (!Enum.IsDefined(typeof(EnemyKind), kind)) break;
+                        if (!Enum.IsDefined(typeof(EnemyKind), kind) || kind == EnemyKind.Part) break;   // a Part lives only on its Warden
                         var m = Mechs[0]; float ahead = kind == EnemyKind.Boss ? DevOps.BossAhead : DevOps.SpawnAhead;
                         Forward(m.Aim, out float fx, out float fz);
                         float x = m.X + fx * ahead, z = m.Z + fz * ahead;
@@ -107,7 +107,7 @@ namespace Hardlight.Sim
         public void DevJumpWave(int n)
         {
             n = Math.Max(1, Math.Min(Rules.Waves.Length, n));   // GDD-D102: no wave past the last
-            Enemies.Clear(); Orbs.Clear(); Queue.Clear(); Shells.Clear();
+            Enemies.Clear(); Orbs.Clear(); Queue.Clear(); Shells.Clear(); WardenShells.Clear();
             Choosing = false; Done = false;
             resetExtract(n);
             clearPods();

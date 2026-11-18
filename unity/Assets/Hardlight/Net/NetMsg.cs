@@ -80,8 +80,8 @@ namespace Hardlight.Netplay
             bool warden = s.Rules != null && WaveTable.WardenSwitch(s.Rules);
             B((byte)((tuned ? RaidSetup.TuneBit : 0) | (s.WiresMission ? RaidSetup.MissionBit : 0) | (warden ? RaidSetup.WardenBit : 0) | (s.WiresSpec ? RaidSetup.SpecBit : 0)));   // flag byte: see RaidSetup's bits
             if (tuned) { var v = s.Move.ToArray(); b.Write(HlMoveTune.WireHash); b.Write((byte)v.Length); foreach (float f in v) b.Write(f); }
-            if (s.WiresSpec) b.Write(s.Spec.WireBytes());   // protocol 10 (TDD-D37)
-            if (s.WiresMission) { var v = s.Spec.Tune.ToArray(); b.Write(MissionTune.WireHash); b.Write((byte)v.Length); foreach (float f in v) b.Write(f); }   // protocol 10 (TDD-D41)
+            if (s.WiresSpec) b.Write(s.Spec.WireBytes());   // protocol 11 (TDD-D37)
+            if (s.WiresMission) { var v = s.Spec.Tune.ToArray(); b.Write(MissionTune.WireHash); b.Write((byte)v.Length); foreach (float f in v) b.Write(f); }   // protocol 11 (TDD-D41)
             Bool(s.Plan != null);
             if (s.Plan != null) { I(s.Plan.Level).I((int)s.Plan.Contract).I((int)s.Plan.Condition).I((int)s.Plan.Twist); }
             b.Write((byte)s.Loadouts.Length); foreach (var l in s.Loadouts) Loadout(l ?? Metr0niks.Core.Loadout.Starter());

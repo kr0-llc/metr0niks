@@ -7,7 +7,7 @@ namespace Hardlight.Sim
 {
     public enum RaidState : byte { Playing, Extracted, Lost }
     // Drone and Walker are the riot drone and the police walker; the rest of the roster (GDD-D66) is appended so the earlier numbers never move.
-    public enum EnemyKind : byte { Drone, Walker, Sniper, Tick, Bulwark, Boss }
+    public enum EnemyKind : byte { Drone, Walker, Sniper, Tick, Bulwark, Boss, Part }   // Part (GDD-D133): a Warden's leg or rider platform, moved by its host (RaidWarden)
     public enum EState : byte { Hunt, Tell, Charge, Recover, Jump, Slam, Roar, Block, Grab, Throw, Smash }   // Block appended (GDD-D105), Grab and Throw (GDD-D111, the Juggernaut lifts a drone and lobs it), Smash = 10 (GDD-D119, the ground fist smash): never renumber
     public enum HitKind : byte { Light, Heavy, Collapse, Impact }
 
@@ -97,6 +97,10 @@ namespace Hardlight.Sim
         public float SmashCd;                             // GDD-D119: the boss's ground smash cooldown (SmashFirst after it lands; hashed for the boss only)
         // GDD-D134 (RaidDeckBoss): the wave-3 Juggernaut (eased, two phases); the span it holds (-1 none, and after the ride); DeckStep 1 holding, 2 the tell, 3 riding the span down, 4 the no-deck fallback before its opening ground smash, 5 the 3 s after the ride's landing (no charge or grab), 0 on the street; seconds since it landed (deck or fallback). Hashed only when Deck3.
         public bool Deck3; public int Span = -1; public byte DeckStep; public float DeckT;
+        // GDD-D133 (RaidWarden): the boss slot's kind; a part's or seated rider's Warden (0 none) and its slot; the Warden's own state (null on every other enemy). Hashed only when set.
+        public BossKind Boss; public int Host, Slot = -1; public WardenState W;
+        /// <summary>GDD-D133: a Warden or one of its parts: never pushed, never pushes (mechs walk under the hull).</summary>
+        public bool Fixed => W != null || Kind == EnemyKind.Part;
         public bool Armored => Kind == EnemyKind.Walker || Kind == EnemyKind.Bulwark || Kind == EnemyKind.Boss;
         public float CentreY => Kind == EnemyKind.Drone ? Y : Y + H * 0.5f;
         public bool Roster => Kind >= EnemyKind.Sniper;
@@ -224,7 +228,7 @@ namespace Hardlight.Sim
             if (Choosing) updateChoose(dt, inputs);
             updateBlackouts(dt); updateDecoys(dt);
             updatePods(dt);
-            updateShells(dt);
+            updateShells(dt); updateWardenShells(dt);   // GDD-D133: the Warden's barrage lands even after it dies
             updateCrates(dt);
             for (int i = 0; i < Enemies.Count; i++)
             {
@@ -789,6 +793,7 @@ namespace Hardlight.Sim
         {
             if (k == 3) { spawnSniper(); return; }
             if (k == 4) { spawnTick(); return; }
+            if (k == 6 && WardenWave) { spawnWarden(); return; }   // GDD-D133 (RaidWarden): the switch is on and this is the Uplink Warden
             if (k == 6 && WaveTable.DeckJuggernaut(Rules, Wave, LevelNo)) { spawnDeckBoss(); return; }   // GDD-D134 (RaidDeckBoss): the switch is on and this is the overpass Juggernaut
             var kind = k == 0 ? EnemyKind.Drone : k == 5 ? EnemyKind.Bulwark : k == 6 ? EnemyKind.Boss : EnemyKind.Walker;
             int n = kind == EnemyKind.Boss ? pickBossSpawn() : k == 2 ? pickEliteSpawn(BandOf(Wave)) : pickSpawn(BandOf(Wave), kind != EnemyKind.Drone);
@@ -995,6 +1000,7 @@ namespace Hardlight.Sim
                 if (e.Off > 0 || e.OffFall) { h.U(0x0FF); h.F(e.Off); h.B(e.OffFall); }
                 if (e.Roster) { h.U(0x4A5); h.U((ulong)(e.Perch + 1)); h.F(e.Ax); h.F(e.Ay); h.F(e.Az); h.F(e.JumpIn); h.F(e.FallFrom); h.F(e.Aux); h.F(e.Retry); h.U((ulong)(e.Latch + 1)); h.F(e.Shield); h.U((ulong)e.Phase); h.U((ulong)e.Owner); h.F(e.Weak); h.F(e.Swarm); h.F(e.Crouch); h.F(e.FinX); h.F(e.FinY); h.F(e.FinZ); }
                 if (e.Kind == EnemyKind.Boss) { h.U(0xB10C); h.F(e.BlockCd); h.U((ulong)e.Blocks); h.B(e.Guard); h.B(e.Ricochet); h.F(e.SmashCd); }
+                if (e.W != null || e.Host != 0) HashWarden(ref h, e);   // GDD-D133: switch-off raids never set it
                 if (e.Deck3) { h.U(0xDEC3); h.U((ulong)(e.Span + 1)); h.U(e.DeckStep); h.F(e.DeckT); }   // GDD-D134: switch-off raids never set it
                 if (e.Site >= 0 || e.RespOf >= 0) { h.U(0x6A23); h.U((ulong)(e.Site + 1)); h.U((ulong)e.Post); h.B(e.Alerted); h.F(e.GuardHp); h.U((ulong)(e.RespOf + 1)); }   // RaidGarrison: guards and response drones only
                 if (e.Grip != 0 || e.HeldBy != 0 || e.ThrowCd > 0 || e.Thrown) { h.U(0x6819); h.U((ulong)e.Grip); h.U((ulong)e.HeldBy); h.F(e.ThrowCd); h.B(e.Thrown); }
@@ -1004,6 +1010,7 @@ namespace Hardlight.Sim
             if (Quakes.Count > 0) { h.U(0x9AE); h.U((ulong)Quakes.Count); foreach (var q in Quakes) { h.F(q.X); h.F(q.Y); h.F(q.Z); h.F(q.R); h.F(q.Dmg); h.U((ulong)q.Hit); } }
             if (Lobs.Count > 0) { h.U(0x10B5); h.U((ulong)Lobs.Count); foreach (var l in Lobs) { h.F(l.X); h.F(l.Y); h.F(l.Z); h.F(l.Vx); h.F(l.Vy); h.F(l.Vz); h.F(l.T); h.F(l.Dmg); h.F(l.Ax); h.F(l.Az); } }
             foreach (var s in Scraps) { h.F(s.X); h.F(s.Y); h.F(s.Z); h.F(s.Vx); h.F(s.Vy); h.F(s.Vz); h.B(s.Settled); h.U((ulong)s.Worth); h.U((ulong)s.Source); }
+            HashWardenShells(ref h);
             if (Shells.Count > 0) { h.U((ulong)Shells.Count); foreach (var sh in Shells) { h.F(sh.X); h.F(sh.Y); h.F(sh.Z); h.F(sh.T); h.U((ulong)sh.By); h.U((ulong)sh.Idx); } }
             if (Crates.Count > 0) { h.U((ulong)Crates.Count); foreach (var cr in Crates) { h.U((ulong)cr.Id); h.F(cr.X); h.F(cr.Y); h.F(cr.Z); } }
             if (!Move.IsDefault) Move.Hash(ref h);
