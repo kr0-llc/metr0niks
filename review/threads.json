@@ -6,6 +6,14 @@
   },
   "threads": [
     {
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqMBctjgm6SSUhAZ2L7qcKgZ",
+      "title": "Build Foundry Belt district and remaining mechanics",
+      "match": [
+        "^q-foundry-",
+        "^dec-(gdd-d132|tdd-d3[7-9]|tdd-d4[01])$"
+      ]
+    },
+    {
       "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqFss6h9qMtzgzpqgPYd3Rvy",
       "title": "Build Warden boss, concept to animated mesh",
       "match": [

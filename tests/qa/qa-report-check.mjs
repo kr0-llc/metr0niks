@@ -1,5 +1,7 @@
 // npm test: QA reports on disk match tools/schemas/qa-report.schema.json, every file they say they read exists,
-// and the headless runner run files carry the fields the persona briefs rely on.
+// and the headless runner run files carry the fields the persona briefs rely on. Anomaly reports (break-it QA, persona anomaly):
+// every bug names its oracle, and a repro scenario it names exists. Only *.json is a report (a plan-mode .md stands alone).
+// Last, tests/qa/scenario-check.mjs checks every dev scenario and repro file.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -51,6 +53,14 @@ export function validateQaReport(r, file = 'report', { checkFiles = true } = {})
         if (!['high', 'medium', 'low'].includes(x.severity)) e.push(`${at} severity ${x.severity}`);
         if (typeof x.title !== 'string' || x.title.length > 120) e.push(`${at} title missing or too long`);
         if (!Array.isArray(x.repro) || !x.repro.length) e.push(`${at} needs a repro`);
+        const B = schema.properties.bugs.items.properties;
+        if ('routes_to' in x && !B.routes_to.enum.includes(x.routes_to)) e.push(`${at} routes_to ${x.routes_to}`);
+        if ('oracle' in x && !B.oracle.enum.includes(x.oracle)) e.push(`${at} oracle ${x.oracle}`);
+        if (r.persona === 'anomaly' && !('oracle' in x)) e.push(`${at} needs an oracle (anomaly report)`);
+        if ('repro_scenario' in x) {
+          if (!new RegExp(B.repro_scenario.pattern).test(String(x.repro_scenario))) e.push(`${at} repro_scenario must be feedback/synthetic/qa/repro/<date>-QA-n.json`);
+          else if (checkFiles && !fs.existsSync(path.join(ROOT, x.repro_scenario))) e.push(`${at} repro_scenario does not exist: ${x.repro_scenario}`);
+        }
       }
     });
   };
@@ -118,4 +128,14 @@ t('exactly three top fixes', () => { const r = clone(); r.top_fixes.pop(); asser
 t('a bug needs a repro and evidence', () => { const r = clone(); r.bugs[0].repro = []; r.bugs[0].evidence = []; assert.match(validateQaReport(r, 'x', { checkFiles: false }).join(), /needs evidence[\s\S]*needs a repro/); });
 t('a file it says it read must exist', () => { const r = clone(); r.runs_read = ['feedback/synthetic/qa/runs/none.json']; assert.match(validateQaReport(r).join(), /does not exist/); });
 t('request_id carries the date and persona', () => { const r = clone(); r.request_id = '2026-11-02-coop'; assert.match(validateQaReport(r, 'x', { checkFiles: false }).join(), /request_id/); });
+const anomaly = () => { const r = clone(); r.persona = 'anomaly'; r.request_id = '2026-11-18-anomaly'; r.date = '2026-11-18'; r.bugs[0].oracle = 'softlock'; r.bugs[0].routes_to = 'exploit-hunter'; return r; };
+t('an anomaly report with an oracle passes', () => assert.deepEqual(validateQaReport(anomaly(), 'x', { checkFiles: false }), []));
+t('an anomaly bug needs an oracle', () => { const r = anomaly(); delete r.bugs[0].oracle; assert.match(validateQaReport(r, 'x', { checkFiles: false }).join(), /needs an oracle/); });
+t('an oracle is one of the six', () => { const r = anomaly(); r.bugs[0].oracle = 'vibes'; assert.match(validateQaReport(r, 'x', { checkFiles: false }).join(), /oracle vibes/); });
+t('a repro scenario lives in qa/repro and exists', () => {
+  const r = anomaly(); r.bugs[0].repro_scenario = 'tmp/x.json'; assert.match(validateQaReport(r, 'x', { checkFiles: false }).join(), /repro_scenario must be/);
+  r.bugs[0].repro_scenario = 'feedback/synthetic/qa/repro/2026-11-18-QA-999.json'; assert.match(validateQaReport(r, 'x', { checkFiles: true, }).join(), /repro_scenario does not exist/);
+});
 console.log(`qa-report-check: ${n} checks pass`);
+
+await import('./scenario-check.mjs');

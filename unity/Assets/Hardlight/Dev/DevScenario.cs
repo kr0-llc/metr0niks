@@ -10,9 +10,10 @@ namespace Hardlight.Dev
     // timed script. Plain JSON (Unity's JsonUtility), so a field left out keeps its default: -1 or empty means "not set".
     //   { "name": "wave3-boss", "level": 3, "wave": 3, "loadout": "tank", "flags": { "god": true }, "spawns": ["boss ahead 40"],
     //     "script": [ { "t": 5, "cmd": "spawn tick 6 ahead 30" } ] }
-    // Apply order: the garage side (bank, loadout, hand, seed, level), the drop-in when the level or seed changed or no raid is
-    // running, then the raid side (bandwidth, raid scrap, flags, wave, spawns, camera, Netsight, commands) and last the script,
-    // whose "t" is raid seconds since the scenario was applied.
+    // Apply order: the garage side (bank, loadout, fit, mk, netmk, hand, items, seed, level), the drop-in when the level or seed changed
+    // or no raid is running, then the raid side (bandwidth, raid scrap, flags, wave, spawns, elites, camera, Netsight, commands), the
+    // script, whose "t" is raid seconds since the scenario was applied, and last check (watch on). `setup KEY VALUE ...` builds one
+    // from a line (DevConsole.ParseSetup); `scenario dump` writes the last one applied (DevConsole.LastScenario) for a repro.
     [Serializable]
     public sealed class DevScenario
     {
@@ -36,6 +37,16 @@ namespace Hardlight.Dev
         public bool netsight;                    // open the Netsight map at the start
         public List<string> commands = new List<string>();  // any console lines, run after the rest
         public List<Step> script = new List<Step>();
+        // QA plan (2026-11-18): the scene a break-it pass starts from
+        public int mk;                           // every fitted weapon's Mk 1..3; 0 = leave
+        public int netmk;                        // every Netsight ability's Mk 1..3; 0 = leave
+        public int elites;                       // elite walkers dropped in after the wave (spawn walker elite N, at most 40); 0 = none
+        public List<string> items = new List<string>();  // salvage crate items to own: a part id, supply, slot3 or a code
+        public bool check;                       // check watch on: the invariant oracles run every raid second
+
+        /// TDD-D42 (Proposed): a scenario or setup in a networked session. Off (today's behaviour: refused in co-op) until kr0 accepts;
+        /// the tests turn it on. With it on, each field runs through its own command's co-op rule (ApplyCoop).
+        public static bool CoopEnabled = false;
 
         public static DevScenario Parse(string json)
         {
@@ -57,14 +68,18 @@ namespace Hardlight.Dev
                 log.Append("  ").Append(what).Append(": ").Append(r).Append('\n');
             }
             var ctx = c.Ctx;
-            if (ctx.Net) return "error: dev commands are off in a networked session";
+            c.LastScenario = this;
+            if (ctx.Net) return CoopEnabled ? ApplyCoop(c) : "error: scenarios are off in co-op (TDD-D42 pending)";
             bool hasGame = ctx.Game != null;
             bool restart = false;
 
             if (scrap >= 0) Do("scrap", () => c.SetBank(scrap));
             if (!string.IsNullOrEmpty(loadout)) Do("loadout", () => c.Preset(loadout));
             foreach (var f in fit) { var line = f; Do("fit " + line, () => c.Exec("fit " + line)); }
+            if (mk > 0) Do("mk", () => c.Exec("mk " + mk));
+            if (netmk > 0) Do("netmk", () => c.Exec("mk " + netmk + " netsight"));
             if (hand != null && hand.Count == 3) Do("hand", () => c.SetHand(new[] { (byte)hand[0], (byte)hand[1], (byte)hand[2] }));
+            foreach (var it in items ?? new List<string>()) { var line = "item " + it; Do(line, () => c.Exec(line)); }
             if (!string.IsNullOrEmpty(seed)) { if (hasGame) { Do("seed", () => c.SetSeed(seed)); restart = true; } else log.Append("  seed: skipped (needs the running game)\n"); }
             if (level > 0) { if (hasGame) { Do("level", () => c.SetLevel(level, false)); restart = true; } else log.Append("  level: skipped (needs the running game)\n"); }
             if (hasGame && (restart || ctx.Game.Phase != Phase.Raid)) Do("restart", () => c.Restart());
@@ -78,10 +93,83 @@ namespace Hardlight.Dev
             foreach (var w in flags.infinite ?? new List<string>()) { var what = w.ToLowerInvariant(); Do("infinite " + what, () => c.Flag("inf" + what, true)); }
             if (wave > 0) Do("wave", () => c.Exec("wave " + wave));
             foreach (var sp in spawns) { var line = "spawn " + sp; Do(line, () => c.Exec(line)); }
+            if (elites > 0) Do("elites", () => c.Exec("spawn walker elite " + elites));
             if (!string.IsNullOrEmpty(camera)) Do("camera", () => c.Exec("cam " + camera));
             if (netsight) Do("netsight", () => c.Exec("netsight open"));
             foreach (var cmd in commands) { var line = cmd; Do(line, () => c.Exec(line)); }
             if (script != null && script.Count > 0) { c.StartScript(script); log.Append("  script: ").Append(script.Count).Append(" timed steps\n"); }
+            if (check) Do("check", () => c.Exec("check watch on"));
+            return log.ToString().TrimEnd();
+        }
+
+        // ---- co-op (TDD-D42, behind CoopEnabled): every field goes through c.Exec, so its own command's NetPolicy decides
+
+        /// The garage-side lines (my own save: Lobby commands), in apply order.
+        public List<string> GarageLines()
+        {
+            var l = new List<string>();
+            if (scrap >= 0) l.Add("scrap " + scrap);
+            if (!string.IsNullOrEmpty(loadout)) l.Add("loadout " + loadout);
+            foreach (var f in fit) l.Add("fit " + f);
+            if (mk > 0) l.Add("mk " + mk);
+            if (netmk > 0) l.Add("mk " + netmk + " netsight");
+            if (hand != null && hand.Count == 3)
+            {
+                var h = new StringBuilder("hand"); foreach (var p in hand) if (p != 0) h.Append(' ').Append(p);
+                l.Add(h.ToString());
+            }
+            foreach (var it in items ?? new List<string>()) l.Add("item " + it);
+            if (level > 0) l.Add("level " + level);
+            return l;
+        }
+
+        /// The raid-side lines that ride the host's input (HostRaid commands), in apply order: flags, wave, spawns, elites.
+        public List<string> RaidLines()
+        {
+            var l = new List<string>();
+            if (flags.god) l.Add("god on");
+            if (flags.freeze) l.Add("freeze on");
+            foreach (var w in flags.infinite ?? new List<string>()) l.Add("infinite " + w.ToLowerInvariant() + " on");
+            if (wave > 0) l.Add("wave " + wave);
+            foreach (var sp in spawns) l.Add("spawn " + sp);
+            if (elites > 0) l.Add("spawn walker elite " + elites);
+            return l;
+        }
+
+        string ApplyCoop(DevConsole c)
+        {
+            var ctx = c.Ctx;
+            if (ctx.Guest && ctx.NetRaid) return "error: a guest's scenario works in the co-op lobby only (its raid side is host only)";
+            var log = new StringBuilder("  co-op (TDD-D42): each field follows its command's co-op rule\n");
+            void Line(string what, string r) => log.Append("  ").Append(what).Append(": ").Append(r).Append('\n');
+            void Skip(string what) => Line(what, "skipped in co-op");
+
+            foreach (var line in GarageLines()) Line(line, c.Exec(line));
+            if (!string.IsNullOrEmpty(seed)) Skip("seed");
+            if (rscrap >= 0) Skip("rscrap");
+            if (bandwidth >= 0f) Skip("bandwidth");
+            if (flags.noclip) Skip("noclip");
+
+            // Raid side: host only. In the raid it rides NetQueue as typed; in the lobby it waits for the next co-op raid (NetDevQueue's deferral).
+            // A spawn's `ahead M` or `at X Z` is dropped with a note: co-op drops 25 m ahead of the host (review #5).
+            string RaidSide(string text)
+            {
+                var ln = text; string note = "";
+                if (ln.StartsWith("spawn ", StringComparison.OrdinalIgnoreCase)) { ln = DevConsole.CoopSpawnLine(ln, out bool dropped); if (dropped) note = DevConsole.AheadSkipped; }
+                if (ctx.NetRaid) return c.Exec(ln) + note;
+                try { return c.DeferRaidLine(ln) + note; } catch (Exception e) { return "error: " + e.Message; }
+            }
+            foreach (var line in RaidLines()) Line(line, ctx.Guest ? "skipped: host only in co-op" : RaidSide(line));
+            if (!string.IsNullOrEmpty(camera)) Line("camera", c.Exec("cam " + camera));
+            if (netsight) Line("netsight", c.Exec("netsight open"));
+            // review #14: a host raid command in commands[] is treated like the raid fields (deferred in the lobby); the rest runs where it is typed
+            foreach (var cmd in commands) Line(cmd, !ctx.Guest && DevConsole.IsRaidLine(cmd) ? RaidSide(cmd) : c.Exec(cmd));
+            if (script != null && script.Count > 0)
+            {
+                if (!ctx.Guest && ctx.NetRaid) { c.StartScript(script); Line("script", script.Count + " timed steps (host, each through its co-op rule)"); }
+                else Line("script", "skipped (co-op: the host's raid only)");
+            }
+            if (check) Line("check", c.Exec("check watch on"));
             return log.ToString().TrimEnd();
         }
     }
