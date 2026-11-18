@@ -35,6 +35,9 @@ namespace Hardlight.Sim
             float sm = rage ? HlRoster.BossEnrageSpeed : 1f;
             b.Cd -= dt; b.Aux -= dt; b.Swarm -= dt; b.ThrowCd -= dt; b.SmashCd -= dt;
             b.BlockCd -= dt;                                           // GDD-D105: counted from each block's start, the block itself included
+            // GDD-D134: ridden down, its SmashCd still holds the first landing's SmashFirst (6 s; it never ran on the deck), so it reads 3 s after this
+            // landing at SmashFirst - DeckStreetSmashFirst: the guard ends there (no new clock, nothing hashed changes once it is back to 0)
+            if (b.DeckStep == DeckLanded && b.SmashCd <= HlRoster.SmashFirst - HlRoster.DeckStreetSmashFirst) b.DeckStep = 0;
             if (b.State == EState.Block) { bossBlock(b, dt); return; }
             if (b.State == EState.Tell)
             {
@@ -88,8 +91,8 @@ namespace Hardlight.Sim
             bool opening = b.DeckStep == DeckOpen;   // GDD-D134 fallback: no deck, it opens with a ground smash (street under the deck: pillars in reach everywhere)
             if (opening && b.DeckT >= HlRoster.DeckStreetSmashFirst + HlRoster.DeckStreetOpenWindow) { b.DeckStep = 0; opening = false; }   // no mech in the smash's range: it fights as usual
             if (b.SmashCd <= 0 && (opening || (looked ? inReach : slamTarget(b, p)) == null) && startSmash(b)) { b.DeckStep = 0; return; }   // GDD-D119: no pillar in reach: the ground smash
-            if (!opening && b.ThrowCd <= 0 && startGrab(b)) return;     // GDD-D111: after the roar, block and slam checks, before the charge tell
-            if (!opening && sees && dist < HlRoster.BossTellRange && b.Cd <= 0)
+            if (!opening && b.DeckStep != DeckLanded && b.ThrowCd <= 0 && startGrab(b)) return;     // GDD-D111: after the roar, block and slam checks, before the charge tell
+            if (!opening && b.DeckStep != DeckLanded && sees && dist < HlRoster.BossTellRange && b.Cd <= 0)
             {
                 b.State = EState.Tell; b.T = HlRoster.BossTell; b.Cx = dx / dist; b.Cz = dz / dist;
                 Emit(HlEv.WalkerTell, b.Id, 0, b.X, b.Y, b.Z);

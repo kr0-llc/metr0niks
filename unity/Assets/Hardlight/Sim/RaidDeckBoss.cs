@@ -15,7 +15,7 @@ namespace Hardlight.Sim
     // Every pick is in a fixed order with no random draw, so co-op machines drop the same span on the same tick.
     public sealed partial class Raid
     {
-        public const byte DeckHold = 1, DeckTell = 2, DeckRide = 3, DeckOpen = 4;    // Enemy.DeckStep (0: on the street; DeckOpen: the fallback, on the street with its opening ground smash still to come)
+        public const byte DeckHold = 1, DeckTell = 2, DeckRide = 3, DeckOpen = 4, DeckLanded = 5;    // Enemy.DeckStep (0: on the street; DeckOpen: the fallback, on the street with its opening ground smash still to come)
 
         readonly List<int> deckCands = new List<int>();
         readonly Nav.Field deckField = new Nav.Field();
@@ -334,7 +334,7 @@ namespace Hardlight.Sim
             float from = s != null ? b.Ay - s.Drop : b.Y;
             b.Y = FloorAt(b.X, b.Z, b.R, from); b.Vy = 0;
             int span = b.Span;
-            b.DeckStep = 0; b.Span = -1;
+            b.DeckStep = DeckLanded; b.Span = -1;   // RaidBoss.bossAI: no charge or grab until 3 s after this landing (smash: SmashCd from its first landing)
             landingStomp(b);
             b.Weak = Math.Max(b.Weak, HlRoster.DeckCore);
             b.State = EState.Recover; b.T = HlRoster.BossRecover;

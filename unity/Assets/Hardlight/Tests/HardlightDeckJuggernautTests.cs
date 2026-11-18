@@ -349,7 +349,7 @@ namespace Hardlight.Tests
             float hp = b.Hp, y0 = b.Y;
             int landed = RunTo(r, HlEv.DeckLand, 5 * Hz, out var ev);
             Assert.Greater(landed, 0); Assert.IsTrue(b.Alive); Assert.AreEqual(hp, b.Hp, "no collapse or fall damage");
-            Assert.Less(b.Y, y0 - 4f, "it came down with the span"); Assert.AreEqual(0, b.DeckStep); Assert.AreEqual(-1, b.Span);
+            Assert.Less(b.Y, y0 - 4f, "it came down with the span"); Assert.AreEqual(Raid.DeckLanded, b.DeckStep, "its 3 s guard"); Assert.AreEqual(-1, b.Span);
         }
 
         [Test]
@@ -358,7 +358,7 @@ namespace Hardlight.Tests
             var r = Deck(); Land(r, out var b); int span = b.Span;
             RunTo(r, HlEv.DeckSmash, 15 * Hz, out _);
             int spanLanded = RunTo(r, HlEv.ChunkLanded, 5 * Hz, out _, span);
-            Assert.AreEqual(0, b.DeckStep, "the same tick: ChunkLanded in District.Step, the boss's landing in its update");
+            Assert.AreEqual(Raid.DeckLanded, b.DeckStep, "the same tick: ChunkLanded in District.Step, the boss's landing in its update");
             Assert.Greater(spanLanded, 0);
         }
 
