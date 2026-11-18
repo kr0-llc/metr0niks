@@ -97,6 +97,33 @@ namespace Hardlight.Tests
             }
         }
 
+        // Pod c (heavier roof cables) dresses exactly one car of the three, picked from the seed, and is fitted to the same 5 x 5 x 26 car.
+        [Test]
+        public void PodC_IsOneCarOfThree_PickedFromTheSeed()
+        {
+            var seen = new bool[3];
+            for (int seed = 1; seed <= 60; seed++)
+            {
+                int n = 0; for (int c = 0; c < 3; c++) if (PlazaKitTable.PodCAt(seed, c)) { n++; seen[c] = true; }
+                Assert.AreEqual(1, n, $"seed {seed}");
+            }
+            Assert.IsTrue(seen[0] && seen[1] && seen[2], "the pick moves along the train from seed to seed");
+            var f = PlazaKitTable.TrainPodC;
+            Assert.AreEqual(5f, f.TarX, 1e-4f); Assert.AreEqual(5f, f.TarY, 1e-4f); Assert.AreEqual(26f, f.TarZ, 1e-4f);
+            CollectionAssert.Contains(PlazaKitTable.MeshNames(), "street-metro-pod-c");
+        }
+
+        // Crew pink #ff4f9a through the megacorp tint lands at least 35 degrees of hue away (about 41, toward violet).
+        [Test]
+        public void MegacorpTint_PullsMagentaWellOffCrewPink()
+        {
+            var pink = new Color(1f, 0x4f / 255f, 0x9a / 255f);
+            Color.RGBToHSV(pink, out float h0, out _, out _);
+            Color.RGBToHSV(pink * PlazaKitTable.MegacorpTint, out float h1, out _, out _);
+            float d = Mathf.Abs(h0 - h1) * 360f; if (d > 180f) d = 360f - d;
+            Assert.GreaterOrEqual(d, 35f, $"hue {h0 * 360f:0} -> {h1 * 360f:0}");
+        }
+
         // ---- the view
 
         static TripoAsset Cube(string name) => new TripoAsset { Name = name, Mesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx"), Tex = null, HadTexture = false };
@@ -127,6 +154,8 @@ namespace Hardlight.Tests
                 DistrictView.KitLoader = null; DistrictView.PlazaKitOn = false; plain.Init(d);
                 DistrictView.KitLoader = Cube; DistrictView.PlazaKitOn = true; kit.Init(d);
                 Assert.AreEqual(ExpectedMounts(d), kit.PlazaMounted); Assert.AreEqual(kit.PlazaMounted, kit.PlazaActive);
+                var cars = kit.PlazaTrainMeshes; Assert.AreEqual(3, cars.Count);
+                for (int c = 0; c < 3; c++) Assert.AreEqual(PlazaKitTable.PodCAt(d.Level.Seed, c) ? "street-metro-pod-c" : "street-metroliner-car", cars[c], $"car {c}");
                 Assert.Less(kit.Triangles, plain.Triangles, "the mounted props' voxels are out of the column meshes");
                 int solid = 0; foreach (var c in d.Grid.Cells) if (c != 0) solid++;
                 Assert.Greater(solid, 0, "the sim's grid keeps its voxels (they are only left out while a column is meshed)");

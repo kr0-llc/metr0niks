@@ -55,6 +55,22 @@ namespace Hardlight.Runtime
             /* TrainCar */ new KitFit("street-metroliner-car", 6.4f, 6.0f, 26.0f, 5.0f, 5.0f, 26.0f, false, 26f, 5f),
         };
 
+        /// <summary>Variant c of the metroliner pod (heavier roof cables, the kit README: 6.0 x 5.8 x 26), fitted to the same 5 x 5 x 26 car. Pod b
+        /// (the TrainCar slot) stays the main car; PodCAt picks which car of the three wears c.</summary>
+        public static readonly KitFit TrainPodC = new KitFit("street-metro-pod-c", 6.0f, 5.8f, 26.0f, 5.0f, 5.0f, 26.0f, false, 26f, 5f);
+
+        /// <summary>True for the one car of the three (0 to 2) that is pod c on this seed: a hash of the seed, so the same raid always dresses the
+        /// same car and the pick moves from seed to seed. View only; the sim never reads it.</summary>
+        public static bool PodCAt(int seed, int car)
+        {
+            uint h = (uint)seed * 2654435761u; h ^= h >> 15; h *= 2246822519u; h ^= h >> 13;
+            return car == (int)(h % 3u);
+        }
+
+        /// <summary>The megacorp tint for the kiosk and vending machine materials. The m3 meshes bake a magenta panel; multiplying crew pink
+        /// #ff4f9a (hue 333) by this tint gives hue about 292, 41 degrees off crew pink toward violet (test in HardlightPlazaKitTests).</summary>
+        public static readonly UnityEngine.Color MegacorpTint = new UnityEngine.Color(0.55f, 0.8f, 1f, 1f);
+
         public static int Count => table.Length;
         public static KitFit Of(KitSlot s) => table[(int)s];
 
@@ -83,6 +99,7 @@ namespace Hardlight.Runtime
         {
             var l = new System.Collections.Generic.List<string>();
             foreach (var f in table) if (f.HasMesh && !l.Contains(f.Mesh)) l.Add(f.Mesh);
+            l.Add(TrainPodC.Mesh);
             return l;
         }
     }
