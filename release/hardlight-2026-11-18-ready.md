@@ -51,6 +51,8 @@ butler push Hardlight-Win64 kr0nies/metr0niks:windows-hardlight --userversion 20
 butler push Hardlight-Mac kr0nies/metr0niks:mac-hardlight --userversion 20261118-642678da
 ```
 
+Copies of both zips are in `/home/kr0/Developer/Metr0niks/release-pass/builds/` in case this worktree is cleaned up; butler pushes a zip the same way (`butler push Metr0niks-Hardlight-win64.zip kr0nies/metr0niks:windows-hardlight ...`).
+
 **Option B: rebuild, preflight and push with the script** (from a clean tree on main 642678da or later, at an unlocked desktop; a locked screen crashes the preflight):
 
 ```bash
