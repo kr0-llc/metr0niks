@@ -4,7 +4,8 @@ import os, numpy as np, trimesh
 from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.normpath(os.path.join(HERE, '../../../../hardlight/meshes/street-kit'))
-NAMES = ['patrol-car', 'ambulance', 'metroliner-car']
+OUT = os.path.normpath(os.path.join(HERE, '../../../../hardlight/meshes/street-kit/derelict'))  # kept variants live in the kit (kr0 keep 2026-11-18)
+NAMES = ['patrol-car', 'ambulance']  # the metroliner hulk is retired (critic 2026-11-18)
 
 def render(path, W=420, Hh=320, yaw=145, pitch=-28):
     sc = trimesh.load(path); node = sc.graph.nodes_geometry[0]; T, gn = sc.graph[node]; g = sc.geometry[gn]
@@ -44,7 +45,7 @@ if __name__ == '__main__':
     sheet = Image.new('RGB', (W * len(NAMES), Hh * 2 + 20), 'white'); dr = ImageDraw.Draw(sheet)
     for k, n in enumerate(NAMES):
         sheet.paste(render(os.path.join(KIT, f'street-{n}.glb')), (k * W, 20))
-        sheet.paste(render(os.path.join(HERE, f'street-{n}-derelict.glb')), (k * W, 20 + Hh))
+        sheet.paste(render(os.path.join(OUT, f'street-{n}-derelict.glb')), (k * W, 20 + Hh))
         dr.text((k * W + 6, 4), f'{n}: r2 (top) / derelict (bottom)', fill='black')
-    sheet.save(os.path.join(HERE, 'derelict-preview.jpg'), quality=88)
+    sheet.save(os.path.join(HERE, 'derelict-preview.jpg'), quality=88)  # kept copy: art/levels/megacity/canon/street-kit-derelict-v1.jpg
     print('derelict-preview.jpg')

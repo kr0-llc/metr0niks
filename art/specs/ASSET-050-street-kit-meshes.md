@@ -2,7 +2,7 @@
 id: ASSET-050
 name: "Street kit meshes (uplink area breakables) and State sign wording"
 category: environment
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.government, faction.megacorps, place.the-city]
 target: mesh
@@ -13,9 +13,17 @@ model: "Gemini 3.1 Flash (ink refs) then Trellis 2 image-to-3D (model_trellis-2)
 credit_budget: 100
 reference_images: [art/levels/megacity/canon/uplink-breakables-v1.jpg, art/levels/megacity/canon/uplink-station-v1.jpg, art/levels/megacity/canon/street-dressing-v1.jpg, art/levels/megacity/canon/security-base-v1.jpg, art/hardlight/meshes/v3/ac-unit-ref.jpg, art/hardlight/meshes/v3/dumpster-crates-ref.jpg]
 reference_approved_by: kr0
-canon: []
+canon: [art/levels/megacity/canon/street-kit-grime-vehicles-v1.jpg, art/levels/megacity/canon/street-kit-grime-ambulance-v1.jpg, art/levels/megacity/canon/street-kit-grime-metroliner-b-v1.jpg, art/levels/megacity/canon/street-kit-grime-metroliner-c-v1.jpg, art/levels/megacity/canon/street-kit-grime-furniture-v1.jpg, art/levels/megacity/canon/street-kit-derelict-v1.jpg, art/hardlight/meshes/street-kit/derelict/street-patrol-car-derelict.glb, art/hardlight/meshes/street-kit/derelict/street-ambulance-derelict.glb]
 tags: [ink, environment, street, props, lamp-post, light-mast, kiosk, bollard, barricade, vending-machine, ambulance, patrol-car, metroliner, signs, propaganda, mesh, trellis, uplink, hardlight, grime, derelict, cyberpunk]
-canon_tags: []
+canon_tags:
+  - "art/levels/megacity/canon/street-kit-grime-vehicles-v1.jpg | grimy future State patrol vehicle armoured hull red lamps ambulance metroliner street kit"
+  - "art/levels/megacity/canon/street-kit-grime-ambulance-v1.jpg | grimy future megacorp ambulance armoured medical hull wheel pods cyan stripe street kit"
+  - "art/levels/megacity/canon/street-kit-grime-metroliner-b-v1.jpg | grimy future metroliner car State transit pod bullet nose mag rail street kit"
+  - "art/levels/megacity/canon/street-kit-grime-metroliner-c-v1.jpg | grimy future metroliner car State transit pod bullet nose patched plates street kit"
+  - "art/levels/megacity/canon/street-kit-grime-furniture-v1.jpg | grimy future light mast kiosk vending machine barricade street kit"
+  - "art/levels/megacity/canon/street-kit-derelict-v1.jpg | derelict rusted ancient patrol car ambulance metroliner hulks decoration street kit"
+  - "art/hardlight/meshes/street-kit/derelict/street-patrol-car-derelict.glb | derelict rusted ancient patrol car hulk decoration mesh"
+  - "art/hardlight/meshes/street-kit/derelict/street-ambulance-derelict.glb | derelict rusted ancient ambulance hulk decoration mesh"
 updated: 2026-11-18
 ---
 
@@ -46,6 +54,10 @@ kr0 marked r2 fix: the kit reads as a modern metro, but Metr0niks is the grimy d
 - **Derelict decoration (0 CU, local).** The r2 patrol car, ambulance, metroliner car, kiosk and vending machine keep their geometry; their baked ink textures are weathered by `art/drafts/ASSET-050/r3/derelict/weather.py` (faded and sun-bleached paint, rust bloom low down and in patches, vertical grime streaks, dead lamps, dark broken glass, a dead vending screen; ink lines kept). Files `art/drafts/ASSET-050/r3/derelict/street-<name>-derelict.glb`, preview `derelict-preview.jpg` (r2 above, derelict below; `render.py`). They are background hulks and dressing, not the live breakables. After the critic (`feedback/synthetic/critic/2026-11-18-asset-050-r3-grimy-refs.md`) the rust is a dark, brown, mottled oxide well away from Sodium, the metroliner hulk is weathered much heavier (faded stripe and ink, dark broken panels), and the kiosk and vending variants are retired (only bleached). Patrol car, ambulance and metroliner remain; mast and barricade have none.
 - **Live breakables redesigned (2D refs).** A far-future State and megacorp street that has decayed: armoured, retrofitted, cabled, patched, rusted, rain-streaked, still in service. State pieces keep the State palette (red, gunmetal, white, grey, sodium orange; red lamps only); megacorp pieces are glossy white with cyan and megacorp magenta, never State red, never crew pink. Sign faces are blank panels for engine text. Same footprints as `design/city-planning.md` section 11 (vehicles 10 x 3 x 5 m, metroliner car 26 x 5 x 5 m, kiosk 4 x 4 x 4 m, mast 14 m; sheet scale is loose, the mesh step sets it). Prompts `art/prompts/ASSET-050-r3-vehicles.txt`, `-furniture.txt`, `-ambulance.txt`, `-metroliner.txt`. Critic picks per part: patrol vehicle `vehicles-d` (top-left), ambulance `ambulance-c` (fallback `ambulance-a`), kiosk and mast `furniture-b`, vending and barricade `furniture-d`; the metroliner car was redrawn as a sealed bullet-nosed State pod on a mag-rail shoe (critic re-check: `metroliner-b` is the pick, `-c` the fallback, `-a` retired for bogie pods and a drawn track bar) because every sheet metroliner read as an old subway car.
 - **Open for kr0:** keep the r3 refs you want meshed (star them); a keep starts the Trellis step for those parts. Say whether the derelict variants should join the kit folder as decoration.
+
+## 2026-11-18 m3: meshes from the kept r3 refs
+
+kr0 kept six r3 images (now canon, `art/levels/megacity/canon/street-kit-grime-{vehicles,ambulance,metroliner-b,metroliner-c,furniture}-v1.jpg` and `street-kit-derelict-v1.jpg`), which is `reference_approved_by: kr0` for the mesh step. Isolated 1K refs were cut by `art/drafts/ASSET-050/r3/crops/crop.py` (one object each, neighbours and the ruler blanked, the patrol vehicle's thin whip aerial painted out, the mast's sodium glow wash removed from the paper). **Magenta tint:** before meshing, megacorp magenta on the kiosk sign, the vending screen and the ambulance marker lamps was moved from hue 305 to 335 (26 to 0 degrees from crew pink `#ff4f9a`, hue 334) onto 262 to 294 (40 to 72 degrees away), keeping value and saturation; Trellis then baked the vending screen blue-green, so `m3/fix.py` repainted those front texels to hue 280. Trellis 2 at r2 settings (resolution 1024, decimation 100k, texture 2048), fitted with `street-kit/fit/decimate.py` at r2 budgets (props 4,000, vehicles 8,000; vehicles `L10 auto+90`, metroliner `L26 auto+90`, mast `14 90`, kiosk `4 0`, vending `2.5 -90`, barricade `1.5 auto`), then `m3/fix.py` turned the kiosk (-90), vending, patrol and ambulance (180) so the front faces +Z. Drafts in `art/drafts/ASSET-050/m3/`, preview `street-kit-m3-preview.jpg`; the r2 kit files are untouched. The patrol car and ambulance derelicts moved into `art/hardlight/meshes/street-kit/derelict/` as decoration (kit README).
 
 ## Look
 
@@ -100,11 +112,15 @@ Open points for kr0: pick or cut slogans and names, fix the Chinese, and confirm
 
 | r3 metroliner | 2026-11-18 | Gemini 3.1 flash, 1K, 4 outputs; refs canon uplink-breakables, security-base, undercity-market; the critic's avoid list | asset_DmG5dppS8hc29fFKmnY8pGqr, asset_GcfrKBAs2eKkPnCMnJUVEtqw, asset_M4EkuKs9AYnU4AiQDrX9YQVc, asset_y4DLm8CK9RiXnbtbe4LBK3Ap | 56 | kept `r3/metroliner-a.jpg`, `-b`, `-c` (sealed bullet-nosed armoured pods, slit cyan windows, red as square panels, sodium slit markers, no wheels, mag-rail shoe, patched plates and roof cables); retired `metroliner-d` (two long thin rails drawn past both ends: not isolated, would fuse in the mesh). Watch: `-a` sits on a short rail slab at the nose (crop it); `-c` is banded white and grey, busier |
 | r3 derelict 2 | 2026-11-18 | local python, no model | none | 0 | critic fixes: brown mottled rust (umber to dull brown, no orange), metroliner hulk heavier (fade 0.88, ink kept 0.62, 15% dark broken panels, 49% rust); kiosk and vending variants moved to `r3/derelict/_retired/`; preview re-rendered. Critic re-check: patrol car and ambulance hulks pass; the metroliner hulk fails (blotches read as camouflage, ink and windows lost) and moved to `r3/derelict/_retired/` (round limit reached; still shown in the preview) |
+| m3 meshes | 2026-11-18 | Trellis 2, 1024, refs `art/drafts/ASSET-050/r3/crops/*-1k.png` (crops of the canon r3 refs, magenta tinted) | patrol asset_vGPb93LHszt997vpkNbiSiSW, ambulance asset_ZK5Syth5Sv7TGEVF7KPbU1MG, metroliner-b asset_7C3KmP5vujpSAiTWrJ3fYoER, metroliner-c asset_swePFop3CeUvxWumzjYKbboN, mast asset_uv1JjXupWmfGBswXGRbPUJBA, kiosk asset_79uz5LcCdCKDtFJ9tXdDTaJj, vending asset_kDEbWarwNzhAzJMKY5xk5bht, barricade asset_gdyLBbc8NQLPjWdkZutgYwxk | 360 | `art/drafts/ASSET-050/m3/street-{mast,kiosk,vending,barricade,patrol-car,ambulance,metroliner-car-b,metroliner-car-c}.glb`, preview `street-kit-m3-preview.jpg`. Self-check: no ground sheets, base-centre pivots, fronts on +Z. Mast 14.0 m tall (2.8 x 5.9 with the arm), lamp head, red lamp, camera and cable wrap survive. Kiosk 3.4 x 4.0 x 3.7, violet sign, awning kept; watch a pale unbaked patch in the shutter opening. Vending 1.7 x 2.5 x 1.4; watch the body baked lavender from the screen glow (should be gunmetal). Barricade 4.3 x 1.5 x 1.2, red band, chevrons and lifting loops kept. Patrol 6.5 x 3.9 x 10: the gimbal wheel pods make it 6.5 m wide, over the 5 m box, scale x about 0.77 in the prefab; red lamp bar and spot lamps kept. Ambulance 4.3 x 4.2 x 10, six pods, cyan stripe and cross, roof bars. Metroliner b 6.4 x 6.0 x 26 and c 6.0 x 5.8 x 26, bullet noses, red panels, slit windows; scale x and y to 5 m in the prefab |
+| m3 critic fixes | 2026-11-18 | local python (`m3/fix.py critic`), no model | none | 0 | after `feedback/synthetic/critic/2026-11-18-asset-050-m3-meshes.md`: vending body repainted gunmetal (hue 212, low saturation, value x0.62; ink kept dark, violet screen untouched); kiosk shutter opening was a hole through the shell (sky showed through), closed with a 2-tri interior shadow card inside the box plus dark shadow on 6,400 opening texels (kiosk now 4,002 tris, 2 over the 4,000 budget); patrol car: 82,384 pink and magenta texels (hue 285 to 345) desaturated to gunmetal, State red untouched; preview `m3/street-kit-m3-preview.jpg` re-rendered |
 
-Total 663 CU of the 1,100 CU item budget (r3: 280 CU of its 300 cap).
+Total 1,023 CU of the 1,100 CU item budget (r3: 280 CU of its 300 cap; m3: 360 CU).
 
 ## kr0's marks
 
 | Date | Run | Mark | kr0's words |
 | --- | --- | --- | --- |
 | 2026-11-18 | r2 | fix | this reads as metro. but metr0niks is a dystopian cyberpunk. this is the grimey future. the cars and trains look almost anachronistic. if the models already exist you can keep them and use them as like rusty decoration or ancient. |
+| 2026-11-18 | r3 | keep | (no words; starred: metroliner-c.jpg, metroliner-b.jpg, derelict-preview.jpg, ambulance-c.jpg, vehicles-d.jpg, furniture-d.jpg; submission sub-20261118031838-270) |
+| 2026-11-18 | r3 | keep | (no words; mark keep with the same six images: metroliner-c.jpg, metroliner-b.jpg, derelict-preview.jpg, ambulance-c.jpg, vehicles-d.jpg, furniture-d.jpg; submission sub-20261118032816-784, 2026-11-18T03:25:37Z) |
