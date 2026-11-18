@@ -228,17 +228,17 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheBurst_Deals26InsideThreeMetres()
+        public void TheBurst_Deals30InsideThreeMetres()
         {
             var r = Quiet(1); var hits = Burst(r, 1f);
-            Assert.AreEqual(1, hits.Count); Assert.AreEqual(26f * LevelScale.Dmg(r.Rules, 1), hits[0].V, 0.6f);
+            Assert.AreEqual(1, hits.Count); Assert.AreEqual(30f * LevelScale.Dmg(r.Rules, 1), hits[0].V, 0.6f);   // kr0 2026-11-18: 30 (was 26)
         }
 
         [Test]
-        public void TheBurst_Deals14InsideSevenMetres()
+        public void TheBurst_Deals16InsideSevenMetres()
         {
             var r = Quiet(1); var hits = Burst(r, 5f);
-            Assert.AreEqual(1, hits.Count); Assert.AreEqual(14f * LevelScale.Dmg(r.Rules, 1), hits[0].V, 0.6f);
+            Assert.AreEqual(1, hits.Count); Assert.AreEqual(16f * LevelScale.Dmg(r.Rules, 1), hits[0].V, 0.6f);   // kr0 2026-11-18: 16 (was 14)
         }
 
         [Test]
@@ -252,7 +252,7 @@ namespace Hardlight.Tests
         {
             var r = Quiet(5); var hits = Burst(r, 0.5f);
             Assert.AreEqual(1, hits.Count);
-            Assert.AreEqual(26f * LevelScale.Dmg(r.Rules, 5), hits[0].V, 0.6f);
+            Assert.AreEqual(30f * LevelScale.Dmg(r.Rules, 5), hits[0].V, 0.6f);
             Assert.Greater(LevelScale.Dmg(r.Rules, 5), LevelScale.Dmg(r.Rules, 1));
         }
 
@@ -280,7 +280,7 @@ namespace Hardlight.Tests
             r.hitEnemy(d, 10000f, 0, HitKind.Light, Grade.None);
             var brk = r.Events.Find(e => e.Type == HlEv.BossGripBreak);
             Assert.AreEqual(b.Id, brk.A); Assert.AreEqual(d.Id, brk.B); Assert.AreEqual(0f, brk.V);
-            Assert.AreEqual(0, b.Grip); Assert.AreEqual(EState.Recover, b.State); Assert.AreEqual(0.8f, b.T, 1e-4f); Assert.AreEqual(7f, b.ThrowCd, 1e-4f);
+            Assert.AreEqual(0, b.Grip); Assert.AreEqual(EState.Recover, b.State); Assert.AreEqual(0.8f, b.T, 1e-4f); Assert.AreEqual(6f, b.ThrowCd, 1e-4f);   // kr0 2026-11-18: 6 s (was 7)
             Assert.AreEqual(bw + HlTune.BwDrone, m.Bw.Value, 1e-3f, "the held drone pays its normal kill");
             Assert.IsFalse(r.Lobs.Count > 0);
             RunTicks(r, 60); Assert.IsFalse(Has(r, HlEv.BossThrow));
@@ -350,18 +350,18 @@ namespace Hardlight.Tests
         // ---- the cooldowns
 
         [Test]
-        public void TheFirstThrowComesFourSecondsAfterItLands()
+        public void TheFirstThrowComesThreeSecondsAfterItLands()
         {
             var r = Quiet(); var m = r.Mechs[0]; Raid.Forward(m.Aim, out float fx, out float fz);
             var b = r.SpawnAt(EnemyKind.Boss, false, m.X + fx * 30f, m.Z + fz * 30f);
             for (int i = 0; i < 20 * Hz && b.Dropping; i++) Step(r);
-            Assert.IsFalse(b.Dropping); Assert.AreEqual(HlRoster.ThrowFirst, b.ThrowCd, 0.05f); Assert.AreEqual(4f, HlRoster.ThrowFirst);
+            Assert.IsFalse(b.Dropping); Assert.AreEqual(HlRoster.ThrowFirst, b.ThrowCd, 0.05f); Assert.AreEqual(3f, HlRoster.ThrowFirst);   // kr0 2026-11-18: 3 s (was 4)
         }
 
         [Test]
-        public void TheCooldownAfterARelease_Is7Seconds_5Enraged_AndTimes14AtLevelOne()
+        public void TheCooldownAfterARelease_Is6Seconds_4Enraged_AndTimes14AtLevelOne()
         {
-            foreach (var (level, phase, want) in new[] { (3, 1, 7f), (3, 3, 5f), (1, 1, 9.8f), (1, 3, 7f) })
+            foreach (var (level, phase, want) in new[] { (3, 1, 6f), (3, 3, 4f), (1, 1, 8.4f), (1, 3, 5.6f) })   // kr0 2026-11-18 (were 7, 5, 9.8, 7); a hand-built boss throws no volley
             {
                 var r = Quiet(level); var b = Boss(r); Drone(r, b, 6f, 0f); b.Phase = phase;
                 RunTo(r, HlEv.BossThrow, 4 * Hz, out _);
@@ -443,9 +443,9 @@ namespace Hardlight.Tests
         public void TheBurst_RoundsOnceLikeEveryOtherDamageNumber_NearAndFar()
         {
             var r = Quiet(3); var hits = Burst(r, 0.5f);
-            Assert.AreEqual(1, hits.Count); Assert.AreEqual(Math.Round(26f * LevelScale.Dmg(r.Rules, 3)), hits[0].V, 1e-4f, "30.16 lands as 30");
+            Assert.AreEqual(1, hits.Count); Assert.AreEqual(Math.Round(30f * LevelScale.Dmg(r.Rules, 3)), hits[0].V, 1e-4f, "rounded once");
             var r2 = Quiet(3); var far = Burst(r2, 5f);
-            Assert.AreEqual(Math.Round(Math.Round(26f * LevelScale.Dmg(r2.Rules, 3)) * 14f / 26f), far[0].V, 1.01f);
+            Assert.AreEqual(Math.Round(Math.Round(30f * LevelScale.Dmg(r2.Rules, 3)) * 16f / 30f), far[0].V, 1.01f);
         }
 
         // ---- the edges of a held drone (reviewer round 1, item 3)

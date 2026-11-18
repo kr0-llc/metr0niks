@@ -115,21 +115,21 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheBlow_Deals24WithinFiveMetres_AndTheWaveDoesNotHitAgain()
+        public void TheBlow_Deals32WithinFiveMetres_AndTheWaveDoesNotHitAgain()
         {
             var h = HitsAt(3f);
             Assert.AreEqual(1, h.Count); Assert.AreEqual(Math.Round(HlRoster.SmashDmg * LevelScale.Dmg(RulesProfile.Default, 3)), Math.Round(h[0].V), 1);
         }
 
         [Test]
-        public void TheShockwave_Deals12ToAGroundedMechOutTo14m()
+        public void TheShockwave_Deals16ToAGroundedMechOutTo18m()
         {
             var h = HitsAt(10f);
             Assert.AreEqual(1, h.Count); Assert.AreEqual(Math.Round(HlRoster.QuakeDmg * LevelScale.Dmg(RulesProfile.Default, 3)), h[0].V, 1);
         }
 
         [Test]
-        public void TheShockwave_StopsAt14m()
+        public void TheShockwave_StopsAt18m()
         {
             Assert.AreEqual(0, HitsAt(HlRoster.QuakeR + 2f).Count);
         }
@@ -159,8 +159,8 @@ namespace Hardlight.Tests
             Assert.AreEqual(HlRoster.SmashCore, b.Weak, 2 * FixedClock.Dt); Assert.AreEqual(2.5f, HlRoster.SmashCore);
         }
 
-        [TestCase(1, 10f), TestCase(2, 8f)]
-        public void TheCooldown_Is10sInPhase1_8sFromPhase2(int phase, float cd)
+        [TestCase(1, 7f), TestCase(2, 5.5f)]   // kr0 2026-11-18 (were 10 and 8)
+        public void TheCooldown_Is7sInPhase1_5_5sFromPhase2(int phase, float cd)
         {
             var r = Quiet(); var b = Boss(r, 15f, out _, phase);
             RunTo(r, HlEv.Smash, 3 * Hz, out _);
@@ -211,7 +211,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheFirstSmash_ComesNoSoonerThanSixSecondsAfterTheLanding()
+        public void TheFirstSmash_ComesNoSoonerThanFourSecondsAfterTheLanding()
         {
             var r = BossStage.Activate(BossStage.AtApproach(freeze: false));
             while (!r.BossLanded) { r.Step(BossStage.Frame(r)); r.Events.Clear(); }
