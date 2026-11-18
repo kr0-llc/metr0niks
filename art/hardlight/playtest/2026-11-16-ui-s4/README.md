@@ -112,3 +112,53 @@ Two sessions are cut together. Session 2 (starter build) gives the title, garage
 - **N10.** The heat label "LOCKED 1.0 S" runs into the heat bar.
 - **N11.** If nobody presses Enter, UPLINK READY's 6 s run-out extracts on its own (session 1, first raid). Check this is intended.
 - The title wordmark's pink 0 has no slash yet (kr0's slashed-zero rule of 2026-11-17).
+
+## Pass 3: the S4 fixes (2026-11-17)
+
+Linux development player rebuilt from `ui-redesign` at 2a74710e (`bash tools/playtest/build.sh --only linux --dev`, build id 2026-11-17.2a74710e, 0 errors; the four Settings/ProjectSettings files the build touches were restored). Same rig as pass 2: Xephyr at 1920 x 1080, `-force-vulkan -popupwindow`, a fresh temp save (`-hlsavedir`), temp prefs, XTest input. Sound is the effects only: the player's stream went to a PipeWire null sink (`hlrec`), checked with `wpctl` right after launch and again at the end (linked only to `hlrec`, never to the desk outputs). The title has no music track and music was turned OFF in Settings before any clip used here was recorded. One session, no startup crash this time (1 launch). Invert Y was turned on mid-session, because under Xephyr every XTest pointer move adds up to a downward pitch (pass 1); with it on, the same artefact pitches the camera up. Dev tools only to skip dead time: `god on`, `clear queue`, `killall`, `look night on/auto`, `freeze`, `tp pod`, `timescale 3` (back to 1 before the zone filled), F9 autopilot to the Uplink, `armor 5` and `spawn walker 3` for the death. The captions in the video name each chapter; the dev console frames show a blank panel (see P3-1).
+
+| File | What |
+| --- | --- |
+| pass3-fixes.mp4 | 1:30, H.264 1280 x 720 CRF 28, AAC, 10.9 MB, faststart |
+| pass3-01-title-slashed-zero | Title: METR0NIKS with the slashed pink 0 |
+| pass3-02-garage-after-raid | The garage straight after the extract: front pose on the bay |
+| pass3-03-garage-parts-shotgun | PARTS with the Shotgun selected: two bores with thin pink rings on the arm, the description and stats inside the panel |
+| pass3-04-night-pitched-up | Night, the chase camera at its highest pitch: indigo sky |
+| pass3-05-netsight-wave-cleared | Netsight: WAVE 3 CLEARED alone |
+| pass3-06-netsight-wave-in | Netsight 1 s later: WAVE 4 IN 0: 4 DRONES, 2 WALKERS (AN ELITE) alone |
+| pass3-07-receipt-banked | EXTRACTED receipt: KREW GARAGE, BANKED 56 with the cyan BANKED stamp, nothing behind it |
+| pass3-08-mech-destroyed | MECH DESTROYED stamped in ink black |
+
+### Chapters
+
+| Time | Chapter |
+| --- | --- |
+| 0:00 | Title (music off), the logo held 4 s; the dev console opens, `scrap 520` + Enter: the title stays, CONTINUE · LEVEL 2 is not pressed |
+| 0:11 | Night (`look night on`), the camera swept up: indigo sky behind the mech |
+| 0:22 | Netsight open, `clear queue`: WAVE 3 CLEARED, then WAVE 4 IN on its own line, then ELITE WALKER INBOUND |
+| 0:34 | HOLD THE ZONE 85 to 99%, the autopilot extracts at 100%, "Left on the floor: 35", the receipt feeds in, BANKED counts to 56, the BANKED stamp lands |
+| 0:48 | One Enter on the receipt: back to the garage after the raid, front pose |
+| 0:56 | Garage: the dev console's `scrap 500` + Enter (DROP IN not pressed), Minigun then Shotgun on the arm with its description |
+| 1:13 | Second drop: the splash (LEVEL 2 OF 5, FREIGHT YARD) |
+| 1:18 | Armour 5 against three walkers: destroyed, then the MECH DESTROYED card |
+
+### The fixes
+
+- **N1, garage after a raid: PASS.** The raid ended with the chase camera pitched to its top limit (looking up into the sky, the first frames of the 0:34 chapter), the same condition as pass 2's sky-only garage. The garage came up in the front pose on the bay (0:48, pass3-02) and stayed there through the console and the part changes. One raid tested, not a sweep.
+- **N2, night sky pitched up: PASS with a caveat.** At the chase camera's highest pitch (`ChaseCamera.PitchLo` -35 degrees, the most the player can look up) the sky is indigo, not black. Mean RGB of the top band (y 0 to 120, x 600 to 1500, 1920 x 1080): 43, 47, 86 (luma 49) in pass3-04, and 45, 49, 86 / 53, 64, 96 (luma 51 / 64) in two other frames. In the sky band under it (y 140 to 400): 37, 37, 87 to 48, 57, 94. Pass 2 measured a mean luma of about 1.5. The sky does not darken toward the top of the frame. Caveat: -35 degrees with this lens puts the top edge of the frame at roughly 60 to 65 degrees up, not the zenith. Pass 2's black zenith frame came from an odd camera state (autopilot plus dev input) that I could not reproduce with normal input, so a true straight-up view was not measured.
+- **N4, dev console Enter: PASS** on the title (0:00) and the garage (0:56, and once more before the first drop): the command ran (HLDEV log), no button got pressed. Not tested on the receipt.
+- **N6, "n pods lost" behind the receipt: PASS.** Nothing is drawn behind the receipt (pass3-07). The raid had pods out (PODS 8, "expire at wave clear") before the extract.
+- **N7, WAVE CLEARED vs WAVE IN: PASS** twice (waves 2 to 3 and 3 to 4). Side effect for game-feel: the strip now waits for the toast, so the WAVE n IN countdown is seen only at IN 1 and IN 0 (about 1 s) before the Elite line.
+- **N8, Shotgun: PASS.** Two dark bores with thin pink rings, no pink box; the description sits inside the stats panel (pass3-03). The Minigun and Shotgun cards still have the hatched fallback (known, no art).
+- **Slashed zero: PASS** on the title wordmark (an ink bar and a pink bar across the pink 0; pass3-01). The garage's KR0 wall sign shows a thin bar too.
+- **Receipt words: PASS.** KREW GARAGE under EXTRACTED, the cyan BANKED stamp (no PAID).
+- **MECH DESTROYED in ink black: PASS** (pass3-08).
+- **N3 startup crash:** not seen in 1 launch (no evidence either way).
+
+### New findings
+
+- **P3-1 (dev only, predates S4).** On Linux the dev console draws no text: `DevHost` asks the OS for Consolas or Courier New (`Font.CreateDynamicFontFromOSFont`), neither is installed, the player log says "Unable to load font face for [Consolas]" and "Can't Generate Mesh, No Font Asset has been assigned". The panel is blank cream: the command line, the output and the title are invisible. Commands still run. Present since 0eb7fef1.
+- **P3-2 (dev only, N4 family).** Keys typed into the console still reach Netsight: typing `clear queue` with Netsight open toggled the legend (the L). Enter is held now, letters are not.
+- **P3-3.** UPLINK READY was not seen: with the autopilot on (F9), the extract fired the moment the zone reached 100%. Not a bug, but the 6 s run-out (N11) was not re-checked.
+- F5 still there: pod arrows and the "Overheated" tip sit over the GET TO THE UPLINK beat card; a pod arrow read 5103 M at a pod 14 m away.
+- The receipt has a tall empty space between the last line and BANKED when there are only three lines (pass3-07).
