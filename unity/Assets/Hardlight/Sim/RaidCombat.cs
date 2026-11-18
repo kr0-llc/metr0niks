@@ -236,7 +236,7 @@ namespace Hardlight.Sim
             if (perfectHeavy && !e.Fixed)   // GDD-D133: a Perfect never staggers the Warden (only a leg break does) or its parts
             {
                 e.Stag = HlTune.StaggerTime + (tandem ? Rules.TandemStagger : 0f);
-                if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.State == EState.Grab || e.State == EState.Throw || e.State == EState.Smash || e.BlockTelling) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; }
+                if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.State == EState.Grab || e.State == EState.Throw || e.State == EState.Smash || e.BlockTelling || LeapCrouch(e)) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; }   // LeapCrouch: kr0 2026-11-18, the leap's crouch (once up it is committed)
                 Emit(HlEv.Stagger, e.Id, by, e.X, e.CentreY, e.Z);
             }
             return d;

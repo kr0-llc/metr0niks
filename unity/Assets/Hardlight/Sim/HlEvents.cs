@@ -92,7 +92,7 @@ namespace Hardlight.Sim
         BulwarkTell,     // A enemy; X..Z
         BulwarkBash,     // A enemy, B 1 hit a mech; X..Z
         BossPhase,       // A boss, B the phase (1 to 3); V health share
-        BossTell,        // A boss, B 1 charge / 2 slam (X2..Z2 the pillar it grabs) / 3 swarm call; X..Z; V seconds
+        BossTell,        // A boss, B 1 charge / 2 slam (X2..Z2 the pillar it grabs) / 3 swarm call / 4 quake ring (X2 its reach, Y2 its speed m/s, Z2 its damage) / 5 leap crouch (X2..Z2 the fixed landing point); X..Z; V seconds
         BossSlam,        // A boss, B pillars it tore out; X..Z the target pillar
         BossWeak,        // A boss; V seconds its weak points stay open
         BossCall,        // A boss, B ticks it called; X..Z
@@ -150,7 +150,7 @@ namespace Hardlight.Sim
         BossIncoming,    // GDD-D116, at the activation: A activator (-1 none), B the landing tick; X..Z the fixed landing spot (Raid.BossLandX/Y/Z); V seconds to the landing (HlTune.BossLandDelay)
         SmashTell,       // GDD-D119: A boss, B the target mech (-1 none); X..Z the impact point (the ring; it tracks until the last SmashLock s, then the boss's state says locked); V tell seconds. Fires at the start and once at the lock with B = -2
         Smash,           // GDD-D119: A boss, B mechs hit by the blow; X..Z the impact point; V the blow radius (SmashR)
-        Shockwave,       // GDD-D119: A boss; X..Z its centre (the impact); V the outer radius (QuakeR); X2 the ring's speed m/s; Y2 its damage (grounded mechs only)
+        Shockwave,       // GDD-D119: A boss, B 0 a smash's or a leap's wave / 1 the quake ring (kr0 2026-11-18; a dash clears it too); X..Z its centre (the impact); V the outer radius; X2 the ring's speed m/s; Y2 its damage (grounded mechs only)
         TrickleRecalled, // GDD-D120, at the activation: A enemy, B kind; X..Z where it lifts off (an approach-trickle leftover leaves: no scrap, no Bandwidth)
         // ---- the Juggernaut on the overpass, wave 3 (GDD-D134, with GDD-D133's switch on); appended at the end, never renumber
         DeckSmashTell,   // A boss, B the span chunk; X..Z the span's centre; V the tell seconds (HlRoster.DeckSmashTell). Fires again when a stagger or a Blackout knocked the tell down and it rears up anew
@@ -169,6 +169,10 @@ namespace Hardlight.Sim
         WardenCollapse,  // A warden; X..Z its centre; X2, Y2 the hull's half width and depth; Z2 the heading. B 0: the fourth leg broke, the footprint shades red, V the drop seconds (1.2). B 1: the hull is down, V mechs hit
         RiderFall,       // A the rider (a Sniper), B 0 it drops alive (its platform broke, or the Warden died: SniperFell when it lands) / 1 shot dead on its seat; X..Z the seat; V the platform slot (0 the Warden's left)
         WardenPlatformBreak, // A warden, B the platform slot; X..Z the platform; X2 the breaker (-1 none). A RiderFall follows when a rider sat on it
+        // ---- the Juggernaut's dread kit (kr0 2026-11-18: "much more terrifying"); appended at the end, never renumber
+        BossLeap,        // A boss: it leaves the ground; X..Z the take-off; X2..Z2 the landing point (the BossTell B 5 ring); V seconds in the air (HlRoster.LeapAir)
+        BossLeapLand,    // A boss, B mechs hit; X..Z the landing; V the blow radius (HlRoster.LeapR). A Shockwave (B 0) and a BossWeak (B 4) follow the same tick
+        Wreck,           // A boss, B the fire's index; X..Z its centre on the rubble; V its radius; X2 seconds it burns; Y2 seconds before it hurts (the tell)
     }
 
     public struct HlEvent
