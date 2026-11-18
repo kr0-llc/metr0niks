@@ -166,6 +166,7 @@ namespace Hardlight.Sim
             if (lured)
             {
                 b.Wind = 0;
+                if (b.Burst != 0) { b.Burst = 0; b.Cd = Math.Max(b.Cd, Move.DroneFireEvery); }   // GDD-D138: a Decoy breaks a burst too
                 float lx = dec.X - b.X, lz = dec.Z - b.Z, ll = (float)Math.Sqrt(lx * lx + lz * lz);
                 if (ll > HlTune.DecoyStop) { gx = dec.X; gz = dec.Z; want = Move.DroneSpeed; }
                 b.Head = AngTo(b.Head, DetMath.Atan2(lx, lz), 4f, dt);
@@ -175,6 +176,7 @@ namespace Hardlight.Sim
             {
                 float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
                 bool sees = dist < Move.DroneSight && Los(b.X, b.Y, b.Z, p.X, p.Y + 6, p.Z);
+                if (!sees && b.Burst != 0) { b.Burst = 0; b.Cd = Math.Max(b.Cd, Move.DroneFireEvery); }   // GDD-D138: sight lost mid-burst, the burst is off and the full cooldown runs (no fast single)
                 // one of the last of a wave closes in to MarkedRange instead of holding at range (pacing)
                 float range = b.Marked ? HlTune.MarkedRange : Move.DroneRange;
                 if (b.Wind > 0) { want = 0; }                                   // winding up: holds still

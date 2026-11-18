@@ -96,6 +96,16 @@ namespace Hardlight.Tests
             Assert.That(d.Cd, Is.GreaterThan(HlTune.DroneFireEvery * 0.85f - 2 * Dt), "the full cooldown after one orb");
         }
 
+        [Test]
+        public void ADrone_ThatLosesSightMidBurst_DropsTheBurst_AndRunsTheFullCooldown()
+        {
+            var r = Level(HlTune.DroneBurstFrom); var m = r.Mechs[0];
+            var d = Watcher(r); d.X = m.X + HlTune.DroneSight + 40f; d.Burst = 1; d.Cd = HlTune.DroneBurstGap;   // out of sight range
+            r.Step(new[] { Idle(m) });
+            Assert.AreEqual(0, d.Burst, "the burst is off");
+            Assert.That(d.Cd, Is.GreaterThan(HlTune.DroneFireEvery - 2 * Dt), "and its next orb waits the full cooldown");
+        }
+
         // ---- sniper cadence
 
         static float CdAfterShot(int level)
@@ -180,6 +190,20 @@ namespace Hardlight.Tests
             var P = RulesProfile.Default;
             WaveTable.Counts(P, 1, 1, null, out int d, out int w, out int e); Assert.AreEqual((3, 1, 0), (d, w, e));
             WaveTable.Counts(P, 2, 1, null, out d, out w, out e); Assert.AreEqual((4, 1, 0), (d, w, e));
+        }
+
+        [Test]
+        public void TheWave1Walker_IsALevel1And2OpenerOnly()
+        {
+            var P = RulesProfile.Default;
+            Assert.AreEqual(2, P.Wave1WalkerMaxLevel);
+            WaveTable.Counts(P, 1, 2, null, out _, out int w2, out _); Assert.That(w2, Is.GreaterThan(0), "level 2 still meets it");
+            for (int level = 3; level <= P.MaxLevel; level++)
+            {
+                WaveTable.Counts(P, 1, level, null, out int d, out int w, out int e);
+                Assert.AreEqual(0, w, $"level {level}: wave 1 is drones only, as before D138"); Assert.AreEqual(0, e);
+                WaveTable.Counts(P, 2, level, null, out _, out int w2b, out _); Assert.That(w2b, Is.GreaterThan(0), "wave 2 keeps its walker");
+            }
         }
 
         [Test]

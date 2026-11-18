@@ -45,6 +45,7 @@ namespace Metr0niks.Core
         public int[][] Waves = { new[] { 3, 1, 0 }, new[] { 4, 1, 0 }, new[] { 3, 0, 1 }, new[] { 4, 1, 0 }, new[] { 4, 1, 1 } };   // GDD-D71: one drone fewer a wave from 2 on, so the roster below fits level 1; GDD-D138: waves 1 and 2 were {3,0,0} and {3,1,0}
         public float WaveStagger = 0.8f, WaveBreather = 3f, ChooseTime = 6f;
         public int DroneCap = 6;
+        public int Wave1WalkerMaxLevel = 2;        // GDD-D138: wave 1's walkers (Waves[0][1]) drop in only up to this level; from the next level wave 1 is drones only, as before D138 (game-feel 2026-11-18: level 5 opened too spiky)
         // ---- the roster beyond drones, walkers and Elites (GDD-D66 one roster, GDD-D71 build order). Per wave at level 1:
         // { rooftop snipers, tick drones (one pack), Bulwarks }. Snipers and Bulwarks follow the walker count, ticks the drone
         // count (capped by TickCap). A boss takes an Elite's slot: from a Bosses row's first level on, that wave holds a boss in place

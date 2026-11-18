@@ -10,6 +10,7 @@ namespace Metr0niks.Core
         {
             var w = rules.Waves[wave - 1];
             walkers = (int)Math.Round(w[1] * LevelScale.WalkerCount(rules, level));
+            if (wave == 1 && level > rules.Wave1WalkerMaxLevel) walkers = 0;   // GDD-D138: the wave-1 walker is a level 1 and 2 opener only
             drones = (int)Math.Round(w[0] * LevelScale.DroneCount(rules, level)) + (plan != null && plan.Condition == Condition.ScrapStorm ? 1 : 0);
             drones = Math.Min(rules.DroneCap, drones);
             elites = w[2] + (plan != null && plan.Twist == Twist.Wave4Elite && wave == 4 ? 1 : 0);
