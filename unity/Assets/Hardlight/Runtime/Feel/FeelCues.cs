@@ -44,6 +44,8 @@ namespace Hardlight.Runtime.Feel
         // the Juggernaut event, round 2 (GDD-D116, D119, D128): the 8 s rising drone of the incoming boss, the smash's warning tone, the blow, the shockwave rolling out,
         // the ricochet spray's zing; synthesised, lazy, appended so the earlier indices never move
         IncomingDrone, SmashWarn, SmashBlow, WaveRoll, SprayZing,
+        // Dao pays for propaganda (GDD-D135): the paper rip of a torn State board; synthesised, lazy, appended so the earlier indices never move
+        PropRip,
     }
 
     public enum Burst : byte { None, Chips, Sparks, Kill, Shards, Dust, DustRing, Muzzle, RedFlare, Steam, Jet, RedCharge }
@@ -161,6 +163,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.Tandem: return TandemCues.For(e);
                 case HlEv.BossGrab: case HlEv.BossThrowTell: case HlEv.BossThrow: case HlEv.LobImpact: case HlEv.BossGripBreak: return ThrowCues.For(e);
                 case HlEv.BossIncoming: case HlEv.SmashTell: case HlEv.Smash: case HlEv.Shockwave: case HlEv.Ricochet: return EventCues.For(e);
+                case HlEv.PropagandaDown: return PropagandaFeel.For(e);     // the rip; the burst, the chip and the coin are PropagandaFx
                 case HlEv.ChargeDone: return new Cue { Sound = Sfx.ChargeChord, Volume = 0.95f, Pitch = 1f, Burst = Burst.Sparks, Count = 30, Trauma = 0.2f, Punch = -5f, Flash = 0.4f };
                 default: return ItemCues.For(e);     // EnemySpawn, Stagger: the drop-in and the tilt read on their own; Pack A's events are in ItemCues
             }

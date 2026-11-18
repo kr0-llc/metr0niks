@@ -244,6 +244,8 @@ namespace Hardlight.Runtime.Feel
                 case Sfx.SmashBlow: d = Mix(Thump(1.1f, 40f, 1f, 1f, 1200f), NoiseBurst(0.7f, 0.7f, 2400f, 4f), Grains(0.8f, 0.5f), Metal(0.3f, 190f, 0.4f)); break;
                 case Sfx.WaveRoll: d = Mix(NoiseBurst(Hardlight.Sim.HlRoster.QuakeR / Hardlight.Sim.HlRoster.QuakeSpeed + 0.2f, 0.7f, 600f, 2f, true), Sweep(0.6f, 120f, 45f, 0.5f, true)); break;
                 case Sfx.SprayZing: d = Mix(Sweep(0.12f, 2600f, 1500f, 0.35f, true), Late(Sweep(0.12f, 2300f, 1300f, 0.3f, true), 0.05f), Late(Sweep(0.12f, 2000f, 1100f, 0.25f, true), 0.1f), NoiseBurst(0.05f, 0.35f, 7000f, 20f)); break;
+                // Dao pays for propaganda: a paper rip, a dry tearing hiss over a short falling scrape, then a soft flap
+                case Sfx.PropRip: d = Mix(NoiseBurst(0.22f, 0.8f, 5200f, 7f), Sweep(0.16f, 1900f, 650f, 0.25f, true), Late(Thump(0.08f, 150f, 0.35f, 0.3f, 900f), 0.12f)); break;
                 default: d = new float[64]; break;
             }
             Normalise(d, 0.92f);

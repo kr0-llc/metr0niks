@@ -18,6 +18,28 @@ namespace Hardlight.Runtime.Dressing
         /// never changes with the boards.
         public readonly List<Item> SpillItems = new List<Item>();
 
+        // Dao pays for propaganda (GDD-D135): the Place indices of the boards torn down this raid. A torn board is left out of its region's mesh (the region is
+        // rebuilt) or, for a pole or roof board, its object is hidden. Kept across a look rebuild of the same district; cleared for a new one.
+        readonly HashSet<int> tornBoards = new HashSet<int>();
+        District tornFor;
+        public int TornCount => tornBoards.Count;
+        public bool IsTorn(int place) => tornBoards.Contains(place);
+
+        /// Tears the board at its index in Boards (= Billboards.Place order) out of the view. False when it was already down or out of range.
+        public bool TearBoard(int place)
+        {
+            if (place < 0 || place >= Boards.Count || !tornBoards.Add(place)) return false;
+            var b = Boards[place];
+            if (b.Lit) SpillItems.RemoveAll(it => it.Ad && it.Chunk == b.Chunk && it.Pos == b.Pos);   // a torn screen throws no light
+            if (b.Standalone)
+            {
+                for (int i = 0; i < stands.Count; i++) if (stands[i].Index == place && stands[i].Go != null) stands[i].Go.SetActive(false);
+                return true;
+            }
+            dirtyRegions.Add(RegionOf(b.Pos));   // LateUpdate rebuilds the region without it
+            return true;
+        }
+
         Material stateMat, commerceMat, stateLitMat, commerceLitMat;
         BoardRefs boardRefs; float boardGlow;
         readonly MeshB bState = new MeshB(), bCommerce = new MeshB(), bStateLit = new MeshB(), bCommerceLit = new MeshB();
@@ -29,6 +51,7 @@ namespace Hardlight.Runtime.Dressing
         void PlaceBoards(District d, int seed)
         {
             Boards.Clear(); SpillItems.Clear(); SpillItems.AddRange(Items);
+            if (!ReferenceEquals(tornFor, d)) { tornBoards.Clear(); tornFor = d; }
             if (!LookProfile.Boards) return;
             Boards.AddRange(Billboards.Place(d, seed, Items));
             foreach (var b in Boards)
@@ -87,9 +110,10 @@ namespace Hardlight.Runtime.Dressing
         void DrawBoards(int key, int chunk)
         {
             bState.Clear(); bCommerce.Clear(); bStateLit.Clear(); bCommerceLit.Clear();
-            foreach (var b in Boards)
+            for (int i = 0; i < Boards.Count; i++)
             {
-                if (b.Standalone) continue;
+                var b = Boards[i];
+                if (b.Standalone || tornBoards.Contains(i)) continue;
                 bool draw = chunk == 0 ? RegionOf(b.Pos) == key && !gone.Contains(b.Chunk) : b.Chunk == chunk && !gone.Contains(b.Chunk);
                 if (draw) DrawBoard(b, lit, FaceMesh(b), neon);
             }
@@ -195,7 +219,7 @@ namespace Hardlight.Runtime.Dressing
 
         // ---- pole and rooftop boards: their own objects, hidden while they hold the lens between the camera and the mech
 
-        struct Stand { public GameObject Go; public MeshRenderer A, B; public Bounds Box; public bool Hidden; }
+        struct Stand { public GameObject Go; public MeshRenderer A, B; public Bounds Box; public bool Hidden; public int Index; }
         readonly List<Stand> stands = new List<Stand>();
         Camera lensCam;
         public int StandaloneCount => stands.Count;
@@ -207,16 +231,17 @@ namespace Hardlight.Runtime.Dressing
             stands.Clear(); lensCam = null;   // a rebuild (scene reload, look switch) looks the camera up again
             var root = new GameObject("boards standalone").transform; root.SetParent(transform, false); regions[-5] = root.gameObject;
             var fr = new MeshB(); var fc = new MeshB(); var tg = new MeshB();
-            foreach (var b in Boards)
+            for (int bi = 0; bi < Boards.Count; bi++)
             {
-                if (!b.Standalone) continue;
+                var b = Boards[bi];
+                if (!b.Standalone || tornBoards.Contains(bi)) continue;
                 fr.Clear(); fc.Clear(); tg.Clear();
                 DrawBoard(b, fr, fc, tg);
                 var go = new GameObject(b.Kind == BoardKind.Pole ? "board pole" : "board roof"); go.transform.SetParent(root, false);
                 var a = Emit(go, "frame", fr, litMat, true); var f = Emit(go, "face", fc, BoardMaterial(b.Fac, false), false);
                 props.Add((go, b.Chunk, 0));
                 var box = new Bounds(); box.SetMinMax(b.Lo, b.Hi);
-                stands.Add(new Stand { Go = go, A = a != null ? a.GetComponent<MeshRenderer>() : null, B = f != null ? f.GetComponent<MeshRenderer>() : null, Box = box });
+                stands.Add(new Stand { Go = go, A = a != null ? a.GetComponent<MeshRenderer>() : null, B = f != null ? f.GetComponent<MeshRenderer>() : null, Box = box, Index = bi });
             }
         }
 
