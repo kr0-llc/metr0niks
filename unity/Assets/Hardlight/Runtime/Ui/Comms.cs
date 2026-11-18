@@ -10,7 +10,8 @@ namespace Hardlight.Runtime.Ui
     public enum CommsBeat : byte { None, GetToUplink, InReach, Activated, Grown, ChargeDone }
 
     // Every comms string in one place (content-ready: a later pass can move them to content/text with lore ids). Barks: at most 8 words each
-    // (lore/style.md), the node named as the player sees it ("uplink", place.extraction-point), its 1 glitched like the brand's 0.
+    // (lore/style.md), the objective named as the player sees it (Uplink, LORE-D8; "Upl1nk" is the allowed leet styling), its 1 always printed
+    // in the crew pink like the brand's 0 (Styled).
     public static class CommsLines
     {
         public const string Tag = "COMMS";
@@ -122,8 +123,12 @@ namespace Hardlight.Runtime.Ui
     // per line; per frame it only picks one. Reduced effects: no wipe, no typing (TipCardState).
     public sealed class CommsCard
     {
-        public const float Width = 640f, Height = 84f;
-        public static readonly Vector2 At = new Vector2(40f, -362f);      // top left, under the pilot panel (to -246) and the active-effects chips (EffectChips, to -358), over the condition chip (from -448), over the partner card (from -460)
+        public const float Width = 640f, Height = 76f;
+        /// The lowest the card goes (UI S4): top left under the cast list (to -376), the condition tag (to -414) and both active-effects chips
+        /// (EffectChips, to -526); the keep-outs (PodWatch) use it. The card rides up under what is shown (TopFor).
+        public static readonly Vector2 At = new Vector2(40f, -530f);
+        /// The card's top for the effect chips that are up (UI S4: with one effect the top-left stack ends above y 560).
+        public static float TopFor(int effects) => effects <= 0 ? -420f : effects == 1 ? -476f : At.y;
         readonly RectTransform root; readonly Text text; readonly Image cursor;
         readonly TipCardState state = new TipCardState();
         public readonly CommsQueue Queue = new CommsQueue();

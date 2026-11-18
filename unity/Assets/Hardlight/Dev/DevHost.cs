@@ -23,6 +23,10 @@ namespace Hardlight.Dev
         Texture2D paperTex, fieldTex;
         static readonly Color Paper = new Color32(0xfb, 0xf6, 0xea, 255), Dark = new Color32(0x2c, 0x2a, 0x3e, 255), Pink = new Color32(0xff, 0x4f, 0x9a, 255);
 
+        // N4: the menus' submit guard (HlGame.LateUpdate) holds while the console is open, so its Enter never presses a screen's button
+        void OnEnable() { HlGame.DevConsoleOpen = () => open; }
+        void OnDisable() { if (HlGame.DevConsoleOpen != null && HlGame.DevConsoleOpen.Target == (object)this) HlGame.DevConsoleOpen = null; }
+
         void Update()
         {
             var k = Keyboard.current;
@@ -94,11 +98,21 @@ namespace Hardlight.Dev
             if (label != null) return;
             paperTex = new Texture2D(1, 1) { hideFlags = HideFlags.HideAndDontSave }; paperTex.SetPixel(0, 0, Paper); paperTex.Apply();
             fieldTex = new Texture2D(1, 1) { hideFlags = HideFlags.HideAndDontSave }; fieldTex.SetPixel(0, 0, new Color(1f, 1f, 1f)); fieldTex.Apply();
-            var font = Font.CreateDynamicFontFromOSFont(new[] { "Consolas", "Courier New" }, 14);
+            var font = ConsoleFont();
             label = new GUIStyle(GUI.skin.label) { font = font, fontSize = 14, richText = true, wordWrap = true, normal = { textColor = Dark } };
             title = new GUIStyle(label) { fontSize = 15, fontStyle = FontStyle.Bold };
             field = new GUIStyle(GUI.skin.textField) { font = font, fontSize = 15, normal = { background = fieldTex, textColor = Dark }, focused = { background = fieldTex, textColor = Dark }, hover = { background = fieldTex, textColor = Dark } };
             box = new GUIStyle(GUI.skin.box) { normal = { background = paperTex } };
+        }
+
+        /// Verifier pass 3 (P3-1): Linux has neither Consolas nor Courier New, so the console drew no text. The first monospace font the OS has,
+        /// else Unity's built-in LegacyRuntime font.
+        public static readonly string[] Monos = { "Consolas", "Courier New", "DejaVu Sans Mono", "Liberation Mono", "Ubuntu Mono", "Noto Sans Mono", "Menlo" };
+        public static Font ConsoleFont()
+        {
+            var have = new HashSet<string>(Font.GetOSInstalledFontNames());
+            foreach (var n in Monos) if (have.Contains(n)) return Font.CreateDynamicFontFromOSFont(n, 14);
+            return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         }
 
         void OnGUI()
@@ -122,7 +136,7 @@ namespace Hardlight.Dev
             GUI.DrawTexture(new Rect(0, h - ph, w, 3), Texture2D.whiteTexture, ScaleMode.StretchToFill, false, 0, Pink, 0, 0);
             GUI.DrawTexture(new Rect(0, h - 2, w, 2), Texture2D.whiteTexture, ScaleMode.StretchToFill, false, 0, Dark, 0, 0);
             GUILayout.BeginArea(new Rect(14, h - ph + 8, w - 28, ph - 14));
-            GUILayout.Label("METR<color=#ff4f9a>0</color>NIKS dev console", title);
+            GUILayout.Label(Brand.WordmarkCaps + " dev console", title);   // IMGUI: the pink 0 without the drawn slash (dev tool only)
             scroll = GUILayout.BeginScrollView(scroll, GUILayout.ExpandHeight(true));
             foreach (var l in lines) GUILayout.Label(l, label);
             GUILayout.EndScrollView();

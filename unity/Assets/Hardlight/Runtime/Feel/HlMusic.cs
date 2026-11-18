@@ -38,7 +38,7 @@ namespace Hardlight.Runtime.Feel
             {
                 case Phase.Title: case Phase.Lobby: return MusicCue.Menu;
                 case Phase.Garage: return MusicCue.Garage;
-                case Phase.Briefing: return MusicCue.Briefing;
+                case Phase.Splash: return MusicCue.Briefing;
                 case Phase.Report: return ForEnd(died, climbComplete);
                 default: return ended ? ForEnd(died, climbComplete) : ForRaid(level, wave);
             }

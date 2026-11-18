@@ -11,12 +11,12 @@ namespace Hardlight.Tests
     {
         static MusicCue Raid(int level, int wave) => MusicPlan.For(Phase.Raid, level, wave, false, false, false);
 
-        [Test] public void MenusGetMenuMusic_GarageAndBriefingTheirOwn()
+        [Test] public void MenusGetMenuMusic_GarageAndSplashTheirOwn()
         {
             Assert.AreEqual(MusicCue.Menu, MusicPlan.For(Phase.Title, 1, 0, false, false, false));
             Assert.AreEqual(MusicCue.Menu, MusicPlan.For(Phase.Lobby, 1, 0, false, false, false));
             Assert.AreEqual(MusicCue.Garage, MusicPlan.For(Phase.Garage, 3, 0, false, false, false));
-            Assert.AreEqual(MusicCue.Briefing, MusicPlan.For(Phase.Briefing, 3, 0, false, false, false));
+            Assert.AreEqual(MusicCue.Briefing, MusicPlan.For(Phase.Splash, 3, 0, false, false, false));
         }
 
         [Test] public void RaidTrackFollowsTheLevel()
@@ -65,8 +65,8 @@ namespace Hardlight.Tests
 
         [Test] public void EveryDistrictHasAName_AndLevelsClamp()
         {
-            Assert.AreEqual("Underpass", BriefingScreen.DistrictName(1)); Assert.AreEqual("Terminus Yard", BriefingScreen.DistrictName(5));
-            Assert.AreEqual("Terminus Yard", BriefingScreen.DistrictName(9)); Assert.AreEqual("Underpass", BriefingScreen.DistrictName(0));
+            Assert.AreEqual("Underpass", DropSplash.DistrictName(1)); Assert.AreEqual("Terminus Yard", DropSplash.DistrictName(5));
+            Assert.AreEqual("Terminus Yard", DropSplash.DistrictName(9)); Assert.AreEqual("Underpass", DropSplash.DistrictName(0));
         }
     }
 }

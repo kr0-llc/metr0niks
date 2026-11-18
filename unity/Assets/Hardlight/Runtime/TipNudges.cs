@@ -44,7 +44,7 @@ namespace Hardlight.Runtime
         public static bool IsNudge(TipId id) => id <= TipId.NetsightCast;
         const int Count = 12;
 
-        readonly int me; readonly bool canDash, hasHeavy; readonly string moveText, fireText, heavyText, jetDashText, jetText, dashText;
+        readonly int me; readonly bool canDash, hasHeavy; readonly string moveText, fireText, heavyText, jetDashText, jetText, dashText, castText;
         readonly HashSet<string> seen; readonly System.Action<string> markSeen;
         readonly bool[] used = new bool[Count], triggered = new bool[Count];
         readonly Queue<TipId> moments = new Queue<TipId>(8);
@@ -71,6 +71,7 @@ namespace Hardlight.Runtime
             var heavy = loadout == null ? null : Parts.Get(loadout.Fitted[(int)Slot.ArmL]);
             canDash = ControlsLine.Dashes(legs); hasHeavy = loadout == null || heavy != null;
             moveText = "WASD: walk  ·  mouse: aim";
+            castText = Ui.PlayerWords.CastNudge(Ui.PlayerWords.CastSlots(loadout));   // the keys of the open slots (UI build S3), never a fixed "1 to 3"
             jetDashText = "SPACE: jets  ·  SHIFT: dash"; jetText = "SPACE: jump jets"; dashText = "SHIFT: dash";
             fireText = "LMB: fire" + (gun != null ? " (" + gun.Name + ")" : "");
             heavyText = heavy == null ? "" : heavy.Heavy == HeavyKind.Plasma ? "RMB: hold to cut (" + heavy.Name + ")" : "RMB: hold, let go on the ring (" + heavy.Name + ")";
@@ -86,7 +87,7 @@ namespace Hardlight.Runtime
                 case TipId.Heavy: return heavyText;
                 case TipId.Trace: return "R: Trace shows every enemy near you";
                 case TipId.Netsight: return "Bandwidth ready. TAB opens Netsight";
-                case TipId.NetsightCast: return "1 to 3 cast a power from your hand";
+                case TipId.NetsightCast: return castText;
                 case TipId.Overheat: return "Heat 100: locked 3 s. Ease off the trigger";
                 case TipId.Elite: return "Gold trim: an Elite. It may carry a crate";
                 case TipId.Crate: return "The Elite dropped a crate: walk into it";

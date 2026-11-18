@@ -162,7 +162,7 @@ namespace Hardlight.Runtime.Feel
                 {
                     var sp = cam.WorldToScreenPoint(b.Pos + Vector3.up * 3f);
                     if (PodWatch.EdgeArrow(sp, Screen.width, Screen.height, PodWatch.ArrowMargin * Screen.height / 1080f, out var pos, out float ang))
-                        hud.SetArrow(arrows++, pos, ang, Vector3.Distance(from, b.Pos), Tint(b.Type), Pulse);
+                        hud.SetArrow(arrows++, pos, ang, PodWatch.GroundMetres(from, b.Pos), Tint(b.Type), Pulse);
                 }
             }
             hud.HideArrows(arrows);
@@ -170,7 +170,7 @@ namespace Hardlight.Runtime.Feel
 
             string text = shown ? PodWatch.Line(raid) : "";
             hud.SetLine(text, Pulse, Warning);
-            hud.Tick(dt);
+            hud.Tick(dt, shown);
         }
 
         public int ArrowsShown => arrowsShown;

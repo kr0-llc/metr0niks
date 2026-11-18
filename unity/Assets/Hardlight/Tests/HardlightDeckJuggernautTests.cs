@@ -349,7 +349,7 @@ namespace Hardlight.Tests
             float hp = b.Hp, y0 = b.Y;
             int landed = RunTo(r, HlEv.DeckLand, 5 * Hz, out var ev);
             Assert.Greater(landed, 0); Assert.IsTrue(b.Alive); Assert.AreEqual(hp, b.Hp, "no collapse or fall damage");
-            Assert.Less(b.Y, y0 - 4f, "it came down with the span"); Assert.AreEqual(0, b.DeckStep); Assert.AreEqual(-1, b.Span);
+            Assert.Less(b.Y, y0 - 4f, "it came down with the span"); Assert.AreEqual(Raid.DeckLanded, b.DeckStep, "its 3 s guard"); Assert.AreEqual(-1, b.Span);
         }
 
         [Test]
@@ -358,7 +358,7 @@ namespace Hardlight.Tests
             var r = Deck(); Land(r, out var b); int span = b.Span;
             RunTo(r, HlEv.DeckSmash, 15 * Hz, out _);
             int spanLanded = RunTo(r, HlEv.ChunkLanded, 5 * Hz, out _, span);
-            Assert.AreEqual(0, b.DeckStep, "the same tick: ChunkLanded in District.Step, the boss's landing in its update");
+            Assert.AreEqual(Raid.DeckLanded, b.DeckStep, "the same tick: ChunkLanded in District.Step, the boss's landing in its update");
             Assert.Greater(spanLanded, 0);
         }
 
@@ -368,6 +368,26 @@ namespace Hardlight.Tests
             var r = Deck(); Land(r, out var b);
             RunTo(r, HlEv.DeckLand, 20 * Hz, out var ev);
             Assert.AreEqual(HlRoster.DeckCore, b.Weak, 1e-4f); Assert.IsTrue(b.CoreOpen); Assert.AreEqual(HlRoster.DeckCore, ev.V, 1e-4f);
+        }
+
+        // Verifier decision 2026-11-18: the 3 s opening guard also covers the ridden-down boss, so D134's 2.5 s open core is a free punish window.
+        [Test]
+        public void AfterTheRide_NoSmashChargeOrGrab_For3sAfterItsLanding()
+        {
+            var r = Deck(); Land(r, out var b);
+            Assert.Greater(RunTo(r, HlEv.DeckLand, 20 * Hz, out _), 0, "it rode the span down");
+            var m = r.Mechs[0];
+            float dz = b.Z > r.District.Grid.D / 2f ? -15f : 15f;   // inside the smash's 8 to 22 m and the charge's tell range
+            var acts = new List<HlEv>();
+            for (int i = 0; i < HlRoster.DeckStreetSmashFirst * Hz - 2; i++)
+            {
+                m.X = b.X; m.Z = b.Z + dz; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, b.Y + 1f); m.Vx = m.Vz = m.Vy = 0; m.Grounded = true;
+                Step(r);
+                foreach (var e in r.Events)
+                    if (e.A == b.Id && (e.Type == HlEv.SmashTell || e.Type == HlEv.WalkerCharge || e.Type == HlEv.BossGrab || (e.Type == HlEv.BossTell && e.B == 1))) acts.Add(e.Type);
+                r.Events.Clear();
+            }
+            CollectionAssert.IsEmpty(acts, "the core-open punish window stays free");
         }
 
         // A mech on the street under the boss's span (stepped in after the landing, so the span was still picked): the hits it takes at the landing.
@@ -509,9 +529,9 @@ namespace Hardlight.Tests
         }
 
         // Review round 1, nit 12: the walk test above passes on a fallback seed, so this one counts the seeds that really picked a span.
-        // 10 of 20 is a floor, not a measured value: the verifier records the real count on Unity and raises it.
+        // Measured by the verifier on Unity 2026-11-18: 20 of 20 seeds pick a span, so the floor is 20 (was 10).
         [Test]
-        public void TheSpanPick_FindsASpan_OnAtLeastHalfOfSeeds1To20()
+        public void TheSpanPick_FindsASpan_OnEverySeed1To20()
         {
             int picked = 0; var none = new List<int>();
             for (int seed = 1; seed <= 20; seed++)
@@ -519,7 +539,7 @@ namespace Hardlight.Tests
                 var b = Boss(Deck(1, null, true, seed));
                 if (b.Span >= 0) picked++; else none.Add(seed);
             }
-            Assert.GreaterOrEqual(picked, 10, "seeds with no span: " + string.Join(",", none));
+            Assert.GreaterOrEqual(picked, 20, "seeds with no span: " + string.Join(",", none));
         }
 
         // ---- no deck: the street and an opening ground smash
@@ -531,7 +551,7 @@ namespace Hardlight.Tests
         public void NoDeck_ItLandsOnTheStreet()
         {
             var r = NoDeck(); Land(r, out var b);
-            Assert.IsTrue(b.Deck3); Assert.AreEqual(-1, b.Span); Assert.AreEqual(0, b.DeckStep);
+            Assert.IsTrue(b.Deck3); Assert.AreEqual(-1, b.Span); Assert.AreEqual(Raid.DeckOpen, b.DeckStep, "its opening smash still to come");
             Assert.Less(b.Y, RaidGen.DeckY, "on the street");
         }
 
@@ -552,6 +572,27 @@ namespace Hardlight.Tests
             });
             Assert.AreEqual(land + HlRoster.DeckStreetSmashFirst * Hz, t, 2);
             Assert.IsFalse(charged, "the smash opens");
+            Assert.AreEqual(0, b.DeckStep, "the opening is spent: from here the D119 pillar rule applies");
+        }
+
+        // Verifier run 2026-11-18: under the deck a capped pillar is always in reach, so D119's "no pillar in reach" never let the opening smash
+        // start. The fallback's opening smash ignores the pillar; it only waits for a mech in the smash's 8 to 22 m, for DeckStreetOpenWindow.
+        [Test]
+        public void NoDeck_TheOpeningLapses_WhenNoMechComesIntoItsRange()
+        {
+            var r = NoDeck(); int land = Land(r, out var b);
+            var m = r.Mechs[0];
+            float dz = b.Z > r.District.Grid.D / 2f ? -30f : 30f;   // beyond SmashHi 22 m
+            bool smash = false;
+            for (int i = 0; i < (int)((HlRoster.DeckStreetSmashFirst + HlRoster.DeckStreetOpenWindow) * Hz) + 2 * Hz; i++)
+            {
+                m.X = b.X; m.Z = b.Z + dz; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, b.Y + 1f); m.Vx = m.Vz = m.Vy = 0; m.Grounded = true;
+                Step(r);
+                foreach (var e in r.Events) if (e.Type == HlEv.SmashTell) smash = true;
+                r.Events.Clear();
+            }
+            Assert.IsFalse(smash, "no mech in range: no smash");
+            Assert.AreEqual(0, b.DeckStep, "the opening lapsed: it fights as the Juggernaut does");
         }
 
         // ---- the wave-3 ease

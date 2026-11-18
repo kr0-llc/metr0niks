@@ -19,7 +19,7 @@ namespace Hardlight.Sim
             if (b.Kind == EnemyKind.Boss) bossClock(b, realDt);   // GDD-D105: the core window and the block's hold run in real time, staggered or shut off
             if (b.Off > 0 && (b.Off -= realDt) <= 0) reboot(b);   // the circle is over: wake with the grace and the charge reset
             if (b.DeckStep == DeckRide) { deckRide(b); return; }   // GDD-D134 (RaidDeckBoss): it rides its span down, shut off or staggered alike
-            if (b.DeckStep == DeckHold || b.DeckStep == DeckTell) b.DeckT += realDt;   // GDD-D134: the 3 s and 10 s count real time since it landed, through a stagger or Blackout
+            if (b.DeckStep == DeckHold || b.DeckStep == DeckTell || b.DeckStep == DeckOpen) b.DeckT += realDt;   // GDD-D134: the 3 s and 10 s count real time since it landed, through a stagger or Blackout
             if (b.Climbing && (b.KnockT > 0 || b.Off > 0 || b.Stag > 0)) letGo(b);   // GDD-D104: knocked, shut off or stunned on a wall, it falls
             if (b.KnockT > 0) { stepKnock(b, dt); return; }
             if (b.Off > 0) { stepOff(b, dt); return; }          // shut off: no AI, no orbs, no charge, no pod; only gravity and a stagger timer

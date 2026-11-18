@@ -59,10 +59,10 @@ namespace Metr0niks.Core
         public static string Decode(string text, RulesProfile rules, out CampaignSave save)
         {
             save = null;
-            if (string.IsNullOrWhiteSpace(text)) return "Paste a resume code first.";
+            if (string.IsNullOrWhiteSpace(text)) return "Paste a save code first.";
             var t = new StringBuilder(); foreach (char c in text) if (!char.IsWhiteSpace(c)) t.Append(c);
             var code = t.ToString();
-            if (!code.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)) return "That is not a resume code (it starts with HL1-).";
+            if (!code.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)) return "That is not a save code (it starts with HL1-).";
             byte[] all;
             try
             {

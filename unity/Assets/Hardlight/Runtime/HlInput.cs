@@ -81,8 +81,8 @@ namespace Hardlight.Runtime
                 }
                 if (k != null && k.equalsKey.wasPressedThisFrame) Chase.NetZoom = Mathf.Clamp(Chase.NetZoom * 1.2f, ChaseCamera.NetZoomMin, ChaseCamera.NetZoomMax);
                 if (k != null && k.minusKey.wasPressedThisFrame) Chase.NetZoom = Mathf.Clamp(Chase.NetZoom / 1.2f, ChaseCamera.NetZoomMin, ChaseCamera.NetZoomMax);
-            }   // Tab toggles the overlay: press to open, press to close
-            if (k != null && k.escapeKey.wasPressedThisFrame) NetsightOpen = false;
+            }   // Tab toggles the overlay: press to open, press to close. Tab is the only close (kr0 2026-11-03, UI build S3): Esc pauses
+                // through HlGame as in the street, and the map is still open on resume (Poll does not run while paused).
             if (m != null)
             {
                 // a click in the raid view takes the mouse (never over a UI element)

@@ -134,7 +134,7 @@ namespace Hardlight.Tests
         [Test] public void NetsightCast_ComesInsideTheMap_WithACastablePowerAndNoCast()
         {
             var s = New(); Run(s, V(cast: true, map: true), TipNudges.NetsightCastAfter + 0.2f);
-            Assert.AreEqual(TipId.NetsightCast, s.CurrentId); Assert.IsTrue(s.ShowsInMap); StringAssert.Contains("1 to 3", s.Current);
+            Assert.AreEqual(TipId.NetsightCast, s.CurrentId); Assert.IsTrue(s.ShowsInMap); StringAssert.Contains("1 and 2", s.Current, "two open slots (UI build S3: the keys follow the slots)");
         }
 
         [Test] public void NetsightCast_NeverComes_AfterACast()
