@@ -85,8 +85,8 @@ namespace Hardlight.Tests
 
         // GDD-D134 with GDD-D133's switch: a scripted pair (idle frames, no autopilot) on HardlightDeckJuggernautTests.Quick (waves 1 and 2 empty,
         // wave 3 the boss alone) through the deck Juggernaut's landing, the road smash, the ride and the street landing: 40 s.
-        // NOT RECORDED YET: written in a cloud thread without Unity. The verifier records the Editor value (-batchmode, Mono) in place of 0.
-        const ulong DeckJuggernaut = 0UL;
+        // Recorded by the verifier on Unity 6000.6.5f1 (Editor, Mono), 2026-11-18.
+        const ulong DeckJuggernaut = 2589049527549698872UL;
 
         [Test]
         public void DeckJuggernautPairKeepsItsStateHash()

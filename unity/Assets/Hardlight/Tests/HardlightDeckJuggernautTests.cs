@@ -509,9 +509,9 @@ namespace Hardlight.Tests
         }
 
         // Review round 1, nit 12: the walk test above passes on a fallback seed, so this one counts the seeds that really picked a span.
-        // 10 of 20 is a floor, not a measured value: the verifier records the real count on Unity and raises it.
+        // Measured by the verifier on Unity 2026-11-18: 20 of 20 seeds pick a span, so the floor is 20 (was 10).
         [Test]
-        public void TheSpanPick_FindsASpan_OnAtLeastHalfOfSeeds1To20()
+        public void TheSpanPick_FindsASpan_OnEverySeed1To20()
         {
             int picked = 0; var none = new List<int>();
             for (int seed = 1; seed <= 20; seed++)
@@ -519,7 +519,7 @@ namespace Hardlight.Tests
                 var b = Boss(Deck(1, null, true, seed));
                 if (b.Span >= 0) picked++; else none.Add(seed);
             }
-            Assert.GreaterOrEqual(picked, 10, "seeds with no span: " + string.Join(",", none));
+            Assert.GreaterOrEqual(picked, 20, "seeds with no span: " + string.Join(",", none));
         }
 
         // ---- no deck: the street and an opening ground smash
