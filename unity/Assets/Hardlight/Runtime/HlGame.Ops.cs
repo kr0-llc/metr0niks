@@ -21,7 +21,7 @@ namespace Hardlight.Runtime
         /// Dev console (`level N`, `restart`, level scenarios, 6a review H2): Drop in plays the old climb raid at Save.Level on the chosen
         /// seed, outside the op flow, as before 6a. Cleared by `op N` and `freshsave`.
         public bool DevClimb;
-        string banner; float bannerUntil; bool bannerInRaid;   // the stand-in toast (in the raid) or the op note (after it); real time
+        string banner; float bannerUntil; bool bannerInRaid;   // the op notes (a room op that did not check out in the raid, the extract note after it); real time
         float opStartArmor;                              // this pilot's carried armour when a co-op op raid started (EX-1)
 
         // ---- the save's folder (TDD-D40, 6a review H1: kr0's real save is written only by a real session that asked for it)
@@ -79,7 +79,7 @@ namespace Hardlight.Runtime
         // The in-raid mark's op stamp (EX-7): a crash loses only this pilot's own step.
         void BeginRaidMark(int seed) { if (RaidOp.IsOp) Campaign.BeginRaid(seed, RaidOp.OpId, RaidOp.Step); else Campaign.BeginRaid(seed, -1, 0); }
 
-        // After run.Restart (solo) or the net start: the carried armour (solo only) and the stand-in toast.
+        // After run.Restart (solo) or the net start: the carried armour (solo only).
         void AfterOpStart(bool solo)
         {
             if (!RaidOp.IsOp) return;
@@ -89,9 +89,6 @@ namespace Hardlight.Runtime
                 var m = run.Raid.Mechs[0];
                 m.Armor = Mathf.Clamp(OpFlow.StartArmor(Campaign), 1f, m.MaxArmor);
             }
-            var op = Ops.Get(RaidOp.OpId);
-            var note = op != null ? OpFlow.StandInNote(RaidOp.Kind, op.District) : null;
-            if (note != null) { ShowBanner(note, true); if (!solo && Link != null) Link.Toasts.Push(note, NetLink.Now, false); Debug.Log("[Hardlight] " + note); }
         }
 
         void ShowBanner(string text, bool inRaid) { banner = text; bannerInRaid = inRaid; bannerUntil = Time.unscaledTime + (inRaid ? 6f : 8f); }
@@ -269,6 +266,7 @@ namespace Hardlight.Runtime
         {
             var p = Campaign.Progress;
             GUILayout.Label("CITY MAP (placeholder)  ·  bank " + Campaign.Save.Bank + " scrap");
+            bool anyNotBuilt = false;
             ResumeCodeGui();
             opScroll = GUILayout.BeginScrollView(opScroll);
             foreach (var op in Ops.All)
@@ -277,11 +275,14 @@ namespace Hardlight.Runtime
                 bool current = p.InOp && p.Op == op.Id;
                 GUILayout.Label($"Op {op.Id}  {OpFlow.OpName(op.Id)}  ·  alert {op.Alert}  ·  {state}{(current ? $"  ·  IN PROGRESS, step {p.Step + 1}" : "")}");
                 GUILayout.Label("   " + RouteLine(op, current ? p.Step : -1));
-                GUI.enabled = p.IsUnlocked(op.Id) && (!p.InOp || current);
-                if (GUILayout.Button(current ? "Resume" : p.IsDone(op.Id) ? "Sweep (60% scrap, no crate)" : "Start")) opMsg = PickOp(op.Id);
+                var notBuilt = current ? null : OpFlow.NotBuiltLine(op.Id);   // an op in progress can always be resumed or left
+                if (notBuilt != null) { GUILayout.Label("   " + notBuilt); anyNotBuilt = true; }
+                GUI.enabled = p.IsUnlocked(op.Id) && (!p.InOp || current) && notBuilt == null;
+                if (GUILayout.Button(current ? "Resume" : p.IsDone(op.Id) ? "Sweep (60% scrap, no crate)" : notBuilt != null ? "Not built yet" : "Start")) opMsg = PickOp(op.Id);
                 GUI.enabled = true;
             }
             GUILayout.EndScrollView();
+            if (anyNotBuilt) GUILayout.Label(OpFlow.NextOpsLine);
             if (p.InOp && GUILayout.Button($"Leave op {p.Op} (restarts at step 1 next time)")) opMsg = LeaveCurrentOp();
             if (GUILayout.Button("Back to the garage")) { opMsg = null; ShowGarage(); }
         }

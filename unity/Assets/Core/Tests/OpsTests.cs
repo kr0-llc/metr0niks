@@ -69,7 +69,31 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(4, d.RepairPerScrap); Assert.AreEqual(0.60f, d.SweepPay); Assert.IsTrue(d.CratePerOp); Assert.AreEqual(5, d.MaxAlert);
             Assert.AreEqual(40, d.ConvoyDelivery); Assert.AreEqual(25, d.ChargePay); Assert.AreEqual(15, d.QuietPay);
             Assert.AreEqual(0.25f, d.MinStartArmorFrac); Assert.AreEqual(1, d.SalvageAlertUp);
-            Assert.AreEqual(0.55f, d.StandInPay, "6a EX-5: stand-in Strike and Convoy pay");
+        }
+
+        // ---- no stand-ins (kr0 2026-11-18, q-foundry-standin-pay): the table of built step kinds
+
+        [Test] public void OnlyUplinkRaidsAndTheSafehouse_AreBuiltToday()
+        {
+            Ops.ResetBuilt();
+            foreach (StepKind k in System.Enum.GetValues(typeof(StepKind))) Assert.AreEqual(k == StepKind.Uplink || k == StepKind.Safehouse, Ops.KindBuilt(k), k.ToString());
+            Assert.IsTrue(Ops.Startable(1)); for (int id = 2; id <= Ops.Count; id++) Assert.IsFalse(Ops.Startable(id), "op " + id);
+            Assert.AreEqual(StepKind.Convoy, Ops.FirstUnbuilt(2)); Assert.IsNull(Ops.FirstUnbuilt(1)); Assert.IsNull(Ops.FirstUnbuilt(99));
+            Assert.AreEqual("Convoy, Strike", Ops.UnbuiltKinds(2)); Assert.IsNull(Ops.UnbuiltKinds(1));
+        }
+
+        [Test] public void StartOp_RefusesAnUnbuiltOp_AndStartsItOnceItsKindsAreBuilt()
+        {
+            Ops.ResetBuilt();
+            try
+            {
+                var c = new Campaign(CampaignSave.NewCampaign(7)); c.Progress.Take(1);
+                var err = c.StartOp(2); StringAssert.Contains("not built yet", err); StringAssert.Contains("Convoy", err);
+                Assert.IsFalse(c.Progress.InOp); Assert.IsNull(c.Save.Validate(RulesProfile.Default));
+                Ops.SetBuilt(StepKind.Convoy, true); Ops.SetBuilt(StepKind.Strike, true);
+                Assert.IsNull(c.StartOp(2)); Assert.IsTrue(c.Progress.InOp);
+            }
+            finally { Ops.ResetBuilt(); }
         }
 
         [Test] public void AnOpsSeed_IsFixedByTheBaseAndTheOp_AndInRange()

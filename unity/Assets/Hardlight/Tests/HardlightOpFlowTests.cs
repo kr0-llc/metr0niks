@@ -12,6 +12,11 @@ namespace Hardlight.Tests
     // autopilot, music off (AudioGate). OpFlow holds the decisions HlGame.Ops wires to the phases; these tests drive it on a Campaign.
     public sealed class HardlightOpFlowTests
     {
+        // Ops 2 to 6 start only once Convoy and Strike are built (kr0 2026-11-18, no stand-ins); the route tests build them all, and the
+        // tests of the gate itself call Ops.ResetBuilt() first.
+        [SetUp] public void BuildEveryKind() { foreach (StepKind k in Enum.GetValues(typeof(StepKind))) Ops.SetBuilt(k, true); }
+        [TearDown] public void ShipTheTable() => Ops.ResetBuilt();
+
         static Campaign Fresh(int seed = 11) => new Campaign(CampaignSave.NewCampaign(seed));
 
         static RaidResult Res(OpStamp s, int scrap, float armorEnd, bool present = true) => new RaidResult
@@ -175,14 +180,50 @@ namespace Hardlight.Tests
 
         // ---- the raid a step builds
 
-        [Test] public void UnbuiltKinds_PlayAsUplinkRaids_InTheUndercity_WithANote()
+        [Test] public void EveryOpRaid_PlaysInTheUndercity_ForNow()
         {
-            Assert.AreEqual(StepKind.Uplink, OpFlow.PlayedAs(StepKind.Convoy)); Assert.AreEqual(StepKind.Uplink, OpFlow.PlayedAs(StepKind.Strike));
-            Assert.AreEqual(DistrictId.Undercity, OpFlow.DistrictPlayed(DistrictId.FoundryBelt));
-            Assert.IsNull(OpFlow.StandInNote(StepKind.Uplink, DistrictId.Undercity), "First Light plays as itself");
-            var n = OpFlow.StandInNote(StepKind.Convoy, DistrictId.FoundryBelt);
-            StringAssert.Contains("Convoy", n); StringAssert.Contains("Uplink", n); StringAssert.Contains("Undercity", n); StringAssert.Contains("Foundry Belt", n);
-            StringAssert.Contains("Foundry Belt", OpFlow.StandInNote(StepKind.Uplink, DistrictId.FoundryBelt));
+            foreach (var op in Ops.All) Assert.AreEqual(DistrictId.Undercity, OpFlow.DistrictPlayed(op.District));
+        }
+
+        // ---- no stand-ins (kr0 2026-11-18, q-foundry-standin-pay): an op with a kind that is not built is not startable
+
+        [Test] public void OnlyOp1IsStartable_WhileOnlyUplinkRaidsAreBuilt()
+        {
+            Ops.ResetBuilt();
+            var c = AfterFirstLight();
+            Assert.IsTrue(c.Progress.IsUnlocked(2) && c.Progress.IsUnlocked(3), "op 2 and 3 are open on the map ...");
+            foreach (var op in Ops.All) Assert.AreEqual(op.Id == 1, Ops.Startable(op.Id), "... but only op 1 can start: op " + op.Id);
+            var err = c.StartOp(2, 77);
+            StringAssert.Contains("not built yet", err); Assert.IsFalse(c.Progress.InOp, "nothing started");
+            Assert.AreEqual("not built yet (Convoy, Strike)", OpFlow.NotBuiltLine(2)); Assert.IsNull(OpFlow.NotBuiltLine(1));
+            StringAssert.Contains("Convoy and Strike", OpFlow.NextOpsLine);
+        }
+
+        [Test] public void AfterOp1_TheMapOpens_NothingElseStarts_AndSoloDropKeepsTheMap()
+        {
+            Ops.ResetBuilt();
+            var c = Fresh();
+            Assert.AreEqual(OpAfter.CityMap, PlayAndExtract(c, 40, 80));
+            Assert.IsTrue(c.Progress.IsDone(1)); Assert.IsFalse(c.Progress.InOp);
+            for (int id = 2; id <= Ops.Count; id++) Assert.IsNotNull(c.StartOp(id, 5), "op " + id);
+            Assert.AreEqual(OpFlow.Drop.CityMap, OpFlow.SoloDrop(c, 77, out var s)); Assert.IsFalse(s.IsOp);
+            Assert.IsNull(c.StartOp(1, 5), "op 1 still starts as a Sweep"); Assert.IsTrue(c.Progress.Sweep);
+            Assert.IsNull(c.Save.Validate(RulesProfile.Default));
+        }
+
+        [Test] public void FlippingAKindOn_OpensTheOpsThatNeedOnlyIt()
+        {
+            Ops.ResetBuilt();
+            Ops.SetBuilt(StepKind.Convoy, true); Assert.IsFalse(Ops.Startable(2), "op 2 also needs Strike");
+            Ops.SetBuilt(StepKind.Strike, true); Assert.IsTrue(Ops.Startable(2));
+            Assert.IsFalse(Ops.Startable(3), "op 3 has a Bazaar stall (slice 10)"); Assert.IsFalse(Ops.Startable(4), "op 4 has a Salvage yard (slice 10)");
+        }
+
+        [Test] public void ARoomStamp_OnAnUnbuiltKind_IsAFreeRaid()
+        {
+            Ops.ResetBuilt();
+            Assert.IsFalse(OpFlow.CheckRoomStamp(2, 0, (byte)StepKind.Convoy, 2, 2, RulesProfile.Default).IsOp);
+            Assert.IsTrue(OpFlow.CheckRoomStamp(1, 0, (byte)StepKind.Uplink, 1, 1, RulesProfile.Default).IsOp);
         }
 
         [Test] public void AStepsRaidSeed_IsFixed_AndValid()
@@ -201,7 +242,7 @@ namespace Hardlight.Tests
             var raid = new Raid(3, 1); var m = raid.Mechs[0]; m.Scrap = 33; m.Armor = 41.5f; m.CrateItem = 0;
             var r = OpFlow.Result(raid, 0, Stamp(2, 2), true);
             Assert.AreEqual(33, r.Scrap); Assert.AreEqual(41.5f, r.ArmorEnd); Assert.AreEqual(2, r.OpId); Assert.AreEqual(2, r.OpStep);
-            Assert.AreEqual(StepKind.Strike, r.Kind, "the step's own kind, never the stand-in"); Assert.IsTrue(r.Present);
+            Assert.AreEqual(StepKind.Strike, r.Kind, "the step's own kind"); Assert.IsTrue(r.Present);
         }
 
         // ---- co-op (campaign spec section 11)
@@ -238,8 +279,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(3, guest.Progress.Op, "one op at a time: the guest's own op stays");
             guest.BeginRaid(7); int bank = guest.Save.Bank;
             OpFlow.Extracted(guest, room, Res(room, 100, 60), true, out var note);
-            int standIn = (int)Math.Floor(100 * RulesProfile.Default.StandInPay + 0.5f);   // the Convoy stand-in pays 55 (EX-5) ...
-            Assert.AreEqual(bank + (int)Math.Floor(standIn * RulesProfile.Default.SweepPay + 0.5f), guest.Save.Bank, "... then Sweep pay outside the pilot's own step");
+            Assert.AreEqual(bank + (int)Math.Floor(100 * RulesProfile.Default.SweepPay + 0.5f), guest.Save.Bank, "Sweep pay outside the pilot's own step");
             Assert.AreEqual(3, guest.Progress.Op); Assert.AreEqual(0, guest.Progress.Step); Assert.IsNotNull(note);
         }
 
@@ -287,17 +327,13 @@ namespace Hardlight.Tests
             Assert.IsNull(guest.Save.Validate(RulesProfile.Default));
         }
 
-        [Test] public void NoUplinkNodeCredit_WhenLocked_Dead_NotTheUplinkStep_OrTheRouteUnpaid()
+        [Test] public void NoUplinkNodeCredit_WhenLocked_NotTheUplinkStep_OrTheRouteUnpaid()
         {
             var uplink = Stamp(2, Ops.Get(2).Route.Length - 1);
             var locked = Fresh(); locked.BeginRaid(7); int bank = locked.Save.Bank;   // op 2 is not open: op 1 not taken
             OpFlow.Extracted(locked, uplink, Res(uplink, 50, 60), true, out var note);
             Assert.IsFalse(locked.Progress.IsDone(2), "a fresh save can't be carried to a node");
             Assert.AreEqual(bank, locked.Save.Bank, "EX-3: an op not open on the pilot's map pays nothing"); Assert.IsFalse(locked.Save.InRaid);
-
-            var dead = GuestWhoPaidTheRoute(); dead.BeginRaid(7);
-            OpFlow.Extracted(dead, uplink, Res(uplink, 50, 0), false, out _);
-            Assert.IsFalse(dead.Progress.IsDone(2), "not alive");
 
             var strike = GuestWhoPaidTheRoute(); strike.BeginRaid(7); var s = Stamp(2, 2);
             OpFlow.Extracted(strike, s, Res(s, 50, 60), true, out _);
@@ -318,16 +354,38 @@ namespace Hardlight.Tests
             Assert.IsNull(guest.Save.Validate(RulesProfile.Default));
         }
 
-        // ---- one node rule for everyone (EX-2, review M6)
+        // ---- the team's win moves every pilot on (kr0 2026-11-18, q-foundry-node-down; reverses EX-2 and review M8)
 
-        [Test] public void ADownedPilot_OnTheirOwnUplinkStep_BanksAtSweepPay_AndTakesNoNode()
+        [Test] public void ADownedPilot_OnTheirOwnUplinkStep_TakesTheNode_ButBanksNothing()
         {
             var c = Fresh(); OpFlow.SoloDrop(c, 77, out var s); c.BeginRaid(5); int bank = c.Save.Bank;
-            Assert.AreEqual(OpAfter.Garage, OpFlow.Extracted(c, s, Res(s, 100, 0), false, out var note));
-            Assert.IsFalse(c.Progress.IsDone(1)); Assert.IsTrue(c.Progress.InOp); Assert.AreEqual(0, c.Progress.Step);
-            Assert.AreEqual(bank + (int)Math.Floor(100 * RulesProfile.Default.SweepPay + 0.5f), c.Save.Bank); Assert.IsFalse(c.Save.InRaid);
-            Assert.IsFalse(c.Progress.StepPaid(1, 0), "the step still pays in full when the pilot extracts it standing");
-            StringAssert.Contains("Sweep", note);
+            var res = Res(s, 100, 0); res.CrateItem = 3;
+            Assert.AreEqual(OpAfter.CityMap, OpFlow.Extracted(c, s, res, false, out var note));
+            Assert.IsTrue(c.Progress.IsDone(1), "the team extracted: the node is this pilot's too"); Assert.IsFalse(c.Progress.InOp);
+            Assert.AreEqual(bank, c.Save.Bank, "died in the raid: none of its scrap"); Assert.IsFalse(c.Save.InRaid);
+            Assert.IsFalse(c.Progress.CrateBanked(1), "nor its crate item");
+            StringAssert.Contains("bank nothing", note);
+            Assert.IsNull(c.Save.Validate(RulesProfile.Default));
+        }
+
+        [Test] public void ADownedPilot_OnAnEarlierStep_AdvancesAndBanksNothing()
+        {
+            var c = AfterFirstLight(); c.StartOp(2, 77); OpFlow.SoloDrop(c, 77, out var s); c.BeginRaid(5); int bank = c.Save.Bank;
+            OpFlow.Extracted(c, s, Res(s, 40, 0), false, out _);
+            Assert.AreEqual(1, c.Progress.Step, "the team's extract carries a downed pilot through a raid step");
+            Assert.AreEqual(bank, c.Save.Bank); Assert.GreaterOrEqual(c.Progress.CarriedArmor, 1, "they come back with at least 1 armour");
+            Assert.IsNull(c.Save.Validate(RulesProfile.Default));
+        }
+
+        [Test] public void ADownedGuest_WhoPaidTheRoute_TakesTheNode_ButNeverWithoutIt()
+        {
+            var uplink = Stamp(2, Ops.Get(2).Route.Length - 1);
+            var guest = GuestWhoPaidTheRoute(); guest.BeginRaid(7); int bank = guest.Save.Bank;
+            OpFlow.Extracted(guest, uplink, Res(uplink, 50, 0), false, out _);
+            Assert.IsTrue(guest.Progress.IsDone(2), "down at the extract, route paid on their own save"); Assert.AreEqual(bank, guest.Save.Bank);
+            var taxi = AfterFirstLight(); taxi.BeginRaid(7);
+            OpFlow.Extracted(taxi, uplink, Res(uplink, 50, 0), false, out _);
+            Assert.IsFalse(taxi.Progress.IsDone(2), "EX-4 still holds for a downed guest");
         }
 
         [Test] public void AnAbsentPilot_BanksNothing_AndTakesNoNode()
@@ -337,24 +395,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(bank, c.Save.Bank); Assert.IsFalse(c.Progress.IsDone(1));
         }
 
-        [Test] public void ADownedPilot_OnAnEarlierStep_StillAdvances()
-        {
-            var c = AfterFirstLight(); c.StartOp(2, 77); OpFlow.SoloDrop(c, 77, out var s); c.BeginRaid(5);
-            OpFlow.Extracted(c, s, Res(s, 40, 0), false, out _);
-            Assert.AreEqual(1, c.Progress.Step, "the team's extract carries a downed pilot through a raid step (only the node needs them standing)");
-        }
-
-        // ---- stand-in pay (EX-5), co-op armour (EX-1), seeds (EX-6), the room's stamp (EX-8), the crash (EX-7)
-
-        [Test] public void StandIns_PayTheirShare_UplinkRaidsPayInFull()
-        {
-            var r = RulesProfile.Default;
-            Assert.AreEqual(55, OpFlow.StepScrap(r, StepKind.Convoy, 100)); Assert.AreEqual(55, OpFlow.StepScrap(r, StepKind.Strike, 100));
-            Assert.AreEqual(100, OpFlow.StepScrap(r, StepKind.Uplink, 100));
-            var c = AfterFirstLight(); c.StartOp(2, 77); int bank = c.Save.Bank;
-            PlayAndExtract(c, 100, 70);
-            Assert.AreEqual(bank + 55, c.Save.Bank, "op 2's Convoy stand-in banks 55% on its first run");
-        }
+        // ---- co-op armour (EX-1), seeds (EX-6), the room's stamp (EX-8), the crash (EX-7)
 
         [Test] public void ACoopRaid_NeverRefillsArmour()
         {
