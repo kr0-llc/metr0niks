@@ -32,3 +32,63 @@ Reviewer, 2026-11-18. Change: `git diff 866f81b..HEAD` on `claude/project-thread
 - **Verifier:** `unity recompile`, EditMode `--filter Hardlight.Dev` (both `DevConsoleTests` and `DevSetupTests`). Confirm the four unconfirmed points in the build note, plus item 15.
 - **Exploit-hunter (audit):** item 16, and whether a guest or a release build can reach `setup`, `mk` or `item`. The asmdef's `UNITY_EDITOR || DEVELOPMENT_BUILD` constraint keeps them out of a release build.
 - Round 1 of 3.
+
+## Round 2
+
+Reviewer, 2026-11-18. Change: `git diff 528929e..HEAD` (docs `81e6e8f`, code `a3e0e91`, scenario-check `885fc6f`, BOARD `e003039`, `d5e581f`). `npm test` green at HEAD (qa-report-check 116, scenario-check 31). Unity not run by me.
+
+**Verdict: ship with notes.** The four medium items are fixed in code, with a test each, and the lobby-to-raid trace (below) shows the new per-frame drop cannot fire early. Before kr0 accepts TDD-D42: fix the stale docs (R2-1) and the softlock false positive in the Boss phase (R2-2). Neither touches `Sim/`, `Core/`, `Net/` or the protocol.
+
+### (a) `DropStaleDeferral` across the lobby-to-raid switch: safe
+
+`DevConsole.DropStaleDeferral` (`Dev/DevConsole.Setup.cs:69-75`) drops only when `!(Ctx.Net && !Ctx.Guest)`. For the live console, `DevContext.Net` (`Dev/DevContext.cs:26`) is true while `HlRunner.NetLive` **or** `HlGame.Link.Feed != null`; `NetLink.Feed` is `Host ?? Client` (`Net/NetLink.cs:30`). On the host, `Link.Host` is set once the hosting flow completes (`Net/NetLink.cs:144-148`) and is nulled only by `NetLink.Reset` (`:113-118`, from `Leave`, `HostOnline/HostLan/Join*`, `Cancel`) or a failed flow before the room exists (`:142`). `StartNetDrop` (`Runtime/HlGame.Coop.cs:63-79`) and `HlRunner.StartNetRaid` (`Runtime/HlRunner.cs:380-394`) never touch `Link`, so `Ctx.Net` stays true through the countdown, the raid build, the first `SampleLocal` and `Bind`; from `StartNetRaid` on, `NetLive` is true as well. `Guest` reads `Feed.IsHost`, which is constant for a `NetHost` (`Net/NetHost.cs:12`). After the raid, `EndNet` (`HlGame.Coop.cs:131`, `EndNetRaidRoom`) leaves `Link.Host` in place, so a deferral typed in the post-raid lobby survives for the next raid in that room, as intended. `OpenLobby` (`HlGame.Coop.cs:28-35`) does not host on its own, so after `Leave` at least one `LateUpdate` sees `Net == false` before any new room can exist. No frame drops the ops early. Residual (info): a guest who leaves the lobby while the host stays in the same open room, then a new guest joins: the deferral is kept and lands with the new guest. That is "the same room", which EX-2 allows; say so in D42 if kr0 cares.
+
+### Round-1 items
+
+| # | Status | Where |
+| --- | --- | --- |
+| 1 lobby deferral leaks | **Fixed** in code; **docs now wrong** (R2-1) | `DevConsole.Setup.cs:69-75`, `HlDev.cs:91`; tests `DevSetupTests.cs:241-259` |
+| 2 repro paths | **Fixed** for the console in the Editor (`RepoRoot`, `LoadScenario`, `Dump` via `RepoPath`); see R2-4 for a build and `-hlscenario` | `DevConsole.Setup.cs:55-65,297`; test `DevSetupTests.cs:343-357` |
+| 3 dump loses the seed | **Fixed**: solo writes `seed` and `level` as fields; co-op notes the seed is not replayed | `DevConsole.Setup.cs:287-293`; test `:332-341` |
+| 4 softlock on player waits | **Fixed** for the idle god mech and the Approach walk; **new problem** R2-2 (Boss phase) and R2-3 (missed stalls) | `DevChecks.cs:103-150`; tests `DevSetupTests.cs:418-447` |
+| 5 co-op spawns `error:` | **Fixed**: `ahead`/`at` dropped with a note in lobby and raid | `DevConsole.Setup.cs:336-348,380-394`, `DevScenario.cs:155-166`; test `:274-285` |
+| 6 docs vs queue | **Fixed** (NetDevQueue's own list, `Bind`, script lobby-skipped) | `decisions/tdd-decisions.md:7`, `hardlight-tdd.md:180` |
+| 7 `AllowJump` too long | **Fixed**: allowed only after the wave moved or a new raid was built; the co-op path relies on `Dev.Used` (`DevChecks.cs:92`), which holds | `DevConsole.Setup.cs:37-51`; test `:439-447` |
+| 8 console trips `nan` | **Not fixed** (low, not in the hand-off) | `DevChecks.cs:18,77` |
+| 9 lobby clamp profile | **Fixed in part**: reads `Ctx.Raid.Rules`, which in the lobby is the last raid's (maybe a solo one); harmless, the sim clamps | `DevConsole.Setup.cs:376` |
+| 10 runbook vs code | **Fixed** (`item` key, `netmk`, script before `check`) | `hardlight.md:91,94` |
+| 11 anomaly-hunter vs check | **Fixed**: `repro_scenario` only when a scene reaches it; plan scenarios in `qa/plans/`, checked by `scenario-check` | `.claude/agents/anomaly-hunter.md`, `tools/schemas/README.md:42-44`, `tests/qa/scenario-check.mjs` |
+| 12 loopback not the net path | **Open, documented honestly** (D42, `hardlight-tdd.md:224`) | |
+| 13 co-op `hand` closes gaps | **Not fixed** (optional, stated on BOARD) | `DevScenario.cs:118` |
+| 14 `commands[]` vs `flags` | **Fixed**: host raid lines in `commands[]` defer in the lobby; `killall`, `clear`, `boss` are now deferrable | `DevScenario.cs:166`, `DevConsole.Setup.cs:329-333,395-401`; test `:287-295`. Docs do not say so (R2-1) |
+| 15 `break-extract-order` | **Changed**: wave 4, `clear queue`, `killall`, so the terminal lights with wave 5 to come; confirm on PC | `Dev/Scenarios/break-extract-order.json`; runbook still says "wave 5, killall" (R2-1) |
+| 16 dev build banks | Became EX-1, on BOARD "Open for kr0" | `BOARD.md` |
+| EX-2 deferral outlives the room | **Fixed** (same as 1); same-room new guest is the residual above | |
+| EX-3 no cap | **Fixed** at 64 ops (`NetDevQueue.cs:36-43`), refused with a message; note 64 x 40 is still 2,560 enemies on every machine, against the hunter's suggested 16 | test `DevSetupTests.cs:261-270` |
+
+### New problems (most severe first)
+
+**R2-1. Medium (docs): the round-2 docs commit landed before the code and now says the fix is owed.** `decisions/tdd-decisions.md:7` ("this drop and its test are owed by the implementer"), `design/prototypes/hardlight-tdd.md:180` ("Today the deferred list is cleared only by a new raid's `Bind` ... is owed") and `:224` ("the drop of a deferral when the room closes is owed"), and `design/prototypes/hardlight.md:100` ("Known gap until the implementer's fix") are false at HEAD. Also stale or missing: `hardlight.md:94` describes `break-extract-order` as "wave 5, killall"; no doc says host raid lines in `commands[]` (and `killall`, `clear`, `boss`) defer in the lobby; the drop also covers "a new campaign" only through leaving the room. *Fix (architect):* replace the four "owed" sentences with what `DropStaleDeferral` does (dropped on the first frame this machine is not a co-op host: room left or closed, disconnect, solo, guest; tested), update the built-in line and add the `commands[]` rule. Before kr0 accepts D42.
+
+**R2-2. Medium-low (QA noise): softlock still fires on a pilot-held wait in the Boss phase.** `GameDriven` (`DevChecks.cs:130`) counts Boss and Charge as sim-driven, but the charge fills only while a living mech is in the zone and then holds at 100 % until the boss dies (`Sim/RaidExtract.cs:172,377-389`; `ChargedHold`, `:58`). A pilot who moves (an 8 m cell) outside the zone, or stands in a full zone and does not hurt the boss, for 60 s trips `FAIL softlock` once the charge trickle hits its cap. That is exactly what `break-extract-order` asks the tester to do ("try to extract before wave 5's boss is down", with `check watch on`) and what a god mech in `wave3-boss` does. *Fix (implementer):* treat it as the pilot's wait when `r.ChargedHold` or when no living mech is `InZone` during Boss/Charge; add a test (Boss phase, charge full, pilot moving, boss untouched: no softlock; boss landed, pilot in zone, charge stuck: softlock).
+
+**R2-3. Low: genuine stalls the new rule can no longer see.** `GameDriven` drops Approach and Choose wholesale (`DevChecks.cs:130`). A terminal whose hold never completes (pilot in reach, `ActivateT > 0`, phase stays Approach) and a Choose prompt whose timer never ends are real softlocks the oracle now misses; the `sequence` oracle does not catch them either. *Fix:* in Approach count it when a mech has held Use in reach across the window without the phase moving (the hold is 1-2 s, so 60 s of `ActivateT > 0` and no Boss is a bug); in Choose count it when `ChooseT` stops falling. Note in the runbook oracle line.
+
+**R2-4. Low: "works from the Editor and a build alike" is not true for a build.** `RepoRoot` is `Application.dataPath/../..` (`DevConsole.Setup.cs:55`). In the Editor that is the repo root; in a player built to `unity/Builds/Hardlight-Win64/` (`Runtime/Editor/HardlightBuild.cs:30`) `dataPath` is `.../Metr0niks-Hardlight_Data`, so `../..` is `unity/Builds`. Also the `-hlscenario` launch flag goes through `RunScenarioFile` (`DevConsole.cs:734`, `DevHost.cs:83`), not `LoadScenario`, so it gets no repo-root fallback. *Fix:* say "from the Editor" in `hardlight.md:91`, or have a build look for a folder holding `feedback/` upwards from `dataPath`; route `RunScenarioFile` through `LoadScenario`.
+
+**R2-5. Info: softlock counts every mech, the runbook says "the local mech".** `PilotSignature` and `AnyFiring` (`DevChecks.cs:116-128`) read all living mechs, so in co-op the partner's moves count too. That is the better rule; fix the wording in `hardlight.md:96`.
+
+### (b) Compile hazards
+
+None found. Checked: `Mech.Firing`, `Mech.ActivateT`, `Mech.Dead` (`Sim/Raid.cs:18,28,42`), `Raid.Phase` as `ExtractPhase` (`RaidExtract.cs:17`), `Raid.Charge`, `Raid.Choosing`, `Raid.Rules`, `Raid.Dev.Freeze`, `Raid.Seed` as `int` (so `ToString(CultureInfo)` is valid; `System.Globalization` is imported), `DevOps.KillAll/Clear/Spawn` (`Sim/RaidDev.cs:36`), `PackSpawn`, `NetDevQueue.MaxDeferred` (public const). In `DevScenario.ApplyCoop` the local function `RaidSide` declares `ln`, `note` (shadows the field `note`, legal) and `out bool dropped`, with no clash among enclosing locals; `catch (Exception e)` has no outer `e`. In `DeferRaidLine` the reassigned `a` is the method's own `string[]`; `out bool dropped` and `out int c` are new names in the `spawn` block. The `wave`/`level`/`restart` wrapper reads instance members (`Ctx`, `Checks`) inside an instance method. Tests: `DevSetupTests` helpers and `Assume.That` are NUnit; `NetQueue.Pending == 6` for `break-cap` in the host raid matches its six spawn lines (the `god` flag does not add to `Pending` while ops are queued).
+
+### (c) The softlock rule still finds a real stall
+
+Yes in Waves, Boss and Charge: a pilot who moves or fires while wave, kills, enemy HP (/10), phase, charge, boss phase, queue and Choose all stand still for the window trips it (`DevChecks.cs:132-140`, test `DevSetupTests.cs:418-425`), including an enemy stuck out of reach while the pilot searches. Gaps: R2-2 (a false positive) and R2-3 (Approach and Choose stalls missed). A Repair pod's heal (`Sim/RaidPods.cs:126`) changes the HP sum once; no enemy regenerates continuously, so the HP term cannot mask a stall indefinitely.
+
+### Hand-off
+
+- **Architect:** R2-1 (before kr0 accepts D42), R2-4 wording, R2-5.
+- **Implementer:** R2-2 with its test; R2-3 and R2-4's `-hlscenario` routing optional. Items 8 and 13 stay optional.
+- **Verifier:** `unity recompile`, EditMode `--filter Hardlight.Dev`; confirm `break-extract-order` lights the terminal with wave 5 to come, and (after R2-2) that it no longer logs `FAIL softlock` while the tester waits.
+- Round 2 of 3.
