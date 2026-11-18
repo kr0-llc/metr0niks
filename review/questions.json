@@ -1007,6 +1007,27 @@
       "from": "GDD audit thread",
       "added": "2026-11-18",
       "status": "open"
+    },
+    {
+      "id": "q-krew-comms-lines",
+      "kind": "question",
+      "title": "Krew comms lines in the raid",
+      "ask": "The raid comms card now has Krew-voiced lines, three variants per event, each with its speaker portrait: Dao Mandela (get to the Uplink, extract, Elite, crate), Dz33 (terminal, hack started, Netsight ready, empty zone) and Spooky J (zone grown, Juggernaut landing, overheat). Accept the lines as written, fix some (mark which), or drop the extra events and keep only the five comms beats?",
+      "options": [
+        "Accept all",
+        "Accept, with fixes",
+        "Only the five comms beats",
+        "Drop"
+      ],
+      "links": [
+        "content/text/_proposed/2026-11-18-krew-comms.yaml",
+        "content/text/_proposed/2026-11-18-krew-comms.candidates.yaml",
+        "unity/Assets/Hardlight/Resources/Text/krew-comms.json",
+        "unity/Assets/Hardlight/Runtime/Ui/Comms.cs"
+      ],
+      "from": "lore-writer",
+      "added": "2026-11-18",
+      "status": "open"
     }
   ]
 }
