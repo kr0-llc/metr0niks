@@ -18,6 +18,10 @@ namespace Metr0niks.Core
     {
         public static readonly RulesProfile Default = new RulesProfile();
 
+        /// <summary>GDD-D133's switch on (GDD-D134): the Juggernaut on wave 3 at every level (on the overpass deck, in place of the Elite) and the
+        /// Warden at the Uplink (wave 5). Default stays switched off until kr0 says the Warden looks good; the dev console's `bosses warden` picks this.</summary>
+        public static readonly RulesProfile WardenUplink = Default.With(p => p.Bosses = new[] { new[] { 3, 1, (int)BossKind.Juggernaut }, new[] { 5, 1, (int)BossKind.Warden } });
+
         public Features Features = Features.AirDash;
 
         // ---- timing ring and ATB (GDD T.ring, T.atb)
@@ -46,7 +50,8 @@ namespace Metr0niks.Core
         // count (capped by TickCap). A boss takes an Elite's slot: Bosses rows are { wave, first level }; from that level on
         // that wave holds a boss in place of one Elite (lower levels keep the Elite).
         public int[][] Roster = { new[] { 0, 0, 0 }, new[] { 1, 3, 0 }, new[] { 0, 3, 0 }, new[] { 0, 4, 1 }, new[] { 1, 4, 1 } };
-        public int[][] Bosses = { new[] { 5, 1 } };   // GDD-D108: the Juggernaut is wave 5's boss at every level (the wave-3 slot is an Elite on every level; the sniper bosses and the Warden are unbuilt)
+        // Bosses rows are { wave, first level, kind } (GDD-D133: kind is a BossKind, 0 Juggernaut, 1 Warden; a row without it is a Juggernaut).
+        public int[][] Bosses = { new[] { 5, 1, (int)BossKind.Juggernaut } };   // GDD-D108: the Juggernaut is wave 5's boss at every level (the wave-3 slot is an Elite on every level; the sniper bosses and the Warden are unbuilt)
         public int TickCap = 6;
         public int MaxLevel = 5, DeathResetLevel = 1;   // a death returns the climb to DeathResetLevel (NC-4 / GF-7)
         public float LvWalkerCount = 0.35f, LvWalkerHp = 0.2f, LvDroneCount = 0.15f, LvDroneHp = 0.1f, LvDmg = 0.08f;   // per level above 1; LvDmg tuned down from the plan's 0.15 (BOARD.md sweep)

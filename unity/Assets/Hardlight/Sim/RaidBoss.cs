@@ -27,9 +27,10 @@ namespace Hardlight.Sim
         void bossAI(Enemy b, float dt)
         {
             if (b.Phase == 0) { b.Phase = 1; }
+            if (b.DeckStep != 0 && deckAI(b, dt)) return;   // GDD-D134 (RaidDeckBoss): holding its span, then the road smash
             float hp = b.Hp / b.MaxHp;
-            if (b.Phase < 3 && hp <= HlRoster.BossPhase3) enterPhase(b, 3, hp);
-            else if (b.Phase < 2 && hp <= HlRoster.BossPhase2) enterPhase(b, 2, hp);
+            if (b.Phase < 3 && hp <= HlRoster.BossPhase3 && !b.Deck3) enterPhase(b, 3, hp);   // GDD-D134: the wave-3 Juggernaut has no phase 3
+            else if (b.Phase < 2 && hp <= (b.Deck3 ? HlRoster.DeckPhase2 : HlRoster.BossPhase2)) enterPhase(b, 2, hp);
             bool rage = b.Phase >= 3;
             float sm = rage ? HlRoster.BossEnrageSpeed : 1f;
             b.Cd -= dt; b.Aux -= dt; b.Swarm -= dt; b.ThrowCd -= dt; b.SmashCd -= dt;

@@ -49,6 +49,7 @@ namespace Hardlight.Sim
             else if (b.Kind == EnemyKind.Boss)
             {
                 b.Phase = 1; b.Aux = HlRoster.BossSlamEvery * 0.5f; b.BlockCd = HlRoster.BlockFirst; b.ThrowCd = HlRoster.ThrowFirst; b.SmashCd = HlRoster.SmashFirst;   // GDD-D119: the first smash no sooner than SmashFirst   // GDD-D105: the first block BlockFirst after it lands
+                if (b.Deck3 && b.DeckStep == 0) { b.SmashCd = HlRoster.DeckStreetSmashFirst; b.Cd = Math.Max(b.Cd, HlRoster.DeckStreetSmashFirst); }   // GDD-D134 fallback: no deck, it opens with a ground smash no sooner than 3 s
                 Emit(HlEv.BossPhase, b.Id, 1, b.X, b.Y, b.Z, b.Hp / b.MaxHp);
             }
         }

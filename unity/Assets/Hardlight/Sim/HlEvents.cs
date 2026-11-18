@@ -152,6 +152,10 @@ namespace Hardlight.Sim
         Smash,           // GDD-D119: A boss, B mechs hit by the blow; X..Z the impact point; V the blow radius (SmashR)
         Shockwave,       // GDD-D119: A boss; X..Z its centre (the impact); V the outer radius (QuakeR); X2 the ring's speed m/s; Y2 its damage (grounded mechs only)
         TrickleRecalled, // GDD-D120, at the activation: A enemy, B kind; X..Z where it lifts off (an approach-trickle leftover leaves: no scrap, no Bandwidth)
+        // ---- the Juggernaut on the overpass, wave 3 (GDD-D134, with GDD-D133's switch on); appended at the end, never renumber
+        DeckSmashTell,   // A boss, B the span chunk; X..Z the span's centre; V the tell seconds (HlRoster.DeckSmashTell). Fires again when a stagger or a Blackout knocked the tell down and it rears up anew
+        DeckSmash,       // A boss, B the span chunk; X..Z the fists' impact (HlRoster.SmashAhead in front of it, on its floor); V mechs hit by the blow (HlRoster.SmashR). The span starts its creak this tick (ChunkCreak follows; ChunkFall and ChunkLanded as any span)
+        DeckLand,        // A boss, B the span chunk it rode down; X..Z where it lands on the rubble; V the core window seconds (HlRoster.DeckCore). The stomp's MechHit (B 3) and BossWeak (B 3) come the same tick
     }
 
     public struct HlEvent

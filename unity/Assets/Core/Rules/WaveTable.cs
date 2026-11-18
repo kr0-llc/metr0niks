@@ -27,10 +27,29 @@ namespace Metr0niks.Core
         }
 
         // True when this wave at this level holds a boss in place of an Elite .
-        public static bool HasBoss(RulesProfile rules, int wave, int level)
+        public static bool HasBoss(RulesProfile rules, int wave, int level) => BossOf(rules, wave, level, out _);
+
+        // GDD-D133's switch: the first row for this wave at this level and its kind (the third column; a row without it is a Juggernaut).
+        public static bool BossOf(RulesProfile rules, int wave, int level, out BossKind kind)
         {
-            foreach (var b in rules.Bosses) if (b[0] == wave && level >= b[1]) return true;
+            foreach (var b in rules.Bosses)
+                if (b[0] == wave && level >= b[1]) { kind = b.Length > 2 ? (BossKind)b[2] : BossKind.Juggernaut; return true; }
+            kind = BossKind.Juggernaut;
             return false;
         }
+
+        /// <summary>The boss this wave holds at this level (Juggernaut when it holds none: ask HasBoss first).</summary>
+        public static BossKind BossKindOf(RulesProfile rules, int wave, int level) { BossOf(rules, wave, level, out var k); return k; }
+
+        /// <summary>GDD-D133: the switch is on when any boss row holds the Warden (RulesProfile.WardenUplink). Off, the Juggernaut is the Uplink boss and wave 3 holds the Elite.</summary>
+        public static bool WardenSwitch(RulesProfile rules)
+        {
+            foreach (var b in rules.Bosses) if (b.Length > 2 && b[2] == (int)BossKind.Warden) return true;
+            return false;
+        }
+
+        /// <summary>GDD-D134: with the switch on, a Juggernaut in any wave before the last (the Uplink's) lands on the overpass deck and smashes the road.</summary>
+        public static bool DeckJuggernaut(RulesProfile rules, int wave, int level) =>
+            WardenSwitch(rules) && wave < rules.Waves.Length && BossOf(rules, wave, level, out var k) && k == BossKind.Juggernaut;
     }
 }
