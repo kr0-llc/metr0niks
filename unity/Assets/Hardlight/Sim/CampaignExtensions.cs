@@ -16,13 +16,16 @@ namespace Hardlight.Sim
         public static void Advance(this Campaign campaign, Raid raid, int idx)
         {
             var m = raid.Mechs[idx];
+            // A pilot who is down when the team extracts moves on with the team but banks nothing from the raid: no scrap, no crate
+            // item (kr0 2026-11-18, GDD-D136: the ops rule applies to the climb too; replaces GDD-D114's "banks what they carried").
+            bool down = m.Dead;
             int bestCombo = 0;
             foreach (var w in raid.Stats.Players[Math.Min(idx, raid.Stats.Players.Length - 1)]) bestCombo = Math.Max(bestCombo, w.BestCombo);
             int torn = raid.Stats.Total(Math.Min(idx, raid.Stats.Players.Length - 1)).Propaganda;   // GDD-D135: banked into Records.Torn with the scrap
             campaign.Advance(new RaidResult
             {
-                Scrap = m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, BestCombo = bestCombo,
-                CrateItem = m.CrateItem, Propaganda = torn,   // the Elite's salvage crate this pilot carried out (a SalvageRules item code)
+                Scrap = down ? 0 : m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, BestCombo = bestCombo,
+                CrateItem = down ? 0 : m.CrateItem, Propaganda = down ? 0 : torn,   // GDD-D136: a downed pilot banks no tally either. CrateItem: the Elite's salvage crate this pilot carried out (a SalvageRules item code)
             });
         }
     }

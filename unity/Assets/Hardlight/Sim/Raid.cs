@@ -680,7 +680,7 @@ namespace Hardlight.Sim
         {
             CubesLost = 0; foreach (var s in Scraps) CubesLost += s.Worth;
             Scraps.Clear();
-            Banked = 0; foreach (var q in Mechs) Banked += q.Scrap;
+            Banked = 0; foreach (var q in Mechs) if (!q.Dead) Banked += q.Scrap;   // a pilot down at the extract banks nothing (GDD-D136)
             CratesLeft = Crates.Count;
             foreach (var c in Crates) Emit(HlEv.CrateLost, c.Id, 0, c.X, c.Y, c.Z);   // a crate nobody opened is left behind
             Crates.Clear();

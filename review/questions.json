@@ -1006,7 +1006,8 @@
       ],
       "from": "GDD audit thread",
       "added": "2026-11-18",
-      "status": "open"
+      "status": "answered",
+      "answer": "Apply to the climb too (kr0, 2026-11-18, Review Desk). GDD-D136 Accepted; built on main."
     },
     {
       "id": "q-jsr-look",
@@ -1025,7 +1026,8 @@
       ],
       "from": "Jet Set Radio thread",
       "added": "2026-11-18",
-      "status": "open"
+      "status": "answered",
+      "answer": "Yes: flat two-band cel shading and thick mech outlines (kr0, 2026-11-18, thread). Built in 'Add cel shading and mech outlines'."
     },
     {
       "id": "q-jsr-tagging",
@@ -1078,7 +1080,8 @@
       ],
       "from": "Jet Set Radio thread",
       "added": "2026-11-18",
-      "status": "open"
+      "status": "answered",
+      "answer": "Yes, always on in the background whatever the wave; after wave 4 it pushes the team to leave with more and harder mobs (kr0, 2026-11-18, thread). Built in 'Build Crackdown pressure meter'."
     },
     {
       "id": "q-jsr-rails",
@@ -1093,6 +1096,27 @@
         "design/jsr-influence-options.md"
       ],
       "from": "Jet Set Radio thread",
+      "added": "2026-11-18",
+      "status": "open"
+    },
+    {
+      "id": "q-krew-comms-lines",
+      "kind": "question",
+      "title": "Krew comms lines in the raid",
+      "ask": "The raid comms card now has Krew-voiced lines, three variants per event, each with its speaker portrait: Dao Mandela (get to the Uplink, extract, Elite, crate), Dz33 (terminal, hack started, Netsight ready, empty zone) and Spooky J (zone grown, Juggernaut landing, overheat). Accept the lines as written, fix some (mark which), or drop the extra events and keep only the five comms beats?",
+      "options": [
+        "Accept all",
+        "Accept, with fixes",
+        "Only the five comms beats",
+        "Drop"
+      ],
+      "links": [
+        "content/text/_proposed/2026-11-18-krew-comms.yaml",
+        "content/text/_proposed/2026-11-18-krew-comms.candidates.yaml",
+        "unity/Assets/Hardlight/Resources/Text/krew-comms.json",
+        "unity/Assets/Hardlight/Runtime/Ui/Comms.cs"
+      ],
+      "from": "lore-writer",
       "added": "2026-11-18",
       "status": "open"
     },

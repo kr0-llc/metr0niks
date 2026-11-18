@@ -271,13 +271,13 @@ namespace Hardlight.Runtime
             SnapReport();
             if (EndDevRaid()) return;
             {
-                // Co-op (kr0 2026-11-15): if anyone on the team extracts, the raid is a success for every pilot, down or not:
-                // each banks what it carried, takes its wear and moves to the next level. A raid below the pilot's own level
+                // Co-op (kr0 2026-11-15, 2026-11-18 GDD-D136): if anyone on the team extracts, the raid is a success for every pilot,
+                // down or not: each takes its wear and moves to the next level; a pilot who is down banks nothing (no scrap, no crate item). A raid below the pilot's own level
                 // banks and wears but does not climb. Each machine applies its own result.
                 ended = true; LastWasDeath = false;
                 LastClimbComplete = Campaign.ClimbCompleteAfter(Campaign.Save.Level);
                 int lvl0 = Campaign.Save.Level, hi0 = Campaign.Save.Highest;
-                LastCrateItem = run.Raid.Mechs[run.LocalIdx].CrateItem; LastCrateLeft = run.Raid.CratesLeft > 0;
+                LastCrateItem = run.Raid.Mechs[run.LocalIdx].Dead ? 0 : run.Raid.Mechs[run.LocalIdx].CrateItem; LastCrateLeft = run.Raid.CratesLeft > 0;   // GDD-D136: a downed pilot keeps no crate item
                 LastCubesLost = run.Raid.CubesLost;
                 if (RaidOp.IsOp) { OpExtracted(); LastClimbComplete = false; }   // HlGame.Ops: the op's step moves, not the climb
                 else

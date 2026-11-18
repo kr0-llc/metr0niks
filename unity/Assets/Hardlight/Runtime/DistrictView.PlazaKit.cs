@@ -15,7 +15,7 @@ namespace Hardlight.Runtime
     // with their spans as pieces).
     public sealed partial class DistrictView
     {
-        sealed class KitMount { public GameObject Root; public int[] Chunks, Cells; public int Cx0, Cx1, Cz0, Cz1; public bool Active = true; public KitSlot Slot; }
+        sealed class KitMount { public GameObject Root; public int[] Chunks, Cells; public int Cx0, Cx1, Cz0, Cz1; public bool Active = true; public KitSlot Slot; public string Mesh; }
 
         /// <summary>Look switch: false shows the voxel boxes only (the old look).</summary>
         public static bool PlazaKitOn = true;
@@ -26,6 +26,8 @@ namespace Hardlight.Runtime
         readonly Dictionary<string, Material> kitMats = new Dictionary<string, Material>();
         readonly List<int> hiddenAt = new List<int>(); readonly List<byte> hiddenVal = new List<byte>();
         public int PlazaMounted => kit.Count;
+        /// <summary>The GLB names of the mounted train cars, in order (pod b or pod c), for the variant test.</summary>
+        public List<string> PlazaTrainMeshes { get { var l = new List<string>(); foreach (var m in kit) if (m.Slot == KitSlot.TrainCar) l.Add(m.Mesh); return l; } }
         public int PlazaActive { get { int n = 0; foreach (var m in kit) if (m.Active) n++; return n; } }
 
         void MountPlazaKit()
@@ -46,10 +48,13 @@ namespace Hardlight.Runtime
             }
             if (lv.Decks.Count > 1 && lv.Extract != null)
             {
-                var fit = PlazaKitTable.Of(KitSlot.TrainCar); var a = fit.HasMesh ? KitLoader(fit.Mesh) : null;
-                if (a != null && a.Mesh != null)
+                var fitB = PlazaKitTable.Of(KitSlot.TrainCar); var aB = fitB.HasMesh ? KitLoader(fitB.Mesh) : null;
+                var fitC = PlazaKitTable.TrainPodC; var aC = KitLoader(fitC.Mesh);
+                if (aC == null || aC.Mesh == null) { aC = aB; fitC = fitB; }   // no pod c in the refs: every car is pod b
+                if (aB != null && aB.Mesh != null)
                     for (int c = 0; c < 3; c++)
                     {
+                        bool podC = PlazaKitTable.PodCAt(lv.Seed, c); var fit = podC ? fitC : fitB; var a = podC ? aC : aB;
                         int x0 = lv.Decks[1].A0 + 7, z0 = lv.Extract[2] - 41 + 28 * c, top = RaidGen.StationTop; var g = district.Grid;
                         var cells = new List<int>(); var spans = new List<int>();
                         for (int y = 1 + top; y < 1 + top + 6; y++)
@@ -80,13 +85,14 @@ namespace Hardlight.Runtime
             if (!kitMats.TryGetValue(a.Name, out var mat) || mat == null)
             {
                 mat = TripoKit.MakeMaterial(a, new Color(0.27f, 0.88f, 1f, 0f)); mat.name = "plaza " + a.Name; kitMats[a.Name] = mat;
+                if (slot == KitSlot.Kiosk) mat.SetColor("_BaseColor", mat.GetColor("_BaseColor") * PlazaKitTable.MegacorpTint);   // megacorp magenta off crew pink
             }
             mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true;
             mr.renderingLayerMask |= Feel.HlLook.SpillLayer;
             var g = district.Grid; int x0 = int.MaxValue, x1 = -1, z0 = int.MaxValue, z1 = -1;
             foreach (int i in cells) { int x = i % g.W, z = (i / g.W) % g.D; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
             int C = VoxelGrid.Chunk;
-            kit.Add(new KitMount { Root = root, Chunks = chunks, Cells = cells.ToArray(), Slot = slot,
+            kit.Add(new KitMount { Root = root, Chunks = chunks, Cells = cells.ToArray(), Slot = slot, Mesh = a.Name,
                 Cx0 = Mathf.Max(0, (x0 - 1) / C), Cx1 = Mathf.Min(g.ChunksX - 1, (x1 + 1) / C), Cz0 = Mathf.Max(0, (z0 - 1) / C), Cz1 = Mathf.Min(g.ChunksZ - 1, (z1 + 1) / C) });
         }
 
