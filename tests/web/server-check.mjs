@@ -1,0 +1,26 @@
+// tools/web/serve.mjs: static files with encodings, the three POST routes, size caps, no path from the client.
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import assert from 'node:assert/strict';
+import { create } from '../../tools/web/serve.mjs';
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hlweb-')); const root = path.join(tmp, 'site'), data = path.join(tmp, 'data');
+fs.mkdirSync(path.join(root, 'Build'), { recursive: true }); fs.writeFileSync(path.join(root, 'index.html'), '<p>hi'); fs.writeFileSync(path.join(root, 'Build', 'a.wasm.br'), 'x');
+fs.writeFileSync(path.join(tmp, 'secret.txt'), 'no');
+const srv = create(root, data); await new Promise(r => srv.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + srv.address().port;
+const post = (p, b) => fetch(base + p, { method: 'POST', body: typeof b === 'string' ? b : JSON.stringify(b) });
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+let r = await fetch(base + '/'); ok(r.status === 200 && (await r.text()) === '<p>hi', 'index');
+r = await fetch(base + '/Build/a.wasm.br'); ok(r.headers.get('content-encoding') === 'br' && r.headers.get('content-type') === 'application/wasm' && /immutable/.test(r.headers.get('cache-control')), 'br headers');
+r = await fetch(base + '/..%2Fsecret.txt'); ok(r.status === 404, 'no escape from the build folder');
+r = await post('/api/event', { name: 'raid_start', uid: 'g1' }); ok(r.status === 200, 'event');
+ok(fs.readFileSync(path.join(data, 'events', fs.readdirSync(path.join(data, 'events'))[0]), 'utf8').includes('raid_start'), 'event stored');
+r = await post('/api/raid', { build: '../../x', level: 1, samples: [] }); ok(r.status === 200, 'raid');
+const dirs = fs.readdirSync(path.join(data, 'raids')); ok(dirs.length === 1 && !dirs[0].includes('/') && !dirs[0].startsWith('.'), 'build id cannot leave raids/');
+const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(8)]);
+r = await post('/api/feedback', { text: 'x'.repeat(900), box: [0.1, 0.1, 0.5, 0.5], shot: png.toString('base64') }); const id = (await r.json()).id;
+const rep = JSON.parse(fs.readFileSync(path.join(data, 'feedback', id, 'report.json'), 'utf8'));
+ok(rep.text.length === 500 && rep.status === 'new' && rep.shot === undefined && fs.existsSync(path.join(data, 'feedback', id, 'shot.png')), 'feedback stored, text cut, png split out');
+r = await post('/api/feedback', { text: 'a', shot: Buffer.from('not a png at all').toString('base64') }); const id2 = (await r.json()).id;
+ok(!fs.existsSync(path.join(data, 'feedback', id2, 'shot.png')), 'a non-PNG is dropped');
+r = await post('/api/event', 'x'.repeat(5000)).catch(() => ({ status: 413 })); ok(r.status === 413, 'size cap');
+r = await post('/api/event', '[1]'); ok(r.status === 400, 'not an object');
+r = await post('/api/other', {}); ok(r.status === 405, 'unknown route');
+srv.close(); fs.rmSync(tmp, { recursive: true, force: true }); console.log(`web-server-check: ${n} checks pass`);
