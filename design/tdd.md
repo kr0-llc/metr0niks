@@ -43,7 +43,7 @@ This is the general technical design of Metr0niks: the engineering rules every p
 
 - **Saves are versioned data** with `Validate` and `Migrate`, written at once on every extract, death, purchase, repair and upgrade. A save that fails validation is refused.
 - **Prototype players always play the latest build**, so a migration is optional unless kr0 says otherwise (GDD-D79).
-- **Campaign progress through ops lives in the one campaign save** (TDD-D40): a version bump with a migration that does not send an old pilot back through finished content, a `Validate` check per field, and the op table kept as code data, never saved. Whether the campaign writes to disk is per-build (see the prototype TDD).
+- **Campaign progress through ops lives in the one campaign save** (TDD-D40): a version bump with a migration that does not send an old pilot back through finished content, a `Validate` check per field, and the op table kept as code data, never saved. Op progress is carried by the resume code only; it is not written to disk (TDD-D40, kr0 2026-11-18).
 - **Codes** (a campaign code, a seed code) are text forms of the same data and round-trip in tests.
 
 ## Co-op

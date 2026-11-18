@@ -2570,11 +2570,11 @@
     },
     "art-asset-050": {
       "mark": "fix",
-      "note": "Look for free assets in unity if possible. I'm interested in seeing more propaganda and billboards in the game. There's already good concept art for these. Let's get more of the props from concept art",
+      "note": "this reads as metro. but metr0niks is a dystopian cyberpunk. this is the grimey future. the cars and trains look almost anachronistic. if the models already exist you can keep them and use them as like rusty decoration or ancient.",
       "keep": [],
-      "submission": "sub-20261115232120-854",
-      "rev": "07877272",
-      "at": "2026-11-15T07:47:54.337Z",
+      "submission": "sub-20261118024131-609",
+      "rev": "a0b8076b",
+      "at": "2026-11-18T02:39:57.550Z",
       "done": false
     },
     "art-asset-051": {
@@ -3064,6 +3064,36 @@
       "rev": "e401d418",
       "at": "2026-11-18T02:09:15.627Z",
       "done": false
+    },
+    "q-campaign-first-slice": {
+      "mark": "Garage hub and city map",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261118024131-609",
+      "rev": "6bdc2b19",
+      "at": "2026-11-18T02:40:55.054Z",
+      "done": true,
+      "done_note": "Answered: garage hub and city map first; slice planned."
+    },
+    "q-foundry-slice-3": {
+      "mark": "Yes, start",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261118024131-609",
+      "rev": "27b39543",
+      "at": "2026-11-18T02:40:58.692Z",
+      "done": true,
+      "done_note": "Answered: yes, start; routed to the Foundry thread."
+    },
+    "q-tdd-d40-option-b": {
+      "mark": "Resume code only",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261118024131-609",
+      "rev": "fc8c779a",
+      "at": "2026-11-18T02:40:30.502Z",
+      "done": true,
+      "done_note": "Answered: resume code only; TDD-D40 updated."
     }
   }
 }

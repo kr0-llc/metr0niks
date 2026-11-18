@@ -5,139 +5,388 @@
       "id": "q-story-names",
       "title": "Story names",
       "ask": "What are the story's names (the city, who leads the State, the Krew's members beyond Dao, Dz33 and Spooky J)?",
-      "links": ["design/open-questions.md", "lore/INDEX.md"],
-      "from": "board", "added": "2026-11-03", "status": "answered",
+      "links": [
+        "design/open-questions.md",
+        "lore/INDEX.md"
+      ],
+      "from": "board",
+      "added": "2026-11-03",
+      "status": "answered",
       "answer": "kr0, 2026-11-06: Metr0niks is the city that covers the whole world; The State; The Krew is one renegade faction of libertarians; cast so far Dao, Dz33, Spooky J and the player. Applied: LORE-D6, lore/bible.md, GDD Story."
     },
     {
       "id": "q-climb-reset",
       "title": "Does the climb ever stop resetting?",
       "ask": "Death resets the climb in the prototype. Should it ever stop resetting (checkpoints, story chapters), and when?",
-      "options": ["Always reset", "Checkpoints", "Story chapters", "Later"],
-      "links": ["design/open-questions.md"],
-      "from": "board", "added": "2026-11-03", "status": "answered",
+      "options": [
+        "Always reset",
+        "Checkpoints",
+        "Story chapters",
+        "Later"
+      ],
+      "links": [
+        "design/open-questions.md"
+      ],
+      "from": "board",
+      "added": "2026-11-03",
+      "status": "answered",
       "answer": "Later (kr0, 2026-11-06): Hardlight is an action arcade game and keeps its reset; a future single-player story may progress through zones or the whole city. Recorded in design/proposals.md (Later) and open-questions.md."
     },
     {
       "id": "q-accessibility",
       "title": "Accessibility beyond reduced effects",
       "ask": "Which accessibility options matter to you beyond reduced effects (remappable keys, colour-blind palettes, aim assist, subtitles)?",
-      "links": ["design/open-questions.md"],
-      "from": "board", "added": "2026-11-03", "status": "answered",
+      "links": [
+        "design/open-questions.md"
+      ],
+      "from": "board",
+      "added": "2026-11-03",
+      "status": "answered",
       "answer": "kr0, 2026-11-06: no accessibility for now, remove all requirements. Applied: GDD non-goals, Settings and Feel (GDD-D80), TDD, open-questions.md, proposals.md section 4."
     },
     {
       "id": "q-audience-gdd",
       "title": "Write the audience into the GDD",
       "ask": "You answered the audience on 2026-11-03 (fun, arcade-like, good music; Sonic, Jet Set Radio, Risk of Rain, GameCube mech games, a little MegaMan). May the architect write it into the GDD as a rule-free pillar?",
-      "options": ["Yes", "Change it", "No"],
-      "links": ["feedback/human/2026-11-03-handoff-art-marks.md", "design/gdd.md"],
-      "from": "board", "added": "2026-11-04", "status": "answered",
+      "options": [
+        "Yes",
+        "Change it",
+        "No"
+      ],
+      "links": [
+        "feedback/human/2026-11-03-handoff-art-marks.md",
+        "design/gdd.md"
+      ],
+      "from": "board",
+      "added": "2026-11-04",
+      "status": "answered",
       "answer": "Yes (kr0, 2026-11-06). Written into the GDD Overview (GDD-D80)."
     },
     {
       "id": "q-relay-project",
       "title": "Unity Cloud project for Relay",
       "ask": "Which Unity Cloud project should host Relay for co-op tests (today the Net POC is linked to \"Kr0\")?",
-      "links": ["BOARD.md"],
-      "from": "board", "added": "2026-11-03", "status": "answered",
+      "links": [
+        "BOARD.md"
+      ],
+      "from": "board",
+      "added": "2026-11-03",
+      "status": "answered",
       "answer": "kr0, 2026-11-06: same \"Kr0\" project for now, explore GCP later. TDD-D30; GCP in design/proposals.md (Later)."
     },
     {
       "id": "q-tester-builds",
       "title": "Tester builds to itch.io",
       "ask": "Tester builds go to itch.io (kr0nies/metr0niks) when you say go. Go now?",
-      "options": ["Go", "Not yet"],
-      "links": ["BOARD.md"],
-      "from": "board", "added": "2026-11-03", "status": "answered",
+      "options": [
+        "Go",
+        "Not yet"
+      ],
+      "links": [
+        "BOARD.md"
+      ],
+      "from": "board",
+      "added": "2026-11-03",
+      "status": "answered",
       "answer": "Go (kr0, 2026-11-06), and ask kr0 before every itch.io push. A build needs kr0's PC (Unity and butler); asked in the thread."
     },
     {
       "id": "q-npc-flags-one-sided",
       "title": "NPC relationship flags may be one-sided",
       "ask": "Relationship flags between NPCs may be one-sided by default (A distrusts B while B trusts A); only ally or friend against enemy warns. Keep that default?",
-      "options": ["Keep", "Must match", "Change it"],
-      "links": ["tools/rag/README.md", "lore/README.md"],
-      "from": "lore-writer", "added": "2026-11-04", "status": "answered",
+      "options": [
+        "Keep",
+        "Must match",
+        "Change it"
+      ],
+      "links": [
+        "tools/rag/README.md",
+        "lore/README.md"
+      ],
+      "from": "lore-writer",
+      "added": "2026-11-04",
+      "status": "answered",
       "answer": "Keep (kr0, 2026-11-06): one-sided flags stay the default (lore/README.md)."
     },
     {
       "id": "q-gemini-key",
       "title": "Gemini key header (needs you)",
       "ask": "The Gemini key is injected under the wrong header name at the cloud proxy, so lore:cowrite and art:gemini have made no live call. Set the header to x-goog-api-key on the network secret, then mark Done.",
-      "options": ["Done", "Drop Gemini"],
-      "links": ["tools/gemini/"],
-      "from": "board", "added": "2026-11-02", "status": "answered",
+      "options": [
+        "Done",
+        "Drop Gemini"
+      ],
+      "links": [
+        "tools/gemini/"
+      ],
+      "from": "board",
+      "added": "2026-11-02",
+      "status": "answered",
       "answer": "kr0 set a secret on 2026-11-06 but calls still fail (tested); follow-up in q-gemini-header."
     },
     {
       "id": "q-ink-look-build",
       "title": "Build the tech-artist's ink look fixes?",
       "ask": "The tech-artist's ink look review lists five fixes (jump-flood actor silhouettes, one-sided depth edge, two tones not three, crew colour blocks, hatch from SSAO). Which may the crew build now?",
-      "options": ["All five", "Pick in note", "Not yet"],
-      "links": ["feedback/synthetic/tech-artist/2026-11-04-ink-look-review.md", "research/2026-11-04-ink-shader-approach.md"],
-      "from": "tech-artist", "added": "2026-11-04", "status": "answered",
+      "options": [
+        "All five",
+        "Pick in note",
+        "Not yet"
+      ],
+      "links": [
+        "feedback/synthetic/tech-artist/2026-11-04-ink-look-review.md",
+        "research/2026-11-04-ink-shader-approach.md"
+      ],
+      "from": "tech-artist",
+      "added": "2026-11-04",
+      "status": "answered",
       "answer": "All five (kr0, 2026-11-06). The Ink look v2 thread is building them (BOARD.md, In flight)."
     },
     {
       "id": "q-netsight-upgrades",
       "title": "Netsight upgrades: cheaper or stronger?",
       "ask": "GDD-D75 proposes Mk II 35 and Mk III 70 scrap, with each level cutting the power's Bandwidth cost by 15%. Keep cost cuts, or should upgrades change the effect (bigger circle, longer shutoff)?",
-      "options": ["Cost cuts", "Effect upgrades", "Mix"],
-      "links": ["design/gdd.md", "BOARD.md"],
-      "from": "architect", "added": "2026-11-03", "status": "answered",
+      "options": [
+        "Cost cuts",
+        "Effect upgrades",
+        "Mix"
+      ],
+      "links": [
+        "design/gdd.md",
+        "BOARD.md"
+      ],
+      "from": "architect",
+      "added": "2026-11-03",
+      "status": "answered",
       "answer": "Mix (kr0, 2026-11-06): cost down 15% a level plus an effect step at Mk III; values proposed in GDD-D81."
     },
     {
       "id": "q-hardlight-ink-boards",
       "title": "Hardlight ink boards were never marked",
       "ask": "The Hardlight ink boards on the old Reference Sheets page (Ink tab) have no marks, so none is canon. Mark them there, or retire the lot?",
-      "options": ["I'll mark them", "Retire all"],
-      "links": ["https://claude.ai/artifact/F8uDKj1rCLpBJydcgUmspU"],
-      "from": "board", "added": "2026-11-03", "status": "answered",
+      "options": [
+        "I'll mark them",
+        "Retire all"
+      ],
+      "links": [
+        "https://claude.ai/artifact/F8uDKj1rCLpBJydcgUmspU"
+      ],
+      "from": "board",
+      "added": "2026-11-03",
+      "status": "answered",
       "answer": "kr0 marked them on the old Reference Sheets page (2026-11-06); transcribing those marks is a follow-up on BOARD.md."
     },
     {
       "id": "q-art-direction-camera",
       "title": "Art direction: camera and asset route",
       "ask": "No store pack matches the ink comic look, so packs can only give us geometry, rigs and animation. Which direction should the final art take?",
-      "options": ["Third-person 3D ink", "Test isometric 3D camera", "2D isometric sprites", "Decide later"],
-      "links": ["research/2026-11-04-asset-packs.md", "art/style/hardlight-ink.md"],
-      "from": "asset-pack research", "added": "2026-11-04", "status": "answered", "answer": "Decide later (kr0, 2026-11-06): explore each new pack in its own scene first; adapt the GDD and lore once something works. Final art still open; kr0 really likes ink so far."
+      "options": [
+        "Third-person 3D ink",
+        "Test isometric 3D camera",
+        "2D isometric sprites",
+        "Decide later"
+      ],
+      "links": [
+        "research/2026-11-04-asset-packs.md",
+        "art/style/hardlight-ink.md"
+      ],
+      "from": "asset-pack research",
+      "added": "2026-11-04",
+      "status": "answered",
+      "answer": "Decide later (kr0, 2026-11-06): explore each new pack in its own scene first; adapt the GDD and lore once something works. Final art still open; kr0 really likes ink so far."
     },
     {
       "id": "q-mech-pack-test",
       "title": "Buy your Asset Store shortlist in phases",
       "ask": "Your 11-pack shortlist costs about $1,202, and two SuperBot bundles are $800 of it. Buy in phases and test each under the ink shader in a lab copy (not Hardlight)? Phase 1 (~$140): FRAME Project, Quadraped Mech, Quadruped S, AAR Mech SFX. Phase 2 (~$196) if Phase 1 passes: Robots Pack Vol 1 (includes the spider bot), Battle Mech Pack. CircuitForms (free, itch) joins Phase 1.",
-      "options": ["Phase 1 now", "Phase 1 and 2 now", "Whole shortlist", "Not yet"],
-      "links": ["research/2026-11-04-asset-packs.md", "https://assetstore.unity.com/lists/shortlist-483751d"],
-      "from": "asset-pack research", "added": "2026-11-04", "status": "answered", "answer": "Not yet (kr0, 2026-11-06): instead build scenes FrameMechPrototype, ProtofactorPrototype, CircuitFormsPrototype and voxel2 (no Quadruped S), each in its own thread."
+      "options": [
+        "Phase 1 now",
+        "Phase 1 and 2 now",
+        "Whole shortlist",
+        "Not yet"
+      ],
+      "links": [
+        "research/2026-11-04-asset-packs.md",
+        "https://assetstore.unity.com/lists/shortlist-483751d"
+      ],
+      "from": "asset-pack research",
+      "added": "2026-11-04",
+      "status": "answered",
+      "answer": "Not yet (kr0, 2026-11-06): instead build scenes FrameMechPrototype, ProtofactorPrototype, CircuitFormsPrototype and voxel2 (no Quadruped S), each in its own thread."
     },
     {
       "id": "q-gemini-header",
       "title": "Gemini key: use a custom header",
       "ask": "Tested 2026-11-06: Gemini calls still fail. A GET gets 'injection failed' from the proxy and a POST reaches Google with an unknown field GEMINI_API_KEY, so the key is injected into the request body or query, not a header. Bearer will not work either: Google wants the key in an x-goog-api-key header. In Project settings, Cloud environment, Network secrets, set the generativelanguage.googleapis.com secret to a custom header named x-goog-api-key whose value is the key, then mark Done.",
-      "options": ["Done", "Drop Gemini"],
-      "links": ["tools/gemini/client.mjs"],
-      "from": "board", "added": "2026-11-06", "status": "answered",
+      "options": [
+        "Done",
+        "Drop Gemini"
+      ],
+      "links": [
+        "tools/gemini/client.mjs"
+      ],
+      "from": "board",
+      "added": "2026-11-06",
+      "status": "answered",
       "answer": "Fixed 2026-11-06: the key works (header x-goog-api-key). The old default model gemini-2.5-pro is closed to new users, so tools/gemini/client.mjs now defaults to gemini-3.8-flash."
     },
     {
       "id": "q-lore-contradictions",
       "title": "Four lore contradictions to settle",
       "ask": "The narrative check of the new canon (feedback/synthetic/narrative-consistency/2026-11-06-story-names-canon.md) found four things only you can settle. (1) Dz33 is 'the voice in the pilot's ear' but the GDD's raid voice is a synthesized cockpit voice: give Dz33 radio lines in raids, or keep her to the garage and briefing? (2) Nobody knows Dz33's backstory, yet her father being a megacorp CEO is a fact: who knows it? (3) 'All-American' (Dz33) and 'Afro-Brazilian' (Dao) name real countries in a city that covers the world: casting notes only, or old regions? (4) Megacorp ads are cyan and magenta, close to the Krew's pink and cyan: tell them apart by finish, or another colour? Answer in the note.",
-      "options": ["Answered in note", "Later"],
-      "links": ["feedback/synthetic/narrative-consistency/2026-11-06-story-names-canon.md", "lore/characters/char.dz33.md"],
-      "from": "narrative-consistency", "added": "2026-11-06", "status": "open"
+      "options": [
+        "Answered in note",
+        "Later"
+      ],
+      "links": [
+        "feedback/synthetic/narrative-consistency/2026-11-06-story-names-canon.md",
+        "lore/characters/char.dz33.md"
+      ],
+      "from": "narrative-consistency",
+      "added": "2026-11-06",
+      "status": "open"
     },
-    {"id": "q-metrolab-hardlight-feed", "kind": "question", "title": "How Metro Lab feeds Hardlight levels", "ask": "The handoff says Hardlight keeps a small hand-built map; the GDD says each climb generates from the seed, so a fixed level would be a GDD change. Which holds, and which route? A: Metro Lab is reference only. B: it exports a baked level file (a template the seed varies, if per-climb variety stays). C: a shared generator. The architect's position is A now, then B, and reject C.", "options": ["A then B (recommended)", "A only", "C shared generator"], "links": ["design/prototypes/metrolab.md", "design/city-planning.md"], "from": "architect", "added": "2026-11-07", "status": "answered", "answer": "A only, with kr0's note: do not change how the Hardlight level works; Metro Lab loads the same level from Hardlight instead of its procedural level, a complete swap, to load and showcase entire levels; include the FrameMech sandbox level."},
-    {"id": "q-metrolab-sign-words", "kind": "question", "title": "Words on signs in Metro Lab", "ask": "Nearly every canon State poster, shop sign and ad has model-drawn words, which lore/style.md and the city rules ban. Proposed: cut them picture-only for now; real lettering waits for sign text from the lore-writer and a CJK font. May the kr0 sign be cut as drawn, or should it be rebuilt in engine with the pink 0?", "options": ["Picture-only; rebuild the kr0 sign (recommended)", "Picture-only; cut the kr0 sign as drawn", "Keep the drawn words"], "links": ["design/prototypes/metrolab.md", "design/city-planning.md"], "from": "architect", "added": "2026-11-07", "status": "answered", "answer": "Picture-only cuts; the kr0 sign is rebuilt in engine."},
-    {"id": "q-metrolab-shop-neon", "kind": "question", "title": "Shop neon colours", "ask": "The canon sheets you liked draw shops in pink, cyan and orange, but the colour roles keep brand pink for crew tags and holograms and cyan for holograms, Netsight, transit and corporate ads. Keep the drawn colours as a 'shop neon' allowance, or tint them at cut (pink to Magenta, cyan to tube white, orange to warm window)? Also accept Magenta #e23dd0 as a corporate glow separate from brand pink, and is cyan allowed on crew tags (the ink guide and ASSET-032 say yes)?", "options": ["Keep the drawn colours", "Tint at cut (the interim default)"], "links": ["design/prototypes/metrolab.md", "design/city-planning.md"], "from": "architect", "added": "2026-11-07", "status": "answered", "answer": "Keep the drawn colours."},
-    {"id": "q-metrolab-small-colours", "kind": "question", "title": "Two small colour calls", "ask": "Hospital helipad: keep the cyan ring, or swap it with the rest of the tint? Power plant: is it State-owned, so red State beacons are allowed on it?", "links": ["design/prototypes/metrolab.md", "design/city-planning.md"], "from": "architect", "added": "2026-11-07", "status": "answered", "answer": "Go with recommended; the power plant is owned by a megacorp."},
-    {"id": "q-metrolab-proposed-rules", "kind": "question", "title": "Building Showcase Street on proposed rules", "ask": "May Slice 2 go ahead on design/city-planning.md while it is all proposed, with 'Showcase Street', 'the wall road' and 'the spine' as working names? Nothing becomes canon by being built.", "options": ["Yes (recommended)", "Wait until I have read it"], "links": ["design/prototypes/metrolab.md", "design/city-planning.md"], "from": "architect", "added": "2026-11-07", "status": "answered", "answer": "Yes."},
-    {"id": "q-metrolab-mech-scale", "kind": "question", "title": "Mech scale for Metro Lab", "ask": "Metro Lab designs at the 8 m mech; Hardlight runs 6.5 m. Keep 8 m in Metro Lab?", "options": ["Keep 8 m (recommended)", "Match Hardlight at 6.5 m"], "links": ["design/prototypes/metrolab.md", "design/city-planning.md"], "from": "architect", "added": "2026-11-07", "status": "answered", "answer": "Match Hardlight at 6.5 m."},
-    {"id": "q-metrolab-tags-words", "kind": "question", "title": "Do crew graffiti tags count as words?", "ask": "Signs are picture-only on your mark, but the canon crew tags (ASSET-032) are wildstyle letters. Treat tags as art and cut them as drawn, or as words and use the fist-and-gears mural in their place?", "options": ["Tags are art: cut them", "Tags are words: mural only"], "links": ["art/specs/ASSET-042-showcase-kit-cuts.md"], "from": "art-director", "added": "2026-11-07", "status": "answered", "answer": "Tags are words, and kr0 notes words are ok: crew tags may be cut as drawn (with the ASSET-042 mark: ads can have words)."},
-    {"id": "q-metrolab-magenta", "kind": "question", "title": "Magenta for corporate glow", "ask": "Is Magenta #e23dd0 OK as the corporate accent (ads, vending machines, kiosks, HQ bollards), separate from brand pink #ff4f9a? It is one palette entry in Metro Lab, so any answer is a one-line change. Should the HQ bollards glow at all?", "options": ["Magenta, bollards lit", "Magenta, bollards unlit", "Use another colour"], "links": ["design/city-planning.md"], "from": "architect", "added": "2026-11-07", "status": "answered", "answer": "Magenta #e23dd0 for corporate glow, HQ bollards lit."},
+    {
+      "id": "q-metrolab-hardlight-feed",
+      "kind": "question",
+      "title": "How Metro Lab feeds Hardlight levels",
+      "ask": "The handoff says Hardlight keeps a small hand-built map; the GDD says each climb generates from the seed, so a fixed level would be a GDD change. Which holds, and which route? A: Metro Lab is reference only. B: it exports a baked level file (a template the seed varies, if per-climb variety stays). C: a shared generator. The architect's position is A now, then B, and reject C.",
+      "options": [
+        "A then B (recommended)",
+        "A only",
+        "C shared generator"
+      ],
+      "links": [
+        "design/prototypes/metrolab.md",
+        "design/city-planning.md"
+      ],
+      "from": "architect",
+      "added": "2026-11-07",
+      "status": "answered",
+      "answer": "A only, with kr0's note: do not change how the Hardlight level works; Metro Lab loads the same level from Hardlight instead of its procedural level, a complete swap, to load and showcase entire levels; include the FrameMech sandbox level."
+    },
+    {
+      "id": "q-metrolab-sign-words",
+      "kind": "question",
+      "title": "Words on signs in Metro Lab",
+      "ask": "Nearly every canon State poster, shop sign and ad has model-drawn words, which lore/style.md and the city rules ban. Proposed: cut them picture-only for now; real lettering waits for sign text from the lore-writer and a CJK font. May the kr0 sign be cut as drawn, or should it be rebuilt in engine with the pink 0?",
+      "options": [
+        "Picture-only; rebuild the kr0 sign (recommended)",
+        "Picture-only; cut the kr0 sign as drawn",
+        "Keep the drawn words"
+      ],
+      "links": [
+        "design/prototypes/metrolab.md",
+        "design/city-planning.md"
+      ],
+      "from": "architect",
+      "added": "2026-11-07",
+      "status": "answered",
+      "answer": "Picture-only cuts; the kr0 sign is rebuilt in engine."
+    },
+    {
+      "id": "q-metrolab-shop-neon",
+      "kind": "question",
+      "title": "Shop neon colours",
+      "ask": "The canon sheets you liked draw shops in pink, cyan and orange, but the colour roles keep brand pink for crew tags and holograms and cyan for holograms, Netsight, transit and corporate ads. Keep the drawn colours as a 'shop neon' allowance, or tint them at cut (pink to Magenta, cyan to tube white, orange to warm window)? Also accept Magenta #e23dd0 as a corporate glow separate from brand pink, and is cyan allowed on crew tags (the ink guide and ASSET-032 say yes)?",
+      "options": [
+        "Keep the drawn colours",
+        "Tint at cut (the interim default)"
+      ],
+      "links": [
+        "design/prototypes/metrolab.md",
+        "design/city-planning.md"
+      ],
+      "from": "architect",
+      "added": "2026-11-07",
+      "status": "answered",
+      "answer": "Keep the drawn colours."
+    },
+    {
+      "id": "q-metrolab-small-colours",
+      "kind": "question",
+      "title": "Two small colour calls",
+      "ask": "Hospital helipad: keep the cyan ring, or swap it with the rest of the tint? Power plant: is it State-owned, so red State beacons are allowed on it?",
+      "links": [
+        "design/prototypes/metrolab.md",
+        "design/city-planning.md"
+      ],
+      "from": "architect",
+      "added": "2026-11-07",
+      "status": "answered",
+      "answer": "Go with recommended; the power plant is owned by a megacorp."
+    },
+    {
+      "id": "q-metrolab-proposed-rules",
+      "kind": "question",
+      "title": "Building Showcase Street on proposed rules",
+      "ask": "May Slice 2 go ahead on design/city-planning.md while it is all proposed, with 'Showcase Street', 'the wall road' and 'the spine' as working names? Nothing becomes canon by being built.",
+      "options": [
+        "Yes (recommended)",
+        "Wait until I have read it"
+      ],
+      "links": [
+        "design/prototypes/metrolab.md",
+        "design/city-planning.md"
+      ],
+      "from": "architect",
+      "added": "2026-11-07",
+      "status": "answered",
+      "answer": "Yes."
+    },
+    {
+      "id": "q-metrolab-mech-scale",
+      "kind": "question",
+      "title": "Mech scale for Metro Lab",
+      "ask": "Metro Lab designs at the 8 m mech; Hardlight runs 6.5 m. Keep 8 m in Metro Lab?",
+      "options": [
+        "Keep 8 m (recommended)",
+        "Match Hardlight at 6.5 m"
+      ],
+      "links": [
+        "design/prototypes/metrolab.md",
+        "design/city-planning.md"
+      ],
+      "from": "architect",
+      "added": "2026-11-07",
+      "status": "answered",
+      "answer": "Match Hardlight at 6.5 m."
+    },
+    {
+      "id": "q-metrolab-tags-words",
+      "kind": "question",
+      "title": "Do crew graffiti tags count as words?",
+      "ask": "Signs are picture-only on your mark, but the canon crew tags (ASSET-032) are wildstyle letters. Treat tags as art and cut them as drawn, or as words and use the fist-and-gears mural in their place?",
+      "options": [
+        "Tags are art: cut them",
+        "Tags are words: mural only"
+      ],
+      "links": [
+        "art/specs/ASSET-042-showcase-kit-cuts.md"
+      ],
+      "from": "art-director",
+      "added": "2026-11-07",
+      "status": "answered",
+      "answer": "Tags are words, and kr0 notes words are ok: crew tags may be cut as drawn (with the ASSET-042 mark: ads can have words)."
+    },
+    {
+      "id": "q-metrolab-magenta",
+      "kind": "question",
+      "title": "Magenta for corporate glow",
+      "ask": "Is Magenta #e23dd0 OK as the corporate accent (ads, vending machines, kiosks, HQ bollards), separate from brand pink #ff4f9a? It is one palette entry in Metro Lab, so any answer is a one-line change. Should the HQ bollards glow at all?",
+      "options": [
+        "Magenta, bollards lit",
+        "Magenta, bollards unlit",
+        "Use another colour"
+      ],
+      "links": [
+        "design/city-planning.md"
+      ],
+      "from": "architect",
+      "added": "2026-11-07",
+      "status": "answered",
+      "answer": "Magenta #e23dd0 for corporate glow, HQ bollards lit."
+    },
     {
       "id": "q-next-hardlight-2026-11-08",
       "kind": "question",
@@ -301,8 +550,16 @@
       "kind": "question",
       "title": "GDD-D101: activate the boss, then hold the extraction zone",
       "ask": "After wave 4 a beacon lights the far extraction point. Hold E 2 s there to drop wave 5 and its boss on the point. After the boss dies the zone charges for 60 s (paused, never drained, when nobody is inside), with a half-scrap trickle. At 100% the Extract or Overtime choice opens; every living mech extracts wherever it stands, floor cubes are lost. Yes as written?",
-      "options": ["Yes as written", "Yes with changes (note)", "Also gate the wave-3 boss", "Not yet"],
-      "links": ["design/plans/2026-11-08-hardlight-plan.md", "decisions/gdd-decisions.md"],
+      "options": [
+        "Yes as written",
+        "Yes with changes (note)",
+        "Also gate the wave-3 boss",
+        "Not yet"
+      ],
+      "links": [
+        "design/plans/2026-11-08-hardlight-plan.md",
+        "decisions/gdd-decisions.md"
+      ],
       "from": "architect",
       "added": "2026-11-10",
       "status": "answered",
@@ -313,8 +570,14 @@
       "kind": "question",
       "title": "GDD-D100: name for the D99 meter now that the R ability is Trace",
       "ask": "You renamed Flag to Ping (middle-click marker) and Ping to Trace (R ability). D99 had already called its new meter Trace. Proposed new meter name: Exposure (not used anywhere in lore or GDD). Heat, Signal, Alert, ICE and Noise were ruled out.",
-      "options": ["Exposure", "Another name (note)"],
-      "links": ["design/plans/2026-11-08-hardlight-plan.md", "decisions/gdd-decisions.md"],
+      "options": [
+        "Exposure",
+        "Another name (note)"
+      ],
+      "links": [
+        "design/plans/2026-11-08-hardlight-plan.md",
+        "decisions/gdd-decisions.md"
+      ],
       "from": "architect",
       "added": "2026-11-10",
       "status": "answered",
@@ -325,8 +588,15 @@
       "kind": "question",
       "title": "GDD-D97: what should change in \"standing still kills the combo\"?",
       "ask": "You marked D97 \"change\" with no note. What should change? Note: holding the D101 extraction zone counts as standing still under the current D97 test.",
-      "options": ["Drop the rule", "Exempt the extraction zone", "Other (note)"],
-      "links": ["design/plans/2026-11-08-hardlight-plan.md", "decisions/gdd-decisions.md"],
+      "options": [
+        "Drop the rule",
+        "Exempt the extraction zone",
+        "Other (note)"
+      ],
+      "links": [
+        "design/plans/2026-11-08-hardlight-plan.md",
+        "decisions/gdd-decisions.md"
+      ],
       "from": "orchestrator",
       "added": "2026-11-10",
       "status": "answered",
@@ -337,8 +607,16 @@
       "kind": "question",
       "title": "State red skin for walker, drone, Bulwark and boss?",
       "ask": "The lead reads the bible as State red for every State-issued body. The walker, drone, Bulwark and boss are grey today because the old grey matched the boards' police robots; sniper and tick are already red. Make all four State red, with rubble staying grey?",
-      "options": ["Yes, all four red", "Keep some grey (note which)", "Other (note)"],
-      "links": ["BOARD.md", "art/bible.md", "art/specs/ASSET-050-street-kit-meshes.md"],
+      "options": [
+        "Yes, all four red",
+        "Keep some grey (note which)",
+        "Other (note)"
+      ],
+      "links": [
+        "BOARD.md",
+        "art/bible.md",
+        "art/specs/ASSET-050-street-kit-meshes.md"
+      ],
       "from": "art-director",
       "added": "2026-11-13",
       "status": "answered",
@@ -348,64 +626,307 @@
       "id": "q-city-map",
       "title": "City map and districts",
       "ask": "Replace the five-level climb on one district with a city map: five districts plus a finale, each with its own streets, enemies, signature rule and an uplink node the Krew takes for good (section 3)?",
-      "options": ["Yes", "Change", "No", "Later"],
-      "links": ["design/plans/2026-11-16-world-and-depth.md"],
-      "from": "claude (gdd-designer pass)", "added": "2026-11-16", "status": "answered",
+      "options": [
+        "Yes",
+        "Change",
+        "No",
+        "Later"
+      ],
+      "links": [
+        "design/plans/2026-11-16-world-and-depth.md"
+      ],
+      "from": "claude (gdd-designer pass)",
+      "added": "2026-11-16",
+      "status": "answered",
       "answer": "Yes (kr0, 2026-11-16, sub-20261116033809-131). Recorded as GDD-D123 Accepted."
     },
     {
       "id": "q-op-death",
       "title": "Death ends the op, not the campaign",
       "ask": "A run is a district's fixed op (a set route of raids and rest stops). Rest stops are checkpoints: a death loses that raid's scrap and resumes the op at the last rest stop; uplink nodes taken stay taken. This changes the pillar 'Lose the run, keep the garage' (section 5).",
-      "options": ["Yes", "Change", "No", "Later"],
-      "links": ["design/plans/2026-11-16-world-and-depth.md"],
-      "from": "claude (gdd-designer pass)", "added": "2026-11-16", "status": "answered",
+      "options": [
+        "Yes",
+        "Change",
+        "No",
+        "Later"
+      ],
+      "links": [
+        "design/plans/2026-11-16-world-and-depth.md"
+      ],
+      "from": "claude (gdd-designer pass)",
+      "added": "2026-11-16",
+      "status": "answered",
       "answer": "Yes (kr0, 2026-11-16). GDD-D124 Accepted: a death loses that raid's scrap and resumes the op at the last rest stop; nothing resets."
     },
     {
       "id": "q-frames",
       "title": "Frames",
       "ask": "Builds start from a frame (Breaker, Runner, Longshot, Tender), each with a signature move and a co-op role; two frames first (section 7)?",
-      "options": ["Yes", "Change", "No", "Later"],
-      "links": ["design/plans/2026-11-16-world-and-depth.md"],
-      "from": "claude (gdd-designer pass)", "added": "2026-11-16", "status": "answered",
+      "options": [
+        "Yes",
+        "Change",
+        "No",
+        "Later"
+      ],
+      "links": [
+        "design/plans/2026-11-16-world-and-depth.md"
+      ],
+      "from": "claude (gdd-designer pass)",
+      "added": "2026-11-16",
+      "status": "answered",
       "answer": "Yes, with a note (kr0, 2026-11-16, sub-20261116033809-131): \"players start with breaker. they can unlock the others. frame selection can happen in garage. like risk of rain 2. simplify the loadouts a lot.\" Applied in the campaign spec (sections 3, 6 to 8), GDD-D125 and D126, ASSET-064 r4."
     },
     {
       "id": "q-simple-loadout",
       "title": "Simpler loadout",
       "ask": "Four slots, three stats, one six-node tree per frame, weapon mods instead of +10% Mk upgrades, and drop wear and repair (section 7)?",
-      "options": ["Yes", "Change", "No", "Later"],
-      "links": ["design/plans/2026-11-16-world-and-depth.md"],
-      "from": "claude (gdd-designer pass)", "added": "2026-11-16", "status": "answered",
+      "options": [
+        "Yes",
+        "Change",
+        "No",
+        "Later"
+      ],
+      "links": [
+        "design/plans/2026-11-16-world-and-depth.md"
+      ],
+      "from": "claude (gdd-designer pass)",
+      "added": "2026-11-16",
+      "status": "answered",
       "answer": "Change (kr0, 2026-11-16, sub-20261116014841-427): \"Show me a tree I explore with these\". Built as ASSET-064, a clickable loadout tree mockup (live page https://claude.ai/artifact/BVsWehHaFhTnjQB9xuMuhv); mark it there."
     },
     {
       "id": "q-first-light",
       "title": "First Light prologue",
       "ask": "Today's raid becomes First Light, op 1: a one-time prologue that opens the garage hub and the city map; a death never sends you back to it (section 4)?",
-      "options": ["Yes", "Change", "No", "Later"],
-      "links": ["design/plans/2026-11-16-world-and-depth.md"],
-      "from": "claude (gdd-designer pass)", "added": "2026-11-16", "status": "answered",
+      "options": [
+        "Yes",
+        "Change",
+        "No",
+        "Later"
+      ],
+      "links": [
+        "design/plans/2026-11-16-world-and-depth.md"
+      ],
+      "from": "claude (gdd-designer pass)",
+      "added": "2026-11-16",
+      "status": "answered",
       "answer": "No (kr0, 2026-11-16, sub-20261116045010-*, no note). Recorded in GDD-D127: no special one-time prologue; First Light is just op 1; unlocked districts stay unlocked."
     },
     {
-      "id": "q-jugg-shield-eye", "kind": "question",
+      "id": "q-jugg-shield-eye",
+      "kind": "question",
       "title": "Juggernaut shield stencil",
       "ask": "The Juggernaut shield's centre plate carries a State eye stencil (the skull was dropped as Krew pirate imagery). Keep an eye as a State emblem, or pick another mark?",
-      "options": ["Keep eye", "Other mark", "Plain red", "Later"],
-      "links": ["art/hardlight/meshes/juggernaut/juggernaut-r12-preview.jpg", "art/drafts/ASSET-048/shield/plate-centre-eye-1k.png", "feedback/synthetic/critic/2026-11-16-asset-048-r12-shield.md"],
-      "from": "claude (Juggernaut thread)", "added": "2026-11-16", "status": "answered",
+      "options": [
+        "Keep eye",
+        "Other mark",
+        "Plain red",
+        "Later"
+      ],
+      "links": [
+        "art/hardlight/meshes/juggernaut/juggernaut-r12-preview.jpg",
+        "art/drafts/ASSET-048/shield/plate-centre-eye-1k.png",
+        "feedback/synthetic/critic/2026-11-16-asset-048-r12-shield.md"
+      ],
+      "from": "claude (Juggernaut thread)",
+      "added": "2026-11-16",
+      "status": "answered",
       "answer": "kr0, 2026-11-16 (Review Desk): Keep eye. The State eye stays on the shield's centre plate."
     },
     {
-      "id": "q-jugg-pad-dome", "kind": "question",
+      "id": "q-jugg-pad-dome",
+      "kind": "question",
       "title": "Juggernaut shoulder pad",
       "ask": "r12 shrinks the super shoulder pad 28%, but the critic says it still reads as a separate dome taller than the head. Shrink it more and wrap the hazard band round it (a local edit, 0 CU), or keep it?",
-      "options": ["Shrink more", "Keep", "Later"],
-      "links": ["art/hardlight/meshes/juggernaut/juggernaut-r12-preview.jpg"],
-      "from": "claude (Juggernaut thread)", "added": "2026-11-16", "status": "answered",
+      "options": [
+        "Shrink more",
+        "Keep",
+        "Later"
+      ],
+      "links": [
+        "art/hardlight/meshes/juggernaut/juggernaut-r12-preview.jpg"
+      ],
+      "from": "claude (Juggernaut thread)",
+      "added": "2026-11-16",
+      "status": "answered",
       "answer": "kr0, 2026-11-16 (Review Desk): Keep. The r12 shoulder pad stays as it is."
+    },
+    {
+      "id": "q-tdd-d40-option-b",
+      "title": "Which option did \"B\" mean for the op save?",
+      "ask": "You accepted [TDD-D40](decisions/tdd-decisions.md) (the op save) with a note that said \"option B\", but the row lists no options. The one open choice in it is disk saves: turn them on for the campaign (reversing your 2026-11-03 \"no run saves while testing\") or keep the resume code only. Which did you mean?",
+      "options": [
+        "Disk save on",
+        "Resume code only",
+        "Something else"
+      ],
+      "links": [
+        "decisions/tdd-decisions.md"
+      ],
+      "from": "claude (status refresh 2026-11-18)",
+      "added": "2026-11-18",
+      "status": "answered",
+      "answer": "kr0, 2026-11-18 (Review Desk): Resume code only. No disk saves for the campaign; the resume code is the save. Slice 6a switched PersistCampaign back off."
+    },
+    {
+      "id": "q-foundry-slice-3",
+      "title": "Start Foundry slice 3 (the raid and views on the Foundry Belt)?",
+      "ask": "The Foundry Belt's generator and district hookup are on main, but the raid and views still run only on the Undercity. Slice 3 makes the Foundry Belt playable: the Convoy ([GDD-D132](decisions/gdd-decisions.md)), the Strike, and the uplink raid there. It changes the sim and moves goldens.",
+      "options": [
+        "Yes, start",
+        "Not yet",
+        "Change the order"
+      ],
+      "links": [
+        "BOARD.md",
+        "design/plans/2026-11-16-foundry-belt-district.md"
+      ],
+      "from": "claude (status refresh 2026-11-18)",
+      "added": "2026-11-18",
+      "status": "answered",
+      "answer": "kr0, 2026-11-18 (Review Desk): Yes, start. Slice 3 follows DetMath on main."
+    },
+    {
+      "id": "q-campaign-first-slice",
+      "title": "Which campaign slice first?",
+      "ask": "The campaign has no build slices running yet. The smallest ones are First Light as op 1 plus the garage hub and city map, or the frames (Breaker and Longshot, the five-slot kit). Which first, or both together?",
+      "options": [
+        "Garage hub and city map",
+        "Frames and kit",
+        "Both together",
+        "Later"
+      ],
+      "links": [
+        "design/plans/2026-11-16-campaign-spec.md"
+      ],
+      "from": "claude (status refresh 2026-11-18)",
+      "added": "2026-11-18",
+      "status": "answered",
+      "answer": "Garage hub and city map (kr0, 2026-11-18, Review Desk). The first campaign slice is op 1 opening the garage hub and the city map; started through the crew."
+    },
+    {
+      "id": "q-foundry-stay-near",
+      "title": "Convoy stay-near distance",
+      "ask": "The truck moves only while a living mech is within this distance. The plan default is 20 m (GDD-D129's refinement); your brief said 15 m.",
+      "options": [
+        "20 m",
+        "15 m"
+      ],
+      "links": [
+        "design/plans/2026-11-16-foundry-belt-build-plan.md"
+      ],
+      "from": "foundry-thread",
+      "added": "2026-11-17",
+      "status": "open"
+    },
+    {
+      "id": "q-foundry-armor-floor",
+      "title": "Armour floor at an op's start",
+      "ask": "A carried-over mech starts each raid with at least 25% armour even if the last raid left it lower. Keep the 25% floor?",
+      "options": [
+        "Keep 25%",
+        "No floor",
+        "Higher floor"
+      ],
+      "links": [
+        "design/plans/2026-11-16-foundry-belt-build-plan.md"
+      ],
+      "from": "foundry-thread",
+      "added": "2026-11-17",
+      "status": "open"
+    },
+    {
+      "id": "q-foundry-one-op",
+      "title": "One op at a time",
+      "ask": "A pilot has a single op in progress; starting another abandons the first. Keep that, or allow several ops in progress?",
+      "options": [
+        "One at a time",
+        "Several"
+      ],
+      "links": [
+        "design/plans/2026-11-16-foundry-belt-build-plan.md"
+      ],
+      "from": "foundry-thread",
+      "added": "2026-11-17",
+      "status": "open"
+    },
+    {
+      "id": "q-foundry-refit",
+      "title": "Garage refits mid-op",
+      "ask": "Can pilots change frame, parts and loadout at rest stops and between steps of an op, or only before the op starts?",
+      "options": [
+        "Allowed at rest stops",
+        "Only before the op",
+        "Anytime"
+      ],
+      "links": [
+        "design/plans/2026-11-16-foundry-belt-build-plan.md"
+      ],
+      "from": "foundry-thread",
+      "added": "2026-11-17",
+      "status": "open"
+    },
+    {
+      "id": "q-foundry-typed-seed",
+      "title": "Typed seeds in ops",
+      "ask": "Raid steps now always use a fixed seed per op step, so a retry is the same raid. A seed typed in the garage applies only to Sweeps and free raids. OK?",
+      "options": [
+        "OK",
+        "Typed seed also works in ops"
+      ],
+      "links": [
+        "design/plans/2026-11-16-foundry-belt-build-plan.md"
+      ],
+      "from": "foundry-thread",
+      "added": "2026-11-17",
+      "status": "open"
+    },
+    {
+      "id": "q-foundry-standin-pay",
+      "title": "Pay for Strike and Convoy stand-ins",
+      "ask": "Until Convoy and Strike are built, those steps play as Uplink raids and pay 55% so they are not a farm. OK?",
+      "options": [
+        "OK, 55%",
+        "Full pay",
+        "Lower"
+      ],
+      "links": [
+        "design/plans/2026-11-16-foundry-belt-build-plan.md"
+      ],
+      "from": "foundry-thread",
+      "added": "2026-11-17",
+      "status": "open"
+    },
+    {
+      "id": "q-foundry-node-down",
+      "title": "Down at the Uplink extract",
+      "ask": "A pilot who is down (or absent) when the team extracts banks scrap but does not advance on the op's last step or take its Uplink node. OK?",
+      "options": [
+        "OK",
+        "Down pilots still get the node"
+      ],
+      "links": [
+        "design/plans/2026-11-16-foundry-belt-build-plan.md"
+      ],
+      "from": "foundry-thread",
+      "added": "2026-11-17",
+      "status": "open"
+    },
+    {
+      "id": "q-foundry-disk-saves",
+      "title": "Campaign saves to disk",
+      "ask": "Campaign saves are on by default (resume code kept as an export, a dev freshsave command, editor play uses a sandbox save). OK?",
+      "options": [
+        "OK",
+        "Keep memory-only"
+      ],
+      "links": [
+        "design/plans/2026-11-16-foundry-belt-build-plan.md"
+      ],
+      "from": "foundry-thread",
+      "added": "2026-11-17",
+      "status": "answered",
+      "answer": "Answered by q-tdd-d40-option-b (kr0, 2026-11-18): resume code only, no disk saves."
     }
   ]
 }
