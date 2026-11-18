@@ -1,0 +1,10 @@
+{
+  "name": "2026-11-18-juggernaut-leap-at-the-edge",
+  "note": "Break-it, the leap at the district edge: level 2, god, noclip off. Teleport the mech next to the map edge and the boss in; the leap must land inside the box (nan oracle: a body outside the district box or under the floor) and a landing spot a chunk fell on must move to the nearest clear ring spot. The tp numbers are metres near the south-west corner: if the console says out of range, use `tp` with a smaller pair. Stand on a ledge and under an overpass too.",
+  "level": 2, "wave": 1,
+  "flags": { "god": true, "infinite": ["ammo"] },
+  "spawns": ["boss ahead 40"],
+  "commands": ["tp 6 6"],
+  "script": [ { "t": 20, "cmd": "check" }, { "t": 45, "cmd": "check" } ],
+  "check": true
+}

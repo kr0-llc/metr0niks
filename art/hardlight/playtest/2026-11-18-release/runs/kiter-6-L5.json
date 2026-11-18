@@ -1,0 +1,221 @@
+{
+  "persona": "kiter",
+  "plays": "Never fires: moves all the time, breaks line of sight from drones and snipers, dashes across orbs, sniper locks and wound-up rams, shakes latched ticks with a dash, jets out of melee. Starter kit; a run ends at the cap if it lives.",
+  "seed": 6,
+  "level": 5,
+  "players": 1,
+  "plan": {
+    "contract": "FullCombo",
+    "condition": "HeatWave",
+    "twist": "Wave4Elite"
+  },
+  "garage": [
+    {
+      "pilot": 0,
+      "entryBank": 520,
+      "bankAfterGarage": 520,
+      "fitted": ["minigun", "pile", "jets", "mk1"]
+    }
+  ],
+  "outcome": "dead",
+  "endWave": 1,
+  "durationSec": 60.483,
+  "wallMs": 2055.785,
+  "ticks": 3629,
+  "timeToFirstContactSec": 19.767,
+  "longestQuietGapSec": 19.75,
+  "longestQuietGapWithEnemiesSec": 18.733,
+  "deaths": 1,
+  "deathSecs": [60.483],
+  "damageTakenBySource": {
+    "shot": 101.64,
+    "ram": 0,
+    "collapse": 0,
+    "dropIn": 0
+  },
+  "damageTaken": 101.64,
+  "damageDealt": 0,
+  "redeploys": {
+    "unstuck": 1,
+    "stall": 0,
+    "far": 0
+  },
+  "elites": {
+    "spawned": 0,
+    "unstuck": 0,
+    "stall": 0,
+    "far": 0
+  },
+  "kills": {
+    "total": 0,
+    "drone": 0,
+    "walker": 0,
+    "byWeapon": {},
+    "byGrade": {},
+    "byHitKind": {
+      "light": 0,
+      "heavy": 0,
+      "collapse": 0,
+      "knock": 0
+    }
+  },
+  "ring": {
+    "perfect": 0,
+    "good": 0,
+    "miss": 0,
+    "perfectRate": null,
+    "heavyDenied": 0,
+    "peakCombo": 1
+  },
+  "scrap": {
+    "dropped": 0,
+    "fromKills": 0,
+    "held": 0,
+    "banked": 0,
+    "perMinute": 0,
+    "fromKillsCredited": 0,
+    "fromCollapse": 0,
+    "fromContract": 0
+  },
+  "pods": {
+    "spawned": 2,
+    "taken": 0,
+    "stolenByEnemies": 0,
+    "despawnedUntaken": 0
+  },
+  "bandwidth": {
+    "earned": 0,
+    "spent": 0,
+    "secondsAtCap": 0,
+    "creditsWhileAtCap": 0,
+    "final": 0
+  },
+  "powers": {
+    "blackoutCast": 0,
+    "markCast": 0,
+    "blackoutDeniedNoBandwidth": 0,
+    "markDeniedNoBandwidth": 0,
+    "markDeniedNoPillar": 0
+  },
+  "heatLockouts": 0,
+  "chunksBroken": 0,
+  "spansDropped": 0,
+  "waves": [
+    {
+      "wave": 1,
+      "startSec": 1.017,
+      "durationSec": 59.467,
+      "cleared": false
+    }
+  ],
+  "extractPrompt": {
+    "pressedExtract": false,
+    "endedByTimerWithoutPress": false
+  },
+  "events": {
+    "total": 255,
+    "perMinute": 252.962,
+    "perMinuteWithoutShots": 252.962,
+    "maxInOneTick": 5,
+    "ticksWith8OrMore": 0,
+    "byType": {
+      "EnemyShot": 90,
+      "EnemySpawn": 6,
+      "EnemyLanded": 6,
+      "MechHit": 11,
+      "MechDead": 1,
+      "Dash": 34,
+      "Jet": 2,
+      "Landed": 2,
+      "WaveStart": 1,
+      "Marked": 5,
+      "RaidLost": 1,
+      "DroneTell": 90,
+      "PodMarker": 2,
+      "PodLanded": 2,
+      "Still": 2
+    }
+  },
+  "feelTiming": {
+    "tickMs": 16.667,
+    "pressToCue": {
+      "heavyPressToCueTicks": {
+        "answered": 0,
+        "unanswered": 0,
+        "mean": 0,
+        "max": 0
+      },
+      "dashPressToCueTicks": {
+        "answered": 34,
+        "unanswered": 0,
+        "mean": 1,
+        "max": 1
+      },
+      "jetPressToCueTicks": {
+        "answered": 2,
+        "unanswered": 0,
+        "mean": 1,
+        "max": 1
+      }
+    },
+    "fireHeldWhileHeatLockedTicks": 0
+  },
+  "endState": {
+    "tick": 3629,
+    "wave": 1,
+    "phase": "Waves",
+    "choosing": false,
+    "queue": 0,
+    "enemiesAlive": 5,
+    "pilots": [
+      {
+        "idx": 0,
+        "dead": true,
+        "armour": 0,
+        "grounded": true,
+        "distToTerminal": 315.376,
+        "dyToTerminal": -19,
+        "inReach": false,
+        "inZone": false,
+        "activateHold": 0,
+        "x": 91.097,
+        "y": 1,
+        "z": 276.92
+      }
+    ],
+    "lastEvents": ["t2749 Dash a0 b0 (65,1,282) v0", "t2850 Dash a0 b0 (77,1,270) v0", "t2903 MechHit a0 b0 (72,1,281) v9.24", "t2930 Dash a0 b0 (71,1,285) v0", "t3010 Dash a0 b0 (77,1,269) v0", "t3012 MechHit a0 b0 (75,5,271) v9.24", "t3090 Dash a0 b0 (73,1,285) v0", "t3165 MechHit a0 b0 (76,5,270) v9.24", "t3289 Dash a0 b0 (90,1,269) v0", "t3369 Dash a0 b0 (89,1,285) v0", "t3400 MechHit a0 b0 (90,3,274) v9.24", "t3449 Dash a0 b0 (93,1,270) v0", "t3480 MechHit a0 b0 (90,5,280) v9.24", "t3529 Dash a0 b0 (89,1,285) v0", "t3529 EnemySpawn a2 b0 (175,1,281) v0", "t3609 Dash a0 b0 (94,1,270) v0", "t3613 EnemyLanded a2 b0 (175,9,281) v0", "t3629 MechHit a0 b0 (90,5,278) v9.24", "t3629 MechDead a0 b0 (91,1,277) v0", "t3629 RaidLost a1 b0 (0,0,0) v0"]
+  },
+  "stateHash": "3dbfcb361f09bfff",
+  "campaignAfter": [
+    {
+      "pilot": 0,
+      "bank": 520,
+      "level": 1,
+      "scrapHeld": 0,
+      "damageTaken": 100
+    }
+  ],
+  "policy": {
+    "seconds": 60.483,
+    "secondsMoving": 59.566,
+    "movingShare": 0.985,
+    "dashes": 34,
+    "jets": 2,
+    "tickShakes": 0,
+    "orbDodges": 34,
+    "sniperLockDodges": 0,
+    "ramDodges": 0,
+    "slamDodges": 0,
+    "armourLostTelegraphed": 92.4,
+    "armourLostUntelegraphed": 0,
+    "dodgeableShare": 1,
+    "armourLostBy": {
+      "orb": 92.4
+    },
+    "secondsWithRangedLosBroken": 0,
+    "secondsWithRangedLosOpen": 58.066,
+    "secondsWithEnemyUnder40m": 56.383,
+    "closestApproachM": 3.672
+  },
+  "exception": null
+}

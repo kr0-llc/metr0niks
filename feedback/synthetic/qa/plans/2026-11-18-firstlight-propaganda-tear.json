@@ -1,0 +1,9 @@
+{
+  "name": "2026-11-18-firstlight-propaganda-tear",
+  "note": "Break-it, First Light solo (level 1, god, infinite ammo, check watch on). Walk the Undercity and spray every State board (minigun, shotgun, heavy, lance): count the +1 chips against the report. Stop at 20 boards (PropCap 20: the 21st pays 0 and shows DAO'S PAID OUT once). Then extract and read the report's Dao row and 'Torn, all time' line, then `code` and reload it: the tally must have grown by the boards torn (QA-1: it stays 0 in an op raid). rscrap must stay in range.",
+  "level": 1, "wave": 1, "seed": "4",
+  "flags": { "god": true, "infinite": ["ammo"] },
+  "camera": "chase",
+  "script": [ { "t": 60, "cmd": "check" }, { "t": 120, "cmd": "check" } ],
+  "check": true
+}

@@ -1,0 +1,10 @@
+{
+  "name": "2026-11-18-uplink-juggernaut-dread",
+  "note": "Break-it, the dread Juggernaut at the Uplink (default rules): level 3, wave 1, god, Bandwidth full, check watch on. The boss lands 40 m ahead. Fight it through all three phases: stand in the quake ring and dash through it (a dash clears it), jump it, Blackout it in the crouch of a leap (knocked down) and in the air (committed, it still lands), stagger it with a Perfect heavy in the crouch and in the air, stand at a wall or the map edge as it leaps, kill it mid-leap, and kill it mid-quake-tell. Oracles: crash (the leap landing), nan (boss Y after a leap onto a fallen chunk), softlock (boss stuck in State Jump). Run `timescale 4` for the long fights.",
+  "level": 3, "wave": 1, "bandwidth": 100, "loadout": "tank",
+  "flags": { "god": true, "infinite": ["ammo", "heat", "bandwidth"] },
+  "spawns": ["boss ahead 40"],
+  "camera": "far",
+  "script": [ { "t": 30, "cmd": "check" }, { "t": 60, "cmd": "check" }, { "t": 120, "cmd": "check" } ],
+  "check": true
+}
