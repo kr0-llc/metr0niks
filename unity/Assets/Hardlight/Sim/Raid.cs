@@ -206,7 +206,9 @@ namespace Hardlight.Sim
             }
             District.OnBreak = c => { if (c.LastBy >= 0) { var bs = Stats.At(c.LastBy, Wave); bs.Chunks++; if (c.LastBy < Mechs.Count) Mechs[c.LastBy].Bw.Add(HlTune.BwChunk); } };
             District.OnBlocks = (by, n) => { if (by < Mechs.Count) Stats.At(by, Wave).Blocks += n; };
+            District.OnBreak += c => propChunk(c.Id, c.LastBy);   // GDD-D135: a chunk's boards fall with it
             District.OnFall = c => { if (c.Kind == ChunkKind.Span && c.LastBy >= 0) Stats.At(c.LastBy, Wave).Spans++; };
+            District.OnFall += c => propChunk(c.Id, c.LastBy);    // GDD-D135: and with a chunk that falls (LastBy: whoever brought it down)
             RefreshFlow();
         }
 
@@ -1019,6 +1021,7 @@ namespace Hardlight.Sim
             if (!Move.IsDefault) Move.Hash(ref h);
             Spec.Hash(ref h);   // the spec and a changed MissionTune; nothing for the Uplink / Undercity spec with the default tune
             if (Dev.Any || Dev.Used) Dev.Hash(ref h);   // dev switches or a co-op dev input only: a normal raid hashes as it always did
+            HashPropaganda(ref h);   // GDD-D135: nothing unless the raid has a target list
             h.U(District.Hash());
             return h.Value;
         }

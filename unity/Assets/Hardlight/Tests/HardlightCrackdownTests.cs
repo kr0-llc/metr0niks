@@ -72,6 +72,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(HlTune.CrackSpan, r.noiseOf(Ev(HlEv.ChunkFall, 0, (int)ChunkKind.Span)));
             Assert.AreEqual(0, r.noiseOf(Ev(HlEv.ChunkFall, 0, (int)ChunkKind.Block)));
             Assert.AreEqual(HlTune.CrackAlert, r.noiseOf(Ev(HlEv.SiteAlert)));
+            Assert.AreEqual(HlTune.CrackBoard, r.noiseOf(Ev(HlEv.PropagandaDown)));
         }
 
         [Test]

@@ -14,6 +14,7 @@ namespace Hardlight.Sim
 
         // ---- district
         public const int Seed = 4;                 // Raid Lab seed 4
+        public const int PropPay = 1, PropCap = 20; // GDD-D135 (Proposed): Dao pays 1 scrap a torn State board, up to 20 a pilot a raid
         public const int StreetChunk = 12;         // street-level chunks (the mech fits through its own breach)
         public const int UpperChunk = 8;           // upper building walls
         public const int StreetBand = 12;          // grid rows 1..12 count as street level
@@ -192,7 +193,7 @@ namespace Hardlight.Sim
         public const int CrackPerSecond = 1;        // raid time: points a second
         public const int CrackLateMul = 2;          // ... x2 once wave 4 is clear (the Uplink lit and on): the pressure to leave
         public const int CrackKillDrone = 1, CrackKillWalker = 3, CrackKillHeavy = 4, CrackKillElite = 6;   // noise per kill (drone and tick drone; walker; sniper and Bulwark; Elite). The boss: none
-        public const int CrackChunk = 1, CrackSpan = 15, CrackAlert = 10, CrackBoard = 2;   // a broken chunk, a dropped span, a guarded site alerted, a torn propaganda board (GDD-D135, when it lands)
+        public const int CrackChunk = 1, CrackSpan = 15, CrackAlert = 10, CrackBoard = 2;   // a broken chunk, a dropped span, a guarded site alerted, a torn propaganda board (GDD-D135)
         public const int CrackMax = 1000;           // the meter stops here
         public static readonly int[] CrackTiers = { 150, 300, 450, 600, 750 };   // the meter's points at tiers 1 to 5 (time alone: 2:30, 5:00, ...)
         public static readonly float[] CrackEvery = { 0f, 40f, 30f, 24f, 18f, 12f };   // seconds between patrols, by tier (0: none)

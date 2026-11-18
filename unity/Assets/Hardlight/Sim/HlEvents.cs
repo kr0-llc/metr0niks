@@ -207,6 +207,8 @@ namespace Hardlight.Sim
         PickupLit,       // X..Z the pickup point (after the last blast)
         FinalResponse,   // A drones dropped
         PickupHold,      // A mech, V share 0 to 1
+        // ---- Dao pays for propaganda (GDD-D135); appended at the end, never renumber
+        PropagandaDown,  // GDD-D135: A target index (Raid.Propaganda[A].Place is its Billboards.Place index), B pilot credited (-1 nobody); X..Z the board's centre; V scrap Dao paid (0 past the cap)
         // ---- Crackdown (GDD-D137, RaidCrackdown); appended at the end, never renumber
         CrackdownTier,   // A the new tier (1 to 5), B the meter's points
         CrackdownDrop,   // A the patrol unit's enemy id, B the tier; X..Z where it lands (EnemySpawn fires too)

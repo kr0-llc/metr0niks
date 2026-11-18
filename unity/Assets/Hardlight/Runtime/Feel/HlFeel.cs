@@ -91,6 +91,7 @@ namespace Hardlight.Runtime.Feel
             holdTone.transform.SetParent(transform, false);
             holdTone.playOnAwake = false; holdTone.loop = true; holdTone.spatialBlend = 0f; holdTone.dopplerLevel = 0;
             holdTone.clip = HlSynth.Build(Sfx.HoldTone);
+            gameObject.AddComponent<PropagandaFx>().Init(runner, this);   // Dao pays for propaganda (GDD-D135): the torn board's burst, chip and coin
             Dressing.Trampled += p => { Bursts.Emit(Burst.Dust, p, 6, Vector3.zero, 1f); Bursts.Emit(Burst.Chips, p + Vector3.up * 0.5f, 5, Vector3.down); };
         }
 
@@ -288,7 +289,7 @@ namespace Hardlight.Runtime.Feel
                     if (e.B == 1 && raid.BossLandAt >= 0) return new Vector3(raid.BossLandX, raid.BossLandY, raid.BossLandZ);   // GDD-D116: the landing is at the marked spot
                     return new Vector3(e.X, e.Y, e.Z);
                 case HlEv.ExtractOpen: case HlEv.Activated: return new Vector3(e.X, e.Y, e.Z);      // the extraction point
-                case HlEv.BossIncoming: case HlEv.SmashTell: case HlEv.Smash: case HlEv.Shockwave: case HlEv.Ricochet: return new Vector3(e.X, e.Y, e.Z);   // round 2: the marker, the ring, the impact, the wave, the plate
+                case HlEv.BossIncoming: case HlEv.SmashTell: case HlEv.Smash: case HlEv.Shockwave: case HlEv.Ricochet: case HlEv.PropagandaDown: return new Vector3(e.X, e.Y, e.Z);   // round 2 (and the torn board's centre): the marker, the ring, the impact, the wave, the plate
                 case HlEv.BossGrab: case HlEv.BossThrowTell: case HlEv.BossThrow: case HlEv.LobImpact: case HlEv.BossGripBreak: return new Vector3(e.X, e.Y, e.Z);   // GDD-D111: the drone, the aim ring, the release, the burst
                 case HlEv.Tandem: case HlEv.Revived: return new Vector3(e.X, e.Y, e.Z);
                 case HlEv.WardenBarrage:                                            // the stacks fire: the sound is at the Warden, not at the line it aims at

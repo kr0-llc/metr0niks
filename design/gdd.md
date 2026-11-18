@@ -83,7 +83,7 @@ After wave 4 the raid ends in three steps: **get to the Uplink**, **activate it*
 
 ### Crackdown
 
-The State answers every raid, whatever the wave or event ([GDD-D137](../decisions/gdd-decisions.md), Accepted 2026-11-18). **Crackdown** is a meter in the background of every raid (not heat, which is the mech's): it climbs one point a second, two a second once wave 4 is clear, and with noise: a drone or tick drone kill 1, a walker 3, a sniper or Bulwark 4, an Elite 6, a broken chunk 1, a dropped span 15, an alerted guard site 10. It never falls and never needs clearing.
+The State answers every raid, whatever the wave or event ([GDD-D137](../decisions/gdd-decisions.md), Accepted 2026-11-18). **Crackdown** is a meter in the background of every raid (not heat, which is the mech's): it climbs one point a second, two a second once wave 4 is clear, and with noise: a drone or tick drone kill 1, a walker 3, a sniper or Bulwark 4, an Elite 6, a broken chunk 1, a dropped span 15, an alerted guard site 10, a torn propaganda board 2. It never falls and never needs clearing.
 
 | Tier | Points | Patrol every | Units a patrol | Alive at most | Leads with |
 | --- | --- | --- | --- | --- | --- |

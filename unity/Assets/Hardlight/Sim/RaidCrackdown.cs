@@ -80,6 +80,7 @@ namespace Hardlight.Sim
                 case HlEv.ChunkBroken: return HlTune.CrackChunk;
                 case HlEv.ChunkFall: return e.B == (int)ChunkKind.Span ? HlTune.CrackSpan : 0;
                 case HlEv.SiteAlert: return HlTune.CrackAlert;
+                case HlEv.PropagandaDown: return HlTune.CrackBoard;   // GDD-D135: a torn State board
                 default: return 0;
             }
         }

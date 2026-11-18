@@ -24,8 +24,43 @@ namespace Hardlight.Tests
         [Test]
         public void LookProfile_EverySwitchDefaultsToTheNewLook()
         {
-            Assert.That(Hardlight.Runtime.Dressing.LookProfile.Names.Length, Is.EqualTo(10));   // night decals signrule stateskin kinds neon rain boards props boardwords
+            Assert.That(Hardlight.Runtime.Dressing.LookProfile.Names.Length, Is.EqualTo(11));   // night decals signrule stateskin kinds neon rain boards props boardwords cel
             foreach (var n in Hardlight.Runtime.Dressing.LookProfile.Names) Assert.That(Hardlight.Runtime.Dressing.LookProfile.Get(n), Is.EqualTo(n != "rain" && n != "boardwords"), n);   // rain (kr0 2026-11-14) and boardwords (the words-drawn compare) are off by default
+        }
+
+        [Test]
+        public void CelLook_DefaultsOnAndTunablesClampAndOnlyShowsOverInkV2()
+        {
+            bool v2 = Hardlight.Runtime.Feel.HlLook.InkV2;
+            float band = Hardlight.Runtime.Dressing.LookProfile.CelBand, line = Hardlight.Runtime.Dressing.LookProfile.CelLine, enemy = Hardlight.Runtime.Dressing.LookProfile.CelEnemyLine;
+            try
+            {
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.Get("cel"), Is.True, "cel defaults on (kr0 2026-11-18)");
+                Hardlight.Runtime.Dressing.LookProfile.Set("cel", false); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Cel, Is.False);
+                StringAssert.Contains("cel off", Hardlight.Runtime.Dressing.LookProfile.Describe());
+                Hardlight.Runtime.Dressing.LookProfile.SetAll(true); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Cel, Is.True, "look new turns cel back on");
+                Hardlight.Runtime.Dressing.LookProfile.SetCelValue("celband", "2"); Assert.That(Hardlight.Runtime.Dressing.LookProfile.CelBand, Is.EqualTo(0.95f));
+                Hardlight.Runtime.Dressing.LookProfile.SetCelValue("celline", "12"); Assert.That(Hardlight.Runtime.Dressing.LookProfile.CelLine, Is.EqualTo(12f));
+                Hardlight.Runtime.Dressing.LookProfile.SetCelValue("celenemy", "0"); Assert.That(Hardlight.Runtime.Dressing.LookProfile.CelEnemyLine, Is.EqualTo(1f));
+                Assert.Throws<System.ArgumentException>(() => Hardlight.Runtime.Dressing.LookProfile.SetCelValue("celband", "x"));
+                Hardlight.Runtime.Feel.HlLook.InkV2 = false; Assert.That(Hardlight.Runtime.Feel.HlLook.CelActive, Is.False, "cel rides on ink v2");
+                Hardlight.Runtime.Feel.HlLook.InkV2 = true; Assert.That(Hardlight.Runtime.Feel.HlLook.CelActive, Is.True);
+                Assert.That(Hardlight.Runtime.Feel.HlLook.CelGlobal(false, 0.4f), Is.EqualTo(Vector4.zero));
+                Assert.That(Hardlight.Runtime.Feel.HlLook.CelGlobal(true, 0.4f).x, Is.EqualTo(1f));
+                // the thick mech line still fits the flood: 9 px at 1080p and 1440p stays under the steps' reach
+                foreach (int h in new[] { 1080, 1440, 2160 })
+                {
+                    float px = Hardlight.Runtime.Feel.HlLook.ActorLinePx(Hardlight.Runtime.Dressing.LookProfile.DefaultCelLine, h);
+                    int first = Hardlight.Runtime.Feel.HlLook.JfaFirstStep(px + 2f);
+                    Assert.That(first * 2 - 1, Is.GreaterThanOrEqualTo(Mathf.CeilToInt(px + 2f)), "flood reach at " + h);
+                }
+            }
+            finally
+            {
+                Hardlight.Runtime.Feel.HlLook.InkV2 = v2;
+                Hardlight.Runtime.Dressing.LookProfile.CelBand = band; Hardlight.Runtime.Dressing.LookProfile.CelLine = line; Hardlight.Runtime.Dressing.LookProfile.CelEnemyLine = enemy;
+                Hardlight.Runtime.Dressing.LookProfile.SetAll(true);
+            }
         }
 
         [Test]
