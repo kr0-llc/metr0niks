@@ -108,6 +108,33 @@ namespace Hardlight.Tests
             Assert.IsFalse(LoopHud.BreatherShows(1, waves, 0f, false), "no breather, no strip");
         }
 
+        // Review S1 / pass 3: only the WAVE n CLEARED toast holds the countdown; a dash toast in the breather leaves it up
+        [Test]
+        public void BreatherStrip_IgnoresADashToast()
+        {
+            var hud = HlHud.Create();
+            try
+            {
+                int waves = RulesProfile.Default.Waves.Length;
+                hud.OnEvent(new HlEvent { Type = HlEv.WaveCleared, A = 1 });
+                Assert.IsTrue(hud.ClearedToastUp, "self-test: WAVE 1 CLEARED is up");
+                Assert.IsFalse(LoopHud.BreatherShows(1, waves, 3f, hud.ClearedToastUp));
+                hud.OnEvent(new HlEvent { Type = HlEv.DashDenied, A = 0, B = 1, V = 0.5f });
+                Assert.IsTrue(hud.ToastUp, "the dash toast is up");
+                Assert.IsTrue(LoopHud.BreatherShows(1, waves, 3f, hud.ClearedToastUp), "the countdown still shows");
+            }
+            finally { Object.DestroyImmediate(hud.gameObject); }
+        }
+
+        // ---- pass 3: a falling pod's arrow reads its ground distance, not its altitude
+        [Test]
+        public void PodArrow_ReadsTheGroundDistance()
+        {
+            var mech = new Vector3(100f, 2f, 50f);
+            Assert.AreEqual(14f, PodWatch.GroundMetres(mech, new Vector3(114f, 5100f, 50f)), 1e-3f, "a pod 14 m away, still high in the air");
+            Assert.AreEqual("14 m", HlPodHud.DistText(PodWatch.GroundMetres(mech, new Vector3(100f, 900f, 64f))));
+        }
+
         // ---- N8: the Shotgun reads as a gun; the part line stays inside the shelf
 
         [Test]

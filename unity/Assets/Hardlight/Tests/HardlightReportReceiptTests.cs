@@ -168,6 +168,24 @@ namespace Hardlight.Tests
             Assert.IsNotNull(g.ResumeCode()); Assert.AreEqual(g.ResumeCode(), HlGame.LastCopied);
         }
 
+        // pass 3: a short receipt closes up, so BANKED sits under the last line as it does under the sixth
+        [Test]
+        public void ShortReceipt_BankedFollowsTheLastLine()
+        {
+            var full = Open(Snap(spans: 1, scrapSpans: 3, done: true, pay: 18, revives: 1, spent: 8));
+            float gap = Gap(full); float h = full.ReceiptCard.sizeDelta.y;
+            var rep = Open(Snap(kills: 3, scrapKills: 5));
+            Assert.Less(rep.Shown.Count, full.Shown.Count, "self-test: fewer lines");
+            Assert.AreEqual(gap, Gap(rep), 0.5f, "BANKED is as close to the last line as on a full receipt");
+            Assert.AreEqual(h - ReportScreen.CloseBy(rep.Shown.Count) + ReportScreen.CloseBy(full.Shown.Count), rep.ReceiptCard.sizeDelta.y, 0.5f, "the paper is shorter");
+        }
+
+        static float Gap(ReportScreen r)
+        {
+            var last = r.ReceiptCard.Find("Line" + (r.Shown.Count - 1)) as RectTransform; var bank = r.ReceiptCard.Find("Bank") as RectTransform;
+            return last.anchoredPosition.y - bank.anchoredPosition.y;
+        }
+
         // kr0 2026-11-17: the receipt's stamp says BANKED, not PAID
         [Test]
         public void ReceiptStamp_SaysBanked()

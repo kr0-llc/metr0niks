@@ -795,7 +795,9 @@ namespace Hardlight.Tests
             {
                 var r = RectOf(set[i]);
                 Assert.IsTrue(bound.Contains(r.min) && bound.Contains(r.max), set[i].name + " inside the shelf at " + r);
-                for (int j = i + 1; j < set.Count; j++) Assert.IsFalse(r.Overlaps(RectOf(set[j])), set[i].name + " over " + set[j].name);
+                Assert.IsTrue(bound.Contains(r.min - new Vector2(3, 3)) && bound.Contains(r.max + new Vector2(3, 3)), set[i].name + " 3 px inside the shelf at " + r);   // review S2
+                var grown = new Rect(r.x - 3f, r.y - 3f, r.width + 6f, r.height + 6f);
+                for (int j = i + 1; j < set.Count; j++) Assert.IsFalse(grown.Overlaps(RectOf(set[j])), set[i].name + " within 3 px of " + set[j].name);
             }
         }
         static readonly Vector2 GarageScreenShelf = new Vector2(1880f, 290f);
