@@ -44,7 +44,7 @@ namespace Hardlight.Runtime.Ui
         public Page Shown { get; private set; }
         bool built;
         RectTransform gamePage, displayPage, reportPage;
-        Text statusHead, reportCount, reportLog; InputField statusPath; string shownStatus; Canvas canvas;
+        Diag.ShotBoxView shotView; Text statusHead, reportCount, reportLog; InputField statusPath; string shownStatus; Canvas canvas;
         Text masterV, musicV, effectsV, mouseV;
         bool filling;
         public System.Action Closed;          // the screen that opened it takes the focus back
@@ -108,16 +108,20 @@ namespace Hardlight.Runtime.Ui
 
         void BuildReport(Transform card)
         {
-            HlUi.Label(card, "REPORT A BUG", 56, PInk.Pink, new Vector2(0, 300), new Vector2(1200, 80), TextAnchor.MiddleCenter, true);
-            HlUi.Label(card, "What happened? What were you doing just before?", 34, HlUi.Ink0, new Vector2(0, 230), new Vector2(1100, 50), TextAnchor.MiddleLeft);
-            Description = HlUi.Field(card, "Type it here", new Vector2(0, 70), new Vector2(1100, 250), 30);
+            // Desktop keeps its layout. On the web (TDD-D44) the frozen screenshot sits under the title with the one box the player drags,
+            // and the text box shrinks to make room; the zip line becomes the "what is sent" line.
+            bool web = Hardlight.Web.HlWeb.Enabled;
+            HlUi.Label(card, "REPORT A BUG", 56, PInk.Pink, new Vector2(0, web ? 395 : 300), new Vector2(1200, 80), TextAnchor.MiddleCenter, true);
+            if (web) shotView = Diag.ShotBoxView.Create(card, new Vector2(0, 175), new Vector2(640, 360));
+            HlUi.Label(card, web ? "What happened? Drag a box on the picture around it." : "What happened? What were you doing just before?", web ? 30 : 34, HlUi.Ink0, new Vector2(0, web ? -40 : 230), new Vector2(1100, 50), TextAnchor.MiddleLeft);
+            Description = HlUi.Field(card, "Type it here", new Vector2(0, web ? -140 : 70), new Vector2(1100, web ? 120 : 250), 30);
             Description.lineType = InputField.LineType.MultiLineNewline; Description.characterLimit = Diag.BugReport.MaxDescription;
             { var t = Description.textComponent; t.alignment = TextAnchor.UpperLeft; t.horizontalOverflow = HorizontalWrapMode.Wrap; ((Text)Description.placeholder).alignment = TextAnchor.UpperLeft; }
             Description.onValueChanged.AddListener(v => { var b = Diag.BugReportPanel.Instance; if (b != null) { b.Description = v; reportCount.text = b.CountLine; } });
-            reportCount = HlUi.Label(card, "", 26, HlUi.Ink0, new Vector2(0, -80), new Vector2(1100, 40), TextAnchor.MiddleRight);
-            HlUi.Label(card, Diag.BugReportPanel.ZipLine, 26, HlUi.Ink0, new Vector2(0, -135), new Vector2(1100, 40), TextAnchor.MiddleLeft);
-            reportLog = HlUi.Label(card, "", 26, HlUi.Ink0, new Vector2(0, -185), new Vector2(1100, 40), TextAnchor.MiddleLeft);
-            SaveReport = HlUi.Button(card, "SAVE", new Vector2(-230, -390), new Vector2(420, 90), PInk.Pink, () => { Diag.BugReportPanel.Instance?.Save(); SyncReport(); }, 44);
+            reportCount = HlUi.Label(card, "", 26, HlUi.Ink0, new Vector2(0, web ? -225 : -80), new Vector2(1100, 40), TextAnchor.MiddleRight);
+            HlUi.Label(card, web ? Diag.BugReportPanel.WebLine : Diag.BugReportPanel.ZipLine, 26, HlUi.Ink0, new Vector2(0, web ? -270 : -135), new Vector2(1100, 40), TextAnchor.MiddleLeft);
+            reportLog = HlUi.Label(card, "", 26, HlUi.Ink0, new Vector2(0, web ? -315 : -185), new Vector2(1100, 40), TextAnchor.MiddleLeft);
+            SaveReport = HlUi.Button(card, web ? "SEND" : "SAVE", new Vector2(-230, -390), new Vector2(420, 90), PInk.Pink, () => { Diag.BugReportPanel.Instance?.Save(); SyncReport(); }, 44);
             CancelReport = HlUi.Button(card, "CANCEL", new Vector2(230, -390), new Vector2(420, 90), HlUi.Dark, () => { Diag.BugReportPanel.Instance?.Cancel(); SyncReport(); }, 44);
         }
 
@@ -139,7 +143,12 @@ namespace Hardlight.Runtime.Ui
         {
             var b = Diag.BugReportPanel.Instance;
             bool open = b != null && b.Open;
-            if (open && Shown != Page.Report) { Description.SetTextWithoutNotify(b.Description); reportCount.text = b.CountLine; reportLog.text = Diag.BugReportPanel.LogLine; ShowPage(Page.Report); }
+            if (open && Shown != Page.Report)
+            {
+                Description.SetTextWithoutNotify(b.Description); reportCount.text = b.CountLine; reportLog.text = Diag.BugReportPanel.LogLine; ShowPage(Page.Report);
+                if (shotView != null) shotView.Show(b.ShotTexture, b.Box);
+            }
+            if (open && shotView != null) reportLog.text = b.Status ?? "";   // web: Sending... or Not sent (text kept)
             else if (!open && Shown == Page.Report) ShowPage(Page.Display);
             string st = b != null ? b.Status : null;
             if (!ReferenceEquals(st, shownStatus))

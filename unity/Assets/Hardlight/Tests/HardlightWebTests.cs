@@ -1,0 +1,223 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Threading;
+using Hardlight.Runtime.Diag;
+using Hardlight.Sim;
+using Hardlight.Web;
+using Metr0niks.Core;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Hardlight.Tests
+{
+    // TDD-D44: the game half of web telemetry and feedback. Pure parts (JSON writer, heat grid, box, shot size, recorder) and the
+    // bridge with a recording sink; nothing here touches the network.
+    public class HardlightWebTests
+    {
+        sealed class FakeSink : IWebSink
+        {
+            public readonly List<(string route, string json, bool keepalive)> Posts = new List<(string, string, bool)>();
+            public int Result = 1;
+            public int Post(string route, string json, bool keepalive) { Posts.Add((route, json, keepalive)); return Posts.Count; }
+            public int Status(int id) => Result;
+        }
+
+        IWebSink oldSink; FakeSink sink;
+        [SetUp] public void SetUp() { oldSink = HlWeb.Sink; sink = new FakeSink(); HlWeb.Sink = sink; HlWeb.Override = null; }
+        [TearDown] public void TearDown() { HlWeb.Sink = oldSink; HlWeb.Override = null; Guest.Uid = Guest.GuestUid; }
+
+        // A small structural check: brackets balance outside strings, strings close, no NaN or Infinity literal.
+        static void AssertJson(string j)
+        {
+            var stack = new Stack<char>(); bool str = false;
+            for (int i = 0; i < j.Length; i++)
+            {
+                char c = j[i];
+                if (str) { if (c == '\\') i++; else if (c == '"') str = false; continue; }
+                if (c == '"') str = true;
+                else if (c == '{' || c == '[') stack.Push(c);
+                else if (c == '}') Assert.AreEqual('{', stack.Pop());
+                else if (c == ']') Assert.AreEqual('[', stack.Pop());
+            }
+            Assert.IsFalse(str, "unterminated string"); Assert.AreEqual(0, stack.Count);
+            StringAssert.DoesNotContain("NaN", j); StringAssert.DoesNotContain("Infinity", j);
+            StringAssert.DoesNotContain(",,", j); StringAssert.DoesNotContain("[,", j); StringAssert.DoesNotContain(",]", j);
+        }
+
+        [Test] public void HlJson_EscapesQuotesBackslashesAndControls()
+        {
+            var j = new HlJson().Obj().Prop("t", "a\"b\\c\nd\te\u0001").EndObj().ToString();
+            Assert.AreEqual("{\"t\":\"a\\\"b\\\\c\\nd\\te\\u0001\"}", j);
+        }
+
+        [Test] public void HlJson_NumbersUseInvariantCultureAndCommasAreSeparators()
+        {
+            var old = Thread.CurrentThread.CurrentCulture;
+            try
+            {
+                Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE");
+                var j = new HlJson().Obj().Prop("x", 1.5, 1).Key("a").Arr().Int(1).Num(2.0).Num(double.NaN).EndArr().Prop("b", true).EndObj().ToString();
+                Assert.AreEqual("{\"x\":1.5,\"a\":[1,2,0],\"b\":true}", j);
+            }
+            finally { Thread.CurrentThread.CurrentCulture = old; }
+        }
+
+        [Test] public void HeatGrid_FoldsPointsIntoFourMetreCellsAndClampsEdges()
+        {
+            var g = new HeatGrid(40, 20);
+            Assert.AreEqual(10, g.Cols); Assert.AreEqual(5, g.Rows);
+            g.Add(3.99f, 0.1f, 1); g.Add(4f, 0.1f, 2); g.Add(-5f, -5f, 1); g.Add(999f, 999f, 1); g.Add(float.NaN, 1, 5);
+            Assert.AreEqual(2f, g.At(0, 0), 1e-4, "3.99 and the clamped negative land in cell 0,0");
+            Assert.AreEqual(2f, g.At(1, 0), 1e-4); Assert.AreEqual(1f, g.At(9, 4), 1e-4, "far points land in the last cell");
+            Assert.AreEqual(5f, g.Total, 1e-4); Assert.AreEqual(3, g.Filled);
+            var j = new HlJson(); g.Write(j);
+            Assert.AreEqual("[[0,0,2],[1,0,2],[9,4,1]]", j.ToString());
+        }
+
+        [Test] public void FeedbackBox_NormalisesToFractionsClampedAndSmallDragIsNoBox()
+        {
+            var b = FeedbackBox.Normalise(300, 200, 100, 50, 1000, 500);   // any corner order
+            Assert.IsTrue(b.Valid); Assert.AreEqual(0.1f, b.X, 1e-4); Assert.AreEqual(0.1f, b.Y, 1e-4); Assert.AreEqual(0.2f, b.W, 1e-4); Assert.AreEqual(0.3f, b.H, 1e-4);
+            var c = FeedbackBox.Normalise(-50, -50, 2000, 900, 1000, 500);
+            Assert.IsTrue(c.Valid); Assert.AreEqual(0f, c.X); Assert.AreEqual(1f, c.W, 1e-4); Assert.AreEqual(1f, c.H, 1e-4);
+            Assert.IsFalse(FeedbackBox.Normalise(100, 100, 105, 300, 1000, 500).Valid, "under 2% of a side is a click");
+            Assert.IsFalse(FeedbackBox.Normalise(0, 0, 10, 10, 0, 0).Valid);
+            var j = new HlJson(); FeedbackBox.Normalise(0, 0, 10, 10, 1000, 500).Write(j); Assert.AreEqual("null", j.ToString());
+        }
+
+        [Test] public void ShotSize_CapsWidthAt1280KeepingAspect()
+        {
+            ShotSize.Fit(3840, 2160, out int w, out int h); Assert.AreEqual(1280, w); Assert.AreEqual(720, h);
+            ShotSize.Fit(1280, 800, out w, out h); Assert.AreEqual(1280, w); Assert.AreEqual(800, h);
+            ShotSize.Fit(1000, 500, out w, out h); Assert.AreEqual(1000, w); Assert.AreEqual(500, h);
+        }
+
+        [Test] public void FeedbackPost_CarriesTheServersFieldsAndEscapesText()
+        {
+            var box = FeedbackBox.Normalise(0, 0, 500, 250, 1000, 500);
+            var ctx = new FeedbackPost.Context { InRaid = true, Level = 3, RaidSeed = 7, DistrictSeed = 9, Tick = 600, MechX = 12.34f, MechZ = 5f };
+            var j = FeedbackPost.Build("2026-11-18.abc", "u1", "say \"hi\"", box, "OS: x\n", ctx, "QUJD");
+            AssertJson(j);
+            StringAssert.Contains("\"build\":\"2026-11-18.abc\"", j); StringAssert.Contains("\"shot\":\"QUJD\"", j);
+            StringAssert.Contains("\"text\":\"say \\\"hi\\\"\"", j); StringAssert.Contains("\"raidSeed\":7", j); StringAssert.Contains("\"x\":12.3", j);
+            var none = FeedbackPost.Build("b", "u", "t", default, "", default, "");
+            AssertJson(none); StringAssert.Contains("\"box\":null", none); StringAssert.DoesNotContain("raidSeed", none);
+        }
+
+        static Raid Playing(out List<HlEvent> events, int ticks)
+        {
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
+            r.Dev.God = true;
+            events = new List<HlEvent>();
+            var inp = new PilotInput[1]; inp[0].Buttons = PilotInput.Fire;
+            for (int t = 0; t < ticks; t++) { r.Step(inp); events.AddRange(r.Events); r.Events.Clear(); }
+            return r;
+        }
+
+        [Test] public void RaidRecorder_OneTrackPointPerSecondAndValidJson()
+        {
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1); r.Dev.God = true;
+            var rec = new RaidRecorder(r, HlTune.Seed, "b1", "u1");
+            var inp = new PilotInput[1];
+            for (int t = 0; t < 600; t++) { r.Step(inp); r.Events.Clear(); rec.Step(); }
+            Assert.That(rec.TrackPoints(0), Is.InRange(10, 11), "1 Hz over 10 s");
+            string j = rec.Build("extracted");
+            AssertJson(j);
+            StringAssert.Contains("\"build\":\"b1\"", j); StringAssert.Contains("\"outcome\":\"extracted\"", j); StringAssert.Contains("\"tracks\":[[", j);
+            StringAssert.Contains("\"grid\":[", j); Assert.Less(j.Length, RaidRecorder.MaxBytes);
+        }
+
+        [Test] public void RaidRecorder_RecordsOneEventPerKeptSimEventAndIgnoresTheRest()
+        {
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
+            var rec = new RaidRecorder(r, HlTune.Seed, "b", "u");
+            r.Mechs[0].X = 11f; r.Mechs[0].Z = 22f;
+            rec.OnEvent(new HlEvent { Type = HlEv.CratePicked, A = 0, B = 3, X = 1, Z = 2 });
+            rec.OnEvent(new HlEvent { Type = HlEv.EnemyKilled, A = 99, B = 1 });   // an id the raid does not know: position 0,0, no throw
+            rec.OnEvent(new HlEvent { Type = HlEv.MechDead, A = 0 });
+            rec.OnEvent(new HlEvent { Type = HlEv.Shot }); rec.OnEvent(new HlEvent { Type = HlEv.MechHit });
+            Assert.AreEqual(3, rec.Events.Count);
+            Assert.AreEqual("crate", rec.Events[0].E); Assert.AreEqual("kill", rec.Events[1].E);
+            Assert.AreEqual("down", rec.Events[2].E, "MechDead is a mech down"); Assert.AreEqual(11f, rec.Events[2].X); Assert.AreEqual(22f, rec.Events[2].Z);
+            Assert.AreEqual("lost", RaidRecorder.NameOf(HlEv.RaidLost), "the raid's own death");
+        }
+
+        [Test] public void RaidRecorder_KillsInARealRaidMatchTheEnemyKilledEvents()
+        {
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1); r.Dev.God = true;
+            var rec = new RaidRecorder(r, HlTune.Seed, "b", "u");
+            var inp = new PilotInput[1]; int killed = 0;
+            for (int t = 0; t < 1800; t++)
+            {
+                if (t == 300) { r.SpawnAt(EnemyKind.Drone, false, r.Mechs[0].X + 8, r.Mechs[0].Z); r.SpawnAt(EnemyKind.Walker, false, r.Mechs[0].X + 12, r.Mechs[0].Z); }
+                if (t == 310) r.DevKillAll();
+                r.Step(inp);
+                foreach (var e in r.Events) { if (e.Type == HlEv.EnemyKilled) killed++; rec.OnEvent(e); }
+                r.Events.Clear(); rec.Step();
+            }
+            int kills = 0; foreach (var e in rec.Events) if (e.E == "kill") kills++;
+            Assert.Greater(killed, 0, "the scripted kill happened"); Assert.AreEqual(killed, kills);
+            AssertJson(rec.Build("quit"));
+        }
+
+        [Test] public void RaidRecorder_CapsEventsAndDropsTheGridPastTheSizeCap()
+        {
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
+            var rec = new RaidRecorder(r, HlTune.Seed, "b", "u");
+            for (int i = 0; i < RaidRecorder.MaxEvents + 25; i++) rec.OnEvent(new HlEvent { Type = HlEv.ScrapCollected, A = 0 });
+            Assert.AreEqual(RaidRecorder.MaxEvents, rec.Events.Count); Assert.AreEqual(25, rec.Dropped);
+            rec.Heat.Add(10, 10, 5);
+            string full = rec.Build("quit"); AssertJson(full); StringAssert.Contains("\"grid\":[", full); Assert.IsFalse(rec.GridDropped);
+            rec.MaxJsonBytes = 1000;
+            string small = rec.Build("quit"); AssertJson(small);
+            Assert.IsTrue(rec.GridDropped); StringAssert.Contains("\"gridDropped\":true", small); StringAssert.DoesNotContain("\"grid\":[", small);
+            StringAssert.Contains("\"eventsDropped\":25", small);
+        }
+
+        [Test] public void HlWeb_DisabledOffTheWebSendsNothing()
+        {
+            Assert.IsFalse(HlWeb.Enabled, "the Editor is not a WebGL player");
+            HlWeb.PostEvent("session_start"); HlWeb.PostRaid("{}"); Assert.AreEqual(0, HlWeb.PostFeedback("{}"));
+            Assert.AreEqual(0, sink.Posts.Count);
+        }
+
+        [Test] public void HlWeb_EnabledPostsEventsWithKeepaliveAndRaidsAndFeedbackWithout()
+        {
+            HlWeb.Override = true; Guest.Uid = () => "u-test";
+            HlWeb.PostEvent("raid_start", j => j.Prop("level", 2)); HlWeb.PostRaid("{\"a\":1}"); HlWeb.PostFeedback("{\"b\":2}");
+            Assert.AreEqual(3, sink.Posts.Count);
+            Assert.AreEqual("/api/event", sink.Posts[0].route); Assert.IsTrue(sink.Posts[0].keepalive);
+            AssertJson(sink.Posts[0].json); StringAssert.Contains("\"event\":\"raid_start\"", sink.Posts[0].json); StringAssert.Contains("\"uid\":\"u-test\"", sink.Posts[0].json);
+            Assert.AreEqual("/api/raid", sink.Posts[1].route); Assert.IsFalse(sink.Posts[1].keepalive);
+            Assert.AreEqual("/api/feedback", sink.Posts[2].route); Assert.IsFalse(sink.Posts[2].keepalive);
+        }
+
+        [Test] public void Guest_UidIsStable32Hex()
+        {
+            PlayerPrefs.DeleteKey(Guest.Key); Guest.ResetCache();
+            string a = Guest.GuestUid(); Guest.ResetCache(); string b = Guest.GuestUid();
+            Assert.AreEqual(32, a.Length); Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(a, "^[0-9a-f]{32}$")); Assert.AreEqual(a, b);
+            PlayerPrefs.DeleteKey(Guest.Key); Guest.ResetCache();
+        }
+
+        [Test] public void FeedbackPanel_SendsOnSaveAndReportsSentOrNotSent()
+        {
+            HlWeb.Override = true; Guest.Uid = () => "u-test";
+            var go = new GameObject("panel"); var p = go.AddComponent<BugReportPanel>();
+            try
+            {
+                p.Description = "the deck snapped";
+                p.Save();
+                Assert.AreEqual(1, sink.Posts.Count); Assert.AreEqual("/api/feedback", sink.Posts[0].route);
+                AssertJson(sink.Posts[0].json); StringAssert.Contains("\"text\":\"the deck snapped\"", sink.Posts[0].json); StringAssert.Contains("\"build\":", sink.Posts[0].json);
+                Assert.IsTrue(p.Sending); Assert.AreEqual("Sending...", p.Status);
+                p.Save(); Assert.AreEqual(1, sink.Posts.Count, "no second post while one is in flight");
+                sink.Result = 2; p.Poll();
+                Assert.AreEqual("Not sent (text kept)", p.Status); Assert.IsFalse(p.Sending); Assert.AreEqual("the deck snapped", p.Description);
+                p.Save(); sink.Result = 1; p.Poll();
+                Assert.AreEqual("Sent. Thank you.", p.Status); Assert.IsFalse(p.Open);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+    }
+}

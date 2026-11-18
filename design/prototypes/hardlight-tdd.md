@@ -29,7 +29,8 @@ Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` 
 | `Hardlight.Sim` * | `Hardlight/Sim/` | Core, Gen | none; may not use `UnityEngine`, `Unity.Netcode`, `Hardlight.Netplay` |
 | `Hardlight.Net` * | `Hardlight/Net/` | Sim, Core, Netcode, Transport, Collections, Services Core/Authentication/Multiplayer | yes; may not reference Runtime |
 | `Hardlight.Ink` * | `Hardlight/Ink/` | URP Core/Universal, ugui | yes; Unity packages only |
-| `Hardlight.Runtime` | `Hardlight/Runtime/` | Sim, Core, Gen, Net, Ink, Input System, URP, ugui | yes (views, input, feel, UI, garage) |
+| `Hardlight.Web` | `Hardlight/Web/` | Sim, Gen, Net (for `HlBuild.Id`) | yes (TDD-D44): `HlWeb` over `Plugins/WebGL/hl-web.jslib` (fetch, relative URL, polled status; nothing is sent unless the player is WebGL), `Guest.Uid`, and the engine-free `HlJson`, `HeatGrid` (4 m cells, enemy-seconds), `RaidRecorder` (1 Hz mech tracks, at most 4000 events, grid dropped past 900 KB), `FeedbackBox`, `ShotSize` (PNG at most 1280 px wide), `FeedbackPost`; no Runtime reference |
+| `Hardlight.Runtime` | `Hardlight/Runtime/` | Sim, Core, Gen, Net, Web, Ink, Input System, URP, ugui | yes (views, input, feel, UI, garage) |
 | `Hardlight.Lab` | `Hardlight/Lab/` | Sim, Runtime, Core, Ink, Gen, URP, ugui, Input System | yes (combat sandbox, showroom) |
 | `Hardlight.Dev` | `Hardlight/Dev/` | Sim, Core, Gen, Runtime, Net, Input System | yes (dev console, scenarios) |
 | `Hardlight.Runtime.Editor`, `Hardlight.Lab.Editor` | `Runtime/Editor/`, `Lab/Editor/` | Runtime, Sim (Lab: Lab, Runtime) | Editor only (scene setup, build, mesh refs, preflight) |
