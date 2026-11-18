@@ -160,7 +160,7 @@ namespace Hardlight.Dev
             Add("boss", "", "drop the boss 40 m ahead", NetPolicy.HostRaid, a => Spawn(new[] { "spawn", "boss", "ahead", "40" }), true, a => NetSpawn(new[] { "spawn", "boss" }));
             Add("tp", "X Z | pod | enemy", "teleport the mech to a point, the nearest pod or the nearest enemy", NetPolicy.Off, a => Tp(a));
             Add("cam", "chase|far|shoulder|topdown", "switch the camera view", NetPolicy.Any, a => Cam(Arg(a, 1)));
-            Add("look", "old|new|<switch> on|off|night auto|on|off|0..1|statefleet 0|1|2|quality low|high", "A/B the district look: old (night off, the rest off) or new (night auto, the six on, rain off), or flip one of night decals signrule stateskin kinds neon rain boards props boardwords; night is auto (the raid's day-to-night blend, a raid starts in day), on (1), off (0) or a fixed 0..1; statefleet is the State colour family (0 old one-red, 1 the red ramp, 2 red, gunmetal, white, grey and sodium orange); quality low drops spill lights, LUT, bloom and rain; no args shows them", NetPolicy.Any, a => Look(a), false);
+            Add("look", "old|new|<switch> on|off|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>", "A/B the district look: old (night off, the rest off) or new (night auto, the six on, rain off), or flip one of night decals signrule stateskin kinds neon rain boards props boardwords cel; cel is the flat two-band shading and thick mech outline (celband the light threshold, celline and celenemy the outline px at 1080p); night is auto (the raid's day-to-night blend, a raid starts in day), on (1), off (0) or a fixed 0..1; statefleet is the State colour family (0 old one-red, 1 the red ramp, 2 red, gunmetal, white, grey and sodium orange); quality low drops spill lights, LUT, bloom and rain; no args shows them", NetPolicy.Any, a => Look(a), false);
             Add("netsight", "open|close", "open or close the Netsight map", NetPolicy.Any, a => Netsight(Arg(a, 1)));
             Add("hud", "on|off", "show or hide the HUD", NetPolicy.Any, a => Hud(OnOff(a, 1)));
             Add("screenshot", "[name]", "save a PNG to the -hlshots folder (default Temp/shots)", NetPolicy.Any, a => Shot(a.Length > 1 ? a[1] : null), false);
@@ -672,6 +672,7 @@ namespace Hardlight.Dev
                 else if (w == "new") Hardlight.Runtime.Dressing.LookProfile.SetAll(true);
                 else if (w == "night") Hardlight.Runtime.Dressing.LookProfile.SetNight(Arg(a, 2));
                 else if (w == "statefleet") Hardlight.Runtime.Dressing.LookProfile.SetStateFleet(Arg(a, 2));
+                else if (w == "celband" || w == "celline" || w == "celenemy") Hardlight.Runtime.Dressing.LookProfile.SetCelValue(w, Arg(a, 2));
                 else if (w == "quality")
                 {
                     string q = Arg(a, 2).ToLowerInvariant();
@@ -680,7 +681,7 @@ namespace Hardlight.Dev
                 }
                 else Hardlight.Runtime.Dressing.LookProfile.Set(w, OnOff(a, 2));
             }
-            catch (ArgumentException) { throw new Exception("look old|new|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|" + string.Join("|", Hardlight.Runtime.Dressing.LookProfile.Names) + " on|off"); }
+            catch (ArgumentException) { throw new Exception("look old|new|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>|" + string.Join("|", Hardlight.Runtime.Dressing.LookProfile.Names) + " on|off"); }
             // the dressing reads decals, signrule and kinds at build; night and stateskin are HlLook's and TripoKit's (they re-apply on Changed)
             var wn = w.Replace("-", "").Replace("_", ""); if (w == "old" || w == "new" || wn == "decals" || wn == "signrule" || wn == "kinds" || wn == "boards" || wn == "props" || wn == "boardwords") Ctx.Run?.FeelLayer?.Dressing?.Rebuild();
             return Hardlight.Runtime.Dressing.LookProfile.Describe();
