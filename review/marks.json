@@ -2569,12 +2569,19 @@
       "done_note": "Starred dusk view moved to art/levels/megacity/canon/avenue-dusk-boss-v1.jpg, spec status canon, art/CANON.md rebuilt."
     },
     "art-asset-050": {
-      "mark": "fix",
-      "note": "this reads as metro. but metr0niks is a dystopian cyberpunk. this is the grimey future. the cars and trains look almost anachronistic. if the models already exist you can keep them and use them as like rusty decoration or ancient.",
-      "keep": [],
-      "submission": "sub-20261118024131-609",
-      "rev": "a0b8076b",
-      "at": "2026-11-18T02:39:57.550Z",
+      "mark": "",
+      "note": "",
+      "keep": [
+        "art/drafts/ASSET-050/r3/metroliner-c.jpg",
+        "art/drafts/ASSET-050/r3/metroliner-b.jpg",
+        "art/drafts/ASSET-050/r3/derelict/derelict-preview.jpg",
+        "art/drafts/ASSET-050/r3/ambulance-c.jpg",
+        "art/drafts/ASSET-050/r3/vehicles-d.jpg",
+        "art/drafts/ASSET-050/r3/furniture-d.jpg"
+      ],
+      "submission": "sub-20261118031838-270",
+      "rev": "835da504",
+      "at": "2026-11-18T03:10:40.622Z",
       "done": false
     },
     "art-asset-051": {
@@ -3094,6 +3101,24 @@
       "at": "2026-11-18T02:40:30.502Z",
       "done": true,
       "done_note": "Answered: resume code only; TDD-D40 updated."
+    },
+    "q-foundry-armor-floor": {
+      "mark": "No floor",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261118031838-270",
+      "rev": "c5428cda",
+      "at": "2026-11-18T03:16:22.844Z",
+      "done": false
+    },
+    "q-foundry-stay-near": {
+      "mark": "see-note",
+      "note": "closer like in overwatch escort",
+      "keep": [],
+      "submission": "sub-20261118031838-270",
+      "rev": "0e9f141b",
+      "at": "2026-11-18T03:16:13.890Z",
+      "done": false
     }
   }
 }

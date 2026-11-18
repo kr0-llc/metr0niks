@@ -16,3 +16,6 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | q-campaign-first-slice | Which campaign slice first? | Garage hub and city map |  |  | 2026-11-18T02:40:55.054Z |
 | q-foundry-slice-3 | Start Foundry slice 3 (the raid and views on the Foundry Belt)? | Yes, start |  |  | 2026-11-18T02:40:58.692Z |
 | q-tdd-d40-option-b | Which option did "B" mean for the op save? | Resume code only |  |  | 2026-11-18T02:40:30.502Z |
+| art-asset-050 | ASSET-050 Street kit meshes (uplink area breakables) and State sign wording |  | metroliner-c.jpg, metroliner-b.jpg, derelict-preview.jpg, ambulance-c.jpg, vehicles-d.jpg, furniture-d.jpg |  | 2026-11-18T03:10:40.622Z |
+| q-foundry-armor-floor | Armour floor at an op's start | No floor |  |  | 2026-11-18T03:16:22.844Z |
+| q-foundry-stay-near | Convoy stay-near distance | see-note |  | closer like in overwatch escort | 2026-11-18T03:16:13.890Z |
