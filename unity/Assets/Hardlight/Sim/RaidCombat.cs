@@ -274,7 +274,7 @@ namespace Hardlight.Sim
             {
                 Rolled = lo + Rng.Range(0, hi - lo + 1),
                 PerfectHeavy = b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect && b.Off <= 0,   // GDD-D76: a shut-off enemy pays the normal half even on a Perfect
-                EliteMul = b.Elite ? HlTune.EliteScrap : b.Kind == EnemyKind.Boss ? HlRoster.BossScrapMul * HlRoster.BossEase(LevelNo) : 1f,
+                EliteMul = b.Elite ? HlTune.EliteScrap : b.Kind == EnemyKind.Boss ? HlRoster.BossScrapMul * HlRoster.BossEase(LevelNo) * (b.Deck3 ? HlRoster.DeckEase : 1f) : 1f,   // GDD-D134: the wave-3 Juggernaut pays x0.6
                 Level = LevelNo, ScrapStorm = Has(Condition.ScrapStorm),
                 Combo = pl != null ? pl.Combo : 1,
                 CollapseKill = b.LastKind == HitKind.Collapse,   // T: the demolition bonus is for collapse and hazard kills only
@@ -282,7 +282,7 @@ namespace Hardlight.Sim
             });
             if (pl != null)
             {
-                pl.Kills++; pl.Bw.Add(KillBandwidth(b.Kind));
+                pl.Kills++; pl.Bw.Add(b.Deck3 ? HlRoster.DeckBw : KillBandwidth(b.Kind));   // GDD-D134: 25 for the wave-3 Juggernaut
                 var ks = Stats.At(pl.Idx, Wave);
                 if (b.Kind == EnemyKind.Drone || b.Kind == EnemyKind.Tick) ks.KillsDrone++; else ks.KillsWalker++;
                 if (b.LastKind == HitKind.Light) ks.KillsLight++; else if (b.LastKind == HitKind.Heavy) ks.KillsHeavy++;

@@ -116,5 +116,19 @@ namespace Hardlight.Sim
         public const float LandFromNode = 18f;                 // wave 5: it lands this far from the uplink terminal, on the side away from the activating mech
         public const float LandMechClear = 12f;                // ... at least this far from every living mech
         public const float LandNodeClear = 8f;                 // ... and never on the terminal: no closer than this to it
+
+        // ---- GDD-D134 (Accepted 2026-11-18; with GDD-D133's switch on): the Juggernaut lands on the overpass deck on wave 3 and smashes the road.
+        // Every number is the architect's; a test reads each one.
+        public const float DeckMechClear = 12f;                // the span it lands on: its landing point at least this far from every living mech
+        public const float DeckSmashFirst = 3f;                // the road smash comes no sooner than this after it lands
+        public const float DeckSmashNear = 50f;                // ... and when a living mech comes this close (floor plan)
+        public const float DeckSmashBy = 10f;                  // ... or this long after it lands, whichever is first
+        public const float DeckSmashTell = 1.6f;               // the rear-up: both fists overhead, the whole span shaded red (then the span creaks HlTune.SpanCreakTime)
+        public const float DeckCore = 2.5f;                    // it lands on the street with the stomp (BossStompDmg within BossStompR) and its chest core opens this long
+        public const float DeckStreetSmashFirst = 3f;          // no deck (GDD-D134 fallback): it lands on the street and opens with a ground smash no sooner than this
+        public const float DeckStreetOpenWindow = 5f;          // ... and holds its charge and grab for it this long after that (no mech in the smash's 8 to 22 m by then: it fights as usual)
+        public const float DeckEase = 0.6f;                    // wave-3 ease: health and scrap x0.6 of the Uplink Juggernaut at that level (270, 486, 643, 734, 826)
+        public const float DeckBw = 25f;                       // Bandwidth on the kill (the Uplink Juggernaut pays HlTune.BwBoss)
+        public const float DeckPhase2 = 0.5f;                  // two phases only: the second (pillar slam) at half health; no phase 3 (no enrage, no tick swarm)
     }
 }

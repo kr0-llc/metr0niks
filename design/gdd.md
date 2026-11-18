@@ -21,7 +21,7 @@ Metr0niks is a third-person co-op mech extraction brawler set in a megacity that
 
 **Platform and scope:** PC (Windows, macOS, Linux), keyboard and mouse. One mode, the Raid, played solo or in two-player co-op, one mech per player. Each climb's raids are drawn from a seed.
 
-**Non-goals:** no PvP, no other modes, no touch or phone controls, no accounts or server-held saves, no map damage that carries between raids, no remappable keys or colour-blind modes yet.
+**Non-goals:** no PvP, no other modes, no touch or phone controls, no accounts or server-held saves, no map damage that carries between raids, no colour-blind modes yet.
 
 ## World and story
 
