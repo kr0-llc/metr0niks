@@ -5,8 +5,9 @@ using UnityEngine;
 
 namespace Hardlight.Lab
 {
-    // Builds the two lab scenes. Hardlight > Play Lab opens the Showroom (assets and animations, no raid); Play Combat Sandbox opens
-    // the raid with the sliders and the spawn tool. Each scene file holds only its one app object, which builds the rest on Play.
+    // Builds the two lab scenes. Hardlight > Play Lab opens the Lab: a raid in the Arena district with the spawn tool, the frame refit and
+    // the sliders (Lab redesign). Hardlight > Play Showroom opens the Showroom (assets and animations, no raid). Each scene file holds only
+    // its one app object, which builds the rest on Play.
     public static class LabSceneSetup
     {
         public const string ScenePath = "Assets/Scenes/HardlightLab.unity", ShowroomPath = "Assets/Scenes/HardlightShowroom.unity";
@@ -32,10 +33,10 @@ namespace Hardlight.Lab
         }
 
         [MenuItem("Hardlight/Play Lab")]
-        public static void Play() => PlayScene(ShowroomPath, BuildShowroom);
+        public static void Play() => PlayScene(ScenePath, Build);
 
-        [MenuItem("Hardlight/Play Combat Sandbox")]
-        public static void PlaySandbox() => PlayScene(ScenePath, Build);
+        [MenuItem("Hardlight/Play Showroom")]
+        public static void PlayShowroom() => PlayScene(ShowroomPath, BuildShowroom);
 
         static void PlayScene(string path, System.Action build)
         {

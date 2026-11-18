@@ -93,10 +93,17 @@ namespace Hardlight.Sim
                 : pickBossSpawn();
             if (n < 0) return;
             var w = dropIn(EnemyKind.Boss, false, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
+            wardenBody(w);
+            if (atPoint() && ChargeBossId == 0) ChargeBossId = w.Id;   // GDD-D112: Extract needs it dead
+        }
+
+        /// <summary>A dropped-in boss body made a Warden: its state, hit size and hull. The wave's drop (spawnWarden) and the Lab's
+        /// (SpawnWardenAt, RaidLab.cs) both use it, so the hull's numbers live here only (TDD-D47).</summary>
+        void wardenBody(Enemy w)
+        {
             w.Boss = BossKind.Warden; w.W = new WardenState();
             w.R = HlWarden.HitR; w.H = 2f * HlWarden.HitY;
             w.Hp = w.MaxHp = HlWarden.HullHp * LevelScale.WalkerHp(Rules, LevelNo) * HlRoster.BossEase(LevelNo);   // 2,300, 4,140, 5,474, 6,256, 7,038 (as tuned)
-            if (atPoint() && ChargeBossId == 0) ChargeBossId = w.Id;   // GDD-D112: Extract needs it dead
         }
 
         /// <summary>Touch-down (landRoster): its legs, platforms and riders, its first timers.</summary>

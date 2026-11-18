@@ -4,11 +4,12 @@ using UnityEngine.SceneManagement;
 
 namespace Hardlight.Lab
 {
-    // Moves between the two lab scenes. In the Editor a scene loads by its path (the lab does not put them in Build Settings);
+    // Moves between the two lab scenes (the Lab arena and the Showroom). In the Editor a scene loads by its path (the lab does not put them in Build Settings);
     // in a player build a scene loads by name only if it was added to the build, otherwise Load says no.
     public static class LabScenes
     {
-        public const string Showroom = "Assets/Scenes/HardlightShowroom.unity", Sandbox = "Assets/Scenes/HardlightLab.unity";
+        public const string Showroom = "Assets/Scenes/HardlightShowroom.unity", Lab = "Assets/Scenes/HardlightLab.unity";
+        public const string Sandbox = Lab;   // the old name the Showroom still uses (its F10 into the Lab)
 
         public static bool Load(string path)
         {

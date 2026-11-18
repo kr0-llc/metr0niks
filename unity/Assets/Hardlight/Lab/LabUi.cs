@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Hardlight.Lab
 {
-    // The lab's one readable IMGUI look, shared by the Showroom and the combat sandbox panel: a solid dark panel, white text,
+    // The lab's one readable IMGUI look, shared by the Showroom and the Lab panel: a solid dark panel, white text,
     // big rows, a font that scales with the screen height. Layout is in "units" where the base font is 14; Begin() scales the
     // GUI so one unit is FontPx/14 pixels (22 px text at 1080p, never under 18).
     public static class LabUi

@@ -72,8 +72,8 @@ namespace Hardlight.LabTests
         static Raid StepWithEnemies(LabSession s, int ticks = 120)
         {
             var r = s.Build(HlTune.Seed);
-            new LabSpawner { Kind = EnemyKind.Drone, Count = 1 }.Spawn(r);
-            new LabSpawner { Kind = EnemyKind.Walker, Count = 1, Distance = 35f }.Spawn(r);
+            new LabSpawner { Unit = LabUnit.Drone, Count = 1 }.Spawn(r);
+            new LabSpawner { Unit = LabUnit.Walker, Count = 1, Distance = 35f }.Spawn(r);
             Assert.That(r.Enemies.Count, Is.EqualTo(2));
             for (int i = 0; i < ticks; i++)
                 r.Step(new[] { East(r, 1f, (byte)(PilotInput.Fire | (i % 40 == 5 ? PilotInput.Dash : 0) | (i % 50 == 9 ? PilotInput.Jet : 0))) });
@@ -158,14 +158,16 @@ namespace Hardlight.LabTests
         public void SpawnAddsTheRightEnemiesAndClearEmptiesThem()
         {
             var r = new LabSession { WavesOn = false }.Build(HlTune.Seed);
-            var sp = new LabSpawner { Kind = EnemyKind.Walker, Elite = true, Count = 3 };
+            var sp = new LabSpawner { Unit = LabUnit.EliteWalker, Count = 3 };
             int made = sp.Spawn(r);
             Assert.That(made, Is.GreaterThan(0)); Assert.That(r.Enemies.Count, Is.EqualTo(made));
             foreach (var e in r.Enemies) { Assert.That(e.Kind, Is.EqualTo(EnemyKind.Walker)); Assert.That(e.Elite, Is.True); }
-            Assert.That(sp.Total, Is.EqualTo(made)); Assert.That(sp.Walkers, Is.EqualTo(made)); Assert.That(sp.Elites, Is.EqualTo(made)); Assert.That(sp.Drones, Is.EqualTo(0));
-            sp.Kind = EnemyKind.Drone; sp.Elite = true; sp.Count = 2;
+            Assert.That(sp.Total, Is.EqualTo(made)); Assert.That(sp.ByUnit[(int)LabUnit.EliteWalker], Is.EqualTo(made)); Assert.That(sp.ByUnit[(int)LabUnit.Drone], Is.EqualTo(0));
+            sp.Unit = LabUnit.Drone; sp.Count = 2;
             int d = sp.Spawn(r);
-            Assert.That(sp.Drones, Is.EqualTo(d)); Assert.That(sp.Elites, Is.EqualTo(made), "a drone is never elite");
+            Assert.That(sp.ByUnit[(int)LabUnit.Drone], Is.EqualTo(d)); Assert.That(sp.ByUnit[(int)LabUnit.EliteWalker], Is.EqualTo(made));
+            int drones = 0; foreach (var e in r.Enemies) if (e.Kind == EnemyKind.Drone) { drones++; Assert.That(e.Elite, Is.False, "a drone is never elite"); }
+            Assert.That(drones, Is.EqualTo(d));
             sp.Clear(r);
             Assert.That(r.Enemies.Count, Is.EqualTo(0));
             for (int i = 0; i < 30; i++) r.Step(new PilotInput[1]);
@@ -176,13 +178,13 @@ namespace Hardlight.LabTests
         {
             var r = new LabSession { WavesOn = false }.Build(HlTune.Seed);
             var m = r.Mechs[0];
-            var sp = new LabSpawner { Kind = EnemyKind.Walker, Count = 5, Distance = 40f };
+            var sp = new LabSpawner { Unit = LabUnit.Walker, Count = 5, Distance = 40f };
             Assert.That(sp.Spawn(r), Is.GreaterThan(0));
             foreach (var e in r.Enemies)
             {
                 float d = (float)Math.Sqrt((e.X - m.X) * (e.X - m.X) + (e.Z - m.Z) * (e.Z - m.Z));
                 Assert.That(d, Is.InRange(30f, 80f));
-                Assert.That(LabSpawner.Standable(r, e.X, e.Z, e.Kind, e.Elite), Is.True);
+                Assert.That(LabSpawner.Standable(r, e.X, e.Z, LabUnit.Walker), Is.True);
             }
         }
 
@@ -191,7 +193,7 @@ namespace Hardlight.LabTests
         {
             var r = new LabSession { WavesOn = false }.Build(HlTune.Seed);
             var m = r.Mechs[0];
-            var sp = new LabSpawner { Kind = EnemyKind.Drone, Count = 1, Place = LabSpawner.Where.AimPoint };
+            var sp = new LabSpawner { Unit = LabUnit.Drone, Count = 1, Place = LabSpawner.Where.AimPoint };
             int made = sp.Spawn(r);
             Assert.That(made, Is.EqualTo(1), "the aim point at the insertion should be standable");
             Assert.That(Math.Abs(r.Enemies[0].X - m.AimX), Is.LessThan(1f));

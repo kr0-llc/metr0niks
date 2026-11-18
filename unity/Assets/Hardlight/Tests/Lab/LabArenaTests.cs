@@ -94,5 +94,103 @@ namespace Hardlight.LabTests
             Assert.That(RaidSpec.FromWire(1, 0, (byte)ProfileId.Arena, 0, 0), Is.Null, "an arena never comes from the wire or a resume code");
             Assert.That(RaidSpec.FromWire(1, 0, (byte)ProfileId.Undercity, 0, 0), Is.Not.Null);
         }
+        // ---- L2: spawn any unit, the Warden hook, combat start and stop, the frame refit
+
+        static Enemy Landed(Raid r, Enemy e, int maxTicks = 60 * 8)
+        {
+            for (int i = 0; i < maxTicks && e.Dropping; i++) r.Step(Idle);
+            return e;
+        }
+
+        [Test]
+        public void Spawn_EveryKind_LandsInTheArena()
+        {
+            foreach (var u in LabSpawner.Units)
+            {
+                var r = ArenaRaid();
+                var sp = new LabSpawner { Count = 1 };
+                Assert.That(sp.Spawn(r, u, LabSpawner.Where.Ahead), Is.EqualTo(1), u.ToString());
+                Enemy body = null;
+                foreach (var e in r.Enemies) if (e.Kind != EnemyKind.Part && e.Host == 0) body = e;
+                Assert.That(body, Is.Not.Null, u.ToString());
+                Assert.That(body.Kind, Is.EqualTo(LabSpawner.KindOf(u)), u.ToString());
+                Assert.That(body.Elite, Is.EqualTo(u == LabUnit.EliteWalker), u.ToString());
+                Assert.That(body.W != null, Is.EqualTo(u == LabUnit.Warden), u + ": only the Warden carries Warden state");
+                Landed(r, body);
+                Assert.That(body.Dropping, Is.False, u + " landed");
+                Assert.That(r.District.Grid.InBounds((int)body.X, 1, (int)body.Z), Is.True, u + " is inside the arena");
+                if (u == LabUnit.Warden)
+                {
+                    foreach (var l in body.W.Legs) Assert.That(l, Is.Not.Null, "a leg");
+                    foreach (var p in body.W.Plats) Assert.That(p, Is.Not.Null, "a platform");
+                    foreach (var x in body.W.Riders) Assert.That(x, Is.Not.Null, "a rider");
+                }
+                Assert.That(sp.ByUnit[(int)u], Is.EqualTo(1)); Assert.That(sp.HasLast, Is.True);
+            }
+        }
+
+        [Test]
+        public void SpawnWardenAt_MatchesAWaveWarden()
+        {
+            // wave 5's Warden on the Undercity (the switch on), as HardlightWardenTests.Quick drops it
+            var wave = new Raid(HlTune.Seed, 1, true, HlTune.Seed, HlTune.MechSpeed, null, 1, null, RulesProfile.WardenUplink);
+            wave.Dev.God = true;
+            wave.DevJumpWave(5);
+            wave.Queue.RemoveRange(1, wave.Queue.Count - 1);
+            Enemy a = null;
+            for (int t = 0; t < 14 * 60 && (a == null || a.Dropping); t++) { wave.Step(Idle); a = null; foreach (var e in wave.Enemies) if (e.Alive && e.W != null) a = e; }
+            Assert.That(a, Is.Not.Null, "the wave's Warden"); Assert.That(a.Dropping, Is.False);
+
+            var lab = ArenaRaid();
+            var m = lab.Mechs[0];
+            var b = Landed(lab, lab.SpawnWardenAt(m.X + 60, m.Z + 40));
+            Assert.That(b.Dropping, Is.False);
+            Assert.That(b.Boss, Is.EqualTo(BossKind.Warden));
+            Assert.That(b.R, Is.EqualTo(a.R)); Assert.That(b.H, Is.EqualTo(a.H)); Assert.That(b.MaxHp, Is.EqualTo(a.MaxHp));
+            for (int l = 0; l < 4; l++) { Assert.That(b.W.Legs[l].MaxHp, Is.EqualTo(a.W.Legs[l].MaxHp)); Assert.That(b.W.Legs[l].R, Is.EqualTo(a.W.Legs[l].R)); }
+            for (int p = 0; p < 2; p++) { Assert.That(b.W.Plats[p].MaxHp, Is.EqualTo(a.W.Plats[p].MaxHp)); Assert.That(b.W.Riders[p].Kind, Is.EqualTo(a.W.Riders[p].Kind)); }
+            Assert.That(lab.ChargeBossId, Is.EqualTo(0), "a Lab Warden is never the charge's boss");
+        }
+
+        [Test]
+        public void Stop_FreezesAndStartResumes()
+        {
+            var r = ArenaRaid();
+            var e = Landed(r, Ahead(r, EnemyKind.Walker, false, 40));
+            r.Dev.Freeze = true;                                  // F5 Stop
+            float x = e.X, z = e.Z;
+            for (int i = 0; i < 120; i++) r.Step(Idle);
+            Assert.That(e.X, Is.EqualTo(x)); Assert.That(e.Z, Is.EqualTo(z));
+            r.Dev.Freeze = false;                                 // F5 Start
+            for (int i = 0; i < 120; i++) r.Step(Idle);
+            Assert.That(System.Math.Abs(e.X - x) + System.Math.Abs(e.Z - z), Is.GreaterThan(0.5f), "the walker hunts again");
+        }
+
+        [Test]
+        public void Frame_RefitKeepsArmourFraction()
+        {
+            var r = ArenaRaid(); var m = r.Mechs[0];
+            m.Armor = m.MaxArmor * 0.5f; float before = m.MaxArmor;
+            LabFrame.Refit(r, 0, Slot.Core, "slag");
+            Assert.That(m.Loadout.Fitted[(int)Slot.Core], Is.EqualTo("slag"));
+            Assert.That(m.MaxArmor, Is.GreaterThan(before), "slag plating adds armour");
+            Assert.That(m.Armor / m.MaxArmor, Is.EqualTo(0.5f).Within(1e-4f));
+            LabFrame.Refit(r, 0, Slot.ArmR, "rail");
+            Assert.That(m.Stats.Gun, Is.EqualTo(GunKind.Rail));
+            Assert.That(m.Loadout.Fitted[(int)Slot.Core], Is.EqualTo("slag"), "one slot at a time");
+        }
+
+        [Test]
+        public void Frame_EverySlotOffersItsPartsAndTheStarterFirst()
+        {
+            for (int s = 0; s < Parts.SlotCount; s++)
+            {
+                var o = LabFrame.Options((Slot)s);
+                Assert.That(o[0], Is.EqualTo(Parts.Starter[s]), ((Slot)s).ToString());
+                foreach (var id in o) if (id != null) Assert.That(Parts.Get(id).Slot, Is.EqualTo((Slot)s));
+                int n = 0; foreach (var p in Parts.All) if (p.Slot == (Slot)s) n++;
+                Assert.That(o.Count, Is.EqualTo(n + (Parts.Starter[s] == null ? 1 : 0)));
+            }
+        }
     }
 }
