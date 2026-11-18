@@ -287,7 +287,7 @@ namespace Hardlight.Tests
             foreach (var c in r.District.Chunks) if (c.Kind == ChunkKind.Span && c.Holds.Contains(cap.Id) && c.Holds.Count == 2) { span = c; break; }
             Assert.NotNull(span);
             float ex = lv.DeckX + lv.DeckW / 2f, ez = span.CentreZ;
-            var walker = new Enemy { Id = 999, Kind = EnemyKind.Walker, X = ex, Z = ez, Hp = HlTune.WalkerHp, MaxHp = HlTune.WalkerHp, R = HlTune.WalkerRadius, H = HlTune.WalkerHeight, Cd = 99 };
+            var walker = new Enemy { Id = 999, Kind = EnemyKind.Walker, X = ex, Z = ez, Hp = HlTune.WalkerHp, MaxHp = HlTune.WalkerHp, R = HlTune.WalkerRadius, H = HlTune.WalkerHeight, Cd = 99, State = EState.Recover, T = 99 };   // GDD-D138: held in place (Recover), so the faster walk does not carry it out from under the span
             walker.Y = r.FloorAt(ex, ez, walker.R, 5);
             r.Enemies.Add(walker);
             Break(r, a); Break(r, b);

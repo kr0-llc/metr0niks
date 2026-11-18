@@ -234,7 +234,8 @@ namespace Hardlight.Tests
         // Recorded 2026-11-16 in the Editor (-batchmode, Mono) with GDD-D116 to D120; re-recorded 2026-11-16 (plaza merge): the 480 m district, the uplink area and wave 5's rest and the charge trickle landing in the spawn pockets (GDD-D121).
         // Re-recorded 2026-11-17 in the Editor (-batchmode, Mono), cause: TDD-D36 DetMath replaces System.Math trig. No rule changed. Differs from the .NET value 14966816240702631825.
         // Re-recorded 2026-11-18 (Editor, -batchmode, Mono), cause: the Juggernaut dread kit (kr0 2026-11-18: leap, wider quake, Dread timers on the wave-5 boss).
-        const ulong ScriptedWave5 = 14156676474897686082UL;
+        // Re-recorded 2026-11-18 (Editor, -batchmode, Mono), cause: GDD-D138 (faster walkers and drone fire in the wave-5 groups); the pre-D138 Sim kept the old pin.
+        const ulong ScriptedWave5 = 11459466868663689859UL;
         [Test]
         public void AScriptedWave5_ThroughTheLandingTheFirstSmashAndTheNextGroup_KeepsItsStateHash()
         {

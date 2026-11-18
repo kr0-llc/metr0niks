@@ -580,9 +580,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void LevelOne_WaveOne_HoldsOnlyRiotDrones_ForANewPlayer()
-        {
-            foreach (var k in QueueOf(1, 1)) Assert.AreEqual(0, k);
+        public void LevelOne_WaveOne_HoldsRiotDronesAndOneWalker_NoRoster()
+        {   // GDD-D138: a walker joins wave 1 (was drones only); still no sniper, tick, Bulwark or Elite
+            int drones = 0, walkers = 0;
+            foreach (var k in QueueOf(1, 1)) { if (k == 0) drones++; else if (k == 1) walkers++; else Assert.Fail("only drones and walkers in wave 1, got kind " + k); }
+            Assert.AreEqual(3, drones); Assert.AreEqual(1, walkers);
         }
 
         // ================================================================== the autopilot against the roster

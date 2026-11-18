@@ -10,7 +10,7 @@ namespace Hardlight.Tests
     // nearest enemy without firing and is killed, and the host, holding the price, revives it at a clear (tick 16373).
     public class HardlightCoopReplayTests
     {
-        public const int Seed = 57, Level = 3, MaxTicks = 20000;
+        public const int Seed = 43, Level = 3, MaxTicks = 20000;
         // Recorded 2026-11-11 in the Editor (headless): the first golden that runs through a Tandem and a revive.
         // Re-recorded 2026-11-11 as an Editor value (the Editor in -batchmode, Mono): the 16 m extraction ring (kr0 after playing D) moves the
         // district grid the run plays on. Same end tick; no other rule moved it.
@@ -26,7 +26,11 @@ namespace Hardlight.Tests
         // walking at the nearest enemy instead of standing still (standing still no longer gets it killed). The pad, the zone and every enemy of that raid differ from the old one.
         // Re-recorded 2026-11-16 (GDD-D116 to D120 and D128 Proposed, kr0 "do what you need to"): the sniper numbers (hit 1.8 m, lock 0.5 s; GDD-D118) change who is hit in waves 2 to 4, so level 3 seed 36 no longer reaches
         // its Tandem; ScanSeedsForATandemThenARevive (level 3, seeds 30 to 60, once, stopping at the first) found seed 57: Tandem at tick 8318, revive at 11884, ends 11944. The staged landing and the wave-5 cap do not reach it.
-        const ulong TandemRevivePair = 15416816146094782620UL;   // ends at tick 11944
+        // Re-recorded 2026-11-18 (GDD-D138, monsters harder; the release pass): seed 57 had already lost its Tandem on main since the DetMath migration
+        // (TDD-D36 commit 2, 76b30823, 2026-11-17: every heading's bits moved, the re-record was left off its list; the 11-17 Foundry hookup verifier saw
+        // both tests fail). Crackdown is not the cause (seed 57 with CrackdownOn false still had none). With D138's numbers the bounded scan (level 3,
+        // seeds 30 up, stopping at the first) found seed 43: Tandem at tick 10016, revive at 13080, ends 13140.
+        const ulong TandemRevivePair = 8193788229490709090UL;   // ends at tick 13140
 
         // After the Tandem the guest stops fighting and walks at the nearest enemy, firing nothing, until it is killed (no enemy: it stands). Inputs only, so a log replays it.
         static PilotInput Doomed(Raid r, Mech g)

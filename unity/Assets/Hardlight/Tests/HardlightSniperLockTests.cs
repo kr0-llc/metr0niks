@@ -21,7 +21,7 @@ namespace Hardlight.Tests
         {
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1);
             var m = r.Mechs[0];
-            r.Queue.Clear(); r.ClearEnemies();
+            r.Queue.Clear(); r.ClearEnemies(); r.Breather = 1e6f;   // GDD-D138: no next wave (its faster walker now breaks the sniper's sight within the 40 s)
             var s = r.SpawnAt(EnemyKind.Sniper, false, m.X + 60f, m.Z); s.Dropping = false; s.Y = r.FloorAt(s.X, s.Z, s.R, m.Y + 1.5f); s.Vy = 0; s.Perch = -1; s.JumpIn = 999f; s.Hops = 0; s.Street = true; s.Hp = s.MaxHp = 1e6f;
             shots = 0; hits = 0; float dir = 1; bool locked = false, dashed = false;
             for (int i = 0; i < 40 * Hz; i++)
