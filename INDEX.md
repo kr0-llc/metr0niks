@@ -152,6 +152,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [archive/tdd-2026-10-20.md](archive/tdd-2026-10-20.md) | Metr0niks TDD |
 | [archive/tdd-2026-10-26.md](archive/tdd-2026-10-26.md) | Metr0niks TDD |
 | [archive/tdd-2026-10-27.md](archive/tdd-2026-10-27.md) | Metr0niks TDD |
+| [archive/tdd-decisions-2026-11-18.md](archive/tdd-decisions-2026-11-18.md) | Metr0niks TDD decisions D13 to D31, archived 2026-11-18 |
 | [archive/tdd-decisions-2026-10-31.md](archive/tdd-decisions-2026-10-31.md) | Metr0niks TDD decisions, archived 2026-10-31 |
 | [archive/tuning-history-2026-10-29.md](archive/tuning-history-2026-10-29.md) | Metr0niks tuning history |
 | [decisions/2026-10-28-economy-options.md](decisions/2026-10-28-economy-options.md) | Metr0niks economy options, Oct 28 |
