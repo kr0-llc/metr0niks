@@ -120,5 +120,29 @@ namespace Hardlight.LabTests
             }
             Assert.That(panel.Spawner.Total, Is.EqualTo(LabSpawner.Units.Length));
         }
+
+        [UnityTest]
+        public IEnumerator PossessDrivesTheEnemyAndTheMechRunsOnAutopilot()
+        {
+            yield return Load();
+            var m = runner.Raid.Mechs[0];
+            var e = runner.Raid.SpawnAt(EnemyKind.Walker, false, m.X + 30f, m.Z);
+            for (int i = 0; i < 120 && e.Dropping; i++) yield return null;
+            Assert.That(panel.Possess, Is.Not.Null, "the panel adds LabPossess");
+            Assert.That(panel.Possess.Begin(e), Is.True);
+            yield return null; yield return null;
+            Assert.That(runner.Raid.Puppet, Is.EqualTo(e.Id));
+            Assert.That(runner.Autopilot, Is.True, "the mech fights on autopilot");
+            Assert.That(runner.CameraFree, Is.True, "the Lab's camera follows the puppet");
+            Assert.That(panel.State.Puppet, Is.Not.Null, "the strip lists the puppet's controls");
+            var piv = runner.Chase.Pivot;
+            Assert.That(new Vector2(piv.x - e.X, piv.z - e.Z).magnitude, Is.LessThan(2f), "the camera pivots on the puppet");
+            e.Hp = 0; e.Alive = false;                              // its death hands the mech back
+            yield return null; yield return null;
+            Assert.That(runner.Raid.Puppet, Is.EqualTo(0), "released");
+            Assert.That(panel.Possess.Active, Is.False);
+            Assert.That(runner.CameraFree, Is.False);
+            Assert.That(runner.Autopilot, Is.False, "the autopilot back to what it was");
+        }
     }
 }

@@ -223,5 +223,26 @@ namespace Hardlight.LabTests
             var moved = KeyMap.Default; moved.Set(Act.Forward, UnityEngine.InputSystem.Key.I);
             Assert.That(LabKeys.StripText(new LabState { Playing = true }, moved), Does.Contain("IASD move"), "a rebound key shows as bound");
         }
+
+        [Test]
+        public void Strip_F6NamesThePickAndRStaysWithThePanelUp()
+        {
+            var map = KeyMap.Default;
+            string pick = LabKeys.StripText(new LabState { Mode = LabMode.Arena, CombatOn = true, HasLast = true, Pick = "Sniper", Playing = true }, map);
+            Assert.That(pick, Does.Contain("F6 spawn Sniper at aim"));
+            string over = LabKeys.StripText(new LabState { Mode = LabMode.Arena, Sidebar = true }, map);
+            Assert.That(over, Does.Contain("R restart"), "a raid that ended with the panel up still says how to restart");
+        }
+
+        [Test]
+        public void Spawner_PickSetsF6sUnitWithoutSpawning()
+        {
+            var r = new LabSession().Build(Hardlight.Sim.HlTune.Seed); var sp = new LabSpawner();
+            sp.Pick(LabUnit.Sniper);
+            Assert.That(r.Enemies.Count, Is.EqualTo(0));
+            Assert.That(sp.HasLast, Is.True); Assert.That(sp.Unit, Is.EqualTo(LabUnit.Sniper));
+            sp.ResetCount();
+            Assert.That(sp.HasLast, Is.True, "the pick outlives a rebuild");
+        }
     }
 }

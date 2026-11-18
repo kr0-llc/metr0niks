@@ -34,6 +34,17 @@ namespace Hardlight.LabTests
         }
 
         [Test]
+        public void Arena_AutopilotWalksTheRouteToTheEnd()
+        {
+            // L3: the mech runs on HlAutopilot while kr0 drives an enemy; with no enemy about it walks the Route (via the turn) and must not hang on a wall
+            var r = ArenaRaid(); var pilot = new HlAutopilot(0); var inp = new PilotInput[1];
+            var end = r.Level.Route[r.Level.Route.Length - 1];
+            float Left() => (float)System.Math.Sqrt((r.Mechs[0].X - end[0]) * (r.Mechs[0].X - end[0]) + (r.Mechs[0].Z - end[2]) * (r.Mechs[0].Z - end[2]));
+            for (int i = 0; i < 60 * 90 && Left() > 12f; i++) { inp[0] = pilot.Next(r); r.Step(inp); }
+            Assert.That(Left(), Is.LessThanOrEqualTo(12f), $"the mech stopped {Left():0} m short of the end at {r.Mechs[0].X:0},{r.Mechs[0].Z:0}");
+        }
+
+        [Test]
         public void Arena_RaidRuns600Ticks()
         {
             var r = ArenaRaid();

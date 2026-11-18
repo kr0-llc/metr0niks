@@ -19,11 +19,14 @@ namespace Hardlight.Lab
         public LabUnit Unit = LabUnit.Walker; public int Count = 3;
         public float Distance = 30f;                       // ahead of the mech along its aim, 30 to 60 m
         public Where Place = Where.Ahead;
-        public bool HasLast;                               // a unit was spawned in this raid: F6 repeats it at the aim point
+        public bool HasLast;                               // a unit is picked (in the panel, or the last one spawned): F6 spawns it at the aim point
         public int Total;
         public readonly int[] ByUnit = new int[Units.Length];   // spawned into the current raid (reset when the lab rebuilds it)
 
-        public void ResetCount() { Total = 0; HasLast = false; Array.Clear(ByUnit, 0, ByUnit.Length); }
+        public void ResetCount() { Total = 0; Array.Clear(ByUnit, 0, ByUnit.Length); }   // the pick (Unit, HasLast) outlives a rebuild
+
+        /// <summary>Picks the unit F6 spawns at the aim point, without spawning (the panel's buttons when Place is AimPoint: the aim is frozen while the panel is up).</summary>
+        public void Pick(LabUnit u) { Unit = u; HasLast = true; }
 
         public static EnemyKind KindOf(LabUnit u)
         {

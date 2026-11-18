@@ -32,6 +32,7 @@ namespace Hardlight.Sim
                 else if (b.Kind != EnemyKind.Drone) { Fall(b, dt); }
                 return;
             }
+            if (b.Id == Puppet) { puppetTick(b, dt); return; }   // TDD-D47 (RaidLab): the Lab's possessed enemy; Puppet is 0 in every real raid
             if (b.Site >= 0 && !b.Alerted) { if (b.Kind != EnemyKind.Drone && b.Kind != EnemyKind.Sniper) Fall(b, dt); return; }                 // RaidGarrison: a guard stands at its post until its site is alerted
             if (stragglerRecall(b, dt)) return;
             switch (b.Kind)
