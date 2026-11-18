@@ -534,5 +534,83 @@ namespace Hardlight.Tests
                     }
                 }
         }
+
+        // ---- release pass 2026-11-18 (playtester run 2, findings 7, 8, 9, 11, 12)
+
+        [Test]
+        public void TheBossBar_StaysHome_AndFadesWhileTheBossIsUnderIt()
+        {
+            var c = new Vector2(1920f, 1080f);
+            Assert.AreEqual(BossBarPlace.TopY(c, true), BossBarPlace.Home(c, null, true), "docked near the top");
+            Assert.AreEqual(BossBarPlace.TopY(c, false), BossBarPlace.Home(c, new List<Rect> { BossBarPlace.BarAt(BossBarPlace.TopY(c, true), c) }, true), "the partner card's band: the old home, still the top");
+            var bar = BossBarPlace.BarAt(BossBarPlace.TopY(c, true), c);
+            Assert.AreEqual(BossBarPlace.FadedAlpha, BossBarPlace.AlphaFor(bar, Rect.MinMaxRect(900f, 600f, 1100f, 1200f)), "the boss under it: faded");
+            Assert.AreEqual(1f, BossBarPlace.AlphaFor(bar, Rect.MinMaxRect(900f, 100f, 1100f, 400f)), "the boss below it: full");
+            Assert.AreEqual(1f, BossBarPlace.AlphaFor(bar, new Rect()), "no boss on screen: full");
+        }
+
+        [Test]
+        public void AnEdgeMark_SlidesInClearOfTheHud_AlongItsOwnRay()
+        {
+            var c = new Vector2(1920f, 1080f); var busy = new List<Rect>(); HlHud.BusyFor(c, new HlHud.HudUp { Vitals = true, Scrap = true }, busy);
+            var vit = HlHud.VitalsRect(c);
+            var edge = new Vector2(vit.center.x - c.x * 0.5f, vit.center.y - c.y * 0.5f);   // a mark pinned on the stat block (it cut BANDWIDTH)
+            var p = HlHud.ClearOfHud(edge, c, busy);
+            var at = p + c * 0.5f;
+            foreach (var r in busy) Assert.IsFalse(at.x > r.xMin - HlHud.ArrowRadius && at.x < r.xMax + HlHud.ArrowRadius && at.y > r.yMin - HlHud.ArrowRadius && at.y < r.yMax + HlHud.ArrowRadius, $"clear of {r}");
+            Assert.Less(Vector2.Angle(edge, p), 0.5f, "it still points the same way");
+            var free = new Vector2(0f, -400f); Assert.AreEqual(free, HlHud.ClearOfHud(free, c, busy), "a mark in the clear stays put");
+        }
+
+        [Test]
+        public void PodArrowLabels_StackInsteadOfPrintingOnEachOther()
+        {
+            var placed = new List<Rect> { new Rect(400f, 300f, 160f, HlPodHud.LabelH) };
+            var at = HlPodHud.StackLabel(new Vector2(500f, 310f), 180f, placed);
+            Assert.IsFalse(new Rect(at.x - 90f, at.y - HlPodHud.LabelH * 0.5f, 180f, HlPodHud.LabelH).Overlaps(placed[0]), "REPAIR 87 M no longer lies on OVERCLOCK 65 M");
+            Assert.AreEqual(new Vector2(500f, 600f), HlPodHud.StackLabel(new Vector2(500f, 600f), 180f, placed), "a free label stays");
+        }
+
+        [Test]
+        public void PodTags_KeepOutOfTheContractStrip()
+        {
+            var c = new Vector2(1920f, 1080f); var strip = LoopHud.ContractStripRect(c);
+            var keep = LoopHud.KeepWithStrip(default, c); Assert.AreEqual(strip, keep);
+            var under = new Vector2(strip.center.x - c.x * 0.5f - 300f, strip.center.y - c.y * 0.5f);   // REPAIR 0.9 under the CONTRACT card
+            var pos = PodTagLayout.Resolve(under, c, -c.y * 0.5f + 330f, new List<Vector2>(), keep);
+            var box = new Rect(pos.x - PodTagLayout.HalfW + c.x * 0.5f, pos.y - PodTagLayout.Below + c.y * 0.5f, PodTagLayout.HalfW * 2f, PodTagLayout.Above + PodTagLayout.Below);
+            Assert.IsFalse(box.Overlaps(strip));
+        }
+
+        [Test]
+        public void TheCrackdownStrip_IsItsOwnBlock_WithATitleAndATierAndATallBar()
+        {
+            using (var rig = new Rig())
+            {
+                var cd = rig.Hud.Crackdown;
+                Assert.GreaterOrEqual(CrackdownStrip.Gap, 8f, "clear of the scrap count, so it does not read as \"0 CRACKDOWN\"");
+                Assert.AreEqual("CRACKDOWN · TIER 0", cd.LabelText.text); Assert.AreEqual("CRACKDOWN · MAX", CrackdownStrip.Label(HlTune.CrackTiers.Length));
+                Assert.GreaterOrEqual(cd.LabelText.fontSize, 22);
+                Assert.GreaterOrEqual(cd.Bar.sizeDelta.y, 10f, "the meter is at least 10 px at 1080");
+            }
+        }
+
+        [Test]
+        public void TheEffectChip_KeepsItsTitle_Line_AndBar_OnSeparateRows()
+        {
+            var host = new GameObject("chips", typeof(RectTransform));
+            try
+            {
+                var row = EffectsRow.Create(host.transform);
+                float Top(RectTransform r) => r.anchoredPosition.y;   // pivot top
+                float Bottom(RectTransform r) => r.anchoredPosition.y - r.sizeDelta.y;
+                var name = row.ChipNameRect(0); var line = row.ChipLineRect(0); var bar = row.ChipBar(0);
+                Assert.GreaterOrEqual(Bottom(name) + 0.01f, Top(line), "the title is above the line");
+                Assert.GreaterOrEqual(Bottom(line) + 0.01f, Top(bar), "the line is above the bar: the title is not on its own fill");
+                Assert.GreaterOrEqual(Bottom(bar), -EffectChips.Height - 0.01f, "the bar stays in the chip");
+                Assert.GreaterOrEqual(row.ChipLineSize(0), 22);
+            }
+            finally { Object.DestroyImmediate(host); }
+        }
     }
 }

@@ -94,6 +94,22 @@ namespace Hardlight.Runtime.Ui
             return best;
         }
 
+        // Release pass 2026-11-18 (playtester run 2, finding 7): in the far camera Choose sent the bar to the bottom band, onto the mech's feet
+        // and the barrage discs the player must read. The live HUD now keeps the bar home (top) and fades it while the boss's column is
+        // under it; Choose stays for its tests and a later pass.
+
+        /// The bar's home this frame: docked near the top (or the old home when the co-op partner card takes the docked band).
+        public static float Home(Vector2 canvas, System.Collections.Generic.IReadOnlyList<Rect> busy, bool docked)
+        {
+            float top = TopY(canvas, docked);
+            if (docked && Busy(BarAt(top, canvas), busy)) top = TopY(canvas, false);
+            return top;
+        }
+
+        public const float FadedAlpha = 0.35f;   // the bar over the boss: the core and the head read through it
+        /// The bar's alpha: faded while the boss's head-to-core column is under it, else full.
+        public static float AlphaFor(Rect bar, Rect column) => column.width > 0f && column.height > 0f && Overlap(bar, column) > 0f ? FadedAlpha : 1f;
+
         /// WEAK POINT's centre: right of the core (left when that runs off the canvas), level with it, kept on the canvas and off the bar.
         public static Vector2 WeakAt(Vector2 coreAt, float corePx, Rect bar, Vector2 canvas)
         {

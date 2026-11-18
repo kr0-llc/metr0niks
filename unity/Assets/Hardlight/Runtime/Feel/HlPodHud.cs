@@ -159,8 +159,32 @@ namespace Hardlight.Runtime.Feel
             if (a.Dist.text != text) a.Dist.text = text;
             // the words sit on the centre side of the arrow so they never run off the edge: a side arrow pushes the wide box half its width in
             var inward = -new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad));
-            a.Dist.rectTransform.anchoredPosition = new Vector2(inward.x * (52f + (LabelW * 0.5f - 4f) * Mathf.Abs(inward.x)), inward.y * 52f);
+            var off = new Vector2(inward.x * (52f + (LabelW * 0.5f - 4f) * Mathf.Abs(inward.x)), inward.y * 52f);
+            // release pass (run 2, finding 9: REPAIR 87 M printed on OVERCLOCK 65 M): a label over an earlier arrow's label this frame steps down a row
+            if (k == 0) placedLabels.Clear();
+            float w = Mathf.Min(LabelW, a.Dist.preferredWidth + 8f);
+            var at = a.Root.anchoredPosition + off;
+            at = StackLabel(at, w, placedLabels);
+            off = at - a.Root.anchoredPosition;
+            placedLabels.Add(new Rect(at.x - w * 0.5f, at.y - LabelH * 0.5f, w, LabelH));
+            a.Dist.rectTransform.anchoredPosition = off;
         }
+
+        public const float LabelH = 34f;
+        readonly List<Rect> placedLabels = new List<Rect>(MaxArrows);
+        /// The label's centre moved down (then up, past the bottom) a row at a time until its box (width w, LabelH tall) clears every placed box.
+        public static Vector2 StackLabel(Vector2 at, float w, IList<Rect> placed)
+        {
+            for (int pass = 0; pass < 6; pass++)
+            {
+                var box = new Rect(at.x - w * 0.5f, at.y - LabelH * 0.5f, w, LabelH); bool hit = false;
+                for (int i = 0; i < placed.Count; i++) if (box.Overlaps(placed[i])) { at.y = placed[i].yMin - LabelH * 0.5f - 4f; hit = true; break; }
+                if (!hit) break;
+            }
+            return at;
+        }
+        /// Arrow k's label centre in the HUD's canvas units (tests).
+        public Vector2 LabelAt(int k) => arrows[k].Root.anchoredPosition + arrows[k].Dist.rectTransform.anchoredPosition;
 
         /// The arrow's distance words: whole metres, none past MaxMetres (a pod that far is off the map: verifier 2026-11-16 saw "12136 m").
         public const float MaxMetres = 999f;
