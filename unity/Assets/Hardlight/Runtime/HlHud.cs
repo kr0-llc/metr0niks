@@ -26,6 +26,7 @@ namespace Hardlight.Runtime
         readonly RectTransform[] bwTick = new RectTransform[Loadout.HandSize]; readonly Image[] bwTickImg = new Image[Loadout.HandSize]; readonly Text[] bwTickLabel = new Text[Loadout.HandSize];
         readonly int[] shownPower = new int[Loadout.HandSize];   // hand id x 8 + level + 1000 of what each tick marks (0: a closed slot)
         readonly bool?[] shownLit = new bool?[Loadout.HandSize];
+        readonly float[] tickXs = new float[Loadout.HandSize]; readonly bool[] tickOpen = new bool[Loadout.HandSize]; bool tickKeysDirty;
         public static readonly Color CardIdle = new Color(0.62f, 0.6f, 0.56f);
         public const float HudBottom = 240f, HudTopLeftW = 540f, HudTopLeftH = 560f;   // px at 1080 p: the tip card's floor, and the top-left stack (bars, cast list, condition, effects, comms)
         // The vitals (UI S4, kr0's 11-16 canon hud-v1): no panel. Three outlined bars top left, each with its word on the left and its number on the
@@ -145,6 +146,7 @@ namespace Hardlight.Runtime
         public RectTransform AbilityCap => abilRoot;
         public Color BossFillColour => bossFill.color;
         public string BossLabel { get; private set; }
+        Text bossLabelText; int bossKindShown = -1;   // the bar's name follows the boss's kind (WARDEN or JUGGERNAUT)
         public string BossWeakText => bossWeak.text;
 
         public static HlHud Create()
@@ -260,7 +262,7 @@ namespace Hardlight.Runtime
             {
                 // UI S4 (canon hud-v1): JUGGERNAUT over the red bar, no paper; the boss beat in cyan under it (BossBeatLine)
                 var bp = Img(combatRoot, "Boss", null, new Color(0, 0, 0, 0), new Vector2(0, -222), new Vector2(Ui.BossBarPlace.BarW, Ui.BossBarPlace.BarH), new Vector2(0.5f, 1)); bossRoot = bp.rectTransform; bossTrack = bp;
-                var lbl = Label(bossRoot, Ui.PlayerWords.Juggernaut, shout, 46, Color.white, Vector2.zero, 2.5f); BossLabel = lbl.text;
+                var lbl = Label(bossRoot, Ui.PlayerWords.Juggernaut, shout, 46, Color.white, Vector2.zero, 2.5f); BossLabel = lbl.text; bossLabelText = lbl;
                 { var r = lbl.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 1f); r.anchoredPosition = new Vector2(0, 6); r.sizeDelta = new Vector2(600, 50); lbl.alignment = TextAnchor.MiddleCenter; }
                 var tr = Img(bossRoot, "Track", panel, Color.white, new Vector2(BossTrackX, BossTrackY), new Vector2(BossTrackW, 34), new Vector2(0.5f, 0.5f));
                 bossFill = Img(tr.rectTransform, "Fill", fill, Hardlight.Runtime.Feel.HlPalette.GovRed, Vector2.zero, Vector2.zero, new Vector2(0, 0));
@@ -296,7 +298,9 @@ namespace Hardlight.Runtime
                 { var f = extractFill.rectTransform; f.anchorMin = Vector2.zero; f.anchorMax = Vector2.one; f.offsetMin = f.offsetMax = Vector2.zero; extractFill.type = Image.Type.Filled; extractFill.fillMethod = Image.FillMethod.Horizontal; }
                 tr.gameObject.SetActive(false);
                 extractRoot.gameObject.SetActive(false); extractSub.gameObject.SetActive(false);
+                extractGroup = xp.gameObject.AddComponent<CanvasGroup>(); extractGroup.interactable = false; extractGroup.blocksRaycasts = false;
             }
+            waveGroup = wave.gameObject.AddComponent<CanvasGroup>(); waveGroup.interactable = false; waveGroup.blocksRaycasts = false;
             { // the boss banner: a cream band across the screen, JUGGERNAUT in State red, BossBanner.Seconds from the landing (the juicer slams it)
                 var bn = Img(combatRoot, "BossBanner", panel, paper, new Vector2(0, 90), new Vector2(2700, 230), new Vector2(0.5f, 0.5f)); bannerRoot = bn.rectTransform;
                 bannerRoot.localRotation = Quaternion.Euler(0, 0, 3f);
@@ -539,6 +543,7 @@ namespace Hardlight.Runtime
             bool on = boss != null && show && r.BossLanded;     // GDD-D116: the bar and its name come up at the landing, not while the boss falls
             if (bossRoot.gameObject.activeSelf != on) bossRoot.gameObject.SetActive(on);
             if (!on) { bossShown = -1; bossPhaseShown = -1; bossWeak.gameObject.SetActive(false); return; }
+            if ((int)boss.Boss != bossKindShown) { bossKindShown = (int)boss.Boss; bossLabelText.text = BossLabel = Ui.PlayerWords.BossName(boss.Boss); }
             PlaceBossBar(boss, cam, ExtractHud.OnTop(r) && r.State == RaidState.Playing);   // the beat under the bar: docked near the top (review S5)
             float share = Mathf.Clamp01(boss.Hp / Mathf.Max(1f, boss.MaxHp));
             bossFill.fillAmount = share;
@@ -767,6 +772,7 @@ namespace Hardlight.Runtime
             if (sp.z > 0 && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), null, out var centre))
                 crosshair.anchoredPosition = centre;
             Arrows(r, m, cam);
+            TickCover(r, cam, TipDt >= 0 ? TipDt : Time.unscaledDeltaTime);
             DrawLockMark(cam, dt, m.InMap);
             // the Bandwidth bar in the vitals (the local pilot's own meter, GDD-D79): a gain pulses it (a white flash that settles to cyan)
             float bwv = m.Bw.Value;
@@ -789,7 +795,8 @@ namespace Hardlight.Runtime
                 {
                     shownPower[i] = sig; shownLit[i] = null;
                     if (bwTick[i].gameObject.activeSelf != open) { bwTick[i].gameObject.SetActive(open); bwTickLabel[i].gameObject.SetActive(open); }
-                    if (open) { float x = HudText.TickX(cost, BarW); bwTick[i].anchoredPosition = new Vector2(x, TickY); bwTickLabel[i].rectTransform.anchoredPosition = new Vector2(x + 8f, TickY); }
+                    if (open) { float x = HudText.TickX(cost, BarW); bwTick[i].anchoredPosition = new Vector2(x, TickY); tickXs[i] = x; }
+                    tickOpen[i] = open; tickKeysDirty = true;
                 }
                 if (open && shownLit[i] != lit) { shownLit[i] = lit; var col = lit ? PInk.Pink : Color.white; bwTickImg[i].color = col; bwTickLabel[i].color = col; }
                 // the cast list row of this slot: [n] NAME cost, dim under its cost
@@ -801,6 +808,7 @@ namespace Hardlight.Runtime
                     castGroup[i].alpha = lit ? 1f : HudText.Dim;
                 }
             }
+            PlaceTickKeys();   // each ▼'s key beside it, clear of its neighbour
             tipCanCast = any;
             // TAB: lights pink when a power is affordable (the map is where it is cast); a refused cast shakes it
             chipShake = Mathf.MoveTowards(chipShake, 0, dt);
@@ -870,7 +878,7 @@ namespace Hardlight.Runtime
         void TickBanner(Raid r, bool street, float udt)
         {
             if (!ReferenceEquals(r, bannerRaid)) { bannerRaid = r; bannerFor = 0; bannerT = -1f; }
-            if (BossBanner.Due(r, bannerFor, out int id)) { bannerFor = id; bannerT = 0f; BannerCount++; }
+            if (BossBanner.Due(r, bannerFor, out int id)) { bannerFor = id; bannerT = 0f; BannerCount++; bannerText.text = BossBanner.WordFor(r, id); }
             else if (bannerT >= 0f) { bannerT += udt; if (bannerT >= BossBanner.Seconds) bannerT = -1f; }
             bool on = bannerT >= 0f && street;
             SetShown(bannerRoot, on);
@@ -1040,6 +1048,47 @@ namespace Hardlight.Runtime
         public static string HandText(int key, Power p, bool ready, int mk = 1, bool uplink = false) =>
             $"<b>{key}  {NetsightView.Name(p)}</b>  {Bandwidth.Cost(p, mk, uplink):0}\n{NetsightView.Verb(p)}\n" + (ready ? "<color=#ff4f9a><b>READY</b></color>" : "<color=#5b564e>short on Bandwidth</color>");
 
+        // Each ▼'s cast key sits on its right, or on its left when the next mark to the right is too close (release pass: 25 and 40 read "▼2▼1").
+        void PlaceTickKeys()
+        {
+            if (!tickKeysDirty) return; tickKeysDirty = false;
+            for (int i = 0; i < Loadout.HandSize; i++)
+            {
+                if (!tickOpen[i]) continue;
+                bool left = HudText.KeyOnLeft(i, tickXs, tickOpen);
+                var tl = bwTickLabel[i]; var tr = tl.rectTransform;
+                tr.pivot = new Vector2(left ? 1f : 0f, 0.5f); tl.alignment = left ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
+                tr.anchoredPosition = new Vector2(tickXs[i] + (left ? -8f : 8f), TickY);
+            }
+        }
+
+        // The threat ahead stays in sight (release pass 2026-11-18, playtester finding 6): the Uplink card and the top line fade to HudCover.Faded
+        // while a street enemy (not the boss: its bar has its own placement) stands under them on screen, and come back when it leaves.
+        CanvasGroup extractGroup, waveGroup;
+        public float ExtractAlpha => extractGroup.alpha;
+        public float TopLineAlpha => waveGroup.alpha;
+        void TickCover(Raid r, Camera cam, float udt)
+        {
+            bool card = false, top = false;
+            if (cam != null && r.State == RaidState.Playing)
+            {
+                var canvas = ((RectTransform)transform).rect.size; float cx = canvas.x * 0.5f;
+                var cardR = new Rect(cx - ExtractW * 0.5f, canvas.y - ExtractTop - ExtractH, ExtractW, ExtractH);
+                var topR = new Rect(cx - ExtractW * 0.5f, canvas.y - TopLineY - TopLineH * 0.5f, ExtractW, TopLineH);
+                foreach (var e in r.Enemies)
+                {
+                    if (!e.Alive || e.Dropping || e.Kind == EnemyKind.Boss || e.Kind == EnemyKind.Part) continue;
+                    var vp = cam.WorldToViewportPoint(new Vector3(e.X, e.CentreY, e.Z));
+                    if (vp.z <= 0f) continue;
+                    var pt = new Vector2(vp.x * canvas.x, vp.y * canvas.y);
+                    card |= HudCover.Covers(cardR, pt); top |= HudCover.Covers(topR, pt);
+                    if (card && top) break;
+                }
+            }
+            extractGroup.alpha = HudCover.Step(extractGroup.alpha, card, udt);
+            waveGroup.alpha = HudCover.Step(waveGroup.alpha, top, udt);
+        }
+
         // Off-screen marks: enemies that are shooting, charging or marked, pinned to the screen edge.
         void Arrows(Raid r, Mech m, Camera cam)
         {
@@ -1127,13 +1176,16 @@ namespace Hardlight.Runtime
     public static class ExtractHud
     {
         public const string HoldText = "HOLD E · HACK IT", HoldPrompt = "HOLD E", LockedPrompt = "LOCKED IN", PausedText = "PAUSED · NOBODY IN THE ZONE", StillText = "STILL · DRAINS x2";
-        public const string GetTo = "GET TO THE " + Ui.PlayerWords.UplinkCaps, ZoneOpens = "THE ZONE OPENS", DropBoss = "DROP THE " + Ui.PlayerWords.Juggernaut,
+        public const string GetTo = "GET TO THE " + Ui.PlayerWords.UplinkCaps, ZoneOpens = "THE ZONE OPENS", DropBoss = "DROP THE " + Ui.PlayerWords.Juggernaut, DropWarden = "DROP THE " + Ui.PlayerWords.Warden,
             DropElite = "DROP THE ELITE", ThenHold = "THEN HOLD THE ZONE", HoldZone = "HOLD THE ZONE", Ready = Ui.PlayerWords.UplinkCaps + " READY",
             ExtractEnter = "EXTRACT ▸ ENTER", Ahead = "▲ ";
         /// GDD-D112 (main): the zone charges alongside the boss and holds at 100% until it dies; the beat then says so.
         /// NC-1 (narrative check, UI S4): the charged beat names what to drop ("IT" read as the Uplink). The GDD Charge line still says
         /// CHARGED · KILL THE BOSS; its text waits on kr0.
-        public const string ChargedText = Ui.PlayerWords.UplinkCharged + " · " + DropBoss, ChargedElite = Ui.PlayerWords.UplinkCharged + " · " + DropElite;
+        public const string ChargedText = Ui.PlayerWords.UplinkCharged + " · " + DropBoss, ChargedElite = Ui.PlayerWords.UplinkCharged + " · " + DropElite,
+            ChargedWarden = Ui.PlayerWords.UplinkCharged + " · " + DropWarden;
+        /// The charged line for this raid's boss (WARDEN or JUGGERNAUT).
+        public static string ChargedFor(Raid r) => BossKindOf(r) == BossKind.Warden ? ChargedWarden : ChargedText;
 
         /// The beat under the JUGGERNAUT bar (UI S4, canon hud-v1): UPLINK CHARGING n% · HOLD THE ZONE while the zone charges, PAUSED · NOBODY
         /// IN THE ZONE when nobody is in it, UPLINK CHARGED · DROP THE JUGGERNAUT (or THE ELITE) at 100%; DROP THE JUGGERNAUT before the charge.
@@ -1141,14 +1193,23 @@ namespace Hardlight.Runtime
         {
             if (r.BossIncomingT > 0f) return Feel.IncomingFeel.Strip(r.BossIncomingT);   // the countdown until it lands
             bool elite = BossStrip(r) == DropElite;
-            if (r.ChargedHold) return elite ? ChargedElite : ChargedText;
+            if (r.ChargedHold) return elite ? ChargedElite : ChargedFor(r);
             if (Paused(r)) return PausedText;
             if (r.Charging) return Ui.PlayerWords.UplinkCharging(Percent(r.Charge));
-            return elite ? DropElite : DropBoss;
+            return elite ? DropElite : DropBossFor(r);
         }
         /// The charged beat on the top line, short enough to clear the co-op partner card (the full line sits under the bar).
         public const string ChargedTop = Ui.PlayerWords.UplinkCharged, ChargedEliteTop = "CHARGED · " + DropElite;   // the Juggernaut's own: its bar is up and says JUGGERNAUT
         public static long UnderBarKey(Raid r) => BossKey(r) * 4L + (Paused(r) ? 1 : 0) + (r.Charging ? 2 : 0);
+
+        /// The boss this beat names: the live boss's own kind, else the one the wave's table holds (release pass: the Warden read JUGGERNAUT).
+        public static BossKind BossKindOf(Raid r)
+        {
+            foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss) return e.Boss;
+            return WaveTable.BossOf(r.Rules, r.Wave, r.LevelNo, out var k) ? k : BossKind.Juggernaut;
+        }
+        /// DROP THE JUGGERNAUT or DROP THE WARDEN, by the boss's kind (no allocation: both are constants).
+        public static string DropBossFor(Raid r) => BossKindOf(r) == BossKind.Warden ? DropWarden : DropBoss;
 
         /// The beat goes to the top line (the wave line's place) while the boss is up, so the boss bar keeps its home under it.
         public static bool OnTop(Raid r) => r.Phase == ExtractPhase.Boss && !r.Choosing;
@@ -1156,8 +1217,8 @@ namespace Hardlight.Runtime
         /// The boss beat: DROP THE JUGGERNAUT while a boss is up (or still on its way), DROP THE ELITE when wave 5's charge waits on an Elite alone.
         public static string BossStrip(Raid r)
         {
-            foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss) return DropBoss;
-            return r.ChargeBossId != 0 ? DropElite : DropBoss;
+            foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss) return e.Boss == BossKind.Warden ? DropWarden : DropBoss;
+            return r.ChargeBossId != 0 ? DropElite : DropBossFor(r);
         }
 
         /// The boss beat with the zone's charge (GDD-D112: it charges during the fight): DROP THE JUGGERNAUT, then DROP THE JUGGERNAUT · n% once
@@ -1168,11 +1229,12 @@ namespace Hardlight.Runtime
             bool elite = BossStrip(r) == DropElite;
             if (r.ChargedHold) return elite ? ChargedEliteTop : ChargedTop;
             int pct = Percent(r.Charge);
-            return pct > 0 ? (elite ? DropElite : DropBoss) + " · " + pct + "%" : elite ? DropElite : DropBoss;
+            string drop = elite ? DropElite : DropBossFor(r);
+            return pct > 0 ? drop + " · " + pct + "%" : drop;
         }
 
         /// Same key, same BossBeat: the Elite, the hold at 100% and the whole percent.
-        public static int BossKey(Raid r) => (BossStrip(r) == DropElite ? 1 : 0) + (r.ChargedHold ? 2 : 0) + 4 * Percent(r.Charge) + 404 * (r.BossIncomingT > 0f ? 1 + Feel.IncomingFeel.Whole(r.BossIncomingT) : 0);
+        public static int BossKey(Raid r) => (BossKindOf(r) == BossKind.Warden ? 1 << 20 : 0) + (BossStrip(r) == DropElite ? 1 : 0) + (r.ChargedHold ? 2 : 0) + 4 * Percent(r.Charge) + 404 * (r.BossIncomingT > 0f ? 1 + Feel.IncomingFeel.Whole(r.BossIncomingT) : 0);
 
         /// What the card prints: the strings carry ▲ and ▸ as written in the canon frame, but the HUD's fonts (Bangers, Patrick Hand) have neither,
         /// so the ahead ▲ is drawn as a small arrow (HasAhead) and ▸ prints as ›.
@@ -1223,11 +1285,11 @@ namespace Hardlight.Runtime
             switch (r.Phase)
             {
                 case ExtractPhase.Approach: return !m.Dead && r.InReach(m) ? HoldText : GetTo;
-                case ExtractPhase.Boss: if (r.BossIncomingT > 0f) return Feel.IncomingFeel.Strip(r.BossIncomingT); return r.ChargedHold ? (BossStrip(r) == DropElite ? ChargedElite : ChargedText) : BossBeat(r);   // the card and the map keep the full charged line
+                case ExtractPhase.Boss: if (r.BossIncomingT > 0f) return Feel.IncomingFeel.Strip(r.BossIncomingT); return r.ChargedHold ? (BossStrip(r) == DropElite ? ChargedElite : ChargedFor(r)) : BossBeat(r);   // the card and the map keep the full charged line
                 case ExtractPhase.Charge:
                     {
                         if (r.BossIncomingT > 0f) return Feel.IncomingFeel.Strip(r.BossIncomingT);   // GDD-D116: the boss is coming, the zone has not started charging
-                        if (r.ChargedHold) return ChargedText;   // GDD-D112: full, but the boss lives
+                        if (r.ChargedHold) return ChargedFor(r);   // GDD-D112: full, but the boss lives
                         int inside = r.InsideCount();
                         return inside == 0 ? PausedText : HoldZone + " · " + Percent(r.Charge) + "%";
                     }
@@ -1359,15 +1421,44 @@ namespace Hardlight.Runtime
         public static bool TickLit(float bandwidth, float cost) => bandwidth + 1e-4f >= cost;
         /// Where a cost sits along a bar of this width (the fill's 4 px inset on each side).
         public static float TickX(float cost, float width) => 4f + Mathf.Clamp01(cost / HlTune.BandwidthMax) * (width - 8f);
+        /// The gap under which a mark's key moves to its left: the ▼ (14) plus the key (about 14) and a little air.
+        public const float KeyGap = 36f;
+        /// True when mark self's key goes on its left: another open mark sits to its right within KeyGap (ties: the lower slot keeps the right).
+        public static bool KeyOnLeft(int self, float[] xs, bool[] open)
+        {
+            for (int j = 0; j < xs.Length; j++)
+            {
+                if (j == self || !open[j]) continue;
+                float d = xs[j] - xs[self];
+                if (d > 0f && d < KeyGap || d == 0f && j > self) return true;
+            }
+            return false;
+        }
 
         /// A key cap's fill: pink when ready, cyan while it charges; both see-through so the key reads over it.
         public static Color CapFill(bool ready) { var c = ready ? PInk.Pink : PInk.Cyan; c.a = 0.55f; return c; }
+    }
+
+    // A HUD card over the threat ahead fades (release pass 2026-11-18): pure numbers, the tests read them.
+    public static class HudCover
+    {
+        public const float Faded = 0.35f, Margin = 48f, Rate = 4f;   // alpha while covering; canvas px round the card; alpha per second
+        /// True when an enemy's centre on the canvas (bottom-left origin) is under the card, or within Margin of it.
+        public static bool Covers(Rect card, Vector2 pt) => pt.x >= card.xMin - Margin && pt.x <= card.xMax + Margin && pt.y >= card.yMin - Margin && pt.y <= card.yMax + Margin;
+        /// The card's alpha one frame on: toward Faded while it covers a threat, back to 1 when clear.
+        public static float Step(float alpha, bool covering, float dt) => Mathf.MoveTowards(alpha, covering ? Faded : 1f, Rate * Mathf.Max(0f, dt));
     }
 
     // The boss banner (canon uplink-boss-banner-v1, lettered JUGGERNAUT, kr0 2026-11-16): once per boss as it lands, Seconds long; then the bar.
     public static class BossBanner
     {
         public const string Word = Ui.PlayerWords.Juggernaut;
+        /// The banner's word for the boss with this id: its own kind's name (WARDEN or JUGGERNAUT).
+        public static string WordFor(Raid r, int id)
+        {
+            foreach (var e in r.Enemies) if (e.Id == id && e.Kind == EnemyKind.Boss) return Ui.PlayerWords.BossName(e.Boss);
+            return Word;
+        }
         public const float Seconds = 1.5f, FadeIn = 0.15f, FadeOut = 0.3f;
         public static Color Colour => Hardlight.Runtime.Feel.HlPalette.GovRed;
 

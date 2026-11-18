@@ -103,7 +103,10 @@ namespace Hardlight.Runtime.Ui
         public Text BankText { get; private set; }
         public Button StartButton { get; private set; }
         public Button LeaveButton { get; private set; }
-        Button codeButton;
+        Button codeButton; Text startText; RectTransform startLock;
+        /// A coming-soon op's button: gunmetal, not the pink that moves you on, with a grey lock (release pass 2026-11-18).
+        public static readonly Color SoonGunmetal = PInk.Hex("3b4048"), LockGlyph = PInk.Hex("a8b0b8");
+        public bool StartLockShown => startLock.gameObject.activeSelf;
         public Button TiltButton { get; private set; }
         public GameObject Default => StartButton.gameObject;
         readonly List<Image> chips = new List<Image>();
@@ -190,7 +193,14 @@ namespace Hardlight.Runtime.Ui
             Note = HlUi.Label(card, "", 18, Amber, new Vector2(0, -130), new Vector2(440, 64), TextAnchor.UpperLeft);
             Msg = HlUi.Label(card, "", 20, KrewPink, new Vector2(0, -198), new Vector2(440, 50), TextAnchor.MiddleCenter);
             StartButton = HlUi.Button(card, "START", new Vector2(0, -300), new Vector2(400, 92), PInk.Pink, PressStartIgnoreResult, 40);
-            codeButton = HlUi.Button(card, "RESUME CODE", new Vector2(0, -468), new Vector2(400, 44), HlUi.Paper, () => { if (game != null) { game.CopyResumeCode(); Msg.text = "Resume code copied."; } }, 18, false);
+            startText = StartButton.GetComponentInChildren<Text>();
+            { var cs = StartButton.colors; cs.disabledColor = new Color(0.9f, 0.9f, 0.9f, 1f); StartButton.colors = cs; }   // opaque when off: the pink focus outline must not show through a locked button
+            { // the lock glyph on a coming-soon op's button (release pass 2026-11-18): a grey padlock left of LOCKED · COMING SOON
+                var body = HlUi.Img(StartButton.transform, "Lock", HlUi.Panel, LockGlyph, new Vector2(-172, -4), new Vector2(30, 24), new Vector2(0.5f, 0.5f));
+                HlUi.Img(body.rectTransform, "Shackle", HlUi.Ring, LockGlyph, new Vector2(0, 17), new Vector2(22, 22), new Vector2(0.5f, 0.5f));
+                startLock = body.rectTransform; startLock.gameObject.SetActive(false);
+            }
+            codeButton = HlUi.Button(card, PlayerWords.SaveCodeCaps, new Vector2(0, -468), new Vector2(400, 44), HlUi.Paper, () => { if (game != null) { game.CopyResumeCode(); Msg.text = "Save code copied."; } }, 18, false);
             LeaveButton = HlUi.Button(card, "LEAVE OP", new Vector2(0, -400), new Vector2(400, 50), HlUi.Dark, () => PressLeave(), 18, false);
         }
 
@@ -240,13 +250,17 @@ namespace Hardlight.Runtime.Ui
         /// Whether the card's main button can be pressed now: the selected op is open or taken and no other op is in progress.
         public bool StartEnabled { get { var p = Progress; return p != null && State(Selected) != NodeState.Locked && !(p.InOp && p.Op != Selected) && (Ops.Startable(Selected) || (p.InOp && p.Op == Selected)); } }
 
+        public const string ComingSoonLabel = "LOCKED · COMING SOON";
+        /// An open op whose raids are not built yet (Ops.Startable): it shows locked, in gunmetal, never as a live pink button.
+        public static bool ComingSoon(OpProgress p, int id) => p != null && StateOf(p, id) != NodeState.Locked && !p.InOp && !Ops.Startable(id);
+
         /// What the card's main button says.
         public static string StartLabel(OpProgress p, int id)
         {
             if (p == null || StateOf(p, id) == NodeState.Locked) return "LOCKED";
             if (p.InOp && p.Op != id) return $"OP {p.Op} IN PROGRESS";
             if (p.InOp) return $"RESUME · STEP {p.Step + 1}";
-            if (!Ops.Startable(id)) return "NOT BUILT YET";   // kr0 2026-11-18: no stand-ins; the op starts when its kinds are built
+            if (!Ops.Startable(id)) return ComingSoonLabel;   // kr0 2026-11-18: no stand-ins; the op starts when its kinds are built
             return p.IsDone(id) ? "SWEEP" : "START";
         }
 
@@ -311,10 +325,14 @@ namespace Hardlight.Runtime.Ui
             Msg.text = msg;
             HlUi.SetText(StartButton, StartLabel(p, Selected));
             StartButton.interactable = StartEnabled;
+            bool soon = ComingSoon(p, Selected);
+            StartButton.image.color = soon ? SoonGunmetal : PInk.Pink;
+            startText.fontSize = soon ? 30 : 40; startText.color = soon ? LockGlyph : Color.white;
+            startLock.gameObject.SetActive(soon);
             LeaveButton.gameObject.SetActive(p != null && p.InOp);
             if (p != null && p.InOp) HlUi.SetText(LeaveButton, $"LEAVE OP {p.Op} (restarts at step 1)");
             HlUi.SetText(TiltButton, Tilted ? "TOP-DOWN (T)" : "TILT (T)");
-            { var code = game != null ? game.ResumeCode() : null; codeButton.gameObject.SetActive(code != null); if (code != null) HlUi.SetText(codeButton, "COPY RESUME CODE · " + HlGame.ShortCode(code)); }
+            { var code = game != null ? game.ResumeCode() : null; codeButton.gameObject.SetActive(code != null); if (code != null) HlUi.SetText(codeButton, "COPY " + PlayerWords.SaveCodeCaps + " · " + HlGame.ShortCode(code)); }
             zoomText.text = $"x{Zoom:0.0}";
         }
 

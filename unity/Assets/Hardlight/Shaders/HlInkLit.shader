@@ -39,6 +39,8 @@ Shader "Hardlight/InkLit"
         _SkinLight ("Mech skin: the bake's cyan (lamps) becomes this colour (alpha 0 = off)", Color) = (0,0,0,0)
         _SkinGlow ("Mech skin: x tag glow, y lamp glow (HDR gain), z,w pink saturation where it starts and is full", Vector) = (0,0,0.38,0.55)
         _SkinRim ("Mech skin: edge glow in the _SkinTag colour (0 = off)", Float) = 0
+        _FacadeKind ("Facade kind (0 = the old cell; 1 noodle 2 clinic 3 transit 4 State annex 5 megacorp; DistrictView sets it)", Float) = 0
+        _FacadeParams ("Facade: x ink fade metres, y sodium spill, z grime", Vector) = (140,0.8,1,0)
         _Flash ("Hit flash", Range(0,1)) = 0
         _FlashColor ("Hit flash colour", Color) = (1,0.31,0.6,1)
     }
@@ -68,6 +70,7 @@ Shader "Hardlight/InkLit"
             float4 _GradeSplitAt; half4 _GradeBodyDark; half4 _GradeBodyLight; half4 _GradeAccDark; half4 _GradeAccLight;
             half4 _FlashColor;
             half4 _SkinTag; half4 _SkinLight; float4 _SkinGlow; float _SkinRim;
+            float _FacadeKind; float4 _FacadeParams;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         ENDHLSL
@@ -89,6 +92,7 @@ Shader "Hardlight/InkLit"
             #pragma target 3.5
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/AmbientOcclusion.hlsl"
+            #include "HlFacade.hlsl"
 
             float _InkWash;
             float _InkHatch;
@@ -239,6 +243,25 @@ Shader "Hardlight/InkLit"
                     float2 f = frac(float2(fu, fv));
                     float fw = fwidth(fu) + fwidth(fv);
                     float fade = _HlInkV2 > 0.5 ? saturate(1.3 - distC / 80.0) : saturate(1.6 - distC / 110.0);   // v2: facade ink fades earlier (finding 8)
+                    if (_FacadeKind > 0.5)
+                    {
+                        // buildings pass (LookProfile.Facade): the kind's own rhythm, glass and grime (HlFacade.hlsl); the ink reaches further out
+                        fade = saturate(1.3 - distC / max(_FacadeParams.x, 1.0));
+                        HlFacadeOut fo = HlFacade((int)(_FacadeKind + 0.5), u, ws.y, f, fw, cellId, cr, cr2, _FacadeParams.z);
+                        // grime by day too (release playtest 2026-11-18, finding 8: "day is flat pastel and clean"): big soot and water stains,
+                        // long rain streaks, a slightly darker and less pastel wall; not faded, so far towers get the value range too
+                        albedo = HlDayGrime(albedo, u, ws.y, _FacadeKind, _FacadeParams.z);
+                        albedo *= lerp(float3(1, 1, 1), fo.tint * fo.shade, fade);
+                        float3 glassCol = lerp(albedo * fo.glass, fo.glass * 0.55, 0.45);
+                        albedo = lerp(albedo, glassCol, fo.win * fade * 0.85);
+                        float k7f = frac(cr * 7.3);
+                        winGlow = fo.win * fade * step(0.84, k7f) * (k7f > 0.95 ? float3(1.0, 0.31, 0.6) : (k7f > 0.91 ? float3(0.27, 0.88, 1.0) : float3(1.0, 0.78, 0.5))) * (1.0 - smoothstep(0.0, 0.5, _HlNeon.x));
+                        if (_HlNeon.x > 0.001)
+                            winGlow += fo.win * step(0.5, _SeeThrough) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x, distC, _HlNeon.x);
+                        albedo = lerp(albedo, ink, saturate(fo.lines * fade));
+                    }
+                    else
+                    {
                     float above = smoothstep(2.6, 3.6, ws.y);
                     float floorLine = 1 - smoothstep(0.02, 0.02 + fw * 1.5, f.y);
                     float pilaster = (1 - smoothstep(0.015, 0.015 + fw * 1.5, abs(f.x - 0.5 * step(0.5, cr)) )) * step(0.35, cr);
@@ -273,6 +296,7 @@ Shader "Hardlight/InkLit"
                         winGlow += inWin * above * step(0.5, _SeeThrough) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x, distC, _HlNeon.x);
                     float lines = floorLine * 0.75 + pilaster * 0.45 + frame * 0.65 + mull * 0.5 + sill * 0.55 + brick * 0.22 + slats * 0.55 + inAc * 0.3;
                     albedo = lerp(albedo, ink, saturate(lines * above * fade));
+                    }
                 }
 
                 // ground ink (look 7): slab seams, voronoi cracks and manholes on the street plane
@@ -387,6 +411,13 @@ Shader "Hardlight/InkLit"
                     LIGHT_LOOP_END
                 }
                 #endif
+
+                // sodium street light (buildings pass): orange pools up the first metres of a kind's wall, as night comes in
+                if (_FacadeKind > 0.5 && _FacadeParams.y > 0.001 && abs(n.y) < 0.5)
+                {
+                    float su = abs(n.x) > abs(n.z) ? ws.z : ws.x;
+                    c += (albedo * 0.8 + 0.05) * float3(1.0, 0.33, 0.03) * (HlSodiumPool(su, ws.y) * _FacadeParams.y * saturate(_HlNeon.x));
+                }
 
                 // neon: the windows are pre-divided by the fog they will get, so a far room stays light after MixFog (1 when fog is off)
                 float fogKeep = lerp(1.0, 1.0 / max(MixFog(float3(1, 1, 1), i.fog).r - MixFog(float3(0, 0, 0), i.fog).r, 0.5), saturate(_HlNeon.x * 8.0));   // continuous in the window schedule: no 2x jump at its start

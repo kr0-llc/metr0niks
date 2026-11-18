@@ -93,7 +93,7 @@ namespace Hardlight.Runtime.Dressing
                                 else if (PoolNoise(x, z, seed) > PoolPass && NearWall(g, x, y, z, 1))
                                     Flat(pos + new Vector3(jx, 0.01f, jz), ((h >> 4) & 1) * 90f, 2.6f, 1.5f, Shift(BoardPalette.District(c, puddle, Band.Avenue), PuddleSteps), DecalKind.Puddle);
                             }
-                            else if (r < 70)
+                            else if (r < 58)   // was 70: half the crack strokes (playtest 2026-11-18, road ink read as scribble)
                             {
                                 // a crack: three or four strokes zigzagging across the road
                                 float yaw = (h >> 5) % 180; var p = pos; int n = 3 + (int)((h >> 9) & 1);

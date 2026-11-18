@@ -14,7 +14,7 @@ namespace Hardlight.Tests
     public class HardlightDressingRuleTests
     {
         // PIN42 re-recorded 2026-11-14 (GDD-D109): the 94 m pad reserve moves seed 42's towers (seed 4's did not move). Was 2528 and 4598304.9.
-        const int PIN4C = 3569, PIN42C = 2866; const double PIN4S = 5735739.8, PIN42S = 4532541.6;   // re-recorded 2026-11-16 (plaza merge): the 480 m district (GDD-D121) has more buildings; no dressing rule changed
+        const int PIN4C = 3569, PIN42C = 2866; const double PIN4S = 5735739.8, PIN42S = 4532540.2;   // re-pinned 2026-11-18 (buildings pass): seed 42's megacorp ad face is megacorp cyan/magenta under sign words, never crew pink (colour only; count and positions unchanged). Was 4532541.6   // re-recorded 2026-11-16 (plaza merge): the 480 m district (GDD-D121) has more buildings; no dressing rule changed
         static readonly int[] Seeds8 = { 1, 2, 3, 4, 5, 6, 7, 8 };
         static readonly Dictionary<int, District> districts = new Dictionary<int, District>();
         static readonly Dictionary<int, List<HlDressing.Item>> items = new Dictionary<int, List<HlDressing.Item>>();
@@ -417,7 +417,8 @@ namespace Hardlight.Tests
                 foreach (var r in roofs)
                 {
                     kinds.Add(r.Kind);
-                    Assert.AreEqual(BuildingKinds.RoofOf(r.Kind), r.Prop);
+                    // buildings pass (LookProfile.Roofs): the main prop is one of the kind's set, a second one of its second set
+                    Assert.Contains(r.Prop, r.Second ? BuildingKinds.SecondSet(r.Kind) : BuildingKinds.RoofSet(r.Kind));
                     int x = Mathf.FloorToInt(r.Pos.x), y = Mathf.RoundToInt(r.Pos.y) - 1, z = Mathf.FloorToInt(r.Pos.z);
                     Assert.AreNotEqual(0, g.Get(x, y, z), "solid roof under it"); Assert.AreEqual(0, g.Get(x, y + 1, z), "nothing of Gen's above it");
                 }

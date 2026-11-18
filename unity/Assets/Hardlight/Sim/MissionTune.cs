@@ -51,6 +51,9 @@ namespace Hardlight.Sim
         // ---- hazards (slice 8)
         public float PoolSize = 4f, PoolTime = 8f, PoolEnemyDps = 25f, PoolMechDps = 10f, PoolHeat = 8f;
         public float VentCue = 1f, VentJet = 4f, VentCalm = 6f, VentCool = 10f;
+        // ---- the Strike's later additions (slice 5; new numbers go here, at the end)
+        public float CollapseR = 2f;                     // base chunks within this of a support's footprint go with it (a chimney stands on two street blocks), and so does every chunk stacked over them
+        public float PickupR = 4f;                       // a mech within this of the lit pickup can hold E to extract
 
         // ---- slice 4 build additions (fields added in the slice; the wire and the hash read every numeric field in name order, so a new field is not special: it just differs from the default once changed)
         public float TruckAggro = 1.25f;                    // an enemy hunts the truck while it is no more than this many times farther than the nearest living mech

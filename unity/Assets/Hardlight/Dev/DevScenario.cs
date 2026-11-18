@@ -93,7 +93,7 @@ namespace Hardlight.Dev
             foreach (var w in flags.infinite ?? new List<string>()) { var what = w.ToLowerInvariant(); Do("infinite " + what, () => c.Flag("inf" + what, true)); }
             if (wave > 0) Do("wave", () => c.Exec("wave " + wave));
             foreach (var sp in spawns) { var line = "spawn " + sp; Do(line, () => c.Exec(line)); }
-            if (elites > 0) Do("elites", () => c.Exec("spawn walker elite " + elites));
+            if (elites > 0) Do("elites", () => c.Exec("spawn walker elite " + elites + " ring"));   // a ring, not one stacked point (release pass 2026-11-18)
             if (!string.IsNullOrEmpty(camera)) Do("camera", () => c.Exec("cam " + camera));
             if (netsight) Do("netsight", () => c.Exec("netsight open"));
             foreach (var cmd in commands) { var line = cmd; Do(line, () => c.Exec(line)); }

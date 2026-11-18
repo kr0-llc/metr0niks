@@ -154,7 +154,7 @@ namespace Hardlight.Dev
             Add("timescale", "X", "step the sim faster or slower (0.05..8); the tick itself stays 60 Hz", NetPolicy.Off, a => TimeScale(Num(a, 1)));
             Add("tune", "[FIELD VALUE | reset]", "set a tune field (MechScale, GunRange, DroneSight, DroneRange, WalkerEngage, or any HlMoveTune number) for the next restart; no args lists the changes", NetPolicy.HostLobby, a => Tune(a));
             Add("bosses", "warden|juggernaut", "GDD-D133's switch for the next restart: warden = the Juggernaut on wave 3 (the overpass, GDD-D134) and the Warden at the Uplink; juggernaut = today's rules", NetPolicy.HostLobby, a => Bosses(a));
-            Add("spawn", "KIND [elite] [n] [at X Z | ahead M]", "drop enemies in: drone walker sniper tick bulwark boss (default 25 m ahead)", NetPolicy.HostRaid, a => Spawn(a), true, a => NetSpawn(a));
+            Add("spawn", "KIND [elite] [n] [at X Z | ahead M] [ring]", "drop enemies in: drone walker sniper tick bulwark boss (default 25 m ahead, in a row; ring spreads them round the point)", NetPolicy.HostRaid, a => Spawn(a), true, a => NetSpawn(a));
             Add("clear", "[queue]", "remove every living enemy (no credit); 'queue' also empties the rest of the wave", NetPolicy.HostRaid, a => Clear(a), true, a => NetClear(a));
             Add("killall", "", "kill every living enemy with credit (scrap, Bandwidth, stats)", NetPolicy.HostRaid, a => KillAll(), true, a => NetOp(DevOps.KillAll, 0, "killall"));
             Add("crackdown", "N", "set the Crackdown meter to N points (tiers at " + string.Join(" ", System.Array.ConvertAll(HlTune.CrackTiers, t => t.ToString())) + ", max " + HlTune.CrackMax + ")", NetPolicy.HostRaid, a => Crackdown(Int(a, 1)), true, a => NetOp(DevOps.Crackdown, (short)Math.Max(0, Math.Min(HlTune.CrackMax, Int(a, 1))), "crackdown " + Int(a, 1)));
@@ -170,6 +170,8 @@ namespace Hardlight.Dev
             Add("resume", "CODE", "load a campaign from a save code (not during a raid)", NetPolicy.Lobby, a => Resume(Rest(a, 1)));
             Add("persist", "on|off", "turn the opt-in disk save on or off (the save code is the default save, kr0 2026-11-18)", NetPolicy.Off, a => { var g = NeedGame(); if (a.Length < 2) return "disk saves are " + (HlGame.PersistCampaign ? "on" : "off"); bool on = OnOff(a, 1); EnsureSandbox(); return g.SetPersist(on); }, false);
             Add("freshsave", "", "start a brand-new campaign in this session's sandboxed save (the old file is kept as a timestamped backup; not during a raid)", NetPolicy.Off, a => { var g = NeedGame(); EnsureSandbox(); return g.FreshSave(); });
+            Add("convoy", "[SEED]", "play a single Convoy raid on the Foundry Belt (op 2 is not startable yet); solo now, or set for the next hosted raid in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Convoy));
+            Add("strike", "[SEED]", "play a single Strike raid on the Foundry Belt (three guarded sites, charges, the pickup) at the climb level; solo now, or set for the next hosted raid in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Strike));
             Add("op", "N", "take every op before N, then start op N and open it (sandboxed save)", NetPolicy.Off, a => DevOp(Int(a, 1)));
             RegisterSetup();   // mk, item, setup, scenarios, scenario, check (DevConsole.Setup.cs)
         }
@@ -225,6 +227,25 @@ namespace Hardlight.Dev
             return "resumed: level " + g.Campaign.Save.Level + ", bank " + g.Campaign.Save.Bank;
         }
         // Foundry slice 6a: jump to op N for hand tests (its requirements taken as done), in the sandboxed save.
+        /// The `convoy` and `strike` commands: the next raid is a Convoy (RaidSpec.Convoy on the Foundry Belt) at the climb level. Solo it drops in at once; in a co-op lobby the host's next raid is one.
+        string DevSpecRaid(string[] a, RaidKind kind)
+        {
+            string name = kind == RaidKind.Strike ? "strike" : "convoy";
+            var g = NeedGame(); EnsureSandbox();
+            if (g.Campaign == null) g.NewCampaign();
+            if (a.Length > 1) SetSeed(Arg(a, 1));
+            var run = Ctx.Run; if (run == null) throw new Exception("no runner");
+            int lvl = g.Campaign.Save.Level;
+            run.Spec = kind == RaidKind.Strike ? RaidSpec.Strike(lvl) : RaidSpec.Convoy(lvl);
+            if (Ctx.Net) return name + ": the host's next raid is a " + (kind == RaidKind.Strike ? "Strike" : "Convoy") + " (start it from the lobby); banks nothing";
+            string res;
+            try { res = Restart(); } finally { run.Spec = null; }   // one shot, even when no raid started
+            return name + " (Foundry Belt, banks nothing): " + res;
+        }
+
+        /// The `op N` error, with a pointer to `convoy` for the op that waits on the Strike step.
+        public static string OpError(int id, string err) => id == 2 && err != null && err.StartsWith("not built") ? err + ". To play the Convoy now, use `convoy [seed]`" : err;
+
         string DevOp(int id)
         {
             var g = NeedGame();
@@ -235,7 +256,7 @@ namespace Hardlight.Dev
             var p = g.Campaign.Progress;
             if (p.InOp && p.Op != id) g.Campaign.LeaveOp();
             for (int r = 1; r < id; r++) if (!Ops.Unlockable(id, p.Done) && Ops.Unlockable(r, p.Done)) p.Take(r);
-            var err = g.PickOp(id); if (err != null) throw new Exception(err);
+            var err = g.PickOp(id); if (err != null) throw new Exception(OpError(id, err));
             return "op " + id + ": " + g.Phase;
         }
         Mech NeedMech() { NeedRaid(); var m = Ctx.Mech; if (m == null) throw new Exception("no mech"); return m; }
@@ -555,6 +576,16 @@ namespace Hardlight.Dev
             return name.Replace("inf", "infinite ") + " " + (on ? "on" : "off") + Rides;
         }
 
+        /// The ring spawn's spacing: metres between neighbours, so walkers (Elites are wide) never stand on each other (release pass 2026-11-18).
+        public const float RingSpacing = 7f, RingMinR = 6f;
+        /// Point k of n spread evenly on a ring round the spawn point, its radius sized so neighbours are RingSpacing apart (at least RingMinR).
+        public static void RingPoint(int k, int n, out float dx, out float dz)
+        {
+            float rad = Math.Max(RingMinR, RingSpacing * n / (2f * (float)Math.PI));
+            double a = 2.0 * Math.PI * k / Math.Max(1, n);
+            dx = (float)(Math.Cos(a) * rad); dz = (float)(Math.Sin(a) * rad);
+        }
+
         string NetSpawn(string[] a)
         {
             NeedRaid();
@@ -565,6 +596,7 @@ namespace Hardlight.Dev
                 var t = a[i].ToLowerInvariant();
                 if (t == "elite") elite = true;
                 else if (t == "at" || t == "ahead") throw new Exception("spawn " + t + " is off in co-op (25 m ahead of the host, a boss 40 m)");
+                else if (t == "ring") { }   // co-op spawns stay a row (the sim's DevOps.Spawn); the ring is solo only
                 else if (int.TryParse(t, NumberStyles.Integer, Inv, out int c)) n = Math.Max(1, Math.Min(DevOps.MaxSpawn, c));
                 else throw new Exception("unexpected '" + a[i] + "'");
             }
@@ -595,13 +627,14 @@ namespace Hardlight.Dev
         {
             var r = NeedRaid(); var m = NeedMech();
             if (!KindOf(Arg(a, 1), out var kind)) throw new Exception("kind: drone walker sniper tick bulwark boss");
-            bool elite = false, at = false; int n = 1; float x = 0, z = 0, ahead = 25f;
+            bool elite = false, at = false, ring = false; int n = 1; float x = 0, z = 0, ahead = 25f;
             for (int i = 2; i < a.Length; i++)
             {
                 var t = a[i].ToLowerInvariant();
                 if (t == "elite") elite = true;
                 else if (t == "at") { x = Num(a, i + 1); z = Num(a, i + 2); at = true; i += 2; }
                 else if (t == "ahead") { ahead = Num(a, i + 1); i += 1; }
+                else if (t == "ring") ring = true;
                 else if (int.TryParse(t, NumberStyles.Integer, Inv, out int c)) n = Math.Max(1, Math.Min(40, c));
                 else throw new Exception("unexpected '" + a[i] + "'");
             }
@@ -609,6 +642,7 @@ namespace Hardlight.Dev
             if (!at) { x = m.X + fx * ahead; z = m.Z + fz * ahead; }
             for (int k = 0; k < n; k++)
             {
+                if (ring && n > 1) { RingPoint(k, n, out float dx, out float dz); r.SpawnAt(kind, elite, x + dx, z + dz); continue; }   // spread round the point
                 float off = (k - (n - 1) / 2f) * 3.5f;      // a row across the line of sight
                 r.SpawnAt(kind, elite, x + fz * off, z - fx * off);
             }
@@ -675,6 +709,7 @@ namespace Hardlight.Dev
                 else if (w == "night") Hardlight.Runtime.Dressing.LookProfile.SetNight(Arg(a, 2));
                 else if (w == "statefleet") Hardlight.Runtime.Dressing.LookProfile.SetStateFleet(Arg(a, 2));
                 else if (w == "celband" || w == "celline" || w == "celenemy") Hardlight.Runtime.Dressing.LookProfile.SetCelValue(w, Arg(a, 2));
+                else if (w == "facadefade" || w == "sodium" || w == "roofvariety" || w == "grime") Hardlight.Runtime.Dressing.LookProfile.SetFacadeValue(w, Arg(a, 2));
                 else if (w == "quality")
                 {
                     string q = Arg(a, 2).ToLowerInvariant();

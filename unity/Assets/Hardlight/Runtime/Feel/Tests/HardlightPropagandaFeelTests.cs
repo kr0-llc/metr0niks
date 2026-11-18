@@ -10,6 +10,17 @@ namespace Hardlight.Tests
     {
         static HlEvent Down(float v = 1f, int a = 0) => new HlEvent { Type = HlEv.PropagandaDown, A = a, B = 0, V = v };
 
+        [Test]
+        public void TheTargetCache_IsKeyedOnTheDistrictItself_NotJustSeedAndChunkCount()
+        {
+            var a = new District(HlTune.Seed, new System.Collections.Generic.List<HlEvent>());
+            var b = new District(HlTune.Seed, new System.Collections.Generic.List<HlEvent>());
+            Assert.AreEqual(a.Chunks.Count, b.Chunks.Count, "the same seed and chunk count");
+            Hardlight.Runtime.Dressing.PropagandaTargets.For(a, HlTune.Seed);
+            Assert.IsTrue(Hardlight.Runtime.Dressing.PropagandaTargets.Cached(a, HlTune.Seed));
+            Assert.IsFalse(Hardlight.Runtime.Dressing.PropagandaTargets.Cached(b, HlTune.Seed), "QA-2: another district object builds its own list");
+        }
+
         [Test] public void ATornBoardRipsQuietlyAndRateLimited()
         {
             var c = FeelCues.For(Down());

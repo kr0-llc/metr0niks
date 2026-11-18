@@ -8,8 +8,8 @@ using Metr0niks.Core;
 namespace Hardlight.Runtime
 {
     // The op flow in the game (build plan slice 6a, campaign spec sections 2, 4, 5 and 11). A new save plays op 1, First Light;
-    // its extract opens the city map; a picked op runs its route step by step, each raid built from its step (a kind not built yet
-    // plays as an Uplink raid in the Undercity, with a toast); rest stops write the checkpoint; a death returns to the garage and
+    // its extract opens the city map; a picked op runs its route step by step, each raid built from its step (OpFlow.SpecFor: op 2's Convoy,
+    // Strike and Uplink run on the Foundry Belt; an op with an unbuilt kind cannot start); rest stops write the checkpoint; a death returns to the garage and
     // the op resumes there. The decisions live in OpFlow (engine-free); this wires them to the phases, the save and the room.
     // The city map and the rest stop are uGUI screens (slice 6b: CityMapScreen, SafehouseScreen).
     public sealed partial class HlGame
@@ -43,7 +43,7 @@ namespace Hardlight.Runtime
             if (Phase == Phase.Raid) return "leave the raid first";
             DevClimb = false;
             NewCampaign(); ShowGarage();
-            return "fresh campaign: First Light is next" + (PersistCampaign && Store != null ? " (save folder " + Store.Dir + ")" : " (resume code only; `code` prints it)");
+            return "fresh campaign: First Light is next" + (PersistCampaign && Store != null ? " (save folder " + Store.Dir + ")" : " (save code only; `code` prints it)");
         }
 
         // ---- solo: what Drop in plays
@@ -92,7 +92,7 @@ namespace Hardlight.Runtime
             }
         }
 
-        void ShowBanner(string text, bool inRaid) { banner = text; bannerInRaid = inRaid; bannerUntil = Time.unscaledTime + (inRaid ? 6f : 8f); }
+        void ShowBanner(string text, bool inRaid) => ShowOpNote(text, inRaid, Time.unscaledTime);
 
         // ---- the end of an op raid (called from OnExtracted and EndByDeath)
 
@@ -178,7 +178,7 @@ namespace Hardlight.Runtime
             if (err != null) return err;
             Save(Campaign.Save);
             CopyResumeCode();
-            Toast = "Op saved at this rest stop. Resume code copied: " + ShortCode(ResumeCode()) + " (paste it under Replay a seed in the garage to carry on).";
+            Toast = "Op saved at this rest stop. Save code copied: " + ShortCode(ResumeCode()) + " (paste it under Replay a seed in the garage to carry on).";
             ShowTitle();
             return null;
         }
@@ -188,7 +188,7 @@ namespace Hardlight.Runtime
         {
             if (on == PersistCampaign) return "disk saves are " + (on ? "on" : "off");
             PersistCampaign = on;
-            if (!on) return "disk saves off: the resume code carries the campaign";
+            if (!on) return "disk saves off: the save code carries the campaign";
             EnsureStore();
             if (Campaign != null) Save(Campaign.Save);
             return "disk saves on, folder " + Store.Dir;
@@ -209,7 +209,7 @@ namespace Hardlight.Runtime
         /// The host's op as the room shows it; also sent to the guests in the lobby.
         public OpStamp RoomOp() => Campaign != null ? OpFlow.RoomOp(Campaign) : OpStamp.None;
 
-        Action pushRoomOp;
+        Action pushRoomOp; bool opSpecSet;
 
         // The host's room op and its step seed, pushed on every change (NetTick, every frame in the lobby; SetOp is a no-op when nothing
         // changed) and once more as the raid is set up (NetHost.BeforeRaid), so host and guests stamp the same step (review M2/M4).
@@ -220,6 +220,8 @@ namespace Hardlight.Runtime
             if (pushRoomOp == null) pushRoomOp = PushRoomOp;   // one delegate, not one a frame
             h.BeforeRaid = pushRoomOp;
             var s = RoomOp();
+            if (s.IsOp) { run.Spec = OpFlow.SpecFor(s); opSpecSet = true; }   // the host's step spec rides the Setup wire (SpecSource); guests build the same raid
+            else if (opSpecSet) { run.Spec = null; opSpecSet = false; }
             h.SetOp(s.OpId, s.Step, (byte)s.Kind, s.Alert);
             if (s.IsOp) h.Seed = OpSeed(s);                // the step's own seed, not the garage roll (review M1, EX-6)
         }
@@ -250,12 +252,32 @@ namespace Hardlight.Runtime
         }
 
 
-        // Drawn from OnGUI: the stand-in toast and the op note (IMGUI over the uGUI screens). Always false: nothing else is drawn here.
-        bool OpGui()
+        // The op note (a room op that did not check out, the extract note after it): a uGUI strip on its own overlay canvas, built on
+        // first use (release pass 2026-11-18: it was IMGUI from OnGUI, which the no-IMGUI rule forbids in the player's path).
+        GameObject opNoteRoot; UnityEngine.UI.Text opNoteText;
+        /// Tests: the op note on screen now, or null.
+        public string OpNoteShown => opNoteRoot != null && opNoteRoot.activeSelf ? opNoteText.text : null;
+        /// The op note shows while its time runs, in the kind of screen it was posted for (raid or not), never on the title.
+        public static bool OpNoteOn(string text, float now, float until, bool postedForRaid, Phase at) => text != null && now < until && (at == Phase.Raid) == postedForRaid && at != Phase.Title;
+        /// Posts the op note (the same as the flow's own notes): 6 s in a raid, 8 s on the menus.
+        public void ShowOpNote(string text, bool inRaid, float now) { banner = text; bannerInRaid = inRaid; bannerUntil = now + (inRaid ? 6f : 8f); }
+        void TickOpNote() => TickOpNote(Time.unscaledTime, Phase);
+        /// One frame of the strip at this time and phase (tests call it directly).
+        public void TickOpNote(float now, Phase at)
         {
-            if (banner != null && Time.unscaledTime < bannerUntil && (Phase == Phase.Raid) == bannerInRaid && Phase != Phase.Title)
-                GUI.Label(new Rect(Screen.width * 0.5f - 320, 72, 640, 44), banner, GUI.skin.box);   // real time, not per OnGUI event (review L3)
-            return false;
+            bool on = OpNoteOn(banner, now, bannerUntil, bannerInRaid, at);
+            if (on && opNoteRoot == null)
+            {
+                opNoteRoot = new GameObject("OpNote", typeof(RectTransform), typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler));
+                opNoteRoot.transform.SetParent(transform, false);
+                var cv = opNoteRoot.GetComponent<Canvas>(); cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.sortingOrder = 900;
+                var sc = opNoteRoot.GetComponent<UnityEngine.UI.CanvasScaler>(); sc.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1920, 1080); sc.matchWidthOrHeight = 1f;
+                var bg = HlUi.Img(opNoteRoot.transform, "Note", HlUi.Panel, HlUi.Paper, new Vector2(0, 540 - 110), new Vector2(1000, 64), new Vector2(0.5f, 0.5f));
+                opNoteText = HlUi.Label(bg.rectTransform, "", 24, HlUi.Ink0, Vector2.zero, new Vector2(960, 60), TextAnchor.MiddleCenter);
+            }
+            if (opNoteRoot == null) return;
+            if (opNoteRoot.activeSelf != on) opNoteRoot.SetActive(on);
+            if (on && !ReferenceEquals(opNoteText.text, banner)) opNoteText.text = banner;
         }
     }
 }

@@ -122,7 +122,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void EveryPartOfASlot_IsARow_AndDropInSitsBottomRight_AndTheContractIsShared()
+        public void EveryPartOfASlot_IsARow_AndDropInSitsBottomRight_AndTheSoloContractIsNotShared()
         {
             var g = new GameObject("game").AddComponent<HlGame>();
             try
@@ -132,7 +132,30 @@ namespace Hardlight.Tests
                 Assert.AreEqual(GarageScreen.SlotParts(Slot.ArmR).Count, s.Rows.Count);
                 var d = (RectTransform)s.DropButton.transform;
                 Assert.Greater(d.anchoredPosition.x, 0); Assert.Less(d.anchoredPosition.y, 0);
-                StringAssert.Contains("SHARED", s.NoteHead.text);
+                Assert.AreEqual("CONTRACT", s.NoteHead.text, "release pass: one pilot, no SHARED");
+                Assert.AreEqual("CONTRACT · SHARED", GarageScreen.ContractHead(true));
+            }
+            finally { Object.DestroyImmediate(g.gameObject); }
+        }
+
+        [Test]
+        public void TheUpgradeButton_SaysNeedMore_WhenTheBankIsShort()
+        {
+            Assert.AreEqual("NEED 35 MORE", GarageScreen.UpgradeLabel(1, 35, 0), "release pass: never a live UPGRADE at 0 scrap");
+            Assert.AreEqual("UPGRADE · 35", GarageScreen.UpgradeLabel(1, 35, 40));
+            Assert.AreEqual("MK III (MAX)", GarageScreen.UpgradeLabel(3, 0, 0));
+        }
+
+        [Test]
+        public void OnAFirstVisit_TheTipTakesThePillsPlace_SoTheyNeverOverlap()
+        {
+            var g = new GameObject("game").AddComponent<HlGame>();
+            try
+            {
+                g.Campaign = new Campaign(CampaignSave.NewCampaign(7));
+                var s = GarageScreen.Create(g); s.Refresh(); s.RefreshCounter();
+                Assert.IsTrue(s.HintUp, "0 scrap, no extract: the tip shows");
+                Assert.IsFalse(s.CounterShown, "and the Opens... pill is not under it");
             }
             finally { Object.DestroyImmediate(g.gameObject); }
         }

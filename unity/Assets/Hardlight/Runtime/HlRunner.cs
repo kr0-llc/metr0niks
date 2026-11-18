@@ -217,12 +217,24 @@ namespace Hardlight.Runtime
         public void Restart(Loadout loadout, int level, LevelPlan plan, int seed) { Seed = seed; Restart(loadout, level, plan); }
 
         // A new raid with player 1's loadout, the level and its plan (M2), on the same district seed.
+        /// The raid a solo Restart builds: a spec's raid (the dev console's `convoy`) at the level as its alert, else the plain Uplink / Undercity one.
+        public static Raid BuildRaid(RaidSpec spec, int seed, Loadout loadout, int level, LevelPlan plan, RulesProfile rules, HlMoveTune tune)
+        {
+            var lo = loadout != null ? new[] { loadout } : null; var mv = tune != null ? tune.With(_ => { }) : null;
+            return spec == null ? new Raid(seed, 1, true, HlTune.Seed, null, lo, level, plan, rules, mv)
+                                : new Raid(spec.With(x => x.Alert = level), seed, 1, true, HlTune.Seed, null, lo, plan, rules, mv);
+        }
+
+        public RaidSpec Spec;                         // the spec the next raid builds with (the dev console's `convoy`); null = the plain one. One shot: TakeSpec
+        public RaidSpec TakeSpec() { var s = Spec; Spec = null; return s; }
+
         public void Restart(Loadout loadout, int level, LevelPlan plan)
         {
+            var spec = TakeSpec();
             var sw = System.Diagnostics.Stopwatch.StartNew();
             Feed = null; netRaid = false; LocalIdx = 0; InputMuted = false; SyncProgress = 1f;
-            Raid = new Raid(Seed, 1, true, HlTune.Seed, null, loadout != null ? new[] { loadout } : null, level, plan, Rules, Tune != null ? Tune.With(_ => { }) : null);
-            Log = new InputLog(Seed, 1, loadout != null ? new[] { loadout } : null, level, plan, Tune, Rules);
+            Raid = BuildRaid(spec, Seed, loadout, level, plan, Rules, Tune);
+            Log = new InputLog(Seed, 1, loadout != null ? new[] { loadout } : null, level, plan, Tune, Rules, spec == null ? null : spec.With(x => x.Alert = level));
             Raid.SetPropaganda(global::Hardlight.Runtime.Dressing.PropagandaTargets.For(Raid.District, Raid.Seed));   // GDD-D135: the boards the dressing draws (HlFeel builds it on runner.Seed)
             Flags.Clear(); Flags.Silent = false;
             pilot = new HlAutopilot(0);
@@ -295,6 +307,7 @@ namespace Hardlight.Runtime
             // the autopilot has no mouse: the camera swings round behind the torso's aim, as a player's would
             if ((Autopilot || follow != LocalIdx) && !Paused) Chase.Yaw = Mathf.MoveTowardsAngle(Chase.Yaw, Raid.Mechs[follow].Aim * Mathf.Rad2Deg, 120f * Time.deltaTime);
             if (!CameraFree) { ChaseCamera.FillBlockers(Raid, Chase.Blockers); { var bv = BossView.Live; Chase.Boxes.Clear(); if (bv != null && bv.Reach > 0f) { ChaseCamera.WidenBoss(Chase.Blockers, bv.transform.position, bv.Reach, bv.Top); Chase.Boxes.AddRange(bv.Parts); } } Chase.Follow(Vector3.Lerp(mv.Prev, mv.Cur, Alpha), Raid.District, Time.deltaTime); }   // the boss and big enemies block the lens (QA-2)
+            if (Chase != null && Chase.Cam != null) DistrictView.SetLens(Chase.Cam.transform.position, Chase.Pivot, !CameraFree && Chase.Netsight <= 0f);   // falling pieces on the lens line hide (release pass)
             DistrictView.Render(Alpha);
             if (Chase != null && Chase.Cam != null) EnemyView.LensAt = Chase.Cam.transform.position;   // enemy parts round the lens skip drawing (QA-2)
             Actors.Render(Alpha);

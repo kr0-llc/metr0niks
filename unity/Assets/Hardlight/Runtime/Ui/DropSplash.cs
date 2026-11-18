@@ -75,16 +75,25 @@ namespace Hardlight.Runtime.Ui
             var next = game.NextRaidPreview();   // Foundry 6a review M6: an op step plays its own seed at the op's alert
             if (next.HasValue) { seed = next.Value.seed; lvl = next.Value.level; }
             var p = LevelPlan.For(seed, lvl);
-            Fill(lvl, p);
+            Fill(lvl, p, next.HasValue && next.Value.what != null ? OpTitle(c.Progress) : null);
+        }
+
+        /// The splash's head for an op step (release pass 2026-11-18: First Light said LEVEL 1 OF 5): FIRST LIGHT, or the op's name and step.
+        /// Null outside an op (the dev climb keeps LEVEL n OF 5).
+        public static string OpTitle(OpProgress p)
+        {
+            if (p == null) return null;
+            if (p.InOp) { var op = Ops.Get(p.Op); string n = OpFlow.OpName(p.Op).ToUpperInvariant(); return op != null && op.Route.Length > 1 ? $"{n} · STEP {p.Step + 1} OF {op.Route.Length}" : n; }
+            return p.IsDone(Ops.FirstLight) ? null : OpFlow.OpName(Ops.FirstLight).ToUpperInvariant();
         }
 
         /// Letters the splash for a level and its plan.
-        public void Fill(int lvl, LevelPlan p)
+        public void Fill(int lvl, LevelPlan p, string title = null)
         {
             var tex = Panel(lvl);
             panel.texture = tex; panel.color = tex != null ? Color.white : new Color(0, 0, 0, 0);
             if (tex != null) fit.aspectRatio = tex.width / (float)Mathf.Max(1, tex.height);
-            Level.text = $"LEVEL {lvl} OF {Districts.Length}";
+            Level.text = title ?? $"LEVEL {lvl} OF {Districts.Length}";
             District.text = DistrictName(lvl).ToUpperInvariant();
             Contract.text = p != null ? LevelPlan.Name(p.Contract) : "None";
             Condition.text = p != null ? LevelPlan.Name(p.Condition) : "None";

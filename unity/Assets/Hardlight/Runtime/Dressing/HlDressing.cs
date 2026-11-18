@@ -25,6 +25,7 @@ namespace Hardlight.Runtime.Dressing
             public int Cx, Cy, Cz;                  // the wall cell it stands on (x, floor y, z)
             public BuildingKind Bld; public long Bkey;   // the kind of its building and which building it is (sign rule)
             public bool State, Ad;                  // State red dressing (stripe, stencil, banner, plates); a megacorp ad face
+            public int Word;                        // LookProfile.SignWords: SignWords.All index + 1 (0 = the abstract glyphs)
         }
 
         public readonly List<Item> Items = new List<Item>();
@@ -34,6 +35,9 @@ namespace Hardlight.Runtime.Dressing
         District district;
         Material litMat, shutterMat, neonMat, cableMat, haloMat;
         Texture2D glyphs, stripes;
+        SignAtlas words; bool atlasWords, builtWords, builtRoofs;   // the sign word atlas (LookProfile.SignWords) and what the last Build used
+        bool UseWords => atlasWords && words != null;
+        public SignAtlas Words => words;
         readonly Dictionary<int, GameObject> regions = new Dictionary<int, GameObject>();
         readonly List<Light> lights = new List<Light>();
         readonly List<int> lightChunks = new List<int>();         // the chunk of the sign each neon pool hangs off
@@ -96,9 +100,10 @@ namespace Hardlight.Runtime.Dressing
         // the lit signs already on each wall run (spacing), the shutters that fascias may hang over, the ad faces so far.
         internal sealed class PlaceCtx
         {
-            public Hardlight.Gen.RaidLevel Lv; public bool Rule, Kinds;
+            public Hardlight.Gen.RaidLevel Lv; public bool Rule, Kinds, Words; public int Seed;
             readonly Dictionary<int, int[]> labels = new Dictionary<int, int[]>();
             public readonly Dictionary<long, Color> Neon = new Dictionary<long, Color>();
+            public readonly Dictionary<long, int> WordOf = new Dictionary<long, int>();
             public readonly Dictionary<long, List<Vector2>> Lit = new Dictionary<long, List<Vector2>>();   // per wall run: (along, half width) of each lit sign
             public readonly List<ShutterAt> Shutters = new List<ShutterAt>();
             public int Ads; public Vector3 LastAd = new Vector3(-9999f, 0f, -9999f);
@@ -171,12 +176,29 @@ namespace Hardlight.Runtime.Dressing
         public static int StateGlyph(uint h) => 40 + (int)(h % 8u);
         public static int AdGlyph(uint h) => 48 + (int)(h % 16u);
 
+        // Sign words (LookProfile.SignWords): one shop name per building (its key), so every sign of a building says the same thing.
+        static uint WordKey(long bkey, uint h, int seed) => bkey == 0 ? h : Hash((int)bkey, (int)(bkey >> 32), 17, 0, seed);
+        static int ShopWord(PlaceCtx ctx, BuildingKind bk, long bkey, uint h, Color neon)
+        {
+            if (!ctx.Words) return 0;
+            long wk = bkey ^ ((long)bk << 52);   // two touching buildings share a key; each wall kind is its own shop
+            if (bkey != 0 && ctx.WordOf.TryGetValue(wk, out int w)) return w;
+            uint key = WordKey(bkey, h, ctx.Seed);
+            w = 1 + SignWords.Shop(bk, key);
+            // kr0 Noodle only on a building whose neon is already brand pink (one neon colour per building, and the 0 is pink)
+            if (SignWords.All[w - 1].PinkZero && neon != NeonPink) w = 1 + SignWords.ShopNoEgg(bk, key);   // with or without a building key
+            if (bkey != 0) ctx.WordOf[wk] = w;
+            return w;
+        }
+        /// kr0 Noodle is brand pink whatever the building's neon (the 0 is pink); a megacorp face is its own cyan or magenta.
+        public static Color WordColour(int word, Color c) { var w = SignWords.Of(word); return w.HasValue && w.Value.PinkZero ? SignWords.Kr0Pink : c; }
+
         public static List<Item> Place(District d, int seed)
         {
             var list = new List<Item>(); crateCount = 0;
             var g = d.Grid;
             var taken = new HashSet<long>();
-            var ctx = new PlaceCtx { Lv = d.Level, Rule = LookProfile.SignRule, Kinds = LookProfile.Kinds };
+            var ctx = new PlaceCtx { Lv = d.Level, Rule = LookProfile.SignRule, Kinds = LookProfile.Kinds, Words = LookProfile.SignWords, Seed = seed };
             for (int z = 2; z < g.D - 2; z += 2)
                 for (int x = 2; x < g.W - 2; x += 2)
                     for (int dir = 0; dir < 4; dir++)
@@ -241,11 +263,19 @@ namespace Hardlight.Runtime.Dressing
             if (rule)
             {
                 if (band == Band.Civic && bk != BuildingKind.None && wall >= 12 && ((h >> 14) & 255) < 150 && Slot(12, 24))
-                    list.Add(Mk(new Item { Kind = Kind.Trim, State = true, Chunk = At(y + 9f), Pos = face + n * 0.12f + Vector3.up * 9f, Size = new Vector3(1.5f, 4.2f, 0.26f), Dir = dir, Colour = BuildingKinds.StateRed, Glyph = StateGlyph(h >> 5) }));
+                    list.Add(Mk(new Item { Kind = Kind.Trim, State = true, Chunk = At(y + 9f), Pos = face + n * 0.12f + Vector3.up * 9f, Size = new Vector3(1.5f, 4.2f, 0.26f), Dir = dir, Colour = BuildingKinds.StateRed, Glyph = StateGlyph(h >> 5), Word = ctx.Words ? 1 + SignWords.State(bk, h >> 3) : 0 }));
                 else if (band == Band.Podium && (wb == RInk.Podium || vault) && wall >= 8 && ((h >> 14) & 255) < 130 && Slot(13, 12))
-                    list.Add(Mk(new Item { Kind = Kind.Trim, State = true, Chunk = At(y + 6.5f), Pos = face + n * 0.12f + Vector3.up * 6.5f, Size = new Vector3(3.6f, 1.1f, 0.26f), Dir = dir, Colour = ((h >> 9) & 1) == 0 ? BuildingKinds.StateRed : BuildingKinds.StateCream, Glyph = StateGlyph(h >> 5) }));
+                    list.Add(Mk(new Item { Kind = Kind.Trim, State = true, Chunk = At(y + 6.5f), Pos = face + n * 0.12f + Vector3.up * 6.5f, Size = new Vector3(3.6f, 1.1f, 0.26f), Dir = dir, Colour = ((h >> 9) & 1) == 0 ? BuildingKinds.StateRed : BuildingKinds.StateCream, Glyph = StateGlyph(h >> 5), Word = ctx.Words ? 1 + SignWords.State(vault ? BuildingKind.None : bk, h >> 3) : 0 }));
                 else if (pillar && ((h >> 14) & 255) < 200 && Slot(14, 4))
                     list.Add(Mk(new Item { Kind = Kind.Trim, State = true, Chunk = At(y + 3.6f), Pos = face + n * 0.1f + Vector3.up * 3.6f, Size = new Vector3(1.1f, 0.7f, 0.2f), Dir = dir, Colour = BuildingKinds.StateCream, Glyph = StateGlyph(h >> 5) }));
+            }
+            // the lit sign on a shop's shutter (the neon the street camera sees most) names the shop; elsewhere it stays a crew tag
+            int ShutterWord()
+            {
+                if (!BuildingKinds.NeonAllowed(band, bk) || pillar) return 0;
+                // the egg needs the building's own neon to be pink already (rule on), or the tag's pink (rule off)
+                Color neon = rule && bkey != 0 ? (ctx.Neon.TryGetValue(bkey, out var bc) ? bc : Color.clear) : (((h >> 14) & 1) == 0 ? NeonPink : NeonCyan);
+                return ShopWord(ctx, bk, bkey, h, neon);
             }
             if (!(rule && pillar))
             {
@@ -256,7 +286,7 @@ namespace Hardlight.Runtime.Dressing
                     if (rule) ctx.Shutters.Add(new PlaceCtx.ShutterAt { It = sh, Wall = wall, Band = band, Bk = bk, Bkey = bkey, H = h });
                 }
                 if ((h & 255) < 105 && ((h >> 10) & 1) == 0 && Slot(7, 8))
-                    list.Add(Mk(new Item { Kind = Kind.Graffiti, Chunk = anchor, Pos = face + n * 0.38f + Vector3.up * (1.6f + ((h >> 12) & 3) * 0.5f), Size = new Vector3(3.6f, 1.8f, 0), Dir = dir, Colour = ((h >> 14) & 1) == 0 ? NeonPink : NeonCyan, Glyph = (int)(h >> 16) & 63 }));
+                    list.Add(Mk(new Item { Kind = Kind.Graffiti, Chunk = anchor, Pos = face + n * 0.38f + Vector3.up * (1.6f + ((h >> 12) & 3) * 0.5f), Size = new Vector3(3.6f, 1.8f, 0), Dir = dir, Colour = WordColour(ShutterWord(), ((h >> 14) & 1) == 0 ? NeonPink : NeonCyan), Glyph = (int)(h >> 16) & 63, Word = ShutterWord() }));
             }
             long run = RunKey(dir, x, z, y); float along = Along(dir, x, z);
             bool neonOk = BuildingKinds.NeonAllowed(band, bk) && !pillar;
@@ -267,16 +297,16 @@ namespace Hardlight.Runtime.Dressing
                     float tall = 5f + ((h >> 20) & 3) * 1.5f;
                     var pos = face + n * 1.7f + Vector3.up * (Headroom + 1.2f + tall * 0.5f + ((h >> 22) & 3));
                     if (ClearBelow(g, pos, n, pos.y - tall * 0.5f))
-                        list.Add(Mk(new Item { Kind = Kind.BladeSign, Chunk = At(pos.y), Pos = pos, Size = new Vector3(0.7f, tall, 2.8f), Dir = dir, Colour = Pick(h >> 24), Glyph = (int)(h >> 5) & 63 }));
+                        list.Add(Mk(new Item { Kind = Kind.BladeSign, Chunk = At(pos.y), Pos = pos, Size = new Vector3(0.7f, tall, 2.8f), Dir = dir, Colour = WordColour(ShopWord(ctx, bk, bkey, h, NeonPink), Pick(h >> 24)), Glyph = (int)(h >> 5) & 63, Word = ShopWord(ctx, bk, bkey, h, NeonPink) }));
                 }
                 if (wall >= 9 && ((h >> 2) & 255) < 95 && Slot(8, 6))
                 {
                     float tall = 6f + ((h >> 21) & 3) * 1.4f;
                     float vy = 3.2f + tall * 0.5f + ((h >> 23) & 3) * 0.6f;
-                    list.Add(Mk(new Item { Kind = Kind.VerticalSign, Chunk = At(y + vy), Pos = face + n * 0.35f + Vector3.up * vy, Size = new Vector3(1.7f, tall, 0.4f), Dir = dir, Colour = Pick(h >> 25), Glyph = (int)(h >> 4) & 63 }));
+                    list.Add(Mk(new Item { Kind = Kind.VerticalSign, Chunk = At(y + vy), Pos = face + n * 0.35f + Vector3.up * vy, Size = new Vector3(1.7f, tall, 0.4f), Dir = dir, Colour = WordColour(ShopWord(ctx, bk, bkey, h, NeonPink), Pick(h >> 25)), Glyph = (int)(h >> 4) & 63, Word = ShopWord(ctx, bk, bkey, h, NeonPink) }));
                 }
                 if (wall >= 10 && ((h >> 6) & 255) < 100 && Slot(2, 8))
-                    list.Add(Mk(new Item { Kind = Kind.FasciaSign, Chunk = At(y + 6.4f + ((h >> 18) & 1) * 1.2f), Pos = face + n * 0.32f + Vector3.up * (6.4f + ((h >> 18) & 1) * 1.2f), Size = new Vector3(7f + ((h >> 19) & 3), 1.9f, 0.5f), Dir = dir, Colour = Pick(h >> 27), Glyph = (int)(h >> 9) & 63 }));
+                    list.Add(Mk(new Item { Kind = Kind.FasciaSign, Chunk = At(y + 6.4f + ((h >> 18) & 1) * 1.2f), Pos = face + n * 0.32f + Vector3.up * (6.4f + ((h >> 18) & 1) * 1.2f), Size = new Vector3(7f + ((h >> 19) & 3), 1.9f, 0.5f), Dir = dir, Colour = WordColour(ShopWord(ctx, bk, bkey, h, NeonPink), Pick(h >> 27)), Glyph = (int)(h >> 9) & 63, Word = ShopWord(ctx, bk, bkey, h, NeonPink) }));
             }
             else
             {
@@ -287,7 +317,7 @@ namespace Hardlight.Runtime.Dressing
                     var pos = face + n * 1.7f + Vector3.up * (Headroom + 1.2f + tall * 0.5f + ((h >> 22) & 3));
                     if (ClearBelow(g, pos, n, pos.y - tall * 0.5f))
                     {
-                        list.Add(Mk(new Item { Kind = Kind.BladeSign, Chunk = At(pos.y), Pos = pos, Size = new Vector3(0.7f, tall, 2.8f), Dir = dir, Colour = ctx.NeonOf(bkey, Pick(h >> 24)), Glyph = ShopGlyph(h >> 5) }));
+                        list.Add(Mk(new Item { Kind = Kind.BladeSign, Chunk = At(pos.y), Pos = pos, Size = new Vector3(0.7f, tall, 2.8f), Dir = dir, Colour = ctx.NeonOf(bkey, Pick(h >> 24)), Glyph = ShopGlyph(h >> 5), Word = ShopWord(ctx, bk, bkey, h, ctx.NeonOf(bkey, Pick(h >> 24))) }));
                         AddLit(ctx.Lit, run, along, 0.35f);
                     }
                 }
@@ -295,7 +325,7 @@ namespace Hardlight.Runtime.Dressing
                 {
                     float tall = 6f + ((h >> 21) & 3) * 1.4f;
                     float vy = 3.2f + tall * 0.5f + ((h >> 23) & 3) * 0.6f;
-                    list.Add(Mk(new Item { Kind = Kind.VerticalSign, Chunk = At(y + vy), Pos = face + n * 0.35f + Vector3.up * vy, Size = new Vector3(1.7f, tall, 0.4f), Dir = dir, Colour = ctx.NeonOf(bkey, Pick(h >> 25)), Glyph = ShopGlyph(h >> 4) }));
+                    list.Add(Mk(new Item { Kind = Kind.VerticalSign, Chunk = At(y + vy), Pos = face + n * 0.35f + Vector3.up * vy, Size = new Vector3(1.7f, tall, 0.4f), Dir = dir, Colour = ctx.NeonOf(bkey, Pick(h >> 25)), Glyph = ShopGlyph(h >> 4), Word = ShopWord(ctx, bk, bkey, h, ctx.NeonOf(bkey, Pick(h >> 25))) }));
                     AddLit(ctx.Lit, run, along, 0.85f);
                 }
                 // a megacorp ad face: at most two a map, high on a tower face that looks down the avenue (west), far apart
@@ -303,7 +333,7 @@ namespace Hardlight.Runtime.Dressing
                     && (new Vector3(x, 0, z) - ctx.LastAd).sqrMagnitude > 80f * 80f)
                 {
                     float tall = 12f, vy = 14f + ((h >> 21) & 3);
-                    list.Add(Mk(new Item { Kind = Kind.VerticalSign, Ad = true, Chunk = At(y + vy), Pos = face + n * 0.4f + Vector3.up * vy, Size = new Vector3(6.5f, tall, 0.5f), Dir = dir, Colour = Pick(h >> 25), Glyph = AdGlyph(h >> 4) }));
+                    list.Add(Mk(new Item { Kind = Kind.VerticalSign, Ad = true, Chunk = At(y + vy), Pos = face + n * 0.4f + Vector3.up * vy, Size = new Vector3(6.5f, tall, 0.5f), Dir = dir, Colour = ctx.Words ? (((h >> 25) & 1) == 0 ? SignWords.MegaCyan : SignWords.MegaMagenta) : Pick(h >> 25), Glyph = AdGlyph(h >> 4), Word = ctx.Words ? 1 + SignWords.Megacorp(h >> 6) : 0 }));
                     ctx.Ads++; ctx.LastAd = new Vector3(x, 0, z);
                 }
             }
@@ -357,7 +387,7 @@ namespace Hardlight.Runtime.Dressing
                 list.Add(new Item
                 {
                     Kind = Kind.FasciaSign, Chunk = ChunkAt(d, sh.Cx, sh.Cy, sh.Cz, s.Wall, sh.Cy + fy), Pos = face + n * 0.32f + Vector3.up * fy, Size = new Vector3(width, 1.9f, 0.5f), Dir = dir,
-                    Colour = ctx.NeonOf(s.Bkey, Pick(h >> 27)), Glyph = ShopGlyph(h >> 9), Cx = sh.Cx, Cy = sh.Cy, Cz = sh.Cz, Bld = s.Bk, Bkey = s.Bkey
+                    Colour = ctx.NeonOf(s.Bkey, Pick(h >> 27)), Glyph = ShopGlyph(h >> 9), Word = ShopWord(ctx, s.Bk, s.Bkey, h, ctx.NeonOf(s.Bkey, Pick(h >> 27))), Cx = sh.Cx, Cy = sh.Cy, Cz = sh.Cz, Bld = s.Bk, Bkey = s.Bkey
                 });
                 AddLit(ctx.Lit, run, along, width * 0.5f);
             }
@@ -406,6 +436,10 @@ namespace Hardlight.Runtime.Dressing
             if (haloMat != null) haloMat.SetFloat("_Intensity", 0.55f * Mathf.Clamp01(halo));
             SetBoardGlow(halo);   // lit board faces follow the sign schedule (none in day); posters never glow
         }
+        void OnEnable() { LookProfile.Changed -= OnLook; LookProfile.Changed += OnLook; }
+        void OnDisable() => LookProfile.Changed -= OnLook;
+        void OnLook() { if (district != null && (builtWords != LookProfile.SignWords || builtRoofs != LookProfile.Roofs)) Rebuild(); }
+
         // Build again on the same district and seed (the look A/B flips a switch Place and the views read).
         // The chunks that already broke or landed stay bare: the dressing of a fallen chunk is not brought back.
         public void Rebuild()
@@ -420,6 +454,8 @@ namespace Hardlight.Runtime.Dressing
         {
             district = d; builtSeed = seed;
             if (litMat == null) Materials();
+            else if (atlasWords != LookProfile.SignWords) SetAtlas();
+            builtWords = LookProfile.SignWords; builtRoofs = LookProfile.Roofs;
             foreach (var r in regions.Values) if (r) Kill(r);
             regions.Clear(); gone.Clear(); dirtyRegions.Clear();
             foreach (var l in lights) if (l) Kill(l.gameObject);
@@ -558,24 +594,33 @@ namespace Hardlight.Runtime.Dressing
                         shut.Box(it.Pos, rot, it.Size, it.Colour);
                         lit.Box(it.Pos + Vector3.up * (it.Size.y * 0.5f + 0.25f) + n * 0.15f, rot, new Vector3(it.Size.x + 0.4f, 0.5f, it.Size.z + 0.3f), HlPalette.Hex("2c2d42"));
                         break;
-                    case Kind.Graffiti: neon.Quad(it.Pos, rot, it.Size, it.Colour * 0.55f, Glyph(it.Glyph, 3, true), 0.2f); break;
+                    case Kind.Graffiti:
+                        if (WordUv(it.Word, false, it.Size, out var gsz, out var guv)) neon.Quad(it.Pos, rot, gsz, it.Colour, guv, 0.2f, true);   // a shop's shutter sign
+                        else neon.Quad(it.Pos, rot, it.Size, it.Colour * 0.55f, GUv(it.Glyph, 3, true), 0.2f);
+                        break;
                     case Kind.BladeSign:
                         {
                             lit.Box(it.Pos, rot, it.Size + new Vector3(0, 0.3f, 0.3f), HlPalette.Hex("1d1b2c"));
                             lit.Box(it.Pos - n * (it.Size.z * 0.5f + 0.1f) + Vector3.up * (it.Size.y * 0.25f), rot, new Vector3(0.3f, 0.3f, 0.6f), HlPalette.Hex("2c2d42"));
                             int rows = Mathf.Clamp(Mathf.RoundToInt(it.Size.y / 1.6f), 2, 6);
-                            var uv = Glyph(it.Glyph, rows, false);
+                            var uv = GUv(it.Glyph, rows, false);
                             var side = rot * Vector3.right;
                             float phase = (it.Glyph % 17) / 17f;
-                            neon.Quad(it.Pos + side * (it.Size.x * 0.5f + 0.03f), Quaternion.LookRotation(side, Vector3.up), new Vector3(it.Size.z - 0.3f, it.Size.y - 0.3f, 0), it.Colour, uv, phase, true);
-                            neon.Quad(it.Pos - side * (it.Size.x * 0.5f + 0.03f), Quaternion.LookRotation(-side, Vector3.up), new Vector3(it.Size.z - 0.3f, it.Size.y - 0.3f, 0), it.Colour, uv, phase, true);
+                            var face = new Vector3(it.Size.z - 0.3f, it.Size.y - 0.3f, 0);
+                            if (WordUv(it.Word, true, face, out var wsz, out var wuv)) { face = wsz; uv = wuv; }
+                            neon.Quad(it.Pos + side * (it.Size.x * 0.5f + 0.03f), Quaternion.LookRotation(side, Vector3.up), face, it.Colour, uv, phase, true);
+                            neon.Quad(it.Pos - side * (it.Size.x * 0.5f + 0.03f), Quaternion.LookRotation(-side, Vector3.up), face, it.Colour, uv, phase, true);
                             halo.Quad(it.Pos + side * (it.Size.x * 0.5f + 0.1f), Quaternion.LookRotation(side, Vector3.up), new Vector3(it.Size.z + 3.2f, it.Size.y + 3.2f, 0), it.Colour, Unit, phase);
                             halo.Quad(it.Pos - side * (it.Size.x * 0.5f + 0.1f), Quaternion.LookRotation(-side, Vector3.up), new Vector3(it.Size.z + 3.2f, it.Size.y + 3.2f, 0), it.Colour, Unit, phase);
                             break;
                         }
                     case Kind.FasciaSign:
                         lit.Box(it.Pos, rot, it.Size + new Vector3(0.3f, 0.3f, 0), HlPalette.Hex("1d1b2c"));
-                        neon.Quad(it.Pos + n * (it.Size.z * 0.5f + 0.03f), rot, new Vector3(it.Size.x - 0.4f, it.Size.y - 0.35f, 0), it.Colour, Glyph(it.Glyph, Mathf.Clamp(Mathf.RoundToInt(it.Size.x / 1.5f), 3, 7), true), (it.Glyph % 13) / 13f, true);
+                        {
+                            var face = new Vector3(it.Size.x - 0.4f, it.Size.y - 0.22f, 0); var uv = GUv(it.Glyph, Mathf.Clamp(Mathf.RoundToInt(it.Size.x / 1.5f), 3, 7), true);
+                            if (WordUv(it.Word, false, face, out var wsz, out var wuv)) { face = wsz; uv = wuv; }
+                            neon.Quad(it.Pos + n * (it.Size.z * 0.5f + 0.03f), rot, face, it.Colour, uv, (it.Glyph % 13) / 13f, true);
+                        }
                         halo.Quad(it.Pos + n * (it.Size.z * 0.5f + 0.12f), rot, new Vector3(it.Size.x + 3.4f, it.Size.y + 3.4f, 0), it.Colour, Unit, (it.Glyph % 13) / 13f);
                         break;
                     case Kind.VerticalSign:
@@ -583,7 +628,9 @@ namespace Hardlight.Runtime.Dressing
                             lit.Box(it.Pos, rot, it.Size + new Vector3(0.3f, 0.3f, 0), HlPalette.Hex("14121f"));
                             int rows = Mathf.Clamp(Mathf.RoundToInt(it.Size.y / 1.3f), 3, 7);
                             float ph = (it.Glyph % 11) / 11f;
-                            neon.Quad(it.Pos + n * (it.Size.z * 0.5f + 0.03f), rot, new Vector3(it.Size.x - 0.3f, it.Size.y - 0.3f, 0), it.Colour, Glyph(it.Glyph, rows, false), ph, true);
+                            var face = new Vector3(it.Size.x - 0.3f, it.Size.y - 0.3f, 0); var uv = GUv(it.Glyph, rows, false);
+                            if (WordUv(it.Word, !it.Ad, face, out var wsz, out var wuv) || (it.Ad && WordUv(it.Word, false, face, out wsz, out wuv))) { face = wsz; uv = wuv; }
+                            neon.Quad(it.Pos + n * (it.Size.z * 0.5f + 0.03f), rot, face, it.Colour, uv, ph, true);
                             halo.Quad(it.Pos + n * (it.Size.z * 0.5f + 0.12f), rot, new Vector3(it.Size.x + 3.2f, it.Size.y + 3.4f, 0), it.Colour, Unit, ph);
                             break;
                         }
@@ -598,6 +645,12 @@ namespace Hardlight.Runtime.Dressing
                         lit.Box(it.Pos, rot, it.Size, tc);
                         // a State plate or banner: a darker inset block, the stencilled field (the wording is set in engine later)
                         if (it.State && it.Glyph >= 40) lit.Box(it.Pos + n * 0.05f, rot, new Vector3(it.Size.x * 0.72f, it.Size.y * 0.56f, it.Size.z), Color.Lerp(tc, Color.black, 0.45f));
+                        if (it.State && StateTicker(it, out var tp, out var tsz, out var tuv))
+                        {
+                            // the plate's slogan: a red LED ticker under it, flush on the wall (government red, the State's own colour)
+                            lit.Box(tp, rot, new Vector3(tsz.x + 0.24f, tsz.y + 0.24f, it.Size.z), HlPalette.Hex("14121f"));
+                            neon.Quad(tp + n * (it.Size.z * 0.5f + 0.03f), rot, tsz, SignWords.StateTicker, tuv, (it.Glyph % 7) / 7f, true);
+                        }
                         break;
                     case Kind.Crate: break;     // its own object (BuildCrates), so the mech can trample it
                     case Kind.Cable: break;
@@ -657,7 +710,43 @@ namespace Hardlight.Runtime.Dressing
 
         void FreeMeshes() { foreach (var m in ownMeshes) if (m) Kill((UnityEngine.Object)m); ownMeshes.Clear(); }
 
-        void OnDestroy() => FreeMeshes();
+        void OnDestroy() { FreeMeshes(); if (words != null && words.Tex) Kill((UnityEngine.Object)words.Tex); }
+
+        // A glyph run on whichever atlas the neon material holds: the word atlas keeps one row of radicals (horizontal runs only).
+        Rect GUv(int g, int n, bool horizontal) => UseWords ? words.Graffiti(g, horizontal ? Mathf.Min(n, 3) : 1) : Glyph(g, n, horizontal);
+
+        /// A word panel: the entry's aspect fitted into the face (no stretch), centred; the uv mirrored in u because a quad facing out of a
+        /// wall has its +u to the viewer's left (MeshB.Quad). False when words are off, the item has none or the atlas had no room for it.
+        public bool WordUv(int word, bool vertical, Vector3 face, out Vector3 size, out Rect uv)
+        {
+            size = default; uv = default;
+            if (!UseWords || word <= 0 || word > SignWords.All.Length) return false;
+            int i = word - 1; var r = vertical ? words.VRect[i] : words.HRect[i]; float a = vertical ? words.VAspect[i] : words.HAspect[i];
+            if (r.width <= 0f || a <= 0f) return false;
+            size = FitPanel(a, face.x, face.y); uv = new Rect(r.xMax, r.y, -r.width, r.height);
+            return true;
+        }
+
+        /// The largest panel of aspect a (width over height) inside w by h.
+        public static Vector3 FitPanel(float a, float w, float h) { float ph = Mathf.Min(h, w / Mathf.Max(a, 1e-3f)); return new Vector3(ph * a, ph, 0f); }
+
+        public const float TickerMinW = 4.4f, TickerMaxW = 6f, TickerMaxH = 1.4f;
+        /// A State plate's ticker (plates 1.4 m and wider with a slogan): 4.4 to 6 m wide, at most 1.4 m tall, 0.3 m under the plate.
+        public bool StateTicker(in Item it, out Vector3 pos, out Vector3 size, out Rect uv)
+        {
+            pos = default;
+            if (it.Size.x < 1.4f || !WordUv(it.Word, false, new Vector3(Mathf.Clamp(it.Size.x + 3f, TickerMinW, TickerMaxW), TickerMaxH, 0f), out size, out uv)) { size = default; uv = default; return false; }
+            pos = it.Pos - Vector3.up * (it.Size.y * 0.5f + 0.32f + size.y * 0.5f);
+            return true;
+        }
+
+        // The word atlas when LookProfile.SignWords is on and an OS font could set it; the radical glyphs otherwise. Built once, kept.
+        void SetAtlas()
+        {
+            atlasWords = LookProfile.SignWords;
+            if (atlasWords && words == null) words = SignAtlas.Build(GlyphPixels(), 512);
+            if (neonMat != null) neonMat.SetTexture("_MainTex", UseWords ? words.Tex : glyphs);
+        }
 
         // the glyph atlas is 8 x 8 glyphs; a run of n glyphs from cell g, along a row (horizontal) or down a column
         static Rect Glyph(int g, int n, bool horizontal)
@@ -679,12 +768,21 @@ namespace Hardlight.Runtime.Dressing
             cableMat = new Material(HlPalette.Neon) { name = "hl cable" };
             cableMat.SetColor("_Back", HlPalette.Hex("15121e")); cableMat.SetFloat("_Intensity", 1f); cableMat.SetFloat("_Hum", 0f);
             BoardMaterials();
+            SetAtlas();
         }
 
         // Sign glyphs (look 6): kanji-like characters built from radicals (box, sun, cross, king, tree, water, roof, person, dots, three
         // bars, fire, field) laid out single, left-right or top-bottom, so signs read as signage without spelling a word. Drawn once into a
         // small R8 atlas at start (8 x 8 cells of 64 px) and cached; a run of cells is one sign.
         static Texture2D GlyphAtlas()
+        {
+            const int S = 512;
+            var tex = new Texture2D(S, S, TextureFormat.R8, true) { name = "hl glyphs", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+            tex.SetPixels32(GlyphPixels()); tex.Apply(true, true);
+            return tex;
+        }
+
+        static Color32[] GlyphPixels()
         {
             const int S = 512, C = 64;
             var px = new Color32[S * S];
@@ -700,9 +798,7 @@ namespace Hardlight.Runtime.Dressing
                     else { Radical(px, S, ox, oy + size * 0.5f, size, size * 0.5f, (int)(Next(ref h) % 12), 3.2f); Radical(px, S, ox, oy, size, size * 0.5f, (int)(Next(ref h) % 12), 3.2f); }
                     if (layout == 3) Line(px, S, Mathf.RoundToInt(ox + size * 0.9f), Mathf.RoundToInt(oy + size * 0.95f), Mathf.RoundToInt(ox + size * 0.96f), Mathf.RoundToInt(oy + size * 0.82f), 2.6f);
                 }
-            var tex = new Texture2D(S, S, TextureFormat.R8, true) { name = "hl glyphs", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
-            tex.SetPixels32(px); tex.Apply(true, true);
-            return tex;
+            return px;
         }
 
         // One radical in the box (x, y, w, h) of the atlas; v runs top (0) to bottom (1) so the glyph is upright on screen.

@@ -82,7 +82,7 @@ namespace Hardlight.Runtime
                 if (Campaign.ResolveInterrupted()) { Save(s); LoadError = null; Toast = "Your last raid was left mid-way: it counts as a death."; }
             }
             title = TitleScreen.Create(this); splash = DropSplash.Create(this); settings = SettingsScreen.Create(this); music = Feel.HlMusic.Create(this, run); garage = GarageScreen.Create(this); cityMap = CityMapScreen.Create(this); safehouse = SafehouseScreen.Create(this); report = ReportScreen.Create(this); pause = PauseScreen.Create(this); loopHud = LoopHud.Create(this, run);
-            Link = NetLink.Create(transform); Link.OnDesync = WriteDesyncReport; Link.TuneSource = () => run.Tune; Link.RulesSource = () => run.Rules; lobby = LobbyScreen.Create(this, Link); overlay = NetOverlay.Create(this, Link, run);
+            Link = NetLink.Create(transform); Link.OnDesync = WriteDesyncReport; Link.TuneSource = () => run.Tune; Link.RulesSource = () => run.Rules; Link.SpecSource = () => run.TakeSpec(); lobby = LobbyScreen.Create(this, Link); overlay = NetOverlay.Create(this, Link, run);
             lobby.Show(false); HlNetBoot.Attach(this, run);
             BuildGarageStage();
             run.SimEvent += OnSim;
@@ -225,6 +225,7 @@ namespace Hardlight.Runtime
             BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = LevelPlan.For(seed, level);
             BeginRaidMark(seed);                           // the in-raid mark carries the op step (6a EX-7)
             Save(save);                                    // EX-1: the in-raid mark (and the seed) is on disk before the first tick
+            if (op.IsOp) run.Spec = OpFlow.SpecFor(op);   // op 2's raids run on the Foundry Belt (the dev climb keeps its own `convoy` / `strike` spec)
             run.Restart(Campaign.ToLoadout(), level, LastPlan, seed);
             AfterOpStart(true);
             Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false;
@@ -255,7 +256,9 @@ namespace Hardlight.Runtime
         // no scrap, no level, no wear, no death; the in-raid mark is cleared. So neither the save nor the resume code ever carries it.
         bool EndDevRaid()
         {
-            if (run.Raid == null || !run.Raid.Dev.Used) return false;
+            // a Convoy or Strike raid the dev console started (`convoy`, `strike`): nothing banks until the op flow plays real Convoys (op 2 waits for the Strike step)
+            bool devConvoy = run.Raid != null && run.Raid.Spec != null && run.Raid.Spec.Kind != RaidKind.Uplink && !RaidOp.IsOp;
+            if (run.Raid == null || !(run.Raid.Dev.Used || devConvoy)) return false;
             ended = true; LastWasDeath = false; LastClimbComplete = false;
             Campaign.Save.InRaid = false;
             LevelAfter = Campaign.Save.Level;
@@ -308,6 +311,7 @@ namespace Hardlight.Runtime
 
         void Update()
         {
+            TickOpNote();   // HlGame.Ops: the op note strip (uGUI)
             if (run == null || run.Raid == null) return;
             var k = Keyboard.current;
             if (Phase == Phase.Raid)
@@ -503,7 +507,6 @@ namespace Hardlight.Runtime
             }
         }
 
-        void OnGUI() { OpGui(); }   // HlGame.Ops: the city map and rest stop placeholders (IMGUI until slice 6b), the stand-in toast
 
         void RefocusAfterSettings()
         {

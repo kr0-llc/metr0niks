@@ -150,7 +150,7 @@ namespace Hardlight.Runtime.Dressing
         // ---- roof props (look 5, item 5): one per building roof, by kind. Placed on the flat top of a building (the connected cells whose
         // topmost solid sits at the same height) where Gen left room: the voxels Gen already put on a roof stay.
 
-        public struct Roof { public BuildingKind Kind; public RoofKind Prop; public Vector3 Pos; public float Yaw; public int Chunk, Area; }
+        public struct Roof { public BuildingKind Kind; public RoofKind Prop; public Vector3 Pos; public float Yaw; public int Chunk, Area; public int Group; public bool Second, Rect; public Vector4 Box; }   // Box: the roof's x0, z0, x1, z1 (crown); Rect: it fills its box
         public readonly List<Roof> Roofs = new List<Roof>();
         public const int MinRoofArea = 60;
 
@@ -164,6 +164,11 @@ namespace Hardlight.Runtime.Dressing
                 case RoofKind.Dish: return new Vector2(2.0f, 2.0f);
                 case RoofKind.Mast: return new Vector2(1.6f, 1.6f);
                 case RoofKind.Garden: return new Vector2(3.4f, 3.4f);
+                case RoofKind.WaterTower: return new Vector2(1.8f, 1.8f);
+                case RoofKind.Antenna: return new Vector2(1.3f, 1.3f);
+                case RoofKind.VentStack: return new Vector2(1.6f, 1.1f);
+                case RoofKind.Shack: return new Vector2(3.0f, 2.3f);
+                case RoofKind.LampMast: return new Vector2(0.8f, 0.8f);
                 default: return Vector2.zero;
             }
         }
@@ -212,6 +217,11 @@ namespace Hardlight.Runtime.Dressing
                 var prop = BuildingKinds.RoofOf(kind);
                 if (prop == RoofKind.None) continue;
                 uint h = Hash(minX, ty, minZ, 700, seed);
+                bool variety = LookProfile.Roofs;
+                if (variety) { var set = BuildingKinds.RoofSet(kind); prop = set[(int)((h >> 20) % (uint)set.Length)]; }
+                bool rect = area >= 0.9f * (maxX - minX + 1) * (maxZ - minZ + 1);
+                var box = new Vector4(minX, minZ, maxX + 1, maxZ + 1);
+                int first = roofs.Count;
                 bool turn = (h & 1) == 1;
                 var half = RoofHalf(prop); if (turn) half = new Vector2(half.y, half.x);
                 for (int t = 0; t < 10; t++)
@@ -227,74 +237,214 @@ namespace Hardlight.Runtime.Dressing
                             fits = qx >= 0 && qz >= 0 && qx < W && qz < D && lab[qz * W + qx] == next;
                         }
                     if (!fits) continue;
-                    roofs.Add(new Roof { Kind = kind, Prop = prop, Pos = new Vector3(px + 0.5f, ty + 1f, pz + 0.5f), Yaw = turn ? 90f : 0f, Chunk = Chunk(d, px, ty, pz), Area = area });
+                    roofs.Add(new Roof { Kind = kind, Prop = prop, Pos = new Vector3(px + 0.5f, ty + 1f, pz + 0.5f), Yaw = turn ? 90f : 0f, Chunk = Chunk(d, px, ty, pz), Area = area, Group = next, Rect = rect, Box = box });
+                    break;
+                }
+                // a second prop on the same roof (share LookProfile.RoofVariety), clear of the first by a metre
+                if (!variety || roofs.Count == first || ((h >> 24) & 255) >= (uint)(LookProfile.RoofVariety * 256f)) continue;
+                var p0 = roofs[first]; var h0 = RoofHalf(p0.Prop); if (p0.Yaw != 0f) h0 = new Vector2(h0.y, h0.x);
+                var set2 = BuildingKinds.SecondSet(kind); if (set2.Length == 0) continue;
+                uint h2 = Hash(minX, ty, minZ, 701, seed);
+                var prop2 = set2[(int)((h2 >> 3) % (uint)set2.Length)];
+                var half2 = RoofHalf(prop2);
+                for (int t = 0; t < 12; t++)
+                {
+                    int px = minX + 2 + (int)((h2 >> ((t * 5) & 31)) % (uint)Mathf.Max(1, maxX - minX - 3));
+                    int pz = minZ + 2 + (int)((Hash(t, ty, minZ, 702, seed) >> 7) % (uint)Mathf.Max(1, maxZ - minZ - 3));
+                    if (Mathf.Abs(px + 0.5f - p0.Pos.x) < h0.x + half2.x + 1f && Mathf.Abs(pz + 0.5f - p0.Pos.z) < h0.y + half2.y + 1f) continue;
+                    int ix = Mathf.CeilToInt(half2.x), iz = Mathf.CeilToInt(half2.y);
+                    bool fits = true;
+                    for (int dz = -iz; dz <= iz && fits; dz++)
+                        for (int dx = -ix; dx <= ix && fits; dx++)
+                        {
+                            int qx = px + dx, qz = pz + dz;
+                            fits = qx >= 0 && qz >= 0 && qx < W && qz < D && lab[qz * W + qx] == next;
+                        }
+                    if (!fits) continue;
+                    roofs.Add(new Roof { Kind = kind, Prop = prop2, Pos = new Vector3(px + 0.5f, ty + 1f, pz + 0.5f), Yaw = 0f, Chunk = p0.Chunk, Area = area, Group = next, Second = true, Rect = rect, Box = box });
                     break;
                 }
             }
         }
 
+        // One object (one draw) per roof: its props and, under LookProfile.Roofs, its crown, merged into one mesh around the first prop.
         void BuildRoofs(District d, int seed)
         {
             PlaceRoofs(d, seed, Roofs);
             var b = new MeshB();
-            foreach (var r in Roofs)
+            for (int i = 0; i < Roofs.Count;)
             {
-                b.Clear(); RoofMesh(b, r.Prop);
-                var go = new GameObject("roof " + r.Prop);
+                var r0 = Roofs[i]; b.Clear();
+                int j = i;
+                for (; j < Roofs.Count && Roofs[j].Group == r0.Group; j++) RoofMesh(b, Roofs[j].Prop, Roofs[j].Pos - r0.Pos, Quaternion.Euler(0, Roofs[j].Yaw, 0));
+                if (LookProfile.Roofs && r0.Rect) CrownMesh(b, r0.Kind, new Vector2(r0.Box.x - r0.Pos.x, r0.Box.y - r0.Pos.z), new Vector2(r0.Box.z - r0.Pos.x, r0.Box.w - r0.Pos.z), Hash((int)r0.Box.x, (int)r0.Pos.y, (int)r0.Box.y, 703, seed));
+                var go = new GameObject("roof " + r0.Prop);
                 go.transform.SetParent(propsRoot, false);
-                go.transform.SetPositionAndRotation(r.Pos, Quaternion.Euler(0, r.Yaw, 0));
+                go.transform.SetPositionAndRotation(r0.Pos, Quaternion.identity);
                 Emit(go, "lit", b, litMat, true);
-                props.Add((go, r.Chunk, 0));
+                props.Add((go, r0.Chunk, 0));
+                i = j;
             }
         }
 
-        static void RoofMesh(MeshB b, RoofKind k)
+        // The crown along a rectangular roof's edge (local to the roof object; lo, hi: the box corners in x, z), by kind: a broken low
+        // parapet on a noodle shack, a coped parapet on a clinic, a parapet and a bare sign frame on transit, a stepped parapet with corner
+        // piers and a red flag on the State annex, a glass fin on a megacorp tower.
+        internal static void CrownMesh(MeshB b, BuildingKind k, Vector2 lo, Vector2 hi, uint h)
+        {
+            Color C(string hex) => HlPalette.Hex(hex);
+            var id = Quaternion.identity; var trim = BuildingKinds.TrimOf(k); var dark = C("2a2a40");
+            float w = hi.x - lo.x, dd = hi.y - lo.y, t = 0.45f;
+            if (w < 6f || dd < 6f) return;
+            void Edge(float height, Color c, float gaps)
+            {
+                // four runs, inset half a thickness; gaps > 0 breaks a run into hash-chosen pieces
+                for (int e = 0; e < 4; e++)
+                {
+                    bool alongX = e < 2; float len = alongX ? w : dd;
+                    int pieces = gaps > 0f ? Mathf.Max(2, Mathf.RoundToInt(len / 4f)) : 1;
+                    for (int p = 0; p < pieces; p++)
+                    {
+                        if (gaps > 0f && ((h >> ((e * 7 + p) & 31)) & 3) == 0) continue;
+                        float a0 = len * p / pieces, a1 = len * (p + 1) / pieces, mid = (a0 + a1) * 0.5f, seg = a1 - a0;
+                        var centre = alongX ? new Vector3(lo.x + mid, height * 0.5f, e == 0 ? lo.y + t * 0.5f : hi.y - t * 0.5f)
+                                            : new Vector3(e == 2 ? lo.x + t * 0.5f : hi.x - t * 0.5f, height * 0.5f, lo.y + mid);
+                        b.Box(centre, id, alongX ? new Vector3(seg, height, t) : new Vector3(t, height, seg), c);
+                    }
+                }
+            }
+            switch (k)
+            {
+                case BuildingKind.Noodle: Edge(0.7f, Color.Lerp(trim, dark, 0.35f), 1f); break;
+                case BuildingKind.Clinic:
+                    Edge(1.0f, trim, 0f);
+                    b.Box(new Vector3((lo.x + hi.x) * 0.5f, 1.08f, lo.y + 0.25f), id, new Vector3(w + 0.2f, 0.16f, 0.7f), BuildingKinds.StateCream);
+                    b.Box(new Vector3((lo.x + hi.x) * 0.5f, 1.08f, hi.y - 0.25f), id, new Vector3(w + 0.2f, 0.16f, 0.7f), BuildingKinds.StateCream);
+                    break;
+                case BuildingKind.Transit:
+                    {
+                        Edge(0.9f, Color.Lerp(trim, dark, 0.2f), 0f);
+                        // a bare sign frame on one long edge: two posts and two rails, 4 m up
+                        bool xLong = w >= dd; float L = Mathf.Min(10f, (xLong ? w : dd) * 0.6f);
+                        var c0 = xLong ? new Vector3((lo.x + hi.x) * 0.5f, 0, lo.y + 1.2f) : new Vector3(lo.x + 1.2f, 0, (lo.y + hi.y) * 0.5f);
+                        var ax = xLong ? Vector3.right : Vector3.forward;
+                        foreach (float s in new[] { -0.5f, 0.5f }) b.Box(c0 + ax * (s * L) + Vector3.up * 2.2f, id, new Vector3(0.3f, 4.4f, 0.3f), dark);
+                        foreach (float yy in new[] { 2.4f, 4.3f }) b.Box(c0 + Vector3.up * yy, id, xLong ? new Vector3(L + 0.3f, 0.22f, 0.22f) : new Vector3(0.22f, 0.22f, L + 0.3f), dark);
+                        break;
+                    }
+                case BuildingKind.StateAnnex:
+                    {
+                        Edge(1.2f, Color.Lerp(trim, dark, 0.2f), 0f);
+                        foreach (var cx in new[] { lo.x + 0.7f, hi.x - 0.7f })
+                            foreach (var cz in new[] { lo.y + 0.7f, hi.y - 0.7f })
+                                b.Box(new Vector3(cx, 1.3f, cz), id, new Vector3(1.4f, 2.6f, 1.4f), trim);
+                        // the State's flag on one corner pier (government red lives on the State's own buildings)
+                        var fp = new Vector3(lo.x + 0.7f, 0, lo.y + 0.7f);
+                        b.Box(fp + Vector3.up * 5.2f, id, new Vector3(0.16f, 5.2f, 0.16f), dark);
+                        b.Box(fp + new Vector3(0.95f, 6.9f, 0), id, new Vector3(1.8f, 1.2f, 0.06f), BuildingKinds.StateRed);
+                        break;
+                    }
+                case BuildingKind.Megacorp:
+                    {
+                        Edge(0.6f, trim, 0f);
+                        // a glass crown fin on one edge, half its length, with a cyan beacon (the megacorp section's colours)
+                        bool xLong = w >= dd; float L = (xLong ? w : dd) * 0.5f, fh = 6f + (h & 3);
+                        var c0 = xLong ? new Vector3((lo.x + hi.x) * 0.5f, fh * 0.5f, hi.y - 0.4f) : new Vector3(hi.x - 0.4f, fh * 0.5f, (lo.y + hi.y) * 0.5f);
+                        b.Box(c0, id, xLong ? new Vector3(L, fh, 0.6f) : new Vector3(0.6f, fh, L), C("b8b4cc"));
+                        b.Box(c0 + Vector3.up * (fh * 0.5f + 0.2f), id, new Vector3(0.5f, 0.4f, 0.5f), SignWords.MegaCyan);
+                        break;
+                    }
+            }
+        }
+
+        static void RoofMesh(MeshB b, RoofKind k) => RoofMesh(b, k, Vector3.zero, Quaternion.identity);
+
+        // One roof prop at off, turned by q, into b.
+        static void RoofMesh(MeshB b, RoofKind k, Vector3 off, Quaternion q)
         {
             Color C(string hex) => HlPalette.Hex(hex);
             var id = Quaternion.identity; var dark = C("2a2a40"); var metal = C("8d90a8");
+            void Bx(Vector3 centre, Quaternion rot, Vector3 size, Color c) => b.Box(off + q * centre, q * rot, size, c);
             switch (k)
             {
                 case RoofKind.TankPair:
                     foreach (float sx in new[] { -1.6f, 1.6f })
                     {
-                        b.Box(new Vector3(sx, 4.2f, 0), id, new Vector3(2.4f, 2.8f, 2.4f), C("8a6a58"));
-                        b.Box(new Vector3(sx, 5.7f, 0), id, new Vector3(2.0f, 0.3f, 2.0f), C("5a463e"));
-                        foreach (float lx in new[] { -0.9f, 0.9f }) foreach (float lz in new[] { -0.9f, 0.9f }) b.Box(new Vector3(sx + lx, 0.8f, lz), id, new Vector3(0.25f, 1.6f, 0.25f), dark);
+                        Bx(new Vector3(sx, 4.2f, 0), id, new Vector3(2.4f, 2.8f, 2.4f), C("8a6a58"));
+                        Bx(new Vector3(sx, 5.7f, 0), id, new Vector3(2.0f, 0.3f, 2.0f), C("5a463e"));
+                        foreach (float lx in new[] { -0.9f, 0.9f }) foreach (float lz in new[] { -0.9f, 0.9f }) Bx(new Vector3(sx + lx, 0.8f, lz), id, new Vector3(0.25f, 1.6f, 0.25f), dark);
                     }
-                    b.Box(new Vector3(0, 3.4f, 0), id, new Vector3(1.6f, 0.2f, 0.2f), dark);
+                    Bx(new Vector3(0, 3.4f, 0), id, new Vector3(1.6f, 0.2f, 0.2f), dark);
                     break;
                 case RoofKind.AcBank:
-                    b.Box(new Vector3(0, 0.15f, 0), id, new Vector3(8.2f, 0.3f, 2.2f), dark);
+                    Bx(new Vector3(0, 0.15f, 0), id, new Vector3(8.2f, 0.3f, 2.2f), dark);
                     for (int i = 0; i < 4; i++)
                     {
                         float cx = -3.1f + i * 2.07f;
-                        b.Box(new Vector3(cx, 1.2f, 0), id, new Vector3(1.8f, 1.8f, 1.8f), metal);
-                        b.Box(new Vector3(cx, 2.12f, 0), id, new Vector3(1.3f, 0.1f, 1.3f), dark);
-                        b.Box(new Vector3(cx, 1.2f, 0.92f), id, new Vector3(1.3f, 1.2f, 0.06f), dark);
+                        Bx(new Vector3(cx, 1.2f, 0), id, new Vector3(1.8f, 1.8f, 1.8f), metal);
+                        Bx(new Vector3(cx, 2.12f, 0), id, new Vector3(1.3f, 0.1f, 1.3f), dark);
+                        Bx(new Vector3(cx, 1.2f, 0.92f), id, new Vector3(1.3f, 1.2f, 0.06f), dark);
                     }
                     break;
                 case RoofKind.Dish:
-                    b.Box(new Vector3(0, 0.5f, 0), id, new Vector3(1.4f, 1.0f, 1.4f), dark);
-                    b.Box(new Vector3(0, 1.8f, 0), id, new Vector3(0.28f, 2.2f, 0.28f), dark);
-                    b.Box(new Vector3(0, 3.5f, 0.3f), Quaternion.Euler(-40f, 0, 0), new Vector3(3.6f, 0.2f, 3.6f), C("cfc4ad"));
-                    b.Box(new Vector3(0, 4.1f, 1.2f), Quaternion.Euler(-40f, 0, 0), new Vector3(0.14f, 0.14f, 1.8f), dark);
+                    Bx(new Vector3(0, 0.5f, 0), id, new Vector3(1.4f, 1.0f, 1.4f), dark);
+                    Bx(new Vector3(0, 1.8f, 0), id, new Vector3(0.28f, 2.2f, 0.28f), dark);
+                    Bx(new Vector3(0, 3.5f, 0.3f), Quaternion.Euler(-40f, 0, 0), new Vector3(3.6f, 0.2f, 3.6f), C("cfc4ad"));
+                    Bx(new Vector3(0, 4.1f, 1.2f), Quaternion.Euler(-40f, 0, 0), new Vector3(0.14f, 0.14f, 1.8f), dark);
                     break;
                 case RoofKind.Mast:
-                    b.Box(new Vector3(0, 0.2f, 0), id, new Vector3(2.4f, 0.4f, 2.4f), dark);
-                    b.Box(new Vector3(0, 5.0f, 0), id, new Vector3(0.36f, 9.2f, 0.36f), dark);
-                    b.Box(new Vector3(0.6f, 7.2f, 0), id, new Vector3(2.4f, 0.22f, 0.22f), dark);
-                    b.Box(new Vector3(1.7f, 6.85f, 0), id, new Vector3(0.9f, 0.6f, 1.5f), C("1d1b2c"));
-                    b.Box(new Vector3(1.7f, 6.85f, 0.78f), id, new Vector3(0.5f, 0.4f, 0.08f), C("6f7da0"));
-                    b.Box(new Vector3(0, 9.8f, 0), id, new Vector3(0.3f, 0.3f, 0.3f), BuildingKinds.StateRed);
+                    Bx(new Vector3(0, 0.2f, 0), id, new Vector3(2.4f, 0.4f, 2.4f), dark);
+                    Bx(new Vector3(0, 5.0f, 0), id, new Vector3(0.36f, 9.2f, 0.36f), dark);
+                    Bx(new Vector3(0.6f, 7.2f, 0), id, new Vector3(2.4f, 0.22f, 0.22f), dark);
+                    Bx(new Vector3(1.7f, 6.85f, 0), id, new Vector3(0.9f, 0.6f, 1.5f), C("1d1b2c"));
+                    Bx(new Vector3(1.7f, 6.85f, 0.78f), id, new Vector3(0.5f, 0.4f, 0.08f), C("6f7da0"));
+                    Bx(new Vector3(0, 9.8f, 0), id, new Vector3(0.3f, 0.3f, 0.3f), BuildingKinds.StateRed);
                     break;
                 case RoofKind.Garden:
-                    b.Box(new Vector3(0, 0.3f, 0), id, new Vector3(6.4f, 0.6f, 6.4f), C("3d6258"));
-                    b.Box(new Vector3(0, 0.65f, 0), id, new Vector3(6.0f, 0.12f, 6.0f), C("5f8c76"));
+                    Bx(new Vector3(0, 0.3f, 0), id, new Vector3(6.4f, 0.6f, 6.4f), C("3d6258"));
+                    Bx(new Vector3(0, 0.65f, 0), id, new Vector3(6.0f, 0.12f, 6.0f), C("5f8c76"));
                     foreach (var tp in new[] { new Vector2(-1.6f, -1.2f), new Vector2(1.4f, 1.5f) })
                     {
-                        b.Box(new Vector3(tp.x, 1.7f, tp.y), id, new Vector3(0.4f, 2.0f, 0.4f), C("5a4a3a"));
-                        b.Box(new Vector3(tp.x, 3.6f, tp.y), Quaternion.Euler(0, 45f, 0), new Vector3(2.4f, 2.4f, 2.4f), C("4f6a4a"));
+                        Bx(new Vector3(tp.x, 1.7f, tp.y), id, new Vector3(0.4f, 2.0f, 0.4f), C("5a4a3a"));
+                        Bx(new Vector3(tp.x, 3.6f, tp.y), Quaternion.Euler(0, 45f, 0), new Vector3(2.4f, 2.4f, 2.4f), C("4f6a4a"));
                     }
+                    break;
+                case RoofKind.WaterTower:
+                    foreach (float lx in new[] { -1.1f, 1.1f }) foreach (float lz in new[] { -1.1f, 1.1f }) Bx(new Vector3(lx, 1.5f, lz), id, new Vector3(0.25f, 3.0f, 0.25f), dark);
+                    Bx(new Vector3(0, 3.1f, 0), id, new Vector3(3.0f, 0.2f, 3.0f), dark);
+                    Bx(new Vector3(0, 4.6f, 0), id, new Vector3(2.8f, 2.8f, 2.8f), C("7a5a48"));
+                    Bx(new Vector3(0, 4.6f, 0), Quaternion.Euler(0, 45f, 0), new Vector3(2.5f, 2.8f, 2.5f), C("7a5a48"));
+                    Bx(new Vector3(0, 6.3f, 0), Quaternion.Euler(0, 45f, 0), new Vector3(1.9f, 0.6f, 1.9f), C("4f3c34"));
+                    foreach (float yy in new[] { 3.9f, 5.3f }) Bx(new Vector3(0, yy, 0), id, new Vector3(2.95f, 0.12f, 2.95f), dark);
+                    break;
+                case RoofKind.Antenna:
+                    Bx(new Vector3(0, 0.2f, 0), id, new Vector3(1.8f, 0.4f, 1.8f), dark);
+                    Bx(new Vector3(0, 4.2f, 0), id, new Vector3(0.22f, 8.0f, 0.22f), dark);
+                    Bx(new Vector3(0.5f, 5.5f, 0), Quaternion.Euler(0, 0, 25f), new Vector3(0.1f, 2.6f, 0.1f), dark);
+                    Bx(new Vector3(-0.4f, 6.6f, 0.3f), Quaternion.Euler(20f, 0, -20f), new Vector3(0.1f, 2.0f, 0.1f), dark);
+                    foreach (float yy in new[] { 3.0f, 4.8f, 6.6f }) Bx(new Vector3(0, yy, 0), id, new Vector3(1.4f, 0.08f, 0.08f), dark);
+                    Bx(new Vector3(0.6f, 2.4f, 0.2f), id, new Vector3(0.5f, 0.9f, 0.25f), C("8d90a8"));
+                    break;
+                case RoofKind.VentStack:
+                    Bx(new Vector3(0, 0.25f, 0), id, new Vector3(3.0f, 0.5f, 2.0f), dark);
+                    foreach (float sx in new[] { -0.8f, 0.0f, 0.8f })
+                    {
+                        float hh = 1.6f + (sx + 1f) * 0.6f;
+                        Bx(new Vector3(sx, 0.5f + hh * 0.5f, 0), id, new Vector3(0.5f, hh, 0.5f), metal);
+                        Bx(new Vector3(sx, 0.6f + hh, 0), id, new Vector3(0.75f, 0.14f, 0.75f), dark);
+                    }
+                    break;
+                case RoofKind.Shack:
+                    Bx(new Vector3(0, 1.3f, 0), id, new Vector3(5.6f, 2.6f, 4.0f), C("6a6a80"));
+                    Bx(new Vector3(0, 2.75f, 0), Quaternion.Euler(6f, 0, 0), new Vector3(6.1f, 0.14f, 4.6f), C("8a6a58"));
+                    Bx(new Vector3(-1.4f, 1.0f, 2.02f), id, new Vector3(1.0f, 2.0f, 0.06f), dark);
+                    Bx(new Vector3(1.2f, 1.5f, 2.02f), id, new Vector3(1.4f, 0.8f, 0.06f), C("ffb347"));
+                    break;
+                case RoofKind.LampMast:
+                    Bx(new Vector3(0, 0.15f, 0), id, new Vector3(0.8f, 0.3f, 0.8f), dark);
+                    Bx(new Vector3(0, 2.6f, 0), id, new Vector3(0.18f, 5.0f, 0.18f), dark);
+                    Bx(new Vector3(0.45f, 5.05f, 0), id, new Vector3(1.0f, 0.12f, 0.12f), dark);
+                    Bx(new Vector3(0.85f, 4.85f, 0), id, new Vector3(0.5f, 0.28f, 0.36f), C("ff9a2e"));
                     break;
             }
         }

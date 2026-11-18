@@ -1,4 +1,5 @@
 using System;
+using Hardlight.Gen;
 using Hardlight.Sim;
 using Metr0niks.Core;
 
@@ -28,6 +29,22 @@ namespace Hardlight.Runtime
         // DistrictView.PlazaKit still read Undercity fields (slice 2 hook-up review M1), and Raid always builds HlTune.Seed's Undercity.
         public static DistrictId DistrictPlayed(DistrictId d) => DistrictId.Undercity;
 
+        /// <summary>The raid spec a step builds (null: the plain Uplink raid in the Undercity). Op 2 is the Foundry Belt's: its Convoy, Strike and Uplink raids run on the
+        /// Foundry with the Furnace draft (the Convoy at normal heat, RaidSpec.FurnaceDraftOn); every other district still plays the plain raid until its slice lands.</summary>
+        public static RaidSpec SpecFor(OpStamp s)
+        {
+            if (!s.IsOp) return null;
+            var def = Ops.Get(s.OpId);
+            if (def == null || def.District != DistrictId.FoundryBelt) return null;
+            switch (s.Kind)
+            {
+                case StepKind.Convoy: return RaidSpec.Convoy(s.Alert);
+                case StepKind.Strike: return RaidSpec.Strike(s.Alert);
+                case StepKind.Uplink: return new RaidSpec { Kind = RaidKind.Uplink, Profile = ProfileId.FoundryBelt, Rule = RaidRule.FurnaceDraft, Alert = s.Alert };
+                default: return null;
+            }
+        }
+
         // Why an op cannot start yet, for the city map and the Start button, or null when it can (Ops.Startable). Not built kinds are named.
         public static string NotBuiltLine(int id)
         {
@@ -36,7 +53,7 @@ namespace Hardlight.Runtime
         }
 
         // The line under the map when no op beyond First Light can start: what unlocks the rest.
-        public const string NextOpsLine = "The next ops unlock when Strike is built.";
+        public const string NextOpsLine = "The next ops unlock when the Bazaar stall and the Salvage yard are built.";
 
         public static string Name(StepKind k)
         {
@@ -181,10 +198,14 @@ namespace Hardlight.Runtime
         {
             var m = raid.Mechs[idx];
             int bestCombo = 0;
-            foreach (var w in raid.Stats.Players[Math.Min(idx, raid.Stats.Players.Length - 1)]) bestCombo = Math.Max(bestCombo, w.BestCombo);
+            int p = Math.Min(idx, raid.Stats.Players.Length - 1);
+            foreach (var w in raid.Stats.Players[p]) bestCombo = Math.Max(bestCombo, w.BestCombo);
+            // GDD-D135: the boards torn bank into Records.Torn as in CampaignExtensions.Advance (QA-1, 2026-11-18: an op raid banked 0); GDD-D136:
+            // a pilot who is down at the extract banks no tally, like no scrap and no crate (CampaignExtensions: down ? 0 : torn).
+            int torn = m.Dead ? 0 : raid.Stats.Total(p).Propaganda;
             return new RaidResult
             {
-                Scrap = m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, BestCombo = bestCombo, CrateItem = m.CrateItem,
+                Scrap = m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, BestCombo = bestCombo, CrateItem = m.CrateItem, Propaganda = torn,
                 ArmorEnd = m.Armor, OpId = s.OpId, OpStep = s.Step, Kind = s.Kind, Present = present,
             };
         }
@@ -197,14 +218,14 @@ namespace Hardlight.Runtime
         // The team is what matters (kr0 2026-11-18, q-foundry-node-down, reverses EX-2 and review M8): when the team extracts, every
         // pilot in the raid advances their own op, and takes the uplink node on the op's last step, even if down or dead at the extract
         // (no revive in the raid; they come back for the next one). A pilot who died (alive false) banks nothing from that raid: no scrap,
-        // no crate item, the death rule. A raid outside the pilot's own step pays only when that op is open on the pilot's own map (EX-3)
+        // no crate item, no torn-board tally (GDD-D136), the death rule. A raid outside the pilot's own step pays only when that op is open on the pilot's own map (EX-3)
         // and a guest's node needs every earlier raid step paid on the guest's own save (EX-4). A co-op extract never refills armour (EX-1).
         public static OpAfter Extracted(Campaign c, OpStamp s, RaidResult res, bool alive, out string note)
         {
             note = null;
             var p = c.Progress;
             bool firstLightBefore = p != null && p.IsDone(Ops.FirstLight);
-            if (!alive) { res.Scrap = 0; res.CrateItem = 0; res.ArmorEnd = Math.Max(1f, res.ArmorEnd); }   // died in the raid: nothing unbanked comes out, the pilot still moves on
+            if (!alive) { res.Scrap = 0; res.CrateItem = 0; res.Propaganda = 0; res.ArmorEnd = Math.Max(1f, res.ArmorEnd); }   // died in the raid: nothing unbanked comes out, the pilot still moves on
             if (OwnStep(c, s))
             {
                 note = c.CompleteRaid(res);

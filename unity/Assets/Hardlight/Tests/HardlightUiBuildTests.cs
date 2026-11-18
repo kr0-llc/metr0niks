@@ -70,6 +70,25 @@ namespace Hardlight.Tests
             CollectionAssert.IsEmpty(bad, "IMGUI in Hardlight.Runtime: " + string.Join(", ", bad));
         }
 
+        [Test]
+        public void TheOpNote_ShowsInItsScreen_HidesOnTheTitle_AndExpires()
+        {
+            var go = new GameObject("op note test"); var game = go.AddComponent<HlGame>();
+            try
+            {
+                game.ShowOpNote("Op saved at this rest stop.", false, 100f);
+                game.TickOpNote(101f, Phase.Garage); Assert.AreEqual("Op saved at this rest stop.", game.OpNoteShown, "up on the menus");
+                game.TickOpNote(101f, Phase.Raid); Assert.IsNull(game.OpNoteShown, "a menu note never shows in a raid");
+                game.TickOpNote(101f, Phase.Title); Assert.IsNull(game.OpNoteShown, "never on the title");
+                game.TickOpNote(107.9f, Phase.Garage); Assert.IsNotNull(game.OpNoteShown);
+                game.TickOpNote(108.1f, Phase.Garage); Assert.IsNull(game.OpNoteShown, "gone after 8 s");
+                game.ShowOpNote("Room op did not check out.", true, 200f);
+                game.TickOpNote(205f, Phase.Raid); Assert.IsNotNull(game.OpNoteShown);
+                game.TickOpNote(206.1f, Phase.Raid); Assert.IsNull(game.OpNoteShown, "a raid note lasts 6 s");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
         // ---- text sizes at the 1920x1080 reference
 
         [Test]
@@ -218,8 +237,9 @@ namespace Hardlight.Tests
         {
             WithCampaign(3);
             var s = DropSplash.Create(g); s.Show(true);
-            Assert.AreEqual("LEVEL 3 OF 5", s.Level.text);
-            Assert.AreEqual(DropSplash.DistrictName(3).ToUpperInvariant(), s.District.text);
+            Assert.AreEqual("FIRST LIGHT", s.Level.text, "release pass: a new save drops into First Light, and the splash says so");
+            Assert.AreEqual(DropSplash.DistrictName(1).ToUpperInvariant(), s.District.text, "First Light plays at alert 1");
+            s.Fill(3, null); Assert.AreEqual("LEVEL 3 OF 5", s.Level.text, "outside an op (the dev climb): the level");
             Assert.AreEqual(0, s.GetComponentsInChildren<Button>(true).Length, "no DEPLOY: the splash drops in by itself");
             Assert.IsFalse(Texts(s).Any(t => t.text.Contains("REPLAY") || t.text.Contains("Twist")), "no seed and no twist");
             Assert.AreEqual(TipText.BriefingLine, s.Job.text, "the one-line job under the stickers");
@@ -470,8 +490,8 @@ namespace Hardlight.Tests
         [Test]
         public void Netsight_ControlsCardFromSlots()
         {
-            Assert.AreEqual("<b>MOUSE</b> aim · <b>1 2</b> cast · <b>WHEEL</b> zoom\n<b>R</b> trace · <b>TAB</b> back to the street", PlayerWords.MapControls(2));
-            StringAssert.Contains("<b>1 2 3</b> cast", PlayerWords.MapControls(3));
+            Assert.AreEqual("<b>MOUSE</b> aim · <b>[1] [2]</b> cast · <b>WHEEL</b> zoom\n<b>R</b> trace · <b>TAB</b> back to the street", PlayerWords.MapControls(2));
+            StringAssert.Contains("<b>[1] [2] [3]</b> cast", PlayerWords.MapControls(3));
             var map = NetsightScreen.Create(g.transform, HlUi.Letter, HlUi.Shout);
             Assert.AreEqual(PlayerWords.MapControls(2), map.ControlsText);
             map.SetCastSlots(3); Assert.AreEqual(PlayerWords.MapControls(3), map.ControlsText);
@@ -739,8 +759,12 @@ namespace Hardlight.Tests
         public void Garage_NextRaid_ContractConditionTwistSeed()
         {
             var s = Garage(); s.OpenTab(GarageScreen.Tab.NextRaid);
-            Assert.AreEqual("LEVEL 2", s.NoteLevel.text, "NC-11: the card opens with the level");
-            var pl = g.Campaign.PlanFor(g.ChosenSeed);
+            // Before First Light, DROP IN plays First Light (op 1, alert 1): the card shows that raid, not the save's climb level (stale since the op rule)
+            var next = g.NextRaidPreview();
+            Assert.IsTrue(next.HasValue); Assert.AreEqual(1, next.Value.level, "First Light plays at alert 1"); StringAssert.StartsWith("OP 1 FIRST LIGHT", next.Value.what);
+            Assert.AreEqual("LEVEL 1", s.NoteLevel.text, "the card shows First Light's level");
+            Assert.AreEqual(PlayerWords.NextRaidLevel(next.HasValue ? next.Value.level : g.Campaign.Save.Level), s.NoteLevel.text, "NC-11: the card opens with the level");
+            var pl = next.HasValue ? LevelPlan.For(next.Value.seed, next.Value.level) : g.Campaign.PlanFor(g.ChosenSeed);
             Assert.AreEqual(LevelPlan.Name(pl.Contract), s.NoteName);
             Assert.IsTrue(Texts(s.Note).Any(t => t.text == LevelPlan.Name(pl.Condition).ToUpperInvariant()), "the condition");
             var fold = s.Note.GetComponentsInChildren<RectTransform>(true).First(r => r.name == "SeedFold");
@@ -1054,6 +1078,13 @@ namespace Hardlight.Tests
         internal static readonly Regex OldWords = new Regex(@"(?i)netsight\s+hand|resume\s+code|replay\s+code|\b1\s+and\s+2\s+cast|\b1\s+to\s+3\b|<b>1</b>,\s*<b>2</b>");
 
         [Test]
+        public void TheReceiptsCollapseLine_SaysRubble_WhenNoSpanFell()
+        {
+            Assert.AreEqual(PlayerWords.Rubble, PlayerWords.SpansLine(0), "release pass: never \"Spans dropped ×0\" next to a scrap value");
+            Assert.AreEqual("Spans dropped ×2", PlayerWords.SpansLine(2));
+        }
+
+        [Test]
         public void TheNamesScan_FailsOnPlantedOldWords_AndPassesTheNewOnes()
         {
             foreach (var bad in new[] { "Netsight hand", "NETSIGHT HAND", "COPY RESUME CODE", "a replay code", "1 and 2 cast", "1 to 3 cast a power", "<b>1</b>, <b>2</b> cast" }) Assert.IsTrue(OldWords.IsMatch(bad), bad);
@@ -1079,7 +1110,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheMapRoster_NamesTheBossJuggernaut()
+        public void TheMapRoster_NamesTheBossByItsKind_NeverBareBoss()
         {
             var lit = new Regex("\"((?:[^\"\\\\]|\\\\.)*)\"");
             foreach (var rel in new[] { "Runtime/Ui/NetsightScreen.cs", "Runtime/NetsightView.cs" })
