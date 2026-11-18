@@ -95,6 +95,75 @@ namespace Hardlight.LabTests
             Assert.That(s.Rules, Is.Not.SameAs(raid.Rules));
         }
 
+        static readonly PilotInput[] Fwd = { };
+        static void Run(Raid raid, int ticks) { var m = raid.Mechs[0]; for (int i = 0; i < ticks; i++) raid.Step(new[] { PilotInput.Make(1f, 0, m.X + 40, m.Y + HlTune.EyeHeight, m.Z, PilotInput.Fire) }); }
+
+        [Test]
+        public void MidRunPush_IsDeterministicAndActsFromThenOn()
+        {
+            string Go(bool push, out string at600, out int alive)
+            {
+                var s = Session(); var raid = s.Build(HlTune.Seed); Run(raid, 600);
+                at600 = raid.StateHash().ToString("x16"); alive = raid.Enemies.FindAll(e => e.Alive).Count;
+                if (push) { s.Set(K("GunDmg"), 25f); s.PushLive(raid); }
+                Run(raid, 300); return raid.StateHash().ToString("x16");
+            }
+            string a = Go(true, out var a600, out int alive), b = Go(false, out var b600, out _), a2 = Go(true, out _, out _);
+            Assert.That(alive, Is.GreaterThan(0), "enemies are on the field at tick 600");
+            Assert.That(a600, Is.EqualTo(b600), "before the push the two runs are the same");
+            Assert.That(a, Is.EqualTo(a2), "a mid-run push is deterministic"); Assert.That(a, Is.Not.EqualTo(b), "and it acts from then on");
+        }
+
+        [Test]
+        public void MidRunPush_SpawnKnobsLeaveUnitsAliveAloneAndChangeTheNextSpawn()
+        {
+            var s = Session(); var raid = s.Build(HlTune.Seed); Run(raid, 600);
+            var alive = raid.Enemies.FindAll(e => e.Alive); Assert.That(alive.Count, Is.GreaterThan(0));
+            var hp = alive.ConvertAll(e => e.Hp);
+            s.Set(K("DroneHp"), 400f); s.Set(K("WalkerHp"), 900f); s.Set(K("LvDmg"), 0.4f); s.PushLive(raid);
+            for (int i = 0; i < alive.Count; i++) Assert.That(alive[i].Hp, Is.EqualTo(hp[i]), "a unit already alive keeps its hit points");
+            Assert.That(raid.Move.DroneHp, Is.EqualTo(400f)); Assert.That(raid.Rules.LvDmg, Is.EqualTo(0.4f));
+            var e2 = raid.SpawnAt(EnemyKind.Drone, false, raid.Mechs[0].X + 20f, raid.Mechs[0].Z);
+            Assert.That(e2.Hp, Is.EqualTo(400f * LevelScale.DroneHp(raid.Rules, raid.LevelNo)).Within(0.01f), "the next spawn takes the new number");
+        }
+
+        [Test]
+        public void KnobTags_SpawnTimeKnobsAreNewSpawnsAndOnlyThose()
+        {
+            foreach (var k in LabKnobs.All)
+            {
+                bool want = LabKnobs.SpawnKeys.Contains(k.Key);
+                Assert.That(k.NewSpawns, Is.EqualTo(want && k.Live), k.Key);
+                Assert.That(k.Tag, Is.EqualTo(!k.Live ? "restart" : want ? "spawns" : "LIVE"), k.Key);
+            }
+            foreach (var key in LabKnobs.SpawnKeys) Assert.That(LabKnobs.Find(key), Is.Not.Null, key + " is not a knob");
+            Assert.That(K("DashCooldown").Tag, Is.EqualTo("LIVE")); Assert.That(K("DroneHp").Tag, Is.EqualTo("spawns")); Assert.That(K("Wave2.Walkers").Tag, Is.EqualTo("spawns"));
+        }
+
+        [Test]
+        public void LivePush_KeepsTheBeamAndTheAbilityCooldown()
+        {
+            var s = Session(); var raid = s.Build(HlTune.Seed); var m = raid.Mechs[0];
+            m.BeamE = 0.7f; m.BeamLock = true; m.Beaming = true; m.AbilCd = 3.5f;
+            s.Set(K("MechArmor"), 400f); s.Set(K("GunDmg"), 9f); s.PushLive(raid);
+            Assert.That(m.BeamE, Is.EqualTo(0.7f)); Assert.That(m.BeamLock, Is.True); Assert.That(m.Beaming, Is.True); Assert.That(m.AbilCd, Is.EqualTo(3.5f));
+            Assert.That(m.MaxArmor, Is.EqualTo(400f).Within(1e-3f), "the stats were still re-derived");
+        }
+
+        [Test]
+        public void MechSpeed_FieldExistsAndAPushSpeedsTheMech()
+        {
+            Assert.That(LabSession.MechSpeedField, Is.Not.Null, "Raid.MechSpeed was renamed or removed: the slider would look live and not be");
+            float Dist(float speed)
+            {
+                var s = Session(); var raid = s.Build(HlTune.Seed); var m = raid.Mechs[0]; Run(raid, 30);
+                s.Set(K("MechSpeed"), speed); s.PushLive(raid); Assert.That(raid.MechSpeed, Is.EqualTo(speed));
+                float x = m.X, z = m.Z; for (int i = 0; i < 90; i++) raid.Step(new[] { PilotInput.Make(1f, 0, m.X + 40, m.Y + HlTune.EyeHeight, m.Z, 0) });
+                return (float)System.Math.Sqrt((m.X - x) * (m.X - x) + (m.Z - z) * (m.Z - z));
+            }
+            Assert.That(Dist(16f), Is.GreaterThan(Dist(4f) * 1.5f), "a push at once changes how far the mech walks");
+        }
+
         [Test]
         public void RestartKey_IgnoresLiveSlidersAndSeesRestartOnes()
         {

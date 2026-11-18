@@ -262,6 +262,7 @@ namespace Hardlight.Lab
             GUILayout.Label($"{Session.ChangedKnobs().Count} sliders changed · rules {Session.RulesHash().Substring(0, 8)}" + (pending ? " · restart sliders not built yet" : " · everything built"), LabUi.Small);
 
             GUILayout.Label("PRESETS", LabUi.Heading);
+            GUILayout.Label("Saving writes the preset and a row in tuning-runs/lab-presets.jsonl: the preset name and the note are committed to the repo.", LabUi.Small);
             GUILayout.BeginHorizontal();
             presetName = GUILayout.TextField(presetName);
             if (GUILayout.Button("Save", GUILayout.Width(60)))
@@ -310,8 +311,8 @@ namespace Hardlight.Lab
             float v = Session.Get(k);
             GUI.contentColor = changed ? Orange : Color.white;
             GUILayout.BeginHorizontal();
-            GUI.contentColor = k.Live ? Green : Red;
-            GUILayout.Label(k.Live ? "LIVE" : "restart", LabUi.Small, GUILayout.Width(54));
+            GUI.contentColor = !k.Live ? Red : k.NewSpawns ? Orange : Green;
+            GUILayout.Label(k.Tag, LabUi.Small, GUILayout.Width(54));
             GUI.contentColor = changed ? Orange : Color.white;
             if (k.IsFlag) { bool on = LabUi.Check(v >= 0.5f, k.Key); if (on != (v >= 0.5f)) Session.Set(k, on ? 1f : 0f); }
             else

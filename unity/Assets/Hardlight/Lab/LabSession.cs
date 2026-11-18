@@ -40,12 +40,17 @@ namespace Hardlight.Lab
         // Live tuning (TDD-D48): write every Live slider into the running raid's own Rules and Move copies (Build made them, never
         // RulesProfile.Default), set MechSpeed (readonly on Raid, per raid) and re-derive each mech's stats from its loadout (armour keeps its
         // fraction). Called between ticks. Restart knobs are left: the raid built them in its constructor.
-        static readonly System.Reflection.FieldInfo MechSpeedField = typeof(Raid).GetField("MechSpeed");
+        public static readonly System.Reflection.FieldInfo MechSpeedField = typeof(Raid).GetField("MechSpeed");
         public void PushLive(Raid raid)
         {
             foreach (var k in LabKnobs.All) if (k.Live) k.Set(raid.Rules, raid.Move, Get(k));
             MechSpeedField?.SetValue(raid, Move.MechSpeed);
-            foreach (var m in raid.Mechs) raid.DevSetLoadout(m, m.Loadout);
+            foreach (var m in raid.Mechs)
+            {
+                float be = m.BeamE, cd = m.AbilCd; bool lk = m.BeamLock, bm = m.Beaming;      // DevSetLoadout resets the ability state: a slider must not cancel a held beam or refill the shoulder active
+                raid.DevSetLoadout(m, m.Loadout);
+                m.BeamE = be; m.AbilCd = cd; m.BeamLock = lk; m.Beaming = bm;
+            }
         }
 
         // A short hex of the Restart sliders, the district and the level: what the running raid was built from. Live sliders are not in it.
