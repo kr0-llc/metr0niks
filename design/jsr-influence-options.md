@@ -1,10 +1,21 @@
 # Jet Set Radio influence: options for Metr0niks
 
-Nov 18, 2026 · @kr0 · Discussion paper, not a rule. Nothing here is in the [GDD](gdd.md) until kr0 picks it and a decision row lands in the [decision history](../decisions/gdd-decisions.md). Questions are on the Review Desk (`q-jsr-*`).
+Nov 18, 2026 · @kr0 · Discussion paper, not a rule, except where kr0's picks below say so. Nothing here is in the [GDD](gdd.md) until kr0 picks it and a decision row lands in the [decision history](../decisions/gdd-decisions.md). Questions are on the Review Desk (`q-jsr-*`).
 
 kr0 wants to evolve Metr0niks with Jet Set Radio (JSR) as an inspiration: the look and shader first, then which parts of its play could fit. JSR is already named in the GDD's audience line, and on 2026-11-04 kr0 asked for "a Jet Set Radio like shader look but with our ink aesthetic" ([research](../research/2026-11-04-ink-shader-approach.md), [tech-artist review](../feedback/synthetic/tech-artist/2026-11-04-ink-look-review.md), not built). We take ideas only: no JSR names, art, music, text or characters.
 
 **What JSR and Metr0niks already share:** a youth crew against a militarised State and its megacorps, a city you reclaim, bold neon colour on flat shapes, and a soundtrack people come for. **What must not be lost:** the mech's weight (a 6.5 m scrap mech, not a skater), the heavy weapon's timing ring, the city as a weapon, scrap that only counts if you extract, two-pilot co-op with a deterministic sim, the small hand-sized district, Krew pink and cyan against State red on gunmetal, and Dz33, Dao and Spooky J as the voices.
+
+## kr0's picks (2026-11-18, 09:00 UTC)
+
+- **Crackdown: yes, always on.** "Always just in the background, regardless of wave or event." When wave 4 ends there is pressure to leave, because the meter is getting worse and brings more and harder mobs. Built in the thread "Build Crackdown pressure meter"; its rule gets a decision row there.
+- **Look: yes** to flat two-band cel shading and thick mech outlines. Built in the thread "Add cel shading and mech outlines".
+- Still open here: tagging (2), pirate radio (3), rail-riding (5), the tag editor (6).
+
+**Code pointers for the builders** (read 2026-11-18 on main ccd9c7c, not changed here):
+
+- *Wave pacing:* `unity/Assets/Hardlight/Sim/Raid.cs` (waves, stragglers at ~620 to 650, `dropIn` at ~834, the state hash at ~997, where `Trickle` hashes only when set, so a new enemy flag can keep old golden pins); `RaidExtract.cs` (`updateExtract` per phase; `approachTrickle` after the wave-4 clear, one drone per `ApproachEvery`, `ApproachCap`, never grows (GDD-D107); `chargeTrickle` and `dropTrickle` with `Wave5Room` (GDD-D120's cap of 6); `recallTrickle` lifts every `Trickle` enemy off at activation; spawn pickers `pickTrickle` (ahead on the Route), `pickOutside` (round the terminal), `pickNear` in `RaidEnemies.cs` (near the mechs)). Tunables in `Sim/HlTune.cs` (~170 to 187). Per-raid switches ride `RaidSpec` (`IsPlain`, `WireBytes`, `Hash`), as the Warden switch does. Events in `Sim/HlEvents.cs` (`HlEv`). Crackdown should be its own `partial class Raid` file, keep its own enemy flag (so `recallTrickle` does not take it), and count in integer ticks for co-op determinism.
+- *Shader:* actors and world draw with `unity/Assets/Hardlight/Shaders/HlInkLit.shader`; the light bands are `_InkRamp` (x lit, y mid, z wobble) at ~312 to 323, a three-step band today (1, 0.5, 0), set from `Hardlight/Ink/Render/InkLook.cs`. Two-band cel means dropping the mid step on actors. Thick mech outlines: the jump-flood line already exists (`Shaders/HlInkJfa.shader` masks actors and enemies, `Ink/Render/InkJumpFloodPass.cs` runs the flood, the line is composited in `Shaders/HlInkOutline.shader` via `Ink/Render/InkOutlinePass.cs`), so the width and the actor-vs-world weight are tuning there. Renderer: `unity/Assets/Settings/PC_Renderer.asset`.
 
 ## Ranked options
 

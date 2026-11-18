@@ -28,3 +28,4 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | dec-gdd-d115 | GDD-D115 (2026-11-16) | accept |  |  | 2026-11-18T08:27:37.717Z |
 | dec-tdd-d42 | TDD-D42 (2026-11-18) | accept |  |  | 2026-11-18T06:52:24.013Z |
 | q-detmath-cross-runtime | DetMath on main: 3 of 4 sim hashes still differ between the Editor and .NET | Leave it until a cross-platform build test |  |  | 2026-11-18T08:28:30.785Z |
+| q-down-pilot-climb | Downed pilot's scrap on the climb | Apply to the climb too |  |  | 2026-11-18T08:54:54.490Z |

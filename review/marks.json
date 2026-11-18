@@ -3191,6 +3191,15 @@
       "rev": "efa603d4",
       "at": "2026-11-18T08:28:30.785Z",
       "done": false
+    },
+    "q-down-pilot-climb": {
+      "mark": "Apply to the climb too",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261118085525-603",
+      "rev": "065b6307",
+      "at": "2026-11-18T08:54:54.490Z",
+      "done": false
     }
   }
 }
