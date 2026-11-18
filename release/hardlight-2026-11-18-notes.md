@@ -35,6 +35,7 @@ Build id: see "Build" at the bottom (the id is `<date>.<commit>` of the tree tha
 - Garage: the tip replaces the pill, `NEED n MORE` on upgrades, and solo contracts are no longer marked SHARED. The Range chip no longer clips its text.
 - Bigger small text: the OVERCLOCK line, pod labels and the Bandwidth keys.
 - Debris that falls between the camera and your mech is hidden.
+- After an op extract, the receipt button says ON TO THE CITY MAP (it used to say BACK TO THE GARAGE while going to the map).
 
 ## Changed under the hood
 - **No backwards compatibility** (kr0, 2026-11-18). Network protocol is **15**: older builds and this one refuse each other in co-op, so update everyone. Old replays and sim pins were re-recorded. Saves were not migrated.
@@ -50,5 +51,6 @@ Build id: see "Build" at the bottom (the id is `<date>.<commit>` of the tree tha
 ## Tests at this build
 - `npm test`: green.
 - EditMode on main 0a5d246f: 3444 of 3499 pass, 52 skipped. The two failures were a known load timeout and the level-1 extract floor; the floor test now uses seeds 1 to 16, fixed in 7c54d7d4.
-- PlayMode: see the ready report.
+- PlayMode on 642678da: 80 of 83 pass. Two Showroom lab tests fail (the lab tool, not the game); one is skipped.
+- Build `2026-11-18.642678da`; push commands are in [hardlight-2026-11-18-ready.md](hardlight-2026-11-18-ready.md).
 - Linux preflight: GO (boot 6.6 s, frame average 2.3 ms, p99 5.2 ms, 0 errors).
