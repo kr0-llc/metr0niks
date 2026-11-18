@@ -45,7 +45,7 @@ namespace Hardlight.Sim
         public float Speed => (float)Math.Sqrt(Vx * Vx + Vz * Vz);
     }
 
-    public sealed class Enemy
+    public sealed partial class Enemy
     {
         public int Id; public EnemyKind Kind; public bool Elite, Alive = true, Dropping, Marked;
         public float Ping;                                // Netsight Ping: seconds left revealed and marked (takes PingDmg times damage)
@@ -128,6 +128,7 @@ namespace Hardlight.Sim
     public sealed partial class Raid
     {
         public readonly RulesProfile Rules;
+        public readonly RaidSpec Spec;                    // kind, district profile, alert, rule, boss and mission tune (TDD-D37); the old constructor builds the Uplink / Undercity spec
         public readonly District District;
         public readonly Nav Nav;
         public readonly List<Mech> Mechs = new List<Mech>();
@@ -172,15 +173,22 @@ namespace Hardlight.Sim
 
         public Raid(int seed = HlTune.Seed, int players = 1, bool waves = true, int districtSeed = HlTune.Seed, float? mechSpeed = null,
             Loadout[] loadouts = null, int level = 1, LevelPlan plan = null, RulesProfile rules = null, HlMoveTune move = null)
+            : this(RaidSpec.Uplink(level), seed, players, waves, districtSeed, mechSpeed, loadouts, plan, rules, move) { }
+
+        // A raid of any kind on any district profile (TDD-D37): the spec's Alert is the level. The Uplink / Undercity spec is the old constructor and hashes as it always did.
+        public Raid(RaidSpec spec, int seed = HlTune.Seed, int players = 1, bool waves = true, int districtSeed = HlTune.Seed, float? mechSpeed = null,
+            Loadout[] loadouts = null, LevelPlan plan = null, RulesProfile rules = null, HlMoveTune move = null)
         {
+            Spec = spec ?? RaidSpec.Uplink();
             Rules = rules ?? RulesProfile.Default;
+            if (Spec.Boss == BossKind.Warden && !WaveTable.WardenSwitch(Rules)) Rules = Rules.With(p => p.Bosses = new[] { new[] { 3, 1, (int)BossKind.Juggernaut }, new[] { 5, 1, (int)BossKind.Warden } });   // GDD-D133's switch, asked for by the spec: only the boss table changes, a custom profile keeps the rest
             Move = move ?? new HlMoveTune();
-            Seed = seed; MechSpeed = mechSpeed ?? Move.MechSpeed; LevelNo = Math.Max(1, Math.Min(Rules.MaxLevel, level)); Plan = plan;
+            Seed = seed; MechSpeed = mechSpeed ?? Move.MechSpeed; LevelNo = Math.Max(1, Math.Min(Rules.MaxLevel, Spec.Alert)); Plan = plan;
             Rng = new SplitMix(seed * 7919 + 13);
-            District = new District(districtSeed, Events);
+            District = new District(districtSeed, Events, Spec.Profile, LevelNo);
             if (Has(Condition.Reinforced)) District.Reinforce(HlTune.ReinforcedHp, HlTune.ReinforcedPillar);
             Nav = new Nav(District.Grid) { BossHeight = Move.BossHeight };
-            WavesOn = waves;
+            WavesOn = waves && Spec.Kind == RaidKind.Uplink;   // Strike and Convoy raids run no waves: their objectives drop their own enemies
             Stats = new RaidStats(Math.Max(1, players));
             var ins = Level.Route[Has(Twist.DeeperInsertion) ? 1 : 0];
             float ix = Has(Twist.DeeperInsertion) ? ins[0] : ins[0] + 6;
@@ -208,7 +216,7 @@ namespace Hardlight.Sim
         public void Step(PilotInput[] inputs)
         {
             if (State != RaidState.Playing) return;
-            Tick++;
+            Tick++; garrEv = Events.Count;
             float dt = FixedClock.Dt;
             if (inputs != null && inputs.Length > 0 && (inputs[0].DevFlags & DevOps.Set) != 0) ApplyDevInput(inputs[0]);   // co-op dev: the host's console, same tick everywhere
             if (Dev.Any) devPre();
@@ -217,8 +225,8 @@ namespace Hardlight.Sim
             District.Step(dt);
             ApplyLandings();
             if (District.NavDirty.Count > 0 || Tick % (int)(HlTune.FlowEvery * FixedClock.Hz) == 0) RefreshFlow();
-            if (WavesOn) updateWave(dt);
-            if (WavesOn) updateExtract(dt, inputs);   // GDD-D101: the approach, the activation and the charge (RaidExtract)
+            updateObjective(dt, inputs);   // the kind's own rules: the Uplink's waves and extraction, the Strike's charges, the Convoy's truck
+            if (Garrisons.Count > 0) updateGarrisons(dt);
             if (Choosing) updateChoose(dt, inputs);
             updateBlackouts(dt); updateDecoys(dt);
             updatePods(dt);
@@ -273,7 +281,7 @@ namespace Hardlight.Sim
                 p.Over -= dt; p.Heat = Heat.DrainedWhileLocked(Rules, p.Heat, dt);
                 if (p.Over <= 0) { p.Over = 0; Emit(HlEv.Cooled, p.Idx); }
             }
-            else p.Heat = Heat.Drained(Rules, p.Heat, p.Stats.Drain, Has(Condition.HeatWave), dt);
+            else p.Heat = Heat.Drained(Rules, p.Heat, p.Stats.Drain, HeatWaveOn, dt);
             updateItems(p, dt, (pressed & PilotInput.Ability) != 0);
             p.Cool -= dt;
             p.Firing = inp.Has(PilotInput.Fire) && p.Over <= 0;
@@ -963,6 +971,7 @@ namespace Hardlight.Sim
             if (Plan != null) { h.U((ulong)Plan.Contract); h.U((ulong)Plan.Condition); h.U((ulong)Plan.Twist); }
             HashPods(ref h);
             HashExtract(ref h);
+            HashGarrisons(ref h);
             h.U((ulong)Queue.Count); foreach (var k in Queue) h.U(k);
             foreach (var p in Mechs)
             {
@@ -995,6 +1004,7 @@ namespace Hardlight.Sim
                 if (e.Kind == EnemyKind.Boss) { h.U(0xB10C); h.F(e.BlockCd); h.U((ulong)e.Blocks); h.B(e.Guard); h.B(e.Ricochet); h.F(e.SmashCd); }
                 if (e.W != null || e.Host != 0) HashWarden(ref h, e);   // GDD-D133: switch-off raids never set it
                 if (e.Deck3) { h.U(0xDEC3); h.U((ulong)(e.Span + 1)); h.U(e.DeckStep); h.F(e.DeckT); }   // GDD-D134: switch-off raids never set it
+                if (e.Site >= 0 || e.RespOf >= 0) { h.U(0x6A23); h.U((ulong)(e.Site + 1)); h.U((ulong)e.Post); h.B(e.Alerted); h.F(e.GuardHp); h.U((ulong)(e.RespOf + 1)); }   // RaidGarrison: guards and response drones only
                 if (e.Grip != 0 || e.HeldBy != 0 || e.ThrowCd > 0 || e.Thrown) { h.U(0x6819); h.U((ulong)e.Grip); h.U((ulong)e.HeldBy); h.F(e.ThrowCd); h.B(e.Thrown); }
             }
             if (packLeft > 0) { h.U(0x7AC); h.U((ulong)packLeft); h.F(packX); h.F(packZ); }
@@ -1006,6 +1016,7 @@ namespace Hardlight.Sim
             if (Shells.Count > 0) { h.U((ulong)Shells.Count); foreach (var sh in Shells) { h.F(sh.X); h.F(sh.Y); h.F(sh.Z); h.F(sh.T); h.U((ulong)sh.By); h.U((ulong)sh.Idx); } }
             if (Crates.Count > 0) { h.U((ulong)Crates.Count); foreach (var cr in Crates) { h.U((ulong)cr.Id); h.F(cr.X); h.F(cr.Y); h.F(cr.Z); } }
             if (!Move.IsDefault) Move.Hash(ref h);
+            Spec.Hash(ref h);   // the spec and a changed MissionTune; nothing for the Uplink / Undercity spec with the default tune
             if (Dev.Any || Dev.Used) Dev.Hash(ref h);   // dev switches or a co-op dev input only: a normal raid hashes as it always did
             HashPropaganda(ref h);   // GDD-D135: nothing unless the raid has a target list
             h.U(District.Hash());

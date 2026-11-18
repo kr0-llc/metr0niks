@@ -52,14 +52,14 @@ namespace Hardlight.Gen
 
         public static FoundryLevel Generate(int seed, int v = 1) => Generate(seed, v, DistrictProfile.Foundry);
 
-        public static FoundryLevel Generate(int seed, int v, DistrictProfile p)
+        public static FoundryLevel Generate(int seed, int v, DistrictProfile p, int alert = 2)
         {
             if (v < 1) throw new ArgumentException("voxels per metre must be 1 or more");
             if (p == null || p.Id != ProfileId.FoundryBelt) throw new ArgumentException("FoundryGen draws the Foundry Belt profile");
             var b = new B(seed, v, p);
             b.Build();
             b.G.MarkAllDirty();
-            b.F.Mission = MissionSites.Place(b.F.Level, p, seed);
+            b.F.Mission = MissionSites.Place(b.F.Level, p, seed, alert);
             var lv = b.F.Level;
             lv.Mission = b.F.Mission; lv.Profile = ProfileId.FoundryBelt;
             // the layout marks, then the mission's, onto the standard list by name (the enums share names and order)

@@ -244,6 +244,18 @@ namespace Hardlight.Runtime.Feel
                 case Sfx.SmashBlow: d = Mix(Thump(1.1f, 40f, 1f, 1f, 1200f), NoiseBurst(0.7f, 0.7f, 2400f, 4f), Grains(0.8f, 0.5f), Metal(0.3f, 190f, 0.4f)); break;
                 case Sfx.WaveRoll: d = Mix(NoiseBurst(Hardlight.Sim.HlRoster.QuakeR / Hardlight.Sim.HlRoster.QuakeSpeed + 0.2f, 0.7f, 600f, 2f, true), Sweep(0.6f, 120f, 45f, 0.5f, true)); break;
                 case Sfx.SprayZing: d = Mix(Sweep(0.12f, 2600f, 1500f, 0.35f, true), Late(Sweep(0.12f, 2300f, 1300f, 0.3f, true), 0.05f), Late(Sweep(0.12f, 2000f, 1100f, 0.25f, true), 0.1f), NoiseBurst(0.05f, 0.35f, 7000f, 20f)); break;
+                // the Warden (GDD-D133) and the deck smash (GDD-D134). Whistle: a falling whistle as long as a shell's ring lead (2 s), so it lands with the first shell.
+                // Claw wind: a low hydraulic rise over the 0.8 s tell, ending on the pincers' clack. Claw snap: a metal slash and a thump. Stomp warn: a groaning rise
+                // over the 1.0 s tell. Leg snap: a sharp crack into a ringing metal groan. Hull groan: a falling groan over the 1.2 s drop. Deck warn: a rising concrete
+                // groan over the 1.6 s rear-up with a hard warning tone in its last 0.35 s. Step: a deep, soft footfall.
+                case Sfx.ShellWhistle: d = Mix(Sweep(Hardlight.Sim.HlWarden.ShellRing, 2100f, 650f, 0.3f, false), NoiseBurst(Hardlight.Sim.HlWarden.ShellRing, 0.1f, 2500f, 0.5f, true)); break;
+                case Sfx.ClawWind: d = Mix(Sweep(Hardlight.Sim.HlWarden.ClawTell, 70f, 240f, 0.7f, false), Metal(Hardlight.Sim.HlWarden.ClawTell, 320f, 0.35f), Late(Mix(Metal(0.12f, 950f, 0.5f), Tone(0.06f, 1400f, 0.3f, 40f, true)), Hardlight.Sim.HlWarden.ClawTell - 0.12f)); break;
+                case Sfx.ClawSnap: d = Mix(NoiseBurst(0.35f, 0.8f, 3800f, 6f, true), Metal(0.45f, 260f, 0.7f), Thump(0.4f, 50f, 1f, 0.9f, 1800f)); break;
+                case Sfx.StompWarn: d = Mix(Sweep(Hardlight.Sim.HlWarden.StompTell, 45f, 120f, 0.8f, false), Creak(Hardlight.Sim.HlWarden.StompTell), NoiseBurst(Hardlight.Sim.HlWarden.StompTell, 0.3f, 600f, 0.8f, true)); break;
+                case Sfx.LegSnap: d = Mix(NoiseBurst(0.18f, 1f, 8000f, 18f), Metal(0.9f, 180f, 0.8f), Thump(0.8f, 34f, 1f, 1f, 1500f), Late(Creak(0.7f), 0.15f)); break;
+                case Sfx.HullGroan: d = Mix(Sweep(Hardlight.Sim.HlWarden.CollapseTime, 120f, 38f, 0.8f, true), Creak(Hardlight.Sim.HlWarden.CollapseTime), Metal(Hardlight.Sim.HlWarden.CollapseTime, 140f, 0.4f)); break;
+                case Sfx.DeckWarn: d = Mix(Sweep(Hardlight.Sim.HlRoster.DeckSmashTell, 60f, 200f, 0.6f, false), Creak(Hardlight.Sim.HlRoster.DeckSmashTell), Late(Mix(Tone(0.35f, 900f, 0.45f, 1.2f, true), Blip(0f, 1500f)), Hardlight.Sim.HlRoster.DeckSmashTell - 0.35f)); break;
+                case Sfx.WardenStep: d = Mix(Thump(0.6f, 30f, 1f, 0.5f, 600f), Metal(0.3f, 120f, 0.3f), NoiseBurst(0.4f, 0.3f, 700f, 6f)); break;
                 // Dao pays for propaganda: a paper rip, a dry tearing hiss over a short falling scrape, then a soft flap
                 case Sfx.PropRip: d = Mix(NoiseBurst(0.22f, 0.8f, 5200f, 7f), Sweep(0.16f, 1900f, 650f, 0.25f, true), Late(Thump(0.08f, 150f, 0.35f, 0.3f, 900f), 0.12f)); break;
                 default: d = new float[64]; break;

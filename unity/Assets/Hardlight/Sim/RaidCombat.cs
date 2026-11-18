@@ -65,7 +65,7 @@ namespace Hardlight.Sim
             p.PileT -= dt; p.Retract = Math.Max(0, p.Retract - dt); p.Cue -= dt;
             if (p.Ring < 0)
             {
-                p.Atb = Atb.Fill(Rules, p.Atb, dt, p.Stats.AtbRate, p.Overclock > 0, Has(Condition.HeatWave), p.Combo);
+                p.Atb = Atb.Fill(Rules, p.Atb, dt, p.Stats.AtbRate, p.Overclock > 0, HeatWaveOn, p.Combo);
                 if (press)
                 {
                     if (p.Over > 0 || p.Retract > 0 || !Atb.Ready(Rules, p.Atb)) { if (p.Cue <= 0) { p.Cue = .6f; Emit(HlEv.HeavyDenied, p.Idx); } }

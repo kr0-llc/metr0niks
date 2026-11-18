@@ -34,6 +34,7 @@ namespace Hardlight.Runtime.Dressing
         /// clear of its signs and shutters and give today's State banners and plates a picture, and never change it.
         public static List<Board> Place(District d, int seed, IReadOnlyList<HlDressing.Item> items)
         {
+            if (d.Level.Profile != ProfileId.Undercity) return new List<Board>();   // the boards read the Undercity's bands, plaza and vault; the Foundry's own dressing is a later slice (TDD-D37)
             // everything that does not depend on the boards already placed is computed once: the signs index, the keep-out points, the wall
             // candidates, the roof and pole candidates (round 2 review: the second order no longer redoes the scan)
             var c = new Ctx { D = d, G = d.Grid, Lv = d.Level, Seed = seed ^ Salt, Keys = new HlDressing.PlaceCtx() };

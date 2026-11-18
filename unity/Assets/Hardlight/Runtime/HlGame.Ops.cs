@@ -86,7 +86,7 @@ namespace Hardlight.Runtime
             if (!RaidOp.IsOp) return;
             if (solo && run.Raid != null && run.Raid.Mechs.Count > 0)
             {
-                // the raid has not ticked yet; Raid has no start-armour input until slice 3's RaidSpec, so the flow sets it here (solo only)
+                // the raid has not ticked yet; RaidSpec has no start-armour input (kr0 2026-11-18: no start floor), so the flow sets it here (solo only)
                 var m = run.Raid.Mechs[0];
                 m.Armor = Mathf.Clamp(OpFlow.StartArmor(Campaign), 1f, m.MaxArmor);
             }

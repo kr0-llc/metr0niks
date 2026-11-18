@@ -1,0 +1,49 @@
+using Hardlight.Gen;
+using Metr0niks.Core;
+
+namespace Hardlight.Sim
+{
+    public enum RaidKind : byte { Uplink = 0, Strike = 1, Convoy = 2 }
+    /// <summary>A district's signature rule (TDD-D37): None, or the Foundry's Furnace draft (the Heat wave numbers; Strike and Uplink raids only, never the Convoy).</summary>
+    public enum RaidRule : byte { None = 0, FurnaceDraft = 1 }
+
+    // What a Raid is: its kind, the district profile it runs on, the alert (the level scale, 1 to 5), the district's signature rule, its Uplink boss
+    // and every mission tunable (TDD-D37). `new Raid(seed, ...)` builds the Uplink / Undercity spec at its level, and hashes as it always did.
+    // The boss: Juggernaut leaves the rules' own boss table alone; Warden turns GDD-D133's switch on (RulesProfile.WardenUplink) when the rules lack it.
+    public sealed class RaidSpec
+    {
+        public RaidKind Kind = RaidKind.Uplink;
+        public ProfileId Profile = ProfileId.Undercity;
+        public int Alert = 1;
+        public RaidRule Rule = RaidRule.None;
+        public BossKind Boss = BossKind.Juggernaut;
+        MissionTune tune = new MissionTune();
+        public MissionTune Tune { get => tune; set { tune = value; hashed = false; } }   // read-only once a raid is built: the hash form below is computed once per spec
+        bool hashed, tuneDefault; float[] tuneWire;
+
+        public static RaidSpec Uplink(int alert = 1) => new RaidSpec { Alert = alert };
+        public RaidSpec With(System.Action<RaidSpec> edit) { var c = (RaidSpec)MemberwiseClone(); c.hashed = false; edit(c); return c; }
+
+        /// <summary>True for the spec the old constructor builds (Uplink on the Undercity, no rule, the Juggernaut): it adds nothing to the hash or the wire.</summary>
+        public bool IsPlain => Kind == RaidKind.Uplink && Profile == ProfileId.Undercity && Rule == RaidRule.None && Boss == BossKind.Juggernaut;
+
+        /// <summary>Whether the Furnace draft applies in this raid: op 2's Strike and Uplink raids, never the Convoy (the Convoy runs at normal heat).</summary>
+        public bool FurnaceDraftOn => Rule == RaidRule.FurnaceDraft && Kind != RaidKind.Convoy;
+
+        /// <summary>The four enum bytes of the wire form (RaidSetup flag bit 3), so the Net assembly needs no reference to Gen.</summary>
+        public byte[] WireBytes() => new[] { (byte)Kind, (byte)Profile, (byte)Rule, (byte)Boss };
+        /// <summary>The spec those four bytes name, or null when one is out of range (a corrupt or newer message).</summary>
+        public static RaidSpec FromWire(int alert, byte kind, byte profile, byte rule, byte boss)
+        {
+            if (kind > (byte)RaidKind.Convoy || profile < (byte)ProfileId.Undercity || profile > (byte)ProfileId.FoundryBelt || rule > (byte)RaidRule.FurnaceDraft || boss > (byte)BossKind.Warden) return null;
+            return new RaidSpec { Alert = alert, Kind = (RaidKind)kind, Profile = (ProfileId)profile, Rule = (RaidRule)rule, Boss = (BossKind)boss };
+        }
+
+        public void Hash(ref StateHasher h)
+        {
+            if (!IsPlain) { h.U(0x5BEC); h.U((ulong)Kind); h.U((ulong)Profile); h.U((ulong)Rule); h.U((ulong)Boss); }
+            if (!hashed) { tuneDefault = tune.IsDefault; tuneWire = tuneDefault ? null : tune.ToArray(); hashed = true; }   // no reflection or boxing per tick
+            if (!tuneDefault) { h.U(0x7E11); foreach (float f in tuneWire) h.F(f); }
+        }
+    }
+}

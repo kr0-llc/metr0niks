@@ -347,7 +347,7 @@ namespace Hardlight.Tests.Dev
             { "heat", DevConsole.NetPolicy.Off }, { "armor", DevConsole.NetPolicy.Off }, { "atb", DevConsole.NetPolicy.Off }, { "cast", DevConsole.NetPolicy.Off },
             { "noclip", DevConsole.NetPolicy.Off }, { "timescale", DevConsole.NetPolicy.Off }, { "tp", DevConsole.NetPolicy.Off },
             { "freshsave", DevConsole.NetPolicy.Off }, { "op", DevConsole.NetPolicy.Off }, { "persist", DevConsole.NetPolicy.Off },   // Foundry slice 6a
-            // QA plan 2026-11-18: scenario and setup are Any and refuse themselves in co-op until TDD-D42 (DevScenario.CoopEnabled), so scenario dump works for anyone
+            // QA plan 2026-11-18: scenario and setup are Any and refuse themselves in co-op only when the DevScenario.CoopEnabled switch is off (TDD-D42 accepted: on by default), so scenario dump works for anyone
             { "scenario", DevConsole.NetPolicy.Any }, { "setup", DevConsole.NetPolicy.Any }, { "scenarios", DevConsole.NetPolicy.Any }, { "check", DevConsole.NetPolicy.Any },
             { "mk", DevConsole.NetPolicy.Lobby }, { "item", DevConsole.NetPolicy.Lobby },
         };
@@ -432,6 +432,12 @@ namespace Hardlight.Tests.Dev
         }
 
         [Test] public void Coop_OffIsRefusedForHostAndGuest()
+        {
+            DevScenario.CoopEnabled = false;   // "scenario x" is refused only with the TDD-D42 kill switch off
+            try { CoopOffIsRefused(); } finally { DevScenario.CoopEnabled = true; }
+        }
+
+        static void CoopOffIsRefused()
         {
             foreach (var guest in new[] { false, true })
             {
