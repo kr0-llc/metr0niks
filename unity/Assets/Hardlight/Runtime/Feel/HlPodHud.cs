@@ -110,7 +110,7 @@ namespace Hardlight.Runtime.Feel
             t.transform.SetParent(go.transform, false);
             a.Dist = t.GetComponent<Text>();
             a.Dist.font = Resources.Load<Font>("Fonts/Bangers-Regular"); a.Dist.fontSize = 34; a.Dist.alignment = TextAnchor.MiddleCenter;
-            a.Dist.raycastTarget = false; a.Dist.rectTransform.sizeDelta = new Vector2(140, 40);
+            a.Dist.raycastTarget = false; a.Dist.rectTransform.sizeDelta = new Vector2(LabelW, 40);
             var ol = t.GetComponent<Outline>(); ol.effectColor = PInk.Ink0; ol.effectDistance = new Vector2(2.5f, -2.5f);
             return a;
         }
@@ -137,8 +137,14 @@ namespace Hardlight.Runtime.Feel
             lineBack.color = new Color(0.10f, 0.09f, 0.16f, danger ? Mathf.Lerp(0.62f, 0.9f, pulse) : 0.62f);
         }
 
+        public const float LabelW = 300f;   // the arrow's label box: REPAIR 70 M, 2 PODS · 70 M (quiet beacons, rec 2; it was 140 for the metres)
+        public string ArrowLabel(int k) => k < arrows.Count && arrows[k].Root.gameObject.activeSelf ? arrows[k].Dist.text : null;
+
         // Arrow k at a screen position (pixels), pointing at angle degrees (0 = right), with the distance.
-        public void SetArrow(int k, Vector2 screenPx, float angle, float metres, Color colour, float pulse)
+        public void SetArrow(int k, Vector2 screenPx, float angle, float metres, Color colour, float pulse) => SetArrow(k, screenPx, angle, DistText(metres), colour, pulse);
+
+        // Arrow k with its words (PodWatch.ArrowText).
+        public void SetArrow(int k, Vector2 screenPx, float angle, string text, Color colour, float pulse)
         {
             while (arrows.Count <= k && arrows.Count < MaxArrows) arrows.Add(MakeArrow());
             if (k >= arrows.Count) return;
@@ -150,10 +156,10 @@ namespace Hardlight.Runtime.Feel
             colour.a = Mathf.Lerp(0.55f, 1f, pulse);
             a.Fill.color = colour;
             a.Dist.color = colour;
-            a.Dist.text = DistText(metres);
-            // the number sits on the centre side of the arrow so it never runs off the edge
+            if (a.Dist.text != text) a.Dist.text = text;
+            // the words sit on the centre side of the arrow so they never run off the edge: a side arrow pushes the wide box half its width in
             var inward = -new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad));
-            a.Dist.rectTransform.anchoredPosition = inward * 52f;
+            a.Dist.rectTransform.anchoredPosition = new Vector2(inward.x * (52f + (LabelW * 0.5f - 4f) * Mathf.Abs(inward.x)), inward.y * 52f);
         }
 
         /// The arrow's distance words: whole metres, none past MaxMetres (a pod that far is off the map: verifier 2026-11-16 saw "12136 m").

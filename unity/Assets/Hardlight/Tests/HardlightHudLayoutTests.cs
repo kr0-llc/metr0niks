@@ -469,5 +469,31 @@ namespace Hardlight.Tests
             StringAssert.StartsWith("UPLINK", NetsightView.ExtractLabel(r, r.Mechs[0]));
             r.Phase = ExtractPhase.Choose; Assert.AreEqual(ExtractHud.Ready, NetsightView.ExtractLabel(r, r.Mechs[0]));
         }
+
+        // quiet beacons rec 2: no pod tag or arrow over the beat band (the boss bar and beat, else the Uplink strip card; "HOLD TREPAIRE")
+        [Test]
+        public void PodTagsAndArrows_StayOutOfTheBeatBand()
+        {
+            var canvas = new Vector2(1920, 1080);   // the HUD canvas at any 16:9 size (CanvasScaler, match 0.5)
+            foreach (var px in new[] { new Vector2(1920, 1080), new Vector2(1280, 720) })
+                foreach (var band in new[] { HlHud.BeatBandFor(canvas, Hardlight.Runtime.Ui.BossBarPlace.TopY(canvas, false), false, false), HlHud.BeatBandFor(canvas, Hardlight.Runtime.Ui.BossBarPlace.TopY(canvas, true), true, false), HlHud.BeatBandFor(canvas, -1f, false, true) })
+                {
+                    Assert.Greater(band.width, 0f);
+                    // a tag dropped on the band's middle moves off it
+                    var mid = band.center - canvas * 0.5f; var tag = PodTagLayout.Resolve(mid, canvas, -canvas.y * 0.5f + 330f, new List<Vector2>(), band);
+                    var box = new Rect(tag.x - PodTagLayout.HalfW, tag.y - PodTagLayout.Below, PodTagLayout.HalfW * 2, PodTagLayout.Above + PodTagLayout.Below);
+                    Assert.IsFalse(box.Overlaps(new Rect(band.x - canvas.x * 0.5f, band.y - canvas.y * 0.5f, band.width, band.height)), $"tag at {px}");
+                    // an arrow toward a pod straight ahead and up, off the top of the screen, drops below the band with room
+                    var keep = PodWatch.ToScreen(band, canvas, px.x, px.y);
+                    for (float x = keep.xMin; x <= keep.xMax; x += 40f)
+                    {
+                        Assert.IsTrue(PodWatch.EdgeArrow(new Vector3(x, px.y + 600f, 30f), px.x, px.y, PodWatch.ArrowMargin * px.y / 1080f, keep, out var pos, out _));
+                        if (pos.x < keep.xMin || pos.x > keep.xMax) continue;
+                        float k = px.y / 1080f;
+                        bool below = pos.y <= keep.yMin - PodWatch.ArrowRoom * k + 0.01f, above = pos.y - PodWatch.LabelDrop * k >= keep.yMax + PodWatch.ArrowRoom * k - 0.01f;
+                        Assert.IsTrue(below || above, $"arrow at {pos} on {px}, band {keep}: the arrow and its label clear it");
+                    }
+                }
+        }
     }
 }
