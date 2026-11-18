@@ -284,6 +284,7 @@ namespace Hardlight.Sim
             {
                 if (c.Kind == ChunkKind.Ground || !Carries(c) || grounded[c.Id]) continue;
                 c.State = ChunkState.Creaking; c.Timer = c.Kind == ChunkKind.Span ? Math.Max(HlTune.CreakTime, HlTune.SpanCreakTime) : HlTune.CreakTime;
+                if (charging) Charged.Add(c.Id);
                 c.LastBy = settleBy;   // GDD Kill credit: what a break brings down belongs to the mech that broke it (nobody's when an enemy did)
                 Emit(HlEv.ChunkCreak, c);
             }
@@ -388,7 +389,7 @@ namespace Hardlight.Sim
             Emit(HlEv.ChunkFall, c);
             Clear(c);
             Falling.Add(c.Id);
-            settleBy = c.LastBy; Settle(); settleBy = -1;
+            charging = Charged.Contains(c.Id); settleBy = c.LastBy; Settle(); settleBy = -1; charging = false;
         }
 
         // A piece lands on the first whole metre where any of its voxels would sit on something solid.
@@ -472,14 +473,24 @@ namespace Hardlight.Sim
             tmin = Math.Max(tmin, Math.Min(t0, t1));
         }
 
-        /// <summary>The Strike's charge (slice 5): the chunk lets go at once as the usual creak and fall, taking whatever rests on it with it (a collapse, not a break: it lands, crushes and leaves rubble). By is the planter, who is credited. False when c is not a standing block, pillar or cap.</summary>
-        public bool Collapse(Chunk c, int by)
+        /// <summary>Chunks that let go because of a Strike charge, with everything their fall brought down after them: the raid hurts a mech they land on for ChargeMechDmg instead of LandMechDmg.</summary>
+        public readonly HashSet<int> Charged = new HashSet<int>();
+        bool charging;
+
+        /// <summary>The Strike's charge (slice 5): every standing block, pillar or cap in the list lets go at once as the usual creak and fall, taking whatever rests on it with it (a collapse: it lands, crushes and leaves rubble), and the support rules settle once for all of them. By is the planter, who is credited. Returns how many were set creaking.</summary>
+        public int Collapse(List<Chunk> list, int by)
         {
-            if (c == null || c.State != ChunkState.Standing || c.Kind == ChunkKind.Ground || c.Kind == ChunkKind.Rubble) return false;
-            c.State = ChunkState.Creaking; c.Timer = HlTune.CreakTime; c.LastBy = by;
-            Emit(HlEv.ChunkCreak, c);
-            settleBy = by; Settle(); settleBy = -1;
-            return true;
+            int n = 0;
+            charging = true;
+            foreach (var c in list)
+            {
+                if (c == null || c.State != ChunkState.Standing || c.Kind == ChunkKind.Ground || c.Kind == ChunkKind.Rubble) continue;
+                c.State = ChunkState.Creaking; c.Timer = HlTune.CreakTime; c.LastBy = by; Charged.Add(c.Id);
+                Emit(HlEv.ChunkCreak, c); n++;
+            }
+            if (n > 0) { settleBy = by; Settle(); settleBy = -1; }
+            charging = false;
+            return n;
         }
 
         // GDD-D134: the Juggernaut's road smash breaks a standing span loose. It creaks as a span whose end went (SpanCreakTime), then falls as one

@@ -132,32 +132,67 @@ namespace Hardlight.Tests
             foreach (int id in r.Strikes[0].Chunks) Assert.AreNotEqual(ChunkState.Standing, r.District.Chunks[id].State);
         }
 
-        [Test] public void TheCollapse_HurtsAnEnemyAndAMechInTheFootprint()
+        [Test] public void TheCollapse_HurtsWhenThePiecesLand_ExactlyOncePerMech()
         {
-            var r = Make(tune: t => t.GuardSight = 0.5f); r.ClearEnemies();   // the guard beside the mech does not see it: nothing else drops or disarms
-            float fx = 0, fz = 0, fy = 0; bool found = false; int si = 0;   // a free spot hard against a base (a walker is slim): the enemy stands there
-            for (si = 0; si < 3 && !found; si++)
+            var r = Make(2, 1, t => t.GuardSight = 0.5f); r.ClearEnemies();   // the guards beside the mech do not see it: nothing else drops or disarms
+            Assert.IsTrue(Plant(r, 1));
+            var s = r.Strikes[1]; var c = r.District.Chunks[s.Chunks[0]];
+            var m = r.Mechs[0]; float a0 = m.Armor;
+            var foe = r.SpawnAt(EnemyKind.Walker, false, c.CentreX, c.CentreZ);   // on the base's footprint
+            foe.Dropping = false; foe.Y = 1; foe.Stag = 1e6f; foe.Cd = 99; foe.Site = s.Id;   // a guard at its post: it neither walks off nor disarms
+            m.X = c.CentreX + 1.5f; m.Z = c.CentreZ; m.Y = 1; m.Vx = m.Vz = m.Vy = 0;
+            Run(r, r.Tune.FuseTime - 0.5f);
+            Assert.AreEqual(a0, m.Armor, "nothing hurts before the pieces land (the blast itself does no damage)"); Assert.IsTrue(foe.Alive);
+            Run(r, 0.6f);                                       // the fuse ends: creak, not yet a fall
+            Assert.AreEqual(1, Count(r, HlEv.ChargeBlown)); Assert.AreEqual(a0, m.Armor, "still intact while it creaks"); Assert.IsTrue(foe.Alive);
+            Run(r, 6f);
+            Assert.Greater(Count(r, HlEv.ChunkLanded), 0);
+            Assert.IsFalse(foe.Alive, "crushed under the landing");
+            Assert.AreEqual(r.Tune.ChargeMechDmg, a0 - m.Armor, 0.01f, "a mech under the collapse takes ChargeMechDmg, once, in place of LandMechDmg");
+        }
+
+        [Test] public void ASupportShotDownBeforePlanting_CountsAsBlown_AndTheStrikeStillFinishes()
+        {
+            var r = Make(4, 1, t => t.FuseTime = 1f); r.ClearEnemies();
+            var s = r.Strikes[1]; var c = r.District.Chunks[s.Chunks[0]];
+            r.District.Damage(c.MinX, c.MinY, c.MinZ, 1e9f, 0);          // fire brings the chimney's base down
+            Assert.AreNotEqual(ChunkState.Standing, c.State);
+            r.Mechs[0].X -= 40f; r.Mechs[0].Y = r.FloorAt(r.Mechs[0].X, r.Mechs[0].Z, 2f, 6);
+            Run(r, 0.1f);
+            Assert.AreEqual(StrikeSite.Blown, s.State); Assert.AreEqual(1, r.StrikeBlown);
+            int scrap = r.Mechs[0].Scrap; Assert.AreEqual(r.Rules.ChargePay, scrap, "paid as a charge");
+            foreach (int i in new[] { 0, 2 }) { Assert.IsTrue(Plant(r, i)); r.Mechs[0].X += 25f; Run(r, 1.5f); }
+            Assert.IsTrue(r.PickupOn, "the pickup lights after the other two");
+            var m = r.Mechs[0]; m.X = r.PickupX - 2f; m.Z = r.PickupZ; m.Y = r.FloorAt(m.X, m.Z, 2f, 8);
+            Run(r, r.Tune.PickupHold + 0.5f, i => Hold(r));
+            Assert.AreEqual(RaidState.Extracted, r.State);
+        }
+
+        [Test] public void ACharge_MarksTheNavDirty_SoTheFallenSiteIsRebaked()
+        {
+            var r = Make(4, 1, t => t.FuseTime = 1f); r.ClearEnemies();
+            int Alive() { int n = 0; for (int i = 0; i < r.Nav.Count; i++) if (r.Nav.Alive[i]) n++; return n; }
+            int before = Alive();
+            Assert.IsTrue(Plant(r, 1)); r.Mechs[0].X -= 40f; r.Mechs[0].Y = r.FloorAt(r.Mechs[0].X, r.Mechs[0].Z, 2f, 6);
+            bool dirty = false;
+            for (int i = 0; i < 20 * 60 && !dirty; i++) { r.Step(null); dirty |= r.District.NavDirty.Count > 0 || Alive() != before; }
+            Run(r, 10f);
+            Assert.IsTrue(dirty, "the collapse changed the nav (a rebake ran over the fallen site)");
+        }
+
+        [Test] public void EverySupportChunk_IsARectangleOnTheGround_SoReachToItsBoxIsReachToItsCells()
+        {
+            foreach (int seed in new[] { 1, 2, 3, 4 })
             {
-                var c0 = r.District.Chunks[r.Strikes[si].Chunks[0]];
-                for (int a = 0; a < 40 && !found; a++)
-                {
-                    float d = 0.2f + (a / 4) * 0.2f;
-                    fx = a % 4 == 0 ? c0.MaxX + 1 + d : a % 4 == 1 ? c0.MinX - d : c0.CentreX; fz = a % 4 == 2 ? c0.MaxZ + 1 + d : a % 4 == 3 ? c0.MinZ - d : c0.CentreZ;
-                    fy = r.FloorAt(fx, fz, HlTune.WalkerRadius, 4);
-                    found = fy < 1.5f && !r.Blocked(fx, fz, fy, HlTune.WalkerRadius, HlTune.WalkerHeight);
-                }
+                var r = Make(seed);
+                foreach (var s in r.Strikes)
+                    foreach (int id in s.Chunks)
+                    {
+                        var c = r.District.Chunks[id]; var cols = new HashSet<int>();
+                        foreach (int i in c.Cells) cols.Add(i % r.District.Grid.W + 100000 * ((i / r.District.Grid.W) % r.District.Grid.D));
+                        Assert.AreEqual((c.MaxX - c.MinX + 1) * (c.MaxZ - c.MinZ + 1), cols.Count, "seed " + seed + " site " + s.Id + ": a box test over-reaches a non-convex footprint");
+                    }
             }
-            si--;
-            Assert.IsTrue(found);
-            Assert.IsTrue(Plant(r, si));
-            var s = r.Strikes[si]; var c = r.District.Chunks[s.Chunks[0]];
-            var foe = r.SpawnAt(EnemyKind.Walker, false, fx, fz);
-            foe.Dropping = false; foe.Y = fy; foe.Stag = 1e6f; foe.Cd = 99; foe.Site = s.Id;   // a guard at its post: it neither walks off nor disarms
-            var m = r.Mechs[0]; Assert.IsTrue(Near(r, si, 0, 0, 3.3f));
-            float before = m.Armor;
-            Run(r, r.Tune.FuseTime + 0.5f);
-            Assert.IsFalse(foe.Alive, "crushed: hp " + foe.Hp + " at " + foe.X + "," + foe.Y + "," + foe.Z + " chunk " + c.MinX + "-" + c.MaxX + " " + c.MinZ + "-" + c.MaxZ + " state " + r.Strikes[si].State);
-            Assert.GreaterOrEqual(before - m.Armor, r.Tune.ChargeMechDmg - 0.01f, "a mech in the collapse takes ChargeMechDmg");
         }
 
         // ---- disarm
@@ -175,6 +210,16 @@ namespace Hardlight.Tests
             Run(r, 1f);
             Assert.AreEqual(StrikeSite.Open, s.State); Assert.AreEqual(1, Count(r, HlEv.ChargeDisarmed)); Assert.AreEqual(1, Count(r, HlEv.DisarmStart));
             Assert.AreEqual(0, Count(r, HlEv.ChargeBlown));
+        }
+
+        [Test] public void AHoveringDrone_DoesNotDisarm()
+        {
+            var r = Make(); r.ClearEnemies();
+            Assert.IsTrue(Plant(r, 1));
+            var d = r.SpawnAt(EnemyKind.Drone, false, r.Mechs[0].X, r.Mechs[0].Z); d.Dropping = false; d.Stag = 1e6f; d.Cd = 99; d.Y = r.Mechs[0].Y + 3;
+            r.Mechs[0].X -= 30f; r.Mechs[0].Y = r.FloorAt(r.Mechs[0].X, r.Mechs[0].Z, 2f, 6);
+            Run(r, 6f);
+            Assert.AreEqual(StrikeSite.Planted, r.Strikes[1].State, "only an enemy on the ground at the charge disarms");
         }
 
         [Test] public void AGuardAtItsPost_DoesNotDisarm()
@@ -327,8 +372,9 @@ namespace Hardlight.Tests
 
         [Test] public void AnUplinkRaid_HashesNoStrikeState()
         {
-            var r = new Raid(RaidSpec.Uplink(1), 77, 1, true);
-            Assert.AreEqual(0, r.Strikes.Count);
+            var a = new Raid(RaidSpec.Uplink(1), 77, 1, true); var b = new Raid(77, 1, true);
+            for (int i = 0; i < 300; i++) { a.Step(null); b.Step(null); }
+            Assert.AreEqual(0, a.Strikes.Count); Assert.AreEqual(b.StateHash(), a.StateHash(), "an Uplink raid hashes as the old constructor's");
         }
     }
 }

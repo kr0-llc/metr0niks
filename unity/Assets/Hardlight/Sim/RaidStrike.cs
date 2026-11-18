@@ -47,6 +47,7 @@ namespace Hardlight.Sim
         {
             if (!strikeInit) initStrike();
             if (Strikes.Count == 0) return;
+            checkGone();
             updatePlanting(dt, inputs);
             foreach (var s in Strikes) stepCharge(s, dt);
             // a second alert at one site doubles its response (rate and cap; RaidGarrison reads Mul)
@@ -185,7 +186,7 @@ namespace Hardlight.Sim
             int on = -1;
             foreach (var e in Enemies)
             {
-                if (!e.Alive || e.Dropping || e.Off > 0 || (e.Site >= 0 && !e.Alerted)) continue;   // a guard at its post has not noticed anything
+                if (!e.Alive || e.Dropping || e.Off > 0 || e.Kind == EnemyKind.Drone || (e.Site >= 0 && !e.Alerted)) continue;   // a guard at its post has not noticed anything
                 if (ReachSq(District.Chunks[s.Chunks[s.Leg]], e.X, e.Z) <= T.PlantR * T.PlantR && Math.Abs(e.Y - cy) <= 8f) { on = e.Id; break; }
             }
             if (on >= 0)
@@ -204,41 +205,36 @@ namespace Hardlight.Sim
             if ((int)Math.Ceiling(was - 1e-4f) != (int)Math.Ceiling(s.Fuse - 1e-4f)) Emit(HlEv.FuseTick, s.Id, 0, cx, cy, cz, s.Fuse);   // once a second
         }
 
-        // The charge goes off: every support of the site lets go through the district's collapse rules; a mech and an enemy in the footprint are hurt.
+        // The charge goes off: every chunk of collapseSet lets go through the district's collapse rules (one settle). The hurt comes when the pieces land
+        // (ApplyLandings): an enemy under one takes the landing's damage, a mech ChargeMechDmg once (it replaces LandMechDmg for a charge's pieces).
         void blow(StrikeSite s)
         {
-            var T = Tune;
             s.State = StrikeSite.Blown; s.Fuse = 0; blown++;
             int by = s.PlantedBy;
-            int x0 = int.MaxValue, y0 = int.MaxValue, z0 = int.MaxValue, x1 = -1, y1 = -1, z1 = -1;
-            foreach (int id in s.Chunks)
-            {
-                if (id < 0) continue;
-                var c = District.Chunks[id];
-                if (c.MaxX < 0) continue;
-                x0 = Math.Min(x0, c.MinX); y0 = Math.Min(y0, c.MinY); z0 = Math.Min(z0, c.MinZ); x1 = Math.Max(x1, c.MaxX); y1 = Math.Max(y1, c.MaxY); z1 = Math.Max(z1, c.MaxZ);
-            }
-            float cx = s.LegX(s.Leg), cy = s.Legs[s.Leg][1], cz = s.LegZ(s.Leg), dealt = 0f;
-            foreach (var c in collapseSet(s)) District.Collapse(c, by);
-            if (x1 >= 0)
-            {
-                float pad = T.ChargeBlastPad;
-                foreach (var m in Mechs)
-                {
-                    if (m.Dead || m.X < x0 - pad || m.X > x1 + 1 + pad || m.Z < z0 - pad || m.Z > z1 + 1 + pad || m.Y > y1 + 1 || m.Y + Move.MechHeight < y0) continue;
-                    float before = m.Armor; hitMech(m, T.ChargeMechDmg, 2, m.X, m.Y, m.Z); dealt += before - m.Armor;
-                }
-                foreach (var e in Enemies)
-                {
-                    if (!e.Alive || e.X < x0 - pad || e.X > x1 + 1 + pad || e.Z < z0 - pad || e.Z > z1 + 1 + pad || e.Y > y1 + 1 || e.Y + e.H < y0) continue;
-                    if (by >= 0) e.LastBy = by;
-                    hitEnemy(e, HlTune.LandEnemyDmg, by, HitKind.Collapse, Grade.None);
-                }
-            }
+            District.Collapse(collapseSet(s), by);
+            payBlast(s, s.LegX(s.Leg), s.Legs[s.Leg][1], s.LegZ(s.Leg));
+        }
+
+        void payBlast(StrikeSite s, float cx, float cy, float cz)
+        {
             int pay = Rules.ChargePay;
             foreach (var q in Mechs) if (!q.Dead) q.Scrap += pay;
-            Emit(HlEv.ChargeBlown, s.Id, pay, cx, cy, cz, dealt);   // B: scrap paid to each living mech
+            Emit(HlEv.ChargeBlown, s.Id, pay, cx, cy, cz, Tune.ChargeMechDmg);   // B: scrap paid to each living mech; V: what a mech under a landing piece takes, a creak (CreakTime) and a fall later
             if (blown >= Strikes.Count) lightPickup();
+        }
+
+        // A site whose supports were shot down before anyone planted (or that were gone from the start) counts as blown: nothing is left to plant on, and the pickup must not wait for it.
+        void checkGone()
+        {
+            foreach (var s in Strikes)
+            {
+                if (s.State != StrikeSite.Open) continue;
+                bool any = false;
+                foreach (int id in s.Chunks) if (id >= 0 && (District.Chunks[id].State == ChunkState.Standing || District.Chunks[id].State == ChunkState.Creaking)) { any = true; break; }
+                if (any) continue;
+                s.State = StrikeSite.Blown; blown++;
+                payBlast(s, s.LegX(0), s.Legs[0][1], s.LegZ(0));
+            }
         }
 
         // What a charge brings down: each support chunk, the base chunks touching its footprint (within CollapseR), and the chunks stacked over them whose
@@ -260,7 +256,7 @@ namespace Hardlight.Sim
                         base_.Add(o);
                 foreach (var b in base_) { x0 = Math.Min(x0, b.MinX); x1 = Math.Max(x1, b.MaxX); z0 = Math.Min(z0, b.MinZ); z1 = Math.Max(z1, b.MaxZ); if (!dropSet.Contains(b)) dropSet.Add(b); }
                 foreach (var o in D.Chunks)
-                    if ((o.Kind == ChunkKind.Block || o.Kind == ChunkKind.Rubble) && o.State == ChunkState.Standing && o.MinY > 1 && o.MaxX >= 0 && o.CentreX >= x0 - 1 && o.CentreX <= x1 + 2 && o.CentreZ >= z0 - 1 && o.CentreZ <= z1 + 2 && !dropSet.Contains(o))
+                    if (o.Kind == ChunkKind.Block && o.State == ChunkState.Standing && o.MinY > 1 && o.MaxX >= 0 && o.CentreX >= x0 - 1 && o.CentreX <= x1 + 2 && o.CentreZ >= z0 - 1 && o.CentreZ <= z1 + 2 && !dropSet.Contains(o))
                         dropSet.Add(o);
             }
             return dropSet;

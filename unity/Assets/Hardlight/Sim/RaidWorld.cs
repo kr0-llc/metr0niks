@@ -216,7 +216,7 @@ namespace Hardlight.Sim
                         // two spans landing together hurt once: every landing does LandMechDmg, so the first is the largest
                         if (m.LandCd > 0) continue;
                         m.LandCd = HlTune.LandMechWindow;
-                        hitMech(m, HlTune.LandMechDmg, 2, m.X, m.Y, m.Z);
+                        hitMech(m, District.Charged.Contains(l.Chunk) ? Tune.ChargeMechDmg : HlTune.LandMechDmg, 2, m.X, m.Y, m.Z);   // a Strike charge's collapse hurts for ChargeMechDmg (RaidStrike)
                     }
             }
             // only after every landing of this tick has hurt what it fell on: lift whatever is buried
