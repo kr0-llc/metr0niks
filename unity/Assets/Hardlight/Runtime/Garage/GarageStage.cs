@@ -150,7 +150,8 @@ namespace Hardlight.Runtime.Garage
             Pillar(new Vector3(15.5f, 0, 12.5f), conc, cap);
             // HACK THE PLANET, down the left pillar's front, in cyan
             var p = new Vector3(-14.5f, 0, 11.5f - 1.9f);
-            Tag(r, "HACK\nTHE\nPLANET", p + new Vector3(0, 8.4f, -0.06f), 0f, 1.7f, CyanSoft, FontStyle.BoldAndItalic, TextAnchor.MiddleCenter, 4f);
+            // release pass 2026-11-18: smaller and lower, so the frame's left edge and the top-left HUD no longer cut it to "ACK THE LANET"
+            Tag(r, "HACK\nTHE\nPLANET", p + new Vector3(0.35f, 6.9f, -0.06f), 0f, 1.2f, CyanSoft, FontStyle.BoldAndItalic, TextAnchor.MiddleCenter, 4f);
             Ball(r, p + new Vector3(-0.2f, 3.5f, -0.02f), new Vector3(1.4f, 1.5f, 0.05f), Mat(Cream, 0, 0));           // skull tag
             Ball(r, p + new Vector3(-0.55f, 3.6f, -0.08f), new Vector3(0.38f, 0.42f, 0.05f), Mat(Ink));
             Ball(r, p + new Vector3(0.15f, 3.6f, -0.08f), new Vector3(0.38f, 0.42f, 0.05f), Mat(Ink));

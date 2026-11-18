@@ -31,7 +31,7 @@ namespace Hardlight.Runtime.Ui
         Slot slot = Slot.ArmR; string selected;
         readonly List<Button> tabs = new List<Button>(); readonly List<Button> rows = new List<Button>();
         HlUi.Bar[] bars; Text[] signs; Text bank, hint, msg, line, noteName, noteLine, bwLine, noteGoal, notePay, noteLevel, noteCond, seedLabel, codeText, handHint, costLine;
-        Button action, upgrade, repair, drop, back, saveCode, counter; Text netMsg, opStatus;
+        Button action, upgrade, repair, drop, back, saveCode, counter; Text netMsg, opStatus; Image opStatusBack;
         readonly Button[] crewTabs = new Button[3];
         static readonly int[] NetCards = { NetsightRules.Blackout, NetsightRules.Decoy, NetsightRules.Supply, NetsightRules.Ping };
         readonly Button[] powerCards = new Button[NetCards.Length]; int handSlot, netSel = NetsightRules.Blackout; Button netUpgrade;
@@ -124,6 +124,8 @@ namespace Hardlight.Runtime.Ui
             bank.horizontalOverflow = HorizontalWrapMode.Overflow;   // a six-digit bank never wraps
             // Dao's counter opens the city map once First Light is taken (slice 6b); a one-line status says where the campaign stands
             counter = HlUi.Button(root, "Opens after First Light", new Vector2(-740, 405), new Vector2(330, 48), HlUi.Paper, () => { if (game != null && CounterOpen(game.Campaign)) game.ShowCityMap(); }, MinText, false);
+            // the one-line status on an ink strip, so it reads over the painted wall (release pass: it lay over the HACK THE PLANET tag)
+            opStatusBack = HlUi.Img(root, "StatusBack", HlUi.Panel, new Color(0.08f, 0.07f, 0.12f, 0.78f), new Vector2(-700, 358), new Vector2(520, 40), Mid);
             opStatus = HlUi.Label(root, "", MinText, HlUi.Paper, new Vector2(-700, 358), new Vector2(520, 36), TextAnchor.MiddleCenter, false, 1.5f);
             string[] tabWords = { PlayerWords.TabParts, PlayerWords.TabPowers, PlayerWords.TabNextRaid };
             for (int i = 0; i < 3; i++)
@@ -253,16 +255,21 @@ namespace Hardlight.Runtime.Ui
         public Button Counter => counter;
         public string StatusText => opStatus.text;
         /// True once First Light is taken: the counter opens the map.
+        /// The first-visit tip is up (it sits where the counter pill would).
+        public bool HintUp => hint != null && hint.text.Length > 0;
+        public bool CounterShown => counter.gameObject.activeSelf;
+
         public static bool CounterOpen(Campaign c) => c != null && c.Progress != null && c.Progress.IsDone(Ops.FirstLight);
 
         public void RefreshCounter()
         {
             bool coop = game != null && game.InCoop; var c = game != null ? game.Campaign : null;
-            counter.gameObject.SetActive(!coop); opStatus.gameObject.SetActive(!coop);
+            counter.gameObject.SetActive(!coop && !HintUp); opStatus.gameObject.SetActive(!coop);   // the first-visit tip takes the pill's place (release pass)
             bool open = CounterOpen(c);
             counter.interactable = open;
             HlUi.SetText(counter, open ? "DAO'S COUNTER: CITY MAP" : "Opens after First Light");
             opStatus.text = coop ? "" : StatusLine(c);
+            opStatusBack.gameObject.SetActive(opStatus.text.Length > 0);
         }
 
         /// One line on the campaign: the op in progress with its step and alert, else what is next, else the nodes taken.
@@ -386,7 +393,7 @@ namespace Hardlight.Runtime.Ui
             if (canUp)
             {
                 upgrade.interactable = refit && o.Mk < 3 && s.Bank >= up;
-                HlUi.SetText(upgrade, o.Mk >= 3 ? "Mk III (max)" : $"Mk {Roman(o.Mk + 1)} · {up}");
+                HlUi.SetText(upgrade, o.Mk >= 3 ? "Mk III (max)" : s.Bank < up ? PlayerWords.NeedMore(up - s.Bank) : $"Mk {Roman(o.Mk + 1)} · {up}");
             }
             int rep = c.RepairAllPrice();
             repair.gameObject.SetActive(rep > 0);
@@ -400,6 +407,7 @@ namespace Hardlight.Runtime.Ui
             bool first = s.Bank == 0 && s.Records.Extracts == 0;
             hint.text = first ? "Nothing to buy yet: drop in, extract, spend the scrap here." : "";
             hintBack.gameObject.SetActive(hint.text.Length > 0);
+            counter.gameObject.SetActive(!(game != null && game.InCoop) && !HintUp);   // the tip replaces the "Opens after First Light" pill: one card, no overlap
             if (first && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(drop.gameObject);
         }
 
@@ -471,7 +479,9 @@ namespace Hardlight.Runtime.Ui
             if (lobby.HasValue) { level = Math.Max(1, lobby.Value.level); pl = LevelPlan.For(lobby.Value.seed, level); }   // the room's raid, not this pilot's save
             noteLevel.text = PlayerWords.NextRaidLevel(level);
             noteName.text = LevelPlan.Name(pl.Contract);
-            noteLine.text = LevelPlan.Desc(rules, pl.Contract) + (game.InCoop || lobby.HasValue ? " Both pilots' work counts." : "");
+            bool shared = game.InCoop || lobby.HasValue;
+            noteLine.text = LevelPlan.Desc(rules, pl.Contract) + (shared ? " Both pilots' work counts." : "");
+            NoteHead.text = ContractHead(shared);
             noteGoal.text = $"0/{LevelPlan.Goal(rules, pl.Contract)}";
             notePay.text = $"+{LevelPlan.Pay(rules, level)} scrap each";
             noteCond.text = LevelPlan.Name(pl.Condition).ToUpperInvariant();
@@ -554,8 +564,16 @@ namespace Hardlight.Runtime.Ui
             netUpgrade.gameObject.SetActive(selUnlocked && NetsightRules.Upgradable(netSel));
             netUpgrade.interactable = c.CanRefit() && selUnlocked && nmk < 3 && save.Bank >= price;
             if (!c.CanRefit()) netMsg.text = Campaign.RefitRefused;
-            HlUi.SetText(netUpgrade, nmk >= 3 ? "MK III (MAX)" : $"UPGRADE · {price}");
+            HlUi.SetText(netUpgrade, UpgradeLabel(nmk, price, save.Bank));
+            netUpgrade.image.color = nmk < 3 && save.Bank >= price ? PInk.Pink : HlUi.Dark;   // pink only when it can be bought
         }
+
+        /// Dao's card head: CONTRACT in solo, CONTRACT · SHARED in co-op (release pass: SHARED read wrong with one pilot).
+        public static string ContractHead(bool shared) => shared ? "CONTRACT · SHARED" : "CONTRACT";
+
+        /// The powers holo's upgrade button: MK III (MAX), UPGRADE · 35, or NEED n MORE when the bank is short (release pass: it read as a live
+        /// pink button at 0 scrap).
+        public static string UpgradeLabel(int mk, int price, int bank) => mk >= 3 ? "MK III (MAX)" : bank < price ? PlayerWords.NeedMore(price - bank) : $"UPGRADE · {price}";
 
         // ---- the part cards
 
