@@ -28,6 +28,8 @@ namespace Hardlight.Runtime
                 case EnemyKind.Sniper: rosterView = SniperView.Attach(this, e); break;
                 case EnemyKind.Tick: rosterView = TickView.Attach(this, e); break;
                 case EnemyKind.Bulwark: BuildWalker(e.H); rosterView = BulwarkView.Attach(this, e); break;
+                case EnemyKind.Boss when e.W != null: rosterView = WardenView.Attach(this, e); break;   // GDD-D133: the Warden
+                case EnemyKind.Part: mark = PInk.Pivot(transform, "mark", Vector3.zero); break;       // GDD-D133: a Warden's leg or platform has no body (the WardenView draws it); an empty mark
                 default: BuildWalker(e.H); rosterView = BossView.Attach(this, e); break;
             }
             // the base Render poses these (walker lean, leg swing, tell ball): give a kind that built none a harmless set

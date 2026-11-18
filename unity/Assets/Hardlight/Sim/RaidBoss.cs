@@ -583,9 +583,10 @@ namespace Hardlight.Sim
         // GDD-D116: the staged boss touches down on its marker: whoever stands under it takes the stomp (BossStompDmg within BossStompR, as the pillar slam's).
         void landingStomp(Enemy b)
         {
+            float r = b.W != null ? HlWarden.LandStompR : HlRoster.BossStompR, dmg = b.W != null ? HlWarden.LandStompDmg : HlRoster.BossStompDmg;   // GDD-D133: the Warden's 16 m ring
             foreach (var q in Mechs)
-                if (!q.Dead && Math.Abs(q.Y - b.Y) < 6 && Dist2(q.X, q.Z, b.X, b.Z) < HlRoster.BossStompR * HlRoster.BossStompR)
-                    hitMech(q, HlRoster.BossStompDmg * b.DmgMul, 3, q.X, q.Y, q.Z);
+                if (!q.Dead && Math.Abs(q.Y - b.Y) < 6 && Dist2(q.X, q.Z, b.X, b.Z) < r * r)
+                    hitMech(q, dmg * b.DmgMul, 3, q.X, q.Y, q.Z);
         }
 
         // GDD-D117: a heavy hit on the held drone (a Perfect or not) breaks the grip: the drone falls, the boss recovers GripRecover and its throw cooldown starts over.

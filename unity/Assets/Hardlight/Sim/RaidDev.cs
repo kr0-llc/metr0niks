@@ -107,7 +107,7 @@ namespace Hardlight.Sim
         public void DevJumpWave(int n)
         {
             n = Math.Max(1, Math.Min(Rules.Waves.Length, n));   // GDD-D102: no wave past the last
-            Enemies.Clear(); Orbs.Clear(); Queue.Clear(); Shells.Clear();
+            Enemies.Clear(); Orbs.Clear(); Queue.Clear(); Shells.Clear(); WardenShells.Clear();
             Choosing = false; Done = false;
             resetExtract(n);
             clearPods();
