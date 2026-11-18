@@ -7,6 +7,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [.claude/agents/architect.md](.claude/agents/architect.md) | Core: architect (plans) |
 | [.claude/agents/juicer.md](.claude/agents/juicer.md) | Juicer: feel layer in views only |
 | [.claude/agents/exploit-hunter.md](.claude/agents/exploit-hunter.md) | Specialist: exploit hunter |
+| [.claude/agents/anomaly-hunter.md](.claude/agents/anomaly-hunter.md) | Specialist: anomaly hunter (break-it QA in the style of EA's SEE; oracles, repro scenarios; play only on kr0's go). Its runbook is `design/prototypes/hardlight.md` Dev tools |
 | [.claude/agents/narrative-consistency.md](.claude/agents/narrative-consistency.md) | Specialist: narrative consistency |
 | [.claude/agents/game-feel.md](.claude/agents/game-feel.md) | Specialist: game feel (fun gate) |
 | [.claude/agents/lore-writer.md](.claude/agents/lore-writer.md) | Specialist: lore writer |
@@ -152,6 +153,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [archive/tdd-2026-10-20.md](archive/tdd-2026-10-20.md) | Metr0niks TDD |
 | [archive/tdd-2026-10-26.md](archive/tdd-2026-10-26.md) | Metr0niks TDD |
 | [archive/tdd-2026-10-27.md](archive/tdd-2026-10-27.md) | Metr0niks TDD |
+| [archive/tdd-decisions-2026-11-18.md](archive/tdd-decisions-2026-11-18.md) | Metr0niks TDD decisions D13 to D31, archived 2026-11-18 |
 | [archive/tdd-decisions-2026-10-31.md](archive/tdd-decisions-2026-10-31.md) | Metr0niks TDD decisions, archived 2026-10-31 |
 | [archive/tuning-history-2026-10-29.md](archive/tuning-history-2026-10-29.md) | Metr0niks tuning history |
 | [decisions/2026-10-28-economy-options.md](decisions/2026-10-28-economy-options.md) | Metr0niks economy options, Oct 28 |

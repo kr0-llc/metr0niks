@@ -1,0 +1,8 @@
+{
+  "name": "break-cap",
+  "note": "Break-it: every enemy kind to the console's per-command cap (40 each, one boss) in front of a god-mode mech at level 1, with check watch on. A FAIL nan line (out of the box, under the floor, over the cap) or a softlock is a bug.",
+  "level": 1,
+  "flags": { "god": true },
+  "spawns": ["drone 40 ahead 30", "walker 40 ahead 40", "sniper 40 ahead 50", "tick 40 ahead 60", "bulwark 40 ahead 70", "boss ahead 90"],
+  "check": true
+}

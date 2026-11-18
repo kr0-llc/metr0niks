@@ -6,6 +6,27 @@
   },
   "threads": [
     {
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqMBctjgm6SSUhAZ2L7qcKgZ",
+      "title": "Build Foundry Belt district and remaining mechanics",
+      "match": [
+        "^q-foundry-",
+        "^dec-(gdd-d132|tdd-d3[7-9]|tdd-d4[01])$"
+      ]
+    },
+    {
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqFss6h9qMtzgzpqgPYd3Rvy",
+      "title": "Build Warden boss, concept to animated mesh",
+      "match": [
+        "^(art|canon)-asset-(068|010)$",
+        "^gal-drafts-asset-068",
+        "^gal-(characters|hardlight-meshes)-warden",
+        "^mesh-hardlight-meshes-warden",
+        "^lore-enemy-warden",
+        "^q-warden-",
+        "^dec-gdd-d13[34]$"
+      ]
+    },
+    {
       "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLJZTR2LYjZRDz8iHR5DPB9",
       "title": "Redesign Hardlight UI and garage UX",
       "match": [

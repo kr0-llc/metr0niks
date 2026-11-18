@@ -343,7 +343,7 @@ namespace Metr0niks.Core
                 p.Clear(); return null;
             }
             float end = Math.Max(0f, Math.Min(MaxArmorNow(), res.ArmorEnd));
-            p.CarriedArmor = (int)Math.Ceiling(end);   // a mech that got out with any armour carries at least 1
+            p.CarriedArmor = Math.Max(1, (int)Math.Ceiling(end));   // a mech that got out with any armour carries at least 1
             if (Ops.IsRestStop(op.Route[p.Step])) ReachRestStop();
             return null;
         }

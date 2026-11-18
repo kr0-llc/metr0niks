@@ -1,0 +1,779 @@
+{
+ "_how": "ASSET-068 Warden (2026-11-17). Units: hull widths (W = 1.0; the view sets metres). Frame: the hull's, +Y up, face toward +Z, hull base at y = 0; stance.ground_y is where the foot tips stand. Each part GLB has its pivot at its ball centre (the hull: base centre). Per instance: mesh, parent, mirror_x (mirror the mesh's local X first), scale (the plan nudge; the GLB is at plan length), rotation (quaternion xyzw, applied about the pivot after the mirror), position (the ball centre, world, hull frame). world = T(position) * R(rotation) * S(scale) * Mirror. Cups: mouth, outward axis and radius in the hull frame, symmetrised L/R; the ball sits 'seat' ball radii in from the mouth along the cup axis. Joints: ball and cup radii after scaling and their ratio.",
+ "params": {
+  "ul_k": 1.12,
+  "ll_k": 0.9,
+  "arm_k": 0.89,
+  "palm_k": 1.0,
+  "pin_k": 1.0,
+  "seat": 0.9,
+  "seat_hip": 1.6,
+  "seat_wrist": 1.9,
+  "leg_front": [
+   0.62,
+   -0.1,
+   0.78
+  ],
+  "leg_rear": [
+   0.62,
+   -0.1,
+   -0.78
+  ],
+  "blade_lean": 12.0,
+  "arm_dir": [
+   0.1,
+   -0.8,
+   0.45
+  ],
+  "palm_dir": [
+   0.0,
+   -1.0,
+   0.2
+  ],
+  "pincer_open": 8.0
+ },
+ "stance": {
+  "ground_y": -0.3276,
+  "lowest_claw_y": -0.2458,
+  "height_ground_to_stacks": 0.8366,
+  "clearance_to_hull": {
+   "upper_leg_front_r": 0.0008,
+   "upper_leg_rear_r": 0.0005,
+   "claw_arm_r": 0.0314,
+   "upper_leg_front_l": 0.0008,
+   "upper_leg_rear_l": 0.0014,
+   "claw_arm_l": 0.0287
+  }
+ },
+ "hull": {
+  "mesh": "warden-hull.glb",
+  "pivot": "base centre",
+  "cups": {
+   "hip_f": {
+    "mouth": [
+     0.254,
+     0.0411,
+     0.151
+    ],
+    "axis": [
+     0.2957,
+     -0.6502,
+     0.6999
+    ],
+    "r": 0.03431
+   },
+   "hip_r": {
+    "mouth": [
+     0.2579,
+     0.0413,
+     -0.1558
+    ],
+    "axis": [
+     0.3123,
+     -0.6924,
+     -0.6504
+    ],
+    "r": 0.03072
+   },
+   "shoulder": {
+    "mouth": [
+     0.1139,
+     0.0278,
+     0.2208
+    ],
+    "axis": [
+     0.1123,
+     -0.5735,
+     0.8115
+    ],
+    "r": 0.0141
+   }
+  },
+  "cups_raw": {
+   "hip_fl": {
+    "mouth": [
+     -0.25409,
+     0.04075,
+     0.15082
+    ],
+    "axis": [
+     -0.2864,
+     -0.6236,
+     0.7274
+    ],
+    "r": 0.03457
+   },
+   "hip_fr": {
+    "mouth": [
+     0.25384,
+     0.04153,
+     0.15121
+    ],
+    "axis": [
+     0.3045,
+     -0.6757,
+     0.6713
+    ],
+    "r": 0.03405
+   },
+   "hip_rl": {
+    "mouth": [
+     -0.25663,
+     0.04118,
+     -0.15657
+    ],
+    "axis": [
+     -0.303,
+     -0.7333,
+     -0.6086
+    ],
+    "r": 0.02969
+   },
+   "hip_rr": {
+    "mouth": [
+     0.25925,
+     0.0415,
+     -0.15497
+    ],
+    "axis": [
+     0.3205,
+     -0.649,
+     -0.6899
+    ],
+    "r": 0.03175
+   },
+   "shoulder_l": {
+    "mouth": [
+     -0.11568,
+     0.02828,
+     0.22143
+    ],
+    "axis": [
+     -0.001,
+     -0.6001,
+     0.7999
+    ],
+    "r": 0.01429
+   },
+   "shoulder_r": {
+    "mouth": [
+     0.11204,
+     0.02734,
+     0.22024
+    ],
+    "axis": [
+     0.2221,
+     -0.5394,
+     0.8123
+    ],
+    "r": 0.01391
+   }
+  },
+  "sockets": {
+   "rider_platform_r": {
+    "position": [
+     0.4,
+     0.235,
+     -0.01
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "forward": [
+     0,
+     0,
+     1
+    ]
+   },
+   "rider_platform_l": {
+    "position": [
+     -0.4,
+     0.235,
+     -0.01
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "forward": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ },
+ "parts": {
+  "upper-leg": {
+   "scale_from_trellis": 0.22668,
+   "faces": 7318,
+   "ball": {
+    "center": [
+     0,
+     0,
+     0
+    ],
+    "r": 0.0287
+   },
+   "knee_cup": {
+    "mouth": [
+     -0.2,
+     -7e-05,
+     0.0001
+    ],
+    "axis": [
+     -1,
+     0,
+     0
+    ],
+    "r": 0.02333
+   },
+   "length": 0.2,
+   "note": "axis ball->knee cup is local -X; the r3 image leaned 16 degrees, Trellis laid the strut along X. a1 (2026-11-17): outer skin x1.4 across (fit/thicken.py, ball and knee bore kept), knee collar ring added"
+  },
+  "claw-arm": {
+   "scale_from_trellis": 0.20518,
+   "faces": 9123,
+   "ball": {
+    "center": [
+     0,
+     0,
+     0
+    ],
+    "r": 0.01646
+   },
+   "wrist_cup": {
+    "mouth": [
+     0.00834,
+     -0.17981,
+     0.00021
+    ],
+    "axis": [
+     0.6388,
+     -0.7688,
+     0.03
+    ],
+    "r": 0.02165
+   },
+   "length": 0.18,
+   "elbow_side": [
+    -1,
+    0,
+    0
+   ],
+   "note": "plan length 0.18; the rig scales it by 0.89 (critic r3 nudge). Wrist cup carved locally (the Trellis wrist bore came out filled). a1: x1.3 across its bent centre line (ball and wrist bore kept; fit/thicken.py)"
+  },
+  "claw-palm": {
+   "scale_from_trellis": 0.1058,
+   "faces": 6000,
+   "ball": {
+    "center": [
+     0,
+     0,
+     0
+    ],
+    "r": 0.01873
+   },
+   "pincer_cup_a": {
+    "mouth": [
+     -0.01727,
+     -0.09555,
+     -0.00016
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "r": 0.01098
+   },
+   "pincer_cup_b": {
+    "mouth": [
+     0.01735,
+     -0.09554,
+     -0.00019
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "r": 0.01105
+   },
+   "lamp_side": [
+    0,
+    0,
+    1
+   ],
+   "block_width": 0.0696
+  },
+  "lower-leg": {
+   "scale_from_trellis": null,
+   "faces": 6999,
+   "ball": {
+    "center": [
+     0,
+     0,
+     0
+    ],
+    "r": 0.0305
+   },
+   "tip": [
+    0.0033,
+    -0.4293,
+    0.0658
+   ],
+   "spike_side": [
+    0,
+    0,
+    1
+   ],
+   "stem_dir": [
+    0.019,
+    -0.823,
+    0.567
+   ],
+   "length": 0.46,
+   "note": "a1 (2026-11-17): blade body x1.5 across (local Z, anchored at the inner edge, spikes shifted out; fit/thicken.py)"
+  },
+  "pincer": {
+   "scale_from_trellis": null,
+   "faces": 6000,
+   "ball": {
+    "center": [
+     0,
+     0,
+     0
+    ],
+    "r": 0.0106
+   },
+   "tip": [
+    0.0305,
+    -0.0874,
+    0.0
+   ],
+   "bulge_side": [
+    1,
+    0,
+    0
+   ],
+   "length": 0.1,
+   "note": "a \")\" finger: bulges +X, hook tip curls back toward -X"
+  }
+ },
+ "instances": [
+  {
+   "name": "upper_leg_front_r",
+   "mesh": "warden-upper-leg.glb",
+   "parent": "hull",
+   "side": "r",
+   "mirror_x": false,
+   "scale": 1.12,
+   "rotation": [
+    -0.27509,
+    0.62068,
+    0.6514,
+    0.33876
+   ],
+   "position": [
+    0.23876,
+    0.07458,
+    0.11502
+   ]
+  },
+  {
+   "name": "lower_leg_front_r",
+   "mesh": "warden-lower-leg.glb",
+   "parent": "upper_leg_front_r",
+   "side": "r",
+   "mirror_x": false,
+   "scale": 0.9,
+   "rotation": [
+    -0.02834,
+    0.32929,
+    0.00582,
+    0.94379
+   ],
+   "position": [
+    0.36222,
+    0.05479,
+    0.27021
+   ]
+  },
+  {
+   "name": "upper_leg_rear_r",
+   "mesh": "warden-upper-leg.glb",
+   "parent": "hull",
+   "side": "r",
+   "mirror_x": false,
+   "scale": 1.12,
+   "rotation": [
+    0.33876,
+    0.6514,
+    0.62068,
+    -0.27509
+   ],
+   "position": [
+    0.24188,
+    0.07695,
+    -0.12232
+   ]
+  },
+  {
+   "name": "lower_leg_rear_r",
+   "mesh": "warden-lower-leg.glb",
+   "parent": "upper_leg_rear_r",
+   "side": "r",
+   "mirror_x": false,
+   "scale": 0.9,
+   "rotation": [
+    -0.01308,
+    0.94371,
+    0.02581,
+    0.32949
+   ],
+   "position": [
+    0.36521,
+    0.05716,
+    -0.27761
+   ]
+  },
+  {
+   "name": "claw_arm_r",
+   "mesh": "warden-claw-arm.glb",
+   "parent": "hull",
+   "side": "r",
+   "mirror_x": false,
+   "scale": 0.89,
+   "rotation": [
+    -0.07484,
+    0.96431,
+    -0.25321,
+    -0.01956
+   ],
+   "position": [
+    0.11238,
+    0.03537,
+    0.21014
+   ]
+  },
+  {
+   "name": "claw_palm_r",
+   "mesh": "warden-claw-palm.glb",
+   "parent": "claw_arm_r",
+   "side": "r",
+   "mirror_x": false,
+   "scale": 1.0,
+   "rotation": [
+    -0.09854,
+    0.0,
+    0.0,
+    0.99513
+   ],
+   "position": [
+    0.14797,
+    -0.07631,
+    0.27415
+   ]
+  },
+  {
+   "name": "pincer_b_r",
+   "mesh": "warden-pincer.glb",
+   "parent": "claw_palm_r",
+   "side": "r",
+   "mirror_x": false,
+   "scale": 1.0,
+   "rotation": [
+    -0.0983,
+    0.00687,
+    0.06942,
+    0.99271
+   ],
+   "position": [
+    0.16532,
+    -0.16068,
+    0.29083
+   ]
+  },
+  {
+   "name": "pincer_a_r",
+   "mesh": "warden-pincer.glb",
+   "parent": "claw_palm_r",
+   "side": "r",
+   "mirror_x": true,
+   "scale": 1.0,
+   "rotation": [
+    -0.0983,
+    -0.00687,
+    -0.06942,
+    0.99271
+   ],
+   "position": [
+    0.1307,
+    -0.16068,
+    0.29086
+   ]
+  },
+  {
+   "name": "upper_leg_front_l",
+   "mesh": "warden-upper-leg.glb",
+   "parent": "hull",
+   "side": "l",
+   "mirror_x": true,
+   "scale": 1.12,
+   "rotation": [
+    0.27509,
+    0.62068,
+    0.6514,
+    -0.33876
+   ],
+   "position": [
+    -0.23876,
+    0.07458,
+    0.11502
+   ]
+  },
+  {
+   "name": "lower_leg_front_l",
+   "mesh": "warden-lower-leg.glb",
+   "parent": "upper_leg_front_l",
+   "side": "l",
+   "mirror_x": true,
+   "scale": 0.9,
+   "rotation": [
+    -0.02834,
+    -0.32929,
+    -0.00582,
+    0.94379
+   ],
+   "position": [
+    -0.36222,
+    0.05479,
+    0.27021
+   ]
+  },
+  {
+   "name": "upper_leg_rear_l",
+   "mesh": "warden-upper-leg.glb",
+   "parent": "hull",
+   "side": "l",
+   "mirror_x": true,
+   "scale": 1.12,
+   "rotation": [
+    -0.33876,
+    0.6514,
+    0.62068,
+    0.27509
+   ],
+   "position": [
+    -0.24188,
+    0.07695,
+    -0.12232
+   ]
+  },
+  {
+   "name": "lower_leg_rear_l",
+   "mesh": "warden-lower-leg.glb",
+   "parent": "upper_leg_rear_l",
+   "side": "l",
+   "mirror_x": true,
+   "scale": 0.9,
+   "rotation": [
+    0.01308,
+    0.94371,
+    0.02581,
+    -0.32949
+   ],
+   "position": [
+    -0.36521,
+    0.05716,
+    -0.27761
+   ]
+  },
+  {
+   "name": "claw_arm_l",
+   "mesh": "warden-claw-arm.glb",
+   "parent": "hull",
+   "side": "l",
+   "mirror_x": true,
+   "scale": 0.89,
+   "rotation": [
+    0.07484,
+    0.96431,
+    -0.25321,
+    0.01956
+   ],
+   "position": [
+    -0.11238,
+    0.03537,
+    0.21014
+   ]
+  },
+  {
+   "name": "claw_palm_l",
+   "mesh": "warden-claw-palm.glb",
+   "parent": "claw_arm_l",
+   "side": "l",
+   "mirror_x": true,
+   "scale": 1.0,
+   "rotation": [
+    -0.09854,
+    0.0,
+    0.0,
+    0.99513
+   ],
+   "position": [
+    -0.14797,
+    -0.07631,
+    0.27415
+   ]
+  },
+  {
+   "name": "pincer_b_l",
+   "mesh": "warden-pincer.glb",
+   "parent": "claw_palm_l",
+   "side": "l",
+   "mirror_x": true,
+   "scale": 1.0,
+   "rotation": [
+    -0.0983,
+    -0.00687,
+    -0.06942,
+    0.99271
+   ],
+   "position": [
+    -0.16532,
+    -0.16068,
+    0.29083
+   ]
+  },
+  {
+   "name": "pincer_a_l",
+   "mesh": "warden-pincer.glb",
+   "parent": "claw_palm_l",
+   "side": "l",
+   "mirror_x": false,
+   "scale": 1.0,
+   "rotation": [
+    -0.0983,
+    0.00687,
+    0.06942,
+    0.99271
+   ],
+   "position": [
+    -0.1307,
+    -0.16068,
+    0.29086
+   ]
+  }
+ ],
+ "joints": [
+  {
+   "joint": "hip_front",
+   "parent": "hull",
+   "child": "upper_leg_front_r",
+   "ball_r": 0.03214,
+   "cup_r": 0.03431,
+   "ratio": 0.937,
+   "at": [
+    0.2388,
+    0.0746,
+    0.115
+   ]
+  },
+  {
+   "joint": "knee_front",
+   "parent": "upper_leg_front_r",
+   "child": "lower_leg_front_r",
+   "ball_r": 0.02745,
+   "cup_r": 0.02613,
+   "ratio": 1.051,
+   "at": [
+    0.3622,
+    0.0548,
+    0.2702
+   ]
+  },
+  {
+   "joint": "hip_rear",
+   "parent": "hull",
+   "child": "upper_leg_rear_r",
+   "ball_r": 0.03214,
+   "cup_r": 0.03072,
+   "ratio": 1.046,
+   "at": [
+    0.2419,
+    0.077,
+    -0.1223
+   ]
+  },
+  {
+   "joint": "knee_rear",
+   "parent": "upper_leg_rear_r",
+   "child": "lower_leg_rear_r",
+   "ball_r": 0.02745,
+   "cup_r": 0.02613,
+   "ratio": 1.051,
+   "at": [
+    0.3652,
+    0.0572,
+    -0.2776
+   ]
+  },
+  {
+   "joint": "shoulder",
+   "parent": "hull",
+   "child": "claw_arm_r",
+   "ball_r": 0.01465,
+   "cup_r": 0.0141,
+   "ratio": 1.039,
+   "at": [
+    0.1124,
+    0.0354,
+    0.2101
+   ]
+  },
+  {
+   "joint": "wrist",
+   "parent": "claw_arm_r",
+   "child": "claw_palm_r",
+   "ball_r": 0.01873,
+   "cup_r": 0.01927,
+   "ratio": 0.972,
+   "at": [
+    0.148,
+    -0.0763,
+    0.2741
+   ]
+  },
+  {
+   "joint": "pincer_b",
+   "parent": "claw_palm_r",
+   "child": "pincer_b_r",
+   "ball_r": 0.0106,
+   "cup_r": 0.01105,
+   "ratio": 0.959,
+   "at": [
+    0.1653,
+    -0.1607,
+    0.2908
+   ]
+  },
+  {
+   "joint": "pincer_a",
+   "parent": "claw_palm_r",
+   "child": "pincer_a_r",
+   "ball_r": 0.0106,
+   "cup_r": 0.01098,
+   "ratio": 0.965,
+   "at": [
+    0.1307,
+    -0.1607,
+    0.2909
+   ]
+  }
+ ]
+}

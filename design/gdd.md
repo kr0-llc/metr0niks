@@ -493,7 +493,7 @@ Direction: synthwave and retrowave. Analog-style synth bass, gated reverb drums,
 | Sector conditions | 3 |
 | Twists | 3 |
 
-More bosses (the Warden, the sniper bosses), enemies (the Wrecker), parts, pods, contracts, conditions and hazard props are designed and waiting in the [backlog](backlog.md).
+More bosses (the sniper bosses; the Warden is planned, see the section below), enemies (the Wrecker), parts, pods, contracts, conditions and hazard props are designed and waiting in the [backlog](backlog.md).
 
 ## Planned: the campaign
 
@@ -507,6 +507,7 @@ Today the game is one raid played over and over. The plan turns it into a campai
 - **Rest stops** between raids (Safehouse, Bazaar stall, Salvage yard) let you repair and shop (never refit: frame, parts, hand and upgrades change only in the garage before an op), and are checkpoints: a death costs that raid's scrap and resumes the op at the last rest stop. Nothing resets: no level 1.
 - **Frames and a simple kit.** Every pilot starts with the **Breaker**; the **Longshot** and others unlock with uplink nodes, and you choose your frame in the garage before each op. Each frame has five slots (Light arm, Heavy arm, Shoulder, Legs, Core) with a starter and one or two alternatives, a heavy arm that plays its own way (the Breaker's melee Strike, the Longshot's Scope cannon with a charge-to-the-sweet-spot Perfect), one upgrade track per weapon (Mk II, then Mk III with a mod) and a small three-tier tree.
 
+- **Status (2026-11-18):** the Foundry Belt's generator and district hookup are on main (slice 2; the raid and views stay on the Undercity until slice 3). The Convoy is a **15 to 20 minute escort in three acts** with eight distinct stops and a team-chosen route branch ([GDD-D132](../decisions/gdd-decisions.md), Accepted). The **Warden** is planned as the Uplink boss behind a switch, and the **Juggernaut** as the wave-3 boss that smashes the overpass ([GDD-D133 and D134](../decisions/gdd-decisions.md), Accepted 2026-11-18; the Warden's canon meshes and rig are in, ASSET-068).
 - **Wave 5 never piles up** (accepted, in the build queue): at most 6 of wave 5's minor enemies are alive at once; they land in groups as the field clears, and the charge trickle starts when the last group has landed or the Juggernaut dies, so a pilot who only kites the boss still meets enemies while the zone charges.
 
 ## Glossary

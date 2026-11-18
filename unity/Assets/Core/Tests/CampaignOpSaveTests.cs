@@ -35,7 +35,6 @@ namespace Metr0niks.Core.Tests
             return new RaidResult { Scrap = scrap, MaxArmor = 100f, ArmorEnd = armourEnd, CrateItem = crate, Present = true,
                 OpId = op?.Id ?? 0, OpStep = c.Progress.Step, Kind = op != null ? op.Route[c.Progress.Step] : StepKind.Uplink };
         }
-        int Floor => (int)System.Math.Ceiling(Full * P.MinStartArmorFrac);
         static uint Bits(params int[] ids) { uint b = 0; foreach (int id in ids) b |= Ops.Bit(id); return b; }
         int Full => (int)System.Math.Floor(P.MechArmor + 0.5f);
 
@@ -90,7 +89,7 @@ namespace Metr0niks.Core.Tests
             Extract(c, 0, 40); c.LeaveRestStop(); Extract(c, 0, 30);   // at the second Safehouse
             Assert.IsNull(c.StartOp(2, 999)); Assert.AreEqual(3, c.Progress.Step); Assert.AreEqual(3, c.Progress.Checkpoint);
             Assert.AreEqual(seed, c.Progress.OpSeed, "quit and relaunch never rerolls the op");
-            Assert.AreEqual(System.Math.Max(Floor, 30), c.ArmorNow(), "no free garage refill inside an op");
+            Assert.AreEqual(30, c.ArmorNow(), "no free garage refill inside an op");
             Assert.IsNull(c.LeaveOp()); Assert.IsNull(c.StartOp(2, 5555)); Assert.AreEqual(seed, c.Progress.OpSeed, "nor does leaving and starting again");
             Assert.AreEqual(0, c.Progress.Step, "a left op starts over"); Assert.AreEqual(Full, c.ArmorNow(), "a new start is at full armour");
         }
@@ -227,12 +226,12 @@ namespace Metr0niks.Core.Tests
 
         // ---- armour
 
-        [Test] public void Armour_CarriesAsAWholeNumber_ClampedToTheMax_NeverStartsUnderTheFloor_AndAnOpStartsFull()
+        [Test] public void Armour_CarriesAsAWholeNumber_ClampedToTheMax_AnOpStartsFull()
         {
             var c = WithTaken(1); c.StartOp(2);
             Assert.AreEqual(Full, c.ArmorNow());
             Extract(c, 0, 0.3f); Assert.AreEqual(1, c.Progress.CarriedArmor, "any armour left rounds up to 1");
-            Assert.AreEqual(Floor, c.ArmorNow(), "a raid never starts under MinStartArmorFrac of max");
+            Assert.AreEqual(1, c.ArmorNow(), "default: no start-armour floor (kr0 2026-11-18), the raid starts at the carried armour");
             c.LeaveRestStop(); Extract(c, 0, Full + 500f); Assert.AreEqual(Full, c.ArmorNow(), "clamped to the max");
             Assert.IsNull(c.Save.Validate(P));
         }
@@ -261,6 +260,18 @@ namespace Metr0niks.Core.Tests
         [Test] public void ARefit_AfterAnOpIsTaken_IsOpenAgain()
         {
             var c = WithTaken(1, 2); Assert.IsTrue(c.CanRefit()); c.Save.Bank = P.MaxBank; Assert.IsNull(c.Buy("slag"));
+        }
+
+        [Test] public void MinStartArmorFrac_DefaultsToNoFloor_AndAProfileValueRaisesTheStart()
+        {
+            Assert.AreEqual(0f, RulesProfile.Default.MinStartArmorFrac);
+            var floored = P.With(p => p.MinStartArmorFrac = 0.25f);
+            var c = new Campaign(CampaignSave.NewCampaign(7), floored);
+            Finish(c, 1); Assert.IsNull(c.StartOp(2));
+            int floor = (int)System.Math.Ceiling(c.MaxArmorNow() * 0.25f);
+            Extract(c, 0, 0.3f); Assert.AreEqual(1, c.Progress.CarriedArmor);
+            Assert.AreEqual(floor, c.ArmorNow(), "a profile floor lifts a low carried armour to MinStartArmorFrac of max");
+            Assert.AreEqual(floor, c.MinStartArmor());
         }
 
         [Test] public void ARefitToALowerMax_ClampsTheCarriedArmour_AndTheSaveStillValidates()
