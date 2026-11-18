@@ -7,24 +7,25 @@ using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Ui
 {
-    // The M2 additions to the raid HUD: a condition chip, a contract strip that shows for 3 s at each step (GDD-D86: the full contract
-    // card lives in the pause; level and seed moved there too), pod markers with their countdown
-    // (pinned to the screen edge when a pod is off screen), the breather strip naming the next wave, and the Extract
-    // prompt at 100% (GDD-D102: no Overtime).
+    // The M2 additions to the raid HUD: the condition as a small tag in the vitals panel's header (UI build S2), a contract strip that shows
+    // for 3 s at each step (GDD-D86: the full contract card lives in the pause; level and seed moved there too), pod markers with their
+    // countdown (on screen only: off screen the pod is HlPodFx's edge arrow alone, quiet beacons rec 2) and the breather strip naming the next wave. The Extract prompt at 100%
+    // (GDD-D102) is HlHud's UPLINK READY strip now; the ZONE CHARGED card is gone.
     public sealed class LoopHud : MonoBehaviour
     {
         HlGame game; HlRunner run;
-        Text chip, strip, choose, keep, timer;
+        Text chip, strip;
         public Text ContractStrip { get; private set; }          // top centre, shown for StripTime after a contract step (the juicer pops it)
         public Image Chip { get; private set; }
         public float StripLeft { get; private set; }
         public const float StripTime = 3f;
         Image stripBack;
-        RectTransform chooseRoot, markers;
+        RectTransform markers;
+        bool? chipCoop; string chipFor;
         readonly List<(Image img, Text t)> pods = new List<(Image, Text)>();
         // What each text shows now, as a key: a string is built and set only when its key changes (as HlHud does), not every frame.
         readonly List<long> podKeys = new List<long>();
-        int chipKey = -2, lv0 = -1, timerKey = int.MinValue; long stripKey = -2; float armor0 = float.NaN, maxArmor0 = float.NaN; int scrap0 = -1;
+        long stripKey = -2;
 
         public static LoopHud Create(HlGame g, HlRunner r)
         {
@@ -36,13 +37,14 @@ namespace Hardlight.Runtime.Ui
         public void SetModal(bool on) { var c = GetComponent<Canvas>(); if (c.enabled == on) c.enabled = !on; }
 
         readonly System.Collections.Generic.List<Vector2> placedTags = new System.Collections.Generic.List<Vector2>();
+        readonly List<Vector2> tagAt = new List<Vector2>(2); readonly int[] tagPod = new int[2], tagGroup = new int[2];
 
         void Build()
         {
             var root = HlUi.Node(transform, "Loop");
-            // the condition as a small chip under the Netsight card (inside the old contract card's box, so PodTagLayout still clears it)
-            Chip = HlUi.Img(root, "ConditionChip", HlUi.Panel, HlUi.Paper, new Vector2(40, -448), new Vector2(260, 44), new Vector2(0, 1));
-            chip = HlUi.Label(Chip.transform, "", 24, HlUi.Dark, Vector2.zero, new Vector2(236, 40), TextAnchor.MiddleCenter);
+            // the condition as a small tag under the HUD's cast list (UI S4)
+            Chip = HlUi.Img(root, "ConditionChip", HlUi.Panel, HlUi.Note, ChipAt(false), new Vector2(200, ChipH), new Vector2(0, 1));
+            chip = HlUi.Label(Chip.transform, "", 22, HlUi.Dark, Vector2.zero, new Vector2(400, ChipH), TextAnchor.MiddleCenter);
             chip.horizontalOverflow = HorizontalWrapMode.Overflow;
             // the contract strip: top centre, only when the contract moves
             stripBack = HlUi.Img(root, "ContractStrip", HlUi.Panel, HlUi.Paper, new Vector2(0, -100), new Vector2(900, 64), new Vector2(0.5f, 1));   // under the WAVE counter (top centre, to y -91), not over it (QA UX-3)
@@ -50,11 +52,11 @@ namespace Hardlight.Runtime.Ui
             stripBack.gameObject.SetActive(false);
             strip = HlUi.Label(root, "", 36, HlUi.Paper, new Vector2(0, 360), new Vector2(1400, 60), TextAnchor.MiddleCenter, false, 2f);
             markers = HlUi.Node(root, "Pods");
-            chooseRoot = HlUi.Img(root, "Choose", HlUi.Panel, HlUi.Paper, new Vector2(0, -60), new Vector2(1180, 380), new Vector2(0.5f, 0.5f)).rectTransform;
-            choose = HlUi.Label(chooseRoot, "ZONE CHARGED", 64, HlUi.Ink0, new Vector2(0, 130), new Vector2(1100, 80), TextAnchor.MiddleCenter, true);
-            keep = HlUi.Label(chooseRoot, "", 34, HlUi.Ink0, new Vector2(0, 0), new Vector2(1100, 170), TextAnchor.MiddleCenter);
-            timer = HlUi.Label(chooseRoot, "", 40, HlUi.Ink0, new Vector2(0, -140), new Vector2(1100, 60), TextAnchor.MiddleCenter, true);
         }
+
+        public const float ChipH = 28f;
+        /// The condition tag's top-left corner (canvas units, top-left anchor): under the cast list (UI S4, the vitals panel is gone).
+        public static Vector2 ChipAt(bool coop) => new Vector2(HlHud.VitalsX, HlHud.ConditionTop);
 
         bool listening;
         public bool Listening => listening;
@@ -88,17 +90,27 @@ namespace Hardlight.Runtime.Ui
             }
         }
 
+        /// The breather strip (WAVE n IN s: ...) shows between waves 1 and the last, once the WAVE n CLEARED toast is down (any other toast leaves it up): N7 (verifier pass 2: "WAVE 2 IN 1"
+        /// drew over "WAVE 1 CLEARED"), one line at a time in that band.
+        public static bool BreatherShows(int wave, int waves, float breather, bool toastUp) => breather > 0 && wave > 0 && wave < waves && !toastUp;
+
         void Update()
         {
             var r = run.Raid; if (r == null || game.Campaign == null) return;
-            var m = r.Mechs[Mathf.Clamp(run.LocalIdx, 0, r.Mechs.Count - 1)];   // my own mech: a guest keeps their own scrap and armour on the prompt (review 2026-11-07)
-            int ck = r.Plan != null ? (int)r.Plan.Condition : -1;
-            if (ck != chipKey) { chipKey = ck; chip.text = r.Plan != null ? LevelPlan.Name(r.Plan.Condition).ToUpperInvariant() : ""; }
-            Chip.gameObject.SetActive(chip.text.Length > 0);
+            var m = r.Mechs[Mathf.Clamp(run.LocalIdx, 0, r.Mechs.Count - 1)];   // my own mech (review 2026-11-07)
+            string cond = r.Plan != null ? LevelPlan.Name(r.Plan.Condition).ToUpperInvariant() : "";
+            bool coop = r.Mechs.Count > 1;
+            if (cond != chipFor || coop != chipCoop)
+            {
+                chipFor = cond; chipCoop = coop; chip.text = cond;
+                var ct = Chip.rectTransform; ct.anchoredPosition = ChipAt(coop); ct.sizeDelta = new Vector2(Mathf.Min(HlHud.BarW, chip.preferredWidth + 24f), ChipH);
+            }
+            bool street = run.Hud != null ? run.Hud.StreetShown : HlHud.StreetVisible(m);   // the HUD's own map view, not the sim's later InMap (review S2 S4)
+            Chip.gameObject.SetActive(cond.Length > 0 && street);
             if (StripLeft > 0 && (StripLeft -= Time.unscaledDeltaTime) <= 0) stripBack.gameObject.SetActive(false);
 
             // breather strip: what the next wave brings
-            if (r.Breather > 0 && r.Wave < RulesProfile.Default.Waves.Length && r.Wave > 0)
+            if (BreatherShows(r.Wave, RulesProfile.Default.Waves.Length, r.Breather, run.Hud != null && run.Hud.ClearedToastUp))
             {
                 WaveTable.Counts(RulesProfile.Default, r.Wave + 1, r.LevelNo, r.Plan, out int d, out int w, out int e);
                 long sk = ((((r.Wave * 4096L + d) * 4096 + w) * 4096 + e) * 4096) + (long)System.Math.Round(r.Breather, System.MidpointRounding.AwayFromZero);
@@ -106,22 +118,8 @@ namespace Hardlight.Runtime.Ui
             }
             else if (stripKey != -1) { stripKey = -1; strip.text = ""; }
 
-            // the prompt
-            chooseRoot.gameObject.SetActive(r.Choosing);
-            if (r.Choosing)
-            {
-                int lv = r.LevelNo, next = lv >= RulesProfile.Default.MaxLevel ? 1 : lv + 1;
-                if (m.Scrap != scrap0 || lv != lv0 || m.Armor != armor0 || m.MaxArmor != maxArmor0)
-                {
-                    scrap0 = m.Scrap; lv0 = lv; armor0 = m.Armor; maxArmor0 = m.MaxArmor;
-                    keep.text = $"<b>ENTER: EXTRACT</b>\nKeep {m.Scrap} · level {lv} to {next}\nArmour {m.Armor:0}/{m.MaxArmor:0}";
-                }
-                int tk = Mathf.CeilToInt(r.ChooseT);
-                if (tk != timerKey) { timerKey = tk; timer.text = $"{tk}  (the timer extracts)"; }
-            }
-
             // pods (the Netsight map carries its own labels, so the street tags go while it is open: one label per pod, QA UX-2)
-            markers.gameObject.SetActive(HlHud.StreetVisible(m));
+            markers.gameObject.SetActive(street);
             int k = 0; var cam = run.Cam; var size = ((RectTransform)transform).rect.size; placedTags.Clear();
             // look 6: only the nearest two pods are tagged, and a tag fades out near the mech (under 6 m) or over the middle of the screen
             int n1 = -1, n2 = -1; float d1 = float.MaxValue, d2 = float.MaxValue;
@@ -130,10 +128,26 @@ namespace Hardlight.Runtime.Ui
                 var po = r.Pods[pi]; float dd = (po.X - m.X) * (po.X - m.X) + (po.Z - m.Z) * (po.Z - m.Z);
                 if (dd < d1) { n2 = n1; d2 = d1; n1 = pi; d1 = dd; } else if (dd < d2) { n2 = pi; d2 = dd; }
             }
-            for (int pi = 0; pi < r.Pods.Count; pi++)
+            // quiet beacons rec 2: a tag only while the pod is on screen (Feel.PodWatch.OnScreen, the test HlPodFx's arrows use the other way round);
+            // two tags closer than 80 px merge into one 2 PODS; tags stay out of the HUD's beat band (HlHud.BeatBand)
+            tagAt.Clear(); int tn = 0;
+            for (int nn = 0; nn < 2; nn++)
             {
-                if (pi != n1 && pi != n2) continue;
+                int pi = nn == 0 ? n1 : n2;
+                if (pi < 0) continue;
                 var o = r.Pods[pi];
+                var sp = cam.WorldToScreenPoint(new Vector3(o.X, o.Y + 3, o.Z));
+                if (!Feel.PodWatch.OnScreen(sp, Screen.width, Screen.height)) continue;
+                tagAt.Add(new Vector2(sp.x, sp.y)); tagPod[tn++] = pi;
+            }
+            Feel.PodWatch.Group(tagAt, Screen.height, tagGroup);
+            Rect keep = run.Hud != null ? run.Hud.BeatBand : default;
+            for (int ti = 0; ti < tn; ti++)
+            {
+                if (tagGroup[ti] != ti) continue;
+                int count = 0; bool mixed = false;
+                for (int tj = ti; tj < tn; tj++) if (tagGroup[tj] == ti) { count++; if (r.Pods[tagPod[tj]].Type != r.Pods[tagPod[ti]].Type) mixed = true; }
+                var o = r.Pods[tagPod[ti]];
                 if (k >= pods.Count)
                 {
                     var img = HlUi.Img(markers, "Pod", HlUi.Ring, PInk.Cyan, Vector2.zero, new Vector2(54, 54), new Vector2(0.5f, 0.5f));
@@ -143,30 +157,22 @@ namespace Hardlight.Runtime.Ui
                 int slot = k++;
                 var (im, tx) = pods[slot];
                 im.gameObject.SetActive(true);
-                im.color = o.Type == PodType.Repair ? PInk.Cyan : PInk.Pink;
-                var vp = cam.WorldToViewportPoint(new Vector3(o.X, o.Y + 3, o.Z));
-                bool on = vp.z > 0 && vp.x > 0.03f && vp.x < 0.97f && vp.y > 0.03f && vp.y < 0.97f;
-                Vector2 pos;
-                if (on) pos = new Vector2((vp.x - 0.5f) * size.x, (vp.y - 0.5f) * size.y);
-                else
-                {
-                    var dir = new Vector2(vp.x - 0.5f, vp.y - 0.5f); if (vp.z < 0) dir = -dir; if (dir.sqrMagnitude < 1e-4f) dir = Vector2.up; dir.Normalize();
-                    float s = Mathf.Min(0.44f * size.x / Mathf.Max(0.01f, Mathf.Abs(dir.x)), 0.42f * size.y / Mathf.Max(0.01f, Mathf.Abs(dir.y)));
-                    pos = dir * s;
-                }
+                im.color = Feel.PodWatch.GroupColour(mixed, o.Type);
+                var at = tagAt[ti];
+                Vector2 pos = new Vector2((at.x / Mathf.Max(1, Screen.width) - 0.5f) * size.x, (at.y / Mathf.Max(1, Screen.height) - 0.5f) * size.y);
                 pos.y = Mathf.Max(pos.y, -size.y * 0.5f + 330f);   // the tag and its label stay above the hand cards and the Bandwidth line (QA 2026-11-03)
-                pos = PodTagLayout.Resolve(pos, size, -size.y * 0.5f + 330f, placedTags); placedTags.Add(pos);   // and off the contract card and the other tag (QA run 3, UX-4)
+                pos = PodTagLayout.Resolve(pos, size, -size.y * 0.5f + 330f, placedTags, keep); placedTags.Add(pos);   // off the beat band, the contract card and the other tag (QA run 3, UX-4)
                 im.rectTransform.anchoredPosition = pos;
                 float fade = Mathf.InverseLerp(6f, 12f, Mathf.Sqrt((o.X - m.X) * (o.X - m.X) + (o.Z - m.Z) * (o.Z - m.Z)));
-                if (on && pos.magnitude < 120f) fade = Mathf.Min(fade, 0.2f);
+                if (pos.magnitude < 120f) fade = Mathf.Min(fade, 0.2f);
                 var ic = im.color; ic.a = Mathf.Lerp(0.15f, 1f, fade); im.color = ic;
                 var tc = tx.color; tc.a = fade; tx.color = tc;
-                long pk = ((o.Type == PodType.Repair ? 1L : 0L) * 2 + (o.Landed ? 1L : 0L)) * 100000 + (o.Landed ? 0L : (long)System.Math.Round(o.T * 10.0, System.MidpointRounding.AwayFromZero));
+                long pk = count > 1 ? -10 - count : ((o.Type == PodType.Repair ? 1L : 0L) * 2 + (o.Landed ? 1L : 0L)) * 100000 + (o.Landed ? 0L : (long)System.Math.Round(o.T * 10.0, System.MidpointRounding.AwayFromZero));
                 if (pk != podKeys[slot])
                 {
                     podKeys[slot] = pk;
-                    string kind = o.Type == PodType.Repair ? "REPAIR" : "OVERCLOCK";
-                    tx.text = o.Landed ? kind : $"{kind} {o.T:0.0}";
+                    string kind = Feel.PodWatch.Kind(o.Type);
+                    tx.text = count > 1 ? count + " PODS" : o.Landed ? kind : $"{kind} {o.T:0.0}";
                 }
             }
             for (int i = k; i < pods.Count; i++) pods[i].img.gameObject.SetActive(false);

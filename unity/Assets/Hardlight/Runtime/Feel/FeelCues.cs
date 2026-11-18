@@ -425,6 +425,41 @@ namespace Hardlight.Runtime.Feel
         }
     }
 
+    // The interface cue rows (UI build juice, 2026-11-16): the menus and the HUD beats, played through UiSfx (2D, x the Effects volume).
+    // Proportional: a hover whispers, a click ticks, the splash name and the report stamp thud, the Bandwidth chime rises per slot.
+    // Only existing HlSynth recipes. Volumes are relative to UiSfx.Volume.
+    public static class UiCues
+    {
+        public static Cue SplashIn => new Cue { Sound = Sfx.Whoosh, Volume = 0.35f, Pitch = 1.25f };          // the panel slams in
+        public static Cue NameStamp => new Cue { Sound = Sfx.Land, Volume = 0.6f, Pitch = 1.3f };            // the district name: a paper thud
+        public static Cue Sticker => new Cue { Sound = Sfx.UiClick, Volume = 0.6f, Pitch = 0.85f };          // each sticker slapped on
+        public static Cue InkWipe => new Cue { Sound = Sfx.Whoosh, Volume = 0.45f, Pitch = 0.8f };           // the wipe into the street
+        /// The bank count: the scrap chime rising with the count (0..1), at most one per Gap.
+        public static Cue CountTick(float progress) => new Cue { Sound = Sfx.Scrap, Volume = 0.22f, Pitch = 0.9f + 0.4f * Clamp01(progress), Gap = 0.11f };   // ~30 chimes over the 3.5 s count, not 50 (review fun risk)
+        public static Cue CountDone => new Cue { Sound = Sfx.Combo, Volume = 0.5f, Pitch = 1f };
+        /// The contract stamp landing: a thud, then a confirm for DONE or a refusal for FAILED (After, 80 ms later).
+        public static Cue Stamp(bool done) => new Cue { Sound = Sfx.Land, Volume = 0.8f, Pitch = done ? 1.05f : 0.85f };
+        public static Cue StampAfter(bool done) => done ? new Cue { Sound = Sfx.UiConfirm, Volume = 0.5f, Pitch = 1f } : new Cue { Sound = Sfx.Denied, Volume = 0.45f, Pitch = 1f };
+        public static Cue PauseIn => new Cue { Sound = Sfx.UiClick, Volume = 0.4f, Pitch = 0.75f };          // the paper page drops in
+        /// An Uplink beat change: a soft tick, never two inside Gap.
+        public static Cue BeatTick => new Cue { Sound = Sfx.UiClick, Volume = 0.45f, Pitch = 1.15f, Gap = 0.25f };
+        /// A Bandwidth tick lighting: the confirm chord, higher for each slot (0, 1, 2), so the ear hears which power is ready.
+        public static Cue BwChime(int slot) => new Cue { Sound = Sfx.UiConfirm, Volume = 0.4f, Pitch = 1.3f + 0.15f * (slot < 0 ? 0 : slot > 2 ? 2 : slot), Gap = 0.15f };
+        /// A receipt line printing (UI S4): a soft, high printer tick, two pitches by turn so the run of lines sounds mechanical.
+        public static Cue PrinterTick(int line) => new Cue { Sound = Sfx.UiClick, Volume = 0.3f, Pitch = (line & 1) == 0 ? 1.8f : 1.65f };
+        /// MECH DESTROYED landing: the stamp thud, lower and heavier than PAID, then the State's refusal (DestroyedAfter, 90 ms later).
+        public static Cue DestroyedStamp => new Cue { Sound = Sfx.Land, Volume = 1f, Pitch = 0.62f };
+        public static Cue DestroyedAfter => new Cue { Sound = Sfx.Denied, Volume = 0.4f, Pitch = 0.85f };
+        /// A garage crew tab opening (the button's own click plays too): a paper slide for the shelf and Dao's card, a soft holo hum for POWERS.
+        public static Cue Tab(Hardlight.Runtime.Ui.GarageScreen.Tab t) =>
+            t == Hardlight.Runtime.Ui.GarageScreen.Tab.Powers ? new Cue { Sound = Sfx.NetIn, Volume = 0.3f, Pitch = 1.3f }
+            : new Cue { Sound = Sfx.Whoosh, Volume = 0.2f, Pitch = t == Hardlight.Runtime.Ui.GarageScreen.Tab.Parts ? 1.6f : 1.8f };
+        /// The Effects slider moving: a click at the new level so the player hears it.
+        public static Cue EffectsPreview => new Cue { Sound = Sfx.UiClick, Volume = 1f, Pitch = 1f, Gap = 0.08f };
+
+        static float Clamp01(float v) => v < 0 ? 0 : v > 1 ? 1 : v;
+    }
+
     // The player's reduced-effects choice (F8, saved): softer shake, no hit-stop hold, no impact frame, dim flashes.
     public static class FeelSettings
     {

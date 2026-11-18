@@ -71,9 +71,11 @@ namespace Hardlight.Runtime.Feel
         public static readonly LookValues Night = new LookValues
         {
             FogColor = new Color(0.16f, 0.16f, 0.30f), FogStart = 120f, FogEnd = 600f,
-            Ambient = new Color(0.26f, 0.27f, 0.42f), Background = new Color(0.06f, 0.06f, 0.17f),
+            // N2 (verifier pass 2: a lens pitched up at night was a black screen, mean luma 1.5): the sky is a deep indigo wash, never
+            // black (art/style/hardlight-ink.md, night wash), with a lighter mauve horizon; both at least NightSkyFloor
+            Ambient = new Color(0.26f, 0.27f, 0.42f), Background = new Color(0.14f, 0.14f, 0.30f),
             Key = new Color(0.7f, 0.78f, 1.0f), KeyIntensity = 0.55f,
-            SkyTop = new Color(0.05f, 0.06f, 0.16f), SkyBottom = new Color(0.22f, 0.17f, 0.36f),
+            SkyTop = new Color(0.16f, 0.16f, 0.33f), SkyBottom = new Color(0.27f, 0.21f, 0.43f),
             Haze = new Color(0.62f, 0.42f, 0.82f, 0.35f),
             LobePink = HlPalette.Hex("ff4f9a"), LobeCyan = HlPalette.Hex("38e1ff"), Lobes = 1.6f,
             Saturation = -18f,
@@ -98,6 +100,9 @@ namespace Hardlight.Runtime.Feel
 
         public static LookValues Values(bool night) => night ? Night : Day;
 
+        /// N2: the darkest the night sky and the clear colour may be (sRGB grayscale): a lens pitched up at night reads as indigo sky, not a dead screen.
+        public const float NightSkyFloor = 0.15f;
+
         /// The profile last applied (tests and the dev console read it): 1 when the blend is above 0.5, else 0; -1 before the first ApplyProfile.
         public int Applied { get; private set; } = -1;
         /// The day-to-night blend last applied (0 day, 1 night); HlDayNight.Blend(T) is what the look shows.
@@ -112,7 +117,7 @@ namespace Hardlight.Runtime.Feel
             var raid = runner != null ? runner.Raid : null;
             bool menu = raid == null;
             var g = runner != null ? runner.Game : null;
-            if (g != null && (g.Phase == Phase.Title || g.Phase == Phase.Garage || g.Phase == Phase.Briefing || g.Phase == Phase.Lobby || g.Phase == Phase.CityMap || g.Phase == Phase.RestStop)) menu = true;
+            if (g != null && (g.Phase == Phase.Title || g.Phase == Phase.Garage || g.Phase == Phase.Splash || g.Phase == Phase.Lobby || g.Phase == Phase.CityMap || g.Phase == Phase.RestStop)) menu = true;
             return HlDayNight.Target(LookProfile.NightSwitch, LookProfile.FixedBlend, raid != null ? raid.NightBlend : 0f, menu);
         }
 

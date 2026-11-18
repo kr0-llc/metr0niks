@@ -1,0 +1,14 @@
+request_id: 2026-11-16-hardlight-ui-s4
+mode: plan
+question: "Do the new player-facing strings and names in the Hardlight UI S4 plan (receipt header and lines, PAID, MECH DESTROYED and its lost/kept lines, the crew tab names and roles, 'crate unlocks', the boss beat lines, 'n INSIDE', YOU vs P1) agree with the lore bible, the GDD and kr0's naming rules (Uplink, JUGGERNAUT never WARDEN or BOSS, government red never pink)?"
+scope:
+  - BOARD.md#hardlight-ui-s4-match-the-11-16-canon-architect-2026-11-16
+  - decisions/lore-decisions.md
+  - decisions/gdd-decisions.md
+  - design/gdd.md
+  - design/prototypes/hardlight.md#menus-garage-and-hud-screens
+  - lore/characters/
+  - lore/places/
+  - art/ui/canon/
+change_ref: BOARD.md#hardlight-ui-s4-match-the-11-16-canon-architect-2026-11-16
+budget: { max_findings: 12 }

@@ -144,7 +144,7 @@ namespace Hardlight.Dev
             Add("give", "PART", "own and fit a part (minigun shotgun rail pile buster winch plasma cryo vent mortar magnet jets strider treads composite slag nanite mk1 mk2 mk3 fusion)", NetPolicy.Lobby, a => Give(Arg(a, 1)));
             Add("fit", "SLOT PART", "fit a part in core|armr|arml|shoulder|legs|reactor (owning it for free)", NetPolicy.Lobby, a => Fit(Arg(a, 1), Arg(a, 2)));
             Add("loadout", "PRESET", "fit a whole build: " + string.Join(" ", new List<string>(Presets.Keys).ToArray()), NetPolicy.Lobby, a => Preset(Arg(a, 1)));
-            Add("hand", "P1 P2 [P3]", "set the Netsight hand: two or three of blackout decoy supply (ids 1, 4, 5); a third power opens slot 3 and Supply unlocks it", NetPolicy.Lobby, a => Hand(a));
+            Add("hand", "P1 P2 [P3]", "set the Netsight powers in the slots: two or three of blackout decoy supply (ids 1, 4, 5); a third power opens slot 3 and Supply unlocks it", NetPolicy.Lobby, a => Hand(a));
             Add("unlock", "supply|slot3", "dev only: unlock Supply or the third hand slot (the real unlock rule is open)", NetPolicy.Lobby, a => Unlock(Arg(a, 1)));
             Add("cast", "POWER [ahead M]", "cast blackout, decoy or supply at a point ahead of the mech (default 30 m), spending Bandwidth", NetPolicy.Off, a => Cast(a));
             Add("god", "on|off", "no damage taken", NetPolicy.HostRaid, a => Flag("god", OnOff(a, 1)), true, a => NetFlag("god", OnOff(a, 1)));
@@ -153,6 +153,7 @@ namespace Hardlight.Dev
             Add("infinite", "heat|bandwidth|ammo on|off", "heat stays 0 / Bandwidth stays full / cutter energy and shoulder cooldown never run out", NetPolicy.HostRaid, a => Flag("inf" + Arg(a, 1).ToLowerInvariant(), OnOff(a, 2)), true, a => NetFlag("inf" + Arg(a, 1).ToLowerInvariant(), OnOff(a, 2)));
             Add("timescale", "X", "step the sim faster or slower (0.05..8); the tick itself stays 60 Hz", NetPolicy.Off, a => TimeScale(Num(a, 1)));
             Add("tune", "[FIELD VALUE | reset]", "set a tune field (MechScale, GunRange, DroneSight, DroneRange, WalkerEngage, or any HlMoveTune number) for the next restart; no args lists the changes", NetPolicy.HostLobby, a => Tune(a));
+            Add("bosses", "warden|juggernaut", "GDD-D133's switch for the next restart: warden = the Juggernaut on wave 3 (the overpass, GDD-D134) and the Warden at the Uplink; juggernaut = today's rules", NetPolicy.HostLobby, a => Bosses(a));
             Add("spawn", "KIND [elite] [n] [at X Z | ahead M]", "drop enemies in: drone walker sniper tick bulwark boss (default 25 m ahead)", NetPolicy.HostRaid, a => Spawn(a), true, a => NetSpawn(a));
             Add("clear", "[queue]", "remove every living enemy (no credit); 'queue' also empties the rest of the wave", NetPolicy.HostRaid, a => Clear(a), true, a => NetClear(a));
             Add("killall", "", "kill every living enemy with credit (scrap, Bandwidth, stats)", NetPolicy.HostRaid, a => KillAll(), true, a => NetOp(DevOps.KillAll, 0, "killall"));
@@ -164,8 +165,8 @@ namespace Hardlight.Dev
             Add("hud", "on|off", "show or hide the HUD", NetPolicy.Any, a => Hud(OnOff(a, 1)));
             Add("screenshot", "[name]", "save a PNG to the -hlshots folder (default Temp/shots)", NetPolicy.Any, a => Shot(a.Length > 1 ? a[1] : null), false);
             Add("log", "state", "one JSON line of the key raid state", NetPolicy.Any, a => Arg(a, 1).ToLowerInvariant() == "state" ? LogState() : "error: log state", false);
-            Add("code", "", "print the resume code for the current campaign (also on the garage and report screens)", NetPolicy.Any, a => Code(), false);
-            Add("resume", "CODE", "load a campaign from a resume code (not during a raid)", NetPolicy.Lobby, a => Resume(Rest(a, 1)));
+            Add("code", "", "print the save code for the current campaign (also the SAVE CODE button on the garage, pause and report screens)", NetPolicy.Any, a => Code(), false);
+            Add("resume", "CODE", "load a campaign from a save code (not during a raid)", NetPolicy.Lobby, a => Resume(Rest(a, 1)));
             Add("persist", "on|off", "turn the opt-in disk save on or off (the resume code is the default save, kr0 2026-11-18)", NetPolicy.Off, a => { var g = NeedGame(); if (a.Length < 2) return "disk saves are " + (HlGame.PersistCampaign ? "on" : "off"); bool on = OnOff(a, 1); EnsureSandbox(); return g.SetPersist(on); }, false);
             Add("freshsave", "", "start a brand-new campaign in this session's sandboxed save (the old file is kept as a timestamped backup; not during a raid)", NetPolicy.Off, a => { var g = NeedGame(); EnsureSandbox(); return g.FreshSave(); });
             Add("op", "N", "take every op before N, then start op N and open it (sandboxed save)", NetPolicy.Off, a => DevOp(Int(a, 1)));
@@ -360,6 +361,20 @@ namespace Hardlight.Dev
             var names = HlMoveTune.WireNames;
             for (int i = 0; i < now.Length; i++) if (now[i] != def[i]) sb.Append(names[i]).Append('=').Append(F(now[i])).Append(' ');
             return sb.Length == 0 ? "tune: default" : "tune: " + sb.ToString().TrimEnd();
+        }
+
+        // `bosses`: GDD-D133's switch, the rules the next Restart builds with (as `tune`, the raid in play keeps its own). In co-op the host's setup carries it
+        // to every machine (Setup flag bit 2). No argument says which is set.
+        string Bosses(string[] a)
+        {
+            var run = Ctx.Run; if (run == null) throw new Exception("needs the running game");
+            if (a.Length < 2) return "bosses: " + (run.Rules != null && WaveTable.WardenSwitch(run.Rules) ? "warden" : "juggernaut");
+            switch (a[1].ToLowerInvariant())
+            {
+                case "warden": run.Rules = RulesProfile.WardenUplink; return "bosses warden: the Juggernaut on wave 3 (the overpass), the Warden at the Uplink (the Juggernaut stands in until the Warden is built); applies at the next restart";
+                case "juggernaut": run.Rules = null; return "bosses juggernaut: wave 3 holds the Elite, the Juggernaut is the Uplink boss; applies at the next restart";
+                default: throw new Exception("bosses warden or bosses juggernaut");
+            }
         }
 
         // ---- parts

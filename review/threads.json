@@ -6,6 +6,16 @@
   },
   "threads": [
     {
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4Rjq4imoCxX9YbmM6Qn7Dz8DxR",
+      "title": "Rework street kit to grimy dystopian look",
+      "match": [
+        "^(art|canon)-asset-0(50|69)$",
+        "^gal-drafts-asset-0(50|69)",
+        "^gal-hardlight-meshes-street-kit",
+        "^mesh-hardlight-meshes-street-kit"
+      ]
+    },
+    {
       "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqMBctjgm6SSUhAZ2L7qcKgZ",
       "title": "Build Foundry Belt district and remaining mechanics",
       "match": [

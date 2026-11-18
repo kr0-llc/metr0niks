@@ -63,7 +63,7 @@ namespace Hardlight.Runtime
         // An op step's raid seed (EX-6, review M1/M3): RaidSeed(OpSeed, step), solo and co-op; a typed seed only on a Sweep.
         int OpSeed(OpStamp s) => OpFlow.SeedFor(Campaign, s, PendingSeed, SeedIsTyped ? ChosenSeed : (int?)null);
 
-        /// What the next Drop in plays, for the garage and the briefing (review M6): an op step's seed and alert, else the chosen seed at
+        /// What the next Drop in plays, for the garage and the drop splash (review M6): an op step's seed and alert, else the chosen seed at
         /// the climb level. Null when Drop in opens the city map or a rest stop instead.
         public (int seed, int level, string what)? NextRaidPreview()
         {
@@ -140,7 +140,7 @@ namespace Hardlight.Runtime
         void ShowOpPhase(Phase ph)
         {
             garageRoot.gameObject.SetActive(true); Phase = ph; run.Paused = true; run.CameraFree = true; SetHud(false);
-            title.Show(false); briefing.Show(false); garage.Show(false); report.Show(false); lobby.Show(false);
+            title.Show(false); splash.Show(false); garage.Show(false); report.Show(false); lobby.Show(false);
             Cursor.lockState = CursorLockMode.None;
         }
 
@@ -249,7 +249,9 @@ namespace Hardlight.Runtime
             if (safehouse != null) safehouse.Show(Phase == Phase.RestStop);
         }
 
-        // Drawn from HlGame.OnGUI: the stand-in toast and the op note (IMGUI over the uGUI screens). Always false: nothing else is drawn here.
+        void OnGUI() { OpGui(); }   // main moved the settings to uGUI and dropped HlGame's OnGUI; only the banner is IMGUI now
+
+        // Drawn from OnGUI: the stand-in toast and the op note (IMGUI over the uGUI screens). Always false: nothing else is drawn here.
         bool OpGui()
         {
             if (banner != null && Time.unscaledTime < bannerUntil && (Phase == Phase.Raid) == bannerInRaid && Phase != Phase.Title)

@@ -206,7 +206,7 @@ namespace Hardlight.Sim
                 collapseScrap(l);
                 foreach (var e in Enemies)
                 {
-                    if (!e.Alive || !Under(l, e.X, e.Z, e.R, e.Y, e.Y + e.H)) continue;
+                    if (!e.Alive || e.DeckStep == DeckRide || !Under(l, e.X, e.Z, e.R, e.Y, e.Y + e.H)) continue;   // GDD-D134: the Juggernaut riding the span takes no collapse damage
                     if (l.By >= 0) { e.LastBy = l.By; }
                     hitEnemy(e, HlTune.LandEnemyDmg, e.LastBy, HitKind.Collapse, Grade.None);
                 }

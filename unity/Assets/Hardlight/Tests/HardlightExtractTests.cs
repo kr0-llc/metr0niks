@@ -514,7 +514,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(before, r.Charge, 1e-6f, "the boss's death keeps the charge");
         }
 
-        // GDD-D112: at 100% with the boss alive the charge holds (CHARGED · KILL THE BOSS) and no prompt opens; the boss's death opens it next tick.
+        // GDD-D112: at 100% with the boss alive the charge holds (CHARGED · DROP IT on the UI build) and no prompt opens; the boss's death opens it next tick.
         [Test]
         public void AtFull_WithTheBossAlive_ItHolds_UntilTheBossDies()
         {
@@ -523,7 +523,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(1f, r.Charge);
             Assert.AreEqual(ExtractPhase.Boss, r.Phase, "no prompt while the boss lives");
             Assert.IsTrue(r.ChargedHold);
-            Assert.AreEqual("CHARGED · KILL THE BOSS", Hardlight.Runtime.ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.AreEqual(Hardlight.Runtime.ExtractHud.ChargedText, Hardlight.Runtime.ExtractHud.Strip(r, r.Mechs[0]));
             Assert.IsFalse(ev.Exists(e => e.ev.Type == HlEv.ChargeDone));
             Assert.Less(ev.FindAll(e => e.ev.Type == HlEv.ChargeTick && e.ev.V >= 100f).Count, 10, "the held 100% ticks once a second, not once a frame");
             Kill(r, r.Enemies.Find(e => e.Id == r.ChargeBossId));

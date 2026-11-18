@@ -209,7 +209,7 @@ namespace Hardlight.Runtime.Feel
             slot.Id = e.A; slot.Stopping = false; slot.Seen = true;
             var s = slot.Source; s.clip = whineClip; s.pitch = OffLook.WhinePitch(whineClip.length, fall);
             slot.Until = clock + whineClip.length / s.pitch + 0.1f;
-            s.volume = 0.4f * (feel != null && feel.Audio != null ? feel.Audio.Master : 0.8f); s.transform.position = new Vector3(e.X, e.Y, e.Z); s.Play();
+            s.volume = 0.4f * (feel != null && feel.Audio != null ? feel.Audio.Master : HlAudio.Mixed(0.8f, HlGame.EffectsVolume)); s.transform.position = new Vector3(e.X, e.Y, e.Z); s.Play();
         }
 
         // ---- per frame

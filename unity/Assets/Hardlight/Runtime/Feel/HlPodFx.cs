@@ -8,10 +8,10 @@ namespace Hardlight.Runtime.Feel
 {
     // Drop-pod markers (kr0, 2026-11-02: "more obvious where they are, and their expiration time"). Views only; reads
     // Raid.Pods and the enemy count, listens to PodGone / PodsCleared. For each pod on the floor:
-    //   a tall inked light column (Hardlight/PodBeacon, a near pass plus a dim checker ghost through buildings), widened
-    //   with distance so it reads across the district, in the crew colour (cyan Field repair, pink Overclock)
+    //   a 24 m inked light column (Hardlight/PodBeacon, a near pass from 22 to 28 m out plus a dim checker ghost through buildings),
+    //   at most 2 m wide, in the crew colour (cyan Field repair, pink Overclock) (quiet beacons, rec 4)
     //   a ground ring at the pickup radius
-    //   an edge arrow with the distance when the pod is off screen (HlPodHud)
+    //   off screen only: one edge arrow, REPAIR 70 M (HlPodHud); near arrows merge into 2 PODS · 70 M (rec 2; on screen LoopHud tags it)
     // The final wave is the one where clearing it despawns the pods (PodWatch.Expiring); with two or fewer enemies left
     // the column and ring flash at 2.4 Hz and a short tick keeps time. When the prompt opens each lost pod fizzles
     // (column collapses, ring blows out, sparks) and the HUD says how many were lost. Reduced effects (F8): no flashing.
@@ -32,6 +32,10 @@ namespace Hardlight.Runtime.Feel
         HlPodHud hud;
         readonly List<Beacon> live = new List<Beacon>(), free = new List<Beacon>();
         readonly List<int> goneIds = new List<int>();
+        // this frame's off-screen pointers, nearer first, before they merge (no garbage: reused)
+        const int MaxPointers = 8;
+        readonly List<Vector2> ptAt = new List<Vector2>(MaxPointers); readonly float[] ptAng = new float[MaxPointers], ptM = new float[MaxPointers];
+        readonly PodType[] ptKind = new PodType[MaxPointers]; readonly int[] ptGroup = new int[MaxPointers];
         float phase, tickPhase;
         int arrowsShown;
         public int Live => live.Count;
@@ -147,7 +151,11 @@ namespace Hardlight.Runtime.Feel
 
             var cam = runner.Cam;
             var from = new Vector3(mech.X, mech.Y, mech.Z);
-            int arrows = 0;
+            // rec 2: one pointer per pod. Off screen (PodWatch.OnScreen, the same test LoopHud tags with) it is this arrow alone; arrows closer
+            // than 80 px merge into one (2 PODS · 70 M, the nearer pod's metres); none in the HUD's beat band
+            Rect keep = default;
+            if (runner.Hud != null) keep = PodWatch.ToScreen(runner.Hud.BeatBand, ((RectTransform)runner.Hud.transform).rect.size, Screen.width, Screen.height);
+            ptAt.Clear();
             for (int i = live.Count - 1; i >= 0; i--)
             {
                 var b = live[i];
@@ -157,23 +165,47 @@ namespace Hardlight.Runtime.Feel
                     b.Fizzle += dt;
                     if (b.Fizzle >= PodWatch.FizzleTime) { Release(b, i); continue; }
                 }
-                Draw(b, dist, shown);
-                if (shown && b.Fizzle < 0 && arrows < 8)
+                Draw(b, dist, PodWatch.GroundMetres(from, b.Pos), shown, reduced);
+                if (shown && b.Fizzle < 0 && ptAt.Count < MaxPointers)
                 {
                     var sp = cam.WorldToScreenPoint(b.Pos + Vector3.up * 3f);
-                    if (PodWatch.EdgeArrow(sp, Screen.width, Screen.height, PodWatch.ArrowMargin * Screen.height / 1080f, out var pos, out float ang))
-                        hud.SetArrow(arrows++, pos, ang, Vector3.Distance(from, b.Pos), Tint(b.Type), Pulse);
+                    if (PodWatch.EdgeArrow(sp, Screen.width, Screen.height, PodWatch.ArrowMargin * Screen.height / 1080f, keep, out var pos, out float ang))
+                        AddPointer(pos, ang, PodWatch.GroundMetres(from, b.Pos), b.Type);
                 }
             }
+            int arrows = PlacePointers(Screen.height);
             hud.HideArrows(arrows);
             arrowsShown = arrows;
 
             string text = shown ? PodWatch.Line(raid) : "";
             hud.SetLine(text, Pulse, Warning);
-            hud.Tick(dt);
+            hud.Tick(dt, shown);
         }
 
         public int ArrowsShown => arrowsShown;
+
+        // insert nearer first (a handful of pods: insertion is enough)
+        void AddPointer(Vector2 at, float ang, float metres, PodType kind)
+        {
+            int n = ptAt.Count, i = n; ptAt.Add(at);
+            while (i > 0 && ptM[i - 1] > metres) { ptAt[i] = ptAt[i - 1]; ptAng[i] = ptAng[i - 1]; ptM[i] = ptM[i - 1]; ptKind[i] = ptKind[i - 1]; i--; }
+            ptAt[i] = at; ptAng[i] = ang; ptM[i] = metres; ptKind[i] = kind;
+        }
+
+        // one arrow per group, at the nearer pod's place, with its words and colour (pod colour, paper white for a mixed pair)
+        int PlacePointers(float h)
+        {
+            PodWatch.Group(ptAt, h, ptGroup);
+            int arrows = 0;
+            for (int i = 0; i < ptAt.Count; i++)
+            {
+                if (ptGroup[i] != i) continue;
+                int count = 0; bool mixed = false;
+                for (int j = i; j < ptAt.Count; j++) if (ptGroup[j] == i) { count++; if (ptKind[j] != ptKind[i]) mixed = true; }
+                hud.SetArrow(arrows++, ptAt[i], ptAng[i], PodWatch.ArrowText(ptKind[i], count, ptM[i]), PodWatch.GroupColour(mixed, ptKind[i]), Pulse);
+            }
+            return arrows;
+        }
 
         // one beacon for every pod on the floor; a beacon whose pod is gone without a PodGone (taken) is released at once
         void Sync(Raid raid)
@@ -204,7 +236,7 @@ namespace Hardlight.Runtime.Feel
         void SetCol(Beacon b, string n, float v) { b.ColMat.SetFloat(n, v); b.ColGhost.SetFloat(n, v); }
         void SetRing(Beacon b, string n, float v) { b.RingMat.SetFloat(n, v); b.RingGhost.SetFloat(n, v); }
 
-        void Draw(Beacon b, float dist, bool shown)
+        void Draw(Beacon b, float dist, float metres, bool shown, bool reduced)
         {
             b.Root.SetActive(shown);
             if (!shown) return;
@@ -218,7 +250,12 @@ namespace Hardlight.Runtime.Feel
             b.Column.position = b.Pos + Vector3.up * (h * 0.5f);
             b.Column.localScale = new Vector3(w * (1f - k * 0.7f), h * 0.5f, w * (1f - k * 0.7f));
             SetCol(b, "_Base", b.Pos.y); SetCol(b, "_Height", PodWatch.BeaconHeight);
-            SetCol(b, "_Pulse", pulse); SetCol(b, "_Fade", fade); SetCol(b, "_Flash", flash);
+            SetCol(b, "_Pulse", pulse); SetCol(b, "_Flash", flash);
+            // rec 4: the near pass fades in past 22 to 28 m (a pod by me is its ring); the ghost stays, so a near pod behind a wall still shows.
+            // The fizzle plays in full wherever the pod is.
+            b.ColMat.SetFloat("_Fade", b.Fizzle >= 0 ? fade : fade * PodWatch.NearFade(metres)); b.ColGhost.SetFloat("_Fade", fade);
+            float drift = reduced ? 0f : 1f;   // rec 7: the ladder and the ring dash hold still under F8
+            SetCol(b, "_Drift", drift); SetRing(b, "_Drift", drift);
             // the ring: diameter so the printed ring (0.8 of the half-size) sits at the pickup radius; an incoming pod's is smaller and fainter
             float ringHalf = HlTune.PodTake / 0.8f;
             float grow = 1f + k * 0.7f;

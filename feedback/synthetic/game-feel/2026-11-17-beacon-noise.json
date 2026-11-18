@@ -1,0 +1,233 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-17-beacon-noise",
+  "date": "2026-11-17",
+  "mode": "audit",
+  "brief": {
+    "question": "kr0 2026-11-17: the Uplink and Repair/Overclock beacon lines are noisy, worst during the Uplink event. Reevaluate and recommend.",
+    "scope": [
+      "unity/Assets/Hardlight/Runtime/DistrictView.Extract.cs",
+      "unity/Assets/Hardlight/Runtime/Feel/HlPodFx.cs",
+      "unity/Assets/Hardlight/Runtime/Feel/PodWatch.cs",
+      "unity/Assets/Hardlight/Runtime/Ui/LoopHud.cs",
+      "unity/Assets/Hardlight/Shaders/HlPodBeacon.shader",
+      "design/gdd.md#extraction",
+      "design/prototypes/hardlight.md#raid-hud",
+      "art/ui/canon/hud-v1.jpg"
+    ],
+    "evidence": ["art/hardlight/playtest/2026-11-16-ui-s4/", "art/hardlight/playtest/2026-11-13-ui/"],
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "unity/Assets/Hardlight/Runtime/DistrictView.Extract.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Feel/HlPodFx.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Feel/PodWatch.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Ui/LoopHud.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/HlHud.cs" },
+    { "path": "unity/Assets/Hardlight/Shaders/HlPodBeacon.shader" },
+    { "path": "design/gdd.md" },
+    { "path": "design/prototypes/hardlight.md" },
+    { "path": "art/bible.md" },
+    { "path": "art/ui/canon/hud-v1.jpg" },
+    { "path": "art/ui/canon/uplink-one-name-v1.jpg" },
+    { "path": "art/hardlight/playtest/2026-11-16-ui-s4/README.md" },
+    { "path": "art/hardlight/playtest/2026-11-16-ui-s4/14-hud-uplink-beat.jpg" },
+    { "path": "art/hardlight/playtest/2026-11-16-ui-s4/24-boss-solo.jpg" },
+    { "path": "art/hardlight/playtest/2026-11-16-ui-s4/26-boss-solo-column.jpg" },
+    { "path": "art/hardlight/playtest/2026-11-16-ui-s4/28-boss-solo-podlabel.jpg" },
+    { "path": "art/hardlight/playtest/2026-11-16-ui-s4/29-boss-coop-1080.jpg" },
+    { "path": "art/hardlight/playtest/2026-11-16-ui-s4/30-boss-coop-1080-column.jpg" },
+    { "path": "art/hardlight/playtest/2026-11-13-ui/16-boss-wave.jpg" },
+    { "path": "art/hardlight/playtest/2026-11-13-ui/28-extract-zone-paused.jpg" },
+    { "path": "art/hardlight/playtest/2026-11-13-ui/31-charge-salvage-crate.jpg" }
+  ],
+  "verdict": "concerns",
+  "summary": "At the Uplink peak about 20 marks point at 4 places (zone, 2 pods, Juggernaut); most repeat each other. Do first: the 260 m Uplink column steps down to a 40 m steady stub once the zone is up (full column kept for the approach, one flare at UPLINK READY). Then one pointer per pod, a cleaner zone floor, shorter pod columns. Views only. Nothing scores 0, so no block.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "The 260 m Uplink column stays full size through the charge, when the dome, edge and beat already mark the zone",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/DistrictView.Extract.cs", "line": 17, "quote": "public const float BeaconHeight = 260f, BeaconWidth = 3.2f, BeaconWiden = 0.014f;   // metres; widened with distance so it reads across the district" },
+        { "path": "unity/Assets/Hardlight/Runtime/DistrictView.Extract.cs", "line": 39, "quote": "public static bool BeaconOn(Raid r) => r != null && r.State == RaidState.Playing && r.Phase != ExtractPhase.Waves;" },
+        { "path": "unity/Assets/Hardlight/Runtime/DistrictView.Extract.cs", "line": 98, "quote": "float pulse = calm ? 0.8f : 0.65f + 0.35f * Mathf.Sin(t * 2f * Mathf.PI * BreathHz);" },
+        { "path": "design/gdd.md", "line": 71, "quote": "then the terminal lights a beacon seen from anywhere" },
+        { "path": "art/hardlight/playtest/2026-11-13-ui/31-charge-salvage-crate.jpg", "quote": "Capture: CHARGING 2% inside the dome; the Uplink column is an opaque cyan pillar right of centre, competing with the enemies the pilot is fighting" },
+        { "path": "art/ui/canon/hud-v1.jpg", "quote": "Canon: UPLINK CHARGING 40% · HOLD THE ZONE under the JUGGERNAUT bar, and no light column anywhere in frame" }
+      ],
+      "recommendation": "Views only, in DistrictView.TickExtract. From activation (ZoneR > 0), ease the column from 260 to 40 m over 1 s, cap the width at 4 m (no distance widening), stop the ladder scroll, hold the pulse at 0.8 and turn the ghost off while the local pilot is in the zone. The existing Uplink edge arrow covers being outside. At UPLINK READY, one flare: full height in ReadyColour for 1 s, then back to 40 m. Keep the full beacon in the approach (GDD line 71).",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "Uplink charge with the Juggernaut up (wave 5)",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "There is a giant cyan pillar in my face while I am trying to read the Juggernaut's tell" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 1 },
+        "curve": [
+          { "distance_m": 20, "uplink_width_m": 3.48, "pod_width_m": 1.2 },
+          { "distance_m": 100, "uplink_width_m": 4.6, "pod_width_m": 2.4 },
+          { "distance_m": 400, "uplink_width_m": 8.8, "pod_width_m": 4.0 }
+        ],
+        "knobs": [
+          { "param": "column height once ZoneR > 0", "file": "unity/Assets/Hardlight/Runtime/DistrictView.Extract.cs", "now": "260 m", "try": "40 m, eased over 1 s" },
+          { "param": "WidthAt cap", "file": "unity/Assets/Hardlight/Runtime/DistrictView.Extract.cs", "now": "uncapped (3.2 + 0.014 per m)", "try": "clamp 4 m; 3.2 m flat during the charge" },
+          { "param": "breath during the charge", "file": "unity/Assets/Hardlight/Runtime/DistrictView.Extract.cs", "now": "0.65..1.0 at 0.6 Hz", "try": "0.8 steady" },
+          { "param": "ghost while the local pilot is in the zone", "file": "unity/Assets/Hardlight/Runtime/DistrictView.Extract.cs", "now": "on", "try": "off" },
+          { "param": "UPLINK READY flare", "file": "unity/Assets/Hardlight/Runtime/DistrictView.Extract.cs", "now": "colour swap only", "try": "full height for 1 s, then 40 m" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "high",
+      "title": "Each pod has two screen pointers from two systems; they overlap each other and the beat line",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/HlPodFx.cs", "line": 165, "quote": "hud.SetArrow(arrows++, pos, ang, Vector3.Distance(from, b.Pos), Tint(b.Type), Pulse);" },
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/LoopHud.cs", "line": 132, "quote": "var img = HlUi.Img(markers, \"Pod\", HlUi.Ring, PInk.Cyan, Vector2.zero, new Vector2(54, 54), new Vector2(0.5f, 0.5f));" },
+        { "path": "art/hardlight/playtest/2026-11-16-ui-s4/README.md", "line": 39, "quote": "World pod labels (REPAIR, OVERCLOCK) draw over the boss bar and its beat line (28)" },
+        { "path": "art/hardlight/playtest/2026-11-16-ui-s4/28-boss-solo-podlabel.jpg", "quote": "Capture: the beat reads 'HOLD TREPAIRE': a REPAIR tag sits on the beat line; a separate 45 M pod arrow sits just under it" },
+        { "path": "art/hardlight/playtest/2026-11-16-ui-s4/30-boss-coop-1080-column.jpg", "quote": "Capture: two arrows stacked as '79 M / 70 M' at the right edge, with two REPAIR ring tags below them, 4 marks for 2 pods" }
+      ],
+      "recommendation": "Merge into one pointer. Off screen: one arrow in the pod colour with 'REPAIR 70 M'. On screen: the ring tag and label, no arrow. Pods within 80 px of each other merge into '2 PODS · 70 M'. Add the boss bar band (bar plus beat) to PodTagLayout's keep-outs.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "Any wave with pods; worst in wave 5 under the boss bar",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "Is that 12136 metres? Which arrow is the repair?" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "pod pointer systems", "file": "unity/Assets/Hardlight/Runtime/Ui/LoopHud.cs", "now": "LoopHud tag + HlPodFx arrow", "try": "one (HlPodFx arrow carries the type word)" },
+          { "param": "merge distance", "file": "unity/Assets/Hardlight/Runtime/Feel/PodWatch.cs", "now": "none", "try": "80 px at 1080p" },
+          { "param": "keep-out", "file": "unity/Assets/Hardlight/Runtime/Ui/LoopHud.cs", "now": "contract card, other tag", "try": "plus the boss bar band (BossBarPlace.BarH 130)" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "The zone floor stacks six concentric marks, including a hatched disc that stripes the whole zone",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/DistrictView.Extract.cs", "line": 91, "quote": "zoneRing.position = p + Vector3.up * 0.12f; zoneRing.localScale = Vector3.one * (2f * Mathf.Max(0.01f, zr) / 0.99f);" },
+        { "path": "unity/Assets/Hardlight/Shaders/HlPodBeacon.shader", "line": 89, "quote": "float hatch = step(0.5, frac((p.x + p.y) * 7.0)) * (1.0 - smoothstep(0.66, 0.70, r)) * 0.22;" },
+        { "path": "art/hardlight/playtest/2026-11-16-ui-s4/28-boss-solo-podlabel.jpg", "quote": "Capture: diagonal cyan stripes across the whole floor of the zone, under the mech, debris and pickups" }
+      ],
+      "recommendation": "The zone reuses the pod ring recipe scaled to 45 m: a dashed band, a thin line at 0.7 and a 0.22 hatched disc, on top of the edge line, the fill arc and the dome foot. Give the zone ring its own flag that drops the hatch and the thin line (pods keep them), or hide the zone ring once the edge and fill are up. That leaves 3 marks: the edge, the fill and the dome.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "From activation to extract",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "The floor is all stripes; I can't see the scrap cubes or the tick swarm" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 1 },
+        "knobs": [
+          { "param": "zone ring hatch disc", "file": "unity/Assets/Hardlight/Shaders/HlPodBeacon.shader", "now": "0.22 alpha to r 0.7", "try": "0 for the zone" },
+          { "param": "zone ring thin line", "file": "unity/Assets/Hardlight/Shaders/HlPodBeacon.shader", "now": "0.9 at r 0.71", "try": "0 for the zone" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "Pod columns are 70 m towers for a 4.4 m pickup",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/PodWatch.cs", "line": 15, "quote": "public const float BeaconHeight = 70f, SeenMargin = 24f;   // a pod within 24 px of the edge still counts as seen" },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/PodWatch.cs", "line": 75, "quote": "public static float ColumnWidth(float distance) => Mathf.Clamp(0.9f + distance * 0.015f, 0.9f, 4f);" }
+      ],
+      "recommendation": "Height 70 to 24 m and width cap 4 to 2 m. Draw the column only when the pod is over 25 m from the camera or behind a wall (LOD); up close, the floor ring and the tag do the job. Keep the fizzle.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "Pods on the floor in every wave",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "Three light columns, and I can't tell which one I'm meant to walk to" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "BeaconHeight", "file": "unity/Assets/Hardlight/Runtime/Feel/PodWatch.cs", "now": "70 m", "try": "24 m" },
+          { "param": "ColumnWidth max", "file": "unity/Assets/Hardlight/Runtime/Feel/PodWatch.cs", "now": "4 m", "try": "2 m" },
+          { "param": "column LOD", "file": "unity/Assets/Hardlight/Runtime/Feel/HlPodFx.cs", "now": "always", "try": "only past 25 m or occluded" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "The Uplink and a Repair pod are the same mark: same cyan, same shader, same ladder, and the pod is brighter",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/HlPodFx.cs", "line": 68, "quote": "public static Color Tint(PodType t) => t == PodType.Repair ? PInk.Cyan : PInk.Pink;" },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/HlPodFx.cs", "line": 189, "quote": "foreach (var m in Mats(b)) m.SetColor(\"_Colour\", Tint(o.Type) * 2.2f);" },
+        { "path": "unity/Assets/Hardlight/Runtime/DistrictView.Extract.cs", "line": 134, "quote": "var sh = Feel.HlPalette.PodBeacon;" }
+      ],
+      "recommendation": "Tell them apart by shape, not by a new colour. Both stay crew cyan; pink is Overclock and red is the State. The Uplink becomes a steady column with ink rails and no stroke ladder (one shader flag); pods keep the climbing ladder. Later (cost M, art-director spec first): the radio rings from canon uplink-one-name-v1 at the tower top instead of a column.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "Approach and charge with a Repair pod down",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I walked to the cyan light and it was a repair pod, not the Uplink" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "Uplink column ladder", "file": "unity/Assets/Hardlight/Shaders/HlPodBeacon.shader", "now": "scrolling strokes like the pods", "try": "steady fill with ink rails (new _Steady flag)" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "low",
+      "title": "The pod line counts enemies through the whole boss fight",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/PodWatch.cs", "line": 54, "quote": "return $\"{head} — expire at wave clear ({left} {(left == 1 ? \"enemy\" : \"enemies\")} left)\";" },
+        { "path": "art/hardlight/playtest/2026-11-16-ui-s4/24-boss-solo.jpg", "quote": "Capture: 'PODS 2 — expire at wave clear (12 enemies left)' bottom right during PAUSED · NOBODY IN THE ZONE" }
+      ],
+      "recommendation": "Show 'PODS 2' through wave 5. Switch to the expire wording only when PodWatch.Warning trips (2 or fewer left), where the flash and tick already are.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "Wave 5",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "Another number that changes every kill; I stop reading the corner" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "Line() expire wording", "file": "unity/Assets/Hardlight/Runtime/Feel/PodWatch.cs", "now": "all of wave 5", "try": "only while Warning" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "low",
+      "title": "Reduced effects hold the breath but not the ladder scroll or the ring dash spin",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Shaders/HlPodBeacon.shader", "line": 117, "quote": "float b = frac(i.positionWS.y * 0.11 - _Time.y * 0.45);" },
+        { "path": "unity/Assets/Hardlight/Shaders/HlPodBeacon.shader", "line": 86, "quote": "float dash = step(0.5, frac(ang * 28.0 + _Time.y * 0.08));" }
+      ],
+      "recommendation": "Multiply both by the existing _Drift property (or a new one) and set it to 0 under FeelSettings.Reduced, as the zone wall already does.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "Any time a beacon is up",
+        "dimension": "feedback_juice",
+        "risk": { "type": "frustration", "player_moment": "I turned effects down and the columns still crawl" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "ladder and dash drift under reduced", "file": "unity/Assets/Hardlight/Shaders/HlPodBeacon.shader", "now": "always moving", "try": "0 when FeelSettings.Reduced" }
+        ],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "Motion at the peak on video: no screen recording of the beacons; breath and ladder rates are read from code",
+    "Default chase-camera frames of the boss phase: the S4 boss captures are top-down because of the Xephyr pitch bug",
+    "Audio layer (pod warn tick, beacon hum) at the peak",
+    "Netsight map pod and Uplink markers",
+    "Co-op: the partner's pods and arrows add to the count; not counted separately",
+    "RAG queries not run (no Bash): lore:ask 'Uplink tower look skyline', art:find 'uplink beacon'"
+  ]
+}

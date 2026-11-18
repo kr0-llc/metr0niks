@@ -226,7 +226,7 @@ namespace Hardlight.Tests
             c.Progress.Step = 1; Assert.IsFalse(c.CanRefit());
             var gs = GarageScreen.Create(g); gs.Refresh();
             Assert.IsFalse(gs.ActionButton.interactable); Assert.IsFalse(gs.RepairButton.interactable);
-            Assert.AreEqual(Campaign.RefitRefused, gs.Message);
+            Assert.AreEqual(Campaign.RefitRefused, gs.Message.text);
         }
 
         // ---- the main button
@@ -411,9 +411,10 @@ namespace Hardlight.Tests
             var gs = GarageScreen.Create(g);
             var counter = InRef((RectTransform)gs.Counter.transform, gs.transform);
             Assert.Greater(counter.width, 0f);
-            foreach (var n in new[] { "Netsight hand", "Replay a seed", "Bank" })
-                Assert.IsFalse(counter.Overlaps(InRef((RectTransform)gs.transform.Find("Garage/" + n), gs.transform)), "counter vs " + n);
-            Assert.IsFalse(counter.Overlaps(InRef(gs.Panel, gs.transform)), "counter vs the panel");
+            Assert.IsFalse(counter.Overlaps(InRef((RectTransform)gs.transform.Find("Garage/Bank"), gs.transform)), "counter vs the scrap chip");
+            foreach (var t in new[] { GarageScreen.Tab.Parts, GarageScreen.Tab.Powers, GarageScreen.Tab.NextRaid })
+                Assert.IsFalse(counter.Overlaps(InRef((RectTransform)gs.TabButton(t).transform, gs.transform)), "counter vs tab " + t);
+            Assert.IsFalse(counter.Overlaps(InRef((RectTransform)gs.SaveCodeButton.transform, gs.transform)), "counter vs SAVE CODE");
             Assert.GreaterOrEqual(counter.xMin, -960f); Assert.LessOrEqual(counter.yMax, 540f);
         }
     }

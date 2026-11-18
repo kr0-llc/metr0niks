@@ -5,8 +5,8 @@ using UnityEngine.Rendering;
 
 namespace Hardlight.Runtime
 {
-    // ---- the extraction point (GDD-D101): a beacon column seen from anywhere once ExtractOpen fires, and the zone itself: a dashed stencil
-    // ring and a solid edge line on the floor, a fill arc that runs round the ring with Raid.Charge, and the field over it: a translucent dome
+    // ---- the extraction point (GDD-D101): a beacon column seen from anywhere once ExtractOpen fires (stepped down to 40 m once the zone is up,
+    // quiet beacons 2026-11-17), and the zone itself: a solid edge line on the floor, a fill arc that runs round the ring with Raid.Charge, and the field over it: a translucent dome
     // (DistrictView.Field, kr0 2026-11-13: "3 dimensional ... a translucent field. like in risk of rain 2"; it was a 5 m wall): a soft rim,
     // low alpha so it never hides an enemy, brighter while the local pilot is outside it, a slow breath while the charge is paused, and the
     // charge filling it from the floor up. No strobes; reduced effects hold it still. GDD-D103: no zone before the activation (the
@@ -19,17 +19,28 @@ namespace Hardlight.Runtime
         public const float EdgeInner = HlTune.ZoneRadius - 0.3f, EdgeOuter = HlTune.ZoneRadius + 0.15f;   // the solid edge line, just inside the sim's radius
         public const float WallOutside = 1f, WallInside = 0.45f;          // the wall's strength while the local pilot is outside or inside the zone
         public const float PausedHz = 0.35f, BreathHz = 0.6f;             // the paused wall's slow pulse and the beacon's breath; both far under 3 Hz
+        // Quiet beacons (game-feel 2026-11-17, rec 1): once the zone is up the column steps down to ZoneHeight (the dome, edge and beat carry the
+        // place); at UPLINK READY it flares back to full height for a beat, then settles at ZoneHeight in ReadyColour.
+        public const float ZoneHeight = 40f, StepDown = 1f, FlareRise = 0.15f, FlareHold = 1f, FlareFall = 0.5f, FlareWidth = 4f;
+        public const float ZonePulse = 0.8f, ZonePulsePaused = 0.4f;
 
-        Transform beacon, zoneRing; MeshRenderer fillArc, edgeLine; Mesh fillMesh, edgeMesh;
-        Material beaconMat, beaconGhost, ringMat, ringGhost, fillMat, edgeMat; Material[] beaconMats;
+        Transform beacon; MeshRenderer fillArc, edgeLine; Mesh fillMesh, edgeMesh;
+        Material beaconMat, beaconGhost, fillMat, edgeMat; Material[] beaconMats;
         int fillShown = -1; Raid extractRaid; HlRunner runner; bool runnerLooked;
+        float zoneAt = float.NaN, readyAt = float.NaN; bool zoneSeenOff, readySeenOff;   // when this view saw the zone come up and the Uplink go ready
         readonly List<Vector3> fv = new List<Vector3>(), fn = new List<Vector3>(); readonly List<Color32> fc = new List<Color32>(); readonly List<int> ft = new List<int>();
         public bool BeaconShown => beacon != null && beacon.gameObject.activeSelf;
         public bool WallShown => wall != null && wall.gameObject.activeSelf;
         public float FillShown => fillShown < 0 ? 0f : fillShown / (float)FillSegments;
         public float WallStrengthShown { get; private set; }
         public float WallRadiusShown => wall == null || !wall.gameObject.activeSelf ? 0f : wall.localScale.x;
-        public bool ZoneShown => zoneRing != null && zoneRing.gameObject.activeSelf;
+        public bool ZoneShown => edgeLine != null && edgeLine.gameObject.activeSelf;   // the zone is the edge line, the fill arc and the dome (no floor ring quad)
+        public float ColumnHeightShown { get; private set; }
+        public float ColumnWidthShown { get; private set; }
+        public float ColumnPulseShown { get; private set; }
+        public float ColumnDriftShown { get; private set; }
+        public float GhostFadeShown { get; private set; }
+        public Color ColumnColourShown { get; private set; }
         /// The edge line's radius as drawn now (EdgeOuter scaled with the growing zone).
         public float EdgeRadiusShown => edgeLine == null || !edgeLine.gameObject.activeSelf ? 0f : EdgeOuter * edgeLine.transform.localScale.x;
         /// Tests set the local pilot; in a raid it is the runner's LocalIdx (-1: ask the runner).
@@ -47,6 +58,31 @@ namespace Hardlight.Runtime
         /// Crew colours only (never State red): cyan while it waits and charges, white-hot cyan once it is ready.
         public static readonly Color ReadyColour = Color.Lerp(Hardlight.InkKit.Ink.Cyan, Color.white, 0.55f);
         public static Color BeaconColour(Raid r) => r != null && r.Phase >= ExtractPhase.Choose ? ReadyColour : Hardlight.InkKit.Ink.Cyan;
+
+        static float EaseOut(float t) { t = Mathf.Clamp01(t); float u = 1f - t; return 1f - u * u * u; }
+
+        /// The column's height: 260 m in the approach (sinceZone &lt; 0, GDD-D101); from the zone coming up it steps down to 40 m in 1 s
+        /// (ease-out cubic); from UPLINK READY (sinceReady &gt;= 0) it flares to 260 m in 0.15 s, holds 1 s, falls to 40 m in 0.5 s. Reduced
+        /// effects: no flare (the colour change only).
+        public static float ColumnHeight(float sinceZone, float sinceReady, bool calm)
+        {
+            if (sinceZone < 0f) return BeaconHeight;
+            if (sinceReady >= 0f && !calm)
+            {
+                if (sinceReady < FlareRise) return Mathf.Lerp(ZoneHeight, BeaconHeight, EaseOut(sinceReady / FlareRise));
+                if (sinceReady < FlareRise + FlareHold) return BeaconHeight;
+                if (sinceReady < FlareRise + FlareHold + FlareFall) return Mathf.Lerp(BeaconHeight, ZoneHeight, EaseOut((sinceReady - FlareRise - FlareHold) / FlareFall));
+                return ZoneHeight;
+            }
+            if (sinceReady >= 0f) return ZoneHeight;
+            return Mathf.Lerp(BeaconHeight, ZoneHeight, EaseOut(sinceZone / StepDown));
+        }
+
+        /// The UPLINK READY flare is up (rise and hold); never with reduced effects.
+        public static bool Flaring(float sinceReady, bool calm) => !calm && sinceReady >= 0f && sinceReady < FlareRise + FlareHold;
+
+        /// The column's width: widened with distance in the approach; a fixed 3.2 m once the zone is up; 4 m in the flare.
+        public static float ColumnWidth(float dist, bool zoneUp, bool flaring) => flaring ? FlareWidth : zoneUp ? BeaconWidth : WidthAt(dist);
 
         /// The charge is paused: it runs and nobody living stands in the zone.
         public static bool ChargePaused(Raid r) => r != null && r.Charging && !r.ChargedHold && r.InsideCount() == 0;
@@ -73,36 +109,53 @@ namespace Hardlight.Runtime
             if (!on)
             {
                 if (beacon != null && beacon.gameObject.activeSelf) ShowExtract(false);
-                if (zoneRing != null && zoneRing.gameObject.activeSelf) ShowZone(false);
+                if (edgeLine != null && edgeLine.gameObject.activeSelf) ShowZone(false);
                 fillShown = -1; extractRaid = r; return;
             }
             if (beacon == null) BuildExtract();
-            if (!ReferenceEquals(r, extractRaid)) { extractRaid = r; fillShown = -1; }
+            if (!ReferenceEquals(r, extractRaid)) { extractRaid = r; fillShown = -1; zoneAt = readyAt = float.NaN; zoneSeenOff = readySeenOff = false; }
             if (!beacon.gameObject.activeSelf) ShowExtract(true);
             // the zone: none before the activation, then grown out of the terminal to the sim's radius now (GDD-D103)
             float zr = r.ZoneR, k = zr / HlTune.ZoneRadius;
-            bool zoneOn = zr > 0.01f;
-            if (zoneRing.gameObject.activeSelf != zoneOn) ShowZone(zoneOn);
+            bool zoneOn = r.ZoneR > 0f;
+            if (edgeLine.gameObject.activeSelf != (zr > 0.01f)) ShowZone(zr > 0.01f);
+            bool ready = r.Phase >= ExtractPhase.Choose;
+            bool calm = Feel.FeelSettings.Reduced;
+            // when the zone came up and the Uplink went ready, as this view saw it; a late co-op join (first seen with the zone up) starts at 40 m, no flare
+            if (!zoneOn) { zoneSeenOff = true; zoneAt = float.NaN; }
+            else if (float.IsNaN(zoneAt)) zoneAt = zoneSeenOff ? t : t - StepDown;
+            if (!ready) { readySeenOff = true; readyAt = float.NaN; }
+            else if (float.IsNaN(readyAt)) readyAt = readySeenOff ? t : t - (FlareRise + FlareHold + FlareFall);
+            float sinceZone = zoneOn ? t - zoneAt : -1f, sinceReady = ready ? t - readyAt : -1f;
+            bool flaring = Flaring(sinceReady, calm);
             var p = new Vector3(r.ExtractX, r.ExtractY, r.ExtractZ);
             float dist = cam != null ? Vector3.Distance(cam.transform.position, p) : 0f;
-            float w = WidthAt(dist);
+            float w = ColumnWidth(dist, zoneOn, flaring), hgt = ColumnHeight(sinceZone, sinceReady, calm);
+            ColumnHeightShown = hgt; ColumnWidthShown = w;
             beaconMat.SetFloat("_Base", p.y); beaconGhost.SetFloat("_Base", p.y);
-            beacon.position = p + Vector3.up * (BeaconHeight * 0.5f); beacon.localScale = new Vector3(w, BeaconHeight * 0.5f, w);
-            zoneRing.position = p + Vector3.up * 0.12f; zoneRing.localScale = Vector3.one * (2f * Mathf.Max(0.01f, zr) / 0.99f);
+            beaconMat.SetFloat("_Height", hgt); beaconGhost.SetFloat("_Height", hgt);
+            beacon.position = p + Vector3.up * (hgt * 0.5f); beacon.localScale = new Vector3(w, hgt * 0.5f, w);
             fillArc.transform.position = p + Vector3.up * 0.08f; fillArc.transform.localScale = Vector3.one * Mathf.Max(0.001f, k);
             edgeLine.transform.position = p + Vector3.up * 0.1f; edgeLine.transform.localScale = Vector3.one * Mathf.Max(0.001f, k);
             wall.position = p; wall.localScale = FieldScale(zr);
-            bool calm = Feel.FeelSettings.Reduced;
             bool paused = ChargePaused(r);
-            // the beacon: a slow breath (0.6 Hz, never a strobe); still in reduced effects; dim while the charge is paused
-            float pulse = calm ? 0.8f : 0.65f + 0.35f * Mathf.Sin(t * 2f * Mathf.PI * BreathHz);
-            if (paused) pulse *= 0.5f;
+            // the beacon: in the approach a slow breath (0.6 Hz, never a strobe), still in reduced effects; once the zone is up it holds 0.8
+            // (0.4 while the charge is paused) and its ladder stops; the flare burns at full pulse
+            float pulse;
+            if (flaring) pulse = 1f;
+            else if (zoneOn) pulse = paused ? ZonePulsePaused : ZonePulse;
+            else { pulse = calm ? 0.8f : 0.65f + 0.35f * Mathf.Sin(t * 2f * Mathf.PI * BreathHz); if (paused) pulse *= 0.5f; }
+            float drift = zoneOn || calm ? 0f : 1f;
             var col = BeaconColour(r);
-            foreach (var m in beaconMats) { m.SetColor("_Colour", col); m.SetFloat("_Pulse", pulse); }
+            var local = LocalMech(r);
+            float ghostFade = zoneOn && local != null && r.InZone(local) ? 0f : 1f;   // standing in it: no ghost through the walls
+            ColumnPulseShown = pulse; ColumnDriftShown = drift; GhostFadeShown = ghostFade; ColumnColourShown = col;
+            foreach (var m in beaconMats) { m.SetColor("_Colour", col); m.SetFloat("_Pulse", pulse); m.SetFloat("_Drift", drift); }
+            beaconMat.SetFloat("_Fade", 1f); beaconGhost.SetFloat("_Fade", ghostFade);
             fillMat.SetColor("_BaseColor", paused ? Color.Lerp(col, Color.grey, 0.6f) : col);
             fillMat.SetColor("_EmissionColor", (paused ? Color.grey : col) * (paused ? 0.6f : 2.2f));
             // the edge and the wall: brighter while I am outside, the charge filling the wall from the floor up
-            float strength = WallStrength(r, LocalMech(r));
+            float strength = WallStrength(r, local);
             WallStrengthShown = strength;
             edgeMat.SetColor("_BaseColor", col);
             edgeMat.SetColor("_EmissionColor", col * Mathf.Lerp(1.2f, 3f, (strength - WallInside) / (WallOutside - WallInside)));
@@ -126,20 +179,17 @@ namespace Hardlight.Runtime
 
         void ShowZone(bool on)
         {
-            zoneRing.gameObject.SetActive(on); fillArc.gameObject.SetActive(on); edgeLine.gameObject.SetActive(on); wall.gameObject.SetActive(on);
+            fillArc.gameObject.SetActive(on); edgeLine.gameObject.SetActive(on); wall.gameObject.SetActive(on);
         }
 
         void BuildExtract()
         {
             var sh = Feel.HlPalette.PodBeacon;
             beaconMat = BeaconMat(sh, "extract column", false, false); beaconGhost = BeaconMat(sh, "extract column ghost", false, true);
-            ringMat = BeaconMat(sh, "extract ring", true, false); ringGhost = BeaconMat(sh, "extract ring ghost", true, true);
-            beaconMats = new[] { beaconMat, beaconGhost, ringMat, ringGhost };
+            beaconMats = new[] { beaconMat, beaconGhost };   // the zone has no floor ring quad (rec 3): edge line, fill arc and dome only
             beaconMat.SetFloat("_Height", BeaconHeight); beaconGhost.SetFloat("_Height", BeaconHeight);
             var c = GameObject.CreatePrimitive(PrimitiveType.Cylinder); var cyl = c.GetComponent<MeshFilter>().sharedMesh; Gone(c);
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad); var quad = q.GetComponent<MeshFilter>().sharedMesh; Gone(q);
-            beacon = Part("extract beacon", cyl, beaconMat, beaconGhost); zoneRing = Part("extract ring", quad, ringMat, ringGhost);
-            zoneRing.rotation = Quaternion.Euler(90, 0, 0);
+            beacon = Part("extract beacon", cyl, beaconMat, beaconGhost);
             fillMat = ArcMat("extract fill"); fillMesh = new Mesh { name = "extract fill" }; fillArc = Arc("extract fill", fillMesh, fillMat);
             edgeMat = ArcMat("extract edge"); edgeMesh = new Mesh { name = "extract edge" }; edgeLine = Arc("extract edge", edgeMesh, edgeMat);
             BuildArc(edgeMesh, FillSegments, EdgeInner, EdgeOuter);

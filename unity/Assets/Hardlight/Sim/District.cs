@@ -451,6 +451,17 @@ namespace Hardlight.Sim
             tmin = Math.Max(tmin, Math.Min(t0, t1));
         }
 
+        // GDD-D134: the Juggernaut's road smash breaks a standing span loose. It creaks as a span whose end went (SpanCreakTime), then falls as one
+        // piece and lands by the usual rules (Step, LetGo, TryLand); its end caps and its neighbours stand. Nobody's credit (LastBy -1), so no contract
+        // or stats count it. False when c is not a standing span.
+        public bool Drop(Chunk c)
+        {
+            if (c == null || c.Kind != ChunkKind.Span || c.State != ChunkState.Standing) return false;
+            c.State = ChunkState.Creaking; c.Timer = Math.Max(HlTune.CreakTime, HlTune.SpanCreakTime); c.LastBy = -1;
+            Emit(HlEv.ChunkCreak, c);
+            return true;
+        }
+
         public ulong Hash()
         {
             ulong h = 1469598103934665603UL;

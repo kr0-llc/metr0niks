@@ -57,13 +57,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ThePause_ShowsLevelConditionAndSeed()
+        public void ThePause_ShowsLevelAndCondition_ButNoSeed()
         {
             var r = With(Contract.WreckingCrew, 3);
             p.Fill(r, 0);
             StringAssert.Contains("LEVEL 3", p.LevelLine.text);
             StringAssert.Contains(LevelPlan.Name(Condition.HeatWave), p.LevelLine.text);
-            StringAssert.Contains("seed " + r.Seed, p.LevelLine.text);
+            StringAssert.DoesNotContain("seed", p.LevelLine.text, "canon pause-v1: no seed");
+            Assert.IsFalse(p.LevelLine.text.Contains("\n"), "one short line");
         }
 
         // commit 2b (GDD-D86, built at kr0's word): the contract card is off the HUD; a strip shows at each step
