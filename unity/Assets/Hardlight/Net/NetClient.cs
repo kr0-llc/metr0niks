@@ -100,7 +100,7 @@ namespace Hardlight.Netplay
                         try { PendingSetup = r.Setup(); }
                         catch (InvalidDataException) { Rejected = NetErr.VersionMismatch; RejectedBuild = "another tune layout"; Say(Rejected.Value, RejectedBuild, BuildId); End(Rejected.Value); T.Shutdown(); break; }   // a tune this build cannot read: refuse, do not sit in the lobby
                         Players = PendingSetup.Players; HostInLobby = false; lobbyInRaidSince = -1;
-                        Frames.Reset(); Phase = NetPhase.Raid; LastFrameAt = now; lastHashSent = 0;
+                        Frames.Reset(); Phase = NetPhase.Raid; LastFrameAt = now; lastHashSent = 0; ClearPause();
                         break;
                     }
                 case MsgKind.Backlog:
@@ -126,6 +126,15 @@ namespace Hardlight.Netplay
                             Send(0, new W(MsgKind.Input).I(tick + DelayTicks).Input(LocalSampler()).Done());
                         break;
                     }
+                case MsgKind.Pause:
+                    {
+                        if (Phase != NetPhase.Raid) break;
+                        var st = (PauseState)r.B(); int by = r.B(), tick = r.I(), ms = r.I(); bool refused = r.More && r.B() != 0;
+                        if (refused) Say(NetErr.PauseLimit);
+                        if (st != PauseState) LastFrameAt = now;     // a change is news: no RECONNECTING flash on resume
+                        PauseState = st > PauseState.Resuming ? PauseState.Running : st; PausedBy = by; PausedAtTick = tick; ResumeAtLocal = now + ms / 1000.0;
+                        break;   // frames queued up to the tick still step: the host closed them before it paused
+                    }
                 case MsgKind.Ping:
                     {
                         ulong t = r.U(); PingMs = r.I();
@@ -147,10 +156,13 @@ namespace Hardlight.Netplay
         public void EndRaid()
         {
             if (Phase != NetPhase.Raid) return;
-            Phase = NetPhase.Lobby; Frames.Reset(); PendingSetup = null; SyncTarget = 0; Ready = false; Quiet = false; lastHashSent = 0; lobbyInRaidSince = -1;
+            Phase = NetPhase.Lobby; Frames.Reset(); PendingSetup = null; SyncTarget = 0; Ready = false; Quiet = false; lastHashSent = 0; lobbyInRaidSince = -1; ClearPause();
             foreach (var p in PilotList) p.Ready = false;
             SendSet();
         }
+
+        /// This pilot asks the host to pause or resume the raid (GDD-D139); the host decides and tells every machine.
+        public override void RequestPause(bool on) { if (Phase == NetPhase.Raid && Welcomed) Send(0, PauseAsk(on)); }
 
         void AskResync() { Frames.Reset(); Say(NetErr.Desync); Send(0, new W(MsgKind.Hash).I(-1).U(0).Done()); }
 
