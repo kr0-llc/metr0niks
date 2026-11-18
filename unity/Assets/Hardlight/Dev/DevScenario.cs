@@ -44,9 +44,9 @@ namespace Hardlight.Dev
         public List<string> items = new List<string>();  // salvage crate items to own: a part id, supply, slot3 or a code
         public bool check;                       // check watch on: the invariant oracles run every raid second
 
-        /// TDD-D42 (Proposed): a scenario or setup in a networked session. Off (today's behaviour: refused in co-op) until kr0 accepts;
-        /// the tests turn it on. With it on, each field runs through its own command's co-op rule (ApplyCoop).
-        public static bool CoopEnabled = false;
+        /// TDD-D42 (Accepted 2026-11-18): a scenario or setup in a networked session. On by default; kept as a static kill switch
+        /// (false: refused in co-op again). With it on, each field runs through its own command's co-op rule (ApplyCoop).
+        public static bool CoopEnabled = true;
 
         public static DevScenario Parse(string json)
         {
@@ -69,7 +69,7 @@ namespace Hardlight.Dev
             }
             var ctx = c.Ctx;
             c.LastScenario = this;
-            if (ctx.Net) return CoopEnabled ? ApplyCoop(c) : "error: scenarios are off in co-op (TDD-D42 pending)";
+            if (ctx.Net) return CoopEnabled ? ApplyCoop(c) : "error: scenarios are off in co-op (dev switch off)";
             bool hasGame = ctx.Game != null;
             bool restart = false;
 
@@ -102,7 +102,7 @@ namespace Hardlight.Dev
             return log.ToString().TrimEnd();
         }
 
-        // ---- co-op (TDD-D42, behind CoopEnabled): every field goes through c.Exec, so its own command's NetPolicy decides
+        // ---- co-op (TDD-D42 Accepted, behind the CoopEnabled kill switch): every field goes through c.Exec, so its own command's NetPolicy decides
 
         /// The garage-side lines (my own save: Lobby commands), in apply order.
         public List<string> GarageLines()

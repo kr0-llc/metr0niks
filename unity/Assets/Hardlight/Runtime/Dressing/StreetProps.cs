@@ -65,6 +65,7 @@ namespace Hardlight.Runtime.Dressing
         public static List<StreetProp> Place(District d, int seed, IReadOnlyList<HlDressing.Item> items)
         {
             var list = new List<StreetProp>(); var g = d.Grid; var lv = d.Level; seed ^= Salt;
+            if (lv.Profile != ProfileId.Undercity) return list;   // the props read the Undercity's bands and plaza; the Foundry's own dressing is a later slice (TDD-D37)
             var count = new int[System.Enum.GetValues(typeof(StreetPropKind)).Length]; var cells = new HashSet<long>();
             var blockers = new List<HlDressing.Item>();
             foreach (var it in items) if (it.Kind == HlDressing.Kind.Crate || it.Kind == HlDressing.Kind.Shutter) blockers.Add(it);

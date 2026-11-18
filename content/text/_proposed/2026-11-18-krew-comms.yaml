@@ -1,0 +1,330 @@
+# Krew comms: kept 3 of 5 per event (candidates in 2026-11-18-krew-comms.candidates.yaml). Game copy: unity/Assets/Hardlight/Resources/Text/krew-comms.json
+- id: bark.krew-comms-get-to-uplink.1
+  slot: GetToUplink
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Raid comms card, CommsBeat.GetToUplink (wave 4 cleared, the Uplink lights)"
+  text: "Get to the Uplink. Then we talk scrap."
+  grounded_in: [char.dao-mandela, place.extraction-point, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-get-to-uplink.2
+  slot: GetToUplink
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Raid comms card, CommsBeat.GetToUplink (wave 4 cleared, the Uplink lights)"
+  text: "Contract is the Upl1nk. Go earn it."
+  grounded_in: [char.dao-mandela, place.extraction-point, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-get-to-uplink.3
+  slot: GetToUplink
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Raid comms card, CommsBeat.GetToUplink (wave 4 cleared, the Uplink lights)"
+  text: "Uplink is lit. That is the job, pilot."
+  grounded_in: [char.dao-mandela, place.extraction-point, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-in-reach.1
+  slot: InReach
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.InReach (local pilot first in the terminal reach)"
+  text: "In reach. Hold E and patch me in."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-in-reach.2
+  slot: InReach
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.InReach (local pilot first in the terminal reach)"
+  text: "Security says do not touch. Hold E."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-in-reach.3
+  slot: InReach
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.InReach (local pilot first in the terminal reach)"
+  text: "Their censor tower. Hold E, make it ours."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-activated.1
+  slot: Activated
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.Activated (hack started, the State response is on its way)"
+  text: "Hack is running. The State noticed. Brace."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-activated.2
+  slot: Activated
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.Activated (hack started, the State response is on its way)"
+  text: "We are in. Something heavy is inbound."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-activated.3
+  slot: Activated
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, CommsBeat.Activated (hack started, the State response is on its way)"
+  text: "Patched in. Procedure says send the big one."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-grown.1
+  slot: Grown
+  kind: bark
+  speaker: "Spooky J"
+  context: "Raid comms card, CommsBeat.Grown (the zone is at full size: hold it)"
+  text: "Zone is full. Plant the legs, hold it."
+  grounded_in: [char.spooky-j, place.extraction-point, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-grown.2
+  slot: Grown
+  kind: bark
+  speaker: "Spooky J"
+  context: "Raid comms card, CommsBeat.Grown (the zone is at full size: hold it)"
+  text: "Stay in the ring. I have rebuilt worse."
+  grounded_in: [char.spooky-j, place.extraction-point, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-grown.3
+  slot: Grown
+  kind: bark
+  speaker: "Spooky J"
+  context: "Raid comms card, CommsBeat.Grown (the zone is at full size: hold it)"
+  text: "Hold the zone. Bring the frame back whole."
+  grounded_in: [char.spooky-j, place.extraction-point, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-charge-done.1
+  slot: ChargeDone
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Raid comms card, CommsBeat.ChargeDone (the hold is done: everyone leaves)"
+  text: "Job done. Come home, get paid."
+  grounded_in: [char.dao-mandela, term.scrap, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-charge-done.2
+  slot: ChargeDone
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Raid comms card, CommsBeat.ChargeDone (the hold is done: everyone leaves)"
+  text: "Out now. Floor scrap stays on the floor."
+  grounded_in: [char.dao-mandela, term.scrap, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-charge-done.3
+  slot: ChargeDone
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Raid comms card, CommsBeat.ChargeDone (the hold is done: everyone leaves)"
+  text: "Charged. Scrap only counts once you are out."
+  grounded_in: [char.dao-mandela, term.scrap, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-netsight-ready.1
+  slot: NetsightReady
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, Tip Netsight (\"Bandwidth ready. TAB opens Netsight\"): not a comms beat yet"
+  text: "Bandwidth up. TAB for Netsight."
+  grounded_in: [char.dz33, term.netsight, term.bandwidth]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-netsight-ready.2
+  slot: NetsightReady
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, Tip Netsight (\"Bandwidth ready. TAB opens Netsight\"): not a comms beat yet"
+  text: "Netsight is live. Spend it, pilot."
+  grounded_in: [char.dz33, term.netsight, term.bandwidth]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-netsight-ready.3
+  slot: NetsightReady
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, Tip Netsight (\"Bandwidth ready. TAB opens Netsight\"): not a comms beat yet"
+  text: "I installed those powers. TAB. Use them."
+  grounded_in: [char.dz33, term.netsight, term.bandwidth]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-juggernaut-incoming.1
+  slot: JuggernautIncoming
+  kind: bark
+  speaker: "Spooky J"
+  context: "Raid comms card, IncomingFeel strip / tip Boss (\"A boss. Aim for the glowing weak points\"): Juggernaut only"
+  text: "Juggernaut. Chest core is the weak point."
+  grounded_in: [char.spooky-j, enemy.juggernaut, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-juggernaut-incoming.2
+  slot: JuggernautIncoming
+  kind: bark
+  speaker: "Spooky J"
+  context: "Raid comms card, IncomingFeel strip / tip Boss (\"A boss. Aim for the glowing weak points\"): Juggernaut only"
+  text: "When the shield drops, hit the chest."
+  grounded_in: [char.spooky-j, enemy.juggernaut, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-juggernaut-incoming.3
+  slot: JuggernautIncoming
+  kind: bark
+  speaker: "Spooky J"
+  context: "Raid comms card, IncomingFeel strip / tip Boss (\"A boss. Aim for the glowing weak points\"): Juggernaut only"
+  text: "Heavy forearm, soft chest. Bad design. Exploit it."
+  grounded_in: [char.spooky-j, enemy.juggernaut, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-zone-paused.1
+  slot: ZonePaused
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, HUD beat PAUSED · NOBODY IN THE ZONE: not a comms beat yet"
+  text: "Zone is empty. Clock stopped. Get back in."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-zone-paused.2
+  slot: ZonePaused
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, HUD beat PAUSED · NOBODY IN THE ZONE: not a comms beat yet"
+  text: "Charge paused. I count zero pilots inside."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-zone-paused.3
+  slot: ZonePaused
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, HUD beat PAUSED · NOBODY IN THE ZONE: not a comms beat yet"
+  text: "Ring is empty. Security thanks you."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-overheat.1
+  slot: Overheat
+  kind: bark
+  speaker: "Spooky J"
+  context: "Raid comms card, Toast \"Overheated: guns locked\" / tip Overheat: not a comms beat yet"
+  text: "You cooked the barrels. Ease off."
+  grounded_in: [char.spooky-j, frame.breaker, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-overheat.2
+  slot: Overheat
+  kind: bark
+  speaker: "Spooky J"
+  context: "Raid comms card, Toast \"Overheated: guns locked\" / tip Overheat: not a comms beat yet"
+  text: "Overheated. That is a fail, pilot."
+  grounded_in: [char.spooky-j, frame.breaker, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-overheat.3
+  slot: Overheat
+  kind: bark
+  speaker: "Spooky J"
+  context: "Raid comms card, Toast \"Overheated: guns locked\" / tip Overheat: not a comms beat yet"
+  text: "Heat lock. Stop strangling the trigger."
+  grounded_in: [char.spooky-j, frame.breaker, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-elite-inbound.1
+  slot: EliteInbound
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Raid comms card, Toast \"Elite walker inbound\" / tip Elite: not a comms beat yet"
+  text: "Gold trim inbound. That one pays."
+  grounded_in: [char.dao-mandela, enemy.police-walker, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-elite-inbound.2
+  slot: EliteInbound
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Raid comms card, Toast \"Elite walker inbound\" / tip Elite: not a comms beat yet"
+  text: "Elite walker. Bring me what it carries."
+  grounded_in: [char.dao-mandela, enemy.police-walker, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-elite-inbound.3
+  slot: EliteInbound
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Raid comms card, Toast \"Elite walker inbound\" / tip Elite: not a comms beat yet"
+  text: "Strip that walker, I will price it."
+  grounded_in: [char.dao-mandela, enemy.police-walker, term.scrap]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-crate-opened.1
+  slot: CrateOpened
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Raid comms card, Toast \"Salvage crate: <item>. Extract to keep it\": not a comms beat yet"
+  text: "Nice part. Only yours if you get out."
+  grounded_in: [char.dao-mandela, term.scrap, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-crate-opened.2
+  slot: CrateOpened
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Raid comms card, Toast \"Salvage crate: <item>. Extract to keep it\": not a comms beat yet"
+  text: "I will buy that. Once it is home."
+  grounded_in: [char.dao-mandela, term.scrap, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+
+- id: bark.krew-comms-crate-opened.3
+  slot: CrateOpened
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Raid comms card, Toast \"Salvage crate: <item>. Extract to keep it\": not a comms beat yet"
+  text: "I do not ask whose it was. Extract."
+  grounded_in: [char.dao-mandela, term.scrap, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
