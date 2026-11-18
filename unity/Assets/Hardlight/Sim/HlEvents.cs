@@ -156,6 +156,44 @@ namespace Hardlight.Sim
         DeckSmashTell,   // A boss, B the span chunk; X..Z the span's centre; V the tell seconds (HlRoster.DeckSmashTell). Fires again when a stagger or a Blackout knocked the tell down and it rears up anew
         DeckSmash,       // A boss, B the span chunk; X..Z the fists' impact (HlRoster.SmashAhead in front of it, on its floor); V mechs hit by the blow (HlRoster.SmashR). The span starts its creak this tick (ChunkCreak follows; ChunkFall and ChunkLanded as any span)
         DeckLand,        // A boss, B the span chunk it rode down; X..Z where it lands on the rubble; V the core window seconds (HlRoster.DeckCore). The stomp's MechHit (B 3) and BossWeak (B 3) come the same tick
+        // ---- the Foundry Belt: garrisons (built, slice 3), then the Convoy (slice 4) and the Strike (slice 5) ids, all reserved here so those slices never share this file; appended at the end, never renumber
+        SiteAlert,       // A garrison, B 0 a guard saw a mech / 1 gunfire within GuardHear / 2 a guard was hit; X, Z the site's centre; V the site's alert count (2 on a second alert)
+        SiteQuiet,       // A garrison; X, Z the site's centre (QuietAfter seconds with no sight, gunfire or hit: the guards stand down)
+        ResponseDrop,    // A the drone's enemy id, B garrison; X..Z where it lands (EnemySpawn fires too)
+        // Convoy (slice 4; unused until it lands)
+        ConvoyStart,     // A stop count, B branch (0 not chosen); X..Z the truck
+        TruckMove,       // A 1 rolling / 0 held, B why held (0 no pilot near, 1 stop work, 2 blocked, 3 contested, 4 spill, 5 waiting at a gate); V the truck's armour share
+        TruckHit,        // A enemy or -1, V damage, X..Z the truck
+        TruckDown,       // the truck was destroyed: the raid is lost (no truck resumes)
+        StopStart,       // A stop index, B StopKind; X..Z the truck
+        StopProgress,    // A stop index, B 0 capture / 1 gate / 2 control / 3 lift / 4 valve / 5 refuel / 6 unload; V share 0 to 1
+        StopDone,        // A stop index, B scrap paid to each living mech (StopPay); the stop is a checkpoint
+        Checkpoint,      // A checkpoint number, B stop index (or -1 a lift or the dock's half)
+        ActStart,        // A act 1 to 3
+        BranchLocked,    // A 0 branch A / 1 branch B; X..Z the entry ring
+        AmbushDrop,      // A ambush recipe 0..5, B leg; X..Z the pocket
+        BarricadeDown,   // X..Z
+        CraneHookDown,   // A 1 a container fell; X..Z the hook
+        TrainShunt,      // V seconds of calm
+        LiftStart,       // A lift 1 to 3; V seconds
+        ValveBroken,     // A valve 0..2
+        CrustStep,       // V metres of crust so far
+        DockProgress,    // V share 0 to 1
+        LastLoad,        // the final surge starts (LastLoadAt)
+        DockLocked,      // the bar holds at DockLockAt until the Elite dies
+        ConvoyDelivered, // A scrap paid to each living mech (the delivery bonus); extraction lights beside the dock
+        // Strike (slice 5; unused until it lands)
+        StrikeStart,     // A site count
+        PlantStart,      // A garrison/site, B mech; X..Z the support
+        ChargePlanted,   // A site, B mech; X..Z; V fuse seconds
+        FuseTick,        // A site; V seconds left
+        ChargeBlown,     // A site; X..Z; V damage dealt to mechs in the collapse
+        DisarmStart,     // A site, B enemy
+        ChargeDisarmed,  // A site
+        QuietBonus,      // A site, B scrap paid to each living mech (a site planted with no alert)
+        PickupLit,       // X..Z the pickup point (after the last blast)
+        FinalResponse,   // A drones dropped
+        PickupHold,      // A mech, V share 0 to 1
     }
 
     public struct HlEvent

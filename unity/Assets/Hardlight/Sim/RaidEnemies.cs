@@ -29,6 +29,7 @@ namespace Hardlight.Sim
                 else if (b.Kind != EnemyKind.Drone) { Fall(b, dt); }
                 return;
             }
+            if (b.Site >= 0 && !b.Alerted) return;                 // RaidGarrison: a guard stands at its post until its site is alerted
             if (stragglerRecall(b, dt)) return;
             switch (b.Kind)
             {
