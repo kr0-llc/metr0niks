@@ -30,3 +30,13 @@ Two files per run in `feedback/synthetic/<agent>/`: `<request_id>.json` (the rec
 4. Read the scope plus `lore/` and the RAG index (`npm run lore:ask`), not the whole repo or `archive/`.
 5. Never spawn agents or workflows, never call the web.
 6. Never change a number, a name, a rule or canon. Recommend; the architect plans, kr0 decides.
+
+## QA reports (`qa-report.schema.json`)
+
+The QA readers (`rookie`, `optimizer`, `coop`, `feel`), the `playtester` and the anomaly hunter (persona `anomaly`, `.claude/agents/anomaly-hunter.md`, EA SEE-style break-it QA) write `feedback/synthetic/qa/<date>-<persona>.json` plus a Markdown twin; `npm test` checks them with `tests/qa/qa-report-check.mjs` (only `*.json` is a report, so an anomaly plan-mode `.md` stands alone). A bug may carry:
+
+- `oracle`: `crash`, `softlock`, `nan`, `sequence`, `exploit` or `desync` (defined in `design/prototypes/hardlight.md`, Dev tools). Required on every bug of an `anomaly` report.
+- `repro_scenario`: `feedback/synthetic/qa/repro/<date>-QA-n.json`, a dev console scenario that reaches the bug (`scenario PATH` replays it; `scenario dump PATH` writes one). It must exist.
+- `routes_to`: `architect`, `implementer`, `juicer`, `kr0` or `exploit-hunter`.
+
+Every built-in scenario (`unity/Assets/Hardlight/Dev/Scenarios/*.json`) and every repro file uses only the known scenario fields and real console commands: `tests/qa/scenario-check.mjs`, run from `qa-report-check.mjs`.
