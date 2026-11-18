@@ -147,6 +147,38 @@ namespace Hardlight.LabTests
             Assert.That(runner.Autopilot, Is.False, "the autopilot back to what it was");
         }
 
+        [UnityTest]
+        public IEnumerator Possess_WithCombatStopped_TurnsCombatOn()
+        {
+            yield return Load();
+            panel.SetCombat(false); yield return null;
+            Assert.That(runner.Raid.Dev.Freeze, Is.True);
+            var m = runner.Raid.Mechs[0];
+            var e = runner.Raid.SpawnAt(EnemyKind.Walker, false, m.X + 30f, m.Z);
+            for (int i = 0; i < 120 && e.Dropping; i++) yield return null;
+            Assert.That(panel.Possess.Begin(e), Is.True);
+            yield return null;
+            Assert.That(panel.CombatOn, Is.True); Assert.That(runner.Raid.Dev.Freeze, Is.False, "combat is on");
+            StringAssert.Contains("combat was stopped", panel.Possess.Status);
+            for (int i = 0; i < 10; i++) yield return null;
+            Assert.That(runner.Raid.Dev.Freeze, Is.False, "it stays on while possessing"); Assert.That(runner.Raid.Puppet, Is.EqualTo(e.Id));
+        }
+
+        [UnityTest]
+        public IEnumerator Possess_GodOff_MechDown_ReleasesAndSaysWhy_AndTheSessionRestoresTheAutopilot()
+        {
+            yield return Load();
+            panel.Session.God = false; yield return null;
+            var m = runner.Raid.Mechs[0];
+            var e = runner.Raid.SpawnAt(EnemyKind.Walker, false, m.X + 30f, m.Z);
+            for (int i = 0; i < 120 && e.Dropping; i++) yield return null;
+            Assert.That(panel.Possess.Begin(e), Is.True); StringAssert.Contains("God is off", panel.Possess.Status);
+            m.Armor = 0; m.Dead = true;
+            for (int i = 0; i < 30 && panel.Possess.Active; i++) yield return null;
+            Assert.That(panel.Possess.Active, Is.False); StringAssert.Contains("God is off", panel.Possess.Status); StringAssert.Contains("released", panel.Possess.Status);
+            Assert.That(runner.CameraFree, Is.False);
+        }
+
         sealed class Sink : IWebSink
         {
             public readonly System.Collections.Generic.List<(string route, string json)> Posts = new System.Collections.Generic.List<(string, string)>();

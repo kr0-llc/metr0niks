@@ -43,7 +43,7 @@ namespace Hardlight.Lab
             l.Add("F2 feedback");
             if (s.Sidebar) { l.Add("mouse: click the panel (the mech holds still)"); if (!s.Playing) l.Add("R restart"); return l; }
             if (!s.Playing) { l.Add("R restart"); return l; }
-            if (s.Puppet != null) { l.AddRange(s.Puppet); return l; }   // possessing: only the puppet's controls
+            if (s.Puppet != null) { l.AddRange(s.Puppet); l.Add("R restart"); return l; }   // possessing: only the puppet's controls
             var clash = PossessClash(map);
             if (s.Mode == LabMode.Arena) l.Add("P possess the aimed enemy" + (clash.HasValue ? $" (also {clash.Value}: rebind it)" : ""));
             l.Add($"{map.Label(Act.Forward)}{map.Label(Act.Left)}{map.Label(Act.Back)}{map.Label(Act.Right)} move");
