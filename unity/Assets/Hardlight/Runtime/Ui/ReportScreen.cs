@@ -239,7 +239,7 @@ namespace Hardlight.Runtime.Ui
             string toName = def != null ? OpFlow.Name(def.Route[to]).ToUpperInvariant() : "?";
             string crate = s.CrateItem != 0 ? $" and the salvage crate's {ItemInfo.ItemName(s.CrateItem)}" : "";
             string wave = op.Kind == StepKind.Uplink && s.Wave > 0 ? $" (wave {s.Wave})" : "";
-            string lost = $"<b>LOST:</b> {Mathf.Max(0, s.Carried)} raid scrap{crate} · this {OpFlow.Name(op.Kind)}{wave}";
+            string lost = $"<b>LOST:</b> {Mathf.Max(0, s.Carried)} raid scrap{crate} and this {OpFlow.Name(op.Kind)}'s progress{wave}";
             string reached = $"OP LOST · BACK TO STEP {to + 1} {toName}";
             return (lost, PlayerWords.DestroyedKept(bank), reached);
         }

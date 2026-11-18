@@ -23,7 +23,7 @@ namespace Hardlight.Tests
             Assert.IsFalse(OpFlow.ViewsBuilt(StepKind.Convoy)); Assert.IsFalse(OpFlow.ViewsBuilt(StepKind.Strike));
             Assert.IsTrue(OpFlow.ViewsBuilt(StepKind.Uplink)); Assert.IsTrue(OpFlow.ViewsBuilt(StepKind.Safehouse));
             Assert.IsTrue(OpFlow.Playable(1)); Assert.IsFalse(OpFlow.Playable(2));
-            Assert.AreEqual("Convoy, Strike", OpFlow.ViewlessKinds(2));
+            Assert.AreEqual("Convoy and Strike", OpFlow.ViewlessKinds(2));
         }
 
         [Test] public void ReleaseGate_SoloDropIntoAViewlessStep_OpensTheMap()

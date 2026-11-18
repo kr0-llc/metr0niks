@@ -84,14 +84,15 @@ namespace Hardlight.Runtime
             var def = Ops.Get(id); if (def == null) return null;
             var seen = new System.Collections.Generic.List<string>();
             foreach (var k in def.Route) if (!ViewsBuilt(k) && !seen.Contains(Name(k))) seen.Add(Name(k));
-            return seen.Count == 0 ? null : string.Join(", ", seen);
+            if (seen.Count == 0) return null;
+            return seen.Count == 1 ? seen[0] : string.Join(", ", seen.GetRange(0, seen.Count - 1)) + " and " + seen[seen.Count - 1];
         }
 
         /// What PickOp and the city map say for an op the release cannot play yet.
         public static string ComingSoonLine(int id)
         {
             var k = ViewlessKinds(id);
-            return k == null ? null : $"Coming soon: the {k} {(k.Contains(",") ? "raids are" : "raid is")} not in this build yet";
+            return k == null ? null : $"Coming soon: the {k} {(k.Contains(" and ") ? "raids are" : "raid is")} not in this build yet";
         }
 
         // Why an op cannot start yet, for the city map and the Start button, or null when it can (Ops.Startable). Not built kinds are named.

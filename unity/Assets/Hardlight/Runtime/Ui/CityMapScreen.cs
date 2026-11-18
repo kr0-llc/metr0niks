@@ -321,7 +321,7 @@ namespace Hardlight.Runtime.Ui
             BankText.text = game != null && game.Campaign != null ? $"BANK {game.Campaign.Save.Bank}" : "BANK 0";
             Title.text = OpFlow.OpName(Selected).ToUpperInvariant();
             bool current = p != null && p.InOp && p.Op == Selected;
-            Sub.text = $"OP {Selected} · {OpFlow.Name(op.District).ToUpperInvariant()} · ALERT {op.Alert}\n{StateWord(st)}{(current ? $" · IN PROGRESS, STEP {p.Step + 1} OF {op.Route.Length}" : "")}  ·  {Tags[Selected]}";
+            Sub.text = $"OP {Selected} · {OpFlow.Name(op.District).ToUpperInvariant()} · ALERT {op.Alert}\n{NodeWord(p, Selected)}{(current ? $" · IN PROGRESS, STEP {p.Step + 1} OF {op.Route.Length}" : "")}  ·  {Tags[Selected]}";
             for (int i = 0; i < chips.Count; i++)
             {
                 bool on = i < op.Route.Length;
@@ -341,7 +341,7 @@ namespace Hardlight.Runtime.Ui
             StartButton.interactable = StartEnabled;
             bool soon = ComingSoon(p, Selected);
             StartButton.image.color = soon || !StartEnabled ? SoonGunmetal : PInk.Pink;   // a disabled button (another op in progress) is gunmetal too, never a live pink
-            startText.fontSize = soon ? 30 : 40; startText.color = soon ? LockGlyph : Color.white;
+            startText.fontSize = soon ? 30 : 40; startText.color = soon || !StartEnabled ? LockGlyph : Color.white;
             startLock.gameObject.SetActive(soon);
             LeaveButton.gameObject.SetActive(p != null && p.InOp);
             if (p != null && p.InOp) HlUi.SetText(LeaveButton, $"LEAVE OP {p.Op} (restarts at step 1)");
@@ -473,7 +473,7 @@ namespace Hardlight.Runtime.Ui
         void DrawBox(List<MapGraphic.Quad> l, Box b)
         {
             var st = b.Op == 0 ? (NodeState?)null : nodes[b.Op].State;
-            Color top = st == null ? DarkBlock : ColorOf(st.Value);
+            Color top = st == null ? DarkBlock : NodeSoon(Progress, b.Op) ? LockedGrey : ColorOf(st.Value);   // a coming-soon district's blocks are grey, like its name
             float alpha = st == NodeState.Locked ? 0.55f : 0.55f + b.H / 220f;
             if (!Tilted)
             {

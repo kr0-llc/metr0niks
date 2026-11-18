@@ -43,6 +43,7 @@ namespace Hardlight.Tests
             Assert.IsFalse(map.StartEnabled); Assert.AreEqual(CityMapScreen.SoonGunmetal, map.StartButton.image.color); Assert.IsTrue(map.StartLockShown);
             StringAssert.Contains("Coming soon", map.Note.text);
             StringAssert.Contains("COMING SOON", map.NodeLabel(2)); StringAssert.DoesNotContain("OPEN", map.NodeLabel(2));
+            StringAssert.Contains("COMING SOON", map.Sub.text, "the card's state word agrees with the node"); StringAssert.DoesNotContain("OPEN", map.Sub.text);
             StringAssert.StartsWith("Coming soon", g.PickOp(2), "PickOp refuses it too");
             Assert.IsFalse(g.Campaign.Progress.InOp, "nothing started");
         }
@@ -92,6 +93,7 @@ namespace Hardlight.Tests
             var c = WithDone(1); Assert.IsNull(c.StartOp(2, 7)); Open(c); map.Select(3);
             Assert.AreEqual("OP 2 IN PROGRESS", map.StartButton.GetComponentInChildren<Text>().text);
             Assert.IsFalse(map.StartEnabled); Assert.AreEqual(CityMapScreen.SoonGunmetal, map.StartButton.image.color);
+            Assert.AreEqual(CityMapScreen.LockGlyph, map.StartButton.GetComponentInChildren<Text>().color, "grey words on a dead button");
         }
 
         // ---- the states: done, open, locked per done subset
