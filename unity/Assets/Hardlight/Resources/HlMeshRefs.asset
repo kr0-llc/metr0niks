@@ -109,6 +109,9 @@ MonoBehaviour:
   - name: street-ambulance
     mesh: {fileID: -780830572462372624, guid: 69dc464642a2fda72a20b65b6b3a39ba, type: 3}
     texture: {fileID: 2800000, guid: 4a8ab2ce6a3c63a5a887629e7b4392cc, type: 3}
+  - name: street-ambulance-derelict
+    mesh: {fileID: -780830572462372624, guid: 1f47d7b07860a4918bd5d2f62d05cf87, type: 3}
+    texture: {fileID: 2800000, guid: b0fe4cf978b2ef20f929945772bec6e8, type: 3}
   - name: street-barricade
     mesh: {fileID: -780830572462372624, guid: fe63a5e99f625aa409d2a0cda858f76b, type: 3}
     texture: {fileID: 2800000, guid: b1886a32f63f00ed4a7b48b932cbbcf2, type: 3}
@@ -124,6 +127,9 @@ MonoBehaviour:
   - name: street-patrol-car
     mesh: {fileID: -780830572462372624, guid: 1f33f2387554352ef1ee87669ffb61fc, type: 3}
     texture: {fileID: 2800000, guid: a4af4458c2b35167490443d89d240c36, type: 3}
+  - name: street-patrol-car-derelict
+    mesh: {fileID: -780830572462372624, guid: 0c976c8916a21f1dabf6634deafc6de4, type: 3}
+    texture: {fileID: 2800000, guid: 59198810ca752d592bf5ae1f1c159be4, type: 3}
   - name: street-vending
     mesh: {fileID: -780830572462372624, guid: 74228a2af124e6e278e5d84803c36567, type: 3}
     texture: {fileID: 2800000, guid: dcf87cd9b60a898909482b5825009fe3, type: 3}
