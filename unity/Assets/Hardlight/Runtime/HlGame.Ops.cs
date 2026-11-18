@@ -8,8 +8,8 @@ using Metr0niks.Core;
 namespace Hardlight.Runtime
 {
     // The op flow in the game (build plan slice 6a, campaign spec sections 2, 4, 5 and 11). A new save plays op 1, First Light;
-    // its extract opens the city map; a picked op runs its route step by step, each raid built from its step (a kind not built yet
-    // plays as an Uplink raid in the Undercity, with a toast); rest stops write the checkpoint; a death returns to the garage and
+    // its extract opens the city map; a picked op runs its route step by step, each raid built from its step (OpFlow.SpecFor: op 2's Convoy,
+    // Strike and Uplink run on the Foundry Belt; an op with an unbuilt kind cannot start); rest stops write the checkpoint; a death returns to the garage and
     // the op resumes there. The decisions live in OpFlow (engine-free); this wires them to the phases, the save and the room.
     // The city map and the rest stop are uGUI screens (slice 6b: CityMapScreen, SafehouseScreen).
     public sealed partial class HlGame
@@ -209,7 +209,7 @@ namespace Hardlight.Runtime
         /// The host's op as the room shows it; also sent to the guests in the lobby.
         public OpStamp RoomOp() => Campaign != null ? OpFlow.RoomOp(Campaign) : OpStamp.None;
 
-        Action pushRoomOp;
+        Action pushRoomOp; bool opSpecSet;
 
         // The host's room op and its step seed, pushed on every change (NetTick, every frame in the lobby; SetOp is a no-op when nothing
         // changed) and once more as the raid is set up (NetHost.BeforeRaid), so host and guests stamp the same step (review M2/M4).
@@ -220,6 +220,8 @@ namespace Hardlight.Runtime
             if (pushRoomOp == null) pushRoomOp = PushRoomOp;   // one delegate, not one a frame
             h.BeforeRaid = pushRoomOp;
             var s = RoomOp();
+            if (s.IsOp) { run.Spec = OpFlow.SpecFor(s); opSpecSet = true; }   // the host's step spec rides the Setup wire (SpecSource); guests build the same raid
+            else if (opSpecSet) { run.Spec = null; opSpecSet = false; }
             h.SetOp(s.OpId, s.Step, (byte)s.Kind, s.Alert);
             if (s.IsOp) h.Seed = OpSeed(s);                // the step's own seed, not the garage roll (review M1, EX-6)
         }

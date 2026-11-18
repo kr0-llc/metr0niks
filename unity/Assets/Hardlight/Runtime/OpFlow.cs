@@ -1,4 +1,5 @@
 using System;
+using Hardlight.Gen;
 using Hardlight.Sim;
 using Metr0niks.Core;
 
@@ -28,6 +29,22 @@ namespace Hardlight.Runtime
         // DistrictView.PlazaKit still read Undercity fields (slice 2 hook-up review M1), and Raid always builds HlTune.Seed's Undercity.
         public static DistrictId DistrictPlayed(DistrictId d) => DistrictId.Undercity;
 
+        /// <summary>The raid spec a step builds (null: the plain Uplink raid in the Undercity). Op 2 is the Foundry Belt's: its Convoy, Strike and Uplink raids run on the
+        /// Foundry with the Furnace draft (the Convoy at normal heat, RaidSpec.FurnaceDraftOn); every other district still plays the plain raid until its slice lands.</summary>
+        public static RaidSpec SpecFor(OpStamp s)
+        {
+            if (!s.IsOp) return null;
+            var def = Ops.Get(s.OpId);
+            if (def == null || def.District != DistrictId.FoundryBelt) return null;
+            switch (s.Kind)
+            {
+                case StepKind.Convoy: return RaidSpec.Convoy(s.Alert);
+                case StepKind.Strike: return RaidSpec.Strike(s.Alert);
+                case StepKind.Uplink: return new RaidSpec { Kind = RaidKind.Uplink, Profile = ProfileId.FoundryBelt, Rule = RaidRule.FurnaceDraft, Alert = s.Alert };
+                default: return null;
+            }
+        }
+
         // Why an op cannot start yet, for the city map and the Start button, or null when it can (Ops.Startable). Not built kinds are named.
         public static string NotBuiltLine(int id)
         {
@@ -36,7 +53,7 @@ namespace Hardlight.Runtime
         }
 
         // The line under the map when no op beyond First Light can start: what unlocks the rest.
-        public const string NextOpsLine = "The next ops unlock when Strike is built.";
+        public const string NextOpsLine = "The next ops unlock when the Bazaar stall and the Salvage yard are built.";
 
         public static string Name(StepKind k)
         {

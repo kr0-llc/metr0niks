@@ -153,6 +153,7 @@ Remappable keys slice 2 belongs to the UI thread and is not planned here.
 | | `StopPay` (x alert scale) | 6 scrap a cleared stop | GF-9 |
 | | `GuardSight`, `GuardHear`, `ResponseEvery`, `ResponseCap`, `ResponseLo/Hi`, `QuietAfter` | 25, 40 m, 15 s, 4, 40/70 m, 20 s | D129 |
 | | `PlantHold`, `PlantR`, `FuseTime`, `DisarmHold`, `ChargeMechDmg`, `PickupHold` | 4 s, 4 m, 25 s, 3 s, 40, 2 s | spec 5 |
+| | `CollapseR`, `PickupR` (slice 5) | 2 m, 4 m | `CollapseR`: base chunks this close to a support's footprint go with it, with everything stacked over them. `PickupR`: reach of the lit pickup. `PlantR` is measured to the support chunk's footprint edge, not its centre (a chimney base is 8 m wide); a disarm needs a ground enemy (not a hovering drone) within `PlantR` of that edge. The collapse hurts a mech under a landing piece for `ChargeMechDmg` once (in place of the usual landing damage), when the piece lands, a creak (0.9 s) after the fuse ends |
 | | `GarrisonShare`, `Site3Bulwarks` | 0.5 of a wave, 2 | spec 5 / architect |
 | | `TeamSize`, `TeamHpShare`, `TeamCubes`, `TeamMinGap`, `TeamHopLo/Hi` | 3, 2/3, 9, 8 m, 6/9 s | D131 |
 | | `PoolSize`, `PoolTime`, `PoolEnemyDps`, `PoolMechDps`, `PoolHeat` | 4 m, 8 s, 25, 10, 8 | district design 3 |

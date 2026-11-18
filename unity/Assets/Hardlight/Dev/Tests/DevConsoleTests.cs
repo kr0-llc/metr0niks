@@ -350,7 +350,7 @@ namespace Hardlight.Tests.Dev
             { "freshsave", DevConsole.NetPolicy.Off }, { "op", DevConsole.NetPolicy.Off }, { "persist", DevConsole.NetPolicy.Off },   // Foundry slice 6a
             // QA plan 2026-11-18: scenario and setup are Any and refuse themselves in co-op only when the DevScenario.CoopEnabled switch is off (TDD-D42 accepted: on by default), so scenario dump works for anyone
             { "scenario", DevConsole.NetPolicy.Any }, { "setup", DevConsole.NetPolicy.Any }, { "scenarios", DevConsole.NetPolicy.Any }, { "check", DevConsole.NetPolicy.Any },
-            { "mk", DevConsole.NetPolicy.Lobby }, { "item", DevConsole.NetPolicy.Lobby }, { "convoy", DevConsole.NetPolicy.Lobby },
+            { "mk", DevConsole.NetPolicy.Lobby }, { "item", DevConsole.NetPolicy.Lobby }, { "convoy", DevConsole.NetPolicy.Lobby }, { "strike", DevConsole.NetPolicy.Lobby },
         };
 
         // ---- convoy (the dev way into the Convoy while op 2 waits for the Strike step)

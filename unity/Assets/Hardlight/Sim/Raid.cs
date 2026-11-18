@@ -987,6 +987,7 @@ namespace Hardlight.Sim
             HashExtract(ref h);
             HashGarrisons(ref h);
             HashConvoy(ref h);
+            HashStrike(ref h);
             HashCrackdown(ref h);   // GDD-D137: nothing below tier 1
             h.U((ulong)Queue.Count); foreach (var k in Queue) h.U(k);
             foreach (var p in Mechs)
