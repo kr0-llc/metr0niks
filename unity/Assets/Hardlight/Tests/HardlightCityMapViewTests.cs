@@ -208,7 +208,7 @@ namespace Hardlight.Tests
         [Test]
         public void AComingSoonOp_ShowsLocked_InGunmetalWithALock_NotAPinkButton()
         {
-            Open(WithDone(1)); map.Select(2);
+            Open(WithDone(1)); map.Select(3);   // op 2 starts since Strike landed; op 3 (Bazaar) is not built
             Assert.AreEqual(CityMapScreen.SoonGunmetal, map.StartButton.image.color, "release pass: no live pink on an op that cannot start");
             Assert.IsTrue(map.StartLockShown);
             map.Select(1);
