@@ -451,7 +451,7 @@ namespace Hardlight.Runtime
             bool covered = ph == Phase.Title && title.Backdrop.CoversScreen;   // UI S4: the 3D camera is off while the title loop (or its poster) fills the screen
             if (cam.enabled == covered) cam.enabled = !covered;
             if (ph == Phase.Title) { title.Backdrop.Place(cam, GaragePos, orbit); if (GarageMech != null) GarageMech.Turntable.rotation = Quaternion.Euler(0, 160f, 0); return; }
-            if (ph == Phase.Garage || ph == Phase.Splash || ph == Phase.CityMap || ph == Phase.RestStop)
+            if (ph == Phase.Garage || ph == Phase.Splash || ph == Phase.CityMap || ph == Phase.RestStop || ph == Phase.Collection)
             {
                 // UI S4: the front view framed like canon garage-bay-v1 (the title's diorama from the front), with a slow breathing drift
                 float t = Time.unscaledTime;
