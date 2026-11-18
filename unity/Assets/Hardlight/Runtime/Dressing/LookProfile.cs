@@ -153,7 +153,7 @@ namespace Hardlight.Runtime.Dressing
         /// Sets a cel tunable (`look celband|celline|celenemy <n>`): band 0.05..0.95, lines 1..20 px at 1080p.
         public static void SetCelValue(string name, string word)
         {
-            if (!float.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out float v)) throw new ArgumentException("look " + name + " <number>");
+            if (!float.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) || float.IsNaN(v) || float.IsInfinity(v)) throw new ArgumentException("look " + name + " <number>");
             switch (Norm(name))
             {
                 case "celband": CelBand = v < 0.05f ? 0.05f : v > 0.95f ? 0.95f : v; break;
@@ -167,7 +167,7 @@ namespace Hardlight.Runtime.Dressing
         /// Sets a buildings tunable (`look facadefade|sodium|roofvariety|grime <n>`), clamped (FacadeValue).
         public static void SetFacadeValue(string name, string word)
         {
-            if (!float.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out float v)) throw new ArgumentException("look " + name + " <number>");
+            if (!float.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) || float.IsNaN(v) || float.IsInfinity(v)) throw new ArgumentException("look " + name + " <number>");
             float c = FacadeValue(name, v);
             switch (Norm(name))
             {
