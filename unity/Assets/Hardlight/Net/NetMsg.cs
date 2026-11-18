@@ -95,6 +95,7 @@ namespace Hardlight.Netplay
         readonly BinaryReader b; public readonly MsgKind Kind;
         public R(byte[] data) { b = new BinaryReader(new MemoryStream(data), Encoding.UTF8); Kind = (MsgKind)b.ReadByte(); }
         public byte B() => b.ReadByte();
+        public bool More => b.BaseStream.Position < b.BaseStream.Length;   // trailing optional fields (the Lobby's op, slice 6a)
         public int I() => b.ReadInt32();
         public short S() => b.ReadInt16();
         public ulong U() => b.ReadUInt64();

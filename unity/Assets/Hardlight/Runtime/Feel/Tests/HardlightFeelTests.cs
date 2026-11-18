@@ -408,7 +408,7 @@ namespace Hardlight.Tests
         public void TheBeaconWidensWithDistanceButIsCapped()
         {
             Assert.Greater(PodWatch.ColumnWidth(120f), PodWatch.ColumnWidth(10f));
-            Assert.AreEqual(4f, PodWatch.ColumnWidth(5000f));
+            Assert.AreEqual(2f, PodWatch.ColumnWidth(5000f), "quiet beacons rec 4: capped at 2 m");
         }
 
         [Test]
@@ -644,6 +644,57 @@ namespace Hardlight.Tests
                 Assert.AreEqual(full * 0.5f, half, 1e-5f);
             }
             finally { HlAmbience.AmbienceDuck = 1f; }
+        }
+
+        // ---- quiet beacons (game-feel 2026-11-17, recs 2 and 4): one pointer per pod, short quiet columns
+
+        [Test]
+        public void PodPointer_IsAnArrowOffScreen_AndATagOnScreen_NeverBoth()
+        {
+            foreach (var w in new[] { new Vector2(1920, 1080), new Vector2(1280, 720) })
+                for (float x = -400; x <= w.x + 400; x += 37)
+                    for (float y = -300; y <= w.y + 300; y += 41)
+                        foreach (float z in new[] { 30f, -10f })
+                        {
+                            var sp = new Vector3(x, y, z);
+                            bool arrow = PodWatch.EdgeArrow(sp, w.x, w.y, 190 * w.y / 1080f, out _, out _);
+                            Assert.AreNotEqual(arrow, PodWatch.OnScreen(sp, w.x, w.y), $"{sp} at {w}: exactly one pointer");
+                        }
+        }
+
+        [Test]
+        public void PodPointer_TwoWithin80px_MergeInto2Pods_WithTheNearerMetres()
+        {
+            var g = new int[2];
+            Assert.AreEqual(1, PodWatch.Group(new List<Vector2> { new Vector2(500, 500), new Vector2(560, 520) }, 1080, g)); Assert.AreEqual(0, g[1]);
+            Assert.AreEqual(2, PodWatch.Group(new List<Vector2> { new Vector2(500, 500), new Vector2(590, 500) }, 1080, g), "90 px apart: two");
+            Assert.AreEqual(2, PodWatch.Group(new List<Vector2> { new Vector2(500, 500), new Vector2(560, 500) }, 720, g), "80 px scales with the height");
+            Assert.AreEqual("2 PODS · 70 M", PodWatch.ArrowText(PodType.Repair, 2, 70.4f));
+            Assert.AreEqual(HlPodFx.Tint(PodType.Overclock), PodWatch.GroupColour(false, PodType.Overclock), "same type: its colour");
+            Assert.AreEqual(PodWatch.Paper, PodWatch.GroupColour(true, PodType.Repair), "mixed: paper white");
+        }
+
+        [Test]
+        public void PodArrow_ReadsKindAndMetres()
+        {
+            Assert.AreEqual("REPAIR 70 M", PodWatch.ArrowText(PodType.Repair, 1, 70f));
+            Assert.AreEqual("OVERCLOCK 12 M", PodWatch.ArrowText(PodType.Overclock, 1, 12.2f));
+            Assert.AreEqual("REPAIR", PodWatch.ArrowText(PodType.Repair, 1, 1500f), "kind only past 999 m");
+            Assert.AreEqual(300f, HlPodHud.LabelW, "the label box fits OVERCLOCK 999 M");
+        }
+
+        [Test]
+        public void PodColumn_Is24mTall_AndAtMost2mWide()
+        {
+            Assert.AreEqual(24f, PodWatch.BeaconHeight);
+            Assert.AreEqual(2f, PodWatch.ColumnWidth(5000f)); Assert.AreEqual(0.9f, PodWatch.ColumnWidth(0f), 1e-5f);
+        }
+
+        [Test]
+        public void PodColumn_FadesInPast22To28m_GhostAlwaysOn()
+        {
+            Assert.AreEqual(0f, PodWatch.NearFade(10f)); Assert.AreEqual(0f, PodWatch.NearFade(22f));
+            Assert.AreEqual(0.5f, PodWatch.NearFade(25f), 1e-5f); Assert.AreEqual(1f, PodWatch.NearFade(28f)); Assert.AreEqual(1f, PodWatch.NearFade(200f));
         }
     }
 }

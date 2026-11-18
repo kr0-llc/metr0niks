@@ -154,6 +154,8 @@ namespace Hardlight.Netplay
 
         void AskResync() { Frames.Reset(); Say(NetErr.Desync); Send(0, new W(MsgKind.Hash).I(-1).U(0).Done()); }
 
+        public int HostOpId, HostOpStep, HostOpAlert; public byte HostOpKind;   // the op step the host's room plays (0: none)
+
         void ReadLobby(R r)
         {
             EffectiveLevelShown = r.I(); HostLevelShown = r.I(); SeedShown = r.I(); CountdownShown = r.F();
@@ -162,6 +164,8 @@ namespace Hardlight.Netplay
             for (int i = 0; i < n; i++)
                 PilotList.Add(new PilotInfo { Slot = r.I(), Name = r.Str(), Level = r.I(), Highest = r.I(), Ready = r.Bool(), Connected = r.Bool(), PingMs = r.I(), Summary = r.Str(), Token = r.Str() });
             if (LocalSlot >= 0 && LocalSlot < n) { PingMs = PilotList[LocalSlot].PingMs; Ready = PilotList[LocalSlot].Ready; }
+            if (r.More) { HostOpId = r.I(); HostOpStep = r.I(); HostOpKind = r.B(); HostOpAlert = r.I(); }   // slice 6a: the room's op (NetHost.SetOp)
+            else { HostOpId = 0; HostOpStep = 0; HostOpKind = 0; HostOpAlert = 0; }
         }
 
         int lastHashSent;

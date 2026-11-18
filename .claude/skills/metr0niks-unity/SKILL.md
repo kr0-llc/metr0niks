@@ -71,6 +71,8 @@ Composite recipes:
 
 Automated runs (batchmode, the Test Runner) are muted; opt in with `METR0NIKS_AUDIO=1` (or `-audio`) for audio and juice checks.
 
+**kr0's save is never an agent's** (Foundry 6a, `HlSaveStore.ResolveDir`): Hardlight saves its campaign to disk. Every agent run passes `-hlnosave` (or `-hlsavedir <temp path>`, or sets `HL_SAVE_DIR`) to a player build, and never ticks Hardlight > Save > Use Real Save In Editor. Test Runner, batchmode, `-hlpreflight` and `-autopilot` runs get a temp folder on their own; Editor play uses the sandbox `hardlight-editor-save` in the temp folder unless kr0 ticked that menu item.
+
 The full CLI is in the `unity:unity-cli` skill.
 
 ## 5. Which official skill to load

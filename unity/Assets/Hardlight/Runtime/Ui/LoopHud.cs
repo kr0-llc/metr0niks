@@ -9,7 +9,7 @@ namespace Hardlight.Runtime.Ui
 {
     // The M2 additions to the raid HUD: the condition as a small tag in the vitals panel's header (UI build S2), a contract strip that shows
     // for 3 s at each step (GDD-D86: the full contract card lives in the pause; level and seed moved there too), pod markers with their
-    // countdown (pinned to the screen edge when a pod is off screen) and the breather strip naming the next wave. The Extract prompt at 100%
+    // countdown (on screen only: off screen the pod is HlPodFx's edge arrow alone, quiet beacons rec 2) and the breather strip naming the next wave. The Extract prompt at 100%
     // (GDD-D102) is HlHud's UPLINK READY strip now; the ZONE CHARGED card is gone.
     public sealed class LoopHud : MonoBehaviour
     {
@@ -37,6 +37,7 @@ namespace Hardlight.Runtime.Ui
         public void SetModal(bool on) { var c = GetComponent<Canvas>(); if (c.enabled == on) c.enabled = !on; }
 
         readonly System.Collections.Generic.List<Vector2> placedTags = new System.Collections.Generic.List<Vector2>();
+        readonly List<Vector2> tagAt = new List<Vector2>(2); readonly int[] tagPod = new int[2], tagGroup = new int[2];
 
         void Build()
         {
@@ -127,10 +128,26 @@ namespace Hardlight.Runtime.Ui
                 var po = r.Pods[pi]; float dd = (po.X - m.X) * (po.X - m.X) + (po.Z - m.Z) * (po.Z - m.Z);
                 if (dd < d1) { n2 = n1; d2 = d1; n1 = pi; d1 = dd; } else if (dd < d2) { n2 = pi; d2 = dd; }
             }
-            for (int pi = 0; pi < r.Pods.Count; pi++)
+            // quiet beacons rec 2: a tag only while the pod is on screen (Feel.PodWatch.OnScreen, the test HlPodFx's arrows use the other way round);
+            // two tags closer than 80 px merge into one 2 PODS; tags stay out of the HUD's beat band (HlHud.BeatBand)
+            tagAt.Clear(); int tn = 0;
+            for (int nn = 0; nn < 2; nn++)
             {
-                if (pi != n1 && pi != n2) continue;
+                int pi = nn == 0 ? n1 : n2;
+                if (pi < 0) continue;
                 var o = r.Pods[pi];
+                var sp = cam.WorldToScreenPoint(new Vector3(o.X, o.Y + 3, o.Z));
+                if (!Feel.PodWatch.OnScreen(sp, Screen.width, Screen.height)) continue;
+                tagAt.Add(new Vector2(sp.x, sp.y)); tagPod[tn++] = pi;
+            }
+            Feel.PodWatch.Group(tagAt, Screen.height, tagGroup);
+            Rect keep = run.Hud != null ? run.Hud.BeatBand : default;
+            for (int ti = 0; ti < tn; ti++)
+            {
+                if (tagGroup[ti] != ti) continue;
+                int count = 0; bool mixed = false;
+                for (int tj = ti; tj < tn; tj++) if (tagGroup[tj] == ti) { count++; if (r.Pods[tagPod[tj]].Type != r.Pods[tagPod[ti]].Type) mixed = true; }
+                var o = r.Pods[tagPod[ti]];
                 if (k >= pods.Count)
                 {
                     var img = HlUi.Img(markers, "Pod", HlUi.Ring, PInk.Cyan, Vector2.zero, new Vector2(54, 54), new Vector2(0.5f, 0.5f));
@@ -140,30 +157,22 @@ namespace Hardlight.Runtime.Ui
                 int slot = k++;
                 var (im, tx) = pods[slot];
                 im.gameObject.SetActive(true);
-                im.color = o.Type == PodType.Repair ? PInk.Cyan : PInk.Pink;
-                var vp = cam.WorldToViewportPoint(new Vector3(o.X, o.Y + 3, o.Z));
-                bool on = vp.z > 0 && vp.x > 0.03f && vp.x < 0.97f && vp.y > 0.03f && vp.y < 0.97f;
-                Vector2 pos;
-                if (on) pos = new Vector2((vp.x - 0.5f) * size.x, (vp.y - 0.5f) * size.y);
-                else
-                {
-                    var dir = new Vector2(vp.x - 0.5f, vp.y - 0.5f); if (vp.z < 0) dir = -dir; if (dir.sqrMagnitude < 1e-4f) dir = Vector2.up; dir.Normalize();
-                    float s = Mathf.Min(0.44f * size.x / Mathf.Max(0.01f, Mathf.Abs(dir.x)), 0.42f * size.y / Mathf.Max(0.01f, Mathf.Abs(dir.y)));
-                    pos = dir * s;
-                }
+                im.color = Feel.PodWatch.GroupColour(mixed, o.Type);
+                var at = tagAt[ti];
+                Vector2 pos = new Vector2((at.x / Mathf.Max(1, Screen.width) - 0.5f) * size.x, (at.y / Mathf.Max(1, Screen.height) - 0.5f) * size.y);
                 pos.y = Mathf.Max(pos.y, -size.y * 0.5f + 330f);   // the tag and its label stay above the hand cards and the Bandwidth line (QA 2026-11-03)
-                pos = PodTagLayout.Resolve(pos, size, -size.y * 0.5f + 330f, placedTags); placedTags.Add(pos);   // and off the contract card and the other tag (QA run 3, UX-4)
+                pos = PodTagLayout.Resolve(pos, size, -size.y * 0.5f + 330f, placedTags, keep); placedTags.Add(pos);   // off the beat band, the contract card and the other tag (QA run 3, UX-4)
                 im.rectTransform.anchoredPosition = pos;
                 float fade = Mathf.InverseLerp(6f, 12f, Mathf.Sqrt((o.X - m.X) * (o.X - m.X) + (o.Z - m.Z) * (o.Z - m.Z)));
-                if (on && pos.magnitude < 120f) fade = Mathf.Min(fade, 0.2f);
+                if (pos.magnitude < 120f) fade = Mathf.Min(fade, 0.2f);
                 var ic = im.color; ic.a = Mathf.Lerp(0.15f, 1f, fade); im.color = ic;
                 var tc = tx.color; tc.a = fade; tx.color = tc;
-                long pk = ((o.Type == PodType.Repair ? 1L : 0L) * 2 + (o.Landed ? 1L : 0L)) * 100000 + (o.Landed ? 0L : (long)System.Math.Round(o.T * 10.0, System.MidpointRounding.AwayFromZero));
+                long pk = count > 1 ? -10 - count : ((o.Type == PodType.Repair ? 1L : 0L) * 2 + (o.Landed ? 1L : 0L)) * 100000 + (o.Landed ? 0L : (long)System.Math.Round(o.T * 10.0, System.MidpointRounding.AwayFromZero));
                 if (pk != podKeys[slot])
                 {
                     podKeys[slot] = pk;
-                    string kind = o.Type == PodType.Repair ? "REPAIR" : "OVERCLOCK";
-                    tx.text = o.Landed ? kind : $"{kind} {o.T:0.0}";
+                    string kind = Feel.PodWatch.Kind(o.Type);
+                    tx.text = count > 1 ? count + " PODS" : o.Landed ? kind : $"{kind} {o.T:0.0}";
                 }
             }
             for (int i = k; i < pods.Count; i++) pods[i].img.gameObject.SetActive(false);

@@ -48,10 +48,20 @@ namespace Metr0niks.Core
 
         // ---- the garage
 
+        // Refits happen only before an op (kr0 2026-11-18, q-foundry-refit: "Only before the op"): no frame, part, loadout or upgrade
+        // change once an op has moved on from its start. A rest stop offers Safehouse repair, never a refit. Every refit action below
+        // (SetHand, Buy, Fit, Upgrade, UpgradeNet) answers RefitRefused while this is false; a view reads CanRefit to grey its controls and
+        // shows RefitRefused. An op still at its first step (started, or lost and about to retry: Step 0, nothing extracted) has not begun:
+        // the garage is the only screen a pilot who died in First Light can reach, so it must still refit. Repair All of worn parts is
+        // upkeep, not a refit, and stays. A climb or dev raid (no op) refits as before.
+        public const string RefitRefused = "no refits during an op: finish or leave it first (a rest stop offers Safehouse repair)";
+        public bool CanRefit() => Save.OpState == null || !Save.OpState.InOp || Save.OpState.Step == 0;
+
         // Puts power 1, 4 or 5 in hand slot 0..2. A slot at or past HandOpen and a locked ability answer "locked"; Ping and id 2 are
         // refused ("no such slot or power"). A power already in another slot swaps places, so the hand never repeats. Returns null or why not.
         public string SetHand(int slot, int power)
         {
+            if (!CanRefit()) return RefitRefused;
             if (slot < 0 || slot >= Loadout.HandSize || !Loadout.InHandSet(power)) return "no such slot or power";
             if (slot >= Save.HandOpen || !NetUnlocked(power)) return "locked";
             if (!Loadout.HandValid(Save.Hand)) Save.Hand = Loadout.MigrateHand(Save.Hand);
@@ -70,6 +80,7 @@ namespace Metr0niks.Core
 
         public string UpgradeNet(int id)
         {
+            if (!CanRefit()) return RefitRefused;
             if (!NetsightRules.Upgradable(id)) return "no such ability";
             if (!NetUnlocked(id)) return "locked";
             int mk = NetMkOf(id);
@@ -85,6 +96,7 @@ namespace Metr0niks.Core
         // Buys a part and fits it. Returns null, or why not.
         public string Buy(string id)
         {
+            if (!CanRefit()) return RefitRefused;
             var p = Parts.Get(id);
             if (p == null) return "unknown part";
             if (Owns(id)) return "already owned";
@@ -100,6 +112,7 @@ namespace Metr0niks.Core
         // Fits an owned part (free), or empties a slot that has no starter part (id null).
         public string Fit(Slot slot, string id)
         {
+            if (!CanRefit()) return RefitRefused;
             if (id == null) { if (Parts.Starter[(int)slot] != null) return "this slot can't be empty"; Save.Fitted[(int)slot] = null; ClampCarried(); return null; }
             var p = Parts.Get(id);
             if (p == null || p.Slot != slot) return "wrong slot";
@@ -113,6 +126,7 @@ namespace Metr0niks.Core
 
         public string Upgrade(string id)
         {
+            if (!CanRefit()) return RefitRefused;
             var p = Parts.Get(id); var o = Owned(id);
             if (p == null || o == null) return "not owned";
             if (!p.IsWeapon) return "only weapons upgrade";
@@ -153,9 +167,13 @@ namespace Metr0niks.Core
         // ---- the climb
 
         // Marks the raid in the file. The seed is saved only if it fits Validate (it always should: SeedCode makes 1..Max).
-        public void BeginRaid(int seed = 0)
+        public void BeginRaid(int seed = 0) => BeginRaid(seed, 0, 0);   // unstamped: a crash keeps the pre-6a rule
+
+        // The same, stamped with the op step the raid plays (opId -1: a climb or dev raid), so a crash resolves the right way (EX-7).
+        public void BeginRaid(int seed, int opId, int opStep)
         {
             Save.InRaid = true; Save.InRaidLevel = Save.Level;
+            Save.InRaidOp = opId; Save.InRaidStep = opStep;
             if (SeedCode.IsValid(seed)) Save.ClimbSeed = seed;
         }
 
@@ -181,12 +199,17 @@ namespace Metr0niks.Core
             if (Save.Level < before) Save.CrateTaken = false;   // the climb is lost: the next one may carry a crate (the item itself was lost with the death)
         }
 
-        // On load: a raid left without an end event counts as a death. Inside an op it is that raid lost, which resumes the op
-        // at its checkpoint (TDD-D40, GDD-D124); outside one, the climb's death.
+        // On load: a raid left without an end event counts as a death. A raid stamped with an op step (BeginRaid's opId > 0) is that raid
+        // lost: this pilot's own step resumes the op at its checkpoint (TDD-D40, GDD-D124), anyone else's (a guest in another pilot's op)
+        // counts the death and moves nothing (LoseRaid(false), EX-7). A climb or dev raid (-1) is the climb's death. A file from before
+        // slice 6a (0) keeps the old rule: inside an op the op's raid, else the climb's.
         public bool ResolveInterrupted()
         {
             if (!Save.InRaid) return false;
-            if (Save.OpState != null && Save.OpState.InOp) LoseRaid(); else Lose();   // slice 6a: a guest left in another pilot's op passes ownStep false
+            var p = Save.OpState;
+            if (Save.InRaidOp > 0) LoseRaid(p != null && p.InOp && p.Op == Save.InRaidOp && p.Step == Save.InRaidStep);
+            else if (Save.InRaidOp == 0 && p != null && p.InOp) LoseRaid();
+            else Lose();
             return true;
         }
 
@@ -267,6 +290,8 @@ namespace Metr0niks.Core
                 p.Step = p.Checkpoint; p.CarriedArmor = p.CheckpointArmor;
                 return null;
             }
+            var unbuilt = Ops.FirstUnbuilt(id);   // no stand-ins (kr0 2026-11-18): an op with a step kind that is not built yet is not startable
+            if (unbuilt.HasValue) return $"not built yet: its route has a {unbuilt.Value} step (it opens when {Ops.UnbuiltKinds(id)} {(Ops.UnbuiltKinds(id).Contains(",") ? "are" : "is")} built)";
             p.Clear();
             p.InOp = true; p.Op = id; p.Sweep = p.IsDone(id);
             if (p.SeedBase == 0) p.SeedBase = SeedCode.IsValid(seed) ? seed : SeedCode.IsValid(Save.ClimbSeed) ? Save.ClimbSeed : 1;

@@ -15,8 +15,21 @@ namespace Hardlight.Runtime
         static Rect Box(Vector2 p) => new Rect(p.x - HalfW, p.y - Below, HalfW * 2, Above + Below);
 
         // pos moved off the card, then off every tag already placed; floorY is the lowest a tag may sit (above the hand cards).
-        public static Vector2 Resolve(Vector2 pos, Vector2 canvas, float floorY, IList<Vector2> placed)
+        public static Vector2 Resolve(Vector2 pos, Vector2 canvas, float floorY, IList<Vector2> placed) => Resolve(pos, canvas, floorY, placed, default);
+
+        /// keepOut: the HUD's beat band (HlHud.BeatBand, canvas units from the bottom left; a zero rect keeps nothing out): a tag over it moves
+        /// below it, or above it when below would pass the floor (quiet beacons, rec 2: "HOLD TREPAIRE").
+        public static Vector2 Resolve(Vector2 pos, Vector2 canvas, float floorY, IList<Vector2> placed, Rect keepOut)
         {
+            if (keepOut.width > 0f)
+            {
+                var band = new Rect(keepOut.x - canvas.x * 0.5f, keepOut.y - canvas.y * 0.5f, keepOut.width, keepOut.height);   // to centre coordinates
+                if (Box(pos).Overlaps(band))
+                {
+                    float below = band.yMin - Gap - Above;
+                    pos.y = below >= floorY ? below : band.yMax + Gap + Below;
+                }
+            }
             var card = Card(canvas);
             if (Box(pos).Overlaps(card))
             {

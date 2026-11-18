@@ -12,7 +12,9 @@ namespace Hardlight.Runtime.Feel
     {
         public const float CalmRate = 0.7f, WarnRate = 2.4f;      // flashes per second; the warning stays under 3 Hz
         public const float FizzleTime = 0.7f, LostLineTime = 6f;
-        public const float BeaconHeight = 70f, SeenMargin = 24f;   // a pod within 24 px of the edge still counts as seen
+        public const float BeaconHeight = 24f, SeenMargin = 24f;   // quiet beacons (rec 4): 70 -> 24 m
+        public const float NearFrom = 22f, NearFull = 28f, MergePx = 80f;  // the near pass fades in past 22 to 28 m; pointers closer than 80 px (at 1080 p) merge
+          // a pod within 24 px of the edge still counts as seen
         // px at 1080 p. The top-left keep-outs come from the cards' own rects, so a layout move cannot drift from them (juice review S2):
         // the stack (bars, cast list, effects chips, comms card; the comms card is the widest and the lowest piece: CommsCard.At is its lowest place, UI S4) and, right of the vitals, the
         // co-op partner card. An arrow inside one drops below it with ArrowRoom to spare (about half an arrow).
@@ -24,6 +26,7 @@ namespace Hardlight.Runtime.Feel
         // the scrap count top right (UI S4, HlHud.ScrapTop..): an arrow on the right edge inside its band drops under it, ArrowRoom clear
         public static readonly float ScrapL = HlHud.ScrapW + 40f + 14f;              // px in from the right edge
         public static readonly float ScrapTopY = HlHud.ScrapTop - ArrowRoom, ScrapFootY = HlHud.ScrapTop + HlHud.ScrapH + ArrowRoom;   // px down from the top
+        public const float LabelDrop = 72f;                      // px at 1080 p: a top arrow's label sits 52 px under it, 40 px tall
         public const float ArrowMargin = 190f;                   // px at 1080 p: inside the Loop HUD's own pod label on the screen edge
 
         // Enemies the wave still has to kill: the ones alive plus the ones not yet dropped.
@@ -75,15 +78,62 @@ namespace Hardlight.Runtime.Feel
         // The tick keeps time with the warning flash, faster for the very last enemy.
         public static float TickPitch(int enemiesLeft) => enemiesLeft <= 1 ? 1.25f : 1f;
 
-        // A column wide enough to read across the district: 0.9 m up close, never more than 4 m.
-        public static float ColumnWidth(float distance) => Mathf.Clamp(0.9f + distance * 0.015f, 0.9f, 4f);
+        // A column wide enough to read across the district: 0.9 m up close, never more than 2 m (rec 4).
+        public static float ColumnWidth(float distance) => Mathf.Clamp(0.9f + distance * 0.015f, 0.9f, 2f);
+
+        /// The column's near pass (not the ghost through walls) fades in past 22 to 28 m: a pod right by me is its floor ring.
+        public static float NearFade(float metres) => Mathf.InverseLerp(NearFrom, NearFull, metres);
+
+        /// The one on-screen test for a pod (rec 2): LoopHud tags it while true, HlPodFx gives it an edge arrow while false, never both.
+        public static bool OnScreen(Vector3 screen, float w, float h) =>
+            screen.z > 0f && screen.x >= SeenMargin && screen.x <= w - SeenMargin && screen.y >= SeenMargin && screen.y <= h - SeenMargin;
+
+        /// Pointers closer than MergePx (scaled by h/1080) share one: groupOf[i] gets the index of the first pointer of i's group (greedy, in
+        /// order, so the caller puts the nearer pod first). Returns the number of groups.
+        public static int Group(System.Collections.Generic.IList<Vector2> at, float h, int[] groupOf)
+        {
+            float lim = MergePx * h / 1080f, lim2 = lim * lim; int groups = 0;
+            for (int i = 0; i < at.Count; i++)
+            {
+                groupOf[i] = i;
+                for (int j = 0; j < i; j++) if (groupOf[j] == j && (at[i] - at[j]).sqrMagnitude < lim2) { groupOf[i] = j; break; }
+                if (groupOf[i] == i) groups++;
+            }
+            return groups;
+        }
+
+        public static string Kind(PodType t) => t == PodType.Repair ? "REPAIR" : "OVERCLOCK";
+
+        /// The off-screen arrow's words: REPAIR 70 M, or 2 PODS · 70 M for a merged pair (the nearer pod's metres); the kind only past 999 m.
+        public static string ArrowText(PodType kind, int count, float metres)
+        {
+            string head = count > 1 ? count + " PODS" : Kind(kind);
+            if (metres > HlPodHud.MaxMetres || float.IsNaN(metres)) return head;
+            return head + (count > 1 ? " · " : " ") + Mathf.RoundToInt(metres) + " M";
+        }
+
+        /// A pointer's colour: the pod colour for one pod or a same-type group, else paper white.
+        public static Color GroupColour(bool mixed, PodType kind) => mixed ? Paper : HlPodFx.Tint(kind);
+        public static readonly Color Paper = new Color(0.98f, 0.96f, 0.92f);
+
+        /// A canvas rect (bottom-left origin, canvas units) in screen pixels.
+        public static Rect ToScreen(Rect r, Vector2 canvas, float w, float h)
+        {
+            if (r.width <= 0f || canvas.x <= 0f || canvas.y <= 0f) return default;
+            float sx = w / canvas.x, sy = h / canvas.y;
+            return new Rect(r.x * sx, r.y * sy, r.width * sx, r.height * sy);
+        }
 
         // Where an off-screen pod's arrow sits: on the screen edge (inside margin) along the line from the centre to the
         // pod, and the arrow's angle in degrees (0 = right). A pod behind the camera is mirrored so the arrow points the
         // way to turn. Returns false when the pod is on screen (no arrow).
-        public static bool EdgeArrow(Vector3 screen, float w, float h, float margin, out Vector2 pos, out float angle)
+        public static bool EdgeArrow(Vector3 screen, float w, float h, float margin, out Vector2 pos, out float angle) => EdgeArrow(screen, w, h, margin, default, out pos, out angle);
+
+        /// keepOut: the HUD's beat band in screen pixels (HlHud.BeatBand: the boss bar and beat, else the Uplink strip card); an arrow in it drops
+        /// below it with ArrowRoom to spare. A zero rect keeps nothing out.
+        public static bool EdgeArrow(Vector3 screen, float w, float h, float margin, Rect keepOut, out Vector2 pos, out float angle)
         {
-            bool onScreen = screen.z > 0f && screen.x >= SeenMargin && screen.x <= w - SeenMargin && screen.y >= SeenMargin && screen.y <= h - SeenMargin;
+            bool onScreen = OnScreen(screen, w, h);
             var c = new Vector2(w * 0.5f, h * 0.5f);
             var d = new Vector2(screen.x, screen.y) - c;
             if (screen.z <= 0f) d = -d;
@@ -94,6 +144,9 @@ namespace Hardlight.Runtime.Feel
             if (!onScreen && pos.x < HudTopLeftW * k && pos.y > h - HudTopLeftH * k) pos.y = h - HudTopLeftH * k;   // and below the top-left stack
             if (!onScreen && pos.x > PartnerL * k && pos.x < PartnerR * k && pos.y > h - PartnerH * k) pos.y = h - PartnerH * k;   // and below the partner card (co-op; harmless solo)
             if (!onScreen && pos.x > w - ScrapL * k && pos.y < h - ScrapTopY * k && pos.y > h - ScrapFootY * k) pos.y = h - ScrapFootY * k;   // and off the scrap count
+            if (!onScreen && keepOut.width > 0f && pos.x > keepOut.xMin - ArrowRoom * k && pos.x < keepOut.xMax + ArrowRoom * k
+                && pos.y > keepOut.yMin - ArrowRoom * k && pos.y < keepOut.yMax + (ArrowRoom + LabelDrop) * k)
+                pos.y = keepOut.yMin - ArrowRoom * k;   // and out of the beat band: below it (an arrow just above it would hang its label in it)
             angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
             return !onScreen;
         }
