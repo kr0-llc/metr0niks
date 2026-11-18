@@ -20,7 +20,19 @@ cd "$clone" || exit 1
 git remote set-url origin "$remote"
 git fetch --quiet origin main || { echo "git fetch failed"; exit 1; }
 head="$(git rev-parse origin/main)"
-tool="$here/deploy-state.mjs"    # this script runs from $deploy/bin, a copy refreshed after every build, so a reset of the clone never changes it mid-run
+git reset --hard --quiet "$head" && git clean -fdq -e unity/Library -e unity/Builds   # throwaway clone: follow main, drop whatever Unity rewrote
+# Stable copies in $deploy/bin: the script and the server must not change under a running process. Refreshed only once the deploy tools exist on main.
+if [ -f tools/web/deploy-lib.mjs ] && [ "$here" = "$deploy/bin" ]; then
+  for f in autodeploy.sh deploy-lib.mjs deploy-state.mjs serve.mjs; do
+    cmp -s "tools/web/$f" "$here/$f" || { cp "tools/web/$f" "$here/.$f.new" && mv -f "$here/.$f.new" "$here/$f"; }   # atomic rename: a running copy keeps its old inode
+  done
+fi
+# serve.mjs and the dashboard changed on main (tools/web tree hash differs from the last one served): restart both units
+tree="$(git rev-parse HEAD:tools/web 2>/dev/null)"
+if [ -n "$tree" ] && [ "$tree" != "$(cat "$deploy/tools-tree" 2>/dev/null)" ]; then
+  systemctl --user try-restart metr0niks-web.service metr0niks-dashboard.service && echo "$tree" > "$deploy/tools-tree"
+fi
+tool="$here/deploy-state.mjs"    # this script runs from $deploy/bin (a copy refreshed from main on each run), so a reset of the clone never changes it mid-run
 last="$(node -e 'try{console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).commit||"")}catch{console.log("")}' "$deploy/state.json")"
 changed=1
 if [ -n "$last" ] && git cat-file -e "$last^{commit}" 2>/dev/null; then
@@ -31,22 +43,11 @@ verdict="$(node "$tool" decide "$deploy" "$head" "$changed" "$editors")"
 echo "origin/main ${head:0:8}: $verdict"
 [ "$verdict" = build ] || exit 0
 
-git reset --hard --quiet "$head" && git clean -fdq -e unity/Library -e unity/Builds   # throwaway clone: drop whatever Unity rewrote
 log="$deploy/logs/$(date +%Y%m%d-%H%M%S)-${head:0:8}.log"
 start=$SECONDS
 if bash tools/web/build.sh >"$log" 2>&1; then
   node "$tool" publish "$deploy" "$clone/unity/Builds/Hardlight-WebGL" "$head" "$((SECONDS - start))" "$log" && ok=1 || ok=0
 else ok=0; fi
-if [ "$ok" = 1 ]; then
-  # refresh the stable copy of the deploy tools (atomic rename: a running copy keeps its old inode)
-  for f in autodeploy.sh deploy-lib.mjs deploy-state.mjs; do
-    [ -f "tools/web/$f" ] && [ "$here" = "$deploy/bin" ] && cp "tools/web/$f" "$here/.$f.new" && mv -f "$here/.$f.new" "$here/$f"
-  done
-  # the server runs from this clone: pick up a changed serve.mjs or dashboard
-  if [ -z "$last" ] || ! git diff --quiet "$last" "$head" -- tools/web 2>/dev/null; then
-    systemctl --user try-restart metr0niks-web.service metr0niks-dashboard.service || true
-  fi
-  exit 0
-fi
+[ "$ok" = 1 ] && exit 0
 node "$tool" fail "$deploy" "$head" "$((SECONDS - start))" "$log"
 tail -n 20 "$log" >&2; exit 1

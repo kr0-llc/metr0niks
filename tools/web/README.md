@@ -28,15 +28,18 @@ The decisions are plain functions in `deploy-lib.mjs`, tested by `tests/web/depl
 | --- | --- |
 | `~/.local/share/metr0niks-web/deploy/current` | symlink to the live release; this is the folder `serve.mjs` serves |
 | `.../deploy/releases/<yyyymmddThhmmss>-<buildId>/` | the newest 3 builds |
+| `.../deploy/tools-tree` | hash of `tools/web` at the last unit restart |
 | `.../deploy/state.json` | last deployed `commit`, `buildId`, `finishedAt`, `seconds`, `result`, `size`, `release`, `log`; `failed` `{commit, attempts, at}` and `lastFailure` after a failed build |
 | `.../deploy/deploy.log` | append-only: one line per deploy, failure or skip |
 | `.../deploy/logs/` | one build log per run |
-| `.../deploy/bin/` | stable copy of `autodeploy.sh`, `deploy-lib.mjs`, `deploy-state.mjs` (the script is replaced mid-run otherwise; it refreshes these after every build) |
+| `.../deploy/bin/` | stable copy of `autodeploy.sh`, `deploy-lib.mjs`, `deploy-state.mjs`, `serve.mjs` (a script or server must not change under a running process; refreshed from main on every run, once the deploy tools are on main) |
 | `~/.config/systemd/user/metr0niks-*.{service,timer}` | the units; copies in `tools/web/systemd/` |
 
-**Units** (systemd user): `metr0niks-web.service` (`node tools/web/serve.mjs ~/.local/share/metr0niks-web/deploy/current 8377`), `metr0niks-dashboard.service` (127.0.0.1:8378), `metr0niks-autodeploy.service` (oneshot) and `metr0niks-autodeploy.timer`. The server and dashboard run from the deploy clone so they follow main; a deploy that changed `tools/web` restarts them. `/version` on the server returns `{buildId, deployedAt}` of the build being served (`build-id.txt`, cached 5 s).
+**Units** (systemd user): `metr0niks-web.service` (`node tools/web/serve.mjs ~/.local/share/metr0niks-web/deploy/current 8377`), `metr0niks-dashboard.service` (127.0.0.1:8378), `metr0niks-autodeploy.service` (oneshot) and `metr0niks-autodeploy.timer`. The clone is reset to origin/main on every run (not only before a build). The dashboard runs from the clone (it needs `minimaps/` and `dashboard.html` beside it); the server runs the stable `deploy/bin/serve.mjs` (no dependencies, so a reset never changes a running server). Both are restarted when the `tools/web` tree on main changes (`deploy/tools-tree` remembers the last one). `/version` on the server returns `{buildId, deployedAt}` of the build being served (`build-id.txt`, cached 5 s).
 
-**Install** (once): `mkdir -p ~/.local/share/metr0niks-web/deploy/bin ~/.config/systemd/user && cp tools/web/{autodeploy.sh,deploy-lib.mjs,deploy-state.mjs} ~/.local/share/metr0niks-web/deploy/bin/ && cp tools/web/systemd/* ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now metr0niks-web metr0niks-dashboard metr0niks-autodeploy.timer`. To keep them running after logout: `loginctl enable-linger $USER` (may ask for sudo).
+**Disk and quota:** the data folder holds `deploy/`, so the 3 releases (about 125 MB each, hard links counted twice) count toward `HL_WEB_MAX_BYTES` (default 5 GB) at server start. `serve.mjs` never serves anything of the data folder except the `current` folder itself.
+
+**Install** (once): `mkdir -p ~/.local/share/metr0niks-web/deploy/bin ~/.config/systemd/user && cp tools/web/{autodeploy.sh,deploy-lib.mjs,deploy-state.mjs,serve.mjs} ~/.local/share/metr0niks-web/deploy/bin/ && cp tools/web/systemd/* ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now metr0niks-web metr0niks-dashboard metr0niks-autodeploy.timer`. To keep them running after logout: `loginctl enable-linger $USER` (may ask for sudo).
 
 **Check:** `systemctl --user status metr0niks-autodeploy.timer` (next run), `journalctl --user -u metr0niks-autodeploy -n 50`, `cat ~/.local/share/metr0niks-web/deploy/state.json`, `tail ~/.local/share/metr0niks-web/deploy/deploy.log`, `curl -s http://127.0.0.1:8377/version`.
 

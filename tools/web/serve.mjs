@@ -92,6 +92,7 @@ export function create(root, data, opts = {}) {
   const maxBytes = opts.maxBytes ?? (Number(process.env.HL_WEB_MAX_BYTES) || 5 * 1024 ** 3);
   const origins = new Set(opts.origins ?? (process.env.HL_WEB_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean));
   const clock = opts.now || Date.now; let ver = null;
+  const rootInData = root !== data && root.startsWith(data + path.sep);
   const quota = { used: dirSize(data), max: maxBytes };
   const hits = new Map(); let swept = clock();                      // "route|client" -> timestamps within the last minute
   const limited = (route, client) => {
@@ -136,7 +137,7 @@ export function create(root, data, opts = {}) {
     if (rel === '/api' || rel.startsWith('/api/')) { res.writeHead(404); res.end('not found'); return; }
     if (rel.endsWith('/')) rel += 'index.html';
     const file = path.join(root, rel);
-    const inData = file === data || file.startsWith(data + path.sep);
+    const inData = !rootInData && (file === data || file.startsWith(data + path.sep));   // never serve the data folder (when the root is a folder inside it, e.g. deploy/current, the root itself is fine)
     if (inData || !file.startsWith(root + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end('not found'); return; }
     const head = {}; let name = file;
     if (name.endsWith('.br')) { head['Content-Encoding'] = 'br'; name = name.slice(0, -3); }

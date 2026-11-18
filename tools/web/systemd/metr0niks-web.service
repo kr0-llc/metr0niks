@@ -3,9 +3,9 @@ Description=Metr0niks web build server (Hardlight, port 8377)
 After=network.target
 
 [Service]
-# Runs serve.mjs from the deploy clone so it follows main; autodeploy.sh restarts it when tools/web changes.
-WorkingDirectory=%h/Developer/Metr0niks-web
-ExecStart=/usr/bin/node tools/web/serve.mjs %h/.local/share/metr0niks-web/deploy/current 8377
+# serve.mjs has no dependencies, so it runs from a stable copy in deploy/bin that autodeploy.sh refreshes from main (and then restarts
+# this unit): the clone is reset to origin/main on every run and a running server must not change under itself.
+ExecStart=/usr/bin/node %h/.local/share/metr0niks-web/deploy/bin/serve.mjs %h/.local/share/metr0niks-web/deploy/current 8377
 Restart=always
 RestartSec=3
 

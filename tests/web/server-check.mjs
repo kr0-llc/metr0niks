@@ -95,4 +95,14 @@ fs.symlinkSync(rel2, link + '.t'); fs.renameSync(link + '.t', link);
 r = await fetch(b6 + '/version'); v = await r.json(); ok(v.buildId === '2026-11-18.abc1234', '/version is cached for a few seconds');
 clk += 6000; r = await fetch(b6 + '/version'); v = await r.json(); ok(v.buildId === 'NEW', '/version follows the swapped link after the cache expires');
 r = await fetch(b6 + '/'); ok((await r.text()) === '<p>two', 'swapped link serves the new release'); s6.close();
+// the served folder may live inside the data folder (~/.local/share/metr0niks-web/deploy/current): it serves, the data beside it does not
+const d7 = path.join(tmp, 'data7'); fs.mkdirSync(path.join(d7, 'deploy', 'rel'), { recursive: true }); fs.mkdirSync(path.join(d7, 'feedback'), { recursive: true });
+fs.writeFileSync(path.join(d7, 'deploy', 'rel', 'index.html'), '<p>in'); fs.writeFileSync(path.join(d7, 'deploy', 'state.json'), '{}'); fs.writeFileSync(path.join(d7, 'feedback', 'x.json'), '{}');
+fs.symlinkSync(path.join(d7, 'deploy', 'rel'), path.join(d7, 'deploy', 'current'));
+const s7 = create(path.join(d7, 'deploy', 'current'), d7); await new Promise(r => s7.listen(0, '127.0.0.1', r)); const b7 = 'http://127.0.0.1:' + s7.address().port;
+r = await fetch(b7 + '/'); ok(r.status === 200 && (await r.text()) === '<p>in', 'root inside the data folder still serves');
+r = await fetch(b7 + '/..%2Fstate.json'); ok(r.status === 404, 'data beside the served folder is not served');
+r = await fetch(b7 + '/..%2F..%2Ffeedback%2Fx.json'); ok(r.status === 404, 'feedback data is not served');
+const s8 = create(d7, d7); await new Promise(r => s8.listen(0, '127.0.0.1', r));
+r = await fetch('http://127.0.0.1:' + s8.address().port + '/feedback/x.json'); ok(r.status === 404, 'root equal to the data folder serves nothing'); s7.close(); s8.close();
 srv.close(); fs.rmSync(tmp, { recursive: true, force: true }); console.log(`web-server-check: ${n} checks pass`);
