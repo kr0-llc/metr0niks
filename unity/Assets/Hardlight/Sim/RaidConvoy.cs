@@ -44,6 +44,8 @@ namespace Hardlight.Sim
         int[] stopGarr; int[][] legRecipe; int[] legFired; int legDrawn;
         bool bulwarkSpawned, sniperSpawned, tickSpawned, eliteOn;
         bool lastTruckRolling; byte lastTruckWhy = 255;
+        float nearT;                                           // the stay-near grace left (a rolling truck keeps rolling a moment after the last mech leaves the radius)
+        float restT; bool restOn, shuntPend;                   // the refuel's and the shunt's calm clock: they start on a clear field or after RestClearAfter
         readonly List<int> convoyCands = new List<int>();
 
         void initConvoy()
@@ -66,7 +68,8 @@ namespace Hardlight.Sim
                 }
             }
             float scale = LevelScale.Dmg(Rules, LevelNo);
-            Truck = new ConvoyTruck { MaxArmor = Tune.TruckArmor * scale, Armor = Tune.TruckArmor * scale };
+            float soloArm = Mechs.Count == 1 ? Tune.SoloTruckArmor : 1f;
+            Truck = new ConvoyTruck { MaxArmor = Tune.TruckArmor * scale * soloArm, Armor = Tune.TruckArmor * scale * soloArm };
             TruckMech = new Mech { Idx = -1, Armor = 1e9f, MaxArmor = 1e9f };
             placeTruck(0f);
             for (int i = 0; i < Mechs.Count; i++) standNearTruck(Mechs[i], i);
@@ -78,7 +81,7 @@ namespace Hardlight.Sim
             stopGarr[8] = placeGarrison(8, 3, 1f, true);
             legRecipe = new int[m.Stops.Length][]; legFired = new int[m.Stops.Length];
             initStops(m);
-            Cp = new ConvoyCheckpoint { No = 0, Next = 1, Phase = 0, Arc = 0f, Armor = Truck.Armor, Act = 0 };
+            Cp = new ConvoyCheckpoint { No = 0, Next = 1, Phase = 0, Arc = 0f, Armor = Truck.Armor, Act = 1 };   // act 1: a wipe before the first stop resumes on the road with its drops, not at the depot
             Emit(HlEv.ConvoyStart, m.Stops.Length - 2, 0, Truck.X, Truck.Y, Truck.Z);
             beginStop(0);
         }
@@ -90,6 +93,11 @@ namespace Hardlight.Sim
             if (Truck == null || State != RaidState.Playing) return;
             if (Calm > 0) Calm = Math.Max(0, Calm - dt);
             if (Truck.Shield > 0) Truck.Shield = Math.Max(0, Truck.Shield - dt);
+            if (shuntPend)
+            {
+                restT += dt;
+                if (fieldClear() || restT >= Tune.RestClearAfter) { Calm = Math.Max(Calm, Tune.ShuntCalm); shuntPend = false; }
+            }
             updateStop(dt, inputs);
             moveTruck(dt);
             if (CurStop < 0 && NextStop <= LastStopIdx && Truck.Arc >= stopArc(NextStop) - 0.01f) beginStop(NextStop);
@@ -101,8 +109,16 @@ namespace Hardlight.Sim
         bool anyNearTruck()
         {
             float r2 = Tune.ConvoyNearR * Tune.ConvoyNearR;
-            foreach (var m in Mechs) if (!m.Dead && Dist2(m.X, m.Z, Truck.X, Truck.Z) <= r2) return true;
+            foreach (var m in Mechs) if (!m.Dead && Dist2(m.X, m.Z, Truck.X, Truck.Z) <= r2 && Math.Abs(m.Y - Truck.Y) <= Tune.PayDy) return true;
             return false;
+        }
+
+        // No living enemy within RestClearR of the truck (a dropping one counts): the field is quiet enough for a rest to start.
+        bool fieldClear()
+        {
+            float r2 = Tune.RestClearR * Tune.RestClearR;
+            foreach (var e in Enemies) if (e.Alive && Dist2(e.X, e.Z, Truck.X, Truck.Z) <= r2) return false;
+            return true;
         }
 
         // ---- the route and the truck
@@ -150,8 +166,19 @@ namespace Hardlight.Sim
             else lim = routeEnd;
             if (BarOn && BarArc - Tune.TruckR - 2f < lim) { lim = BarArc - Tune.TruckR - 2f; why = 2; }
             bool near = anyNearTruck();
+            if (near) nearT = Tune.NearGrace;
+            else if (nearT > 0 && lastTruckRolling) { nearT -= dt; near = true; }
+            else nearT = 0;
             float a = Truck.Arc; bool roll = false; byte w = 0;
-            if (a >= lim - 1e-3f) { w = why; if (lim < a) lim = a; }
+            if (a >= lim - 1e-3f)
+            {
+                w = why; if (lim < a) lim = a;
+                if (CurStop >= 0 && !near)   // the lift, the refuel and the dock wait on a pilot: with none near the chip says so
+                {
+                    var sk = Level.Mission.Stops[CurStop].Kind;
+                    if (sk == StopKind.PlateStore || sk == StopKind.Refuel || sk == StopKind.Dock) w = 0;
+                }
+            }
             else if (!near) w = 0;
             else { roll = true; a = Math.Min(lim, a + Tune.TruckSpeed * dt); }
             if (a > Truck.Arc) placeTruck(a);
@@ -238,7 +265,10 @@ namespace Hardlight.Sim
 
         void payAll(int amount)
         {
-            foreach (var q in Mechs) if (!q.Dead) { q.Scrap += amount; Stats.At(q.Idx, Wave).ScrapContract += amount; }
+            // only a pilot with the truck is paid: within PayR (the point mech at a control sits farther out than the stay-near radius) and PayDy of it
+            foreach (var q in Mechs)
+                if (!q.Dead && Dist2(q.X, q.Z, Truck.X, Truck.Z) <= Tune.PayR * Tune.PayR && Math.Abs(q.Y - Truck.Y) <= Tune.PayDy)
+                { q.Scrap += amount; Stats.At(q.Idx, Wave).ScrapContract += amount; }
         }
 
         void makeCheckpoint(int phase, int stopForEvent)
@@ -260,16 +290,33 @@ namespace Hardlight.Sim
         bool convoyResume()
         {
             if (Truck == null || !Truck.Alive || Cp == null) return false;
+            if (Delivered)   // the cargo is down: a wipe at the exit ring stands the crew up beside the truck; nothing else restarts (no stop, no pay)
+            {
+                int kd = 0;
+                foreach (var d in Mechs) { standNearTruck(d, kd++); ReviveReset(d); d.Armor = Revive.Armor(Rules, d.MaxArmor); }
+                Enemies.RemoveAll(e => !(e.Site >= 0 && e.RespOf < 0));
+                Orbs.Clear(); Lobs.Clear(); Quakes.Clear(); Shells.Clear(); Pods.Clear();
+                Emit(HlEv.Checkpoint, Cp.No, Cp.Next, Truck.X, Truck.Y, Truck.Z, 1f);
+                RefreshFlow();
+                return true;
+            }
+            if (Resumes >= Tune.MaxResumes) return false;   // a Convoy forgives MaxResumes crew wipes; the next is the loss
             Resumes++;
             Branch = Cp.Branch; Act = Cp.Act; Lifts = Cp.Lifts; DockFill = Cp.Fill; Truck.Loaded = Cp.Loaded;
-            placeTruck(Cp.Arc); Truck.Armor = Cp.Armor; Truck.Shield = Tune.TruckShield;
+            placeTruck(Cp.Arc); Truck.Armor = Math.Min(Truck.Armor, Cp.Armor); Truck.Shield = Tune.TruckShield;
             Enemies.RemoveAll(e => !(e.Site >= 0 && e.RespOf < 0 && stopOfGarrison(e.Site) >= Cp.Next));   // only the guards of the stops still ahead stay
             Orbs.Clear(); Lobs.Clear(); Quakes.Clear(); Shells.Clear(); Pods.Clear();
             foreach (var g in Garrisons) if (stopOfGarrison(g.Id) < Cp.Next) { g.Alerted = false; g.Calm = 0; }
             int k = 0;
-            foreach (var d in Mechs) { standNearTruck(d, k++); ReviveReset(d); d.Armor = d.MaxArmor; }
+            foreach (var d in Mechs) { standNearTruck(d, k++); ReviveReset(d); d.Armor = Revive.Armor(Rules, d.MaxArmor); }
             NextStop = Cp.Next; CurStop = -1; Calm = Tune.StopLull; dropT = actInterval(); segCount = 0;
             resetStopState();
+            // the last load is not a state of the checkpoint: a retried dock starts it afresh (and its Elite, drops and lock with it)
+            LastLoadOn = false; DockLocked = false; dockEliteId = 0; dockDropT = 0; lastDrops = 0; lockT = 0; lockBroken = false; eliteHp = 0;
+            // the retried leg replays its beats: the set ambushes, the newcomer, the snipers, the barricade (the branch A pay is not replayed)
+            for (int leg = Math.Max(0, Cp.Next - 1); leg < legFired.Length; leg++) legFired[leg] &= 1024;
+            if (Cp.Next <= 4) { bulwarkSpawned = false; sniperSpawned = false; if (Level.Mission.Barricade != null) { BarOn = true; BarHp = Tune.BarricadeHp; } }
+            nearT = 0; shuntPend = false; restT = 0; restOn = false;
             if (Cp.Phase == 1 || Cp.Phase == 2) { NextStop = Cp.Next; beginStop(Cp.Next, true); }   // a lift or the dock's half: back inside the stop, as it stood
             Emit(HlEv.Checkpoint, Cp.No, Cp.Next, Truck.X, Truck.Y, Truck.Z, 1f);   // V 1: a resume
             RefreshFlow();
@@ -390,8 +437,9 @@ namespace Hardlight.Sim
         }
 
         // The group lands round a centre in a sunflower spiral, 4 m apart (a node under each, the centre's when there is none).
-        void spawnGroup(List<EnemyKind> kinds, float cx, float cz, float cy, bool elite = false)
+        List<Enemy> spawnGroup(List<EnemyKind> kinds, float cx, float cz, float cy, bool elite = false)
         {
+            var made = new List<Enemy>();
             for (int i = 0; i < kinds.Count; i++)
             {
                 float x, z; PackSlot(cx, cz, i, out x, out z);
@@ -399,8 +447,9 @@ namespace Hardlight.Sim
                 int n = Nav.NodeAt(x, cy, z);
                 if (n < 0 || !Nav.Alive[n] || Math.Abs(Nav.NY[n] - cy) > 3f || Dist2(Nav.NX[n], Nav.NZ[n], cx, cz) > 100f) n = Nav.NodeAt(cx, cy, cz);
                 if (n < 0) continue;
-                dropIn(kinds[i], elite && i == 0 && kinds[i] == EnemyKind.Walker, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
+                made.Add(dropIn(kinds[i], elite && i == 0 && kinds[i] == EnemyKind.Walker, Nav.NX[n], Nav.NZ[n], Nav.NY[n]));
             }
+            return made;
         }
 
         // One body `ahead` metres along the route (negative: behind), `side` metres across the lane.
@@ -498,6 +547,7 @@ namespace Hardlight.Sim
             h.U((ulong)Branch); h.U((ulong)(Act)); h.F(Calm); h.F(dropT); h.U((ulong)segCount); h.U((ulong)(lastDone + 1)); h.U((ulong)reached);
             h.U((ulong)CheckpointNo); h.U((ulong)Resumes); h.B(Delivered); h.B(ExitLit); h.F(exitT);
             h.B(bulwarkSpawned); h.B(sniperSpawned); h.B(tickSpawned); h.B(eliteOn);
+            h.F(nearT); h.F(restT); h.B(restOn); h.B(shuntPend);
             foreach (var lr in legRecipe) if (lr != null) { h.U((ulong)(lr[0] + 1)); h.U((ulong)(lr[1] + 1)); } else h.U(0);
             foreach (int f in legFired) h.U((ulong)f);
             if (Cp != null) { h.U((ulong)Cp.No); h.U((ulong)Cp.Next); h.U((ulong)Cp.Phase); h.F(Cp.Arc); h.F(Cp.Armor); h.U((ulong)Cp.Branch); h.U((ulong)Cp.Lifts); h.F(Cp.Fill); h.B(Cp.Loaded); h.U((ulong)Cp.Act); }

@@ -20,7 +20,8 @@ namespace Hardlight.Sim
         public float[] ValveHp; public int ValvesBroken; public float CrustMoved;
         public int LastStopIdx => Level.Mission.Stops.Length - 1;
 
-        float cont, gateT, halfT, hookT, liftT, refuelT, spillDropT, dockDropT, crustArc0; int halfN, liftPhase, liftLo, liftHi, dockEliteId;
+        float cont, gateT, halfT, hookT, liftT, refuelT, spillDropT, dockDropT, crustArc0, lockT, eliteHp; int halfN, liftPhase, liftLo, liftHi, dockEliteId, spillDrops, lastDrops;
+        bool lockBroken;
         bool pinged, shieldGiven, hookDown, ckDock;
         readonly float[] forkT = new float[2];
 
@@ -35,7 +36,7 @@ namespace Hardlight.Sim
         void resetStopState()
         {
             StopT = 0; cont = 0; gateT = 0; halfT = 0; halfN = 0; liftT = 0; liftPhase = 0; refuelT = 0; pinged = false; shieldGiven = false;
-            forkT[0] = forkT[1] = 0; spillDropT = 0; dockDropT = 0; ckDock = false;
+            forkT[0] = forkT[1] = 0; spillDropT = 0; dockDropT = 0; ckDock = false; spillDrops = 0; lastDrops = 0; lockT = 0; lockBroken = false; eliteHp = 0; restT = 0; restOn = false;
         }
 
         int placeGarrison(int stop, int wave, float share, bool bulwark)
@@ -43,6 +44,7 @@ namespace Hardlight.Sim
             var st = Level.Mission.Stops[stop];
             var g = AddGarrison(st.Plaza.CX, st.Plaza.CZ);
             WaveTable.Counts(Rules, wave, LevelNo, null, out int dr, out int wk, out int el);
+            if (Mechs.Count == 1) share *= Tune.SoloGarrisonScale;   // a solo pilot's garrison is smaller
             dr = (int)Math.Round(dr * share); wk = (int)Math.Round(wk * share);
             if (share >= 1f && wave >= 3) wk += el;
             var kinds = new List<EnemyKind>();
@@ -109,12 +111,13 @@ namespace Hardlight.Sim
             payAll(pay); repairTruck(Tune.StopRepair);
             Emit(HlEv.StopDone, i, pay, Truck.X, Truck.Y, Truck.Z);
             lastDone = i; NextStop = i + 1; CurStop = -1; Calm = Math.Max(Calm, Tune.StopLull);
-            if (i == Tune.ActStart1) { Calm = Math.Max(Calm, Tune.ShuntCalm); startAct(2); }
+            if (i == Tune.ActStart1) { shuntPend = true; restT = 0; startAct(2); }   // the shunt calm starts on a clear field or after RestClearAfter
             makeCheckpoint(0, i);
         }
 
         void deliver()
         {
+            if (Delivered) return;
             Delivered = true; CurStop = -1; NextStop = LastStopIdx + 1;
             int pay = (int)Math.Round(Rules.ConvoyDelivery * scrapScale);
             payAll(pay);
@@ -150,7 +153,8 @@ namespace Hardlight.Sim
                 case StopKind.Fork: fork(st, dt); break;
                 case StopKind.PlateStore: plate(dt); break;
                 case StopKind.Refuel:
-                    if (anyNearTruck()) { refuelT += dt; repairTruck(Tune.RefuelRepair * dt / Tune.RefuelTime); }
+                    restT += dt; if (!restOn && (fieldClear() || restT >= Tune.RestClearAfter)) restOn = true;   // the rest starts on a clear field or after RestClearAfter
+                    if (restOn && anyNearTruck()) { refuelT += dt; repairTruck(Tune.RefuelRepair * dt / Tune.RefuelTime); }
                     StopT = refuelT; Emit(HlEv.StopProgress, CurStop, 5, 0, 0, 0, Math.Min(1f, refuelT / Tune.RefuelTime));
                     if (refuelT >= Tune.RefuelTime) stopDone(CurStop);
                     break;
@@ -164,7 +168,7 @@ namespace Hardlight.Sim
             StopT += dt;
             bool hold = false;
             for (int i = 0; i < Mechs.Count; i++)
-                if (!Mechs[i].Dead && inputs != null && i < inputs.Length && inputs[i].Using && Dist2(Mechs[i].X, Mechs[i].Z, Truck.X, Truck.Z) <= Tune.ConsoleR * Tune.ConsoleR * 4f) hold = true;
+                if (!Mechs[i].Dead && inputs != null && i < inputs.Length && inputs[i].Using && Dist2(Mechs[i].X, Mechs[i].Z, Truck.X, Truck.Z) <= Tune.ConsoleR * Tune.ConsoleR) hold = true;
             gateT = hold ? gateT + dt : 0f;
             if (gateT >= Tune.DepotHold || StopT >= Tune.LoadOutWait) { CurStop = -1; NextStop = 1; startAct(1); }
         }
@@ -277,8 +281,14 @@ namespace Hardlight.Sim
                 actCounts(1f, 2, out int d, out int w); d += Math.Max(0, Mechs.Count - 1);
                 for (int a = 0; a < d; a++) kinds.Add(k == 1 && a < 3 ? EnemyKind.Tick : EnemyKind.Drone);
                 for (int a = 0; a < w; a++) kinds.Add(EnemyKind.Walker);
-                liftLo = EnemyIds;
-                if (pk != null && pk.Length > 0) { var p = pk[Math.Min(k, pk.Length - 1)]; spawnGroup(kinds, p[0], p[2], p[1]); }
+                var made = new List<Enemy>();
+                if (pk != null && pk.Length > 0) { var p = pk[Math.Min(k, pk.Length - 1)]; made = spawnGroup(kinds, p[0], p[2], p[1]); }
+                if (made.Count == 0)   // no pocket (or no node under it): the wave lands round the truck instead, never nowhere
+                {
+                    int c = pickAroundTruck(Tune.SegDropLo, Tune.SegDropHi, true, false);
+                    if (c >= 0) made = spawnGroup(kinds, Nav.NX[c], Nav.NZ[c], Nav.NY[c]);
+                }
+                liftLo = made.Count > 0 ? made[0].Id - 1 : EnemyIds;   // the wave is the ids from the first body of the group through the sniper's
                 if (k == 2) spawnSniper();
                 liftHi = EnemyIds; liftPhase = 1; liftT = 0; StopT = 0;
                 Emit(HlEv.LiftStart, k + 1, 0, Truck.X, Truck.Y, Truck.Z, Tune.LoadLiftTime * holdScale);
@@ -293,12 +303,13 @@ namespace Hardlight.Sim
                 if (liftT < need) return;
                 Lifts++; liftPhase = 2;
                 if (Lifts < Tune.LoadLifts) makeCheckpoint(1, -1);
-                else { Truck.Loaded = true; stopDone(CurStop); }
-                return;
+                return;   // the last lift too waits for its wave to clear before the stop is done
             }
             bool waveAlive = false;
             foreach (var e in Enemies) if (e.Alive && e.Id > liftLo && e.Id <= liftHi) { waveAlive = true; break; }
-            if (!waveAlive) { liftPhase = 0; shieldGiven = false; }
+            if (waveAlive) return;
+            if (Lifts >= Tune.LoadLifts) { Truck.Loaded = true; stopDone(CurStop); return; }
+            liftPhase = 0; shieldGiven = false;
         }
 
         void spill(float dt)
@@ -329,21 +340,31 @@ namespace Hardlight.Sim
             foreach (var e in Enemies)
                 if (e.Alive && !e.Dropping && Dist2(e.X, e.Z, Truck.X, Truck.Z) <= Tune.DockContestR * Tune.DockContestR) { contest = true; break; }
             StopWhy = contest ? (byte)3 : (byte)1;
-            bool eliteAlive = false;
-            foreach (var e in Enemies) if (e.Alive && e.Id == dockEliteId) { eliteAlive = true; break; }
-            DockLocked = LastLoadOn && eliteAlive && DockFill >= Tune.DockLockAt;
+            bool eliteAlive = false; float hpNow = 0;
+            foreach (var e in Enemies) if (e.Alive && e.Id == dockEliteId) { eliteAlive = true; hpNow = e.Hp; break; }
+            bool lockOn = LastLoadOn && eliteAlive && !lockBroken;
+            // the lock lets go after LockBreak s with no damage to the Elite (a stuck or unreachable one cannot hold the dock for ever)
+            if (lockOn && DockFill >= Tune.DockLockAt)
+            {
+                if (eliteHp > 0 && hpNow < eliteHp - 1e-3f) lockT = 0; else lockT += dt;
+                if (lockT >= Tune.LockBreak) { lockBroken = true; lockOn = false; }
+            }
+            eliteHp = hpNow;
+            DockLocked = lockOn && DockFill >= Tune.DockLockAt;
             if (anyNearTruck() && !DockLocked)
             {
                 startShield();
-                float cap = LastLoadOn && eliteAlive ? Tune.DockLockAt : 1f;
+                float cap = lockOn ? Tune.DockLockAt : 1f;
                 DockFill = Math.Min(cap, DockFill + dt / Tune.DockUnload * (contest ? Tune.DockContestFill : 1f));
             }
             if (DockFill >= Tune.DockCheckpointAt && !ckDock) { ckDock = true; makeCheckpoint(2, -1); }
             if (DockFill >= Tune.LastLoadAt && !LastLoadOn)
             {
-                LastLoadOn = true; dockDropT = Tune.LastLoadDropEvery;
-                Emit(HlEv.LastLoad, 0, 0, Truck.X, Truck.Y, Truck.Z);
-                lastLoadSurge(true);
+                if (lastLoadSurge(true))   // on when its Elite is down; no drop-in spot this tick: try again the next
+                {
+                    LastLoadOn = true; dockDropT = Tune.LastLoadDropEvery; lastDrops = 0; lockT = 0; eliteHp = 0;
+                    Emit(HlEv.LastLoad, 0, 0, Truck.X, Truck.Y, Truck.Z);
+                }
             }
             if (DockLocked) Emit(HlEv.DockLocked, 0, 0, Truck.X, Truck.Y, Truck.Z, DockFill);
             Emit(HlEv.DockProgress, 0, 0, 0, 0, 0, DockFill);
@@ -351,7 +372,7 @@ namespace Hardlight.Sim
         }
 
         // The last load: a wave-3-sized group (with the alert's Elite on the first surge), then a smaller one every LastLoadDropEvery.
-        void lastLoadSurge(bool first)
+        bool lastLoadSurge(bool first)
         {
             actCounts(Tune.LastLoadSize, 3, out int d, out int w);
             WaveTable.Roster(Rules, 3, LevelNo, out _, out int ticks, out _);
@@ -362,10 +383,11 @@ namespace Hardlight.Sim
             for (int a = 0; a < w; a++) kinds.Add(EnemyKind.Walker);
             for (int a = 0; a < ticks && !first; a++) kinds.Add(EnemyKind.Tick);
             int n = pickAroundTruck(Tune.SegDropLo, Tune.SegDropHi, true, false);
-            if (n < 0) return;
-            int before = EnemyIds;
-            spawnGroup(kinds, Nav.NX[n], Nav.NZ[n], Nav.NY[n], first);
-            if (first) dockEliteId = before + 1;
+            if (n < 0) return false;
+            var made = spawnGroup(kinds, Nav.NX[n], Nav.NZ[n], Nav.NY[n], first);
+            if (made.Count == 0) return false;
+            if (first) { dockEliteId = 0; foreach (var e in made) if (e.Elite) { dockEliteId = e.Id; break; } }
+            return true;
         }
 
         // Drops a stop makes itself: the slag spill's from the spire side, the dock's last load.
@@ -373,8 +395,9 @@ namespace Hardlight.Sim
         {
             if (CurStop < 0) return false;
             var k = Level.Mission.Stops[CurStop].Kind;
-            if (k == StopKind.SlagSpill && (spillDropT -= dt) <= 0) { spillDropT = Tune.SegmentDrop2; segmentDrop(true); }
-            else if (k == StopKind.Dock && LastLoadOn && (dockDropT -= dt) <= 0) { dockDropT = Tune.LastLoadDropEvery; lastLoadSurge(false); }
+            // the spill drops at most SpillDropsCap groups until a valve breaks (a stalled valve is not a farm); the last load, LastLoadDropsCap after its surge
+            if (k == StopKind.SlagSpill && (spillDropT -= dt) <= 0) { spillDropT = Tune.SegmentDrop2; if (ValvesBroken > 0 || spillDrops < Tune.SpillDropsCap) { spillDrops++; segmentDrop(true); } }
+            else if (k == StopKind.Dock && LastLoadOn && (dockDropT -= dt) <= 0) { dockDropT = Tune.LastLoadDropEvery; if (lastDrops < Tune.LastLoadDropsCap) { lastDrops++; lastLoadSurge(false); } }
             return true;
         }
 
@@ -393,6 +416,10 @@ namespace Hardlight.Sim
         /// <summary>Dev and tests: the stop being worked counts as cleared (no pay, no checkpoint, no calm) and the truck is free to roll to the next.</summary>
         public void DevConvoyLeave() { if (CurStop < 0) return; lastDone = CurStop; NextStop = CurStop + 1; CurStop = -1; }
         public int SegDrops => segCount;
+        public float DockArc => stopArc(LastStopIdx);   // metres along the route to the dock
+        public int SpillDrops => spillDrops;
+        public int LastDrops => lastDrops;
+        public bool LockBroken => lockBroken;
         public int StopGarrisonOf(int stop) => stopGarr != null && stop >= 0 && stop < stopGarr.Length ? stopGarr[stop] : -1;
 
         /// <summary>The two recipes the leg's set ambushes use (null before the truck enters it).</summary>
@@ -405,6 +432,7 @@ namespace Hardlight.Sim
             foreach (float v in ValveHp) h.F(v);
             h.F(cont); h.F(gateT); h.F(halfT); h.F(hookT); h.F(liftT); h.F(refuelT); h.F(spillDropT); h.F(dockDropT); h.F(crustArc0);
             h.U((ulong)halfN); h.U((ulong)liftPhase); h.U((ulong)liftLo); h.U((ulong)liftHi); h.U((ulong)dockEliteId);
+            h.F(lockT); h.F(eliteHp); h.B(lockBroken); h.U((ulong)spillDrops); h.U((ulong)lastDrops);
             h.B(pinged); h.B(shieldGiven); h.B(hookDown); h.B(ckDock); h.F(forkT[0]); h.F(forkT[1]);
         }
     }

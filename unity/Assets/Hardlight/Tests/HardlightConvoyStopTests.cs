@@ -15,7 +15,7 @@ namespace Hardlight.Tests
         static int Count(List<HlEvent> ev, HlEv t) => ev.Count(e => e.Type == t);
         static int[] Ctl(Raid r, int stop, int k = 0) => r.Level.Mission.Stops[stop].Controls[k];
         static void PutAt(Raid r, int i, int[] c) => Put(r, i, c[0], c[2]);
-        static void Follow(Raid d, float behind = 4f) { foreach (var m in d.Mechs) { m.X = d.Truck.X - behind * d.Truck.Dx; m.Z = d.Truck.Z - behind * d.Truck.Dz; m.Y = d.FloorAt(m.X, m.Z, 3f, 40f); } }
+        static void Follow(Raid d, float behind = 4f) { foreach (var m in d.Mechs) { m.X = d.Truck.X - behind * d.Truck.Dx; m.Z = d.Truck.Z - behind * d.Truck.Dz; m.Y = d.FloorAt(m.X, m.Z, 3f, d.Truck.Y + 4f); } }
 
         // ---- Capture (stop 1)
 
@@ -100,7 +100,8 @@ namespace Hardlight.Tests
             var ev = Run(r, 29.5f); Assert.AreEqual(0, Count(ev, HlEv.StopDone));
             Assert.GreaterOrEqual(Count(ev, HlEv.EnemySpawn), 2, "two half-waves");
             ev = Run(r, 1f); Assert.AreEqual(1, Count(ev, HlEv.StopDone)); Assert.AreEqual(1, Count(ev, HlEv.TrainShunt));
-            Assert.GreaterOrEqual(r.Calm, 24f, "a 25 s calm: no drops");
+            Assert.Less(r.Calm, 24f, "the 25 s shunt calm waits for a clear field (the half-waves are still near) or 15 s");
+            Run(r, 15.2f); Assert.GreaterOrEqual(r.Calm, 24f, "then a 25 s calm: no drops");
             Assert.AreEqual(2, r.Act, "the act 2 card");
         }
 
@@ -199,7 +200,7 @@ namespace Hardlight.Tests
             var ev = new List<HlEvent>(); bool done = false;
             for (int t = 0; t < 60 * 45 && !done; t++) { Follow(r); r.Step(null); ev.AddRange(r.Events); r.Events.Clear(); done = ev.Any(e => e.Type == HlEv.StopDone); }
             Assert.AreEqual(0, ev.Count(e => e.Type == HlEv.EnemySpawn));
-            Assert.AreEqual(100f + r.Truck.MaxArmor * (0.30f + 0.10f), r.Truck.Armor, 2f);
+            Assert.AreEqual(100f + r.Truck.MaxArmor * (0.30f + 0.15f), r.Truck.Armor, 2f);
             Assert.AreEqual(40f, r.Clock, 1f);
         }
 

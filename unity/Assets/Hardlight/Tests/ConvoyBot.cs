@@ -39,7 +39,7 @@ namespace Hardlight.Tests
             if (st.Kind != StopKind.Depot && st.Kind != StopKind.Refuel && st.Kind != StopKind.PlateStore && st.Kind != StopKind.Dock && st.Kind != StopKind.Fork && stopClock < Regroup) return;   // the team reads the stop and clears what it can
             switch (st.Kind)
             {
-                case StopKind.Depot: use = R.StopT >= Briefing; break;
+                case StopKind.Depot: x = t.X - 3; z = t.Z - 2; use = R.StopT >= Briefing; break;   // E at the cab: within ConsoleR
                 case StopKind.Capture: case StopKind.RailCrossing:
                     if (Hostile(st.Controls[0][0], st.Controls[0][2], 20f)) break;   // the point waits at the truck until the plaza is clear
                     x = st.Controls[0][0]; z = st.Controls[0][2]; break;
@@ -114,6 +114,9 @@ namespace Hardlight.Tests
             r.Events.Clear();
             return r;
         }
+
+        /// Out of the depot: the mech stands at the cab and holds E for DepotHold.
+        public static void LeaveDepot(Raid r) { Put(r, 0, r.Truck.X - 3, r.Truck.Z - 2); Run(r, 2.5f, use: true); }
 
         public static void Put(Raid r, int i, float x, float z) { var m = r.Mechs[i]; m.X = x; m.Z = z; m.Y = r.FloorAt(x, z, 3f, 40f); m.Vx = m.Vz = 0; }
 

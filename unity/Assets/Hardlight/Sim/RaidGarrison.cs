@@ -16,6 +16,7 @@ namespace Hardlight.Sim
         public bool Alerted;
         public float Calm, RespT;          // seconds since the last sight, gunfire or hit; seconds to the next response drone
         public int Alerts;                 // alerts raised so far (a second alert at one site is the Strike's double response)
+        public int RespCount;                  // response drones called by the current alert (RaidGarrison caps them at MissionTune.ResponseMax)
         public float Mul = 1f;             // the objective's response scale: the rate and the cap both multiply by it (the Strike sets 2 on a second alert)
     }
 
@@ -90,7 +91,7 @@ namespace Hardlight.Sim
         // The alert reaches this site's guards only.
         void alertSite(Garrison g, int cause)
         {
-            g.Alerted = true; g.Alerts++; g.Calm = 0; g.RespT = Tune.ResponseEvery / g.Mul;
+            g.Alerted = true; g.Alerts++; g.Calm = 0; g.RespCount = 0; g.RespT = Tune.ResponseEvery / g.Mul;
             foreach (var e in Enemies) if (e.Alive && e.Site == g.Id) e.Alerted = true;
             Emit(HlEv.SiteAlert, g.Id, cause, g.X, 0, g.Z, g.Alerts);
         }
@@ -107,13 +108,13 @@ namespace Hardlight.Sim
         {
             var T = Tune;
             int alive = 0; foreach (var e in Enemies) if (e.Alive && e.RespOf == g.Id) alive++;
-            if (alive >= (int)Math.Round(T.ResponseCap * g.Mul)) return;
+            if (alive >= (int)Math.Round(T.ResponseCap * g.Mul) || g.RespCount >= T.ResponseMax) return;
             if ((g.RespT -= dt) > 0) return;
             g.RespT = T.ResponseEvery / g.Mul;
             int n = pickAroundSite(g, T.ResponseLo, T.ResponseHi);
             if (n < 0) return;
             var d = dropIn(EnemyKind.Drone, false, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
-            d.RespOf = g.Id;
+            d.RespOf = g.Id; g.RespCount++;
             Emit(HlEv.ResponseDrop, d.Id, g.Id, d.X, Nav.NY[n], d.Z);
         }
 
@@ -134,7 +135,7 @@ namespace Hardlight.Sim
         {
             if (Garrisons.Count == 0) return;
             h.U(0x6A22); h.U((ulong)Garrisons.Count);
-            foreach (var g in Garrisons) { h.F(g.X); h.F(g.Z); h.B(g.Alerted); h.F(g.Calm); h.F(g.RespT); h.U((ulong)g.Alerts); h.F(g.Mul); }
+            foreach (var g in Garrisons) { h.F(g.X); h.F(g.Z); h.B(g.Alerted); h.F(g.Calm); h.F(g.RespT); h.U((ulong)g.Alerts); h.F(g.Mul); if (g.RespCount > 0) h.U((ulong)g.RespCount); }
         }
     }
 }
