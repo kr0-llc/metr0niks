@@ -418,6 +418,23 @@ namespace Hardlight.Tests
         internal static bool IsBadBoss(string s) => Regex.IsMatch(s, @"\bBOSS\b");
 
         [Test]
+        public void TwoMarksCloseTogether_PutTheLeftOnesKeyOnItsLeft()
+        {
+            var open = new[] { true, true, false };
+            var xs = new[] { HudText.TickX(40f, HlHud.BarW), HudText.TickX(25f, HlHud.BarW), 0f };   // Blackout 40, Decoy 25: "▼2▼1" before
+            Assert.IsFalse(HudText.KeyOnLeft(0, xs, open), "the right mark keeps its key on the right");
+            Assert.IsTrue(HudText.KeyOnLeft(1, xs, open), "the left one moves its key to the left: 2▼ ▼1");
+            xs[1] = HudText.TickX(5f, HlHud.BarW);
+            Assert.IsFalse(HudText.KeyOnLeft(1, xs, open), "far apart: both keys on the right");
+        }
+
+        [Test]
+        public void APodTagsLabel_ReadsAt720()
+        {
+            Assert.GreaterOrEqual(LoopHud.PodLabelSize * 720f / 1080f, 21f, "release pass: at least 21 px on a 720 screen");
+        }
+
+        [Test]
         public void ACardOverAThreat_FadesToFaded_AndComesBackWhenClear()
         {
             var card = new Rect(550, 754, HlHud.ExtractW, HlHud.ExtractH);

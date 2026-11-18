@@ -13,6 +13,8 @@ namespace Hardlight.Runtime.Ui
     // (GDD-D102) is HlHud's UPLINK READY strip now; the ZONE CHARGED card is gone.
     public sealed class LoopHud : MonoBehaviour
     {
+        /// A pod tag's label: the shout font at 32 (about 21 px at 720; it was the letter font at 26, 17 px at 720, release pass 2026-11-18).
+        public const int PodLabelSize = 32;
         HlGame game; HlRunner run;
         Text chip, strip;
         public Text ContractStrip { get; private set; }          // top centre, shown for StripTime after a contract step (the juicer pops it)
@@ -151,7 +153,7 @@ namespace Hardlight.Runtime.Ui
                 if (k >= pods.Count)
                 {
                     var img = HlUi.Img(markers, "Pod", HlUi.Ring, PInk.Cyan, Vector2.zero, new Vector2(54, 54), new Vector2(0.5f, 0.5f));
-                    var t = HlUi.Label(img.rectTransform, "", 26, HlUi.Paper, new Vector2(0, -44), new Vector2(200, 34), TextAnchor.MiddleCenter, false, 1.5f);
+                    var t = HlUi.Label(img.rectTransform, "", PodLabelSize, HlUi.Paper, new Vector2(0, -46), new Vector2(260, 40), TextAnchor.MiddleCenter, true, 2f);   // release pass: the shout font, readable at 720
                     pods.Add((img, t)); podKeys.Add(-1);
                 }
                 int slot = k++;

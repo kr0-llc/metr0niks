@@ -26,6 +26,7 @@ namespace Hardlight.Runtime
         readonly RectTransform[] bwTick = new RectTransform[Loadout.HandSize]; readonly Image[] bwTickImg = new Image[Loadout.HandSize]; readonly Text[] bwTickLabel = new Text[Loadout.HandSize];
         readonly int[] shownPower = new int[Loadout.HandSize];   // hand id x 8 + level + 1000 of what each tick marks (0: a closed slot)
         readonly bool?[] shownLit = new bool?[Loadout.HandSize];
+        readonly float[] tickXs = new float[Loadout.HandSize]; readonly bool[] tickOpen = new bool[Loadout.HandSize]; bool tickKeysDirty;
         public static readonly Color CardIdle = new Color(0.62f, 0.6f, 0.56f);
         public const float HudBottom = 240f, HudTopLeftW = 540f, HudTopLeftH = 560f;   // px at 1080 p: the tip card's floor, and the top-left stack (bars, cast list, condition, effects, comms)
         // The vitals (UI S4, kr0's 11-16 canon hud-v1): no panel. Three outlined bars top left, each with its word on the left and its number on the
@@ -790,7 +791,8 @@ namespace Hardlight.Runtime
                 {
                     shownPower[i] = sig; shownLit[i] = null;
                     if (bwTick[i].gameObject.activeSelf != open) { bwTick[i].gameObject.SetActive(open); bwTickLabel[i].gameObject.SetActive(open); }
-                    if (open) { float x = HudText.TickX(cost, BarW); bwTick[i].anchoredPosition = new Vector2(x, TickY); bwTickLabel[i].rectTransform.anchoredPosition = new Vector2(x + 8f, TickY); }
+                    if (open) { float x = HudText.TickX(cost, BarW); bwTick[i].anchoredPosition = new Vector2(x, TickY); tickXs[i] = x; }
+                    tickOpen[i] = open; tickKeysDirty = true;
                 }
                 if (open && shownLit[i] != lit) { shownLit[i] = lit; var col = lit ? PInk.Pink : Color.white; bwTickImg[i].color = col; bwTickLabel[i].color = col; }
                 // the cast list row of this slot: [n] NAME cost, dim under its cost
@@ -802,6 +804,7 @@ namespace Hardlight.Runtime
                     castGroup[i].alpha = lit ? 1f : HudText.Dim;
                 }
             }
+            PlaceTickKeys();   // each ▼'s key beside it, clear of its neighbour
             tipCanCast = any;
             // TAB: lights pink when a power is affordable (the map is where it is cast); a refused cast shakes it
             chipShake = Mathf.MoveTowards(chipShake, 0, dt);
@@ -1039,6 +1042,20 @@ namespace Hardlight.Runtime
         // One hand card: "[1] PING  20", the verb, and READY once the shared meter covers it.
         public static string HandText(int key, Power p, bool ready, int mk = 1, bool uplink = false) =>
             $"<b>{key}  {NetsightView.Name(p)}</b>  {Bandwidth.Cost(p, mk, uplink):0}\n{NetsightView.Verb(p)}\n" + (ready ? "<color=#ff4f9a><b>READY</b></color>" : "<color=#5b564e>short on Bandwidth</color>");
+
+        // Each ▼'s cast key sits on its right, or on its left when the next mark to the right is too close (release pass: 25 and 40 read "▼2▼1").
+        void PlaceTickKeys()
+        {
+            if (!tickKeysDirty) return; tickKeysDirty = false;
+            for (int i = 0; i < Loadout.HandSize; i++)
+            {
+                if (!tickOpen[i]) continue;
+                bool left = HudText.KeyOnLeft(i, tickXs, tickOpen);
+                var tl = bwTickLabel[i]; var tr = tl.rectTransform;
+                tr.pivot = new Vector2(left ? 1f : 0f, 0.5f); tl.alignment = left ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
+                tr.anchoredPosition = new Vector2(tickXs[i] + (left ? -8f : 8f), TickY);
+            }
+        }
 
         // The threat ahead stays in sight (release pass 2026-11-18, playtester finding 6): the Uplink card and the top line fade to HudCover.Faded
         // while a street enemy (not the boss: its bar has its own placement) stands under them on screen, and come back when it leaves.
@@ -1399,6 +1416,19 @@ namespace Hardlight.Runtime
         public static bool TickLit(float bandwidth, float cost) => bandwidth + 1e-4f >= cost;
         /// Where a cost sits along a bar of this width (the fill's 4 px inset on each side).
         public static float TickX(float cost, float width) => 4f + Mathf.Clamp01(cost / HlTune.BandwidthMax) * (width - 8f);
+        /// The gap under which a mark's key moves to its left: the ▼ (14) plus the key (about 14) and a little air.
+        public const float KeyGap = 36f;
+        /// True when mark self's key goes on its left: another open mark sits to its right within KeyGap (ties: the lower slot keeps the right).
+        public static bool KeyOnLeft(int self, float[] xs, bool[] open)
+        {
+            for (int j = 0; j < xs.Length; j++)
+            {
+                if (j == self || !open[j]) continue;
+                float d = xs[j] - xs[self];
+                if (d > 0f && d < KeyGap || d == 0f && j > self) return true;
+            }
+            return false;
+        }
 
         /// A key cap's fill: pink when ready, cyan while it charges; both see-through so the key reads over it.
         public static Color CapFill(bool ready) { var c = ready ? PInk.Pink : PInk.Cyan; c.a = 0.55f; return c; }

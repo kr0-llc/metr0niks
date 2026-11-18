@@ -179,6 +179,18 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheChipsWhatItDoesLine_IsAtLeast22px()
+        {
+            var go = new GameObject("oc row size test");
+            try
+            {
+                EffectsRow.Create(go.transform);
+                foreach (var t in go.GetComponentsInChildren<UnityEngine.UI.Text>(true)) Assert.GreaterOrEqual(t.fontSize, 22, t.name + ": release pass, the 22 px floor at 1080");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
         public void TheRow_AllocatesNothing_PerFrame()
         {
             var go = new GameObject("oc row alloc test");

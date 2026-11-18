@@ -12,6 +12,7 @@ namespace Hardlight.Runtime.Ui
     // case to the three lookups below and nothing else. Views only; reads Raid.Effects each frame into one reused list.
     public static class EffectChips
     {
+        public const int LineSize = 22;                                      // the what-it-does line: the 22 px floor at 1080 (release pass 2026-11-18)
         public const int Capacity = 2;                                       // chips that fit above the comms card; raise it only with CommsCard.At
         public const float X = 40f, Top = -420f, Width = 470f, Height = 52f, Gap = 2f;   // canvas units, top-left anchor, under the cast list and the condition tag (UI S4, to -414)
 
@@ -73,19 +74,19 @@ namespace Hardlight.Runtime.Ui
             var c = new Chip();
             var bg = HlUi.Img(parent, "Effect" + (slot + 1), HlUi.Panel, HlUi.Paper, new Vector2(r.x, r.yMax), r.size, new Vector2(0, 1));
             c.Root = bg.rectTransform;
-            c.Name = HlUi.Label(c.Root, "", 26, PInk.Pink, new Vector2(10, -4), new Vector2(250, 28), TextAnchor.MiddleLeft, true);
+            c.Name = HlUi.Label(c.Root, "", 24, PInk.Pink, new Vector2(10, -4), new Vector2(250, 26), TextAnchor.MiddleLeft, true);
             c.Name.rectTransform.anchorMin = c.Name.rectTransform.anchorMax = new Vector2(0, 1); c.Name.rectTransform.pivot = new Vector2(0, 1);
-            c.Name.rectTransform.anchoredPosition = new Vector2(14, -3);
+            c.Name.rectTransform.anchoredPosition = new Vector2(14, -2);
             c.Time = HlUi.Label(c.Root, "", 26, PInk.Ink0, Vector2.zero, new Vector2(150, 28), TextAnchor.MiddleRight);
             c.Time.rectTransform.anchorMin = c.Time.rectTransform.anchorMax = new Vector2(1, 1); c.Time.rectTransform.pivot = new Vector2(1, 1);
             c.Time.rectTransform.anchoredPosition = new Vector2(-14, -3);
-            var track = HlUi.Img(c.Root, "Track", null, new Color(0.08f, 0.07f, 0.12f, 0.28f), new Vector2(14, -27), new Vector2(r.width - 28f, 8), new Vector2(0, 1));
+            var track = HlUi.Img(c.Root, "Track", null, new Color(0.08f, 0.07f, 0.12f, 0.28f), new Vector2(14, -27), new Vector2(r.width - 28f, 5), new Vector2(0, 1));
             c.Bar = HlUi.Img(track.rectTransform, "Fill", HlUi.Fill, PInk.Pink, Vector2.zero, Vector2.zero, Vector2.zero);
             var f = c.Bar.rectTransform; f.anchorMin = Vector2.zero; f.anchorMax = Vector2.one; f.offsetMin = f.offsetMax = Vector2.zero;
             c.Bar.type = Image.Type.Filled; c.Bar.fillMethod = Image.FillMethod.Horizontal;
-            c.Line = HlUi.Label(c.Root, "", 17, HlUi.Dark, Vector2.zero, new Vector2(r.width - 28f, 20), TextAnchor.MiddleLeft);
+            c.Line = HlUi.Label(c.Root, "", EffectChips.LineSize, HlUi.Dark, Vector2.zero, new Vector2(r.width - 28f, 22), TextAnchor.MiddleLeft);   // release pass: 22 px at 1080, was 17
             c.Line.rectTransform.anchorMin = c.Line.rectTransform.anchorMax = new Vector2(0, 1); c.Line.rectTransform.pivot = new Vector2(0, 1);
-            c.Line.rectTransform.anchoredPosition = new Vector2(14, -34);
+            c.Line.rectTransform.anchoredPosition = new Vector2(14, -31);
             c.Line.horizontalOverflow = HorizontalWrapMode.Overflow;
             c.Root.gameObject.SetActive(false);
             return c;
