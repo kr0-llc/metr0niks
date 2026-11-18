@@ -132,6 +132,7 @@ namespace Hardlight.Runtime.Garage
             if (textMat != null) { var mat = new Material(textMat); mat.mainTexture = Font.material.mainTexture; mr.sharedMaterial = mat; }
             else mr.sharedMaterial = Font.material;
             mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+            if (Brand.IsStyled(text)) Brand.Style(tm, Mat(Brand.Pink, 1.4f));   // the slashed pink 0 (kr0 2026-11-17)
             return tm;
         }
 

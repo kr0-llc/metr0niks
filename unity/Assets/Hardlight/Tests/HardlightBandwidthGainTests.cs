@@ -60,7 +60,7 @@ namespace Hardlight.Tests
 
         static readonly string[] Scanned = { "Runtime/Ui", "Runtime/Garage", "Runtime/Feel", "Runtime/HlHud.cs", "Runtime/NetsightView.cs", "Runtime/Flags", "Runtime/FirstRaidTip.cs", "Runtime/TipNudges.cs", "Dev/DevConsole.cs" };
         // The only places "Ping" may appear in player text: the middle-click marker, by exact phrase.
-        static readonly string[] MarkerPhrases = { "<b>MIDDLE</b> ping", "PING  ·  middle click", "Middle click drops a Ping" };
+        static readonly string[] MarkerPhrases = { "<b>MIDDLE</b> ping", "PING  ·  middle click", "Middle click drops a Ping", "Ping (middle mouse)" };   // the last: PlayerWords.Ping (UI build S3)
 
         // True when a player string names the R ability "Ping" or the marker "Flag". Object and clip names ("hl ", "flag ", "ping ") are not player text.
         internal static bool IsBad(string s)

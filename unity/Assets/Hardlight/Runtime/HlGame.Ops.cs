@@ -139,7 +139,7 @@ namespace Hardlight.Runtime
         void ShowOpPhase(Phase ph)
         {
             garageRoot.gameObject.SetActive(true); Phase = ph; run.Paused = true; run.CameraFree = true; SetHud(false);
-            title.Show(false); briefing.Show(false); garage.Show(false); report.Show(false); lobby.Show(false);
+            title.Show(false); splash.Show(false); garage.Show(false); report.Show(false); lobby.Show(false);
             Cursor.lockState = CursorLockMode.None;
         }
 

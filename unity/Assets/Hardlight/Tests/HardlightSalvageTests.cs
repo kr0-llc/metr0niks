@@ -218,7 +218,7 @@ namespace Hardlight.Tests
             var s = new RaidSetup { Seed = 4242, DistrictSeed = HlTune.Seed, Level = 1, Players = 1, Plan = LevelPlan.For(4242, 1), Loadouts = new[] { lo } };
             var s2 = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
             Assert.AreEqual(lo.CratePool, s2.Loadouts[0].CratePool); Assert.AreEqual(lo.Hash(), s2.Loadouts[0].Hash());
-            Assert.AreEqual(8, HlBuild.Protocol);   // 5 brought the crate pool; 6 (the crew Flag), 7 (the Ext byte) and 8 (DetMath) keep it
+            Assert.AreEqual(9, HlBuild.Protocol);   // 5 brought the crate pool; 6 (the crew Flag), 7 (the Ext byte), 8 (the boss switch bit) and 9 (DetMath) keep it
         }
 
         [Test]

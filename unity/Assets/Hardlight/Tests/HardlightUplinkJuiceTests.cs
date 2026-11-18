@@ -207,6 +207,25 @@ namespace Hardlight.Tests
             finally { Object.DestroyImmediate(hud.gameObject); Object.DestroyImmediate(cam.gameObject); }
         }
 
+        // UI build S2 (canon uplink-one-name-v1): the strip and the comms say the same beat in the same name, Uplink; the leet styling's 1 is pink.
+        [Test]
+        public void TheStripAndTheComms_SayTheSameBeat_InOneName()
+        {
+            var r = AtApproach();
+            var hud = HlHud.Create(); hud.TipDt = 0.016f; var cam = new GameObject("cam").AddComponent<Camera>();
+            try
+            {
+                hud.Tick(r, 0, cam, Vector3.zero, false);
+                Assert.AreEqual("GET TO THE UPLINK", hud.StripText);
+                StringAssert.StartsWith("▲ ", hud.SubText);
+                StringAssert.Contains("Get to the Upl", CommsLines.GetToUplink, "the comms line is the same beat");
+                ToTerminal(r, 0); hud.Tick(r, 0, cam, Vector3.zero, false);
+                Assert.AreEqual("HOLD E · HACK IT", hud.StripText); Assert.AreEqual("THE ZONE OPENS", hud.SubText);
+                StringAssert.DoesNotContain("NODE", hud.StripText.ToUpperInvariant());
+            }
+            finally { Object.DestroyImmediate(hud.gameObject); Object.DestroyImmediate(cam.gameObject); }
+        }
+
         // ---- the 3D field
 
         [Test]

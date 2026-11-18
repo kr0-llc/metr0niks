@@ -230,8 +230,8 @@ namespace Hardlight.Tests
         {
             var vitals = TopLeft(new Vector2(40, -36), new Vector2(470, 210));
             var comms = TopLeft(CommsCard.At, new Vector2(CommsCard.Width, CommsCard.Height));
-            var partner = TopLeft(new Vector2(40, -460), new Vector2(470, 150));
-            var condition = TopLeft(new Vector2(40, -448), new Vector2(260, 44));     // the loop HUD condition chip
+            var partner = TopLeft(PartnerCard.At, PartnerCard.Size);                   // UI S4: the real co-op card, right of the bars
+            var condition = TopLeft(LoopHud.ChipAt(false), new Vector2(260, LoopHud.ChipH));   // the loop HUD condition chip, under the cast list (UI S4)
             foreach (var wh in new[] { new Vector2(1920, 1080), new Vector2(1280, 720) })
             {
                 float k = wh.y / 1080f;

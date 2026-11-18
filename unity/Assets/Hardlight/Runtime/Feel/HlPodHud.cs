@@ -150,19 +150,29 @@ namespace Hardlight.Runtime.Feel
             colour.a = Mathf.Lerp(0.55f, 1f, pulse);
             a.Fill.color = colour;
             a.Dist.color = colour;
-            a.Dist.text = Mathf.RoundToInt(metres) + " m";
+            a.Dist.text = DistText(metres);
             // the number sits on the centre side of the arrow so it never runs off the edge
             var inward = -new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad));
             a.Dist.rectTransform.anchoredPosition = inward * 52f;
         }
+
+        /// The arrow's distance words: whole metres, none past MaxMetres (a pod that far is off the map: verifier 2026-11-16 saw "12136 m").
+        public const float MaxMetres = 999f;
+        public static string DistText(float metres) => metres > MaxMetres || float.IsNaN(metres) ? "" : Mathf.RoundToInt(metres) + " m";
 
         public void HideArrows(int from)
         {
             for (int i = from; i < arrows.Count; i++) if (arrows[i].Root.gameObject.activeSelf) arrows[i].Root.gameObject.SetActive(false);
         }
 
-        public void Tick(float dt)
+        /// The "n pods lost" line is on screen now (N6: never behind the report or a menu).
+        public bool LostVisible => lostT > 0 && lost.enabled && lost.text.Length > 0;
+
+        /// shown: the street HUD is up (HlPodFx's own test: a raid on the street, not a menu, the report or the map). N6 (verifier pass 2: "n pods
+        /// lost" stayed on screen behind the receipt): off the street the lost line hides; its timer keeps running.
+        public void Tick(float dt, bool shown = true)
         {
+            lost.enabled = lostShadow.enabled = shown;
             if (lostT <= 0) return;
             lostT -= dt;
             if (lostT <= 0) { lost.text = lostShadow.text = ""; return; }

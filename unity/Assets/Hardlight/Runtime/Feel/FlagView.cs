@@ -97,7 +97,7 @@ namespace Hardlight.Runtime.Feel
         void Play(AudioClip c, float vol, float pitch)
         {
             var feel = runner != null ? runner.GetComponent<HlFeel>() : null;
-            float master = feel != null && feel.Audio != null ? feel.Audio.Master : 0.8f;
+            float master = feel != null && feel.Audio != null ? feel.Audio.Master : HlAudio.Mixed(0.8f, HlGame.EffectsVolume);
             var s = (flip = !flip) ? voiceA : voiceB;
             s.clip = c; s.volume = Mathf.Clamp01(vol) * master; s.pitch = pitch; s.Play();
         }

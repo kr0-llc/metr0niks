@@ -40,6 +40,8 @@ namespace Hardlight.Lab
                     Source = "Hardlight/Runtime/ActorViews.cs + Hardlight/Runtime/EnemyView.Tripo.cs + " + MeshDir + "walker-body.glb" },
                 new ShowEntry { Name = "Elite police walker (game view)", Assembled = true, Rig = LabAnim.RigKind.Walker, Elite = true,
                     Source = "Hardlight/Runtime/ActorViews.cs + Hardlight/Runtime/EnemyView.Tripo.cs + " + MeshDir + "walker-body.glb" },
+                new ShowEntry { Name = "Warden (rig + gait)", Assembled = true, Rig = LabAnim.RigKind.Warden,
+                    Source = "Hardlight/Runtime/EnemyViews/WardenRig.cs + Hardlight/Runtime/EnemyViews/WardenGait.cs + " + MeshDir + "Warden/warden-hull.glb" },
             };
             foreach (TripoPart p in System.Enum.GetValues(typeof(TripoPart)))
             {

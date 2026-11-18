@@ -1,0 +1,258 @@
+{
+  "agent": "narrative-consistency",
+  "request_id": "2026-11-16-hardlight-ui-build-names",
+  "date": "2026-11-16",
+  "mode": "plan",
+  "brief": {
+    "question": "Do the player-facing names and words in the Hardlight UI build plan (Uplink as the one name, Netsight powers, save code, NEW CLIMB, JUGGERNAUT banner lettering on canon art that says WARDEN, district names on the drop splash panels, dropping the 'Upl1nk' comms spelling) contradict the lore bible, canon text or the GDD?",
+    "scope": ["BOARD.md#hardlight-ui-build-plan-architect-2026-11-16", "decisions/gdd-decisions.md", "design/gdd.md", "art/specs/ASSET-053-drop-splash-panels.md", "art/specs/ASSET-058-ui-uplink-extract-mockups.md", "content/text/", "lore/INDEX.md"],
+    "change_ref": "BOARD.md#hardlight-ui-build-plan-architect-2026-11-16",
+    "budget": { "max_findings": 10 }
+  },
+  "inputs_read": [
+    { "path": "BOARD.md" },
+    { "path": "decisions/gdd-decisions.md" },
+    { "path": "design/gdd.md" },
+    { "path": "art/specs/ASSET-053-drop-splash-panels.md" },
+    { "path": "art/specs/ASSET-058-ui-uplink-extract-mockups.md" },
+    { "path": "content/text/" },
+    { "path": "lore/INDEX.md" },
+    { "path": "lore/README.md" },
+    { "path": "lore/style.md" },
+    { "path": "lore/places/place.extraction-point.md" },
+    { "path": "lore/places/place.uplink-crowns.md" },
+    { "path": "lore/places/place.overpass-sector-4.md" },
+    { "path": "lore/enemies/enemy.juggernaut.md" },
+    { "path": "lore/enemies/enemy.warden.md" },
+    { "path": "lore/terms/term.netsight.md" },
+    { "path": "lore/terms/term.bandwidth.md" },
+    { "path": "lore/characters/char.dz33.md" },
+    { "path": "design/level-design.md" },
+    { "path": "design/prototypes/hardlight.md" },
+    { "path": "design/prototypes/hardlight-tdd.md" },
+    { "path": "feedback/synthetic/2026-11-13-uplink-juice-dome-review.md" },
+    { "path": "unity/Assets/Hardlight/Runtime/Ui/BriefingScreen.cs" }
+  ],
+  "verdict": "concerns",
+  "summary": "No line of the plan contradicts canon motive or ludonarrative. One canon conflict: place.extraction-point names the player-facing word as 'uplink node', the plan bans UPLINK NODE. The splash district names come from proposed lore tied to a retired one-map layout and the Warden. GDD-D115 lists fewer GDD sections than the old words occupy. Netsight 'powers' vs GDD 'abilities' vs 'hand'.",
+  "findings": [
+    {
+      "id": "NC-1",
+      "severity": "high",
+      "title": "Canon lore says players see 'uplink node'; the plan bans UPLINK NODE from player strings",
+      "evidence": [
+        { "path": "lore/places/place.extraction-point.md", "line": 21, "quote": "The name players see is \"uplink node\"; the fiction is the Crown's (kr0, 2026-11-13)." },
+        { "path": "BOARD.md", "line": 365, "quote": "strings \"Upl1nk\", \"UPLINK NODE\", \"EXTRACTION\", \"ZONE CHARGED\", \"EXTRACTING\", \"BOSS\" (bar label), \"WARDEN\" absent from player strings" }
+      ],
+      "recommendation": "kr0 says which is the player-facing name; the canon fact is changed only by kr0. The plan's open list for kr0 does not name this conflict (item 2 is only about Upl1nk).",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": { "path": "lore/places/place.extraction-point.md", "line": 21, "quote": "The name players see is \"uplink node\"; the fiction is the Crown's (kr0, 2026-11-13).", "lore_id": "place.extraction-point" },
+        "b": { "path": "BOARD.md", "line": 363, "quote": "comms \"Upl1nk\" becomes \"Uplink\" (canon one-name: \"same word on the HUD, the map, comms and the tip\").", "lore_id": null },
+        "canon_status": { "a": "canon", "b": "not_in_bible" },
+        "options": [
+          { "text": "kr0 amends the canon fact: the player-facing name is \"Uplink\"; \"uplink node\" stays in prose and codex", "proposed": true },
+          { "text": "Keep the canon fact: the build uses \"UPLINK NODE\" as its one name and the scan drops that string from its banned list" },
+          { "text": "\"Uplink\" on short HUD beats, \"uplink node\" on longer text (tips, codex); kr0 records it as one name in two lengths", "proposed": true }
+        ],
+        "blast_radius": {
+          "option_1": ["place.extraction-point", "place.uplink-crowns (line 21: 'In play a Crown is called an uplink node')", "lore/INDEX.md", "design/gdd.md lines 9, 28, 33, 70, 385", "decisions/lore-decisions.md (new LORE row)"],
+          "option_2": ["BOARD.md plan S2 items 5 and tests", "art/ui/canon/uplink-one-name-v1.jpg (says UPLINK)", "GDD-D115 item 6"],
+          "option_3": ["place.extraction-point", "Ui/PlayerWords.cs (planned)", "S2 string scan", "GDD-D115 item 6"]
+        }
+      }
+    },
+    {
+      "id": "NC-2",
+      "severity": "medium",
+      "title": "Dropping kr0's 'Upl1nk' comms spelling: GDD and prototype spec still quote it as Dz33's line",
+      "evidence": [
+        { "path": "feedback/synthetic/2026-11-13-uplink-juice-dome-review.md", "line": 33, "quote": "A pink `1` in \"Upl1nk\" extends the brand's pink-0 rule to a second digit. kr0 asked for \"Upl1nk\", so it is kept." },
+        { "path": "design/gdd.md", "line": 477, "quote": "Dz33's short lines on the extraction (\"Get to the Upl1nk…\", \"Hold E. Patch us in.\")" }
+      ],
+      "recommendation": "Keep the plan's open item (2) for kr0; whichever way kr0 goes, GDD Audio line 477 and hardlight.md line 58 need the same word, and GDD-D115 does not list the Audio section.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "name_collision",
+        "a": { "path": "design/gdd.md", "line": 477, "quote": "Dz33's short lines on the extraction (\"Get to the Upl1nk…\", \"Hold E. Patch us in.\")", "lore_id": "char.dz33" },
+        "b": { "path": "BOARD.md", "line": 363, "quote": "comms \"Upl1nk\" becomes \"Uplink\" (canon one-name: \"same word on the HUD, the map, comms and the tip\").", "lore_id": null },
+        "canon_status": { "a": "not_in_bible", "b": "not_in_bible" },
+        "options": [
+          { "text": "\"Uplink\" everywhere, comms included (the plan); GDD Audio and hardlight.md Controls follow" },
+          { "text": "Keep \"Upl1nk\" as Dz33's glitched radio rendering of the same word (comms only, exempt from the scan); kr0 confirms the pink 1", "proposed": true }
+        ],
+        "blast_radius": {
+          "option_1": ["design/gdd.md line 477", "design/prototypes/hardlight.md line 58", "design/prototypes/hardlight-tdd.md line 140", "Ui/Comms.cs CommsLines", "GDD-D115 changed-sections list"],
+          "option_2": ["BOARD.md S2 item 5 and string scan", "char.dz33 (Voice: a glitch-spelling habit, proposed)", "brand rule in lore/style.md (pink digit beyond the 0)"]
+        }
+      }
+    },
+    {
+      "id": "NC-3",
+      "severity": "medium",
+      "title": "Canon boss banner art is lettered WARDEN, a different proposed boss; the build letters JUGGERNAUT",
+      "evidence": [
+        { "path": "art/specs/ASSET-058-ui-uplink-extract-mockups.md", "line": 51, "quote": "2026-11-15 GDD: the raid boss is the Juggernaut (the Warden is backlog). The canon boss banner reads WARDEN; letter it JUGGERNAUT when built." },
+        { "path": "lore/enemies/enemy.juggernaut.md", "line": 25, "quote": "Wave boss: it lands like a walker (GDD Boss placement) when the crew activates the uplink node (`place.extraction-point`, GDD-D101)." }
+      ],
+      "recommendation": "The build's JUGGERNAUT lettering matches canon lore; art text is never canon evidence. Only the canon image itself still shows the wrong boss. Note: banning the string WARDEN from every player string will block the backlog Warden boss later; scope the scan to the uplink beats.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "name_collision",
+        "a": { "path": "art/specs/ASSET-058-ui-uplink-extract-mockups.md", "line": 51, "quote": "The canon boss banner reads WARDEN; letter it JUGGERNAUT when built.", "lore_id": null },
+        "b": { "path": "lore/enemies/enemy.warden.md", "line": 17, "quote": "- Four-legged command walker, 6 x 6 m body 5 m up, 1,000 health (GDD-D51, GDD-D57).", "lore_id": "enemy.warden" },
+        "canon_status": { "a": "not_in_bible", "b": "proposed" },
+        "options": [
+          { "text": "kr0 marks a relabelled copy (uplink-boss-banner-v2, JUGGERNAUT) and the v1 image retires" },
+          { "text": "Keep v1 as the canon look only; the build letters from enemy.juggernaut's name, and the spec says so (as now)" },
+          { "text": "Either way, the WARDEN string ban applies to the uplink beats only, so the backlog Warden can still be named" }
+        ],
+        "blast_radius": {
+          "option_1": ["art/ui/canon/uplink-boss-banner-v1.jpg", "art/specs/ASSET-058", "art/CANON.md", "review/"],
+          "option_2": ["art/specs/ASSET-058 (no change)", "BOARD.md S2 item 6"],
+          "option_3": ["BOARD.md S2 tests (string scan)", "enemy.warden", "design/backlog.md"]
+        }
+      }
+    },
+    {
+      "id": "NC-4",
+      "severity": "medium",
+      "title": "Splash district names come from proposed lore for the retired one-map layout; GDD districts are seed draws",
+      "evidence": [
+        { "path": "lore/places/place.overpass-sector-4.md", "line": 17, "quote": "- Zones in order: Underpass, Freight Yard, Smelter Row, Glass Quarter, Terminus Yard (GDD-D56)." },
+        { "path": "design/gdd.md", "line": 400, "quote": "Each raid is a State district drawn from the climb's seed: a city block that climbs from the Undercity to a podium plaza, about 400 by 336 m and up to 96 m tall." }
+      ],
+      "recommendation": "kr0 decides whether the five names are canon district names per level, and whether a fixed name per level fits a seed-drawn district. 'Underpass' next to the GDD's 'Undercity' also reads as two names for one place.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "uncited_fact",
+        "a": { "path": "lore/places/place.overpass-sector-4.md", "line": 17, "quote": "- Zones in order: Underpass, Freight Yard, Smelter Row, Glass Quarter, Terminus Yard (GDD-D56).", "lore_id": "place.overpass-sector-4" },
+        "b": { "path": "design/gdd.md", "line": 41, "quote": "- **Climb:** levels 1 to 5, each a new district draw with more and tougher enemies, its own contract, sector condition and twist.", "lore_id": null },
+        "canon_status": { "a": "proposed", "b": "not_in_bible" },
+        "options": [
+          { "text": "Five names are the five district kinds of the climb, one per level; kr0 makes them canon and the GDD names them", "proposed": true },
+          { "text": "The splash names the seeded district (a generated name, needing a naming rule and lore entry) and the panel art is by level band", "proposed": true },
+          { "text": "Ship the five names as proposed lore for now; the splash says so in the plan and kr0 marks them on the Review Desk" }
+        ],
+        "blast_radius": {
+          "option_1": ["place.overpass-sector-4 (rewrite away from the 216 x 48 x 8 m map)", "design/gdd.md Climb and The district", "enemy.tick-drone, enemy.bulwark (zone-enemy facts)", "Ui/DropSplash.cs"],
+          "option_2": ["Gen/ (name draw, out of this plan's claims)", "art/specs/ASSET-053", "Ui/DropSplash.cs", "new lore entry"],
+          "option_3": ["BOARD.md S1 item 2", "review/questions.json"]
+        }
+      }
+    },
+    {
+      "id": "NC-5",
+      "severity": "low",
+      "title": "Level 5 splash says Terminus Yard, which proposed lore makes the Warden's arena; the level-5 boss is the Juggernaut",
+      "evidence": [
+        { "path": "lore/places/place.overpass-sector-4.md", "line": 18, "quote": "- The Terminus Yard is the open-sky arena where the Warden fights." },
+        { "path": "design/gdd.md", "line": 385, "quote": "It lands by the terminal at the start of wave 5 on every level." }
+      ],
+      "recommendation": "Not a build blocker; the Terminus Yard fact belongs to the old one-map design. Flag for the lore-writer and kr0 with NC-4.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "timeline",
+        "a": { "path": "lore/enemies/enemy.warden.md", "line": 19, "quote": "- Fights in the Terminus Yard.", "lore_id": "enemy.warden" },
+        "b": { "path": "art/specs/ASSET-053-drop-splash-panels.md", "line": 29, "quote": "Terminus Yard rail terminal, pylons and government red.", "lore_id": null },
+        "canon_status": { "a": "proposed", "b": "not_in_bible" },
+        "options": [
+          { "text": "Retire the Warden-arena facts from place.overpass-sector-4 and enemy.warden until the Warden leaves the backlog" },
+          { "text": "Keep them: the Warden is a future level-5 encounter in the Terminus Yard, and the splash foreshadows it", "proposed": true }
+        ],
+        "blast_radius": {
+          "option_1": ["place.overpass-sector-4", "enemy.warden", "lore/INDEX.md"],
+          "option_2": ["design/backlog.md (Warden)", "art/specs/ASSET-053"]
+        }
+      }
+    },
+    {
+      "id": "NC-6",
+      "severity": "medium",
+      "title": "Three names for one thing: Netsight 'powers' (plan, lore) vs 'abilities' (GDD rules) vs 'hand'",
+      "evidence": [
+        { "path": "decisions/gdd-decisions.md", "line": 7, "quote": "ASSET-056 \"call them netsight powers not netsight hand\"" },
+        { "path": "design/gdd.md", "line": 234, "quote": "- **Abilities:** four. **Trace** is every pilot's default, always on R and never in the hand." }
+      ],
+      "recommendation": "GDD-D115 (4) swaps only 'Netsight hand'; the GDD's rule term 'abilities' (lines 234, 281, 490, 505, 536) stays, and the Uplink antenna text says 'your Netsight abilities'. Lore already says powers (char.dz33 line 24, term.netsight summary). Decide whether Trace counts as a power on screen.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "name_collision",
+        "a": { "path": "lore/characters/char.dz33.md", "line": 24, "quote": "- She installs powers into the player's Netsight (kr0, 2026-11-04).", "lore_id": "char.dz33" },
+        "b": { "path": "design/gdd.md", "line": 490, "quote": "| Netsight abilities | 4, two upgrade levels each; a hand of 3 |", "lore_id": null },
+        "canon_status": { "a": "canon", "b": "not_in_bible" },
+        "options": [
+          { "text": "Powers everywhere: GDD-D115 (4) widens to replace 'abilities' too, in the GDD and in part texts", "proposed": true },
+          { "text": "Powers on the player's screens, abilities stays the GDD's rule word; PlayerWords never shows 'ability'" },
+          { "text": "Powers is the panel's name for the hand only; Trace stays 'Trace (R)' and is not called a power" }
+        ],
+        "blast_radius": {
+          "option_1": ["design/gdd.md lines 42, 234, 281, 317, 422, 438, 490, 505, 536", "term.netsight", "GDD-D115", "part text for Uplink antenna"],
+          "option_2": ["Ui/PlayerWords.cs", "S3 string scan (add 'ability')"],
+          "option_3": ["Ui/PlayerWords.cs", "garage panel text"]
+        }
+      }
+    },
+    {
+      "id": "NC-7",
+      "severity": "low",
+      "title": "Proposed lore says Bandwidth is one shared crew meter; GDD and the plan's vitals panel make it per pilot",
+      "evidence": [
+        { "path": "lore/terms/term.bandwidth.md", "line": 17, "quote": "- One meter shared by the whole crew, so co-op players decide together who spends it." },
+        { "path": "design/gdd.md", "line": 221, "quote": "- **Bandwidth:** each pilot's casting meter, 0 to 100, starting empty, with no passive fill." }
+      ],
+      "recommendation": "Pre-existing drift the plan makes more visible (Bandwidth moves into each pilot's own vitals panel). The lore entry needs updating by the lore-writer for kr0; nothing in the build changes.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": { "path": "lore/terms/term.bandwidth.md", "line": 17, "quote": "- One meter shared by the whole crew, so co-op players decide together who spends it.", "lore_id": "term.bandwidth" },
+        "b": { "path": "BOARD.md", "line": 359, "quote": "Top-left, one cream panel at most 200 px high at 1080p: ARMOUR bar, HEAT bar (LOCKED n s), a slim HEAVY line, and the BANDWIDTH bar", "lore_id": null },
+        "canon_status": { "a": "proposed", "b": "not_in_bible" },
+        "options": [
+          { "text": "Lore-writer proposes term.bandwidth as each pilot's meter (GDD as built)", "proposed": true },
+          { "text": "Keep the shared-meter idea in design/proposals.md as a co-op variant" }
+        ],
+        "blast_radius": {
+          "option_1": ["term.bandwidth", "lore/INDEX.md"],
+          "option_2": ["design/proposals.md", "term.bandwidth"]
+        }
+      }
+    },
+    {
+      "id": "NC-8",
+      "severity": "low",
+      "title": "GDD-D115 lists only Interface and Glossary; the old words sit in six more GDD sections",
+      "evidence": [
+        { "path": "decisions/gdd-decisions.md", "line": 7, "quote": "Changes Interface (Title, Briefing, Extraction HUD, Raid report, Settings) and the Glossary (Netsight hand)" },
+        { "path": "design/gdd.md", "line": 128, "quote": "the garage gives a resume code that carries your level, bank, parts, upgrades, Netsight hand and records" }
+      ],
+      "recommendation": "The architect widens D115's changed-sections list before kr0 accepts, so the GDD speaks one set of words: 'Netsight hand' at lines 42, 128, 317, 422, 438; 'resume code' at 128, 319; 'Upl1nk' at 477; 'uplink node' at 9, 28, 33, 70 (pending NC-1).",
+      "routes_to": "architect",
+      "details": {
+        "kind": "name_collision",
+        "a": { "path": "design/gdd.md", "line": 42, "quote": "spend banked scrap on parts, weapon upgrades, Netsight upgrades and repairs, and pick your Netsight hand.", "lore_id": null },
+        "b": { "path": "decisions/gdd-decisions.md", "line": 7, "quote": "(4) **Netsight powers** replaces \"Netsight hand\" in every player-facing text and in the GDD.", "lore_id": null },
+        "canon_status": { "a": "not_in_bible", "b": "not_in_bible" },
+        "options": [
+          { "text": "Widen D115's changed-sections list (Premise, Core loop, Death and the climb, Garage, Co-op, Audio, Interface, Glossary)" },
+          { "text": "Keep D115 to Interface; log a follow-up row for the other sections' words" }
+        ],
+        "blast_radius": {
+          "option_1": ["decisions/gdd-decisions.md GDD-D115", "design/gdd.md lines 9, 28, 33, 42, 70, 128, 317, 319, 422, 438, 477"],
+          "option_2": ["decisions/gdd-decisions.md (new row)"]
+        }
+      }
+    }
+  ],
+  "not_checked": [
+    "NEW CLIMB: matches GDD Title wording (gdd.md 436 'New climb'); no lore term for 'climb' exists, none needed. The quit warning 'Your climb is lost unless you copied its save code' was not checked against save persistence (a rules question, not lore).",
+    "'save code': no lore entry or canon text uses resume/save code; only the GDD (see NC-8). No contradiction with lore.",
+    "'HOLD E · HACK IT', 'DROP THE JUGGERNAUT / THEN HOLD THE ZONE', 'UPLINK READY': consistent with canon place.extraction-point (activate to hack, boss falls, hold the area) and enemy.juggernaut. 'Patch us in' in comms vs 'HACK IT' on the HUD were not treated as a conflict.",
+    "'NEXT: district' on the report: named in the Specialists line but not in the S1 report item; nothing to check.",
+    "'WAVE n/4' vs GDD core loop's five waves: a rule and interface question for GDD-D115, not lore.",
+    "content/text/: no canon line uses Uplink, Upl1nk, Netsight hand, resume code or district names; the proposed Warden bark 'District sealed. Nobody leaves.' is already an open question in place.extraction-point.",
+    "Brand: the title's Metr0niks with a pink zero follows lore/style.md; the pink '1' in Upl1nk is covered in NC-2 only.",
+    "Tone of the plan's confirm and tip strings against lore/style.md lengths: not measured line by line."
+  ]
+}

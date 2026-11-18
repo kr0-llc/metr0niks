@@ -10,7 +10,7 @@ namespace Hardlight.Runtime.Ui
     // core, never on it. Pure: HlHud feeds it the camera and the core; a test feeds it a chase camera.
     public static class BossBarPlace
     {
-        public const float BarW = 820f, BarH = 74f, TopFromTop = 222f;
+        public const float BarW = 820f, BarH = 130f, TopFromTop = 222f;   // UI S4: JUGGERNAUT over the bar and the beat under it
         public const float LowFloor = 120f;                      // the lowest the bar goes (the footer line and the hint sit under it)
         public const float Step = 8f;                            // the band search step, px
         public const float ReturnMargin = 80f;                   // px the column must clear the top band by before the bar goes back up
@@ -22,6 +22,9 @@ namespace Hardlight.Runtime.Ui
         public static Rect BarAt(float y, Vector2 canvas) => new Rect(canvas.x * 0.5f - BarW * 0.5f, y, BarW, BarH);
         /// The home band: top centre under the wave line.
         public static float TopY(Vector2 canvas) => canvas.y - TopFromTop - BarH;
+        /// Review S5 (canon hud-v1): while the beat sits under the bar the top line is hidden, so the bar docks near the top.
+        public const float DockTop = 24f;
+        public static float TopY(Vector2 canvas, bool docked) => canvas.y - (docked ? DockTop : TopFromTop) - BarH;
 
         static bool Busy(Rect r, System.Collections.Generic.IReadOnlyList<Rect> busy)
         {
@@ -71,11 +74,12 @@ namespace Hardlight.Runtime.Ui
         /// is free of the HUD and the boss's column; go home (top) once home is free and the column clears it by ReturnMargin; else the lowest
         /// free band from LowFloor up to the middle; else the highest free band from home down to the middle; else the free band (or any band)
         /// with the least cover of the column.
-        public static float Choose(float nowY, Rect column, Vector2 canvas, System.Collections.Generic.IReadOnlyList<Rect> busy)
+        public static float Choose(float nowY, Rect column, Vector2 canvas, System.Collections.Generic.IReadOnlyList<Rect> busy, bool docked = false)
         {
-            float top = TopY(canvas);
+            float top = TopY(canvas, docked);
             bool none = column.width <= 0f || column.height <= 0f;
             bool homeFree = !Busy(BarAt(top, canvas), busy);
+            if (docked && !homeFree) { top = TopY(canvas, false); homeFree = !Busy(BarAt(top, canvas), busy); }   // review R2-M1: the co-op partner card takes the docked band; the old home clears it
             if (homeFree && (none || Overlap(Grow(BarAt(top, canvas), Mathf.Approximately(nowY, top) ? 0f : ReturnMargin), column) <= 0f)) return top;
             if (nowY >= LowFloor && nowY <= top && !Busy(BarAt(nowY, canvas), busy) && (none || Overlap(BarAt(nowY, canvas), column) <= 0f)) return nowY;
             float mid = canvas.y * 0.5f - BarH * 0.5f;

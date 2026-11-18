@@ -15,6 +15,8 @@ namespace Hardlight.Runtime.Ui
     {
         public static readonly Color Guest = PInk.Cyan, Host = PInk.Orange;
         public static Color SlotColour(int slot) => slot == 0 ? Host : Guest;      // P1 orange, P2 cyan
+        /// UI build S2: the card sits right of the vitals panel (top-left corner, canvas units), compact, so the top-left stack stays short.
+        public static readonly Vector2 At = new Vector2(HlHud.VitalsX + HlHud.VitalsW + 16f, -HlHud.VitalsTop), Size = new Vector2(300f, 150f);
 
         // set by the game from the feed
         public string[] Names = new string[0]; public int[] Pings = new int[0];
@@ -22,6 +24,8 @@ namespace Hardlight.Runtime.Ui
         long shownKey = long.MinValue, bannerKey = long.MinValue;
         string shownTitle, shownState; int shownTitleP = -1, shownPing = -1, shownDist = -1;   // the last strings shown: Text.text is set only when one changes
         public string BannerText => banner != null && banner.gameObject.activeSelf ? banner.text : "";   // tests read what the screen says
+        RectTransform cardRoot;
+        public bool CardShown => cardRoot != null && cardRoot.gameObject.activeInHierarchy;   // HlHud.BusyFor keeps the boss bar off it
         public string CardLine => revive != null && revive.gameObject.activeSelf ? revive.text : "";
 
         public static PartnerCard Create(Transform parent)
@@ -35,17 +39,18 @@ namespace Hardlight.Runtime.Ui
 
         void Build()
         {
-            var card = HlUi.Img(root, "Card", HlUi.Panel, HlUi.Paper, new Vector2(40, -460), new Vector2(470, 150), new Vector2(0, 1));
+            var card = HlUi.Img(root, "Card", HlUi.Panel, HlUi.Paper, At, Size, new Vector2(0, 1)); cardRoot = card.rectTransform;
             frame = HlUi.Img(card.rectTransform, "Frame", HlUi.Border, Guest, Vector2.zero, Vector2.zero, new Vector2(0, 0));
             frame.rectTransform.anchorMin = Vector2.zero; frame.rectTransform.anchorMax = Vector2.one; frame.rectTransform.sizeDelta = new Vector2(8, 8);
-            title = HlUi.Label(card.rectTransform, "", 30, HlUi.Ink0, new Vector2(0, 56), new Vector2(440, 40), TextAnchor.MiddleLeft);
+            title = HlUi.Label(card.rectTransform, "", 24, HlUi.Ink0, new Vector2(0, 52), new Vector2(Size.x - 28f, 34), TextAnchor.MiddleLeft);
+            title.horizontalOverflow = HorizontalWrapMode.Overflow;
             bars = HlUi.Node(card.rectTransform, "Bars");
-            armor = Mini(bars, "ARM", PInk.Pink, 18); heat = Mini(bars, "HEAT", PInk.Pink, -14); atb = Mini(bars, "HVY", PInk.Cyan, -46);
-            revive = HlUi.Label(card.rectTransform, "", 26, HlUi.Ink0, new Vector2(0, -14), new Vector2(440, 80), TextAnchor.MiddleLeft);
+            armor = Mini(bars, "ARM", PInk.Pink, 16); heat = Mini(bars, "HEAT", HudText.HeatCool, -16); atb = Mini(bars, "HVY", PInk.Cyan, -48);
+            revive = HlUi.Label(card.rectTransform, "", 22, HlUi.Ink0, new Vector2(0, -16), new Vector2(Size.x - 28f, 90), TextAnchor.MiddleLeft);
             revive.gameObject.SetActive(false);
             banner = HlUi.Label(root, "", 38, PInk.Pink, new Vector2(0, 440), new Vector2(1700, 56), TextAnchor.MiddleCenter, true, 3f);
             banner.gameObject.SetActive(false);
-            state = HlUi.Label(card.rectTransform, "", 24, PInk.Pink, new Vector2(150, 56), new Vector2(160, 40), TextAnchor.MiddleRight);
+            state = HlUi.Label(card.rectTransform, "", 22, PInk.Pink, new Vector2(Size.x * 0.5f - 74f, 52), new Vector2(120, 30), TextAnchor.MiddleRight);
             arrow = HlUi.Img(root, "EdgeArrow", HlUi.Ring, Guest, Vector2.zero, new Vector2(46, 46), new Vector2(0.5f, 0.5f));
             dist = HlUi.Label(arrow.rectTransform, "", 26, Guest, new Vector2(0, -38), new Vector2(120, 34), TextAnchor.MiddleCenter, true, 2f);
             tag = HlUi.Label(root, "NETSIGHT", 34, PInk.Cyan, Vector2.zero, new Vector2(260, 44), TextAnchor.MiddleCenter, true, 3f);
@@ -79,8 +84,8 @@ namespace Hardlight.Runtime.Ui
 
         Image Mini(RectTransform parent, string label, Color c, float y)
         {
-            HlUi.Label(parent, label, 22, HlUi.Ink0, new Vector2(-185, y), new Vector2(80, 28), TextAnchor.MiddleLeft);
-            var track = HlUi.Img(parent, label, HlUi.Panel, Color.white, new Vector2(30, y), new Vector2(320, 24), new Vector2(0.5f, 0.5f));
+            HlUi.Label(parent, label, 22, HlUi.Ink0, new Vector2(-Size.x * 0.5f + 48f, y), new Vector2(70, 28), TextAnchor.MiddleLeft);
+            var track = HlUi.Img(parent, label, HlUi.Panel, Color.white, new Vector2(34, y), new Vector2(Size.x - 112f, 24), new Vector2(0.5f, 0.5f));
             var f = HlUi.Img(track.rectTransform, "Fill", HlUi.Fill, c, Vector2.zero, Vector2.zero, new Vector2(0, 0));
             f.rectTransform.anchorMin = Vector2.zero; f.rectTransform.anchorMax = Vector2.one; f.rectTransform.offsetMin = new Vector2(4, 4); f.rectTransform.offsetMax = new Vector2(-4, -4);
             f.type = Image.Type.Filled; f.fillMethod = Image.FillMethod.Horizontal;
@@ -91,7 +96,7 @@ namespace Hardlight.Runtime.Ui
         {
             int p = -1;
             for (int i = 0; i < r.Mechs.Count; i++) if (i != local) { p = i; break; }
-            var cardGo = transform.Find("Card"); if (cardGo != null) cardGo.gameObject.SetActive(p >= 0);
+            if (cardRoot.gameObject.activeSelf != p >= 0) cardRoot.gameObject.SetActive(p >= 0);   // by reference: the panel is renamed PartnerCardPanel, so Find("Card") never found it
             if (p < 0) { arrow.gameObject.SetActive(false); tag.gameObject.SetActive(false); banner.gameObject.SetActive(false); return; }
             var m = r.Mechs[p]; var col = SlotColour(p);
             frame.color = col;
@@ -103,7 +108,7 @@ namespace Hardlight.Runtime.Ui
                 title.text = $"P{p + 1} · {name}" + (ping > 0 ? $" · {ping} ms" : "");
             }
             armor.fillAmount = m.MaxArmor > 0 ? m.Armor / m.MaxArmor : 0; heat.fillAmount = m.Heat / 100f; atb.fillAmount = m.Atb / RulesProfile.Default.AtbFill;
-            heat.color = m.Over > 0 ? PInk.Orange : PInk.Pink;
+            heat.color = HudText.HeatColour(m.Heat / 100f, m.Over > 0);
             string st = m.Dead ? "DOWN" : m.Over > 0 ? "OVERHEAT" : "";
             if (st != shownState) { shownState = st; state.text = st; }
             TickRevive(r, local, p, m.Dead, name);

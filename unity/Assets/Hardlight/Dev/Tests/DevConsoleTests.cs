@@ -12,6 +12,17 @@ namespace Hardlight.Tests.Dev
     // One rule per test. A bare Raid stands in for the game, so these run in EditMode with no scene and no save.
     public class DevConsoleTests
     {
+        // Verifier pass 3 (P3-1): the console draws its text with a font this machine has (Linux has no Consolas or Courier New)
+        [Test]
+        public void ConsoleFont_DrawsGlyphsOnThisMachine()
+        {
+            var f = DevHost.ConsoleFont();
+            Assert.IsNotNull(f);
+            f.RequestCharactersInTexture("help", 14);
+            Assert.IsTrue(f.GetCharacterInfo('h', out var ci, 14), f.name + " has no glyph for h");
+            Assert.Greater(ci.advance, 0, f.name);
+        }
+
         // The look switches are statics and domain reload is off: start and end every test at the defaults (review #7, slice K), so a test or a
         // play session that left `look night off` cannot fail the look tests here.
         [SetUp] public void LookDefaults() => Hardlight.Runtime.Dressing.LookProfile.SetAll(true);
@@ -331,7 +342,7 @@ namespace Hardlight.Tests.Dev
             { "loadout", DevConsole.NetPolicy.Lobby }, { "hand", DevConsole.NetPolicy.Lobby }, { "unlock", DevConsole.NetPolicy.Lobby }, { "resume", DevConsole.NetPolicy.Lobby },
             { "wave", DevConsole.NetPolicy.HostRaid }, { "god", DevConsole.NetPolicy.HostRaid }, { "freeze", DevConsole.NetPolicy.HostRaid }, { "infinite", DevConsole.NetPolicy.HostRaid },
             { "spawn", DevConsole.NetPolicy.HostRaid }, { "clear", DevConsole.NetPolicy.HostRaid }, { "killall", DevConsole.NetPolicy.HostRaid }, { "boss", DevConsole.NetPolicy.HostRaid },
-            { "tune", DevConsole.NetPolicy.HostLobby },
+            { "tune", DevConsole.NetPolicy.HostLobby }, { "bosses", DevConsole.NetPolicy.HostLobby },
             { "seed", DevConsole.NetPolicy.Off }, { "restart", DevConsole.NetPolicy.Off }, { "rscrap", DevConsole.NetPolicy.Off }, { "bandwidth", DevConsole.NetPolicy.Off },
             { "heat", DevConsole.NetPolicy.Off }, { "armor", DevConsole.NetPolicy.Off }, { "atb", DevConsole.NetPolicy.Off }, { "cast", DevConsole.NetPolicy.Off },
             { "noclip", DevConsole.NetPolicy.Off }, { "timescale", DevConsole.NetPolicy.Off }, { "tp", DevConsole.NetPolicy.Off },

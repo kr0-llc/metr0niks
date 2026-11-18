@@ -35,4 +35,20 @@ The van, planter and State monument are drawn on the sheet but were not asked fo
 
 ## kr0's fix mark (2026-11-18) and round r3
 
-kr0 marked these r2 meshes fix: they read as a modern metro, not the grimy dystopian future; the cars and train look anachronistic. They stay in use until r3 meshes replace them. Round r3 (spec `art/specs/ASSET-050-street-kit-meshes.md`) drafts grimy-future 2D refs for the live breakables in `art/drafts/ASSET-050/r3/`, and derelict variants of the patrol car, ambulance and metroliner car (same geometry, brown rust and faded texture; the kiosk and vending variants were retired) in `art/drafts/ASSET-050/r3/derelict/`, as background decoration, not breakables. Neither is in this folder until kr0 keeps them.
+kr0 marked these r2 meshes fix: they read as a modern metro, not the grimy dystopian future; the cars and train look anachronistic. They stay in use until r3 meshes replace them. Round r3 (spec `art/specs/ASSET-050-street-kit-meshes.md`) drafts grimy-future 2D refs for the live breakables in `art/drafts/ASSET-050/r3/`, and derelict variants (same geometry, brown rust and faded texture) in `art/drafts/ASSET-050/r3/derelict/`, as background decoration, not breakables. Neither is in this folder until kr0 keeps them.
+
+## Derelict decoration (kr0 keep, 2026-11-18)
+
+Rusted, ancient hulks of the r2 vehicles, for background dressing only: not breakables, not State or megacorp kit in service. Same geometry, pivot, size and triangle count as the r2 file; only the baked ink texture is weathered (brown mottled rust, faded paint, dead lamps, dark glass). Made locally at 0 CU by `art/drafts/ASSET-050/r3/derelict/weather.py`; the kept preview is `art/levels/megacity/canon/street-kit-derelict-v1.jpg`.
+
+| File | Tris | Size x / y / z (m) | From |
+| --- | --- | --- | --- |
+| `derelict/street-patrol-car-derelict.glb` | 8,000 | 4.9 / 3.5 / 10.0 | `street-patrol-car.glb` |
+| `derelict/street-ambulance-derelict.glb` | 8,000 | 4.1 / 4.4 / 10.0 | `street-ambulance.glb` |
+
+The metroliner, kiosk and vending hulks were retired (`art/drafts/ASSET-050/r3/derelict/_retired/`).
+
+## Grimy-future meshes (m3, drafts)
+
+kr0 kept the r3 grimy-future refs (canon `art/levels/megacity/canon/street-kit-grime-*.jpg`). Their Trellis 2 meshes are in `art/drafts/ASSET-069/m3/` (preview `street-kit-m3-preview.jpg`) and replace the files above only after kr0 keeps them.
+

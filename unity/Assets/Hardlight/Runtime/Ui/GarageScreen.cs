@@ -9,31 +9,66 @@ using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Ui
 {
-    // The garage after concept ASSET-044 r1 #1 (kr0 2026-11-08: "keep the three stats not five. keep this simple ... don't have multiple
-    // workbenches"). The mech stands large in its one bay on the left and wears the selected part (GarageMech). Top left: scrap, and two
-    // small links ("Netsight hand", "Replay a seed") that open one small panel. Right: one cream panel with six slot tabs with icons, a
-    // short scrolling part list (name, owned or price), three bars with the change as + or -, and one button that says what it does
-    // (FIT, BUY 79, NEED 30 MORE); upgrade and repair sit small under it. Pinned to the panel: the shared contract note. DROP IN bottom right.
+    /// The garage's backdrop (UI S4, open question 6): the live 3D bay seen from the front (the default: the picked part shows on the mech,
+    /// kr0 2026-11-07), or the canon painted plate for kr0 to compare (the picks do not show on it).
+    public enum GarageBackdrop { Live, Plate }
+
+    // The garage after kr0's 11-16 canon (ASSET-056 garage-shelf-v1, garage-powers-v1; UI S4). The bay fills the screen, seen from the front
+    // like the title's diorama. Top row: the scrap chip, three crew tabs (PARTS · SPOOKY J, POWERS · DZ33, NEXT RAID · DAO; the open one
+    // pink, PARTS by default) and SAVE CODE; the BACK key cap top right (Esc does the same, after it takes an open tab back to PARTS).
+    // PARTS is the bottom shelf: the six slot tabs, part cards (card art, or a hatched card), a detail column (one line, ARMOUR, SPEED and
+    // HEAT bars with the change chip, the Power/Weight chips of GDD-D87) and one action button (BUY FROM DAO · 79, FIT, NEED n MORE) with
+    // upgrade and repair as small words beside it; DROP IN above the shelf on the right. POWERS is a cyan holo over the bay: Blackout, Decoy,
+    // Supply and Trace with their slot keys and costs. NEXT RAID is Dao's contract card with the level, condition, twist and Replay a seed.
     public sealed class GarageScreen : MonoBehaviour
     {
         // The stat bars, in order (GDD-D87, kr0 2026-11-08: three, not five). Power and Weight stay rules; to show them, add them here.
         public enum StatBar { Power, Armour, Speed, Weight, Heat }
         public static readonly StatBar[] Bars = { StatBar.Armour, StatBar.Speed, StatBar.Heat };
+        public enum Tab { Parts, Powers, NextRaid }
 
         HlGame game;
         Slot slot = Slot.ArmR; string selected;
         readonly List<Button> tabs = new List<Button>(); readonly List<Button> rows = new List<Button>();
-        HlUi.Bar[] bars; Text[] signs; Text bank, hint, msg, line, noteName, noteLine, bwLine, noteGoal, notePay, noteLevel, seedLabel, codeText, handHint;
-        Button action, upgrade, repair, drop;
+        HlUi.Bar[] bars; Text[] signs; Text bank, hint, msg, line, noteName, noteLine, bwLine, noteGoal, notePay, noteLevel, noteCond, seedLabel, codeText, handHint, costLine;
+        Button action, upgrade, repair, drop, back, saveCode; Text netMsg;
+        readonly Button[] crewTabs = new Button[3];
         static readonly int[] NetCards = { NetsightRules.Blackout, NetsightRules.Decoy, NetsightRules.Supply, NetsightRules.Ping };
-        readonly Button[] powerCards = new Button[NetCards.Length], slotButtons = new Button[Loadout.HandSize]; int handSlot, netSel = NetsightRules.Blackout; Button netUpgrade;
-        InputField seedField; Image hintBack; RectTransform handPanel, seedPanel, listContent; ScrollRect list;
-        public RectTransform Panel { get; private set; }            // the juicer slides the list in on a tab change
-        public RectTransform Note { get; private set; }             // the pinned contract note
+        readonly Button[] powerCards = new Button[NetCards.Length]; int handSlot, netSel = NetsightRules.Blackout; Button netUpgrade;
+        readonly Text[] cardKey = new Text[NetCards.Length], cardName = new Text[NetCards.Length], cardSub = new Text[NetCards.Length];
+        readonly Image[] cardRim = new Image[NetCards.Length], cardCap = new Image[NetCards.Length];
+        InputField seedField; Image hintBack; RectTransform handPanel, seedPanel, listContent; ScrollRect list; RawImage plate;
+        public RectTransform Panel { get; private set; }            // the PARTS shelf (the juicer slides it up on a tab change)
+        public RectTransform PowersHolo => handPanel;              // the POWERS holo (the juicer flickers it in)
+        public RectTransform Note { get; private set; }             // NEXT RAID: Dao's contract card
         public GameObject Default => drop.gameObject;
         public Button DropButton => drop;
+        public Button BackButton => back;                          // top right, the same as Esc
+        public Button SaveCodeButton => saveCode;                  // copies HlGame.ResumeCode() in one click
+        public Button PowersLink => crewTabs[(int)Tab.Powers];     // POWERS · DZ33
+        public Button TabButton(Tab t) => crewTabs[(int)t];
+        public Tab Current { get; private set; } = Tab.Parts;
+        public event Action<Tab> OnTab;                            // the juicer's hook: a crew tab opened
+        public Text Scrap => bank;
+        public Text PowersHint => handHint;
+        public bool PowersOpen => Current == Tab.Powers;
+        public bool SeedOpen => Current == Tab.NextRaid;
+        public Text Message => msg;                                // the error line in the detail column
+        public Text PowersMessage => netMsg;                       // the holo's error line (review S1)
+        public Button NetUpgradeButton => netUpgrade;
+        public Button ActionButton => action;
+        public Button UpgradeButton => upgrade;
+        public Button RepairButton => repair;
+        public Button PowerCard(int power) => powerCards[Array.IndexOf(NetCards, power)];
+        public string PowerKey(int power) => cardKey[Array.IndexOf(NetCards, power)].text;
+        public string PowerSub(int power) => cardSub[Array.IndexOf(NetCards, power)].text;
+        public RawImage PlateImage => plate;
+        bool copied;                                               // SAVE CODE says COPIED until the code changes (S3 review S2)
+        /// The smallest font size the garage uses (1080p reference): every Text is at least this.
+        public const int MinText = 22;
         public IReadOnlyList<Button> Rows => rows;
         public Text NoteHead { get; private set; }
+        public Text NoteLevel => noteLevel;
         public Text Chips { get; private set; }                    // Power and Weight, only when the selected part changes them (GDD-D87)
         public string NoteName => noteName.text;
         public string NotePay => notePay.text;
@@ -46,123 +81,228 @@ namespace Hardlight.Runtime.Ui
         public static readonly string[] SlotNames = { "CORE", "ARM R", "ARM L", "SHOULDER", "LEGS", "REACTOR" };
         static readonly string[] SlotWords = { "core", "light arm", "heavy arm", "shoulder", "legs", "reactor" };
 
+        /// The backdrop, kept in hl.garageBackdrop (kr0 compares the two; the default is the live bay).
+        public const string BackdropKey = "hl.garageBackdrop", PlatePath = "Ui/Garage/plate";
+        public static GarageBackdrop Backdrop
+        {
+            get => PlayerPrefs.GetInt(BackdropKey, 0) == 1 ? GarageBackdrop.Plate : GarageBackdrop.Live;
+            set { PlayerPrefs.SetInt(BackdropKey, value == GarageBackdrop.Plate ? 1 : 0); PlayerPrefs.Save(); }
+        }
+
         public static GarageScreen Create(HlGame g)
         {
             var c = HlUi.Canvas("HlGarage", 30); if (g != null) c.transform.SetParent(g.transform, false);
             var s = c.gameObject.AddComponent<GarageScreen>(); s.game = g; s.Build(); return s;
         }
 
-        static readonly Color PanelBack = PInk.Hex("f4ecdc"), NoteBack = PInk.Hex("e9f6f7");
-        const float PW = 540f, PH = 800f, RowH = 66f;
+        static readonly Color ShelfBack = PInk.Hex("f4ecdc"), NoteBack = PInk.Hex("e9f6f7"), TabDark = PInk.Hex("24223a");
+        public const float HoloH = 400f;
+        public static readonly Color HoloFill = new Color(0.03f, 0.16f, 0.2f, 0.82f), HoloRim = PInk.Hex("44e0ff");
+        static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
+        public const float TopY = 476f;
+        public const float CardPad = 12f; public const int CardName = 24, CardStateSize = 26;   // the card's inner margin and its two text sizes (verifier F2)
+        const float SW = 1880f, SH = 290f, SY = -390f, CardW = 250f, CardH = 250f, CardStep = 266f, ListX = -150f, ListW = 1100f, DX = 690f;
+        /// The part's one line (N8): its top 9 px under the shelf's top edge, three lines tall, 500 wide from the list's right edge.
+        public const float LineTop = 136f, LineH = 82f, LineW = 500f, LineX = 670f;
+        public Text Line => line;
+        /// The selected part's one line: its name and verb (or description), or the empty slot.
+        public static string PartLine(PartDef sel, Slot slot) => sel == null ? $"<b>Empty</b>: nothing on the {SlotWords[(int)slot]}." : $"<b>{sel.Name}</b>: {(string.IsNullOrEmpty(sel.Verb) ? sel.Desc : sel.Verb)}";
 
         void Build()
         {
             var root = HlUi.Node(transform, "Garage");
-            // top left: the scrap, then the two small links
-            var bk = HlUi.Img(root, "Bank", HlUi.Panel, HlUi.Dark, new Vector2(-800, 486), new Vector2(260, 72), new Vector2(0.5f, 0.5f));
-            bank = HlUi.Label(bk.rectTransform, "", 44, HlUi.Paper, Vector2.zero, new Vector2(240, 66), TextAnchor.MiddleCenter, true);
-            HlUi.Button(root, "Netsight hand", new Vector2(-848, 420), new Vector2(170, 40), HlUi.Paper, () => Fold(handPanel), 20, false);
-            HlUi.Button(root, "Replay a seed", new Vector2(-670, 420), new Vector2(170, 40), HlUi.Paper, () => Fold(seedPanel), 20, false);
+            // the canon plate (behind everything, off unless picked)
+            plate = new GameObject("Plate", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+            plate.transform.SetParent(root, false); var pr = plate.rectTransform; pr.anchorMin = Vector2.zero; pr.anchorMax = Vector2.one; pr.offsetMin = pr.offsetMax = Vector2.zero;
+            plate.raycastTarget = false; plate.gameObject.SetActive(false);
+            plate.gameObject.AddComponent<AspectRatioFitter>().aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;   // fills 16:10 and 21:9 without stretching
 
-            // the panel
-            Panel = HlUi.Img(root, "Panel", HlUi.Panel, PanelBack, new Vector2(650, 130), new Vector2(PW, PH), new Vector2(0.5f, 0.5f)).rectTransform;
-            var body = HlUi.Node(Panel, "Body"); body.offsetMin = body.offsetMax = new Vector2(0, -20);   // the panel's contents, its top kept where it was
+            // the top row: scrap chip, the crew tabs, SAVE CODE; BACK top right
+            var chip = HlUi.Img(root, "Bank", HlUi.Panel, HlUi.Paper, new Vector2(-800, TopY), new Vector2(280, 80), Mid);
+            HlUi.Img(chip.rectTransform, "Gear", HlUi.Gear, HlUi.Ink0, new Vector2(-100, 0), new Vector2(44, 44), Mid);
+            bank = HlUi.Label(chip.rectTransform, "", 44, HlUi.Ink0, new Vector2(30, 0), new Vector2(200, 72), TextAnchor.MiddleCenter, true);
+            bank.horizontalOverflow = HorizontalWrapMode.Overflow;   // a six-digit bank never wraps
+            string[] tabWords = { PlayerWords.TabParts, PlayerWords.TabPowers, PlayerWords.TabNextRaid };
+            for (int i = 0; i < 3; i++)
+            {
+                int ti = i;
+                crewTabs[i] = HlUi.Button(root, tabWords[i], new Vector2(-480 + i * 320, TopY), new Vector2(300, 76), TabDark, () => OpenTab((Tab)ti), 34);
+                crewTabs[i].name = "Tab " + tabWords[i];
+            }
+            saveCode = HlUi.Button(root, PlayerWords.SaveCodeCaps, new Vector2(470, TopY), new Vector2(260, 76), TabDark, CopyCode, 34);
+            saveCode.name = "SaveCode";
+            codeText = HlUi.Label(root, "", MinText, HlUi.Paper, new Vector2(470, TopY - 58), new Vector2(360, 30), TextAnchor.MiddleCenter, false, 1.5f);
+            back = HlUi.Button(root, "BACK", new Vector2(870, TopY), new Vector2(124, 64), Color.white, () => game.GarageBack(), 32);
+            back.name = "Back"; var bt = back.GetComponentInChildren<Text>(); bt.color = HlUi.Ink0; var bo = bt.GetComponent<Outline>(); if (bo != null) bo.enabled = false;   // ink on white, a key cap
+
+            BuildShelf(root);
+            // DROP IN, big and pink, above the shelf on the right
+            drop = HlUi.Button(root, "DROP IN", new Vector2(770, -180), new Vector2(330, 110), PInk.Pink, () => { if (game.InCoop) game.ReturnToLobby(); else game.ShowSplash(); }, 64);   // co-op: back to the lobby, where Ready sends the loadout
+            BuildHolo(root);
+            BuildNote(root);
+
+            hintBack = HlUi.Img(root, "HintBack", HlUi.Panel, HlUi.Paper, new Vector2(-480, 400), new Vector2(620, 56), Mid);   // clear of the POWERS holo's top (370)
+            hint = HlUi.Label(hintBack.rectTransform, "", MinText, HlUi.Ink0, Vector2.zero, new Vector2(600, 52), TextAnchor.MiddleCenter, false, 0f);
+            ApplyTab();
+        }
+
+        void BuildShelf(RectTransform root)
+        {
+            Panel = HlUi.Img(root, "Shelf", HlUi.Panel, ShelfBack, new Vector2(0, SY), new Vector2(SW, SH), Mid).rectTransform;
+            // the six slot tabs, a column on the left
             for (int i = 0; i < 6; i++)
             {
                 int s = i;
-                var tb = HlUi.Button(body, "", new Vector2(-PW / 2 + 50 + i * 88, 352), new Vector2(82, 92), HlUi.Paper, () => PickSlot((Slot)s), 15, false);
+                var tb = HlUi.Button(Panel, SlotNames[i], new Vector2(-SW / 2 + 130, 105 - i * 42), new Vector2(210, 38), Color.white, () => PickSlot((Slot)s), 26);
                 tb.name = "Tab " + SlotNames[i];
-                var ic = HlUi.Img(tb.transform, "Icon", SlotIcons.For((Slot)i), HlUi.Paper, new Vector2(0, 12), new Vector2(54, 54), new Vector2(0.5f, 0.5f));
-                ic.preserveAspect = true;
-                var tl = tb.GetComponentInChildren<Text>(); tl.text = SlotNames[i]; tl.alignment = TextAnchor.LowerCenter; tl.fontSize = 15;
+                var tl = tb.GetComponentInChildren<Text>(); tl.alignment = TextAnchor.MiddleLeft; tl.color = HlUi.Ink0; var o = tl.GetComponent<Outline>(); if (o != null) o.enabled = false;
                 tabs.Add(tb);
             }
-            // the part list: three rows show, the rest scroll
-            var vp = HlUi.Img(body, "List", HlUi.Panel, Color.white, new Vector2(0, 186), new Vector2(PW - 40, 3 * RowH + 18), new Vector2(0.5f, 0.5f)).rectTransform;
+            // the part cards: four show, the rest scroll sideways
+            var vp = HlUi.Img(Panel, "List", null, new Color(1, 1, 1, 0), new Vector2(ListX, 0), new Vector2(ListW, CardH + 16), Mid).rectTransform;
             vp.gameObject.AddComponent<RectMask2D>(); vp.GetComponent<Image>().raycastTarget = true;
             listContent = new GameObject("Rows", typeof(RectTransform)).GetComponent<RectTransform>();
             listContent.SetParent(vp, false);
-            listContent.anchorMin = new Vector2(0, 1); listContent.anchorMax = new Vector2(1, 1); listContent.pivot = new Vector2(0.5f, 1);
-            listContent.anchoredPosition = Vector2.zero; listContent.sizeDelta = new Vector2(0, RowH);
-            list = vp.gameObject.AddComponent<ScrollRect>(); list.content = listContent; list.viewport = vp; list.horizontal = false; list.movementType = ScrollRect.MovementType.Clamped; list.scrollSensitivity = 30f;
-            line = HlUi.Label(body, "", 20, HlUi.Ink0, new Vector2(0, 62), new Vector2(PW - 50, 44), TextAnchor.MiddleLeft, false, 0f);
-            Chips = HlUi.Label(body, "", 18, PInk.Hex("6a5a8a"), new Vector2(0, 26), new Vector2(PW - 50, 26), TextAnchor.MiddleLeft, true);
-            // three bars with a + or - for the selected part's change
+            listContent.anchorMin = new Vector2(0, 0); listContent.anchorMax = new Vector2(0, 1); listContent.pivot = new Vector2(0, 0.5f);
+            listContent.anchoredPosition = Vector2.zero; listContent.sizeDelta = new Vector2(CardStep, 0);
+            list = vp.gameObject.AddComponent<ScrollRect>(); list.content = listContent; list.viewport = vp; list.vertical = false; list.horizontal = true; list.movementType = ScrollRect.MovementType.Clamped; list.scrollSensitivity = 30f;
+            // the detail column
+            // N8 (verifier pass 2: a two-line description was clipped by the shelf's top edge): the line hangs from the top (UpperLeft) in a
+            // box with room for three lines (the Bunker-buster's), from the list's right edge to the shelf's, so it can only grow down; the
+            // chips, the three bars (28 px apart), the action button and the error line are packed under it, 4 px apart and 3 px inside the shelf
+            line = HlUi.Label(Panel, "", MinText, HlUi.Ink0, new Vector2(LineX, LineTop - LineH / 2), new Vector2(LineW, LineH), TextAnchor.UpperLeft, false, 0f);
+            line.name = "Line"; line.lineSpacing = 0.86f;
+            Chips = HlUi.Label(Panel, "", MinText, PInk.Hex("6a5a8a"), new Vector2(DX, 38), new Vector2(460, 24), TextAnchor.MiddleLeft, true);
             bars = new HlUi.Bar[Bars.Length]; signs = new Text[Bars.Length];
             for (int i = 0; i < Bars.Length; i++)
             {
-                float y = -10 - i * 70;
-                HlUi.Label(body, Bars[i].ToString().ToUpperInvariant(), 24, HlUi.Ink0, new Vector2(-PW / 2 + 130, y), new Vector2(220, 30), TextAnchor.MiddleLeft, true);
-                bars[i] = HlUi.MakeBar(body, "", new Vector2(-26, y - 30), PW - 130);
-                var track = (RectTransform)bars[i].Now.transform.parent; track.sizeDelta = new Vector2(PW - 130, 30);
-                bars[i].Value.fontSize = 18; bars[i].Value.rectTransform.anchoredPosition = new Vector2((PW - 130) / 2 - 116, 0);
-                signs[i] = HlUi.Label(body, "", 44, HlUi.Ink0, new Vector2(PW / 2 - 40, y - 30), new Vector2(44, 44), TextAnchor.MiddleCenter, true);
+                float y = 10 - i * 28;
+                HlUi.Label(Panel, Bars[i].ToString().ToUpperInvariant(), 28, HlUi.Ink0, new Vector2(DX - 160, y), new Vector2(140, 24), TextAnchor.MiddleLeft, true).name = "Bar " + Bars[i];
+                bars[i] = HlUi.MakeBar(Panel, "", new Vector2(DX + 20, y), 220);
+                var track = (RectTransform)bars[i].Now.transform.parent; track.sizeDelta = new Vector2(220, 22);
+                bars[i].Value.text = ""; bars[i].Value.gameObject.SetActive(false); bars[i].Label.gameObject.SetActive(false);
+                signs[i] = HlUi.Label(Panel, "", MinText, HlUi.Ink0, new Vector2(DX + 180, y), new Vector2(90, 24), TextAnchor.MiddleCenter, true);
             }
-            float below = -10 - Bars.Length * 70;
-            action = HlUi.Button(body, "FIT", new Vector2(0, below - 26), new Vector2(280, 76), PInk.Pink, Act, 40);
-            upgrade = HlUi.Button(body, "UPGRADE", new Vector2(-110, below - 96), new Vector2(210, 40), HlUi.Paper, Upgrade, 18, false);
-            repair = HlUi.Button(body, "REPAIR", new Vector2(110, below - 96), new Vector2(210, 40), HlUi.Paper, Repair, 18, false);
-            msg = HlUi.Label(body, "", 20, PInk.Pink, new Vector2(0, below - 132), new Vector2(PW - 40, 26), TextAnchor.MiddleCenter, false, 0f);
+            action = HlUi.Button(Panel, PlayerWords.Fit, new Vector2(DX - 70, -87), new Vector2(320, 50), PInk.Pink, Act, 32);
+            upgrade = HlUi.Button(Panel, "UPGRADE", new Vector2(DX + 165, -79), new Vector2(140, 34), HlUi.Paper, Upgrade, MinText, false);
+            repair = HlUi.Button(Panel, "REPAIR", new Vector2(DX + 165, -117), new Vector2(140, 34), HlUi.Paper, Repair, MinText, false);
+            msg = HlUi.Label(Panel, "", MinText, PInk.Pink, new Vector2(DX - 70, -129), new Vector2(320, 26), TextAnchor.MiddleCenter, false, 0f);
+        }
 
-            // the shared contract, pinned over the panel's lower left corner
-            Note = HlUi.Img(root, "ContractNote", HlUi.Panel, NoteBack, new Vector2(470, -392), new Vector2(270, 232), new Vector2(0.5f, 0.5f)).rectTransform;
-            Note.localRotation = Quaternion.Euler(0, 0, 2.5f);
-            HlUi.Img(Note, "Pin", HlUi.Ring, PInk.Pink, new Vector2(0, 108), new Vector2(26, 26), new Vector2(0.5f, 0.5f));
-            NoteHead = HlUi.Label(Note, "CONTRACT · SHARED", 20, PInk.Hex("1a7f86"), new Vector2(0, 80), new Vector2(250, 26), TextAnchor.MiddleCenter, true);
-            noteName = HlUi.Label(Note, "", 30, HlUi.Ink0, new Vector2(0, 46), new Vector2(250, 36), TextAnchor.MiddleCenter, true);
-            noteLine = HlUi.Label(Note, "", 16, HlUi.Ink0, new Vector2(0, 2), new Vector2(252, 62), TextAnchor.MiddleCenter);
-            noteGoal = HlUi.Label(Note, "", 24, HlUi.Ink0, new Vector2(0, -44), new Vector2(250, 30), TextAnchor.MiddleCenter, true);
-            notePay = HlUi.Label(Note, "", 22, HlUi.Ink0, new Vector2(0, -70), new Vector2(250, 28), TextAnchor.MiddleCenter);
-            noteLevel = HlUi.Label(Note, "", 16, HlUi.Dark, new Vector2(0, -96), new Vector2(250, 22), TextAnchor.MiddleCenter);
+        void BuildHolo(RectTransform root)
+        {
+            // POWERS: a cyan holo over the bay (canon garage-powers-v1); Trace (R) is not a power and sits last, always on R
+            var holo = HlUi.Img(root, "PowersHolo", HlUi.Panel, HoloFill, new Vector2(0, 170), new Vector2(1000, HoloH), Mid);
+            handPanel = holo.rectTransform;
+            var rim = HlUi.Img(handPanel, "Rim", HlUi.Border, HoloRim, Vector2.zero, Vector2.zero, Mid); rim.rectTransform.anchorMin = Vector2.zero; rim.rectTransform.anchorMax = Vector2.one; rim.rectTransform.sizeDelta = Vector2.zero;
+            HlUi.Label(handPanel, PlayerWords.PowersCaps, 56, HoloRim, new Vector2(-220, 158), new Vector2(520, 70), TextAnchor.MiddleLeft, true, 2f);
+            for (int i = 0; i < NetCards.Length; i++)
+            {
+                int pw = NetCards[i];
+                var b = HlUi.Button(handPanel, "", new Vector2(-366 + i * 244, 48), new Vector2(224, 150), new Color(0.05f, 0.22f, 0.27f, 0.9f), () => PickPower(pw), MinText, false);
+                b.name = pw == NetsightRules.Ping ? "Trace card" : "Power card " + i;
+                b.GetComponentInChildren<Text>().text = "";
+                cardRim[i] = HlUi.Img(b.transform, "Rim", HlUi.Border, HoloRim, Vector2.zero, new Vector2(224, 150), Mid);
+                cardCap[i] = HlUi.Img(b.transform, "Key", HlUi.Panel, Color.white, new Vector2(-78, 42), new Vector2(42, 42), Mid);
+                cardKey[i] = HlUi.Label(cardCap[i].rectTransform, "", 28, HlUi.Ink0, Vector2.zero, new Vector2(40, 40), TextAnchor.MiddleCenter, true);
+                cardName[i] = HlUi.Label(b.transform, "", 40, Color.white, new Vector2(0, -10), new Vector2(200, 50), TextAnchor.MiddleLeft, true, 1.5f);
+                cardSub[i] = HlUi.Label(b.transform, "", MinText, PInk.Hex("cfeff4"), new Vector2(0, -50), new Vector2(204, 30), TextAnchor.MiddleLeft);
+                cardSub[i].horizontalOverflow = HorizontalWrapMode.Overflow;
+                powerCards[i] = b;
+            }
+            handHint = HlUi.Label(handPanel, "", 26, PInk.Hex("e6fbff"), new Vector2(-30, -62), new Vector2(900, 34), TextAnchor.MiddleLeft);
+            costLine = HlUi.Label(handPanel, "", MinText, PInk.Hex("9fe9f6"), new Vector2(-110, -98), new Vector2(740, 30), TextAnchor.MiddleLeft);
+            bwLine = HlUi.Label(handPanel, BandwidthLine, MinText, PInk.Hex("9fe9f6"), new Vector2(-110, -130), new Vector2(740, 30), TextAnchor.MiddleLeft);
+            netMsg = HlUi.Label(handPanel, "", MinText, PInk.Pink, new Vector2(-110, -164), new Vector2(740, 30), TextAnchor.MiddleLeft, false, 0f);   // review S1: the holo's own error line (the shelf's is hidden on POWERS)
+            netUpgrade = HlUi.Button(handPanel, "", new Vector2(380, -118), new Vector2(200, 50), PInk.Pink, UpgradeNet, 26);
+        }
 
-            // DROP IN, big and pink, bottom right
-            drop = HlUi.Button(root, "DROP IN", new Vector2(770, -432), new Vector2(330, 116), PInk.Pink, () => { if (game.InCoop) game.ReturnToLobby(); else game.ShowBriefing(); }, 64);   // co-op: back to the lobby, where Ready sends the loadout
-
-            // the folds: one small panel each, off by default
-            seedPanel = HlUi.Img(root, "SeedFold", HlUi.Panel, HlUi.Paper, new Vector2(-660, 300), new Vector2(520, 180), new Vector2(0.5f, 0.5f)).rectTransform;
-            seedLabel = HlUi.Label(seedPanel, "", 20, HlUi.Ink0, new Vector2(0, 58), new Vector2(480, 28), TextAnchor.MiddleCenter, false, 0f);
-            var sbg = HlUi.Img(seedPanel, "SeedField", HlUi.Panel, Color.white, new Vector2(0, 16), new Vector2(440, 44), new Vector2(0.5f, 0.5f));
+        void BuildNote(RectTransform root)
+        {
+            // NEXT RAID: Dao's card by the counter (no canon frame: the old note restyled). The level first (NC-11), then the shared contract,
+            // the condition, and Replay a seed with its twist.
+            Note = HlUi.Img(root, "ContractNote", HlUi.Panel, NoteBack, new Vector2(280, -40), new Vector2(560, 520), Mid).rectTransform;   // left of DROP IN
+            Note.localRotation = Quaternion.Euler(0, 0, 1.5f);
+            HlUi.Img(Note, "Pin", HlUi.Ring, PInk.Pink, new Vector2(0, 244), new Vector2(26, 26), Mid);
+            noteLevel = HlUi.Label(Note, "", 40, HlUi.Ink0, new Vector2(0, 205), new Vector2(520, 50), TextAnchor.MiddleCenter, true);
+            NoteHead = HlUi.Label(Note, "CONTRACT · SHARED", MinText, PInk.Hex("1a7f86"), new Vector2(0, 168), new Vector2(520, 28), TextAnchor.MiddleCenter, true);
+            noteName = HlUi.Label(Note, "", 36, HlUi.Ink0, new Vector2(0, 132), new Vector2(520, 44), TextAnchor.MiddleCenter, true);
+            noteLine = HlUi.Label(Note, "", 24, HlUi.Ink0, new Vector2(0, 76), new Vector2(500, 70), TextAnchor.MiddleCenter);
+            noteGoal = HlUi.Label(Note, "", 26, HlUi.Ink0, new Vector2(0, 28), new Vector2(500, 32), TextAnchor.MiddleCenter, true);
+            notePay = HlUi.Label(Note, "", 24, HlUi.Ink0, new Vector2(0, -4), new Vector2(500, 30), TextAnchor.MiddleCenter);
+            noteCond = HlUi.Label(Note, "", 24, HlUi.Dark, new Vector2(0, -38), new Vector2(500, 30), TextAnchor.MiddleCenter, true);
+            // Replay a seed (and its twist)
+            seedPanel = HlUi.Node(Note, "SeedFold"); seedPanel.anchorMin = seedPanel.anchorMax = seedPanel.pivot = Mid; seedPanel.sizeDelta = new Vector2(520, 170); seedPanel.anchoredPosition = new Vector2(0, -160);
+            HlUi.Label(seedPanel, "Replay a seed", 26, HlUi.Ink0, new Vector2(0, 66), new Vector2(500, 32), TextAnchor.MiddleCenter, true);
+            seedLabel = HlUi.Label(seedPanel, "", MinText, HlUi.Ink0, new Vector2(0, 24), new Vector2(500, 52), TextAnchor.MiddleCenter, false, 0f);
+            var sbg = HlUi.Img(seedPanel, "SeedField", HlUi.Panel, Color.white, new Vector2(0, -40), new Vector2(420, 48), Mid);
             sbg.raycastTarget = true;
-            var stext = HlUi.Label(sbg.rectTransform, "", 28, HlUi.Ink0, Vector2.zero, new Vector2(420, 46), TextAnchor.MiddleCenter);
-            var sph = HlUi.Label(sbg.rectTransform, "blank = random", 24, new Color(0.35f, 0.33f, 0.45f), Vector2.zero, new Vector2(420, 46), TextAnchor.MiddleCenter);
+            var stext = HlUi.Label(sbg.rectTransform, "", 28, HlUi.Ink0, Vector2.zero, new Vector2(400, 46), TextAnchor.MiddleCenter);
+            var sph = HlUi.Label(sbg.rectTransform, "blank = random", 24, new Color(0.35f, 0.33f, 0.45f), Vector2.zero, new Vector2(400, 46), TextAnchor.MiddleCenter);
             stext.horizontalOverflow = sph.horizontalOverflow = HorizontalWrapMode.Overflow;
             seedField = sbg.gameObject.AddComponent<InputField>();
             seedField.textComponent = stext; seedField.placeholder = sph; seedField.characterLimit = 24; seedField.lineType = InputField.LineType.SingleLine;
             seedField.onValueChanged.AddListener(t => game.SetSeedText(t));
-            HlUi.Button(seedPanel, "COPY RESUME CODE", new Vector2(0, -36), new Vector2(300, 40), HlUi.Dark, () => { game.CopyResumeCode(); codeText.text = "copied " + HlGame.ShortCode(game.ResumeCode()); }, 18, false);
-            codeText = HlUi.Label(seedPanel, "", 16, HlUi.Ink0, new Vector2(0, -72), new Vector2(480, 24), TextAnchor.MiddleCenter);
-
-            handPanel = HlUi.Img(root, "HandFold", HlUi.Panel, HlUi.Paper, new Vector2(-560, 250), new Vector2(720, 290), new Vector2(0.5f, 0.5f)).rectTransform;
-            handHint = HlUi.Label(handPanel, "", 17, HlUi.Ink0, new Vector2(0, 124), new Vector2(680, 26), TextAnchor.MiddleLeft, false, 0f);
-            bwLine = HlUi.Label(handPanel, BandwidthLine, 15, PInk.Hex("6a5a8a"), new Vector2(0, 96), new Vector2(680, 24), TextAnchor.MiddleLeft, false, 0f);
-            for (int i = 0; i < Loadout.HandSize; i++)
-            {
-                int sl = i;
-                slotButtons[i] = HlUi.Button(handPanel, "", new Vector2(-240 + i * 170, 64), new Vector2(160, 40), HlUi.Paper, () => { handSlot = sl; if (sl == 2) SeenNew(CampaignSave.NewSlot3); ShowHand(); }, 17, false);
-            }
-            netUpgrade = HlUi.Button(handPanel, "", new Vector2(0, -116), new Vector2(320, 36), HlUi.Dark, UpgradeNet, 16, false);
-            for (int i = 0; i < NetCards.Length; i++)
-            {
-                int pw = NetCards[i];
-                powerCards[i] = HlUi.Button(handPanel, "", new Vector2(-261 + i * 174, -26), new Vector2(166, 112), HlUi.Paper, () => PickPower(pw), 16, false);
-            }
-            seedPanel.gameObject.SetActive(false); handPanel.gameObject.SetActive(false);
-
-            hintBack = HlUi.Img(root, "HintBack", HlUi.Panel, HlUi.Paper, new Vector2(-260, 486), new Vector2(560, 56), new Vector2(0.5f, 0.5f));
-            hint = HlUi.Label(hintBack.rectTransform, "", 22, HlUi.Ink0, Vector2.zero, new Vector2(540, 52), TextAnchor.MiddleCenter, false, 0f);
         }
 
-        public void Show(bool on) { gameObject.SetActive(on); }
-
-        void Fold(RectTransform p)
+        public void Show(bool on)
         {
-            bool open = !p.gameObject.activeSelf;
-            seedPanel.gameObject.SetActive(false); handPanel.gameObject.SetActive(false);
-            p.gameObject.SetActive(open);
-            if (open && p == handPanel) ShowHand();
+            if (on && !gameObject.activeSelf && saveCode != null) { ResetCode(); CloseFolds(); }   // a fresh visit opens on PARTS (S3 review S3)
+            gameObject.SetActive(on);
+            if (on) ApplyBackdrop();
         }
 
-        void PickSlot(Slot s) { slot = s; selected = game.Campaign.FittedIn(slot); msg.text = ""; Refresh(); list.verticalNormalizedPosition = 1f; }
+        /// Shows the canon plate behind the screen when it is the picked backdrop (the 3D bay keeps rendering under it; the plate covers it).
+        public void ApplyBackdrop()
+        {
+            bool p = Backdrop == GarageBackdrop.Plate;
+            if (p && plate.texture == null)
+            {
+                var tex = Resources.Load<Texture2D>(PlatePath);   // canon garage-bay-v1 (ASSET-056), a 1920 x 1080 crop
+                plate.texture = tex;
+                if (tex != null) plate.GetComponent<AspectRatioFitter>().aspectRatio = tex.width / (float)Mathf.Max(1, tex.height);
+            }
+            plate.gameObject.SetActive(p && plate.texture != null);
+        }
+
+        void ResetCode() { copied = false; codeText.text = ""; HlUi.SetText(saveCode, PlayerWords.SaveCodeCaps); }
+
+        /// Opens one crew tab (one at a time; the open one is pink). PARTS shows the shelf and DROP IN, POWERS the holo, NEXT RAID Dao's card.
+        public void OpenTab(Tab t)
+        {
+            bool changed = t != Current;
+            Current = t; msg.text = ""; netMsg.text = "";
+            ApplyTab();
+            if (t == Tab.Powers) ShowHand();
+            if (t == Tab.NextRaid) ShowPlan();
+            if (changed) OnTab?.Invoke(t);
+        }
+
+        void ApplyTab()
+        {
+            for (int i = 0; i < 3; i++) crewTabs[i].GetComponent<Image>().color = i == (int)Current ? PInk.Pink : TabDark;
+            Panel.gameObject.SetActive(Current == Tab.Parts);
+            handPanel.gameObject.SetActive(Current == Tab.Powers);
+            Note.gameObject.SetActive(Current == Tab.NextRaid);
+        }
+
+        /// Takes an open POWERS or NEXT RAID tab back to PARTS; true when one was open. Esc does this before it leaves the garage.
+        public bool CloseFolds()
+        {
+            bool was = Current != Tab.Parts;
+            if (was) { Current = Tab.Parts; ApplyTab(); }
+            return was;
+        }
+
+        // SAVE CODE: one click copies the code (HlGame.ResumeCode) and says so under the button.
+        void CopyCode()
+        {
+            if (game == null || game.Campaign == null) return;
+            game.CopyResumeCode();
+            copied = true; HlUi.SetText(saveCode, "COPIED"); codeText.text = HlGame.ShortCode(game.ResumeCode());
+        }
+
+        void PickSlot(Slot s) { slot = s; selected = game.Campaign.FittedIn(slot); msg.text = ""; Refresh(); list.horizontalNormalizedPosition = 0f; }
 
         void PickRow(string id) { selected = id; msg.text = ""; if (id != null && SalvageRules.IsNew(game.Campaign.Save, id)) { SalvageRules.MarkSeen(game.Campaign.Save, id); game.Save(game.Campaign.Save); } Refresh(); OnSelect?.Invoke(slot, id); }   // a crate item is New until the player looks at it
 
@@ -171,14 +311,14 @@ namespace Hardlight.Runtime.Ui
             HlUi.SetText(drop, game.InCoop ? "BACK TO LOBBY" : "DROP IN");
             var c = game.Campaign; var s = c.Save;
             if (selected == null && Parts.Starter[(int)slot] != null) selected = c.FittedIn(slot);
-            for (int i = 0; i < tabs.Count; i++) tabs[i].GetComponent<Image>().color = i == (int)slot ? PInk.Hex("ff8cba") : HlUi.Paper;
+            for (int i = 0; i < tabs.Count; i++) tabs[i].GetComponent<Image>().color = i == (int)slot ? PInk.Pink : Color.white;
 
-            // the list: the slot's parts (Empty first for a slot with no starter part)
-            foreach (var t in rows) Destroy(t.gameObject);
+            // the cards: the slot's parts (Empty first for a slot with no starter part)
+            foreach (var t in rows) { if (Application.isPlaying) Destroy(t.gameObject); else DestroyImmediate(t.gameObject); }   // edit mode tests refresh too
             rows.Clear();
             var parts = SlotParts(slot);
             for (int i = 0; i < parts.Count; i++) rows.Add(Row(parts[i], i));
-            listContent.sizeDelta = new Vector2(0, Mathf.Max(1, parts.Count) * RowH + 8);
+            listContent.sizeDelta = new Vector2(Mathf.Max(1, parts.Count) * CardStep + 8, 0);
 
             // the preview: the loadout as it is against the loadout with the selected part fitted
             var now = c.ToLoadout(); var after = c.ToLoadout();
@@ -190,16 +330,17 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < Bars.Length; i++)
             {
                 float va = Value(a, Bars[i]), vb = Value(b, Bars[i]);
-                bars[i].Set(va, vb, MechStats.StatMax, HigherIsBetter(Bars[i]), $"{vb:0}");
+                bars[i].Set(va, vb, MechStats.StatMax, HigherIsBetter(Bars[i]), "");
                 int sign = Change(va, vb, HigherIsBetter(Bars[i]));
-                signs[i].text = sign > 0 ? "+" : sign < 0 ? "-" : "";
+                float d = vb - va;
+                signs[i].text = sign == 0 ? "" : (d > 0 ? "+" : "") + d.ToString("0");   // the change chip (canon "+18")
                 signs[i].color = sign > 0 ? PInk.Hex("1aa89c") : PInk.Pink;
             }
 
             // the selected part: one plain line, then the one button
             var sel = Parts.Get(selected);
             Chips.text = ChipText(a, b);
-            line.text = sel == null ? $"<b>Empty</b>: nothing on the {SlotWords[(int)slot]}." : $"<b>{sel.Name}</b>: {(string.IsNullOrEmpty(sel.Verb) ? sel.Desc : sel.Verb)}";
+            line.text = PartLine(sel, slot);
             bool owned = selected == null || c.Owns(selected), fitted = c.FittedIn(slot) == selected;
             action.interactable = !fitted && (owned || c.CanBuy(selected));
             HlUi.SetText(action, ActionLabel(c, slot, selected));
@@ -209,15 +350,15 @@ namespace Hardlight.Runtime.Ui
             if (canUp)
             {
                 upgrade.interactable = o.Mk < 3 && s.Bank >= up;
-                HlUi.SetText(upgrade, o.Mk >= 3 ? "Mk III (max)" : $"Upgrade to Mk {Roman(o.Mk + 1)} · {up}");
+                HlUi.SetText(upgrade, o.Mk >= 3 ? "Mk III (max)" : $"Mk {Roman(o.Mk + 1)} · {up}");
             }
             int rep = c.RepairAllPrice();
             repair.gameObject.SetActive(rep > 0);
             repair.interactable = rep > 0 && s.Bank > 0;
-            HlUi.SetText(repair, $"Repair all · {rep}");
-            ShowPlan(); if (handPanel.gameObject.activeSelf) ShowHand();
-            bank.text = $"{s.Bank}";
-            codeText.text = HlGame.ShortCode(game.ResumeCode());
+            HlUi.SetText(repair, $"Repair · {rep}");
+            ShowPlan(); ShowHand();
+            bank.text = PlayerWords.ScrapChip(s.Bank);
+            if (copied && game.ResumeCode() != HlGame.LastCopied) ResetCode();   // a buy, fit or upgrade changed the code: copy it again (S3 review S2)
             if (seedField.text != game.SeedText) seedField.SetTextWithoutNotify(game.SeedText);
             bool first = s.Bank == 0 && s.Records.Extracts == 0;
             hint.text = first ? "Nothing to buy yet: drop in, extract, spend the scrap here." : "";
@@ -269,13 +410,13 @@ namespace Hardlight.Runtime.Ui
             return null;
         }
 
-        // The one button says what it does: FITTED, FIT, BUY 79 or NEED 30 MORE.
+        // The one button says what it does: FITTED, FIT, BUY FROM DAO · 79 (NC-2) or NEED 30 MORE.
         public static string ActionLabel(Campaign c, Slot slot, string id)
         {
-            if (c.FittedIn(slot) == id) return "FITTED";
-            if (id == null || c.Owns(id)) return "FIT";
+            if (c.FittedIn(slot) == id) return PlayerWords.Fitted;
+            if (id == null || c.Owns(id)) return PlayerWords.Fit;
             int price = Parts.Price(Parts.Get(id), c.Rules);
-            return c.Save.Bank >= price ? $"BUY {price}" : $"NEED {price - c.Save.Bank} MORE";
+            return c.Save.Bank >= price ? PlayerWords.BuyFromDao(price) : PlayerWords.NeedMore(price - c.Save.Bank);
         }
 
         // The note and the seed label for the seed the next drop-in will use (the field calls this on every keystroke, so it never steals focus).
@@ -291,29 +432,43 @@ namespace Hardlight.Runtime.Ui
             if (next.HasValue) { seedShown = next.Value.seed; level = next.Value.level; pl = LevelPlan.For(seedShown, level); opLine = next.Value.what; }
             var lobby = Lobby();
             if (lobby.HasValue) { level = Math.Max(1, lobby.Value.level); pl = LevelPlan.For(lobby.Value.seed, level); }   // the room's raid, not this pilot's save
+            noteLevel.text = PlayerWords.NextRaidLevel(level);
             noteName.text = LevelPlan.Name(pl.Contract);
             noteLine.text = LevelPlan.Desc(rules, pl.Contract) + (game.InCoop || lobby.HasValue ? " Both pilots' work counts." : "");
             noteGoal.text = $"0/{LevelPlan.Goal(rules, pl.Contract)}";
             notePay.text = $"+{LevelPlan.Pay(rules, level)} scrap each";
-            noteLevel.text = $"LEVEL {level} · {LevelPlan.Name(pl.Condition).ToUpperInvariant()}";
+            noteCond.text = LevelPlan.Name(pl.Condition).ToUpperInvariant();
             seedLabel.text = (opLine != null && !lobby.HasValue ? $"{opLine} · SEED {seedShown}" : game.SeedIsTyped ? $"SEED {game.ChosenSeed} (typed)" : $"SEED {game.ChosenSeed} (random)") + $" · twist: {LevelPlan.Desc(pl.Twist)}";
         }
 
-        // ---- the Netsight hand (in its fold)
+        // ---- the Netsight powers (the holo)
 
+        /// A click on a power card (canon "Click a power to swap it"): a slotted power is selected and its slot becomes the one to swap into;
+        /// an unslotted power goes into the first empty open slot, else into the selected slot (Campaign.SetHand swaps, so the hand never
+        /// repeats). Trace is selected only (it is always on R). Then UPGRADE works on the selected one.
         void PickPower(int power)
         {
-            var c = game.Campaign; netSel = power; msg.text = "";
+            var c = game.Campaign; var save = c.Save; netSel = power; netMsg.text = "";
             if (power == NetsightRules.Supply) SeenNew(CampaignSave.NewSupply);
             if (power != NetsightRules.Ping)
             {
-                string err = c.SetHand(handSlot, power);
-                if (err == null) game.Save(c.Save); else msg.text = err;
+                if (!Loadout.HandValid(save.Hand)) save.Hand = Loadout.MigrateHand(save.Hand);
+                int at = Array.IndexOf(save.Hand, (byte)power);
+                if (at >= 0 && at < save.HandOpen) handSlot = at;
+                else
+                {
+                    int empty = -1;
+                    for (int i = 0; i < save.HandOpen && i < save.Hand.Length; i++) if (save.Hand[i] == 0) { empty = i; break; }
+                    int to = empty >= 0 ? empty : Mathf.Clamp(handSlot, 0, save.HandOpen - 1);
+                    if (to == 2) SeenNew(CampaignSave.NewSlot3);
+                    string err = c.SetHand(to, power);
+                    if (err == null) { handSlot = to; game.Save(save); } else netMsg.text = err;
+                }
             }
             ShowHand();
         }
 
-        public void RefreshHand() => ShowHand();   // tests read the hand fold's text
+        public void RefreshHand() => ShowHand();   // tests read the holo's text
 
         void SeenNew(string id) { if (SalvageRules.IsNew(game.Campaign.Save, id)) { SalvageRules.MarkSeen(game.Campaign.Save, id); game.Save(game.Campaign.Save); } }
 
@@ -321,34 +476,50 @@ namespace Hardlight.Runtime.Ui
 
         static string CostText(Power p, int mk, bool uplink) => mk >= 3 ? $"{Bandwidth.Cost(p, mk, uplink):0} Bandwidth" : $"Mk {Roman(mk + 1)}: {Bandwidth.Cost(p, mk, uplink):0} > {Bandwidth.Cost(p, mk + 1, uplink):0} Bandwidth";   // the fitted Uplink antenna cuts every cost
 
+        /// A power card's key cap: the slot it sits in (1, 2, 3), R for Trace, none when unslotted or locked.
+        public static string KeyFor(int power, byte[] hand, int handOpen)
+        {
+            if (power == NetsightRules.Ping) return "R";
+            int at = hand != null ? Array.IndexOf(hand, (byte)power) : -1;
+            return at >= 0 && at < handOpen ? (at + 1).ToString() : "";
+        }
+
+        /// A power card's line: "Mk II · 34" (Bandwidth.Cost at its Mk, the Uplink antenna counted), "ALWAYS ON · 20" for Trace, and
+        /// FROM A SALVAGE CRATE for a locked Supply (NC-7).
+        public static string SubFor(int power, bool unlocked, int mk, bool uplink)
+        {
+            if (power == NetsightRules.Ping) return PlayerWords.TraceSub(Mathf.RoundToInt(Bandwidth.Cost((Power)power, mk, uplink)));
+            if (!unlocked) return PlayerWords.SupplyLocked;
+            return PlayerWords.PowerSub(mk, Mathf.RoundToInt(Bandwidth.Cost((Power)power, mk, uplink)));
+        }
+
         void ShowHand()
         {
             var c = game.Campaign; var save = c.Save;
             var hand = save.Hand; if (!Loadout.HandValid(hand)) { save.Hand = Loadout.MigrateHand(hand); hand = save.Hand; }
-            handHint.text = "<b>NETSIGHT HAND</b>: click a slot, then an ability. Tab opens the map; 1 and 2 cast. Trace is always on R. Middle click drops a Ping.";
-            for (int i = 0; i < Loadout.HandSize; i++)
-            {
-                bool open = i < save.HandOpen;
-                slotButtons[i].GetComponentInChildren<Text>().text = open ? $"<b>[{i + 1}]</b> {NetsightView.Name((Power)hand[i])}" + (SalvageRules.IsNew(save, CampaignSave.NewSlot3) && i == 2 ? "  <color=#ff4f9a><b>NEW</b></color>" : "") : $"[{i + 1}] LOCKED: {ItemInfo.CrateGives}";
-                slotButtons[i].interactable = open;
-                slotButtons[i].GetComponent<Image>().color = open && i == handSlot ? PInk.Hex("ffd6e6") : open ? PInk.Hex("fff3d6") : PInk.Hex("cfc9bb");
-            }
+            bool uplink = c.FittedIn(Slot.Shoulder) == "uplink";
             for (int i = 0; i < powerCards.Length; i++)
             {
-                int id = NetCards[i]; var p = (Power)id; int mk = c.NetMkOf(id); bool unlocked = c.NetUnlocked(id);
-                int at = Array.IndexOf(hand, (byte)id);
-                string head = (at >= 0 ? $"<color=#ff4f9a><b>[{at + 1}]</b></color> " : "") + $"<b>{NetsightView.Name(p)}</b>" + (unlocked ? $"  Mk {Roman(mk)}" : "") + (id == NetsightRules.Supply && SalvageRules.IsNew(save, CampaignSave.NewSupply) ? "  <color=#ff4f9a><b>NEW</b></color>" : "");
-                string cost = unlocked ? CostText(p, mk, c.FittedIn(Slot.Shoulder) == "uplink") : "LOCKED";
-                string verb = id == NetsightRules.Ping ? "always on R" : unlocked ? NetsightView.Verb(p) : ItemInfo.CrateGives;
-                powerCards[i].GetComponentInChildren<Text>().text = $"{head}\n{cost}\n{verb}";
-                powerCards[i].GetComponent<Image>().color = id == netSel ? PInk.Hex("ffd6e6") : at >= 0 ? PInk.Hex("fff3d6") : unlocked ? PInk.Hex("cfc9bb") : PInk.Hex("b7b1a3");
+                int id = NetCards[i]; int mk = c.NetMkOf(id); bool unlocked = id == NetsightRules.Ping || c.NetUnlocked(id);
+                string key = KeyFor(id, hand, save.HandOpen); bool slotted = key.Length > 0 && id != NetsightRules.Ping;
+                bool isNew = id == NetsightRules.Supply && SalvageRules.IsNew(save, CampaignSave.NewSupply);
+                cardKey[i].text = key; cardCap[i].gameObject.SetActive(key.Length > 0);
+                cardName[i].text = (id == NetsightRules.Ping ? "TRACE" : NetsightView.Name((Power)id).ToUpperInvariant()) + (isNew ? $" {Brand.PinkTag}NEW</color>" : "");
+                cardName[i].color = unlocked ? Color.white : PInk.Hex("8aa6ad");
+                cardSub[i].text = SubFor(id, unlocked, mk, uplink);
+                cardRim[i].color = id == netSel ? Color.white : slotted ? PInk.Pink : unlocked ? HoloRim : PInk.Hex("4f7d86");
             }
             int price = c.NetUpgradePrice(netSel); int nmk = c.NetMkOf(netSel);
-            netUpgrade.interactable = c.NetUnlocked(netSel) && nmk < 3 && save.Bank >= price;
-            HlUi.SetText(netUpgrade, !c.NetUnlocked(netSel) ? "LOCKED" : nmk >= 3 ? "MK III (MAX)" : $"{NetsightView.Name((Power)netSel)} MK {Roman(nmk + 1)} · {price}");
+            handHint.text = PlayerWords.PowersHoloHint(save.HandOpen, price) + (SalvageRules.IsNew(save, CampaignSave.NewSlot3) ? $"  {Brand.PinkTag}<b>NEW</b></color> third slot" : "");
+            string selName = netSel == NetsightRules.Ping ? PlayerWords.TraceCaps : NetsightView.Name((Power)netSel);
+            bool selUnlocked = netSel == NetsightRules.Ping || c.NetUnlocked(netSel);
+            costLine.text = selUnlocked ? $"<b>{selName}</b>  {CostText((Power)netSel, nmk, uplink)}" : $"<b>{selName}</b>  LOCKED: {ItemInfo.CrateGives}";
+            netUpgrade.gameObject.SetActive(selUnlocked && NetsightRules.Upgradable(netSel));
+            netUpgrade.interactable = selUnlocked && nmk < 3 && save.Bank >= price;
+            HlUi.SetText(netUpgrade, nmk >= 3 ? "MK III (MAX)" : $"UPGRADE · {price}");
         }
 
-        // ---- the rows
+        // ---- the part cards
 
         static readonly Dictionary<string, Sprite> art = new Dictionary<string, Sprite>();
 
@@ -363,30 +534,44 @@ namespace Hardlight.Runtime.Ui
             return s;
         }
 
+        /// A card's corner word: FITTED, NEW (a crate item not looked at yet), OWNED, or the price (pink when the bank covers it).
+        public static string CardState(Campaign c, Slot slot, PartDef p)
+        {
+            string id = p?.Id; bool owned = p == null || c.Owns(id);
+            if (c.FittedIn(slot) == id) return PlayerWords.Fitted;
+            if (owned && p != null && SalvageRules.IsNew(c.Save, p.Id)) return $"{Brand.PinkTag}<b>NEW</b></color>";
+            if (owned) return PlayerWords.Owned;
+            int price = Parts.Price(p, c.Rules);
+            return c.Save.Bank >= price ? $"{Brand.PinkTag}{price}</color>" : price.ToString();
+        }
+
         Button Row(PartDef p, int i)
         {
-            var c = game.Campaign; var s = c.Save;
+            var c = game.Campaign;
             string id = p?.Id;
-            bool owned = p == null || c.Owns(id), fitted = c.FittedIn(slot) == id, sel = selected == id;
-            var b = HlUi.Button(listContent, "", new Vector2(0, 0), new Vector2(PW - 64, RowH - 6), sel ? PInk.Hex("efe2cc") : HlUi.Paper, () => PickRow(id), 26, false);
+            bool sel = selected == id;
+            var b = HlUi.Button(listContent, "", Vector2.zero, new Vector2(CardW, CardH), sel ? PInk.Pink : Color.white, () => PickRow(id), 26, false);
             b.name = "Row " + (id ?? "empty");
-            var rt = (RectTransform)b.transform; rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1); rt.pivot = new Vector2(0.5f, 1); rt.anchoredPosition = new Vector2(-8, -6 - i * RowH);
+            var rt = (RectTransform)b.transform; rt.anchorMin = rt.anchorMax = new Vector2(0, 0.5f); rt.pivot = new Vector2(0, 0.5f); rt.anchoredPosition = new Vector2(8 + i * CardStep, 0);
+            b.GetComponentInChildren<Text>().text = "";
+            var face = HlUi.Img(b.transform, "Face", HlUi.Panel, PInk.Hex("fbf6ea"), Vector2.zero, new Vector2(CardW - 12, CardH - 12), Mid);
+            // verifier F2: the words keep CardPad clear of the face's ink edge; the name has a row of its own (two lines for the long ones),
+            // the price or FITTED sits under it on the right
+            float fw = CardW - 12, half = fw / 2, inner = fw - 2 * CardPad;
             var cardArt = CardArt(id);
-            var pic = HlUi.Img(b.transform, "Art", cardArt != null ? cardArt : HlUi.Panel, cardArt != null ? Color.white : PInk.Hex("d8cfba"), new Vector2(-(PW - 64) / 2 + 40, 0), new Vector2(64, 52), new Vector2(0.5f, 0.5f));
+            var pic = HlUi.Img(face.rectTransform, "Art", cardArt != null ? cardArt : HlUi.Hatch, Color.white, new Vector2(0, 28), new Vector2(inner, 100), Mid);
             pic.preserveAspect = cardArt != null;
-            if (cardArt == null) HlUi.Label(pic.rectTransform, p == null ? "-" : Initials(p.Name), 20, HlUi.Ink0, Vector2.zero, new Vector2(60, 48), TextAnchor.MiddleCenter, true);
-            var t = b.GetComponentInChildren<Text>(); t.alignment = TextAnchor.MiddleLeft; t.text = $"<b>{(p == null ? "Empty" : p.Name)}</b>";
-            t.rectTransform.anchoredPosition = new Vector2(46, 0); t.rectTransform.sizeDelta = new Vector2(PW - 210, RowH - 10);
-            string state = fitted ? "fitted" : owned && p != null && SalvageRules.IsNew(c.Save, p.Id) ? "<color=#ff4f9a><b>NEW</b></color>" : owned ? "owned" : s.Bank >= Parts.Price(p, c.Rules) ? $"<color=#ff4f9a><b>{Parts.Price(p, c.Rules)}</b></color>" : $"{Parts.Price(p, c.Rules)}";
-            HlUi.Label(b.transform, state, 22, HlUi.Dark, new Vector2((PW - 64) / 2 - 86, 0), new Vector2(110, RowH - 10), TextAnchor.MiddleRight);
+            if (cardArt == null) { pic.type = Image.Type.Tiled; pic.name = "Hatch"; }   // a part with no card art yet (ASSET-043 is a spec)
+            var t = HlUi.Label(face.rectTransform, p == null ? "Empty" : p.Name, CardName, HlUi.Ink0, new Vector2(0, -51), new Vector2(inner, 52), TextAnchor.MiddleLeft);
+            t.name = "Name";
+            var st = HlUi.Label(face.rectTransform, CardState(c, slot, p), CardStateSize, HlUi.Ink0, new Vector2(0, -half + CardPad + 15), new Vector2(inner, 30), TextAnchor.MiddleRight, true);
+            st.name = "State";
             var chip = RangeChip(p);
             if (chip.HasValue)
             {
-                var cl = HlUi.Label(b.transform, chip.Value.text, 15, chip.Value.weak ? PInk.Pink : HlUi.Dark, Vector2.zero, new Vector2(PW - 210, 20), TextAnchor.MiddleLeft, chip.Value.weak);
-                cl.name = "Range"; cl.rectTransform.anchoredPosition = new Vector2(46, -19);
-                t.rectTransform.anchoredPosition = new Vector2(46, 9);
+                var cl = HlUi.Label(face.rectTransform, chip.Value.text, MinText, chip.Value.weak ? PInk.Pink : HlUi.Dark, new Vector2(0, half - CardPad - 14), new Vector2(inner, 28), TextAnchor.MiddleLeft, chip.Value.weak);
+                cl.name = "Range";
             }
-            if (fitted && !sel) b.GetComponent<Image>().color = PInk.Hex("f6dfe8");
             return b;
         }
 
@@ -410,13 +595,13 @@ namespace Hardlight.Runtime.Ui
 
         void Done(string err, bool fit)
         {
-            msg.text = err ?? "";
+            (Current == Tab.Powers ? netMsg : msg).text = err ?? "";   // the line the player can see
             if (err == null) game.Save(game.Campaign.Save);   // a purchase is written at once
             Refresh();
             if (err == null && fit) OnFit?.Invoke(slot, selected);
         }
 
-        static string Roman(int n) => n == 1 ? "I" : n == 2 ? "II" : "III";
+        static string Roman(int n) => PlayerWords.Roman(n);
     }
 
     // The six slot icons, drawn once in code as ink pictograms (no texture files): white fill (takes the tint), dark outline.

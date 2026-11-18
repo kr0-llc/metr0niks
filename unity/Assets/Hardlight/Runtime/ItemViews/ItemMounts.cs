@@ -111,11 +111,19 @@ namespace Hardlight.Runtime
         // shotgun: a short, fat double barrel with a pump grip, in place of the minigun's barrels
         public static void Shotgun(Breaker b, Transform fore, Material dark, Material grey, Material pink)
         {
+            var bore = PInk.Mat(PInk.Ink0, PInk.Pink);
             if (b.Barrels != null) foreach (Transform t in b.Barrels) t.gameObject.SetActive(false);
-            foreach (var s in new[] { -1, 1 }) PInk.Cyl(fore, new Vector3(s * 0.2f, 0.05f, 1.45f), 0.38f, 1.3f, dark, new Vector3(90, 0, 0));
+            foreach (var s in new[] { -1, 1 })
+            {
+                PInk.Cyl(fore, new Vector3(s * 0.2f, 0.05f, 1.45f), 0.38f, 1.3f, dark, new Vector3(90, 0, 0)).name = ShotgunBarrel;
+                // N8 (verifier pass 2: the gun read as a pink box): a thin pink ring at each muzzle with a dark bore in front, so the two
+                // barrels read from the front; the old glowing plate covered both muzzles
+                PInk.Cyl(fore, new Vector3(s * 0.2f, 0.05f, 2.11f), 0.44f, 0.05f, pink, new Vector3(90, 0, 0)).name = ShotgunRing;
+                PInk.Cyl(fore, new Vector3(s * 0.2f, 0.05f, 2.13f), 0.24f, 0.06f, bore, new Vector3(90, 0, 0)).name = ShotgunBore;
+            }
             PInk.Box(fore, new Vector3(0, -0.24f, 1.15f), new Vector3(0.56f, 0.2f, 0.62f), grey);              // the pump
-            PInk.Box(fore, new Vector3(0, 0.05f, 2.12f), new Vector3(0.82f, 0.46f, 0.08f), pink);              // the muzzle plate
         }
+        public const string ShotgunBarrel = "shotgun barrel", ShotgunRing = "shotgun muzzle ring", ShotgunBore = "shotgun bore";
 
         // bunker-buster: a fat shell tube with a hazard band, in place of the lance
         public static void Buster(Breaker b, Transform fore, Material dark, Material grey, Material cream)
