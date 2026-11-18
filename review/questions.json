@@ -406,6 +406,30 @@
       "links": ["art/hardlight/meshes/juggernaut/juggernaut-r12-preview.jpg"],
       "from": "claude (Juggernaut thread)", "added": "2026-11-16", "status": "answered",
       "answer": "kr0, 2026-11-16 (Review Desk): Keep. The r12 shoulder pad stays as it is."
+    },
+    {
+      "id": "q-tdd-d40-option-b",
+      "title": "Which option did \"B\" mean for the op save?",
+      "ask": "You accepted [TDD-D40](decisions/tdd-decisions.md) (the op save) with a note that said \"option B\", but the row lists no options. The one open choice in it is disk saves: turn them on for the campaign (reversing your 2026-11-03 \"no run saves while testing\") or keep the resume code only. Which did you mean?",
+      "options": ["Disk save on", "Resume code only", "Something else"],
+      "links": ["decisions/tdd-decisions.md"],
+      "from": "claude (status refresh 2026-11-18)", "added": "2026-11-18", "status": "open"
+    },
+    {
+      "id": "q-foundry-slice-3",
+      "title": "Start Foundry slice 3 (the raid and views on the Foundry Belt)?",
+      "ask": "The Foundry Belt's generator and district hookup are on main, but the raid and views still run only on the Undercity. Slice 3 makes the Foundry Belt playable: the Convoy ([GDD-D132](decisions/gdd-decisions.md)), the Strike, and the uplink raid there. It changes the sim and moves goldens.",
+      "options": ["Yes, start", "Not yet", "Change the order"],
+      "links": ["BOARD.md", "design/plans/2026-11-16-foundry-belt-district.md"],
+      "from": "claude (status refresh 2026-11-18)", "added": "2026-11-18", "status": "open"
+    },
+    {
+      "id": "q-campaign-first-slice",
+      "title": "Which campaign slice first?",
+      "ask": "The campaign has no build slices running yet. The smallest ones are First Light as op 1 plus the garage hub and city map, or the frames (Breaker and Longshot, the five-slot kit). Which first, or both together?",
+      "options": ["Garage hub and city map", "Frames and kit", "Both together", "Later"],
+      "links": ["design/plans/2026-11-16-campaign-spec.md"],
+      "from": "claude (status refresh 2026-11-18)", "added": "2026-11-18", "status": "open"
     }
   ]
 }
