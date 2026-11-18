@@ -9,11 +9,11 @@ using UnityEngine;
 namespace Hardlight.Tests.Dev
 {
     // QA plan 2026-11-18: mk, item, setup, scenarios, scenario dump, check, and co-op scenarios behind DevScenario.CoopEnabled
-    // (TDD-D42 Proposed). One rule per test; a bare Raid stands in for the game, as in DevConsoleTests.
+    // (TDD-D42 Accepted: on by default, the switch is a kill switch). One rule per test; a bare Raid stands in for the game, as in DevConsoleTests.
     public class DevSetupTests
     {
-        [SetUp] public void SwitchOff() => DevScenario.CoopEnabled = false;
-        [TearDown] public void SwitchOffAfter() => DevScenario.CoopEnabled = false;
+        [SetUp] public void SwitchDefault() => DevScenario.CoopEnabled = true;
+        [TearDown] public void SwitchDefaultAfter() => DevScenario.CoopEnabled = true;
 
         static Raid NewRaid(bool waves = true, int level = 1, int players = 1, int seed = 77, int district = HlTune.Seed) => new Raid(seed, players, waves, district, HlTune.MechSpeed, null, level);
         static DevConsole Console(Raid r) => new DevConsole(DevContext.Of(r), new DevSession());
@@ -147,8 +147,18 @@ namespace Hardlight.Tests.Dev
 
         // ---- co-op scenarios (TDD-D42)
 
+        [Test] public void Coop_DefaultIsOn_HostInRaidSetupWaveIsAccepted()
+        {
+            Assert.IsTrue(DevScenario.CoopEnabled, "TDD-D42 accepted: on by default");
+            var r = NewRaid(); var c = Coop(r, guest: false, inRaid: true);
+            var log = c.Run("setup wave 4");
+            StringAssert.DoesNotContain("off in co-op", log);
+            Assert.Greater(c.NetQueue.Pending, 0, log);
+        }
+
         [Test] public void Coop_SwitchOff_ScenarioAndSetupStayRefused()
         {
+            DevScenario.CoopEnabled = false;
             foreach (var guest in new[] { false, true })
                 foreach (var inRaid in new[] { false, true })
                 {
@@ -168,7 +178,6 @@ namespace Hardlight.Tests.Dev
 
         [Test] public void Coop_GuestLobby_GarageSideOnly()
         {
-            DevScenario.CoopEnabled = true;
             var r = NewRaid(false); ulong before = r.StateHash(); var c = Coop(r, guest: true, inRaid: false);
             var log = c.Run("setup loadout tank mk 3 wave 4 elites 10 god seed 9");
             StringAssert.Contains("loadout tank: loadout tank", log);
@@ -181,7 +190,6 @@ namespace Hardlight.Tests.Dev
 
         [Test] public void Coop_GuestInRaid_IsRefused()
         {
-            DevScenario.CoopEnabled = true;
             var r = NewRaid(false); ulong before = r.StateHash(); var c = Coop(r, guest: true, inRaid: true);
             StringAssert.Contains("error", c.Run("setup wave 4 elites 10"));
             Assert.AreEqual(0, c.NetQueue.Pending); Assert.AreEqual(before, r.StateHash());
@@ -189,7 +197,6 @@ namespace Hardlight.Tests.Dev
 
         [Test] public void Coop_HostLobby_QueuesThenDrainsOneOpATickFromTheFirstRaidTick()
         {
-            DevScenario.CoopEnabled = true;
             var lobby = NewRaid(false); var c = Coop(lobby, guest: false, inRaid: false);
             var log = c.Run("setup wave 4 elites 10 god rscrap 50");
             StringAssert.Contains("rscrap: skipped in co-op", log);
@@ -209,7 +216,6 @@ namespace Hardlight.Tests.Dev
 
         [Test] public void Coop_HostInRaid_QueuesThroughTheFrame()
         {
-            DevScenario.CoopEnabled = true;
             var r = NewRaid(); ulong before = r.StateHash(); var c = Coop(r, guest: false, inRaid: true);
             c.Run("setup wave 4 elites 10 god");
             Assert.AreEqual(before, r.StateHash(), "not until the frame"); Assert.AreEqual(2, c.NetQueue.Pending);
@@ -217,7 +223,6 @@ namespace Hardlight.Tests.Dev
 
         [Test] public void Coop_Loopback_AHostScenarioLandsOnBothMachinesWithEqualHashes()
         {
-            DevScenario.CoopEnabled = true;
             var host = NewRaid(players: 2); var guest = NewRaid(players: 2);
             var c = Coop(host, guest: false, inRaid: false);
             c.Run("setup wave 4 elites 10 god");
@@ -241,7 +246,6 @@ namespace Hardlight.Tests.Dev
 
         [Test] public void Coop_LeavingTheRoomDropsTheLobbyDeferral()   // review #1, EX-2
         {
-            DevScenario.CoopEnabled = true;
             var c = HostLobby(out _); c.Run("setup wave 5 elites 40 god");
             Assert.Greater(c.NetQueue.Deferred, 0);
             Assert.IsFalse(c.DropStaleDeferral(), "kept while still the host in the lobby");
@@ -254,14 +258,12 @@ namespace Hardlight.Tests.Dev
 
         [Test] public void Coop_TurningGuestDropsTheLobbyDeferral()
         {
-            DevScenario.CoopEnabled = true;
             var c = HostLobby(out _); c.Run("setup god wave 3");
             c.Ctx.NetGuest = true; Assert.IsTrue(c.DropStaleDeferral()); Assert.AreEqual(0, c.NetQueue.Deferred);
         }
 
         [Test] public void Coop_TheLobbyQueueIsCapped()   // EX-3
         {
-            DevScenario.CoopEnabled = true;
             var c = HostLobby(out _);
             for (int i = 0; i < NetDevQueue.MaxDeferred; i++) StringAssert.DoesNotContain("error", c.DeferRaidLine("spawn drone 40"));
             Assert.Throws<System.Exception>(() => c.DeferRaidLine("spawn drone 40"));
@@ -271,7 +273,6 @@ namespace Hardlight.Tests.Dev
 
         [Test] public void Coop_SpawnAheadIsDroppedWithANote_LobbyAndRaid()   // review #5
         {
-            DevScenario.CoopEnabled = true;
             var c = HostLobby(out _);
             var log = c.Run("setup spawn drone 3 ahead 30 spawn walker at 10 10");
             StringAssert.Contains("ahead skipped in co-op", log); StringAssert.DoesNotContain("error", log);
@@ -285,7 +286,6 @@ namespace Hardlight.Tests.Dev
 
         [Test] public void Coop_RaidCommandsInCommandsAreDeferredInTheLobby()   // review #14
         {
-            DevScenario.CoopEnabled = true;
             var c = HostLobby(out _);
             var log = DevScenario.Parse("{\"commands\":[\"god on\",\"killall\",\"cam far\"]}").Apply(c);
             StringAssert.Contains("killall: killall (co-op: queued", log);
