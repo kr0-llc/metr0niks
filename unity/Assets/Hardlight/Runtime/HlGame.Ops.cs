@@ -249,7 +249,6 @@ namespace Hardlight.Runtime
             if (safehouse != null) safehouse.Show(Phase == Phase.RestStop);
         }
 
-        void OnGUI() { OpGui(); }   // main moved the settings to uGUI and dropped HlGame's OnGUI; only the banner is IMGUI now
 
         // Drawn from OnGUI: the stand-in toast and the op note (IMGUI over the uGUI screens). Always false: nothing else is drawn here.
         bool OpGui()
