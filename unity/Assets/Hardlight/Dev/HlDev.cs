@@ -47,7 +47,7 @@ namespace Hardlight.Dev
         public static Args Launch { get; private set; } = new Args();
 
         /// Clears the session's switches and any unfinished script steps. Domain reload is off, so without this `freeze on` (or a half-run script) would outlive the Play that set it.
-        public static void ResetFlags() { Session.Flags = default; console?.ClearScript(); console?.NetQueue.Clear(); }
+        public static void ResetFlags() { Session.Flags = default; console?.ClearScript(); console?.NetQueue.Clear(); console?.NetQueue.ClearDeferred(); console?.Checks.Reset(); }
 
         // Before the scene loads, so HlGame.Start already sees the temporary save folder: a dev launch never reads or writes kr0's save.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -74,6 +74,25 @@ namespace Hardlight.Dev
             var go = new GameObject("HlDevHost") { hideFlags = HideFlags.HideInHierarchy };
             UnityEngine.Object.DontDestroyOnLoad(go);
             go.AddComponent<DevHost>();
+            go.AddComponent<DevWatch>();
+        }
+    }
+
+    // `check watch on`: runs the invariant oracles (DevChecks) once a raid second, after the frame's ticks, and logs a failure line
+    // when it changes ("HLDEV check ..."). Read only: it never touches the raid. Off by default.
+    public sealed class DevWatch : MonoBehaviour
+    {
+        Hardlight.Sim.Raid lastRaid; int lastTick = int.MinValue; string last = "ok";
+
+        void LateUpdate()
+        {
+            var c = HlDev.Console;
+            if (!c.Checks.Watch) { lastRaid = null; last = "ok"; return; }
+            var r = c.Ctx.Raid; if (r == null) return;
+            if (r == lastRaid && r.Tick - lastTick < Metr0niks.Core.FixedClock.Hz) return;
+            lastRaid = r; lastTick = r.Tick;
+            var res = c.CheckNow();
+            if (res != last) { last = res; if (!res.StartsWith("ok", StringComparison.Ordinal)) Debug.Log("HLDEV check tick " + r.Tick + " " + res); }
         }
     }
 }

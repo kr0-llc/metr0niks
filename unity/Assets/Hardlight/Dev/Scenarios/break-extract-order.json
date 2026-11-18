@@ -1,0 +1,8 @@
+{
+  "name": "break-extract-order",
+  "note": "Break-it: level 1 jumped to wave 5 with god on, every enemy killed as it lands, check watch on. Walk to the uplink terminal and hold E before the boss is down: extract must wait for wave 5's boss. A FAIL sequence line is the bug.",
+  "level": 1, "wave": 5,
+  "flags": { "god": true },
+  "script": [ { "t": 1, "cmd": "killall" }, { "t": 4, "cmd": "killall" }, { "t": 8, "cmd": "killall" }, { "t": 12, "cmd": "check" } ],
+  "check": true
+}
