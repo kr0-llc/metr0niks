@@ -1,0 +1,143 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-18-monsters-harder-build",
+  "date": "2026-11-18",
+  "mode": "build",
+  "brief": {
+    "question": "Monsters harder (GDD-D138): does the slice meet its fun criteria, and is level 5 spikier than before?",
+    "scope": ["BOARD.md#Monsters harder: plan", "tuning-runs/2026-11-18-monsters-harder.md"],
+    "evidence": ["tuning-runs/2026-11-18-monsters-harder.md (QaRunner kiter and ace sweep, seeds 4-6, levels 1/3/5)", "feedback/synthetic/qa/2026-11-18-playtester.md"]
+  },
+  "inputs_read": [
+    { "path": "BOARD.md" },
+    { "path": "tuning-runs/2026-11-18-monsters-harder.md" },
+    { "path": "feedback/synthetic/qa/2026-11-18-playtester.md" },
+    { "path": "decisions/gdd-decisions.md" }
+  ],
+  "verdict": "concerns",
+  "summary": "Level 1 and 3 land close to the criteria on the sweep. Level 5 opens spikier (wave-1 walker scales to 2): ace seed 6 dies at 16 s, kiters last 25-30 s vs 51-117. Fix with one knob; no played or captured evidence of tells.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "Level 5 opening is spikier: wave-1 walker scales to 2 beside 5 drones",
+      "evidence": [
+        { "path": "tuning-runs/2026-11-18-monsters-harder.md", "line": 36, "quote": "Level 5 is spikier at the start: the ace dies in wave 1 at 16 s on seed 6 (main: wave 2 at 82 s) and a kiter lasts 25 to 30 s (main 51 to 117)." },
+        { "path": "tuning-runs/2026-11-18-monsters-harder.md", "line": 32, "quote": "| ace | 5 | 0/3 all | 401, 115, 16 (448, 385, 82) | 5, 2, 1 (5, 4, 2) |" }
+      ],
+      "recommendation": "Fail the 'level 5 not spikier than today' criterion. Take the wave-1 walker only at levels 1 and 2: it is the new walker that spikes the opening, and it is what the Player moment asks of level 1. Re-run kiter and ace at L5 seeds 4-6; survival should return to about 50+ s for kiters and ace out of wave 1 on seed 6.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "level 5 wave 1 (first 30 s)",
+        "dimension": "escalation",
+        "risk": { "type": "frustration", "player_moment": "I was dead before I had read the room: two walkers and five drones in the first 16 seconds." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": {
+          "kiter_L5_survival_s_final": [25, 30, 28],
+          "kiter_L5_survival_s_main": [51, 117, 60],
+          "ace_L5_death_wave_final": [5, 2, 1],
+          "ace_L5_death_wave_main": [5, 4, 2],
+          "note": "ace extract 0/3 both; deaths before wave 5: 2 both (the plan trigger does not fire), but the death point moves 2 to 3 waves earlier on seeds 5 and 6"
+        },
+        "knobs": [
+          { "param": "RulesProfile.Waves row 1 walker count (wave-1 walker only at levels 1-2)", "file": "unity/Assets/Core/Profile/RulesProfile.cs", "now": "{3,1,0} at every level; level scale makes 2 walkers at L5", "try": "walker column 1 only at levels 1-2; 0 from level 3 up (back to {3,0,0} behaviour at L3-5)" }
+        ],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "Level 3 kiters die about half as fast as on main; ace roughly unchanged",
+      "evidence": [
+        { "path": "tuning-runs/2026-11-18-monsters-harder.md", "line": 28, "quote": "| kiter | 3 | 0/3 all | 70, 55, 94 (175, 119, 201) | n/a | orb 260, walker-ram 24 (main: orb 276, others 16) |" },
+        { "path": "tuning-runs/2026-11-18-monsters-harder.md", "line": 31, "quote": "| ace | 3 | 0/3 all | 281, 535, 326 (359, 456, 204) | 5, 4, 3 (4, 5, 4) |" }
+      ],
+      "recommendation": "Ace L3 (the benchmark skilled pilot) is within noise: 'about right' holds for it. The kiter drop (about 55 to 60 percent) is the burst and the new wave-1 walker; it is a stand-in for a weaker player, so watch it. If GF-1's knob lands (no wave-1 walker from L3), re-measure; if the L3 kiter stays under 90 s, try DroneBurstFrom 4 before touching DroneFireEvery.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "level 3 waves 1-3, kiter pass",
+        "dimension": "pacing",
+        "risk": { "type": "frustration", "player_moment": "Every time I clear a drone's first orb the second one is already on me." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "kiter_L3_survival_s_final": [70, 55, 94], "kiter_L3_survival_s_main": [175, 119, 201], "ace_L3_death_wave_final": [5, 4, 3], "ace_L3_death_wave_main": [4, 5, 4] },
+        "knobs": [
+          { "param": "HlTune.DroneBurstFrom", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "3", "try": "4 (only if the L3 kiter stays under 90 s after GF-1)" }
+        ],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "Level 1 'never dodges loses about a third before wave 3' is not measured",
+      "evidence": [
+        { "path": "tuning-runs/2026-11-18-monsters-harder.md", "line": 30, "quote": "| ace | 1 | 1/3, 0/3, 0/3, 0/3 | 446, 449, 362 (224, 454, 360) | 5, 5, 5 (3, 5, 5) |" },
+        { "path": "BOARD.md", "line": 899, "quote": "a level-1 pilot who never dodges loses armour in waves 1 and 2 but not more than about a third before wave 3" }
+      ],
+      "recommendation": "The sweep gives armour by source over whole runs, not per wave, and no pass is a stand-still pilot. Ace reaches wave 5 in 3 of 3 with 100+ armour lost before the boss, and kiter L1 survival (212, 136, 120 s) is close to main, so the opening is probably not a wall. Ask the verifier for a stand-still L1 run with armour at the wave 1, 2 and 3 boundaries before calling this met.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "minute",
+        "beat": "level 1 waves 1-2 (stand-still pilot)",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "I stood still to test it and was dead before wave 3 (not shown by the data, not ruled out)." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "curve": { "ace_L1_death_wave_final": [5, 5, 5], "kiter_L1_survival_s_final": [212, 136, 120] },
+        "knobs": [],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "New hits are tell-first only on paper: Elite double ram and drone burst have no capture",
+      "evidence": [
+        { "path": "BOARD.md", "line": 896, "quote": "the second orb is an ordinary shot with its own `DroneTell` and 0.45 s wind-up, then the normal cooldown" },
+        { "path": "BOARD.md", "line": 895, "quote": "so it tells and rams again at once while the mech is in `WalkerEngage`: the double ram, each with the normal 0.5 s `WalkerTell`" }
+      ],
+      "recommendation": "Tell constants are kept (WalkerTell 0.5, DroneWindUp 0.45) and the plan asserts them in tests, which is good. But the second orb follows the first by about 1.05 s (the 0.6 s burst gap, then its own 0.45 s wind-up), so its tell starts 0.6 s after the first orb leaves: a mover may read the pair as one stream. Elite re-ram waits only 0.55 s after a 0.8 s Recover. Need one capture of an L3 drone burst and an Elite double ram to judge 'two shots, not one stream'. The existing capture path is the verifier's.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "second",
+        "beat": "level 3 drone second orb; Elite walker second ram",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I dashed the first one and the second hit me before I could see it coming." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "HlTune.DroneBurstGap", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "0.6", "try": "0.8 if the capture shows the two orbs merge" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "low",
+      "title": "Boss wall is not addressed by this slice",
+      "evidence": [
+        { "path": "tuning-runs/2026-11-18-monsters-harder.md", "line": 30, "quote": "orb 126, near-boss 94, boss-ram 38, walker-ram 35, bulwark-bash 15" }
+      ],
+      "recommendation": "Out of scope per plan item 6, and ace L1 still extracts 0/3 (playtester had 1/3). Note for kr0: harder waves plus an unchanged boss means the ace arrives at the wall already hurt, so the wall may feel taller. Re-read after any L5 change.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "raid",
+        "beat": "level 1 boss approach (wave 5)",
+        "dimension": "escalation",
+        "risk": { "type": "frustration", "player_moment": "I got through the waves and the boss killed a crew that was already on the edge." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [],
+        "basis": "sweep"
+      }
+    }
+  ],
+  "not_checked": [
+    "Played feel, captures or video of any new hit: none supplied; no Bash, did not run the game",
+    "Per-wave armour for a stand-still level-1 pilot (GF-3)",
+    "Co-op scaling of the new numbers",
+    "Level 2 and level 4 (not swept)",
+    "Seeds beyond 4-6; 3 seeds per cell is a thin sample, ace L5 spread 16 to 401 s",
+    "Warden, Juggernaut and Crackdown interaction (out of scope)"
+  ]
+}
