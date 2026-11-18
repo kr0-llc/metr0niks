@@ -503,5 +503,113 @@ namespace Hardlight.Tests
             }
             finally { TipSettings.ResetAll(); }
         }
+
+        // ---- quiet beacons (game-feel 2026-11-17, recs 1, 3, 7): the Uplink column steps down once the zone is up
+
+        static DistrictView Dv() { var dv = new GameObject("district").AddComponent<DistrictView>(); dv.LocalIdx = 0; return dv; }
+
+        [Test]
+        public void UplinkColumn_Stays260m_InTheApproach_GDD_D101()
+        {
+            var r = AtApproach(); var dv = Dv();
+            try
+            {
+                dv.TickExtract(r, null, 0f); Assert.AreEqual(260f, dv.ColumnHeightShown, 1e-3f);
+                dv.TickExtract(r, null, 30f); Assert.AreEqual(260f, dv.ColumnHeightShown, 1e-3f, "the whole approach");
+            }
+            finally { Object.DestroyImmediate(dv.gameObject); }
+        }
+
+        [Test]
+        public void UplinkColumn_StepsDownTo40m_InOneSecond_OnceTheZoneIsUp()
+        {
+            Assert.AreEqual(260f, DistrictView.ColumnHeight(0f, -1f, false), 1e-3f, "the first zone frame");
+            float half = DistrictView.ColumnHeight(0.5f, -1f, false);
+            Assert.Less(half, 150f, "ease-out: most of the drop in the first half"); Assert.Greater(half, 40f);
+            Assert.AreEqual(40f, DistrictView.ColumnHeight(1f, -1f, false), 1e-3f);
+            Assert.AreEqual(40f, DistrictView.ColumnHeight(9f, -1f, false), 1e-3f);
+            var r = Charging(1, 0.3f); var dv = Dv();   // a late join: first seen with the zone up
+            try { dv.TickExtract(r, null, 5f); Assert.AreEqual(40f, dv.ColumnHeightShown, 1e-3f, "a late join starts at 40 m"); }
+            finally { Object.DestroyImmediate(dv.gameObject); }
+        }
+
+        [Test]
+        public void UplinkColumn_WidthIs3_2m_AndNeverWidens_WhileTheZoneIsUp()
+        {
+            Assert.AreEqual(3.2f, DistrictView.ColumnWidth(600f, true, false), 1e-4f);
+            Assert.AreEqual(3.2f, DistrictView.ColumnWidth(5f, true, false), 1e-4f);
+            Assert.Greater(DistrictView.ColumnWidth(600f, false, false), 3.2f, "the approach still widens with distance");
+        }
+
+        [Test]
+        public void UplinkColumn_LadderStops_AndPulseHolds0_8_DuringTheCharge()
+        {
+            var r = Charging(1, 0.3f); ToPoint(r, 0); var dv = Dv();
+            try
+            {
+                dv.TickExtract(r, null, 1f); Assert.AreEqual(0f, dv.ColumnDriftShown); Assert.AreEqual(0.8f, dv.ColumnPulseShown, 1e-4f);
+                dv.TickExtract(r, null, 1.7f); Assert.AreEqual(0.8f, dv.ColumnPulseShown, 1e-4f, "no breath");
+            }
+            finally { Object.DestroyImmediate(dv.gameObject); }
+        }
+
+        [Test]
+        public void UplinkGhost_IsOff_WhileTheLocalPilotIsInTheZone()
+        {
+            var r = Charging(1, 0.3f); ToPoint(r, 0); var dv = Dv();
+            try
+            {
+                dv.TickExtract(r, null, 0f); Assert.AreEqual(0f, dv.GhostFadeShown, "in the zone");
+                Away(r, 0); dv.TickExtract(r, null, 0.1f); Assert.AreEqual(1f, dv.GhostFadeShown, "out of it: the ghost shows the way back");
+            }
+            finally { Object.DestroyImmediate(dv.gameObject); }
+        }
+
+        [Test]
+        public void UplinkReady_FlaresTo260mInReadyColour_ThenBackTo40m()
+        {
+            var r = Charging(1, 0.9f); ToPoint(r, 0); var dv = Dv();
+            try
+            {
+                dv.TickExtract(r, null, 0f); Assert.AreEqual(40f, dv.ColumnHeightShown, 1e-3f);
+                r.Phase = ExtractPhase.Choose;
+                dv.TickExtract(r, null, 1f); dv.TickExtract(r, null, 1.5f);
+                Assert.AreEqual(260f, dv.ColumnHeightShown, 1e-3f, "the flare"); Assert.AreEqual(DistrictView.FlareWidth, dv.ColumnWidthShown, 1e-4f);
+                Assert.AreEqual(DistrictView.ReadyColour, dv.ColumnColourShown); Assert.AreEqual(1f, dv.ColumnPulseShown);
+                dv.TickExtract(r, null, 4f);
+                Assert.AreEqual(40f, dv.ColumnHeightShown, 1e-3f, "back to 40 m"); Assert.AreEqual(DistrictView.ReadyColour, dv.ColumnColourShown, "in ReadyColour");
+            }
+            finally { Object.DestroyImmediate(dv.gameObject); }
+            Assert.AreEqual(40f, DistrictView.ColumnHeight(5f, 0.5f, true), 1e-3f, "reduced effects: the colour change only");
+        }
+
+        [Test]
+        public void ZoneFloor_IsEdgeFillAndDomeOnly()
+        {
+            var r = Charging(1, 0.3f); var dv = Dv();
+            try
+            {
+                dv.TickExtract(r, null, 0f);
+                Assert.IsTrue(dv.ZoneShown); Assert.IsTrue(dv.WallShown);
+                Assert.IsNull(dv.transform.Find("extract ring"), "no dashed ring, thin line or hatch quad for the zone");
+                Assert.IsNotNull(dv.transform.Find("extract edge")); Assert.IsNotNull(dv.transform.Find("extract fill"));
+            }
+            finally { Object.DestroyImmediate(dv.gameObject); }
+        }
+
+        [Test]
+        public void ReducedEffects_HoldTheLadderAndTheRingDash()
+        {
+            var src = System.IO.File.ReadAllText("Assets/Hardlight/Shaders/HlPodBeacon.shader");
+            StringAssert.Contains("_Time.y * 0.45 * _Drift", src, "the ladder");
+            StringAssert.Contains("_Time.y * 0.08 * _Drift", src, "the ring dash");
+            var r = AtApproach(); var dv = Dv(); bool was = Hardlight.Runtime.Feel.FeelSettings.Reduced;
+            try
+            {
+                Hardlight.Runtime.Feel.FeelSettings.Reduced = true; dv.TickExtract(r, null, 0f); Assert.AreEqual(0f, dv.ColumnDriftShown, "F8: the approach ladder holds");
+                Hardlight.Runtime.Feel.FeelSettings.Reduced = false; dv.TickExtract(r, null, 0.1f); Assert.AreEqual(1f, dv.ColumnDriftShown);
+            }
+            finally { Hardlight.Runtime.Feel.FeelSettings.Reduced = was; Object.DestroyImmediate(dv.gameObject); }
+        }
     }
 }

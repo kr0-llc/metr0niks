@@ -25,7 +25,7 @@ Shader "Hardlight/PodBeacon"
         _Ring ("Ring (0 column, 1 ring)", Float) = 0
         _Wall ("Zone wall (1 wall)", Float) = 0
         _Fill ("Wall fill 0..1", Range(0,1)) = 0
-        _Drift ("Wall scan-line drift (0 still)", Float) = 1
+        _Drift ("Scan, ladder and dash drift (0 still: reduced effects)", Float) = 1
         _Cutout ("Opaque cutout (column)", Float) = 0
         _Ghost ("Occluded ghost", Float) = 0
         _GhostAmount ("Occluded amount", Range(0,1)) = 0.55
@@ -83,7 +83,7 @@ Shader "Hardlight/PodBeacon"
                 float r = length(p);
                 float ang = atan2(p.y, p.x) / 6.2831853 + 0.5;
                 // outer band: dashed stencil ticks that turn slowly; inner band: a thin solid line; a faint hatched disc
-                float dash = step(0.5, frac(ang * 28.0 + _Time.y * 0.08));
+                float dash = step(0.5, frac(ang * 28.0 + _Time.y * 0.08 * _Drift));
                 float band = smoothstep(0.78, 0.80, r) * (1.0 - smoothstep(0.97, 0.99, r));
                 float thin = smoothstep(0.70, 0.71, r) * (1.0 - smoothstep(0.725, 0.735, r));
                 float hatch = step(0.5, frac((p.x + p.y) * 7.0)) * (1.0 - smoothstep(0.66, 0.70, r)) * 0.22;
@@ -114,7 +114,7 @@ Shader "Hardlight/PodBeacon"
                 float ndv = abs(dot(normalize(i.normalWS), v));
                 float h = saturate((i.positionWS.y - _Base) / max(_Height, 1.0));
                 // a ladder of strokes climbing the shaft, edged in ink where the shaft turns away
-                float b = frac(i.positionWS.y * 0.11 - _Time.y * 0.45);
+                float b = frac(i.positionWS.y * 0.11 - _Time.y * 0.45 * _Drift);
                 float stroke = step(0.42, b);
                 col = lerp(_Ink.rgb, col, smoothstep(0.12, 0.34, ndv));
                 float rail = 1.0 - smoothstep(0.10, 0.22, ndv);                  // the two edges of the shaft always show
