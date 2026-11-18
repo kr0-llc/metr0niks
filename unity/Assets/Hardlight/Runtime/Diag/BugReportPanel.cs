@@ -5,22 +5,31 @@ using UnityEngine;
 
 namespace Hardlight.Runtime.Diag
 {
-    // "Report a bug" in Settings > Diagnostics. Press it: the frame is grabbed with the settings drawer hidden (Capturing, the LabPanel
-    // pattern), then the drawer turns into a description box (500 characters) with Save and Cancel. Save writes the zip (BugReport.Build)
-    // under persistentDataPath/bug-reports, opens that folder and says "Saved. Send this zip to kr0." Nothing is uploaded.
+    // "Report a bug" in Settings > Diagnostics (the ink SettingsScreen, merge of main into the UI build: no IMGUI). Press it: the frame is
+    // grabbed with the Settings screen hidden (Capturing), then Settings shows the description form (500 characters) with SAVE and CANCEL.
+    // Save writes the zip (BugReport.Build) under persistentDataPath/bug-reports, opens that folder and says "Saved. Send this zip to kr0."
+    // Nothing is uploaded.
     public sealed class BugReportPanel : MonoBehaviour
     {
-        /// True for the frame the screenshot is taken: the settings drawer draws nothing.
+        /// True for the frame the screenshot is taken: the Settings screen draws nothing.
         public static bool Capturing { get; private set; }
         public static BugReportPanel Instance { get; private set; }
 
         public bool Open { get; private set; }
         public string Status { get; private set; }
-        // Status is "<sentence>: <path>"; the sentence wraps as a label, the path sits in a width-clamped field
-        string StatusHead { get { int i = Status.IndexOf(": ", StringComparison.Ordinal); return i < 0 ? Status : Status.Substring(0, i + 1); } }
-        string StatusPath { get { int i = Status.IndexOf(": ", StringComparison.Ordinal); return i < 0 ? "" : Status.Substring(i + 2); } }
+        // Status is "<sentence>: <path>"; the sentence wraps as a label, the path sits in a read-only field (selectable, to copy)
+        public string StatusHead { get { if (string.IsNullOrEmpty(Status)) return ""; int i = Status.IndexOf(": ", StringComparison.Ordinal); return i < 0 ? Status : Status.Substring(0, i + 1); } }
+        public string StatusPath { get { if (string.IsNullOrEmpty(Status)) return ""; int i = Status.IndexOf(": ", StringComparison.Ordinal); return i < 0 ? "" : Status.Substring(i + 2); } }
         string description = "";
         byte[] shot;
+
+        /// The form's text, cut to BugReport.MaxDescription.
+        public string Description { get => description; set => description = BugReport.Trim(value ?? ""); }
+        public bool HasShot => shot != null;
+        /// The counter and the lines under the box, as the form prints them.
+        public string CountLine => $"{description.Length}/{BugReport.MaxDescription}" + (shot != null ? "   screenshot attached" : "   no screenshot");
+        public const string ZipLine = "The zip includes the game's log and this screenshot. Nothing is sent anywhere.";
+        public static string LogLine => DiagSettings.Log ? "The zip includes your performance log." : "Tip: turn on Keep performance log, play until it happens, then report.";
 
         void Awake() { Instance = this; }
         void OnDestroy() { if (Instance == this) Instance = null; }
@@ -31,38 +40,16 @@ namespace Hardlight.Runtime.Diag
         {
             Texture2D tex = null;
             try { Capturing = true; yield return null; yield return new WaitForEndOfFrame(); tex = ScreenCapture.CaptureScreenshotAsTexture(); }
-            finally { Capturing = false; }                                   // the drawer comes back whatever happens
+            finally { Capturing = false; }                                   // the screen comes back whatever happens
             try { shot = tex != null ? tex.EncodeToPNG() : null; } catch (Exception) { shot = null; }
             if (tex != null) Destroy(tex);
             description = ""; Status = null; Open = true;
         }
 
-        /// Settings > Diagnostics rows (always drawn under the settings).
-        public void DiagnosticsRows()
-        {
-            if (GUILayout.Button("Report a bug")) Begin();
-            if (GUILayout.Button("Open logs folder")) OpenFolder(LogsFolder());
-            if (!string.IsNullOrEmpty(Status)) { GUILayout.Label(StatusHead); GUILayout.TextField(StatusPath, GUILayout.Width(Ui.SettingsModal.W - 60f)); }   // the path is selectable (to copy) and clipped to the drawer: a long path must not widen the scroll view
-        }
+        public void Cancel() { Open = false; shot = null; }
+        public void OpenLogs() => OpenFolder(LogsFolder());
 
-        /// The report form; drawn in place of the settings while Open. Returns true while it owns the drawer.
-        public bool FormGui()
-        {
-            if (!Open) return false;
-            GUILayout.Label("REPORT A BUG");
-            GUILayout.Label("What happened? What were you doing just before?");
-            description = BugReport.Trim(GUILayout.TextArea(description, BugReport.MaxDescription, GUILayout.MinHeight(120)));
-            GUILayout.Label($"{description.Length}/{BugReport.MaxDescription}" + (shot != null ? "   screenshot attached" : "   no screenshot"));
-            GUILayout.Label("The zip includes the game's log and this screenshot. Nothing is sent anywhere.");
-            GUILayout.Label(DiagSettings.Log ? "The zip includes your performance log." : "Tip: turn on Keep performance log, play until it happens, then report.");
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Save")) Save();
-            if (GUILayout.Button("Cancel")) { Open = false; shot = null; }
-            GUILayout.EndHorizontal();
-            return true;
-        }
-
-        void Save()
+        public void Save()
         {
             try
             {

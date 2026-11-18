@@ -44,7 +44,7 @@ namespace Hardlight.Runtime
         public static double LastSetOpenMs { get; private set; }     // the Stopwatch on SetOpen (dev readout; a warning in the Editor past SlowSetOpenMs)
         public const double SlowSetOpenMs = 4.0;
         public const float DashLen = 3f, DashGap = 2f, DashWidth = 0.55f;
-        int titleKey = int.MinValue; string title = "NETSIGHT";
+        long titleKey = long.MinValue; string title = "NETSIGHT";
 
         public void Init(Raid r, DistrictView d)
         {
@@ -183,6 +183,8 @@ namespace Hardlight.Runtime
             dashUsed = 0;
             float phase = calm ? 0f : t * 1.6f;
             Map.Begin(cam, TitleFor());
+            { var kb = UnityEngine.InputSystem.Keyboard.current; if (kb != null && kb[KeyMap.Current.Get(Act.Legend)].wasPressedThisFrame && !(HlGame.DevConsoleOpen != null && HlGame.DevConsoleOpen())) Map.ToggleLegend(); }   // P3-2: letters typed into the dev console never fold the legend   // L folds the legend out and back (UI S4)
+            Map.SetCastSlots(Ui.PlayerWords.CastSlots(LocalMech != null ? LocalMech.Loadout : null));
             DrawHandFootprints(phase);
             DrawLivePowers(phase, t);
             DrawExtract(cam, phase);
@@ -205,17 +207,24 @@ namespace Hardlight.Runtime
 
         string TitleFor()
         {
-            int alive = 0; foreach (var e in raid.Enemies) if (e.Alive) alive++;
-            int left = alive + raid.Queue.Count, key = raid.Wave * 1000 + left + (int)raid.Phase * 1000000;
-            if (key != titleKey)
-            {
-                titleKey = key;
-                title = raid.Wave == 0 ? "NETSIGHT  ·  GET READY"
-                    : raid.Phase == ExtractPhase.Approach ? "NETSIGHT  ·  GET TO THE UPLINK NODE"
-                    : raid.Charging ? "NETSIGHT  ·  HOLD THE ZONE"
-                    : $"NETSIGHT  ·  WAVE {raid.Wave}/{RulesProfile.Default.Waves.Length}  ·  {left} LEFT";
-            }
+            int left = raid.Phase == ExtractPhase.Waves ? HudText.Left(raid) : 0;
+            long key = raid.Wave * 1000L + left + (int)raid.Phase * 1000000L + (raid.Choosing ? 10000000L : 0) + (raid.Phase == ExtractPhase.Boss ? 20000000L * (1 + ExtractHud.BossKey(raid)) : 0);
+            if (key != titleKey) { titleKey = key; title = Title(raid); }
             return title;
+        }
+
+        /// The map's title tab: the HUD's own wave line in waves 1 to 4 (HudText.WaveLine, one source: WAVE n/4 · k LEFT, never the old n/5,
+        /// S2 review M3; the HUD hides its line while the map is open, so the map carries it, S3 review M1), GET READY before the first wave,
+        /// then the Uplink beat. Pure.
+        public static string Title(Raid raid)
+        {
+            if (raid == null) return "NETSIGHT";
+            if (raid.Choosing) return "NETSIGHT  ·  " + ExtractHud.Ready;
+            if (raid.Phase == ExtractPhase.Approach) return "NETSIGHT  ·  " + ExtractHud.GetTo;
+            if (raid.Phase == ExtractPhase.Boss) return "NETSIGHT  ·  " + ExtractHud.BossBeat(raid);
+            if (raid.Phase == ExtractPhase.Charge) return "NETSIGHT  ·  " + ExtractHud.HoldZone;
+            var wave = HudText.WaveLine(raid);
+            return wave != null ? "NETSIGHT  ·  " + wave : "NETSIGHT";
         }
 
         // The hand at the cursor: Blackout and Ping are circles of their radius, Decoy the radius enemies stop at, Supply a small square for the pod, Mark the pillar ring
@@ -230,8 +239,7 @@ namespace Hardlight.Runtime
                 if (rad <= 0f) continue;
                 var d = Dash(ColourOf(p));
                 if (p == Power.Supply) d.Square(c, rad, DashWidth, 1.5f, 1f, phase); else d.Ring(c, rad, DashWidth, DashLen, DashGap, phase);
-                if (p == Power.Blackout)
-                    foreach (var e in raid.Enemies) if (e.Alive) { float dx = e.X - Cursor.x, dz = e.Z - Cursor.z; if (dx * dx + dz * dz <= rad * rad) inside[i]++; }
+                inside[i] = CatchCount(raid, p, Cursor);
             }
         }
 
@@ -269,12 +277,13 @@ namespace Hardlight.Runtime
         /// The zone ring's radius as last drawn (0: the terminal's square, no zone yet).
         public float ZoneRingDrawn { get; private set; }
 
-        /// The map's label over the point: the distance while it waits, the charge while it runs, READY at the prompt.
+        /// The map's label over the point, in the HUD's words (one name, Uplink): the distance while it waits, HACKED under the boss, the charge
+        /// while it runs, UPLINK READY at the prompt.
         public static string ExtractLabel(Raid r, Mech m)
         {
-            if (r.ChargedHold) return "EXTRACTION  ·  CHARGED";
-            if (r.Charging) return $"EXTRACTION  ·  {ExtractHud.Percent(r.Charge)}%";
-            if (r.Phase >= ExtractPhase.Choose) return "EXTRACTION  ·  READY";
+            if (r.Choosing || r.Phase >= ExtractPhase.Choose) return ExtractHud.Ready;
+            if (r.ChargedHold) return ExtractHud.BossStrip(r) == ExtractHud.DropElite ? ExtractHud.ChargedElite : ExtractHud.ChargedText;   // GDD-D112: full, the boss lives
+            if (r.Charging) return $"{ExtractHud.HoldZone}  ·  {ExtractHud.Percent(r.Charge)}%";
             if (r.Phase == ExtractPhase.Boss) return "UPLINK  ·  HACKED";
             return $"UPLINK  ·  {ExtractHud.Metres(r, m):0} m";
         }
@@ -333,6 +342,28 @@ namespace Hardlight.Runtime
         }
 
         public static Color ColourOf(Power p) => p == Power.Blackout ? new Color(0.27f, 0.88f, 1f) : p == Power.Trace ? Color.white : p == Power.Decoy ? DecoyColour : SupplyColour;
+        /// What a power cast at `cursor` would catch now (UI S4, the card's "n INSIDE"; GDD Netsight table): Blackout every landed enemy within
+        /// its radius (24 m); Decoy the drones, walkers, Bulwarks and ticks within its lure range (60 m; snipers and the Juggernaut ignore it);
+        /// 0 for Supply and Trace. Pure.
+        public static int CatchCount(Raid raid, Power p, Vector3 cursor)
+        {
+            if (raid == null) return 0;
+            float r = p == Power.Blackout ? HlTune.BlackoutRadius : p == Power.Decoy ? HlTune.DecoyRange : 0f;
+            if (r <= 0f) return 0;
+            int n = 0;
+            foreach (var e in raid.Enemies)
+            {
+                if (!e.Alive || e.Dropping) continue;
+                if (p == Power.Decoy && !DecoyLures(e.Kind)) continue;
+                float dx = e.X - cursor.x, dz = e.Z - cursor.z;
+                if (dx * dx + dz * dz <= r * r) n++;
+            }
+            return n;
+        }
+
+        /// A Decoy pulls drones, walkers, Bulwarks and ticks; snipers and the Juggernaut ignore it (GDD Netsight).
+        public static bool DecoyLures(EnemyKind k) => k != EnemyKind.Sniper && k != EnemyKind.Boss;
+
         public static float RadiusOf(Power p) => p == Power.Blackout ? HlTune.BlackoutRadius : p == Power.Decoy ? HlTune.DecoyStop : p == Power.Supply ? 3f : 0f;
 
         public static string Name(Power p) => p == Power.Blackout ? "BLACKOUT" : p == Power.Trace ? "TRACE" : p == Power.Decoy ? "DECOY" : p == Power.Supply ? "SUPPLY" : "";

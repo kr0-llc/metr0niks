@@ -1,0 +1,312 @@
+{
+  "agent": "narrative-consistency",
+  "request_id": "2026-11-16-hardlight-ui-s4",
+  "date": "2026-11-16",
+  "mode": "plan",
+  "brief": {
+    "question": "Do the new player-facing strings and names in the Hardlight UI S4 plan agree with the lore bible, the GDD and kr0's naming rules (Uplink, JUGGERNAUT never WARDEN or BOSS, government red never pink)?",
+    "scope": ["BOARD.md#hardlight-ui-s4-match-the-11-16-canon-architect-2026-11-16", "decisions/lore-decisions.md", "decisions/gdd-decisions.md", "design/gdd.md", "design/prototypes/hardlight.md#menus-garage-and-hud-screens", "lore/characters/", "lore/places/", "art/ui/canon/"],
+    "change_ref": "BOARD.md#hardlight-ui-s4-match-the-11-16-canon-architect-2026-11-16",
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "BOARD.md" },
+    { "path": "decisions/lore-decisions.md" },
+    { "path": "decisions/gdd-decisions.md" },
+    { "path": "design/gdd.md" },
+    { "path": "design/prototypes/hardlight.md" },
+    { "path": "lore/bible.md" },
+    { "path": "lore/style.md" },
+    { "path": "lore/characters/char.dao-mandela.md" },
+    { "path": "lore/characters/char.spooky-j.md" },
+    { "path": "lore/characters/char.dz33.md" },
+    { "path": "lore/places/place.garage.md" },
+    { "path": "lore/places/place.extraction-point.md" },
+    { "path": "lore/enemies/enemy.juggernaut.md" },
+    { "path": "lore/enemies/enemy.warden.md" },
+    { "path": "lore/factions/faction.government.md" },
+    { "path": "lore/terms/term.netsight.md" },
+    { "path": "lore/terms/term.bandwidth.md" },
+    { "path": "lore/terms/term.scrap.md" },
+    { "path": "content/text/_proposed/2026-11-06-spooky-j.candidates.yaml" },
+    { "path": "art/ui/canon/report-receipt-v1.jpg" },
+    { "path": "art/ui/canon/report-destroyed-v1.jpg" },
+    { "path": "art/ui/canon/garage-shelf-v1.jpg" },
+    { "path": "art/ui/canon/garage-powers-v1.jpg" },
+    { "path": "art/ui/canon/hud-v1.jpg" },
+    { "path": "art/ui/canon/netsight-v1.jpg" }
+  ],
+  "verdict": "concerns",
+  "summary": "No string breaks canon outright and kr0's Uplink/JUGGERNAUT rules hold in the plan. Concerns: DROP IT is ambiguous and the GDD still says KILL THE BOSS; PARTS sold under Spooky J while canon has Dao selling parts (and Dao's own entry disagrees on where); the destroyed card's KEPT line contradicts its LOST crate line; canon lore still orders boss-then-hold.",
+  "findings": [
+    {
+      "id": "NC-1",
+      "severity": "medium",
+      "title": "UPLINK CHARGED · DROP IT is ambiguous, and the GDD's Charge line still says KILL THE BOSS",
+      "evidence": [
+        { "path": "BOARD.md", "line": 458, "quote": "UPLINK CHARGING n% · HOLD THE ZONE, then UPLINK CHARGED · DROP IT" },
+        { "path": "design/gdd.md", "line": 78, "quote": "At 100% with the Juggernaut alive the HUD says \"CHARGED · KILL THE BOSS\" and holds" },
+        { "path": "decisions/lore-decisions.md", "line": 7, "quote": "The Warden stays an unbuilt backlog boss; the Juggernaut is the built boss and its banner says JUGGERNAUT." },
+        { "path": "design/prototypes/hardlight.md", "line": 62, "quote": "DROP THE JUGGERNAUT alone on the top line while the boss is up" }
+      ],
+      "recommendation": "Fix wording: 'UPLINK CHARGED · DROP THE JUGGERNAUT' (reuses the spec's own beat verb; 'IT' next to UPLINK reads as 'drop the Uplink'). The GDD Charge line becomes '\"UPLINK CHARGED · DROP THE JUGGERNAUT\"' once kr0 picks; add CHARGING/CHARGED to GDD-D115 (6)'s beat list beside UPLINK READY. Plan open item (9) already asks kr0.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "name_collision",
+        "a": { "path": "BOARD.md", "line": 458, "quote": "UPLINK CHARGING n% · HOLD THE ZONE, then UPLINK CHARGED · DROP IT", "lore_id": null },
+        "b": { "path": "design/gdd.md", "line": 78, "quote": "At 100% with the Juggernaut alive the HUD says \"CHARGED · KILL THE BOSS\" and holds", "lore_id": "enemy.juggernaut" },
+        "canon_status": { "a": "not_in_bible", "b": "not_in_bible" },
+        "options": [
+          "Plan and GDD both say UPLINK CHARGED · DROP THE JUGGERNAUT",
+          "Plan keeps DROP IT; GDD changes to UPLINK CHARGED · DROP IT (shortest, ambiguous)",
+          "UPLINK CHARGED · JUGGERNAUT STILL UP (states the block, no verb)"
+        ],
+        "blast_radius": ["design/gdd.md (Extraction: Charge)", "decisions/gdd-decisions.md GDD-D115 (6)", "design/prototypes/hardlight.md (E row beats)", "Runtime/Ui/PlayerWords.cs", "enemy.juggernaut"]
+      }
+    },
+    {
+      "id": "NC-2",
+      "severity": "medium",
+      "title": "PARTS · SPOOKY J sells parts (BUY · 79) while canon gives the selling to Dao",
+      "evidence": [
+        { "path": "BOARD.md", "line": 457, "quote": "tabs PARTS · SPOOKY J, POWERS · DZ33, NEXT RAID · DAO" },
+        { "path": "lore/characters/char.dao-mandela.md", "line": 20, "quote": "Works the garage counter in Hardlight: buys scrap, sells parts, hands out the contract (UI review, garage pick B, 2026-11-03)." },
+        { "path": "lore/characters/char.spooky-j.md", "line": 23, "quote": "In the Hardlight garage he works the rack and the gantry: fits parts, repairs wear, upgrades (UI review, 2026-11-03)." }
+      ],
+      "recommendation": "Spooky J's canon role (fit, repair, upgrade) backs FIT, the upgrade and repair words on that tab; only BUY is Dao's. Ask kr0 which: keep the tab and let lore-writer propose a fact that Dao's stock sits on Spooky J's shelf, or label the buy button 'BUY FROM DAO · 79'. The ASSET-056 board's text is not evidence (style.md bans image-model text as a source).",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "motive_vs_action",
+        "a": { "path": "BOARD.md", "line": 457, "quote": "tabs PARTS · SPOOKY J, POWERS · DZ33, NEXT RAID · DAO", "lore_id": "char.spooky-j" },
+        "b": { "path": "lore/characters/char.dao-mandela.md", "line": 20, "quote": "Works the garage counter in Hardlight: buys scrap, sells parts, hands out the contract (UI review, garage pick B, 2026-11-03).", "lore_id": "char.dao-mandela" },
+        "canon_status": { "a": "canon", "b": "canon" },
+        "options": [
+          "Keep PARTS · SPOOKY J; proposed fact: Dao stocks the shelf, Spooky J fits what you buy (\"proposed\": true)",
+          "Keep the tab; the buy button reads BUY FROM DAO · n, FIT stays Spooky J's",
+          "Tab becomes PARTS · DAO + SPOOKY J (longer; both roles named)"
+        ],
+        "blast_radius": ["char.dao-mandela", "char.spooky-j", "Runtime/Ui/GarageScreen.cs", "Tests Garage_TabsCrewNames_OneOpen", "design/prototypes/hardlight.md (garage screens)"]
+      }
+    },
+    {
+      "id": "NC-3",
+      "severity": "medium",
+      "title": "Dao's canon entry disagrees with itself on where parts are sold",
+      "evidence": [
+        { "path": "lore/characters/char.dao-mandela.md", "line": 20, "quote": "Works the garage counter in Hardlight: buys scrap, sells parts, hands out the contract" },
+        { "path": "lore/characters/char.dao-mandela.md", "line": 24, "quote": "Sells parts at the stall and rebuilds mechs at the garage; the two are never mentioned in the same breath." }
+      ],
+      "recommendation": "Not the plan's fault, but NC-2 cannot be settled until kr0 says whether Dao sells at the garage counter, at the Night Bazaar stall, or both. Line 24 also has Dao rebuilding mechs, which overlaps Spooky J's fitting.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": { "path": "lore/characters/char.dao-mandela.md", "line": 20, "quote": "Works the garage counter in Hardlight: buys scrap, sells parts, hands out the contract", "lore_id": "char.dao-mandela" },
+        "b": { "path": "lore/characters/char.dao-mandela.md", "line": 24, "quote": "Sells parts at the stall and rebuilds mechs at the garage; the two are never mentioned in the same breath.", "lore_id": "char.dao-mandela" },
+        "canon_status": { "a": "canon", "b": "canon" },
+        "options": [
+          "Line 20 wins: Dao sells at the garage counter too; line 24 is retired or reworded",
+          "Line 24 wins: Dao sells only at the bazaar stall; the garage counter just hands out the contract and buys scrap",
+          "Both: the stall is Dao's public face, the counter the Krew's; lore-writer drafts the split (\"proposed\": true)"
+        ],
+        "blast_radius": ["char.dao-mandela", "place.night-bazaar", "place.garage", "NC-2's tab label"]
+      }
+    },
+    {
+      "id": "NC-4",
+      "severity": "medium",
+      "title": "Destroyed card: KEPT 'every part' contradicts LOST 'the crate item', and omits Netsight unlocks",
+      "evidence": [
+        { "path": "BOARD.md", "line": 456, "quote": "(plus the crate item if one was carried), \"KEPT: every part, upgrade and n banked scrap\"" },
+        { "path": "design/gdd.md", "line": 335, "quote": "one random thing they don't have yet: a part (free, not fitted), Supply, or the third Netsight slot" },
+        { "path": "design/gdd.md", "line": 124, "quote": "Parts, weapon and Netsight upgrades, Netsight unlocks and banked scrap are never lost" }
+      ],
+      "recommendation": "A crate item can be a part, so one card says a part is lost and every part is kept. Fix wording: 'KEPT: every part you owned, every upgrade and unlock, n banked scrap' (or 'KEPT: your garage: parts, upgrades, unlocks and n banked scrap'). The LOST line names the crate item by name ('LOST: n raid scrap and the Plasma cutter from the crate').",
+      "routes_to": "architect",
+      "details": {
+        "kind": "ludonarrative",
+        "a": { "path": "BOARD.md", "line": 456, "quote": "(plus the crate item if one was carried), \"KEPT: every part, upgrade and n banked scrap\"", "lore_id": null },
+        "b": { "path": "design/gdd.md", "line": 124, "quote": "Parts, weapon and Netsight upgrades, Netsight unlocks and banked scrap are never lost", "lore_id": "term.scrap" },
+        "canon_status": { "a": "not_in_bible", "b": "not_in_bible" },
+        "options": [
+          "KEPT: every part you owned, every upgrade and unlock, n banked scrap",
+          "KEPT: your garage: parts, upgrades, unlocks and n banked scrap",
+          "Keep canon's line and drop the crate item from LOST (hides a real loss; not advised)"
+        ],
+        "blast_radius": ["Runtime/Ui/ReportScreen.cs", "Runtime/Ui/PlayerWords.cs", "Tests Destroyed_LostKeptReached_FromSnapshot"]
+      }
+    },
+    {
+      "id": "NC-5",
+      "severity": "medium",
+      "title": "MECH DESTROYED in State red on the crew's own paper",
+      "evidence": [
+        { "path": "BOARD.md", "line": 456, "quote": "Death is the destroyed card: a red MECH DESTROYED stamp" },
+        { "path": "lore/bible.md", "line": 16, "quote": "its robots and units turn red, with red lights and red lasers on dark gunmetal" },
+        { "path": "lore/bible.md", "line": 15, "quote": "The Krew (`faction.crew`): pink and cyan, stolen and rewired." }
+      ],
+      "recommendation": "kr0's rule forbids pink on State things; it does not forbid red on crew things, but the bible gives red to the State only. The plan already asks kr0 (open item 4). If red stays, make the reading explicit: the stamp is the State's verdict on the pilot, not the garage's. Do not decide here.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "tone",
+        "a": { "path": "BOARD.md", "line": 467, "quote": "(4) The MECH DESTROYED stamp is State red as in canon, read as the State's mark.", "lore_id": null },
+        "b": { "path": "lore/bible.md", "line": 15, "quote": "The Krew (`faction.crew`): pink and cyan, stolen and rewired.", "lore_id": "faction.crew" },
+        "canon_status": { "a": "not_in_bible", "b": "proposed" },
+        "options": [
+          "State red, read as the State's stamp on the wreck (matches the canon frame)",
+          "Crew pink, as built today (the garage's own paper stays crew colours)",
+          "Ink black stamp with no faction colour"
+        ],
+        "blast_radius": ["Runtime/Ui/ReportScreen.cs", "Runtime/Ui/HlUi.cs", "art/ui/canon/report-destroyed-v1.jpg (unchanged)", "faction.government", "faction.crew"]
+      }
+    },
+    {
+      "id": "NC-6",
+      "severity": "medium",
+      "title": "Canon lore still says boss first, then a 60 s hold; the S4 beat line charges while the Juggernaut stands",
+      "evidence": [
+        { "path": "lore/places/place.extraction-point.md", "line": 28, "quote": "Once the Krew defeats the boss and secures the area for some time, the uplink goes under Krew control (kr0, 2026-11-12)." },
+        { "path": "lore/places/place.extraction-point.md", "line": 30, "quote": "With a full crew inside, the hold takes 60 s, longer with fewer, and it waits with nobody inside (GDD-D101)." },
+        { "path": "design/gdd.md", "line": 78, "quote": "the zone charges from the moment of activation, from 0 to 100%, alongside the boss fight. With every living mech inside it fills in 90 s" }
+      ],
+      "recommendation": "GDD-D112 (accepted) and the S4 HUD (UPLINK CHARGING 40% under the live Juggernaut bar) are the new order; the canon entry predates it. Line 28 can stand (boss dead and zone held are both required); line 30's 60 s and sequence are stale. Lore-writer drafts a proposed fact update that points to the GDD instead of carrying numbers; kr0 accepts.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "timeline",
+        "a": { "path": "lore/places/place.extraction-point.md", "line": 30, "quote": "With a full crew inside, the hold takes 60 s, longer with fewer, and it waits with nobody inside (GDD-D101).", "lore_id": "place.extraction-point" },
+        "b": { "path": "BOARD.md", "line": 458, "quote": "UPLINK CHARGING n% · HOLD THE ZONE, then UPLINK CHARGED · DROP IT", "lore_id": null },
+        "canon_status": { "a": "canon", "b": "not_in_bible" },
+        "options": [
+          "Proposed fact: the zone charges while the Krew fights the boss; the node goes Krew when both are done; timings live in the GDD (\"proposed\": true)",
+          "Strip numbers and order from line 30 only, keep line 28 as is"
+        ],
+        "blast_radius": ["place.extraction-point", "enemy.juggernaut", "lore/INDEX.md (rebuild)"]
+      }
+    },
+    {
+      "id": "NC-7",
+      "severity": "low",
+      "title": "'crate unlocks' reads as a verb and drops the GDD's name 'salvage crate'; 'Two slots.' must change after the unlock",
+      "evidence": [
+        { "path": "BOARD.md", "line": 457, "quote": "Supply locked \"crate unlocks\" until unlocked" },
+        { "path": "BOARD.md", "line": 457, "quote": "(\"Two slots. Click a power to swap it; UPGRADE 70 on a selected one.\")" },
+        { "path": "design/gdd.md", "line": 234, "quote": "**Supply** and a **third slot** are separate unlocks a salvage crate can give; Supply can go in any slot once unlocked." }
+      ],
+      "recommendation": "Fix wording: the locked card says 'FROM A SALVAGE CRATE' (or 'LOCKED · SALVAGE CRATE'); the hint is built from the slot count ('Two slots.' / 'Three slots.'), and a locked third slot can say the same 'FROM A SALVAGE CRATE'.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "tone",
+        "a": { "path": "BOARD.md", "line": 457, "quote": "Supply locked \"crate unlocks\" until unlocked", "lore_id": null },
+        "b": { "path": "design/gdd.md", "line": 234, "quote": "**Supply** and a **third slot** are separate unlocks a salvage crate can give; Supply can go in any slot once unlocked.", "lore_id": "term.netsight" },
+        "canon_status": { "a": "not_in_bible", "b": "not_in_bible" },
+        "options": [
+          "FROM A SALVAGE CRATE on the locked card; hint counts slots",
+          "LOCKED · SALVAGE CRATE; hint counts slots",
+          "Keep 'crate unlocks' (canon frame's words) and only fix the hint count"
+        ],
+        "blast_radius": ["Runtime/Ui/PlayerWords.cs", "Runtime/Ui/GarageScreen.cs", "Tests Garage_SupplyLocked_CrateUnlocks, Garage_PowersHint_SlotsAndUpgradePrice"]
+      }
+    },
+    {
+      "id": "NC-8",
+      "severity": "low",
+      "title": "Receipt header names the garage's location; lore leaves 'one known address' open",
+      "evidence": [
+        { "path": "BOARD.md", "line": 456, "quote": "sub line **KREW GARAGE · UNDER THE VIADUCT** (canon says Chop Shop, retired by LORE-D7; `place.garage` sits under a viaduct)" },
+        { "path": "lore/places/place.garage.md", "line": 22, "quote": "Sits under a viaduct, away from State lamps." },
+        { "path": "lore/places/place.garage.md", "line": 26, "quote": "One garage per district patch, or one known address?" }
+      ],
+      "recommendation": "The header is grounded (place.garage is canon, 'the Krew garage' is an alias, Chop Shop is gone per LORE-D7), so it passes the names rule. Two small tensions for kr0 (plan open item 1): a hideout printing where it is, and the header quietly settling the open question. Keep it if kr0 reads it as the crew's dry joke.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "motive_vs_action",
+        "a": { "path": "BOARD.md", "line": 456, "quote": "sub line **KREW GARAGE · UNDER THE VIADUCT** (canon says Chop Shop, retired by LORE-D7; `place.garage` sits under a viaduct)", "lore_id": "place.garage" },
+        "b": { "path": "lore/places/place.garage.md", "line": 26, "quote": "One garage per district patch, or one known address?", "lore_id": "place.garage" },
+        "canon_status": { "a": "canon", "b": "canon" },
+        "options": [
+          "Keep KREW GARAGE · UNDER THE VIADUCT (grounded; reads as one known address)",
+          "KREW GARAGE alone",
+          "KREW GARAGE · NO ADDRESS (the hideout joke, \"proposed\": true)"
+        ],
+        "blast_radius": ["Runtime/Ui/ReportScreen.cs", "Tests Receipt_NoChopShop", "place.garage open question"]
+      }
+    },
+    {
+      "id": "NC-9",
+      "severity": "low",
+      "title": "PAID stamp: scrap is banked, not paid; only Dao 'buys scrap' explains it",
+      "evidence": [
+        { "path": "BOARD.md", "line": 456, "quote": "a cyan PAID stamp (`StampBox` kept)" },
+        { "path": "design/gdd.md", "line": 80, "quote": "each banks the scrap they carried and moves to the next level" },
+        { "path": "lore/characters/char.dao-mandela.md", "line": 20, "quote": "Works the garage counter in Hardlight: buys scrap, sells parts, hands out the contract" }
+      ],
+      "recommendation": "PAID sits under BANKED and can sit beside 'Contract: FAILED' on the same paper. It holds if the receipt is Dao's counter paying for the haul (canon 'buys scrap'), but the GDD's currency is scrap itself and nothing is sold. Fix options below; low stakes.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "ludonarrative",
+        "a": { "path": "BOARD.md", "line": 456, "quote": "a cyan PAID stamp (`StampBox` kept)", "lore_id": null },
+        "b": { "path": "design/gdd.md", "line": 80, "quote": "each banks the scrap they carried and moves to the next level", "lore_id": "term.scrap" },
+        "canon_status": { "a": "not_in_bible", "b": "not_in_bible" },
+        "options": [
+          "Keep PAID (Dao's counter took the haul; matches the canon frame)",
+          "BANKED stamp (the GDD's word; repeats the total's label)",
+          "LOGGED stamp"
+        ],
+        "blast_radius": ["Runtime/Ui/ReportScreen.cs", "char.dao-mandela", "term.scrap"]
+      }
+    },
+    {
+      "id": "NC-10",
+      "severity": "low",
+      "title": "Proposed term.netsight still says a hand of three abilities; S4 says two slots and NETSIGHT POWERS",
+      "evidence": [
+        { "path": "lore/terms/term.netsight.md", "line": 18, "quote": "Abilities are paid for with Bandwidth. The crew carries a hand of three, picked and upgraded at the garage (kr0, 2026-11-03)." },
+        { "path": "design/gdd.md", "line": 234, "quote": "Every pilot starts with two hand slots holding Blackout and Decoy." }
+      ],
+      "recommendation": "Lore-writer updates the proposed entry: powers (GDD-D115 (4)), two slots with a third from a salvage crate, Supply not 'Supply drop'. No player string changes.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": { "path": "lore/terms/term.netsight.md", "line": 18, "quote": "Abilities are paid for with Bandwidth. The crew carries a hand of three, picked and upgraded at the garage (kr0, 2026-11-03).", "lore_id": "term.netsight" },
+        "b": { "path": "design/gdd.md", "line": 234, "quote": "Every pilot starts with two hand slots holding Blackout and Decoy.", "lore_id": null },
+        "canon_status": { "a": "proposed", "b": "not_in_bible" },
+        "options": [
+          "Lore-writer rewrites the fact to two slots plus a crate-given third, called powers",
+          "Drop the slot count from lore; point to the GDD Netsight section"
+        ],
+        "blast_radius": ["term.netsight", "lore/INDEX.md (rebuild)"]
+      }
+    },
+    {
+      "id": "NC-11",
+      "severity": "low",
+      "title": "NEXT RAID tab vs LEVEL on the destroyed card and the GDD's 'Next level card'",
+      "evidence": [
+        { "path": "BOARD.md", "line": 467, "quote": "(3) The destroyed card says LEVEL (the GDD's word) where canon says RAID." },
+        { "path": "BOARD.md", "line": 457, "quote": "tabs PARTS · SPOOKY J, POWERS · DZ33, NEXT RAID · DAO" },
+        { "path": "design/gdd.md", "line": 318, "quote": "**Next level card:** the level you are about to play, its contract, sector condition and twist" }
+      ],
+      "recommendation": "LEVEL on the destroyed card is right (GDD and title both say level). NEXT RAID can stay if raid is the job and level its number: the card's first line should read 'LEVEL n' so the two words meet once. No conflict with lore.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "name_collision",
+        "a": { "path": "BOARD.md", "line": 457, "quote": "tabs PARTS · SPOOKY J, POWERS · DZ33, NEXT RAID · DAO", "lore_id": "char.dao-mandela" },
+        "b": { "path": "design/gdd.md", "line": 318, "quote": "**Next level card:** the level you are about to play, its contract, sector condition and twist", "lore_id": null },
+        "canon_status": { "a": "canon", "b": "not_in_bible" },
+        "options": [
+          "Keep NEXT RAID · DAO; the card heads with LEVEL n",
+          "Tab says NEXT LEVEL · DAO (one word everywhere)"
+        ],
+        "blast_radius": ["Runtime/Ui/GarageScreen.cs", "Tests Garage_NextRaid_ContractConditionTwistSeed", "design/prototypes/hardlight.md"]
+      }
+    }
+  ],
+  "not_checked": [
+    "Passed, no finding: JUGGERNAUT banner and bar lettering, no WARDEN or BOSS in any S4 plan string (LORE-D8); boss bar State red, never pink.",
+    "Passed: Uplink as the one on-screen name in the S4 beats; no 'uplink node' or Chop Shop on screen (LORE-D7, D8). Upl1nk is not used in S4; if added later it needs the pink 1.",
+    "Passed: POWERS · DZ33 (char.dz33:24 installs powers); NEXT RAID · DAO hands out the contract (char.dao-mandela:20); NETSIGHT POWERS (GDD-D115 (4)).",
+    "Passed: 'n INSIDE' radii and ignores match the GDD table (Blackout 24 m all enemies, the Juggernaut only 3 s; Decoy 60 m, snipers and Juggernaut ignore); Blackout lore 'bosses resist' agrees.",
+    "Passed: solo marker YOU, never P1 (hardlight.md:113). Co-op map labels were not in the plan and were not checked.",
+    "Passed: receipt lines Kills, Spans dropped, Contract PAID/FAILED, Revives, Left on the floor LOST, Salvage crate KEPT match GDD Extract and Economy wording; 'TAB back to the street' and 'YOU REACHED LEVEL n · WAVE w'.",
+    "Not checked: title loop video content (canon art, not text); Dz33's holo table showing continents against a world-city (art, out of scope); CLIMB COMPLETE receipt title; PlayerWords.cs as built."
+  ]
+}

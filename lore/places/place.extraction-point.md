@@ -12,13 +12,14 @@ relations:
   - { rel: controlled_by, id: faction.megacorps }
   - { rel: related_to, id: enemy.juggernaut }
 rules: [GDD-D101, GDD-D102]
-source: "kr0, 2026-11-12, Review Desk lore-place-extraction-point (accept with change: no podium, uplink node, hack, boss response, Krew control); lore-writer, 2026-11-12, rewrite of the 2026-11-11 proposal (2026-11-11-workstream-i); kr0, 2026-11-13 (the uplink node is the uplink crown; call it uplink node)"
+source: "kr0, 2026-11-12, Review Desk lore-place-extraction-point (accept with change: no podium, uplink node, hack, boss response, Krew control); lore-writer, 2026-11-12, rewrite of the 2026-11-11 proposal (2026-11-11-workstream-i); kr0, 2026-11-13 (the uplink node is the uplink crown; call it uplink node); kr0, 2026-11-16 (Uplink is the official player-facing name; Upl1nk as coloured-1 leet styling)"
 updated: 2026-11-16
 ---
 
 ## Facts
 
 - Uplink nodes are the tall comms towers ringed with lights and satellite dishes; the name is "uplink node" everywhere, and the older name "Uplink Crown" is retired (kr0, 2026-11-16, LORE-D7).
+- The official name players see on screen (HUD, map, comms, tips) is **"Uplink"** (kr0, 2026-11-16: "Uplink is the official name"; LORE-D8); "uplink node" stays the lore and design name of the tower. Some text may style it in leet as "Upl1nk", always with the 1 coloured crew pink.
 - Each one is owned by the State or a megacorp; the State uses them for censorship, so people believe things are OK; the Krew's hack turns one into a pirate broadcast across the metro (kr0, 2026-11-02).
 - The terminal sits at the foot of the tower (kr0, 2026-11-13, art note). The Krew activates it there; the lit tower above is what the district sees.
 - Canon by kr0, 2026-11-12 (Review Desk: "largely correct", with the change below). Id kept; the earlier "podium", "seal" and "cutter" wording is dropped.

@@ -54,8 +54,9 @@ namespace Hardlight.Tests
             {
                 g.Campaign = new Campaign(CampaignSave.NewCampaign(7));
                 var s = GarageScreen.Create(g); s.Refresh(); s.RefreshHand();
-                int n = s.GetComponentsInChildren<Text>(true).Count(t => t.text.Contains("a salvage crate can give it"));
-                Assert.GreaterOrEqual(n, 2, "slot 3 and the Supply card");
+                // UI S4 (NC-7): the Supply card says FROM A SALVAGE CRATE; the slot count is in the holo's hint ("Two slots.")
+                Assert.AreEqual(PlayerWords.SupplyLocked, s.PowerSub(NetsightRules.Supply), "the Supply card");
+                StringAssert.StartsWith("Two slots.", s.PowersHint.text, "slot 3 is not open");
             }
             finally { Object.DestroyImmediate(g.gameObject); }
         }

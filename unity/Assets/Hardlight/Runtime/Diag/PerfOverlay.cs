@@ -2,10 +2,11 @@ using System;
 using System.Text;
 using UnityEngine;
 using UnityEngine.Profiling;
+using UnityEngine.UI;
 
 namespace Hardlight.Runtime.Diag
 {
-    // The FPS and system monitor (Settings > Diagnostics > Show FPS monitor, hl.diag.overlay, default off): a small IMGUI block at the
+    // The FPS and system monitor (Settings > Diagnostics > Show FPS monitor, hl.diag.overlay, default off): a small uGUI block at the
     // top right, under the combo meter. Frame times come from FrameStats (2 s window); the text is rebuilt 4 times a second, so a
     // frame allocates nothing. Reads the runner and the device and never writes a rule.
     public sealed class PerfOverlay : MonoBehaviour
@@ -16,20 +17,19 @@ namespace Hardlight.Runtime.Diag
         HlRunner run;
         string text = "";
         float nextBuild; int ticksSum, lostFrames; float lostSum;
-        GUIStyle style; Texture2D back;
 
         void Awake() { run = GetComponent<HlRunner>(); }
 
         void LateUpdate()
         {
-            if (!DiagSettings.Overlay) { if (stats.Frames > 0 || text.Length > 0) { stats.Clear(); text = ""; } return; }
+            if (!DiagSettings.Overlay) { if (stats.Frames > 0 || text.Length > 0) { stats.Clear(); text = ""; } Show(); return; }
             float now = Time.realtimeSinceStartup;
             stats.Add(now, Time.unscaledDeltaTime);
             if (run != null) { ticksSum += run.TicksThisFrame; if (run.LostSeconds > 0f) { lostFrames++; lostSum += run.LostSeconds; } }
             if (now < nextBuild) return;
             nextBuild = now + RebuildEvery;
             stats.Compute(now);
-            Build();
+            Build(); Show();
             ticksSum = 0; lostFrames = 0; lostSum = 0f;
         }
 
@@ -53,22 +53,23 @@ namespace Hardlight.Runtime.Diag
             text = sb.ToString();
         }
 
-        void OnGUI()
+        // a uGUI block (no IMGUI in the player's path, merge of main into the UI build): top right, under the combo meter
+        Text label; Canvas canvas;
+        public string Shown => canvas != null && canvas.enabled ? text : "";   // what the monitor prints (tests)
+
+        void Show()
         {
-            if (!DiagSettings.Overlay || text.Length == 0) return;
-            if (style == null)
+            bool on = DiagSettings.Overlay && text.Length > 0;
+            if (on && label == null)
             {
-                back = new Texture2D(1, 1); back.SetPixel(0, 0, new Color(0f, 0f, 0f, 0.6f)); back.Apply();
-                style = new GUIStyle(GUI.skin.label) { fontSize = 13, alignment = TextAnchor.UpperLeft, wordWrap = false, padding = new RectOffset(8, 8, 6, 6) };
-                style.normal.textColor = Color.white; style.normal.background = back;
+                canvas = Ui.HlUi.Canvas("HlPerfOverlay", 90); canvas.transform.SetParent(transform, false);
+                var back = Ui.HlUi.Img(canvas.transform, "Perf", null, new Color(0f, 0f, 0f, 0.6f), new Vector2(-14f, -168f), new Vector2(390f, 186f), new Vector2(1f, 1f));
+                label = Ui.HlUi.Label(back.rectTransform, "", 16, Color.white, Vector2.zero, new Vector2(370f, 176f), TextAnchor.UpperLeft);
             }
-            float s = Mathf.Max(1f, Screen.height / 900f);
-            var was = GUI.matrix; GUI.matrix = Matrix4x4.Scale(Vector3.one * s);
-            float w = 320f, h = 150f, x = Screen.width / s - w - 12f, y = 140f;
-            GUI.Label(new Rect(x, y, w, h), text, style);
-            GUI.matrix = was;
+            if (canvas != null && canvas.enabled != on) canvas.enabled = on;
+            if (on && !ReferenceEquals(label.text, text)) label.text = text;
         }
 
-        void OnDestroy() { if (back != null) Destroy(back); }
+        void OnDestroy() { if (canvas != null) Destroy(canvas.gameObject); }
     }
 }

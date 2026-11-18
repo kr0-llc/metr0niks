@@ -9,7 +9,7 @@ using Metr0niks.Core;
 
 namespace Hardlight.Runtime
 {
-    public enum Phase { Title, Garage, Briefing, Raid, Report, Lobby }
+    public enum Phase { Title, Garage, Splash, Raid, Report, Lobby }
 
     // The M2 loop in the one HardlightRaid scene: Title -> Garage -> Raid -> Report -> Garage. The district stays loaded;
     // the title camera orbits it. Writes the save at the moments EX-1 names: Drop in (the in-raid mark, before the first
@@ -47,12 +47,17 @@ namespace Hardlight.Runtime
         public void SetSeedText(string text) { SeedText = text ?? ""; ApplySeed(); garage.RefreshSeed(); }
 
         HlRunner run;
-        TitleScreen title; BriefingScreen briefing; Feel.HlMusic music; GarageScreen garage; ReportScreen report; PauseScreen pause; LoopHud loopHud; LobbyScreen lobby; NetOverlay overlay;
+        TitleScreen title; DropSplash splash; SettingsScreen settings; Feel.HlMusic music; GarageScreen garage; ReportScreen report; PauseScreen pause; LoopHud loopHud; LobbyScreen lobby; NetOverlay overlay;
         public NetLink Link { get; private set; }
         public string PlayLink;                                   // the web play link for invites, once kr0 picks a host
         Transform garageRoot; public Garage.GarageMech GarageMech { get; private set; }
-        float orbit, endT, pauseFillT; bool ended, settingsOpen;
-        public float MouseSensitivity = 0.11f; public bool InvertY; public float Volume = 1f, Music = Feel.HlMusic.DefaultVolume;
+        float orbit, endT, pauseFillT; bool ended;
+        public const float MouseDefault = 0.11f;
+        public const string VolumeKey = "hl.volume", MouseKey = "hl.mouse", InvertKey = "hl.invertY", EffectsKey = "hl.effects";
+        public float MouseSensitivity = MouseDefault; public bool InvertY; public float Volume = 1f, Music = Feel.HlMusic.DefaultVolume;
+        public float Effects = 1f;                        // Settings: the effects volume (0..1); the feel layer multiplies every cue by it
+        /// The effects volume for the feel layer (1 with no game).
+        public static float EffectsVolume => Instance != null ? Instance.Effects : 1f;
         public int CameraIndex;                           // Settings: the camera view (CameraView), saved as hl.camera
         public bool RaidEnded => ended;
         static readonly Vector3 GaragePos = new Vector3(96f, 140f, -160f);
@@ -72,7 +77,7 @@ namespace Hardlight.Runtime
                 Campaign = new Campaign(s);
                 if (Campaign.ResolveInterrupted()) { Save(s); LoadError = null; Toast = "Your last raid was left mid-way: it counts as a death."; }
             }
-            title = TitleScreen.Create(this); briefing = BriefingScreen.Create(this); briefing.Show(false); music = Feel.HlMusic.Create(this, run); garage = GarageScreen.Create(this); report = ReportScreen.Create(this); pause = PauseScreen.Create(this); loopHud = LoopHud.Create(this, run);
+            title = TitleScreen.Create(this); splash = DropSplash.Create(this); settings = SettingsScreen.Create(this); music = Feel.HlMusic.Create(this, run); garage = GarageScreen.Create(this); report = ReportScreen.Create(this); pause = PauseScreen.Create(this); loopHud = LoopHud.Create(this, run);
             Link = NetLink.Create(transform); Link.OnDesync = WriteDesyncReport; Link.TuneSource = () => run.Tune; Link.RulesSource = () => run.Rules; lobby = LobbyScreen.Create(this, Link); overlay = NetOverlay.Create(this, Link, run);
             lobby.Show(false); HlNetBoot.Attach(this, run);
             BuildGarageStage();
@@ -81,24 +86,37 @@ namespace Hardlight.Runtime
         }
 
         public string Toast;
+        bool keepSeed;
 
         // ---- phases
 
         public void ShowTitle()
         {
-            garageRoot.gameObject.SetActive(false); Phase = Phase.Title; run.Paused = true; run.CameraFree = true; SetHud(false);
-            title.Show(true); briefing.Show(false); garage.Show(false); report.Show(false); lobby.Show(false);
+            garageRoot.gameObject.SetActive(title.Backdrop.NeedsGarage); Phase = Phase.Title; run.Paused = true; run.CameraFree = true; SetHud(false);
+            if (Campaign != null && GarageMech != null) GarageMech.Show(Campaign.ToLoadout(), Slot.ArmR, false);   // the bay shows what is fitted, never a preview
+            title.Show(true); splash.Show(false); garage.Show(false); report.Show(false); lobby.Show(false);
             Cursor.lockState = CursorLockMode.None;
         }
 
         public void ShowGarage()
         {
             if (Campaign == null) NewCampaign();
-            if (!SeedIsTyped) RollSeed(); else ApplySeed();     // a fresh roll for this garage visit unless the player typed one
+            if (!SeedIsTyped && !keepSeed) RollSeed(); else ApplySeed();     // a fresh roll for this garage visit unless the player typed one, or came back from the splash
+            keepSeed = false;
             coopGarage = CoopGarageNow();                      // after a co-op raid: the co-op garage while the room has a partner (HlGame.Coop)
             garageRoot.gameObject.SetActive(true); Phase = Phase.Garage; run.Paused = true; run.CameraFree = true; SetHud(false);
-            title.Show(false); briefing.Show(false); report.Show(false); lobby.Show(false); garage.Show(true); garage.Refresh();
+            title.Show(false); splash.Show(false); report.Show(false); lobby.Show(false); garage.Show(true); garage.Refresh();
             Cursor.lockState = CursorLockMode.None;
+            EnterMenuLens(Phase.Garage);
+        }
+
+        /// N1 (verifier pass 2): a menu camera starts from its own pose on the entry frame. The raid's lens state (a hit-stop hold, its ease,
+        /// shake, push and punch) is dropped and the camera is posed now, not on the next Update.
+        void EnterMenuLens(Phase ph)
+        {
+            if (run == null || run.Cam == null) return;
+            if (run.FeelLayer != null && run.FeelLayer.CameraFx != null) run.FeelLayer.CameraFx.Clear();
+            CameraFor(ph);
         }
 
         // Writes the save; on an IO failure the state stays in memory, the player is told, and the next write point retries.
@@ -139,7 +157,9 @@ namespace Hardlight.Runtime
         // ---- the resume code (kr0 2026-11-03)
 
         public static string ShortCode(string c) => c == null ? "" : c.Length <= 26 ? c : c.Substring(0, 22) + "...";
-        public void CopyResumeCode() { var c = ResumeCode(); if (c != null) GUIUtility.systemCopyBuffer = c; }
+        /// The last code put on the clipboard (tests read it: a batch run may have no clipboard).
+        public static string LastCopied;
+        public void CopyResumeCode() { var c = ResumeCode(); if (c != null) { GUIUtility.systemCopyBuffer = c; LastCopied = c; } }
         public string ResumeCode() => Campaign != null ? CampaignCode.Encode(Campaign.Save) : null;
 
         /// Loads a campaign from a pasted code. Returns null on success, else the reason (shown to the player).
@@ -160,7 +180,6 @@ namespace Hardlight.Runtime
             {
                 case Phase.Title: title.Show(true); break;
                 case Phase.Garage: garage.Refresh(); break;
-                case Phase.Briefing: briefing.Show(true); break;
                 case Phase.Report: report.Open(run.Raid); report.Skip(); break;
                 case Phase.Raid: run.RefreshMechViews(); break;
             }
@@ -168,13 +187,22 @@ namespace Hardlight.Runtime
 
         public void ResetBrokenSave() { NewCampaign(); ShowGarage(); }
 
-        // The mission briefing between the garage and the raid (kr0 2026-11-02). Nothing is written here: DropIn still writes the in-raid mark.
-        public void ShowBriefing()
+        /// The title's backdrop (TitleBackdrop): Loop (default), LiveGarage, CityOrbit or Still with a picture.
+        public void SetBackdrop(TitleBackdrop.Mode mode, Texture2D still = null)
+        {
+            title.Backdrop.Set(mode, still);
+            if (Phase == Phase.Title) { garageRoot.gameObject.SetActive(title.Backdrop.NeedsGarage); title.Backdrop.Begin(); }   // a loop picked on the title starts now
+        }
+
+        // The drop splash between the garage's DROP IN and the raid (ASSET-053/055, kr0 2026-11-03): it runs DropIn itself after
+        // DropSplash.Hold seconds or a key. Nothing is written here: DropIn still writes the in-raid mark.
+        public void ShowSplash()
         {
             if (Campaign == null) NewCampaign();
-            garageRoot.gameObject.SetActive(true); Phase = Phase.Briefing; run.Paused = true; run.CameraFree = true; SetHud(false);
-            title.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); briefing.Show(true);
+            garageRoot.gameObject.SetActive(true); Phase = Phase.Splash; run.Paused = true; run.CameraFree = true; SetHud(false);
+            title.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); splash.Show(true);
             Cursor.lockState = CursorLockMode.None;
+            EnterMenuLens(Phase.Splash);
         }
 
         public void DropIn()
@@ -186,14 +214,14 @@ namespace Hardlight.Runtime
             Save(save);                                    // EX-1: the in-raid mark (and the seed) is on disk before the first tick
             run.Restart(Campaign.ToLoadout(), save.Level, LastPlan, seed);
             Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false;
-            title.Show(false); briefing.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); SetHud(true);
+            title.Show(false); splash.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); SetHud(true);
             run.CameraFree = false; run.Paused = false;
             if (!Application.isBatchMode) Cursor.lockState = CursorLockMode.Locked;
         }
 
         void ShowReport()
         {
-            garageRoot.gameObject.SetActive(false); Phase = Phase.Report; run.Paused = true; run.CameraFree = true; SetHud(false); briefing.Show(false);
+            garageRoot.gameObject.SetActive(false); Phase = Phase.Report; run.Paused = true; run.CameraFree = true; SetHud(false); splash.Show(false);
             report.Show(true); report.Open(run.Raid);
             Cursor.lockState = CursorLockMode.None;
         }
@@ -267,13 +295,15 @@ namespace Hardlight.Runtime
             if (Phase == Phase.Raid)
             {
                 // co-op: the raid left Playing here but its end event was never dispatched (a fast-forward stepped over it): end it now (review 2026-11-07)
+                if (!run.Cam.enabled) run.Cam.enabled = true;   // a raid always renders (the title loop turns the camera off)
                 if (MissedTheEnd(run.NetLive, run.Raid.State, ended)) { if (run.Raid.State == RaidState.Extracted) OnExtracted(); else EndByDeath(); }
-                if (k != null && k.escapeKey.wasPressedThisFrame && !ended) SetPaused(!IsPaused);
+                if (k != null && k.escapeKey.wasPressedThisFrame && !ended) RaidEsc();
                 if (ended) { run.Paused = true; if ((endT += Time.unscaledDeltaTime) > 1.6f) ShowReport(); }
                 else if (run.NetLive) { run.Paused = false; run.InputMuted = IsPaused; }      // net play: the sim cannot stop for a menu
                 else run.Paused = IsPaused;
-                ShowPause(IsPaused && !ended && !settingsOpen);
-                bool modal = Ui.SettingsModal.HideHud(true, IsPaused, settingsOpen, ended, run.NetLive);
+                if (ended && SettingsOpen) SettingsOpen = false;
+                ShowPause(IsPaused && !ended && !SettingsOpen);
+                bool modal = Ui.SettingsModal.HideHud(true, IsPaused, SettingsOpen, ended, run.NetLive);
                 run.Hud.SetModal(modal); loopHud.SetModal(modal);
             }
             else { ShowPause(false); run.Hud.SetModal(false); loopHud.SetModal(false); CameraFor(Phase); MenuInput(k); }
@@ -296,19 +326,24 @@ namespace Hardlight.Runtime
             }
             if (k != null && k.escapeKey.wasPressedThisFrame)
             {
-                if (Phase == Phase.Lobby) LeaveLobby();
-                else if (Phase == Phase.Garage) { if (coopGarage) ReturnToLobby(); else ShowTitle(); }
-                else if (Phase == Phase.Briefing) ShowGarage();
+                if (SettingsOpen) SettingsOpen = false;                // Esc closes Settings first (and saves)
+                else if (Phase == Phase.Title && title.Confirming) title.CancelAsk();
+                else if (Phase == Phase.Lobby) LeaveLobby();
+                else if (Phase == Phase.Garage) { if (!garage.CloseFolds()) GarageBack(); }   // an open fold closes first (S3 review S3)
+                else if (Phase == Phase.Splash) { keepSeed = true; ShowGarage(); }   // back from the splash: the same seed, no reroll
                 else if (Phase == Phase.Report) ShowGarage();
             }
         }
 
-        public GameObject DefaultButton() => Phase == Phase.Lobby ? lobby.Default : Phase == Phase.Title ? title.Default : Phase == Phase.Garage ? garage.Default : Phase == Phase.Briefing ? briefing.Default : Phase == Phase.Report ? report.Default : null;
+        /// The garage's BACK key cap and Esc (UI build S3): to the title with the campaign kept in memory (CONTINUE waits); in co-op back to the lobby.
+        public void GarageBack() { if (Phase != Phase.Garage) return; if (InCoop) ReturnToLobby(); else ShowTitle(); }   // the same co-op check as DROP IN
+
+        public GameObject DefaultButton() => SettingsOpen ? settings.Default : Phase == Phase.Lobby ? lobby.Default : Phase == Phase.Title ? title.Default : Phase == Phase.Garage ? garage.Default : Phase == Phase.Report ? report.Default : null;
 
         static void StepFocus(UnityEngine.EventSystems.EventSystem es, int dir)
         {
             var list = new System.Collections.Generic.List<UnityEngine.UI.Selectable>();
-            foreach (var s in UnityEngine.UI.Selectable.allSelectablesArray) if (s.isActiveAndEnabled && s.interactable && s.navigation.mode != UnityEngine.UI.Navigation.Mode.None) list.Add(s);
+            foreach (var s in UnityEngine.UI.Selectable.allSelectablesArray) if (s.isActiveAndEnabled && s.IsInteractable() && s.navigation.mode != UnityEngine.UI.Navigation.Mode.None) list.Add(s);
             if (list.Count == 0) return;
             list.Sort((a, b) => { var pa = a.transform.position; var pb = b.transform.position; int y = -pa.y.CompareTo(pb.y); return Mathf.Abs(pa.y - pb.y) > 8 ? y : pa.x.CompareTo(pb.x); });
             int i = list.FindIndex(s => s.gameObject == es.currentSelectedGameObject);
@@ -316,38 +351,94 @@ namespace Hardlight.Runtime
             es.SetSelectedGameObject(list[i].gameObject);
         }
 
+        // ---- the submit guard (verifier F1): a key press that opened a screen never also presses that screen's default button. When the phase
+        // changes, the EventSystem's navigation events (submit, move, cancel) stay off for the opening frame and until Enter, numpad Enter and
+        // Space have all been up for SubmitQuiet (so an auto-repeating held key never submits); the mouse is never blocked. One place for every menu a key opens (the report after an Enter extract, the garage, ...).
+        Phase guardPhase = (Phase)(-1); bool guarding; UnityEngine.EventSystems.EventSystem guardEs;
+        public bool SubmitGuarded => guarding;
+        public static bool SubmitKeyDown(Keyboard k) => k != null && (k.enterKey.isPressed || k.numpadEnterKey.isPressed || k.spaceKey.isPressed);
+
+        /// A submit key counts as held until it has been up this long: an OS key auto-repeat (X11 sends release and press pairs about every 30 ms
+        /// while a key is held) must not read as a fresh press on the new screen (verifier F1: a held Enter skipped the receipt).
+        public const float SubmitQuiet = 0.25f;
+        float lastSubmitDown = -99f;
+
+        void LateUpdate()
+        {
+            if (SubmitKeyDown(Keyboard.current)) lastSubmitDown = Time.unscaledTime;
+            if (Phase != guardPhase)
+            {   // the opening frame: navigation off on the EventSystem that is current now, remembered so the same one is turned back on
+                guardPhase = Phase; EndGuard(); StartGuard();
+                return;
+            }
+            // N4 (verifier pass 2: the dev console's Enter pressed NEW CLIMB, DROP IN and BACK TO THE GARAGE): while the console is open the
+            // guard holds, and on the frame it closes it lifts by the same rule as a new screen (every submit key up for SubmitQuiet)
+            if (DevConsoleOpen != null && DevConsoleOpen()) { if (!guarding) StartGuard(); return; }
+            if (!guarding || Time.unscaledTime - lastSubmitDown < SubmitQuiet) return;
+            EndGuard();
+        }
+
+        void StartGuard()
+        {
+            guarding = true; guardEs = EventSystemForGuard != null ? EventSystemForGuard() : UnityEngine.EventSystems.EventSystem.current; if (guardEs != null) guardEs.sendNavigationEvents = false;
+        }
+
+        /// The dev console is open (DevHost sets it; the Dev assembly sees Runtime, not the other way round). Null in a build without it.
+        public static Func<bool> DevConsoleOpen;
+
+        /// Turns navigation back on for the EventSystem the guard turned off (review round 3, G1: also when HlGame is disabled or destroyed).
+        void EndGuard()
+        {
+            if (guarding && guardEs != null) guardEs.sendNavigationEvents = true;
+            guarding = false; guardEs = null;
+        }
+
+        void OnDisable() => EndGuard();
+        /// Tests: where the guard finds the current EventSystem (EditMode never enables one, so EventSystem.current stays empty there).
+        public Func<UnityEngine.EventSystems.EventSystem> EventSystemForGuard;
+        /// Tests: the next LateUpdate counts as a phase change (guards again).
+        public void ResetGuardPhaseForTest() { guardPhase = (Phase)(-1); }
+
         void OnApplicationFocus(bool focus)
         {
             // losing focus in solo pauses the raid (not in batch, tests or the autopilot)
             if (!focus && Phase == Phase.Raid && !ended && !run.NetLive && !Application.isBatchMode && !run.Autopilot && run.ScriptedInput == null) SetPaused(true);
         }
 
+        // Esc in a live raid: Settings closes first, then the abandon question, else the pause toggles.
+        void RaidEsc()
+        {
+            if (SettingsOpen) SettingsOpen = false;
+            else if (IsPaused && pause.Confirming) pause.SetConfirm(false);
+            else SetPaused(!IsPaused);
+        }
+
         public void SetPaused(bool p)
         {
-            IsPaused = p; if (run.NetLive) run.InputMuted = p; else run.Paused = p; settingsOpen = false;
+            IsPaused = p; if (run.NetLive) run.InputMuted = p; else run.Paused = p; if (SettingsOpen) SettingsOpen = false;
             Cursor.lockState = p ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = p;
         }
 
         void CameraFor(Phase ph)
         {
             var cam = run.Cam;
-            if (ph == Phase.Garage || ph == Phase.Briefing)
+            orbit += Time.unscaledDeltaTime * 4f;
+            bool covered = ph == Phase.Title && title.Backdrop.CoversScreen;   // UI S4: the 3D camera is off while the title loop (or its poster) fills the screen
+            if (cam.enabled == covered) cam.enabled = !covered;
+            if (ph == Phase.Title) { title.Backdrop.Place(cam, GaragePos, orbit); if (GarageMech != null) GarageMech.Turntable.rotation = Quaternion.Euler(0, 160f, 0); return; }
+            if (ph == Phase.Garage || ph == Phase.Splash)
             {
-                // the board's three-quarter view, slightly high, with a slow breathing drift so the bay feels alive
+                // UI S4: the front view framed like canon garage-bay-v1 (the title's diorama from the front), with a slow breathing drift
                 float t = Time.unscaledTime;
-                var pos = GaragePos + Garage.GarageStage.CamPos + new Vector3(Mathf.Sin(t * 0.21f) * 0.9f, Mathf.Sin(t * 0.17f) * 0.35f, Mathf.Sin(t * 0.13f) * 0.5f);
-                var look = GaragePos + Garage.GarageStage.CamLook + (GarageMech != null ? GarageMech.CamNudge : Vector3.zero);   // eases toward the chosen slot
-                cam.transform.SetPositionAndRotation(pos, Quaternion.AngleAxis(Garage.GarageStage.CamYawShift, Vector3.up) * Quaternion.LookRotation(look - pos, Vector3.up));
-                cam.fieldOfView = Garage.GarageStage.CamFov;
+                Garage.GarageStage.FrontPose(GaragePos, t, GarageMech != null ? GarageMech.CamNudge : Vector3.zero, out var pos, out var rot);   // eases toward the chosen slot
+                cam.transform.SetPositionAndRotation(pos, rot);
+                cam.fieldOfView = Garage.GarageStage.FrontFov;
                 if (GarageMech != null) GarageMech.Turntable.rotation = Quaternion.Euler(0, 160f + Mathf.Sin(t * 0.35f) * 30f, 0);   // the frame sways on its turntable, front to the lens
                 return;
             }
-            // the title and the report: a slow orbit over the district
-            orbit += Time.unscaledDeltaTime * 4f;
-            var c = new Vector3(96f, 10f, 96f);
-            var rot = Quaternion.Euler(28f, orbit, 0);
-            cam.transform.SetPositionAndRotation(c - rot * Vector3.forward * 190f, rot);
-            cam.fieldOfView = 45f;
+            // the report and the lobby: a slow orbit over the district
+            TitleBackdrop.Pose(TitleBackdrop.Mode.CityOrbit, GaragePos, orbit, out var p, out var r, out var f);
+            cam.transform.SetPositionAndRotation(p, r); cam.fieldOfView = f;
         }
 
         // the garage: the frame in a built workshop (Runtime/Garage), high over the district; shown in the Garage phase only
@@ -361,14 +452,14 @@ namespace Hardlight.Runtime
             GarageMech.Show(Loadout.Starter(), Slot.ArmR, false);
         }
 
-        // ---- pause (ink PauseScreen, with the contract) and its settings drawer (plain IMGUI until the Settings B slice)
+        // ---- pause (ink PauseScreen, with the contract and the save code) and Settings (SettingsScreen)
 
         public PauseScreen Pause => pause;
         public int LocalSlot => run != null ? run.LocalIdx : 0;   // the report reads this pilot's waves (U1)
         /// The report's numbers, taken the moment the raid ends (round 2, review item 7): a teardown or a disconnect after it (LocalIdx back to
         /// 0) cannot swap in another pilot's waves.
         public Ui.ReportScreen.Snap LastReport { get; private set; }
-        void SnapReport() { if (run != null && run.Raid != null) LastReport = Ui.ReportScreen.Snapshot(run.Raid.Stats, run.LocalIdx); }
+        void SnapReport() { if (run != null && run.Raid != null) LastReport = Ui.ReportScreen.Snapshot(run.Raid, run.LocalIdx); }
 
         void ShowPause(bool on)
         {
@@ -377,62 +468,47 @@ namespace Hardlight.Runtime
             if (on && (pauseFillT -= Time.unscaledDeltaTime) <= 0) { pause.Fill(run.Raid, run.LocalIdx, run.NetLive); pauseFillT = 0.25f; }   // co-op keeps running under the menu
         }
 
-        void OnGUI()
+        /// Settings (SettingsScreen, uGUI): one screen for the title and the pause. Setting it false closes and saves.
+        public bool SettingsOpen
         {
-            if (Phase != Phase.Raid || !IsPaused || !settingsOpen || Diag.BugReportPanel.Capturing) return;   // the bug report's screenshot is taken without the drawer
-            // a modal (U2): a dimmed screen, the drawer centred, the HUD hidden (Update), never over the vitals
-            var was = GUI.color; GUI.color = Ui.SettingsModal.DimFor(run != null && run.NetLive); GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); GUI.color = was;
-            float scale = Mathf.Max(1, Screen.height / 900f);
-            GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
-            GUILayout.BeginArea(Ui.SettingsModal.Area(Screen.width, Screen.height, scale), GUI.skin.box);
-            GUILayout.Label("PAUSED · SETTINGS");
-            SettingsGui();
-            GUILayout.EndArea();
+            get => settings != null && settings.IsOpen;
+            set
+            {
+                if (settings == null || value == settings.IsOpen) return;
+                if (value)
+                {
+                    settings.Closed = RefocusAfterSettings;
+                    settings.Open(run != null && run.NetLive);
+                }
+                else settings.Close();
+            }
         }
 
-        Vector2 settingsScroll;   // the drawer scrolls: Display and Diagnostics made it taller than SettingsModal.H
-
-        public void SettingsGui()
+        void RefocusAfterSettings()
         {
-            if (Diag.BugReportPanel.Capturing) return;
-            var bug = Diag.BugReportPanel.Instance;
-            if (bug != null && bug.FormGui()) return;   // Report a bug: the description box takes the drawer until Save or Cancel
-            settingsScroll = GUILayout.BeginScrollView(settingsScroll);
-            GUILayout.Label($"Master volume {Volume:0.00}"); Volume = GUILayout.HorizontalSlider(Volume, 0, 1);
-            GUILayout.Label(Music <= 0.001f ? "Music off" : $"Music volume {Music:0.00}"); Music = GUILayout.HorizontalSlider(Music, 0, 1);
-            GUILayout.Label($"Mouse sensitivity {MouseSensitivity:0.000}"); MouseSensitivity = GUILayout.HorizontalSlider(MouseSensitivity, 0.03f, 0.3f);
-            InvertY = GUILayout.Toggle(InvertY, "Invert Y");
-            GUILayout.Label("Camera view");
-            CameraIndex = GUILayout.SelectionGrid(CameraIndex, CameraViews.Names, 2);
-            { bool tips = GUILayout.Toggle(TipSettings.Show, "Show tips"); if (tips != TipSettings.Show) TipSettings.Show = tips; }
-            GUILayout.Label("Reduced effects: F8 in the raid");
-            // Display (Mac performance plan, kr0 2026-11-15): VSync and render scale, applied at once
-            GUILayout.Label("DISPLAY");
-            { bool v = GUILayout.Toggle(Diag.DisplaySettings.VSync, "VSync"); if (v != Diag.DisplaySettings.VSync) Diag.DisplaySettings.VSync = v; }
-            GUILayout.Label("Render scale");
-            { int cur = Diag.DisplaySettings.ScaleIndex(Diag.DisplaySettings.RenderScale); int pick = GUILayout.SelectionGrid(cur, Diag.DisplaySettings.ScaleNames, 3); if (pick != cur) Diag.DisplaySettings.RenderScale = Diag.DisplaySettings.Scales[pick]; }
-            // Diagnostics: the monitor, the opt-in log with its consent line, the bug report zip
-            GUILayout.Label("DIAGNOSTICS");
-            { bool o = GUILayout.Toggle(Diag.DiagSettings.Overlay, "Show FPS monitor"); if (o != Diag.DiagSettings.Overlay) Diag.DiagSettings.Overlay = o; }
-            { bool l = GUILayout.Toggle(Diag.DiagSettings.Log, "Keep performance log"); if (l != Diag.DiagSettings.Log) Diag.DiagSettings.Log = l; }
-            { var c = GUI.color; GUI.color = new Color(1f, 1f, 1f, 0.75f); GUILayout.Label(Diag.DiagSettings.LogConsent); GUI.color = c; }
-            if (bug != null) bug.DiagnosticsRows();
-            GUILayout.EndScrollView();
-            if (GUILayout.Button("Done")) { SaveSettings(); settingsOpen = false; }
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            var back = Phase == Phase.Raid ? pause.SettingsButton.gameObject : title.SettingsWord.gameObject;
+            if (es != null && back.activeInHierarchy) es.SetSelectedGameObject(back);
         }
 
-        public bool SettingsOpen { get => settingsOpen; set => settingsOpen = value; }
+        public SettingsScreen Settings => settings;
+        public TitleScreen Title => title;
+        public DropSplash Splash => splash;
+        public ReportScreen Report => report;
+        public GarageScreen GarageUi => garage;   // the garage screen (UiFeel binds to it)
 
         void LoadSettings()
         {
-            Volume = PlayerPrefs.GetFloat("hl.volume", 1f); Music = PlayerPrefs.GetFloat(Feel.HlMusic.Key, Feel.HlMusic.DefaultVolume); MouseSensitivity = PlayerPrefs.GetFloat("hl.mouse", 0.11f); InvertY = PlayerPrefs.GetInt("hl.invertY", 0) == 1;
+            Volume = PlayerPrefs.GetFloat(VolumeKey, 1f); Music = PlayerPrefs.GetFloat(Feel.HlMusic.Key, Feel.HlMusic.DefaultVolume); MouseSensitivity = PlayerPrefs.GetFloat(MouseKey, MouseDefault); InvertY = PlayerPrefs.GetInt(InvertKey, 0) == 1;
+            Effects = PlayerPrefs.GetFloat(EffectsKey, 1f);
             CameraIndex = CameraViews.Load();
             Diag.DiagHost.Ensure(gameObject);   // the monitor, the perf log and the bug report live on this object; VSync and render scale go on screen
         }
 
         public void SaveSettings()
         {
-            PlayerPrefs.SetFloat("hl.volume", Volume); PlayerPrefs.SetFloat(Feel.HlMusic.Key, Music); PlayerPrefs.SetFloat("hl.mouse", MouseSensitivity); PlayerPrefs.SetInt("hl.invertY", InvertY ? 1 : 0); CameraViews.Save(CameraIndex); PlayerPrefs.Save();
+            PlayerPrefs.SetFloat(VolumeKey, Volume); PlayerPrefs.SetFloat(Feel.HlMusic.Key, Music); PlayerPrefs.SetFloat(MouseKey, MouseSensitivity); PlayerPrefs.SetInt(InvertKey, InvertY ? 1 : 0);
+            PlayerPrefs.SetFloat(EffectsKey, Effects); PlayerPrefs.SetInt(Feel.FeelSettings.Key, Feel.FeelSettings.Reduced ? 1 : 0); CameraViews.Save(CameraIndex); PlayerPrefs.Save();
         }
     }
 }

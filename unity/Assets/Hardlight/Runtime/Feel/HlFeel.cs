@@ -59,7 +59,7 @@ namespace Hardlight.Runtime.Feel
             var fx = new GameObject("feel");
             fx.transform.SetParent(transform, false);
             Bursts = fx.AddComponent<HlBursts>(); Bursts.Init();
-            CameraFx = gameObject.AddComponent<HlCameraFx>(); CameraFx.Init(runner.Cam);
+            CameraFx = gameObject.AddComponent<HlCameraFx>(); CameraFx.Init(runner.Cam); CameraFx.MenuCamera = () => runner.CameraFree;
             Hud = HlFeelHud.Create(transform);
             Look = gameObject.AddComponent<HlLook>(); Look.Init(runner);
             Power = gameObject.AddComponent<HlPowerFx>(); Power.Init(runner, this);

@@ -84,17 +84,7 @@ namespace Hardlight.Runtime.Ui
             hint = HlUi.Label(r, "", 28, HlUi.Ink0, new Vector2(0, -385), new Vector2(1400, 40));
         }
 
-        InputField Field(Transform parent, string placeholder, Vector2 pos, Vector2 size)
-        {
-            var img = HlUi.Img(parent, "Field", HlUi.Panel, Color.white, pos, size, Mid); img.raycastTarget = true;
-            img.gameObject.AddComponent<RectMask2D>();
-            var f = img.gameObject.AddComponent<InputField>();
-            var t = HlUi.Label(img.rectTransform, "", 40, HlUi.Ink0, Vector2.zero, size - new Vector2(40, 10), TextAnchor.MiddleLeft);
-            var ph = HlUi.Label(img.rectTransform, placeholder, 34, PInk.Hex("a39d93"), Vector2.zero, size - new Vector2(40, 10), TextAnchor.MiddleLeft);
-            t.supportRichText = false; t.horizontalOverflow = HorizontalWrapMode.Overflow; ph.horizontalOverflow = HorizontalWrapMode.Overflow;
-            f.textComponent = t; f.placeholder = ph; f.lineType = InputField.LineType.SingleLine; f.characterLimit = 0; f.targetGraphic = img;
-            return f;
-        }
+        static InputField Field(Transform parent, string placeholder, Vector2 pos, Vector2 size) => HlUi.Field(parent, placeholder, pos, size);
 
         void JoinNow() { if (NetCode.Clean(joinField.text).Length == 0) { link.Toasts.Push(NetErrors.Text(NetErr.BadCode), NetLink.Now); return; } link.JoinOnline(joinField.text); }
         void TryAgain()

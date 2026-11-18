@@ -1,0 +1,49 @@
+<!doctype html><meta charset="utf-8">
+<!-- ASSET-068 r2 (lettered signs blanked, crew mech lamps pink): 8 s looping motion tests on still art (no plates): camera drift, rain, light breathing, sparks, steam, debris.
+     Frames are captured by ui-r3-loops.cjs (sets every animation's currentTime), then ffmpeg joins them. -->
+<style>
+body{margin:0;background:#000}
+.s{position:relative;width:960px;height:540px;overflow:hidden}
+.cam{position:absolute;inset:0;animation:cam 8s ease-in-out infinite}
+@keyframes cam{0%,100%{transform:scale(1.0) translate(0,0)}50%{transform:scale(1.045) translate(-8px,-4px)}}
+.plate{position:absolute;background-repeat:no-repeat;background-size:100% 100%}
+.g{position:absolute;border-radius:50%;mix-blend-mode:screen;transform:translate(-50%,-50%);pointer-events:none}
+.breathe{animation:breathe 4s ease-in-out infinite}@keyframes breathe{0%,100%{opacity:.25}50%{opacity:.85}}
+.flick{animation:flick 2s steps(1) infinite}@keyframes flick{0%{opacity:.8}37%{opacity:.15}41%{opacity:.8}70%{opacity:.75}72%{opacity:.1}74%{opacity:.8}}
+.spark{animation:spark 1s steps(1) infinite}@keyframes spark{0%{opacity:1}12%{opacity:.2}20%{opacity:.95}30%{opacity:0}70%{opacity:0}78%{opacity:1}86%{opacity:0}}
+.rain{position:absolute;inset:-60px 0 0 0;pointer-events:none;opacity:.35;background:repeating-linear-gradient(100deg,transparent 0 22px,rgba(220,230,255,.55) 22px 23px,transparent 23px 47px);background-size:100% 60px;animation:rain .5s linear infinite}
+.rain.b{opacity:.22;background-size:100% 96px;animation-duration:.8s}
+@keyframes rain{from{background-position:0 0}to{background-position:-10px 60px}}
+.rain.b{animation-name:rainb}@keyframes rainb{from{background-position:0 0}to{background-position:-16px 96px}}
+.steam{position:absolute;width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.35);filter:blur(10px);animation:steam 4s linear infinite}
+@keyframes steam{0%{transform:translate(0,0) scale(.6);opacity:0}20%{opacity:.8}100%{transform:translate(-20px,-140px) scale(1.8);opacity:0}}
+.deb{position:absolute;width:6px;height:6px;background:#3a3550;border-radius:1px;animation:deb 1s linear infinite}
+@keyframes deb{from{transform:translate(0,0)}to{transform:translate(8px,150px)}}
+.sway{animation:sway 4s ease-in-out infinite}@keyframes sway{0%,100%{transform:translateX(0)}50%{transform:translateX(6px)}}
+</style>
+<div id="root"></div>
+<script>
+const SC={
+ // plate: image, natural W,H, crop x0,y0,w (so plate fills 960 wide)
+ diorama:{src:'../drafts/ASSET-052/r1/ASSET-052-r1-a-web.jpg',W:2752,H:1536,x0:0,y0:0,w:2752,rain:'shutter',fx:[
+  ['g breathe',22,45,260,'rgba(255,79,154,.7)'],['g spark',59,37,70,'rgba(220,250,255,1)'],['g breathe',44,55,200,'rgba(56,225,255,.7)'],['g flick',71,58,90,'rgba(255,200,120,.6)']]},
+ chopshop:{src:'../levels/megacity/canon/crew-garage-v1.jpg',W:2400,H:1340,x0:360,y0:20,w:1663,rain:'all',fx:[
+  ['g breathe',30,76,330,'rgba(255,79,154,.75)'],['g breathe',36,80,200,'rgba(56,225,255,.6)'],['g spark',41,74,60,'rgba(230,250,255,1)'],['g flick',2,47,180,'rgba(255,154,46,.7)'],['g flick',96,57,170,'rgba(255,154,46,.7)'],['g breathe',49,39,70,'rgba(255,79,154,.9)']]},
+ market:{src:'../levels/megacity/canon/black-market-street-v1.jpg',W:2400,H:1340,x0:0,y0:0,w:2400,rain:'none',fx:[
+  ['g flick',24,43,170,'rgba(56,225,255,.6)'],['g breathe',42,51,170,'rgba(255,79,154,.6)'],['g flick',94,34,150,'rgba(255,79,154,.5)'],['g spark',67,24,40,'rgba(255,255,230,1)']],steam:[[93,72],[96,70],[60,62]]},
+ stacks:{src:'../levels/megacity/canon/undercity-stacks-v1.jpg',W:2400,H:1340,x0:30,y0:20,w:2340,rain:'all',fx:[
+  ['g flick',17,82,120,'rgba(255,154,46,.75)'],['g flick',65,80,110,'rgba(255,154,46,.75)'],['g breathe',39,25,90,'rgba(255,79,154,.6)'],['g breathe',66,21,70,'rgba(56,225,255,.6)'],['g breathe',87,48,80,'rgba(255,79,154,.6)']],debris:[69,38]}
+};
+const name=location.hash.slice(1)||'diorama';const c=SC[name];
+const s=960/c.w, PW=c.W*s, PH=c.H*s;
+let fx=c.fx.map(([cls,x,y,r,col])=>`<div class="${cls}" style="left:${x}%;top:${y}%;width:${r*s*1.6}px;height:${r*s*1.6}px;background:radial-gradient(circle,${col},transparent 65%)"></div>`).join('');
+(c.steam||[]).forEach(([x,y],i)=>{for(let k=0;k<3;k++)fx+=`<div class="steam" style="left:${x}%;top:${y}%;animation-delay:${-k*1.33-i*.5}s"></div>`});
+if(c.debris){for(let k=0;k<12;k++)fx+=`<div class="deb" style="left:calc(${c.debris[0]}% + ${(k*7)%26}px);top:${c.debris[1]}%;animation-delay:${-k/12}s"></div>`}
+const SIGN=(pts,fill,edge)=>(edge?`<polygon points="${pts}" fill="none" stroke="${edge}" stroke-width="22" filter="url(#gl)" opacity=".8"/>`:"")+`<polygon points="${pts}" fill="${fill}" stroke="${edge||'#2a2533'}" stroke-width="${edge?8:6}"/>`;
+const OV={market:SIGN("65,395 355,390 355,620 70,620","#c9a585")+SIGN("440,485 728,482 728,662 440,665","#1d3442","#38e1ff")+SIGN("862,558 1148,555 1148,748 862,748","#3a2242","#ff4f9a")+SIGN("1210,722 1294,722 1294,792 1210,792","#5a2a36","#ff4f9a")+SIGN("675,838 835,838 835,950 675,950","#c9a585")+SIGN("2105,360 2385,285 2392,560 2118,605","#2f2840","#ff4f9a")+SIGN("1874,836 1948,836 1948,898 1874,898","#e8e2d2"),
+ chopshop:`<polygon points="660,390 1030,388 1030,555 660,560" fill="url(#slat)"/>`+SIGN("1450,548 1528,548 1528,610 1450,610","#5d5870")+SIGN("1220,765 1310,765 1310,840 1220,840","#5d5870")+SIGN("1150,770 1185,770 1185,805 1150,805","#5d5870"),
+ stacks:[[890,1075,26],[810,1035,18],[985,1035,18]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r*2}" fill="#ff4f9a" opacity=".55" filter="url(#gl)"/><circle cx="${x}" cy="${y}" r="${r*.6}" fill="#ff7fb5"/>`).join(""),diorama:""};
+const SVG=`<svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 ${c.W} ${c.H}" preserveAspectRatio="none"><defs><filter id="gl"><feGaussianBlur stdDeviation="6"/></filter><pattern id="slat" width="40" height="22" patternUnits="userSpaceOnUse"><rect width="40" height="22" fill="#4a4562"/><rect y="17" width="40" height="5" fill="#2c2840"/></pattern></defs>${OV[name]}</svg>`;
+const rain=c.rain=='none'?'':'<div class="rain"></div><div class="rain b"></div>';
+document.getElementById('root').innerHTML=`<div class="s" id="s"><div class="cam"><div class="plate" style="left:${-c.x0*s}px;top:${-c.y0*s}px;width:${PW}px;height:${PH}px;background-image:url('${c.src}')">${SVG}${fx}</div>${rain}</div></div>`;
+</script>

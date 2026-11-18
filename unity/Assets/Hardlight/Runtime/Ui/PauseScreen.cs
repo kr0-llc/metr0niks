@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text;
 using Hardlight.Sim;
 using UnityEngine;
@@ -7,24 +8,28 @@ using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Ui
 {
-    // The pause (UI review pick A, kr0 2026-11-07: "we should be able to see the current contract when pressing esc"): ink paper over
-    // a dimmed raid. Left: Resume, Settings, Abandon (with its warning). Right: the contract card (name, what to do, progress n of goal,
-    // reward, DONE or FAILED), then level, condition and seed, then the keys for the fitted parts. Settings still opens the IMGUI drawer
-    // (HlGame.SettingsGui) until the Settings B slice. A plain view: it reads the raid and never writes a rule.
+    // The pause as canon pause-v1 (ASSET-060 r1-a, kr0's keep 2026-11-14): three paper panels over the dimmed raid. Left: PAUSED with
+    // RESUME, SETTINGS, ABANDON RAID (asks once: it counts as a death) and the tips row. Middle: the yellow contract note (name, what to
+    // do, progress, pay, DONE or FAILED, then the level, district and condition) and one SAVE CODE button (kr0 2026-11-16: "hide it,
+    // clickable button": it copies the code and shows it short). Right: CONTROLS as key caps for the fitted parts and the open cast slots.
+    // A plain view: it reads the raid and never writes a rule.
     public sealed class PauseScreen : MonoBehaviour
     {
         HlGame game;
         public RectTransform Root { get; private set; }     // the juicer slides this in
-        public RectTransform Card { get; private set; }     // the contract card
-        public Text ContractName, ContractDesc, ContractStatus, Reward, LevelLine, Controls, Warning, NetLine;
+        public RectTransform Card { get; private set; }     // the contract note
+        public Text ContractName, ContractDesc, ContractStatus, Reward, LevelLine, Warning, NetLine, CodeLine;
         public Image Shade { get; private set; }
         public const float ShadeSolo = 0.55f, ShadeNet = 0.22f;   // co-op keeps running under the menu: a lighter dim
         public HlUi.Bar Progress;
         Button resume, settings, abandon, confirm, keep;
+        public Button SaveCode { get; private set; }
         public Button TipsToggle { get; private set; }
         public Button TipsReset { get; private set; }
+        public Button SettingsButton => settings;
         public GameObject Default => resume.gameObject;
         public bool Confirming { get; private set; }
+        RectTransform keysList; Loadout shownLoadout; int shownCast = -1;
 
         public static PauseScreen Create(HlGame g)
         {
@@ -33,39 +38,49 @@ namespace Hardlight.Runtime.Ui
             var s = c.gameObject.AddComponent<PauseScreen>(); s.game = g; s.Build(); s.Show(false); return s;
         }
 
+        static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
+
         void Build()
         {
             var root = HlUi.Node(transform, "Pause");
-            Shade = HlUi.Img(root, "Shade", null, new Color(0.06f, 0.05f, 0.13f, ShadeSolo), Vector2.zero, new Vector2(4000, 3000), new Vector2(0.5f, 0.5f));
+            Shade = HlUi.Img(root, "Shade", null, new Color(0.06f, 0.05f, 0.13f, ShadeSolo), Vector2.zero, new Vector2(4000, 3000), Mid);
             Root = HlUi.Node(root, "Panels");
-            // left: the menu
-            var menu = HlUi.Img(Root, "Menu", HlUi.Panel, HlUi.Paper, new Vector2(-520, 40), new Vector2(560, 640), new Vector2(0.5f, 0.5f)).rectTransform;
-            HlUi.Label(menu, "PAUSED", 84, HlUi.Ink0, new Vector2(0, 236), new Vector2(520, 100), TextAnchor.MiddleCenter, true);
-            NetLine = HlUi.Label(menu, "", 26, PInk.Pink, new Vector2(0, 182), new Vector2(520, 34), TextAnchor.MiddleCenter, true);
-            resume = HlUi.Button(menu, "RESUME", new Vector2(0, 110), new Vector2(440, 84), PInk.Pink, () => game?.SetPaused(false), 44);
-            settings = HlUi.Button(menu, "SETTINGS", new Vector2(0, 10), new Vector2(440, 72), HlUi.Dark, () => { if (game != null) game.SettingsOpen = true; }, 34);
-            abandon = HlUi.Button(menu, "ABANDON RAID", new Vector2(0, -86), new Vector2(440, 72), HlUi.Dark, () => SetConfirm(true), 34);
-            Warning = HlUi.Label(menu, "Abandon counts as a death: the raid's scrap is lost and the climb drops back.", 26, HlUi.Ink0, new Vector2(0, -96), new Vector2(480, 80));
-            confirm = HlUi.Button(menu, "ABANDON", new Vector2(-112, -190), new Vector2(210, 66), PInk.Pink, () => game?.Abandon(), 30);
-            keep = HlUi.Button(menu, "KEEP FIGHTING", new Vector2(112, -190), new Vector2(210, 66), HlUi.Dark, () => SetConfirm(false), 24);
 
-            // right: the contract card, the level line, the controls
-            Card = HlUi.Img(Root, "Contract", HlUi.Panel, HlUi.Paper, new Vector2(330, 140), new Vector2(980, 440), new Vector2(0.5f, 0.5f)).rectTransform;
-            HlUi.Label(Card, "CONTRACT", 30, HlUi.Dark, new Vector2(-330, 172), new Vector2(280, 40), TextAnchor.MiddleLeft, true);
-            ContractStatus = HlUi.Label(Card, "", 40, PInk.Pink, new Vector2(300, 172), new Vector2(320, 50), TextAnchor.MiddleRight, true);
-            ContractName = HlUi.Label(Card, "", 64, HlUi.Ink0, new Vector2(0, 106), new Vector2(920, 80), TextAnchor.MiddleLeft, true);
-            ContractDesc = HlUi.Label(Card, "", 34, HlUi.Ink0, new Vector2(0, 20), new Vector2(920, 90), TextAnchor.UpperLeft);
-            Progress = HlUi.MakeBar(Card, "PROGRESS", new Vector2(0, -76), 920);
-            // the progress text sat inside the 46 px bar, behind its fill and clipped (QA UX-3): it hangs under the bar now, full width
-            { var v = Progress.Value; v.rectTransform.SetParent(Card, false); v.rectTransform.anchoredPosition = new Vector2(0, -112); v.rectTransform.sizeDelta = new Vector2(920, 34); v.alignment = TextAnchor.MiddleLeft; }
-            Reward = HlUi.Label(Card, "", 30, HlUi.Ink0, new Vector2(0, -164), new Vector2(920, 50), TextAnchor.MiddleLeft);
-            var lv = HlUi.Img(Root, "Level", HlUi.Panel, HlUi.Paper, new Vector2(330, -180), new Vector2(980, 160), new Vector2(0.5f, 0.5f)).rectTransform;
-            LevelLine = HlUi.Label(lv, "", 28, HlUi.Ink0, Vector2.zero, new Vector2(930, 140), TextAnchor.MiddleLeft);
-            var keys = HlUi.Img(Root, "Keys", HlUi.Panel, HlUi.Paper, new Vector2(330, -330), new Vector2(980, 100), new Vector2(0.5f, 0.5f)).rectTransform;
-            Controls = HlUi.Label(keys, "", 24, HlUi.Ink0, Vector2.zero, new Vector2(930, 90), TextAnchor.MiddleLeft);
-            // Teaching (GDD-D90): "Show tips" switches the first-raid cards and the moment tips; "Reset tips" lets the seen ones show again
-            TipsToggle = HlUi.Button(menu, "", new Vector2(-112, -190), new Vector2(210, 66), HlUi.Dark, () => { TipSettings.Show = !TipSettings.Show; RefreshTips(); }, 24);
-            TipsReset = HlUi.Button(menu, "RESET TIPS", new Vector2(112, -190), new Vector2(210, 66), HlUi.Dark, () => { TipSettings.ResetSeen(); RefreshTips(true); }, 24);
+            // left: the menu
+            var menu = HlUi.Img(Root, "Menu", HlUi.Panel, HlUi.Paper, new Vector2(-600, 70), new Vector2(560, 700), Mid).rectTransform;
+            HlUi.Label(menu, "PAUSED", 110, HlUi.Ink0, new Vector2(0, 250), new Vector2(520, 130), TextAnchor.MiddleCenter, true);
+            NetLine = HlUi.Label(menu, "", 26, PInk.Pink, new Vector2(0, 172), new Vector2(520, 36), TextAnchor.MiddleCenter, true);
+            resume = HlUi.Button(menu, "RESUME", new Vector2(0, 90), new Vector2(440, 96), PInk.Pink, () => game?.SetPaused(false), 52);
+            settings = HlUi.Button(menu, "SETTINGS", new Vector2(0, -26), new Vector2(440, 84), HlUi.Dark, () => { if (game != null) game.SettingsOpen = true; }, 44);
+            abandon = HlUi.Button(menu, "ABANDON RAID", new Vector2(0, -136), new Vector2(440, 84), HlUi.Dark, () => SetConfirm(true), 44);
+            Warning = HlUi.Label(menu, "Counts as a death: the raid's scrap is lost and the climb drops back.", 30, HlUi.Ink0, new Vector2(0, -40), new Vector2(480, 120));
+            confirm = HlUi.Button(menu, "ABANDON", new Vector2(-112, -150), new Vector2(210, 72), PInk.Pink, () => game?.Abandon(), 32);
+            keep = HlUi.Button(menu, "KEEP FIGHTING", new Vector2(112, -150), new Vector2(210, 72), HlUi.Dark, () => SetConfirm(false), 26);
+            // Teaching (GDD-D90): "Show tips" switches the moment tips; "Reset tips" lets the seen ones show again
+            TipsToggle = HlUi.Word(menu, "", new Vector2(-110, -262), () => { TipSettings.Show = !TipSettings.Show; RefreshTips(); }, 30, HlUi.Ink0, false);
+            TipsReset = HlUi.Word(menu, "RESET TIPS", new Vector2(120, -262), () => { TipSettings.ResetSeen(); RefreshTips(true); }, 30, PInk.Pink, false);
+
+            // middle: the contract note and the save code
+            Card = HlUi.Img(Root, "Contract", HlUi.Panel, HlUi.Note, new Vector2(20, 205), new Vector2(580, 430), Mid).rectTransform;
+            HlUi.Label(Card, "CONTRACT", 40, PInk.Pink, new Vector2(-110, 168), new Vector2(320, 50), TextAnchor.MiddleLeft, true);
+            ContractStatus = HlUi.Label(Card, "", 40, PInk.Pink, new Vector2(150, 168), new Vector2(220, 50), TextAnchor.MiddleRight, true);
+            ContractName = HlUi.Label(Card, "", 46, HlUi.Ink0, new Vector2(0, 112), new Vector2(530, 60), TextAnchor.MiddleLeft, true);
+            ContractDesc = HlUi.Label(Card, "", 28, HlUi.Ink0, new Vector2(0, 46), new Vector2(530, 76), TextAnchor.UpperLeft);
+            Progress = HlUi.MakeBar(Card, "", new Vector2(0, -28), 530);
+            Progress.Now.color = HlUi.Done;
+            { var v = Progress.Value; v.rectTransform.SetParent(Card, false); v.rectTransform.anchoredPosition = new Vector2(0, -70); v.rectTransform.sizeDelta = new Vector2(530, 34); v.alignment = TextAnchor.MiddleLeft; }
+            Reward = HlUi.Label(Card, "", 26, HlUi.Ink0, new Vector2(0, -112), new Vector2(530, 44), TextAnchor.MiddleLeft);
+            LevelLine = HlUi.Label(Card, "", 26, HlUi.Ink0, new Vector2(0, -170), new Vector2(530, 70), TextAnchor.UpperLeft);
+            var code = HlUi.Img(Root, "Code", HlUi.Panel, HlUi.Dark, new Vector2(20, -100), new Vector2(580, 150), Mid).rectTransform;
+            SaveCode = HlUi.Button(code, "SAVE CODE", new Vector2(0, 22), new Vector2(360, 72), PInk.Pink, CopyCode, 40);
+            CodeLine = HlUi.Label(code, "", 24, PInk.Cyan, new Vector2(0, -42), new Vector2(540, 36));
+
+            // right: the keys
+            var keys = HlUi.Img(Root, "Controls", HlUi.Panel, HlUi.Paper, new Vector2(600, 70), new Vector2(560, 700), Mid).rectTransform;
+            HlUi.Label(keys, "CONTROLS", 56, HlUi.Ink0, new Vector2(-40, 290), new Vector2(440, 70), TextAnchor.MiddleLeft, true);
+            keysList = HlUi.Node(keys, "Keys"); keysList.offsetMin = new Vector2(36, 30); keysList.offsetMax = new Vector2(-30, -110);
+            var col = keysList.gameObject.AddComponent<VerticalLayoutGroup>(); col.spacing = 10; col.childAlignment = TextAnchor.UpperLeft;
+            col.childControlWidth = col.childControlHeight = true; col.childForceExpandWidth = true; col.childForceExpandHeight = false;
             SetConfirm(false);
         }
 
@@ -73,18 +88,26 @@ namespace Hardlight.Runtime.Ui
 
         void RefreshTips(bool reset = false)
         {
-            HlUi.SetText(TipsToggle, TipsLabel(TipSettings.Show));
-            HlUi.SetText(TipsReset, reset ? "TIPS RESET" : "RESET TIPS");
+            HlUi.SetText(TipsToggle, TipsLabel(TipSettings.Show)); HlUi.FitWord(TipsToggle);
+            HlUi.SetText(TipsReset, reset ? "TIPS RESET" : "RESET TIPS"); HlUi.FitWord(TipsReset);
+        }
+
+        void CopyCode()
+        {
+            if (game == null) return;
+            game.CopyResumeCode();
+            CodeLine.text = "copied " + HlGame.ShortCode(game.ResumeCode());
+            HlUi.SetText(SaveCode, "COPIED");
         }
 
         public void Show(bool on)
         {
             if (on) RefreshTips();
-            if (on && !gameObject.activeSelf) SetConfirm(false);
+            if (on && !gameObject.activeSelf) { SetConfirm(false); CodeLine.text = ""; HlUi.SetText(SaveCode, "SAVE CODE"); }
             gameObject.SetActive(on);
         }
 
-        void SetConfirm(bool on)
+        public void SetConfirm(bool on)
         {
             Confirming = on;
             abandon.gameObject.SetActive(!on); settings.gameObject.SetActive(!on);
@@ -101,31 +124,70 @@ namespace Hardlight.Runtime.Ui
             int me = Mathf.Clamp(localIdx, 0, r.Mechs.Count - 1);
             var sc = Shade.color; sc.a = net ? ShadeNet : ShadeSolo; Shade.color = sc;
             NetLine.text = net ? $"The raid keeps running · armour {r.Mechs[me].Armor:0}" : "";
+            string where = $"<b>LEVEL {r.LevelNo}</b> · {DropSplash.DistrictName(r.LevelNo)}";   // canon pause-v1: no seed
             if (r.Plan != null)
             {
                 var c = r.Plan.Contract; int goal = LevelPlan.Goal(rules, c);
                 ContractName.text = LevelPlan.Name(c);
                 ContractDesc.text = LevelPlan.Desc(rules, c);
                 ContractStatus.text = r.ContractDone ? "DONE" : ContractFailed(r) ? "FAILED" : "";
-                ContractStatus.color = r.ContractDone ? PInk.Hex("1aa89c") : PInk.Pink;
+                ContractStatus.color = r.ContractDone ? HlUi.Done : PInk.Pink;
                 Progress.Set(r.ContractProgress, r.ContractProgress, Mathf.Max(1, goal), true, LevelPlan.Progress(c, r.ContractProgress, goal));
                 int pay = LevelPlan.Pay(rules, r.LevelNo), paidMe = me < r.Stats.Players.Length ? r.Stats.Total(me).ScrapContract : 0;
-                Reward.text = r.ContractDone && paidMe > 0 ? $"Paid: +{paidMe} scrap into your raid scrap." : r.ContractDone ? "Done: paid to the pilots who were standing." : $"Reward: +{pay} scrap into this raid's scrap, kept only if you extract.";
-                LevelLine.text = $"<b>LEVEL {r.LevelNo}</b>  ·  wave {Mathf.Max(1, r.Wave)}  ·  seed {r.Seed}\n<b>{LevelPlan.Name(r.Plan.Condition)}</b>: {LevelPlan.Desc(r.Plan.Condition)}\n<b>Twist</b>: {LevelPlan.Desc(r.Plan.Twist)}";
+                Reward.text = r.ContractDone && paidMe > 0 ? $"Paid: +{paidMe} scrap into your raid scrap" : r.ContractDone ? "Done: paid to the pilots who were standing" : $"Reward: +{pay} scrap, kept only if you extract";
+                LevelLine.text = $"{where} · {LevelPlan.Name(r.Plan.Condition)}";
             }
             else
             {
                 ContractName.text = "No contract"; ContractDesc.text = "This raid carries no contract."; ContractStatus.text = ""; Reward.text = "";
                 Progress.Set(0, 0, 1, true, "");
-                LevelLine.text = $"<b>LEVEL {r.LevelNo}</b>  ·  wave {Mathf.Max(1, r.Wave)}  ·  seed {r.Seed}";
+                LevelLine.text = where;
             }
-            var m = r.Mechs[me];
-            Controls.text = ControlsLine(m.Loadout);
+            int cast = PlayerWords.CastSlots(game != null && game.Campaign != null ? game.Campaign.Save : null);
+            var l = r.Mechs[me].Loadout;
+            if (!ReferenceEquals(l, shownLoadout) || cast != shownCast) { shownLoadout = l; shownCast = cast; BuildKeys(l, cast); }
         }
 
-        static bool ContractFailed(Raid r) => false;   // commit 3b adds the failed state
+        static bool ContractFailed(Raid r) => false;   // no contract fails mid-raid today: an unfinished one shows FAILED on the report only
 
-        // "LMB Minigun · RMB Pile-bunker (on the ATB ring) · Q Siege mortar · Shift dash · Space jets · Tab Netsight, 1 and 2 cast, R Trace"
+        void BuildKeys(Loadout l, int cast)
+        {
+            for (int i = keysList.childCount - 1; i >= 0; i--) DestroyImmediate(keysList.GetChild(i).gameObject);
+            foreach (var row in ControlRows(l, cast))
+            {
+                var line = HlUi.Node(keysList, "Row");
+                var h = line.gameObject.AddComponent<HorizontalLayoutGroup>(); h.spacing = 10; h.childAlignment = TextAnchor.MiddleLeft;
+                h.childControlWidth = h.childControlHeight = true; h.childForceExpandWidth = h.childForceExpandHeight = false;
+                line.gameObject.AddComponent<LayoutElement>().preferredHeight = 56;
+                foreach (var (key, word) in row)
+                {
+                    if (key != null) HlUi.KeyCap(line, key, 28);
+                    var t = HlUi.Label(line, word, 30, HlUi.Ink0, Vector2.zero, new Vector2(10, 52), TextAnchor.MiddleLeft);
+                    t.horizontalOverflow = HorizontalWrapMode.Overflow;
+                }
+            }
+        }
+
+        /// The CONTROLS panel: rows of (key, word) pairs for the fitted parts and the open cast slots (2 or 3). A null key is a plain note.
+        public static List<List<(string key, string word)>> ControlRows(Loadout l, int castSlots)
+        {
+            var rows = new List<List<(string, string)>>();
+            void Row(params (string, string)[] pairs) => rows.Add(new List<(string, string)>(pairs));
+            var gun = Parts.Get(l.Fitted[(int)Slot.ArmR]); var heavy = Parts.Get(l.Fitted[(int)Slot.ArmL]);
+            var sh = Parts.Get(l.Fitted[(int)Slot.Shoulder]); var legs = Parts.Get(l.Fitted[(int)Slot.Legs]);
+            Row(("WASD", "walk"));
+            if (gun != null) Row(("LMB", gun.Name));
+            if (heavy != null) Row(("RMB", heavy.Name + (heavy.Heavy == HeavyKind.Plasma ? " (hold)" : " on the ring")));
+            if (sh != null && sh.Active != ActiveKind.None) Row(("Q", sh.Name));
+            if (legs != null && legs.NoDash) Row((null, "no dash or jets on " + legs.Name));
+            else Row(("SHIFT", "dash"), ("SPACE", "jets"));
+            Row(("TAB", "Netsight"), (PlayerWords.CastCap(castSlots), "cast"));
+            Row(("R", "Trace"), (null, PlayerWords.Ping));   // the crew Ping is taught here and in the map legend (S3 review S1)
+            Row(("E", "use"), ("ESC", "resume"));
+            return rows;
+        }
+
+        // "LMB Minigun · RMB Pile-bunker (on the ATB ring) · Q Siege mortar · Shift dash · Space jets · Tab Netsight, 1 2 cast, R Trace" (keys from the loadout's slots)
         public static string ControlsLine(Loadout l)
         {
             var sb = new StringBuilder();
@@ -136,7 +198,7 @@ namespace Hardlight.Runtime.Ui
             if (sh != null && sh.Active != ActiveKind.None) sb.Append("  ·  <b>Q</b> ").Append(sh.Name);
             if (legs != null && legs.NoDash) sb.Append("  ·  no dash or jets (").Append(legs.Name).Append(')');
             else sb.Append("  ·  <b>Shift</b> dash  ·  <b>Space</b> jets");
-            sb.Append("\n<b>Tab</b> Netsight  ·  <b>1</b>, <b>2</b> cast  ·  <b>R</b> Trace  ·  <b>Esc</b> resume");
+            sb.Append("\n<b>Tab</b> Netsight  ·  <b>").Append(PlayerWords.CastKeyRow(PlayerWords.CastSlots(l))).Append("</b> cast  ·  <b>R</b> Trace  ·  <b>Esc</b> resume");
             return sb.ToString();
         }
     }

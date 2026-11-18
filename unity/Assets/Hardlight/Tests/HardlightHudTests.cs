@@ -34,29 +34,24 @@ namespace Hardlight.Tests
             public void Dispose() { Object.DestroyImmediate(Hud.gameObject); Object.DestroyImmediate(Cam.gameObject); }
         }
 
+        // UI build S2: the raid HUD's footer line is gone (the keys live in the pause's CONTROLS panel), so the rule moved to ControlsLine itself.
         [Test]
-        public void TheFooter_NamesTheFittedGun_AndDropsTheDashOnSiegeTreads()
+        public void TheControlsLine_NamesTheFittedGun_AndDropsTheDashOnSiegeTreads()
         {
-            using (var rig = new Rig(With("shotgun", "treads")))
-            {
-                rig.Tick();
-                StringAssert.Contains("LMB SHOTGUN", rig.Hud.FooterText);
-                StringAssert.DoesNotContain("MINIGUN", rig.Hud.FooterText);
-                StringAssert.DoesNotContain("SHIFT DASH", rig.Hud.FooterText);
-                StringAssert.DoesNotContain("SPACE JETS", rig.Hud.FooterText);
-            }
+            var line = ControlsLine.For(With("shotgun", "treads"));
+            StringAssert.Contains("LMB SHOTGUN", line);
+            StringAssert.DoesNotContain("MINIGUN", line);
+            StringAssert.DoesNotContain("SHIFT DASH", line);
+            StringAssert.DoesNotContain("SPACE JETS", line);
         }
 
         [Test]
-        public void TheFooter_OfTheStarter_KeepsTheDashAndJets()
+        public void TheControlsLine_OfTheStarter_KeepsTheDashAndJets()
         {
-            using (var rig = new Rig(Loadout.Starter()))
-            {
-                rig.Tick();
-                StringAssert.Contains("LMB MINIGUN", rig.Hud.FooterText);
-                StringAssert.Contains("SHIFT DASH", rig.Hud.FooterText);
-                StringAssert.Contains("SPACE JETS", rig.Hud.FooterText);
-            }
+            var line = ControlsLine.For(Loadout.Starter());
+            StringAssert.Contains("LMB MINIGUN", line);
+            StringAssert.Contains("SHIFT DASH", line);
+            StringAssert.Contains("SPACE JETS", line);
         }
 
         [Test]

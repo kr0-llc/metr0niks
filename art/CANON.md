@@ -95,3 +95,8 @@ Not canon yet. Do not use as reference.
 - ASSET-001 Breaker frame concept, Grime Micro
 - ASSET-039 Netsight ink hologram concept
 - ASSET-062 State fleet colour study, three variants
+- ASSET-070 Hardlight garage view, round 3: five layouts over the build's garage
+- ASSET-071 Hardlight Netsight map, round 3: four improvements on the current map
+- ASSET-072 Hardlight raid report, round 3: five simple versions with a save code button
+- ASSET-073 Hardlight title diorama, round 3: three other scenes from canon concept art and motion loops
+- ASSET-074 Hardlight in-raid HUD, round 3: five layouts over real raid captures

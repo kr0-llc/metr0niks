@@ -14,6 +14,22 @@ namespace Hardlight.Runtime.Garage
         public static readonly Vector3 CamPos = new Vector3(4.9f, 6.0f, -10.4f), CamLook = new Vector3(0f, 3.7f, 0.5f);
         public const float CamYawShift = 19f;     // turns the view so the mech sits left of centre, clear of the panel
         public const float CamFov = 52f;
+        // UI S4 (kr0's 11-16 canon garage-bay-v1, "a view from the front of it, like we transition to it from the title"): the bay straight on,
+        // the mech left of centre, the floor line at the top of the PARTS shelf; the old three-quarter pose above stays for the tests and tools
+        public static readonly Vector3 FrontPos = new Vector3(3.4f, 5.5f, -17.5f), FrontLook = new Vector3(3.4f, 4.0f, 0f);
+        public const float FrontFov = 46f;
+        /// The breathing drift's reach (metres) round FrontPos.
+        public static readonly Vector3 FrontDrift = new Vector3(0.5f, 0.25f, 0.3f);
+
+        /// The garage camera's pose (N1, verifier pass 2: after a raid the bay showed only sky): FrontPos with the slow breathing drift at time t,
+        /// looking at FrontLook plus half the slot nudge. A pure function of the garage's own numbers, so nothing a raid left on the lens (pitch,
+        /// a held hit-stop pose) can reach it; HlGame poses the camera with it on entry and every frame.
+        public static void FrontPose(Vector3 garagePos, float t, Vector3 nudge, out Vector3 pos, out Quaternion rot)
+        {
+            pos = garagePos + FrontPos + new Vector3(Mathf.Sin(t * 0.21f) * FrontDrift.x, Mathf.Sin(t * 0.17f) * FrontDrift.y, Mathf.Sin(t * 0.13f) * FrontDrift.z);
+            var look = garagePos + FrontLook + nudge * 0.5f;
+            rot = Quaternion.LookRotation(look - pos, Vector3.up);
+        }
 
         Transform r;
         System.Random rng;
@@ -171,7 +187,7 @@ namespace Hardlight.Runtime.Garage
         {
             float z = BackZ - 0.1f;
             // the brand across the header, the 0 in pink, lit
-            Tag(r, "METR<color=#ff4f9a>0</color>NIKS  <size=40>REFIT BAY</size>", new Vector3(-8f, WallH - 1.6f, BackZ - 2.28f), 0f, 1.8f, Cream, FontStyle.BoldAndItalic);
+            Tag(r, Brand.WordmarkCaps + "  <size=40>REFIT BAY</size>", new Vector3(-8f, WallH - 1.6f, BackZ - 2.28f), 0f, 1.8f, Cream, FontStyle.BoldAndItalic);
             // roller shutter
             var sh = Mat(Hex("8d90ac"));
             Box(r, new Vector3(-6.5f, 4.7f, z), new Vector3(10.6f, 9.4f, 0.3f), Mat(SteelDark));
@@ -179,7 +195,7 @@ namespace Hardlight.Runtime.Garage
             Box(r, new Vector3(-6.5f, 0.35f, z - 0.3f), new Vector3(10.4f, 0.5f, 0.3f), Mat(Yellow));
             Tag(r, "AUTHORISED SCRAPPERS ONLY", new Vector3(-6.5f, 9.9f, z - 0.2f), 0f, 0.55f, Cream, FontStyle.Bold);
             // graffiti on the shutter
-            Tag(r, "KR<color=#ff4f9a>0</color>", new Vector3(-9.2f, 5.2f, z - 0.4f), 0f, 1.7f, PinkSoft, FontStyle.BoldAndItalic, TextAnchor.MiddleCenter, 9f);
+            Tag(r, Brand.Kr0Caps, new Vector3(-9.2f, 5.2f, z - 0.4f), 0f, 1.7f, PinkSoft, FontStyle.BoldAndItalic, TextAnchor.MiddleCenter, 9f);
             // pegboard with tools
             var pegC = Hex("7d86a8");
             Box(r, new Vector3(9.6f, 6.6f, z - 0.1f), new Vector3(8.6f, 5.6f, 0.25f), Mat(pegC));
