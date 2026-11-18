@@ -19,6 +19,7 @@ namespace Hardlight.Lab
         public LabSession Session = new LabSession();
         public LabSpawner Spawner = new LabSpawner();
         public LabMode Mode = LabMode.Arena;
+        public LabPossess Possess { get; private set; }
         public bool SidebarOpen, CombatOn = true;
 
         HlRunner runner;
@@ -26,7 +27,7 @@ namespace Hardlight.Lab
         Raid ours;                                      // the Raid this panel built; another one in the runner means the runner restarted on its own (R after an end)
         public string AppliedKey => appliedKey;
         public string LastAction => status;
-        string appliedKey = "", status = "", presetName = "my-preset";
+        string appliedKey = "", status = "", presetName = "my-preset", possessSeen = "";
         string[] presets = new string[0];
         Vector2 scrollL, scrollR;
         readonly HashSet<string> folded = new HashSet<string>();
@@ -39,6 +40,8 @@ namespace Hardlight.Lab
         {
             runner = HlRunner.Instance != null ? HlRunner.Instance : FindAnyObjectByType<HlRunner>();
             Debug.Assert(runner != null, "LabPanel needs an HlRunner in the scene", this);
+            Possess = GetComponent<LabPossess>(); if (Possess == null) Possess = gameObject.AddComponent<LabPossess>();
+            Possess.Panel = this;
             RefreshPresets();
             Apply();                                   // the scene opens in the arena: no waves, god on, combat running
             status = "Arena ready · F3 opens the panel";
@@ -53,6 +56,7 @@ namespace Hardlight.Lab
         {
             Mode = Mode, Sidebar = SidebarOpen, CombatOn = CombatOn, HasLast = Spawner.HasLast,
             Playing = runner != null && runner.Raid != null && runner.Raid.State == RaidState.Playing,
+            Puppet = Possess != null && Possess.Body != null ? LabPossess.Controls(Possess.Body, KeyMap.Current) : null,
         };
 
         // ---- keys and state
@@ -79,7 +83,8 @@ namespace Hardlight.Lab
                 bool free = SidebarOpen || raid.State != RaidState.Playing;               // after an end the runner had freed the cursor: keep it free
                 Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free;
             }
-            if (SidebarOpen) { var m = raid.Mechs[0]; runner.ScriptedInput = PilotInput.Make(0, 0, m.AimX, m.AimY, m.AimZ, 0); }   // the mech holds still and keeps its aim
+            if (Possess != null && Possess.Status != possessSeen) { possessSeen = Possess.Status; if (possessSeen.Length > 0) status = possessSeen; }
+            if (SidebarOpen && (Possess == null || !Possess.Active)) { var m = raid.Mechs[0]; runner.ScriptedInput = PilotInput.Make(0, 0, m.AimX, m.AimY, m.AimZ, 0); }   // the mech holds still and keeps its aim
             if (!Session.Arena) raid.WavesOn = Session.WavesOn;
             raid.Dev.God = Session.God;
             raid.Dev.Freeze = !CombatOn;
@@ -125,7 +130,8 @@ namespace Hardlight.Lab
 
         void DrawTop(float w)
         {
-            string mode = Mode == LabMode.Arena ? "ARENA" : "TUNING";
+            var body = Possess != null ? Possess.Body : null;
+            string mode = body != null ? "POSSESSING " + LabPossess.KindName(body) : Mode == LabMode.Arena ? "ARENA" : "TUNING";
             string word = mode + (CombatOn ? "" : "  ·  COMBAT STOPPED") + (Session.God ? "  ·  GOD" : "");
             var r = new Rect(w / 2 - 320, 6, 640, 30);
             GUI.Box(r, GUIContent.none);
@@ -204,7 +210,18 @@ namespace Hardlight.Lab
             GUILayout.Label($"Armour {m.Armor:0} / {m.MaxArmor:0}", LabUi.Small);
 
             GUILayout.Label("POSSESS", LabUi.Heading);
-            GUILayout.Label("Not built yet (next Lab slice): aim at an enemy and press P to drive it; P again returns to your mech.", LabUi.Small);
+            var pb = Possess != null ? Possess.Body : null;
+            if (pb != null)
+            {
+                GUILayout.Label("Driving the " + LabPossess.KindName(pb).ToLowerInvariant() + $" · armour {pb.Hp:0} / {pb.MaxHp:0}. Your mech fights it on autopilot.", LabUi.Small);
+                if (GUILayout.Button("Back to the mech (P)", GUILayout.Height(30))) Possess.End("Back in your mech");
+            }
+            else
+            {
+                GUILayout.Label("Aim at an enemy and press P (or the nearest one in front of you is taken): you drive it, its controls show on the strip, " +
+                    "your mech fights it on autopilot. P again, or its death, brings you back. Every unit but the Warden.", LabUi.Small);
+                if (GUILayout.Button("Possess the aimed enemy (P)", GUILayout.Height(30))) Possess.TryPossess();
+            }
         }
 
         void DrawTuning()
