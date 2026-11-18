@@ -18,7 +18,7 @@ All parts are one mesh with one baked ink texture, unlit-friendly (metallic 0, r
 | `street-patrol-car.glb` | 8,000 | 6.5 / 3.9 / 10.0 | Armoured State patrol hull on wheel pods, red lamps; 6.5 m wide, scale x about 0.77 for a 5 m slot |
 | `street-ambulance.glb` | 8,000 | 4.3 / 4.2 / 10.0 | Megacorp armoured ambulance, six wheel pods, cyan stripe and cross |
 | `street-metroliner-car.glb` | 8,000 | 6.4 / 6.0 / 26.0 | Sealed bullet-nose State pod on a mag-rail shoe (r3 b); place 3 nose to tail; scale x and y to 5 m |
-| `street-metroliner-car-c.glb` | 8,000 | 6.0 / 5.8 / 26.0 | Variant c, heavier roof cables |
+| `street-metro-pod-c.glb` | 8,000 | 6.0 / 5.8 / 26.0 | Variant c, heavier roof cables |
 
 Unity uses copies in `unity/Assets/Hardlight/Art/Meshes/` (`PlazaKitTable.cs`); they are still the r2 meshes until an implementer swaps them and kr0's PC verifies it.
 
