@@ -346,6 +346,7 @@ namespace Hardlight.Tests.Dev
             { "seed", DevConsole.NetPolicy.Off }, { "restart", DevConsole.NetPolicy.Off }, { "rscrap", DevConsole.NetPolicy.Off }, { "bandwidth", DevConsole.NetPolicy.Off },
             { "heat", DevConsole.NetPolicy.Off }, { "armor", DevConsole.NetPolicy.Off }, { "atb", DevConsole.NetPolicy.Off }, { "cast", DevConsole.NetPolicy.Off },
             { "noclip", DevConsole.NetPolicy.Off }, { "timescale", DevConsole.NetPolicy.Off }, { "tp", DevConsole.NetPolicy.Off },
+            { "freshsave", DevConsole.NetPolicy.Off }, { "op", DevConsole.NetPolicy.Off }, { "persist", DevConsole.NetPolicy.Off },   // Foundry slice 6a
             // QA plan 2026-11-18: scenario and setup are Any and refuse themselves in co-op until TDD-D42 (DevScenario.CoopEnabled), so scenario dump works for anyone
             { "scenario", DevConsole.NetPolicy.Any }, { "setup", DevConsole.NetPolicy.Any }, { "scenarios", DevConsole.NetPolicy.Any }, { "check", DevConsole.NetPolicy.Any },
             { "mk", DevConsole.NetPolicy.Lobby }, { "item", DevConsole.NetPolicy.Lobby },

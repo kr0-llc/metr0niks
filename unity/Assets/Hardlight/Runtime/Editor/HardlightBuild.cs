@@ -55,6 +55,11 @@ namespace Hardlight.Runtime
             return old;
         }
 
+        // TDD-D36: IL2CPP compiles the sim's C# to C++, and clang may fuse a*b+c into one rounding, which DetMath must
+        // never see. Every build passes this (Mono ignores it; WebGL and any IL2CPP player use it), and logs it so the
+        // verifier can find it in the build log. A machine that still rounds differently fails DetMath.Fingerprint at the door.
+        public const string Il2CppNoFma = "--compiler-flags=-ffp-contract=off";
+
         static void Build(BuildTarget target, string defaultDir, string exe)
         {
             SetBuildScenes();
@@ -68,6 +73,7 @@ namespace Hardlight.Runtime
             object macArch = target == BuildTarget.StandaloneOSX ? MacArchitecture("x64ARM64") : null;   // universal binary
             var buildTarget = target == BuildTarget.WebGL ? NamedBuildTarget.WebGL : NamedBuildTarget.Standalone;
             var stripping = PlayerSettings.GetManagedStrippingLevel(buildTarget);
+            var il2cppArgs = PlayerSettings.GetAdditionalIl2CppArgs();
             var missingShaders = HlShaderRefs.Missing();
             if (missingShaders.Length > 0)
             {
@@ -85,6 +91,9 @@ namespace Hardlight.Runtime
                 retina = MacRetinaOff(target);
                 PlayerSettings.runInBackground = true;       // a copy that is not focused must keep stepping (two copies on one PC)
                 PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip; PlayerSettings.WebGL.decompressionFallback = true;
+                var args = (il2cppArgs ?? "").Contains(Il2CppNoFma) ? il2cppArgs : ((il2cppArgs ?? "") + " " + Il2CppNoFma).Trim();
+                PlayerSettings.SetAdditionalIl2CppArgs(args);
+                Debug.Log($"HLBUILD IL2CPP args: {args} (backend {PlayerSettings.GetScriptingBackend(buildTarget)})");
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = new[] { Scene }, locationPathName = string.IsNullOrEmpty(exe) ? dir : Path.Combine(dir, exe),
@@ -100,6 +109,7 @@ namespace Hardlight.Runtime
                 PlayerSettings.productName = product; PlayerSettings.companyName = company; PlayerSettings.fullScreenMode = fullscreen;
                 PlayerSettings.resizableWindow = resizable; PlayerSettings.defaultScreenWidth = w; PlayerSettings.defaultScreenHeight = h;
                 PlayerSettings.SetManagedStrippingLevel(buildTarget, stripping);
+                PlayerSettings.SetAdditionalIl2CppArgs(il2cppArgs ?? "");
                 PlayerSettings.runInBackground = background; PlayerSettings.WebGL.compressionFormat = compression; PlayerSettings.WebGL.decompressionFallback = fallback;
                 if (macArch != null) MacArchitecture(macArch);
                 PlayerSettings.macRetinaSupport = retina;

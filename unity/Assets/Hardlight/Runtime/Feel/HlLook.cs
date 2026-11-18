@@ -117,7 +117,7 @@ namespace Hardlight.Runtime.Feel
             var raid = runner != null ? runner.Raid : null;
             bool menu = raid == null;
             var g = runner != null ? runner.Game : null;
-            if (g != null && (g.Phase == Phase.Title || g.Phase == Phase.Garage || g.Phase == Phase.Splash || g.Phase == Phase.Lobby)) menu = true;
+            if (g != null && (g.Phase == Phase.Title || g.Phase == Phase.Garage || g.Phase == Phase.Splash || g.Phase == Phase.Lobby || g.Phase == Phase.CityMap || g.Phase == Phase.RestStop)) menu = true;
             return HlDayNight.Target(LookProfile.NightSwitch, LookProfile.FixedBlend, raid != null ? raid.NightBlend : 0f, menu);
         }
 

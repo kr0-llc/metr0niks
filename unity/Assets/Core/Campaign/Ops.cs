@@ -3,7 +3,7 @@ using System;
 namespace Metr0niks.Core
 {
     // What one step of an op's route is (campaign spec section 5): a raid (Uplink, Strike, Convoy, Hold) or a rest stop
-    // (Safehouse, Bazaar stall, Salvage yard). Raid kinds without a slice yet play as stand-in Uplink raids (build plan 16.8).
+    // (Safehouse, Bazaar stall, Salvage yard). A kind without its slice is not built (Ops.KindBuilt): an op whose route has one cannot be started (kr0 2026-11-18, no stand-ins).
     public enum StepKind : byte { Uplink, Strike, Convoy, Safehouse, Bazaar, Salvage, Hold }
 
     // The six districts of the city map, by op id (op n is district n).
@@ -84,6 +84,33 @@ namespace Metr0niks.Core
         {
             var r = new SplitMix(unchecked(seedBase * 31 + id));
             return 1 + r.Range(0, CampaignSave.MaxSeed);
+        }
+
+        // Which step kinds are built (kr0 2026-11-18, q-foundry-standin-pay: "dont have standins. continue until these are built"). Indexed by
+        // StepKind. An op whose route holds an unbuilt kind is listed on the city map but cannot be started (Campaign.StartOp). Slice 4
+        // flips Convoy, slice 5 Strike (and Hold with the boss steps); the Bazaar stall and Salvage yard are slice 10's rest stops.
+        static readonly bool[] Built = { true /*Uplink*/, false /*Strike*/, false /*Convoy*/, true /*Safehouse*/, false /*Bazaar*/, false /*Salvage*/, false /*Hold*/ };
+        public static bool KindBuilt(StepKind k) => (int)k < Built.Length && Built[(int)k];
+        // Tests only (and the slices that land a kind): flip one kind, or put the table back to what ships.
+        public static void SetBuilt(StepKind k, bool built) => Built[(int)k] = built;
+        public static void ResetBuilt() { for (int i = 0; i < Built.Length; i++) Built[i] = i == (int)StepKind.Uplink || i == (int)StepKind.Safehouse; }
+
+        // The first step kind of the op's route that is not built yet, or null when every step is (the op can be started).
+        public static StepKind? FirstUnbuilt(int id)
+        {
+            var def = Get(id); if (def == null) return null;
+            foreach (var k in def.Route) if (!KindBuilt(k)) return k;
+            return null;
+        }
+        public static bool Startable(int id) => Get(id) != null && !FirstUnbuilt(id).HasValue;
+
+        // The kinds that name an op as not built yet, for the city map: "Convoy, Strike" or null.
+        public static string UnbuiltKinds(int id)
+        {
+            var def = Get(id); if (def == null) return null;
+            var seen = new System.Collections.Generic.List<StepKind>();
+            foreach (var k in def.Route) if (!KindBuilt(k) && !seen.Contains(k)) seen.Add(k);
+            return seen.Count == 0 ? null : string.Join(", ", seen);
         }
 
         public static bool IsRestStop(StepKind k) => k == StepKind.Safehouse || k == StepKind.Bazaar || k == StepKind.Salvage;

@@ -933,6 +933,25 @@
       "added": "2026-11-17",
       "status": "answered",
       "answer": "Answered by q-tdd-d40-option-b (kr0, 2026-11-18): resume code only, no disk saves."
+    },
+    {
+      "id": "q-detmath-cross-runtime",
+      "kind": "question",
+      "title": "DetMath on main: 3 of 4 sim hashes still differ between the Editor and .NET",
+      "ask": "DetMath (TDD-D36) is on main (8a3f80c6; protocol 9). Unity compiled clean; Core, Gen and Net 495/496 (one load timeout), Hardlight 2124 passed with only the expected pins and the two Tandem tests failing; pins re-recorded in the Editor. Level1Solo now equals the .NET value, but Level3Pair, the Elite run and ScriptedWave5 still differ, so some float math outside trig rounds differently between Mono and .NET 8 (players are Mono today, so co-op between desktop players is not shown to be at risk; a .NET or IL2CPP target would be). Slice 6a landed with it (9a4eedbf). What next?",
+      "options": [
+        "Architect hunts the remaining float gap",
+        "Leave it until a cross-platform build test",
+        "Run the full suite and PlayMode first"
+      ],
+      "links": [
+        "BOARD.md",
+        "unity/Assets/Hardlight/Tests/HardlightGoldenHashTests.cs",
+        "design/prototypes/hardlight-tdd.md"
+      ],
+      "from": "verifier",
+      "added": "2026-11-18",
+      "status": "open"
     }
   ]
 }

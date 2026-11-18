@@ -57,11 +57,24 @@ namespace Hardlight.Netplay
 
         public void SetLevel(int level) { HostLevel = Math.Max(1, Math.Min(PilotList[0].Highest, level)); dirty = true; }
 
+        // The op step the room plays (Foundry slice 6a, campaign spec section 11): the host's op, step, step kind (a Metr0niks.Core.StepKind)
+        // and alert. OpId 0: no op, the room plays the climb level. Sent at the end of the Lobby message, so every guest knows which op
+        // step its result names.
+        public int OpId, OpStep, OpAlert; public byte OpKind;
+        public Action BeforeRaid;                 // asked first thing when the raid is set up: the game pushes its current op (SetOp) and seed
+        public void SetOp(int id, int step, byte kind, int alert)
+        {
+            if (id <= 0) { id = 0; step = 0; kind = 0; alert = 0; }
+            if (id == OpId && step == OpStep && kind == OpKind && alert == OpAlert) return;
+            OpId = id; OpStep = step; OpKind = kind; OpAlert = alert; dirty = true;
+        }
+
         // The raid level: the host's pick, capped at the lowest Highest among the pilots (kr0-pending GDD co-op rule a).
         public int EffectiveLevel
         {
             get
             {
+                if (OpId > 0) return Math.Max(1, Math.Min(RulesProfile.Default.MaxLevel, OpAlert));   // an op raid: the host's op alert (spec section 11), never capped
                 int lv = Math.Max(1, HostLevel);
                 foreach (var p in PilotList) if (p.Connected) lv = Math.Min(lv, Math.Max(1, p.Highest));
                 return Math.Min(lv, RulesProfile.Default.MaxLevel);
@@ -84,6 +97,7 @@ namespace Hardlight.Netplay
 
         void BeginRaid()
         {
+            BeforeRaid?.Invoke();
             var conn = new List<PilotInfo>(); foreach (var p in PilotList) if (p.Connected) conn.Add(p);
             PilotList.Clear(); pending.Clear(); last.Clear(); leftAt.Clear(); devCarry.Clear(); hostDevFlags = 0; later.Clear();
             var peers = new Dictionary<int, int>(slotOf); slotOf.Clear();
@@ -270,6 +284,7 @@ namespace Hardlight.Netplay
             lastLobby = now; dirty = false;
             var w = new W(MsgKind.Lobby).I(EffectiveLevel).I(HostLevel).I(Seed).F((float)CountdownLeft).B((byte)PilotList.Count);
             foreach (var p in PilotList) w.I(p.Slot).Str(p.Name).I(p.Level).I(p.Highest).Bool(p.Ready).Bool(p.Connected).I(p.PingMs).Str(p.Summary).Str(p.Token == "host" ? "host" : "");
+            w.I(OpId).I(OpStep).B(OpKind).I(OpAlert);   // slice 6a: the room's op, trailing (a guest without it reads no op)
             var data = w.Done();
             foreach (var kv in slotOf) Send(kv.Key, data);
         }
@@ -338,6 +353,12 @@ namespace Hardlight.Netplay
         {
             string build = r.Str(); int proto = r.I(); string token = r.Str(), name = r.Str();
             if (build != BuildId || proto != HlBuild.Protocol) { Send(peer, new W(MsgKind.Reject).I((int)NetErr.VersionMismatch).Str(BuildId).Done()); return; }
+            string math = r.Str();   // protocol 9 (TDD-D36): the same build must also round float math the same way; the NGO payload checks it first, this is the second check
+            if (math != MathId)
+            {
+                UnityEngine.Debug.Log($"[Hardlight.Net] refused a pilot on build {build}: math tag {math}, host {MathId} (TDD-D36)");
+                Send(peer, new W(MsgKind.Reject).I((int)NetErr.MathMismatch).Str(MathId).Done()); return;
+            }
             int slot = -1;
             for (int i = 1; i < PilotList.Count; i++) if (PilotList[i].Token == token && token != "") slot = i;
             if (slot >= 0 && PilotList[slot].Connected)

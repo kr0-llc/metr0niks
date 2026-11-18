@@ -9,7 +9,7 @@ using Metr0niks.Core;
 
 namespace Hardlight.Runtime
 {
-    public enum Phase { Title, Garage, Splash, Raid, Report, Lobby }
+    public enum Phase { Title, Garage, Splash, Raid, Report, Lobby, CityMap, RestStop }   // CityMap, RestStop: the op flow (slice 6a, HlGame.Ops); appended
 
     // The M2 loop in the one HardlightRaid scene: Title -> Garage -> Raid -> Report -> Garage. The district stays loaded;
     // the title camera orbits it. Writes the save at the moments EX-1 names: Drop in (the in-raid mark, before the first
@@ -18,8 +18,11 @@ namespace Hardlight.Runtime
     {
         public static HlGame Instance { get; private set; }
         public static string SaveDirOverride;                     // tests point the save somewhere else (never kr0's file)
-        // kr0 2026-11-03: no run saves while testing. The campaign lives in memory and moves between sessions as a resume code
-        // (CampaignCode); HlSaveStore and its write points stay, behind this flag. Settings (PlayerPrefs) always persist.
+        // kr0 2026-11-18 (Review Desk, TDD-D40 / plan 16.6): "Resume code only (no disk saves)". The campaign, an op in progress included
+        // (rest stop, checkpoint, armour: code v5's op block), lives in memory and moves between sessions as the resume code
+        // (CampaignCode). The disk save (HlSaveStore and its write points, -hlsavedir, the sandbox, timestamped backups) stays behind this
+        // flag as an opt-in: the dev console's `persist on|off`. Where a save goes is HlGame.SaveDir (HlSaveStore.ResolveDir). Settings
+        // (PlayerPrefs) always persist.
         public static bool PersistCampaign = false;
         public Phase Phase { get; private set; }
         public HlSaveStore Store;
@@ -68,7 +71,7 @@ namespace Hardlight.Runtime
         void Start()
         {
             run = GetComponent<HlRunner>();
-            Store = new HlSaveStore(SaveDirOverride);
+            Store = new HlSaveStore(SaveDir());   // tests, agents and the Editor never write kr0's file unless asked (HlGame.Ops, review H1)
             LoadSettings();
             var s = PersistCampaign ? Store.Load() : null;
             LoadError = s == null && PersistCampaign ? Store.LastError : null;
@@ -104,6 +107,7 @@ namespace Hardlight.Runtime
             if (!SeedIsTyped && !keepSeed) RollSeed(); else ApplySeed();     // a fresh roll for this garage visit unless the player typed one, or came back from the splash
             keepSeed = false;
             coopGarage = CoopGarageNow();                      // after a co-op raid: the co-op garage while the room has a partner (HlGame.Coop)
+            if (coopGarage) NextAfterReport = OpAfter.Garage; else if (RouteAfterReport()) return;   // after an op raid: the city map or the rest stop (HlGame.Ops)
             garageRoot.gameObject.SetActive(true); Phase = Phase.Garage; run.Paused = true; run.CameraFree = true; SetHud(false);
             title.Show(false); splash.Show(false); report.Show(false); lobby.Show(false); garage.Show(true); garage.Refresh();
             Cursor.lockState = CursorLockMode.None;
@@ -124,6 +128,7 @@ namespace Hardlight.Runtime
         {
             if (run != null && run.Raid != null && run.Raid.Dev.Used) SandboxDevRaid();   // a co-op raid the host's dev console touched
             if (!PersistCampaign) return true;                    // memory only: the resume code carries the campaign
+            EnsureStore();
             if (Store.Write(s)) { if (SaveFailed) { SaveFailed = false; Toast = null; } return true; }
             SaveFailed = true; Toast = "Couldn't save: " + Store.LastError; Debug.LogWarning("[Hardlight] " + Store.LastError);
             return false;
@@ -147,7 +152,7 @@ namespace Hardlight.Runtime
 
         public void NewCampaign()
         {
-            if (PersistCampaign) Store.Backup();                  // the old save is kept as player-0.bak.json
+            if (PersistCampaign) { EnsureStore(); Store.Backup(); }   // the old save is kept as player-0.bak.json
             int seed = Math.Abs(Environment.TickCount) % 1000000 + 1;
             Campaign = new Campaign(CampaignSave.NewCampaign(seed));
             Save(Campaign.Save);
@@ -167,7 +172,9 @@ namespace Hardlight.Runtime
         {
             var err = CampaignCode.Decode(text, RulesProfile.Default, out var save);
             if (err != null) return err;
-            Campaign = new Campaign(save); LoadError = null; SeedText = ""; RollSeed();
+            if (PersistCampaign) { EnsureStore(); Store.Backup(); }   // the save on disk is kept before the code replaces it (review M5)
+            Campaign = new Campaign(save); LoadError = null; SeedText = ""; RollSeed(); DevClimb = false;
+            Save(Campaign.Save);                                  // the loaded campaign is the save now (the old file is the backup)
             Toast = "Campaign loaded from the code: level " + save.Level + ", " + save.Bank + " scrap.";
             return null;
         }
@@ -207,12 +214,16 @@ namespace Hardlight.Runtime
 
         public void DropIn()
         {
+            if (Campaign == null) NewCampaign();
+            if (!PrepareSoloDrop(out var op)) return;      // HlGame.Ops: the op's step; or the city map or a rest stop opens instead
             garageRoot.gameObject.SetActive(false); var save = Campaign.Save; LastReport = null;
-            int seed = ChosenSeed; RaidSeed = seed;
-            BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = Campaign.PlanFor(seed);
-            Campaign.BeginRaid(seed);
+            int seed = op.IsOp ? OpSeed(op) : ChosenSeed; RaidSeed = seed;
+            int level = op.IsOp ? op.Alert : save.Level;   // an op raid plays at the op's alert (alert n = level n)
+            BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = LevelPlan.For(seed, level);
+            BeginRaidMark(seed);                           // the in-raid mark carries the op step (6a EX-7)
             Save(save);                                    // EX-1: the in-raid mark (and the seed) is on disk before the first tick
-            run.Restart(Campaign.ToLoadout(), save.Level, LastPlan, seed);
+            run.Restart(Campaign.ToLoadout(), level, LastPlan, seed);
+            AfterOpStart(true);
             Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false;
             title.Show(false); splash.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); SetHud(true);
             run.CameraFree = false; run.Paused = false;
@@ -265,8 +276,12 @@ namespace Hardlight.Runtime
                 int lvl0 = Campaign.Save.Level, hi0 = Campaign.Save.Highest;
                 LastCrateItem = run.Raid.Mechs[run.LocalIdx].CrateItem; LastCrateLeft = run.Raid.CratesLeft > 0;
                 LastCubesLost = run.Raid.CubesLost;
-                Campaign.Advance(run.Raid, run.LocalIdx);
-                if (run.NetLive && run.Raid.LevelNo < lvl0) { Campaign.Save.Level = lvl0; Campaign.Save.Highest = hi0; LastClimbComplete = false; }
+                if (RaidOp.IsOp) { OpExtracted(); LastClimbComplete = false; }   // HlGame.Ops: the op's step moves, not the climb
+                else
+                {
+                    Campaign.Advance(run.Raid, run.LocalIdx);
+                    if (run.NetLive && run.Raid.LevelNo < lvl0) { Campaign.Save.Level = lvl0; Campaign.Save.Highest = hi0; LastClimbComplete = false; }
+                }
                 LevelAfter = Campaign.Save.Level;
                 Save(Campaign.Save);                       // EX-1: bank, level + 1, wear, mark cleared, in one write
                 OnNetRaidOver();
@@ -278,7 +293,7 @@ namespace Hardlight.Runtime
             SnapReport();
             if (EndDevRaid()) return;
             ended = true; LastWasDeath = true; LastClimbComplete = false; LastCrateItem = 0; LastCrateLeft = false; LastCubesLost = 0;   // a death loses the crate item with the scrap
-            Campaign.Lose();
+            if (RaidOp.IsOp) OpLost(); else Campaign.Lose();   // HlGame.Ops: back to the op's last rest stop
             LevelAfter = Campaign.Save.Level;
             Save(Campaign.Save);                           // EX-1: the death is on disk before the sting and the report
             OnNetRaidOver();
@@ -332,6 +347,7 @@ namespace Hardlight.Runtime
                 else if (Phase == Phase.Garage) { if (!garage.CloseFolds()) GarageBack(); }   // an open fold closes first (S3 review S3)
                 else if (Phase == Phase.Splash) { keepSeed = true; ShowGarage(); }   // back from the splash: the same seed, no reroll
                 else if (Phase == Phase.Report) ShowGarage();
+                else if (Phase == Phase.CityMap) ShowGarage();
             }
         }
 
@@ -426,7 +442,7 @@ namespace Hardlight.Runtime
             bool covered = ph == Phase.Title && title.Backdrop.CoversScreen;   // UI S4: the 3D camera is off while the title loop (or its poster) fills the screen
             if (cam.enabled == covered) cam.enabled = !covered;
             if (ph == Phase.Title) { title.Backdrop.Place(cam, GaragePos, orbit); if (GarageMech != null) GarageMech.Turntable.rotation = Quaternion.Euler(0, 160f, 0); return; }
-            if (ph == Phase.Garage || ph == Phase.Splash)
+            if (ph == Phase.Garage || ph == Phase.Splash || ph == Phase.CityMap || ph == Phase.RestStop)
             {
                 // UI S4: the front view framed like canon garage-bay-v1 (the title's diorama from the front), with a slow breathing drift
                 float t = Time.unscaledTime;
@@ -483,6 +499,8 @@ namespace Hardlight.Runtime
                 else settings.Close();
             }
         }
+
+        void OnGUI() { OpGui(); }   // HlGame.Ops: the city map and rest stop placeholders (IMGUI until slice 6b), the stand-in toast
 
         void RefocusAfterSettings()
         {

@@ -466,6 +466,24 @@ namespace Hardlight.Runtime
         float bossY = -1f;
         readonly List<Rect> busy = new List<Rect>(12);
         public Rect BossBarRect => Ui.BossBarPlace.BarAt(bossY, ((RectTransform)transform).rect.size);
+        /// The beat band pod tags and arrows keep out of (quiet beacons, rec 2), canvas units from the bottom left: the boss bar (its name, bar
+        /// and beat; any boss that puts the bar up) with the top line while the beat sits there, else the Uplink strip card, else none.
+        public Rect BeatBand => BeatBandFor(((RectTransform)transform).rect.size, bossRoot.gameObject.activeInHierarchy ? bossY : -1f, beatOnTop, extractRoot.gameObject.activeInHierarchy);
+
+        public const float TopLineY = 60f, TopLineH = 72f;   // the top line (wave line, or the boss beat at wave 5) centred 60 px down
+        public static Rect BeatBandFor(Vector2 canvas, float bossBarY, bool beatOnTop, bool stripUp)
+        {
+            float cx = canvas.x * 0.5f;
+            if (bossBarY >= 0f)
+            {
+                var bar = Ui.BossBarPlace.BarAt(bossBarY, canvas);
+                if (!beatOnTop) return bar;
+                var top = new Rect(cx - ExtractW * 0.5f, canvas.y - TopLineY - TopLineH * 0.5f, ExtractW, TopLineH);
+                return Rect.MinMaxRect(Mathf.Min(bar.xMin, top.xMin), Mathf.Min(bar.yMin, top.yMin), Mathf.Max(bar.xMax, top.xMax), Mathf.Max(bar.yMax, top.yMax));
+            }
+            if (stripUp) return new Rect(cx - ExtractW * 0.5f, canvas.y - ExtractTop - ExtractH, ExtractW, ExtractH);
+            return default;
+        }
         public Vector2 BossWeakAt => bossWeak.rectTransform.anchoredPosition;
         public bool BossWeakShown => bossWeak.gameObject.activeSelf;
 

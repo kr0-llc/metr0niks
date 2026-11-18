@@ -71,8 +71,10 @@ namespace Hardlight.Runtime.Ui
         void Refresh()
         {
             var c = game != null ? game.Campaign : null; if (c == null) return;
-            int lvl = c.Save.Level;
-            var p = c.PlanFor(game.ChosenSeed);
+            int lvl = c.Save.Level; int seed = game.ChosenSeed;
+            var next = game.NextRaidPreview();   // Foundry 6a review M6: an op step plays its own seed at the op's alert
+            if (next.HasValue) { seed = next.Value.seed; lvl = next.Value.level; }
+            var p = LevelPlan.For(seed, lvl);
             Fill(lvl, p);
         }
 

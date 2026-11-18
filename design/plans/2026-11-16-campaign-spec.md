@@ -9,7 +9,7 @@ What stays exactly as the GDD says: the raid's combat, the timing ring, heat, Ne
 | Layer | Length | What you decide | What carries over |
 | --- | --- | --- | --- |
 | **Raid** | 6 to 10 min; a Convoy 15 to 20 ([GDD-D132](../../decisions/gdd-decisions.md), accepted 2026-11-17) | Fight, route, Netsight, when to extract | Scrap banks on extract |
-| **Op** | One fixed route per district: 1 to 4 raids and up to 2 rest stops, 10 to 45 min | Which district next; refits at rest stops | Armour carries between raids; a death resumes at the last rest stop |
+| **Op** | One fixed route per district: 1 to 4 raids and up to 2 rest stops, 10 to 45 min | Which district next; refits in the garage before an op | Armour carries between raids; a death resumes at the last rest stop |
 | **Campaign** | 6 ops, 6 uplink nodes, about 3 hours (more with Sweeps) | Which district next, frame, tree, parts and mods | Uplink nodes, frames, parts, mods, tree picks, bank |
 
 Loop: **op 1 (First Light)** → garage and the city map open → pick an unlocked district's op → its fixed route of raids and rest stops, ending in the uplink raid → back to the garage with the district's uplink node (or after a death, resuming at the last rest stop) → the next districts unlock → …
@@ -75,11 +75,11 @@ kr0, 2026-11-16: "districts should have predetermined ops. district 1 is the upl
 - **District size.** One district serves every raid type, so the districts grow: from today's 400 × 336 m (about 130,000 m²) to about **600 × 480 m (about 290,000 m²)**, to be confirmed against the generator, the nav bake and the performance budget (a technical decision for the TDD). The generator places the **mission sites** for every raid in each district, none overlapping the others' key spots: the uplink raid's insertion, band path and podium; four Strike compounds in four different quarters, each reachable by street and by roof; one Convoy route of about 1,300 m (1,250 to 1,350) winding along the main streets with 8 stop plazas, a depot and a dock, and one two-lane branch ([GDD-D132](../../decisions/gdd-decisions.md), accepted 2026-11-17; the route may share streets with the other raids' sites, since only one raid plays at a time). See the schematic in ASSET-066.
 - **Retired:** Demolition (bring down a marked tower on a timer) is folded into Strike, where the collapse is the charge; it stays in [the backlog](../backlog.md).
 
-- **Rest stops** (a place to breathe and refit between raids; each is a checkpoint):
+- **Rest stops** (a place to breathe and repair between raids; each is a checkpoint; no refits mid-op, kr0 2026-11-18):
 
 | Rest stop | What you do there |
 | --- | --- |
-| **Safehouse** | Refit from your stash (swap alternatives, mods, hand, frame); repair armour for 1 scrap per 4 armour |
+| **Safehouse** | Repair armour for 1 scrap per 4 armour. No refit here: frame, parts, hand and upgrades change only in the garage before an op (kr0 2026-11-18, "Only before the op"; `Campaign.CanRefit`) |
 | **Bazaar stall** | Three alternatives or Mk upgrades you don't own, at 30% off; buy at most one. The stock is fixed per op, so leaving and returning doesn't reroll it |
 | **Salvage yard** | A salvage crate item, paid out when you extract the next raid, which runs one alert higher (never above 5). Leaving the op forfeits the item |
 
@@ -156,7 +156,7 @@ Three tiers, two picks each, one pick per tier. Tier 1 is open from the start, t
 ## 11. Co-op
 
 - **The room plays the host's op** at the host's alert. Each pilot brings their own frame, parts, mods and tree, banks their own scrap and keeps their own crate items.
-- **An uplink node counts for a pilot present** at its extract when the district is open on that pilot's own map (or the next one after it), and the pilot was alive when the terminal was activated. Friends progress together; a fresh save can't be carried through six uplink nodes.
+- **The team is what matters** (kr0 2026-11-18, q-foundry-node-down): when the team extracts, every pilot in the raid advances their own op, and takes the uplink node on the op's last step, even if down or dead at the extract (no revive in the raid itself; they come back for the next raid). A pilot who died in the raid loses that raid's unbanked scrap and any crate item from it: they bank nothing from it, but still move on. A pilot who was not in the raid moves nothing. The node counts for a pilot present when the district is open on that pilot's own map, and for a guest only when every earlier raid step of that op is paid on their own save (a fresh save can't be carried through six uplink nodes). A raid that is not the pilot's own step pays at Sweep rates, and only when that op is open on their map. A co-op raid never refills armour.
 - **Revive and death:** as the GDD says per raid (revive at wave clears, no revive in wave 5, the team's extract carries a downed pilot). A team wipe returns both to the garage, and the op resumes at the last rest stop.
 - **Frames in co-op:** two pilots may pick the same frame; a Breaker up close and a Longshot at range is the intended pair.
 
