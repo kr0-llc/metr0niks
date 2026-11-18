@@ -28,7 +28,10 @@ namespace Hardlight.Runtime.Diag
         string description = "";
         byte[] shot;
         Texture2D shotTex;                       // web only: the (downscaled) picture the form shows and the box is dragged on
-        int sendId; bool sending, fromHotkey, pausedByUs;
+        int sendId; bool sending, fromHotkey, pausedByUs; float holdUntil;
+        /// True for a moment after a successful send, so the F2 path can show "Sent" before it closes Settings.
+        public bool Holding => Time.unscaledTime < holdUntil;
+        public const float SentHold = 1.5f;
 
         /// The one box dragged on the screenshot (web form), 0..1 of the image from the top left.
         public FeedbackBox Box;
@@ -100,6 +103,7 @@ namespace Hardlight.Runtime.Diag
             fromHotkey = true; pausedByUs = false;
             if (game.Phase == Phase.Raid && !run.NetLive && !game.IsPaused) { game.SetPaused(true); pausedByUs = true; }
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+            if (run.NetLive) run.DevMuted = true;
             game.SettingsOpen = true;
         }
 
@@ -108,8 +112,10 @@ namespace Hardlight.Runtime.Diag
             if (!fromHotkey) return;
             var run = HlRunner.Instance; var game = run != null ? run.Game : null;
             bool settingsOpen = game != null && game.SettingsOpen;
-            if (Open && settingsOpen) return;
+            if (run != null && run.NetLive) run.DevMuted = true;   // co-op cannot pause: typing must not drive the mech (HlGame rewrites InputMuted every frame, DevMuted is the dev console's flag)
+            if ((Open || Holding) && settingsOpen) return;
             fromHotkey = false;
+            if (run != null && run.DevMuted && run.NetLive) { run.DevMuted = false; run.Input.ClearLatched(); }
             if (Open) Cancel();
             if (game == null) return;
             if (settingsOpen) game.SettingsOpen = false;
@@ -146,7 +152,7 @@ namespace Hardlight.Runtime.Diag
         {
             if (!sending) return;
             int st = HlWeb.Sink.Status(sendId);
-            if (st == 1) { sending = false; Status = "Sent. Thank you."; Open = false; shot = null; ClearTex(); Box = default; }
+            if (st == 1) { sending = false; Status = "Sent. Thank you."; holdUntil = Time.unscaledTime + SentHold; Open = false; shot = null; ClearTex(); Box = default; }
             else if (st == 2) { sending = false; Status = "Not sent (text kept)"; }
         }
 
