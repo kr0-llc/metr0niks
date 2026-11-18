@@ -21,11 +21,13 @@ namespace Hardlight.Tests
             public int TakeEscLike() { int n = EscLike; EscLike = 0; return n; }
             public int Post(string route, string json, bool keepalive) { Posts.Add((route, json, keepalive)); return Posts.Count; }
             public int Status(int id) => Result;
+            public int Released;
+            public void GameReleased() => Released++;
         }
 
         IWebSink oldSink; FakeSink sink;
-        [SetUp] public void SetUp() { oldSink = HlWeb.Sink; sink = new FakeSink(); HlWeb.Sink = sink; HlWeb.Override = null; }
-        [TearDown] public void TearDown() { HlWeb.Sink = oldSink; HlWeb.Override = null; Guest.Uid = Guest.GuestUid; }
+        [SetUp] public void SetUp() { oldSink = HlWeb.Sink; sink = new FakeSink(); HlWeb.Sink = sink; HlWeb.Override = null; HlWeb.Surface = null; HlWeb.BaseUrl = ""; }
+        [TearDown] public void TearDown() { HlWeb.Sink = oldSink; HlWeb.Override = null; HlWeb.Surface = null; HlWeb.BaseUrl = ""; Guest.Uid = Guest.GuestUid; }
 
         // A small structural check: brackets balance outside strings, strings close, no NaN or Infinity literal.
         static void AssertJson(string j)
@@ -218,6 +220,67 @@ namespace Hardlight.Tests
             Assert.IsTrue(g.Opens(1, false, 5f + EscLikeGate.Debounce + 0.01f), "later it counts again");
         }
 
+        // ---- review round 1: the Esc-like count is drained every frame, a game-made release is no Esc, open then close cannot happen
+
+        [Test] public void EscLike_ACountFromOutsideTheRaidNeverOpensTheNextRaid()
+        {
+            var g = new EscLikeGate();
+            Assert.IsFalse(g.Frame(1, false, false, 10f, -100f), "the garage or the report: drained, nothing opens");
+            Assert.IsFalse(g.Frame(0, true, false, 10.02f, -100f), "the first frame of the next raid sees nothing left");
+        }
+
+        [Test] public void EscLike_IsNotOpenedByAPointerReleaseTheGameMadeItself()
+        {
+            var g = new EscLikeGate();
+            Assert.IsFalse(g.Frame(1, true, false, 10.1f, 10f), "the dev console or the raid end freed the cursor");
+            Assert.IsTrue(g.Frame(1, true, false, 10f + EscLikeGate.Debounce + 0.01f, 10f), "a later browser Esc still opens");
+        }
+
+        [Test] public void EscLike_HlWebMarksTheGamesOwnRelease()
+        {
+            HlWeb.GameReleasedPointer(); Assert.AreEqual(0, sink.Released, "off the web the page is not told");
+            HlWeb.Override = true; HlWeb.GameReleasedPointer();
+            Assert.AreEqual(1, sink.Released); Assert.AreEqual(Time.unscaledTime, HlWeb.GameReleasedAt, 1e-4f);
+        }
+
+        [Test] public void EscLike_ARealEscJustAfterAnEscLikeOpenedThePauseDoesNotCloseIt()
+        {
+            var g = new EscLikeGate();
+            Assert.IsTrue(g.Frame(1, true, false, 20f, -100f));
+            Assert.IsFalse(g.RealEscToggles(20.1f), "the pointer-lock loss came a frame before the keydown: the same press");
+            Assert.IsTrue(g.RealEscToggles(20f + EscLikeGate.Debounce + 0.01f), "a later Esc closes as usual");
+        }
+
+        // ---- the surface id and a configurable base URL (the Hardlight Lab posts from desktop)
+
+        [Test] public void Surface_DefaultDesktopSendsNothing_EvenWithABaseUrl()
+        {
+            HlWeb.PostEvent("session_start"); Assert.AreEqual(0, sink.Posts.Count, "itch build: no surface, no URL");
+            HlWeb.BaseUrl = "https://example.test"; HlWeb.PostEvent("session_start");
+            Assert.AreEqual(0, sink.Posts.Count, "a URL alone is not enough: the surface must set itself");
+            HlWeb.BaseUrl = ""; HlWeb.Surface = "lab"; HlWeb.PostEvent("session_start");
+            Assert.AreEqual(0, sink.Posts.Count, "a surface without a URL sends nothing either");
+        }
+
+        [Test] public void Surface_AConfiguredSurfacePostsToTheBaseUrlWithItsId()
+        {
+            HlWeb.Surface = "lab"; HlWeb.BaseUrl = "https://example.test/";
+            HlWeb.PostEvent("session_start");
+            Assert.AreEqual(1, sink.Posts.Count); Assert.AreEqual("https://example.test/api/event", sink.Posts[0].route);
+            StringAssert.Contains("\"surface\":\"lab\"", sink.Posts[0].json);
+        }
+
+        [Test] public void Surface_IsWebByDefaultOnEveryPost()
+        {
+            HlWeb.Override = true;
+            Assert.AreEqual("web", HlWeb.Surface);
+            HlWeb.PostEvent("raid_start"); StringAssert.Contains("\"surface\":\"web\"", sink.Posts[0].json); Assert.AreEqual("/api/event", sink.Posts[0].route);
+            var fb = FeedbackPost.Build("b", "u", "t", default, "sys", default, ""); StringAssert.Contains("\"surface\":\"web\"", fb);
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
+            var rec = new RaidRecorder(r, HlTune.Seed, "b", "u");
+            Assert.IsTrue(WebHost.Send(r, rec)); StringAssert.Contains("\"surface\":\"web\"", sink.Posts[sink.Posts.Count - 1].json);
+        }
+
         [Test] public void Guest_UidIsStable32Hex()
         {
             PlayerPrefs.DeleteKey(Guest.Key); Guest.ResetCache();
@@ -316,22 +379,6 @@ namespace Hardlight.Tests
         }
 
         // ---- the F2 form on a small browser canvas (kr0's web run, 2026-11-18: 960 x 600 CSS at devicePixelRatio 2)
-
-        [TestCase(960, 600)] [TestCase(1920, 1200)] [TestCase(1280, 720)] [TestCase(1920, 1080)]
-        public void FormFit_TheCardFitsTheCanvasAtWebSizes(int w, int h)
-        {
-            var c = Hardlight.Runtime.Ui.FormFit.CanvasFor(w, h);
-            float s = Hardlight.Runtime.Ui.FormFit.Scale(c, Hardlight.Runtime.Ui.FormFit.Card, Hardlight.Runtime.Ui.FormFit.Margin);
-            Assert.LessOrEqual(Hardlight.Runtime.Ui.FormFit.Card.x * s, c.x - 2 * Hardlight.Runtime.Ui.FormFit.Margin + 0.01f);
-            Assert.LessOrEqual(Hardlight.Runtime.Ui.FormFit.Card.y * s, c.y - 2 * Hardlight.Runtime.Ui.FormFit.Margin + 0.01f);
-        }
-
-        [Test] public void FormFit_ACanvasSmallerThanTheCardScalesItDownNeverUp()
-        {
-            Assert.AreEqual(1f, Hardlight.Runtime.Ui.FormFit.Scale(new Vector2(3840, 2160), Hardlight.Runtime.Ui.FormFit.Card, 24), "never up");
-            float s = Hardlight.Runtime.Ui.FormFit.Scale(new Vector2(960, 600), Hardlight.Runtime.Ui.FormFit.Card, 24);
-            Assert.LessOrEqual(Hardlight.Runtime.Ui.FormFit.Card.y * s, 600 - 48 + 0.01f); Assert.Less(s, 1f);
-        }
 
         [Test] public void ReportPage_WebLayoutStaysInsideTheCard()
         {

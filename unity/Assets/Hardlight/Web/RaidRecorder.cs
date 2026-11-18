@@ -127,7 +127,7 @@ namespace Hardlight.Web
         string Write(string outcome, bool withGrid)
         {
             var j = new HlJson().Obj();
-            j.Prop("build", build).Prop("uid", uid).Prop("outcome", outcome);
+            j.Prop("build", build).Prop("uid", uid).Prop("surface", HlWeb.Surface).Prop("outcome", outcome);
             j.Prop("level", raid.LevelNo).Prop("kind", raid.Spec.Kind.ToString().ToLowerInvariant());
             j.Prop("districtSeed", districtSeed).Prop("raidSeed", raid.Seed);
             j.Prop("seconds", raid.Tick / 60.0, 1).Prop("state", raid.State.ToString().ToLowerInvariant());
