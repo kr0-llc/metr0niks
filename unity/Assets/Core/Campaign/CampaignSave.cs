@@ -8,7 +8,14 @@ namespace Metr0niks.Core
 
     [Serializable]
     // Overtimes: retired by GDD-D102 (no Overtime); never counted or shown, kept so old saves and the share code still read.
-    public sealed class SaveRecords { public int Extracts, Deaths, BestCombo, Overtimes, ClimbsComplete; public int MostBanked; }
+    public sealed class SaveRecords
+    {
+        public int Extracts, Deaths, BestCombo, Overtimes, ClimbsComplete; public int MostBanked;
+        // GDD-D135, TDD-D43 (Proposed): State propaganda boards this pilot tore down, lifetime. Banks only on an extract (as scrap does);
+        // a save from before it reads 0 (JsonUtility leaves a missing field at 0, so no version bump). At most MaxTorn (EX-3).
+        public int Torn;
+        public const int MaxTorn = 1000000;
+    }
 
     // One player's campaign file (versioned JSON data; the Runtime's HlSaveStore writes it with a temp file and a rename).
     // Public fields only so Unity's JsonUtility reads and writes it; the rules live in Campaign.
@@ -63,6 +70,7 @@ namespace Metr0niks.Core
             var opBad = OpState.Validate(rules);
             if (opBad != null) return opBad;
             if (Bank < 0 || Bank > rules.MaxBank) return $"scrap {Bank} is out of range";
+            if (Records != null && (Records.Torn < 0 || Records.Torn > SaveRecords.MaxTorn)) return $"boards torn {Records.Torn} out of range";
             if (Level < 1 || Level > rules.MaxLevel) return $"level {Level} is out of range";
             if (Highest < 1 || Highest > rules.MaxLevel) return $"highest level {Highest} is out of range";
             if (Level > Highest + 1) return $"level {Level} is above the highest reached + 1";

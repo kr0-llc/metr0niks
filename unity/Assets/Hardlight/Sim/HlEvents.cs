@@ -211,6 +211,8 @@ namespace Hardlight.Sim
         BossLeap,        // A boss: it leaves the ground; X..Z the take-off; X2..Z2 the landing point (the BossTell B 5 ring); V seconds in the air (HlRoster.LeapAir)
         BossLeapLand,    // A boss, B mechs hit; X..Z the landing; V the blow radius (HlRoster.LeapR). A Shockwave (B 0) and a BossWeak (B 4) follow the same tick
         Wreck,           // A boss, B the fire's index; X..Z its centre on the rubble; V its radius; X2 seconds it burns; Y2 seconds before it hurts (the tell)
+        // ---- Dao pays for propaganda (GDD-D135); appended at the end, never renumber
+        PropagandaDown,  // GDD-D135: A target index (Raid.Propaganda[A].Place is its Billboards.Place index), B pilot credited (-1 nobody); X..Z the board's centre; V scrap Dao paid (0 past the cap)
     }
 
     public struct HlEvent

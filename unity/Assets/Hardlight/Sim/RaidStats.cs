@@ -11,6 +11,7 @@ namespace Hardlight.Sim
         public int Chunks, Spans, PodsTaken, PodsStolen, Overheats;
         public int Blocks;                                  // blocks this pilot's damage shot out of chunks (Wrecking crew; sim.js stats.voxels)
         public int ScrapKills, ScrapCollapse, ScrapContract;
+        public int Propaganda, ScrapPropaganda;            // GDD-D135: State boards this pilot tore down (every one) and the scrap Dao paid for them (capped)
         public int ReviveSpent, Revives, Tandems;          // co-op (G): scrap this pilot paid to revive the partner and how many times; Tandem chains this pilot landed
         public float Time;
         public int Kills => KillsDrone + KillsWalker;
@@ -47,6 +48,7 @@ namespace Hardlight.Sim
                 t.Perfect += w.Perfect; t.Good += w.Good; t.Miss += w.Miss; if (w.BestCombo > t.BestCombo) t.BestCombo = w.BestCombo;
                 t.Chunks += w.Chunks; t.Blocks += w.Blocks; t.Spans += w.Spans; t.PodsTaken += w.PodsTaken; t.PodsStolen += w.PodsStolen; t.Overheats += w.Overheats;
                 t.ScrapKills += w.ScrapKills; t.ScrapCollapse += w.ScrapCollapse; t.ScrapContract += w.ScrapContract; t.Time += w.Time;
+                t.Propaganda += w.Propaganda; t.ScrapPropaganda += w.ScrapPropaganda;
                 t.ReviveSpent += w.ReviveSpent; t.Revives += w.Revives; t.Tandems += w.Tandems;
             }
             return t;
