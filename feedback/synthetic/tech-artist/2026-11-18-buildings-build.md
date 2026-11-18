@@ -49,3 +49,14 @@ No new material, texture set or draw call for facades (per-material float), one 
 ## Proposed wording for the art director (not canon)
 
 "Buildings: each kind reads at 40 m by its windows, trim and crown; by day the walls are stained and sooty, not pastel; signs carry real Chinglish lines set in engine (shops pink, cyan or warm; State slogans red; megacorp cyan and magenta); at night windows, shop neon and sodium lamps are the only saturated light."
+
+## Round 1 fixes (reviewer `feedback/synthetic/2026-11-18-buildings-review-r1.md`, pass-with-fixes)
+
+1. Clinic ribbon facade moire: paired 1.8 m panes with a 0.3 m mullion on a continuous sill and head band, soft pane edges (`max(fw * 2, 0.02)`), and pane frames that fade later than the fine lines. Re-captured `ab-off-state-dusk.png` against `after-state-dusk.png`: the panes read as windows again; there are still horizontal tone bands from the glass rows.
+2. Words at street level: the lit sign on a shop's shutter (undercity shops only, `NeonAllowed`) now names the shop, framed, at full neon (crew tags elsewhere keep the radicals). Tickers are 4.4 to 6 m wide and up to 1.4 m tall. Close-up: `after-closeup-night.png` (shoulder camera) shows "虚拟逃脱 VR ESCAPE ROOM" on three shutters and the vertical sign.
+3. Atlas fail-safe: glyphs are drawn with UI/Default (in this project's Always Included Shaders) with `_TextureSampleAdd (1,1,1,0)` instead of the font's own GUI/Text shader. If the flip marker or any placed entry comes back blank, the build returns null and the dressing keeps the radical glyphs. The chosen font and build time are logged once (`HLSIGNS atlas font Noto Sans CJK SC Bold (Chinese) in 28 to 79 ms` on this Linux PC). Still untested on Metal and DX11: needs a Mac and a Windows player smoke.
+4. Readback goes into one `byte[]` (red byte of `GetRawTextureData`), slash and graffiti row write into it, `SetPixelData` builds the R8 texture: the two Color32 arrays are gone.
+5. kr0 Noodle: the egg is dropped whenever the sign's neon is not brand pink, with or without a building key; on a shutter it also needs the building's own neon to be pink.
+6. Tests: pinned word ids for fixed keys, two `Place` calls with seed 42 match (words, colours, positions), HlInkLit compiles without errors in the Editor (`ShaderUtil.ShaderHasError`) and takes `_FacadeKind`. The atlas tests still `Assume`-skip the upright check without a CJK font.
+7. `design/prototypes/hardlight-tdd.md` is not updated (not claimed for this pass; wording above). The dev console now routes `look facadefade|sodium|roofvariety|grime <n>` (one line in `DevConsole.Look`).
+8. `streak` in the megacorp branch is now `glint`.
