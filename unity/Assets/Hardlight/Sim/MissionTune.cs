@@ -91,10 +91,15 @@ namespace Hardlight.Sim
             for (int i = 0; i < v.Length; i++) { var o = WireFields[i].GetValue(this); v[i] = o is int n ? n : (float)o; }
             return v;
         }
-        /// <summary>True when every value is finite and not negative (every tunable is a time, a length, a count or a share): the check a tune off the wire passes.</summary>
+        /// <summary>True when every value is finite and not negative, bar the Dx/Dz offsets (every other tunable is a time, a length, a count or a share): the check a tune off the wire passes.</summary>
         public static bool Valid(float[] v)
         {
-            foreach (float f in v) if (float.IsNaN(f) || float.IsInfinity(f) || f < 0f || f > 16777216f) return false;   // 2^24: the ints travel as floats
+            for (int i = 0; i < v.Length; i++)
+            {
+                float f = v[i];
+                bool offset = i < WireFields.Length && (WireFields[i].Name.EndsWith("Dx") || WireFields[i].Name.EndsWith("Dz"));   // an offset may be negative
+                if (float.IsNaN(f) || float.IsInfinity(f) || (f < 0f && !offset) || Math.Abs(f) > 16777216f) return false;
+            }   // 2^24: the ints travel as floats
             return true;
         }
         public static MissionTune FromArray(float[] v)
