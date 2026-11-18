@@ -228,7 +228,7 @@ namespace Hardlight.Tests
             yield return Until(() => run.Raid.Tick >= hostTickAtRejoin && run.SyncProgress >= 1f, 12, hostSide, "the fast-forward to catch up to tick " + hostTickAtRejoin);
             yield return Until(() => run.Raid.Tick > hostTickAtRejoin + 130, 6, hostSide);
             Assert.IsTrue(run.Log.Ticks > 0);
-            var replay = run.Log.Replay();
+            var replay = run.Log.Replay(props: run.Raid.Propaganda);   // the runner's raid carries the propaganda list (GDD-D135)
             Assert.AreEqual(run.Raid.Tick, replay.Tick);
             Assert.AreEqual(run.Raid.StateHash(), replay.StateHash(), "the fast-forwarded raid equals a replay of its input log");
             Assert.IsFalse(host.Log.Exists(l => l.StartsWith("Desync")), "no drift reported after the rejoin");
