@@ -297,7 +297,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.WardenShellRing: case HlEv.WardenShell: case HlEv.WardenClawTell: case HlEv.WardenClaw: case HlEv.WardenStompTell: case HlEv.WardenStomp:
                 case HlEv.WardenHatch: case HlEv.WardenLegBreak: case HlEv.WardenCollapse: case HlEv.RiderFall: case HlEv.WardenPlatformBreak:
                 case HlEv.DeckSmashTell: case HlEv.DeckSmash: case HlEv.DeckLand:
-                    return new Vector3(e.X, e.Y, e.Z);                               // GDD-D133, D134: each carries its own point (a ring, the arc, a leg, the seat, the span, the landing)   // the chained enemy's centre; where the revived mech stands up
+                    return new Vector3(e.X, e.Y, e.Z);                               // GDD-D133, D134: each carries its own point (a ring, the arc, a leg, the seat, the span, the landing)
                 case HlEv.MechHit: case HlEv.RingStart: case HlEv.HeavyDenied: case HlEv.Combo: case HlEv.Cooled: case HlEv.Landed: return MechAt(raid, e.A, local);
                 default:
                     {
