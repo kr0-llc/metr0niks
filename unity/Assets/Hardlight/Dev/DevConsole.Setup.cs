@@ -31,16 +31,47 @@ namespace Hardlight.Dev
             Add("setup", "KEY VALUE ...", "build and apply a scenario in one line, e.g. setup level 3 wave 4 elites 10 mk 3 (keys: " + string.Join(" ", SetupKeys) + ")", NetPolicy.Any, a => Setup(a));
             Add("scenarios", "", "list the built-in scenarios and their notes", NetPolicy.Any, a => Scenarios(), false);
             Add("scenario", "NAME|PATH | dump [PATH]", "apply a scenario JSON (a path, or a name in Assets/Hardlight/Dev/Scenarios); dump prints or writes the last one applied, for a repro", NetPolicy.Any,
-                a => Arg(a, 1).ToLowerInvariant() == "dump" ? Dump(a.Length > 2 ? Rest(a, 2) : null) : CoopGate("scenario") ?? RunScenario(Arg(a, 1)));
+                a => Arg(a, 1).ToLowerInvariant() == "dump" ? Dump(a.Length > 2 ? Rest(a, 2) : null) : CoopGate("scenario") ?? LoadScenario(Rest(a, 1)));
             Add("check", "[stall S | watch on|off]", "run the break-it oracles on the raid (read only): ok or FAIL <oracle>: ...; stall sets the softlock window (default 60 s); watch runs it every raid second and logs failures", NetPolicy.Any, a => Check(a), false);
 
             // the console's own wave jumps are not a skipped wave for `check`
             foreach (var c in cmds)
             {
                 if (c.Name != "wave" && c.Name != "level" && c.Name != "restart") continue;
-                var run = c.Run; c.Run = a => { Checks.AllowJump(); return run(a); };
-                if (c.NetRun != null) { var nr = c.NetRun; c.NetRun = a => { Checks.AllowJump(); return nr(a); }; }
+                // review #7: only a jump that happened (the wave moved or a new raid was built) is allowed; a failure throws first and a
+                // no-op (the same wave) allows nothing. The co-op path is not wrapped: a host op marks the raid Dev.Used, which check exempts.
+                var run = c.Run; c.Run = a =>
+                {
+                    var before = Ctx.Raid; int w = before != null ? before.Wave : -1;
+                    var res = run(a);
+                    var after = Ctx.Raid;
+                    if (after != null && (after != before || after.Wave != w)) Checks.AllowJump();
+                    return res;
+                };
             }
+        }
+
+        /// The repository root (the folder above the Unity project): repro and plan paths such as feedback/synthetic/qa/repro/x.json are relative to it.
+        public static string RepoRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+
+        /// A relative path against the repo root (review #2); an absolute path as given.
+        public static string RepoPath(string path) => Path.IsPathRooted(path) ? Path.GetFullPath(path) : Path.GetFullPath(Path.Combine(RepoRoot, path));
+
+        // `scenario NAME|PATH`: a built-in name or a path as before, else the path from the repo root.
+        string LoadScenario(string name)
+        {
+            if (ResolveScenario(name) == null && !Path.IsPathRooted(name) && File.Exists(RepoPath(name))) name = RepoPath(name);
+            return RunScenario(name);
+        }
+
+        /// Once a frame (DevWatch) and before a lobby deferral: the host's deferred raid side lives only while this machine is a co-op host
+        /// out of the raid. Leaving the room, a disconnect, a solo raid or turning guest drops it (review #1, EX-2). Returns whether it dropped any.
+        public bool DropStaleDeferral()
+        {
+            if (NetQueue.Deferred == 0) return false;
+            if (Ctx.Net && !Ctx.Guest) return false;
+            NetQueue.ClearDeferred();
+            return true;
         }
 
         // TDD-D42: off (the default) a scenario or setup in co-op is refused, as before. Returns null when it may run.
@@ -253,10 +284,17 @@ namespace Hardlight.Dev
             if (LastScenario == null) throw new Exception("no scenario applied yet (scenario NAME or setup ...)");
             var copy = DevScenario.Parse(LastScenario.ToJson());
             var r = Ctx.Raid;
-            if (r != null) copy.note = (string.IsNullOrEmpty(copy.note) ? "" : copy.note + " ") + "[dumped at tick " + r.Tick + ": raid seed " + r.Seed + ", level " + r.LevelNo + ", wave " + r.Wave + "]";
+            if (r != null)
+            {
+                // review #3: the seed and level are fields, so the repro replays this district. In co-op the seed cannot be set (seed is off there).
+                if (!Ctx.Net && string.IsNullOrEmpty(copy.seed)) copy.seed = r.Seed.ToString(CultureInfo.InvariantCulture);
+                if (copy.level <= 0) copy.level = r.LevelNo;
+                copy.note = (string.IsNullOrEmpty(copy.note) ? "" : copy.note + " ") + "[dumped at tick " + r.Tick + ": raid seed " + r.Seed + ", level " + r.LevelNo + ", wave " + r.Wave
+                    + (Ctx.Net ? "; co-op: the seed is not replayed (seed is off in co-op)" : "") + "]";
+            }
             var json = copy.ToJson();
             if (string.IsNullOrEmpty(path)) return json;
-            var full = Path.GetFullPath(path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? path : path + ".json");
+            var full = RepoPath(path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? path : path + ".json");
             var dir = Path.GetDirectoryName(full); if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
             File.WriteAllText(full, json);
             return "scenario dump " + full;
@@ -287,10 +325,39 @@ namespace Hardlight.Dev
 
         // ---- co-op lobby (TDD-D42): the host's raid-side line deferred for the next co-op raid, one op a tick from its first input
 
-        /// Turns one raid-side line (god|freeze|infinite X on|off, wave N, spawn KIND [elite] [n]) into the NetQueue's deferred state.
+        /// True for a line DeferRaidLine takes: a host raid command (god freeze infinite wave spawn killall clear boss).
+        public static bool IsRaidLine(string line)
+        {
+            var w = (line ?? "").Trim().Split(' ')[0].ToLowerInvariant();
+            return w == "god" || w == "freeze" || w == "infinite" || w == "wave" || w == "spawn" || w == "killall" || w == "clear" || w == "boss";
+        }
+
+        /// A co-op spawn line without `ahead M` or `at X Z` (review #5): co-op drops 25 m ahead of the host (a boss 40 m). dropped says whether any went.
+        public static string CoopSpawnLine(string line, out bool dropped)
+        {
+            var a = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries); var keep = new List<string>(); dropped = false;
+            for (int i = 0; i < a.Length; i++)
+            {
+                var t = a[i].ToLowerInvariant();
+                if (t == "ahead") { dropped = true; i += 1; }
+                else if (t == "at") { dropped = true; i += 2; }
+                else keep.Add(a[i]);
+            }
+            return string.Join(" ", keep.ToArray());
+        }
+        public const string AheadSkipped = " (ahead skipped in co-op: 25 m ahead of the host, a boss 40 m)";
+
+        string Defer(byte op, short arg)
+        {
+            if (!NetQueue.DeferOp(op, arg)) throw new Exception("the lobby queue is full (" + NetDevQueue.MaxDeferred + " ops); the rest is refused");
+            return null;
+        }
+
+        /// Turns one raid-side line (god|freeze|infinite X on|off, wave N, spawn KIND [elite] [n], killall, clear [queue], boss) into the NetQueue's deferred state.
         public string DeferRaidLine(string line)
         {
             if (Ctx.Guest) throw new Exception("host only in co-op");
+            if (!Ctx.Net) throw new Exception("the lobby queue is for a co-op host");
             var a = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
             if (a.Length == 0) throw new Exception("empty line");
             const string Later = " (co-op: queued for the raid's first ticks)";
@@ -306,24 +373,31 @@ namespace Hardlight.Dev
                     }
                 case "wave":
                     {
-                        int n = Math.Max(1, Math.Min(RulesProfile.Default.Waves.Length, Int(a, 1)));
-                        Checks.AllowJump();
-                        NetQueue.DeferOp(DevOps.Wave, (short)n); return "wave " + n + Later;
+                        var rules = Ctx.Raid != null ? Ctx.Raid.Rules : RulesProfile.Default;   // review #9: the room's profile when a raid object is at hand
+                        int n = Math.Max(1, Math.Min(rules.Waves.Length, Int(a, 1)));
+                        Defer(DevOps.Wave, (short)n); return "wave " + n + Later;
                     }
                 case "spawn":
                     {
                         if (!KindOf(Arg(a, 1), out var kind)) throw new Exception("kind: drone walker sniper tick bulwark boss");
                         bool elite = false; int n = 1;
+                        a = CoopSpawnLine(line, out bool dropped).Split(' ');
                         for (int i = 2; i < a.Length; i++)
                         {
                             var t = a[i].ToLowerInvariant();
                             if (t == "elite") elite = true;
-                            else if (t == "at" || t == "ahead") throw new Exception("spawn " + t + " is off in co-op (25 m ahead of the host, a boss 40 m)");
                             else if (int.TryParse(t, NumberStyles.Integer, CultureInfo.InvariantCulture, out int c)) n = Math.Max(1, Math.Min(DevOps.MaxSpawn, c));
                             else throw new Exception("unexpected '" + a[i] + "'");
                         }
-                        NetQueue.DeferOp(DevOps.Spawn, DevOps.PackSpawn(kind, elite, n));
-                        return "spawn " + n + " " + (elite && kind == EnemyKind.Walker ? "elite " : "") + kind.ToString().ToLowerInvariant() + Later;
+                        Defer(DevOps.Spawn, DevOps.PackSpawn(kind, elite, n));
+                        return "spawn " + n + " " + (elite && kind == EnemyKind.Walker ? "elite " : "") + kind.ToString().ToLowerInvariant() + Later + (dropped ? AheadSkipped : "");
+                    }
+                case "boss": Defer(DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Boss, false, 1)); return "boss" + Later;
+                case "killall": Defer(DevOps.KillAll, 0); return "killall" + Later;
+                case "clear":
+                    {
+                        bool q = a.Length > 1 && a[1].ToLowerInvariant() == "queue";
+                        Defer(DevOps.Clear, (short)(q ? 1 : 0)); return "clear" + (q ? " and the wave queue" : "") + Later;
                     }
                 default: throw new Exception("'" + a[0] + "' is not a raid-side line");
             }

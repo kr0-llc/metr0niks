@@ -150,15 +150,20 @@ namespace Hardlight.Dev
             if (bandwidth >= 0f) Skip("bandwidth");
             if (flags.noclip) Skip("noclip");
 
-            foreach (var line in RaidLines())
+            // Raid side: host only. In the raid it rides NetQueue as typed; in the lobby it waits for the next co-op raid (NetDevQueue's deferral).
+            // A spawn's `ahead M` or `at X Z` is dropped with a note: co-op drops 25 m ahead of the host (review #5).
+            string RaidSide(string text)
             {
-                if (ctx.Guest) Line(line, "skipped: host only in co-op");
-                else if (ctx.NetRaid) Line(line, c.Exec(line));
-                else { string r; try { r = c.DeferRaidLine(line); } catch (Exception e) { r = "error: " + e.Message; } Line(line, r); }
+                var ln = text; string note = "";
+                if (ln.StartsWith("spawn ", StringComparison.OrdinalIgnoreCase)) { ln = DevConsole.CoopSpawnLine(ln, out bool dropped); if (dropped) note = DevConsole.AheadSkipped; }
+                if (ctx.NetRaid) return c.Exec(ln) + note;
+                try { return c.DeferRaidLine(ln) + note; } catch (Exception e) { return "error: " + e.Message; }
             }
+            foreach (var line in RaidLines()) Line(line, ctx.Guest ? "skipped: host only in co-op" : RaidSide(line));
             if (!string.IsNullOrEmpty(camera)) Line("camera", c.Exec("cam " + camera));
             if (netsight) Line("netsight", c.Exec("netsight open"));
-            foreach (var cmd in commands) Line(cmd, c.Exec(cmd));
+            // review #14: a host raid command in commands[] is treated like the raid fields (deferred in the lobby); the rest runs where it is typed
+            foreach (var cmd in commands) Line(cmd, !ctx.Guest && DevConsole.IsRaidLine(cmd) ? RaidSide(cmd) : c.Exec(cmd));
             if (script != null && script.Count > 0)
             {
                 if (!ctx.Guest && ctx.NetRaid) { c.StartScript(script); Line("script", script.Count + " timed steps (host, each through its co-op rule)"); }

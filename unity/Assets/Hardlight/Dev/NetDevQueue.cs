@@ -32,8 +32,15 @@ namespace Hardlight.Dev
         /// Lobby: a flag for the next co-op raid (it rides each of that raid's stamped inputs, like SetFlag).
         public void DeferFlag(byte bit, bool on) { nextFlags = (byte)(on ? nextFlags | bit : nextFlags & ~bit); nextDirty = true; }
 
-        /// Lobby: an op for the next co-op raid, stamped in order, one a tick, from its first input.
-        public void DeferOp(byte op, short arg) => next.Enqueue((op, arg));
+        /// The most ops the lobby may defer (exploit-hunter EX-3: 64 lines of 40 walkers is already 2,560 enemies on every machine).
+        public const int MaxDeferred = 64;
+
+        /// Lobby: an op for the next co-op raid, stamped in order, one a tick, from its first input. False (and nothing queued) once MaxDeferred are waiting.
+        public bool DeferOp(byte op, short arg)
+        {
+            if (next.Count >= MaxDeferred) return false;
+            next.Enqueue((op, arg)); return true;
+        }
 
         void Bind(Raid r)
         {

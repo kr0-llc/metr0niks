@@ -78,8 +78,9 @@ namespace Hardlight.Dev
         }
     }
 
-    // `check watch on`: runs the invariant oracles (DevChecks) once a raid second, after the frame's ticks, and logs a failure line
-    // when it changes ("HLDEV check ..."). Read only: it never touches the raid. Off by default.
+    // Once a frame: drops a co-op lobby deferral this machine can no longer send (DevConsole.DropStaleDeferral). And `check watch on`:
+    // runs the invariant oracles (DevChecks) once a raid second, after the frame's ticks, and logs a failure line when it changes
+    // ("HLDEV check ..."). Read only: it never touches the raid. Watch is off by default.
     public sealed class DevWatch : MonoBehaviour
     {
         Hardlight.Sim.Raid lastRaid; int lastTick = int.MinValue; string last = "ok";
@@ -87,6 +88,7 @@ namespace Hardlight.Dev
         void LateUpdate()
         {
             var c = HlDev.Console;
+            if (c.DropStaleDeferral()) Debug.Log("HLDEV co-op: the lobby's queued raid side was dropped (left the room, a solo raid or a guest now)");   // review #1, EX-2
             if (!c.Checks.Watch) { lastRaid = null; last = "ok"; return; }
             var r = c.Ctx.Raid; if (r == null) return;
             if (r == lastRaid && r.Tick - lastTick < Metr0niks.Core.FixedClock.Hz) return;

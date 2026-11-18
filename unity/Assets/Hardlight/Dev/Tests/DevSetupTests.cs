@@ -235,6 +235,65 @@ namespace Hardlight.Tests.Dev
             }
         }
 
+        // ---- round 2: the lobby deferral's life, the cap, co-op spawns with ahead, commands[] in the lobby
+
+        static DevConsole HostLobby(out Raid lobby) { lobby = NewRaid(false); return Coop(lobby, guest: false, inRaid: false); }
+
+        [Test] public void Coop_LeavingTheRoomDropsTheLobbyDeferral()   // review #1, EX-2
+        {
+            DevScenario.CoopEnabled = true;
+            var c = HostLobby(out _); c.Run("setup wave 5 elites 40 god");
+            Assert.Greater(c.NetQueue.Deferred, 0);
+            Assert.IsFalse(c.DropStaleDeferral(), "kept while still the host in the lobby");
+            c.Ctx.NetLocked = false;                                       // the room closed, a disconnect, or a solo raid
+            Assert.IsTrue(c.DropStaleDeferral()); Assert.AreEqual(0, c.NetQueue.Deferred);
+            c.Ctx.NetLocked = true;                                        // host again, in a new room
+            var a = NewRaid();
+            Assert.AreEqual(0, c.NetQueue.Stamp(a, Idle(a)).DevFlags, "nothing from the old room lands");
+        }
+
+        [Test] public void Coop_TurningGuestDropsTheLobbyDeferral()
+        {
+            DevScenario.CoopEnabled = true;
+            var c = HostLobby(out _); c.Run("setup god wave 3");
+            c.Ctx.NetGuest = true; Assert.IsTrue(c.DropStaleDeferral()); Assert.AreEqual(0, c.NetQueue.Deferred);
+        }
+
+        [Test] public void Coop_TheLobbyQueueIsCapped()   // EX-3
+        {
+            DevScenario.CoopEnabled = true;
+            var c = HostLobby(out _);
+            for (int i = 0; i < NetDevQueue.MaxDeferred; i++) StringAssert.DoesNotContain("error", c.DeferRaidLine("spawn drone 40"));
+            Assert.Throws<System.Exception>(() => c.DeferRaidLine("spawn drone 40"));
+            StringAssert.Contains("lobby queue is full", c.Run("setup elites 40"));
+            Assert.AreEqual(NetDevQueue.MaxDeferred, c.NetQueue.Deferred);
+        }
+
+        [Test] public void Coop_SpawnAheadIsDroppedWithANote_LobbyAndRaid()   // review #5
+        {
+            DevScenario.CoopEnabled = true;
+            var c = HostLobby(out _);
+            var log = c.Run("setup spawn drone 3 ahead 30 spawn walker at 10 10");
+            StringAssert.Contains("ahead skipped in co-op", log); StringAssert.DoesNotContain("error", log);
+            Assert.AreEqual(2, c.NetQueue.Deferred);
+            var r = NewRaid(false); var h = Coop(r, guest: false, inRaid: true);
+            log = h.Run("scenario break-cap");
+            StringAssert.Contains("ahead skipped in co-op", log); StringAssert.DoesNotContain("spawn drone 40 ahead 30: error", log);
+            Assert.AreEqual(6, h.NetQueue.Pending, "six spawn lines ride the frame");
+            Assert.AreEqual("spawn drone 3", DevConsole.CoopSpawnLine("spawn drone 3 ahead 30", out bool d)); Assert.IsTrue(d);
+        }
+
+        [Test] public void Coop_RaidCommandsInCommandsAreDeferredInTheLobby()   // review #14
+        {
+            DevScenario.CoopEnabled = true;
+            var c = HostLobby(out _);
+            var log = DevScenario.Parse("{\"commands\":[\"god on\",\"killall\",\"cam far\"]}").Apply(c);
+            StringAssert.Contains("killall: killall (co-op: queued", log);
+            Assert.AreEqual(1, c.NetQueue.Deferred);
+            var a = NewRaid(); var p = c.NetQueue.Stamp(a, Idle(a));
+            Assert.AreEqual(DevOps.Set | DevOps.God, p.DevFlags); Assert.AreEqual(DevOps.KillAll, p.DevOp);
+        }
+
         // ---- scenarios, dump
 
         static string ScenarioDir => Path.Combine(Application.dataPath, "Hardlight", "Dev", "Scenarios");
@@ -268,6 +327,33 @@ namespace Hardlight.Tests.Dev
         {
             var res = Console(NewRaid(false)).Run("scenarios");
             StringAssert.Contains("wave4-elites-mk3 - ", res); StringAssert.Contains("break-cap", res);
+        }
+
+        [Test] public void Dump_WritesTheSeedAndLevelAsFields()   // review #3
+        {
+            var r = NewRaid(false); var c = Console(r);
+            c.Run("setup god");
+            var back = DevScenario.Parse(c.Run("scenario dump"));
+            Assert.AreEqual(r.Seed.ToString(), back.seed); Assert.AreEqual(r.LevelNo, back.level);
+            c.Run("setup seed abc level 2");
+            back = DevScenario.Parse(c.Run("scenario dump"));
+            Assert.AreEqual("abc", back.seed, "a set seed is kept"); Assert.AreEqual(2, back.level);
+        }
+
+        [Test] public void Paths_AreRelativeToTheRepoRoot_ForLoadAndDump()   // review #2
+        {
+            var rel = "unity/Temp/hl-repro-test-" + System.Guid.NewGuid().ToString("N") + ".json";
+            var full = Path.Combine(DevConsole.RepoRoot, rel);
+            Assert.IsTrue(Directory.Exists(Path.Combine(DevConsole.RepoRoot, "unity", "Assets")), "the repo root holds the Unity project");
+            try
+            {
+                var c = Console(NewRaid(false)); c.Run("setup wave 2");
+                StringAssert.Contains(Path.GetFullPath(full), c.Run("scenario dump " + rel));
+                Assert.IsTrue(File.Exists(full));
+                var res = Console(NewRaid(false)).Run("scenario " + rel);
+                StringAssert.DoesNotContain("no scenario file", res); StringAssert.StartsWith("scenario setup", res);
+            }
+            finally { if (File.Exists(full)) File.Delete(full); }
         }
 
         [Test] public void Dump_WritesTheLastScenarioBack()
@@ -329,12 +415,45 @@ namespace Hardlight.Tests.Dev
             StringAssert.Contains("over the cap", chk.Check(r));
         }
 
-        [Test] public void Check_FlagsASixtySecondStall()
+        // review #4: a softlock is the game failing to move on while a pilot plays; a pilot who waits is never one
+        static void MovePilot(Raid r) => r.Mechs[0].X += DevChecks.PilotCell + 1f;
+
+        [Test] public void Check_FlagsASixtySecondStall_WhileAPilotPlays()
         {
             var r = NewRaid(false); var chk = new DevChecks();
             Assert.AreEqual("ok", chk.Check(r));
-            r.Tick += 59 * FixedClock.Hz; Assert.AreEqual("ok", chk.Check(r), "59 s is not yet a stall");
+            r.Tick += 30 * FixedClock.Hz; MovePilot(r); Assert.AreEqual("ok", chk.Check(r));
+            r.Tick += 29 * FixedClock.Hz; MovePilot(r); Assert.AreEqual("ok", chk.Check(r), "59 s is not yet a stall");
             r.Tick += 1 * FixedClock.Hz; StringAssert.Contains("FAIL softlock", chk.Check(r));
+        }
+
+        [Test] public void Check_AnIdlePilotIsNeverASoftlock()   // break-cap: a god mech that does not fight
+        {
+            var r = NewRaid(false); var chk = new DevChecks(); chk.Check(r);
+            for (int s = 0; s < 4; s++) { r.Tick += 30 * FixedClock.Hz; Assert.AreEqual("ok", chk.Check(r), "after " + (s + 1) * 30 + " s"); }
+        }
+
+        [Test] public void Check_TheWalkToTheTerminalIsNeverASoftlock()   // Approach: the pilot is the one the raid waits for
+        {
+            var r = NewRaid(false); r.Phase = ExtractPhase.Approach; var chk = new DevChecks(); chk.Check(r);
+            for (int s = 0; s < 4; s++) { r.Tick += 30 * FixedClock.Hz; MovePilot(r); Assert.AreEqual("ok", chk.Check(r)); }
+        }
+
+        [Test] public void Check_DamageCountsAsProgress()
+        {
+            var r = NewRaid(false); var e = r.SpawnAt(EnemyKind.Walker, false, r.Mechs[0].X + 30, r.Mechs[0].Z); var chk = new DevChecks(); chk.Check(r);
+            for (int s = 0; s < 4; s++) { r.Tick += 30 * FixedClock.Hz; MovePilot(r); e.Hp -= 20f; Assert.AreEqual("ok", chk.Check(r)); }
+        }
+
+        [Test] public void Check_AFailedOrNoOpWaveAllowsNoJump()   // review #7
+        {
+            var r = NewRaid(); Step(r, 120); Assume.That(r.Wave, Is.GreaterThanOrEqualTo(1));
+            var c = Console(r); c.Run("check");
+            c.Run("wave " + r.Wave);                                       // the same wave: no jump
+            r.Wave += 2; StringAssert.Contains("FAIL sequence: wave", c.Run("check"));
+            var r2 = NewRaid(); Step(r2, 120); var c2 = Console(r2); c2.Run("check");
+            r2.State = RaidState.Lost; StringAssert.StartsWith("error", c2.Run("wave 4"));   // refused: the raid is over
+            r2.State = RaidState.Playing; r2.Wave += 2; StringAssert.Contains("FAIL sequence: wave", c2.Run("check"));
         }
 
         [Test] public void Check_FlagsExtractWithTheBossAlive()

@@ -22,7 +22,7 @@ namespace Hardlight.Dev
         public bool Watch;
         public const float FloorSlack = 2f, SkySlack = 100f;   // under the floor below -2 m; above the district top + 100 m (a drop-in starts 45 m up)
 
-        Raid seen; int lastWave, progressTick; ulong lastSig; bool jumpOk;
+        Raid seen; int lastWave, progressTick; ulong lastSig, lastPilot; bool jumpOk, pilotActive;
 
         /// Forgets the snapshot and the switches (a new Play).
         public void Reset() { seen = null; Watch = false; StallSeconds = DefaultStall; jumpOk = false; }
@@ -94,32 +94,59 @@ namespace Hardlight.Dev
                 fails.Add("FAIL sequence: wave " + lastWave + " to " + r.Wave + " with no console jump");
         }
 
-        // ---- softlock: no progress for StallSeconds in a running raid
+        // ---- softlock: no progress for StallSeconds in a running raid while a pilot is playing (review #4)
+        // Game progress: wave, kills, enemy HP (damage dealt), phase, charge, boss phase, the wave queue, the choose prompt. A softlock is
+        // the game failing to move on although a pilot plays: it counts only in Waves, Boss and Charge (the sim's own phases), not with
+        // freeze on, and only when a pilot moved (an 8 m cell), fired or held Use since the last progress. A pilot who waits (an idle
+        // god mech, the walk to the terminal in Approach, the Extract prompt) is the one holding the raid, so it is never a softlock.
+
+        public const float PilotCell = 8f;
 
         static ulong Signature(Raid r)
         {
             var h = StateHasher.Start();
             int kills = 0; foreach (var m in r.Mechs) kills += m.Kills;
-            int boss = 0; foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss) boss += e.Phase;
+            int boss = 0; double hp = 0;
+            foreach (var e in r.Enemies) { if (!e.Alive) continue; if (e.Kind == EnemyKind.Boss) boss += e.Phase; if (!float.IsNaN(e.Hp) && !float.IsInfinity(e.Hp)) hp += e.Hp; }
             h.U((ulong)(uint)r.Wave); h.U((ulong)(uint)kills); h.U((ulong)r.Phase); h.U((ulong)(uint)(int)Math.Floor(r.Charge * 100f));
-            h.U((ulong)(uint)boss); h.U((ulong)(uint)r.Queue.Count); h.U(r.Choosing ? 1UL : 0UL);
+            h.U((ulong)(uint)boss); h.U((ulong)(uint)r.Queue.Count); h.U(r.Choosing ? 1UL : 0UL); h.U((ulong)(long)Math.Floor(hp / 10.0));
             return h.Value;
         }
+
+        static ulong PilotSignature(Raid r)
+        {
+            var h = StateHasher.Start();
+            foreach (var m in r.Mechs)
+            {
+                if (m.Dead || float.IsNaN(m.X) || float.IsNaN(m.Z)) continue;
+                h.U((ulong)(long)Math.Floor(m.X / PilotCell)); h.U((ulong)(long)Math.Floor(m.Z / PilotCell)); h.U(m.ActivateT > 0 ? 1UL : 0UL);
+            }
+            return h.Value;
+        }
+
+        static bool AnyFiring(Raid r) { foreach (var m in r.Mechs) if (!m.Dead && m.Firing) return true; return false; }
+
+        /// The phases in which the sim itself must move the raid on.
+        static bool GameDriven(Raid r) => !r.Choosing && (r.Phase == ExtractPhase.Waves || r.Phase == ExtractPhase.Boss || r.Phase == ExtractPhase.Charge);
 
         void Stall(Raid r, List<string> fails)
         {
             if (seen != r || r.State != RaidState.Playing) return;
             ulong sig = Signature(r);
             if (sig != lastSig) return;                               // Observe moves the progress mark
+            bool active = pilotActive || PilotSignature(r) != lastPilot || AnyFiring(r);
+            if (!active || !GameDriven(r) || r.Dev.Freeze) return;
             float idle = (r.Tick - progressTick) * FixedClock.Dt;
-            if (idle >= StallSeconds) fails.Add("FAIL softlock: no wave, kill, charge or phase progress for " + F(idle) + " s (wave " + r.Wave + ", phase " + r.Phase + (r.Dev.Freeze ? ", freeze on" : "") + ")");
+            if (idle >= StallSeconds) fails.Add("FAIL softlock: a pilot plays but no wave, kill, damage, charge or phase progress for " + F(idle) + " s (wave " + r.Wave + ", phase " + r.Phase + ")");
         }
 
         void Observe(Raid r)
         {
-            ulong sig = Signature(r);
-            if (seen != r) { seen = r; lastSig = sig; progressTick = r.Tick; lastWave = r.Wave; jumpOk = false; return; }
-            if (sig != lastSig) { lastSig = sig; progressTick = r.Tick; }
+            ulong sig = Signature(r), pilot = PilotSignature(r);
+            if (seen != r) { seen = r; lastSig = sig; lastPilot = pilot; pilotActive = false; progressTick = r.Tick; lastWave = r.Wave; jumpOk = false; return; }
+            if (sig != lastSig) { lastSig = sig; progressTick = r.Tick; pilotActive = false; }
+            else if (pilot != lastPilot || AnyFiring(r)) pilotActive = true;
+            lastPilot = pilot;
             if (r.Wave != lastWave) { lastWave = r.Wave; jumpOk = false; }
         }
     }
