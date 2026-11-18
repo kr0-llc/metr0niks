@@ -177,6 +177,58 @@ namespace Hardlight.Tests
             Assert.AreEqual(before, r.Mechs[0].Scrap); Assert.AreEqual(0, r.Stats.Total(0).Propaganda);
         }
 
+        // a chunk to break and a chunk that breaking it brings down: the pillars under a cap beam (the cap creaks, then falls without itself
+        // breaking)
+        static (int broken, int falls) AFallPair()
+        {
+            foreach (var c in Quiet().District.Chunks)
+                if (c.Kind == ChunkKind.Cap && c.Holds.Count > 0) return (c.Holds[0], c.Id);
+            Assert.Inconclusive("no cap beam in the district"); return (0, 0);
+        }
+
+        static List<HlEvent> FallOf(int broken, int falls, int lastBy, out Raid r)
+        {
+            r = Quiet(2);
+            r.SetPropaganda(new[] { Box(0, 0, 0, 1, 1, 1, falls) });
+            foreach (int id in new List<int>(r.District.Chunks[falls].Holds))   // both its pillars: one alone still holds the cap
+            { var k = r.District.Chunks[id]; if (k.State != ChunkState.Standing) continue; k.LastBy = lastBy; r.District.Break(k); }
+            if (r.District.Chunks[falls].State != ChunkState.Creaking) Assert.Inconclusive("the cap did not creak when its pillars broke");
+            var seen = new List<HlEvent>();
+            for (int t = 0; t < 180 && seen.Count == 0; t++)
+            {
+                r.Events.Clear();
+                r.Step(new[] { PilotInput.Make(0, 0, r.Mechs[0].X + 40, r.Mechs[0].Y + HlTune.EyeHeight, r.Mechs[0].Z, 0), PilotInput.Make(0, 0, r.Mechs[1].X + 40, r.Mechs[1].Y + HlTune.EyeHeight, r.Mechs[1].Z, 0) });
+                seen.AddRange(Downs(r));
+            }
+            return seen;
+        }
+
+        [Test] public void AChunkThatFalls_PaysThePilotWhoBroughtItDown()
+        {
+            var (broken, falls) = AFallPair();
+            var seen = FallOf(broken, falls, 1, out var r);
+            Assert.AreEqual(1, seen.Count, "the board on the chunk that fell; cap " + r.District.Chunks[falls].State + " tick " + r.Tick + " fallen " + r.District.Fallen);
+            Assert.AreEqual(1, seen[0].B); Assert.AreEqual(1, r.Stats.Total(1).Propaganda);
+            Assert.AreEqual(HlTune.PropPay, r.PropagandaPaid(1));
+        }
+
+        [Test] public void AnEnemyCausedCollapse_CreditsNobody()
+        {
+            var (broken, falls) = AFallPair();
+            var seen = FallOf(broken, falls, -1, out var r);
+            Assert.AreEqual(1, seen.Count);
+            Assert.AreEqual(-1, seen[0].B); Assert.AreEqual(0, r.PropagandaPaid(0)); Assert.AreEqual(0, r.PropagandaPaid(1));
+        }
+
+        [Test] public void AReplay_WithTheRaidsList_MatchesTheLiveHash()
+        {
+            var r = Quiet(); var log = new InputLog(HlTune.Seed, 1);
+            r.SetPropaganda(new[] { Ahead(r.Mechs[0], 12f, 3f) });
+            for (int t = 0; t < 30; t++) { var f = new[] { Fire(r.Mechs[0]) }; log.Record(f); r.Step(f); }
+            Assert.IsTrue(r.Propaganda[0].Down);
+            Assert.AreEqual(r.StateHash(), log.Replay(waves: false, props: r.Propaganda).StateHash());
+        }
+
         // ---- the campaign: the tally banks where scrap banks (TDD-D43)
 
         [Test] public void AnExtract_AddsTheRaidsBoardsToTorn()
@@ -271,8 +323,8 @@ namespace Hardlight.Tests
             Assert.AreEqual(on, off);
         }
 
-        // count and FNV per raid seed; 0 until the verifier records them from the log line on kr0's Unity machine (no Unity in the cloud thread)
-        static readonly Dictionary<int, (int count, ulong hash)> Pins = new Dictionary<int, (int, ulong)> { { 4, (0, 0UL) }, { 42, (0, 0UL) } };
+        // count and FNV per raid seed, recorded on kr0's Unity machine (kr0-linux, 2026-11-18, at 7a0c221d); re-record only on a deliberate placement change
+        static readonly Dictionary<int, (int count, ulong hash)> Pins = new Dictionary<int, (int, ulong)> { { 4, (112, 10882631971999863674UL) }, { 42, (99, 4559297525242072704UL) } };
 
         [Test] public void TheList_IsPinnedForSeeds4And42()
         {
