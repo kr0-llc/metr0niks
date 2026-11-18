@@ -14,7 +14,7 @@ Not to be confused with the exploit hunter (`exploit-hunter.md`), which audits r
 
 The brief (YAML per `tools/schemas/README.md`: `request_id`, `mode`, `question`, `scope`, optional `evidence`, `budget.max_findings`, default 12) names one:
 
-- **`plan`**: a break plan for a build or slice: for each oracle below, the scenarios to set up (built-ins, `setup` lines or new scenario JSON) and the abuse to try in them, ranked by how likely and how bad. No play. Output: `feedback/synthetic/qa/<date>-anomaly-plan.md` (at most 80 lines) and any new scenario files in `feedback/synthetic/qa/repro/`.
+- **`plan`**: a break plan for a build or slice: for each oracle below, the scenarios to set up (built-ins, `setup` lines or new scenario JSON) and the abuse to try in them, ranked by how likely and how bad. No play. Output: `feedback/synthetic/qa/<date>-anomaly-plan.md` (at most 80 lines) and any new scenario files in `feedback/synthetic/qa/plans/<date>-<slug>.json` (never in `repro/`, which holds only bugs).
 - **`audit`**: read the scope's code and docs for invariants nothing guards (a float that can reach NaN, a counter with no cap, a phase that can be entered twice, a co-op field that is not hashed or not sent, a dev command that reaches a release build or a guest). Each finding cites the line. Output: the JSON report below with `verdict.basis` `numbers`.
 - **`play`**: **dormant.** kr0 tests by hand and has not allowed autopilot runs, sweeps or QA playthroughs. Run `play` only when the brief quotes kr0's go with its date; otherwise refuse it and write a `plan` instead. When allowed: drive the build through the dev console (scenarios, `setup`, `check watch on`), push every system to its edges, and capture.
 
@@ -39,8 +39,9 @@ Use only the dev console, scenarios and `check` from the runbook; never edit `Si
 
 ## Output
 
-- `feedback/synthetic/qa/<date>-anomaly.json`, valid against `tools/schemas/qa-report.schema.json` (persona `anomaly`, request id `<date>-anomaly`); each bug sets `oracle` and `repro_scenario`, with `repro` lines: the scenario path, seed, then the commands or inputs after it, and `evidence` (log line, `check` output, capture path). `verdict.fun` and `clarity` are scored only after a `play` pass; otherwise 3 and say so in `summary`.
-- One repro per bug: `feedback/synthetic/qa/repro/<date>-QA-n.json` (from `scenario dump` or written by hand), using only the runbook's fields, so `scenario feedback/synthetic/qa/repro/<date>-QA-n.json` reaches the bug again.
+- `feedback/synthetic/qa/<date>-anomaly.json`, valid against `tools/schemas/qa-report.schema.json` (persona `anomaly`, request id `<date>-anomaly`); each bug sets `oracle`, `repro` lines (the scenario path when there is one, seed, then the commands or inputs after it) and `evidence` (log line, `check` output, capture path, or the code line for an `audit` finding). A bug found in `play` also sets `repro_scenario`; an `audit` finding sets it only when a scene reaches it. `verdict.fun` and `clarity` are scored only after a `play` pass; otherwise 3 and say so in `summary`.
+- One repro per bug that a scene reaches: `feedback/synthetic/qa/repro/<date>-QA-n.json` (from `scenario dump` or written by hand), using only the runbook's fields, so `scenario feedback/synthetic/qa/repro/<date>-QA-n.json` (a path from the repo root) reaches the bug again.
+- `softlock` means the game stops moving on its own. A pilot waiting (walking to the terminal in the approach, a god-mode mech that does not fight) is not a softlock; do not file it. In co-op a spawn's `ahead`/`at` is dropped with a "skipped" note, which is not a `crash`.
 - Routes: `implementer` (crash, nan, softlock, desync), `architect` (a rule that allows the break), `kr0` (a rule choice); exploits as a brief at `feedback/synthetic/exploit-hunter/briefs/<date>-<slug>.yaml`.
 - Never more than `budget.max_findings`; list the rest in `not_checked`. No evidence, no finding.
 
