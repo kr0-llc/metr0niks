@@ -234,6 +234,9 @@ namespace Hardlight.Lab
         void Frame()
         {
             var b = Stats.Ok ? Stats.Bounds : new Bounds(new Vector3(0, 4, 0), Vector3.one * 8f);
+            // the Warden walks a 40 m circle round the pedestal: frame the whole walk, not where it stands at t = 0
+            var e = Entries[Selected];
+            if (e.Assembled && e.Rig == LabAnim.RigKind.Warden) { float w = 2f * (LabAnim.WardenCircleR + 14f); b.Encapsulate(new Bounds(new Vector3(0f, b.center.y, 0f), new Vector3(w, b.size.y, w))); }
             float d = Mathf.Max(10f, b.size.magnitude / (2f * Mathf.Tan(Camera.fieldOfView * 0.5f * Mathf.Deg2Rad)) * 1.15f);
             Cam.SetFocus(b.center, d);
         }

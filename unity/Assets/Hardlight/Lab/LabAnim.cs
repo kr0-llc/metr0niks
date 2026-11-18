@@ -12,7 +12,7 @@ namespace Hardlight.Lab
     // Playback speed scales the driven numbers (stride, timers); the Breaker's own idle bob follows Time.timeScale.
     public sealed class LabAnim
     {
-        public enum RigKind { Mech, Drone, Walker }
+        public enum RigKind { Mech, Drone, Walker, Warden }
         public sealed class Clip { public string Name; public float Length; public Action<LabAnim, float> Pose; public bool Exact; }   // Exact: the pose is a function of the clip time; else part of it (a gait) runs on the rig's own clock
 
         public RigKind Kind = RigKind.Mech;
@@ -23,9 +23,10 @@ namespace Hardlight.Lab
         public bool Spawned => root != null;
         public GameObject Root => root;
         public Breaker Rig => breaker;
-        public Clip[] Clips => Kind == RigKind.Mech ? MechClips : Kind == RigKind.Drone ? DroneClips : WalkerClips;
+        public Clip[] Clips => Kind == RigKind.Mech ? MechClips : Kind == RigKind.Drone ? DroneClips : Kind == RigKind.Warden ? WardenClips : WalkerClips;
 
-        GameObject root; Breaker breaker; EnemyView enemyView; Enemy enemy;
+        GameObject root; Breaker breaker; EnemyView enemyView; Enemy enemy; WardenRig warden; readonly WardenPose wardenPose = new WardenPose();
+        public WardenRig Warden => warden;
         float lastTime = -1f, lastTurn = float.NaN;
         const float MechVelK = 2f;      // the same conversion ActorViews.Render uses
 
@@ -80,6 +81,49 @@ namespace Hardlight.Lab
             new Clip { Name = "Hit flash", Exact = true, Length = 1, Pose = (a, t) => E(a, e => e.Flash = Mathf.Max(0f, 0.12f * (1f - t))) },
         };
 
+        // The Warden (plan W2): its gait and poses are pure functions of the clip time here (WardenGait), so every clip is exact.
+        // Walk: a 40 m circle (20 m radius) at the GDD-D133 walk, 1.5 m/s, the travel rounded so the loop lands on a whole gait cycle.
+        public const float WardenWalk = 1.5f, WardenCircleR = 20f, WardenTurnDeg = 25f;
+        static float WardenLoop => 2f * Mathf.PI * WardenCircleR / WardenWalk;
+        static void W(LabAnim a, float t, Vector3 pos, float headingDeg, WardenGaitInput g)
+        {
+            if (a.warden == null) return;
+            g.Time = t;
+            WardenGait.Evaluate(g, a.warden.Rest, a.wardenPose);
+            a.warden.Apply(a.wardenPose);
+            a.warden.Root.localPosition = pos;
+            a.warden.Root.localRotation = Quaternion.Euler(0f, a.Turn + headingDeg, 0f);
+        }
+        static float Ramp(float t, float a, float b) => Mathf.Clamp01((t - a) / (b - a));
+        public static readonly Clip[] WardenClips =
+        {
+            new Clip { Name = "Walk (40 m circle, 1.5 m/s)", Exact = true, Length = WardenLoop, Pose = (a, t) =>
+                {
+                    float w = WardenWalk / WardenCircleR;                                  // rad/s, turning right round the centre
+                    var vel = new Vector2(0f, WardenWalk);
+                    float rate = WardenGait.TravelRate(vel, w), loop = rate * WardenLoop;
+                    float cycles = Mathf.Max(1f, Mathf.Round(loop / WardenGait.Stride));
+                    float ang = w * t;                                                       // heading change so far
+                    var pos = new Vector3(WardenCircleR * (1f - Mathf.Cos(ang)), 0f, WardenCircleR * Mathf.Sin(ang)) - new Vector3(WardenCircleR, 0f, 0f);
+                    pos = Quaternion.Euler(0f, a.Turn, 0f) * pos;
+                    W(a, t, pos, ang * Mathf.Rad2Deg, new WardenGaitInput { Travel = rate * t * (cycles * WardenGait.Stride / loop), Velocity = vel, TurnRate = w });
+                } },
+            new Clip { Name = "Walk straight (on the spot)", Exact = true, Length = 8f, Pose = (a, t) =>
+                W(a, t, Vector3.zero, 0f, new WardenGaitInput { Travel = WardenWalk * t, Velocity = new Vector2(0f, WardenWalk) }) },
+            new Clip { Name = "Turn in place (25 deg/s)", Exact = true, Length = 360f / WardenTurnDeg, Pose = (a, t) =>
+                {
+                    float w = WardenTurnDeg * Mathf.Deg2Rad;
+                    W(a, t, Vector3.zero, WardenTurnDeg * t, new WardenGaitInput { Travel = WardenGait.TravelRate(Vector2.zero, w) * t, TurnRate = w });
+                } },
+            new Clip { Name = "Idle", Exact = true, Length = 6f, Pose = (a, t) => W(a, t, Vector3.zero, 0f, default) },
+            new Clip { Name = "Claw tell, snap", Exact = true, Length = 2.6f, Pose = (a, t) =>
+                W(a, t, Vector3.zero, 0f, new WardenGaitInput { ClawOpen = Ramp(t, 0f, 0.3f), ClawStrike = Ramp(t, 0.8f, 0.95f) * (1f - Ramp(t, 1.5f, 2.3f)) }) },
+            new Clip { Name = "Stomp (rear, slam)", Exact = true, Length = 3f, Pose = (a, t) =>
+                W(a, t, Vector3.zero, 0f, new WardenGaitInput { Stomp = t < 1f ? ProcGait.Smooth(0f, 1f, t) : 1f - Ramp(t, 1f, 1.15f) }) },
+            new Clip { Name = "Collapse (1.2 s)", Exact = true, Length = 3f, Pose = (a, t) =>
+                W(a, t, Vector3.zero, 0f, new WardenGaitInput { Collapse = ProcGait.Smooth(0f, 1.2f, t) }) },
+        };
+
         // On a pedestal at `at`, facing the camera (the raid gives the floor height).
         public void Spawn(Raid raid, Vector3 at, Camera cam) { at.y = raid.FloorAt(at.x, at.z, 1f, 40); Spawn(at, cam); }
 
@@ -89,7 +133,7 @@ namespace Hardlight.Lab
             Despawn();
             root = new GameObject("lab pedestal");
             root.transform.position = at;
-            if (DrawPedestal)
+            if (DrawPedestal && Kind != RigKind.Warden)
             {
                 var ped = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 Kill(ped.GetComponent<Collider>());
@@ -105,6 +149,12 @@ namespace Hardlight.Lab
                 breaker.StrideLength = 3f; breaker.aimYaw = Turn;
                 TripoRig.Attach(breaker);
                 foreach (var r in breaker.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            }
+            else if (Kind == RigKind.Warden)
+            {
+                warden = WardenRig.Build(root.transform, a => TripoKit.MakeMaterial(a, Ink.Orange, TripoKit.LookProfile.Boss));
+                if (warden == null) Debug.LogWarning("Lab: the Warden parts are not in HlMeshRefs (Hardlight > Build > Rebuild Mesh Refs)");
+                else foreach (var r in warden.Renderers) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             }
             else
             {
@@ -122,7 +172,7 @@ namespace Hardlight.Lab
 
         static void Kill(UnityEngine.Object o) { if (Application.isPlaying) UnityEngine.Object.Destroy(o); else UnityEngine.Object.DestroyImmediate(o); }
 
-        public void Despawn() { if (root) Kill(root); root = null; breaker = null; enemyView = null; enemy = null; }
+        public void Despawn() { if (root) Kill(root); root = null; breaker = null; enemyView = null; enemy = null; warden = null; }
 
         public Clip CurrentClip => Clips[Mathf.Clamp(ClipIndex, 0, Clips.Length - 1)];
 
@@ -150,6 +200,10 @@ namespace Hardlight.Lab
                 breaker.enabled = changed;                       // paused = the pose freezes (the rig animates in its own LateUpdate); a scrub lets it run one frame
                 breaker.aimYaw = Turn; clip.Pose(this, ClipTime);
                 breaker.transform.position = root.transform.position + Vector3.up * 0.15f;
+            }
+            else if (warden != null)
+            {
+                if (changed) clip.Pose(this, ClipTime);
             }
             else if (enemyView)
             {
