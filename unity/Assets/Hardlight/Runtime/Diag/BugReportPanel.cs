@@ -9,11 +9,11 @@ using UnityEngine.InputSystem;
 namespace Hardlight.Runtime.Diag
 {
     // "Report a bug" in Settings > Diagnostics (the ink SettingsScreen, merge of main into the UI build: no IMGUI). Press it: the frame is
-    // grabbed with the Settings screen hidden (Capturing), then Settings shows the description form (500 characters) with SAVE and CANCEL.
-    // Save writes the zip (BugReport.Build) under persistentDataPath/bug-reports, opens that folder and says "Saved. Send this zip to kr0."
-    // Nothing is uploaded on desktop. On the WebGL player (HlWeb.Enabled, TDD-D44) the screenshot is cut to 1280 px wide and kept on screen for
-    // one dragged box, and SAVE posts the text, box, build, system text, raid context and the PNG to /api/feedback ("Sent" or "Not sent (text
-    // kept)") instead of writing the zip. F2 or a typed ? opens the form from anywhere on every build (GDD-D139) and pauses the raid under it,
+    // grabbed with the Settings screen hidden (Capturing), cut to 1280 px wide and kept on screen for one dragged box, then Settings shows the
+    // description form (500 characters) with SEND and CANCEL. SEND posts the text, box, build, system text, raid context and the PNG to
+    // /api/feedback on every build (TDD-D44). On the web "Sent" or "Not sent (text kept)". On desktop a post with no address or a failed one is
+    // written to the FeedbackOutbox and says "Saved, sends when online" (kr0 2026-11-18: hit submit, pull it later); the outbox retries on its own.
+    // F2 or a typed ? opens the form from anywhere on every build (GDD-D139) and pauses the raid under it,
     // in co-op for everyone (HlGame.SetPaused asks the room); closing the form resumes what it paused.
     public sealed class BugReportPanel : MonoBehaviour
     {
@@ -48,8 +48,7 @@ namespace Hardlight.Runtime.Diag
         public bool HasShot => shot != null;
         /// The counter and the lines under the box, as the form prints them.
         public string CountLine => $"{description.Length}/{BugReport.MaxDescription}" + (shot != null ? "   screenshot attached" : "   no screenshot");
-        public const string ZipLine = "The zip includes the game's log and this screenshot. Nothing is sent anywhere.";
-        public static string LogLine => DiagSettings.Log ? "The zip includes your performance log." : "Tip: turn on Keep performance log, play until it happens, then report.";
+        public static string LogLine => "";
 
         void Awake() { Instance = this; }
         void OnDestroy() { if (Instance == this) Instance = null; ClearTex(); Hook(null); }
@@ -91,13 +90,13 @@ namespace Hardlight.Runtime.Diag
             {
                 Capturing = true; yield return null; yield return new WaitForEndOfFrame(); tex = ScreenCapture.CaptureScreenshotAsTexture();
                 // the WebGL back buffer can read back blank (one flat colour): draw the raid camera into a texture instead
-                if (HlWeb.Enabled && (tex == null || ShotCheck.Flat(tex))) { if (tex != null) Destroy(tex); tex = CameraShot(); }
+                if (tex == null || ShotCheck.Flat(tex)) { if (tex != null) Destroy(tex); tex = CameraShot(); }
             }
             finally { Capturing = false; }                                   // the screen comes back whatever happens
             ClearTex();
-            if (HlWeb.Enabled && tex != null) tex = Fit(tex);
+            if (tex != null) tex = Fit(tex);
             try { shot = tex != null ? tex.EncodeToPNG() : null; } catch (Exception) { shot = null; }
-            if (HlWeb.Enabled || OwnForm) shotTex = tex; else if (tex != null) Destroy(tex);
+            shotTex = tex;
             description = ""; Status = null; Box = default; Open = true; FormId++;
         }
 
@@ -182,43 +181,34 @@ namespace Hardlight.Runtime.Diag
             return c;
         }
 
-        // Web: post the form. The result comes through Poll: Sent closes the form, Not sent keeps it and its text.
-        void SaveWeb()
+        // Post the form. The result comes through Poll: Sent closes the form. Not sent keeps it and its text on the web; on desktop the post is
+        // queued in the FeedbackOutbox (no address, or the send failed) and the form closes on "Saved, sends when online".
+        string pendingJson;
+        public void Save()
         {
             if (sending) return;
-            string json = FeedbackPost.Build(Hardlight.Netplay.HlBuild.Id, HlWeb.Uid, description, Box, BugReport.SystemText(), Context(), HlWeb.Base64(shot), LabJson?.Invoke());
-            sendId = HlWeb.PostFeedback(json);
-            if (sendId <= 0) { Status = "Not sent (text kept)"; return; }
+            pendingJson = FeedbackPost.Build(Hardlight.Netplay.HlBuild.Id, HlWeb.Uid, description, Box, BugReport.SystemText(), Context(), HlWeb.Base64(shot), LabJson?.Invoke());
+            sendId = HlWeb.PostFeedback(pendingJson);
+            if (sendId <= 0) { if (HlWeb.FeedbackQueues) Queue(); else Status = "Not sent (text kept)"; return; }
             sending = true; Status = "Sending...";
         }
+
+        void Queue()
+        {
+            try { FeedbackOutbox.Default.Enqueue(pendingJson, DateTime.Now); }
+            catch (Exception e) { Status = "Not saved (text kept)"; Debug.LogWarning("[Hardlight] feedback outbox: " + e.Message); return; }
+            Done("Saved, sends when online");
+        }
+
+        void Done(string status) { Status = status; holdUntil = Time.unscaledTime + SentHold; Open = false; shot = null; ClearTex(); Box = default; pendingJson = null; }
 
         /// Reads the pending post's outcome (called every frame; tests call it after Save).
         public void Poll()
         {
             if (!sending) return;
             int st = HlWeb.Sink.Status(sendId);
-            if (st == 1) { sending = false; Status = "Sent. Thank you."; holdUntil = Time.unscaledTime + SentHold; Open = false; shot = null; ClearTex(); Box = default; }
-            else if (st == 2) { sending = false; Status = "Not sent (text kept)"; }
-        }
-
-        public void Save()
-        {
-            if (HlWeb.Enabled) { SaveWeb(); return; }
-            try
-            {
-                var path = BugReport.Build(BugReport.Dir, new BugReport.Input
-                {
-                    Description = description, SystemText = BugReport.SystemText(), Settings = BugReport.SettingsNow(), Screenshot = shot,
-                    PlayerLog = BugReport.PlayerLogPath, PlayerPrevLog = BugReport.PlayerPrevLogPath,
-                    PerfLogOn = DiagSettings.Log, PerfLogDir = DiagLog.Dir, BuildId = Hardlight.Netplay.HlBuild.Id, Now = DateTime.Now,
-                });
-                bool zip = path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
-                Status = (zip ? "Saved. Send this zip to kr0: " : "Saved as a folder (the zip failed). Zip it and send it to kr0: ") + path;   // the full path: findable when the folder does not open
-                Debug.Log("[Hardlight] bug report saved: " + path);
-                Open = false; shot = null;
-                OpenFolder(BugReport.Dir);
-            }
-            catch (Exception e) { Status = "Not saved (text kept): " + e.Message; }
+            if (st == 1) { sending = false; Done("Sent"); }
+            else if (st == 2) { sending = false; if (HlWeb.FeedbackQueues) Queue(); else Status = "Not sent (text kept)"; }
         }
 
         static string LogsFolder()

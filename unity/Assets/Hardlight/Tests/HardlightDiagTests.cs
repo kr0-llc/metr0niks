@@ -110,58 +110,10 @@ namespace Hardlight.Tests
 
         // ---- bug report
 
-        BugReport.Input ReportInput(bool perfOn)
-        {
-            Directory.CreateDirectory(tmp);
-            var logs = Path.Combine(tmp, "unitylogs"); Directory.CreateDirectory(logs);
-            File.WriteAllText(Path.Combine(logs, "Player.log"), "player log");
-            File.WriteAllText(Path.Combine(logs, "Player-prev.log"), "previous log");
-            var perf = Path.Combine(tmp, "perf"); Directory.CreateDirectory(perf);
-            File.WriteAllText(Path.Combine(perf, "perf-20261115-100000.csv"), DiagLog.Header + "\n");
-            File.WriteAllText(Path.Combine(perf, "perf-20261115-110000.csv"), DiagLog.Header + "\n");
-            return new BugReport.Input
-            {
-                Description = "jumped near the deck and the mech snapped", SystemText = "OS: test\n",
-                Settings = new Dictionary<string, string> { { "hl.volume", "0.8" }, { "hl.vsync", "1" }, { "hardlight.reducedEffects", "1" }, { "other", "x" } },
-                Screenshot = new byte[] { 0x89, 0x50, 0x4e, 0x47 },
-                PlayerLog = Path.Combine(logs, "Player.log"), PlayerPrevLog = Path.Combine(logs, "Player-prev.log"),
-                PerfLogOn = perfOn, PerfLogDir = perf, BuildId = "2026-11-15.abc1234", Now = new DateTime(2026, 11, 15, 12, 30, 5),
-            };
-        }
-
-        static List<string> Entries(string zip)
-        {
-            using (var f = File.OpenRead(zip)) using (var z = new ZipArchive(f, ZipArchiveMode.Read)) return z.Entries.Select(e => e.FullName).OrderBy(n => n, StringComparer.Ordinal).ToList();
-        }
-
-        static string Read(string zip, string name)
-        {
-            using (var f = File.OpenRead(zip)) using (var z = new ZipArchive(f, ZipArchiveMode.Read)) using (var r = new StreamReader(z.GetEntry(name).Open())) return r.ReadToEnd();
-        }
-
-        [Test]
-        public void BugReport_HoldsDescriptionSystemSettingsScreenshotAndLogs()
-        {
-            var zip = BugReport.Build(Path.Combine(tmp, "out"), ReportInput(false));
-            Assert.AreEqual("metr0niks-bug-2026-11-15.abc1234-20261115-123005.zip", Path.GetFileName(zip));
-            CollectionAssert.AreEquivalent(new[] { "Player-prev.log", "Player.log", "description.txt", "screenshot.png", "settings.json", "system.txt" }, Entries(zip));
-            StringAssert.Contains("snapped", Read(zip, "description.txt"));
-        }
-
-        [Test]
-        public void BugReport_PerfLogsOnlyWithConsent()
-        {
-            var off = BugReport.Build(Path.Combine(tmp, "off"), ReportInput(false));
-            Assert.IsFalse(Entries(off).Any(e => e.StartsWith("perf/")));
-            var on = BugReport.Build(Path.Combine(tmp, "on"), ReportInput(true));
-            Assert.AreEqual(2, Entries(on).Count(e => e.StartsWith("perf/") && e.EndsWith(".csv")));
-        }
-
         [Test]
         public void BugReport_SettingsJsonHoldsOnlyHlKeys()
         {
-            var zip = BugReport.Build(Path.Combine(tmp, "out"), ReportInput(false));
-            var json = Read(zip, "settings.json");
+            var json = BugReport.SettingsJson(new Dictionary<string, string> { { "hl.volume", "0.8" }, { "hl.vsync", "1" }, { "hardlight.reducedEffects", "1" }, { "other", "x" } });
             StringAssert.Contains("\"hl.volume\": \"0.8\"", json);
             StringAssert.Contains("\"hl.vsync\": \"1\"", json);
             StringAssert.DoesNotContain("hardlight.reducedEffects", json);
@@ -194,53 +146,8 @@ namespace Hardlight.Tests
             Assert.AreEqual("", BugReport.Trim(null));
         }
 
-        [Test]
-        public void BugReport_FlushesTheLivePerfLogFirst()
-        {
-            var dir = Path.Combine(tmp, "perf-live");
-            var w = PerfLogWriter.Begin(true, dir, DateTime.Now);
-            try
-            {
-                for (int i = 0; i < 50; i++) w.Row(i, 0.016f, 1, 0f, 0.5f, true, false, false, 0f);
-                w.Row(999.25f, 0.016f, 2, 0f, 0.5f, false, true, true, 0f);   // the frame of the glitch, still in the writer's buffer
-                var input = ReportInput(true); input.PerfLogDir = dir;
-                var zip = BugReport.Build(Path.Combine(tmp, "out"), input);
-                var csv = Read(zip, "perf/" + Path.GetFileName(w.Path));
-                StringAssert.Contains("999.250,", csv.TrimEnd().Split('\n').Last());
-            }
-            finally { w.Dispose(); }
-        }
 
-        [Test]
-        public void BugReport_AFailedZipLeavesNoPartialAndRetriesStored()
-        {
-            try
-            {
-                BugReport.EntryHook = (name, stored) => { if (!stored && name == "Player.log") throw new IOException("deflate failed"); };
-                var outDir = Path.Combine(tmp, "out");
-                var zip = BugReport.Build(outDir, ReportInput(false));
-                Assert.IsTrue(zip.EndsWith(".zip"));
-                Assert.AreEqual(1, Directory.GetFiles(outDir).Length);
-                StringAssert.Contains("player log", Read(zip, "Player.log"));
-            }
-            finally { BugReport.EntryHook = null; }
-        }
 
-        [Test]
-        public void BugReport_WhenNoZipWorksItSavesAPlainFolderAndNoPartialZip()
-        {
-            try
-            {
-                BugReport.EntryHook = (name, stored) => { if (name == "system.txt") throw new IOException("zip broken"); };
-                var outDir = Path.Combine(tmp, "out");
-                var path = BugReport.Build(outDir, ReportInput(false));
-                Assert.IsTrue(Directory.Exists(path));
-                Assert.AreEqual(0, Directory.GetFiles(outDir, "*.zip").Length, "the partial zip is deleted");
-                Assert.IsTrue(File.Exists(Path.Combine(path, "description.txt")));
-                Assert.IsTrue(File.Exists(Path.Combine(path, "Player.log")));
-            }
-            finally { BugReport.EntryHook = null; }
-        }
 
         [Test]
         public void BugReport_RedactsTheHomeFolderAndRelayCodes()
@@ -256,18 +163,6 @@ namespace Hardlight.Tests
             Assert.AreEqual("error code: 404, exit code=1", BugReport.Redact("error code: 404, exit code=1", "/home/pilot"));
         }
 
-        [Test]
-        public void BugReport_CopiedPlayerLogIsRedacted()
-        {
-            var input = ReportInput(false);
-            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            File.WriteAllText(input.PlayerLog, "path " + home + "/game\njoined relay code=XY99\n");
-            var zip = BugReport.Build(Path.Combine(tmp, "out"), input);
-            var log = Read(zip, "Player.log");
-            if (home.Length > 1) StringAssert.DoesNotContain(home, log);
-            StringAssert.Contains("path ~/game", log);
-            StringAssert.Contains("code=****", log);
-        }
 
         // ---- perf log
 

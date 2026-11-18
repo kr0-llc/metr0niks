@@ -315,11 +315,107 @@ namespace Hardlight.Tests
                 sink.Result = 2; p.Poll();
                 Assert.AreEqual("Not sent (text kept)", p.Status); Assert.IsFalse(p.Sending); Assert.AreEqual("the deck snapped", p.Description);
                 p.Save(); sink.Result = 1; p.Poll();
-                Assert.AreEqual("Sent. Thank you.", p.Status); Assert.IsFalse(p.Open);
+                Assert.AreEqual("Sent", p.Status); Assert.IsFalse(p.Open);
             }
             finally { Object.DestroyImmediate(go); }
         }
     
+        // ---- desktop feedback: always submit, queue when it cannot go (kr0 2026-11-18)
+
+        string outDir;
+        [SetUp] public void OutboxSetUp() { outDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hl-outbox-" + System.Guid.NewGuid().ToString("N")); FeedbackOutbox.DirOverride = outDir; }
+        [TearDown] public void OutboxTearDown() { FeedbackOutbox.DirOverride = null; try { if (System.IO.Directory.Exists(outDir)) System.IO.Directory.Delete(outDir, true); } catch (System.Exception) { } }
+
+        [Test] public void BaseUrl_ResolvesEnvThenPrefThenDefault()
+        {
+            Assert.AreEqual("http://env", HlWeb.ResolveBaseUrl("http://env/", "http://pref", "http://def"));
+            Assert.AreEqual("http://pref", HlWeb.ResolveBaseUrl("", "http://pref", "http://def"));
+            Assert.AreEqual("http://pref", HlWeb.ResolveBaseUrl(null, " http://pref/ ", "http://def"));
+            Assert.AreEqual("http://def", HlWeb.ResolveBaseUrl("", null, "http://def"));
+            Assert.AreEqual("", HlWeb.ResolveBaseUrl("", "", HlWeb.DefaultBaseUrl), "no hosted address yet: the outbox keeps feedback");
+        }
+
+        [Test] public void Outbox_EnqueueWritesOneJsonFilePerPostOldestFirst()
+        {
+            var box = new FeedbackOutbox(outDir);
+            var a = box.Enqueue("{\"n\":1}", new System.DateTime(2026, 11, 18, 10, 0, 0)); var b = box.Enqueue("{\"n\":2}", new System.DateTime(2026, 11, 18, 10, 0, 0));
+            Assert.AreNotEqual(a, b, "two posts in the same millisecond are two files");
+            CollectionAssert.AreEqual(new[] { a, b }, box.Pending()); Assert.AreEqual("{\"n\":1}", System.IO.File.ReadAllText(a));
+        }
+
+        [Test] public void Outbox_PastTheCapTheOldestAreDropped()
+        {
+            var box = new FeedbackOutbox(outDir, 3); var t = new System.DateTime(2026, 11, 18, 10, 0, 0);
+            for (int i = 0; i < 5; i++) box.Enqueue("{\"n\":" + i + "}", t.AddSeconds(i));
+            var left = box.Pending(); Assert.AreEqual(3, left.Count);
+            Assert.AreEqual("{\"n\":2}", System.IO.File.ReadAllText(left[0])); Assert.AreEqual("{\"n\":4}", System.IO.File.ReadAllText(left[2]));
+            Assert.AreEqual(50, FeedbackOutbox.Cap);
+        }
+
+        [Test] public void Outbox_SenderSendsOnTheFirstTickDeletesEachSentFileAndChainsToTheNext()
+        {
+            var box = new FeedbackOutbox(outDir); box.Enqueue("A", new System.DateTime(2026, 11, 18, 10, 0, 0)); box.Enqueue("B", new System.DateTime(2026, 11, 18, 10, 0, 1));
+            var snd = new OutboxSender(box);
+            snd.Tick(0f, sink, "http://x/api/feedback");
+            Assert.AreEqual(1, sink.Posts.Count); Assert.AreEqual("A", sink.Posts[0].json); Assert.AreEqual(2, box.Pending().Count, "kept until it is sent");
+            snd.Tick(0.1f, sink, "http://x/api/feedback");
+            Assert.AreEqual(2, sink.Posts.Count); Assert.AreEqual("B", sink.Posts[1].json); Assert.AreEqual(1, box.Pending().Count, "A is deleted once sent, B goes straight after");
+            snd.Tick(0.2f, sink, "http://x/api/feedback");
+            Assert.AreEqual(0, box.Pending().Count); Assert.AreEqual(2, sink.Posts.Count);
+        }
+
+        [Test] public void Outbox_AFailedSendKeepsTheFileAndRetriesEveryFiveMinutes()
+        {
+            var box = new FeedbackOutbox(outDir); box.Enqueue("A", new System.DateTime(2026, 11, 18, 10, 0, 0));
+            var snd = new OutboxSender(box); sink.Result = 2;
+            snd.Tick(0f, sink, "http://x/api/feedback"); snd.Tick(0.1f, sink, "http://x/api/feedback");
+            Assert.AreEqual(1, box.Pending().Count, "a failed send keeps the file");
+            snd.Tick(200f, sink, "http://x/api/feedback"); Assert.AreEqual(1, sink.Posts.Count, "not before five minutes");
+            sink.Result = 1; snd.Tick(OutboxSender.RetrySeconds + 1f, sink, "http://x/api/feedback");
+            snd.Tick(OutboxSender.RetrySeconds + 1.1f, sink, "http://x/api/feedback");
+            Assert.AreEqual(2, sink.Posts.Count); Assert.AreEqual(0, box.Pending().Count);
+        }
+
+        [Test] public void Outbox_WithNoAddressNothingIsSentAndTheFileStays()
+        {
+            var box = new FeedbackOutbox(outDir); box.Enqueue("A", new System.DateTime(2026, 11, 18, 10, 0, 0));
+            var snd = new OutboxSender(box); snd.Tick(0f, sink, ""); snd.Tick(400f, sink, "");
+            Assert.AreEqual(0, sink.Posts.Count); Assert.AreEqual(1, box.Pending().Count);
+        }
+
+        [Test] public void FeedbackPanel_DesktopWithNoAddressQueuesAndSaysSavedSendsWhenOnline()
+        {
+            var go = new GameObject("panel"); var p = go.AddComponent<BugReportPanel>();
+            try
+            {
+                Assert.IsFalse(HlWeb.Enabled); p.Description = "no address yet"; p.Save();
+                Assert.AreEqual(0, sink.Posts.Count); Assert.AreEqual("Saved, sends when online", p.Status); Assert.IsFalse(p.Open); Assert.IsTrue(p.Holding);
+                var files = FeedbackOutbox.Default.Pending(); Assert.AreEqual(1, files.Count);
+                var j = System.IO.File.ReadAllText(files[0]); AssertJson(j); StringAssert.Contains("\"surface\":\"desktop\"", j); StringAssert.Contains("\"text\":\"no address yet\"", j);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test] public void FeedbackPanel_DesktopWithAnAddressSendsWithoutASurfaceAndQueuesOnAFailure()
+        {
+            HlWeb.BaseUrl = "http://example.test";
+            var go = new GameObject("panel"); var p = go.AddComponent<BugReportPanel>();
+            try
+            {
+                p.Save(); Assert.AreEqual(1, sink.Posts.Count); Assert.AreEqual("http://example.test/api/feedback", sink.Posts[0].route);
+                sink.Result = 2; p.Poll();
+                Assert.AreEqual("Saved, sends when online", p.Status); Assert.AreEqual(1, FeedbackOutbox.Default.Pending().Count);
+                HlWeb.PostEvent("session_start"); Assert.AreEqual(1, sink.Posts.Count, "events stay silent on a desktop build without a surface");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test] public void FeedbackForm_HasNoZipPath()
+        {
+            Assert.IsNull(typeof(BugReportPanel).GetField("ZipLine"));
+            Assert.IsNull(typeof(Hardlight.Runtime.Diag.BugReport).GetMethod("Build"));
+        }
+
         [Test] public void RaidRecorder_OutcomeEventsKeepTheLastSlotsWhenKillsFillTheCap()
         {
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
@@ -354,7 +450,7 @@ namespace Hardlight.Tests
         {
             HlWeb.Override = true;
             var go = new GameObject("panel"); var p = go.AddComponent<BugReportPanel>();
-            try { p.Save(); Assert.IsFalse(p.Holding); p.Poll(); Assert.IsTrue(p.Holding, "WatchHotkey leaves Settings open while this is true"); Assert.AreEqual("Sent. Thank you.", p.Status); }
+            try { p.Save(); Assert.IsFalse(p.Holding); p.Poll(); Assert.IsTrue(p.Holding, "WatchHotkey leaves Settings open while this is true"); Assert.AreEqual("Sent", p.Status); }
             finally { Object.DestroyImmediate(go); }
         }
 

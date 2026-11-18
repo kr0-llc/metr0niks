@@ -260,6 +260,15 @@ namespace Hardlight.LabTests
         }
 
         [Test]
+        public void FeedbackForm_HasNoZipPathAndNoAddressInstructions()
+        {
+            StringAssert.DoesNotContain("zip", LabFeedback.SendLine.ToLowerInvariant());
+            StringAssert.DoesNotContain("HL_FEEDBACK_URL", LabFeedback.SendLine);
+            Assert.IsNull(typeof(LabFeedback).GetField("NoUrlLine"));
+            Assert.IsNull(typeof(LabFeedback).GetMethod("UseUrl", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic));
+        }
+
+        [Test]
         public void Strip_ListsF2Feedback()
         {
             Assert.That(LabKeys.StripText(new LabState { Mode = LabMode.Arena, Playing = true }, KeyMap.Default), Does.Contain("F2 feedback"));
