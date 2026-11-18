@@ -152,6 +152,7 @@ namespace Hardlight.Sim
         Smash,           // GDD-D119: A boss, B mechs hit by the blow; X..Z the impact point; V the blow radius (SmashR)
         Shockwave,       // GDD-D119: A boss; X..Z its centre (the impact); V the outer radius (QuakeR); X2 the ring's speed m/s; Y2 its damage (grounded mechs only)
         TrickleRecalled, // GDD-D120, at the activation: A enemy, B kind; X..Z where it lifts off (an approach-trickle leftover leaves: no scrap, no Bandwidth)
+        PropagandaDown,  // GDD-D135: A target index (Raid.Propaganda[A].Place is its Billboards.Place index), B pilot credited (-1 nobody); X..Z the board's centre; V scrap Dao paid (0 past the cap)
     }
 
     public struct HlEvent

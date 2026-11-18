@@ -79,6 +79,7 @@ namespace Hardlight.Sim
             // a light hit scales with the Arm-R gun's Mk; the cutter is a heavy, so swap that for its own Mk
             if (hit != null) { kind = 1; hitEnemy(hit, HlTune.PlasmaDmg * p.Stats.HeavyUp / p.Stats.GunUp, p.Idx, HitKind.Light, Grade.None, true); }
             Emit(HlEv.Shot, p.Idx, kind, tx, ty, tz, 2, Grade.None, tx + ux * best, ty + uy * best, tz + uz * best);
+            propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
             addHeat(p, HlTune.PlasmaHeat);
         }
 
@@ -124,6 +125,7 @@ namespace Hardlight.Sim
                 { hitEnemy(e, HlTune.RailDmg, p.Idx, HitKind.Light, Grade.None, true); pierced++; }
             }
             Emit(HlEv.Shot, p.Idx, pierced > 0 ? 1 : voxels > 0 ? 2 : 0, tx, ty, tz, 3, Grade.None, tx + ux * end, ty + uy * end, tz + uz * end);
+            propRay(p.Idx, tx, ty, tz, ux, uy, uz, end);   // GDD-D135
             addHeat(p, HlTune.RailHeat);
         }
 
@@ -169,6 +171,7 @@ namespace Hardlight.Sim
                 if (what == 0) { reelMech(p, tx + ux * best - p.X, tz + uz * best - p.Z, Move.MechRadius + 1.5f); what = 2; }
             }
             Emit(HlEv.WinchHook, p.Idx, what, tx + ux * best, ty + uy * best, tz + uz * best, best, grade);
+            propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
             addHeat(p, HlTune.PileHeat);
             return connected;                             // true only when an enemy was hooked: what a Perfect's Bandwidth reads (GDD-D102)
         }

@@ -192,6 +192,7 @@ namespace Hardlight.Sim
             }
             District.OnBreak = c => { if (c.LastBy >= 0) { var bs = Stats.At(c.LastBy, Wave); bs.Chunks++; if (c.LastBy < Mechs.Count) Mechs[c.LastBy].Bw.Add(HlTune.BwChunk); } };
             District.OnBlocks = (by, n) => { if (by < Mechs.Count) Stats.At(by, Wave).Blocks += n; };
+            District.OnBreak += c => propChunk(c.Id, c.LastBy);   // GDD-D135: a chunk's boards fall with it
             District.OnFall = c => { if (c.Kind == ChunkKind.Span && c.LastBy >= 0) Stats.At(c.LastBy, Wave).Spans++; };
             RefreshFlow();
         }
@@ -994,6 +995,7 @@ namespace Hardlight.Sim
             if (Crates.Count > 0) { h.U((ulong)Crates.Count); foreach (var cr in Crates) { h.U((ulong)cr.Id); h.F(cr.X); h.F(cr.Y); h.F(cr.Z); } }
             if (!Move.IsDefault) Move.Hash(ref h);
             if (Dev.Any || Dev.Used) Dev.Hash(ref h);   // dev switches or a co-op dev input only: a normal raid hashes as it always did
+            HashPropaganda(ref h);   // GDD-D135: nothing unless the raid has a target list
             h.U(District.Hash());
             return h.Value;
         }
