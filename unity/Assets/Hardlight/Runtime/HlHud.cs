@@ -76,6 +76,8 @@ namespace Hardlight.Runtime
         Text holdLabel; readonly Feel.UplinkVoice holdVoice = new Feel.UplinkVoice(); float dropFrom, dropT = -1f, dropShake;
         Ui.CommsCard comms;
         Ui.EffectsRow effects; Image heatGlow;
+        Ui.CrackdownMeter crackdown;                      // GDD-D137: the Crackdown strip under the scrap count
+        public Ui.CrackdownMeter Crackdown => crackdown;
         public Ui.EffectsRow Effects => effects;
         public string HoldLabelText => holdLabel.gameObject.activeSelf ? holdLabel.text : null;
         public bool HoldDropping => dropT >= 0f;
@@ -315,6 +317,7 @@ namespace Hardlight.Runtime
             var gear = Img(scrapRoot, "Gear", Ui.HlUi.Gear, Color.white, new Vector2(-ScrapW * 0.5f + 34, 0), new Vector2(50, 50), new Vector2(0.5f, 0.5f));
             gear.gameObject.AddComponent<Outline>().effectColor = PInk.Ink0;
             scrap = Label(sp.rectTransform, "0", shout, 60, Color.white, new Vector2(30, 0), 2.5f); scrap.rectTransform.sizeDelta = new Vector2(ScrapW - 70, ScrapH); scrap.alignment = TextAnchor.MiddleRight;
+            crackdown = Ui.CrackdownMeter.Build(scrapRoot, ScrapH, shout);   // GDD-D137: a child of the scrap count, so the map hides both
 
             // title card
             titleRoot = Node(transform, "Title");
@@ -494,7 +497,7 @@ namespace Hardlight.Runtime
             float cx = canvas.x * 0.5f, cy = canvas.y * 0.5f;
             if (up.Vitals) into.Add(VitalsRect(canvas));                                   // the panel with its key caps (they sit inside its width)
             if (up.Vitals) into.Add(new Rect(VitalsX, canvas.y + CastTop - CastRows * CastStep, CastW, CastRows * CastStep));   // the cast list under the bars
-            if (up.Scrap) into.Add(new Rect(canvas.x - 40f - ScrapW, canvas.y - ScrapTop - ScrapH, ScrapW, ScrapH));
+            if (up.Scrap) into.Add(new Rect(canvas.x - 40f - ScrapW, canvas.y - ScrapTop - ScrapH - Ui.CrackdownStrip.Foot, ScrapW, ScrapH + Ui.CrackdownStrip.Foot));   // with the Crackdown strip under it (GDD-D137)
             if (up.Tip) into.Add(new Rect(cx + up.TipAt.x - Ui.TipCard.Width * 0.5f, cy + up.TipAt.y - Ui.TipCard.Height * 0.5f, Ui.TipCard.Width, Ui.TipCard.Height));
             if (up.Extract) into.Add(new Rect(cx - ExtractW * 0.5f, canvas.y - ExtractTop - ExtractH, ExtractW, ExtractH));   // the strip, its sub line inside it
             for (int i = 0; i < up.Effects && i < Ui.EffectChips.Capacity; i++) { var e = Ui.EffectChips.RectOf(i); into.Add(new Rect(e.x, canvas.y + e.y, e.width, e.height)); }
@@ -689,6 +692,7 @@ namespace Hardlight.Runtime
             {
                 case DevOps.Wave: parts.Add("wave " + host.DevArg); break;
                 case DevOps.KillAll: parts.Add("kill all"); break;
+                case DevOps.Crackdown: parts.Add("crackdown " + host.DevArg); break;
                 case DevOps.Clear: parts.Add(host.DevArg == 1 ? "clear and empty the wave" : "clear"); break;
                 case DevOps.Spawn:
                     {
@@ -813,6 +817,7 @@ namespace Hardlight.Runtime
             hintRoot.anchoredPosition = tabAt + new Vector2(sh, 0f);
             TickTips(r, m, idx, cam, TipDt >= 0 ? TipDt : dt);
             if (comms.Tick(r, m, TipDt >= 0 ? TipDt : dt, Feel.FeelSettings.Reduced, any)) Feel.UiSfx.Play(Feel.Sfx.CommsClick);
+            crackdown.Tick(r, dt, Feel.FeelSettings.Reduced);   // GDD-D137
             { // [R] TRACE cost: ready when the meter covers it and the cooldown is over; the cap's fill is the cooldown, then the meter toward its cost
                 float cost = Bandwidth.Cost(Power.Trace, m.Loadout.NetMkOf((int)Power.Trace), m.Stats.Uplink); bool okBw = HudText.TickLit(bwv, cost), okCd = m.PingCd <= 0, ready = okBw && okCd;
                 pingFill.fillAmount = !okCd ? 1f - Mathf.Clamp01(m.PingCd / HlTune.PingCooldown) : Mathf.Clamp01(bwv / cost); pingFill.color = HudText.CapFill(ready);

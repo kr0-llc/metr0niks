@@ -251,6 +251,7 @@ namespace Hardlight.Sim
             Separate(); SeparateMechs();
             updateOrbs(dt); updateLobs(dt); updateQuakes(dt); updateWrecks(dt);
             updateScrap(dt);
+            updateCrackdown();       // GDD-D137: the State's pressure (RaidCrackdown), before the dead are swept so this tick's kills count
             Enemies.RemoveAll(e => !e.Alive);
             contractTick();          // last, as sim.js: a mech killed this tick is not paid
             if (Dev.Any) devPre();   // a spend or a heat spike this tick is topped up before anyone reads it
@@ -986,6 +987,7 @@ namespace Hardlight.Sim
             HashExtract(ref h);
             HashGarrisons(ref h);
             HashConvoy(ref h);
+            HashCrackdown(ref h);   // GDD-D137: nothing below tier 1
             h.U((ulong)Queue.Count); foreach (var k in Queue) h.U(k);
             foreach (var p in Mechs)
             {
@@ -1011,6 +1013,7 @@ namespace Hardlight.Sim
                 h.F(e.StuckT); h.F(e.StuckX); h.F(e.StuckZ); h.F(e.Wind); h.F(e.DmgMul); h.U((ulong)(e.PodId + 1)); h.B(e.Overclocked); h.U((ulong)(e.LastBy + 1)); h.U((ulong)e.LastKind); h.U((ulong)e.LastGrade);   // killBot reads LastGrade (a Perfect kill doubles scrap)
                 if (e.SlowT > 0) h.F(e.SlowT);
                 if (e.Trickle) h.U(0x7C1);
+                if (e.Crack) h.U(0xC2A);   // GDD-D137: a Crackdown patrol unit
                 if (e.Climbing) { h.U(0xC11B); h.U((ulong)(e.Nx + 1)); h.U((ulong)(e.Nz + 1)); h.B(e.ClimbUp); h.F(e.StuckY); }
                 if (e.PerfBy >= 0) { h.U(0x7A4D); h.U((ulong)e.PerfBy); h.U((ulong)e.PerfTick); h.B(e.Chained); }
                 if (e.Off > 0 || e.OffFall) { h.U(0x0FF); h.F(e.Off); h.B(e.OffFall); }

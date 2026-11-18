@@ -157,6 +157,7 @@ namespace Hardlight.Dev
             Add("spawn", "KIND [elite] [n] [at X Z | ahead M] [ring]", "drop enemies in: drone walker sniper tick bulwark boss (default 25 m ahead, in a row; ring spreads them round the point)", NetPolicy.HostRaid, a => Spawn(a), true, a => NetSpawn(a));
             Add("clear", "[queue]", "remove every living enemy (no credit); 'queue' also empties the rest of the wave", NetPolicy.HostRaid, a => Clear(a), true, a => NetClear(a));
             Add("killall", "", "kill every living enemy with credit (scrap, Bandwidth, stats)", NetPolicy.HostRaid, a => KillAll(), true, a => NetOp(DevOps.KillAll, 0, "killall"));
+            Add("crackdown", "N", "set the Crackdown meter to N points (tiers at " + string.Join(" ", System.Array.ConvertAll(HlTune.CrackTiers, t => t.ToString())) + ", max " + HlTune.CrackMax + ")", NetPolicy.HostRaid, a => Crackdown(Int(a, 1)), true, a => NetOp(DevOps.Crackdown, (short)Math.Max(0, Math.Min(HlTune.CrackMax, Int(a, 1))), "crackdown " + Int(a, 1)));
             Add("boss", "", "drop the boss 40 m ahead", NetPolicy.HostRaid, a => Spawn(new[] { "spawn", "boss", "ahead", "40" }), true, a => NetSpawn(new[] { "spawn", "boss" }));
             Add("tp", "X Z | pod | enemy", "teleport the mech to a point, the nearest pod or the nearest enemy", NetPolicy.Off, a => Tp(a));
             Add("cam", "chase|far|shoulder|topdown", "switch the camera view", NetPolicy.Any, a => Cam(Arg(a, 1)));
@@ -637,6 +638,7 @@ namespace Hardlight.Dev
         }
 
         string KillAll() { var r = NeedRaid(); return "killed " + r.DevKillAll() + " (credited)"; }
+        string Crackdown(int pts) { var r = NeedRaid(); r.DevCrackdown(pts); return "crackdown " + r.CrackdownPts + " (tier " + r.CrackdownTier + ")"; }
 
         string Tp(string[] a)
         {

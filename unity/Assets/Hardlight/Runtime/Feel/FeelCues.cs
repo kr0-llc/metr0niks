@@ -170,8 +170,8 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.WardenBarrage: case HlEv.WardenShellRing: case HlEv.WardenShell: case HlEv.WardenClawTell: case HlEv.WardenClaw: case HlEv.WardenStompTell:
                 case HlEv.WardenStomp: case HlEv.WardenHatch: case HlEv.WardenLegBreak: case HlEv.WardenCollapse: case HlEv.RiderFall: case HlEv.WardenPlatformBreak:
                     return WardenCues.For(e);
-                case HlEv.BossLeap: case HlEv.BossLeapLand: case HlEv.Wreck: return EventCues.For(e);   // kr0 2026-11-18: the dread kit
                 case HlEv.PropagandaDown: return PropagandaFeel.For(e);     // the rip; the burst, the chip and the coin are PropagandaFx
+                case HlEv.BossLeap: case HlEv.BossLeapLand: case HlEv.Wreck: return EventCues.For(e);   // kr0 2026-11-18: the dread kit
                 case HlEv.ChargeDone: return new Cue { Sound = Sfx.ChargeChord, Volume = 0.95f, Pitch = 1f, Burst = Burst.Sparks, Count = 30, Trauma = 0.2f, Punch = -5f, Flash = 0.4f };
                 default: return ItemCues.For(e);     // EnemySpawn, Stagger: the drop-in and the tilt read on their own; Pack A's events are in ItemCues
             }

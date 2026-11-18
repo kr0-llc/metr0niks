@@ -19,6 +19,7 @@ namespace Hardlight.Runtime.Ui
     {
         None,
         NetsightReady, Overheat, EliteInbound, CrateOpened,                      // side beats: any time, words only from the lines file
+        CrackdownRising, CrackdownHigh, CrackdownMax,                            // side beats (GDD-D137): Crackdown tiers 1, 3 and 5; these have fallback words
         GetToUplink, InReach, Activated, JuggernautIncoming, Grown, ZonePaused, ChargeDone,
     }
 
@@ -74,6 +75,10 @@ namespace Hardlight.Runtime.Ui
         public const string Activated = "We are in. Something heavy is inbound.";   // was "Upl1nk is ours": the node is not the Krew's until the boss falls (place.extraction-point)
         public const string Grown = "Hold the field.";
         public const string ChargeDone = "Signal is clean. Go.";
+        // GDD-D137: the Crackdown climbing (tiers 1, 3 and 5), so the pressure to leave is said, not only shown
+        public const string CrackdownRising = "State is waking up. Keep it moving.";
+        public const string CrackdownHigh = "Crackdown is climbing. Heavies are coming.";
+        public const string CrackdownMax = "Full crackdown. Finish it and get out.";
 
         public static string For(CommsBeat b)
         {
@@ -84,6 +89,9 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.Activated: return Activated;
                 case CommsBeat.Grown: return Grown;
                 case CommsBeat.ChargeDone: return ChargeDone;
+                case CommsBeat.CrackdownRising: return CrackdownRising;
+                case CommsBeat.CrackdownHigh: return CrackdownHigh;
+                case CommsBeat.CrackdownMax: return CrackdownMax;
                 default: return null;
             }
         }
@@ -95,7 +103,8 @@ namespace Hardlight.Runtime.Ui
             switch (b)
             {
                 case CommsBeat.NetsightReady: case CommsBeat.GetToUplink: case CommsBeat.InReach: case CommsBeat.Activated: case CommsBeat.ZonePaused: return KrewSpeaker.Dz33;
-                case CommsBeat.Grown: case CommsBeat.ChargeDone: case CommsBeat.EliteInbound: case CommsBeat.CrateOpened: return KrewSpeaker.Dao;
+                case CommsBeat.Grown: case CommsBeat.ChargeDone: case CommsBeat.EliteInbound: case CommsBeat.CrateOpened: case CommsBeat.CrackdownRising: case CommsBeat.CrackdownMax: return KrewSpeaker.Dao;
+                case CommsBeat.CrackdownHigh: return KrewSpeaker.Dz33;   // she reads the State's traffic
                 case CommsBeat.Overheat: case CommsBeat.JuggernautIncoming: return KrewSpeaker.SpookyJ;
                 default: return KrewSpeaker.None;
             }
@@ -245,6 +254,7 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.ChargeDone: return Once(CommsBeat.ChargeDone);
                 case HlEv.Overheat: return LocalIdx < 0 || e.A == LocalIdx ? Once(CommsBeat.Overheat) : CommsBeat.None;
                 case HlEv.CratePicked: return Once(CommsBeat.CrateOpened);
+                case HlEv.CrackdownTier: return e.A == 1 ? Once(CommsBeat.CrackdownRising) : e.A == 3 ? Once(CommsBeat.CrackdownHigh) : e.A == 5 ? Once(CommsBeat.CrackdownMax) : CommsBeat.None;   // GDD-D137
                 case HlEv.EnemySpawn:
                     if (e.B == (int)EnemyKind.Boss) return IsJuggernaut(e.A) ? Once(CommsBeat.JuggernautIncoming) : CommsBeat.None;
                     return e.V > 0f && e.B == (int)EnemyKind.Walker ? Once(CommsBeat.EliteInbound) : CommsBeat.None;
