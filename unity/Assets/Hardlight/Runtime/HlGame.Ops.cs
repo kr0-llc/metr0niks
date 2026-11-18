@@ -43,7 +43,7 @@ namespace Hardlight.Runtime
             if (Phase == Phase.Raid) return "leave the raid first";
             DevClimb = false;
             NewCampaign(); ShowGarage();
-            return "fresh campaign: First Light is next" + (PersistCampaign && Store != null ? " (save folder " + Store.Dir + ")" : " (resume code only; `code` prints it)");
+            return "fresh campaign: First Light is next" + (PersistCampaign && Store != null ? " (save folder " + Store.Dir + ")" : " (save code only; `code` prints it)");
         }
 
         // ---- solo: what Drop in plays
@@ -178,7 +178,7 @@ namespace Hardlight.Runtime
             if (err != null) return err;
             Save(Campaign.Save);
             CopyResumeCode();
-            Toast = "Op saved at this rest stop. Resume code copied: " + ShortCode(ResumeCode()) + " (paste it under Replay a seed in the garage to carry on).";
+            Toast = "Op saved at this rest stop. Save code copied: " + ShortCode(ResumeCode()) + " (paste it under Replay a seed in the garage to carry on).";
             ShowTitle();
             return null;
         }
@@ -188,7 +188,7 @@ namespace Hardlight.Runtime
         {
             if (on == PersistCampaign) return "disk saves are " + (on ? "on" : "off");
             PersistCampaign = on;
-            if (!on) return "disk saves off: the resume code carries the campaign";
+            if (!on) return "disk saves off: the save code carries the campaign";
             EnsureStore();
             if (Campaign != null) Save(Campaign.Save);
             return "disk saves on, folder " + Store.Dir;

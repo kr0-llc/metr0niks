@@ -218,8 +218,9 @@ namespace Hardlight.Tests
         {
             WithCampaign(3);
             var s = DropSplash.Create(g); s.Show(true);
-            Assert.AreEqual("LEVEL 3 OF 5", s.Level.text);
-            Assert.AreEqual(DropSplash.DistrictName(3).ToUpperInvariant(), s.District.text);
+            Assert.AreEqual("FIRST LIGHT", s.Level.text, "release pass: a new save drops into First Light, and the splash says so");
+            Assert.AreEqual(DropSplash.DistrictName(1).ToUpperInvariant(), s.District.text, "First Light plays at alert 1");
+            s.Fill(3, null); Assert.AreEqual("LEVEL 3 OF 5", s.Level.text, "outside an op (the dev climb): the level");
             Assert.AreEqual(0, s.GetComponentsInChildren<Button>(true).Length, "no DEPLOY: the splash drops in by itself");
             Assert.IsFalse(Texts(s).Any(t => t.text.Contains("REPLAY") || t.text.Contains("Twist")), "no seed and no twist");
             Assert.AreEqual(TipText.BriefingLine, s.Job.text, "the one-line job under the stickers");
@@ -470,8 +471,8 @@ namespace Hardlight.Tests
         [Test]
         public void Netsight_ControlsCardFromSlots()
         {
-            Assert.AreEqual("<b>MOUSE</b> aim · <b>1 2</b> cast · <b>WHEEL</b> zoom\n<b>R</b> trace · <b>TAB</b> back to the street", PlayerWords.MapControls(2));
-            StringAssert.Contains("<b>1 2 3</b> cast", PlayerWords.MapControls(3));
+            Assert.AreEqual("<b>MOUSE</b> aim · <b>[1] [2]</b> cast · <b>WHEEL</b> zoom\n<b>R</b> trace · <b>TAB</b> back to the street", PlayerWords.MapControls(2));
+            StringAssert.Contains("<b>[1] [2] [3]</b> cast", PlayerWords.MapControls(3));
             var map = NetsightScreen.Create(g.transform, HlUi.Letter, HlUi.Shout);
             Assert.AreEqual(PlayerWords.MapControls(2), map.ControlsText);
             map.SetCastSlots(3); Assert.AreEqual(PlayerWords.MapControls(3), map.ControlsText);
@@ -1052,6 +1053,13 @@ namespace Hardlight.Tests
         // ---- the names sweep: one scan over every player string in Hardlight/Runtime (and the dev console's help)
 
         internal static readonly Regex OldWords = new Regex(@"(?i)netsight\s+hand|resume\s+code|replay\s+code|\b1\s+and\s+2\s+cast|\b1\s+to\s+3\b|<b>1</b>,\s*<b>2</b>");
+
+        [Test]
+        public void TheReceiptsCollapseLine_SaysRubble_WhenNoSpanFell()
+        {
+            Assert.AreEqual(PlayerWords.Rubble, PlayerWords.SpansLine(0), "release pass: never \"Spans dropped ×0\" next to a scrap value");
+            Assert.AreEqual("Spans dropped ×2", PlayerWords.SpansLine(2));
+        }
 
         [Test]
         public void TheNamesScan_FailsOnPlantedOldWords_AndPassesTheNewOnes()

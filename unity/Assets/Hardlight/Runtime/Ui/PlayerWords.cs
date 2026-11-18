@@ -56,7 +56,9 @@ namespace Hardlight.Runtime.Ui
         public const string ReceiptStamp = Banked;
         public const string BackToGarage = "BACK TO THE GARAGE", NewClimb = "NEW CLIMB";
         public static string KillsLine(int n) => $"Kills ×{n}";
-        public static string SpansLine(int n) => $"Spans dropped ×{n}";
+        public static string SpansLine(int n) => n > 0 ? $"Spans dropped ×{n}" : Rubble;
+        /// The receipt's collapse line when no span fell, only blocks (release pass: it read "Spans dropped ×0 ... 6").
+        public const string Rubble = "Rubble";
         public static string ContractLine(string name) => $"Contract: {name}";
         public static string RevivesLine(int n) => n == 1 ? "Revive" : $"Revives ×{n}";
         public const string FloorLine = "Left on the floor";
@@ -97,7 +99,9 @@ namespace Hardlight.Runtime.Ui
         public const string LegendCap = "L · LEGEND";
         public const string NeedBandwidth = "You need more bandwidth";
         /// The controls card bottom left: the cast keys follow the open slots.
-        public static string MapControls(int slots) => $"<b>MOUSE</b> aim · <b>{CastKeyRow(slots)}</b> cast · <b>WHEEL</b> zoom\n<b>R</b> trace · <b>TAB</b> back to the street";
+        public static string MapControls(int slots) => $"<b>MOUSE</b> aim · <b>{CastKeyCaps(slots)}</b> cast · <b>WHEEL</b> zoom\n<b>R</b> trace · <b>TAB</b> back to the street";
+        /// "[1] [2]" or "[1] [2] [3]": each key in its own brackets, so the row never reads as "12" (release pass 2026-11-18).
+        public static string CastKeyCaps(int slots) => Clamp(slots) >= 3 ? "[1] [2] [3]" : "[1] [2]";
         /// A power card's words: the name, the cost in cyan.
         public static string MapCardWords(string name, float cost) => $"{name} <color=#1a8fa0>{UnityEngine.Mathf.RoundToInt(cost)}</color>";
         /// "7 INSIDE": what the power would catch at the cursor (NetsightView.CatchCount).
