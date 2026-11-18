@@ -121,6 +121,51 @@ namespace Hardlight.Tests
             finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
         }
 
+        // ---- resume code only (kr0 2026-11-18): the op, checkpoint and armour travel in the code (code v5's op block)
+
+        static Campaign ViaCode(Campaign c)
+        {
+            var code = CampaignCode.Encode(c.Save);
+            Assert.IsNull(CampaignCode.Decode(code, RulesProfile.Default, out var save), code);
+            return new Campaign(save);
+        }
+
+        [Test] public void TheResumeCode_CarriesAnOpAtItsRestStop_AndResumesThere()
+        {
+            var c = AfterFirstLight(); c.StartOp(2, 77);
+            PlayAndExtract(c, 30, 70);                                    // the Safehouse, 70 armour, checkpoint written
+            c.QuitAtRestStop();
+            var back = ViaCode(c);
+            Assert.IsTrue(back.Progress.InOp); Assert.AreEqual(2, back.Progress.Op); Assert.AreEqual(1, back.Progress.Step); Assert.AreEqual(1, back.Progress.Checkpoint);
+            Assert.AreEqual(70, back.Progress.CarriedArmor); Assert.AreEqual(70, back.Progress.CheckpointArmor);
+            Assert.AreEqual(c.Progress.OpSeed, back.Progress.OpSeed, "the op's raids are the same raids");
+            Assert.IsTrue(back.Progress.StepPaid(2, 0), "the paid Convoy stays paid");
+            Assert.AreEqual(c.Save.Bank, back.Save.Bank);
+            Assert.AreEqual(OpFlow.Drop.RestStop, OpFlow.SoloDrop(back, 77, out _));
+        }
+
+        [Test] public void TheResumeCode_CarriesAnOpBetweenStops_AndADeathStillGoesBackToTheCheckpoint()
+        {
+            var c = AfterFirstLight(); c.StartOp(2, 77);
+            PlayAndExtract(c, 30, 70); c.LeaveRestStop();                 // past the Safehouse, about to play the Strike
+            var back = ViaCode(c);
+            Assert.AreEqual(2, back.Progress.Step); Assert.AreEqual(1, back.Progress.Checkpoint); Assert.AreEqual(70, back.Progress.CheckpointArmor);
+            Assert.AreEqual(OpFlow.Drop.Raid, OpFlow.SoloDrop(back, 77, out var s)); Assert.AreEqual(StepKind.Strike, s.Kind);
+            Assert.AreEqual(OpFlow.RaidSeed(c.Progress.OpSeed, 2), OpFlow.SeedFor(back, s, 1, null), "the same step seed after the round trip");
+            back.BeginRaid(9, s.OpId, s.Step); OpFlow.Lost(back, s);
+            Assert.AreEqual(1, back.Progress.Step, "the death resumes at the Safehouse"); Assert.AreEqual(70, back.Progress.CarriedArmor);
+        }
+
+        [Test] public void TheResumeCode_CarriesTheOpsDoneAndUnlocked_AndASweep()
+        {
+            var c = AfterFirstLight();
+            var back = ViaCode(c);
+            Assert.IsTrue(back.Progress.IsDone(1)); Assert.IsTrue(back.Progress.IsUnlocked(2) && back.Progress.IsUnlocked(3));
+            Assert.AreEqual(OpFlow.Drop.CityMap, OpFlow.SoloDrop(back, 77, out _));
+            Assert.IsNull(back.StartOp(1, 5)); Assert.IsTrue(back.Progress.Sweep, "a taken op replays as a Sweep after the round trip");
+            Assert.IsTrue(ViaCode(back).Progress.Sweep);
+        }
+
         [Test] public void OneOpAtATime()
         {
             var c = AfterFirstLight(); c.StartOp(2, 77);
@@ -392,7 +437,7 @@ namespace Hardlight.Tests
             var dir = HlGame.SaveDir();
             Assert.IsNotNull(dir); Assert.AreNotEqual(real, dir);
             Assert.AreNotEqual(real, new HlSaveStore(dir).Dir);
-            Assert.IsTrue(HlGame.PersistCampaign, "campaign saves are on by default (TDD-D40, plan 16.6)");
+            Assert.IsFalse(HlGame.PersistCampaign, "resume code only by default (kr0 2026-11-18, TDD-D40, plan 16.6)");
         }
 
         [Test] public void Backups_AreTimestamped_AndNeverOverwritten()

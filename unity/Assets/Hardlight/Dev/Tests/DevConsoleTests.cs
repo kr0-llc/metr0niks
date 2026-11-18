@@ -335,7 +335,7 @@ namespace Hardlight.Tests.Dev
             { "seed", DevConsole.NetPolicy.Off }, { "restart", DevConsole.NetPolicy.Off }, { "rscrap", DevConsole.NetPolicy.Off }, { "bandwidth", DevConsole.NetPolicy.Off },
             { "heat", DevConsole.NetPolicy.Off }, { "armor", DevConsole.NetPolicy.Off }, { "atb", DevConsole.NetPolicy.Off }, { "cast", DevConsole.NetPolicy.Off },
             { "noclip", DevConsole.NetPolicy.Off }, { "timescale", DevConsole.NetPolicy.Off }, { "tp", DevConsole.NetPolicy.Off }, { "scenario", DevConsole.NetPolicy.Off },
-            { "freshsave", DevConsole.NetPolicy.Off }, { "op", DevConsole.NetPolicy.Off },   // Foundry slice 6a
+            { "freshsave", DevConsole.NetPolicy.Off }, { "op", DevConsole.NetPolicy.Off }, { "persist", DevConsole.NetPolicy.Off },   // Foundry slice 6a
         };
 
         // ---- look (the district look A/B; view only, anyone any time)

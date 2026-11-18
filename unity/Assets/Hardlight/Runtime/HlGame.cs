@@ -18,10 +18,12 @@ namespace Hardlight.Runtime
     {
         public static HlGame Instance { get; private set; }
         public static string SaveDirOverride;                     // tests point the save somewhere else (never kr0's file)
-        // TDD-D40 (plan 16.6, default on, open for kr0): the campaign is saved to disk at the write points; the resume code (CampaignCode)
-        // stays as an export and the dev console's "freshsave" starts over. Where it goes: HlGame.SaveDir (HlSaveStore.ResolveDir: -hlsavedir, -hlnosave, a temp folder for automated runs, an Editor sandbox). Settings
-        // (PlayerPrefs) always persist. Was false (kr0 2026-11-03: no run saves while testing).
-        public static bool PersistCampaign = true;
+        // kr0 2026-11-18 (Review Desk, TDD-D40 / plan 16.6): "Resume code only (no disk saves)". The campaign, an op in progress included
+        // (rest stop, checkpoint, armour: code v5's op block), lives in memory and moves between sessions as the resume code
+        // (CampaignCode). The disk save (HlSaveStore and its write points, -hlsavedir, the sandbox, timestamped backups) stays behind this
+        // flag as an opt-in: the dev console's `persist on|off`. Where a save goes is HlGame.SaveDir (HlSaveStore.ResolveDir). Settings
+        // (PlayerPrefs) always persist.
+        public static bool PersistCampaign = false;
         public Phase Phase { get; private set; }
         public HlSaveStore Store;
         public Campaign Campaign;

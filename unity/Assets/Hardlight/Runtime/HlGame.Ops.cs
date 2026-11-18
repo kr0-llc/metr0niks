@@ -42,7 +42,7 @@ namespace Hardlight.Runtime
             if (Phase == Phase.Raid) return "leave the raid first";
             DevClimb = false;
             NewCampaign(); ShowGarage();
-            return "fresh save: First Light is next" + (PersistCampaign && Store != null ? " (save folder " + Store.Dir + ")" : "");
+            return "fresh campaign: First Light is next" + (PersistCampaign && Store != null ? " (save folder " + Store.Dir + ")" : " (resume code only; `code` prints it)");
         }
 
         // ---- solo: what Drop in plays
@@ -172,14 +172,28 @@ namespace Hardlight.Runtime
             return null;
         }
 
-        /// Rest stop: quit here. The op is saved at this stop; relaunching it resumes here.
+        /// Rest stop: quit here. The op is saved at this stop (on disk when PersistCampaign is on); either way the resume code carries it, so
+        /// it is copied and shown on the title.
         public string QuitAtRestStop()
         {
             var err = Campaign.QuitAtRestStop();
             if (err != null) return err;
             Save(Campaign.Save);
+            CopyResumeCode();
+            Toast = "Op saved at this rest stop. Resume code copied: " + ShortCode(ResumeCode()) + " (paste it under Replay a seed in the garage to carry on).";
             ShowTitle();
             return null;
+        }
+
+        /// Dev console `persist on|off`: the opt-in disk save (kr0 2026-11-18 chose the resume code only, so it is off by default).
+        public string SetPersist(bool on)
+        {
+            if (on == PersistCampaign) return "disk saves are " + (on ? "on" : "off");
+            PersistCampaign = on;
+            if (!on) return "disk saves off: the resume code carries the campaign";
+            EnsureStore();
+            if (Campaign != null) Save(Campaign.Save);
+            return "disk saves on, folder " + Store.Dir;
         }
 
         /// Safehouse: repair to full, as far as the bank pays (1 scrap per RepairPerScrap armour).
@@ -255,6 +269,7 @@ namespace Hardlight.Runtime
         {
             var p = Campaign.Progress;
             GUILayout.Label("CITY MAP (placeholder)  ·  bank " + Campaign.Save.Bank + " scrap");
+            ResumeCodeGui();
             opScroll = GUILayout.BeginScrollView(opScroll);
             foreach (var op in Ops.All)
             {
@@ -277,6 +292,7 @@ namespace Hardlight.Runtime
             GUILayout.Label($"{OpFlow.Name(k).ToUpperInvariant()} (placeholder)  ·  op {op.Id} {OpFlow.OpName(op.Id)}, step {p.Step + 1} of {op.Route.Length}");
             GUILayout.Label("   " + RouteLine(op, p.Step));
             GUILayout.Label($"Checkpoint saved here. Armour {Campaign.ArmorNow()} / {Campaign.MaxArmorNow()}  ·  bank {Campaign.Save.Bank} scrap");
+            ResumeCodeGui();
             if (k == StepKind.Safehouse)
             {
                 int want = Campaign.MaxArmorNow() - p.CarriedArmor;
@@ -288,6 +304,16 @@ namespace Hardlight.Runtime
             var next = op.Route[p.Step + 1];
             if (GUILayout.Button($"Continue: {OpFlow.Name(next)}")) opMsg = ContinueFromRestStop();
             if (GUILayout.Button("Quit here (the op resumes at this stop)")) opMsg = QuitAtRestStop();
+        }
+
+        // The resume code carries the whole campaign, an op at its rest stop included: shown with a copy button at a rest stop and on the map.
+        void ResumeCodeGui()
+        {
+            var code = ResumeCode(); if (code == null) return;
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Resume code: " + ShortCode(code));
+            if (GUILayout.Button("COPY", GUILayout.Width(80))) { CopyResumeCode(); opMsg = "Resume code copied."; }
+            GUILayout.EndHorizontal();
         }
 
         static string RouteLine(OpDef op, int at)
