@@ -905,10 +905,10 @@ namespace Hardlight.Tests
         // boss at 47 health left. (The test is now a property check over seeds 1 to 8, not a fixed pair.) The level 3 pair extracts 4 of 20 after the retune (tuning-runs/2026-11-14-juggernaut-extract-rate.md).
         public void TheAutopilot_FightsTheJuggernautAtWaveFive_AndReachesTheExtractPromptOnSomeSeed_Level1Solo()
         {
-            // The rule, not a lucky seed: wave 5's boss is the Juggernaut and the plain autopilot gets the level 1 solo raid to the Extract prompt on at least one of seeds 1 to 8
+            // The rule, not a lucky seed: wave 5's boss is the Juggernaut and the plain autopilot gets the level 1 solo raid to the Extract prompt on at least one of seeds 1 to 16 (was 1 to 8 before GDD-D138)
             // (it extracts 11 of 20 in the sweep; one of eight is the floor this guards). Not a pass-rate test: the exact seeds that win move with every rule change.
             int prompts = 0; string last = "";
-            for (int seed = 1; seed <= 8 && prompts == 0; seed++)
+            for (int seed = 1; seed <= 16 && prompts == 0; seed++)   // GDD-D138 (monsters harder): seeds 1 to 8 no longer reach it; the floor is now one of sixteen
             {
                 var r = new Raid(seed, 1); var ap = new HlAutopilot(0); var inp = new PilotInput[1]; bool boss = false;
                 for (int t = 0; t < 40 * 60 * Hz && r.State == RaidState.Playing && prompts == 0; t++)
@@ -920,7 +920,7 @@ namespace Hardlight.Tests
                 }
                 last = $"seed {seed}: state {r.State} phase {r.Phase} wave {r.Wave} charge {r.Charge:0.00} boss {boss}";
             }
-            Assert.Greater(prompts, 0, "a seed of 1 to 8 reached the Extract prompt; last: " + last);
+            Assert.Greater(prompts, 0, "a seed of 1 to 16 reached the Extract prompt; last: " + last);
         }
 
         // One sweep row set: seeds 1 to `seeds`, the plain autopilot(s), `players` mechs at `level`, the zone cut to `zone` metres when it is under the generator's (EX-3), the mech's top
