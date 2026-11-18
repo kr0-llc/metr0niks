@@ -84,6 +84,9 @@ namespace Hardlight.Runtime.Ui
             SetConfirm(false);
         }
 
+        /// The line under PAUSED in a paused co-op raid: who paused it (either pilot resumes).
+        public static string NetLineFor(string pausedBy) => string.IsNullOrEmpty(pausedBy) ? "" : "PAUSED BY " + pausedBy;
+
         public static string TipsLabel(bool on) => on ? "SHOW TIPS: ON" : "SHOW TIPS: OFF";
 
         void RefreshTips(bool reset = false)
@@ -117,13 +120,14 @@ namespace Hardlight.Runtime.Ui
             if (es != null) es.SetSelectedGameObject(on ? keep.gameObject : resume.gameObject);
         }
 
-        // Reads the live raid for the local pilot.
-        public void Fill(Raid r, int localIdx, bool net = false)
+        // Reads the live raid for the local pilot. net: the raid keeps running under the menu (a co-op pause the room refused, or my
+        // partner resumed while my Settings were open); pausedBy: the co-op room is paused, by this name ("YOU" or the partner, GDD-D139).
+        public void Fill(Raid r, int localIdx, bool net = false, string pausedBy = null)
         {
             var rules = r.Rules;
             int me = Mathf.Clamp(localIdx, 0, r.Mechs.Count - 1);
             var sc = Shade.color; sc.a = net ? ShadeNet : ShadeSolo; Shade.color = sc;
-            NetLine.text = net ? $"The raid keeps running · armour {r.Mechs[me].Armor:0}" : "";
+            NetLine.text = net ? $"The raid keeps running · armour {r.Mechs[me].Armor:0}" : NetLineFor(pausedBy);
             string where = $"<b>LEVEL {r.LevelNo}</b> · {DropSplash.DistrictName(r.LevelNo)}";   // canon pause-v1: no seed
             if (r.Plan != null)
             {

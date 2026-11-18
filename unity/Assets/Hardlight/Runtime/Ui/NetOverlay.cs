@@ -60,6 +60,7 @@ namespace Hardlight.Runtime.Ui
             {
                 if (feed.Phase == NetPhase.Ended) { message = feed.EndReason == NetErr.Dropped ? "DROPPED" : ""; showRejoin = link.CanRejoin && game.Phase == Phase.Raid; }
                 else if (run.SyncProgress < 1f) message = "SYNCING " + Mathf.RoundToInt(run.SyncProgress * 100f) + "%";
+                else if (feed.PauseState == PauseState.Resuming) message = ResumingText(feed.ResumeIn);   // GDD-D139: both machines count down together
                 else if (feed.Stalled) message = "RECONNECTING";
                 if (feed.Phase != NetPhase.Ended) { sb.Length = 0; sb.Append(feed.IsHost ? "HOST" : feed.PingMs + " ms").Append("  ·  delay ").Append(feed.DelayTicks * 1000 / HlTuneHz).Append(" ms"); line = sb.ToString(); }
             }
@@ -68,6 +69,9 @@ namespace Hardlight.Runtime.Ui
             if (big.text != message) big.text = message;
             if (rejoin.gameObject.activeSelf != showRejoin) rejoin.gameObject.SetActive(showRejoin);
         }
+
+        /// "RESUMING 3", "2", "1": the whole seconds left, rounded up.
+        public static string ResumingText(double secondsLeft) => "RESUMING " + Mathf.Max(1, Mathf.CeilToInt((float)secondsLeft));
 
         const int HlTuneHz = Metr0niks.Core.FixedClock.Hz;
     }
