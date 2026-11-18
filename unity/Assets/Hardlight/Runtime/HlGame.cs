@@ -107,6 +107,16 @@ namespace Hardlight.Runtime
             garageRoot.gameObject.SetActive(true); Phase = Phase.Garage; run.Paused = true; run.CameraFree = true; SetHud(false);
             title.Show(false); splash.Show(false); report.Show(false); lobby.Show(false); garage.Show(true); garage.Refresh();
             Cursor.lockState = CursorLockMode.None;
+            EnterMenuLens(Phase.Garage);
+        }
+
+        /// N1 (verifier pass 2): a menu camera starts from its own pose on the entry frame. The raid's lens state (a hit-stop hold, its ease,
+        /// shake, push and punch) is dropped and the camera is posed now, not on the next Update.
+        void EnterMenuLens(Phase ph)
+        {
+            if (run == null || run.Cam == null) return;
+            if (run.FeelLayer != null && run.FeelLayer.CameraFx != null) run.FeelLayer.CameraFx.Clear();
+            CameraFor(ph);
         }
 
         // Writes the save; on an IO failure the state stays in memory, the player is told, and the next write point retries.
@@ -192,6 +202,7 @@ namespace Hardlight.Runtime
             garageRoot.gameObject.SetActive(true); Phase = Phase.Splash; run.Paused = true; run.CameraFree = true; SetHud(false);
             title.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); splash.Show(true);
             Cursor.lockState = CursorLockMode.None;
+            EnterMenuLens(Phase.Splash);
         }
 
         public void DropIn()
@@ -357,13 +368,23 @@ namespace Hardlight.Runtime
             if (SubmitKeyDown(Keyboard.current)) lastSubmitDown = Time.unscaledTime;
             if (Phase != guardPhase)
             {   // the opening frame: navigation off on the EventSystem that is current now, remembered so the same one is turned back on
-                guardPhase = Phase; EndGuard();
-                guarding = true; guardEs = EventSystemForGuard != null ? EventSystemForGuard() : UnityEngine.EventSystems.EventSystem.current; if (guardEs != null) guardEs.sendNavigationEvents = false;
+                guardPhase = Phase; EndGuard(); StartGuard();
                 return;
             }
+            // N4 (verifier pass 2: the dev console's Enter pressed NEW CLIMB, DROP IN and BACK TO THE GARAGE): while the console is open the
+            // guard holds, and on the frame it closes it lifts by the same rule as a new screen (every submit key up for SubmitQuiet)
+            if (DevConsoleOpen != null && DevConsoleOpen()) { if (!guarding) StartGuard(); return; }
             if (!guarding || Time.unscaledTime - lastSubmitDown < SubmitQuiet) return;
             EndGuard();
         }
+
+        void StartGuard()
+        {
+            guarding = true; guardEs = EventSystemForGuard != null ? EventSystemForGuard() : UnityEngine.EventSystems.EventSystem.current; if (guardEs != null) guardEs.sendNavigationEvents = false;
+        }
+
+        /// The dev console is open (DevHost sets it; the Dev assembly sees Runtime, not the other way round). Null in a build without it.
+        public static Func<bool> DevConsoleOpen;
 
         /// Turns navigation back on for the EventSystem the guard turned off (review round 3, G1: also when HlGame is disabled or destroyed).
         void EndGuard()
@@ -409,9 +430,8 @@ namespace Hardlight.Runtime
             {
                 // UI S4: the front view framed like canon garage-bay-v1 (the title's diorama from the front), with a slow breathing drift
                 float t = Time.unscaledTime;
-                var pos = GaragePos + Garage.GarageStage.FrontPos + new Vector3(Mathf.Sin(t * 0.21f) * 0.5f, Mathf.Sin(t * 0.17f) * 0.25f, Mathf.Sin(t * 0.13f) * 0.3f);
-                var look = GaragePos + Garage.GarageStage.FrontLook + (GarageMech != null ? GarageMech.CamNudge * 0.5f : Vector3.zero);   // eases toward the chosen slot
-                cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(look - pos, Vector3.up));
+                Garage.GarageStage.FrontPose(GaragePos, t, GarageMech != null ? GarageMech.CamNudge : Vector3.zero, out var pos, out var rot);   // eases toward the chosen slot
+                cam.transform.SetPositionAndRotation(pos, rot);
                 cam.fieldOfView = Garage.GarageStage.FrontFov;
                 if (GarageMech != null) GarageMech.Turntable.rotation = Quaternion.Euler(0, 160f + Mathf.Sin(t * 0.35f) * 30f, 0);   // the frame sways on its turntable, front to the lens
                 return;

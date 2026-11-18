@@ -23,6 +23,10 @@ namespace Hardlight.Dev
         Texture2D paperTex, fieldTex;
         static readonly Color Paper = new Color32(0xfb, 0xf6, 0xea, 255), Dark = new Color32(0x2c, 0x2a, 0x3e, 255), Pink = new Color32(0xff, 0x4f, 0x9a, 255);
 
+        // N4: the menus' submit guard (HlGame.LateUpdate) holds while the console is open, so its Enter never presses a screen's button
+        void OnEnable() { HlGame.DevConsoleOpen = () => open; }
+        void OnDisable() { if (HlGame.DevConsoleOpen != null && HlGame.DevConsoleOpen.Target == (object)this) HlGame.DevConsoleOpen = null; }
+
         void Update()
         {
             var k = Keyboard.current;
@@ -122,7 +126,7 @@ namespace Hardlight.Dev
             GUI.DrawTexture(new Rect(0, h - ph, w, 3), Texture2D.whiteTexture, ScaleMode.StretchToFill, false, 0, Pink, 0, 0);
             GUI.DrawTexture(new Rect(0, h - 2, w, 2), Texture2D.whiteTexture, ScaleMode.StretchToFill, false, 0, Dark, 0, 0);
             GUILayout.BeginArea(new Rect(14, h - ph + 8, w - 28, ph - 14));
-            GUILayout.Label("METR<color=#ff4f9a>0</color>NIKS dev console", title);
+            GUILayout.Label(Brand.WordmarkCaps + " dev console", title);   // IMGUI: the pink 0 without the drawn slash (dev tool only)
             scroll = GUILayout.BeginScrollView(scroll, GUILayout.ExpandHeight(true));
             foreach (var l in lines) GUILayout.Label(l, label);
             GUILayout.EndScrollView();
