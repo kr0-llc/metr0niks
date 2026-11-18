@@ -198,11 +198,11 @@ namespace Hardlight.Tests
         [Test]
         public void AnOpWhoseRaidsAreNotBuilt_SaysNotBuiltYet_AndItsStartIsDisabled()
         {
-            Open(WithDone(1)); map.Select(2);
-            StringAssert.Contains("Not built yet (Strike)", map.Note.text); StringAssert.Contains(OpFlow.NextOpsLine, map.Note.text);
+            Open(WithDone(1)); map.Select(3);
+            StringAssert.Contains("Not built yet (Bazaar)", map.Note.text); StringAssert.Contains(OpFlow.NextOpsLine, map.Note.text);
             Assert.AreEqual("NOT BUILT YET", map.StartButton.GetComponentInChildren<Text>().text); Assert.IsFalse(map.StartEnabled);
-            Assert.AreEqual(CityMapScreen.NodeState.Open, map.ShownState(2), "it is still open on the map");
-            Assert.AreEqual("not built yet", g.Campaign.StartOp(2, 7)?.Substring(0, 13) ?? "started", "Campaign.StartOp refuses it too");
+            Assert.AreEqual(CityMapScreen.NodeState.Open, map.ShownState(3), "it is still open on the map");
+            Assert.AreEqual("not built yet", g.Campaign.StartOp(3, 7)?.Substring(0, 13) ?? "started", "Campaign.StartOp refuses it too");
         }
 
         [Test]
@@ -211,7 +211,7 @@ namespace Hardlight.Tests
             Ops.SetBuilt(StepKind.Convoy, true); Ops.SetBuilt(StepKind.Strike, true);
             var c = WithDone(1); Assert.IsNull(c.StartOp(2, 7)); Open(c);
             Assert.IsTrue(map.StartEnabled);
-            Ops.ResetBuilt(); map.Refresh();
+            Ops.SetBuilt(StepKind.Strike, false); map.Refresh();
             Assert.IsTrue(map.StartEnabled, "an op in progress can be resumed or left even if its kinds went unbuilt");
             StringAssert.StartsWith("RESUME", map.StartButton.GetComponentInChildren<Text>().text);
         }

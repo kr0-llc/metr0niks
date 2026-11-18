@@ -170,7 +170,8 @@ namespace Hardlight.Dev
             Add("resume", "CODE", "load a campaign from a save code (not during a raid)", NetPolicy.Lobby, a => Resume(Rest(a, 1)));
             Add("persist", "on|off", "turn the opt-in disk save on or off (the save code is the default save, kr0 2026-11-18)", NetPolicy.Off, a => { var g = NeedGame(); if (a.Length < 2) return "disk saves are " + (HlGame.PersistCampaign ? "on" : "off"); bool on = OnOff(a, 1); EnsureSandbox(); return g.SetPersist(on); }, false);
             Add("freshsave", "", "start a brand-new campaign in this session's sandboxed save (the old file is kept as a timestamped backup; not during a raid)", NetPolicy.Off, a => { var g = NeedGame(); EnsureSandbox(); return g.FreshSave(); });
-            Add("convoy", "[SEED]", "play a single Convoy raid on the Foundry Belt (op 2 is not startable yet); solo now, or set for the next hosted raid in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevConvoy(a));
+            Add("convoy", "[SEED]", "play a single Convoy raid on the Foundry Belt (op 2 is not startable yet); solo now, or set for the next hosted raid in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Convoy));
+            Add("strike", "[SEED]", "play a single Strike raid on the Foundry Belt (three guarded sites, charges, the pickup) at the climb level; solo now, or set for the next hosted raid in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Strike));
             Add("op", "N", "take every op before N, then start op N and open it (sandboxed save)", NetPolicy.Off, a => DevOp(Int(a, 1)));
             RegisterSetup();   // mk, item, setup, scenarios, scenario, check (DevConsole.Setup.cs)
         }
@@ -226,18 +227,20 @@ namespace Hardlight.Dev
             return "resumed: level " + g.Campaign.Save.Level + ", bank " + g.Campaign.Save.Bank;
         }
         // Foundry slice 6a: jump to op N for hand tests (its requirements taken as done), in the sandboxed save.
-        /// The `convoy` command: the next raid is a Convoy (RaidSpec.Convoy on the Foundry Belt) at the climb level. Solo it drops in at once; in a co-op lobby the host's next raid is one.
-        string DevConvoy(string[] a)
+        /// The `convoy` and `strike` commands: the next raid is a Convoy (RaidSpec.Convoy on the Foundry Belt) at the climb level. Solo it drops in at once; in a co-op lobby the host's next raid is one.
+        string DevSpecRaid(string[] a, RaidKind kind)
         {
+            string name = kind == RaidKind.Strike ? "strike" : "convoy";
             var g = NeedGame(); EnsureSandbox();
             if (g.Campaign == null) g.NewCampaign();
             if (a.Length > 1) SetSeed(Arg(a, 1));
             var run = Ctx.Run; if (run == null) throw new Exception("no runner");
-            run.Spec = RaidSpec.Convoy(g.Campaign.Save.Level);
-            if (Ctx.Net) return "convoy: the host's next raid is a Convoy (start it from the lobby); banks nothing";
+            int lvl = g.Campaign.Save.Level;
+            run.Spec = kind == RaidKind.Strike ? RaidSpec.Strike(lvl) : RaidSpec.Convoy(lvl);
+            if (Ctx.Net) return name + ": the host's next raid is a " + (kind == RaidKind.Strike ? "Strike" : "Convoy") + " (start it from the lobby); banks nothing";
             string res;
             try { res = Restart(); } finally { run.Spec = null; }   // one shot, even when no raid started
-            return "convoy (Foundry Belt, banks nothing): " + res;
+            return name + " (Foundry Belt, banks nothing): " + res;
         }
 
         /// The `op N` error, with a pointer to `convoy` for the op that waits on the Strike step.

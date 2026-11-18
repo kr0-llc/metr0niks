@@ -73,13 +73,14 @@ namespace Metr0niks.Core.Tests
 
         // ---- no stand-ins (kr0 2026-11-18, q-foundry-standin-pay): the table of built step kinds
 
-        [Test] public void UplinkConvoyAndTheSafehouse_AreBuiltToday()
+        [Test] public void UplinkStrikeConvoyAndTheSafehouse_AreBuiltToday()
         {
             Ops.ResetBuilt();
-            foreach (StepKind k in System.Enum.GetValues(typeof(StepKind))) Assert.AreEqual(k == StepKind.Uplink || k == StepKind.Safehouse || k == StepKind.Convoy, Ops.KindBuilt(k), k.ToString());
-            Assert.IsTrue(Ops.Startable(1)); for (int id = 2; id <= Ops.Count; id++) Assert.IsFalse(Ops.Startable(id), "op " + id);
-            Assert.AreEqual(StepKind.Strike, Ops.FirstUnbuilt(2)); Assert.IsNull(Ops.FirstUnbuilt(1)); Assert.IsNull(Ops.FirstUnbuilt(99));
-            Assert.AreEqual("Strike", Ops.UnbuiltKinds(2)); Assert.IsNull(Ops.UnbuiltKinds(1));
+            foreach (StepKind k in System.Enum.GetValues(typeof(StepKind))) Assert.AreEqual(k == StepKind.Uplink || k == StepKind.Strike || k == StepKind.Safehouse || k == StepKind.Convoy, Ops.KindBuilt(k), k.ToString());
+            Assert.IsTrue(Ops.Startable(1)); Assert.IsTrue(Ops.Startable(2), "op 2: Convoy, Safehouse, Strike, Safehouse, Uplink are all built");
+            foreach (int id in new[] { 3, 4, 5 }) Assert.IsFalse(Ops.Startable(id), "op " + id);
+            Assert.AreEqual(StepKind.Bazaar, Ops.FirstUnbuilt(3)); Assert.AreEqual(StepKind.Salvage, Ops.FirstUnbuilt(4)); Assert.IsNull(Ops.FirstUnbuilt(2)); Assert.IsNull(Ops.FirstUnbuilt(99));
+            Assert.AreEqual("Bazaar", Ops.UnbuiltKinds(3)); Assert.IsNull(Ops.UnbuiltKinds(2));
         }
 
         [Test] public void StartOp_RefusesAnUnbuiltOp_AndStartsItOnceItsKindsAreBuilt()
@@ -88,10 +89,11 @@ namespace Metr0niks.Core.Tests
             try
             {
                 var c = new Campaign(CampaignSave.NewCampaign(7)); c.Progress.Take(1);
-                var err = c.StartOp(2); StringAssert.Contains("not built yet", err); StringAssert.Contains("Strike", err);
+                c.Progress.Take(2);
+                var err = c.StartOp(3); StringAssert.Contains("not built yet", err); StringAssert.Contains("Bazaar", err);
                 Assert.IsFalse(c.Progress.InOp); Assert.IsNull(c.Save.Validate(RulesProfile.Default));
-                Ops.SetBuilt(StepKind.Convoy, true); Ops.SetBuilt(StepKind.Strike, true);
-                Assert.IsNull(c.StartOp(2)); Assert.IsTrue(c.Progress.InOp);
+                Ops.SetBuilt(StepKind.Bazaar, true);
+                Assert.IsNull(c.StartOp(3)); Assert.IsTrue(c.Progress.InOp);
             }
             finally { Ops.ResetBuilt(); }
         }

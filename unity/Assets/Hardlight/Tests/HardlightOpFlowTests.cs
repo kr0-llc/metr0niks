@@ -187,25 +187,26 @@ namespace Hardlight.Tests
 
         // ---- no stand-ins (kr0 2026-11-18, q-foundry-standin-pay): an op with a kind that is not built is not startable
 
-        [Test] public void OnlyOp1IsStartable_WhileOnlyUplinkRaidsAreBuilt()
+        [Test] public void Op1AndOp2AreStartable_WhileTheBazaarAndSalvageStepsAreNotBuilt()
         {
             Ops.ResetBuilt();
             var c = AfterFirstLight();
             Assert.IsTrue(c.Progress.IsUnlocked(2) && c.Progress.IsUnlocked(3), "op 2 and 3 are open on the map ...");
-            foreach (var op in Ops.All) Assert.AreEqual(op.Id == 1, Ops.Startable(op.Id), "... but only op 1 can start: op " + op.Id);
-            var err = c.StartOp(2, 77);
+            foreach (int id in new[] { 3, 4, 5 }) Assert.IsFalse(Ops.Startable(id), "op " + id + " has a Bazaar stall or a Salvage yard");
+            Assert.IsTrue(Ops.Startable(1) && Ops.Startable(2), "op 2 (Convoy, Safehouse, Strike, Safehouse, Uplink) is all built");
+            var err = c.StartOp(3, 77);
             StringAssert.Contains("not built yet", err); Assert.IsFalse(c.Progress.InOp, "nothing started");
-            Assert.AreEqual("not built yet (Strike)", OpFlow.NotBuiltLine(2)); Assert.IsNull(OpFlow.NotBuiltLine(1));
-            StringAssert.Contains("Strike is built", OpFlow.NextOpsLine);
+            Assert.AreEqual("not built yet (Bazaar)", OpFlow.NotBuiltLine(3)); Assert.IsNull(OpFlow.NotBuiltLine(1)); Assert.IsNull(OpFlow.NotBuiltLine(2));
+            StringAssert.Contains("Bazaar", OpFlow.NextOpsLine);
         }
 
-        [Test] public void AfterOp1_TheMapOpens_NothingElseStarts_AndSoloDropKeepsTheMap()
+        [Test] public void AfterOp1_TheMapOpens_OnlyOp2Starts_AndSoloDropKeepsTheMap()
         {
             Ops.ResetBuilt();
             var c = Fresh();
             Assert.AreEqual(OpAfter.CityMap, PlayAndExtract(c, 40, 80));
             Assert.IsTrue(c.Progress.IsDone(1)); Assert.IsFalse(c.Progress.InOp);
-            for (int id = 2; id <= Ops.Count; id++) Assert.IsNotNull(c.StartOp(id, 5), "op " + id);
+            for (int id = 3; id <= Ops.Count; id++) Assert.IsNotNull(c.StartOp(id, 5), "op " + id);
             Assert.AreEqual(OpFlow.Drop.CityMap, OpFlow.SoloDrop(c, 77, out var s)); Assert.IsFalse(s.IsOp);
             Assert.IsNull(c.StartOp(1, 5), "op 1 still starts as a Sweep"); Assert.IsTrue(c.Progress.Sweep);
             Assert.IsNull(c.Save.Validate(RulesProfile.Default));
@@ -214,14 +215,15 @@ namespace Hardlight.Tests
         [Test] public void FlippingAKindOn_OpensTheOpsThatNeedOnlyIt()
         {
             Ops.ResetBuilt();
-            Ops.SetBuilt(StepKind.Convoy, true); Assert.IsFalse(Ops.Startable(2), "op 2 also needs Strike");
+            Ops.SetBuilt(StepKind.Strike, false); Assert.IsFalse(Ops.Startable(2), "op 2 needs Strike");
             Ops.SetBuilt(StepKind.Strike, true); Assert.IsTrue(Ops.Startable(2));
             Assert.IsFalse(Ops.Startable(3), "op 3 has a Bazaar stall (slice 10)"); Assert.IsFalse(Ops.Startable(4), "op 4 has a Salvage yard (slice 10)");
+            Ops.SetBuilt(StepKind.Bazaar, true); Assert.IsTrue(Ops.Startable(3), "the Bazaar opens op 3");
         }
 
         [Test] public void ARoomStamp_OnAnUnbuiltKind_IsAFreeRaid()
         {
-            Ops.ResetBuilt();
+            Ops.ResetBuilt(); Ops.SetBuilt(StepKind.Strike, false);
             Assert.IsFalse(OpFlow.CheckRoomStamp(2, 2, (byte)StepKind.Strike, 2, 2, RulesProfile.Default).IsOp);
             Assert.IsTrue(OpFlow.CheckRoomStamp(1, 0, (byte)StepKind.Uplink, 1, 1, RulesProfile.Default).IsOp);
         }

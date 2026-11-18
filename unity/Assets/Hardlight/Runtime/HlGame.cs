@@ -225,6 +225,7 @@ namespace Hardlight.Runtime
             BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = LevelPlan.For(seed, level);
             BeginRaidMark(seed);                           // the in-raid mark carries the op step (6a EX-7)
             Save(save);                                    // EX-1: the in-raid mark (and the seed) is on disk before the first tick
+            if (op.IsOp) run.Spec = OpFlow.SpecFor(op);   // op 2's raids run on the Foundry Belt (the dev climb keeps its own `convoy` / `strike` spec)
             run.Restart(Campaign.ToLoadout(), level, LastPlan, seed);
             AfterOpStart(true);
             Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false;
@@ -255,8 +256,8 @@ namespace Hardlight.Runtime
         // no scrap, no level, no wear, no death; the in-raid mark is cleared. So neither the save nor the resume code ever carries it.
         bool EndDevRaid()
         {
-            // a Convoy raid the dev console started (`convoy`): nothing banks until the op flow plays real Convoys (op 2 waits for the Strike step)
-            bool devConvoy = run.Raid != null && run.Raid.Spec != null && run.Raid.Spec.Kind == RaidKind.Convoy && !RaidOp.IsOp;
+            // a Convoy or Strike raid the dev console started (`convoy`, `strike`): nothing banks until the op flow plays real Convoys (op 2 waits for the Strike step)
+            bool devConvoy = run.Raid != null && run.Raid.Spec != null && run.Raid.Spec.Kind != RaidKind.Uplink && !RaidOp.IsOp;
             if (run.Raid == null || !(run.Raid.Dev.Used || devConvoy)) return false;
             ended = true; LastWasDeath = false; LastClimbComplete = false;
             Campaign.Save.InRaid = false;
