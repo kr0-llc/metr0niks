@@ -13,8 +13,9 @@ namespace Hardlight.Gen
 
     // The Lab's Arena district (TDD-D46, Hardlight Lab redesign L1): a flat 160 m square floor inside the map edge (the sim's map edge is a
     // wall nothing breaks), four flat-roofed buildings 10 to 24 m tall a sniper can perch on (its own perch search finds them), one deck on
-    // capped pillar pairs a boss can bring down, sixteen breakable props for cover, two spawn pockets, a two-point Route (insertion on the
-    // west edge, the mech facing east into the arena; the end in the far north-east corner) and the Extract there. Mission null.
+    // capped pillar pairs a boss can bring down, sixteen breakable props for cover, two spawn pockets, a three-point Route (insertion on the
+    // west edge, the mech facing east into the arena; a turn by the north-west corner, so neither leg runs into a building, a pillar or a prop;
+    // the end in the far north-east corner) and the Extract there. Mission null.
     // Integer maths and SplitMix draws only, like RaidGen: a seed is one arena. Only the Lab builds it (RaidSpec.FromWire refuses it).
     public static class ArenaGen
     {
@@ -23,6 +24,7 @@ namespace Hardlight.Gen
         public const int ExtractR = 12;
         public static readonly int[] Insert = { 10, 80 };
         public static readonly int[] End = { 144, 144 };
+        public static readonly int[] Turn = { 20, 152 };   // the Route's middle point: the straight line from Insert to End ran into the 24 m building
 
         public static ArenaLevel Generate(int seed, int v = 1)
         {
@@ -86,7 +88,7 @@ namespace Hardlight.Gen
                 Prop(PropKind.Patrol, 110, 80, 3, 2, 5); Prop(PropKind.Patrol, 60, 100, 3, 2, 5);
 
                 // ---- what the sim reads
-                Lv.Route = new[] { new[] { Insert[0], 0, Insert[1] }, new[] { End[0], 0, End[1] } };
+                Lv.Route = new[] { new[] { Insert[0], 0, Insert[1] }, new[] { Turn[0], 0, Turn[1] }, new[] { End[0], 0, End[1] } };
                 Lv.Extract = new[] { End[0], 0, End[1] }; Lv.ExtractR = ExtractR;
                 long rIn = (2L * ExtractR - 1) * (2 * ExtractR - 1), rOut = (2L * ExtractR + 1) * (2 * ExtractR + 1);
                 for (int z = End[1] - ExtractR; z <= End[1] + ExtractR; z++)
