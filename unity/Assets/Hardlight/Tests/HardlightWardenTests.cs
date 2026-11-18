@@ -201,7 +201,7 @@ namespace Hardlight.Tests
 
         // ---- health (base x level growth x the Juggernaut's ease)
 
-        static readonly float[] HullHp = { 2300f, 4140f, 5474f, 6256f, 7038f }, LegHp = { 950f, 1710f, 2261f, 2584f, 2907f }, PlatHp = { 300f, 540f, 714f, 816f, 918f };   // as tuned
+        static readonly float[] HullHp = { 1950f, 3510f, 4641f, 5304f, 5967f }, LegHp = { 775f, 1395f, 1844.5f, 2108f, 2371.5f }, PlatHp = { 300f, 540f, 714f, 816f, 918f };   // as tuned
 
         [Test]
         public void HullHealth_Levels1To5()
