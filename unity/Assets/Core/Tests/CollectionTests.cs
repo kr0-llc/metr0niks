@@ -2,7 +2,7 @@ using NUnit.Framework;
 
 namespace Metr0niks.Core.Tests
 {
-    // The collections in the save (GDD-D139 posters, GDD-D140 bestiary, TDD-D45; Proposed, built behind these defaults). One rule per test.
+    // The collections in the save (GDD-D140 posters, GDD-D141 bestiary, TDD-D45; Proposed, built behind these defaults). One rule per test.
     public class CollectionTests
     {
         static RulesProfile P => RulesProfile.Default;

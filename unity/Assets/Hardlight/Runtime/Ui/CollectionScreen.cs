@@ -10,7 +10,7 @@ using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Ui
 {
-    // The collection (GDD-D139 posters, GDD-D140 monsters, TDD-D45; all Proposed. BOARD.md "Collection: poster art and monster discovery",
+    // The collection (GDD-D140 posters, GDD-D141 monsters, TDD-D45; all Proposed. BOARD.md "Collection: poster art and monster discovery",
     // plan item 4). One uGUI screen built with HlUi, as the garage and the city map are: a paper wall over the dark garage with two tabs.
     //   POSTERS   the 8 State cuts, pinned up: a collected cut shows its picture from the boards atlas (BoardRefs.TryUv and the cut's
     //             Pic rect, the drawn lettering cropped off: never image-model words); one not yet torn is its own dark shadow with a "?"

@@ -72,7 +72,7 @@ namespace Hardlight.Runtime.Dressing
             return list;
         }
 
-        /// GDD-D139: a board's BoardRefs cut as its poster index in Collection.PosterIds; 255 (no bit) for a cut outside the collection.
+        /// GDD-D140: a board's BoardRefs cut as its poster index in Collection.PosterIds; 255 (no bit) for a cut outside the collection.
         public static byte CutOf(int boardCut)
         {
             if (boardCut < 0 || boardCut >= BoardRefs.Cuts.Length) return 255;

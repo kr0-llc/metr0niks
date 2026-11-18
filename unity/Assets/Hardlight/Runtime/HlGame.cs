@@ -9,7 +9,7 @@ using Metr0niks.Core;
 
 namespace Hardlight.Runtime
 {
-    public enum Phase { Title, Garage, Splash, Raid, Report, Lobby, CityMap, RestStop, Collection }   // CityMap, RestStop: the op flow (slice 6a, HlGame.Ops); Collection: GDD-D139/D140 (CollectionScreen); appended
+    public enum Phase { Title, Garage, Splash, Raid, Report, Lobby, CityMap, RestStop, Collection }   // CityMap, RestStop: the op flow (slice 6a, HlGame.Ops); Collection: GDD-D140/D140 (CollectionScreen); appended
 
     // The M2 loop in the one HardlightRaid scene: Title -> Garage -> Raid -> Report -> Garage. The district stays loaded;
     // the title camera orbits it. Writes the save at the moments EX-1 names: Drop in (the in-raid mark, before the first
@@ -524,7 +524,7 @@ namespace Hardlight.Runtime
         public GarageScreen GarageUi => garage;   // the garage screen (UiFeel binds to it)
         public CollectionScreen CollectionUi => collection;
 
-        // ---- the collection (GDD-D139 posters, GDD-D140 monsters, TDD-D45; Proposed). Views only: the masks are read from the save.
+        // ---- the collection (GDD-D140 posters, GDD-D141 monsters, TDD-D45; Proposed). Views only: the masks are read from the save.
 
         CollectionScreen collection; Phase collectionFrom = Phase.Title;
         /// The save's poster and bestiary masks when the last raid dropped in (-1: no raid since the campaign was made or loaded). The report's

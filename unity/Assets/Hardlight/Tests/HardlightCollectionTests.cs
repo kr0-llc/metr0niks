@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace Hardlight.Tests
 {
-    // The collections in the raid (GDD-D139 posters, GDD-D140 bestiary, TDD-D45; Proposed, built behind these defaults). The sim records
+    // The collections in the raid (GDD-D140 posters, GDD-D141 bestiary, TDD-D45; Proposed, built behind these defaults). The sim records
     // which cuts each pilot tore (Raid.PropagandaCuts) and which monsters spawned (Raid.SeenMask); neither is hashed, and the bank pays
     // the new-poster bonus (Core CollectionTests). One rule per test.
     public class HardlightCollectionTests
@@ -89,7 +89,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(a.StateHash(), b.StateHash());
         }
 
-        // ---- the bestiary (GDD-D140)
+        // ---- the bestiary (GDD-D141)
 
         [Test] public void ASpawn_MarksItsKindSeen()
         {

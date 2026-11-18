@@ -15,7 +15,7 @@ namespace Metr0niks.Core
         // a save from before it reads 0 (JsonUtility leaves a missing field at 0, so no version bump). At most MaxTorn (EX-3).
         public int Torn;
         public const int MaxTorn = 1000000;
-        // GDD-D139, GDD-D140, TDD-D45 (Proposed): the poster collection and the bestiary, bitmasks in Collection's order. Bank only on an
+        // GDD-D140, GDD-D141, TDD-D45 (Proposed): the poster collection and the bestiary, bitmasks in Collection's order. Bank only on an
         // extract; a new campaign starts them empty. Validate refuses a bit past Collection.PosterCuts / Monsters.
         public int Posters, Bestiary;
     }

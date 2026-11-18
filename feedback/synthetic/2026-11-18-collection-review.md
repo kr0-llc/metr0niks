@@ -1,6 +1,6 @@
 # Review: Collection, poster art and monster discovery (2026-11-18)
 
-Diff: `git diff 28f7f39a~1..HEAD` on claude/project-thread-8wvrvk. Rows: GDD-D135 (amended), GDD-D139, GDD-D140, TDD-D45.
+Diff: `git diff 28f7f39a~1..HEAD` on claude/project-thread-8wvrvk. Rows: GDD-D135 (amended), GDD-D140, GDD-D141, TDD-D45.
 
 **Verdict: pass, ship. No must-fix.** Nothing found that breaks the build, a rule, a save or determinism.
 

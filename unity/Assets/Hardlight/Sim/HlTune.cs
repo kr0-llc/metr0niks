@@ -15,7 +15,7 @@ namespace Hardlight.Sim
         // ---- district
         public const int Seed = 4;                 // Raid Lab seed 4
         public const int PropPay = 1, PropCap = 20; // GDD-D135 (Proposed): Dao pays 1 scrap a torn State board, up to 20 a pilot a raid
-        public const int PropNewPay = PropPay + Collection.NewPosterBonus;   // GDD-D139 (Proposed): a new poster pays 10 in all; the 9 over PropPay bank on extract (Campaign.BankExtract)
+        public const int PropNewPay = PropPay + Collection.NewPosterBonus;   // GDD-D140 (Proposed): a new poster pays 10 in all; the 9 over PropPay bank on extract (Campaign.BankExtract)
         public const int StreetChunk = 12;         // street-level chunks (the mech fits through its own breach)
         public const int UpperChunk = 8;           // upper building walls
         public const int StreetBand = 12;          // grid rows 1..12 count as street level

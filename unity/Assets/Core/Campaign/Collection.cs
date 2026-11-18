@@ -2,7 +2,7 @@ using System;
 
 namespace Metr0niks.Core
 {
-    // The pilot's collections (GDD-D139 posters, GDD-D140 monsters, TDD-D45; all Proposed, built behind these defaults). The bit order
+    // The pilot's collections (GDD-D140 posters, GDD-D141 monsters, TDD-D45; all Proposed, built behind these defaults). The bit order
     // of SaveRecords.Posters and .Bestiary is fixed here: never reorder, only append (a reorder is a new resume code version).
     public static class Collection
     {
@@ -13,14 +13,14 @@ namespace Metr0niks.Core
         };
         public const int PosterCuts = 8;
 
-        /// The discoverable monsters (GDD-D140): bit i of Records.Bestiary. The Enforcer has lore but no unit, so it is not here yet.
+        /// The discoverable monsters (GDD-D141): bit i of Records.Bestiary. The Enforcer has lore but no unit, so it is not here yet.
         public const int Drone = 0, Walker = 1, Sniper = 2, Tick = 3, Bulwark = 4, Juggernaut = 5, Warden = 6;
         public static readonly string[] MonsterIds = { "drone", "walker", "sniper", "tick", "bulwark", "juggernaut", "warden" };
         public const int Monsters = 7;
 
         public const int PosterMaskAll = (1 << PosterCuts) - 1, MonsterMaskAll = (1 << Monsters) - 1;
 
-        /// GDD-D139: a new poster pays 10 in all; the tear's 1 is paid in the raid (HlTune.PropPay), these 9 at the bank (Campaign.BankExtract),
+        /// GDD-D140: a new poster pays 10 in all; the tear's 1 is paid in the raid (HlTune.PropPay), these 9 at the bank (Campaign.BankExtract),
         /// once per cut per save. Hardlight's HlTune.PropNewPay reads it (PropPay + NewPosterBonus), so the number lives in one place.
         public const int NewPosterBonus = 9;
 

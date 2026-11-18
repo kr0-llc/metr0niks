@@ -12,7 +12,7 @@ namespace Hardlight.Sim
     {
         public int Lx, Ly, Lz, Hx, Hy, Hz;   // the board's box in integer decimetres (world metres x 10)
         public byte Kind;                    // the view's BoardKind (PasteUp 0, Field 1, Wall 2, Rooftop 3, Pole 4, PlazaScreen 5)
-        public byte Cut;                     // GDD-D139: the poster cut it shows, its index in Collection.PosterIds (bit of Records.Posters)
+        public byte Cut;                     // GDD-D140: the poster cut it shows, its index in Collection.PosterIds (bit of Records.Posters)
         public int Chunk;                    // the District chunk it hangs on: it falls when that chunk breaks
         public int Place;                    // its index in Billboards.Place's list (the juicer's down set)
         public bool Down;                    // torn down this raid
@@ -52,7 +52,7 @@ namespace Hardlight.Sim
         public IReadOnlyList<PropTarget> Propaganda => props;
         /// Scrap Dao has paid pilot p this raid (at most HlTune.PropCap).
         public int PropagandaPaid(int p) => p >= 0 && p < propPaid.Length ? propPaid[p] : 0;
-        /// GDD-D139: the poster cuts pilot p tore this raid (Collection bits). Not hashed: it only reads Down, By and Cut, which the hash
+        /// GDD-D140: the poster cuts pilot p tore this raid (Collection bits). Not hashed: it only reads Down, By and Cut, which the hash
         /// already holds, and nothing in the sim reads it back. Campaign.BankExtract pays the new ones and adds them to the collection.
         public int PropagandaCuts(int p) => p >= 0 && p < propCuts.Length ? propCuts[p] : 0;
 
@@ -123,7 +123,7 @@ namespace Hardlight.Sim
             if (credit)
             {
                 var st = Stats.At(by, Wave); st.Propaganda++;
-                if (props[i].Cut < Collection.PosterCuts) propCuts[by] |= 1 << props[i].Cut;   // GDD-D139: the tearer's own cut
+                if (props[i].Cut < Collection.PosterCuts) propCuts[by] |= 1 << props[i].Cut;   // GDD-D140: the tearer's own cut
                 pay = Math.Max(0, Math.Min(HlTune.PropPay, HlTune.PropCap - propPaid[by]));
                 if (pay > 0) { Mechs[by].Scrap += pay; propPaid[by] += pay; st.ScrapPropaganda += pay; }
             }
@@ -140,7 +140,7 @@ namespace Hardlight.Sim
             foreach (int p in propPaid) h.U((ulong)p);
         }
 
-        // ---- GDD-D140: the bestiary. Every monster that spawns in the raid is seen by the team; CampaignExtensions.Advance and OpFlow
+        // ---- GDD-D141: the bestiary. Every monster that spawns in the raid is seen by the team; CampaignExtensions.Advance and OpFlow
         // hand SeenMask to each pilot who banks the raid. Not hashed and never read by the sim (a record, not a rule input).
         int seenKinds;
         readonly List<Enemy> seenBosses = new List<Enemy>();   // a boss's BossKind is set after dropIn emits (RaidWarden): read it when asked

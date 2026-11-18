@@ -139,7 +139,7 @@ namespace Hardlight.Runtime.Ui
                 HlUi.SetText(cont, g.ReportGoesToCityMap ? PlayerWords.ToCityMap : PlayerWords.BackToGarage);   // release pass: an op extract goes on to the city map, so the button says so
                 from = g.BankBefore; to = s.Bank; t = 0; counting = to != from; ShownBank = counting ? from : to;
                 bank.text = ShownTake.ToString();
-                int fresh = g.NewPostersLastRaid;   // GDD-D139: the cuts this extract added to the collection (their bonus is in the bank)
+                int fresh = g.NewPostersLastRaid;   // GDD-D140: the cuts this extract added to the collection (their bonus is in the bank)
                 var rc = Receipt(snap, to - from, g.LastCubesLost, g.LastCrateItem, Collection.Count(fresh));
                 CloseUp(rc.Lines.Count);
                 stampBox.gameObject.SetActive(!rc.NotBanked);   // review S3: a dev raid banks nothing: no PAID
@@ -156,7 +156,7 @@ namespace Hardlight.Runtime.Ui
             var sb = new StringBuilder();
             if (snap.Partners != null) foreach (var p in snap.Partners) sb.Append(sb.Length > 0 ? "\n" : "").Append(PartnerLine(p, g.PilotLabel(p.Slot)));
             ShowNewStrip(died ? 0 : g.NewPostersLastRaid);
-            if (!died) { var coll = CollectionLine(s.Records != null ? s.Records.Posters : 0, g.NewMonstersLastRaid, (snap.Total ?? new WaveStats()).Propaganda); if (coll != null) sb.Append(sb.Length > 0 ? "\n" : "").Append(coll); }   // GDD-D139/D140: where the collection stands now
+            if (!died) { var coll = CollectionLine(s.Records != null ? s.Records.Posters : 0, g.NewMonstersLastRaid, (snap.Total ?? new WaveStats()).Propaganda); if (coll != null) sb.Append(sb.Length > 0 ? "\n" : "").Append(coll); }   // GDD-D140/D141: where the collection stands now
             if (!died) { var torn = TornLine((snap.Total ?? new WaveStats()).Propaganda, s.Records != null ? s.Records.Torn : 0); if (torn != null) sb.Append(sb.Length > 0 ? "\n" : "").Append(torn); }   // GDD-D135: this pilot's tally, under the receipt
             partner.text = sb.ToString();
         }
@@ -204,7 +204,7 @@ namespace Hardlight.Runtime.Ui
             if (w.ReviveSpent > 0) r.Lines.Add(new Line { Label = PlayerWords.RevivesLine(w.Revives), Value = "−" + w.ReviveSpent, Signed = -w.ReviveSpent, Summed = true });
             if (w.Propaganda > 0)   // Dao pays for propaganda (GDD-D135): one row, this pilot's own boards and the scrap they paid (every board counts; the pay stops at the cap)
                 r.Lines.Add(new Line { Label = DaoLine(w.Propaganda), Value = "+" + w.ScrapPropaganda, Signed = w.ScrapPropaganda, Summed = true });
-            if (newPosters > 0)   // GDD-D139: the new-poster bonus BankExtract paid (the tears' +1 are in Dao's row); a Sweep's share shows as the not-banked line
+            if (newPosters > 0)   // GDD-D140: the new-poster bonus BankExtract paid (the tears' +1 are in Dao's row); a Sweep's share shows as the not-banked line
                 r.Lines.Add(new Line { Label = NewPostersLine(newPosters), Value = "+" + newPosters * Collection.NewPosterBonus, Signed = newPosters * Collection.NewPosterBonus, Summed = true });
             int sum = Sum(r);
             if (sum != bankDelta)
@@ -225,7 +225,7 @@ namespace Hardlight.Runtime.Ui
         /// The NEW row: "NEW · 2 posters" (the value column carries the bonus, "+18").
         public static string NewPostersLine(int n) => $"NEW · {n} {(n == 1 ? "poster" : "posters")}";
 
-        /// Under the receipt (GDD-D139/D140): "Collection: 3 of 8", and the monsters first seen this raid, by name; null when this raid tore
+        /// Under the receipt (GDD-D140/D141): "Collection: 3 of 8", and the monsters first seen this raid, by name; null when this raid tore
         /// no board and met no new monster (a quiet raid keeps the report as it was).
         public static string CollectionLine(int posters, int newMonsters, int boardsThisRaid)
         {
@@ -238,7 +238,7 @@ namespace Hardlight.Runtime.Ui
             return sb.ToString();
         }
 
-        // ---- the NEW strip (juicer, GDD-D139): the cuts this extract collected, pinned beside the receipt one by one once the count has
+        // ---- the NEW strip (juicer, GDD-D140): the cuts this extract collected, pinned beside the receipt one by one once the count has
         // landed, each a small picture from the boards atlas (lettering cropped, as the collection shows them) with a sticker slap.
 
         public const int StripMax = 8; public const float StripW = 104f, StripH = 124f, StripDelay = CountTime + 0.15f, StripStagger = 0.12f, StripSlide = 0.22f, StripFrom = 90f;

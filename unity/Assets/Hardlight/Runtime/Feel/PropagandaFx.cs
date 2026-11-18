@@ -14,11 +14,11 @@ namespace Hardlight.Runtime.Feel
     //   the rip       FeelCues: a quiet paper rip, rate-limited so a raked row of posters is a ripple, not a wall
     //   the chip      a pink "+1" over the board for the pilot who was paid (a partner's chip is theirs, not drawn here); once a raid, at the cap, a grey "DAO'S PAID OUT"
     //   the coin      the scrap tick, local pilot only
-    //   NEW POSTER    GDD-D139 (Proposed): a tear of a cut the local pilot has never collected shows a bigger, longer pink "NEW POSTER +10" in place
+    //   NEW POSTER    GDD-D140 (Proposed): a tear of a cut the local pilot has never collected shows a bigger, longer pink "NEW POSTER +10" in place
     //                 of the "+1" (the 9 lands on extract; past the cap "+9"), with a brighter coin and a confirm chime. New = not in the save's
     //                 Records.Posters and not torn earlier this raid (exploit-hunter EX-5: the raid's own tears are OR'd in, read before this
     //                 tear's bit, so a second tear of the same new cut shows a plain "+1"). Never in a dev raid (it banks nothing).
-    //   NEW MONSTER   GDD-D140 (Proposed): the first time a kind the bestiary lacks spawns this raid, one grey "NEW MONSTER: <name>" card
+    //   NEW MONSTER   GDD-D141 (Proposed): the first time a kind the bestiary lacks spawns this raid, one grey "NEW MONSTER: <name>" card
     //                 eases in over the HUD (upper middle, off the crosshair and the top bars) and fades; once per kind per raid, no hit-stop,
     //                 no sound beyond a soft paper tick. Read from Raid.SeenMask (a boss's kind is known a tick after its EnemySpawn).
     // Pooled: at most MaxChips world chips (the oldest is reused), no allocation after the pool has been touched. Never strobes: one soft rise and fade, no flash.
@@ -37,7 +37,7 @@ namespace Hardlight.Runtime.Feel
         /// Where the NEW MONSTER card sits on the 1920 x 1080 HUD canvas (upper middle: under the top bars, above the crosshair).
         public static readonly Vector2 MonsterAt = new Vector2(0, 250);
 
-        /// GDD-D139, EX-5: is this tear's cut new to the local pilot? cut is PropTarget.Cut (255: not a collection cut), saved the save's
+        /// GDD-D140, EX-5: is this tear's cut new to the local pilot? cut is PropTarget.Cut (255: not a collection cut), saved the save's
         /// Records.Posters, before the cuts this pilot tore earlier this raid (read before this tear's bit is set).
         public static bool IsNewPoster(int cut, int saved, int before) => cut >= 0 && cut < Collection.PosterCuts && !Collection.Has(saved | before, cut);
 
@@ -190,7 +190,7 @@ namespace Hardlight.Runtime.Feel
             }
         }
 
-        // GDD-D140: one card per new kind per raid (if two kinds arrive together, the second waits for the first card to finish)
+        // GDD-D141: one card per new kind per raid (if two kinds arrive together, the second waits for the first card to finish)
         void AnnounceMonsters()
         {
             var raid = runner != null ? runner.Raid : null;

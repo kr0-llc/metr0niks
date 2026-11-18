@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Hardlight.Tests
 {
-    // The collection's feel layer (GDD-D139 posters, GDD-D140 monsters, TDD-D45; Proposed): the NEW chips in the raid, the report's NEW row and
+    // The collection's feel layer (GDD-D140 posters, GDD-D141 monsters, TDD-D45; Proposed): the NEW chips in the raid, the report's NEW row and
     // strip, and the collection screen's deal. Pure numbers and maps, one rule per test; the rules are HardlightCollectionTests and CollectionTests.
     public class HardlightCollectionFeelTests
     {

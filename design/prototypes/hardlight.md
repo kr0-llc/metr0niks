@@ -130,6 +130,10 @@ The UI build of 2026-11-16 follows kr0's picks (BOARD "Hardlight UI build"; the 
   - My marker says YOU in solo, never P1; in co-op it reads P1 (YOU) and P2.
 - **Snapshot and LAN:** the report's numbers are a snapshot taken the moment the raid ends. A LAN host's lobby shows one address (the up, non-virtual interface with the default gateway first; docker, br-, virbr, veth, tailscale, zt, tun and wg interfaces last; then by range, libvirt 192.168.122 and Tailscale 100.64/10 low) and puts the others behind "+n more" (U3).
 
+## Web build: feedback and telemetry (TDD-D44)
+
+Web player only; desktop builds send nothing and keep the bug-report zip. **F2** (any screen) freezes the frame, opens the Report page with the screenshot, and a solo raid pauses under it (co-op keeps running); drag one box on the picture, type up to 500 characters, SEND. The post carries the text, box, build id, system text, level, seeds, tick and the mech's position, and says Sent or "Not sent (text kept)". Esc or CANCEL closes it and resumes the raid. The game also posts `session_start`, `raid_start`, `raid_end` and one telemetry file per raid (a raid with dev switches sends none). F2 is not remappable (F1 to F12 are reserved).
+
 ## Dev tools
 
 This section is the one QA runbook: the playtester, the anomaly hunter and anyone setting up a scene read it here (code: `unity/Assets/Hardlight/Dev/`).

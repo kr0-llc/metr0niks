@@ -254,7 +254,7 @@ namespace Hardlight.Runtime
             // GDD-D135: the boards torn bank into Records.Torn as in CampaignExtensions.Advance (QA-1, 2026-11-18: an op raid banked 0); GDD-D136:
             // a pilot who is down at the extract banks no tally, like no scrap and no crate (CampaignExtensions: down ? 0 : torn).
             int torn = m.Dead ? 0 : raid.Stats.Total(p).Propaganda;
-            CampaignExtensions.Collected(raid, idx, out int cuts, out int seen);   // GDD-D139, GDD-D140: the collections (0 when down or a dev raid)
+            CampaignExtensions.Collected(raid, idx, out int cuts, out int seen);   // GDD-D140, GDD-D141: the collections (0 when down or a dev raid)
             return new RaidResult
             {
                 Scrap = m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, BestCombo = bestCombo, CrateItem = m.CrateItem, Propaganda = torn, PropCuts = cuts, Seen = seen,

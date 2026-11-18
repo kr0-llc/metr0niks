@@ -1142,7 +1142,7 @@
       "id": "q-propaganda-pay",
       "kind": "question",
       "title": "How much does Dao pay per board?",
-      "ask": "Built: any board pays the minimal 1 scrap, at most 20 per pilot per raid; the tally counts past the cap. A poster you have never torn (a new cut of the 8, GDD-D139) pays 10 once, banked on extract. Exploit-hunter: one rake fills the cap in under a minute (+20 to 33% on a level-1 extract).",
+      "ask": "Built: any board pays the minimal 1 scrap, at most 20 per pilot per raid; the tally counts past the cap. A poster you have never torn (a new cut of the 8, GDD-D140) pays 10 once, banked on extract. Exploit-hunter: one rake fills the cap in under a minute (+20 to 33% on a level-1 extract).",
       "options": [
         "Keep 1, new poster 10, cap 20",
         "Cap 10",
@@ -1161,7 +1161,7 @@
       "id": "q-propaganda-tally",
       "kind": "question",
       "title": "What is the all-time tally for?",
-      "ask": "Each pilot's resume code now keeps Torn (all-time boards). It shows on the raid report only. Sweeps and replayed steps count at full rate, so it stays a vanity count; what unlocks is the Poster Collection (GDD-D139: first tear of each of 8 cuts), not the tally.",
+      "ask": "Each pilot's resume code now keeps Torn (all-time boards). It shows on the raid report only. Sweeps and replayed steps count at full rate, so it stays a vanity count; what unlocks is the Poster Collection (GDD-D140: first tear of each of 8 cuts), not the tally.",
       "options": [
         "Vanity count only (the collection is the unlock)",
         "Unlock something more later (first-pay steps only)"
@@ -1176,10 +1176,29 @@
       "status": "open"
     },
     {
+      "id": "q-elite-walker-concept",
+      "kind": "question",
+      "title": "Elite walker: which concept?",
+      "ask": "Pick the new Elite walker design to mesh and animate (gameplay unchanged: double health, x1.4 damage, double ram, crate carrier).",
+      "options": [
+        "A Ram Marshal",
+        "B Breach Rhino",
+        "C Riot Captain",
+        "D Siege Hound"
+      ],
+      "links": [
+        "art/drafts/ASSET-075/concept-r1/",
+        "art/specs/ASSET-075-elite-walker.md"
+      ],
+      "from": "art-director",
+      "added": "2026-11-18",
+      "status": "open"
+    },
+    {
       "id": "q-collection-rules",
       "kind": "question",
       "title": "Poster and monster collections: the defaults",
-      "ask": "Built defaults (GDD-D139, D140): 8 State poster cuts, megacorp ads not in the set; a monster is discovered when it spawns in a raid you extract with (7 kinds, no kill needed); both collections reset with a new campaign; new poster pays 10 on extract.",
+      "ask": "Built defaults (GDD-D140, D141): 8 State poster cuts, megacorp ads not in the set; a monster is discovered when it spawns in a raid you extract with (7 kinds, no kill needed); both collections reset with a new campaign; new poster pays 10 on extract.",
       "options": [
         "Keep these defaults",
         "Add the megacorp ad cuts as a second set",

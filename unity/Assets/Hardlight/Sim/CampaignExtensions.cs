@@ -12,7 +12,7 @@ namespace Hardlight.Sim
             return (level, c) => LevelPlan.Feasible(rules, level, c, spans);
         }
 
-        // GDD-D139 and GDD-D140 (TDD-D45): what pilot idx's save collects from the raid. Nothing for a downed pilot (GDD-D136) or a raid a
+        // GDD-D140 and GDD-D141 (TDD-D45): what pilot idx's save collects from the raid. Nothing for a downed pilot (GDD-D136) or a raid a
         // dev switch or a co-op dev input touched (exploit-hunter EX-2). The Warden joins the bestiary by play only once its switch is on in the
         // shipped rules (RulesProfile.Default): the dev console's `bosses warden` never fills its card. OpFlow.Result uses the same.
         public static void Collected(Raid raid, int idx, out int cuts, out int seen)
