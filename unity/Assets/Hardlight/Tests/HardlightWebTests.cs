@@ -164,7 +164,7 @@ namespace Hardlight.Tests
         {
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
             var rec = new RaidRecorder(r, HlTune.Seed, "b", "u");
-            for (int i = 0; i < RaidRecorder.MaxEvents + 25; i++) rec.OnEvent(new HlEvent { Type = HlEv.ScrapCollected, A = 0 });
+            for (int i = 0; i < RaidRecorder.MaxEvents + 25; i++) rec.OnEvent(new HlEvent { Type = HlEv.ZoneGrown });
             Assert.AreEqual(RaidRecorder.MaxEvents, rec.Events.Count); Assert.AreEqual(25, rec.Dropped);
             rec.Heat.Add(10, 10, 5);
             string full = rec.Build("quit"); AssertJson(full); StringAssert.Contains("\"grid\":[", full); Assert.IsFalse(rec.GridDropped);
@@ -217,6 +217,44 @@ namespace Hardlight.Tests
                 p.Save(); sink.Result = 1; p.Poll();
                 Assert.AreEqual("Sent. Thank you.", p.Status); Assert.IsFalse(p.Open);
             }
+            finally { Object.DestroyImmediate(go); }
+        }
+    
+        [Test] public void RaidRecorder_OutcomeEventsKeepTheLastSlotsWhenKillsFillTheCap()
+        {
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
+            var rec = new RaidRecorder(r, HlTune.Seed, "b", "u");
+            for (int i = 0; i < 5000; i++) rec.OnEvent(new HlEvent { Type = HlEv.EnemyKilled, A = i });
+            Assert.AreEqual(RaidRecorder.BulkCap, rec.Events.Count);
+            rec.OnEvent(new HlEvent { Type = HlEv.BossDown }); rec.OnEvent(new HlEvent { Type = HlEv.Extracted });
+            Assert.AreEqual(RaidRecorder.BulkCap + 2, rec.Events.Count); Assert.AreEqual("extracted", rec.Events[rec.Events.Count - 1].E);
+        }
+
+        [Test] public void WebHost_ARebuiltCoopRaidWithTheSameSeedAndLevelIsTheSameRaid()
+        {
+            var a = new Raid(5, 1, true, HlTune.Seed, null, null, 2); var same = new Raid(5, 1, true, HlTune.Seed, null, null, 2);
+            var other = new Raid(6, 1, true, HlTune.Seed, null, null, 2);
+            Assert.IsTrue(WebHost.IsResync(a, same, true, false));
+            Assert.IsFalse(WebHost.IsResync(a, same, false, false), "solo: a restart is a new raid");
+            Assert.IsFalse(WebHost.IsResync(a, other, true, false)); Assert.IsFalse(WebHost.IsResync(a, same, true, true), "a finished raid is not continued");
+        }
+
+        [Test] public void WebHost_SendPostsStartEndAndFileTogetherAndNothingForADevRaid()
+        {
+            HlWeb.Override = true; Guest.Uid = () => "u";
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
+            var rec = new RaidRecorder(r, HlTune.Seed, "b", "u");
+            Assert.IsTrue(WebHost.Send(r, rec));
+            Assert.AreEqual(3, sink.Posts.Count); StringAssert.Contains("raid_start", sink.Posts[0].json); StringAssert.Contains("\"outcome\":\"quit\"", sink.Posts[1].json); Assert.AreEqual("/api/raid", sink.Posts[2].route);
+            sink.Posts.Clear(); r.Dev.God = true;
+            Assert.IsFalse(WebHost.Send(r, rec)); Assert.AreEqual(0, sink.Posts.Count);
+        }
+
+        [Test] public void FeedbackPanel_HoldsTheSentResultForAMomentBeforeTheFormCloses()
+        {
+            HlWeb.Override = true;
+            var go = new GameObject("panel"); var p = go.AddComponent<BugReportPanel>();
+            try { p.Save(); Assert.IsFalse(p.Holding); p.Poll(); Assert.IsTrue(p.Holding, "WatchHotkey leaves Settings open while this is true"); Assert.AreEqual("Sent. Thank you.", p.Status); }
             finally { Object.DestroyImmediate(go); }
         }
     }

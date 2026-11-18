@@ -8,7 +8,7 @@ namespace Hardlight.Web
     // balance question wants. Build() makes the JSON /api/raid takes. Engine-free: tests step a headless Raid.
     public sealed class RaidRecorder
     {
-        public const int MaxEvents = 4000;
+        public const int MaxEvents = 4000, BulkCap = 3800;
         public const int MaxBytes = 900 * 1024;      // past this the grid is dropped (the server takes 1 MB)
         public const int SampleTicks = 60;           // 1 Hz at the sim's 60 Hz tick
 
@@ -67,7 +67,9 @@ namespace Hardlight.Web
         {
             string name = NameOf(e.Type);
             if (name == null) return;
-            if (events.Count >= MaxEvents) { Dropped++; return; }
+            // the outcome events keep the last slots: the bulk ones (kills, scrap, crates) stop at BulkCap
+            bool bulk = e.Type == HlEv.EnemyKilled || e.Type == HlEv.ScrapCollected || e.Type == HlEv.CratePicked;
+            if (events.Count >= (bulk ? BulkCap : MaxEvents)) { Dropped++; return; }
             float x = e.X, z = e.Z; int a = e.A, b = e.B;
             switch (e.Type)
             {
