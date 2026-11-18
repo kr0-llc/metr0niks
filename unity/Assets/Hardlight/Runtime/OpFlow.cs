@@ -45,6 +45,55 @@ namespace Hardlight.Runtime
             }
         }
 
+        // ---- the release gate on views (release pass 2026-11-18, playtester run 2 finding 1): a kind whose rules are built (Ops.KindBuilt)
+        // but whose views are not (no truck, route or stop for the Convoy; no site or charge for the Strike, until the Foundry juicer slice
+        // V-c lands) must not be played. View-side only: Core's Ops table is untouched. The dev `op N` command sets DevViewsBypass so the
+        // Foundry thread can still test op 2; `convoy` and `strike` never go through an op.
+
+        static readonly bool[] Views = DefaultViews();
+        static bool[] DefaultViews()
+        {
+            var v = new bool[Enum.GetValues(typeof(StepKind)).Length];
+            for (int i = 0; i < v.Length; i++) v[i] = true;
+            v[(int)StepKind.Convoy] = false; v[(int)StepKind.Strike] = false;   // flip to true when slice V-c (MissionHud, truck mesh, stop and site shapes) lands
+            return v;
+        }
+
+        /// Dev bypass (the `op N` console command): every kind counts as having its views.
+        public static bool DevViewsBypass;
+
+        /// True when a kind's raid or stop has the views a player needs to play it (or the dev bypass is on).
+        public static bool ViewsBuilt(StepKind k) => DevViewsBypass || ((int)k < Views.Length && Views[(int)k]);
+        public static void SetViewsBuilt(StepKind k, bool built) => Views[(int)k] = built;
+        public static void ResetViewsBuilt() { var d = DefaultViews(); for (int i = 0; i < Views.Length; i++) Views[i] = d[i]; DevViewsBypass = false; }
+
+        /// The first kind on op id's route with no views, or null.
+        public static StepKind? FirstViewless(int id)
+        {
+            var def = Ops.Get(id); if (def == null) return null;
+            foreach (var k in def.Route) if (!ViewsBuilt(k)) return k;
+            return null;
+        }
+
+        /// What the city map and HlGame.PickOp let a player start or resume: the rules are built (Ops.Startable) and every step has its views.
+        public static bool Playable(int id) => Ops.Startable(id) && !FirstViewless(id).HasValue;
+
+        /// The kinds on op id's route with no views, by name ("Strike, Convoy"), or null.
+        public static string ViewlessKinds(int id)
+        {
+            var def = Ops.Get(id); if (def == null) return null;
+            var seen = new System.Collections.Generic.List<string>();
+            foreach (var k in def.Route) if (!ViewsBuilt(k) && !seen.Contains(Name(k))) seen.Add(Name(k));
+            return seen.Count == 0 ? null : string.Join(", ", seen);
+        }
+
+        /// What PickOp and the city map say for an op the release cannot play yet.
+        public static string ComingSoonLine(int id)
+        {
+            var k = ViewlessKinds(id);
+            return k == null ? null : $"Coming soon: the {k} {(k.Contains(",") ? "raids are" : "raid is")} not in this build yet";
+        }
+
         // Why an op cannot start yet, for the city map and the Start button, or null when it can (Ops.Startable). Not built kinds are named.
         public static string NotBuiltLine(int id)
         {
@@ -131,7 +180,7 @@ namespace Hardlight.Runtime
             }
             if (c.AtRestStop) return Drop.RestStop;
             stamp = Current(c);
-            if (stamp.IsOp && !Ops.KindBuilt(stamp.Kind)) { stamp = OpStamp.None; return Drop.CityMap; }   // an op resumed on a kind not built: the map, where it can be left
+            if (stamp.IsOp && (!Ops.KindBuilt(stamp.Kind) || !ViewsBuilt(stamp.Kind))) { stamp = OpStamp.None; return Drop.CityMap; }   // an op resumed on a kind not built (or with no views yet, e.g. a resume code into op 2): the map, where it can be left
             return stamp.IsOp ? Drop.Raid : Drop.CityMap;
         }
 

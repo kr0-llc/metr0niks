@@ -14,8 +14,26 @@ namespace Hardlight.Tests
     {
         // Ops 2 to 6 start only once Convoy and Strike are built (kr0 2026-11-18, no stand-ins); the route tests build them all, and the
         // tests of the gate itself call Ops.ResetBuilt() first.
-        [SetUp] public void BuildEveryKind() { foreach (StepKind k in Enum.GetValues(typeof(StepKind))) Ops.SetBuilt(k, true); }
-        [TearDown] public void ShipTheTable() => Ops.ResetBuilt();
+        [SetUp] public void BuildEveryKind() { foreach (StepKind k in Enum.GetValues(typeof(StepKind))) { Ops.SetBuilt(k, true); OpFlow.SetViewsBuilt(k, true); } }
+        [TearDown] public void ShipTheTable() { Ops.ResetBuilt(); OpFlow.ResetViewsBuilt(); }
+
+        [Test] public void ReleaseGate_ConvoyAndStrikeShipWithoutViews_SoOp2IsNotPlayable()
+        {
+            OpFlow.ResetViewsBuilt(); Ops.ResetBuilt();
+            Assert.IsFalse(OpFlow.ViewsBuilt(StepKind.Convoy)); Assert.IsFalse(OpFlow.ViewsBuilt(StepKind.Strike));
+            Assert.IsTrue(OpFlow.ViewsBuilt(StepKind.Uplink)); Assert.IsTrue(OpFlow.ViewsBuilt(StepKind.Safehouse));
+            Assert.IsTrue(OpFlow.Playable(1)); Assert.IsFalse(OpFlow.Playable(2));
+            Assert.AreEqual("Convoy, Strike", OpFlow.ViewlessKinds(2));
+        }
+
+        [Test] public void ReleaseGate_SoloDropIntoAViewlessStep_OpensTheMap()
+        {
+            OpFlow.ResetViewsBuilt(); Ops.ResetBuilt();
+            var c = Fresh(); c.Progress.Take(1); Assert.IsNull(c.StartOp(2, 7));
+            Assert.AreEqual(OpFlow.Drop.CityMap, OpFlow.SoloDrop(c, 77, out var s)); Assert.IsFalse(s.IsOp);
+            OpFlow.SetViewsBuilt(StepKind.Convoy, true);
+            Assert.AreEqual(OpFlow.Drop.Raid, OpFlow.SoloDrop(c, 77, out s)); Assert.AreEqual(StepKind.Convoy, s.Kind);
+        }
 
         static Campaign Fresh(int seed = 11) => new Campaign(CampaignSave.NewCampaign(seed));
 

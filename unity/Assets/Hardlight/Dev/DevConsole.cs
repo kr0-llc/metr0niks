@@ -252,6 +252,7 @@ namespace Hardlight.Dev
             if (g.Phase == Phase.Raid) throw new Exception("leave the raid first");
             if (Ops.Get(id) == null) throw new Exception("no op " + id + " (1 to " + Ops.Count + ")");
             EnsureSandbox();
+            OpFlow.DevViewsBypass = true;   // release gate bypass: the Foundry thread still tests op 2's Convoy and Strike
             if (g.Campaign == null) g.NewCampaign();
             var p = g.Campaign.Progress;
             if (p.InOp && p.Op != id) g.Campaign.LeaveOp();
