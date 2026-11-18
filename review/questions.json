@@ -765,7 +765,8 @@
       ],
       "from": "claude (status refresh 2026-11-18)",
       "added": "2026-11-18",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-18 (Review Desk): Resume code only. No disk saves for the campaign; the resume code is the save. Slice 6a switched PersistCampaign back off."
     },
     {
       "id": "q-foundry-slice-3",
@@ -782,7 +783,8 @@
       ],
       "from": "claude (status refresh 2026-11-18)",
       "added": "2026-11-18",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-18 (Review Desk): Yes, start. Slice 3 follows DetMath on main."
     },
     {
       "id": "q-campaign-first-slice",
@@ -922,7 +924,8 @@
       ],
       "from": "foundry-thread",
       "added": "2026-11-17",
-      "status": "open"
+      "status": "answered",
+      "answer": "Answered by q-tdd-d40-option-b (kr0, 2026-11-18): resume code only, no disk saves."
     }
   ]
 }
