@@ -80,20 +80,28 @@ namespace Hardlight.Web
         static string surface = DefaultSurface;
         public static bool SurfaceSet { get; private set; }
 
-        /// Where posts go: empty = relative to the page (the web build). From HL_FEEDBACK_URL, else the PlayerPrefs key hl.web.baseUrl.
+        /// Where posts go: empty = relative to the page (the web build). Order: HL_FEEDBACK_URL, then the PlayerPrefs key hl.web.baseUrl, then DefaultBaseUrl.
         public const string BaseUrlKey = "hl.web.baseUrl", BaseUrlEnv = "HL_FEEDBACK_URL";
+        /// The hosted intake (kr0.space) goes here once the tunnel is up; the online-play thread fills it. Empty until then: desktop builds queue feedback in the outbox.
+        public const string DefaultBaseUrl = "";
         static string baseUrl;
         public static string BaseUrl
         {
             get
             {
                 if (baseUrl != null) return baseUrl;
-                string s = null;
-                try { s = Environment.GetEnvironmentVariable(BaseUrlEnv); } catch (Exception) { }
-                if (string.IsNullOrEmpty(s)) { try { s = PlayerPrefs.GetString(BaseUrlKey, ""); } catch (Exception) { } }
-                return baseUrl = (s ?? "").Trim().TrimEnd('/');
+                string e = null, p = null;
+                try { e = Environment.GetEnvironmentVariable(BaseUrlEnv); } catch (Exception) { }
+                try { p = PlayerPrefs.GetString(BaseUrlKey, ""); } catch (Exception) { }
+                return baseUrl = ResolveBaseUrl(e, p, DefaultBaseUrl);
             }
             set => baseUrl = (value ?? "").Trim().TrimEnd('/');
+        }
+        /// The first non-empty of env, pref, default, trimmed and without a trailing slash.
+        public static string ResolveBaseUrl(string env, string pref, string def)
+        {
+            foreach (var s in new[] { env, pref, def }) { var t = (s ?? "").Trim().TrimEnd('/'); if (t.Length > 0) return t; }
+            return "";
         }
         public static string Url(string route) => BaseUrl + route;
 
@@ -123,7 +131,15 @@ namespace Hardlight.Web
         public static void PostRaid(string json) { if (Enabled) Send(RaidRoute, json, false); }
 
         /// Returns the request id (poll Sink.Status), or 0 when nothing was sent.
-        public static int PostFeedback(string json) => Enabled ? Send(FeedbackRoute, json, false) : 0;
+        /// Feedback is for every build (kr0 2026-11-18: hit submit, pull it later): the web player posts relative to the page; a desktop build posts when a base
+        /// URL is set, else 0 and the caller queues it in FeedbackOutbox. Events and raids stay silent on desktop (Enabled).
+        public static int PostFeedback(string json) => Enabled || BaseUrl.Length > 0 ? Send(FeedbackRoute, json, false) : 0;
+
+        /// True off the web player: a feedback post that fails or has no address is kept in FeedbackOutbox and sent later.
+        public static bool FeedbackQueues => Override != true && Application.platform != RuntimePlatform.WebGLPlayer;
+
+        /// The surface a feedback post carries: the Lab's own, "web" on the web player, "desktop" on a desktop build.
+        public static string FeedbackSurface => SurfaceSet || !FeedbackQueues ? Surface : "desktop";
 
         static int Send(string route, string json, bool keepalive)
         {

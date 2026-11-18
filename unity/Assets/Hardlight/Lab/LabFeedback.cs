@@ -9,22 +9,22 @@ namespace Hardlight.Lab
     // Feedback from the Lab through the web build's intake (Lab redesign L5, TDD-D44, D48): the game's own BugReportPanel takes the screenshot on
     // F2 and posts text, box and screenshot to /api/feedback with surface "lab" plus a "lab" object (what the Lab was doing). The Lab has no
     // HlGame, so there is no ink Settings form: this draws the same form in the Lab's IMGUI over the panel's state (BugReportPanel.OwnForm).
-    // With no base URL the form says where to set one rather than failing quietly. While it is open the raid pauses and the mech holds still.
+    // Send always works: with no address, or a failed send, the post is queued in the FeedbackOutbox and says "Saved, sends when online" (kr0 2026-11-18).
+    // While it is open the raid pauses and the mech holds still.
     public sealed class LabFeedback : MonoBehaviour
     {
         public LabPanel Panel;
         public BugReportPanel Report { get; private set; }
         public const string SurfaceId = "lab";
-        public const string NoUrlLine = "No feedback address is set, so nothing can be sent. Set the environment variable HL_FEEDBACK_URL (for example http://kr0-linux:8080) before starting Unity, or type it below. Until then Save zip keeps the report as a file.";
+        public const string SendLine = "Sends the screenshot, your box, the text and what the Lab is doing (mode, preset, changed sliders, spawned units). If it cannot be sent now it is kept and sent when it can.";
 
-        bool wasOpen, pausedByUs, prevPaused; string urlField; Vector2 dragFrom; bool dragging;
+        bool wasOpen, pausedByUs, prevPaused; Vector2 dragFrom; bool dragging;
 
         void Awake()
         {
             HlWeb.Surface = SurfaceId;
             BugReportPanel.OwnForm = true; BugReportPanel.LabJson = Json; FeedbackHotkey.ExtraFocus = () => GUIUtility.keyboardControl != 0;
             Report = GetComponent<BugReportPanel>(); if (Report == null) Report = gameObject.AddComponent<BugReportPanel>();
-            urlField = HlWeb.BaseUrl;
         }
 
         void OnDestroy()
@@ -81,20 +81,9 @@ namespace Hardlight.Lab
             GUI.Box(r, GUIContent.none);
             GUILayout.BeginArea(new Rect(r.x + 14, r.y + 10, r.width - 28, r.height - 20));
             GUILayout.Label("FEEDBACK  (F2)", LabUi.Heading);
-            bool web = HlWeb.Enabled;
-            if (!web)
-            {
-                GUI.contentColor = new Color(1f, 0.55f, 0.4f);
-                GUILayout.Label(NoUrlLine, LabUi.Small);
-                GUI.contentColor = Color.white;
-                GUILayout.BeginHorizontal();
-                GUILayout.Label("Address", GUILayout.Width(70)); urlField = GUILayout.TextField(urlField ?? "");
-                if (GUILayout.Button("Use", GUILayout.Width(60))) UseUrl(urlField);
-                GUILayout.EndHorizontal();
-            }
-            else GUILayout.Label($"Sends to {HlWeb.BaseUrl} as surface \"{HlWeb.Surface}\" with the screenshot, your box, the text and what the Lab is doing (mode, preset, changed sliders, spawned units).", LabUi.Small);
+            GUILayout.Label(SendLine, LabUi.Small);
 
-            float room = r.height - 20 - 270 - (web ? 0 : 90);
+            float room = r.height - 20 - 270;
             var imgBox = GUILayoutUtility.GetRect(10, Mathf.Max(120, room), GUILayout.ExpandWidth(true));
             DrawShot(imgBox);
 
@@ -103,19 +92,12 @@ namespace Hardlight.Lab
             GUILayout.Label(Report.CountLine + (string.IsNullOrEmpty(Report.Status) ? "" : "   ·   " + Report.Status), LabUi.Small);
             GUILayout.BeginHorizontal();
             GUI.enabled = !Report.Sending;
-            if (web) { if (GUILayout.Button("Send", GUILayout.Height(34))) Report.Save(); }
-            else if (GUILayout.Button("Save zip", GUILayout.Height(34))) Report.Save();
+            if (GUILayout.Button("Send", GUILayout.Height(34))) Report.Save();
             GUI.enabled = true;
             if (GUILayout.Button("Cancel (F2)", GUILayout.Height(34))) Report.Cancel();
             if (GUILayout.Button("Clear box", GUILayout.Width(110), GUILayout.Height(34))) Report.Box = default;
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
-        }
-
-        void UseUrl(string url)
-        {
-            HlWeb.BaseUrl = url;
-            try { PlayerPrefs.SetString(HlWeb.BaseUrlKey, HlWeb.BaseUrl); PlayerPrefs.Save(); } catch (System.Exception) { }
         }
 
         // The screenshot fitted into the area, with the dragged box over it in orange.

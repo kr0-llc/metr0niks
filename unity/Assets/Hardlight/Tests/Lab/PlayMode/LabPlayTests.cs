@@ -189,7 +189,7 @@ namespace Hardlight.LabTests
         }
 
         [UnityTest]
-        public IEnumerator F2FeedbackForm_PausesTheRaid_SaysWhereTheAddressGoes_AndPostsWithTheLabContext()
+        public IEnumerator F2FeedbackForm_PausesTheRaid_AndPostsWithTheLabContext()
         {
             yield return Load();
             var old = HlWeb.Sink; var sink = new Sink(); HlWeb.Sink = sink; HlWeb.BaseUrl = "";
@@ -198,8 +198,8 @@ namespace Hardlight.LabTests
                 Assert.That(HlWeb.Surface, Is.EqualTo("lab"), "the Lab posts as its own surface");
                 Assert.That(panel.Feedback, Is.Not.Null); var report = panel.Feedback.Report;
                 Assert.That(report, Is.Not.Null, "a BugReportPanel on the Lab object"); Assert.That(BugReportPanel.OwnForm, Is.True);
-                Assert.That(HlWeb.Enabled, Is.False, "no address yet: nothing is sent, and the form says where to set one");
-                StringAssert.Contains("HL_FEEDBACK_URL", LabFeedback.NoUrlLine);
+                Assert.That(HlWeb.Enabled, Is.False, "no address yet: Send queues the post in the outbox instead of failing");
+                StringAssert.DoesNotContain("HL_FEEDBACK_URL", LabFeedback.SendLine);
                 report.Begin();
                 for (int i = 0; i < 60 && !report.Open; i++) yield return null;
                 Assert.That(report.Open, Is.True); yield return null; yield return null;

@@ -113,9 +113,9 @@ namespace Hardlight.Runtime.Ui
 
         void BuildReport(Transform card)
         {
-            // Desktop keeps its layout. On the web (TDD-D44) the frozen screenshot sits under the title with the one box the player drags,
-            // and the text box shrinks to make room; the zip line becomes the "what is sent" line.
-            bool web = Hardlight.Web.HlWeb.Enabled;
+            // Every build (TDD-D44, kr0 2026-11-18): the frozen screenshot sits under the title with the one box the player drags, the text box
+            // shrinks to make room, and one line says what is sent.
+            const bool web = true;
             HlUi.Label(card, "REPORT A BUG", 56, PInk.Pink, new Vector2(0, web ? 395 : 300), new Vector2(1200, 80), TextAnchor.MiddleCenter, true);
             if (web) shotView = Diag.ShotBoxView.Create(card, new Vector2(0, 175), new Vector2(640, 360));
             HlUi.Label(card, web ? "What happened? Drag a box on the picture around it." : "What happened? What were you doing just before?", web ? 30 : 34, HlUi.Ink0, new Vector2(0, web ? -40 : 230), new Vector2(1100, 50), TextAnchor.MiddleLeft);
@@ -124,7 +124,7 @@ namespace Hardlight.Runtime.Ui
             { var t = Description.textComponent; t.alignment = TextAnchor.UpperLeft; t.horizontalOverflow = HorizontalWrapMode.Wrap; ((Text)Description.placeholder).alignment = TextAnchor.UpperLeft; }
             Description.onValueChanged.AddListener(v => { var b = Diag.BugReportPanel.Instance; if (b != null) { b.Description = v; reportCount.text = b.CountLine; } });
             reportCount = HlUi.Label(card, "", 26, HlUi.Ink0, new Vector2(0, web ? -225 : -80), new Vector2(1100, 40), TextAnchor.MiddleRight);
-            HlUi.Label(card, web ? Diag.BugReportPanel.WebLine : Diag.BugReportPanel.ZipLine, 26, HlUi.Ink0, new Vector2(0, web ? -270 : -135), new Vector2(1100, 40), TextAnchor.MiddleLeft);
+            HlUi.Label(card, Diag.BugReportPanel.WebLine, 26, HlUi.Ink0, new Vector2(0, web ? -270 : -135), new Vector2(1100, 40), TextAnchor.MiddleLeft);
             reportLog = HlUi.Label(card, "", 26, HlUi.Ink0, new Vector2(0, web ? -315 : -185), new Vector2(1100, 40), TextAnchor.MiddleLeft);
             SaveReport = HlUi.Button(card, web ? "SEND" : "SAVE", new Vector2(-230, -390), new Vector2(420, 90), PInk.Pink, () => { Diag.BugReportPanel.Instance?.Save(); SyncReport(); }, 44);
             CancelReport = HlUi.Button(card, "CANCEL", new Vector2(230, -390), new Vector2(420, 90), HlUi.Dark, () => { Diag.BugReportPanel.Instance?.Cancel(); SyncReport(); }, 44);
