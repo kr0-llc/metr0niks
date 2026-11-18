@@ -14,9 +14,9 @@ credit_budget: 100
 reference_images: [art/levels/megacity/canon/uplink-breakables-v1.jpg, art/levels/megacity/canon/uplink-station-v1.jpg, art/levels/megacity/canon/street-dressing-v1.jpg, art/levels/megacity/canon/security-base-v1.jpg, art/hardlight/meshes/v3/ac-unit-ref.jpg, art/hardlight/meshes/v3/dumpster-crates-ref.jpg]
 reference_approved_by: kr0
 canon: []
-tags: [ink, environment, street, props, lamp-post, light-mast, kiosk, bollard, barricade, vending-machine, ambulance, patrol-car, metroliner, signs, propaganda, mesh, trellis, uplink, hardlight]
+tags: [ink, environment, street, props, lamp-post, light-mast, kiosk, bollard, barricade, vending-machine, ambulance, patrol-car, metroliner, signs, propaganda, mesh, trellis, uplink, hardlight, grime, derelict, cyberpunk]
 canon_tags: []
-updated: 2026-11-16
+updated: 2026-11-18
 ---
 
 ## Why
@@ -38,6 +38,14 @@ The polish thread (via the coordinator, 2026-11-16, kr0's 4,000 CU top-up, about
 **Budget:** kr0 approved 1,100 CU on 2026-11-16 (decision card in "Create Juggernaut concept art and model"), charged to the 4,000 CU top-up; the field above stays at the test's 100 ceiling and `art/spend.md` holds the real rows.
 
 The mesh reference (the ASSET-065 r2 sheet crops) was approved by kr0 on the same card.
+
+## 2026-11-18 r3: the grimy future (kr0's fix mark on r2)
+
+kr0 marked r2 fix: the kit reads as a modern metro, but Metr0niks is the grimy dystopian cyberpunk future; the cars and trains look anachronistic; the existing models may stay as rusty or ancient decoration. Round r3 does both, and makes no mesh (no image-to-3D until kr0 keeps r3 refs on the Review Desk, `art/README.md`).
+
+- **Derelict decoration (0 CU, local).** The r2 patrol car, ambulance, metroliner car, kiosk and vending machine keep their geometry; their baked ink textures are weathered by `art/drafts/ASSET-050/r3/derelict/weather.py` (faded and sun-bleached paint, rust bloom low down and in patches, vertical grime streaks, dead lamps, dark broken glass, a dead vending screen; ink lines kept). Files `art/drafts/ASSET-050/r3/derelict/street-<name>-derelict.glb`, preview `derelict-preview.jpg` (r2 above, derelict below; `render.py`). They are background hulks and dressing, not the live breakables. After the critic (`feedback/synthetic/critic/2026-11-18-asset-050-r3-grimy-refs.md`) the rust is a dark, brown, mottled oxide well away from Sodium, the metroliner hulk is weathered much heavier (faded stripe and ink, dark broken panels), and the kiosk and vending variants are retired (only bleached). Patrol car, ambulance and metroliner remain; mast and barricade have none.
+- **Live breakables redesigned (2D refs).** A far-future State and megacorp street that has decayed: armoured, retrofitted, cabled, patched, rusted, rain-streaked, still in service. State pieces keep the State palette (red, gunmetal, white, grey, sodium orange; red lamps only); megacorp pieces are glossy white with cyan and megacorp magenta, never State red, never crew pink. Sign faces are blank panels for engine text. Same footprints as `design/city-planning.md` section 11 (vehicles 10 x 3 x 5 m, metroliner car 26 x 5 x 5 m, kiosk 4 x 4 x 4 m, mast 14 m; sheet scale is loose, the mesh step sets it). Prompts `art/prompts/ASSET-050-r3-vehicles.txt`, `-furniture.txt`, `-ambulance.txt`, `-metroliner.txt`. Critic picks per part: patrol vehicle `vehicles-d` (top-left), ambulance `ambulance-c` (fallback `ambulance-a`), kiosk and mast `furniture-b`, vending and barricade `furniture-d`; the metroliner car was redrawn as a sealed bullet-nosed State pod on a mag-rail shoe (critic re-check: `metroliner-b` is the pick, `-c` the fallback, `-a` retired for bogie pods and a drawn track bar) because every sheet metroliner read as an old subway car.
+- **Open for kr0:** keep the r3 refs you want meshed (star them); a keep starts the Trellis step for those parts. Say whether the derelict variants should join the kit folder as decoration.
 
 ## Look
 
@@ -85,9 +93,18 @@ Open points for kr0: pick or cut slogans and names, fix the Chinese, and confirm
 | r2 ref | 2026-11-16 | Gemini 3.1 flash, 1K | asset_m8qtdjEH2JTNV2pYKKWU4L46 | 13 | `art/drafts/ASSET-050/r2/metroliner-car-ref.jpg` |
 | r2 meshes | 2026-11-16 | Trellis 2, 1024, refs `art/drafts/ASSET-050/r2/crops/*-1k.png` | mast asset_vBbwjiToX96tMBh4kEi62GAo, kiosk asset_A8Jc1XYjbnXYw1WUxfHSV3LL, vending asset_5fdBNmhhN6o62CqQH6ktzmkz, barricade asset_z3SZZiJD3YXdejcoHHGjNFKV, patrol car asset_xugZ8dFEL5ZkiYfaPR6h3gsj, metroliner car asset_3xBV9AUgSq72r7E2vd2Jt53y, ambulance asset_BjV9mvuEeNQ5Qv6y6THa4KQE | 315 | `art/hardlight/meshes/street-kit/street-*.glb`, preview `street-kit-preview.jpg` |
 
-Total 383 CU of the 1,100 CU item budget.
+| r3 derelict | 2026-11-18 | local python (`r3/derelict/weather.py`), no model | none | 0 | `art/drafts/ASSET-050/r3/derelict/street-{patrol-car,ambulance,metroliner-car,kiosk,vending}-derelict.glb`, `derelict-preview.jpg`; r2 geometry, weathered texture |
+| r3 vehicles | 2026-11-18 | Gemini 3.1 flash, 2K, 4 outputs; refs canon uplink-breakables, undercity-market, security-base | asset_Ki9dBHhLmMJj1sBSqxd2F2Dx, asset_UjiQB1opnLtE42C16bmCvkzf, asset_nY2jVHCsC8bkodopPkaN5VxN, asset_pNvrf3zYb1MHEZAgmoz4gpQP | 84 | self-check kept `-b`, `-c`, `-d`; the critic kept only `r3/vehicles-d.jpg` (patrol vehicle; its ambulance and metroliner do not pass) and `-b`, `-c` moved to `_retired/` (`-b`: sedan, Humvee, van and subway car read as the present; `-c`: cyan hover glow on a State hull, van ambulance, subway car); retired at self-check `vehicles-a` (cyan and blue lamps and lavender glows on both State patrol cars: State with crew colours; an extra fourth vehicle). Watch: `-b` also redraws the r2 1990s sedan beside the new hull; ambulances in `-b`, `-c` still read as today's vans |
+| r3 furniture | 2026-11-18 | Gemini 3.1 flash, 2K, 4 outputs; same refs | asset_2BPLfVUX6Tue3fxi9eLZpEpV, asset_CLVUuWex4161WdnKUnbWEAR6, asset_ZHqwjG6kcdz3msUoYBuqbuAv, asset_cBt4K98nogBTYzPpq7d5RU6V | 84 | self-check kept `-a`, `-b`, `-d`; the critic kept `r3/furniture-b.jpg` and `-d`, `-a` moved to `_retired/` (present-day shapes, nothing says future) (cabled riveted mast with red surveillance lamp and camera, patched-plate kiosk with magenta neon blank sign, barred vending machine, chevron blast barricade); retired `furniture-c` (an unasked fifth prop, a second barricade block). Watch: magenta measures hue 305 to 309, 26 to 29 degrees off crew pink (334), nearer than the 40 the hospital rule asks: tint in engine; masts are drawn short (about 2.5 kiosks, should be 3.5) |
+| r3 ambulance | 2026-11-18 | Gemini 3.1 flash, 1K, 4 outputs; refs canon uplink-breakables, undercity-market, hospital | asset_BXthqLRikSujkAgfHccZkJYu, asset_F1yQc86jfFFrMPBSs95bfMxq, asset_KrXDCEA76aGLS5u4n1LEFmtU, asset_f489Qf4i3JKhbs8jauZkBf48 | 56 | redo because the sheets drew today's vans: self-check kept `-a`, `-b`, `-c`; the critic kept `r3/ambulance-c.jpg` (six wheels in sealed pods, the only non-van silhouette), `-a` stays as the fallback (watch: ordinary tyres), `-b` moved to `_retired/` (a 2020s wedge conversion with plain wheels) (wedge-nosed armoured medical hulls, wheel pods, white with cyan stripe and cross, magenta markers, no red); retired `ambulance-d` (reads as a present-day truck) |
+
+| r3 metroliner | 2026-11-18 | Gemini 3.1 flash, 1K, 4 outputs; refs canon uplink-breakables, security-base, undercity-market; the critic's avoid list | asset_DmG5dppS8hc29fFKmnY8pGqr, asset_GcfrKBAs2eKkPnCMnJUVEtqw, asset_M4EkuKs9AYnU4AiQDrX9YQVc, asset_y4DLm8CK9RiXnbtbe4LBK3Ap | 56 | kept `r3/metroliner-a.jpg`, `-b`, `-c` (sealed bullet-nosed armoured pods, slit cyan windows, red as square panels, sodium slit markers, no wheels, mag-rail shoe, patched plates and roof cables); retired `metroliner-d` (two long thin rails drawn past both ends: not isolated, would fuse in the mesh). Watch: `-a` sits on a short rail slab at the nose (crop it); `-c` is banded white and grey, busier |
+| r3 derelict 2 | 2026-11-18 | local python, no model | none | 0 | critic fixes: brown mottled rust (umber to dull brown, no orange), metroliner hulk heavier (fade 0.88, ink kept 0.62, 15% dark broken panels, 49% rust); kiosk and vending variants moved to `r3/derelict/_retired/`; preview re-rendered. Critic re-check: patrol car and ambulance hulks pass; the metroliner hulk fails (blotches read as camouflage, ink and windows lost) and moved to `r3/derelict/_retired/` (round limit reached; still shown in the preview) |
+
+Total 663 CU of the 1,100 CU item budget (r3: 280 CU of its 300 cap).
 
 ## kr0's marks
 
 | Date | Run | Mark | kr0's words |
 | --- | --- | --- | --- |
+| 2026-11-18 | r2 | fix | this reads as metro. but metr0niks is a dystopian cyberpunk. this is the grimey future. the cars and trains look almost anachronistic. if the models already exist you can keep them and use them as like rusty decoration or ancient. |
