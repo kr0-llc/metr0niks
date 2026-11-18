@@ -1,0 +1,12 @@
+{
+  "note": "GDD-D140 bestiary cards, in Collection.MonsterIds order. line is each lore entry's summary, verbatim (lore/enemies/*.md); status is that entry's status: proposed lines are placeholders the lore-writer may replace. byPlay false: no raid fills the card yet (the Warden's switch is off in the shipped rules).",
+  "entries": [
+    { "id": "drone", "lore": "enemy.riot-drone", "name": "Riot drone", "status": "canon", "byPlay": true, "line": "Security's basic flier: a red four-rotor drone with one red eye." },
+    { "id": "walker", "lore": "enemy.police-walker", "name": "Police walker", "status": "canon", "byPlay": true, "line": "A hunched red four-legged walker that charges with a ram plow." },
+    { "id": "sniper", "lore": "enemy.rooftop-sniper", "name": "Rooftop sniper", "status": "canon", "byPlay": true, "line": "A sniper boss that fights from roof edges; the Hardlight recast puts it on a rooftop pad with a red tell beam." },
+    { "id": "tick", "lore": "enemy.tick-drone", "name": "Tick drone", "status": "canon", "byPlay": true, "line": "A small crawling bomb that comes in packs of four and blows up next to mechs." },
+    { "id": "bulwark", "lore": "enemy.bulwark", "name": "Bulwark", "status": "proposed", "byPlay": true, "line": "A slow walker behind a riot shield that blocks hits from the front and bashes mechs back." },
+    { "id": "juggernaut", "lore": "enemy.juggernaut", "name": "Juggernaut", "status": "canon", "byPlay": true, "line": "A State boss walker far bigger than Krew mechs, with chest weak points and a super-arm that turns into a shield and can ricochet bullets; lands in the extraction zone." },
+    { "id": "warden", "lore": "enemy.warden", "name": "The Warden", "status": "proposed", "byPlay": false, "line": "The level-5 big boss: a four-legged command walker carrying three Rooftop snipers on its back." }
+  ]
+}
