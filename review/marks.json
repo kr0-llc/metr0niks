@@ -3007,7 +3007,8 @@
       "submission": "sub-20261118021509-547",
       "rev": "b0f2110b",
       "at": "2026-11-18T02:03:12.104Z",
-      "done": false
+      "done": true,
+      "done_note": "2026-11-18: row set Accepted; folds into the GDD when the Warden switch flips on (the GDD describes the game as it plays)."
     },
     "dec-gdd-d134": {
       "mark": "accept",
@@ -3016,7 +3017,8 @@
       "submission": "sub-20261118021509-547",
       "rev": "dd72094a",
       "at": "2026-11-18T02:01:27.919Z",
-      "done": false
+      "done": true,
+      "done_note": "2026-11-18: row set Accepted; folds into the GDD when the Warden switch flips on (the GDD describes the game as it plays)."
     },
     "dec-tdd-d37": {
       "mark": "accept",
