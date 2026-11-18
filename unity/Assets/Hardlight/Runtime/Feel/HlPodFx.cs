@@ -170,7 +170,7 @@ namespace Hardlight.Runtime.Feel
 
             string text = shown ? PodWatch.Line(raid) : "";
             hud.SetLine(text, Pulse, Warning);
-            hud.Tick(dt);
+            hud.Tick(dt, shown);
         }
 
         public int ArrowsShown => arrowsShown;

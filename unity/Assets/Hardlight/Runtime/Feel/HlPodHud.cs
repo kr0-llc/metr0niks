@@ -165,8 +165,14 @@ namespace Hardlight.Runtime.Feel
             for (int i = from; i < arrows.Count; i++) if (arrows[i].Root.gameObject.activeSelf) arrows[i].Root.gameObject.SetActive(false);
         }
 
-        public void Tick(float dt)
+        /// The "n pods lost" line is on screen now (N6: never behind the report or a menu).
+        public bool LostVisible => lostT > 0 && lost.enabled && lost.text.Length > 0;
+
+        /// shown: the street HUD is up (HlPodFx's own test: a raid on the street, not a menu, the report or the map). N6 (verifier pass 2: "n pods
+        /// lost" stayed on screen behind the receipt): off the street the lost line hides; its timer keeps running.
+        public void Tick(float dt, bool shown = true)
         {
+            lost.enabled = lostShadow.enabled = shown;
             if (lostT <= 0) return;
             lostT -= dt;
             if (lostT <= 0) { lost.text = lostShadow.text = ""; return; }

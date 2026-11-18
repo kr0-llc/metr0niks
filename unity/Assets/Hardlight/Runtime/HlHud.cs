@@ -110,7 +110,9 @@ namespace Hardlight.Runtime
         /// The local pilot's slot: the vitals header shows its tag ("P2" in the slot's colour) in co-op only; solo shows no tag.
         public void SetLocalSlot(int slot) { localIdx = slot; pilotTag.text = HudText.PilotTag(slot, true); pilotTag.color = Ui.PartnerCard.SlotColour(slot); }
         public bool TitleShown => titleRoot.gameObject.activeSelf;
-        public string GradeText => grade.text; public string ToastText => toast.text;   // tests read what the HUD printed
+        public string GradeText => grade.text; public string ToastText => toast.text;
+        /// A toast is up (WAVE n CLEARED and the rest): LoopHud's breather strip waits for it (N7).
+        public bool ToastUp => toastT > 0f;   // tests read what the HUD printed
         public string WaveText => wave.gameObject.activeSelf ? wave.text : null;
         public RectTransform Vitals => p1Root;
         public string ArmourLabel => armorLabel.text; public string HeatLabel => heatLabel.text;
@@ -319,7 +321,7 @@ namespace Hardlight.Runtime
             titleRoot = Node(transform, "Title");
             Img(titleRoot, "Shade", null, new Color(0.08f, 0.07f, 0.16f, 0.72f), Vector2.zero, new Vector2(4000, 3000), new Vector2(0.5f, 0.5f));
             var tp = Img(titleRoot, "Card", panel, paper, new Vector2(0, 40), new Vector2(1060, 560), new Vector2(0.5f, 0.5f));
-            Label(tp.rectTransform, Brand.Wordmark(), shout, 120, PInk.Ink0, new Vector2(0, 170), 0f);
+            Brand.Style(Label(tp.rectTransform, Brand.Wordmark(), shout, 120, PInk.Ink0, new Vector2(0, 170), 0f));
             Label(tp.rectTransform, "HARDLIGHT RAID", shout, 84, PInk.Pink, new Vector2(0, 60), 3f);
             Label(tp.rectTransform, "Drop into the district. Hold the street, break the deck, survive five waves.\nExtract with the scrap. Die and it is gone.",
                 letter, 34, PInk.Ink0, new Vector2(0, -50), 0f);
