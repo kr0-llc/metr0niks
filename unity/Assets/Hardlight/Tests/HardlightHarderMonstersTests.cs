@@ -212,5 +212,23 @@ namespace Hardlight.Tests
             CollectionAssert.AreEqual(new[] { 4, 1, 0 }, RulesProfile.Default.Waves[3]);
             CollectionAssert.AreEqual(new[] { 4, 1, 1 }, RulesProfile.Default.Waves[4]);
         }
+
+        // GDD-D138: the QA-1 stall fix. A far trickle unit hurries; a wave unit at the same spot does not.
+        static float ClosedIn(bool trickle)
+        {
+            var r = Level(1); var m = r.Mechs[0];
+            var d = r.SpawnAt(EnemyKind.Drone, false, m.X + 90f, m.Z); d.Dropping = false; d.Y = m.Y + HlTune.DroneHover; d.Vy = 0; d.Trickle = trickle; d.Cd = 999;
+            float x0 = d.X, z0 = d.Z;
+            for (int i = 0; i < 120; i++) r.Step(new[] { Idle(m) });
+            return (float)Math.Sqrt((d.X - x0) * (d.X - x0) + (d.Z - z0) * (d.Z - z0));
+        }
+
+        [Test]
+        public void AFarTrickleDrone_HurriesTowardThePilot_AWaveDroneDoesNot()
+        {
+            Assert.AreEqual(2f, HlTune.CatchUpMul); Assert.AreEqual(40f, HlTune.CatchUpRange);
+            float slow = ClosedIn(false), fast = ClosedIn(true);
+            Assert.That(fast, Is.GreaterThan(slow * 1.5f), $"trickle {fast} m vs wave {slow} m in 2 s");
+        }
     }
 }

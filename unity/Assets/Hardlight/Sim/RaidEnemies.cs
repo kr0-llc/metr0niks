@@ -154,6 +154,10 @@ namespace Hardlight.Sim
             return false;
         }
 
+        /// <summary>GDD-D138: a trickle or Crackdown unit (never a wave unit) more than CatchUpRange from the pilot it hunts hurries by CatchUpMul, so a team that
+        /// walks on is not left with a quiet map (the QA-1 stall: the pack was 60 to 285 m behind and slower than a walking mech).</summary>
+        float catchUp(Enemy b, float dist) => b.Trickle && dist > HlTune.CatchUpRange ? HlTune.CatchUpMul : 1f;
+
         // ---- riot drone: flies at hover height, closes to range, strafes, fires slow orbs the mech can sidestep
 
         void droneAI(Enemy b, float dt)
@@ -186,7 +190,7 @@ namespace Hardlight.Sim
                     int n = Nav.NodeAt(b.X, floor, b.Z), nx = Nav.Downhill(Flow, n);
                     if (nx >= 0 && !sees) { gx = Nav.NX[nx]; gz = Nav.NZ[nx]; alt = Math.Max(alt, Nav.NY[nx] + HlTune.DroneHover); }
                     else { gx = p.X; gz = p.Z; }
-                    want = Move.DroneSpeed;
+                    want = Move.DroneSpeed * catchUp(b, dist);
                 }
                 else
                 {
@@ -296,7 +300,7 @@ namespace Hardlight.Sim
                 b.State = EState.Tell; b.T = HlTune.WalkerTell; b.Cx = dx / dist; b.Cz = dz / dist;
                 Emit(HlEv.WalkerTell, b.Id, 0, b.X, b.Y, b.Z); return;
             }
-            float gx = p.X, gz = p.Z;
+            float gx = p.X, gz = p.Z, cu = catchUp(b, dist);
             if (!sees || dist > 12)
             {
                 int n = Nav.NodeAt(b.X, b.Y, b.Z), nx = b.Elite ? NextNode(b) : Nav.Downhill(Flow, n);
@@ -308,7 +312,7 @@ namespace Hardlight.Sim
                 float th = DetMath.Atan2(mx, mz);
                 b.Head = AngTo(b.Head, th, 3f, dt);
                 float fw = Math.Max(0, DetMath.Cos(DetMath.Atan2(DetMath.Sin(th - b.Head), DetMath.Cos(th - b.Head))));
-                b.Vx = DetMath.Sin(b.Head) * Move.WalkerSpeed * fw; b.Vz = DetMath.Cos(b.Head) * Move.WalkerSpeed * fw;
+                b.Vx = DetMath.Sin(b.Head) * Move.WalkerSpeed * fw * cu; b.Vz = DetMath.Cos(b.Head) * Move.WalkerSpeed * fw * cu;
             }
             else { b.Vx *= .8f; b.Vz *= .8f; }
             bool gr = true;

@@ -625,7 +625,7 @@ namespace Hardlight.Runtime.Ui
             var chip = RangeChip(p);
             if (chip.HasValue)
             {
-                var cl = HlUi.Label(face.rectTransform, chip.Value.text, MinText, chip.Value.weak ? PInk.Pink : HlUi.Dark, new Vector2(0, half - CardPad - 14), new Vector2(inner, 28), TextAnchor.MiddleLeft, chip.Value.weak);
+                var cl = HlUi.Label(face.rectTransform, chip.Value.text, MinText, chip.Value.weak ? PInk.Pink : HlUi.Dark, new Vector2(0, half - CardPad - 16), new Vector2(inner, 32), TextAnchor.MiddleLeft, chip.Value.weak);   // 32 high: a 22 px line is 30 px at canvas scale 1
                 cl.name = "Range";
             }
             return b;

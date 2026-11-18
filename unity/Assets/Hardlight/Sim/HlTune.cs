@@ -77,6 +77,7 @@ namespace Hardlight.Sim
         // GDD-D138 (drone burst): from this level up a drone fires two orbs, DroneBurstGap apart (each with its own DroneTell and wind-up), then the normal cooldown.
         public const int DroneBurstFrom = 3;
         public const float DroneBurstGap = 0.6f;
+        public const float CatchUpRange = 40f, CatchUpMul = 2f;   // GDD-D138: a trickle or Crackdown unit farther than this from its target hurries (see Raid.catchUp)
         public const float DroneWindUp = 0.45f;    // the drone holds still and tells before each orb
         public const float OrbHitR = 2.2f * MechScale, OrbHitHalfH = 4.5f * MechScale;   // the orb's hit box round the mech's chest
         public const float MarkedRange = 18f;      // one of the last of a wave closes in to this (pacing)

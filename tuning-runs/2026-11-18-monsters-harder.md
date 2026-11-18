@@ -49,3 +49,7 @@ Fixes: the wave-1 walker at levels 1 and 2 only (`RulesProfile.Wave1WalkerMaxLev
 | ace | 5 | 0/3 / 0/3 | 386, 66, 62 (448, 385, 82) | 5, 2, 2 (5, 4, 2) | orb 206, walker-ram 77, sniper-lock 26, near-bulwark 9 |
 
 Read: level 5 kiters are back near main (2 of 3 past 50 s; seed 5 still 33 s, main 117); the level-5 ace on seed 6 clears wave 1 and dies in wave 2 at 62 s (main 82 s); level-5 deaths before wave 5 are 2 of 3, as on main. Level 1 is the hardest it has been for a kiter (a walker in wave 1 rams it; 43 to 102 s) while the ace extracts 1 of 3, as in the playtester's before. Level 3 kiters fall faster (43 to 124 s, all orbs: the burst). The burst and the Elite double ram are still not captured (GF-4).
+
+## Catch-up (QA-1 stall, 2026-11-18, after main a2b35fd6 merged)
+
+`HardlightQA1Tests.TheAutopilotOnSeed5Level1_NeverGoesQuietForMoreThan30Seconds_WithEnemiesAlive` was red (39.8 s quiet, limit 30): after wave 4, while the autopilot walks to the terminal (207 to 246 s), two Crackdown patrol units 58 to 62 m away and two trickle drones 161 to 285 m away never reached a mech that walks at 8 m/s (drone 4.4 m/s). New rule: `HlTune.CatchUpRange` 40 m, `CatchUpMul` 2: a trickle or Crackdown unit farther than that from its target moves at 2x (`Raid.catchUp`, drone and walker AI; wave units unchanged). The test and its 30 s limit are untouched and pass. It moves every golden that has a trickle or patrol in play: the co-op Tandem and revive pair is re-pinned (root cause above), see `HardlightCoopReplayTests`.

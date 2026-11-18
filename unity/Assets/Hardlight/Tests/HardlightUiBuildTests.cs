@@ -964,8 +964,8 @@ namespace Hardlight.Tests
                         {
                             var r = RectOf(t.rectTransform);
                             Assert.IsTrue(inner.Contains(r.min) && inner.Contains(r.max), $"{row.name}/{t.name} '{t.text}' keeps {GarageScreen.CardPad} px from the card edge");
-                            var set = t.GetGenerationSettings(t.rectTransform.rect.size);
-                            float w = t.cachedTextGeneratorForLayout.GetPreferredWidth(t.text, set) / t.pixelsPerUnit, h = t.cachedTextGeneratorForLayout.GetPreferredHeight(t.text, set) / t.pixelsPerUnit;
+                            var set = t.GetGenerationSettings(t.rectTransform.rect.size); set.scaleFactor = 1f;   // measured at canvas scale 1: the Editor's Game view size sets the scale factor (0.86 in a small view), and a scaled size rounds the glyphs differently, so the same card passed or failed by window size
+                            float w = t.cachedTextGeneratorForLayout.GetPreferredWidth(t.text, set), h = t.cachedTextGeneratorForLayout.GetPreferredHeight(t.text, set);
                             if (t.name != "Name") Assert.LessOrEqual(w, r.width + 0.5f, $"{row.name}/{t.name} '{t.text}' fits on one line");
                             Assert.LessOrEqual(h, r.height + 0.5f, $"{row.name}/{t.name} '{t.text}' fits its box");
                         }
