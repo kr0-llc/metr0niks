@@ -52,17 +52,43 @@ namespace Hardlight.Dev
         }
 
         /// The repository root (the folder above the Unity project): repro and plan paths such as feedback/synthetic/qa/repro/x.json are relative to it.
-        public static string RepoRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+        public static string RepoRoot
+        {
+            get
+            {
+                // review R2-4: the first folder holding .git or CLAUDE.md, walking up from the working folder, then from the project's Assets;
+                // in a build with neither, the working folder
+                string cwd = Directory.GetCurrentDirectory();
+                return FindRepoRoot(cwd) ?? FindRepoRoot(Application.dataPath) ?? Path.GetFullPath(cwd);
+            }
+        }
+
+        /// The nearest folder at or above `from` that holds .git (a folder or a worktree file) or CLAUDE.md; null when there is none.
+        public static string FindRepoRoot(string from)
+        {
+            if (string.IsNullOrEmpty(from)) return null;
+            DirectoryInfo d;
+            try { d = new DirectoryInfo(Path.GetFullPath(from)); } catch (Exception) { return null; }
+            for (; d != null; d = d.Parent)
+            {
+                var git = Path.Combine(d.FullName, ".git");
+                if (Directory.Exists(git) || File.Exists(git) || File.Exists(Path.Combine(d.FullName, "CLAUDE.md"))) return d.FullName;
+            }
+            return null;
+        }
 
         /// A relative path against the repo root (review #2); an absolute path as given.
         public static string RepoPath(string path) => Path.IsPathRooted(path) ? Path.GetFullPath(path) : Path.GetFullPath(Path.Combine(RepoRoot, path));
 
-        // `scenario NAME|PATH`: a built-in name or a path as before, else the path from the repo root.
-        string LoadScenario(string name)
+        /// A scenario name or path as `scenario` and `-hlscenario` take it: a built-in name or a path as before, else the path from the repo root.
+        public static string FindScenario(string name)
         {
-            if (ResolveScenario(name) == null && !Path.IsPathRooted(name) && File.Exists(RepoPath(name))) name = RepoPath(name);
-            return RunScenario(name);
+            if (string.IsNullOrEmpty(name) || ResolveScenario(name) != null || Path.IsPathRooted(name)) return name;
+            var p = RepoPath(name); if (File.Exists(p)) return p;
+            var j = RepoPath(name + ".json"); return File.Exists(j) ? j : name;
         }
+
+        string LoadScenario(string name) => RunScenario(FindScenario(name));
 
         /// Once a frame (DevWatch) and before a lobby deferral: the host's deferred raid side lives only while this machine is a co-op host
         /// out of the raid. Leaving the room, a disconnect, a solo raid or turning guest drops it (review #1, EX-2). Returns whether it dropped any.

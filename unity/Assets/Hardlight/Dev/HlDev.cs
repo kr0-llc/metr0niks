@@ -57,6 +57,7 @@ namespace Hardlight.Dev
             try
             {
                 Launch = Parse(Environment.GetCommandLineArgs());
+                if (Launch.Scenario.Length > 0) Launch.Scenario = DevConsole.FindScenario(Launch.Scenario);   // a repo-relative repro path works as a flag too (review R2-4)
                 if (Launch.Shots.Length > 0) Session.ShotsDir = Launch.Shots;
                 if (Launch.Any && HlGame.SaveDirOverride == null)
                 {

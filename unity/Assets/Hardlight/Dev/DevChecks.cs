@@ -23,6 +23,7 @@ namespace Hardlight.Dev
         public const float FloorSlack = 2f, SkySlack = 100f;   // under the floor below -2 m; above the district top + 100 m (a drop-in starts 45 m up)
 
         Raid seen; int lastWave, progressTick; ulong lastSig, lastPilot; bool jumpOk, pilotActive;
+        int holdTick = -1, chooseTick = -1; float lastChooseT;   // R2-3: since when a pilot holds Use at the terminal; since when the Extract timer has not moved
 
         /// Forgets the snapshot and the switches (a new Play).
         public void Reset() { seen = null; Watch = false; StallSeconds = DefaultStall; jumpOk = false; }
@@ -126,16 +127,35 @@ namespace Hardlight.Dev
 
         static bool AnyFiring(Raid r) { foreach (var m in r.Mechs) if (!m.Dead && m.Firing) return true; return false; }
 
-        /// The phases in which the sim itself must move the raid on.
+        /// The phases in which the sim itself must move the raid on (Approach and the Extract prompt have their own rules in Stall).
         static bool GameDriven(Raid r) => !r.Choosing && (r.Phase == ExtractPhase.Waves || r.Phase == ExtractPhase.Boss || r.Phase == ExtractPhase.Charge);
+
+        /// R2-2: in Boss and Charge the raid waits on the pilots when the charge is full and holds for the boss's death (ChargedHold), or when the
+        /// charge would fill but no living mech stands in the zone.
+        static bool PilotsHold(Raid r) => r.ChargedHold || (r.Charging && r.InsideCount() == 0);
+
+        static bool AnyHolding(Raid r) { foreach (var m in r.Mechs) if (!m.Dead && m.ActivateT > 0) return true; return false; }
 
         void Stall(Raid r, List<string> fails)
         {
             if (seen != r || r.State != RaidState.Playing) return;
+            // R2-3: the Extract prompt's timer must run down, and a held terminal must start wave 5 (the hold is ActivateHold, a second or two)
+            if (r.Choosing)
+            {
+                if (chooseTick >= 0 && r.ChooseT == lastChooseT && (r.Tick - chooseTick) * FixedClock.Dt >= StallSeconds)
+                    fails.Add("FAIL softlock: the Extract prompt's timer stopped at " + F(r.ChooseT) + " s for " + F((r.Tick - chooseTick) * FixedClock.Dt) + " s");
+                return;
+            }
+            if (r.Phase == ExtractPhase.Approach)
+            {
+                if (holdTick >= 0 && AnyHolding(r) && (r.Tick - holdTick) * FixedClock.Dt >= StallSeconds)
+                    fails.Add("FAIL softlock: a pilot has held Use at the terminal for " + F((r.Tick - holdTick) * FixedClock.Dt) + " s and wave 5 never started");
+                return;
+            }
             ulong sig = Signature(r);
             if (sig != lastSig) return;                               // Observe moves the progress mark
             bool active = pilotActive || PilotSignature(r) != lastPilot || AnyFiring(r);
-            if (!active || !GameDriven(r) || r.Dev.Freeze) return;
+            if (!active || !GameDriven(r) || r.Dev.Freeze || PilotsHold(r)) return;
             float idle = (r.Tick - progressTick) * FixedClock.Dt;
             if (idle >= StallSeconds) fails.Add("FAIL softlock: a pilot plays but no wave, kill, damage, charge or phase progress for " + F(idle) + " s (wave " + r.Wave + ", phase " + r.Phase + ")");
         }
@@ -143,11 +163,18 @@ namespace Hardlight.Dev
         void Observe(Raid r)
         {
             ulong sig = Signature(r), pilot = PilotSignature(r);
-            if (seen != r) { seen = r; lastSig = sig; lastPilot = pilot; pilotActive = false; progressTick = r.Tick; lastWave = r.Wave; jumpOk = false; return; }
-            if (sig != lastSig) { lastSig = sig; progressTick = r.Tick; pilotActive = false; }
-            else if (pilot != lastPilot || AnyFiring(r)) pilotActive = true;
-            lastPilot = pilot;
-            if (r.Wave != lastWave) { lastWave = r.Wave; jumpOk = false; }
+            bool fresh = seen != r;
+            if (fresh) { seen = r; lastSig = sig; lastPilot = pilot; pilotActive = false; progressTick = r.Tick; lastWave = r.Wave; jumpOk = false; holdTick = -1; chooseTick = -1; }
+            else
+            {
+                if (sig != lastSig) { lastSig = sig; progressTick = r.Tick; pilotActive = false; }
+                else if (pilot != lastPilot || AnyFiring(r)) pilotActive = true;
+                lastPilot = pilot;
+                if (r.Wave != lastWave) { lastWave = r.Wave; jumpOk = false; }
+            }
+            if (r.Phase == ExtractPhase.Approach && AnyHolding(r)) { if (holdTick < 0) holdTick = r.Tick; } else holdTick = -1;
+            if (!r.Choosing) chooseTick = -1;
+            else if (chooseTick < 0 || r.ChooseT != lastChooseT) { chooseTick = r.Tick; lastChooseT = r.ChooseT; }
         }
     }
 }

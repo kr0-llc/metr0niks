@@ -445,6 +445,79 @@ namespace Hardlight.Tests.Dev
             for (int s = 0; s < 4; s++) { r.Tick += 30 * FixedClock.Hz; MovePilot(r); e.Hp -= 20f; Assert.AreEqual("ok", chk.Check(r)); }
         }
 
+        // ---- round 3: waits the pilot holds in Boss and Charge (R2-2), stalls in Approach and the Extract prompt (R2-3)
+
+        static void Every30s(Raid r, DevChecks chk, int times, System.Action each, string want = "ok")
+        {
+            for (int s = 0; s < times; s++) { r.Tick += 30 * FixedClock.Hz; each(); var res = chk.Check(r); if (want == "ok") Assert.AreEqual("ok", res, "after " + (s + 1) * 30 + " s"); }
+        }
+
+        [Test] public void Check_AFullChargeHeldForTheBossIsThePilotsWait()
+        {
+            var r = NewRaid(false); r.Phase = ExtractPhase.Boss; r.Charge = 1f; Assume.That(r.ChargedHold);
+            var chk = new DevChecks(); chk.Check(r);
+            Every30s(r, chk, 4, () => MovePilot(r));
+        }
+
+        [Test] public void Check_NobodyInTheZoneIsThePilotsWait()
+        {
+            var r = NewRaid(false); r.Phase = ExtractPhase.Charge; r.Charge = 0.4f; Assume.That(r.InsideCount() == 0, "the mech starts far from the point");
+            var chk = new DevChecks(); chk.Check(r);
+            Every30s(r, chk, 4, () => MovePilot(r));
+        }
+
+        [Test] public void Check_AChargeStuckWithAPilotInTheZoneIsASoftlock()
+        {
+            var r = NewRaid(false); r.Phase = ExtractPhase.Charge; r.Charge = 0.4f;
+            var m = r.Mechs[0]; m.X = r.ExtractX; m.Z = r.ExtractZ; m.Y = r.ExtractY; m.Grounded = true; m.Firing = true;
+            Assume.That(r.InsideCount() == 1, "the mech stands on the point");
+            var chk = new DevChecks(); chk.Check(r);
+            r.Tick += 59 * FixedClock.Hz; Assert.AreEqual("ok", chk.Check(r));
+            r.Tick += 1 * FixedClock.Hz; StringAssert.Contains("FAIL softlock", chk.Check(r));
+        }
+
+        [Test] public void Check_ATerminalHoldThatNeverStartsWaveFiveIsASoftlock()
+        {
+            var r = NewRaid(false); r.Phase = ExtractPhase.Approach; r.Mechs[0].ActivateT = 0.5f;
+            var chk = new DevChecks(); chk.Check(r);
+            r.Tick += 59 * FixedClock.Hz; Assert.AreEqual("ok", chk.Check(r));
+            r.Tick += 1 * FixedClock.Hz; StringAssert.Contains("held Use at the terminal", chk.Check(r));
+            var r2 = NewRaid(false); r2.Phase = ExtractPhase.Approach; var chk2 = new DevChecks(); chk2.Check(r2);
+            Every30s(r2, chk2, 4, () => r2.Mechs[0].ActivateT = r2.Mechs[0].ActivateT > 0 ? 0f : 0.5f);   // let go between checks: a new hold each time
+        }
+
+        [Test] public void Check_AnExtractTimerThatStopsIsASoftlock()
+        {
+            var r = NewRaid(false); r.Choosing = true; r.ChooseT = 3f;
+            var chk = new DevChecks(); chk.Check(r);
+            r.Tick += 60 * FixedClock.Hz; StringAssert.Contains("Extract prompt's timer stopped", chk.Check(r));
+            var r2 = NewRaid(false); r2.Choosing = true; r2.ChooseT = 6f; var chk2 = new DevChecks(); chk2.Check(r2);
+            Every30s(r2, chk2, 3, () => r2.ChooseT -= 1f);
+        }
+
+        // ---- round 3: the repo root (R2-4)
+
+        [Test] public void RepoRoot_IsTheFolderWithGitOrClaudeMd()
+        {
+            var root = DevConsole.RepoRoot;
+            Assert.IsTrue(Directory.Exists(Path.Combine(root, ".git")) || File.Exists(Path.Combine(root, ".git")) || File.Exists(Path.Combine(root, "CLAUDE.md")), root);
+            var tmp = Path.Combine(Path.GetTempPath(), "hl-root-" + System.Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(Path.Combine(tmp, "a", "b", "c")); File.WriteAllText(Path.Combine(tmp, "a", "CLAUDE.md"), "x");
+                Assert.AreEqual(Path.GetFullPath(Path.Combine(tmp, "a")), DevConsole.FindRepoRoot(Path.Combine(tmp, "a", "b", "c")));
+            }
+            finally { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); }
+        }
+
+        [Test] public void FindScenario_TakesABuiltInARepoPathOrLeavesItAlone()   // what -hlscenario resolves through (HlDev.Early)
+        {
+            Assert.AreEqual("break-cap", DevConsole.FindScenario("break-cap"), "a built-in name stays a name");
+            var rel = "unity/Assets/Hardlight/Dev/Scenarios/break-cap.json";
+            Assert.AreEqual(Path.GetFullPath(Path.Combine(DevConsole.RepoRoot, rel)), DevConsole.FindScenario(rel));
+            Assert.AreEqual("no/such/file.json", DevConsole.FindScenario("no/such/file.json"));
+        }
+
         [Test] public void Check_AFailedOrNoOpWaveAllowsNoJump()   // review #7
         {
             var r = NewRaid(); Step(r, 120); Assume.That(r.Wave, Is.GreaterThanOrEqualTo(1));
