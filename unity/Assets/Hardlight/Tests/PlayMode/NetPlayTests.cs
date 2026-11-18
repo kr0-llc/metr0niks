@@ -26,7 +26,7 @@ namespace Hardlight.Tests
             public void Pump()
             {
                 Peer.Pump();
-                if (Peer.TakeSetup(out var s)) { Raid = s.Build(); Hashes.Clear(); }
+                if (Peer.TakeSetup(out var s)) { Raid = s.Build(); Raid.SetPropaganda(global::Hardlight.Runtime.Dressing.PropagandaTargets.For(Raid.District, Raid.Seed)); Hashes.Clear(); }   // as HlRunner.StartNetRaid: every machine's raid carries the board list (GDD-D135)
                 if (Raid == null) return;
                 while (Raid.State == RaidState.Playing && Peer.TryNextFrame(out var f))
                 {
