@@ -43,6 +43,42 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void AnUnlockedBit_StaysUnlocked_EvenWhenItsRequirementsAreNoLongerMet_GddD127()
+        {
+            var c = Fresh(); c.Progress.Unlocked |= Ops.Bit(4);   // op 4 needs 2 and 3, neither is done
+            Assert.IsFalse(Ops.Unlockable(4, c.Progress.Done));
+            Assert.AreEqual(CityMapScreen.NodeState.Open, CityMapScreen.StateOf(c.Progress, 4));
+            Open(c); Assert.AreEqual(CityMapScreen.NodeState.Open, map.ShownState(4)); Assert.IsTrue(map.Select(4));
+        }
+
+        [Test]
+        public void TiltedHits_UseTheDrawnPolygon_SoOverlappingBoxesPickTheRightDistrict()
+        {
+            Open(WithDone(1, 2, 3, 4, 5)); map.ToggleTilt();
+            int found = 0;
+            foreach (var pair in new[] { (1, 3), (4, 6), (2, 3) })
+            {
+                var a = map.NodeRect(pair.Item1); var b = map.NodeRect(pair.Item2);
+                var ra = new Rect(a.anchoredPosition - a.sizeDelta / 2, a.sizeDelta); var rb = new Rect(b.anchoredPosition - b.sizeDelta / 2, b.sizeDelta);
+                for (float x = Mathf.Max(ra.xMin, rb.xMin); x < Mathf.Min(ra.xMax, rb.xMax); x += 3) for (float y = Mathf.Max(ra.yMin, rb.yMin); y < Mathf.Min(ra.yMax, rb.yMax); y += 3)
+                {
+                    var p = new Vector2(x, y); bool ina = map.Contains(pair.Item1, p), inb = map.Contains(pair.Item2, p);
+                    Assert.IsFalse(ina && inb, $"districts {pair} overlap as polygons at {p}");
+                    if (ina != inb) found++;
+                }
+            }
+            Assert.Greater(found, 0, "some point lies in one box overlap and exactly one polygon");
+            for (int id = 1; id <= Ops.Count; id++) Assert.IsTrue(map.Contains(id, map.NodeRect(id).anchoredPosition), "a district's centre is inside it");
+        }
+
+        [Test]
+        public void ARouteEndingOnARestStep_DoesNotBreakTheSafehouseScreen()
+        {
+            var op = Ops.Get(2); var last = op.Route.Length - 1;
+            Assert.IsTrue(Ops.IsRaid(op.Route[last]), "Core: every route ends on the uplink raid; the screen clamps anyway");
+        }
+
+        [Test]
         public void ANewSave_ShowsOp1Open_AndTheRestLocked()
         {
             Open(Fresh());

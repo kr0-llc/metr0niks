@@ -157,7 +157,7 @@ namespace Hardlight.Runtime.Ui
             var b = hit.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None;
             var nav = b.navigation; nav.mode = Navigation.Mode.None; b.navigation = nav;   // the keys 1 to 6 reach it; Tab stays on the screen's real buttons
             int cid = id; b.onClick.AddListener(() => ClickNode(cid));
-            hit.gameObject.AddComponent<UiHoverTick>();
+            hit.gameObject.AddComponent<UiHoverTick>(); hit.gameObject.AddComponent<NodeHit>();
             n.Label = HlUi.Label(mapRt, "", 26, TextLight, Vector2.zero, new Vector2(240, 70), TextAnchor.MiddleCenter, true, 2f);
             var beacon = HlUi.Img(mapRt, "Beacon " + id, null, new Color(0, 0, 0, 0), Vector2.zero, new Vector2(48, 48), new Vector2(0.5f, 0.5f));
             n.Beacon = beacon.rectTransform;
@@ -268,6 +268,8 @@ namespace Hardlight.Runtime.Ui
         public RectTransform NodeRect(int id) => nodes[id].Hit;
         public RectTransform LabelRect(int id) => nodes[id].Label.rectTransform;
         public string NodeLabel(int id) => nodes[id].Label.text;
+        /// True when the point (map-viewport space) is inside district id's drawn polygon: the tilted rhombi overlap in their boxes, so hits use this.
+        public bool Contains(int id, Vector2 p) => NodeHit.PointInPoly(nodes[id].Hit.GetComponent<NodeHit>().Poly, p);
         public RectTransform LockRect(int id) => nodes[id].Lock;
         public NodeState ShownState(int id) => nodes[id].State;
         public int QuadCount => map.Quads.Count;
@@ -417,6 +419,8 @@ namespace Hardlight.Runtime.Ui
                 Vector2 lo = corners[0], hi = corners[0];
                 foreach (var v in corners) { lo = Vector2.Min(lo, v); hi = Vector2.Max(hi, v); }
                 n.Hit.anchoredPosition = (lo + hi) * 0.5f; n.Hit.sizeDelta = hi - lo;
+                var poly = new Vector2[4]; for (int i = 0; i < 4; i++) poly[i] = corners[i];   // map-viewport space; the hit area is this polygon, not its box
+                n.Hit.GetComponent<NodeHit>().Poly = poly;
                 n.Label.rectTransform.anchoredPosition = P(c.x, c.y, 0) + new Vector2(0, Tilted ? -52f : -8f);
                 n.Label.text = $"{OpFlow.Name(Ops.Get(id).District).ToUpperInvariant()}\n<size=18>{StateWord(n.State)}</size>";
                 n.Label.color = n.State == NodeState.Done ? KrewPink : n.State == NodeState.Open ? OpenCyan : LockedGrey;
@@ -481,6 +485,26 @@ namespace Hardlight.Runtime.Ui
         }
 
         static void Ring(Image r, float u) { r.rectTransform.localScale = Vector3.one * (0.3f + 1.3f * u); r.color = A(KrewPink, 1f - u); }
+    }
+
+    // Clicks on a district land only inside its projected polygon (the tilted blocks' bounding boxes overlap).
+    public sealed class NodeHit : MonoBehaviour, ICanvasRaycastFilter
+    {
+        public Vector2[] Poly;
+        public bool IsRaycastLocationValid(Vector2 sp, Camera cam)
+        {
+            var rt = (RectTransform)transform.parent;   // the map viewport: Poly is in its space
+            if (Poly == null || !RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, sp, cam, out var local)) return true;
+            return PointInPoly(Poly, local);
+        }
+        public static bool PointInPoly(Vector2[] poly, Vector2 p)
+        {
+            if (poly == null) return false;
+            bool inside = false;
+            for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
+                if ((poly[i].y > p.y) != (poly[j].y > p.y) && p.x < (poly[j].x - poly[i].x) * (p.y - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x) inside = !inside;
+            return inside;
+        }
     }
 
     // A flat polygon batch for the wire city: quads in the graphic's local space, one mesh, rebuilt only when the view changes.

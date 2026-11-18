@@ -79,7 +79,7 @@ namespace Hardlight.Runtime.Ui
             }
             else Note.text = $"The {OpFlow.Name(k)} isn't built yet: nothing to buy here.";
             Msg.text = msg;
-            HlUi.SetText(Continue, $"CONTINUE: {OpFlow.Name(op.Route[p.Step + 1]).ToUpperInvariant()}");
+            HlUi.SetText(Continue, $"CONTINUE: {OpFlow.Name(op.Route[System.Math.Min(p.Step + 1, op.Route.Length - 1)]).ToUpperInvariant()}");
             HlUi.SetText(Quit, "QUIT HERE (the op resumes at this stop)");
         }
 
