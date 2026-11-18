@@ -9,7 +9,12 @@ namespace Hardlight.Runtime.Feel
     public sealed class HlAudio : MonoBehaviour
     {
         public const int Voices = 20;
-        public float Master = 0.8f;
+        float master = 0.8f;
+        /// The voice level every world cue uses: the base level times the Settings Effects volume (HlGame.EffectsVolume, 1 with no game).
+        /// Loops and beds that read Master each frame (ambience, the charge drone, the hold tone, flags) follow the slider live.
+        public float Master { get => Mixed(master, HlGame.EffectsVolume); set => master = value; }
+        /// Pure: a base level scaled by the effects volume (0..1).
+        public static float Mixed(float baseLevel, float effects) => baseLevel * Mathf.Clamp01(effects);
         AudioClip[] clips;
         readonly AudioSource[] pool = new AudioSource[Voices];
         readonly float[] started = new float[Voices];

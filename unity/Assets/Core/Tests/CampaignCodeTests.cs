@@ -85,7 +85,7 @@ namespace Metr0niks.Core.Tests
         [Test] public void NoPrefixOrBlank_SaysWhatIsWrong()
         {
             StringAssert.Contains("Paste", CampaignCode.Decode("", RulesProfile.Default, out _));
-            StringAssert.Contains("not a resume code", CampaignCode.Decode("hello world", RulesProfile.Default, out _));
+            StringAssert.Contains("not a save code", CampaignCode.Decode("hello world", RulesProfile.Default, out _));
         }
         [Test] public void ACodeWithAnImpossibleCampaign_IsRefusedByValidate()
         {

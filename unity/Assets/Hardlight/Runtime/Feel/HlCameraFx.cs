@@ -53,13 +53,18 @@ namespace Hardlight.Runtime.Feel
             RenderPipelineManager.endCameraRendering -= End;
         }
 
+        /// N1 (verifier pass 2: the garage after a raid showed only sky): true while a menu camera is up (title, garage, splash, report, lobby;
+        /// HlFeel wires it to HlRunner.CameraFree). HlGame poses those cameras alone: no hold, ease, shake, push or punch reaches them.
+        public System.Func<bool> MenuCamera;
+        bool Menu => MenuCamera != null && MenuCamera();
+
         public void Punch(float degrees) { punch += degrees; punch = Mathf.Clamp(punch, -9f, 6f); }
         public void PushToward(Vector3 worldDir, float metres) { push = worldDir.normalized * Mathf.Min(metres, 2f); pushT = 0.16f; }
 
         // Hold the lens still for s seconds (the struck views hold too; HlFeel does those).
         public void Hold(float s)
         {
-            if (s <= 0 || cam == null) return;
+            if (s <= 0 || cam == null || Menu) return;
             if (!holding) { holdPos = cam.transform.position; holdRot = cam.transform.rotation; holdFov = cam.fieldOfView; }
             holding = true; holdT = Mathf.Max(holdT, s);
         }
@@ -82,6 +87,7 @@ namespace Hardlight.Runtime.Feel
         void Begin(ScriptableRenderContext ctx, Camera c)
         {
             if (c != cam) return;
+            if (Menu) { if (holding || easeT > 0f) Clear(); saved = false; return; }   // the menu pose renders as HlGame set it
             var t = cam.transform;
             savedPos = t.position; savedRot = t.rotation; savedFov = cam.fieldOfView; saved = true;
             if (float.IsNaN(savedFov) || float.IsInfinity(savedFov)) { savedFov = lastGoodFov; cam.fieldOfView = savedFov; } else lastGoodFov = savedFov;   // a NaN FOV from an earlier frame must not be saved and restored for good
@@ -114,5 +120,8 @@ namespace Hardlight.Runtime.Feel
         }
 
         public bool Holding => holding;
+
+        /// Tests: one render's lens pass on this camera, as the pipeline runs it (Begin, then End).
+        public void RenderForTest(bool end) { if (end) End(default, cam); else Begin(default, cam); }
     }
 }

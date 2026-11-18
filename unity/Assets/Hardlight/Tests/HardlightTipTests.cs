@@ -11,7 +11,7 @@ using UnityEngine.UI;
 namespace Hardlight.Tests
 {
     // GDD-D90 "Teaching": the Show tips setting, the garage range
-    // chip, the Mk label, the Bandwidth line, the solo note and the briefing line. One rule per test.
+    // chip, the Mk label, the Bandwidth line, the solo note and the splash (which replaced the briefing line). One rule per test.
     public class HardlightTipTests
     {
         [SetUp, TearDown] public void Clean() { TipSettings.ResetAll(); }
@@ -103,15 +103,21 @@ namespace Hardlight.Tests
             finally { Object.DestroyImmediate(g.gameObject); }
         }
 
+        // The drop splash replaced the briefing (ASSET-055): the level, the district, the contract and the condition as stickers, and
+        // the one-line job (TipText.BriefingLine) under them (reviewer S1, round 2: nothing else told a rookie the objective).
         [Test]
-        public void TheBriefing_SaysClearFourWavesActivateTheUplinkHoldTheZone()
+        public void TheSplash_ShowsContractConditionAndTheOneLineJob()
         {
             var g = new GameObject("game").AddComponent<HlGame>();
             try
             {
                 g.Campaign = new Campaign(CampaignSave.NewCampaign(7));
-                var b = BriefingScreen.Create(g); b.Show(true);
-                Assert.IsTrue(b.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("Clear four waves, activate the uplink at the far point, hold the zone to extract.")));
+                var b = DropSplash.Create(g); b.Show(true);
+                var p = g.Campaign.PlanFor(g.ChosenSeed);
+                Assert.AreEqual(LevelPlan.Name(p.Contract), b.Contract.text);
+                Assert.AreEqual(LevelPlan.Name(p.Condition), b.Condition.text);
+                Assert.IsTrue(b.GetComponentsInChildren<Text>(true).Any(t => t.text == TipText.BriefingLine));
+                Assert.AreEqual("Clear the waves, get to the Uplink, drop the Juggernaut, hold the zone.", TipText.BriefingLine);
             }
             finally { Object.DestroyImmediate(g.gameObject); }
         }

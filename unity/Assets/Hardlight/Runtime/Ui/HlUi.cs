@@ -17,6 +17,49 @@ namespace Hardlight.Runtime.Ui
         public static Sprite Fill => fill ??= InkUiArt.Fill();
         public static Sprite Ring => ring ??= InkUiArt.Ring(7f, 0, 4f);
         public static readonly Color Paper = PInk.Hex("fbf6ea"), Dark = PInk.Hex("2c2a3e"), Ink0 = PInk.Ink0;
+        static Sprite zigzag, dashes, dots, hatch, gear, down, softCorner;
+        /// A soft dark corner (verifier: the title's logo wash was a hard-edged box): full at the bottom-left, fading out to the top and the right.
+        public static Sprite SoftCorner => softCorner ??= MakeSprite("soft corner", 64, 64, (x, y) => (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 1f, x))) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.4f, 1f, y))), false);
+        /// A ▼ (the fonts have no triangle): the Bandwidth markers over the bar (HUD and Netsight).
+        public static Sprite Down => down ??= MakeSprite("down", 32, 24, (x, y) => y > 2f * Mathf.Abs(x - 0.5f) ? 1f : 0f, false);
+        /// The receipt's torn foot (UI S4, canon report-receipt-v1): white teeth pointing down, tinted by the Image; tile it across.
+        public static Sprite Zigzag => zigzag ??= MakeSprite("zigzag", 32, 16, (x, y) => y >= 1f - 2f * Mathf.Abs(x - 0.5f) ? 1f : 0f, true);
+        /// A dashed rule (white, tiled): the receipt's two rules.
+        public static Sprite Dashes => dashes ??= MakeSprite("dashes", 16, 4, (x, y) => x < 0.6f ? 1f : 0f, true);
+        /// A dotted leader (white, tiled): between a receipt line's words and its number.
+        public static Sprite Dots => dots ??= MakeSprite("dots", 8, 4, (x, y) => x < 0.4f && y > 0.25f && y < 0.75f ? 1f : 0f, true);
+        /// The hatched card (garage shelf): a part with no card art yet; grey diagonal stripes on white.
+        public static Sprite Hatch => hatch ??= MakeSprite("hatch", 32, 32, (x, y) => ((x + y) * 4f % 1f) < 0.4f ? 0.82f : 1f, true, true);
+        /// The scrap gear (the shout font has no ⚙): a white cog, tinted by the Image.
+        public static Sprite Gear => gear ??= MakeSprite("gear", 64, 64, (x, y) =>
+        {
+            float dx = x - 0.5f, dy = y - 0.5f, r = Mathf.Sqrt(dx * dx + dy * dy), a = Mathf.Atan2(dy, dx);
+            float rim = Mathf.Cos(a * 8f) > 0.2f ? 0.48f : 0.38f;
+            return r < rim && r > 0.15f ? 1f : 0f;
+        }, false);
+
+        /// A small code-made sprite: f(x, y) in 0..1 gives the white level (0 = clear); grey keeps alpha 1 and darkens instead.
+        static Sprite MakeSprite(string name, int w, int h, Func<float, float, float> f, bool repeat, bool grey = false)
+        {
+            var px = new Color32[w * h];
+            for (int j = 0; j < h; j++)
+                for (int i = 0; i < w; i++)
+                {
+                    float v = f((i + 0.5f) / w, (j + 0.5f) / h);
+                    px[j * w + i] = grey ? new Color32((byte)(255 * v), (byte)(255 * v), (byte)(255 * v), 255) : new Color32(255, 255, 255, (byte)(255 * v));
+                }
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = name, wrapMode = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            tex.SetPixels32(px); tex.Apply(false, false);
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+        }
+
+        /// A tiled strip (a rule, a leader, the torn foot): the sprite repeats along the width.
+        public static Image Strip(Transform parent, string name, Sprite s, Color c, Vector2 pos, Vector2 size, Vector2 anchor)
+        {
+            var img = Img(parent, name, s, c, pos, size, anchor);
+            img.type = Image.Type.Tiled; img.pixelsPerUnitMultiplier = 100f / Mathf.Max(1f, size.y) * s.rect.height / 100f;
+            return img;
+        }
         public static readonly Color Better = PInk.Cyan, Worse = PInk.Pink, Rare = PInk.Hex("5fb7ff"), Epic = PInk.Hex("c58bff");
 
         public static Canvas Canvas(string name, int order)
@@ -85,6 +128,116 @@ namespace Hardlight.Runtime.Ui
 
         public static void SetText(Button b, string s) => b.GetComponentInChildren<Text>().text = s;
 
+        public static readonly Color Note = PInk.Hex("fff1a8"), Done = PInk.Hex("1aa89c");
+        static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
+
+        /// A word button (the title's small line, the pause's tips row): no panel, the shout font in paper with an ink edge; the focus
+        /// shows as a pink edge. Sized to its text so a HorizontalLayoutGroup can line several up.
+        public static Button Word(Transform parent, string text, Vector2 pos, Action click, int fontSize = 44, Color? colour = null, bool shoutFont = true)
+        {
+            var img = Img(parent, text, null, new Color(0, 0, 0, 0), pos, new Vector2(200, fontSize + 16), Mid);
+            img.raycastTarget = true;
+            var label = Label(img.rectTransform, text, fontSize, colour ?? Paper, Vector2.zero, new Vector2(200, fontSize + 16), TextAnchor.MiddleCenter, shoutFont, shoutFont ? 2.5f : 0);
+            var r = label.rectTransform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var b = img.gameObject.AddComponent<Button>(); b.targetGraphic = label;
+            var cs = b.colors; cs.highlightedColor = new Color(1f, 0.8f, 0.9f); cs.selectedColor = new Color(1f, 0.75f, 0.88f); cs.pressedColor = new Color(0.8f, 0.8f, 0.8f); b.colors = cs;
+            var focus = label.gameObject.AddComponent<Outline>(); focus.effectColor = new Color(1f, 0.31f, 0.6f, 0f); focus.effectDistance = new Vector2(4, -4);
+            img.gameObject.AddComponent<FocusRing>().Ring = focus;
+            b.onClick.AddListener(() => { Hardlight.Runtime.Feel.UiSfx.Play(Hardlight.Runtime.Feel.Sfx.UiClick); click(); });
+            img.gameObject.AddComponent<UiHoverTick>();
+            FitWord(b);
+            return b;
+        }
+
+        /// Resizes a word button to its text (after SetText).
+        public static void FitWord(Button b)
+        {
+            var t = b.GetComponentInChildren<Text>(); var rt = (RectTransform)b.transform;
+            float w = t.preferredWidth + 12f;
+            rt.sizeDelta = new Vector2(w, rt.sizeDelta.y);
+            var le = b.GetComponent<LayoutElement>(); if (le == null) le = b.gameObject.AddComponent<LayoutElement>(); le.preferredWidth = w; le.preferredHeight = rt.sizeDelta.y;
+        }
+
+        /// A key cap (pause CONTROLS, canon pause-v1): a small white ink box around the key's name in the shout font.
+        public static Image KeyCap(Transform parent, string key, int fontSize = 30)
+        {
+            var img = Img(parent, "Key " + key, Panel, Color.white, Vector2.zero, new Vector2(60, fontSize + 22), Mid);
+            var t = Label(img.rectTransform, key, fontSize, Ink0, Vector2.zero, new Vector2(400, fontSize + 16), TextAnchor.MiddleCenter, true);
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            float w = Mathf.Max(fontSize + 22f, t.preferredWidth + 26f);
+            img.rectTransform.sizeDelta = new Vector2(w, fontSize + 22);
+            var le = img.gameObject.AddComponent<LayoutElement>(); le.preferredWidth = w; le.preferredHeight = fontSize + 22; le.minWidth = w;
+            return img;
+        }
+
+        /// A single-line text field on a white ink panel (the lobby's join code, the title's save code).
+        public static InputField Field(Transform parent, string placeholder, Vector2 pos, Vector2 size, int fontSize = 40)
+        {
+            var img = Img(parent, "Field", Panel, Color.white, pos, size, Mid); img.raycastTarget = true;
+            img.gameObject.AddComponent<RectMask2D>();
+            var f = img.gameObject.AddComponent<InputField>();
+            var t = Label(img.rectTransform, "", fontSize, Ink0, Vector2.zero, size - new Vector2(40, 10), TextAnchor.MiddleLeft);
+            var ph = Label(img.rectTransform, placeholder, Mathf.Max(22, fontSize - 6), PInk.Hex("a39d93"), Vector2.zero, size - new Vector2(40, 10), TextAnchor.MiddleLeft);
+            t.supportRichText = false; t.horizontalOverflow = HorizontalWrapMode.Overflow; ph.horizontalOverflow = HorizontalWrapMode.Overflow;
+            f.textComponent = t; f.placeholder = ph; f.lineType = InputField.LineType.SingleLine; f.characterLimit = 0; f.targetGraphic = img;
+            return f;
+        }
+
+        /// A horizontal ink slider (Settings): a white track, a pink fill and a round ink handle; arrows move it when it has the focus.
+        public static Slider Slider(Transform parent, Vector2 pos, float width, float min, float max, Action<float> changed)
+        {
+            var track = Img(parent, "Slider", Panel, Color.white, pos, new Vector2(width, 40), Mid); track.raycastTarget = true;
+            var fillArea = Node(track.rectTransform, "Fill Area"); fillArea.offsetMin = new Vector2(8, 8); fillArea.offsetMax = new Vector2(-8, -8);
+            var fillImg = Img(fillArea, "Fill", Fill, PInk.Pink, Vector2.zero, Vector2.zero, Vector2.zero);
+            fillImg.type = Image.Type.Simple;
+            var fr = fillImg.rectTransform; fr.anchorMin = Vector2.zero; fr.anchorMax = new Vector2(0, 1); fr.offsetMin = fr.offsetMax = Vector2.zero; fr.pivot = Mid;
+            var handleArea = Node(track.rectTransform, "Handle Area"); handleArea.offsetMin = new Vector2(16, 0); handleArea.offsetMax = new Vector2(-16, 0);
+            var handle = Img(handleArea, "Handle", Ring, Ink0, Vector2.zero, new Vector2(44, 0), Mid);
+            var hr = handle.rectTransform; hr.anchorMin = new Vector2(0, 0); hr.anchorMax = new Vector2(0, 1); hr.sizeDelta = new Vector2(44, 12); hr.anchoredPosition = Vector2.zero;
+            handle.raycastTarget = true;
+            var s = track.gameObject.AddComponent<InkSlider>();
+            s.fillRect = fr; s.handleRect = hr; s.targetGraphic = handle; s.direction = UnityEngine.UI.Slider.Direction.LeftToRight;
+            s.minValue = min; s.maxValue = max; s.wholeNumbers = true;
+            var focus = track.gameObject.AddComponent<Outline>(); focus.effectColor = new Color(1f, 0.31f, 0.6f, 0f); focus.effectDistance = new Vector2(5, -5);
+            track.gameObject.AddComponent<FocusRing>().Ring = focus;
+            s.onValueChanged.AddListener(v => changed(v));
+            return s;
+        }
+
+        /// A one-question box over a dim (title NEW CLIMB and QUIT, pause ABANDON RAID): a message and up to three buttons.
+        public sealed class Confirm
+        {
+            public GameObject Root; public Text Message; public Button[] Buttons;
+            public bool Open => Root != null && Root.activeSelf;
+            public void Show(bool on)
+            {
+                Root.SetActive(on);
+                var es = UnityEngine.EventSystems.EventSystem.current;
+                if (on && es != null && Buttons.Length > 0) es.SetSelectedGameObject(Buttons[Buttons.Length - 1].gameObject);   // the last button is the safe one (BACK, KEEP FIGHTING)
+            }
+        }
+
+        public static Confirm MakeConfirm(Transform parent, string message, params (string label, Color colour, Action click)[] buttons)
+        {
+            var root = Node(parent, "Confirm");
+            var dim = Img(root, "Dim", null, new Color(0.04f, 0.03f, 0.1f, 0.6f), Vector2.zero, new Vector2(4000, 3000), Mid); dim.raycastTarget = true;
+            var card = Img(root, "Card", Panel, Paper, Vector2.zero, new Vector2(1000, 340), Mid).rectTransform;
+            var msg = Label(card, message, 40, Ink0, new Vector2(0, 70), new Vector2(900, 150));
+            var c = new Confirm { Root = root.gameObject, Message = msg, Buttons = new Button[buttons.Length] };
+            float w = 900f / Mathf.Max(1, buttons.Length);
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                var (label, colour, click) = buttons[i];
+                c.Buttons[i] = Button(card, label, new Vector2(-450 + w * (i + 0.5f), -90), new Vector2(w - 30, 84), colour, click, 36);
+            }
+            root.gameObject.SetActive(false);
+            return c;
+        }
+
+        /// The Metr0niks logo text: the 0 is a zero in the brand pink (#ff4f9a).
+        public const string Logo = Brand.WordmarkText;
+
         // A labelled bar: the track, the current fill, and a preview fill drawn under it in the better or worse colour.
         public sealed class Bar
         {
@@ -141,5 +294,21 @@ namespace Hardlight.Runtime.Ui
     {
         public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData e) => Hardlight.Runtime.Feel.UiSfx.Play(Hardlight.Runtime.Feel.Sfx.UiHover);
         public void OnSelect(UnityEngine.EventSystems.BaseEventData e) => Hardlight.Runtime.Feel.UiSfx.Play(Hardlight.Runtime.Feel.Sfx.UiHover);
+    }
+}
+
+namespace Hardlight.Runtime.Ui
+{
+    // A slider whose arrow keys move Step units (5%), not the 1 unit wholeNumbers gives (100 presses from 100% to 0%).
+    public sealed class InkSlider : UnityEngine.UI.Slider
+    {
+        public float Step = 5f;
+        public override void OnMove(UnityEngine.EventSystems.AxisEventData e)
+        {
+            if (!IsActive() || !IsInteractable()) { base.OnMove(e); return; }
+            if (e.moveDir == UnityEngine.EventSystems.MoveDirection.Left) value -= Step;
+            else if (e.moveDir == UnityEngine.EventSystems.MoveDirection.Right) value += Step;
+            else base.OnMove(e);
+        }
     }
 }

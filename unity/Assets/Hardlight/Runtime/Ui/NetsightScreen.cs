@@ -24,7 +24,8 @@ namespace Hardlight.Runtime.Ui
 
         Canvas canvas; Font letter, shout;
         RectTransform root, markers, fx, flapTop, flapBottom, flapLeft, flapRight, compass, compassN; CanvasGroup mapGroup, paperGroup;
-        Image reticle, hatch, vignette; Text titleText, hintText, deniedText;
+        Image reticle, hatch, vignette; Text titleText, deniedText;
+        public static readonly Color HeaderCyan = new Color(0.1f, 0.56f, 0.63f);
         Sprite panel, ringSprite;
         float t; bool target;                                   // 0 closed .. 1 open
         float deniedT; int deniedPower; string deniedWhy = "";
@@ -38,9 +39,18 @@ namespace Hardlight.Runtime.Ui
         }
         readonly List<Marker> crew = new List<Marker>(), foes = new List<Marker>(), pods = new List<Marker>(), pillars = new List<Marker>(), holos = new List<Marker>(), flags = new List<Marker>();
         readonly List<Text> labels = new List<Text>(); int labelsUsed;
-        sealed class Chip { public RectTransform Rt; public Image Bg, Icon; public Text Text; }
-        Image bwBg, bwFill; Text bwText; readonly Image[] previews = new Image[Loadout.HandSize];   // the pinned Bandwidth card and the screen-space radius rings at the cursor
-        readonly Chip[] chips = new Chip[Loadout.HandSize];
+        // r2-a (UI S4, canon netsight-v1): the header card's Bandwidth bar with its ▼ markers, the big power cards bottom centre (the hand's
+        // slots and Trace), the controls card bottom left, the legend folded to an L · LEGEND cap
+        sealed class Card { public RectTransform Rt; public Image Bg, Cap; public Text Key, Words, Inside; }
+        Image bwFill; Text bwNum; readonly Image[] previews = new Image[Loadout.HandSize];   // the header's Bandwidth fill and the screen-space radius rings at the cursor
+        readonly RectTransform[] bwMark = new RectTransform[Loadout.HandSize]; readonly Text[] bwMarkKey = new Text[Loadout.HandSize];
+        public const int Cards = Loadout.HandSize + 1;                // the hand's three slots and Trace (R)
+        readonly Card[] cards = new Card[Cards]; readonly string[] cardShown = new string[Cards];
+        Text controlsText; RectTransform legendCap; int controlsSlots = -1;
+        public const float HeaderW = 860f, HeaderH = 76f, MeterX = 400f, MeterW = 330f, MeterH = 26f, CardW = 280f, CardH = 104f, CardStep = 300f, CardY = 64f;
+        /// The legend shows only after L (KeyMap Act.Legend); the cap says so.
+        public bool LegendOpen { get; private set; }
+        public void ToggleLegend() { LegendOpen = !LegendOpen; var rows = LegendShown; LegendShown = (LegendRow)(-1); ShowLegend(rows); }
         sealed class Stamp { public RectTransform Rt; public Image Img, Core; public float T0 = -99, Size; public Color Colour; public Vector3 World; public float Radius; }
         readonly List<Stamp> stamps = new List<Stamp>();
         Camera cam;
@@ -126,14 +136,38 @@ namespace Hardlight.Runtime.Ui
                 Box(host, "corner h", anchor, pivot, new Vector2(inX, inY), new Vector2(48, 6), pk);
                 Box(host, "corner v", anchor, pivot, new Vector2(inX, inY), new Vector2(6, 48), pk);
             }
-            // title strip: a cream tab hanging from the top border
-            var tab = Box(flapTop, "title", new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(820, 70), paper, panel);
-            titleText = Words(tab.transform, "NETSIGHT", shout, 44, Ink, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -2), new Vector2(800, 70), TextAnchor.MiddleCenter, false);
-            Box(tab.transform, "dot l", new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(26, 0), new Vector2(14, 14), PInk.Pink, NetsightArt.Disc());
-            Box(tab.transform, "dot r", new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-26, 0), new Vector2(14, 14), PInk.Pink, NetsightArt.Disc());
-            // the hint strip: fixed, in the bottom border, never over the map
-            hintText = Words(flapBottom, "<b>MOUSE</b> cursor      <b>WASD</b> pan      <b>WHEEL</b> zoom      <b>1  2  3</b> cast      <b>R</b> trace      <b>MIDDLE</b> ping      <b>TAB</b> closes", letter, 26, Ink,
-                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 6), new Vector2(1500, 34), TextAnchor.MiddleCenter, false);
+            // the header card top centre: NETSIGHT, BANDWIDTH, the segmented bar with a ▼ per open slot's cost, the number; the beat line under it
+            var head = Box(flapTop, "header", new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -12), new Vector2(HeaderW, HeaderH), paper, panel);
+            Words(head.transform, "NETSIGHT", shout, 48, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(26, -2), new Vector2(220, 70), TextAnchor.MiddleLeft, false);
+            Words(head.transform, "BANDWIDTH", shout, 34, HeaderCyan, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(232, -2), new Vector2(170, 60), TextAnchor.MiddleLeft, false);
+            var track = Box(head.transform, "meter", new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(MeterX, 0), new Vector2(MeterW, MeterH), Color.white, panel);
+            bwFill = Box(track.transform, "fill", Vector2.zero, Vector2.zero, new Vector2(4, 4), new Vector2(MeterW - 8, MeterH - 8), PInk.Cyan);
+            bwFill.type = Image.Type.Filled; bwFill.fillMethod = Image.FillMethod.Horizontal; { var fr = bwFill.rectTransform; fr.anchorMin = Vector2.zero; fr.anchorMax = Vector2.one; fr.offsetMin = new Vector2(4, 4); fr.offsetMax = new Vector2(-4, -4); }
+            for (int i = 1; i < HlHud.Segments; i++) Box(track.transform, "seg", new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(HudText.TickX(HlTune.BandwidthMax * i / HlHud.Segments, MeterW), 0), new Vector2(2, MeterH - 8), new Color(Ink.r, Ink.g, Ink.b, 0.55f));
+            for (int i = 0; i < Loadout.HandSize; i++)
+            {
+                bwMark[i] = Box(track.transform, "mark " + (i + 1), new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(14, 12), Ink, HlUi.Down).rectTransform;
+                bwMarkKey[i] = Words(track.transform, (i + 1).ToString(), shout, 24, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(24, 26), TextAnchor.MiddleLeft, false);
+                bwMark[i].gameObject.SetActive(false); bwMarkKey[i].gameObject.SetActive(false);
+            }
+            bwNum = Words(head.transform, "0", shout, 42, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(MeterX + MeterW + 18, -2), new Vector2(90, 60), TextAnchor.MiddleLeft, false);
+            titleText = Words(flapTop, "NETSIGHT", letter, 26, Paper, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -12 - HeaderH - 6), new Vector2(1200, 34), TextAnchor.MiddleCenter, true);
+            // the controls card bottom left (PlayerWords.MapControls; the old hint strip in the bottom border is gone)
+            var ctl = Box(flapBottom, "controls", Vector2.zero, Vector2.zero, new Vector2(40, CardY), new Vector2(430, CardH), paper, panel);
+            controlsText = Words(ctl.transform, "", letter, 28, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(400, CardH - 10), TextAnchor.MiddleLeft, false);
+            controlsText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            SetCastSlots(2);
+            // the big power cards bottom centre
+            for (int i = 0; i < Cards; i++)
+            {
+                var bg = Box(flapBottom, "card " + (i + 1), new Vector2(0.5f, 0), new Vector2(0.5f, 0), Vector2.zero, new Vector2(CardW, CardH), paper, panel);
+                var cap = Box(bg.transform, "key", new Vector2(0, 1), new Vector2(0, 1), new Vector2(16, -14), new Vector2(46, 46), Color.white, panel);
+                var key = Words(cap.transform, i < Loadout.HandSize ? (i + 1).ToString() : "R", shout, 32, Ink, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(46, 46), TextAnchor.MiddleCenter, false);
+                var words = Words(bg.transform, "", shout, 40, Ink, new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(72, -37), new Vector2(CardW - 80, 50), TextAnchor.MiddleLeft, false);
+                var ins = Words(bg.transform, "", letter, 26, CrewPink, new Vector2(0, 0), new Vector2(0, 0.5f), new Vector2(20, 24), new Vector2(CardW - 30, 32), TextAnchor.MiddleLeft, false);
+                cards[i] = new Card { Rt = bg.rectTransform, Bg = bg, Cap = cap, Key = key, Words = words, Inside = ins };
+                bg.gameObject.SetActive(false);
+            }
             // compass and legend on the right edge, under the combo readout
             Box(flapTop, "compass disc", new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(540, -84), new Vector2(112, 112), Paper, NetsightArt.Disc());
             var cmp = Box(flapTop, "compass", new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(540, -84), new Vector2(92, 92), Ink, NetsightArt.Compass());
@@ -141,18 +175,10 @@ namespace Hardlight.Runtime.Ui
             compassN = Words(compass, "N", shout, 30, Ink, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 62), new Vector2(40, 36), TextAnchor.MiddleCenter, true).rectTransform;
             compassN.GetComponent<Text>().color = PInk.Pink;
             BuildLegend(flapRight);
+            legendCap = Box(flapRight, "legend cap", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -390), new Vector2(210, 56), paper, panel).rectTransform;
+            Words(legendCap, PlayerWords.LegendCap, letter, 30, Ink, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200, 50), TextAnchor.MiddleCenter, false);
             // the reticle, the cost chips and the denied text
             reticle = Box(markers, "reticle", Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(92, 92), Color.white, NetsightArt.Reticle());
-            for (int i = 0; i < chips.Length; i++)
-            {
-                var bg = Box(markers, "chip " + (i + 1), Vector2.zero, new Vector2(0, 0.5f), Vector2.zero, new Vector2(330, 36), Paper, panel);
-                var icon = Box(bg.transform, "icon", new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(8, 0), new Vector2(26, 26), Color.white);
-                var tx = Words(bg.transform, "", letter, 23, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(40, 1), new Vector2(285, 34), TextAnchor.MiddleLeft, false);
-                chips[i] = new Chip { Rt = bg.rectTransform, Bg = bg, Icon = icon, Text = tx };
-            }
-            bwBg = Box(markers, "bandwidth", Vector2.zero, new Vector2(0, 0.5f), new Vector2(DockX, DockY + 3 * DockStep), new Vector2(330, 36), Paper, panel);
-            bwFill = Box(bwBg.transform, "fill", Vector2.zero, Vector2.zero, new Vector2(8, 5), new Vector2(314, 6), PInk.Pink);
-            bwText = Words(bwBg.transform, "", letter, 23, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(12, 4), new Vector2(305, 30), TextAnchor.MiddleLeft, false);
             for (int i = 0; i < previews.Length; i++) previews[i] = Box(markers, "preview " + (i + 1), Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(100, 100), Color.white, ringSprite);
             deniedText = Words(markers, "", shout, 34, EnemyRed, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(500, 40), TextAnchor.MiddleCenter, true);
             canvas.enabled = false;
@@ -163,26 +189,97 @@ namespace Hardlight.Runtime.Ui
         // tick rate to 0.72 of the closed one; the pools still grow on first use.)
         public bool CanvasOn => canvas.enabled;
 
+        // ---- the legend: only what is on the map now (UI build S3, kr0 2026-11-03: no permanent eight rows)
+
+        [System.Flags] public enum LegendRow { None = 0, Crew = 1, Drone = 2, Walker = 4, Elite = 8, Pod = 16, Decoy = 32, Ping = 64, Dashes = 128 }
+        public const int LegendRows = 8;
+        RectTransform legendCard; readonly RectTransform[] legendLines = new RectTransform[LegendRows];
+        public LegendRow LegendShown { get; private set; } = (LegendRow)(-1);
+
+        /// The rows the map legend shows for what is on the map: crew alive, drones (drone and tick pictograms), walkers (walker, sniper,
+        /// bulwark, the Juggernaut), an Elite, a pod, a Decoy, a crew Ping (flags live), and the dash key while a Blackout, a Decoy or a Trace
+        /// is on the map. Pure: reads the raid.
+        public static LegendRow LegendFor(Raid raid, int pingsLive)
+        {
+            var r = LegendRow.None;
+            if (raid == null) return r;
+            foreach (var m in raid.Mechs) if (!m.Dead) { r |= LegendRow.Crew; break; }
+            bool traced = false;
+            foreach (var e in raid.Enemies)
+            {
+                if (!e.Alive) continue;
+                int kind = (int)e.Kind;
+                r |= kind == 1 || kind == 2 || kind == 4 || kind == 5 ? LegendRow.Walker : LegendRow.Drone;
+                if (e.Elite) r |= LegendRow.Elite;
+                if (e.Ping > 0) traced = true;
+            }
+            if (raid.Pods.Count > 0) r |= LegendRow.Pod;
+            if (raid.Decoys.Count > 0) r |= LegendRow.Decoy;
+            if (pingsLive > 0) r |= LegendRow.Ping;
+            if (traced || raid.Blackouts.Count > 0 || raid.Decoys.Count > 0) r |= LegendRow.Dashes;
+            return r;
+        }
+
         void BuildLegend(RectTransform host)
         {
             var rows = new (Sprite s, Color c, string text)[]
             {
-                (NetsightArt.Mech(), CrewPink, "CREW  ·  P1, P2"), (NetsightArt.Drone(), EnemyRed, "DRONE"), (NetsightArt.Walker(), EnemyRed, "WALKER"),
+                (NetsightArt.Mech(), CrewPink, "CREW"), (NetsightArt.Drone(), EnemyRed, "DRONE"), (NetsightArt.Walker(), EnemyRed, "WALKER"),
                 (NetsightArt.Crown(), MarkAmber, "ELITE  (crown)"), (NetsightArt.Crate(), PodCyan, "POD  ·  landing or ready"),
                 (NetsightArt.MechHolo(), CrewPink, "DECOY  ·  hologram"),
-                (Hardlight.Runtime.Feel.FlagView.DiamondSprite(), Hardlight.Runtime.Feel.FlagView.Colour(0), "PING  ·  middle click"),
+                (Hardlight.Runtime.Feel.FlagView.DiamondSprite(), Hardlight.Runtime.Feel.FlagView.Colour(0), PlayerWords.Ping),
             };
-            float h = 56 + rows.Length * 36 + 40;
-            var card = Box(host, "legend", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -390), new Vector2(300, h), Paper, panel);
-            Words(card.transform, "LEGEND", shout, 32, Ink, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(280, 40), TextAnchor.MiddleCenter, false);
+            legendCard = Box(host, "legend", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -456), new Vector2(300, 100), Paper, panel).rectTransform;
+            Words(legendCard, "LEGEND", shout, 32, Ink, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(280, 40), TextAnchor.MiddleCenter, false);
             for (int i = 0; i < rows.Length; i++)
             {
-                float y = -56 - i * 36 - 16;
-                Box(card.transform, "icon", new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(34, y), new Vector2(30, 30), rows[i].c, rows[i].s);
-                Words(card.transform, rows[i].text, letter, 22, Ink, new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(62, y), new Vector2(230, 30), TextAnchor.MiddleLeft, false);
+                var line = Node(legendCard, "row " + rows[i].text); line.anchorMin = line.anchorMax = new Vector2(0, 1); line.pivot = new Vector2(0, 0.5f); line.sizeDelta = new Vector2(300, 36);
+                Box(line, "icon", new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(34, 0), new Vector2(30, 30), rows[i].c, rows[i].s);
+                Words(line, rows[i].text, letter, 22, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(62, 0), new Vector2(230, 30), TextAnchor.MiddleLeft, false);
+                legendLines[i] = line;
             }
-            Words(card.transform, "<color=#1aa6c9><b>- - -</b></color>  dashes: Blackout, Trace, Decoy", letter, 20, Ink, new Vector2(0, 0), new Vector2(0, 0.5f), new Vector2(20, 22), new Vector2(270, 28), TextAnchor.MiddleLeft, false);
+            var dash = Node(legendCard, "row dashes"); dash.anchorMin = dash.anchorMax = new Vector2(0, 1); dash.pivot = new Vector2(0, 0.5f); dash.sizeDelta = new Vector2(300, 36);
+            Words(dash, "<color=#1aa6c9><b>- - -</b></color>  Blackout, Trace, Decoy", letter, 22, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(270, 30), TextAnchor.MiddleLeft, false);
+            legendLines[LegendRows - 1] = dash;
+            ShowLegend(LegendRow.None);
         }
+
+        /// Shows the rows in `rows` stacked under LEGEND (the card hides when nothing is on the map). Re-lays out only on a change.
+        public void ShowLegend(LegendRow rows)
+        {
+            if (rows == LegendShown) return;
+            LegendShown = rows;
+            int n = 0;
+            for (int i = 0; i < LegendRows; i++)
+            {
+                bool on = ((int)rows & (1 << i)) != 0;
+                if (legendLines[i].gameObject.activeSelf != on) legendLines[i].gameObject.SetActive(on);
+                if (on) legendLines[i].anchoredPosition = new Vector2(0, -72 - n++ * 36);
+            }
+            legendCard.gameObject.SetActive(n > 0 && LegendOpen);
+            legendCard.sizeDelta = new Vector2(300, 56 + n * 36 + 14);
+        }
+
+        /// The legend row's text (tests): null when the row is hidden.
+        public string LegendText(LegendRow row)
+        {
+            for (int i = 0; i < LegendRows; i++) if ((int)row == 1 << i) return legendLines[i].gameObject.activeSelf && legendCard.gameObject.activeSelf ? legendLines[i].GetComponentInChildren<Text>(true).text : null;
+            return null;
+        }
+
+        /// The controls card, from the open cast slots (PlayerWords.MapControls).
+        public void SetCastSlots(int slots) { if (slots == controlsSlots) return; controlsSlots = slots; controlsText.text = PlayerWords.MapControls(slots); }
+        public string HintText => controlsText.text;
+        public string ControlsText => controlsText.text;
+        public bool LegendCardShown => legendCard.gameObject.activeSelf;
+        /// The power cards on screen (tests): their words and the n INSIDE line.
+        public List<(string key, string words, string inside)> CardList()
+        {
+            var l = new List<(string, string, string)>();
+            for (int i = 0; i < Cards; i++) if (cards[i].Rt.gameObject.activeSelf) l.Add((cards[i].Key.text, cards[i].Words.text, cards[i].Inside.text));
+            return l;
+        }
+        public string TitleText => titleText.text;
 
         // ---- open and close
 
@@ -236,7 +333,7 @@ namespace Hardlight.Runtime.Ui
         public void Denied(int power, bool noPillar)
         {
             deniedT = DeniedTime; deniedPower = power;
-            deniedWhy = noPillar ? "NO PILLAR IN RANGE" : "You need more bandwidth";
+            deniedWhy = noPillar ? "NO PILLAR IN RANGE" : PlayerWords.NeedBandwidth;
         }
 
         Stamp NextStamp()
@@ -340,7 +437,7 @@ namespace Hardlight.Runtime.Ui
                 Place(mk, new Vector3(m.X, m.Y + 12f, m.Z), 58f, CrewPink, now, m.Aim);
                 mk.Icon.sprite = NetsightArt.Mech();
                 mk.Label.gameObject.SetActive(true); mk.Label.color = CrewPink;
-                mk.Label.text = m.Idx == localIdx ? "P" + (m.Idx + 1) + "  (YOU)" : "P" + (m.Idx + 1);
+                mk.Label.text = PlayerWords.MapPilot(m.Idx, m.Idx == localIdx, raid.Mechs.Count > 1);   // solo: YOU, never P1
                 float frac = Mathf.Clamp01(m.Armor / Mathf.Max(1f, m.MaxArmor));
                 for (int i = 0; i < 4; i++)
                 {
@@ -395,12 +492,13 @@ namespace Hardlight.Runtime.Ui
                 mk.Label.gameObject.SetActive(true); mk.Label.color = CrewPink; mk.Label.text = "DECOY  " + Mathf.CeilToInt(d.T) + "s";
             }
             Trim(holos, k);
-            DrawFlags(now);
+            int pings = DrawFlags(now);
+            ShowLegend(LegendFor(raid, pings));
         }
 
         // The crew Flags (GDD-D91; FlagView hides its world markers while the map is open): the same inked diamond, in the owner's colour,
         // standing over what it flags with its word under it. No ring, so a flag never reads as a pinged enemy (amber ring).
-        void DrawFlags(float now)
+        int DrawFlags(float now)
         {
             int k = 0;
             var board = HlRunner.Instance != null ? HlRunner.Instance.Flags : null;
@@ -418,9 +516,10 @@ namespace Hardlight.Runtime.Ui
                     mk.Label.gameObject.SetActive(true); mk.Label.color = col; mk.Label.text = f.Label;
                 }
             Trim(flags, k);
+            return k;
         }
 
-        static string KindName(int k) => k == 2 ? "SNIPER" : k == 3 ? "TICK" : k == 4 ? "BULWARK" : k == 5 ? "BOSS" : "";
+        static string KindName(int k) => k == 2 ? "SNIPER" : k == 3 ? "TICK" : k == 4 ? "BULWARK" : k == 5 ? PlayerWords.Juggernaut : "";   // the boss is the Juggernaut (S2 review S5, LORE-D8)
 
         /// The reticle at the cursor and the hand's cost chips beside it; the denied flash (a red shake, the chip and the reason) after a refused cast.
         public void DrawCursor(Vector3 cursorWorld, bool snapped, Power[] hand, int[] inside, Mech local)
@@ -431,7 +530,7 @@ namespace Hardlight.Runtime.Ui
             bool visible = Project(cursorWorld, out var p);
             reticle.gameObject.SetActive(visible);
             deniedText.gameObject.SetActive(visible && deniedT > 0f);
-            DrawBandwidth(bandwidth);
+            DrawBandwidth(bandwidth, hand, local);
             DrawPreviews(cursorWorld, hand, visible, p, now);
             if (!visible) p = new Vector2(DockX, DockY);   // off screen: the reticle and denied text hide, the pinned hand below does not
             float denied = deniedT / DeniedTime;
@@ -444,32 +543,54 @@ namespace Hardlight.Runtime.Ui
             reticle.color = denied > 0f ? Color.Lerp(Color.white, EnemyRed, Mathf.Clamp01(denied * 2f)) : snapped ? MarkAmber : Color.white;
             deniedText.rectTransform.anchoredPosition = p + new Vector2(0, 62f + (1f - denied) * 14f);
             deniedText.text = deniedWhy; var dc = EnemyRed; dc.a = Mathf.Clamp01(denied * 2.5f); deniedText.color = dc;
-            for (int i = 0; i < chips.Length; i++)
+            DrawCards(hand, inside, local, bandwidth, denied, calm, now);
+        }
+
+        // The big power cards bottom centre (r2-a): one per open slot and Trace, centred as a row. Key, name and cost; n INSIDE in pink from
+        // NetsightView.CatchCount (none for Supply or Trace); dim with "You need more bandwidth" under its cost; a refused cast flashes its card red.
+        void DrawCards(Power[] hand, int[] inside, Mech local, float bandwidth, float denied, bool calm, float now)
+        {
+            int n = 0; for (int i = 0; i < Loadout.HandSize; i++) if (hand[i] != Power.None) n++;
+            n++;   // Trace
+            int k = 0;
+            for (int i = 0; i < Cards; i++)
             {
-                var pw = hand[i]; float cost = Bandwidth.Cost(pw, local.Loadout.NetMkOf((int)pw), local.Stats.Uplink); bool can = bandwidth + 1e-4f >= cost;
-                var ch = chips[i];
-                ch.Rt.gameObject.SetActive(pw != Power.None);   // a locked or empty slot has no chip
-                if (pw == Power.None) continue;
-                ch.Rt.anchoredPosition = new Vector2(DockX, DockY + (Loadout.HandSize - 1 - i) * DockStep);
-                ch.Icon.sprite = NetsightArt.Of(pw); ch.Icon.color = can ? NetsightView.ColourOf(pw) : new Color(0.5f, 0.5f, 0.5f);
+                var pw = i < Loadout.HandSize ? hand[i] : Power.Trace;
+                var c = cards[i];
+                bool on = pw != Power.None;
+                if (c.Rt.gameObject.activeSelf != on) c.Rt.gameObject.SetActive(on);
+                if (!on) continue;
+                float cost = Bandwidth.Cost(pw, local.Loadout.NetMkOf((int)pw), local.Stats.Uplink); bool can = bandwidth + 1e-4f >= cost;
+                c.Rt.anchoredPosition = new Vector2((k++ - (n - 1) * 0.5f) * CardStep, CardY);
                 bool flash = denied > 0f && (int)pw == deniedPower;
-                ch.Bg.color = flash ? Color.Lerp(Paper, EnemyRed, Mathf.Clamp01(denied * 1.5f)) : can ? Paper : new Color(0.62f, 0.6f, 0.56f);
-                ch.Rt.anchoredPosition += flash && !calm ? new Vector2(Mathf.Sin(now * 80f) * 7f * denied, 0f) : Vector2.zero;
-                string n = $"<b>{i + 1}</b>  {NetsightView.Name(pw)}  <b>{cost:0}</b>";
-                if (inside[i] > 0) n += $"   <color=#d6246e>{inside[i]} inside</color>";
-                else if (!can) n += $"   <color=#5b564e>need {Mathf.CeilToInt(cost - bandwidth)}</color>";
-                if (ch.Text.text != n) ch.Text.text = n;
-                ch.Text.color = can ? Ink : new Color(0.3f, 0.28f, 0.26f);
+                if (flash && !calm) c.Rt.anchoredPosition += new Vector2(Mathf.Sin(now * 80f) * 7f * denied, 0f);
+                c.Bg.color = flash ? Color.Lerp(Paper, EnemyRed, Mathf.Clamp01(denied * 1.5f)) : can ? Paper : new Color(0.78f, 0.76f, 0.72f);
+                string w = PlayerWords.MapCardWords(NetsightView.Name(pw).ToUpperInvariant(), cost);
+                int ins = i < Loadout.HandSize ? inside[i] : 0;
+                string line = !can ? PlayerWords.NeedBandwidth : ins > 0 ? PlayerWords.Inside(ins) : "";
+                string key = w + "|" + line;
+                if (cardShown[i] != key) { cardShown[i] = key; c.Words.text = w; c.Inside.text = line; }
+                c.Inside.color = can ? CrewPink : new Color(0.3f, 0.28f, 0.26f);
+                c.Words.color = can ? Ink : new Color(0.35f, 0.33f, 0.3f);
             }
         }
 
-        // The Bandwidth card pinned above the hand: the number, and a pink stripe for how full it is.
-        void DrawBandwidth(float bandwidth)
+        // The header's Bandwidth: the fill, the number, and a ▼ over the bar at each open slot's cost with its key (lit pink once covered).
+        void DrawBandwidth(float bandwidth, Power[] hand, Mech local)
         {
             float max = HlTune.BandwidthMax;
-            bwFill.rectTransform.sizeDelta = new Vector2(314f * Mathf.Clamp01(bandwidth / max), 6f);
-            string s = $"BANDWIDTH   <b>{bandwidth:0}</b> / {max:0}";
-            if (bwText.text != s) bwText.text = s;
+            bwFill.fillAmount = Mathf.Clamp01(bandwidth / max);
+            string s = HudText.Num(Mathf.Max(0, (int)bandwidth));
+            if (!ReferenceEquals(bwNum.text, s)) bwNum.text = s;
+            for (int i = 0; i < Loadout.HandSize; i++)
+            {
+                bool open = hand[i] != Power.None;
+                if (bwMark[i].gameObject.activeSelf != open) { bwMark[i].gameObject.SetActive(open); bwMarkKey[i].gameObject.SetActive(open); }
+                if (!open) continue;
+                float cost = Bandwidth.Cost(hand[i], local.Loadout.NetMkOf((int)hand[i]), local.Stats.Uplink), x = HudText.TickX(cost, MeterW);
+                bwMark[i].anchoredPosition = new Vector2(x, MeterH * 0.5f + 10f); bwMarkKey[i].rectTransform.anchoredPosition = new Vector2(x + 8f, MeterH * 0.5f + 10f);
+                var col = HudText.TickLit(bandwidth, cost) ? CrewPink : Ink; bwMark[i].GetComponent<Image>().color = col; bwMarkKey[i].color = col;
+            }
         }
 
         // The hand's radius, as a dashed-look ring in screen space at the cursor: it stays readable zoomed far out (at least 44 px wide) and tints with the power.
