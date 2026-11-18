@@ -27,9 +27,9 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheDrone_FiresMoreOften_FasterOrbs_AShorterOpeningGrace()
+        public void TheDrone_FiresMoreOften_AShorterOpeningGrace_OrbsAsBefore()
         {
-            Assert.AreEqual(1.7f, HlTune.DroneFireEvery); Assert.AreEqual(12f, HlTune.DroneShotSpeed); Assert.AreEqual(4f, HlTune.OpeningGrace);
+            Assert.AreEqual(1.7f, HlTune.DroneFireEvery); Assert.AreEqual(10f, HlTune.DroneShotSpeed); Assert.AreEqual(4f, HlTune.OpeningGrace);   // GDD-D138: orb speed 12 tried, backed off
             Assert.AreEqual(HlTune.DroneFireEvery, HlMoveTune.Default.DroneFireEvery, "the move tune follows HlTune");
             Assert.AreEqual(HlTune.DroneShotSpeed, HlMoveTune.Default.DroneShotSpeed);
         }

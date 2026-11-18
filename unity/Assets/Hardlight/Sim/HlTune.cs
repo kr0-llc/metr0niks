@@ -70,7 +70,7 @@ namespace Hardlight.Sim
         // 8.5 x 1.82 = 15.5 m/s, hit box 3.2 m round x 5.2 m half-height, no tell; the autopilot extracted 0 of seeds 4-8,
         // every point of damage from orbs. After: the numbers below; DroneShotDmg stays T's 7. Results on BOARD.md.
         public const float DroneSight = 10f * LenK, DroneRange = 6.5f * LenK, DroneFireEvery = 1.7f;   // GDD-D138: was 2.2
-        public const float DroneShotSpeed = 12f,   /* GDD-D138: was 10 */ DroneShotDmg = 7f, DroneShotLife = 5f;
+        public const float DroneShotSpeed = 10f,   /* GDD-D138: 12 tried, backed off (level-5 kiters died in 26 to 38 s) */ DroneShotDmg = 7f, DroneShotLife = 5f;
         // Opening grace (answers review R2): a wave 1 drone holds fire this many seconds after its own landing, so the first
         // contact of a raid is a look at the street, not damage (an idle mech died in about 18 s at level 1). 0 = off. Wave 1 only.
         public const float OpeningGrace = 4f;     // GDD-D138: was 6

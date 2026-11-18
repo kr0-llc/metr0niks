@@ -10,7 +10,7 @@ namespace Hardlight.Tests
     // nearest enemy without firing and is killed, and the host, holding the price, revives it at a clear (tick 16373).
     public class HardlightCoopReplayTests
     {
-        public const int Seed = 32, Level = 3, MaxTicks = 20000;
+        public const int Seed = 33, Level = 3, MaxTicks = 20000;
         // Recorded 2026-11-11 in the Editor (headless): the first golden that runs through a Tandem and a revive.
         // Re-recorded 2026-11-11 as an Editor value (the Editor in -batchmode, Mono): the 16 m extraction ring (kr0 after playing D) moves the
         // district grid the run plays on. Same end tick; no other rule moved it.
@@ -31,8 +31,8 @@ namespace Hardlight.Tests
         // both tests fail). Crackdown is not the cause (seed 57 with CrackdownOn false still had none). With D138's numbers the bounded scan (level 3,
         // seeds 30 up, stopping at the first) found seed 43 with the first cut (walker walk 1.6); after the walk was backed off to 1.3 the same scan
         // (seeds 30 to 92) found seed 92; with the wave-1 walker held to levels 1 and 2 (game-feel, 2026-11-18) the scan found
-        // seed 32: Tandem at tick 6432, revive at 13444, ends 13504.
-        const ulong TandemRevivePair = 5707431066789438503UL;   // ends at tick 13504
+        // seed 32; with the orb speed backed off to 10 (level-5 kiters) the scan found seed 33: Tandem at tick 9738, revive at 11904, ends 11964.
+        const ulong TandemRevivePair = 17400560948185735697UL;   // ends at tick 11964
 
         // After the Tandem the guest stops fighting and walks at the nearest enemy, firing nothing, until it is killed (no enemy: it stands). Inputs only, so a log replays it.
         static PilotInput Doomed(Raid r, Mech g)
