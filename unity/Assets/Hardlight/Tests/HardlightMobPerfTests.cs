@@ -157,7 +157,8 @@ namespace Hardlight.Tests
         {
             var v = Make(EnemyKind.Walker, true);
             v.SetCarrier(v.Last, true);
-            var crate = v.transform.Find("carried crate");
+            Transform crate = null;   // ASSET-075: the Riot Captain carries it on its base's back, deeper in the view
+            foreach (var t in v.GetComponentsInChildren<Transform>(true)) if (t.name == "carried crate") crate = t;
             Assert.IsNotNull(crate);
             foreach (var r in crate.GetComponentsInChildren<MeshRenderer>(true)) AssertEnemyMask(r, "crate " + r.name);
         }
@@ -535,6 +536,7 @@ namespace Hardlight.Tests
                 var pool = new EnemyViewPool(); var t = Of(EnemyKind.Walker, 0, true);
                 pool.Warm(parent, t, 1);
                 var v = pool.Take(parent, Of(EnemyKind.Walker, 9, true));
+                if (EliteRig.Ready && TripoKit.Enabled) { Assert.IsNotNull(v.EliteBody, "ASSET-075: a pooled Elite is the Riot Captain, which no grade touches"); return; }
                 var hull = TripoMat(v, "walker-body"); Assert.IsNotNull(hull);
                 Assert.IsTrue(Near(hull.GetColor("_GradeDark"), EliteSkin.Grade[0]), "Elite grade");
                 Hardlight.Runtime.Dressing.LookProfile.SetAll(false); TripoKit.RegradeGov();
