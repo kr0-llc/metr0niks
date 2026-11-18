@@ -39,3 +39,76 @@ The mouse look does not survive XTest pointer warps in Xephyr: after any mouse m
 - **F5 (low).** World pod labels (REPAIR, OVERCLOCK) draw over the boss bar and its beat line (28) and under the Netsight legend (17). One pod arrow reads "12136 M" in the boss arena (24).
 - The title's logo wash is a hard-edged dark rectangle (01 to 04), visible against the poster.
 - **F6.** The receipt was already complete (every line printed, BANKED at its final 150, no feed-in offset) in the first frame grabbed after the numpad-Enter extract (34, roughly 0.3 to 0.5 s after the key). The juicer's note has the paper feeding for 0.4 s and the total settling at about 1.9 s, so the print and count-up were either skipped or much faster than planned here. Worth a look by game-feel on a screen recording.
+
+## Pass 2: walkthrough video (2026-11-17)
+
+Linux development player rebuilt from `ui-redesign` at 7a812c27 (`bash tools/playtest/build.sh --only linux --dev`, build id 2026-11-17.7a812c27, 0 errors). Played in Xephyr at 1920 x 1080 with `-force-vulkan -popupwindow`, saves in temp folders (`-hlsavedir`), prefs in a temp `XDG_CONFIG_HOME`, input through XTest, music off. Sound is the effects only, recorded from a PipeWire null sink (the player's stream was moved onto it; nothing played on the desk speakers after the first seconds of the first launch). Solo only, so no IP addresses are on screen.
+
+Two sessions are cut together. Session 2 (starter build) gives the title, garage, fight, Netsight, pause, Uplink READY, receipt and the death. Session 1 (dev `loadout tank`) gives the Repair pod and the Uplink approach, hack, INCOMING and Juggernaut beat, because its chase camera was level there; in session 2 the camera had pitched to top-down. Dev tools were used only to skip dead time: `scrap 300` before the garage, `god on` for the first raid, `bandwidth 100` before the casts, `wave 4` / `clear queue` / `killall` and `timescale 3` to reach the Uplink, `tp pod`, `freeze on` while waiting for the charge, `armor 25` before the second drop. The fighting is the F9 autopilot. Console frames are cut out. None of these mark a solo raid as a dev raid: both receipts bank normally.
+
+| File | What |
+| --- | --- |
+| pass2-walkthrough.mp4 | 3:25, H.264 1920 x 1080 CRF 26, AAC, 76 MB |
+| pass2-walkthrough-720.mp4 | Same, 1280 x 720, 36 MB |
+| pass2-01-title-loop-coldstart | Title on a cold launch: the garage loop is playing (frames 4 s apart differ) |
+| pass2-02-garage-parts | PARTS after buying the Shotgun: names, FITTED and prices sit inside the cards |
+| pass2-03-garage-powers | POWERS holo after UPGRADE: Blackout Mk II · 34 |
+| pass2-04-netsight-legend-cast | Netsight with the legend open, Decoy and Blackout cast at the mech (Bandwidth 100 to 41) |
+| pass2-05-uplink-incoming | INCOMING · 6 after the hack, zone dome growing, comms "Upl1nk is ours" |
+| pass2-06-uplink-juggernaut-charge-beat | JUGGERNAUT bar with UPLINK CHARGING 4% · HOLD THE ZONE under it |
+| pass2-07-uplink-ready | UPLINK READY · EXTRACT › ENTER (and an empty COMMS card, N5) |
+| pass2-08-receipt-banked | EXTRACTED receipt after one tap of Enter: BANKED 56, PAID |
+| pass2-09-mech-destroyed | MECH DESTROYED card after the second drop |
+| pass2-10-garage-sky-after-raid | Finding N1: the garage after a raid, showing only sky |
+
+### Chapters
+
+| Time | Chapter |
+| --- | --- |
+| 0:00 | Cold launch: title poster, then the garage loop; the save-code card |
+| 0:11 | Garage: PARTS, buy the Shotgun (44) and fit it; POWERS holo, UPGRADE Blackout to Mk II; NEXT RAID card; SAVE CODE (COPIED); DROP IN |
+| 0:49 | Drop splash: LEVEL 1 OF 5, UNDERPASS, Bring it down, Scrap storm |
+| 0:54 | Fight (wave 1) |
+| 1:08 | Netsight (Tab), legend on L, cast Decoy (2) then Blackout (1) |
+| 1:37 | Repair pods landing, then "Armour repaired +34" (session 1) |
+| 1:45 | Pause, Settings (music OFF), DISPLAY page, back to the raid |
+| 2:00 | GET TO THE UPLINK · 270 M (session 1) |
+| 2:13 | HOLD E · HACK IT at the terminal |
+| 2:16 | INCOMING countdown, zone growing |
+| 2:23 | JUGGERNAUT lands (name card) |
+| 2:26 | Boss bar with the charge beat under it: UPLINK CHARGING n% · HOLD THE ZONE |
+| 2:33 | Juggernaut down; HOLD THE ZONE · n% |
+| 2:40 | UPLINK READY · EXTRACT › ENTER (session 2) |
+| 2:42 | One tap of main Enter: extract, "Left on the floor", receipt feeds in, BANKED settles at 56, PAID |
+| 2:52 | A fresh Enter: back to the garage (277 scrap) |
+| 2:57 | Second drop: splash |
+| 3:06 | Fighting without god at 25 armour |
+| 3:18 | Mech destroyed, then the MECH DESTROYED card (LOST, KEPT, YOU REACHED LEVEL 2 · WAVE 1, NEW CLIMB) |
+
+### F1 repro (main Enter on UPLINK READY)
+
+- **Single quick tap: PASS.** Session 2, tap 1.4 s after UPLINK READY showed. The raid extracted on the tap, the receipt fed in about 1.5 s later and stayed up, untouched, for 17 s. A fresh Enter then went to the garage. It is in the video at 2:40 to 2:55.
+- **2.5 s hold: PASS.** Session 1, third raid. Enter went down 0.4 s after UPLINK READY and was held 2.5 s. The receipt was up at release and still up 3.5 s later (BANKED counting 54 to 92). A fresh Enter then went to the garage. Not in the video (scratch recording only).
+
+### Pass 1 findings rechecked
+
+- F1: fixed (above).
+- F2: the PARTS text no longer clips at 1920 x 1080. The Minigun and Shotgun cards still have no thumbnail.
+- F3: fixed. The title loop plays on a cold launch, in all three launches that reached the title.
+- F5: still there. Pod arrows and REPAIR labels draw over the beat card (HOLD THE ZONE / PAUSED · NOBODY IN THE ZONE), and pod labels overlap each other.
+- F6: fixed. The receipt prints in, then BANKED counts up and PAID stamps (2:44 to 2:47).
+
+### New findings
+
+- **N1.** After one raid the garage showed only sky (pass2-10): the bay camera looked straight up. In that raid the chase camera had ended pitched straight up (autopilot plus dev input). The next garage visit looked right. The garage view seems to inherit the raid camera's pitch.
+- **N2.** After the boss lands (night), a camera pitched up at the zenith gives an all-black screen (mean luma about 1.5 of 255), with only the HUD visible. `look night off` brings the day sky back, so this is the night sky colour, not a render failure. It still reads as a broken screen.
+- **N3.** One native crash at startup in five launches: SIGSEGV in UnityPlayer and mono, right after "resizing window to 1920 x 1080" (Xephyr, Vulkan). The relaunch was fine.
+- **N4 (dev only).** The dev console's Enter also presses the screen's default button. On the title it hit NEW CLIMB (the "climb is lost" confirm), once in the garage it hit DROP IN, and on the receipt it hit BACK TO THE GARAGE. It is the same family as F1.
+- **N5.** At UPLINK READY the COMMS card shows with no text (pass2-07).
+- **N6.** The "n PODS LOST" text stays on screen behind the receipt.
+- **N7.** In Netsight, "WAVE 2 IN 1: 3 DRONES 1 WALKER" draws on top of "WAVE 1 CLEARED".
+- **N8.** The Shotgun has no garage mesh: it shows as a pink box on the arm (pass2-02). Its description line is clipped by the top edge of the stats panel.
+- **N9.** The Juggernaut died within about 10 to 15 s at level 1 in both Uplink runs (autopilot, tank build and starter build). The boss beat may be too short to read. This is for game-feel.
+- **N10.** The heat label "LOCKED 1.0 S" runs into the heat bar.
+- **N11.** If nobody presses Enter, UPLINK READY's 6 s run-out extracts on its own (session 1, first raid). Check this is intended.
+- The title wordmark's pink 0 has no slash yet (kr0's slashed-zero rule of 2026-11-17).
