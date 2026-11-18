@@ -88,12 +88,12 @@ namespace Metr0niks.Core
 
         // Which step kinds are built (kr0 2026-11-18, q-foundry-standin-pay: "dont have standins. continue until these are built"). Indexed by
         // StepKind. An op whose route holds an unbuilt kind is listed on the city map but cannot be started (Campaign.StartOp). Slice 4
-        // flips Convoy, slice 5 Strike (and Hold with the boss steps); the Bazaar stall and Salvage yard are slice 10's rest stops.
-        static readonly bool[] Built = { true /*Uplink*/, false /*Strike*/, false /*Convoy*/, true /*Safehouse*/, false /*Bazaar*/, false /*Salvage*/, false /*Hold*/ };
+        // flipped Convoy, slice 5 flips Strike (and Hold with the boss steps); the Bazaar stall and Salvage yard are slice 10's rest stops.
+        static readonly bool[] Built = { true /*Uplink*/, false /*Strike*/, true /*Convoy: slice 4, the scripted run completes (HardlightConvoyTests)*/, true /*Safehouse*/, false /*Bazaar*/, false /*Salvage*/, false /*Hold*/ };
         public static bool KindBuilt(StepKind k) => (int)k < Built.Length && Built[(int)k];
         // Tests only (and the slices that land a kind): flip one kind, or put the table back to what ships.
         public static void SetBuilt(StepKind k, bool built) => Built[(int)k] = built;
-        public static void ResetBuilt() { for (int i = 0; i < Built.Length; i++) Built[i] = i == (int)StepKind.Uplink || i == (int)StepKind.Safehouse; }
+        public static void ResetBuilt() { for (int i = 0; i < Built.Length; i++) Built[i] = i == (int)StepKind.Uplink || i == (int)StepKind.Safehouse || i == (int)StepKind.Convoy; }
 
         // The first step kind of the op's route that is not built yet, or null when every step is (the op can be started).
         public static StepKind? FirstUnbuilt(int id)

@@ -22,6 +22,8 @@ namespace Hardlight.Sim
         bool hashed, tuneDefault; float[] tuneWire;
 
         public static RaidSpec Uplink(int alert = 1) => new RaidSpec { Alert = alert };
+        /// <summary>The Foundry Belt's Convoy at an alert (op 2's first raid): the Furnace draft does not apply to it (FurnaceDraftOn).</summary>
+        public static RaidSpec Convoy(int alert = 2) => new RaidSpec { Kind = RaidKind.Convoy, Profile = ProfileId.FoundryBelt, Alert = alert, Rule = RaidRule.FurnaceDraft };
         public RaidSpec With(System.Action<RaidSpec> edit) { var c = (RaidSpec)MemberwiseClone(); c.hashed = false; edit(c); return c; }
 
         /// <summary>True for the spec the old constructor builds (Uplink on the Undercity, no rule, the Juggernaut): it adds nothing to the hash or the wire.</summary>

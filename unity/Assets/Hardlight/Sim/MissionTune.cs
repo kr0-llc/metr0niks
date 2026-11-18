@@ -14,29 +14,29 @@ namespace Hardlight.Sim
     {
         // ---- the Convoy (slice 4)
         public float ConvoyNearR = 12f;                  // the stay-near radius (kr0, 2026-11-18: "closer like in overwatch escort"; the brief said 15, GDD-D129 20)
-        public float TruckSpeed = 3f, TruckArmor = 600f; // m/s; armour x the alert scale
+        public float TruckSpeed = 3f, TruckArmor = 800f; // m/s; armour x the alert scale (800: round 1 of the fixes, was 600)
         public float GateHold = 3f;                      // hold E at a gate
         public int AmbushesPerLeg = 2, AmbushRecipes = 6;   // six named recipes, none repeated in a leg
         public int ActStart0 = 0, ActStart1 = 3, ActStart2 = 7;   // the stop each act starts at (0 = the depot, 3 = leaving the rail crossing, 7 = the slag spill)
         public float SegmentDrop0 = 40f, SegmentDrop1 = 35f, SegmentDrop2 = 30f;   // seconds between segment drops, per act
-        public float StopLull = 15f;                     // the rest after a cleared stop
+        public float StopLull = 20f;                     // the rest after a cleared stop
         public float Stop1GarrisonShare = 0.7f;          // of wave 1
-        public float BarricadeAt = 143f, BarricadeHp = 1600f;   // metres into the stop 3 to 4 leg; about 8 s of two mechs' fire (HP is a placeholder: slice 4 measures it)
+        public float BarricadeAt = 143f, BarricadeHp = 700f;   // metres into the stop 3 to 4 leg; BarricadeHp is about 8 s of two mechs' minigun fire (2 x GunDmg x GunRate = 88 a second; measured in slice 4: the first draft's 1600 took 18 s)
         public float LoadOutWait = 30f;                  // the truck starts on E held 2 s, or after this
         public float CaptureR = 12f, CaptureTime = 15f;
         public float ControlR = 8f, ControlHold = 30f, ShuntCalm = 25f;
         public float RingHeightCap = 6f, RingTraceAt = 45f, RingCreditAt = 90f, RingCredit = 5f;
-        public float SoloHoldScale = 0.67f, StopWaveStagger = 8f, TruckShield = 10f;
+        public float SoloHoldScale = 0.67f, StopWaveStagger = 8f, TruckShield = 20f;   // TruckShield: solo only, seconds of no damage when a stop's timer starts
         public float BranchHold = 2f, ForkCalm = 20f;
-        public float BranchAPay = 30f, BranchALull = 25f, BranchBDropEvery = 30f, BranchBPodRepair = 0.10f;
+        public float BranchAPay = 30f, BranchALull = 25f, BranchBDropEvery = 40f, BranchBPodRepair = 0.25f;
         public int BranchBSniperPings = 2;
         public int LoadLifts = 3; public float LoadLiftTime = 25f;
-        public float RefuelTime = 40f, RefuelRepair = 0.30f, StopRepair = 0.10f;
+        public float RefuelTime = 40f, RefuelRepair = 0.30f, StopRepair = 0.15f;
         public int SpillValves = 3; public float ValveHp = 120f, CrustSpeed = 1f, SpillLen = 24f;
         public float DockUnload = 90f, DockContestR = 10f, DockContestFill = 0.33f, DockCheckpointAt = 0.5f;
         public float LastLoadAt = 0.6f, LastLoadDropEvery = 20f, DockLockAt = 0.95f;
         public int TruckResumes = 0; public float ResumeArmorFloor = 0f;   // kr0 2026-11-16: a destroyed truck loses at once; the floor is unused
-        public float StopPay = 6f;                       // scrap a cleared stop, x the alert scale
+        public float StopPay = 10f;                       // scrap a cleared stop, x the alert scale
         // ---- the shared garrison AI (this slice)
         public float GuardSight = 25f, GuardHear = 40f;  // a guard sees a mech within GuardSight; gunfire within GuardHear alerts the site
         public float ResponseEvery = 15f; public int ResponseCap = 4;   // one response drone every 15 s, at most 4 alive per site
@@ -51,6 +51,30 @@ namespace Hardlight.Sim
         // ---- hazards (slice 8)
         public float PoolSize = 4f, PoolTime = 8f, PoolEnemyDps = 25f, PoolMechDps = 10f, PoolHeat = 8f;
         public float VentCue = 1f, VentJet = 4f, VentCalm = 6f, VentCool = 10f;
+
+        // ---- slice 4 build additions (fields added in the slice; the wire and the hash read every numeric field in name order, so a new field is not special: it just differs from the default once changed)
+        public float TruckAggro = 1.25f;                    // an enemy hunts the truck while it is no more than this many times farther than the nearest living mech
+        public float TruckR = 4f, TruckH = 6f;           // the truck's hit cylinder (orbs and bashes), and the standoff the barricade and the crust keep from its centre
+        public float DepotHold = 2f;                     // E held this long at the cab starts the truck (or LoadOutWait runs out)
+        public float ConsoleR = 6f;                      // a gate console's, a crane console's and the cab's use radius (a control spot with ring radius 0)
+        public float SegDropLo = 55f, SegDropHi = 85f;   // a segment drop lands this far from the truck
+        public int SegDropSize = 3, ActBulwarkEvery = 2; // enemies in a segment drop (one more a pilot beyond the first); in act 3 every Nth drop holds a Bulwark
+        public float AmbushAt1 = 0.45f, AmbushAt2 = 0.85f;   // the set ambushes fire this far into a leg
+        public float HalfWaveShare = 0.5f;               // a half-wave of the rail crossing: this share of the act's wave
+        public float ExitR = 6f, ExitHold = 2f, ExitDx = -22f, ExitDz = 16f;   // the extraction ring that lights beside the dock (offset from it); E held ExitHold s inside it
+        public float HookTime = 1f, CraneDropDmg = 200f; // seconds of fire on the ladle crane's hook, and what its container does to enemies under it
+        public float AimHitR = 2.5f;                     // how near a firing mech's aim line must pass a hook, valve or barricade to hit it
+        public float BarricadeHitR = 6f, ValveHitR = 2f, HookHitR = 3f;
+        public float LastLoadSize = 1f;                  // the final surge: this share of a wave-3 group (plus its Elite)
+        // ---- slice 4 fixes round 1 (game-feel and exploit-hunter, 2026-11-18)
+        public float SoloTruckArmor = 1.25f, SoloGarrisonScale = 0.7f;   // a solo pilot's truck has this much more armour; a solo pilot's garrisons are this share of the size
+        public float NearGrace = 0.3f;                   // the stay-near leash: a rolling truck keeps rolling this long after the last mech leaves the radius (no flicker at the edge)
+        public float RestClearAfter = 15f, RestClearR = 90f;   // the refuel and the shunt calm start when no enemy is within RestClearR of the truck, or after this many seconds
+        public float PayR = 50f, PayDy = 12f;            // a pilot is paid a stop, the branch or the delivery only within this of the truck (and this far up or down)
+        public int ResponseMax = 8;                      // response drones one alert of one site may call in all (a garrison is not a farm)
+        public int SpillDropsCap = 3, LastLoadDropsCap = 4, MaxResumes = 3;   // spill drops before a valve breaks; last-load drops; crew-wipe resumes a Convoy allows
+        public float LockBreak = 60f;                    // the dock's 95% lock lets go after this long with no damage to the Elite
+        public float PodLandAfter = 3f;                  // a repair pod laid for the truck lands this many seconds after its marker
 
         public static readonly MissionTune Default = new MissionTune();   // never edit; use With
 
@@ -67,10 +91,15 @@ namespace Hardlight.Sim
             for (int i = 0; i < v.Length; i++) { var o = WireFields[i].GetValue(this); v[i] = o is int n ? n : (float)o; }
             return v;
         }
-        /// <summary>True when every value is finite and not negative (every tunable is a time, a length, a count or a share): the check a tune off the wire passes.</summary>
+        /// <summary>True when every value is finite and not negative, bar the Dx/Dz offsets (every other tunable is a time, a length, a count or a share): the check a tune off the wire passes.</summary>
         public static bool Valid(float[] v)
         {
-            foreach (float f in v) if (float.IsNaN(f) || float.IsInfinity(f) || f < 0f || f > 16777216f) return false;   // 2^24: the ints travel as floats
+            for (int i = 0; i < v.Length; i++)
+            {
+                float f = v[i];
+                bool offset = i < WireFields.Length && (WireFields[i].Name.EndsWith("Dx") || WireFields[i].Name.EndsWith("Dz"));   // an offset may be negative
+                if (float.IsNaN(f) || float.IsInfinity(f) || (f < 0f && !offset) || Math.Abs(f) > 16777216f) return false;
+            }   // 2^24: the ints travel as floats
             return true;
         }
         public static MissionTune FromArray(float[] v)

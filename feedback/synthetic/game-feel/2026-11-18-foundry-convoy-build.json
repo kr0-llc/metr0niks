@@ -1,0 +1,270 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-18-foundry-convoy-build",
+  "date": "2026-11-18",
+  "mode": "build",
+  "brief": {
+    "question": "Is the built Foundry Convoy (slice 4) fun and fair against the plan's criteria and GF-1..GF-12: pacing, rests, truck survivability at a 12 m leash, the anchor/point split, held-reason chip, first-time feel per stop?",
+    "scope": [
+      "unity/Assets/Hardlight/Sim/RaidConvoy.cs",
+      "unity/Assets/Hardlight/Sim/RaidConvoyStops.cs",
+      "unity/Assets/Hardlight/Sim/MissionTune.cs",
+      "unity/Assets/Hardlight/Tests/ConvoyBot.cs",
+      "design/plans/2026-11-16-foundry-belt-build-plan.md#5",
+      "design/plans/2026-11-16-foundry-belt-district.md#4"
+    ],
+    "evidence": ["scripted ConvoyBot run in HardlightConvoyTests (read, not run); implementer's report that 1 kill per 10 s loses the truck at the fork (relayed, not reproduced)"],
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "unity/Assets/Hardlight/Sim/RaidConvoy.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/RaidConvoyStops.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/MissionTune.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/HlTune.cs" },
+    { "path": "unity/Assets/Hardlight/Tests/ConvoyBot.cs" },
+    { "path": "unity/Assets/Hardlight/Tests/HardlightConvoyTests.cs" },
+    { "path": "unity/Assets/Core/Rules/WaveTable.cs" },
+    { "path": "unity/Assets/Core/Profile/RulesProfile.cs" },
+    { "path": "design/plans/2026-11-16-foundry-belt-build-plan.md" },
+    { "path": "design/plans/2026-11-16-foundry-belt-district.md" },
+    { "path": "feedback/synthetic/game-feel/2026-11-16-convoy-redesign.md" },
+    { "path": "tools/schemas/specialist-report.schema.json" }
+  ],
+  "verdict": "concerns",
+  "summary": "Read from code and the scripted bot, never played, so at most concerns. Truck fairness is the risk: TruckAggro 2 with a 12 m leash makes every enemy past 24 m hunt an undodgeable truck. Rests stop drops, not enemies; the chip misreports no-pilot at lifts, refuel and dock.",
+  "findings": [
+    {
+      "id": "GF-1", "severity": "high",
+      "title": "TruckAggro 2 with a 12 m leash makes the truck the only target past 24 m; it cannot dodge",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoy.cs", "line": 175, "quote": "return Dist2(b.X, b.Z, Truck.X, Truck.Z) <= Dist2(b.X, b.Z, m.X, m.Z) * k * k ? TruckMech : m;" },
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 71, "quote": "DroneSight = 10f * LenK, DroneRange = 6.5f * LenK, DroneFireEvery = 2.2f;" }
+      ],
+      "recommendation": "With every mech inside the 12 m leash the nearest mech is at least d_t - 12 away, so the truck is the sole target once d_t >= 12k/(k-1): 24 m at k=2, 36 m at 1.5, 60 m at 1.25. Drones fire from 40.6 m, so at k=2 every drone hunts the truck and the anchor never soaks. Orbs cannot be dodged by the truck (4 m cylinder, 6 m tall) and orbs aimed at mechs that cross it hit it too. 600 armour is 86 orbs (both armour and orb damage scale by LvDmg), about 190 drone-seconds. A 4-drone group killed one per 10 s costs about 20%; the 307 m leg, stop 3 to 4, has 102 s of rolling, two ambushes, a barricade, a Bulwark and 2-3 drops and only the stop-3 +10% repair. The implementer's loss at the fork is consistent. Try TruckAggro 1.25, TruckArmor 800, StopRepair 0.15, SegDropLo/Hi 55/85 (drops currently land 40-70 m out, inside drone range on arrival). For solo add a solo armour scale (new field, 1.25) rather than a harder number for two. Verify by hand: how long a real pair takes to kill a drone at 40 m and 8 m up.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid", "beat": "Stop 3 to 4 leg, the fork, the dock", "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "I never got shot and the truck died anyway, and I could not do anything about the drones I could not reach" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "sole_target_distance_m": { "k2": 24, "k1.5": 36, "k1.25": 60, "k1": "never" }, "truck_armor_orbs": 86, "drone_orb_per_s": 0.45, "group_cost_pct_at_10s_per_kill": 20, "repairs_pct_per_run": "8 stops x 10 + refuel 30 + pod" },
+        "knobs": [
+          { "param": "TruckAggro", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": 2, "try": 1.25 },
+          { "param": "TruckArmor", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": 600, "try": 800 },
+          { "param": "StopRepair", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": 0.10, "try": 0.15 },
+          { "param": "SegDropLo / SegDropHi", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": "40 / 70", "try": "55 / 85" },
+          { "param": "SoloTruckArmorScale (new)", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": "none", "try": 1.25 }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2", "severity": "high",
+      "title": "Stakes sit on the one thing you cannot dodge for: a mech's death is free, the truck's ends 17 minutes",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoy.cs", "line": 248, "quote": "// a down mech stands up beside the truck, free: its death only cost it the way to here" },
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoy.cs", "line": 195, "quote": "State = RaidState.Lost; Banked = 0;   // kr0, 2026-11-16: a destroyed truck loses the raid at once; no resumes" }
+      ],
+      "recommendation": "kr0's rule (no truck resumes) stands. What the build must add is legibility, since the dock's 50% checkpoint protects only a mech wipe: a screen-edge truck armour bar, the under-fire bark when every pilot is 30-45 m out, a visible shield state during TruckShield, and the armour number at each stamp. Consider letting kr0 choose, after hand play, a one-line softening such as the checkpoint restoring a floor of armour (a rule change, kr0's call). Mech death being free also means a suicide dive costs nothing: a hand test should check the anchor does not become disposable.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "raid", "beat": "Dock and any stop after minute 12", "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "We held the whole dock and the truck went down at 94%; seventeen minutes gone" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "mech_death_cost": "free revive at next checkpoint", "truck_death_cost": "whole raid", "dock_lock_to_95_s_uncontested": 31.5 },
+        "knobs": [
+          { "param": "views: truck edge bar and under-fire bark (juicer V-c)", "file": "unity/Assets/Hardlight/Runtime", "now": "event data only", "try": "ship before the hand test" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3", "severity": "high",
+      "title": "Rests are drop-free, not enemy-free: lift 3's wave and sniper are alive when the refuel starts",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoyStops.cs", "line": 296, "quote": "else { Truck.Loaded = true; stopDone(CurStop); }" },
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoyStops.cs", "line": 153, "quote": "if (anyNearTruck()) { refuelT += dt; repairTruck(Tune.RefuelRepair * dt / Tune.RefuelTime); }" }
+      ],
+      "recommendation": "Lifts 1 and 2 wait for their wave (liftPhase 2) but lift 3 clears the stop the moment its timer ends, with the wave and the roof sniper (spawned at lift start) alive, then the 40 s refuel begins. The shunt, fork and stop calms only stop new drops. The plan's 'no enemy alive for 25 s' criterion is not met by rule. Code change: lift 3 waits for its wave like the others; the refuel clock and the shunt calm start when no enemy is alive (or after about 15 s, so a stuck sniper cannot hold the rest). Number: Calm after the shunt is fine at 25.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "raid", "beat": "Stop 5 to 6 (plate store into refuel), stop 3 shunt", "dimension": "downtime",
+        "risk": { "type": "frustration", "player_moment": "The 'rest' started with a sniper still shooting and the truck being hit, so I never rested" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "refuel_s": 40, "clear_field_required": false, "lift3_wave_gated": false },
+        "knobs": [
+          { "param": "RefuelClearWait (new)", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": "none", "try": 15 },
+          { "param": "ShuntCalm", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": 25, "try": "25, counted from a clear field" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4", "severity": "medium",
+      "title": "Held-reason chip says 'stop work' not 'no pilot' at lifts, refuel and the dock bar",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoy.cs", "line": 154, "quote": "if (a >= lim - 1e-3f) { w = why; if (lim < a) lim = a; }" },
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoyStops.cs", "line": 335, "quote": "if (anyNearTruck() && !DockLocked)" }
+      ],
+      "recommendation": "At the stop's limit moveTruck reports StopWhy (1) and only reaches the no-pilot branch while the truck could still roll. The plate lift, the refuel and the dock bar all need a mech within 12 m, so with every mech at 13 m the progress stops and the chip data says 1 (stop work): the 2026-11-16 GF-2 complaint 'I cannot see why'. Contested 3, blocked 2, spill 4 and gate 5 are right. Fix: when the stop kind needs a mech near (lift, refuel, dock) and none is, report 0. Chip text for a ring or console stop with no one working it should read 'take the ring'.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second", "beat": "Dock unload, a lift, the refuel with the pilot at 13 m", "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "The bar stopped and the chip says it is working" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "why_codes": "0 no pilot, 1 stop work, 2 blocked, 3 contested, 4 spill, 5 gate", "wrong_at": "lift, refuel, dock with no mech within 12 m" },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5", "severity": "medium",
+      "title": "Calms are shorter than they sound; leg 1 fires both ambushes 0.2 s apart, 8 s before the furnace gate",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoy.cs", "line": 324, "quote": "if ((legFired[leg] & (1 << k)) != 0 || at < (k == 0 ? Tune.AmbushAt1 : Tune.AmbushAt2)) continue;" },
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoyStops.cs", "line": 111, "quote": "lastDone = i; NextStop = i + 1; CurStop = -1; Calm = Math.Max(Calm, Tune.StopLull);" }
+      ],
+      "recommendation": "StopLull 15 s is 45 m of travel. Leg 1 (stop 1 to 2) is 70 m, so the lull ends at 0.64 and both thresholds (0.30, 0.65) pass within 0.2 s: two ambushes in one tick pair, then the gate's garrison 25 m on. Longer legs spread fine (0.32-0.48). The fork's 20 s ForkCalm is counted down while parked, so by the time the lane is locked it is mostly gone. Try AmbushAt1 0.45 and AmbushAt2 0.85, or one ambush on legs under 100 m (a new field ShortLegM 100).",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute", "beat": "Leg stop 1 to stop 2", "dimension": "pacing",
+        "risk": { "type": "frustration", "player_moment": "Two ambushes at once, then the gate, in the first three minutes" },
+        "curve": { "leg_m": [60, 70, 124, 307, 252, 96, 93, 132, 142], "lull_m": 45, "lull_fraction_by_leg": [0.75, 0.64, 0.36, 0.15, 0.18, 0.47, 0.48, 0.34, 0.32] },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "AmbushAt1", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": 0.30, "try": 0.45 },
+          { "param": "AmbushAt2", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": 0.65, "try": 0.85 },
+          { "param": "ShortLegM (new)", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": "none", "try": "100, one ambush under it" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6", "severity": "medium",
+      "title": "The last load is the longest fight, not the biggest: Elite and 3-4 drones, then 7 every 20 s",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoyStops.cs", "line": 352, "quote": "actCounts(Tune.LastLoadSize, 3, out int d, out int w);" },
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoy.cs", "line": 78, "quote": "stopGarr[8] = placeGarrison(8, 3, 1f, true);" }
+      ],
+      "recommendation": "At alert 2 wave 3 is 3 drones, 0 walkers and the Elite (walkers round to 0), so the first surge is the Elite plus 3 (+1 per extra pilot) drones: about the same as the quay gate garrison (3 drones, 1 Elite walker, a Bulwark) and a lift (4 drones, 1 walker). Later drops are 4 drones and 3 ticks. By duration it is the peak (31.5 s from 60% to the 95% lock when uncontested; 95 s at x0.33). By count it is not. Raise LastLoadSize to 1.5 only after finding 1 lands, because a bigger surge on a fragile truck loses the finale. Add a Bulwark to the first surge for a signature mix (GF-12 of the redesign).",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid", "beat": "Dock, LAST LOAD", "dimension": "escalation",
+        "risk": { "type": "disengagement", "player_moment": "That was the big finale? It was a wave 3 again" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "first_surge_bodies_2p": 5, "later_drop_bodies_2p": 7, "quay_gate_garrison": 5, "lift_wave_2p": 5, "surge_s_uncontested": 31.5, "surge_s_contested": 95 },
+        "knobs": [
+          { "param": "LastLoadSize", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": 1.0, "try": "1.5 after GF-1" },
+          { "param": "LastLoadDropEvery", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": 20, "try": 15 }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7", "severity": "medium",
+      "title": "Anchor/point split: not a tedious ferry in time, but solo is four walk-hold-walk stops in a row at the truck's expense",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoyStops.cs", "line": 135, "quote": "void startShield() { if (!shieldGiven && Mechs.Count == 1) Truck.Shield = Tune.TruckShield; shieldGiven = true; }" },
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoy.cs", "line": 76, "quote": "stopGarr[1] = placeGarrison(1, 1, Tune.Stop1GarrisonShare, false);" }
+      ],
+      "recommendation": "Controls sit 34-40 m from the truck at stops 1, 2, 3, 4 and 8: about 9 s a round trip at 8 m/s, under a minute of 17, and the truck holds only while it is parked (no segment drops during a stop), so the walk is cheap. Real costs: stops 1-4 are the same shape four times in the first 8 minutes; garrisons ignore pilot count (drops, lifts and the surge add a drone per extra pilot), so solo meets the duo garrison at 1, 2 and 8; the 10 s shield covers half the 20 s solo rail hold while two half-waves head for a truck 38 m from the box. Try TruckShield 20 for solo, and scale garrisons for one pilot (new field SoloGarrisonScale 0.7). Valves and the barricade can be shot from the truck, so those are not a ferry.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute", "beat": "Stops 1 to 4 and 8, solo", "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "I held the signal box for 20 s and the truck died behind me" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "control_dist_m": "34-40", "round_trip_s_at_8mps": 9, "ferry_stops": 5, "ferry_total_s": 50, "solo_rail_hold_s": 20, "shield_s": 10 },
+        "knobs": [
+          { "param": "TruckShield", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": 10, "try": 20 },
+          { "param": "SoloGarrisonScale (new)", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": "none", "try": 0.7 }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8", "severity": "medium",
+      "title": "Branch B is now dominated: longer, more enemies, and a 10% pod is 65 armour",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/MissionTune.cs", "line": 33, "quote": "public float BranchAPay = 30f, BranchALull = 25f, BranchBDropEvery = 30f, BranchBPodRepair = 0.10f;" }
+      ],
+      "recommendation": "GF-1 of the redesign feared A dominated; the fix overshot. B is 140 m longer (131 s against 84 s), drops every 30 s (about 4 drops), two snipers and the leg's ambushes: about 30 bodies against about 23 on A, for +10% armour (65) and no pay, while A pays +30 and a 25 s lull. With a fragile truck nobody picks B. Make B long and steady, not heavier: BranchBDropEvery 40, BranchBPodRepair 0.25. A's burst (two roof snipers and walkers) stays the loud choice.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute", "beat": "Stop 4, the fork", "dimension": "agency",
+        "risk": { "type": "disengagement", "player_moment": "Everyone takes A; the other lane is a trap" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "A_m": 252, "B_m": 392, "A_s": 84, "B_s": 131, "A_bodies_est": 23, "B_bodies_est": 30, "A_pay": 30, "A_lull_s": 25, "B_pod_pct": 10 },
+        "knobs": [
+          { "param": "BranchBDropEvery", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": 30, "try": 40 },
+          { "param": "BranchBPodRepair", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": 0.10, "try": 0.25 }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-9", "severity": "medium",
+      "title": "The pacing criteria are not tested; branch B's stretch is 6:30 against a 6:45 limit",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Tests/HardlightConvoyTests.cs", "line": 217, "quote": "public void TheRunHasFiveSegmentRestsAndCheckpointsAtEveryStopAndLift()" },
+        { "path": "design/plans/2026-11-16-foundry-belt-build-plan.md", "line": 84, "quote": "no stretch over 6:45 without a rest or calm (target about 5:30)" }
+      ],
+      "recommendation": "That test asserts only CheckpointNo == 11; the run test asserts only 15-20 min, 3 acts and 8 stops. Nothing measures the 6:45, 90 s, 25 s or last-surge criteria, and the bot's invulnerable mechs (armour 1e6) and 3-6 s kills hide the damage budget. By plan arithmetic: longest stretch without a rest is 5:35 on A and about 6:30 on B (shunt end 5:35 to refuel about 12:05; B has no lull), missing the 5:30 aim; no gap without a decision over about 35 s. Add a test that derives stretch, decision gaps, enemies-alive at each rest start and the surge count from runEvents, and a bot at 1 kill per 10 s that must finish (the implementer found it loses at the fork).",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "raid", "beat": "Whole raid", "dimension": "pacing",
+        "risk": { "type": "frustration", "player_moment": "Six and a half minutes of non-stop fighting before the refuel" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "stretch_A": "5:35", "stretch_B": "6:30", "limit": "6:45", "drive_s": 424 },
+        "knobs": [
+          { "param": "BranchBDropEvery", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": 30, "try": 40 },
+          { "param": "StopLull", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": 15, "try": 20 }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-10", "severity": "low",
+      "title": "A cleared stop pays 6 scrap: less than two drone kills",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/MissionTune.cs", "line": 39, "quote": "public float StopPay = 6f;                       // scrap a cleared stop, x the alert scale" },
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 76, "quote": "DroneScrapMin = 3, DroneScrapMax = 5, WalkerScrapMin = 8, WalkerScrapMax = 10;" }
+      ],
+      "recommendation": "Eight stamps pay 48 scrap against 80 on delivery and 30 for A; a stamp at the end of a 90 s fight pays like one walker. Try StopPay 10 so each stamp is a small moment.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid", "beat": "Every cleared stop", "dimension": "reward_cadence",
+        "risk": { "type": "disengagement", "player_moment": "The stamp felt like nothing" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "stamps": 8, "stamp_pay_now": 6, "delivery": 80, "branch_A": 30 },
+        "knobs": [ { "param": "StopPay", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": 6, "try": 10 } ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-11", "severity": "low",
+      "title": "The leash edge has no hysteresis, and parking the truck pauses all pressure",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoy.cs", "line": 103, "quote": "float r2 = Tune.ConvoyNearR * Tune.ConvoyNearR;" },
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoy.cs", "line": 304, "quote": "if (!Truck.Rolling || Calm > 0 || CurStop >= 0) return;" }
+      ],
+      "recommendation": "A mech orbiting at 12 m toggles Rolling per tick (a 3 m/s stutter, a TruckMove event each change, a flickering chip). Drops count only while the truck rolls, so standing at 13 m is a full pause: good agency, but it removes the 'keep pushing' pressure that Overwatch's clock gives. Do not change before hand play; if it stutters, add a 0.3 s grace (new field NearGrace) and keep 12 m. Pass the parking question to exploit-hunter.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "second", "beat": "Any time a mech sits at the leash edge", "dimension": "feedback_juice",
+        "risk": { "type": "frustration", "player_moment": "The truck keeps stuttering when I strafe around it" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "leash_m": 12, "truck_speed_mps": 3, "mech_speed_mps": 8 },
+        "knobs": [ { "param": "NearGrace (new)", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": "none", "try": "0.3, only if hand play shows the stutter" } ],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "Any real play: no capture, log or sweep was read; drone kill time at 40 m, 8 m up in 16 m lanes is unknown",
+    "Stop-by-stop first-time feel beyond reading the handlers (ring and chip views are slice V-c and not built)",
+    "Mech armour and revive numbers against truck damage (HlMoveTune not read in full)",
+    "Exploit abuse: parking at 13 m, ring stalls, the refuel pod (exploit-hunter)",
+    "Tick and sniper targeting of the truck (huntTarget is used only by drones, walkers and Bulwarks)",
+    "Spill drops land while stopped by design, so the plan's 'no drop while stopped' criterion needs a spill and dock exception",
+    "Lore wording and the open Convoy-in-every-op length question"
+  ]
+}
