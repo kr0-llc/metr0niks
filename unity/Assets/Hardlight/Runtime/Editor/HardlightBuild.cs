@@ -68,7 +68,7 @@ namespace Hardlight.Runtime
             bool dev = Array.IndexOf(Environment.GetCommandLineArgs(), "-hlDevBuild") >= 0;
             var product = PlayerSettings.productName; var company = PlayerSettings.companyName; var fullscreen = PlayerSettings.fullScreenMode;
             var resizable = PlayerSettings.resizableWindow; var w = PlayerSettings.defaultScreenWidth; var h = PlayerSettings.defaultScreenHeight;
-            var background = PlayerSettings.runInBackground; var compression = PlayerSettings.WebGL.compressionFormat; var fallback = PlayerSettings.WebGL.decompressionFallback;
+            var background = PlayerSettings.runInBackground; var compression = PlayerSettings.WebGL.compressionFormat; var fallback = PlayerSettings.WebGL.decompressionFallback; var hashNames = PlayerSettings.WebGL.nameFilesAsHashes;
             bool ok = false; bool retina = PlayerSettings.macRetinaSupport;
             object macArch = target == BuildTarget.StandaloneOSX ? MacArchitecture("x64ARM64") : null;   // universal binary
             var buildTarget = target == BuildTarget.WebGL ? NamedBuildTarget.WebGL : NamedBuildTarget.Standalone;
@@ -91,6 +91,11 @@ namespace Hardlight.Runtime
                 retina = MacRetinaOff(target);
                 PlayerSettings.runInBackground = true;       // a copy that is not focused must keep stepping (two copies on one PC)
                 PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip; PlayerSettings.WebGL.decompressionFallback = true;
+                if (target == BuildTarget.WebGL && Array.IndexOf(Environment.GetCommandLineArgs(), "-hlWebHosted") >= 0)
+                {   // tools/web/build.sh (TDD-D44): the hosted web build. Brotli with no JS fallback (the host sends Content-Encoding: br), file names hashed so they cache for a year
+                    PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli; PlayerSettings.WebGL.decompressionFallback = false;
+                    PlayerSettings.WebGL.nameFilesAsHashes = true;
+                }
                 var args = (il2cppArgs ?? "").Contains(Il2CppNoFma) ? il2cppArgs : ((il2cppArgs ?? "") + " " + Il2CppNoFma).Trim();
                 PlayerSettings.SetAdditionalIl2CppArgs(args);
                 Debug.Log($"HLBUILD IL2CPP args: {args} (backend {PlayerSettings.GetScriptingBackend(buildTarget)})");
@@ -110,7 +115,7 @@ namespace Hardlight.Runtime
                 PlayerSettings.resizableWindow = resizable; PlayerSettings.defaultScreenWidth = w; PlayerSettings.defaultScreenHeight = h;
                 PlayerSettings.SetManagedStrippingLevel(buildTarget, stripping);
                 PlayerSettings.SetAdditionalIl2CppArgs(il2cppArgs ?? "");
-                PlayerSettings.runInBackground = background; PlayerSettings.WebGL.compressionFormat = compression; PlayerSettings.WebGL.decompressionFallback = fallback;
+                PlayerSettings.runInBackground = background; PlayerSettings.WebGL.compressionFormat = compression; PlayerSettings.WebGL.decompressionFallback = fallback; PlayerSettings.WebGL.nameFilesAsHashes = hashNames;
                 if (macArch != null) MacArchitecture(macArch);
                 PlayerSettings.macRetinaSupport = retina;
                 if (File.Exists(IdPath)) { AssetDatabase.DeleteAsset(IdPath); }
