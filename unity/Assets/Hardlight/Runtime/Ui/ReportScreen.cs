@@ -106,6 +106,7 @@ namespace Hardlight.Runtime.Ui
             kept = HlUi.Label(destroyed, "", LineSize, HlUi.Ink0, new Vector2(0, -4), new Vector2(LineW, LineH));
             reached = HlUi.Label(destroyed, "", 46, HlUi.Ink0, new Vector2(0, -108), new Vector2(LineW, 60), TextAnchor.MiddleCenter, true);
             newClimb = HlUi.Button(destroyed, PlayerWords.NewClimb, new Vector2(0, -262), new Vector2(600, 100), PInk.Pink, Continue, 56);
+            BuildNewStrip(root);
         }
 
         public void Show(bool on) { gameObject.SetActive(on); }
@@ -138,7 +139,8 @@ namespace Hardlight.Runtime.Ui
                 HlUi.SetText(cont, g.ReportGoesToCityMap ? PlayerWords.ToCityMap : PlayerWords.BackToGarage);   // release pass: an op extract goes on to the city map, so the button says so
                 from = g.BankBefore; to = s.Bank; t = 0; counting = to != from; ShownBank = counting ? from : to;
                 bank.text = ShownTake.ToString();
-                var rc = Receipt(snap, to - from, g.LastCubesLost, g.LastCrateItem);
+                int fresh = g.NewPostersLastRaid;   // GDD-D139: the cuts this extract added to the collection (their bonus is in the bank)
+                var rc = Receipt(snap, to - from, g.LastCubesLost, g.LastCrateItem, Collection.Count(fresh));
                 CloseUp(rc.Lines.Count);
                 stampBox.gameObject.SetActive(!rc.NotBanked);   // review S3: a dev raid banks nothing: no PAID
                 for (int i = 0; i < MaxLines; i++)
@@ -153,6 +155,8 @@ namespace Hardlight.Runtime.Ui
             }
             var sb = new StringBuilder();
             if (snap.Partners != null) foreach (var p in snap.Partners) sb.Append(sb.Length > 0 ? "\n" : "").Append(PartnerLine(p, g.PilotLabel(p.Slot)));
+            ShowNewStrip(died ? 0 : g.NewPostersLastRaid);
+            if (!died) { var coll = CollectionLine(s.Records != null ? s.Records.Posters : 0, g.NewMonstersLastRaid, (snap.Total ?? new WaveStats()).Propaganda); if (coll != null) sb.Append(sb.Length > 0 ? "\n" : "").Append(coll); }   // GDD-D139/D140: where the collection stands now
             if (!died) { var torn = TornLine((snap.Total ?? new WaveStats()).Propaganda, s.Records != null ? s.Records.Torn : 0); if (torn != null) sb.Append(sb.Length > 0 ? "\n" : "").Append(torn); }   // GDD-D135: this pilot's tally, under the receipt
             partner.text = sb.ToString();
         }
@@ -189,7 +193,7 @@ namespace Hardlight.Runtime.Ui
         /// (+ScrapCollapse, only when a span fell), Contract: name +N or FAILED (only with a contract), Revives −N (co-op, only when this pilot
         /// paid), Left on the floor N LOST (only when cubes stayed; never subtracted: they were never carried, GDD-D101), Salvage crate: item
         /// KEPT (only with a crate). At most six lines; Total is what the bank moved (bankDelta), which the summed lines add up to.
-        public static ReceiptData Receipt(Snap s, int bankDelta, int cubesLost, int crate)
+        public static ReceiptData Receipt(Snap s, int bankDelta, int cubesLost, int crate, int newPosters = 0)
         {
             var r = new ReceiptData { Total = bankDelta };
             var w = s.Total ?? new WaveStats();
@@ -200,6 +204,8 @@ namespace Hardlight.Runtime.Ui
             if (w.ReviveSpent > 0) r.Lines.Add(new Line { Label = PlayerWords.RevivesLine(w.Revives), Value = "−" + w.ReviveSpent, Signed = -w.ReviveSpent, Summed = true });
             if (w.Propaganda > 0)   // Dao pays for propaganda (GDD-D135): one row, this pilot's own boards and the scrap they paid (every board counts; the pay stops at the cap)
                 r.Lines.Add(new Line { Label = DaoLine(w.Propaganda), Value = "+" + w.ScrapPropaganda, Signed = w.ScrapPropaganda, Summed = true });
+            if (newPosters > 0)   // GDD-D139: the new-poster bonus BankExtract paid (the tears' +1 are in Dao's row); a Sweep's share shows as the not-banked line
+                r.Lines.Add(new Line { Label = NewPostersLine(newPosters), Value = "+" + newPosters * Collection.NewPosterBonus, Signed = newPosters * Collection.NewPosterBonus, Summed = true });
             int sum = Sum(r);
             if (sum != bankDelta)
             {   // review S3: the bank did not take the raid's scrap (a dev raid banks nothing): one line says so, so the receipt still adds up
@@ -215,6 +221,80 @@ namespace Hardlight.Runtime.Ui
 
         /// Dao's row: "DAO PAYS · 14 boards" (the value column carries "+X"); a single board is "1 board".
         public static string DaoLine(int boards) => $"DAO PAYS · {boards} {(boards == 1 ? "board" : "boards")}";
+
+        /// The NEW row: "NEW · 2 posters" (the value column carries the bonus, "+18").
+        public static string NewPostersLine(int n) => $"NEW · {n} {(n == 1 ? "poster" : "posters")}";
+
+        /// Under the receipt (GDD-D139/D140): "Collection: 3 of 8", and the monsters first seen this raid, by name; null when this raid tore
+        /// no board and met no new monster (a quiet raid keeps the report as it was).
+        public static string CollectionLine(int posters, int newMonsters, int boardsThisRaid)
+        {
+            if (boardsThisRaid <= 0 && (newMonsters & Collection.MonsterMaskAll) == 0) return null;
+            var line = $"Collection: {Collection.Count(posters & Collection.PosterMaskAll)} of {Collection.PosterCuts}";
+            if ((newMonsters & Collection.MonsterMaskAll) == 0) return line;
+            var sb = new StringBuilder(line).Append(" · new in the bestiary: ");
+            bool first = true;
+            for (int i = 0; i < Collection.Monsters; i++) if (Collection.Has(newMonsters, i)) { sb.Append(first ? "" : ", ").Append(CollectionScreen.MonsterName(i)); first = false; }
+            return sb.ToString();
+        }
+
+        // ---- the NEW strip (juicer, GDD-D139): the cuts this extract collected, pinned beside the receipt one by one once the count has
+        // landed, each a small picture from the boards atlas (lettering cropped, as the collection shows them) with a sticker slap.
+
+        public const int StripMax = 8; public const float StripW = 104f, StripH = 124f, StripDelay = CountTime + 0.15f, StripStagger = 0.12f, StripSlide = 0.22f, StripFrom = 90f;
+        /// Where strip thumbnail j sits (two across, beside the receipt's right edge).
+        public static Vector2 StripPos(int j) => new Vector2(420 + (j % 2) * (StripW + 14), 300 - (j / 2) * (StripH + 18));
+        /// A thumbnail's progress (0 hidden, 1 pinned) at time t since the report opened; reduced effects: pinned at once.
+        public static float StripIn(float t, int j, bool reduced) => reduced ? 1f : Mathf.Clamp01((t - StripDelay - j * StripStagger) / StripSlide);
+        readonly RawImage[] strip = new RawImage[StripMax]; readonly CanvasGroup[] stripGroup = new CanvasGroup[StripMax];
+        Text stripHead; float stripT; int stripN, stripSlapped;
+        /// Tests: the thumbnails on the strip now.
+        public int StripShown => stripN;
+
+        void BuildNewStrip(RectTransform root)
+        {
+            stripHead = HlUi.Label(root, "NEW", 40, PInk.Pink, new Vector2(477, 405), new Vector2(240, 50), TextAnchor.MiddleCenter, true, 2.5f);
+            for (int j = 0; j < StripMax; j++)
+            {
+                var card = HlUi.Img(root, "New poster " + j, HlUi.Panel, HlUi.Paper, StripPos(j), new Vector2(StripW, StripH), Mid);
+                card.rectTransform.localRotation = Quaternion.Euler(0, 0, CollectionScreen.Tilt(j));
+                stripGroup[j] = card.gameObject.AddComponent<CanvasGroup>();
+                var go = new GameObject("Picture", typeof(RectTransform), typeof(RawImage)); go.transform.SetParent(card.rectTransform, false);
+                var rt = (RectTransform)go.transform; rt.anchorMin = rt.anchorMax = rt.pivot = Mid; rt.sizeDelta = new Vector2(StripW - 16, StripH - 16);
+                strip[j] = go.GetComponent<RawImage>(); strip[j].raycastTarget = false;
+                card.gameObject.SetActive(false);
+            }
+            stripHead.gameObject.SetActive(false);
+        }
+
+        void ShowNewStrip(int mask)
+        {
+            var refs = Dressing.BoardRefs.Load();
+            stripN = 0; stripT = 0f; stripSlapped = 0;
+            for (int i = 0; i < Collection.PosterCuts && stripN < StripMax; i++)
+            {
+                if (!Collection.Has(mask, i)) continue;
+                var img = strip[stripN];
+                img.texture = refs != null ? refs.state : null; img.color = refs != null ? Color.white : CollectionScreen.Shadow;
+                img.uvRect = CollectionScreen.PictureUv(refs, i, (StripW - 16) / (StripH - 16));
+                stripN++;
+            }
+            for (int j = 0; j < StripMax; j++) stripGroup[j].gameObject.SetActive(j < stripN);
+            stripHead.gameObject.SetActive(stripN > 0);
+            PoseStrip();
+        }
+
+        void PoseStrip()
+        {
+            bool reduced = Feel.FeelSettings.Reduced;
+            for (int j = 0; j < stripN; j++)
+            {
+                float p = StripIn(stripT, j, reduced), e = 1f - (1f - p) * (1f - p);
+                stripGroup[j].alpha = p;
+                ((RectTransform)stripGroup[j].transform).anchoredPosition = StripPos(j) + new Vector2((1f - e) * StripFrom, 0);
+                if (p > 0f && j >= stripSlapped) { stripSlapped = j + 1; if (!reduced || j == 0) Feel.UiSfx.Play(Feel.UiCues.Sticker); }   // one slap per thumbnail as it starts in (reduced: one for the lot)
+            }
+        }
 
         /// The lifetime tally under the receipt (CampaignSave.Records.Torn, banked on extract); null when this raid tore nothing.
         public static string TornLine(int boardsThisRaid, int tornAllTime) => boardsThisRaid > 0 ? $"Torn, all time: {tornAllTime}" : null;
@@ -337,6 +417,7 @@ namespace Hardlight.Runtime.Ui
 
         void Update()
         {
+            if (stripN > 0 && stripT <= StripDelay + StripMax * StripStagger + StripSlide) { stripT += Time.unscaledDeltaTime; PoseStrip(); }
             if (!counting) return;
             t += Time.unscaledDeltaTime;
             ShownBank = (int)Mathf.Lerp(from, to, Mathf.SmoothStep(0, 1, t / CountTime));
@@ -344,7 +425,7 @@ namespace Hardlight.Runtime.Ui
             bank.text = ShownTake.ToString();
         }
 
-        public void Skip() { if (counting) { counting = false; ShownBank = to; bank.text = ShownTake.ToString(); } }
+        public void Skip() { if (counting) { counting = false; ShownBank = to; bank.text = ShownTake.ToString(); } if (stripN > 0 && stripT < StripDelay) { stripT = StripDelay; PoseStrip(); } }
         /// Where BACK TO THE GARAGE and NEW CLIMB go: the garage (a death already put the climb back to level 1); tests swap it.
         public System.Action Leave;
         void Continue() { Skip(); if (Leave != null) Leave(); else game.ShowGarage(); }
