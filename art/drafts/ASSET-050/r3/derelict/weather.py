@@ -1,5 +1,5 @@
 # ASSET-050 r3: derelict (rusted, ancient) variants of the r2 street-kit meshes, made locally at 0 CU.
-#   python3 weather.py            -> writes street-<name>-derelict.glb next to this file (texture embedded)
+#   python3 weather.py            -> writes street-<name>-derelict.glb into art/hardlight/meshes/street-kit/derelict/ (texture embedded)
 # Geometry and UVs are untouched; only the baked ink texture is weathered. Every texel gets its 3D point and
 # normal (rasterised from the UV atlas), so rust, streaks and sun-bleach follow the object, not the atlas.
 # Effects: sun-bleached and faded paint, rust bloom (more low down and in patches), vertical grime streaks,
@@ -11,6 +11,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.normpath(os.path.join(HERE, '../../../../hardlight/meshes/street-kit'))
+OUT = os.path.normpath(os.path.join(HERE, '../../../../hardlight/meshes/street-kit/derelict'))  # kept variants live in the kit (kr0 keep 2026-11-18)
 
 # per part: rust amount, hue windows (degrees) to kill as dead lamps / glass; optional fade (paint fade 0-1),
 # ink (how much of the ink line is kept), broken (fBm threshold for dark broken panels, lower = more), age (overall brightness)
@@ -136,7 +137,7 @@ def weather(name, cfg):
     img = Image.fromarray((out * 255).astype(np.uint8))
     mat.baseColorTexture = img
     mat.name = f'{name}-derelict'
-    dst = os.path.join(HERE, f'street-{name}-derelict.glb')
+    dst = os.path.join(OUT, f'street-{name}-derelict.glb')
     sc.export(dst)
     print(name, 'texels', len(r), '->', os.path.relpath(dst, HERE))
 
