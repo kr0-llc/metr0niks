@@ -364,6 +364,7 @@ namespace Hardlight.Runtime.Feel
         void LateUpdate()
         {
             if (runner.Raid == null) return;
+            if (runner.Chase != null && runner.Cam != null && runner.Chase.Netsight <= 0f) Bursts.ClearLens(runner.Cam.transform.position, runner.Chase.Pivot);   // no debris between the lens and the mech
             if (holdT > 0)
             {
                 holdT -= Time.unscaledDeltaTime;

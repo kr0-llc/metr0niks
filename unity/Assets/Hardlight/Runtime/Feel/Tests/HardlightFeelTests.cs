@@ -16,6 +16,23 @@ namespace Hardlight.Tests
         static HlEvent Heavy(Grade g) => new HlEvent { Type = HlEv.Heavy, G = g };
 
         [Test]
+        public void DebrisOnTheLineFromTheLensToTheMech_IsDropped_AndDebrisAsideStays()
+        {
+            Vector3 cam = new Vector3(0, 8, -19), mech = new Vector3(0, 2, 0);
+            Assert.IsTrue(HlBursts.InLensPath(Vector3.Lerp(cam, mech, 0.3f), 1f, cam, mech), "a shard in front of the lens");
+            Assert.IsFalse(HlBursts.InLensPath(Vector3.Lerp(cam, mech, 0.5f) + Vector3.right * 6f, 1f, cam, mech), "debris off to the side stays");
+            Assert.IsFalse(HlBursts.InLensPath(mech + (mech - cam).normalized * 5f, 1f, cam, mech), "debris beyond the mech stays");
+            var go = new GameObject("lens test");
+            try
+            {
+                var b = go.AddComponent<HlBursts>(); b.Init();
+                b.Emit(Burst.Shards, Vector3.Lerp(cam, mech, 0.4f), 20, Vector3.zero, 0.1f);
+                Assert.Greater(b.ClearLens(cam, mech), 0, "the cloud on the lens path goes");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        [Test]
         public void PerfectHoldsLongerThanGood()
         {
             Assert.Greater(FeelCues.For(Heavy(Grade.Perfect)).HitStop, FeelCues.For(Heavy(Grade.Good)).HitStop);

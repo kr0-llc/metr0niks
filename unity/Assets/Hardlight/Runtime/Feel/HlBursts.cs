@@ -261,6 +261,42 @@ namespace Hardlight.Runtime.Feel
             edges.Clear();
         }
 
+        // ---- the lens path (release pass 2026-11-18, playtester finding 3): at the boss's leap or a collapse the chase camera ended up inside a
+        // cloud of debris cubes at the moment of death, with no read on what hit the mech. Debris and dust between the lens and the pilot's mech
+        // are dropped each frame, so the mech and the threat stay in sight. View only: the particles are cosmetic.
+        public const float LensClear = 2.2f;   // metres round the lens-to-mech line (plus the particle's own half size)
+        ParticleSystem.Particle[] lensBuf;
+
+        /// True when a particle of this size at p sits on the line from the lens to the focus (the mech), between the two.
+        public static bool InLensPath(Vector3 p, float size, Vector3 cam, Vector3 focus)
+        {
+            var d = focus - cam; float len2 = d.sqrMagnitude;
+            if (len2 < 1e-4f) return false;
+            float t = Vector3.Dot(p - cam, d) / len2;
+            if (t < 0f || t > 1f) return false;
+            float r = LensClear + size * 0.5f;
+            return (cam + d * t - p).sqrMagnitude <= r * r;
+        }
+
+        /// Drops the shards and dust puffs on the lens path; the count dropped (tests). No allocation after the first call.
+        public int ClearLens(Vector3 cam, Vector3 focus)
+        {
+            if (shards == null) return 0;
+            return ClearLens(shards, cam, focus) + ClearLens(puffs, cam, focus);
+        }
+
+        int ClearLens(ParticleSystem ps, Vector3 cam, Vector3 focus)
+        {
+            int n = ps.particleCount; if (n == 0) return 0;
+            if (lensBuf == null || lensBuf.Length < MaxShards || lensBuf.Length < MaxPuffs) lensBuf = new ParticleSystem.Particle[Mathf.Max(MaxShards, MaxPuffs)];
+            n = ps.GetParticles(lensBuf);
+            int dropped = 0;
+            for (int i = 0; i < n; i++)
+                if (lensBuf[i].remainingLifetime > 0f && InLensPath(lensBuf[i].position, lensBuf[i].GetCurrentSize(ps), cam, focus)) { lensBuf[i].remainingLifetime = 0f; dropped++; }
+            if (dropped > 0) ps.SetParticles(lensBuf, n);
+            return dropped;
+        }
+
         public int LiveParticles => shards == null ? 0 : shards.particleCount + puffs.particleCount + streaks.particleCount + glows.particleCount + charges.particleCount;
     }
 }
