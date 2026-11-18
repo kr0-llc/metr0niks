@@ -7,13 +7,25 @@ description: How Claude runs the Metr0niks agent crew by default - which agents 
 
 Claude is the orchestrator. It does not build, review or audit a slice itself: it picks the route below, launches each agent in `.claude/agents/` with its own context, passes the hand-off, and reports to kr0. kr0 owns every decision (rules, canon, kept art, anything outward-facing).
 
-## 1. Pick the route
+## 1. Pick the track, then the route
+
+Two tracks. Decide first, and write one line on `BOARD.md` saying which track and why when it is not obvious.
+
+**Full crew** (architect, implementer, juicer if there is a Player moment, reviewer, verifier, plus the specialists the plan names) when ANY of these holds:
+- It touches `Sim/` (rules, determinism), `Net/` or the network protocol (a `HlBuild.Protocol` bump), the save format, or economy and progression numbers.
+- It spans more than one system (for example sim, UI and net) or more than about 3 files of game logic.
+- It is a new feature or mechanic, a GDD rule change, or a new playable slice.
+- It carries co-op or desync risk.
+
+**Quick fix** for everything else: a bug fix, a UI, text or layout tweak, tuning a view-only value, a dev tool or build script change, docs. Hand it straight to ONE coder agent (the implementer on a smaller model, for example Sonnet) with a tight brief: the files, the fix, the scoped test to run. No architect, no juicer, no reviewer. Claude checks the diff, runs compile and the scoped tests, then pushes. If the fix turns out to touch a full-crew trigger above, stop and escalate to the full crew. When unsure, take the full crew and say so.
+
+The table below picks the route inside the full-crew track and covers the non-code requests.
 
 | Request | Route | Notes |
 | --- | --- | --- |
 | Playable slice (anything with a Player moment) | architect, specialists in `plan` mode, implementer, juicer, reviewer, verifier, game-feel in `build` mode | The full pipeline. Done needs tests and a game-feel verdict that is not `block` |
 | Feature or tool with no Player moment | architect, implementer, reviewer, verifier | Skip the juicer and the fun gate |
-| Small fix (one file, no rule change, under about 30 lines) | implementer, reviewer, verifier | Skip the architect; the reviewer still reads it cold |
+| Quick fix (no full-crew trigger, see above) | one implementer on a smaller model, no other agent | Claude checks the diff, runs compile and scoped tests, pushes |
 | Rule, number or name change | architect only, then stop | A Proposed decision row; nothing is built until kr0 accepts |
 | Audit of a doc, concept or direction | exploit-hunter, narrative-consistency and game-feel, whichever the question touches, in `audit` mode, in parallel | Briefs per `tools/schemas/README.md`; you summarise their verdicts |
 | Dialogue, quest, item or codex text, or NPCs (voice profile, backstory, relationship flags) | **Generate 5, keep 3:** lore-writer in `generate` mode, critic, `npm run lore:critic` keeps 3 per slot; narrative-consistency on the kept batch when it adds or changes lore | Everything stays `proposed` until kr0 accepts; kr0 picks from the 3 in-page |
@@ -26,7 +38,7 @@ Claude is the orchestrator. It does not build, review or audit a slice itself: i
 | What to build next, or "build something from the backlog" | `npm run gap` picks the top gap (section 3a), then the route above that fits it, with the gap brief as the architect's input | `--build claude` lets the gap agent write a small, view-only gap itself (Sonnet, Read/Edit/Write only, its own Unity test loop); the reviewer and verifier still run after it |
 | Question, research note, board or doc tidy | none | Answer or edit directly. The crew is for changes to the game |
 
-The architect's **Specialists** line overrides the defaults above for that slice. When the route is unclear, take the larger one and say which you chose.
+The architect's **Specialists** line overrides the defaults above for that slice. When the route is unclear, take the larger one and say which you chose on `BOARD.md`.
 
 ## 2. Launch an agent
 

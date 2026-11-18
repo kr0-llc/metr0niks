@@ -10,12 +10,12 @@ Write kr0 and Metr0niks with a zero. Wherever the name is styled, the 0 is pink 
 
 1. Read `BOARD.md`: the goal, who owns which files, what is open.
 2. Read only the sections of `design/gdd.md` (the game as it plays: Hardlight is the game; no decision logs or tech details) and `design/tdd.md` (general) your task needs, plus the spec and TDD of the prototype you work on in `design/prototypes/`.
-3. Any change to the game runs through the crew by default: load the `metr0niks-crew` skill (in a cloud thread, Read `.claude/skills/metr0niks-crew/SKILL.md`), pick its route and orchestrate. kr0 does not need to ask for the crew.
+3. Load the `metr0niks-crew` skill (in a cloud thread, Read `.claude/skills/metr0niks-crew/SKILL.md`) and pick a track. **Full crew** when the change is large: it touches `Sim/`, `Net/`, the save format or economy numbers, spans more than one system or about 3 files of game logic, is a new mechanic or slice, a GDD rule change, or carries co-op risk. **Quick fix** for the rest (bug, UI or text tweak, view-only tuning, tools, docs): one coder agent on a smaller model, no architect, juicer or reviewer; Claude checks the diff and runs compile and scoped tests. Escalate to the full crew if a quick fix hits a full-crew trigger. kr0 does not need to ask for the crew.
 4. Finish by updating `BOARD.md`.
 
 ## The team
 
-Five core agents run in order: architect, implementer, juicer, reviewer, verifier (small fixes skip the architect; slices with no Player moment skip the juicer). Ten specialists run when the plan's **Specialists** line names them. All live in `.claude/agents/`. Claude orchestrates them and never grades its own work: the reviewer and specialists are always separate subagents. No CrewAI. Cloud threads cannot call the agents by name; launch `general-purpose` with the agent file and its tool limit as the prompt (crew skill, section 2). Any Unity work loads the `metr0niks-unity` skill.
+Five core agents run in order: architect, implementer, juicer, reviewer, verifier (slices with no Player moment skip the juicer; a quick fix is one implementer alone, step 3). Ten specialists run when the plan's **Specialists** line names them. All live in `.claude/agents/`. Claude orchestrates them and never grades its own work: the reviewer and specialists are always separate subagents. No CrewAI. Cloud threads cannot call the agents by name; launch `general-purpose` with the agent file and its tool limit as the prompt (crew skill, section 2). Any Unity work loads the `metr0niks-unity` skill.
 
 | Agent | Job | Writes |
 | --- | --- | --- |
