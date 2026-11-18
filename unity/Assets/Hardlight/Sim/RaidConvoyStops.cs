@@ -175,10 +175,11 @@ namespace Hardlight.Sim
         {
             bool mechIn = false, contested = false;
             foreach (var m in Mechs) if (!m.Dead && Dist2(m.X, m.Z, c[0], c[2]) <= r * r) { mechIn = true; break; }
+            float gy = FloorAt(c[0], c[2], 2f, c[1] + 4f);   // the ground under the ring: the street may sit a metre over the mark
             foreach (var e in Enemies)
             {
                 if (!e.Alive || e.Dropping || Dist2(e.X, e.Z, c[0], c[2]) > r * r) continue;
-                float h = e.Y - (e.Kind == EnemyKind.Drone ? HlTune.DroneHover : 0f) - c[1];
+                float h = e.Y - (e.Kind == EnemyKind.Drone ? HlTune.DroneHover : 0f) - gy;
                 if (h <= Tune.RingHeightCap) { contested = true; break; }
             }
             StopWhy = contested ? (byte)3 : (byte)1;
@@ -392,6 +393,7 @@ namespace Hardlight.Sim
         /// <summary>Dev and tests: the stop being worked counts as cleared (no pay, no checkpoint, no calm) and the truck is free to roll to the next.</summary>
         public void DevConvoyLeave() { if (CurStop < 0) return; lastDone = CurStop; NextStop = CurStop + 1; CurStop = -1; }
         public int SegDrops => segCount;
+        public int StopGarrisonOf(int stop) => stopGarr != null && stop >= 0 && stop < stopGarr.Length ? stopGarr[stop] : -1;
 
         /// <summary>The two recipes the leg's set ambushes use (null before the truck enters it).</summary>
         public int[] LegRecipesOf(int leg) => legRecipe != null && leg >= 0 && leg < legRecipe.Length && legRecipe[leg] != null ? (int[])legRecipe[leg].Clone() : null;

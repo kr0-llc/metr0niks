@@ -73,13 +73,13 @@ namespace Metr0niks.Core.Tests
 
         // ---- no stand-ins (kr0 2026-11-18, q-foundry-standin-pay): the table of built step kinds
 
-        [Test] public void OnlyUplinkRaidsAndTheSafehouse_AreBuiltToday()
+        [Test] public void UplinkConvoyAndTheSafehouse_AreBuiltToday()
         {
             Ops.ResetBuilt();
-            foreach (StepKind k in System.Enum.GetValues(typeof(StepKind))) Assert.AreEqual(k == StepKind.Uplink || k == StepKind.Safehouse, Ops.KindBuilt(k), k.ToString());
+            foreach (StepKind k in System.Enum.GetValues(typeof(StepKind))) Assert.AreEqual(k == StepKind.Uplink || k == StepKind.Safehouse || k == StepKind.Convoy, Ops.KindBuilt(k), k.ToString());
             Assert.IsTrue(Ops.Startable(1)); for (int id = 2; id <= Ops.Count; id++) Assert.IsFalse(Ops.Startable(id), "op " + id);
-            Assert.AreEqual(StepKind.Convoy, Ops.FirstUnbuilt(2)); Assert.IsNull(Ops.FirstUnbuilt(1)); Assert.IsNull(Ops.FirstUnbuilt(99));
-            Assert.AreEqual("Convoy, Strike", Ops.UnbuiltKinds(2)); Assert.IsNull(Ops.UnbuiltKinds(1));
+            Assert.AreEqual(StepKind.Strike, Ops.FirstUnbuilt(2)); Assert.IsNull(Ops.FirstUnbuilt(1)); Assert.IsNull(Ops.FirstUnbuilt(99));
+            Assert.AreEqual("Strike", Ops.UnbuiltKinds(2)); Assert.IsNull(Ops.UnbuiltKinds(1));
         }
 
         [Test] public void StartOp_RefusesAnUnbuiltOp_AndStartsItOnceItsKindsAreBuilt()
@@ -88,7 +88,7 @@ namespace Metr0niks.Core.Tests
             try
             {
                 var c = new Campaign(CampaignSave.NewCampaign(7)); c.Progress.Take(1);
-                var err = c.StartOp(2); StringAssert.Contains("not built yet", err); StringAssert.Contains("Convoy", err);
+                var err = c.StartOp(2); StringAssert.Contains("not built yet", err); StringAssert.Contains("Strike", err);
                 Assert.IsFalse(c.Progress.InOp); Assert.IsNull(c.Save.Validate(RulesProfile.Default));
                 Ops.SetBuilt(StepKind.Convoy, true); Ops.SetBuilt(StepKind.Strike, true);
                 Assert.IsNull(c.StartOp(2)); Assert.IsTrue(c.Progress.InOp);
