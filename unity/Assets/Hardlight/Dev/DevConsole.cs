@@ -154,7 +154,7 @@ namespace Hardlight.Dev
             Add("timescale", "X", "step the sim faster or slower (0.05..8); the tick itself stays 60 Hz", NetPolicy.Off, a => TimeScale(Num(a, 1)));
             Add("tune", "[FIELD VALUE | reset]", "set a tune field (MechScale, GunRange, DroneSight, DroneRange, WalkerEngage, or any HlMoveTune number) for the next restart; no args lists the changes", NetPolicy.HostLobby, a => Tune(a));
             Add("bosses", "warden|juggernaut", "GDD-D133's switch for the next restart: warden = the Juggernaut on wave 3 (the overpass, GDD-D134) and the Warden at the Uplink; juggernaut = today's rules", NetPolicy.HostLobby, a => Bosses(a));
-            Add("spawn", "KIND [elite] [n] [at X Z | ahead M]", "drop enemies in: drone walker sniper tick bulwark boss (default 25 m ahead)", NetPolicy.HostRaid, a => Spawn(a), true, a => NetSpawn(a));
+            Add("spawn", "KIND [elite] [n] [at X Z | ahead M] [ring]", "drop enemies in: drone walker sniper tick bulwark boss (default 25 m ahead, in a row; ring spreads them round the point)", NetPolicy.HostRaid, a => Spawn(a), true, a => NetSpawn(a));
             Add("clear", "[queue]", "remove every living enemy (no credit); 'queue' also empties the rest of the wave", NetPolicy.HostRaid, a => Clear(a), true, a => NetClear(a));
             Add("killall", "", "kill every living enemy with credit (scrap, Bandwidth, stats)", NetPolicy.HostRaid, a => KillAll(), true, a => NetOp(DevOps.KillAll, 0, "killall"));
             Add("boss", "", "drop the boss 40 m ahead", NetPolicy.HostRaid, a => Spawn(new[] { "spawn", "boss", "ahead", "40" }), true, a => NetSpawn(new[] { "spawn", "boss" }));
@@ -554,6 +554,16 @@ namespace Hardlight.Dev
             return name.Replace("inf", "infinite ") + " " + (on ? "on" : "off") + Rides;
         }
 
+        /// The ring spawn's spacing: metres between neighbours, so walkers (Elites are wide) never stand on each other (release pass 2026-11-18).
+        public const float RingSpacing = 7f, RingMinR = 6f;
+        /// Point k of n spread evenly on a ring round the spawn point, its radius sized so neighbours are RingSpacing apart (at least RingMinR).
+        public static void RingPoint(int k, int n, out float dx, out float dz)
+        {
+            float rad = Math.Max(RingMinR, RingSpacing * n / (2f * (float)Math.PI));
+            double a = 2.0 * Math.PI * k / Math.Max(1, n);
+            dx = (float)(Math.Cos(a) * rad); dz = (float)(Math.Sin(a) * rad);
+        }
+
         string NetSpawn(string[] a)
         {
             NeedRaid();
@@ -564,6 +574,7 @@ namespace Hardlight.Dev
                 var t = a[i].ToLowerInvariant();
                 if (t == "elite") elite = true;
                 else if (t == "at" || t == "ahead") throw new Exception("spawn " + t + " is off in co-op (25 m ahead of the host, a boss 40 m)");
+                else if (t == "ring") { }   // co-op spawns stay a row (the sim's DevOps.Spawn); the ring is solo only
                 else if (int.TryParse(t, NumberStyles.Integer, Inv, out int c)) n = Math.Max(1, Math.Min(DevOps.MaxSpawn, c));
                 else throw new Exception("unexpected '" + a[i] + "'");
             }
@@ -594,13 +605,14 @@ namespace Hardlight.Dev
         {
             var r = NeedRaid(); var m = NeedMech();
             if (!KindOf(Arg(a, 1), out var kind)) throw new Exception("kind: drone walker sniper tick bulwark boss");
-            bool elite = false, at = false; int n = 1; float x = 0, z = 0, ahead = 25f;
+            bool elite = false, at = false, ring = false; int n = 1; float x = 0, z = 0, ahead = 25f;
             for (int i = 2; i < a.Length; i++)
             {
                 var t = a[i].ToLowerInvariant();
                 if (t == "elite") elite = true;
                 else if (t == "at") { x = Num(a, i + 1); z = Num(a, i + 2); at = true; i += 2; }
                 else if (t == "ahead") { ahead = Num(a, i + 1); i += 1; }
+                else if (t == "ring") ring = true;
                 else if (int.TryParse(t, NumberStyles.Integer, Inv, out int c)) n = Math.Max(1, Math.Min(40, c));
                 else throw new Exception("unexpected '" + a[i] + "'");
             }
@@ -608,6 +620,7 @@ namespace Hardlight.Dev
             if (!at) { x = m.X + fx * ahead; z = m.Z + fz * ahead; }
             for (int k = 0; k < n; k++)
             {
+                if (ring && n > 1) { RingPoint(k, n, out float dx, out float dz); r.SpawnAt(kind, elite, x + dx, z + dz); continue; }   // spread round the point
                 float off = (k - (n - 1) / 2f) * 3.5f;      // a row across the line of sight
                 r.SpawnAt(kind, elite, x + fz * off, z - fx * off);
             }

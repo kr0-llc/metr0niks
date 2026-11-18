@@ -61,6 +61,16 @@ namespace Hardlight.Tests.Dev
             StringAssert.DoesNotContain("error", log);
         }
 
+        [Test] public void Setup_Elites_SpreadInARing_NeverStacked()
+        {
+            var r = NewRaid(); Console(r).Run("setup wave 4 elites 10 god");
+            var el = r.Enemies.FindAll(e => e.Alive && e.Kind == EnemyKind.Walker && e.Elite);
+            Assert.AreEqual(10, el.Count);
+            float min = float.MaxValue;
+            for (int i = 0; i < el.Count; i++) for (int j = i + 1; j < el.Count; j++) { float dx = el[i].X - el[j].X, dz = el[i].Z - el[j].Z; min = Mathf.Min(min, Mathf.Sqrt(dx * dx + dz * dz)); }
+            Assert.Greater(min, 4f, "release pass: no two Elites stand on each other");
+        }
+
         // ---- mk
 
         [Test] public void Mk_TheRaidLoadoutReadsTheTier()
