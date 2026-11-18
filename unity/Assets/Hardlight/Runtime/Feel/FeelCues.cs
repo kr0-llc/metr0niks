@@ -161,6 +161,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.Tandem: return TandemCues.For(e);
                 case HlEv.BossGrab: case HlEv.BossThrowTell: case HlEv.BossThrow: case HlEv.LobImpact: case HlEv.BossGripBreak: return ThrowCues.For(e);
                 case HlEv.BossIncoming: case HlEv.SmashTell: case HlEv.Smash: case HlEv.Shockwave: case HlEv.Ricochet: return EventCues.For(e);
+                case HlEv.BossLeap: case HlEv.BossLeapLand: case HlEv.Wreck: return EventCues.For(e);   // kr0 2026-11-18: the dread kit
                 case HlEv.ChargeDone: return new Cue { Sound = Sfx.ChargeChord, Volume = 0.95f, Pitch = 1f, Burst = Burst.Sparks, Count = 30, Trauma = 0.2f, Punch = -5f, Flash = 0.4f };
                 default: return ItemCues.For(e);     // EnemySpawn, Stagger: the drop-in and the tilt read on their own; Pack A's events are in ItemCues
             }

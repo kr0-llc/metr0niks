@@ -191,7 +191,7 @@ namespace Hardlight.Tests
         public void TheShockwaveRadius_IsThirtyMetresASecond_CappedAt14_AndMatchesTheSim()
         {
             Assert.AreEqual(3f, SmashFeel.WaveRadius(0.1f), 1e-4f); Assert.AreEqual(7.5f, SmashFeel.WaveRadius(0.25f), 1e-4f);
-            Assert.AreEqual(13.5f, SmashFeel.WaveRadius(0.45f), 1e-4f); Assert.AreEqual(14f, SmashFeel.WaveRadius(0.6f)); Assert.AreEqual(0f, SmashFeel.WaveRadius(-1f));
+            Assert.AreEqual(13.5f, SmashFeel.WaveRadius(0.45f), 1e-4f); Assert.AreEqual(18f, SmashFeel.WaveRadius(0.6f));   // kr0 2026-11-18: the wave reaches 18 m (was 14) Assert.AreEqual(0f, SmashFeel.WaveRadius(-1f));
             Assert.AreEqual(HlRoster.QuakeSpeed, SmashFeel.WaveSpeed); Assert.AreEqual(HlRoster.QuakeR, SmashFeel.WaveR);
             var r = Smashing(out var b, out _); bool seen = false; int age = 0;
             for (int i = 0; i < 200 && age < 30; i++)
