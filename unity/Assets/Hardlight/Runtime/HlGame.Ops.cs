@@ -250,12 +250,26 @@ namespace Hardlight.Runtime
         }
 
 
-        // Drawn from OnGUI: the stand-in toast and the op note (IMGUI over the uGUI screens). Always false: nothing else is drawn here.
-        bool OpGui()
+        // The op note (a room op that did not check out, the extract note after it): a uGUI strip on its own overlay canvas, built on
+        // first use (release pass 2026-11-18: it was IMGUI from OnGUI, which the no-IMGUI rule forbids in the player's path).
+        GameObject opNoteRoot; UnityEngine.UI.Text opNoteText;
+        /// Tests: the op note on screen now, or null.
+        public string OpNoteShown => opNoteRoot != null && opNoteRoot.activeSelf ? opNoteText.text : null;
+        void TickOpNote()
         {
-            if (banner != null && Time.unscaledTime < bannerUntil && (Phase == Phase.Raid) == bannerInRaid && Phase != Phase.Title)
-                GUI.Label(new Rect(Screen.width * 0.5f - 320, 72, 640, 44), banner, GUI.skin.box);   // real time, not per OnGUI event (review L3)
-            return false;
+            bool on = banner != null && Time.unscaledTime < bannerUntil && (Phase == Phase.Raid) == bannerInRaid && Phase != Phase.Title;
+            if (on && opNoteRoot == null)
+            {
+                opNoteRoot = new GameObject("OpNote", typeof(RectTransform), typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler));
+                opNoteRoot.transform.SetParent(transform, false);
+                var cv = opNoteRoot.GetComponent<Canvas>(); cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.sortingOrder = 900;
+                var sc = opNoteRoot.GetComponent<UnityEngine.UI.CanvasScaler>(); sc.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1920, 1080); sc.matchWidthOrHeight = 1f;
+                var bg = HlUi.Img(opNoteRoot.transform, "Note", HlUi.Panel, HlUi.Paper, new Vector2(0, 540 - 110), new Vector2(1000, 64), new Vector2(0.5f, 0.5f));
+                opNoteText = HlUi.Label(bg.rectTransform, "", 24, HlUi.Ink0, Vector2.zero, new Vector2(960, 60), TextAnchor.MiddleCenter);
+            }
+            if (opNoteRoot == null) return;
+            if (opNoteRoot.activeSelf != on) opNoteRoot.SetActive(on);
+            if (on && !ReferenceEquals(opNoteText.text, banner)) opNoteText.text = banner;
         }
     }
 }

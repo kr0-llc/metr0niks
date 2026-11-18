@@ -308,6 +308,7 @@ namespace Hardlight.Runtime
 
         void Update()
         {
+            TickOpNote();   // HlGame.Ops: the op note strip (uGUI)
             if (run == null || run.Raid == null) return;
             var k = Keyboard.current;
             if (Phase == Phase.Raid)
@@ -503,7 +504,6 @@ namespace Hardlight.Runtime
             }
         }
 
-        void OnGUI() { OpGui(); }   // HlGame.Ops: the city map and rest stop placeholders (IMGUI until slice 6b), the stand-in toast
 
         void RefocusAfterSettings()
         {

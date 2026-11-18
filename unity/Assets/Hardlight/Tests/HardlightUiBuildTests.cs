@@ -740,8 +740,10 @@ namespace Hardlight.Tests
         public void Garage_NextRaid_ContractConditionTwistSeed()
         {
             var s = Garage(); s.OpenTab(GarageScreen.Tab.NextRaid);
-            Assert.AreEqual("LEVEL 2", s.NoteLevel.text, "NC-11: the card opens with the level");
-            var pl = g.Campaign.PlanFor(g.ChosenSeed);
+            // Before First Light, DROP IN plays First Light (op 1, alert 1): the card shows that raid, not the save's climb level (stale since the op rule)
+            var next = g.NextRaidPreview();
+            Assert.AreEqual(PlayerWords.NextRaidLevel(next.HasValue ? next.Value.level : g.Campaign.Save.Level), s.NoteLevel.text, "NC-11: the card opens with the level");
+            var pl = next.HasValue ? LevelPlan.For(next.Value.seed, next.Value.level) : g.Campaign.PlanFor(g.ChosenSeed);
             Assert.AreEqual(LevelPlan.Name(pl.Contract), s.NoteName);
             Assert.IsTrue(Texts(s.Note).Any(t => t.text == LevelPlan.Name(pl.Condition).ToUpperInvariant()), "the condition");
             var fold = s.Note.GetComponentsInChildren<RectTransform>(true).First(r => r.name == "SeedFold");
