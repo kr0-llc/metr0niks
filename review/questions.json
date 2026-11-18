@@ -951,7 +951,8 @@
       ],
       "from": "verifier",
       "added": "2026-11-18",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-18 (Review Desk): Leave it until a cross-platform build test. The Mono vs .NET 8 hash bisect is parked in design/backlog.md until someone runs the same seed's hash3600 on two or more player builds."
     },
     {
       "id": "q-gdd-d115-accept",
