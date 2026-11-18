@@ -51,6 +51,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/voxel2/captures/](art/voxel2/captures/) | Voxel2 game-view captures: viewer (Neo Slavery), drive (FBX torso twist), city street, robot clip, robot drive |
 | [unity/Assets/MetroLab/](unity/Assets/MetroLab/) | Metro Lab: the generated megacity, 1.5 km to Manhattan size (avenue canyon, plaza siege, stacked interchanges, highways, El and metro, zones, slums, sites and building types, live F2 controls); Gen (settings, plan, networks, rail, zones, buildings, chunks, walk), Runtime (streaming, skyline, controls, overlays, fly camera), Tests; scene `unity/Assets/MetroLab/Scenes/MetroLab.unity`; compiled by default, own copy of the base generator in `Gen/Base` |
 | [design/city-planning.md](design/city-planning.md) | City-planning rules for the generated megacity: networks, junctions, zoning, building types, checks (city-planner, proposed) |
+| [design/jsr-influence-options.md](design/jsr-influence-options.md) | Jet Set Radio influence: six ranked options (look, tagging, pirate radio, Crackdown, rail-riding, tag editor), discussion only; questions `q-jsr-*` on the Review Desk |
 | `unity/Assets/Legacy/_Archive/` | Retired Unity scenes and runners (Raid Lab and City Lab scenes, 2026-11-02); moved under Legacy the same day |
 | [.claude/skills/game-feel/SKILL.md](.claude/skills/game-feel/SKILL.md) | Game feel skill (vendored, dm-game) |
 | [.claude/skills/game-balance/SKILL.md](.claude/skills/game-balance/SKILL.md) | Game balance skill (vendored, dm-game) |

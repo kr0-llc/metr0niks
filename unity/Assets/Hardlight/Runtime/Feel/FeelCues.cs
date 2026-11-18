@@ -44,6 +44,9 @@ namespace Hardlight.Runtime.Feel
         // the Juggernaut event, round 2 (GDD-D116, D119, D128): the 8 s rising drone of the incoming boss, the smash's warning tone, the blow, the shockwave rolling out,
         // the ricochet spray's zing; synthesised, lazy, appended so the earlier indices never move
         IncomingDrone, SmashWarn, SmashBlow, WaveRoll, SprayZing,
+        // the Warden, the Uplink boss (GDD-D133, W3) and the Juggernaut's road smash (GDD-D134): the shells' falling whistle, the claw's hydraulic wind-up and its
+        // snap, the stomp's groan, a leg snapping, the hull's groan coming down, the deck smash's warning, a footfall; synthesised, lazy, appended so the earlier indices never move
+        ShellWhistle, ClawWind, ClawSnap, StompWarn, LegSnap, HullGroan, DeckWarn, WardenStep,
     }
 
     public enum Burst : byte { None, Chips, Sparks, Kill, Shards, Dust, DustRing, Muzzle, RedFlare, Steam, Jet, RedCharge }
@@ -161,6 +164,10 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.Tandem: return TandemCues.For(e);
                 case HlEv.BossGrab: case HlEv.BossThrowTell: case HlEv.BossThrow: case HlEv.LobImpact: case HlEv.BossGripBreak: return ThrowCues.For(e);
                 case HlEv.BossIncoming: case HlEv.SmashTell: case HlEv.Smash: case HlEv.Shockwave: case HlEv.Ricochet: return EventCues.For(e);
+                case HlEv.DeckSmashTell: case HlEv.DeckSmash: case HlEv.DeckLand: return DeckCues.For(e);
+                case HlEv.WardenBarrage: case HlEv.WardenShellRing: case HlEv.WardenShell: case HlEv.WardenClawTell: case HlEv.WardenClaw: case HlEv.WardenStompTell:
+                case HlEv.WardenStomp: case HlEv.WardenHatch: case HlEv.WardenLegBreak: case HlEv.WardenCollapse: case HlEv.RiderFall: case HlEv.WardenPlatformBreak:
+                    return WardenCues.For(e);
                 case HlEv.ChargeDone: return new Cue { Sound = Sfx.ChargeChord, Volume = 0.95f, Pitch = 1f, Burst = Burst.Sparks, Count = 30, Trauma = 0.2f, Punch = -5f, Flash = 0.4f };
                 default: return ItemCues.For(e);     // EnemySpawn, Stagger: the drop-in and the tilt read on their own; Pack A's events are in ItemCues
             }
