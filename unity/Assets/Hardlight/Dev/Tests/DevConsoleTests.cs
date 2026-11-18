@@ -331,7 +331,7 @@ namespace Hardlight.Tests.Dev
             { "loadout", DevConsole.NetPolicy.Lobby }, { "hand", DevConsole.NetPolicy.Lobby }, { "unlock", DevConsole.NetPolicy.Lobby }, { "resume", DevConsole.NetPolicy.Lobby },
             { "wave", DevConsole.NetPolicy.HostRaid }, { "god", DevConsole.NetPolicy.HostRaid }, { "freeze", DevConsole.NetPolicy.HostRaid }, { "infinite", DevConsole.NetPolicy.HostRaid },
             { "spawn", DevConsole.NetPolicy.HostRaid }, { "clear", DevConsole.NetPolicy.HostRaid }, { "killall", DevConsole.NetPolicy.HostRaid }, { "boss", DevConsole.NetPolicy.HostRaid },
-            { "tune", DevConsole.NetPolicy.HostLobby },
+            { "tune", DevConsole.NetPolicy.HostLobby }, { "bosses", DevConsole.NetPolicy.HostLobby },
             { "seed", DevConsole.NetPolicy.Off }, { "restart", DevConsole.NetPolicy.Off }, { "rscrap", DevConsole.NetPolicy.Off }, { "bandwidth", DevConsole.NetPolicy.Off },
             { "heat", DevConsole.NetPolicy.Off }, { "armor", DevConsole.NetPolicy.Off }, { "atb", DevConsole.NetPolicy.Off }, { "cast", DevConsole.NetPolicy.Off },
             { "noclip", DevConsole.NetPolicy.Off }, { "timescale", DevConsole.NetPolicy.Off }, { "tp", DevConsole.NetPolicy.Off }, { "scenario", DevConsole.NetPolicy.Off },

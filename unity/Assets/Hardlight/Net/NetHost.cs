@@ -30,6 +30,7 @@ namespace Hardlight.Netplay
         public PilotInput[] LastClosed;
         public RaidSetup Setup => setup;
         public Func<HlMoveTune> TuneSource;         // asked when a raid is set up: the changed tune it is built with; null or default = the default tune (TDD-D28)
+        public Func<RulesProfile> RulesSource;      // asked when a raid is set up: the rules it is built with; null = RulesProfile.Default (GDD-D133's switch rides as Setup flag bit 1)
 
         public NetHost(INetTransport t, Func<double> clock, NetConfig cfg = null) : base(t, clock, cfg)
         {
@@ -92,7 +93,7 @@ namespace Hardlight.Netplay
             int lvl = EffectiveLevel;
             var loadouts = new Loadout[Players];
             for (int i = 0; i < Players; i++) loadouts[i] = PilotList[i].Loadout ?? Loadout.Starter();
-            setup = new RaidSetup { Seed = Seed, DistrictSeed = HlTune.Seed, Level = lvl, Players = Players, Plan = LevelPlan.For(Seed, lvl), Loadouts = loadouts, Move = TuneSource?.Invoke() };
+            setup = new RaidSetup { Seed = Seed, DistrictSeed = HlTune.Seed, Level = lvl, Players = Players, Plan = LevelPlan.For(Seed, lvl), Loadouts = loadouts, Move = TuneSource?.Invoke(), Rules = RulesSource?.Invoke() };
             int maxRtt = 0; foreach (var p in PilotList) if (p.Slot != 0) maxRtt = Math.Max(maxRtt, p.PingMs);
             DelayTicks = DelayFor(maxRtt);
             closed = 0; log.Clear(); hostHash.Clear(); clientHash.Clear(); CountdownLeft = -1;

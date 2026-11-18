@@ -29,7 +29,7 @@ namespace Hardlight.Tests
             var back = new R(new W(MsgKind.Input).Input(inp).Done()).Input();
             Assert.AreEqual(inp, back);
             Assert.AreEqual(inp.Flag, back.Flag); Assert.AreEqual((short)1234, back.FlagId);
-            Assert.AreEqual(7, HlBuild.Protocol, "the flag bytes are a message change (6; 5 was the crate pool; 7 the Ext byte)");
+            Assert.AreEqual(8, HlBuild.Protocol, "the flag bytes are a message change (6; 5 was the crate pool; 7 the Ext byte; 8 the boss switch bit)");
         }
 
         [Test]

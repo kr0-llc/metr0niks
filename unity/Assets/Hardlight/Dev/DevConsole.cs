@@ -153,6 +153,7 @@ namespace Hardlight.Dev
             Add("infinite", "heat|bandwidth|ammo on|off", "heat stays 0 / Bandwidth stays full / cutter energy and shoulder cooldown never run out", NetPolicy.HostRaid, a => Flag("inf" + Arg(a, 1).ToLowerInvariant(), OnOff(a, 2)), true, a => NetFlag("inf" + Arg(a, 1).ToLowerInvariant(), OnOff(a, 2)));
             Add("timescale", "X", "step the sim faster or slower (0.05..8); the tick itself stays 60 Hz", NetPolicy.Off, a => TimeScale(Num(a, 1)));
             Add("tune", "[FIELD VALUE | reset]", "set a tune field (MechScale, GunRange, DroneSight, DroneRange, WalkerEngage, or any HlMoveTune number) for the next restart; no args lists the changes", NetPolicy.HostLobby, a => Tune(a));
+            Add("bosses", "warden|juggernaut", "GDD-D133's switch for the next restart: warden = the Juggernaut on wave 3 (the overpass, GDD-D134) and the Warden at the Uplink; juggernaut = today's rules", NetPolicy.HostLobby, a => Bosses(a));
             Add("spawn", "KIND [elite] [n] [at X Z | ahead M]", "drop enemies in: drone walker sniper tick bulwark boss (default 25 m ahead)", NetPolicy.HostRaid, a => Spawn(a), true, a => NetSpawn(a));
             Add("clear", "[queue]", "remove every living enemy (no credit); 'queue' also empties the rest of the wave", NetPolicy.HostRaid, a => Clear(a), true, a => NetClear(a));
             Add("killall", "", "kill every living enemy with credit (scrap, Bandwidth, stats)", NetPolicy.HostRaid, a => KillAll(), true, a => NetOp(DevOps.KillAll, 0, "killall"));
@@ -338,6 +339,20 @@ namespace Hardlight.Dev
             var names = HlMoveTune.WireNames;
             for (int i = 0; i < now.Length; i++) if (now[i] != def[i]) sb.Append(names[i]).Append('=').Append(F(now[i])).Append(' ');
             return sb.Length == 0 ? "tune: default" : "tune: " + sb.ToString().TrimEnd();
+        }
+
+        // `bosses`: GDD-D133's switch, the rules the next Restart builds with (as `tune`, the raid in play keeps its own). In co-op the host's setup carries it
+        // to every machine (Setup flag bit 1). No argument says which is set.
+        string Bosses(string[] a)
+        {
+            var run = Ctx.Run; if (run == null) throw new Exception("needs the running game");
+            if (a.Length < 2) return "bosses: " + (run.Rules != null && WaveTable.WardenSwitch(run.Rules) ? "warden" : "juggernaut");
+            switch (a[1].ToLowerInvariant())
+            {
+                case "warden": run.Rules = RulesProfile.WardenUplink; return "bosses warden: the Juggernaut on wave 3 (the overpass), the Warden at the Uplink (the Juggernaut stands in until the Warden is built); applies at the next restart";
+                case "juggernaut": run.Rules = null; return "bosses juggernaut: wave 3 holds the Elite, the Juggernaut is the Uplink boss; applies at the next restart";
+                default: throw new Exception("bosses warden or bosses juggernaut");
+            }
         }
 
         // ---- parts

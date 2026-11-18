@@ -6,7 +6,7 @@ namespace Hardlight.Netplay
     // `date.commit` into Resources/HlBuild.txt; in the Editor there is no file, so the id is "dev" and two dev runs match.
     public static class HlBuild
     {
-        public const int Protocol = 7;            // bump on any message change (3: the Setup message carries a flag byte and the changed tune; 4: dev bytes in each input; 5: the loadout carries the crate pool; 6: the crew Flag in each input; 7: the Ext byte (Use, E) in each input)
+        public const int Protocol = 8;            // bump on any message change (3: the Setup message carries a flag byte and the changed tune; 4: dev bytes in each input; 5: the loadout carries the crate pool; 6: the crew Flag in each input; 7: the Ext byte (Use, E) in each input; 8: Setup flag bit 1, GDD-D133's boss switch)
         static string id;
         public static string Override;            // tests
         public static string Id
