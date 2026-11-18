@@ -503,6 +503,8 @@ namespace Hardlight.Runtime
             }
         }
 
+        void OnGUI() { OpGui(); }   // HlGame.Ops: the city map and rest stop placeholders (IMGUI until slice 6b), the stand-in toast
+
         void RefocusAfterSettings()
         {
             var es = UnityEngine.EventSystems.EventSystem.current;

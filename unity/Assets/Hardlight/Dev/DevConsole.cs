@@ -167,7 +167,7 @@ namespace Hardlight.Dev
             Add("log", "state", "one JSON line of the key raid state", NetPolicy.Any, a => Arg(a, 1).ToLowerInvariant() == "state" ? LogState() : "error: log state", false);
             Add("code", "", "print the save code for the current campaign (also the SAVE CODE button on the garage, pause and report screens)", NetPolicy.Any, a => Code(), false);
             Add("resume", "CODE", "load a campaign from a save code (not during a raid)", NetPolicy.Lobby, a => Resume(Rest(a, 1)));
-            Add("persist", "on|off", "turn the opt-in disk save on or off (the resume code is the default save, kr0 2026-11-18)", NetPolicy.Off, a => { var g = NeedGame(); if (a.Length < 2) return "disk saves are " + (HlGame.PersistCampaign ? "on" : "off"); bool on = OnOff(a, 1); EnsureSandbox(); return g.SetPersist(on); }, false);
+            Add("persist", "on|off", "turn the opt-in disk save on or off (the save code is the default save, kr0 2026-11-18)", NetPolicy.Off, a => { var g = NeedGame(); if (a.Length < 2) return "disk saves are " + (HlGame.PersistCampaign ? "on" : "off"); bool on = OnOff(a, 1); EnsureSandbox(); return g.SetPersist(on); }, false);
             Add("freshsave", "", "start a brand-new campaign in this session's sandboxed save (the old file is kept as a timestamped backup; not during a raid)", NetPolicy.Off, a => { var g = NeedGame(); EnsureSandbox(); return g.FreshSave(); });
             Add("op", "N", "take every op before N, then start op N and open it (sandboxed save)", NetPolicy.Off, a => DevOp(Int(a, 1)));
             RegisterSetup();   // mk, item, setup, scenarios, scenario, check (DevConsole.Setup.cs)

@@ -472,10 +472,7 @@ namespace Hardlight.Runtime.Ui
             noteGoal.text = $"0/{LevelPlan.Goal(rules, pl.Contract)}";
             notePay.text = $"+{LevelPlan.Pay(rules, level)} scrap each";
             noteCond.text = LevelPlan.Name(pl.Condition).ToUpperInvariant();
-            var next = game.NextRaidPreview();   // Foundry 6a review M6: an op step plays its own seed at the op's alert
-            int seedShown = game.ChosenSeed; string opLine = null;
-            if (next.HasValue && !lobby.HasValue) { seedShown = next.Value.seed; level = next.Value.level; pl = LevelPlan.For(seedShown, level); opLine = next.Value.what; }
-            seedLabel.text = (opLine != null ? $"{opLine} · SEED {seedShown}" : game.SeedIsTyped ? $"SEED {game.ChosenSeed} (typed)" : $"SEED {game.ChosenSeed} (random)") + $" · twist: {LevelPlan.Desc(pl.Twist)}";
+            seedLabel.text = (opLine != null && !lobby.HasValue ? $"{opLine} · SEED {seedShown}" : game.SeedIsTyped ? $"SEED {game.ChosenSeed} (typed)" : $"SEED {game.ChosenSeed} (random)") + $" · twist: {LevelPlan.Desc(pl.Twist)}";
         }
 
         // ---- the Netsight powers (the holo)

@@ -1,6 +1,6 @@
 # Metr0niks design backlog
 
-Updated Nov 15, 2026 · @kr0
+Updated Nov 18, 2026 · @kr0
 
 Content that was designed (most of it accepted by kr0) but is not in the game yet. When Hardlight became the game on 2026-11-15, the [GDD](gdd.md) was rewritten to describe only what plays today; these designs moved here so nothing is lost. The full rules text for each is in the last general-rules GDD, [archive/gdd-2026-11-15.md](../archive/gdd-2026-11-15.md), under the section named in each row. Building one moves it back into the GDD (and its numbers are re-checked against the build). Ideas kr0 has not adopted stay in [proposals](proposals.md).
 
@@ -65,3 +65,24 @@ All under Raid rules (Contracts, Sector conditions) in the archive.
 | Match stats in full | About 15 stats per pilot per wave and a per-wave chart in the raid report (kills by source, damage taken by source, pods stolen, Bandwidth spent, and so on) |
 | Music | The Warden's own theme, rising a step each time a leg breaks |
 | Settings | Reduced effects (built: F8 in the raid), remappable keys (the key map, saved bindings and arrow keys are built; a Keys row in Settings and prompts that name the bound key are not) |
+
+## Metro Lab (paused lab)
+
+Collected 2026-11-18 when kr0 parked the Metro Lab thread. Metro Lab is the Editor-only level lab (spec [metrolab.md](prototypes/metrolab.md), TDD [metrolab-tdd.md](prototypes/metrolab-tdd.md)): a picker of whole levels (Hardlight's district, the FrameMech sandbox, the procedural city, Showcase Street Stage 1). Slices 1, 2, picker polish and Slice 3 commits 1 and 2 are on main; since 2026-11-16 it compiles only with `node tools/legacy.mjs labs on` ([TDD-D34](../decisions/tdd-decisions.md)). Priority is within the lab: **P1** next if it restarts, **P2** after, **P3** nice to have. Nothing here outranks the Hardlight goal.
+
+| Item | Status | Source | Priority |
+| --- | --- | --- | --- |
+| Showcase kit cuts (commit 4) | Unblocked: kr0 kept ASSET-042 (2026-11-08) and ruled that ads and crew tags may carry words, which reverses the picture-only rule in the spec | [marks 11-08](../feedback/human/2026-11-08-review-desk-marks.md), [ASSET-042](../art/specs/ASSET-042-showcase-kit-cuts.md) | P1 |
+| Showcase kit layer and roof meshes (commit 3) | Not built: `MetroKitLayer`, `MetroInkCard` shader, six code-built roof meshes; rows stand as bare voxels | [metrolab.md](prototypes/metrolab.md) Slice 3, [archive board](../archive/board-2026-11-08.md) Metro Lab plans | P1 |
+| Corporate magenta and HQ bollards | Answered (kr0 2026-11-07: Magenta, bollards lit), not applied: one-line `MetroInk.CorpAccent` confirm plus lit bollards | [marks 11-08](../feedback/human/2026-11-08-review-desk-marks.md) | P1 |
+| Slum district spike (Slice 4) | Waits on kr0: 1024 x 1024 m districts-first plot on seed 4, side by side with the old method; decides whether the generator migrates. Default `SlumShare` 16 vs the planning doc's 20 settles here | [city-planning.md](city-planning.md) section 9, [approach review](../research/2026-11-03-metro-lab-approach-review.md) | P2 |
+| Hardlight's F-keys inside the lab | Open for kr0: F1 (Tripo kit), F8 (writes the Reduced effects pref), F9 (autopilot), F11 (ink v2) act with no on-screen word; F1 and F11 outlive Play. Options: swallow them in the lab, or a footer line for the look state (GF-2) | [archive board](../archive/board-2026-11-08.md) Slice 2 and polish verifier notes | P2 |
+| Muted sound in Hardlight's level | Open for kr0: ambience and cues are muted while the level is up (`AudioListener.volume` 0, no music, no HlGame) | same | P3 |
+| District seed for Hardlight's level | Open for kr0: `HlRunner.Restart` always builds seed 4, so `[` `]` R do nothing there; another district needs a public district-seed parameter in Hardlight (now Foundry Belt and the city map change this anyway) | same | P3 |
+| Brand pink and cyan in lit windows | `MetroLab/InkLit` paints about 3.5% of windows pink or cyan (line 108), so crew pink shows on non-slum lots; tech-artist's file | [metrolab.md](prototypes/metrolab.md) Known gap, [city-planner 11-07](../feedback/synthetic/city-planner/2026-11-07-metro-lab-showcase.md) H2 | P2 |
+| Colour roles on the procedural city | Built for Showcase Street only (behind `MetroPlan.Gallery`); applying to the city moves four Default goldens and needs kr0's word and a re-record | [metrolab.md](prototypes/metrolab.md) Slice 3 | P3 |
+| City-planner Highs on the procedural city | Not started: network ends, district readability, a real slum (Slice 4), the security base as a landmark. Also open: interchange underside, city edge and run-out, F2 preset clipping, warning UAC1001 | [city-planner 11-02](../feedback/synthetic/city-planner/2026-11-02-metro-lab-captures.md), [handoff](../research/2026-11-07-metro-lab-handoff.md) | P2 |
+| Showcase Street leftovers | Stacks open-lot set (parking, car), base spire head size (L1), spire searchlight cones, Junction hall renders darker than canon, 6.5 m outline beside the first plinth, footer shows old level info for 0.25 s after a swap; `city-planning.md` section 8 stop rule lags the built GF-2 framing | [city-planner 11-07](../feedback/synthetic/city-planner/2026-11-07-metro-lab-showcase.md), [archive board](../archive/board-2026-11-08.md) | P3 |
+| Showcase Street Stage 2 | Not started: interchange, depot, avenue, plaza, State Crown, Ministry | [city-planning.md](city-planning.md) section 8 | P3 |
+| Old City Lab presets | Captures of Overpass Canyon, Hillside Terraces, Glass Grid, Ring Ruins and Canal Districts (project files `city-lab/`) read as uniform untextured box fields with one plaza; they are reference only, the generator lives on as shared Gen code | project files `city-lab/`, `metro-lab/` | P3 |
+| Who leads the State | Lore question still open from the handoff | [handoff](../research/2026-11-07-metro-lab-handoff.md) | P3 |
