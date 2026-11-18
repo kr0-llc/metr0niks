@@ -1,0 +1,39 @@
+using System.Collections.Generic;
+using Hardlight.Gen;
+using Hardlight.Sim;
+using NUnit.Framework;
+
+namespace Hardlight.Tests
+{
+    // The slice 2 hookup: District takes a profile. The Undercity stays the default (RaidGen pins and goldens guard that); the Foundry
+    // builds its chunks and a nav layer from FoundryGen's level at the alert-2 mission layout.
+    public class HardlightFoundryDistrictTests
+    {
+        [Test]
+        public void TheFoundryDistrict_BuildsChunksAndItsGridBakesANav_OnSeed4()
+        {
+            var d = new District(4, new List<HlEvent>(), ProfileId.FoundryBelt);
+            Assert.AreEqual(ProfileId.FoundryBelt, d.Level.Profile);
+            Assert.IsNotNull(d.Level.Mission);
+            Assert.Greater(d.Chunks.Count, 2);
+            Assert.AreEqual(FoundryGen.Generate(4).Level.Grid.Hash(), d.Level.Grid.Hash(), "built from FoundryGen's grid");
+            var nav = new Nav(d.Grid);
+            Assert.Greater(nav.LiveCount, 0);
+            int goal = nav.NodeAt(d.Level.Extract[0], d.Level.Extract[1], d.Level.Extract[2]);
+            Assert.GreaterOrEqual(goal, 0, "the terminal stands on a nav node");
+            Assert.IsTrue(d.Level.Marks.Exists(m => m.Kind == MarkKind.Site));
+            var d2 = new District(4, new List<HlEvent>(), ProfileId.FoundryBelt);
+            Assert.AreEqual(d.Chunks.Count, d2.Chunks.Count, "two builds match");
+        }
+
+        [Test]
+        public void TheDefaultDistrict_IsTheUndercity()
+        {
+            var d = new District(4, new List<HlEvent>());
+            Assert.AreEqual(ProfileId.Undercity, d.Level.Profile);
+            Assert.IsNull(d.Level.Mission);
+            Assert.AreEqual(RaidGen.Generate(4).Grid.Hash(), d.Level.Grid.Hash());
+            Assert.IsTrue(d.Level.Marks.TrueForAll(m => m.Kind <= MarkKind.Glass), "no Foundry mark kind on the Undercity (review L5)");
+        }
+    }
+}

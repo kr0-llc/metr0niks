@@ -3,9 +3,13 @@ using System.Collections.Generic;
 
 namespace Hardlight.Gen
 {
-    // Marks the Foundry adds. Same names and order as the MarkKind members the hookup appends after `plaza` merges (the plan's
-    // Gate .. Pickup, then Pit: a ladle pit in the slag yard floor, apart from a Vat on the gallery deck), so the hookup maps by name.
-    public enum FoundryMarkKind { Gate, Site, Support, Perch, Vat, Chimney, Vent, Depot, Dock, Pickup, Pit }
+    // Marks the Foundry adds. Same names and order as the MarkKind members Gate .. RoofEdge (Pit: a ladle pit in the slag yard floor,
+    // apart from a Vat on the gallery deck), so Generate maps them onto RaidLevel.Marks by name.
+    // GDD-D132's Convoy appends: Barricade (a lane blocker), Valve (the spill's posts), Crane (the furnace gate's hook, the plate store's
+    // gantry), Train (at the rail crossing), Pocket (the plate store's lift spawns), Ambush (a leg's spawn pocket, Ref = leg), PodPad
+    // (supply pod landing), SniperSpot (branch B's gantries over the west road), RoofEdge (standable roofs beside branch A's canyon street).
+    // Gate marks a Convoy stop's truck spot (Ref = stop index, 1 to 8).
+    public enum FoundryMarkKind { Gate, Site, Support, Perch, Vat, Chimney, Vent, Depot, Dock, Pickup, Pit, Barricade, Valve, Crane, Train, Pocket, Ambush, PodPad, SniperSpot, RoofEdge }
 
     // A Foundry point of interest in whole metres (y up from the street top). Ref: the gate or site index it belongs to, or -1.
     public struct FoundryMark
@@ -15,7 +19,8 @@ namespace Hardlight.Gen
     }
 
     // What FoundryGen draws: the RaidLevel the sim and views already read (grid, Route, Extract, standard marks), plus the Foundry's
-    // own layout facts and the mission layout. Until `plaza` merges, Mission and Profile live here, not on RaidLevel (BOARD hand-off).
+    // own layout facts and the mission layout. Mission and Profile are also on Level (RaidLevel.Mission, RaidLevel.Profile), and every mark
+    // here is copied onto Level.Marks (FoundryGen.Generate), so a District built from Level alone sees the whole Foundry.
     public sealed class FoundryLevel
     {
         public RaidLevel Level;
@@ -24,7 +29,9 @@ namespace Hardlight.Gen
         public readonly List<FoundryMark> Marks = new List<FoundryMark>();     // layout marks: vats, pits, chimney, vents, perches (Support marks are the mission's)
         public readonly List<int[]> Pits = new List<int[]>();                  // ladle pit centres (x, z), PitSize square
         public readonly List<int[]> Perches = new List<int[]>();               // tall-gantry perch decks: centre x, deck top y, centre z
-        public readonly List<Rect2> Halls = new List<Rect2>();
+        public readonly List<Rect2> Halls = new List<Rect2>();                 // foundry halls: the canyon rows, then the east halls (the shed is apart)
+        public readonly List<int[]> BranchPerches = new List<int[]>();         // branch B's sniper gantry decks: centre x, deck top y, centre z
+        public Rect2 Shed;                                                     // the flank shed west of the canyon street (zero if it did not fit)
         public readonly List<Rect2> StateRects = new List<Rect2>();            // where the State's red (AwnRed, until the look slice adds GovRed) may stand
         public Rect2 ChimneyFall;                                              // the stack's footprint once it has fallen due east
         public Rect2 Tunnel;                                                   // the service tunnel's clear inside
@@ -53,8 +60,16 @@ namespace Hardlight.Gen
             b.Build();
             b.G.MarkAllDirty();
             b.F.Mission = MissionSites.Place(b.F.Level, p, seed);
+            var lv = b.F.Level;
+            lv.Mission = b.F.Mission; lv.Profile = ProfileId.FoundryBelt;
+            // the layout marks, then the mission's, onto the standard list by name (the enums share names and order)
+            foreach (var m in b.F.Marks) lv.Marks.Add(new Mark(ToMark(m.Kind), m.X, m.Y, m.Z));
+            foreach (var m in b.F.Mission.Marks) lv.Marks.Add(new Mark(ToMark(m.Kind), m.X, m.Y, m.Z));
             return b.F;
         }
+
+        // A Foundry mark kind as the MarkKind of the same name (Ref is not carried: Level.Marks has no Ref; read the FoundryLevel for it).
+        public static MarkKind ToMark(FoundryMarkKind k) => (MarkKind)Enum.Parse(typeof(MarkKind), k.ToString());
 
         // The rail spur as rectangles, one per leg, RailW wide round the centreline (corners filled).
         public static List<Rect2> RailBand(DistrictProfile p)
@@ -68,11 +83,76 @@ namespace Hardlight.Gen
             return o;
         }
 
-        // A gate's plaza: PlazaSize centred on its route point.
-        public static Rect2 Plaza(DistrictProfile p, int gate)
+        // A stop's plaza (the profile's table rectangle).
+        public static Rect2 Plaza(DistrictProfile p, int stop) => p.StopPlaza[stop];
+
+        // ---- route arcs: integer millimetres along a right-angled polyline (x, z) with every corner filleted at R
+        // What a 90 degree fillet of radius R takes off the polyline: R (2 - pi / 2), per million (maths, not a tunable).
+        public const long FilletCutPpm = 429204;
+
+        static long CornerCutMm(int[][] q, int k, int r)
         {
-            int[] c = p.ConvoyRoute[p.GateAt[gate]], s = p.PlazaSize[gate];
-            return new Rect2(c[0] - s[0] / 2, c[1] - s[1] / 2, c[0] + s[0] - s[0] / 2, c[1] + s[1] - s[1] / 2);
+            long ax = q[k][0] - q[k - 1][0], az = q[k][1] - q[k - 1][1], bx = q[k + 1][0] - q[k][0], bz = q[k + 1][1] - q[k][1];
+            long cross = ax * bz - az * bx, dot = ax * bx + az * bz;
+            if (cross == 0 && dot > 0) return 0;                                // straight on
+            if (dot != 0) throw new ArgumentException($"the Convoy route turns other than 90 degrees at {q[k][0]},{q[k][1]}");
+            return r * FilletCutPpm / 1000;
+        }
+
+        static long SegMm(int[][] q, int k) { long dx = q[k + 1][0] - q[k][0], dz = q[k + 1][1] - q[k][1]; return 1000L * ISqrt(dx * dx + dz * dz); }
+
+        // The filleted length of a polyline in mm.
+        public static long LengthMm(int[][] q, int r)
+        {
+            long len = 0;
+            for (int k = 0; k + 1 < q.Length; k++) { len += SegMm(q, k); if (k > 0) len -= CornerCutMm(q, k, r); }
+            return len;
+        }
+
+        // The filleted arc in mm from q[0] to (x, z) on the polyline (its first pass), or -1 off it. A point inside a fillet's
+        // tangent run counts the corner as passed once beyond the vertex (stops keep out of fillets: FoundryGenTests F3).
+        public static long ArcMm(int[][] q, int x, int z, int r)
+        {
+            long cum = 0;
+            for (int k = 0; k + 1 < q.Length; k++)
+            {
+                if (k > 0) cum -= CornerCutMm(q, k, r);
+                int[] a = q[k], b = q[k + 1];
+                long dx = b[0] - a[0], dz = b[1] - a[1], px = x - a[0], pz = z - a[1];
+                if (dx * pz - dz * px == 0 && x >= Math.Min(a[0], b[0]) && x <= Math.Max(a[0], b[0]) && z >= Math.Min(a[1], b[1]) && z <= Math.Max(a[1], b[1]))
+                    return cum + 1000L * ISqrt(px * px + pz * pz);
+                cum += SegMm(q, k);
+            }
+            return -1;
+        }
+
+        // The point (x, z) and the unit direction (dx, dz) at a filleted arc (mm) along the polyline (on the later leg where two meet).
+        public static int[] PointAt(int[][] q, long arcMm, int r)
+        {
+            long cum = 0; int[] o = null;
+            for (int k = 0; k + 1 < q.Length; k++)
+            {
+                if (k > 0) cum -= CornerCutMm(q, k, r);
+                long len = SegMm(q, k);
+                if (arcMm >= cum && arcMm <= cum + len)
+                {
+                    int[] a = q[k], b = q[k + 1]; long d = arcMm - cum;
+                    int sx = Math.Sign(b[0] - a[0]), sz = Math.Sign(b[1] - a[1]);
+                    o = new[] { a[0] + (int)((d * (b[0] - a[0]) + Math.Sign(b[0] - a[0]) * len / 2) / len), a[1] + (int)((d * (b[1] - a[1]) + Math.Sign(b[1] - a[1]) * len / 2) / len), sx, sz };
+                }
+                cum += len;
+            }
+            return o;
+        }
+
+        // Branch B as a whole polyline: A to the fork, ConvoyBranchB, then A from the rejoin.
+        public static int[][] BranchB(DistrictProfile p)
+        {
+            var o = new List<int[]>();
+            for (int i = 0; i < p.ForkAt; i++) o.Add(p.ConvoyRoute[i]);
+            o.AddRange(p.ConvoyBranchB);
+            for (int i = p.RejoinAt + 1; i < p.ConvoyRoute.Length; i++) o.Add(p.ConvoyRoute[i]);
+            return o.ToArray();
         }
 
         // The slag yard's clear disc as its bounding square.
@@ -156,7 +236,8 @@ namespace Hardlight.Gen
         {
             public readonly VoxelGrid G; public readonly FoundryLevel F = new FoundryLevel(); public readonly RaidLevel Lv = new RaidLevel();
             readonly DistrictProfile p; readonly int v; Rng R;   // never readonly: Rng is a mutable struct
-            readonly List<Rect2> keep = new List<Rect2>();       // what random fill (halls, stacks, bollards) must stay off
+            readonly List<Rect2> keep = new List<Rect2>();       // what random fill (halls, stacks, bollards) must stay off; halls keep HallMargin from it
+            readonly List<Rect2> plazas = new List<Rect2>();     // the stop plazas: fill stays off them, halls may border them
 
             public B(int seed, int v, DistrictProfile p)
             {
@@ -181,7 +262,8 @@ namespace Hardlight.Gen
                 Paint(r.X0, r.Z0, 1, r.D, c); Paint(r.X1 - 1, r.Z0, 1, r.D, c);
             }
             void AddMark(FoundryMarkKind k, int x, int y, int z, int r = -1) => F.Marks.Add(new FoundryMark(k, x, y, z, r));
-            bool Free(Rect2 r) { foreach (var k in keep) if (k.Overlaps(r)) return false; return r.Inside(p.L, p.D); }
+            bool Free(Rect2 r) { foreach (var k in plazas) if (k.Overlaps(r)) return false; foreach (var k in keep) if (k.Overlaps(r)) return false; return r.Inside(p.L, p.D); }
+            bool HallFree(Rect2 r) { foreach (var k in plazas) if (k.Overlaps(r)) return false; var g = r.Grow(p.HallMargin); foreach (var k in keep) if (k.Overlaps(g)) return false; return g.Inside(p.L, p.D); }
 
             // A round column (tower) of radius r metres round (cx, cz), from y up h metres.
             void Cylinder(int cx, int cz, int r, int y, int h, byte c)
@@ -194,8 +276,7 @@ namespace Hardlight.Gen
             public void Build()
             {
                 G.FillBox(0, 0, 0, G.W, 1, G.D, Ink.Street);
-                var plazas = new Rect2[p.GateAt.Length];
-                for (int i = 0; i < plazas.Length; i++) plazas[i] = Plaza(p, i);
+                plazas.AddRange(p.StopPlaza);
                 var rail = RailBand(p);
                 Rect2 disc = DiscSquare(p);
                 Rect2 a1 = p.SiteAnchors[0], a2 = p.SiteAnchors[1], a3 = p.SiteAnchors[2];
@@ -206,7 +287,7 @@ namespace Hardlight.Gen
                 int j = 0; foreach (int sj in p.SiteJitter) j = Math.Max(j, sj);
 
                 foreach (var s in p.Streets) keep.Add(s.Area);
-                keep.AddRange(rail); keep.AddRange(plazas);
+                keep.AddRange(rail);
                 keep.Add(p.InsertPad); keep.Add(p.Depot); keep.Add(p.Dock); keep.Add(p.Pickup); keep.Add(p.YardApron); keep.Add(disc);
                 keep.Add(a1.Grow(j)); keep.Add(a2.Grow(j)); keep.Add(a3.Grow(j)); keep.Add(smelterYard); keep.Add(p.Gallery);
                 keep.Add(F.Tunnel.Grow(p.KeepM)); keep.Add(approach); keep.Add(p.Spire); keep.Add(p.PipeRack); keep.Add(p.FreightCar);
@@ -214,6 +295,8 @@ namespace Hardlight.Gen
                 foreach (var s in p.Site2Steps) keep.Add(new Rect2(s[0], s[1], s[2], s[3]));
                 foreach (var pa in p.PerchAt) keep.Add(new Rect2(pa[0] - p.PerchDeck / 2, pa[1] - p.PerchDeck / 2, pa[0] + p.PerchDeck / 2, pa[1] + p.PerchDeck / 2).Grow(p.KeepM));
                 keep.Add(new Rect2(p.CraneAt[0], p.CraneAt[1], p.CraneAt[0] + p.CraneW, p.CraneAt[1] + p.CraneW));
+                foreach (var pa in p.BPerchAt) keep.Add(new Rect2(pa[0] - p.PerchDeck / 2, pa[1] - p.PerchDeck / 2, pa[0] + p.PerchDeck / 2, pa[1] + p.PerchDeck / 2).Grow(p.KeepM));
+                keep.Add(p.ScaleHouse);
 
                 // ---- floor paint: rails, pads, yards, the slag yard disc and the terminal's ring
                 for (int i = 0; i + 1 < p.Rail.Length; i++)
@@ -227,6 +310,8 @@ namespace Hardlight.Gen
                 Paint(p.Dock.X0, p.Dock.Z0, p.Dock.W, p.Dock.D, Ink.Pave); Outline(p.Dock, Ink.Lane);
                 Paint(p.Dock.X1, p.Dock.Z0, p.L - p.Dock.X1, p.Dock.D, Ink.Indigo);    // the slag barge's water
                 Outline(p.Pickup, Ink.Lane);
+                foreach (var pad in new[] { p.PodPad, p.PodPadB }) { Paint(pad.X0, pad.Z0, pad.W, pad.D, Ink.Pave); Outline(pad, Ink.Lane); }
+                Paint(p.Cache.X0, p.Cache.Z0, p.Cache.W, p.Cache.D, Ink.Ochre);   // the refuel cache: a painted bay on the east lane (a box would block the street)
                 int tx = p.T[0], tzc = p.T[1], dr = p.ExtractR + p.DiscMargin;
                 long rIn = (2 * p.TerminalPadR - 1) * (2 * p.TerminalPadR - 1), rOut = (2 * p.TerminalPadR + 1) * (2 * p.TerminalPadR + 1), rDisc = 4L * dr * dr;
                 for (int z = tzc - dr; z <= tzc + dr; z++)
@@ -263,6 +348,18 @@ namespace Hardlight.Gen
                 int[] end = p.Rail[p.Rail.Length - 1];
                 Box(end[0] - 2, 0, end[1] - p.RailW / 2 + 2, 2, p.RailBufferH, p.RailW - 4, Ink.Rust);
                 if (Pct(p.FreightPct)) { Box(p.FreightCar, 0, p.FreightH, Ink.Rust); Box(p.FreightCar.X0, p.FreightH, p.FreightCar.Z0, p.FreightCar.W, 1, p.FreightCar.D, Ink.Slate); }
+
+                // ---- Convoy fixtures: the weigh-gate's scale house (State: a red band), the plate store's gantry crane
+                Box(p.ScaleHouse, 0, p.ScaleH - 1, Ink.Slate);
+                Box(p.ScaleHouse, p.ScaleH - 1, 1, Ink.AwnRed);
+                F.StateRects.Add(p.ScaleHouse);
+                int gl = p.GantryLeg, gx0 = int.MaxValue, gz0 = int.MaxValue, gx1 = 0, gz1 = 0;
+                foreach (var leg in p.GantryLegs)
+                {
+                    Box(leg[0], 0, leg[1], gl, p.DeckY - p.GantryDeckT, gl, Ink.Rust);
+                    gx0 = Math.Min(gx0, leg[0]); gz0 = Math.Min(gz0, leg[1]); gx1 = Math.Max(gx1, leg[0] + gl); gz1 = Math.Max(gz1, leg[1] + gl);
+                }
+                Box(gx0, p.DeckY - p.GantryDeckT, gz0, gx1 - gx0, p.GantryDeckT, gz1 - gz0, Ink.Ochre);
 
                 // ---- site 1, the ladle gantry: the gallery deck on three legs over the north apron, four vats, a container stair
                 Box(p.Gallery, p.DeckY - p.GalleryThick, p.GalleryThick, Ink.Deck);
@@ -344,6 +441,19 @@ namespace Hardlight.Gen
                     AddMark(FoundryMarkKind.Perch, px, y, pz, i);
                 }
 
+                // ---- branch B's sniper gantries west of the west road, heights drawn
+                for (int i = 0; i < p.BPerchAt.Length; i++)
+                {
+                    int px = p.BPerchAt[i][0], pz = p.BPerchAt[i][1], y = Range(p.BPerchYLo, p.BPerchYHi), hd = p.PerchDeck / 2;
+                    int dt = p.PerchDeckT, lg = p.PerchLeg;
+                    Box(px - hd, y - dt, pz - hd, p.PerchDeck, dt, p.PerchDeck, Ink.Deck);
+                    foreach (int cx in new[] { px - hd, px + hd - lg })
+                        foreach (int cz in new[] { pz - hd, pz + hd - lg })
+                            Box(cx, 0, cz, lg, y - dt, lg, Ink.Rust);
+                    F.BranchPerches.Add(new[] { px, y, pz });
+                    AddMark(FoundryMarkKind.SniperSpot, px, y, pz, i);
+                }
+
                 // ---- steam vents in the yard (marks only; D131 behaviour is slice 8)
                 int vstep = Slots / Math.Max(1, p.VentCount), vo = Range(0, vstep - 1);   // vents evenly round the yard from a drawn slot
                 for (int k = 0; k < p.VentCount; k++)
@@ -367,15 +477,30 @@ namespace Hardlight.Gen
                         int gap = Range(p.CanyonLo, p.CanyonHi);
                         if (w < p.HallWLo) break;
                         var r = new Rect2(x, row[0], x + w, row[0] + row[1]);
-                        bool extra = ri == rows.Length - 1 && col >= 3;      // the north row's fourth hall stands only some raids (an open yard otherwise)
-                        if (Free(r.Grow(p.HallMargin)) && (!extra || Pct(p.HallExtraPct))) Hall(r);
+                        if (HallFree(r))
+                        {
+                            int h = Hall(r);
+                            if (col == 0) AddMark(FoundryMarkKind.RoofEdge, r.X0 + p.RoofEdgeIn, h + p.ToothH, r.Z0 + p.RoofEdgeIn, ri);   // a tooth top on the canyon street side
+                        }
                         x += w + gap;
                     }
                 }
                 for (int i = 0; i < p.EastHalls.Length; i++)                // east of the spine: the first always, the others some raids
                 {
                     var r = p.EastHalls[i];
-                    if (Free(r.Grow(p.HallMargin)) && (i == 0 || Pct(p.HallExtraPct))) Hall(r);
+                    if (HallFree(r) && (i == 0 || Pct(p.HallExtraPct))) Hall(r);
+                }
+                {                                                          // the flank shed: west of the canyon street, flat roof (a standable edge)
+                    var sa = p.ShedArea;
+                    int d = Range(p.ShedDLo, p.ShedDHi), z0 = Range(sa.Z0, sa.Z1 - d), h = Range(p.ShedHLo, p.ShedHHi);
+                    var r = new Rect2(sa.X0, z0, sa.X1, z0 + d);
+                    if (HallFree(r))
+                    {
+                        Box(r, 0, h, Ink.Slate);
+                        Box(r.X0, p.HallBandY, r.Z0, r.W, 1, r.D, Ink.Rust);
+                        F.Shed = r;
+                        AddMark(FoundryMarkKind.RoofEdge, r.X1 - p.RoofEdgeIn, h, r.CZ, 2);
+                    }
                 }
 
                 // ---- the RaidLevel the sim reads: route, insertion, terminal, bands (Raid's band test needs a profile switch: hookup)
@@ -398,14 +523,15 @@ namespace Hardlight.Gen
             }
 
             // A foundry hall: iron grey, a sawtooth roof across its long side, a row of orange furnace windows on the long faces.
-            void Hall(Rect2 r)
+            int Hall(Rect2 r)
             {
                 int h = Range(p.HallHLo, p.HallHHi);
                 Box(r, 0, h, Ink.Slate);
-                Box(r.X0, 3, r.Z0, r.W, 1, r.D, Ink.Rust);
+                Box(r.X0, p.HallBandY, r.Z0, r.W, 1, r.D, Ink.Rust);
                 for (int z = r.Z0 + 2; z + 2 <= r.Z1 - 2; z += 4) { Box(r.X0, 6, z, 1, 2, 2, Ink.WinWarm); Box(r.X1 - 1, 6, z, 1, 2, 2, Ink.WinWarm); }
                 for (int z = r.Z0; z + p.ToothPitch <= r.Z1; z += p.ToothPitch) Box(r.X0, h, z, r.W, p.ToothH, p.ToothD, Ink.Rust);
                 F.Halls.Add(r);
+                return h;
             }
 
             // PitCount pits, PitSize square, centred PitRLo..PitRHi from T on the 24 compass slots: first every third slot from a drawn

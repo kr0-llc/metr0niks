@@ -17,15 +17,20 @@ namespace Hardlight.Gen
         public Rect2 Area => new Rect2(X, Z, X + W, Z + D);
     }
 
-    // One Convoy gate: its point on the route (X, Z), the route segment it closes (Seg: the ConvoyRoute index), its plaza,
-    // the control box the crew cracks, guard posts, and whether a train crosses (the rail crossing).
-    public struct Gate
+    // What a Convoy stop asks of the crew (GDD-D132 proposed; build plan slice 4 has one handler per kind).
+    public enum StopKind : byte { Depot, Capture, CraneGate, RailCrossing, Fork, PlateStore, Refuel, SlagSpill, QuayGate, Dock }
+
+    // One Convoy stop (design/city-planning.md section 12 "Stops"): the truck spot (X, Z: the truck's centre on the route), its
+    // control spots (x, y, z) with a ring radius each (0: a console or cache), its plaza, its filleted route arc from the depot on
+    // branch A and on branch B (the same before the fork), and guard posts on free floor off the lane.
+    public struct Stop
     {
-        public int X, Z, Seg;
+        public StopKind Kind; public string Name;
+        public int X, Z;
+        public int[][] Controls; public int[] ControlR;
         public Rect2 Plaza;
-        public int[] Control;
+        public int Arc, ArcB;
         public int[][] Posts;
-        public bool Train;
     }
 
     // Where every raid of a district happens (TDD-D39). Points are x, y, z in metres.
@@ -33,9 +38,17 @@ namespace Hardlight.Gen
     {
         public Site[] Strike;
         public int SitesWanted;             // StrikeSitesAt(alert): 4 at alert 4 and 5, but section 12 draws three compounds (a 4th is open for kr0)
-        public int[][] ConvoyRoute;
-        public int ConvoyLen;               // the unfilleted polyline in whole metres (the fillets take about 20 m off: FoundryGenTests F3)
-        public Gate[] Gates;
+        public int[][] ConvoyRoute;         // branch A, depot truck spot to dock
+        public int[][] ConvoyBranchB;       // branch B, the whole way (A's ends, the west road between fork and rejoin)
+        public int[] Fork, Rejoin;
+        public int ConvoyLen, ConvoyLenB;   // filleted metres, A and B (FoundryGenTests F3 checks them against a float measure)
+        public Stop[] Stops;                // depot, the eight stops, dock, in route order
+        public int[] Barricade; public int BarricadeArc;   // the lane barricade (x, y, z) and its arc on A
+        public int[] Train;                 // the train's centre at the rail crossing (x, y, z); TrainLen long along the spur
+        public int[][] Valves;              // the slag spill's three valve posts
+        public int[] CraneHook;             // the furnace gate's ladle crane hook (x, deck y, z)
+        public int[][] LiftPockets;         // the plate store's lift spawn pockets (x, y, z): two on the ground, one on a hall roof
+        public int[][] Ambush;              // ambush pockets: leg, side (+1 left of travel, -1 right), x, y, z, cover (1: a wall or hall beside it); legs 0..8 on A, 9 is B's fork leg
         public int[] Depot, Dock, Pickup;   // Pickup: the Strike's way out off the run's east end
         public Rect2[] Reserve;             // the uplink raid's key spots no mission spot may take: insertion pad, slag yard disc, yard apron
         public int Tries;                   // site redraws taken in all
@@ -43,7 +56,8 @@ namespace Hardlight.Gen
     }
 
     // Places the Convoy and Strike spots on a drawn district, after its layout, on their own stream, in a fixed order: the uplink
-    // raid's reserve, the Convoy route and its gates, depot and dock, the Strike sites in zone order, then the pickup (TDD-D39).
+    // raid's reserve, the Convoy (both branches, the stops and their posts, then the scripted marks and pockets, which read the grid
+    // and draw nothing), depot and dock, the Strike sites in zone order, then the pickup (TDD-D39).
     // A site's compound may move by up to its SiteJitter (0 for the walled sites, whose walls never move); a draw that breaks a rule is redrawn up to MissionTries times, then the
     // compound falls back to the profile's anchor. It edits no voxel, so a mission change never moves a building.
     public static class MissionSites
@@ -59,34 +73,8 @@ namespace Hardlight.Gen
             // 1. the uplink raid's reserve
             m.Reserve = new[] { p.InsertPad, FoundryGen.DiscSquare(p), p.YardApron };
 
-            // 2. the Convoy route and its gates
-            m.ConvoyRoute = new int[p.ConvoyRoute.Length][];
-            long len = 0;
-            for (int i = 0; i < p.ConvoyRoute.Length; i++)
-            {
-                m.ConvoyRoute[i] = new[] { p.ConvoyRoute[i][0], 0, p.ConvoyRoute[i][1] };
-                if (i > 0)
-                {
-                    long dx = p.ConvoyRoute[i][0] - p.ConvoyRoute[i - 1][0], dz = p.ConvoyRoute[i][1] - p.ConvoyRoute[i - 1][1];
-                    len += FoundryGen.ISqrt(dx * dx + dz * dz);
-                }
-            }
-            m.ConvoyLen = (int)len;
-            m.Gates = new Gate[p.GateAt.Length];
-            for (int i = 0; i < m.Gates.Length; i++)
-            {
-                int[] c = p.ConvoyRoute[p.GateAt[i]];
-                var pl = FoundryGen.Plaza(p, i); int o = p.GatePostOff;
-                var gt = new Gate { X = c[0], Z = c[1], Seg = p.GateAt[i], Plaza = pl, Train = i == p.TrainGate };
-                gt.Control = new[] { pl.X1 - o, 0, pl.Z0 + o };                                  // the scale house / control box: south-east corner
-                gt.Posts = new[]
-                {
-                    new[] { pl.X0 + o + R.Range(0, o + 1), 0, pl.Z1 - o - R.Range(0, o + 1) },  // north-west
-                    new[] { pl.X0 + o + R.Range(0, o + 1), 0, pl.Z0 + o + R.Range(0, o + 1) },  // south-west
-                };
-                m.Gates[i] = gt;
-                m.Marks.Add(new FoundryMark(FoundryMarkKind.Gate, c[0], 0, c[1], i));
-            }
+            // 2. the Convoy: both branches, the stops, posts, the barricade, train, valves, crane and pockets
+            PlaceConvoy(g, p, m, ref R);
 
             // 3. depot and dock
             m.Depot = new[] { p.Depot.CX, 0, p.Depot.CZ };
@@ -115,7 +103,7 @@ namespace Hardlight.Gen
                 s.Perch = i == 0 ? null : i == 1 ? new[] { p.Smelter.CX, p.SmelterH + 1, p.Smelter.CZ } : new[] { p.PumpHouse.CX, p.PumpH, p.PumpHouse.CZ };
                 if (i == 0)
                 {
-                    var plaza = FoundryGen.Plaza(p, p.SharedGate); var st = p.Site1Steps[p.Site1Steps.Length - 1];
+                    var plaza = p.StopPlaza[p.SharedGate]; var st = p.Site1Steps[p.Site1Steps.Length - 1];
                     s.Entry = new[] { plaza.CX, 0, plaza.CZ };
                     s.AltEntry = new[] { (p.Site1Steps[0][0] + p.Site1Steps[0][2]) / 2, p.DeckY, (st[1] + st[3]) / 2 };
                 }
@@ -143,21 +131,163 @@ namespace Hardlight.Gen
             return m;
         }
 
+        static int[][] Xyz(int[][] q) { var o = new int[q.Length][]; for (int i = 0; i < q.Length; i++) o[i] = new[] { q[i][0], 0, q[i][1] }; return o; }
+        static int Round(long mm) => (int)((mm + 500) / 1000);
+
+        static void PlaceConvoy(VoxelGrid g, DistrictProfile p, MissionLayout m, ref Rng R)
+        {
+            int[][] A = p.ConvoyRoute, B = FoundryGen.BranchB(p); int fr = p.FilletR;
+            m.ConvoyRoute = Xyz(A); m.ConvoyBranchB = Xyz(B);
+            m.Fork = new[] { A[p.ForkAt][0], 0, A[p.ForkAt][1] }; m.Rejoin = new[] { A[p.RejoinAt][0], 0, A[p.RejoinAt][1] };
+            m.ConvoyLen = Round(FoundryGen.LengthMm(A, fr)); m.ConvoyLenB = Round(FoundryGen.LengthMm(B, fr));
+
+            // the lane band, both branches: posts and ambush pockets stand off it
+            var lane = new bool[p.L * p.D]; int lh = p.ConvoyLaneW / 2 + p.WalkFoot;
+            foreach (var q in new[] { A, B })
+                for (int k = 0; k + 1 < q.Length; k++)
+                {
+                    int x0 = Math.Min(q[k][0], q[k + 1][0]) - lh, x1 = Math.Max(q[k][0], q[k + 1][0]) + lh, z0 = Math.Min(q[k][1], q[k + 1][1]) - lh, z1 = Math.Max(q[k][1], q[k + 1][1]) + lh;
+                    for (int z = Math.Max(0, z0); z <= Math.Min(p.D - 1, z1); z++) for (int x = Math.Max(0, x0); x <= Math.Min(p.L - 1, x1); x++) lane[z * p.L + x] = true;
+                }
+            bool OffLane(int x, int z) => x >= 0 && z >= 0 && x < p.L && z < p.D && !lane[z * p.L + x];
+            bool InPlaza(int x, int z) { foreach (var pl in p.StopPlaza) if (pl.Contains(x, z)) return true; return false; }
+
+            int n = p.StopKinds.Length, last = n - 1;
+            m.Stops = new Stop[n];
+            for (int i = 0; i < n; i++)
+            {
+                int[] t = p.TruckAt[i]; var ctl = p.ControlAt[i];
+                var st = new Stop { Kind = p.StopKinds[i], Name = p.StopNames[i], X = t[0], Z = t[1], Plaza = p.StopPlaza[i] };
+                st.Arc = Round(FoundryGen.ArcMm(A, t[0], t[1], fr)); st.ArcB = Round(FoundryGen.ArcMm(B, t[0], t[1], fr));
+                st.Controls = new int[ctl.Length][]; st.ControlR = new int[ctl.Length];
+                for (int c = 0; c < ctl.Length; c++) { st.Controls[c] = new[] { ctl[c][0], 0, ctl[c][1] }; st.ControlR[c] = ctl[c][2]; }
+                // guard posts: drawn in the plaza on free floor off the lane, then a fixed scan; none at the depot and dock
+                var posts = new List<int[]>(); var pl = st.Plaza; int f = p.WalkFoot;
+                bool Ok(int x, int z)
+                {
+                    if (!OffLane(x, z) || !FoundryGen.FreeSquare(g, x, z, f, p.PostClear)) return false;
+                    foreach (var q in posts) { int dx = q[0] - x, dz = q[2] - z; if (dx * dx + dz * dz < p.PostGap * p.PostGap) return false; }
+                    return true;
+                }
+                if (i > 0 && i < last)
+                {
+                    for (int k = 0; k < p.PostTriesPer * p.StopPosts && posts.Count < p.StopPosts; k++)
+                    {
+                        int x = R.Range(pl.X0 + f, pl.X1 - f), z = R.Range(pl.Z0 + f, pl.Z1 - f);
+                        if (Ok(x, z)) posts.Add(new[] { x, 0, z });
+                    }
+                    for (int z = pl.Z0 + f; z < pl.Z1 - f && posts.Count < p.StopPosts; z += p.PostScanStep)
+                        for (int x = pl.X0 + f; x < pl.X1 - f && posts.Count < p.StopPosts; x += p.PostScanStep)
+                            if (Ok(x, z)) posts.Add(new[] { x, 0, z });
+                    m.Marks.Add(new FoundryMark(FoundryMarkKind.Gate, t[0], 0, t[1], i));
+                }
+                st.Posts = posts.ToArray();
+                m.Stops[i] = st;
+            }
+
+            // the barricade, the train, the valves, the crane hooks
+            long bArc = FoundryGen.ArcMm(A, p.TruckAt[p.BarricadeStop][0], p.TruckAt[p.BarricadeStop][1], fr) + 1000L * p.BarricadeAt;
+            var bp = FoundryGen.PointAt(A, bArc, fr);
+            m.Barricade = new[] { bp[0], 0, bp[1] }; m.BarricadeArc = Round(bArc);
+            m.Marks.Add(new FoundryMark(FoundryMarkKind.Barricade, bp[0], 0, bp[1], p.BarricadeStop));
+            int ts = Array.IndexOf(p.StopKinds, StopKind.RailCrossing), ss = Array.IndexOf(p.StopKinds, StopKind.SlagSpill);
+            int cs = Array.IndexOf(p.StopKinds, StopKind.CraneGate), ps = Array.IndexOf(p.StopKinds, StopKind.PlateStore);
+            m.Train = new[] { p.TrainAt[0], 0, p.TrainAt[1] };
+            m.Marks.Add(new FoundryMark(FoundryMarkKind.Train, p.TrainAt[0], 0, p.TrainAt[1], ts));
+            m.Valves = new int[p.ValveAt.Length][];
+            for (int i = 0; i < p.ValveAt.Length; i++) { m.Valves[i] = new[] { p.ValveAt[i][0], 0, p.ValveAt[i][1] }; m.Marks.Add(new FoundryMark(FoundryMarkKind.Valve, p.ValveAt[i][0], 0, p.ValveAt[i][1], ss)); }
+            m.CraneHook = new[] { p.CraneHook[0], p.DeckY, p.CraneHook[1] };
+            m.Marks.Add(new FoundryMark(FoundryMarkKind.Crane, p.CraneHook[0], p.DeckY, p.CraneHook[1], cs));
+            m.Marks.Add(new FoundryMark(FoundryMarkKind.Crane, (p.GantryLegs[0][0] + p.GantryLegs[3][0] + p.GantryLeg) / 2, p.DeckY, (p.GantryLegs[0][1] + p.GantryLegs[3][1] + p.GantryLeg) / 2, ps));
+            int rs = Array.IndexOf(p.StopKinds, StopKind.Refuel), fs = Array.IndexOf(p.StopKinds, StopKind.Fork);
+            m.Marks.Add(new FoundryMark(FoundryMarkKind.PodPad, p.PodPad.CX, 0, p.PodPad.CZ, rs));
+            m.Marks.Add(new FoundryMark(FoundryMarkKind.PodPad, p.PodPadB.CX, 0, p.PodPadB.CZ, fs));
+
+            // the plate store's lift pockets: the ground ones as given, then a hall roof found by a scan south from LiftRoofFrom
+            var lp = new List<int[]>();
+            foreach (var a in p.LiftPocketAt) lp.Add(new[] { a[0], 0, a[1] });
+            int[] roof = RoofSouth(g, p, p.LiftRoofFrom[0], p.LiftRoofFrom[1]);
+            if (roof != null) lp.Add(roof);
+            m.LiftPockets = lp.ToArray();
+            foreach (var q in m.LiftPockets) m.Marks.Add(new FoundryMark(FoundryMarkKind.Pocket, q[0], q[1], q[2], ps));
+
+            // ambush pockets: two a leg, one each side of the lane, on free floor off the lane and out of the plazas, found by a
+            // fixed scan from the leg's middle (no draws: the stream stays the posts')
+            var amb = new List<int[]>(); int v = (int)g.VoxPerM;
+            for (int leg = 0; leg <= last; leg++)
+            {
+                int[][] q; long a0, a1;
+                if (leg < last) { q = A; a0 = FoundryGen.ArcMm(A, p.TruckAt[leg][0], p.TruckAt[leg][1], fr); a1 = FoundryGen.ArcMm(A, p.TruckAt[leg + 1][0], p.TruckAt[leg + 1][1], fr); }
+                else { q = B; a0 = FoundryGen.ArcMm(B, p.TruckAt[fs][0], p.TruckAt[fs][1], fr); a1 = FoundryGen.ArcMm(B, p.TruckAt[fs + 1][0], p.TruckAt[fs + 1][1], fr); }
+                var mid = FoundryGen.PointAt(q, (a0 + a1) / 2, fr);
+                int lx = -mid[3], lz = mid[2];                                   // left of travel
+                foreach (int side in new[] { 1, -1 })
+                {
+                    // the first free cell in scan order, unless a later one has cover (a wall or hall beside it): then the first covered
+                    int[] hit = null, open = null;
+                    for (int s = 0; s <= p.AmbushShift && hit == null; s += p.AmbushShiftStep)
+                        foreach (int sh in s == 0 ? new[] { 0 } : new[] { s, -s })
+                        {
+                            for (int o = p.AmbushOffLo; o <= p.AmbushOffHi && hit == null; o += p.AmbushOffStep)
+                            {
+                                int x = mid[0] + mid[2] * sh + side * lx * o, z = mid[1] + mid[3] * sh + side * lz * o;
+                                if (!OffLane(x, z) || InPlaza(x, z) || !FoundryGen.FreeSquare(g, x, z, p.WalkFoot, p.WalkClear)) continue;
+                                if (Covered(g, p, x, z)) hit = new[] { leg, side, x, 0, z, 1 };
+                                else if (open == null) open = new[] { leg, side, x, 0, z, 0 };
+                            }
+                            if (hit != null) break;
+                        }
+                    hit = hit ?? open;
+                    if (hit == null) continue;
+                    amb.Add(hit);
+                    m.Marks.Add(new FoundryMark(FoundryMarkKind.Ambush, hit[2], 0, hit[4], leg));
+                }
+            }
+            m.Ambush = amb.ToArray();
+        }
+
+        // Cover beside a pocket: a column solid at AmbushCoverH within AmbushCoverR of the mech's footprint round (x, z).
+        public static bool Covered(VoxelGrid g, DistrictProfile p, int x, int z)
+        {
+            int r = p.WalkFoot + p.AmbushCoverR, y = p.AmbushCoverH, v = (int)g.VoxPerM;
+            for (int zz = z - r; zz <= z + r; zz++)
+                for (int xx = x - r; xx <= x + r; xx++)
+                    if (g.InBounds(xx * v, y * v, zz * v) && g.Get(xx * v, y * v, zz * v) != 0) return true;
+            return false;
+        }
+
+        // A standable roof south of (x, zFrom): the first column at or over RoofMinY, then the first cell within RoofScan whose level square
+        // tops are level (a sawtooth roof has level bands); (x, top, z), or null.
+        static int[] RoofSouth(VoxelGrid g, DistrictProfile p, int x, int zFrom)
+        {
+            int Top(int xx, int zz) { int y = g.H - 1; while (y > 0 && g.Get(xx, y, zz) == 0) y--; return y; }
+            int z = zFrom;
+            while (z > 0 && Top(x, z) < p.RoofMinY) z--;
+            for (int k = 0; k < p.RoofScan && z - k > 1; k++)
+            {
+                int zz = z - k, t = Top(x, zz); bool level = t >= p.RoofMinY;
+                int lh = p.RoofLevelHalf;
+                for (int dz = -lh; dz <= lh && level; dz++) for (int dx = -lh; dx <= lh && level; dx++) level = Top(x + dx, zz + dz) == t;
+                if (level) return new[] { x, t, zz };
+            }
+            return null;
+        }
+
         // What holds site i up: a gallery leg, the chimney stack's base, the pump house.
         public static int[] SupportOf(DistrictProfile p, int i) =>
             i == 0 ? new[] { p.GalleryLegX[0] + p.LegSize / 2, 0, p.GalleryLegZ + p.LegSize / 2 }
             : i == 1 ? new[] { p.Stack.CX, 0, p.Stack.CZ }
             : new[] { p.PumpHouse.CX, 0, p.PumpHouse.CZ };
 
-        // A compound draw keeps its support inside, stays on the map, takes no key spot or other gate's plaza (site 1 may share G2's),
+        // A compound draw keeps its support inside, stays on the map, takes no key spot and no stop plaza holds its support (section 12:
+        // the route and its plazas may share streets with compounds, never a support),
         // keeps SiteKeyGap from the key spots and SiteGap (edge) and SiteMinSpacing (centre) from the sites already placed.
         static bool SiteOk(DistrictProfile p, MissionLayout m, int i, Rect2 c, int[] sup, Rect2[] keys)
         {
             if (!c.Inside(p.L, p.D) || !c.Contains(sup[0], sup[2])) return false;
             long kg = (long)p.SiteKeyGap * p.SiteKeyGap, sg = (long)p.SiteGap * p.SiteGap, sm = (long)p.SiteMinSpacing * p.SiteMinSpacing;
             foreach (var k in keys) if (c.GapSq(k) < kg) return false;
-            for (int gi = 0; gi < m.Gates.Length; gi++)
-                if (c.Overlaps(m.Gates[gi].Plaza) && !(i == p.SharedGateSite && gi == p.SharedGate)) return false;
+            foreach (var st in m.Stops) if (st.Plaza.Contains(sup[0], sup[2])) return false;
             for (int j = 0; j < i; j++)
             {
                 var o = m.Strike[j].Area;

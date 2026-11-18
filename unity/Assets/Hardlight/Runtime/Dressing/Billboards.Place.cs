@@ -337,12 +337,13 @@ namespace Hardlight.Runtime.Dressing
         {
             var g = c.G; var lv = c.Lv;
             int pc = lv.PlazaSt + RaidGen.St / 2, y0 = RaidGen.PodY;
+            if (lv.Vault != null) pc = lv.Vault[1] + lv.Vault[3] / 2;   // GDD-D121: the vault stands where RaidGen put it, not on the plaza street
             int cut = -1; for (int i = 0; i < BoardRefs.Cuts.Length; i++) if (BoardRefs.Cuts[i].Id == "f-eye-truss") cut = i;
             // candidates in order: the vault's west face over the plaza (its centre line first, then 4 m steps either side), then every
             // west-facing civic or podium face 26 m or taller, nearest the plaza first; the first that fits, keeps the faction rule and
             // keeps clear of the signs takes the screen. The last resort ignores the rest: there is exactly one screen whatever the seed.
             var tries = new List<Cand>();
-            int vx = lv.PodX + BuildingKinds.PlazaWidth;
+            int vx = lv.Vault != null ? lv.Vault[0] : lv.PodX + BuildingKinds.PlazaWidth;
             for (int dz = 0; dz <= 16; dz += 4)
                 foreach (int s in dz == 0 ? new[] { 1 } : new[] { 1, -1 })
                 {

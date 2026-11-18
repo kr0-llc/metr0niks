@@ -6,6 +6,29 @@ namespace Hardlight.Runtime.Feel
     // Shake, FOV punch, a push toward a strike and the hit-stop hold, applied only while the camera renders and put
     // back afterwards: the crosshair ray (HlInput.Aim) always reads the steady chase pose, so no effect can move
     // the player's aim or reach the sim.
+    // The FOV-punch spring. Explicit Euler diverges once a frame is longer than about 0.09 s (c*dt > 2), and a software
+    // renderer easily runs at 5 fps: the punch then grows to Infinity, then NaN, the FOV goes NaN and the world stops
+    // drawing for good while the HUD still does. So: sub-step at 1/120 s, cap the frame at 0.25 s, bound the state,
+    // and reset a non-finite state.
+    public static class PunchSpring
+    {
+        public const float K = 260f, C = 22f, Sub = 1f / 120f, MaxFrame = 0.25f, Limit = 12f;
+        public static void Step(ref float p, ref float v, float dt)
+        {
+            if (float.IsNaN(p) || float.IsInfinity(p) || float.IsNaN(v) || float.IsInfinity(v)) { p = 0; v = 0; }
+            if (!(dt > 0)) return;
+            if (dt > MaxFrame) dt = MaxFrame;
+            while (dt > 0)
+            {
+                float h = dt < Sub ? dt : Sub; dt -= h;
+                v += (-K * p - C * v) * h; p += v * h;
+            }
+            if (p > Limit) p = Limit; else if (p < -Limit) p = -Limit;
+        }
+        public static bool Finite(Vector3 a) => !(float.IsNaN(a.x + a.y + a.z) || float.IsInfinity(a.x + a.y + a.z));
+        public static bool Finite(Quaternion q) { float s = q.x + q.y + q.z + q.w; return !(float.IsNaN(s) || float.IsInfinity(s)); }
+    }
+
     public sealed class HlCameraFx : MonoBehaviour
     {
         public readonly ShakeBudget Shake = new ShakeBudget();
@@ -15,7 +38,7 @@ namespace Hardlight.Runtime.Feel
         float holdT; Vector3 holdPos; Quaternion holdRot; float holdFov; bool holding;
         float easeT;                         // after a hold the lens eases back to the chase pose (HlFeel.HoldEaseOut)
         Vector3 savedPos; Quaternion savedRot; float savedFov; bool saved;
-        float seedT;
+        float seedT, lastGoodFov = 58f;
 
         public void Init(Camera c)
         {
@@ -54,8 +77,7 @@ namespace Hardlight.Runtime.Feel
             Shake.Scale = FeelSettings.ShakeScale;
             Shake.Tick(dt);
             // under-damped spring back to 0: the punch overshoots a little, then settles in about 0.25 s
-            float k = 260f, c = 22f;
-            punchV += (-k * punch - c * punchV) * dt; punch += punchV * dt;
+            PunchSpring.Step(ref punch, ref punchV, dt);
             pushT = Mathf.Max(0, pushT - dt);
             if (holding) { holdT -= dt; if (holdT <= 0) { holding = false; easeT = HlFeel.HoldEaseOut; } }
             else if (easeT > 0) easeT -= dt;
@@ -68,6 +90,7 @@ namespace Hardlight.Runtime.Feel
             if (Menu) { if (holding || easeT > 0f) Clear(); saved = false; return; }   // the menu pose renders as HlGame set it
             var t = cam.transform;
             savedPos = t.position; savedRot = t.rotation; savedFov = cam.fieldOfView; saved = true;
+            if (float.IsNaN(savedFov) || float.IsInfinity(savedFov)) { savedFov = lastGoodFov; cam.fieldOfView = savedFov; } else lastGoodFov = savedFov;   // a NaN FOV from an earlier frame must not be saved and restored for good
             Vector3 pos = holding ? holdPos : savedPos; Quaternion rot = holding ? holdRot : savedRot; float fov = holding ? holdFov : savedFov;
             if (!holding && easeT > 0)
             {
@@ -83,8 +106,10 @@ namespace Hardlight.Runtime.Feel
                 rot = rot * Quaternion.Euler(0, 0, Shake.Roll(nr));
             }
             if (pushT > 0) pos += push * Mathf.Sin(pushT / 0.16f * Mathf.PI);
+            if (!PunchSpring.Finite(pos) || !PunchSpring.Finite(rot)) { pos = savedPos; rot = savedRot; }   // never hand the lens a NaN pose
             t.SetPositionAndRotation(pos, rot);
-            cam.fieldOfView = Mathf.Clamp(fov + FeelSettings.Punch(punch), 30f, 90f);
+            float fv = fov + FeelSettings.Punch(punch);
+            cam.fieldOfView = float.IsNaN(fv) || float.IsInfinity(fv) ? savedFov : Mathf.Clamp(fv, 30f, 90f);
         }
 
         void End(ScriptableRenderContext ctx, Camera c)

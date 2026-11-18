@@ -70,23 +70,45 @@ namespace Hardlight.Gen
         public int[][] Route;               // the uplink raid's waypoints (x, z), insertion to terminal
         public int[] T;                     // the uplink terminal (x, z): the slag yard's centre
 
-        // ---- the Convoy (section 12 "Convoy route")
-        public int[][] ConvoyRoute;         // the truck's centreline: depot, G1, G2, the corner, G3, G4, dock
-        public int[] GateAt;                // the ConvoyRoute index of each gate, in order G1..G4
-        public string[] GateNames;
-        public int[][] PlazaSize;           // per gate: w (x), d (z), centred on the gate
-        public int TrainGate;               // the gate a train crosses (G3, index 2)
-        public int ConvoyGates, ConvoyLenLo, ConvoyLenHi, FilletR;
+        // ---- the Convoy (section 12 "Convoy route" and "Stops", GDD-D132 proposed; build plan slice 2 "Route-length change")
+        public int[][] ConvoyRoute;         // branch A's centreline (x, z): the depot's truck spot to the dock, right-angle corners only
+        public int[][] ConvoyBranchB;       // branch B from the fork to the rejoin, both included (x, z); B is A with this in place of A's fork..rejoin
+        public int ForkAt, RejoinAt;        // the ConvoyRoute index of the fork and of the rejoin
+        public StopKind[] StopKinds;        // depot, the eight stops, dock, in route order
+        public string[] StopNames;
+        public int[][] TruckAt;             // per stop: the truck spot (x, z), the truck's centre, on branch A (and on B)
+        public int[][][] ControlAt;         // per stop: control spots (x, z, ring radius; 0 for a console or cache); none at the depot and dock
+        public Rect2[] StopPlaza;           // per stop: the plaza rectangle (the depot's yard, the dock)
+        public int ConvoyLenLo, ConvoyLenHi, BranchBExtraLo, BranchBExtraHi, FilletR, Fillets;
+        public int StopMinGap, ControlLo, ControlHi, ControlWalkPct;   // F3 route between truck spots; F4 control distance; F15 walk <= pct of straight
         public int TruckLaneW, ConvoyLaneW, LaneClearH, LaneMargin;
         public int PlazaGap, PlazaKeyGap;   // plazas apart from each other; from the dock and Pickup
-        public int GatePostOff;             // a gate's guard posts sit this far in from the plaza's corners
+        public int StopPosts;               // guard posts per stop plaza (none at the depot and dock), off the lane
+        // fixtures
+        public Rect2 ScaleHouse; public int ScaleH;                    // the weigh-gate's scale house (State)
+        public int[] CraneHook; public Rect2 CraneDrop;                // the furnace gate's ladle crane hook and its container's footprint
+        public int[] TrainAt; public int TrainLen, ShuntClear;         // the train's centre on the spur at the rail crossing; spur clear beyond the lane for the shunt
+        public int[][] GantryLegs; public int GantryLeg, GantryDeckT;  // the plate store's gantry crane (deck top at DeckY)
+        public Rect2 Cache, PodPad, PodPadB;                           // the refuel cache and pod pad (paint), branch B's pod pad on the west road
+        public int[][] ValveAt; public Rect2 SpillCrust;               // the slag spill's three valve posts (marks) and its crust lane
+        public int BarricadeStop, BarricadeAt, BarricadeClear;         // a lane barricade BarricadeAt m of route after that stop's truck spot; lane clear both sides
+        // spawn pockets (game-feel, architect 2026-11-16)
+        public int[][] LiftPocketAt; public int[] LiftRoofFrom;        // the plate store's lift pockets on the ground, and where a scan south finds a hall roof
+        public int PocketLo, PocketHi, PocketSpreadDeg, RoofMinY, RoofScan;
+        public int AmbushOffLo, AmbushOffHi, AmbushShift;              // ambush pockets beside each leg: off the centreline, along it
+        public int AmbushOffStep, AmbushShiftStep;                     // the scan's steps out from the lane and along it
+        public int AmbushCoverR, AmbushCoverH;                         // a pocket has cover with a wall or hall AmbushCoverH tall within AmbushCoverR of its footprint
+        public int RoofLevelHalf, RoofEdgeIn;                          // a roof pocket's level square (half side); a roof-edge mark this far in from the edge
+        public int[][] BPerchAt; public int BPerchYLo, BPerchYHi;      // branch B's sniper gantries over the west road
+        public int RoofEdgeR;                                          // branch A's roof edges within this of the canyon street's lane
+        public Rect2 ShedArea; public int ShedDLo, ShedDHi, ShedHLo, ShedHHi;   // the flank shed (x fixed, z drawn) west of the canyon street
 
         // ---- Strike (section 12 "Strike sites")
         public int StrikeSites, StrikeSitesHigh, StrikeHighAlert;
         public int SiteSize, SiteGap, SiteMinSpacing, SiteKeyGap, MissionTries;
         public int[] SiteJitter;            // per site: how far a compound may slide; 0 for a walled site (its walls never move)
         public Rect2[] SiteAnchors;         // ladle gantry, smelter yard, cooling towers pump house
-        public int SharedGateSite, SharedGate;   // site 1 may overlap G2's plaza (one raid plays at a time)
+        public int SharedGateSite, SharedGate;   // site 1 shares the furnace gate's plaza (stop 2; one raid plays at a time)
         public int SitePosts, PostGap, PostClear, PostTriesPer, PostScanStep;
 
         // the ladle gantry (site 1): a gallery on legs over the run's north apron, vats on its deck
@@ -118,8 +140,8 @@ namespace Hardlight.Gen
         public int VentCount, VentR;
 
         // ---- buildings
-        public Rect2 CanyonArea; public int HallWLo, HallWHi, HallDLo, HallDHi, HallHLo, HallHHi, CanyonLo, CanyonHi, HallMargin, HallLo, HallHi;
-        public Rect2[] EastHalls; public int HallExtraPct;   // the first east hall always, the second (and row B's fourth) at HallExtraPct
+        public Rect2 CanyonArea; public int HallWLo, HallWHi, HallDLo, HallDHi, HallHLo, HallHHi, CanyonLo, CanyonHi, HallMargin, CanyonHalls, EastHallsLo, EastHallsHi, HallBandY;   // section 12 (review 2026-11-16): five canyon halls, one or two east halls, and the flank shed apart
+        public Rect2[] EastHalls; public int HallExtraPct;   // the first east hall always, the second at HallExtraPct
         public int ToothH, ToothD, ToothPitch;               // the sawtooth roof
         public int TowerWaistPct, TowerWaistIn;              // a cooling tower narrows by TowerWaistIn above TowerWaistPct of its height
         public int[] StackX, StackZ, FillerZ; public int StackW, StackD, StackHLo, StackHHi;
@@ -157,42 +179,77 @@ namespace Hardlight.Gen
                 new Zone("furnace canyons", new Rect2(150, 92, 429, 290)),
                 new Zone("smelter yard", new Rect2(16, 320, 156, 455)),
                 new Zone("cooling towers", new Rect2(195, 325, 345, 465)),
-                new Zone("quay", new Rect2(508, 15, 600, 180)),
+                new Zone("quay", new Rect2(508, 15, 600, 256)),
                 new Zone("control spire", new Rect2(430, 272, 600, 470)),
+                new Zone("east margin", new Rect2(429, 92, 508, 272)),
             },
             // Streets. The run reaches the map edge and the west road and spine start at the run (z 82), so every end meets a line or
             // the edge (F12); the east lane runs to the north edge for the same reason (section 12 had z 317-440).
             Streets = new[]
             {
                 new Street("run", new Rect2(112, 50, 600, 82), true),
-                new Street("avenue", new Rect2(142, 100, 528, 132), true),
+                new Street("avenue", new Rect2(118, 100, 528, 132), true),     // east end on the dock (F12), section 12 says 504
                 new Street("north street", new Rect2(118, 293, 452, 317), true),
                 new Street("west road", new Rect2(118, 82, 142, 317), false),
                 new Street("spine", new Rect2(404, 82, 428, 317), false),
                 new Street("east lane", new Rect2(372, 317, 396, 480), false),
                 new Street("connector", new Rect2(188, 82, 212, 100), false),
+                new Street("canyon street", new Rect2(188, 132, 212, 293), false),
+                new Street("quay apron street", new Rect2(404, 172, 564, 196), true),
+                new Street("dock road", new Rect2(540, 128, 564, 196), false),
             },
             Rail = new[] { new[] { 0, 26 }, new[] { 350, 26 }, new[] { 350, 160 }, new[] { 508, 160 } },
             RailW = 16, RailBufferH = 2,
             InsertPad = new Rect2(16, 50, 48, 82), Depot = new Rect2(64, 46, 112, 86), Dock = new Rect2(528, 80, 576, 128),
-            Pickup = new Rect2(504, 36, 528, 60), YardApron = new Rect2(428, 272, 470, 330),
+            Pickup = new Rect2(504, 36, 528, 60), YardApron = new Rect2(430, 272, 470, 330),
+            // the yard apron starts at x 430 (was 428): the slag spill's plaza (section 12: x 396-430) ends there
             Insert = new[] { 32, 66 },
             Route = new[] { new[] { 32, 66 }, new[] { 200, 66 }, new[] { 200, 116 }, new[] { 416, 116 }, new[] { 416, 305 }, new[] { 460, 305 }, new[] { 512, 352 } },
             T = new[] { 512, 352 },
 
-            ConvoyRoute = new[] { new[] { 112, 66 }, new[] { 144, 66 }, new[] { 200, 66 }, new[] { 200, 116 }, new[] { 350, 116 }, new[] { 476, 116 }, new[] { 552, 104 } },
-            GateAt = new[] { 1, 2, 4, 5 },
-            GateNames = new[] { "weigh-gate", "furnace gate", "rail crossing", "quay gate" },
-            PlazaSize = new[] { new[] { 40, 52 }, new[] { 56, 52 }, new[] { 64, 48 }, new[] { 64, 48 } },
-            TrainGate = 2,
-            ConvoyGates = 4, ConvoyLenLo = 400, ConvoyLenHi = 500, FilletR = 24,
+            ConvoyRoute = new[] { new[] { 76, 66 }, new[] { 416, 66 }, new[] { 416, 116 }, new[] { 200, 116 }, new[] { 200, 305 }, new[] { 416, 305 }, new[] { 416, 184 }, new[] { 552, 184 }, new[] { 552, 104 } },
+            ConvoyBranchB = new[] { new[] { 200, 116 }, new[] { 130, 116 }, new[] { 130, 305 }, new[] { 200, 305 } },
+            ForkAt = 3, RejoinAt = 4,
+            StopKinds = new[] { StopKind.Depot, StopKind.Capture, StopKind.CraneGate, StopKind.RailCrossing, StopKind.Fork, StopKind.PlateStore, StopKind.Refuel, StopKind.SlagSpill, StopKind.QuayGate, StopKind.Dock },
+            StopNames = new[] { "depot", "weigh-gate", "furnace gate", "rail crossing", "fork", "plate store", "refuel", "slag spill", "quay gate", "dock" },
+            TruckAt = new[] { new[] { 76, 66 }, new[] { 136, 66 }, new[] { 206, 66 }, new[] { 330, 66 }, new[] { 224, 116 }, new[] { 260, 305 }, new[] { 356, 305 }, new[] { 416, 262 }, new[] { 480, 184 }, new[] { 552, 104 } },
+            ControlAt = new[]
+            {
+                new int[0][], new[] { new[] { 170, 66, 12 } }, new[] { new[] { 242, 60, 0 } }, new[] { new[] { 368, 48, 8 } },
+                new[] { new[] { 200, 150, 8 }, new[] { 184, 116, 8 } }, new[] { new[] { 232, 285, 0 } }, new[] { new[] { 380, 340, 0 } },
+                new[] { new[] { 432, 230, 0 } }, new[] { new[] { 516, 176, 0 } }, new int[0][],
+            },
+            StopPlaza = new[]
+            {
+                new Rect2(64, 46, 112, 86), new Rect2(122, 40, 182, 82), new Rect2(190, 40, 246, 82), new Rect2(316, 40, 380, 82), new Rect2(192, 100, 256, 140),
+                new Rect2(228, 285, 292, 325), new Rect2(324, 285, 388, 325), new Rect2(396, 242, 430, 286), new Rect2(448, 170, 512, 206), new Rect2(528, 80, 576, 128),
+            },
+            ConvoyLenLo = 1250, ConvoyLenHi = 1350, BranchBExtraLo = 120, BranchBExtraHi = 200, FilletR = 24, Fillets = 7,
+            StopMinGap = 40, ControlLo = 30, ControlHi = 45, ControlWalkPct = 160,
             TruckLaneW = 8, ConvoyLaneW = 16, LaneClearH = 6, LaneMargin = 4,
-            PlazaGap = 8, PlazaKeyGap = 16, GatePostOff = 4,
+            PlazaGap = 8, PlazaKeyGap = 16, StopPosts = 2,
+            ScaleHouse = new Rect2(168, 40, 184, 50), ScaleH = 8,
+            CraneHook = new[] { 230, 66 }, CraneDrop = new Rect2(224, 62, 236, 70),
+            TrainAt = new[] { 350, 66 }, TrainLen = 64, ShuntClear = 64,
+            // the plate store's legs: section 12 puts the north pair at z 325, the plaza's edge; drawn at 323 so all four stand in the plaza
+            GantryLegs = new[] { new[] { 246, 285 }, new[] { 274, 285 }, new[] { 246, 323 }, new[] { 274, 323 } }, GantryLeg = 2, GantryDeckT = 2,
+            Cache = new Rect2(377, 337, 383, 343), PodPad = new Rect2(368, 331, 376, 339), PodPadB = new Rect2(134, 206, 142, 214),   // beside B's truck lane (x 126-134) on the west road
+            ValveAt = new[] { new[] { 432, 210 }, new[] { 432, 230 }, new[] { 432, 250 } }, SpillCrust = new Rect2(412, 218, 420, 242),
+            // the architect's barricade (2026-11-16): on the avenue at x 388, past the spine corner's fillet (x 392) and 30 m clear of the
+            // spur band (x 358); 143 m of route after the rail crossing's truck spot (the build plan's 150 put it at x 381, 23 m from the band)
+            BarricadeStop = 3, BarricadeAt = 143, BarricadeClear = 30,
+            LiftPocketAt = new[] { new[] { 244, 345 }, new[] { 300, 348 } }, LiftRoofFrom = new[] { 306, 284 },
+            PocketLo = 40, PocketHi = 70, PocketSpreadDeg = 60, RoofMinY = 20, RoofScan = 24,
+            AmbushOffLo = 20, AmbushOffHi = 60, AmbushShift = 24, AmbushOffStep = 2, AmbushShiftStep = 4, AmbushCoverR = 6, AmbushCoverH = 4,
+            RoofLevelHalf = 1, RoofEdgeIn = 2,
+            BPerchAt = new[] { new[] { 102, 180 }, new[] { 102, 260 } }, BPerchYLo = 20, BPerchYHi = 28,
+            RoofEdgeR = 30,
+            ShedArea = new Rect2(150, 140, 180, 285), ShedDLo = 48, ShedDHi = 72, ShedHLo = 24, ShedHHi = 28,
 
             StrikeSites = 3, StrikeSitesHigh = 4, StrikeHighAlert = 4,
             SiteSize = 60, SiteGap = 80, SiteMinSpacing = 120, SiteKeyGap = 40, SiteJitter = new[] { 4, 0, 0 }, MissionTries = 8,
             SiteAnchors = new[] { new Rect2(170, 38, 230, 98), new Rect2(80, 342, 140, 402), new Rect2(240, 366, 300, 426) },
-            SharedGateSite = 0, SharedGate = 1,
+            SharedGateSite = 0, SharedGate = 2,
             SitePosts = 3, PostGap = 8, PostClear = 8, PostTriesPer = 8, PostScanStep = 4,
 
             Gallery = new Rect2(170, 82, 230, 94), GalleryThick = 2,
@@ -223,10 +280,12 @@ namespace Hardlight.Gen
             PerchGap = 8, PerchPerSector = 2, PerchCount = 6,
             VentCount = 3, VentR = 40,
 
-            CanyonArea = new Rect2(150, 148, 396, 285),
-            HallWLo = 40, HallWHi = 43, HallDLo = 48, HallDHi = 56, HallHLo = 24, HallHHi = 32, CanyonLo = 24, CanyonHi = 26, HallMargin = 8,
-            HallLo = 7, HallHi = 9,
-            EastHalls = new[] { new Rect2(436, 180, 496, 230), new Rect2(520, 184, 576, 232) }, HallExtraPct = 50,
+            CanyonArea = new Rect2(220, 140, 396, 285),   // east of the canyon street (x 212 + HallMargin); the flank shed takes its west flank
+            HallWLo = 40, HallWHi = 43, HallDLo = 48, HallDHi = 56, HallHLo = 24, HallHHi = 32, CanyonLo = 24, CanyonHi = 25, HallMargin = 8,
+            CanyonHalls = 5, EastHallsLo = 1, EastHallsHi = 2, HallBandY = 3,
+            // east halls north of the quay apron street, clear of the quay gate's plaza and 10 m off the perch gantries (section 12 has the
+            // second at z 208-256; 256 would stand under the perch at (545,262))
+            EastHalls = new[] { new Rect2(444, 206, 490, 250), new Rect2(520, 204, 576, 248) }, HallExtraPct = 50,
             ToothH = 3, ToothD = 4, ToothPitch = 8, TowerWaistPct = 60, TowerWaistIn = 2,
             StackX = new[] { 4, 40, 76 }, StackZ = new[] { 3, 96, 128 }, FillerZ = new[] { 160, 196, 232, 268 },
             StackW = 16, StackD = 12, StackHLo = 6, StackHHi = 12,

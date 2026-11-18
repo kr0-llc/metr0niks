@@ -17,6 +17,9 @@ This is the general technical design of Metr0niks: the engineering rules every p
 - **Rules and views are separate** (TDD-D16). Rules live in engine-free code. A view draws sim state, plays sounds and effects from sim events, and sends input. It adds no rules. Presentation effects (hit-stop, stamps, camera punch, text) never pause or change the sim.
 - **One rules core shared by every prototype** (TDD-D26). One engine-free assembly holds the rules the GDD defines once: the determinism kit (RNG, fixed tick, input tape, state hasher) and the rules that need no world geometry (timing ring, ATB, heat, combo, scrap payout, wave table, pods, levels, parts, loadout, campaign, save, seed codes).
 - **Each prototype keeps its own sim** for its world, tick order and experiments. It references the core and never another prototype.
+- **Raid kinds plug into one raid type** (TDD-D37). A kind is a spec plus an objective module (a partial-class file with one update entry called by kind), not a second raid class; combat, pods, revive and co-op lockstep stay shared, the old kind hashes byte for byte as before, and a kind's state is hashed only when that kind runs.
+- **Districts are data plus a generator** (TDD-D38). A district profile holds size, heights, street widths, zones and mission counts; a district with a different shape gets its own generator, so no district's hash moves when another changes. A new district sets a nav and performance budget measured before content work.
+- **Mission sites draw after the layout, on their own RNG stream, in a fixed order** (TDD-D39), so a mission change never moves a building, and a layout change is caught by placement checks that redraw a bounded number of times before a fixed fallback.
 - **A prototype differs through a rules profile**: values first, a feature flag second. No framework, no interface hierarchy, no copy-paste fork.
 - **Layering is enforced by a test**: the dependency direction (core, then sim, then views) is checked on every `npm test`.
 
@@ -33,12 +36,14 @@ This is the general technical design of Metr0niks: the engineering rules every p
 
 - **One tuning table per prototype.** Every number a rule uses is a key in it, overridable per raid, and the overrides are hashed. The GDD's numbers are starting values for the sweep ([tuning history](../tuning-runs/README.md)).
 - **Scale lives in the prototype.** The GDD is in design units; a prototype scales lengths and speeds in its tuning table and sets durations so each pair still lands.
+- **Mission numbers have one home** (TDD-D41). Every number a raid kind, garrison, hazard or district rule uses is a named field of one data class, never a literal in logic. A raid holds one instance; it is hashed only when it differs from the defaults, so the goldens stay, and a changed one is sent with the raid setup so a mismatch refuses the join. No number lives in two homes.
 - **Sweeps and personas** play whole raids headless and write metrics records (TDD-D29), so balance is argued with numbers.
 
 ## Saves and versions
 
 - **Saves are versioned data** with `Validate` and `Migrate`, written at once on every extract, death, purchase, repair and upgrade. A save that fails validation is refused.
 - **Prototype players always play the latest build**, so a migration is optional unless kr0 says otherwise (GDD-D79).
+- **Campaign progress through ops lives in the one campaign save** (TDD-D40): a version bump with a migration that does not send an old pilot back through finished content, a `Validate` check per field, and the op table kept as code data, never saved. Op progress is carried by the resume code only; it is not written to disk (TDD-D40, kr0 2026-11-18).
 - **Codes** (a campaign code, a seed code) are text forms of the same data and round-trip in tests.
 
 ## Co-op

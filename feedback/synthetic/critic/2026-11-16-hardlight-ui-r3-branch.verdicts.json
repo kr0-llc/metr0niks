@@ -2,11 +2,11 @@
   "request_id": "2026-11-16-hardlight-ui-r3",
   "round": 1,
   "verdicts": [
-    { "id": "art/drafts/ASSET-069/r1/ASSET-069-r1-a-corner-stack.jpg", "status": "pass", "score": 0.75 },
-    { "id": "art/drafts/ASSET-069/r1/ASSET-069-r1-b-caption-slant.jpg", "status": "pass", "score": 0.6 },
-    { "id": "art/drafts/ASSET-069/r1/ASSET-069-r1-c-at-the-mech.jpg", "status": "pass", "score": 0.55 },
-    { "id": "art/drafts/ASSET-069/r1/ASSET-069-r1-d-left-rail.jpg", "status": "fail", "reason": ["off-screen Juggernaut arrow '◀ 60 M' is crew pink (art/prompts/ASSET-069-068-r1-mockups.html:94, class pk); art/style/hardlight-ink.md:35: pink and cyan belong to the crew, red to the government, never pink or cyan on a government unit"] },
-    { "id": "art/drafts/ASSET-069/r1/ASSET-069-r1-e-coop-load.jpg", "status": "pass", "score": 0.8 },
+    { "id": "art/drafts/ASSET-074/r1/ASSET-074-r1-a-corner-stack.jpg", "status": "pass", "score": 0.75 },
+    { "id": "art/drafts/ASSET-074/r1/ASSET-074-r1-b-caption-slant.jpg", "status": "pass", "score": 0.6 },
+    { "id": "art/drafts/ASSET-074/r1/ASSET-074-r1-c-at-the-mech.jpg", "status": "pass", "score": 0.55 },
+    { "id": "art/drafts/ASSET-074/r1/ASSET-074-r1-d-left-rail.jpg", "status": "fail", "reason": ["off-screen Juggernaut arrow '◀ 60 M' is crew pink (art/prompts/ASSET-069-068-r1-mockups.html:94, class pk); art/style/hardlight-ink.md:35: pink and cyan belong to the crew, red to the government, never pink or cyan on a government unit"] },
+    { "id": "art/drafts/ASSET-074/r1/ASSET-074-r1-e-coop-load.jpg", "status": "pass", "score": 0.8 },
     { "id": "art/drafts/ASSET-070/r1/ASSET-070-r1-a-one-panel.jpg", "status": "pass", "score": 0.8 },
     { "id": "art/drafts/ASSET-070/r1/ASSET-070-r1-b-bottom-tray.jpg", "status": "pass", "score": 0.6 },
     { "id": "art/drafts/ASSET-070/r1/ASSET-070-r1-c-tags-on-mech.jpg", "status": "pass", "score": 0.65 },
@@ -21,9 +21,9 @@
     { "id": "art/drafts/ASSET-072/r1/ASSET-072-r1-c-splash-caption.jpg", "status": "pass", "score": 0.65 },
     { "id": "art/drafts/ASSET-072/r1/ASSET-072-r1-d-destroyed.jpg", "status": "pass", "score": 0.8 },
     { "id": "art/drafts/ASSET-072/r1/ASSET-072-r1-e-code-open.jpg", "status": "pass", "score": 0.7 },
-    { "id": "art/drafts/ASSET-068/r1/ASSET-068-r1-a-chop-shop-outside.jpg", "status": "pass", "score": 0.75 },
-    { "id": "art/drafts/ASSET-068/r1/ASSET-068-r1-b-black-market.jpg", "status": "fail", "reason": ["legible image-model sign lettering ('REPAIRS 修缮', 'SALVAGE 机械回收', 'TECH CHROME 廉价铬金属') shown as a title frame; lore/style.md:30 bans any text an image model put on an art board; spec art/specs/ASSET-068-title-diorama-scenes-r3.md Look says the signs need blank or content/text lettering before use"] },
-    { "id": "art/drafts/ASSET-068/r1/ASSET-068-r1-c-undercity-stacks.jpg", "status": "pass", "score": 0.65 }
+    { "id": "art/drafts/ASSET-073/r1/ASSET-073-r1-a-chop-shop-outside.jpg", "status": "pass", "score": 0.75 },
+    { "id": "art/drafts/ASSET-073/r1/ASSET-073-r1-b-black-market.jpg", "status": "fail", "reason": ["legible image-model sign lettering ('REPAIRS 修缮', 'SALVAGE 机械回收', 'TECH CHROME 廉价铬金属') shown as a title frame; lore/style.md:30 bans any text an image model put on an art board; spec art/specs/ASSET-073-title-diorama-scenes-r3.md Look says the signs need blank or content/text lettering before use"] },
+    { "id": "art/drafts/ASSET-073/r1/ASSET-073-r1-c-undercity-stacks.jpg", "status": "pass", "score": 0.65 }
   ],
   "regenerate": false,
   "avoid": [

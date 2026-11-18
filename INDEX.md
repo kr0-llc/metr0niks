@@ -7,6 +7,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [.claude/agents/architect.md](.claude/agents/architect.md) | Core: architect (plans) |
 | [.claude/agents/juicer.md](.claude/agents/juicer.md) | Juicer: feel layer in views only |
 | [.claude/agents/exploit-hunter.md](.claude/agents/exploit-hunter.md) | Specialist: exploit hunter |
+| [.claude/agents/anomaly-hunter.md](.claude/agents/anomaly-hunter.md) | Specialist: anomaly hunter (break-it QA in the style of EA's SEE; oracles, repro scenarios; play only on kr0's go). Its runbook is `design/prototypes/hardlight.md` Dev tools |
 | [.claude/agents/narrative-consistency.md](.claude/agents/narrative-consistency.md) | Specialist: narrative consistency |
 | [.claude/agents/game-feel.md](.claude/agents/game-feel.md) | Specialist: game feel (fun gate) |
 | [.claude/agents/lore-writer.md](.claude/agents/lore-writer.md) | Specialist: lore writer |
@@ -18,6 +19,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [review/questions.json](review/questions.json) | Open questions for kr0 that have no other home (any agent adds) |
 | [tools/gap/README.md](tools/gap/README.md) | The gap agent (`npm run gap`): GDD and backlog against the code, `priority_score()`, claim check, build loop |
 | [submissions/metr0niks-gap-agent/README.md](submissions/metr0niks-gap-agent/README.md) | Course write-up: the gap agent and the remappable keys it built |
+| [research/2026-11-16-project-desk-plan.md](research/2026-11-16-project-desk-plan.md) | Project Desk plan: the Review Desk as a web app on kr0's PC (Cloudflare Tunnel and Access), git as the marks' source of truth, notify chain, parity checklist, milestones M0 to M5, open questions |
 | [tools/rag/README.md](tools/rag/README.md) | The RAG and lore system: corpus, retrieval, context packs, NPC profiles and flags, critic, eval |
 | [tools/rag/eval/golden.json](tools/rag/eval/golden.json) | RAG golden queries (`npm run rag:eval`); baseline in `eval/baseline.json` |
 | [tools/rag/synonyms.json](tools/rag/synonyms.json) | RAG query expansion groups |
@@ -151,6 +153,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [archive/tdd-2026-10-20.md](archive/tdd-2026-10-20.md) | Metr0niks TDD |
 | [archive/tdd-2026-10-26.md](archive/tdd-2026-10-26.md) | Metr0niks TDD |
 | [archive/tdd-2026-10-27.md](archive/tdd-2026-10-27.md) | Metr0niks TDD |
+| [archive/tdd-decisions-2026-11-18.md](archive/tdd-decisions-2026-11-18.md) | Metr0niks TDD decisions D13 to D31, archived 2026-11-18 |
 | [archive/tdd-decisions-2026-10-31.md](archive/tdd-decisions-2026-10-31.md) | Metr0niks TDD decisions, archived 2026-10-31 |
 | [archive/tuning-history-2026-10-29.md](archive/tuning-history-2026-10-29.md) | Metr0niks tuning history |
 | [decisions/2026-10-28-economy-options.md](decisions/2026-10-28-economy-options.md) | Metr0niks economy options, Oct 28 |

@@ -231,8 +231,8 @@ namespace Hardlight.Tests
         }
 
         // One scripted run (no autopilot) from the activation: E held, then the mech stands in the zone with God on. Pins the wave-5 hash lines (landing, groups, smash, quakes).
-        // Recorded 2026-11-16 in the Editor (-batchmode, Mono) with GDD-D116 to D120.
-        const ulong ScriptedWave5 = 9395715655292060804UL;
+        // Recorded 2026-11-16 in the Editor (-batchmode, Mono) with GDD-D116 to D120; re-recorded 2026-11-16 (plaza merge): the 480 m district, the uplink area and wave 5's rest and the charge trickle landing in the spawn pockets (GDD-D121).
+        const ulong ScriptedWave5 = 18058341725601136052UL;
         [Test]
         public void AScriptedWave5_ThroughTheLandingTheFirstSmashAndTheNextGroup_KeepsItsStateHash()
         {
