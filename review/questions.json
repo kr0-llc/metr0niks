@@ -817,7 +817,8 @@
       ],
       "from": "foundry-thread",
       "added": "2026-11-17",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-18 (Review Desk note): 'closer like in overwatch escort'. Stay-near tightened from 20 m to 12 m (a tunable, MissionTune.ConvoyNearR)."
     },
     {
       "id": "q-foundry-armor-floor",
@@ -833,7 +834,8 @@
       ],
       "from": "foundry-thread",
       "added": "2026-11-17",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-18 (Review Desk): No floor. MinStartArmorFrac is 0."
     },
     {
       "id": "q-foundry-one-op",
