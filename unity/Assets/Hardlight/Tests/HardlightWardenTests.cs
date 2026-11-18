@@ -21,10 +21,10 @@ namespace Hardlight.Tests
         internal static Enemy Warden(Raid r) { foreach (var e in r.Enemies) if (e.Alive && e.W != null) return e; return null; }
 
         // Wave 4 is clear and the point lit, with the switch (or `rules`).
-        static Raid AtApproach(int players = 1, int level = 1, bool god = true, RulesProfile rules = null)
+        internal static Raid AtApproach(int players = 1, int level = 1, bool god = true, RulesProfile rules = null, int seed = HlTune.Seed)
         {
             var l = new Loadout[players]; for (int i = 0; i < players; i++) l[i] = Loadout.Starter();
-            var r = new Raid(HlTune.Seed, players, true, HlTune.Seed, HlTune.MechSpeed, l, level, null, rules ?? Switch);
+            var r = new Raid(seed, players, true, seed, HlTune.MechSpeed, l, level, null, rules ?? Switch);
             r.Dev.God = god;
             r.DevJumpWave(4); r.Queue.Clear(); r.ClearEnemies(); r.Events.Clear();
             Step(r);
@@ -34,7 +34,7 @@ namespace Hardlight.Tests
         }
 
         // Steps until wave 5's boss has touched down (the minors are taken out of the queue). Returns it.
-        static Enemy LandBoss(Raid r)
+        internal static Enemy LandBoss(Raid r)
         {
             Assert.AreEqual(6, r.Queue[0], "the boss drops first");
             r.Queue.RemoveRange(1, r.Queue.Count - 1);
@@ -201,7 +201,7 @@ namespace Hardlight.Tests
 
         // ---- health (base x level growth x the Juggernaut's ease)
 
-        static readonly float[] HullHp = { 700f, 1260f, 1666f, 1904f, 2142f }, LegHp = { 150f, 270f, 357f, 408f, 459f }, PlatHp = { 120f, 216f, 286f, 326f, 367f };
+        static readonly float[] HullHp = { 2300f, 4140f, 5474f, 6256f, 7038f }, LegHp = { 950f, 1710f, 2261f, 2584f, 2907f }, PlatHp = { 300f, 540f, 714f, 816f, 918f };   // as tuned
 
         [Test]
         public void HullHealth_Levels1To5()

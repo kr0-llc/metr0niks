@@ -23,8 +23,10 @@ namespace Hardlight.Sim
         public const float LandFrom = 30f, LandMechClear = 20f;
         public const float LandStompR = 16f, LandStompDmg = 18f;
 
-        // ---- health: base x the level's walker growth x the Juggernaut's ease (HlRoster.BossEase): hull 700, 1,260, 1,666, 1,904, 2,142; legs 150 ..; platforms 120 ..
-        public const float HullHp = 1400f, LegHp = 300f, PlatHp = 240f;
+        // ---- health: base x the level's walker growth x the Juggernaut's ease (HlRoster.BossEase): hull 2,300, 4,140, 5,474, 6,256, 7,038; legs 950 ..; platforms 300 ..
+        // As tuned (W1 probe, 2026-11-18; D133's start was 1400 / 300 / 240): a level-1 pair breaking the parts kills in about 100 s, a pair shooting
+        // only the hull (both riders up: x0.25 with the light gun) in about 170 s; the legs carry the fight, the collapse (x2, armour ignored) ends it.
+        public const float HullHp = 4600f, LegHp = 1900f, PlatHp = 600f;
         public const float RiderHullMul = 0.5f;                // the hull takes half while any rider rides (light guns do half again: the armour, HlTune.WalkerMinigun)
 
         // ---- walking

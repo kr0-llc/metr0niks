@@ -95,7 +95,7 @@ namespace Hardlight.Sim
             var w = dropIn(EnemyKind.Boss, false, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
             w.Boss = BossKind.Warden; w.W = new WardenState();
             w.R = HlWarden.HitR; w.H = 2f * HlWarden.HitY;
-            w.Hp = w.MaxHp = HlWarden.HullHp * LevelScale.WalkerHp(Rules, LevelNo) * HlRoster.BossEase(LevelNo);   // 700, 1,260, 1,666, 1,904, 2,142
+            w.Hp = w.MaxHp = HlWarden.HullHp * LevelScale.WalkerHp(Rules, LevelNo) * HlRoster.BossEase(LevelNo);   // 2,300, 4,140, 5,474, 6,256, 7,038 (as tuned)
             if (atPoint() && ChargeBossId == 0) ChargeBossId = w.Id;   // GDD-D112: Extract needs it dead
         }
 
@@ -472,7 +472,8 @@ namespace Hardlight.Sim
         void unseat(WardenState s, Enemy r, int slot)
         {
             s.Riders[slot] = null;
-            r.Host = 0; r.Slot = -1; r.FallFrom = r.Y; r.Vy = 0; r.Perch = -1; r.Wind = 0; r.State = EState.Hunt;
+            r.Host = 0; r.FallFrom = r.Y; r.Vy = 0;   // Slot kept until it lands (sniperBody: the rider's flat fall)
+            r.Perch = -1; r.Wind = 0; r.State = EState.Hunt;
             r.JumpIn = HlRoster.SniperRetry; r.Marked = false;
             Emit(HlEv.RiderFall, r.Id, 0, r.X, r.Y, r.Z, slot);
         }
@@ -517,7 +518,7 @@ namespace Hardlight.Sim
         void riderAI(Enemy b, float dt)
         {
             var w = HostOf(b);
-            if (w == null) { b.Host = 0; b.Slot = -1; b.FallFrom = b.Y; return; }   // defensive: the hull is gone, it falls
+            if (w == null) { b.Host = 0; b.FallFrom = b.Y; return; }   // defensive: the hull is gone, it falls
             var s = w.W;
             b.Cd -= dt * (b.Overclocked ? Rules.EnemyOverclockMul : 1f);
             float ex = b.X, ey = b.Y + b.H * 0.8f, ez = b.Z;
