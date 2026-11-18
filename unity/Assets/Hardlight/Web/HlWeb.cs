@@ -11,6 +11,18 @@ namespace Hardlight.Web
         int Post(string route, string json, bool keepalive);
         /// 0 pending, 1 ok, 2 failed.
         int Status(int id);
+        /// Esc-like events since the last call (fullscreen left, pointer lock lost with focus) and clears them; the browser ate the Esc key.
+        int TakeEscLike() => 0;
+    }
+
+    /// Decides when an Esc-like browser event opens the pause: only ever opens, one per frame however many events came, and not within
+    /// Debounce seconds after a real Esc press (a browser that sends both would otherwise open then close).
+    public sealed class EscLikeGate
+    {
+        public const float Debounce = 0.3f;
+        float lastRealEsc = -100f;
+        public void RealEsc(float now) => lastRealEsc = now;
+        public bool Opens(int escLike, bool paused, float now) => escLike > 0 && !paused && now - lastRealEsc >= Debounce;
     }
 
     /// The guest id: a 32-hex Guid kept in PlayerPrefs (hl.web.uid), saved at once. Uid is the seam for Google sign-in later.
@@ -67,6 +79,13 @@ namespace Hardlight.Web
             catch (Exception e) { Debug.LogWarning("[Hardlight.Web] " + route + " not sent: " + e.Message); return 0; }
         }
 
+        /// Esc-like events since the last call and clears them. Off WebGL: 0.
+        public static int TakeEscLike()
+        {
+            if (!Enabled) return 0;
+            try { return Sink.TakeEscLike(); } catch (Exception) { return 0; }
+        }
+
         public static string Base64(byte[] png) => png == null ? "" : Convert.ToBase64String(png);
 
         sealed class FetchSink : IWebSink
@@ -76,6 +95,8 @@ namespace Hardlight.Web
             [DllImport("__Internal")] static extern int HlWebStatus(int id);
             public int Post(string route, string json, bool keepalive) => HlWebPost(route, json, keepalive ? 1 : 0);
             public int Status(int id) => HlWebStatus(id);
+            [DllImport("__Internal")] static extern int HlWebTakeEscLike();
+            public int TakeEscLike() => HlWebTakeEscLike();
 #else
             public int Post(string route, string json, bool keepalive) => 0;
             public int Status(int id) => 1;

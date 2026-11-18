@@ -309,6 +309,7 @@ namespace Hardlight.Runtime
 
         // ---- per frame
 
+        readonly Hardlight.Web.EscLikeGate escGate = new Hardlight.Web.EscLikeGate();
         void Update()
         {
             TickOpNote();   // HlGame.Ops: the op note strip (uGUI)
@@ -319,7 +320,8 @@ namespace Hardlight.Runtime
                 // co-op: the raid left Playing here but its end event was never dispatched (a fast-forward stepped over it): end it now (review 2026-11-07)
                 if (!run.Cam.enabled) run.Cam.enabled = true;   // a raid always renders (the title loop turns the camera off)
                 if (MissedTheEnd(run.NetLive, run.Raid.State, ended)) { if (run.Raid.State == RaidState.Extracted) OnExtracted(); else EndByDeath(); }
-                if (k != null && k.escapeKey.wasPressedThisFrame && !ended) RaidEsc();
+                if (k != null && k.escapeKey.wasPressedThisFrame && !ended) { escGate.RealEsc(Time.unscaledTime); RaidEsc(); }
+                else if (!ended && escGate.Opens(Hardlight.Web.HlWeb.TakeEscLike(), IsPaused, Time.unscaledTime)) SetPaused(true);   // the browser ate the Esc (fullscreen exit): open only, never close
                 if (ended) { run.Paused = true; if ((endT += Time.unscaledDeltaTime) > 1.6f) ShowReport(); }
                 else if (run.NetLive) { run.Paused = false; run.InputMuted = IsPaused; }      // net play: the sim cannot stop for a menu
                 else run.Paused = IsPaused;

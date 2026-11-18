@@ -17,7 +17,8 @@ namespace Hardlight.Tests
         sealed class FakeSink : IWebSink
         {
             public readonly List<(string route, string json, bool keepalive)> Posts = new List<(string, string, bool)>();
-            public int Result = 1;
+            public int Result = 1, EscLike;
+            public int TakeEscLike() { int n = EscLike; EscLike = 0; return n; }
             public int Post(string route, string json, bool keepalive) { Posts.Add((route, json, keepalive)); return Posts.Count; }
             public int Status(int id) => Result;
         }
@@ -190,6 +191,31 @@ namespace Hardlight.Tests
             AssertJson(sink.Posts[0].json); StringAssert.Contains("\"event\":\"raid_start\"", sink.Posts[0].json); StringAssert.Contains("\"uid\":\"u-test\"", sink.Posts[0].json);
             Assert.AreEqual("/api/raid", sink.Posts[1].route); Assert.IsFalse(sink.Posts[1].keepalive);
             Assert.AreEqual("/api/feedback", sink.Posts[2].route); Assert.IsFalse(sink.Posts[2].keepalive);
+        }
+
+        [Test] public void TakeEscLike_ReturnsAndClearsTheSinkCountAndIsZeroOffTheWeb()
+        {
+            sink.EscLike = 2;
+            Assert.AreEqual(0, HlWeb.TakeEscLike(), "off WebGL nothing is read"); Assert.AreEqual(2, sink.EscLike);
+            HlWeb.Override = true;
+            Assert.AreEqual(2, HlWeb.TakeEscLike()); Assert.AreEqual(0, HlWeb.TakeEscLike());
+        }
+
+        [Test] public void EscLike_OpensThePauseButNeverClosesIt()
+        {
+            var g = new EscLikeGate();
+            Assert.IsTrue(g.Opens(1, false, 10f), "running: opens");
+            Assert.IsFalse(g.Opens(1, true, 10f), "paused: never closes");
+            Assert.IsFalse(g.Opens(0, false, 10f), "nothing happened");
+            Assert.IsTrue(g.Opens(3, false, 10f), "several events in one frame are one open (a bool)");
+        }
+
+        [Test] public void EscLike_IsIgnoredJustAfterARealEsc()
+        {
+            var g = new EscLikeGate(); g.RealEsc(5f);
+            Assert.IsFalse(g.Opens(1, false, 5.1f), "a browser that sends both: the real Esc already toggled");
+            Assert.IsFalse(g.Opens(1, true, 5.1f));
+            Assert.IsTrue(g.Opens(1, false, 5f + EscLikeGate.Debounce + 0.01f), "later it counts again");
         }
 
         [Test] public void Guest_UidIsStable32Hex()
