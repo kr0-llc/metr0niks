@@ -50,7 +50,30 @@ namespace Hardlight.Tests
                 Assert.LessOrEqual(f.TarY, f.MaxHeight + 0.01f, $"{s} height"); Assert.GreaterOrEqual(f.TarY, 0.5f * f.MaxHeight, $"{s} height");
                 if (f.BoxLong > 0f) Assert.AreEqual(f.BoxLong, f.LongAxisX ? f.TarX : f.TarZ, 0.15f * f.BoxLong, $"{s} long side");
             }
-            Assert.AreEqual(0.735f, PlazaKitTable.Of(KitSlot.TrainCar).ScaleY, 0.01f, "the README's y scale for the metroliner car");
+            Assert.AreEqual(5f / 6f, PlazaKitTable.Of(KitSlot.TrainCar).ScaleY, 0.01f, "the m3 metroliner car is 6 m tall, scaled to 5");
+            Assert.AreEqual(5f / 6.4f, PlazaKitTable.Of(KitSlot.TrainCar).ScaleX, 0.01f, "and 6.4 m wide, scaled to 5");
+        }
+
+        // Section 11's vehicle slot is 10 m long and at most 5 m wide: the m3 patrol car (6.5 m wide) is scaled into it, the ambulance fits as it is.
+        [Test]
+        public void TheVehicles_FitSectionElevensSlot()
+        {
+            foreach (var s in new[] { KitSlot.Patrol, KitSlot.Ambulance })
+            {
+                var f = PlazaKitTable.Of(s);
+                Assert.LessOrEqual(f.TarX, 5f + 1e-4f, $"{s} width"); Assert.AreEqual(10f, f.TarZ, 1e-4f, $"{s} length");
+            }
+            Assert.AreEqual(5f / 6.5f, PlazaKitTable.Of(KitSlot.Patrol).ScaleX, 0.01f, "the README's x scale for the patrol car");
+            Assert.AreEqual(1f, PlazaKitTable.Of(KitSlot.Patrol).ScaleY, 1e-4f, "natural height, under the 4.5 m cap");
+        }
+
+        // The barricade keeps its proportions when it is scaled to the box's 8 m length.
+        [Test]
+        public void TheBarricade_ScalesUniformlyToEightMetres()
+        {
+            var f = PlazaKitTable.Of(KitSlot.Barricade);
+            Assert.AreEqual(8f, f.TarX, 1e-4f);
+            Assert.AreEqual(f.ScaleX, f.ScaleY, 0.005f); Assert.AreEqual(f.ScaleX, f.ScaleZ, 0.005f);
         }
 
         [Test]
@@ -72,6 +95,33 @@ namespace Hardlight.Tests
                 string p = Path.Combine(Application.dataPath, "Hardlight/Art/Meshes", n + ".glb");
                 Assert.IsTrue(File.Exists(p), p); Assert.IsTrue(File.Exists(p + ".meta"), p + ".meta");
             }
+        }
+
+        // Pod c (heavier roof cables) dresses exactly one car of the three, picked from the seed, and is fitted to the same 5 x 5 x 26 car.
+        [Test]
+        public void PodC_IsOneCarOfThree_PickedFromTheSeed()
+        {
+            var seen = new bool[3];
+            for (int seed = 1; seed <= 60; seed++)
+            {
+                int n = 0; for (int c = 0; c < 3; c++) if (PlazaKitTable.PodCAt(seed, c)) { n++; seen[c] = true; }
+                Assert.AreEqual(1, n, $"seed {seed}");
+            }
+            Assert.IsTrue(seen[0] && seen[1] && seen[2], "the pick moves along the train from seed to seed");
+            var f = PlazaKitTable.TrainPodC;
+            Assert.AreEqual(5f, f.TarX, 1e-4f); Assert.AreEqual(5f, f.TarY, 1e-4f); Assert.AreEqual(26f, f.TarZ, 1e-4f);
+            CollectionAssert.Contains(PlazaKitTable.MeshNames(), "street-metro-pod-c");
+        }
+
+        // Crew pink #ff4f9a through the megacorp tint lands at least 35 degrees of hue away (about 41, toward violet).
+        [Test]
+        public void MegacorpTint_PullsMagentaWellOffCrewPink()
+        {
+            var pink = new Color(1f, 0x4f / 255f, 0x9a / 255f);
+            Color.RGBToHSV(pink, out float h0, out _, out _);
+            Color.RGBToHSV(pink * PlazaKitTable.MegacorpTint, out float h1, out _, out _);
+            float d = Mathf.Abs(h0 - h1) * 360f; if (d > 180f) d = 360f - d;
+            Assert.GreaterOrEqual(d, 35f, $"hue {h0 * 360f:0} -> {h1 * 360f:0}");
         }
 
         // ---- the view
@@ -104,6 +154,8 @@ namespace Hardlight.Tests
                 DistrictView.KitLoader = null; DistrictView.PlazaKitOn = false; plain.Init(d);
                 DistrictView.KitLoader = Cube; DistrictView.PlazaKitOn = true; kit.Init(d);
                 Assert.AreEqual(ExpectedMounts(d), kit.PlazaMounted); Assert.AreEqual(kit.PlazaMounted, kit.PlazaActive);
+                var cars = kit.PlazaTrainMeshes; Assert.AreEqual(3, cars.Count);
+                for (int c = 0; c < 3; c++) Assert.AreEqual(PlazaKitTable.PodCAt(d.Level.Seed, c) ? "street-metro-pod-c" : "street-metroliner-car", cars[c], $"car {c}");
                 Assert.Less(kit.Triangles, plain.Triangles, "the mounted props' voxels are out of the column meshes");
                 int solid = 0; foreach (var c in d.Grid.Cells) if (c != 0) solid++;
                 Assert.Greater(solid, 0, "the sim's grid keeps its voxels (they are only left out while a column is meshed)");
