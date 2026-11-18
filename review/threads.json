@@ -9,11 +9,10 @@
       "thread": "cmsg_017NvcCSaUMDz5BccNGz4Rjq4imoCxX9YbmM6Qn7Dz8DxR",
       "title": "Rework street kit to grimy dystopian look",
       "match": [
-        "^(art|canon)-asset-050$",
-        "^gal-drafts-asset-050",
+        "^(art|canon)-asset-0(50|69)$",
+        "^gal-drafts-asset-0(50|69)",
         "^gal-hardlight-meshes-street-kit",
-        "^mesh-hardlight-meshes-street-kit",
-        "^mesh-drafts-asset-050"
+        "^mesh-hardlight-meshes-street-kit"
       ]
     },
     {

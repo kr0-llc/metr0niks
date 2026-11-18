@@ -88,6 +88,7 @@ Not canon yet. Do not use as reference.
 | ASSET-051 | [Breaker thigh and shin, canon pink-slate, ball and socket](specs/ASSET-051-breaker-legs.md) | review | `frame.breaker` |
 | ASSET-055 | [Hardlight drop splash (replaces the briefing): mockups](specs/ASSET-055-ui-drop-splash-mockups.md) | review | `faction.crew` |
 | ASSET-064 | [Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)](specs/ASSET-064-loadout-tree-explorer.md) | review | `frame.breaker` `frame.longshot` `char.spooky-j` `place.garage` |
+| ASSET-069 | [Street kit grime meshes (m3, from the kept ASSET-050 r3 refs)](specs/ASSET-069-street-kit-grime-meshes.md) | review | `faction.government` `faction.megacorps` `place.the-city` |
 
 ## Retired
 

@@ -50,5 +50,5 @@ The metroliner, kiosk and vending hulks were retired (`art/drafts/ASSET-050/r3/d
 
 ## Grimy-future meshes (m3, drafts)
 
-kr0 kept the r3 grimy-future refs (canon `art/levels/megacity/canon/street-kit-grime-*.jpg`). Their Trellis 2 meshes are in `art/drafts/ASSET-050/m3/` (preview `street-kit-m3-preview.jpg`) and replace the files above only after kr0 keeps them.
+kr0 kept the r3 grimy-future refs (canon `art/levels/megacity/canon/street-kit-grime-*.jpg`). Their Trellis 2 meshes are in `art/drafts/ASSET-069/m3/` (preview `street-kit-m3-preview.jpg`) and replace the files above only after kr0 keeps them.
 
