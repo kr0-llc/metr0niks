@@ -392,7 +392,7 @@ Security units of the State. They drop in from the sky, wear State red on dark g
 | --- | --- | --- |
 | Riot drone | 60 | The basic flier. Hovers at 8 m, sees about 60 m and engages within about 40 m: holds still for a 0.45 s tell, then fires a 7-damage orb every 2.2 s, strafes and holds its range |
 | Police walker | 160, armoured | A hunched four-legged walker. Closes to about 14 m, tells for 0.5 s, then charges in a straight line for 1.8 s: 22 damage and a big shove, plowing through barriers and walls. 0.8 s to recover, 1.5 s before it charges again. Doesn't shoot |
-| Elite | 320 (double a walker's) | A gold-trimmed walker, bigger, with 25% more damage and 1.5 times the scrap. Wave 3 always has one; the first Elite carries the salvage crate |
+| Elite | 320 (double a walker's) | The Riot Captain: the walkers' officer, an armoured torso on a four-legged ram base, bigger than a walker, with 25% more damage and 1.5 times the scrap. Wave 3 always has one; the first Elite carries the salvage crate |
 | Rooftop sniper | 110 | Perches on roof edges and hops to a new perch every 7 to 10 s. Its laser paints your mech's body for 1.5 s and locks for the last 0.5 s, then fires for 20 every 4 s: it hits only a mech whose body is still within 1.8 m of the locked point, so a sidestep, dash or jump at the lock dodges it, and a wall blocks it. Knock it off its perch (fall damage and a 2 s stun) or catch it on the street |
 | Tick drone | 18 | Small crawlers in packs that run straight at a mech, climbing walls at half speed when their way is blocked. A tick latches on, adds 5 heat a second and detonates after 3 s for 6 damage. A dash flings latched ticks off; any heavy smashes them; the flash-vent and mortar hit them three times as hard |
 | Bulwark | 220, armoured | A slow walker behind a riot shield that blocks every hit within 60° of its front. Bashes at close range for 15 and a big shove. A Perfect heavy or a collapse breaks the shield for 5 s; hits into its back do 50% more. Slow to turn, so one pilot holds it while the other flanks |
@@ -491,7 +491,7 @@ The look is **ink cyberpunk**: heavy brush outlines, hatching and flat washes, a
 - **Night:** indigo sky with pink and cyan neon glow, sodium street lamps, lit window runs, sign light spilling onto walls, haze in the distance. Neon is the only saturated light.
 - **Colour rules:** pink (`#ff4f9a`) and cyan (`#38e1ff`) belong to the Krew. The State's units and their lasers are **red** on dark gunmetal; government red never goes on a Krew mech, and pink or cyan never on the State. Each building kind keeps its own muted colour, below the neon.
 - **The Krew's mechs:** hand-made and loved: rounded torsos, asymmetric bolt-on parts, visible repairs, one big readable tool. The default skin is Night Krew: graphite plates with glowing neon tags and lamps in the pilot's pink or cyan, and a neon edge line.
-- **The State's units:** issued and identical: hard angles, symmetry, matching panels, many small red eyes, hazard bands. The Elite wears deeper red with gold lines.
+- **The State's units:** issued and identical: hard angles, symmetry, matching panels, many small red eyes, hazard bands. The Elite, the Riot Captain, is an officer torso on a four-legged ram base, trimmed in white-gold.
 - **Readability:** a unit reads by silhouette and one colour block at game zoom, and every enemy has lamps so it reads in the dark.
 - **Never:** real brands, logos or cities; gore.
 
@@ -567,7 +567,7 @@ The campaign turns one raid played over and over into ops across the city. The r
 | Contract | A level's optional shared goal for bonus scrap |
 | Op | A district's fixed route of raids and rest stops, ending in its Uplink raid |
 | Field repair | The pod that restores 40% armour |
-| Elite | A gold-trimmed walker with double health; carries the salvage crate |
+| Elite | The Riot Captain: the walkers' officer, a torso on a four-legged ram base, with double health; carries the salvage crate |
 | Extract | Leaving the district once the zone is charged; banks the scrap you carry |
 | Juggernaut | The State's boss walker that answers the Uplink hack on wave 5 |
 | Level | The climb step a raid plays at, 1 to 5 |

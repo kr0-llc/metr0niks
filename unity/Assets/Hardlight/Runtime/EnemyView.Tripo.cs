@@ -21,6 +21,8 @@ namespace Hardlight.Runtime
         bool walkerSplit; float nextTick, heldPhase; Vector3 heldPos; Quaternion heldRot = Quaternion.identity;
         bool tripoOn, tripoBuilt;
         float tH;
+        EliteView eliteView;                 // ASSET-075: the Elite's own body (the Riot Captain), when its part meshes are in HlMeshRefs
+        public EliteView EliteBody => eliteView;
 
         void TripoInit(Enemy e)
         {
@@ -34,6 +36,7 @@ namespace Hardlight.Runtime
 
         void BuildTripo()
         {
+            if (Kind == EnemyKind.Walker && Elite && EliteRig.Ready) { BuildEliteBody(); return; }
             var a = TripoKit.Get(Kind == EnemyKind.Drone ? TripoPart.Drone : TripoPart.Walker);
             if (a == null) return;
             var mat = TripoKit.MakeMaterial(a, PInk.Orange);
@@ -89,6 +92,21 @@ namespace Hardlight.Runtime
             tripoBuilt = true;
         }
 
+        // ASSET-075 (kr0 2026-11-18): the Elite is its own unit, not a recoloured walker: the Riot Captain rig, posed by EliteView.
+        void BuildEliteBody()
+        {
+            tripoRoot = new GameObject("tripo").transform;
+            tripoRoot.SetParent(transform, false);
+            eliteView = EliteView.Build(tripoRoot, tH, a => { var m = TripoKit.MakeMaterial(a, PInk.Orange); mats.Add(m); return m; });
+            if (eliteView == null) { if (Application.isPlaying) Destroy(tripoRoot.gameObject); else DestroyImmediate(tripoRoot.gameObject); tripoRoot = null; return; }
+            tBody = eliteView.Rig.Base;
+            tTell = EliteWreck.ChestLamp(eliteView.Rig, M(Feel.HlPalette.GovGlow, true));
+            tripoBuilt = true;
+        }
+
+        /// A killed Elite leaves a body that buckles and sinks (EliteWreck); other kinds burst as before.
+        public void SpawnWreck() { if (eliteView != null && tripoOn && isActiveAndEnabled) EliteWreck.Spawn(eliteView.Rig, tH); }
+
         public void ApplyTripo(bool show)
         {
             tripoOn = show && tripoBuilt;
@@ -110,6 +128,12 @@ namespace Hardlight.Runtime
                     heldRot = Quaternion.Euler(Mathf.Sin(t * 1.3f) * 6f + stag * 25f + (e.KnockT > 0 ? 30 : 0), 0, Mathf.Cos(t * 1.1f) * 6f);
                 }
                 tBody.localPosition = heldPos; tBody.localRotation = heldRot;
+                return;
+            }
+            if (eliteView != null)
+            {
+                eliteView.Animate(e, t, Time.time, Time.deltaTime);
+                tTell.gameObject.SetActive(e.State == EState.Tell || e.State == EState.Charge);
                 return;
             }
             float speed = new Vector2(e.Vx, e.Vz).magnitude;
