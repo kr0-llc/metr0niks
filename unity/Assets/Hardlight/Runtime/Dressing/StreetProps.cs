@@ -337,8 +337,8 @@ namespace Hardlight.Runtime.Dressing
 
         // The row's GLB through HlMeshRefs (Art/Meshes, the street kit of ASSET-050), one shared mesh and one instanced ink material per kind;
         // false (the procedural box draws instead) when the mesh is not in the refs. The m3 meshes bake their megacorp violet 40+ degrees
-        // off crew pink; the vending machine's material also takes BoardRefs.CommerceTint (red pulled back), as the Commerce boards do (hue
-        // test in HardlightStreetPropsTests). Everything else is untinted. A wreck caches each hulk in its own slot (Wreck + Variant).
+        // off crew pink; the vending machine's and kiosk's materials also take PlazaKitTable.MegacorpTint (crew pink lands about 41 degrees away,
+        // toward violet; hue tests in HardlightStreetPropsTests and HardlightPlazaKitTests). Everything else is untinted. A wreck caches each hulk in its own slot (Wreck + Variant).
         bool TryGlb(in StreetProp p, out TripoAsset a, out Material m)
         {
             var k = p.Kind; string name = StreetPropKit.RefOf(p);
@@ -351,7 +351,7 @@ namespace Hardlight.Runtime.Dressing
             if (!HlMeshRefs.TryGet(name, out var mesh, out var tex) || mesh == null) return false;
             a = glbAssets[i] = new TripoAsset { Name = name, Mesh = mesh, Tex = tex, HadTexture = tex != null };
             m = glbMats[i] = TripoKit.MakeMaterial(a, Hardlight.InkKit.Ink.Orange);
-            var tint = k == StreetPropKind.Vending ? BoardRefs.CommerceTint : Color.white;
+            var tint = k == StreetPropKind.Vending || k == StreetPropKind.Kiosk ? PlazaKitTable.MegacorpTint : Color.white;
             m.SetColor("_BaseColor", new Color(1.2f * tint.r, 1.2f * tint.g, 1.2f * tint.b, 1f));
             m.SetFloat("_HatchDensity", 0.7f);
             return true;

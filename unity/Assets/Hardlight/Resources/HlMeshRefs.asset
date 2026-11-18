@@ -121,6 +121,9 @@ MonoBehaviour:
   - name: street-mast
     mesh: {fileID: -780830572462372624, guid: e728af12336ab7155887f81ddb3b4b75, type: 3}
     texture: {fileID: 2800000, guid: 8f722d3b48820bfeaa33b68143b9af88, type: 3}
+  - name: street-metro-pod-c
+    mesh: {fileID: -780830572462372624, guid: 84789b0e7fc88070aae7128683ec9af3, type: 3}
+    texture: {fileID: 2800000, guid: 2e7d7f7e957559e6d9411a625ea6b2a1, type: 3}
   - name: street-metroliner-car
     mesh: {fileID: -780830572462372624, guid: e501143fa12f12a77251da0461af1212, type: 3}
     texture: {fileID: 2800000, guid: 18b80db8641608278ba2a1ef83f2f68a, type: 3}
