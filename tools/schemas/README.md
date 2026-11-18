@@ -39,4 +39,6 @@ The QA readers (`rookie`, `optimizer`, `coop`, `feel`), the `playtester` and the
 - `repro_scenario`: `feedback/synthetic/qa/repro/<date>-QA-n.json`, a dev console scenario that reaches the bug (`scenario PATH` replays it; `scenario dump PATH` writes one). It must exist.
 - `routes_to`: `architect`, `implementer`, `juicer`, `kr0` or `exploit-hunter`.
 
-Every built-in scenario (`unity/Assets/Hardlight/Dev/Scenarios/*.json`) and every repro file uses only the known scenario fields and real console commands: `tests/qa/scenario-check.mjs`, run from `qa-report-check.mjs`.
+`repro_scenario` belongs to a bug a scene reached (a play-mode bug); an audit finding read from code has none. Break-plan scenarios (anomaly-hunter plan mode) go to `feedback/synthetic/qa/plans/<date>-<slug>.json`.
+
+Every built-in scenario (`unity/Assets/Hardlight/Dev/Scenarios/*.json`), every repro file and every plan scenario uses only the known scenario fields and real console commands: `tests/qa/scenario-check.mjs`, run from `qa-report-check.mjs`.

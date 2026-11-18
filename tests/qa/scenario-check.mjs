@@ -1,5 +1,5 @@
 // npm test (run from qa-report-check.mjs): every dev console scenario (unity/Assets/Hardlight/Dev/Scenarios/*.json) and every QA repro
-// (feedback/synthetic/qa/repro/*.json) is a DevScenario: only known fields, the right types, a name matching a built-in's file,
+// (feedback/synthetic/qa/repro/*.json) and break-plan scenario (feedback/synthetic/qa/plans/*.json) is a DevScenario: only known fields, the right types, a name matching a built-in's file,
 // and only registered console commands in commands[] and script[].cmd. The field list is checked against DevScenario.cs and the
 // command list is read from the Add("name", ...) lines of DevConsole*.cs, so a renamed field or command fails here first.
 import assert from 'node:assert/strict';
@@ -11,6 +11,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const DEV = path.join(ROOT, 'unity/Assets/Hardlight/Dev');
 const BUILTIN = path.join(DEV, 'Scenarios');
 const REPRO = path.join(ROOT, 'feedback/synthetic/qa/repro');
+const PLANS = path.join(ROOT, 'feedback/synthetic/qa/plans');   // break-plan scenarios (anomaly-hunter plan mode): <date>-<slug>.json
 
 // field -> type ('int', 'num', 'str', 'bool', 'strs', 'ints', 'flags', 'steps')
 export const FIELDS = {
@@ -80,14 +81,16 @@ t('the console registers the QA commands', () => {
   for (const c of ['mk', 'item', 'setup', 'scenarios', 'scenario', 'check', 'spawn', 'wave', 'killall']) assert.ok(COMMANDS.includes(c), `no console command ${c}`);
 });
 
-for (const [dir, builtin] of [[BUILTIN, true], [REPRO, false]]) {
+export const REPRO_NAME = /^\d{4}-\d{2}-\d{2}-QA-\d+\.json$/, PLAN_NAME = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(-[a-z0-9]+)*\.json$/;
+for (const [dir, kind] of [[BUILTIN, 'builtin'], [REPRO, 'repro'], [PLANS, 'plan']]) {
   if (!fs.existsSync(dir)) continue;
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.json'))) {
     t(`${path.relative(ROOT, dir)}/${f}`, () => {
       const s = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
       assert.deepEqual(validateScenario(s, f), []);
-      if (builtin) assert.equal(s.name, f.replace(/\.json$/, ''), `${f} must be named by its file`);
-      else assert.match(f, /^\d{4}-\d{2}-\d{2}-QA-\d+\.json$/, `${f}: a repro is <date>-QA-n.json`);
+      if (kind === 'builtin') assert.equal(s.name, f.replace(/\.json$/, ''), `${f} must be named by its file`);
+      else if (kind === 'repro') assert.match(f, REPRO_NAME, `${f}: a repro is <date>-QA-n.json`);
+      else assert.match(f, PLAN_NAME, `${f}: a break-plan scenario is <date>-<slug>.json`);
     });
   }
 }
@@ -98,4 +101,5 @@ t('an unknown field fails', () => assert.match(validateScenario({ frame: 'longsh
 t('mk is 0 to 3', () => assert.match(validateScenario({ mk: 4 }).join(), /mk 4/));
 t('an unknown command fails', () => assert.match(validateScenario({ commands: ['frobnicate 3'] }).join(), /frobnicate/));
 t('a wrong type fails', () => assert.match(validateScenario({ elites: '10' }).join(), /elites must be int/));
+t('plan and repro names', () => { assert.match('2026-11-18-extract-order.json', PLAN_NAME); assert.match('2026-11-18-QA-3.json', REPRO_NAME); assert.doesNotMatch('extract.json', PLAN_NAME); });
 console.log(`scenario-check: ${n} checks pass`);
