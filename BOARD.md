@@ -706,11 +706,48 @@ Rules: [campaign spec](design/plans/2026-11-16-campaign-spec.md) sections 2 to 4
 **Done when:** the Core and Hardlight EditMode tests above pass, goldens and co-op replay unchanged, `npm test` passes, captures show the map in both views and three states, game-feel is not `block`, and a new save plays op 1, opens the map, shows ops 2 and 3 as "coming soon".
 **Claims (also in the table below).**
 
+## Hardlight quiet beacons: plan (architect, 2026-11-17)
+
+kr0 picked recommendations 1, 2, 3, 4 and 7 from `feedback/synthetic/game-feel/2026-11-17-beacon-noise.md` (not 5 or 6). Views only, no rule change, Sim untouched; no decision rows. GDD-D101 holds: the 260 m beacon stays through the whole approach; from activation (D112: `Raid.ZoneR > 0`) the dome, edge line, beat and Uplink edge arrow carry the place. UPLINK READY = `Phase >= Choose`.
+
+**Claims** (start after the UI build lands on main):
+- Implementer: `Runtime/DistrictView.Extract.cs`, `Runtime/Feel/{HlPodFx,PodWatch,HlPodHud}.cs`, `Runtime/Ui/{LoopHud,PodTagLayout}.cs`, `Runtime/HlHud.cs` (one read-only `BeatBand` property). Tests: `HardlightExtractViewTests`, `Feel/Tests/HardlightFeelTests`, `HardlightHudLayoutTests`, plus old-number tests (`HardlightQARound4Tests`, `HardlightQAFixTests`, `HardlightUiBuildTests`, `HardlightUiFeelTests`, `HardlightAmbienceLookTests`, `PlayMode/ExtractPlayTests`).
+- Juicer: `Shaders/HlPodBeacon.shader` only.
+- Architect (after the push): `hardlight-tdd.md` §6 and any `hardlight.md` line quoting 70 m pods or 260 m in the charge.
+
+**1. Uplink column steps down** (pure statics `ColumnHeight(sinceZone, sinceReady, calm)`, `ColumnWidth(dist, zoneUp, flaring)`):
+- Approach unchanged (260 m, 3.2 m + 0.014 m/m, 0.6 Hz breath).
+- From the first frame with `ZoneR > 0`: 260 → 40 m in 1.0 s, ease-out cubic; width fixed 3.2 m; `_Drift = 0`; `_Pulse` 0.8 (0.4 while paused), no breath; ghost `_Fade = 0` while `r.InZone(local)`. A late co-op join starts at 40 m.
+- UPLINK READY flare: 40 → 260 m in 0.15 s, hold 1.0 s at 260 m, 4 m wide, `_Pulse` 1, `ReadyColour`; fall to 40 m in 0.5 s; then 40 m in `ReadyColour`. Reduced effects: colour change only.
+
+**2. One pointer per pod:**
+- `PodWatch.OnScreen(screen, w, h)` is the single on-screen test, used by `LoopHud` and `HlPodFx`.
+- Off screen: only the `HlPodHud` arrow, `REPAIR 70 M` / `OVERCLOCK 70 M` via `PodWatch.ArrowText`; kind only past 999 m; label box 140 → 300 px. On screen: only the `LoopHud` ring + label.
+- Merge pointers closer than 80 px (scaled by h/1080): `2 PODS · 70 M` off screen (nearer pod), `2 PODS` on screen; same-type colour, else paper white. Pure `PodWatch.Group(...)`.
+- Keep-out `HlHud.BeatBand` (boss bar + beat, else the strip card): `PodTagLayout.Resolve(..., Rect keepOut)` moves tags below (or above); `EdgeArrow` drops out of the band with 32 px room.
+
+**3. Zone floor:** the zone stops building its ring quad (dashed band, thin line, hatch); `ringMat`/`ringGhost` removed; zone = edge line + fill arc + dome. `ZoneShown` reads the edge line. Pods keep their ring.
+
+**4. Pod columns:** `PodWatch.BeaconHeight` 70 → 24 m; width `Clamp(0.9 + d*0.015, 0.9, 2)`; near pass fades in by `InverseLerp(22, 28, d)`; the ghost pass stays (a near pod behind a wall still shows); floor ring and fizzle column stay.
+
+**7. Reduced effects hold motion:** shader ladder `_Time.y*0.45` and ring dash `_Time.y*0.08` times `_Drift` (juicer); every pod and Uplink material gets `_Drift = FeelSettings.Reduced ? 0 : 1` (implementer).
+
+**Tests** (EditMode): `UplinkColumn_Stays260m_InTheApproach_GDD_D101`, `UplinkColumn_StepsDownTo40m_InOneSecond_OnceTheZoneIsUp`, `UplinkColumn_WidthIs3_2m_AndNeverWidens_WhileTheZoneIsUp`, `UplinkColumn_LadderStops_AndPulseHolds0_8_DuringTheCharge`, `UplinkGhost_IsOff_WhileTheLocalPilotIsInTheZone`, `UplinkReady_FlaresTo260mInReadyColour_ThenBackTo40m`, `PodPointer_IsAnArrowOffScreen_AndATagOnScreen_NeverBoth`, `PodPointer_TwoWithin80px_MergeInto2Pods_WithTheNearerMetres`, `PodArrow_ReadsKindAndMetres`, `PodTagsAndArrows_StayOutOfTheBeatBand` (1920x1080, 1280x720), `ZoneFloor_IsEdgeFillAndDomeOnly`, `PodColumn_Is24mTall_AndAtMost2mWide`, `PodColumn_FadesInPast22To28m_GhostAlwaysOn`, `ReducedEffects_HoldTheLadderAndTheRingDash`.
+
+**Player moment:** once the zone is up the sky over the fight goes quiet; eyes stay on the Juggernaut, the minors, the dome and the fill. Each pod is one mark that says what and how far. At UPLINK READY the column shoots back up white-hot for a beat: go.
+
+**Fun criteria (game-feel):** position marks at the wave-5 peak drop from ~20 to ≤10; no pod has two pointers; no label over the beat or bar; the approach beacon is findable from across the district; the flare reads as payoff; nothing moves under F8.
+
+**Specialists:** game-feel (build mode) on verifier captures and clips: approach from ~200 m, wave-5 peak in the zone with 2 pods (one off screen), a pod within 20 m behind a wall, UPLINK READY; F8 off and on.
+
+**Risks:** the `·` glyph (route through `ExtractHud.Printable`); if kr0 reads D101 "seen from anywhere" as the whole raid, keep 260 m for a pilot over 90 m away; old tests read removed numbers (update in the same commit); the 300 px label must clear the top-left stack, partner and scrap (layout test at 1280x720); the 40 m column must poke clear of the 45 m dome (game-feel checks).
+
 ## In flight
 
 | Thread | Owns files | Status |
 | --- | --- | --- |
-| Hardlight UI build (worktree `../Metr0niks-ui`, branch `ui-redesign`) | The plan's Claims line (`Runtime/Ui/**` named files, `HlHud`, `HlGame`, `HlInput`, `NetsightView`, `TipNudges`; juicer `Feel/{UiFeel,HudFeel,HlAudio,UiSfx}` and FeelCues rows) | S1 to S4 built and reviewed; S4 fixes (N1-N8, slashed zero, receipt words) and round 2 done 2026-11-18, merged with main; earlier verifier 2026-11-16: back to the implementer (F1 Enter skips the receipt, F2 parts card clipping, F3 cold-start title loop, `MenuInputPlayTests` drop timing); not on main |
+| Hardlight UI build (worktree `../Metr0niks-ui`, branch `ui-redesign`) | Released (files free) | On main d0836c16 (2026-11-18, kr0's go). kr0 tests by hand. Open: N1 root cause unknown (guarded), review leftovers M1 log, M2 linear test floor, S3-S5, IMGUI console 0 unslashed, UPLINK READY 6 s auto-extract (kr0 to answer), Minigun/Shotgun card art (ASSET-043) |
+| Hardlight quiet beacons (worktree `../Metr0niks-beacons`, branch `quiet-beacons`) | Per its plan's Claims: `Runtime/DistrictView.Extract.cs`, `Runtime/Feel/{HlPodFx,PodWatch,HlPodHud}.cs`, `Runtime/Ui/{LoopHud,PodTagLayout}.cs`, `HlHud.cs` (BeatBand only); juicer `Shaders/HlPodBeacon.shader` | Building; light checks per kr0 2026-11-18 |
 | Garage hub and city map (first campaign slice) | Implementer: `Core/Campaign/{Ops,OpProgress}.cs`, `Core/Tests/{OpsTests,CampaignOpSaveTests}.cs`, new `Hardlight/Runtime/HlGame.Ops.cs`, edits `HlGame.cs` and `Ui/GarageScreen.cs` (hooks), `Tests/{HardlightOpFlowTests,HardlightCityMapViewTests}.cs`. Juicer: new `Ui/CityMapScreen.cs`, `Feel/CityMapFx.cs`, cue lines in `Feel/{FeelCues,HlSynth}.cs`, `Ui/Comms.cs` | **Planned 2026-11-18** (plan above). Folds Foundry 6a (trimmed) and 6b; the Foundry thread must not start 6a/6b and rebases its `Ops.cs` use; no `Sim/`, `Gen/`, `Net/`, `HlHud.cs` |
 | Build Foundry Belt district and remaining mechanics | Slice 1: `Core/Campaign/{Ops,OpProgress,Campaign,CampaignSave,CampaignCode}.cs`, `Core/Profile/RulesProfile.cs`, `Core/Tests/{OpsTests,CampaignOpSaveTests}.cs`, `Hardlight/Tests/HardlightBlackoutTests.cs` (fixture offset). Slice 2: `Gen/{DistrictProfile,FoundryGen,MissionSites}.cs`, `Gen/RaidGen.cs` (`RaidLevel`, `MarkKind` only), `Sim/District.cs` (constructor), `Gen/Tests/FoundryGenTests.cs`. Later slices claim on start (plan file) | **Planned 2026-11-16**; waits for the polish merge (and DetMath commit 2 for `Raid*.cs` slices). TDD-D37 to D41 Proposed |
 | Build Warden boss, concept to animated mesh (Warden W1 to W3, Juggernaut on the overpass J) | Per the two plans above: implementer `Sim/{RaidWarden,HlWarden}.cs` (new), `Sim/{Raid,RaidBoss,RaidCombat,RaidExtract,RaidSniper,RaidEnemies,HlRoster,HlEvents}.cs`, `Sim/District.cs` (`Drop` only), `Core/Rules/{BossKind,WaveTable}.cs`, `Core/Profile/RulesProfile.cs` (Bosses column), `Dev/DevConsole.cs` (`bosses`), `EnemyViews/{EnemyViewRoster,WardenView}.cs`, `Tests/{HardlightWardenTests,HardlightWardenMeasure,HardlightDeckJuggernautTests,HardlightGoldenHashTests}.cs`; tech-artist `EnemyViews/{WardenView,WardenRig,WardenGait}.cs`, `Runtime/Anim/*`, `Tests/HardlightWardenViewTests.cs`; juicer `Feel/{WardenFx,DeckSmashFx}.cs` (new), cue lines in `Feel/{FeelCues,HlFeel,HlSynth}.cs`, `HlHud.cs` boss bar (hand-over) | **Planned 2026-11-17**; [GDD-D133](decisions/gdd-decisions.md) and [GDD-D134](decisions/gdd-decisions.md) Proposed; sim waits for kr0 and DetMath commit 2; Foundry slice 1 is on main, so its `RulesProfile.cs` claim should be released |
