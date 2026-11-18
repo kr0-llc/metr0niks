@@ -866,7 +866,8 @@
       ],
       "from": "foundry-thread",
       "added": "2026-11-17",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-18: Only before the op. Applied in Foundry 6a: Campaign.CanRefit() is false once an op has moved past its first step and Buy, Fit, Upgrade, UpgradeNet and SetHand refuse with a clear message; a rest stop offers Safehouse repair only."
     },
     {
       "id": "q-foundry-typed-seed",
@@ -881,7 +882,8 @@
       ],
       "from": "foundry-thread",
       "added": "2026-11-17",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-18: OK. No change: a typed seed applies only to Sweeps and free raids; a step's raid seed is fixed per op step."
     },
     {
       "id": "q-foundry-standin-pay",
@@ -897,7 +899,8 @@
       ],
       "from": "foundry-thread",
       "added": "2026-11-17",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-18: \"dont have standins. continue until these are built\". Applied in Foundry 6a: stand-ins and StandInPay removed; an op whose route has an unbuilt step kind shows as not built yet on the city map and cannot start (Ops.KindBuilt), so only op 1 plays until Convoy and Strike land."
     },
     {
       "id": "q-foundry-node-down",
@@ -912,7 +915,8 @@
       ],
       "from": "foundry-thread",
       "added": "2026-11-17",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-18: \"for coop, the whole team is what matters. if the team finishes a raid they move on to the next one and their friend comes back but without the scrap wins from when they died. when you die you lose your stuff that isn't banked.\" Applied in Foundry 6a (branch combo-6a): when the team extracts every pilot present advances their own op and takes the node, down or not, but a pilot who died banks no scrap or crate item from that raid (reverses EX-2 and M8)."
     },
     {
       "id": "q-foundry-disk-saves",
