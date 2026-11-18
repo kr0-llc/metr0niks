@@ -12,3 +12,7 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | dec-tdd-d39 | TDD-D39 (2026-11-16) | accept |  |  | 2026-11-18T02:07:15.556Z |
 | dec-tdd-d40 | TDD-D40 (2026-11-16) | accept |  | option B. | 2026-11-18T02:10:12.458Z |
 | dec-tdd-d41 | TDD-D41 (2026-11-16) | accept |  |  | 2026-11-18T02:09:15.627Z |
+| art-asset-050 | ASSET-050 Street kit meshes (uplink area breakables) and State sign wording | fix |  | this reads as metro. but metr0niks is a dystopian cyberpunk. this is the grimey future. the cars and trains look almost anachronistic. if the models already exist you can keep them and use them as like rusty decoration or ancient. | 2026-11-18T02:39:57.550Z |
+| q-campaign-first-slice | Which campaign slice first? | Garage hub and city map |  |  | 2026-11-18T02:40:55.054Z |
+| q-foundry-slice-3 | Start Foundry slice 3 (the raid and views on the Foundry Belt)? | Yes, start |  |  | 2026-11-18T02:40:58.692Z |
+| q-tdd-d40-option-b | Which option did "B" mean for the op save? | Resume code only |  |  | 2026-11-18T02:40:30.502Z |
