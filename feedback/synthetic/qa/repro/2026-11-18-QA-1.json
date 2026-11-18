@@ -1,0 +1,7 @@
+{
+  "name": "2026-11-18-QA-1",
+  "note": "QA-1 (audit): the op path never banks the board tally. First Light solo, seed 4, level 1, god on: tear at least 3 State boards (the +1 chips show), kill wave 5's boss, hold E at the terminal and extract. Expected: the report's Dao row says 3 boards and 'Torn, all time: 3', and the code printed by `code` after Continue reads Torn 3. Actual (by the code): Torn, all time stays 0, because OpFlow.Result leaves RaidResult.Propaganda at 0. Start from a new save in the sandbox, not `op N`.",
+  "level": 1, "wave": 1, "seed": "4",
+  "flags": { "god": true, "infinite": ["ammo"] },
+  "check": true
+}

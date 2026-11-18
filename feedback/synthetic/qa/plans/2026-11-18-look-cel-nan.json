@@ -1,0 +1,9 @@
+{
+  "name": "2026-11-18-look-cel-nan",
+  "note": "Break-it, the cel look values: `look celband nan`, `look celline nan`, `look celenemy -5`, `look celband 1e30`, then `look cel off` and `look cel on` in a raid with a boss on screen. A NaN band or outline width must be refused (LookProfile.SetCelValue lets NaN through both comparisons): check that the mechs and enemies still draw and the console prints an error.",
+  "level": 1, "wave": 1,
+  "flags": { "god": true },
+  "spawns": ["boss ahead 40", "walker 6 ahead 20"],
+  "commands": ["look celband nan", "look celline nan", "look celenemy -5", "look celband 1e30", "look cel off", "look cel on"],
+  "check": true
+}

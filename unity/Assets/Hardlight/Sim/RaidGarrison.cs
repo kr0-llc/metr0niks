@@ -16,6 +16,7 @@ namespace Hardlight.Sim
         public bool Alerted;
         public float Calm, RespT;          // seconds since the last sight, gunfire or hit; seconds to the next response drone
         public int Alerts;                 // alerts raised so far (a second alert at one site is the Strike's double response)
+        public int RespCount;                  // response drones called by the current alert (RaidGarrison caps them at MissionTune.ResponseMax)
         public float Mul = 1f;             // the objective's response scale: the rate and the cap both multiply by it (the Strike sets 2 on a second alert)
     }
 
@@ -48,8 +49,15 @@ namespace Hardlight.Sim
         {
             var e = dropIn(kind, elite, x, z, y);
             e.Dropping = false; e.Y = y + (kind == EnemyKind.Drone ? HlTune.DroneHover : 0f); e.Vy = 0;
-            e.Site = g.Id; e.Post = post; e.GuardHp = e.Hp;
+            e.Site = g.Id; e.Post = post; e.GuardHp = e.Hp; e.Alerted = g.Alerted;   // a guard added to an alerted site is up at once
             return e;
+        }
+
+        int garrEv;   // Events.Count at the start of this Step: the events after it are this tick's
+        bool heavyThisTick(int mech)
+        {
+            for (int i = garrEv; i < Events.Count; i++) if (Events[i].Type == HlEv.Heavy && Events[i].A == mech) return true;   // a heavy blow is gunfire too (Heavy fires on a press, not a held button)
+            return false;
         }
 
         /// <summary>Steam, a Blackout or a decoy may hide a mech from a guard's eyes (slice 8's steam fills this; gunfire is still heard).</summary>
@@ -65,7 +73,8 @@ namespace Hardlight.Sim
                 int cause = -1;
                 foreach (var e in Enemies)
                 {
-                    if (!e.Alive || e.Site != g.Id || e.Dropping) continue;
+                    if (e.Site != g.Id || e.Dropping) continue;
+                    if (!e.Alive) { if (e.GuardHp > 0) { if (cause < 0) cause = 2; e.GuardHp = 0; } continue; }   // killed in one blow this tick (a corpse stays listed until the end of Step): a hit all the same
                     if (e.Hp < e.GuardHp - 1e-4f && cause < 0) cause = 2;   // hit
                     e.GuardHp = e.Hp;
                     if (e.Off > 0) continue;                                 // a shut-off guard neither sees nor hears
@@ -73,7 +82,7 @@ namespace Hardlight.Sim
                     {
                         if (m.Dead) continue;
                         float d2 = Dist2(e.X, e.Z, m.X, m.Z);
-                        if ((m.Firing || m.Beaming) && d2 <= hear2 && cause < 0) cause = 1;   // gunfire
+                        if ((m.Firing || m.Beaming || heavyThisTick(m.Idx)) && d2 <= hear2 && cause < 0) cause = 1;   // gunfire
                         if (d2 <= sight2 && !hiddenFromGuards(m) && Los(e.X, e.CentreY, e.Z, m.X, m.Y + Move.ChestY, m.Z)) { cause = 0; }   // sight outranks the others
                     }
                 }
@@ -90,7 +99,7 @@ namespace Hardlight.Sim
         // The alert reaches this site's guards only.
         void alertSite(Garrison g, int cause)
         {
-            g.Alerted = true; g.Alerts++; g.Calm = 0; g.RespT = Tune.ResponseEvery / g.Mul;
+            g.Alerted = true; g.Alerts++; g.Calm = 0; g.RespCount = 0; g.RespT = Tune.ResponseEvery / g.Mul;
             foreach (var e in Enemies) if (e.Alive && e.Site == g.Id) e.Alerted = true;
             Emit(HlEv.SiteAlert, g.Id, cause, g.X, 0, g.Z, g.Alerts);
         }
@@ -107,13 +116,13 @@ namespace Hardlight.Sim
         {
             var T = Tune;
             int alive = 0; foreach (var e in Enemies) if (e.Alive && e.RespOf == g.Id) alive++;
-            if (alive >= (int)Math.Round(T.ResponseCap * g.Mul)) return;
+            if (alive >= (int)Math.Round(T.ResponseCap * g.Mul) || g.RespCount >= T.ResponseMax) return;
             if ((g.RespT -= dt) > 0) return;
             g.RespT = T.ResponseEvery / g.Mul;
             int n = pickAroundSite(g, T.ResponseLo, T.ResponseHi);
             if (n < 0) return;
             var d = dropIn(EnemyKind.Drone, false, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
-            d.RespOf = g.Id;
+            d.RespOf = g.Id; g.RespCount++;
             Emit(HlEv.ResponseDrop, d.Id, g.Id, d.X, Nav.NY[n], d.Z);
         }
 
@@ -134,7 +143,7 @@ namespace Hardlight.Sim
         {
             if (Garrisons.Count == 0) return;
             h.U(0x6A22); h.U((ulong)Garrisons.Count);
-            foreach (var g in Garrisons) { h.F(g.X); h.F(g.Z); h.B(g.Alerted); h.F(g.Calm); h.F(g.RespT); h.U((ulong)g.Alerts); h.F(g.Mul); }
+            foreach (var g in Garrisons) { h.F(g.X); h.F(g.Z); h.B(g.Alerted); h.F(g.Calm); h.F(g.RespT); h.U((ulong)g.Alerts); h.F(g.Mul); if (g.RespCount > 0) h.U((ulong)g.RespCount); }
         }
     }
 }

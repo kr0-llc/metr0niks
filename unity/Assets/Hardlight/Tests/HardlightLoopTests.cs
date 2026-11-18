@@ -405,6 +405,20 @@ namespace Hardlight.Tests
             Assert.IsNotNull(back); Assert.AreEqual(77, back.Bank);
         }
 
+        // GDD-D136 (kr0 2026-11-18): on the climb too, a pilot down at the team's extract moves up a level but banks nothing.
+        [Test]
+        public void ADownedPilot_OnTheClimb_MovesUpButBanksNothing()
+        {
+            var r = new Raid(HlTune.Seed, 2); r.Mechs[0].Scrap = 10; r.Mechs[1].Scrap = 25; r.Mechs[1].Dead = true; r.Mechs[1].CrateItem = 1;
+            var a = Fresh(0); var b = Fresh(0); int lvA = a.Save.Level, lvB = b.Save.Level, ownedB = b.Save.Owned.Count;
+            a.Advance(r, 0); b.Advance(r, 1);
+            Assert.AreEqual(10, a.Save.Bank, "the living pilot banks its wallet");
+            Assert.AreEqual(0, b.Save.Bank, "the downed pilot banks no scrap");
+            Assert.AreEqual(ownedB, b.Save.Owned.Count, "nor the crate item");
+            Assert.AreEqual(0, b.Save.NewIds.Count);
+            Assert.AreEqual(lvA + 1, a.Save.Level); Assert.AreEqual(lvB + 1, b.Save.Level, "the team's win still moves the downed pilot up");
+        }
+
         [Test]
         public void TwoMechs_BankTheirOwnWalletsIntoTheirOwnFiles()
         {

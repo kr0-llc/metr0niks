@@ -46,9 +46,11 @@ namespace Hardlight.Sim
                 b.Perch = chunkUnder(b);
                 b.JumpIn = Rng.Range(HlRoster.SniperHopMin, HlRoster.SniperHopMax);
             }
+            else if (b.Kind == EnemyKind.Boss && b.W != null) landWarden(b);   // GDD-D133 (RaidWarden)
             else if (b.Kind == EnemyKind.Boss)
             {
                 b.Phase = 1; b.Aux = HlRoster.BossSlamEvery * 0.5f; b.BlockCd = HlRoster.BlockFirst; b.ThrowCd = HlRoster.ThrowFirst; b.SmashCd = HlRoster.SmashFirst;   // GDD-D119: the first smash no sooner than SmashFirst   // GDD-D105: the first block BlockFirst after it lands
+                b.Dread = true; b.QuakeCd = HlRoster.QuakeRingFirst; b.LeapCd = HlRoster.LeapFirst; b.Quaking = false; b.Volley = 0;   // kr0 2026-11-18: the dread kit is live from the landing
                 if (b.Deck3 && (b.DeckStep == 0 || b.DeckStep == DeckOpen || b.DeckStep == DeckLanded)) { b.SmashCd = HlRoster.DeckStreetSmashFirst; b.Cd = Math.Max(b.Cd, HlRoster.DeckStreetSmashFirst); }   // GDD-D134: no deck, it opens with a ground smash no sooner than 3 s; ridden down (DeckStep 0, re-landing), the same 3 s guard covers the 2.5 s core punish window
                 Emit(HlEv.BossPhase, b.Id, 1, b.X, b.Y, b.Z, b.Hp / b.MaxHp);
             }
@@ -66,6 +68,7 @@ namespace Hardlight.Sim
         {
             if (b.Kind == EnemyKind.Sniper) { b.Wind = 0; return; }
             if (b.Kind != EnemyKind.Boss) return;
+            if (b.W != null) wardenDown(b);   // GDD-D133: seated riders drop and fight on; its parts and ticks go below
             if (b.Grip != 0) dropHeld(b);   // the held drone falls and fights on
             foreach (var t in Enemies)
             {

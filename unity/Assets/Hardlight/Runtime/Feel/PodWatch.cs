@@ -25,7 +25,7 @@ namespace Hardlight.Runtime.Feel
         public static readonly float PartnerH = -Ui.PartnerCard.At.y + Ui.PartnerCard.Size.y + ArrowRoom;
         // the scrap count top right (UI S4, HlHud.ScrapTop..): an arrow on the right edge inside its band drops under it, ArrowRoom clear
         public static readonly float ScrapL = HlHud.ScrapW + 40f + 14f;              // px in from the right edge
-        public static readonly float ScrapTopY = HlHud.ScrapTop - ArrowRoom, ScrapFootY = HlHud.ScrapTop + HlHud.ScrapH + ArrowRoom;   // px down from the top
+        public static readonly float ScrapTopY = HlHud.ScrapTop - ArrowRoom, ScrapFootY = HlHud.ScrapTop + HlHud.ScrapH + Ui.CrackdownStrip.Foot + ArrowRoom;   // px down from the top (the Crackdown strip hangs under the count, GDD-D137)
         public const float LabelDrop = 72f;                      // px at 1080 p: a top arrow's label sits 52 px under it, 40 px tall
         public const float ArrowMargin = 190f;                   // px at 1080 p: inside the Loop HUD's own pod label on the screen edge
 

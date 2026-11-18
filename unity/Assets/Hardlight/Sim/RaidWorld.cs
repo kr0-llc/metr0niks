@@ -108,15 +108,15 @@ namespace Hardlight.Sim
                 if (!a.Alive || a.Dropping) continue;
                 // perched snipers hold still; latched ticks ride a mech; a climbing tick is not pushed into its wall (GDD-D104).
                 // Nothing in the pair loop changes these on a, so when a holds still the loop would only skip every pair; the mech push below still runs.
-                bool aStill = a.Kind == EnemyKind.Sniper || a.Latch >= 0 || a.Climbing;
+                bool aStill = a.Kind == EnemyKind.Sniper || a.Latch >= 0 || a.Climbing || a.Fixed;
                 for (int j = i + 1; j < Enemies.Count && !aStill; j++)
                 {
                     var b = Enemies[j];
                     if (!b.Alive || b.Dropping || !(a.Kind == b.Kind || (a.Armored && b.Armored))) continue;
-                    if (b.Latch >= 0 || b.Climbing) continue;
+                    if (b.Latch >= 0 || b.Climbing || b.Fixed) continue;   // Fixed: GDD-D133, the Warden and its parts
                     Push(ref a.X, ref a.Z, ref b.X, ref b.Z, a.R + b.R, a, b);
                 }
-                if (a.Armored) PushMechs(a);
+                if (a.Armored && !a.Fixed) PushMechs(a);   // GDD-D133: mechs walk under the Warden
             }
         }
 
@@ -137,7 +137,7 @@ namespace Hardlight.Sim
             {
                 var a = Enemies[i];
                 if (!a.Alive || a.Dropping) continue;
-                bool aStill = a.Kind == EnemyKind.Sniper || a.Latch >= 0 || a.Climbing;   // as SeparateBrute
+                bool aStill = a.Kind == EnemyKind.Sniper || a.Latch >= 0 || a.Climbing || a.Fixed;   // as SeparateBrute
                 if (!aStill)
                 {
                     int cell = g.CellOf(a.X, a.Z), n = g.Gather(cell, i), at = 0;
@@ -146,7 +146,7 @@ namespace Hardlight.Sim
                         int j = g.Cand[at++];
                         var b = Enemies[j];
                         if (!b.Alive || b.Dropping || !(a.Kind == b.Kind || (a.Armored && b.Armored))) continue;
-                        if (b.Latch >= 0 || b.Climbing) continue;
+                        if (b.Latch >= 0 || b.Climbing || b.Fixed) continue;   // Fixed: GDD-D133, the Warden and its parts
                         float ax = a.X, az = a.Z, bx = b.X, bz = b.Z;
                         Push(ref a.X, ref a.Z, ref b.X, ref b.Z, a.R + b.R, a, b);
                         if (b.X != bx || b.Z != bz) g.Move(j, b.X, b.Z);
@@ -155,7 +155,7 @@ namespace Hardlight.Sim
                         if (now != cell) { cell = now; n = g.Gather(cell, j); at = 0; g.Regathers++; }   // the rest of a's pairs, around where a is now
                     }
                 }
-                if (a.Armored) PushMechs(a);
+                if (a.Armored && !a.Fixed) PushMechs(a);   // GDD-D133: mechs walk under the Warden
             }
         }
 

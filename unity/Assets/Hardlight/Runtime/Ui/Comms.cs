@@ -1,25 +1,84 @@
+using System;
+using System.Collections.Generic;
 using Hardlight.Sim;
+using Metr0niks.Core;
 using UnityEngine;
 using UnityEngine.UI;
+using PInk = Hardlight.InkKit.Ink;
 
 namespace Hardlight.Runtime.Ui
 {
-    // Crew comms on the extraction (kr0's 2026-11-13 play: "make the communications like 'Get to the Upl1nk...'"). Short radio lines on the
-    // HUD, typed on like the tip card, the brand's glitched digits in pink. Not tips: always on, whatever Show tips says. One line at a time,
-    // left of the screen under the pilot panel, never over the crosshair. View only: reads sim events and the local mech, never writes.
-    public enum CommsBeat : byte { None, GetToUplink, InReach, Activated, Grown, ChargeDone }
+    // Krew comms (kr0 2026-11-13: "make the communications like 'Get to the Upl1nk...'"; 2026-11-18: "in-game communications come from the
+    // Krew, each message with a portrait on its side"). Short radio lines on the HUD, typed on like the tip card, the brand's glitched digits in
+    // pink, each said by a Krew member (Dz33, Dao Mandela, Spooky J) with their portrait on the left. Not tips: always on, whatever Show tips
+    // says. One line at a time, top left under the pilot stack, never over the crosshair. View only: reads sim events and the local mech, never writes.
+    //
+    // Uplink beats run in story order (the queue drops a waiting beat when a later one comes). The side beats (before GetToUplink) can come any
+    // time in the raid; they only speak when the lines file has words for them (the fallback is today's five Uplink lines).
+    public enum CommsBeat : byte
+    {
+        None,
+        NetsightReady, Overheat, EliteInbound, CrateOpened,                      // side beats: any time, words only from the lines file
+        CrackdownRising, CrackdownHigh, CrackdownMax,                            // side beats (GDD-D137): Crackdown tiers 1, 3 and 5; these have fallback words
+        GetToUplink, InReach, Activated, JuggernautIncoming, Grown, ZonePaused, ChargeDone,
+    }
 
-    // Every comms string in one place (content-ready: a later pass can move them to content/text with lore ids). Barks: at most 8 words each
+    public enum KrewSpeaker : byte { None, Dz33, Dao, SpookyJ }
+
+    // The three speakers: the name as the card prints it, the tag colour (crew pink or cyan, never the State's red), the portrait in Resources.
+    public static class Krew
+    {
+        public const string PortraitFolder = "Ui/Portraits/";
+        public static readonly Color Cyan = PInk.Hex("1aa8c8");   // the strip's sub-line cyan: dark enough for a white name on it
+        public static readonly Color Pink = Brand.Pink;
+        public static readonly KrewSpeaker[] All = { KrewSpeaker.Dz33, KrewSpeaker.Dao, KrewSpeaker.SpookyJ };
+
+        public static string Name(KrewSpeaker s) => s == KrewSpeaker.Dz33 ? "DZ33" : s == KrewSpeaker.Dao ? "DAO" : s == KrewSpeaker.SpookyJ ? "SPOOKY J" : "";
+        public static string Initials(KrewSpeaker s) => s == KrewSpeaker.Dz33 ? "DZ" : s == KrewSpeaker.Dao ? "DM" : s == KrewSpeaker.SpookyJ ? "SJ" : "";
+        /// Dz33 is the Netsight hacker: cyan. Dao and Spooky J: the crew pink.
+        public static Color Colour(KrewSpeaker s) => s == KrewSpeaker.Dz33 ? Cyan : Pink;
+        /// The portrait file in Resources/Ui/Portraits (a square head-and-shoulders crop of the character's canon sheet).
+        public static string PortraitFile(KrewSpeaker s) => s == KrewSpeaker.Dz33 ? "dz33" : s == KrewSpeaker.Dao ? "dao-mandela" : s == KrewSpeaker.SpookyJ ? "spooky-j" : null;
+
+        /// A lines-file speaker id (the lore id's tail): dz33, dao-mandela (or dao), spooky-j.
+        public static KrewSpeaker Parse(string id)
+        {
+            switch ((id ?? "").Trim().ToLowerInvariant().Replace("char.", ""))
+            {
+                case "dz33": return KrewSpeaker.Dz33;
+                case "dao": case "dao-mandela": case "dao mandela": return KrewSpeaker.Dao;
+                case "spooky-j": case "spooky j": case "spookyj": return KrewSpeaker.SpookyJ;
+                default: return KrewSpeaker.None;
+            }
+        }
+
+        static readonly Dictionary<KrewSpeaker, Texture2D> portraits = new Dictionary<KrewSpeaker, Texture2D>();
+        /// The portrait texture (cached; null when the file is missing: the card shows the hatched slot with the initials).
+        public static Texture2D Portrait(KrewSpeaker s)
+        {
+            if (s == KrewSpeaker.None) return null;
+            if (portraits.TryGetValue(s, out var t) && t != null) return t;
+            t = Resources.Load<Texture2D>(PortraitFolder + PortraitFile(s));
+            portraits[s] = t;
+            return t;
+        }
+    }
+
+    // The fallback words (used when Resources/Text/krew-comms.json is missing or has no line for a beat). Barks: at most 8 words each
     // (lore/style.md), the objective named as the player sees it (Uplink, LORE-D8; "Upl1nk" is the allowed leet styling), its 1 always printed
-    // in the crew pink like the brand's 0 (Styled).
+    // in the crew pink like the brand's 0 (Styled). No apostrophes: the HUD's letter font has none.
     public static class CommsLines
     {
         public const string Tag = "COMMS";
         public const string GetToUplink = "Get to the Upl1nk...";
         public const string InReach = "Hold E. Patch us in.";
-        public const string Activated = "Upl1nk is ours. Something big inbound.";   // no apostrophes: the HUD's letter font has none
+        public const string Activated = "We are in. Something heavy is inbound.";   // was "Upl1nk is ours": the node is not the Krew's until the boss falls (place.extraction-point)
         public const string Grown = "Hold the field.";
         public const string ChargeDone = "Signal is clean. Go.";
+        // GDD-D137: the Crackdown climbing (tiers 1, 3 and 5), so the pressure to leave is said, not only shown
+        public const string CrackdownRising = "State is waking up. Keep it moving.";
+        public const string CrackdownHigh = "Crackdown is climbing. Heavies are coming.";
+        public const string CrackdownMax = "Full crackdown. Finish it and get out.";
 
         public static string For(CommsBeat b)
         {
@@ -30,7 +89,24 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.Activated: return Activated;
                 case CommsBeat.Grown: return Grown;
                 case CommsBeat.ChargeDone: return ChargeDone;
+                case CommsBeat.CrackdownRising: return CrackdownRising;
+                case CommsBeat.CrackdownHigh: return CrackdownHigh;
+                case CommsBeat.CrackdownMax: return CrackdownMax;
                 default: return null;
+            }
+        }
+
+        /// Who says a beat when the lines file names no speaker (kr0 2026-11-18): Dz33 the Netsight and Uplink hack beats, Dao the contract
+        /// and extract beats, Spooky J parts, repair and the frame.
+        public static KrewSpeaker SpeakerFor(CommsBeat b)
+        {
+            switch (b)
+            {
+                case CommsBeat.NetsightReady: case CommsBeat.GetToUplink: case CommsBeat.InReach: case CommsBeat.Activated: case CommsBeat.ZonePaused: return KrewSpeaker.Dz33;
+                case CommsBeat.Grown: case CommsBeat.ChargeDone: case CommsBeat.EliteInbound: case CommsBeat.CrateOpened: case CommsBeat.CrackdownRising: case CommsBeat.CrackdownMax: return KrewSpeaker.Dao;
+                case CommsBeat.CrackdownHigh: return KrewSpeaker.Dz33;   // she reads the State's traffic
+                case CommsBeat.Overheat: case CommsBeat.JuggernautIncoming: return KrewSpeaker.SpookyJ;
+                default: return KrewSpeaker.None;
             }
         }
 
@@ -51,12 +127,122 @@ namespace Hardlight.Runtime.Ui
         static bool Glitched(string s, int i) => (i > 0 && char.IsLetter(s[i - 1])) || (i + 1 < s.Length && char.IsLetter(s[i + 1]));
     }
 
+    // The Krew's lines: Resources/Text/krew-comms.json ({"proposed":true,"lines":[{"event":"GetToUplink","speaker":"dz33","variants":[...],"lore":[...]}]},
+    // written by the lore-writer), else the fallback above. A beat's variant is picked from the raid seed and the beat's name (FNV-1a), so a
+    // replay or the co-op partner reads the same line; no UnityEngine.Random.
+    public sealed class KrewLines
+    {
+        public const string ResourcePath = "Text/krew-comms";
+
+        [Serializable] sealed class FileJson { public bool proposed = false; public LineJson[] lines = null; }
+        [Serializable] sealed class LineJson { public string @event = null; public string speaker = null; public string[] variants = null; }
+
+        struct Entry { public KrewSpeaker Speaker; public string[] Variants; }
+        readonly Entry[] entries = new Entry[Enum.GetValues(typeof(CommsBeat)).Length];
+
+        /// True when any words came from the lines file (false: the fallback alone).
+        public bool FromFile { get; private set; }
+        /// The file's own flag: true until kr0 accepts the lines.
+        public bool Proposed { get; private set; }
+        /// Events in the file that no beat listens to (ignored in play; a test keeps the list empty).
+        public readonly List<string> Unknown = new List<string>();
+
+        KrewLines() { }
+
+        /// Today's five Uplink lines, speaker by role.
+        public static KrewLines Fallback()
+        {
+            var k = new KrewLines();
+            foreach (CommsBeat b in Enum.GetValues(typeof(CommsBeat)))
+            {
+                var s = CommsLines.For(b);
+                if (s != null) k.entries[(int)b] = new Entry { Speaker = CommsLines.SpeakerFor(b), Variants = new[] { s } };
+            }
+            return k;
+        }
+
+        /// The lines file's words over the fallback; null or broken json gives the fallback alone.
+        public static KrewLines Parse(string json)
+        {
+            var k = Fallback();
+            if (string.IsNullOrWhiteSpace(json)) return k;
+            FileJson f;
+            try { f = JsonUtility.FromJson<FileJson>(json); } catch (ArgumentException) { return k; }
+            if (f == null || f.lines == null) return k;
+            k.Proposed = f.proposed;
+            foreach (var l in f.lines)
+            {
+                if (l == null) continue;
+                var b = BeatOf(l.@event);
+                if (b == CommsBeat.None) { if (!string.IsNullOrEmpty(l.@event)) k.Unknown.Add(l.@event); continue; }
+                var vs = new List<string>();
+                if (l.variants != null) foreach (var v in l.variants) if (!string.IsNullOrWhiteSpace(v)) vs.Add(v.Trim());
+                if (vs.Count == 0) continue;
+                var sp = Krew.Parse(l.speaker);
+                k.entries[(int)b] = new Entry { Speaker = sp != KrewSpeaker.None ? sp : CommsLines.SpeakerFor(b), Variants = vs.ToArray() };
+                k.FromFile = true;
+            }
+            return k;
+        }
+
+        static KrewLines loaded;
+        /// The lines file from Resources, read once.
+        public static KrewLines Load()
+        {
+            if (loaded != null) return loaded;
+            var t = Resources.Load<TextAsset>(ResourcePath);
+            return loaded = Parse(t != null ? t.text : null);
+        }
+
+        /// An event name in the file: a beat's own name, or the sim event it answers (ExtractOpen, ZoneGrown, CratePicked).
+        public static CommsBeat BeatOf(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return CommsBeat.None;
+            if (name == "ExtractOpen") return CommsBeat.GetToUplink;
+            if (name == "ZoneGrown") return CommsBeat.Grown;
+            if (name == "CratePicked") return CommsBeat.CrateOpened;
+            return Enum.TryParse(name, false, out CommsBeat b) && b != CommsBeat.None && Enum.IsDefined(typeof(CommsBeat), b) ? b : CommsBeat.None;
+        }
+
+        public bool Has(CommsBeat b) => entries[(int)b].Variants != null;
+        public KrewSpeaker Speaker(CommsBeat b) => Has(b) ? entries[(int)b].Speaker : KrewSpeaker.None;
+        public int VariantCount(CommsBeat b) => Has(b) ? entries[(int)b].Variants.Length : 0;
+        public string Variant(CommsBeat b, int i) => Has(b) ? entries[(int)b].Variants[i] : null;
+
+        /// The line for a beat in this raid (null: the beat has no words and is not said).
+        public string Line(CommsBeat b, int seed)
+        {
+            if (!Has(b)) return null;
+            var vs = entries[(int)b].Variants;
+            return vs[Pick(seed, b, vs.Length)];
+        }
+
+        /// The variant index: FNV-1a over the raid seed and the beat's name, the same on every machine and every replay of the raid.
+        public static int Pick(int seed, CommsBeat b, int count)
+        {
+            if (count <= 1) return 0;
+            unchecked
+            {
+                uint h = 2166136261u;
+                for (int i = 0; i < 4; i++) { h ^= (byte)(seed >> (8 * i)); h *= 16777619u; }
+                var name = b.ToString();
+                for (int i = 0; i < name.Length; i++) { h ^= name[i]; h *= 16777619u; }
+                return (int)(h % (uint)count);
+            }
+        }
+    }
+
     // Which beat an event or a moment is, each at most once per raid: the point lighting (wave 4 cleared), the local pilot first in the
-    // terminal's reach, the activation, the zone grown, the charge done.
+    // terminal's reach, the activation, the Juggernaut landing, the zone grown, the charge paused, the charge done; and the side beats (the
+    // first power the local pilot can afford, their first overheat, the first Elite walker landing, the first crate opened).
     public sealed class CommsPicker
     {
         int said;   // a bit per beat
         public bool Said(CommsBeat b) => (said & (1 << (int)b)) != 0;
+        /// The local pilot (Overheat is theirs alone); -1 counts every pilot. The card sets it each frame.
+        public int LocalIdx = -1;
+        /// The raid the events come from (the Juggernaut beat looks its boss up to tell it from a Warden); null says nothing for a boss.
+        public Raid Raid;
 
         public CommsBeat Note(in HlEvent e)
         {
@@ -66,15 +252,32 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.Activated: return Once(CommsBeat.Activated);
                 case HlEv.ZoneGrown: return Once(CommsBeat.Grown);
                 case HlEv.ChargeDone: return Once(CommsBeat.ChargeDone);
+                case HlEv.Overheat: return LocalIdx < 0 || e.A == LocalIdx ? Once(CommsBeat.Overheat) : CommsBeat.None;
+                case HlEv.CratePicked: return Once(CommsBeat.CrateOpened);
+                case HlEv.CrackdownTier: return e.A == 1 ? Once(CommsBeat.CrackdownRising) : e.A == 3 ? Once(CommsBeat.CrackdownHigh) : e.A == 5 ? Once(CommsBeat.CrackdownMax) : CommsBeat.None;   // GDD-D137
+                case HlEv.EnemySpawn:
+                    if (e.B == (int)EnemyKind.Boss) return IsJuggernaut(e.A) ? Once(CommsBeat.JuggernautIncoming) : CommsBeat.None;
+                    return e.V > 0f && e.B == (int)EnemyKind.Walker ? Once(CommsBeat.EliteInbound) : CommsBeat.None;
                 default: return CommsBeat.None;
             }
         }
 
-        /// The local pilot's moment: the first frame they stand in the terminal's reach while it waits.
-        public CommsBeat Watch(Raid r, Mech m)
+        bool IsJuggernaut(int id)
         {
-            if (r == null || m == null || r.Phase != ExtractPhase.Approach || Said(CommsBeat.Activated)) return CommsBeat.None;
-            return r.InReach(m) ? Once(CommsBeat.InReach) : CommsBeat.None;
+            if (Raid == null) return false;
+            foreach (var en in Raid.Enemies) if (en.Id == id) return en.Kind == EnemyKind.Boss && en.Boss == BossKind.Juggernaut;
+            return false;
+        }
+
+        /// The local pilot's moments: the first frame they stand in the terminal's reach while it waits; the first frame the charge pauses
+        /// with nobody in the zone; the first frame they can afford a power (canCast: the HUD's TAB light).
+        public CommsBeat Watch(Raid r, Mech m, bool canCast = false)
+        {
+            if (r == null || m == null) return CommsBeat.None;
+            if (r.Phase == ExtractPhase.Approach && !Said(CommsBeat.Activated) && r.InReach(m)) return Once(CommsBeat.InReach);
+            if (ExtractHud.Paused(r)) return Once(CommsBeat.ZonePaused);
+            if (canCast && r.State == RaidState.Playing && !m.Dead) return Once(CommsBeat.NetsightReady);
+            return CommsBeat.None;
         }
 
         CommsBeat Once(CommsBeat b) { if (Said(b)) return CommsBeat.None; said |= 1 << (int)b; return b; }
@@ -82,18 +285,23 @@ namespace Hardlight.Runtime.Ui
     }
 
     // One line at a time: a line stays up until it has typed on and been read (Hold seconds), or, once it has been up MinShow, until a later
-    // beat arrives. Beats run in story order, so a waiting beat is dropped when a later one comes (no "patch us in" after the uplink is ours).
+    // beat arrives. Uplink beats run in story order, so a waiting beat is dropped when a later one comes (no "patch us in" after the
+    // activation); a side beat waits its turn. A beat with no words (Lines gives null) is never queued.
     public sealed class CommsQueue
     {
         public const float Hold = 3.2f, MinShow = 1.1f;
         public CommsBeat Current { get; private set; }
         public CommsBeat Waiting { get; private set; }
         public float Shown { get; private set; }
+        /// The words for a beat (the card sets it to the Krew's line for this raid).
+        public Func<CommsBeat, string> Lines = CommsLines.For;
         float life;
+
+        public static bool Side(CommsBeat b) => b != CommsBeat.None && b < CommsBeat.GetToUplink;
 
         public void Push(CommsBeat b, bool reduced)
         {
-            if (b == CommsBeat.None) return;
+            if (b == CommsBeat.None || Lines(b) == null) return;
             if (Current == CommsBeat.None) { Start(b, reduced); return; }
             if (b > Waiting) Waiting = b;
         }
@@ -105,56 +313,106 @@ namespace Hardlight.Runtime.Ui
             bool done = Shown >= life || (Waiting != CommsBeat.None && Shown >= MinShow);
             if (!done) return;
             var next = Waiting; Waiting = CommsBeat.None;
-            if (next != CommsBeat.None && next > Current) Start(next, reduced);
+            if (next != CommsBeat.None && (next > Current || Side(next))) Start(next, reduced);
             else { Current = CommsBeat.None; Shown = 0f; }
         }
 
         void Start(CommsBeat b, bool reduced)
         {
             Current = b; Shown = 0f;
-            life = TipCardState.Duration(CommsLines.For(b).Length, reduced) + Hold;
+            life = TipCardState.Duration(Lines(b).Length, reduced) + Hold;
             if (Waiting <= b) Waiting = CommsBeat.None;
         }
 
         public void Clear() { Current = CommsBeat.None; Waiting = CommsBeat.None; Shown = 0f; }
     }
 
-    // The card: a paper strip with a pink COMMS tag, the line typed on (TipCardState's wipe and typing), a block cursor. Frames are built once
-    // per line; per frame it only picks one. Reduced effects: no wipe, no typing (TipCardState).
+    // The card: a paper strip with the speaker's square portrait on the left, their name on a tag in their colour, and the line typed on
+    // (TipCardState's wipe and typing) with a block cursor. A small slide-in from the left; none under reduced effects (F8). Frames are built
+    // once per line; per frame it only picks one.
     public sealed class CommsCard
     {
-        public const float Width = 640f, Height = 76f;
+        public const float Width = 640f, Height = 104f;
+        public const float PortraitSize = 88f, Inset = 8f, TextX = Inset + PortraitSize + 14f, SlideIn = 28f;
         /// The lowest the card goes (UI S4): top left under the cast list (to -376), the condition tag (to -414) and both active-effects chips
         /// (EffectChips, to -526); the keep-outs (PodWatch) use it. The card rides up under what is shown (TopFor).
         public static readonly Vector2 At = new Vector2(40f, -530f);
         /// The card's top for the effect chips that are up (UI S4: with one effect the top-left stack ends above y 560).
         public static float TopFor(int effects) => effects <= 0 ? -420f : effects == 1 ? -476f : At.y;
-        readonly RectTransform root; readonly Text text; readonly Image cursor;
+
+        readonly RectTransform root; readonly Text text, name, initials; readonly Image cursor, nameTag; readonly RawImage portrait;
         readonly TipCardState state = new TipCardState();
         public readonly CommsQueue Queue = new CommsQueue();
         public readonly CommsPicker Picker = new CommsPicker();
-        string[] frames; CommsBeat framesFor;
+        /// The Krew's words (the lines file, else the fallback); a test may swap it.
+        public KrewLines Lines = KrewLines.Load();
+        string[] frames; CommsBeat framesFor, lineFor; string line;
+        KrewSpeaker shownSpeaker = (KrewSpeaker)255;
         Raid raid;
+        /// The card's top in canvas units (the HUD moves it with the effect chips).
+        public float Top = TopFor(0);
 
-        public CommsCard(RectTransform root, Text text, Image cursor) { this.root = root; this.text = text; this.cursor = cursor; root.gameObject.SetActive(false); }
+        CommsCard(RectTransform root, Text text, Image cursor, RawImage portrait, Text initials, Image nameTag, Text name)
+        {
+            this.root = root; this.text = text; this.cursor = cursor; this.portrait = portrait; this.initials = initials; this.nameTag = nameTag; this.name = name;
+            Queue.Lines = b => Lines.Line(b, raid != null ? raid.Seed : 0);
+            root.gameObject.SetActive(false);
+        }
 
+        /// Builds the card under the HUD's combat root (top-left anchored at At).
+        public static CommsCard Build(Transform parent, Font letter, Font shout)
+        {
+            var card = HlUi.Img(parent, "Comms", HlUi.Panel, HlUi.Paper, At, new Vector2(Width, Height), new Vector2(0, 1));
+            var rt = card.rectTransform;
+            // the portrait slot: a hatched ink square; the crop sits on it, or the initials when the crop is missing
+            var slot = HlUi.Img(rt, "PortraitSlot", HlUi.Hatch, HlUi.Ink0, new Vector2(Inset, 0), new Vector2(PortraitSize, PortraitSize), new Vector2(0, 0.5f));
+            slot.type = Image.Type.Tiled;
+            var pgo = new GameObject("Portrait", typeof(RectTransform), typeof(RawImage));
+            pgo.transform.SetParent(slot.rectTransform, false);
+            var prt = (RectTransform)pgo.transform; prt.anchorMin = Vector2.zero; prt.anchorMax = Vector2.one; prt.offsetMin = new Vector2(3, 3); prt.offsetMax = new Vector2(-3, -3);
+            var pic = pgo.GetComponent<RawImage>(); pic.raycastTarget = false;
+            var ini = HlUi.Label(slot.rectTransform, "", 40, HlUi.Paper, Vector2.zero, new Vector2(PortraitSize, PortraitSize), TextAnchor.MiddleCenter, true, 2f);
+            if (shout != null) ini.font = shout;
+            // the speaker's name on a tag in their colour
+            var tag = HlUi.Img(rt, "Name", null, Krew.Pink, new Vector2(TextX, -8f), new Vector2(150f, 32f), new Vector2(0, 1));
+            var nm = HlUi.Label(tag.rectTransform, "", 26, Color.white, Vector2.zero, new Vector2(150f, 32f), TextAnchor.MiddleCenter, true);
+            if (shout != null) nm.font = shout;
+            // the line under the name, two lines at most
+            var ln = HlUi.Label(rt, "", 30, HlUi.Ink0, Vector2.zero, Vector2.zero, TextAnchor.UpperLeft);
+            if (letter != null) ln.font = letter;
+            { var r = ln.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0, 1); r.anchoredPosition = new Vector2(TextX, -42f); r.sizeDelta = new Vector2(Width - TextX - 34f, Height - 46f); }
+            var cur = HlUi.Img(rt, "Cursor", null, PInk.Pink, new Vector2(-16, 12), new Vector2(14, 22), new Vector2(1, 0));
+            cur.gameObject.SetActive(false);
+            return new CommsCard(rt, ln, cur, pic, ini, tag, nm);
+        }
+
+        public RectTransform Root => root;
         public string TextShown => text.text;
+        public string NameShown => name.text;
+        public Texture PortraitShown => portrait.enabled ? portrait.texture : null;
+        public bool InitialsShown => initials.gameObject.activeSelf;
+        public Color NameColour => nameTag.color;
+        public KrewSpeaker Speaker => Lines.Speaker(Queue.Current);
         public bool Visible => root.gameObject.activeSelf;
         public CommsBeat Showing => Queue.Current;
+        public string LineShown => line;
 
         /// Feed every sim event (before any partner filter: the comms are the crew's, not one pilot's).
         public void Feed(in HlEvent e, bool reduced) => Queue.Push(Picker.Note(e), reduced);
 
-        /// Returns true on the frame a new line starts (the HUD plays the radio click).
-        public bool Tick(Raid r, Mech m, float dt, bool reduced)
+        /// The card's offset left of its place while it slides in (0 under reduced effects, and once open).
+        public static float Slide(float alpha, bool reduced) => reduced ? 0f : SlideIn * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(alpha)));
+
+        /// Returns true on the frame a new line starts (the HUD plays the radio click). canCast: the HUD's TAB light (a power is affordable).
+        public bool Tick(Raid r, Mech m, float dt, bool reduced, bool canCast = false)
         {
-            if (!ReferenceEquals(r, raid)) { raid = r; Picker.Clear(); Queue.Clear(); }
-            var before = Queue.Current;
-            Queue.Push(Picker.Watch(r, m), reduced);
+            if (!ReferenceEquals(r, raid)) { raid = r; Picker.Clear(); Queue.Clear(); frames = null; lineFor = CommsBeat.None; line = null; }
+            Picker.Raid = r; Picker.LocalIdx = m != null ? m.Idx : -1;
+            Queue.Push(Picker.Watch(r, m, canCast), reduced);
             Queue.Step(dt, reduced);
             var now = Queue.Current;
-            bool started = now != CommsBeat.None && now != before;
-            string line = CommsLines.For(now);
+            bool started = now != CommsBeat.None && now != lineFor;   // a beat Feed started between frames counts as new on this frame
+            if (now != lineFor) { lineFor = now; line = now == CommsBeat.None ? null : Queue.Lines(now); }
             state.Step(line, false, started ? 0f : dt, reduced);
             bool on = line != null && state.Visible;
             if (root.gameObject.activeSelf != on) root.gameObject.SetActive(on);
@@ -164,8 +422,18 @@ namespace Hardlight.Runtime.Ui
                 framesFor = now; frames = new string[line.Length + 1];
                 for (int i = 0; i <= line.Length; i++) frames[i] = CommsLines.Styled(line, i);
             }
+            var who = Lines.Speaker(now);
+            if (who != shownSpeaker)
+            {
+                shownSpeaker = who;
+                name.text = Krew.Name(who); nameTag.color = Krew.Colour(who);
+                var tex = Krew.Portrait(who);
+                portrait.texture = tex; portrait.enabled = tex != null;
+                initials.text = Krew.Initials(who); initials.gameObject.SetActive(tex == null);
+            }
             var sc = state.Reduced ? Vector2.one : TipCardState.WipeScale(state.Alpha);
             root.localScale = new Vector3(sc.x, sc.y, 1f);
+            root.anchoredPosition = new Vector2(At.x - Slide(state.Alpha, state.Reduced), Top);
             bool open = state.Alpha >= 1f;
             if (text.enabled != open) text.enabled = open;
             var shown = frames[Mathf.Clamp(state.Typed, 0, line.Length)];

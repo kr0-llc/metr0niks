@@ -41,6 +41,7 @@ namespace Hardlight.Sim
             }
             if (hit != null) { kind = 1; hitEnemy(hit, Move.GunDmg, p.Idx, HitKind.Light, Grade.None); }
             Emit(HlEv.Shot, p.Idx, kind, tx, ty, tz, 0, Grade.None, tx + ux * best, ty + uy * best, tz + uz * best);
+            propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
             addHeat(p, Move.GunHeat);
         }
 
@@ -104,6 +105,7 @@ namespace Hardlight.Sim
                 { best = wd; hit = null; kind = 2; District.Damage(hx, hy, hz, HlTune.ShotgunStruct, p.Idx); }
                 if (hit != null) { kind = 1; hitEnemy(hit, HlTune.ShotgunDmg, p.Idx, HitKind.Light, Grade.None); }
                 Emit(HlEv.Shot, p.Idx, kind, tx, ty, tz, 1, Grade.None, tx + ux * best, ty + uy * best, tz + uz * best);
+                propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
             }
             addHeat(p, HlTune.ShotgunHeat);
         }
@@ -127,6 +129,7 @@ namespace Hardlight.Sim
             bool wall = District.Ray(tx, ty, tz, ux, uy, uz, best, out int hx, out int hy, out int hz, out float wd) && wd < best;
             if (wall) { best = wd; hit = null; }
             float bx = tx + ux * best, by = ty + uy * best, bz = tz + uz * best;
+            propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
             Emit(HlEv.BusterBlast, p.Idx, 0, bx, by, bz, HlTune.BusterBlast, grade, tx, ty, tz);
             bool connected = false;
             if (hit != null) { hitEnemy(hit, HlTune.BusterDmg, p.Idx, HitKind.Heavy, grade); connected = true; }
@@ -177,13 +180,14 @@ namespace Hardlight.Sim
                 if (d > b.R && ang > HlTune.PileCone + DetMath.Atan2(b.R, d)) continue;
                 hitEnemy(b, Move.PileDmg, p.Idx, HitKind.Heavy, grade); connected = true;
                 float k = Move.PileKnock(grade);
-                if (b.Alive && k > 0 && b.Kind != EnemyKind.Boss) knockBot(b, ca, sa, k, perfect ? HlTune.KnockStruct : HlTune.KnockStruct * 0.5f, p.Idx);
+                if (b.Alive && k > 0 && b.Kind != EnemyKind.Boss && !b.Fixed) knockBot(b, ca, sa, k, perfect ? HlTune.KnockStruct : HlTune.KnockStruct * 0.5f, p.Idx);
             }
             // the lance into the world: two heights straight ahead, each chunk once
             float st = perfect ? HlTune.PileStructPerfect : grade == Grade.Good ? HlTune.PileStructGood : HlTune.PileStructMiss;
             int done = -1;
             foreach (float h in LanceHeights)
             {
+                propRay(p.Idx, p.X + ca * Move.MechRadius * .5f, p.Y + h, p.Z + sa * Move.MechRadius * .5f, ca, 0, sa, District.Ray(p.X + ca * Move.MechRadius * .5f, p.Y + h, p.Z + sa * Move.MechRadius * .5f, ca, 0, sa, reach + Move.MechRadius, out _, out _, out _, out float pw) ? pw : reach + Move.MechRadius);   // GDD-D135: up to where the wall stops the lance
                 if (!District.Ray(p.X + ca * Move.MechRadius * .5f, p.Y + h, p.Z + sa * Move.MechRadius * .5f, ca, 0, sa, reach + Move.MechRadius, out int hx, out int hy, out int hz, out _)) continue;
                 var c = District.ChunkAtCell(hx, hy, hz);
                 if (c == null || c.Id == done) continue;
@@ -219,8 +223,9 @@ namespace Hardlight.Sim
             if (e.Ping > 0) d *= HlTune.PingDmg;   // a pinged enemy is marked: it takes more from every hit
             if (e.HeldBy != 0) d *= HlRoster.HeldDmgMul;   // GDD-D117: the drone in the Juggernaut's fist takes double
             bool weak = e.Kind == EnemyKind.Boss && e.Weak > 0;   // a boss's weak points are open: hits count double and ignore its armour
+            if (e.W != null) d *= wardenHullMul(e);   // GDD-D133 (RaidWarden): the hull takes half while a rider rides
             if (e.Armored && kind == HitKind.Light && !ignoreArmor && !weak) d *= HlTune.WalkerMinigun;
-            if (weak) d *= HlRoster.BossWeakMul; else if (e.Kind == EnemyKind.Boss) d *= HlRoster.BossOutsideMul;
+            if (weak) d *= HlRoster.BossWeakMul; else if (e.Kind == EnemyKind.Boss && e.W == null) d *= HlRoster.BossOutsideMul;   // GDD-D133: the Warden has no outside cut
             if (e.Kind == EnemyKind.Tick && kind == HitKind.Impact) d *= HlRoster.TickImpactMul;   // Cryo vent and mortar splash
             d = (float)Math.Round(d);
             if (by >= 0) e.LastBy = by;
@@ -232,10 +237,10 @@ namespace Hardlight.Sim
             if (e.Hp <= 0) { killBot(e); return d; }
             if (e.HeldBy != 0 && kind == HitKind.Heavy) gripHeavy(e);   // GDD-D117: any heavy hit on the held drone breaks the grip
             if (dropAfter) dropBlock(e, by);   // a Perfect into the shield drops the block (the core opens after this hit)
-            if (perfectHeavy)
+            if (perfectHeavy && !e.Fixed)   // GDD-D133: a Perfect never staggers the Warden (only a leg break does) or its parts
             {
                 e.Stag = HlTune.StaggerTime + (tandem ? Rules.TandemStagger : 0f);
-                if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.State == EState.Grab || e.State == EState.Throw || e.State == EState.Smash || e.BlockTelling) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; }
+                if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.State == EState.Grab || e.State == EState.Throw || e.State == EState.Smash || e.BlockTelling || LeapCrouch(e)) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; }   // LeapCrouch: kr0 2026-11-18, the leap's crouch (once up it is committed)
                 Emit(HlEv.Stagger, e.Id, by, e.X, e.CentreY, e.Z);
             }
             return d;
@@ -265,6 +270,7 @@ namespace Hardlight.Sim
 
         void killBot(Enemy b)
         {
+            if (b.Kind == EnemyKind.Part) { b.Alive = false; b.Hp = 0; partBroken(b); return; }   // GDD-D133 (RaidWarden): a leg or platform breaks: no scrap, 9 Bandwidth
             if (b.HeldBy != 0) gripShot(b);   // GDD-D111: the boss was holding it
             b.Alive = false; b.Hp = 0;
             if (b.Climbing) { letGo(b); b.Y = FloorAt(b.X, b.Z, b.R, b.Y); }   // GDD-D104: shot off a wall, it falls and goes down where it lands
@@ -274,7 +280,7 @@ namespace Hardlight.Sim
             {
                 Rolled = lo + Rng.Range(0, hi - lo + 1),
                 PerfectHeavy = b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect && b.Off <= 0,   // GDD-D76: a shut-off enemy pays the normal half even on a Perfect
-                EliteMul = b.Elite ? HlTune.EliteScrap : b.Kind == EnemyKind.Boss ? HlRoster.BossScrapMul * HlRoster.BossEase(LevelNo) * (b.Deck3 ? HlRoster.DeckEase : 1f) : 1f,   // GDD-D134: the wave-3 Juggernaut pays x0.6
+                EliteMul = b.Elite ? HlTune.EliteScrap : b.Kind == EnemyKind.Boss ? HlRoster.BossScrapMul * HlRoster.BossEase(LevelNo) * (b.Deck3 ? HlRoster.DeckEase : 1f) * (b.W != null ? HlWarden.ScrapMul : 1f) : 1f,   // GDD-D134: the wave-3 Juggernaut pays x0.6
                 Level = LevelNo, ScrapStorm = Has(Condition.ScrapStorm),
                 Combo = pl != null ? pl.Combo : 1,
                 CollapseKill = b.LastKind == HitKind.Collapse,   // T: the demolition bonus is for collapse and hazard kills only
@@ -282,7 +288,7 @@ namespace Hardlight.Sim
             });
             if (pl != null)
             {
-                pl.Kills++; pl.Bw.Add(b.Deck3 ? HlRoster.DeckBw : KillBandwidth(b.Kind));   // GDD-D134: 25 for the wave-3 Juggernaut
+                pl.Kills++; pl.Bw.Add(b.Deck3 ? HlRoster.DeckBw : b.W != null ? HlWarden.KillBw : KillBandwidth(b.Kind));   // GDD-D134: 25 for the wave-3 Juggernaut; GDD-D133 the Warden's
                 var ks = Stats.At(pl.Idx, Wave);
                 if (b.Kind == EnemyKind.Drone || b.Kind == EnemyKind.Tick) ks.KillsDrone++; else ks.KillsWalker++;
                 if (b.LastKind == HitKind.Light) ks.KillsLight++; else if (b.LastKind == HitKind.Heavy) ks.KillsHeavy++;

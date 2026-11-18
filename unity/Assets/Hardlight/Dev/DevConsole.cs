@@ -157,10 +157,11 @@ namespace Hardlight.Dev
             Add("spawn", "KIND [elite] [n] [at X Z | ahead M]", "drop enemies in: drone walker sniper tick bulwark boss (default 25 m ahead)", NetPolicy.HostRaid, a => Spawn(a), true, a => NetSpawn(a));
             Add("clear", "[queue]", "remove every living enemy (no credit); 'queue' also empties the rest of the wave", NetPolicy.HostRaid, a => Clear(a), true, a => NetClear(a));
             Add("killall", "", "kill every living enemy with credit (scrap, Bandwidth, stats)", NetPolicy.HostRaid, a => KillAll(), true, a => NetOp(DevOps.KillAll, 0, "killall"));
+            Add("crackdown", "N", "set the Crackdown meter to N points (tiers at " + string.Join(" ", System.Array.ConvertAll(HlTune.CrackTiers, t => t.ToString())) + ", max " + HlTune.CrackMax + ")", NetPolicy.HostRaid, a => Crackdown(Int(a, 1)), true, a => NetOp(DevOps.Crackdown, (short)Math.Max(0, Math.Min(HlTune.CrackMax, Int(a, 1))), "crackdown " + Int(a, 1)));
             Add("boss", "", "drop the boss 40 m ahead", NetPolicy.HostRaid, a => Spawn(new[] { "spawn", "boss", "ahead", "40" }), true, a => NetSpawn(new[] { "spawn", "boss" }));
             Add("tp", "X Z | pod | enemy", "teleport the mech to a point, the nearest pod or the nearest enemy", NetPolicy.Off, a => Tp(a));
             Add("cam", "chase|far|shoulder|topdown", "switch the camera view", NetPolicy.Any, a => Cam(Arg(a, 1)));
-            Add("look", "old|new|<switch> on|off|night auto|on|off|0..1|statefleet 0|1|2|quality low|high", "A/B the district look: old (night off, the rest off) or new (night auto, the six on, rain off), or flip one of night decals signrule stateskin kinds neon rain boards props boardwords; night is auto (the raid's day-to-night blend, a raid starts in day), on (1), off (0) or a fixed 0..1; statefleet is the State colour family (0 old one-red, 1 the red ramp, 2 red, gunmetal, white, grey and sodium orange); quality low drops spill lights, LUT, bloom and rain; no args shows them", NetPolicy.Any, a => Look(a), false);
+            Add("look", "old|new|<switch> on|off|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>", "A/B the district look: old (night off, the rest off) or new (night auto, the six on, rain off), or flip one of night decals signrule stateskin kinds neon rain boards props boardwords cel; cel is the flat two-band shading and thick mech outline (celband the light threshold, celline and celenemy the outline px at 1080p); night is auto (the raid's day-to-night blend, a raid starts in day), on (1), off (0) or a fixed 0..1; statefleet is the State colour family (0 old one-red, 1 the red ramp, 2 red, gunmetal, white, grey and sodium orange); quality low drops spill lights, LUT, bloom and rain; no args shows them", NetPolicy.Any, a => Look(a), false);
             Add("netsight", "open|close", "open or close the Netsight map", NetPolicy.Any, a => Netsight(Arg(a, 1)));
             Add("hud", "on|off", "show or hide the HUD", NetPolicy.Any, a => Hud(OnOff(a, 1)));
             Add("screenshot", "[name]", "save a PNG to the -hlshots folder (default Temp/shots)", NetPolicy.Any, a => Shot(a.Length > 1 ? a[1] : null), false);
@@ -169,6 +170,7 @@ namespace Hardlight.Dev
             Add("resume", "CODE", "load a campaign from a save code (not during a raid)", NetPolicy.Lobby, a => Resume(Rest(a, 1)));
             Add("persist", "on|off", "turn the opt-in disk save on or off (the save code is the default save, kr0 2026-11-18)", NetPolicy.Off, a => { var g = NeedGame(); if (a.Length < 2) return "disk saves are " + (HlGame.PersistCampaign ? "on" : "off"); bool on = OnOff(a, 1); EnsureSandbox(); return g.SetPersist(on); }, false);
             Add("freshsave", "", "start a brand-new campaign in this session's sandboxed save (the old file is kept as a timestamped backup; not during a raid)", NetPolicy.Off, a => { var g = NeedGame(); EnsureSandbox(); return g.FreshSave(); });
+            Add("convoy", "[SEED]", "play a single Convoy raid on the Foundry Belt (op 2 is not startable yet); solo now, or set for the next hosted raid in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevConvoy(a));
             Add("op", "N", "take every op before N, then start op N and open it (sandboxed save)", NetPolicy.Off, a => DevOp(Int(a, 1)));
             RegisterSetup();   // mk, item, setup, scenarios, scenario, check (DevConsole.Setup.cs)
         }
@@ -224,6 +226,23 @@ namespace Hardlight.Dev
             return "resumed: level " + g.Campaign.Save.Level + ", bank " + g.Campaign.Save.Bank;
         }
         // Foundry slice 6a: jump to op N for hand tests (its requirements taken as done), in the sandboxed save.
+        /// The `convoy` command: the next raid is a Convoy (RaidSpec.Convoy on the Foundry Belt) at the climb level. Solo it drops in at once; in a co-op lobby the host's next raid is one.
+        string DevConvoy(string[] a)
+        {
+            var g = NeedGame(); EnsureSandbox();
+            if (g.Campaign == null) g.NewCampaign();
+            if (a.Length > 1) SetSeed(Arg(a, 1));
+            var run = Ctx.Run; if (run == null) throw new Exception("no runner");
+            run.Spec = RaidSpec.Convoy(g.Campaign.Save.Level);
+            if (Ctx.Net) return "convoy: the host's next raid is a Convoy (start it from the lobby); banks nothing";
+            string res;
+            try { res = Restart(); } finally { run.Spec = null; }   // one shot, even when no raid started
+            return "convoy (Foundry Belt, banks nothing): " + res;
+        }
+
+        /// The `op N` error, with a pointer to `convoy` for the op that waits on the Strike step.
+        public static string OpError(int id, string err) => id == 2 && err != null && err.StartsWith("not built") ? err + ". To play the Convoy now, use `convoy [seed]`" : err;
+
         string DevOp(int id)
         {
             var g = NeedGame();
@@ -234,7 +253,7 @@ namespace Hardlight.Dev
             var p = g.Campaign.Progress;
             if (p.InOp && p.Op != id) g.Campaign.LeaveOp();
             for (int r = 1; r < id; r++) if (!Ops.Unlockable(id, p.Done) && Ops.Unlockable(r, p.Done)) p.Take(r);
-            var err = g.PickOp(id); if (err != null) throw new Exception(err);
+            var err = g.PickOp(id); if (err != null) throw new Exception(OpError(id, err));
             return "op " + id + ": " + g.Phase;
         }
         Mech NeedMech() { NeedRaid(); var m = Ctx.Mech; if (m == null) throw new Exception("no mech"); return m; }
@@ -371,7 +390,7 @@ namespace Hardlight.Dev
             if (a.Length < 2) return "bosses: " + (run.Rules != null && WaveTable.WardenSwitch(run.Rules) ? "warden" : "juggernaut");
             switch (a[1].ToLowerInvariant())
             {
-                case "warden": run.Rules = RulesProfile.WardenUplink; return "bosses warden: the Juggernaut on wave 3 (the overpass), the Warden at the Uplink (the Juggernaut stands in until the Warden is built); applies at the next restart";
+                case "warden": run.Rules = RulesProfile.WardenUplink; return "bosses warden: the Juggernaut on wave 3 (the overpass), the Warden at the Uplink; applies at the next restart";
                 case "juggernaut": run.Rules = null; return "bosses juggernaut: wave 3 holds the Elite, the Juggernaut is the Uplink boss; applies at the next restart";
                 default: throw new Exception("bosses warden or bosses juggernaut");
             }
@@ -578,7 +597,7 @@ namespace Hardlight.Dev
 
         // ---- enemies
 
-        static bool KindOf(string s, out EnemyKind k) => Enum.TryParse(s, true, out k) && Enum.IsDefined(typeof(EnemyKind), k) && !char.IsDigit(s[0]);
+        static bool KindOf(string s, out EnemyKind k) => Enum.TryParse(s, true, out k) && Enum.IsDefined(typeof(EnemyKind), k) && k != EnemyKind.Part && !char.IsDigit(s[0]);   // a Warden part (GDD-D133) never drops alone
 
         string Cast(string[] a)
         {
@@ -624,6 +643,7 @@ namespace Hardlight.Dev
         }
 
         string KillAll() { var r = NeedRaid(); return "killed " + r.DevKillAll() + " (credited)"; }
+        string Crackdown(int pts) { var r = NeedRaid(); r.DevCrackdown(pts); return "crackdown " + r.CrackdownPts + " (tier " + r.CrackdownTier + ")"; }
 
         string Tp(string[] a)
         {
@@ -672,6 +692,7 @@ namespace Hardlight.Dev
                 else if (w == "new") Hardlight.Runtime.Dressing.LookProfile.SetAll(true);
                 else if (w == "night") Hardlight.Runtime.Dressing.LookProfile.SetNight(Arg(a, 2));
                 else if (w == "statefleet") Hardlight.Runtime.Dressing.LookProfile.SetStateFleet(Arg(a, 2));
+                else if (w == "celband" || w == "celline" || w == "celenemy") Hardlight.Runtime.Dressing.LookProfile.SetCelValue(w, Arg(a, 2));
                 else if (w == "quality")
                 {
                     string q = Arg(a, 2).ToLowerInvariant();
@@ -680,7 +701,7 @@ namespace Hardlight.Dev
                 }
                 else Hardlight.Runtime.Dressing.LookProfile.Set(w, OnOff(a, 2));
             }
-            catch (ArgumentException) { throw new Exception("look old|new|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|" + string.Join("|", Hardlight.Runtime.Dressing.LookProfile.Names) + " on|off"); }
+            catch (ArgumentException) { throw new Exception("look old|new|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>|" + string.Join("|", Hardlight.Runtime.Dressing.LookProfile.Names) + " on|off"); }
             // the dressing reads decals, signrule and kinds at build; night and stateskin are HlLook's and TripoKit's (they re-apply on Changed)
             var wn = w.Replace("-", "").Replace("_", ""); if (w == "old" || w == "new" || wn == "decals" || wn == "signrule" || wn == "kinds" || wn == "boards" || wn == "props" || wn == "boardwords") Ctx.Run?.FeelLayer?.Dressing?.Rebuild();
             return Hardlight.Runtime.Dressing.LookProfile.Describe();

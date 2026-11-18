@@ -17,10 +17,14 @@ namespace Hardlight.Sim
         public int Alert = 1;
         public RaidRule Rule = RaidRule.None;
         public BossKind Boss = BossKind.Juggernaut;
-        public MissionTune Tune = new MissionTune();
+        MissionTune tune = new MissionTune();
+        public MissionTune Tune { get => tune; set { tune = value; hashed = false; } }   // read-only once a raid is built: the hash form below is computed once per spec
+        bool hashed, tuneDefault; float[] tuneWire;
 
         public static RaidSpec Uplink(int alert = 1) => new RaidSpec { Alert = alert };
-        public RaidSpec With(System.Action<RaidSpec> edit) { var c = (RaidSpec)MemberwiseClone(); edit(c); return c; }
+        /// <summary>The Foundry Belt's Convoy at an alert (op 2's first raid): the Furnace draft does not apply to it (FurnaceDraftOn).</summary>
+        public static RaidSpec Convoy(int alert = 2) => new RaidSpec { Kind = RaidKind.Convoy, Profile = ProfileId.FoundryBelt, Alert = alert, Rule = RaidRule.FurnaceDraft };
+        public RaidSpec With(System.Action<RaidSpec> edit) { var c = (RaidSpec)MemberwiseClone(); c.hashed = false; edit(c); return c; }
 
         /// <summary>True for the spec the old constructor builds (Uplink on the Undercity, no rule, the Juggernaut): it adds nothing to the hash or the wire.</summary>
         public bool IsPlain => Kind == RaidKind.Uplink && Profile == ProfileId.Undercity && Rule == RaidRule.None && Boss == BossKind.Juggernaut;
@@ -40,7 +44,8 @@ namespace Hardlight.Sim
         public void Hash(ref StateHasher h)
         {
             if (!IsPlain) { h.U(0x5BEC); h.U((ulong)Kind); h.U((ulong)Profile); h.U((ulong)Rule); h.U((ulong)Boss); }
-            if (!Tune.IsDefault) { h.U(0x7E11); Tune.Hash(ref h); }
+            if (!hashed) { tuneDefault = tune.IsDefault; tuneWire = tuneDefault ? null : tune.ToArray(); hashed = true; }   // no reflection or boxing per tick
+            if (!tuneDefault) { h.U(0x7E11); foreach (float f in tuneWire) h.F(f); }
         }
     }
 }

@@ -33,7 +33,7 @@ namespace Hardlight.Sim
     {
         public const byte Set = 0x80;                                                          // DevFlags: the host's dev state is in this input
         public const byte God = 1, Freeze = 2, InfHeat = 4, InfBandwidth = 8, InfAmmo = 16;    // DevFlags bits 0-4 (no noclip in co-op)
-        public const byte None = 0, Wave = 1, KillAll = 2, Clear = 3, Spawn = 4;               // DevOp
+        public const byte None = 0, Wave = 1, KillAll = 2, Clear = 3, Spawn = 4, Crackdown = 5;   // DevOp (Crackdown, GDD-D137: DevArg = the meter's points)
         public const int MaxSpawn = 40;
         public const float SpawnAhead = 25f, BossAhead = 40f;
 
@@ -78,11 +78,12 @@ namespace Hardlight.Sim
             {
                 case DevOps.Wave: DevJumpWave(Math.Max(1, Math.Min(Rules.Waves.Length + 1, (int)p.DevArg))); break;
                 case DevOps.KillAll: DevKillAll(); break;
+                case DevOps.Crackdown: DevCrackdown(p.DevArg); break;
                 case DevOps.Clear: ClearEnemies(); if (p.DevArg == 1) Queue.Clear(); break;
                 case DevOps.Spawn:
                     {
                         DevOps.UnpackSpawn(p.DevArg, out var kind, out bool elite, out int n);
-                        if (!Enum.IsDefined(typeof(EnemyKind), kind)) break;
+                        if (!Enum.IsDefined(typeof(EnemyKind), kind) || kind == EnemyKind.Part) break;   // a Part lives only on its Warden
                         var m = Mechs[0]; float ahead = kind == EnemyKind.Boss ? DevOps.BossAhead : DevOps.SpawnAhead;
                         Forward(m.Aim, out float fx, out float fz);
                         float x = m.X + fx * ahead, z = m.Z + fz * ahead;
@@ -107,7 +108,7 @@ namespace Hardlight.Sim
         public void DevJumpWave(int n)
         {
             n = Math.Max(1, Math.Min(Rules.Waves.Length, n));   // GDD-D102: no wave past the last
-            Enemies.Clear(); Orbs.Clear(); Queue.Clear(); Shells.Clear();
+            Enemies.Clear(); Orbs.Clear(); Queue.Clear(); Shells.Clear(); WardenShells.Clear();
             Choosing = false; Done = false;
             resetExtract(n);
             clearPods();

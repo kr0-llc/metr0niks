@@ -81,6 +81,16 @@ kr0 marked this call Later on 2026-11-16 and asked for a separate technical thre
 
 Working names for the op 2 district, none with a lore id yet (lore-writer: draft entries under `lore/_proposed/`; kr0 decides). Used in [city planning](city-planning.md) section 12 and the [district design](plans/2026-11-16-foundry-belt-district.md). **Foundry Belt** (the district; the old city-planning table already says "Foundry Belt"), **scrap yard**, **slag run**, **furnace canyons**, **smelter yard**, **cooling towers** and its **pump house**, **quay**, **control spire**, **slag yard** (the uplink podium), **ladle pits**, **ladle gantry** (Strike site 1), **east service tunnel**, and the four Convoy gates **weigh-gate**, **furnace gate**, **rail crossing**, **quay gate**. Building kinds: foundry hall, smelter, cooling tower, gantry, control spire. The foundry is State owned (kr0, 2026-11-16), so the State's `faction.government` is the owner; no new faction.
 
+### Dao pays for propaganda: left out of the first slice (2026-11-18, architect)
+
+Out of scope of [GDD-D135](../decisions/gdd-decisions.md) and [TDD-D43](../decisions/tdd-decisions.md) (BOARD plan "Dao pays for propaganda"); none is a rule until kr0 says so.
+
+- **Megacorp ads as targets** (GDD-D135's option a), and **pay by kind** (a billboard or the plaza screen worth more than a poster).
+- **Body and dash contact** tearing posters down, and **billboards that take several hits** (a framed board shaking, then dropping).
+- **Billboards as hazard props** that fall as collapses (already in `backlog.md`, Hazard props).
+- **Board placement in `Gen`**, so the sim builds the target list itself instead of the view (TDD-D43 option a), and **`InputLog` carrying the target list**, so a replay of a raid where boards fell keeps its hash.
+- **A garage records panel** that shows Torn and the other lifetime records, and **Dao barks** when a pilot tears boards down or hits the cap (lore-writer drafts, kr0 accepts).
+
 ## 3. Open calls
 
 kr0 answered every earlier call on the Review Desk on 2026-11-06 (GDD-D80) and the ten calls of 2026-11-08 on 2026-11-08. The adopted ones became decision rows (GDD-D95 to D99) and left this list; the dropped ones are in section 4. On 2026-11-10 kr0 marked them: D98 Tandem Accepted, D95 Rejected, D96 changed into GDD-D101 (activate the boss, then hold the extraction zone; Accepted the same day). Later that day kr0 dropped D99's cast meter (parked in section 2, Later) and kept its faster Bandwidth, accepted D97 with the combo half only (no Bandwidth penalty), and accepted the names Ping (the marker) and Trace (the R ability) of GDD-D100. Extraction is GDD-D101 (D89's helipad and D94's lift were rejected); the first raid is GDD-D90 (Accepted). Nothing is open here today. A new call is an idea, not a rule: a yes moves it into the GDD with a decision row. Cost is S (a day), M (a slice), L (several slices).

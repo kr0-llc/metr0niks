@@ -195,8 +195,8 @@ namespace Hardlight.Tests
             foreach (var op in Ops.All) Assert.AreEqual(op.Id == 1, Ops.Startable(op.Id), "... but only op 1 can start: op " + op.Id);
             var err = c.StartOp(2, 77);
             StringAssert.Contains("not built yet", err); Assert.IsFalse(c.Progress.InOp, "nothing started");
-            Assert.AreEqual("not built yet (Convoy, Strike)", OpFlow.NotBuiltLine(2)); Assert.IsNull(OpFlow.NotBuiltLine(1));
-            StringAssert.Contains("Convoy and Strike", OpFlow.NextOpsLine);
+            Assert.AreEqual("not built yet (Strike)", OpFlow.NotBuiltLine(2)); Assert.IsNull(OpFlow.NotBuiltLine(1));
+            StringAssert.Contains("Strike is built", OpFlow.NextOpsLine);
         }
 
         [Test] public void AfterOp1_TheMapOpens_NothingElseStarts_AndSoloDropKeepsTheMap()
@@ -222,7 +222,7 @@ namespace Hardlight.Tests
         [Test] public void ARoomStamp_OnAnUnbuiltKind_IsAFreeRaid()
         {
             Ops.ResetBuilt();
-            Assert.IsFalse(OpFlow.CheckRoomStamp(2, 0, (byte)StepKind.Convoy, 2, 2, RulesProfile.Default).IsOp);
+            Assert.IsFalse(OpFlow.CheckRoomStamp(2, 2, (byte)StepKind.Strike, 2, 2, RulesProfile.Default).IsOp);
             Assert.IsTrue(OpFlow.CheckRoomStamp(1, 0, (byte)StepKind.Uplink, 1, 1, RulesProfile.Default).IsOp);
         }
 

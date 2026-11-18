@@ -119,7 +119,7 @@ namespace Hardlight.Sim
         // facing), on the alive node nearest that spot whose floor fits a body of radius r and height h, inside the full zone, within AroundFloor
         // of the terminal's floor, at least LandNodeClear from the terminal and LandMechClear from every living mech. With no such node the
         // mech rule is dropped; with none at all, the terminal's node. No RNG: a replay lands it in the same place.
-        internal int pickPointLanding(float r, float h)
+        internal int pickPointLanding(float r, float h, float from = HlRoster.LandFromNode, float mechClear = HlRoster.LandMechClear)
         {
             Mech a = Activator >= 0 && Activator < Mechs.Count && !Mechs[Activator].Dead ? Mechs[Activator] : nearestPlayer(ExtractX, ExtractZ);
             float ux = 1f, uz = 0f;
@@ -129,8 +129,8 @@ namespace Hardlight.Sim
                 if (al > 0.5f) { ux = ax / al; uz = az / al; }
                 else { Forward(a.Aim, out float fx, out float fz); ux = -fx; uz = -fz; }
             }
-            float ix = ExtractX + ux * HlRoster.LandFromNode, iz = ExtractZ + uz * HlRoster.LandFromNode;
-            float zin = ZoneFull - r, zin2 = zin * zin, near2 = HlRoster.LandNodeClear * HlRoster.LandNodeClear, clear2 = HlRoster.LandMechClear * HlRoster.LandMechClear;
+            float ix = ExtractX + ux * from, iz = ExtractZ + uz * from;
+            float zin = ZoneFull - r, zin2 = zin * zin, near2 = HlRoster.LandNodeClear * HlRoster.LandNodeClear, clear2 = mechClear * mechClear;
             int best = -1, loose = -1; float bd = float.MaxValue, ld = float.MaxValue;
             for (int n = 0; n < Nav.Count; n++)
             {
@@ -247,7 +247,7 @@ namespace Hardlight.Sim
         {
             foreach (var e in Enemies)
             {
-                if (!e.Alive || !e.Trickle) continue;
+                if (!e.Alive || !e.Trickle || e.Crack) continue;   // GDD-D137: a Crackdown patrol stays: the meter never clears
                 e.Alive = false; e.Hp = 0;
                 Emit(HlEv.TrickleRecalled, e.Id, (int)e.Kind, e.X, e.Y, e.Z);
             }
@@ -260,8 +260,9 @@ namespace Hardlight.Sim
             BossLandAt = -1; BossLandNode = -1; bossDropAt = -1;
             if (Queue.Count == 0 || (Queue[0] != 6 && Queue[0] != 2)) return;   // no boss or Elite slot: nothing to stage
             float r, h;
-            if (Queue[0] == 6) { r = HlRoster.BossRadius; h = Move.BossHeight; } else BodyOf(EnemyKind.Walker, true, out r, out h);
-            int n = pickPointLanding(r, h);
+            bool warden = Queue[0] == 6 && WardenWave;   // GDD-D133: the Warden's marker is LandFrom out and LandMechClear from every mech
+            if (warden) { r = HlWarden.HitR; h = 2f * HlWarden.HitY; } else if (Queue[0] == 6) { r = HlRoster.BossRadius; h = Move.BossHeight; } else BodyOf(EnemyKind.Walker, true, out r, out h);
+            int n = warden ? pickPointLanding(r, h, HlWarden.LandFrom, HlWarden.LandMechClear) : pickPointLanding(r, h);
             if (n < 0) return;
             BossLandNode = n; BossLandX = Nav.NX[n]; BossLandY = Nav.NY[n]; BossLandZ = Nav.NZ[n];
             BossLandAt = ActivatedAt + Ticks(HlTune.BossLandDelay);
@@ -393,7 +394,7 @@ namespace Hardlight.Sim
         void dropTrickle(bool charge, int n, int cap, bool walker)
         {
             int living = 0;
-            foreach (var e in Enemies) if (e.Alive && e.Trickle) living++;
+            foreach (var e in Enemies) if (e.Alive && e.Trickle && !e.Crack) living++;   // GDD-D137: Crackdown patrols have their own cap
             int room = charge ? Wave5Room : int.MaxValue;   // GDD-D120: the charge trickle fills only wave 5's room
             for (int k = 0; k < n && living < cap && room > 0; k++, room--)
             {

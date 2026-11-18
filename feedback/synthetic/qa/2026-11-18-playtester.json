@@ -1,0 +1,327 @@
+{
+ "persona": "playtester",
+ "request_id": "2026-11-18-playtester",
+ "date": "2026-11-18",
+ "runs_read": [
+  "art/hardlight/playtest/2026-11-18-release/runs/ace-4-L1.json",
+  "art/hardlight/playtest/2026-11-18-release/runs/ace-4-L3.json",
+  "art/hardlight/playtest/2026-11-18-release/runs/ace-4-L5.json",
+  "art/hardlight/playtest/2026-11-18-release/runs/ace-5-L1.json",
+  "art/hardlight/playtest/2026-11-18-release/runs/ace-5-L3.json",
+  "art/hardlight/playtest/2026-11-18-release/runs/ace-5-L5.json",
+  "art/hardlight/playtest/2026-11-18-release/runs/ace-6-L1.json",
+  "art/hardlight/playtest/2026-11-18-release/runs/ace-6-L3.json",
+  "art/hardlight/playtest/2026-11-18-release/runs/ace-6-L5.json",
+  "art/hardlight/playtest/2026-11-18-release/runs/kiter-4-L1.json",
+  "art/hardlight/playtest/2026-11-18-release/runs/kiter-4-L3.json",
+  "art/hardlight/playtest/2026-11-18-release/runs/kiter-4-L5.json",
+  "art/hardlight/playtest/2026-11-18-release/runs/kiter-5-L1.json",
+  "art/hardlight/playtest/2026-11-18-release/runs/kiter-5-L3.json",
+  "art/hardlight/playtest/2026-11-18-release/runs/kiter-5-L5.json",
+  "art/hardlight/playtest/2026-11-18-release/runs/kiter-6-L1.json",
+  "art/hardlight/playtest/2026-11-18-release/runs/kiter-6-L3.json",
+  "art/hardlight/playtest/2026-11-18-release/runs/kiter-6-L5.json",
+  "art/hardlight/playtest/2026-11-18-release/01-title-1080.jpg",
+  "art/hardlight/playtest/2026-11-18-release/02-garage-new-climb.jpg",
+  "art/hardlight/playtest/2026-11-18-release/02b-garage-tip-overlap-crop.jpg",
+  "art/hardlight/playtest/2026-11-18-release/03-garage-powers.jpg",
+  "art/hardlight/playtest/2026-11-18-release/04-garage-nextraid.jpg",
+  "art/hardlight/playtest/2026-11-18-release/05-splash-first-light.jpg",
+  "art/hardlight/playtest/2026-11-18-release/06-raid-w1-day.jpg",
+  "art/hardlight/playtest/2026-11-18-release/07-raid-w2-day.jpg",
+  "art/hardlight/playtest/2026-11-18-release/08-raid-w2-chase-day.jpg",
+  "art/hardlight/playtest/2026-11-18-release/09-raid-w3-elite-day.jpg",
+  "art/hardlight/playtest/2026-11-18-release/11-netsight-w3-day.jpg",
+  "art/hardlight/playtest/2026-11-18-release/12-netsight-blackout-cast.jpg",
+  "art/hardlight/playtest/2026-11-18-release/13-w4-clear-approach.jpg",
+  "art/hardlight/playtest/2026-11-18-release/14-uplink-boss.jpg",
+  "art/hardlight/playtest/2026-11-18-release/15-first-light-end.jpg",
+  "art/hardlight/playtest/2026-11-18-release/16-city-map.jpg",
+  "art/hardlight/playtest/2026-11-18-release/17-op2-forced-plays-uplink.jpg",
+  "art/hardlight/playtest/2026-11-18-release/19-jugg-fight.jpg",
+  "art/hardlight/playtest/2026-11-18-release/20-jugg-sequence.jpg",
+  "art/hardlight/playtest/2026-11-18-release/21-warden-a.jpg",
+  "art/hardlight/playtest/2026-11-18-release/22-warden-b.jpg",
+  "art/hardlight/playtest/2026-11-18-release/23-warden-view.jpg",
+  "art/hardlight/playtest/2026-11-18-release/24-warden-close.jpg",
+  "art/hardlight/playtest/2026-11-18-release/25-warden-topdown.jpg",
+  "art/hardlight/playtest/2026-11-18-release/26-late-elites-night-720.jpg",
+  "art/hardlight/playtest/2026-11-18-release/28-sniper-alley-night.jpg"
+ ],
+ "other_inputs_read": [
+  "unity/Assets/Hardlight/Runtime/HlHud.cs",
+  "unity/Assets/Hardlight/Runtime/HlRunner.cs",
+  "unity/Assets/Hardlight/Sim/HlRoster.cs",
+  "unity/Assets/Hardlight/Sim/HlTune.cs",
+  "design/prototypes/hardlight.md"
+ ],
+ "verdict": {
+  "fun": 3,
+  "clarity": 3,
+  "overall": "concerns",
+  "basis": "numbers_and_captures"
+ },
+ "summary": "L1 too easy until the boss; L3 about right to hard; L5 spiky. A pure kiter dies in 51-240 s to drone orbs only, so moving alone does not win, but waves 1-4 are thin and flat while wave 5 kills 8/9 ace runs. Night look reads well; day look is pastel and clean. Warden is labelled JUGGERNAUT; op 2/Convoy cannot be reached; camera buries itself in debris at death.",
+ "bugs": [
+  {
+   "id": "QA-1",
+   "severity": "high",
+   "title": "Warden boss bar, banner and beat say JUGGERNAUT",
+   "repro": [
+    "bosses warden; setup level 3 seed 7 wave 5 god",
+    "look at the boss bar"
+   ],
+   "expected": "WARDEN on the bar, banner and Uplink beat",
+   "actual": "JUGGERNAUT; HlHud.cs:261 hard-wires PlayerWords.Juggernaut",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-release/21-warden-a.jpg",
+     "quote": "Boss bar reads JUGGERNAUT while the live enemies are Boss + 6 Part (Warden legs/riders)"
+    },
+    {
+     "path": "unity/Assets/Hardlight/Runtime/HlHud.cs",
+     "quote": "var lbl = Label(bossRoot, Ui.PlayerWords.Juggernaut, shout, 46, Color.white, Vector2.zero, 2.5f);"
+    }
+   ],
+   "routes_to": "implementer"
+  },
+  {
+   "id": "QA-2",
+   "severity": "medium",
+   "title": "An op step's RaidSpec is never passed to the solo raid (Convoy step plays an Uplink in the Undercity)",
+   "repro": [
+    "new campaign, finish First Light",
+    "runtime-only: Ops.SetBuilt(Strike,true); op 2",
+    "Raid.Spec reports Uplink Undercity while OpFlow says op 2 step 0 (Convoy, alert 2)"
+   ],
+   "expected": "A Convoy RaidSpec in the Foundry Belt",
+   "actual": "HlRunner.Restart builds new Raid(Seed, ..., level, plan, Rules, Tune) with no spec",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-release/17-op2-forced-plays-uplink.jpg",
+     "quote": "WAVE 1/4 · 3 LEFT Uplink HUD in Undercity streets during op 2 step 0 (Convoy)"
+    },
+    {
+     "path": "unity/Assets/Hardlight/Runtime/HlRunner.cs",
+     "quote": "Raid = new Raid(Seed, 1, true, HlTune.Seed, null, loadout != null ? new[] { loadout } : null, level, plan, Rules, Tune"
+    }
+   ],
+   "routes_to": "implementer"
+  },
+  {
+   "id": "QA-3",
+   "severity": "medium",
+   "title": "Chase camera ends up inside falling chunks at the moment of death",
+   "repro": [
+    "setup level 3 seed 7 wave 5; autopilot on; cam chase",
+    "Juggernaut smash near a facade"
+   ],
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-release/20-jugg-sequence.jpg",
+     "quote": "Frame 2: screen filled with pink chunk cubes, armour 0, mech and boss not visible; frame 3 MECH DESTROYED"
+    }
+   ],
+   "routes_to": "juicer"
+  },
+  {
+   "id": "QA-4",
+   "severity": "low",
+   "title": "setup elites N spawns every Elite on one point; they stack in the air",
+   "repro": [
+    "setup level 3 seed 9 wave 4 elites 10 mk 3"
+   ],
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-release/26-late-elites-night-720.jpg",
+     "quote": "Two Elite walkers standing on top of others above the pack; console: spawned 10 elite walker at 34, 278"
+    }
+   ],
+   "routes_to": "implementer"
+  },
+  {
+   "id": "QA-5",
+   "severity": "low",
+   "title": "Receipt shows 'Spans dropped ×0' with 6 scrap",
+   "repro": [
+    "First Light seed 424258219, extract"
+   ],
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-release/15-first-light-end.jpg",
+     "quote": "Spans dropped ×0 ........ 6"
+    }
+   ],
+   "routes_to": "implementer"
+  }
+ ],
+ "ux_confusions": [
+  {
+   "id": "UX-1",
+   "where": "City map, op 2",
+   "what": "Primary pink button reads NOT BUILT YET; Foundry Belt looks broken, not locked",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-release/16-city-map.jpg",
+     "quote": "Pink CTA 'NOT BUILT YET'; 'Not built yet (Strike). The next ops unlock when Strike is built.'"
+    }
+   ]
+  },
+  {
+   "id": "UX-2",
+   "where": "HUD, Uplink beat card and wave line",
+   "what": "The 820x104 beat card and the top line cover the threat straight ahead in chase cam",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-release/14-uplink-boss.jpg",
+     "quote": "Red walker hidden behind HOLD THE ZONE · 66% card"
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-18-release/07-raid-w2-day.jpg",
+     "quote": "Red walker under WAVE 2/4 · 2 LEFT"
+    }
+   ]
+  },
+  {
+   "id": "UX-3",
+   "where": "Garage top-left",
+   "what": "An 'Opens...' pill hides under the 'Nothing to buy yet' tip; NEXT line over the painted sign; UPGRADE 35 live at 0 scrap",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-release/02b-garage-tip-overlap-crop.jpg",
+     "quote": "'Opens' pill cut off by the 'Nothing to buy yet: drop in, extract, spend the scrap here.' tip"
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-18-release/03-garage-powers.jpg",
+     "quote": "UPGRADE · 35 pink button with 0 SCRAP"
+    }
+   ]
+  },
+  {
+   "id": "UX-4",
+   "where": "HUD effects and markers",
+   "what": "Overclock sub-line about 11 px at 1080; Bandwidth markers ▼2▼1 collide; pod labels tiny at 720",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-release/07-raid-w2-day.jpg",
+     "quote": "OVERCLOCK chip sub-line unreadable at 1080"
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-18-release/26-late-elites-night-720.jpg",
+     "quote": "OVERCLOCK 0.6 pod label tiny at 1280x720"
+    }
+   ]
+  },
+  {
+   "id": "UX-5",
+   "where": "Netsight",
+   "what": "'1 2 CAST' reads as '12 CAST'; yellow zigzags unexplained with the legend folded",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-release/11-netsight-w3-day.jpg",
+     "quote": "MOUSE aim · 12 CAST · WHEEL zoom; yellow zigzag lines on the right of the map"
+    }
+   ]
+  },
+  {
+   "id": "UX-6",
+   "where": "World look, day",
+   "what": "Pastel clean boxes, empty pale rooftop/plaza, ink dashes read as scribble; the Uplink is a cyan box. Night reads far better",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-release/13-w4-clear-approach.jpg",
+     "quote": "Featureless pale plane; cyan box Uplink; GET TO THE UPLINK 57 M"
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-18-release/28-sniper-alley-night.jpg",
+     "quote": "Night: warm windows, pink neon, sodium lamp pool, red sniper laser"
+    }
+   ]
+  },
+  {
+   "id": "UX-7",
+   "where": "Wording",
+   "what": "COPY RESUME CODE vs SAVE CODE; First Light splash says LEVEL 1 OF 5; solo card says CONTRACT · SHARED; Wrecking crew asks 400 blocks",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-release/16-city-map.jpg",
+     "quote": "COPY RESUME CODE · HL1-..."
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-18-release/05-splash-first-light.jpg",
+     "quote": "LEVEL 1 OF 5 UNDERPASS"
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-18-release/21-warden-a.jpg",
+     "quote": "CONTRACT · Wrecking crew: 1 of 400 blocks"
+    }
+   ]
+  },
+  {
+   "id": "UX-8",
+   "where": "Warden barrage tells",
+   "what": "Thin orange dashed rings, many at the screen edge, no label: weak tell",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-18-release/25-warden-topdown.jpg",
+     "quote": "Row of thin orange dashed circles along the bottom edge, away from the Warden"
+    }
+   ]
+  }
+ ],
+ "best_moment": {
+  "what": "The Juggernaut at dusk: red State hull, skull face, orange core with WEAK POINT!, phase pips, crew mech in pink and cyan in front; readable in a glance",
+  "evidence": [
+   {
+    "path": "art/hardlight/playtest/2026-11-18-release/19-jugg-fight.jpg",
+    "quote": "JUGGERNAUT bar, WEAK POINT!, orange core, LOCKED 2.3 S, Overheated: guns locked"
+   }
+  ]
+ },
+ "worst_moment": {
+  "what": "Six seconds later the camera is buried in pink chunks as armour hits 0, then MECH DESTROYED with no read on what hit",
+  "evidence": [
+   {
+    "path": "art/hardlight/playtest/2026-11-18-release/20-jugg-sequence.jpg",
+    "quote": "Frame 2 all chunk cubes, armour 0; frame 3 MECH DESTROYED, YOU REACHED LEVEL 3 · WAVE 5"
+   }
+  ]
+ },
+ "top_fixes": [
+  {
+   "fix": "Raise waves 1-4 pressure: DroneFireEvery 2.2->1.7, DroneShotSpeed 10->12, WalkerSpeed 1.3->1.7 x SpeedK, WalkerCooldown 1.5->1.1, TickBlastDmg 6->10, BulwarkSpeed 1.1->1.4 x SpeedK; hold the boss",
+   "why": "Waves are a flat warm-up (L1 wave 3 ends at 100 armour) and the boss is the only wall (8/9 ace deaths at wave 5)",
+   "routes_to": "architect"
+  },
+  {
+   "fix": "Name the boss from the raid (WARDEN) on the bar, banner and beat; grey the NOT BUILT YET op button; pass OpFlow's RaidSpec into HlRunner.Restart before Strike lands",
+   "why": "Wrong boss name and a broken-looking first city-map choice are the first things an itch player trips on",
+   "routes_to": "implementer",
+   "refs": [
+    "QA-1",
+    "QA-2",
+    "UX-1"
+   ]
+  },
+  {
+   "fix": "Cull or fade chunk debris between camera and mech; keep the beat card and wave line out of the top-centre threat band",
+   "why": "The player loses sight of the mech and the threat at the moments that matter most",
+   "routes_to": "juicer",
+   "refs": [
+    "QA-3",
+    "UX-2"
+   ]
+  }
+ ],
+ "not_checked": [
+  "Real mouse/keyboard feel (inputs were scripted or autopilot)",
+  "Netsight WASD pan and zoom",
+  "Dash/jet/power refusal messages",
+  "Limb clipping in motion (stills only)",
+  "Co-op",
+  "Audio",
+  "Convoy gameplay (not reachable in solo)",
+  "Ace/kiter seeds 7-9",
+  "Built player (Editor only)"
+ ]
+}

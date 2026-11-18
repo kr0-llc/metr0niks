@@ -199,7 +199,7 @@ namespace Hardlight.Tests
         public void AnOpWhoseRaidsAreNotBuilt_SaysNotBuiltYet_AndItsStartIsDisabled()
         {
             Open(WithDone(1)); map.Select(2);
-            StringAssert.Contains("Not built yet (Convoy, Strike)", map.Note.text); StringAssert.Contains(OpFlow.NextOpsLine, map.Note.text);
+            StringAssert.Contains("Not built yet (Strike)", map.Note.text); StringAssert.Contains(OpFlow.NextOpsLine, map.Note.text);
             Assert.AreEqual("NOT BUILT YET", map.StartButton.GetComponentInChildren<Text>().text); Assert.IsFalse(map.StartEnabled);
             Assert.AreEqual(CityMapScreen.NodeState.Open, map.ShownState(2), "it is still open on the map");
             Assert.AreEqual("not built yet", g.Campaign.StartOp(2, 7)?.Substring(0, 13) ?? "started", "Campaign.StartOp refuses it too");

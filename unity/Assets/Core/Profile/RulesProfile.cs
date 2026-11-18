@@ -107,7 +107,7 @@ namespace Metr0niks.Core
         public int MaxAlert = 5;                 // the alert cap (a Salvage yard's next raid runs one higher, never above this)
         public float MinStartArmorFrac = 0f;  // a tunable floor: an op raid never starts below this share of max armour, rounded up. kr0 2026-11-18: no floor (0)
         public int SalvageAlertUp = 1;           // how much higher the raid after a Salvage yard runs
-        public int ConvoyDelivery = 40;          // Convoy: scrap on delivery, x the alert's scrap scale (slice 4 reads it)
+        public int ConvoyDelivery = 80;          // Convoy: scrap on delivery, x the alert's scrap scale (GDD-D132, was 40; the Convoy reads it in a raid)
         public int ChargePay = 25;               // Strike: scrap per charge planted (slice 5 reads it)
         public int QuietPay = 15;                // Strike: quiet bonus for a charge planted with no alert at its site (slice 5 reads it)
 

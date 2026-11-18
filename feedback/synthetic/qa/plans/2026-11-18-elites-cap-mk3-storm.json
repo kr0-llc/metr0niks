@@ -1,0 +1,10 @@
+{
+  "name": "2026-11-18-elites-cap-mk3-storm",
+  "note": "Break-it, the harder monsters at the cap: `setup level 3 wave 4 elites 40 mk 3` plus every enemy kind at 40 and the boss, god on, check watch on, then `timescale 8`. Enemies over the cap, a NaN position, a wave that never clears (softlock after 60 s) or a frame time spike are the bugs. Then `killall` and `wave 5` straight after.",
+  "level": 3, "wave": 4, "loadout": "demolition", "mk": 3, "elites": 40,
+  "flags": { "god": true, "infinite": ["ammo", "heat"] },
+  "spawns": ["drone 40 ahead 30", "sniper 40 ahead 50", "tick 40 ahead 60", "bulwark 40 ahead 70", "boss ahead 90"],
+  "commands": ["timescale 8"],
+  "script": [ { "t": 10, "cmd": "check" }, { "t": 20, "cmd": "killall" }, { "t": 22, "cmd": "wave 5" }, { "t": 30, "cmd": "check" } ],
+  "check": true
+}

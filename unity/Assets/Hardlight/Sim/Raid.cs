@@ -7,7 +7,7 @@ namespace Hardlight.Sim
 {
     public enum RaidState : byte { Playing, Extracted, Lost }
     // Drone and Walker are the riot drone and the police walker; the rest of the roster (GDD-D66) is appended so the earlier numbers never move.
-    public enum EnemyKind : byte { Drone, Walker, Sniper, Tick, Bulwark, Boss }
+    public enum EnemyKind : byte { Drone, Walker, Sniper, Tick, Bulwark, Boss, Part }   // Part (GDD-D133): a Warden's leg or rider platform, moved by its host (RaidWarden)
     public enum EState : byte { Hunt, Tell, Charge, Recover, Jump, Slam, Roar, Block, Grab, Throw, Smash }   // Block appended (GDD-D105), Grab and Throw (GDD-D111, the Juggernaut lifts a drone and lobs it), Smash = 10 (GDD-D119, the ground fist smash): never renumber
     public enum HitKind : byte { Light, Heavy, Collapse, Impact }
 
@@ -97,6 +97,15 @@ namespace Hardlight.Sim
         public float SmashCd;                             // GDD-D119: the boss's ground smash cooldown (SmashFirst after it lands; hashed for the boss only)
         // GDD-D134 (RaidDeckBoss): the wave-3 Juggernaut (eased, two phases); the span it holds (-1 none, and after the ride); DeckStep 1 holding, 2 the tell, 3 riding the span down, 4 the no-deck fallback before its opening ground smash, 5 the 3 s after the ride's landing (no charge or grab), 0 on the street; seconds since it landed (deck or fallback). Hashed only when Deck3.
         public bool Deck3; public int Span = -1; public byte DeckStep; public float DeckT;
+        // The dread kit (kr0 2026-11-18, HlRoster): Dread is set when a Juggernaut lands (landRoster), so a boss a test builds by hand fights as before;
+        // QuakeCd and LeapCd: seconds to its next quake ring and leap slam; Quaking: its Roar is the quake ring's tell (not a swarm call);
+        // Volley: drones thrown so far in this enraged volley. A leap is State Jump: T above LeapAir the crouch, then the flight from FinX/FinY/FinZ
+        // to Ax/Ay/Az. Hashed only when Dread.
+        public bool Dread, Quaking; public float QuakeCd, LeapCd; public int Volley;
+        // GDD-D133 (RaidWarden): the boss slot's kind; a part's or seated rider's Warden (0 none) and its slot; the Warden's own state (null on every other enemy). Hashed only when set.
+        public BossKind Boss; public int Host, Slot = -1; public WardenState W;
+        /// <summary>GDD-D133: a Warden or one of its parts: never pushed, never pushes (mechs walk under the hull).</summary>
+        public bool Fixed => W != null || Kind == EnemyKind.Part;
         public bool Armored => Kind == EnemyKind.Walker || Kind == EnemyKind.Bulwark || Kind == EnemyKind.Boss;
         public float CentreY => Kind == EnemyKind.Drone ? Y : Y + H * 0.5f;
         public bool Roster => Kind >= EnemyKind.Sniper;
@@ -109,7 +118,10 @@ namespace Hardlight.Sim
 
     // A drone the Juggernaut threw (GDD-D111): flies a ballistic arc from (X, Y, Z) with (Vx, Vy, Vz) until T runs out, then bursts at the aim point (Ax, Az).
     /// <summary>GDD-D119: a ground shockwave from a smash: a ring at (X, Y, Z) whose radius R grows at QuakeSpeed to QuakeR; Hit is a bit per mech index already hit.</summary>
-    public struct Quake { public float X, Y, Z, R, Dmg; public int From, Hit; }
+    /// <summary>kr0 2026-11-18: Max and Speed are the ring's reach and speed (0: the smash's QuakeR and QuakeSpeed); Dash: a dashing mech is passed over (the quake ring).</summary>
+    public struct Quake { public float X, Y, Z, R, Dmg; public int From, Hit; public float Max, Speed; public bool Dash; }
+    /// <summary>kr0 2026-11-18: a burning wreck of the wave-3 Juggernaut's fallen span: hurts mechs standing in it every WreckEvery once Arm runs out, until T does.</summary>
+    public struct Wreck { public float X, Y, Z, R, T, Arm, Pulse, Dmg; public int From; }
     public struct Lob { public float X, Y, Z, Vx, Vy, Vz, T, Dmg; public int From; public float Ax, Az; }
 
     public struct Orb { public float X, Y, Z, Vx, Vy, Vz, Life, Dmg; public int From; public bool Red; }   // Red: a Juggernaut ricochet bolt (GDD-D105), else a drone orb
@@ -132,6 +144,7 @@ namespace Hardlight.Sim
         public readonly List<Orb> Orbs = new List<Orb>();
         public readonly List<Lob> Lobs = new List<Lob>();   // GDD-D111: thrown drones in flight
         public readonly List<Quake> Quakes = new List<Quake>();   // GDD-D119: the smash's shockwave rings running out
+        public readonly List<Wreck> Wrecks = new List<Wreck>();   // kr0 2026-11-18: the deck Juggernaut's burning span
         public readonly List<Shell> Shells = new List<Shell>();
         public readonly List<Crate> Crates = new List<Crate>();
         public readonly List<ScrapCube> Scraps = new List<ScrapCube>();
@@ -177,7 +190,7 @@ namespace Hardlight.Sim
         {
             Spec = spec ?? RaidSpec.Uplink();
             Rules = rules ?? RulesProfile.Default;
-            if (Spec.Boss == BossKind.Warden && !WaveTable.WardenSwitch(Rules)) Rules = RulesProfile.WardenUplink;   // GDD-D133's switch, asked for by the spec
+            if (Spec.Boss == BossKind.Warden && !WaveTable.WardenSwitch(Rules)) Rules = Rules.With(p => p.Bosses = new[] { new[] { 3, 1, (int)BossKind.Juggernaut }, new[] { 5, 1, (int)BossKind.Warden } });   // GDD-D133's switch, asked for by the spec: only the boss table changes, a custom profile keeps the rest
             Move = move ?? new HlMoveTune();
             Seed = seed; MechSpeed = mechSpeed ?? Move.MechSpeed; LevelNo = Math.Max(1, Math.Min(Rules.MaxLevel, Spec.Alert)); Plan = plan;
             Rng = new SplitMix(seed * 7919 + 13);
@@ -202,15 +215,18 @@ namespace Hardlight.Sim
             }
             District.OnBreak = c => { if (c.LastBy >= 0) { var bs = Stats.At(c.LastBy, Wave); bs.Chunks++; if (c.LastBy < Mechs.Count) Mechs[c.LastBy].Bw.Add(HlTune.BwChunk); } };
             District.OnBlocks = (by, n) => { if (by < Mechs.Count) Stats.At(by, Wave).Blocks += n; };
+            District.OnBreak += c => propChunk(c.Id, c.LastBy);   // GDD-D135: a chunk's boards fall with it
             District.OnFall = c => { if (c.Kind == ChunkKind.Span && c.LastBy >= 0) Stats.At(c.LastBy, Wave).Spans++; };
+            District.OnFall += c => propChunk(c.Id, c.LastBy);    // GDD-D135: and with a chunk that falls (LastBy: whoever brought it down)
             RefreshFlow();
+            if (Spec.Kind == RaidKind.Convoy) initConvoy();   // the truck, the route, the depot (RaidConvoy)
         }
 
         // One fixed tick. inputs[i] drives Mechs[i]; missing entries are an idle pilot.
         public void Step(PilotInput[] inputs)
         {
             if (State != RaidState.Playing) return;
-            Tick++;
+            Tick++; garrEv = Events.Count;
             float dt = FixedClock.Dt;
             if (inputs != null && inputs.Length > 0 && (inputs[0].DevFlags & DevOps.Set) != 0) ApplyDevInput(inputs[0]);   // co-op dev: the host's console, same tick everywhere
             if (Dev.Any) devPre();
@@ -224,7 +240,7 @@ namespace Hardlight.Sim
             if (Choosing) updateChoose(dt, inputs);
             updateBlackouts(dt); updateDecoys(dt);
             updatePods(dt);
-            updateShells(dt);
+            updateShells(dt); updateWardenShells(dt);   // GDD-D133: the Warden's barrage lands even after it dies
             updateCrates(dt);
             for (int i = 0; i < Enemies.Count; i++)
             {
@@ -233,8 +249,9 @@ namespace Hardlight.Sim
                 else updateBot(Enemies[i], dt);
             }
             Separate(); SeparateMechs();
-            updateOrbs(dt); updateLobs(dt); updateQuakes(dt);
+            updateOrbs(dt); updateLobs(dt); updateQuakes(dt); updateWrecks(dt);
             updateScrap(dt);
+            updateCrackdown();       // GDD-D137: the State's pressure (RaidCrackdown), before the dead are swept so this tick's kills count
             Enemies.RemoveAll(e => !e.Alive);
             contractTick();          // last, as sim.js: a mech killed this tick is not paid
             if (Dev.Any) devPre();   // a spend or a heat spike this tick is topped up before anyone reads it
@@ -373,6 +390,7 @@ namespace Hardlight.Sim
 
         void hitMech(Mech q, float dmg, int how, float x, float y, float z)
         {
+            if (q == TruckMech) { hitTruck(dmg, -1, x, y, z); return; }   // the Convoy truck as a hunt target
             if (q.Dead || dmg <= 0 || Dev.God) return;
             q.UnhitT = 0;
             if (q.Braced) dmg *= HlTune.BraceDamage;
@@ -560,7 +578,7 @@ namespace Hardlight.Sim
         {
             b.Off = 0; b.OffFall = false;
             b.Wind = 0; b.Cd = Math.Max(b.Cd, HlTune.BlackoutGrace);
-            if (b.State == EState.Tell || b.State == EState.Charge || b.State == EState.Slam || b.State == EState.Roar || b.State == EState.Block || b.State == EState.Grab || b.State == EState.Throw || b.State == EState.Smash) { b.State = EState.Hunt; b.T = 0; b.HitDone = false; b.Guard = false; }   // Block: GDD-D105 (bossClock breaks it first)
+            if (b.State == EState.Tell || b.State == EState.Charge || b.State == EState.Slam || b.State == EState.Roar || b.State == EState.Block || b.State == EState.Grab || b.State == EState.Throw || b.State == EState.Smash || LeapCrouch(b)) { b.State = EState.Hunt; b.T = 0; b.HitDone = false; b.Guard = false; }   // Block: GDD-D105 (bossClock breaks it first)
             Emit(HlEv.EnemyOn, b.Id, (int)b.Kind, b.X, b.CentreY, b.Z);
         }
 
@@ -674,7 +692,7 @@ namespace Hardlight.Sim
         {
             CubesLost = 0; foreach (var s in Scraps) CubesLost += s.Worth;
             Scraps.Clear();
-            Banked = 0; foreach (var q in Mechs) Banked += q.Scrap;
+            Banked = 0; foreach (var q in Mechs) if (!q.Dead) Banked += q.Scrap;   // a pilot down at the extract banks nothing (GDD-D136)
             CratesLeft = Crates.Count;
             foreach (var c in Crates) Emit(HlEv.CrateLost, c.Id, 0, c.X, c.Y, c.Z);   // a crate nobody opened is left behind
             Crates.Clear();
@@ -686,6 +704,7 @@ namespace Hardlight.Sim
         {
             if (State != RaidState.Playing) return;
             foreach (var q in Mechs) if (!q.Dead) return;
+            if (Spec.Kind == RaidKind.Convoy && convoyResume()) return;   // a crew wipe resumes at the last checkpoint
             State = RaidState.Lost; Banked = 0;
             Emit(HlEv.RaidLost, Wave);
         }
@@ -789,6 +808,7 @@ namespace Hardlight.Sim
         {
             if (k == 3) { spawnSniper(); return; }
             if (k == 4) { spawnTick(); return; }
+            if (k == 6 && WardenWave) { spawnWarden(); return; }   // GDD-D133 (RaidWarden): the switch is on and this is the Uplink Warden
             if (k == 6 && WaveTable.DeckJuggernaut(Rules, Wave, LevelNo)) { spawnDeckBoss(); return; }   // GDD-D134 (RaidDeckBoss): the switch is on and this is the overpass Juggernaut
             var kind = k == 0 ? EnemyKind.Drone : k == 5 ? EnemyKind.Bulwark : k == 6 ? EnemyKind.Boss : EnemyKind.Walker;
             int n = kind == EnemyKind.Boss ? pickBossSpawn() : k == 2 ? pickEliteSpawn(BandOf(Wave)) : pickSpawn(BandOf(Wave), kind != EnemyKind.Drone);
@@ -870,6 +890,7 @@ namespace Hardlight.Sim
             District.NavDirty.Clear();
             goals.Clear();
             foreach (var q in Mechs) if (!q.Dead) goals.Add(Nav.NodeAt(q.X, q.Y, q.Z));
+            if (Truck != null) convoyGoals(goals);
             Nav.Flow(Flow, goals);
             bool bs = false;
             foreach (var e in Enemies) if (e.Alive && e.Kind == EnemyKind.Boss) { bs = true; break; }
@@ -965,7 +986,9 @@ namespace Hardlight.Sim
             HashPods(ref h);
             HashExtract(ref h);
             HashGarrisons(ref h);
+            HashConvoy(ref h);
             HashStrike(ref h);
+            HashCrackdown(ref h);   // GDD-D137: nothing below tier 1
             h.U((ulong)Queue.Count); foreach (var k in Queue) h.U(k);
             foreach (var p in Mechs)
             {
@@ -991,25 +1014,31 @@ namespace Hardlight.Sim
                 h.F(e.StuckT); h.F(e.StuckX); h.F(e.StuckZ); h.F(e.Wind); h.F(e.DmgMul); h.U((ulong)(e.PodId + 1)); h.B(e.Overclocked); h.U((ulong)(e.LastBy + 1)); h.U((ulong)e.LastKind); h.U((ulong)e.LastGrade);   // killBot reads LastGrade (a Perfect kill doubles scrap)
                 if (e.SlowT > 0) h.F(e.SlowT);
                 if (e.Trickle) h.U(0x7C1);
+                if (e.Crack) h.U(0xC2A);   // GDD-D137: a Crackdown patrol unit
                 if (e.Climbing) { h.U(0xC11B); h.U((ulong)(e.Nx + 1)); h.U((ulong)(e.Nz + 1)); h.B(e.ClimbUp); h.F(e.StuckY); }
                 if (e.PerfBy >= 0) { h.U(0x7A4D); h.U((ulong)e.PerfBy); h.U((ulong)e.PerfTick); h.B(e.Chained); }
                 if (e.Off > 0 || e.OffFall) { h.U(0x0FF); h.F(e.Off); h.B(e.OffFall); }
                 if (e.Roster) { h.U(0x4A5); h.U((ulong)(e.Perch + 1)); h.F(e.Ax); h.F(e.Ay); h.F(e.Az); h.F(e.JumpIn); h.F(e.FallFrom); h.F(e.Aux); h.F(e.Retry); h.U((ulong)(e.Latch + 1)); h.F(e.Shield); h.U((ulong)e.Phase); h.U((ulong)e.Owner); h.F(e.Weak); h.F(e.Swarm); h.F(e.Crouch); h.F(e.FinX); h.F(e.FinY); h.F(e.FinZ); }
                 if (e.Kind == EnemyKind.Boss) { h.U(0xB10C); h.F(e.BlockCd); h.U((ulong)e.Blocks); h.B(e.Guard); h.B(e.Ricochet); h.F(e.SmashCd); }
+                if (e.Dread) { h.U(0xD7EAD); h.F(e.QuakeCd); h.F(e.LeapCd); h.B(e.Quaking); h.U((ulong)e.Volley); }   // kr0 2026-11-18: hand-built bosses never set it
+                if (e.W != null || e.Host != 0) HashWarden(ref h, e);   // GDD-D133: switch-off raids never set it
                 if (e.Deck3) { h.U(0xDEC3); h.U((ulong)(e.Span + 1)); h.U(e.DeckStep); h.F(e.DeckT); }   // GDD-D134: switch-off raids never set it
                 if (e.Site >= 0 || e.RespOf >= 0) { h.U(0x6A23); h.U((ulong)(e.Site + 1)); h.U((ulong)e.Post); h.B(e.Alerted); h.F(e.GuardHp); h.U((ulong)(e.RespOf + 1)); }   // RaidGarrison: guards and response drones only
                 if (e.Grip != 0 || e.HeldBy != 0 || e.ThrowCd > 0 || e.Thrown) { h.U(0x6819); h.U((ulong)e.Grip); h.U((ulong)e.HeldBy); h.F(e.ThrowCd); h.B(e.Thrown); }
             }
             if (packLeft > 0) { h.U(0x7AC); h.U((ulong)packLeft); h.F(packX); h.F(packZ); }
             foreach (var o in Orbs) { h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.Vx); h.F(o.Vy); h.F(o.Vz); h.F(o.Life); h.F(o.Dmg); if (o.Red) h.U(0x8ED); }
-            if (Quakes.Count > 0) { h.U(0x9AE); h.U((ulong)Quakes.Count); foreach (var q in Quakes) { h.F(q.X); h.F(q.Y); h.F(q.Z); h.F(q.R); h.F(q.Dmg); h.U((ulong)q.Hit); } }
+            if (Quakes.Count > 0) { h.U(0x9AE); h.U((ulong)Quakes.Count); foreach (var q in Quakes) { h.F(q.X); h.F(q.Y); h.F(q.Z); h.F(q.R); h.F(q.Dmg); h.U((ulong)q.Hit); h.F(q.Max); h.F(q.Speed); h.B(q.Dash); } }
+            if (Wrecks.Count > 0) { h.U(0x3EC); h.U((ulong)Wrecks.Count); foreach (var w in Wrecks) { h.F(w.X); h.F(w.Y); h.F(w.Z); h.F(w.R); h.F(w.T); h.F(w.Arm); h.F(w.Pulse); h.F(w.Dmg); } }
             if (Lobs.Count > 0) { h.U(0x10B5); h.U((ulong)Lobs.Count); foreach (var l in Lobs) { h.F(l.X); h.F(l.Y); h.F(l.Z); h.F(l.Vx); h.F(l.Vy); h.F(l.Vz); h.F(l.T); h.F(l.Dmg); h.F(l.Ax); h.F(l.Az); } }
             foreach (var s in Scraps) { h.F(s.X); h.F(s.Y); h.F(s.Z); h.F(s.Vx); h.F(s.Vy); h.F(s.Vz); h.B(s.Settled); h.U((ulong)s.Worth); h.U((ulong)s.Source); }
+            HashWardenShells(ref h);
             if (Shells.Count > 0) { h.U((ulong)Shells.Count); foreach (var sh in Shells) { h.F(sh.X); h.F(sh.Y); h.F(sh.Z); h.F(sh.T); h.U((ulong)sh.By); h.U((ulong)sh.Idx); } }
             if (Crates.Count > 0) { h.U((ulong)Crates.Count); foreach (var cr in Crates) { h.U((ulong)cr.Id); h.F(cr.X); h.F(cr.Y); h.F(cr.Z); } }
             if (!Move.IsDefault) Move.Hash(ref h);
             Spec.Hash(ref h);   // the spec and a changed MissionTune; nothing for the Uplink / Undercity spec with the default tune
             if (Dev.Any || Dev.Used) Dev.Hash(ref h);   // dev switches or a co-op dev input only: a normal raid hashes as it always did
+            HashPropaganda(ref h);   // GDD-D135: nothing unless the raid has a target list
             h.U(District.Hash());
             return h.Value;
         }

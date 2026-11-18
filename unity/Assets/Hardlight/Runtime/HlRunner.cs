@@ -217,12 +217,25 @@ namespace Hardlight.Runtime
         public void Restart(Loadout loadout, int level, LevelPlan plan, int seed) { Seed = seed; Restart(loadout, level, plan); }
 
         // A new raid with player 1's loadout, the level and its plan (M2), on the same district seed.
+        /// The raid a solo Restart builds: a spec's raid (the dev console's `convoy`) at the level as its alert, else the plain Uplink / Undercity one.
+        public static Raid BuildRaid(RaidSpec spec, int seed, Loadout loadout, int level, LevelPlan plan, RulesProfile rules, HlMoveTune tune)
+        {
+            var lo = loadout != null ? new[] { loadout } : null; var mv = tune != null ? tune.With(_ => { }) : null;
+            return spec == null ? new Raid(seed, 1, true, HlTune.Seed, null, lo, level, plan, rules, mv)
+                                : new Raid(spec.With(x => x.Alert = level), seed, 1, true, HlTune.Seed, null, lo, plan, rules, mv);
+        }
+
+        public RaidSpec Spec;                         // the spec the next raid builds with (the dev console's `convoy`); null = the plain one. One shot: TakeSpec
+        public RaidSpec TakeSpec() { var s = Spec; Spec = null; return s; }
+
         public void Restart(Loadout loadout, int level, LevelPlan plan)
         {
+            var spec = TakeSpec();
             var sw = System.Diagnostics.Stopwatch.StartNew();
             Feed = null; netRaid = false; LocalIdx = 0; InputMuted = false; SyncProgress = 1f;
-            Raid = new Raid(Seed, 1, true, HlTune.Seed, null, loadout != null ? new[] { loadout } : null, level, plan, Rules, Tune != null ? Tune.With(_ => { }) : null);
-            Log = new InputLog(Seed, 1, loadout != null ? new[] { loadout } : null, level, plan, Tune, Rules);
+            Raid = BuildRaid(spec, Seed, loadout, level, plan, Rules, Tune);
+            Log = new InputLog(Seed, 1, loadout != null ? new[] { loadout } : null, level, plan, Tune, Rules, spec == null ? null : spec.With(x => x.Alert = level));
+            Raid.SetPropaganda(global::Hardlight.Runtime.Dressing.PropagandaTargets.For(Raid.District, Raid.Seed));   // GDD-D135: the boards the dressing draws (HlFeel builds it on runner.Seed)
             Flags.Clear(); Flags.Silent = false;
             pilot = new HlAutopilot(0);
             DistrictView.Init(Raid.District);
@@ -382,6 +395,7 @@ namespace Hardlight.Runtime
         {
             Feed = feed; LocalIdx = Mathf.Clamp(feed.LocalSlot, 0, s.Players - 1); Seed = s.Seed; netRaid = true; InputMuted = false;
             Raid = s.Build(); Log = s.NewLog(); Flags.Clear(); Flags.Silent = false;
+            Raid.SetPropaganda(global::Hardlight.Runtime.Dressing.PropagandaTargets.For(Raid.District, Raid.Seed));   // GDD-D135: same list on every machine (same seeds)
             pilot = new HlAutopilot(LocalIdx);
             RebuildViews();
             var m = Raid.Mechs[LocalIdx];

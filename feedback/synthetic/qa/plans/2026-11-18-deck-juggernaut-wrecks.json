@@ -1,0 +1,9 @@
+{
+  "name": "2026-11-18-deck-juggernaut-wrecks",
+  "note": "Break-it, the wave-3 Juggernaut on the overpass with the Warden switch on (`bosses warden` then `restart`): the road smash drops the span and three wrecks burn 18 s (arm 0.8 s, 4 damage every 0.5 s). Stand in a wreck, dash through, jet over it, leave the raid wallet empty; kill the boss while the wrecks still burn and reach the wave clear. check watch on. Oracles: nan (armour below 0), sequence (a wave skipped after the boss falls), crash (spawnWrecks with a span gone: FloorAt).",
+  "level": 3, "wave": 3,
+  "flags": { "god": false },
+  "commands": ["bosses warden", "restart", "wave 3"],
+  "script": [ { "t": 30, "cmd": "check" }, { "t": 90, "cmd": "check" } ],
+  "check": true
+}

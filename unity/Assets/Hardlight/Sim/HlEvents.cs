@@ -92,7 +92,7 @@ namespace Hardlight.Sim
         BulwarkTell,     // A enemy; X..Z
         BulwarkBash,     // A enemy, B 1 hit a mech; X..Z
         BossPhase,       // A boss, B the phase (1 to 3); V health share
-        BossTell,        // A boss, B 1 charge / 2 slam (X2..Z2 the pillar it grabs) / 3 swarm call; X..Z; V seconds
+        BossTell,        // A boss, B 1 charge / 2 slam (X2..Z2 the pillar it grabs) / 3 swarm call / 4 quake ring (X2 its reach, Y2 its speed m/s, Z2 its damage) / 5 leap crouch (X2..Z2 the fixed landing point); X..Z; V seconds
         BossSlam,        // A boss, B pillars it tore out; X..Z the target pillar
         BossWeak,        // A boss; V seconds its weak points stay open
         BossCall,        // A boss, B ticks it called; X..Z
@@ -150,12 +150,25 @@ namespace Hardlight.Sim
         BossIncoming,    // GDD-D116, at the activation: A activator (-1 none), B the landing tick; X..Z the fixed landing spot (Raid.BossLandX/Y/Z); V seconds to the landing (HlTune.BossLandDelay)
         SmashTell,       // GDD-D119: A boss, B the target mech (-1 none); X..Z the impact point (the ring; it tracks until the last SmashLock s, then the boss's state says locked); V tell seconds. Fires at the start and once at the lock with B = -2
         Smash,           // GDD-D119: A boss, B mechs hit by the blow; X..Z the impact point; V the blow radius (SmashR)
-        Shockwave,       // GDD-D119: A boss; X..Z its centre (the impact); V the outer radius (QuakeR); X2 the ring's speed m/s; Y2 its damage (grounded mechs only)
+        Shockwave,       // GDD-D119: A boss, B 0 a smash's or a leap's wave / 1 the quake ring (kr0 2026-11-18; a dash clears it too); X..Z its centre (the impact); V the outer radius; X2 the ring's speed m/s; Y2 its damage (grounded mechs only)
         TrickleRecalled, // GDD-D120, at the activation: A enemy, B kind; X..Z where it lifts off (an approach-trickle leftover leaves: no scrap, no Bandwidth)
         // ---- the Juggernaut on the overpass, wave 3 (GDD-D134, with GDD-D133's switch on); appended at the end, never renumber
         DeckSmashTell,   // A boss, B the span chunk; X..Z the span's centre; V the tell seconds (HlRoster.DeckSmashTell). Fires again when a stagger or a Blackout knocked the tell down and it rears up anew
         DeckSmash,       // A boss, B the span chunk; X..Z the fists' impact (HlRoster.SmashAhead in front of it, on its floor); V mechs hit by the blow (HlRoster.SmashR). The span starts its creak this tick (ChunkCreak follows; ChunkFall and ChunkLanded as any span)
         DeckLand,        // A boss, B the span chunk it rode down; X..Z where it lands on the rubble; V the core window seconds (HlRoster.DeckCore). The stomp's MechHit (B 3) and BossWeak (B 3) come the same tick
+        // ---- the Warden, the Uplink boss (GDD-D133, with its switch on; RaidWarden); appended at the end, never renumber
+        WardenBarrage,   // A warden, B the target mech; X..Z where that mech stood at the call (the line's centre, on its floor); V the ring lead (HlWarden.ShellRing); X2, Z2 the aim (unit, floor plan). A WardenShellRing per shell follows the same tick
+        WardenShellRing, // A warden, B the shell's index (0 nearest the Warden); X..Z its impact point (on the floor); V seconds to its impact (2.0, 2.15, 2.3, 2.45)
+        WardenShell,     // A warden, B mechs hit; X..Z the impact; V the radius (HlWarden.ShellR); X2 the shell's index
+        WardenClawTell,  // A warden, B the target mech; X..Z the arc's middle on the floor; V the tell seconds (0.8); X2, Y2 the arc's inner and outer radius from the centre; Z2 the heading (radians)
+        WardenClaw,      // A warden, B mechs hit; X..Z the arc's middle; V the damage (each hit mech is also shoved HlWarden.ClawShove)
+        WardenStompTell, // A warden, B the target mech; X..Z its centre; V the tell seconds (1.0); X2 the ring's radius (13)
+        WardenStomp,     // A warden, B mechs hit; X..Z its centre; V the radius
+        WardenHatch,     // A warden; X..Z the belly hatch. B 0: the tell (V its seconds, 1.0); B n > 0: n ticks dropped (their EnemySpawn the same tick)
+        WardenLegBreak,  // A warden, B the leg's slot (0 front_r, 1 rear_r, 2 front_l, 3 rear_l: WardenRigData.LegUpper order); X..Z the leg; V legs broken so far; X2 the breaker (-1 none). A Stagger (A the warden) follows
+        WardenCollapse,  // A warden; X..Z its centre; X2, Y2 the hull's half width and depth; Z2 the heading. B 0: the fourth leg broke, the footprint shades red, V the drop seconds (1.2). B 1: the hull is down, V mechs hit
+        RiderFall,       // A the rider (a Sniper), B 0 it drops alive (its platform broke, or the Warden died: SniperFell when it lands) / 1 shot dead on its seat; X..Z the seat; V the platform slot (0 the Warden's left)
+        WardenPlatformBreak, // A warden, B the platform slot; X..Z the platform; X2 the breaker (-1 none). A RiderFall follows when a rider sat on it
         // ---- the Foundry Belt: garrisons (built, slice 3), then the Convoy (slice 4) and the Strike (slice 5) ids, all reserved here so those slices never share this file; appended at the end, never renumber
         SiteAlert,       // A garrison, B 0 a guard saw a mech / 1 gunfire within GuardHear / 2 a guard was hit; X, Z the site's centre; V the site's alert count (2 on a second alert)
         SiteQuiet,       // A garrison; X, Z the site's centre (QuietAfter seconds with no sight, gunfire or hit: the guards stand down)
@@ -194,6 +207,15 @@ namespace Hardlight.Sim
         PickupLit,       // X..Z the pickup point (after the last blast)
         FinalResponse,   // A drones dropped
         PickupHold,      // A mech, V share 0 to 1
+        // ---- Dao pays for propaganda (GDD-D135); appended at the end, never renumber
+        PropagandaDown,  // GDD-D135: A target index (Raid.Propaganda[A].Place is its Billboards.Place index), B pilot credited (-1 nobody); X..Z the board's centre; V scrap Dao paid (0 past the cap)
+        // ---- the Juggernaut's dread kit (kr0 2026-11-18: "much more terrifying"); appended at the end, never renumber
+        BossLeap,        // A boss: it leaves the ground; X..Z the take-off; X2..Z2 the landing point (the BossTell B 5 ring); V seconds in the air (HlRoster.LeapAir)
+        BossLeapLand,    // A boss, B mechs hit; X..Z the landing; V the blow radius (HlRoster.LeapR). A Shockwave (B 0) and a BossWeak (B 4) follow the same tick
+        Wreck,           // A boss, B the fire's index; X..Z its centre on the rubble; V its radius; X2 seconds it burns; Y2 seconds before it hurts (the tell)
+        // ---- Crackdown (GDD-D137, RaidCrackdown); appended at the end, never renumber
+        CrackdownTier,   // A the new tier (1 to 5), B the meter's points
+        CrackdownDrop,   // A the patrol unit's enemy id, B the tier; X..Z where it lands (EnemySpawn fires too)
     }
 
     public struct HlEvent

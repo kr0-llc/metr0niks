@@ -1,0 +1,9 @@
+{
+  "name": "2026-11-18-warden-after-dread-order",
+  "note": "Break-it, boss order with the switch on: level 3 at wave 4 with god on, clear the queue and kill wave 4 so the terminal lights; walk to it, hold E, then try to extract before the Warden (wave 5) is down. The Dread kit must not apply to the Warden (e.W != null) and must not leave Dread on after the Juggernaut dies. Also `killall` while the Warden's legs are up. A FAIL sequence line is the bug.",
+  "level": 3, "wave": 4,
+  "flags": { "god": true },
+  "commands": ["bosses warden", "restart", "wave 4"],
+  "script": [ { "t": 1, "cmd": "clear queue" }, { "t": 2, "cmd": "killall" }, { "t": 5, "cmd": "check" } ],
+  "check": true
+}

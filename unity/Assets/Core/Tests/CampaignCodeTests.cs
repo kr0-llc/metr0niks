@@ -60,6 +60,31 @@ namespace Metr0niks.Core.Tests
             var v3 = "HL1-" + System.Convert.ToBase64String(body.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
             Assert.IsNull(CampaignCode.Decode(v3, RulesProfile.Default, out b)); Assert.IsFalse(b.CrateTaken);
         }
+        [Test] public void AVersion6Code_RoundTripsTorn()
+        {
+            var s = Rich(); s.Records.Torn = 314;
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out var b));
+            Assert.AreEqual(314, b.Records.Torn);
+        }
+        [Test] public void AVersion5Code_ReadsTornAsZero()
+        {
+            var s = Rich(); s.Records.Torn = 314;
+            var all = System.Convert.FromBase64String(Pad(CampaignCode.Encode(s).Substring(4)));
+            var body = new List<byte>(all); body.RemoveRange(body.Count - 4, 4);
+            body.RemoveRange(body.Count - CampaignCode.TornBytes, CampaignCode.TornBytes); body[0] = 5;   // a version 5 code ends at the op block
+            uint h = 2166136261u; foreach (var x in body) { h ^= x; h *= 16777619u; }
+            for (int i = 0; i < 4; i++) body.Add((byte)(h >> (8 * i)));
+            var v5 = "HL1-" + System.Convert.ToBase64String(body.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+            Assert.IsNull(CampaignCode.Decode(v5, RulesProfile.Default, out var b));
+            Assert.AreEqual(0, b.Records.Torn); Assert.AreEqual(s.Bank, b.Bank);
+        }
+        [Test] public void ACodeWithTornOutOfRange_IsRefusedByValidate()
+        {
+            var s = Rich(); s.Records.Torn = SaveRecords.MaxTorn + 1;
+            StringAssert.Contains("not a valid campaign", CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out _));
+            s.Records.Torn = -1;
+            StringAssert.Contains("not a valid campaign", CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out _));
+        }
         static string Pad(string t) { t = t.Replace('-', '+').Replace('_', '/'); return t.PadRight((t.Length + 3) / 4 * 4, '='); }
         [Test] public void ACode_IsShortAndCopyable()
         {

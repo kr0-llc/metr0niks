@@ -36,7 +36,7 @@ namespace Hardlight.Runtime
         }
 
         // The line under the map when no op beyond First Light can start: what unlocks the rest.
-        public const string NextOpsLine = "The next ops unlock when Convoy and Strike are built.";
+        public const string NextOpsLine = "The next ops unlock when Strike is built.";
 
         public static string Name(StepKind k)
         {

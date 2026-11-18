@@ -16,24 +16,24 @@ namespace Hardlight.Tests
         {
             var t = new MissionTune();
             Assert.AreEqual(12f, t.ConvoyNearR, "kr0 2026-11-18: closer like in overwatch escort");
-            Assert.AreEqual(3f, t.TruckSpeed); Assert.AreEqual(600f, t.TruckArmor);
+            Assert.AreEqual(3f, t.TruckSpeed); Assert.AreEqual(800f, t.TruckArmor);
             Assert.AreEqual(3f, t.GateHold); Assert.AreEqual(2, t.AmbushesPerLeg); Assert.AreEqual(6, t.AmbushRecipes);
             Assert.AreEqual(0, t.ActStart0); Assert.AreEqual(3, t.ActStart1); Assert.AreEqual(7, t.ActStart2);
-            Assert.AreEqual(40f, t.SegmentDrop0); Assert.AreEqual(35f, t.SegmentDrop1); Assert.AreEqual(30f, t.SegmentDrop2); Assert.AreEqual(15f, t.StopLull);
+            Assert.AreEqual(40f, t.SegmentDrop0); Assert.AreEqual(35f, t.SegmentDrop1); Assert.AreEqual(30f, t.SegmentDrop2); Assert.AreEqual(20f, t.StopLull);
             Assert.AreEqual(0.7f, t.Stop1GarrisonShare); Assert.AreEqual(143f, t.BarricadeAt);
             Assert.AreEqual(30f, t.LoadOutWait);
             Assert.AreEqual(12f, t.CaptureR); Assert.AreEqual(15f, t.CaptureTime);
             Assert.AreEqual(8f, t.ControlR); Assert.AreEqual(30f, t.ControlHold); Assert.AreEqual(25f, t.ShuntCalm);
             Assert.AreEqual(6f, t.RingHeightCap); Assert.AreEqual(45f, t.RingTraceAt); Assert.AreEqual(90f, t.RingCreditAt); Assert.AreEqual(5f, t.RingCredit);
-            Assert.AreEqual(0.67f, t.SoloHoldScale); Assert.AreEqual(8f, t.StopWaveStagger); Assert.AreEqual(10f, t.TruckShield);
+            Assert.AreEqual(0.67f, t.SoloHoldScale); Assert.AreEqual(8f, t.StopWaveStagger); Assert.AreEqual(20f, t.TruckShield);
             Assert.AreEqual(2f, t.BranchHold); Assert.AreEqual(20f, t.ForkCalm);
-            Assert.AreEqual(30f, t.BranchAPay); Assert.AreEqual(25f, t.BranchALull); Assert.AreEqual(30f, t.BranchBDropEvery); Assert.AreEqual(2, t.BranchBSniperPings); Assert.AreEqual(0.10f, t.BranchBPodRepair);
+            Assert.AreEqual(30f, t.BranchAPay); Assert.AreEqual(25f, t.BranchALull); Assert.AreEqual(40f, t.BranchBDropEvery); Assert.AreEqual(2, t.BranchBSniperPings); Assert.AreEqual(0.25f, t.BranchBPodRepair);
             Assert.AreEqual(3, t.LoadLifts); Assert.AreEqual(25f, t.LoadLiftTime);
-            Assert.AreEqual(40f, t.RefuelTime); Assert.AreEqual(0.30f, t.RefuelRepair); Assert.AreEqual(0.10f, t.StopRepair);
+            Assert.AreEqual(40f, t.RefuelTime); Assert.AreEqual(0.30f, t.RefuelRepair); Assert.AreEqual(0.15f, t.StopRepair);
             Assert.AreEqual(3, t.SpillValves); Assert.AreEqual(120f, t.ValveHp); Assert.AreEqual(1f, t.CrustSpeed); Assert.AreEqual(24f, t.SpillLen);
             Assert.AreEqual(90f, t.DockUnload); Assert.AreEqual(10f, t.DockContestR); Assert.AreEqual(0.33f, t.DockContestFill); Assert.AreEqual(0.5f, t.DockCheckpointAt);
             Assert.AreEqual(0.6f, t.LastLoadAt); Assert.AreEqual(20f, t.LastLoadDropEvery); Assert.AreEqual(0.95f, t.DockLockAt);
-            Assert.AreEqual(0, t.TruckResumes); Assert.AreEqual(6f, t.StopPay);
+            Assert.AreEqual(0, t.TruckResumes); Assert.AreEqual(10f, t.StopPay);
             Assert.AreEqual(25f, t.GuardSight); Assert.AreEqual(40f, t.GuardHear);
             Assert.AreEqual(15f, t.ResponseEvery); Assert.AreEqual(4, t.ResponseCap); Assert.AreEqual(40f, t.ResponseLo); Assert.AreEqual(70f, t.ResponseHi); Assert.AreEqual(20f, t.QuietAfter);
             Assert.AreEqual(4f, t.PlantHold); Assert.AreEqual(4f, t.PlantR); Assert.AreEqual(25f, t.FuseTime); Assert.AreEqual(3f, t.DisarmHold);
@@ -42,6 +42,10 @@ namespace Hardlight.Tests
             Assert.AreEqual(3, t.TeamSize); Assert.AreEqual(2f / 3f, t.TeamHpShare); Assert.AreEqual(9, t.TeamCubes); Assert.AreEqual(8f, t.TeamMinGap);
             Assert.AreEqual(6f, t.TeamHopLo); Assert.AreEqual(9f, t.TeamHopHi);
             Assert.AreEqual(4f, t.PoolSize); Assert.AreEqual(8f, t.PoolTime); Assert.AreEqual(25f, t.PoolEnemyDps); Assert.AreEqual(10f, t.PoolMechDps); Assert.AreEqual(8f, t.PoolHeat);
+            Assert.AreEqual(1.25f, t.TruckAggro); Assert.AreEqual(55f, t.SegDropLo); Assert.AreEqual(85f, t.SegDropHi);
+            Assert.AreEqual(0.45f, t.AmbushAt1); Assert.AreEqual(0.85f, t.AmbushAt2); Assert.AreEqual(1.25f, t.SoloTruckArmor); Assert.AreEqual(0.7f, t.SoloGarrisonScale);
+            Assert.AreEqual(0.3f, t.NearGrace); Assert.AreEqual(15f, t.RestClearAfter); Assert.AreEqual(90f, t.RestClearR); Assert.AreEqual(50f, t.PayR); Assert.AreEqual(12f, t.PayDy);
+            Assert.AreEqual(8, t.ResponseMax); Assert.AreEqual(3, t.SpillDropsCap); Assert.AreEqual(4, t.LastLoadDropsCap); Assert.AreEqual(3, t.MaxResumes); Assert.AreEqual(60f, t.LockBreak);
             Assert.AreEqual(1f, t.VentCue); Assert.AreEqual(4f, t.VentJet); Assert.AreEqual(6f, t.VentCalm); Assert.AreEqual(10f, t.VentCool);
         }
 
@@ -113,6 +117,43 @@ namespace Hardlight.Tests
             var s = Setup(RaidSpec.Uplink().With(x => { x.Kind = RaidKind.Strike; x.Rule = RaidRule.FurnaceDraft; }));
             var log = s.NewLog(); Assert.IsNotNull(log.Spec); Assert.AreEqual(RaidKind.Strike, log.Spec.Kind);
             Assert.IsFalse(log.Replay().WavesOn, "a Strike has no waves");
+        }
+
+        [Test]
+        public void ATuneWithNonFiniteOrNegativeValuesIsRefused()
+        {
+            foreach (float bad in new[] { float.NaN, float.PositiveInfinity, -1f })
+            {
+                var v = new MissionTune().ToArray(); v[0] = bad;
+                Assert.IsNull(MissionTune.FromArray(v), "value " + bad);
+            }
+            var spec = RaidSpec.Uplink().With(x => x.Tune = new MissionTune().With(t => t.QuietAfter = 30f));
+            var bytes = new W(MsgKind.Start).Setup(Setup(spec)).Done();
+            // corrupt the first float of the tune block to NaN: find it after the flag byte (the spec has no spec bytes, only the tune)
+            int at = 1 + 4 * 4 + 1 + 4 + 1;   // kind, four ints, the flag byte, the name hash, the count
+            System.BitConverter.GetBytes(float.NaN).CopyTo(bytes, at);
+            Assert.Throws<System.IO.InvalidDataException>(() => new R(bytes).Setup());
+        }
+
+        [Test]
+        public void TheSpecHashesItsTuneWithoutReflectionOnTheHotPath()
+        {
+            var spec = RaidSpec.Uplink().With(s => s.Tune = new MissionTune().With(t => t.GuardSight = 30f));
+            var a = StateHasher.Start(); spec.Hash(ref a);
+            var b = StateHasher.Start(); spec.Hash(ref b);
+            Assert.AreEqual(a.Value, b.Value);
+            Assert.AreNotEqual(StateHasher.Start().Value, a.Value);
+            var c = StateHasher.Start(); RaidSpec.Uplink().Hash(ref c);
+            Assert.AreEqual(StateHasher.Start().Value, c.Value, "a plain spec adds nothing");
+        }
+
+        [Test]
+        public void TheWardenSpecKeepsACustomProfile()
+        {
+            var custom = RulesProfile.Default.With(p => p.MechArmor = 77f);
+            var r = new Raid(RaidSpec.Uplink().With(s => s.Boss = BossKind.Warden), 77, 1, true, HlTune.Seed, null, null, null, custom);
+            Assert.IsTrue(WaveTable.WardenSwitch(r.Rules));
+            Assert.AreEqual(77f, r.Rules.MechArmor);
         }
 
         [Test]

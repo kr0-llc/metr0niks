@@ -143,7 +143,7 @@ namespace Hardlight.Netplay
             }
             if (was == FlowState.Working && Flow.State == FlowState.Done && (Flow.Mode == FlowMode.HostOnline || Flow.Mode == FlowMode.HostLan) && Host == null)
             {
-                Host = new NetHost(Session.Transport, () => Now) { TuneSource = TuneSource, RulesSource = RulesSource }; Hook(Host);
+                Host = new NetHost(Session.Transport, () => Now) { TuneSource = TuneSource, RulesSource = RulesSource, SpecSource = SpecSource }; Hook(Host);
                 Host.OnDesync = r => OnDesync?.Invoke(r);
             }
             var peer = Peer;
@@ -156,6 +156,7 @@ namespace Hardlight.Netplay
         }
 
         public Func<HlMoveTune> TuneSource;          // set by the game: the runner's tune, read when a hosted raid starts
+        public Func<RaidSpec> SpecSource;            // set by the game: the runner's one-shot spec (the dev console's `convoy`), read when a hosted raid starts
         public Func<RulesProfile> RulesSource;       // set by the game: the runner's rules (the dev console's `bosses`), read when a hosted raid starts
 
         void Hook(NetPeer p) { p.Note += (e, text) => Toasts.Push(text, Now, e != NetErr.PilotRejoined); }
