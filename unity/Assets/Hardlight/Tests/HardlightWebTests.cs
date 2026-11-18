@@ -283,5 +283,101 @@ namespace Hardlight.Tests
             try { p.Save(); Assert.IsFalse(p.Holding); p.Poll(); Assert.IsTrue(p.Holding, "WatchHotkey leaves Settings open while this is true"); Assert.AreEqual("Sent. Thank you.", p.Status); }
             finally { Object.DestroyImmediate(go); }
         }
+
+        // ---- GDD-D139: ? opens the feedback form (and pauses), never while typing
+
+        [TestCase('?', false, false, false, true)]
+        [TestCase('?', true, false, false, false)]    // a text field has focus (seed, name, the form's own box)
+        [TestCase('?', false, true, false, false)]    // the dev console is open
+        [TestCase('?', false, false, true, false)]    // the form is already open
+        [TestCase('/', false, false, false, false)]   // only the typed ? counts, whatever key made it
+        public void FeedbackHotkey_WantsOnlyAQuestionMarkTypedOutsideAField(char ch, bool field, bool console, bool form, bool want)
+            => Assert.AreEqual(want, FeedbackHotkey.Wants(ch, field, console, form));
+
+        [Test] public void KeyMap_SlashCannotBeBound()
+        {
+            Assert.IsFalse(Hardlight.Runtime.KeyMap.Allowed(UnityEngine.InputSystem.Key.Slash), "? is the feedback key");
+            var m = new Hardlight.Runtime.KeyMap(); Assert.IsFalse(m.Set(Hardlight.Runtime.Act.Use, UnityEngine.InputSystem.Key.Slash));
+        }
+
+        [Test] public void PauseScreen_NamesWhoPausedTheRoom()
+        {
+            Assert.AreEqual("PAUSED BY YOU", Hardlight.Runtime.Ui.PauseScreen.NetLineFor("YOU"));
+            Assert.AreEqual("PAUSED BY KR0", Hardlight.Runtime.Ui.PauseScreen.NetLineFor("KR0"));
+            Assert.AreEqual("", Hardlight.Runtime.Ui.PauseScreen.NetLineFor(null), "solo: no line");
+        }
+
+        [Test] public void NetOverlay_CountsTheResumeDownInWholeSeconds()
+        {
+            Assert.AreEqual("RESUMING 3", Hardlight.Runtime.Ui.NetOverlay.ResumingText(3.0));
+            Assert.AreEqual("RESUMING 3", Hardlight.Runtime.Ui.NetOverlay.ResumingText(2.01));
+            Assert.AreEqual("RESUMING 1", Hardlight.Runtime.Ui.NetOverlay.ResumingText(0.4));
+            Assert.AreEqual("RESUMING 1", Hardlight.Runtime.Ui.NetOverlay.ResumingText(0), "never 0 on screen");
+        }
+
+        // ---- the F2 form on a small browser canvas (kr0's web run, 2026-11-18: 960 x 600 CSS at devicePixelRatio 2)
+
+        [TestCase(960, 600)] [TestCase(1920, 1200)] [TestCase(1280, 720)] [TestCase(1920, 1080)]
+        public void FormFit_TheCardFitsTheCanvasAtWebSizes(int w, int h)
+        {
+            var c = Hardlight.Runtime.Ui.FormFit.CanvasFor(w, h);
+            float s = Hardlight.Runtime.Ui.FormFit.Scale(c, Hardlight.Runtime.Ui.FormFit.Card, Hardlight.Runtime.Ui.FormFit.Margin);
+            Assert.LessOrEqual(Hardlight.Runtime.Ui.FormFit.Card.x * s, c.x - 2 * Hardlight.Runtime.Ui.FormFit.Margin + 0.01f);
+            Assert.LessOrEqual(Hardlight.Runtime.Ui.FormFit.Card.y * s, c.y - 2 * Hardlight.Runtime.Ui.FormFit.Margin + 0.01f);
+        }
+
+        [Test] public void FormFit_ACanvasSmallerThanTheCardScalesItDownNeverUp()
+        {
+            Assert.AreEqual(1f, Hardlight.Runtime.Ui.FormFit.Scale(new Vector2(3840, 2160), Hardlight.Runtime.Ui.FormFit.Card, 24), "never up");
+            float s = Hardlight.Runtime.Ui.FormFit.Scale(new Vector2(960, 600), Hardlight.Runtime.Ui.FormFit.Card, 24);
+            Assert.LessOrEqual(Hardlight.Runtime.Ui.FormFit.Card.y * s, 600 - 48 + 0.01f); Assert.Less(s, 1f);
+        }
+
+        [Test] public void ReportPage_WebLayoutStaysInsideTheCard()
+        {
+            HlWeb.Override = true;
+            var s = Hardlight.Runtime.Ui.SettingsScreen.Create(null);
+            try
+            {
+                s.gameObject.SetActive(true); s.ShowPage(Hardlight.Runtime.Ui.SettingsScreen.Page.Report);
+                Assert.IsNotNull(s.ShotView, "the web form has the screenshot");
+                var card = s.Card; var cr = card.rect; var corners = new Vector3[4]; int checkedN = 0;
+                foreach (var rt in card.Find("Report").GetComponentsInChildren<RectTransform>(false))
+                {
+                    if (rt.name == "Report") continue;
+                    rt.GetWorldCorners(corners);
+                    foreach (var wc in corners)
+                    {
+                        var p = card.InverseTransformPoint(wc);
+                        Assert.That(p.x, Is.InRange(cr.xMin - 0.5f, cr.xMax + 0.5f), rt.name + " runs off the card sideways");
+                        Assert.That(p.y, Is.InRange(cr.yMin - 0.5f, cr.yMax + 0.5f), rt.name + " runs off the card top or bottom");
+                    }
+                    checkedN++;
+                }
+                Assert.Greater(checkedN, 8);
+            }
+            finally { Object.DestroyImmediate(s.gameObject); }
+        }
+
+        [Test] public void ShotBoxView_ShowsTheFrozenFrame()
+        {
+            var parent = new GameObject("p", typeof(RectTransform)); var tex = new Texture2D(1280, 800);
+            try
+            {
+                var v = ShotBoxView.Create(parent.transform, Vector2.zero, new Vector2(640, 360));
+                v.Show(tex, default);
+                var img = v.GetComponent<UnityEngine.UI.RawImage>();
+                Assert.AreSame(tex, img.texture); Assert.IsTrue(img.enabled);
+                var size = ((RectTransform)v.transform).sizeDelta; Assert.AreEqual(576, size.x, 0.5f); Assert.AreEqual(360, size.y, 0.5f);
+            }
+            finally { Object.DestroyImmediate(parent); Object.DestroyImmediate(tex); }
+        }
+
+        [Test] public void ShotCheck_AFlatPictureIsNoScreenshot()
+        {
+            var flat = new Color32[25]; for (int i = 0; i < flat.Length; i++) flat[i] = new Color32(255, 255, 255, 255);
+            Assert.IsTrue(ShotCheck.Flat(flat));
+            flat[12] = new Color32(20, 30, 40, 255); Assert.IsFalse(ShotCheck.Flat(flat));
+        }
     }
 }

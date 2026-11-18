@@ -12,8 +12,9 @@ namespace Hardlight.Runtime.Diag
     // grabbed with the Settings screen hidden (Capturing), then Settings shows the description form (500 characters) with SAVE and CANCEL.
     // Save writes the zip (BugReport.Build) under persistentDataPath/bug-reports, opens that folder and says "Saved. Send this zip to kr0."
     // Nothing is uploaded on desktop. On the WebGL player (HlWeb.Enabled, TDD-D44) the screenshot is cut to 1280 px wide and kept on screen for
-    // one dragged box, F2 opens the form from anywhere (a solo raid pauses under it), and SAVE posts the text, box, build, system text, raid
-    // context and the PNG to /api/feedback ("Sent" or "Not sent (text kept)") instead of writing the zip.
+    // one dragged box, and SAVE posts the text, box, build, system text, raid context and the PNG to /api/feedback ("Sent" or "Not sent (text
+    // kept)") instead of writing the zip. F2 or a typed ? opens the form from anywhere on every build (GDD-D139) and pauses the raid under it,
+    // in co-op for everyone (HlGame.SetPaused asks the room); closing the form resumes what it paused.
     public sealed class BugReportPanel : MonoBehaviour
     {
         /// True for the frame the screenshot is taken: the Settings screen draws nothing.
@@ -21,6 +22,7 @@ namespace Hardlight.Runtime.Diag
         public static BugReportPanel Instance { get; private set; }
 
         public bool Open { get; private set; }
+        public int FormId { get; private set; }   // counts the forms opened: the Settings page fills each one once
         public string Status { get; private set; }
         // Status is "<sentence>: <path>"; the sentence wraps as a label, the path sits in a read-only field (selectable, to copy)
         public string StatusHead { get { if (string.IsNullOrEmpty(Status)) return ""; int i = Status.IndexOf(": ", StringComparison.Ordinal); return i < 0 ? Status : Status.Substring(0, i + 1); } }
@@ -28,7 +30,7 @@ namespace Hardlight.Runtime.Diag
         string description = "";
         byte[] shot;
         Texture2D shotTex;                       // web only: the (downscaled) picture the form shows and the box is dragged on
-        int sendId; bool sending, fromHotkey, pausedByUs; float holdUntil;
+        int sendId; bool sending, fromHotkey, watching, pausedByUs; float holdUntil;   // fromHotkey: F2 or ? is opening or holding the form
         /// True for a moment after a successful send, so the F2 path can show "Sent" before it closes Settings.
         public bool Holding => Time.unscaledTime < holdUntil;
         public const float SentHold = 1.5f;
@@ -48,15 +50,29 @@ namespace Hardlight.Runtime.Diag
         public static string LogLine => DiagSettings.Log ? "The zip includes your performance log." : "Tip: turn on Keep performance log, play until it happens, then report.";
 
         void Awake() { Instance = this; }
-        void OnDestroy() { if (Instance == this) Instance = null; ClearTex(); }
+        void OnDestroy() { if (Instance == this) Instance = null; ClearTex(); Hook(null); }
+        void OnDisable() => Hook(null);
+
+        // ? arrives as typed text (Keyboard.onTextInput), so any layout's ? works, wherever the key sits
+        Keyboard hooked; bool typedQuestion;
+        void Hook(Keyboard k)
+        {
+            if (hooked == k) return;
+            if (hooked != null) hooked.onTextInput -= OnText;
+            hooked = k;
+            if (hooked != null) hooked.onTextInput += OnText;
+        }
+        void OnText(char c) { if (c == '?') typedQuestion = true; }
 
         void Update()
         {
-            if (HlWeb.Enabled)
-            {
-                var k = Keyboard.current;
-                if (k != null && k.f2Key.wasPressedThisFrame && !Open && !Capturing && !sending) StartCoroutine(FromHotkey());
-            }
+            var k = Keyboard.current;
+            Hook(k);
+            bool f2 = k != null && k.f2Key.wasPressedThisFrame;
+            bool q = typedQuestion; typedQuestion = false;
+            bool console = HlGame.DevConsoleOpen != null && HlGame.DevConsoleOpen();
+            if ((f2 && !console) || (q && FeedbackHotkey.Wants('?', FeedbackHotkey.TextFieldFocused(), console, Open)))
+                if (!Open && !Capturing && !sending && !fromHotkey) StartCoroutine(FromHotkey());
             Poll();
             WatchHotkey();
         }
@@ -68,13 +84,39 @@ namespace Hardlight.Runtime.Diag
         IEnumerator Grab()
         {
             Texture2D tex = null;
-            try { Capturing = true; yield return null; yield return new WaitForEndOfFrame(); tex = ScreenCapture.CaptureScreenshotAsTexture(); }
+            try
+            {
+                Capturing = true; yield return null; yield return new WaitForEndOfFrame(); tex = ScreenCapture.CaptureScreenshotAsTexture();
+                // the WebGL back buffer can read back blank (one flat colour): draw the raid camera into a texture instead
+                if (HlWeb.Enabled && (tex == null || ShotCheck.Flat(tex))) { if (tex != null) Destroy(tex); tex = CameraShot(); }
+            }
             finally { Capturing = false; }                                   // the screen comes back whatever happens
             ClearTex();
             if (HlWeb.Enabled && tex != null) tex = Fit(tex);
             try { shot = tex != null ? tex.EncodeToPNG() : null; } catch (Exception) { shot = null; }
             if (HlWeb.Enabled) shotTex = tex; else if (tex != null) Destroy(tex);
-            description = ""; Status = null; Box = default; Open = true;
+            description = ""; Status = null; Box = default; Open = true; FormId++;
+        }
+
+        // The raid camera (or the main one) drawn into a texture at screen size: no UI, but the world the player saw.
+        static Texture2D CameraShot()
+        {
+            var run = HlRunner.Instance; var cam = run != null && run.Cam != null ? run.Cam : Camera.main;
+            if (cam == null || Screen.width <= 0 || Screen.height <= 0) return null;
+            int w = Screen.width, h = Screen.height;
+            var rt = RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32); var prevTarget = cam.targetTexture; var prev = RenderTexture.active;
+            try
+            {
+                var req = new UnityEngine.Rendering.RenderPipeline.StandardRequest { destination = rt };
+                if (UnityEngine.Rendering.RenderPipeline.SupportsRenderRequest(cam, req)) UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(cam, req);
+                else { cam.targetTexture = rt; cam.Render(); }
+                RenderTexture.active = rt;
+                var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                t.ReadPixels(new Rect(0, 0, w, h), 0, 0); t.Apply();
+                return t;
+            }
+            catch (Exception e) { Debug.LogWarning("[Hardlight] feedback camera shot failed: " + e.Message); return null; }
+            finally { cam.targetTexture = prevTarget; RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt); }
         }
 
         // The picture at most ShotSize.MaxWidth wide (a 4K frame as base64 PNG would pass the server's 6 MB cap).
@@ -93,33 +135,33 @@ namespace Hardlight.Runtime.Diag
             finally { RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt); }
         }
 
-        // F2 (web): grab the frame, then open Settings on the form. A solo raid pauses under it (the sim stands still, the cursor is free);
-        // co-op cannot pause, so it runs on. Closing the form (or Esc) puts both back (WatchHotkey).
+        // F2 or ?: grab the frame, then open Settings on the form. The raid pauses under it (GDD-D139): solo the sim stands still; co-op
+        // asks the room to pause for everyone (a refused pause keeps the menu open on a running raid with my mech muted, as before).
+        // Closing the form (or Esc) resumes what it paused (WatchHotkey).
         IEnumerator FromHotkey()
         {
+            fromHotkey = true;
             yield return Grab();
             var run = HlRunner.Instance; var game = run != null ? run.Game : null;
-            if (game == null) { Cancel(); yield break; }
-            fromHotkey = true; pausedByUs = false;
-            if (game.Phase == Phase.Raid && !run.NetLive && !game.IsPaused) { game.SetPaused(true); pausedByUs = true; }
+            if (game == null) { fromHotkey = false; Cancel(); yield break; }
+            pausedByUs = false;
+            if (game.Phase == Phase.Raid && !game.IsPaused) { game.SetPaused(true); pausedByUs = true; }
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
-            if (run.NetLive) run.DevMuted = true;
             game.SettingsOpen = true;
+            watching = true;   // from here, the form closing puts things back
         }
 
         void WatchHotkey()
         {
-            if (!fromHotkey) return;
+            if (!watching) return;
             var run = HlRunner.Instance; var game = run != null ? run.Game : null;
             bool settingsOpen = game != null && game.SettingsOpen;
-            if (run != null && run.NetLive) run.DevMuted = true;   // co-op cannot pause: typing must not drive the mech (HlGame rewrites InputMuted every frame, DevMuted is the dev console's flag)
             if ((Open || Holding) && settingsOpen) return;
-            fromHotkey = false;
-            if (run != null && run.DevMuted && run.NetLive) { run.DevMuted = false; run.Input.ClearLatched(); }
+            fromHotkey = false; watching = false;
             if (Open) Cancel();
             if (game == null) return;
             if (settingsOpen) game.SettingsOpen = false;
-            if (pausedByUs) game.SetPaused(false);
+            if (pausedByUs && game.Phase == Phase.Raid && game.IsPaused) game.SetPaused(false);   // co-op: asks the room to resume (the 3 s countdown)
             else if (game.Phase == Phase.Raid && !game.IsPaused) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
             pausedByUs = false;
         }
@@ -187,6 +229,48 @@ namespace Hardlight.Runtime.Diag
         {
             try { Directory.CreateDirectory(dir); Application.OpenURL(new Uri(dir).AbsoluteUri); }
             catch (Exception e) { Debug.LogWarning("[Hardlight] could not open " + dir + ": " + e.Message); }
+        }
+    }
+
+    // The ? hotkey's guard (GDD-D139): a typed ? opens the feedback form unless the player is typing (a uGUI text field has focus: the seed
+    // or name field, the form's own box), the IMGUI dev console is open, or the form is already open.
+    public static class FeedbackHotkey
+    {
+        public static bool Wants(char ch, bool textFieldFocused, bool consoleOpen, bool formOpen) => ch == '?' && !textFieldFocused && !consoleOpen && !formOpen;
+
+        /// A uGUI InputField holds the keyboard focus now.
+        public static bool TextFieldFocused()
+        {
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            var go = es != null ? es.currentSelectedGameObject : null;
+            if (go == null) return false;
+            var f = go.GetComponent<UnityEngine.UI.InputField>();
+            return f != null && f.isFocused;
+        }
+    }
+
+    // A captured frame that is one flat colour (the WebGL back buffer read after it was cleared) is no screenshot.
+    public static class ShotCheck
+    {
+        public static bool Flat(Texture2D t)
+        {
+            if (t == null || t.width <= 0 || t.height <= 0) return true;
+            try
+            {
+                var px = new Color32[25];
+                for (int j = 0, i = 0; j < 5; j++) for (int k = 0; k < 5; k++, i++) px[i] = t.GetPixel((int)((k + 0.5f) / 5f * t.width), (int)((j + 0.5f) / 5f * t.height));
+                return Flat(px);
+            }
+            catch (Exception) { return false; }   // not readable: trust it
+        }
+
+        /// Every sample within 2 levels of the first: a blank picture.
+        public static bool Flat(Color32[] px)
+        {
+            if (px == null || px.Length == 0) return true;
+            var a = px[0];
+            foreach (var p in px) if (Math.Abs(p.r - a.r) > 2 || Math.Abs(p.g - a.g) > 2 || Math.Abs(p.b - a.b) > 2) return false;
+            return true;
         }
     }
 

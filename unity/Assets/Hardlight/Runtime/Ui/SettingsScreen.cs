@@ -65,7 +65,8 @@ namespace Hardlight.Runtime.Ui
         {
             var root = HlUi.Node(transform, "Settings");
             Shade = HlUi.Img(root, "Shade", null, SettingsModal.Dim, Vector2.zero, new Vector2(4000, 3000), Mid); Shade.raycastTarget = true;
-            var card = HlUi.Img(root, "Card", HlUi.Panel, HlUi.Paper, new Vector2(0, 0), new Vector2(1300, 940), Mid).rectTransform;
+            var card = HlUi.Img(root, "Card", HlUi.Panel, HlUi.Paper, new Vector2(0, 0), FormFit.Card, Mid).rectTransform;
+            Card = card;
             HlUi.Label(card, "SETTINGS", 84, HlUi.Ink0, new Vector2(0, 390), new Vector2(1200, 100), TextAnchor.MiddleCenter, true);
 
             gamePage = HlUi.Node(card, "Game"); displayPage = HlUi.Node(card, "Display"); reportPage = HlUi.Node(card, "Report");
@@ -106,6 +107,10 @@ namespace Hardlight.Runtime.Ui
             statusPath.gameObject.SetActive(false);
         }
 
+        /// The paper card every page sits on (FormFit scales it down to fit a small or odd-shaped screen).
+        public RectTransform Card { get; private set; }
+        public Diag.ShotBoxView ShotView => shotView;
+
         void BuildReport(Transform card)
         {
             // Desktop keeps its layout. On the web (TDD-D44) the frozen screenshot sits under the title with the one box the player drags,
@@ -143,11 +148,8 @@ namespace Hardlight.Runtime.Ui
         {
             var b = Diag.BugReportPanel.Instance;
             bool open = b != null && b.Open;
-            if (open && Shown != Page.Report)
-            {
-                Description.SetTextWithoutNotify(b.Description); reportCount.text = b.CountLine; reportLog.text = Diag.BugReportPanel.LogLine; ShowPage(Page.Report);
-                if (shotView != null) shotView.Show(b.ShotTexture, b.Box);
-            }
+            if (open && Shown != Page.Report) { FillReport(b); ShowPage(Page.Report); }
+            else if (open && formShown != b.FormId) FillReport(b);   // Open() already showed the page (F2 or ?): the form still needs its text and picture
             if (open && shotView != null) reportLog.text = b.Status ?? "";   // web: Sending... or Not sent (text kept)
             else if (!open && Shown == Page.Report) ShowPage(Page.Display);
             string st = b != null ? b.Status : null;
@@ -158,6 +160,28 @@ namespace Hardlight.Runtime.Ui
                 string path = b != null ? b.StatusPath : "";
                 statusPath.gameObject.SetActive(path.Length > 0); statusPath.SetTextWithoutNotify(path);
             }
+        }
+
+        int formShown = -1;
+        // The form's text and the frozen screenshot (web) for the report BugReportPanel just opened.
+        void FillReport(Diag.BugReportPanel b)
+        {
+            formShown = b.FormId;
+            Description.SetTextWithoutNotify(b.Description); reportCount.text = b.CountLine; reportLog.text = Diag.BugReportPanel.LogLine;
+            if (shotView != null)
+            {
+                shotView.Show(b.ShotTexture, b.Box);
+                if (Hardlight.Web.HlWeb.Enabled)   // evidence for the browser check: what the form was laid out on
+                    Debug.Log($"[Hardlight] feedback form: screen {Screen.width}x{Screen.height}, canvas {((RectTransform)transform).rect.size}, scale {(canvas != null ? canvas.scaleFactor : 0f):0.###}, card {Card.localScale.x:0.###}, shot {(b.ShotTexture != null ? b.ShotTexture.width + "x" + b.ShotTexture.height : "none")}");
+            }
+        }
+
+        /// Scales the card to fit the canvas this frame (the canvas rect is the visible screen in layout units).
+        public void FitCard()
+        {
+            if (Card == null) return;
+            float s = FormFit.Scale(((RectTransform)transform).rect.size, FormFit.Card, FormFit.Margin);
+            if (!Mathf.Approximately(Card.localScale.x, s)) Card.localScale = new Vector3(s, s, 1f);
         }
 
         static void Row(Transform card, string label, float y) => HlUi.Label(card, label, 38, HlUi.Ink0, new Vector2(LabelX, y), new Vector2(380, 60), TextAnchor.MiddleLeft);
@@ -179,7 +203,10 @@ namespace Hardlight.Runtime.Ui
             gameObject.SetActive(true);
             Shade.color = SettingsModal.DimFor(netLive);
             Refresh();
-            ShowPage(Diag.BugReportPanel.Instance != null && Diag.BugReportPanel.Instance.Open ? Page.Report : Page.Game);
+            var bp = Diag.BugReportPanel.Instance;
+            if (bp != null && bp.Open) FillReport(bp);   // F2 or ?: the page opens straight on the form, with its picture
+            ShowPage(bp != null && bp.Open ? Page.Report : Page.Game);
+            if (Application.isPlaying) FitCard();   // EditMode tests read the card at its layout size
             var es = UnityEngine.EventSystems.EventSystem.current;
             if (es != null) es.SetSelectedGameObject(Default);
         }
@@ -217,6 +244,7 @@ namespace Hardlight.Runtime.Ui
             if (canvas == null) canvas = GetComponent<Canvas>();
             bool show = !Diag.BugReportPanel.Capturing;   // the bug report's screenshot is taken without this screen
             if (canvas.enabled != show) canvas.enabled = show;
+            FitCard();
             SyncReport();
         }
 
@@ -238,5 +266,30 @@ namespace Hardlight.Runtime.Ui
 
         /// Every label on the screen, for the "no 0.110" check.
         public IEnumerable<string> Labels() { foreach (var t in GetComponentsInChildren<Text>(true)) yield return t.text; }
+    }
+
+    // The Settings card fits any screen (the F2 form on a 960 x 600 browser canvas, kr0's web run 2026-11-18): the CanvasScaler lays out
+    // a 1920 x 1080 reference with Expand, so the canvas is at least that in layout units; the card is scaled down only when a canvas is
+    // smaller than the card plus a margin (a scaler or a screen that reports less), never up.
+    public static class FormFit
+    {
+        public static readonly Vector2 Card = new Vector2(1300, 940);
+        public const float Margin = 24f;
+        public static readonly Vector2 Reference = new Vector2(1920, 1080);
+
+        /// The canvas size in layout units for a screen of w x h pixels (CanvasScaler ScaleWithScreenSize, Expand, 1920 x 1080).
+        public static Vector2 CanvasFor(float w, float h)
+        {
+            if (w <= 0 || h <= 0) return Reference;
+            float k = Mathf.Min(w / Reference.x, h / Reference.y);
+            return new Vector2(w / k, h / k);
+        }
+
+        /// The card's scale: 1, or less so that it and the margin fit inside the canvas.
+        public static float Scale(Vector2 canvas, Vector2 card, float margin)
+        {
+            if (canvas.x <= 0 || canvas.y <= 0 || card.x <= 0 || card.y <= 0) return 1f;
+            return Mathf.Clamp(Mathf.Min((canvas.x - 2 * margin) / card.x, (canvas.y - 2 * margin) / card.y), 0.2f, 1f);
+        }
     }
 }
