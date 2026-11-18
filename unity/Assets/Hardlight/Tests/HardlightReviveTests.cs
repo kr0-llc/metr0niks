@@ -148,14 +148,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void DownMech_BanksItsScrapAtTheExtract_AndKeepsItsDamageForWear()
+        public void DownMech_BanksNothingAtTheExtract_AndKeepsItsDamageForWear()
         {
             var r = Pair(); r.Enemies.Clear(); r.Queue.Clear(); r.Wave = r.Rules.Waves.Length; r.Breather = 0;
             Step(r);
             Down(r.Mechs[1]); r.Mechs[1].Scrap = 30; r.Mechs[1].Taken = 55; r.Mechs[0].Scrap = 12;
             Step(r, PilotInput.Extract);
             Assert.AreEqual(RaidState.Extracted, r.State);
-            Assert.AreEqual(42, r.Banked, "the down mech's 30 is in the bank");
+            Assert.AreEqual(12, r.Banked, "GDD-D136: the down mech's 30 is not banked, only the living pilot's 12");
             Assert.AreEqual(55f, r.Mechs[1].Taken, "its damage still counts for wear");
         }
 
