@@ -11,6 +11,7 @@ namespace Hardlight.Lab
     public struct LabState
     {
         public LabMode Mode; public bool Sidebar, CombatOn, HasLast, Playing;
+        public string Pick;            // the unit F6 spawns (LabSpawner.Name), when HasLast
         public List<string> Puppet;   // L3: the possessed enemy's controls (LabPossess.Controls); null when driving the mech
     }
 
@@ -36,10 +37,10 @@ namespace Hardlight.Lab
             var l = new List<string>();
             l.Add("F3 " + (s.Sidebar ? "hide panel" : "panel"));
             l.Add("F4 " + (s.Mode == LabMode.Arena ? "tuning" : "arena"));
-            if (s.Playing) l.Add("F5 " + (s.CombatOn ? "stop combat" : "start combat"));
-            if (s.Playing && s.Mode == LabMode.Arena && s.HasLast) l.Add("F6 spawn again at aim");
+            if (s.Playing) l.Add("F5 " + (s.CombatOn ? "stop combat (shots in flight still land)" : "start combat"));
+            if (s.Playing && s.Mode == LabMode.Arena && s.HasLast) l.Add("F6 spawn " + (string.IsNullOrEmpty(s.Pick) ? "again" : s.Pick) + " at aim");
             if (s.Playing) l.Add("F7 clear enemies");
-            if (s.Sidebar) { l.Add("mouse: click the panel (the mech holds still)"); return l; }
+            if (s.Sidebar) { l.Add("mouse: click the panel (the mech holds still)"); if (!s.Playing) l.Add("R restart"); return l; }
             if (!s.Playing) { l.Add("R restart"); return l; }
             if (s.Puppet != null) { l.AddRange(s.Puppet); return l; }   // possessing: only the puppet's controls
             var clash = PossessClash(map);
