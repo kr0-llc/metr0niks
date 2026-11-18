@@ -3072,7 +3072,8 @@
       "submission": "sub-20261118024131-609",
       "rev": "6bdc2b19",
       "at": "2026-11-18T02:40:55.054Z",
-      "done": false
+      "done": true,
+      "done_note": "Answered: garage hub and city map first; slice planned."
     },
     "q-foundry-slice-3": {
       "mark": "Yes, start",
@@ -3081,7 +3082,8 @@
       "submission": "sub-20261118024131-609",
       "rev": "27b39543",
       "at": "2026-11-18T02:40:58.692Z",
-      "done": false
+      "done": true,
+      "done_note": "Answered: yes, start; routed to the Foundry thread."
     },
     "q-tdd-d40-option-b": {
       "mark": "Resume code only",
@@ -3090,7 +3092,8 @@
       "submission": "sub-20261118024131-609",
       "rev": "fc8c779a",
       "at": "2026-11-18T02:40:30.502Z",
-      "done": false
+      "done": true,
+      "done_note": "Answered: resume code only; TDD-D40 updated."
     }
   }
 }

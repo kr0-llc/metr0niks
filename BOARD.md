@@ -1,3 +1,4 @@
+> **2026-11-18, kr0's answers:** first campaign slice = the garage hub and city map (op 1 opens them; the architect's plan is the next BOARD entry); TDD-D40 op save = resume code only (no disk save); Foundry slice 3 = yes, start (Foundry thread owns it).
 > **2026-11-18, status refresh:** merged on main: Foundry slice 2 hookup (generator and `District` profile; raid and views Undercity-only until slice 3), the 480 m plaza district, the long Convoy design (GDD-D132), the Warden meshes and rig (ASSET-068 canon), the polish build on itch (windows and mac), TDD-D37 to D41. Accepted today: GDD-D133 and D134 (Warden as Uplink boss behind a switch, Juggernaut at wave 3), TDD-D37 to D39 and D41. Open: GDD-D116 to D122 still Proposed (boss staging, grip, sniper aim, road smash, mob cap, uplink area, zone size), TDD-D40 option B pending, Foundry slice 3 (raid and views), the campaign slices (First Light and garage hub, frames).
 # Metr0niks board
 
