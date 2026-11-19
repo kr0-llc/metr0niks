@@ -19,13 +19,14 @@ namespace Hardlight.Tests
         static PilotInput Idle(Mech m, float mx = 0, float mz = 0, byte b = 0)
         { Raid.Forward(m.Aim, out float fx, out float fz); return PilotInput.Make(mx, mz, m.X + fx * 40, m.Y + HlTune.EyeHeight, m.Z + fz * 40, b); }
 
-        // An Elite standing `east` metres east of the mech, facing it, no ram (Cd), no spear (SpearCd), no gun (GunCd) unless asked.
+        // An Elite standing `east` metres east of the mech, facing it, no ram (Cd), no spear (SpearCd), no gun (GunCd) unless asked, never a sprint or stomp (GDD-D144).
         static Enemy Elite(Raid r, float east, bool ram = false, bool spear = false, bool gun = false)
         {
             var m = r.Mechs[0];
             var e = r.SpawnAt(EnemyKind.Walker, true, m.X + east, m.Z);
             e.Dropping = false; e.Y = r.FloorAt(e.X, e.Z, e.R, m.Y + 2); e.Vy = 0; e.Head = -(float)Math.PI / 2;
             e.Cd = ram ? 0 : 999; e.K.SpearCd = spear ? 0 : 999; e.K.GunCd = gun ? 0 : 999;
+            e.SprintCd = 999; e.StompCd = 999;   // GDD-D144's sprint and stomp off: these tests isolate the kit
             return e;
         }
 
@@ -521,7 +522,7 @@ namespace Hardlight.Tests
         }
 
         // The Elite golden as pinned before the kit (GDD-D138): with the switch off the raid hashes exactly as it did.
-        const ulong PreKitElite = 1281454133453509143UL;
+        const ulong PreKitElite = 8839178670838997334UL;   // re-pinned 2026-11-19 for the smarter mobs (GDD-D143..D145, protocol 19..21); was 1281454133453509143
 
         [Test]
         public void TheSwitchOff_HashesAsBeforeTheKit()

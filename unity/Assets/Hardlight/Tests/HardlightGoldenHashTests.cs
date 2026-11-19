@@ -38,14 +38,15 @@ namespace Hardlight.Tests
         // Level1Solo equals the .NET value; Level3Pair and the Elite run differ from .NET (14494675069587176805, 2980571773084814213), so another runtime-dependent float path remains.
         // All three re-recorded 2026-11-18 in the Editor (-batchmode, Mono), cause: GDD-D138 monsters harder (drone fire 1.7 s and orbs 12 m/s, opening grace 4 s, walker 1.6 x SpeedK and cooldown 1.1, waves 1-2 fuller, Elite x1.4). Checked: with the pre-D138 numbers every old pin passed, so only D138 moved them. Final values with the walker walk backed off to 1.3 (1.6 tried).
         // Level1SoloWithElite re-recorded 2026-11-19 in the Editor (interactive, Mono) for GDD-D142 (the Riot Captain's kit: gun, spear, lock, spin, surge; kr0: no backwards compatibility).
-        // With RulesProfile.EliteKit off the run still hashes the GDD-D138 value 1281454133453509143 (HardlightEliteKitTests.TheSwitchOff_HashesAsBeforeTheKit). Level1Solo, Level3Pair and DeckJuggernaut meet no Elite and did not move.
-        public const ulong Level1SoloWithElite = 17054728974465742296UL;   // re-recorded 2026-11-19 (GDD-D142)
+        // With RulesProfile.EliteKit off the run hashed the GDD-D138 value 1281454133453509143 until the smarter mobs (now 8839178670838997334, see the note below) (HardlightEliteKitTests.TheSwitchOff_HashesAsBeforeTheKit). Level1Solo, Level3Pair and DeckJuggernaut meet no Elite and did not move.
+        // All four (Level1Solo, Level3Pair, Level1SoloWithElite, DeckJuggernaut) re-recorded 2026-11-19 in the Editor (interactive, Mono) for the smarter mobs (GDD-D143..D145: drone squad and camping, walker sprint and stomp, Juggernaut hurl and drone call; kr0: no backwards compatibility). With RulesProfile.EliteKit off the Elite run now hashes 8839178670838997334.
+        public const ulong Level1SoloWithElite = 814749585292068763UL;   // re-recorded 2026-11-19 (GDD-D143..D145); was 17054728974465742296 (GDD-D142)
         // Re-recorded 2026-11-11 (workstream E): Bandwidth gains x1.5 move the per-mech Bw term. No other rule moved.
         // Both re-recorded 2026-11-13 in the Editor for GDD-D107: an Overclock pod taken in the 30 s now speeds the gun x1.5 (not the ATB x2),
         // adds x1.25 damage and x1.5 heat. The Elite run takes no Overclock and did not move; the approach change does not reach these runs.
         // Level3Pair re-recorded 2026-11-16 in the Editor (-batchmode, Mono) for GDD-D118 (Proposed): the rooftop sniper's hit radius 2.6 to 1.8 m and its lock 0.35 to 0.5 s
         // change a shot the pair meets in its 30 s. Level1Solo and the Elite run did not move; GDD-D116, D117, D119, D120 and D128 do not reach these 30 s runs (no wave 5, no boss).
-        public const ulong Level1Solo = 9794719789494572145UL, Level3Pair = 3512378407067517190UL;   // re-recorded 2026-11-18 (GDD-D138, see above); Level3Pair again for the wave-1 walker held to levels 1 and 2, then Level3Pair and the Elite run for the orb speed back to 10 (Level1Solo did not move)
+        public const ulong Level1Solo = 3482972391848807814UL, Level3Pair = 16522569864807829493UL;   // 2026-11-19 GDD-D143..D145 (were 9794719789494572145, 3512378407067517190);   // re-recorded 2026-11-18 (GDD-D138, see above); Level3Pair again for the wave-1 walker held to levels 1 and 2, then Level3Pair and the Elite run for the orb speed back to 10 (Level1Solo did not move)
 
         static ulong Play(Raid r, int ticks)
         {
@@ -92,7 +93,8 @@ namespace Hardlight.Tests
         // wave 3 the boss alone) through the deck Juggernaut's landing, the road smash, the ride and the street landing: 40 s.
         // Recorded by the verifier on Unity 6000.6.5f1 (Editor, Mono), 2026-11-18; re-recorded 2026-11-18 (Editor, -batchmode, Mono), cause: TDD-D36 DetMath replaces System.Math trig. No rule changed.
         // Re-recorded 2026-11-18 (Editor, -batchmode, Mono), cause: the Juggernaut dread kit (leap, wider quake, the burning wreck on the fallen span).
-        const ulong DeckJuggernaut = 3597592639499430179UL;
+        // Re-recorded 2026-11-19 (Editor, interactive, Mono), cause: GDD-D145 (the Juggernaut's hurl, drone call and shorter windows) and the drone squad. Was 3597592639499430179.
+        const ulong DeckJuggernaut = 13615304128177560264UL;
 
         [Test]
         public void DeckJuggernautPairKeepsItsStateHash()
