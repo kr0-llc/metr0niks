@@ -28,6 +28,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.Smash:
                     return new Cue { Sound = Sfx.SmashBlow, Volume = 1f, Pitch = 1f, Burst = Burst.DustRing, Count = 44, Trauma = SmashFeel.BlowTrauma, Punch = -3f, Flash = 0.2f, World = true, Stop = Sfx.SmashWarn };
                 case HlEv.Shockwave:
+                    if (e.B == 2) return MobCues.StompBlow;      // GDD-D143: a police walker's stomp, 7.5 m: a thud and a ring of dust, far under the boss's wave (EventViewsFx draws the ring itself)
                     return e.B == 1 ? new Cue { Sound = Sfx.WaveRoll, Volume = 1f, Pitch = 0.7f, Burst = Burst.DustRing, Count = 40, Trauma = 0.3f, Punch = -3f, World = true }   // kr0 2026-11-18: the quake ring, the whole street rolls
                                     : new Cue { Sound = Sfx.WaveRoll, Volume = 0.75f, Pitch = 1f, World = true };
                 // kr0 2026-11-18, the dread kit: the leap's whoosh off the ground, its landing (the blow, under the slam), a wreck catching fire (three at once share the Gap)

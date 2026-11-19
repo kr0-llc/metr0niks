@@ -360,6 +360,7 @@ namespace Hardlight.Runtime
             bool slam = e.State == EState.Slam; float pulse = Mathf.Sin(t * 14f);
             if (tripoOn) { ApplyPose(e); if (host.TellPivot != null && host.TellPivot.gameObject.activeSelf) host.TellPivot.gameObject.SetActive(false); }   // item 8: no walker tell ball through the chest
             else PosePrim(e, pulse);
+            SlabLook(e);   // GDD-D144: the rubble hurl's slab, in the hand for the tell
             ShieldLook(e);   // after the body is posed: the plates fold from where the forearm is this tick
             // the slam: the fist goes up on the tell, a red line runs to the pillar and a ring marks its base
             if (slamLine.gameObject.activeSelf != slam) { slamLine.gameObject.SetActive(slam); slamRing.gameObject.SetActive(slam); }
@@ -370,6 +371,32 @@ namespace Hardlight.Runtime
                 slamLine.widthMultiplier = 0.5f + 0.4f * (Mathf.Sin(t * 20f) > 0 ? 1f : 0.3f);
                 RosterLook.Ring(slamRing, e.Ax, e.Ay - 2f, e.Az, 3.2f + Mathf.Sin(t * 12f) * 0.4f);
             }
+        }
+
+        // GDD-D144 (the Juggernaut's rubble hurl, a view-only prop): the slab is ripped out of the road in front of the boss over the tell's first SlabRipSeconds and held
+        // overhead in the hand (the pose is the throw's hold) until the throw; from there the thrown slab is LobView's. Drawn at the hand's world point, never under the rig's scale.
+        Transform slab;
+        public const float SlabRipSeconds = 0.4f;
+        public bool SlabShowing => slab != null && slab.gameObject.activeSelf;
+        void SlabLook(Enemy e)
+        {
+            bool on = tripoOn && Raid.HurlTelling(e);
+            if (!on) { if (slab != null && slab.gameObject.activeSelf) slab.gameObject.SetActive(false); return; }
+            if (slab == null)
+            {
+                slab = new GameObject("hurl slab").transform; slab.SetParent(transform, false);
+                var conc = host.RM(Hardlight.Runtime.Feel.LobView.SlabConcrete); var bar = host.RM(Pal.GovDark);
+                PInk.Box(slab, Vector3.zero, new Vector3(5.2f, 1.3f, 3.6f), conc);
+                PInk.Box(slab, new Vector3(1.4f, 0.8f, 0.3f), new Vector3(1.7f, 0.6f, 1.5f), conc, new Vector3(0f, 25f, 12f));
+                PInk.Box(slab, new Vector3(-1.2f, -0.75f, 0.4f), new Vector3(0.2f, 0.2f, 2.8f), bar, new Vector3(10f, 0f, 0f));
+            }
+            float since = Mathf.Max(0f, HlRoster.HurlTell - e.T), rip = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(since / SlabRipSeconds));
+            var hand = HeldWorld + Vector3.up * 2.2f;
+            var road = transform.position + new Vector3(Mathf.Sin(e.Head), 0f, Mathf.Cos(e.Head)) * (e.R + 2f) + Vector3.up * 0.5f;
+            slab.position = Vector3.Lerp(road, hand, rip);
+            slab.rotation = Quaternion.Euler(Mathf.Lerp(0f, 12f, rip), since * 40f, 0f);
+            slab.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, rip);
+            if (!slab.gameObject.activeSelf) slab.gameObject.SetActive(true);
         }
 
         // The reach of a grab: the yaw and elevation from the boss to the drone it grips (the sim's Raid has it; none: straight ahead).

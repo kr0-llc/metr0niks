@@ -399,7 +399,9 @@ namespace Hardlight.Runtime
         // the charge on top of the lope lean, the recovery after it, stagger and roar (item 4)
         public static float ChargeLean = 10f, StagLean = 25f, RoarLean = 18f, RoarOut = 35f, RoarFlex = 40f;
         public const int StagSnapG = 24, StagFadeG = 28;   // the gorilla stagger's rock back, and the stance fade while one runs
-        public const int ChargeIn = 6, StagSnap = 6, StagOut = 20, RecoverRise = 60, RoarIn = 8;
+        // RecoverRise follows the charge's Recover (GDD-D144 cut BossRecover from 1.0 to 0.7 s, 42 ticks): the old literal 60 left the legacy gait's rise 18 ticks short of done
+        // when the Recover ended. Only the legacy (non-gorilla) gait reads it; the gorilla gait eases its lean over LeanIn.
+        public const int ChargeIn = 6, StagSnap = 6, StagOut = 20, RecoverRise = (int)(HlRoster.BossRecover * Hz + 0.5f), RoarIn = 8;
         // the stride fades out over StrideOut ticks as a charge stops (on the charge's own phase) and in over StrideIn ticks when Hunt resumes,
         // so the gait phase only changes formula while no stride shows (round 3: no jump across Charge, Recover, Hunt)
         public const int StrideOut = 12, StrideIn = 12, OffFade = 12;
@@ -415,6 +417,7 @@ namespace Hardlight.Runtime
         public static GrabArm Arm = GrabArm.Small;
         public static float ArchBack = 20f, HoldKnee = 14f, HoldFlexSuper = 165f, HoldElbow = 5f, HoldFlexSmall = 170f, ThrowLean = 22f, ThrowFlexSuper = 40f, ThrowFlexSmall = 50f, ThrowKnee = 24f;
         public static float ReachYawMax = 50f, BreakFlex = 30f, BreakArch = 12f;
+        public const int HurlRise = 24;   // GDD-D144: the hurl's hold comes in over 0.4 s of its 1.2 s tell
         public const int GrabReach = 18, SnapTicks = 4, FollowTicks = 20, BreakSnap = 3, BreakOut = 24, HeldAfter = 18;   // the drone follows the hand from 0.3 s into the grab (HeldAfter ticks)
 
         // ---- the gorilla read (kr0 2026-11-16 "still doesn't read as gorilla like"; tech-artist review 2026-11-16-gorilla-read-review.md, POSE items 1 to 7). BossView.GorillaGait (this
@@ -611,6 +614,7 @@ namespace Hardlight.Runtime
                 case EState.Roar: c.Roar = Ticks(HlRoster.BossRoar - e.T); break;
                 case EState.Grab: c.Grab = Ticks(GrabTime - e.T); break;
                 case EState.Throw: c.Throw = Ticks(ThrowTime - e.T); break;
+                case EState.Hurl: c.Throw = Ticks(HlRoster.HurlTell - e.T); break;   // GDD-D144: the rubble hurl holds the slab overhead in the throw's own beat (BossView draws the slab)
                 case EState.Recover:
                     // doSlam sets Weak = BossWeakTime and T = 2 x BossRecover on the same tick, and both count down every tick after
                     c.SlamRecover = e.Weak > 0f && Mathf.Abs((e.Weak - e.T) - (HlRoster.BossWeakTime - 2f * HlRoster.BossRecover)) < 2f / Hz;
@@ -1040,7 +1044,7 @@ namespace Hardlight.Runtime
                 // the upper body's share: in over LeanIn ticks as a charge starts or Hunt resumes, eased out over the charge's Recover (RecoverRise), the stride's share in Hunt
                 // (the tell and the charge hold the lean: the tell adds the charge's 10 on top; a block, a slam or a roar starts from a stride, so the lean fades out over LeanIn
                 // ticks rather than snapping 50 degrees: the pose keeps no history, so this assumes the boss was walking, as Hunt almost always is)
-                int fromStride = c.BlockTell != Never ? c.BlockTell : c.Slam != Never ? c.Slam : c.Roar != Never ? c.Roar : c.Grab != Never ? c.Grab : Never;
+                int fromStride = c.BlockTell != Never ? c.BlockTell : c.Slam != Never ? c.Slam : c.Roar != Never ? c.Roar : c.Grab != Never ? c.Grab : e.State == EState.Hurl ? c.Throw : Never;   // (GDD-D144: a hurl starts from a stride like a grab)
                 // a stagger takes the lean out over LeanIn from its start (the overlay's snap back is the jolt) and gives it back over its last StagOut ticks
                 float spreadLa = c.Drop != Never ? 1f - Smooth(Ramp(c.Drop, LeanIn)) : spread;   // after a block drop the stance comes back over LeanIn, not the plates' 12 ticks
                 float stagLa = c.Stag != Never ? Mathf.Max(1f - Smooth(Ramp(c.Stag, StagFadeG)), 1f - Ramp(Ticks(e.Stag), StagOut)) : 1f;
@@ -1110,6 +1114,7 @@ namespace Hardlight.Runtime
                     beat = Lerp(default, Lerp(hold, BreakBeat(hold, d), sn), f); p.Break = f; p.Grab = f; p.Arch = f;
                 }
                 float bu = recov ? 1f - wu : 1f, bl = recov ? 1f - wl : 1f;
+                if (Gorilla && e.State == EState.Hurl) { bu = Smooth(Ramp(c.Throw, HurlRise)); bl = bu; }   // GDD-D144: it rises off the knuckles into the hold over HurlRise ticks, as the grab does
                 if (Gorilla && c.Grab != Never) { bu = Smooth(Ramp(c.Grab, LeanIn)); bl = bu; }   // the gorilla grab rises off the knuckles over the mode change, not in a tick   // the beat's share of the upper body and of the legs (1 except as a Recover hands over to Hunt)
                 p.Lean = Mathf.Lerp(p.Lean, beat.Lean, bu); p.Shoulder = Vector3.Lerp(p.Shoulder, beat.Shoulder, bu); p.Elbow = Vector3.Lerp(p.Elbow, beat.Elbow, bu); p.SmallArm = Vector3.Lerp(p.SmallArm, beat.Small, bu);
                 p.KneeL = Mathf.Lerp(p.KneeL, beat.Knee, bl); p.KneeR = Mathf.Lerp(p.KneeR, beat.Knee, bl); p.HipL = Mathf.Lerp(p.HipL, beat.Hip, bl); p.HipR = Mathf.Lerp(p.HipR, beat.Hip, bl);

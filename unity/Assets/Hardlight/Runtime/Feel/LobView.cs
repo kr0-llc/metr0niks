@@ -16,6 +16,8 @@ namespace Hardlight.Runtime.Feel
     //                 HlRoster.LobLock seconds (ring thickens), a dotted ghost arc fist to aim.
     //   Flight (LobView): the thrown drone tumbles along the sim's arc with a short red-orange trail.
     //   Landing (ThrowFx): flash, ink burst at 3 m, pale ring at 7 m, dust, wreck debris, shake, and a 3 frame held beat for the pilot the burst hit only.
+    // The Juggernaut's rubble hurl (GDD-D144, 2026-11-19) shares all of it: the same ring (ThrowTellView with hurl true: the Hurl state, the 1.2 s HurlTell), the same
+    // ghost arc from the boss's hands to the aim, the same Lob in flight (a slab of road, not a drone: Lob.Slab), the same burst (concrete instead of a wreck).
 
     /// Pure numbers behind the throw's look and its caps; the EditMode tests read them.
     public static class ThrowFeel
@@ -166,7 +168,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.BossGrab: return new Cue { Sound = Sfx.GrabServo, Volume = 0.85f, Pitch = 1f, World = true };
                 case HlEv.BossThrowTell: return new Cue { Sound = Sfx.ThrowWarn, Volume = TellLoud.Lock * 0.95f, Pitch = 1f, World = true };
                 case HlEv.BossThrow: return new Cue { Sound = Sfx.ThrowWhoosh, Volume = 0.85f, Pitch = 1f, Burst = Burst.Steam, Count = 6, Trauma = 0.08f, World = true, Stop = Sfx.ThrowWarn };
-                case HlEv.LobImpact: return new Cue { Sound = Sfx.LobBoom, Volume = 1f, Pitch = 1f, Trauma = 0.3f, World = true, Gap = 0.05f };   // only the repeated sound is gated (50 ms), never the landing's looks or the pilot's held beat
+                case HlEv.LobImpact: return new Cue { Sound = Sfx.LobBoom, Volume = 1f, Pitch = e.B == 1 ? 0.85f : 1f, Trauma = 0.3f, World = true, Gap = 0.05f };   // B 1 is the Juggernaut's rubble slab (GDD-D144): the same boom, lower   // only the repeated sound is gated (50 ms), never the landing's looks or the pilot's held beat
                 case HlEv.BossGripBreak: return new Cue { Sound = Sfx.GripHiss, Volume = 0.75f, Pitch = e.V >= 1f ? 0.85f : 1f, Burst = Burst.Steam, Count = 12, Trauma = 0.05f, World = true, Stop = Sfx.ThrowWarn };
                 default: return default;
             }
@@ -200,9 +202,11 @@ namespace Hardlight.Runtime.Feel
         static Vector3[] unit;
         LineRenderer reticle, r3, r7, arc; MeshRenderer fill; Material lineMat, fillMat, arcMat; Texture2D dots; Mesh disc;
         readonly Vector3[] buf = new Vector3[Seg]; readonly Vector3[] arcBuf = new Vector3[ThrowFeel.ArcDots];
-        int bossId; bool wasLocked;
+        int bossId; bool wasLocked, hurl;
         public bool Active { get; private set; }
         public bool Locked { get; private set; }
+        /// True when this ring warns of the rubble hurl (GDD-D144), not a thrown drone.
+        public bool Hurl => hurl;
         public float ReticleRadius { get; private set; }
         public float Width3 { get; private set; }
         public Vector3 AimAt { get; private set; }
@@ -211,7 +215,7 @@ namespace Hardlight.Runtime.Feel
         public System.Action<bool> LockEdge;                  // true on the frame the ring locks (the feel layer adds the flare)
         public System.Action Ended;
 
-        public void Begin(int boss) { bossId = boss; Active = true; wasLocked = false; sampledAt = new Vector2(float.NaN, 0f); Locked = false; EnsureBuilt(); Show(true); }
+        public void Begin(int boss, bool isHurl = false) { bossId = boss; hurl = isHurl; Active = true; wasLocked = false; sampledAt = new Vector2(float.NaN, 0f); Locked = false; EnsureBuilt(); Show(true); }
 
         public void End()
         {
@@ -265,9 +269,9 @@ namespace Hardlight.Runtime.Feel
             if (!Active) return;
             Enemy b = null;
             if (raid != null) foreach (var e in raid.Enemies) if (e.Id == bossId) { b = e; break; }
-            if (b == null || !b.Alive || b.State != EState.Throw) { End(); return; }
+            if (b == null || !b.Alive || b.State != (hurl ? EState.Hurl : EState.Throw)) { End(); return; }
             bool reduced = FeelSettings.Reduced;
-            var look = ThrowFeel.Ring(b.T, HlRoster.ThrowTell, time, reduced);
+            var look = ThrowFeel.Ring(b.T, hurl ? HlRoster.HurlTell : HlRoster.ThrowTell, time, reduced);
             var c = new Vector3(b.Ax, b.Ay + 0.2f, b.Az); AimAt = c;
             float k = cam != null ? ThrowFeel.DistanceScale(Vector3.Distance(cam.transform.position, c)) : 1f;
             Locked = look.Locked; ReticleRadius = look.Reticle; Width3 = look.Width3 * k;
@@ -305,14 +309,18 @@ namespace Hardlight.Runtime.Feel
     /// red-orange trail. A view is bound to its lob by the aim point, so one landing never moves another's drone. Pooled; gone the frame its lob is.
     public sealed class LobView : MonoBehaviour
     {
-        sealed class V { public GameObject Go; public Transform Body; public TrailRenderer Trail; public float Age; public int From, Launch; public Vector3 Last; public bool Used; public int Seed; }
+        sealed class V { public GameObject Go; public Transform Body, SlabBody; public TrailRenderer Trail; public float Age; public int From, Launch; public Vector3 Last; public bool Used, Slab; public int Seed; }
         readonly List<V> live = new List<V>(); readonly Stack<V> free = new Stack<V>();
         Material trailMat; int serial;
+        static Gradient droneTrail, slabTrail;
+        public static readonly Color SlabConcrete = new Color(0.62f, 0.58f, 0.52f);   // road concrete under the night wash; the slab is the street, not a government unit
+        public const float SlabSpin = 140f;
         public const float MatchMetres = 12f;       // a lob moves at most 32 m/s: a view follows the nearest lob of the same boss within 12 m of where it last was
         public int Active => live.Count;
         public Vector3 PositionOf(int i) => live[i].Go.transform.position;
         public int LaunchOf(int i) => live[i].Launch;
         public float AgeOf(int i) => live[i].Age;
+        public bool IsSlab(int i) => live[i].Slab;                    // GDD-D144: the view draws the Juggernaut's slab, not a drone
 
         void Update() { var r = HlRunner.Instance; if (r != null) Tick(Time.deltaTime, r.Raid, r.Alpha); }
 
@@ -330,14 +338,28 @@ namespace Hardlight.Runtime.Feel
                         var c = live[k]; if (c.Used || c.From != l.From) continue;
                         float d = (c.Last - at).sqrMagnitude; if (d < best) { best = d; v = c; }
                     }
-                    if (v == null) { if (live.Count >= ThrowFeel.MaxLobViews) continue; v = Take(); v.From = l.From; v.Launch = raid.Tick; v.Age = 0f; Place(v, l, alpha); v.Trail.Clear(); }
-                    v.Used = true; v.Age += dt; v.Last = at; Place(v, l, alpha);
-                    v.Body.localRotation = Quaternion.Euler(v.Age * 640f + v.Seed * 37f, v.Age * 380f, v.Age * 250f);       // spinning and tumbling
+                    if (v == null) { if (live.Count >= ThrowFeel.MaxLobViews) continue; v = Take(); v.From = l.From; v.Launch = raid.Tick; v.Age = 0f; SetSlab(v, l.Slab); Place(v, l, alpha); v.Trail.Clear(); }
+                    v.Used = true; v.Age += dt; v.Last = at; if (v.Slab != l.Slab) SetSlab(v, l.Slab); Place(v, l, alpha);
+                    if (v.Slab) v.SlabBody.localRotation = Quaternion.Euler(v.Age * SlabSpin + v.Seed * 37f, v.Age * SlabSpin * 0.6f, v.Age * SlabSpin * 0.4f);   // a heavy slow tumble
+                    else v.Body.localRotation = Quaternion.Euler(v.Age * 640f + v.Seed * 37f, v.Age * 380f, v.Age * 250f);       // spinning and tumbling
                 }
             for (int i = live.Count - 1; i >= 0; i--) if (!live[i].Used) { Release(live[i]); live.RemoveAt(i); }
         }
 
         void Place(V v, in Lob l, float alpha) => v.Go.transform.position = ThrowFeel.LobAt(l, alpha);
+
+        /// Shows the drone body or the slab (GDD-D144) and gives the trail its own look: a red-orange streak for a drone, a wide pale dust tail for the slab.
+        void SetSlab(V v, bool slab)
+        {
+            v.Slab = slab;
+            v.Body.gameObject.SetActive(!slab); v.SlabBody.gameObject.SetActive(slab);
+            if (droneTrail == null)
+            {
+                droneTrail = new Gradient(); droneTrail.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.55f, 0.15f), 0f), new GradientColorKey(new Color(1f, 0.16f, 0.2f), 1f) }, new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0f, 1f) });
+                slabTrail = new Gradient(); slabTrail.SetKeys(new[] { new GradientColorKey(new Color(0.82f, 0.76f, 0.66f), 0f), new GradientColorKey(new Color(0.5f, 0.47f, 0.43f), 1f) }, new[] { new GradientAlphaKey(0.7f, 0f), new GradientAlphaKey(0f, 1f) });
+            }
+            v.Trail.colorGradient = slab ? slabTrail : droneTrail; v.Trail.time = slab ? 0.5f : 0.28f; v.Trail.widthMultiplier = slab ? 2.4f : 1.1f;
+        }
 
         V Take()
         {
@@ -359,6 +381,13 @@ namespace Hardlight.Runtime.Feel
                     PInk.Box(arm, new Vector3(0, 0.1f, 0.95f), new Vector3(0.18f, 0.14f, 1.0f), dark);
                     PInk.Cyl(arm, new Vector3(0, 0.22f, 1.5f), 0.85f, 0.04f, dark);
                 }
+                // the rubble slab (GDD-D144): a slab of road with a broken corner and a bent rebar, about 5 m across; hidden unless the lob is a slab
+                v.SlabBody = PInk.Pivot(v.Go.transform, "slab", Vector3.zero);
+                var conc = InkVolumeFactory.Lit(SlabConcrete); var bar = InkVolumeFactory.Lit(HlPalette.GovDark);
+                PInk.Box(v.SlabBody, Vector3.zero, new Vector3(5.2f, 1.3f, 3.6f), conc);
+                PInk.Box(v.SlabBody, new Vector3(1.4f, 0.8f, 0.3f), new Vector3(1.7f, 0.6f, 1.5f), conc, new Vector3(0f, 25f, 12f));
+                PInk.Box(v.SlabBody, new Vector3(-1.2f, -0.75f, 0.4f), new Vector3(0.2f, 0.2f, 2.8f), bar, new Vector3(10f, 0f, 0f));
+                v.SlabBody.gameObject.SetActive(false);
                 foreach (var r in v.Go.GetComponentsInChildren<MeshRenderer>(true)) { r.shadowCastingMode = ShadowCastingMode.Off; r.renderingLayerMask = (r.renderingLayerMask & ~HlLook.ActorLayer) | HlLook.EnemyLayer; }
                 if (trailMat == null) trailMat = new Material(HlShaderRefs.Find("Sprites/Default")) { name = "lob trail" };
                 v.Trail = v.Go.AddComponent<TrailRenderer>(); v.Trail.sharedMaterial = trailMat; v.Trail.time = 0.28f; v.Trail.widthMultiplier = 1.1f; v.Trail.minVertexDistance = 0.4f;
@@ -398,7 +427,7 @@ namespace Hardlight.Runtime.Feel
         {
             runner = r; feel = f;                                  // f may be null in tests: the looks that need the feel layer are skipped
             Tell = new GameObject("throw tell").AddComponent<ThrowTellView>(); Tell.transform.SetParent(transform, false);
-            Tell.Ended += () => { if (feel != null && feel.Audio != null) feel.Audio.Stop(Sfx.ThrowWarn); };   // a tell that dies unthrown (boss down, Blackout) cuts its tone
+            Tell.Ended += () => { if (feel != null && feel.Audio != null) feel.Audio.Stop(Sfx.ThrowWarn); };   // a tell that dies unthrown (boss down, Blackout) cuts its tone (the hurl's too: it plays ThrowWarn)
             Tell.LockEdge += _ => { if (feel != null && !FeelSettings.Reduced && Tell.AimAt != default) feel.Bursts.Emit(Burst.RedFlare, Tell.AimAt + Vector3.up * 0.5f, 2, Vector3.zero, 2.5f); };
             Lobs = new GameObject("lobs").AddComponent<LobView>(); Lobs.transform.SetParent(transform, false);
         }
@@ -414,7 +443,11 @@ namespace Hardlight.Runtime.Feel
                     Tell.Begin(e.A);
                     if (feel.Bursts != null) if (!FeelSettings.Reduced) feel.Bursts.Emit(Burst.Sparks, HandOf(raid, e.A), 8, Vector3.down, 1f);      // the fist closing on it
                     break;
+                case HlEv.BossHurlTell:
+                    if (e.B >= 0) Tell.Begin(e.A, true);                    // GDD-D144: the same ring, on the hurl's aim (B -2 is the lock: the ring locks itself from the boss's timer)
+                    break;
                 case HlEv.BossThrow:
+                case HlEv.BossHurl:
                     Tell.End();
                     if (runner.Cam != null)
                     {
@@ -445,10 +478,20 @@ namespace Hardlight.Runtime.Feel
             if (feel != null)
             {
                 feel.Bursts.Floor(at.y - 0.5f);
-                feel.Bursts.Emit(Burst.RedFlare, at + Vector3.up * 0.8f, 4, Vector3.zero, 3f);                                     // the flash
-                feel.Bursts.Emit(Burst.Kill, at + Vector3.up * 0.6f, 26, Vector3.zero, 1.2f, HlPalette.GovRedDeep);                // the wreck: red and dark shards
-                feel.Bursts.Emit(Burst.Shards, at, 22, Vector3.zero, HlRoster.LobNear);                                            // the ink burst, to 3 m
-                feel.Bursts.Emit(Burst.DustRing, at, 36, Vector3.zero, HlRoster.LobFar * 0.7f);                                    // dust, out to the pale ring
+                if (e.B == 1)
+                {   // GDD-D144, the Juggernaut's slab: it breaks into road, concrete shards and a big cloud (no government wreck, no red flash)
+                    feel.Bursts.Emit(Burst.Chips, at + Vector3.up * 0.6f, 18, Vector3.up, 1.6f);
+                    feel.Bursts.Emit(Burst.Shards, at + Vector3.up * 0.4f, 30, Vector3.zero, HlRoster.LobNear);
+                    feel.Bursts.Emit(Burst.DustRing, at, 44, Vector3.zero, HlRoster.LobFar * 0.8f);
+                    feel.Bursts.Emit(Burst.Dust, at + Vector3.up, 10, Vector3.up, 3f);
+                }
+                else
+                {
+                    feel.Bursts.Emit(Burst.RedFlare, at + Vector3.up * 0.8f, 4, Vector3.zero, 3f);                                     // the flash
+                    feel.Bursts.Emit(Burst.Kill, at + Vector3.up * 0.6f, 26, Vector3.zero, 1.2f, HlPalette.GovRedDeep);                // the wreck: red and dark shards
+                    feel.Bursts.Emit(Burst.Shards, at, 22, Vector3.zero, HlRoster.LobNear);                                            // the ink burst, to 3 m
+                    feel.Bursts.Emit(Burst.DustRing, at, 36, Vector3.zero, HlRoster.LobFar * 0.7f);                                    // dust, out to the pale ring
+                }
             }
             AddWave(raid, at + Vector3.up * 0.3f, 0.6f, HlRoster.LobNear, 0.25f, 2.4f, new Color(0.1f, 0.08f, 0.14f, 1f));          // ink ring (3 m)
             AddWave(raid, at + Vector3.up * 0.35f, 1.0f, HlRoster.LobFar, 0.45f, 2.2f, new Color(0.96f, 0.9f, 0.88f, 1f));          // pale ring (7 m)
