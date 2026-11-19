@@ -16,7 +16,7 @@ namespace Hardlight.Tests
         public void TheRigDataIsAJointTreeWithEveryParentBeforeItsChildren()
         {
             var parts = EliteRigData.Parts;
-            Assert.AreEqual(14, parts.Length, "base, torso, two arms of two parts, four legs of two parts");
+            Assert.AreEqual(15, parts.Length, "base, torso, two arms of two parts, four legs of two parts, the spear (ASSET-076)");
             Assert.AreEqual(-1, parts[0].Parent);
             for (int i = 1; i < parts.Length; i++) Assert.That(parts[i].Parent, Is.InRange(0, i - 1), parts[i].Name);
             foreach (var p in parts) Assert.Contains(p.Glb, EliteRigData.Glbs);
@@ -128,7 +128,7 @@ namespace Hardlight.Tests
                 Assert.IsNotNull(v.EliteBody);
                 Assert.IsFalse(v.HasEliteSkin, "no crest and slabs on the new body");
                 var rig = v.EliteBody.Rig;
-                Assert.AreEqual(14, rig.Root.GetComponentsInChildren<MeshRenderer>(true).Length - 2, "14 parts, the chest lamp and the held spear (GDD-D142)");
+                Assert.AreEqual(15, rig.Root.GetComponentsInChildren<MeshRenderer>(true).Length - 1, "15 parts (the spear is one, ASSET-076) and the chest lamp");
                 // standing height about the sim's H
                 var b = new Bounds(); bool any = false;
                 foreach (var r in rig.Root.GetComponentsInChildren<MeshRenderer>(true)) { if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); }

@@ -49,9 +49,15 @@ MonoBehaviour:
   - name: elite-forearm
     mesh: {fileID: -780830572462372624, guid: fd9212558fa645b981a242913b9d5e4d, type: 3}
     texture: {fileID: 2800000, guid: c86b440aff9ee510a9e1ac130ae311b3, type: 3}
+  - name: elite-gun-forearm
+    mesh: {fileID: -780830572462372624, guid: 596c74a7db8e408fb55a60b6da35e54b, type: 3}
+    texture: {fileID: 2800000, guid: 1ca7e909eb8a0d7329c50401c199f8e8, type: 3}
   - name: elite-shin
     mesh: {fileID: -780830572462372624, guid: 7af3f1e1740f4807afedc9cf567adf2b, type: 3}
     texture: {fileID: 2800000, guid: 307beaeb53eb55c35b670d86adaaa9f1, type: 3}
+  - name: elite-spear
+    mesh: {fileID: -780830572462372624, guid: 8bab12d17cec47ccbd297fa4ff5fa054, type: 3}
+    texture: {fileID: 2800000, guid: 9f39957afd4c212eab09a170b0401beb, type: 3}
   - name: elite-thigh
     mesh: {fileID: -8494581159580135928, guid: 015669b174ee4ca49b9a44fb2cb6223b, type: 3}
     texture: {fileID: 2800000, guid: ed48d6c78f6f4ae6fb6152ff1a71b42f, type: 3}

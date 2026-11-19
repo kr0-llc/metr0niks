@@ -55,7 +55,13 @@ namespace Hardlight.Runtime
                 kit.SpearHold = PInk.Pivot(rig.Pivots[EliteRigData.ForearmL], "spear hold", SpearSocket * u);
                 kit.held = Shaft(kit.SpearHold, "spear", u, mat);
             }
-            kit.Flying = Shaft(kit.transform, "spear in flight", u, mat);
+            if (part >= 0 && kit.held != kit.SpearHold)
+            {   // ASSET-076: the thrown spear is a copy of the art's spear, its blade (+Y) turned to the flight direction (+Z)
+                kit.Flying = new GameObject("spear in flight").transform; kit.Flying.SetParent(kit.transform, false);
+                var copy = Instantiate(kit.held.gameObject, kit.Flying, false).transform;
+                copy.localRotation = Quaternion.Euler(90f, 0f, 0f); copy.localPosition = Vector3.zero;
+            }
+            else kit.Flying = Shaft(kit.transform, "spear in flight", u, mat);
             kit.Flying.gameObject.SetActive(false);
             var lineMat = kit.lineMat = new Material(HlShaderRefs.Find("Sprites/Default")) { name = "elite kit line" };
             kit.Aim = Line(kit.transform, "spear aim", lineMat, 2, false, AimWidth);

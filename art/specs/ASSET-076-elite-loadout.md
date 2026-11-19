@@ -10,8 +10,9 @@ size: 3168x1344 sheet; 1024 part images; GLB parts decimated to 7,000 (gun) and 
 format: glb
 tool: scenario
 model: "Gemini 3.1 Flash (sheet and part images) then Trellis 2 (model_trellis-2)"
-credit_budget: 150
+credit_budget: 100
 reference_images: [art/characters/elite/canon/turnaround-v1.jpg]
+reference_approved_by: kr0
 canon: []
 tags: [ink, enemies, elite, riot-captain, spear, machine-gun, mesh, trellis, hardlight]
 canon_tags: []
@@ -27,6 +28,12 @@ kr0, 2026-11-19 (thread): "Let's equip our centaur with a police spear and a mac
 - Right forearm: a chunky gunmetal gun housing with a red shroud, a red heat vent, a hazard band, three barrels pointing down past where the fist was; the elbow ball on top (same joint as the fist forearm).
 - Left hand: an upright police shock spear held at the side, never across the body: gunmetal shaft with red grip bands, a broad off-white blade with a glowing red edge, a sodium orange lamp under the blade.
 - State palette only; ink washes; Unity draws the lines.
+
+**Budget:** the 100 field is the test's ceiling; the real spend (136 CU) is on kr0's 4,000 CU Elite top-up, rows in `art/spend.md`.
+
+## Prompt
+
+The loadout sheet: the canon sheet as the only reference, an edit that swaps the right forearm for a three-barrel riot gun and puts an upright shock spear in the left fist. Part images: crops of that sheet, the runbook's part rules (only the part, one elbow ball on the gun, no joint on the spear, white background, no text).
 
 ## Runs
 

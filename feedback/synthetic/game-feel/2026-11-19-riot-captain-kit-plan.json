@@ -1,0 +1,77 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-19-riot-captain-kit-plan",
+  "date": "2026-11-19",
+  "mode": "plan",
+  "inputs_read": [
+    {"path": "BOARD.md"},
+    {"path": "decisions/gdd-decisions.md"},
+    {"path": "feedback/synthetic/qa/2026-11-18-playtester.md"}
+  ],
+  "verdict": "concerns",
+  "summary": "On paper the kit has good tells and counter windows, and the ram stays the identity. Risks: the spear out-damages the ram at level 1, three timers overlap on a patrol, and the lock plus spin make the Elite a sponge. No capture or sweep, so concerns at most.",
+  "findings": [
+    {
+      "id": "GF-1", "severity": "high",
+      "title": "Spear (25 + 17 at level 1) hits harder than the ram and arrives from 40 m",
+      "evidence": [{"path": "decisions/gdd-decisions.md", "line": 7, "quote": "so level 1: bolt 4.2, spear 25 + 17, slam 36 to 11"}],
+      "recommendation": "Cut the throw to 14 and the wall bonus to 8 (L1: about 20 + 11, under the ram's 31). The ram is the identity; ranged must not out-hit it. Tell is 0.6 s with a 0.2 s lock, which is dodgeable only if the red line is seen at 40 m (playtester: Elite at 40 m reads as a grey blob).",
+      "routes_to": "architect",
+      "details": {"loop_level": "second", "beat": "wave 3 Elite, spear at 25 m", "dimension": "fairness",
+        "risk": {"type": "frustration", "player_moment": "I took 42 from something I never saw wind up"},
+        "rubric": {"readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1},
+        "knobs": [{"param": "SpearDmg", "file": "Sim/HlElite.cs", "now": 18, "try": 14}, {"param": "SpearWallBonus", "file": "Sim/HlElite.cs", "now": 12, "try": 8}, {"param": "SpearMinRange", "file": "Sim/HlElite.cs", "now": 10, "try": "10; max range 40 -> 30"}],
+        "basis": "on_paper"}
+    },
+    {
+      "id": "GF-2", "severity": "high",
+      "title": "Level-1 survivability: Crackdown tier 4 patrols stack kit timers",
+      "evidence": [{"path": "BOARD.md", "line": 8, "quote": "Crate carrier, Crackdown tier-4 patrols, wave-3 and wave-5 Elites all get the kit"}],
+      "recommendation": "Add a global cap in the AI: one Elite at a time may start a spear or a surge (stagger first throws by id, e.g. 4 s x rank). Gun bursts are 25 per burst at L1 (6 x 4.2) on a still mech, near one ram; two guns plus a spear is a 100 hit in 2 s. Run the L1 x20 autopilot against the D138 baseline before default-on.",
+      "routes_to": "architect",
+      "details": {"loop_level": "raid", "beat": "Crackdown tier 4 patrol, 2-3 Elites", "dimension": "pacing",
+        "risk": {"type": "frustration", "player_moment": "Three Elites and I died in 3 s with no window"},
+        "rubric": {"readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1},
+        "curve": {"L1 per-hit": "ram 31, spear 25+17, slam 36 centre / 11 edge, burst 25 (6 x 4.2)"},
+        "knobs": [{"param": "SpearFirstDelay", "file": "Sim/HlElite.cs", "now": 4, "try": "4 + 3 x rank in patrol"}, {"param": "kit scale by level", "file": "Sim/HlElite.cs", "now": "none", "try": "level 1: no surge, gun 4 bolts"}],
+        "basis": "on_paper"}
+    },
+    {
+      "id": "GF-3", "severity": "medium",
+      "title": "Lock x0.6 for 4 s of every 18 s, plus spin x0.5, makes the Elite a sponge",
+      "evidence": [{"path": "decisions/gdd-decisions.md", "line": 7, "quote": "for 4 s it takes x0.6 damage and cannot be staggered or knocked back"}],
+      "recommendation": "Lock uptime is 22 percent (4 of 18 s) and the surge window adds x0.6 more. The 0.4 s tell is short for a Perfect heavy to cancel: raise it to 0.6 s and give a white-gold ground ring so the counter reads. Make the lock x0.7 and shorten to 3 s. Check time-to-kill vs the D138 baseline.",
+      "routes_to": "architect",
+      "details": {"loop_level": "minute", "beat": "wave 3 Elite fight at 80 percent health", "dimension": "agency",
+        "risk": {"type": "disengagement", "player_moment": "My shots do nothing and I cannot tell why it is armoured"},
+        "rubric": {"readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2},
+        "knobs": [{"param": "LockTell", "file": "Sim/HlElite.cs", "now": 0.4, "try": 0.6}, {"param": "LockTaken", "file": "Sim/HlElite.cs", "now": 0.6, "try": 0.7}, {"param": "LockDur", "file": "Sim/HlElite.cs", "now": 4, "try": 3}],
+        "basis": "on_paper"}
+    },
+    {
+      "id": "GF-4", "severity": "medium",
+      "title": "Surge: pull 4.5 m/s vs walk-away 3.5 m/s means only a dash escapes; slam readability",
+      "evidence": [{"path": "decisions/gdd-decisions.md", "line": 7, "quote": "walking away still gains 3.5 m/s"}],
+      "recommendation": "Net 1 m/s against a 12 m pull leaves a walking mech at the slam. That is fine as a dash check (good counter: dash, or Blackout), but the 8 m damage ring must be drawn as the red ring is shrinking, not only the 12 m pull ring; and the 1.2 s window should be spoken (audio rise). Keep once per life.",
+      "routes_to": "implementer",
+      "details": {"loop_level": "second", "beat": "Elite at half health", "dimension": "readability",
+        "risk": {"type": "frustration", "player_moment": "I walked out of the ring and still got slammed"},
+        "rubric": {"readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 1},
+        "knobs": [{"param": "SurgePull", "file": "Sim/HlElite.cs", "now": 4.5, "try": 4.0}],
+        "basis": "on_paper"}
+    },
+    {
+      "id": "GF-5", "severity": "medium",
+      "title": "Does it still read as a ram unit? Gun burst in the approach dilutes the charge tell",
+      "evidence": [{"path": "BOARD.md", "line": 3, "quote": "Surge > Lock (on `LockWant`) > ram (existing tell :299-303, unchanged) > Spear > Gun"}],
+      "recommendation": "Priority order is right (ram above spear and gun) and the vent window of 2.4 s is a clear counter. To keep the identity: gun only at 12 m and beyond (not 8), so the closing ram is a silent threat; no spear within 15 m of a mech; capture the Elite in day at 40 m (silhouette grey blob per playtester) with a distinct spear glint.",
+      "routes_to": "architect",
+      "details": {"loop_level": "minute", "beat": "wave 3-5 Elite approach", "dimension": "escalation",
+        "risk": {"type": "disengagement", "player_moment": "It just stands and shoots, where is the ram?"},
+        "rubric": {"readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2},
+        "knobs": [{"param": "GunMinRange", "file": "Sim/HlElite.cs", "now": 8, "try": 12}, {"param": "SpearMinRange", "file": "Sim/HlElite.cs", "now": 10, "try": 15}],
+        "basis": "on_paper"}
+    }
+  ],
+  "not_checked": ["No capture, play log or sweep: all on_paper.", "Mech armour and level-1 health totals not read; survivability reasoned from D142's own numbers.", "Waves 3-5 spawn counts and Crackdown tier tables not read.", "Co-op: Elite targeting priority across two mechs."]
+}
