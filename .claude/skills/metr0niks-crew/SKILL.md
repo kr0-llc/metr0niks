@@ -36,6 +36,7 @@ The table below picks the route inside the full-crew track and covers the non-co
 | Play test a Hardlight build (difficulty, feel, UI/UX), after a verified push and before kr0 plays | playtester (kiter, ace and hands-on passes, dev console scenarios); findings go to the implementer and juicer | Read-only on code; reports in `feedback/synthetic/qa/` |
 | Break a Hardlight build (SEE: crashes, softlocks, NaN, sequence breaks, exploits, desyncs) | anomaly-hunter in `plan` or `audit` mode (scenarios, `setup` lines and `check` from the QA runbook, `design/prototypes/hardlight.md` Dev tools); bugs go to the implementer with a repro scenario, exploits to exploit-hunter as a brief | Read-only on code; reports in `feedback/synthetic/qa/`, repros of bugs in `feedback/synthetic/qa/repro/`, break-plan scenarios in `feedback/synthetic/qa/plans/`. `play` mode only on kr0's go (no autopilot runs until kr0 lifts the rule) |
 | What to build next, or "build something from the backlog" | `npm run gap` picks the top gap (section 3a), then the route above that fits it, with the gap brief as the architect's input | `--build claude` lets the gap agent write a small, view-only gap itself (Sonnet, Read/Edit/Write only, its own Unity test loop); the reviewer and verifier still run after it |
+| GDD update: kr0 accepted a decision, a push landed a rule, a backlog row got built, a milestone trim, or an agent finds the GDD wrong | gdd-keeper in `fold`, `land`, `trim` or `lint` mode; reviewer on its diff for a fold or trim | Agents never edit `design/gdd.md` or `backlog.md` themselves; they hand the keeper the decision id or finding. Unaccepted rule changes go to the architect for a Proposed row |
 | Question, research note, board or doc tidy | none | Answer or edit directly. The crew is for changes to the game |
 
 The architect's **Specialists** line overrides the defaults above for that slice. When the route is unclear, take the larger one and say which you chose on `BOARD.md`.
@@ -63,7 +64,7 @@ One builder at a time; specialists may run in parallel. Each agent ends with a n
 | implementer | Changed files, tests added, `Sim events for the juicer:` |
 | juicer | **Feedback map** and matching `Sim/` diff hashes |
 | reviewer | Findings, newest problem first; at most 3 rounds, then Open questions for kr0 |
-| verifier | Test output, captures, play log; game-feel brief in `build` mode; push to main |
+| verifier | Test output, captures, play log; game-feel brief in `build` mode; push to main; then gdd-keeper in `land` mode when the push builds a GDD rule or backlog row |
 | game-feel, `build` | Verdict; `block` sends the slice back to the architect |
 
 ### 3a. The gap agent (`tools/gap`, `npm run gap`)

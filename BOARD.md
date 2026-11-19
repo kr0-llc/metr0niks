@@ -21,7 +21,7 @@ kr0 approves or reorders this on the Review Desk (question `q-sprint-2026-11-20`
 | 3. **Make the Foundry Belt feel like a foundry.** Foundry plan slice 8 (slag vats and pools, chimney falls, steam vents) and L (building kinds, palette, day and night) | architect, implementer, juicer, tech-artist, art-director, critic, city-planner, exploit-hunter | [Foundry plan](design/plans/2026-11-16-foundry-belt-build-plan.md) sections 10 and 11; [GDD-D131](decisions/gdd-decisions.md) steam numbers; art budget logged in `art/spend.md` |
 | 4. **Frames: Breaker and Longshot.** Foundry plan slice 9: five slots with alternatives, frame base stats, the Longshot's Scope cannon, Mk mods, the Longshot unlocked at node 2 | full crew, exploit-hunter, game-feel | kr0 2026-11-16: Breaker and Longshot first. Card art for Minigun and Shotgun (ASSET-043) rides along (Scenario sign-in needed). Backlog parts (slice 14) follow as frame alternatives |
 | 5. **Night Bazaar, op 3.** Foundry plan slice 10: Bazaar profile and generator, Bazaar stall, Salvage yard, two extra pods a wave; unlocks ops 3 onward | full crew, city-planner, lore-writer, art-director | Builds the two step kinds that keep ops 3 to 6 locked (`Ops.KindBuilt`) |
-| 6. **Housekeeping (milestone trim, alongside).** Trim the decision logs to the 10 newest each with accepted rows folded into the GDD and TDD; trim `tuning-runs/README.md`; branch and worktree cleanup (K, kr0 names what may go); close parked threads | architect, verifier (small model) | CLAUDE.md "Trim at each milestone". `gdd-decisions.md` holds about 120 rows, `tdd-decisions.md` about 35 |
+| 6. **Housekeeping (milestone trim, alongside).** Trim the decision logs to the 10 newest each with accepted rows folded into the GDD and TDD; trim `tuning-runs/README.md`; branch and worktree cleanup (K, kr0 names what may go); close parked threads | gdd-keeper (`trim`: the GDD log and backlog), architect (TDD log), verifier (small model) | CLAUDE.md "Trim at each milestone". `gdd-decisions.md` holds about 120 rows, `tdd-decisions.md` about 35 |
 
 ## In flight
 
@@ -42,6 +42,8 @@ Every other claim is released.
 - **Online and tools:** WebGL build, telemetry, heat maps and in-game feedback ([TDD-D44](decisions/tdd-decisions.md)); private dashboard; Hardlight Lab as an arena and tuning tool ([TDD-D46](decisions/tdd-decisions.md) to [TDD-D48](decisions/tdd-decisions.md)); anomaly-hunter and dev scenarios ([TDD-D42](decisions/tdd-decisions.md)); console autocomplete and build stamp; gap agent; DetMath and the separate grid ([TDD-D35](decisions/tdd-decisions.md), [TDD-D36](decisions/tdd-decisions.md)).
 - **Release:** build 2026-11-18.642678da ready for itch (Windows, Mac), butler commands in [release/hardlight-2026-11-18-ready.md](release/hardlight-2026-11-18-ready.md); it predates op 2 and the smarter mobs.
 - **Parked:** Metro Lab (open items in the backlog); Voxel2, CircuitForms, FrameMech and Protofactor scenes stay as built.
+
+New crew agent (2026-11-19, kr0): **gdd-keeper** (`.claude/agents/gdd-keeper.md`) owns the text of `design/gdd.md` and `backlog.md`; agents hand it accepted decisions (`fold`), landed builds (`land`), trims and GDD findings (`lint`) instead of editing the GDD themselves.
 
 ## Open for kr0
 
