@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Hardlight.Gen;
 using Hardlight.Runtime;
 using Hardlight.Runtime.Feel;
 using Hardlight.Runtime.Mission;
@@ -45,7 +46,7 @@ namespace Hardlight.Tests
             {
                 r.Step(inputs == null ? null : inputs(i));
                 foreach (var e in r.Events) v.OnSim(e, r);
-                v.Tick(Dt, r, 0);
+                r.Events.Clear(); v.Tick(Dt, r, 0);
             }
         }
 
@@ -293,7 +294,7 @@ namespace Hardlight.Tests
                 bool alert = r.Events.Any(e => e.Type == HlEv.SiteAlert);
                 int before = v.Toasts;
                 foreach (var e in r.Events) v.OnSim(e, r);
-                v.Tick(Dt, r, 0);
+                r.Events.Clear(); v.Tick(Dt, r, 0);
                 if (alert && seenAt < 0) seenAt = i;
                 if (v.Toasts > before) toastAt = i;
             }
@@ -361,11 +362,11 @@ namespace Hardlight.Tests
 
         [Test] public void TheStrip_ClearsTheOtherHudPieces_At16x9_16x10_And21x9()
         {
-            var up = new HlHud.HudUp { Vitals = true, Scrap = true, Comms = true, Partner = true, Effects = 0 };
             var rects = new List<Rect>();
             foreach (var canvas in Canvases)
                 foreach (bool coop in new[] { false, true })
                 {
+                    var up = new HlHud.HudUp { Vitals = true, Scrap = true, Comms = true, Partner = coop, Effects = 0 };
                     HlHud.BusyFor(canvas, up, rects);
                     var box = StrikeHud.BoxRect(canvas, coop);
                     Assert.AreEqual(StrikeHud.W, box.width); Assert.AreEqual(canvas.y - 16f, box.yMax, 0.01f, "the box starts 16 from the top");
@@ -377,7 +378,7 @@ namespace Hardlight.Tests
 
         [Test] public void TheStrip_StepsRightInCoop()
         {
-            Assert.AreEqual(HudText.CoopWaveShift, StrikeHud.BoxRect(Canvases[0], true).x - StrikeHud.BoxRect(Canvases[0], false).x, 0.001f);
+            Assert.GreaterOrEqual(StrikeHud.BoxRect(Canvases[0], true).x - StrikeHud.BoxRect(Canvases[0], false).x, HudText.CoopWaveShift);
         }
 
         // ---- the whole run, and the other kinds
@@ -408,7 +409,7 @@ namespace Hardlight.Tests
             for (int i = 0; i < n; i++)
             {
                 var a = new PilotInput[r.Mechs.Count]; a[mech] = Use;
-                r.Step(a); foreach (var e in r.Events) v.OnSim(e, r); v.Tick(Dt, r, mech);
+                r.Step(a); foreach (var e in r.Events) v.OnSim(e, r); r.Events.Clear(); v.Tick(Dt, r, mech);
             }
             return r.Strikes[site].State != StrikeSite.Open;
         }

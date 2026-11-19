@@ -150,7 +150,14 @@ namespace Hardlight.Runtime.Mission
         public string ArrowText => arrowLabel != null ? arrowLabel.text : "";
 
         /// <summary>The strip's rectangle in a canvas of this size (bottom-left origin, y up), shifted right in co-op by HudText.CoopWaveShift.</summary>
-        public static Rect BoxRect(Vector2 canvas, bool coop) => new Rect(canvas.x * 0.5f - W * 0.5f + (coop ? HudText.CoopWaveShift : 0f), canvas.y - Top - H, W, H);
+        public static Rect BoxRect(Vector2 canvas, bool coop) => new Rect(canvas.x * 0.5f - W * 0.5f + (coop ? CoopShift(canvas) : 0f), canvas.y - Top - H, W, H);
+
+        /// <summary>The co-op step right: at least HudText.CoopWaveShift, and enough to clear the partner card (it is 300 wide beside the vitals).</summary>
+        public static float CoopShift(Vector2 canvas)
+        {
+            float left = canvas.x * 0.5f - W * 0.5f, partnerRight = PartnerCard.At.x + PartnerCard.Size.x + 8f;
+            return Mathf.Max(HudText.CoopWaveShift, partnerRight - left);
+        }
 
         /// <summary>Where an arrow pins for a target at this viewport point, relative to the canvas centre; false in inView (the arrow stays hidden when the target is on screen).</summary>
         public static Vector2 EdgePoint(Vector3 vp, Vector2 size, out bool inView, out float angle)
@@ -250,7 +257,7 @@ namespace Hardlight.Runtime.Mission
             shown = true;
             var m = local >= 0 && local < raid.Mechs.Count ? raid.Mechs[local] : null;
             bool coop = raid.Mechs.Count > 1;
-            box.anchoredPosition = new Vector2(coop ? HudText.CoopWaveShift : 0f, -Top);
+            box.anchoredPosition = new Vector2(coop ? CoopShift(root.rect.size) : 0f, -Top);
             box.gameObject.SetActive(true);
             var line = StrikeHudText.Title(raid, m);
             if (line != title.text) title.text = line;
