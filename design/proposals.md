@@ -95,6 +95,16 @@ Out of scope of [GDD-D135](../decisions/gdd-decisions.md) and [TDD-D43](../decis
 - **Board placement in `Gen`**, so the sim builds the target list itself instead of the view (TDD-D43 option a), and **`InputLog` carrying the target list**, so a replay of a raid where boards fell keeps its hash.
 - **A garage records panel** that shows Torn and the other lifetime records, and **Dao barks** when a pilot tears boards down or hits the cap (lore-writer drafts, kr0 accepts).
 
+### Smarter mobs: left out of the first round (2026-11-19, architect)
+
+Out of scope of [GDD-D142](../decisions/gdd-decisions.md), [GDD-D143](../decisions/gdd-decisions.md) and [GDD-D144](../decisions/gdd-decisions.md) (BOARD plan "Smarter mobs"); none is a rule until kr0 says so.
+
+- **Snipers** that relocate when a pilot camps under their perch, **Bulwarks** that screen drones in cover, **tick packs** that wait and rush together.
+- **The Warden** on the camping rule (its barrage already lands on a still mech).
+- **Lab possession** of the walker's sprint and stomp and the Juggernaut's hurl and call (the `RaidLab` puppet's second move).
+- **A HUD flank marker** pointing at the drone behind you, and a **Krew comms bark** when the pilot is camping (lore-writer drafts).
+- **A walker leap** onto the mech (GDD-D143 option b) and **drone dive attacks**.
+
 ## 3. Open calls
 
 kr0 answered every earlier call on the Review Desk on 2026-11-06 (GDD-D80) and the ten calls of 2026-11-08 on 2026-11-08. The adopted ones became decision rows (GDD-D95 to D99) and left this list; the dropped ones are in section 4. On 2026-11-10 kr0 marked them: D98 Tandem Accepted, D95 Rejected, D96 changed into GDD-D101 (activate the boss, then hold the extraction zone; Accepted the same day). Later that day kr0 dropped D99's cast meter (parked in section 2, Later) and kept its faster Bandwidth, accepted D97 with the combo half only (no Bandwidth penalty), and accepted the names Ping (the marker) and Trace (the R ability) of GDD-D100. Extraction is GDD-D101 (D89's helipad and D94's lift were rejected); the first raid is GDD-D90 (Accepted). Nothing is open here today. A new call is an idea, not a rule: a yes moves it into the GDD with a decision row. Cost is S (a day), M (a slice), L (several slices).
