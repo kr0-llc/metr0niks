@@ -66,7 +66,7 @@ namespace Hardlight.Sim
         {
             if (n < 0) return;
             if (b.Climbing) letGo(b);
-            b.X = b.StuckX = Nav.NX[n]; b.Z = b.StuckZ = Nav.NZ[n]; b.StuckT = 0; b.Strag = 0; b.Away = 0; b.Vy = 0; b.Dropping = true;
+            b.X = b.StuckX = Nav.NX[n]; b.Z = b.StuckZ = Nav.NZ[n]; b.StuckT = 0; b.Strag = 0; b.Away = 0; b.Vy = 0; b.Dropping = true; b.Sq = 0; b.SqAll = 0;
             b.Y = Nav.NY[n] + (b.Kind == EnemyKind.Drone ? HlTune.DroneHover : 0) + HlTune.DropHeight * 0.6f;
             Emit(HlEv.EnemySpawn, b.Id, (int)b.Kind, b.X, Nav.NY[n], b.Z, b.Elite ? 1 : 0);
         }
@@ -168,6 +168,7 @@ namespace Hardlight.Sim
             float floor = FloorAt(b.X, b.Z, 1f, b.Y);
             float alt = Math.Max(floor + 4f, (p != null ? p.Y : floor) + HlTune.DroneHover);
             bool lured = DecoyFor(b.X, b.Z, out var dec);       // a Decoy beats the hunt: it flies at the hologram and holds its fire
+            if (lured || p == null || !squadOn(b, p)) squadLeave(b);   // GDD-D142: a Decoy, a pod, Marked or the truck: out of the squad (and out of cover at once, EX-6)
             if (lured)
             {
                 b.Wind = 0;
@@ -184,7 +185,10 @@ namespace Hardlight.Sim
                 if (!sees && b.Burst != 0) { b.Burst = 0; b.Cd = Math.Max(b.Cd, Move.DroneFireEvery); }   // GDD-D138: sight lost mid-burst, the burst is off and the full cooldown runs (no fast single)
                 // one of the last of a wave closes in to MarkedRange instead of holding at range (pacing)
                 float range = b.Marked ? HlTune.MarkedRange : Move.DroneRange;
-                if (b.Wind > 0) { want = 0; }                                   // winding up: holds still
+                if (squadOn(b, p)) squadStep(b, p, sees, dt);                  // GDD-D142 (RaidSquad): the squad brain, every SquadThink
+                bool hiding = b.Sq == 1 || b.Sq == 2;
+                if (hiding) { gx = b.SqX; gz = b.SqZ; alt = Math.Max(floor + 4f, b.SqY); want = HlTune.CoverSpeed; }   // ducking to cover, or popping out
+                else if (b.Wind > 0) { want = 0; }                                   // winding up: holds still
                 else if (!sees || dist > range)
                 {
                     // close in: down the walkers' flow field while it leads somewhere, straight at the mech otherwise
@@ -192,6 +196,18 @@ namespace Hardlight.Sim
                     if (nx >= 0 && !sees) { gx = Nav.NX[nx]; gz = Nav.NZ[nx]; alt = Math.Max(alt, Nav.NY[nx] + HlTune.DroneHover); }
                     else { gx = p.X; gz = p.Z; }
                     want = Move.DroneSpeed * catchUp(b, dist);
+                }
+                else if (b.Sq >= 3)
+                {   // GDD-D142: from its slot (strafing round it); the flank slot behind a camping pilot is taken at a dart
+                    if ((b.StrafeT -= dt) <= 0) { b.StrafeT = 1.5f + Rng.Float() * 2; b.Strafe = -b.Strafe; }
+                    float ox = b.SqX - b.X, oz = b.SqZ - b.Z;
+                    if (ox * ox + oz * oz > HlTune.SlotRush * HlTune.SlotRush) { gx = b.SqX; gz = b.SqZ; want = b.Sq == 4 ? HlTune.CoverSpeed : Move.DroneSpeed * HlTune.SlotSpeedMul; }
+                    else
+                    {
+                        float ux = dx / dist, uz = dz / dist;
+                        gx = b.SqX - uz * b.Strafe * 4; gz = b.SqZ + ux * b.Strafe * 4;
+                        want = Move.DroneSpeed * .6f;
+                    }
                 }
                 else
                 {
@@ -205,9 +221,9 @@ namespace Hardlight.Sim
                 b.Cd -= dt * (b.Overclocked ? Rules.EnemyOverclockMul : 1f);
                 float off = Math.Abs(DetMath.Atan2(DetMath.Sin(ta - b.Head), DetMath.Cos(ta - b.Head)));
                 // a wind-up tell (DroneTell), then the orb goes where the mech is at the end of it
-                if (b.Wind <= 0 && sees && b.Cd <= 0 && off < .2f && dist < Move.DroneRange * 1.2f)
+                if (b.Wind <= 0 && sees && b.Cd <= 0 && off < .2f && dist < Move.DroneRange * 1.2f && !hiding && turnFree(p, b))   // GDD-D142: on its turn, never from cover
                 {
-                    b.Wind = HlTune.DroneWindUp;
+                    b.Wind = HlTune.DroneWindUp; takeTurn(p, b);
                     Emit(HlEv.DroneTell, b.Id, 0, b.X, b.Y, b.Z, HlTune.DroneWindUp);
                 }
                 if (b.Wind > 0 && (b.Wind -= dt) <= 0)
@@ -220,6 +236,7 @@ namespace Hardlight.Sim
                     float s = Move.DroneShotSpeed;
                     Orbs.Add(new Orb { X = ox, Y = oy, Z = oz, Vx = tx / td * s, Vy = ty / td * s, Vz = tz / td * s, Life = HlTune.DroneShotLife, Dmg = Move.DroneShotDmg * b.DmgMul, From = b.Id });
                     Emit(HlEv.EnemyShot, b.Id, 0, ox, oy, oz);
+                    orbLeft(p, b);   // GDD-D142: the next drone may tell SquadFireGap from now (a burst keeps the turn)
                 }
             }
             var pod = podFor(b);                          // a pod it wants beats the hunt (M2)

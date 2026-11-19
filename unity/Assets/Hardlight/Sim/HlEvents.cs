@@ -216,6 +216,9 @@ namespace Hardlight.Sim
         // ---- Crackdown (GDD-D137, RaidCrackdown); appended at the end, never renumber
         CrackdownTier,   // A the new tier (1 to 5), B the meter's points
         CrackdownDrop,   // A the patrol unit's enemy id, B the tier; X..Z where it lands (EnemySpawn fires too)
+        // ---- smarter mobs (GDD-D142..D144, RaidSquad, RaidWalker, RaidBoss); appended at the end, never renumber
+        SquadMove,       // GDD-D142: A drone, B 1 ducks to cover / 2 pops out to peek / 3 takes the flank slot behind a camping pilot's aim; X..Z its goal
+        Camping,         // GDD-D142: A mech, B 1 camping now / 0 moved on; X..Z the anchor (where it stood when camping began)
     }
 
     public struct HlEvent

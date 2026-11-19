@@ -8,10 +8,10 @@ namespace Hardlight.Sim
     public enum RaidState : byte { Playing, Extracted, Lost }
     // Drone and Walker are the riot drone and the police walker; the rest of the roster (GDD-D66) is appended so the earlier numbers never move.
     public enum EnemyKind : byte { Drone, Walker, Sniper, Tick, Bulwark, Boss, Part }   // Part (GDD-D133): a Warden's leg or rider platform, moved by its host (RaidWarden)
-    public enum EState : byte { Hunt, Tell, Charge, Recover, Jump, Slam, Roar, Block, Grab, Throw, Smash }   // Block appended (GDD-D105), Grab and Throw (GDD-D111, the Juggernaut lifts a drone and lobs it), Smash = 10 (GDD-D119, the ground fist smash): never renumber
+    public enum EState : byte { Hunt, Tell, Charge, Recover, Jump, Slam, Roar, Block, Grab, Throw, Smash, Sprint, Stomp, Hurl }   // Block appended (GDD-D105), Grab and Throw (GDD-D111, the Juggernaut lifts a drone and lobs it), Smash = 10 (GDD-D119, the ground fist smash), Sprint = 11 and Stomp = 12 (GDD-D143, the walker), Hurl = 13 (GDD-D144, the Juggernaut's rubble hurl): never renumber
     public enum HitKind : byte { Light, Heavy, Collapse, Impact }
 
-    public sealed class Mech
+    public sealed partial class Mech   // partial: the camping window lives in RaidSquad.cs (GDD-D142)
     {
         public int Idx;
         public float X, Y, Z, Vx, Vz, Vy;
@@ -123,7 +123,7 @@ namespace Hardlight.Sim
     public struct Quake { public float X, Y, Z, R, Dmg; public int From, Hit; public float Max, Speed; public bool Dash; }
     /// <summary>kr0 2026-11-18: a burning wreck of the wave-3 Juggernaut's fallen span: hurts mechs standing in it every WreckEvery once Arm runs out, until T does.</summary>
     public struct Wreck { public float X, Y, Z, R, T, Arm, Pulse, Dmg; public int From; }
-    public struct Lob { public float X, Y, Z, Vx, Vy, Vz, T, Dmg; public int From; public float Ax, Az; }
+    public struct Lob { public float X, Y, Z, Vx, Vy, Vz, T, Dmg; public int From; public float Ax, Az; public bool Slab; }   // Slab: GDD-D144, a rubble hurl (else a thrown drone)
 
     public struct Orb { public float X, Y, Z, Vx, Vy, Vz, Life, Dmg; public int From; public bool Red; }   // Red: a Juggernaut ricochet bolt (GDD-D105), else a drone orb
     // A scrap cube. Worth: what it banks. Source: a RaidStats.Src.
@@ -240,6 +240,7 @@ namespace Hardlight.Sim
             if (Garrisons.Count > 0) updateGarrisons(dt);
             if (Choosing) updateChoose(dt, inputs);
             updateBlackouts(dt); updateDecoys(dt);
+            squadTick();   // GDD-D142 (RaidSquad): the camping window and the squads' fire turns, before the enemies think
             updatePods(dt);
             updateShells(dt); updateWardenShells(dt);   // GDD-D133: the Warden's barrage lands even after it dies
             updateCrates(dt);
@@ -1006,6 +1007,7 @@ namespace Hardlight.Sim
                 if (p.CrateItem != 0) h.U((ulong)p.CrateItem);
                 h.B(p.Still); h.U((ulong)p.HistAt); for (int k = 0; k < p.HistX.Length; k++) { h.F(p.HistX[k]); h.F(p.HistZ[k]); }
                 if (p.ActivateT > 0) { h.U(0xAC7); h.F(p.ActivateT); }
+                HashSquadMech(ref h, p);   // GDD-D142: the camping window and the fire turn
             }
             foreach (var e in Enemies)
             {
@@ -1027,13 +1029,14 @@ namespace Hardlight.Sim
                 if (e.W != null || e.Host != 0) HashWarden(ref h, e);   // GDD-D133: switch-off raids never set it
                 if (e.Deck3) { h.U(0xDEC3); h.U((ulong)(e.Span + 1)); h.U(e.DeckStep); h.F(e.DeckT); }   // GDD-D134: switch-off raids never set it
                 if (e.Site >= 0 || e.RespOf >= 0) { h.U(0x6A23); h.U((ulong)(e.Site + 1)); h.U((ulong)e.Post); h.B(e.Alerted); h.F(e.GuardHp); h.U((ulong)(e.RespOf + 1)); }   // RaidGarrison: guards and response drones only
+                HashSquad(ref h, e);   // GDD-D142..D144: the drone squad brain, the walker's sprint and stomp, a called unit
                 if (e.Grip != 0 || e.HeldBy != 0 || e.ThrowCd > 0 || e.Thrown) { h.U(0x6819); h.U((ulong)e.Grip); h.U((ulong)e.HeldBy); h.F(e.ThrowCd); h.B(e.Thrown); }
             }
             if (packLeft > 0) { h.U(0x7AC); h.U((ulong)packLeft); h.F(packX); h.F(packZ); }
             foreach (var o in Orbs) { h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.Vx); h.F(o.Vy); h.F(o.Vz); h.F(o.Life); h.F(o.Dmg); if (o.Red) h.U(0x8ED); }
             if (Quakes.Count > 0) { h.U(0x9AE); h.U((ulong)Quakes.Count); foreach (var q in Quakes) { h.F(q.X); h.F(q.Y); h.F(q.Z); h.F(q.R); h.F(q.Dmg); h.U((ulong)q.Hit); h.F(q.Max); h.F(q.Speed); h.B(q.Dash); } }
             if (Wrecks.Count > 0) { h.U(0x3EC); h.U((ulong)Wrecks.Count); foreach (var w in Wrecks) { h.F(w.X); h.F(w.Y); h.F(w.Z); h.F(w.R); h.F(w.T); h.F(w.Arm); h.F(w.Pulse); h.F(w.Dmg); } }
-            if (Lobs.Count > 0) { h.U(0x10B5); h.U((ulong)Lobs.Count); foreach (var l in Lobs) { h.F(l.X); h.F(l.Y); h.F(l.Z); h.F(l.Vx); h.F(l.Vy); h.F(l.Vz); h.F(l.T); h.F(l.Dmg); h.F(l.Ax); h.F(l.Az); } }
+            if (Lobs.Count > 0) { h.U(0x10B5); h.U((ulong)Lobs.Count); foreach (var l in Lobs) { h.F(l.X); h.F(l.Y); h.F(l.Z); h.F(l.Vx); h.F(l.Vy); h.F(l.Vz); h.F(l.T); h.F(l.Dmg); h.F(l.Ax); h.F(l.Az); if (l.Slab) h.U(0x51AB); } }
             foreach (var s in Scraps) { h.F(s.X); h.F(s.Y); h.F(s.Z); h.F(s.Vx); h.F(s.Vy); h.F(s.Vz); h.B(s.Settled); h.U((ulong)s.Worth); h.U((ulong)s.Source); }
             HashWardenShells(ref h);
             if (Shells.Count > 0) { h.U((ulong)Shells.Count); foreach (var sh in Shells) { h.F(sh.X); h.F(sh.Y); h.F(sh.Z); h.F(sh.T); h.U((ulong)sh.By); h.U((ulong)sh.Idx); } }

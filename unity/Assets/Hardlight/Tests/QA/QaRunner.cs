@@ -78,9 +78,34 @@ namespace Hardlight.Tests.QA
         public override IQaPolicy Pilot(int mech, int seed) => new AutopilotPolicy(mech);
     }
 
+    // GDD-D142 (smarter mobs): the pilot kr0 described ("I can just stand in a single spot and shoot"). The plain autopilot's aim and fire, but
+    // it never moves while it has a target, never dashes or jets; with nothing in sight it walks the autopilot's route (so the raid goes on).
+    public sealed class CamperPersona : QaPersona
+    {
+        public override string Name => "camper";
+        public override string Plays => "Stands, aims and fires at whatever it sees; never dodges (no dash, no jet, no strafe while it has a target); walks the route only when nothing is in sight. Starter kit.";
+        public override void Garage(Campaign c, int mech, int seed) { }
+        public override IQaPolicy Pilot(int mech, int seed) => new CamperPolicy(mech);
+    }
+
+    public sealed class CamperPolicy : IQaPolicy
+    {
+        readonly HlAutopilot ap; readonly int idx;
+        public CamperPolicy(int idx) { this.idx = idx; ap = new HlAutopilot(idx); }
+        public PilotInput Next(Raid r)
+        {
+            var i = ap.Next(r);
+            byte b = (byte)(i.Buttons & ~(PilotInput.Dash | PilotInput.Jet));
+            bool fighting = i.Has(PilotInput.Fire) || i.Has(PilotInput.Heavy);
+            var o = PilotInput.Make(fighting ? 0 : i.MoveXf, fighting ? 0 : i.MoveZf, i.AimXf, i.AimYf, i.AimZf, b);
+            o.Ext = i.Ext;
+            return o;
+        }
+    }
+
     public static class QaRunner
     {
-        public static readonly QaPersona[] Personas = { new RookiePersona(), new OptimizerPersona(), new CoopPersona(), new FeelPersona(), new KiterPersona(), new AcePersona(), new ZoneAcePersona() };
+        public static readonly QaPersona[] Personas = { new RookiePersona(), new OptimizerPersona(), new CoopPersona(), new FeelPersona(), new KiterPersona(), new AcePersona(), new ZoneAcePersona(), new CamperPersona() };
         public const float MaxSeconds = 900f;                                   // a run that lasts longer than this is a timeout
 
         // What a player is assumed to carry into level L (scrap banked from the earlier levels; level 1 starts empty).

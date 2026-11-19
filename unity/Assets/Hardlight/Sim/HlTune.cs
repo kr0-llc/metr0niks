@@ -207,5 +207,30 @@ namespace Hardlight.Sim
         public static readonly int[] CrackCap = { 0, 2, 3, 4, 5, 6 };            // patrol units alive at most, by tier
         public const int CrackWalkerTier = 2, CrackEliteTier = 4;               // a patrol leads with a walker from tier 2, with an Elite (one alive at a time) from tier 4
         public const float CrackLeash = 160f;       // a patrol unit this far from every living mech lifts off (no scrap)
+
+        // ---- GDD-D142 (Proposed, built under ship-first 2026-11-19): riot drones fight as a squad and punish a pilot who stands still (RaidSquad).
+        // The architect's numbers, amended by the exploit-hunter's plan findings (EX-1, EX-4, EX-5, EX-6; orchestrator 2026-11-19). Every one a tunable.
+        public const float SquadThink = 0.5f;       // each drone re-plans this often (offset by its Id), never per frame
+        public const int SquadRays = 4;             // at most this many sight rays in one drone's decision (cover search, peek search)
+        public const float SquadArc = 200f;         // degrees: a squad's slots spread across this arc round its mech, centred on the squad's mean bearing
+        public const float SquadSlotK = 0.8f;       // the slots sit at this share of DroneRange from the mech
+        public const float SquadFireGap = 0.35f;    // one DroneTell at a time per mech; the next may start this long after the last orb left
+        public const float CoverStep = 10f;         // cover candidates: this far to the drone's sides and back, at its height
+        public const float CoverHoldLo = 1.0f, CoverHoldHi = 1.6f;   // held in cover this long (raid Rng), then it peeks
+        public const float CoverCd = 4f;            // EX-4: counted from the end of the peek: at most one hide per CoverCd
+        public const float CoverMax = 3f;           // EX-6: cover and peek together never last longer than this; then the ordinary hunt
+        public const int CoverShare = 3;            // EX-4: at most floor(n / CoverShare) of a squad of n hidden at once (a squad of 1 or 2 never hides)
+        public const float CoverSpeed = 12f;        // m/s: a drone darting to cover or popping out (a mech walks at 8, dashes at 22)
+        public const float SlotRush = 6f, SlotSpeedMul = 1.5f;   // a drone farther than this from its slot flies there at SlotSpeedMul x its speed (6.6 m/s, under a mech's 8); nearer, it strafes round the slot
+        // Camping (EX-1: a trailing window, the GDD-D97 ring pattern, so a dash-hop does not reset it): positions sampled every StillSample over
+        // CampWindow; a mech whose samples have stayed within CampBox of where it stands now for CampAfter is camping (CampAfterZone inside the
+        // charging extraction zone, EX-5). A Decoy does not pause it (EX-8).
+        public const float CampWindow = 12f, CampBox = 14f, CampAfter = 5f, CampAfterZone = 10f;
+
+        // ---- GDD-D143 (Proposed, ship-first): the police walker sprints and stomps (RaidWalker). Its walk is unchanged (WalkerSpeed).
+        public const float SprintLo = 20f, SprintHi = 55f;   // in sight this far away (a camping mech: any range in sight beyond WalkerEngage)
+        public const float SprintTell = 0.7f, SprintSpeed = 3.2f * SpeedK, SprintTime = 3f, SprintTurn = 1.0f;   // 5.82 m/s, under the mech's 8
+        public const float SprintRecover = 0.6f, SprintCd = 7f, SprintCdElite = 4.5f;
+        public const float StompR = 7.5f, StompFront = 45f, StompTell = 0.6f, StompSpeed = 25f, StompDmg = 14f, StompRecover = 0.8f, StompCd = 5f;   // outside its front +-StompFront degrees; the ring runs out at StompSpeed; a jump or a dash clears it; the 4 m ledge rule of every quake applies (EX-7)
     }
 }
