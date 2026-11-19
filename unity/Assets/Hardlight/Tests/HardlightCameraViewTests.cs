@@ -167,5 +167,26 @@ namespace Hardlight.Tests
             }
             finally { Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); }
         }
+
+        [Test] public void AJumpOfMoreThanFifteenMetres_SnapsTheLens_ItDoesNotEaseOutOfABodyForASecond()
+        {
+            Assert.IsFalse(ChaseCamera.IsJump(Vector3.zero, new Vector3(10f, 0, 0)));
+            Assert.IsTrue(ChaseCamera.IsJump(Vector3.zero, new Vector3(0, 0, 16f)));
+            var go = new GameObject("snap test"); var camGo = new GameObject("snap test cam");
+            try
+            {
+                var cc = go.AddComponent<ChaseCamera>(); cc.Cam = camGo.AddComponent<Camera>();
+                var far = new Vector3(200f, 0, 200f);
+                cc.Follow(Vector3.zero, null, 1f);                                   // settled at the old place
+                cc.Blockers.Add(new CamBlocker { Base = far, R = 3f, H = 7f });      // a Bulwark where the mech lands, pivot inside it
+                cc.Follow(far, null, 1f / 60f);
+                float jumped = cc.ShownDistance;
+                var cc2 = go.AddComponent<ChaseCamera>(); cc2.Cam = camGo.GetComponent<Camera>();
+                cc2.Blockers.Add(new CamBlocker { Base = far, R = 3f, H = 7f });
+                cc2.Follow(far, null, 1f / 60f);                                     // first ever frame there: the reference
+                Assert.AreEqual(cc2.ShownDistance, jumped, 0.5f, "the jump frame looks as a fresh camera does, not as the eased old state");
+            }
+            finally { Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); }
+        }
     }
 }

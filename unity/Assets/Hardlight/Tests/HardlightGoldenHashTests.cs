@@ -46,7 +46,8 @@ namespace Hardlight.Tests
         // adds x1.25 damage and x1.5 heat. The Elite run takes no Overclock and did not move; the approach change does not reach these runs.
         // Level3Pair re-recorded 2026-11-16 in the Editor (-batchmode, Mono) for GDD-D118 (Proposed): the rooftop sniper's hit radius 2.6 to 1.8 m and its lock 0.35 to 0.5 s
         // change a shot the pair meets in its 30 s. Level1Solo and the Elite run did not move; GDD-D116, D117, D119, D120 and D128 do not reach these 30 s runs (no wave 5, no boss).
-        public const ulong Level1Solo = 3482972391848807814UL, Level3Pair = 16522569864807829493UL;   // 2026-11-19 GDD-D145..D147 (were 9794719789494572145, 3512378407067517190);   // re-recorded 2026-11-18 (GDD-D138, see above); Level3Pair again for the wave-1 walker held to levels 1 and 2, then Level3Pair and the Elite run for the orb speed back to 10 (Level1Solo did not move)
+        public const ulong Level1Solo = 3482972391848807814UL, Level3Pair = 2680502782615831002UL;   // Level3Pair re-recorded 2026-11-19 (Editor, interactive, Mono): snipers take distinct perches, protocol 24; was 16522569864807829493. The other three runs did not move.
+    // 2026-11-19 GDD-D145..D147 (were 9794719789494572145, 3512378407067517190);   // re-recorded 2026-11-18 (GDD-D138, see above); Level3Pair again for the wave-1 walker held to levels 1 and 2, then Level3Pair and the Elite run for the orb speed back to 10 (Level1Solo did not move)
 
         static ulong Play(Raid r, int ticks)
         {

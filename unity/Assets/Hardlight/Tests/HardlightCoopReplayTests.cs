@@ -35,7 +35,7 @@ namespace Hardlight.Tests
         // Re-pinned 2026-11-18 under kr0's no-backcompat ruling (catch-up: far trickle and Crackdown units hurry, HlTune.CatchUpMul): no seed search; seed 33 as it plays, ends at tick 12176.
         // Re-pinned 2026-11-19 in the Editor (interactive, Mono) for GDD-D142 (the Riot Captain's kit; kr0: no backwards compatibility): the level-3 pair meets the wave-3 Elite, so the run (now to tick 20000) moves.
         // Re-pinned 2026-11-19 in the Editor (interactive, Mono) for the smarter mobs (GDD-D145..D147, through round 3); was 1639185417435073218.
-        const ulong TandemRevivePair = 14579664523810478482UL;   // round 3 (straggler height rule, protocol 22)
+        const ulong TandemRevivePair = 15529483427005099235UL;   // re-pinned 2026-11-19 (Editor, interactive, Mono): snipers take distinct perches (protocol 24); was 14579664523810478482
 
         // After the Tandem the guest stops fighting and walks at the nearest enemy, firing nothing, until it is killed (no enemy: it stands). Inputs only, so a log replays it.
         static PilotInput Doomed(Raid r, Mech g)

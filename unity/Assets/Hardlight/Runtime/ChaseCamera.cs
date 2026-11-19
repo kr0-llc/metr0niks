@@ -241,10 +241,19 @@ namespace Hardlight.Runtime
 
         public ViewParams Params() => CameraViews.For(View, Distance, MinDistance, Height, Shoulder, Fov);
 
+        // A dev teleport (or any jump) lands the pivot inside a body while the eased limits still hold the old place's values, so the lens sat
+        // in a Bulwark for a second (Foundry op 2 verify, convoy-9b). A jump past JumpSnap metres in one frame drops the eased state.
+        public const float JumpSnap = 15f;
+        Vector3 lastFeet; bool haveFeet;
+        public static bool IsJump(Vector3 prev, Vector3 cur) => (cur - prev).sqrMagnitude > JumpSnap * JumpSnap;
+        public void SnapLens() { enemyNow = -1f; pushNow = 0f; enemyHeld = false; dist = 0f; shoulderNow = -1; }
+
         public Vector2 MechFeetXZ;   // the followed mech's feet, for clamping the map pan
         public void Follow(Vector3 mechFeet, District d, float dt)
         {
             MechFeetXZ = new Vector2(mechFeet.x, mechFeet.z);
+            if (haveFeet && IsJump(lastFeet, mechFeet)) SnapLens();
+            lastFeet = mechFeet; haveFeet = true;
             var vp = Params();
             Pitch = Mathf.Clamp(Pitch, vp.PitchMin, vp.PitchMax);
             // under the deck (a ceiling within 12 m over the mech's head) the camera drops to shoulder height and stays

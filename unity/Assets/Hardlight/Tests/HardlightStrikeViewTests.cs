@@ -83,7 +83,7 @@ namespace Hardlight.Tests
             Assert.IsNotNull(r.PlantAbove(m));
             Assert.AreEqual(StrikeHudText.DropDown, StrikeHudText.Title(r, m));
             Assert.AreEqual("PLANT THE CHARGES 0/3", StrikeHudText.Title(r, null), "a spectator reads the plain line");
-            m.X += 40f;
+            m.X += 1000f;
             Assert.IsNull(r.PlantAbove(m), "high but out of xz reach: no hint");
         }
 

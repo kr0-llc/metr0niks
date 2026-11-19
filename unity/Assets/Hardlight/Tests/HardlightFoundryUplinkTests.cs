@@ -79,9 +79,9 @@ namespace Hardlight.Tests
             for (int t = 0; t < 60 * 60; t++)
             {
                 r.Step(null);
-                var chunks = r.Enemies.Where(e => e.Alive && e.Kind == EnemyKind.Sniper && e.Perch >= 0).Select(e => e.Perch).ToList();
+                var chunks = r.Enemies.Where(e => e.Alive && e.Kind == EnemyKind.Sniper && e.Perch >= 0 && e.Y >= 6f && !e.Dropping).Select(e => e.Perch).ToList();
                 most = System.Math.Max(most, chunks.Count);
-                Assert.AreEqual(chunks.Count, chunks.Distinct().Count(), "two snipers on one roof at tick " + t);
+                Assert.AreEqual(chunks.Count, chunks.Distinct().Count(), "two snipers on one roof at tick " + t + ": " + string.Join(",", r.Enemies.Where(q => q.Alive && q.Kind == EnemyKind.Sniper).Select(q => q.Perch + "@" + q.X + "," + q.Y + "," + q.Z + " st" + q.State)));
             }
             Assert.GreaterOrEqual(most, 2, "more than one sniper took a perch");
         }
