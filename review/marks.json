@@ -3200,6 +3200,15 @@
       "rev": "065b6307",
       "at": "2026-11-18T08:54:54.490Z",
       "done": false
+    },
+    "q-climb-after-first-light": {
+      "mark": "see-note",
+      "note": "Always redo first light. It's just the uplink mission of the first district.",
+      "keep": [],
+      "submission": "sub-20261119233229-452",
+      "rev": "06fdea27",
+      "at": "2026-11-19T23:32:05.657Z",
+      "done": false
     }
   }
 }
