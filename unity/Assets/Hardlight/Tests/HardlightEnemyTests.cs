@@ -593,11 +593,13 @@ namespace Hardlight.Tests
         public void Autopilot_AtLevelThree_FightsTheWaveFiveBoss_AndTheLogShowsAllThreePhases()
         {
             var log = new System.Text.StringBuilder(); bool all = false;
-            // GDD-D144: the hurl, the drone call and the shorter windows make the boss harder; the autopilot (no ace) now gets it to phase 3 on fewer
-            // seeds (none of 1 to 6 in the .NET harness, seed 11 does), so the search runs to 12. Coverage of the three phases, not a difficulty gate.
-            for (int seed = 1; seed <= 12 && !all; seed++)
+            // GDD-D144: the hurl, the drone call and the shorter windows make the boss harder; the autopilot (no ace) took it to phase 3 on 8 of
+            // seeds 1 to 20 on main and 2 of 20 with D144 (.NET harness, reviewer round 2). This test is the coverage of the three phases, so the
+            // pilot is god (the difficulty is measured in tuning-runs/2026-11-19-smarter-mobs.md, not here).
+            for (int seed = 1; seed <= 6 && !all; seed++)
             {
                 var r = new Raid(seed, 1, true, HlTune.Seed, null, null, 3, LevelPlan.For(seed, 3));
+                r.Dev.God = true;
                 r.DevJumpWave(5);   // GDD-D108: the boss is wave 5's: jump straight to its drop on the terminal
                 var ap = new HlAutopilot(0); var inp = new PilotInput[1];
                 bool p1 = false, p2 = false, p3 = false, down = false; float p3At = 0; log.Clear();
@@ -620,7 +622,7 @@ namespace Hardlight.Tests
                 if (all) System.Console.WriteLine($"[autopilot level 3, seed {seed}] {log}");
 #endif
             }
-            Assert.IsTrue(all, "some seed of twelve reaches the boss and takes it through all three phases; last log: " + log);
+            Assert.IsTrue(all, "some seed of six reaches the boss and takes it through all three phases; last log: " + log);
         }
     
         // ================================================================== kr0's first play: ticks, the sniper's leaps, a relentless Bulwark

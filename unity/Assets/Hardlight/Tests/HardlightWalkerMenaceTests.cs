@@ -49,6 +49,8 @@ namespace Hardlight.Tests
             Assert.AreEqual(0.7f, HlTune.SprintTell); Assert.AreEqual(0.6f, HlTune.StompTell);
             Assert.AreEqual(7f, HlTune.SprintCd); Assert.AreEqual(4.5f, HlTune.SprintCdElite); Assert.AreEqual(5f, HlTune.StompCd);
             Assert.AreEqual(7.5f, HlTune.StompR); Assert.AreEqual(14f, HlTune.StompDmg);
+            Assert.AreEqual(40f, HlTune.SprintHi); Assert.AreEqual(4.6f, HlTune.SprintTime);   // reviewer F5: every sprint from SprintHi can land (4.5 s fell 4 cm short)
+            Assert.That(HlTune.SprintSpeed * HlTune.SprintTime + HlTune.WalkerEngage, Is.GreaterThan(HlTune.SprintHi));
         }
 
         // ---- sprint
@@ -72,11 +74,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ASprint_EndsInTheOrdinaryRamTell()   // from 28 m: 3 s at 5.8 m/s brings it inside WalkerEngage (from SprintHi it falls short and recovers)
+        public void ASprint_FromSprintHi_EndsInTheOrdinaryRamTell()   // reviewer F5: 4.6 s at 5.8 m/s from 40 m brings it inside WalkerEngage
         {
-            var r = Level(god: true); var m = r.Mechs[0]; var w = Walker(r, -28, (float)Math.PI / 2);
+            var r = Level(god: true); var m = r.Mechs[0]; var w = Walker(r, -HlTune.SprintHi, (float)Math.PI / 2);
             bool sprinted = false; int rampTell = -1;
-            for (int t = 0; t < Ticks(6f) && rampTell < 0; t++)
+            for (int t = 0; t < Ticks(8f) && rampTell < 0; t++)
             {
                 NoCamp(m); r.Step(new[] { Idle(m) });
                 foreach (var e in r.Events)
@@ -189,6 +191,46 @@ namespace Hardlight.Tests
         {
             Stomp(5f, -(float)Math.PI / 2, Still, out int tell, out _);   // facing west, at the mech: the ram's job
             Assert.AreEqual(-1, tell);
+        }
+
+        // Reviewer F5: beside it with its ram ready, the walker rams (its tell aims at the mech); the stomp waits for the ram's cooldown.
+        [Test]
+        public void AMechBeside_WithTheRamReady_GetsTheRamTell_NotTheStomp()
+        {
+            var r = Level(); var m = r.Mechs[0]; var w = Walker(r, 5f, 0f); w.Cd = 0;
+            HlEv first = HlEv.Camping; bool got = false;
+            for (int t = 0; t < Ticks(1f) && !got; t++)
+            {
+                NoCamp(m); r.Step(new[] { Idle(m) });
+                foreach (var e in r.Events) if (!got && e.A == w.Id && (e.Type == HlEv.WalkerTell || e.Type == HlEv.WalkerStompTell)) { first = e.Type; got = true; }
+                r.Events.Clear();
+            }
+            Assert.IsTrue(got); Assert.AreEqual(HlEv.WalkerTell, first);
+        }
+
+        // Reviewer F6: each cooldown runs from its tell, so a tell a Decoy (or a stagger or a Blackout) cuts short still waits it out.
+        [Test]
+        public void ACancelledSprintTell_KeepsTheSprintCooldown()
+        {
+            var r = Level(god: true); var m = r.Mechs[0]; var w = Walker(r, -30, (float)Math.PI / 2);
+            for (int t = 0; t < Ticks(2f) && !Raid.SprintTelling(w); t++) { NoCamp(m); r.Step(new[] { Idle(m) }); r.Events.Clear(); }
+            Assert.IsTrue(Raid.SprintTelling(w), "it paws the ground");
+            r.Decoys.Add(new Decoy { X = m.X + 20, Y = m.Y, Z = m.Z, T = 30, By = 0 });
+            NoCamp(m); r.Step(new[] { Idle(m) }); r.Events.Clear();
+            Assert.AreNotEqual(EState.Sprint, w.State, "the Decoy broke it off");
+            Assert.That(w.SprintCd, Is.GreaterThan(HlTune.SprintCd - 1f));
+        }
+
+        [Test]
+        public void ACancelledStompTell_KeepsTheStompCooldown()
+        {
+            var r = Level(); var m = r.Mechs[0]; var w = Walker(r, 5f, 0f); w.Cd = 999;
+            for (int t = 0; t < Ticks(1f) && w.State != EState.Stomp; t++) { NoCamp(m); r.Step(new[] { Idle(m) }); r.Events.Clear(); }
+            Assert.AreEqual(EState.Stomp, w.State, "it rears up");
+            r.Decoys.Add(new Decoy { X = m.X - 20, Y = m.Y, Z = m.Z, T = 30, By = 0 });
+            NoCamp(m); r.Step(new[] { Idle(m) }); r.Events.Clear();
+            Assert.AreNotEqual(EState.Stomp, w.State, "the Decoy broke it off");
+            Assert.That(w.StompCd, Is.GreaterThan(HlTune.StompCd - 1f));
         }
 
         // ---- a Decoy beats both

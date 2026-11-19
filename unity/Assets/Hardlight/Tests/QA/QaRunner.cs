@@ -96,10 +96,24 @@ namespace Hardlight.Tests.QA
         {
             var i = ap.Next(r);
             byte b = (byte)(i.Buttons & ~(PilotInput.Dash | PilotInput.Jet));
-            bool fighting = i.Has(PilotInput.Fire) || i.Has(PilotInput.Heavy);
+            bool fighting = i.Has(PilotInput.Fire) || i.Has(PilotInput.Heavy) || EnemyInSight(r, r.Mechs[idx]);   // round 2: it stands while anything is in sight (it took the autopilot's sidesteps before)
             var o = PilotInput.Make(fighting ? 0 : i.MoveXf, fighting ? 0 : i.MoveZf, i.AimXf, i.AimYf, i.AimZf, b);
             o.Ext = i.Ext;
             return o;
+        }
+
+        // A living, landed enemy within a drone's sight range with a line from the mech's eye to it.
+        public static bool EnemyInSight(Raid r, Mech m)
+        {
+            if (m.Dead) return false;
+            float ey = m.Y + HlTune.EyeHeight, s2 = HlTune.DroneSight * HlTune.DroneSight;
+            foreach (var e in r.Enemies)
+            {
+                if (!e.Alive || e.Dropping) continue;
+                float dx = e.X - m.X, dz = e.Z - m.Z;
+                if (dx * dx + dz * dz <= s2 && r.Los(m.X, ey, m.Z, e.X, e.CentreY, e.Z)) return true;
+            }
+            return false;
         }
     }
 

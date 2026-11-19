@@ -56,7 +56,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(30f, HlRoster.HurlLo); Assert.AreEqual(70f, HlRoster.HurlHi); Assert.AreEqual(12f, HlRoster.HurlCampLo);
             Assert.GreaterOrEqual(HlRoster.HurlTell, 1.2f); Assert.AreEqual(5f, HlRoster.HurlFirst); Assert.AreEqual(7f, HlRoster.HurlEvery); Assert.AreEqual(5f, HlRoster.HurlEveryRage);
             Assert.AreEqual(1.0f, HlRoster.CallTell); Assert.AreEqual(8f, HlRoster.CallFirst); Assert.AreEqual(16f, HlRoster.CallEvery); Assert.AreEqual(11f, HlRoster.CallEveryRage);
-            Assert.AreEqual(4, HlRoster.CallMax); Assert.AreEqual(2, HlRoster.CallSize); Assert.AreEqual(2, HlRoster.ChainPhase);
+            Assert.AreEqual(4, HlRoster.CallMax); Assert.AreEqual(2, HlRoster.CallSize); Assert.AreEqual(2, HlRoster.ChainPhase); Assert.AreEqual(0f, HlRoster.HurlLead);
         }
 
         // ---- the rubble hurl
@@ -210,20 +210,89 @@ namespace Hardlight.Tests
         [Test]
         public void TheChargeChainsIntoTheSmash_FromPhase2() { Assert.AreEqual(EState.Smash, AfterCharge(2)); Assert.AreEqual(EState.Recover, AfterCharge(1)); }
 
+        // One second of the boss's hurl, leap and smash waits, held 50 m west of mech 0 (in the hurl's reach, nothing ready).
+        static void Spent(Raid r, Enemy b, Func<int, PilotInput[]> frame, bool keepCamp, out float hurl, out float leap, out float smash)
+        {
+            var m = r.Mechs[0];
+            b.HurlCd = b.LeapCd = b.SmashCd = 50;
+            for (int t = 0; t < 60; t++) { if (!keepCamp) NoCamp(m); b.X = m.X - 50; b.Z = m.Z; b.Vx = b.Vz = 0; b.State = EState.Hunt; r.Step(frame(t)); r.Events.Clear(); }
+            hurl = 50 - b.HurlCd; leap = 50 - b.LeapCd; smash = 50 - b.SmashCd;
+        }
+
         [Test]
         public void ACampingMech_HalvesTheHurlLeapAndSmashWaits()
         {
-            float Spent(bool camp)
+            foreach (bool camp in new[] { false, true })
             {
-                var r = Level(god: true); var m = r.Mechs[0]; var b = Boss(r, -90);   // far: nothing in reach
-                if (camp) for (int t = 0; t < Ticks(HlTune.CampAfter + 0.5f); t++) { b.X = m.X - 90; b.Z = m.Z; r.Step(new[] { Idle(m) }); }
+                var r = Level(god: true); var m = r.Mechs[0]; var b = Boss(r, -50);
+                if (camp) for (int t = 0; t < Ticks(HlTune.CampAfter + 0.5f); t++) { b.X = m.X - 50; b.Z = m.Z; b.State = EState.Hunt; b.HurlCd = b.LeapCd = b.SmashCd = b.CallCd = 50; r.Step(new[] { Idle(m) }); r.Events.Clear(); }
                 Assert.AreEqual(camp, m.Camping);
-                b.HurlCd = b.LeapCd = b.SmashCd = 50;
-                for (int t = 0; t < 60; t++) { if (!camp) NoCamp(m); b.X = m.X - 90; b.Z = m.Z; b.State = EState.Hunt; r.Step(new[] { Idle(m) }); }
-                return 50 - b.HurlCd;
+                Spent(r, b, t => new[] { Idle(m) }, camp, out float hurl, out float leap, out float smash);
+                float want = camp ? HlRoster.CampWaitMul : 1f;
+                Assert.AreEqual(want, hurl, 0.05f, "hurl, camp " + camp); Assert.AreEqual(want, leap, 0.05f, "leap"); Assert.AreEqual(want, smash, 0.05f, "smash");
             }
-            Assert.AreEqual(1f, Spent(false), 0.05f);
-            Assert.AreEqual(HlRoster.CampWaitMul, Spent(true), 0.05f);
+        }
+
+        // Reviewer F4: a partner camping 150 m away does not speed the boss up against the pilot who fights it on the move.
+        [Test]
+        public void APartnerCamping150mAway_LeavesTheWaitsAlone()
+        {
+            var r = Level(god: true, players: 2); var m = r.Mechs[0]; var q = r.Mechs[1]; var b = Boss(r, -50);
+            r.DevTeleport(q, m.X + 100f, m.Z);
+            PilotInput[] Frame(int t) => new[] { Idle(m), PilotInput.Make(0, 0, q.X + 40, q.Y + HlTune.EyeHeight, q.Z, 0) };
+            for (int t = 0; t < Ticks(HlTune.CampAfter + 0.5f); t++) { NoCamp(m); b.X = m.X - 50; b.Z = m.Z; b.State = EState.Hunt; b.HurlCd = b.LeapCd = b.SmashCd = b.CallCd = 50; r.Step(Frame(t)); r.Events.Clear(); }
+            Assert.IsTrue(q.Camping, "the partner camps"); Assert.IsFalse(m.Camping, "the fighter does not");
+            Assert.That(Math.Sqrt((q.X - b.X) * (q.X - b.X) + (q.Z - b.Z) * (q.Z - b.Z)), Is.GreaterThan(HlRoster.HurlHi), "out of the hurl's reach");
+            Spent(r, b, Frame, false, out float hurl, out float leap, out float smash);
+            Assert.AreEqual(1f, hurl, 0.05f); Assert.AreEqual(1f, leap, 0.05f); Assert.AreEqual(1f, smash, 0.05f);
+        }
+
+        // Reviewer F7: called drones do not count against the enraged tick swarm's cap.
+        [Test]
+        public void FourCalledDrones_DoNotShrinkTheEnragedSwarm()
+        {
+            var r = Level(god: true); var m = r.Mechs[0]; var b = Boss(r, -50);
+            b.Phase = 3; b.Hp = b.MaxHp * 0.3f;
+            for (int k = 0; k < HlRoster.CallMax; k++) { var d = CalledDrone(r, m, 30 + k * 3); d.Owner = b.Id; }
+            float bx = b.X, bz = b.Z; int landed = -1;
+            b.Swarm = 0;
+            for (int t = 0; t < Ticks(4f) && landed < 0; t++)
+            {
+                NoCamp(m); Hold(b, bx, bz); b.HurlCd = b.LeapCd = b.SmashCd = b.CallCd = b.QuakeCd = b.ThrowCd = b.BlockCd = 99;
+                r.Step(new[] { Idle(m) });
+                foreach (var e in r.Events) if (e.Type == HlEv.BossCall && e.X2 == 0) landed = e.B;
+                r.Events.Clear();
+            }
+            Assert.AreEqual(HlRoster.BossSwarmSize, landed);
+        }
+
+        // Reviewer F10: the slab's ring sits on the mech (no lead), so a pilot walking a straight line is not caught where it will be.
+        [Test]
+        public void TheHurlRing_SitsOnTheMech_NoLead()
+        {
+            var r = Level(); var m = r.Mechs[0]; var b = Boss(r, -50);
+            float bx = b.X, bz = b.Z; bool told = false;
+            for (int t = 0; t < Ticks(HlRoster.HurlFirst + 2f) && !told; t++)
+            {
+                NoCamp(m); Hold(b, bx, bz); b.LeapCd = b.SmashCd = b.BlockCd = b.CallCd = 99; b.Cd = 99;
+                r.Step(new[] { Idle(m, b.HurlCd < 0.5f ? 1 : 0, 0) });   // walking east (away, down the open street) as the hurl comes
+                foreach (var e in r.Events) if (e.Type == HlEv.BossHurlTell && e.B >= 0) told = true;
+                r.Events.Clear();
+            }
+            Assert.IsTrue(told); Assert.That(Math.Abs(m.Vx), Is.GreaterThan(1f), "it walks");
+            Assert.AreEqual(m.X, b.Ax, 0.25f); Assert.AreEqual(m.Z, b.Az, 0.25f);
+        }
+
+        // Reviewer F10: a stagger in the hurl's tell clears its target.
+        [Test]
+        public void AStaggerInTheHurlTell_ClearsItsTarget()
+        {
+            var r = Level(god: true); var m = r.Mechs[0]; var b = Boss(r, -50);
+            float bx = b.X, bz = b.Z;
+            for (int t = 0; t < Ticks(HlRoster.HurlFirst + 2f) && b.State != EState.Hurl; t++) { NoCamp(m); Hold(b, bx, bz); b.LeapCd = b.SmashCd = b.BlockCd = b.CallCd = 99; b.Cd = 99; r.Step(new[] { Idle(m) }); r.Events.Clear(); }
+            Assert.AreEqual(EState.Hurl, b.State); Assert.AreEqual(m.Idx, b.HurlAt);
+            r.hitEnemy(b, 1, 0, HitKind.Heavy, Grade.Perfect);
+            Assert.AreNotEqual(EState.Hurl, b.State); Assert.AreEqual(-1, b.HurlAt);
         }
 
         // ---- the wave-3 Juggernaut takes only the windows

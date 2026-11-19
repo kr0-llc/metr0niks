@@ -165,6 +165,7 @@ namespace Hardlight.Sim
         // and bursts like a thrown drone (LobDmgNear within LobNear, LobDmgFar within LobFar, x DmgMul). It needs no drone and ignores a Decoy (EX-8).
         public const float HurlLo = 30f, HurlHi = 70f, HurlCampLo = 12f;
         public const float HurlTell = 1.2f, HurlFirst = 5f, HurlEvery = 7f, HurlEveryRage = 5f, HurlRetry = 0.5f, HurlRecover = 0.4f;
+        public const float HurlLead = 0f;   // reviewer F10: the slab's ring sits on the mech (no lead, unlike the drone throw's LobLead): the hurl punishes standing, not walking
         // The drone call: from phase 1 it roars CallTell (BossTell B 6), then CallSize riot drones land CallLo to CallHi round it, every CallEvery
         // (CallEveryRage enraged), at most CallMax of its drones alive. Called (EX-2, EX-3): no scrap, no Bandwidth, no kill stats, no Perfect or
         // Tandem pay; they fall with it, and it may grab and throw them.

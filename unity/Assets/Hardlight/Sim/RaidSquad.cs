@@ -6,8 +6,8 @@ namespace Hardlight.Sim
 {
     // GDD-D142 (Proposed, built under ship-first 2026-11-19; kr0: "the game feels like I can just stand in a single spot and shoot"): the riot drones
     // hunting one mech are its squad. Each drone re-plans every SquadThink (offset by its Id): it takes a slot spread across SquadArc round the mech
-    // (all the way round, and one drone behind the aim, when the pilot camps), ducks to cover after a hit and pops out somewhere else, and waits its
-    // turn to fire, so orbs come as a beat from different sides. Exploit-hunter plan findings (2026-11-19) folded in: camping is a trailing window
+    // (all the way round, and one drone behind the aim, when the pilot camps), ducks to cover after a hit and pops out somewhere else, and spaces its
+    // wind-up from the others (SquadFireGap between starts, nobody holds a turn), so orbs come as a beat from different sides. Exploit-hunter plan findings (2026-11-19) folded in: camping is a trailing window
     // (EX-1), only a hit sends a drone to cover, at most floor(n / 3) hide and never when the pilot camps (EX-4), the zone camps after 10 s (EX-5),
     // cover ends after CoverMax and at once when the drone is Marked (EX-6). No new hit: orb damage, speed and cooldown are unchanged.
     public sealed partial class Mech
@@ -16,8 +16,7 @@ namespace Hardlight.Sim
         public int CampAt, CampN;
         public float CampT;                               // seconds the samples have stayed within CampBox of where it stands (at the last sample)
         public bool Camping; public float CampX, CampZ;   // camping now, and where it stood when it began (the views' ring)
-        public int Turn;                                  // the drone holding this mech's fire turn (a tell or a burst under way; 0 none)
-        public int LastOrbAt = -100000;                   // the tick the last drone orb at this mech left
+        public int LastTellAt = -100000;                  // the tick the last drone wind-up at this mech began (starts are SquadFireGap apart; reviewer F1)
     }
 
     public sealed partial class Enemy
@@ -53,11 +52,11 @@ namespace Hardlight.Sim
                 if (p.CampHX == null) { p.CampHX = new float[CampLen]; p.CampHZ = new float[CampLen]; }
                 if (p.Dead)
                 {
-                    p.CampN = 0; p.CampT = 0; p.Turn = 0;
+                    p.CampN = 0; p.CampT = 0;
                     if (p.Camping) { p.Camping = false; Emit(HlEv.Camping, p.Idx, 0, p.CampX, p.Y, p.CampZ); }
                     continue;
                 }
-                if (Tick % CampSampleTicks == 0) campSample(p);
+                if (Tick % CampSampleTicks == 0 && !p.Braced) campSample(p);   // reviewer F3: bracing in Netsight freezes the window (no fire, so nothing to exploit)
                 bool zone = Charging && InZone(p);   // EX-5: holding the charging zone camps only after CampAfterZone
                 bool camp = p.CampT >= (zone ? HlTune.CampAfterZone : HlTune.CampAfter);
                 if (camp != p.Camping)
@@ -65,11 +64,6 @@ namespace Hardlight.Sim
                     p.Camping = camp;
                     if (camp) { p.CampX = p.X; p.CampZ = p.Z; }
                     Emit(HlEv.Camping, p.Idx, camp ? 1 : 0, p.CampX, p.Y, p.CampZ);
-                }
-                if (p.Turn != 0)
-                {
-                    Enemy d = null; foreach (var e in Enemies) if (e.Id == p.Turn) { d = e; break; }
-                    if (d == null || !d.Alive || (d.Wind <= 0 && d.Burst == 0) || d.HeldBy != 0 || d.Off > 0 || d.Dropping) p.Turn = 0;
                 }
             }
         }
@@ -93,19 +87,14 @@ namespace Hardlight.Sim
         /// <summary>True when the mech is camping (GDD-D142): its squad spreads all the way round, walkers sprint at it, the Juggernaut's waits run faster.</summary>
         public bool IsCamping(Mech p) => p != null && p != TruckMech && p.Camping && !p.Dead;
 
-        // ---- the fire turn: one tell at a time per mech, the next SquadFireGap after the last orb left (a burst keeps its turn for its second orb)
+        // ---- the fire beat (reviewer F1): the starts of wind-ups at one mech are at least SquadFireGap apart. Nobody holds a turn, so each drone keeps
+        // its own cadence (a burst's second orb waits under the same spacing) and orbs never arrive as one salvo (every wind-up is DroneWindUp long).
 
-        bool turnFree(Mech p, Enemy b) =>
-            p == TruckMech || p.Turn == b.Id || (p.Turn == 0 && Tick - p.LastOrbAt >= (int)Math.Round(HlTune.SquadFireGap * FixedClock.Hz));
+        static int FireGapTicks => (int)Math.Round(HlTune.SquadFireGap * FixedClock.Hz);
 
-        void takeTurn(Mech p, Enemy b) { if (p != TruckMech) p.Turn = b.Id; }
+        bool turnFree(Mech p, Enemy b) => p == TruckMech || Tick - p.LastTellAt >= FireGapTicks;
 
-        void orbLeft(Mech p, Enemy b)
-        {
-            if (p == TruckMech) return;
-            p.LastOrbAt = Tick;
-            if (p.Turn == b.Id && b.Burst == 0) p.Turn = 0;
-        }
+        void takeTurn(Mech p, Enemy b) { if (p != TruckMech) p.LastTellAt = Tick; }
 
         // ---- the squad brain (droneAI calls it while the drone hunts a mech; not when lured, pod-bound, Marked or hunting the truck)
 
@@ -141,13 +130,13 @@ namespace Hardlight.Sim
 
         void droneThink(Enemy b, Mech p)
         {
-            bool hit = b.Hp < b.SqHp;
-            b.SqHp = b.Hp;
+            bool hit = b.Hp < b.SqHp, busy = b.Wind > 0 || b.Burst != 0;
+            if (!(hit && busy)) b.SqHp = b.Hp;   // hit mid tell or burst: the hit carries to the next think
             squadOf(p, b);
             int n = squadBuf.Count, hidden = 0;
             foreach (var d in squadBuf) if (d.Sq == 1) hidden++;
             // EX-4: only a hit sends it to cover; at most floor(n / CoverShare) hidden; never while its pilot camps; not mid tell or burst
-            if (hit && b.CoverCd <= 0 && !p.Camping && hidden < n / HlTune.CoverShare && b.Wind <= 0 && b.Burst == 0 && seekCover(b, p)) return;
+            if (hit && b.CoverCd <= 0 && !p.Camping && hidden < n / HlTune.CoverShare && !busy && seekCover(b, p)) return;
             slotFor(b, p, out float sx, out float sz, out bool flank);
             byte was = b.Sq;
             b.Sq = flank ? (byte)4 : (byte)3; b.SqX = sx; b.SqZ = sz; b.SqY = b.Y;
@@ -284,7 +273,7 @@ namespace Hardlight.Sim
         void HashSquadMech(ref StateHasher h, Mech p)
         {
             h.U(0xCA4F); h.U((ulong)p.CampAt); h.U((ulong)p.CampN); h.F(p.CampT); h.B(p.Camping); h.F(p.CampX); h.F(p.CampZ);
-            h.U((ulong)p.Turn); h.U((ulong)(uint)p.LastOrbAt);
+            h.U((ulong)(uint)p.LastTellAt);
             if (p.CampHX != null) for (int k = 0; k < p.CampN; k++) { int at = (p.CampAt - k + p.CampHX.Length) % p.CampHX.Length; h.F(p.CampHX[at]); h.F(p.CampHZ[at]); }
         }
     }

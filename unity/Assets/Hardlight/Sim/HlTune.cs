@@ -214,7 +214,7 @@ namespace Hardlight.Sim
         public const int SquadRays = 4;             // at most this many sight rays in one drone's decision (cover search, peek search)
         public const float SquadArc = 200f;         // degrees: a squad's slots spread across this arc round its mech, centred on the squad's mean bearing
         public const float SquadSlotK = 0.8f;       // the slots sit at this share of DroneRange from the mech
-        public const float SquadFireGap = 0.35f;    // one DroneTell at a time per mech; the next may start this long after the last orb left
+        public const float SquadFireGap = 0.35f;    // the starts of wind-ups at one mech are at least this far apart (reviewer F1: nobody holds a turn)
         public const float CoverStep = 10f;         // cover candidates: this far to the drone's sides and back, at its height
         public const float CoverHoldLo = 1.0f, CoverHoldHi = 1.6f;   // held in cover this long (raid Rng), then it peeks
         public const float CoverCd = 4f;            // EX-4: counted from the end of the peek: at most one hide per CoverCd
@@ -228,8 +228,8 @@ namespace Hardlight.Sim
         public const float CampWindow = 12f, CampBox = 14f, CampAfter = 5f, CampAfterZone = 10f;
 
         // ---- GDD-D143 (Proposed, ship-first): the police walker sprints and stomps (RaidWalker). Its walk is unchanged (WalkerSpeed).
-        public const float SprintLo = 20f, SprintHi = 55f;   // in sight this far away (a camping mech: any range in sight beyond WalkerEngage)
-        public const float SprintTell = 0.7f, SprintSpeed = 3.2f * SpeedK, SprintTime = 3f, SprintTurn = 1.0f;   // 5.82 m/s, under the mech's 8
+        public const float SprintLo = 20f, SprintHi = 40f;   // in sight this far away (a camping mech: any range in sight beyond WalkerEngage); reviewer F5: 40 (was 55), so every sprint can land
+        public const float SprintTell = 0.7f, SprintSpeed = 3.2f * SpeedK, SprintTime = 4.6f, SprintTurn = 1.0f;   // 5.82 m/s, under the mech's 8; 4.6 s (was 3) covers 26.8 m + WalkerEngage 13.75 = 40.5 m, past SprintHi
         public const float SprintRecover = 0.6f, SprintCd = 7f, SprintCdElite = 4.5f;
         public const float StompR = 7.5f, StompFront = 45f, StompTell = 0.6f, StompSpeed = 25f, StompDmg = 14f, StompRecover = 0.8f, StompCd = 5f;   // outside its front +-StompFront degrees; the ring runs out at StompSpeed; a jump or a dash clears it; the 4 m ledge rule of every quake applies (EX-7)
     }

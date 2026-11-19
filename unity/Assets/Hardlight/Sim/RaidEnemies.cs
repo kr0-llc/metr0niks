@@ -183,6 +183,7 @@ namespace Hardlight.Sim
                 float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
                 bool sees = dist < Move.DroneSight && Los(b.X, b.Y, b.Z, p.X, p.Y + 6, p.Z);
                 if (!sees && b.Burst != 0) { b.Burst = 0; b.Cd = Math.Max(b.Cd, Move.DroneFireEvery); }   // GDD-D138: sight lost mid-burst, the burst is off and the full cooldown runs (no fast single)
+                if (b.Burst != 0 && b.Wind <= 0 && dist >= Move.DroneRange * 1.2f) { b.Burst = 0; b.Cd = Math.Max(b.Cd, Move.DroneFireEvery); }   // reviewer F2: out of its fire range mid-burst, the same
                 // one of the last of a wave closes in to MarkedRange instead of holding at range (pacing)
                 float range = b.Marked ? HlTune.MarkedRange : Move.DroneRange;
                 if (squadOn(b, p)) squadStep(b, p, sees, dt);                  // GDD-D142 (RaidSquad): the squad brain, every SquadThink
@@ -236,7 +237,6 @@ namespace Hardlight.Sim
                     float s = Move.DroneShotSpeed;
                     Orbs.Add(new Orb { X = ox, Y = oy, Z = oz, Vx = tx / td * s, Vy = ty / td * s, Vz = tz / td * s, Life = HlTune.DroneShotLife, Dmg = Move.DroneShotDmg * b.DmgMul, From = b.Id });
                     Emit(HlEv.EnemyShot, b.Id, 0, ox, oy, oz);
-                    orbLeft(p, b);   // GDD-D142: the next drone may tell SquadFireGap from now (a burst keeps the turn)
                 }
             }
             var pod = podFor(b);                          // a pod it wants beats the hunt (M2)

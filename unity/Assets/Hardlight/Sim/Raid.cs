@@ -580,7 +580,7 @@ namespace Hardlight.Sim
         {
             b.Off = 0; b.OffFall = false;
             b.Wind = 0; b.Cd = Math.Max(b.Cd, HlTune.BlackoutGrace);
-            if (b.State == EState.Tell || b.State == EState.Charge || b.State == EState.Slam || b.State == EState.Roar || b.State == EState.Block || b.State == EState.Grab || b.State == EState.Throw || b.State == EState.Smash || b.State == EState.Sprint || b.State == EState.Stomp || b.State == EState.Hurl || LeapCrouch(b)) { b.State = EState.Hunt; b.T = 0; b.HitDone = false; b.Guard = false; }   // Block: GDD-D105 (bossClock breaks it first)
+            if (b.State == EState.Tell || b.State == EState.Charge || b.State == EState.Slam || b.State == EState.Roar || b.State == EState.Block || b.State == EState.Grab || b.State == EState.Throw || b.State == EState.Smash || b.State == EState.Sprint || b.State == EState.Stomp || b.State == EState.Hurl || LeapCrouch(b)) { b.State = EState.Hunt; b.T = 0; b.HitDone = false; b.Guard = false; b.HurlAt = -1; }   // Block: GDD-D105 (bossClock breaks it first)
             Emit(HlEv.EnemyOn, b.Id, (int)b.Kind, b.X, b.CentreY, b.Z);
         }
 

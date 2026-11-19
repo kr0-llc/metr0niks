@@ -36,9 +36,13 @@ namespace Hardlight.Sim
             else if (b.Phase < 2 && hp <= (b.Deck3 ? HlRoster.DeckPhase2 : HlRoster.BossPhase2)) enterPhase(b, 2, hp);
             bool rage = b.Phase >= 3;
             float sm = rage ? HlRoster.BossEnrageSpeed : 1f;
-            float cw = b.Dread && !b.Deck3 && anyCamping() ? HlRoster.CampWaitMul : 1f;   // GDD-D144: against a camping mech its hurl, leap and smash waits run faster
+            // GDD-D144: against a camping mech its waits run faster; reviewer F4: only when that mech is the one it fights (the leap and the smash: its
+            // nearest mech; the hurl: a camper within the hurl's reach), never because a partner stands still somewhere else
+            bool dreadOn = b.Dread && !b.Deck3;
+            float cw = dreadOn && IsCamping(nearestPlayer(b.X, b.Z)) ? HlRoster.CampWaitMul : 1f;
+            float cwh = dreadOn && camperInHurlReach(b) ? HlRoster.CampWaitMul : 1f;
             b.Cd -= dt; b.Aux -= dt; b.Swarm -= dt; b.ThrowCd -= dt; b.SmashCd -= dt * cw;
-            if (b.Dread) { b.QuakeCd -= dt; b.LeapCd -= dt * cw; b.HurlCd -= dt * cw; b.CallCd -= dt; }   // kr0 2026-11-18: the quake ring and the leap slam; GDD-D144: the hurl and the call
+            if (b.Dread) { b.QuakeCd -= dt; b.LeapCd -= dt * cw; b.HurlCd -= dt * cwh; b.CallCd -= dt; }   // kr0 2026-11-18: the quake ring and the leap slam; GDD-D144: the hurl and the call
             if (b.Quaking && b.State != EState.Roar) b.Quaking = false;      // a Blackout knocked the quake ring's tell down
             if (b.Calling && b.State != EState.Roar) b.Calling = false;      // ... or the drone call's roar
             b.BlockCd -= dt;                                           // GDD-D105: counted from each block's start, the block itself included
@@ -803,7 +807,7 @@ namespace Hardlight.Sim
         int swarmAlive(Enemy b)
         {
             int n = 0;
-            foreach (var t in Enemies) if (t.Alive && t.Owner == b.Id) n++;
+            foreach (var t in Enemies) if (t.Alive && t.Kind == EnemyKind.Tick && t.Owner == b.Id) n++;   // reviewer F7: its ticks only (called drones have their own cap)
             return n;
         }
 
@@ -825,7 +829,13 @@ namespace Hardlight.Sim
 
         // ---- GDD-D144 (Proposed, ship-first 2026-11-19): the rubble hurl and the drone call
 
-        bool anyCamping() { foreach (var q in Mechs) if (q.Camping && !q.Dead) return true; return false; }
+        // A camping mech the hurl could pick (HurlCampLo to HurlHi away; sight is left to hurlTarget, so no ray a tick).
+        bool camperInHurlReach(Enemy b)
+        {
+            float hi2 = HlRoster.HurlHi * HlRoster.HurlHi, lo2 = HlRoster.HurlCampLo * HlRoster.HurlCampLo;
+            foreach (var q in Mechs) { if (!IsCamping(q)) continue; float d2 = Dist2(q.X, q.Z, b.X, b.Z); if (d2 >= lo2 && d2 <= hi2) return true; }
+            return false;
+        }
 
         int calledAlive(Enemy b)
         {
@@ -860,7 +870,7 @@ namespace Hardlight.Sim
                 if (q.Dead) continue;
                 float d2 = Dist2(q.X, q.Z, b.X, b.Z);
                 if (d2 > hi2) continue;
-                bool campOk = camp == null && q.Camping && d2 >= clo2, farOk = d2 >= lo2 && d2 > fd;
+                bool campOk = camp == null && IsCamping(q) && d2 >= clo2, farOk = d2 >= lo2 && d2 > fd;
                 if (!campOk && !farOk) continue;
                 if (!Los(b.X, ey, b.Z, q.X, q.Y + Move.ChestY, q.Z)) continue;
                 if (campOk) camp = q;
@@ -873,7 +883,7 @@ namespace Hardlight.Sim
         {
             fistOf(b, out float fx, out _, out float fz);
             float range = (float)Math.Sqrt(Dist2(t.X, t.Z, fx, fz)), flight = Math.Max(HlRoster.LobFlightMin, Math.Min(HlRoster.LobFlightMax, range / HlRoster.LobSpeed));
-            b.Ax = t.X + t.Vx * HlRoster.LobLead * flight; b.Az = t.Z + t.Vz * HlRoster.LobLead * flight; b.Ay = t.Y;
+            b.Ax = t.X + t.Vx * HlRoster.HurlLead * flight; b.Az = t.Z + t.Vz * HlRoster.HurlLead * flight; b.Ay = t.Y;
         }
 
         bool startHurl(Enemy b, bool rage)

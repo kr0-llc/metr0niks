@@ -70,8 +70,9 @@ namespace Hardlight.Tests
 
         // ---- turns
 
+        // Reviewer F1: the starts of wind-ups at one mech are SquadFireGap apart, nobody holds a turn.
         [Test]
-        public void NoTwoTells_AtOneMech_CloserThanWindUpPlusGap()
+        public void NoTwoWindUps_AtOneMech_StartCloserThanSquadFireGap()
         {
             var r = Level(); var m = r.Mechs[0];
             for (int k = 0; k < 4; k++) Drone(r, -30 + k * 20, 28f);
@@ -83,24 +84,75 @@ namespace Hardlight.Tests
                 r.Events.Clear();
             }
             Assert.That(tells.Count, Is.GreaterThan(8), "the squad fires");
-            int min = Ticks(HlTune.DroneWindUp + HlTune.SquadFireGap) - 1;
-            for (int i = 1; i < tells.Count; i++) Assert.That(tells[i] - tells[i - 1], Is.GreaterThanOrEqualTo(min), "tell " + i);
+            for (int i = 1; i < tells.Count; i++) Assert.That(tells[i] - tells[i - 1], Is.GreaterThanOrEqualTo(Ticks(HlTune.SquadFireGap)), "tell " + i);
         }
 
+        // Reviewer F1: the spacing never throttles a squad. Four drones at a still mech fire at about their own cadence (one orb per
+        // DroneFireEvery x 0.85..1.15 + DroneWindUp each, about 2.15 s), so 20 s brings at least 30 orbs (a one-tell-at-a-time turn gave about 25).
         [Test]
-        public void ABurst_KeepsItsTurn_ForItsSecondOrb()
+        public void FourDrones_KeepTheirOwnCadence_TheSpacingDoesNotThrottle()
+        {
+            var r = Level(); var m = r.Mechs[0];
+            for (int k = 0; k < 4; k++) Drone(r, -30 + k * 20, 28f);
+            int orbs = 0;
+            for (int t = 0; t < Ticks(20f); t++)
+            {
+                NoCamp(m); r.Step(new[] { Idle(m) });
+                foreach (var e in r.Events) if (e.Type == HlEv.EnemyShot) orbs++;
+                r.Events.Clear();
+            }
+            Assert.That(orbs, Is.GreaterThanOrEqualTo(30));
+        }
+
+        // A burst still fires its second orb, and another drone may tell between its orbs (nothing is held, reviewer F1).
+        [Test]
+        public void ABurst_FiresItsSecondOrb_AndAnotherDroneMayTellBetween()
         {
             var r = Level(HlTune.DroneBurstFrom); var m = r.Mechs[0];
-            var a = Drone(r, -10, 28f); var b = Drone(r, 10, 28f); b.Cd = 999;   // b would be next in line
+            var a = Drone(r, -10, 28f); var b = Drone(r, 10, 28f); b.Cd = 999;
             string seq = "";
-            for (int t = 0; t < Ticks(6f) && seq.Length < 4; t++)
+            for (int t = 0; t < Ticks(6f) && seq.Replace("b", "").Length < 4; t++)
             {
-                r.Step(new[] { Idle(m) });
-                foreach (var e in r.Events) { if (e.Type == HlEv.DroneTell && e.A == a.Id) seq += "T"; if (e.Type == HlEv.EnemyShot && e.A == a.Id) seq += "S"; }
+                NoCamp(m); r.Step(new[] { Idle(m) });
+                foreach (var e in r.Events)
+                {
+                    if (e.Type == HlEv.DroneTell && e.A == a.Id) seq += "T";
+                    if (e.Type == HlEv.EnemyShot && e.A == a.Id) seq += "S";
+                    if (e.Type == HlEv.DroneTell && e.A == b.Id) seq += "b";
+                }
                 r.Events.Clear();
-                if (seq == "TS") { Assert.AreEqual(a.Id, m.Turn, "the burst holds the turn between its orbs"); b.Cd = 0; }
+                if (seq == "TS") b.Cd = 0;
             }
-            Assert.AreEqual("TSTS", seq);
+            Assert.AreEqual("TSTS", seq.Replace("b", ""));
+            StringAssert.Contains("TSb", seq, "the second drone tells between the burst's orbs");
+        }
+
+        // Reviewer F2: a burst drone pushed out of fire range mid-burst drops the burst (full cooldown) and holds nothing; a second drone in
+        // range and ready tells within 1.5 s.
+        [Test]
+        public void ABurstDrone_OutOfRange_DropsItsBurst_AndASecondDroneStillTells()
+        {
+            var r = Level(HlTune.DroneBurstFrom); var m = r.Mechs[0];
+            var a = Drone(r, 0, 28f); var b = Drone(r, -10, 25f); b.Cd = 999;
+            bool shot = false;
+            for (int t = 0; t < Ticks(4f) && !shot; t++)
+            {
+                NoCamp(m); r.Step(new[] { Idle(m) });
+                foreach (var e in r.Events) if (e.Type == HlEv.EnemyShot && e.A == a.Id) shot = true;
+                r.Events.Clear();
+            }
+            Assert.IsTrue(shot, "the burst's first orb"); Assert.AreEqual(1, a.Burst);
+            a.X = m.X; a.Z = m.Z + 55f; a.Vx = a.Vz = 0;   // up the open street, past DroneRange x 1.2 (48.75 m)
+            b.Cd = 0; int told = -1;
+            for (int t = 0; t < Ticks(1.5f) && told < 0; t++)
+            {
+                NoCamp(m); a.Z = m.Z + 55f; r.Step(new[] { Idle(m) });
+                foreach (var e in r.Events) if (e.Type == HlEv.DroneTell && e.A == b.Id) told = t;
+                r.Events.Clear();
+            }
+            Assert.AreEqual(0, a.Burst, "out of range: the burst is off");
+            Assert.That(a.Cd, Is.GreaterThan(HlTune.DroneBurstGap), "and the full cooldown runs");
+            Assert.That(told, Is.GreaterThanOrEqualTo(0), "the second drone tells");
         }
 
         // ---- cover and peek
@@ -131,7 +183,7 @@ namespace Hardlight.Tests
         {
             r = Level(); var m = r.Mechs[0];
             Assert.IsTrue(CoverSpot(r, m, out float x, out float z, out float deg), "a corner near the crossing");
-            d = r.SpawnAt(EnemyKind.Drone, false, x, z); d.Dropping = false; d.Vy = 0; d.Y = m.Y + HlTune.DroneHover; d.Hp = d.MaxHp = 9999; d.Cd = 0;
+            d = r.SpawnAt(EnemyKind.Drone, false, x, z); d.Dropping = false; d.Vy = 0; d.Y = m.Y + HlTune.DroneHover; d.Hp = d.MaxHp = 9999; d.Cd = 1f;   // it fired a moment ago (not winding up at its think)
             Drone(r, deg - 30, 30f); Drone(r, deg + 30, 30f);
             d.SqHp = d.Hp;
             r.hitEnemy(d, 10, 0, HitKind.Light, Grade.None);
@@ -329,8 +381,49 @@ namespace Hardlight.Tests
             Assert.That(stop * Dt, Is.InRange(HlTune.CampAfter - 2.5f, HlTune.CampAfter + 0.5f), "camping about CampAfter after it stopped (the end of the walk is inside the box)");
         }
 
+        // EX-5 (reviewer F10: a behaviour test): a mech holding the charging zone is not camping after 8 s, and is by 11 s.
         [Test]
-        public void InTheChargingZone_CampingWaits10s() => Assert.AreEqual(10f, HlTune.CampAfterZone);   // EX-5 (the zone switch is in squadTick; the camp window is the same)
+        public void InTheChargingZone_NotCampingAt8s_CampingBy11s()
+        {
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
+            r.Dev.God = true; r.Dev.Freeze = true;
+            r.DevJumpWave(4); r.Queue.Clear(); r.ClearEnemies(); r.Events.Clear();
+            var m = r.Mechs[0];
+            r.Step(new[] { Idle(m) });
+            r.DevTeleport(m, r.ExtractX, r.ExtractZ);
+            for (int t = 0; t < 2 * 60; t++) { r.Step(new[] { Idle(m).WithUse(true) }); r.Events.Clear(); }   // activate the uplink
+            r.Queue.Clear(); r.ClearEnemies();
+            r.Step(new[] { Idle(m) }); r.Events.Clear();
+            Assert.IsTrue(r.Charging, "the charge runs"); Assert.IsTrue(r.InZone(m), "in the zone");
+            NoCamp(m); m.Camping = false;
+            for (int t = 0; t < Ticks(8f); t++) { r.Step(new[] { Idle(m) }); r.Events.Clear(); }
+            Assert.IsTrue(r.Charging && r.InZone(m)); Assert.IsFalse(m.Camping, "8 s in the zone");
+            for (int t = 0; t < Ticks(3f); t++) { r.Step(new[] { Idle(m) }); r.Events.Clear(); }
+            Assert.IsTrue(r.InZone(m)); Assert.IsTrue(m.Camping, "11 s in the zone");
+        }
+
+        // Reviewer F3: bracing in Netsight (no move, no fire) freezes the camp window: 8 s braced, never camping.
+        [Test]
+        public void BracedInNetsight_8s_NeverCamps()
+        {
+            var r = Level(); var m = r.Mechs[0];
+            for (int t = 0; t < Ticks(8f); t++) { r.Step(new[] { Idle(m, PilotInput.Netsight) }); r.Events.Clear(); Assert.IsFalse(m.Camping, "t " + t); }
+            Assert.IsTrue(m.Braced);
+        }
+
+        // Reviewer F10: the Convoy truck is a hunt target but never camps (never sampled, IsCamping false), however long it stands.
+        [Test]
+        public void TheConvoyTruck_NeverCamps()
+        {
+            var r = new Raid(RaidSpec.Convoy(2), 4, 1, true, 4); r.Dev.God = true;
+            for (int t = 0; t < Ticks(12f); t++)
+            {
+                r.Step(new[] { Idle(r.Mechs[0]) });
+                foreach (var e in r.Events) Assert.IsFalse(e.Type == HlEv.Camping && e.A < 0, "no camping event for the truck");
+                r.Events.Clear();
+            }
+            Assert.IsNotNull(r.TruckMech); Assert.IsFalse(r.TruckMech.Camping); Assert.IsFalse(r.IsCamping(r.TruckMech));
+        }
 
         [Test]
         public void TheCampNumbers()
@@ -358,5 +451,25 @@ namespace Hardlight.Tests
 
         [Test]
         public void SameSeedTwice_SameHash() => Assert.AreEqual(Run(5), Run(5));
+
+        // Reviewer F10: two pilots, one camping and one moving, with the level-3 boss down and its drones called: the same seed twice, the same hash.
+        static ulong RunPair(int seed)
+        {
+            var r = new Raid(seed, 2, true, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter(), Loadout.Starter() }, 3);
+            r.Dev.God = true; r.DevJumpWave(5);
+            var ap = new HlAutopilot(0);
+            for (int t = 0; t < Ticks(40f) && r.State == RaidState.Playing; t++)
+            {
+                var b = r.Mechs[1];
+                Raid.Forward(b.Aim, out float fx, out float fz);
+                r.Step(new[] { ap.Next(r), PilotInput.Make(0, 0, b.X + fx * 40, b.Y + HlTune.EyeHeight, b.Z + fz * 40, PilotInput.Fire) });   // pilot 2 stands and fires
+                r.Events.Clear();
+            }
+            Assert.IsTrue(r.Mechs[1].Camping || r.Mechs[1].Dead, "pilot 2 camps");
+            return r.StateHash();
+        }
+
+        [Test]
+        public void TwoPilots_OneCamping_BossCalling_SameSeedTwice_SameHash() => Assert.AreEqual(RunPair(4), RunPair(4));
     }
 }

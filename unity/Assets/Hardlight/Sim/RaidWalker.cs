@@ -8,10 +8,12 @@ namespace Hardlight.Sim
     //   Sprint: a mech in sight SprintLo to SprintHi away (a camping mech, GDD-D142: any range in sight past WalkerEngage) and its sprint ready: it
     //     stands and paws the ground for SprintTell, then runs at SprintSpeed (under a mech's top speed) for up to SprintTime, turning only SprintTurn
     //     rad/s, so a sidestep makes it overshoot. No contact damage. Inside WalkerEngage it goes straight into its ordinary ram tell.
-    //   Stomp: a grounded mech within StompR outside its front +-StompFront (beside or behind it, where the ram cannot reach): it rears up for
+    //   Stomp: a grounded mech within StompR outside its front +-StompFront (beside or behind it) while its ram cools down (reviewer F5: the ram
+    //     stays the answer to a mech beside it when it is ready, its tell aims at the mech): it rears up for
     //     StompTell with a ring of the full reach, then stamps a shockwave out to StompR (StompDmg x the level's damage to mechs on the ground and not
     //     dashing; the 4 m ledge rule of every quake applies, EX-7).
-    // A Decoy beats both (it walks at the hologram, as before). The Bulwark is untouched (its own AI).
+    // A Decoy beats both (it walks at the hologram, as before). The Bulwark is untouched (its own AI). Each cooldown is set as its tell starts, and
+    // again as the move ends, so a cancelled tell still waits (reviewer F6).
     public sealed partial class Enemy
     {
         public float SprintCd, StompCd;                   // GDD-D143: seconds to the walker's next sprint and stomp (hashed for walkers)
@@ -78,16 +80,16 @@ namespace Hardlight.Sim
         // In the hunt, before its ram tell: a stomp at a mech beside or behind it, else a sprint at a mech far off. True when one started.
         bool walkerStart(Enemy b, Mech p, float dx, float dz, float dist, bool sees)
         {
-            if (b.StompCd <= 0 && p.Grounded && Math.Abs(p.Y - b.Y) < 4 && dist < HlTune.StompR && dist > 0.1f
+            if (b.StompCd <= 0 && b.Cd > 0 && p.Grounded && Math.Abs(p.Y - b.Y) < 4 && dist < HlTune.StompR && dist > 0.1f
                 && (dx * DetMath.Sin(b.Head) + dz * DetMath.Cos(b.Head)) / dist < StompFrontCos)
             {
-                b.State = EState.Stomp; b.T = HlTune.StompTell; b.Vx = 0; b.Vz = 0;
+                b.State = EState.Stomp; b.T = HlTune.StompTell; b.Vx = 0; b.Vz = 0; b.StompCd = HlTune.StompCd;   // reviewer F6: the cooldown runs from the tell (a stagger, Blackout or Decoy keeps it)
                 Emit(HlEv.WalkerStompTell, b.Id, p.Idx, b.X, b.Y, b.Z, HlTune.StompTell, Grade.None, HlTune.StompR);
                 return true;
             }
             if (b.SprintCd <= 0 && sees && ((dist >= HlTune.SprintLo && dist <= HlTune.SprintHi) || (IsCamping(p) && dist > Move.WalkerEngage)))
             {
-                b.State = EState.Sprint; b.T = HlTune.SprintTell + HlTune.SprintTime; b.Vx = 0; b.Vz = 0;
+                b.State = EState.Sprint; b.T = HlTune.SprintTell + HlTune.SprintTime; b.Vx = 0; b.Vz = 0; b.SprintCd = b.Elite ? HlTune.SprintCdElite : HlTune.SprintCd;   // F6, as the stomp
                 Emit(HlEv.WalkerSprintTell, b.Id, p.Idx, b.X, b.Y, b.Z, HlTune.SprintTell, Grade.None, p.X, p.Y, p.Z);
                 return true;
             }
