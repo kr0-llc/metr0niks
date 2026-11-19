@@ -12,6 +12,11 @@ namespace Hardlight.Runtime.Feel
     //              cannot push the boss's slam ring out of the pool.
     //   Walker ram (workstream B, QA-2): a lane on the ground from the walker along its charge line, as long as the ram runs and as wide as its hit,
     //              drawn the frame WalkerTell lands; it shrinks behind the walker as it runs and goes at the hit or the end of the charge.
+    //   Walker sprint (GDD-D143, 2026-11-19): a hazard-amber lane from the walker along its heading for the run to come (17.5 m at most), turning with it while it stands and
+    //              shortening as it runs; amber, not red, since the run itself does no damage; the red ram lane follows when it ends in WalkerTell.
+    //   Walker stomp (GDD-D143): the stomp's whole reach (StompR) as a red arc round the walker, open across the safe front 90 degrees, and a second arc growing out to it
+    //              over the 0.6 s tell; both go on the blow or when the walker leaves its Stomp.
+    //   Drone call (GDD-D144): the two bands the called drones land between (CallLo, CallHi) round the Juggernaut for the 1 s roar.
     //   Bulwark bash (QA-3): a fan of the bash's reach (BashHitR, the shield's arc) that follows the Bulwark's heading, since the blow goes where it faces
     //              at the strike, not where it faced at the tell; it goes when the bash lands.
     public sealed class GroundTells : MonoBehaviour
@@ -25,9 +30,13 @@ namespace Hardlight.Runtime.Feel
             public GameObject Go; public LineRenderer Line; public MeshRenderer Shade; public Material Mat;
             public float Age, Life; public Color Colour; public float Fill; public bool Creak;
             public Enemy Who; public Mode How; public Vector2 Facing; public Mesh Sector; public Vector3[] Verts; public float Len;
+            public float Radius; public bool Grow;
         }
-        public enum Mode { Ring, Lane, Arc }
+        public enum Mode { Ring, Lane, Arc, Run, Grow }
         static readonly Vector3[] laneBuf = new Vector3[4];
+        public const int StompArcPoints = 28;
+        public const float RunHalfWidth = 1.8f;
+        static readonly Vector3[] stompBuf = new Vector3[StompArcPoints];
         static int[] fanTris;
         public const int ArcSegments = 16;
         public const float LaneLift = 0.2f;
@@ -38,6 +47,8 @@ namespace Hardlight.Runtime.Feel
         public int Lanes => Count(Mode.Lane);
         public int Arcs => Count(Mode.Arc);
         public int Rings => Count(Mode.Ring);
+        public int Runs => Count(Mode.Run);
+        public int Grows => Count(Mode.Grow);
         int Count(Mode m) { int n = 0; foreach (var t in live) if (t.How == m) n++; return n; }
         // The unit direction (x, z) an enemy's live arc is drawn facing, for the tests.
         public bool TryFacing(Enemy who, out Vector2 facing)
@@ -82,16 +93,52 @@ namespace Hardlight.Runtime.Feel
                 pts[i + 1] = o + new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)) * radius;
             }
         }
+        /// The run still to come, in metres, for a walker whose Sprint timer reads t: the whole run while it stands for the tell (T above SprintTime), then what is left.
+        public static float RunLengthAt(float t) => t > HlTune.SprintTime ? HlTune.SprintTime * HlTune.SprintSpeed : Mathf.Max(2f, t * HlTune.SprintSpeed);
+        /// The stomp's arc: pts sweep from head + frontDeg to head + 360 - frontDeg degrees round o at radius (forward is (sin, cos)), so the safe front cone is left open.
+        public static void StompArc(Vector3 o, float head, float radius, float frontDeg, Vector3[] pts)
+        {
+            int n = pts.Length;
+            for (int i = 0; i < n; i++)
+            {
+                float a = head + (frontDeg + (360f - 2f * frontDeg) * (n > 1 ? i / (float)(n - 1) : 0f)) * Mathf.Deg2Rad;
+                pts[i] = o + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * radius;
+            }
+        }
         public int CreakShades { get { int n = 0; foreach (var t in live) if (t.Creak) n++; return n; } }
 
-        public void Init(HlRunner r) { runner = r; }
+        /// The smarter mobs' feel piece (camp ring, flank chevron, sprint and stomp dust, the hurl and call sounds): made by Init, fed every event from here.
+        public MobAiFx Mobs { get; private set; }
+
+        public void Init(HlRunner r)
+        {
+            runner = r;
+            if (Mobs == null) { Mobs = new GameObject("mob ai fx").AddComponent<MobAiFx>(); Mobs.transform.SetParent(transform, false); Mobs.Init(r, GetComponent<HlFeel>()); }
+        }
 
         public void OnSim(in HlEvent e) { OnSim(e, runner != null ? runner.Raid : null); }
 
         public void OnSim(in HlEvent e, Raid raid)
         {
             if (raid == null) return;
-            if (e.Type == HlEv.WalkerTell || e.Type == HlEv.BulwarkTell)
+            if (Mobs != null) Mobs.OnSim(e, raid);
+            if (e.Type == HlEv.WalkerSprintTell)
+            {
+                var who = Find(raid, e.A);
+                if (who != null && who.Kind == EnemyKind.Walker) AddRun(raid, who);
+            }
+            else if (e.Type == HlEv.WalkerStompTell)
+            {
+                var who = Find(raid, e.A);
+                if (who != null && who.Kind == EnemyKind.Walker) AddStomp(who, e.V > 0f ? e.V : HlTune.StompTell, e.X2 > 0f ? e.X2 : HlTune.StompR);
+            }
+            else if (e.Type == HlEv.BossTell && e.B == 6)
+            {   // GDD-D144, the drone call: the band the two drones land in, for the roar
+                float y = raid.FloorAt(e.X, e.Z, 1f, e.Y + 1f) + 0.2f;
+                AddRing(new Vector3(e.X, y, e.Z), HlRoster.CallLo, SlamRed, Mathf.Max(0.3f, e.V), 0f);
+                AddRing(new Vector3(e.X, y, e.Z), HlRoster.CallHi, SlamRed, Mathf.Max(0.3f, e.V), 0f);
+            }
+            else if (e.Type == HlEv.WalkerTell || e.Type == HlEv.BulwarkTell)
             {
                 var who = Find(raid, e.A);
                 if (who == null) return;
@@ -147,7 +194,7 @@ namespace Hardlight.Runtime.Feel
                 shade.AddComponent<MeshFilter>().sharedMesh = PrimitiveMeshes.GroundQuad();
                 t.Shade = shade.AddComponent<MeshRenderer>(); t.Shade.sharedMaterial = t.Mat; t.Shade.shadowCastingMode = ShadowCastingMode.Off;
             }
-            t.Go.SetActive(true); t.Age = 0; t.Who = null; t.How = Mode.Ring; if (t.Shade != null) t.Shade.GetComponent<MeshFilter>().sharedMesh = PrimitiveMeshes.GroundQuad(); live.Add(t);
+            t.Go.SetActive(true); t.Age = 0; t.Who = null; t.How = Mode.Ring; t.Grow = false; t.Line.loop = true; if (t.Shade != null) t.Shade.GetComponent<MeshFilter>().sharedMesh = PrimitiveMeshes.GroundQuad(); live.Add(t);
             return t;
         }
 
@@ -201,6 +248,50 @@ namespace Hardlight.Runtime.Feel
             t.Shade.transform.localScale = new Vector3(halfW * 2f, 1f, Mathf.Max(0.5f, len));
         }
 
+        // The sprint lane (GDD-D143): amber along the walker's heading, the whole run while it stands for its 0.7 s tell and what is left while it runs. One per walker.
+        void AddRun(Raid raid, Enemy w)
+        {
+            if (Tracks(w, Mode.Run)) return;                                     // a tell delivered twice draws one lane
+            var t = Take(); t.Who = w; t.How = Mode.Run; t.Life = HlTune.SprintTell + HlTune.SprintTime + 0.3f; t.Colour = PillarAmber; t.Fill = 0.28f; t.Creak = false;
+            t.Shade.gameObject.SetActive(true); t.Line.enabled = true; t.Line.positionCount = 4; t.Line.widthMultiplier = 0.3f;
+            PlaceRun(raid, t);
+        }
+
+        void PlaceRun(Raid raid, Tell t)
+        {
+            var w = t.Who;
+            t.Facing = new Vector2(Mathf.Sin(w.Head), Mathf.Cos(w.Head));      // it turns to its mech through the tell and at SprintTurn through the run
+            var o = new Vector3(w.X, w.Y + LaneLift, w.Z);
+            float len = ClipToWall(raid.District, w.X, w.Y, w.Z, t.Facing.x, t.Facing.y, RunLengthAt(w.T));
+            t.Len = len;
+            LaneCorners(o, t.Facing.x, t.Facing.y, RunHalfWidth, Mathf.Max(0.5f, len), laneBuf);
+            for (int i = 0; i < 4; i++) t.Line.SetPosition(i, laneBuf[i]);
+            var mid = (laneBuf[0] + laneBuf[2]) * 0.5f; var f = new Vector3(t.Facing.x, 0, t.Facing.y);
+            t.Shade.transform.position = mid; t.Shade.transform.rotation = Quaternion.LookRotation(f.sqrMagnitude > 1e-6f ? f : Vector3.forward, Vector3.up);
+            t.Shade.transform.localScale = new Vector3(RunHalfWidth * 2f, 1f, Mathf.Max(0.5f, len));
+        }
+
+        // The stomp's reach (GDD-D143): one arc fixed at StompR, one growing out to it; both open across the front cone the stomp does not hit.
+        void AddStomp(Enemy w, float tell, float radius)
+        {
+            if (Tracks(w, Mode.Grow)) return;
+            for (int k = 0; k < 2; k++)
+            {
+                var t = Take(); t.Who = w; t.How = Mode.Grow; t.Life = tell + 0.1f; t.Colour = SlamRed; t.Fill = 0f; t.Creak = false; t.Radius = radius; t.Grow = k == 1;
+                t.Shade.gameObject.SetActive(false);
+                t.Line.enabled = true; t.Line.loop = false; t.Line.positionCount = StompArcPoints; t.Line.widthMultiplier = k == 0 ? 0.35f : 0.6f;
+                PlaceStomp(t);
+            }
+        }
+
+        void PlaceStomp(Tell t)
+        {
+            var w = t.Who; float p = Mathf.Clamp01(t.Age / Mathf.Max(0.05f, t.Life - 0.1f));
+            float r = t.Grow ? t.Radius * (0.2f + 0.8f * p * (2f - p)) : t.Radius;      // eases out to the full reach as the blow lands
+            StompArc(new Vector3(w.X, w.Y + LaneLift, w.Z), w.Head, r, HlTune.StompFront, stompBuf);
+            t.Line.SetPositions(stompBuf);
+        }
+
         // The bash fan: the shield's arc out to the blow's reach, redrawn each frame on the Bulwark's heading.
         void AddArc(Enemy b)
         {
@@ -239,6 +330,8 @@ namespace Hardlight.Runtime.Feel
         {
             var w = t.Who;
             if (w == null || !w.Alive) return true;
+            if (t.How == Mode.Run) return w.State != EState.Sprint;
+            if (t.How == Mode.Grow) return w.State != EState.Stomp;
             if (t.How == Mode.Lane) return !(w.State == EState.Tell || w.State == EState.Charge) || (w.State == EState.Charge && w.HitDone);
             return w.State != EState.Tell;
         }
@@ -270,6 +363,8 @@ namespace Hardlight.Runtime.Feel
                 var t = live[i]; t.Age += dt;
                 if (t.Age >= t.Life || (t.Who != null && Struck(t))) { Release(t); live.RemoveAt(i); continue; }
                 if (t.How == Mode.Lane && raid != null) PlaceLane(raid, t);
+                else if (t.How == Mode.Run && raid != null) PlaceRun(raid, t);
+                else if (t.How == Mode.Grow) PlaceStomp(t);
                 else if (t.How == Mode.Arc) PlaceArc(t);
                 float p = t.Age / t.Life;                                         // 0..1 through the tell
                 float pulse = calm ? 1f : 0.65f + 0.35f * Mathf.Sin(t.Age * (8f + 14f * p));    // it flickers faster as the hit nears

@@ -258,6 +258,9 @@ namespace Hardlight.Runtime.Feel
                 case Sfx.WardenStep: d = Mix(Thump(0.6f, 30f, 1f, 0.5f, 600f), Metal(0.3f, 120f, 0.3f), NoiseBurst(0.4f, 0.3f, 700f, 6f)); break;
                 // Dao pays for propaganda: a paper rip, a dry tearing hiss over a short falling scrape, then a soft flap
                 case Sfx.PropRip: d = Mix(NoiseBurst(0.22f, 0.8f, 5200f, 7f), Sweep(0.16f, 1900f, 650f, 0.25f, true), Late(Thump(0.08f, 150f, 0.35f, 0.3f, 900f), 0.12f)); break;
+                // The police walker's sprint (GDD-D143): one clip for the 0.7 s tell and the 3 s run. The engine winds up under the tell (a sweep and a swell of lowpassed noise,
+                // 60 to 180 Hz), a hard thud as it launches, then climbs on from 180 to 300 Hz under a gallop of footfalls every 0.28 s; the run's end is a short fade.
+                case Sfx.SprintRev: d = SprintRev(); break;
                 default: d = new float[64]; break;
             }
             Normalise(d, 0.92f);
@@ -570,6 +573,21 @@ namespace Hardlight.Runtime.Feel
                 d[i] = amp * env * wob * (0.7f * (float)Math.Sin(ph) + 0.3f * (float)Math.Sin(ph2) + 1.6f * lp);
             }
             return d;
+        }
+
+        // The walker's sprint (Sfx.SprintRev): wind-up, launch thud, then the run's rising engine over a gallop of footfalls.
+        static float[] SprintRev()
+        {
+            float tell = Hardlight.Sim.HlTune.SprintTell, run = Hardlight.Sim.HlTune.SprintTime;
+            const float every = 0.28f;
+            int steps = Mathf.Max(1, Mathf.FloorToInt((run - 0.1f) / every));
+            var parts = new float[4 + steps][];
+            parts[0] = Sweep(tell, 60f, 180f, 0.5f, false);
+            parts[1] = NoiseBurst(tell + run, 0.22f, 650f, 0.5f, true);
+            parts[2] = Late(Sweep(run, 180f, 300f, 0.34f, false), tell);
+            parts[3] = Late(Thump(0.16f, 85f, 0.9f, 0.7f, 1600f), tell);
+            for (int k = 0; k < steps; k++) parts[4 + k] = Late(Thump(0.1f, 70f + 6f * (k & 1), 0.42f, 0.3f, 800f), tell + 0.2f + k * every);
+            return Mix(parts);
         }
 
         // the same buffer starting start seconds later

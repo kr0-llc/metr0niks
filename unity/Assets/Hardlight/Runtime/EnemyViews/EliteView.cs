@@ -27,6 +27,20 @@ namespace Hardlight.Runtime
                     break;
                 }
                 case EState.Charge: p = new ElitePose { Drop = 0.05f, BasePitch = 10f, TorsoPitch = 28f, ArmRaise = -80f, ElbowBend = -5f, Dig = 6f, GaitMul = 1.6f }; break;
+                case EState.Sprint:
+                    if (tLeft > HlTune.SprintTime)
+                    {   // GDD-D143, the sprint's tell: it drops, rocks back and draws both fists in, the rear legs digging
+                        float k = Mathf.Clamp01(1f - (tLeft - HlTune.SprintTime) / HlTune.SprintTell); k = k * k * (3f - 2f * k);
+                        p = new ElitePose { Drop = 0.07f * k, BasePitch = -6f * k, TorsoPitch = -14f * k, ArmRaise = -40f * k, ElbowBend = -60f * k, Dig = 24f * k, GaitMul = 0f };
+                    }
+                    else p = new ElitePose { Drop = 0.04f, BasePitch = 8f, TorsoPitch = 26f, ArmRaise = -70f, ElbowBend = -12f, Dig = 4f, GaitMul = 1.5f };   // the run: pitched into it, fists forward
+                    break;
+                case EState.Stomp:
+                {   // GDD-D143, the stomp: the torso rears back and both fists go overhead, held for the blow
+                    float k = Mathf.Clamp01(1f - tLeft / HlTune.StompTell); k = k * k * (3f - 2f * k);
+                    p = new ElitePose { Drop = -0.03f * k, BasePitch = -10f * k, TorsoPitch = -24f * k, ArmRaise = -125f * k, ElbowBend = -20f * k, Dig = 26f * k, GaitMul = 0f };
+                    break;
+                }
                 case EState.Recover:
                 {
                     float r = Mathf.Clamp01(tLeft / HlTune.WalkerRecover);

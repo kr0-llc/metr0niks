@@ -18,7 +18,7 @@ namespace Hardlight.Runtime
         static readonly Vector3[] WalkerSockets = { new Vector3(0.20f, 0.30f, 0.65f), new Vector3(0.80f, 0.30f, 0.65f), new Vector3(0.20f, 0.30f, 0.15f), new Vector3(0.80f, 0.30f, 0.15f) };
         Transform tripoRoot, tBody, tTell;
         readonly Transform[] tLegs = new Transform[4]; readonly Vector3[] tLegAt = new Vector3[4];
-        bool walkerSplit; float nextTick, heldPhase; Vector3 heldPos; Quaternion heldRot = Quaternion.identity;
+        bool walkerSplit; float nextTick, heldPhase, heldClock; Vector3 heldPos; Quaternion heldRot = Quaternion.identity;
         bool tripoOn, tripoBuilt;
         float tH;
         EliteView eliteView;                 // ASSET-075: the Elite's own body (the Riot Captain), when its part meshes are in HlMeshRefs
@@ -133,7 +133,7 @@ namespace Hardlight.Runtime
             if (eliteView != null)
             {
                 eliteView.Animate(e, t, Time.time, Time.deltaTime);
-                tTell.gameObject.SetActive(e.State == EState.Tell || e.State == EState.Charge);
+                tTell.gameObject.SetActive(e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Sprint || e.State == EState.Stomp);   // GDD-D143: the chest lamp burns through the sprint and the stomp too
                 return;
             }
             float speed = new Vector2(e.Vx, e.Vz).magnitude;
@@ -145,7 +145,7 @@ namespace Hardlight.Runtime
             float baseY = tH * ((walkerSplit ? WalkerHipDrop : 0.4f) - ram.Drop);
             if (tick)
             {
-                heldPhase = phase;
+                heldPhase = phase; heldClock = t;
                 heldPos = new Vector3(0, baseY + Mathf.Abs(Mathf.Sin(phase)) * tH * 0.035f * walk, 0);
                 heldRot = Quaternion.Euler(lean - stag * 22f + Mathf.Sin(t * 9f) * stag * 6f + Mathf.Cos(phase * 2f) * 2f * walk, 0, Mathf.Sin(phase) * 3.5f * walk);
             }
@@ -158,11 +158,20 @@ namespace Hardlight.Runtime
                     float ph = heldPhase * 1.6f + (i == 0 || i == 3 ? 0f : Mathf.PI);
                     float sw = Mathf.Sin(ph) * GaitSwing * walk * ram.GaitMul;
                     bool rear = i >= 2;                                                          // sockets 2 and 3 are the rear pair
-                    tLegs[i].localRotation = Quaternion.Euler(sw + (rear ? ram.Dig : -ram.Dig * 0.6f), 0, 0);   // the rear legs dig in, the front pair braces
+                    // GDD-D143: before a sprint the forelegs paw the road in turn (a negative angle swings the foot forward and up); a stomp lifts both
+                    float paw = !rear && ram.Paw > 0f ? -ram.Paw * Mathf.Max(0f, Mathf.Sin(heldClock * 16f + (i == 0 ? 0f : Mathf.PI))) : 0f;
+                    tLegs[i].localRotation = Quaternion.Euler(sw + (rear ? ram.Dig : -ram.Dig * 0.6f) + paw - (rear ? 0f : ram.Lift), 0, 0);   // the rear legs dig in, the front pair braces
                     tLegs[i].localPosition = tLegAt[i] + Vector3.up * Mathf.Max(0f, Mathf.Cos(ph)) * tH * 0.05f * walk;
                 }
             }
-            tTell.gameObject.SetActive(e.State == EState.Tell || e.State == EState.Charge);
+            bool lit = e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Sprint || e.State == EState.Stomp;
+            tTell.gameObject.SetActive(lit);
+            if (lit)
+            {   // the back strip flares (GDD-D143): the tell lamp grows through a sprint's tell and a stomp's rear-up and flickers (twice a beat at most, never under reduced effects)
+                float lamp = ram.Lamp > 0f ? ram.Lamp : 1f;
+                bool wild = e.State == EState.Sprint && e.T > HlTune.SprintTime && !Feel.FeelSettings.Reduced;
+                tTell.localScale = Vector3.one * (lamp * (wild ? 1f + 0.25f * Mathf.Sin(heldClock * 24f) : 1f));
+            }
         }
     }
 
@@ -172,6 +181,7 @@ namespace Hardlight.Runtime
     public struct RamPose
     {
         public float Drop, Pitch, Dig, GaitMul;       // hull drop as a share of its height, hull pitch and leg dig in degrees, gait multiplier
+        public float Paw, Lift, Lamp;                 // GDD-D143: the forelegs' pawing stroke and the forelegs' lift in degrees; the tell lamp's scale (0 means 1)
         public static RamPose Of(EState state, float tLeft)
         {
             switch (state)
@@ -182,6 +192,20 @@ namespace Hardlight.Runtime
                     return new RamPose { Drop = 0.16f * p, Pitch = -16f * p, Dig = 30f * p, GaitMul = 0f };
                 }
                 case EState.Charge: return new RamPose { Drop = 0.10f, Pitch = 22f, Dig = 8f, GaitMul = 1.6f };
+                case EState.Sprint:
+                {
+                    if (tLeft > HlTune.SprintTime)
+                    {   // the tell: onto its haunches, rocked back, the forelegs pawing the road in turn, the back strip flaring
+                        float k = Mathf.Clamp01(1f - (tLeft - HlTune.SprintTime) / HlTune.SprintTell); k = k * k * (3f - 2f * k);
+                        return new RamPose { Drop = 0.12f * k, Pitch = -12f * k, Dig = 26f * k, GaitMul = 0f, Paw = 34f * k, Lamp = 1f + 0.5f * k };
+                    }
+                    return new RamPose { Drop = 0.05f, Pitch = 16f, Dig = 6f, GaitMul = 1.5f, Lamp = 1.4f };   // the run: nose down, the legs at full stride, the strip lit
+                }
+                case EState.Stomp:
+                {   // it rears up on the hind legs, the forelegs lifted, held at the top for the blow (the Recover after it slumps the hull down)
+                    float k = Mathf.Clamp01(1f - tLeft / HlTune.StompTell); k = k * k * (3f - 2f * k);
+                    return new RamPose { Drop = -0.05f * k, Pitch = -30f * k, Dig = 10f * k, GaitMul = 0f, Lift = 55f * k, Lamp = 1f + 0.4f * k };
+                }
                 case EState.Recover:
                 {
                     float r = Mathf.Clamp01(tLeft / HlTune.WalkerRecover);
