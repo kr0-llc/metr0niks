@@ -273,6 +273,7 @@ namespace Hardlight.Sim
         void HashSquad(ref StateHasher h, Enemy e)
         {
             if (e.Kind == EnemyKind.Drone) { h.U(0x5C0D); h.U(e.Sq); h.F(e.SqT); h.F(e.SqX); h.F(e.SqY); h.F(e.SqZ); h.F(e.SqHp); h.F(e.SqAll); h.F(e.CoverCd); }
+            if (e.Kind == EnemyKind.Walker) { h.U(0x5791); h.F(e.SprintCd); h.F(e.StompCd); }   // GDD-D143
             if (e.Called) h.U(0xCA11);
             if (!e.Roster && e.Owner != 0) { h.U(0x0A7E); h.U((ulong)e.Owner); }
         }

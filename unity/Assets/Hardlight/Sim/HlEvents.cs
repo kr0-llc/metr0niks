@@ -150,7 +150,7 @@ namespace Hardlight.Sim
         BossIncoming,    // GDD-D116, at the activation: A activator (-1 none), B the landing tick; X..Z the fixed landing spot (Raid.BossLandX/Y/Z); V seconds to the landing (HlTune.BossLandDelay)
         SmashTell,       // GDD-D119: A boss, B the target mech (-1 none); X..Z the impact point (the ring; it tracks until the last SmashLock s, then the boss's state says locked); V tell seconds. Fires at the start and once at the lock with B = -2
         Smash,           // GDD-D119: A boss, B mechs hit by the blow; X..Z the impact point; V the blow radius (SmashR)
-        Shockwave,       // GDD-D119: A boss, B 0 a smash's or a leap's wave / 1 the quake ring (kr0 2026-11-18; a dash clears it too); X..Z its centre (the impact); V the outer radius; X2 the ring's speed m/s; Y2 its damage (grounded mechs only)
+        Shockwave,       // GDD-D119: A boss, B 0 a smash's or a leap's wave / 1 the quake ring (kr0 2026-11-18; a dash clears it too) / 2 a police walker's stomp (GDD-D143; a jump or a dash clears it); X..Z its centre (the impact); V the outer radius; X2 the ring's speed m/s; Y2 its damage (grounded mechs only)
         TrickleRecalled, // GDD-D120, at the activation: A enemy, B kind; X..Z where it lifts off (an approach-trickle leftover leaves: no scrap, no Bandwidth)
         // ---- the Juggernaut on the overpass, wave 3 (GDD-D134, with GDD-D133's switch on); appended at the end, never renumber
         DeckSmashTell,   // A boss, B the span chunk; X..Z the span's centre; V the tell seconds (HlRoster.DeckSmashTell). Fires again when a stagger or a Blackout knocked the tell down and it rears up anew
@@ -219,6 +219,9 @@ namespace Hardlight.Sim
         // ---- smarter mobs (GDD-D142..D144, RaidSquad, RaidWalker, RaidBoss); appended at the end, never renumber
         SquadMove,       // GDD-D142: A drone, B 1 ducks to cover / 2 pops out to peek / 3 takes the flank slot behind a camping pilot's aim; X..Z its goal
         Camping,         // GDD-D142: A mech, B 1 camping now / 0 moved on; X..Z the anchor (where it stood when camping began)
+        WalkerSprintTell,// GDD-D143: A walker, B the target mech; X..Z the walker; V the tell seconds (it paws the ground, its back strip flares); X2..Z2 the target at the tell
+        WalkerSprint,    // GDD-D143: A walker, B the target mech; X..Z where the run starts; V its seconds at most (HlTune.SprintTime). It ends in a WalkerTell, or a Recover
+        WalkerStompTell, // GDD-D143: A walker, B the target mech; X..Z its centre; V the tell seconds; X2 the ring's radius (HlTune.StompR). The stamp is a Shockwave with B 2
     }
 
     public struct HlEvent

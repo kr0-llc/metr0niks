@@ -271,6 +271,8 @@ namespace Hardlight.Sim
         {
             var p = huntTarget(b);
             b.Cd -= dt;
+            walkerClocks(b, dt);                                // GDD-D143 (RaidWalker): the sprint and stomp clocks
+            if ((b.State == EState.Sprint || b.State == EState.Stomp) && walkerMove(b, p, dt)) return;
             float dmgMul = b.DmgMul;
             if (b.State == EState.Tell)
             {
@@ -313,6 +315,7 @@ namespace Hardlight.Sim
             if (p == null) { Fall(b, dt); return; }
             float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
             bool sees = dist < Move.DroneSight && Math.Abs(p.Y - b.Y) < 4 && Los(b.X, b.Y + b.H * .6f, b.Z, p.X, p.Y + Move.ChestY, p.Z);
+            if (walkerStart(b, p, dx, dz, dist, sees)) { Fall(b, dt); return; }   // GDD-D143: a stomp at a mech beside or behind it, a sprint at one far off
             if (sees && dist < Move.WalkerEngage && b.Cd <= 0)
             {
                 b.State = EState.Tell; b.T = HlTune.WalkerTell; b.Cx = dx / dist; b.Cz = dz / dist;
