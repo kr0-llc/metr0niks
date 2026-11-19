@@ -745,10 +745,10 @@ namespace Hardlight.Runtime
             { int a = Mathf.CeilToInt(m.Armor), h = Mathf.RoundToInt(m.Heat); if (a != shownArmour) { shownArmour = a; armorNum.text = HudText.Num(a); } if (h != shownHeat) { shownHeat = h; heatNum.text = HudText.Num(h); } }
             effects.Tick(r, m, Time.unscaledTime, Feel.FeelSettings.Reduced);
             bool beam = m.Stats.Heavy == HeavyKind.Plasma;   // the plasma cutter: the heavy line is its energy
-            atb.fillAmount = beam ? Raid.BeamFrac(m) : m.Atb / RulesProfile.Default.AtbFill;
+            atb.fillAmount = beam ? Raid.BeamFrac(m) : m.Atb / r.Rules.AtbFill;
             atb.color = beam ? (m.BeamLock ? new Color(1f, 0.25f, 0.2f) : Raid.BeamFrac(m) < 0.25f ? PInk.Orange : PInk.Cyan) : PInk.Cyan;
             atbLabel.text = beam ? (m.BeamLock ? "PLASMA: RECHARGING" : m.Beaming ? "PLASMA: BURNING" : "PLASMA: HOLD RMB")
-                : m.Retract > 0 ? "RETRACTING" : m.Atb >= RulesProfile.Default.AtbFill ? "HEAVY READY: RMB" : "HEAVY";
+                : m.Retract > 0 ? "RETRACTING" : m.Atb >= r.Rules.AtbFill ? "HEAVY READY: RMB" : "HEAVY";
             // the ring: 2.4x the crosshair at the press, meets it (1.0) on the 1.0 s target
             bool charging = m.Ring >= 0;
             timing.enabled = charging;
@@ -762,7 +762,7 @@ namespace Hardlight.Runtime
                 timing.color = g == Grade.Perfect ? Color.white : g == Grade.Good ? PInk.Cyan : PInk.Pink;
             }
             crossRing.rectTransform.localRotation = Quaternion.Euler(0, 0, Time.time * 20f);
-            crossRing.color = (beam ? !m.BeamLock : m.Atb >= RulesProfile.Default.AtbFill) ? PInk.Cyan : PInk.Pink;
+            crossRing.color = (beam ? !m.BeamLock : m.Atb >= r.Rules.AtbFill) ? PInk.Cyan : PInk.Pink;
             gradeT -= dt; grade.gameObject.SetActive(gradeT > 0);
             grade.rectTransform.localScale = Vector3.one * (1f + Mathf.Max(0, gradeT - 0.5f));
             comboPop = Mathf.MoveTowards(comboPop, 0, 3 * dt);

@@ -45,7 +45,7 @@ namespace Hardlight.Sim
                 bool heavyOk = p.Stats.Heavy == HeavyKind.Winch ? d < r.Move.WinchRange - 6f : tgt.Armored && d < r.Move.PileReach + tgt.R + 3;
                 bool beam = p.Stats.Heavy == HeavyKind.Plasma;
                 if (beam) { if (!wall && d < r.Move.PlasmaRange * 0.95f && !p.BeamLock) b |= PilotInput.Heavy; }   // hold the beam on whatever is close
-                else if (heavyOk && p.Atb >= RulesProfile.Default.AtbFill && p.Over <= 0 && p.Ring < 0) b |= PilotInput.Heavy;
+                else if (heavyOk && p.Atb >= r.Rules.AtbFill && p.Over <= 0 && p.Ring < 0) b |= PilotInput.Heavy;
                 if (!beam && p.Ring >= 0 && p.Ring < RulesProfile.Default.RingTarget - dt * 0.5f) b |= PilotInput.Heavy;   // hold to the target, release on it
                 if (tgt.Armored && (tgt.State == EState.Tell || tgt.State == EState.Charge) && d < 22) { mx = -uz * strafeSign; mz = ux * strafeSign; b |= PilotInput.Dash; }
                 else if (weakOpen)
@@ -64,7 +64,7 @@ namespace Hardlight.Sim
                     mx = -uz * sign + ux * radial; mz = ux * sign + uz * radial;
                 }
                 else if (d > 34) { mx = ux; mz = uz; }
-                else if (tgt.Armored && p.Atb >= RulesProfile.Default.AtbFill) { mx = ux; mz = uz; }
+                else if (tgt.Armored && p.Atb >= r.Rules.AtbFill) { mx = ux; mz = uz; }
                 else { mx = -uz * strafeSign * .8f - ux * (d < 18 ? .6f : 0); mz = ux * strafeSign * .8f - uz * (d < 18 ? .6f : 0); }
                 if (beam && d > r.Move.PlasmaRange * 0.8f && !p.BeamLock) { mx = ux; mz = uz; }   // the cutter is short range: close in
                 if (p.Stats.Active == ActiveKind.Mortar && p.AbilCd <= 0 && p.Over <= 0 && d >= r.Move.MortarMin + 3f && d <= r.Move.MortarMax - 5f) b |= PilotInput.Ability;
@@ -182,7 +182,7 @@ namespace Hardlight.Sim
             if (riding > 0)
             {
                 if (p.Ring < 0 && p.DashCd <= 0 && p.Over <= 0) { if (mx == 0 && mz == 0) { mx = fx; mz = fz; } if ((p.Prev & PilotInput.Dash) == 0) b |= PilotInput.Dash; }   // a press needs a release first
-                else if (p.Ring < 0 && p.Atb >= RulesProfile.Default.AtbFill && p.Over <= 0) b |= PilotInput.Heavy;
+                else if (p.Ring < 0 && p.Atb >= r.Rules.AtbFill && p.Over <= 0) b |= PilotInput.Heavy;
                 if (p.Ring >= 0 && p.Ring < RulesProfile.Default.RingTarget - dt * 0.5f) b |= PilotInput.Heavy;
             }
             // an orb about to land: dash across its line

@@ -107,7 +107,7 @@ namespace Hardlight.Runtime.Ui
                 shownTitleP = p; shownPing = ping; shownTitle = name;
                 title.text = $"P{p + 1} · {name}" + (ping > 0 ? $" · {ping} ms" : "");
             }
-            armor.fillAmount = m.MaxArmor > 0 ? m.Armor / m.MaxArmor : 0; heat.fillAmount = m.Heat / 100f; atb.fillAmount = m.Atb / RulesProfile.Default.AtbFill;
+            armor.fillAmount = m.MaxArmor > 0 ? m.Armor / m.MaxArmor : 0; heat.fillAmount = m.Heat / 100f; atb.fillAmount = m.Atb / r.Rules.AtbFill;
             heat.color = HudText.HeatColour(m.Heat / 100f, m.Over > 0);
             string st = m.Dead ? "DOWN" : m.Over > 0 ? "OVERHEAT" : "";
             if (st != shownState) { shownState = st; state.text = st; }
