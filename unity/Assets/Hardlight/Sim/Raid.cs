@@ -8,10 +8,10 @@ namespace Hardlight.Sim
     public enum RaidState : byte { Playing, Extracted, Lost }
     // Drone and Walker are the riot drone and the police walker; the rest of the roster (GDD-D66) is appended so the earlier numbers never move.
     public enum EnemyKind : byte { Drone, Walker, Sniper, Tick, Bulwark, Boss, Part }   // Part (GDD-D133): a Warden's leg or rider platform, moved by its host (RaidWarden)
-    public enum EState : byte { Hunt, Tell, Charge, Recover, Jump, Slam, Roar, Block, Grab, Throw, Smash, Sprint, Stomp, Hurl }   // Block appended (GDD-D105), Grab and Throw (GDD-D111, the Juggernaut lifts a drone and lobs it), Smash = 10 (GDD-D119, the ground fist smash), Sprint = 11 and Stomp = 12 (GDD-D143, the walker), Hurl = 13 (GDD-D144, the Juggernaut's rubble hurl): never renumber
+    public enum EState : byte { Hunt, Tell, Charge, Recover, Jump, Slam, Roar, Block, Grab, Throw, Smash, Sprint, Stomp, Hurl }   // Block appended (GDD-D105), Grab and Throw (GDD-D111, the Juggernaut lifts a drone and lobs it), Smash = 10 (GDD-D119, the ground fist smash), Sprint = 11 and Stomp = 12 (GDD-D144, the walker), Hurl = 13 (GDD-D145, the Juggernaut's rubble hurl): never renumber
     public enum HitKind : byte { Light, Heavy, Collapse, Impact }
 
-    public sealed partial class Mech   // partial: the camping window lives in RaidSquad.cs (GDD-D142)
+    public sealed partial class Mech   // partial: the camping window lives in RaidSquad.cs (GDD-D143)
     {
         public int Idx;
         public float X, Y, Z, Vx, Vz, Vy;
@@ -123,7 +123,7 @@ namespace Hardlight.Sim
     public struct Quake { public float X, Y, Z, R, Dmg; public int From, Hit; public float Max, Speed; public bool Dash; }
     /// <summary>kr0 2026-11-18: a burning wreck of the wave-3 Juggernaut's fallen span: hurts mechs standing in it every WreckEvery once Arm runs out, until T does.</summary>
     public struct Wreck { public float X, Y, Z, R, T, Arm, Pulse, Dmg; public int From; }
-    public struct Lob { public float X, Y, Z, Vx, Vy, Vz, T, Dmg; public int From; public float Ax, Az; public bool Slab; }   // Slab: GDD-D144, a rubble hurl (else a thrown drone)
+    public struct Lob { public float X, Y, Z, Vx, Vy, Vz, T, Dmg; public int From; public float Ax, Az; public bool Slab; }   // Slab: GDD-D145, a rubble hurl (else a thrown drone)
 
     public struct Orb { public float X, Y, Z, Vx, Vy, Vz, Life, Dmg; public int From; public bool Red; }   // Red: a Juggernaut ricochet bolt (GDD-D105), else a drone orb
     // A scrap cube. Worth: what it banks. Source: a RaidStats.Src.
@@ -240,7 +240,7 @@ namespace Hardlight.Sim
             if (Garrisons.Count > 0) updateGarrisons(dt);
             if (Choosing) updateChoose(dt, inputs);
             updateBlackouts(dt); updateDecoys(dt);
-            squadTick();   // GDD-D142 (RaidSquad): the camping window and the squads' fire turns, before the enemies think
+            squadTick();   // GDD-D143 (RaidSquad): the camping window and the squads' fire turns, before the enemies think
             updatePods(dt);
             updateShells(dt); updateWardenShells(dt);   // GDD-D133: the Warden's barrage lands even after it dies
             updateCrates(dt);
@@ -1007,7 +1007,7 @@ namespace Hardlight.Sim
                 if (p.CrateItem != 0) h.U((ulong)p.CrateItem);
                 h.B(p.Still); h.U((ulong)p.HistAt); for (int k = 0; k < p.HistX.Length; k++) { h.F(p.HistX[k]); h.F(p.HistZ[k]); }
                 if (p.ActivateT > 0) { h.U(0xAC7); h.F(p.ActivateT); }
-                HashSquadMech(ref h, p);   // GDD-D142: the camping window and the fire turn
+                HashSquadMech(ref h, p);   // GDD-D143: the camping window and the fire turn
             }
             foreach (var e in Enemies)
             {
@@ -1029,7 +1029,7 @@ namespace Hardlight.Sim
                 if (e.W != null || e.Host != 0) HashWarden(ref h, e);   // GDD-D133: switch-off raids never set it
                 if (e.Deck3) { h.U(0xDEC3); h.U((ulong)(e.Span + 1)); h.U(e.DeckStep); h.F(e.DeckT); }   // GDD-D134: switch-off raids never set it
                 if (e.Site >= 0 || e.RespOf >= 0) { h.U(0x6A23); h.U((ulong)(e.Site + 1)); h.U((ulong)e.Post); h.B(e.Alerted); h.F(e.GuardHp); h.U((ulong)(e.RespOf + 1)); }   // RaidGarrison: guards and response drones only
-                HashSquad(ref h, e);   // GDD-D142..D144: the drone squad brain, the walker's sprint and stomp, a called unit
+                HashSquad(ref h, e);   // GDD-D143..D145: the drone squad brain, the walker's sprint and stomp, a called unit
                 if (e.Grip != 0 || e.HeldBy != 0 || e.ThrowCd > 0 || e.Thrown) { h.U(0x6819); h.U((ulong)e.Grip); h.U((ulong)e.HeldBy); h.F(e.ThrowCd); h.B(e.Thrown); }
             }
             if (packLeft > 0) { h.U(0x7AC); h.U((ulong)packLeft); h.F(packX); h.F(packZ); }

@@ -1,6 +1,6 @@
 {
   "name": "mobs-squad",
-  "note": "GDD-D142: level 1, wave 2, god on. Stand still 6 s: the drones spread round you, take turns, one slides behind your aim; shoot one by a corner and it ducks, then pops out elsewhere.",
+  "note": "GDD-D143: level 1, wave 2, god on. Stand still 6 s: the drones spread round you, take turns, one slides behind your aim; shoot one by a corner and it ducks, then pops out elsewhere.",
   "level": 1, "wave": 2,
   "flags": { "god": true },
   "commands": [ "spawn drone 4 ahead 30" ]

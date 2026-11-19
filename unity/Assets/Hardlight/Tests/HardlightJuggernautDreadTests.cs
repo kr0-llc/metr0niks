@@ -33,7 +33,7 @@ namespace Hardlight.Tests
             b.Phase = phase; b.Cd = 999; b.Aux = 999; b.Swarm = 999; b.BlockCd = 999; b.ThrowCd = 999; b.SmashCd = 999; b.Hp = b.MaxHp = 100000f;
             if (phase == 2) b.Hp = b.MaxHp * 0.6f;
             if (phase >= 3) b.Hp = b.MaxHp * 0.4f;
-            b.Dread = true; b.QuakeCd = 999; b.LeapCd = 999; b.HurlCd = 999; b.CallCd = 999;   // GDD-D144: the hurl and the call parked too
+            b.Dread = true; b.QuakeCd = 999; b.LeapCd = 999; b.HurlCd = 999; b.CallCd = 999;   // GDD-D145: the hurl and the call parked too
             b.Head = (float)Math.Atan2(m.X - b.X, m.Z - b.Z);
             Step(r); r.Events.Clear();   // the mech settles on the floor
             return b;

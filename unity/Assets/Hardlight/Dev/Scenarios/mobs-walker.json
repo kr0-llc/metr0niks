@@ -1,6 +1,6 @@
 {
   "name": "mobs-walker",
-  "note": "GDD-D143: level 1, god on, one police walker 40 m ahead. Back off to 30-40 m: it paws the ground (0.7 s), then sprints; sidestep and it overshoots. Hug its flank: it rears up (0.6 s) and stomps; jump or dash.",
+  "note": "GDD-D144: level 1, god on, one police walker 40 m ahead. Back off to 30-40 m: it paws the ground (0.7 s), then sprints; sidestep and it overshoots. Hug its flank: it rears up (0.6 s) and stomps; jump or dash.",
   "level": 1,
   "flags": { "god": true },
   "commands": [ "spawn walker 1 ahead 40" ]

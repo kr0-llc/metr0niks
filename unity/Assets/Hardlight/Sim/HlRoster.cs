@@ -63,11 +63,11 @@ namespace Hardlight.Sim
         public const float BossGallop = 1.35f, BossGallopFrom = 30f;   // x1.35 when the nearest mech is farther than 30 m: 7.4 m/s
         public const float BossMaxSpeed = 8.4f;                        // whatever the multipliers, never faster than this, and never faster than the nearest mech's own top speed (a mech on foot is caught by its mistakes)
         public const float BossPhase2 = 2f / 3f, BossPhase3 = 0.5f;         // health shares at which phases 2 and 3 begin (kr0 2026-11-18: it enrages at half health, was a third)
-        public const float BossTell = 0.9f, BossCharge = 1.8f, BossChargeSpeed = 7f * HlTune.SpeedK, BossRecover = 0.7f /* GDD-D144: was 1.0 */, BossCooldown = 1.6f;   // kr0 2026-11-18: cooldown 1.6 s (was 2.2): no idle window between attacks   // GDD-D110: charge 12.7 m/s (was 10.9), cooldown 2.2 s (was 2.5; the first cut was 1.8), ram 28 (the first cut 32)
+        public const float BossTell = 0.9f, BossCharge = 1.8f, BossChargeSpeed = 7f * HlTune.SpeedK, BossRecover = 0.7f /* GDD-D145: was 1.0 */, BossCooldown = 1.6f;   // kr0 2026-11-18: cooldown 1.6 s (was 2.2): no idle window between attacks   // GDD-D110: charge 12.7 m/s (was 10.9), cooldown 2.2 s (was 2.5; the first cut was 1.8), ram 28 (the first cut 32)
         public const float BossDmg = 38f, BossShove = 11f, BossPlow = 200f;   // kr0 2026-11-18: ram 38 (was 28), shove 11 m (was 9)   // a ram plows chunks (a pillar holds 150)
         public const float BossTellRange = 34f;             // it starts a charge inside this range, in sight
         public const float BossSlamTell = 1.3f, BossSlamEvery = 6f, BossSlamReach = 30f, BossSlamMechRange = 28f, BossStompR = 10f, BossStompDmg = 26f;   // kr0 2026-11-18: slam every 6 s (was 8), stomp 26 within 10 m (was 18 within 9)
-        public const float BossWeakTime = 3.0f /* GDD-D144: was 4.5 */, BossWeakMul = 2f, BossOutsideMul = 0.6f;   // outside the windows the boss takes x0.6: the weak points are the main route           // after a slam: weak points open, hits count double and ignore armour
+        public const float BossWeakTime = 3.0f /* GDD-D145: was 4.5 */, BossWeakMul = 2f, BossOutsideMul = 0.6f;   // outside the windows the boss takes x0.6: the weak points are the main route           // after a slam: weak points open, hits count double and ignore armour
         public const float BossRoar = 1.0f, BossSwarmEvery = 12f;   // kr0 2026-11-18: a swarm every 12 s (was 15), 6 ticks (was 5)
         public const int BossSwarmSize = 6, BossSwarmMax = 8;
         public const float BossEnrageSpeed = 1.25f, BossEnrageCooldown = 0.5f;   // multipliers in phase 3 (kr0 2026-11-18: cooldown x0.5, was x0.6; the speed stays, so a careful pilot is still never run down)
@@ -93,7 +93,7 @@ namespace Hardlight.Sim
         public const float SmashDmg = 32f, SmashR = 5f;                              // the blow: 32 (x the level's DmgMul) within 5 m of the impact (kr0 2026-11-18: was 24)
         public const float QuakeR = 18f, QuakeSpeed = 30f, QuakeDmg = 16f;           // then a ground shockwave out to 18 m at 30 m/s: 16 to mechs on the ground (a jump dodges it); kr0 2026-11-18: were 14 m and 12
         public const float SmashBreakR = 6f, SmashStruct = 200f;                     // chunks within 6 m of the impact take 200 structure (a pillar holds 150)
-        public const float SmashCore = 1.8f;                                         // the chest core opens this long after a smash (GDD-D144: was 2.5)
+        public const float SmashCore = 1.8f;                                         // the chest core opens this long after a smash (GDD-D145: was 2.5)
 
         // ---- the Juggernaut's shield block, ricochet and chest core window, and where it lands on wave 5 (GDD-D105, kr0 2026-11-13).
         // Every number is a starting value for the sweep ("pick some reasonable numbers. we can sweep later.").
@@ -113,7 +113,7 @@ namespace Hardlight.Sim
         public const float RicochetSpreadDeg = 12.5f;
         public const float RicochetSpreadCos = 0.976296007f, RicochetSpreadSin = 0.216439614f;   // cos and sin of 12.5 degrees, as constants (no trig in the rule)
         public const int RicochetMax = 24;                     // red bolts alive per boss; a shot gets only the bolts that fit, at the cap the stopped shot is absorbed
-        public const float CoreTime = 1.5f;                    // GDD-D144: was 2. When the block drops the vents open: core hits count double (BossWeakMul), armour ignored
+        public const float CoreTime = 1.5f;                    // GDD-D145: was 2. When the block drops the vents open: core hits count double (BossWeakMul), armour ignored
         public const float LandFromNode = 18f;                 // wave 5: it lands this far from the uplink terminal, on the side away from the activating mech
         public const float LandMechClear = 12f;                // ... at least this far from every living mech
         public const float LandNodeClear = 8f;                 // ... and never on the terminal: no closer than this to it
@@ -157,10 +157,10 @@ namespace Hardlight.Sim
         public const float DeckBw = 25f;                       // Bandwidth on the kill (the Uplink Juggernaut pays HlTune.BwBoss)
         public const float DeckPhase2 = 0.5f;                  // two phases only: the second (pillar slam) at half health; no phase 3 (no enrage, no tick swarm)
 
-        // ---- GDD-D144 (Proposed, built under ship-first 2026-11-19; kr0: "The juggernaut is still way too easy"): it reaches every pilot and gives
+        // ---- GDD-D145 (Proposed, built under ship-first 2026-11-19; kr0: "The juggernaut is still way too easy"): it reaches every pilot and gives
         // shorter openings (the windows above: BossWeakTime 3.0, SmashCore 1.8, CoreTime 1.5, BossRecover 0.7). Live once it lands (Dread); the wave-3
         // overpass Juggernaut (Deck3) takes only the windows. Every number the architect's, a tunable.
-        // The rubble hurl: a mech HurlLo to HurlHi away in sight (a camping mech, GDD-D142, from HurlCampLo; the camping mech first, else the farthest,
+        // The rubble hurl: a mech HurlLo to HurlHi away in sight (a camping mech, GDD-D143, from HurlCampLo; the camping mech first, else the farthest,
         // ties by the lower Idx). HurlTell with a red ring on that mech that follows it until the last LobLock, then locks; then a slab flies as a Lob
         // and bursts like a thrown drone (LobDmgNear within LobNear, LobDmgFar within LobFar, x DmgMul). It needs no drone and ignores a Decoy (EX-8).
         public const float HurlLo = 30f, HurlHi = 70f, HurlCampLo = 12f;

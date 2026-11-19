@@ -593,8 +593,8 @@ namespace Hardlight.Tests
         public void Autopilot_AtLevelThree_FightsTheWaveFiveBoss_AndTheLogShowsAllThreePhases()
         {
             var log = new System.Text.StringBuilder(); bool all = false;
-            // GDD-D144: the hurl, the drone call and the shorter windows make the boss harder; the autopilot (no ace) took it to phase 3 on 8 of
-            // seeds 1 to 20 on main and 2 of 20 with D144 (.NET harness, reviewer round 2). This test is the coverage of the three phases, so the
+            // GDD-D145: the hurl, the drone call and the shorter windows make the boss harder; the autopilot (no ace) took it to phase 3 on 8 of
+            // seeds 1 to 20 on main and 2 of 20 with D145 (.NET harness, reviewer round 2). This test is the coverage of the three phases, so the
             // pilot is god (the difficulty is measured in tuning-runs/2026-11-19-smarter-mobs.md, not here).
             for (int seed = 1; seed <= 6 && !all; seed++)
             {
