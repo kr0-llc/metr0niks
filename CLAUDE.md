@@ -15,7 +15,7 @@ Write kr0 and Metr0niks with a zero. Wherever the name is styled, the 0 is pink 
 
 ## The team
 
-Five core agents run in order: architect, implementer, juicer, reviewer, verifier (slices with no Player moment skip the juicer; a quick fix is one implementer alone, step 3). Ten specialists run when the plan's **Specialists** line names them. All live in `.claude/agents/`. Claude orchestrates them and never grades its own work: the reviewer and specialists are always separate subagents. No CrewAI. Cloud threads cannot call the agents by name; launch `general-purpose` with the agent file and its tool limit as the prompt (crew skill, section 2). Any Unity work loads the `metr0niks-unity` skill.
+Five core agents run in order: architect, implementer, juicer, reviewer, verifier (slices with no Player moment skip the juicer; a quick fix is one implementer alone, step 3). Eleven specialists run when the plan's **Specialists** line names them. All live in `.claude/agents/`. Claude orchestrates them and never grades its own work: the reviewer and specialists are always separate subagents. No CrewAI. Cloud threads cannot call the agents by name; launch `general-purpose` with the agent file and its tool limit as the prompt (crew skill, section 2). Any Unity work loads the `metr0niks-unity` skill.
 
 | Agent | Job | Writes |
 | --- | --- | --- |
@@ -33,6 +33,7 @@ Five core agents run in order: architect, implementer, juicer, reviewer, verifie
 | city-planner | City layout rules for generated levels: connected road and rail networks, districts, building types; reviews generated cities | `design/city-planning.md`, `feedback/synthetic/city-planner/` |
 | tech-artist | Unity visuals: URP shaders, renderer features, outlines, hatching, materials, animation playback; reviews the look against canon art, builds only claimed files, never `Sim/` | `feedback/synthetic/tech-artist/`; claimed `unity/Assets/*/{Shaders,Ink,Runtime}` |
 | playtester | Plays single player like a skilled human (kiter, ace, hands-on screenshot passes, dev console scenarios); difficulty and UI/UX report, read-only on code | `feedback/synthetic/qa/`, `art/hardlight/playtest/` |
+| gdd-keeper | Owns the GDD text: folds accepted decisions, drops In progress and Planned tags when a rule lands, moves built backlog rows in, trims the decision log, lints for build detail, ids, duplicates and contradictions; never changes a rule kr0 has not accepted. Other agents delegate GDD edits to it | `design/gdd.md`, `design/backlog.md`, decision Status and trims, `feedback/synthetic/gdd-keeper/` |
 | anomaly-hunter | Break-it QA (EA's SEE): plays to break, not to win; crash, softlock, NaN, sequence, exploit and desync oracles, a repro scenario for each bug a scene reaches; plan and audit now, play only on kr0's go; read-only on code | `feedback/synthetic/qa/` (`repro/`, `plans/`) |
 
 The gap agent (`npm run gap`, `tools/gap/`) is the crew's sense step: it finds what the GDD and backlog promise that the code lacks, scores it, and checks claims against live branches (`--check-claims`); crew skill, section 3a.
@@ -43,7 +44,7 @@ The three read-only specialists take a YAML brief and write a JSON report checke
 
 | Folder | What lives there | Who writes |
 | --- | --- | --- |
-| `design/` | `gdd.md` (the game's design, in game metres), `backlog.md` (designed, not built), `prototypes/` (a spec and a TDD per build: Hardlight, the game; Voxel2 and Metro Lab labs), `tdd.md` (general), `proposals.md`, `level-design.md`, `gdd-template.md` | architect, with kr0 |
+| `design/` | `gdd.md` (the game's design, in game metres), `backlog.md` (designed, not built), `prototypes/` (a spec and a TDD per build: Hardlight, the game; Voxel2 and Metro Lab labs), `tdd.md` (general), `proposals.md`, `level-design.md`, `gdd-template.md` | architect, with kr0; `gdd.md` and `backlog.md` edits by gdd-keeper |
 | `decisions/` | `gdd-decisions.md`, `tdd-decisions.md`, `lore-decisions.md`, and option papers | architect |
 | `lore/` | The lore bible: the one source of truth for the fiction. Canon only by kr0 | kr0, architect; lore-writer in `_proposed/` |
 | `content/text/` | Dialogue, quest, item and codex text, each line grounded in lore ids | lore-writer drafts, kr0 accepts |
@@ -74,8 +75,7 @@ Every new or retired document gets a row in `INDEX.md`.
 
 ## Threads
 
-- One thread per playable slice, titled by what it adds ("Metr0niks Warden fight").
-- At most 2 or 3 at once, never two on the same files. Claim files on `BOARD.md`.
+- One thread per playable slice, titled by what it adds ("Metr0niks Warden fight"); at most 2 or 3 at once, never two on the same files. Claim files on `BOARD.md`.
 
 ## Art
 

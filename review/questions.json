@@ -1193,7 +1193,8 @@
       ],
       "from": "art-director",
       "added": "2026-11-18",
-      "status": "open"
+      "status": "answered",
+      "answer": "C Riot Captain (kr0, 2026-11-18, thread \"Redesign the Elite walker\"); built as ASSET-075 and the Riot Captain kit (GDD-D142). Closed at the 2026-11-19 board refresh."
     },
     {
       "id": "q-collection-rules",
@@ -1248,7 +1249,7 @@
         "decisions/gdd-decisions.md",
         "art/specs/ASSET-077-safehouse-chapel.md",
         "BOARD.md",
-      "art/hardlight/playtest/2026-11-19-foundry-op2/safehouse-chapel-three-vows.png"
+        "art/hardlight/playtest/2026-11-19-foundry-op2/safehouse-chapel-three-vows.png"
       ],
       "from": "Foundry Belt op 2 playable",
       "added": "2026-11-19",
@@ -1271,6 +1272,27 @@
         "BOARD.md"
       ],
       "from": "Foundry Belt op 2 playable",
+      "added": "2026-11-19",
+      "status": "open"
+    },
+    {
+      "id": "q-sprint-2026-11-20",
+      "kind": "question",
+      "title": "Next sprint: approve or reorder",
+      "ask": "The sprint that started 2026-11-08 is closed: everything is on main and BOARD.md is refreshed (old board in archive/board-2026-11-19.md). Proposed next sprint, in order: (1) Lock in op 2 and the harder mobs: you play op 2, smarter mobs and the Riot Captain; playtester, game-feel and anomaly-hunter run what was skipped; fixes follow; ends with your word on GDD-D138, D142, D144 to D147. (2) Ship it: a new itch build with op 2 unlocked, play.kr0.space live (needs the Cloudflare nameservers), feedback through the one intake. (3) Make the Foundry Belt feel like a foundry: hazards (slag vats, chimney falls, steam vents) and the Foundry look. (4) Frames: Breaker and Longshot, five slots, Scope cannon, Mk mods. (5) Night Bazaar, op 3: Bazaar stall, Salvage yard, unlocks ops 3 onward. (6) Housekeeping alongside: trim the decision logs, branch cleanup, close parked threads. 1 and 2 may start now since they finish the last sprint; 3 to 5 wait for your order. Approve, or reorder in a note (for example 'frames before hazards' or 'drop 5').",
+      "options": [
+        "Approve this order",
+        "Frames (4) before hazards (3)",
+        "Bazaar (5) before frames (4)",
+        "Reorder in my note"
+      ],
+      "links": [
+        "BOARD.md",
+        "design/backlog.md",
+        "design/plans/2026-11-16-foundry-belt-build-plan.md",
+        "archive/board-2026-11-19.md"
+      ],
+      "from": "board",
       "added": "2026-11-19",
       "status": "open"
     }

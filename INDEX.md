@@ -7,6 +7,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [.claude/agents/architect.md](.claude/agents/architect.md) | Core: architect (plans) |
 | [.claude/agents/juicer.md](.claude/agents/juicer.md) | Juicer: feel layer in views only |
 | [.claude/agents/exploit-hunter.md](.claude/agents/exploit-hunter.md) | Specialist: exploit hunter |
+| [.claude/agents/gdd-keeper.md](.claude/agents/gdd-keeper.md) | Specialist: GDD keeper (folds accepted decisions, lands built rules, trims, lints; other agents delegate GDD edits to it) |
 | [.claude/agents/anomaly-hunter.md](.claude/agents/anomaly-hunter.md) | Specialist: anomaly hunter (break-it QA in the style of EA's SEE; oracles, repro scenarios; play only on kr0's go). Its runbook is `design/prototypes/hardlight.md` Dev tools |
 | [.claude/agents/narrative-consistency.md](.claude/agents/narrative-consistency.md) | Specialist: narrative consistency |
 | [.claude/agents/game-feel.md](.claude/agents/game-feel.md) | Specialist: game feel (fun gate) |
@@ -148,6 +149,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [archive/gdd-decisions-2026-10-31.md](archive/gdd-decisions-2026-10-31.md) | Metr0niks GDD decisions, archived 2026-10-31 |
 | [archive/board-2026-11-03.md](archive/board-2026-11-03.md) | Metr0niks board, full detail archived 2026-11-03 |
 | [archive/board-2026-11-08.md](archive/board-2026-11-08.md) | Metr0niks board, full detail archived 2026-11-08 (every plan and note before the one-page cut) |
+| [archive/board-2026-11-19.md](archive/board-2026-11-19.md) | Metr0niks board, full detail archived 2026-11-19 (every plan, hand-off and verifier note of the 2026-11-08 to 11-19 sprint) |
 | [archive/gdd-decisions-2026-11-03.md](archive/gdd-decisions-2026-11-03.md) | Metr0niks GDD decisions, archived 2026-11-03 |
 | [archive/handoff-gdd-prompt-2026-10-25.md](archive/handoff-gdd-prompt-2026-10-25.md) | Handoff prompt: finalize the Metr0niks GDD |
 | [archive/handoff-gdd-prompt.md](archive/handoff-gdd-prompt.md) | Handoff prompt: push the Metr0niks GDD branch and finish the GDD |
