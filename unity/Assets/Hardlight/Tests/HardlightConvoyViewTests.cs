@@ -1,0 +1,271 @@
+using System.Collections.Generic;
+using Hardlight.Gen;
+using Hardlight.Runtime;
+using Hardlight.Runtime.Mission;
+using Hardlight.Sim;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Hardlight.Tests
+{
+    // Foundry op 2, hand-off A: the Convoy's views and objective strip. Views only: every test builds a raid with ConvoyFixtures, hands the view its events and ticks, and reads
+    // what the view shows. The sim is never changed by the view.
+    public class HardlightConvoyViewTests
+    {
+        readonly List<GameObject> made = new List<GameObject>();
+
+        [TearDown] public void TearDown() { foreach (var g in made) if (g != null) Object.DestroyImmediate(g); made.Clear(); }
+
+        ConvoyView NewView()
+        {
+            var go = new GameObject("convoy view test"); made.Add(go);
+            var v = go.AddComponent<ConvoyView>(); v.Init(null, null); return v;
+        }
+
+        // Steps the raid `ticks` ticks on idle input and feeds every event and frame to the view, as the runner does.
+        static void Play(ConvoyView v, Raid r, int ticks, bool use = false)
+        {
+            for (int t = 0; t < ticks && r.State == RaidState.Playing; t++)
+            {
+                var inp = new PilotInput[r.Mechs.Count];
+                for (int i = 0; i < inp.Length; i++) { r.Mechs[i].Heat = 0; inp[i] = RaidFixtures.Idle(r.Mechs[i]).WithUse(use); }
+                r.Step(inp);
+                foreach (var e in r.Events) { var ev = e; v.OnSim(ev, r); }
+                r.Events.Clear();
+                v.Tick(1f / 60f, r, 0);
+            }
+        }
+
+        // ---- the lamp and the chip (pure)
+
+        [Test] public void Lamp_ByMeaning()
+        {
+            Assert.That(ConvoyLook.Lamp(true, 0), Is.EqualTo(ConvoyLook.Cyan), "rolling is cyan, whatever the old reason");
+            Assert.That(ConvoyLook.Lamp(true, 3), Is.EqualTo(ConvoyLook.Cyan));
+            foreach (int why in new[] { 0, 4 }) Assert.That(ConvoyLook.Lamp(false, why), Is.EqualTo(ConvoyLook.Sodium), "why " + why + " waits on a pilot or a spill");
+            foreach (int why in new[] { 2, 3, 5 }) Assert.That(ConvoyLook.Lamp(false, why), Is.EqualTo(ConvoyLook.Red), "why " + why + " is blocked, contested or shut");
+            Assert.That(ConvoyLook.Lamp(false, 1), Is.EqualTo(ConvoyLook.Bone), "stop work is bone");
+        }
+
+        [Test] public void Chip_EveryWhyAndEveryKind()
+        {
+            Assert.That(MissionHudText.Chip(true, 1, StopKind.Capture, false), Does.StartWith("ROLLING"));
+            Assert.That(MissionHudText.Chip(false, 0, StopKind.Capture, false), Is.EqualTo("NO PILOT NEAR · GET IN THE RING"));
+            Assert.That(MissionHudText.Chip(false, 2, StopKind.Capture, false), Is.EqualTo("BLOCKED · SHOOT THE BARRICADE"));
+            Assert.That(MissionHudText.Chip(false, 3, StopKind.Capture, false), Is.EqualTo("CONTESTED · CLEAR THE RING"));
+            Assert.That(MissionHudText.Chip(false, 4, StopKind.SlagSpill, false, 3), Is.EqualTo("SLAG · SHOOT THE VALVES"));
+            Assert.That(MissionHudText.Chip(false, 4, StopKind.SlagSpill, false, 0), Is.EqualTo("CRUST FORMING"));
+            Assert.That(MissionHudText.Chip(false, 5, StopKind.CraneGate, true), Is.EqualTo("GATE SHUT · CLEAR THE GUARDS"));
+            Assert.That(MissionHudText.Chip(false, 5, StopKind.CraneGate, false), Is.EqualTo("HOLD E AT THE CONSOLE"), "no guards left: the console is the work");
+            var seen = new HashSet<string>();
+            foreach (StopKind k in System.Enum.GetValues(typeof(StopKind)))
+            {
+                string c = MissionHudText.Chip(false, 1, k, false); Assert.That(c, Is.Not.Empty, k.ToString()); seen.Add(c);
+                Assert.That(c.ToLowerInvariant(), Does.Not.Contain("overtime"));
+            }
+            Assert.That(seen, Does.Contain("HOLD THE RING")); Assert.That(seen, Does.Contain("DEFEND THE LIFT")); Assert.That(seen, Does.Contain("REFUELLING")); Assert.That(seen, Does.Contain("UNLOADING"));
+        }
+
+        [Test] public void Title_StopNameEscortLastLoadDelivered()
+        {
+            var r = ConvoyFixtures.Make();
+            Assert.That(MissionHudText.Title(r), Is.EqualTo("DEPOT"), "the depot is the first stop");
+            r.DevConvoyTo(1);
+            Assert.That(MissionHudText.Title(r), Is.EqualTo(r.Level.Mission.Stops[1].Name.ToUpperInvariant()));
+            r.DevConvoyLeave();
+            Assert.That(MissionHudText.Title(r), Is.EqualTo("ESCORT THE TRUCK"), "between stops");
+            r.DevConvoyTo(9);
+            Assert.That(MissionHudText.Title(r), Is.EqualTo(r.Level.Mission.Stops[9].Name.ToUpperInvariant()));
+        }
+
+        // ---- the world
+
+        [Test] public void EveryStop_ShowsItsShape()
+        {
+            var expectRings = new Dictionary<StopKind, int> { { StopKind.Capture, 1 }, { StopKind.CraneGate, 1 }, { StopKind.RailCrossing, 1 }, { StopKind.Fork, 2 }, { StopKind.PlateStore, 0 }, { StopKind.Refuel, 0 }, { StopKind.SlagSpill, 0 }, { StopKind.QuayGate, 1 }, { StopKind.Dock, 0 } };
+            for (int stop = 1; stop <= 9; stop++)
+            {
+                var r = ConvoyFixtures.Stage(stop, keepGuards: true); var v = NewView(); v.Bind(r);
+                Assert.That(v.Built, Is.True, "stop " + stop);
+                Play(v, r, 300);
+                Assert.That(r.CurStop, Is.EqualTo(stop), "the stop is still being worked");
+                Assert.That(v.StopShown(stop), Is.True, "stop " + stop + " shows its fixtures");
+                var kind = r.Level.Mission.Stops[stop].Kind;
+                Assert.That(v.StopRings(stop).Length, Is.EqualTo(expectRings[kind]), "rings of " + kind);
+                for (int o = 1; o <= 9; o++) if (o != stop) Assert.That(v.StopShown(o), Is.False, "stop " + o + " stays off while " + stop + " is worked");
+                Assert.That(v.TruckAt.x, Is.EqualTo(r.Truck.X).Within(1.5f), "the truck stands on its spot");
+                Object.DestroyImmediate(v.gameObject); made.Clear();
+            }
+        }
+
+        [Test] public void GateStops_ShowTheBarAndTheHook()
+        {
+            var r = ConvoyFixtures.Stage(2, keepGuards: true); var v = NewView(); v.Bind(r); Play(v, r, 30);
+            Assert.That(v.GateBarShown(2), Is.True, "the red bar stands across the lane");
+            float h0 = v.HookHeight(2);
+            var e = new HlEvent { Type = HlEv.CraneHookDown, A = 1 }; v.OnSim(e, r);
+            for (int i = 0; i < 90; i++) v.Tick(1f / 60f, r, 0);
+            Assert.That(v.HookHeight(2), Is.LessThan(h0 - 1f), "the hook drops");
+            var d = new HlEvent { Type = HlEv.StopDone, A = 2 }; v.OnSim(d, r);
+            Assert.That(v.GateBarShown(2), Is.False, "the bar is gone on StopDone");
+        }
+
+        [Test] public void RailCrossing_TrainSlidesOff()
+        {
+            var r = ConvoyFixtures.Stage(3, keepGuards: true); var v = NewView(); v.Bind(r); Play(v, r, 10);
+            Assert.That(v.TrainShown(3), Is.True);
+            var e = new HlEvent { Type = HlEv.TrainShunt, V = 25f }; v.OnSim(e, r);
+            for (int i = 0; i < 240; i++) v.Tick(1f / 60f, r, 0);
+            Assert.That(v.TrainShown(3), Is.False, "the train is shunted clear");
+        }
+
+        [Test] public void SlagSpill_ValvesHideOnBreak()
+        {
+            var r = ConvoyFixtures.Stage(7, keepGuards: true); var v = NewView(); v.Bind(r); Play(v, r, 10);
+            for (int i = 0; i < 3; i++) Assert.That(v.ValveShown(i), Is.True, "valve " + i);
+            var e = new HlEvent { Type = HlEv.ValveBroken, A = 1 }; v.OnSim(e, r);
+            Assert.That(v.ValveShown(1), Is.False); Assert.That(v.ValveShown(0), Is.True);
+        }
+
+        [Test] public void NearRing_IsTheStayNearRadius()
+        {
+            var r = ConvoyFixtures.Make(); var v = NewView(); v.Bind(r); v.Tick(1f / 60f, r, 0);
+            Assert.That(v.RingRadius, Is.EqualTo(r.Tune.ConvoyNearR));
+            Assert.That(v.LampColour, Is.Not.EqualTo(default(Color)));
+        }
+
+        [Test] public void LoadedStacks_OnlyWhenLoaded()
+        {
+            var r = ConvoyFixtures.Make(); var v = NewView(); v.Bind(r); v.Tick(1f / 60f, r, 0);
+            Assert.That(v.StacksShown, Is.False);
+            r.Truck.Loaded = true; v.Tick(1f / 60f, r, 0);
+            Assert.That(v.StacksShown, Is.True);
+            r.Truck.Loaded = false; v.Tick(1f / 60f, r, 0);
+            Assert.That(v.StacksShown, Is.False);
+        }
+
+        [Test] public void Barricade_HidesOnBarricadeDown()
+        {
+            var r = ConvoyFixtures.Make(); var v = NewView(); v.Bind(r); v.Tick(1f / 60f, r, 0);
+            Assert.That(r.BarOn, Is.True); Assert.That(v.BarricadeShown, Is.True);
+            var e = new HlEvent { Type = HlEv.BarricadeDown }; v.OnSim(e, r);
+            Assert.That(v.BarricadeShown, Is.False);
+        }
+
+        [Test] public void Route_DashesToTheDock_AndRebuildOnBranchB()
+        {
+            var r = ConvoyFixtures.Make(); var v = NewView(); v.Bind(r);
+            Assert.That(v.RouteDashes, Is.GreaterThan(100), "a dash every 4 m along the whole route");
+            Assert.That(v.RouteEnd, Is.GreaterThanOrEqualTo(r.DockArc - ConvoyLook.DashEvery - 0.01f), "to the dock");
+            float endA = v.RouteEnd; Assert.That(v.RouteBranch, Is.EqualTo(0));
+            r.Branch = 2;
+            var e = new HlEvent { Type = HlEv.BranchLocked, A = 1 }; v.OnSim(e, r);
+            Assert.That(v.RouteBranch, Is.EqualTo(2), "rebuilt for branch B");
+            Assert.That(v.RouteEnd, Is.GreaterThanOrEqualTo(r.DockArc - ConvoyLook.DashEvery - 0.01f));
+            Assert.That(v.Built, Is.True);
+            Assert.That(endA, Is.GreaterThan(0f));
+        }
+
+        [Test] public void Uplink_BuildsNothing()
+        {
+            var r = RaidFixtures.Quiet(); var v = NewView(); v.Bind(r); v.Tick(1f / 60f, r, 0);
+            Assert.That(v.Built, Is.False); Assert.That(v.WorldObjects, Is.EqualTo(0)); Assert.That(v.Hud.Shown, Is.False);
+            var s = new Raid(RaidSpec.Strike(), 4, 1, true, 4); v.Bind(s); v.Tick(1f / 60f, s, 0);
+            Assert.That(v.Built, Is.False, "a Strike raid builds nothing either");
+        }
+
+        [Test] public void BindTwice_LeavesNoOrphans()
+        {
+            var r = ConvoyFixtures.Make(); var v = NewView(); v.Bind(r); v.Tick(1f / 60f, r, 0);
+            int n = Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+            v.Bind(r); v.Tick(1f / 60f, r, 0);
+            Assert.That(Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, Is.EqualTo(n));
+            v.Bind(null);
+            Assert.That(v.Built, Is.False); Assert.That(v.WorldObjects, Is.EqualTo(0));
+        }
+
+        // ---- the strip
+
+        [Test] public void Strip_TenStamps_MarkDoneCurrentAhead()
+        {
+            var r = ConvoyFixtures.Make(); var v = NewView(); v.Bind(r); v.Tick(1f / 60f, r, 0);
+            Assert.That(v.Hud.Shown, Is.True);
+            Assert.That(v.Hud.StampShown(0), Is.EqualTo(1), "at the start the depot is the current stamp");
+            for (int i = 1; i < 10; i++) Assert.That(v.Hud.StampShown(i), Is.EqualTo(2), "stop " + i + " is ahead");
+            r.DevConvoyTo(3); v.Tick(1f / 60f, r, 0);
+            for (int i = 0; i < 3; i++) Assert.That(v.Hud.StampShown(i), Is.EqualTo(0), "stop " + i + " is done");
+            Assert.That(v.Hud.StampShown(3), Is.EqualTo(1)); Assert.That(v.Hud.StampShown(4), Is.EqualTo(2));
+            r.DevConvoyLeave(); v.Tick(1f / 60f, r, 0);
+            Assert.That(v.Hud.StampShown(3), Is.EqualTo(0), "the stop is left"); Assert.That(v.Hud.StampShown(4), Is.EqualTo(1), "the next one to reach is current");
+            for (int i = 1; i < 10; i++) Assert.That(MissionHudText.StampFrac(r, i), Is.GreaterThan(MissionHudText.StampFrac(r, i - 1)), "stamps run along the strip in route order");
+            Assert.That(MissionHudText.StampFrac(r, 9), Is.EqualTo(1f).Within(1e-4f));
+        }
+
+        [Test] public void Hud_TitleChipAndProgress()
+        {
+            var r = ConvoyFixtures.Stage(1, keepGuards: true); var v = NewView(); v.Bind(r); Play(v, r, 20);
+            Assert.That(v.Hud.TitleText, Is.EqualTo(r.Level.Mission.Stops[1].Name.ToUpperInvariant()));
+            Assert.That(v.Hud.ChipText, Is.Not.Empty);
+            Assert.That(v.Hud.ChipColour, Is.EqualTo(ConvoyLook.Lamp(r.Truck.Rolling, r.Truck.Why)));
+            var e = new HlEvent { Type = HlEv.StopProgress, A = 1, V = 0.5f }; v.OnSim(e, r); v.Tick(1f / 60f, r, 0);
+            Assert.That(v.Hud.ProgressFill, Is.EqualTo(0.5f).Within(0.01f));
+        }
+
+        [Test] public void Hud_HiddenWhenNotPlayingOrNotConvoy()
+        {
+            var r = ConvoyFixtures.Make(); var v = NewView(); v.Bind(r); v.Tick(1f / 60f, r, 0);
+            Assert.That(v.Hud.Shown, Is.True);
+            r.State = RaidState.Lost; v.Tick(1f / 60f, r, 0);
+            Assert.That(v.Hud.Shown, Is.False, "no strip once the raid is over");
+        }
+
+        [Test] public void Bark_NeedsAHitAndEveryoneFar_AtMostOncePerSixSeconds()
+        {
+            Assert.That(MissionHudText.BarkDue(0.5f, true, 99f), Is.True);
+            Assert.That(MissionHudText.BarkDue(0.5f, false, 99f), Is.False, "a mech within 30 m sees the truck: no bark");
+            Assert.That(MissionHudText.BarkDue(3f, true, 99f), Is.False, "the hit was more than 2 s ago");
+            Assert.That(MissionHudText.BarkDue(0.5f, true, 5f), Is.False, "not twice in six seconds");
+            var r = ConvoyFixtures.Make(); var v = NewView(); v.Bind(r); v.Tick(1f / 60f, r, 0);
+            var m = r.Mechs[0]; m.X = r.Truck.X + 80f; m.Z = r.Truck.Z;
+            var e = new HlEvent { Type = HlEv.TruckHit, A = -1, V = 10f }; v.OnSim(e, r); v.Tick(1f / 60f, r, 0);
+            Assert.That(v.Hud.BarkShown, Is.True, "far from the truck and it is hit");
+            for (int i = 0; i < 240; i++) v.Tick(1f / 60f, r, 0);
+            Assert.That(v.Hud.BarkShown, Is.False, "the bark leaves after a couple of seconds");
+        }
+
+        [Test] public void Toast_CheckpointShowsThenGoes()
+        {
+            var r = ConvoyFixtures.Make(); var v = NewView(); v.Bind(r); v.Tick(1f / 60f, r, 0);
+            var e = new HlEvent { Type = HlEv.Checkpoint, A = 1, B = 1 }; v.OnSim(e, r); v.Tick(1f / 60f, r, 0);
+            Assert.That(v.Hud.ToastText, Is.EqualTo("CHECKPOINT"));
+            for (int i = 0; i < 180; i++) v.Tick(1f / 60f, r, 0);
+            Assert.That(v.Hud.ToastText, Is.Empty);
+        }
+
+        [Test] public void EdgePoint_LiesOnTheEdge()
+        {
+            var half = new Vector2(960f, 540f);
+            var p = MissionHudText.EdgePoint(new Vector2(1f, 0f), half, 70f); Assert.That(p.x, Is.EqualTo(890f).Within(0.01f)); Assert.That(p.y, Is.EqualTo(0f).Within(0.01f));
+            p = MissionHudText.EdgePoint(new Vector2(0f, -1f), half, 70f); Assert.That(p.y, Is.EqualTo(-470f).Within(0.01f));
+            p = MissionHudText.EdgePoint(Vector2.zero, half, 70f); Assert.That(p.y, Is.GreaterThan(0f), "no direction: up");
+        }
+
+        // ---- the layout
+
+        [TestCase(1920, 1080), TestCase(1920, 1200), TestCase(2520, 1080)]
+        public void Box_ClearsTheOtherHudPieces(int w, int h)
+        {
+            var canvas = new Vector2(w, h);
+            foreach (bool coop in new[] { false, true })
+            {
+                var box = MissionHudText.BoxRect(canvas, coop);
+                Assert.That(box.yMax, Is.LessThanOrEqualTo(h - 16f + 0.01f).And.GreaterThanOrEqualTo(h - 150f - 0.01f), "between y 16 and 150 from the top");
+                Assert.That(box.yMin, Is.GreaterThanOrEqualTo(h - 150f - 0.01f));
+                var busy = new List<Rect>();
+                HlHud.BusyFor(canvas, new HlHud.HudUp { Vitals = true, Scrap = true, Partner = coop, Comms = true }, busy);
+                foreach (var b in busy) Assert.That(box.Overlaps(b), Is.False, "the mission strip clears " + b + " at " + w + "x" + h + (coop ? " co-op" : ""));
+                Assert.That(box.Overlaps(HlHud.VitalsRect(canvas)), Is.False);
+            }
+        }
+    }
+}
