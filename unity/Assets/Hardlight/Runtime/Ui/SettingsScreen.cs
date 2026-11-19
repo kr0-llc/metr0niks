@@ -124,7 +124,7 @@ namespace Hardlight.Runtime.Ui
             { var t = Description.textComponent; t.alignment = TextAnchor.UpperLeft; t.horizontalOverflow = HorizontalWrapMode.Wrap; ((Text)Description.placeholder).alignment = TextAnchor.UpperLeft; }
             Description.onValueChanged.AddListener(v => { var b = Diag.BugReportPanel.Instance; if (b != null) { b.Description = v; reportCount.text = b.CountLine; } });
             reportCount = HlUi.Label(card, "", 26, HlUi.Ink0, new Vector2(0, web ? -225 : -80), new Vector2(1100, 40), TextAnchor.MiddleRight);
-            HlUi.Label(card, Diag.BugReportPanel.WebLine, 26, HlUi.Ink0, new Vector2(0, web ? -270 : -135), new Vector2(1100, 40), TextAnchor.MiddleLeft);
+            HlUi.Label(card, Diag.BugReportPanel.SendLine, 22, HlUi.Ink0, new Vector2(0, web ? -270 : -135), new Vector2(1100, 40), TextAnchor.MiddleLeft);
             reportLog = HlUi.Label(card, "", 26, HlUi.Ink0, new Vector2(0, web ? -315 : -185), new Vector2(1100, 40), TextAnchor.MiddleLeft);
             SaveReport = HlUi.Button(card, web ? "SEND" : "SAVE", new Vector2(-230, -390), new Vector2(420, 90), PInk.Pink, () => { Diag.BugReportPanel.Instance?.Save(); SyncReport(); }, 44);
             CancelReport = HlUi.Button(card, "CANCEL", new Vector2(230, -390), new Vector2(420, 90), HlUi.Dark, () => { Diag.BugReportPanel.Instance?.Cancel(); SyncReport(); }, 44);

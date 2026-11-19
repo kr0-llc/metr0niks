@@ -332,7 +332,18 @@ namespace Hardlight.Tests
             Assert.AreEqual("http://pref", HlWeb.ResolveBaseUrl("", "http://pref", "http://def"));
             Assert.AreEqual("http://pref", HlWeb.ResolveBaseUrl(null, " http://pref/ ", "http://def"));
             Assert.AreEqual("http://def", HlWeb.ResolveBaseUrl("", null, "http://def"));
-            Assert.AreEqual("", HlWeb.ResolveBaseUrl("", "", HlWeb.DefaultBaseUrl), "no hosted address yet: the outbox keeps feedback");
+            Assert.AreEqual("https://kr0-home.tail0245a1.ts.net", HlWeb.ResolveBaseUrl("", "", HlWeb.DefaultBaseUrl), "off WebGL the default is the hosted intake");
+        }
+
+        [Test] public void DefaultBaseUrl_IsHttpsWithoutATrailingSlash()
+        {
+            StringAssert.StartsWith("https://", HlWeb.DefaultBaseUrl); Assert.IsFalse(HlWeb.DefaultBaseUrl.EndsWith("/"));
+        }
+
+        [Test] public void DefaultBaseUrl_DoesNotTurnOnTelemetryWithoutASurface()
+        {
+            HlWeb.Override = null; HlWeb.Surface = null; HlWeb.BaseUrl = HlWeb.DefaultBaseUrl;
+            Assert.IsFalse(HlWeb.Enabled, "a desktop build with an address but no surface stays silent");
         }
 
         [Test] public void Outbox_EnqueueWritesOneJsonFilePerPostOldestFirst()

@@ -42,6 +42,9 @@ namespace Hardlight.Runtime.Diag
         public Texture2D ShotTexture => shotTex;
         public bool Sending => sending;
         public const string WebLine = "Sent with this screenshot, your build, system info and where your mech stands.";
+        /// What the form says it sends and where: the web player posts to its own page's server; a desktop build to the hosted intake (queued until it can).
+        public static string SendLine => Application.platform == RuntimePlatform.WebGLPlayer || HlWeb.BaseUrl.Length == 0 ? WebLine
+            : "Sent to " + HlWeb.BaseUrl.Replace("https://", "").Replace("http://", "") + " with this screenshot, your build, system info and where your mech stands.";
 
         /// The form's text, cut to BugReport.MaxDescription.
         public string Description { get => description; set => description = BugReport.Trim(value ?? ""); }
