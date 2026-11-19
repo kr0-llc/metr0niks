@@ -81,6 +81,7 @@ namespace Hardlight.Runtime.Feel
             Warden = new GameObject("warden fx").AddComponent<WardenFx>(); Warden.transform.SetParent(transform, false); Warden.Init(runner, this);
             Deck = new GameObject("deck smash fx").AddComponent<DeckSmashFx>(); Deck.transform.SetParent(transform, false); Deck.Init(runner, this);
             Tandem = gameObject.AddComponent<TandemFx>(); Tandem.Init(runner);
+            gameObject.AddComponent<Mission.StrikeView>().Init(runner, this);   // the Strike's sites, charges and pickup, and its objective strip (hand-off B)
             Dressing = new GameObject("dressing").AddComponent<HlDressing>();
             Dressing.transform.SetParent(transform, false);
             drone = new GameObject("charge drone").AddComponent<AudioSource>();
