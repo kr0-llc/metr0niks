@@ -1,0 +1,14 @@
+[Unit]
+Description=Metr0niks web: Cloudflare tunnel to the game server (127.0.0.1:8377 only)
+After=network-online.target metr0niks-web.service
+Wants=network-online.target
+
+[Service]
+# The tunnel token is a secret: it lives in this file, outside the repo, mode 600, and is never committed.
+ExecStart=/usr/local/bin/cloudflared tunnel --no-autoupdate run --token-file %h/.config/metr0niks-web/tunnel.token
+Restart=always
+RestartSec=10
+ConditionPathExists=%h/.config/metr0niks-web/tunnel.token
+
+[Install]
+WantedBy=default.target
