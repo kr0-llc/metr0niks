@@ -13,6 +13,19 @@ namespace Metr0niks.Core
         public readonly RulesProfile Rules;
         public Campaign(CampaignSave save, RulesProfile rules = null) { Save = save; Rules = rules ?? RulesProfile.Default; }
 
+        // GDD-D144, TDD-D49 (Proposed): the rules under the vows this save holds. No vows: Rules itself. The campaign's own sums (max
+        // armour, the Safehouse repair price) and the solo raid read this; Rules stays the base the vows apply to.
+        RulesProfile vowedFor; int vowedMask = -1;
+        public RulesProfile VowedRules
+        {
+            get
+            {
+                int m = Save.Vows & Vows.AllMask;
+                if (vowedMask != m || vowedFor == null) { vowedFor = Vows.Apply(Rules, m); vowedMask = m; }
+                return vowedFor;
+            }
+        }
+
         public LevelPlan Plan => PlanFor(Save.ClimbSeed);
         public LevelPlan PlanFor(int seed) => LevelPlan.For(seed, Save.Level);
 
@@ -268,7 +281,7 @@ namespace Metr0niks.Core
         }
 
         // The fitted mech's max armour as a whole number (an op starts here; carried armour is clamped to it).
-        public int MaxArmorNow() => Math.Max(1, (int)Math.Floor(ToLoadout().Derive(Rules).MaxArmor + 0.5f));
+        public int MaxArmorNow() => Math.Max(1, (int)Math.Floor(ToLoadout().Derive(VowedRules).MaxArmor + 0.5f));
         // The lowest armour an op's raid starts with: MinStartArmorFrac of the max, rounded up (EX-5: no death loop at 12 armour).
         public int MinStartArmor() => Math.Min(MaxArmorNow(), (int)Math.Ceiling(MaxArmorNow() * Math.Max(0f, Rules.MinStartArmorFrac)));
         // The armour the next raid starts with: carried inside an op (clamped to the max after a refit, never under the floor),
@@ -386,7 +399,7 @@ namespace Metr0niks.Core
 
         // Scrap to repair this much armour at a Safehouse: the call's whole amount / RepairPerScrap, rounded up (EX-9: 34 one-point
         // repairs cost 34, never 0).
-        public int SafehouseRepairPrice(int armour) { int per = Math.Max(1, Rules.RepairPerScrap); return armour <= 0 ? 0 : (armour + per - 1) / per; }
+        public int SafehouseRepairPrice(int armour) { int per = Math.Max(1, VowedRules.RepairPerScrap); return armour <= 0 ? 0 : (armour + per - 1) / per; }
 
         // Repairs up to this much armour at a Safehouse (capped at the mech's max) and pays for it. Returns null or why not.
         public string SafehouseRepair(int armour)
@@ -402,6 +415,40 @@ namespace Metr0niks.Core
             Save.Bank -= price;
             p.CarriedArmor = now + add;
             if (p.Checkpoint == p.Step) p.CheckpointArmor = p.CarriedArmor;
+            return null;
+        }
+
+        // ---- Safehouse vows (GDD-D144, TDD-D49)
+
+        // The vows this Safehouse offers (up to 3, the same on every visit), or null when this step is not a Safehouse, its offer was
+        // answered before, or the pilot holds every vow. A Bazaar or Salvage stop never offers.
+        public VowDef[] VowOffer()
+        {
+            var p = Save.OpState;
+            if (CurrentStep != StepKind.Safehouse || p.VowAnswered(p.Op, p.Step)) return null;
+            var offer = Vows.Offer(p.OpSeed, p.Step, Save.Vows);
+            return offer.Length == 0 ? null : offer;
+        }
+
+        // Takes one of the offered vows for the rest of the campaign. Returns null or why not.
+        public string TakeVow(int id)
+        {
+            var offer = VowOffer();
+            if (offer == null) return "no vow is offered here";
+            if (Array.FindIndex(offer, v => v.Id == id) < 0) return "that vow is not offered";
+            var p = Save.OpState;
+            Save.Vows |= 1 << id;
+            p.MarkVowAsked(p.Op, p.Step);
+            Save.Bank = (int)Math.Min(Rules.MaxBank, (long)Save.Bank + Vows.BankNow(id));
+            ClampCarried();   // Glass and Quick Feet lower the max
+            return null;
+        }
+
+        // Walks on with no vow: the offer is answered and does not come back.
+        public string SkipVow()
+        {
+            if (VowOffer() == null) return "no vow is offered here";
+            var p = Save.OpState; p.MarkVowAsked(p.Op, p.Step);
             return null;
         }
 

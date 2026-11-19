@@ -16,7 +16,7 @@ namespace Metr0niks.Core
     public static class CampaignCode
     {
         public const string Prefix = "HL1-";
-        public const byte Version = 7;   // 7 appends Records.Posters and .Bestiary (TDD-D45); 6 Records.Torn (TDD-D43); 5 the op block (TDD-D40); 4 the crate-taken flag (GDD-D92); 3 dropped the salvaged-parts list (GDD-D88); 2 the Netsight levels. Older codes are refused (no migration, kr0 2026-11-18)
+        public const byte Version = 8;   // 8 appends the Safehouse vow mask and the answered offers (TDD-D49); 7 appends Records.Posters and .Bestiary (TDD-D45); 6 Records.Torn (TDD-D43); 5 the op block (TDD-D40); 4 the crate-taken flag (GDD-D92); 3 dropped the salvaged-parts list (GDD-D88); 2 the Netsight levels. Older codes are refused (no migration, kr0 2026-11-18)
         public const string OlderBuild = "That code is from an older build of the game; it can't be read any more.";
 
         // The op block at the end of a version 5 body: done, unlocked, op, step, checkpoint, flags (1 in an op, 2 Sweep), crate ops,
@@ -26,7 +26,8 @@ namespace Metr0niks.Core
         public const int CollectionBytes = 8;   // Records.Posters and .Bestiary, int32 each, after Torn (version 7)
         /// Everything after the crate-taken flag: the op block, the Torn tally and the collection masks. The op block starts at
         /// body.Count - OpBlockBytes.
-        public const int OpBlockBytes = OpBytes + TornBytes + CollectionBytes;
+        public const int VowBytes = 4 + Ops.Count;   // the vow mask (int32) and the answered offers, one byte per op, after the collections (version 8)
+        public const int OpBlockBytes = OpBytes + TornBytes + CollectionBytes + VowBytes;
 
         static readonly int[] NetIds = { NetsightRules.Blackout, NetsightRules.Ping, NetsightRules.Decoy, NetsightRules.Supply };
 
@@ -55,6 +56,7 @@ namespace Metr0niks.Core
             w.Write(p.CarriedArmor); w.Write(p.CheckpointArmor); w.Write(p.OpSeed); w.Write(p.SeedBase); w.Write(p.SalvagePending);
             w.Write(r.Torn);
             w.Write(r.Posters); w.Write(r.Bestiary);   // version 7
+            w.Write(s.Vows); for (int i = 0; i < Ops.Count; i++) w.Write(p.VowAsked != null && i < p.VowAsked.Length ? p.VowAsked[i] : (byte)0);   // version 8
             w.Flush();
             var body = ms.ToArray();
             var all = new byte[body.Length + 4]; Array.Copy(body, all, body.Length);
@@ -105,14 +107,15 @@ namespace Metr0niks.Core
                 for (int i = 0; i < Ops.Count; i++) p.Paid[i] = r.ReadByte();
                 p.CarriedArmor = r.ReadInt32(); p.CheckpointArmor = r.ReadInt32(); p.OpSeed = r.ReadInt32(); p.SeedBase = r.ReadInt32(); p.SalvagePending = r.ReadInt32();
                 s.OpState = p;
+                s.Records.Torn = r.ReadInt32();
+                s.Records.Posters = r.ReadInt32(); s.Records.Bestiary = r.ReadInt32();
+                s.Vows = r.ReadInt32(); for (int i = 0; i < Ops.Count; i++) p.VowAsked[i] = r.ReadByte();
                 if (p.InOp && Ops.Get(p.Op) != null && p.Step >= 0 && p.Step < Ops.Get(p.Op).Route.Length)
                 {
-                    // wear goes through the code at 1/255, so the decoded max armour can round 1 under the encoded one (review L1)
+                    // wear goes through the code at 1/255, so the decoded max armour can round 1 under the encoded one (review L1); read after the vows, which change the max
                     int max = new Campaign(s, rules).MaxArmorNow();
                     p.CarriedArmor = Math.Min(p.CarriedArmor, max); p.CheckpointArmor = Math.Min(p.CheckpointArmor, max);
                 }
-                s.Records.Torn = r.ReadInt32();
-                s.Records.Posters = r.ReadInt32(); s.Records.Bestiary = r.ReadInt32();
                 if (r.BaseStream.Position != r.BaseStream.Length) return "The code has extra data; copy it again whole.";
                 var bad = s.Validate(rules);
                 if (bad != null) return "The code is not a valid campaign: " + bad + ".";
