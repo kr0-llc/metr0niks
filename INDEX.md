@@ -148,6 +148,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [archive/gdd-decisions-2026-10-31.md](archive/gdd-decisions-2026-10-31.md) | Metr0niks GDD decisions, archived 2026-10-31 |
 | [archive/board-2026-11-03.md](archive/board-2026-11-03.md) | Metr0niks board, full detail archived 2026-11-03 |
 | [archive/board-2026-11-08.md](archive/board-2026-11-08.md) | Metr0niks board, full detail archived 2026-11-08 (every plan and note before the one-page cut) |
+| [archive/board-2026-11-19.md](archive/board-2026-11-19.md) | Metr0niks board, full detail archived 2026-11-19 (every plan, hand-off and verifier note of the 2026-11-08 to 11-19 sprint) |
 | [archive/gdd-decisions-2026-11-03.md](archive/gdd-decisions-2026-11-03.md) | Metr0niks GDD decisions, archived 2026-11-03 |
 | [archive/handoff-gdd-prompt-2026-10-25.md](archive/handoff-gdd-prompt-2026-10-25.md) | Handoff prompt: finalize the Metr0niks GDD |
 | [archive/handoff-gdd-prompt.md](archive/handoff-gdd-prompt.md) | Handoff prompt: push the Metr0niks GDD branch and finish the GDD |
