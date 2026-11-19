@@ -37,7 +37,9 @@ namespace Hardlight.Tests
         // All three re-recorded 2026-11-17 in the Editor (-batchmode, Mono), cause: TDD-D36 DetMath replaces System.Math trig. No rule changed.
         // Level1Solo equals the .NET value; Level3Pair and the Elite run differ from .NET (14494675069587176805, 2980571773084814213), so another runtime-dependent float path remains.
         // All three re-recorded 2026-11-18 in the Editor (-batchmode, Mono), cause: GDD-D138 monsters harder (drone fire 1.7 s and orbs 12 m/s, opening grace 4 s, walker 1.6 x SpeedK and cooldown 1.1, waves 1-2 fuller, Elite x1.4). Checked: with the pre-D138 numbers every old pin passed, so only D138 moved them. Final values with the walker walk backed off to 1.3 (1.6 tried).
-        public const ulong Level1SoloWithElite = 1281454133453509143UL;   // re-recorded 2026-11-18 (GDD-D138)
+        // Level1SoloWithElite re-recorded 2026-11-19 in the Editor (interactive, Mono) for GDD-D142 (the Riot Captain's kit: gun, spear, lock, spin, surge; kr0: no backwards compatibility).
+        // With RulesProfile.EliteKit off the run still hashes the GDD-D138 value 1281454133453509143 (HardlightEliteKitTests.TheSwitchOff_HashesAsBeforeTheKit). Level1Solo, Level3Pair and DeckJuggernaut meet no Elite and did not move.
+        public const ulong Level1SoloWithElite = 17054728974465742296UL;   // re-recorded 2026-11-19 (GDD-D142)
         // Re-recorded 2026-11-11 (workstream E): Bandwidth gains x1.5 move the per-mech Bw term. No other rule moved.
         // Both re-recorded 2026-11-13 in the Editor for GDD-D107: an Overclock pod taken in the 30 s now speeds the gun x1.5 (not the ATB x2),
         // adds x1.25 damage and x1.5 heat. The Elite run takes no Overclock and did not move; the approach change does not reach these runs.
