@@ -19,7 +19,8 @@ namespace Metr0niks.Core
         public int CarriedArmor, CheckpointArmor;
         public bool Sweep, InOp;
         public byte[] Paid = new byte[Ops.Count];   // by op id - 1: bit n set when route step n has paid in full
-        public uint CrateOps;                       // by op bit: this op's crate item has been banked
+        public byte[] VowAsked = new byte[Ops.Count];   // GDD-D144: by op id - 1: bit n set when route step n's Safehouse vow offer was answered (taken or walked on); outlives an op
+        public uint CrateOps;                      // by op bit: this op's crate item has been banked
         public int OpSeed;                          // Ops.SeedFor(SeedBase, Op) while in an op
         public int SeedBase;                        // drawn once, at the first op ever started, and kept for good (0: not drawn yet)
         public int SalvagePending;
@@ -42,7 +43,14 @@ namespace Metr0niks.Core
         public void MarkPaid(int id, int step) { if (Paid == null || Paid.Length != Ops.Count) Paid = new byte[Ops.Count]; if (id >= 1 && id <= Ops.Count && step >= 0 && step < 8) Paid[id - 1] |= (byte)(1 << step); }
 
         // Missing arrays (an older or hand-edited file) read as empty.
-        public void FillMissing() { if (Paid == null || Paid.Length != Ops.Count) { var b = new byte[Ops.Count]; if (Paid != null) Array.Copy(Paid, b, Math.Min(Paid.Length, b.Length)); Paid = b; } }
+        public void FillMissing()
+        {
+            if (Paid == null || Paid.Length != Ops.Count) { var b = new byte[Ops.Count]; if (Paid != null) Array.Copy(Paid, b, Math.Min(Paid.Length, b.Length)); Paid = b; }
+            if (VowAsked == null || VowAsked.Length != Ops.Count) { var b = new byte[Ops.Count]; if (VowAsked != null) Array.Copy(VowAsked, b, Math.Min(VowAsked.Length, b.Length)); VowAsked = b; }
+        }
+
+        public bool VowAnswered(int id, int step) => VowAsked != null && id >= 1 && id <= VowAsked.Length && step >= 0 && step < 8 && (VowAsked[id - 1] >> step & 1) != 0;
+        public void MarkVowAsked(int id, int step) { FillMissing(); if (id >= 1 && id <= Ops.Count && step >= 0 && step < 8) VowAsked[id - 1] |= (byte)(1 << step); }
 
         // Takes the op's uplink node for good and opens every op that needs it. Nothing ever relocks.
         public void Take(int id)
@@ -74,6 +82,8 @@ namespace Metr0niks.Core
             if (SeedBase < 0 || SeedBase > CampaignSave.MaxSeed) return "op seed base out of range";
             if (Paid == null || Paid.Length != Ops.Count) return "paid steps missing";
             for (int id = 1; id <= Ops.Count; id++) if ((Paid[id - 1] >> Ops.Get(id).Route.Length) != 0) return $"op {id} has a paid step past its route";
+            if (VowAsked == null || VowAsked.Length != Ops.Count) return "vow offers missing";
+            for (int id = 1; id <= Ops.Count; id++) if ((VowAsked[id - 1] >> Ops.Get(id).Route.Length) != 0) return $"op {id} has an answered vow offer past its route";
             int cap = ArmorCap(rules);
             if (CarriedArmor < 0 || CheckpointArmor < 0) return "negative armour";
             if (CarriedArmor > cap || CheckpointArmor > cap) return "armour above the mech's maximum";

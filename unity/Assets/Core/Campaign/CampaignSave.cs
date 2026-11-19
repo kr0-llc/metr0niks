@@ -25,7 +25,7 @@ namespace Metr0niks.Core
     [Serializable]
     public sealed class CampaignSave
     {
-        public const int CurrentVersion = 4;   // 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
+        public const int CurrentVersion = 5;   // 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
         public int Version = CurrentVersion;
         public int Bank;
         public List<OwnedPart> Owned = new List<OwnedPart>();
@@ -53,6 +53,8 @@ namespace Metr0niks.Core
         public const string NewSupply = "supply", NewSlot3 = "slot3";
         // The campaign's ops (TDD-D40): done and unlocked ops, and the place in the op being played. The op table is code data (Ops.All).
         public OpProgress OpState = OpProgress.Fresh();
+        // GDD-D144, TDD-D49 (Proposed): the Safehouse vows held, a bit per Vows.All id; lasts the whole campaign, a new campaign clears it.
+        public int Vows;
 
         public static CampaignSave NewCampaign(int climbSeed)
         {
@@ -72,6 +74,7 @@ namespace Metr0niks.Core
             if (OpState == null) return "op progress missing";
             var opBad = OpState.Validate(rules);
             if (opBad != null) return opBad;
+            if ((Vows & ~Metr0niks.Core.Vows.AllMask) != 0) return "a vow is held that does not exist";
             if (Bank < 0 || Bank > rules.MaxBank) return $"scrap {Bank} is out of range";
             if (Records != null && (Records.Torn < 0 || Records.Torn > SaveRecords.MaxTorn)) return $"boards torn {Records.Torn} out of range";
             if (Records != null && (Records.Posters & ~Collection.PosterMaskAll) != 0) return "the poster collection holds an unknown cut";
@@ -130,6 +133,7 @@ namespace Metr0niks.Core
             if (Version < 2) { Hand = Loadout.DefaultHand(); HandOpen = 2; }
             if (Version < 4 || OpState == null) OpState = OpProgress.ForOldSave(Records != null ? Records.Extracts : 0);   // TDD-D40: op 1 unlocked, done if the pilot ever extracted
             OpState.FillMissing();
+            if (Version < 5) { Vows = 0; OpState.VowAsked = new byte[Ops.Count]; }   // TDD-D49: a version 4 save holds no vows and has answered no offer
             if (Version < CurrentVersion) Version = CurrentVersion;
             if (NetMk == null) NetMk = new byte[] { 1, 1, 1, 1, 1, 1 };
             if (NetUnlocked == null) NetUnlocked = new[] { false, true, false, true, true, false };

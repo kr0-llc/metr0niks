@@ -1,0 +1,257 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using NUnit.Framework;
+
+namespace Metr0niks.Core.Tests
+{
+    // Safehouse vows (GDD-D144, TDD-D49): the table, Apply, the offer, the save and the code. One rule per test.
+    public class VowsTests
+    {
+        static readonly RulesProfile P = RulesProfile.Default;
+
+        [SetUp] public void BuildEveryKind() { foreach (StepKind k in Enum.GetValues(typeof(StepKind))) Ops.SetBuilt(k, true); }
+        [TearDown] public void ShipTheTable() => Ops.ResetBuilt();
+
+        // every public numeric field of the profile, by name, flattened (arrays element by element)
+        static Dictionary<string, string> Numbers(RulesProfile r)
+        {
+            var d = new Dictionary<string, string>();
+            foreach (var f in typeof(RulesProfile).GetFields(BindingFlags.Public | BindingFlags.Instance))
+            {
+                var v = f.GetValue(r);
+                if (v is int[][] rows) { for (int i = 0; i < rows.Length; i++) for (int j = 0; j < rows[i].Length; j++) d[$"{f.Name}[{i}][{j}]"] = rows[i][j].ToString(); }
+                else d[f.Name] = Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture);
+            }
+            return d;
+        }
+        static SortedSet<string> Changed(RulesProfile a, RulesProfile b)
+        {
+            var x = Numbers(a); var y = Numbers(b); var set = new SortedSet<string>();
+            foreach (var k in x.Keys) if (x[k] != y[k]) set.Add(k);
+            return set;
+        }
+        static SortedSet<string> Set(params string[] s) => new SortedSet<string>(s);
+
+        [Test] public void TheTable_HasTenVowsWithIdsInOrder_AndTheMaskCoversThemAll()
+        {
+            Assert.AreEqual(10, Vows.All.Length);
+            for (int i = 0; i < Vows.All.Length; i++) Assert.AreEqual(i, Vows.All[i].Id);
+            Assert.AreEqual((1 << 10) - 1, Vows.AllMask);
+        }
+
+        [Test] public void MaskZero_ReturnsTheSameInstance() => Assert.AreSame(P, Vows.Apply(P, 0));
+
+        [Test] public void Apply_NeverEditsItsInput()
+        {
+            var before = Numbers(P); Vows.Apply(P, Vows.AllMask);
+            CollectionAssert.AreEqual(before, Numbers(P));
+        }
+
+        [Test] public void Gardener_ChangesOnlyThePodHeal() { var r = Vows.Apply(P, 1 << 0); Assert.AreEqual(Set("PodHeal"), Changed(P, r)); Assert.AreEqual(0.55f, r.PodHeal); }
+        [Test] public void StillWater_ChangesOnlyHeatDrainAndLockout() { var r = Vows.Apply(P, 1 << 1); Assert.AreEqual(Set("HeatDrain", "HeatLockout"), Changed(P, r)); Assert.AreEqual(25f, r.HeatDrain); Assert.AreEqual(2.5f, r.HeatLockout); }
+        [Test] public void Tithe_ChangesOnlyTheRepairRate() { var r = Vows.Apply(P, 1 << 2); Assert.AreEqual(Set("RepairPerScrap"), Changed(P, r)); Assert.AreEqual(2, r.RepairPerScrap); }
+        [Test] public void Glass_ChangesOnlyArmourAndAtbFill() { var r = Vows.Apply(P, 1 << 3); Assert.AreEqual(Set("MechArmor", "AtbFill"), Changed(P, r)); Assert.AreEqual(75f, r.MechArmor, 1e-4f); Assert.AreEqual(4.5f, r.AtbFill); }
+        [Test] public void Bell_ChangesOnlyTheRingWindows() { var r = Vows.Apply(P, 1 << 4); Assert.AreEqual(Set("RingPerfect", "RingGood"), Changed(P, r)); Assert.AreEqual(0.120f, r.RingPerfect); Assert.AreEqual(0.22f, r.RingGood); }
+        [Test] public void Swarm_AddsTwoDronesToEveryWave_RaisesTheCap_AndPaysMoreForANormalKill()
+        {
+            var r = Vows.Apply(P, 1 << 5);
+            var want = Set("DroneCap", "NormalKillScrap"); for (int i = 0; i < P.Waves.Length; i++) want.Add($"Waves[{i}][0]");
+            Assert.AreEqual(want, Changed(P, r));
+            for (int i = 0; i < P.Waves.Length; i++) Assert.AreEqual(P.Waves[i][0] + 2, r.Waves[i][0]);
+            Assert.AreEqual(8, r.DroneCap); Assert.AreEqual(0.7f, r.NormalKillScrap);
+        }
+        [Test] public void Hunted_ChangesOnlyTheTrickles() { var r = Vows.Apply(P, 1 << 6); Assert.AreEqual(Set("ApproachCap", "TrickleCap", "TrickleScrap"), Changed(P, r)); Assert.AreEqual(4, r.ApproachCap); Assert.AreEqual(6, r.TrickleCap); Assert.AreEqual(1f, r.TrickleScrap); }
+        [Test] public void Overdrive_ChangesOnlyTheOverclock() { var r = Vows.Apply(P, 1 << 7); Assert.AreEqual(Set("OverclockTime", "OverclockHeat"), Changed(P, r)); Assert.AreEqual(22f, r.OverclockTime); Assert.AreEqual(2f, r.OverclockHeat); }
+        [Test] public void Iron_ChangesOnlyEnemyDamageGrowthAndThePerfectPay() { var r = Vows.Apply(P, 1 << 8); Assert.AreEqual(Set("LvDmg", "PerfectKillScrap"), Changed(P, r)); Assert.AreEqual(0.12f, r.LvDmg); Assert.AreEqual(2.6f, r.PerfectKillScrap); }
+        [Test] public void QuickFeet_ChangesOnlyTheDashAndArmour() { var r = Vows.Apply(P, 1 << 9); Assert.AreEqual(Set("DashCooldown", "MechArmor"), Changed(P, r)); Assert.AreEqual(1.0f, r.DashCooldown); Assert.AreEqual(90f, r.MechArmor, 1e-4f); }
+
+        [Test] public void GlassAndQuickFeet_StackTheirArmour_To0675() => Assert.AreEqual(67.5f, Vows.Apply(P, (1 << 3) | (1 << 9)).MechArmor, 1e-3f);
+
+        [Test] public void AJunkBit_ChangesNothing() => Assert.AreSame(P, Vows.Apply(P, 1 << 20));
+
+        [Test] public void TitheBanksOneHundred_NothingElseDoes()
+        {
+            Assert.AreEqual(100, Vows.BankNow(2));
+            foreach (var v in Vows.All) if (v.Id != 2) Assert.AreEqual(0, Vows.BankNow(v.Id), v.Name);
+        }
+
+        // ---- the offer
+
+        [Test] public void TheOffer_IsTheSameForTheSameSeedAndStep()
+        {
+            var a = Vows.Offer(1234, 1, 0); var b = Vows.Offer(1234, 1, 0);
+            Assert.AreEqual(3, a.Length); for (int i = 0; i < 3; i++) Assert.AreSame(a[i], b[i]);
+        }
+        [Test] public void TheOffer_HoldsThreeDifferentVows()
+        {
+            for (int seed = 1; seed < 60; seed++)
+            {
+                var o = Vows.Offer(seed, 3, 0); var ids = new HashSet<int>(); foreach (var v in o) ids.Add(v.Id);
+                Assert.AreEqual(3, ids.Count, "seed " + seed);
+            }
+        }
+        [Test] public void TheOffer_NeverIncludesAHeldVow()
+        {
+            int held = (1 << 0) | (1 << 3) | (1 << 9);
+            for (int seed = 1; seed < 60; seed++) foreach (var v in Vows.Offer(seed, 1, held)) Assert.IsFalse(Vows.Holds(held, v.Id), "seed " + seed);
+        }
+        [Test] public void TheOffer_ShrinksWhenFewerAreLeft()
+        {
+            int all = Vows.AllMask;
+            Assert.AreEqual(2, Vows.Offer(5, 1, all & ~((1 << 4) | (1 << 8))).Length);
+            Assert.AreEqual(1, Vows.Offer(5, 1, all & ~(1 << 6)).Length);
+            Assert.AreEqual(0, Vows.Offer(5, 1, all).Length);
+        }
+        [Test] public void TheOffer_DiffersAcrossStepsAndSeeds()
+        {
+            bool differs = false;
+            for (int seed = 1; seed < 30 && !differs; seed++) differs = Vows.Offer(seed, 1, 0)[0].Id != Vows.Offer(seed, 3, 0)[0].Id;
+            Assert.IsTrue(differs);
+        }
+
+        // ---- the save and the code
+
+        static Campaign Fresh() => new Campaign(CampaignSave.NewCampaign(7), P);
+        static Campaign WithOp1Done() { var c = Fresh(); c.Progress.Take(1); return c; }
+        static string Extract(Campaign c, int scrap = 0, float armourEnd = 100f)
+        {
+            var op = c.CurrentOp;
+            return c.CompleteRaid(new RaidResult { Scrap = scrap, MaxArmor = 100f, ArmorEnd = armourEnd, Present = true, OpId = op.Id, OpStep = c.Progress.Step, Kind = op.Route[c.Progress.Step] });
+        }
+        // op 2 at its first Safehouse (route step 1)
+        static Campaign AtSafehouse(float armourEnd = 60f)
+        {
+            var c = WithOp1Done(); Assert.IsNull(c.StartOp(2)); Assert.IsNull(Extract(c, 0, armourEnd));
+            Assert.AreEqual(StepKind.Safehouse, c.CurrentStep); return c;
+        }
+
+        [Test] public void ANewCampaign_HoldsNoVowsAndHasAnsweredNothing()
+        {
+            var s = CampaignSave.NewCampaign(7);
+            Assert.AreEqual(0, s.Vows); CollectionAssert.AreEqual(new byte[Ops.Count], s.OpState.VowAsked); Assert.IsNull(s.Validate(P));
+        }
+        [Test] public void TheSaveVersion_IsFive() => Assert.AreEqual(5, CampaignSave.CurrentVersion);
+
+        [Test] public void AVersion4Save_MigratesWithNoVowsAndNoAnsweredOffers()
+        {
+            var s = CampaignSave.NewCampaign(7); s.Version = 4; s.Vows = 0b1011; s.OpState.VowAsked = null;
+            s.Migrate();
+            Assert.AreEqual(5, s.Version); Assert.AreEqual(0, s.Vows); CollectionAssert.AreEqual(new byte[Ops.Count], s.OpState.VowAsked); Assert.IsNull(s.Validate(P));
+        }
+
+        [Test] public void Validate_RefusesAVowPastTheTable()
+        {
+            var s = CampaignSave.NewCampaign(7); s.Vows = 1 << 10;
+            StringAssert.Contains("vow", s.Validate(P));
+        }
+        [Test] public void Validate_RefusesAnAnsweredOfferPastTheRoute()
+        {
+            var s = CampaignSave.NewCampaign(7); s.OpState.VowAsked[1] = (byte)(1 << Ops.Get(2).Route.Length);
+            StringAssert.Contains("vow offer", s.Validate(P));
+        }
+
+        [Test] public void TheCode_RoundTripsTheVowsAndTheAnsweredOffers()
+        {
+            var c = AtSafehouse(); var offer = c.VowOffer(); Assert.IsNull(c.TakeVow(offer[1].Id));
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var back));
+            Assert.AreEqual(c.Save.Vows, back.Vows); CollectionAssert.AreEqual(c.Save.OpState.VowAsked, back.OpState.VowAsked);
+        }
+        [Test] public void TheCodeVersion_IsEight_AndAVersion7CodeIsRefusedAsOlder()
+        {
+            Assert.AreEqual(8, CampaignCode.Version);
+            var code = CampaignCode.Encode(CampaignSave.NewCampaign(7));
+            var body = new List<byte>(Convert.FromBase64String(Pad(code.Substring(4)))); body.RemoveRange(body.Count - 4, 4); body[0] = 7;
+            uint h = 2166136261u; foreach (var x in body) { h ^= x; h *= 16777619u; }
+            for (int i = 0; i < 4; i++) body.Add((byte)(h >> (8 * i)));
+            var old = "HL1-" + Convert.ToBase64String(body.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+            Assert.AreEqual(CampaignCode.OlderBuild, CampaignCode.Decode(old, P, out _));
+        }
+        static string Pad(string b) { b = b.Replace('-', '+').Replace('_', '/'); return b.PadRight((b.Length + 3) / 4 * 4, '='); }
+
+        // ---- the campaign
+
+        [Test] public void AtAnOps_FirstSafehouse_ThreeVowsAreOffered()
+        {
+            var c = AtSafehouse(); var o = c.VowOffer();
+            Assert.AreEqual(3, o.Length);
+        }
+        [Test] public void NoOfferOutsideASafehouse()
+        {
+            var c = WithOp1Done(); Assert.IsNull(c.VowOffer());
+            Assert.IsNull(c.StartOp(2)); Assert.IsNull(c.VowOffer(), "at the Convoy");
+        }
+        [Test] public void TakeVow_OnlyTakesAnOfferedVow()
+        {
+            var c = AtSafehouse(); var o = c.VowOffer();
+            int notOffered = -1; foreach (var v in Vows.All) { bool in3 = false; foreach (var x in o) in3 |= x.Id == v.Id; if (!in3) { notOffered = v.Id; break; } }
+            Assert.IsNotNull(c.TakeVow(notOffered)); Assert.AreEqual(0, c.Save.Vows); Assert.IsNotNull(c.VowOffer(), "still open");
+            Assert.IsNull(c.TakeVow(o[0].Id)); Assert.AreEqual(1 << o[0].Id, c.Save.Vows);
+        }
+        [Test] public void AnOffer_IsAnsweredOncePerStep()
+        {
+            var c = AtSafehouse(); var o = c.VowOffer(); Assert.IsNull(c.TakeVow(o[0].Id));
+            Assert.IsNull(c.VowOffer()); Assert.IsNotNull(c.TakeVow(o[1].Id)); Assert.AreEqual(1 << o[0].Id, c.Save.Vows);
+        }
+        [Test] public void SkipVow_AnswersTheOfferWithNoVow_AndItDoesNotComeBack()
+        {
+            var c = AtSafehouse(); Assert.IsNull(c.SkipVow());
+            Assert.AreEqual(0, c.Save.Vows); Assert.IsNull(c.VowOffer()); Assert.IsNotNull(c.SkipVow());
+        }
+        [Test] public void LeavingAndComingBack_ShowsTheSameThree()
+        {
+            var c = AtSafehouse(); var a = c.VowOffer();
+            Assert.IsNull(c.QuitAtRestStop()); Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var s));
+            var d = new Campaign(s, P); Assert.IsNull(d.StartOp(2));
+            var b = d.VowOffer(); Assert.AreEqual(a.Length, b.Length);
+            for (int i = 0; i < a.Length; i++) Assert.AreEqual(a[i].Id, b[i].Id);
+        }
+        [Test] public void AnAnsweredOffer_StaysAnswered_AfterAResume()
+        {
+            var c = AtSafehouse(); Assert.IsNull(c.SkipVow());
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var s));
+            var d = new Campaign(s, P); Assert.IsNull(d.StartOp(2)); Assert.IsNull(d.VowOffer());
+        }
+        // Makes this Safehouse offer vow id by moving the op seed (tests only: the saved seed no longer matches Validate afterwards).
+        static void OfferWith(Campaign c, int id)
+        {
+            for (int k = 0; k < 500; k++)
+            {
+                foreach (var v in c.VowOffer()) if (v.Id == id) return;
+                c.Progress.OpSeed++;
+            }
+            Assert.Fail("no seed offers vow " + id);
+        }
+
+        [Test] public void Tithe_BanksOneHundredOnce_AndDoublesTheRepairPrice()
+        {
+            var c = AtSafehouse(); c.Save.Bank = 7; OfferWith(c, 2);
+            Assert.AreEqual(5, c.SafehouseRepairPrice(20), "1 scrap per 4 armour before");
+            Assert.IsNull(c.TakeVow(2)); Assert.AreEqual(107, c.Save.Bank);
+            Assert.IsNotNull(c.TakeVow(2)); Assert.AreEqual(107, c.Save.Bank, "not twice");
+            Assert.AreEqual(2, c.VowedRules.RepairPerScrap); Assert.AreEqual(10, c.SafehouseRepairPrice(20), "1 scrap per 2 armour after");
+            Assert.AreEqual(4, c.Rules.RepairPerScrap, "the base rules are untouched");
+        }
+        [Test] public void Glass_LowersTheMaxArmour_AndClampsTheCarriedArmour()
+        {
+            var c = AtSafehouse(armourEnd: 100f); int before = c.MaxArmorNow();
+            Assert.AreEqual(before, c.Progress.CarriedArmor);
+            OfferWith(c, 3); Assert.IsNull(c.TakeVow(3));
+            Assert.AreEqual((int)System.Math.Floor(P.MechArmor * 0.75f + 0.5f), c.MaxArmorNow()); Assert.Less(c.MaxArmorNow(), before);
+            Assert.AreEqual(c.MaxArmorNow(), c.Progress.CarriedArmor); Assert.AreEqual(c.MaxArmorNow(), c.Progress.CheckpointArmor);
+        }
+        [Test] public void AVowIsKept_AcrossOpsALostRaidAndTheRestOfTheCampaign()
+        {
+            var c = AtSafehouse(); var o = c.VowOffer(); Assert.IsNull(c.TakeVow(o[0].Id)); int mask = c.Save.Vows;
+            Assert.IsNull(c.LeaveRestStop()); c.LoseRaid(); Assert.AreEqual(mask, c.Save.Vows, "a death keeps the vow");
+            Assert.IsNull(c.LeaveOp()); Assert.AreEqual(mask, c.Save.Vows, "leaving the op keeps it");
+        }
+        [Test] public void ANewCampaign_ClearsTheVows()
+        {
+            var c = AtSafehouse(); c.TakeVow(c.VowOffer()[0].Id); Assert.AreNotEqual(0, c.Save.Vows);
+            var fresh = CampaignSave.NewCampaign(9); Assert.AreEqual(0, fresh.Vows);
+            CollectionAssert.AreEqual(new byte[Ops.Count], fresh.OpState.VowAsked);
+        }
+        [Test] public void ANoVowCampaign_UsesTheBaseRulesItself() => Assert.AreSame(P, Fresh().VowedRules);
+    }
+}

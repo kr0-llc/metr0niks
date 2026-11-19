@@ -202,11 +202,16 @@ namespace Hardlight.Runtime
         public string RepairAtSafehouse()
         {
             int want = Campaign.MaxArmorNow() - Campaign.Progress.CarriedArmor;
-            int afford = Campaign.Save.Bank * Math.Max(1, Campaign.Rules.RepairPerScrap);
+            int afford = Campaign.Save.Bank * Math.Max(1, Campaign.VowedRules.RepairPerScrap);   // Tithe changes the rate
             var err = Campaign.SafehouseRepair(Math.Min(want, afford));
             if (err == null) Save(Campaign.Save);
             return err;
         }
+
+        /// Safehouse (GDD-D144): take one of the offered vows for the whole campaign. Null, or why not.
+        public string TakeVow(int id) { var err = Campaign.TakeVow(id); if (err == null) Save(Campaign.Save); return err; }
+        /// Safehouse (GDD-D144): walk on with no vow; the offer does not come back.
+        public string SkipVow() { var err = Campaign.SkipVow(); if (err == null) Save(Campaign.Save); return err; }
 
         // ---- co-op: the room plays the host's op step and alert (campaign spec section 11)
 

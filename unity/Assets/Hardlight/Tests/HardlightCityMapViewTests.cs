@@ -467,7 +467,7 @@ namespace Hardlight.Tests
         public void TheSafehouseRepair_NeedsArmourToFix_AndScrapToPayWith()
         {
             var c = AtFoundrySafehouse(); root = new GameObject("game"); g = root.AddComponent<HlGame>(); g.Campaign = c;
-            var sh = SafehouseScreen.Create(g); c.Save.Bank = 0; sh.Show(true);
+            var sh = SafehouseScreen.Create(g); c.Save.Bank = 0; Assert.IsNull(c.SkipVow()); sh.Show(true);   // the vow offer (GDD-D144) is answered first: it holds Repair back
             Assert.IsFalse(sh.Repair.interactable, "no scrap, no repair");
             c.Save.Bank = 500; sh.Refresh(); Assert.IsTrue(sh.Repair.interactable);
             Assert.IsNull(sh.DoRepair());

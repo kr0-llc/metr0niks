@@ -123,7 +123,7 @@ namespace Metr0niks.Core.Tests
         {
             var c = Fresh(P.MaxBank); c.Buy("rail"); c.Buy("nanite");
             ulong want = c.ToLoadout().Hash(); int bank = c.Save.Bank;
-            var json = UnityEngine.JsonUtility.ToJson(c.Save).Replace("\"Version\":4", "\"Version\":2").Replace("\"NewIds\":[]", "\"Salvaged\":[\"nanite\"]");
+            var json = UnityEngine.JsonUtility.ToJson(c.Save).Replace("\"Version\":5", "\"Version\":2").Replace("\"NewIds\":[]", "\"Salvaged\":[\"nanite\"]");
             StringAssert.Contains("\"Salvaged\":[\"nanite\"]", json);
             var old = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); Assert.AreEqual(2, old.Version); old.Migrate();
             Assert.AreEqual(CampaignSave.CurrentVersion, old.Version); Assert.IsNull(old.Validate(P));
