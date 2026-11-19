@@ -12,16 +12,16 @@ function cells(line) {
 
 export function parseBacklog(text, file = 'design/backlog.md') {
   const out = [];
-  let area = null; let header = null;
+  let area = null; let header = null; let lab = false;   // a lab section (Metro Lab) is a lab, not the game: its rows are not gaps
   text.split('\n').forEach((line, i) => {
     const h = line.match(/^##\s+(.+)/);
-    if (h) { area = h[1].trim(); header = null; return; }
+    if (h) { area = h[1].trim(); header = null; lab = /\blab\b/i.test(area); return; }
     if (!line.trim().startsWith('|')) { header = null; return; }
     const c = cells(line);
     if (!header) { header = c; return; }
     if (c.every((x) => /^-+$/.test(x))) return;
     const [title, rule] = c;
-    if (!title) return;
+    if (!title || lab) return;
     // The Contracts and Settings rows hold several features in one cell: split them so each can be scored alone.
     const parts = splitCompound(title, rule);
     for (const p of parts) {
