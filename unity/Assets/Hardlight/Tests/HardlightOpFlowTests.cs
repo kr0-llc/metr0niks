@@ -17,9 +17,11 @@ namespace Hardlight.Tests
         [SetUp] public void BuildEveryKind() { foreach (StepKind k in Enum.GetValues(typeof(StepKind))) { Ops.SetBuilt(k, true); OpFlow.SetViewsBuilt(k, true); } }
         [TearDown] public void ShipTheTable() { Ops.ResetBuilt(); OpFlow.ResetViewsBuilt(); }
 
-        [Test] public void ReleaseGate_ConvoyAndStrikeShipWithoutViews_SoOp2IsNotPlayable()
+        [Test] public void ReleaseGate_ClosedByHand_Op2IsNotPlayable()
         {
             OpFlow.ResetViewsBuilt(); Ops.ResetBuilt();
+            Assert.IsTrue(OpFlow.Playable(2), "the shipped default: every kind has views");
+            OpFlow.SetViewsBuilt(StepKind.Convoy, false); OpFlow.SetViewsBuilt(StepKind.Strike, false);   // the mechanism, closed by hand
             Assert.IsFalse(OpFlow.ViewsBuilt(StepKind.Convoy)); Assert.IsFalse(OpFlow.ViewsBuilt(StepKind.Strike));
             Assert.IsTrue(OpFlow.ViewsBuilt(StepKind.Uplink)); Assert.IsTrue(OpFlow.ViewsBuilt(StepKind.Safehouse));
             Assert.IsTrue(OpFlow.Playable(1)); Assert.IsFalse(OpFlow.Playable(2));
@@ -29,6 +31,7 @@ namespace Hardlight.Tests
         [Test] public void ReleaseGate_SoloDropIntoAViewlessStep_OpensTheMap()
         {
             OpFlow.ResetViewsBuilt(); Ops.ResetBuilt();
+            OpFlow.SetViewsBuilt(StepKind.Convoy, false); OpFlow.SetViewsBuilt(StepKind.Strike, false);
             var c = Fresh(); c.Progress.Take(1); Assert.IsNull(c.StartOp(2, 7));
             Assert.AreEqual(OpFlow.Drop.CityMap, OpFlow.SoloDrop(c, 77, out var s)); Assert.IsFalse(s.IsOp);
             OpFlow.SetViewsBuilt(StepKind.Convoy, true);
@@ -200,9 +203,9 @@ namespace Hardlight.Tests
 
         // ---- the raid a step builds
 
-        [Test] public void EveryOpRaid_PlaysInTheUndercity_ForNow()
+        [Test] public void DistrictPlayed_IsTheFoundryForTheFoundry_ElseTheUndercity()
         {
-            foreach (var op in Ops.All) Assert.AreEqual(DistrictId.Undercity, OpFlow.DistrictPlayed(op.District));
+            foreach (var op in Ops.All) Assert.AreEqual(op.District == DistrictId.FoundryBelt ? DistrictId.FoundryBelt : DistrictId.Undercity, OpFlow.DistrictPlayed(op.District));
         }
 
         // ---- no stand-ins (kr0 2026-11-18, q-foundry-standin-pay): an op with a kind that is not built is not startable

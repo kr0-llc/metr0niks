@@ -79,6 +79,8 @@ namespace Hardlight.Sim
         public float LockBreak = 60f;                    // the dock's 95% lock lets go after this long with no damage to the Elite
         public float PodLandAfter = 3f;                  // a repair pod laid for the truck lands this many seconds after its marker
 
+        public int UplinkSnipers = 0;                    // GDD-D143: extra rooftop snipers in an Uplink raid's boss wave
+
         public static readonly MissionTune Default = new MissionTune();   // never edit; use With
 
         public MissionTune With(Action<MissionTune> edit) { var c = (MissionTune)MemberwiseClone(); edit(c); return c; }

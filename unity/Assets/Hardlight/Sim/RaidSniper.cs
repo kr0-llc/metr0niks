@@ -155,12 +155,14 @@ namespace Hardlight.Sim
             {
                 if (sees && b.Cd <= 0)
                 {
+                    float spaced = SpacedCd(b, 0f);   // GDD-D143: a sniper that comes back into sight waits for its shot to clear every other's (the spawn and re-arm spacing alone left two shots on one tick)
+                    if (spaced > 0f) { b.Cd = spaced; return; }
                     b.Wind = HlRoster.SniperWind; b.Ax = p.X; b.Ay = cy; b.Az = p.Z;
                     Emit(HlEv.SniperTell, b.Id, 0, ex, ey, ez, HlRoster.SniperWind);
                 }
                 return;
             }
-            if (!sees) { b.Wind = 0; b.Cd = 0.6f; Emit(HlEv.SniperTell, b.Id, 1, ex, ey, ez, 0); return; }   // lost it: the laser goes dark
+            if (!sees) { b.Wind = 0; b.Cd = SpacedCd(b, 0.6f); Emit(HlEv.SniperTell, b.Id, 1, ex, ey, ez, 0); return; }   // lost it: the laser goes dark
             float was = b.Wind; b.Wind -= dt;
             if (b.Wind > HlRoster.SniperLockAt) { b.Ax = p.X; b.Ay = cy; b.Az = p.Z; }                            // the laser still follows the mech
             else if (was > HlRoster.SniperLockAt) Emit(HlEv.SniperLock, b.Id, 0, ex, ey, ez, 0, Metr0niks.Core.Grade.None, b.Ax, b.Ay, b.Az);

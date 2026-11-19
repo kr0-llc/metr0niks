@@ -1423,7 +1423,7 @@ namespace Hardlight.Runtime
         /// vitals and the co-op partner card, review S2 M1). Every string it can return clears both (HardlightHudLayoutTests).
         public static string TopLine(Raid r, int left)
         {
-            if (r.State != RaidState.Playing) return null;
+            if (r.State != RaidState.Playing || r.Spec.Kind != RaidKind.Uplink) return null;   // a Convoy or Strike has the mission strip, not "GET READY"
             if (ExtractHud.OnTop(r)) return ExtractHud.BossBeat(r);
             return WaveLine(r, left);
         }
@@ -1431,7 +1431,7 @@ namespace Hardlight.Runtime
         /// Same key, same top line: the HUD builds the string only when it changes.
         public static long TopKey(Raid r, int left)
         {
-            if (r.State != RaidState.Playing || r.Done) return -2;
+            if (r.State != RaidState.Playing || r.Done || r.Spec.Kind != RaidKind.Uplink) return -2;
             if (ExtractHud.OnTop(r)) return -10 - ExtractHud.BossKey(r);
             if (r.Choosing || r.Phase != ExtractPhase.Waves) return -3;
             return r.Wave * 100000L + left;

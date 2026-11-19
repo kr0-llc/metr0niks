@@ -23,6 +23,16 @@ namespace Hardlight.Tests
             map = CityMapScreen.Create(g); map.Show(true);
         }
 
+        // The shipped build has every kind's views (2026-11-19, op 2 playable); these tests of the gate close it by hand, as the mechanism still works.
+        [SetUp] public void CloseTheGate() { OpFlow.SetViewsBuilt(StepKind.Convoy, false); OpFlow.SetViewsBuilt(StepKind.Strike, false); }
+
+        [Test] public void TheShippedDefault_HasEveryKindsViews_SoOp2IsPlayable()
+        {
+            OpFlow.ResetViewsBuilt();
+            Assert.IsTrue(OpFlow.Playable(2)); Assert.IsNull(OpFlow.FirstViewless(2), "no viewless kind on op 2's route");
+            Assert.AreEqual(DistrictId.FoundryBelt, OpFlow.DistrictPlayed(DistrictId.FoundryBelt));
+        }
+
         [TearDown] public void Drop() { Ops.ResetBuilt(); OpFlow.ResetViewsBuilt(); if (root != null) Object.DestroyImmediate(root); root = null; }
 
         // Op 2's rules and its views (the release gate: OpFlow.ViewsBuilt is off for Convoy and Strike until the Foundry slice V-c lands).
@@ -82,7 +92,7 @@ namespace Hardlight.Tests
         public void ReleaseGate_AnOp2ResumeAtItsRestStop_GoesToTheMapNote_NotTheSafehouse()
         {
             var c = AtFoundrySafehouse();                 // op 2 played its Convoy with the views on, then stood at the Safehouse
-            OpFlow.ResetViewsBuilt();                     // the shipped build: no Convoy or Strike views
+            OpFlow.SetViewsBuilt(StepKind.Convoy, false); OpFlow.SetViewsBuilt(StepKind.Strike, false);   // the gate closed by hand
             Assert.IsTrue(c.AtRestStop);
             Assert.AreEqual(OpFlow.Drop.CityMap, OpFlow.SoloDrop(c, 77, out var s), "straight to the map note"); Assert.IsFalse(s.IsOp);
             Open(c); Assert.AreEqual(2, map.Selected); Assert.IsFalse(map.StartEnabled);

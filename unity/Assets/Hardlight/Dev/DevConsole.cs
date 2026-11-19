@@ -133,6 +133,7 @@ namespace Hardlight.Dev
             Add("help", "", "list the commands", NetPolicy.Any, a => Help(), false);
             Add("level", "N", "set the climb level 1..5 (in a raid: and restart it)", NetPolicy.Lobby, a => SetLevel(Int(a, 1), Ctx.Game != null && Ctx.Game.Phase == Phase.Raid));
             Add("wave", "N", "jump the raid to wave N (1 to 5), clearing the current wave", NetPolicy.HostRaid, a => Wave(Int(a, 1)), true, a => NetWave(Int(a, 1)));
+            Add("stop", "N [a|b]", "in a Convoy: jump the truck to stop N (1 to 9; branch a or b from the fork on), every stop before it cleared", NetPolicy.Off, a => Stop(Int(a, 1), a.Length > 2 ? a[2] : ""));
             Add("seed", "S", "set the raid seed (a number, a word, or a code like 1234-L2); takes effect on restart", NetPolicy.Off, a => SetSeed(Rest(a, 1)));
             Add("restart", "", "drop in again on the current seed and level", NetPolicy.Off, a => Restart());
             Add("scrap", "N", "set the banked scrap (the garage wallet)", NetPolicy.Lobby, a => SetBank(Int(a, 1)));
@@ -294,6 +295,17 @@ namespace Hardlight.Dev
             n = Math.Max(1, Math.Min(r.Rules.Waves.Length, n));
             r.DevJumpWave(n);
             return "wave " + n;
+        }
+
+        string Stop(int n, string branch)
+        {
+            var r = NeedRaid();
+            if (r.Spec.Kind != RaidKind.Convoy || r.Truck == null) throw new Exception("stop needs a Convoy raid (try `convoy`)");
+            if (r.State != RaidState.Playing) throw new Exception("the raid is over; restart first");
+            if (n < 1 || n > 9) throw new Exception("stop N: N is 1 to 9");
+            int b = string.Equals(branch, "b", StringComparison.OrdinalIgnoreCase) ? 2 : 1;
+            r.DevConvoyTo(n, b);
+            return "stop " + n + (n > 4 ? (b == 2 ? " (branch b)" : " (branch a)") : "");
         }
 
         public string SetSeed(string text)

@@ -27,10 +27,12 @@ namespace Hardlight.Runtime
 
         // Every op raid plays in the Undercity for now: a Foundry District builds, but Raid's band test, Billboards.Place and
         // DistrictView.PlazaKit still read Undercity fields (slice 2 hook-up review M1), and Raid always builds HlTune.Seed's Undercity.
-        public static DistrictId DistrictPlayed(DistrictId d) => DistrictId.Undercity;
+        public static DistrictId DistrictPlayed(DistrictId d) => d == DistrictId.FoundryBelt ? DistrictId.FoundryBelt : DistrictId.Undercity;
 
         /// <summary>The raid spec a step builds (null: the plain Uplink raid in the Undercity). Op 2 is the Foundry Belt's: its Convoy, Strike and Uplink raids run on the
         /// Foundry with the Furnace draft (the Convoy at normal heat, RaidSpec.FurnaceDraftOn); every other district still plays the plain raid until its slice lands.</summary>
+        public const int FoundryUplinkSnipers = 3;   // GDD-D143: the Foundry Uplink is the Juggernaut plus this many more snipers
+
         public static RaidSpec SpecFor(OpStamp s)
         {
             if (!s.IsOp) return null;
@@ -40,14 +42,14 @@ namespace Hardlight.Runtime
             {
                 case StepKind.Convoy: return RaidSpec.Convoy(s.Alert);
                 case StepKind.Strike: return RaidSpec.Strike(s.Alert);
-                case StepKind.Uplink: return new RaidSpec { Kind = RaidKind.Uplink, Profile = ProfileId.FoundryBelt, Rule = RaidRule.FurnaceDraft, Alert = s.Alert };
+                case StepKind.Uplink: return new RaidSpec { Kind = RaidKind.Uplink, Profile = ProfileId.FoundryBelt, Rule = RaidRule.FurnaceDraft, Alert = s.Alert, Tune = MissionTune.Default.With(t => t.UplinkSnipers = FoundryUplinkSnipers) };
                 default: return null;
             }
         }
 
         // ---- the release gate on views (release pass 2026-11-18, playtester run 2 finding 1): a kind whose rules are built (Ops.KindBuilt)
         // but whose views are not (no truck, route or stop for the Convoy; no site or charge for the Strike, until the Foundry juicer slice
-        // V-c lands) must not be played. View-side only: Core's Ops table is untouched. The dev `op N` command sets DevViewsBypass so the
+        // V-c lands; they have, 2026-11-19, so every kind ships built) must not be played. View-side only: Core's Ops table is untouched. The dev `op N` command sets DevViewsBypass so the
         // Foundry thread can still test op 2; `convoy` and `strike` never go through an op.
 
         static readonly bool[] Views = DefaultViews();
@@ -55,7 +57,6 @@ namespace Hardlight.Runtime
         {
             var v = new bool[Enum.GetValues(typeof(StepKind)).Length];
             for (int i = 0; i < v.Length; i++) v[i] = true;
-            v[(int)StepKind.Convoy] = false; v[(int)StepKind.Strike] = false;   // flip to true when slice V-c (MissionHud, truck mesh, stop and site shapes) lands
             return v;
         }
 

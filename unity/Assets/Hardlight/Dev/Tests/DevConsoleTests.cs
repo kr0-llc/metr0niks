@@ -341,7 +341,7 @@ namespace Hardlight.Tests.Dev
             { "screenshot", DevConsole.NetPolicy.Any }, { "log", DevConsole.NetPolicy.Any }, { "code", DevConsole.NetPolicy.Any },
             { "level", DevConsole.NetPolicy.Lobby }, { "scrap", DevConsole.NetPolicy.Lobby }, { "give", DevConsole.NetPolicy.Lobby }, { "fit", DevConsole.NetPolicy.Lobby },
             { "loadout", DevConsole.NetPolicy.Lobby }, { "hand", DevConsole.NetPolicy.Lobby }, { "unlock", DevConsole.NetPolicy.Lobby }, { "resume", DevConsole.NetPolicy.Lobby },
-            { "wave", DevConsole.NetPolicy.HostRaid }, { "god", DevConsole.NetPolicy.HostRaid }, { "freeze", DevConsole.NetPolicy.HostRaid }, { "infinite", DevConsole.NetPolicy.HostRaid },
+            { "wave", DevConsole.NetPolicy.HostRaid }, { "stop", DevConsole.NetPolicy.Off }, { "god", DevConsole.NetPolicy.HostRaid }, { "freeze", DevConsole.NetPolicy.HostRaid }, { "infinite", DevConsole.NetPolicy.HostRaid },
             { "spawn", DevConsole.NetPolicy.HostRaid }, { "clear", DevConsole.NetPolicy.HostRaid }, { "killall", DevConsole.NetPolicy.HostRaid }, { "boss", DevConsole.NetPolicy.HostRaid }, { "crackdown", DevConsole.NetPolicy.HostRaid },
             { "tune", DevConsole.NetPolicy.HostLobby }, { "bosses", DevConsole.NetPolicy.HostLobby },
             { "seed", DevConsole.NetPolicy.Off }, { "restart", DevConsole.NetPolicy.Off }, { "rscrap", DevConsole.NetPolicy.Off }, { "bandwidth", DevConsole.NetPolicy.Off },
@@ -369,6 +369,22 @@ namespace Hardlight.Tests.Dev
             Assert.AreEqual(RaidKind.Convoy, r.Spec.Kind); Assert.AreEqual(ProfileId.FoundryBelt, r.Spec.Profile); Assert.AreEqual(2, r.LevelNo);
             Assert.IsNotNull(r.Truck, "the Convoy's truck stands at the depot");
             Assert.IsNull(HlRunner.BuildRaid(null, 4, null, 2, LevelPlan.For(4, 2), null, null).Truck, "no spec: the plain raid, no truck");
+        }
+
+        [Test] public void Stop_IsRegisteredOffInCoopAndRefusesOutsideAConvoy()
+        {
+            var r = NewRaid(); var c = Console(r);
+            Assert.AreEqual(DevConsole.NetPolicy.Off, c.PolicyOf("stop"));
+            StringAssert.StartsWith("error: stop needs a Convoy", c.Run("stop 3"));
+        }
+
+        [Test] public void Stop_JumpsAConvoyTruckToThatStop()
+        {
+            var r = HlRunner.BuildRaid(RaidSpec.Convoy(2), 4, null, 2, LevelPlan.For(4, 2), null, null);
+            var c = Console(r);
+            StringAssert.StartsWith("stop 3", c.Run("stop 3"));
+            Assert.AreEqual(3, r.CurStop);
+            StringAssert.StartsWith("error: stop N", c.Run("stop 12"));
         }
 
         [Test] public void Convoy_TheOpTwoErrorPointsToIt()

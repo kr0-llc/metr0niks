@@ -23,7 +23,7 @@ namespace Hardlight.Tests
             Assert.IsNull(OpFlow.SpecFor(Stamp(2, 1)), "a rest stop is no raid");
             var s3 = OpFlow.SpecFor(Stamp(2, 2)); Assert.AreEqual(RaidKind.Strike, s3.Kind); Assert.AreEqual(ProfileId.FoundryBelt, s3.Profile); Assert.IsTrue(s3.FurnaceDraftOn);
             Assert.IsNull(OpFlow.SpecFor(Stamp(2, 3)));
-            var s5 = OpFlow.SpecFor(Stamp(2, 4)); Assert.AreEqual(RaidKind.Uplink, s5.Kind); Assert.AreEqual(ProfileId.FoundryBelt, s5.Profile); Assert.IsTrue(s5.FurnaceDraftOn);
+            var s5 = OpFlow.SpecFor(Stamp(2, 4)); Assert.AreEqual(OpFlow.FoundryUplinkSnipers, s5.Tune.UplinkSnipers); Assert.AreEqual(RaidKind.Uplink, s5.Kind); Assert.AreEqual(ProfileId.FoundryBelt, s5.Profile); Assert.IsTrue(s5.FurnaceDraftOn);
             Assert.IsNull(OpFlow.SpecFor(OpStamp.None)); Assert.IsNull(OpFlow.SpecFor(Stamp(1, 0)), "First Light stays the plain Undercity raid");
             Assert.IsNull(OpFlow.SpecFor(new OpStamp { OpId = 3, Step = 0, Kind = StepKind.Strike, Alert = 2 }), "other districts play the plain raid until their slice");
         }
