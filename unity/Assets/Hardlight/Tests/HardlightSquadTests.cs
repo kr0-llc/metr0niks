@@ -429,7 +429,7 @@ namespace Hardlight.Tests
         public void TheCampNumbers()
         {
             Assert.AreEqual(12f, HlTune.CampWindow); Assert.AreEqual(14f, HlTune.CampBox); Assert.AreEqual(5f, HlTune.CampAfter);
-            Assert.AreEqual(0.35f, HlTune.SquadFireGap); Assert.AreEqual(4, HlTune.SquadRays); Assert.AreEqual(0.5f, HlTune.SquadThink);
+            Assert.AreEqual(0.2f, HlTune.SquadFireGap); Assert.AreEqual(4, HlTune.SquadRays); Assert.AreEqual(0.5f, HlTune.SquadThink);
             Assert.AreEqual(3f, HlTune.CoverMax); Assert.AreEqual(4f, HlTune.CoverCd);
         }
 

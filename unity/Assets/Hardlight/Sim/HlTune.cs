@@ -214,7 +214,7 @@ namespace Hardlight.Sim
         public const int SquadRays = 4;             // at most this many sight rays in one drone's decision (cover search, peek search)
         public const float SquadArc = 200f;         // degrees: a squad's slots spread across this arc round its mech, centred on the squad's mean bearing
         public const float SquadSlotK = 0.8f;       // the slots sit at this share of DroneRange from the mech
-        public const float SquadFireGap = 0.35f;    // the starts of wind-ups at one mech are at least this far apart (reviewer F1: nobody holds a turn)
+        public const float SquadFireGap = 0.2f;     // the starts of wind-ups at one mech are at least this far apart (reviewer F1: nobody holds a turn)
         public const float CoverStep = 10f;         // cover candidates: this far to the drone's sides and back, at its height
         public const float CoverHoldLo = 1.0f, CoverHoldHi = 1.6f;   // held in cover this long (raid Rng), then it peeks
         public const float CoverCd = 4f;            // EX-4: counted from the end of the peek: at most one hide per CoverCd
