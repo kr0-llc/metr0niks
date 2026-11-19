@@ -38,6 +38,31 @@ namespace Hardlight.Tests
         static bool Active(Component c) => c.gameObject.activeSelf;
 
         [Test]
+        public void EveryVowCardText_FitsItsCard()
+        {
+            var c = AtSafehouse(); var sh = Open(c);
+            Canvas.ForceUpdateCanvases();
+            foreach (var v in Vows.All)
+            {
+                var t = sh.Cards[0].GetComponentInChildren<Text>();
+                t.text = SafehouseScreen.CardText(v);
+                Assert.LessOrEqual(t.preferredHeight, t.rectTransform.rect.height, v.Name + " overflows its card");
+                Assert.LessOrEqual(t.rectTransform.rect.height, ((RectTransform)sh.Cards[0].transform).rect.height);
+            }
+        }
+
+        [Test]
+        public void AfterAnswering_NoGapIsLeftBelowTheVowsLine()
+        {
+            var c = AtSafehouse(); var sh = Open(c);
+            Assert.IsNull(sh.DoWalkOn());
+            Assert.IsTrue(Active(sh.VowsLine));
+            float gap = sh.VowsLine.rectTransform.anchoredPosition.y - sh.Info.rectTransform.anchoredPosition.y;
+            Assert.LessOrEqual(gap, 140f, "a gap is left where the vow cards were");
+            Assert.Greater(sh.Continue.GetComponent<RectTransform>().anchoredPosition.y, -200f);
+        }
+
+        [Test]
         public void OnArrival_ThreeCardsAndWalkOnShow_AndEachCardHasNameKindAndNumbers()
         {
             var c = AtSafehouse(); var sh = Open(c); var offer = c.VowOffer();

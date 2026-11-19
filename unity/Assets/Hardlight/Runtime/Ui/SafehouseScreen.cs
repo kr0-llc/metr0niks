@@ -49,6 +49,8 @@ namespace Hardlight.Runtime.Ui
         public Button WalkOn { get; private set; }
         public Image Art { get; private set; }
         VowDef[] shown = new VowDef[0];
+        readonly System.Collections.Generic.List<(RectTransform rt, Vector2 home)> lower = new System.Collections.Generic.List<(RectTransform, Vector2)>();
+        public const float CollapseBy = 300f;   // once the vow is answered the three cards are gone: the lower block rises by this much
         readonly System.Collections.Generic.List<(RectTransform rt, float phase, float amp, float lean)> blades = new System.Collections.Generic.List<(RectTransform, float, float, float)>();
         static readonly Color Gunmetal = PInk.Hex("1b2128"), Bone = PInk.Hex("e8e0cc"), BoneShade = PInk.Hex("b9b09a"), Sodium = PInk.Hex("ffb347");
         static readonly Color TagBuff = PInk.Hex("0b93a8"), TagPrice = PInk.Hex("d6334f"), TagMix = PInk.Hex("c27a00");
@@ -66,8 +68,8 @@ namespace Hardlight.Runtime.Ui
             Prompt = HlUi.Label(p, VowText.Prompt, 22, HlUi.Ink0, new Vector2(0, 300), new Vector2(700, 60), TextAnchor.MiddleCenter);
             VowsLine = HlUi.Label(p, "", 20, HlUi.Ink0, new Vector2(0, 300), new Vector2(700, 60), TextAnchor.MiddleCenter);
             Cards = new Button[3];
-            for (int i = 0; i < 3; i++) { int at = i; Cards[i] = HlUi.Button(p, "Vow " + (i + 1), new Vector2(0, 205 - 95 * i), new Vector2(700, 86), HlUi.Paper, () => DoTake(at), 20, false); }
-            WalkOn = HlUi.Button(p, VowText.WalkOn, new Vector2(0, -62), new Vector2(420, 50), HlUi.Paper, () => DoWalkOn(), 22, false);
+            for (int i = 0; i < 3; i++) { int at = i; Cards[i] = HlUi.Button(p, "Vow " + (i + 1), new Vector2(0, 215 - 104 * i), new Vector2(700, 100), HlUi.Paper, () => DoTake(at), 20, false); }
+            WalkOn = HlUi.Button(p, VowText.WalkOn, new Vector2(0, -82), new Vector2(420, 50), HlUi.Paper, () => DoWalkOn(), 22, false);
             Info = HlUi.Label(p, "Checkpoint saved here.", 22, HlUi.Ink0, new Vector2(0, -120), new Vector2(700, 32), TextAnchor.MiddleCenter);
             armour = HlUi.MakeBar(p, "ARMOUR", new Vector2(0, -165), 620);
             Note = HlUi.Label(p, "", 22, HlUi.Ink0, new Vector2(0, -207), new Vector2(700, 36), TextAnchor.MiddleCenter);
@@ -77,6 +79,8 @@ namespace Hardlight.Runtime.Ui
             Continue = HlUi.Button(p, "CONTINUE", new Vector2(0, -388), new Vector2(560, 84), PInk.Pink, () => DoContinue(), 40);
             Quit = HlUi.Button(p, "QUIT HERE", new Vector2(0, -454), new Vector2(560, 44), HlUi.Paper, () => DoQuit(), 18, false);
             codeButton = HlUi.Button(p, PlayerWords.SaveCodeCaps, new Vector2(0, -495), new Vector2(560, 34), HlUi.Paper, () => { if (game != null) { game.CopyResumeCode(); msg = "Save code copied."; Msg.text = msg; } }, 16, false);
+            foreach (var rt in new RectTransform[] { Info.rectTransform, (RectTransform)armour.Label.rectTransform.parent, Note.rectTransform, Repair.GetComponent<RectTransform>(), Msg.rectTransform, CoopLine.rectTransform, Continue.GetComponent<RectTransform>(), Quit.GetComponent<RectTransform>(), codeButton.GetComponent<RectTransform>() })
+                lower.Add((rt, rt.anchoredPosition));
         }
 
         // The chapel, code-drawn: a gunmetal ground, a sodium lamp glow, a bone arch on two pillars, a floor, plants that sway under 1 Hz.
@@ -161,6 +165,7 @@ namespace Hardlight.Runtime.Ui
                 Cards[i].gameObject.SetActive(i < shown.Length);
                 if (i < shown.Length) HlUi.SetText(Cards[i], CardText(shown[i]));
             }
+            foreach (var (rt, home) in lower) rt.anchoredPosition = asking ? home : home + new Vector2(0, CollapseBy);
             VowsLine.gameObject.SetActive(!asking); VowsLine.text = HeldText(c.Save.Vows);
             CoopLine.gameObject.SetActive(game.InCoop || (game.Link != null && game.Link.Feed != null));
             Repair.gameObject.SetActive(safehouse);
@@ -197,7 +202,7 @@ namespace Hardlight.Runtime.Ui
         static string TagOf(VowDef v) => v.Kind == VowKind.Buff ? "BUFF" : v.Kind == VowKind.Price ? "PRICE" : "MIX";
         static Color TagColour(VowDef v) => v.Kind == VowKind.Buff ? TagBuff : v.Kind == VowKind.Price ? TagPrice : TagMix;
         /// One vow card: its name, its kind tag in colour (BUFF cyan, PRICE red, MIX sodium) and the exact numbers.
-        public static string CardText(VowDef v) => $"<size=28><b>{v.Name.ToUpperInvariant()}</b></size>   <color=#{ColorUtility.ToHtmlStringRGB(TagColour(v))}><b>{TagOf(v)}</b></color>\n{v.Text}";
+        public static string CardText(VowDef v) => $"<size=24><b>{v.Name.ToUpperInvariant()}</b></size>   <color=#{ColorUtility.ToHtmlStringRGB(TagColour(v))}><b>{TagOf(v)}</b></color>\n{v.Text}";
         /// The "YOUR VOWS" line: the names held, or none.
         public static string HeldText(int mask)
         {
