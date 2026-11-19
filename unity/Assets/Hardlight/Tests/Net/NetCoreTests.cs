@@ -22,6 +22,7 @@ namespace Hardlight.Tests
             public DesyncReport LastDesync; public int Desyncs;
             public int EndAt = -1; public bool EndOnlyHost;                   // the raid "leaves Playing" at this tick on every machine: each calls its own EndRaid
             public readonly Dictionary<NetPeer, int> Setups = new Dictionary<NetPeer, int>();
+            public readonly Dictionary<NetPeer, RaidSetup> SetupOf = new Dictionary<NetPeer, RaidSetup>();   // the last Setup each machine built from (TDD-D50 c)
             // co-op dev: the host's console stamps one of these into each of its next inputs (as HlRunner.SampleLocal does); a guest's
             // input carries GuestDev on every tick (a hacked guest). GodAt is the first tick each machine's raid had god on; Probe counts per tick.
             public readonly Queue<PilotInput> HostDev = new Queue<PilotInput>();
@@ -83,7 +84,7 @@ namespace Hardlight.Tests
 
             void StepPeer(NetPeer p)
             {
-                if (p.TakeSetup(out var s)) { if (p is NetHost) HostLog = s.NewLog(); Setups[p] = (Setups.TryGetValue(p, out var k) ? k : 0) + 1; Raids[p] = s.Build(); if (!Hashes.ContainsKey(p)) Hashes[p] = new Dictionary<int, ulong>(); else Hashes[p].Clear(); }
+                if (p.TakeSetup(out var s)) { SetupOf[p] = s; if (p is NetHost) HostLog = s.NewLog(); Setups[p] = (Setups.TryGetValue(p, out var k) ? k : 0) + 1; Raids[p] = s.Build(); if (!Hashes.ContainsKey(p)) Hashes[p] = new Dictionary<int, ulong>(); else Hashes[p].Clear(); }
                 if (!Raids.TryGetValue(p, out var r)) return;
                 while (p.TryNextFrame(out var f))
                 {
@@ -200,6 +201,98 @@ namespace Hardlight.Tests
             Assert.AreEqual(1, rig.Host.EffectiveLevel, "back to the climb level, capped at the lowest Highest");
             rig.Host.SetOp(6, 0, (byte)StepKind.Strike, 9);
             Assert.AreEqual(RulesProfile.Default.MaxLevel, rig.Host.EffectiveLevel, "clamped to the max level");
+        }
+
+        // ---- TDD-D50 (c): a dev pilot makes a dev room (PilotSet's trailing dev byte, the Lobby's trailing mask, Setup bit 16)
+
+        [Test]
+        public void DevByte_RidesPilotSet_ToTheHost()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.Run(0.5);
+            Assert.IsFalse(rig.Host.Pilots[1].Dev, "a clean guest");
+            c.SetDev(true); rig.Run(0.5);
+            Assert.IsTrue(rig.Host.Pilots[1].Dev, "the guest's dev campaign reaches the host");
+            c.SetDev(false); rig.Run(0.5);
+            Assert.IsFalse(rig.Host.Pilots[1].Dev);
+        }
+
+        [Test]
+        public void APilotSetWithoutTheDevByte_ReadsClean()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.Run(0.5);
+            c.SetDev(true); rig.Run(0.5); Assert.IsTrue(rig.Host.Pilots[1].Dev);
+            var old = new W(MsgKind.PilotSet).Str(c.Name).I(1).I(5).Bool(false).Str("Starter").Loadout(Loadout.Starter()).Done();   // the message before TDD-D50
+            rig.Wires[c].Send(0, old); rig.Run(0.5);
+            Assert.IsFalse(rig.Host.Pilots[1].Dev, "no trailing byte: a clean pilot");
+        }
+
+        [Test]
+        public void DevMask_RidesTheLobby_ToEveryGuest()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.Run(0.5);
+            rig.Host.SetLocalDev(true); rig.Run(1.5);
+            Assert.AreEqual(1, rig.Host.DevMask());
+            Assert.IsTrue(c.Pilots[0].Dev, "the host's card shows DEV on the guest"); Assert.IsFalse(c.Pilots[1].Dev);
+            c.SetDev(true); rig.Run(1.5);
+            Assert.AreEqual(3, rig.Host.DevMask()); Assert.IsTrue(c.Pilots[1].Dev, "the guest's own mark comes back in the mask");
+            rig.Host.SetLocalDev(false); c.SetDev(false); rig.Run(1.5);
+            Assert.AreEqual(0, rig.Host.DevMask()); Assert.IsFalse(c.Pilots[0].Dev); Assert.IsFalse(c.Pilots[1].Dev);
+        }
+
+        [Test]
+        public void ALobbyWithoutTheDevMask_ReadsClean()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.Host.SetLocalDev(true); rig.Run(1.5);
+            Assert.IsTrue(c.Pilots[0].Dev);
+            var w = new W(MsgKind.Lobby).I(1).I(1).I(rig.Host.Seed).F(-1f).B(2);   // a Lobby from before TDD-D50: the op block, no mask
+            foreach (var p in rig.Host.Pilots) w.I(p.Slot).Str(p.Name).I(p.Level).I(p.Highest).Bool(p.Ready).Bool(p.Connected).I(p.PingMs).Str(p.Summary).Str(p.Token == "host" ? "host" : "");
+            w.I(0).I(0).B(0).I(0);
+            rig.Wires[rig.Host].Send(rig.Wires[c].LocalId, w.Done());
+            rig.T += 0.1; c.Pump();
+            Assert.AreEqual(2, c.Pilots.Count); Assert.IsFalse(c.Pilots[0].Dev, "no mask: every pilot clean"); Assert.IsFalse(c.Pilots[1].Dev);
+        }
+
+        [Test]
+        public void TheDevRoomBit_RoundTripsInTheSetup_AndLeavesTheOtherBits()
+        {
+            var s = new RaidSetup { Seed = 4242, DistrictSeed = HlTune.Seed, Level = 3, Players = 2, Plan = LevelPlan.For(4242, 3), Loadouts = new[] { Loadout.Starter(), Loadout.Starter() }, Rules = RulesProfile.WardenUplink, DevRoom = true };
+            var back = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
+            Assert.IsTrue(back.DevRoom); Assert.AreSame(RulesProfile.WardenUplink, back.Rules, "the Warden bit still reads");
+            Assert.AreEqual(3, back.Level); Assert.AreEqual(s.Plan.Contract, back.Plan.Contract);
+            s.DevRoom = false; back = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
+            Assert.IsFalse(back.DevRoom); Assert.AreSame(RulesProfile.WardenUplink, back.Rules);
+            s.Rules = null; s.DevRoom = true; back = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
+            Assert.IsTrue(back.DevRoom); Assert.IsNull(back.Rules, "bit 16 is not the Warden bit");
+            Assert.AreEqual(16, RaidSetup.DevRoomBit);
+            Assert.AreEqual(0, RaidSetup.DevRoomBit & (RaidSetup.TuneBit | RaidSetup.MissionBit | RaidSetup.WardenBit | RaidSetup.SpecBit | 32), "a spare bit (32 is the retired Overtime bit)");
+        }
+
+        [Test]
+        public void TheHost_SetsTheDevRoomBit_WhenAPilotIsDev()
+        {
+            var rig = new Rig(new NetConfig { Countdown = 0.2 }); var c = rig.Add(); rig.Run(0.5);
+            c.SetDev(true); rig.Run(0.5);
+            rig.StartRaid();
+            Assert.IsTrue(rig.Host.Setup.DevRoom, "a dev guest makes a dev room");
+            Assert.IsTrue(rig.SetupOf[c].DevRoom, "the guest reads it off the wire");
+            rig.Run(4.0);
+            AssertSameHashes(rig, rig.Host, c);   // no Sim field, no hash term: the raid itself is the same
+        }
+
+        [Test]
+        public void ARoomWithNoDevPilot_IsNoDevRoom()
+        {
+            var rig = new Rig(new NetConfig { Countdown = 0.2 }); var c = rig.Add(); rig.Run(0.5);
+            rig.StartRaid();
+            Assert.IsFalse(rig.Host.Setup.DevRoom); Assert.IsFalse(rig.SetupOf[c].DevRoom);
+        }
+
+        [Test]
+        public void ADevHost_MakesADevRoom()
+        {
+            var rig = new Rig(new NetConfig { Countdown = 0.2 }); var c = rig.Add(); rig.Host.SetLocalDev(true); rig.Run(0.5);
+            rig.StartRaid();
+            Assert.IsTrue(rig.Host.Setup.DevRoom); Assert.IsTrue(rig.SetupOf[c].DevRoom);
         }
 
         [Test]
