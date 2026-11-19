@@ -36,9 +36,11 @@ namespace Hardlight.Sim
             else if (b.Phase < 2 && hp <= (b.Deck3 ? HlRoster.DeckPhase2 : HlRoster.BossPhase2)) enterPhase(b, 2, hp);
             bool rage = b.Phase >= 3;
             float sm = rage ? HlRoster.BossEnrageSpeed : 1f;
-            b.Cd -= dt; b.Aux -= dt; b.Swarm -= dt; b.ThrowCd -= dt; b.SmashCd -= dt;
-            if (b.Dread) { b.QuakeCd -= dt; b.LeapCd -= dt; }                // kr0 2026-11-18: the quake ring and the leap slam
+            float cw = b.Dread && !b.Deck3 && anyCamping() ? HlRoster.CampWaitMul : 1f;   // GDD-D144: against a camping mech its hurl, leap and smash waits run faster
+            b.Cd -= dt; b.Aux -= dt; b.Swarm -= dt; b.ThrowCd -= dt; b.SmashCd -= dt * cw;
+            if (b.Dread) { b.QuakeCd -= dt; b.LeapCd -= dt * cw; b.HurlCd -= dt * cw; b.CallCd -= dt; }   // kr0 2026-11-18: the quake ring and the leap slam; GDD-D144: the hurl and the call
             if (b.Quaking && b.State != EState.Roar) b.Quaking = false;      // a Blackout knocked the quake ring's tell down
+            if (b.Calling && b.State != EState.Roar) b.Calling = false;      // ... or the drone call's roar
             b.BlockCd -= dt;                                           // GDD-D105: counted from each block's start, the block itself included
             // GDD-D134: ridden down, its SmashCd still holds the first landing's SmashFirst (4 s; it never ran on the deck), so it reads 3 s after this
             // landing at SmashFirst - DeckStreetSmashFirst: the guard ends there (no new clock, nothing hashed changes once it is back to 0)
@@ -55,13 +57,14 @@ namespace Hardlight.Sim
             if (b.State == EState.Roar)
             {
                 Fall(b, dt);
-                if ((b.T -= dt) <= 0) { if (b.Quaking) doQuakeRing(b); else { callSwarm(b); b.State = EState.Hunt; } }
+                if ((b.T -= dt) <= 0) { if (b.Quaking) doQuakeRing(b); else if (b.Calling) { callDrones(b); b.State = EState.Hunt; } else { callSwarm(b); b.State = EState.Hunt; } }
                 return;
             }
             if (b.State == EState.Jump) { bossLeapCrouch(b, dt); return; }   // kr0 2026-11-18: the leap's crouch (the flight runs in updateBot)
             if (b.State == EState.Smash) { bossSmashTell(b, dt); return; }
             if (b.State == EState.Grab) { bossGrab(b, dt); return; }
             if (b.State == EState.Throw) { bossThrowTell(b, dt); return; }
+            if (b.State == EState.Hurl) { bossHurlTell(b, dt); return; }   // GDD-D144: the rubble hurl's tell
             if (b.State == EState.Slam)
             {
                 float tx = b.Ax - b.X, tz = b.Az - b.Z;
@@ -76,8 +79,15 @@ namespace Hardlight.Sim
             bool sees = dist < Move.DroneSight * 1.2f && Math.Abs(p.Y - b.Y) < 6 && Los(b.X, b.Y + b.H * .5f, b.Z, p.X, p.Y + Move.ChestY, p.Z);
             if (rage && b.Swarm <= 0 && swarmAlive(b) < HlRoster.BossSwarmMax)
             {
-                b.State = EState.Roar; b.T = HlRoster.BossRoar; b.Quaking = false;
+                b.State = EState.Roar; b.T = HlRoster.BossRoar; b.Quaking = false; b.Calling = false;
                 Emit(HlEv.BossTell, b.Id, 3, b.X, b.Y, b.Z, HlRoster.BossRoar);
+                return;
+            }
+            if (b.Dread && !b.Deck3 && b.DeckStep == 0 && b.CallCd <= 0 && calledAlive(b) < HlRoster.CallMax)
+            {   // GDD-D144: the drone call: a roar, then CallSize riot drones land round it
+                b.State = EState.Roar; b.T = HlRoster.CallTell; b.Calling = true; b.Quaking = false; b.Vx = 0; b.Vz = 0;
+                b.CallCd = rage ? HlRoster.CallEveryRage : HlRoster.CallEvery;
+                Emit(HlEv.BossTell, b.Id, 6, b.X, b.Y, b.Z, HlRoster.CallTell);
                 return;
             }
             if (b.BlockCd <= 0 && b.Weak <= 0 && b.DeckStep != DeckOpen) { startBlock(b, rage); return; }   // GDD-D105: never during a charge or a slam, nor while the core is already open
@@ -99,6 +109,7 @@ namespace Hardlight.Sim
             if (opening && b.DeckT >= HlRoster.DeckStreetSmashFirst + HlRoster.DeckStreetOpenWindow) { b.DeckStep = 0; opening = false; }   // no mech in the smash's range: it fights as usual
             if (b.SmashCd <= 0 && (opening || (looked ? inReach : slamTarget(b, p)) == null) && startSmash(b)) { b.DeckStep = 0; return; }   // GDD-D119: no pillar in reach: the ground smash
             if (b.Dread && !opening && b.LeapCd <= 0 && startLeap(b)) return;   // kr0 2026-11-18: the leap slam at a mech 16 to 42 m away (the wave-3 boss: from the end of its 3 s guard)
+            if (b.Dread && !b.Deck3 && b.DeckStep == 0 && b.HurlCd <= 0 && startHurl(b, rage)) return;   // GDD-D144: the rubble hurl at a mech 30 to 70 m away (a camper from 12 m)
             if (!opening && b.DeckStep != DeckLanded && b.ThrowCd <= 0 && startGrab(b)) return;     // GDD-D111: after the roar, block and slam checks, before the charge tell
             if (!opening && b.DeckStep != DeckLanded && sees && dist < HlRoster.BossTellRange && b.Cd <= 0)
             {
@@ -180,7 +191,7 @@ namespace Hardlight.Sim
             if (b.HitDone || b.Retry >= 3 || (b.T -= dt) <= 0)
             {
                 b.State = EState.Recover; b.T = HlRoster.BossRecover; b.Cd = HlRoster.BossCooldown * (rage ? HlRoster.BossEnrageCooldown : 1f);
-                if (rage && b.Dread && HlRoster.EnrageChain && b.DeckStep == 0) startSmash(b);   // kr0 2026-11-18: enraged, the charge chains into the ground smash's tell (a mech in its 8 to 22 m)
+                if (b.Phase >= HlRoster.ChainPhase && b.Dread && !b.Deck3 && HlRoster.EnrageChain && b.DeckStep == 0) startSmash(b);   // GDD-D144: from phase 2 (kr0 2026-11-18: enraged only) the charge chains into the ground smash's tell (a mech in its 8 to 22 m)
             }
         }
 
@@ -491,7 +502,7 @@ namespace Hardlight.Sim
                     if (d2 <= near2) hitMech(q, (float)Math.Round(l.Dmg), 0, l.X, l.Y, l.Z);   // both bursts round once, like every other damage number
                     else if (d2 <= far2) hitMech(q, (float)Math.Round(l.Dmg * HlRoster.LobDmgFar / HlRoster.LobDmgNear), 0, l.X, l.Y, l.Z);
                 }
-                Emit(HlEv.LobImpact, l.From, 0, l.X, l.Y, l.Z, HlRoster.LobFar);
+                Emit(HlEv.LobImpact, l.From, l.Slab ? 1 : 0, l.X, l.Y, l.Z, HlRoster.LobFar);   // B 1: a rubble slab (GDD-D144)
             }
         }
 
@@ -806,10 +817,95 @@ namespace Hardlight.Sim
                 float x = b.X + DetMath.Cos(a) * rr, z = b.Z + DetMath.Sin(a) * rr;
                 float floor = FloorAt(x, z, HlRoster.TickRadius, b.Y + 6f);
                 if (Blocked(x, z, floor, HlRoster.TickRadius, HlRoster.TickHeight)) { x = b.X; z = b.Z; floor = b.Y; }
-                dropIn(EnemyKind.Tick, false, x, z, floor).Owner = b.Id;
+                var t = dropIn(EnemyKind.Tick, false, x, z, floor); t.Owner = b.Id; t.Called = true;   // EX-2: the swarm pays nothing
             }
             b.Swarm = HlRoster.BossSwarmEvery;
-            Emit(HlEv.BossCall, b.Id, n, b.X, b.Y, b.Z);
+            Emit(HlEv.BossCall, b.Id, n, b.X, b.Y, b.Z, 0, Grade.None, 0);
         }
+
+        // ---- GDD-D144 (Proposed, ship-first 2026-11-19): the rubble hurl and the drone call
+
+        bool anyCamping() { foreach (var q in Mechs) if (q.Camping && !q.Dead) return true; return false; }
+
+        int calledAlive(Enemy b)
+        {
+            int n = 0;
+            foreach (var d in Enemies) if (d.Alive && d.Kind == EnemyKind.Drone && d.Owner == b.Id) n++;
+            return n;
+        }
+
+        // The call: CallSize drones (at most up to CallMax alive) drop in CallLo to CallHi round it (raid Rng), Owner the boss, Called.
+        void callDrones(Enemy b)
+        {
+            b.Calling = false;
+            int n = Math.Min(HlRoster.CallSize, HlRoster.CallMax - calledAlive(b)), W = District.Grid.W, D = District.Grid.D;
+            for (int i = 0; i < n; i++)
+            {
+                float a = Rng.Float() * DetMath.TwoPi, rr = Rng.Range(HlRoster.CallLo, HlRoster.CallHi);
+                float x = Math.Max(3f, Math.Min(W - 3f, b.X + DetMath.Sin(a) * rr)), z = Math.Max(3f, Math.Min(D - 3f, b.Z + DetMath.Cos(a) * rr));
+                var d = dropIn(EnemyKind.Drone, false, x, z, FloorAt(x, z, HlTune.DroneRadius, District.Grid.H));
+                d.Owner = b.Id; d.Called = true;
+            }
+            Emit(HlEv.BossCall, b.Id, n, b.X, b.Y, b.Z, 0, Grade.None, 1);
+        }
+
+        // The hurl's target: a camping mech HurlCampLo to HurlHi away in sight first (the lowest Idx), else the farthest mech HurlLo to HurlHi away
+        // in sight (ties by the lower Idx). One sight ray per mech in range; a miss waits HurlRetry.
+        Mech hurlTarget(Enemy b)
+        {
+            Mech camp = null, far = null; float fd = -1f, hi2 = HlRoster.HurlHi * HlRoster.HurlHi, lo2 = HlRoster.HurlLo * HlRoster.HurlLo, clo2 = HlRoster.HurlCampLo * HlRoster.HurlCampLo;
+            float ey = b.Y + b.H * 0.9f;
+            foreach (var q in Mechs)
+            {
+                if (q.Dead) continue;
+                float d2 = Dist2(q.X, q.Z, b.X, b.Z);
+                if (d2 > hi2) continue;
+                bool campOk = camp == null && q.Camping && d2 >= clo2, farOk = d2 >= lo2 && d2 > fd;
+                if (!campOk && !farOk) continue;
+                if (!Los(b.X, ey, b.Z, q.X, q.Y + Move.ChestY, q.Z)) continue;
+                if (campOk) camp = q;
+                if (farOk) { far = q; fd = d2; }
+            }
+            return camp ?? far;
+        }
+
+        void aimHurl(Enemy b, Mech t)
+        {
+            fistOf(b, out float fx, out _, out float fz);
+            float range = (float)Math.Sqrt(Dist2(t.X, t.Z, fx, fz)), flight = Math.Max(HlRoster.LobFlightMin, Math.Min(HlRoster.LobFlightMax, range / HlRoster.LobSpeed));
+            b.Ax = t.X + t.Vx * HlRoster.LobLead * flight; b.Az = t.Z + t.Vz * HlRoster.LobLead * flight; b.Ay = t.Y;
+        }
+
+        bool startHurl(Enemy b, bool rage)
+        {
+            var t = hurlTarget(b);
+            if (t == null) { b.HurlCd = HlRoster.HurlRetry; return false; }
+            b.State = EState.Hurl; b.T = HlRoster.HurlTell; b.HurlAt = t.Idx; b.Vx = 0; b.Vz = 0;
+            b.HurlCd = rage ? HlRoster.HurlEveryRage : HlRoster.HurlEvery;
+            aimHurl(b, t);
+            Emit(HlEv.BossHurlTell, b.Id, t.Idx, b.Ax, b.Ay, b.Az, HlRoster.HurlTell);
+            return true;
+        }
+
+        // The tell: it rips the slab up and holds it overhead; the ring follows its mech until the last LobLock, then locks; then it throws.
+        void bossHurlTell(Enemy b, float dt)
+        {
+            b.Vx = 0; b.Vz = 0; Fall(b, dt);
+            var t = b.HurlAt >= 0 && b.HurlAt < Mechs.Count ? Mechs[b.HurlAt] : null;
+            if (b.T > HlRoster.LobLock && t != null && !t.Dead) aimHurl(b, t);
+            b.Head = AngTo(b.Head, DetMath.Atan2(b.Ax - b.X, b.Az - b.Z), 6f, dt);
+            float was = b.T; b.T -= dt;
+            if (was > HlRoster.LobLock && b.T <= HlRoster.LobLock) Emit(HlEv.BossHurlTell, b.Id, -2, b.Ax, b.Ay, b.Az, b.T);   // locked
+            if (b.T > 0) return;
+            fistOf(b, out float x, out float y, out float z);
+            float dx = b.Ax - x, dz = b.Az - z, range = (float)Math.Sqrt(dx * dx + dz * dz);
+            float flight = Math.Max(HlRoster.LobFlightMin, Math.Min(HlRoster.LobFlightMax, range / HlRoster.LobSpeed)), g = HlRoster.LobGravity;
+            Lobs.Add(new Lob { X = x, Y = y, Z = z, Vx = dx / flight, Vz = dz / flight, Vy = (b.Ay - y + 0.5f * g * flight * (flight + FixedClock.Dt)) / flight, T = flight, Dmg = HlRoster.LobDmgNear * b.DmgMul, From = b.Id, Ax = b.Ax, Az = b.Az, Slab = true });
+            Emit(HlEv.BossHurl, b.Id, b.HurlAt, x, y, z, flight, Grade.None, b.Ax, b.Ay, b.Az);
+            b.State = EState.Recover; b.T = HlRoster.HurlRecover; b.HurlAt = -1;
+        }
+
+        /// <summary>GDD-D144 view hook: the Juggernaut holds a slab overhead (the hurl's tell).</summary>
+        public static bool HurlTelling(Enemy e) => e.Kind == EnemyKind.Boss && e.State == EState.Hurl;
     }
 }

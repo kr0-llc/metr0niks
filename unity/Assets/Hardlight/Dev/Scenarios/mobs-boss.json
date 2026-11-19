@@ -1,0 +1,7 @@
+{
+  "name": "mobs-boss",
+  "note": "GDD-D144: level 3, god on, the Juggernaut 40 m ahead. Walk out to 50 m and stand: it lifts a slab (1.2 s, a ring on the ground locks on you), then hurls it; dash out of the ring. Its roar calls 2 riot drones (4 at most; they pay nothing). Stand still and the hurl comes sooner and from closer. From phase 2 a charge chains into the smash; the core windows are shorter.",
+  "level": 3,
+  "flags": { "god": true },
+  "spawns": [ "boss ahead 40" ]
+}

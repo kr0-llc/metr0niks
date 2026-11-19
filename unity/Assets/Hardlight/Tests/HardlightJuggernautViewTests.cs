@@ -234,7 +234,7 @@ namespace Hardlight.Tests
         {
             if (k < 78) { e.State = EState.Slam; e.T = HlRoster.BossSlamTell - k * Dt; e.Weak = 0f; return; }
             int r = k - 78; e.Weak = Mathf.Max(0f, HlRoster.BossWeakTime - r * Dt);
-            if (r < 120) { e.State = EState.Recover; e.T = 2f * HlRoster.BossRecover - r * Dt; } else { e.State = EState.Hunt; e.T = 0f; }
+            if (r < Mathf.RoundToInt(2f * HlRoster.BossRecover / Dt)) { e.State = EState.Recover; e.T = 2f * HlRoster.BossRecover - r * Dt; } else { e.State = EState.Hunt; e.T = 0f; }
         }
 
         // The charge: its tell (T = BossTell), the run (T = BossCharge), Recover (T = BossRecover; bossCharge sets Cd = BossCooldown as it

@@ -28,6 +28,8 @@ namespace Hardlight.Sim
         public byte Sq; public float SqT, SqX, SqY, SqZ, SqHp, SqAll, CoverCd;
         /// <summary>EX-2: a unit a boss called (its drones, GDD-D144, and its tick swarm): no scrap, no Bandwidth, no kill stats, no Perfect or Tandem pay.</summary>
         public bool Called;
+        /// <summary>GDD-D144: the Juggernaut's seconds to its next rubble hurl and drone call; its call roar is under way; the hurl's target mech (-1 none). Hashed when Dread.</summary>
+        public float HurlCd, CallCd; public bool Calling; public int HurlAt = -1;
         /// <summary>GDD-D142 view hook: the drone is ducking to cover or holding there.</summary>
         public bool InCover => Kind == EnemyKind.Drone && Sq == 1;
     }
@@ -275,6 +277,7 @@ namespace Hardlight.Sim
             if (e.Kind == EnemyKind.Drone) { h.U(0x5C0D); h.U(e.Sq); h.F(e.SqT); h.F(e.SqX); h.F(e.SqY); h.F(e.SqZ); h.F(e.SqHp); h.F(e.SqAll); h.F(e.CoverCd); }
             if (e.Kind == EnemyKind.Walker) { h.U(0x5791); h.F(e.SprintCd); h.F(e.StompCd); }   // GDD-D143
             if (e.Called) h.U(0xCA11);
+            if (e.Dread) { h.U(0x4021); h.F(e.HurlCd); h.F(e.CallCd); h.B(e.Calling); h.U((ulong)(e.HurlAt + 1)); }   // GDD-D144
             if (!e.Roster && e.Owner != 0) { h.U(0x0A7E); h.U((ulong)e.Owner); }
         }
 

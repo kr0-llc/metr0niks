@@ -156,7 +156,7 @@ namespace Hardlight.Tests
         {
             var r = Quiet(); var b = Boss(r, 15f, out _);
             RunTo(r, HlEv.Smash, 3 * Hz, out _);
-            Assert.AreEqual(HlRoster.SmashCore, b.Weak, 2 * FixedClock.Dt); Assert.AreEqual(2.5f, HlRoster.SmashCore);
+            Assert.AreEqual(HlRoster.SmashCore, b.Weak, 2 * FixedClock.Dt); Assert.AreEqual(1.8f, HlRoster.SmashCore);   // GDD-D144: 1.8 s (was 2.5)
         }
 
         [TestCase(1, 7f), TestCase(2, 5.5f)]   // kr0 2026-11-18 (were 10 and 8)

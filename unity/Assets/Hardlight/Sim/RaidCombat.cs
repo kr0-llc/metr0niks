@@ -132,12 +132,12 @@ namespace Hardlight.Sim
             propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
             Emit(HlEv.BusterBlast, p.Idx, 0, bx, by, bz, HlTune.BusterBlast, grade, tx, ty, tz);
             bool connected = false;
-            if (hit != null) { hitEnemy(hit, HlTune.BusterDmg, p.Idx, HitKind.Heavy, grade); connected = true; }
+            if (hit != null) { hitEnemy(hit, HlTune.BusterDmg, p.Idx, HitKind.Heavy, grade); connected |= !hit.Called; }   // EX-3: a called unit pays no Perfect
             foreach (var e in Enemies)
             {
                 if (!e.Alive || e == hit) continue;
                 float ex = e.X - bx, ey = e.CentreY - by, ez = e.Z - bz;
-                if (ex * ex + ey * ey + ez * ez <= HlTune.BusterBlast * HlTune.BusterBlast) { hitEnemy(e, HlTune.BusterDmg, p.Idx, HitKind.Heavy, grade); connected = true; }
+                if (ex * ex + ey * ey + ez * ez <= HlTune.BusterBlast * HlTune.BusterBlast) { hitEnemy(e, HlTune.BusterDmg, p.Idx, HitKind.Heavy, grade); connected |= !e.Called; }
             }
             if (wall)
             {
@@ -178,7 +178,7 @@ namespace Hardlight.Sim
                 if (d > reach + b.R + Move.MechRadius) continue;
                 float ang = Math.Abs(DetMath.Atan2(ca * dz - sa * dx, ca * dx + sa * dz));
                 if (d > b.R && ang > HlTune.PileCone + DetMath.Atan2(b.R, d)) continue;
-                hitEnemy(b, Move.PileDmg, p.Idx, HitKind.Heavy, grade); connected = true;
+                bool called = b.Called; hitEnemy(b, Move.PileDmg, p.Idx, HitKind.Heavy, grade); connected |= !called;   // EX-3: a called unit pays no Perfect
                 float k = Move.PileKnock(grade);
                 if (b.Alive && k > 0 && b.Kind != EnemyKind.Boss && !b.Fixed) knockBot(b, ca, sa, k, perfect ? HlTune.KnockStruct : HlTune.KnockStruct * 0.5f, p.Idx);
             }
@@ -216,7 +216,7 @@ namespace Hardlight.Sim
             if (e.Kind == EnemyKind.Boss && bossBlocks(e, by, kind, grade, d, out dropAfter)) return 0;
             bool perfectHeavy = grade == Grade.Perfect && kind == HitKind.Heavy;
             int anchor = e.PerfBy;
-            bool tandem = perfectHeavy && tandemChains(e, by);
+            bool tandem = perfectHeavy && !e.Called && tandemChains(e, by);   // EX-3: no Tandem on a called unit
             if (tandem) d *= Rules.TandemDamage;                                                     // GDD-D98, damage order step 6: right after the timing grade
             if (e.Kind == EnemyKind.Bulwark && hitFromBehind(e, by)) d *= HlRoster.BulwarkBackMul;   // the back is the weak side
             if (e.Stag > 0) d *= 1 + HlTune.StaggerTaken;
@@ -233,14 +233,14 @@ namespace Hardlight.Sim
             if (by_ != null) Stats.At(by, Wave).Dealt += Math.Max(0, Math.Min(d, e.Hp));
             e.Hp -= d; e.Flash = 0.12f;
             Emit(HlEv.EnemyHit, e.Id, by, e.X, e.CentreY, e.Z, d, grade);
-            if (perfectHeavy) tandemMark(e, by, tandem, anchor, d);
+            if (perfectHeavy && !e.Called) tandemMark(e, by, tandem, anchor, d);
             if (e.Hp <= 0) { killBot(e); return d; }
             if (e.HeldBy != 0 && kind == HitKind.Heavy) gripHeavy(e);   // GDD-D117: any heavy hit on the held drone breaks the grip
             if (dropAfter) dropBlock(e, by);   // a Perfect into the shield drops the block (the core opens after this hit)
             if (perfectHeavy && !e.Fixed)   // GDD-D133: a Perfect never staggers the Warden (only a leg break does) or its parts
             {
                 e.Stag = HlTune.StaggerTime + (tandem ? Rules.TandemStagger : 0f);
-                if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.State == EState.Grab || e.State == EState.Throw || e.State == EState.Smash || e.State == EState.Sprint || e.State == EState.Stomp || e.BlockTelling || LeapCrouch(e)) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; }   // GDD-D143: a walker's sprint or stomp too   // LeapCrouch: kr0 2026-11-18, the leap's crouch (once up it is committed)
+                if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.State == EState.Grab || e.State == EState.Throw || e.State == EState.Smash || e.State == EState.Sprint || e.State == EState.Stomp || e.State == EState.Hurl || e.BlockTelling || LeapCrouch(e)) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; }   // GDD-D143: a walker's sprint or stomp too   // LeapCrouch: kr0 2026-11-18, the leap's crouch (once up it is committed)
                 Emit(HlEv.Stagger, e.Id, by, e.X, e.CentreY, e.Z);
             }
             return d;
@@ -286,7 +286,8 @@ namespace Hardlight.Sim
                 CollapseKill = b.LastKind == HitKind.Collapse,   // T: the demolition bonus is for collapse and hazard kills only
                 Trickle = b.Trickle,                             // GDD-D101: a trickle kill pays half, rounded once with the rest
             });
-            if (pl != null)
+            if (b.Called) count = 0;                             // EX-2 (GDD-D144): a unit a boss called pays no scrap, no Bandwidth and no kill stats
+            if (pl != null && !b.Called)
             {
                 pl.Kills++; pl.Bw.Add(b.Deck3 ? HlRoster.DeckBw : b.W != null ? HlWarden.KillBw : KillBandwidth(b.Kind));   // GDD-D134: 25 for the wave-3 Juggernaut; GDD-D133 the Warden's
                 var ks = Stats.At(pl.Idx, Wave);

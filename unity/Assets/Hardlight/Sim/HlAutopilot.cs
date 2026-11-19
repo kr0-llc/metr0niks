@@ -170,6 +170,7 @@ namespace Hardlight.Sim
                 foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss && e.State == EState.Smash) { sx = e.Ax; sz = e.Az; sr = HlRoster.SmashR + 3f; break; }
                 foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss && e.State == EState.Jump && e.W == null) { sx = e.Ax; sz = e.Az; sr = HlRoster.LeapR + 3f; break; }   // kr0 2026-11-18: out of the leap's landing ring
                 foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Walker && e.State == EState.Stomp) { sx = e.X; sz = e.Z; sr = HlTune.StompR + 2f; break; }   // GDD-D143: out of a walker's stomp ring
+                foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss && e.State == EState.Hurl && e.HurlAt == Idx && e.T <= HlRoster.LobLock) { sx = e.Ax; sz = e.Az; sr = HlRoster.LobFar + 2f; break; }   // GDD-D144: out of the hurl's ring once it locks
                 float kx = p.X - sx, kz = p.Z - sz, al = (float)Math.Sqrt(kx * kx + kz * kz);
                 if (sr > 0 && al < sr) { al = Math.Max(0.1f, al); mx = kx / al; mz = kz / al; avoiding = true; }
                 foreach (var e in r.Enemies)   // GDD-D143: still inside the stomp ring as it stamps: jet over the wave

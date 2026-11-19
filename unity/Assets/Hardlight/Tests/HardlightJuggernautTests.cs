@@ -257,7 +257,7 @@ namespace Hardlight.Tests
         [Test]
         public void WhenTheBlockDrops_TheCoreOpensForTwoSeconds()
         {
-            Assert.AreEqual(2f, HlRoster.CoreTime);
+            Assert.AreEqual(1.5f, HlRoster.CoreTime);   // GDD-D144: 1.5 s (was 2)
             var r = Quiet(); var b = Boss(r, out _); b.State = EState.Block; b.Guard = true; b.T = 1f / Hz;
             Step(r);
             Assert.IsTrue(r.Events.Exists(e => e.Type == HlEv.BossBlockDrop && e.A == b.Id && e.B == -1), "it ran out");
@@ -427,7 +427,7 @@ namespace Hardlight.Tests
         {
             Assert.AreEqual(0.5f, HlRoster.BlockTell); Assert.AreEqual(3f, HlRoster.BlockHold); Assert.AreEqual(6f, HlRoster.BlockFirst);
             Assert.AreEqual(12f, HlRoster.BlockEvery); Assert.AreEqual(9f, HlRoster.BlockEveryEnraged); Assert.AreEqual(60f, HlRoster.BlockHalfAngle);
-            Assert.AreEqual(0.5f, HlRoster.RicochetCut); Assert.AreEqual(24f, HlRoster.RicochetSpeed); Assert.AreEqual(2f, HlRoster.CoreTime);
+            Assert.AreEqual(0.5f, HlRoster.RicochetCut); Assert.AreEqual(24f, HlRoster.RicochetSpeed); Assert.AreEqual(1.5f, HlRoster.CoreTime);
             Assert.AreEqual(18f, HlRoster.LandFromNode); Assert.AreEqual(0.6f, HlRoster.BossOutsideMul); Assert.AreEqual(2f, HlRoster.BossWeakMul);
         }
     }

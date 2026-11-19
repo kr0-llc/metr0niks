@@ -147,7 +147,7 @@ namespace Hardlight.Sim
             int what = 0; bool connected = false;
             if (hit != null)
             {
-                connected = true;
+                connected = !hit.Called;                  // EX-3: a called unit pays no Perfect
                 bool drone = hit.Kind == EnemyKind.Drone;
                 float ex = p.X - hit.X, ez = p.Z - hit.Z, hd = (float)Math.Sqrt(ex * ex + ez * ez);
                 hitEnemy(hit, HlTune.WinchDmg, p.Idx, HitKind.Heavy, grade);
