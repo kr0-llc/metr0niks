@@ -64,6 +64,9 @@ namespace Hardlight.Runtime.Ui
         public string PowerSub(int power) => cardSub[Array.IndexOf(NetCards, power)].text;
         public RawImage PlateImage => plate;
         bool copied;                                               // SAVE CODE says COPIED until the code changes (S3 review S2)
+        Text devChip;
+        /// TDD-D50: the small DEV tag beside SAVE CODE, shown while the campaign carries the dev mark (HlGame.IsDevCampaign).
+        public Text DevChip => devChip;
         /// The smallest font size the garage uses (1080p reference): every Text is at least this.
         public const int MinText = 22;
         public IReadOnlyList<Button> Rows => rows;
@@ -137,6 +140,8 @@ namespace Hardlight.Runtime.Ui
             saveCode = HlUi.Button(root, PlayerWords.SaveCodeCaps, new Vector2(470, TopY), new Vector2(260, 76), TabDark, CopyCode, 34);
             saveCode.name = "SaveCode";
             codeText = HlUi.Label(root, "", MinText, HlUi.Paper, new Vector2(470, TopY - 58), new Vector2(360, 30), TextAnchor.MiddleCenter, false, 1.5f);
+            devChip = HlUi.Label(root, "DEV", 34, PInk.Pink, new Vector2(700, TopY), new Vector2(120, 60), TextAnchor.MiddleCenter, true, 2f);   // TDD-D50: a dev campaign
+            devChip.name = "DevChip"; devChip.gameObject.SetActive(false);
             back = HlUi.Button(root, "BACK", new Vector2(870, TopY), new Vector2(124, 64), Color.white, () => game.GarageBack(), 32);
             back.name = "Back"; var bt = back.GetComponentInChildren<Text>(); bt.color = HlUi.Ink0; var bo = bt.GetComponent<Outline>(); if (bo != null) bo.enabled = false;   // ink on white, a key cap
 
@@ -350,6 +355,7 @@ namespace Hardlight.Runtime.Ui
         public void Refresh()
         {
             RefreshCounter();
+            devChip.gameObject.SetActive(game.IsDevCampaign);   // TDD-D50
             HlUi.SetText(drop, game.InCoop ? "BACK TO LOBBY" : "DROP IN");
             var c = game.Campaign; var s = c.Save;
             if (selected == null && Parts.Starter[(int)slot] != null) selected = c.FittedIn(slot);

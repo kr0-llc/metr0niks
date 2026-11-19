@@ -11,7 +11,9 @@ namespace Hardlight.Runtime.Ui
     public sealed class TitleScreen : MonoBehaviour
     {
         HlGame game; Button cont, newWord, coopWord, settingsWord, quitWord, reset, copy; Text error, toast, resumeError; InputField resume;
-        RectTransform words; GameObject newDot; CanvasGroup main;
+        RectTransform words; GameObject newDot; CanvasGroup main; Text devTag;
+        /// TDD-D50: the small DEV tag on the save code card, shown while the campaign in memory carries the dev mark.
+        public Text DevTag => devTag;
         public TitleBackdrop Backdrop { get; } = new TitleBackdrop();
         public HlUi.Confirm Ask { get; private set; }
         System.Action pending;
@@ -61,6 +63,8 @@ namespace Hardlight.Runtime.Ui
             // the save code card (the only save while PersistCampaign is off)
             var card = HlUi.Img(root, "SaveCode", HlUi.Panel, HlUi.Paper, new Vector2(600, -390), new Vector2(640, 220), new Vector2(0.5f, 0.5f)).rectTransform;
             HlUi.Label(card, "Have a save code?", 34, HlUi.Ink0, new Vector2(-20, 66), new Vector2(560, 50), TextAnchor.MiddleLeft);
+            devTag = HlUi.Label(card, "DEV", 30, PInk.Pink, new Vector2(250, 66), new Vector2(100, 50), TextAnchor.MiddleCenter, true, 1.5f);   // TDD-D50: a dev campaign
+            devTag.name = "DevTag"; devTag.gameObject.SetActive(false);
             resume = HlUi.Field(card, "Paste it here", new Vector2(-125, -4), new Vector2(330, 70), 30);
             HlUi.Button(card, "PASTE", new Vector2(115, -4), new Vector2(130, 66), HlUi.Dark, () => { resume.text = GUIUtility.systemCopyBuffer ?? ""; resumeError.text = ""; }, 30);
             HlUi.Button(card, "LOAD", new Vector2(245, -4), new Vector2(110, 66), PInk.Pink, Load, 32);
@@ -99,6 +103,7 @@ namespace Hardlight.Runtime.Ui
             error.text = game.LoadError != null ? "The save can't be loaded: " + game.LoadError : "";
             reset.gameObject.SetActive(game.LoadError != null);
             toast.text = game.Toast ?? "";
+            devTag.gameObject.SetActive(game.IsDevCampaign);   // TDD-D50
         }
 
         /// The pink button: CONTINUE · LEVEL n with a campaign (level > 0), NEW CLIMB without.
