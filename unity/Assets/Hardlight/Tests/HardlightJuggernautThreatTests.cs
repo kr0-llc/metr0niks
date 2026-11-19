@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace Hardlight.Tests
 {
-    // GDD-D144 (Proposed, built under ship-first 2026-11-19): the Juggernaut reaches every pilot (the rubble hurl, the drone call) and gives
+    // GDD-D145 (Proposed, built under ship-first 2026-11-19): the Juggernaut reaches every pilot (the rubble hurl, the drone call) and gives
     // shorter openings; the exploit-hunter's EX-2 and EX-3 (a called unit pays nothing). One rule per test.
     public class HardlightJuggernautThreatTests
     {

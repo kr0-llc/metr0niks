@@ -97,13 +97,13 @@ Out of scope of [GDD-D135](../decisions/gdd-decisions.md) and [TDD-D43](../decis
 
 ### Smarter mobs: left out of the first round (2026-11-19, architect)
 
-Out of scope of [GDD-D142](../decisions/gdd-decisions.md), [GDD-D143](../decisions/gdd-decisions.md) and [GDD-D144](../decisions/gdd-decisions.md) (BOARD plan "Smarter mobs"); none is a rule until kr0 says so.
+Out of scope of [GDD-D143](../decisions/gdd-decisions.md), [GDD-D144](../decisions/gdd-decisions.md) and [GDD-D145](../decisions/gdd-decisions.md) (BOARD plan "Smarter mobs"); none is a rule until kr0 says so.
 
 - **Snipers** that relocate when a pilot camps under their perch, **Bulwarks** that screen drones in cover, **tick packs** that wait and rush together.
 - **The Warden** on the camping rule (its barrage already lands on a still mech).
 - **Lab possession** of the walker's sprint and stomp and the Juggernaut's hurl and call (the `RaidLab` puppet's second move).
 - **A HUD flank marker** pointing at the drone behind you, and a **Krew comms bark** when the pilot is camping (lore-writer drafts).
-- **A walker leap** onto the mech (GDD-D143 option b) and **drone dive attacks**.
+- **A walker leap** onto the mech (GDD-D144 option b) and **drone dive attacks**.
 
 ## 3. Open calls
 

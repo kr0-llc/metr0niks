@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Hardlight.Tests
 {
-    // Smarter mobs, feel layer (GDD-D142, D143, D144; juicer 2026-11-19): the cue map, the ground tells, the poses and the caps. View rules only: nothing here steps the
+    // Smarter mobs, feel layer (GDD-D143, D144, D145; juicer 2026-11-19): the cue map, the ground tells, the poses and the caps. View rules only: nothing here steps the
     // sim for its own sake; the tests hand the views the sim's events and states. One rule per test.
     public class HardlightMobAiFeelTests
     {

@@ -168,7 +168,7 @@ namespace Hardlight.Sim
             float floor = FloorAt(b.X, b.Z, 1f, b.Y);
             float alt = Math.Max(floor + 4f, (p != null ? p.Y : floor) + HlTune.DroneHover);
             bool lured = DecoyFor(b.X, b.Z, out var dec);       // a Decoy beats the hunt: it flies at the hologram and holds its fire
-            if (lured || p == null || !squadOn(b, p)) squadLeave(b);   // GDD-D142: a Decoy, a pod, Marked or the truck: out of the squad (and out of cover at once, EX-6)
+            if (lured || p == null || !squadOn(b, p)) squadLeave(b);   // GDD-D143: a Decoy, a pod, Marked or the truck: out of the squad (and out of cover at once, EX-6)
             if (lured)
             {
                 b.Wind = 0;
@@ -186,7 +186,7 @@ namespace Hardlight.Sim
                 if (b.Burst != 0 && b.Wind <= 0 && dist >= Move.DroneRange * 1.2f) { b.Burst = 0; b.Cd = Math.Max(b.Cd, Move.DroneFireEvery); }   // reviewer F2: out of its fire range mid-burst, the same
                 // one of the last of a wave closes in to MarkedRange instead of holding at range (pacing)
                 float range = b.Marked ? HlTune.MarkedRange : Move.DroneRange;
-                if (squadOn(b, p)) squadStep(b, p, sees, dt);                  // GDD-D142 (RaidSquad): the squad brain, every SquadThink
+                if (squadOn(b, p)) squadStep(b, p, sees, dt);                  // GDD-D143 (RaidSquad): the squad brain, every SquadThink
                 bool hiding = b.Sq == 1 || b.Sq == 2;
                 if (hiding) { gx = b.SqX; gz = b.SqZ; alt = Math.Max(floor + 4f, b.SqY); want = HlTune.CoverSpeed; }   // ducking to cover, or popping out
                 else if (b.Wind > 0) { want = 0; }                                   // winding up: holds still
@@ -199,7 +199,7 @@ namespace Hardlight.Sim
                     want = Move.DroneSpeed * catchUp(b, dist);
                 }
                 else if (b.Sq >= 3)
-                {   // GDD-D142: from its slot (strafing round it); the flank slot behind a camping pilot is taken at a dart
+                {   // GDD-D143: from its slot (strafing round it); the flank slot behind a camping pilot is taken at a dart
                     if ((b.StrafeT -= dt) <= 0) { b.StrafeT = 1.5f + Rng.Float() * 2; b.Strafe = -b.Strafe; }
                     float ox = b.SqX - b.X, oz = b.SqZ - b.Z;
                     if (ox * ox + oz * oz > HlTune.SlotRush * HlTune.SlotRush) { gx = b.SqX; gz = b.SqZ; want = b.Sq == 4 ? HlTune.CoverSpeed : Move.DroneSpeed * HlTune.SlotSpeedMul; }
@@ -222,7 +222,7 @@ namespace Hardlight.Sim
                 b.Cd -= dt * (b.Overclocked ? Rules.EnemyOverclockMul : 1f);
                 float off = Math.Abs(DetMath.Atan2(DetMath.Sin(ta - b.Head), DetMath.Cos(ta - b.Head)));
                 // a wind-up tell (DroneTell), then the orb goes where the mech is at the end of it
-                if (b.Wind <= 0 && sees && b.Cd <= 0 && off < .2f && dist < Move.DroneRange * 1.2f && !hiding && turnFree(p, b))   // GDD-D142: on its turn, never from cover
+                if (b.Wind <= 0 && sees && b.Cd <= 0 && off < .2f && dist < Move.DroneRange * 1.2f && !hiding && turnFree(p, b))   // GDD-D143: on its turn, never from cover
                 {
                     b.Wind = HlTune.DroneWindUp; takeTurn(p, b);
                     Emit(HlEv.DroneTell, b.Id, 0, b.X, b.Y, b.Z, HlTune.DroneWindUp);
@@ -271,7 +271,7 @@ namespace Hardlight.Sim
         {
             var p = huntTarget(b);
             b.Cd -= dt;
-            walkerClocks(b, dt);                                // GDD-D143 (RaidWalker): the sprint and stomp clocks
+            walkerClocks(b, dt);                                // GDD-D144 (RaidWalker): the sprint and stomp clocks
             if ((b.State == EState.Sprint || b.State == EState.Stomp) && walkerMove(b, p, dt)) return;
             float dmgMul = b.DmgMul;
             if (b.State == EState.Tell)
@@ -315,7 +315,7 @@ namespace Hardlight.Sim
             if (p == null) { Fall(b, dt); return; }
             float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
             bool sees = dist < Move.DroneSight && Math.Abs(p.Y - b.Y) < 4 && Los(b.X, b.Y + b.H * .6f, b.Z, p.X, p.Y + Move.ChestY, p.Z);
-            if (walkerStart(b, p, dx, dz, dist, sees)) { Fall(b, dt); return; }   // GDD-D143: a stomp at a mech beside or behind it, a sprint at one far off
+            if (walkerStart(b, p, dx, dz, dist, sees)) { Fall(b, dt); return; }   // GDD-D144: a stomp at a mech beside or behind it, a sprint at one far off
             if (sees && dist < Move.WalkerEngage && b.Cd <= 0)
             {
                 b.State = EState.Tell; b.T = HlTune.WalkerTell; b.Cx = dx / dist; b.Cz = dz / dist;

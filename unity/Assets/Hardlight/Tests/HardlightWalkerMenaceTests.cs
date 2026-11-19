@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace Hardlight.Tests
 {
-    // GDD-D143 (Proposed, built under ship-first 2026-11-19): the police walker sprints and stomps (RaidWalker). One rule per test; every new
+    // GDD-D144 (Proposed, built under ship-first 2026-11-19): the police walker sprints and stomps (RaidWalker). One rule per test; every new
     // move has its tell first, and a sidestep, a dash or a jump beats it.
     public class HardlightWalkerMenaceTests
     {
