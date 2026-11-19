@@ -255,6 +255,7 @@ namespace Hardlight.Sim
             var p = huntTarget(b);
             b.Cd -= dt;
             float dmgMul = b.DmgMul;
+            if (b.K != null) { eliteClock(b, dt); if (eliteStates(b, dt)) return; }   // GDD-D142 (RaidEliteKit): the spear's wind-up, the lock's tell, the surge
             if (b.State == EState.Tell)
             {
                 b.Head = AngTo(b.Head, DetMath.Atan2(b.Cx, b.Cz), 12, dt);
@@ -277,9 +278,11 @@ namespace Hardlight.Sim
                 if (b.HitDone || bl != 0 || (b.T -= dt) <= 0) { b.State = EState.Recover; b.T = HlTune.WalkerRecover; b.Cd = HlTune.WalkerCooldown * (b.Elite ? HlTune.EliteCooldownMul : 1f); }   // GDD-D138: an Elite rams again at once
                 return;
             }
+            if (b.K != null && b.Id != Puppet && (b.State == EState.Hunt || b.State == EState.Recover) && eliteStart(b)) return;   // GDD-D142: surge, then lock (the Lab's puppet keeps the ram only)
             if (b.State == EState.Recover) { Fall(b, dt); if ((b.T -= dt) <= 0) b.State = EState.Hunt; return; }
             if (DecoyFor(b.X, b.Z, out var dec))            // a Decoy: it walks at the hologram and does not tell or charge
             {
+                if (b.K != null) gunStop(b);                 // GDD-D142: nor fire or throw
                 float lx = dec.X - b.X, lz = dec.Z - b.Z, ll = (float)Math.Sqrt(lx * lx + lz * lz);
                 if (ll > HlTune.DecoyStop)
                 {
@@ -298,8 +301,14 @@ namespace Hardlight.Sim
             bool sees = dist < Move.DroneSight && Math.Abs(p.Y - b.Y) < 4 && Los(b.X, b.Y + b.H * .6f, b.Z, p.X, p.Y + Move.ChestY, p.Z);
             if (sees && dist < Move.WalkerEngage && b.Cd <= 0)
             {
+                if (b.K != null) gunStop(b);                 // GDD-D142: no bolts while it tells and charges
                 b.State = EState.Tell; b.T = HlTune.WalkerTell; b.Cx = dx / dist; b.Cz = dz / dist;
                 Emit(HlEv.WalkerTell, b.Id, 0, b.X, b.Y, b.Z); return;
+            }
+            if (b.K != null && b.Id != Puppet && p.Idx >= 0)   // GDD-D142: the spear, else the gun (a sub-clock: it keeps walking)
+            {
+                if (spearStart(b, p, dist)) return;
+                gunTick(b, p, dist, dt);
             }
             float gx = p.X, gz = p.Z, cu = catchUp(b, dist);
             if (!sees || dist > 12)

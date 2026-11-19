@@ -227,6 +227,7 @@ namespace Hardlight.Sim
             if (e.Armored && kind == HitKind.Light && !ignoreArmor && !weak) d *= HlTune.WalkerMinigun;
             if (weak) d *= HlRoster.BossWeakMul; else if (e.Kind == EnemyKind.Boss && e.W == null) d *= HlRoster.BossOutsideMul;   // GDD-D133: the Warden has no outside cut
             if (e.Kind == EnemyKind.Tick && kind == HitKind.Impact) d *= HlRoster.TickImpactMul;   // Cryo vent and mortar splash
+            if (e.K != null) d *= eliteTaken(e, by, kind);   // GDD-D142 (RaidEliteKit): the riot lock, the surge, the spear spin (the smallest applies)
             d = (float)Math.Round(d);
             if (by >= 0) e.LastBy = by;
             e.LastKind = kind; e.LastGrade = grade;
@@ -237,12 +238,15 @@ namespace Hardlight.Sim
             if (e.Hp <= 0) { killBot(e); return d; }
             if (e.HeldBy != 0 && kind == HitKind.Heavy) gripHeavy(e);   // GDD-D117: any heavy hit on the held drone breaks the grip
             if (dropAfter) dropBlock(e, by);   // a Perfect into the shield drops the block (the core opens after this hit)
-            if (perfectHeavy && !e.Fixed)   // GDD-D133: a Perfect never staggers the Warden (only a leg break does) or its parts
+            if (perfectHeavy && !e.Fixed && !e.Steadfast)   // GDD-D133: a Perfect never staggers the Warden (only a leg break does) or its parts; GDD-D142: nor a locked or surging Elite
             {
                 e.Stag = HlTune.StaggerTime + (tandem ? Rules.TandemStagger : 0f);
-                if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.State == EState.Grab || e.State == EState.Throw || e.State == EState.Smash || e.BlockTelling || LeapCrouch(e)) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; }   // LeapCrouch: kr0 2026-11-18, the leap's crouch (once up it is committed)
+                var was = e.State;
+                if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.State == EState.Grab || e.State == EState.Throw || e.State == EState.Smash || e.State == EState.Spear || e.State == EState.Lock || e.BlockTelling || LeapCrouch(e)) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; }   // LeapCrouch: kr0 2026-11-18, the leap's crouch (once up it is committed); Spear, Lock: GDD-D142, a Perfect cancels the throw's and the lock's tells
+                if (e.K != null) { gunStop(e); eliteCancelled(e, was); }
                 Emit(HlEv.Stagger, e.Id, by, e.X, e.CentreY, e.Z);
             }
+            if (e.K != null) lockWanted(e);   // GDD-D142: at 80% or less it locks at its next chance
             return d;
         }
 
@@ -320,6 +324,7 @@ namespace Hardlight.Sim
 
         internal void knockBot(Enemy b, float ux, float uz, float dist, float structural, int by)
         {
+            if (b.Steadfast) return;   // GDD-D142: a locked or surging Elite is not knocked back
             // the nearest standing pillar inside a 30 degree cone around the aim pulls the knock up to 9 degrees its way
             float best = HlTune.KnockPullRange * HlTune.KnockPullRange, turn = 0; bool found = false;
             float cone = DetMath.Cos(HlTune.KnockPullCone * (DetMath.Pi / 180f));

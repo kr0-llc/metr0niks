@@ -8,7 +8,7 @@ namespace Hardlight.Sim
     public enum RaidState : byte { Playing, Extracted, Lost }
     // Drone and Walker are the riot drone and the police walker; the rest of the roster (GDD-D66) is appended so the earlier numbers never move.
     public enum EnemyKind : byte { Drone, Walker, Sniper, Tick, Bulwark, Boss, Part }   // Part (GDD-D133): a Warden's leg or rider platform, moved by its host (RaidWarden)
-    public enum EState : byte { Hunt, Tell, Charge, Recover, Jump, Slam, Roar, Block, Grab, Throw, Smash }   // Block appended (GDD-D105), Grab and Throw (GDD-D111, the Juggernaut lifts a drone and lobs it), Smash = 10 (GDD-D119, the ground fist smash): never renumber
+    public enum EState : byte { Hunt, Tell, Charge, Recover, Jump, Slam, Roar, Block, Grab, Throw, Smash, Spear, Lock, Surge }   // Block appended (GDD-D105), Grab and Throw (GDD-D111, the Juggernaut lifts a drone and lobs it), Smash = 10 (GDD-D119, the ground fist smash); Spear = 11 (the throw's wind-up), Lock = 12 (the riot lock's tell), Surge = 13 (the Riot surge's pull, then the slam), GDD-D142: never renumber
     public enum HitKind : byte { Light, Heavy, Collapse, Impact }
 
     public sealed class Mech
@@ -42,6 +42,8 @@ namespace Hardlight.Sim
         public float ActivateT;                           // GDD-D101: seconds Use has been held without a break inside the extraction zone (Approach only)
         public bool Still;                                // GDD-D97: moved under StillDist in the last StillWindow (the combo timer runs x2); hashed, the HUD reads it
         public float[] HistX, HistZ; public int HistAt;   // GDD-D97: positions sampled every StillSample over the StillWindow (a ring; HistAt the newest)
+        public float SlamDmg; public int SlamBy;          // GDD-D142: a spear shove's pending wall slam (0 none) and the Elite that threw it; hashed only when set
+        public float SpearImmT;                           // GDD-D142 (review): seconds a spear does not shove this mech (after a wall slam); hashed only when set
         public float Speed => (float)Math.Sqrt(Vx * Vx + Vz * Vz);
     }
 
@@ -250,7 +252,7 @@ namespace Hardlight.Sim
                 else updateBot(Enemies[i], dt);
             }
             Separate(); SeparateMechs();
-            updateOrbs(dt); updateLobs(dt); updateQuakes(dt); updateWrecks(dt);
+            updateOrbs(dt); if (Spears.Count > 0) updateSpears(dt); updateLobs(dt); updateQuakes(dt); updateWrecks(dt);
             updateScrap(dt);
             updateCrackdown();       // GDD-D137: the State's pressure (RaidCrackdown), before the dead are swept so this tick's kills count
             Enemies.RemoveAll(e => !e.Alive);
@@ -313,6 +315,7 @@ namespace Hardlight.Sim
             float ix = inp.MoveXf, iz = inp.MoveZf, il = (float)Math.Sqrt(ix * ix + iz * iz);
             if (il > 1) { ix /= il; iz /= il; il = 1; }
             float top = MechSpeed * p.Stats.TopSpeedMul;
+            bool shoving = p.ShoveT > 0;   // GDD-D142: a spear shove that meets a wall this tick slams (spearWallSlam)
             if (p.ShoveT > 0) { p.ShoveT -= dt; p.Vx = p.ShoveX; p.Vz = p.ShoveZ; }
             else if (p.DashT > 0)
             {
@@ -365,8 +368,10 @@ namespace Hardlight.Sim
             p.JetCue -= dt;
             if (p.JetT > 0) p.JetT -= dt;
             bool wasAir = !p.Grounded; float vyWas = p.Vy;
-            int blocked = Dev.NoClip ? devFly(p, dt) : MoveBody(ref p.X, ref p.Y, ref p.Z, ref p.Vy, ref p.Grounded, p.Vx * dt, p.Vz * dt, Move.MechRadius, Move.MechHeight,
+            surgePull(p, dt, out float pullX, out float pullZ);   // GDD-D142: the Riot surge draws it in (a displacement, not velocity)
+            int blocked = Dev.NoClip ? devFly(p, dt) : MoveBody(ref p.X, ref p.Y, ref p.Z, ref p.Vy, ref p.Grounded, p.Vx * dt + pullX, p.Vz * dt + pullZ, Move.MechRadius, Move.MechHeight,
                 p.JetT > 0 ? Move.JetGravity : Move.Gravity, dt);
+            spearWallSlam(p, shoving, blocked);
             if ((blocked & 1) != 0) p.Vx = 0;
             if ((blocked & 2) != 0) p.Vz = 0;
             if (wasAir && p.Grounded) { p.JetReady = true; p.AirDashReady = true; }
@@ -543,6 +548,7 @@ namespace Hardlight.Sim
             e.Vx = e.Vz = 0;   // it stops where it stands; a wind-up is cut at reboot
             if (e.Latch >= 0) { e.Latch = -1; e.T = 0; }   // a latched tick lets go (and is disabled where it sits)
             if (e.Kind == EnemyKind.Drone) e.OffFall = true;
+            if (e.K != null) eliteOff(e);   // GDD-D142: the lock ends, a surge is cancelled (it re-arms later)
             Emit(HlEv.EnemyOff, e.Id, (int)e.Kind, e.X, e.CentreY, e.Z, d);
         }
 
@@ -579,7 +585,8 @@ namespace Hardlight.Sim
         {
             b.Off = 0; b.OffFall = false;
             b.Wind = 0; b.Cd = Math.Max(b.Cd, HlTune.BlackoutGrace);
-            if (b.State == EState.Tell || b.State == EState.Charge || b.State == EState.Slam || b.State == EState.Roar || b.State == EState.Block || b.State == EState.Grab || b.State == EState.Throw || b.State == EState.Smash || LeapCrouch(b)) { b.State = EState.Hunt; b.T = 0; b.HitDone = false; b.Guard = false; }   // Block: GDD-D105 (bossClock breaks it first)
+            if (b.K != null) { b.K.GunT = 0; b.K.Shots = 0; b.K.Locked = false; }   // GDD-D142: a burst or a spear's aim does not survive the circle
+            if (b.State == EState.Tell || b.State == EState.Charge || b.State == EState.Slam || b.State == EState.Spear || b.State == EState.Lock || b.State == EState.Surge || b.State == EState.Roar || b.State == EState.Block || b.State == EState.Grab || b.State == EState.Throw || b.State == EState.Smash || LeapCrouch(b)) { b.State = EState.Hunt; b.T = 0; b.HitDone = false; b.Guard = false; }   // Block: GDD-D105 (bossClock breaks it first)
             Emit(HlEv.EnemyOn, b.Id, (int)b.Kind, b.X, b.CentreY, b.Z);
         }
 
@@ -872,6 +879,7 @@ namespace Hardlight.Sim
                 e.Y = floorY + HlTune.DropHeight; e.Cd = 1f;
             }
             e.MaxHp = e.Hp; e.Cd = Math.Max(e.Cd, 0.6f + Rng.Float());
+            armElite(e);   // GDD-D142: the Riot Captain's kit (switch RulesProfile.EliteKit)
             Enemies.Add(e); Spawned++; if (e.Elite) EliteSpawned++;
             Emit(HlEv.EnemySpawn, e.Id, (int)kind, e.X, floorY, e.Z, e.Elite ? 1 : 0);
             seen(e);   // GDD-D141: the bestiary (RaidPropaganda.cs)
@@ -1006,6 +1014,7 @@ namespace Hardlight.Sim
                 if (p.CrateItem != 0) h.U((ulong)p.CrateItem);
                 h.B(p.Still); h.U((ulong)p.HistAt); for (int k = 0; k < p.HistX.Length; k++) { h.F(p.HistX[k]); h.F(p.HistZ[k]); }
                 if (p.ActivateT > 0) { h.U(0xAC7); h.F(p.ActivateT); }
+                if (p.SlamDmg > 0) { h.U(0x51A3); h.F(p.SlamDmg); h.U((ulong)p.SlamBy); } if (p.SpearImmT > 0) { h.U(0x5B1); h.F(p.SpearImmT); }   // GDD-D142
             }
             foreach (var e in Enemies)
             {
@@ -1027,11 +1036,13 @@ namespace Hardlight.Sim
                 if (e.W != null || e.Host != 0) HashWarden(ref h, e);   // GDD-D133: switch-off raids never set it
                 if (e.Deck3) { h.U(0xDEC3); h.U((ulong)(e.Span + 1)); h.U(e.DeckStep); h.F(e.DeckT); }   // GDD-D134: switch-off raids never set it
                 if (e.Site >= 0 || e.RespOf >= 0) { h.U(0x6A23); h.U((ulong)(e.Site + 1)); h.U((ulong)e.Post); h.B(e.Alerted); h.F(e.GuardHp); h.U((ulong)(e.RespOf + 1)); }   // RaidGarrison: guards and response drones only
+                if (e.K != null) HashEliteKit(ref h, e);   // GDD-D142: switch-off raids never set it
                 if (e.Grip != 0 || e.HeldBy != 0 || e.ThrowCd > 0 || e.Thrown) { h.U(0x6819); h.U((ulong)e.Grip); h.U((ulong)e.HeldBy); h.F(e.ThrowCd); h.B(e.Thrown); }
             }
             if (packLeft > 0) { h.U(0x7AC); h.U((ulong)packLeft); h.F(packX); h.F(packZ); }
             foreach (var o in Orbs) { h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.Vx); h.F(o.Vy); h.F(o.Vz); h.F(o.Life); h.F(o.Dmg); if (o.Red) h.U(0x8ED); }
             if (Quakes.Count > 0) { h.U(0x9AE); h.U((ulong)Quakes.Count); foreach (var q in Quakes) { h.F(q.X); h.F(q.Y); h.F(q.Z); h.F(q.R); h.F(q.Dmg); h.U((ulong)q.Hit); h.F(q.Max); h.F(q.Speed); h.B(q.Dash); } }
+            HashSpears(ref h);   // GDD-D142: nothing unless a spear flies
             if (Wrecks.Count > 0) { h.U(0x3EC); h.U((ulong)Wrecks.Count); foreach (var w in Wrecks) { h.F(w.X); h.F(w.Y); h.F(w.Z); h.F(w.R); h.F(w.T); h.F(w.Arm); h.F(w.Pulse); h.F(w.Dmg); } }
             if (Lobs.Count > 0) { h.U(0x10B5); h.U((ulong)Lobs.Count); foreach (var l in Lobs) { h.F(l.X); h.F(l.Y); h.F(l.Z); h.F(l.Vx); h.F(l.Vy); h.F(l.Vz); h.F(l.T); h.F(l.Dmg); h.F(l.Ax); h.F(l.Az); } }
             foreach (var s in Scraps) { h.F(s.X); h.F(s.Y); h.F(s.Z); h.F(s.Vx); h.F(s.Vy); h.F(s.Vz); h.B(s.Settled); h.U((ulong)s.Worth); h.U((ulong)s.Source); }
