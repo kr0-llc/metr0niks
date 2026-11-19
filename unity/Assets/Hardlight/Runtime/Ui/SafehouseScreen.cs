@@ -162,7 +162,7 @@ namespace Hardlight.Runtime.Ui
                 if (i < shown.Length) HlUi.SetText(Cards[i], CardText(shown[i]));
             }
             VowsLine.gameObject.SetActive(!asking); VowsLine.text = HeldText(c.Save.Vows);
-            CoopLine.gameObject.SetActive(game.InCoop);
+            CoopLine.gameObject.SetActive(game.InCoop || (game.Link != null && game.Link.Feed != null));
             Repair.gameObject.SetActive(safehouse);
             if (safehouse)
             {
@@ -173,6 +173,7 @@ namespace Hardlight.Runtime.Ui
             }
             else Note.text = $"The {OpFlow.Name(k)} isn't built yet: nothing to buy here.";
             Continue.interactable = !asking; Quit.interactable = !asking;
+            Grey(Continue, PInk.Pink); Grey(Quit, HlUi.Dark); Grey(Repair, HlUi.Dark);   // a button that cannot be pressed looks it: flat grey, dim text
             Msg.text = msg;
             HlUi.SetText(Continue, $"CONTINUE: {OpFlow.Name(op.Route[System.Math.Min(p.Step + 1, op.Route.Length - 1)]).ToUpperInvariant()}");
             { var code = game.ResumeCode(); codeButton.gameObject.SetActive(code != null); if (code != null) HlUi.SetText(codeButton, "COPY " + PlayerWords.SaveCodeCaps + " · " + HlGame.ShortCode(code)); }
@@ -213,6 +214,14 @@ namespace Hardlight.Runtime.Ui
             var err = game.TakeVow(shown[card].Id); msg = err ?? ""; Refresh(); return err;
         }
         public string DoWalkOn() { var err = game.SkipVow(); msg = err ?? ""; Refresh(); return err; }
+
+        static readonly Color Off = new Color(0.22f, 0.22f, 0.24f, 1f), OffText = new Color(1f, 1f, 1f, 0.35f);
+        static void Grey(Button b, Color live)
+        {
+            if (b == null) return;
+            var img = b.GetComponent<Image>(); if (img != null) img.color = b.interactable ? live : Off;
+            var t = b.GetComponentInChildren<Text>(); if (t != null) t.color = b.interactable ? Color.white : OffText;
+        }
 
         public string DoRepair() { var err = game.RepairAtSafehouse(); msg = err ?? ""; Refresh(); return err; }
         public string DoContinue() { var err = game.ContinueFromRestStop(); if (err != null) { msg = err; Refresh(); } return err; }

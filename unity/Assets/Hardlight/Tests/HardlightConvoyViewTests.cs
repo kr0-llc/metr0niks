@@ -127,6 +127,18 @@ namespace Hardlight.Tests
             Assert.That(v.ValveShown(1), Is.False); Assert.That(v.ValveShown(0), Is.True);
         }
 
+        [Test] public void Rebuilds_NeverKillTheSharedInkMaterials()
+        {
+            var shared = Hardlight.InkKit.Ink.Mat(ConvoyLook.Cyan); var glow = Hardlight.InkKit.Ink.Glow(ConvoyLook.Cyan, 1.6f);
+            var r = ConvoyFixtures.Make(); var v = NewView();
+            v.Bind(r); v.Bind(r); v.OnSim(new HlEvent { Type = HlEv.BranchLocked, A = 0 }, r);
+            Assert.That(shared != null, "the cached ink material outlives a rebind");
+            Assert.That(glow != null, "the cached glow material outlives a rebind");
+            Assert.That(Hardlight.InkKit.Ink.Mat(ConvoyLook.Cyan) == shared, "still the one cache entry");
+            Object.DestroyImmediate(v.gameObject); made.Clear();
+            Assert.That(shared != null, "and the view's destroy");
+        }
+
         [Test] public void NearRing_IsTheStayNearRadius()
         {
             var r = ConvoyFixtures.Make(); var v = NewView(); v.Bind(r); v.Tick(1f / 60f, r, 0);

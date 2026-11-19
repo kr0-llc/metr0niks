@@ -63,7 +63,7 @@ namespace Hardlight.Runtime.Mission
         readonly List<Mesh> ownedMeshes = new List<Mesh>();
 
         // the truck
-        Transform truck, lampT, stacks; Renderer lampR; GroundShape nearRing; LineRenderer truckBeam; Transform[] pips; bool truckPlaced;
+        Transform truck, lampT, stacks; Renderer lampR; GroundShape nearRing; LineRenderer truckBeam; Transform[] pips; Renderer[] pipR; bool truckPlaced;
         // the route
         Mesh routeMesh; Color[] routeCols; int dashCount, dashDone = -1, routeBranch; float routeEnd;
         // the barricade, the exit
@@ -114,7 +114,7 @@ namespace Hardlight.Runtime.Mission
         void Update()
         {
             var raid = runner != null ? runner.Raid : null;
-            Tick(Time.deltaTime, raid, runner != null ? runner.LocalIdx : 0);
+            Tick(Time.unscaledDeltaTime, raid, runner != null ? runner.LocalIdx : 0);
         }
 
         // ---- build
@@ -138,7 +138,7 @@ namespace Hardlight.Runtime.Mission
             foreach (var m in ownedMeshes) Kill(m); ownedMeshes.Clear();
             foreach (var m in mats.Values) Kill(m); mats.Clear();
             foreach (var g in rigs) { foreach (var s in g.Rings) if (s != null) s.Destroy(); }
-            rigs.Clear(); truck = lampT = stacks = wall = wallBar = null; lampR = null; nearRing = null; truckBeam = null; pips = null; routeMesh = null; routeCols = null;
+            rigs.Clear(); truck = lampT = stacks = wall = wallBar = null; lampR = null; nearRing = null; truckBeam = null; pips = null; pipR = null; routeMesh = null; routeCols = null;
             dashCount = 0; dashDone = -1; wallRoot = null; exitRing = null; exitBeam = null; routeEnd = 0f;
         }
 
@@ -149,7 +149,7 @@ namespace Hardlight.Runtime.Mission
             long key = ((long)Mathf.RoundToInt(c.r * 255) << 24) | ((long)Mathf.RoundToInt(c.g * 255) << 16) | ((long)Mathf.RoundToInt(c.b * 255) << 8) | (long)Mathf.RoundToInt(c.a * 255);
             if (glow) key |= 1L << 40;
             if (mats.TryGetValue(key, out var m) && m != null) return m;
-            m = glow ? PInk.Glow(c, 1.6f) : PInk.Mat(c); m.name = "convoy " + (glow ? "glow " : "") + ColorUtility.ToHtmlStringRGB(c);
+            m = new Material(glow ? PInk.Glow(c, 1.6f) : PInk.Mat(c)); m.name = "convoy " + (glow ? "glow " : "") + ColorUtility.ToHtmlStringRGB(c);
             mats[key] = m; return m;
         }
 
@@ -214,8 +214,8 @@ namespace Hardlight.Runtime.Mission
             for (int i = 0; i < 3; i++) for (int h = 0; h < 3; h++)
                 Box(stacks, "plate", new Vector3(0f, 2.55f + h * 0.38f, -3.6f + i * 1.9f), new Vector3(3.2f, 0.3f, 1.6f), h == 2 ? bone : light);
             stacks.gameObject.SetActive(false);
-            pips = new Transform[3];
-            for (int i = 0; i < 3; i++) { pips[i] = Box(world, "lift pip " + i, Vector3.zero, new Vector3(0.9f, 0.9f, 0.9f), Mat(ConvoyLook.Bone, true)); pips[i].gameObject.SetActive(false); }
+            pips = new Transform[3]; pipR = new Renderer[3];
+            for (int i = 0; i < 3; i++) { pips[i] = Box(world, "lift pip " + i, Vector3.zero, new Vector3(0.9f, 0.9f, 0.9f), Mat(ConvoyLook.Bone, true)); pipR[i] = pips[i].GetComponent<Renderer>(); pips[i].gameObject.SetActive(false); }
             nearRing = Ring(world, "stay near ring", 0.6f); nearRing.Radius = r.Tune.ConvoyNearR;
             truckBeam = Beam(world, "truck beam");
         }
@@ -493,7 +493,7 @@ namespace Hardlight.Runtime.Mission
                 if (!on) continue;
                 pips[i].position = new Vector3(t.X + (i - 1) * 1.8f, t.Y + 6.5f, t.Z);
                 var col = i < r.Lifts ? ConvoyLook.Grey : (i == r.Lifts && liftActive) ? ConvoyLook.Cyan : ConvoyLook.Bone;
-                pips[i].GetComponent<Renderer>().sharedMaterial = Mat(col, i >= r.Lifts);
+                pipR[i].sharedMaterial = Mat(col, i >= r.Lifts);
             }
         }
 

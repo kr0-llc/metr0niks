@@ -58,6 +58,8 @@ namespace Hardlight.Tests
         {
             var sh = Open(AtSafehouse());
             Assert.IsFalse(sh.Repair.interactable); Assert.IsFalse(sh.Continue.interactable); Assert.IsFalse(sh.Quit.interactable);
+            foreach (var b in new[] { sh.Repair, sh.Continue, sh.Quit })
+                Assert.Less(b.GetComponent<Image>().color.r, 0.3f, b.name + " is drawn flat grey while it cannot be pressed");
         }
 
         [Test]
@@ -145,6 +147,34 @@ namespace Hardlight.Tests
             var c = new Campaign(CampaignSave.NewCampaign(11)); c.Save.Vows = 1 << 3;
             var plain = new Raid(77, 1); var vowed = new Raid(77, 1, true, HlTune.Seed, null, new[] { c.ToLoadout() }, 1, null, c.VowedRules);
             Assert.AreEqual(plain.Mechs[0].MaxArmor * 0.75f, vowed.Mechs[0].MaxArmor, 1f);
+        }
+
+        [Test]
+        public void ARepairPodTakenByAnEnemy_HealsFortyPercent_UnderGardenerToo()
+        {
+            var c = new Campaign(CampaignSave.NewCampaign(11)); c.Save.Vows = 1 << 0;
+            foreach (var rules in new RulesProfile[] { null, c.VowedRules })
+            {
+                var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, null, null, 1, null, rules); var m = r.Mechs[0];
+                float x = m.X + 60f, z = m.Z;
+                r.Pods.Add(new Pod { Id = 77, Type = PodType.Repair, X = x, Y = m.Y, Z = z, Landed = true });
+                var d = new Enemy { Id = 5, Kind = EnemyKind.Drone, X = x, Y = m.Y + HlTune.DroneHover, Z = z, Hp = 10, MaxHp = 60, R = 1.6f, H = 2, Cd = 99, Stag = 99, PodId = 77 };
+                r.Enemies.Add(d); r.Step(new[] { RaidFixtures.Idle(m) });
+                Assert.AreEqual(1, r.PodsStolen, "the drone took it");
+                Assert.AreEqual(10 + 60 * HlTune.EnemyPodHeal, d.Hp, 1e-3f);
+            }
+        }
+
+        [Test]
+        public void AVowedMaxArmour_NeverExceedsTheUnvowedOne_SoACoopRaidAtDefaultMaxCannotBeFed()
+        {
+            var plain = new Campaign(CampaignSave.NewCampaign(11)); int unvowed = plain.MaxArmorNow();
+            for (int bit = 0; bit < 10; bit++)
+            {
+                var c = new Campaign(CampaignSave.NewCampaign(11)); c.Save.Vows = 1 << bit;
+                Assert.LessOrEqual(c.MaxArmorNow(), unvowed, "vow bit " + bit);
+                Assert.LessOrEqual(c.ArmorNow(), unvowed, "vow bit " + bit + ": the armour a co-op raid starts with");
+            }
         }
     }
 }

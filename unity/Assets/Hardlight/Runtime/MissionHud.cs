@@ -249,7 +249,7 @@ namespace Hardlight.Runtime.Mission
             if (!on) return;
             var rt = canvas.transform as RectTransform; if (rt != null && rt.rect.width > 1f) canvasSize = rt.rect.size;
             bool co = r.Mechs.Count > 1;
-            if (co != coop || root.anchoredPosition.x == float.MaxValue) coop = co;
+            if (co != coop) coop = co;
             root.anchoredPosition = new Vector2(Box.center.x - canvasSize.x * 0.5f, -MissionHudText.BoxTop);
             bool reduced = FeelSettings.Reduced;
             var t = r.Truck;

@@ -125,7 +125,7 @@ namespace Hardlight.Sim
         // life (a walker gains nothing).
         void applyPodEnemy(Pod o, Enemy e)
         {
-            if (o.Type == PodType.Repair) e.Hp = Math.Min(e.MaxHp, e.Hp + e.MaxHp * Rules.PodHeal);
+            if (o.Type == PodType.Repair) e.Hp = Math.Min(e.MaxHp, e.Hp + e.MaxHp * HlTune.EnemyPodHeal);
             else e.Overclocked = true;
             e.PodId = -1; PodsStolen++;
             var near = nearestPlayer(o.X, o.Z); if (near != null) Stats.At(near.Idx, Wave).PodsStolen++;

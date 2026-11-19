@@ -366,7 +366,7 @@ namespace Hardlight.Runtime.Ui
             var now = c.ToLoadout(); var after = c.ToLoadout();
             after.Fitted[(int)slot] = selected;
             if (selected != null && !c.Owns(selected)) after.Wear[selected] = 0;
-            var a = now.Derive(c.Rules); var b = after.Derive(c.Rules);
+            var a = now.Derive(c.VowedRules); var b = after.Derive(c.VowedRules);
             // the mech in the bay wears the selected part before it is bought (kr0 2026-11-07)
             if (game.GarageMech != null) game.GarageMech.Show(after, slot, c.FittedIn(slot) != selected);
             for (int i = 0; i < Bars.Length; i++)

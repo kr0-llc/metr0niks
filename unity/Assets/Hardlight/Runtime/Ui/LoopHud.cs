@@ -122,9 +122,9 @@ namespace Hardlight.Runtime.Ui
             if (StripLeft > 0 && (StripLeft -= Time.unscaledDeltaTime) <= 0) stripBack.gameObject.SetActive(false);
 
             // breather strip: what the next wave brings
-            if (BreatherShows(r.Wave, RulesProfile.Default.Waves.Length, r.Breather, run.Hud != null && run.Hud.ClearedToastUp))
+            if (BreatherShows(r.Wave, r.Rules.Waves.Length, r.Breather, run.Hud != null && run.Hud.ClearedToastUp))
             {
-                WaveTable.Counts(RulesProfile.Default, r.Wave + 1, r.LevelNo, r.Plan, out int d, out int w, out int e);
+                WaveTable.Counts(r.Rules, r.Wave + 1, r.LevelNo, r.Plan, out int d, out int w, out int e);
                 long sk = ((((r.Wave * 4096L + d) * 4096 + w) * 4096 + e) * 4096) + (long)System.Math.Round(r.Breather, System.MidpointRounding.AwayFromZero);
                 if (sk != stripKey) { stripKey = sk; strip.text = $"WAVE {r.Wave + 1} IN {r.Breather:0}: {d} drone{(d == 1 ? "" : "s")}, {w + e} walker{(w + e == 1 ? "" : "s")}{(e > 0 ? " (an Elite)" : "")}"; }
             }
