@@ -72,6 +72,21 @@ namespace Hardlight.Tests
             return r.Strikes[site].State != StrikeSite.Open;
         }
 
+        // A mech over a support but on a roof more than 8 m above it cannot plant; the strip says so (and only then).
+        [Test] public void AMechOverASupportButTooHigh_IsToldToDropDown()
+        {
+            var r = Make(); var m = r.Mechs[0];
+            Assert.IsTrue(Near(r, 0, 0));
+            Assert.IsNull(r.PlantAbove(m), "at ground level in reach: nothing above");
+            Assert.AreEqual("PLANT THE CHARGES 0/3", StrikeHudText.Title(r, m));
+            m.Y += 12f;
+            Assert.IsNotNull(r.PlantAbove(m));
+            Assert.AreEqual(StrikeHudText.DropDown, StrikeHudText.Title(r, m));
+            Assert.AreEqual("PLANT THE CHARGES 0/3", StrikeHudText.Title(r, null), "a spectator reads the plain line");
+            m.X += 40f;
+            Assert.IsNull(r.PlantAbove(m), "high but out of xz reach: no hint");
+        }
+
         static void StepAway(Raid r) { var m = r.Mechs[0]; m.X += 25f; m.Y = r.FloorAt(m.X, m.Z, 2f, 6); }
 
         // ---- the sites

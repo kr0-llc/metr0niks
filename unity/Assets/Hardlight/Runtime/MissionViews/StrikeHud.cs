@@ -14,7 +14,7 @@ namespace Hardlight.Runtime.Mission
     public static class StrikeHudText
     {
         public const float ClearR = 20f;                 // "GET CLEAR" shows while the local mech is within this of a planted charge
-        public const string Plant = "PLANT THE CHARGES", Hold = "HOLD E", Planting = "PLANTING", Pickup = "PICKUP", Disarm = "DISARM!";
+        public const string DropDown = "DROP DOWN TO PLANT", Plant = "PLANT THE CHARGES", Hold = "HOLD E", Planting = "PLANTING", Pickup = "PICKUP", Disarm = "DISARM!";
         public const string Disarmed = "CHARGE DISARMED", Inbound = "RESPONSE INBOUND", Second = "SECOND ALERT · DOUBLE RESPONSE";
 
         /// <summary>Sites with a charge down or blown (planted or blown), the n of "n/3".</summary>
@@ -46,6 +46,7 @@ namespace Hardlight.Runtime.Mission
             }
             var c = ChargeNear(r, m);
             if (c != null) return "GET CLEAR · " + Mathf.Max(0, Mathf.CeilToInt(c.Fuse)) + " s";
+            if (m != null && !m.Dead && r.PlantAbove(m) != null) return DropDown;   // over a support but on a roof: the plant needs ground level
             return Plant + " " + Placed(r) + "/" + r.Strikes.Count;
         }
 

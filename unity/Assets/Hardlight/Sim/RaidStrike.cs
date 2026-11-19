@@ -155,6 +155,22 @@ namespace Hardlight.Sim
             return best;
         }
 
+        /// <summary>A view query, no rule: the Open site with a standing support the mech is over (within PlantR in xz) but too far above to plant at (more than 8 m up), or null. The HUD says to drop down.</summary>
+        public StrikeSite PlantAbove(Mech m)
+        {
+            if (m == null || m.Dead) return null;
+            foreach (var s in Strikes)
+            {
+                if (s.State != StrikeSite.Open) continue;
+                for (int k = 0; k < s.Legs.Count; k++)
+                {
+                    if (s.Chunks[k] < 0 || District.Chunks[s.Chunks[k]].State != ChunkState.Standing && District.Chunks[s.Chunks[k]].State != ChunkState.Creaking) continue;
+                    if (ReachSq(District.Chunks[s.Chunks[k]], m.X, m.Z) <= Tune.PlantR * Tune.PlantR && m.Y - s.Legs[k][1] > 8f) return s;
+                }
+            }
+            return null;
+        }
+
         /// <summary>Squared metres from (x, z) to the nearest point of the chunk's footprint: PlantR is measured to the support's edge, not its centre (a chimney base is 8 m wide and a mech is 2 m across).</summary>
         public static float ReachSq(Chunk c, float x, float z)
         {

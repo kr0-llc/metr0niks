@@ -9,6 +9,13 @@ namespace Hardlight.Tests
     // canon art"): the logic around the mech skin and the rebuilt sniper's two-bone pose. View logic only; no rule is touched.
     public class MechSkinSniperLookTests
     {
+        [Test] public void SniperLamp_GrowsWithDistance_AndNeverShrinks()
+        {
+            Assert.AreEqual(1f, SniperView.GlintScale(10f), 1e-4f, "close: the lamp as built");
+            Assert.AreEqual(2f, SniperView.GlintScale(70f), 1e-4f);
+            Assert.AreEqual(SniperView.GlintMax, SniperView.GlintScale(900f), 1e-4f, "capped");
+        }
+
         static bool IsCrewNeon(Color c)
         {
             Color.RGBToHSV(c, out float h, out float s, out float v);

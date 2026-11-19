@@ -70,6 +70,22 @@ namespace Hardlight.Tests
             Assert.Greater(shots, 0, "the snipers do fire");
         }
 
+        [Test] public void TheBossWaveSnipers_NeverShareAPerch_WhileFreeOnesRemain()
+        {
+            var r = Make(OpFlow.SpecFor(Op2Uplink()));
+            foreach (var m in r.Mechs) m.Armor = m.MaxArmor = 1e9f;
+            r.DevJumpWave(r.Rules.Waves.Length);
+            int most = 0;
+            for (int t = 0; t < 60 * 60; t++)
+            {
+                r.Step(null);
+                var chunks = r.Enemies.Where(e => e.Alive && e.Kind == EnemyKind.Sniper && e.Perch >= 0).Select(e => e.Perch).ToList();
+                most = System.Math.Max(most, chunks.Count);
+                Assert.AreEqual(chunks.Count, chunks.Distinct().Count(), "two snipers on one roof at tick " + t);
+            }
+            Assert.GreaterOrEqual(most, 2, "more than one sniper took a perch");
+        }
+
         [Test] public void TheTuneRidesTheSetupWire()
         {
             var spec = OpFlow.SpecFor(Op2Uplink());

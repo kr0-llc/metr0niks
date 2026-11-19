@@ -17,7 +17,7 @@ namespace Hardlight.Sim
         static readonly int[] PerchDx = { 0, 3, -3, 0, 0, 3, 3, -3, -3 }, PerchDz = { 0, 0, 0, 3, -3, 3, -3, 3, -3 };
 
         // Every perch within the sniper's range of the mech that has a line of sight to it, apart from `exclude`'s chunk.
-        void gatherPerches(Mech target, int excludeChunk, float hi = HlRoster.SniperRangeHi)
+        void gatherPerches(Mech target, int excludeChunk, float hi = HlRoster.SniperRangeHi, Enemy self = null)
         {
             perches.Clear();
             float lo2 = HlRoster.SniperRangeLo * HlRoster.SniperRangeLo, hi2 = hi * hi;
@@ -46,6 +46,37 @@ namespace Hardlight.Sim
                 }
                 if (best >= 0) perches.Add(new Perch { Chunk = c.Id, X = bx, Y = top, Z = bz });
             }
+            preferFreePerches(self);
+        }
+
+        // Each sniper takes its own roof: perches another living sniper stands on, hops to or drops onto are dropped from the list while any free one
+        // is left; with none free the full list stays (a repeat only when the perches run out). No RNG draw, so a replay agrees.
+        void preferFreePerches(Enemy self)
+        {
+            if (perches.Count < 2) return;
+            bool any = false;
+            foreach (var o in Enemies) if (o != self && o.Alive && o.Kind == EnemyKind.Sniper && o.Host == 0) { any = true; break; }
+            if (!any) return;
+            int free = 0;
+            for (int i = 0; i < perches.Count; i++) if (!perchTaken(perches[i].Chunk, self)) free++;
+            if (free == 0 || free == perches.Count) return;
+            perches.RemoveAll(q => perchTaken(q.Chunk, self));
+        }
+
+        bool perchTaken(int chunk, Enemy self)
+        {
+            foreach (var o in Enemies)
+            {
+                if (o == self || !o.Alive || o.Kind != EnemyKind.Sniper || o.Host != 0) continue;
+                if (o.Perch == chunk) return true;
+                if (o.Perch < 0 && o.Dropping)   // still falling onto its roof: the chunk below it
+                    for (int y = (int)Math.Floor(o.Y); y >= 0; y--)
+                    {
+                        var c = District.ChunkAtCell((int)Math.Floor(o.X), y, (int)Math.Floor(o.Z));
+                        if (c != null) { if (c.Id == chunk) return true; break; }
+                    }
+            }
+            return false;
         }
 
         // A random living mech to hunt, picked on the raid's one RNG.
@@ -219,7 +250,7 @@ namespace Hardlight.Sim
         // further than SniperLeapMax is reached by several leaps over other roofs. In the air or crouching it does not shoot, and any hit lands.
         bool tryHop(Enemy b, Mech p)
         {
-            gatherPerches(p, b.Perch, b.Marked ? HlRoster.SniperMarkedHi : HlRoster.SniperRangeHi);
+            gatherPerches(p, b.Perch, b.Marked ? HlRoster.SniperMarkedHi : HlRoster.SniperRangeHi, b);
             if (perches.Count == 0) return false;
             var to = perches[Rng.Range(0, perches.Count)];
             b.Hops++; b.State = EState.Jump; b.Wind = 0; b.Vy = 0; b.FallFrom = 0; b.T = 0; b.Perch = to.Chunk;

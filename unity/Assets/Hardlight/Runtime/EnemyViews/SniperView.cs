@@ -39,6 +39,11 @@ namespace Hardlight.Runtime
             return Mathf.Lerp(thin, ThickWidth, p);
         }
 
+        // Far perches read as a speck (Foundry op 2 verify: three snipers 40 m out in a 767 px capture): the receiver's red lamp grows with the lens
+        // distance, so a perched sniper is a red point you can find. View only.
+        public const float GlintFrom = 35f, GlintMax = 3.5f;
+        public static float GlintScale(float lensDistance) => Mathf.Clamp(lensDistance / GlintFrom, 1f, GlintMax);
+
         EnemyView host; Transform root, hips, head, gun, lamp; float baseScale, landT, drop, aimW, slump; bool wasAir;
         readonly Transform[] thigh = new Transform[2], shin = new Transform[2], foot = new Transform[2], upper = new Transform[2], fore = new Transform[2];
         LineRenderer beam, dot;
@@ -195,7 +200,9 @@ namespace Hardlight.Runtime
         public void Pose()
         {
             var e = host.Last; if (e == null) return;
-            lamp.localScale = Vector3.one * (1f + 0.375f * Mathf.Sin(Time.time * 3f + e.Id));   // 0.08 +- 0.03 of the baked lamp
+            var cam = Camera.main;
+            float glint = cam != null ? GlintScale(Vector3.Distance(cam.transform.position, transform.position)) : 1f;
+            lamp.localScale = Vector3.one * (1f + 0.375f * Mathf.Sin(Time.time * 3f + e.Id)) * glint;   // 0.08 +- 0.03 of the baked lamp, larger when far
             Leap(e, out bool air);
             bool winding = Winding(e);
             bool locked = winding && e.Wind <= HlRoster.SniperLockAt;
