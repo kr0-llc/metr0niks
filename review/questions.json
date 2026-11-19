@@ -989,7 +989,8 @@
       ],
       "from": "GDD audit thread",
       "added": "2026-11-18",
-      "status": "open"
+      "status": "answered",
+      "answer": "Always redo First Light: it is just the Uplink mission of the first district (kr0, 2026-11-19, Review Desk, commit 7e2379c). GDD-D148 Accepted; a solo pilot replays First Light as the Undercity's Uplink mission (a Sweep) until op 2 plays. Matches the build."
     },
     {
       "id": "q-down-pilot-climb",
