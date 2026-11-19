@@ -1105,6 +1105,30 @@ Full crew (Sim, protocol, three systems, co-op risk). Slices A, B, C land in tha
 
 **Rise.** `RecoverRise` was a literal 60 ticks against a 42 tick Recover. Only the legacy (non-gorilla) gait reads it, so the shipped gorilla gait was never affected; it is now derived from `BossRecover`.
 **Open for the tech-artist or kr0.** (1) The primitive (F1) walker and `ActorViews` have no sprint or stomp pose (the file is not claimed); the Tripo and Elite bodies do. (2) The sprint lane is amber (hazard family, `PillarAmber`), a colour choice for kr0 to mark. (3) No HUD marker for the flanker and no Krew camping bark (out of scope, proposals). (4) `design/prototypes/hardlight-tdd.md` §5 and §6 need the architect: `MobAiFx`, `MobCues.Owns`, `Sfx.SprintRev`, `ThrowTellView.Begin(boss, hurl)`, `LobView` slab, `GroundTells` modes `Run` and `Grow` (the juicer may not edit `design/`). (5) HlFeel.Where does not list the new events: harmless now (silent table), but a later cue added for them would play at the local mech.
+**Round 2 (implementer, after reviewer round 1, `feedback/synthetic/2026-11-19-smarter-mobs-review.md`).**
+- **F1:** the fire turn is now a start spacing. The starts of drone wind-ups at one mech are at least `SquadFireGap` 0.35 s apart (`Mech.LastTellAt`, hashed, replaces `Turn` and `LastOrbAt`). Nothing is held, and a burst's second orb waits under the same spacing. A drone hit mid tell or burst keeps the hit for its next think.
+- **F2:** a burst drone past `DroneRange` x 1.2 drops its burst and takes the full cooldown.
+- **F3:** bracing in Netsight freezes the camp sample.
+- **F4:** the boss's camping speed-up applies only when its nearest mech camps (leap, smash), or when a camper is within the hurl's reach (hurl).
+- **F5:** `SprintHi` is 40 and `SprintTime` is 4.6. 4.5 fell 4 cm short from exactly 40 m: 5.82 x 4.5 + 13.75 = 39.96. The stomp runs only while the ram cools down.
+- **F6:** `SprintCd` and `StompCd` are set when the tell starts, and again when the move ends.
+- **F7:** the swarm cap counts ticks only.
+- **F10:**
+  - `HlRoster.HurlLead` is 0.
+  - `HurlAt` is reset to -1 on a stagger or a Blackout.
+- **Tests:** 12 added (Squad 5, Walker 3, Threat 4; the suites now hold 24, 15 and 18). Changed: the turn tests become a spacing test and a no-throttle test, and the charging-zone test becomes a behaviour test. The other new tests cover F1 to F7 and F10: the burst holding nothing, Netsight, the truck never camping, the two-pilot same-seed hash, sprint from 40 m to the ram, ram beside before the stomp, the cancelled sprint and stomp cooldowns, the partner camping 150 m away, 4 called drones with a full swarm, the no-lead ring, and the stagger clearing `HurlAt`.
+- **The level-3 boss phase test:** now runs with the pilot god, seeds 1 to 6 as before. The round-1 search to 12 is gone. The boss reached phase 3 under the autopilot on 8 of 20 seeds on main and 2 of 20 on head; that is recorded in the tuning run.
+- **Persona:** `QaRunner` camper now stands while any enemy is in sight. Before, it took the autopilot's new sidesteps.
+- **Ran here (.NET 8 harness):**
+  - The three new suites plus the Juggernaut and Enemy suites: 253 of 253 pass.
+  - Full harness: 357 of 364 pass. The 7 failures are the 6 hash pins and the QA1 quiet test.
+  - `npm test` passes.
+- **Numbers:** in [tuning-runs/2026-11-19-smarter-mobs.md](tuning-runs/2026-11-19-smarter-mobs.md).
+  - The camper loses armour about as fast as on main: L1 111 against 107 a minute, L3 196 against 209. It is not clearly faster.
+  - `SquadFireGap` 0.2 would give L1 127 a minute. That is the architect's call.
+- **QA1 quiet test:** 38.5 s (main 25.8). Not loosened; the same Marked-hunter stall on the x = 137 viaduct. Open for the architect.
+- **For the architect:** the D142, D143 and D144 rows need the round-2 rules: start spacing, Netsight, the F4 targets, the F5 numbers and the stomp gate, the F6 cooldowns, and `HurlLead` 0.
+- **For the juicer:** `HlEv` is unchanged in round 2. The `RecoverRise` note and the F10 cancel visuals still stand.
 
 ## In flight
 
