@@ -71,6 +71,52 @@ namespace Hardlight.Tests.Dev
             Assert.Greater(min, 4f, "release pass: no two Elites stand on each other");
         }
 
+        // ---- TDD-D50: setup and scenario fields mark the campaign dev as their own commands would
+
+        [Test] public void Setup_GarageAndSoloRaidFields_MarkTheCampaign()
+        {
+            foreach (var line in new[] { "setup mk 3", "setup god", "setup rscrap 50", "setup wave 3", "setup bw 40", "setup infinite heat" })
+            {
+                var c = Console(NewRaid()); var log = c.Run(line);
+                Assert.IsTrue(c.MarkedDev, line + " marks the campaign: " + log);
+            }
+        }
+
+        [Test] public void Scenario_Wave4ElitesMk3_MarksTheCampaign()
+        {
+            var c = Console(NewRaid()); var log = c.Run("scenario wave4-elites-mk3");
+            StringAssert.DoesNotContain("error", log); Assert.IsTrue(c.MarkedDev, log);
+        }
+
+        [Test] public void Setup_ViewFieldsOrAFailedField_DoNotMark()
+        {
+            var c = Console(NewRaid());
+            c.Run("setup cam far"); c.Run("setup check"); c.Run("setup scrap 50");   // scrap needs the running game: it fails here, so it marks nothing
+            Assert.IsFalse(c.MarkedDev);
+        }
+
+        [Test] public void Setup_InTheCoopLobby_TheHostsRaidSideDoesNotMark()   // (b): in co-op the raid side rides the host's input and marks the raid Dev.Used
+        {
+            var c = Coop(NewRaid(), guest: false, inRaid: false);
+            var log = c.Run("setup god wave 3");
+            StringAssert.Contains("queued", log); Assert.IsFalse(c.MarkedDev, log);
+        }
+
+        [Test] public void SetupMk3_WithTheRunningGame_MarksItsCampaign()
+        {
+            string dirWas = Hardlight.Runtime.HlGame.SaveDirOverride;
+            var go = new GameObject("dev-setup-game");
+            try
+            {
+                var g = go.AddComponent<Hardlight.Runtime.HlGame>(); g.Campaign = new Campaign(CampaignSave.NewCampaign(4242));
+                var c = new DevConsole(DevContext.Of(null, g), new DevSession());
+                c.Run("setup mk 3");   // the restart after the garage side needs a scene; the mk lands first
+                Assert.AreEqual(3, g.Campaign.Owned("minigun").Mk);
+                Assert.IsTrue(g.IsDevCampaign);
+            }
+            finally { Hardlight.Runtime.HlGame.SaveDirOverride = dirWas; Object.DestroyImmediate(go); }
+        }
+
         // ---- mk
 
         [Test] public void Mk_TheRaidLoadoutReadsTheTier()

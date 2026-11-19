@@ -22,7 +22,30 @@ namespace Hardlight.Dev
         readonly List<Cmd> cmds = new List<Cmd>();
         public readonly List<string> History = new List<string>();
 
-        sealed class Cmd { public string Name, Args, Help; public Func<string[], string> Run, NetRun; public bool Mutates = true; public NetPolicy Net; }
+        sealed class Cmd { public string Name, Args, Help; public Func<string[], string> Run, NetRun; public bool Mutates = true; public NetPolicy Net; public Taint Taints; }
+
+        /// TDD-D50 (Accepted, kr0 2026-11-19; exploit-hunter EX-1): what a command's successful run does to the campaign's dev mark.
+        public enum Taint : byte
+        {
+            None,       // views, reads, loads (resume keeps the code's own mark) and a fresh campaign (freshsave starts clean)
+            Campaign,   // edits the campaign (my own save): marks it, solo and in the co-op lobby (a)
+            SoloRaid,   // changes what a solo raid banks: marks the campaign in solo only; in co-op a host op marks the raid Dev.Used instead (b)
+        }
+
+        /// Whether a command with this taint marks the campaign here (net: a networked session).
+        public static bool MarksCampaign(Taint t, bool net) => t == Taint.Campaign || (t == Taint.SoloRaid && !net);
+
+        /// This console marked the campaign dev at least once (also with no running game, so a bare-raid test can see it).
+        public bool MarkedDev { get; private set; }
+
+        /// Marks the campaign dev (TDD-D50): the running game's campaign, when there is one. DevScenario calls it for the fields it applies directly.
+        public void MarkDevCampaign() { MarkedDev = true; Ctx.Game?.MarkDevCampaign(); }
+
+        /// The taint of a registered command (tests, the hand-off table), as PolicyOf gives its co-op policy.
+        public Taint TaintOf(string name) { foreach (var c in cmds) if (c.Name == name) return c.Taints; throw new ArgumentException("no command " + name); }
+
+        static bool IsError(string res) => res != null && res.StartsWith("error", StringComparison.Ordinal);
+        string CampaignCodeNow() { var g = Ctx.Game; return g != null && g.Campaign != null ? g.ResumeCode() : null; }
 
         /// What a command may do in a networked session. Solo ignores it.
         public enum NetPolicy : byte
@@ -82,14 +105,22 @@ namespace Hardlight.Dev
                 if (c.Name != name) continue;
                 bool net = Ctx.Net;
                 if (net) { var no = Refuse(c); if (no != null) return no; }
+                bool marks = MarksCampaign(c.Taints, net);
+                string before = marks && c.Taints == Taint.Campaign ? CampaignCodeNow() : null;
                 try
                 {
                     var res = net && c.Net == NetPolicy.HostRaid ? c.NetRun(a) : c.Run(a);
+                    if (marks && !IsError(res)) MarkDevCampaign();                               // TDD-D50: before the room hears my new build
                     if (c.Mutates) Ctx.Game?.RefreshUi();                                        // the screen shows the change at once
                     if (net && (c.Net == NetPolicy.Lobby || c.Net == NetPolicy.HostLobby)) Ctx.Game?.PushPilot();   // the room sees my new build
                     return res;
                 }
-                catch (Exception e) { return "error: " + e.Message; }
+                catch (Exception e)
+                {
+                    // a bad argument marks nothing; a run that changed the campaign and then failed is still a dev edit
+                    if (marks && c.Taints == Taint.Campaign && CampaignCodeNow() != before) { MarkDevCampaign(); if (net) Ctx.Game?.PushPilot(); }
+                    return "error: " + e.Message;
+                }
             }
             return "error: unknown command '" + name + "' (try: help)";
         }
@@ -120,10 +151,10 @@ namespace Hardlight.Dev
         /// The co-op policy of a registered command (tests, the hand-off table).
         public NetPolicy PolicyOf(string name) { foreach (var c in cmds) if (c.Name == name) return c.Net; throw new ArgumentException("no command " + name); }
 
-        void Add(string name, string args, string help, NetPolicy net, Func<string[], string> run, bool mutates = true, Func<string[], string> netRun = null)
+        void Add(string name, string args, string help, NetPolicy net, Func<string[], string> run, bool mutates = true, Func<string[], string> netRun = null, Taint taints = Taint.None)
         {
             if (net == NetPolicy.HostRaid && netRun == null) throw new ArgumentException(name + ": a host raid command needs its co-op path");
-            cmds.Add(new Cmd { Name = name, Args = args, Help = help, Run = run, Mutates = mutates, Net = net, NetRun = netRun });
+            cmds.Add(new Cmd { Name = name, Args = args, Help = help, Run = run, Mutates = mutates, Net = net, NetRun = netRun, Taints = taints });
         }
 
         // ---- the commands
@@ -131,36 +162,36 @@ namespace Hardlight.Dev
         void Register()
         {
             Add("help", "", "list the commands", NetPolicy.Any, a => Help(), false);
-            Add("level", "N", "set the climb level 1..5 (in a raid: and restart it)", NetPolicy.Lobby, a => SetLevel(Int(a, 1), Ctx.Game != null && Ctx.Game.Phase == Phase.Raid));
-            Add("wave", "N", "jump the raid to wave N (1 to 5), clearing the current wave", NetPolicy.HostRaid, a => Wave(Int(a, 1)), true, a => NetWave(Int(a, 1)));
-            Add("stop", "N [a|b]", "in a Convoy: jump the truck to stop N (1 to 9; branch a or b from the fork on), every stop before it cleared", NetPolicy.Off, a => Stop(Int(a, 1), a.Length > 2 ? a[2] : ""));
+            Add("level", "N", "set the climb level 1..5 (in a raid: and restart it)", NetPolicy.Lobby, a => SetLevel(Int(a, 1), Ctx.Game != null && Ctx.Game.Phase == Phase.Raid), taints: Taint.Campaign);
+            Add("wave", "N", "jump the raid to wave N (1 to 5), clearing the current wave", NetPolicy.HostRaid, a => Wave(Int(a, 1)), true, a => NetWave(Int(a, 1)), taints: Taint.SoloRaid);
+            Add("stop", "N [a|b]", "in a Convoy: jump the truck to stop N (1 to 9; branch a or b from the fork on), every stop before it cleared", NetPolicy.Off, a => Stop(Int(a, 1), a.Length > 2 ? a[2] : ""), taints: Taint.SoloRaid);
             Add("seed", "S", "set the raid seed (a number, a word, or a code like 1234-L2); takes effect on restart", NetPolicy.Off, a => SetSeed(Rest(a, 1)));
             Add("restart", "", "drop in again on the current seed and level", NetPolicy.Off, a => Restart());
-            Add("scrap", "N", "set the banked scrap (the garage wallet)", NetPolicy.Lobby, a => SetBank(Int(a, 1)));
-            Add("rscrap", "N", "set the scrap this raid carries", NetPolicy.Off, a => RaidScrap(Int(a, 1)));
-            Add("bandwidth", "N", "set your own Netsight Bandwidth 0..100", NetPolicy.Off, a => Bandwidth(Num(a, 1)));
-            Add("heat", "N", "set the mech's heat 0..100", NetPolicy.Off, a => Heat(Num(a, 1)));
-            Add("armor", "N", "set the mech's armour (above the max raises the max)", NetPolicy.Off, a => Armor(Num(a, 1)));
-            Add("atb", "full|empty", "fill or empty the heavy's ATB", NetPolicy.Off, a => Atb(Arg(a, 1)));
-            Add("give", "PART", "own and fit a part (minigun shotgun rail pile buster winch plasma cryo vent mortar magnet jets strider treads composite slag nanite mk1 mk2 mk3 fusion)", NetPolicy.Lobby, a => Give(Arg(a, 1)));
-            Add("fit", "SLOT PART", "fit a part in core|armr|arml|shoulder|legs|reactor (owning it for free)", NetPolicy.Lobby, a => Fit(Arg(a, 1), Arg(a, 2)));
-            Add("loadout", "PRESET", "fit a whole build: " + string.Join(" ", new List<string>(Presets.Keys).ToArray()), NetPolicy.Lobby, a => Preset(Arg(a, 1)));
-            Add("hand", "P1 P2 [P3]", "set the Netsight powers in the slots: two or three of blackout decoy supply (ids 1, 4, 5); a third power opens slot 3 and Supply unlocks it", NetPolicy.Lobby, a => Hand(a));
-            Add("unlock", "supply|slot3", "dev only: unlock Supply or the third hand slot (the real unlock rule is open)", NetPolicy.Lobby, a => Unlock(Arg(a, 1)));
-            Add("cast", "POWER [ahead M]", "cast blackout, decoy or supply at a point ahead of the mech (default 30 m), spending Bandwidth", NetPolicy.Off, a => Cast(a));
-            Add("god", "on|off", "no damage taken", NetPolicy.HostRaid, a => Flag("god", OnOff(a, 1)), true, a => NetFlag("god", OnOff(a, 1)));
-            Add("noclip", "on|off", "move through chunks and fly (Space up, Ctrl down)", NetPolicy.Off, a => Flag("noclip", OnOff(a, 1)));
-            Add("freeze", "on|off", "enemies do not act", NetPolicy.HostRaid, a => Flag("freeze", OnOff(a, 1)), true, a => NetFlag("freeze", OnOff(a, 1)));
-            Add("infinite", "heat|bandwidth|ammo on|off", "heat stays 0 / Bandwidth stays full / cutter energy and shoulder cooldown never run out", NetPolicy.HostRaid, a => Flag("inf" + Arg(a, 1).ToLowerInvariant(), OnOff(a, 2)), true, a => NetFlag("inf" + Arg(a, 1).ToLowerInvariant(), OnOff(a, 2)));
-            Add("timescale", "X", "step the sim faster or slower (0.05..8); the tick itself stays 60 Hz", NetPolicy.Off, a => TimeScale(Num(a, 1)));
+            Add("scrap", "N", "set the banked scrap (the garage wallet)", NetPolicy.Lobby, a => SetBank(Int(a, 1)), taints: Taint.Campaign);
+            Add("rscrap", "N", "set the scrap this raid carries", NetPolicy.Off, a => RaidScrap(Int(a, 1)), taints: Taint.SoloRaid);
+            Add("bandwidth", "N", "set your own Netsight Bandwidth 0..100", NetPolicy.Off, a => Bandwidth(Num(a, 1)), taints: Taint.SoloRaid);
+            Add("heat", "N", "set the mech's heat 0..100", NetPolicy.Off, a => Heat(Num(a, 1)), taints: Taint.SoloRaid);
+            Add("armor", "N", "set the mech's armour (above the max raises the max)", NetPolicy.Off, a => Armor(Num(a, 1)), taints: Taint.SoloRaid);
+            Add("atb", "full|empty", "fill or empty the heavy's ATB", NetPolicy.Off, a => Atb(Arg(a, 1)), taints: Taint.SoloRaid);
+            Add("give", "PART", "own and fit a part (minigun shotgun rail pile buster winch plasma cryo vent mortar magnet jets strider treads composite slag nanite mk1 mk2 mk3 fusion)", NetPolicy.Lobby, a => Give(Arg(a, 1)), taints: Taint.Campaign);
+            Add("fit", "SLOT PART", "fit a part in core|armr|arml|shoulder|legs|reactor (owning it for free)", NetPolicy.Lobby, a => Fit(Arg(a, 1), Arg(a, 2)), taints: Taint.Campaign);
+            Add("loadout", "PRESET", "fit a whole build: " + string.Join(" ", new List<string>(Presets.Keys).ToArray()), NetPolicy.Lobby, a => Preset(Arg(a, 1)), taints: Taint.Campaign);
+            Add("hand", "P1 P2 [P3]", "set the Netsight powers in the slots: two or three of blackout decoy supply (ids 1, 4, 5); a third power opens slot 3 and Supply unlocks it", NetPolicy.Lobby, a => Hand(a), taints: Taint.Campaign);
+            Add("unlock", "supply|slot3", "dev only: unlock Supply or the third hand slot (the real unlock rule is open)", NetPolicy.Lobby, a => Unlock(Arg(a, 1)), taints: Taint.Campaign);
+            Add("cast", "POWER [ahead M]", "cast blackout, decoy or supply at a point ahead of the mech (default 30 m), spending Bandwidth", NetPolicy.Off, a => Cast(a), taints: Taint.SoloRaid);
+            Add("god", "on|off", "no damage taken", NetPolicy.HostRaid, a => Flag("god", OnOff(a, 1)), true, a => NetFlag("god", OnOff(a, 1)), taints: Taint.SoloRaid);
+            Add("noclip", "on|off", "move through chunks and fly (Space up, Ctrl down)", NetPolicy.Off, a => Flag("noclip", OnOff(a, 1)), taints: Taint.SoloRaid);
+            Add("freeze", "on|off", "enemies do not act", NetPolicy.HostRaid, a => Flag("freeze", OnOff(a, 1)), true, a => NetFlag("freeze", OnOff(a, 1)), taints: Taint.SoloRaid);
+            Add("infinite", "heat|bandwidth|ammo on|off", "heat stays 0 / Bandwidth stays full / cutter energy and shoulder cooldown never run out", NetPolicy.HostRaid, a => Flag("inf" + Arg(a, 1).ToLowerInvariant(), OnOff(a, 2)), true, a => NetFlag("inf" + Arg(a, 1).ToLowerInvariant(), OnOff(a, 2)), taints: Taint.SoloRaid);
+            Add("timescale", "X", "step the sim faster or slower (0.05..8); the tick itself stays 60 Hz", NetPolicy.Off, a => TimeScale(Num(a, 1)), taints: Taint.SoloRaid);
             Add("tune", "[FIELD VALUE | reset]", "set a tune field (MechScale, GunRange, DroneSight, DroneRange, WalkerEngage, or any HlMoveTune number) for the next restart; no args lists the changes", NetPolicy.HostLobby, a => Tune(a));
             Add("bosses", "warden|juggernaut", "GDD-D133's switch for the next restart: warden = the Juggernaut on wave 3 (the overpass, GDD-D134) and the Warden at the Uplink; juggernaut = today's rules", NetPolicy.HostLobby, a => Bosses(a));
-            Add("spawn", "KIND [elite] [n] [at X Z | ahead M] [ring]", "drop enemies in: drone walker sniper tick bulwark boss (default 25 m ahead, in a row; ring spreads them round the point)", NetPolicy.HostRaid, a => Spawn(a), true, a => NetSpawn(a));
-            Add("clear", "[queue]", "remove every living enemy (no credit); 'queue' also empties the rest of the wave", NetPolicy.HostRaid, a => Clear(a), true, a => NetClear(a));
-            Add("killall", "", "kill every living enemy with credit (scrap, Bandwidth, stats)", NetPolicy.HostRaid, a => KillAll(), true, a => NetOp(DevOps.KillAll, 0, "killall"));
-            Add("crackdown", "N", "set the Crackdown meter to N points (tiers at " + string.Join(" ", System.Array.ConvertAll(HlTune.CrackTiers, t => t.ToString())) + ", max " + HlTune.CrackMax + ")", NetPolicy.HostRaid, a => Crackdown(Int(a, 1)), true, a => NetOp(DevOps.Crackdown, (short)Math.Max(0, Math.Min(HlTune.CrackMax, Int(a, 1))), "crackdown " + Int(a, 1)));
-            Add("boss", "", "drop the boss 40 m ahead", NetPolicy.HostRaid, a => Spawn(new[] { "spawn", "boss", "ahead", "40" }), true, a => NetSpawn(new[] { "spawn", "boss" }));
-            Add("tp", "X Z | pod | enemy", "teleport the mech to a point, the nearest pod or the nearest enemy", NetPolicy.Off, a => Tp(a));
+            Add("spawn", "KIND [elite] [n] [at X Z | ahead M] [ring]", "drop enemies in: drone walker sniper tick bulwark boss (default 25 m ahead, in a row; ring spreads them round the point)", NetPolicy.HostRaid, a => Spawn(a), true, a => NetSpawn(a), taints: Taint.SoloRaid);
+            Add("clear", "[queue]", "remove every living enemy (no credit); 'queue' also empties the rest of the wave", NetPolicy.HostRaid, a => Clear(a), true, a => NetClear(a), taints: Taint.SoloRaid);
+            Add("killall", "", "kill every living enemy with credit (scrap, Bandwidth, stats)", NetPolicy.HostRaid, a => KillAll(), true, a => NetOp(DevOps.KillAll, 0, "killall"), taints: Taint.SoloRaid);
+            Add("crackdown", "N", "set the Crackdown meter to N points (tiers at " + string.Join(" ", System.Array.ConvertAll(HlTune.CrackTiers, t => t.ToString())) + ", max " + HlTune.CrackMax + ")", NetPolicy.HostRaid, a => Crackdown(Int(a, 1)), true, a => NetOp(DevOps.Crackdown, (short)Math.Max(0, Math.Min(HlTune.CrackMax, Int(a, 1))), "crackdown " + Int(a, 1)), taints: Taint.SoloRaid);
+            Add("boss", "", "drop the boss 40 m ahead", NetPolicy.HostRaid, a => Spawn(new[] { "spawn", "boss", "ahead", "40" }), true, a => NetSpawn(new[] { "spawn", "boss" }), taints: Taint.SoloRaid);
+            Add("tp", "X Z | pod | enemy", "teleport the mech to a point, the nearest pod or the nearest enemy", NetPolicy.Off, a => Tp(a), taints: Taint.SoloRaid);
             Add("cam", "chase|far|shoulder|topdown", "switch the camera view", NetPolicy.Any, a => Cam(Arg(a, 1)));
             Add("look", "old|new|<switch> on|off|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>", "A/B the district look: old (night off, the rest off) or new (night auto, the six on, rain off), or flip one of night decals signrule stateskin kinds neon rain boards props boardwords cel; cel is the flat two-band shading and thick mech outline (celband the light threshold, celline and celenemy the outline px at 1080p); night is auto (the raid's day-to-night blend, a raid starts in day), on (1), off (0) or a fixed 0..1; statefleet is the State colour family (0 old one-red, 1 the red ramp, 2 red, gunmetal, white, grey and sodium orange); quality low drops spill lights, LUT, bloom and rain; no args shows them", NetPolicy.Any, a => Look(a), false);
             Add("netsight", "open|close", "open or close the Netsight map", NetPolicy.Any, a => Netsight(Arg(a, 1)));
@@ -173,7 +204,7 @@ namespace Hardlight.Dev
             Add("freshsave", "", "start a brand-new campaign in this session's sandboxed save (the old file is kept as a timestamped backup; not during a raid)", NetPolicy.Off, a => { var g = NeedGame(); EnsureSandbox(); return g.FreshSave(); });
             Add("convoy", "[SEED]", "play a single Convoy raid on the Foundry Belt (op 2 is not startable yet); solo now, or set for the next hosted raid in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Convoy));
             Add("strike", "[SEED]", "play a single Strike raid on the Foundry Belt (three guarded sites, charges, the pickup) at the climb level; solo now, or set for the next hosted raid in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Strike));
-            Add("op", "N", "take every op before N, then start op N and open it (sandboxed save)", NetPolicy.Off, a => DevOp(Int(a, 1)));
+            Add("op", "N", "take every op before N, then start op N and open it (sandboxed save)", NetPolicy.Off, a => DevOp(Int(a, 1)), taints: Taint.Campaign);
             RegisterSetup();   // mk, item, setup, scenarios, scenario, check (DevConsole.Setup.cs)
         }
 

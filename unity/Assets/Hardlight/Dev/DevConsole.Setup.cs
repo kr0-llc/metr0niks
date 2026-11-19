@@ -26,8 +26,8 @@ namespace Hardlight.Dev
 
         void RegisterSetup()
         {
-            Add("mk", "N [PART|weapons|netsight|all]", "set the Mk tier 1..3 on my own save: every fitted weapon (default), one weapon part (owned if needed), every Netsight ability, or all; in a solo raid it refits like fit", NetPolicy.Lobby, a => Mk(a));
-            Add("item", "CODE|PART", "own a salvage crate item on my own save, as the crate does: a part id, supply, slot3 or an item code", NetPolicy.Lobby, a => Item(Arg(a, 1)));
+            Add("mk", "N [PART|weapons|netsight|all]", "set the Mk tier 1..3 on my own save: every fitted weapon (default), one weapon part (owned if needed), every Netsight ability, or all; in a solo raid it refits like fit", NetPolicy.Lobby, a => Mk(a), taints: Taint.Campaign);
+            Add("item", "CODE|PART", "own a salvage crate item on my own save, as the crate does: a part id, supply, slot3 or an item code", NetPolicy.Lobby, a => Item(Arg(a, 1)), taints: Taint.Campaign);
             Add("setup", "KEY VALUE ...", "build and apply a scenario in one line, e.g. setup level 3 wave 4 elites 10 mk 3 (keys: " + string.Join(" ", SetupKeys) + ")", NetPolicy.Any, a => Setup(a));
             Add("scenarios", "", "list the built-in scenarios and their notes", NetPolicy.Any, a => Scenarios(), false);
             Add("scenario", "NAME|PATH | dump [PATH]", "apply a scenario JSON (a path, or a name in Assets/Hardlight/Dev/Scenarios); dump prints or writes the last one applied, for a repro", NetPolicy.Any,
