@@ -104,6 +104,9 @@ Out of scope of [GDD-D142](../decisions/gdd-decisions.md), [GDD-D143](../decisio
 - **Lab possession** of the walker's sprint and stomp and the Juggernaut's hurl and call (the `RaidLab` puppet's second move).
 - **A HUD flank marker** pointing at the drone behind you, and a **Krew comms bark** when the pilot is camping (lore-writer drafts).
 - **A walker leap** onto the mech (GDD-D143 option b) and **drone dive attacks**.
+- **The rooftop camper (round 2, reviewer F9, 2026-11-19):** a walker sees only within 4 m of height, so a pilot camping on a roof is never sprinted at; the flank drone and the Juggernaut's hurl still reach it. Left as it is until the playtester and game-feel play the roof case. If it is too safe, the smallest answer is a second flank drone for a camper standing 8 m or more above the floor (`HlTune.RoofDy`, `FlankMax` 2: the two lowest Ids take the slots 35 degrees either side of straight behind the aim, `RaidSquad.slotFor`). Bigger answers, not proposed yet: a walker that rams the building's base (a chunk quake), ticks drawn to the camper's wall.
+- **A Marked hunter that cannot see its mech (QA1, 2026-11-19):** Marked hunters can walk a viaduct 16 m above the street for 30 s and more in no sight of anyone (also on main). The small fix is on `BOARD.md` ("QA1 fix"); a full answer is Marked drones and walkers that path to a spot the mech can see, not to the mech's floor cell.
+- **A Lab slider for the new numbers** (`SquadFireGap`, `CampAfter`, `SprintHi`, `SprintTime`, `HurlEvery`, `CallMax`): they are `const` in `HlTune` and `HlRoster` now, so a sweep needs a rebuild.
 
 ## 3. Open calls
 
