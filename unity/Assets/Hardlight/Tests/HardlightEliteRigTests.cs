@@ -43,6 +43,79 @@ namespace Hardlight.Tests
             Assert.Less(ElitePose.Of(EState.Hunt, 0f, 0.5f, 0f).TorsoPitch, 0f, "a stagger reels it back");
         }
 
+        // ---- GDD-D142: the Riot Captain's kit poses and sockets
+
+        [Test]
+        public void TheSpearTell_WindsTheLeftArmBack_ThenWhipsThrough()
+        {
+            var start = ElitePose.Of(EState.Spear, HlElite.SpearTell, 0f, 0f);
+            var atLock = ElitePose.Of(EState.Spear, HlElite.SpearLock, 0f, 0f);
+            var release = ElitePose.Of(EState.Spear, 0.001f, 0f, 0f);
+            Assert.Less(atLock.ArmL, -120f, "wound back at the lock");
+            Assert.Greater(release.ArmL, atLock.ArmL + 80f, "whips through on the release");
+            Assert.AreEqual(0f, atLock.ArmR, "the gun arm stays");
+            Assert.AreEqual(0f, start.GaitMul, "it stands to throw");
+        }
+
+        [Test]
+        public void TheLock_SplaysAndHunkers_AndStaysLowWhileUp()
+        {
+            var tell = ElitePose.Of(EState.Lock, 0.01f, 0f, 0f);
+            Assert.Greater(tell.Dig, 15f); Assert.Greater(tell.Drop, 0.05f); Assert.AreEqual(0f, tell.GaitMul);
+            var up = ElitePose.Of(EState.Hunt, 0f, 0f, 0f, true); var free = ElitePose.Of(EState.Hunt, 0f, 0f, 0f);
+            Assert.Greater(up.Drop, free.Drop, "lower while the lock is up"); Assert.AreEqual(1f, up.GaitMul, "it keeps walking");
+        }
+
+        [Test]
+        public void TheSurge_PlantsTheSpear_FistsDown()
+        {
+            var p = ElitePose.Of(EState.Surge, 0.6f, 0f, 0f);
+            Assert.Greater(p.TorsoPitch, 15f); Assert.Greater(p.ArmRaise, -40f, "fists down, not up"); Assert.AreEqual(0f, p.GaitMul);
+        }
+
+        [Test]
+        public void TheGunYaw_TurnsTowardTheMech_Clamped()
+        {
+            var r = new Raid(HlTune.Seed, 1, false); var m = r.Mechs[0];
+            var e = new Enemy { X = m.X, Z = m.Z - 20f, Head = 0f };   // facing +z, the mech straight ahead
+            Assert.AreEqual(0f, EliteView.GunYaw(e, r), 0.5f);
+            e.Head = Mathf.PI / 2f;                                  // facing +x: the mech is 90 degrees to its left
+            Assert.AreEqual(-ElitePose.GunYawMax, EliteView.GunYaw(e, r), 0.01f);
+            Assert.AreEqual(0f, EliteView.GunYaw(e, null));
+        }
+
+        [Test]
+        public void TheKitSockets_FallBackToTheForearmTips()
+        {
+            bool muzzle = typeof(EliteRigData).GetField("GunMuzzle") != null, spear = typeof(EliteRigData).GetField("Spear") != null;
+            if (!muzzle) Assert.AreEqual(EliteKitView.MuzzleFallback, EliteKitView.MuzzleSocket);
+            if (!spear) Assert.AreEqual(EliteKitView.SpearFallback, EliteKitView.SpearSocket);
+            Assert.Less(EliteKitView.MuzzleSocket.y, -0.2f, "toward the hand end of the forearm");
+        }
+
+        [Test]
+        public void TheKitView_ShowsTheAimLine_InTheSpearTell_AndTheRingsInTheSurge()
+        {
+            if (!EliteRig.Ready) Assert.Ignore("the Elite GLBs are not in HlMeshRefs");
+            var root = new GameObject("t").transform;
+            try
+            {
+                var v = EliteView.Build(root, HlTune.WalkerHeight * HlTune.EliteSize, a => new Material(Shader.Find("Hidden/InternalErrorShader")));
+                Assert.IsNotNull(v); Assert.IsNotNull(v.Kit.Muzzle); Assert.IsNotNull(v.Kit.SpearHold);
+                var e = new Enemy { Id = 7, Kind = EnemyKind.Walker, Elite = true, K = new EliteKit { AimX = 10, AimY = 3, AimZ = 10 } };
+                v.Kit.Tick(e, null, 0.016f);
+                Assert.IsFalse(v.Kit.Aim.enabled); Assert.IsFalse(v.Kit.Pull.enabled);
+                e.State = EState.Spear; v.Kit.Tick(e, null, 0.016f);
+                Assert.IsTrue(v.Kit.Aim.enabled, "the red aim line");
+                e.State = EState.Surge; e.T = HlElite.SurgeTime; v.Kit.Tick(e, null, 0.016f);
+                Assert.IsTrue(v.Kit.Pull.enabled && v.Kit.Slam.enabled, "the pull and slam rings"); Assert.IsFalse(v.Kit.Aim.enabled);
+                var r = new Raid(HlTune.Seed, 1, false); r.Spears.Add(new Spear { X = 1, Y = 2, Z = 3, Vx = 40, From = 7, Life = 1 });
+                e.State = EState.Hunt; v.Kit.Tick(e, r, 0.016f);
+                Assert.IsTrue(v.Kit.Flying.gameObject.activeSelf, "the thrown spear flies"); Assert.IsFalse(v.Kit.SpearHold.GetChild(0).gameObject.activeSelf, "the held spear hides");
+            }
+            finally { Object.DestroyImmediate(root.gameObject); }
+        }
+
         [Test]
         public void AnEliteWithItsMeshesIsTheRiotCaptainAndWalks()
         {
@@ -55,7 +128,7 @@ namespace Hardlight.Tests
                 Assert.IsNotNull(v.EliteBody);
                 Assert.IsFalse(v.HasEliteSkin, "no crest and slabs on the new body");
                 var rig = v.EliteBody.Rig;
-                Assert.AreEqual(14, rig.Root.GetComponentsInChildren<MeshRenderer>(true).Length - 1, "14 parts and the chest lamp");
+                Assert.AreEqual(14, rig.Root.GetComponentsInChildren<MeshRenderer>(true).Length - 2, "14 parts, the chest lamp and the held spear (GDD-D142)");
                 // standing height about the sim's H
                 var b = new Bounds(); bool any = false;
                 foreach (var r in rig.Root.GetComponentsInChildren<MeshRenderer>(true)) { if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); }
@@ -68,7 +141,7 @@ namespace Hardlight.Tests
                 v.EliteBody.Apply(ElitePose.Of(EState.Tell, 0.01f, 0f, 0f), 0f, 0f, 0f, false, 0f);
                 Assert.Greater(Quaternion.Angle(armRest, arm.localRotation), 60f);
                 foreach (var r in rig.Root.GetComponentsInChildren<MeshRenderer>(true))
-                    if (r.transform.parent.name != "tell") Assert.AreEqual(HlLook.EnemyLayer, r.renderingLayerMask & (HlLook.ActorLayer | HlLook.EnemyLayer), "in the actor mask as an enemy");
+                    if (r.transform.parent.name != "tell" && r.transform.parent.name != "spear hold") Assert.AreEqual(HlLook.EnemyLayer, r.renderingLayerMask & (HlLook.ActorLayer | HlLook.EnemyLayer), "in the actor mask as an enemy");
             }
             finally { Object.DestroyImmediate(root.gameObject); }
         }

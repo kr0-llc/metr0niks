@@ -10,12 +10,17 @@ namespace Hardlight.Runtime
     //   Tell, the torso rears back, fists come up and the rear legs dig in; Charge, the torso pitches into the plow with both fists driven
     //   forward and the legs at full stride; Recover, it slumps forward and rises. Hit: a jolt back on each new flash. Stagger: reels back
     //   and wobbles. Blackout: sags, arms limp. Death: EliteWreck, a copy of the body that buckles and sinks where it fell.
+    //   GDD-D142 kit: Spear, the left arm winds back over the shoulder and whips through on the release; Lock, the legs splay and dig, the
+    //   torso hunkers behind raised forearms (and stays low while the lock is up); Surge, the spear is planted with both fists down; the gun
+    //   arm comes up and the torso turns toward the mech while a burst runs (EliteKitView: the spear, its aim line, the surge rings).
     // Read from the sim; changes no rule.
     public struct ElitePose
     {
         public float Drop, BasePitch, BaseRoll, TorsoPitch, TorsoYaw, ArmRaise, ElbowBend, Dig, GaitMul;   // drop as a share of the height; angles in degrees
+        public float ArmR, ArmL;                                                                             // GDD-D142: per-arm raise on top of ArmRaise (degrees)
+        public const float GunArm = -80f, GunYawMax = 50f;                                                   // the gun arm's raise; the most the torso turns to aim
 
-        public static ElitePose Of(EState state, float tLeft, float stag, float off)
+        public static ElitePose Of(EState state, float tLeft, float stag, float off, bool locked = false)
         {
             ElitePose p;
             switch (state)
@@ -33,8 +38,23 @@ namespace Hardlight.Runtime
                     p = new ElitePose { Drop = 0.04f * r, BasePitch = 6f * r, TorsoPitch = 18f * r, ArmRaise = -25f * r, ElbowBend = -20f * r, Dig = 10f * r, GaitMul = 0f };
                     break;
                 }
+                case EState.Spear:
+                {   // GDD-D142: wind back until the lock, then whip through on the release
+                    float k = Mathf.Clamp01(1f - tLeft / HlElite.SpearTell), back = Mathf.Clamp01(k / (1f - HlElite.SpearLock / HlElite.SpearTell));
+                    float arm = k < 1f - HlElite.SpearLock / HlElite.SpearTell ? -150f * back : -150f + 110f * Mathf.Clamp01((k - (1f - HlElite.SpearLock / HlElite.SpearTell)) / (HlElite.SpearLock / HlElite.SpearTell));
+                    p = new ElitePose { Drop = 0.02f, TorsoPitch = -8f * back, TorsoYaw = 22f * back, ArmL = arm, ElbowBend = -20f * back, Dig = 12f * back, GaitMul = 0f };
+                    break;
+                }
+                case EState.Lock:
+                {   // GDD-D142: the riot lock's tell: legs splay, it hunkers behind its forearms
+                    float k = Mathf.Clamp01(1f - tLeft / HlElite.LockTell); k = k * k * (3f - 2f * k);
+                    p = new ElitePose { Drop = 0.08f * k, TorsoPitch = 10f * k, ArmRaise = -55f * k, ElbowBend = -70f * k, Dig = 22f * k, BaseRoll = 0f, GaitMul = 0f };
+                    break;
+                }
+                case EState.Surge: p = new ElitePose { Drop = 0.09f, BasePitch = 6f, TorsoPitch = 26f, ArmRaise = -15f, ElbowBend = -8f, Dig = 18f, GaitMul = 0f }; break;   // GDD-D142: the spear planted, both fists down
                 default: p = new ElitePose { GaitMul = 1f }; break;
             }
+            if (locked && state != EState.Lock) { p.Drop += 0.03f; p.Dig += 8f; p.ElbowBend -= 25f; }   // the lock is up: lower and braced
             if (stag > 0f) { p.TorsoPitch -= 20f; p.ArmRaise += 25f; p.GaitMul = 0f; }
             if (off > 0f) { p = new ElitePose { Drop = 0.05f, BasePitch = 4f, TorsoPitch = 32f, ArmRaise = 12f, ElbowBend = -10f, GaitMul = 0f }; }
             return p;
@@ -44,18 +64,20 @@ namespace Hardlight.Runtime
     public sealed class EliteView
     {
         public const float SwingDeg = 26f, KneeDeg = 38f, ArmSwingDeg = 18f, HitKickDeg = 7f;
-        readonly EliteRig rig; readonly float h;
+        readonly EliteRig rig; readonly float h; readonly EliteKitView kit;
         float phase, heldPhase, nextTick, kick, lastFlash;
         ElitePose held;
         public EliteRig Rig => rig;
+        /// GDD-D142: the kit's pieces (muzzle, held and thrown spear, aim line, surge rings).
+        public EliteKitView Kit => kit;
 
-        EliteView(EliteRig rig, float h) { this.rig = rig; this.h = h; }
+        EliteView(EliteRig rig, float h, EliteKitView kit) { this.rig = rig; this.h = h; this.kit = kit; }
 
         /// Builds the rig under parent at the Elite's height h (the sim's H); null without the part meshes.
         public static EliteView Build(Transform parent, float h, System.Func<TripoAsset, Material> material)
         {
             var rig = EliteRig.Build(parent, h, material);
-            return rig == null ? null : new EliteView(rig, h);
+            return rig == null ? null : new EliteView(rig, h, EliteKitView.Build(parent, rig));
         }
 
         public void Reset() { phase = heldPhase = 0f; nextTick = 0f; kick = 0f; lastFlash = 0f; held = default; rig.ResetPose(); }
@@ -69,8 +91,25 @@ namespace Hardlight.Runtime
             if (e.Flash > lastFlash + 0.01f) kick = 1f;                    // a new hit: jolt back
             lastFlash = e.Flash; kick = Mathf.MoveTowards(kick, 0f, dt * 6f);
             bool tick = now >= nextTick;
-            if (tick) { nextTick = now + EnemyView.Twos; heldPhase = phase; held = ElitePose.Of(e.State, e.T, e.Stag, e.Off); }
+            var raid = HlRunner.Instance != null ? HlRunner.Instance.Raid : null;
+            if (tick)
+            {
+                nextTick = now + EnemyView.Twos; heldPhase = phase; held = ElitePose.Of(e.State, e.T, e.Stag, e.Off, e.RiotLocked);
+                if (e.GunFiring && e.Off <= 0f) { held.ArmR += ElitePose.GunArm; held.TorsoYaw += GunYaw(e, raid); }   // GDD-D142: the gun arm up and toward the mech
+            }
             Apply(held, heldPhase, Mathf.Clamp01(speed / 2f), t, e.Stag > 0f, kick);
+            kit.Tick(e, raid, dt);
+        }
+
+        /// GDD-D142: degrees the torso turns from the heading toward the nearest living mech, clamped to GunYawMax (0 without a raid).
+        public static float GunYaw(Enemy e, Raid raid)
+        {
+            if (raid == null) return 0f;
+            Mech best = null; float bd = float.MaxValue;
+            foreach (var m in raid.Mechs) { if (m.Dead) continue; float d = (m.X - e.X) * (m.X - e.X) + (m.Z - e.Z) * (m.Z - e.Z); if (d < bd) { bd = d; best = m; } }
+            if (best == null) return 0f;
+            float yaw = Mathf.DeltaAngle(e.Head * Mathf.Rad2Deg, Mathf.Atan2(best.X - e.X, best.Z - e.Z) * Mathf.Rad2Deg);
+            return Mathf.Clamp(yaw, -ElitePose.GunYawMax, ElitePose.GunYawMax);
         }
 
         /// Writes a pose onto the rig (tests call it).
@@ -102,7 +141,7 @@ namespace Hardlight.Runtime
                 float side = a == 0 ? 1f : -1f;
                 float swing = Mathf.Sin(ph * 1.6f) * ArmSwingDeg * g * side;
                 int ua = EliteRigData.Arms[a], fa = EliteRigData.Forearms[a];
-                P[ua].localRotation = Quaternion.AngleAxis(p.ArmRaise + swing + hit * 10f, Vector3.right) * R[ua];
+                P[ua].localRotation = Quaternion.AngleAxis(p.ArmRaise + (a == 0 ? p.ArmR : p.ArmL) + swing + hit * 10f, Vector3.right) * R[ua];
                 P[fa].localRotation = Quaternion.AngleAxis(p.ElbowBend - Mathf.Max(0f, swing) * 0.6f, Quaternion.Inverse(R[ua]) * Vector3.right) * R[fa];
             }
         }
