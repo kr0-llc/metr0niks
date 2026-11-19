@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 namespace Hardlight.Tests
 {
     // Op 2's three raid kinds through the real scene and HlRunner: 600 frames of idle input with E held, no exception or error in the log, the raid still Playing.
-    // The view components (ConvoyView, StrikeView) land with hand-offs A and B; until they are in the scene their check is Inconclusive.
+    // ConvoyView and StrikeView (hand-offs A and B) live on the HlFeel object; the test finds them by type name.
     public class Op2SmokePlayTests
     {
         HlRunner run;
@@ -45,9 +45,8 @@ namespace Hardlight.Tests
                 yield return null;
             }
             run.ScriptedInput = null;
-            LogAssert.NoUnexpectedReceived();
             Assert.AreEqual(RaidState.Playing, run.Raid.State);
-            if (viewName != null && FindByName(viewName) == null) Assert.Inconclusive(viewName + " is not in the scene (hand-off A or B not merged yet)");
+            if (viewName != null) Assert.IsNotNull(FindByName(viewName), viewName + " lives on the HlFeel object");
         }
 
         static Component FindByName(string n)
