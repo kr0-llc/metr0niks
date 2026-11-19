@@ -1246,6 +1246,26 @@
       "links": [
         "decisions/gdd-decisions.md",
         "art/specs/ASSET-077-safehouse-chapel.md",
+        "BOARD.md",
+      "art/hardlight/playtest/2026-11-19-foundry-op2/safehouse-chapel-three-vows.png"
+      ],
+      "from": "Foundry Belt op 2 playable",
+      "added": "2026-11-19",
+      "status": "open"
+    },
+    {
+      "id": "q-foundry-op2-look",
+      "kind": "question",
+      "title": "Foundry Belt op 2: look and feel",
+      "ask": "Op 2 is playable: Convoy, Safehouse, Strike, Safehouse, Uplink, with stand-in meshes and the new objective strip. Captures are in the folder linked. Is the direction right (Jet Set Radio lines, Overwatch-style objective reading, cyberpunk dystopia, State palette)?",
+      "options": [
+        "Right direction, keep going",
+        "Readable but too plain: art next",
+        "Objective strip is wrong (say how)",
+        "Truck and rings need to be bigger or louder"
+      ],
+      "links": [
+        "art/hardlight/playtest/2026-11-19-foundry-op2/",
         "BOARD.md"
       ],
       "from": "Foundry Belt op 2 playable",

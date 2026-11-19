@@ -451,15 +451,15 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Migrate_CampaignCodeDecode_TurnsACodeCarryingId2IntoAValidHand()
+        public void Migrate_CampaignCodeDecode_RefusesACodeCarryingId2()
         {
             var s = CampaignSave.NewCampaign(5);
             var bytes = DecodeBody(CampaignCode.Encode(s));
             int h = bytes.Length - 10 - CampaignCode.OpBlockBytes;   // the tail is hand(3), Netsight levels(4), Supply flag(1), open slots(1), crate taken(1), then the op block (code version 5)
             bytes[h] = 1; bytes[h + 1] = 2; bytes[h + 2] = 0;
             string code = Rebuild(bytes);
-            Assert.IsNull(CampaignCode.Decode(code, RulesProfile.Default, out var back), "the code is accepted");
-            CollectionAssert.AreEqual(new byte[] { 1, 4, 0 }, back.Hand);
+            // No backwards compatibility (kr0 2026-11-18): a code naming a removed power is refused, not migrated.
+            Assert.IsNotNull(CampaignCode.Decode(code, RulesProfile.Default, out _), "the code is refused");
         }
 
         // The code's body with the trailing 4-byte checksum removed (it ends: hand(3), Netsight levels(4), Supply flag(1), open slots(1), crate taken(1), op block(CampaignCode.OpBlockBytes)).
