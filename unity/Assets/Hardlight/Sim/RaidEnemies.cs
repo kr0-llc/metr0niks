@@ -80,7 +80,7 @@ namespace Hardlight.Sim
             var p = nearestPlayer(b.X, b.Z);
             if (b.Kind != EnemyKind.Boss && p != null)       // QA-1: a Bulwark circling at 30 m under a kiting mech stalled a wave for 7 minutes, inside StragRange
             {
-                if (Dist2(p.X, p.Z, b.X, b.Z) < HlTune.StragNear * HlTune.StragNear) b.Away = 0;
+                if (Dist2(p.X, p.Z, b.X, b.Z) < HlTune.StragNear * HlTune.StragNear && Math.Abs(p.Y - b.Y) < HlTune.StragNearDy) b.Away = 0;   // round 3: on a deck high over it is not near
                 else if ((b.Away += dt) >= HlTune.StragStall) { b.Away = 0; RedeployStall++; if (b.Elite) EliteStall++; redeploy(b, b.Elite ? pickEliteNear() : pickNear(b.Kind != EnemyKind.Drone)); if (b.Dropping) return true; }
             }
             if (b.Kind == EnemyKind.Drone || b.Kind == EnemyKind.Tick) { b.Strag = 0; return false; }

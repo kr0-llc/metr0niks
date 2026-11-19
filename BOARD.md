@@ -1154,6 +1154,11 @@ Full crew (Sim, protocol, three systems, co-op risk). Slices A, B, C land in tha
 - **QA1 quiet test:** 38.5 s (main 25.8). Not loosened; the same Marked-hunter stall on the x = 137 viaduct. Open for the architect.
 - **For the architect:** the D143, D144 and D145 rows need the round-2 rules: start spacing, Netsight, the F4 targets, the F5 numbers and the stomp gate, the F6 cooldowns, and `HurlLead` 0.
 - **For the juicer:** `HlEv` is unchanged in round 2. The `RecoverRise` note and the F10 cancel visuals still stand.
+**Round 3 (implementer, architect's QA1 fix).**
+- **Change:** a Marked hunter is near only within `StragNear` 35 m horizontally and `StragNearDy` 10 m in height. `StragStall` is now 18 s (was 25). Protocol is 21 (pins bumped).
+- **New tests:** in `HardlightQA1Tests`, a Marked walker on a 16 m deck 20 m from a mech with no sight is dropped in again within `StragStall` + 1 s, plus the straggler numbers.
+- **QA1 quiet gap:** autopilot, level 1, seeds 1 to 8: 20.2, 13.7, 19.1, 11.3, 15.8, 13.4, 19.4, 20.0 s (mean 16.6; main 22.8). The QA1 quiet test passes.
+- **Ran here (.NET 8 harness):** QA1, Squad, Walker, Threat and Enemy suites, 119 of 119 pass. Full harness 360 of 366: only the 6 hash pins fail (re-record in Unity). `npm test` passes.
 
 ## In flight
 
