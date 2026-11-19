@@ -106,7 +106,7 @@ These were in the Oct 20 GDD or later drafts and have no counterpart in the prot
 - Draft Duel (1v1, best of 5) and Scrap Rush (1v1 or 2v2 plus AI), and PvP in general.
 - Gauntlet as a practice mode.
 - Damage regions: disabling the left arm, right arm or legs, with the ram fallback and the capped weight gain that came with them (GDD-D11, GDD-D12).
-- Accessibility options of any kind (kr0, 2026-11-06: "do not support accessibility right now. remove all requirements for it"): wider Perfect window, auto-release rings, remappable keys, colour-blind modes, reduced effects.
+- Accessibility options of any kind (kr0, 2026-11-06: "do not support accessibility right now. remove all requirements for it"): wider Perfect window, auto-release rings, remappable keys, colour-blind modes, reduced effects. (Since built anyway: reduced effects in Settings and on F8, and the key map; the GDD no longer lists remappable keys as a non-goal.)
 - The overheat steam damage zone.
 - The Smelting Yards and Neon Financial Plaza maps; armored transports, vaults and power relays.
 - The Coolant flood and Bolt-on plate pods.

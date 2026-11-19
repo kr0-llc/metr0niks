@@ -91,6 +91,7 @@ Not canon yet. Do not use as reference.
 | ASSET-064 | [Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)](specs/ASSET-064-loadout-tree-explorer.md) | review | `frame.breaker` `frame.longshot` `char.spooky-j` `place.garage` |
 | ASSET-075 | [Elite walker redesign: concept, sheet, meshes](specs/ASSET-075-elite-walker.md) | review | `enemy.police-walker` `faction.government` |
 | ASSET-076 | [Riot Captain loadout: riot gun forearm and police shock spear](specs/ASSET-076-elite-loadout.md) | review | `enemy.police-walker` `faction.government` |
+| ASSET-077 | [Safehouse chapel pocket: event panel art](specs/ASSET-077-safehouse-chapel.md) | spec | `faction.crew` |
 
 ## Retired
 

@@ -74,6 +74,11 @@
       {
         "re": "EnemyKind[^;]*\\bWarden\\b|class\\s+\\w*Warden",
         "why": "a Warden enemy kind or class"
+      },
+      {
+        "re": "Bosses\\s*=\\s*\\{[^}]*BossKind\\.Warden",
+        "path": "Profile/RulesProfile.cs",
+        "why": "the Warden switch is on in the default rules (it is off while built behind WardenUplink)"
       }
     ],
     "value": 5,
@@ -378,8 +383,8 @@
   "city-and-world-hazard-props": {
     "probes": [
       {
-        "re": "WaterTower|SlagVat|GantryCrane",
-        "why": "hazard supports"
+        "re": "SlagVat|GantryCrane|ContainerStack|HazardProp|FallingSupport",
+        "why": "hazard supports that fall as collapses (a roof WaterTower prop is only dressing)"
       }
     ],
     "value": 4,
@@ -434,9 +439,13 @@
         "re": "File\\.Replace|File\\.Move",
         "path": "HlSaveStore",
         "why": "an atomic write to disk"
+      },
+      {
+        "re": "PersistCampaign\\s*=\\s*true",
+        "why": "the disk save is on by default (kr0 chose the resume code only, 2026-11-18)"
       }
     ],
-    "value": 4,
+    "value": 0,
     "effort": "M",
     "touches": [
       "Hardlight/Runtime/HlSaveStore.cs"
@@ -470,19 +479,6 @@
     ],
     "touches": [
       "Hardlight/Runtime/Feel/HlMusic.cs"
-    ]
-  },
-  "players-and-interface-settings-reduced-effects": {
-    "probes": [
-      {
-        "re": "ReducedEffects|Reduced\\s*effects",
-        "why": "a reduced effects switch"
-      }
-    ],
-    "value": 3,
-    "effort": "S",
-    "touches": [
-      "Hardlight/Runtime/Feel/FeelCues.cs"
     ]
   },
   "players-and-interface-settings-remappable-keys": {

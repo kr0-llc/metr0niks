@@ -105,11 +105,15 @@ export function setStatus(data, id, status) {
 // ---- server ----
 const send = (res, code, body, type = 'application/json') => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
 const hostOk = h => /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(h || '');   // refuses DNS-rebinding names
+// HL_DASH_EXTRA_HOSTS: comma-separated exact host names (no port) that may reach the dashboard through `tailscale serve`, which proxies from the
+// tailnet to 127.0.0.1 and sets Tailscale-User-Login. Such a request is accepted only when that header is present. Never a Funnel host.
+const extraHosts = (process.env.HL_DASH_EXTRA_HOSTS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+export const hostAllowed = (host, headers = {}, extra = extraHosts) => hostOk(host) || (extra.includes(String(host || '').toLowerCase().replace(/:\d+$/, '')) && !!headers['tailscale-user-login']);
 
 export function create(data) {
   return http.createServer((req, res) => {
     try {
-      if (!hostOk(req.headers.host)) return send(res, 403, { error: 'local only' });
+      if (!hostAllowed(req.headers.host, req.headers)) return send(res, 403, { error: 'local only' });
       const url = new URL(req.url, 'http://x'), p = url.pathname;
       if (req.method === 'POST') {
         const m = /^\/api\/feedback\/([^/]+)\/status$/.exec(p); if (!m) return send(res, 404, { error: 'not found' });

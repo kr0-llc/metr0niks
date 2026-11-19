@@ -64,7 +64,7 @@ All under Raid rules (Contracts, Sector conditions) in the archive.
 | Saving to disk | Not wanted for now: kr0 chose the resume code as the only save (2026-11-18, [TDD-D40](../decisions/tdd-decisions.md)). A local save file is built but switched off (`PersistCampaign` false) |
 | Match stats in full | About 15 stats per pilot per wave and a per-wave chart in the raid report (kills by source, damage taken by source, pods stolen, Bandwidth spent, and so on) |
 | Music | The Warden's own theme, rising a step each time a leg breaks |
-| Settings | Reduced effects (built: in Settings and on F8), remappable keys (the key map, saved bindings in `keys.json` and arrow keys are built; a Keys row in Settings and prompts that name the bound key are not) |
+| Settings | Remappable keys (the key map, saved bindings in `keys.json` and arrow keys are built; a Keys row in Settings and prompts that name the bound key are not) |
 
 ## Metro Lab (paused lab)
 

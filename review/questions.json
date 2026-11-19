@@ -1212,6 +1212,45 @@
       "from": "Pay players for destroyed propaganda",
       "added": "2026-11-18",
       "status": "open"
+    },
+    {
+      "id": "q-foundry-uplink-snipers",
+      "kind": "question",
+      "title": "Foundry Uplink: the Juggernaut and how many snipers?",
+      "ask": "You said: a Juggernaut and a bunch of snipers, no sniper-team boss. Built default (GDD-D143): the Juggernaut plus 3 extra rooftop snipers in its wave, 4 in all at alert 2, never two firing on the same tick. How many?",
+      "options": [
+        "4 in all (default)",
+        "3 in all",
+        "6 in all",
+        "Snipers keep coming until the boss dies"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "BOARD.md"
+      ],
+      "from": "Foundry Belt op 2 playable",
+      "added": "2026-11-19",
+      "status": "open"
+    },
+    {
+      "id": "q-safehouse-vows",
+      "kind": "question",
+      "title": "Safehouse vows: the first ten choices",
+      "ask": "A Safehouse is a chapel pocket with plants. On arrival you see its art and are offered 3 vows; take one or walk on. A vow lasts the whole campaign, every op and level (GDD-D144). First set: Gardener (repair pods heal 55%, was 40); Still Water (heat drains 25, was 20; lockout 2.5 s, was 3); Tithe (+100 scrap now, Safehouse repairs cost double); Glass (armour x0.75, heavy charges in 4.5 s, was 6); Bell (Perfect window 0.120 s, was 0.086; Good window 0.22 s, was 0.31); Swarm (+2 drones a wave, normal kills pay 0.7, was 0.5); Hunted (approach trickle cap 4, was 2; charge trickle cap 6, was 4; trickle kills pay full); Overdrive (Overclock 22 s, was 15; its heat x2.0, was x1.5); Iron (enemy damage +12% a level, was +8%; Perfect kills pay 2.6, was 2); Quick Feet (dash cooldown 1.0 s, was 1.3; armour x0.9). Solo only in the first build; in co-op the host's vows would apply to the room.",
+      "options": [
+        "Keep this set and 3 offered",
+        "Keep, but no walking on: must pick",
+        "Fewer, wilder vows (RoR2 artifact size)",
+        "Change the list (say which)"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "art/specs/ASSET-077-safehouse-chapel.md",
+        "BOARD.md"
+      ],
+      "from": "Foundry Belt op 2 playable",
+      "added": "2026-11-19",
+      "status": "open"
     }
   ]
 }
