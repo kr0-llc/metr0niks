@@ -11,6 +11,7 @@ namespace Metr0niks.Core
     // FNV-1a 32-bit checksum of everything before it. After the crate flag: the op block (TDD-D40), the lifetime Torn tally (TDD-D43)
     // and the two collection masks, Posters and Bestiary (TDD-D45, version 7).
     // No backward compatibility (kr0 2026-11-18): only the current version reads; any older code is refused ("code from an older build").
+    // TDD-D50: the op block's flag byte also carries the campaign's dev mark (bit 2, DevFlag); a version 8 code without it reads clean.
     // An in-raid mark is never stored (a code is a garage state), but a code does carry a position inside an op (a rest stop or the next raid's step). Decode builds a CampaignSave and runs Validate on it.
     // Part indexes are positions in Parts.All: reordering the list means a new version.
     public static class CampaignCode
@@ -19,9 +20,11 @@ namespace Metr0niks.Core
         public const byte Version = 8;   // 8 appends the Safehouse vow mask and the answered offers (TDD-D49); 7 appends Records.Posters and .Bestiary (TDD-D45); 6 Records.Torn (TDD-D43); 5 the op block (TDD-D40); 4 the crate-taken flag (GDD-D92); 3 dropped the salvaged-parts list (GDD-D88); 2 the Netsight levels. Older codes are refused (no migration, kr0 2026-11-18)
         public const string OlderBuild = "That code is from an older build of the game; it can't be read any more.";
 
-        // The op block at the end of a version 5 body: done, unlocked, op, step, checkpoint, flags (1 in an op, 2 Sweep), crate ops,
+        // The op block at the end of a version 5 body: done, unlocked, op, step, checkpoint, flags (1 in an op, 2 Sweep, 4 the dev mark), crate ops,
         // the paid steps (one byte per op), then carried armour, checkpoint armour, op seed, seed base and pending salvage item (int32 each).
         public const int OpBytes = 7 + Ops.Count + 5 * 4;
+        /// TDD-D50: the campaign's dev mark (CampaignSave.Dev) rides the spare bit 2 of the op block's flag byte, so the version stays 8.
+        public const int DevFlag = 4;
         public const int TornBytes = 4;         // Records.Torn, int32, after the op block
         public const int CollectionBytes = 8;   // Records.Posters and .Bestiary, int32 each, after Torn (version 7)
         /// Everything after the crate-taken flag: the op block, the Torn tally and the collection masks. The op block starts at
@@ -50,7 +53,7 @@ namespace Metr0niks.Core
             w.Write((byte)(s.CrateTaken ? 1 : 0));
             var p = s.OpState ?? OpProgress.Fresh();
             w.Write((byte)p.Done); w.Write((byte)p.Unlocked); w.Write((byte)p.Op); w.Write((byte)p.Step); w.Write((byte)p.Checkpoint);
-            w.Write((byte)((p.InOp ? 1 : 0) | (p.Sweep ? 2 : 0)));
+            w.Write((byte)((p.InOp ? 1 : 0) | (p.Sweep ? 2 : 0) | (s.Dev ? DevFlag : 0)));   // TDD-D50: bit 2 the dev mark
             w.Write((byte)p.CrateOps);
             for (int i = 0; i < Ops.Count; i++) w.Write(p.Paid != null && i < p.Paid.Length ? p.Paid[i] : (byte)0);
             w.Write(p.CarriedArmor); w.Write(p.CheckpointArmor); w.Write(p.OpSeed); w.Write(p.SeedBase); w.Write(p.SalvagePending);
@@ -101,8 +104,8 @@ namespace Metr0niks.Core
                 s.HandOpen = r.ReadByte();
                 s.CrateTaken = r.ReadByte() != 0;
                 var p = new OpProgress { Done = r.ReadByte(), Unlocked = r.ReadByte(), Op = r.ReadByte(), Step = r.ReadByte(), Checkpoint = r.ReadByte() };
-                int flags = r.ReadByte(); p.InOp = (flags & 1) != 0; p.Sweep = (flags & 2) != 0;
-                if ((flags & ~3) != 0) return "The code is damaged; copy it again whole.";
+                int flags = r.ReadByte(); p.InOp = (flags & 1) != 0; p.Sweep = (flags & 2) != 0; s.Dev = (flags & DevFlag) != 0;
+                if ((flags & ~(1 | 2 | DevFlag)) != 0) return "The code is damaged; copy it again whole.";
                 p.CrateOps = r.ReadByte();
                 for (int i = 0; i < Ops.Count; i++) p.Paid[i] = r.ReadByte();
                 p.CarriedArmor = r.ReadInt32(); p.CheckpointArmor = r.ReadInt32(); p.OpSeed = r.ReadInt32(); p.SeedBase = r.ReadInt32(); p.SalvagePending = r.ReadInt32();

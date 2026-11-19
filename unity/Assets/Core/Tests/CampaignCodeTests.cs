@@ -116,5 +116,36 @@ namespace Metr0niks.Core.Tests
             CampaignCode.Decode(CampaignCode.Encode(CampaignSave.NewCampaign(5)), RulesProfile.Default, out var b);
             Assert.AreEqual(1, b.Level); Assert.AreEqual(0, b.Bank); Assert.IsNull(b.Validate(RulesProfile.Default));
         }
+
+        // ---- TDD-D50: the dev mark rides the op block's flag byte (bit 2), version 8 unchanged
+
+        [Test] public void TheDevMark_RoundTripsInTheCode()
+        {
+            var s = Rich(); s.Dev = true;
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out var b)); Assert.IsTrue(b.Dev, "a dev campaign's code loads as dev");
+            s.Dev = false; Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out b)); Assert.IsFalse(b.Dev, "a clean code loads clean");
+        }
+        [Test] public void TheDevMark_SitsInBit2OfTheOpFlagByte_NextToInOpAndSweep()
+        {
+            var s = Rich(); s.Dev = true;
+            var body = new List<byte>(System.Convert.FromBase64String(Pad(CampaignCode.Encode(s).Substring(4)))); body.RemoveRange(body.Count - 4, 4);
+            Assert.AreEqual(CampaignCode.DevFlag, body[body.Count - CampaignCode.OpBlockBytes + 5], "flags: not in an op, no Sweep, the dev bit");
+            Assert.AreEqual(4, CampaignCode.DevFlag);
+        }
+        [Test] public void AnUnknownOpFlagBit_IsStillRefused()
+        {
+            var code = Recode(CampaignCode.Encode(Rich()), b => b[b.Count - CampaignCode.OpBlockBytes + 5] = 8);
+            StringAssert.Contains("damaged", CampaignCode.Decode(code, RulesProfile.Default, out var s)); Assert.IsNull(s);
+            code = Recode(CampaignCode.Encode(Rich()), b => b[b.Count - CampaignCode.OpBlockBytes + 5] = 4);
+            Assert.IsNull(CampaignCode.Decode(code, RulesProfile.Default, out s)); Assert.IsTrue(s.Dev, "bit 2 alone is the dev mark");
+        }
+        [Test] public void TheDevMark_DoesNotBumpTheCodeVersion()
+        {
+            Assert.AreEqual(8, CampaignCode.Version);
+            var s = Rich(); s.Dev = true;
+            var body = System.Convert.FromBase64String(Pad(CampaignCode.Encode(s).Substring(4)));
+            Assert.AreEqual(8, body[0]);
+            Assert.AreEqual(CampaignCode.Encode(Rich()).Length, CampaignCode.Encode(s).Length, "no extra byte: the spare bit only");
+        }
     }
 }

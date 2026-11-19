@@ -55,6 +55,10 @@ namespace Metr0niks.Core
         public OpProgress OpState = OpProgress.Fresh();
         // GDD-D144, TDD-D49 (Proposed): the Safehouse vows held, a bit per Vows.All id; lasts the whole campaign, a new campaign clears it.
         public int Vows;
+        // TDD-D50 (Accepted, kr0 2026-11-19; exploit-hunter EX-1): a dev console command edited this campaign. A dev campaign banks nothing
+        // from a raid (HlGame.EndDevRaid) and the resume code carries the mark (op flag bit 2). Set by Campaign.MarkDev; only a new
+        // campaign starts clean. A JSON save without the field reads false, so no version bump.
+        public bool Dev;
 
         public static CampaignSave NewCampaign(int climbSeed)
         {

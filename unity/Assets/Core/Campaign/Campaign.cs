@@ -26,6 +26,11 @@ namespace Metr0niks.Core
             }
         }
 
+        // TDD-D50: marks the campaign as dev (a dev console command edited it). Nothing clears it: Advance, Lose, LeaveOp and a finished
+        // climb keep it; only CampaignSave.NewCampaign starts clean.
+        public void MarkDev() => Save.Dev = true;
+        public bool IsDev => Save.Dev;
+
         public LevelPlan Plan => PlanFor(Save.ClimbSeed);
         public LevelPlan PlanFor(int seed) => LevelPlan.For(seed, Save.Level);
 
