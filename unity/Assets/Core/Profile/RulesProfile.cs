@@ -23,6 +23,9 @@ namespace Metr0niks.Core
         public static readonly RulesProfile WardenUplink = Default.With(p => p.Bosses = new[] { new[] { 3, 1, (int)BossKind.Juggernaut }, new[] { 5, 1, (int)BossKind.Warden } });
 
         public Features Features = Features.AirDash;
+        /// <summary>GDD-D142 (Proposed, built behind its defaults): the Riot Captain's kit on every Elite walker (gun, spear, lock, spin, surge).
+        /// Off: no kit object, and a raid hashes as it did before the kit.</summary>
+        public bool EliteKit = true;
 
         // ---- timing ring and ATB (GDD T.ring, T.atb)
         public float AtbFill = 6f;

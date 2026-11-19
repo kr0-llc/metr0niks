@@ -12,12 +12,17 @@ def sink(p, d): return tw.get(p, {}).get('sink', d)
 # measured on the decimated parts (fit.py with warden/fit/wj.py; balls after ballscale.py), mesh units
 BALL = {'torso': ([-0.00041, -0.41986, 0.01614], 0.16662, [0, -1, 0]), 'upper-arm': ([-0.21359, 0.3407, 0.0], 0.12687, [-1, 0.15, 0]),
         'forearm': ([-0.00037, 0.4062, 0.00951], 0.12457, [0, 1, 0]), 'thigh': ([0.24734, 0.41998, -0.17222], 0.1768, [1, 0.2, 0]),
-        'shin': ([-9e-05, 0.42449, -0.05331], 0.10641, [0, 1, 0])}
+        'shin': ([-9e-05, 0.42449, -0.05331], 0.10641, [0, 1, 0]),
+        'gun-forearm': ([-0.0056, 0.38567, -0.00763], 0.11517, [0, 1, 0]),   # ASSET-076: the right forearm's riot gun
+        'spear': ([-0.005, -0.25, -0.0037], 0.0, [0, 1, 0])}                  # no ball: its pivot is the grip, held in the left fist
+FIST = [0.0, -0.359, -0.017]        # the left fist's centre in the forearm mesh: where the spear's grip sits
+MUZZLE = [-0.002, -0.501, -0.004]   # the gun's barrel mouths in the gun-forearm mesh
 CUP = {'base.waist': ([0.00633, 0.20139, 0.09906], 0.16617, [0, 1, 0]),
        'base.hip_f': ([0.208, 0.068, 0.152], 0.0897, [1, 0, 0]), 'base.hip_r': ([0.19152, 0.04429, -0.24], 0.0897, [1, 0, 0]),
        'torso.shoulder': ([0.258, 0.078, 0.02], 0.106, [1, 0, 0]),
        'upper-arm.elbow': ([0.06809, -0.35629, 0.00714], 0.11864, [0, -1, 0]), 'thigh.knee': ([0.00483, -0.39371, 0.01322], 0.15509, [0, -1, 0])}
-K = {'base': 1.0, 'torso': kk('torso', 0.8), 'upper-arm': kk('upper-arm', 0.55), 'forearm': kk('forearm', 0.45), 'thigh': kk('thigh', 0.38), 'shin': kk('shin', 0.5)}
+K = {'base': 1.0, 'torso': kk('torso', 0.8), 'upper-arm': kk('upper-arm', 0.55), 'forearm': kk('forearm', 0.45), 'thigh': kk('thigh', 0.38), 'shin': kk('shin', 0.5),
+     'gun-forearm': kk('forearm', 0.45), 'spear': kk('spear', 1.45)}
 R_ = lambda e: Rot.from_euler('xyz', e, degrees=True).as_matrix()
 def M(R=np.eye(3), t=(0, 0, 0), s=1.0, mirror=False):
     T = np.eye(4); S = np.diag([-s if mirror else s, s, s]); T[:3, :3] = R @ S; T[:3, 3] = t; return T
@@ -31,16 +36,20 @@ inst('torso', 'torso', 'base', False, tw.get('torso', {}).get('rot', (0, 0, 0)),
 for sd, nm in ((1, 'r'), (-1, 'l')):
     m = sd < 0
     inst('upper_arm_' + nm, 'upper-arm', 'torso', m, tw.get('upper-arm', {}).get('rot', (0, 0, 8)), 'torso.shoulder', sd)
-    inst('forearm_' + nm, 'forearm', 'upper_arm_' + nm, m, tw.get('forearm', {}).get('rot', (-10, 0, 4)), 'upper-arm.elbow', sd)
+    inst('forearm_' + nm, 'gun-forearm' if sd > 0 else 'forearm', 'upper_arm_' + nm, m, tw.get('forearm', {}).get('rot', (-10, 0, 4)), 'upper-arm.elbow', sd)
     for fr in ('f', 'r'):
         inst(f'thigh_{fr}{nm}', 'thigh', 'base', m, tw.get('thigh', {}).get('rot', (0, 90, 0)), 'base.hip_' + fr, sd)
         inst(f'shin_{fr}{nm}', 'shin', f'thigh_{fr}{nm}', m, tw.get('shin', {}).get('rot', (0, 0, 0)), 'thigh.knee', sd)
+inst('spear', 'spear', 'forearm_l', False, (0, 0, 0), None, -1)
 W = {}; joints = []
 def world_point(name, p):   # a point in instance `name`'s mesh frame -> body frame
     return (W[name] @ np.r_[p, 1])[:3]
 for it in L:
     g = it['glb']; k = K[g]; sd = it['side']
     if it['parent'] is None: W[it['name']] = M(); it['pivot'] = [0, 0, 0]; continue
+    if g == 'spear':   # upright in the body frame, its grip at the left fist
+        fist = world_point(it['parent'], np.array(FIST)); A = M(R_(tw.get('spear', {}).get('rot', (0, 0, 0))), (0, 0, 0), k)
+        T = A.copy(); T[:3, 3] = fist + np.array(tw.get('spear', {}).get('off', (-0.06, 0, 0.07))) - (A @ np.r_[BALL['spear'][0], 1])[:3]; W[it['name']] = T; continue   # a little out and forward of the fist, so the pauldron does not hide it
     par = next(q for q in L if q['name'] == it['name'] and True)
     pglb = next(q for q in L if q['name'] == it['parent'])['glb']
     cp, cr, cax = CUP[it['cup']]
@@ -60,14 +69,15 @@ for it in L:
     joints.append(dict(joint=it['cup'] + ('_l' if sd < 0 else ('_r' if sd > 0 else '')), child=it['name'], ball_r=round(br * k, 4), cup_r=round(cr * ps, 4), ratio=round(br * k / (cr * ps), 2)))
 # ground: lowest shin vertex
 meshes = {g: trimesh.load(SRC + g + '.glb', force='scene').to_geometry() for g in K}
-low = min((trimesh.transform_points(meshes[it['glb']].vertices, W[it['name']])[:, 1].min()) for it in L)
+low = min((trimesh.transform_points(meshes[it['glb']].vertices, W[it['name']])[:, 1].min()) for it in L if it['glb'] != 'spear')   # the hooves stand on the ground; the spear's butt may hang lower and is lifted below
 top = max((trimesh.transform_points(meshes[it['glb']].vertices, W[it['name']])[:, 1].max()) for it in L)
 # write pivoted part GLBs (pivot = ball centre; base: unchanged) and the rig
 rig = dict(units='base lengths (glTF frame, +Y up, face +Z)', ground_y=round(float(low), 5), height=round(float(top - low), 5), parts={}, instances=[], joints=joints)
 for g in K:
     piv = np.zeros(3) if g == 'base' else np.array(BALL[g][0])
     mm = meshes[g].copy(); mm.apply_translation(-piv); mm.export(OUT + f'elite-{g}.glb')
-    rig['parts'][g] = dict(glb=f'elite-{g}', pivot_in_raw=np.round(piv, 5).tolist(), ball_r=None if g == 'base' else BALL[g][1], tris=int(len(mm.faces)))
+    rig['parts'][g] = dict(glb=f'elite-{g}', pivot_in_raw=np.round(piv, 5).tolist(), ball_r=None if g in ('base', 'spear') else BALL[g][1], tris=int(len(mm.faces)))
+rig['sockets'] = dict(gun_muzzle=dict(part='forearm_r', position=np.round(np.array(MUZZLE) - np.array(BALL['gun-forearm'][0]), 5).tolist(), note='in the gun-forearm pivot frame, mesh units (multiply by the part scale); fires along -Y'))
 def pivot_of(name):
     it = next(q for q in L if q['name'] == name); g = it['glb']
     piv = np.zeros(3) if g == 'base' else np.array(BALL[g][0])

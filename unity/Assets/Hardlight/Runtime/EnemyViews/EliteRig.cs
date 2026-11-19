@@ -17,7 +17,7 @@ namespace Hardlight.Runtime
         }
         static Quaternion Q(float x, float y, float z, float w) { var q = new Vector4(x, y, z, w).normalized; return new Quaternion(q.x, q.y, q.z, q.w); }
 
-        public static readonly string[] Glbs = { "elite-base", "elite-torso", "elite-upper-arm", "elite-forearm", "elite-thigh", "elite-shin" };
+        public static readonly string[] Glbs = { "elite-base", "elite-torso", "elite-upper-arm", "elite-forearm", "elite-thigh", "elite-shin", "elite-gun-forearm", "elite-spear" };   // ASSET-076: the riot gun forearm (right) and the spear (left fist)
         /// The four legs as (thigh, shin) in gait order: front-right, rear-left (one diagonal), front-left, rear-right (the other).
         public static readonly int[] Thighs = { ThighFr, ThighRl, ThighFl, ThighRr }, Shins = { ShinFr, ShinRl, ShinFl, ShinRr };
         public static readonly int[] Arms = { UpperArmR, UpperArmL }, Forearms = { ForearmR, ForearmL };

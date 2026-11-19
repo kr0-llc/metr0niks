@@ -33,7 +33,8 @@ namespace Hardlight.Tests
         // (seeds 30 to 92) found seed 92; with the wave-1 walker held to levels 1 and 2 (game-feel, 2026-11-18) the scan found
         // seed 32; with the orb speed backed off to 10 (level-5 kiters) the scan found seed 33: Tandem at tick 9738, revive at 11904, ends 11964.
         // Re-pinned 2026-11-18 under kr0's no-backcompat ruling (catch-up: far trickle and Crackdown units hurry, HlTune.CatchUpMul): no seed search; seed 33 as it plays, ends at tick 12176.
-        const ulong TandemRevivePair = 11655705815948415300UL;
+        // Re-pinned 2026-11-19 in the Editor (interactive, Mono) for GDD-D142 (the Riot Captain's kit; kr0: no backwards compatibility): the level-3 pair meets the wave-3 Elite, so the run (now to tick 20000) moves.
+        const ulong TandemRevivePair = 1639185417435073218UL;
 
         // After the Tandem the guest stops fighting and walks at the nearest enemy, firing nothing, until it is killed (no enemy: it stands). Inputs only, so a log replays it.
         static PilotInput Doomed(Raid r, Mech g)

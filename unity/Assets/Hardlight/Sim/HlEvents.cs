@@ -10,7 +10,7 @@ namespace Hardlight.Sim
         Shot,            // A mech; X..Z muzzle, X2..Z2 end; B: 0 nothing, 1 enemy, 2 world
         EnemyHit,        // A enemy, B mech (-1 none), V damage
         EnemyKilled,     // A enemy, B kind, V scrap dropped
-        EnemyShot,       // A enemy; X..Z from
+        EnemyShot,       // A enemy; X..Z from; B 1 a riot bolt (GDD-D142), else 0
         EnemySpawn,      // A enemy, B kind; X..Z landing point
         EnemyLanded,     // A enemy (a drop-in touched down)
         WalkerTell,      // A enemy
@@ -18,7 +18,7 @@ namespace Hardlight.Sim
         Knock,           // A enemy, B mech; X2..Z2 direction
         KnockImpact,     // A enemy, B chunk; V structural damage
         Stagger,         // A enemy
-        MechHit,         // A mech, V damage, B: 0 shot, 1 ram, 2 collapse, 3 drop-in
+        MechHit,         // A mech, V damage, B: 0 shot, 1 ram, 2 collapse, 3 drop-in, 4 spear, 5 spear wall slam, 6 Riot surge slam (GDD-D142)
         MechDead,        // A mech
         Heavy,           // A mech, G grade; X..Z strike point
         RingStart,       // A mech
@@ -216,6 +216,15 @@ namespace Hardlight.Sim
         // ---- Crackdown (GDD-D137, RaidCrackdown); appended at the end, never renumber
         CrackdownTier,   // A the new tier (1 to 5), B the meter's points
         CrackdownDrop,   // A the patrol unit's enemy id, B the tier; X..Z where it lands (EnemySpawn fires too)
+        // ---- the Riot Captain's kit (GDD-D142, RaidEliteKit); appended at the end, never renumber
+        EliteGun,        // A enemy, B 1 a burst starts (X..Z the muzzle; V the burst seconds) / 0 it overheats and vents (V the vent seconds). Each bolt is an EnemyShot B 1
+        SpearTell,       // A enemy, B the mech it aims at (-2: the aim locks now, led by the mech's velocity); X..Z the hand; X2..Z2 the aim point; V seconds left of the wind-up
+        SpearThrow,      // A enemy, B the mech it aimed at; X..Z the release point; X2..Z2 the direction (unit); V the spear's speed
+        SpearHit,        // A enemy, B the mech hit (-1 a wall); X..Z where; V damage (a MechHit B 4 fires too)
+        SpearSlam,       // A mech, B the enemy that threw the spear; X..Z where; V damage (the shove met a wall; a MechHit B 5 fires too)
+        RiotLock,        // A enemy, B 0 the tell starts (V its seconds, HlElite.LockTell) / 1 the lock is up (V seconds) / 2 it ran out / 3 a Blackout ended it / 4 a Perfect heavy cancelled the tell
+        SurgeStart,      // A enemy; X..Z its feet; V the pull seconds (HlElite.SurgeTime); X2 the pull radius; Y2 the slam radius (draw the 8 m ring)
+        SurgeSlam,       // A enemy, B mechs hit (-1: a Blackout cancelled the surge before its slam); X..Z; V the slam radius (each hit is a MechHit B 6)
         // ---- smarter mobs (GDD-D143..D145, RaidSquad, RaidWalker, RaidBoss); appended at the end, never renumber
         SquadMove,       // GDD-D143: A drone, B 1 ducks to cover / 2 pops out to peek / 3 takes the flank slot behind a camping pilot's aim; X..Z its goal
         Camping,         // GDD-D143: A mech, B 1 camping now / 0 moved on; X..Z the anchor (where it stood when camping began)
