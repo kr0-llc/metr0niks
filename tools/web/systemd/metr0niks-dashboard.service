@@ -4,6 +4,7 @@ After=network.target
 
 [Service]
 WorkingDirectory=%h/Developer/Metr0niks-web
+Environment=HL_DASH_EXTRA_HOSTS=kr0-home.tail0245a1.ts.net
 ExecStart=/usr/bin/node tools/web/dashboard.mjs
 Restart=always
 RestartSec=3

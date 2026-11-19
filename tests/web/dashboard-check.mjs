@@ -2,7 +2,7 @@
 import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import assert from 'node:assert/strict'; import { execFileSync } from 'node:child_process';
 import { create, listen, usageSummary, heatLayer, setStatus, HOST } from '../../tools/web/dashboard.mjs';
 import { fitView, toCanvas, toWorld, cellRect, pickMinimap, decodeMap, cellColour } from '../../tools/web/minimaps/view.mjs';
-import { minimapNames, MINIMAP_DIR } from '../../tools/web/dashboard.mjs';
+import { minimapNames, MINIMAP_DIR, hostAllowed } from '../../tools/web/dashboard.mjs';
 import { pull } from '../../tools/web/feedback-pull.mjs';
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hldash-')); const data = path.join(tmp, 'data');
@@ -116,4 +116,10 @@ r = pull(data, out); ok(r.skipped[0] === 'fb1' && fs.readFileSync(path.join(out,
 // the CLI refuses a public host
 let refused = false; try { execFileSync('node', ['tools/web/dashboard.mjs', '--host', '0.0.0.0'], { env: { ...process.env, HL_WEB_DATA: data, HL_DASH_PORT: '0' }, stdio: 'pipe' }); } catch (e) { refused = e.status === 1 && /local only/.test(String(e.stderr)); }
 ok(refused, 'CLI refuses 0.0.0.0');
+const ts = ['kr0-home.tail0245a1.ts.net'];
+ok(hostAllowed('127.0.0.1:8378', {}, []) && hostAllowed('localhost', {}, []), 'loopback hosts are always allowed');
+ok(!hostAllowed('kr0-home.tail0245a1.ts.net', { 'tailscale-user-login': 'a@b' }, []), 'a tailnet host is refused when not configured');
+ok(!hostAllowed('kr0-home.tail0245a1.ts.net', {}, ts), 'a configured tailnet host is refused without the Tailscale identity header');
+ok(hostAllowed('kr0-home.tail0245a1.ts.net', { 'tailscale-user-login': 'a@b' }, ts) && hostAllowed('KR0-HOME.tail0245a1.ts.net:443', { 'tailscale-user-login': 'a@b' }, ts), 'a configured tailnet host with the identity header is allowed');
+ok(!hostAllowed('evil.example', { 'tailscale-user-login': 'a@b' }, ts), 'any other host is refused');
 fs.rmSync(tmp, { recursive: true, force: true }); console.log(`web-dashboard-check: ${n} checks pass`);
