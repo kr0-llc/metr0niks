@@ -52,3 +52,14 @@ Seeds 1 to 20, wave 5 jumped to, autopilot (not god): the boss reached phase 3 o
 ## The QA1 quiet gap (not loosened)
 
 `HardlightQA1Tests.TheAutopilotOnSeed5Level1_NeverGoesQuietForMoreThan30Seconds_WithEnemiesAlive`: main 25.8 s, round 1 36.4 s, round 2 **38.5 s** (fails). Worst quiet with enemies alive, autopilot, level 1, seeds 1 to 8: round 2 20.2, 37.6, 19.1, 16.1, 38.5, 32.0, 38.9, 31.7 (mean 29.3 s); main 34.3, 26.6, 11.1, 18.8, 25.8, 22.6, 28.5, 14.8 (mean 22.8 s). Every long gap is Marked hunters on the x = 137 viaduct: drones follow the flow field at viaduct height (y 16 + hover) and walkers walk it at y 16, out of the mech's sight, as on main (main seed 1, 34.3 s, is the same pattern). No drone is in cover in any of them (Marked drones leave the squad). Open for the architect (Marked hunt pathing is outside the plan).
+
+**Round 3 (architect's fix, not a loosened test):**
+- **Change:** a Marked hunter counts as near only within `StragNear` 35 m horizontally and `StragNearDy` 10 m in height. `StragStall` is now 18 s (was 25), and `SquadFireGap` is 0.2 (orchestrator, `ff1c375d`).
+- **Result:** worst quiet with enemies alive, autopilot, level 1, seeds 1 to 8:
+
+  | Seed | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Mean |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Round 3 (s) | 20.2 | 13.7 | 19.1 | 11.3 | 15.8 | 13.4 | 19.4 | 20.0 | **16.6** |
+  | Main (s) | 34.3 | 26.6 | 11.1 | 18.8 | 25.8 | 22.6 | 28.5 | 14.8 | 22.8 |
+
+  All eight are under 30 s, and the QA1 quiet test passes.
