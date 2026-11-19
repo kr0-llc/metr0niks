@@ -4,7 +4,7 @@ using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
-    // GDD-D143 (Proposed, built under ship-first 2026-11-19; kr0: "the game feels like I can just stand in a single spot and shoot"): the riot drones
+    // GDD-D145 (Proposed, built under ship-first 2026-11-19; kr0: "the game feels like I can just stand in a single spot and shoot"): the riot drones
     // hunting one mech are its squad. Each drone re-plans every SquadThink (offset by its Id): it takes a slot spread across SquadArc round the mech
     // (all the way round, and one drone behind the aim, when the pilot camps), ducks to cover after a hit and pops out somewhere else, and spaces its
     // wind-up from the others (SquadFireGap between starts, nobody holds a turn), so orbs come as a beat from different sides. Exploit-hunter plan findings (2026-11-19) folded in: camping is a trailing window
@@ -12,7 +12,7 @@ namespace Hardlight.Sim
     // cover ends after CoverMax and at once when the drone is Marked (EX-6). No new hit: orb damage, speed and cooldown are unchanged.
     public sealed partial class Mech
     {
-        public float[] CampHX, CampHZ;                    // GDD-D143, EX-1: positions every StillSample over CampWindow (a ring; CampAt the newest, CampN filled)
+        public float[] CampHX, CampHZ;                    // GDD-D145, EX-1: positions every StillSample over CampWindow (a ring; CampAt the newest, CampN filled)
         public int CampAt, CampN;
         public float CampT;                               // seconds the samples have stayed within CampBox of where it stands (at the last sample)
         public bool Camping; public float CampX, CampZ;   // camping now, and where it stood when it began (the views' ring)
@@ -25,17 +25,17 @@ namespace Hardlight.Sim
         // SqT: seconds left in cover; SqX..Z: the goal (slot, cover or peek spot); SqHp: health at the last think (a hit since is Hp < SqHp);
         // SqAll: seconds in cover and peek together (EX-6); CoverCd: seconds to the next hide. Hashed for drones only.
         public byte Sq; public float SqT, SqX, SqY, SqZ, SqHp, SqAll, CoverCd;
-        /// <summary>EX-2: a unit a boss called (its drones, GDD-D145, and its tick swarm): no scrap, no Bandwidth, no kill stats, no Perfect or Tandem pay.</summary>
+        /// <summary>EX-2: a unit a boss called (its drones, GDD-D147, and its tick swarm): no scrap, no Bandwidth, no kill stats, no Perfect or Tandem pay.</summary>
         public bool Called;
-        /// <summary>GDD-D145: the Juggernaut's seconds to its next rubble hurl and drone call; its call roar is under way; the hurl's target mech (-1 none). Hashed when Dread.</summary>
+        /// <summary>GDD-D147: the Juggernaut's seconds to its next rubble hurl and drone call; its call roar is under way; the hurl's target mech (-1 none). Hashed when Dread.</summary>
         public float HurlCd, CallCd; public bool Calling; public int HurlAt = -1;
-        /// <summary>GDD-D143 view hook: the drone is ducking to cover or holding there.</summary>
+        /// <summary>GDD-D145 view hook: the drone is ducking to cover or holding there.</summary>
         public bool InCover => Kind == EnemyKind.Drone && Sq == 1;
     }
 
     public sealed partial class Raid
     {
-        /// <summary>Diagnostic (not hashed): the most sight rays one drone decision has cast this raid (GDD-D143 caps it at HlTune.SquadRays).</summary>
+        /// <summary>Diagnostic (not hashed): the most sight rays one drone decision has cast this raid (GDD-D145 caps it at HlTune.SquadRays).</summary>
         public int SquadRaysPeak;
         readonly List<Enemy> squadBuf = new List<Enemy>();
         static int ThinkTicks => Math.Max(1, (int)Math.Round(HlTune.SquadThink * FixedClock.Hz));
@@ -84,7 +84,7 @@ namespace Hardlight.Sim
             p.CampT = Math.Max(0, n - 1) * HlTune.StillSample;
         }
 
-        /// <summary>True when the mech is camping (GDD-D143): its squad spreads all the way round, walkers sprint at it, the Juggernaut's waits run faster.</summary>
+        /// <summary>True when the mech is camping (GDD-D145): its squad spreads all the way round, walkers sprint at it, the Juggernaut's waits run faster.</summary>
         public bool IsCamping(Mech p) => p != null && p != TruckMech && p.Camping && !p.Dead;
 
         // ---- the fire beat (reviewer F1): the starts of wind-ups at one mech are at least SquadFireGap apart. Nobody holds a turn, so each drone keeps
@@ -264,9 +264,9 @@ namespace Hardlight.Sim
         void HashSquad(ref StateHasher h, Enemy e)
         {
             if (e.Kind == EnemyKind.Drone) { h.U(0x5C0D); h.U(e.Sq); h.F(e.SqT); h.F(e.SqX); h.F(e.SqY); h.F(e.SqZ); h.F(e.SqHp); h.F(e.SqAll); h.F(e.CoverCd); }
-            if (e.Kind == EnemyKind.Walker) { h.U(0x5791); h.F(e.SprintCd); h.F(e.StompCd); }   // GDD-D144
+            if (e.Kind == EnemyKind.Walker) { h.U(0x5791); h.F(e.SprintCd); h.F(e.StompCd); }   // GDD-D146
             if (e.Called) h.U(0xCA11);
-            if (e.Dread) { h.U(0x4021); h.F(e.HurlCd); h.F(e.CallCd); h.B(e.Calling); h.U((ulong)(e.HurlAt + 1)); }   // GDD-D145
+            if (e.Dread) { h.U(0x4021); h.F(e.HurlCd); h.F(e.CallCd); h.B(e.Calling); h.U((ulong)(e.HurlAt + 1)); }   // GDD-D147
             if (!e.Roster && e.Owner != 0) { h.U(0x0A7E); h.U((ulong)e.Owner); }
         }
 

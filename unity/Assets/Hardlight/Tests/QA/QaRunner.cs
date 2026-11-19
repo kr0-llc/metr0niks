@@ -78,7 +78,7 @@ namespace Hardlight.Tests.QA
         public override IQaPolicy Pilot(int mech, int seed) => new AutopilotPolicy(mech);
     }
 
-    // GDD-D143 (smarter mobs): the pilot kr0 described ("I can just stand in a single spot and shoot"). The plain autopilot's aim and fire, but
+    // GDD-D145 (smarter mobs): the pilot kr0 described ("I can just stand in a single spot and shoot"). The plain autopilot's aim and fire, but
     // it never moves while it has a target, never dashes or jets; with nothing in sight it walks the autopilot's route (so the raid goes on).
     public sealed class CamperPersona : QaPersona
     {

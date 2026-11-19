@@ -1,6 +1,6 @@
 # Smarter mobs: reviewer, round 1 (2026-11-19)
 
-Slice: BOARD "Smarter mobs" (GDD-D143, D144, D145 Proposed, ship-first). Diff `ee31f9d0..3cf277e7 -- unity/` (Sim, Net, Tests; juicer commits ignored). Read cold against the plan, the implementer hand-off, the decision rows and the exploit-hunter plan report. `tests/reference-sim` is untouched and nothing here ports a `sim.js` rule, so there is no `T` comparison to make.
+Slice: BOARD "Smarter mobs" (GDD-D145, D146, D147 Proposed, ship-first). Diff `ee31f9d0..3cf277e7 -- unity/` (Sim, Net, Tests; juicer commits ignored). Read cold against the plan, the implementer hand-off, the decision rows and the exploit-hunter plan report. `tests/reference-sim` is untouched and nothing here ports a `sim.js` rule, so there is no `T` comparison to make.
 
 **Verdict: fail (round 1).** The code is clean and deterministic, and every new hit has a tell. But in the only measurement there is, the slice makes standing still *safer* at level 1, which is the opposite of kr0's ask. Most of that comes from one rule (the fire turn, F1). F1 and F2 block. The rest are fixes the implementer can make in the same round.
 
@@ -14,8 +14,8 @@ Slice: BOARD "Smarter mobs" (GDD-D143, D144, D145 Proposed, ship-first). Diff `e
 ## Findings, blocking first
 
 ### F1 (blocks: fun, kr0's ask). The fire turn cuts squad damage, and the camper lives about 2x longer at level 1
-- **Where:** `Sim/RaidSquad.cs:98-108` (`turnFree`, `takeTurn`, `orbLeft`), gate at `Sim/RaidEnemies.cs:224`. Rule text in D143 (2).
-- **What:** only one tell can be under way per mech, and the next may start 0.35 s after the last orb leaves. That caps each mech at one orb per 0.8 s (wind-up 0.45 + gap 0.35), or 1.25 orbs/s. Each drone fires about once every 2.15 s (1.7 x 0.85..1.15 + 0.45), so 4 drones used to put out about 1.86 orbs/s. The cap cuts that by about a third, and by more at level 3 and up, where bursts double the orbs. D143 says "orb damage, speed and cooldown are unchanged, so a pilot who moves meets about what it meets today". In practice every pilot meets fewer orbs from any squad of 3 or more.
+- **Where:** `Sim/RaidSquad.cs:98-108` (`turnFree`, `takeTurn`, `orbLeft`), gate at `Sim/RaidEnemies.cs:224`. Rule text in D145 (2).
+- **What:** only one tell can be under way per mech, and the next may start 0.35 s after the last orb leaves. That caps each mech at one orb per 0.8 s (wind-up 0.45 + gap 0.35), or 1.25 orbs/s. Each drone fires about once every 2.15 s (1.7 x 0.85..1.15 + 0.45), so 4 drones used to put out about 1.86 orbs/s. The cap cuts that by about a third, and by more at level 3 and up, where bursts double the orbs. D145 says "orb damage, speed and cooldown are unchanged, so a pilot who moves meets about what it meets today". In practice every pilot meets fewer orbs from any squad of 3 or more.
 - **Measured** (harness, camper persona, level 1, seeds 1 to 10; time to death):
 
   | Build | Mean | Died before wave 4 |
@@ -25,7 +25,7 @@ Slice: BOARD "Smarter mobs" (GDD-D143, D144, D145 Proposed, ship-first). Diff `e
   | head with the turn turned into a start stagger (below) | 168 s | 5 of 10 |
 
   Head also gave the level-1 ace slightly longer runs. The plan's fun bar is "the camper loses armour at least twice as fast as on main and, at level 1, dies before wave 4 on most seeds". On this sample it loses armour about half as fast. The sample is small and autopilot-driven, so the verifier's Unity sweep decides, but the direction is clear.
-- **Fix:** keep the beat and drop the throttle. Space the *starts* of tells by `SquadFireGap` per mech: `turnFree = Tick - p.LastTellAt >= gap`, with `takeTurn` stamping `LastTellAt`. No one holds the turn. A burst's second orb sits under the same spacing. Orbs still never arrive as one salvo (each is at least 0.35 s after the last), and the cadence each drone has stays the same. Rename and hash the field. Amend D143 (2). Re-run the camper and ace before and after. If the camper still does not lose at least 2x faster, the remaining gap is the walker (F5) and the rooftop case (F9), not more orbs.
+- **Fix:** keep the beat and drop the throttle. Space the *starts* of tells by `SquadFireGap` per mech: `turnFree = Tick - p.LastTellAt >= gap`, with `takeTurn` stamping `LastTellAt`. No one holds the turn. A burst's second orb sits under the same spacing. Orbs still never arrive as one salvo (each is at least 0.35 s after the last), and the cadence each drone has stays the same. Rename and hash the field. Amend D145 (2). Re-run the camper and ace before and after. If the camper still does not lose at least 2x faster, the remaining gap is the walker (F5) and the rooftop case (F9), not more orbs.
 
 ### F2 (blocks: a stall a kiter can force at level 3 and up). A burst drone out of range holds the turn and silences its whole squad
 - **Where:** `Sim/RaidSquad.cs:69-73` (the turn is released only on death, Wind 0 with Burst 0, held, Off or Dropping); `Sim/RaidEnemies.cs:224` (a tell needs `dist < DroneRange * 1.2`, which is 48.75 m).
@@ -36,18 +36,18 @@ Slice: BOARD "Smarter mobs" (GDD-D143, D144, D145 Proposed, ship-first). Diff `e
 ### F3. Bracing in Netsight counts as camping
 - **Where:** `Sim/RaidSquad.cs:60-68` (the sample runs whatever the mech is doing); `Sim/Raid.cs:279` (`Braced = InMap`: no move, fire, dash or jet).
 - **What:** Netsight is a GDD pillar ("Netsight", gdd.md:233), and opening it braces the mech. Stand and fire for 3 s, then open the map for 2 s to cast, and the pilot is camping. That brings the flank drone, sprints from any range, the hurl from 12 m and boss waits at 2x, all as punishment for using a core verb.
-- **Fix:** skip the camp sample (freeze, do not reset) while `p.Braced`. Bracing cannot fire, so there is nothing to exploit. Test: braced for 8 s, `Camping` stays false. Add a line in D143.
+- **Fix:** skip the camp sample (freeze, do not reset) while `p.Braced`. Bracing cannot fire, so there is nothing to exploit. Test: braced for 8 s, `Camping` stays false. Add a line in D145.
 
 ### F4. The boss's camping speed-up runs when *any* mech camps, wherever it is
 - **Where:** `Sim/RaidBoss.cs:39` and `:828` (`anyCamping`).
-- **What:** in co-op, a partner standing still 200 m away makes the Juggernaut's leap and smash come twice as fast at the pilot who is fighting it. That punishes the mover for the camper. D145 (5) says "against a camping mech".
+- **What:** in co-op, a partner standing still 200 m away makes the Juggernaut's leap and smash come twice as fast at the pilot who is fighting it. That punishes the mover for the camper. D147 (5) says "against a camping mech".
 - **Fix:** apply `CampWaitMul` to `HurlCd` only when `hurlTarget` would be a camper. For `LeapCd` and `SmashCd`, apply it only when the boss's nearest or hunt target camps (`IsCamping(huntTarget(b))`). Test with two pilots: B camps 150 m away, A moves, and the leap wait is unchanged.
 
 ### F5. A walker sprint from 31 to 55 m never lands, and the stomp replaces a 22 ram with a 14 stamp
 - **Sprint:** `Sim/RaidWalker.cs:88-93`, `Sim/HlTune.cs:231-232`. From `SprintHi` 55 m the run covers 5.82 x 3 = 17.5 m and stops at about 37 m, outside `WalkerEngage` (13.75 m). It then recovers 0.6 s and waits 7 s. A ram follows only from about 31 m or nearer. My still-mech probe (level 1, open street) agrees: first hit from 50 m at 13.6 s on head against 17.5 s on main, and 9.6 against 13.2 s from 40 m. That is better, but from 55 m a sprint is mostly pawing and standing. The implementer flagged this (open item 3).
   - **Fix (architect's tunable, pick one):** `SprintHi = 30` (every sprint lands, and the 30 to 55 m band walks), or `SprintTime = 4.5` with `SprintHi = 40` (5.82 x 4.5 = 26 m + 13.75 m). Either keeps the sprint under the mech's 8 m/s.
 - **Stomp:** `Sim/RaidWalker.cs:81-87` runs before the ram check (`RaidEnemies.cs` walkerStart, then the ram). On main, a mech within 13.75 m beside the walker got the ram: its tell aims `Cx/Cz` at the mech, so the ram does reach the flank, despite the plan's premise. Now a mech within 7.5 m outside the front 45 degrees gets a 14 x DmgMul stomp instead of a 22 x DmgMul ram. That is a nerf for flank-huggers.
-  - **Fix:** stomp only while the ram is cooling down (`b.Cd > 0`). Or give the stamp at least ram damage. Then fix the D144 wording ("where the ram cannot reach").
+  - **Fix:** stomp only while the ram is cooling down (`b.Cd > 0`). Or give the stamp at least ram damage. Then fix the D146 wording ("where the ram cannot reach").
 
 ### F6. Cancels skip the sprint and stomp cooldowns
 - **Where:** `Sim/RaidCombat.cs` stagger, `Raid.cs:583` Blackout end, `RaidWalker.cs:34` Decoy. Each sets Recover or Hunt but never `SprintCd` or `StompCd`.
@@ -60,13 +60,13 @@ Slice: BOARD "Smarter mobs" (GDD-D143, D144, D145 Proposed, ship-first). Diff `e
 - **Fix:** count `Kind == EnemyKind.Tick` only. Test: 4 called drones alive, and an enraged swarm still lands `BossSwarmSize`.
 
 ### F8. Rule text no longer matches the code (architect)
-- **D143 row:**
+- **D145 row:**
   - It still says the pilot's aim sends a drone to cover. EX-4 removed that.
   - It says half a squad may hide (the code allows a third).
   - It says "within 8 m of one spot" (the code uses a 14 m box over a 12 s trailing window).
   - It says the zone is "never camping" (the code says 10 s in the zone).
   - It does not say Marked drones skip cover.
-- **D145 row:** "they fight as any drone (D143)". In practice called drones are Marked once the wave tail marks everything (`Raid.cs:646` and `:667`), so they never run the squad brain.
+- **D147 row:** "they fight as any drone (D145)". In practice called drones are Marked once the wave tail marks everything (`Raid.cs:646` and `:667`), so they never run the squad brain.
 - **Docs:** `design/prototypes/hardlight.md` (enemy lines, Try it) and `hardlight-tdd.md` §4, §5, §7 (protocol 20) and §10 are not updated yet. That is the plan's architect step after each slice, so it is open, not a code fault.
 
 ### F9. Fun risk: the rooftop camper, the player moment, is barely touched

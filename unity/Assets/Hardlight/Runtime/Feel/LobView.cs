@@ -16,7 +16,7 @@ namespace Hardlight.Runtime.Feel
     //                 HlRoster.LobLock seconds (ring thickens), a dotted ghost arc fist to aim.
     //   Flight (LobView): the thrown drone tumbles along the sim's arc with a short red-orange trail.
     //   Landing (ThrowFx): flash, ink burst at 3 m, pale ring at 7 m, dust, wreck debris, shake, and a 3 frame held beat for the pilot the burst hit only.
-    // The Juggernaut's rubble hurl (GDD-D145, 2026-11-19) shares all of it: the same ring (ThrowTellView with hurl true: the Hurl state, the 1.2 s HurlTell), the same
+    // The Juggernaut's rubble hurl (GDD-D147, 2026-11-19) shares all of it: the same ring (ThrowTellView with hurl true: the Hurl state, the 1.2 s HurlTell), the same
     // ghost arc from the boss's hands to the aim, the same Lob in flight (a slab of road, not a drone: Lob.Slab), the same burst (concrete instead of a wreck).
 
     /// Pure numbers behind the throw's look and its caps; the EditMode tests read them.
@@ -168,7 +168,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.BossGrab: return new Cue { Sound = Sfx.GrabServo, Volume = 0.85f, Pitch = 1f, World = true };
                 case HlEv.BossThrowTell: return new Cue { Sound = Sfx.ThrowWarn, Volume = TellLoud.Lock * 0.95f, Pitch = 1f, World = true };
                 case HlEv.BossThrow: return new Cue { Sound = Sfx.ThrowWhoosh, Volume = 0.85f, Pitch = 1f, Burst = Burst.Steam, Count = 6, Trauma = 0.08f, World = true, Stop = Sfx.ThrowWarn };
-                case HlEv.LobImpact: return new Cue { Sound = Sfx.LobBoom, Volume = 1f, Pitch = e.B == 1 ? 0.85f : 1f, Trauma = 0.3f, World = true, Gap = 0.05f };   // B 1 is the Juggernaut's rubble slab (GDD-D145): the same boom, lower   // only the repeated sound is gated (50 ms), never the landing's looks or the pilot's held beat
+                case HlEv.LobImpact: return new Cue { Sound = Sfx.LobBoom, Volume = 1f, Pitch = e.B == 1 ? 0.85f : 1f, Trauma = 0.3f, World = true, Gap = 0.05f };   // B 1 is the Juggernaut's rubble slab (GDD-D147): the same boom, lower   // only the repeated sound is gated (50 ms), never the landing's looks or the pilot's held beat
                 case HlEv.BossGripBreak: return new Cue { Sound = Sfx.GripHiss, Volume = 0.75f, Pitch = e.V >= 1f ? 0.85f : 1f, Burst = Burst.Steam, Count = 12, Trauma = 0.05f, World = true, Stop = Sfx.ThrowWarn };
                 default: return default;
             }
@@ -205,7 +205,7 @@ namespace Hardlight.Runtime.Feel
         int bossId; bool wasLocked, hurl;
         public bool Active { get; private set; }
         public bool Locked { get; private set; }
-        /// True when this ring warns of the rubble hurl (GDD-D145), not a thrown drone.
+        /// True when this ring warns of the rubble hurl (GDD-D147), not a thrown drone.
         public bool Hurl => hurl;
         public float ReticleRadius { get; private set; }
         public float Width3 { get; private set; }
@@ -320,7 +320,7 @@ namespace Hardlight.Runtime.Feel
         public Vector3 PositionOf(int i) => live[i].Go.transform.position;
         public int LaunchOf(int i) => live[i].Launch;
         public float AgeOf(int i) => live[i].Age;
-        public bool IsSlab(int i) => live[i].Slab;                    // GDD-D145: the view draws the Juggernaut's slab, not a drone
+        public bool IsSlab(int i) => live[i].Slab;                    // GDD-D147: the view draws the Juggernaut's slab, not a drone
 
         void Update() { var r = HlRunner.Instance; if (r != null) Tick(Time.deltaTime, r.Raid, r.Alpha); }
 
@@ -348,7 +348,7 @@ namespace Hardlight.Runtime.Feel
 
         void Place(V v, in Lob l, float alpha) => v.Go.transform.position = ThrowFeel.LobAt(l, alpha);
 
-        /// Shows the drone body or the slab (GDD-D145) and gives the trail its own look: a red-orange streak for a drone, a wide pale dust tail for the slab.
+        /// Shows the drone body or the slab (GDD-D147) and gives the trail its own look: a red-orange streak for a drone, a wide pale dust tail for the slab.
         void SetSlab(V v, bool slab)
         {
             v.Slab = slab;
@@ -381,7 +381,7 @@ namespace Hardlight.Runtime.Feel
                     PInk.Box(arm, new Vector3(0, 0.1f, 0.95f), new Vector3(0.18f, 0.14f, 1.0f), dark);
                     PInk.Cyl(arm, new Vector3(0, 0.22f, 1.5f), 0.85f, 0.04f, dark);
                 }
-                // the rubble slab (GDD-D145): a slab of road with a broken corner and a bent rebar, about 5 m across; hidden unless the lob is a slab
+                // the rubble slab (GDD-D147): a slab of road with a broken corner and a bent rebar, about 5 m across; hidden unless the lob is a slab
                 v.SlabBody = PInk.Pivot(v.Go.transform, "slab", Vector3.zero);
                 var conc = InkVolumeFactory.Lit(SlabConcrete); var bar = InkVolumeFactory.Lit(HlPalette.GovDark);
                 PInk.Box(v.SlabBody, Vector3.zero, new Vector3(5.2f, 1.3f, 3.6f), conc);
@@ -444,7 +444,7 @@ namespace Hardlight.Runtime.Feel
                     if (feel.Bursts != null) if (!FeelSettings.Reduced) feel.Bursts.Emit(Burst.Sparks, HandOf(raid, e.A), 8, Vector3.down, 1f);      // the fist closing on it
                     break;
                 case HlEv.BossHurlTell:
-                    if (e.B >= 0) Tell.Begin(e.A, true);                    // GDD-D145: the same ring, on the hurl's aim (B -2 is the lock: the ring locks itself from the boss's timer)
+                    if (e.B >= 0) Tell.Begin(e.A, true);                    // GDD-D147: the same ring, on the hurl's aim (B -2 is the lock: the ring locks itself from the boss's timer)
                     break;
                 case HlEv.BossThrow:
                 case HlEv.BossHurl:
@@ -479,7 +479,7 @@ namespace Hardlight.Runtime.Feel
             {
                 feel.Bursts.Floor(at.y - 0.5f);
                 if (e.B == 1)
-                {   // GDD-D145, the Juggernaut's slab: it breaks into road, concrete shards and a big cloud (no government wreck, no red flash)
+                {   // GDD-D147, the Juggernaut's slab: it breaks into road, concrete shards and a big cloud (no government wreck, no red flash)
                     feel.Bursts.Emit(Burst.Chips, at + Vector3.up * 0.6f, 18, Vector3.up, 1.6f);
                     feel.Bursts.Emit(Burst.Shards, at + Vector3.up * 0.4f, 30, Vector3.zero, HlRoster.LobNear);
                     feel.Bursts.Emit(Burst.DustRing, at, 44, Vector3.zero, HlRoster.LobFar * 0.8f);

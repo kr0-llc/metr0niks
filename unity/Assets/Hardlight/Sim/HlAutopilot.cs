@@ -140,7 +140,7 @@ namespace Hardlight.Sim
             // any walker, Bulwark or boss winding up a ram or a bash close by: dash across its line, whoever is being shot at
             foreach (var e in r.Enemies)
             {
-                bool run = Raid.Sprinting(e);   // GDD-D144: a walker's sprint inside 25 m too (it turns slowly: a sidestep makes it overshoot)
+                bool run = Raid.Sprinting(e);   // GDD-D146: a walker's sprint inside 25 m too (it turns slowly: a sidestep makes it overshoot)
                 if (!e.Alive || !e.Armored || (e.State != EState.Tell && e.State != EState.Charge && !run) || p.DashCd > 0 || p.Over > 0) continue;
                 float dx = p.X - e.X, dz = p.Z - e.Z, l = Math.Max(0.1f, (float)Math.Sqrt(dx * dx + dz * dz));
                 if (l > (run ? 25f : 24f)) continue;
@@ -169,11 +169,11 @@ namespace Hardlight.Sim
                 if (r.BossIncomingT > 0) { sx = r.BossLandX; sz = r.BossLandZ; sr = HlRoster.BossStompR + 3f; }
                 foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss && e.State == EState.Smash) { sx = e.Ax; sz = e.Az; sr = HlRoster.SmashR + 3f; break; }
                 foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss && e.State == EState.Jump && e.W == null) { sx = e.Ax; sz = e.Az; sr = HlRoster.LeapR + 3f; break; }   // kr0 2026-11-18: out of the leap's landing ring
-                foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Walker && e.State == EState.Stomp) { sx = e.X; sz = e.Z; sr = HlTune.StompR + 2f; break; }   // GDD-D144: out of a walker's stomp ring
-                foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss && e.State == EState.Hurl && e.HurlAt == Idx && e.T <= HlRoster.LobLock) { sx = e.Ax; sz = e.Az; sr = HlRoster.LobFar + 2f; break; }   // GDD-D145: out of the hurl's ring once it locks
+                foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Walker && e.State == EState.Stomp) { sx = e.X; sz = e.Z; sr = HlTune.StompR + 2f; break; }   // GDD-D146: out of a walker's stomp ring
+                foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss && e.State == EState.Hurl && e.HurlAt == Idx && e.T <= HlRoster.LobLock) { sx = e.Ax; sz = e.Az; sr = HlRoster.LobFar + 2f; break; }   // GDD-D147: out of the hurl's ring once it locks
                 float kx = p.X - sx, kz = p.Z - sz, al = (float)Math.Sqrt(kx * kx + kz * kz);
                 if (sr > 0 && al < sr) { al = Math.Max(0.1f, al); mx = kx / al; mz = kz / al; avoiding = true; }
-                foreach (var e in r.Enemies)   // GDD-D144: still inside the stomp ring as it stamps: jet over the wave
+                foreach (var e in r.Enemies)   // GDD-D146: still inside the stomp ring as it stamps: jet over the wave
                     if (e.Alive && e.Kind == EnemyKind.Walker && e.State == EState.Stomp && e.T < 0.2f && al < HlTune.StompR + 0.5f && p.JetCd <= 0 && p.Over <= 0 && sx == e.X) { b |= PilotInput.Jet; break; }
             }
             // ticks riding on the back: a dash flings them off, a heavy smashes them

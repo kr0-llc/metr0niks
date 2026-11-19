@@ -6,7 +6,7 @@ using NUnit.Framework;
 
 namespace Hardlight.Tests
 {
-    // GDD-D143 (Proposed, built under ship-first 2026-11-19): riot drones fight as a squad and punish a pilot who stands still (RaidSquad).
+    // GDD-D145 (Proposed, built under ship-first 2026-11-19): riot drones fight as a squad and punish a pilot who stands still (RaidSquad).
     // With the exploit-hunter's plan findings (EX-1 trailing camp window, EX-4 hide on a hit only and floor(n/3), EX-5 zone after 10 s,
     // EX-6 CoverMax and Marked clears cover). One rule per test; every scenario is engine-free and runs the real Raid.Step.
     public class HardlightSquadTests

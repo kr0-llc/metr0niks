@@ -209,7 +209,7 @@ namespace Hardlight.Sim
         public const int CrackWalkerTier = 2, CrackEliteTier = 4;               // a patrol leads with a walker from tier 2, with an Elite (one alive at a time) from tier 4
         public const float CrackLeash = 160f;       // a patrol unit this far from every living mech lifts off (no scrap)
 
-        // ---- GDD-D143 (Proposed, built under ship-first 2026-11-19): riot drones fight as a squad and punish a pilot who stands still (RaidSquad).
+        // ---- GDD-D145 (Proposed, built under ship-first 2026-11-19): riot drones fight as a squad and punish a pilot who stands still (RaidSquad).
         // The architect's numbers, amended by the exploit-hunter's plan findings (EX-1, EX-4, EX-5, EX-6; orchestrator 2026-11-19). Every one a tunable.
         public const float SquadThink = 0.5f;       // each drone re-plans this often (offset by its Id), never per frame
         public const int SquadRays = 4;             // at most this many sight rays in one drone's decision (cover search, peek search)
@@ -228,7 +228,7 @@ namespace Hardlight.Sim
         // charging extraction zone, EX-5). A Decoy does not pause it (EX-8).
         public const float CampWindow = 12f, CampBox = 14f, CampAfter = 5f, CampAfterZone = 10f;
 
-        // ---- GDD-D144 (Proposed, ship-first): the police walker sprints and stomps (RaidWalker). Its walk is unchanged (WalkerSpeed).
+        // ---- GDD-D146 (Proposed, ship-first): the police walker sprints and stomps (RaidWalker). Its walk is unchanged (WalkerSpeed).
         public const float SprintLo = 20f, SprintHi = 40f;   // in sight this far away (a camping mech: any range in sight beyond WalkerEngage); reviewer F5: 40 (was 55), so every sprint can land
         public const float SprintTell = 0.7f, SprintSpeed = 3.2f * SpeedK, SprintTime = 4.6f, SprintTurn = 1.0f;   // 5.82 m/s, under the mech's 8; 4.6 s (was 3) covers 26.8 m + WalkerEngage 13.75 = 40.5 m, past SprintHi
         public const float SprintRecover = 0.6f, SprintCd = 7f, SprintCdElite = 4.5f;

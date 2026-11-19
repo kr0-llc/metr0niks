@@ -1,4 +1,4 @@
-# Smarter mobs (GDD-D143, D144, D145), 2026-11-19
+# Smarter mobs (GDD-D145, D146, D147), 2026-11-19
 
 Measured by the implementer in review round 2, in a .NET 8 harness (the engine-free Sim, Core and Gen built outside Unity; no Unity here), so the verifier's Unity sweep decides. **main** = `ee31f9d0` (the plan commit, before slice A; the reviewer's scratch build). **head** = the round-2 commit on `claude/project-thread-6n8wub` (A, B, C plus the reviewer's F1 to F7 and F10). Runner: `QaRunner.Run(persona, seed, level, 600 s)`, seeds 1 to 10, one pilot.
 
@@ -6,7 +6,7 @@ Measured by the implementer in review round 2, in a .NET 8 harness (the engine-f
 
 | Knob | Round 1 | Round 2 | Why |
 | --- | --- | --- | --- |
-| Fire turn (GDD-D143) | one wind-up at a time per mech, the next `SquadFireGap` after the last orb left; a burst held the turn | only the **starts** of wind-ups are `SquadFireGap` 0.35 s apart per mech (`Mech.LastTellAt`); nothing is held | F1: the turn throttled the squad; F2: a burst drone out of range held it |
+| Fire turn (GDD-D145) | one wind-up at a time per mech, the next `SquadFireGap` after the last orb left; a burst held the turn | only the **starts** of wind-ups are `SquadFireGap` 0.35 s apart per mech (`Mech.LastTellAt`); nothing is held | F1: the turn throttled the squad; F2: a burst drone out of range held it |
 | `HlTune.SprintHi` / `SprintTime` | 55 m / 3 s | 40 m / **4.6 s** | F5: from 55 m a run stopped 37 m short. 4.5 s (the orchestrator's pick) fell 4 cm short from exactly 40 m (5.82 x 4.5 + 13.75 = 39.96), so 4.6 (40.5 m) |
 | Walker stomp | whenever beside or behind | only while the ram cools down (`Cd > 0`) | F5: the ram (22) stays the answer to a mech beside it |
 | `HlRoster.HurlLead` | `LobLead` 0.6 | 0 | F10: the slab's ring sits on the mech |

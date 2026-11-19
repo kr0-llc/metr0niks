@@ -898,7 +898,7 @@ namespace Hardlight.Tests
             rig.Run(0.5);
             bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
             Assert.IsTrue(rejected, "a build without the Pause message is refused"); Assert.AreEqual(1, rig.Host.Pilots.Count);
-            Assert.That(HlBuild.Protocol, Is.GreaterThan(PrePause), "the Pause message is in every newer protocol (18: the Riot Captain's kit, GDD-D142; 19 to 22: the smarter mobs, GDD-D143..D145; all sim changes)");
+            Assert.That(HlBuild.Protocol, Is.GreaterThan(PrePause), "the Pause message is in every newer protocol (18: the Riot Captain's kit, GDD-D142; 19 to 22: the smarter mobs, GDD-D145..D147; all sim changes)");
         }
 
         [Test]

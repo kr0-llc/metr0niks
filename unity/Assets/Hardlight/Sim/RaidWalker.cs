@@ -3,9 +3,9 @@ using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
-    // GDD-D144 (Proposed, built under ship-first 2026-11-19; kr0: "The walker is also running too slow and doesn't feel like a menace"): the police
+    // GDD-D146 (Proposed, built under ship-first 2026-11-19; kr0: "The walker is also running too slow and doesn't feel like a menace"): the police
     // walker keeps its walk (1.3 x, GDD-D138) and gains two moves, each with a tell a sidestep or a dash beats.
-    //   Sprint: a mech in sight SprintLo to SprintHi away (a camping mech, GDD-D143: any range in sight past WalkerEngage) and its sprint ready: it
+    //   Sprint: a mech in sight SprintLo to SprintHi away (a camping mech, GDD-D145: any range in sight past WalkerEngage) and its sprint ready: it
     //     stands and paws the ground for SprintTell, then runs at SprintSpeed (under a mech's top speed) for up to SprintTime, turning only SprintTurn
     //     rad/s, so a sidestep makes it overshoot. No contact damage. Inside WalkerEngage it goes straight into its ordinary ram tell.
     //   Stomp: a grounded mech within StompR outside its front +-StompFront (beside or behind it) while its ram cools down (reviewer F5: the ram
@@ -16,7 +16,7 @@ namespace Hardlight.Sim
     // again as the move ends, so a cancelled tell still waits (reviewer F6).
     public sealed partial class Enemy
     {
-        public float SprintCd, StompCd;                   // GDD-D144: seconds to the walker's next sprint and stomp (hashed for walkers)
+        public float SprintCd, StompCd;                   // GDD-D146: seconds to the walker's next sprint and stomp (hashed for walkers)
     }
 
     public sealed partial class Raid
@@ -96,9 +96,9 @@ namespace Hardlight.Sim
             return false;
         }
 
-        /// <summary>GDD-D144 view hook: the walker paws the ground before a sprint (its back strip flares).</summary>
+        /// <summary>GDD-D146 view hook: the walker paws the ground before a sprint (its back strip flares).</summary>
         public static bool SprintTelling(Enemy e) => e.Kind == EnemyKind.Walker && e.State == EState.Sprint && e.T > HlTune.SprintTime;
-        /// <summary>GDD-D144 view hook: the walker is running.</summary>
+        /// <summary>GDD-D146 view hook: the walker is running.</summary>
         public static bool Sprinting(Enemy e) => e.Kind == EnemyKind.Walker && e.State == EState.Sprint && e.T <= HlTune.SprintTime;
     }
 }

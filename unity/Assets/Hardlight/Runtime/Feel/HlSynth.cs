@@ -258,7 +258,7 @@ namespace Hardlight.Runtime.Feel
                 case Sfx.WardenStep: d = Mix(Thump(0.6f, 30f, 1f, 0.5f, 600f), Metal(0.3f, 120f, 0.3f), NoiseBurst(0.4f, 0.3f, 700f, 6f)); break;
                 // Dao pays for propaganda: a paper rip, a dry tearing hiss over a short falling scrape, then a soft flap
                 case Sfx.PropRip: d = Mix(NoiseBurst(0.22f, 0.8f, 5200f, 7f), Sweep(0.16f, 1900f, 650f, 0.25f, true), Late(Thump(0.08f, 150f, 0.35f, 0.3f, 900f), 0.12f)); break;
-                // The police walker's sprint (GDD-D144): one clip for the 0.7 s tell and the 3 s run. The engine winds up under the tell (a sweep and a swell of lowpassed noise,
+                // The police walker's sprint (GDD-D146): one clip for the 0.7 s tell and the 3 s run. The engine winds up under the tell (a sweep and a swell of lowpassed noise,
                 // 60 to 180 Hz), a hard thud as it launches, then climbs on from 180 to 300 Hz under a gallop of footfalls every 0.28 s; the run's end is a short fade.
                 case Sfx.SprintRev: d = SprintRev(); break;
                 default: d = new float[64]; break;

@@ -242,7 +242,7 @@ namespace Hardlight.Sim
             {
                 e.Stag = HlTune.StaggerTime + (tandem ? Rules.TandemStagger : 0f);
                 var was = e.State;
-                if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.State == EState.Grab || e.State == EState.Throw || e.State == EState.Smash || e.State == EState.Spear || e.State == EState.Lock || e.State == EState.Sprint || e.State == EState.Stomp || e.State == EState.Hurl || e.BlockTelling || LeapCrouch(e)) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; e.HurlAt = -1; }   // GDD-D144: a walker's sprint or stomp too; LeapCrouch: kr0 2026-11-18, the leap's crouch (once up it is committed); Spear, Lock: GDD-D142, a Perfect cancels the throw's and the lock's tells
+                if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.State == EState.Grab || e.State == EState.Throw || e.State == EState.Smash || e.State == EState.Spear || e.State == EState.Lock || e.State == EState.Sprint || e.State == EState.Stomp || e.State == EState.Hurl || e.BlockTelling || LeapCrouch(e)) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; e.HurlAt = -1; }   // GDD-D146: a walker's sprint or stomp too; LeapCrouch: kr0 2026-11-18, the leap's crouch (once up it is committed); Spear, Lock: GDD-D142, a Perfect cancels the throw's and the lock's tells
                 if (e.K != null) { gunStop(e); eliteCancelled(e, was); }
                 Emit(HlEv.Stagger, e.Id, by, e.X, e.CentreY, e.Z);
             }
@@ -290,7 +290,7 @@ namespace Hardlight.Sim
                 CollapseKill = b.LastKind == HitKind.Collapse,   // T: the demolition bonus is for collapse and hazard kills only
                 Trickle = b.Trickle,                             // GDD-D101: a trickle kill pays half, rounded once with the rest
             });
-            if (b.Called) count = 0;                             // EX-2 (GDD-D145): a unit a boss called pays no scrap, no Bandwidth and no kill stats
+            if (b.Called) count = 0;                             // EX-2 (GDD-D147): a unit a boss called pays no scrap, no Bandwidth and no kill stats
             if (pl != null && !b.Called)
             {
                 pl.Kills++; pl.Bw.Add(b.Deck3 ? HlRoster.DeckBw : b.W != null ? HlWarden.KillBw : KillBandwidth(b.Kind));   // GDD-D134: 25 for the wave-3 Juggernaut; GDD-D133 the Warden's

@@ -92,10 +92,10 @@ namespace Hardlight.Sim
         BulwarkTell,     // A enemy; X..Z
         BulwarkBash,     // A enemy, B 1 hit a mech; X..Z
         BossPhase,       // A boss, B the phase (1 to 3); V health share
-        BossTell,        // A boss, B 1 charge / 2 slam (X2..Z2 the pillar it grabs) / 3 swarm call / 4 quake ring (X2 its reach, Y2 its speed m/s, Z2 its damage) / 5 leap crouch (X2..Z2 the fixed landing point) / 6 the drone call's roar (GDD-D145); X..Z; V seconds
+        BossTell,        // A boss, B 1 charge / 2 slam (X2..Z2 the pillar it grabs) / 3 swarm call / 4 quake ring (X2 its reach, Y2 its speed m/s, Z2 its damage) / 5 leap crouch (X2..Z2 the fixed landing point) / 6 the drone call's roar (GDD-D147); X..Z; V seconds
         BossSlam,        // A boss, B pillars it tore out; X..Z the target pillar
         BossWeak,        // A boss; V seconds its weak points stay open
-        BossCall,        // A boss, B units it called; X..Z; X2 0 ticks (the enraged swarm) / 1 riot drones (GDD-D145's call)
+        BossCall,        // A boss, B units it called; X..Z; X2 0 ticks (the enraged swarm) / 1 riot drones (GDD-D147's call)
         BossDown,        // A boss; X..Z; V the phase it died in
         // ---- the plasma cutter's beam (heavy arm, held RMB)
         BeamOn,          // A mech; X..Z the mech; V energy seconds left
@@ -144,13 +144,13 @@ namespace Hardlight.Sim
         BossGrab,        // A boss, B drone id; X..Z the drone; V grab seconds (the super arm reaches and the drone is drawn to the fist)
         BossThrowTell,   // A boss; X..Z the aim point (it tracks the target until the last HlRoster.LobLock seconds, then locks); V seconds to the release
         BossThrow,       // A boss, B drone id; X..Z release point; X2..Z2 aim point; V flight seconds
-        LobImpact,       // A boss, B 0 a thrown drone / 1 a rubble slab (GDD-D145); X..Z the burst point; V the outer damage radius
+        LobImpact,       // A boss, B 0 a thrown drone / 1 a rubble slab (GDD-D147); X..Z the burst point; V the outer damage radius
         BossGripBreak,   // A boss, B drone id; V reason: 0 the held drone was shot dead, 1 a Perfect stagger, 2 a Blackout, 3 a heavy hit on the held drone (GDD-D117: it falls)
         // ---- the Juggernaut event, round 2 (GDD-D116, D119, D120); appended at the end, never renumber
         BossIncoming,    // GDD-D116, at the activation: A activator (-1 none), B the landing tick; X..Z the fixed landing spot (Raid.BossLandX/Y/Z); V seconds to the landing (HlTune.BossLandDelay)
         SmashTell,       // GDD-D119: A boss, B the target mech (-1 none); X..Z the impact point (the ring; it tracks until the last SmashLock s, then the boss's state says locked); V tell seconds. Fires at the start and once at the lock with B = -2
         Smash,           // GDD-D119: A boss, B mechs hit by the blow; X..Z the impact point; V the blow radius (SmashR)
-        Shockwave,       // GDD-D119: A boss, B 0 a smash's or a leap's wave / 1 the quake ring (kr0 2026-11-18; a dash clears it too) / 2 a police walker's stomp (GDD-D144; a jump or a dash clears it); X..Z its centre (the impact); V the outer radius; X2 the ring's speed m/s; Y2 its damage (grounded mechs only)
+        Shockwave,       // GDD-D119: A boss, B 0 a smash's or a leap's wave / 1 the quake ring (kr0 2026-11-18; a dash clears it too) / 2 a police walker's stomp (GDD-D146; a jump or a dash clears it); X..Z its centre (the impact); V the outer radius; X2 the ring's speed m/s; Y2 its damage (grounded mechs only)
         TrickleRecalled, // GDD-D120, at the activation: A enemy, B kind; X..Z where it lifts off (an approach-trickle leftover leaves: no scrap, no Bandwidth)
         // ---- the Juggernaut on the overpass, wave 3 (GDD-D134, with GDD-D133's switch on); appended at the end, never renumber
         DeckSmashTell,   // A boss, B the span chunk; X..Z the span's centre; V the tell seconds (HlRoster.DeckSmashTell). Fires again when a stagger or a Blackout knocked the tell down and it rears up anew
@@ -225,14 +225,14 @@ namespace Hardlight.Sim
         RiotLock,        // A enemy, B 0 the tell starts (V its seconds, HlElite.LockTell) / 1 the lock is up (V seconds) / 2 it ran out / 3 a Blackout ended it / 4 a Perfect heavy cancelled the tell
         SurgeStart,      // A enemy; X..Z its feet; V the pull seconds (HlElite.SurgeTime); X2 the pull radius; Y2 the slam radius (draw the 8 m ring)
         SurgeSlam,       // A enemy, B mechs hit (-1: a Blackout cancelled the surge before its slam); X..Z; V the slam radius (each hit is a MechHit B 6)
-        // ---- smarter mobs (GDD-D143..D145, RaidSquad, RaidWalker, RaidBoss); appended at the end, never renumber
-        SquadMove,       // GDD-D143: A drone, B 1 ducks to cover / 2 pops out to peek / 3 takes the flank slot behind a camping pilot's aim; X..Z its goal
-        Camping,         // GDD-D143: A mech, B 1 camping now / 0 moved on; X..Z the anchor (where it stood when camping began)
-        WalkerSprintTell,// GDD-D144: A walker, B the target mech; X..Z the walker; V the tell seconds (it paws the ground, its back strip flares); X2..Z2 the target at the tell
-        WalkerSprint,    // GDD-D144: A walker, B the target mech; X..Z where the run starts; V its seconds at most (HlTune.SprintTime). It ends in a WalkerTell, or a Recover
-        BossHurlTell,    // GDD-D145: A boss, B the target mech (-2 again at the lock, the last HlRoster.LobLock s); X..Z the aim (the ring; it follows the mech until the lock); V the tell seconds
-        BossHurl,        // GDD-D145: A boss, B the target mech; X..Z the release point (its fist); X2..Z2 the aim; V flight seconds. A LobImpact with B 1 follows
-        WalkerStompTell, // GDD-D144: A walker, B the target mech; X..Z its centre; V the tell seconds; X2 the ring's radius (HlTune.StompR). The stamp is a Shockwave with B 2
+        // ---- smarter mobs (GDD-D145..D147, RaidSquad, RaidWalker, RaidBoss); appended at the end, never renumber
+        SquadMove,       // GDD-D145: A drone, B 1 ducks to cover / 2 pops out to peek / 3 takes the flank slot behind a camping pilot's aim; X..Z its goal
+        Camping,         // GDD-D145: A mech, B 1 camping now / 0 moved on; X..Z the anchor (where it stood when camping began)
+        WalkerSprintTell,// GDD-D146: A walker, B the target mech; X..Z the walker; V the tell seconds (it paws the ground, its back strip flares); X2..Z2 the target at the tell
+        WalkerSprint,    // GDD-D146: A walker, B the target mech; X..Z where the run starts; V its seconds at most (HlTune.SprintTime). It ends in a WalkerTell, or a Recover
+        BossHurlTell,    // GDD-D147: A boss, B the target mech (-2 again at the lock, the last HlRoster.LobLock s); X..Z the aim (the ring; it follows the mech until the lock); V the tell seconds
+        BossHurl,        // GDD-D147: A boss, B the target mech; X..Z the release point (its fist); X2..Z2 the aim; V flight seconds. A LobImpact with B 1 follows
+        WalkerStompTell, // GDD-D146: A walker, B the target mech; X..Z its centre; V the tell seconds; X2 the ring's radius (HlTune.StompR). The stamp is a Shockwave with B 2
     }
 
     public struct HlEvent

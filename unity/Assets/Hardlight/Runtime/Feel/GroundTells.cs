@@ -12,11 +12,11 @@ namespace Hardlight.Runtime.Feel
     //              cannot push the boss's slam ring out of the pool.
     //   Walker ram (workstream B, QA-2): a lane on the ground from the walker along its charge line, as long as the ram runs and as wide as its hit,
     //              drawn the frame WalkerTell lands; it shrinks behind the walker as it runs and goes at the hit or the end of the charge.
-    //   Walker sprint (GDD-D144, 2026-11-19): a hazard-amber lane from the walker along its heading for the run to come (17.5 m at most), turning with it while it stands and
+    //   Walker sprint (GDD-D146, 2026-11-19): a hazard-amber lane from the walker along its heading for the run to come (17.5 m at most), turning with it while it stands and
     //              shortening as it runs; amber, not red, since the run itself does no damage; the red ram lane follows when it ends in WalkerTell.
-    //   Walker stomp (GDD-D144): the stomp's whole reach (StompR) as a red arc round the walker, open across the safe front 90 degrees, and a second arc growing out to it
+    //   Walker stomp (GDD-D146): the stomp's whole reach (StompR) as a red arc round the walker, open across the safe front 90 degrees, and a second arc growing out to it
     //              over the 0.6 s tell; both go on the blow or when the walker leaves its Stomp.
-    //   Drone call (GDD-D145): the two bands the called drones land between (CallLo, CallHi) round the Juggernaut for the 1 s roar.
+    //   Drone call (GDD-D147): the two bands the called drones land between (CallLo, CallHi) round the Juggernaut for the 1 s roar.
     //   Bulwark bash (QA-3): a fan of the bash's reach (BashHitR, the shield's arc) that follows the Bulwark's heading, since the blow goes where it faces
     //              at the strike, not where it faced at the tell; it goes when the bash lands.
     public sealed class GroundTells : MonoBehaviour
@@ -133,7 +133,7 @@ namespace Hardlight.Runtime.Feel
                 if (who != null && who.Kind == EnemyKind.Walker) AddStomp(who, e.V > 0f ? e.V : HlTune.StompTell, e.X2 > 0f ? e.X2 : HlTune.StompR);
             }
             else if (e.Type == HlEv.BossTell && e.B == 6)
-            {   // GDD-D145, the drone call: the band the two drones land in, for the roar
+            {   // GDD-D147, the drone call: the band the two drones land in, for the roar
                 float y = raid.FloorAt(e.X, e.Z, 1f, e.Y + 1f) + 0.2f;
                 AddRing(new Vector3(e.X, y, e.Z), HlRoster.CallLo, SlamRed, Mathf.Max(0.3f, e.V), 0f);
                 AddRing(new Vector3(e.X, y, e.Z), HlRoster.CallHi, SlamRed, Mathf.Max(0.3f, e.V), 0f);
@@ -248,7 +248,7 @@ namespace Hardlight.Runtime.Feel
             t.Shade.transform.localScale = new Vector3(halfW * 2f, 1f, Mathf.Max(0.5f, len));
         }
 
-        // The sprint lane (GDD-D144): amber along the walker's heading, the whole run while it stands for its 0.7 s tell and what is left while it runs. One per walker.
+        // The sprint lane (GDD-D146): amber along the walker's heading, the whole run while it stands for its 0.7 s tell and what is left while it runs. One per walker.
         void AddRun(Raid raid, Enemy w)
         {
             if (Tracks(w, Mode.Run)) return;                                     // a tell delivered twice draws one lane
@@ -271,7 +271,7 @@ namespace Hardlight.Runtime.Feel
             t.Shade.transform.localScale = new Vector3(RunHalfWidth * 2f, 1f, Mathf.Max(0.5f, len));
         }
 
-        // The stomp's reach (GDD-D144): one arc fixed at StompR, one growing out to it; both open across the front cone the stomp does not hit.
+        // The stomp's reach (GDD-D146): one arc fixed at StompR, one growing out to it; both open across the front cone the stomp does not hit.
         void AddStomp(Enemy w, float tell, float radius)
         {
             if (Tracks(w, Mode.Grow)) return;

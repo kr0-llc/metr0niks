@@ -49,7 +49,7 @@ namespace Hardlight.Runtime.Feel
         ShellWhistle, ClawWind, ClawSnap, StompWarn, LegSnap, HullGroan, DeckWarn, WardenStep,
         // Dao pays for propaganda (GDD-D135): the paper rip of a torn State board; synthesised, lazy, appended so the earlier indices never move
         PropRip,
-        // Smarter mobs (GDD-D144, workstream juice 2026-11-19): the police walker's sprint, a rising engine that spans the 0.7 s tell and the run; synthesised, lazy,
+        // Smarter mobs (GDD-D146, workstream juice 2026-11-19): the police walker's sprint, a rising engine that spans the 0.7 s tell and the run; synthesised, lazy,
         // appended so the earlier indices never move. One slot of the RateGate's 128 is left after it.
         SprintRev,
     }
@@ -76,7 +76,7 @@ namespace Hardlight.Runtime.Feel
     {
         public static Cue For(in HlEvent e)
         {
-            // Smarter mobs (GDD-D143, D144, D145): their sound and looks are MobAiFx's, placed at the machine that makes them (the generic Where would put them at the
+            // Smarter mobs (GDD-D145, D146, D147): their sound and looks are MobAiFx's, placed at the machine that makes them (the generic Where would put them at the
             // local mech's feet), so the table is silent for them. The call's roar (BossTell B 6) and the drones' landing (BossCall X2 1) keep the roster's roar out too.
             if (MobCues.Owns(e)) return default;
             switch (e.Type)

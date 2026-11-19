@@ -133,7 +133,7 @@ namespace Hardlight.Runtime
             if (eliteView != null)
             {
                 eliteView.Animate(e, t, Time.time, Time.deltaTime);
-                tTell.gameObject.SetActive(e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Sprint || e.State == EState.Stomp);   // GDD-D144: the chest lamp burns through the sprint and the stomp too
+                tTell.gameObject.SetActive(e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Sprint || e.State == EState.Stomp);   // GDD-D146: the chest lamp burns through the sprint and the stomp too
                 return;
             }
             float speed = new Vector2(e.Vx, e.Vz).magnitude;
@@ -158,7 +158,7 @@ namespace Hardlight.Runtime
                     float ph = heldPhase * 1.6f + (i == 0 || i == 3 ? 0f : Mathf.PI);
                     float sw = Mathf.Sin(ph) * GaitSwing * walk * ram.GaitMul;
                     bool rear = i >= 2;                                                          // sockets 2 and 3 are the rear pair
-                    // GDD-D144: before a sprint the forelegs paw the road in turn (a negative angle swings the foot forward and up); a stomp lifts both
+                    // GDD-D146: before a sprint the forelegs paw the road in turn (a negative angle swings the foot forward and up); a stomp lifts both
                     float paw = !rear && ram.Paw > 0f ? -ram.Paw * Mathf.Max(0f, Mathf.Sin(heldClock * 16f + (i == 0 ? 0f : Mathf.PI))) : 0f;
                     tLegs[i].localRotation = Quaternion.Euler(sw + (rear ? ram.Dig : -ram.Dig * 0.6f) + paw - (rear ? 0f : ram.Lift), 0, 0);   // the rear legs dig in, the front pair braces
                     tLegs[i].localPosition = tLegAt[i] + Vector3.up * Mathf.Max(0f, Mathf.Cos(ph)) * tH * 0.05f * walk;
@@ -167,7 +167,7 @@ namespace Hardlight.Runtime
             bool lit = e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Sprint || e.State == EState.Stomp;
             tTell.gameObject.SetActive(lit);
             if (lit)
-            {   // the back strip flares (GDD-D144): the tell lamp grows through a sprint's tell and a stomp's rear-up and flickers (twice a beat at most, never under reduced effects)
+            {   // the back strip flares (GDD-D146): the tell lamp grows through a sprint's tell and a stomp's rear-up and flickers (twice a beat at most, never under reduced effects)
                 float lamp = ram.Lamp > 0f ? ram.Lamp : 1f;
                 bool wild = e.State == EState.Sprint && e.T > HlTune.SprintTime && !Feel.FeelSettings.Reduced;
                 tTell.localScale = Vector3.one * (lamp * (wild ? 1f + 0.25f * Mathf.Sin(heldClock * 24f) : 1f));
@@ -181,7 +181,7 @@ namespace Hardlight.Runtime
     public struct RamPose
     {
         public float Drop, Pitch, Dig, GaitMul;       // hull drop as a share of its height, hull pitch and leg dig in degrees, gait multiplier
-        public float Paw, Lift, Lamp;                 // GDD-D144: the forelegs' pawing stroke and the forelegs' lift in degrees; the tell lamp's scale (0 means 1)
+        public float Paw, Lift, Lamp;                 // GDD-D146: the forelegs' pawing stroke and the forelegs' lift in degrees; the tell lamp's scale (0 means 1)
         public static RamPose Of(EState state, float tLeft)
         {
             switch (state)

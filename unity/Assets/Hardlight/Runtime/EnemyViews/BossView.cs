@@ -360,7 +360,7 @@ namespace Hardlight.Runtime
             bool slam = e.State == EState.Slam; float pulse = Mathf.Sin(t * 14f);
             if (tripoOn) { ApplyPose(e); if (host.TellPivot != null && host.TellPivot.gameObject.activeSelf) host.TellPivot.gameObject.SetActive(false); }   // item 8: no walker tell ball through the chest
             else PosePrim(e, pulse);
-            SlabLook(e);   // GDD-D145: the rubble hurl's slab, in the hand for the tell
+            SlabLook(e);   // GDD-D147: the rubble hurl's slab, in the hand for the tell
             ShieldLook(e);   // after the body is posed: the plates fold from where the forearm is this tick
             // the slam: the fist goes up on the tell, a red line runs to the pillar and a ring marks its base
             if (slamLine.gameObject.activeSelf != slam) { slamLine.gameObject.SetActive(slam); slamRing.gameObject.SetActive(slam); }
@@ -373,7 +373,7 @@ namespace Hardlight.Runtime
             }
         }
 
-        // GDD-D145 (the Juggernaut's rubble hurl, a view-only prop): the slab is ripped out of the road in front of the boss over the tell's first SlabRipSeconds and held
+        // GDD-D147 (the Juggernaut's rubble hurl, a view-only prop): the slab is ripped out of the road in front of the boss over the tell's first SlabRipSeconds and held
         // overhead in the hand (the pose is the throw's hold) until the throw; from there the thrown slab is LobView's. Drawn at the hand's world point, never under the rig's scale.
         Transform slab;
         public const float SlabRipSeconds = 0.4f;

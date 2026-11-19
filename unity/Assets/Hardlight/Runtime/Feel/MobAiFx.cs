@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace Hardlight.Runtime.Feel
 {
-    // Smarter mobs, feel layer (GDD-D143, D144, D145; kr0 2026-11-19: "I can just stand in a single spot and shoot", "the walker is running too slow",
+    // Smarter mobs, feel layer (GDD-D145, D146, D147; kr0 2026-11-19: "I can just stand in a single spot and shoot", "the walker is running too slow",
     // "the juggernaut is still way too easy"). Views only: everything here reads sim events and sim state (Enemy.State/T/Sq/Head, Mech.Camping/CampX/CampZ,
     // Raid.SprintTelling/Sprinting) and writes nothing back; the sim never waits for an effect. Government red (and hazard amber for a walker's run)
     // for every threat; crew pink and cyan are never used here (art/style/hardlight-ink.md).
