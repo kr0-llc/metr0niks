@@ -41,7 +41,7 @@ namespace Hardlight.Runtime.Feel
         /// Foundry kit glow schedule (review item 4c): the C# twin of HlInkLit's _KitWin block, pinned by HardlightKitLookTests. A pane's
         /// vertex alpha is its lit roll: 255 always lit (furnace band, north lights), else roll = a / 254 (KitPlan.LitRoll / 100 fits in 0..254).
         /// Lit share rises from KitWinDayShare to KitWinNightShare with the window schedule _HlNeon.x; lit glow gains 1 to KitWinNightGain.
-        public const float KitWinDayShare = 0.16f, KitWinNightShare = 0.45f, KitWinSwitch = 0.01f, KitWinNightGain = 1.8f;
+        public const float KitWinDayShare = 0.16f, KitWinNightShare = 0.60f, KitWinSwitch = 0.01f, KitWinNightGain = 1.2f;
         public const byte KitAlwaysLit = 255;
         /// The vertex alpha for a pane whose roll is 0..99 (KitPlan.LitRoll): 0..251, so roll r reads back as r / 100 in the shader.
         public static byte KitRollAlpha(int roll) => (byte)Mathf.Clamp(Mathf.RoundToInt(Mathf.Clamp(roll, 0, 99) * 2.54f), 0, 254);

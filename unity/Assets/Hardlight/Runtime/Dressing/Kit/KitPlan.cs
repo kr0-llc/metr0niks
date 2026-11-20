@@ -418,11 +418,11 @@ namespace Hardlight.Runtime.Dressing
             readonly List<int> cells = new List<int>();
             Rng R;                        // never readonly: Rng is a mutable struct
             public List<Sight> Sights;    // K11 rule 3: a canopy group that would cross one is left out whole
-            int index, Seed; Recipe rec; byte tone;
+            int index, Seed; Recipe rec; Rect2 cur; byte tone;
 
             public void Building(Rect2 r, Recipe recipe, int seed)
             {
-                index = Res.Buildings.Count; rec = recipe; Seed = seed;
+                index = Res.Buildings.Count; rec = recipe; cur = r; Seed = seed;
                 R = new Rng(unchecked(seed * SeedFold + SeedAdd + index * BuildingFold));
                 // the variation draws, always taken in this order so one building's stream never depends on another's
                 int t = R.Range(0, 3);
@@ -655,18 +655,20 @@ namespace Hardlight.Runtime.Dressing
             }
 
             // A canopy over a roller door (section 13: at the base top, 2 m out, only over margin cells), in 4 m pieces, cantilevered from the wall
-            // (`canopy-post` waits on kr0 and is not placed). Placed whole or not at all: the two cells out from the wall along it must be unguarded (no
-            // street, apron, plaza, lane, rail or pad) and empty up to the base top, and no sight line may cross it (K10, K11).
+            // (`canopy-post` waits on kr0 and is not placed). Placed whole or not at all: the two cells out from the wall along it must be margin cells (inside
+            // the building's HallMargin ring, section 13: the generator keeps that ring off every street, rail and plaza) and unguarded (no street, apron, plaza, lane, rail or pad) and empty up to the base top, and no sight line may cross it (K10, K11).
+            public static bool InMargin(Rect2 ring, int x, int z) => x >= ring.X0 && x < ring.X1 && z >= ring.Z0 && z < ring.Z1;
             void Canopy(int f, int ox, int oz, int u, int w)
             {
                 int y = rec.Base - CanopyH;
+                var ring = cur.Grow(P.HallMargin);
                 for (int du = 0; du < w; du++)
                 {
                     KitPlan.Cell(ox, oz, f, u + du, true, out int x1, out int z1);
                     for (int d = 0; d < (int)KitCatalog.CanopyOut; d++)
                     {
                         int x = x1 + OutX[f] * d, z = z1 + OutZ[f] * d;
-                        if (Res.Guarded(x, z)) return;
+                        if (!InMargin(ring, x, z) || Res.Guarded(x, z)) return;
                         for (int dy = 0; dy < rec.Base; dy++) if (G.Get(x, 1 + dy, z) != 0) return;
                     }
                 }

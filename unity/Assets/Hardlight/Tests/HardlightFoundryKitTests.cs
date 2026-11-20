@@ -11,7 +11,7 @@ namespace Hardlight.Tests
 {
     // The Foundry Belt building kit, slices 1 and 2 (design/plans/2026-11-20-foundry-city-kit.md; design/city-planning.md section 13, checks
     // K1, K3, K4, K5, K10, K11, K12, K13 and K15 for the halls, the flank shed, the smelter, the scale house and the spire's base; TDD-D52
-    // proposed): the plan is pure and seeded, the kit is view only and off by default, its meshes (the Blender pieces of ASSET-081 where they
+    // proposed): the plan is pure and seeded, the kit is view only and on by default, its meshes (the Blender pieces of ASSET-081 where they
     // exist, code-built otherwise) hold the budget's triangle and material counts, and a fallen chunk drops its skins.
     public sealed class HardlightFoundryKitTests
     {
@@ -405,9 +405,23 @@ namespace Hardlight.Tests
                         KitPlan.Cell(ox, oz, i.Face, u, true, out int x, out int z);
                         // D deeper than 0.5 m (the canopy, 2 m) only over unguarded margin cells: every cell it reaches out over
                         for (int dd = 0; dd < Math.Max(1, deep); dd++)
+                        {
+                            int cx = x + KitPlan.OutX[i.Face] * dd, cz = z + KitPlan.OutZ[i.Face] * dd;
+                            if (i.Piece == KitCatalog.Canopy) Assert.IsTrue(cx >= b.Rect.X0 - prof.HallMargin && cx < b.Rect.X1 + prof.HallMargin && cz >= b.Rect.Z0 - prof.HallMargin && cz < b.Rect.Z1 + prof.HallMargin, $"seed {seed} building {i.Building}: the canopy reaches only over HallMargin cells (section 13 margin), not any unguarded cell");
                             Assert.IsFalse(plan.Guarded(x + KitPlan.OutX[i.Face] * dd, z + KitPlan.OutZ[i.Face] * dd), $"seed {seed} building {i.Building} face {i.Face} {Piece(i).Id} at y {i.Y}: hangs over the guarded cell {x},{z} (+{dd})");
+                        }
                     }
                 }
+            }
+        }
+
+        [Test]
+        public void TheHallCountFitsTheShadersSixteen_Seeds1To60()
+        {
+            for (int seed = 1; seed <= Seeds; seed++)
+            {
+                int halls = 0; foreach (var b in Of(seed).Plan.Buildings) if (b.Kind == KitBuilding.Hall) halls++;
+                Assert.LessOrEqual(halls, Hardlight.Runtime.Feel.HlFacadeHalls.Max, $"seed {seed}: {halls} halls, the shader's _HlHallRects array holds {Hardlight.Runtime.Feel.HlFacadeHalls.Max}");
             }
         }
 
@@ -1070,20 +1084,21 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void LookKit_IsASwitch_OffByDefault_AndLookOldAndNewLeaveItOff()
+        public void LookKit_IsASwitch_OnByDefault_LookNewTurnsItOn_LookOldOff()
         {
             bool old = LookProfile.Kit;
             try
             {
                 CollectionAssert.Contains(LookProfile.Names, "kit");
-                LookProfile.SetAll(true); Assert.IsFalse(LookProfile.Kit, "look new"); Assert.IsFalse(LookProfile.Get("kit"));
+                LookProfile.SetAll(true); Assert.IsTrue(LookProfile.Kit, "look new"); Assert.IsTrue(LookProfile.Get("kit"));
+                LookProfile.Set("kit", false); Assert.IsFalse(LookProfile.Kit);
                 int n = 0; Action h = () => n++; LookProfile.Changed += h;
                 try
                 {
                     LookProfile.Set("kit", true); Assert.IsTrue(LookProfile.Kit); Assert.AreEqual(1, n, "raises Changed"); StringAssert.Contains("kit on", LookProfile.Describe());
                     LookProfile.Set("kit", true); Assert.AreEqual(1, n, "a repeat rebuilds nothing");
-                    LookProfile.SetAll(true); Assert.IsFalse(LookProfile.Kit, "look new turns it off"); Assert.AreEqual(2, n);
-                    LookProfile.Set("kit", true); LookProfile.SetAll(false); Assert.IsFalse(LookProfile.Kit, "look old turns it off");
+                    LookProfile.SetAll(false); Assert.IsFalse(LookProfile.Kit, "look old turns it off"); Assert.AreEqual(2, n);
+                    LookProfile.SetAll(true); Assert.IsTrue(LookProfile.Kit, "look new turns it on");
                 }
                 finally { LookProfile.Changed -= h; }
             }
@@ -1399,7 +1414,7 @@ namespace Hardlight.Tests
             try
             {
                 var d = new District(ViewSeed, new List<HlEvent>(), ProfileId.FoundryBelt);
-                LookProfile.Kit = false;   // the switch as the game starts: never turned on
+                LookProfile.Kit = false;   // the switch off (look old)
                 var i0 = new List<Vector3>(); var b0 = new List<Vector3>(); Positions(d, false, i0, b0);
                 var onI = new List<Vector3>(); var onB = new List<Vector3>(); Positions(d, true, onI, onB);   // on: some dressing is pushed out
                 var i1 = new List<Vector3>(); var b1 = new List<Vector3>(); Positions(d, false, i1, b1);      // then off again
@@ -1640,7 +1655,11 @@ namespace Hardlight.Tests
         [Test]
         public void TheKitGlowIsAmber_ffa940_AndTheNightGainBrightensIt()
         {
-            Assert.AreEqual("FFA940", ColorUtility.ToHtmlStringRGB(DistrictView.KitAmber));
+            Assert.AreEqual("FFB82A", ColorUtility.ToHtmlStringRGB(DistrictView.KitAmber));
+            // reviewer round 2 should-fix 1: the glow never reads as a lamp (Sodium #ff9a2e, rule 5), by hue and by the emission it ends on
+            Color.RGBToHSV(DistrictView.KitAmber, out float gh, out _, out _); Color.RGBToHSV(BoardPalette.Hex("ff9a2e"), out float sh, out _, out _);
+            Assert.GreaterOrEqual(Mathf.Abs(gh - sh) * 360f, 8f, "kit glow hue at least 8 degrees off Sodium");
+            Assert.Less(Mathf.Abs(gh * 360f - 38f), 12f, "and it stays amber, not yellow or peach");
             var d = new District(ViewSeed, new List<HlEvent>(), ProfileId.FoundryBelt);
             var dv = View(d, true);
             try
@@ -1650,6 +1669,8 @@ namespace Hardlight.Tests
                 Assert.AreEqual(DistrictView.KitAmber.r, c.r, 0.01f); Assert.AreEqual(DistrictView.KitAmber.g, c.g, 0.01f); Assert.AreEqual(DistrictView.KitAmber.b, c.b, 0.01f);
                 Color e = glow.GetColor("_EmissionColor");
                 Assert.Greater(e.r, e.b * 2f, "the emission is amber, not cream"); Assert.Greater(e.r, c.r * 0.99f, "and at least the base");
+                Assert.Less(Hardlight.Runtime.Feel.HlLook.KitWinNightGain, 1.35f, "the night gain is modest: the core keeps its hue through tonemap and bloom (s2c issue 1)");
+                Assert.Less(e.g / e.r, 0.8f, "the emission core is not washed toward white (G over R stays low at gain 1)");
                 Assert.AreEqual(1f, glow.GetFloat("_KitWin"), "the night schedule and its gain (1 to 1.8 with the window schedule) run on it");
                 Assert.Greater(Hardlight.Runtime.Feel.HlLook.KitGlowGain(1f), Hardlight.Runtime.Feel.HlLook.KitGlowGain(0f));
             }
@@ -1674,16 +1695,18 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void LookKitWalls_SlateByDefault_WarmRecoloursHallWallsOnly_RoofsStayRust_AndAFlipMergesTheKitAgain()
+        public void LookKitWalls_WarmByDefault_SlateStaysSelectable_WarmRecoloursHallWallsOnly_RoofsStayRust_AndAFlipMergesTheKitAgain()
         {
             bool oldWarm = LookProfile.KitWarm, oldKit = LookProfile.Kit;
             var d = new District(ViewSeed, new List<HlEvent>(), ProfileId.FoundryBelt);
             var dv = View(d, true);
             try
             {
-                LookProfile.SetAll(true); Assert.IsFalse(LookProfile.KitWarm, "slate is the default (look new)");
-                StringAssert.Contains("kitwalls slate", LookProfile.Describe());
+                LookProfile.SetAll(true); Assert.IsTrue(LookProfile.KitWarm, "warm is the default (look new, kr0 2026-11-20)");
+                StringAssert.Contains("kitwalls warm", LookProfile.Describe());
                 Assert.Throws<ArgumentException>(() => LookProfile.SetKitWalls("red"));
+                LookProfile.SetKitWalls("slate"); Assert.IsFalse(LookProfile.KitWarm); StringAssert.Contains("kitwalls slate", LookProfile.Describe());
+                LookProfile.Kit = true; dv.FoundryKitLookChanged();
                 var plan = dv.FoundryKitPlan;
                 var hall = plan.Instances.Find(i => i.Kind == KitBuilding.Hall && i.Zone == KitZone.Middle && i.Piece == KitCatalog.BayBlank);
                 var shed = plan.Instances.Find(i => i.Kind != KitBuilding.Hall && i.Face != KitPlan.Roof && i.Piece == KitCatalog.BayBlank);
@@ -1710,7 +1733,7 @@ namespace Hardlight.Tests
                 Assert.AreNotEqual(m0, m1); Assert.AreNotEqual(t0, t1);
                 Assert.Greater(m1.r, m1.b, "the hall mass is warm"); Assert.Less(t1.r + t1.g + t1.b, m1.r + m1.g + m1.b, "its trim the darker partner");
                 Assert.AreEqual(s0, s1, "the shed keeps its palette"); Assert.AreEqual(st0, st1);
-                LookProfile.SetAll(true); Assert.IsFalse(LookProfile.KitWarm, "look new: back to slate");
+                LookProfile.SetKitWalls("slate"); LookProfile.SetAll(true); Assert.IsTrue(LookProfile.KitWarm, "look new: back to warm"); Assert.IsTrue(LookProfile.Kit); LookProfile.SetAll(false); Assert.IsFalse(LookProfile.Kit, "look old: kit off"); Assert.IsTrue(LookProfile.KitWarm);
             }
             finally { LookProfile.KitWarm = oldWarm; LookProfile.Kit = oldKit; UnityEngine.Object.DestroyImmediate(dv.gameObject); }
         }

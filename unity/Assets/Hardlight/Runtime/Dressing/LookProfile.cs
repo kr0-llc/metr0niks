@@ -40,13 +40,14 @@ namespace Hardlight.Runtime.Dressing
         // metres at night, a longer ink fade); DistrictView sets it per material. signwords: the Chinglish sign words (SignWords, SignAtlas)
         // on shop neon, State tickers and megacorp faces. roofs: a second roof prop and a crown per roof, by kind (HlDressing.Props).
         public static bool Facade = true, SignWords = true, Roofs = true;
-        // The Foundry Belt building kit (TDD-D52 proposed, kit plan slice 1; DistrictView.Kit): skins on the halls and the flank shed. Off by
-        // default until the capture review of slice 2; off is today's district exactly. `look kit on|off`; `look old` and `look new` both leave it off.
-        public static bool Kit = false;
+        // The Foundry Belt building kit (TDD-D52 proposed, kit plan slice 1; DistrictView.Kit): skins on the halls and the flank shed. On by
+        // default (tech-artist s2c verdict 2026-11-20: kit on beats kit off; it mounts only on the Foundry Belt, other districts are unchanged); off is
+        // today's district exactly. `look kit on|off`; `look new` turns it on, `look old` off.
+        public static bool Kit = true;
         // The kit's hall walls (`look kitwalls warm|slate`, coordinator's interim while kr0 decides the hall palette; tech-artist slice 2b
-        // change 2): slate (false, the stored default: section 13's Slate mass and Rust trim) or warm (concept A's rust-brown greige mass and
-        // its darker partner as trim, DistrictView.KitWarmMass/KitWarmTrim). Roofs stay the Rust texture either way. Flipping it re-merges the kit.
-        public static bool KitWarm = false;
+        // change 2): warm (true, the stored default, kr0 2026-11-20: concept A's rust-brown greige mass and
+        // its darker partner as trim, DistrictView.KitWarmMass/KitWarmTrim) or slate (false: section 13's Slate mass and Rust trim). Roofs stay the Rust texture either way. Flipping it re-merges the kit.
+        public static bool KitWarm = true;
         public const float DefaultFacadeFade = 140f, DefaultSodium = 0.8f, DefaultRoofVariety = 0.7f, DefaultGrime = 1f;
         public static float FacadeFade = DefaultFacadeFade;     // metres where the facade ink is gone (was 80 under ink v2); `look facadefade 140`, 60..220
         public static float Sodium = DefaultSodium;             // sodium street-light spill on the first 6 m of walls at night; `look sodium 0.8`, 0..1.5
@@ -154,15 +155,15 @@ namespace Hardlight.Runtime.Dressing
             LowQuality = low; Changed?.Invoke();
         }
 
-        // look old: night off, the rest off; look new: the defaults (night auto, the eight on, rain and boardwords off: each is its own switch; kit stays off either way)
+        // look old: night off, the rest off; look new: the defaults (night auto, the eight on, rain and boardwords off: each is its own switch; kit on, and the kit walls warm either way)
         public static void SetAll(bool on)
         {
             var mode = on ? NightMode.Auto : NightMode.Off;
-            // the world line weight: look new is its default (1), look old today's even line (0); the kit walls go back to slate either way
+            // the world line weight: look new is its default (1), look old today's even line (0); the kit walls go back to warm either way
             float lw = on ? DefaultLineWeight : 0f;
-            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || RainSet || Fog != on || BoardWords || LowQuality || Kit || KitWarm || Feel.HlLook.WorldLineWeight != lw;
+            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || RainSet || Fog != on || BoardWords || LowQuality || Kit != on || !KitWarm || Feel.HlLook.WorldLineWeight != lw;
             if (on && StateFleet != 2) { StateFleet = 2; any = true; }   // look new is the defaults, the family included
-            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; RainSet = false; Fog = on; BoardWords = false; LowQuality = false; Kit = false; KitWarm = false;
+            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; RainSet = false; Fog = on; BoardWords = false; LowQuality = false; Kit = on; KitWarm = true;
             Feel.HlLook.WorldLineWeight = lw;
             if (any) Changed?.Invoke();
         }

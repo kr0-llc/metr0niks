@@ -9,7 +9,7 @@ using RInk = Hardlight.Gen.Ink;
 namespace Hardlight.Runtime
 {
     // The Foundry Belt building kit as a view layer (kit plan slices 1 and 2, TDD-D52 proposed; design/city-planning.md section 13): skins on the
-    // halls, flank shed, smelter, scale house and spire base, behind `look kit` (Dressing.LookProfile.Kit, off by default; off is today's district exactly).
+    // halls, flank shed, smelter, scale house and spire base, behind `look kit` (Dressing.LookProfile.Kit, on by default; `look old` is today's district exactly).
     // The sim's voxels stay the truth: nothing here writes a cell, a collider or a rule. KitPlan says which piece goes where (from the same
     // seed, on its own stream); KitMeshes writes the pieces; this file merges them into one mesh per 64 m kit chunk, per LOD, with a submesh
     // per material (the set material and the glow), and picks the LOD from the camera SetLens hands over: LOD1 is merged for every chunk at
@@ -41,9 +41,9 @@ namespace Hardlight.Runtime
         Material[] fkMats; Material[] fkMatsPlain; Texture2D fkAtlas; bool fkAtlasOwned; MeshRenderer fkProbe;
         bool fkHidden, fkKinds, fkWarm, fkEyeSet; Vector3 fkEye;
 
-        /// <summary>The kit's glow (furnace band, lit windows, north lights): the furnace amber (ASSET-081 round 4, proposed working hex,
+        /// <summary>The kit's glow (furnace band, lit windows, north lights): the furnace amber (ASSET-081 round 4, proposed working hex, moved from #ffa940 to #ffb82a so its hue is 8+ degrees off Sodium #ff9a2e, lamps only;
         /// tech-artist slice 2b change 1), in sRGB; the material converts it to linear, as the columns' _BaseColor.</summary>
-        public static readonly Color KitAmber = BoardPalette.Hex("ffa940");
+        public static readonly Color KitAmber = BoardPalette.Hex("ffb82a");
         /// <summary>`look kitwalls warm` (coordinator's interim, kr0 to pick): a hall's wall mass and trim, warm (concept A's rust-brown
         /// greige) instead of Slate and Rust; roofs stay the Rust texture. sRGB; the vertex colour is converted to linear (KitWarm).</summary>
         public static readonly Color KitWarmMass = BoardPalette.Hex("94775f"), KitWarmTrim = BoardPalette.Hex("5e4536");
@@ -200,7 +200,7 @@ namespace Hardlight.Runtime
             var glow = new Material(lit) { name = "foundry kit glow", enableInstancing = true };
             var warm = KitAmber;   // was WinWarm cream; the night gain (_KitWin, 1 to 1.8 with _HlNeon.x) brightens it at night
             glow.SetColor("_BaseColor", warm); glow.SetFloat("_UseVertexColor", 1f); glow.SetTexture("_BaseMap", fkAtlas);
-            glow.SetColor("_EmissionColor", warm * BoardPalette.Glow(RInk.WinWarm));
+            glow.SetColor("_EmissionColor", warm);   // gain 1: the core stays amber (the old WinWarm 1.15 x night 1.8 overdrove R and washed it to peach); the night gain is HlLook.KitWinNightGain
             glow.SetColor("_NetColor", new Color(0.27f, 0.88f, 1f, 0f));
             // the night window schedule (tech-artist slice 2b, HlInkLit _KitWin): every glow vertex carries its roll in alpha (KitMeshes.PaneWhite),
             // 255 only on the always-lit furnace band, so windows and north lights switch on room by room as the night comes in

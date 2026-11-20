@@ -66,7 +66,7 @@ namespace Hardlight.Tests
             int day = 0, night = 0;
             for (int r = 0; r < 100; r++) { day += HlLook.KitWindowOn(HlLook.KitRollAlpha(r), 0f) > 0.5f ? 1 : 0; night += HlLook.KitWindowOn(HlLook.KitRollAlpha(r), 1f) > 0.5f ? 1 : 0; }
             Assert.That(day, Is.EqualTo(16));
-            Assert.That(night, Is.InRange(44, 46), "about 45 % lit at night");
+            Assert.That(night, Is.InRange(59, 61), "about 60 % lit at night (was 45; tech-artist s2c issue 4)");
             // furnace band and north lights: alpha 255, always lit; the night gain brightens them
             Assert.That(HlLook.KitWindowOn(HlLook.KitAlwaysLit, 0f), Is.EqualTo(1f));
             Assert.That(HlLook.KitWindowOn(HlLook.KitAlwaysLit, 1f), Is.EqualTo(1f));

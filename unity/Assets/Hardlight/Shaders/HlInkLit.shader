@@ -224,17 +224,17 @@ Shader "Hardlight/InkLit"
                 // Foundry kit glow (tech-artist review 2026-11-20 item 4c; HlLook.KitWindowOn is the C# twin, pinned by HardlightKitLookTests):
                 // the kit's glow material sets _KitWin 1. The vertex alpha is the pane's lit roll: 255 = always lit (furnace band, north lights),
                 // a/254 otherwise (KitPlan.LitRoll / 100). A pane is lit while its roll is under the lit share, which rises from 0.16 (the day's
-                // LitPct) to 0.45 with the window schedule _HlNeon.x; each pane switches over 0.01 of share, so the switch-on is smooth and
-                // hash only (no clock): both co-op machines light the same panes. Lit glow brightens 1.0 to 1.8 at night; an unlit pane is dark glass.
+                // LitPct) to 0.60 with the window schedule _HlNeon.x; each pane switches over 0.01 of share, so the switch-on is smooth and
+                // hash only (no clock): both co-op machines light the same panes. Lit glow brightens 1.0 to 1.2 at night (modest: the core stays amber under tonemap and bloom); an unlit pane is dark glass.
                 float3 kitE = 1.0;
                 if (_KitWin > 0.5)
                 {
                     float kr = i.color.a >= 0.998 ? -1.0 : i.color.a * (255.0 / 254.0);
-                    float kShare = lerp(0.16, 0.45, saturate(_HlNeon.x));
+                    float kShare = lerp(0.16, 0.60, saturate(_HlNeon.x));
                     float kOn = saturate((kShare - kr) / 0.01);
                     float3 kWarm = lerp(float3(1, 1, 1), float3(1.0, 0.8, 0.6), step(0.7, frac(kr * 7.31)) * step(0.0, kr));   // some rooms a warmer lamp
                     albedo = lerp(float3(0.07, 0.075, 0.1), albedo * kWarm, kOn);
-                    kitE = kWarm * (kOn * lerp(1.0, 1.8, saturate(_HlNeon.x)));
+                    kitE = kWarm * (kOn * lerp(1.0, 1.2, saturate(_HlNeon.x)));
                 }
                 float w = InkFbm3(ws * _WashScale);
                 float rim = smoothstep(0.28, 0.48, w) * (1 - smoothstep(0.48, 0.56, w));
