@@ -420,7 +420,7 @@ namespace Hardlight.Runtime.Garage
         void FrontRightProps()
         {
             var tan = Mat(Tan, 0, 8f); var ink = Mat(Ink); var rust = Mat(Rust);
-            var g = new GameObject("front right props").transform; g.SetParent(r, false); g.localPosition = new Vector3(9.0f, 0f, -4.6f); g.localRotation = Quaternion.Euler(0, -18f, 0);
+            var g = new GameObject("front right props").transform; g.SetParent(r, false); g.localPosition = new Vector3(10.2f, 0f, -2.6f); g.localRotation = Quaternion.Euler(0, -18f, 0); g.localScale = Vector3.one * 0.8f;
             Stand(g, new Vector3(0f, 0f, 0f), new Vector3(2.0f, 1.6f, 1.6f), tan);                                      // crates
             Stand(g, new Vector3(1.9f, 0f, 0.3f), new Vector3(1.5f, 1.2f, 1.4f), Mat(Hex("b98f5c"), 0, 8f));
             Stand(g, new Vector3(0.3f, 1.6f, 0.1f), new Vector3(1.4f, 1.1f, 1.2f), tan);
