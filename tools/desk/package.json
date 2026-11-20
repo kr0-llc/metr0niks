@@ -1,0 +1,11 @@
+{
+  "name": "metr0niks-desk",
+  "private": true,
+  "description": "Project Desk: the Review Desk at full size on kr0's PC (M1: read only). No runtime dependencies; Python Pillow for thumbnails when present.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node test.mjs && node ../../tests/tools/desk-check.mjs"
+  }
+}

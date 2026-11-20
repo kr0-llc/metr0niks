@@ -1,0 +1,201 @@
+// The Project Desk, milestone M1: the whole Review Desk at full size, read only, on kr0's PC.
+//
+//   npm run desk                     -> http://127.0.0.1:4317 (127.0.0.1 only)
+//
+// It reuses the Review Desk page (tools/review/page.html) and its data (buildData in tools/review/build.mjs: the same
+// items, ids and rev, every image, files by URL under /media/). See tools/desk/README.md and
+// research/2026-11-16-project-desk-plan.md. GET and HEAD only: nothing is written in M1.
+//
+// Environment (all optional):
+//   DESK_PORT (4317)  DESK_HOST (127.0.0.1)  DESK_HOSTS  extra Host names to accept (the tunnel's hostname), comma separated
+//   DESK_REPO         the repo to serve; must be the clone this server runs from (default: that clone)
+//   DESK_PULL=1       git pull --ff-only every 60 s in DESK_REPO
+//   DESK_ACCESS_TEAM, DESK_ACCESS_AUD, DESK_ACCESS_EMAILS  Cloudflare Access JWT check (off when unset)
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import { ROOT } from '../rag/lib.mjs';
+import { buildData, renderPage } from '../review/build.mjs';
+import { resolveMedia, sendFile, createThumbs, THUMB_WIDTHS } from './media.mjs';
+import { accessFromEnv, tokenOf } from './access.mjs';
+
+export const WATCH = ['art', 'lore', 'review', 'design', 'decisions', 'content', 'BOARD.md'];
+const REBUILD_MIN_MS = 10e3;
+const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+
+const SECURITY = {
+  'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY',
+  'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Resource-Policy': 'same-origin',
+};
+// The page: inline scripts and styles (one file), three.js from jsdelivr, fonts from Google, media from this server.
+const PAGE_CSP = [
+  "default-src 'self'", "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src https://fonts.gstatic.com data:", "img-src 'self' data: blob:", "media-src 'self' blob:", "connect-src 'self' https://cdn.jsdelivr.net blob: data:",
+  "worker-src 'self' blob:", "frame-ancestors 'none'", "base-uri 'none'", "form-action 'none'", "object-src 'none'",
+].join('; ');
+
+// Hosts the server answers to (DNS rebinding guard): localhost names on any port, plus DESK_HOSTS.
+export function hostAllowed(host, extra = []) {
+  const h = String(host || '').toLowerCase().replace(/:\d+$/, '');
+  return ['127.0.0.1', 'localhost', '[::1]'].includes(h) || extra.includes(h);
+}
+
+// The tunnel's hostname must never be served without the Access check (review F2): createDesk and main refuse it.
+export function checkExposure(hosts, access) {
+  if ((hosts || []).length && !access) throw new Error(`DESK_HOSTS (${hosts.join(', ')}) accepts a non-loopback host, but Cloudflare Access is not configured. Set DESK_ACCESS_TEAM, DESK_ACCESS_AUD and DESK_ACCESS_EMAILS (secrets.env), or remove DESK_HOSTS to stay on localhost only.`);
+}
+
+// Recursive watchers on the content folders. A watcher that errors (inotify limit, a folder removed by a pull) is
+// closed, logged and re-armed after a delay; the pull loop's change signal is the fallback. It never crashes the server.
+export function watchTree(root, names, onChange, rearmMs = 30e3) {
+  const live = new Map(); let closed = false;
+  const arm = w => {
+    if (closed) return;
+    const p = path.join(root, w);
+    if (!fs.existsSync(p)) return;
+    try {
+      const watcher = fs.watch(p, { recursive: fs.statSync(p).isDirectory() }, () => onChange());
+      watcher.on('error', e => {
+        log(`desk: watcher on ${w} failed (${e.code || e.message}); re-arming in ${rearmMs / 1000} s`);
+        try { watcher.close(); } catch (x) {}
+        live.delete(w); onChange();
+        setTimeout(() => arm(w), rearmMs).unref?.();
+      });
+      live.set(w, watcher);
+    } catch (e) {
+      log(`desk: cannot watch ${w} (${e.code || e.message}); retrying in ${rearmMs / 1000} s (the page still rebuilds after pulls)`);
+      setTimeout(() => arm(w), rearmMs).unref?.();
+    }
+  };
+  for (const w of names) arm(w);
+  return { close: () => { closed = true; for (const x of live.values()) try { x.close(); } catch (e) {} }, live: () => [...live.keys()], watcherOf: w => live.get(w) };
+}
+
+export function createDesk({ root = ROOT, access = null, hosts = [], thumbs = null, watch = true, data = buildData, pullState = () => null } = {}) {
+  checkExposure(hosts, access);
+  const th = thumbs || createThumbs(path.join(root, '.cache/desk/thumbs'), { log });
+  let page = null, builtAt = 0, dirty = true, building = null, stats = { builds: 0, lastBuildMs: 0 };
+  async function rebuild() {
+    dirty = false;
+    const t0 = Date.now();
+    // build.mjs reads the repo synchronously (a few seconds); one build at a time.
+    await new Promise(r => setImmediate(r));
+    const D = data({ images: 'urls' });
+    D.pull = pullState();   // the page shows a banner when pulls fail
+    page = { html: renderPage(D), etag: `"d-${t0.toString(36)}"`, items: D.items.length, commit: D.commit };
+    builtAt = Date.now(); stats.builds++; stats.lastBuildMs = builtAt - t0;
+    log(`desk: built ${D.items.length} items, ${Object.keys(D.full).length} images, page ${(Buffer.byteLength(page.html) / 1e6).toFixed(2)} MB in ${stats.lastBuildMs} ms`);
+  }
+  async function getPage() {
+    if (!page || (dirty && Date.now() - builtAt >= REBUILD_MIN_MS)) {
+      building ||= rebuild().catch(e => { dirty = true; throw e; }).finally(() => { building = null; });
+      if (!page) await building; else building.catch(() => {});   // a stale page is served while the next one builds
+    }
+    return page;
+  }
+  const watcher = watch ? watchTree(root, WATCH, () => { dirty = true; }) : null;
+
+  const server = http.createServer(async (req, res) => {
+    const send = (status, body, head = {}) => { res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', ...SECURITY, ...head }); res.end(req.method === 'HEAD' ? undefined : body); };
+    try {
+      if (!hostAllowed(req.headers.host, hosts)) return send(421, 'unknown host\n');
+      if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'read only (M1)\n', { Allow: 'GET, HEAD' });
+      const raw = String(req.url || '/'), qi = raw.indexOf('?');
+      const pathname = qi < 0 ? raw : raw.slice(0, qi), query = new URLSearchParams(qi < 0 ? '' : raw.slice(qi + 1));
+      let authed = !access;
+      if (access) {
+        try { await access(tokenOf(req)); authed = true; }
+        catch (e) { if (pathname !== '/healthz') return send(403, 'Cloudflare Access check failed: ' + e.message + '\n'); }
+      }
+      // /healthz: without a verified token (Access on) only {"ok":true}; the details need the same check as the page.
+      if (pathname === '/healthz') return send(200, JSON.stringify(authed ? { ok: true, commit: page?.commit || null, items: page?.items || null, built: builtAt ? new Date(builtAt).toISOString() : null, dirty, thumbs: { format: th.format(), ...(th.stats?.() || {}) }, pull: pullState(), watching: watcher?.live() || [], ...stats } : { ok: true }) + '\n', { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      if (pathname === '/' || pathname === '/index.html') {
+        const p = await getPage();
+        if (req.headers['if-none-match'] === p.etag) { res.writeHead(304, { ...SECURITY, ETag: p.etag }); return res.end(); }
+        return send(200, p.html, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ETag: p.etag, 'Content-Security-Policy': PAGE_CSP });
+      }
+      if (pathname.startsWith('/media/')) {
+        const r = resolveMedia(root, pathname.slice('/media/'.length));
+        if (r.status) return send(r.status, r.status === 404 ? 'not found\n' : r.status === 400 ? 'bad path\n' : 'not allowed\n');
+        const w = +query.get('w');
+        if (w && THUMB_WIDTHS.includes(w) && /^image\/(png|jpeg|webp|gif)/.test(r.type)) {
+          let t = null;
+          try { t = await th.get(r.file, r.stat, w); }
+          catch (e) {
+            if (e.code === 'EQUEUEFULL') return send(503, 'thumbnails busy, try again\n', { 'Retry-After': '2' });
+            log(`desk: thumbnail failed for ${r.rel}: ${e.message}`);   // falls back to the original
+          }
+          if (t) { const st = fs.statSync(t.file); return sendFile(req, res, t.file, st, t.type, { ...SECURITY, 'Cache-Control': 'private, max-age=86400' }); }
+        }
+        return sendFile(req, res, r.file, r.stat, r.type, SECURITY);
+      }
+      return send(404, 'not found\n');
+    } catch (e) {
+      log('desk: error', req.method, req.url, e.stack || e.message);
+      if (!res.headersSent) send(500, 'server error\n'); else res.destroy();
+    }
+  });
+  server.on('close', () => { watcher?.close(); th.close(); });
+  server.desk = { markDirty: () => { dirty = true; }, getPage, stats: () => ({ ...stats, dirty, builtAt }), watcher };
+  return server;
+}
+
+// git pull --ff-only every 60 s (DESK_PULL=1). The clone never holds local edits. No prompts (GIT_TERMINAL_PROMPT=0),
+// no hooks (core.hooksPath=/dev/null). A failed pull is logged, kept in the state (healthz, page banner) and retried.
+// Returns stop(); stop.state is { ok, last_try, last_ok, error, failures, head }.
+export function startPullLoop(repo, onChange, everyMs = 60e3, onState = () => {}) {
+  let running = false;
+  const state = { ok: null, last_try: null, last_ok: null, error: null, failures: 0, head: null };
+  const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: 'echo', SSH_ASKPASS: 'echo', GIT_SSH_COMMAND: process.env.GIT_SSH_COMMAND || 'ssh -o BatchMode=yes' };
+  const git = args => new Promise(resolve => execFile('git', ['-C', repo, '-c', 'core.hooksPath=/dev/null', ...args], { timeout: 50e3, env }, (err, out, errOut) => resolve({ err, out: String(out || '').trim(), errOut: String(errOut || '').trim() })));
+  const tick = async () => {
+    if (running) return; running = true;
+    try {
+      const before = (await git(['rev-parse', 'HEAD'])).out;
+      const r = await git(['pull', '--ff-only', '--quiet']);
+      const wasOk = state.ok;
+      state.last_try = new Date().toISOString();
+      if (r.err) {
+        state.ok = false; state.failures++; state.error = (r.errOut.split('\n').find(Boolean) || r.err.message || 'git pull failed').slice(0, 300);
+        log('desk: git pull failed:', state.error);
+      } else { state.ok = true; state.failures = 0; state.error = null; state.last_ok = state.last_try; }
+      const after = (await git(['rev-parse', 'HEAD'])).out;
+      state.head = after.slice(0, 7) || null;
+      if (after && after !== before) { log(`desk: pulled ${before.slice(0, 7)} -> ${after.slice(0, 7)}`); onChange(); }
+      if (wasOk !== state.ok) onState(state);
+    } finally { running = false; }
+  };
+  const t = setInterval(tick, everyMs); t.unref?.();
+  tick();
+  const stop = () => clearInterval(t);
+  stop.state = state;
+  return stop;
+}
+
+async function main() {
+  const env = process.env;
+  const repo = path.resolve(env.DESK_REPO || ROOT);
+  if (fs.realpathSync(repo) !== fs.realpathSync(ROOT)) {
+    console.error(`desk: DESK_REPO (${repo}) must be the clone this server runs from (${ROOT}). Start tools/desk/server.mjs from that clone instead.`);
+    process.exit(2);
+  }
+  const host = env.DESK_HOST || '127.0.0.1';
+  if (!['127.0.0.1', '::1', 'localhost'].includes(host)) { console.error('desk: DESK_HOST must be a loopback address (127.0.0.1); cloudflared dials out, no port is opened'); process.exit(2); }
+  const port = +(env.DESK_PORT || 4317);
+  let access;
+  try { access = accessFromEnv(env); } catch (e) { console.error('desk: ' + e.message); process.exit(2); }
+  const hosts = String(env.DESK_HOSTS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+  try { checkExposure(hosts, access); } catch (e) { console.error('desk: refusing to start: ' + e.message); process.exit(2); }
+  let pull = null, server;
+  if (env.DESK_PULL === '1') pull = startPullLoop(repo, () => server?.desk.markDirty(), 60e3, () => server?.desk.markDirty());
+  server = createDesk({ root: repo, access, hosts, pullState: () => pull ? { ...pull.state } : null });
+  server.listen(port, host, () => {
+    log(`desk: http://${host}:${port}  repo ${repo}  access ${access ? 'on' : 'off (localhost)'}  pull ${env.DESK_PULL === '1' ? 'every 60 s' : 'off'}`);
+    server.desk.getPage().catch(e => log('desk: first build failed:', e.message));
+  });
+  for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { server.close(); process.exit(0); });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
