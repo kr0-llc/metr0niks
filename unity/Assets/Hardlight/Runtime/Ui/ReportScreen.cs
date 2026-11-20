@@ -113,6 +113,9 @@ namespace Hardlight.Runtime.Ui
 
         void CopyCode() { game.CopyResumeCode(); codeText.text = "copied " + HlGame.ShortCode(game.ResumeCode()); HlUi.SetText(SaveCode, "COPIED"); }
 
+        /// The receipt's title: MECH DESTROYED for a death that banked nothing (a dev raid, campaign or room), else CLIMB COMPLETE or EXTRACTED.
+        public static string ReceiptTitle(bool climbComplete, bool nothingBankedDeath) => nothingBankedDeath ? PlayerWords.MechDestroyed : climbComplete ? PlayerWords.ClimbComplete : PlayerWords.Extracted;
+
         public void Open(Raid r)
         {
             var g = game; var s = g.Campaign.Save;
@@ -135,7 +138,7 @@ namespace Hardlight.Runtime.Ui
             }
             else
             {
-                title.text = g.LastClimbComplete ? PlayerWords.ClimbComplete : PlayerWords.Extracted;
+                title.text = ReceiptTitle(g.LastClimbComplete, g.LastNothingBankedDeath);   // review m1: a death that banked nothing is no extract
                 HlUi.SetText(cont, g.ReportGoesToCityMap ? PlayerWords.ToCityMap : PlayerWords.BackToGarage);   // release pass: an op extract goes on to the city map, so the button says so
                 from = g.BankBefore; to = s.Bank; t = 0; counting = to != from; ShownBank = counting ? from : to;
                 bank.text = ShownTake.ToString();

@@ -178,5 +178,67 @@ namespace Hardlight.Tests
         }
 
         [Test] public void TheLobbyTag_IsPinkDev() => StringAssert.Contains("<color=#ff4f9a>DEV</color>", LobbyScreen.DevTag);
+
+        // ---- round 2 (exploit-hunter EX-1..EX-3, review M1, M2, m1)
+
+        [Test] public void DevRules_ATuneOrAWardenSwitch_IsDev_TheDefaultsAreNot()   // EX-1
+        {
+            Assert.IsFalse(HlGame.DevRules(null, null)); Assert.IsFalse(HlGame.DevRules(new HlMoveTune(), RulesProfile.Default));
+            Assert.IsTrue(HlGame.DevRules(HlMoveTune.Default.With(m => m.MechScale = 0.5f), null));
+            Assert.IsTrue(HlGame.DevRules(null, RulesProfile.WardenUplink));
+        }
+
+        [Test] public void DevDrop_ADevClimbRaid_IsDev()   // EX-3, review M2
+        {
+            Assert.IsTrue(HlGame.DevDrop(true, null, null), "`restart` / `level N`: the climb raid outside the op flow");
+            Assert.IsFalse(HlGame.DevDrop(false, null, null), "an op raid under the default numbers");
+            Assert.IsTrue(HlGame.DevDrop(false, null, RulesProfile.WardenUplink));
+        }
+
+        [Test] public void CampaignReplaced_FiresOnANewCampaignOverAnOld_AndOnACodeLoad_NotOnTheFirst()   // EX-2
+        {
+            int fired = 0; System.Action count = () => fired++;
+            HlGame.CampaignReplaced += count;
+            try
+            {
+                g.NewCampaign(); Assert.AreEqual(0, fired, "the first campaign replaces nothing");
+                g.NewCampaign(); Assert.AreEqual(1, fired, "NEW CLIMB / freshsave over a campaign");
+                Assert.IsNull(g.ResumeFromCode(CampaignCode.Encode(CampaignSave.NewCampaign(9)))); Assert.AreEqual(2, fired, "a resume code");
+                Assert.IsNotNull(g.ResumeFromCode("HL1-nonsense")); Assert.AreEqual(2, fired, "a bad code replaces nothing");
+            }
+            finally { HlGame.CampaignReplaced -= count; }
+        }
+
+        [Test] public void ANewCampaign_DropsTheDevClimb()   // review M2: NEW CLIMB never drops into the dev climb raid
+        {
+            g.Campaign = Rich(dev: false); g.DevClimb = true;
+            g.NewCampaign();
+            Assert.IsFalse(g.DevClimb); Assert.IsFalse(g.IsDevCampaign);
+        }
+
+        [Test] public void EndBankingNothing_LeavesNoReportLineFromAnEarlierRaid()   // review m1
+        {
+            g.Campaign = Rich(dev: true); g.Campaign.BeginRaid(77, -1, 0);
+            g.LastCrateItem = SalvageRules.SupplyItem; g.LastCrateLeft = true; g.LastCubesLost = 7;
+            Assert.IsTrue(g.EndBankingNothing(Haul(), false, false));
+            Assert.AreEqual(0, g.LastCrateItem); Assert.IsFalse(g.LastCrateLeft); Assert.AreEqual(0, g.LastCubesLost);
+            Assert.IsFalse(g.LastNothingBankedDeath, "an extract");
+        }
+
+        [Test] public void EndBankingNothing_ADeath_IsSaidAsADeath()   // review m1
+        {
+            g.Campaign = Rich(dev: true); g.Campaign.BeginRaid(77, -1, 0);
+            Assert.IsTrue(g.EndBankingNothing(Haul(), false, false, death: true));
+            Assert.IsTrue(g.LastNothingBankedDeath); Assert.IsFalse(g.LastWasDeath, "still no death counted");
+            Assert.AreEqual(1, g.Campaign.Save.Records.Deaths);
+        }
+
+        [Test] public void ReceiptTitle_ADeathThatBankedNothing_IsMechDestroyed()   // review m1
+        {
+            Assert.AreEqual(PlayerWords.MechDestroyed, ReportScreen.ReceiptTitle(false, true));
+            Assert.AreEqual(PlayerWords.MechDestroyed, ReportScreen.ReceiptTitle(true, true));
+            Assert.AreEqual(PlayerWords.ClimbComplete, ReportScreen.ReceiptTitle(true, false));
+            Assert.AreEqual(PlayerWords.Extracted, ReportScreen.ReceiptTitle(false, false));
+        }
     }
 }
