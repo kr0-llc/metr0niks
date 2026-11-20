@@ -387,7 +387,7 @@ namespace Metr0niks.Core.Tests
         {
             var c = WithTaken(1); c.StartOp(2, 777); Extract(c, 12, 41); c.Progress.CrateOps = Ops.Bit(1); c.Progress.SalvagePending = SalvageRules.SupplyItem;
             var json = UnityEngine.JsonUtility.ToJson(c.Save);
-            StringAssert.Contains("\"Version\":5", json); StringAssert.Contains("\"OpState\":", json);
+            StringAssert.Contains(Cur, json); StringAssert.Contains("\"OpState\":", json);
             var back = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); back.Migrate();
             Assert.IsNull(back.Validate(P));
             AssertSame(c.Progress, back.OpState);
@@ -401,19 +401,20 @@ namespace Metr0niks.Core.Tests
             CollectionAssert.AreEqual(q.Paid, p.Paid);
         }
 
+        static readonly string Cur = "\"Version\":" + CampaignSave.CurrentVersion;   // the version JsonUtility writes today (6 since GDD-D144)
         static string WithoutOps(string json) => System.Text.RegularExpressions.Regex.Replace(json, ",?\"OpState\":\\{[^}]*\\}", "");
 
         [Test] public void AVersion3File_Loads_WithOp1Unlocked_AndDoneWhenThePilotHasExtracted()
         {
             var s = CampaignSave.NewCampaign(7);
-            var json = WithoutOps(UnityEngine.JsonUtility.ToJson(s)).Replace("\"Version\":5", "\"Version\":3");
+            var json = WithoutOps(UnityEngine.JsonUtility.ToJson(s)).Replace(Cur, "\"Version\":3");
             StringAssert.DoesNotContain("\"OpState\"", json);
             var old = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); Assert.AreEqual(3, old.Version); old.Migrate();
             Assert.AreEqual(CampaignSave.CurrentVersion, old.Version); Assert.IsNull(old.Validate(P));
             Assert.AreEqual(Bits(1), old.OpState.Unlocked); Assert.AreEqual(0u, old.OpState.Done);
 
             s.Records.Extracts = 3; s.Level = 2; s.Highest = 2;
-            json = WithoutOps(UnityEngine.JsonUtility.ToJson(s)).Replace("\"Version\":5", "\"Version\":3");
+            json = WithoutOps(UnityEngine.JsonUtility.ToJson(s)).Replace(Cur, "\"Version\":3");
             old = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); old.Migrate();
             Assert.IsNull(old.Validate(P));
             Assert.AreEqual(Bits(1), old.OpState.Done, "a pilot with an extract is not sent back through First Light"); Assert.AreEqual(Bits(1, 2, 3), old.OpState.Unlocked);
@@ -423,7 +424,7 @@ namespace Metr0niks.Core.Tests
         [Test] public void AVersion3FileThatStillHoldsAnOpsBlock_IsMigratedFromItsRecords()
         {
             var c = WithTaken(1, 2); c.Save.Records.Extracts = 0;
-            var json = UnityEngine.JsonUtility.ToJson(c.Save).Replace("\"Version\":5", "\"Version\":3");
+            var json = UnityEngine.JsonUtility.ToJson(c.Save).Replace(Cur, "\"Version\":3");
             var old = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); old.Migrate();
             Assert.AreEqual(Bits(1), old.OpState.Unlocked, "a version 3 file never carried ops: they come from the records");
         }
