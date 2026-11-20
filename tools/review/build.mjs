@@ -305,6 +305,8 @@ function galleryItems() {
   });
 }
 
+// Superseded models the desk no longer shows or serves (review/desk.json models_retired); the files stay in the repo.
+const RETIRED_MODELS = new Set(exists('review/desk.json') ? JSON.parse(rd('review/desk.json')).models_retired || [] : []);
 // .glb/.gltf files under a folder of art/ (skips _retired and dot folders)
 function modelsUnder(rel) {
   if (!exists(rel)) return [];
@@ -313,7 +315,7 @@ function modelsUnder(rel) {
     for (const e of fs.readdirSync(path.join(ROOT, r), { withFileTypes: true })) {
       if (e.name.startsWith('_') || e.name.startsWith('.')) continue;
       const p = `${r}/${e.name}`;
-      if (e.isDirectory()) walk(p); else if (MODEL.test(e.name)) out.push(p);
+      if (e.isDirectory()) walk(p); else if (MODEL.test(e.name) && !RETIRED_MODELS.has(p)) out.push(p);
     }
   };
   walk(rel);
@@ -332,6 +334,52 @@ export function glbToGltfJson(buf) {
   }
   if (bin && json.buffers && json.buffers[0]) json.buffers[0].uri = 'data:application/octet-stream;base64,' + bin.toString('base64');
   return JSON.stringify(json);
+}
+
+// The desk serves smaller copies of the models (the repo files are untouched): every texture is re-encoded to at most
+// SHRINK_PX on its long side, JPEG q85 when it has no alpha, else PNG. Trellis and Tripo meshes are mostly texture
+// bytes, so this cuts a model to about a quarter. Cached by source hash in .cache/review/mesh-shrunk/.
+const SHRINK_PX = 1024, SHRINK = `tex${SHRINK_PX}q85`;
+function parseGlb(buf) {
+  let off = 12, json = null, bin = null;
+  while (off < buf.length) {
+    const len = buf.readUInt32LE(off), type = buf.readUInt32LE(off + 4), chunk = buf.subarray(off + 8, off + 8 + len);
+    if (type === 0x4e4f534a) json = JSON.parse(chunk.toString('utf8')); else if (type === 0x004e4942) bin = chunk;
+    off += 8 + len;
+  }
+  return { json, bin };
+}
+function packGlb(json, bin) {
+  const pad = (b, c) => b.length % 4 ? Buffer.concat([b, Buffer.alloc(4 - b.length % 4, c)]) : b;
+  const j = pad(Buffer.from(JSON.stringify(json), 'utf8'), 0x20), b = pad(bin, 0);
+  const head = Buffer.alloc(12); head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(12 + 8 + j.length + 8 + b.length, 8);
+  const ch = (len, type) => { const x = Buffer.alloc(8); x.writeUInt32LE(len, 0); x.writeUInt32LE(type, 4); return x; };
+  return Buffer.concat([head, ch(j.length, 0x4e4f534a), j, ch(b.length, 0x004e4942), b]);
+}
+export function shrinkGlb(buf) {
+  const key = path.join(ROOT, '.cache/review/mesh-shrunk', hash(buf) + SHRINK + '.glb');
+  if (fs.existsSync(key)) return fs.readFileSync(key);
+  const { json, bin } = parseGlb(buf);
+  const imgs = (json.images || []).filter(i => i.bufferView != null);
+  if (!bin || !imgs.length || (json.buffers || []).length !== 1) return buf;
+  const tmp = fs.mkdtempSync(path.join(ROOT, '.cache/review/shrink-'));
+  const jobs = imgs.map((im, k) => { const bv = json.bufferViews[im.bufferView], f = path.join(tmp, `${k}`); fs.writeFileSync(f, bin.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength)); return [f, f + '.out']; });
+  const py = `import sys,json\nfrom PIL import Image\nfor s,d in json.load(sys.stdin):\n  im=Image.open(s); im.load(); a=im.mode in ('RGBA','LA','P') and im.convert('RGBA').getextrema()[3][0]<250\n  im=im.convert('RGBA' if a else 'RGB'); im.thumbnail((${SHRINK_PX},${SHRINK_PX}), Image.LANCZOS)\n  im.save(d,'PNG',optimize=True) if a else im.save(d,'JPEG',quality=85,optimize=True)\n  print('png' if a else 'jpeg')`;
+  const kinds = execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['-I', '-c', py], { input: JSON.stringify(jobs) }).toString().trim().split(/\s+/);
+  const repl = new Map(imgs.map((im, k) => [im.bufferView, fs.readFileSync(jobs[k][1])]));
+  imgs.forEach((im, k) => { im.mimeType = 'image/' + kinds[k]; });
+  fs.rmSync(tmp, { recursive: true, force: true });
+  const parts = []; let off = 0;
+  json.bufferViews.forEach((bv, i) => {
+    const data = repl.get(i) || bin.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength);
+    if (off % 4) { parts.push(Buffer.alloc(4 - off % 4)); off += 4 - off % 4; }
+    bv.byteOffset = off; bv.byteLength = data.length; parts.push(data); off += data.length;
+  });
+  const nb = Buffer.concat(parts); json.buffers[0].byteLength = nb.length;
+  const out = packGlb(json, nb);
+  const small = out.length < buf.length ? out : buf;
+  fs.mkdirSync(path.dirname(key), { recursive: true }); fs.writeFileSync(key, small);
+  return small;
 }
 
 function meshItems() {
@@ -566,8 +614,8 @@ async function build() {
     const out = path.join(outDir, 'files', servedModel(p));
     fs.mkdirSync(path.dirname(out), { recursive: true });
     const src = fs.readFileSync(path.join(ROOT, p));
-    fs.writeFileSync(out, /\.glb$/i.test(p) ? glbToGltfJson(src) : src);
-    return { path: p, served: servedModel(p), source: path.relative(ROOT, out).split(path.sep).join('/'), bytes: fs.statSync(out).size, sha: hash(src) };
+    fs.writeFileSync(out, /\.glb$/i.test(p) ? glbToGltfJson(shrinkGlb(src)) : src);
+    return { path: p, served: servedModel(p), source: path.relative(ROOT, out).split(path.sep).join('/'), bytes: fs.statSync(out).size, sha: hash(Buffer.concat([src, Buffer.from(SHRINK)])) };
   });
   fs.writeFileSync(path.join(outDir, 'models.json'), JSON.stringify(manifest, null, 1));
   // Audio is published as the files themselves at audio/<item id>.mp3 (never inlined; the page stays under 16 MB).
@@ -662,12 +710,25 @@ function plan() {
     if (m.bytes > 16e6 || total + m.bytes > 262e6) { skipped.push(m.served); continue; }
     files[m.served] = m.source; total += m.bytes;
   }
+  // Served models that left the set (retired, or their .glb dropped from art/) are removed from the version (null).
+  const live = new Set(models.map(m => m.served));
+  const removed = Object.keys(pub).filter(k => !live.has(k));
+  for (const k of removed) files[k] = null;
   files['rag/chunks.json'] = '.cache/review/files/rag/chunks.json';
   const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else files[path.relative(path.join(out, 'files'), f).split(path.sep).join('/')] = path.relative(ROOT, f).split(path.sep).join('/'); } };
   if (fs.existsSync(path.join(out, 'files/shots'))) walk(path.join(out, 'files/shots'));
   const up = JSON.parse(fs.readFileSync(path.join(out, 'upload.json'), 'utf8')).batches;
   const aup = fs.existsSync(path.join(out, 'audio-upload.json')) ? JSON.parse(fs.readFileSync(path.join(out, 'audio-upload.json'), 'utf8')).batches : [];
-  fs.writeFileSync(path.join(out, 'publish-files.json'), JSON.stringify(files, null, 1));
+  // One publish sends at most 64 MB: the page goes with publish-files.json; the rest follow as publish-files-2.json, ...
+  const batches = [{}]; let used = 0;
+  // removals (null) go first, so the first publish frees room before anything is added
+  for (const [k, v] of Object.entries(files).sort((a, b) => (a[1] === null ? 0 : 1) - (b[1] === null ? 0 : 1))) {
+    const b = v ? fs.statSync(path.join(ROOT, v)).size : 0;
+    if (used + b > 48e6 && Object.keys(batches.at(-1)).length) { batches.push({}); used = 0; }
+    batches.at(-1)[k] = v; used += b;
+  }
+  for (const f of fs.readdirSync(out)) if (/^publish-files(-\d+)?\.json$/.test(f)) fs.rmSync(path.join(out, f));
+  batches.forEach((b, i) => fs.writeFileSync(path.join(out, i ? `publish-files-${i + 1}.json` : 'publish-files.json'), JSON.stringify(b, null, 1)));
   const mb = (fs.statSync(path.join(out, 'dashboard.html')).size / 1e6).toFixed(1);
   console.log(`
 Review Desk sync plan (${JSON.parse(rd('review/desk.json')).url})
@@ -677,7 +738,9 @@ Review Desk sync plan (${JSON.parse(rd('review/desk.json')).url})
    Audio: upload the ${aup.reduce((s, b) => s + b.length, 0)} .webm files in .cache/review/audio-upload.json the same way (record them with
    review:assets too); until then those tracks are published as mp3 files below, if they fit.
 2. Publish .cache/review/dashboard.html (${mb} MB) to the desk url with files = .cache/review/publish-files.json
-   (${Object.keys(files).length} files; models and audio only when new or changed). Read the desk first if this session has not.
+   (${Object.keys(batches[0]).length} files; models and audio only when new or changed). Read the desk first if this session has not.${batches.length > 1 ? `
+   Then publish the same page again to the same url with files = publish-files-2.json${batches.length > 2 ? ` ... publish-files-${batches.length}.json, one publish each` : ''} (64 MB per publish).` : ''}${removed.length ? `
+   Removes ${removed.length} retired model file(s) (null in files): ${removed.join(', ')}` : ''}
    Capabilities: omit to keep them (the desk declares db, mcp, sample, assets).
 3. node tools/review/build.mjs published   (records the models now served), then commit review/assets.json and
    review/published.json to main.
@@ -689,8 +752,10 @@ function published() {
   const p = path.join(ROOT, 'review/published.json');
   const cur = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : { _how: 'Model and audio files the Review Desk serves (served path -> source sha), so a sync sends only new or changed ones. Written by `node tools/review/build.mjs published` after a publish.', models: {} };
   // Only what the last plan sent (publish-files.json), so models left out stay unserved.
-  const sent = JSON.parse(fs.readFileSync(path.join(ROOT, '.cache/review/publish-files.json'), 'utf8'));
+  const dir = path.join(ROOT, '.cache/review');
+  const sent = Object.assign({}, ...fs.readdirSync(dir).filter(f => /^publish-files(-\d+)?\.json$/.test(f)).map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))));
   for (const m of models) if (sent[m.served]) cur.models[m.served] = m.sha;
+  for (const [k, v] of Object.entries(sent)) if (v === null) delete cur.models[k];
   const audio = JSON.parse(fs.readFileSync(path.join(ROOT, '.cache/review/audio.json'), 'utf8'));
   cur.audio = cur.audio || {};
   for (const a of audio) if (sent[a.served]) cur.audio[a.served] = a.sha;

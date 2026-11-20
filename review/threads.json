@@ -84,8 +84,10 @@
       "title": "Concept the Enforcer enemy",
       "match": [
         "^q-enforcer-",
-        "^(art|canon)-asset-0(78|11)$",
-        "^gal-drafts-asset-078"
+        "^(art|canon)-asset-0(78|80|11)$",
+        "^gal-drafts-asset-0(78|80)",
+        "^gal-hardlight-meshes-enforcer",
+        "^mesh-hardlight-meshes-enforcer"
       ]
     }
   ]
