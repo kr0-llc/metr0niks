@@ -324,6 +324,64 @@ namespace Hardlight.Tests
             Assert.AreEqual(2, sh.LastMalfunctionLoss, "3 down to 1"); Assert.AreEqual(StopText.MalfunctionLine(2), sh.Msg.text);
         }
 
+        // ---- the juicer pass (game-feel 2026-11-20 GF-2, GF-3, GF-4, GF-5, GF-9)
+
+        [Test] public void TheScreen_OpensBehindAQuestionMark_ThatLifts()
+        {
+            var sh = Open(AtBazaar());
+            Assert.AreEqual(1f, sh.RevealCoverShown, "the \"?\" first");
+            sh.TickFeel(StopFeel.RevealTime + 0.01f);
+            Assert.AreEqual(0f, sh.RevealCoverShown, "then the stall");
+        }
+
+        [Test] public void ABuy_StampsSold_AndCountsTheBankDown()
+        {
+            var c = AtBazaar(); var sh = Open(c); int before = c.Save.Bank;
+            Assert.IsNull(sh.DoTake(0));
+            Assert.AreEqual(StopFeel.Sold, sh.StampShown); Assert.IsTrue(sh.Counting);
+            StringAssert.Contains("Bank " + before + " scrap", sh.Info.text, "the count starts at the old bank");
+            sh.TickFeel(Hardlight.Runtime.Feel.GarageCues.CountTime + 0.01f);
+            StringAssert.Contains("Bank " + c.Save.Bank + " scrap", sh.Info.text); Assert.IsFalse(sh.Counting);
+            sh.TickFeel(StopFeel.StampHold + StopFeel.StampFade); Assert.IsNull(sh.StampShown, "the stamp goes");
+        }
+
+        [Test] public void AMalfunction_StampsRed_ShakesThePanel_AndFlashesOnce()
+        {
+            var c = Find((cc, g) => Stops.IsNetGood(g) && Burns(cc, g), out int slot); var sh = Open(c);
+            Assert.IsNull(sh.DoTake(slot));
+            Assert.AreEqual(StopFeel.Malfunction, sh.StampShown); Assert.Greater(sh.FlashShown, 0f);
+            sh.TickFeel(0.011f); Assert.AreNotEqual(Vector2.zero, sh.PanelOffset, "the panel jolts");
+            sh.TickFeel(1f); Assert.AreEqual(Vector2.zero, sh.PanelOffset); Assert.AreEqual(0f, sh.FlashShown);
+        }
+
+        [Test] public void AWeaponCard_NamesItsSlot_AndThePartItReplaces()
+        {
+            var c = AtBazaar(); int shotgun = 0; var fitted = c.Save.Fitted;
+            var text = StopText.GoodCard(shotgun, 88, false, fitted);
+            var part = Parts.Get(Stops.BazaarWeapons[shotgun]); var old = Parts.Get(fitted[(int)part.Slot]);
+            Assert.IsNotNull(old, "a starter is fitted in that slot");
+            StringAssert.Contains("replaces your " + old.Name, text);
+            StringAssert.Contains("arm", text.ToLowerInvariant());
+        }
+
+        [Test] public void ANetsightCard_StatesTheMalfunctionsCost()
+        {
+            StringAssert.Contains("1 in 3: surge, lose 25% armour", StopText.GoodCard(Stops.SupplyGood, 200, false));
+            StringAssert.Contains("1 in 3: surge, lose 25% armour", StopText.GoodCard(Stops.Slot3Good, 200, false));
+        }
+
+        [Test] public void AnEmptyStall_SaysDaoHasNothing_AndOffersOnlyRepair()
+        {
+            var c = AtBazaar(); c.Progress.CarriedArmor = 40;
+            foreach (var id in Stops.BazaarWeapons) if (!c.Owns(id)) c.Save.Owned.Add(new OwnedPart { Id = id });
+            c.Save.NetUnlocked[NetsightRules.Supply] = true; c.Save.HandOpen = CampaignSave.MaxHandOpen;
+            Assert.AreEqual(0, c.StallStock().Length);
+            var sh = Open(c);
+            Assert.AreEqual(StopText.StallEmpty, sh.VowsLine.text); Assert.IsTrue(sh.VowsLine.gameObject.activeSelf);
+            Assert.IsFalse(sh.WalkOn.gameObject.activeSelf); Assert.IsFalse(sh.Prompt.gameObject.activeSelf);
+            Assert.IsTrue(sh.Repair.gameObject.activeSelf); Assert.AreNotEqual(StopText.StallShut, sh.Note.text);
+        }
+
         [Test] public void TheScreen_AfterWalkingOn_ShowsWhatWasBought()
         {
             var c = AtBazaar(); var sh = Open(c); var first = c.StallStock()[0];
