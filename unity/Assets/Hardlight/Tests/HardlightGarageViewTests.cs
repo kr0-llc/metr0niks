@@ -81,7 +81,8 @@ namespace Hardlight.Tests
             int before = PrivateMaterials();                  // six cached mechs' worth (the shared ink materials are cached by colour, once)
             foreach (var l in Distinct(20, 20)) gm.Show(l, Slot.ArmR, true);
             Assert.LessOrEqual(gm.CachedCount, GarageMech.MaxCached);
-            Assert.LessOrEqual(gm.Turntable.childCount, GarageMech.MaxCached);
+            int mechs = 0; foreach (Transform c in gm.Turntable) if (c.GetComponent<Hardlight.InkKit.Breaker>() != null) mechs++;   // the chest lamp also hangs on the turntable
+            Assert.LessOrEqual(mechs, GarageMech.MaxCached);
             Assert.LessOrEqual(PrivateMaterials(), before, "an evicted mech takes its own materials with it");
         }
 
