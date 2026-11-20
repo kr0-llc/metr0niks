@@ -226,6 +226,7 @@ Shader "Hardlight/InkOutline"
                 {
                     // look 4: graded in perceptual (gamma) space, so the thresholds mean what they say. The board is a quiet slate:
                     // mid values, muted colour, near-black ink only in lines and the deepest recesses (HlGrade knobs below).
+                    float3 colIn = col;
                     float3 pc = pow(max(col, 0.0), 0.4545);
                     float plum = dot(pc, float3(0.299, 0.587, 0.114));
                     pc = lerp(pc, smoothstep(0.0, 1.0, pc), _HlGrade.x);                 // S-curve amount
@@ -252,6 +253,7 @@ Shader "Hardlight/InkOutline"
                     float hh = max(stroke, cross * step(plum, _HlHatch.y + 0.04));
                     pc = lerp(pc, pow(_InkLineColor.rgb, 0.4545) * 1.4, hh * dark * _HlHatch.z * saturate(1.6 - cd / 140.0));
                     col = pow(max(pc, 0.0), 2.2);
+                    if (_HlFlat.x > 0.5) col = colIn;   // flat look: no board grade, the surface colours pass through as shaded
                     if (_HlNeon.z > 0.001)
                     {
                         // neon haze in depth: towers past 60 m sit in the pink and cyan lobes; actors keep their own colour (government red reads)
@@ -305,7 +307,7 @@ Shader "Hardlight/InkOutline"
                 col = lerp(col, worldLineCol, edge * _InkLine.w);
                 col = lerp(col, lineCol, actorLine * _InkLine.w);
 
-                float paperAmt = 1 - 0.75 * _InkNetsight;
+                float paperAmt = (1 - 0.75 * _InkNetsight) * (_HlFlat.x > 0.5 ? 0.0 : 1.0);   // flat look: no paper grain or cream
                 float grain;
                 if (v2)
                 {

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Hardlight.Runtime.Dressing;
 using Hardlight.Runtime.Feel;
 using UnityEngine;
 using UnityEngine.UI;
@@ -32,6 +33,7 @@ namespace Hardlight.Runtime.Ui
         public Button GameTab { get; private set; }
         public Button VSync { get; private set; }
         public readonly Button[] Scales = new Button[Diag.DisplaySettings.Scales.Length];
+        public readonly Button[] Shaders = new Button[LookProfile.ShaderNames.Length];
         public Button FpsMonitor { get; private set; }
         public Button PerfLog { get; private set; }
         public Button ReportBug { get; private set; }
@@ -93,13 +95,15 @@ namespace Hardlight.Runtime.Ui
         {
             float y = 290;
             Row(card, "VSync", y); VSync = Chip(card, y, () => SetVSync(!Diag.DisplaySettings.VSync));
-            y -= 90; Row(card, "Render scale", y);
+            y -= 85; Row(card, "Render scale", y);
             for (int i = 0; i < Scales.Length; i++) { int k = i; Scales[i] = HlUi.Button(card, Diag.DisplaySettings.ScaleNames[i], new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 64), HlUi.Dark, () => SetScale(k), 28); }
-            HlUi.Label(card, "DIAGNOSTICS", 40, HlUi.Ink0, new Vector2(0, y - 85), new Vector2(1200, 60), TextAnchor.MiddleCenter, true);
-            y -= 170; Row(card, "FPS monitor", y); FpsMonitor = Chip(card, y, () => SetOverlay(!Diag.DiagSettings.Overlay));
-            y -= 80; Row(card, "Performance log", y); PerfLog = Chip(card, y, () => SetLog(!Diag.DiagSettings.Log));
-            HlUi.Label(card, Diag.DiagSettings.LogConsent, 26, HlUi.Ink0, new Vector2(0, y - 70), new Vector2(1100, 70), TextAnchor.MiddleLeft);
-            y -= 160;   // verifier F4: the saved path box sat on the GAME and BACK buttons
+            y -= 75; Row(card, "Shader", y);
+            for (int i = 0; i < Shaders.Length; i++) { int k = i; Shaders[i] = HlUi.Button(card, LookProfile.ShaderNames[i], new Vector2(CtrlX + 75 + i * 162, y), new Vector2(152, 60), HlUi.Dark, () => SetShader(k), 24); }
+            HlUi.Label(card, "DIAGNOSTICS", 40, HlUi.Ink0, new Vector2(0, y - 70), new Vector2(1200, 60), TextAnchor.MiddleCenter, true);
+            y -= 135; Row(card, "FPS monitor", y); FpsMonitor = Chip(card, y, () => SetOverlay(!Diag.DiagSettings.Overlay));
+            y -= 70; Row(card, "Performance log", y); PerfLog = Chip(card, y, () => SetLog(!Diag.DiagSettings.Log));
+            HlUi.Label(card, Diag.DiagSettings.LogConsent, 26, HlUi.Ink0, new Vector2(0, y - 65), new Vector2(1100, 70), TextAnchor.MiddleLeft);
+            y -= 140;   // verifier F4: the saved path box sat on the GAME and BACK buttons
             ReportBug = HlUi.Button(card, "REPORT A BUG", new Vector2(-230, y), new Vector2(420, 76), HlUi.Dark, BeginReport, 34);
             OpenLogs = HlUi.Button(card, "OPEN LOGS FOLDER", new Vector2(230, y), new Vector2(420, 76), HlUi.Dark, () => Diag.BugReportPanel.Instance?.OpenLogs(), 30);
             statusHead = HlUi.Label(card, "", 26, PInk.Pink, new Vector2(0, y - 58), new Vector2(1100, 40), TextAnchor.MiddleLeft);
@@ -225,6 +229,7 @@ namespace Hardlight.Runtime.Ui
             HlUi.SetText(VSync, OnOff(Diag.DisplaySettings.VSync)); HlUi.SetText(FpsMonitor, OnOff(Diag.DiagSettings.Overlay)); HlUi.SetText(PerfLog, OnOff(Diag.DiagSettings.Log));
             int sc = Diag.DisplaySettings.ScaleIndex(Diag.DisplaySettings.RenderScale);
             for (int i = 0; i < Scales.Length; i++) Scales[i].GetComponent<Image>().color = i == sc ? PInk.Pink : HlUi.Dark;
+            for (int i = 0; i < Shaders.Length; i++) Shaders[i].GetComponent<Image>().color = i == (int)LookProfile.Shader ? PInk.Pink : HlUi.Dark;
             filling = false;
         }
 
@@ -250,6 +255,8 @@ namespace Hardlight.Runtime.Ui
         public void SetReduced(bool on) { FeelSettings.Reduced = on; PlayerPrefs.SetInt(FeelSettings.Key, on ? 1 : 0); Refresh(); }
         // DISPLAY: each switch is main's own setting (it writes its key and applies at once)
         public void SetVSync(bool on) { Diag.DisplaySettings.VSync = on; Refresh(); }
+        /// The shader look (LookProfile.Shader): applied at once, kept on this device.
+        public void SetShader(int i) { LookProfile.SetShader((ShaderLook)Mathf.Clamp(i, 0, Shaders.Length - 1)); PlayerPrefs.SetInt(LookProfile.ShaderKey, (int)LookProfile.Shader); Refresh(); }
         public void SetScale(int i) { Diag.DisplaySettings.RenderScale = Diag.DisplaySettings.Scales[Mathf.Clamp(i, 0, Scales.Length - 1)]; Refresh(); }
         public void SetOverlay(bool on) { Diag.DiagSettings.Overlay = on; Refresh(); }
         public void SetLog(bool on) { Diag.DiagSettings.Log = on; Refresh(); }
