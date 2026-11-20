@@ -74,10 +74,10 @@ main { min-width: 0; }
 .lines { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .lines li { border-left: 2px solid var(--line); padding-left: 10px; font-size: 14px; }
 .lines .who { font: 500 11px var(--mono); color: var(--muted); }
-.imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
 .img { position: relative; margin: 0; }
 .img button.open { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: var(--chip); cursor: zoom-in; overflow: hidden; }
-.img img { display: block; width: 100%; height: 130px; object-fit: cover; }
+.img img { display: block; width: 100%; height: 190px; object-fit: cover; }
 .img figcaption { font: 11px var(--mono); color: var(--muted); overflow-wrap: anywhere; margin-top: 3px; }
 .star { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 16px; cursor: pointer; }
 .star[aria-pressed="true"] { background: var(--pink); }
@@ -91,9 +91,9 @@ main { min-width: 0; }
 .marks button.play { background: var(--cyan); border-color: var(--cyan); color: #fff; }
 .marks label.srcl { font-size: 13px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
 .marks select { font: 13px var(--body); padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--ink); max-width: 100%; }
-.gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px; }
+.gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
 .gal button { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 3px; background: var(--chip); cursor: zoom-in; overflow: hidden; }
-.gal img { display: block; width: 100%; height: 72px; object-fit: cover; }
+.gal img { display: block; width: 100%; height: 120px; object-fit: cover; }
 .saved { font: 12px var(--mono); color: var(--muted); margin-left: auto; }
 textarea { width: 100%; box-sizing: border-box; min-height: 56px; font: 14px/1.4 var(--body); padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--ink); resize: vertical; }
 button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
@@ -126,7 +126,12 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
 .how code { font: 12px var(--mono); }
 #lb { border: 0; padding: 0; background: transparent; max-width: 96vw; max-height: 94vh; }
 dialog::backdrop { background: rgba(10,10,14,.88); }
-#lb img { max-width: 96vw; max-height: 88vh; display: block; }
+#lb img { max-width: 96vw; max-height: 88vh; display: block; cursor: zoom-in; }
+#lb.zoom { max-width: 100vw; max-height: 100vh; width: 100vw; height: 100vh; overflow: auto; background: rgba(10,10,14,.96); }
+#lb.zoom img { max-width: none; max-height: none; cursor: zoom-out; }
+#lb p a { color: #9fe3ef; margin-left: 10px; }
+.meta.stale { border-color: var(--pink); color: var(--pink); opacity: 1; }
+#syncb { font: 600 12px var(--body); color: inherit; background: none; border: 1px solid rgba(255,255,255,.4); border-radius: 4px; padding: 3px 9px; cursor: pointer; }
 #lb p { color: #eee; font: 12px var(--mono); margin: 6px 0 0; }
 #lb button { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); font: 600 14px var(--body); padding: 6px 12px; border-radius: 4px; border: 0; cursor: pointer; }
 /* Submit marks: marks are staged (db collection drafts) until Submit moves them to marks and pings Claude. */
@@ -189,7 +194,7 @@ canvas.m3d { display: block; width: 100%; height: 400px; background: var(--chip)
   <button type="button" id="menu" aria-expanded="false" aria-controls="side">Menu</button>
   <div class="brand"><h1>Metr<span class="z">0</span>niks Desk</h1></div>
   <span id="cur"></span>
-  <span class="meta" id="meta"></span><span class="status" id="status">Connecting…</span>
+  <span class="meta" id="meta"></span><button type="button" id="syncb" hidden title="Ask Claude to rebuild this desk from main now">Sync now</button><span class="status" id="status">Connecting…</span>
   <input type="search" id="q" placeholder="Filter this view by title, id or lore id" aria-label="Filter this view">
 </div></header>
 <div class="shell">
@@ -207,7 +212,7 @@ const D = /*__DATA__*/null;
 const K = D.kinds;
 const BROWSE = ['canon', 'gallery', 'mesh'];   // browse, not a to-do: never in To do, "Only flagged" instead of "Only unmarked"
 const flagged = it => current(it)?.mark && current(it).mark !== 'ok';
-const src = p => D.imgs[p] || D.gimgs[p];
+const src = p => (D.full || {})[p] || D.imgs[p] || D.gimgs[p];
 const BYID = Object.fromEntries(D.items.map(it => [it.id, it]));
 // Three db collections. marks: what kr0 SUBMITTED (threads read only this). drafts: staged, not sent yet.
 // submissions: one doc per Submit {at, status new|received, ids, items, notified, received_at, commit, next}.
@@ -324,7 +329,8 @@ function tabs() {   // keeps the old name: redraws the sidebar, counts and heade
     side.append(el('div', { class: 'grp' }, g.label));
     for (const v of VIEWS.filter(v => v.group === g)) side.append(link(v, 'sub', v.label));
   }
-  document.getElementById('meta').textContent = `${todoItems().length} open · built ${D.built}`;
+  document.getElementById('meta').textContent = `${todoItems().length} open · built ${D.built}${D.commit ? ' from ' + D.commit : ''}${stale() ? ' · may be behind main' : ''}`;
+  document.getElementById('meta').classList.toggle('stale', stale());
   document.getElementById('cur').textContent = findView(view).title;
 }
 function persist() { try { localStorage.setItem('rd-view', JSON.stringify({ view, onlyOpen, onlyFlagged })); } catch (e) {} }
@@ -606,8 +612,12 @@ function submitPage() {
   }
   return box;
 }
-async function notify(sid) {
-  const N = D.notify; if (!N) return 'off';
+// The desk is a snapshot of main. Older than 12 hours, it says so; Sync now fires the sync task (review/desk.json `sync`).
+function stale() { const t = Date.parse(String(D.built).replace(' ', 'T')); return !isNaN(t) && Date.now() - t > 12 * 3600e3; }
+(() => { const b = document.getElementById('syncb'); if (!D.sync) return; b.hidden = false;
+  b.onclick = async () => { b.disabled = true; b.textContent = 'Syncing…'; const n = await notify(null, D.sync); b.textContent = n === 'sent' ? 'Sync asked · reload in ~15 min' : 'Sync not sent: ' + n; }; })();
+async function notify(sid, trig) {
+  const N = trig || D.notify; if (!N) return 'off';
   let mcp = null; try { mcp = await window.claude?.use?.('mcp'); } catch (e) { mcp = null; }
   if (!mcp) return 'connector not available here';
   try { await mcp.callTool(N.server, N.tool, { trigger_id: N.trigger_id }); return 'sent'; }
@@ -864,7 +874,13 @@ function render(keepScroll) {
   if (keepScroll) window.scrollTo(0, y);
 }
 
-function lightbox(p) { const d = document.getElementById('lb'); document.getElementById('lbimg').src = (D.full || {})[p] || src(p); document.getElementById('lbcap').textContent = p; d.showModal(); }
+function lightbox(p) {
+  const d = document.getElementById('lb'), u = src(p), cap = document.getElementById('lbcap');
+  d.classList.remove('zoom'); document.getElementById('lbimg').src = u;
+  cap.replaceChildren(p, (D.full || {})[p] ? el('a', { href: u, target: '_blank', rel: 'noopener' }, 'Open full size') : el('span', { style: 'opacity:.7;margin-left:10px' }, '(thumbnail; full size in the repo)'), el('span', { style: 'opacity:.7;margin-left:10px' }, 'Click the image to zoom'));
+  d.showModal();
+}
+document.getElementById('lbimg').onclick = e => { e.stopPropagation(); document.getElementById('lb').classList.toggle('zoom'); };
 document.getElementById('lbx').onclick = () => document.getElementById('lb').close();
 document.getElementById('lb').addEventListener('click', e => { if (e.target.id === 'lb') e.target.close(); });
 
