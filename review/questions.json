@@ -1464,6 +1464,23 @@
       "status": "answered",
       "answer": "All three rotate (kr0, Review Desk 2026-11-20): the furnace chapel, the overpass shrine and the rooftop glasshouse all stay in the per-visit rotation; ASSET-077 r2 is canon (\"I like all of them\").",
       "answered": "2026-11-20"
+    },
+    {
+      "id": "q-d150-cap",
+      "kind": "question",
+      "title": "Megacorp ad cuts in the Posters tab: does the count grow?",
+      "ask": "GDD-D150 puts megacorp ad cuts in the Poster collection. Today the tab counts out of 8 State cuts and a campaign can find at most 8 new posters. When the ad cuts land, should both numbers grow by the number of ad cuts, or should the ads be a separate row with their own count?",
+      "options": [
+        "Grow: one count for State and ads",
+        "Separate ads row with its own count"
+      ],
+      "links": [
+        "design/gdd.md",
+        "decisions/gdd-decisions.md"
+      ],
+      "from": "Apply Review Desk answers and Krew comms",
+      "added": "2026-11-20",
+      "status": "open"
     }
   ]
 }
