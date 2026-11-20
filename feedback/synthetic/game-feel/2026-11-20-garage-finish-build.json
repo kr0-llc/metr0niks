@@ -1,0 +1,228 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-20-garage-finish-build",
+  "date": "2026-11-20",
+  "mode": "build",
+  "brief": {
+    "question": "Does the finished garage hub (frame tease, animated bay, UI polish, card art) meet the plan's Player moment and five Fun criteria, and what would most raise immersion next?",
+    "scope": [
+      "BOARD.md#garage-finish-plan",
+      "unity/Assets/Hardlight/Runtime/Feel/GarageFx.cs",
+      "unity/Assets/Hardlight/Runtime/Feel/FeelCues.cs",
+      "unity/Assets/Hardlight/Runtime/Ui/GarageFrames.cs",
+      "design/gdd.md#garage",
+      "design/prototypes/hardlight.md#menus-garage-and-hud-screens"
+    ],
+    "evidence": [
+      "art/hardlight/garage-pass/before/*.png",
+      "art/hardlight/garage-pass/after/*.png",
+      "feedback/synthetic/qa/2026-11-20-garage-before.md",
+      "feedback/synthetic/qa/2026-11-20-garage-after.md",
+      "feedback/synthetic/2026-11-20-garage-finish-review.md"
+    ],
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "BOARD.md" },
+    { "path": "feedback/synthetic/qa/2026-11-20-garage-before.md" },
+    { "path": "feedback/synthetic/qa/2026-11-20-garage-after.md" },
+    { "path": "feedback/synthetic/2026-11-20-garage-finish-review.md" },
+    { "path": "unity/Assets/Hardlight/Runtime/Feel/GarageFx.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Feel/FeelCues.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Ui/GarageFrames.cs" },
+    { "path": "art/hardlight/garage-pass/before/02-transition-frame0.png" },
+    { "path": "art/hardlight/garage-pass/before/03-transition-frame5-0.5s.png" },
+    { "path": "art/hardlight/garage-pass/before/10-parts-arm-r.png" },
+    { "path": "art/hardlight/garage-pass/before/17-parts-rail-bought.png" },
+    { "path": "art/hardlight/garage-pass/before/31-next-raid-dao.png" },
+    { "path": "art/hardlight/garage-pass/before/60-bay-no-ui.png" },
+    { "path": "art/hardlight/garage-pass/after/02-transition-frame0.png" },
+    { "path": "art/hardlight/garage-pass/after/03-transition-frame5-0.5s.png" },
+    { "path": "art/hardlight/garage-pass/after/10-parts-arm-r.png" },
+    { "path": "art/hardlight/garage-pass/after/12b-frame-strip-closeup.png" },
+    { "path": "art/hardlight/garage-pass/after/13-parts-shoulder.png" },
+    { "path": "art/hardlight/garage-pass/after/16-parts-arm-r-rail-not-owned.png" },
+    { "path": "art/hardlight/garage-pass/after/17-parts-rail-bought.png" },
+    { "path": "art/hardlight/garage-pass/after/17a-parts-rail-buy-beat.png" },
+    { "path": "art/hardlight/garage-pass/after/30-powers-dz33.png" },
+    { "path": "art/hardlight/garage-pass/after/31-next-raid-dao.png" },
+    { "path": "art/hardlight/garage-pass/after/60-bay-no-ui.png" },
+    { "path": "art/hardlight/garage-pass/after/80-parts-16x10.png" },
+    { "path": "art/hardlight/garage-pass/after/81-parts-21x9.png" },
+    { "path": "art/hardlight/garage-pass/after/82-longshot-click-deny.png" },
+    { "path": "tools/schemas/specialist-report.schema.json" }
+  ],
+  "verdict": "concerns",
+  "summary": "Big step up from before: named crew in place, card art with rarity, price, Mk and state readable at a glance, a readable Longshot tease, keyboard flow works. Concerns, not pass: every capture is muted and still, so the sound half of the buy beat and the every-quarter motion are unproven, and the buy's visible payoff (sparks, the part on the mech) is thin.",
+  "findings": [
+    {
+      "id": "GF-1", "severity": "medium",
+      "title": "The buy and fit beat is unproven in sound: every capture is muted, and the clamp lands at 120 ms",
+      "evidence": [
+        { "path": "BOARD.md", "line": 157, "quote": "a buy and a fit each have a felt beat within 0.1 s, in sound and motion;" },
+        { "path": "feedback/synthetic/qa/2026-11-20-garage-after.md", "line": 5, "quote": "muted (PulseAudio off, `audioMasterMute`)" },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/FeelCues.cs", "line": 510, "quote": "Then = GarageSound.Clamp, ThenVolume = 0.8f, ThenAfter = 0.12f," }
+      ],
+      "recommendation": "On paper the register fires at 0 ms and the mech drops at 60 ms, so the first beat is in time. But no one has heard it: the verifier should take one unmuted clip of a buy and a fit (screen plus audio). The clamp, the sound that says the part is on, comes 20 ms past the gate; pull it to 80 ms so the register and the clamp both land inside 0.1 s.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign", "beat": "BUY FROM DAO · 192 pressed on the Rail rifle", "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "I paid 192 scrap and it felt like clicking a menu" },
+        "rubric": { "readable": 2, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "register_ms": 0, "jolt_down_ms": 60, "clamp_ms": 120, "count_down_ms": 450, "gate_ms": 100 },
+        "knobs": [
+          { "param": "Buy ThenAfter (clamp)", "file": "unity/Assets/Hardlight/Runtime/Feel/FeelCues.cs", "now": 0.12, "try": 0.08 }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-2", "severity": "medium",
+      "title": "The buy's visible payoff is thin: no sparks in the beat frame, a small BOUGHT line, and a disc bar on the mech",
+      "evidence": [
+        { "path": "art/hardlight/garage-pass/after/17a-parts-rail-buy-beat.png", "quote": "Beat frame: scrap reads 258, the mech is lowered on its slings, but no spark burst or glint is visible at the arm; BOUGHT · Rail rifle is small teal text at the panel's foot" },
+        { "path": "feedback/synthetic/qa/2026-11-20-garage-after.md", "line": 92, "quote": "The fitted rail rifle is still the raid's primitive bar. When the turntable swings it toward the weld station, its tip comes close to Spooky J (`60`, `77`)." },
+        { "path": "BOARD.md", "line": 155, "quote": "buying from Dao rings the register as the part clamps onto your Breaker." }
+      ],
+      "recommendation": "The card shows a detailed rifle; the mech then gets a grey bar of discs, so the moment of seeing it on your mech falls flat. Short term: more and bigger sparks, a longer glint, and a larger success line next to the action button. Real fix: a rail rifle mesh (art gap, art-director) so the part on the mech matches its card.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign", "beat": "the frame after a buy", "dimension": "reward_cadence",
+        "risk": { "type": "disengagement", "player_moment": "The card had a cool rifle, my mech got a pipe" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "Buy Sparks", "file": "unity/Assets/Hardlight/Runtime/Feel/FeelCues.cs", "now": 26, "try": 40 },
+          { "param": "GlintTime", "file": "unity/Assets/Hardlight/Runtime/Feel/GarageFx.cs", "now": 0.35, "try": 0.5 },
+          { "param": "success line size", "file": "unity/Assets/Hardlight/Runtime/Ui/GarageScreen.cs", "now": "small teal, under the buttons", "try": "22 px or more, one 0.2 s pop" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-3", "severity": "medium",
+      "title": "The title-to-bay dissolve shows two different garages laid over each other",
+      "evidence": [
+        { "path": "art/hardlight/garage-pass/after/03-transition-frame5-0.5s.png", "quote": "At 0.5 s the drawn title garage (Spooky J on the gantry, Dz33 at a holo table in front, Dao at the right bench) sits over the 3D bay, where the crew stand elsewhere and the mech is smaller" },
+        { "path": "BOARD.md", "line": 188, "quote": "the title's last frame dissolves over the bay in 0.5 s under the garage UI (canvas 29)" }
+      ],
+      "recommendation": "The fade fixes the hard cut from before (U1), but halfway through you see two garages with the crew in different places. That says 'the picture was a lie', not 'you walked in'. Either line up the bay's crew places and the mech's size with the title diorama, so the dissolve reads as the same room, or start the push from a black or ink wipe rather than the illustration.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign", "beat": "title CONTINUE into the garage", "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "The title promised that garage; this is a different one" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "Dz33At / Spooky J bench / Dao counter", "file": "unity/Assets/Hardlight/Runtime/Garage/GarageStage.cs", "now": "own layout", "try": "match the title diorama's left-to-right order" },
+          { "param": "dissolve length", "file": "unity/Assets/Hardlight/Runtime/Feel/GarageFx.cs", "now": "0.5 s", "try": "0.3 s if the layouts stay different" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-4", "severity": "medium",
+      "title": "On Dao's own tab the NEXT RAID card hides Dao, so their beat plays unseen",
+      "evidence": [
+        { "path": "feedback/synthetic/qa/2026-11-20-garage-after.md", "line": 93, "quote": "Dao's NEXT RAID card covers Dao and the counter, so Dao's beat on that tab is hidden (`31`). With no op picked, the card is mostly blank." },
+        { "path": "art/hardlight/garage-pass/after/31-next-raid-dao.png", "quote": "The card covers the right half of the bay from x 960 to 1510; Dao and the counter are behind it; the card's lower two thirds are empty" }
+      ],
+      "recommendation": "The tab is named after Dao, and the tab's beat is Dao looking up, yet the card hides Dao. Shrink the no-op card to its three lines, and move it left of the counter or reframe the tab's camera so Dao stays in shot. POWERS has the same issue in a milder form (GF-5).",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign", "beat": "NEXT RAID · DAO tab opened", "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "The tab says Dao but I'm talking to a blank card" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "no-op card height", "file": "unity/Assets/Hardlight/Runtime/Ui/GarageScreen.cs", "now": "full card (~520 px)", "try": "fit to content (~200 px)" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-5", "severity": "low",
+      "title": "The POWERS holo now covers Spooky J's bench and Dao's counter",
+      "evidence": [
+        { "path": "feedback/synthetic/qa/2026-11-20-garage-after.md", "line": 94, "quote": "The POWERS holo now covers the weld station and part of the counter (`30`)." }
+      ],
+      "recommendation": "Dz33, the tab's owner, stays visible at the left, which is the right priority. Make the holo panel see-through (alpha about 0.75) so the weld sparks keep the room alive behind it.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign", "beat": "POWERS · DZ33 tab", "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "The room went dead behind a big panel" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "holo panel alpha", "file": "unity/Assets/Hardlight/Runtime/Ui/GarageScreen.cs", "now": "near opaque in capture 30", "try": 0.75 }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-6", "severity": "medium",
+      "title": "The Longshot reads 'coming', but a click gives the same button click and no visual",
+      "evidence": [
+        { "path": "BOARD.md", "line": 160, "quote": "the Longshot tease reads \"coming\" in under 2 s and never reads as clickable;" },
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/GarageFrames.cs", "line": 139, "quote": "UiSfx.Play(Sfx.UiClick, 0.55f, 0.7f);" },
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/GarageFrames.cs", "line": 68, "quote": "Clicks refused on an unavailable frame (tests; the juicer may add a wiggle on OnDenied)." },
+        { "path": "art/hardlight/garage-pass/after/82-longshot-click-deny.png", "quote": "After the Longshot click nothing on screen changed; the card has the same thick frame as the Breaker card" }
+      ],
+      "recommendation": "The grey, the hatch and the stamp read 'coming' at a glance (12b): that half passes. But the card has the same frame as the Breaker card, and a click plays the button click with no visual, which says 'button that did nothing'. OnDenied has no listener. Add a 0.2 s side wiggle of the stamp and a dull locked thunk (not UiClick), and thin the Longshot card's frame.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign", "beat": "click on the Longshot card", "dimension": "feedback_juice",
+        "risk": { "type": "frustration", "player_moment": "I clicked it, it clicked, nothing happened: is it broken?" },
+        "rubric": { "readable": 2, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "deny sound", "file": "unity/Assets/Hardlight/Runtime/Ui/GarageFrames.cs", "now": "Sfx.UiClick 0.55 vol, 0.7 pitch", "try": "a locked thunk (GarageSound row)" },
+          { "param": "OnDenied listener", "file": "unity/Assets/Hardlight/Runtime/Feel/GarageFx.cs", "now": "none", "try": "stamp wiggle ±6 px for 0.2 s" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-7", "severity": "low",
+      "title": "Motion in every quarter is unproven: the stills show no weld arc, rain or sparks",
+      "evidence": [
+        { "path": "BOARD.md", "line": 158, "quote": "something moves in every quarter of the frame, and nothing moves faster than the UI's eye-path;" },
+        { "path": "art/hardlight/garage-pass/after/60-bay-no-ui.png", "quote": "No weld arc at Spooky J's bench, no rain past the right cut-away; the bottom-right quarter is bare floor with three props" }
+      ],
+      "recommendation": "The juicer's map puts motion in every quarter, and the after set has 61-bay-idle-10s.mp4, which I could not watch. The verifier should add a frame sheet (one frame every 0.5 s over 8 s, with the UI) so the gate can be graded. The bottom-right floor is the weak quarter. Add a drip puddle ripple or a rain splash line on the floor edge there.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign", "beat": "idle in the bay", "dimension": "downtime",
+        "risk": { "type": "disengagement", "player_moment": "Half the room is a still picture" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "floor puddle ripple bottom-right", "file": "unity/Assets/Hardlight/Runtime/Garage/GarageAmbient.cs", "now": "none", "try": "one puddle fed by the roof-edge drip" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-8", "severity": "low",
+      "title": "The crew never speak: Dao takes 192 scrap without a word",
+      "evidence": [
+        { "path": "BOARD.md", "line": 155, "quote": "you walk off the title into a living Krew garage at night." },
+        { "path": "feedback/synthetic/qa/2026-11-20-garage-after.md", "line": 95, "quote": "The standees are flat cards: from the slot camera angles you see the cut-out turn to the lens." }
+      ],
+      "recommendation": "The crew are now present (big gain over before's block figures), but they only hop and sway. One short bark on a buy (Dao, dry, counting in scrap), a fit (Spooky J) and a power upgrade (Dz33), shown as an ink speech tag over the standee for 1.5 s, would do more for 'living' than more props. Lines from lore-writer within the 8-word bark limit, kr0 accepts.",
+      "routes_to": "kr0",
+      "proposed": true,
+      "details": {
+        "loop_level": "campaign", "beat": "buy, fit, power upgrade", "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "They are cardboard cut-outs of the crew" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "bark on OnFit / power upgrade", "file": "unity/Assets/Hardlight/Runtime/Feel/GarageFx.cs", "now": "none", "try": "one bark, 1.5 s, at most 1 per 6 s" }
+        ],
+        "basis": "capture"
+      }
+    }
+  ],
+  "not_checked": [
+    "Audio of every cue (all captures muted): register, clamp, ratchet, weld crackle loop (review nit 13), ambient bed levels.",
+    "61-bay-idle-10s.mp4 (before and after): video not viewable with my tools; motion rate against the UI eye-path ungraded.",
+    "Reduced-effects mode: no capture with FeelSettings.Reduced on.",
+    "Co-op garage (BACK TO LOBBY path) and partner presence (out of scope, proposals.md).",
+    "Keyboard flow graded from the verifier's hands-on notes (after.md lines 64-69), not a capture: reported working, Enter on a card picks rather than buys.",
+    "RAG queries still wanted: lore:ask 'Dao bark scrap' and art:find 'rail rifle' for GF-2 and GF-8."
+  ]
+}
