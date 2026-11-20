@@ -30,10 +30,17 @@ namespace Hardlight.Dev
             None,       // views, reads, loads (resume keeps the code's own mark) and a fresh campaign (freshsave starts clean)
             Campaign,   // edits the campaign (my own save): marks it, solo and in the co-op lobby (a)
             SoloRaid,   // changes what a solo raid banks: marks the campaign in solo only; in co-op a host op marks the raid Dev.Used instead (b)
+            SoloRules,  // the next raid's numbers (`tune`, `bosses`): marks in solo only when they end up not the default; in co-op the host's Setup makes a dev room (round 2, EX-1)
         }
 
         /// Whether a command with this taint marks the campaign here (net: a networked session).
-        public static bool MarksCampaign(Taint t, bool net) => t == Taint.Campaign || (t == Taint.SoloRaid && !net);
+        public static bool MarksCampaign(Taint t, bool net) => t == Taint.Campaign || ((t == Taint.SoloRaid || t == Taint.SoloRules) && !net);
+
+        /// The next raid's tune or rules are a dev console's (HlGame.DevRules on the runner).
+        bool NextRaidIsDev() { var run = Ctx.Run; return run != null && HlGame.DevRules(run.Tune, run.Rules); }
+
+        /// TDD-D50 round 2 (EX-2, review M1): the campaign was replaced (HlGame.CampaignReplaced, wired by HlDev): the session's switches stay with the old one.
+        public void OnCampaignReplaced() { Session.Flags = default; }
 
         /// This console marked the campaign dev at least once (also with no running game, so a bare-raid test can see it).
         public bool MarkedDev { get; private set; }
@@ -110,7 +117,7 @@ namespace Hardlight.Dev
                 try
                 {
                     var res = net && c.Net == NetPolicy.HostRaid ? c.NetRun(a) : c.Run(a);
-                    if (marks && !IsError(res)) MarkDevCampaign();                               // TDD-D50: before the room hears my new build
+                    if (marks && !IsError(res) && (c.Taints != Taint.SoloRules || NextRaidIsDev())) MarkDevCampaign();   // TDD-D50: before the room hears my new build
                     if (c.Mutates) Ctx.Game?.RefreshUi();                                        // the screen shows the change at once
                     if (net && (c.Net == NetPolicy.Lobby || c.Net == NetPolicy.HostLobby)) Ctx.Game?.PushPilot();   // the room sees my new build
                     return res;
@@ -166,7 +173,7 @@ namespace Hardlight.Dev
             Add("wave", "N", "jump the raid to wave N (1 to 5), clearing the current wave", NetPolicy.HostRaid, a => Wave(Int(a, 1)), true, a => NetWave(Int(a, 1)), taints: Taint.SoloRaid);
             Add("stop", "N [a|b]", "in a Convoy: jump the truck to stop N (1 to 9; branch a or b from the fork on), every stop before it cleared", NetPolicy.Off, a => Stop(Int(a, 1), a.Length > 2 ? a[2] : ""), taints: Taint.SoloRaid);
             Add("seed", "S", "set the raid seed (a number, a word, or a code like 1234-L2); takes effect on restart", NetPolicy.Off, a => SetSeed(Rest(a, 1)));
-            Add("restart", "", "drop in again on the current seed and level", NetPolicy.Off, a => Restart());
+            Add("restart", "", "drop in again on the current seed and level", NetPolicy.Off, a => Restart(), taints: Taint.Campaign);
             Add("scrap", "N", "set the banked scrap (the garage wallet)", NetPolicy.Lobby, a => SetBank(Int(a, 1)), taints: Taint.Campaign);
             Add("rscrap", "N", "set the scrap this raid carries", NetPolicy.Off, a => RaidScrap(Int(a, 1)), taints: Taint.SoloRaid);
             Add("bandwidth", "N", "set your own Netsight Bandwidth 0..100", NetPolicy.Off, a => Bandwidth(Num(a, 1)), taints: Taint.SoloRaid);
@@ -184,8 +191,8 @@ namespace Hardlight.Dev
             Add("freeze", "on|off", "enemies do not act", NetPolicy.HostRaid, a => Flag("freeze", OnOff(a, 1)), true, a => NetFlag("freeze", OnOff(a, 1)), taints: Taint.SoloRaid);
             Add("infinite", "heat|bandwidth|ammo on|off", "heat stays 0 / Bandwidth stays full / cutter energy and shoulder cooldown never run out", NetPolicy.HostRaid, a => Flag("inf" + Arg(a, 1).ToLowerInvariant(), OnOff(a, 2)), true, a => NetFlag("inf" + Arg(a, 1).ToLowerInvariant(), OnOff(a, 2)), taints: Taint.SoloRaid);
             Add("timescale", "X", "step the sim faster or slower (0.05..8); the tick itself stays 60 Hz", NetPolicy.Off, a => TimeScale(Num(a, 1)), taints: Taint.SoloRaid);
-            Add("tune", "[FIELD VALUE | reset]", "set a tune field (MechScale, GunRange, DroneSight, DroneRange, WalkerEngage, or any HlMoveTune number) for the next restart; no args lists the changes", NetPolicy.HostLobby, a => Tune(a));
-            Add("bosses", "warden|juggernaut", "GDD-D133's switch for the next restart: warden = the Juggernaut on wave 3 (the overpass, GDD-D134) and the Warden at the Uplink; juggernaut = today's rules", NetPolicy.HostLobby, a => Bosses(a));
+            Add("tune", "[FIELD VALUE | reset]", "set a tune field (MechScale, GunRange, DroneSight, DroneRange, WalkerEngage, or any HlMoveTune number) for the next restart; no args lists the changes", NetPolicy.HostLobby, a => Tune(a), taints: Taint.SoloRules);
+            Add("bosses", "warden|juggernaut", "GDD-D133's switch for the next restart: warden = the Juggernaut on wave 3 (the overpass, GDD-D134) and the Warden at the Uplink; juggernaut = today's rules", NetPolicy.HostLobby, a => Bosses(a), taints: Taint.SoloRules);
             Add("spawn", "KIND [elite] [n] [at X Z | ahead M] [ring]", "drop enemies in: drone walker sniper tick bulwark boss (default 25 m ahead, in a row; ring spreads them round the point)", NetPolicy.HostRaid, a => Spawn(a), true, a => NetSpawn(a), taints: Taint.SoloRaid);
             Add("clear", "[queue]", "remove every living enemy (no credit); 'queue' also empties the rest of the wave", NetPolicy.HostRaid, a => Clear(a), true, a => NetClear(a), taints: Taint.SoloRaid);
             Add("killall", "", "kill every living enemy with credit (scrap, Bandwidth, stats)", NetPolicy.HostRaid, a => KillAll(), true, a => NetOp(DevOps.KillAll, 0, "killall"), taints: Taint.SoloRaid);
@@ -342,6 +349,8 @@ namespace Hardlight.Dev
         public string SetSeed(string text)
         {
             var g = NeedGame();
+            // TDD-D50 round 2 (EX-3): a replay code with a level ("1234-L5") writes the campaign's level, as `level N` does: it marks the campaign
+            if (SeedCode.TryParseCode(g.Campaign != null ? g.Campaign.Rules : RulesProfile.Default, text, out _, out int lvl) && lvl > 0) MarkDevCampaign();
             g.SetSeedText(text);
             return "seed " + text + " (restart to play it)";
         }
@@ -372,6 +381,7 @@ namespace Hardlight.Dev
         {
             var r = Ctx.Raid; if (r == null || Ctx.Net) return;
             r.Dev = Session.Flags; r.Dev.FlyY = 0; r.Dev.Used = false;   // Used is the co-op raid's own mark (ApplyDevInput), never a session switch
+            if (Session.Flags.Any) MarkDevCampaign();   // TDD-D50 round 2 (EX-2): a solo raid that starts with a dev switch on marks the campaign it banks into
         }
 
         // ---- numbers

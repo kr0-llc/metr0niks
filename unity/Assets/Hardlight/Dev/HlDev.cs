@@ -49,11 +49,16 @@ namespace Hardlight.Dev
         /// Clears the session's switches and any unfinished script steps. Domain reload is off, so without this `freeze on` (or a half-run script) would outlive the Play that set it.
         public static void ResetFlags() { Session.Flags = default; console?.ClearScript(); console?.NetQueue.Clear(); console?.NetQueue.ClearDeferred(); console?.Checks.Reset(); }
 
+        /// TDD-D50 round 2 (exploit-hunter EX-2, review M1): a new or loaded campaign drops the session's switches (god, noclip, freeze,
+        /// infinite), so they never carry into a clean campaign. Idempotent (domain reload is off).
+        public static void WireGame() { HlGame.CampaignReplaced -= OnCampaignReplaced; HlGame.CampaignReplaced += OnCampaignReplaced; }
+        static void OnCampaignReplaced() { Session.Flags = default; }
+
         // Before the scene loads, so HlGame.Start already sees the temporary save folder: a dev launch never reads or writes kr0's save.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Early()
         {
-            ResetFlags();
+            ResetFlags(); WireGame();
             try
             {
                 Launch = Parse(Environment.GetCommandLineArgs());
