@@ -12,32 +12,36 @@ namespace Hardlight.Runtime.Feel
     // camera has no depth texture or draws straight to the back buffer. Nothing allocated per frame (pooled PassData, static render func).
     public sealed class HlLookFogPass : ScriptableRenderPass
     {
-        public Material Material; public Mesh Glow; public bool GlowOn;
+        public Material Material; public Mesh Glow; public bool GlowOn, FogOn = true;
+        /// After the ink pass (BeforeRenderingPostProcessing) and before the extract field (ZoneFieldPass.Event): the objective is never fogged,
+        /// whatever order the two subscribed to beginCameraRendering in (reviewer round 1 should-fix 1).
+        public const RenderPassEvent Event = RenderPassEvent.BeforeRenderingPostProcessing + HlFogRules.FogEvent;
 
-        sealed class PassData { public Material material; public Mesh glow; }
+        sealed class PassData { public Material material; public Mesh glow; public bool fog; }
 
         public HlLookFogPass()
         {
-            renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing + 1;   // after HlLook's ink pass (BeforeRenderingPostProcessing)
+            renderPassEvent = Event;
             requiresIntermediateTexture = true;
             ConfigureInput(ScriptableRenderPassInput.Depth);
         }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
-            if (Material == null) return;
+            if (Material == null || (!FogOn && !(GlowOn && Glow != null))) return;
             var res = frameData.Get<UniversalResourceData>();
             if (res.isActiveTargetBackBuffer || !res.cameraDepthTexture.IsValid()) return;
             using (var b = renderGraph.AddRasterRenderPass<PassData>("Hardlight Street Fog", out var d))
             {
                 d.material = Material;
                 d.glow = GlowOn && Glow != null && Glow.vertexCount > 0 ? Glow : null;
+                d.fog = FogOn;
                 b.SetRenderAttachment(res.activeColorTexture, 0);
                 b.UseTexture(res.cameraDepthTexture);
                 b.UseAllGlobalTextures(true);
                 b.SetRenderFunc(static (PassData p, RasterGraphContext ctx) =>
                 {
-                    ctx.cmd.DrawProcedural(Matrix4x4.identity, p.material, 0, MeshTopology.Triangles, 3);
+                    if (p.fog) ctx.cmd.DrawProcedural(Matrix4x4.identity, p.material, 0, MeshTopology.Triangles, 3);
                     if (p.glow != null) ctx.cmd.DrawMesh(p.glow, Matrix4x4.identity, p.material, 0, 1);
                 });
             }

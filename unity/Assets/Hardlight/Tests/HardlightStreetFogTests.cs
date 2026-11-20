@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Hardlight.Gen;
 using Hardlight.Runtime;
 using Hardlight.Runtime.Dressing;
 using Hardlight.Runtime.Feel;
@@ -71,6 +72,94 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void Glow_StaysOnWithFogOff_OnlyLowQualityOrAnotherDistrictDropsIt()
+        {
+            // tech-artist slice 2b change 4: the sodium light is the street's warmth; `look fog off` drops only the haze
+            Assert.That(HlFogRules.GlowShown(false, true), Is.True, "op 2, high");
+            Assert.That(HlFogRules.GlowShown(true, true), Is.False, "quality low: no glow");
+            Assert.That(HlFogRules.GlowShown(false, false), Is.False, "other districts: no glow");
+            Assert.That(HlFogRules.GlowBuilt(ProfileId.FoundryBelt), Is.True);
+            Assert.That(HlFogRules.GlowBuilt(ProfileId.Undercity), Is.False, "no glow mesh in the Undercity");
+            Assert.That(HlFogRules.GlowBuilt(null), Is.False);
+            var go = new GameObject("fog"); var f = go.AddComponent<HlLookFog>();
+            try
+            {
+                f.Init(null, null);
+                f.Apply(1f, HlFogRules.FogShown(false, false, true), HlFogRules.GlowShown(false, true), 1f, false);
+                Assert.That(f.Shown, Is.False, "look fog off: no haze");
+                Assert.That(f.GlowShown, Is.True, "look fog off: the lamps still glow");
+                f.Apply(1f, HlFogRules.FogShown(true, true, true), HlFogRules.GlowShown(true, true), 1f, false);
+                Assert.That(f.Shown, Is.False); Assert.That(f.GlowShown, Is.False); Assert.That(f.Drawn, Is.False, "quality low: nothing enqueued");
+                f.Apply(0f, true, true, 0f, false);
+                Assert.That(f.GlowShown, Is.False, "lamps dark by day: no glow");
+                f.Apply(1f, false, true, 1f, false);
+                Assert.That(f.Drawn, Is.False, "no weather, no glow mesh: nothing enqueued with the fog off");
+            }
+            finally { if (f.Material != null) Object.DestroyImmediate(f.Material); Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void Fog_WarmLowCoolHigh_AndUnitsStayReadableAtFightRange()
+        {
+            Assert.That(HlFogRules.Density, Is.EqualTo(0.009f).Within(1e-6f));
+            Assert.That(HlFogRules.Start, Is.EqualTo(14f), "the clear zone in front of the lens stays");
+            var night = HlFogRules.At(1f, 0f); var day = HlFogRules.At(0f, 0f);
+            // warm low: redder and less blue than the horizon at night; by day (lamps dark) the same colour
+            Assert.That(night.ColourLow.r - night.ColourLow.b, Is.GreaterThan(night.Colour.r - night.Colour.b + 0.05f), "sodium dusk under the cool horizon");
+            Assert.That(day.ColourLow.r, Is.EqualTo(day.Colour.r).Within(1e-4f)); Assert.That(day.ColourLow.b, Is.EqualTo(day.Colour.b).Within(1e-4f));
+            Assert.That(HlFogRules.WarmAt(night, 0f), Is.EqualTo(1f)); Assert.That(HlFogRules.WarmAt(night, HlFogRules.WarmBelow), Is.EqualTo(1f).Within(1e-5f));
+            Assert.That(HlFogRules.WarmAt(night, HlFogRules.CoolAbove), Is.EqualTo(0f).Within(1e-5f)); Assert.That(HlFogRules.WarmAt(night, 60f), Is.EqualTo(0f));
+            Assert.That(HlFogRules.WarmAt(night, 15f), Is.InRange(0.1f, 0.9f));
+            // readability: from the chase camera (about 6 m over the street) a unit 1 to 8 m up is clear inside 14 m and covered by at most
+            // NearCap out to 100 m, about what 0.0065 per m gave; only the street end beyond sinks
+            foreach (float uy in new[] { 1f, 4f, 8f })
+            {
+                Assert.That(HlFogRules.CoverAt(night, 6f, uy, 12f), Is.EqualTo(0f), "the clear zone");
+                foreach (float dist in new[] { 60f, 80f, 100f })
+                    Assert.That(HlFogRules.CoverAt(night, 6f, uy, dist), Is.LessThanOrEqualTo(HlFogRules.NearCap + 1e-5f), $"unit at {dist} m, {uy} m up");
+            }
+            var old = night; old.Density = 0.0065f; old.NearCap = old.MaxOpacity;
+            Assert.That(HlFogRules.CoverAt(night, 6f, 2f, 100f), Is.LessThanOrEqualTo(HlFogRules.CoverAt(old, 6f, 2f, 100f) + 0.02f), "no more cover on a unit at 100 m than before");
+            Assert.That(HlFogRules.CoverAt(night, 6f, 2f, 40f), Is.GreaterThan(HlFogRules.CoverAt(old, 6f, 2f, 40f)), "thicker inside the street");
+            Assert.That(HlFogRules.CoverAt(night, 6f, 2f, 250f), Is.GreaterThan(0.5f), "the street end sinks");
+            Assert.That(HlFogRules.CoverAt(night, 6f, 60f, 250f), Is.LessThan(HlFogRules.CoverAt(night, 6f, 2f, 250f)), "rooftops stay clearer");
+            // clamps keep the near cap under the max and the ranges ordered
+            var bad = HlFogRules.Clamp(new HlFogRules.FogParams { Density = 0.01f, Falloff = 0.1f, Start = 14f, MaxOpacity = 0.5f, NearCap = 0.9f, NearTo = 5f, FarFrom = 2f, WarmBelow = 30f, CoolAbove = 10f });
+            Assert.That(bad.NearCap, Is.LessThanOrEqualTo(bad.MaxOpacity)); Assert.That(bad.NearTo, Is.GreaterThanOrEqualTo(bad.Start));
+            Assert.That(bad.FarFrom, Is.GreaterThan(bad.NearTo)); Assert.That(bad.CoolAbove, Is.GreaterThan(bad.WarmBelow));
+        }
+
+        [Test]
+        public void Cones_FanToALane_PoolsUnderEachLamp_HaloCoreAmber()
+        {
+            Assert.That(HlFogRules.ConeGain, Is.EqualTo(0.55f).Within(1e-6f));
+            Assert.That(HlFogRules.ConeBottomR, Is.EqualTo(4.5f).Within(1e-6f));
+            Assert.That(HlFogRules.PoolLong, Is.EqualTo(6f)); Assert.That(HlFogRules.PoolShort, Is.EqualTo(4f));
+            Assert.That(HlFogRules.PoolGain, Is.InRange(0.25f, 0.45f));
+            Assert.That(HlFogRules.HaloWhite, Is.InRange(0.2f, 0.7f), "the core goes toward warm white");
+            Assert.That(HlFogRules.VertsPerLamp, Is.EqualTo(12)); Assert.That(HlFogRules.TrisPerLamp, Is.EqualTo(6));
+            var src = System.IO.File.ReadAllText("Assets/Hardlight/Shaders/HlStreetFog.shader");
+            StringAssert.Contains("Blend One OneMinusSrcAlpha", src);
+            StringAssert.Contains("return half4(_HlGlowColor.rgb * pa, 0);   // light only: covers nothing", src, "the pool adds light only");
+            StringAssert.Contains("col = lerp(col, float3(1.0, 0.78, 0.45), _HlGlowC.w * core);", src);
+            StringAssert.Contains("1.0 - smoothstep(_HlFogB.z, _HlFogB.w, y1)", src, "warm low, cool high (WarmAt's twin)");
+            StringAssert.Contains("float cap = lerp(_HlFogC.x, _HlFogA.w, saturate((d - _HlFogC.y) / max(_HlFogC.z - _HlFogC.y, 1.0)));", src, "CoverAt's cap");
+        }
+
+        [Test]
+        public void FogPass_RunsBeforeTheExtractField_OnItsOwnEvent()
+        {
+            Assert.That(HlFogRules.FogEvent, Is.EqualTo(1), "after the ink pass (BeforeRenderingPostProcessing)");
+            Assert.That(HlFogRules.FieldEvent, Is.GreaterThan(HlFogRules.FogEvent), "after the fog: the objective is never fogged");
+            Assert.That(HlFogRules.FieldEvent, Is.LessThan(50), "before AfterRenderingPostProcessing (550 + 50): the bloom still catches both");
+            var fog = System.IO.File.ReadAllText("Assets/Hardlight/Runtime/Feel/HlLookFogPass.cs");
+            var field = System.IO.File.ReadAllText("Assets/Hardlight/Runtime/Feel/ZoneFieldPass.cs");
+            StringAssert.Contains("BeforeRenderingPostProcessing + HlFogRules.FogEvent;", fog);
+            StringAssert.Contains("BeforeRenderingPostProcessing + HlFogRules.FieldEvent;", field);
+            StringAssert.Contains("renderPassEvent = Event;", fog); StringAssert.Contains("renderPassEvent = Event;", field);
+        }
+
+        [Test]
         public void LookFog_IsASwitch_DefaultOn_LookOldOff()
         {
             CollectionAssert.Contains(LookProfile.Names, "fog");
@@ -121,9 +210,9 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Weather_BuildsOneGlowMesh_UnderTheCap()
+        public void Weather_BuildsOneGlowMesh_UnderTheCap_InOp2Only()
         {
-            var d = new District(4, new List<HlEvent>());
+            var d = new District(4, new List<HlEvent>(), ProfileId.FoundryBelt);
             foreach (bool web in new[] { false, true })
             {
                 HlFogRules.WebOverride = web;
@@ -140,10 +229,28 @@ namespace Hardlight.Tests
                     Assert.That(w.GlowCount, Is.LessThanOrEqualTo(HlFogRules.HaloCap(web)));
                     float minFoot = float.MaxValue; foreach (var lp in w.Lamps) minFoot = Mathf.Min(minFoot, lp.Foot.y);
                     Assert.That(w.StreetY, Is.EqualTo(minFoot), "the fog sits on the street");
+                    Assert.That(w.GlowMesh.indexFormat, Is.EqualTo(UnityEngine.Rendering.IndexFormat.UInt16), "at most 1,920 vertices");
+                    // a pool per lamp, its long axis along the kerb (uv1.x 2: along x, 3: along z)
+                    var uv1 = new List<Vector2>(); w.GlowMesh.GetUVs(1, uv1);
+                    int pools = 0; foreach (var u in uv1) if (u.x > 1.5f) pools++;
+                    Assert.That(pools, Is.EqualTo(n * 4), "four corners of one pool a lamp");
                     w.BuildFor(null); Assert.That(w.GlowMesh, Is.Null); Assert.That(w.GlowCount, Is.EqualTo(0));
                 }
                 finally { w.FreeMeshes(); Object.DestroyImmediate(go); }
             }
+            // the Undercity: lamps and the fog's street height, no glow mesh
+            HlFogRules.WebOverride = null;
+            var u4 = new District(4, new List<HlEvent>());
+            var go2 = new GameObject("weather"); var w2 = go2.AddComponent<HlWeather>();
+            try
+            {
+                w2.Init(null); w2.BuildFor(u4);
+                Assert.That(w2.LampCount, Is.GreaterThan(0));
+                Assert.That(w2.GlowMesh, Is.Null, "the glow mesh is built in op 2 only"); Assert.That(w2.GlowCount, Is.EqualTo(0));
+                float minFoot = float.MaxValue; foreach (var lp in w2.Lamps) minFoot = Mathf.Min(minFoot, lp.Foot.y);
+                Assert.That(w2.StreetY, Is.EqualTo(minFoot));
+            }
+            finally { w2.FreeMeshes(); Object.DestroyImmediate(go2); }
         }
 
         [Test]
@@ -154,15 +261,19 @@ namespace Hardlight.Tests
             {
                 f.Init(null, null);
                 Assert.That(f.Material, Is.Not.Null, "Hardlight/StreetFog resolves");
-                f.Apply(1f, true, 1f, true);
+                f.Apply(1f, true, true, 1f, true);
                 Assert.That(f.Shown, Is.True);
                 var a = f.Material.GetVector("_HlFogA");
                 Assert.That(a.x, Is.EqualTo(HlFogRules.Density).Within(1e-6f)); Assert.That(a.w, Is.EqualTo(HlFogRules.MaxOpacity).Within(1e-6f));
                 Assert.That(f.Material.GetVector("_HlGlowB").w, Is.EqualTo(1f), "rain flecks in the cones");
                 Assert.That(f.Material.GetVector("_HlGlowA").x, Is.EqualTo(1f));
-                HlFogRules.WebOverride = true; f.Apply(1f, true, 1f, false);
+                HlFogRules.WebOverride = true; f.Apply(1f, true, true, 1f, false);
                 Assert.That(f.Material.GetVector("_HlGlowA").y, Is.EqualTo(HlFogRules.HaloRangeWeb)); Assert.That(f.Material.GetVector("_HlGlowB").w, Is.EqualTo(0f));
-                f.Apply(1f, false, 1f, false); Assert.That(f.Shown, Is.False);
+                Assert.That(f.Material.GetVector("_HlGlowC").z, Is.EqualTo(HlFogRules.ConeGain)); Assert.That(f.Material.GetVector("_HlGlowB").z, Is.EqualTo(HlFogRules.ConeBottomR));
+                Assert.That(f.Material.GetVector("_HlGlowD"), Is.EqualTo(new Vector4(HlFogRules.PoolLong * 0.5f, HlFogRules.PoolShort * 0.5f, HlFogRules.PoolGain, HlFogRules.PoolDepth)));
+                Assert.That(f.Material.GetVector("_HlFogC").x, Is.EqualTo(HlFogRules.NearCap).Within(1e-6f));
+                Assert.That(f.Material.GetVector("_HlFogB").z, Is.EqualTo(HlFogRules.WarmBelow)); Assert.That(f.Material.GetVector("_HlFogB").w, Is.EqualTo(HlFogRules.CoolAbove));
+                f.Apply(1f, false, true, 1f, false); Assert.That(f.Shown, Is.False);
             }
             finally { if (f.Material != null) Object.DestroyImmediate(f.Material); Object.DestroyImmediate(go); }
         }

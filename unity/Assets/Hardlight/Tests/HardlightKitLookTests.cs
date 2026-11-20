@@ -1,5 +1,10 @@
+using System.Collections.Generic;
 using System.IO;
+using Hardlight.Gen;
+using Hardlight.Runtime;
+using Hardlight.Runtime.Dressing;
 using Hardlight.Runtime.Feel;
+using Hardlight.Sim;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -112,7 +117,7 @@ namespace Hardlight.Tests
             StringAssert.Contains("o.tint *= lerp(", f, "the grime seep multiplies the kind's own tint");
             Assert.That(f, Does.Not.Contain("_Time"));
             var s = File.ReadAllText(Lit);
-            StringAssert.Contains("float kfade = _FacadeKind > 5.5 ? 1.0 : fade;", s, "kind 6 bands are not faded: they reach past the kit ring");
+            StringAssert.Contains("float kfade = fkind > 5.5 ? 1.0 : fade;", s, "kind 6 bands are not faded: they reach past the kit ring");
             Assert.That(Hardlight.Runtime.Dressing.KitCatalog.HallBase, Is.EqualTo(8), "kind 6 draws the base top at 8 m");
             Assert.That(Hardlight.Runtime.Dressing.KitCatalog.Bay, Is.EqualTo(4), "kind 6 draws bay lines every 4 m");
         }
@@ -126,6 +131,76 @@ namespace Hardlight.Tests
                 Assert.That(sh, Is.Not.Null, n);
                 Assert.IsFalse(UnityEditor.ShaderUtil.ShaderHasError(sh), n + " compiles on this graphics API (Metal and DX11 still need a player build)");
             }
+        }
+
+        [Test]
+        public void Facade_Kind6_OnlyOnHalls_StripOnlyOnLongFaces_ShaderMatchesTheTwin()
+        {
+            // reviewer round 1 must-fix 2 (section 13: the band "on the long faces"; the flank shed has none): the shader asks HlHallFace,
+            // a global array of hall rects (no keyword), before it draws kind 6; HlFacadeHalls.FaceAt is its twin
+            var f = File.ReadAllText(Facade);
+            StringAssert.Contains("#define HL_HALL_MAX " + HlFacadeHalls.Max, f);
+            StringAssert.Contains("#define HL_HALL_EDGE " + HlFacadeHalls.Edge.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), f);
+            StringAssert.Contains("float4 _HlHallRects[HL_HALL_MAX];", f);
+            StringAssert.Contains("return (facesZ ? w >= d : d >= w) ? 2 : 1;", f, "long face 2, short face 1 (as FaceAt)");
+            var s = File.ReadAllText(Lit);
+            StringAssert.Contains("if (fkind > 5.5) { int hf = HlHallFace(ws, n); hallStrip = hf == 2 ? 1.0 : 0.0; if (hf == 0) fkind = _FacadeParams.w; }", s);
+            StringAssert.Contains("fo.glow *= hallStrip;", s, "the furnace strip on long faces only");
+            Assert.That(f + s, Does.Not.Contain("shader_feature"));
+
+            // the twin, on a rect 40 x 16 (long along x) and a square 20 x 20
+            var halls = new List<Rect2> { new Rect2(100, 200, 140, 216), new Rect2(300, 300, 320, 320) };
+            Assert.AreEqual(HlFacadeHalls.LongFace, HlFacadeHalls.FaceAt(new Vector3(120, 10, 216), Vector3.forward, halls), "north face of a long-x hall");
+            Assert.AreEqual(HlFacadeHalls.LongFace, HlFacadeHalls.FaceAt(new Vector3(120, 10, 200), Vector3.back, halls));
+            Assert.AreEqual(HlFacadeHalls.ShortFace, HlFacadeHalls.FaceAt(new Vector3(140, 10, 208), Vector3.right, halls), "east (short) face: kind 6, no strip");
+            Assert.IsFalse(HlFacadeHalls.Strip(new Vector3(100, 10, 208), Vector3.left, halls));
+            Assert.AreEqual(HlFacadeHalls.LongFace, HlFacadeHalls.FaceAt(new Vector3(320, 10, 310), Vector3.right, halls), "a square hall: every face is long");
+            Assert.AreEqual(HlFacadeHalls.NotAHall, HlFacadeHalls.FaceAt(new Vector3(141, 10, 208), Vector3.right, halls), "a metre off: not a hall");
+            Assert.AreEqual(HlFacadeHalls.NotAHall, HlFacadeHalls.FaceAt(new Vector3(120, 10, 216), Vector3.forward, null));
+
+            // a real Foundry district with the kit on: every hall fed, the shed and short faces get no strip, the fallback is the band's kind
+            var d = new District(4242, new List<HlEvent>(), ProfileId.FoundryBelt);
+            bool oldKit = LookProfile.Kit; LookProfile.Kit = true;
+            var dv = new GameObject("district").AddComponent<DistrictView>();
+            try
+            {
+                dv.Init(d);
+                var plan = dv.FoundryKitPlan;
+                Assert.IsNotNull(plan, "the kit mounts on seed 4242");
+                var hr = new List<Rect2>(); Rect2? shed = null;
+                foreach (var b in plan.Buildings) { if (b.Kind == KitBuilding.Hall) hr.Add(b.Rect); else if (b.Kind == KitBuilding.Shed && b.Rect.W > 0) shed = b.Rect; }
+                Assert.Greater(hr.Count, 0);
+                Assert.LessOrEqual(hr.Count, HlFacadeHalls.Max, "every hall fits the shader's array");
+                Assert.AreEqual(hr.Count, HlFacadeHalls.Count, "every hall fed");
+                Assert.AreEqual(hr.Count, Shader.GetGlobalFloat("_HlHallCount"));
+                var g = Shader.GetGlobalVectorArray("_HlHallRects");
+                for (int i = 0; i < hr.Count; i++) Assert.AreEqual(new Vector4(hr[i].X0, hr[i].Z0, hr[i].X1, hr[i].Z1), g[i], "hall " + i);
+                foreach (var r in hr)
+                {
+                    bool longX = r.W >= r.D, longZ = r.D >= r.W;
+                    Assert.AreEqual(longX ? HlFacadeHalls.LongFace : HlFacadeHalls.ShortFace, HlFacadeHalls.FaceAt(new Vector3(r.CX, 10f, r.Z1), Vector3.forward, hr), r + " north");
+                    Assert.AreEqual(longX ? HlFacadeHalls.LongFace : HlFacadeHalls.ShortFace, HlFacadeHalls.FaceAt(new Vector3(r.CX, 10f, r.Z0), Vector3.back, hr), r + " south");
+                    Assert.AreEqual(longZ ? HlFacadeHalls.LongFace : HlFacadeHalls.ShortFace, HlFacadeHalls.FaceAt(new Vector3(r.X1, 10f, r.CZ), Vector3.right, hr), r + " east");
+                    Assert.AreEqual(longZ ? HlFacadeHalls.LongFace : HlFacadeHalls.ShortFace, HlFacadeHalls.FaceAt(new Vector3(r.X0, 10f, r.CZ), Vector3.left, hr), r + " west");
+                    var band = BuildingKinds.BandOf(d.Level, r.CX);
+                    Assert.AreEqual(DistrictView.FacadeKindFoundryHall, dv.FacadeKindNow(band, Ink.Slate));
+                }
+                Assert.IsTrue(shed.HasValue, "seed 4242 has a flank shed");
+                var sr = shed.Value;
+                foreach (var (p, n) in new[] { (new Vector3(sr.CX, 10f, sr.Z1), Vector3.forward), (new Vector3(sr.CX, 10f, sr.Z0), Vector3.back), (new Vector3(sr.X1, 10f, sr.CZ), Vector3.right), (new Vector3(sr.X0, 10f, sr.CZ), Vector3.left) })
+                    Assert.AreEqual(HlFacadeHalls.NotAHall, HlFacadeHalls.FaceAt(p, n, hr), "the flank shed is no hall: no furnace strip, its band's own kind");
+                // the fallback kind on every band's Slate material is that band's own kind
+                for (int b = 0; b < 4; b++)
+                {
+                    var band = (Band)b;
+                    if (dv.FacadeKindNow(band, Ink.Slate) != DistrictView.FacadeKindFoundryHall) continue;
+                    Assert.AreEqual(DistrictView.FacadeKindOf(band, Ink.Slate), dv.FacadeFallbackNow(band, Ink.Slate), band + ": the fallback is the band's kind");
+                }
+                dv.ReleaseFoundryKit();
+                Assert.AreEqual(0, HlFacadeHalls.Count, "unmounting clears the halls");
+                Assert.AreEqual(0f, Shader.GetGlobalFloat("_HlHallCount"));
+            }
+            finally { LookProfile.Kit = oldKit; Object.DestroyImmediate(dv.gameObject); HlFacadeHalls.Feed(null); }
         }
 
         [Test]

@@ -16,9 +16,13 @@ namespace Hardlight.Runtime.Feel
 
         sealed class PassData { public Mesh mesh; public Material material; public Matrix4x4 matrix; }
 
+        /// After the ink pass and after the street fog (HlLookFogPass.Event, + 1): its own event, so the field is never fogged and never
+        /// depends on the order the passes subscribed in.
+        public const RenderPassEvent Event = RenderPassEvent.BeforeRenderingPostProcessing + HlFogRules.FieldEvent;
+
         public ZoneFieldPass()
         {
-            renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing + 1;   // after HlLook's ink pass (BeforeRenderingPostProcessing)
+            renderPassEvent = Event;
             requiresIntermediateTexture = true;
             ConfigureInput(ScriptableRenderPassInput.Depth);
         }

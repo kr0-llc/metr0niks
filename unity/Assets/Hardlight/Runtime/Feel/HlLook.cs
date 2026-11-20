@@ -237,7 +237,7 @@ namespace Hardlight.Runtime.Feel
             bool foundry = HlFogRules.IsFoundry(runner != null ? runner.Raid : null);
             bool rain = HlFogRules.RainShown(t, low, foundry, LookProfile.RainSet, LookProfile.Rain);
             if (Weather != null) Weather.SetBlend(t, rain, b.Lamps);
-            if (Fog != null) Fog.Apply(t, HlFogRules.FogShown(LookProfile.Fog, low, foundry), Weather != null ? Weather.LampLevel : 0f, rain);
+            if (Fog != null) Fog.Apply(t, HlFogRules.FogShown(LookProfile.Fog, low, foundry), HlFogRules.GlowShown(low, foundry), Weather != null ? Weather.LampLevel : 0f, rain);
             if (spill != null) spill.SetBlend(t, neon ? b.Spill : 0, b.Pool);
         }
 

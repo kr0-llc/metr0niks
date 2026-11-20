@@ -66,6 +66,8 @@ namespace Hardlight.Runtime
         public Material FoundryKitGlowMaterial => fkMats != null && fkMats.Length > 1 ? fkMats[1] : null;
         /// <summary>The facade kind a column material draws now (tests: kind 6 on the Foundry hall walls while the kit is mounted).</summary>
         public int FacadeKindNow(Dressing.Band band, byte ink) => inkMats != null ? Mathf.RoundToInt(inkMats[(int)band][ink].GetFloat(FacadeKindId)) : -1;
+        /// The facade kind a column material falls back to off the Foundry halls (_FacadeParams.w; tests: the band's own kind under kind 6).
+        public int FacadeFallbackNow(Dressing.Band band, byte ink) => inkMats != null ? Mathf.RoundToInt(inkMats[(int)band][ink].GetVector(FacadeParamsId).w) : -1;
         static readonly int KitWinId = Shader.PropertyToID("_KitWin");
         /// <summary>HlFacade's Foundry hall kind (tech-artist slice 2b): the kit's far match on the hall walls' voxel face past the kit ring.</summary>
         public const int FacadeKindFoundryHall = 6;
@@ -91,18 +93,25 @@ namespace Hardlight.Runtime
         }
 
         // The hall walls' facade (HlFacade kind 6) while the kit stands, the kind's own facade otherwise. Column materials are one per band and
-        // wall byte, so it is the Slate material of every band a hall stands in (the shed's Slate voxels there get it too: a far face only).
+        // wall byte, so kind 6 goes on the Slate material of every band a hall stands in; the shader then draws it only on the hall rects fed
+        // here (Feel.HlFacadeHalls: the strip on long faces only) and the band's own kind (_FacadeParams.w) on the shed and other Slate walls.
+        readonly List<Rect2> fkHallRects = new List<Rect2>();
         void KitFacade()
         {
             if (inkMats == null) return;
             var on = new bool[Bands];
+            fkHallRects.Clear();
             if (fkRoot != null && fkPlan != null && LookProfile.Facade)
                 foreach (var b in fkPlan.Buildings)
-                    if (b.Kind == KitBuilding.Hall) for (int x = b.Rect.X0; x < b.Rect.X1; x++) on[(int)BandAt(x)] = true;
+                    if (b.Kind == KitBuilding.Hall) { fkHallRects.Add(b.Rect); for (int x = b.Rect.X0; x < b.Rect.X1; x++) on[(int)BandAt(x)] = true; }
+            Feel.HlFacadeHalls.Feed(fkHallRects);
             for (int b = 0; b < Bands; b++)
             {
                 var m = inkMats[b] != null ? inkMats[b][RInk.Slate] : null;
-                if (m != null) m.SetFloat(FacadeKindId, on[b] ? FacadeKindFoundryHall : FacadeKindOf((Dressing.Band)b, RInk.Slate));
+                if (m == null) continue;
+                int own = FacadeKindOf((Dressing.Band)b, RInk.Slate);
+                m.SetFloat(FacadeKindId, on[b] ? FacadeKindFoundryHall : own);
+                var fp = m.GetVector(FacadeParamsId); fp.w = own; m.SetVector(FacadeParamsId, fp);
             }
         }
 

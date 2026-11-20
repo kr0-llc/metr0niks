@@ -3,23 +3,34 @@
 // depth as sky, which would erase a halo seen against the sky, and the bloom still catches the halo cores.
 // Pass 0 "Fog": one full-screen triangle. Height and distance fog from the camera depth texture: density falls off exponentially with
 // height above _HlFogB.x and is integrated along the view ray (closed form, no march), so the street floor sinks into the haze and
-// rooftops stay clear. Premultiplied: rgb = fog colour x a, alpha = a x extinction share, so a bright sign loses less than it gains
-// (neon still cuts through). Sky pixels (no depth) are left to the ink pass's horizon.
-// Pass 1 "Glow": one mesh for every lamp (HlWeather.GlowMesh), four corners per sprite, billboarded here: a halo facing the camera at
-// the lamp head and a cone turned about the vertical under it, drawn as two flat ink bands (a soft outer wash, a brighter core), with
-// rain flecks falling through it when it rains. Each sprite fades in from the lens and out with distance (beyond its range its four
-// corners collapse to one point: no pixels), and fades against the scene depth (a soft edge where a cone meets the street).
-// No keyword, no variant: two passes, material values only. ALU: fog about 30 per pixel, one depth tap; glow about 25, one depth tap.
+// rooftops stay clear. Warm low, cool high (tech-artist slice 2b change 3): under _HlFogB.z metres the colour is _HlFogColorLow (the
+// horizon toward the sodium dusk), back to _HlFogColor (the horizon) by _HlFogB.w. The cover is capped at _HlFogC.x out to _HlFogC.y
+// metres, rising to the full cap by _HlFogC.z, so units at fight range stay readable and only the street end sinks. Premultiplied:
+// rgb = fog colour x a, alpha = a x extinction share, so a bright sign loses less than it gains (neon still cuts through). Sky pixels
+// (no depth) are left to the ink pass's horizon. HlFogRules.CoverAt and WarmAt are the C# twins.
+// Pass 1 "Glow": one mesh for every lamp (HlWeather.GlowMesh), four corners per sprite, placed here: a halo facing the camera at the
+// lamp head, a cone turned about the vertical under it, and a ground pool on the street under the head. Halo and cone are two flat
+// ink bands (a soft outer wash, a brighter core), with rain flecks falling through the cone when it rains; the halo core goes toward
+// warm white so it reads amber over the indigo, and halo and cone cover a share of what is behind them (premultiplied), so the sky
+// under a halo turns amber instead of salmon. The pool is a two-band ellipse lit onto the scene's own surface (reconstructed from the
+// depth texture: it lights the street and a kerb, never a wall or a mech's body above it), additive only. Each sprite fades in from the
+// lens and out with distance (beyond its range its corners collapse to one point: no pixels).
+// No keyword, no variant: two passes, material values only. ALU: fog about 36 per pixel, one depth tap; glow about 25 (pool about 35),
+// one depth tap.
 Shader "Hardlight/StreetFog"
 {
     Properties
     {
         _HlFogA ("Fog: density, falloff, start, max opacity", Vector) = (0.006, 0.12, 14, 0.8)
-        _HlFogB ("Fog: base height, extinction share", Vector) = (0, 0.8, 0, 0)
-        _HlFogColor ("Fog colour (linear)", Color) = (0.2, 0.16, 0.34, 1)
+        _HlFogB ("Fog: base height, extinction share, warm below m, cool above m", Vector) = (0, 0.8, 6, 25)
+        _HlFogC ("Fog: near cap, near to m, full cap from m", Vector) = (0.25, 100, 180, 0)
+        _HlFogColor ("Fog colour high (linear)", Color) = (0.2, 0.16, 0.34, 1)
+        _HlFogColorLow ("Fog colour low (linear)", Color) = (0.32, 0.18, 0.2, 1)
         _HlGlowA ("Glow: intensity, halo range, cone range, near fade", Vector) = (1, 160, 100, 6)
         _HlGlowB ("Glow: cone length, cone top r, cone bottom r, rain", Vector) = (7.2, 0.35, 2.4, 0)
-        _HlGlowC ("Glow: halo size, halo gain, cone gain", Vector) = (2.4, 1.4, 0.32, 0)
+        _HlGlowC ("Glow: halo size, halo gain, cone gain, halo core white", Vector) = (2.2, 1.3, 0.55, 0.45)
+        _HlGlowD ("Pool: half long m, half short m, gain, depth band m", Vector) = (3, 2, 0.35, 0.8)
+        _HlGlowE ("Glow: halo cover, cone cover, head height over the street", Vector) = (0.5, 0.2, 7, 0)
         _HlGlowColor ("Sodium (linear)", Color) = (1, 0.45, 0.07, 1)
     }
     SubShader
@@ -31,7 +42,7 @@ Shader "Hardlight/StreetFog"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            float4 _HlFogA, _HlFogB, _HlFogColor, _HlGlowA, _HlGlowB, _HlGlowC, _HlGlowColor;
+            float4 _HlFogA, _HlFogB, _HlFogC, _HlFogColor, _HlFogColorLow, _HlGlowA, _HlGlowB, _HlGlowC, _HlGlowD, _HlGlowE, _HlGlowColor;
         CBUFFER_END
         ENDHLSL
 
@@ -69,8 +80,10 @@ Shader "Hardlight/StreetFog"
                 // the mean of exp(-k y) along the ray, relative to the camera's height: (1 - e^-kd) / kd, its series near kd = 0
                 float shape = abs(kd) > 0.001 ? (1.0 - exp(-kd)) / kd : 1.0 - 0.5 * kd;
                 float od = _HlFogA.x * exp(-k * y0) * shape * max(d - _HlFogA.z, 0.0);
-                float a = (1.0 - exp(-od)) * _HlFogA.w;
-                return half4(_HlFogColor.rgb * a, a * _HlFogB.y);
+                float cap = lerp(_HlFogC.x, _HlFogA.w, saturate((d - _HlFogC.y) / max(_HlFogC.z - _HlFogC.y, 1.0)));
+                float a = min((1.0 - exp(-od)) * _HlFogA.w, cap);
+                float3 col = lerp(_HlFogColor.rgb, _HlFogColorLow.rgb, 1.0 - smoothstep(_HlFogB.z, _HlFogB.w, y1));
+                return half4(col * a, a * _HlFogB.y);
             }
             ENDHLSL
         }
@@ -78,14 +91,14 @@ Shader "Hardlight/StreetFog"
         Pass
         {
             Name "Glow"
-            Blend One One
+            Blend One OneMinusSrcAlpha
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
             // positionOS: the lamp head (world: the mesh is drawn with the identity); uv0: the corner (x -1..1 across, y 0..1 down);
-            // uv1: x 0 halo, 1 cone; y the lamp's seed 0..1
+            // uv1: x 0 halo, 1 cone, 2 pool long along x, 3 pool long along z; y the lamp's seed 0..1
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float2 uv1 : TEXCOORD1; };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float4 info : TEXCOORD1; };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float4 info : TEXCOORD1; float4 pool : TEXCOORD2; };
             Varyings vert (Attributes i)
             {
                 Varyings o;
@@ -93,11 +106,18 @@ Shader "Hardlight/StreetFog"
                 float3 toCam = _WorldSpaceCameraPos - head;
                 float dist = max(length(toCam), 0.001);
                 float3 v = toCam / dist;
-                bool cone = i.uv1.x > 0.5;
-                float range = cone ? _HlGlowA.z : _HlGlowA.y;
+                bool cone = i.uv1.x > 0.5 && i.uv1.x < 1.5, pool = i.uv1.x > 1.5;
+                float range = cone || pool ? _HlGlowA.z : _HlGlowA.y;
                 float fade = saturate((range - dist) / (range * 0.35)) * saturate((dist - _HlGlowA.w) / _HlGlowA.w);
                 float3 p;
-                if (cone)
+                o.pool = float4(head.x, head.y - _HlGlowE.z, head.z, i.uv1.x > 2.5 ? 1.0 : 0.0);
+                if (pool)
+                {
+                    // flat on the street under the head, 15 % over the ellipse so a kerb a little above the street is still covered
+                    float2 hl = (o.pool.w > 0.5 ? _HlGlowD.yx : _HlGlowD.xy) * 1.15;
+                    p = float3(head.x + i.uv.x * hl.x, o.pool.y + 0.05, head.z + (i.uv.y * 2.0 - 1.0) * hl.y);
+                }
+                else if (cone)
                 {
                     // turned about the vertical to face the camera; thinner as the view looks down on it (a cone seen from above is a disc)
                     float3 side = cross(float3(0, 1, 0), v); float sl = length(side);
@@ -115,16 +135,33 @@ Shader "Hardlight/StreetFog"
                 if (fade <= 0.0) p = head;   // all four corners on one point: nothing rasterised
                 o.positionCS = TransformWorldToHClip(p);
                 o.uv = i.uv;
-                o.info = float4(fade, cone ? 1.0 : 0.0, i.uv1.y, -TransformWorldToView(p).z);
+                o.info = float4(fade, pool ? 2.0 : (cone ? 1.0 : 0.0), i.uv1.y, -TransformWorldToView(p).z);
                 return o;
             }
             half4 frag (Varyings i) : SV_Target
             {
                 float fade = i.info.x;
                 float2 suv = GetNormalizedScreenSpaceUV(i.positionCS);
-                float sceneEye = LinearEyeDepth(SampleSceneDepth(suv), _ZBufferParams);
+                float rawD = SampleSceneDepth(suv);
+                if (i.info.y > 1.5)
+                {
+                    // the ground pool: lit onto the scene's own surface where it lies within the depth band of the street under the head
+                    #if !UNITY_REVERSED_Z
+                        rawD = lerp(UNITY_NEAR_CLIP_VALUE, 1.0, rawD);
+                    #endif
+                    float3 wp = ComputeWorldSpacePosition(suv, rawD, UNITY_MATRIX_I_VP);
+                    float2 rel = wp.xz - i.pool.xz;
+                    float2 e = i.pool.w > 0.5 ? float2(rel.x / _HlGlowD.y, rel.y / _HlGlowD.x) : float2(rel.x / _HlGlowD.x, rel.y / _HlGlowD.y);
+                    float r = length(e);
+                    float band = 1.0 - smoothstep(0.0, _HlGlowD.w, abs(wp.y - i.pool.y) - 0.2);
+                    float outer = 1.0 - smoothstep(0.86, 1.0, r), core = 1.0 - smoothstep(0.48, 0.56, r);   // two flat bands: drawn, not airbrushed
+                    float pa = (0.45 * outer + 0.55 * core) * band * _HlGlowD.z * fade * _HlGlowA.x;
+                    return half4(_HlGlowColor.rgb * pa, 0);   // light only: covers nothing
+                }
+                float sceneEye = LinearEyeDepth(rawD, _ZBufferParams);
                 fade *= saturate((sceneEye - i.info.w) / 1.2);   // behind a wall: gone; meeting the street: a soft edge
-                float a;
+                float a, cover;
+                float3 col = _HlGlowColor.rgb;
                 if (i.info.y > 0.5)
                 {
                     float x = abs(i.uv.x), y = i.uv.y;
@@ -137,14 +174,19 @@ Shader "Hardlight/StreetFog"
                     float st = frac(y * 5.0 - _Time.y * 2.6 + ph);
                     float fleck = smoothstep(0.88, 1.0, st) * outer * _HlGlowB.w;
                     a = (band + fleck * 0.9) * along * _HlGlowC.z;
+                    cover = _HlGlowE.y;
                 }
                 else
                 {
+                    // a tight wash and a core toward warm white: amber over the indigo, never salmon
                     float r = length(float2(i.uv.x, i.uv.y * 2.0 - 1.0));
-                    float wash = 1.0 - smoothstep(0.35, 1.0, r), core = 1.0 - smoothstep(0.12, 0.22, r);
-                    a = (0.35 * wash * wash + 0.65 * core) * _HlGlowC.y;
+                    float wash = 1.0 - smoothstep(0.3, 0.75, r), core = 1.0 - smoothstep(0.12, 0.22, r);
+                    a = (0.3 * wash * wash + 0.7 * core) * _HlGlowC.y;
+                    col = lerp(col, float3(1.0, 0.78, 0.45), _HlGlowC.w * core);
+                    cover = _HlGlowE.x;
                 }
-                return half4(_HlGlowColor.rgb * (a * fade * _HlGlowA.x), 0);
+                float k = a * fade * _HlGlowA.x;
+                return half4(col * k, saturate(k * cover));
             }
             ENDHLSL
         }

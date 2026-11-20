@@ -49,8 +49,9 @@ namespace Hardlight.Runtime.Feel
         public ParticleSystem RainSystem => rain;
         readonly List<Mesh> meshes = new List<Mesh>();      // the lamp post and head meshes of the current build (destroyed on rebuild and on destroy)
         public int MeshCount => meshes.Count;
-        /// The sodium glow (Foundry kit step C, HlLookFog): one mesh for every glowing lamp (HlFogRules.PickHalos under the cap), a halo
-        /// and a cone each, four corners apiece at the lamp head (Hardlight/StreetFog pass 1 billboards them). Null with no lamps.
+        /// The sodium glow (Foundry kit step C, HlLookFog): one mesh for every glowing lamp (HlFogRules.PickHalos under the cap), a halo,
+        /// a cone and a ground pool each, four corners apiece at the lamp head (Hardlight/StreetFog pass 1 places them). Built in op 2 only
+        /// (HlFogRules.GlowBuilt); null with no lamps or in any other district.
         public Mesh GlowMesh { get; private set; }
         public int GlowCount { get; private set; }
         /// The street height the fog sits on: the lowest lamp foot (0 with no lamps).
@@ -212,19 +213,20 @@ namespace Hardlight.Runtime.Feel
             }
             posts.Emit(root, "lamp posts and barricades", litMat, true, meshes);
             heads.Emit(root, "lamp heads", headMat, false, meshes);
-            BuildGlow(HlFogRules.HaloCap(HlFogRules.Web));
+            float y0 = float.MaxValue; foreach (var lp in lamps) y0 = Mathf.Min(y0, lp.Foot.y);
+            StreetY = lamps.Count > 0 ? y0 : 0f;   // the fog's base, every district (the fog itself is op 2 only)
+            if (HlFogRules.GlowBuilt(d.Level != null ? d.Level.Profile : (Hardlight.Gen.ProfileId?)null)) BuildGlow(HlFogRules.HaloCap(HlFogRules.Web));
             nextPick = 0f;
             fade.Snap(want, 0);
         }
 
-        // The glow mesh: per glowing lamp a halo (uv1.x 0) and a cone (uv1.x 1), each four corners at the head with uv0 the corner
-        // (x -1..1, y 0..1) and uv1.y the lamp's seed; bounds cover the cones down to the street. Owned by meshes (freed on rebuild).
+        // The glow mesh: per glowing lamp a halo (uv1.x 0), a cone (uv1.x 1) and a ground pool (uv1.x 2: long axis along x, 3: along z, the
+        // kerb's run, across the lamp's arm), each four corners at the head with uv0 the corner (x -1..1, y 0..1) and uv1.y the lamp's seed;
+        // bounds cover the cones and pools down to the street. Owned by meshes (freed on rebuild). 12 vertices a lamp: UInt16 indices.
         readonly List<int> glowPick = new List<int>();
         void BuildGlow(int cap)
         {
             if (lamps.Count == 0) return;
-            float y0 = float.MaxValue; foreach (var lp in lamps) y0 = Mathf.Min(y0, lp.Foot.y);
-            StreetY = y0;
             HlFogRules.PickHalos(lamps.Count, cap, glowPick);
             int n = glowPick.Count; if (n == 0) return;
             var v = new Vector3[n * HlFogRules.VertsPerLamp]; var uv = new Vector2[v.Length]; var uv1 = new Vector2[v.Length];
@@ -232,21 +234,22 @@ namespace Hardlight.Runtime.Feel
             var b = new Bounds(lamps[glowPick[0]].Head, Vector3.zero);
             for (int k = 0; k < n; k++)
             {
-                var head = lamps[glowPick[k]].Head;
+                var lp = lamps[glowPick[k]]; var head = lp.Head;
                 float seed = (glowPick[k] * 0.6180339f) % 1f;
-                for (int q = 0; q < 2; q++)
+                float poolAxis = DX[lp.Dir] != 0 ? 3f : 2f;   // the arm reaches along x: the kerb runs along z
+                for (int q = 0; q < 3; q++)
                 {
-                    int o = k * 8 + q * 4, t = (k * 2 + q) * 6;
-                    for (int c = 0; c < 4; c++) { v[o + c] = head; uv1[o + c] = new Vector2(q, seed); }
+                    int o = k * 12 + q * 4, t = (k * 3 + q) * 6;
+                    for (int c = 0; c < 4; c++) { v[o + c] = head; uv1[o + c] = new Vector2(q < 2 ? q : poolAxis, seed); }
                     uv[o] = new Vector2(-1, 0); uv[o + 1] = new Vector2(1, 0); uv[o + 2] = new Vector2(1, 1); uv[o + 3] = new Vector2(-1, 1);
                     tri[t] = o; tri[t + 1] = o + 1; tri[t + 2] = o + 2; tri[t + 3] = o; tri[t + 4] = o + 2; tri[t + 5] = o + 3;
                 }
                 b.Encapsulate(head);
             }
             b.Expand(new Vector3(2f * (HlFogRules.ConeBottomR + HlFogRules.HaloSize), 2f * (LampHeight + HlFogRules.HaloSize), 2f * (HlFogRules.ConeBottomR + HlFogRules.HaloSize)));
-            var mesh = new Mesh { name = "hl lamp glow", indexFormat = IndexFormat.UInt32 };
+            var mesh = new Mesh { name = "hl lamp glow", indexFormat = IndexFormat.UInt16 };   // at most 160 x 12 vertices
             mesh.vertices = v; mesh.uv = uv; mesh.uv2 = uv1; mesh.triangles = tri; mesh.bounds = b;
-            mesh.UploadMeshData(false);   // kept readable: the tests count it; 8 vertices a lamp
+            mesh.UploadMeshData(false);   // kept readable: the tests count it; 12 vertices a lamp
             meshes.Add(mesh); GlowMesh = mesh; GlowCount = n;
         }
 

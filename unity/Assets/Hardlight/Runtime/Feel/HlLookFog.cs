@@ -10,14 +10,25 @@ namespace Hardlight.Runtime.Feel
     // at night", "rain and fog must look really nice and be very performant ... the sodium lights going through look cool"). Look only; no rule.
     // The rules (pure, tested by HardlightStreetFogTests): rain shows in op 2 (the Foundry Belt raids) once the night blend is past
     // HlDayNight.RainFrom, never on quality low; `look rain on|off` overrides it anywhere (LookProfile.RainSet); other districts keep the old
-    // rule (off unless `look rain on`). Fog and lamp glow show in op 2 with `look fog` on (default), never on quality low; `look fog off`
-    // is the district as it was. The web keeps the same fog (it is one full-screen draw either way) and fewer, shorter-range lamp glows.
+    // rule (off unless `look rain on`). The fog shows in op 2 with `look fog` on (default), never on quality low. The lamp glow (halos,
+    // cones, ground pools) shows in op 2 whenever the quality is not low, `look fog` or not (tech-artist slice 2b change 4: the sodium
+    // light is the street's warmth, the haze is a separate choice). So `look fog off` drops only the haze; op 2 as it was before step C
+    // is quality low (or `look fog off` plus `look rain off`, which still keeps the lamp glow). The web keeps the same fog (one full-screen
+    // draw either way) and fewer, shorter-range lamp glows.
     public static class HlFogRules
     {
         /// Fog at night: optical density per metre at the street (base height), the height falloff per metre (half every 6.3 m up),
         /// metres of clear air in front of the lens (the mech stays crisp), the most the fog may cover, and the share of the scene it
         /// dims for what it adds (under 1: a sign loses less than the fog adds, so neon cuts through).
-        public const float Density = 0.0065f, Falloff = 0.11f, Start = 14f, MaxOpacity = 0.78f, Extinction = 0.8f;
+        public const float Density = 0.009f, Falloff = 0.11f, Start = 14f, MaxOpacity = 0.78f, Extinction = 0.8f;
+        /// Units stay readable at fight range (reviewer round 1 should-fix 2): the fog covers at most NearCap of a pixel out to NearTo metres,
+        /// rising to MaxOpacity by FarFrom, so a mech or an enemy lamp at 60 to 100 m keeps about what it had at 0.0065 per m, and only the
+        /// street end beyond sinks. Applies to every pixel (walls too): the actor mask is not a global the fog pass can read.
+        public const float NearCap = 0.25f, NearTo = 100f, FarFrom = 180f;
+        /// Warm low, cool high (tech-artist slice 2b change 3): below WarmBelow metres over the street the fog is the horizon mixed WarmMix
+        /// toward the sodium dusk (WarmHex) as far as the lamps are lit (HlDayNight.Lamps), back to the horizon by CoolAbove metres.
+        public const float WarmMix = 0.35f, WarmBelow = 6f, CoolAbove = 25f;
+        public static readonly Color WarmHex = HlPalette.Hex("ff9a2e");
         /// By day the haze is this share of the night's density (op 2 starts in day; depth still reads, lighter).
         public const float DayShare = 0.3f;
         /// The fog colour is the horizon of the blend (HlDayNight.Blend(t).SkyBottom), a little darker so the street sinks into it.
@@ -26,12 +37,24 @@ namespace Hardlight.Runtime.Feel
         /// Lamp glow: the most lamps one glow mesh holds (spread evenly over the district when it has more), and the ranges in metres.
         public const int MaxHalos = 160, MaxHalosWeb = 64;
         public const float HaloRange = 150f, HaloRangeWeb = 90f, ConeRange = 90f, ConeRangeWeb = 55f, NearFade = 5f;
-        public const float ConeTopR = 0.35f, ConeBottomR = 2.6f, HaloSize = 2.2f, HaloGain = 1.3f, ConeGain = 0.3f;
-        public const int VertsPerLamp = 8, TrisPerLamp = 4;
+        /// Cones fan to about a lane (concept A's trapezoids); the halo core goes toward HaloWhite so it reads amber, not salmon, over the
+        /// indigo, and each sprite covers the scene behind it by its own share (HaloCover, ConeCover; premultiplied, so the indigo under a
+        /// halo is replaced, not added to). The ground pool: a flat two-band ellipse PoolLong x PoolShort metres (long along the kerb) on
+        /// the street under each head, PoolGain bright, adding light only (no cover), drawn where the scene's own surface is within
+        /// PoolDepth metres of the street.
+        public const float ConeTopR = 0.35f, ConeBottomR = 4.5f, HaloSize = 2.2f, HaloGain = 1.3f, ConeGain = 0.55f;
+        public const float HaloWhite = 0.45f, HaloCover = 0.5f, ConeCover = 0.2f;
+        public const float PoolLong = 6f, PoolShort = 4f, PoolGain = 0.35f, PoolDepth = 0.8f;
+        public const int VertsPerLamp = 12, TrisPerLamp = 6;
 
         /// The WebGL setting (a test sets it; null follows the platform).
         public static bool? WebOverride;
         public static bool Web => WebOverride ?? Application.platform == RuntimePlatform.WebGLPlayer;
+
+        /// Pass events after BeforeRenderingPostProcessing (the ink pass): the fog at + FogEvent, the extract field at + FieldEvent, so the
+        /// objective is never fogged whatever order the two subscribed in (reviewer round 1 should-fix 1). Plain ints: tests read them
+        /// without the URP assembly.
+        public const int FogEvent = 1, FieldEvent = 2;
 
         public static bool IsFoundry(Hardlight.Sim.Raid raid) => raid != null && raid.Spec != null && raid.Spec.Profile == Hardlight.Gen.ProfileId.FoundryBelt;
 
@@ -42,8 +65,12 @@ namespace Hardlight.Runtime.Feel
             return rainSet ? rainSwitch : foundry;
         }
 
-        /// The fog and the lamp glow: op 2 only, `look fog` on, never on quality low (low keeps the plain linear fog of today).
+        /// The fog: op 2 only, `look fog` on, never on quality low (low keeps the plain linear fog of today).
         public static bool FogShown(bool fogSwitch, bool low, bool foundry) => fogSwitch && !low && foundry;
+        /// The lamp glow (halos, cones, pools): op 2 only, never on quality low; `look fog` does not touch it.
+        public static bool GlowShown(bool low, bool foundry) => !low && foundry;
+        /// The glow mesh is built for op 2 districts only (the Undercity has none).
+        public static bool GlowBuilt(Hardlight.Gen.ProfileId? profile) => profile == Hardlight.Gen.ProfileId.FoundryBelt;
 
         public static int HaloCap(bool web) => web ? MaxHalosWeb : MaxHalos;
         /// Lamps that get a glow: none on low, else at most the cap.
@@ -61,7 +88,9 @@ namespace Hardlight.Runtime.Feel
         public struct FogParams
         {
             public float Density, Falloff, Start, MaxOpacity, Base, Extinction;
-            public Color Colour;   // sRGB
+            public float NearCap, NearTo, FarFrom, WarmBelow, CoolAbove;
+            public Color Colour;      // sRGB, high (CoolAbove and up)
+            public Color ColourLow;   // sRGB, low (WarmBelow and down)
         }
 
         static float C(float v, float lo, float hi, float nan) => float.IsNaN(v) ? nan : v < lo ? lo : v > hi ? hi : v;
@@ -75,32 +104,67 @@ namespace Hardlight.Runtime.Feel
             p.MaxOpacity = C(p.MaxOpacity, 0f, 0.95f, MaxOpacity);
             p.Base = C(p.Base, -50f, 200f, 0f);
             p.Extinction = C(p.Extinction, 0f, 1f, Extinction);
+            p.NearCap = C(p.NearCap, 0f, p.MaxOpacity, Mathf.Min(NearCap, p.MaxOpacity));
+            p.NearTo = C(p.NearTo, p.Start, 400f, NearTo);
+            p.FarFrom = C(p.FarFrom, p.NearTo + 1f, 800f, Mathf.Max(FarFrom, p.NearTo + 1f));
+            p.WarmBelow = C(p.WarmBelow, 0f, 100f, WarmBelow);
+            p.CoolAbove = C(p.CoolAbove, p.WarmBelow + 0.5f, 200f, Mathf.Max(CoolAbove, p.WarmBelow + 0.5f));
             return p;
         }
 
-        /// The fog at blend t over a street at baseY: the day share by day rising to the full density at night, the horizon colour of the blend.
+        /// The fog at blend t over a street at baseY: the day share by day rising to the full density at night; high, the horizon colour of
+        /// the blend; low, that horizon mixed toward the sodium dusk as far as the lamps are lit (none by day).
         public static FogParams At(float t, float baseY)
         {
             t = float.IsNaN(t) ? 0f : Mathf.Clamp01(t);
             var sky = HlDayNight.Blend(t).SkyBottom;
+            var high = new Color(sky.r * FogValue, sky.g * FogValue, sky.b * FogValue, 1f);
+            var low = Color.Lerp(high, WarmHex * FogValue, WarmMix * HlDayNight.Lamps(t)); low.a = 1f;
             return Clamp(new FogParams
             {
                 Density = Density * Mathf.Lerp(DayShare, 1f, t), Falloff = Falloff, Start = Start, MaxOpacity = MaxOpacity, Base = baseY, Extinction = Extinction,
-                Colour = new Color(sky.r * FogValue, sky.g * FogValue, sky.b * FogValue, 1f),
+                NearCap = NearCap, NearTo = NearTo, FarFrom = FarFrom, WarmBelow = WarmBelow, CoolAbove = CoolAbove,
+                Colour = high, ColourLow = low,
             });
+        }
+
+        /// The shader's fog cover at a pixel (pass 0's twin; tests and the readability check use it): camera height and sample height
+        /// above the base, distance in metres. Returns the share of the pixel the fog covers (alpha before the extinction share): the
+        /// height fog times MaxOpacity, never more than the cap (NearCap out to NearTo, rising to MaxOpacity by FarFrom).
+        public static float CoverAt(FogParams p, float camY, float sampleY, float dist)
+        {
+            float k = p.Falloff, y0 = Mathf.Max(camY - p.Base, 0f), y1 = Mathf.Max(sampleY - p.Base, 0f), kd = k * (y1 - y0);
+            float shape = Mathf.Abs(kd) > 0.001f ? (1f - Mathf.Exp(-kd)) / kd : 1f - 0.5f * kd;
+            float od = p.Density * Mathf.Exp(-k * y0) * shape * Mathf.Max(dist - p.Start, 0f);
+            float cap = Mathf.Lerp(p.NearCap, p.MaxOpacity, Mathf.Clamp01((dist - p.NearTo) / (p.FarFrom - p.NearTo)));
+            return Mathf.Min((1f - Mathf.Exp(-od)) * p.MaxOpacity, cap);
+        }
+
+        /// How warm the fog is at a sample height over the base: 1 at WarmBelow and under, 0 at CoolAbove and over (smoothstep between).
+        public static float WarmAt(FogParams p, float sampleY)
+        {
+            float x = Mathf.Clamp01((sampleY - p.Base - p.WarmBelow) / (p.CoolAbove - p.WarmBelow));
+            return 1f - x * x * (3f - 2f * x);
         }
     }
 
     /// Owns the street fog material and pass (HlLook makes it, after HlWeather). Apply(...) from HlLook.ApplyLights writes the values;
-    /// the pass is enqueued for the raid camera only while the fog shows and RenderSettings.fog is on (the Netsight turns it off).
+    /// the pass is enqueued for the raid camera only while the fog or the lamp glow shows and RenderSettings.fog is on (the Netsight turns
+    /// it off); with the fog off it draws the glow mesh alone.
     public sealed class HlLookFog : MonoBehaviour
     {
         HlRunner runner; HlWeather weather; Material mat; HlLookFogPass pass; bool hooked;
+        /// The fog (pass 0) shows.
         public bool Shown { get; private set; }
+        /// The lamp glow (pass 1) shows: op 2, not quality low, lamps lit (it draws once HlWeather has built the glow mesh).
+        public bool GlowShown { get; private set; }
+        /// Whether the pass is enqueued for the raid camera: the fog shows, or the glow shows and its mesh is built.
+        public bool Drawn => Shown || (GlowShown && weather != null && weather.GlowMesh != null);
         public HlFogRules.FogParams Params { get; private set; }
         public Material Material => mat;
         static readonly int FogA = Shader.PropertyToID("_HlFogA"), FogB = Shader.PropertyToID("_HlFogB"), FogCol = Shader.PropertyToID("_HlFogColor"),
-            GlowA = Shader.PropertyToID("_HlGlowA"), GlowB = Shader.PropertyToID("_HlGlowB"), GlowC = Shader.PropertyToID("_HlGlowC"), GlowCol = Shader.PropertyToID("_HlGlowColor");
+            GlowA = Shader.PropertyToID("_HlGlowA"), GlowB = Shader.PropertyToID("_HlGlowB"), GlowC = Shader.PropertyToID("_HlGlowC"), GlowCol = Shader.PropertyToID("_HlGlowColor"),
+            FogC = Shader.PropertyToID("_HlFogC"), FogColLow = Shader.PropertyToID("_HlFogColorLow"), GlowD = Shader.PropertyToID("_HlGlowD"), GlowE = Shader.PropertyToID("_HlGlowE");
 
         public void Init(HlRunner r, HlWeather w)
         {
@@ -111,32 +175,39 @@ namespace Hardlight.Runtime.Feel
             if (Application.isPlaying && mat != null) { RenderPipelineManager.beginCameraRendering += Enqueue; hooked = true; }
         }
 
-        /// The look at blend t: shown (HlFogRules.FogShown), the lamps' level (HlWeather.LampLevel) and whether it rains (flecks in the cones).
-        public void Apply(float t, bool shown, float lampLevel, bool rain)
+        /// The look at blend t: the fog shown (HlFogRules.FogShown), the glow shown (HlFogRules.GlowShown), the lamps' level
+        /// (HlWeather.LampLevel) and whether it rains (flecks in the cones).
+        public void Apply(float t, bool shown, bool glow, float lampLevel, bool rain)
         {
             Shown = shown && mat != null;
+            GlowShown = glow && mat != null && lampLevel > 0.001f;
             var p = HlFogRules.At(t, weather != null ? weather.StreetY : 0f);
             Params = p;
             if (mat == null) return;
             bool web = HlFogRules.Web;
             var fc = p.Colour.linear;
             mat.SetVector(FogA, new Vector4(p.Density, p.Falloff, p.Start, p.MaxOpacity));
-            mat.SetVector(FogB, new Vector4(p.Base, p.Extinction, 0f, 0f));
+            mat.SetVector(FogB, new Vector4(p.Base, p.Extinction, p.WarmBelow, p.CoolAbove));
+            mat.SetVector(FogC, new Vector4(p.NearCap, p.NearTo, p.FarFrom, 0f));
             mat.SetColor(FogCol, fc);
+            mat.SetColor(FogColLow, p.ColourLow.linear);
             mat.SetVector(GlowA, new Vector4(Mathf.Clamp01(lampLevel), web ? HlFogRules.HaloRangeWeb : HlFogRules.HaloRange, web ? HlFogRules.ConeRangeWeb : HlFogRules.ConeRange, HlFogRules.NearFade));
             mat.SetVector(GlowB, new Vector4(HlWeather.LampHeight + 0.4f, HlFogRules.ConeTopR, HlFogRules.ConeBottomR, rain ? 1f : 0f));
-            mat.SetVector(GlowC, new Vector4(HlFogRules.HaloSize, HlFogRules.HaloGain, HlFogRules.ConeGain, 0f));
+            mat.SetVector(GlowC, new Vector4(HlFogRules.HaloSize, HlFogRules.HaloGain, HlFogRules.ConeGain, HlFogRules.HaloWhite));
+            mat.SetVector(GlowD, new Vector4(HlFogRules.PoolLong * 0.5f, HlFogRules.PoolShort * 0.5f, HlFogRules.PoolGain, HlFogRules.PoolDepth));
+            mat.SetVector(GlowE, new Vector4(HlFogRules.HaloCover, HlFogRules.ConeCover, HlWeather.LampHeight, 0f));
             mat.SetColor(GlowCol, HlWeather.Sodium.linear);
-            pass.GlowOn = lampLevel > 0.001f;
+            pass.FogOn = Shown;
+            pass.GlowOn = glow && lampLevel > 0.001f;
         }
 
         void Enqueue(ScriptableRenderContext ctx, Camera cam)
         {
-            if (!Shown || !RenderSettings.fog || cam == null || cam.cameraType != CameraType.Game) return;
+            if (!Drawn || !RenderSettings.fog || cam == null || cam.cameraType != CameraType.Game) return;
             if (runner != null && runner.Cam != null && cam != runner.Cam) return;
             pass.Glow = weather != null ? weather.GlowMesh : null;
             float y = weather != null ? weather.StreetY : 0f;   // the lamps may be built after the last Apply (a new raid): follow the street
-            if (y != Params.Base) { var p = Params; p.Base = HlFogRules.Clamp(new HlFogRules.FogParams { Base = y, Density = p.Density, Falloff = p.Falloff, Start = p.Start, MaxOpacity = p.MaxOpacity, Extinction = p.Extinction }).Base; Params = p; mat.SetVector(FogB, new Vector4(p.Base, p.Extinction, 0f, 0f)); }
+            if (y != Params.Base) { var p = Params; p.Base = HlFogRules.Clamp(new HlFogRules.FogParams { Base = y, Density = p.Density, Falloff = p.Falloff, Start = p.Start, MaxOpacity = p.MaxOpacity, Extinction = p.Extinction }).Base; Params = p; mat.SetVector(FogB, new Vector4(p.Base, p.Extinction, p.WarmBelow, p.CoolAbove)); }
             cam.GetUniversalAdditionalCameraData().scriptableRenderer?.EnqueuePass(pass);
         }
 

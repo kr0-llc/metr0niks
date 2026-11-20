@@ -12,8 +12,36 @@
 //   6 Foundry hall (the kit's far match, tech-artist review 2026-11-20 item 6): the voxel face a kit hall drops to past the kit ring. The
 //     kit's own rhythm in world metres, not the 4.2 x 3.6 cell: 4 m bay lines, the 8 m base 0.72 darker, a rust band on the base top
 //     (8 to 8.8 m), the furnace strip on the first floor over it (9.4 to 10.8 m, glow), no storey cells and no window grid. Its bands
-//     and shade are big shapes and are not faded with the facade ink, so they still read at 160 m and beyond.
+//     and shade are big shapes and are not faded with the facade ink, so they still read at 160 m and beyond. Kind 6 is set on a band's
+//     Slate material, which other Slate walls share (the flank shed, the scale house, pipes), so HlInkLit asks HlHallFace first: only a
+//     hall's long faces draw the furnace strip, its short faces draw kind 6 without it, and every other face falls back to the band's
+//     own kind (_FacadeParams.w). Reviewer round 1 must-fix 2, city-planning section 13 ("on the long faces"; the shed has no band).
 // Unlit glass varies per window (dark void, blinds, warm curtain, sky reflection); grime runs down from sills, more on the poor kinds.
+
+// The Foundry halls (DistrictView.Kit feeds them while the kit stands; HlFacadeHalls.FaceAt is the C# twin, keep the two in step):
+// world rects x0, z0, x1, z1 in metres, at most HL_HALL_MAX; a global array, no keyword. 0 halls: every face is "not a hall".
+#define HL_HALL_MAX 16
+#define HL_HALL_EDGE 0.25
+float4 _HlHallRects[HL_HALL_MAX];
+float _HlHallCount;
+
+// 2 on a hall's long face, 1 on its short face, 0 on any face of no hall. A wall face lies on its rect's edge, so the test grows the
+// rect by HL_HALL_EDGE; the facing picks the axis (a square hall: every face is long, as KitPlan's longLen does).
+int HlHallFace(float3 ws, float3 n)
+{
+    int cnt = min((int)(_HlHallCount + 0.5), HL_HALL_MAX);
+    bool facesZ = abs(n.z) > abs(n.x);
+    for (int i = 0; i < cnt; i++)
+    {
+        float4 r = _HlHallRects[i];
+        if (ws.x >= r.x - HL_HALL_EDGE && ws.x <= r.z + HL_HALL_EDGE && ws.z >= r.y - HL_HALL_EDGE && ws.z <= r.w + HL_HALL_EDGE)
+        {
+            float w = r.z - r.x, d = r.w - r.y;
+            return (facesZ ? w >= d : d >= w) ? 2 : 1;
+        }
+    }
+    return 0;
+}
 
 struct HlFacadeOut
 {

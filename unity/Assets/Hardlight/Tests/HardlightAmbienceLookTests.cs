@@ -276,7 +276,12 @@ namespace Hardlight.Tests
             var d = new District(4, new List<HlEvent>());
             var go = new GameObject("weather"); var w = go.AddComponent<HlWeather>();
             w.Init(null);
-            w.BuildFor(d); int first = w.MeshCount; Assert.That(first, Is.EqualTo(3));   // posts, heads and the sodium glow (Foundry kit step C)
+            w.BuildFor(d); Assert.That(w.MeshCount, Is.EqualTo(2));   // the Undercity: posts and heads (the sodium glow is op 2 only)
+            var foundry = new District(4, new List<HlEvent>(), Hardlight.Gen.ProfileId.FoundryBelt);
+            w.BuildFor(foundry); int first = w.MeshCount; Assert.That(first, Is.EqualTo(3));   // posts, heads and the sodium glow (Foundry kit step C)
+            w.BuildFor(foundry); Assert.That(w.MeshCount, Is.EqualTo(first), "a rebuild frees the last build's meshes");
+            Assert.That(Count(), Is.EqualTo(before + first));
+            w.BuildFor(d); first = w.MeshCount;
             w.BuildFor(d); Assert.That(w.MeshCount, Is.EqualTo(first), "a rebuild frees the last build's meshes");
             Assert.That(Count(), Is.EqualTo(before + first));
             w.FreeMeshes();   // what OnDestroy runs (OnDestroy itself does not run in EditMode)

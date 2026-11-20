@@ -40,7 +40,7 @@ Shader "Hardlight/InkLit"
         _SkinGlow ("Mech skin: x tag glow, y lamp glow (HDR gain), z,w pink saturation where it starts and is full", Vector) = (0,0,0.38,0.55)
         _SkinRim ("Mech skin: edge glow in the _SkinTag colour (0 = off)", Float) = 0
         _FacadeKind ("Facade kind (0 = the old cell; 1 noodle 2 clinic 3 transit 4 State annex 5 megacorp; DistrictView sets it)", Float) = 0
-        _FacadeParams ("Facade: x ink fade metres, y sodium spill, z grime", Vector) = (140,0.8,1,0)
+        _FacadeParams ("Facade: x ink fade metres, y sodium spill, z grime, w the band kind off the Foundry halls (kind 6 only)", Vector) = (140,0.8,1,0)
         _KitWin ("Kit glow: the night window schedule on the vertex alpha roll (0 = off, the glow always lit)", Float) = 0
         _Flash ("Hit flash", Range(0,1)) = 0
         _FlashColor ("Hit flash colour", Color) = (1,0.31,0.6,1)
@@ -260,16 +260,21 @@ Shader "Hardlight/InkLit"
                     float2 f = frac(float2(fu, fv));
                     float fw = fwidth(fu) + fwidth(fv);
                     float fade = _HlInkV2 > 0.5 ? saturate(1.3 - distC / 80.0) : saturate(1.6 - distC / 110.0);   // v2: facade ink fades earlier (finding 8)
-                    if (_FacadeKind > 0.5)
+                    // kind 6 (the Foundry hall) only on a hall: a long face draws the furnace strip, a short face kind 6 without it, any other
+                    // face sharing the band's Slate material (the flank shed, the scale house) its band's own kind (_FacadeParams.w)
+                    float fkind = _FacadeKind, hallStrip = 1.0;
+                    if (fkind > 5.5) { int hf = HlHallFace(ws, n); hallStrip = hf == 2 ? 1.0 : 0.0; if (hf == 0) fkind = _FacadeParams.w; }
+                    if (fkind > 0.5)
                     {
                         // buildings pass (LookProfile.Facade): the kind's own rhythm, glass and grime (HlFacade.hlsl); the ink reaches further out
                         fade = saturate(1.3 - distC / max(_FacadeParams.x, 1.0));
-                        HlFacadeOut fo = HlFacade((int)(_FacadeKind + 0.5), u, ws.y, f, fw, cellId, cr, cr2, _FacadeParams.z);
+                        HlFacadeOut fo = HlFacade((int)(fkind + 0.5), u, ws.y, f, fw, cellId, cr, cr2, _FacadeParams.z);
+                        fo.glow *= hallStrip;
                         // grime by day too (release playtest 2026-11-18, finding 8: "day is flat pastel and clean"): big soot and water stains,
                         // long rain streaks, a slightly darker and less pastel wall; not faded, so far towers get the value range too
-                        albedo = HlDayGrime(albedo, u, ws.y, _FacadeKind, _FacadeParams.z);
+                        albedo = HlDayGrime(albedo, u, ws.y, fkind, _FacadeParams.z);
                         // kind 6 (Foundry hall, the kit's far match): its bands and base shade are big shapes, never faded, so the kit ring swap at 160 m matches
-                        float kfade = _FacadeKind > 5.5 ? 1.0 : fade;
+                        float kfade = fkind > 5.5 ? 1.0 : fade;
                         albedo *= lerp(float3(1, 1, 1), fo.tint * fo.shade, kfade);
                         // the furnace strip: the kit glow's warm (WinWarm 1.5, as DistrictView.Kit's glow material) with its night gain, lit day and night
                         albedo = lerp(albedo, float3(1.0, 0.62, 0.25), fo.glow);
