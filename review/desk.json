@@ -12,5 +12,20 @@
     "tool": "fire_trigger",
     "trigger_id": "trig_01Ssr7ZQ1PYEs2tKXPhATUZy",
     "name": "Metr0niks Review Desk sync"
-  }
+  },
+  "_models_retired": "Superseded models the desk stops showing and serving (paths under art/; the files stay in the repo). A sync removes them from the published version. Add a path here to free room; remove it to show the model again.",
+  "models_retired": [
+    "art/drafts/ASSET-048/r9-assembled/juggernaut-assembled.glb",
+    "art/drafts/ASSET-048/r10/juggernaut-r10-assembled.glb",
+    "art/drafts/ASSET-048/r11/juggernaut-r11-assembled.glb",
+    "art/hardlight/meshes/juggernaut/juggernaut-r10-super-upper-arm.glb",
+    "art/hardlight/meshes/juggernaut/juggernaut-super-upper-arm.glb",
+    "art/hardlight/meshes/juggernaut/juggernaut-thigh.glb",
+    "art/hardlight/meshes/juggernaut/juggernaut-shin.glb",
+    "art/hardlight/meshes/juggernaut/juggernaut-shin-short.glb",
+    "art/hardlight/meshes/juggernaut/juggernaut-torso.glb",
+    "art/hardlight/meshes/juggernaut/juggernaut-torso-headless.glb",
+    "art/hardlight/meshes/juggernaut/juggernaut-torso-hump.glb",
+    "art/hardlight/meshes/warden/warden-claw-palm.raw.glb"
+  ]
 }
