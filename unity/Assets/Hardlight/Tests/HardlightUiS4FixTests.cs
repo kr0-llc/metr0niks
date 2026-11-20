@@ -170,8 +170,8 @@ namespace Hardlight.Tests
             var line = s.Line; var rt = line.rectTransform;
             Assert.AreEqual(TextAnchor.UpperLeft, line.alignment, "it can only grow down");
             float top = rt.anchoredPosition.y + rt.sizeDelta.y / 2;
-            Assert.LessOrEqual(top, 290f / 2 - 5f, "under the shelf's top edge");
-            Assert.Greater(rt.anchoredPosition.y - rt.sizeDelta.y / 2, s.Chips.rectTransform.anchoredPosition.y + s.Chips.rectTransform.sizeDelta.y / 2 - 0.01f, "above the chips");
+            Assert.LessOrEqual(top, GarageScreen.ColumnSize.y / 2 - 5f, "under the column's top edge");
+            var cr = s.Chips.rectTransform; Assert.Less(rt.anchoredPosition.y + rt.sizeDelta.y / 2, cr.anchoredPosition.y - cr.sizeDelta.y / 2 + 0.01f, "ASSET-082 r2 P2: under the chips (they sit beside the bars)");
             foreach (var p in Parts.All)
             {
                 line.text = GarageScreen.PartLine(p, p.Slot);
