@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0d0d10">
+    <title>Metr0niks | Hardlight Raid</title>
+    <link rel="icon" type="image/svg+xml" href="TemplateData/favicon.svg">
+    <link rel="stylesheet" href="TemplateData/style.css">
+#if SHOW_DIAGNOSTICS
+    <link rel="stylesheet" href="<<<TemplateData/diagnostics.css>>>">
+    <script src="<<<TemplateData/diagnostics.js>>>"></script>
+#endif
+#if DEVELOPMENT_PLAYER
+  <script src="<<<TemplateData/profiler.js>>>"></script>
+#endif
+  </head>
+  <body>
+    <div class="page" id="page">
+      <header class="top">
+        <h1 class="wordmark" aria-label="Metr0niks, Hardlight Raid">Metr<span class="z0" aria-hidden="true">0</span>niks<span class="sub">&middot; Hardlight Raid</span></h1>
+        <div class="badge"><b>DEV BUILD</b><small id="build-id">build ...</small></div>
+      </header>
+      <div class="stage">
+        <div>
+          <div class="frame">
+            <div id="unity-fullscreen-container">
+              <canvas id="unity-canvas" width="{{{ WIDTH }}}" height="{{{ HEIGHT }}}" tabindex="-1"></canvas>
+              <div id="unity-loading-container">
+                <div class="ld">
+                  <div class="big">Metr<span class="z0">0</span>niks</div>
+                  <div class="tag">HARDLIGHT RAID</div>
+                  <div class="bar" id="unity-progress-bar-empty" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Loading the game">
+                    <div id="unity-progress-bar-full"></div>
+                  </div>
+                  <div class="pct"><span id="pct">0%</span><i>about 70 MB the first time, cached after</i></div>
+                  <div id="tip"></div>
+                </div>
+              </div>
+              <div id="unity-warning"></div>
+            </div>
+            <div class="under" id="unity-footer">
+              <button class="btn" id="unity-fullscreen-button" type="button">Fullscreen</button>
+#if SHOW_DIAGNOSTICS
+              <img id="diagnostics-icon" src="TemplateData/webmemd-icon.png" alt="">
+#endif
+              <span id="unity-build-title">Click the game once to give it the keyboard and mouse.</span>
+            </div>
+          </div>
+        </div>
+        <aside class="card" aria-label="Controls">
+          <h2>CONTROLS</h2>
+          <dl class="keys">
+            <dt><kbd>WASD</kbd></dt><dd>Move the legs</dd>
+            <dt><kbd>Mouse</kbd></dt><dd>Aim the torso, hold left to fire</dd>
+            <dt><kbd>Right mouse</kbd></dt><dd>Heavy weapon: hold, release on the ring</dd>
+            <dt><kbd>Shift</kbd></dt><dd>Dash</dd>
+            <dt><kbd>Space</kbd></dt><dd>Jump-jets</dd>
+            <dt><kbd>R</kbd></dt><dd>Trace-Ping</dd>
+            <dt><kbd>E</kbd></dt><dd>Hold to use a terminal</dd>
+            <dt><kbd>Tab</kbd></dt><dd>Netsight map</dd>
+            <dt><kbd>Esc</kbd></dt><dd>Pause</dd>
+          </dl>
+          <div class="bug"><b>REPORT A BUG</b><br>Press <kbd>?</kbd> in the game: it pauses, takes a screenshot and sends your note.</div>
+          <img class="mascot" src="TemplateData/timo.png" alt="">
+        </aside>
+      </div>
+      <footer class="bot"><span>A mech extraction game by Metr<span class="z0" style="color:var(--pink)">0</span>niks</span><span id="deployed"></span></footer>
+    </div>
+
+    <div class="msg" id="nogame" role="alert">
+      <div class="paper">
+        <img src="TemplateData/timo.png" alt="Tim-o, the round one-eyed crew mech">
+        <h2>Metr<span class="z0 on-paper">0</span>niks needs a keyboard and mouse</h2>
+        <p id="nogame-text">Hardlight Raid is a keyboard and mouse game: open this page on a computer in Chrome, Edge or Firefox.</p>
+      </div>
+    </div>
+    <div class="msg" id="err" role="alert">
+      <div class="paper">
+        <h2>THE GAME DID NOT START</h2>
+        <p>Something went wrong while loading. Reloading usually fixes it.</p>
+        <div class="errtxt" id="err-text"></div>
+        <button class="btn" type="button" id="reload">Reload</button>
+      </div>
+    </div>
+
+    <script>
+      // ---- usage tracking (privacy minimal): same-origin, no cookies, no fingerprinting. Posts to /api/event.
+      // sid is random per visit and lives in sessionStorage; the referrer is kept as a host name only. Runs before Unity loads.
+      var T0 = performance.now();
+      var Track = (function () {
+        var sid = "", build = "unknown", done = {}, loading = true;
+        try { sid = sessionStorage.getItem("hl_sid") || ""; } catch (e) {}
+        if (!sid) {
+          var a = new Uint8Array(9);
+          try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < 9; i++) a[i] = Math.random() * 256; }
+          sid = Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+          try { sessionStorage.setItem("hl_sid", sid); } catch (e) {}
+        }
+        var ver = null;
+        var verP = fetch("/version", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+          .then(function (v) { ver = v || {}; if (v && v.buildId) build = String(v.buildId); return v; });
+        function send(name, extra) {
+          var o = { event: name, sid: sid, build: build, surface: "web" };
+          for (var k in extra) o[k] = extra[k];
+          try { fetch("/api/event", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o), keepalive: true }).catch(function () {}); } catch (e) {}
+        }
+        function track(name, extra) { extra = extra || {}; if (ver) send(name, extra); else verP.then(function () { send(name, extra); }); }
+        function once(name, extra) { if (done[name]) return; done[name] = 1; track(name, extra); }
+        function ms() { return Math.round(performance.now() - T0); }
+        function leave() { if (loading && done.load_start && !done.load_done && !done.load_error) { once("page_hidden_before_load", { ms: ms(), progress: Math.round((done.p || 0) * 100) }); } }
+        document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") leave(); });
+        window.addEventListener("pagehide", leave);
+        return {
+          verP: verP, once: once, ms: ms, track: track,
+          progress: function (p) { done.p = p; if (p >= 0.25) once("load_25", { ms: ms() }); if (p >= 0.5) once("load_50", { ms: ms() }); if (p >= 0.75) once("load_75", { ms: ms() }); },
+          finish: function () { loading = false; },
+          screenClass: function () { var w = window.innerWidth; return w < 1024 ? "small" : (w < 1600 ? "medium" : "large"); }
+        };
+      })();
+
+      // ---- who can play: a keyboard and mouse game on a desktop browser with WebGL 2 and WebAssembly
+      var mobile = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) ||
+        (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ||
+        (window.matchMedia && matchMedia("(pointer:coarse)").matches && !matchMedia("(any-pointer:fine)").matches);
+      var noGl = false;
+      try { noGl = !(document.createElement("canvas").getContext("webgl2")) || typeof WebAssembly !== "object"; } catch (e) { noGl = true; }
+      var refHost = ""; try { refHost = document.referrer ? new URL(document.referrer).hostname : ""; } catch (e) {}
+      var supported = !mobile && !noGl;
+      Track.track("page_view", { ref: refHost.slice(0, 80), screen: Track.screenClass(), supported: supported });
+      Track.verP.then(function (v) {
+        if (v && v.buildId) {
+          document.getElementById("build-id").textContent = "build " + v.buildId;
+          if (v.deployedAt) document.getElementById("deployed").textContent = "Deployed " + String(v.deployedAt).slice(0, 16).replace("T", " ") + " UTC";
+        } else document.getElementById("build-id").textContent = "local build";
+      });
+
+      if (!supported) {
+        document.body.classList.add("nogame");
+        if (!mobile && noGl) document.getElementById("nogame-text").textContent = "This browser cannot run the game (it needs WebGL 2 and WebAssembly). Try the current Chrome, Edge or Firefox on a computer.";
+        document.getElementById("nogame").classList.add("show");
+      } else start();
+
+      function start() {
+        let canvas = document.querySelector("#unity-canvas");
+        let fullscreenContainer = document.querySelector("#unity-fullscreen-container");
+        var loadingContainer = document.querySelector("#unity-loading-container");
+        var progressBarFull = document.querySelector("#unity-progress-bar-full");
+        var barEl = document.querySelector("#unity-progress-bar-empty");
+        var pct = document.querySelector("#pct");
+
+        // rotating one-line tips (every line is a rule of the game)
+        var tips = [
+          ["LEGS", "The legs and the torso steer separately: retreat while you aim forward."],
+          ["DASH", "Shift dashes in your drive direction, on the ground or once in the air."],
+          ["HEAVY", "Hold the right mouse and release on the timing ring to fire the heavy weapon."],
+          ["HEAT", "At 100 heat the mech locks for 3 seconds. Watch the gauge."],
+          ["TRACE", "R traces, always available. The middle mouse pings the crew."],
+          ["UPLINK", "Hold E at an Uplink terminal to activate it."],
+          ["AIM", "The crosshair snaps to an enemy under it: that is how you hit a rooftop sniper."],
+          ["WALLS", "Walls between the lens and your mech fade out of the way."],
+          ["TIPS", "Press H to hide the tips for the rest of the raid."]
+        ];
+        var tipEl = document.getElementById("tip"), ti = Math.floor(Math.random() * tips.length), tipTimer = 0;
+        function showTip() { var t = tips[ti % tips.length]; tipEl.innerHTML = ""; var b = document.createElement("b"); b.textContent = t[0]; tipEl.appendChild(b); tipEl.appendChild(document.createTextNode(t[1])); tipEl.classList.remove("off"); ti++; }
+        function nextTip() { tipEl.classList.add("off"); setTimeout(showTip, 350); }
+        showTip(); tipTimer = setInterval(nextTip, 4800);
+
+        // Shows a temporary message banner/ribbon for a few seconds, or a permanent error on top of the canvas if type=='error'.
+        function unityShowBanner(msg, type) {
+          var warningBanner = document.querySelector("#unity-warning");
+          function updateBannerVisibility() { warningBanner.style.display = warningBanner.children.length ? 'block' : 'none'; }
+          var div = document.createElement('div');
+          div.textContent = String(msg).replace(/<[^>]*>/g, "");
+          if (type == 'error') div.style.borderColor = '#e0283c';
+          warningBanner.appendChild(div);
+          if (type != 'error') {
+            setTimeout(function() { if (div.parentNode) warningBanner.removeChild(div); updateBannerVisibility(); }, 5000);
+          }
+          updateBannerVisibility();
+        }
+        function fail(message) {
+          clearInterval(tipTimer); Track.finish();
+          var text = String(message && message.message ? message.message : message);
+          Track.once("load_error", { message: text.slice(0, 120), ms: Track.ms() });
+          document.getElementById("err-text").textContent = text.slice(0, 600);
+          document.getElementById("err").classList.add("show");
+        }
+        document.getElementById("reload").onclick = function () { location.reload(); };
+
+        var buildUrl = "Build";
+        var loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}";
+        var config = {
+          arguments: [],
+#if PROGRESSIVE_ASSET_LOADING
+          primaryDataUrls: {{{ JSON.stringify(PRIMARY_DATA_FILES) }}},
+          secondaryDataUrls: {{{ JSON.stringify(SECONDARY_DATA_FILES) }}},
+#else
+          dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+#endif
+          frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_WASM
+          codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+          symbolsUrl: buildUrl + "/{{{ SYMBOLS_FILENAME }}}",
+#endif
+          streamingAssetsUrl: "StreamingAssets",
+
+          // If you have a custom web site structure, or want to place multiple Unity build instances on the same page,
+          // you can pass fullscreenElementID: "my-unity-fullscreen-container-id", in this configuration field to
+          // explicitly point to the element tree root that is displayed in fullscreen mode.
+          fullscreenElementID: "unity-fullscreen-container",
+
+          companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+          productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+          productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+          showBanner: unityShowBanner,
+        };
+
+        // Unity keeps the WebGL render target matched with the DOM size of the canvas (scaled by devicePixelRatio).
+
+#if BACKGROUND_FILENAME
+        canvas.style.background = "url('" + buildUrl + "/{{{ BACKGROUND_FILENAME.replace(/'/g, '%27') }}}') center / cover";
+#endif
+
+        Track.once("load_start", { ms: Track.ms() });
+        var script = document.createElement("script");
+        script.src = loaderUrl;
+        script.onerror = function () { fail("The game loader could not be downloaded."); };
+        script.onload = () => {
+          createUnityInstance(canvas, config, (progress) => {
+            Track.progress(progress);
+            var p = Math.round(100 * progress);
+            progressBarFull.style.width = p + "%"; pct.textContent = p + "%"; barEl.setAttribute("aria-valuenow", p);
+          }).then((unityInstance) => {
+            clearInterval(tipTimer); Track.finish();
+            loadingContainer.style.display = "none";
+            Track.once("load_done", { ms: Track.ms() });
+            document.querySelector("#unity-fullscreen-button").onclick = () => {
+              unityInstance.SetFullscreen(1);
+            };
+#if SHOW_DIAGNOSTICS
+            document.getElementById("diagnostics-icon").onclick = () => {
+              unityDiagnostics.openDiagnosticsDiv(unityInstance.GetMetricsInfo);
+            };
+#endif
+#if DEVELOPMENT_PLAYER
+            var profile = unityProfiler.createButton(unityInstance);
+            profile.style.marginLeft = '5px';
+            document.querySelector("#unity-build-title").appendChild(profile);
+#endif
+          }).catch((message) => { fail(message); });
+        };
+        document.body.appendChild(script);
+      }
+    </script>
+  </body>
+</html>

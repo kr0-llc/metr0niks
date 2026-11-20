@@ -67,6 +67,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [tools/gemini/cowrite.mjs](tools/gemini/cowrite.mjs) | Gemini co-writing for lore text (`npm run lore:cowrite`) and art drafts (`image.mjs`, `npm run art:gemini`) |
 | [art/README.md](art/README.md) | Metr0niks art workflow: spec, generate, review, canon |
 | [art/bible.md](art/bible.md) | Metr0niks art bible: Grime Micro style, palette, shapes, scale |
+| [art/hardlight/web-page/index.html](art/hardlight/web-page/index.html) | The Metr0niks web page and dashboard look (WebGL template, loading screen, phone message, error card, funnel): captures at 1280, 1920, 1024, 390 px |
 | [art/hardlight/web-textures/index.html](art/hardlight/web-textures/index.html) | Web build texture shrink: WebGL-only 1024/512 px override, download 134.8 MB to 72.8 MB, before and after crops (script `tools/web/webgl-texture-sizes.py`) |
 | [art/hardlight/meshes/MESH-RUNBOOK.md](art/hardlight/meshes/MESH-RUNBOOK.md) | Runbook: concept art to a jointed 3D mesh with pivots (ball and socket rule, critic gates, joint measuring, canon comparison loop); written for smaller or local models |
 | [art/hardlight/meshes/juggernaut/UNITY-HANDOFF.md](art/hardlight/meshes/juggernaut/UNITY-HANDOFF.md) | Juggernaut meshes: what the Unity import needs (parts, rig file, pivots, height, bend limits) |
@@ -125,6 +126,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [content/text/npc/2026-11-04-dz33-voice.yaml](content/text/npc/2026-11-04-dz33-voice.yaml) | Dz33's voice profile, three takes consolidated on kr0's word (2026-11-06) |
 | [feedback/synthetic/narrative-consistency/2026-11-02-unit-codex.md](feedback/synthetic/narrative-consistency/2026-11-02-unit-codex.md) | Narrative-consistency report on the unit codex |
 | [feedback/synthetic/qa/2026-11-03-playtester-run2.md](feedback/synthetic/qa/2026-11-03-playtester-run2.md) | Hardlight playtester run 2: kiter and ace bot runs (`runs2/`), hands-on screenshots (`art/hardlight/playtest/2026-11-03-run2/`), run-1 comparison, go/no-go for itch |
+| [feedback/synthetic/qa/2026-11-20-garage-before.md](feedback/synthetic/qa/2026-11-20-garage-before.md) | Garage pass, before: 1080p captures of every garage tab, the city map, the title-to-garage cut and a 10 s bay clip (`art/hardlight/garage-pass/before/`), hands-on UX bugs and confusions |
 | [art/reviews/hardlight-reference-r1.html](art/reviews/hardlight-reference-r1.html) | Tabbed artboard: style, crew and enemy 360 sheets, level concepts (published https://claude.ai/artifact/QJagHNsS4Ti134SE2f6ozT) |
 | [art/prompts/_turnaround-template.txt](art/prompts/_turnaround-template.txt) | Prompt template for 360 reference sheets |
 | [art/specs/ASSET-011-enforcer.md](art/specs/ASSET-011-enforcer.md) | Art spec: Enforcer 360 reference sheet |

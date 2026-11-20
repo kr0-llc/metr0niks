@@ -1375,7 +1375,9 @@
       ],
       "from": "Apply Review Desk answers and Krew comms",
       "added": "2026-11-20",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-20",
+      "answer": "Same as a State board (2) (kr0, Review Desk 2026-11-20), with the note \"yes also improve the visibility of the crackdown meter. it also needs a little juice.\" Recorded in GDD-D150 (Proposed until built) and the GDD Economy line (Planned); the meter visibility and juice is item 6 of the BOARD plan \"Review Desk rulings 2026-11-20\"."
     }
   ]
 }

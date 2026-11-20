@@ -2,7 +2,7 @@
 id: ASSET-064
 name: "Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)"
 category: ui
-status: review
+status: spec
 owner: art-director
 lore_ids: [frame.breaker, frame.longshot, char.spooky-j, place.garage]
 target: ui
@@ -15,7 +15,7 @@ reference_images: []
 canon: []
 tags: [hardlight, ui, mockup, loadout, garage, frames, tree, mods, world-and-depth]
 canon_tags: []
-updated: 2026-11-16
+updated: 2026-11-20
 ---
 
 ## Why
@@ -64,3 +64,7 @@ Hand-made HTML and CSS, rendered with headless Chrome. No image model. Source: `
 2026-11-16 (thread): "let's make breaker and longshot the first 2 ... different frames should have different items ... not define things in terms of 'the juggernaut' ... 'garage' everywhere ... Uplink nodes everywhere." Applied in r3.
 
 2026-11-16 (Review Desk, GDD-D126 change): "Keep legs slot. Good simplification with mods. Keep the mk upgrades for parts." Applied in r2.
+
+## Parked (kr0, 2026-11-20)
+
+Review Desk mark **fix**, note: "Let's leave this for later." Parked: off the desk (status back to `spec`), no new art run; the loadout tree screen waits in `design/backlog.md` (Players and interface) until the frames slice (Breaker and Longshot) picks it up.
