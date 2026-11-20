@@ -376,7 +376,7 @@ namespace Metr0niks.Core
             BankExtract(res, sweep: !full);
             if (full) p.MarkPaid(op.Id, p.Step);
             if (res.CrateItem != 0) p.CrateOps |= Ops.Bit(op.Id);
-            p.Wipe = false;   // GDD-D153 (8): Wipe the file holds until the mission after it is extracted
+            if (!res.Coop) p.Wipe = false;   // GDD-D153 (8): Wipe the file holds until the solo mission after it is extracted (EX-6: a co-op raid never used it)
             p.Step++;
             if (p.Step >= op.Route.Length)
             {
@@ -404,21 +404,28 @@ namespace Metr0niks.Core
 
         // Moves on from the stop to the next step of the route. The armour a death goes back to is set here, after any
         // repair or refit at the stop (EX-5). Leaving a solo Defector or Night Bazaar walks on: its one choice is made (GDD-D153 (4)), so a
-        // death back to it shows what was taken and offers nothing new. A Chapel's vow is answered before its Continue; a co-op stop (a
-        // Chapel for the room, GDD-D153 (10)) marks nothing.
+        // death back to it shows what was taken and offers nothing new. A Chapel's vow is answered before its Continue. A co-op visit (a
+        // Chapel for the room, GDD-D153 (10)) closes the stop's solo choice too (exploit-hunter 2026-11-20 EX-1): a later solo resume at the
+        // same stop shows its own type with nothing left to take, never a Defector deal or Bazaar stock after the co-op repair.
         public string LeaveRestStop(bool coop = false)
         {
             var bad = ReachRestStop();
             if (bad != null) return bad;
-            if (!coop && (CurrentStop == StopType.Defector || CurrentStop == StopType.Bazaar)) Save.OpState.MarkStopDone(Save.OpState.Step);
+            if (coop || CurrentStop == StopType.Defector || CurrentStop == StopType.Bazaar) Save.OpState.MarkStopDone(Save.OpState.Step);
             ClampCarried();
             Save.OpState.CheckpointArmor = Save.OpState.CarriedArmor;
             Save.OpState.Step++;
             return null;
         }
 
-        // Quitting from a stop keeps the op there: relaunching it (StartOp) resumes at this stop, the same type with what was taken.
-        public string QuitAtRestStop() => ReachRestStop();
+        // Quitting from a stop keeps the op there: relaunching it (StartOp) resumes at this stop, the same type with what was taken. A co-op
+        // visit's quit closes the stop's solo choice (EX-1, as LeaveRestStop).
+        public string QuitAtRestStop(bool coop = false)
+        {
+            var bad = ReachRestStop();
+            if (bad == null && coop) Save.OpState.MarkStopDone(Save.OpState.Step);
+            return bad;
+        }
 
         // Scrap to repair this much armour at a Chapel: the call's whole amount / RepairPerScrap, rounded up (EX-9: 34 one-point
         // repairs cost 34, never 0).
@@ -439,6 +446,7 @@ namespace Metr0niks.Core
             Save.Bank -= price;
             p.CarriedArmor = now + add;
             if (p.Checkpoint == p.Step) p.CheckpointArmor = p.CarriedArmor;
+            if (coop) p.MarkStopDone(p.Step);   // EX-1: a co-op repair at the Chapel rate closes the stop's solo choice (no deal or stock after it)
             return null;
         }
 
@@ -609,7 +617,7 @@ namespace Metr0niks.Core
 
         void FitStallGood(int good)
         {
-            if (good >= 0 && good < Stops.BazaarWeapons.Length)
+            if (good >= 0 && good < Stops.BazaarWeapons.Count)
             {
                 var part = Parts.Get(Stops.BazaarWeapons[good]);
                 Save.Fitted[(int)part.Slot] = part.Id;
@@ -686,5 +694,6 @@ namespace Metr0niks.Core
         public int OpId, OpStep;                      // the op and route step the raid was started for
         public StepKind Kind;                         // the raid kind it played
         public bool Present;                          // covers EX-3's AliveAtActivation: in Hardlight a dead mech cannot extract
+        public bool Coop;                             // a co-op raid (the net was live): it played without the Defector's deals, so its extract keeps the Wipe (exploit-hunter 2026-11-20 EX-6)
     }
 }

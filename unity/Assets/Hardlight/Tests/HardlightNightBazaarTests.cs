@@ -55,12 +55,12 @@ namespace Hardlight.Tests
             CollectionAssert.AreEqual(new[] { "shotgun", "rail", "buster", "winch", "plasma", "mortar", "vent" }, Stops.BazaarWeapons);
             foreach (var id in Stops.BazaarWeapons) { var part = Parts.Get(id); Assert.IsTrue(part.IsWeapon && part.Rarity != Rarity.Common, id); }
             Assert.AreEqual(SalvageRules.SupplyItem, Stops.GoodItem(Stops.SupplyGood)); Assert.AreEqual(SalvageRules.Slot3Item, Stops.GoodItem(Stops.Slot3Good));
-            Assert.AreEqual(Stops.GoodCount, Stops.BazaarWeapons.Length + 2);
+            Assert.AreEqual(Stops.GoodCount, Stops.BazaarWeapons.Count + 2);
         }
 
         [Test] public void AWeapon_CostsTwiceItsGaragePrice_88To384()
         {
-            for (int g = 0; g < Stops.BazaarWeapons.Length; g++) Assert.AreEqual(2 * Parts.Price(Parts.Get(Stops.BazaarWeapons[g]), P), Stops.GoodPrice(P, g), Stops.BazaarWeapons[g]);
+            for (int g = 0; g < Stops.BazaarWeapons.Count; g++) Assert.AreEqual(2 * Parts.Price(Parts.Get(Stops.BazaarWeapons[g]), P), Stops.GoodPrice(P, g), Stops.BazaarWeapons[g]);
             Assert.AreEqual(88, Stops.GoodPrice(P, 0), "Shotgun"); Assert.AreEqual(384, Stops.GoodPrice(P, 1), "Rail rifle");
         }
 
@@ -215,7 +215,7 @@ namespace Hardlight.Tests
             int n = 0, burns = 0;
             for (int run = 1; run <= 1500; run++)
             {
-                for (int g = 0; g < Stops.BazaarWeapons.Length; g++) Assert.IsFalse(Stops.Malfunctions(4242, run, 1, g));
+                for (int g = 0; g < Stops.BazaarWeapons.Count; g++) Assert.IsFalse(Stops.Malfunctions(4242, run, 1, g));
                 n += 2; if (Stops.Malfunctions(4242, run, 1, Stops.SupplyGood)) burns++; if (Stops.Malfunctions(4242, run, 1, Stops.Slot3Good)) burns++;
             }
             Assert.That(burns, Is.InRange(n / 3 - 90, n / 3 + 90));
@@ -312,6 +312,16 @@ namespace Hardlight.Tests
             var c = Find((cc, g) => Stops.IsNetGood(g) && Burns(cc, g), out int slot); var sh = Open(c);
             Assert.IsNull(sh.DoTake(slot));
             Assert.IsTrue(sh.LastMalfunction); StringAssert.StartsWith(StopText.Malfunction, sh.Msg.text);
+        }
+
+        // review 2026-11-20 S3: the message says the armour really lost, after the clamp to 1
+        [Test] public void TheScreen_SaysTheRealLoss_WhenTheClampAt1Bites()
+        {
+            var c = Find((cc, g) => Stops.IsNetGood(g) && Burns(cc, g), out int slot);
+            c.Progress.CarriedArmor = c.Progress.CheckpointArmor = 3; Assert.Greater(c.MalfunctionLoss(), 2);
+            var sh = Open(c);
+            Assert.IsNull(sh.DoTake(slot));
+            Assert.AreEqual(2, sh.LastMalfunctionLoss, "3 down to 1"); Assert.AreEqual(StopText.MalfunctionLine(2), sh.Msg.text);
         }
 
         [Test] public void TheScreen_AfterWalkingOn_ShowsWhatWasBought()

@@ -29,6 +29,7 @@ namespace Hardlight.Runtime.Ui
         public const string StallShut = "Dao's back. The shutter's down: no more sales this visit.";   // LORE-WRITER
         public const string Malfunction = "MALFUNCTION";
         public const string NetRisk = "Hot chip: 1 in 3 installs surge.";
+        public static string MalfunctionLine(int lost) => $"{Malfunction}: the install surged and burned {lost} armour.";
         /// One stall card: the good's name, its price (or SOLD), and what it does once fitted.
         public static string GoodCard(int good, int price, bool sold)
         {
@@ -558,6 +559,8 @@ namespace Hardlight.Runtime.Ui
         int[] stock = new int[0];
         /// <summary>True when the last stall buy malfunctioned (the screen says MALFUNCTION; the juicer shakes it).</summary>
         public bool LastMalfunction { get; private set; }
+        /// <summary>The armour the last malfunction really burned (0 when none): the nominal 25%, or less when the mech stopped at 1.</summary>
+        public int LastMalfunctionLoss { get; private set; }
 
         /// The Bazaar met again (or shut): what this visit bought.
         static string BoughtText(Campaign c, int[] stock)
@@ -589,12 +592,15 @@ namespace Hardlight.Runtime.Ui
         public string DoTake(int card)
         {
             string err;
-            LastMalfunction = false;
+            LastMalfunction = false; LastMalfunctionLoss = 0;
             if (stopNow == StopType.Bazaar)
             {
+                var cp = game.Campaign;
+                int before = System.Math.Min(cp.Progress.CarriedArmor, cp.MaxArmorNow());
                 err = game.BuyAtStall(card, out bool burnt);
                 LastMalfunction = err == null && burnt;
-                msg = err ?? (burnt ? $"{StopText.Malfunction}: the install surged and burned {game.Campaign.MalfunctionLoss()} armour." : "");
+                if (LastMalfunction) LastMalfunctionLoss = System.Math.Max(0, before - cp.Progress.CarriedArmor);   // the real loss, after the clamp to 1 (review 2026-11-20 S3)
+                msg = err ?? (LastMalfunction ? StopText.MalfunctionLine(LastMalfunctionLoss) : "");
                 Refresh(); return err;
             }
             if (stopNow == StopType.Defector) err = card == 0 ? game.TakeWipe() : card == 1 ? game.TakePlans() : "no such deal";

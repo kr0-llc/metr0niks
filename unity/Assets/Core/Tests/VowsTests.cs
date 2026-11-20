@@ -138,7 +138,16 @@ namespace Metr0niks.Core.Tests
             var s = CampaignSave.NewCampaign(7);
             Assert.AreEqual(0, s.Vows); Assert.AreEqual(0, s.OpState.StopDone); Assert.AreEqual(0, s.OpState.Run); Assert.IsNull(s.Validate(P));
         }
-        [Test] public void TheSaveVersion_IsSeven() => Assert.AreEqual(7, CampaignSave.CurrentVersion);
+        [Test] public void TheSaveVersion_IsEight() => Assert.AreEqual(8, CampaignSave.CurrentVersion);
+
+        // review 2026-11-20 S1: a version 7 save (Chapels only, StallBought by slot) carries no stop choice into version 8
+        [Test] public void AVersion7Save_MigratesWithNoStopChoiceOrStallBuy()
+        {
+            var s = CampaignSave.NewCampaign(7); s.Version = 7; s.OpState.StopDone = 0b10; s.OpState.StallBought = 0b101; s.OpState.Exposed = 0b11;
+            s.Migrate();
+            Assert.AreEqual(8, s.Version); Assert.AreEqual(0, s.OpState.StopDone); Assert.AreEqual(0, s.OpState.StallBought);
+            Assert.AreEqual(0b11, s.OpState.Exposed, "the exposed types are the campaign's, kept");
+        }
 
         [Test] public void AVersion4Save_MigratesWithNoVowsAndNoAnsweredStops()
         {

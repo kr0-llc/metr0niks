@@ -95,7 +95,7 @@ namespace Metr0niks.Core
             for (int id = 1; id <= Ops.Count; id++) if ((Paid[id - 1] >> Ops.Get(id).Route.Length) != 0) return $"op {id} has a paid step past its route";
             if (Run < 0) return "negative run count";
             if ((Exposed & ~Stops.ExposedMaskAll) != 0) return "an unknown unit type is exposed";
-            if ((StallBought & ~Stops.StallMaskAll) != 0) return "a stall slot past the stall is bought";
+            if ((StallBought & ~Stops.StallMaskAll) != 0) return "an unknown Bazaar good is marked bought";
             int cap = ArmorCap(rules);
             if (CarriedArmor < 0 || CheckpointArmor < 0) return "negative armour";
             if (CarriedArmor > cap || CheckpointArmor > cap) return "armour above the mech's maximum";
