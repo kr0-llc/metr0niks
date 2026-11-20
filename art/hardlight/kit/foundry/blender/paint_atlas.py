@@ -201,20 +201,21 @@ for x in range(32, N, 64):   # one sparse rivet row
 for _ in range(16): streak(int(rng.integers(0, N // 64)) * 64 + 32, sy + sh // 2 + 4, rng.integers(14, 40), 6, 0.16, sy, sh)
 hline(sy + 6, 0, N, 12); hline(sy + sh - 6, 0, N, 12)   # round 2: no 2 m joints (they doubled the pilaster and jamb lines)
 
-# ---- 5 plinth
+# ---- 5 plinth (r3: 128 px, the r2 drawing scaled by f; the same rng calls, so later strips keep their draws)
 sy, sh = strip('plinth')
+f = sh / 256.0
 fill(sy, sy + sh, 0, N, 0.82)
-grime_up(sy, sh, int(1.15 * PPM), 0.14)
-grime_up(sy, sh, int(0.45 * PPM), 0.10)
+grime_up(sy, sh, int(1.15 * PPM * f), 0.14)
+grime_up(sy, sh, int(0.45 * PPM * f), 0.10)
 for _ in range(40):  # street splash: small flat dark blobs near the foot
-    cx, cy, r = int(rng.integers(0, N)), sy + sh - int(rng.integers(10, 110)), int(rng.integers(3, 10))
+    cx, cy, r = int(rng.integers(0, N)), sy + sh - int(int(rng.integers(10, 110)) * f), max(2, int(int(rng.integers(3, 10)) * 0.8))
     yy, xx = np.ogrid[-r:r, -r:r]
     m = (xx * xx + yy * yy) < r * r
     ys = np.clip(np.arange(cy - r, cy + r), sy, sy + sh - 1)
     img[np.ix_(ys, np.arange(cx - r, cx + r) % N)] -= 0.12 * m
 for k in range(N // 256): vline(k * 256, sy, sy + sh, 5, 0.3, 0.5)
-for _ in range(14): crack(int(rng.integers(0, N)), sy + int(rng.integers(20, 120)), int(rng.integers(10, 30)), sy, sh)
-hline(sy + 6, 0, N, 12)
+for _ in range(14): crack(int(rng.integers(0, N)), sy + int(int(rng.integers(20, 120)) * f), int(rng.integers(10, 30)), sy, sh)   # same steps: the rng stream stays
+hline(sy + 5, 0, N, 10)
 
 # ---- 6 plated
 sy, sh = strip('plated')
@@ -231,16 +232,60 @@ for seg in range(4):
         for i in range(int(rng.integers(20, 60))): img[y + i // 6, (x + i) % N] = 0.5
     rect(x0, sy, x0 + 512, sy + sh, 12)
 
-# ---- 7 roof sheet
+# ---- 7 roof (r3, kr0: "rust is more of a texture"): weathered corrugated sheet under the Rust roof colour.
+# U along the ridge at 128 px/m, one 4 m segment (512 px) per roof bay; V fitted down the slope, head = ridge, foot = eave
+# (about 32 px per metre down a sawtooth slope, so every shape here is drawn tall). Own rng: the strips after it keep their draws.
 sy, sh = strip('roof')
-fill(sy, sy + sh, 0, N, 0.86)
-for x in range(0, N, 32):
-    fill(sy, sy + sh, x + 16, x + 28, 0.76)
-    vline(x + 16, sy, sy + sh, 2, 0.4, 0.0)
-for _ in range(10):  # rust patches running down the slope (along V)
-    x0 = int(rng.integers(0, N)); w = int(rng.integers(24, 90))
-    darken(sy + int(rng.integers(0, 40)), sy + sh, x0, x0 + w, 0.10)
-hline(sy + 5, 0, N, 10); hline(sy + sh - 5, 0, N, 10)
+rr = np.random.default_rng(7081)
+xs = np.arange(N)
+base = np.full(N, 0.84, np.float32)
+for seg in range(N // 512):                       # sheets 1 m wide, each its own value; one newer, one weathered per segment
+    vals = rr.uniform(-0.035, 0.035, 4)
+    new_k, old_k = rr.choice(4, 2, replace=False)
+    vals[new_k] = 0.08; vals[old_k] = -0.07
+    for k in range(4): base[seg * 512 + k * 128:seg * 512 + (k + 1) * 128] += vals[k]
+img[sy:sy + sh, :] = base[None, :]
+ph = (xs % 32) / 32.0                             # corrugation every 0.25 m: a lit crest and a shaded trough
+corr = np.where(ph < 0.35, 0.05, np.where(ph < 0.55, 0.0, np.where(ph < 0.85, -0.09, -0.03)))
+img[sy:sy + sh, :] += corr[None, :]
+for x in range(0, N, 32): img[sy:sy + sh, (x + 18) % N] -= 0.10   # a thin trough line, the ink pass's job at range
+yy, xx = np.mgrid[0:sh, 0:N]
+
+
+def blob(cx, cy, rx, ry, amt, rough=0.35):
+    """A ragged rust patch: an ellipse with a wobbly edge, flat value inside (no gradient), clipped to the strip."""
+    ang = np.arctan2((yy - cy) / ry, ((xx - cx + N // 2) % N - N // 2) / rx)
+    edge = 1.0 + rough * (0.5 * np.sin(3 * ang + cx) + 0.3 * np.sin(7 * ang + cy) + 0.2 * np.sin(13 * ang + rx))
+    d = np.sqrt((((xx - cx + N // 2) % N - N // 2) / rx) ** 2 + ((yy - cy) / ry) ** 2)
+    m = d < edge
+    img[sy:sy + sh, :][m] -= amt
+    return m
+
+
+for seg in range(N // 512):
+    x0 = seg * 512
+    for k in range(4):                            # a staggered end lap across each sheet, ink line and rust under it
+        sx = x0 + k * 128
+        ly = int(rr.uniform(0.35, 0.65) * sh)
+        img[sy + ly:sy + ly + 3, sx + 2:sx + 126] = INK + 0.25
+        img[sy + ly + 3:sy + ly + 6, sx + 2:sx + 126] -= 0.06
+        for bx in range(sx + 16, sx + 128, 32):  # fixing row on the lap, rust running down from each fixing
+            img[sy + ly - 2:sy + ly + 2, bx - 2:bx + 2] = 0.3
+            if rr.random() < 0.55:
+                shape_streak(bx, sy + ly + 3, rr.uniform(20, 70), rr.uniform(5, 9), 0.13, sy, sh)
+        for _ in range(int(rr.integers(1, 3))):  # rust gathers at the lap
+            blob(sx + rr.uniform(20, 108), ly + rr.uniform(4, 22), rr.uniform(10, 26), rr.uniform(8, 18), 0.12)
+    for _ in range(int(rr.integers(2, 4))):      # rust along the eave (strip foot), where the water sits
+        blob(x0 + rr.uniform(20, 492), sh - rr.uniform(4, 18), rr.uniform(36, 90), rr.uniform(12, 26), 0.17)
+    for _ in range(int(rr.integers(2, 4))):      # open patches on the sheet
+        blob(x0 + rr.uniform(30, 482), rr.uniform(30, sh - 40), rr.uniform(20, 55), rr.uniform(12, 30), 0.11)
+    for _ in range(int(rr.integers(2, 4))):      # wide streaks from the ridge, down the slope (0.2 to 0.35 m: they survive at 60 m)
+        shape_streak(x0 + int(rr.uniform(30, 482)), sy + 8, rr.uniform(90, 220), rr.uniform(26, 44), 0.11, sy, sh)
+    if seg % 2 == 1:                              # a patched hole: a darker plate with its own outline
+        px, py = x0 + int(rr.uniform(60, 380)), int(rr.uniform(60, sh - 90))
+        img[sy + py:sy + py + 44, px:px + 72] -= 0.12
+        rect(px, sy + py, px + 72, sy + py + 44, 3, INK + 0.2)
+hline(sy + 4, 0, N, 7); hline(sy + sh - 4, 0, N, 7)   # thin ink at the ridge and the eave (the trims carry the heavy line)
 
 # ---- 8 pipe
 sy, sh = strip('pipe')

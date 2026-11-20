@@ -104,6 +104,42 @@
    ]
   ]
  },
+ "bay-window-deep": {
+  "w": 4,
+  "h": 4,
+  "relief": 0.45,
+  "nominal_h": 4,
+  "kind": "bay",
+  "tri0": 54,
+  "tri1": 10,
+  "budget0": 80,
+  "budget1": 16,
+  "pending_id": true,
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    0.45
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    0
+   ]
+  ]
+ },
  "bay-plated": {
   "w": 4,
   "h": 4,
@@ -617,6 +653,178 @@
     3.9,
     1.5,
     1.9
+   ]
+  ]
+ },
+ "wall-ac": {
+  "w": 1,
+  "h": 0.75,
+  "relief": 0.35,
+  "nominal_h": 0.75,
+  "kind": "clutter",
+  "tri0": 28,
+  "tri1": 0,
+  "budget0": 150,
+  "budget1": 0,
+  "dir": "FoundryKit/Pack",
+  "source": "Quaternius Downtown City MegaKit (CC0)",
+  "pending_id": true,
+  "bounds0": [
+   [
+    0.053,
+    0,
+    0
+   ],
+   [
+    0.947,
+    0.747,
+    0.337
+   ]
+  ]
+ },
+ "pipe-stack": {
+  "w": 1,
+  "h": 4,
+  "relief": 0.3,
+  "nominal_h": 4,
+  "kind": "clutter",
+  "tri0": 36,
+  "tri1": 0,
+  "budget0": 150,
+  "budget1": 0,
+  "dir": "FoundryKit/Pack",
+  "source": "Quaternius Downtown City MegaKit (CC0)",
+  "pending_id": true,
+  "bounds0": [
+   [
+    0.358,
+    0,
+    0
+   ],
+   [
+    0.642,
+    4,
+    0.285
+   ]
+  ]
+ },
+ "canopy-post": {
+  "w": 1,
+  "h": 3,
+  "relief": 2.0,
+  "nominal_h": 3,
+  "kind": "clutter",
+  "tri0": 35,
+  "tri1": 0,
+  "budget0": 150,
+  "budget1": 0,
+  "dir": "FoundryKit/Pack",
+  "source": "Quaternius Downtown City MegaKit (CC0)",
+  "pending_id": true,
+  "bounds0": [
+   [
+    0.339,
+    0,
+    1.599
+   ],
+   [
+    0.661,
+    3,
+    1.921
+   ]
+  ]
+ },
+ "door-metal-side": {
+  "w": 4,
+  "h": 8,
+  "relief": 0.45,
+  "nominal_h": 8,
+  "kind": "bay",
+  "tri0": 80,
+  "tri1": 16,
+  "budget0": 80,
+  "budget1": 16,
+  "dir": "FoundryKit/Pack",
+  "source": "Quaternius Downtown City MegaKit (CC0)",
+  "pending_id": true,
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    8,
+    0.45
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    8,
+    0
+   ]
+  ]
+ },
+ "drain": {
+  "w": 1,
+  "h": 0.02,
+  "relief": 0.0,
+  "nominal_h": 0.02,
+  "kind": "clutter",
+  "tri0": 2,
+  "tri1": 0,
+  "budget0": 150,
+  "budget1": 0,
+  "roof": true,
+  "depth": 1.0,
+  "dir": "FoundryKit/Pack",
+  "source": "Quaternius Downtown City MegaKit (CC0)",
+  "pending_id": true,
+  "bounds0": [
+   [
+    0.213,
+    0.02,
+    0.213
+   ],
+   [
+    0.787,
+    0.02,
+    0.787
+   ]
+  ]
+ },
+ "manhole": {
+  "w": 1,
+  "h": 0.02,
+  "relief": 0.0,
+  "nominal_h": 0.02,
+  "kind": "clutter",
+  "tri0": 14,
+  "tri1": 0,
+  "budget0": 150,
+  "budget1": 0,
+  "roof": true,
+  "depth": 1.0,
+  "dir": "FoundryKit/Pack",
+  "source": "Quaternius Downtown City MegaKit (CC0)",
+  "pending_id": true,
+  "bounds0": [
+   [
+    0.037,
+    0.02,
+    0.037
+   ],
+   [
+    0.963,
+    0.02,
+    0.963
    ]
   ]
  }

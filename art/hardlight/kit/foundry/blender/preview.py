@@ -108,7 +108,9 @@ def place(p, ox, oy, oz=0.0, sy=1.0, mat=None, rotz=0.0):
 
 def tiles(mat):
     sc = scene_setup((560, 560))
+    only = argv[argv.index('--only') + 1].split(',') if '--only' in argv else None
     for pid, fn in B.PIECES.items():
+        if only and pid not in only: continue
         K.clear_scene()
         p0 = fn(0); p1 = fn(1)
         roof = p0.roof
@@ -117,6 +119,7 @@ def tiles(mat):
         if p1: place(p1, p0.w + gap, 0, mat=mat)
         span = p0.w * (2 if p1 else 1) + (gap if p1 else 0)
         size = max(span, p0.h * (1.0 if not roof else 1.6), (p0.depth or 0) * 0.9)
+        if p0.relief > 1.0 and not roof: size = max(size, p0.relief * 1.2, p0.h * 1.3)   # canopy-post: authored out under the canopy
         tgt = (span / 2, -(p0.depth or p0.relief) / 2, p0.h / 2)
         camera(sc, tgt, 60, size * 1.08, yaw=-24 if not roof else -30, pitch=14 if not roof else 34)
         sc.render.filepath = os.path.join(OUT, 'tile-%s.png' % pid)
@@ -134,12 +137,12 @@ def assembly(mat):
     H = 20.0                                       # base 8 + floor 4 + furnace floor 4 + top band 4
     for x in (0, 19):                              # corner-pier-3 at each end, stretched to 20 m
         place(P['corner-pier-3'](0), x, 0, sy=H / 16.0, mat=mat)
-    place(P['bay-blank-base'](0), 3, 0, mat=mat)
+    place(P['door-metal-side'](0), 3, 0, mat=mat)                # round 3: the pack side door bay
     place(P['bay-loading-door'](0), 7, 0, mat=mat)
     place(P['bay-loading-door-4'](0), 15, 0, mat=mat)
     # round 2 hall recipe (a tall plain shed, concept A): the furnace band on the first middle floor, straight over the
     # doors; a mass-only floor above it; the top band; the cornice
-    for i, pid in enumerate(('bay-blank', 'bay-plated', 'bay-blank', 'bay-blank')):
+    for i, pid in enumerate(('bay-blank', 'bay-plated', 'bay-blank', 'bay-window-deep')):
         place(P[pid](0), 3 + 4 * i, 12, mat=mat)
     for i in range(4):
         place(P['bay-furnace-band'](0), 3 + 4 * i, 8, mat=mat)
@@ -149,6 +152,14 @@ def assembly(mat):
     for k in range(5):
         place(P['pipe-run'](0), 14.5, 4 * k, mat=mat)
     place(P['canopy'](0), 15, 3.3, mat=mat)
+    # round 3 pack clutter: posts under the canopy, a wall AC on a middle bay, a riser on the bay line at x 3, drain and manhole
+    for x in (15, 18):
+        place(P['canopy-post'](0), x, 0, sy=(3.3 + 0.62) / 3.0, mat=mat)
+    place(P['wall-ac'](0), 12.5, 13.3, mat=mat)
+    for k in range(3):
+        place(P['pipe-stack'](0), 2.6, 8 + 4 * k, mat=mat)
+    place(P['drain'](0), 9.5, 0, oz=1.2, mat=mat)
+    place(P['manhole'](0), 12, 0, oz=4.0, mat=mat)
     # the hall's voxel mass behind the skins (what the kit sits on), flat slate, so the roof is not seen from below
     import bmesh
     me = bpy.data.meshes.new('hall'); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bm.to_mesh(me); bm.free()
@@ -174,4 +185,4 @@ def assembly(mat):
 if __name__ == '__main__':
     mat = material()
     if '--no-tiles' not in argv: tiles(mat)
-    assembly(mat)
+    if '--no-assembly' not in argv: assembly(mat)

@@ -6,15 +6,15 @@ status: review
 owner: art-director
 lore_ids: [place.the-city, faction.government]
 target: mesh
-size: "19 pieces (15 with LOD0 and LOD1, 4 clutter pieces LOD0 only), 2 to 100 tris each; one 2048 trim atlas"
+size: "26 pieces (17 with LOD0 and LOD1, 9 clutter pieces LOD0 only; 6 of them imported from the Quaternius Downtown City MegaKit), 2 to 100 tris each; one 2048 trim atlas"
 format: glb
 tool: hand
-model: "Blender 5.3 bpy script (art/hardlight/kit/foundry/blender/), atlas painted with numpy and PIL"
+model: "Blender 5.3 bpy script (art/hardlight/kit/foundry/blender/), atlas painted with numpy and PIL; round 3 clutter from the Quaternius Downtown City MegaKit (Quaternius, CC0), retextured"
 credit_budget: 0
 reference_images: [art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg, art/levels/foundry-belt/canon/kit-concept-a-jsr-street-v1.jpg, art/levels/foundry-belt/canon/kit-concept-b-overwatch-street-v1.jpg]
 reference_approved_by: kr0
 canon: []
-tags: [foundry, city, kit, modular, blender, mesh, atlas, trim, sawtooth, hardlight]
+tags: [foundry, city, kit, modular, blender, mesh, atlas, trim, sawtooth, hardlight, quaternius, rust-roof, clutter]
 canon_tags: []
 updated: 2026-11-20
 ---
@@ -32,11 +32,13 @@ Slice 2 of the Foundry city kit, "The Foundry set" (`design/plans/2026-11-20-fou
 - **Silhouette at game zoom:** sawtooth teeth with a steep glazed face (glow), a continuous furnace clerestory, a stepped cornice, corner piers with a groove and bands, buttresses, a roller door with a roller box, a personnel door (2.3 m, the bible's door scale cue) under a hood.
 - **Ink:** hard normals and bevels or steps of 0.15 to 0.5 m wherever the screen-space ink pass must draw; the atlas carries the fine lines (mullions, slats, rivets) and never doubles a geometric line (no painted seams on pilasters or bay lines).
 - **Variety without new meshes:** glazing patterns sit one per 4 m U segment and the mass streaks avoid the bay lines, so an instance U shift of k x 4 m changes the window and the grime with no seam.
+- **Rust roofs are a texture** (round 3, kr0 2026-11-20, Review Desk: "rust is more of a texture no?"): hall and shed roofs read as weathered corrugated sheet in the Rust colour (corrugation, sheet-to-sheet value, laps, rust patches and streaks running down the slope, a patched hole), never a flat salmon fill. North lights may glow WinWarm at night.
+- **Clutter so nothing floats** (round 3): wall AC units, risers, canopy posts, a side door, drains and manholes, imported from the Quaternius Downtown City MegaKit (Quaternius, CC0) and retextured to the roles and atlas: no pack texture, no brick, no brand, bevels under 0.15 m folded.
 - **No words** anywhere; signage stays with the sign sheet (ASSET-029) and `content/text/`.
 
 ## Prompt
 
-No image model. The scripts are the prompt: `art/hardlight/kit/foundry/blender/build_kit.py` (one function per piece id), `kit_common.py`, `paint_atlas.py`, `trim_layout.json`. Rebuild steps in `art/hardlight/kit/foundry/README.md`.
+No image model. The scripts are the prompt: `art/hardlight/kit/foundry/blender/build_kit.py` (one function per piece id), `pack_pieces.py` (round 3 pack imports), `kit_common.py`, `paint_atlas.py`, `trim_layout.json`. Pack credit: Quaternius, CC0 (`art/hardlight/kit/packs/quaternius-downtown/`). Rebuild steps in `art/hardlight/kit/foundry/README.md`.
 
 ## Runs
 
@@ -44,6 +46,7 @@ No image model. The scripts are the prompt: `art/hardlight/kit/foundry/blender/b
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-20 | Blender 5.3 bpy (headless) + numpy/PIL atlas | `art/drafts/ASSET-081/meshes/f/kit-f-*-lod{0,1}.glb` (34 files), `art/hardlight/kit/foundry/foundry-kit-f-trim.jpg`, preview `art/hardlight/kit/foundry/preview/kit-f-sheet.png` | 0 CU | 19 pieces, all inside the plan's budgets (wall bay 80/16, pier 120/24, roof 40/12, clutter 150); measured counts in `art/hardlight/kit/foundry/pieces.json`. Self-check in the README: sawtooth, furnace band, base doors and cornice read; blank bays and the LOD1 panels still read as flat boxes. |
 | r2 | 2026-11-20 | Blender 5.3 bpy (headless) + numpy/PIL atlas | same 34 GLB names (28 rebuilt; clutter and cornice bytes unchanged), atlas, preview sheet | 0 CU | Round 2 on the look reviews (`feedback/synthetic/tech-artist/2026-11-20-foundry-kit-slice-2-look.md`, `feedback/synthetic/2026-11-20-foundry-kit-slice-2-review.md`): no floor belt or sill rail on middle bays, no lintel, plain-step pilasters, base service rail gone, pier shafts and buttress mass with trim at the base top and cap; atlas gains a clean `panel` strip and a `streak` strip, the `mass` strip shrinks to the base only; no painted vertical seams. Middle bays lose 8 to 22 tris. Preview: a tall plain shed. Needs in-game captures at 22, 60 and 140 m. |
+| r3 | 2026-11-20 | Blender 5.3 bpy (headless) + numpy/PIL atlas; Quaternius Downtown City MegaKit (Quaternius, CC0) | new: `art/drafts/ASSET-081/meshes/f/pack/kit-f-{wall-ac,pipe-stack,canopy-post,drain,manhole}-lod0.glb`, `kit-f-door-metal-side-lod{0,1}.glb`, `art/drafts/ASSET-081/meshes/f/kit-f-bay-window-deep-lod{0,1}.glb`; rebuilt (new UVs, same tris): base bays, piers, `bay-plated`, `canopy`, `roof-ac-cluster`, sawtooth; atlas, preview sheet | 0 CU | kr0's desk answers. Six pack clutter pieces, all pending ids: `wall-ac` 28, `pipe-stack` 36, `canopy-post` 35, `door-metal-side` 80/16 (a base bay: the pack frame and leaf are 425 tris with sub-0.15 m mouldings, so the frame is rebuilt chunky from the pack's layout), `drain` 2, `manhole` 14. Rust roofs as texture: the `roof` strip grows to 256 px (corrugation, sheet values, laps, patches, streaks, patched hole), the sawtooth slope moves to the trim role (a hall's Rust); `plinth` shrinks to 128 px, `plated` moves; the four strips the code reads keep their rows. `bay-window-deep` (pending id): 0.4 m deep reveal for lit windows at mech height. Lit windows per instance confirmed in `KitMeshes` (glass role on window pieces). Self-check: roof reads as patched rust sheet from the high view; AC, drain and manhole are real size, so they are scale cues at street level and vanish past 40 m; the side door is small on an 8 m base by design (2.2 m leaf). Needs in-game captures. |
 
 ## kr0's marks
 

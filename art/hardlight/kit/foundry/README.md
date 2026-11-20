@@ -9,7 +9,7 @@ From the repo root (Blender 5.3 at `/snap/bin/blender`, headless; the atlas need
 ```
 python3 art/hardlight/kit/foundry/blender/paint_atlas.py                       # atlas, both copies
 blender -b -P art/hardlight/kit/foundry/blender/build_kit.py -- --set f        # GLBs, both copies, pieces.json
-blender -b -P art/hardlight/kit/foundry/blender/preview.py -- --out /tmp/kitprev
+blender -b -P art/hardlight/kit/foundry/blender/preview.py -- --out /tmp/kitprev   # --only a,b  --no-assembly
 python3 art/hardlight/kit/foundry/blender/compose_sheet.py /tmp/kitprev        # preview/kit-f-sheet.png
 ```
 
@@ -19,6 +19,7 @@ python3 art/hardlight/kit/foundry/blender/compose_sheet.py /tmp/kitprev        #
 | --- | --- |
 | `blender/kit_common.py` | Grid and budgets, the `Piece` builder (faces, bevelled extrusions, frames, pipes), strip UVs, role vertex colours, custom normals, glTF export, GLB read-back |
 | `blender/build_kit.py` | One function per piece id, LOD0 and LOD1 each; export and `pieces.json` |
+| `blender/pack_pieces.py` | Round 3: clutter imported from the Quaternius Downtown City MegaKit (CC0), retextured onto our roles and atlas; sources and changes in `art/hardlight/kit/packs/quaternius-downtown/README.md` |
 | `blender/trim_layout.json` | The strip table (below) |
 | `blender/paint_atlas.py` | Paints the atlas |
 | `blender/preview.py`, `blender/compose_sheet.py` | Preview renders (Cycles CPU, unlit role shader, Freestyle ink) and the sheet |
@@ -46,6 +47,7 @@ python3 art/hardlight/kit/foundry/blender/compose_sheet.py /tmp/kitprev        #
 | `bay-blank` | `bay-blank` | 4 x 4 | 0.3 (measured 0.2) | 10 / 2 | 80 / 16 | Mass only: plain-step half pilasters on both bay lines (two neighbours make one 0.5 m pilaster), clean panel strip; LOD1 one quad. Also the top band |
 | `bay-window` | `bay-window` | 4 x 4 | 0.3 | 50 / 10 | 80 / 16 | 2.5 x 2.35 window, framed with reveals, chunky sill (no lintel); glass role on the glazing strip, segment 0; streak strip under the sill |
 | `bay-window-pair` | `bay-window` variant | 4 x 4 | 0.3 | 64 / 14 | 80 / 16 | Two narrow windows on a shared sill, streaks under it; glazing segment 1. **Gap:** not a section 13 id |
+| `bay-window-deep` | `bay-window` variant (r3, **pending id**) | 4 x 4 | 0.45 | 54 / 10 | 80 / 16 | Deep reveal for the night street: frame 0.4 proud with 0.24 m reveals, deep sill; glazing segment 2; glass role, so the per-instance Lit swap makes it a thick warm box at mech height |
 | `bay-plated` | `bay-plated` | 4 x 4 | 0.3 (measured 0.2) | 40 / 6 | 80 / 16 | Clean panel and three bolted plates at three reliefs (trim role, plated strip); LOD1 keeps the two big plates flat |
 | `bay-furnace-band` | `bay-furnace-band` | 4 x 4 | 0.4 | 30 / 8 | 80 / 16 | Continuous clerestory (no floor belt; streaks hang from its sill): sill and head run edge to edge, glow 1.9 m tall, only thin posts on the bay lines, so a row is one strip |
 | `bay-blank-base` | `bay-blank` at the base | 4 x 8 | 0.45 | 24 / 6 | 80 / 16 | Plinth with a chamfer, pilasters, top belt (no service rail). **Gap:** a zone variant of `bay-blank` |
@@ -55,11 +57,17 @@ python3 art/hardlight/kit/foundry/blender/compose_sheet.py /tmp/kitprev        #
 | `pier-buttress` | `pier-buttress` | 1 x 16 | 0.5 | 20 / 14 | 80 / 16 | Mass: deep foot, shallower shaft; trim only on the set-off at the base top and the sloped cap |
 | `parapet` | `parapet` | 4 x 1 | 0.45 | 20 / 4 | 40 / 12 | Coping and a scupper (the downpipe's head) at x 3.5 |
 | `cornice` | `cornice` | 4 x 1 | 0.5 | 32 / 4 | 40 / 12 | Three-step oversized cornice with two brackets |
-| `sawtooth-roof-segment` | `sawtooth-roof-segment` | 4 along x 8 across, 3.2 up | roof | 30 / 10 | 40 / 12 | Corrugated slope (mass role), glazed steep face (glow role (0,0,1), glow strip, recessed 0.14 m, upstand and head in trim), ridge cap, gutter, gable triangles at both ends |
+| `sawtooth-roof-segment` | `sawtooth-roof-segment` | 4 along x 8 across, 3.2 up | roof | 30 / 10 | 40 / 12 | Corrugated slope (trim role since r3, the rust roof strip), glazed steep face (glow role (0,0,1), glow strip, recessed 0.14 m, upstand and head in trim), ridge cap, gutter, gable triangles at both ends |
 | `pipe-run` | `pipe-run` (vertical) | 1 x 4 | 0.5 | 94 / - | 150 / - | Downpipe, one floor; pipe centre 0.5 m from the pivot (place the pivot 0.5 m left of the bay line); strap with wall plate, joint collar |
 | `pipe-run-h` | `pipe-run` (horizontal) | 4 x 1 | 0.5 | 100 / - | 150 / - | One bay, pipe centre 0.5 m up, two brackets. **Gap:** `-h` suffix is not a size variant |
 | `canopy` | `canopy` | 4 x 1.1, 2 out | 2.0 | 36 / - | 150 / - | Sloped steel deck, fascia, two struts; section 13 allows 2 m out over margin cells only |
 | `roof-ac-cluster` | `roof-ac-cluster` | 4 x 2 x 1.5 (roof) | roof | 44 / - | 150 / - | Two units on a skid with a duct; fan grilles in the glass role |
+| `wall-ac` (Pack) | none (**pending id**) | 1 x 0.75 | 0.35 | 28 / - | 150 / - | Quaternius `Prop_ACUnit`, real size, on two brackets; louvred front (roller strip). Wall clutter on a middle bay |
+| `pipe-stack` (Pack) | none (**pending id**) | 1 x 4 | 0.3 | 36 / - | 150 / - | Quaternius `Metal_Column_Small_Bottom`, a 0.28 m riser with a sleeve joint, one floor; centre 0.5 m from the pivot (as `pipe-run`) |
+| `canopy-post` (Pack) | none (**pending id**) | 1 x 3 | 2.0 | 35 / - | 150 / - | Quaternius `Metal_Column_Small_Top`, in the canopy's frame (z 1.6 to 1.92); stretch Y to the canopy deck (3.92 m under a canopy at 3.3) |
+| `door-metal-side` (Pack) | none (**pending id**) | 4 x 8 | 0.45 | 80 / 16 | 80 / 16 | Shed side door bay: the pack's frame and `Door_2` leaf rebuilt chunky (2 x 3 m frame, sidelights, transom), plinths, pilasters, base top belt |
+| `drain` (Pack) | none (**pending id**) | 1 x 1 ground, 0.02 up | ground | 2 / - | 150 / - | Quaternius `Prop_Drain` top face, roller strip as bars |
+| `manhole` (Pack) | none (**pending id**) | 1 x 1 ground, 0.02 up | ground | 14 / - | 150 / - | Quaternius `Prop_ManholeCover` rim, 16 sides, plated strip |
 
 Clutter has no LOD1 file (`tri1` 0: not drawn past the LOD0 ring, plan section 2). Reliefs differ from slice 1's `KitCatalog` guesses (bay-blank 0.12 there, 0.3 here; bay-window 0.2 there, 0.3 here; parapet 0.3 there, 0.45 here; sawtooth "relief 0.3" there, a 3.2 m roof piece here); all wall pieces stay inside the 0.5 m cap except `canopy` (2 m, as its section 13 row says).
 
@@ -74,9 +82,9 @@ Clutter has no LOD1 file (`tri1` 0: not drawn past the LOD0 ring, plan section 2
 | 2 glow | 768 to 896 | 1.0 | Furnace band and roof north lights: near white, mullions every 0.5 m, a transom, about one pane in seven dimmer |
 | 3 roller | 896 to 1152 | 2.0 | Roller door curtain: slats, heavy bottom rail, grime and rust at the foot |
 | 4 trim | 1152 to 1280 | 1.0 | Every trim facet: thick ink at both long edges, one sparse rivet row, drips (no 2 m joints since round 2). Facets taller than wide run it along their length |
-| 5 plinth | 1280 to 1536 | 2.0 | Plinths and pier feet: concrete, heavy grime and street splash, cracks |
-| 6 plated | 1536 to 1792 | 2.0 | Plates, one per 4 m segment: outline, rivets round the edge, rust from the rivets, scratches |
-| 7 roof | 1792 to 1920 | 1.0 | Corrugated sheet, rust running down the slope |
+| 5 plinth | 1280 to 1408 (r3; was 1280 to 1536) | 1.0 | Plinths and pier feet: concrete, heavy grime and street splash, cracks (the r2 drawing at half the rows) |
+| 6 plated | 1408 to 1664 (r3; was 1536 to 1792) | 2.0 | Plates, one per 4 m segment: outline, rivets round the edge, rust from the rivets, scratches |
+| 7 roof | 1664 to 1920 (r3; was 1792 to 1920) | 2.0 | **Rust as texture** (r3, kr0): corrugation every 0.25 m (lit crest, shaded trough), 1 m sheets each with its own value (one newer light sheet and one dark weathered sheet per 4 m segment), a staggered end lap per sheet with a fixing row and rust streaks under it, ragged rust patches at the laps and along the eave, wide streaks (0.2 to 0.35 m) from the ridge, a patched hole every other segment; thin ink at ridge and eave. V fitted down the slope, head at the ridge |
 | 8 pipe | 1920 to 1984 | 0.5 | Pipes: ink edges, a joint collar every 2 m |
 | 9 door | 1984 to 2048 | 0.5 | Personnel door leaf per 2 m segment: panels, kick plate, handle |
 
@@ -93,6 +101,17 @@ The look reviews (`feedback/synthetic/tech-artist/2026-11-20-foundry-kit-slice-2
 - Atlas: `mass` is base only; new `panel` and `streak` strips (table above); no vertical seam lines in mass, panel, streak or trim.
 - Unchanged ids, file names, pivots, roles and frames. Bounds changed only for `bay-blank` (max z 0.2, the pilasters) and `bay-plated` LOD1 (the plates sit at z 0.005 and 0.01).
 - **For the implementer (code side, not in these files):** the code-built stand-ins read the strip named `mass` (`HlMeshRefsBuilder.KitStrips`), which is now the grimy base strip: point their middle-floor panels at `panel`. A top-band `bay-blank` may swap its mass V from `panel` to `streak` (same 128 px height, a constant V offset) so rust hangs from the cornice. A corner pier placed per storey (the fallback in `KitPlan`) squeezes the plinth, belt and cap into every floor; place one pier over the full height or skip the middle-zone copies. The top band's 8 m wide `bay-blank` loses the mid pilaster; place two 4 m ones if the rhythm should run to the cornice.
+
+## Round 3 (2026-11-20): pack clutter, rust roofs, a deep window
+
+kr0's desk answers: roofs are Rust "more of a texture" (streaks, patches, panel variation, never a flat fill); north lights may glow; hall middles may be plated; the four r2 ids accepted; Quaternius clutter accepted.
+
+- **Pack clutter** (`blender/pack_pieces.py`, `art/hardlight/kit/packs/quaternius-downtown/README.md`): `wall-ac`, `pipe-stack`, `canopy-post`, `door-metal-side`, `drain`, `manhole`, all **pending ids**, GLBs in `FoundryKit/Pack/` (draft copies in `art/drafts/ASSET-081/meshes/f/pack/`). Rows in `pieces.json` carry `"dir": "FoundryKit/Pack"` and `"pending_id": true`. Ground pieces (`drain`, `manhole`) use the roof frame (+x along, +z across, +y up) and sit 0.02 m over y = 0.
+- **Rust roof strip:** `roof` grows to 256 px (rows 1664 to 1920) with the texture above; `plinth` shrinks to 128 px and `plated` moves to 1408. `panel`, `trim`, `glazing` and `roller` keep their rows, so `HlMeshRefsBuilder.KitStrips` and the code-built stand-ins are unchanged. Every GLB on the moved strips is rebuilt (same triangles and bounds, new UVs): base bays, piers, `bay-plated`, `canopy`, `roof-ac-cluster`, the sawtooth.
+- **Sawtooth slope role: mass to trim.** Section 13's hall palette is "Slate mass, Rust trim, Rust roof texture"; the trim role gives the slope the hall's Rust with no code change. The glazed face stays glow (WinWarm at night or dark glass, the implementer's call per kr0's answer). If the implementer would rather give roofs their own colour, swap the slope back to mass in `sawtooth()` (one word) and colour roof mass Rust.
+- **Flat roofs:** no flat roof GLB exists; code-built hall and shed roofs should sample the `roof` strip (U along the edge at 128 px/m, V fitted across, 4 m U segments; an instance U shift of k x 4 m picks another sheet layout, or a row of teeth repeats the same 4 m pattern). That needs `KitStrips` to read a fifth name, `roof` (code side).
+- **Lit windows:** confirmed in `KitMeshes`: a piece the catalogue marks as a window draws its glass role on the glow material when the instance is Lit (`litGlass = p.Window && it.Lit`), and glow-role faces glow when the piece glows or is Lit. So `bay-window`, `bay-window-pair` and the new `bay-window-deep` light per instance with no new mesh. Pack glass (the side door's sidelights and transom, `wall-ac` has none) stays dark unless the catalogue marks that piece a window.
+- **For the implementer:** `bay-window-deep` sits in the top-level `FoundryKit/` folder, so the "every GLB is in HlMeshRefs" test needs Hardlight > Build > Rebuild Mesh Refs (the builder also picks up `Pack/`). Unity made `.meta` files for the new GLBs and the `Pack` folder; they are not in the art commit.
 
 ## Gaps against section 13
 
