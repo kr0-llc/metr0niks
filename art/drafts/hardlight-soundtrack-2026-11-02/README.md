@@ -29,20 +29,20 @@ Loops: all keys are A minor (victory is A major) so cues can crossfade. Loop poi
 
 | File | Hookup (HlSynth.Sfx) | Length | Scenario asset |
 | --- | --- | --- | --- |
-| sfx/sfx-minigun.mp3 | Minigun | 1.0 s | asset_muZ9yYwaHh2dcx1TNRrYQoxj |
-| sfx/sfx-impact.mp3 | Impact | 0.6 s | asset_mKHRbT25TYMFDXzYSbbc3iUT |
-| sfx/sfx-kill.mp3 | Kill, MechDown | 1.8 s | asset_FP3abyfWuJ8HctCz96aU9yG6 |
+| sfx-minigun.mp3 (canon: art/audio/sfx/canon/) | Minigun | 1.0 s | asset_muZ9yYwaHh2dcx1TNRrYQoxj |
+| sfx-impact.mp3 (canon: art/audio/sfx/canon/) | Impact | 0.6 s | asset_mKHRbT25TYMFDXzYSbbc3iUT |
+| sfx-kill.mp3 (canon: art/audio/sfx/canon/) | Kill, MechDown | 1.8 s | asset_FP3abyfWuJ8HctCz96aU9yG6 |
 | sfx/sfx-drone-zap.mp3 | DroneZap | 0.8 s | asset_gFYDN5fKP9v4Fae9Uv8QKvHe |
-| sfx/sfx-land.mp3 | Land | 1.6 s | asset_ZaP3EaszwXj2fk5uDdUSK6g6 |
-| sfx/sfx-boom.mp3 | Boom | 4.0 s | asset_Pu8JWXHq4cvudPYJTqm8qxDP |
+| sfx-land.mp3 (canon: art/audio/sfx/canon/) | Land | 1.6 s | asset_ZaP3EaszwXj2fk5uDdUSK6g6 |
+| sfx-boom.mp3 (canon: art/audio/sfx/canon/) | Boom | 4.0 s | asset_Pu8JWXHq4cvudPYJTqm8qxDP |
 | sfx/sfx-dash.mp3 | Dash, AirDash | 0.9 s | asset_KbBzvYNF1c5SpHpGUp1x5WRx |
-| sfx/sfx-wave-horn.mp3 | WaveHorn | 2.5 s | asset_3jM5uoGbDbe6xJbfzoQeq6yZ |
-| sfx/sfx-blackout.mp3 | BlackoutZap, BrownoutCast | 2.0 s | asset_nAMH788Yg46F9dzzaGXChLaW |
-| sfx/sfx-far-siren.mp3 | FarSiren | 4.0 s | asset_eAJfGGf6vHbyTAJRtD2PyXcG |
+| sfx-wave-horn.mp3 (canon: art/audio/sfx/canon/) | WaveHorn | 2.5 s | asset_3jM5uoGbDbe6xJbfzoQeq6yZ |
+| sfx-blackout.mp3 (canon: art/audio/sfx/canon/) | BlackoutZap, BrownoutCast | 2.0 s | asset_nAMH788Yg46F9dzzaGXChLaW |
+| sfx-far-siren.mp3 (canon: art/audio/sfx/canon/) | FarSiren | 4.0 s | asset_eAJfGGf6vHbyTAJRtD2PyXcG |
 | sfx/sfx-ui-confirm.mp3 | UiConfirm, UiClick | 0.8 s | asset_fffRv8dbTNwW8rhdVZUFVEuu |
-| sfx/sfx-pod-take.mp3 | PodTake | 0.9 s | asset_gk9N1F7WcxDC4afqT31aRjhM |
-| sfx/sfx-scuttler.mp3 | Scuttler pack (new, no Sfx yet) | 2.0 s | asset_nYtBxYDJCsGMdRDiqzFTq7bU |
-| sfx/sfx-clang.mp3 | Clang (Bulwark shield) | 1.2 s | asset_aCRdnHgmf9ra2sS6dSnCWJS9 |
+| sfx-pod-take.mp3 (canon: art/audio/sfx/canon/) | PodTake | 0.9 s | asset_gk9N1F7WcxDC4afqT31aRjhM |
+| sfx-scuttler.mp3 (canon: art/audio/sfx/canon/) | Scuttler pack (new, no Sfx yet) | 2.0 s | asset_nYtBxYDJCsGMdRDiqzFTq7bU |
+| sfx-clang.mp3 (canon: art/audio/sfx/canon/) | Clang (Bulwark shield) | 1.2 s | asset_aCRdnHgmf9ra2sS6dSnCWJS9 |
 
 ## In-game hookup (proposal, for the Hardlight lead thread)
 

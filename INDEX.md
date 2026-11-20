@@ -74,6 +74,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/README.md](art/README.md) | Metr0niks art workflow: spec, generate, review, canon |
 | [art/bible.md](art/bible.md) | Metr0niks art bible: Grime Micro style, palette, shapes, scale |
 | [art/audio/music/canon/README.md](art/audio/music/canon/README.md) | Canon music: the twelve tracks kr0 kept 2026-11-20 (eleven game cues and music-eleven, not wired yet), where each plays |
+| [art/audio/sfx/canon/README.md](art/audio/sfx/canon/README.md) | Canon sound effects: the eleven kr0 kept 2026-11-20; the game still synthesises them until a clip table is wired |
 | [art/hardlight/web-page/index.html](art/hardlight/web-page/index.html) | The Metr0niks web page and dashboard look (WebGL template, loading screen, phone message, error card, funnel): captures at 1280, 1920, 1024, 390 px |
 | [art/hardlight/web-textures/index.html](art/hardlight/web-textures/index.html) | Web build texture shrink: WebGL-only 1024/512 px override, download 134.8 MB to 72.8 MB, before and after crops (script `tools/web/webgl-texture-sizes.py`) |
 | [art/hardlight/meshes/MESH-RUNBOOK.md](art/hardlight/meshes/MESH-RUNBOOK.md) | Runbook: concept art to a jointed 3D mesh with pivots (ball and socket rule, critic gates, joint measuring, canon comparison loop); written for smaller or local models |
