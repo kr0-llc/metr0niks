@@ -71,7 +71,7 @@ namespace Hardlight.Runtime.Garage
                 var sw = Stopwatch.StartNew();
                 b = Breaker.Build(Turntable);
                 b.transform.localScale = Vector3.one * ActorViews.MechScale;
-                b.transform.localPosition = Vector3.zero;
+                b.transform.localPosition = Vector3.up * PadLift;
                 TripoRig.Attach(b);                          // the Tripo ink look, F1 flips it with the raid's
                 ItemViews.Mount(b, l);                       // after Tripo, so the toggle does not hide the parts
                 b.enabled = false;                           // a still pose; the turntable turns it
@@ -137,6 +137,9 @@ namespace Hardlight.Runtime.Garage
         }
 
         public const float NudgeShare = 0.35f, NudgeRate = 3f;
+        /// Round 3: the Breaker's soles reach 0.44 m below its origin and the turntable's top is at 0.19 m, so the frame stands this much
+        /// higher in the bay (its feet sat inside the pad and read as floating).
+        public const float PadLift = 0.6f;
 
         Light lamp; float joltAt = -99f, joltAmp;
 
@@ -151,7 +154,7 @@ namespace Hardlight.Runtime.Garage
         {
             if (Turntable == null) return;
             float t = Time.unscaledTime; bool reduced = Feel.FeelSettings.Reduced;
-            if (Mech != null) Mech.transform.localPosition = Vector3.up * (Feel.GarageMotion.Idle(t, reduced) + Feel.GarageMotion.Jolt(t - joltAt, reduced) * joltAmp);
+            if (Mech != null) Mech.transform.localPosition = Vector3.up * (PadLift + Feel.GarageMotion.Idle(t, reduced) + Feel.GarageMotion.Jolt(t - joltAt, reduced) * joltAmp);
             if (lamp != null) lamp.intensity = 2.2f * Feel.GarageMotion.Lamp(t, reduced) + (t - joltAt < 0.25f ? 3f * (1f - (t - joltAt) / 0.25f) : 0f);
             var centre = new Vector3(0f, 2.4f, 0f);
             var want = Turntable.TransformVector((SlotPoint(FocusSlot) - centre) * ActorViews.MechScale) * NudgeShare;

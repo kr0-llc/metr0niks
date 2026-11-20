@@ -44,6 +44,10 @@ namespace Hardlight.Runtime.Feel
         }
 
         /// The held title frame's alpha over the bay, 1 to 0. A fade in both modes (reduced is a little shorter).
+        /// The garage UI's alpha during the intro (round 3: it popped in over the title): held back UiDelay, then up over UiFade, so the
+        /// bay arrives first. Reduced effects: there at once.
+        public const float UiDelay = 0.6f, UiFade = 0.4f;
+        public static float UiAlpha(float t, bool reduced) => reduced || t < 0f ? 1f : Clamp01((t - UiDelay) / UiFade);
         public static float DissolveAlpha(float t, bool reduced) => t <= 0f ? 1f : Clamp01(1f - t / (reduced ? ReducedDissolve : Dissolve));
 
         /// The ink cover between the garage and the city map, 1 to 0 over MapFade.
@@ -249,7 +253,7 @@ namespace Hardlight.Runtime.Feel
         // the push: HlGame.CameraFor posed the lens on FrontPose in its Update; this rides on top of it until IntroTime
         void StartIntro(HlGame g, bool reduced)
         {
-            introT = 0f;
+            introT = 0f; SetUiAlpha(GarageMotion.UiAlpha(0f, reduced));
             var tex = g.Title != null && g.Title.Backdrop != null && g.Title.Backdrop.Image != null ? g.Title.Backdrop.Image.texture : null;
             if (tex == null) return;                     // the live-garage title: the bay was already showing, the push alone carries it
             BuildOverlay();
@@ -257,13 +261,22 @@ namespace Hardlight.Runtime.Feel
             held.color = Color.white; overlay.gameObject.SetActive(true); dissolveT = 0f;
         }
 
+        CanvasGroup uiGroup;
+        void SetUiAlpha(float a)
+        {
+            if (screen == null) return;
+            if (uiGroup == null) { uiGroup = screen.GetComponent<CanvasGroup>(); if (uiGroup == null) uiGroup = screen.gameObject.AddComponent<CanvasGroup>(); }
+            uiGroup.alpha = a;
+        }
+
         void TickIntro(HlGame g, float dt, bool reduced)
         {
-            if (introT < 0f) return;
-            if (g.Phase != Phase.Garage) { introT = -1f; return; }
+            if (introT < 0f) { if (uiGroup != null && uiGroup.alpha < 1f) uiGroup.alpha = 1f; return; }
+            if (g.Phase != Phase.Garage) { introT = -1f; SetUiAlpha(1f); return; }
             introT += dt;
+            SetUiAlpha(GarageMotion.UiAlpha(introT, reduced));
             var run = HlRunner.Instance; var cam = run != null ? run.Cam : null;
-            if (cam == null || introT >= GarageMotion.IntroTime) { introT = -1f; return; }   // the last frame is HlGame's own FrontPose, untouched
+            if (cam == null || introT >= GarageMotion.IntroTime) { introT = -1f; SetUiAlpha(1f); return; }   // the last frame is HlGame's own FrontPose, untouched
             var tr = cam.transform;
             float lookDist = (GarageStage.FrontLook - GarageStage.FrontPos).magnitude;
             GarageMotion.IntroPose(tr.position, tr.rotation, lookDist, introT, reduced, out var p, out var r, out float fov);
@@ -352,7 +365,7 @@ namespace Hardlight.Runtime.Feel
             if (inBay && mech != null && mech.Mech != null && stage != null && stage.Ambient != null && (ventT -= dt) <= 0f)
             {
                 ventT = 3.2f + Mathf.PerlinNoise(Time.unscaledTime * 0.37f, 3.1f) * 2.5f;
-                stage.Ambient.Puff(mech.VentWorld, Vector3.up * 0.6f + Vector3.back * 0.6f, 3, 1.1f);
+                stage.Ambient.Puff(mech.VentWorld, Vector3.up * 0.45f + Vector3.right * 0.35f + Vector3.forward * 0.3f, 2, 0.6f);   // round 3: smaller, drifting back and aside, not toward the lens
             }
         }
 

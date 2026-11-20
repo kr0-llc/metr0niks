@@ -14,7 +14,14 @@ namespace Hardlight.Runtime.Garage
         public enum Work { Tablet, Weld, Crouch, Rig, Counter }   // Rig (Dz33), Counter (Dao) appended; Weld is Spooky J's bench
 
         /// A built crew figure: the root (feet), the head on its neck pivot and the two arms on their shoulder pivots (rest = identity).
-        public sealed class Figure { public Transform Root, Head, ArmL, ArmR; }
+        public sealed class Figure
+        {
+            public Transform Root, Head, ArmL, ArmR;
+            /// A canon standee (round 3): the card the cut-out hangs on, its renderer and size. Null on a block figure.
+            public Transform Card; public SpriteRenderer Art; public float Height, Width;
+            /// What the standee does this frame: a hop (m), a lean toward the lens and a roll (degrees), a breath (scale), a tint.
+            public float Hop, Lean, Roll, Breath; public Color Tint = Color.white;
+        }
 
         sealed class Walker { public Transform T; public Vector3 A, B; public float Speed, Pause, Phase; public float BaseY; }
         sealed class Worker { public Transform T; public Work Kind; public float Yaw, Phase; public Vector3 Pos; public Light Arc; public Transform Spark, Hand; public Figure Fig; public float BeatT = -1f; }
@@ -128,6 +135,7 @@ namespace Hardlight.Runtime.Garage
             if (k.Spark != null) k.Spark.localScale = Vector3.one * (0.12f + 0.3f * f);
             if (on != weldOn) { weldOn = on; if (Ambient != null) Ambient.Weld(on); }
             var fg = k.Fig; if (fg == null) return;
+            if (fg.Card != null) { Breathe(fg, s, env, k.Phase); fg.Tint = Color.Lerp(Color.white, new Color(0.82f, 0.97f, 1f), 0.6f * f); }   // the arc lights him cyan
             float lift = on ? 0f : 1f;
             fg.ArmR.localRotation = Quaternion.Euler(on ? Mathf.Sin(s * 4.2f) * 5f : -14f, 0f, on ? Mathf.Cos(s * 4.2f) * 4f : 0f);
             fg.ArmL.localRotation = Quaternion.Euler(110f * env, 0f, -25f * env);
@@ -138,6 +146,12 @@ namespace Hardlight.Runtime.Garage
         void Rig(Worker k, float s, float env)
         {
             var fg = k.Fig; if (fg == null) return;
+            if (fg.Card != null)   // her screens glow on her: a cool cyan wash that flickers with the scrolling lines
+            {
+                Breathe(fg, s, env, k.Phase);
+                float glow = 0.22f + 0.08f * Mathf.PerlinNoise(s * 3.1f, 7.3f);
+                fg.Tint = Color.Lerp(Color.white, new Color(0.7f, 0.93f, 1f), glow);
+            }
             float typing = 1f - env;
             fg.ArmL.localRotation = Quaternion.Euler(Mathf.Sin(s * 6.5f) * 3f * typing + 120f * env, 0f, -20f * env);
             fg.ArmR.localRotation = Quaternion.Euler(Mathf.Sin(s * 6.5f + 1.7f) * 3f * typing, 0f, 0f);
@@ -149,6 +163,7 @@ namespace Hardlight.Runtime.Garage
         void Counter(Worker k, float s, float env, float dt)
         {
             var fg = k.Fig; if (fg == null) return;
+            if (fg.Card != null) { Breathe(fg, s, env, k.Phase); fg.Tint = Color.Lerp(Color.white, new Color(1f, 0.93f, 0.8f), 0.25f); }   // the desk lamp's warm light
             float ring = 0f;
             if (ringT >= 0f)
             {
@@ -157,10 +172,100 @@ namespace Hardlight.Runtime.Garage
                 if (ringT >= RingTime) { ringT = -1f; ring = 0f; }
                 if (Drawer != null) Drawer.localPosition = drawerAt + Vector3.back * (0.55f * ring);
             }
+            if (fg.Card != null) fg.Hop += 0.14f * ring;   // a little bounce as they ring it up
             fg.ArmR.localRotation = Quaternion.Euler(Mathf.Lerp(Mathf.Sin(s * 0.8f) * 14f, 115f, env) + 30f * ring, 0f, Mathf.Sin(s * 0.4f) * 8f * (1f - env));
             fg.ArmL.localRotation = Quaternion.Euler(18f, 0f, 0f);
             fg.Head.localRotation = Quaternion.Euler(Mathf.Lerp(-10f + Mathf.Sin(s * 0.8f) * 6f, 5f, env), 0f, 0f);
             k.T.localRotation = Quaternion.Euler(-6f * env, k.Yaw, 0f);
+        }
+
+        // ---- canon standees (garage round 3: the named crew as their canon cut-outs, comic-diorama style)
+
+        public const string StandeeFolder = "Ui/Garage/Crew/";
+        /// True when the canon crew cut-outs are in the build (then the bay shows only the named crew).
+        public static bool HasStandees => StandeeSprite("spooky-j") != null;
+        /// The breath (scale y), the sway (roll, degrees) and the beat's hop (m) and lean (degrees) of a standee.
+        public const float StandeeBreath = 0.012f, StandeeSway = 1.1f, StandeeHop = 0.45f, StandeeLean = 7f;
+        /// Where the boots meet the floor in the cut-out (the floor shadow is under them), as a share of its height.
+        public const float StandeeFootV = 0.035f;
+        static readonly Dictionary<string, Sprite> standeeSprites = new Dictionary<string, Sprite>();
+
+        /// The canon standee art for a file (cached), or null when it is missing (the caller builds the block figure).
+        public static Sprite StandeeSprite(string file)
+        {
+            if (standeeSprites.TryGetValue(file, out var sp) && sp != null) return sp;
+            var tex = Resources.Load<Texture2D>(StandeeFolder + file);
+            if (tex == null) return null;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, StandeeFootV), tex.height, 0, SpriteMeshType.FullRect);
+            sp.name = "standee " + file;
+            standeeSprites[file] = sp;
+            return sp;
+        }
+
+        /// A named crew member as their canon standee: the 3/4-front cut-out on an upright card, boots on the floor at `foot`, `height`
+        /// metres tall (the bay's props are built for crew about 4.8 m tall beside the 8 m frame), turned to the lens every frame around Y
+        /// only. Head and arms are empty pivots so the station code runs unchanged. Null when the art is missing.
+        public static Figure Standee(Transform parent, string name, string file, Vector3 foot, float height)
+        {
+            var sp = StandeeSprite(file); if (sp == null) return null;
+            var g = new GameObject(name).transform; g.SetParent(parent, false); g.localPosition = foot;
+            var card = new GameObject("standee").transform; card.SetParent(g, false);
+            var sr = card.gameObject.AddComponent<SpriteRenderer>();
+            sr.sprite = sp; sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; sr.receiveShadows = false;
+            var cut = StandeeMaterial(sp); if (cut != null) sr.sharedMaterial = cut;   // writes depth, so the ink outline draws the cut-out's edge, not the wall behind it
+            card.localScale = Vector3.one * height;   // the sprite is one unit tall
+            var f = new Figure { Root = g, Card = card, Art = sr, Height = height, Width = height * sp.rect.width / sp.rect.height };
+            f.Head = Pivot(g, "head"); f.ArmL = Pivot(g, "arm"); f.ArmR = Pivot(g, "arm");
+            return f;
+        }
+
+        static readonly Dictionary<Sprite, Material> standeeMats = new Dictionary<Sprite, Material>();
+        // An alpha-tested unlit card per cut-out (its own ink is the shading). Null where the shader is absent: the sprite default draws it.
+        static Material StandeeMaterial(Sprite sp)
+        {
+            if (standeeMats.TryGetValue(sp, out var m) && m != null) return m;
+            var sh = Hardlight.Runtime.HlShaderRefs.Find("Unlit/Transparent Cutout");
+            if (sh == null) return null;
+            m = new Material(sh) { name = "garage standee " + sp.name, mainTexture = sp.texture };
+            m.SetFloat("_Cutoff", 0.5f);
+            standeeMats[sp] = m;
+            return m;
+        }
+
+        static Transform Pivot(Transform g, string n) { var t = new GameObject(n).transform; t.SetParent(g, false); return t; }
+
+        /// A point on the standee's art (u from its left, v from its foot, 0..1) in the parent's frame, for a camera looking along `look`
+        /// (flattened): what GarageStage uses to put Spooky J's sparks at his torch.
+        public static Vector3 OnStandee(Vector3 foot, float height, float width, float u, float v, Vector3 look)
+        {
+            look.y = 0f; if (look.sqrMagnitude < 1e-6f) look = Vector3.forward; look.Normalize();
+            var right = Vector3.Cross(Vector3.up, look);   // the lens's right on the floor
+            return foot + right * ((u - 0.5f) * width) + Vector3.up * ((v - StandeeFootV) * height);
+        }
+
+        // the standee's life this frame: a breath and a slight sway always, a hop and a lean toward the lens on its beat
+        static void Breathe(Figure fg, float s, float env, float phase)
+        {
+            fg.Breath = 1f + StandeeBreath * Mathf.Sin(s * 1.7f + phase);
+            fg.Roll = StandeeSway * Mathf.Sin(s * 0.55f + phase * 2f);
+            fg.Hop = StandeeHop * env * env;
+            fg.Lean = StandeeLean * env;
+        }
+
+        void LateUpdate()
+        {
+            var cam = Camera.main; if (cam == null) return;
+            foreach (var k in workers)
+            {
+                var fg = k.Fig; if (fg == null || fg.Card == null) continue;
+                var to = cam.transform.position - fg.Card.position; to.y = 0f;
+                var face = to.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(-to, Vector3.up) : fg.Card.rotation;
+                fg.Card.rotation = face * Quaternion.Euler(-fg.Lean, 0f, fg.Roll);
+                fg.Card.localPosition = Vector3.up * fg.Hop;
+                fg.Card.localScale = new Vector3(fg.Height, fg.Height * fg.Breath, fg.Height);
+                if (fg.Art != null) fg.Art.color = fg.Tint;
+            }
         }
 
         // reduced effects: every figure back to its working pose, the drawer shut, the welder's sparks off
@@ -171,6 +276,7 @@ namespace Hardlight.Runtime.Garage
                 k.BeatT = -1f;
                 if (k.T != null) { k.T.localPosition = k.Pos; k.T.localRotation = Quaternion.Euler(0, k.Yaw, 0); }
                 if (k.Arc != null) k.Arc.intensity = 1.2f;
+                if (k.Fig != null) { k.Fig.Hop = k.Fig.Lean = k.Fig.Roll = 0f; k.Fig.Breath = 1f; k.Fig.Tint = Color.white; }
                 if (k.Fig != null) { k.Fig.ArmL.localRotation = k.Fig.ArmR.localRotation = Quaternion.identity; k.Fig.Head.localRotation = Quaternion.Euler(k.Kind == Work.Weld ? -14f : -6f, 0f, 0f); }
             }
             ringT = -1f; if (Drawer != null) Drawer.localPosition = drawerAt;

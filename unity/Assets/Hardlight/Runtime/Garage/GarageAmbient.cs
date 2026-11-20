@@ -60,11 +60,11 @@ namespace Hardlight.Runtime.Garage
             var floor = new GameObject("spark floor").transform; floor.SetParent(transform, false); floor.localPosition = Vector3.up * 0.05f; col.AddPlane(floor);
             var ssol = sparks.sizeOverLifetime; ssol.enabled = true; ssol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 1, 1, 0));
 
-            puffs = Make("puffs", 90, Hardlight.InkKit.InkVolumeFactory.Blob(Color.white, 0f, 0.1f), ParticleSystemRenderMode.Billboard);
+            puffs = Make("puffs", 90, Hardlight.InkKit.InkVolumeFactory.Blob(Color.white, 0f, 0f), ParticleSystemRenderMode.Billboard);   // round 3: no ink rim, a soft wash (the rimmed blobs read as speech bubbles)
             var pm = puffs.main; pm.gravityModifier = -0.04f;
             var psol = puffs.sizeOverLifetime; psol.enabled = true; psol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0, 0.4f), new Keyframe(0.3f, 1f), new Keyframe(1, 1.4f)));
             var pcol = puffs.colorOverLifetime; pcol.enabled = true;
-            var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0.8f, 0), new GradientAlphaKey(0.6f, 0.5f), new GradientAlphaKey(0, 1) });
+            var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0f, 0), new GradientAlphaKey(0.32f, 0.15f), new GradientAlphaKey(0.18f, 0.55f), new GradientAlphaKey(0, 1) });
             pcol.color = g;
 
             dropsPs = Make("drips", 32, Hardlight.InkKit.InkVolumeFactory.Blob(Color.white * 1.2f, 1f, 0.1f), ParticleSystemRenderMode.Stretch);

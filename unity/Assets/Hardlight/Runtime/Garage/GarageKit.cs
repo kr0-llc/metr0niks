@@ -139,12 +139,15 @@ namespace Hardlight.Runtime.Garage
         // Chinglish crew tags (art/style/hardlight-ink.md "Signs and lettering"): the Chinese line needs an OS font with Chinese in it
         // (the same list the street signs use, Dressing.SignAtlas.ZhFonts). None (a bare build machine, the web) gives null, and the tag
         // keeps its English line only.
-        static Font zh; static bool zhTried;
+        static Font zh; static bool zhTried, zhFound;
         public static Font ZhFont
         {
             get
             {
-                if (zhTried) return zh;
+                // round 3: a font made in an earlier Play session is destroyed when it ends (the statics live on without a domain
+                // reload), so a found font that is gone is made again; only "no Chinese font on this machine" is remembered
+                if (zh != null) return zh;
+                if (zhTried && !zhFound) return null;
                 zhTried = true;
                 try
                 {
@@ -153,7 +156,7 @@ namespace Hardlight.Runtime.Garage
                     {
                         if (!have.Contains(n)) continue;
                         var f = Font.CreateDynamicFontFromOSFont(n, 64);
-                        if (f != null && f.HasCharacter((char)0x81EA) && f.HasCharacter((char)0x7531)) { zh = f; break; }   // 自, 由
+                        if (f != null && f.HasCharacter((char)0x81EA) && f.HasCharacter((char)0x7531)) { zh = f; zhFound = true; break; }   // 自, 由
                     }
                 }
                 catch (System.Exception) { zh = null; }

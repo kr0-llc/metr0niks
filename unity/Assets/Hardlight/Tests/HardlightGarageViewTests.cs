@@ -217,7 +217,7 @@ namespace Hardlight.Tests
             try
             {
                 var st = GarageStage.Build(root.transform);
-                Assert.AreEqual(2, st.CrewMotion.Walkers); Assert.AreEqual(3, st.CrewMotion.Workers);
+                Assert.AreEqual(GarageCrew.HasStandees ? 0 : 2, st.CrewMotion.Walkers, "round 3: no block walkers beside the canon standees"); Assert.AreEqual(3, st.CrewMotion.Workers);
             }
             finally { Object.DestroyImmediate(root); }
         }
@@ -295,6 +295,44 @@ namespace Hardlight.Tests
             Assert.Less(GarageMech.SlotPoint(Slot.ArmR).x, 0f, "the light gun is on the rig's left arm");
             Assert.Greater(GarageMech.SlotPoint(Slot.ArmL).x, 0f, "the heavy is on the rig's right arm");
             Assert.Less(GarageMech.SlotPoint(Slot.Legs).y, GarageMech.SlotPoint(Slot.Shoulder).y);
+        }
+    
+        // ---- garage round 3 (2026-11-20): standees, card crop, the UI after the push, the frame on the pad
+
+        [Test]
+        public void TheGarageUi_WaitsForThePush_ThenFadesIn_AndIsThereAtOnceWhenReduced()
+        {
+            Assert.AreEqual(0f, Hardlight.Runtime.Feel.GarageMotion.UiAlpha(0f, false));
+            Assert.AreEqual(0f, Hardlight.Runtime.Feel.GarageMotion.UiAlpha(Hardlight.Runtime.Feel.GarageMotion.UiDelay, false));
+            Assert.AreEqual(1f, Hardlight.Runtime.Feel.GarageMotion.UiAlpha(Hardlight.Runtime.Feel.GarageMotion.UiDelay + Hardlight.Runtime.Feel.GarageMotion.UiFade, false), 1e-5f);
+            Assert.LessOrEqual(Hardlight.Runtime.Feel.GarageMotion.UiDelay + Hardlight.Runtime.Feel.GarageMotion.UiFade, Hardlight.Runtime.Feel.GarageMotion.IntroTime, "in before the push ends");
+            Assert.AreEqual(1f, Hardlight.Runtime.Feel.GarageMotion.UiAlpha(0f, true));
+        }
+
+        [Test]
+        public void ACardsArt_IsCroppedToABandRoundThePart_InsideTheImage()
+        {
+            var r = GarageScreen.CardCrop(336, 450);
+            Assert.AreEqual(336f, r.width); Assert.GreaterOrEqual(r.y, 0f); Assert.LessOrEqual(r.yMax, 450f);
+            Assert.Less(r.height, 450f * 0.75f, "a band, so the part shows bigger than the whole 3:4 card");
+            Assert.GreaterOrEqual(r.height, 336f / GarageScreen.CardBoxAspect - 0.01f, "never narrower than the art box");
+        }
+
+        [Test]
+        public void APointOnAStandee_SitsOnItsCard_FromTheFeetUp()
+        {
+            var foot = new Vector3(5f, 0f, 6f);
+            var p = GarageCrew.OnStandee(foot, 4.8f, 2f, 0.5f, GarageCrew.StandeeFootV, Vector3.forward);
+            Assert.Less((p - foot).magnitude, 1e-4f, "the foot point is the foot");
+            var left = GarageCrew.OnStandee(foot, 4.8f, 2f, 0f, 0.5f, Vector3.forward);
+            Assert.Less(left.x, foot.x, "u 0 is the lens's left"); Assert.Greater(left.y, 2f);
+            Assert.Greater(new Vector2(GarageStage.SpookyJAt.x, GarageStage.SpookyJAt.z).magnitude, 8f, "the welder stays out of the frame's reach");
+        }
+
+        [Test]
+        public void TheFrameStandsOnThePad_NotInIt()
+        {
+            Assert.GreaterOrEqual(GarageMech.PadLift - 0.44f, 0.15f, "the soles (0.44 m under the origin) clear the turntable's top (0.19 m) within a few cm");
         }
     }
 }

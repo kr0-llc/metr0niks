@@ -130,7 +130,7 @@ namespace Hardlight.Runtime.Ui
         }
 
         static readonly Color ShelfBack = PInk.Hex("f4ecdc"), NoteBack = PInk.Hex("e9f6f7"), TabDark = PInk.Hex("24223a");
-        public const float HoloH = 400f;
+        public const float HoloH = 400f, HoloX = 450f;
         public static readonly Color HoloFill = new Color(0.03f, 0.16f, 0.2f, 0.82f), HoloRim = PInk.Hex("44e0ff");
         static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
         public const float TopY = 476f;
@@ -268,7 +268,7 @@ namespace Hardlight.Runtime.Ui
         void BuildHolo(RectTransform root)
         {
             // POWERS: a cyan holo over the bay (canon garage-powers-v1); Trace (R) is not a power and sits last, always on R
-            var holo = HlUi.Img(root, "PowersHolo", HlUi.Panel, HoloFill, new Vector2(0, 170), new Vector2(1000, HoloH), Mid);
+            var holo = HlUi.Img(root, "PowersHolo", HlUi.Panel, HoloFill, new Vector2(HoloX, 170), new Vector2(1000, HoloH), Mid);   // round 3: right of the mech, so the frame stays in view
             handPanel = holo.rectTransform;
             var rim = HlUi.Img(handPanel, "Rim", HlUi.Border, HoloRim, Vector2.zero, Vector2.zero, Mid); rim.rectTransform.anchorMin = Vector2.zero; rim.rectTransform.anchorMax = Vector2.one; rim.rectTransform.sizeDelta = Vector2.zero;
             HlUi.Label(handPanel, PlayerWords.PowersCaps, 56, HoloRim, new Vector2(-220, 158), new Vector2(520, 70), TextAnchor.MiddleLeft, true, 2f);
@@ -683,13 +683,24 @@ namespace Hardlight.Runtime.Ui
 
         static readonly Dictionary<string, Sprite> art = new Dictionary<string, Sprite>();
 
+        /// The art box on a card, width over height: the card art is cropped to it so the part fills the box (garage round 3: the whole
+        /// 3:4 card shrank the part to a thumbnail). Full width, a band round the part (55% up the card), the corner frame cut off.
+        public static float CardBoxAspect => (CardW - 12 - 2 * CardPad) / CardArtH;
+        public const float CardCropCentre = 0.53f, CardCropShare = 0.7f;
+        public static Rect CardCrop(int w, int h)
+        {
+            float ch = Mathf.Min(h, Mathf.Max(w / CardBoxAspect, h * CardCropShare));   // a band, not the box's exact shape: the parts run corner to corner
+            float y = Mathf.Clamp(h * CardCropCentre - ch / 2f, 0f, h - ch);
+            return new Rect(0f, y, w, ch);
+        }
+
         // The part's card art (ASSET-034, Resources/HlItemCards/<id>), or null for a part with no card yet (ASSET-043 is a spec).
         public static Sprite CardArt(string id)
         {
             if (id == null) return null;
             if (art.TryGetValue(id, out var s) && s != null) return s;   // a sprite whose texture Unity unloaded (a scene change) is loaded again
             var tex = Resources.Load<Texture2D>("HlItemCards/" + id);
-            s = tex != null ? Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f) : null;
+            s = tex != null ? Sprite.Create(tex, CardCrop(tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f) : null;
             art[id] = s;
             return s;
         }

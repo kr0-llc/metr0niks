@@ -421,38 +421,48 @@ namespace Hardlight.Runtime.Garage
         // walking short lines behind the mech, never in front of it (kr0 2026-11-08).
         public GarageCrew CrewMotion { get; private set; }
         /// Where Spooky J's arc meets the work on his bench (stage local): the sparks stream from here.
-        public static readonly Vector3 SparkAt = new Vector3(9.3f, 2.75f, 2.4f);
-        public static readonly Vector3 SpookyJAt = new Vector3(9.6f, 0f, 3.9f), Dz33At = new Vector3(-6.6f, 0f, 6.8f), DaoAt = new Vector3(14.6f, 0f, 8.6f);
+        public static Vector3 SparkAt => GarageCrew.OnStandee(SpookyJAt, CrewH, CrewH * SpookyAspect, TorchU, TorchV, FrontLook - FrontPos);
+        /// The named crew's standee height (the bench, rig and counter are built for crew this tall beside the 8 m frame); Dz33 is shorter.
+        public const float CrewH = 4.8f, Dz33H = 4.15f, SpookyAspect = 274f / 640f;
+        /// Spooky J's torch tip on his cut-out (u from the left, v from the foot): the weld sparks stream from it.
+        public const float TorchU = 0.03f, TorchV = 0.33f, BenchTop = 1.75f;
+        public static readonly Vector3 BenchAt = new Vector3(6.4f, 0f, 5.2f), SpookyJAt = new Vector3(7.4f, 0f, 6.3f), Dz33At = new Vector3(-6.6f, 0f, 6.8f), DaoAt = new Vector3(14.6f, 0f, 8.6f);
 
         void Crew()
         {
             CrewMotion = gameObject.AddComponent<GarageCrew>();
             CrewMotion.Ambient = Ambient;
             WeldBench(); HackRig(); Counter();
-            var spooky = GarageCrew.SpookyJ(r, SpookyJAt, -12f);
+            // garage round 3: the three named crew are their canon standees (Resources/Ui/Garage/Crew); the block figures stay as the fallback
+            var spooky = GarageCrew.Standee(r, "Spooky J", "spooky-j", SpookyJAt, CrewH) ?? GarageCrew.SpookyJ(r, SpookyJAt, -12f);
             var arc = PointLight(r, SparkAt + new Vector3(0f, 0.5f, -0.8f), Hex("7fe9ff"), 8f, 3f);
             Ball(r, SparkAt, Vector3.one * 0.26f, Mat(Cyan, 3.5f), false).name = "arc";
             CrewMotion.AddCrew(spooky, GarageCrew.Work.Weld, 1.1f, arc);
-            CrewMotion.AddCrew(GarageCrew.Dz33(r, Dz33At, -22f), GarageCrew.Work.Rig, 0.4f);
-            CrewMotion.AddCrew(GarageCrew.Dao(r, DaoAt, 14f), GarageCrew.Work.Counter, 2.3f);
-            var bench = Person(new Vector3(8.6f, 0, 11.4f), 180f, Hex("5fc5d8"), Hex("2b2a3e"), 3);      // from the back bench to the shelf and back
-            CrewMotion.AddWalker(bench, new Vector3(7.4f, 0, 11.6f), new Vector3(12.0f, 0, 11.0f), 1.3f, 2.5f, 0f);
-            var carrier = Person(new Vector3(-6f, 0, 8.2f), 90f, Hex("e8c16a"), Hex("5b3a3a"), 3);      // carries a crate across the back of the bay
-            Box(carrier, new Vector3(0, 3.3f, -1.3f), new Vector3(1.4f, 1.0f, 1.0f), Mat(Tan));
-            CrewMotion.AddWalker(carrier, new Vector3(-6.5f, 0, 8.4f), new Vector3(4.4f, 0, 8.4f), 1.6f, 1.8f, 3.5f);
+            CrewMotion.AddCrew(GarageCrew.Standee(r, "Dz33", "dz33", Dz33At, Dz33H) ?? GarageCrew.Dz33(r, Dz33At, -22f), GarageCrew.Work.Rig, 0.4f);
+            CrewMotion.AddCrew(GarageCrew.Standee(r, "Dao Mandela", "dao-mandela", DaoAt, CrewH) ?? GarageCrew.Dao(r, DaoAt, 14f), GarageCrew.Work.Counter, 2.3f);
+            // round 3: the two unnamed block walkers are gone; beside the three canon standees they read as placeholders
+            if (!GarageCrew.HasStandees)
+            {
+                var bench = Person(new Vector3(8.6f, 0, 11.4f), 180f, Hex("5fc5d8"), Hex("2b2a3e"), 3);      // from the back bench to the shelf and back
+                CrewMotion.AddWalker(bench, new Vector3(7.4f, 0, 11.6f), new Vector3(12.0f, 0, 11.0f), 1.3f, 2.5f, 0f);
+                var carrier = Person(new Vector3(-6f, 0, 8.2f), 90f, Hex("e8c16a"), Hex("5b3a3a"), 3);      // carries a crate across the back of the bay
+                Box(carrier, new Vector3(0, 3.3f, -1.3f), new Vector3(1.4f, 1.0f, 1.0f), Mat(Tan));
+                CrewMotion.AddWalker(carrier, new Vector3(-6.5f, 0, 8.4f), new Vector3(4.4f, 0, 8.4f), 1.6f, 1.8f, 3.5f);
+            }
         }
 
         // Spooky J's weld bench: a steel top on legs, a salvaged forearm clamped in a vise, a gas bottle
         void WeldBench()
         {
-            var g = new GameObject("weld bench").transform; g.SetParent(r, false); g.localPosition = new Vector3(9.3f, 0f, 2.3f); g.localRotation = Quaternion.Euler(0, -12f, 0);
-            Box(g, new Vector3(0, 2.45f, 0), new Vector3(3.6f, 0.3f, 1.8f), Mat(Hex("8a8fae")));
-            foreach (int sx in new[] { -1, 1 }) foreach (int sz in new[] { -1, 1 }) Stand(g, new Vector3(sx * 1.6f, 0, sz * 0.75f), new Vector3(0.25f, 2.3f, 0.25f), Mat(SteelDark));
-            Box(g, new Vector3(0, 0.9f, 0), new Vector3(3.2f, 0.2f, 1.5f), Mat(Steel));
-            Cyl(g, new Vector3(0.1f, 2.85f, 0), 0.38f, 1.9f, Mat(Hex("d7948a")), new Vector3(0, 0, 90));      // the salvaged forearm on the bench
-            Box(g, new Vector3(-1.2f, 2.85f, 0), new Vector3(0.5f, 0.6f, 0.7f), Mat(Ink));                      // the vise
-            Cyl(g, new Vector3(2.3f, 1.3f, 0.4f), 0.4f, 2.6f, Mat(Teal));                                       // the gas bottle
-            Cyl(g, new Vector3(2.3f, 2.7f, 0.4f), 0.15f, 0.3f, Mat(Ink), null, false);
+            var g = new GameObject("weld bench").transform; g.SetParent(r, false); g.localPosition = BenchAt;   // round 3: in the open between the frame and the gantry leg (behind the leg the lens never saw it) g.localRotation = Quaternion.Euler(0, -12f, 0);
+            // round 3: a low bench (top 1.75 m), so the standee's torch, at his hip, meets the work on it
+            Box(g, new Vector3(0, BenchTop, 0), new Vector3(3.6f, 0.3f, 1.8f), Mat(Hex("8a8fae")));
+            foreach (int sx in new[] { -1, 1 }) foreach (int sz in new[] { -1, 1 }) Stand(g, new Vector3(sx * 1.6f, 0, sz * 0.75f), new Vector3(0.25f, BenchTop - 0.15f, 0.25f), Mat(SteelDark));
+            Box(g, new Vector3(0, 0.65f, 0), new Vector3(3.2f, 0.2f, 1.5f), Mat(Steel));
+            Cyl(g, new Vector3(0.1f, BenchTop + 0.4f, 0), 0.38f, 1.9f, Mat(Hex("d7948a")), new Vector3(0, 0, 90));      // the salvaged forearm on the bench
+            Box(g, new Vector3(-1.2f, BenchTop + 0.4f, 0), new Vector3(0.5f, 0.6f, 0.7f), Mat(Ink));                      // the vise
+            Cyl(g, new Vector3(-2.3f, 1.3f, 0.4f), 0.4f, 2.6f, Mat(Teal));                                      // the gas bottle (round 3: at the left end, Spooky J works the right)
+            Cyl(g, new Vector3(-2.3f, 2.7f, 0.4f), 0.15f, 0.3f, Mat(Ink), null, false);
         }
 
         // Dz33's rig: a low desk with a glowing keyboard, three screens on a frame behind her (their lines scroll with GarageAmbient), a
@@ -488,7 +498,7 @@ namespace Hardlight.Runtime.Garage
             Box(g, new Vector3(0, 2.7f, 0), new Vector3(4.9f, 0.2f, 1.7f), Mat(Hex("8a8fae")));
             Box(g, new Vector3(0, 1.9f, -0.72f), new Vector3(4.6f, 0.18f, 0.06f), Mat(Pink, 1.4f), null, false);
             Box(g, new Vector3(0, 0.9f, -0.72f), new Vector3(3.8f, 0.9f, 0.05f), Mat(Cream), null, false);                          // a paper notice on the front
-            var reg = new GameObject("register").transform; reg.SetParent(g, false); reg.localPosition = new Vector3(-1.1f, 2.8f, 0f);
+            var reg = new GameObject("register").transform; reg.SetParent(g, false); reg.localPosition = new Vector3(-1.9f, 2.8f, 0f);   // round 3: left of Dao, clear of their shoulder
             Box(reg, new Vector3(0, 0.45f, 0.1f), new Vector3(1.4f, 0.9f, 1.0f), Mat(Hex("3b3f52")));
             Box(reg, new Vector3(0, 1.05f, 0.3f), new Vector3(1.0f, 0.5f, 0.1f), Mat(Cyan, 1.6f), new Vector3(-15, 0, 0), false);
             var drawer = Box(reg, new Vector3(0, 0.15f, -0.25f), new Vector3(1.3f, 0.28f, 0.9f), Mat(Hex("5d6798"))).transform;
