@@ -1,0 +1,109 @@
+# Foundry city kit, set f (ASSET-081)
+
+Blender-scripted wall, trim, roof and clutter pieces for the Foundry Belt halls, and their one trim atlas. Spec: `art/specs/ASSET-081-foundry-kit-pieces.md` (status review, not canon). Plan: `design/plans/2026-11-20-foundry-city-kit.md` sections 2 and 3. Piece ids: `design/city-planning.md` section 13. Look targets: `art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg` (kr0 starred), `kit-concept-a-jsr-street-v1.jpg`, `kit-concept-b-overwatch-street-v1.jpg`.
+
+## Rebuild
+
+From the repo root (Blender 5.3 at `/snap/bin/blender`, headless; the atlas needs system Python with numpy and PIL):
+
+```
+python3 art/hardlight/kit/foundry/blender/paint_atlas.py                       # atlas, both copies
+blender -b -P art/hardlight/kit/foundry/blender/build_kit.py -- --set f        # GLBs, both copies, pieces.json
+blender -b -P art/hardlight/kit/foundry/blender/preview.py -- --out /tmp/kitprev
+python3 art/hardlight/kit/foundry/blender/compose_sheet.py /tmp/kitprev        # preview/kit-f-sheet.png
+```
+
+`build_kit.py -- --only <id>` rebuilds one piece (pieces.json is then left alone). The build fails (exit 1) if a piece leaves its box (behind the wall, past its relief, outside w x h), a GLB lacks COLOR_0, TEXCOORD_0 or NORMAL, the GLB's triangle count differs from the built one, or a count is over budget. Everything is deterministic: no random in the meshes, a fixed seed in the atlas.
+
+| File | What |
+| --- | --- |
+| `blender/kit_common.py` | Grid and budgets, the `Piece` builder (faces, bevelled extrusions, frames, pipes), strip UVs, role vertex colours, custom normals, glTF export, GLB read-back |
+| `blender/build_kit.py` | One function per piece id, LOD0 and LOD1 each; export and `pieces.json` |
+| `blender/trim_layout.json` | The strip table (below) |
+| `blender/paint_atlas.py` | Paints the atlas |
+| `blender/preview.py`, `blender/compose_sheet.py` | Preview renders (Cycles CPU, unlit role shader, Freestyle ink) and the sheet |
+| `foundry-kit-f-trim.jpg` | The atlas (copy at `unity/Assets/Hardlight/Art/Meshes/Tex/foundry-kit-f-trim.jpg`) |
+| `pieces.json` | Measured triangles per LOD and the GLB bounds, per piece |
+| `preview/kit-f-sheet.png` | Assembled hall (street and high) and every piece, LOD0 left, LOD1 right |
+| `../../meshes/foundry-kit/f/kit-f-<id>-lod<n>.glb` | The meshes (same bytes in `unity/Assets/Hardlight/Art/Meshes/FoundryKit/`) |
+
+## Frame, roles, UVs (the contract)
+
+- Metres. glTF frame: +X along the face, +Y up, +Z out of the wall; origin at the lower-left corner on the wall plane; no vertex at z < 0. Roof pieces: +X along the ridge run, +Z across, +Y up, on y = 0. Bounds are in `pieces.json` (`bounds0`, `bounds1`). glTFast mirrors one axis when it converts glTF (right-handed) to Unity (left-handed), X as far as I know, so in Unity a piece may run along -X from its pivot unless `KitMeshes` flips it back; check one piece against its bounds before wiring them all.
+- `COLOR_0` (linear float RGBA): mass (1,0,0), trim (0,1,0), glow (0,0,1), glass and dark recess (0,0,0). One role per face, so each vertex has exactly one.
+- `TEXCOORD_0` on horizontal strips of the 2048 atlas, 128 px per metre, U tiles, V inset 4 px inside its strip. No material is exported (`export_materials NONE`); the implementer assigns `HlInkLit`.
+- Hard normals everywhere (faces own their vertices) except pipe barrels and collars, which are smooth.
+- **Heights:** walls are authored at their nominal height and the implementer scales Y by hgt / `nominal_h`: middle and top bays 4 m, base bays 8 m (section 13's hall base; the contract text says "base 6 m", but section 13 and `KitCatalog.HallBase` say 8, and `nominal_h` in pieces.json is the number to read), piers and the buttress 16 m. Horizontal detail lines sit at these y fractions of the nominal height, if the implementer ever stretches only between two of them:
+  - 4 m bays: belt 0 to 0.10; window sill 0.21 to 0.26, opening 0.26 to 0.85, lintel 0.85 to 0.905; furnace sill 0.225 to 0.31, glow 0.31 to 0.79, head 0.79 to 0.925; blank rail 0.475 to 0.525.
+  - 8 m base bays: plinth 0 to 0.1375; service rail 0.375 to 0.406; roller door 0 to 0.775, roller box 0.775 to 0.8875; personnel door 0 to 0.2875, hood 0.325 to 0.3725; top belt 0.925 to 1.
+  - 16 m piers: plinth 0 to 0.075; belt 0.475 to 0.5125 (the base top at 8 m: keep it there, so stretch only above it); cap 0.95 to 1.
+  - Roof: the tooth rises 3.0 m over 7.5 m, the glazed face drops back to z 8; ridge cap to y 3.2.
+
+## Pieces (measured)
+
+| Id | Section 13 id | Size w x h (m) | Relief | tri0 / tri1 | Budget | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `bay-blank` | `bay-blank` | 4 x 4 | 0.3 | 28 / 8 | 80 / 16 | Belt at the floor line, half pilasters on both bay lines (two neighbours make one 0.5 m pilaster), a rail at mid height. Also the top band |
+| `bay-window` | `bay-window` | 4 x 4 | 0.3 | 72 / 12 | 80 / 16 | 2.5 x 2.35 window, framed, chunky sill and lintel; glass role on the glazing strip, segment 0 |
+| `bay-window-pair` | `bay-window` variant | 4 x 4 | 0.3 | 76 / 16 | 80 / 16 | Two narrow windows on a shared sill; glazing segment 1. **Gap:** not a section 13 id |
+| `bay-plated` | `bay-plated` | 4 x 4 | 0.3 | 52 / 8 | 80 / 16 | Three bolted plates at three reliefs (trim role, plated strip) |
+| `bay-furnace-band` | `bay-furnace-band` | 4 x 4 | 0.4 | 38 / 6 | 80 / 16 | Continuous clerestory: sill and head run edge to edge, glow 1.9 m tall, only thin posts on the bay lines, so a row is one strip |
+| `bay-blank-base` | `bay-blank` at the base | 4 x 8 | 0.45 | 34 / 6 | 80 / 16 | Plinth with a chamfer, pilasters, service rail, top belt. **Gap:** a zone variant of `bay-blank` |
+| `bay-loading-door` | `bay-loading-door` | 8 x 8 | 0.45 | 76 / 14 | 80 / 16 | 5.2 x 6.2 roller door (mass role, slat strip), chunky jambs, roller box header, plinth either side, top belt |
+| `bay-loading-door-4` | `bay-loading-door` size variant | 4 x 8 | 0.5 | 74 / 14 | 80 / 16 | Personnel door 1.2 x 2.3 under a hood, plinth either side. **Gap:** section 13 has no personnel door id |
+| `corner-pier-2`, `-3`, `-4` | `corner-pier` | 2, 3, 4 x 16 | 0.5 | 72 / 24 | 120 / 24 | Chamfered shaft with a centre groove (mass role, trim strip), plinth, belt at 8 m, capped top (trim role) |
+| `pier-buttress` | `pier-buttress` | 1 x 16 | 0.5 | 20 / 14 | 80 / 16 | Deep foot, weathered set-off at the base top, shallower shaft, sloped cap |
+| `parapet` | `parapet` | 4 x 1 | 0.45 | 20 / 4 | 40 / 12 | Coping and a scupper (the downpipe's head) at x 3.5 |
+| `cornice` | `cornice` | 4 x 1 | 0.5 | 32 / 4 | 40 / 12 | Three-step oversized cornice with two brackets |
+| `sawtooth-roof-segment` | `sawtooth-roof-segment` | 4 along x 8 across, 3.2 up | roof | 30 / 10 | 40 / 12 | Corrugated slope, glazed steep face (glow role, recessed 0.14 m, upstand and head in trim), ridge cap, gutter, gable triangles at both ends |
+| `pipe-run` | `pipe-run` (vertical) | 1 x 4 | 0.5 | 94 / - | 150 / - | Downpipe, one floor; pipe centre 0.5 m from the pivot (place the pivot 0.5 m left of the bay line); strap with wall plate, joint collar |
+| `pipe-run-h` | `pipe-run` (horizontal) | 4 x 1 | 0.5 | 100 / - | 150 / - | One bay, pipe centre 0.5 m up, two brackets. **Gap:** `-h` suffix is not a size variant |
+| `canopy` | `canopy` | 4 x 1.1, 2 out | 2.0 | 36 / - | 150 / - | Sloped steel deck, fascia, two struts; section 13 allows 2 m out over margin cells only |
+| `roof-ac-cluster` | `roof-ac-cluster` | 4 x 2 x 1.5 (roof) | roof | 44 / - | 150 / - | Two units on a skid with a duct; fan grilles in the glass role |
+
+Clutter has no LOD1 file (`tri1` 0: not drawn past the LOD0 ring, plan section 2). Reliefs differ from slice 1's `KitCatalog` guesses (bay-blank 0.12 there, 0.3 here; bay-window 0.2 there, 0.3 here; parapet 0.3 there, 0.45 here; sawtooth "relief 0.3" there, a 3.2 m roof piece here); all wall pieces stay inside the 0.5 m cap except `canopy` (2 m, as its section 13 row says).
+
+## Strip table (`blender/trim_layout.json`)
+
+| Strip | Rows (px from top) | Metres | Use |
+| --- | --- | --- | --- |
+| 0 mass | 0 to 512 | 4.0 | Bay panels, V physical from the floor line (a 4 m bay maps 1:1; base panels stretch). Flat light value, ink top and bottom, a 2 m panel seam, rust streaks from the top, grime from the foot, cracks; nothing within 0.35 m of a 4 m line |
+| 1 glazing | 512 to 768 | 2.0 | Windows, one pattern per 4 m U segment: 3 panes and transom; 4 tall panes; 2 x 2 with a cracked pane; dirty with one boarded pane |
+| 2 glow | 768 to 896 | 1.0 | Furnace band and roof north lights: near white, mullions every 0.5 m, a transom, about one pane in seven dimmer |
+| 3 roller | 896 to 1152 | 2.0 | Roller door curtain: slats, heavy bottom rail, grime and rust at the foot |
+| 4 trim | 1152 to 1280 | 1.0 | Every trim facet: thick ink at both long edges, one sparse rivet row, 2 m joints, drips. Facets taller than wide run it along their length |
+| 5 plinth | 1280 to 1536 | 2.0 | Plinths and pier feet: concrete, heavy grime and street splash, cracks |
+| 6 plated | 1536 to 1792 | 2.0 | Plates, one per 4 m segment: outline, rivets round the edge, rust from the rivets, scratches |
+| 7 roof | 1792 to 1920 | 1.0 | Corrugated sheet, rust running down the slope |
+| 8 pipe | 1920 to 1984 | 0.5 | Pipes: ink edges, a joint collar every 2 m |
+| 9 door | 1984 to 2048 | 0.5 | Personnel door leaf per 2 m segment: panels, kick plate, handle |
+
+**Variety for free:** every strip is safe under a U shift of k x 4 m (u += k x 0.25). One instance field in `KitPlan` (0 to 3, from the variation tuple) picks another window pattern, plate and set of streaks, which answers "every bay has the same window" without new meshes.
+
+**WebGL:** `tools/web/webgl-texture-sizes.py` overrides every `*.jpg` in `Art/Meshes/Tex/` with DEFAULT 1024 unless a prefix says otherwise, so `foundry-kit-f-trim.jpg` is already covered at 1024 (the importer `.meta` appears when Unity imports the file; run the script after that).
+
+## Gaps against section 13
+
+- **Not built in this run (section 13 F-set or all-set pieces):** `bay-shutter`, `bay-workshop-front` (H set), `roof-flue-stack` (S, waits on slice 4), `cable-bundle`, `roof-antenna`, `flat-roof-plant`, `roof-tank`, the landmarks (slice 3), `fence`, `yard-gate`, `yard-wall`, the St pieces.
+- **Ids that need a yes before `KitCatalog` takes them:** `bay-window-pair` (a second window bay), `bay-blank-base` (the base-zone blank), `bay-loading-door-4` (the personnel door bay), `pipe-run-h` (horizontal run). Section 13 has `pipe-run` for both directions and no personnel door; the plan's naming rule allows size variants (`-4`) but not style variants.
+- **Downpipe ends:** the parapet carries a scupper as the hopper head; no shoe at the foot (the joint collar stands in).
+- **Gable ends:** each tooth closes both ends; inside a run they meet back to back (hidden, 2 triangles a tooth). The tooth's smooth slope sits over FoundryGen's 1 m voxel steps, so a stair corner may poke through near the ridge; the implementer can lift the segment a few cm or suppress those voxels.
+- **Sawtooth orientation:** the glazed face looks +Z. In the concept the north lights face away from the main street; the implementer picks the facing per hall.
+- **Pipe ends** are open: a lone run shows a short magenta back face in the preview; runs stack end to end.
+
+## Self-check (r1, against ASSET-079 and `art/bible.md`)
+
+Pass:
+- **Sawtooth silhouette:** angled teeth with a lit steep face; from the high view three rows read like the starred A-district concept. LOD1 keeps the profile (10 triangles).
+- **Furnace band:** one continuous glowing clerestory with fine mullions, framed by a deep sill and head, as in the B-street concept; no longer scattered windows.
+- **Base band:** plinth with grime, a roller door with a roller box, a personnel door with a hood, buttress and pier plinths; the base reads as its own band.
+- **Trims:** belts at every floor line, a stepped cornice with brackets, corner piers with a groove and an 8 m belt: Overwatch-chunky at street distance.
+- **Grime:** rust streaks, plated patches, grime rising from the plinths are in the atlas as value; downpipe and horizontal runs exist.
+- **Palette roles:** no red, pink or cyan anywhere in the kit; WinWarm only on the furnace band and roof glazing (glow role); glass is its own dark role. No text.
+
+Still reads as a box:
+- **`bay-blank` and `bay-blank-base`** are a flat panel between pilasters; a long run of them is still a flat wall with stripes. The atlas streaks are subtle at 128 px/m; at 60 m they will mostly vanish.
+- **Every LOD1** is a flat panel by design; the 64 m swap will drop sills, cornice and piers to paint. The far facade kind (tech-artist) has to carry the rhythm.
+- **Rust is busy:** the trim role is on belts, sills, frames, plinths, piers' bands and the cornice, so a hall face is many rust stripes on slate; the concepts use fewer, bigger trim blocks. If captures look striped, move the pilasters' and belts' role to mass and keep rust for the cornice, plinth, door frames and plates.
+- **Glass** windows are dark slate with light mullions; lit windows depend on the implementer's per-instance Lit swap.
+- The preview is Cycles with Freestyle, not `HlInkLit` with the screen-space ink pass: line weight in game will differ. The verdict needs in-game captures at 20, 60 and 140 m.

@@ -1,0 +1,48 @@
+---
+id: ASSET-081
+name: Foundry Belt city kit, set f (Blender-scripted wall, trim, roof and clutter pieces and the trim atlas)
+category: level
+status: review
+owner: art-director
+lore_ids: [place.the-city, faction.government]
+target: mesh
+size: "19 pieces (15 with LOD0 and LOD1, 4 clutter pieces LOD0 only), 4 to 100 tris each; one 2048 trim atlas"
+format: glb
+tool: hand
+model: "Blender 5.3 bpy script (art/hardlight/kit/foundry/blender/), atlas painted with numpy and PIL"
+credit_budget: 0
+reference_images: [art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg, art/levels/foundry-belt/canon/kit-concept-a-jsr-street-v1.jpg, art/levels/foundry-belt/canon/kit-concept-b-overwatch-street-v1.jpg]
+reference_approved_by: kr0
+canon: []
+tags: [foundry, city, kit, modular, blender, mesh, atlas, trim, sawtooth, hardlight]
+canon_tags: []
+updated: 2026-11-20
+---
+
+## Why
+
+Slice 2 of the Foundry city kit, "The Foundry set" (`design/plans/2026-11-20-foundry-city-kit.md` sections 2 and 3; piece ids in `design/city-planning.md` section 13). kr0 asked whether Blender can make the kit's assets; it can, headless. kr0 on ASSET-079: "I like them all. Mix as you see fit." Slice 1's verifier listed what the code-built pieces lacked: one window for every bay, flat tooth caps, a furnace band of scattered windows, a base with no plinth or doors, no downpipes, rust or grime (`art/hardlight/playtest/2026-11-20-foundry-kit/round2/`).
+
+## Look
+
+- **The mix:** structure from B (Overwatch: chunky oversized trims, readable bay lines, stepped cornice with brackets, deep sills), surface from A (JSR: one flat colour per mass, a second for trims, thick ink lines), mood from C (dystopia: grime rising from the street, rust streaks, plated patches, the furnace glow).
+- **Grid:** bays exactly 4 m, middle floors 4 m, hall base 8 m (two floors, the mech's height), top band 4 m. Piers authored at 16 m and stretched by the implementer.
+- **Colour by role, not texture:** every vertex carries one role (mass, trim, glow, glass); the atlas is value and ink only, so the district recipe (hall: slate mass, rust trim, WinWarm band) costs no material. No faction colour in the kit: no red, pink or cyan.
+- **Silhouette at game zoom:** sawtooth teeth with a steep glazed face (glow), a continuous furnace clerestory, a stepped cornice, corner piers with a groove and bands, buttresses, a roller door with a roller box, a personnel door (2.3 m, the bible's door scale cue) under a hood.
+- **Ink:** hard normals and bevels or steps of 0.1 to 0.5 m wherever the screen-space ink pass must draw; the atlas carries the fine lines (mullions, slats, rivets, seams).
+- **Variety without new meshes:** glazing patterns sit one per 4 m U segment and the mass streaks avoid the bay lines, so an instance U shift of k x 4 m changes the window and the grime with no seam.
+- **No words** anywhere; signage stays with the sign sheet (ASSET-029) and `content/text/`.
+
+## Prompt
+
+No image model. The scripts are the prompt: `art/hardlight/kit/foundry/blender/build_kit.py` (one function per piece id), `kit_common.py`, `paint_atlas.py`, `trim_layout.json`. Rebuild steps in `art/hardlight/kit/foundry/README.md`.
+
+## Runs
+
+| Run | Date | Tool / model | Asset ids | Credits | Result |
+| --- | --- | --- | --- | --- | --- |
+| r1 | 2026-11-20 | Blender 5.3 bpy (headless) + numpy/PIL atlas | `art/hardlight/meshes/foundry-kit/f/kit-f-*-lod{0,1}.glb` (34 files), `art/hardlight/kit/foundry/foundry-kit-f-trim.jpg`, preview `art/hardlight/kit/foundry/preview/kit-f-sheet.png` | 0 CU | 19 pieces, all inside the plan's budgets (wall bay 80/16, pier 120/24, roof 40/12, clutter 150); measured counts in `art/hardlight/kit/foundry/pieces.json`. Self-check in the README: sawtooth, furnace band, base doors and cornice read; blank bays and the LOD1 panels still read as flat boxes. |
+
+## kr0's marks
+
+None yet.

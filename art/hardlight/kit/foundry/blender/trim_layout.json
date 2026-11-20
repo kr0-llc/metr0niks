@@ -1,0 +1,22 @@
+{
+  "atlas": "foundry-kit-f-trim.jpg",
+  "set": "f",
+  "size_px": 2048,
+  "px_per_m": 128,
+  "u_period_m": 16,
+  "pad_px": 4,
+  "uv_note": "y_px counts down from the image top. v0/v1 are UV space (v up from the bottom, Blender and Unity). U tiles (wrap) along every strip; V never leaves a strip (UVs are inset pad_px from each strip edge). Every strip is 4 m periodic-safe: an instance may add k*4 m (u += k*0.25) to pick another streak or glazing pattern without a seam.",
+  "value_note": "Value and ink only (greyscale). Colour comes from the role vertex colour COLOR_0: mass (1,0,0), trim (0,1,0), glow (0,0,1), glass and recess (0,0,0).",
+  "strips": [
+    {"id": 0, "name": "mass",    "y_px": 0,    "h_px": 512, "m": 4.0, "role": "mass",  "mapping": "U 128 px/m; V physical from the floor line (a 4 m bay maps 1:1), stretched on base pieces", "content": "flat light mass, thick ink at top and bottom, a faint 2 m panel seam, rust streaks hanging from the top, grime rising from the bottom, cracks; nothing within 0.3 m of a 4 m line"},
+    {"id": 1, "name": "glazing", "y_px": 512,  "h_px": 256, "m": 2.0, "role": "glass", "mapping": "each window fitted to one 4 m U segment (seg 0: 3 panes + transom, 1: 4 tall panes, 2: 2x2 grid with a cracked pane, 3: dirty 3 panes with one boarded pane)", "content": "light glass value with a diagonal glint, thick mullions and frame ink"},
+    {"id": 2, "name": "glow",    "y_px": 768,  "h_px": 128, "m": 1.0, "role": "glow",  "mapping": "U 128 px/m (continuous along the band); V fitted", "content": "near white so WinWarm reads at full strength; thin mullions every 0.5 m, a transom, ink top and bottom, about one pane in seven dimmer"},
+    {"id": 3, "name": "roller",  "y_px": 896,  "h_px": 256, "m": 2.0, "role": "mass",  "mapping": "roller door curtain: U fitted to the opening, V fitted (6.2 m into 2 m)", "content": "horizontal slats, a heavy bottom rail, grime and rust at the foot"},
+    {"id": 4, "name": "trim",    "y_px": 1152, "h_px": 128, "m": 1.0, "role": "trim",  "mapping": "every trim facet (belts, sills, jambs, chamfers, piers): U 128 px/m, V fitted to the facet", "content": "light value, thick ink at both long edges, one sparse rivet row, 2 m joints, short rust drips"},
+    {"id": 5, "name": "plinth",  "y_px": 1280, "h_px": 256, "m": 2.0, "role": "mass or trim", "mapping": "plinths and pier feet: U 128 px/m, V fitted", "content": "concrete value, ink top edge, heavy grime and splash from the street, cracks, 2 m joints"},
+    {"id": 6, "name": "plated",  "y_px": 1536, "h_px": 256, "m": 2.0, "role": "trim",  "mapping": "each plate fitted to one 4 m U segment", "content": "plate with an ink outline, rivets round the edge, rust streaks running down from the rivets, scratches"},
+    {"id": 7, "name": "roof",    "y_px": 1792, "h_px": 128, "m": 1.0, "role": "mass",  "mapping": "roof sheet: U along the ridge 128 px/m, V fitted down the slope", "content": "corrugation every 0.25 m, ink at both edges, rust patches running down the slope"},
+    {"id": 8, "name": "pipe",    "y_px": 1920, "h_px": 64,  "m": 0.5, "role": "trim",  "mapping": "pipes: U along the pipe 128 px/m, V around it", "content": "light value, ink at both edges, a dark joint collar every 2 m, rust specks"},
+    {"id": 9, "name": "door",    "y_px": 1984, "h_px": 64,  "m": 0.5, "role": "trim",  "mapping": "personnel door leaf fitted to one 2 m U segment, V fitted", "content": "door outline, two panels, dark kick plate, handle"}
+  ]
+}
