@@ -1437,7 +1437,9 @@
       ],
       "from": "Finish the garage experience",
       "added": "2026-11-20",
-      "status": "open"
+      "status": "answered",
+      "answer": "Map reward says COMING SOON (kr0, Review Desk 2026-11-20): the city map now reads \"Longshot · COMING SOON\"; the garage card stays NOT YET AVAILABLE until frames are built.",
+      "answered": "2026-11-20"
     },
     {
       "id": "q-safehouse-chapel-rotation",
@@ -1458,7 +1460,9 @@
       ],
       "from": "Make animated Safehouse chapel art",
       "added": "2026-11-20",
-      "status": "open"
+      "status": "answered",
+      "answer": "All three rotate (kr0, Review Desk 2026-11-20): the furnace chapel, the overpass shrine and the rooftop glasshouse all stay in the per-visit rotation; ASSET-077 r2 is canon (\"I like all of them\").",
+      "answered": "2026-11-20"
     }
   ]
 }
