@@ -110,6 +110,11 @@ namespace Hardlight.Tests
             Assert.That(HlFogRules.WarmAt(night, 0f), Is.EqualTo(1f)); Assert.That(HlFogRules.WarmAt(night, HlFogRules.WarmBelow), Is.EqualTo(1f).Within(1e-5f));
             Assert.That(HlFogRules.WarmAt(night, HlFogRules.CoolAbove), Is.EqualTo(0f).Within(1e-5f)); Assert.That(HlFogRules.WarmAt(night, 60f), Is.EqualTo(0f));
             Assert.That(HlFogRules.WarmAt(night, 15f), Is.InRange(0.1f, 0.9f));
+            // s2c issue 3: the low layer is warmer and reaches past the lamp heads; the street-level fog colour sits at least half way
+            // from the horizon toward the sodium dusk at full night, and stays a mix (never pure Sodium, the lamps keep their own colour)
+            Assert.That(HlFogRules.WarmMix, Is.InRange(0.45f, 0.6f)); Assert.That(HlFogRules.WarmBelow, Is.GreaterThan(HlWeather.LampHeight));
+            Assert.That(HlFogRules.WarmAt(night, HlWeather.LampHeight), Is.EqualTo(1f).Within(1e-5f), "full warmth at the lamp heads");
+            Assert.That(night.ColourLow.r - night.ColourLow.b, Is.GreaterThan((night.Colour.r - night.Colour.b) + 0.45f * ((HlFogRules.WarmHex.r - HlFogRules.WarmHex.b) * HlFogRules.FogValue - (night.Colour.r - night.Colour.b))), "at least WarmMix toward the dusk");
             // readability: from the chase camera (about 6 m over the street) a unit 1 to 8 m up is clear inside 14 m and covered by at most
             // NearCap out to 100 m, about what 0.0065 per m gave; only the street end beyond sinks
             foreach (float uy in new[] { 1f, 4f, 8f })
@@ -134,13 +139,20 @@ namespace Hardlight.Tests
         {
             Assert.That(HlFogRules.ConeGain, Is.EqualTo(0.55f).Within(1e-6f));
             Assert.That(HlFogRules.ConeBottomR, Is.EqualTo(4.5f).Within(1e-6f));
-            Assert.That(HlFogRules.PoolLong, Is.EqualTo(6f)); Assert.That(HlFogRules.PoolShort, Is.EqualTo(4f));
-            Assert.That(HlFogRules.PoolGain, Is.InRange(0.25f, 0.45f));
+            // s2c issue 3: lane-wide pools along the kerb (concept A), brighter, still under the halo's gain; the larger quad stays inside
+            // the glow mesh bounds HlWeather sets (corners at half x 1.15 within ConeBottomR + HaloSize of the head)
+            Assert.That(HlFogRules.PoolLong, Is.EqualTo(11f)); Assert.That(HlFogRules.PoolShort, Is.EqualTo(7f));
+            Assert.That(HlFogRules.PoolLong, Is.GreaterThan(HlFogRules.PoolShort), "long along the kerb");
+            Assert.That(HlFogRules.PoolGain, Is.InRange(0.5f, 0.7f)); Assert.That(HlFogRules.PoolGain, Is.LessThan(HlFogRules.HaloGain));
+            Assert.That(HlFogRules.PoolCover, Is.InRange(0.3f, 0.6f), "covers a share: amber over the indigo, never a black hole");
+            Assert.That(HlFogRules.PoolLong * 0.5f * 1.15f, Is.LessThanOrEqualTo(HlFogRules.ConeBottomR + HlFogRules.HaloSize), "inside the glow mesh bounds");
+            Assert.That(HlFogRules.PoolLong, Is.LessThan(HlWeather.LampSpacing * 0.5f), "pools of neighbouring lamps never merge");
             Assert.That(HlFogRules.HaloWhite, Is.InRange(0.2f, 0.7f), "the core goes toward warm white");
             Assert.That(HlFogRules.VertsPerLamp, Is.EqualTo(12)); Assert.That(HlFogRules.TrisPerLamp, Is.EqualTo(6));
             var src = System.IO.File.ReadAllText("Assets/Hardlight/Shaders/HlStreetFog.shader");
             StringAssert.Contains("Blend One OneMinusSrcAlpha", src);
-            StringAssert.Contains("return half4(_HlGlowColor.rgb * pa, 0);   // light only: covers nothing", src, "the pool adds light only");
+            StringAssert.Contains("return half4(_HlGlowColor.rgb * pa, saturate(pa * _HlGlowE.w));", src, "the pool covers its own share (PoolCover), as the halo");
+            StringAssert.Contains("float outer = 1.0 - smoothstep(0.86, 1.0, r), core = 1.0 - smoothstep(0.48, 0.56, r);", src, "still two flat bands");
             StringAssert.Contains("col = lerp(col, float3(1.0, 0.78, 0.45), _HlGlowC.w * core);", src);
             StringAssert.Contains("1.0 - smoothstep(_HlFogB.z, _HlFogB.w, y1)", src, "warm low, cool high (WarmAt's twin)");
             StringAssert.Contains("float cap = lerp(_HlFogC.x, _HlFogA.w, saturate((d - _HlFogC.y) / max(_HlFogC.z - _HlFogC.y, 1.0)));", src, "CoverAt's cap");
@@ -271,6 +283,7 @@ namespace Hardlight.Tests
                 Assert.That(f.Material.GetVector("_HlGlowA").y, Is.EqualTo(HlFogRules.HaloRangeWeb)); Assert.That(f.Material.GetVector("_HlGlowB").w, Is.EqualTo(0f));
                 Assert.That(f.Material.GetVector("_HlGlowC").z, Is.EqualTo(HlFogRules.ConeGain)); Assert.That(f.Material.GetVector("_HlGlowB").z, Is.EqualTo(HlFogRules.ConeBottomR));
                 Assert.That(f.Material.GetVector("_HlGlowD"), Is.EqualTo(new Vector4(HlFogRules.PoolLong * 0.5f, HlFogRules.PoolShort * 0.5f, HlFogRules.PoolGain, HlFogRules.PoolDepth)));
+                Assert.That(f.Material.GetVector("_HlGlowE").w, Is.EqualTo(HlFogRules.PoolCover).Within(1e-6f), "the pool's cover share");
                 Assert.That(f.Material.GetVector("_HlFogC").x, Is.EqualTo(HlFogRules.NearCap).Within(1e-6f));
                 Assert.That(f.Material.GetVector("_HlFogB").z, Is.EqualTo(HlFogRules.WarmBelow)); Assert.That(f.Material.GetVector("_HlFogB").w, Is.EqualTo(HlFogRules.CoolAbove));
                 f.Apply(1f, false, true, 1f, false); Assert.That(f.Shown, Is.False);

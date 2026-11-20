@@ -208,6 +208,53 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void Facade_Kind6_TakesTheWarmWalls_UnderKitWallsWarm_SoFarHallsDoNotPopAtTheRing()
+        {
+            // reviewer round 2 should-fix 2 (Foundry kit slice 2b): under `look kitwalls warm` the far voxel face of a hall (kind 6, past the
+            // kit ring) takes the kit's warm mass and trim; slate leaves it untouched. Two globals fed by HlFacadeHalls, no keyword.
+            var f = File.ReadAllText(Facade); var s = File.ReadAllText(Lit);
+            StringAssert.Contains("float4 _HlHallWarm;", f); StringAssert.Contains("float4 _HlHallWarmTrim;", f);
+            StringAssert.Contains("float belt = step(8.0, y) * step(y, 8.8);", f, "the belt band, as kind 6's");
+            StringAssert.Contains("float3 c = lerp(_HlHallWarm.rgb, _HlHallWarmTrim.rgb / float3(1.12, 0.8, 0.74), belt);", f);
+            StringAssert.Contains("o.tint = lerp(float3(1, 1, 1), float3(" + V(HlFacadeHalls.BeltTint) + "), belt);", f, "BeltTint is kind 6's belt tint");
+            StringAssert.Contains("if (fkind > 5.5 && _HlHallWarm.a > 0.5) albedo = HlHallWarm(albedo, _BaseColor.rgb, ws.y);", s, "only on a hall's kind 6 face");
+            Assert.Less(s.IndexOf("if (fkind > 5.5) { int hf = HlHallFace(ws, n);", System.StringComparison.Ordinal), s.IndexOf("albedo = HlHallWarm(", System.StringComparison.Ordinal), "after the hall test, so a shed falls back first");
+            Assert.That(f + s, Does.Not.Contain("shader_feature"));
+
+            // the twin: the Slate wall's texture, wash and grime kept, its base colour swapped for the warm mass; the belt lands on the trim
+            var slate = new Vector3(0.2f, 0.25f, 0.4f); var lit = slate * 0.8f;   // a wall at 0.8 of its base (wash, grime)
+            var mass = HlFacadeHalls.WarmMass(true); var trim = HlFacadeHalls.WarmTrim();
+            var wall = HlFacadeHalls.WarmAlbedo(lit, slate, 4f);
+            Assert.That(wall.x, Is.EqualTo(mass.x * 0.8f).Within(1e-5f)); Assert.That(wall.y, Is.EqualTo(mass.y * 0.8f).Within(1e-5f)); Assert.That(wall.z, Is.EqualTo(mass.z * 0.8f).Within(1e-5f));
+            Assert.Greater(wall.x, wall.z, "warm: red over blue");
+            var belt = HlFacadeHalls.WarmAlbedo(lit, slate, 8.4f);
+            var tinted = Vector3.Scale(belt, HlFacadeHalls.BeltTint);
+            Assert.That(tinted.x, Is.EqualTo(trim.x * 0.8f).Within(1e-5f)); Assert.That(tinted.y, Is.EqualTo(trim.y * 0.8f).Within(1e-5f)); Assert.That(tinted.z, Is.EqualTo(trim.z * 0.8f).Within(1e-5f));
+            var lin = DistrictView.KitWarmMass.linear; Assert.That(mass.x, Is.EqualTo(lin.r).Within(1e-6f), "the kit's own mass, tone 1, linear");
+            var linT = DistrictView.KitWarmTrim.linear; Assert.That(trim.z, Is.EqualTo(linT.b).Within(1e-6f));
+            // same colour as the kit draws a hall's mass at tone 1 (DistrictView.KitWallColours: c * 1.0, linear, as a vertex colour)
+            Color32 kitMass = (Color)DistrictView.KitWarmMass.linear;
+            Assert.That(mass.x * 255f, Is.EqualTo(kitMass.r).Within(1f)); Assert.That(mass.y * 255f, Is.EqualTo(kitMass.g).Within(1f)); Assert.That(mass.z * 255f, Is.EqualTo(kitMass.b).Within(1f));
+
+            // the feed follows LookProfile.KitWarm: on every Feed and on LookProfile.Changed
+            bool oldWarm = LookProfile.KitWarm;
+            try
+            {
+                LookProfile.KitWarm = false; HlFacadeHalls.Feed(null);
+                Assert.IsFalse(HlFacadeHalls.WarmOn); Assert.AreEqual(0f, Shader.GetGlobalVector("_HlHallWarm").w, "slate: off");
+                LookProfile.SetKitWalls("warm");
+                Assert.IsTrue(HlFacadeHalls.WarmOn, "LookProfile.Changed pushes it"); Assert.AreEqual(1f, Shader.GetGlobalVector("_HlHallWarm").w);
+                var g = Shader.GetGlobalVector("_HlHallWarm"); Assert.That(g.x, Is.EqualTo(mass.x).Within(1e-5f));
+                var gt = Shader.GetGlobalVector("_HlHallWarmTrim"); Assert.That(gt.y, Is.EqualTo(trim.y).Within(1e-5f));
+                LookProfile.SetKitWalls("slate");
+                Assert.IsFalse(HlFacadeHalls.WarmOn); Assert.AreEqual(0f, Shader.GetGlobalVector("_HlHallWarm").w, "back to slate: untouched");
+            }
+            finally { LookProfile.KitWarm = oldWarm; HlFacadeHalls.SyncWarm(); }
+        }
+
+        static string V(Vector3 v) => string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}, {1}, {2}", v.x, v.y, v.z);
+
+        [Test]
         public void HlLook_FeedsTheGlobal()
         {
             var s = File.ReadAllText("Assets/Hardlight/Runtime/Feel/HlLook.cs");

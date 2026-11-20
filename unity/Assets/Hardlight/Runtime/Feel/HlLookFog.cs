@@ -27,7 +27,9 @@ namespace Hardlight.Runtime.Feel
         public const float NearCap = 0.25f, NearTo = 100f, FarFrom = 180f;
         /// Warm low, cool high (tech-artist slice 2b change 3): below WarmBelow metres over the street the fog is the horizon mixed WarmMix
         /// toward the sodium dusk (WarmHex) as far as the lamps are lit (HlDayNight.Lamps), back to the horizon by CoolAbove metres.
-        public const float WarmMix = 0.35f, WarmBelow = 6f, CoolAbove = 25f;
+        /// s2c issue 3 (concept A's street carries its warmth low): WarmMix 0.35 to 0.5 and WarmBelow 6 to 8 m, so the warm layer reaches
+        /// past the lamp heads (LampHeight about 7 m). Colour only: the cover (density, caps) is unchanged, so readability is too.
+        public const float WarmMix = 0.5f, WarmBelow = 8f, CoolAbove = 25f;
         public static readonly Color WarmHex = HlPalette.Hex("ff9a2e");
         /// By day the haze is this share of the night's density (op 2 starts in day; depth still reads, lighter).
         public const float DayShare = 0.3f;
@@ -40,11 +42,14 @@ namespace Hardlight.Runtime.Feel
         /// Cones fan to about a lane (concept A's trapezoids); the halo core goes toward HaloWhite so it reads amber, not salmon, over the
         /// indigo, and each sprite covers the scene behind it by its own share (HaloCover, ConeCover; premultiplied, so the indigo under a
         /// halo is replaced, not added to). The ground pool: a flat two-band ellipse PoolLong x PoolShort metres (long along the kerb) on
-        /// the street under each head, PoolGain bright, adding light only (no cover), drawn where the scene's own surface is within
-        /// PoolDepth metres of the street.
+        /// the street under each head, PoolGain bright, drawn where the scene's own surface is within PoolDepth metres of the street.
+        /// s2c issue 3 (concept A's pools are about a lane wide and carry the street's warmth; ours read as small salmon smudges): 6 x 4 m
+        /// to 11 x 7 m, gain 0.35 to 0.6, and the pool now covers PoolCover of its own light's share of the street under it (premultiplied,
+        /// as the halo), so the indigo under the core turns amber instead of adding to salmon. Still two flat bands, same sprite count.
+        /// PoolLong stays inside the glow mesh bounds HlWeather sets (half x 1.15 within ConeBottomR + HaloSize).
         public const float ConeTopR = 0.35f, ConeBottomR = 4.5f, HaloSize = 2.2f, HaloGain = 1.3f, ConeGain = 0.55f;
         public const float HaloWhite = 0.45f, HaloCover = 0.5f, ConeCover = 0.2f;
-        public const float PoolLong = 6f, PoolShort = 4f, PoolGain = 0.35f, PoolDepth = 0.8f;
+        public const float PoolLong = 11f, PoolShort = 7f, PoolGain = 0.6f, PoolDepth = 0.8f, PoolCover = 0.5f;
         public const int VertsPerLamp = 12, TrisPerLamp = 6;
 
         /// The WebGL setting (a test sets it; null follows the platform).
@@ -195,7 +200,7 @@ namespace Hardlight.Runtime.Feel
             mat.SetVector(GlowB, new Vector4(HlWeather.LampHeight + 0.4f, HlFogRules.ConeTopR, HlFogRules.ConeBottomR, rain ? 1f : 0f));
             mat.SetVector(GlowC, new Vector4(HlFogRules.HaloSize, HlFogRules.HaloGain, HlFogRules.ConeGain, HlFogRules.HaloWhite));
             mat.SetVector(GlowD, new Vector4(HlFogRules.PoolLong * 0.5f, HlFogRules.PoolShort * 0.5f, HlFogRules.PoolGain, HlFogRules.PoolDepth));
-            mat.SetVector(GlowE, new Vector4(HlFogRules.HaloCover, HlFogRules.ConeCover, HlWeather.LampHeight, 0f));
+            mat.SetVector(GlowE, new Vector4(HlFogRules.HaloCover, HlFogRules.ConeCover, HlWeather.LampHeight, HlFogRules.PoolCover));
             mat.SetColor(GlowCol, HlWeather.Sodium.linear);
             pass.FogOn = Shown;
             pass.GlowOn = glow && lampLevel > 0.001f;

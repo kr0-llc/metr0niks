@@ -43,6 +43,19 @@ int HlHallFace(float3 ws, float3 n)
     return 0;
 }
 
+// Warm far halls (reviewer round 2 should-fix 2 on Foundry kit slice 2b; HlFacadeHalls.SyncWarm feeds it from `look kitwalls warm`,
+// HlFacadeHalls.WarmAlbedo is the C# twin): rgb the kit's warm hall mass, a 1 when warm is on; the trim for the 8 to 8.8 m belt. Kind 6
+// inside a hall rect swaps the Slate base colour for the mass (keeping the wall's texture, wash and grime), and the belt for the trim
+// divided by the belt tint (1.12, 0.8, 0.74) so it lands on the trim after HlFacade's tint. Off: untouched. Globals, no keyword.
+float4 _HlHallWarm;
+float4 _HlHallWarmTrim;
+float3 HlHallWarm(float3 albedo, float3 baseCol, float y)
+{
+    float belt = step(8.0, y) * step(y, 8.8);
+    float3 c = lerp(_HlHallWarm.rgb, _HlHallWarmTrim.rgb / float3(1.12, 0.8, 0.74), belt);
+    return albedo / max(baseCol, 1e-3) * c;
+}
+
 struct HlFacadeOut
 {
     float lines;    // ink amount 0..1

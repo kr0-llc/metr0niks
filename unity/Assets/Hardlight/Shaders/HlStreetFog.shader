@@ -13,7 +13,8 @@
 // ink bands (a soft outer wash, a brighter core), with rain flecks falling through the cone when it rains; the halo core goes toward
 // warm white so it reads amber over the indigo, and halo and cone cover a share of what is behind them (premultiplied), so the sky
 // under a halo turns amber instead of salmon. The pool is a two-band ellipse lit onto the scene's own surface (reconstructed from the
-// depth texture: it lights the street and a kerb, never a wall or a mech's body above it), additive only. Each sprite fades in from the
+// depth texture: it lights the street and a kerb, never a wall or a mech's body above it); it covers _HlGlowE.w of its own share
+// (premultiplied, as the halo: s2c issue 3), so the indigo street under it turns amber rather than salmon. Each sprite fades in from the
 // lens and out with distance (beyond its range its corners collapse to one point: no pixels).
 // No keyword, no variant: two passes, material values only. ALU: fog about 36 per pixel, one depth tap; glow about 25 (pool about 35),
 // one depth tap.
@@ -29,8 +30,8 @@ Shader "Hardlight/StreetFog"
         _HlGlowA ("Glow: intensity, halo range, cone range, near fade", Vector) = (1, 160, 100, 6)
         _HlGlowB ("Glow: cone length, cone top r, cone bottom r, rain", Vector) = (7.2, 0.35, 2.4, 0)
         _HlGlowC ("Glow: halo size, halo gain, cone gain, halo core white", Vector) = (2.2, 1.3, 0.55, 0.45)
-        _HlGlowD ("Pool: half long m, half short m, gain, depth band m", Vector) = (3, 2, 0.35, 0.8)
-        _HlGlowE ("Glow: halo cover, cone cover, head height over the street", Vector) = (0.5, 0.2, 7, 0)
+        _HlGlowD ("Pool: half long m, half short m, gain, depth band m", Vector) = (5.5, 3.5, 0.6, 0.8)
+        _HlGlowE ("Glow: halo cover, cone cover, head height over the street, pool cover", Vector) = (0.5, 0.2, 7, 0.5)
         _HlGlowColor ("Sodium (linear)", Color) = (1, 0.45, 0.07, 1)
     }
     SubShader
@@ -156,7 +157,7 @@ Shader "Hardlight/StreetFog"
                     float band = 1.0 - smoothstep(0.0, _HlGlowD.w, abs(wp.y - i.pool.y) - 0.2);
                     float outer = 1.0 - smoothstep(0.86, 1.0, r), core = 1.0 - smoothstep(0.48, 0.56, r);   // two flat bands: drawn, not airbrushed
                     float pa = (0.45 * outer + 0.55 * core) * band * _HlGlowD.z * fade * _HlGlowA.x;
-                    return half4(_HlGlowColor.rgb * pa, 0);   // light only: covers nothing
+                    return half4(_HlGlowColor.rgb * pa, saturate(pa * _HlGlowE.w));   // covers its share: amber, not salmon, over the indigo
                 }
                 float sceneEye = LinearEyeDepth(rawD, _ZBufferParams);
                 fade *= saturate((sceneEye - i.info.w) / 1.2);   // behind a wall: gone; meeting the street: a soft edge

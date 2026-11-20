@@ -264,6 +264,8 @@ Shader "Hardlight/InkLit"
                     // face sharing the band's Slate material (the flank shed, the scale house) its band's own kind (_FacadeParams.w)
                     float fkind = _FacadeKind, hallStrip = 1.0;
                     if (fkind > 5.5) { int hf = HlHallFace(ws, n); hallStrip = hf == 2 ? 1.0 : 0.0; if (hf == 0) fkind = _FacadeParams.w; }
+                    // `look kitwalls warm`: a hall's far face takes the kit's warm mass and trim, so it does not pop to Slate at the kit ring
+                    if (fkind > 5.5 && _HlHallWarm.a > 0.5) albedo = HlHallWarm(albedo, _BaseColor.rgb, ws.y);
                     if (fkind > 0.5)
                     {
                         // buildings pass (LookProfile.Facade): the kind's own rhythm, glass and grime (HlFacade.hlsl); the ink reaches further out
