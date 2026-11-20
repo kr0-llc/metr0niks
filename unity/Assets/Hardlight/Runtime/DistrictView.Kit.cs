@@ -39,7 +39,14 @@ namespace Hardlight.Runtime
         readonly KitBuffer fkBuf = new KitBuffer();
         readonly Color32[] fkColour = new Color32[Bands * 64 * 3]; readonly bool[] fkColourSet = new bool[Bands * 64 * 3];
         Material[] fkMats; Material[] fkMatsPlain; Texture2D fkAtlas; bool fkAtlasOwned; MeshRenderer fkProbe;
-        bool fkHidden, fkKinds, fkEyeSet; Vector3 fkEye;
+        bool fkHidden, fkKinds, fkWarm, fkEyeSet; Vector3 fkEye;
+
+        /// <summary>The kit's glow (furnace band, lit windows, north lights): the furnace amber (ASSET-081 round 4, proposed working hex,
+        /// tech-artist slice 2b change 1), in sRGB; the material converts it to linear, as the columns' _BaseColor.</summary>
+        public static readonly Color KitAmber = BoardPalette.Hex("ffa940");
+        /// <summary>`look kitwalls warm` (coordinator's interim, kr0 to pick): a hall's wall mass and trim, warm (concept A's rust-brown
+        /// greige) instead of Slate and Rust; roofs stay the Rust texture. sRGB; the vertex colour is converted to linear (KitWarm).</summary>
+        public static readonly Color KitWarmMass = BoardPalette.Hex("94775f"), KitWarmTrim = BoardPalette.Hex("5e4536");
 
         public bool FoundryKitMounted => fkRoot != null;
         /// <summary>Instances the plan placed, and those still standing (a fallen or broken chunk drops its own).</summary>
@@ -81,8 +88,11 @@ namespace Hardlight.Runtime
         void OnKitLook()
         {
             if (district == null) return;
-            if (LookProfile.Kit != FoundryKitMounted || (FoundryKitMounted && fkKinds != LookProfile.Kinds)) MountFoundryKit();
+            if (LookProfile.Kit != FoundryKitMounted || (FoundryKitMounted && (fkKinds != LookProfile.Kinds || fkWarm != LookProfile.KitWarm))) MountFoundryKit();
         }
+
+        /// <summary>The `look` switch hook (OnEnable subscribes it to LookProfile.Changed; EditMode tests, which run no OnEnable, call it).</summary>
+        public void FoundryKitLookChanged() => OnKitLook();
 
         void UnmountFoundryKit()
         {
@@ -128,7 +138,7 @@ namespace Hardlight.Runtime
             if (fkPlan == null) { if (why != null) Debug.Log($"[kit] foundry kit seed {seed}: {why}, the voxel look stays"); return; }
             if (fkPlan.Instances.Count == 0) return;
             if (fkMats == null) BuildKitMaterials();
-            fkKinds = LookProfile.Kinds;
+            fkKinds = LookProfile.Kinds; fkWarm = LookProfile.KitWarm;
             for (int i = 0; i < fkColourSet.Length; i++) fkColourSet[i] = false;
             fkStreet.Clear();
             if (inkMats != null) foreach (var set in inkMats) foreach (var m in set) if (m != null) fkStreet.Add(m);
@@ -188,7 +198,7 @@ namespace Hardlight.Runtime
             set.SetColor("_BaseColor", Color.white); set.SetFloat("_UseVertexColor", 1f); set.SetTexture("_BaseMap", fkAtlas);
             set.SetColor("_NetColor", new Color(0.27f, 0.88f, 1f, 0f));
             var glow = new Material(lit) { name = "foundry kit glow", enableInstancing = true };
-            var warm = BoardPalette.District(RInk.WinWarm, Raw(RInk.Rgb[RInk.WinWarm]), Band.Avenue);
+            var warm = KitAmber;   // was WinWarm cream; the night gain (_KitWin, 1 to 1.8 with _HlNeon.x) brightens it at night
             glow.SetColor("_BaseColor", warm); glow.SetFloat("_UseVertexColor", 1f); glow.SetTexture("_BaseMap", fkAtlas);
             glow.SetColor("_EmissionColor", warm * BoardPalette.Glow(RInk.WinWarm));
             glow.SetColor("_NetColor", new Color(0.27f, 0.88f, 1f, 0f));
@@ -210,6 +220,25 @@ namespace Hardlight.Runtime
                 c.a = 1f; c = c.linear; c.a = 1f; fkColour[k] = c; fkColourSet[k] = true;
             }
             return fkColour[k];
+        }
+
+        // A warm wall colour (`look kitwalls warm`) at a tone step, as a vertex colour: the tone in sRGB, linear last, as KitColour.
+        static Color32 KitWarm(Color c, int tone)
+        {
+            int t = tone < 0 ? 0 : tone > 2 ? 2 : tone;
+            c *= 0.88f + 0.12f * t; c.a = 1f; c = c.linear; c.a = 1f;
+            return c;
+        }
+
+        /// <summary>The wall mass and trim a kit wall piece draws with (tests): the recipe's roles, a hall's warm pair under `look kitwalls
+        /// warm`; a plated bay's sheets are the mass one tone darker (tech-artist change 6), the base band shaded under the floors.</summary>
+        public void KitWallColours(in KitInstance it, out Color32 mass, out Color32 trim)
+        {
+            bool warm = LookProfile.KitWarm && it.Kind == KitBuilding.Hall;
+            int massTone = it.Piece == KitCatalog.BayPlated ? 0 : 1;
+            mass = warm ? KitWarm(KitWarmMass, massTone) : KitColour(it.Mass, it.X, massTone);
+            trim = warm ? KitWarm(KitWarmTrim, it.Tone) : KitColour(it.Trim, it.X, it.Tone);
+            if (it.Zone == KitZone.Base) mass = KitShade(mass, KitBaseShade);
         }
 
         /// <summary>The vertex colour the kit gives an ink role at world x with a tone step 0..2 (tests compare it with the column material's colour).</summary>
@@ -253,9 +282,8 @@ namespace Hardlight.Runtime
                     KitMeshes.Append(fkBuf, it, lod, KitColour(RInk.Rust, it.X, it.Tone), KitColour(it.Kind == KitBuilding.Shed ? it.Trim : it.Mass, it.X, 1));
                     continue;
                 }
-                var mass = KitColour(it.Mass, it.X, 1);
-                if (it.Zone == KitZone.Base) mass = KitShade(mass, KitBaseShade);
-                KitMeshes.Append(fkBuf, it, lod, mass, KitColour(it.Trim, it.X, it.Tone));
+                KitWallColours(it, out var mass, out var trim);
+                KitMeshes.Append(fkBuf, it, lod, mass, trim);
             }
             var old = lod == 0 ? ch.Mesh0 : ch.Mesh1; if (old != null) Gone(old);
             var go = lod == 0 ? ch.Go0 : ch.Go1;

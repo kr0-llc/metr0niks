@@ -29,11 +29,11 @@ namespace Hardlight.Runtime.Feel
         /// The neon look (ink-pass grade, window runs, sign spill, haze, LUT) shows as the blend brings it in; LookProfile.Neon off is the ambience look exactly.
         public static bool NeonOn => LookProfile.Neon;
 
-        /// World line hierarchy (Foundry kit slice 2b, tech-artist review 2026-11-20 item 2): 0 = the ink v2 world lines as they were, 1 = world
+        /// World line hierarchy (Foundry kit slice 2b, tech-artist review 2026-11-20 item 2; default 1): 0 = the ink v2 world lines as they were, 1 = world
         /// silhouettes keep at least WorldSilPx (at 1080p) and full ink out to WorldSilInkTo metres, seams fade between 30 and WorldSeamFade metres
         /// at 0.75 of their darkness. Fed to HlInkOutline as the global _HlWorldLineWeight every LateUpdate (clamped 0..1). The `look` A/B hook
         /// (LookProfile) is the implementer's: set this static from it.
-        public static float WorldLineWeight = 0f;
+        public static float WorldLineWeight = 1f;   // 1 since the slice 2b look review (LookProfile.DefaultLineWeight)
         public const float WorldSilPx = 2f, WorldSeamFade = 70f, WorldSilInkTo = 140f;
         public static float WorldLineWeightClamped => float.IsNaN(WorldLineWeight) ? 0f : Mathf.Clamp01(WorldLineWeight);
         static readonly int WorldLineId = Shader.PropertyToID("_HlWorldLineWeight");

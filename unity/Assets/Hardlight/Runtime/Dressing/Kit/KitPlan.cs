@@ -85,6 +85,7 @@ namespace Hardlight.Runtime.Dressing
         // ---- variants (KitInstance.Variant)
         public const byte VPlain = 0, VPilaster = 1, VRail = 2;          // bay-blank (the base always carries a plinth)
         public const byte VWindow = 0, VSmall = 1, VSlit = 2, VDeep = 3; // bay-window (VDeep: `bay-window-deep`, ASSET-081 round 3)
+        public const byte VSheetA = 0, VSheetB = 1;                      // bay-plated: two sheet courses (the atlas U shift moves the seams and streaks), alternating along a run
         public const byte VDeck = 1, VWalk = 2;                          // cornice or parapet laid on the roof (Face Roof): the Rust roof deck, the 4 m walk ring
         public const int NorthLo = 17, NorthN = 27;                      // a north light's roll: 17..43, so it is dark by day (share 0.16) and lit at night (0.45)
         public const int RingW = 4;                                      // the roof's walk ring (section 13 Roofs)
@@ -99,10 +100,15 @@ namespace Hardlight.Runtime.Dressing
         static readonly int Bb0 = Pv(KitCatalog.BayBlank, VPlain), Bb1 = Pv(KitCatalog.BayBlank, VPilaster), Bb2 = Pv(KitCatalog.BayBlank, VRail),
             W0 = Pv(KitCatalog.BayWindow, VWindow), W2 = Pv(KitCatalog.BayWindow, VSlit), Wd = Pv(KitCatalog.BayWindow, VDeep), Wp = Pv(KitCatalog.BayWindowPair, 0),
             P0 = Pv(KitCatalog.BayPlated, 0), Bbb0 = Pv(KitCatalog.BayBlankBase, VPlain), Bbb1 = Pv(KitCatalog.BayBlankBase, VPilaster), Bbb2 = Pv(KitCatalog.BayBlankBase, VRail);
-        // A hall's middle bays above the band (section 13, kr0 2026-11-20): bay-blank and bay-plated, a few bay-window, bay-window-pair and
-        // bay-window-deep; each bay draws from its own hash (MidRoll) by these weights (percent, cumulative), and a draw equal to its left
-        // neighbour steps to the next entry, so no two neighbours are alike.
-        static readonly int[] HallMid = { Bb0, Bb1, P0, W0, Wp, Wd }, HallMidPct = { 34, 66, 84, 89, 95, 100 };
+        // A hall's middle bays above the band (section 13, kr0 2026-11-20; tech-artist slice 2b changes 5 and 6): the bays of a face are cut
+        // into runs (MidRuns, one cut a face, so window runs stack floor over floor): window runs of WinRunMin..WinRunMax bays, gaps of
+        // GapMin..GapMax between them. A window run cycles bay-window, bay-window-pair and bay-window-deep by bay index; a gap of 3 bays or
+        // more is a course of bay-plated on some floors (PlatePct, per floor: plating runs along one floor), its sheets alternating; the rest
+        // is bay-blank, plain and pilastered alternating. So no two neighbours are alike (piece and variant, as K4 reads "alike"), no plated
+        // bay stands alone and no window run is under 3. Long faces (the street faces) start and end on any run; short faces get fewer windows.
+        static readonly int[] WinCycle = { W0, Wp, Wd }, BlankCycle = { Bb0, Bb1 }, PlateCycle = { P0, Pv(KitCatalog.BayPlated, VSheetB) };
+        public const int WinRunMin = 3, WinRunMax = 5, GapMin = 2, GapMax = 5, PlateMin = 3;
+        public const int WinAfterGapLong = 100, WinAfterGapShort = 35, PlatePct = 35;   // percent: a window run after a gap (long, short face); a gap of 3+ plated on a floor
         public const int AcPct = 7, StackPct = 5;
         public const int CanopyH = 2;                                    // a canopy's slot: the 2 m under the base top                        // wall-ac on a blank or plated middle bay, pipe-stack on a bay line between two of them
 
@@ -111,8 +117,9 @@ namespace Hardlight.Runtime.Dressing
             public KitBuilding Kind; public KitSet Set; public byte Mass, Trim, CapTrim; public int Base, Cap;
             public int[][] Mid, BaseRow;   // rhythms for the middle floors and the base bays
             public bool Band, Teeth, Pipes, Rollers, Personnel; public int RollerFace = -1;   // RollerFace -1: the long faces
-            public bool Mix;               // middles drawn per bay from HallMid (halls), not a rhythm
-            public bool Clutter;           // wall clutter on the middle bays, a canopy over the roller doors, a side door (halls)
+            public bool Mix;               // middles in runs (MidRuns: window runs, plated courses, blank gaps), not a rhythm
+            public bool Windows;           // Mix: window runs (halls); without, the runs are plated courses and blank bays (the shed)
+            public bool Clutter;           // wall clutter on the middle bays and a canopy over the roller doors (halls)
         }
 
         // Section 13's recipes, as the section 12 kinds exist in FoundryGen's layout.
@@ -122,13 +129,14 @@ namespace Hardlight.Runtime.Dressing
             // a hall reads as a tall shed (concept A): the furnace band row on the first floor over the base, above it blank and plated bays and a
             // few windows (Mix, section 13 as kr0 answered it 2026-11-20); no storey rail (a rust rail every storey read as stacked offices)
             Mid = new[] { new[] { Bb0, Bb1 }, new[] { Bb0, Bb1, Bb0, Bb1 }, new[] { Bb1, Bb0, Bb1, Bb0 } }, BaseRow = new[] { new[] { Bbb0, Bbb1 }, new[] { Bbb1, Bbb0 }, new[] { Bbb0, Bbb2, Bbb1, Bbb2 } },
-            Band = true, Teeth = true, Pipes = true, Rollers = true, Personnel = true, Mix = true, Clutter = true,
+            Band = true, Teeth = true, Pipes = true, Rollers = true, Personnel = true, Mix = true, Windows = true, Clutter = true,
         };
         static readonly Recipe Shed = new Recipe
         {
             Kind = KitBuilding.Shed, Set = KitSet.F, Mass = Ink.Rust, Trim = Ink.Ochre, CapTrim = Ink.Ochre, Base = KitCatalog.HallBase, Cap = KitCatalog.Parapet,
-            Mid = new[] { new[] { Bb0, P0 }, new[] { Bb1, P0, Bb0, P0 }, new[] { P0, Bb0, Bb1 } }, BaseRow = new[] { new[] { Bbb0, Bbb1 }, new[] { Bbb1, Bbb0 }, new[] { Bbb0, Bbb2 } },
-            Pipes = true, Rollers = true, RollerFace = East,
+            // its middles in runs too (plated courses of 3 or more on one floor, never a lone plate: tech-artist change 6), no windows
+            Mid = new[] { new[] { Bb0, Bb1 } }, BaseRow = new[] { new[] { Bbb0, Bbb1 }, new[] { Bbb1, Bbb0 }, new[] { Bbb0, Bbb2 } },
+            Pipes = true, Rollers = true, RollerFace = East, Mix = true,
         };
         static readonly Recipe Smelter = new Recipe
         {
@@ -163,8 +171,25 @@ namespace Hardlight.Runtime.Dressing
         /// A north light's roll: NorthLo..NorthLo + NorthN - 1, above the day's share and under the night's (dark glass by day, WinWarm at night).
         public static int NorthRoll(int seed, int building, int bay, int tooth) => NorthLo + LitRoll(seed, building, Roof, bay, tooth) % NorthN;
 
-        // A hall middle bay's draw (its own hash, floor offset so it never equals the window roll's).
-        static int MidRoll(int seed, int building, int face, int bay, int floor) => LitRoll(seed, building, face, bay, floor + 64);
+        // A hall middle draw (its own hash, floor offset so it never equals the window roll's): k counts the runs of a face (floor -1: the cut).
+        static int MidRoll(int seed, int building, int face, int k, int floor) => LitRoll(seed, building, face, k, floor + 64);
+
+        /// The run cut of a face of n bays (MidRuns): run[i] is the run bay i is in, win[i] whether that run is a window run.
+        public static void MidRuns(int seed, int building, int face, int n, bool windows, bool longFace, int[] run, bool[] win)
+        {
+            int i = 0, k = 0;
+            bool w = windows && MidRoll(seed, building, face, 0, -2) % 2 == 0;
+            while (i < n)
+            {
+                int d = MidRoll(seed, building, face, k, -1);
+                int len = w ? WinRunMin + d % (WinRunMax - WinRunMin + 1) : GapMin + d % (GapMax - GapMin + 1);
+                if (len > n - i) len = n - i;
+                if (w && len < WinRunMin) w = false;   // a tail too short for a window run is a gap
+                for (int j = i; j < i + len; j++) { run[j] = k; win[j] = w; }
+                i += len; k++;
+                w = windows && !w && MidRoll(seed, building, face, k, -4) < (longFace ? WinAfterGapLong : WinAfterGapShort);
+            }
+        }
 
         /// A face of length len is corner + bays x 4 m + corner; bays = floor((len - 4) / 4) and the 0 to 3 m left over widens the corners (2 to 4 m each).
         public static void Face(int len, out int c0, out int bays, out int c1)
@@ -415,7 +440,6 @@ namespace Hardlight.Runtime.Dressing
                 int personnelFace = -1;
                 if (recipe.Personnel)
                     for (int k = 0; k < 4 && personnelFace < 0; k++) { int f = (info.Door + k) % 4; FaceOrigin(r, f, out _, out _, out int l); if (l != longLen) personnelFace = f; }
-                int sideFace = recipe.Clutter && personnelFace >= 0 ? (personnelFace + 2) % 4 : -1;   // the other short face: the side door
                 var bandAt = new List<int>(); var bandBay = new List<int>();
                 for (int f = 0; f < 4; f++)
                 {
@@ -426,9 +450,9 @@ namespace Hardlight.Runtime.Dressing
                     var at = new int[bays, mid + 2];
                     for (int i = 0; i < bays; i++) for (int lv = 0; lv < mid + 2; lv++) at[i, lv] = -1;
                     // roller doors: a hall has 1 or 2 on each long face, the shed and the smelter one on their east face (toward the street or the
-                    // yard gate); a hall's personnel door is on one short face, its side door on the other. A door goes in the first bay from its
-                    // draw that is clear.
-                    var door = new int[bays];                    // 0 none, 1 a roller's first bay, 2 its second, 3 a personnel door, 4 a side door
+                    // yard gate); a hall's personnel door is on one short face (the side door on the other, `door-metal-side`, waits on kr0 and
+                    // is not placed). A door goes in the first bay from its draw that is clear.
+                    var door = new int[bays];                    // 0 none, 1 a roller's first bay, 2 its second, 3 a personnel door
                     bool rollerFace = recipe.Rollers && (recipe.RollerFace < 0 ? len == longLen : f == recipe.RollerFace);
                     if (rollerFace && bays >= 4)
                     {
@@ -439,11 +463,14 @@ namespace Hardlight.Runtime.Dressing
                             if (room >= 0) Pick(f, ox, oz, c0, bays, first + (doorB + f * 13) % (room + 1), bays - 3, door, first);
                         }
                     }
-                    if ((f == personnelFace || f == sideFace) && bays >= 1)
+                    if (f == personnelFace && bays >= 1)
                     {
                         int pd = bays / 2;
-                        if (Clear(f, ox, oz, c0 + pd * KitCatalog.Bay, PersonnelDoor, 0, recipe.Base)) door[pd] = f == personnelFace ? 3 : 4;
+                        if (Clear(f, ox, oz, c0 + pd * KitCatalog.Bay, PersonnelDoor, 0, recipe.Base)) door[pd] = 3;
                     }
+                    // the middles' run cut (Mix): one a face, so window runs stack floor over floor
+                    var mrun = new int[bays]; var mwin = new bool[bays];
+                    if (recipe.Mix) MidRuns(seed, index, f, bays, recipe.Windows, len == longLen, mrun, mwin);
                     int bandN = Math.Max(1, bays * info.BandPct / 100), band0 = (bays - bandN) / 2;
                     bool bandFace = recipe.Band && len == longLen && mid >= 1;
 
@@ -470,7 +497,6 @@ namespace Hardlight.Runtime.Dressing
                             if (recipe.Clutter) Canopy(f, ox, oz, u, 2 * KitCatalog.Bay);
                         }
                         else if (door[i] == 3 && Wall(KitCatalog.BayLoadingDoor4, KitZone.Base, f, ox, oz, u, PersonnelDoor, 0, recipe.Base, 0)) { info.Doors++; at[i, 0] = Pv(KitCatalog.BayLoadingDoor4, 0); }
-                        else if (door[i] == 4 && Wall(KitCatalog.DoorMetalSide, KitZone.Base, f, ox, oz, u, KitCatalog.Bay, 0, recipe.Base, 0)) { info.Doors++; at[i, 0] = Pv(KitCatalog.DoorMetalSide, 0); }
                         else if (door[i] != 2)
                         {
                             int pv = baseRow[i % baseRow.Length];
@@ -487,7 +513,7 @@ namespace Hardlight.Runtime.Dressing
                                 if (Wall(KitCatalog.BayFurnaceBand, KitZone.Middle, f, ox, oz, u, KitCatalog.Bay, y, KitCatalog.Floor, 0)) { bandAt.Add(Res.Instances.Count - 1); bandBay.Add(i); at[i, 1 + m] = Pv(KitCatalog.BayFurnaceBand, 0); }
                                 continue;
                             }
-                            int pv = recipe.Mix ? MidPick(seed, f, i, m, i > 0 ? at[i - 1, 1 + m] : -1) : midRow[i % midRow.Length];
+                            int pv = recipe.Mix ? MidPick(seed, f, i, m, mrun, mwin, bays, bandFace && m == 0 ? band0 : -1, bandN) : midRow[i % midRow.Length];
                             int roll = LitRoll(seed, index, f, i, m);
                             if (Wall(pv / 8, KitZone.Middle, f, ox, oz, u, KitCatalog.Bay, y, KitCatalog.Floor, 0, IsWindow(pv) && roll < LitPct, (byte)(pv % 8), false, (byte)roll)) at[i, 1 + m] = pv;
                         }
@@ -521,13 +547,21 @@ namespace Hardlight.Runtime.Dressing
             static bool IsWindow(int pv) => KitCatalog.Pieces[pv / 8].Window;
             static bool Plain(int pv) => pv >= 0 && (pv / 8 == KitCatalog.BayBlank || pv / 8 == KitCatalog.BayPlated);   // a bay wall clutter may sit on
 
-            // A hall middle bay: its own draw from HallMid, stepped on while it equals its left neighbour (no two neighbours alike).
-            int MidPick(int seed, int f, int i, int m, int left)
+            // A middle bay from its face's run cut: a window run cycles the window variants by bay index; a gap of PlateMin bays or more is a
+            // plated course on this floor when its roll says so (sheets alternating), else blank bays alternating plain and pilastered. Every
+            // cycle runs by the bay index plus one offset a face, so two neighbours never match, inside a run or where two gaps meet (two
+            // window runs never meet: MidRuns puts a gap after each).
+            // On the band floor the band bays (band0 .. band0 + bandN - 1) are not the run's: a run the band cuts keeps only the part on
+            // this side of it, and a window run or plated course left under its minimum there is blank bays instead.
+            int MidPick(int seed, int f, int i, int m, int[] run, bool[] win, int bays, int band0, int bandN)
             {
-                int d = MidRoll(seed, index, f, i, m), k = 0;
-                while (k < HallMidPct.Length - 1 && d >= HallMidPct[k]) k++;
-                for (int s = 0; s < HallMid.Length && HallMid[k] == left; s++) k = (k + 1) % HallMid.Length;
-                return HallMid[k];
+                int k = run[i], off = MidRoll(seed, index, f, 0, -3);
+                bool InBand(int j) => band0 >= 0 && j >= band0 && j < band0 + bandN;
+                int a = i, b = i; while (a > 0 && run[a - 1] == k && !InBand(a - 1)) a--; while (b + 1 < bays && run[b + 1] == k && !InBand(b + 1)) b++;
+                int len = b - a + 1;
+                if (win[i] && len >= WinRunMin) return WinCycle[(i + off) % WinCycle.Length];
+                if (!win[i] && len >= PlateMin && MidRoll(seed, index, f, k, m) < PlatePct) return PlateCycle[(i + off) % PlateCycle.Length];
+                return BlankCycle[(i + off) % BlankCycle.Length];
             }
 
             // K5: against every earlier building of its kind within 32 m, this one differs in 2 or more section 13 fields. If the draws do
@@ -620,8 +654,8 @@ namespace Hardlight.Runtime.Dressing
                 }
             }
 
-            // A canopy over a roller door (section 13: at the base top, 2 m out, only over margin cells), in 4 m pieces, with a post at each outer
-            // corner from the street to the canopy. Placed whole or not at all: the two cells out from the wall along it must be unguarded (no
+            // A canopy over a roller door (section 13: at the base top, 2 m out, only over margin cells), in 4 m pieces, cantilevered from the wall
+            // (`canopy-post` waits on kr0 and is not placed). Placed whole or not at all: the two cells out from the wall along it must be unguarded (no
             // street, apron, plaza, lane, rail or pad) and empty up to the base top, and no sight line may cross it (K10, K11).
             void Canopy(int f, int ox, int oz, int u, int w)
             {
@@ -642,7 +676,6 @@ namespace Hardlight.Runtime.Dressing
                 int n0 = Res.Instances.Count;
                 bool ok = true;
                 for (int k = 0; k < w && ok; k += KitCatalog.Bay) ok = Wall(KitCatalog.Canopy, KitZone.Base, f, ox, oz, u + k, KitCatalog.Bay, y, CanopyH, 0, false, 0, true);
-                ok = ok && Wall(KitCatalog.CanopyPost, KitZone.Base, f, ox, oz, u, 1, 0, y, 0, false, 0, true) && Wall(KitCatalog.CanopyPost, KitZone.Base, f, ox, oz, u + w - 1, 1, 0, y, 0, false, 0, true);
                 if (!ok) Res.Instances.RemoveRange(n0, Res.Instances.Count - n0);
             }
 

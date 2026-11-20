@@ -43,6 +43,10 @@ namespace Hardlight.Runtime.Dressing
         // The Foundry Belt building kit (TDD-D52 proposed, kit plan slice 1; DistrictView.Kit): skins on the halls and the flank shed. Off by
         // default until the capture review of slice 2; off is today's district exactly. `look kit on|off`; `look old` and `look new` both leave it off.
         public static bool Kit = false;
+        // The kit's hall walls (`look kitwalls warm|slate`, coordinator's interim while kr0 decides the hall palette; tech-artist slice 2b
+        // change 2): slate (false, the stored default: section 13's Slate mass and Rust trim) or warm (concept A's rust-brown greige mass and
+        // its darker partner as trim, DistrictView.KitWarmMass/KitWarmTrim). Roofs stay the Rust texture either way. Flipping it re-merges the kit.
+        public static bool KitWarm = false;
         public const float DefaultFacadeFade = 140f, DefaultSodium = 0.8f, DefaultRoofVariety = 0.7f, DefaultGrime = 1f;
         public static float FacadeFade = DefaultFacadeFade;     // metres where the facade ink is gone (was 80 under ink v2); `look facadefade 140`, 60..220
         public static float Sodium = DefaultSodium;             // sodium street-light spill on the first 6 m of walls at night; `look sodium 0.8`, 0..1.5
@@ -154,9 +158,12 @@ namespace Hardlight.Runtime.Dressing
         public static void SetAll(bool on)
         {
             var mode = on ? NightMode.Auto : NightMode.Off;
-            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || RainSet || Fog != on || BoardWords || LowQuality || Kit;
+            // the world line weight: look new is its default (1), look old today's even line (0); the kit walls go back to slate either way
+            float lw = on ? DefaultLineWeight : 0f;
+            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || RainSet || Fog != on || BoardWords || LowQuality || Kit || KitWarm || Feel.HlLook.WorldLineWeight != lw;
             if (on && StateFleet != 2) { StateFleet = 2; any = true; }   // look new is the defaults, the family included
-            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; RainSet = false; Fog = on; BoardWords = false; LowQuality = false; Kit = false;
+            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; RainSet = false; Fog = on; BoardWords = false; LowQuality = false; Kit = false; KitWarm = false;
+            Feel.HlLook.WorldLineWeight = lw;
             if (any) Changed?.Invoke();
         }
 
@@ -190,8 +197,24 @@ namespace Hardlight.Runtime.Dressing
         }
 
         /// The world line hierarchy (`look lineweight 0..1`, tech-artist slice 2b): writes HlLook.WorldLineWeight (the global
-        /// _HlWorldLineWeight HlInkOutline reads), clamped 0..1; 0 is today's even line (the default until the verifier's captures decide).
+        /// _HlWorldLineWeight HlInkOutline reads), clamped 0..1; 0 is the even line of ink v2; DefaultLineWeight (1) since the slice 2b
+        /// look review (tech-artist: "1 is better. Make it the default"). `look new` restores 1, `look old` 0.
         public static float LineWeight => Feel.HlLook.WorldLineWeightClamped;
+        public const float DefaultLineWeight = 1f;
+
+        /// Parses the `look kitwalls` word: warm or slate.
+        public static void SetKitWalls(string word)
+        {
+            bool warm;
+            switch ((word ?? "").ToLowerInvariant())
+            {
+                case "warm": warm = true; break;
+                case "slate": warm = false; break;
+                default: throw new ArgumentException("look kitwalls warm|slate");
+            }
+            if (KitWarm == warm) return;
+            KitWarm = warm; Changed?.Invoke();
+        }
 
         public static void SetLineWeight(string word)
         {
@@ -233,6 +256,7 @@ namespace Hardlight.Runtime.Dressing
               .Append(" roofvariety ").Append(RoofVariety.ToString("0.##", CultureInfo.InvariantCulture))
               .Append(" grime ").Append(Grime.ToString("0.##", CultureInfo.InvariantCulture));
             sb.Append(" lineweight ").Append(LineWeight.ToString("0.##", CultureInfo.InvariantCulture));
+            sb.Append(" kitwalls ").Append(KitWarm ? "warm" : "slate");
             sb.Append(" quality ").Append(LowQuality ? "low" : "high");
             return sb.ToString();
         }

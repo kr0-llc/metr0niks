@@ -3,8 +3,8 @@ using System;
 namespace Hardlight.Runtime.Dressing
 {
     // The Foundry Belt building kit (design/city-planning.md section 13, design/plans/2026-11-20-foundry-city-kit.md, TDD-D52 proposed).
-    // This file is the catalogue: the 38 piece ids of section 13 (34 plus kr0's four, 2026-11-20, Review Desk), the CC0 pack clutter ids
-    // after them, their sets, whether they are structure (voxels) or dressing (view only), and the budget numbers of the plan's section 2.
+    // This file is the catalogue: the 40 piece ids of section 13 (34, kr0's four, 2026-11-20, Review Desk, and the two pack clutter ids
+    // wall-ac and pipe-stack) in its table's order, then the pack meshes section 13 does not list (never placed), their sets, whether they are structure (voxels) or dressing (view only), and the budget numbers of the plan's section 2.
     // No UnityEngine here: KitPlan and the tests read it without a scene.
     public enum KitSet : byte { F, H, St, I }                 // Foundry, Housing, State, Infra
     public enum KitZone : byte { Base, Middle, Top, Roof }
@@ -23,7 +23,7 @@ namespace Hardlight.Runtime.Dressing
         public bool Clutter;                                             // a clutter piece (pipes, AC units, the canopy): drawn at LOD0 only, never on a roof, left out where it would cross a sight line (K11, K12)
         public bool WallClutter;                                         // wall clutter (AC units, pipe stacks, downpipes, pipe-run-h): a kit bay stands behind it (section 13 Recipes, K4)
         public bool NorthLight;                                          // its glazing is the sawtooth north light: WinWarm at night, dark glass by day (the kit glow's night schedule)
-        public bool Pack;                                                // pack, CC0: a Quaternius Downtown City MegaKit piece retextured to our roles (ASSET-081 round 3); an id kr0 accepted as clutter (q-foundry-kit-spend), not yet a section 13 row
+        public bool Pack;                                                // pack, CC0: a Quaternius Downtown City MegaKit piece retextured to our roles (ASSET-081 round 3); kr0 accepted pack clutter (q-foundry-kit-spend)
         public int Tri0, Tri1;                                           // the triangle budget, LOD0 and LOD1
         public bool Built => Shape != KitShape.None;
         public bool In(KitSet s) => Array.IndexOf(Sets, s) >= 0;
@@ -79,8 +79,8 @@ namespace Hardlight.Runtime.Dressing
 
         // Reliefs are the Blender pieces' (art/hardlight/kit/foundry/pieces.json, ASSET-081). bay-window carries the deep window's 0.45 (its
         // variant VDeep, `bay-window-deep`, ASSET-081 round 3) so the deep reveal is not squashed; the others are as measured.
-        // Section 13's table, in its order (Section13 ids), then the pack clutter (pack, CC0; ids pending a section 13 row).
-        public const int Section13 = 38;
+        // Section 13's table, in its order (Section13 ids, 40 since the city-planner's K15 edit of 2026-11-20), then the pending pack meshes.
+        public const int Section13 = 40;
         public static readonly KitPiece[] Pieces =
         {
             D("bay-blank", All, KitShape.Panel, 0.3f, 0.12f, 0f, false, BayTri0, BayTri1),
@@ -107,6 +107,8 @@ namespace Hardlight.Runtime.Dressing
             St("roof-flue-stack", S(KitSet.F)),
             WallClut(D("pipe-run", S(KitSet.F, KitSet.I, KitSet.H), KitShape.Pipe, 0.5f, 0.05f, 0f, false, ClutterTri0, ClutterTri1)),   // a downpipe on a bay line
             WallClut(D("pipe-run-h", S(KitSet.F, KitSet.I, KitSet.H), KitShape.Pipe, 0.5f, 0.05f, 0f, false, ClutterTri0, ClutterTri1)), // a run along a floor line, one bay (kr0's id)
+            Pk(WallClut(D("wall-ac", S(KitSet.F, KitSet.H), KitShape.Panel, 0.35f, 0.05f, 0f, false, ClutterTri0, ClutterTri1))),   // an AC unit on a middle bay (section 13 row; pack, CC0)
+            Pk(WallClut(D("pipe-stack", S(KitSet.F, KitSet.I), KitShape.Pipe, 0.3f, 0.05f, 0f, false, ClutterTri0, ClutterTri1))),   // a riser one floor tall on a bay line (section 13 row; pack, CC0)
             D("cable-bundle", S(KitSet.H, KitSet.F)),
             D("sign-arm", S(KitSet.H)),
             D("fire-escape", S(KitSet.H)),
@@ -121,16 +123,15 @@ namespace Hardlight.Runtime.Dressing
             St("fence", S(KitSet.I)),
             St("yard-gate", S(KitSet.F, KitSet.I)),
             St("yard-wall", S(KitSet.F, KitSet.St)),
-            // ---- pack, CC0 (Quaternius Downtown City MegaKit, retextured; GLBs in Art/Meshes/FoundryKit/Pack; pieces.json `pending_id`)
-            Pk(WallClut(D("wall-ac", S(KitSet.F, KitSet.H), KitShape.Panel, 0.35f, 0.05f, 0f, false, ClutterTri0, ClutterTri1))),   // an AC unit on a middle bay
-            Pk(WallClut(D("pipe-stack", S(KitSet.F, KitSet.I), KitShape.Pipe, 0.3f, 0.05f, 0f, false, ClutterTri0, ClutterTri1))),   // a riser one floor tall on a bay line
-            Pk(Clut(D("canopy-post", S(KitSet.F, KitSet.H), KitShape.Post, CanopyOut, 0f, 0f, false, ClutterTri0, ClutterTri1))),   // a canopy's outer post, ground to the canopy
-            Pk(D("door-metal-side", S(KitSet.F), KitShape.Framed, 0.45f, 0.1f, 0.75f, false, BayTri0, BayTri1)),                     // a side door bay, 4 x 8 at the base
+            // ---- pending, never placed (KitPlan places only ids under Section13; K15): pack, CC0 meshes without a section 13 row. canopy-post and
+            // door-metal-side wait on kr0 (slice 2b review, question 1); drain and manhole have no ground rule. Their GLBs stay in HlMeshRefs.
+            Pk(Clut(D("canopy-post", S(KitSet.F, KitSet.H), KitShape.Post, CanopyOut, 0f, 0f, false, ClutterTri0, ClutterTri1))),   // a canopy's outer post, ground to the canopy (pending kr0; not placed)
+            Pk(D("door-metal-side", S(KitSet.F), KitShape.Framed, 0.45f, 0.1f, 0.75f, false, BayTri0, BayTri1)),                     // a side door bay, 4 x 8 at the base (pending kr0; not placed)
             Pk(D("drain", S(KitSet.F, KitSet.H))),     // ground pieces: not placed (K10: no piece over a street cell under 12 m)
             Pk(D("manhole", S(KitSet.F, KitSet.H))),
         };
 
-        /// How far the canopy (and its posts) stand out of the wall: section 13's 2 m, over margin cells only.
+        /// How far the canopy stands out of the wall: section 13's 2 m, over margin cells only.
         public const float CanopyOut = 2f;
 
         public static readonly int BayBlank = IndexOf("bay-blank"), BayWindow = IndexOf("bay-window"), BayFurnaceBand = IndexOf("bay-furnace-band"), BayLoadingDoor = IndexOf("bay-loading-door"),
@@ -138,6 +139,9 @@ namespace Hardlight.Runtime.Dressing
             SawtoothRoofSegment = IndexOf("sawtooth-roof-segment"), PipeRun = IndexOf("pipe-run"),
             BayWindowPair = IndexOf("bay-window-pair"), BayBlankBase = IndexOf("bay-blank-base"), BayLoadingDoor4 = IndexOf("bay-loading-door-4"), PipeRunH = IndexOf("pipe-run-h"),
             Canopy = IndexOf("canopy"), WallAc = IndexOf("wall-ac"), PipeStack = IndexOf("pipe-stack"), CanopyPost = IndexOf("canopy-post"), DoorMetalSide = IndexOf("door-metal-side");
+
+        /// True for an id section 13 lists (K15): the kit places no other piece.
+        public static bool InSection13(int index) => index >= 0 && index < Section13;
 
         /// The catalogue index of a piece id, or -1.
         public static int IndexOf(string id)

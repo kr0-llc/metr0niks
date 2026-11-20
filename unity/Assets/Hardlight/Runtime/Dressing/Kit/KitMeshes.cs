@@ -563,19 +563,26 @@ namespace Hardlight.Runtime.Dressing
         // back are the Rust roof (the roof strip, V across the top and up the back, section 13 Roofs); its north face is the north light, on
         // the glow material with the tooth's roll (dark glass by day, WinWarm at night: kr0, 2026-11-20); an end at the hall's wall (Wrap) is
         // closed flush with it.
+        /// How deep the north light's glazed head runs along the top of a tooth cap (metres from its north edge).
+        public const float NorthHead = 1.4f;
         static void Cap(in KitInstance it, KitPiece p, bool low, Color32 rust)
         {
             float w = it.W, d = it.Depth, r = low ? KitCatalog.Skin : p.Relief, b = low ? 0f : p.Bevel;
             float x0 = (it.Wrap & 1) != 0 ? -KitCatalog.Skin : 0f, x1 = (it.Wrap & 2) != 0 ? w + KitCatalog.Skin : w;
-            float zl = -r, zh = d + r, yt = it.Hgt + r;
-            QuadV(P(x0, yt, zl + b), P(x1, yt, zl + b), P(x1, yt, zh - b), P(x0, yt, zh - b), Vector3.up, rust, StripRoof, 0f, 0f, 1f, 1f, false);
+            float zl = -r, zh = d + r, yt = it.Hgt + r, zg = zh - b - NorthHead;
+            // the top: the Rust roof, then the glazed head along the north edge (NorthHead deep, the same roll as the north face), so the north
+            // light reads from above at any camera yaw: the vertical pane faces north only, so from the south (the s2b high capture) every pane
+            // was a back face, and from the north under 37 degrees the next slope hides it
+            var pane = PaneWhite(p, it);
+            QuadV(P(x0, yt, zl + b), P(x1, yt, zl + b), P(x1, yt, zg), P(x0, yt, zg), Vector3.up, rust, StripRoof, 0f, 0f, 1f, 1f, false);
+            Quad(P(x0, yt, zg), P(x1, yt, zg), P(x1, yt, zh - b), P(x0, yt, zh - b), Vector3.up, pane, StripPane, 0, true);
             if (b > 0f)
             {
                 Quad(P(x0, yt - b, zl), P(x1, yt - b, zl), P(x1, yt, zl + b), P(x0, yt, zl + b), new Vector3(0, 1, -1), rust, StripTrim, 0, false);
-                Quad(P(x0, yt - b, zh), P(x1, yt - b, zh), P(x1, yt, zh - b), P(x0, yt, zh - b), new Vector3(0, 1, 1), rust, StripTrim, 0, false);
+                Quad(P(x0, yt - b, zh), P(x1, yt - b, zh), P(x1, yt, zh - b), P(x0, yt, zh - b), new Vector3(0, 1, 1), pane, StripPane, 0, true);   // the glazing runs over the north chamfer
             }
             Quad(P(x0, 0, zl), P(x1, 0, zl), P(x1, yt - b, zl), P(x0, yt - b, zl), Vector3.back, rust, StripRoof, yt, false);
-            Quad(P(x0, 0, zh), P(x1, 0, zh), P(x1, yt - b, zh), P(x0, yt - b, zh), Vector3.forward, PaneWhite(p, it), StripPane, yt, true);
+            Quad(P(x0, 0, zh), P(x1, 0, zh), P(x1, yt - b, zh), P(x0, yt - b, zh), Vector3.forward, pane, StripPane, yt, true);
             for (int end = 0; end < 2; end++)
             {
                 if ((it.Wrap & (1 << end)) == 0) continue;

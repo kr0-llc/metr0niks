@@ -18,12 +18,16 @@ namespace Hardlight.Tests
         const string Outline = "Assets/Hardlight/Shaders/HlInkOutline.shader", Lit = "Assets/Hardlight/Shaders/HlInkLit.shader", Facade = "Assets/Hardlight/Shaders/HlFacade.hlsl";
 
         [Test]
-        public void WorldLineWeight_DefaultsOff_AndClamps()
+        public void WorldLineWeight_DefaultsToOne_AndClamps()
         {
             float keep = HlLook.WorldLineWeight;
             try
             {
-                Assert.That(keep, Is.EqualTo(0f), "0 = the ink v2 world lines as they were, until kr0 turns it on");
+                // 1 since the slice 2b look review ("1 is better. Make it the default"); look new restores it, look old is the even line
+                Assert.That(LookProfile.DefaultLineWeight, Is.EqualTo(1f));
+                LookProfile.SetAll(true); Assert.That(HlLook.WorldLineWeight, Is.EqualTo(1f), "look new: the default");
+                LookProfile.SetAll(false); Assert.That(HlLook.WorldLineWeight, Is.EqualTo(0f), "look old: the even line");
+                LookProfile.SetAll(true);
                 HlLook.WorldLineWeight = 3f; Assert.That(HlLook.WorldLineWeightClamped, Is.EqualTo(1f));
                 HlLook.WorldLineWeight = -1f; Assert.That(HlLook.WorldLineWeightClamped, Is.EqualTo(0f));
                 HlLook.WorldLineWeight = float.NaN; Assert.That(HlLook.WorldLineWeightClamped, Is.EqualTo(0f));
