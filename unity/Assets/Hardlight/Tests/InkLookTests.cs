@@ -67,6 +67,29 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void FlatLook_GivesTheWorldItsOwnCleanerPaletteAndKeepsStateColours()
+        {
+            var was = Hardlight.Runtime.Dressing.LookProfile.Shader;
+            try
+            {
+                Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)Hardlight.Runtime.Dressing.ShaderLook.Cel);
+                var inkStreet = Hardlight.Runtime.Dressing.BoardPalette.District(Hardlight.Gen.Ink.Street, Color.black, Hardlight.Runtime.Dressing.Band.Avenue);
+                var inkSlate = Hardlight.Runtime.Dressing.BoardPalette.District(Hardlight.Gen.Ink.Slate, Color.black, Hardlight.Runtime.Dressing.Band.Avenue);
+                Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)Hardlight.Runtime.Dressing.ShaderLook.Flat);
+                var flatStreet = Hardlight.Runtime.Dressing.BoardPalette.District(Hardlight.Gen.Ink.Street, Color.black, Hardlight.Runtime.Dressing.Band.Avenue);
+                var flatSlate = Hardlight.Runtime.Dressing.BoardPalette.District(Hardlight.Gen.Ink.Slate, Color.black, Hardlight.Runtime.Dressing.Band.Avenue);
+                Assert.That(flatStreet, Is.Not.EqualTo(inkStreet), "FLAT has its own street colour");
+                Color.RGBToHSV(inkStreet, out _, out _, out _);
+                Assert.That(flatStreet.b - flatStreet.r, Is.LessThan(inkStreet.b - inkStreet.r), "the street is less blue-grey");
+                Color.RGBToHSV(inkSlate, out _, out float s0, out _); Color.RGBToHSV(flatSlate, out _, out float s1, out _);
+                Assert.That(s1, Is.GreaterThan(s0 + 0.15f), "the colour blocks are more saturated");
+                Assert.That(Hardlight.Runtime.Dressing.BoardPalette.FlatBase(Hardlight.Gen.Ink.Stone, Color.black), Is.EqualTo(Hardlight.Runtime.StatePalette.Grey), "State grey stays canon");
+                Assert.That(Hardlight.Runtime.Dressing.BoardPalette.FlatBase(Hardlight.Gen.Ink.Rail, Color.black), Is.EqualTo(Hardlight.Runtime.StatePalette.Gunmetal), "State gunmetal stays canon");
+            }
+            finally { Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)was); }
+        }
+
+        [Test]
         public void CelLook_DefaultsOnAndTunablesClampAndOnlyShowsOverInkV2()
         {
             bool v2 = Hardlight.Runtime.Feel.HlLook.InkV2;

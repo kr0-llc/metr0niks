@@ -365,7 +365,11 @@ Shader "Hardlight/InkLit"
                     // flat steps: _HlFlat.y bands between the coloured shadow and the lit colour, each edge crisp and anti-aliased
                     float fx = lit * flatN;
                     float fq = saturate((floor(fx) + smoothstep(0.5 - flatAA, 0.5 + flatAA, frac(fx))) / flatN);
-                    c = lerp(albedo * _HlFlatShadow.rgb, litCol, fq);
+                    // the world (not mechs or enemies) steps harder: a deeper shadow block and a lit face lifted clean, so walls read as two or three paint colours
+                    bool flatWorld = (asuint(unity_RenderingLayer.x) & 0x300u) == 0u;
+                    float3 fs = albedo * _HlFlatShadow.rgb * (flatWorld ? 0.78 : 1.0);
+                    float3 fl = flatWorld ? albedo * lerp(float3(1, 1, 1), L.color, 0.2) * 1.08 : litCol;
+                    c = lerp(fs, fl, fq);
                 }
 
                 float3 an = abs(n);
@@ -444,7 +448,7 @@ Shader "Hardlight/InkLit"
                     c += _SkinTag.rgb * _SkinRim * (smoothstep(0.62, 0.7, fr) * 0.6 + smoothstep(0.82, 0.88, fr) * 0.6);
                 }
                 c = lerp(c, _FlashColor.rgb * 1.5, _Flash);
-                c = MixFog(c, i.fog);
+                c = flatLook ? lerp(c, MixFog(c, i.fog), 0.35) : MixFog(c, i.fog);   // flat: a light haze only, the colour blocks stay clean at range
 
                 if (_InkNetsight > 0.001)
                 {

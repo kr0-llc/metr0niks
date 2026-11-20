@@ -191,7 +191,8 @@ namespace Hardlight.Runtime.Feel
         {
             float w = neon ? HlDayNight.Windows(t) : 0f, post = neon ? HlDayNight.Post(t) : 0f;
             // the base desaturation (-18 at night) lives in the ink pass under neon (emissive exempt), in the Volume otherwise
-            Shader.SetGlobalVector(NeonId, new Vector4(w, neon ? 1f + v.Saturation / 100f : 1f, post, 0f));
+            bool flat = LookProfile.Flat;   // the flat look keeps true colours: no base desaturation, in the ink pass or the Volume
+            Shader.SetGlobalVector(NeonId, new Vector4(w, neon && !flat ? 1f + v.Saturation / 100f : 1f, post, 0f));
             Shader.SetGlobalFloat(WinSeedId, winSeed);
             if (neonPost == null) neonPost = new HlNeonPost();
             var pv = v;
@@ -199,6 +200,7 @@ namespace Hardlight.Runtime.Feel
             var profile = vol != null ? vol.sharedProfile : null;
             float sat = neon ? 0f : v.Saturation;
             if (!writeSat && profile != null && profile.TryGet(out ColorAdjustments ca0)) sat = ca0.saturation.value;   // ink v1 day: the Volume keeps InkGrade's value
+            if (flat) sat = 0f;
             neonPost.Apply(profile, pv, !low, !low, sat);
         }
 
