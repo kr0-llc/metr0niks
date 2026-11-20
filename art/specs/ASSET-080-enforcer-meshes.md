@@ -2,7 +2,7 @@
 id: ASSET-080
 name: "Enforcer (Interceptor): part images and jointed meshes"
 category: enemy
-status: review
+status: canon
 owner: art-director
 lore_ids: [enemy.enforcer, faction.government]
 target: mesh
@@ -13,7 +13,7 @@ model: "Gemini 3.1 Flash 1K (part images), Trellis 2 (meshes)"
 credit_budget: 100
 reference_images: [art/characters/enforcer/canon/turnaround-v2.jpg]
 reference_approved_by: kr0
-canon: []
+canon: [art/hardlight/meshes/enforcer/enforcer-torso.glb, art/hardlight/meshes/enforcer/enforcer-pelvis.glb, art/hardlight/meshes/enforcer/enforcer-wing.glb, art/hardlight/meshes/enforcer/enforcer-upper-arm.glb, art/hardlight/meshes/enforcer/enforcer-forearm.glb, art/hardlight/meshes/enforcer/enforcer-thigh.glb, art/hardlight/meshes/enforcer/enforcer-shin.glb, art/hardlight/meshes/enforcer/enforcer-lance.glb, art/hardlight/meshes/enforcer/enforcer-assembled.glb, art/hardlight/meshes/enforcer/enforcer.rig.json, art/hardlight/meshes/enforcer/enforcer-assembled-preview.jpg]
 tags: [enforcer, interceptor, state, mech, mesh, trellis, rig, hardlight]
 canon_tags: []
 updated: 2026-11-20
@@ -47,3 +47,8 @@ Known differences from canon, for kr0's marks: the wings stand in a V above the 
 
 ## kr0's marks
 
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-20 | m1 meshes and assembly | keep | (no note; Review Desk submission sub-20261120070029-793) |
+
+Canon as built: the 8 part meshes, the rig, the assembled model and its preview in `art/hardlight/meshes/enforcer/`. The known differences above stay open for the Unity view pass (lance glow is the engine's job).
