@@ -59,4 +59,8 @@ To be written by the art-director from the Look section (Gemini first).
 
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words | 
+| --- | --- | --- | --- |
+| 2026-11-20 | spec (no drafts yet) | keep | (none) |
+
+The keep is on the spec stub: no image exists to make canon. Status stays `spec` until drafts are made. kr0 also asked on the same day (GDD-D144, q-safehouse-vows): full-screen, animated like the start screen, Cyberpunk Catholic, friendly.
