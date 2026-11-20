@@ -1,0 +1,74 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face{font-family:Bangers;src:url("../../unity/Assets/Hardlight/Resources/Fonts/Bangers-Regular.ttf")}
+@font-face{font-family:Hand;src:url("../../unity/Assets/Hardlight/Resources/Fonts/PatrickHandSC-Regular.ttf")}
+:root{--paper:#fbf6ea;--paper2:#efe6d2;--ink:#17151f;--dark:#2c2a3e;--pink:#ff4f9a;--cyan:#38e1ff;--red:#e0283c;--amber:#ffb340;--teal:#3fd0a8;--night:#1d1b2e}
+body{margin:0;background:#000}
+.f{position:relative;width:1920px;height:1080px;overflow:hidden;font-family:Hand,sans-serif;color:var(--ink);margin-bottom:20px}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center}
+.x{position:absolute;box-sizing:border-box}
+.pp{background:var(--paper);border:5px solid var(--ink);border-radius:10px;box-shadow:8px 8px 0 rgba(0,0,0,.35)}
+.pd{background:var(--dark);border:4px solid var(--ink);color:var(--paper);border-radius:8px}
+.dp{font-family:Bangers,Impact,sans-serif;letter-spacing:.04em}
+.bt{font-family:Bangers;letter-spacing:.05em;background:var(--pink);color:#fff;border:5px solid var(--ink);border-radius:8px;display:flex;align-items:center;justify-content:center;text-shadow:3px 3px 0 var(--ink);box-shadow:6px 6px 0 rgba(0,0,0,.35)}
+.bt.dk{background:var(--dark)}.bt.cy{background:var(--cyan);color:var(--ink);text-shadow:none}.bt.tl{background:var(--teal);color:var(--ink);text-shadow:none}
+.out{color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:5px 5px 0 var(--ink)}
+.pk{color:var(--pink)}.cy{color:var(--cyan)}.am{color:var(--amber)}.rd{color:var(--red)}.wt{color:#fff}.pa{color:var(--paper)}.mu{color:#8a849e}
+.bar{background:#fff;border:4px solid var(--ink);border-radius:14px;overflow:hidden}.bar i{display:block;height:100%}
+.chip{display:inline-block;padding:2px 14px;border:3px solid var(--ink);border-radius:8px;background:#fff;font-size:28px;margin:4px}
+.chip.up{background:var(--cyan)}.chip.dn{background:var(--pink);color:#fff}
+.stamp{font-family:Bangers;border:10px solid currentColor;padding:6px 26px;letter-spacing:.06em;border-radius:6px}
+.bub{background:#fff;border:4px solid var(--ink);border-radius:26px;padding:14px 22px;font-size:32px;line-height:1.15}
+.port{border:5px solid var(--ink);border-radius:10px;background-size:cover;background-position:center 20%;box-shadow:6px 6px 0 rgba(0,0,0,.35)}
+.key{display:inline-flex;align-items:center;justify-content:center;min-width:46px;height:46px;padding:0 8px;border:4px solid var(--ink);border-radius:8px;background:#fff;font-family:Bangers;font-size:28px;color:var(--ink);box-sizing:border-box}
+.card{background:var(--paper);border:4px solid var(--ink);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;box-shadow:6px 6px 0 rgba(0,0,0,.3)}
+.card .im{flex:1;background-size:cover;background-position:center;background-color:#efe6d2}
+.card .n{padding:6px 12px;font-size:26px;line-height:1.1;border-top:3px solid var(--ink)}
+.r-rare{border-bottom:12px solid #4f8dff}.r-epic{border-bottom:12px solid #b45cff}.r-com{border-bottom:12px solid #8a93a3}
+.lbl{position:absolute;right:24px;bottom:20px;background:rgba(23,21,31,.85);color:#fff;font-family:Hand;font-size:30px;padding:6px 16px;border-radius:6px;z-index:99}
+.dim{position:absolute;inset:0;background:rgba(22,20,40,.5)}
+.halftone{background-image:radial-gradient(rgba(23,21,31,.25) 2px,transparent 2.5px);background-size:12px 12px}
+.ring{border-radius:50%;position:absolute;box-sizing:border-box}
+</style>
+<div id="root"></div>
+<script>
+const I=n=>n.startsWith('r4-')?`../../art/drafts/ASSET-055/r4/plates/${n.slice(3)}.jpg`:`img/${n}.jpg`;
+const X=(cls,x,y,w,h,inner="",st="")=>`<div class="x ${cls}" style="left:${x}px;top:${y}px;width:${w}px;${h!=null?`height:${h}px;`:""}${st}">${inner}</div>`;
+const BG=(n,dim=0,pos="center")=>`<div class="bg" style="background-image:url('${I(n)}');background-position:${pos}"></div>`+(dim?`<div class="dim" style="background:rgba(22,20,40,${dim})"></div>`:"");
+const LOGO=(x,y,s=1)=>X("dp out",x,y,1200,null,`<div style="font-size:${150*s}px;line-height:.9">METR<span style="color:var(--pink)">Ø</span>NIKS</div><div style="font-size:${64*s}px;color:var(--pink);-webkit-text-stroke:${2*s}px var(--ink)">HARDLIGHT RAID</div>`);
+const PORT=(c,x,y,w,h)=>X("port",x,y,w,h,"",`background-image:url('${I("p-"+c)}')`);
+const CARD=(n,name,sub,x,y,w,h,r="r-rare",st="")=>X("card "+r,x,y,w,h,`<div class="im" style="background-image:url('${I("card-"+n)}')"></div><div class="n"><b>${name}</b><br>${sub}</div>`,st);
+const L=t=>`<div class="lbl">${t}</div>`;const L2=t=>`<div class="lbl" style="right:auto;left:24px;bottom:auto;top:120px">${t}</div>`;
+// --- reusable HUD bits (option A layout) ---
+const VITALS=(x,y)=>X("",x,y,520,150,
+  `<div style="display:flex;gap:12px;align-items:center"><span class="dp out" style="font-size:40px;width:120px">ARMOUR</span><div class="bar" style="flex:1;height:34px"><i style="width:68%;background:var(--pink)"></i></div><span class="dp out" style="font-size:36px">68</span></div>
+   <div style="display:flex;gap:12px;align-items:center;margin-top:12px"><span class="dp out" style="font-size:40px;width:120px">HEAT</span><div class="bar" style="flex:1;height:22px"><i style="width:44%;background:var(--amber)"></i></div><span class="dp out" style="font-size:30px">44</span></div>`);
+const HAND=(x,y,bw=62,lock3=false)=>X("",x,y,780,190,
+  `<div style="display:flex;gap:10px;margin-bottom:10px;align-items:center"><span class="dp out cy" style="font-size:34px;margin-right:8px;color:var(--cyan)">BANDWIDTH</span>${[...Array(10)].map((_,i)=>`<span style="width:44px;height:22px;border:3px solid var(--ink);border-radius:5px;background:${i<bw/10?'var(--cyan)':'#fff'}"></span>`).join("")}<span class="dp out" style="font-size:34px;margin-left:6px">${bw}</span></div>
+   <div style="display:flex;gap:14px">${[["1","BLACKOUT",40],["2","DECOY",25],["3",lock3?"LOCKED":"SUPPLY",70]].map(([k,n,c])=>[k,n,c,bw>=c]).map(([k,n,c,on])=>`<div class="pp" style="width:240px;padding:8px 12px;${on?'':'opacity:.55'}"><span class="key" style="height:40px;min-width:40px;font-size:24px">${k}</span> <b class="dp" style="font-size:32px">${n}</b><div style="font-size:24px">${lock3&&k=="3"?"open a salvage crate":c+" bandwidth · "+(on?'<span class=pk>READY</span>':'need '+(c-bw))}</div></div>`).join("")}</div>`);
+const XH=(x=960,y=520,c="var(--pink)")=>`<div class="ring" style="left:${x-46}px;top:${y-46}px;width:92px;height:92px;border:6px solid ${c}"></div><div class="x" style="left:${x-3}px;top:${y-22}px;width:6px;height:44px;background:${c}"></div><div class="x" style="left:${x-22}px;top:${y-3}px;width:44px;height:6px;background:${c}"></div>`;
+const OBJ=(t,sub="")=>X("",560,26,800,null,`<div style="text-align:center"><span class="dp out" style="font-size:58px">${t}</span>${sub?`<div class="dp out" style="font-size:34px;color:var(--cyan)">${sub}</div>`:""}</div>`);
+const COMMS=(x,y,who,txt,w=700)=>X("",x,y,w,null,`<div style="display:flex;gap:14px;align-items:flex-start"><div class="port" style="width:96px;height:96px;flex:none;background-image:url('${I("p-"+who)}')"></div><div class="pp" style="padding:10px 16px;font-size:30px;line-height:1.15;flex:1"><span class="dp pk" style="font-size:26px">${who=="dz33"?"DZ33":who=="dao-mandela"?"DAO":"SPOOKY J"} · COMMS</span><br>${txt}<span style="background:var(--ink);display:inline-block;width:14px;height:28px;vertical-align:middle;margin-left:4px"></span></div></div>`);
+const SCRAP=(x,y)=>X("pp dp",x,y,250,84,`<div style="font-size:50px;text-align:center;line-height:74px">⚙ 142</div>`);
+
+const SPL5=(bg,op,name,lvl,con,cond,tw)=>BG(bg,0)+X("",0,0,1920,1080,"","box-shadow:inset 0 0 0 26px var(--paper),inset 0 0 0 34px var(--ink)")+
+ X("dp out",80,56,1700,null,`<div style="font-size:48px;color:var(--amber)">${op}</div><div style="font-size:196px;line-height:.92;white-space:nowrap">${name}</div>`)+
+ X("pp",84,560,700,120,`<div style="padding:8px 20px"><span class="dp pk" style="font-size:32px">CONTRACT · SHARED</span><div style="font-size:44px;line-height:1.1">${con}</div></div>`,"transform:rotate(-2deg)")+
+ X("pd",96,694,700,130,`<div style="padding:8px 20px"><span class="dp am" style="font-size:32px">CONDITION</span><div style="font-size:44px;line-height:1.1">${cond}</div></div>`,"transform:rotate(1.5deg)")+
+ X("pp",84,838,700,130,`<div style="padding:6px 20px"><span class="dp cy" style="font-size:30px;color:#0e8fa6">TWIST</span><div style="font-size:44px;line-height:1.1">${tw}</div></div>`,"transform:rotate(-1deg)")+
+ X("dp out",90,990,1400,null,`<div style="font-size:38px;letter-spacing:.03em">Clear the waves, get to the Uplink, drop the Juggernaut, hold the zone.</div>`)+
+ X("",1580,900,300,80,DROP);
+const M=[];const add=(asset,name,label,html)=>M.push({asset,name,label,html});
+const DROP=`<div class="dp out" style="font-size:30px;text-align:right">SPACE: DROP NOW</div><div style="height:14px;border:4px solid var(--ink);border-radius:8px;background:#fff"><i style="display:block;height:100%;width:60%;background:var(--pink)"></i></div>`;
+/* ASSET-055 r6 (kr0 2026-11-20, GDD-D151): head line has no level or alert number and no raid word; mission kinds Uplink raid / Convoy / Sabotage; cards show names only, as the game does (no pay, no effect text). r5 note: ASSET-055 r5 (kr0 2026-11-20 17:30Z): splashes for the districts in the game: Undercity (op 1 FIRST LIGHT) and Foundry Belt (op 2). Canon r4 plates, original pose; cards sit in a left column clear of the Breaker. Pay 15 x (1+0.1(level-1)) rounded: L1 15, L2 17. Foundry contracts skip Bring it down (no overpass spans); its twists skip Wave 4 elsewhere (overpass deck). */
+add("055","r6-a-undercity-underpass","Drop splash r6: Undercity, op 1 FIRST LIGHT, underpass",
+ SPL5("r4-underpass","OP 1 · FIRST LIGHT · UPLINK RAID","UNDERCITY",1,"Full combo","Scrap storm","Wave 4 elsewhere"));
+add("055","r6-b-foundry-smelter-row","Drop splash r6: Foundry Belt, op 2 step 1 (Convoy), smelter row",
+ SPL5("r4-smelter-row","OP 2 · STEP 1 OF 5 · CONVOY","FOUNDRY BELT",2,"Wrecking crew","Heat wave","Deeper insertion"));
+add("055","r6-c-foundry-freight-yard","Drop splash r6: Foundry Belt, op 2 step 3 (Sabotage), freight yard",
+ SPL5("r4-freight-yard","OP 2 · STEP 3 OF 5 · SABOTAGE","FOUNDRY BELT",2,"Full combo","Reinforced","Elite on wave 4"));
+add("055","r6-d-undercity-terminus-yard","Drop splash r6: Undercity, op 1 FIRST LIGHT, terminus yard",
+ SPL5("r4-terminus-yard","OP 1 · FIRST LIGHT · UPLINK RAID","UNDERCITY",1,"Wrecking crew","Reinforced","Elite on wave 4"));
+document.getElementById("root").innerHTML=M.map((m,i)=>`<div class="f" id="m${i}" data-asset="${m.asset}" data-name="${m.name}">${m.html}</div>`).join("");
+window.MOCKS=M.map((m,i)=>({i,asset:m.asset,name:m.name,label:m.label}));
+</script>

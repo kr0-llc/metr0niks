@@ -1,0 +1,13 @@
+ASSET-055 r6 (2026-11-20): no image model, 0 Scenario CU, 0 Gemini. Hand-made, code only.
+
+kr0's ruling (2026-11-20): the alert number is not shown on the drop splash (alert rises over time, the HUD has its meter). GDD-D151 terminology: player word is "mission" not "raid"; mission kinds Uplink raid / Convoy / Sabotage (not Strike); ALERT replaces level.
+
+Source: research/2026-11-13-hardlight-ui-review/mockups-055-r6.html (copy of the r5 file), rendered the r5 way: Playwright (Chrome, 1920x1080 viewport, one screenshot per frame element, JPEG q92) to art/drafts/ASSET-055/r6/. Plates: the r4 canon-panel plates, original Breaker pose, nothing redrawn.
+
+Four stills, 1920x1080:
+- a: Undercity, amber line "OP 1 · FIRST LIGHT · UPLINK RAID", underpass plate.
+- b: Foundry Belt, "OP 2 · STEP 1 OF 5 · CONVOY", smelter-row plate.
+- c: Foundry Belt, "OP 2 · STEP 3 OF 5 · SABOTAGE", freight-yard plate.
+- d: Undercity, "OP 1 · FIRST LIGHT · UPLINK RAID", terminus-yard plate.
+
+Changes from r5: no LEVEL or alert number in the amber line; Strike renamed Sabotage; cards show names only (the game prints names, no pay and no effect text); same three tilted cards clear of the Breaker, same one-line job, no footer caption. Step 5 of 5 (Uplink raid) not drawn.
