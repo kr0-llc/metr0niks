@@ -4,7 +4,7 @@
   python3 art/hardlight/kit/foundry/blender/compose_sheet.py /tmp/kitprev
 
 Cycles on the CPU (runs headless), an unlit role shader: the atlas value times the role colour (sample Foundry hall
-recipe: slate mass, rust trim, WinWarm glow, dark slate glass), a fixed fake light so relief reads, Freestyle for the ink
+recipe: slate mass, rust trim, WinWarm glow (r4: the proposed kit amber #ffa940), dark slate glass), a fixed fake light so relief reads, Freestyle for the ink
 line. Back faces render magenta, so a flipped face shows at once.
 """
 import math, os, sys
@@ -17,7 +17,7 @@ argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 OUT = argv[argv.index('--out') + 1] if '--out' in argv else '/tmp/kitprev'
 os.makedirs(OUT, exist_ok=True)
 
-MASS, TRIM, GLOW, GLASS = '#3b4f7a', '#9c4a2e', '#ffb04a', '#1d2740'
+MASS, TRIM, GLOW, GLASS = '#3b4f7a', '#9c4a2e', '#ffa940', '#1d2740'
 PAPER = '#f4ecdc'
 
 

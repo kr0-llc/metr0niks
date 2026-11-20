@@ -123,18 +123,21 @@ def bay_window_deep(lod):
 
 @piece('bay-plated')
 def bay_plated(lod):
-    """Boarded bay: the mass is clean panel; the bolted plates (trim role, plated strip) are the bay's one accent."""
+    """Round 4 (tech-artist change 6): plating as courses, not stickers. Two whole-bay sheets in the MASS role (the wall colour; the
+    plated strip sits a touch under the panel value, so they read one tone darker), the upper one lapped over the lower at
+    y 1.9 to 2.0 (the lap's bottom edge is a normal break, so the ink pass draws the seam), and one trim batten on the lap seam,
+    the bay's only trim. Sheet edges stop on the pilasters, so a run of plated neighbours reads as one course."""
     p = Piece('bay-plated', 4, 4, 0.3, 'bay')
-    plates = [(0.4, 2.1, 0.7, 2.7, 0.12, 0), (1.9, 3.6, 1.5, 3.7, 0.2, 1), (0.6, 1.8, 2.9, 3.7, 0.15, 2)]
+    lap0, lap1 = 1.9, 2.0                              # the upper sheet's foot and the lower sheet's head
     if lod:
-        p.rect(0, 4, 0, 4, 0, 'mass', 'panel', u=('phys', 12.0))
-        for x0, x1, y0, y1, z, seg in plates[:2]:   # the two big plates, flat on the panel: the boarded read survives the swap
-            p.rect(x0, x1, y0, y1, 0.005 * (seg + 1), 'trim', 'plated', u=('fit', seg * 4.0, seg * 4.0 + 4.0))
+        p.rect(0, 4, 0, lap0, 0, 'mass', 'plated', u=('fit', 0.0, 4.0))
+        p.rect(0, 4, lap0, 4, 0, 'mass', 'plated', u=('fit', 4.0, 8.0))
+        p.rect(0, 4, lap0 - 0.04, lap1 + 0.06, 0.005, 'trim', 'trim', u=('phys', 0.0))
         return p
     pilasters(p, 4, 0, 4)
-    p.rect(0.25, 3.75, 0, 4, 0, 'mass', 'panel', u=('phys', 12.0))
-    for x0, x1, y0, y1, z, seg in plates:   # bolted plates over the mass, each its own relief so they overlap like patches
-        p.box(x0, x1, y0, y1, 0, z, 'trim', 'trim', faces='FTBLR', front_strip='plated', u=('fit', seg * 4.0, seg * 4.0 + 4.0))
+    p.rect(0.25, 3.75, 0, lap1, 0, 'mass', 'plated', u=('fit', 0.0, 4.0))                                   # lower sheet
+    p.box(0.25, 3.75, lap0, 4, 0, 0.06, 'mass', 'plated', faces='FB', u=('fit', 4.0, 8.0))                  # upper sheet, lapped over
+    p.box(0.25, 3.75, lap0 - 0.04, lap1 + 0.06, 0, 0.14, 'trim', 'trim', faces='FTB', u=('phys', 0.0))      # lap batten (rivet row)
     return p
 
 
