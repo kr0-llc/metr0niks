@@ -1,6 +1,6 @@
 # Metr0niks GDD
 
-Updated Nov 18, 2026 · @kr0
+Updated Nov 20, 2026 · @kr0
 
 Metr0niks is the game; Hardlight is its build, no longer a prototype. This document describes the game as it plays today. It holds rules and design only. The reasons behind each rule are in the [decision history](../decisions/gdd-decisions.md), how it is built is in the [TDD](tdd.md) and the [Hardlight build spec](prototypes/hardlight.md), designed content not yet in the game is in the [backlog](backlog.md), and ideas not adopted are in [proposals](proposals.md). Distances are in metres and speeds in metres per second, as the player experiences them. Every number is a tuning value and can move. Anything not in the game on main yet is tagged **In progress** (being built on a branch or behind a switch) or **Planned** (accepted, not started), with its decision; everything untagged plays on main as of 2026-11-18.
 
@@ -337,6 +337,14 @@ The garage is the only place your build changes: the Krew's garage, one bay, you
 - **Replay a seed:** the seed field and the twist (the save code has its own button).
 - **Drop in** starts the raid; in co-op both pilots shop, then both ready up.
 
+### Collections
+
+Each pilot keeps two collections, opened from the title's COLLECTION screen. Both travel with the save code and start empty with a new campaign.
+
+- **Posters:** the State's propaganda comes in 8 cuts. Tearing down a board that shows a cut the pilot has not collected is a new poster (Dao pays 10, see Economy); the cut joins the collection when the raid is banked, so a death or a downed pilot loses it. In co-op the cut goes to the pilot whose shot, heavy or collapse tore the board. Collected cuts show their art with the State's lettering replaced by game text; the rest are silhouettes with "?".
+- **Monsters:** the riot drone, police walker, rooftop sniper, tick drone, Bulwark and Juggernaut can be discovered (the Warden joins them when it plays). A monster is discovered when it appears in a raid the pilot extracts with; no kill is needed, and a downed pilot discovers nothing. Discovery pays nothing. A discovered monster shows its art, name and one line of its lore; the rest are silhouettes with "?".
+- In a raid a NEW POSTER or NEW MONSTER card marks each first, and the raid report lists them.
+
 ## Pods and the salvage crate
 
 Pods are one-use boosts that land during a wave, and every pod is a race.
@@ -368,7 +376,7 @@ Scrap is the only currency. One cube is one scrap, and cubes must be picked up: 
 | Collapse landing | 2 to 4 for a big piece |
 | Contract | 15 × the level's step, to every living mech |
 
-**In progress:** Dao pays 1 scrap into raid scrap for each State propaganda board a pilot tears down (one hit, or the chunk it hangs on), at most 20 per pilot per raid, and each pilot keeps a lifetime **Torn** record carried by the save code ([GDD-D135](../decisions/gdd-decisions.md), Proposed; built on a branch, not on main).
+**Dao pays for propaganda.** Every State propaganda board in a district is a target: paste-up posters, banner and plate fields, wall, rooftop and pole billboards and the plaza screen. One hit from any weapon or heavy tears a board down, and a board also comes down with the chunk it hangs on, credited to the pilot whose damage broke that chunk. Dao pays the pilot who tore it 1 scrap into raid scrap, as a contract pays (lost on a death, banked on an extract), at most 20 per pilot per raid; past the cap a board still counts but pays nothing. A **new poster**, a cut the pilot has not collected yet (see Collections), pays 10 in all, once per cut: the board's 1 plus 9 more when the raid is banked (past the cap only the 9; the 9 at the Sweep share on a Sweep or a replayed step). Each pilot also keeps an all-time **Torn** count, carried by the save code and shown on the raid report; it is a count only and unlocks nothing, the Poster collection is the unlock. **Planned:** megacorp ads count as propaganda too: Dao pays for them the same way and their cuts join the Poster collection ([GDD-D135](../decisions/gdd-decisions.md)).
 
 **Kill payout:** a normal kill pays half its cubes; a kill by a Perfect heavy pays double, so a Perfect kill is worth four normal kills. The combo (+10% a step) and a collapse kill (+15%) add together, then everything multiplies: cubes × payout × Elite (1.5) × level scale × condition × (1 + combo and collapse bonus) × ½ for trickle enemies, rounded once. Example: a level-3 walker that rolls 9 cubes, killed by a Perfect at a ×3 combo: 9 × 2 × 1.4 × 1.2 = 30 scrap. The Juggernaut's cubes are doubled and then eased like its health (×0.5 on level 1).
 
@@ -457,17 +465,17 @@ Two pilots share one raid and one district, one mech each. The host runs the roo
 
 One look on every player screen: cream paper panels in the ink fonts, crew pink and cyan, State red only on State things.
 
-- **Title:** the logo (Metr0niks, HARDLIGHT RAID under it) over a looping diorama of the garage. One main button, CONTINUE · LEVEL N, or NEW CLIMB with no save; under it NEW CLIMB · CO-OP · SETTINGS · QUIT. A "Have a save code?" card loads a save code. With a save, NEW CLIMB and QUIT ask once and offer to copy the save code first.
+- **Title:** the logo (Metr0niks, HARDLIGHT RAID under it) over a looping diorama of the garage. One main button, CONTINUE · LEVEL N, or NEW CLIMB with no save; under it NEW CLIMB · CO-OP · COLLECTION · SETTINGS · QUIT. A "Have a save code?" card loads a save code. With a save, NEW CLIMB and QUIT ask once and offer to copy the save code first.
 - **Garage:** see Garage. Three tabs named for the crew: PARTS · SPOOKY J, POWERS · DZ33 and NEXT RAID · DAO, the scrap count, a SAVE CODE button and DROP IN; after First Light, Dao's counter opens the city map.
-- **City map:** the six districts, top-down or tilted (T); a route card for the selected op with Start, Resume, Sweep or Leave op. A **Safehouse** screen between an op's raids offers repair, Continue and Quit here.
+- **City map:** the six districts, top-down or tilted (T); a route card for the selected op with Start, Resume, Sweep or Leave op. A **Safehouse** screen between an op's raids offers repair, Continue and Quit here. **Planned:** the Safehouse is a full-screen animated scene, like the title's diorama: a friendly cyberpunk Catholic chapel, and the vows it offers are drawn at random from a large, varied pool ([GDD-D144](../decisions/gdd-decisions.md)).
 - **Drop splash:** DROP IN shows the district's panel full screen for about 2.5 s while the raid loads: the level, the district's name, the contract and condition, and the one-line job. Any key skips it after 1 s; Esc goes back to the garage. There is no briefing screen and no second confirm.
 - **Raid HUD:** top left, ARMOUR, HEAT (orange and LOCKED with seconds during a lockout) and BANDWIDTH as outlined bars, Bandwidth in ten segments with a marker at each power's cost that lights when the meter covers it. Under them the cast list ([1] BLACKOUT 40, [2] DECOY 25, a [3] when the third slot holds a power, [R] TRACE, and [Q] with its cooldown when a shoulder active is fitted), the condition tag, active effects such as Overclock with time left, and the crew comms card. Scrap sits top right. The top line reads WAVE n/4 · k LEFT for waves 1 to 4, then the Uplink beats. A cursor ring shows heat and ATB charge, the timing ring shows during a press, and the combo sits beside it. Marks show a wave's last enemies, edge marks show shooters off screen, and toasts announce waves, pods, collapses and partner events. The contract shows only as a short strip when its progress changes. In solo the bottom of the screen holds nothing but tips and pods.
-- **Uplink beats:** one card names each step of wave 5: GET TO THE UPLINK with the distance and an edge arrow; HOLD E · HACK IT with a fill ring in reach; DROP THE JUGGERNAUT · THEN HOLD THE ZONE once it is called; HOLD THE ZONE with the charge percent and how many living mechs are inside (PAUSED · NOBODY IN THE ZONE when empty); and at 100% with the boss dead UPLINK READY · EXTRACT ▸ ENTER, a single stamp whose 6 s run-out extracts the team. Crew comms from Dz33 type in through the extraction. The Uplink has one player-facing name, **Uplink**; "Upl1nk", with the 1 in crew pink, is only occasional comms flavour.
+- **Uplink beats:** one card names each step of wave 5: GET TO THE UPLINK with the distance and an edge arrow; HOLD E · HACK IT with a fill ring in reach; DROP THE JUGGERNAUT · THEN HOLD THE ZONE once it is called; HOLD THE ZONE with the charge percent and how many living mechs are inside (PAUSED · NOBODY IN THE ZONE when empty); and at 100% with the boss dead UPLINK READY · EXTRACT ▸ ENTER, a single stamp whose 6 s run-out extracts the team. Krew comms (see Audio) type in through the extraction. The Uplink has one player-facing name, **Uplink**; "Upl1nk", with the 1 in crew pink, is only occasional comms flavour.
 - **Boss:** as the Juggernaut lands a banner reads JUGGERNAUT across the screen once. Its bar docks top centre, lettered JUGGERNAUT, with phase pips, and the Uplink beat sits under it; while the boss's body would cover it the bar moves to the lowest free band. WEAK POINT floats beside the open chest core, never over it.
 - **Netsight map:** a header with the Bandwidth bar and the wave or Uplink beat; big power cards bottom centre with key, name and cost, each counting how many enemies it would catch at the cursor; a controls card; a legend on L. Tab returns to the street; Esc opens the pause.
 - **Pause:** Esc, opening Settings or the feedback form pauses the raid, in co-op for everyone (the screen says who paused, either pilot resumes, and a 3 s countdown runs before the raid moves again); the window losing focus pauses only in solo. Three panels: RESUME, SETTINGS, ABANDON RAID (it asks once: leaving counts as a death) and the tips row; the contract in full (name, what to do, progress, pay, then the level, district and condition) with a SAVE CODE button; and the controls for the fitted parts and the cast slots.
 - **Wave report:** in each breather a strip under the wave-cleared toast shows that wave's kills, damage dealt and taken, Perfects and scrap. The game never pauses for it.
-- **Raid report:** an extract is a **receipt** from the Krew garage: the raid's scrap by source (kills, spans dropped, the contract paid or FAILED, revives paid), the cubes left on the floor, the salvage crate's item if you carried one, and one BANKED total counting up under a BANKED stamp, with BACK TO THE GARAGE and SAVE CODE. A death is a **MECH DESTROYED** card: what was lost, what is kept, how far you reached, and a button back to the garage. In co-op each pilot's receipt also says whether the partner made it out, went down or is still in the raid.
+- **Raid report:** an extract is a **receipt** from the Krew garage: the raid's scrap by source (kills, spans dropped, the contract paid or FAILED, Dao's pay for torn boards, revives paid), the cubes left on the floor, the salvage crate's item if you carried one, and one BANKED total counting up under a BANKED stamp, with BACK TO THE GARAGE and SAVE CODE; under it the pilot's all-time Torn count and a card for each new poster. A death is a **MECH DESTROYED** card: what was lost, what is kept, how far you reached, and a button back to the garage. In co-op each pilot's receipt also says whether the partner made it out, went down or is still in the raid.
 - **Save code:** the one code the player sees (it carries the campaign, see Death, victory and the climb), behind a SAVE CODE button on the report, the pause and the garage; the button copies it. The seed's replay code lives only in the garage's Replay a seed field.
 - **Teaching:** no tutorial screens. The game teaches through the level and short nudges: when a feature goes unused (moving, jumping and dashing, firing, the heavy, Trace, Netsight, casting) a small tip nudges you, and a tip marks the first time an important moment happens (first overheat, first Elite and its crate, the boss, the zone charging). One at a time, never while you are taking damage, never again once you have used the feature. Tips can be turned off in Settings or hidden for the raid with H.
 - **Settings:** camera view, master, music and effects volume, mouse sensitivity, invert Y, Show tips and reduced effects (also F8 in the raid: every motion becomes a fade), plus display and diagnostics (VSync, render scale, FPS monitor, an opt-in performance log and a bug report), saved on this device. Keys can be remapped in a key file; a Keys row in Settings is **Planned**.
@@ -502,7 +510,7 @@ Direction: synthwave and retrowave. Analog-style synth bass, gated reverb drums,
 - **Mix:** warnings (collapse creak, enemy tells, overheat, low armour) always cut through. The ring's grade sounds play on release with no delay. Rapid repeats (minigun, pickups, block hits) vary in pitch and are limited in number. In co-op the partner's sounds are slightly quieter.
 - **Music:** title and garage theme; the drop splash; a combat loop for the waves; a harder boss layer while the Juggernaut is alive; a breather between waves; the extract sting; the climb-over sting; the victory theme.
 - **Effects:** every mech action (steps, dash, jet, servo, hits, alarms), every weapon and its grade, every enemy's drop-in, tell, attack and death, Netsight (open, gain, cast, Blackout power-down and reboot, Trace sweep, Decoy hum), the city (block hits, chunk breaks, collapse creak and impact), pods, scrap pickups, the Uplink (beacon, hold tone and lock-in, charge), and the interface.
-- **Crew comms:** Dz33's short lines on the extraction ("Get to the Upl1nk…", "Hold E. Patch us in."; "Upl1nk" is the occasional leet styling of the official name Uplink, always with the 1 in crew pink, kr0 2026-11-16) and a dry cockpit voice for warnings (heat critical, armour critical, pod inbound, pod lost, contract complete), never more than one line every 3 s.
+- **Krew comms:** short lines on the comms card, each with its speaker's portrait and a few variants per moment: Dao Mandela (get to the Uplink, Elite inbound, crate opened, extract, Crackdown rising and at full), Dz33 (terminal in reach, hack started, Netsight ready, nobody in the zone, the State's traffic as Crackdown runs high) and Spooky J (zone grown, Juggernaut landing, overheat). "Upl1nk" is the occasional leet styling of the official name Uplink, always with the 1 in crew pink. A dry cockpit voice takes warnings (heat critical, armour critical, pod inbound, pod lost, contract complete). Never more than one line every 3 s.
 
 ## Content
 
@@ -563,6 +571,7 @@ The campaign turns one raid played over and over into ops across the city. The r
 | Charge | The zone filling from 0 to 100% from the Juggernaut's landing; Extract needs the Juggernaut dead too |
 | Chunk | A group of blocks that breaks as one |
 | Climb | The old loop, being replaced by ops: one run from level 1 until a death or a victory |
+| Collection | A pilot's Posters and Monsters: the propaganda cuts torn and the monsters met |
 | Combo | The ×1 to ×4 counter raised by Perfects |
 | Contract | A level's optional shared goal for bonus scrap |
 | Op | A district's fixed route of raids and rest stops, ending in its Uplink raid |
@@ -572,6 +581,7 @@ The campaign turns one raid played over and over into ops across the city. The r
 | Juggernaut | The State's boss walker that answers the Uplink hack on wave 5 |
 | Level | The climb step a raid plays at, 1 to 5 |
 | Lockout | The 3 s after heat reaches 100 |
+| New poster | A propaganda cut the pilot has not collected; pays 10 once |
 | Mk I, II, III | A weapon's, power's or Trace's upgrade level (not the reactors' Mk1 to Mk3, which are parts) |
 | Overclock | The pod that speeds up your attacks for 15 s |
 | Netsight | The Krew's hologram map of the district, where powers are cast |
@@ -588,6 +598,7 @@ The campaign turns one raid played over and over into ops across the city. The r
 | Stagger | The second after a Perfect when an enemy can't act and takes more damage |
 | Tandem | Two pilots' Perfects chained on one enemy |
 | Timing ring | The ring that grades a heavy shot Perfect, Good or Miss |
+| Torn | A pilot's all-time count of boards torn down; a count only |
 | Trace | The always-on Netsight cast on R (not a power) that outlines every enemy |
 | Trickle | Enemies that keep coming during the approach and the charge; half scrap |
 | Twist | A level's one-off change to where you drop in or who joins a wave |

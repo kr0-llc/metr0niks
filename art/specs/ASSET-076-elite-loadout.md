@@ -2,7 +2,7 @@
 id: ASSET-076
 name: "Riot Captain loadout: riot gun forearm and police shock spear"
 category: enemy
-status: review
+status: canon
 owner: art-director
 lore_ids: [enemy.police-walker, faction.government]
 target: mesh
@@ -13,10 +13,10 @@ model: "Gemini 3.1 Flash (sheet and part images) then Trellis 2 (model_trellis-2
 credit_budget: 100
 reference_images: [art/characters/elite/canon/turnaround-v1.jpg]
 reference_approved_by: kr0
-canon: []
+canon: [art/characters/elite/canon/loadout-v1.jpg, art/characters/elite/canon/gun-forearm-v1.png, art/characters/elite/canon/spear-v1.png, art/hardlight/meshes/elite/elite-gun-forearm.glb, art/hardlight/meshes/elite/elite-spear.glb, art/hardlight/meshes/elite/elite.rig.json, art/hardlight/meshes/elite/elite-assembled.glb, art/hardlight/meshes/elite/elite-assembled-preview.jpg]
 tags: [ink, enemies, elite, riot-captain, spear, machine-gun, mesh, trellis, hardlight]
-canon_tags: []
-updated: 2026-11-19
+canon_tags: ["art/characters/elite/canon/loadout-v1.jpg | elite riot-captain loadout sheet riot-gun shock-spear government red gunmetal", "art/characters/elite/canon/gun-forearm-v1.png | elite riot-captain gun-forearm riot-gun three-barrel part", "art/characters/elite/canon/spear-v1.png | elite riot-captain shock-spear spear red-edge blade part", "art/hardlight/meshes/elite/elite-gun-forearm.glb | elite riot-captain gun-forearm riot-gun mesh", "art/hardlight/meshes/elite/elite-spear.glb | elite riot-captain shock-spear spear mesh", "art/hardlight/meshes/elite/elite.rig.json | elite riot-captain rig sockets gun-muzzle", "art/hardlight/meshes/elite/elite-assembled.glb | elite riot-captain assembled mesh loadout", "art/hardlight/meshes/elite/elite-assembled-preview.jpg | elite riot-captain assembled preview loadout"]
+updated: 2026-11-20
 ---
 
 ## Why
@@ -45,4 +45,8 @@ The loadout sheet: the canon sheet as the only reference, an edit that swaps the
 
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words | 
+| --- | --- | --- | --- |
+| 2026-11-20 | loadout r1 (sheet, part images, meshes m1) | keep | (none) |
+
+Kept on the Review Desk (art-asset-076; the desk's star list was empty, so the keep covers the images it showed). Canon: the loadout sheet and the two part images moved from `art/drafts/ASSET-076/loadout-r1/` to `art/characters/elite/canon/` (`loadout-v1.jpg`, `gun-forearm-v1.png`, `spear-v1.png`). The meshes and rig stay in `art/hardlight/meshes/elite/` because Unity and the fit tools read them there. The two crop images stay in drafts as working intermediates.

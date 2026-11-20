@@ -1,0 +1,77 @@
+# Krew comms barks kr0 rejected on the Review Desk 2026-11-20
+- id: bark.krew-comms-grown.1
+  slot: Grown
+  kind: bark
+  speaker: "Spooky J"
+  context: "Raid comms card, CommsBeat.Grown (the zone is at full size: hold it)"
+  text: "Zone is full. Plant the legs, hold it."
+  grounded_in: [char.spooky-j, place.extraction-point, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+  retired: "kr0, 2026-11-20, Review Desk mark reject (text-2026-11-18-krew-comms)"
+
+- id: bark.krew-comms-grown.2
+  slot: Grown
+  kind: bark
+  speaker: "Spooky J"
+  context: "Raid comms card, CommsBeat.Grown (the zone is at full size: hold it)"
+  text: "Stay in the ring. I have rebuilt worse."
+  grounded_in: [char.spooky-j, place.extraction-point, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+  retired: "kr0, 2026-11-20, Review Desk mark reject (text-2026-11-18-krew-comms)"
+
+- id: bark.krew-comms-charge-done.2
+  slot: ChargeDone
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Raid comms card, CommsBeat.ChargeDone (the hold is done: everyone leaves)"
+  text: "Out now. Floor scrap stays on the floor."
+  grounded_in: [char.dao-mandela, term.scrap, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+  retired: "kr0, 2026-11-20, Review Desk mark reject (text-2026-11-18-krew-comms)"
+
+- id: bark.krew-comms-charge-done.3
+  slot: ChargeDone
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Raid comms card, CommsBeat.ChargeDone (the hold is done: everyone leaves)"
+  text: "Charged. Scrap only counts once you are out."
+  grounded_in: [char.dao-mandela, term.scrap, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+  retired: "kr0, 2026-11-20, Review Desk mark reject (text-2026-11-18-krew-comms)"
+
+- id: bark.krew-comms-zone-paused.1
+  slot: ZonePaused
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid comms card, HUD beat PAUSED · NOBODY IN THE ZONE: not a comms beat yet"
+  text: "Zone is empty. Clock stopped. Get back in."
+  grounded_in: [char.dz33, place.extraction-point, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+  retired: "kr0, 2026-11-20, Review Desk mark reject (text-2026-11-18-krew-comms)"
+
+- id: bark.krew-comms-overheat.2
+  slot: Overheat
+  kind: bark
+  speaker: "Spooky J"
+  context: "Raid comms card, Toast \"Overheated: guns locked\" / tip Overheat: not a comms beat yet"
+  text: "Overheated. That is a fail, pilot."
+  grounded_in: [char.spooky-j, frame.breaker, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+  retired: "kr0, 2026-11-20, Review Desk mark reject (text-2026-11-18-krew-comms)"
+
+- id: bark.krew-comms-crate-opened.1
+  slot: CrateOpened
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Raid comms card, Toast \"Salvage crate: <item>. Extract to keep it\": not a comms beat yet"
+  text: "Nice part. Only yours if you get out."
+  grounded_in: [char.dao-mandela, term.scrap, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms"
+  retired: "kr0, 2026-11-20, Review Desk mark reject (text-2026-11-18-krew-comms)"

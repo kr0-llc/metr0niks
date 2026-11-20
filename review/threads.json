@@ -69,6 +69,15 @@
         "^q-(lore-contradictions|netsight-values|boss-blackout|phones)$",
         "^call-"
       ]
+    },
+    {
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4Rjq9Kxpxir7USjTWxmRh3xvaW",
+      "title": "Concept the Enforcer enemy",
+      "match": [
+        "^q-enforcer-",
+        "^(art|canon)-asset-0(78|11)$",
+        "^gal-drafts-asset-078"
+      ]
     }
   ]
 }

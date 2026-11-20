@@ -1,5 +1,5 @@
 {
-  "proposed": true,
+  "proposed": false,
   "lines": [
     {
       "event": "GetToUplink",
@@ -47,8 +47,6 @@
       "event": "Grown",
       "speaker": "spooky-j",
       "variants": [
-        "Zone is full. Plant the legs, hold it.",
-        "Stay in the ring. I have rebuilt worse.",
         "Hold the zone. Bring the frame back whole."
       ],
       "lore": [
@@ -61,9 +59,7 @@
       "event": "ChargeDone",
       "speaker": "dao-mandela",
       "variants": [
-        "Job done. Come home, get paid.",
-        "Out now. Floor scrap stays on the floor.",
-        "Charged. Scrap only counts once you are out."
+        "Job done. Come home, get paid."
       ],
       "lore": [
         "char.dao-mandela",
@@ -75,7 +71,7 @@
       "event": "NetsightReady",
       "speaker": "dz33",
       "variants": [
-        "Bandwidth up. TAB for Netsight.",
+        "You have enough bandwidth. Press TAB for Netsight.",
         "Netsight is live. Spend it, pilot.",
         "I installed those powers. TAB. Use them."
       ],
@@ -89,7 +85,7 @@
       "event": "JuggernautIncoming",
       "speaker": "spooky-j",
       "variants": [
-        "Juggernaut. Chest core is the weak point.",
+        "Juggernaut. I worked on that thing. The chest core is the weak point.",
         "When the shield drops, hit the chest.",
         "Heavy forearm, soft chest. Bad design. Exploit it."
       ],
@@ -103,8 +99,7 @@
       "event": "ZonePaused",
       "speaker": "dz33",
       "variants": [
-        "Zone is empty. Clock stopped. Get back in.",
-        "Charge paused. I count zero pilots inside.",
+        "We cannot hack the Upl1nk without your proximity relay. Get in the zone, damn it.",
         "Ring is empty. Security thanks you."
       ],
       "lore": [
@@ -118,7 +113,6 @@
       "speaker": "spooky-j",
       "variants": [
         "You cooked the barrels. Ease off.",
-        "Overheated. That is a fail, pilot.",
         "Heat lock. Stop strangling the trigger."
       ],
       "lore": [
@@ -145,9 +139,8 @@
       "event": "CrateOpened",
       "speaker": "dao-mandela",
       "variants": [
-        "Nice part. Only yours if you get out.",
         "I will buy that. Once it is home.",
-        "I do not ask whose it was. Extract."
+        "Restricted contraband. Now that is what I am talking about."
       ],
       "lore": [
         "char.dao-mandela",
