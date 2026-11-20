@@ -66,6 +66,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [tools/gemini/cowrite.mjs](tools/gemini/cowrite.mjs) | Gemini co-writing for lore text (`npm run lore:cowrite`) and art drafts (`image.mjs`, `npm run art:gemini`) |
 | [art/README.md](art/README.md) | Metr0niks art workflow: spec, generate, review, canon |
 | [art/bible.md](art/bible.md) | Metr0niks art bible: Grime Micro style, palette, shapes, scale |
+| [art/hardlight/web-textures/index.html](art/hardlight/web-textures/index.html) | Web build texture shrink: WebGL-only 1024/512 px override, download 134.8 MB to 72.8 MB, before and after crops (script `tools/web/webgl-texture-sizes.py`) |
 | [art/hardlight/meshes/MESH-RUNBOOK.md](art/hardlight/meshes/MESH-RUNBOOK.md) | Runbook: concept art to a jointed 3D mesh with pivots (ball and socket rule, critic gates, joint measuring, canon comparison loop); written for smaller or local models |
 | [art/hardlight/meshes/juggernaut/UNITY-HANDOFF.md](art/hardlight/meshes/juggernaut/UNITY-HANDOFF.md) | Juggernaut meshes: what the Unity import needs (parts, rig file, pivots, height, bend limits) |
 | [art/hardlight/meshes/breaker/README.md](art/hardlight/meshes/breaker/README.md) | Breaker thigh and shin in canon pink-slate (ASSET-051): meshes, rig file, joint fit, open points |

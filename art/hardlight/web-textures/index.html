@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf-8><title>Web textures: before and after</title>
+<style>body{font:15px system-ui;max-width:1200px;margin:2em auto;background:#faf6ea;color:#222}img{max-width:100%;border:2px solid #222}table{border-collapse:collapse}td,th{border:1px solid #888;padding:4px 8px}figure{margin:1em 0}</style>
+<h1>Web build textures: before and after</h1>
+<p>WebGL platform override only (<code>tools/web/webgl-texture-sizes.py</code>): the 59 mesh textures in <code>Assets/Hardlight/Art/Meshes/Tex</code> go from 2048 px to 1024 or 512 px. Standalone, the sources and the desktop builds are untouched. Left is the old deployed build, right is the new one, same Chrome, same 1280x720, 3 to 5x zoom (nearest neighbour).</p>
+<h2>Download</h2>
+<table><tr><th></th><th>old</th><th>new</th></tr>
+<tr><td>data.br</td><td>125,121,630 B</td><td>63,230,160 B</td></tr><tr><td>wasm.br + framework.js.br + loader.js</td><td>9,636,439 B</td><td>9,611,121 B</td></tr>
+<tr><td><b>Total Build/ download</b></td><td><b>134,758,069 B (128.5 MiB)</b></td><td><b>72,841,281 B (69.5 MiB)</b></td></tr>
+<tr><td>Packed .jpg (build log)</td><td>168 MB</td><td>45 MB</td></tr></table>
+<h2>Plan (estimated DXT1 with mips)</h2>
+<table><tr><th>Group</th><th>Count</th><th>Before px</th><th>After px</th><th>Before</th><th>After</th></tr><tr><td>mechs/bosses (juggernaut, warden, breaker, elite, walker, police-walker)</td><td>41</td><td>2048</td><td>1024</td><td>109 MB</td><td>27.3 MB</td></tr><tr><td>big street vehicles and skybridge (ambulance, patrol car, metro car/pod, skybridge)</td><td>7</td><td>2048</td><td>1024</td><td>19 MB</td><td>4.7 MB</td></tr><tr><td>small props, drone, ticks (512)</td><td>11</td><td>2048</td><td>512</td><td>29 MB</td><td>1.8 MB</td></tr></table>
+<h2>Crops</h2>
+<figure><img src="cmp-garage-mech.jpg"><figcaption>Garage mech (the turntable pose differs between the two captures). Old left, new right.</figcaption></figure>
+<figure><img src="cmp-raid0-mech.jpg"><figcaption>Raid start, player mech, same moment. Old left, new right.</figcaption></figure>
+<figure><img src="cmp-r1-drone.jpg"><figcaption>Drone (512 px texture), a few seconds into the raid; pose differs.</figcaption></figure>
+<figure><img src="cmp-r1-left.jpg"><figcaption>Red patrol car on the left (1024 px), a few seconds into the raid.</figcaption></figure>
+<h2>Full frames</h2>
+<figure><img src="old-garage.jpg"><figcaption>Old: garage</figcaption></figure><figure><img src="new-garage.jpg"><figcaption>New: garage</figcaption></figure><figure><img src="old-raid0.jpg"><figcaption>Old: raid start</figcaption></figure><figure><img src="new-raid0.jpg"><figcaption>New: raid start</figcaption></figure><figure><img src="old-raid1.jpg"><figcaption>Old: raid, a few seconds in</figcaption></figure><figure><img src="new-raid1.jpg"><figcaption>New: raid, a few seconds in</figcaption></figure>
+<p>Not covered: Juggernaut and Warden up close (not reachable without the dev console), 1080p fullscreen, a real GPU (captured on headless Chrome with ANGLE/GL).</p>
