@@ -79,7 +79,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheShoulderNumbers()
         {
-            Assert.AreEqual(9f, HlRoster.ShoulderNear); Assert.AreEqual(8f, HlRoster.ShoulderRise); Assert.AreEqual(2.0f, HlRoster.ShoulderDwell); Assert.AreEqual(2f, HlRoster.ShoulderDrain);
+            Assert.AreEqual(9f, HlRoster.ShoulderNear); Assert.AreEqual(12f, HlRoster.ShoulderRise); Assert.AreEqual(2.0f, HlRoster.ShoulderDwell); Assert.AreEqual(2f, HlRoster.ShoulderDrain);
             Assert.AreEqual(0.7f, HlRoster.ShoulderTell); Assert.AreEqual(9.5f, HlRoster.ShoulderR); Assert.AreEqual(16f, HlRoster.ShoulderDmg);
             Assert.AreEqual(16f, HlRoster.ShoulderPush); Assert.AreEqual(0.35f, HlRoster.ShoulderPushTime);
             Assert.AreEqual(6f, HlRoster.ShoulderCd); Assert.AreEqual(4f, HlRoster.ShoulderCdRage);
@@ -238,8 +238,9 @@ namespace Hardlight.Tests
             }
         }
 
-        // Review round 1 (2): a jet hop inside the tell is still hit (ShoulderRise 8 m); the counterplay is the dash out of the ring.
-        [TestCase(0.3f), TestCase(0.45f)]
+        // Exploit audit EX-5: a jet hop inside the tell is hit (ShoulderRise 12 m): the counterplay is the dash out of the ring. Only a 14 m roof is out
+        // of reach, and a jet on the tell's first few ticks (it is ~12.5 m up when the bash lands 0.7 s later; see the edge test below).
+        [TestCase(0.05f), TestCase(0.1f), TestCase(0.2f), TestCase(0.3f), TestCase(0.45f)]
         public void AJetHop_DuringTheTell_IsStillHit(float jetAt)
         {
             var r = Level(); var m = r.Mechs[0]; var b = Boss(r, 6); float armor = m.Armor; float top = 0;
@@ -249,16 +250,16 @@ namespace Hardlight.Tests
             Assert.Less(m.Armor, armor, "the hop does not clear the bash");
         }
 
-        // The edge of ShoulderRise 8: a full jet burn started in the tell's first ~0.2 s rises past 8 m by the bash and clears it (flagged to the
-        // architect: a ShoulderRise near 12 m would catch every jet and still leave a 14 m roof out of reach). This pins today's behaviour.
+        // The edge of ShoulderRise 12 (pinned, flagged): a jet on the tell's very first tick is ~12.5 m up when the bash lands and clears it.
+        // ShoulderRise past ~13 m would catch it too, but a 14 m roof is the camper's floor; the architect's 12 m stands.
         [Test]
-        public void AJetAtTheTellsFirstTick_RisesPast8m_AndClearsIt()
+        public void AJetOnTheTellsFirstTick_IsTheOneHopThatClears12m()
         {
             var r = Level(); var m = r.Mechs[0]; var b = Boss(r, 6); float armor = m.Armor, atBash = 0;
             float floor = m.Y;
             Run(r, b, 4f, out int tell, out int bash, (q, since) => { if (since >= 0) atBash = q.Y - floor; return Idle(q, 0, 0, since == 0 ? PilotInput.Jet : (byte)0); });
             Assert.That(bash, Is.GreaterThan(0));
-            Assert.GreaterOrEqual(atBash, HlRoster.ShoulderRise, "above the bash's reach when it lands");
+            Assert.That(atBash, Is.InRange(HlRoster.ShoulderRise, 14f), "just above the bash's reach, below a roof");
             Assert.AreEqual(armor, m.Armor);
         }
 
