@@ -230,7 +230,7 @@ namespace Hardlight.Tests
         [Test]
         public void Overclock_ARevivedMechEndsItsLeftoverOverclock()
         {
-            var r = new Raid(HlTune.Seed, 2, true, HlTune.Seed, null, null, 1);
+            var r = new Raid(HlTune.Seed, 2, true, HlTune.Seed, null, null, 1, null, ReviveOn);   // GDD-D152: the revive rule path, on
             r.Dev.God = true; r.Dev.Freeze = true;
             r.DevJumpWave(1); r.Queue.Clear(); r.ClearEnemies(); r.Events.Clear();
             var d = r.Mechs[1]; d.Overclock = 9; d.Dead = true; d.Armor = 0; d.Ring = -1; r.Mechs[0].Scrap = 100;
