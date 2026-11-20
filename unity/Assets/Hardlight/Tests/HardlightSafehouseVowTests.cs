@@ -18,6 +18,7 @@ namespace Hardlight.Tests
         // Op 2 at its first Safehouse (route step 1), views built, a bank to pay for repairs.
         Campaign AtSafehouse()
         {
+            Stops.ChapelOnly();   // the Chapel's screen: every stop a Chapel
             Ops.SetBuilt(StepKind.Convoy, true); Ops.SetBuilt(StepKind.Strike, true);
             OpFlow.SetViewsBuilt(StepKind.Convoy, true); OpFlow.SetViewsBuilt(StepKind.Strike, true);
             var c = new Campaign(CampaignSave.NewCampaign(11)); c.Progress.Take(1);

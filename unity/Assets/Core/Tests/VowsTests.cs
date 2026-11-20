@@ -10,7 +10,7 @@ namespace Metr0niks.Core.Tests
     {
         static readonly RulesProfile P = RulesProfile.Default;
 
-        [SetUp] public void BuildEveryKind() { Ops.BuildEverything(); Stops.ResetBuilt(); }   // every stop is a Chapel (the shipped stop types)
+        [SetUp] public void BuildEveryKind() { Ops.BuildEverything(); Stops.ChapelOnly(); }   // every stop is a Chapel
         [TearDown] public void ShipTheTable() { Ops.ResetBuilt(); Stops.ResetBuilt(); }
 
         // every public numeric field of the profile, by name, flattened (arrays element by element)
@@ -164,9 +164,9 @@ namespace Metr0niks.Core.Tests
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var back));
             Assert.AreEqual(c.Save.Vows, back.Vows); Assert.AreEqual(c.Save.OpState.StopDone, back.OpState.StopDone); Assert.AreEqual(1 << 1, back.OpState.StopDone);
         }
-        [Test] public void TheCodeVersion_IsEleven_AndAVersion10CodeIsRefusedAsOlder()
+        [Test] public void TheCodeVersion_IsTwelve_AndAVersion10CodeIsRefusedAsOlder()
         {
-            Assert.AreEqual(11, CampaignCode.Version);
+            Assert.AreEqual(12, CampaignCode.Version);
             var code = CampaignCode.Encode(CampaignSave.NewCampaign(7));
             var body = new List<byte>(Convert.FromBase64String(Pad(code.Substring(4)))); body.RemoveRange(body.Count - 4, 4); body[0] = 10;
             uint h = 2166136261u; foreach (var x in body) { h ^= x; h *= 16777619u; }

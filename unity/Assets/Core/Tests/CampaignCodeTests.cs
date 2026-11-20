@@ -5,6 +5,8 @@ namespace Metr0niks.Core.Tests
 {
     public class CampaignCodeTests
     {
+        [TearDown] public void ShipTheTables() { Ops.ResetBuilt(); Stops.ResetBuilt(); }   // a test that narrows the built tables never leaks them
+
         static CampaignSave Rich()
         {
             var s = CampaignSave.NewCampaign(4242);
@@ -141,10 +143,10 @@ namespace Metr0niks.Core.Tests
         }
         [Test] public void TheDevMark_DoesNotBumpTheCodeVersion()
         {
-            Assert.AreEqual(11, CampaignCode.Version);
+            Assert.AreEqual(12, CampaignCode.Version);
             var s = Rich(); s.Dev = true;
             var body = System.Convert.FromBase64String(Pad(CampaignCode.Encode(s).Substring(4)));
-            Assert.AreEqual(11, body[0]);
+            Assert.AreEqual(12, body[0]);
             Assert.AreEqual(CampaignCode.Encode(Rich()).Length, CampaignCode.Encode(s).Length, "no extra byte: the spare bit only");
         }
 
@@ -184,15 +186,19 @@ namespace Metr0niks.Core.Tests
         }
         // ---- GDD-D153 (Unknown stops): version 11 carries the run count, this run's stop choices, the Wipe, the exposed types and the stall buys
 
-        [Test] public void TheCodeVersion_IsEleven_AndAVersion10CodeIsRefusedAsOlder()
+        // GDD-D153 slice 2: the Defector is built, so the stops of a v11 code would redraw: v11 is refused as older (Stops.cs)
+        [Test] public void TheCodeVersion_IsTwelve_AndVersion10And11CodesAreRefusedAsOlder()
         {
-            Assert.AreEqual(11, CampaignCode.Version);
-            var code = Recode(CampaignCode.Encode(Rich()), b => b[0] = 10);
-            Assert.AreEqual(CampaignCode.OlderBuild, CampaignCode.Decode(code, RulesProfile.Default, out var s)); Assert.IsNull(s);
+            Assert.AreEqual(12, CampaignCode.Version);
+            foreach (byte v in new byte[] { 10, 11 })
+            {
+                var code = Recode(CampaignCode.Encode(Rich()), b => b[0] = v);
+                Assert.AreEqual(CampaignCode.OlderBuild, CampaignCode.Decode(code, RulesProfile.Default, out var s), "v" + v); Assert.IsNull(s);
+            }
         }
-        [Test] public void AVersion11Code_RoundTripsTheStopFields()
+        [Test] public void TheCode_RoundTripsTheStopFields()
         {
-            Ops.ResetBuilt(); Stops.ResetBuilt();
+            Ops.ResetBuilt(); Stops.ChapelOnly();   // SkipVow below needs a Chapel
             var c = new Campaign(Rich());
             c.Progress.Take(1); Assert.IsNull(c.StartOp(1, 555)); Assert.IsNull(c.LeaveOp()); Assert.IsNull(c.StartOp(2, 555));   // run 2
             var op = c.CurrentOp;

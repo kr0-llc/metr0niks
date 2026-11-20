@@ -60,33 +60,78 @@ namespace Hardlight.Tests
         [Test] public void TheGamesStop_IsTheCampaignsDraw_AndNoneAtAMission()
         {
             var c = AtFirstStop(); var g = Game(c);
-            Assert.AreEqual(StopType.Chapel, g.CurrentStop, "only the Chapel is built: every stop is a Chapel");
+            Assert.IsNotNull(g.CurrentStop); Assert.AreNotEqual(StopType.Bazaar, g.CurrentStop, "the Bazaar is not built yet (slice 3)");
             Assert.AreEqual(c.CurrentStop, g.CurrentStop);
             Assert.IsNull(c.LeaveRestStop()); Assert.IsNull(g.CurrentStop, "the Sabotage step is a mission");
         }
 
         [Test] public void TheStopScreen_TitlesAChapel_CHAPEL_WithVowsAndRepair()
         {
+            Stops.ChapelOnly();
             var c = AtFirstStop(); var g = Game(c);
             var sh = SafehouseScreen.Create(g); sh.Show(true);
             Assert.AreEqual("CHAPEL", sh.Title.text);
             Assert.IsTrue(sh.Cards[0].gameObject.activeSelf, "the Chapel offers its vows"); Assert.IsTrue(sh.Repair.gameObject.activeSelf);
         }
 
-        [Test] public void TheStopScreen_OnADrawnDefector_TitlesIt_AndOffersNoVowsOrRepair()
+        [Test] public void TheStopScreen_OnADrawnDefector_TitlesIt_ShowsTwoDeals_AndNoRepair()
         {
-            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Defector, true);   // slice 2's type, forced for the wiring
-            var c = AtFirstStop(); var g = Game(c);
+            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Defector, true);   // forced for the wiring
+            var c = AtFirstStop(); c.Save.Bank = 500; var g = Game(c);
             Assert.AreEqual(StopType.Defector, g.CurrentStop);
             var sh = SafehouseScreen.Create(g); sh.Show(true);
             Assert.AreEqual("THE DEFECTOR", sh.Title.text);
-            Assert.IsFalse(sh.Cards[0].gameObject.activeSelf); Assert.IsFalse(sh.Repair.gameObject.activeSelf);
-            Assert.IsTrue(sh.Continue.interactable, "nothing to answer: the team can move on");
+            Assert.IsTrue(sh.Cards[0].gameObject.activeSelf); Assert.IsTrue(sh.Cards[1].gameObject.activeSelf); Assert.IsFalse(sh.Cards[2].gameObject.activeSelf);
+            StringAssert.Contains(StopText.WipeName, sh.Cards[0].GetComponentInChildren<UnityEngine.UI.Text>().text);
+            StringAssert.Contains(StopText.PlansName, sh.Cards[1].GetComponentInChildren<UnityEngine.UI.Text>().text);
+            Assert.IsTrue(sh.WalkOn.gameObject.activeSelf); Assert.IsFalse(sh.Repair.gameObject.activeSelf, "the Defector never repairs");
+            Assert.IsTrue(sh.Continue.interactable, "a deal never holds Continue back: leaving walks on");
+        }
+
+        [Test] public void TheStopScreen_AtADefector_TakesADeal_ThenShowsWhatWasTaken()
+        {
+            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Defector, true);
+            var c = AtFirstStop(); c.Save.Bank = 500; var g = Game(c);
+            var sh = SafehouseScreen.Create(g); sh.Show(true);
+            Assert.IsNull(sh.DoTake(0)); Assert.IsTrue(c.Progress.Wipe); Assert.AreEqual(500 - c.WipePrice(), c.Save.Bank);
+            Assert.IsFalse(sh.Cards[0].gameObject.activeSelf, "one deal a visit"); Assert.IsFalse(sh.WalkOn.gameObject.activeSelf);
+            Assert.IsTrue(sh.VowsLine.gameObject.activeSelf); StringAssert.StartsWith("FILE WIPED", sh.VowsLine.text);
+            Assert.IsNotNull(sh.DoTake(1), "the Plans are gone with the officer");
+        }
+
+        [Test] public void TheStopScreen_AtADefector_GreysADealTheBankCannotPay()
+        {
+            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Defector, true);
+            var c = AtFirstStop(); var g = Game(c);
+            c.Save.Bank = c.WipePrice();   // pays the Wipe, not the Plans
+            var sh = SafehouseScreen.Create(g); sh.Show(true);
+            Assert.IsTrue(sh.Cards[0].interactable); Assert.IsFalse(sh.Cards[1].interactable);
+        }
+
+        [Test] public void TheStopScreen_PlaysTheDefectorsAlley_NotAChapel()
+        {
+            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Defector, true);
+            var c = AtFirstStop(); var g = Game(c);
+            var sh = SafehouseScreen.Create(g); sh.Show(true);
+            Assert.AreEqual(10 + (int)StopType.Defector, sh.ChapelScene, "the ASSET-084 alley poster (Resources/Ui/Safehouse/stop-defector-poster)");
+            Assert.IsNotNull(ChapelLoops.StopClipFor(StopType.Defector), "the alley loop is in ChapelLoops.StopScenes");
+            Assert.IsNull(ChapelLoops.StopClipFor(StopType.Chapel)); Assert.IsNull(ChapelLoops.StopPosterPath(StopType.Chapel));
+        }
+
+        [Test] public void ContinuingFromADefector_WalksOn_SoADeathBackToItOffersNoDeal()
+        {
+            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Defector, true);
+            var c = AtFirstStop(); c.Save.Bank = 500; var g = Game(c);
+            Assert.IsTrue(c.DefectorOpen);
+            Assert.IsNull(c.LeaveRestStop()); c.BeginRaid(); c.LoseRaid();
+            Assert.AreEqual(StopType.Defector, c.CurrentStop, "back at the same stop");
+            Assert.IsFalse(c.DefectorOpen); Assert.IsNotNull(c.TakeWipe()); Assert.AreEqual(500, c.Save.Bank);
         }
 
         // GDD-D153 (10): a co-op visit is a Chapel with repair and no vows, decided on arrival (review 2026-11-20 items 1 and 2)
         [Test] public void ACoOpVisit_IsAChapel_WithRepairAndNoVows_AndNothingWaitsOnAVow()
         {
+            Stops.ChapelOnly();   // the solo offer below needs a Chapel
             var c = AtFirstStop(); c.Save.Bank = 500; var g = Game(c);
             int solo = c.VowOffer()[0].Id;
             g.ArriveAtStop(true);

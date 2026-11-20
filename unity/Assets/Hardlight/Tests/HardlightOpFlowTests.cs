@@ -14,7 +14,7 @@ namespace Hardlight.Tests
     {
         // Ops 2 to 6 start only once their kinds and districts are built (kr0 2026-11-18, no stand-ins; GDD-D153 (1)); the route tests build
         // them all, and the tests of the gate itself call Ops.ResetBuilt() first. Stop types stay as shipped: every stop is a Chapel.
-        [SetUp] public void BuildEveryKind() { Ops.BuildEverything(); Stops.ResetBuilt(); foreach (StepKind k in Enum.GetValues(typeof(StepKind))) OpFlow.SetViewsBuilt(k, true); }
+        [SetUp] public void BuildEveryKind() { Ops.BuildEverything(); Stops.ChapelOnly(); foreach (StepKind k in Enum.GetValues(typeof(StepKind))) OpFlow.SetViewsBuilt(k, true); }
         [TearDown] public void ShipTheTable() { Ops.ResetBuilt(); Stops.ResetBuilt(); OpFlow.ResetViewsBuilt(); }
 
         [Test] public void ReleaseGate_ClosedByHand_Op2IsNotPlayable()

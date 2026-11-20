@@ -453,7 +453,7 @@ namespace Hardlight.Tests
 
         Campaign AtFoundrySafehouse()
         {
-            BuildFoundry();
+            BuildFoundry(); Stops.ChapelOnly();   // the Chapel's screen: every stop a Chapel
             var c = WithDone(1); Assert.IsNull(c.StartOp(2, 77));
             Assert.AreEqual(OpFlow.Drop.Raid, OpFlow.SoloDrop(c, 77, out var s));
             c.BeginRaid(OpFlow.RaidSeed(c.Progress.OpSeed, s.Step));

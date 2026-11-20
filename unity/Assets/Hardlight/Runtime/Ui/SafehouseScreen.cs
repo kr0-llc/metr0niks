@@ -15,6 +15,17 @@ namespace Hardlight.Runtime.Ui
         public const string CoopSleeps = "Vows sleep in co-op in this build";
     }
 
+    /// <summary>GDD-D153: the Defector's and the Night Bazaar's words on the stop screen. LORE-WRITER: placeholders in the game's voice; the deal
+    /// names are working names (St0len OEM Plans keeps its zero).</summary>
+    public static class StopText
+    {
+        public const string DefectorPrompt = "A State officer under a cheap umbrella. Wants out, needs scrap.\nOne deal, or walk on.";   // LORE-WRITER
+        public const string WipeName = "WIPE THE FILE", PlansName = "ST0LEN OEM PLANS";
+        public const string WipeLine = "Your next mission's Crackdown climbs from time at half speed. Holds till you extract.";
+        public static string PlansLine(int unit) => $"{Stops.UnitName(unit)}: every hit does 25% more, for the rest of the campaign.";
+        public const string DealDone = "The officer is gone. The rain isn't.";   // LORE-WRITER
+    }
+
     /// <summary>The chapel's motion, pure (EditMode reads it): which ASSET-077 poster a stop shows, the slow drift of the picture, candle flicker,
     /// the lamp's breath and the dust in its light. Every curve is smooth and under 2 Hz (never a strobe) and still under reduced effects.</summary>
     public static class ChapelFeel
@@ -67,9 +78,10 @@ namespace Hardlight.Runtime.Ui
         }
     }
 
-    // The rest stop (slice 6b; replaces the 6a IMGUI placeholder, same behaviour): the checkpoint is already written on arrival
-    // (Campaign.CompleteRaid). A Safehouse repairs armour to full as far as the bank pays; a Bazaar stall or Salvage yard is not built yet
-    // and says so. Continue moves on to the next step, Quit here saves and goes to the title (the op resumes at this stop).
+    // The Unknown stop's screen (slice 6b; GDD-D153): the checkpoint is already written on arrival (Campaign.CompleteRaid). The stop's
+    // type titles it and picks its art and its choice cards: a Chapel's vows and repair, the Defector's two deals (slice 2), the Night
+    // Bazaar's goods and repair (slice 3). Continue moves on to the next step (leaving a Defector or a Bazaar walks on), Quit here saves and
+    // goes to the title (the op resumes at this stop). Implementer's plain view; the juicer polishes it.
     public sealed class SafehouseScreen : MonoBehaviour
     {
         HlGame game; string msg = "";
@@ -145,7 +157,7 @@ namespace Hardlight.Runtime.Ui
         // TitleBackdrop.KeepPoster (reduced effects, batch mode, a player error, not prepared in time), and the drawn chapel shows when neither loads
         VideoPlayer player; RenderTexture target; Texture2D posterTex; float waited; int visitKey; bool visitShown;
         public VideoPlayer ChapelPlayer => player;
-        /// <summary>The ChapelLoops scene behind the panel (-1: none loaded, the drawn chapel).</summary>
+        /// <summary>The ChapelLoops scene behind the panel (-1: none loaded, the drawn chapel; 11 the Night Bazaar stall, 12 the Defector's alley).</summary>
         public int ChapelScene { get; private set; } = -1;
         /// <summary>True from the clip's prepare until it starts (the poster, or the drawn chapel, shows meanwhile).</summary>
         public bool ChapelPreparing { get; private set; }
@@ -300,14 +312,20 @@ namespace Hardlight.Runtime.Ui
 
         // The chapel for this visit (ChapelLoops.Pick by the visit's seed, the Foundry Belt leaning to its furnace chapel): its poster first, then its loop.
         // A scene whose poster and clip are both missing falls to the next; none at all: the drawn chapel. A Refresh in the same visit keeps what plays.
-        void ShowBackdrop(int seed, bool foundry)
+        void ShowBackdrop(int seed, bool foundry, StopType stop = StopType.Chapel)
         {
-            int key = unchecked(seed * 2 + (foundry ? 1 : 0));
+            int key = unchecked((seed * 2 + (foundry ? 1 : 0)) * 4 + (int)stop);
             if (visitShown && key == visitKey) return;
             visitKey = key; visitShown = true;
             StopChapel();
             int at = ChapelLoops.Pick(seed, foundry), sceneAt = -1; Texture2D tex = null; VideoClip clip = null;
-            for (int k = 0; k < ChapelLoops.Count && sceneAt < 0; k++)
+            if (stop != StopType.Chapel)   // GDD-D153: the Night Bazaar stall (ASSET-083) or the Defector's alley (ASSET-084); scene index 10 + type
+            {
+                var path = ChapelLoops.StopPosterPath(stop);
+                tex = path != null ? LoadPoster(path) : null; clip = ChapelLoops.StopClipFor(stop);
+                if (tex != null || clip != null) sceneAt = 10 + (int)stop;
+            }
+            for (int k = 0; k < ChapelLoops.Count && sceneAt < 0; k++)   // the Chapel, or a stop whose own art is missing: a chapel scene
             {
                 int s = (at + k) % ChapelLoops.Count;
                 tex = LoadPoster(ChapelLoops.PosterPath(s)); clip = ChapelLoops.ClipFor(s);
@@ -426,8 +444,9 @@ namespace Hardlight.Runtime.Ui
             var c = game != null ? game.Campaign : null;
             if (c == null || c.CurrentOp == null || !c.AtRestStop) return;
             var p = c.Progress; var op = c.CurrentOp; var k = c.CurrentStep.Value;
-            ShowBackdrop(ChapelFeel.Seed(p.SeedBase, op.Id, p.Step), op.District == DistrictId.FoundryBelt);
             var stop = game.CurrentStop;   // GDD-D153: the stop's type shows on arrival (implementer compile fix: the juicer owns this screen)
+            stopNow = stop ?? StopType.Chapel;
+            ShowBackdrop(ChapelFeel.Seed(p.SeedBase, op.Id, p.Step), op.District == DistrictId.FoundryBelt, stopNow);
             Title.text = stop.HasValue ? Stops.Title(stop.Value) : OpFlow.Name(k).ToUpperInvariant();
             Sub.text = $"OP {op.Id} · {OpFlow.OpName(op.Id).ToUpperInvariant()} · STEP {p.Step + 1} OF {op.Route.Length}";
             RouteText.text = Route(op, p.Step);
@@ -436,15 +455,31 @@ namespace Hardlight.Runtime.Ui
             Info.text = $"Checkpoint saved here.   Bank {c.Save.Bank} scrap";
             bool safehouse = stop == StopType.Chapel;
             shown = game.StopVowOffer() ?? new VowDef[0];   // GDD-D144: the offer, until it is answered; only a solo Chapel has one (GDD-D153 (10): none in co-op)
-            bool asking = shown.Length > 0;
-            Prompt.gameObject.SetActive(asking); WalkOn.gameObject.SetActive(asking);
-            for (int i = 0; i < Cards.Length; i++)
+            bool asking = shown.Length > 0;   // only a vow holds Continue back; a deal or a good never does (leaving walks on)
+            int cards = 0; bool open = false;
+            if (stop == StopType.Defector)   // GDD-D153 (8): Wipe the file, and St0len OEM Plans while a type is left to expose
             {
-                Cards[i].gameObject.SetActive(i < shown.Length);
-                if (i < shown.Length) HlUi.SetText(Cards[i], CardText(shown[i]));
+                open = c.DefectorOpen;
+                if (open)
+                {
+                    SetCard(cards++, $"<size=24><b>{StopText.WipeName}</b></size>   <b>{c.WipePrice()} scrap</b>\n{StopText.WipeLine}", c.Save.Bank >= c.WipePrice());
+                    int unit = c.PlansUnit();
+                    if (unit >= 0) SetCard(cards++, $"<size=24><b>{StopText.PlansName}</b></size>   <b>{c.PlansPrice()} scrap</b>\n{StopText.PlansLine(unit)}", c.Save.Bank >= c.PlansPrice());
+                }
+                Prompt.text = StopText.DefectorPrompt;
+                VowsLine.text = DealsText(p);
             }
-            foreach (var (rt, home) in lower) rt.anchoredPosition = asking ? home : home + new Vector2(0, CollapseBy);
-            VowsLine.gameObject.SetActive(!asking); VowsLine.text = HeldText(c.Save.Vows);
+            else
+            {
+                for (int i = 0; i < shown.Length; i++) SetCard(cards++, CardText(shown[i]), true);
+                open = asking;
+                Prompt.text = VowText.Prompt;
+                VowsLine.text = HeldText(c.Save.Vows);
+            }
+            for (int i = cards; i < Cards.Length; i++) Cards[i].gameObject.SetActive(false);
+            Prompt.gameObject.SetActive(open); WalkOn.gameObject.SetActive(open);
+            foreach (var (rt, home) in lower) rt.anchoredPosition = cards > 0 ? home : home + new Vector2(0, CollapseBy);
+            VowsLine.gameObject.SetActive(cards == 0);
             CoopLine.gameObject.SetActive(game.InCoop || (game.Link != null && game.Link.Feed != null));
             Repair.gameObject.SetActive(safehouse);
             if (safehouse)
@@ -454,7 +489,7 @@ namespace Hardlight.Runtime.Ui
                 HlUi.SetText(Repair, want > 0 ? $"Repair to full ({c.SafehouseRepairPrice(want)} scrap)" : "Armour is full");
                 Note.text = asking ? "Answer the vow first." : want > 0 && c.Save.Bank < c.SafehouseRepairPrice(want) ? "Your bank pays for part of it: repair takes what it can." : "";
             }
-            else Note.text = $"The {OpFlow.Name(k)} isn't built yet: nothing to buy here.";
+            else Note.text = stop == StopType.Defector && !open ? StopText.DealDone : "";
             Continue.interactable = !asking; Quit.interactable = !asking;
             Grey(Continue, PInk.Pink); Grey(Quit, HlUi.Dark); Grey(Repair, HlUi.Dark);   // a button that cannot be pressed looks it: flat grey, dim text
             Msg.text = msg;
@@ -491,12 +526,37 @@ namespace Hardlight.Runtime.Ui
             return sb.ToString();
         }
 
+        StopType stopNow = StopType.Chapel;
+
+        void SetCard(int i, string text, bool live)
+        {
+            if (i < 0 || i >= Cards.Length) return;
+            Cards[i].gameObject.SetActive(true); HlUi.SetText(Cards[i], text); Cards[i].interactable = live;   // greyed when the bank is short
+        }
+
+        /// The Defector met again (or answered): the Wipe held and the types exposed so far.
+        public static string DealsText(OpProgress p)
+        {
+            var sb = new StringBuilder(p.Wipe ? "FILE WIPED for the next mission · EXPOSED: " : "EXPOSED: ");
+            bool any = false;
+            for (int u = 0; u < Stops.ExposedTypes; u++) if ((p.Exposed >> u & 1) != 0) { if (any) sb.Append(", "); sb.Append(Stops.UnitName(u)); any = true; }
+            if (!any) sb.Append("none");
+            return sb.ToString();
+        }
+
+        /// A card press: a vow at the Chapel, a deal at the Defector (card 0 Wipe the file, card 1 St0len OEM Plans).
         public string DoTake(int card)
         {
-            if (card < 0 || card >= shown.Length) return "no such vow";
-            var err = game.TakeVow(shown[card].Id); msg = err ?? ""; Refresh(); return err;
+            string err;
+            if (stopNow == StopType.Defector) err = card == 0 ? game.TakeWipe() : card == 1 ? game.TakePlans() : "no such deal";
+            else
+            {
+                if (card < 0 || card >= shown.Length) return "no such vow";
+                err = game.TakeVow(shown[card].Id);
+            }
+            msg = err ?? ""; Refresh(); return err;
         }
-        public string DoWalkOn() { var err = game.SkipVow(); msg = err ?? ""; Refresh(); return err; }
+        public string DoWalkOn() { var err = stopNow == StopType.Defector ? game.WalkOnFromDefector() : game.SkipVow(); msg = err ?? ""; Refresh(); return err; }
 
         static readonly Color Off = new Color(0.22f, 0.22f, 0.24f, 1f), OffText = new Color(1f, 1f, 1f, 0.35f);
         static void Grey(Button b, Color live)

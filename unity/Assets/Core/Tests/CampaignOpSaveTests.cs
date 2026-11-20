@@ -14,7 +14,7 @@ namespace Metr0niks.Core.Tests
 
         // Ops 2 to 6 start only once their step kinds and districts are built (kr0 2026-11-18, GDD-D153 (1)); these tests are about the
         // route rules, so build them all. The stop types stay as shipped (the Chapel only), so every stop is a Chapel.
-        [SetUp] public void BuildEveryKind() { Ops.BuildEverything(); Stops.ResetBuilt(); }
+        [SetUp] public void BuildEveryKind() { Ops.BuildEverything(); Stops.ChapelOnly(); }   // the Chapel's rules: every stop a Chapel
         [TearDown] public void ShipTheTable() { Ops.ResetBuilt(); Stops.ResetBuilt(); }
 
         Campaign Fresh(int bank = 0) { var s = CampaignSave.NewCampaign(7); s.Bank = bank; return new Campaign(s, P); }

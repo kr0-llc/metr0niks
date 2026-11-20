@@ -117,6 +117,7 @@ namespace Metr0niks.Core
             for (int i = 0; i < 32; i++)
                 if ((StopDone >> i & 1) != 0 && (i >= def.Route.Length || !Ops.IsRestStop(def.Route[i]) || i > Step)) return $"stop choice {i} is not a stop reached in this run";
             if (StallBought != 0 && Checkpoint == 0) return "stall goods are bought with no stop reached";
+            if (Wipe && Checkpoint == 0) return "a Wipe with no stop reached";   // GDD-D153 (8): bought at a stop, which is then the checkpoint
             if (SeedBase <= 0 || OpSeed != Ops.SeedFor(SeedBase, Op)) return "op seed does not match the op";
             if (!Sweep) for (int i = 0; i < Step; i++) if (Ops.IsRaid(def.Route[i]) && !StepPaid(Op, i)) return $"op {Op} is past raid step {i}, which never paid";
             return null;

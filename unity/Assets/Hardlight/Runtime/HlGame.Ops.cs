@@ -189,7 +189,7 @@ namespace Hardlight.Runtime
         /// Rest stop: move on to the next step and drop into it.
         public string ContinueFromRestStop()
         {
-            var err = Campaign.LeaveRestStop();
+            var err = Campaign.LeaveRestStop(StopIsCoop);
             if (err != null) return err;
             Save(Campaign.Save);
             DropIn();
@@ -234,6 +234,23 @@ namespace Hardlight.Runtime
         public string TakeVow(int id) { var err = Campaign.TakeVow(id, StopIsCoop); if (err == null) Save(Campaign.Save); return err; }
         /// Chapel (GDD-D144): walk on with no vow; the offer does not come back this run.
         public string SkipVow() { var err = Campaign.SkipVow(StopIsCoop); if (err == null) Save(Campaign.Save); return err; }
+
+        /// The Defector (GDD-D153 (8)): Wipe the file. Null, or why not. Solo only (a co-op stop is a Chapel).
+        public string TakeWipe() { if (StopIsCoop) return "no deal is offered here"; var err = Campaign.TakeWipe(); if (err == null) Save(Campaign.Save); return err; }
+        /// The Defector (GDD-D153 (8)): St0len OEM Plans. Null, or why not.
+        public string TakePlans() { if (StopIsCoop) return "no deal is offered here"; var err = Campaign.TakePlans(); if (err == null) Save(Campaign.Save); return err; }
+        /// The Defector: walk on with no deal.
+        public string WalkOnFromDefector() { if (StopIsCoop) return "no deal is offered here"; var err = Campaign.WalkOnFromDefector(); if (err == null) Save(Campaign.Save); return err; }
+
+        // The rules a solo raid plays under (DropIn): the vows this save holds, over the dev profile when one is set (GDD-D144), then the
+        // Defector's Wipe and exposed types (GDD-D153 (8), Campaign.StopRules). Null (the run's own default) when none of them applies.
+        RulesProfile SoloRaidRules(RulesProfile kept)
+        {
+            var r = kept;
+            if (Campaign.Save.Vows != 0) r = kept == null ? Campaign.VowedRules : Vows.Apply(kept, Campaign.Save.Vows);
+            var withStops = Campaign.StopRules(r);
+            return ReferenceEquals(withStops, r ?? Campaign.Rules) ? r : withStops;
+        }
 
         // ---- co-op: the room plays the host's op step and alert (campaign spec section 11)
 

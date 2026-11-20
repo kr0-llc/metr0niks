@@ -125,7 +125,7 @@ namespace Metr0niks.Core.Tests
 
         static Campaign AtFirstSafehouse()
         {
-            Ops.BuildEverything(); Stops.ResetBuilt();   // every stop is a Chapel
+            Ops.BuildEverything(); Stops.ChapelOnly();   // every stop is a Chapel
             var c = Fresh(); c.Progress.Take(1); Assert.IsNull(c.StartOp(2, 4321));
             var op = c.CurrentOp;
             Assert.IsNull(c.CompleteRaid(new RaidResult { MaxArmor = 100f, ArmorEnd = 80f, Present = true, OpId = op.Id, OpStep = c.Progress.Step, Kind = op.Route[c.Progress.Step] }));
@@ -133,7 +133,7 @@ namespace Metr0niks.Core.Tests
         }
         static int Mask(VowDef[] o) { int m = 0; foreach (var v in o) m |= v.Bit; return m; }
 
-        [TearDown] public void ShipTheTable() => Ops.ResetBuilt();
+        [TearDown] public void ShipTheTable() { Ops.ResetBuilt(); Stops.ResetBuilt(); }
 
         [Test] public void SeeingASafehouse_CollectsEveryVowShown_AndItsChapel()
         {

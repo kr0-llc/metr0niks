@@ -115,6 +115,11 @@ namespace Metr0niks.Core
         public int ChargePay = 25;               // Strike: scrap per charge planted (slice 5 reads it)
         public int QuietPay = 15;                // Strike: quiet bonus for a charge planted with no alert at its site (slice 5 reads it)
 
+        // ---- GDD-D153 (8): the Defector's deals, built into a solo raid's rules by Campaign.StopRules (never a co-op raid's). The defaults change
+        // nothing and hash nothing (Raid.HashCrackdown hashes them only when set), so every golden and replay stays as it was.
+        public int CrackTimeEvery = 1;           // the Crackdown meter's time points come every this many seconds (Wipe the file: 2; once wave 4 is clear, CrackLateMul times as often)
+        public int WeakPoints;                   // State unit types the St0len OEM Plans exposed (Stops.Unit bits): every hit on one does x Stops.PlansDamage, after Trace
+
         public bool Has(Features f) => (Features & f) == f;
 
         // A copy with edits: RulesProfile.Default.With(p => p.RingGood = 0.4f). Default itself is never edited.

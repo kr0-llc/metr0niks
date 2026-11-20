@@ -17,6 +17,10 @@ namespace Hardlight.Runtime.Ui
         static readonly string[] posters = { "Ui/Safehouse/chapel-a-poster", "Ui/Safehouse/chapel-b-poster", "Ui/Safehouse/chapel-c-poster" };
 
         public VideoClip[] Scenes;
+        /// GDD-D153: the other Unknown stops' loops, by Metr0niks.Core.StopType - 1: [0] the Night Bazaar stall (ASSET-083), [1] the Defector's
+        /// back alley (ASSET-084). Same format and rule as the chapel scenes: the poster first, then the clip.
+        public VideoClip[] StopScenes;
+        static readonly string[] stopPosters = { "Ui/Safehouse/stop-bazaar-poster", "Ui/Safehouse/stop-defector-poster" };
 
         static ChapelLoops loaded;
         public static ChapelLoops Get() => loaded != null ? loaded : (loaded = Resources.Load<ChapelLoops>(Path));
@@ -24,6 +28,12 @@ namespace Hardlight.Runtime.Ui
         /// The clip for a scene (null when the asset or the clip is missing: the poster stays).
         public VideoClip For(int scene) => Scenes != null && scene >= 0 && scene < Scenes.Length ? Scenes[scene] : null;
         public static VideoClip ClipFor(int scene) { var refs = Get(); return refs != null ? refs.For(scene) : null; }
+
+        /// GDD-D153: the loop for a stop type that is not the Chapel (null for the Chapel, which picks a chapel scene, or when it is missing).
+        public VideoClip ForStop(Metr0niks.Core.StopType t) { int i = (int)t - 1; return t != Metr0niks.Core.StopType.Chapel && StopScenes != null && i >= 0 && i < StopScenes.Length ? StopScenes[i] : null; }
+        public static VideoClip StopClipFor(Metr0niks.Core.StopType t) { var refs = Get(); return refs != null ? refs.ForStop(t) : null; }
+        /// The Resources path of a non-Chapel stop's poster (null for the Chapel).
+        public static string StopPosterPath(Metr0niks.Core.StopType t) { int i = (int)t - 1; return i >= 0 && i < stopPosters.Length ? stopPosters[i] : null; }
 
         /// The Resources path of a scene's poster (load it as a Sprite or a Texture2D).
         public static string PosterPath(int scene) => posters[Wrap(scene)];

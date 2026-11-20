@@ -221,6 +221,7 @@ namespace Hardlight.Sim
             if (e.Kind == EnemyKind.Bulwark && hitFromBehind(e, by)) d *= HlRoster.BulwarkBackMul;   // the back is the weak side
             if (e.Stag > 0) d *= 1 + HlTune.StaggerTaken;
             if (e.Ping > 0) d *= HlTune.PingDmg;   // a pinged enemy is marked: it takes more from every hit
+            if (Rules.WeakPoints != 0 && (Rules.WeakPoints & exposedBit(e)) != 0) d *= Metr0niks.Core.Stops.PlansDamage;   // GDD-D153 (8): St0len OEM Plans, the step after Trace
             if (e.HeldBy != 0) d *= HlRoster.HeldDmgMul;   // GDD-D117: the drone in the Juggernaut's fist takes double
             bool weak = e.Kind == EnemyKind.Boss && e.Weak > 0;   // a boss's weak points are open: hits count double and ignore its armour
             if (e.W != null) d *= wardenHullMul(e);   // GDD-D133 (RaidWarden): the hull takes half while a rider rides
@@ -248,6 +249,19 @@ namespace Hardlight.Sim
             }
             if (e.K != null) lockWanted(e);   // GDD-D142: at 80% or less it locks at its next chance
             return d;
+        }
+
+        // GDD-D153 (8): the Stops.Unit bit of a State unit the St0len OEM Plans can expose (0 for anything else: drones, ticks, the Warden and its parts).
+        internal static int exposedBit(Enemy e)
+        {
+            switch (e.Kind)
+            {
+                case EnemyKind.Walker: return 1 << (int)(e.Elite ? Metr0niks.Core.Stops.Unit.RiotCaptain : Metr0niks.Core.Stops.Unit.Walker);
+                case EnemyKind.Bulwark: return 1 << (int)Metr0niks.Core.Stops.Unit.Bulwark;
+                case EnemyKind.Sniper: return 1 << (int)Metr0niks.Core.Stops.Unit.Sniper;
+                case EnemyKind.Boss: return e.W == null ? 1 << (int)Metr0niks.Core.Stops.Unit.Juggernaut : 0;
+                default: return 0;
+            }
         }
 
         // ---- Tandem (GDD-D98): co-op only. A Perfect heavy that got past the shield chains when the partner's Perfect anchored this enemy

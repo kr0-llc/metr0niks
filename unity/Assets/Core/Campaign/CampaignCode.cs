@@ -13,7 +13,7 @@ namespace Metr0niks.Core
     // arts seen (GDD-D144, version 9). Version 10 keeps that layout: the poster mask holds 14 cuts and the bestiary kills (collection round 2).
     // Version 11 (GDD-D153, Unknown stops): the op block's last int32 is the run count (was the Salvage yard's pending item), its flag byte
     // carries the Wipe (bit 3, WipeFlag), and the per-op answered vow offers become three bytes: this run's stop choices (StopDone), the
-    // exposed unit types (Exposed) and the stall slots bought (StallBought).
+    // exposed unit types (Exposed) and the stall slots bought (StallBought). Version 12 keeps that layout: the Defector joins the built stop types.
     // No backward compatibility (kr0 2026-11-18): only the current version reads; any older code is refused ("code from an older build").
     // TDD-D50: the op block's flag byte also carries the campaign's dev mark (bit 2, DevFlag); a version 8 code without it reads clean.
     // An in-raid mark is never stored (a code is a garage state), but a code does carry a position inside an op (an Unknown stop or the next mission's step). Decode builds a CampaignSave and runs Validate on it.
@@ -21,7 +21,7 @@ namespace Metr0niks.Core
     public static class CampaignCode
     {
         public const string Prefix = "HL1-";
-        public const byte Version = 11;   // 11: the run count, the stop choices of the run, the Wipe, the exposed types and the stall buys (GDD-D153); the per-op vow offers and the pending salvage item go; 10: format unchanged; Posters grows to 14 cuts (the megacorp ads) and a Bestiary bit means a kill, not a spawn, so v9 codes are refused (collection round 2, kr0 2026-11-20); 9 appends the vows and chapel arts seen (GDD-D144 collection); 8 appends the Safehouse vow mask and the answered offers (TDD-D49); 7 appends Records.Posters and .Bestiary (TDD-D45); 6 Records.Torn (TDD-D43); 5 the op block (TDD-D40); 4 the crate-taken flag (GDD-D92); 3 dropped the salvaged-parts list (GDD-D88); 2 the Netsight levels. Older codes are refused (no migration, kr0 2026-11-18)
+        public const byte Version = 12;   // 12: format unchanged; the Defector is a built stop type (GDD-D153 slice 2), so a v11 code would redraw its stops (Stops.Built); 11: the run count, the stop choices of the run, the Wipe, the exposed types and the stall buys (GDD-D153); the per-op vow offers and the pending salvage item go; 10: format unchanged; Posters grows to 14 cuts (the megacorp ads) and a Bestiary bit means a kill, not a spawn, so v9 codes are refused (collection round 2, kr0 2026-11-20); 9 appends the vows and chapel arts seen (GDD-D144 collection); 8 appends the Safehouse vow mask and the answered offers (TDD-D49); 7 appends Records.Posters and .Bestiary (TDD-D45); 6 Records.Torn (TDD-D43); 5 the op block (TDD-D40); 4 the crate-taken flag (GDD-D92); 3 dropped the salvaged-parts list (GDD-D88); 2 the Netsight levels. Older codes are refused (no migration, kr0 2026-11-18)
         public const string OlderBuild = "That code is from an older build of the game; it can't be read any more.";
 
         // The op block at the end of the body: done, unlocked, op, step, checkpoint, flags (1 in an op, 2 Sweep, 4 the dev mark, 8 the Wipe), crate ops,

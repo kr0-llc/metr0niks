@@ -229,7 +229,7 @@ namespace Hardlight.Runtime
             var p = c.Progress; if (!room.IsOp || p == null || c.Save.InRaid) return;
             if (p.InOp)
             {
-                if (p.Op == room.OpId && c.AtRestStop && p.Step + 1 == room.Step) c.LeaveRestStop();
+                if (p.Op == room.OpId && c.AtRestStop && p.Step + 1 == room.Step) c.LeaveRestStop(true);   // a co-op stop is a Chapel: it marks no stop choice (GDD-D153 (10))
                 return;
             }
             if (room.Step == 0 && p.IsUnlocked(room.OpId) && !p.IsDone(room.OpId)) c.StartOp(room.OpId, seed);

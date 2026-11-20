@@ -18,9 +18,16 @@ namespace Metr0niks.Core.Tests
 
         // ---- the built types and the tunables
 
-        [Test] public void OnlyTheChapelIsBuilt_UntilSlices2And3()
+        [Test] public void TheChapelAndTheDefectorAreBuilt_TheBazaarWaitsForSlice3()
         {
+            Assert.IsTrue(Stops.Built(StopType.Chapel)); Assert.IsFalse(Stops.Built(StopType.Bazaar)); Assert.IsTrue(Stops.Built(StopType.Defector));
+        }
+
+        [Test] public void ChapelOnly_LeavesTheChapelAloneBuilt_AndResetPutsTheShippedTableBack()
+        {
+            Stops.ChapelOnly();
             Assert.IsTrue(Stops.Built(StopType.Chapel)); Assert.IsFalse(Stops.Built(StopType.Bazaar)); Assert.IsFalse(Stops.Built(StopType.Defector));
+            Stops.ResetBuilt(); Assert.IsTrue(Stops.Built(StopType.Defector));
         }
 
         [Test] public void TheTunables_AreGddD153s()
@@ -95,6 +102,7 @@ namespace Metr0niks.Core.Tests
 
         [Test] public void OnlyBuiltTypes_AreDrawn()
         {
+            Stops.ChapelOnly();
             for (int run = 1; run <= 300; run++)
                 foreach (int step in StopSteps(Route(2))) Assert.AreEqual(StopType.Chapel, Stops.TypeAt(Ops.SeedFor(7, 2), run, Route(2), step), "until a second type is built every stop is a Chapel");
             Stops.SetBuilt(StopType.Defector, true);
