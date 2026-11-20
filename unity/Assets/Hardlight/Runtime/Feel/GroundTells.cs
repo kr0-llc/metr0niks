@@ -17,6 +17,9 @@ namespace Hardlight.Runtime.Feel
     //   Walker stomp (GDD-D146): the stomp's whole reach (StompR) as a red arc round the walker, open across the safe front 90 degrees, and a second arc growing out to it
     //              over the 0.6 s tell; both go on the blow or when the walker leaves its Stomp.
     //   Drone call (GDD-D147): the two bands the called drones land between (CallLo, CallHi) round the Juggernaut for the 1 s roar.
+    //   Shoulder bash (GDD-D147 (7), BossTell B 7): the bash's whole ring (ShoulderR, 9.5 m) round the Juggernaut's feet in red with a light fill, and a second ring
+    //              closing from the ring onto its body over the 0.7 s tell, so the moment it lands reads; both go on the bash, or at once when a stagger or a
+    //              Blackout cancels it (B 7 with V 0). The boss stands still through the tell (the sim stops it), so the rings stay put.
     //   Bulwark bash (QA-3): a fan of the bash's reach (BashHitR, the shield's arc) that follows the Bulwark's heading, since the blow goes where it faces
     //              at the strike, not where it faced at the tell; it goes when the bash lands.
     public sealed class GroundTells : MonoBehaviour
@@ -31,6 +34,7 @@ namespace Hardlight.Runtime.Feel
             public float Age, Life; public Color Colour; public float Fill; public bool Creak;
             public Enemy Who; public Mode How; public Vector2 Facing; public Mesh Sector; public Vector3[] Verts; public float Len;
             public float Radius; public bool Grow;
+            public bool Shoulder; public Vector3 Centre;   // GDD-D147 (7): a shoulder-bash ring (tracked on the boss; Centre its feet)
         }
         public enum Mode { Ring, Lane, Arc, Run, Grow }
         static readonly Vector3[] laneBuf = new Vector3[4];
@@ -132,6 +136,12 @@ namespace Hardlight.Runtime.Feel
                 var who = Find(raid, e.A);
                 if (who != null && who.Kind == EnemyKind.Walker) AddStomp(who, e.V > 0f ? e.V : HlTune.StompTell, e.X2 > 0f ? e.X2 : HlTune.StompR);
             }
+            else if (e.Type == HlEv.BossTell && e.B == 7)
+            {   // GDD-D147 (7), the shoulder drop: its ring, and a ring closing on the boss as the bash nears; V 0 is the cancel
+                var boss = Find(raid, e.A);
+                DropShoulder(e.A);
+                if (e.V > 0f && boss != null) AddShoulder(raid, boss, new Vector3(e.X, e.Y, e.Z), e.X2 > 0f ? e.X2 : HlRoster.ShoulderR, e.V);
+            }
             else if (e.Type == HlEv.BossTell && e.B == 6)
             {   // GDD-D147, the drone call: the band the two drones land in, for the roar
                 float y = raid.FloorAt(e.X, e.Z, 1f, e.Y + 1f) + 0.2f;
@@ -194,7 +204,7 @@ namespace Hardlight.Runtime.Feel
                 shade.AddComponent<MeshFilter>().sharedMesh = PrimitiveMeshes.GroundQuad();
                 t.Shade = shade.AddComponent<MeshRenderer>(); t.Shade.sharedMaterial = t.Mat; t.Shade.shadowCastingMode = ShadowCastingMode.Off;
             }
-            t.Go.SetActive(true); t.Age = 0; t.Who = null; t.How = Mode.Ring; t.Grow = false; t.Line.loop = true; if (t.Shade != null) t.Shade.GetComponent<MeshFilter>().sharedMesh = PrimitiveMeshes.GroundQuad(); live.Add(t);
+            t.Go.SetActive(true); t.Age = 0; t.Who = null; t.How = Mode.Ring; t.Grow = false; t.Shoulder = false; t.Line.loop = true; if (t.Shade != null) t.Shade.GetComponent<MeshFilter>().sharedMesh = PrimitiveMeshes.GroundQuad(); live.Add(t);
             return t;
         }
 
@@ -221,6 +231,41 @@ namespace Hardlight.Runtime.Feel
             t.Line.enabled = true; t.Line.positionCount = 4; t.Line.widthMultiplier = 0.35f;
             t.Line.SetPosition(0, new Vector3(cx - w / 2, y, cz - d / 2)); t.Line.SetPosition(1, new Vector3(cx - w / 2, y, cz + d / 2));
             t.Line.SetPosition(2, new Vector3(cx + w / 2, y, cz + d / 2)); t.Line.SetPosition(3, new Vector3(cx + w / 2, y, cz - d / 2));
+        }
+
+        // The shoulder bash (GDD-D147 (7)): the fixed ring at its reach with a light fill, and a closing ring (Mode.Grow's ring twin) from the reach onto the body.
+        // Both track the boss (Who) and go when Raid.ShoulderTelling turns false: the bash, a stagger or a Blackout. Rings are never pushed out of the pool.
+        public int ShoulderRings { get { int n = 0; foreach (var t in live) if (t.Shoulder) n++; return n; } }
+        /// The closing ring's radius at share p (0 to 1) of the tell: from the bash's reach in to the boss's body, easing in so the last beat is quick.
+        public static float ShoulderClose(float reach, float body, float p) { p = Mathf.Clamp01(p); return Mathf.Lerp(reach, body, p * p); }
+
+        void AddShoulder(Raid raid, Enemy boss, Vector3 feet, float reach, float tell)
+        {
+            var c = new Vector3(feet.x, raid.FloorAt(feet.x, feet.z, 1f, feet.y + 1f) + 0.2f, feet.z);
+            for (int k = 0; k < 2; k++)
+            {
+                var t = Take(); t.Who = boss; t.How = Mode.Ring; t.Shoulder = true; t.Grow = k == 1; t.Radius = reach; t.Centre = c;
+                t.Life = tell + 0.15f; t.Colour = SlamRed; t.Fill = k == 0 ? 0.32f : 0f; t.Creak = false;
+                t.Shade.gameObject.SetActive(k == 0);
+                t.Shade.transform.position = c; t.Shade.transform.localScale = new Vector3(reach * 2f, 1f, reach * 2f);
+                t.Line.enabled = true; t.Line.positionCount = RingSegments; t.Line.widthMultiplier = k == 0 ? 0.5f : 0.35f;
+                PlaceShoulder(t);
+            }
+        }
+
+        void PlaceShoulder(Tell t)
+        {
+            float r = t.Grow ? ShoulderClose(t.Radius, t.Who != null ? t.Who.R + 1f : 3f, t.Age / Mathf.Max(0.05f, t.Life - 0.15f)) : t.Radius;
+            for (int i = 0; i < RingSegments; i++)
+            {
+                float a = i * Mathf.PI * 2f / RingSegments;
+                t.Line.SetPosition(i, t.Centre + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r);
+            }
+        }
+
+        void DropShoulder(int bossId)
+        {
+            for (int i = live.Count - 1; i >= 0; i--) if (live[i].Shoulder && live[i].Who != null && live[i].Who.Id == bossId) { Release(live[i]); live.RemoveAt(i); }
         }
 
         // The ram lane: a red strip along the charge line, the walker's hit width, from the walker to the end of the run.
@@ -330,6 +375,7 @@ namespace Hardlight.Runtime.Feel
         {
             var w = t.Who;
             if (w == null || !w.Alive) return true;
+            if (t.Shoulder) return !Raid.ShoulderTelling(w);
             if (t.How == Mode.Run) return w.State != EState.Sprint;
             if (t.How == Mode.Grow) return w.State != EState.Stomp;
             if (t.How == Mode.Lane) return !(w.State == EState.Tell || w.State == EState.Charge) || (w.State == EState.Charge && w.HitDone);
@@ -366,6 +412,7 @@ namespace Hardlight.Runtime.Feel
                 else if (t.How == Mode.Run && raid != null) PlaceRun(raid, t);
                 else if (t.How == Mode.Grow) PlaceStomp(t);
                 else if (t.How == Mode.Arc) PlaceArc(t);
+                else if (t.Shoulder && t.Grow) PlaceShoulder(t);
                 float p = t.Age / t.Life;                                         // 0..1 through the tell
                 float pulse = calm ? 1f : 0.65f + 0.35f * Mathf.Sin(t.Age * (8f + 14f * p));    // it flickers faster as the hit nears
                 float a = Mathf.Clamp01(p * 4f) * pulse;

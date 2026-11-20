@@ -71,5 +71,16 @@ namespace Hardlight.Tests
             for (int s = 0; s < 64; s++) { int at = ChapelFeel.Pick(s * 7919, s % 5, n); Assert.IsTrue(at >= 0 && at < n); seen[at] = true; }
             foreach (var b in seen) Assert.IsTrue(b, "every variant comes up");
         }
+
+        [Test]
+        public void AVisitsLoop_IsPickedByTheCampaignTheOpAndTheStep_AndTheFoundryLeansToItsFurnace()
+        {
+            Assert.AreEqual(ChapelFeel.Seed(1234, 2, 1), 1234 + 2 * 31 + 1, "seed = campaign seed + op id x 31 + step");
+            Assert.AreEqual(ChapelLoops.Pick(ChapelFeel.Seed(1234, 2, 1), true), ChapelLoops.Pick(ChapelFeel.Seed(1234, 2, 1), true), "a stop keeps its scene across a quit and a resume");
+            int furnace = 0, n = 200;
+            for (int s = 0; s < n; s++) { int at = ChapelLoops.Pick(ChapelFeel.Seed(s * 7919, 2, s % 4), true); Assert.IsTrue(at >= 0 && at < ChapelLoops.Count); if (at == (int)ChapelLoops.Scene.Foundry) furnace++; }
+            Assert.Greater(furnace, n / 3, "the Foundry Belt shows its furnace chapel about half the time");
+            Assert.AreEqual(3, ChapelLoops.Count); Assert.AreEqual("Ui/Safehouse/chapel-a-poster", ChapelLoops.PosterPath(0), "the Collection's chapel tile shows scene a's poster");
+        }
     }
 }

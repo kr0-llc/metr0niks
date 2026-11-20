@@ -110,7 +110,6 @@ namespace Hardlight.Runtime.Ui
 
         /// A vow's kind as its card prints it.
         public static string KindWord(VowKind k) => k == VowKind.Buff ? "BUFF" : k == VowKind.Price ? "PRICE" : "MIX";
-        public const string ChapelFolder = "Ui/Chapels/";
         /// The chapel art's caption once seen.
         public const string ChapelCaption = "SAFEHOUSE CHAPEL";
 
@@ -220,11 +219,14 @@ namespace Hardlight.Runtime.Ui
         }
 
         static readonly Texture2D[] chapelArt = new Texture2D[Collection.ChapelArts];
-        /// The chapel art (ASSET-077 once it lands in Resources/Ui/Chapels/<id>); null until then (the tile draws a warm candle-lit plate).
+        /// The chapel art (ASSET-077): chapel i is the Safehouse's ChapelLoops scene i, shown by its poster (imported as a Sprite); null when the poster is
+        /// missing (the tile draws a warm candle-lit plate).
         public static Texture2D ChapelArtOf(int i)
         {
             if (i < 0 || i >= Collection.ChapelArts) return null;
-            return chapelArt[i] != null ? chapelArt[i] : (chapelArt[i] = Resources.Load<Texture2D>(ChapelFolder + Collection.ChapelIds[i]));
+            if (chapelArt[i] != null) return chapelArt[i];
+            var sp = Resources.Load<Sprite>(ChapelLoops.PosterPath(i));
+            return chapelArt[i] = sp != null ? sp.texture : Resources.Load<Texture2D>(ChapelLoops.PosterPath(i));
         }
 
         Tile BuildTile(int i)

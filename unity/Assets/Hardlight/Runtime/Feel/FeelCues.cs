@@ -101,7 +101,11 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.KnockImpact:
                     return new Cue { Sound = Sfx.Crunch, Volume = 0.9f, Pitch = 0.9f, Burst = Burst.Shards, Count = 26, Trauma = 0.38f, HitStop = 0.05f, World = true };
                 case HlEv.MechHit:
-                    return new Cue { Sound = Sfx.Clang, Volume = 0.5f + Clamp01(e.V / 30f) * 0.4f, Pitch = 1f, Trauma = 0.1f + Clamp01(e.V / 30f) * 0.25f, Flash = 0.25f + Clamp01(e.V / 30f) * 0.35f, Gap = 0.08f };
+                    {
+                        var hit = new Cue { Sound = Sfx.Clang, Volume = 0.5f + Clamp01(e.V / 30f) * 0.4f, Pitch = 1f, Trauma = 0.1f + Clamp01(e.V / 30f) * 0.25f, Flash = 0.25f + Clamp01(e.V / 30f) * 0.35f, Gap = 0.08f };
+                        if (e.B == 7) { hit.Trauma += ShoulderCue.ShoveTrauma; hit.Punch = ShoulderCue.ShovePunch; hit.Flash += ShoulderCue.ShoveFlash; hit.Pitch = 0.85f; }   // GDD-D147 (7): bashed, the lens kicks wide as the mech is thrown
+                        return hit;
+                    }
                 case HlEv.MechDead:
                     return new Cue { Sound = Sfx.MechDown, Volume = 1f, Pitch = 1f, Burst = Burst.Kill, Count = 60, Trauma = 0.8f, Flash = 0.6f };
                 case HlEv.Heavy:

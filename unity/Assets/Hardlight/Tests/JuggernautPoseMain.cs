@@ -7,6 +7,7 @@ namespace Hardlight.Tests
 {
     // FROZEN: JuggernautPose exactly as on main 9fd69235 (before the gorilla read, V-g 2026-11-16), renamed. Never edit: HardlightJuggernautViewTests
     // (GorillaOff_IsMainsPoseTickForTick) checks that BossView.GorillaGait off still poses the boss tick for tick as this does. Delete it with the switch.
+    // One edit since (2026-11-20, GDD-D147 (6)): WalkRef and ChargeRef follow the sim's new boss speeds (3.3 and 7.6 x SpeedK), as JuggernautPose's do.
     public static class JuggernautPoseMain
     {
         public const int Hz = 60;
@@ -24,10 +25,10 @@ namespace Hardlight.Tests
         // knuckle skates), a waddle (the shoulders rock side to side once a cycle) and a head nod (the torso pitches twice a cycle, forward on each plant, back in the flight beat).
         public static float PlantRollW = 4f, PlantRollG = 4.5f, SwayW = 2f, SwayG = 3f, NodW = 1f, NodG = 1.5f;
         public static float PlantFlexW = 32f, PlantFlexG = 32f, PlantSinkW = 0.07f, PlantSinkG = 0.08f;   // the shoulder sinks this much (torso units) under the planted fist: the weight comes onto the arm
-        // The view's copies of the sim speeds (GDD-D110: walk 3.0 x SpeedK = 5.46 m/s, charge 7.0 x SpeedK = 12.7 m/s; HlRoster.BossSpeed and BossChargeSpeed
+        // The view's copies of the sim speeds (GDD-D147 (6), 2026-11-20: walk 3.3 x SpeedK = 6.0 m/s, charge 7.6 x SpeedK = 13.8 m/s; were GDD-D110's 3.0 and 7.0; HlRoster.BossSpeed and BossChargeSpeed
         // follow when slice S lands, and a test then pins these to them). The cadence is the walk's speed over its stride, the same for the lope and the
         // gallop (so the phase never jumps between them); a faster boss takes a longer step (the sweep scales with |V|), up to GallopRef = BossMaxSpeed.
-        public static float WalkRef = 3.0f * HlTune.SpeedK, ChargeRef = 7.0f * HlTune.SpeedK, GallopRef = 8.4f;
+        public static float WalkRef = 3.3f * HlTune.SpeedK, ChargeRef = 7.6f * HlTune.SpeedK, GallopRef = 8.4f;
         // The gallop weight is a smooth step of the sim's speed from GallopOn - GallopBand to GallopOn + GallopBand (6.25 m/s +- 0.75: 5.5 to 7.0, so the walk's 5.46 is 0 and the gallop's 7.4 is 1): there is no
         // switch to flicker at 6.5. (The pose keeps no history, so a latching hysteresis is not available; the band does the same job.)
         public static float GallopOn = 6.25f, GallopBand = 0.75f, FlightRise = 0.07f;   // FlightRise: torso units the hip rises over the flight beat

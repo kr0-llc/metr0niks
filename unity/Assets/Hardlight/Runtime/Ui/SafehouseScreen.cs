@@ -1,6 +1,7 @@
 using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Video;
 using PInk = Hardlight.InkKit.Ink;
 using Metr0niks.Core;
 
@@ -25,7 +26,11 @@ namespace Hardlight.Runtime.Ui
         public const int Motes = 14;
         public const float MoteLeft = -620f, MoteSpan = 480f, MoteBottom = -300f, MoteRise = 560f, MoteSpeed = 16f;
 
-        /// The poster for a stop: the same op seed and step always give the same scene; -1 when there are none.
+        /// The seed a Safehouse visit picks its chapel scene by (ChapelLoops.Pick): the campaign's seed base, the op and the step, so a stop keeps its scene
+        /// across a quit and a resume, and the next stop or op shows another.
+        public static int Seed(int seedBase, int opId, int step) => unchecked(seedBase + opId * 31 + step);
+
+        /// The poster for a stop (before ChapelLoops; kept for its test): the same op seed and step always give the same scene; -1 when there are none.
         public static int Pick(int seed, int step, int count)
         {
             if (count <= 0) return -1;
@@ -132,16 +137,30 @@ namespace Hardlight.Runtime.Ui
         }
 
         // ---- the chapel, full screen behind the panel (kr0 2026-11-20: "full screen and animated like the start screen. Cyber punk Catholic. Friendly.")
-        // Two layers in one drifting Scene node: the ASSET-077 poster (a RawImage, full-bleed like TitleBackdrop) when one of ChapelFeel.Posters exists,
+        // Two layers in one drifting Scene node: the ASSET-077 chapel (a RawImage, full-bleed like TitleBackdrop: a ChapelLoops poster, then its loop) when one loads,
         // else the code-drawn chapel: a warm nave under a bone arch, a neon halo window, a sodium lamp, candles, a votive wall, plants, dust in the light.
         // Both drift slowly (the start screen's moving picture); the drawn one also sways, flickers and breathes. Reduced effects: all still.
-        RectTransform scene, drawn; RawImage poster; AspectRatioFitter posterFit; int posterAt = -2;
+        RectTransform scene, drawn; RawImage poster; AspectRatioFitter posterFit;
+        // the ASSET-077 loop (ChapelLoops): poster first, then a VideoPlayer into a RenderTexture, exactly as TitleBackdrop; the poster stays under
+        // TitleBackdrop.KeepPoster (reduced effects, batch mode, a player error, not prepared in time), and the drawn chapel shows when neither loads
+        VideoPlayer player; RenderTexture target; Texture2D posterTex; float waited; int visitKey; bool visitShown;
+        public VideoPlayer ChapelPlayer => player;
+        /// <summary>The ChapelLoops scene behind the panel (-1: none loaded, the drawn chapel).</summary>
+        public int ChapelScene { get; private set; } = -1;
+        /// <summary>True from the clip's prepare until it starts (the poster, or the drawn chapel, shows meanwhile).</summary>
+        public bool ChapelPreparing { get; private set; }
+        /// <summary>True while the chapel loop, not its poster, is on screen.</summary>
+        public bool ChapelPlaying { get; private set; }
+        /// <summary>Why the poster stayed (null while the clip plays or prepares in time): reduced, batch, error, timeout, missing.</summary>
+        public string ChapelFallback { get; private set; }
+        /// <summary>Tests set this to run the player in batch mode (where the poster otherwise stays).</summary>
+        public bool ForceVideo;
         readonly System.Collections.Generic.List<(Image flame, float phase, Vector2 size)> flames = new System.Collections.Generic.List<(Image, float, Vector2)>();
         readonly System.Collections.Generic.List<(Image img, float alpha)> breathers = new System.Collections.Generic.List<(Image, float)>();
         RectTransform[] motes = new RectTransform[0];
         public RawImage Poster => poster;
         /// <summary>True while an ASSET-077 poster, not the code-drawn chapel, is behind the panel.</summary>
-        public bool PosterShown => poster != null && poster.gameObject.activeSelf;
+        public bool PosterShown => poster != null && poster.gameObject.activeSelf && poster.enabled;
         public RectTransform Scene => scene;
         static readonly Color Wall = PInk.Hex("2a2030"), Apse = PInk.Hex("4a3222"), Night = PInk.Hex("17203a"), Leaf1 = PInk.Hex("2f7a45"), Leaf2 = PInk.Hex("45a35c"), Wax = PInk.Hex("f3e7c9");
         const float FocusX = -380f, FloorY = -330f;
@@ -155,10 +174,20 @@ namespace Hardlight.Runtime.Ui
             { var r = (RectTransform)pg.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; }
             poster = pg.GetComponent<RawImage>(); poster.raycastTarget = false;
             posterFit = pg.AddComponent<AspectRatioFitter>(); posterFit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; posterFit.aspectRatio = 16f / 9f;
+            // the loop's player (ChapelLoops, ASSET-077), set up as TitleBackdrop's; it renders into a RenderTexture made per visit
+            player = pg.AddComponent<VideoPlayer>();
+            player.playOnAwake = false; player.isLooping = true; player.skipOnDrop = true; player.waitForFirstFrame = true;
+            player.renderMode = VideoRenderMode.RenderTexture; player.audioOutputMode = VideoAudioOutputMode.None; player.source = VideoSource.VideoClip;
+            player.errorReceived += (vp, m) => { Debug.LogWarning("[Hardlight] chapel loop: " + m); ChapelFallbackTo("error"); };
+            player.prepareCompleted += vp => { if (ChapelPreparing) vp.Play(); };
+            player.started += vp =>
+            {
+                if (!ChapelPreparing) return;
+                if (Hardlight.Runtime.Feel.FeelSettings.Reduced) { ChapelFallbackTo("reduced"); return; }   // reduced effects came on while it prepared: the poster stays
+                ChapelPreparing = false; ChapelPlaying = true; ChapelFallback = null;
+                poster.texture = target; poster.enabled = true; posterFit.aspectRatio = TitleBackdrop.Width / (float)TitleBackdrop.Height; drawn.gameObject.SetActive(false);
+            };
             pg.SetActive(false);
-            // TODO(ChapelLoops): once the art thread lands Runtime/Ui/ChapelLoops.cs (Resources/Ui/Safehouse/ChapelLoops.asset, VideoClip[] Scenes, Art/Safehouse/
-            // chapel-<a|b|c>-loop.webm), give this RawImage a VideoPlayer the way TitleBackdrop does: the poster first, the clip crossfades in, the poster stays
-            // under TitleBackdrop.KeepPoster (reduced, batch, error, timeout); stop the player and release its RenderTexture in Show(false).
 
             drawn = HlUi.Node(scene, "Drawn");
             var c = new Vector2(0.5f, 0.5f);
@@ -269,19 +298,81 @@ namespace Hardlight.Runtime.Ui
             }
         }
 
-        // Shows the poster for this stop when one exists (picked by the op's seed and step, so a stop keeps its scene), else the drawn chapel.
-        void ShowBackdrop(int seed, int step)
+        // The chapel for this visit (ChapelLoops.Pick by the visit's seed, the Foundry Belt leaning to its furnace chapel): its poster first, then its loop.
+        // A scene whose poster and clip are both missing falls to the next; none at all: the drawn chapel. A Refresh in the same visit keeps what plays.
+        void ShowBackdrop(int seed, bool foundry)
         {
-            int at = ChapelFeel.Pick(seed, step, ChapelFeel.Posters.Length);
-            if (at == posterAt) return;
-            posterAt = at;
-            Texture2D tex = null;
-            for (int k = 0; k < ChapelFeel.Posters.Length && tex == null; k++) tex = Resources.Load<Texture2D>(ChapelFeel.Posters[(at + k) % ChapelFeel.Posters.Length]);   // a missing variant falls to the next
-            poster.texture = tex;
-            if (tex != null) posterFit.aspectRatio = tex.width / (float)Mathf.Max(1, tex.height);
-            poster.gameObject.SetActive(tex != null);
-            drawn.gameObject.SetActive(tex == null);
+            int key = unchecked(seed * 2 + (foundry ? 1 : 0));
+            if (visitShown && key == visitKey) return;
+            visitKey = key; visitShown = true;
+            StopChapel();
+            int at = ChapelLoops.Pick(seed, foundry), sceneAt = -1; Texture2D tex = null; VideoClip clip = null;
+            for (int k = 0; k < ChapelLoops.Count && sceneAt < 0; k++)
+            {
+                int s = (at + k) % ChapelLoops.Count;
+                tex = LoadPoster(ChapelLoops.PosterPath(s)); clip = ChapelLoops.ClipFor(s);
+                if (tex != null || clip != null) sceneAt = s;
+            }
+            ChapelScene = sceneAt; posterTex = tex; ChapelFallback = null; waited = 0f;
+            ShowPoster();
+            bool reduced = Hardlight.Runtime.Feel.FeelSettings.Reduced, batch = Application.isBatchMode && !ForceVideo;
+            if (TitleBackdrop.KeepPoster(reduced, batch, false, 0f, false)) { ChapelFallbackTo(reduced ? "reduced" : "batch"); return; }
+            if (clip == null) { ChapelFallbackTo("missing"); return; }
+            target = new RenderTexture(TitleBackdrop.Width, TitleBackdrop.Height, 0, RenderTextureFormat.ARGB32) { name = "ChapelLoop" };
+            target.Create();
+            player.clip = clip; player.targetTexture = target;
+            ChapelPreparing = true;
+            poster.gameObject.SetActive(true);   // a VideoPlayer on an inactive object does not prepare (no poster: the RawImage stays off, the drawn chapel shows)
+            player.Prepare();
         }
+
+        // A poster imported as a Sprite or as a plain texture.
+        static Texture2D LoadPoster(string path)
+        {
+            var sp = Resources.Load<Sprite>(path);
+            return sp != null ? sp.texture : Resources.Load<Texture2D>(path);
+        }
+
+        // The poster when there is one, else the drawn chapel; the poster's object stays live while a clip prepares.
+        void ShowPoster()
+        {
+            poster.texture = posterTex; poster.enabled = posterTex != null;
+            if (posterTex != null) posterFit.aspectRatio = posterTex.width / (float)Mathf.Max(1, posterTex.height);
+            poster.gameObject.SetActive(posterTex != null || ChapelPreparing);
+            drawn.gameObject.SetActive(posterTex == null);
+        }
+
+        void ChapelFallbackTo(string why)
+        {
+            ChapelFallback = why;
+            StopChapel();
+            ShowPoster();
+        }
+
+        // The stop closes (or the visit changes): the player stops and its RenderTexture is released.
+        void StopChapel()
+        {
+            ChapelPreparing = false; ChapelPlaying = false;
+            if (player != null) { player.Stop(); player.targetTexture = null; }
+            if (target != null)
+            {
+                if (poster != null && poster.texture == target) poster.texture = posterTex;
+                target.Release();
+                if (Application.isPlaying) Destroy(target); else DestroyImmediate(target);
+                target = null;
+            }
+        }
+
+        // The prepare timeout (unscaled; a hitch counts as at most TitleBackdrop.MaxTickDt): past it the poster stays, but the player keeps preparing and the
+        // loop still comes in when ready (TitleBackdrop's verifier F3 rule).
+        void TickChapel(float dt)
+        {
+            if (!ChapelPreparing) return;
+            waited += Mathf.Min(dt, TitleBackdrop.MaxTickDt);
+            if (ChapelFallback == null && TitleBackdrop.KeepPoster(false, false, false, waited, player != null && player.isPrepared)) ChapelFallback = "timeout";
+        }
+
+        void OnDestroy() { StopChapel(); }
 
         static Sprite glow;
         static Sprite Glow()
@@ -299,6 +390,7 @@ namespace Hardlight.Runtime.Ui
         void Update()
         {
             if (scene == null) return;
+            TickChapel(Time.unscaledDeltaTime);
             bool calm = Hardlight.Runtime.Feel.FeelSettings.Reduced; float t = Time.unscaledTime;
             ChapelFeel.Drift(t, calm, out var off, out var k);
             scene.anchoredPosition = off; scene.localScale = new Vector3(k, k, 1f);
@@ -324,6 +416,7 @@ namespace Hardlight.Runtime.Ui
         public void Show(bool on)
         {
             if (on) msg = "";
+            if (!on) { StopChapel(); visitShown = false; }   // the next visit starts its chapel afresh
             gameObject.SetActive(on);
             if (on) Refresh();
         }
@@ -333,7 +426,7 @@ namespace Hardlight.Runtime.Ui
             var c = game != null ? game.Campaign : null;
             if (c == null || c.CurrentOp == null || !c.AtRestStop) return;
             var p = c.Progress; var op = c.CurrentOp; var k = c.CurrentStep.Value;
-            ShowBackdrop(p.OpSeed, p.Step);
+            ShowBackdrop(ChapelFeel.Seed(p.SeedBase, op.Id, p.Step), op.District == DistrictId.FoundryBelt);
             Title.text = OpFlow.Name(k).ToUpperInvariant();
             Sub.text = $"OP {op.Id} · {OpFlow.OpName(op.Id).ToUpperInvariant()} · STEP {p.Step + 1} OF {op.Route.Length}";
             RouteText.text = Route(op, p.Step);

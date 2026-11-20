@@ -13,6 +13,16 @@ namespace Hardlight.Runtime.Feel
         public static float Pitch(int tier) => 1.5f + 0.05f * Mathf.Clamp(tier, 1, 5);
     }
 
+    /// The Juggernaut's shoulder bash (GDD-D147 (7)): its tell, its blow and the shove a bashed pilot feels. The Sfx table is full: the tell reuses the
+    /// Bulwark's bash wind-up stretched to the 0.7 s tell, the blow the Bulwark's bash pitched down under a low boom, the cancel the grip hiss.
+    public static class ShoulderCue
+    {
+        public const float TellPitch = HlRoster.BashTell / HlRoster.ShoulderTell;   // BashWind is the Bulwark's 0.55 s wind-up: stretched over the 0.7 s drop
+        public const float ShovePunch = 5f, ShoveTrauma = 0.15f, ShoveFlash = 0.1f;   // on top of the MechHit cue for a bashed pilot (B 7): the lens kicks wide as it is thrown
+        /// The bash's BulwarkBash carries the ring radius in X2; the Bulwark's own bash leaves it 0.
+        public static bool IsShoulder(in HlEvent e) => e.Type == HlEv.BulwarkBash && e.X2 >= 1f;
+    }
+
     public static class RosterCues
     {
         // True for the bodies that die heavy (walker-sized): the kill thud and burst are bigger.
@@ -54,10 +64,15 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.BulwarkTell:
                     return new Cue { Sound = Sfx.BashWind, Volume = TellLoud.Bash, Pitch = 1f, Trauma = 0.04f, World = true };
                 case HlEv.BulwarkBash:
+                    if (ShoulderCue.IsShoulder(e))   // GDD-D147 (7): the Juggernaut's bash, heavier and lower than a Bulwark's, still under the slam
+                        return new Cue { Sound = Sfx.BulwarkBash, Volume = 1f, Pitch = 0.7f, Burst = Burst.DustRing, Count = 30, Trauma = e.B == 1 ? 0.45f : 0.2f, Punch = e.B == 1 ? -2f : 0f, World = true, Stop = Sfx.BashWind };
                     return new Cue { Sound = Sfx.BulwarkBash, Volume = 0.9f, Pitch = 1f, Burst = Burst.DustRing, Count = 14, Trauma = e.B == 1 ? 0.35f : 0.15f, World = true };
                 case HlEv.BossPhase:
                     return e.B >= 2 ? new Cue { Sound = Sfx.BossPhase, Volume = 1f, Pitch = 1f, Burst = Burst.Steam, Count = 24, Trauma = 0.45f, Flash = 0.35f, Punch = 4f, World = true } : default;
                 case HlEv.BossTell:
+                    if (e.B == 7)   // GDD-D147 (7): the shoulder drop's growl over its 0.7 s tell, steam off the shoulder, no shake (the ring is the read); V 0 is the cancel: it only cuts the growl
+                        return e.V > 0f ? new Cue { Sound = Sfx.BashWind, Volume = TellLoud.Bash, Pitch = ShoulderCue.TellPitch, Burst = Burst.Steam, Count = 6, World = true }
+                                        : new Cue { Stop = Sfx.BashWind };
                     return e.B == 1 ? new Cue { Sound = Sfx.Charge, Volume = 0.8f, Pitch = 0.6f, World = true }
                          : e.B == 2 ? new Cue { Sound = Sfx.BossSlamTell, Volume = 0.9f, Pitch = 1f, Trauma = 0.12f, World = true }
                          : e.B == 4 ? new Cue { Sound = Sfx.BossRoar, Volume = 1f, Pitch = 0.75f, Burst = Burst.RedFlare, Count = 4, Trauma = 0.3f, Punch = 3f, World = true }   // kr0 2026-11-18: the quake ring's rear-up, lower than the swarm roar
