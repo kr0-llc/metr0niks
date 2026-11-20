@@ -38,6 +38,24 @@ Round 6 (r5), for kr0's mark "Make these work for the districts we currently hav
 
 Round 7 (r6), for kr0's ruling (2026-11-20, GDD-D151): the same four stills with the alert number gone from the splash (the alert rises over time and the HUD has its meter), "mission" wording (no "raid n of 5"), mission kinds Uplink raid / Convoy / Sabotage (Strike is gone) and no level in the amber line: `OP 1 · FIRST LIGHT · UPLINK RAID`, `OP 2 · STEP 1 OF 5 · CONVOY`, `OP 2 · STEP 3 OF 5 · SABOTAGE`, with the district name huge below. Contract, condition and twist cards show names only, as the game prints them (no pay, no effect text). Panels, card positions and the one-line job as r5; no footer caption.
 
+Round 8 (r7), for kr0's mark (2026-11-20 21:57Z, starred r6 a, b, c and r4-b glass-quarter, which stays a draft for the planned district): "dn't have to include 'step x of y'. I'd like for the screen sequence to start with the background, then the mech drops in, then the rest comes in." Three stills (`r7/ASSET-055-r7-a-undercity-underpass`, `-b-foundry-smelter-row`, `-c-foundry-freight-yard`; source `research/2026-11-13-hardlight-ui-review/mockups-055-r7.html`): op line has no step count (`OP 1 · FIRST LIGHT · UPLINK RAID`; Foundry Belt `FOUNDRY BELT · CONVOY` or `· SABOTAGE`, `· UPLINK RAID` for the step 5 raid), cards narrowed to 600 px so nothing nears the Breaker's fist and feet. Plus one 4.5 s animatic per scene (`r7/ASSET-055-r7-seq-<scene>.mp4` with `-poster.jpg`, 1920x1080, 25 fps, under 2 MB): the build's beat order, with the r4 ambient loop (rain, steam, lamp and sign flicker) running throughout.
+
+Drop splash timing for the build (seconds; the whole screen is skippable, and the game shows it for about 2.5 s, so ship the compressed column):
+
+| Beat | Full (animatic) | Compressed (2.5 s) |
+| --- | --- | --- |
+| Empty background only (ambient moving) | 0.00 to 0.80 | 0.00 to 0.40 |
+| Breaker falls in from above (ease-in, motion trail, ground shadow grows) | 0.80 to 1.02 | 0.40 to 0.52 |
+| Impact: squash (0.07 s) then spring settle to 1.0 s; dust ring and chips 1.0 s; plate shake 2 to 3 px for 0.3 s (plate only, UI not shaken); lens flash 0.4 s | 1.02 to 1.45 | 0.52 to 0.75 |
+| Paper frame fades in | 1.75 to 2.00 | 0.80 to 0.90 |
+| Op line slides in from the left (0.28 s) | 1.80 | 0.90 |
+| District name stamps in huge (scale 2.4 to 1 in 0.2 s, 0.14 s kick) | 2.15 | 1.20 |
+| Contract, condition, twist cards pop (0.24 s each, overshoot) | 2.60, 2.75, 2.90 | 1.45, 1.53, 1.61 |
+| One-line job and DROP bar rise | 3.10 | 1.75 |
+| Hold (player can press SPACE from the first beat) | 3.4 to 4.5 | 2.05 to 2.50 |
+
+Skip: any key jumps to the final frame (frame, text, cards on, Breaker landed) and drops. The shake is a 2 to 3 px offset of the art plate only; no camera moves.
+
 Round 1 (r1): Today: a full briefing screen of text, then a second confirm (DROP IN, then DEPLOY in a different red); it says 'Clear four waves' while the HUD counts to 5; the raid then starts with no loading moment. Star the options to build; Fix with a note to mix them. kr0 2026-11-03 picked briefing A (drop splash) and liked the splash-with-art idea (2026-11-13). Art: ASSET-053.
 
 Options (1920x1080 layout mockups; backgrounds are canon art or ASSET-052/053 drafts, not in-game frames):
@@ -62,6 +80,7 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 | r4 | 2026-11-20 | hand (HTML canvas, Playwright capture, ffmpeg libx264) over the five CANON drop-splash panels; Breaker masked and held still | none | 0 Scenario CU, 0 Gemini | 5 background-only loops in `art/drafts/ASSET-055/r4/` (`-loop-underpass`, `-glass-quarter`, `-smelter-row`, `-freight-yard`, `-terminus-yard`; each `.mp4` 1.2 to 1.7 MB plus `-poster.jpg`; tooling `loop.html`, `capture.mjs`, `loopkit.js`, `plates/`) and 3 stills (`-r4-a-underpass` raid 1, `-b-glass-quarter` raid 3, `-c-freight-yard` raid 5; source `research/2026-11-13-hardlight-ui-review/mockups-055-r4.html`; r2 GDD text, no footer caption). Prompts in `art/prompts/ASSET-055-r4.txt`. Answers kr0's 2026-11-20 12:06Z mark. |
 | r5 | 2026-11-20 | hand (HTML, Playwright) over the r4 canon plates | none | 0 Scenario CU, 0 Gemini | 4 stills in `art/drafts/ASSET-055/r5/` (`-r5-a-undercity-underpass`, `-b-foundry-smelter-row`, `-c-foundry-freight-yard`, `-d-undercity-terminus-yard`; source `research/2026-11-13-hardlight-ui-review/mockups-055-r5.html`). Undercity and Foundry Belt only; glass quarter not used. Prompts in `art/prompts/ASSET-055-r5.txt`. Answers kr0's 2026-11-20 17:30Z mark. |
 | r6 | 2026-11-20 | hand (HTML, Playwright) over the r4 canon plates | none | 0 Scenario CU, 0 Gemini | 4 stills in `art/drafts/ASSET-055/r6/` (`-r6-a-undercity-underpass`, `-b-foundry-smelter-row`, `-c-foundry-freight-yard`, `-d-undercity-terminus-yard`; source `research/2026-11-13-hardlight-ui-review/mockups-055-r6.html`). Amber line has no level or alert number and no raid word (`OP 1 · FIRST LIGHT · UPLINK RAID`, `OP 2 · STEP n OF 5 · CONVOY / SABOTAGE`); cards show names only. Prompts in `art/prompts/ASSET-055-r6.txt`. kr0 2026-11-20, GDD-D151. |
+| r7 | 2026-11-20 | hand (HTML canvas + DOM, Playwright, ffmpeg libx264); empty plates by local patch-copy inpaint (`clean-plate.py`), Gemini edit refused (HTTP 402, prepay credits depleted) | none | 0 Scenario CU, 0 Gemini (402) | 3 stills and 3 animatics (`-r7-seq-underpass`, `-smelter-row`, `-freight-yard`; `.mp4` 1.0 to 1.2 MB + `-poster.jpg`) in `art/drafts/ASSET-055/r7/`; tooling `build-anim.py`, `seq.js`, `anim.html`, `capture-seq.mjs`, `stills.mjs`, `cut-breaker.py`, `clean-plate.py`, `edit-plate.mjs` (Gemini route, for when credits return), `plates/`. Faults: empty plates are patch-copied (repeated pillars and barriers in the underpass, repeated sheds in the Foundry plates), so a Gemini edit should replace them. Prompts in `art/prompts/ASSET-055-r7.txt`. kr0 2026-11-20 21:57Z. |
 
 ## Critic (2026-11-13)
 
@@ -97,3 +116,5 @@ Flagged mismatches for the build:
 6. The Foundry mockups skip Bring it down and Wave 4 elsewhere (overpass spans and deck); the build should apply the GDD rule that a contract the district cannot support is not drawn, and check twists the same way.
 
 2026-11-20 (Review Desk, sub-20261120173017-994): **fix**, "Make these work for the districts we currently have in the game. You already have most of it. Just need the name of district maybe the name of op or raid too." Run r5 answers it: splashes for the Undercity and the Foundry Belt with district and op names.
+
+2026-11-20 (Review Desk, sub-20261120215752-890): **fix**, "dn't have to include 'step x of y'. I'd like for the screen sequence to start with the background, then the mech drops in, then the rest comes in." Starred: r6 a, b, c and r4-b glass-quarter (planned district, kept as a draft). Run r7 answers it: stills without the step count and three sequence animatics.
