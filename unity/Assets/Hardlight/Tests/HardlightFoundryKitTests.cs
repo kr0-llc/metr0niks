@@ -194,8 +194,8 @@ namespace Hardlight.Tests
                         if (i.Variant == KitPlan.VSlope) slopes[i.Building]++; else teeth[i.Building]++;
                     }
                     if (i.Piece == KitCatalog.Cornice || i.Piece == KitCatalog.Parapet) { caps[i.Building]++; Assert.AreEqual(CapOf(i.Kind), i.Piece, at + ": the recipe's top line"); Assert.AreEqual(b.Height - 1, i.Y, at); }
-                    if (i.Piece == KitCatalog.BayPlated) Assert.IsTrue(i.Kind == KitBuilding.Shed || i.Kind == KitBuilding.Hall, at + ": plated bays only on the shed and the halls (set F)");
-                    // a hall reads as a tall shed: its middle is blank, pilastered and plated bays and the furnace band, no window and no rail
+                    if (i.Piece == KitCatalog.BayPlated) Assert.AreEqual(KitBuilding.Shed, i.Kind, at + ": plated bays only on the shed");
+                    // a hall reads as a tall shed: its middle is blank bays (section 13) and the furnace band, no window and no rail
                     if (i.Kind == KitBuilding.Hall && i.Zone == KitZone.Middle && !Piece(i).Clutter && i.Piece != KitCatalog.CornerPier)
                     {
                         Assert.AreNotEqual(KitCatalog.BayWindow, i.Piece, at + ": no window bay on a hall's middle floors");
@@ -739,7 +739,7 @@ namespace Hardlight.Tests
                     {
                         string key = $"{i.Piece}/{i.Variant}/{i.W}/{i.Hgt}/{i.Depth}/{i.Face == KitPlan.Roof}/{i.Wrap}/{i.Join}/{i.Lit}/{i.Flat}/{i.Zone}/{i.U % 8}/{lod}";
                         if (!glows.TryGetValue(key, out bool g)) { buf.Clear(); KitMeshes.Append(buf, i, lod, white, white); glows[key] = g = buf.Glow.Count > 0; }
-                        if (g) Assert.IsTrue(i.Piece == KitCatalog.BayFurnaceBand || i.Piece == KitCatalog.SawtoothRoofSegment || (p.Window && i.Lit), at + $": glows at LOD{lod} but is neither a furnace band, a north light nor a lit window");
+                        if (g) Assert.IsTrue(i.Piece == KitCatalog.BayFurnaceBand || (p.Window && i.Lit), at + $": glows at LOD{lod} but is neither a furnace band nor a lit window (WinWarm only on furnace bands and windows)");
                         checkedN++;
                     }
                 }
@@ -1130,6 +1130,66 @@ namespace Hardlight.Tests
                 Assert.Greater(off1 + b.Size.z * 0.5f, relief, $"{b.Kind} at {b.Pos}: its front stands in front of the {relief:0.00} m skin");
             }
             TestContext.WriteLine($"[kit] seed {ViewSeed}: {moved} of {items.Count} dressing items pushed past the skins, {buried} were buried before");
+        }
+
+        // ---- round 2 should-fix: the kit switch never moves the dressing or the co-op targets
+
+        static void Positions(District d, bool kit, List<Vector3> items, List<Vector3> boards)
+        {
+            bool old = LookProfile.Kit; LookProfile.Kit = kit;
+            var go = new GameObject("dressing"); var dr = go.AddComponent<HlDressing>();
+            try
+            {
+                dr.Build(d, ViewSeed);
+                foreach (var it in dr.Items) items.Add(it.Pos);
+                foreach (var b in dr.Boards) boards.Add(b.Pos);
+            }
+            finally { LookProfile.Kit = old; UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void LookKitOff_LeavesEveryDressingItemWhereItWas()
+        {
+            bool old = LookProfile.Kit;
+            try
+            {
+                var d = new District(ViewSeed, new List<HlEvent>(), ProfileId.FoundryBelt);
+                LookProfile.Kit = false;   // the switch as the game starts: never turned on
+                var i0 = new List<Vector3>(); var b0 = new List<Vector3>(); Positions(d, false, i0, b0);
+                var onI = new List<Vector3>(); var onB = new List<Vector3>(); Positions(d, true, onI, onB);   // on: some dressing is pushed out
+                var i1 = new List<Vector3>(); var b1 = new List<Vector3>(); Positions(d, false, i1, b1);      // then off again
+                Assert.Greater(i0.Count, 0);
+                Assert.AreEqual(i0.Count, onI.Count, "the kit pushes items, it never adds or drops one");
+                Assert.AreEqual(i0, i1, "look kit on then off restores every HlDressing item position");
+                Assert.AreEqual(b0, b1, "and every board position");
+                bool moved = false; for (int k = 0; k < i0.Count && !moved; k++) moved = i0[k] != onI[k];
+                Assert.IsTrue(moved, "control: look kit on does push some item (the test would otherwise prove nothing)");
+            }
+            finally { LookProfile.Kit = old; }
+        }
+
+        [Test]
+        public void PropagandaTargets_AreTheSameWithLookKitOnAndOff()
+        {
+            bool old = LookProfile.Kit; int total = 0;
+            try
+            {
+                // the Foundry Belt (the kit's district) and the default one (which carries State boards, so the list is not empty)
+                foreach (var d in new[] { new District(ViewSeed, new List<HlEvent>(), ProfileId.FoundryBelt), new District(HlTune.Seed, new List<HlEvent>()) })
+                {
+                    LookProfile.Kit = false; var off = PropagandaTargets.Build(d, 4);
+                    LookProfile.Kit = true; var on = PropagandaTargets.Build(d, 4);
+                    Assert.AreEqual(off.Count, on.Count, "same number of targets");
+                    for (int k = 0; k < off.Count; k++)
+                    {
+                        var a = off[k]; var b = on[k];
+                        Assert.AreEqual((a.Lx, a.Ly, a.Lz, a.Hx, a.Hy, a.Hz, a.Kind, a.Cut, a.Chunk, a.Place), (b.Lx, b.Ly, b.Lz, b.Hx, b.Hy, b.Hz, b.Kind, b.Cut, b.Chunk, b.Place), $"target {k}: the co-op list does not depend on the look");
+                    }
+                    total += off.Count;
+                }
+                Assert.Greater(total, 0, "control: some targets were compared");
+            }
+            finally { LookProfile.Kit = old; }
         }
 
         // ---- round 2: LOD1 blank bays keep LOD0's trim bands

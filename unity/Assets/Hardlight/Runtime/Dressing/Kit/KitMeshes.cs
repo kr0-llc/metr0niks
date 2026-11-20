@@ -557,8 +557,8 @@ namespace Hardlight.Runtime.Dressing
                 Quad(P(x0, yt - b, zh), P(x1, yt - b, zh), P(x1, yt, zh - b), P(x0, yt, zh - b), new Vector3(0, 1, 1), col, StripTrim, 0, false);
             }
             Quad(P(x0, 0, zl), P(x1, 0, zl), P(x1, yt - b, zl), P(x0, yt - b, zl), Vector3.back, mass, StripPanel, yt, false);
-            // the north lights: lit on the glow material (WinWarm), as concept A's district draws them (round 2)
-            Quad(P(x0, 0, zh), P(x1, 0, zh), P(x1, yt - b, zh), P(x0, yt - b, zh), Vector3.forward, p.Glow ? White : glass, StripPane, yt, p.Glow);
+            // the north lights: dark glass, never WinWarm (section 13 rule 5: WinWarm only on furnace bands and windows)
+            Quad(P(x0, 0, zh), P(x1, 0, zh), P(x1, yt - b, zh), P(x0, yt - b, zh), Vector3.forward, glass, StripPane, yt, false);
             for (int end = 0; end < 2; end++)
             {
                 if ((it.Wrap & (1 << end)) == 0) continue;

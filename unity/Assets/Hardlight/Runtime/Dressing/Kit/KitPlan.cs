@@ -105,9 +105,9 @@ namespace Hardlight.Runtime.Dressing
         static readonly Recipe Hall = new Recipe
         {
             Kind = KitBuilding.Hall, Set = KitSet.F, Mass = Ink.Slate, Trim = Ink.Rust, CapTrim = Ink.Rust, Base = KitCatalog.HallBase, Cap = KitCatalog.Cornice,
-            // a hall reads as a tall shed (concept A, section 13's "bay-blank" middle): blank, pilastered and plated bays, no window and no
+            // a hall reads as a tall shed (concept A, section 13's "bay-blank" middle): blank bays only (section 13), no plated bay, no window and no
             // rail (a rust rail every storey read as stacked offices); its glazing is the one furnace band row (round 2)
-            Mid = new[] { new[] { Bb0, Bb1 }, new[] { Bb0, P0, Bb0, Bb1 }, new[] { Bb1, Bb0, P0, Bb0 } }, BaseRow = new[] { new[] { Bb0, Bb1 }, new[] { Bb1, Bb0 }, new[] { Bb0, Bb2, Bb1, Bb2 } },
+            Mid = new[] { new[] { Bb0, Bb1 }, new[] { Bb0, Bb1, Bb0, Bb1 }, new[] { Bb1, Bb0, Bb1, Bb0 } }, BaseRow = new[] { new[] { Bb0, Bb1 }, new[] { Bb1, Bb0 }, new[] { Bb0, Bb2, Bb1, Bb2 } },
             Band = true, Teeth = true, Pipes = true, Rollers = true, Personnel = true,
         };
         static readonly Recipe Shed = new Recipe

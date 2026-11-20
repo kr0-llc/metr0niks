@@ -17,7 +17,7 @@ namespace Hardlight.Runtime.Dressing
     {
         public string Id; public KitSet[] Sets; public bool Structure;   // S (voxels the generator writes) or D (view only)
         public KitShape Shape; public float Relief, Bevel, Inset;        // metres off the voxel face; the bevel; a framed piece's frame width
-        public bool Glow;                                                // its pane (the furnace band) or glazing (the sawtooth's north lights) draws with the glow material (WinWarm), always
+        public bool Glow;                                                // its pane draws with the glow material (WinWarm), always
         public bool Window;                                              // a window bay: the frame is the wall's mass colour, the pane is dark glass, and an instance with Lit set draws it warm
         public bool Clutter;                                             // a clutter piece (pipes): drawn at LOD0 only, thin, never on a roof (K11, K12)
         public int Tri0, Tri1;                                           // the triangle budget, LOD0 and LOD1
@@ -67,7 +67,6 @@ namespace Hardlight.Runtime.Dressing
             new KitPiece { Id = id, Sets = sets, Structure = false, Shape = shape, Relief = relief, Bevel = bevel, Inset = inset, Glow = glow, Tri0 = t0, Tri1 = t1 };
         static KitPiece Win(KitPiece p) { p.Window = true; return p; }
         static KitPiece Clut(KitPiece p) { p.Clutter = true; return p; }
-        static KitPiece Lights(KitPiece p) { p.Glow = true; return p; }
         static KitPiece St(string id, KitSet[] sets, KitShape shape = KitShape.None, float relief = 0f, float bevel = 0f, int t0 = 0, int t1 = 0) =>
             new KitPiece { Id = id, Sets = sets, Structure = true, Shape = shape, Relief = relief, Bevel = bevel, Tri0 = t0, Tri1 = t1 };
 
@@ -92,7 +91,7 @@ namespace Hardlight.Runtime.Dressing
             D("canopy", S(KitSet.F, KitSet.H)),
             D("parapet", All, KitShape.Run, 0.45f, 0.1f, 0f, false, RoofTri0, RoofTri1),
             D("cornice", All, KitShape.Run, 0.5f, 0.15f, 0f, false, RoofTri0, RoofTri1),
-            Lights(St("sawtooth-roof-segment", S(KitSet.F), KitShape.Cap, 0.3f, 0.2f, RoofTri0, RoofTri1)),   // the teeth are FoundryGen's voxels; the kit skins them; the glazing glows (round 2)
+            St("sawtooth-roof-segment", S(KitSet.F), KitShape.Cap, 0.3f, 0.2f, RoofTri0, RoofTri1),   // the teeth are FoundryGen's voxels; the kit skins them; the north lights are dark glass (section 13 rule 5)
             St("flat-roof-plant", S(KitSet.H, KitSet.I, KitSet.St)),
             St("roof-tank", S(KitSet.H, KitSet.I)),
             D("roof-ac-cluster", All),
