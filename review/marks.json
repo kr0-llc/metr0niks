@@ -4045,7 +4045,8 @@
       "submission": "sub-20261120120642-234",
       "rev": "9884ea9b",
       "at": "2026-11-20T12:04:53.816Z",
-      "done": false
+      "done": true,
+      "done_note": "2026-11-20: answer recorded in review/questions.json; handed to the Foundry kit crew (slices 2b to 5)."
     },
     "q-foundry-kit-housing": {
       "mark": "Yes, all six as real buildings (recommended)",
@@ -4054,7 +4055,8 @@
       "submission": "sub-20261120120642-234",
       "rev": "49038d8c",
       "at": "2026-11-20T11:48:36.796Z",
-      "done": false
+      "done": true,
+      "done_note": "2026-11-20: answer recorded in review/questions.json; handed to the Foundry kit crew (slices 2b to 5)."
     },
     "q-foundry-kit-new-ids": {
       "mark": "Yes, add the four ids",
@@ -4063,7 +4065,8 @@
       "submission": "sub-20261120120642-234",
       "rev": "f28c5740",
       "at": "2026-11-20T12:06:29.146Z",
-      "done": false
+      "done": true,
+      "done_note": "2026-11-20: answer recorded in review/questions.json; handed to the Foundry kit crew (slices 2b to 5)."
     },
     "q-foundry-kit-north-lights": {
       "mark": "Allow both",
@@ -4072,7 +4075,8 @@
       "submission": "sub-20261120120642-234",
       "rev": "abe11403",
       "at": "2026-11-20T12:05:32.047Z",
-      "done": false
+      "done": true,
+      "done_note": "2026-11-20: answer recorded in review/questions.json; handed to the Foundry kit crew (slices 2b to 5)."
     },
     "q-foundry-kit-rain": {
       "mark": "On for op 2 at night (recommended)",
@@ -4081,7 +4085,8 @@
       "submission": "sub-20261120120642-234",
       "rev": "82135c37",
       "at": "2026-11-20T11:47:36.563Z",
-      "done": false
+      "done": true,
+      "done_note": "2026-11-20: answer recorded in review/questions.json; handed to the Foundry kit crew (slices 2b to 5)."
     },
     "q-foundry-kit-roof-tone": {
       "mark": "Rust roofs (slice 1)",
@@ -4090,7 +4095,8 @@
       "submission": "sub-20261120120642-234",
       "rev": "98ec7fff",
       "at": "2026-11-20T12:06:04.062Z",
-      "done": false
+      "done": true,
+      "done_note": "2026-11-20: answer recorded in review/questions.json; handed to the Foundry kit crew (slices 2b to 5)."
     },
     "q-foundry-kit-roofs": {
       "mark": "Yes to both (recommended)",
@@ -4099,7 +4105,8 @@
       "submission": "sub-20261120120642-234",
       "rev": "b1bbf911",
       "at": "2026-11-20T11:48:47.865Z",
-      "done": false
+      "done": true,
+      "done_note": "2026-11-20: answer recorded in review/questions.json; handed to the Foundry kit crew (slices 2b to 5)."
     },
     "q-foundry-kit-spend": {
       "mark": "Yes to both (recommended)",
@@ -4108,7 +4115,8 @@
       "submission": "sub-20261120120642-234",
       "rev": "a59c0568",
       "at": "2026-11-20T12:03:54.255Z",
-      "done": false
+      "done": true,
+      "done_note": "2026-11-20: answer recorded in review/questions.json; handed to the Foundry kit crew (slices 2b to 5)."
     }
   }
 }
