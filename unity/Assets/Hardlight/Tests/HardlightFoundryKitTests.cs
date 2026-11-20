@@ -234,7 +234,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(34, KitCatalog.Pieces.Length);
             var seen = new HashSet<string>();
             foreach (var p in KitCatalog.Pieces) { Assert.IsTrue(seen.Add(p.Id), p.Id + " twice"); Assert.Greater(p.Sets.Length, 0, p.Id); Assert.AreEqual(p, KitCatalog.Pieces[KitCatalog.IndexOf(p.Id)]); }
-            foreach (int i in new[] { KitCatalog.BayBlank, KitCatalog.BayFurnaceBand, KitCatalog.BayLoadingDoor, KitCatalog.BayPlated, KitCatalog.CornerPier, KitCatalog.Parapet, KitCatalog.Cornice, KitCatalog.SawtoothRoofSegment })
+            foreach (int i in new[] { KitCatalog.BayBlank, KitCatalog.BayWindow, KitCatalog.BayFurnaceBand, KitCatalog.BayLoadingDoor, KitCatalog.BayPlated, KitCatalog.CornerPier, KitCatalog.Parapet, KitCatalog.Cornice, KitCatalog.SawtoothRoofSegment })
             {
                 Assert.IsTrue(KitCatalog.TryGet(i, out var p)); Assert.IsTrue(p.Built, p.Id + " is built in slice 1");
             }
@@ -297,7 +297,7 @@ namespace Hardlight.Tests
                     Assert.LessOrEqual(t1, t0, p.Id + ": LOD1 is the lighter one");
                 }
             }
-            Assert.AreEqual(8, built, "slice 1 builds eight pieces");
+            Assert.AreEqual(9, built, "slice 1 builds nine pieces");
         }
 
         [Test]
@@ -324,7 +324,7 @@ namespace Hardlight.Tests
                             Assert.That(buf.Uv[v].y, Is.InRange(0f, 1f), p.Id + ": v stays in the atlas");
                         }
                         Assert.AreEqual(0, buf.Tri.Count % 6); Assert.AreEqual(buf.V.Count, buf.N.Count); Assert.AreEqual(buf.V.Count, buf.C.Count); Assert.AreEqual(buf.V.Count, buf.Uv.Count);
-                        Assert.AreEqual(p.Glow, buf.Glow.Count > 0, p.Id + ": only the furnace band glows");
+                        Assert.AreEqual(p.Glow, buf.Glow.Count > 0, p.Id + ": only the furnace band glows (a window glows when its instance is lit)");
                     }
             }
         }
@@ -350,8 +350,8 @@ namespace Hardlight.Tests
                 // one renderer a chunk (its LOD0 or its LOD1), two materials at most, three passes
                 Assert.LessOrEqual(perChunk.Count, KitCatalog.RenderersWeb, at);
                 Assert.LessOrEqual(perChunk.Count * 2 * KitCatalog.Passes, KitCatalog.DrawCallsDesktop, at);
-                // merged mesh memory with every chunk at both LODs (a quad is 4 vertices and 2 triangles)
-                Assert.LessOrEqual((tris0 + tris1) * 2 * KitCatalog.VertexBytes, KitCatalog.MeshBytesMax, at);
+                // merged mesh memory with every chunk at both LODs (a vertex is 36 bytes, a quad 4 vertices and 6 indices: KitCatalog.MeshBytes)
+                Assert.LessOrEqual(KitCatalog.MeshBytes(tris0 + tris1), KitCatalog.MeshBytesMax, at);
                 // the web ring: chunks within the LOD1 ring of any point of a 32 m lattice
                 int worst = 0;
                 for (int ez = 0; ez <= plan.D; ez += 32)
@@ -378,6 +378,89 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, KitCatalog.LodFor(48f, true)); Assert.AreEqual(1, KitCatalog.LodFor(49f, true)); Assert.AreEqual(1, KitCatalog.LodFor(112f, true)); Assert.AreEqual(KitCatalog.LodNone, KitCatalog.LodFor(113f, true));
             Assert.AreEqual(0, KitCatalog.LodFor(66f, false, 0), "a chunk at LOD0 keeps it just past the ring"); Assert.AreEqual(1, KitCatalog.LodFor(66f, false, 1));
             Assert.AreEqual(1, KitCatalog.LodFor(162f, false, 1)); Assert.AreEqual(KitCatalog.LodNone, KitCatalog.LodFor(165f, false, 1));
+        }
+
+
+        // ---- round 2: lit windows, colour space, release
+
+        static KitInstance Win(bool lit) { var it = Sample(KitCatalog.BayWindow, 0); it.Lit = lit; return it; }
+
+        [Test]
+        public void ALitWindowBayDrawsItsPaneWithTheGlowMaterial_AnUnlitOneDoesNot_AtBothLods()
+        {
+            var buf = new KitBuffer(); var white = new Color32(255, 255, 255, 255);
+            for (int lod = 0; lod < 2; lod++)
+            {
+                buf.Clear(); KitMeshes.Append(buf, Win(false), lod, white, white); Assert.AreEqual(0, buf.Glow.Count, $"unlit window lod {lod}");
+                buf.Clear(); KitMeshes.Append(buf, Win(true), lod, white, white); Assert.AreEqual(6, buf.Glow.Count, $"lit window lod {lod}: one pane quad");
+            }
+        }
+
+        [Test]
+        public void AboutOneWindowBayInSixIsLit_AndTheFurnaceBandsAreNot_Counted_Seeds1To60()
+        {
+            long windows = 0, lit = 0; int bandsLit = 0;
+            for (int seed = 1; seed <= Seeds; seed++)
+                foreach (var i in Of(seed).Plan.Instances)
+                {
+                    if (i.Piece == KitCatalog.BayWindow) { windows++; if (i.Lit) lit++; }
+                    else if (i.Lit) bandsLit++;
+                }
+            Assert.Greater(windows, 1000, "windows are placed");
+            double share = (double)lit / windows;
+            Assert.That(share, Is.InRange(0.12, 0.20), $"{lit} of {windows} window bays are lit");
+            Assert.AreEqual(0, bandsLit, "only a window bay carries Lit; the furnace band always glows by its piece");
+            Assert.IsTrue(KitCatalog.Pieces[KitCatalog.BayFurnaceBand].Glow);
+        }
+
+        [Test]
+        public void AKitWallBayColour_IsTheColourTheColumnMaterialOfThatBandAndKindUses_InLinear()
+        {
+            var d = new District(ViewSeed, new List<HlEvent>(), ProfileId.FoundryBelt);
+            var dv = View(d, true);
+            try
+            {
+                var plan = dv.FoundryKitPlan;
+                int pick = plan.Instances.FindIndex(i => i.Zone == KitZone.Middle && i.Piece == KitCatalog.BayWindow && i.Kind == KitBuilding.Hall);
+                Assert.GreaterOrEqual(pick, 0); var it = plan.Instances[pick];
+                string name = $"hardlight ink {it.Mass} {BuildingKinds.BandOf(d.Level, it.X)}";
+                Material mat = null;
+                foreach (var mr in dv.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    foreach (var m in mr.sharedMaterials) if (m != null && m.name == name) { mat = m; break; }
+                    if (mat != null) break;
+                }
+                Assert.IsNotNull(mat, "a column draws with " + name);
+                Color gamma = mat.GetColor("_BaseColor"), want = gamma.linear; Color32 got = dv.KitColourOf(it.Mass, it.X, 1);
+                Assert.AreEqual(want.r, got.r / 255f, 0.012f, "r"); Assert.AreEqual(want.g, got.g / 255f, 0.012f, "g"); Assert.AreEqual(want.b, got.b / 255f, 0.012f, "b");
+                float gMax = Mathf.Max(gamma.r, Mathf.Max(gamma.g, gamma.b)), kMax = Mathf.Max(got.r, Mathf.Max(got.g, got.b)) / 255f;
+                Assert.Less(kMax, gMax, "the vertex colour is the linear one, not the pale sRGB value");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(dv.gameObject); }
+        }
+
+        [Test]
+        public void ReleasingTheKit_DestroysItsMeshesMaterialsAndAtlas()
+        {
+            var d = new District(ViewSeed, new List<HlEvent>(), ProfileId.FoundryBelt);
+            var dv = View(d, true);
+            try
+            {
+                var hall = dv.FoundryKitPlan.Buildings[0].Rect;
+                dv.SetKitEye(new Vector3(hall.CX, 8, hall.CZ)); dv.FoundryKitTick();   // LOD0 meshes exist beside the LOD1 ones
+                Assert.Greater(dv.FoundryKitTriangles0, 0);
+                var live = new List<UnityEngine.Object>();
+                foreach (var mf in dv.transform.Find("foundry kit").GetComponentsInChildren<MeshFilter>(true)) if (mf.sharedMesh != null) live.Add(mf.sharedMesh);
+                int meshes = live.Count; Assert.Greater(meshes, 0);
+                foreach (var mr in dv.transform.Find("foundry kit").GetComponentsInChildren<MeshRenderer>(true))
+                    foreach (var m in mr.sharedMaterials) if (m != null && !live.Contains(m)) { live.Add(m); var t = m.GetTexture("_BaseMap"); if (t != null && !live.Contains(t)) live.Add(t); }
+                Assert.Greater(live.Count, meshes, "materials and the atlas are tracked too");
+                dv.ReleaseFoundryKit();
+                foreach (var o in live) Assert.IsTrue(o == null, "still alive: " + o);
+                Assert.IsFalse(dv.FoundryKitMounted); Assert.AreEqual(0, dv.FoundryKitMaterials); Assert.IsNull(dv.transform.Find("foundry kit"));
+                dv.ReleaseFoundryKit();   // a second call is harmless
+            }
+            finally { UnityEngine.Object.DestroyImmediate(dv.gameObject); }
         }
 
         // ---- the view
@@ -478,7 +561,7 @@ namespace Hardlight.Tests
             {
                 var plan = dv.FoundryKitPlan; int before = dv.FoundryKitLive, tris = dv.FoundryKitTriangles1;
                 // a middle bay of the first hall: an upper block of its wall
-                int pick = plan.Instances.FindIndex(i => i.Zone == KitZone.Middle && i.Piece == KitCatalog.BayBlank);
+                int pick = plan.Instances.FindIndex(i => i.Zone == KitZone.Middle && i.Piece == KitCatalog.BayWindow);
                 Assert.GreaterOrEqual(pick, 0);
                 int id = d.ChunkOf[plan.Instances[pick].Cells[0]];
                 Assert.Greater(id, District.GroundId, "a wall block owns it");

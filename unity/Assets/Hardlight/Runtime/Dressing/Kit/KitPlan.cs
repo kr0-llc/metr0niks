@@ -18,6 +18,7 @@ namespace Hardlight.Runtime.Dressing
         public int X, Z, Depth;
         public byte Mass, Trim, Tone;     // ink roles (Hardlight.Gen.Ink bytes) and the trim tone step 0..2
         public byte Wrap;                 // 1: the low end turns the corner (or is a roof piece's end at the wall), 2: the high end
+        public bool Lit;                  // a window bay whose pane is lit (about one bay in six, from the seed)
         public bool Flat;                 // K10: it faces a guarded cell under 12 m, so it draws as the flat skin (no relief)
         public int[] Cells;               // grid indices of sampled voxels behind it: the view asks the district which chunks own them
     }
@@ -47,7 +48,7 @@ namespace Hardlight.Runtime.Dressing
             foreach (var i in Instances)
             {
                 U(i.Piece); U((int)i.Set); U((int)i.Kind); U((int)i.Zone); U(i.Building); U(i.Face); U(i.U); U(i.W); U(i.Y); U(i.Hgt);
-                U(i.X); U(i.Z); U(i.Depth); U(i.Mass); U(i.Trim); U(i.Tone); U(i.Wrap); U(i.Flat ? 1 : 0);
+                U(i.X); U(i.Z); U(i.Depth); U(i.Mass); U(i.Trim); U(i.Tone); U(i.Wrap); U(i.Flat ? 1 : 0); U(i.Lit ? 1 : 0);
                 if (i.Cells != null) foreach (int c in i.Cells) U(c);
             }
             U(Skipped);
@@ -64,7 +65,18 @@ namespace Hardlight.Runtime.Dressing
         // A wall face's frame on the ground plane: the way it runs and the way it looks. Each is the north face turned a quarter (no mirror).
         public static readonly int[] AlongX = { 1, 0, -1, 0, 1 }, AlongZ = { 0, -1, 0, 1, 0 }, OutX = { 0, 1, 0, -1, 0 }, OutZ = { 1, 0, -1, 0, 1 };
         const int SeedFold = 486187739, SeedAdd = 0x4B17, BuildingFold = 7919;
-        public const int PlatedPct = 25, DoorGap = 3;
+        public const int PlatedPct = 25, DoorGap = 3, LitPct = 16;   // LitPct: the share of window bays that glow, the voxel facade's 16 % of cells (HlInkLit step(0.84))
+
+        // A seeded 0..99 for one window bay: its own hash, so it draws nothing from a building's stream.
+        static int LitRoll(int seed, int building, int face, int bay, int floor)
+        {
+            unchecked
+            {
+                uint h = (uint)seed * 2654435761u ^ (uint)(building + 1) * 40503u ^ (uint)(face + 1) * 668265263u ^ (uint)(bay + 1) * 374761393u ^ (uint)(floor + 1) * 2246822519u;
+                h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; h *= 3266489917u; h ^= h >> 16;
+                return (int)(h % 100u);
+            }
+        }
 
         /// A face of length len is corner + bays x 4 m + corner; bays = floor((len - 4) / 4) and the 0 to 3 m left over widens the corners (2 to 4 m each).
         public static void Face(int len, out int c0, out int bays, out int c1)
@@ -235,14 +247,15 @@ namespace Hardlight.Runtime.Dressing
                         else
                         {
                             Wall(KitCatalog.BayBlank, KitZone.Base, f, ox, oz, u, KitCatalog.Bay, 0, KitCatalog.Floor, 0);
-                            Wall(KitCatalog.BayBlank, KitZone.Base, f, ox, oz, u, KitCatalog.Bay, KitCatalog.Floor, KitCatalog.Floor, 0);
+                            Wall(KitCatalog.BayWindow, KitZone.Base, f, ox, oz, u, KitCatalog.Bay, KitCatalog.Floor, KitCatalog.Floor, 0, LitRoll(seed, index, f, i, -1) < LitPct);
                         }
                         for (int m = 0; m < mid; m++)
                         {
-                            int piece = KitCatalog.BayBlank;
+                            int piece = KitCatalog.BayWindow; bool lit = false;
                             if (bandFace && m == mid - 1 && i >= band0 && i < band0 + bandN) piece = KitCatalog.BayFurnaceBand;
                             else if (k == KitBuilding.Shed && R.Range(0, 100) < PlatedPct) piece = KitCatalog.BayPlated;
-                            Wall(piece, KitZone.Middle, f, ox, oz, u, KitCatalog.Bay, KitCatalog.HallBase + m * KitCatalog.Floor, KitCatalog.Floor, 0);
+                            else lit = LitRoll(seed, index, f, i, m) < LitPct;
+                            Wall(piece, KitZone.Middle, f, ox, oz, u, KitCatalog.Bay, KitCatalog.HallBase + m * KitCatalog.Floor, KitCatalog.Floor, 0, lit);
                         }
                         if (top > 1) Wall(KitCatalog.BayBlank, KitZone.Top, f, ox, oz, u, KitCatalog.Bay, topY, top - 1, 0);
                     }
@@ -258,7 +271,7 @@ namespace Hardlight.Runtime.Dressing
 
             // One wall piece, if the wall behind it is whole and nothing stands against it. Under 12 m a piece that faces a guarded cell is
             // flat (K10), and an end does not turn a corner into one.
-            bool Wall(int piece, KitZone zone, int f, int ox, int oz, int u, int w, int y, int hgt, byte wrap)
+            bool Wall(int piece, KitZone zone, int f, int ox, int oz, int u, int w, int y, int hgt, byte wrap, bool lit = false)
             {
                 bool flat = false; cells.Clear();
                 for (int du = 0; du < w; du++)
@@ -279,7 +292,7 @@ namespace Hardlight.Runtime.Dressing
                 Res.Instances.Add(new KitInstance
                 {
                     Piece = piece, Set = KitSet.F, Kind = kind, Zone = zone, Building = index, Face = f, U = u, W = w, Y = y, Hgt = hgt,
-                    X = ox + AlongX[f] * u, Z = oz + AlongZ[f] * u, Depth = 0, Mass = mass, Trim = trim, Tone = tone, Wrap = wrap, Flat = flat, Cells = cells.ToArray(),
+                    X = ox + AlongX[f] * u, Z = oz + AlongZ[f] * u, Depth = 0, Mass = mass, Trim = trim, Tone = tone, Wrap = wrap, Lit = lit, Flat = flat, Cells = cells.ToArray(),
                 });
                 return true;
             }

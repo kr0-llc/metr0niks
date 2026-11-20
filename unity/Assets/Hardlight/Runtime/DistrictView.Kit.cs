@@ -157,16 +157,44 @@ namespace Hardlight.Runtime
             fkMats = new[] { set, glow }; fkMatsPlain = new[] { set };
         }
 
-        // An ink role's colour as the district draws it in that band (so a skin matches the voxel face behind it), in three tone steps.
+        // An ink role's colour as the district draws it in that band, in three tone steps, as a vertex colour. Colour-space rule (hardlight-tdd
+        // section 9): the columns' _BaseColor is converted to linear by Material.SetColor, a vertex colour reaches HlInkLit raw, so the sRGB
+        // palette colour gets its tone step first and is converted to linear last. Tone 1 is exactly the column material's colour.
         Color32 KitColour(byte ink, int x, int tone)
         {
             int band = (int)BandAt(x), t = tone < 0 ? 0 : tone > 2 ? 2 : tone, k = (band * 64 + (ink & 63)) * 3 + t;
             if (!fkColourSet[k])
             {
                 var c = BoardPalette.District(ink, Raw(RInk.Rgb[ink < RInk.Rgb.Length ? ink : 0]), (Band)band) * (0.88f + 0.12f * t);
-                c.a = 1f; fkColour[k] = c; fkColourSet[k] = true;
+                c.a = 1f; c = c.linear; c.a = 1f; fkColour[k] = c; fkColourSet[k] = true;
             }
             return fkColour[k];
+        }
+
+        /// <summary>The vertex colour the kit gives an ink role at world x with a tone step 0..2 (tests compare it with the column material's colour).</summary>
+        public Color32 KitColourOf(byte ink, int x, int tone) => KitColour(ink, x, tone);
+
+        // The base band of a hall is darker than the floors above it.
+        static Color32 KitShade(Color32 c, float f) => new Color32((byte)(c.r * f), (byte)(c.g * f), (byte)(c.b * f), 255);
+        public const float KitBaseShade = 0.72f;
+
+        /// <summary>How far a damage crack on chunk id lifts off its face so a skin does not bury it: the deepest relief of the skins the chunk owns, at most 0.3 m (a corner pier's 0.5 m still covers its cracks: slice 2).</summary>
+        float KitLift(int id)
+        {
+            if (fkRoot == null || !fkByOwner.TryGetValue(id, out var list)) return 0f;
+            float r = 0f;
+            foreach (int i in list) if (fkAlive[i] && KitCatalog.TryGet(fkPlan.Instances[i].Piece, out var p) && p.Relief > r) r = p.Relief;
+            return Mathf.Min(r, 0.3f);
+        }
+
+        /// <summary>Frees the kit: its meshes, root, materials and atlas (OnDestroy calls it; EditMode tests call it, as Unity runs no OnDestroy there).</summary>
+        public void ReleaseFoundryKit()
+        {
+            UnmountFoundryKit();
+            if (fkMats != null) foreach (var m in fkMats) if (m != null) Gone(m);
+            fkMats = null; fkMatsPlain = null;
+            if (fkAtlas != null) Gone(fkAtlas);
+            fkAtlas = null;
         }
 
         // Merges a chunk's standing instances into its mesh for one LOD (a fresh mesh each time: the old one was uploaded non-readable).
@@ -177,7 +205,9 @@ namespace Hardlight.Runtime
             {
                 if (!fkAlive[i]) continue;
                 var it = fkPlan.Instances[i];
-                KitMeshes.Append(fkBuf, it, lod, KitColour(it.Mass, it.X, 1), KitColour(it.Trim, it.X, it.Tone));
+                var mass = KitColour(it.Mass, it.X, 1);
+                if (it.Zone == KitZone.Base) mass = KitShade(mass, KitBaseShade);
+                KitMeshes.Append(fkBuf, it, lod, mass, KitColour(it.Trim, it.X, it.Tone));
             }
             var old = lod == 0 ? ch.Mesh0 : ch.Mesh1; if (old != null) Gone(old);
             var go = lod == 0 ? ch.Go0 : ch.Go1;

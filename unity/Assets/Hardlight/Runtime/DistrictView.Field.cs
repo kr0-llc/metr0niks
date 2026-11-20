@@ -71,6 +71,7 @@ namespace Hardlight.Runtime
             fieldHooked = false;
             if (fieldMat != null) Gone(fieldMat);
             if (domeMesh != null) Gone(domeMesh);
+            ReleaseFoundryKit();
         }
 
         // A unit hemisphere (radius 1, y up, open at the floor), normals outward; scaled to the zone by FieldScale. Built once.

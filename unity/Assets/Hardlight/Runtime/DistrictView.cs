@@ -233,12 +233,13 @@ namespace Hardlight.Runtime
             if (cr.root == null) { cr.root = new GameObject($"cracks {id}").transform; cr.root.SetParent(transform, false); }
             var rnd = new System.Random(id * 31 + cr.shown);
             Vector3 min = new Vector3(ch.MinX, ch.MinY, ch.MinZ), size = new Vector3(ch.MaxX - ch.MinX + 1, ch.MaxY - ch.MinY + 1, ch.MaxZ - ch.MinZ + 1);
+            float lift = KitLift(id);   // a kit skin stands off the face: the cracks go on top of it (DistrictView.Kit.cs)
             for (int k = cr.shown; k < want; k++)
                 for (int s = 0; s < 3; s++)
                 {
                     int face = rnd.Next(4);
                     var p = min + new Vector3((float)rnd.NextDouble() * size.x, (float)rnd.NextDouble() * size.y, (float)rnd.NextDouble() * size.z);
-                    if (face == 0) p.x = min.x - 0.02f; else if (face == 1) p.x = min.x + size.x + 0.02f; else if (face == 2) p.z = min.z - 0.02f; else p.z = min.z + size.z + 0.02f;
+                    if (face == 0) p.x = min.x - 0.02f - lift; else if (face == 1) p.x = min.x + size.x + 0.02f + lift; else if (face == 2) p.z = min.z - 0.02f - lift; else p.z = min.z + size.z + 0.02f + lift;
                     float len = Mathf.Min(4f, 1f + (float)rnd.NextDouble() * Mathf.Max(size.x, size.y) * 0.35f);
                     var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
                     Destroy(go.GetComponent<Collider>());

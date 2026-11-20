@@ -15,7 +15,8 @@ namespace Hardlight.Runtime.Dressing
     {
         public string Id; public KitSet[] Sets; public bool Structure;   // S (voxels the generator writes) or D (view only)
         public KitShape Shape; public float Relief, Bevel, Inset;        // metres off the voxel face; the bevel; a framed piece's frame width
-        public bool Glow;                                                // its pane draws with the glow material (WinWarm)
+        public bool Glow;                                                // its pane draws with the glow material (WinWarm), always
+        public bool Window;                                              // a window bay: the frame is the wall's mass colour, the pane is dark glass, and an instance with Lit set draws it warm
         public int Tri0, Tri1;                                           // the triangle budget, LOD0 and LOD1
         public bool Built => Shape != KitShape.None;
         public bool In(KitSet s) => Array.IndexOf(Sets, s) >= 0;
@@ -34,7 +35,12 @@ namespace Hardlight.Runtime.Dressing
         public const int RingTrisDesktop = 600000, RingTrisWeb = 320000;
         public const int RenderersDesktop = 48, RenderersWeb = 32, DrawCallsDesktop = 200, DrawCallsWeb = 120, Passes = 3;   // lit, depth-normals, ink mask
         public const int InstancesPerChunk = 600, WallInstances = 16000, MaxMaterials = 6;
-        public const int MeshBytesMax = 12 * 1024 * 1024, VertexBytes = 24;
+        public const int MeshBytesMax = 12 * 1024 * 1024;
+        // What a merged kit vertex costs: position 12 + normal 12 + colour 4 + uv 8 bytes; a quad is 4 vertices and 6 indices (UInt16 while a chunk stays
+        // under 65,536 vertices, which the 600-instance cap keeps true). The plan's 24 bytes counted the position and the colour only.
+        public const int VertexBytes = 36, IndexBytes = 2;
+        /// Bytes of merged mesh data for a triangle count (a quad is 2 triangles and 4 vertices).
+        public static long MeshBytes(long triangles) => triangles * 2 * VertexBytes + triangles * 3 * IndexBytes;
         public const float Lod0Desktop = 64f, Lod1Desktop = 160f, Lod0Web = 48f, Lod1Web = 112f, LodSlack = 4f;
         public const int LodNone = 2;
 
@@ -53,6 +59,7 @@ namespace Hardlight.Runtime.Dressing
 
         static KitPiece D(string id, KitSet[] sets, KitShape shape = KitShape.None, float relief = 0f, float bevel = 0f, float inset = 0f, bool glow = false, int t0 = 0, int t1 = 0) =>
             new KitPiece { Id = id, Sets = sets, Structure = false, Shape = shape, Relief = relief, Bevel = bevel, Inset = inset, Glow = glow, Tri0 = t0, Tri1 = t1 };
+        static KitPiece Win(KitPiece p) { p.Window = true; return p; }
         static KitPiece St(string id, KitSet[] sets, KitShape shape = KitShape.None, float relief = 0f, float bevel = 0f, int t0 = 0, int t1 = 0) =>
             new KitPiece { Id = id, Sets = sets, Structure = true, Shape = shape, Relief = relief, Bevel = bevel, Tri0 = t0, Tri1 = t1 };
 
@@ -60,7 +67,7 @@ namespace Hardlight.Runtime.Dressing
         public static readonly KitPiece[] Pieces =
         {
             D("bay-blank", All, KitShape.Panel, 0.12f, 0.12f, 0f, false, BayTri0, BayTri1),
-            D("bay-window", All),
+            Win(D("bay-window", All, KitShape.Framed, 0.2f, 0.08f, 0.7f, false, BayTri0, BayTri1)),
             D("bay-furnace-band", S(KitSet.F), KitShape.Framed, 0.3f, 0.1f, 0.5f, true, BayTri0, BayTri1),
             D("bay-shutter", S(KitSet.H)),
             D("bay-loading-door", S(KitSet.F), KitShape.Framed, 0.3f, 0.1f, 0.75f, false, BayTri0, BayTri1),
@@ -95,7 +102,7 @@ namespace Hardlight.Runtime.Dressing
             St("yard-wall", S(KitSet.F, KitSet.St)),
         };
 
-        public static readonly int BayBlank = IndexOf("bay-blank"), BayFurnaceBand = IndexOf("bay-furnace-band"), BayLoadingDoor = IndexOf("bay-loading-door"),
+        public static readonly int BayBlank = IndexOf("bay-blank"), BayWindow = IndexOf("bay-window"), BayFurnaceBand = IndexOf("bay-furnace-band"), BayLoadingDoor = IndexOf("bay-loading-door"),
             BayPlated = IndexOf("bay-plated"), CornerPier = IndexOf("corner-pier"), Parapet = IndexOf("parapet"), Cornice = IndexOf("cornice"),
             SawtoothRoofSegment = IndexOf("sawtooth-roof-segment");
 

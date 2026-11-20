@@ -42,7 +42,7 @@ namespace Hardlight.Runtime.Dressing
                     bool edgeLine = (r >= 6 && r <= 8) || (r >= sh - 9 && r <= sh - 7);
                     switch (strip)
                     {
-                        case StripPanel: v = (byte)(edgeLine || x < 3 ? 40 : 236); break;
+                        case StripPanel: v = (byte)(edgeLine || x < 3 ? 40 : 255); break;   // 255: a plain panel keeps the vertex colour's value
                         case StripTrim: v = (byte)(edgeLine ? 40 : 214); break;
                         case StripPane: v = (byte)(x % 32 < 3 || (r >= sh / 2 - 1 && r <= sh / 2) ? 56 : 255); break;
                         default: v = (byte)(r % 8 < 2 || x < 3 ? 70 : 200); break;
@@ -74,10 +74,10 @@ namespace Hardlight.Runtime.Dressing
             if (p.Shape == KitShape.Cap) { Cap(it, p, lod > 0, trim); buf = null; return; }
             if (flat)
             {
-                Color32 face = p.Shape == KitShape.Panel || p.Shape == KitShape.Plated ? mass : trim;
-                Face(0, w, 0, h, KitCatalog.Skin, face, p.Shape == KitShape.Panel || p.Shape == KitShape.Plated ? StripPanel : StripTrim, h, false);
+                Color32 face = p.Shape == KitShape.Panel || p.Shape == KitShape.Plated || p.Window ? mass : trim;
+                Face(0, w, 0, h, KitCatalog.Skin, face, p.Shape == KitShape.Panel || p.Shape == KitShape.Plated || p.Window ? StripPanel : StripTrim, h, false);
                 if (p.Shape == KitShape.Plated) Face(p.Inset, w - p.Inset, p.Inset, h - p.Inset, KitCatalog.Skin + 0.01f, trim, StripTrim, h, false);
-                if (p.Shape == KitShape.Framed) Face(p.Inset, w - p.Inset, p.Inset, h - p.Inset, KitCatalog.Skin + 0.01f, p.Glow ? White : mass, p.Glow ? StripPane : StripDoor, h, p.Glow);
+                if (p.Shape == KitShape.Framed) Face(p.Inset, w - p.Inset, p.Inset, h - p.Inset, KitCatalog.Skin + 0.01f, PaneColour(p, it, mass), p.Glow || p.Window ? StripPane : StripDoor, h, p.Glow || it.Lit);
                 buf = null; return;
             }
             switch (p.Shape)
@@ -92,18 +92,19 @@ namespace Hardlight.Runtime.Dressing
                 case KitShape.Framed:
                 {
                     float r = p.Relief, m = Mathf.Min(p.Inset, Mathf.Min(w, h) * 0.25f), pz = Mathf.Max(KitCatalog.Skin, r - PaneBack - 0.1f), i = p.Bevel;
+                    Color32 ring = p.Window ? mass : trim; int ringStrip = p.Window ? StripPanel : StripTrim;   // a window's frame is the wall's own colour, its bevel and reveal the trim
                     Panel(0, w, 0, h, 0, r, p.Bevel, AllEdges, false, trim, trim, StripTrim, h);
                     // the frame's face: a ring from the bevel's inner edge to the opening
-                    Quad(P(i, i, r), P(w - i, i, r), P(w - m, m, r), P(m, m, r), Vector3.forward, trim, StripTrim, 0, false);
-                    Quad(P(m, h - m, r), P(w - m, h - m, r), P(w - i, h - i, r), P(i, h - i, r), Vector3.forward, trim, StripTrim, 0, false);
-                    Quad(P(i, i, r), P(m, m, r), P(m, h - m, r), P(i, h - i, r), Vector3.forward, trim, StripTrim, 0, false);
-                    Quad(P(w - m, m, r), P(w - i, i, r), P(w - i, h - i, r), P(w - m, h - m, r), Vector3.forward, trim, StripTrim, 0, false);
+                    Quad(P(i, i, r), P(w - i, i, r), P(w - m, m, r), P(m, m, r), Vector3.forward, ring, ringStrip, 0, false);
+                    Quad(P(m, h - m, r), P(w - m, h - m, r), P(w - i, h - i, r), P(i, h - i, r), Vector3.forward, ring, ringStrip, 0, false);
+                    Quad(P(i, i, r), P(m, m, r), P(m, h - m, r), P(i, h - i, r), Vector3.forward, ring, ringStrip, 0, false);
+                    Quad(P(w - m, m, r), P(w - i, i, r), P(w - i, h - i, r), P(w - m, h - m, r), Vector3.forward, ring, ringStrip, 0, false);
                     // the reveal, then the pane (the furnace glow, or the door leaf)
                     Quad(P(m, m, r), P(m, m, pz), P(m, h - m, pz), P(m, h - m, r), Vector3.right, trim, StripTrim, 0, false);
                     Quad(P(w - m, m, r), P(w - m, m, pz), P(w - m, h - m, pz), P(w - m, h - m, r), Vector3.left, trim, StripTrim, 0, false);
                     Quad(P(m, m, r), P(w - m, m, r), P(w - m, m, pz), P(m, m, pz), Vector3.up, trim, StripTrim, 0, false);
                     Quad(P(m, h - m, r), P(w - m, h - m, r), P(w - m, h - m, pz), P(m, h - m, pz), Vector3.down, trim, StripTrim, 0, false);
-                    Face(m, w - m, m, h - m, pz, p.Glow ? White : mass, p.Glow ? StripPane : StripDoor, h, p.Glow);
+                    Face(m, w - m, m, h - m, pz, PaneColour(p, it, mass), p.Glow || p.Window ? StripPane : StripDoor, h, p.Glow || it.Lit);
                     break;
                 }
                 case KitShape.Pier:
@@ -123,6 +124,14 @@ namespace Hardlight.Runtime.Dressing
                 }
             }
             buf = null;
+        }
+
+        // A framed piece's pane: the furnace band and a lit window are the glow material (white vertex colour, the warm comes from the material),
+        // an unlit window is dark glass (the wall's colour at a third of its value), a door leaf is the wall's colour.
+        static Color32 PaneColour(KitPiece p, in KitInstance it, Color32 mass)
+        {
+            if (p.Glow || it.Lit) return White;
+            return p.Window ? new Color32((byte)(mass.r * 0.33f), (byte)(mass.g * 0.33f), (byte)(mass.b * 0.33f), 255) : mass;
         }
 
         static Vector3 P(float x, float y, float z) => new Vector3(x, y, z);
