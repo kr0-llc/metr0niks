@@ -1167,7 +1167,7 @@
       "from": "Pay players for destroyed propaganda",
       "added": "2026-11-18",
       "status": "answered",
-      "answer": "Keep 1 scrap a board, a new poster 10 once, cap 20 a pilot a raid (kr0, Review Desk 2026-11-20).",
+      "answer": "Keep 1 scrap a board, a new poster 10 once, cap 20 a pilot a raid (kr0, Review Desk 2026-11-20). Round 2 (kr0, 2026-11-20): \"Pay size is fine.\" Megacorp ads pay the same, so the lifetime new-poster pay grows to 14 x 10 = 140.",
       "answered": "2026-11-20"
     },
     {
@@ -1228,7 +1228,7 @@
       "from": "Pay players for destroyed propaganda",
       "added": "2026-11-18",
       "status": "answered",
-      "answer": "Keep these defaults (kr0, Review Desk 2026-11-20): 8 State poster cuts, a monster is discovered when it spawns in a raid you extract with, both collections reset with a new campaign, a new poster pays 10 on extract. One change from kr0's other marks the same day: megacorp ads now count as propaganda and show up in the collection (q-propaganda-which, kr0's note on GDD-D135).",
+      "answer": "Keep these defaults (kr0, Review Desk 2026-11-20): 8 State poster cuts, a monster is discovered when it spawns in a raid you extract with, both collections reset with a new campaign, a new poster pays 10 on extract. One change from kr0's other marks the same day: megacorp ads now count as propaganda and show up in the collection (q-propaganda-which, kr0's note on GDD-D135). Round 2 (kr0, thread \"Pay players for destroyed propaganda\", 2026-11-20): \"Monster needs a kill to count as discovered. Mega Corp ads are propaganda and show up in collection.\" So a monster is discovered by a kill, per pilot, and the collection holds 14 poster cuts (8 State, 6 ads); collections still reset with a new campaign.",
       "answered": "2026-11-20"
     },
     {
