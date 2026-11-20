@@ -147,11 +147,24 @@ namespace Hardlight.Tests
         [Test]
         public void ADownMechStandsUpAtTheNextCheckpointForFree()
         {
-            var r = Stage(1, 2);
+            var r = Stage(1, 2, rules: RaidFixtures.ReviveOn);   // GDD-D152: the rule path (a future rare item), on
             var c = r.Level.Mission.Stops[1].Controls[0];
             Put(r, 0, c[0], c[2]); r.Mechs[1].Dead = true; r.Mechs[1].Armor = 0;
             Run(r, 16);
             Assert.IsFalse(r.Mechs[1].Dead, "revived at the checkpoint"); Assert.AreEqual(0, r.Resumes);
+        }
+
+        // GDD-D152 (kr0 2026-11-20, "convoy too"): with the default rules a down mech stays down when the Convoy reaches a checkpoint.
+        [Test]
+        public void DefaultRules_ADownMechStaysDownAtTheNextCheckpoint()
+        {
+            var r = Stage(1, 2);
+            var c = r.Level.Mission.Stops[1].Controls[0];
+            Put(r, 0, c[0], c[2]); r.Mechs[1].Dead = true; r.Mechs[1].Armor = 0;
+            var ev = Run(r, 16);
+            Assert.AreEqual(1, r.CheckpointNo, "the checkpoint was reached");
+            Assert.IsTrue(r.Mechs[1].Dead, "still down: no free stand-up"); Assert.AreEqual(0, r.Resumes, "not a wipe");
+            Assert.AreEqual(0, Count(ev, HlEv.Revived));
         }
 
         [Test]

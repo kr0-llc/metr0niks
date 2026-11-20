@@ -78,6 +78,7 @@ namespace Metr0niks.Core
         // most raid scrap, who pays Revive.Price: RevivePrice x (1 + RevivePriceStep x (level - 1)), rounded half up (40, 44, 48, 52, 56).
         // RevivePriceStep is kr0's open question 1 (G plan): 0.10 as the GDD writes it; 0.2 (LvScrap) would follow the scrap drops instead.
         public float RevivePrice = 40f, RevivePriceStep = 0.10f;
+        public bool ReviveAtClear = false;                      // GDD-D152: off, a down mech stays down for the mission; a rare item may turn it on later
         public float ReviveArmor = 0.3f;                        // the revived mech's armour share of its max, rounded, at least 1
         // ---- Tandem (GDD-D98): a Perfect heavy on an enemy within TandemWindow of the partner's Perfect on it chains: x TandemDamage after the
         // timing grade, the stagger holds TandemStagger longer, both pilots gain HlTune.BwTandem. Co-op only.

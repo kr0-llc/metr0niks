@@ -104,12 +104,12 @@ namespace Hardlight.Tests
     // Shared staging for the Convoy tests (scripted frames only).
     public static class ConvoyFixtures
     {
-        public static Raid Make(int players = 1, int seed = 4, int alert = 2) { var r = new Raid(RaidSpec.Convoy(alert), seed, players, true, seed); foreach (var m in r.Mechs) m.Armor = m.MaxArmor = 1e6f; return r; }
+        public static Raid Make(int players = 1, int seed = 4, int alert = 2, RulesProfile rules = null) { var r = new Raid(RaidSpec.Convoy(alert), seed, players, true, seed, rules: rules); foreach (var m in r.Mechs) m.Armor = m.MaxArmor = 1e6f; return r; }
 
         /// A raid with the truck at `stop`'s spot, that stop begun and the field empty (the garrisons stay unless `keepGuards`).
-        public static Raid Stage(int stop, int players = 1, bool keepGuards = false, int branch = 1)
+        public static Raid Stage(int stop, int players = 1, bool keepGuards = false, int branch = 1, RulesProfile rules = null)
         {
-            var r = Make(players); r.DevConvoyTo(stop, branch);
+            var r = Make(players, rules: rules); r.DevConvoyTo(stop, branch);
             r.Enemies.RemoveAll(e => !(keepGuards && e.Site >= 0));
             r.Events.Clear();
             return r;

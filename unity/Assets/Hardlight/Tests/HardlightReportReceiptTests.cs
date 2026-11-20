@@ -50,7 +50,7 @@ namespace Hardlight.Tests
         public void Receipt_LinesSumToBanked()
         {
             var plan = new LevelPlan { Level = 2, Contract = Contract.FullCombo, Condition = Condition.HeatWave, Twist = Twist.Wave4Elite };
-            var r = new Raid(HlTune.Seed, 2, false, HlTune.Seed, HlTune.MechSpeed, null, 2, plan);
+            var r = new Raid(HlTune.Seed, 2, false, HlTune.Seed, HlTune.MechSpeed, null, 2, plan, RaidFixtures.ReviveOn);   // GDD-D152: the revive rule path, on
             r.Enemies.Clear();
             var a = r.Mechs[0]; var b = r.Mechs[1];
             void Step(int n) { for (int i = 0; i < n; i++) r.Step(new[] { RaidFixtures.Idle(r.Mechs[0]), RaidFixtures.Idle(r.Mechs[1]) }); }
