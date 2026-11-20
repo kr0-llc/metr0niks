@@ -15,7 +15,7 @@ reference_images: []
 canon: []
 tags: [hardlight, ui, mockup, briefing, redesign-r2]
 canon_tags: []
-updated: 2026-11-16
+updated: 2026-11-20
 ---
 
 ## Why
@@ -29,6 +29,8 @@ Round 3 (r2), for kr0's note "right now we only have 1 map": the splash names th
 - `a-one-map`: canon panel, raid N of 5 and band, contract, condition, twist; auto-continues
 - `b-route`: the same plus the climb drawn as the one district's five bands, where you land and the uplink (kr0 starred the route idea)
 - `c-dao`: Dao's radio line changes with the raid number
+
+Round 4 (r3), for kr0's mark "add variation in poses. same scenes. make the scene a bit animated." (2026-11-20): the a-one-map layout and its GDD text over three of the new ASSET-053 r5 pose variants (stills), plus one seamless 8 s loop per drop-splash scene (`r3/ASSET-055-r3-loop-<scene>.mp4` with `-poster.jpg`, 1920x1080, 25 fps, fixed frame, under 6 MB: rain, steam or smoke, flickering lamps and signs, a distant light or drone, and small Breaker motion: breath, head settle, cannon and spike arm settle, a servo twitch, lens glow). The Breaker is a warped plate patch (`r3/puppet.js`, a copy of the ASSET-052 r6 tool with a larger canvas); the lower-left logo zone stays calm.
 
 Round 1 (r1): Today: a full briefing screen of text, then a second confirm (DROP IN, then DEPLOY in a different red); it says 'Clear four waves' while the HUD counts to 5; the raid then starts with no loading moment. Star the options to build; Fix with a note to mix them. kr0 2026-11-03 picked briefing A (drop splash) and liked the splash-with-art idea (2026-11-13). Art: ASSET-053.
 
@@ -50,6 +52,7 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-13 | hand (HTML, Playwright) | none | 0 | 4 mockups in `art/drafts/ASSET-055/r1/` |
 | r2 | 2026-11-16 | hand (HTML, Playwright) | none | 0 | 3 mockups in `art/drafts/ASSET-055/r2/`, source `research/2026-11-13-hardlight-ui-review/mockups-r2.html` |
+| r3 | 2026-11-20 | hand (HTML, Playwright) over ASSET-053 r5 pose variants; loops: layered canvas and WebGL plate-patch puppet, Playwright capture, ffmpeg (libx264) | none | 0 Scenario CU, 0 Gemini (art from ASSET-053 r5) | 3 stills in `art/drafts/ASSET-055/r3/` (`-a-stride`, `-b-brace`, `-c-raise`; source `research/2026-11-13-hardlight-ui-review/mockups-055-r3.html`) and 5 loops (`-loop-underpass`, `-glass-quarter`, `-smelter-row`, `-freight-yard`, `-terminus-yard`; each `.mp4` + `-poster.jpg`; tooling `loop.html`, `capture.mjs`, `plates/`). Stills a and b use the Undercity panel (raid 1 text as r2); c uses the freight-yard canon scene with the raid 3 text, a different look, no district named. Text is the r2 GDD text unchanged. |
 
 ## Critic (2026-11-13)
 
@@ -62,3 +65,5 @@ r2 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r3.md): fixe
 ## kr0's marks
 
 2026-11-15 (Review Desk, sub-20261115232120-854): **fix**, note: "right now we only have 1 map.". Answered by run r2.
+
+2026-11-20 (Review Desk, sub-20261120025857-220): **fix**, "add variation in poses. same scenes. make the scene a bit animated." Run r3 (with ASSET-053 r5) answers it: two new Breaker poses per canon panel, one 8 s loop per scene, three stills.
