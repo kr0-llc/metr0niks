@@ -1,0 +1,69 @@
+# kr0's marks from the Review Desk, 2026-11-20
+
+Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
+
+| Item | Title | Mark | Kept images | kr0's words | At |
+| --- | --- | --- | --- | --- | --- |
+| art-asset-076 | ASSET-076 Riot Captain loadout: riot gun forearm and police shock spear | keep |  |  | 2026-11-19T23:56:28.288Z |
+| art-asset-077 | ASSET-077 Safehouse chapel pocket: event panel art | keep |  |  | 2026-11-19T23:56:59.967Z |
+| dec-gdd-d135 | GDD-D135 (2026-11-18) |  |  | The ads from mega Corp ate propaganda and show up in collection. | 2026-11-20T01:03:48.018Z |
+| dec-gdd-d138 | GDD-D138 (2026-11-18) | accept |  | Improve Walker ai combat tactics. They should work like packs of wolves and try to avoid getting camped like when player sits on roof and shots them. | 2026-11-20T01:03:06.069Z |
+| dec-gdd-d140 | GDD-D140 (2026-11-18) | accept |  | Make sure to note this in the raid receipt. | 2026-11-20T01:01:26.710Z |
+| dec-gdd-d141 | GDD-D141 (2026-11-18) | accept |  | Create separate thread to make the enforcer. Start with concept art 3 different concepts. | 2026-11-20T01:01:02.959Z |
+| dec-gdd-d142 | GDD-D142 (2026-11-19) | accept |  |  | 2026-11-20T00:59:01.301Z |
+| dec-gdd-d144 | GDD-D144 (2026-11-19) | change |  | Sounds good but. Vows offered are random and can show up again they didn't go away and they aren't stored between campaigns. When activated it affects the whole campaign. When player sees a new vow or safehouse chapel art it is added to their collection. Make good inside chapel art. Cyberpunk Catholic. Animated like the start screen. | 2026-11-20T00:58:55.124Z |
+| dec-gdd-d145 | GDD-D145 (2026-11-19) | accept |  |  | 2026-11-20T00:55:43.382Z |
+| dec-gdd-d146 | GDD-D146 (2026-11-19) | accept |  |  | 2026-11-20T00:54:58.956Z |
+| dec-gdd-d147 | GDD-D147 (2026-11-19) | change |  | I like it. I think it should chase and run slightly faster. If I'm next it for too long it should bash me and push me fast back. | 2026-11-20T00:05:21.744Z |
+| dec-tdd-d44 | TDD-D44 (2026-11-18) | change |  | We are trying another approach. Reject for now.i think we go local | 2026-11-20T01:06:56.460Z |
+| dec-tdd-d45 | TDD-D45 (2026-11-18) | accept |  |  | 2026-11-20T01:06:18.048Z |
+| dec-tdd-d46 | TDD-D46 (2026-11-18) | accept |  |  | 2026-11-20T01:06:02.458Z |
+| dec-tdd-d47 | TDD-D47 (2026-11-18) | change |  | Rephrase  | 2026-11-20T01:05:49.069Z |
+| dec-tdd-d48 | TDD-D48 (2026-11-18) | accept |  |  | 2026-11-20T01:05:01.909Z |
+| dec-tdd-d49 | TDD-D49 (2026-11-19) | accept |  |  | 2026-11-20T01:04:26.297Z |
+| q-collection-rules | Poster and monster collections: the defaults | Keep these defaults |  |  | 2026-11-20T01:13:39.350Z |
+| q-foundry-op2-look | Foundry Belt op 2: look and feel | Right direction, keep going |  | The look and design and the level is very important we need some concept art and a dedicated team building it so it looks like a real city. We will need either to use unity assets or have agents study cyberpunk metropolises and create some sort of modular kit so the buildings don't look random. We also want things to be performant so. | 2026-11-20T01:19:22.936Z |
+| q-foundry-uplink-snipers | Foundry Uplink: the Juggernaut and how many snipers? | Snipers keep coming until the boss dies |  | Start with 4.  | 2026-11-20T01:14:14.878Z |
+| q-jsr-radio | Turn Krew comms into a pirate radio? | Radio, synthwave plus breakbeat |  | Add a music review mode for lab. I want listen to the radio and any audio assets and provide marks and submit. | 2026-11-20T01:09:42.427Z |
+| q-jsr-rails | Prototype rail-riding mechs in a lab? | Lab prototype later |  |  | 2026-11-20T01:10:11.713Z |
+| q-jsr-tagging | Should pilots tag over State propaganda? | Keep tear-down only (GDD-D135) |  |  | 2026-11-20T01:08:21.865Z |
+| q-krew-comms-lines | Krew comms lines in the raid | Accept, with fixes |  |  | 2026-11-20T01:10:33.589Z |
+| q-propaganda-pay | How much does Dao pay per board? | Keep 1, new poster 10, cap 20 |  |  | 2026-11-20T01:11:07.653Z |
+| q-propaganda-tally | What is the all-time tally for? | Vanity count only (the collection is the unlock) |  |  | 2026-11-20T01:12:32.745Z |
+| q-propaganda-which | Which boards does Dao pay for? | State and megacorp ads |  |  | 2026-11-20T01:10:40.798Z |
+| q-safehouse-vows | Safehouse vows: the first ten choices | see-note |  | Give at random. Have now variety. The art of the safe house is important. It's full screen and animated like the start screen. Cyber punk Catholic. Friendly.  | 2026-11-20T01:17:14.613Z |
+| q-sprint-2026-11-20 | Next sprint: approve or reorder | see-note |  | Review the marks and then we will years this next sprint. | 2026-11-20T01:20:05.644Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-activated-1 | 2026-11-18-krew-comms · bark.krew-comms-activated.1 | accept |  |  | 2026-11-19T23:57:45.536Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-activated-2 | 2026-11-18-krew-comms · bark.krew-comms-activated.2 | accept |  |  | 2026-11-19T23:57:49.173Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-activated-3 | 2026-11-18-krew-comms · bark.krew-comms-activated.3 | accept |  |  | 2026-11-19T23:57:51.431Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-charge-done-1 | 2026-11-18-krew-comms · bark.krew-comms-charge-done.1 | accept |  |  | 2026-11-19T23:58:22.416Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-charge-done-2 | 2026-11-18-krew-comms · bark.krew-comms-charge-done.2 | reject |  |  | 2026-11-19T23:58:26.402Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-charge-done-3 | 2026-11-18-krew-comms · bark.krew-comms-charge-done.3 | reject |  |  | 2026-11-19T23:58:30.385Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-crate-opened-1 | 2026-11-18-krew-comms · bark.krew-comms-crate-opened.1 | reject |  |  | 2026-11-20T00:02:41.368Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-crate-opened-2 | 2026-11-18-krew-comms · bark.krew-comms-crate-opened.2 | accept |  |  | 2026-11-20T00:02:48.110Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-crate-opened-3 | 2026-11-18-krew-comms · bark.krew-comms-crate-opened.3 | change |  | Restricted contraband. Now that's what I'm talking about. | 2026-11-20T00:03:19.516Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-elite-inbound-1 | 2026-11-18-krew-comms · bark.krew-comms-elite-inbound.1 | accept |  |  | 2026-11-20T00:02:23.889Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-elite-inbound-2 | 2026-11-18-krew-comms · bark.krew-comms-elite-inbound.2 | accept |  |  | 2026-11-20T00:02:29.472Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-elite-inbound-3 | 2026-11-18-krew-comms · bark.krew-comms-elite-inbound.3 | accept |  |  | 2026-11-20T00:02:34.944Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-get-to-uplink-1 | 2026-11-18-krew-comms · bark.krew-comms-get-to-uplink.1 | accept |  |  | 2026-11-19T23:57:21.239Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-get-to-uplink-2 | 2026-11-18-krew-comms · bark.krew-comms-get-to-uplink.2 | accept |  |  | 2026-11-19T23:57:26.205Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-get-to-uplink-3 | 2026-11-18-krew-comms · bark.krew-comms-get-to-uplink.3 | accept |  |  | 2026-11-19T23:57:31.479Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-grown-1 | 2026-11-18-krew-comms · bark.krew-comms-grown.1 | reject |  |  | 2026-11-19T23:58:03.169Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-grown-2 | 2026-11-18-krew-comms · bark.krew-comms-grown.2 | reject |  |  | 2026-11-19T23:58:13.286Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-grown-3 | 2026-11-18-krew-comms · bark.krew-comms-grown.3 | accept |  |  | 2026-11-19T23:58:12.362Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-in-reach-1 | 2026-11-18-krew-comms · bark.krew-comms-in-reach.1 | accept |  |  | 2026-11-19T23:57:35.780Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-in-reach-2 | 2026-11-18-krew-comms · bark.krew-comms-in-reach.2 | accept |  |  | 2026-11-19T23:57:39.918Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-in-reach-3 | 2026-11-18-krew-comms · bark.krew-comms-in-reach.3 | accept |  |  | 2026-11-19T23:57:42.850Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-juggernaut-incoming-1 | 2026-11-18-krew-comms · bark.krew-comms-juggernaut-incoming.1 | change |  | Juggernaut. I worked on that thing. The chest core is the weak point. | 2026-11-19T23:59:50.687Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-juggernaut-incoming-2 | 2026-11-18-krew-comms · bark.krew-comms-juggernaut-incoming.2 | accept |  |  | 2026-11-20T00:00:02.240Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-juggernaut-incoming-3 | 2026-11-18-krew-comms · bark.krew-comms-juggernaut-incoming.3 | accept |  |  | 2026-11-20T00:00:06.112Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-netsight-ready-1 | 2026-11-18-krew-comms · bark.krew-comms-netsight-ready.1 | change |  | You have enough bandwidth. Press TAB for netsight | 2026-11-19T23:59:01.240Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-netsight-ready-2 | 2026-11-18-krew-comms · bark.krew-comms-netsight-ready.2 | accept |  |  | 2026-11-19T23:59:04.777Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-netsight-ready-3 | 2026-11-18-krew-comms · bark.krew-comms-netsight-ready.3 | accept |  |  | 2026-11-19T23:59:12.878Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-overheat-1 | 2026-11-18-krew-comms · bark.krew-comms-overheat.1 | accept |  |  | 2026-11-20T00:02:07.207Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-overheat-2 | 2026-11-18-krew-comms · bark.krew-comms-overheat.2 | reject |  |  | 2026-11-20T00:02:15.178Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-overheat-3 | 2026-11-18-krew-comms · bark.krew-comms-overheat.3 | accept |  |  | 2026-11-20T00:02:20.287Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-zone-paused-1 | 2026-11-18-krew-comms · bark.krew-comms-zone-paused.1 | reject |  |  | 2026-11-20T00:00:11.928Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-zone-paused-2 | 2026-11-18-krew-comms · bark.krew-comms-zone-paused.2 | change |  | We can't hack the upl1nk without your proximity relay. Get in the zone damn it. | 2026-11-20T00:01:02.993Z |
+| text-2026-11-18-krew-comms--bark-krew-comms-zone-paused-3 | 2026-11-18-krew-comms · bark.krew-comms-zone-paused.3 | accept |  |  | 2026-11-20T00:01:59.467Z |
+| text-2026-11-18-krew-comms | 2026-11-18-krew-comms | change |  |  | 2026-11-20T00:03:35.280Z |
