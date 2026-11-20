@@ -253,7 +253,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheScrollArrows_ShowOnlyWhenTheCardsOverflow()
         {
-            Assert.AreEqual((false, false), GarageScreen.Arrows(4, 0f), "four cards fit");
+            Assert.AreEqual((false, false), GarageScreen.Arrows(3, 0f), "three cards fit (garage rework: the data column)"); Assert.AreEqual((false, true), GarageScreen.Arrows(4, 0f), "a fourth scrolls");
             Assert.AreEqual((false, true), GarageScreen.Arrows(GarageScreen.SlotParts(Slot.Shoulder).Count, 0f), "the shoulder's cards overflow: more to the right");
             Assert.AreEqual((true, false), GarageScreen.Arrows(6, 1f));
             Assert.AreEqual((true, true), GarageScreen.Arrows(6, 0.5f));
@@ -366,6 +366,50 @@ namespace Hardlight.Tests
             Assert.AreEqual(1f, Hardlight.Runtime.Feel.GarageFx.LineScale(Hardlight.Runtime.Feel.GarageFx.LinePopTime, false));
             Assert.AreEqual(1f, Hardlight.Runtime.Feel.GarageFx.LineScale(0f, true));
             Assert.LessOrEqual(Hardlight.Runtime.Feel.GarageCues.For(Hardlight.Runtime.Feel.GarageHook.Buy).ThenAfter, 0.1f, "the clamp inside 0.1 s");
+        }
+    
+        // ---- garage rework (kr0 2026-11-20: "C with elements of A ... turnstile hero by dragging recenter on item selection or change")
+
+        [Test]
+        public void TheTurntable_SwaysWhenIdle_HoldsWhileDragged_AndFacesTheSlotOnRecenter()
+        {
+            Assert.AreEqual(0f, GarageMech.SwayWeight(100f, true), "no sway while dragging");
+            Assert.AreEqual(0f, GarageMech.SwayWeight(GarageMech.SwayRest, false), "and for a moment after");
+            Assert.AreEqual(1f, GarageMech.SwayWeight(GarageMech.SwayRest + GarageMech.SwayBack, false), "then the sway is back");
+            Assert.AreEqual(0f, GarageMech.RecenterYaw(Slot.Core));
+            Assert.Less(GarageMech.RecenterYaw(Slot.ArmR) * GarageMech.RecenterYaw(Slot.ArmL), 0f, "the two arms turn opposite ways");
+            Assert.LessOrEqual(Mathf.Abs(GarageMech.RecenterYaw(Slot.ArmR)), 45f, "never more than a quarter turn off the lens");
+        }
+
+        [Test]
+        public void ADraggedFrame_RecentersOnAPick()
+        {
+            gm.Show(Loadout.Starter(), Slot.Core, false);
+            gm.Drag(90f); Assert.AreEqual(90f, gm.DragYaw, 1e-4f); Assert.IsTrue(gm.Dragging);
+            gm.EndDrag(); Assert.IsFalse(gm.Dragging);
+            gm.Show(GarageMech.Shown(Loadout.Starter(), Slot.ArmR, "shotgun"), Slot.ArmR, true);
+            Assert.IsFalse(gm.Dragging, "a pick takes the frame back from the drag");
+        }
+
+        [Test]
+        public void ALeaderLine_RunsFromTheTileToTheSlot()
+        {
+            GarageScreen.Leader(new Vector2(-610, 150), new Vector2(-10, 150), out var start, out float len, out float ang);
+            Assert.AreEqual(new Vector2(-610, 150), start); Assert.AreEqual(600f, len, 1e-3f); Assert.AreEqual(0f, ang, 1e-3f);
+            GarageScreen.Leader(Vector2.zero, new Vector2(0, -50), out _, out len, out ang);
+            Assert.AreEqual(50f, len, 1e-3f); Assert.AreEqual(-90f, ang, 1e-3f);
+            for (int i = 1; i < 6; i++) Assert.Greater(GarageScreen.TileY(i - 1) - GarageScreen.TileY(i), GarageScreen.TileH, "the tiles never touch");
+        }
+
+        [Test]
+        public void AFeedCamera_StandsBackTowardTheLens_AtEyeHeight()
+        {
+            var foot = new Vector3(-6.6f, 0f, 6.8f);
+            Hardlight.Runtime.Garage.GarageFeeds.Pose(foot, GarageStage.FrontPos, out var pos, out var look);
+            Assert.AreEqual(Hardlight.Runtime.Garage.GarageFeeds.EyeY, pos.y, 1e-4f);
+            Assert.Less(pos.z, foot.z, "toward the lens (the lens is in front of the bay)");
+            Assert.AreEqual(Hardlight.Runtime.Garage.GarageFeeds.Back, new Vector2(pos.x - foot.x, pos.z - foot.z).magnitude, 1e-3f);
+            Assert.AreEqual(foot.x, look.x, 1e-4f);
         }
     }
 }

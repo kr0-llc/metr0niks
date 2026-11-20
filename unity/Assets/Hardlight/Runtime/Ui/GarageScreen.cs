@@ -130,16 +130,28 @@ namespace Hardlight.Runtime.Ui
         }
 
         static readonly Color ShelfBack = PInk.Hex("f4ecdc"), NoteBack = PInk.Hex("e9f6f7"), TabDark = PInk.Hex("24223a");
-        public const float HoloH = 400f, HoloX = 450f;
-        public static readonly Color HoloFill = new Color(0.03f, 0.16f, 0.2f, 0.55f), HoloRim = PInk.Hex("44e0ff");
-        static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
+        // ---- the layout (garage rework, kr0 2026-11-20: "C with elements of A. Slot tiles with leader lines of A. For sure the webcam feeds")
+        // C, the Krew's hacked State terminal: a gunmetal bezel round the screen, scanlines, the crew tabs as three webcam feeds top right,
+        // a data column on the right (the part cards, the bars and the action; POWERS and NEXT RAID open in the same column), DROP IN
+        // under it. A: six slot tiles down the left with leader lines to their spot on the frame, the FRAME portraits above them. The frame
+        // stands centre-stage in the gap and is never covered; drag the bay to turn it.
+        public const float HoloH = 712f, HoloX = 705f;
+        /// The data column: centre x, width, centre y and height (PARTS shelf, POWERS holo and NEXT RAID card all live in it).
+        public const float ColX = 705f, ColW = 450f, ColY = -24f, ColH = 712f;
+        /// The feeds row (top right) and DROP IN (bottom right) frame the column.
+        public const float FeedY = 400f, FeedW = 146f, FeedH = 104f, FeedGap = 6f, DropY = -428f, DropH = 84f;
+        /// The slot rail: x centre, width, the first tile's y, the step, the tile height.
+        public const float RailX = -760f, RailW = 300f, RailTop = 150f, RailStep = 70f, TileH = 62f;
         public const float TopY = 476f;
+        static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
+        public static readonly Color HoloFill = new Color(0.03f, 0.16f, 0.2f, 0.55f), HoloRim = PInk.Hex("44e0ff");
         public const float CardPad = 12f; public const int CardName = 24, CardStateSize = 26;   // the card's inner margin and its two text sizes (verifier F2)
-        const float SW = 1880f, SH = 290f, SY = -390f, CardW = 250f, CardStep = 266f, ListX = -150f, ListW = 1100f, DX = 690f;
-        /// A card is 270 tall (the shelf is 290) so its art box is 150 tall: a 3:4 card picture reads at 112 x 150 (garage audit G4).
-        public const float CardH = 270f, CardArtH = 150f;
+        /// A part card in the column: a wide data card, art left, words right; three show, the rest scroll.
+        const float SW = ColW, SH = ColH, CardW = 430f, CardStep = 138f, ListH = 3 * CardStep + 4f, ListTop = ColH / 2f - 10f, DX = 0f;
+        public const float CardH = 132f, CardArtW = 120f, CardArtH = 96f;
+        public static Vector2 ColumnSize => new Vector2(ColW, ColH);
         /// The part's one line (N8): its top 9 px under the shelf's top edge, three lines tall, 500 wide from the list's right edge.
-        public const float LineTop = 136f, LineH = 82f, LineW = 500f, LineX = 670f;
+        public const float LineTop = ListTop - ListH - 8f, LineH = 84f, LineW = 420f, LineX = 0f;   // three lines (the longest part line)
         public Text Line => line;
         /// The selected part's one line: its name and verb (or description), or the empty slot.
         public static string PartLine(PartDef sel, Slot slot) => sel == null ? $"<b>Empty</b>: nothing on the {SlotWords[(int)slot]}." : $"<b>{sel.Name}</b>: {(string.IsNullOrEmpty(sel.Verb) ? sel.Desc : sel.Verb)}";
@@ -153,148 +165,342 @@ namespace Hardlight.Runtime.Ui
             plate.raycastTarget = false; plate.gameObject.SetActive(false);
             plate.gameObject.AddComponent<AspectRatioFitter>().aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;   // fills 16:10 and 21:9 without stretching
 
-            // the top row: scrap chip, the crew tabs, SAVE CODE; BACK top right
-            var chip = HlUi.Img(root, "Bank", HlUi.Panel, HlUi.Paper, new Vector2(-800, TopY), new Vector2(280, 80), Mid);
-            HlUi.Img(chip.rectTransform, "Gear", HlUi.Gear, HlUi.Ink0, new Vector2(-100, 0), new Vector2(44, 44), Mid);
-            bank = HlUi.Label(chip.rectTransform, "", 44, HlUi.Ink0, new Vector2(30, 0), new Vector2(200, 72), TextAnchor.MiddleCenter, true);
+            // the bay behind the UI takes a drag: it turns the frame on its turntable (kr0: "turnstile hero by dragging")
+            var catcher = HlUi.Img(root, "TurnDrag", null, new Color(0, 0, 0, 0), Vector2.zero, Vector2.zero, Mid);
+            var crt = catcher.rectTransform; crt.anchorMin = Vector2.zero; crt.anchorMax = Vector2.one; crt.offsetMin = crt.offsetMax = Vector2.zero;
+            catcher.raycastTarget = true; catcher.gameObject.AddComponent<GarageTurnDrag>().Init(this);
+            TurnCatcher = crt;
+
+            BuildTerminal(root);   // C: the stolen State terminal's bezel, scanlines and the taped-over State mark
+
+            // top left: the scrap ledger
+            var chip = HlUi.Img(root, "Bank", HlUi.Panel, TermPanel, new Vector2(-770, 470), new Vector2(300, 70), Mid);
+            HlUi.Img(chip.rectTransform, "Rim", HlUi.Border, TermCyan, Vector2.zero, new Vector2(300, 70), Mid);
+            HlUi.Img(chip.rectTransform, "Gear", HlUi.Gear, TermCyan, new Vector2(-112, 0), new Vector2(40, 40), Mid);
+            bank = HlUi.Label(chip.rectTransform, "", 42, HlUi.Paper, new Vector2(24, 0), new Vector2(230, 64), TextAnchor.MiddleCenter, true);
             bank.horizontalOverflow = HorizontalWrapMode.Overflow;   // a six-digit bank never wraps
-            // Dao's counter opens the city map once First Light is taken (slice 6b); a one-line status says where the campaign stands
-            counter = HlUi.Button(root, "Opens after First Light", new Vector2(-740, 405), new Vector2(330, 48), HlUi.Paper, () => { if (game != null && CounterOpen(game.Campaign)) game.ShowCityMap(); }, MinText, false);
+            devChip = HlUi.Label(root, "DEV", 34, PInk.Pink, new Vector2(-560, 470), new Vector2(100, 60), TextAnchor.MiddleCenter, true, 2f);   // TDD-D50: a dev campaign
+            devChip.name = "DevChip"; devChip.gameObject.SetActive(false);
+
+            // bottom left: Dao's counter (the city map) and the campaign's one line, then SAVE CODE and COLLECTION
+            counter = HlUi.Button(root, "Opens after First Light", new Vector2(RailX, -320), new Vector2(RailW + 30, 48), HlUi.Paper, () => { if (game != null && CounterOpen(game.Campaign)) game.ShowCityMap(); }, MinText, false);
             counter.name = "Counter";   // QA B8: not the label it was built with (the label changes)
-            // the one-line status on an ink strip, so it reads over the painted wall (release pass: it lay over the HACK THE PLANET tag)
-            opStatusBack = HlUi.Img(root, "StatusBack", HlUi.Panel, new Color(0.08f, 0.07f, 0.12f, 0.78f), new Vector2(-700, 358), new Vector2(520, 40), Mid);
-            opStatus = HlUi.Label(root, "", MinText, HlUi.Paper, new Vector2(-700, 358), new Vector2(520, 36), TextAnchor.MiddleCenter, false, 1.5f);
+            opStatusBack = HlUi.Img(root, "StatusBack", HlUi.Panel, TermPanel, new Vector2(RailX, -374), new Vector2(RailW + 100, 40), Mid);
+            opStatus = HlUi.Label(root, "", MinText, TermCyanSoft, new Vector2(RailX, -374), new Vector2(RailW + 90, 36), TextAnchor.MiddleCenter, false, 1.5f);
+            saveCode = HlUi.Button(root, PlayerWords.SaveCodeCaps, new Vector2(-850, -470), new Vector2(190, 56), TabDark, CopyCode, 28);
+            saveCode.name = "SaveCode";
+            codeText = HlUi.Label(root, "", MinText, HlUi.Paper, new Vector2(-760, -516), new Vector2(380, 26), TextAnchor.MiddleCenter, false, 1.5f);
+            collection = HlUi.Button(root, PlayerWords.CollectionCaps, new Vector2(-645, -470), new Vector2(200, 56), TabDark, () => CollectionScreen.Open(game), 26);
+            collection.name = "Collection";
+            // top right: BACK, a key cap
+            back = HlUi.Button(root, "BACK", new Vector2(870, 490), new Vector2(124, 52), Color.white, () => game.GarageBack(), 30);
+            back.name = "Back"; var bt = back.GetComponentInChildren<Text>(); bt.color = HlUi.Ink0; var bo = bt.GetComponent<Outline>(); if (bo != null) bo.enabled = false;   // ink on white, a key cap
+
+            BuildFeeds(root);      // the crew tabs: three webcam feeds over the column
+            BuildRail(root);       // A: the slot tiles and their leader lines
+            BuildShelf(root);      // the data column on PARTS
+            // DROP IN, big and pink, under the column
+            drop = HlUi.Button(root, "DROP IN", new Vector2(ColX, DropY), new Vector2(ColW, DropH), PInk.Pink, DropPressed, 64);   // co-op: back to the lobby, where Ready sends the loadout
+            BuildHolo(root);
+            BuildNote(root);
+            frames = GarageFrames.Build(root);   // the FRAME portraits over the slot rail
+            BuildBrackets(root);   // C: the target brackets round the frame
+
+            // the first-visit tip, top centre over the bay
+            hintBack = HlUi.Img(root, "HintBack", HlUi.Panel, HlUi.Paper, new Vector2(-20, 470), new Vector2(640, 48), Mid);
+            hint = HlUi.Label(hintBack.rectTransform, "", MinText, HlUi.Ink0, Vector2.zero, new Vector2(620, 44), TextAnchor.MiddleCenter, false, 0f);
+            ApplyTab();
+        }
+
+        // ---- C: the terminal
+
+        public static readonly Color TermMetal = PInk.Hex("3b4048"), TermPanel = new Color(0.05f, 0.07f, 0.11f, 0.86f), TermCyan = PInk.Hex("38e1ff"), TermCyanSoft = PInk.Hex("9fefff"), StateRed = PInk.Hex("e0283c");
+        public const float Bezel = 16f;
+        public RectTransform Terminal { get; private set; }
+
+        void BuildTerminal(RectTransform root)
+        {
+            Terminal = HlUi.Node(root, "Terminal");
+            Terminal.anchorMin = Vector2.zero; Terminal.anchorMax = Vector2.one; Terminal.offsetMin = Terminal.offsetMax = Vector2.zero;
+            // a dark wash at both edges, so the UI sits on calm ground and the frame in the middle stays the brightest thing (ASSET-082 "Calm behind the UI")
+            foreach (int side in new[] { -1, 1 })
+            {
+                var v = new GameObject(side < 0 ? "WashLeft" : "WashRight", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+                v.transform.SetParent(Terminal, false); var vr = v.rectTransform;
+                vr.anchorMin = new Vector2(side < 0 ? 0f : 1f, 0f); vr.anchorMax = new Vector2(side < 0 ? 0f : 1f, 1f); vr.pivot = new Vector2(side < 0 ? 0f : 1f, 0.5f);
+                vr.anchoredPosition = Vector2.zero; vr.sizeDelta = new Vector2(WashW, 0f);
+                v.texture = Wash(); v.uvRect = side < 0 ? new Rect(0, 0, 1, 1) : new Rect(1, 0, -1, 1); v.raycastTarget = false;
+            }
+            // scanlines over the whole screen (an ink-dark line every 4 px, faint), never catching a click
+            var scan = new GameObject("Scanlines", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+            scan.transform.SetParent(Terminal, false); var sr = scan.rectTransform; sr.anchorMin = Vector2.zero; sr.anchorMax = Vector2.one; sr.offsetMin = sr.offsetMax = Vector2.zero;
+            scan.texture = Scanlines(); scan.uvRect = new Rect(0, 0, 1, 1080f / 4f); scan.raycastTarget = false; scan.color = new Color(1, 1, 1, 0.5f);
+            // the bezel: four gunmetal bars on the screen's edges and a cyan inner line
+            void Bar(string n, Vector2 aMin, Vector2 aMax, Vector2 size, Color c)
+            {
+                var im = HlUi.Img(Terminal, n, null, c, Vector2.zero, size, Mid); var r = im.rectTransform;
+                r.anchorMin = aMin; r.anchorMax = aMax; r.pivot = new Vector2((aMin.x + aMax.x) / 2f, (aMin.y + aMax.y) / 2f); r.anchoredPosition = Vector2.zero; r.sizeDelta = size; im.raycastTarget = false;
+            }
+            Bar("BezelTop", new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, Bezel), TermMetal);
+            Bar("BezelBottom", new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, Bezel), TermMetal);
+            Bar("BezelLeft", new Vector2(0, 0), new Vector2(0, 1), new Vector2(Bezel, 0), TermMetal);
+            Bar("BezelRight", new Vector2(1, 0), new Vector2(1, 1), new Vector2(Bezel, 0), TermMetal);
+            var glowCol = new Color(TermCyan.r, TermCyan.g, TermCyan.b, 0.35f);
+            Bar("LineTop", new Vector2(0, 1), new Vector2(1, 1), new Vector2(-2 * Bezel, 2), glowCol); ((RectTransform)Terminal.Find("LineTop")).anchoredPosition = new Vector2(0, -Bezel);
+            Bar("LineBottom", new Vector2(0, 0), new Vector2(1, 0), new Vector2(-2 * Bezel, 2), glowCol); ((RectTransform)Terminal.Find("LineBottom")).anchoredPosition = new Vector2(0, Bezel);
+            // the State's mark on the top edge, taped over and sprayed pink (the Krew stole the terminal)
+            var plateImg = HlUi.Img(Terminal, "StateMark", HlUi.Panel, TermMetal, new Vector2(0, 0), new Vector2(150, 40), Mid); var pr = plateImg.rectTransform;
+            pr.anchorMin = pr.anchorMax = new Vector2(0.5f, 1f); pr.pivot = new Vector2(0.5f, 1f); pr.anchoredPosition = Vector2.zero; plateImg.raycastTarget = false;
+            HlUi.Img(pr, "Eye", HlUi.Ring, StateRed, new Vector2(0, -18), new Vector2(26, 26), Mid).raycastTarget = false;
+            var tape = HlUi.Img(pr, "Tape", null, new Color(0.86f, 0.82f, 0.7f, 0.9f), new Vector2(0, -18), new Vector2(70, 10), Mid); tape.rectTransform.localRotation = Quaternion.Euler(0, 0, -18f); tape.raycastTarget = false;
+            var spray = HlUi.Img(pr, "Spray", HlUi.SoftCorner, new Color(PInk.Pink.r, PInk.Pink.g, PInk.Pink.b, 0.55f), new Vector2(8, -16), new Vector2(64, 40), Mid); spray.raycastTarget = false;
+        }
+
+        public const float WashW = 820f;
+        static Texture2D washTex;
+        static Texture2D Wash()
+        {
+            if (washTex != null) return washTex;
+            const int n = 64; washTex = new Texture2D(n, 1, TextureFormat.RGBA32, false) { name = "garage wash", wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[n];
+            for (int i = 0; i < n; i++) { float u = i / (n - 1f); px[i] = new Color32(10, 10, 22, (byte)(225 * (1f - Mathf.SmoothStep(0.3f, 1f, u)))); }
+            washTex.SetPixels32(px); washTex.Apply(false, false);
+            return washTex;
+        }
+
+        static Texture2D scanTex;
+        static Texture2D Scanlines()
+        {
+            if (scanTex != null) return scanTex;
+            scanTex = new Texture2D(1, 4, TextureFormat.RGBA32, false) { name = "garage scanlines", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Point };
+            scanTex.SetPixels32(new[] { new Color32(10, 12, 24, 40), new Color32(0, 0, 0, 0), new Color32(0, 0, 0, 0), new Color32(0, 0, 0, 0) });
+            scanTex.Apply(false, false);
+            return scanTex;
+        }
+
+        // ---- C: the crew tabs are three webcam feeds (Spooky J, Dz33, Dao); the open one has a pink frame
+
+        readonly RawImage[] feedPics = new RawImage[3];
+        void BuildFeeds(RectTransform root)
+        {
             string[] tabWords = { PlayerWords.TabParts, PlayerWords.TabPowers, PlayerWords.TabNextRaid };
+            var heads = new string[3]; var names = new string[3];
+            for (int k = 0; k < 3; k++) { int dot = tabWords[k].IndexOf(" · ", StringComparison.Ordinal); heads[k] = dot > 0 ? tabWords[k].Substring(0, dot) : tabWords[k]; names[k] = dot > 0 ? tabWords[k].Substring(dot + 3) : ""; }   // "PARTS · SPOOKY J": the tab's word under the feed, the crew name on it
+            float x0 = ColX - (FeedW + FeedGap);
             for (int i = 0; i < 3; i++)
             {
                 int ti = i;
-                crewTabs[i] = HlUi.Button(root, tabWords[i], new Vector2(-480 + i * 320, TopY), new Vector2(300, 76), TabDark, () => OpenTab((Tab)ti), 34);
-                crewTabs[i].name = "Tab " + tabWords[i];
-                var tex = Krew.Portrait(TabCrew[i]);   // the comms portrait of the crew member behind the tab (audit G3)
-                if (tex != null)
-                {
-                    var face = new GameObject("Face", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
-                    face.transform.SetParent(crewTabs[i].transform, false);
-                    var fr = face.rectTransform; fr.anchorMin = fr.anchorMax = fr.pivot = Mid; fr.anchoredPosition = new Vector2(-112, 0); fr.sizeDelta = new Vector2(60, 60);
-                    face.texture = tex; face.raycastTarget = false; tabFaces[i] = face;
-                    var tw = crewTabs[i].GetComponentInChildren<Text>();
-                    tw.fontSize = 28; tw.horizontalOverflow = HorizontalWrapMode.Overflow;
-                    tw.rectTransform.anchoredPosition = new Vector2(32, 0); tw.rectTransform.sizeDelta = new Vector2(212, 68);
-                }
+                var b = HlUi.Button(root, "", new Vector2(x0 + i * (FeedW + FeedGap), FeedY), new Vector2(FeedW, FeedH), TabDark, () => OpenTab((Tab)ti), MinText, false);
+                b.name = "Tab " + tabWords[i];
+                var tw = b.GetComponentInChildren<Text>(); tw.text = heads[i]; tw.fontSize = 22; tw.alignment = TextAnchor.MiddleCenter; tw.horizontalOverflow = HorizontalWrapMode.Overflow;
+                tw.rectTransform.anchoredPosition = new Vector2(0, -FeedH / 2 + 15); tw.rectTransform.sizeDelta = new Vector2(FeedW - 8, 28);
+                // the live picture (the feed camera), or the comms portrait until the bay is built
+                var pic = new GameObject("Feed", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+                pic.transform.SetParent(b.transform, false);
+                var fr = pic.rectTransform; fr.anchorMin = fr.anchorMax = fr.pivot = Mid; fr.anchoredPosition = new Vector2(0, 14); fr.sizeDelta = new Vector2(FeedW - 10, FeedH - 40);
+                pic.raycastTarget = false; feedPics[i] = pic;
+                var tex = Krew.Portrait(TabCrew[i]); if (tex != null) { pic.texture = tex; tabFaces[i] = pic; }
+                var nm = HlUi.Label(b.transform, names[i], MinText, TermCyanSoft, new Vector2(-FeedW / 2 + 52, FeedH / 2 - 16), new Vector2(96, 26), TextAnchor.MiddleLeft, true, 1.5f);
+                nm.name = "Crew"; nm.horizontalOverflow = HorizontalWrapMode.Overflow;
+                var live = HlUi.Img(b.transform, "Live", HlUi.Ring, PInk.Pink, new Vector2(FeedW / 2 - 14, FeedH / 2 - 14), new Vector2(12, 12), Mid); live.raycastTarget = false;
+                crewTabs[i] = b;
             }
-            saveCode = HlUi.Button(root, PlayerWords.SaveCodeCaps, new Vector2(470, TopY), new Vector2(260, 76), TabDark, CopyCode, 34);
-            saveCode.name = "SaveCode";
-            codeText = HlUi.Label(root, "", MinText, HlUi.Paper, new Vector2(470, TopY - 58), new Vector2(360, 30), TextAnchor.MiddleCenter, false, 1.5f);
-            devChip = HlUi.Label(root, "DEV", 34, PInk.Pink, new Vector2(700, TopY), new Vector2(120, 60), TextAnchor.MiddleCenter, true, 2f);   // TDD-D50: a dev campaign
-            devChip.name = "DevChip"; devChip.gameObject.SetActive(false);
-            back = HlUi.Button(root, "BACK", new Vector2(870, TopY), new Vector2(124, 64), Color.white, () => game.GarageBack(), 32);
-            back.name = "Back"; var bt = back.GetComponentInChildren<Text>(); bt.color = HlUi.Ink0; var bo = bt.GetComponent<Outline>(); if (bo != null) bo.enabled = false;   // ink on white, a key cap
-            // COLLECTION under BACK (GDD-D140's built default: "a button on the garage"); hidden in the co-op garage
-            collection = HlUi.Button(root, PlayerWords.CollectionCaps, new Vector2(800, 395), new Vector2(260, 52), HlUi.Paper, () => CollectionScreen.Open(game), 28, false);
-            collection.name = "Collection";
+        }
 
-            BuildShelf(root);
-            // DROP IN, big and pink, above the shelf on the right
-            drop = HlUi.Button(root, "DROP IN", new Vector2(770, -180), new Vector2(330, 110), PInk.Pink, DropPressed, 64);   // co-op: back to the lobby, where Ready sends the loadout
-            BuildHolo(root);
-            BuildNote(root);
-            frames = GarageFrames.Build(root);   // the FRAME strip at the left edge (plan (a))
+        void LateUpdateFeeds()
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                var rt = Garage.GarageFeeds.Feed(i);
+                if (rt != null && feedPics[i] != null && feedPics[i].texture != rt) feedPics[i].texture = rt;
+            }
+        }
 
-            // the first-visit tip: clear of the POWERS holo's top (370), the status strip (378) and the tabs (438) (audit G9)
-            hintBack = HlUi.Img(root, "HintBack", HlUi.Panel, HlUi.Paper, new Vector2(-480, 410), new Vector2(620, 48), Mid);
-            hint = HlUi.Label(hintBack.rectTransform, "", MinText, HlUi.Ink0, Vector2.zero, new Vector2(600, 44), TextAnchor.MiddleCenter, false, 0f);
-            ApplyTab();
+        // ---- A: the slot tiles down the left, each with a leader line to its spot on the frame
+
+        public RectTransform Rail { get; private set; }
+        readonly Image[] leaders = new Image[6], leaderDots = new Image[6];
+        void BuildRail(RectTransform root)
+        {
+            Rail = HlUi.Node(root, "SlotRail");
+            Rail.anchorMin = Rail.anchorMax = Rail.pivot = Mid; Rail.sizeDelta = Vector2.zero;
+            var lines = HlUi.Node(root, "Leaders"); lines.anchorMin = lines.anchorMax = lines.pivot = Mid; lines.sizeDelta = Vector2.zero;
+            Leaders = lines;
+            for (int i = 0; i < 6; i++)
+            {
+                leaders[i] = HlUi.Img(lines, "Leader " + SlotNames[i], null, TermCyan, Vector2.zero, new Vector2(10, 2), new Vector2(0f, 0.5f)); leaders[i].raycastTarget = false;
+                leaderDots[i] = HlUi.Img(lines, "Dot " + SlotNames[i], HlUi.Ring, TermCyan, Vector2.zero, new Vector2(16, 16), Mid); leaderDots[i].raycastTarget = false;
+            }
+            for (int i = 0; i < 6; i++)
+            {
+                int s = i;
+                var tb = HlUi.Button(Rail, SlotNames[i], new Vector2(RailX, TileY(i)), new Vector2(RailW, TileH), TermPanel, () => PickSlot((Slot)s), 30);
+                tb.name = "Tab " + SlotNames[i];
+                HlUi.Img(tb.transform, "Rim", HlUi.Border, TermCyan, Vector2.zero, new Vector2(RailW, TileH), Mid).raycastTarget = false;
+                var tl = tb.GetComponentInChildren<Text>(); tl.alignment = TextAnchor.MiddleLeft; tl.color = HlUi.Paper;
+                tl.rectTransform.anchoredPosition = new Vector2(30, 0); tl.rectTransform.sizeDelta = new Vector2(RailW - 120, TileH - 6);
+                HlUi.Img(tb.transform, "Icon", SlotIcons.For((Slot)i), TermCyanSoft, new Vector2(-RailW / 2 + 40, 0), new Vector2(44, 44), Mid);
+                slotNew[i] = HlUi.Img(tb.transform, "New", HlUi.Panel, PInk.Pink, new Vector2(RailW / 2 - 38, 0), new Vector2(56, 30), Mid);   // a crate part not looked at yet
+                HlUi.Label(slotNew[i].rectTransform, "NEW", MinText, Color.white, Vector2.zero, new Vector2(54, 30), TextAnchor.MiddleCenter, true).horizontalOverflow = HorizontalWrapMode.Overflow;
+                slotNew[i].gameObject.SetActive(false);
+                tabs.Add(tb);
+            }
+        }
+
+        public RectTransform Leaders { get; private set; }
+        public RectTransform TurnCatcher { get; private set; }
+        public static float TileY(int i) => RailTop - i * RailStep;
+        /// A leader line from a tile's right edge to the slot's spot on the frame (both in the canvas frame): its start, length and angle.
+        public static void Leader(Vector2 from, Vector2 to, out Vector2 start, out float length, out float angle)
+        {
+            var d = to - from; start = from; length = d.magnitude; angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+        }
+
+        void LateUpdateLeaders()
+        {
+            var gm = game != null ? game.GarageMech : null; var cam = Camera.main;
+            bool show = Current == Tab.Parts && gm != null && gm.Mech != null && cam != null && Leaders != null && gameObject.activeInHierarchy;
+            if (Leaders != null && Leaders.gameObject.activeSelf != show) Leaders.gameObject.SetActive(show);
+            if (!show) return;
+            var canvas = (RectTransform)transform;
+            for (int i = 0; i < 6; i++)
+            {
+                var sp = cam.WorldToScreenPoint(gm.SlotWorld((Slot)i));
+                if (sp.z <= 0f || !RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas, sp, null, out var to)) { leaders[i].enabled = leaderDots[i].enabled = false; continue; }
+                leaders[i].enabled = leaderDots[i].enabled = true;
+                var from = new Vector2(RailX + RailW / 2f, TileY(i));
+                Leader(from, to, out var start, out float len, out float ang);
+                var lr = leaders[i].rectTransform; lr.anchoredPosition = start; lr.sizeDelta = new Vector2(len, i == (int)slot ? 4f : 2f); lr.localRotation = Quaternion.Euler(0, 0, ang);
+                bool on = i == (int)slot; var col = on ? PInk.Pink : new Color(TermCyan.r, TermCyan.g, TermCyan.b, 0.55f);
+                leaders[i].color = col; leaderDots[i].color = col;
+                leaderDots[i].rectTransform.anchoredPosition = to; leaderDots[i].rectTransform.sizeDelta = Vector2.one * (on ? 22f : 14f);
+            }
+        }
+
+        // ---- C: target brackets round the frame (the frame "being rebuilt"), from its renderers' bounds on screen
+
+        readonly Image[] brackets = new Image[8];
+        RectTransform bracketRoot;
+        void BuildBrackets(RectTransform root)
+        {
+            bracketRoot = HlUi.Node(root, "Brackets"); bracketRoot.anchorMin = bracketRoot.anchorMax = bracketRoot.pivot = Mid; bracketRoot.sizeDelta = Vector2.zero;
+            for (int i = 0; i < 8; i++) { brackets[i] = HlUi.Img(bracketRoot, "Bracket " + i, null, TermCyan, Vector2.zero, Vector2.one, Mid); brackets[i].raycastTarget = false; }
+            bracketRoot.SetSiblingIndex(TurnCatcher.GetSiblingIndex() + 1);   // behind every panel, over the bay
+        }
+
+        void LateUpdateBrackets()
+        {
+            var gm = game != null ? game.GarageMech : null; var cam = Camera.main;
+            bool show = gm != null && gm.Mech != null && cam != null && bracketRoot != null;
+            if (bracketRoot != null && bracketRoot.gameObject.activeSelf != show) bracketRoot.gameObject.SetActive(show);
+            if (!show) return;
+            Bounds b = default; bool any = false;
+            foreach (var r in gm.Mech.GetComponentsInChildren<Renderer>()) { if (!r.enabled) continue; if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); }
+            if (!any) return;
+            var canvas = (RectTransform)transform; Vector2 min = new Vector2(1e6f, 1e6f), max = new Vector2(-1e6f, -1e6f);
+            for (int k = 0; k < 8; k++)
+            {
+                var w = new Vector3((k & 1) == 0 ? b.min.x : b.max.x, (k & 2) == 0 ? b.min.y : b.max.y, (k & 4) == 0 ? b.min.z : b.max.z);
+                var sp = cam.WorldToScreenPoint(w); if (sp.z <= 0f) return;
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas, sp, null, out var lp);
+                min = Vector2.Min(min, lp); max = Vector2.Max(max, lp);
+            }
+            min -= new Vector2(24, 16); max += new Vector2(24, 16);
+            const float L = 46f, T = 4f;
+            Vector2[] corners = { new Vector2(min.x, max.y), new Vector2(max.x, max.y), new Vector2(min.x, min.y), new Vector2(max.x, min.y) };
+            for (int c = 0; c < 4; c++)
+            {
+                var p0 = corners[c]; float sx = c % 2 == 0 ? 1f : -1f, sy = c < 2 ? -1f : 1f;
+                Place(brackets[c * 2], p0 + new Vector2(sx * L / 2, 0), new Vector2(L, T));
+                Place(brackets[c * 2 + 1], p0 + new Vector2(0, sy * L / 2), new Vector2(T, L));
+            }
+            MechScreenRect = new Rect(min, max - min);
+        }
+
+        static void Place(Image im, Vector2 at, Vector2 size) { var r = im.rectTransform; r.anchoredPosition = at; r.sizeDelta = size; }
+        /// The frame's rect on the canvas (with the brackets' margin), updated every frame in the garage: tests and tools check nothing covers it.
+        public Rect MechScreenRect { get; private set; }
+
+        void LateUpdate()
+        {
+            if (game == null || game.Phase != Phase.Garage) return;
+            LateUpdateFeeds(); LateUpdateLeaders(); LateUpdateBrackets();
         }
 
         void BuildShelf(RectTransform root)
         {
-            Panel = HlUi.Img(root, "Shelf", HlUi.Panel, ShelfBack, new Vector2(0, SY), new Vector2(SW, SH), Mid).rectTransform;
-            // the six slot tabs, a column on the left
-            for (int i = 0; i < 6; i++)
-            {
-                int s = i;
-                var tb = HlUi.Button(Panel, SlotNames[i], new Vector2(-SW / 2 + 130, 105 - i * 42), new Vector2(210, 38), Color.white, () => PickSlot((Slot)s), 26);
-                tb.name = "Tab " + SlotNames[i];
-                var tl = tb.GetComponentInChildren<Text>(); tl.alignment = TextAnchor.MiddleLeft; tl.color = HlUi.Ink0; var o = tl.GetComponent<Outline>(); if (o != null) o.enabled = false;
-                tl.rectTransform.anchoredPosition = new Vector2(18, 0); tl.rectTransform.sizeDelta = new Vector2(150, 30);   // room for the icon
-                HlUi.Img(tb.transform, "Icon", SlotIcons.For((Slot)i), PInk.Hex("6a5a8a"), new Vector2(-82, 0), new Vector2(28, 28), Mid);
-                slotNew[i] = HlUi.Img(tb.transform, "New", HlUi.Panel, HlUi.Dark, new Vector2(76, 0), new Vector2(48, 28), Mid);   // a crate part not looked at yet
-                HlUi.Label(slotNew[i].rectTransform, "NEW", MinText, PInk.Pink, Vector2.zero, new Vector2(46, 28), TextAnchor.MiddleCenter, true).horizontalOverflow = HorizontalWrapMode.Overflow;
-                slotNew[i].gameObject.SetActive(false);
-                tabs.Add(tb);
-            }
-            // the part cards: four show, the rest scroll sideways
-            var vp = HlUi.Img(Panel, "List", null, new Color(1, 1, 1, 0), new Vector2(ListX, 0), new Vector2(ListW, CardH + 4), Mid).rectTransform;
+            // the data column on PARTS: the slot's part cards (three show, the rest scroll), the picked part's line, chips and bars, and the action
+            Panel = HlUi.Img(root, "Shelf", HlUi.Panel, TermPanel, new Vector2(ColX, ColY), new Vector2(SW, SH), Mid).rectTransform;
+            HlUi.Img(Panel, "Rim", HlUi.Border, TermCyan, Vector2.zero, new Vector2(SW, SH), Mid).raycastTarget = false;
+            var vp = HlUi.Img(Panel, "List", null, new Color(1, 1, 1, 0), new Vector2(0, ListTop - ListH / 2), new Vector2(CardW + 4, ListH), Mid).rectTransform;
             vp.gameObject.AddComponent<RectMask2D>(); vp.GetComponent<Image>().raycastTarget = true;
             listContent = new GameObject("Rows", typeof(RectTransform)).GetComponent<RectTransform>();
             listContent.SetParent(vp, false);
-            listContent.anchorMin = new Vector2(0, 0); listContent.anchorMax = new Vector2(0, 1); listContent.pivot = new Vector2(0, 0.5f);
-            listContent.anchoredPosition = Vector2.zero; listContent.sizeDelta = new Vector2(CardStep, 0);
-            list = vp.gameObject.AddComponent<ScrollRect>(); list.content = listContent; list.viewport = vp; list.vertical = false; list.horizontal = true; list.movementType = ScrollRect.MovementType.Clamped; list.scrollSensitivity = 30f;
-            // the scroll arrows, over the list's ends, only when the slot has more cards than fit (audit G8, QA B3: the shoulder's fifth card)
-            scrollLeft = HlUi.Button(Panel, "<", new Vector2(ListX - ListW / 2 + 24, 0), new Vector2(44, 96), HlUi.Dark, () => ScrollBy(-1), 40);
-            scrollRight = HlUi.Button(Panel, ">", new Vector2(ListX + ListW / 2 - 24, 0), new Vector2(44, 96), HlUi.Dark, () => ScrollBy(1), 40);
+            listContent.anchorMin = new Vector2(0, 1); listContent.anchorMax = new Vector2(1, 1); listContent.pivot = new Vector2(0.5f, 1f);
+            listContent.anchoredPosition = Vector2.zero; listContent.sizeDelta = new Vector2(0, CardStep);
+            list = vp.gameObject.AddComponent<ScrollRect>(); list.content = listContent; list.viewport = vp; list.vertical = true; list.horizontal = false; list.movementType = ScrollRect.MovementType.Clamped; list.scrollSensitivity = 30f;
+            // the scroll arrows at the list's top and foot, only when the slot has more cards than fit (QA B3)
+            scrollLeft = HlUi.Button(Panel, "^", new Vector2(ColW / 2 - 26, ListTop - 20), new Vector2(40, 36), HlUi.Dark, () => ScrollBy(-1), 30);
+            scrollRight = HlUi.Button(Panel, "v", new Vector2(ColW / 2 - 26, ListTop - ListH + 20), new Vector2(40, 36), HlUi.Dark, () => ScrollBy(1), 30);
             scrollLeft.name = "ScrollLeft"; scrollRight.name = "ScrollRight";
             scrollLeft.navigation = scrollRight.navigation = new Navigation { mode = Navigation.Mode.None };   // mouse only: the keyboard scrolls to the focused card, and a focused arrow could hide itself
             scrollLeft.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow; scrollRight.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow;
             list.onValueChanged.AddListener(_ => ShowArrows());
-            // the detail column
-            // N8 (verifier pass 2: a two-line description was clipped by the shelf's top edge): the line hangs from the top (UpperLeft) in a
-            // box with room for three lines (the Bunker-buster's), from the list's right edge to the shelf's, so it can only grow down; the
-            // chips, the three bars (28 px apart), the action button and the error line are packed under it, 4 px apart and 3 px inside the shelf
-            line = HlUi.Label(Panel, "", MinText, HlUi.Ink0, new Vector2(LineX, LineTop - LineH / 2), new Vector2(LineW, LineH), TextAnchor.UpperLeft, false, 0f);
+            // the detail block under the cards: the line hangs from its top (it can only grow down), then the chips, the three bars, the
+            // action with UPGRADE and REPAIR beside it, and the success or error line
+            line = HlUi.Label(Panel, "", MinText, HlUi.Paper, new Vector2(LineX, LineTop - LineH / 2), new Vector2(LineW, LineH), TextAnchor.UpperLeft, false, 0f);
             line.name = "Line"; line.lineSpacing = 0.86f;
-            Chips = HlUi.Label(Panel, "", MinText, PInk.Hex("6a5a8a"), new Vector2(DX, 39), new Vector2(460, 24), TextAnchor.MiddleLeft, true);
+            float y0 = LineTop - LineH - 15f;
+            Chips = HlUi.Label(Panel, "", MinText, TermCyanSoft, new Vector2(DX, y0), new Vector2(LineW, 24), TextAnchor.MiddleLeft, true);
             bars = new HlUi.Bar[Bars.Length]; signs = new Text[Bars.Length];
             for (int i = 0; i < Bars.Length; i++)
             {
-                float y = 11 - i * 27;   // garage after pass: 27 apart and a 44-high button so BOUGHT clears the shelf's ink edge
-                HlUi.Label(Panel, Bars[i].ToString().ToUpperInvariant(), 28, HlUi.Ink0, new Vector2(DX - 160, y), new Vector2(140, 24), TextAnchor.MiddleLeft, true).name = "Bar " + Bars[i];
-                bars[i] = HlUi.MakeBar(Panel, "", new Vector2(DX + 20, y), 220);
-                var track = (RectTransform)bars[i].Now.transform.parent; track.sizeDelta = new Vector2(220, 22);
+                float y = y0 - 28 - i * 27;
+                HlUi.Label(Panel, Bars[i].ToString().ToUpperInvariant(), 28, HlUi.Paper, new Vector2(DX - 140, y), new Vector2(130, 24), TextAnchor.MiddleLeft, true).name = "Bar " + Bars[i];
+                bars[i] = HlUi.MakeBar(Panel, "", new Vector2(DX + 30, y), 200);
+                var track = (RectTransform)bars[i].Now.transform.parent; track.sizeDelta = new Vector2(200, 20);
                 bars[i].Value.text = ""; bars[i].Value.gameObject.SetActive(false); bars[i].Label.gameObject.SetActive(false);
-                signs[i] = HlUi.Label(Panel, "", MinText, HlUi.Ink0, new Vector2(DX + 180, y), new Vector2(90, 24), TextAnchor.MiddleCenter, true);
+                signs[i] = HlUi.Label(Panel, "", MinText, HlUi.Paper, new Vector2(DX + 175, y), new Vector2(64, 24), TextAnchor.MiddleCenter, true);
             }
-            // QA B4/B5: the one button is 280 wide so UPGRADE and REPAIR get 180 each beside it (NEED 57 MORE fits on one line); the success and
-            // error lines are kept short (PlayerWords) so they stay on one line
-            action = HlUi.Button(Panel, PlayerWords.Fit, new Vector2(DX - 90, -81), new Vector2(280, 44), PInk.Pink, Act, 32);
-            upgrade = HlUi.Button(Panel, "UPGRADE", new Vector2(DX + 150, -77), new Vector2(180, 34), HlUi.Paper, Upgrade, MinText, false);
-            repair = HlUi.Button(Panel, "REPAIR", new Vector2(DX + 150, -115), new Vector2(180, 34), HlUi.Paper, Repair, MinText, false);
+            float ya = y0 - 28 - 2 * 27 - 40;
+            action = HlUi.Button(Panel, PlayerWords.Fit, new Vector2(DX - 92, ya), new Vector2(240, 44), PInk.Pink, Act, 28);
+            upgrade = HlUi.Button(Panel, "UPGRADE", new Vector2(DX + 122, ya + 8), new Vector2(176, 34), HlUi.Paper, Upgrade, MinText, false);
+            repair = HlUi.Button(Panel, "REPAIR", new Vector2(DX + 122, ya - 30), new Vector2(176, 34), HlUi.Paper, Repair, MinText, false);
             upgrade.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow; repair.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow;
-            msg = HlUi.Label(Panel, "", MinText, PInk.Pink, new Vector2(DX - 90, -120), new Vector2(280, 26), TextAnchor.MiddleCenter, false, 0f);
-            msg.horizontalOverflow = HorizontalWrapMode.Overflow;   // one line, never down out of the shelf (QA B4)
+            msg = HlUi.Label(Panel, "", MinText, PInk.Pink, new Vector2(DX - 92, ya - 38), new Vector2(240, 26), TextAnchor.MiddleCenter, false, 0f);
+            msg.horizontalOverflow = HorizontalWrapMode.Overflow;   // one line, never down out of the column (QA B4)
         }
 
         void BuildHolo(RectTransform root)
         {
-            // POWERS: a cyan holo over the bay (canon garage-powers-v1); Trace (R) is not a power and sits last, always on R
-            var holo = HlUi.Img(root, "PowersHolo", HlUi.Panel, HoloFill, new Vector2(HoloX, 170), new Vector2(1000, HoloH), Mid);   // round 3: right of the mech, so the frame stays in view
+            // POWERS: Dz33's Netsight takes the column (her feed stays up top); Trace (R) is not a power and sits last, always on R
+            var holo = HlUi.Img(root, "PowersHolo", HlUi.Panel, HoloFill, new Vector2(HoloX, ColY), new Vector2(ColW, HoloH), Mid);
             handPanel = holo.rectTransform;
             var rim = HlUi.Img(handPanel, "Rim", HlUi.Border, HoloRim, Vector2.zero, Vector2.zero, Mid); rim.rectTransform.anchorMin = Vector2.zero; rim.rectTransform.anchorMax = Vector2.one; rim.rectTransform.sizeDelta = Vector2.zero;
-            HlUi.Label(handPanel, PlayerWords.PowersCaps, 56, HoloRim, new Vector2(-220, 158), new Vector2(520, 70), TextAnchor.MiddleLeft, true, 2f);
+            HlUi.Label(handPanel, PlayerWords.PowersCaps, 44, HoloRim, new Vector2(0, HoloH / 2 - 40), new Vector2(ColW - 30, 56), TextAnchor.MiddleCenter, true, 2f);
             for (int i = 0; i < NetCards.Length; i++)
             {
                 int pw = NetCards[i];
-                var b = HlUi.Button(handPanel, "", new Vector2(-366 + i * 244, 48), new Vector2(224, 150), new Color(0.05f, 0.22f, 0.27f, 0.72f), () => PickPower(pw), MinText, false);
+                var b = HlUi.Button(handPanel, "", new Vector2(i % 2 == 0 ? -108 : 108, 205 - (i / 2) * 152), new Vector2(206, 140), new Color(0.05f, 0.22f, 0.27f, 0.72f), () => PickPower(pw), MinText, false);
                 b.name = pw == NetsightRules.Ping ? "Trace card" : "Power card " + i;
                 b.GetComponentInChildren<Text>().text = "";
-                cardRim[i] = HlUi.Img(b.transform, "Rim", HlUi.Border, HoloRim, Vector2.zero, new Vector2(224, 150), Mid);
-                cardCap[i] = HlUi.Img(b.transform, "Key", HlUi.Panel, Color.white, new Vector2(-78, 42), new Vector2(42, 42), Mid);
-                cardKey[i] = HlUi.Label(cardCap[i].rectTransform, "", 28, HlUi.Ink0, Vector2.zero, new Vector2(40, 40), TextAnchor.MiddleCenter, true);
-                cardName[i] = HlUi.Label(b.transform, "", 40, Color.white, new Vector2(0, -10), new Vector2(200, 50), TextAnchor.MiddleLeft, true, 1.5f);
-                cardSub[i] = HlUi.Label(b.transform, "", MinText, PInk.Hex("cfeff4"), new Vector2(0, -50), new Vector2(204, 30), TextAnchor.MiddleLeft);
+                cardRim[i] = HlUi.Img(b.transform, "Rim", HlUi.Border, HoloRim, Vector2.zero, new Vector2(206, 140), Mid);
+                cardCap[i] = HlUi.Img(b.transform, "Key", HlUi.Panel, Color.white, new Vector2(-70, 38), new Vector2(40, 40), Mid);
+                cardKey[i] = HlUi.Label(cardCap[i].rectTransform, "", 28, HlUi.Ink0, Vector2.zero, new Vector2(38, 38), TextAnchor.MiddleCenter, true);
+                cardName[i] = HlUi.Label(b.transform, "", 36, Color.white, new Vector2(0, -8), new Vector2(190, 46), TextAnchor.MiddleLeft, true, 1.5f);
+                cardSub[i] = HlUi.Label(b.transform, "", MinText, PInk.Hex("cfeff4"), new Vector2(0, -44), new Vector2(190, 30), TextAnchor.MiddleLeft);
                 cardSub[i].horizontalOverflow = HorizontalWrapMode.Overflow;
                 powerCards[i] = b;
             }
-            handHint = HlUi.Label(handPanel, "", 26, PInk.Hex("e6fbff"), new Vector2(-30, -62), new Vector2(900, 34), TextAnchor.MiddleLeft);
-            costLine = HlUi.Label(handPanel, "", MinText, PInk.Hex("9fe9f6"), new Vector2(-110, -98), new Vector2(740, 30), TextAnchor.MiddleLeft);
-            bwLine = HlUi.Label(handPanel, BandwidthLine, MinText, PInk.Hex("9fe9f6"), new Vector2(-110, -130), new Vector2(740, 30), TextAnchor.MiddleLeft);
-            netMsg = HlUi.Label(handPanel, "", MinText, PInk.Pink, new Vector2(-110, -164), new Vector2(740, 30), TextAnchor.MiddleLeft, false, 0f);   // review S1: the holo's own error line (the shelf's is hidden on POWERS)
-            netUpgrade = HlUi.Button(handPanel, "", new Vector2(380, -118), new Vector2(200, 50), PInk.Pink, UpgradeNet, 26);
+            handHint = HlUi.Label(handPanel, "", 24, PInk.Hex("e6fbff"), new Vector2(0, -82), new Vector2(ColW - 30, 58), TextAnchor.UpperLeft);
+            costLine = HlUi.Label(handPanel, "", MinText, PInk.Hex("9fe9f6"), new Vector2(0, -132), new Vector2(ColW - 30, 30), TextAnchor.MiddleLeft);
+            bwLine = HlUi.Label(handPanel, BandwidthLine, MinText, PInk.Hex("9fe9f6"), new Vector2(0, -180), new Vector2(ColW - 30, 56), TextAnchor.UpperLeft);
+            netMsg = HlUi.Label(handPanel, "", MinText, PInk.Pink, new Vector2(0, -228), new Vector2(ColW - 30, 30), TextAnchor.MiddleLeft, false, 0f);   // review S1: the holo's own error line (the shelf's is hidden on POWERS)
+            netUpgrade = HlUi.Button(handPanel, "", new Vector2(0, -290), new Vector2(240, 50), PInk.Pink, UpgradeNet, 26);
         }
 
         // round 4 GF-4: with no op picked Dao's card is short (it only says where the next raid comes from); its top edge stays put
-        public const float NoteH = 520f, NoteCompactH = 300f, NoteX = 265f, NoteScale = 0.78f;
+        public const float NoteH = 520f, NoteCompactH = 300f, NoteX = ColX, NoteY = 70f, NoteScale = 0.8f;   // garage rework: Dao's job sheet opens in the data column
         bool noteCompact;
         void SetNoteCompact(bool c)
         {
@@ -312,7 +518,7 @@ namespace Hardlight.Runtime.Ui
             // the condition, and Replay a seed with its twist.
             Note = HlUi.Img(root, "ContractNote", HlUi.Panel, NoteBack, new Vector2(280, -40), new Vector2(560, 520), Mid).rectTransform;   // left of DROP IN
             Note.localRotation = Quaternion.Euler(0, 0, 1.5f);
-            Note.anchoredPosition = new Vector2(NoteX, -40); Note.localScale = Vector3.one * NoteScale;   // round 4 GF-4: smaller and left of Dao, so they and the counter stay in view
+            Note.anchoredPosition = new Vector2(NoteX, NoteY); Note.localScale = Vector3.one * NoteScale;   // round 4 GF-4: smaller and left of Dao, so they and the counter stay in view
             HlUi.Img(Note, "Pin", HlUi.Ring, PInk.Pink, new Vector2(0, 244), new Vector2(26, 26), Mid);
             noteLevel = HlUi.Label(Note, "", 40, HlUi.Ink0, new Vector2(0, 205), new Vector2(520, 50), TextAnchor.MiddleCenter, true);
             NoteHead = HlUi.Label(Note, "CONTRACT · SHARED", MinText, PInk.Hex("1a7f86"), new Vector2(0, 168), new Vector2(520, 28), TextAnchor.MiddleCenter, true);
@@ -386,6 +592,7 @@ namespace Hardlight.Runtime.Ui
         {
             if (on && !gameObject.activeSelf && saveCode != null) { ResetCode(); CloseFolds(); }   // a fresh visit opens on PARTS (S3 review S3)
             gameObject.SetActive(on);
+            Garage.GarageFeeds.SetLive(on);   // the crew feeds render only while the garage is up
             if (on) ApplyBackdrop();
         }
 
@@ -417,8 +624,14 @@ namespace Hardlight.Runtime.Ui
 
         void ApplyTab()
         {
-            for (int i = 0; i < 3; i++) crewTabs[i].GetComponent<Image>().color = i == (int)Current ? PInk.Pink : TabDark;
+            for (int i = 0; i < 3; i++)
+            {
+                bool on = i == (int)Current;
+                crewTabs[i].GetComponent<Image>().color = on ? PInk.Pink : TabDark;
+                var cap = crewTabs[i].GetComponentInChildren<Text>(); if (cap != null && cap.name != "Crew") cap.color = on ? HlUi.Ink0 : HlUi.Paper;   // the feed's caption: cream on the dark strip, ink on the open (pink) one
+            }
             Panel.gameObject.SetActive(Current == Tab.Parts);
+            if (Rail != null) Rail.gameObject.SetActive(Current == Tab.Parts);   // the slot tiles and their leader lines belong to PARTS
             if (frames != null) frames.gameObject.SetActive(Current == Tab.Parts);   // the FRAME strip belongs to PARTS
             handPanel.gameObject.SetActive(Current == Tab.Powers);
             Note.gameObject.SetActive(Current == Tab.NextRaid);
@@ -440,7 +653,7 @@ namespace Hardlight.Runtime.Ui
             copied = true; HlUi.SetText(saveCode, "COPIED"); codeText.text = HlGame.ShortCode(game.ResumeCode());
         }
 
-        void PickSlot(Slot s) { slot = s; selected = game.Campaign.FittedIn(slot); msg.text = ""; Refresh(); list.horizontalNormalizedPosition = 0f; ShowArrows(); }
+        void PickSlot(Slot s) { slot = s; selected = game.Campaign.FittedIn(slot); msg.text = ""; Refresh(); ListPos = 0f; ShowArrows(); }
 
         void PickRow(string id) { selected = id; msg.text = ""; if (id != null && SalvageRules.IsNew(game.Campaign.Save, id)) { SalvageRules.MarkSeen(game.Campaign.Save, id); game.Save(game.Campaign.Save); } Refresh(); OnSelect?.Invoke(slot, id); }   // a crate item is New until the player looks at it
 
@@ -451,7 +664,7 @@ namespace Hardlight.Runtime.Ui
             HlUi.SetText(drop, DropLabel(game.InCoop, game.NextRaidPreview().HasValue, game.Campaign.AtRestStop));
             var c = game.Campaign; var s = c.Save;
             if (selected == null && Parts.Starter[(int)slot] != null) selected = c.FittedIn(slot);
-            for (int i = 0; i < tabs.Count; i++) tabs[i].GetComponent<Image>().color = i == (int)slot ? PInk.Pink : Color.white;
+            for (int i = 0; i < tabs.Count; i++) tabs[i].GetComponent<Image>().color = i == (int)slot ? PInk.Pink : TermPanel;   // the picked slot's tile lights pink
             for (int i = 0; i < slotNew.Length; i++) slotNew[i].gameObject.SetActive(SlotNew(c, (Slot)i));
             collection.gameObject.SetActive(!game.InCoop);
             if (!keepSaid) msg.text = "";   // QA B6: a line from an earlier press never outlives a change of state
@@ -464,7 +677,7 @@ namespace Hardlight.Runtime.Ui
                 foreach (var t in rows) { if (Application.isPlaying) Destroy(t.gameObject); else DestroyImmediate(t.gameObject); }   // edit mode tests refresh too
                 rows.Clear(); views.Clear();
                 for (int i = 0; i < parts.Count; i++) rows.Add(Row(parts[i], i));
-                listContent.sizeDelta = new Vector2(Mathf.Max(1, parts.Count) * CardStep + 8, 0);
+                listContent.sizeDelta = new Vector2(0, Mathf.Max(1, parts.Count) * CardStep + 4);
                 rowsSlot = (int)slot; CardBuilds++;
             }
             for (int i = 0; i < views.Count; i++) UpdateCard(views[i], parts[i]);
@@ -700,8 +913,8 @@ namespace Hardlight.Runtime.Ui
 
         /// The art box on a card, width over height: the card art is cropped to it so the part fills the box (garage round 3: the whole
         /// 3:4 card shrank the part to a thumbnail). Full width, a band round the part (55% up the card), the corner frame cut off.
-        public static float CardBoxAspect => (CardW - 12 - 2 * CardPad) / CardArtH;
-        public const float CardCropCentre = 0.53f, CardCropShare = 0.7f;
+        public static float CardBoxAspect => CardArtW / CardArtH;
+        public const float CardCropCentre = 0.53f, CardCropShare = 0.5f;
         public static Rect CardCrop(int w, int h)
         {
             float ch = Mathf.Min(h, Mathf.Max(w / CardBoxAspect, h * CardCropShare));   // a band, not the box's exact shape: the parts run corner to corner
@@ -758,39 +971,39 @@ namespace Hardlight.Runtime.Ui
             string id = p?.Id;
             var b = HlUi.Button(listContent, "", Vector2.zero, new Vector2(CardW, CardH), Color.white, () => PickRow(id), 26, false);
             b.name = "Row " + (id ?? "empty");
-            var rt = (RectTransform)b.transform; rt.anchorMin = rt.anchorMax = new Vector2(0, 0.5f); rt.pivot = new Vector2(0, 0.5f); rt.anchoredPosition = new Vector2(8 + i * CardStep, 0);
+            var rt = (RectTransform)b.transform; rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f); rt.pivot = new Vector2(0.5f, 1f); rt.anchoredPosition = new Vector2(0, -4 - i * CardStep);
             b.GetComponentInChildren<Text>().text = "";
             var face = HlUi.Img(b.transform, "Face", HlUi.Panel, FacePlain, Vector2.zero, new Vector2(CardW - 12, CardH - 12), Mid);
-            // verifier F2: the words keep CardPad clear of the face's ink edge. From the top: the art box (150 tall) with the rarity mark and
-            // WORN on its top corners and the range chip on its foot; the name (two lines for the long ones); Mk on the left and the state
-            // (price, OWNED, NEW, FITTED) on the right
-            float fw = CardW - 12, inner = fw - 2 * CardPad, top = (CardH - 12) / 2 - CardPad, artY = top - CardArtH / 2, artFoot = top - CardArtH;
+            // a wide data card (garage rework): the art on the left with the rarity mark on its top and WORN on its foot; on the right the
+            // name, the range chip, then Mk on the left and the state (price, OWNED, NEW, FITTED) on the right. CardPad clear of the ink edge.
+            float fw = CardW - 12, fh = CardH - 12, inner = fw - 2 * CardPad, top = fh / 2 - CardPad, left = -fw / 2 + CardPad;
+            float artX = left + CardArtW / 2, textL = left + CardArtW + 10, textW = fw / 2 - CardPad - textL, textX = textL + textW / 2;
             var cardArt = CardArt(id);
-            var pic = HlUi.Img(face.rectTransform, "Art", cardArt != null ? cardArt : HlUi.Hatch, Color.white, new Vector2(0, artY), new Vector2(inner, CardArtH), Mid);
+            var pic = HlUi.Img(face.rectTransform, "Art", cardArt != null ? cardArt : HlUi.Hatch, Color.white, new Vector2(artX, 0), new Vector2(CardArtW, CardArtH), Mid);
             pic.preserveAspect = cardArt != null;
-            if (cardArt == null) { pic.type = Image.Type.Tiled; pic.name = "Hatch"; }   // a part with no card art yet (ASSET-043 is a spec)
+            if (cardArt == null) { pic.type = Image.Type.Tiled; pic.name = "Hatch"; }   // a part with no card art yet
             var v = new CardView { Id = id, Back = b.GetComponent<Image>(), Face = face };
             if (p != null)
             {
-                HlUi.Img(face.rectTransform, "RarityChip", HlUi.Panel, RarityColour(p.Rarity), new Vector2(-inner / 2 + 45, top - 15), new Vector2(90, 30), Mid);
-                var rw = HlUi.Label(face.rectTransform, PlayerWords.RarityWord(p.Rarity), MinText, Color.white, new Vector2(-inner / 2 + 45, top - 15), new Vector2(86, 30), TextAnchor.MiddleCenter, true, 1.5f);
+                HlUi.Img(face.rectTransform, "RarityChip", HlUi.Panel, RarityColour(p.Rarity), new Vector2(left + 44, top - 15), new Vector2(88, 30), Mid);
+                var rw = HlUi.Label(face.rectTransform, PlayerWords.RarityWord(p.Rarity), MinText, Color.white, new Vector2(left + 44, top - 15), new Vector2(84, 30), TextAnchor.MiddleCenter, true, 1.5f);
                 rw.name = "Rarity";
             }
-            v.WornChip = HlUi.Img(face.rectTransform, "WornChip", HlUi.Panel, PInk.Pink, new Vector2(inner / 2 - 58, top - 15), new Vector2(116, 30), Mid);
-            v.Worn = HlUi.Label(face.rectTransform, "", MinText, Color.white, new Vector2(inner / 2 - 58, top - 15), new Vector2(112, 30), TextAnchor.MiddleCenter, true, 1.5f);
+            v.WornChip = HlUi.Img(face.rectTransform, "WornChip", HlUi.Panel, PInk.Pink, new Vector2(artX, -top + 15), new Vector2(CardArtW, 30), Mid);
+            v.Worn = HlUi.Label(face.rectTransform, "", MinText, Color.white, new Vector2(artX, -top + 15), new Vector2(CardArtW - 4, 30), TextAnchor.MiddleCenter, true, 1.5f);
             v.Worn.name = "Worn";
+            var t = HlUi.Label(face.rectTransform, p == null ? "Empty" : p.Name, CardName, HlUi.Ink0, new Vector2(textX, top - 17), new Vector2(textW, 34), TextAnchor.MiddleLeft);
+            t.name = "Name"; t.horizontalOverflow = HorizontalWrapMode.Wrap; t.resizeTextForBestFit = true; t.resizeTextMinSize = MinText; t.resizeTextMaxSize = CardName;
             var chip = RangeChip(p);
             if (chip.HasValue)
             {
-                HlUi.Img(face.rectTransform, "RangeBack", HlUi.Panel, new Color(0.98f, 0.96f, 0.92f, 0.88f), new Vector2(0, artFoot + 16), new Vector2(inner, 32), Mid);
-                var cl = HlUi.Label(face.rectTransform, chip.Value.text, MinText, chip.Value.weak ? PInk.Pink : HlUi.Dark, new Vector2(0, artFoot + 16), new Vector2(inner - 16, 32), TextAnchor.MiddleCenter, chip.Value.weak);   // centred inside the pill's ink ends   // 32 high: a 22 px line is 30 px at canvas scale 1
+                HlUi.Img(face.rectTransform, "RangeBack", HlUi.Panel, new Color(0.98f, 0.96f, 0.92f, 0.88f), new Vector2(textX, -1), new Vector2(textW, 30), Mid);
+                var cl = HlUi.Label(face.rectTransform, chip.Value.text, MinText, chip.Value.weak ? PInk.Pink : HlUi.Dark, new Vector2(textX, -1), new Vector2(textW - 16, 30), TextAnchor.MiddleCenter, chip.Value.weak);   // centred inside the pill's ink ends
                 cl.name = "Range";
             }
-            var t = HlUi.Label(face.rectTransform, p == null ? "Empty" : p.Name, CardName, HlUi.Ink0, new Vector2(0, artFoot - 2 - 26), new Vector2(inner, 52), TextAnchor.MiddleLeft);
-            t.name = "Name";
-            v.Mk = HlUi.Label(face.rectTransform, "", MinText, HlUi.Dark, new Vector2(-inner / 2 + 50, -top + 15), new Vector2(100, 30), TextAnchor.MiddleLeft);
+            v.Mk = HlUi.Label(face.rectTransform, "", MinText, HlUi.Dark, new Vector2(textL + 50, -top + 15), new Vector2(100, 30), TextAnchor.MiddleLeft);
             v.Mk.name = "Mk";
-            v.State = HlUi.Label(face.rectTransform, "", CardStateSize, HlUi.Ink0, new Vector2(inner / 2 - 55, -top + 15), new Vector2(110, 30), TextAnchor.MiddleRight, true);
+            v.State = HlUi.Label(face.rectTransform, "", CardStateSize, HlUi.Ink0, new Vector2(fw / 2 - CardPad - 60, -top + 15), new Vector2(120, 30), TextAnchor.MiddleRight, true);
             v.State.name = "State";
             views.Add(v);
             return b;
@@ -812,33 +1025,36 @@ namespace Hardlight.Runtime.Ui
 
         // ---- the scroll arrows and keys
 
-        /// Which arrows show: only when the cards overflow the list, and not at the end the list already sits at.
+        /// Which arrows show: only when the cards overflow the list, and not at the end the list already sits at (pos 0 is the top).
         public static (bool left, bool right) Arrows(int cards, float pos)
         {
-            bool over = cards * CardStep + 8 > ListW + 1f;
+            bool over = cards * CardStep + 4 > ListH + 1f;
             return (over && pos > 0.01f, over && pos < 0.99f);
         }
 
+        // the list's place from its top, 0..1 (ScrollRect's vertical position runs the other way)
+        float ListPos { get => 1f - list.verticalNormalizedPosition; set => list.verticalNormalizedPosition = 1f - Mathf.Clamp01(value); }
+
         void ShowArrows()
         {
-            var a = Arrows(views.Count, list.horizontalNormalizedPosition);
+            var a = Arrows(views.Count, ListPos);
             scrollLeft.gameObject.SetActive(a.left); scrollRight.gameObject.SetActive(a.right);
         }
 
         void ScrollBy(int dir)
         {
-            float over = views.Count * CardStep + 8 - ListW; if (over <= 1f) return;
-            list.horizontalNormalizedPosition = Mathf.Clamp01(list.horizontalNormalizedPosition + dir * CardStep / over);
+            float over = views.Count * CardStep + 4 - ListH; if (over <= 1f) return;
+            ListPos = ListPos + dir * CardStep / over;
             ShowArrows();
         }
 
         // Keeps a card that took the keyboard focus inside the list's window.
         void ScrollTo(int i)
         {
-            float over = views.Count * CardStep + 8 - ListW; if (over <= 1f) return;
-            float x0 = 8 + i * CardStep, x1 = x0 + CardW, at = list.horizontalNormalizedPosition * over;
-            if (x0 < at) list.horizontalNormalizedPosition = Mathf.Clamp01(x0 / over);
-            else if (x1 > at + ListW) list.horizontalNormalizedPosition = Mathf.Clamp01((x1 - ListW) / over);
+            float over = views.Count * CardStep + 4 - ListH; if (over <= 1f) return;
+            float y0 = 4 + i * CardStep, y1 = y0 + CardH, at = ListPos * over;
+            if (y0 < at) ListPos = y0 / over;
+            else if (y1 > at + ListH) ListPos = (y1 - ListH) / over;
             ShowArrows();
         }
 
@@ -905,6 +1121,22 @@ namespace Hardlight.Runtime.Ui
         }
 
         static string Roman(int n) => PlayerWords.Roman(n);
+    }
+
+    /// The bay behind the garage UI: a drag turns the frame on its turntable (GarageMech.Drag), letting go hands it back to the sway.
+    public sealed class GarageTurnDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+    {
+        GarageScreen owner;
+        public void Init(GarageScreen s) { owner = s; }
+        Garage.GarageMech Mech => HlGame.Instance != null ? HlGame.Instance.GarageMech : null;
+        public void OnBeginDrag(PointerEventData e) { }
+        public void OnDrag(PointerEventData e)
+        {
+            var m = Mech; if (m == null) return;
+            float scale = owner != null && owner.transform.lossyScale.x > 0f ? owner.transform.lossyScale.x : 1f;   // screen pixels to canvas pixels
+            m.Drag(-e.delta.x / scale * Garage.GarageMech.DragDegPerPx);
+        }
+        public void OnEndDrag(PointerEventData e) { var m = Mech; if (m != null) m.EndDrag(); }
     }
 
     // The six slot icons, drawn once in code as ink pictograms (no texture files): white fill (takes the tint), dark outline.
