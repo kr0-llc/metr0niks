@@ -2,7 +2,7 @@
 id: ASSET-078
 name: "Enforcer: three new concepts"
 category: enemy
-status: review
+status: canon
 owner: art-director
 lore_ids: [enemy.enforcer, faction.government]
 target: concept
@@ -12,9 +12,9 @@ tool: scenario
 model: "Gemini 3.1 Flash (model_google-gemini-3-1-flash), 2K, 21:9"
 credit_budget: 100
 reference_images: [art/characters/elite/canon/turnaround-v1.jpg]
-canon: []
+canon: [art/characters/enforcer/canon/turnaround-v2.jpg]
 tags: [ink, enemies, enforcer, state, mech, rival, concept, hardlight]
-canon_tags: []
+canon_tags: ["art/characters/enforcer/canon/turnaround-v2.jpg | enforcer interceptor state mech turnaround canon"]
 updated: 2026-11-20
 ---
 
@@ -42,4 +42,9 @@ kr0, 2026-11-20, Review Desk mark on [GDD-D141](../../decisions/gdd-decisions.md
 
 ## kr0's marks
 
-Pick asked on the Review Desk (`q-enforcer-concept`) and in the thread "Concept the Enforcer enemy".
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-20 | concept-r1 | keep, starred b-interceptor.jpg | (no note; submission sub-20261120025857-220) |
+| 2026-11-20 | q-enforcer-concept | B Interceptor | Review Desk and thread decision card |
+
+Canon: `art/characters/enforcer/canon/turnaround-v2.jpg` (B Interceptor). Kept as drawn: straight knees with claw feet, not the digitigrade legs the prompt asked for. A and C stay in drafts.

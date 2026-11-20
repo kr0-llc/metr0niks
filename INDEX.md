@@ -20,6 +20,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [review/questions.json](review/questions.json) | Open questions for kr0 that have no other home (any agent adds) |
 | [tools/gap/README.md](tools/gap/README.md) | The gap agent (`npm run gap`): GDD and backlog against the code, `priority_score()`, claim check, build loop |
 | [submissions/metr0niks-gap-agent/README.md](submissions/metr0niks-gap-agent/README.md) | Course write-up: the gap agent and the remappable keys it built |
+| [research/2026-11-20-cyberpunk-metropolis-kit.md](research/2026-11-20-cyberpunk-metropolis-kit.md) | Real cyberpunk metropolises (Hong Kong, Kowloon, Chongqing, Shenzhen, Tokyo, Ruhr) and the three game directions, distilled into rules for the Foundry Belt modular kit |
 | [research/2026-11-16-project-desk-plan.md](research/2026-11-16-project-desk-plan.md) | Project Desk plan: the Review Desk as a web app on kr0's PC (Cloudflare Tunnel and Access), git as the marks' source of truth, notify chain, parity checklist, milestones M0 to M5, open questions |
 | [tools/rag/README.md](tools/rag/README.md) | The RAG and lore system: corpus, retrieval, context packs, NPC profiles and flags, critic, eval |
 | [tools/rag/eval/golden.json](tools/rag/eval/golden.json) | RAG golden queries (`npm run rag:eval`); baseline in `eval/baseline.json` |
@@ -124,6 +125,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [content/text/npc/2026-11-04-dz33-voice.yaml](content/text/npc/2026-11-04-dz33-voice.yaml) | Dz33's voice profile, three takes consolidated on kr0's word (2026-11-06) |
 | [feedback/synthetic/narrative-consistency/2026-11-02-unit-codex.md](feedback/synthetic/narrative-consistency/2026-11-02-unit-codex.md) | Narrative-consistency report on the unit codex |
 | [feedback/synthetic/qa/2026-11-03-playtester-run2.md](feedback/synthetic/qa/2026-11-03-playtester-run2.md) | Hardlight playtester run 2: kiter and ace bot runs (`runs2/`), hands-on screenshots (`art/hardlight/playtest/2026-11-03-run2/`), run-1 comparison, go/no-go for itch |
+| [feedback/synthetic/qa/2026-11-20-garage-before.md](feedback/synthetic/qa/2026-11-20-garage-before.md) | Garage pass, before: 1080p captures of every garage tab, the city map, the title-to-garage cut and a 10 s bay clip (`art/hardlight/garage-pass/before/`), hands-on UX bugs and confusions |
 | [feedback/synthetic/qa/2026-11-20-garage-after.md](feedback/synthetic/qa/2026-11-20-garage-after.md) | Garage pass, after: the same captures on the finished garage (`art/hardlight/garage-pass/after/`, plus 16:10, 21:9, the buy beat and the Longshot deny), what the verifier fixed, before-vs-after by id (before set on main, `art/hardlight/garage-pass/before/`), the keyboard pass, what still looks off |
 | [art/reviews/hardlight-reference-r1.html](art/reviews/hardlight-reference-r1.html) | Tabbed artboard: style, crew and enemy 360 sheets, level concepts (published https://claude.ai/artifact/QJagHNsS4Ti134SE2f6ozT) |
 | [art/prompts/_turnaround-template.txt](art/prompts/_turnaround-template.txt) | Prompt template for 360 reference sheets |

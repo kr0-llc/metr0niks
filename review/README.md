@@ -28,6 +28,7 @@ The desk opens on Home (counts, next for the crew from `BOARD.md`, open question
 | Decisions > Questions | `review/questions.json` (status `open`), `reference.json` `questions`, and the bullets of `design/proposals.md` section 3 | status `answered` or `dropped`; the bullet leaves section 3 |
 | Decisions > Decisions | rows with Status `Proposed…` in `decisions/{gdd,tdd,lore}-decisions.md` | the row says Accepted or Rejected |
 | Sound | `reference.json` `sounds` (ids `s-...`); Play runs `tools/review/synth.js` (port of `HlSynth.cs`); each mark also saves a Source (synth, unity, file) | the cue is kept, fixed in `HlSynth` and `synth.js`, or removed; then update `reference.json` |
+| Listen | one item per unique audio file, kind `audio`, ids `aud-<name>` (`aud-music-boss`, `aud-sfx-dash`; `aud-ink-<name>` for `art/ink-proto/audio/`, `aud-draft-<name>` for other audio under `art/`). Sources: `unity/Assets/Hardlight/Resources/HlAudio/{Music,Sfx}` (what the game plays), `art/ink-proto/audio`, any other `.mp3/.ogg/.wav` under `art/` (not `_*`); byte-identical files (the soundtrack drafts) are one item that lists every path. Each card has an audio player, a short `plays:` line (the music cue, or the Sfx a sound would hook to) and the length. The **Krew radio** bar on top plays the Music items shuffled, one track after another with a 1.5 s crossfade, with skip, pause and volume (the volume and fade do nothing on iPhone, a browser limit); keep / fix / drop and a note under it stage a mark for the track that is playing, like any card. Marks route to the fallback (coordinator) | the file is kept, retuned, or removed; the item goes with the file |
 | Captures and prototypes | every folder under `art/` with images (skips `_*` and `.*`; `sprites/` shows one image, others up to 24), sub-views Hardlight, Playtest, Prototypes, Characters, Drafts, Other | never; it is the gallery |
 | Library | `review/library.json` | edit the file |
 | Staged marks | every staged mark, grouped by the thread it goes to; the Submit button on this page sends them and shows what was sent | drafts leave when submitted |
@@ -43,19 +44,21 @@ To ask kr0 something that has no other home, add an entry to `review/questions.j
 The desk is a snapshot of `main`, published as an artifact. A thread that only edits the repo has not put anything on the desk: until 2026-11-20 threads did that and stopped, so the desk sat days behind. Now:
 
 - **One step: sync.** After pushing a desk item, fire the scheduled task "Metr0niks Review Desk sync" (`review/desk.json` `sync`: `fire_trigger` with its `trigger_id`, no text). It also runs at 06:47 and 18:47 New York time, and kr0 can press **Sync now** in the desk header. The run pulls main, runs `npm run review:sync`, uploads new images, publishes, and commits `review/assets.json` and `review/published.json`. A thread may run the same steps itself instead.
-- **`npm run review:sync`** = build, then print the plan: image upload batches (`.cache/review/upload.json`), the page, and the files to send (`.cache/review/publish-files.json`: new or changed models, `rag/chunks.json`, the newest capture set).
+- **`npm run review:sync`** = build, then print the plan: image upload batches (`.cache/review/upload.json`), the page, and the files to send (`.cache/review/publish-files.json`: new or changed models and audio files, `rag/chunks.json`, the newest capture set).
 - **The header shows the commit the desk was built from** and says "may be behind main" after 12 hours.
 
 **Images.** Every review image (art drafts, canon, sheets, boards; everything but the browse-only gallery) is served full size (long side 2400 px, JPEG q88) from the desk's asset store, not squeezed into the page. The build prepares each one once as `.cache/review/up/rd-<sha1 of the file>.jpg`; `review/assets.json` maps that key to the url the upload returned, so an unchanged image is never uploaded twice. After uploading a batch (Artifact publish with `url`, `asset: true`, `file_paths`), record the urls with `npm run review:assets-from-log -- <session transcript .jsonl> > up.json` (or write the `{file, url}` list by hand) and `npm run review:assets -- up.json`, then build again. Images not uploaded yet show as small inline thumbnails. The gallery (about 1,500 images) stays inline at the largest size that fits the 16 MB page. Click any image to open it; click again to zoom to full size; "Open full size" opens the file.
 
-**Limits.** One artifact version holds at most 256 MiB of files and 16 MiB a file; the 3D models use most of it, so `plan` lists models it cannot serve ("Not served"). Retire old models (or drop their `.glb` from `art/`) to make room. `review/published.json` records which models the desk serves.
+**Audio.** The Listen tab's tracks are served from the same asset store as Opus `.webm` (the store refuses `.mp3`, and assets do not count against the version): the build converts each unique audio file once to `.cache/review/aud-up/aud-<sha1 16>.webm` (ffmpeg), `plan` lists them in `.cache/review/audio-upload.json`, and `review:assets` records them in `review/assets.json` like images. A track not uploaded yet falls back to `audio/<id>.mp3` published with the page, if the version has room.
+
+**Limits.** One artifact version holds at most 256 MiB of files and 16 MiB a file; the 3D models use most of it, so `plan` lists models it cannot serve ("Not served"). Retire old models (or drop their `.glb` from `art/`) to make room. `review/published.json` records which models and audio files the desk serves. Audio is never inlined (the page stays under 16 MB): the build lists each unique file in `.cache/review/audio.json` and `plan` adds it to `publish-files.json` as `audio/<item id>.mp3` (about 13 MB), counted against the version before the models; if it would not fit, `plan` prints "Not served (audio ...)".
 
 ## Commands
 
 - `npm run review:list`: the open items with their ids, and any transcribed mark. Read this before planning work that kr0 may have marked.
 - `npm run review:build`: writes `.cache/review/items.json` and `.cache/review/dashboard.html` (thumbnails via Pillow, cached).
 - `npm run review:apply -- <file or dir>`: transcribes kr0's marks into `review/marks.json` and, word for word, into `feedback/human/<date>-review-desk-marks.md`, and prints the next step per mark.
-- `npm run review:check`: schema check.
+- `npm run review:check`: schema check (also validates the `aud-*` items: id shape, unique served path, files exist, under 16 MiB).
 
 ## Hashtags
 

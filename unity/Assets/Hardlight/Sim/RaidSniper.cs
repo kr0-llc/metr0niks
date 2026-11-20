@@ -105,6 +105,28 @@ namespace Hardlight.Sim
             if (n >= 0) dephase(dropIn(EnemyKind.Sniper, false, Nav.NX[n], Nav.NZ[n], Nav.NY[n]));
         }
 
+        // GDD-D143 (kr0, 2026-11-20: "snipers keep coming until the boss dies"): in an Uplink raid's boss wave, while a boss is alive, the snipers are kept at
+        // UplinkSniperCap: UplinkSniperRefill seconds after the count falls below it a new one drops onto a rooftop in sight of a mech (spawnSniper, so the
+        // perch and the SniperShotGap spacing rules hold). The timer restarts whenever the field is full or no boss lives, so nothing comes after the boss dies.
+        float refillT;
+        void updateSniperRefill(float dt)
+        {
+            float every = Tune.UplinkSniperRefill;
+            if (every <= 0f || Spec.Kind != RaidKind.Uplink || Wave != Rules.Waves.Length || State != RaidState.Playing) return;
+            bool boss = false; int snipers = 0;
+            foreach (var e in Enemies)
+            {
+                if (!e.Alive) continue;
+                if (e.Kind == EnemyKind.Boss) boss = true;
+                else if (e.Kind == EnemyKind.Sniper && e.Host == 0) snipers++;
+            }
+            foreach (int q in Queue) if (q == 3) snipers++;   // the wave's own snipers still to drop count against the cap
+            if (!boss || snipers >= Tune.UplinkSniperCap) { refillT = every; return; }
+            if ((refillT -= dt) > 0f) return;
+            refillT = every;
+            spawnSniper();
+        }
+
         // Two snipers must not fire on one tick (a double shot the player cannot read). Each wave sniper's opening cooldown is pushed until its shot is
         // SniperShotGap from every other living sniper's; the same happens at every re-arm. No RNG draw, so a replay agrees. (An extra id-based opening
         // offset was tried and dropped: it changed the level-3 boss autopilot run for no gain, since the spacing already separates the openings.)

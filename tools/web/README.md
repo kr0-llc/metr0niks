@@ -1,4 +1,4 @@
-# Web stack (TDD-D44)
+# Web stack (TDD-D51; TDD-D44's Firebase design was rejected)
 
 How the browser build is built, served, watched and triaged. Plan: [design/plans/2026-11-18-online-play-plan.md](../../design/plans/2026-11-18-online-play-plan.md).
 

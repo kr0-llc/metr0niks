@@ -55,6 +55,14 @@ main { min-width: 0; }
 .bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
 .bar label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 .banner { padding: 10px 14px; border-left: 4px solid var(--fix); background: var(--card); font-size: 13px; }
+.radio { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--pink, #ff4f9a); border-radius: 6px; padding: 12px 16px; display: grid; gap: 10px; min-width: 0; }
+.radio h3 { margin: 0; }
+.radio textarea { width: 100%; box-sizing: border-box; min-height: 56px; }
+.rctl { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.rvol { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+.rnow { margin: 0; overflow-wrap: anywhere; }
+.aud audio { width: 100%; max-width: 480px; }
+.card.playing { box-shadow: 0 0 0 2px var(--pink, #ff4f9a); }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; display: grid; gap: 10px; min-width: 0; }
 .card[data-mark="keep"], .card[data-mark="accept"], .card[data-mark="ok"], .card[data-mark="Keep as canon"] { border-left: 4px solid var(--keep); }
 .card[data-mark="fix"], .card[data-mark="change"], .card[data-mark="Fix"] { border-left: 4px solid var(--fix); }
@@ -262,6 +270,7 @@ const NAV = [
     { id: 'decisions', label: 'Decisions', filter: is('decision') },
   ] },
   { id: 'sound', label: 'Sound', filter: is('sound') },
+  { id: 'listen', label: 'Listen', filter: is('audio') },
   { id: 'captures', label: 'Captures and prototypes', browse: true, views: [
     { id: 'hardlight', label: 'Hardlight', filter: is('gallery', 'hardlight') },
     { id: 'playtest', label: 'Playtest', filter: is('gallery', 'playtest') },
@@ -282,7 +291,7 @@ const findView = id => (id === 'submit' && (id = 'staged'), VIEWS.find(v => v.id
 const isActionable = it => !BROWSE.includes(it.kind);
 const itemsOf = v => v.filter ? D.items.filter(it => !it.parent && v.filter(it)) : [];
 // To do: grouped under these headings, by nav group of the item's first view
-const TODO_GROUPS = [['art', 'Concept art'], ['ref', 'Reference'], ['story', 'Story'], ['decide', 'Decisions'], ['sound', 'Sound']];
+const TODO_GROUPS = [['art', 'Concept art'], ['ref', 'Reference'], ['story', 'Story'], ['decide', 'Decisions'], ['sound', 'Sound'], ['listen', 'Listen']];
 const todoGroup = it => it.kind === 'sheet' && it.group !== 'concepts' ? 'ref' : (VIEWS.find(v => v.group.id !== 'ui' && v.filter && v.filter(it)) || { group: { id: '' } }).group.id;
 try { const s = JSON.parse(localStorage.getItem('rd-view') || '{}'); if (s.view) view = s.view; onlyOpen = s.onlyOpen ?? onlyOpen; onlyFlagged = s.onlyFlagged ?? onlyFlagged; } catch (e) {}
 try { const h = decodeURIComponent(location.hash.slice(1)); if (h) view = h; } catch (e) {}
@@ -370,6 +379,8 @@ function card(it) {
     c.append(el('ol', { class: 'parts' }, ps.map(partRow)));
   }
   for (const p of it.models || []) c.append(modelBox(p, it.size_mb));
+  if (it.kind === 'audio') c.append(audioBox(it));
+  if (it.kind === 'audio' && radio.cur === it.id) c.classList.add('playing');
   if (it.kind === 'gallery' && it.current) {
     c.append(el('div', { class: 'shots' }, it.images.map(p => el('figure', {}, el('button', { type: 'button', 'aria-label': 'Open ' + p.split('/').pop(), onclick: () => lightbox(p) }, el('img', { src: D.full[p] || src(p), alt: p.split('/').pop(), loading: 'lazy' })), el('figcaption', {}, p.split('/').pop().replace(/\.\w+$/, '').replace(/^(\d+)-/, '$1 · ').replace(/-/g, ' '))))));
   } else if (it.kind === 'gallery') {
@@ -694,6 +705,90 @@ function home() {
   return box;
 }
 
+// ---------- Listen: a player on every audio card, and the Krew radio ----------
+// Audio files are published next to the page at audio/<item id>.mp3 (D.audioServed); nothing is inlined.
+const audioUrl = it => it.audio.served;
+function audioBox(it) {
+  const a = el('audio', { controls: true, preload: 'none', src: audioUrl(it), 'aria-label': 'Play ' + it.title });
+  const msg = el('p', { class: 'detail', hidden: true }, 'Cannot load this file here: the desk has not served it yet (press Sync now), or it is open offline. It is in the repo at ' + it.audio.source + '.');
+  a.addEventListener('error', () => { msg.hidden = false; });
+  a.addEventListener('play', () => { radioPause(); document.querySelectorAll('audio').forEach(o => { if (o !== a) o.pause(); }); });
+  return el('div', { class: 'aud' }, a, msg);
+}
+const audioItems = () => D.items.filter(it => it.kind === 'audio');
+const radio = { cur: null, queue: [], idx: -1, on: false, vol: 0.8, a: null, b: null, front: null, fading: false, el: null, started: false };
+const XFADE = 1.5;
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function radioTracks() { return audioItems().filter(it => it.group === 'music'); }
+function radioEl() { const x = new Audio(); x.preload = 'auto'; return x; }
+function radioLoad(x, it) { x.src = audioUrl(it); x._id = it.id; x._xf = false; x.volume = 0; }
+function radioNextIndex() {
+  if (!radio.queue.length) radio.queue = shuffle(radioTracks().map(it => it.id));
+  if (radio.idx + 1 >= radio.queue.length) { const last = radio.queue.at(-1); do radio.queue = shuffle(radio.queue); while (radio.queue.length > 1 && radio.queue[0] === last); return 0; }
+  return radio.idx + 1;
+}
+function radioFade(inA, outA, secs) {
+  radio.fading = true; const t0 = performance.now();
+  const step = () => {
+    const k = Math.min(1, (performance.now() - t0) / (secs * 1000));
+    inA.volume = radio.vol * k; if (outA) outA.volume = radio.vol * (1 - k);
+    if (k < 1) requestAnimationFrame(step); else { if (outA) { outA.pause(); outA.removeAttribute('src'); outA.load(); } radio.fading = false; }
+  };
+  step();
+}
+function radioPlayIndex(i, fade) {
+  const it = BYID[radio.queue[i]]; if (!it) return;
+  radio.idx = i; radio.cur = it.id; radio.on = true;
+  if (!radio.a) { radio.a = radioEl(); radio.b = radioEl(); for (const x of [radio.a, radio.b]) { x.addEventListener('timeupdate', () => radioTick(x)); x.addEventListener('ended', () => { if (x === radio.front) radioNext(false); }); x.addEventListener('error', () => { if (x === radio.front) { radioMsg('Cannot load ' + (BYID[radio.cur]?.title || 'the track') + ': the desk has not served audio yet (press Sync now).'); } }); } radio.front = radio.b; }
+  const out = radio.front, inn = out === radio.a ? radio.b : radio.a;
+  document.querySelectorAll('audio').forEach(o => o.pause());
+  radioLoad(inn, it); radio.front = inn; radioMsg('');
+  inn.play().then(() => radioFade(inn, fade && out && !out.paused ? out : null, fade ? XFADE : 0.05)).catch(e => { radio.on = false; radioMsg('Press play again (the browser blocked the sound): ' + (e?.message || e)); radioSync(); });
+  radioSync(true);
+}
+function radioTick(x) {
+  if (x !== radio.front || radio.fading || !isFinite(x.duration) || x.duration < XFADE * 3) return;
+  if (x.duration - x.currentTime <= XFADE && !x._xf) { x._xf = true; radioNext(true); }
+}
+function radioNext(fade) { radioPlayIndex(radioNextIndex(), fade); }
+function radioPause() { if (radio.front && !radio.front.paused) { radio.front.pause(); radio.on = false; radioSync(); } }
+function radioToggle() {
+  if (radio.on && radio.front && !radio.front.paused) { radioPause(); return; }
+  if (radio.front && radio.cur && radio.front.src) { radio.front.volume = radio.vol; radio.front.play().then(() => { radio.on = true; radioSync(); }).catch(() => {}); return; }
+  radio.queue = shuffle(radioTracks().map(it => it.id)); radioPlayIndex(0, false);
+}
+function radioMsg(t) { if (radio.el) { const m = radio.el.querySelector('.rmsg'); if (m) { m.textContent = t; m.hidden = !t; } } }
+function radioBar() {
+  if (radio.el) return radio.el;
+  const bar = el('section', { class: 'radio', 'aria-label': 'Krew radio' });
+  const play = el('button', { type: 'button', class: 'btn primary rplay', 'aria-label': 'Play or pause the radio', onclick: radioToggle }, '▶ Krew radio');
+  const skip = el('button', { type: 'button', class: 'btn', 'aria-label': 'Skip to the next track', onclick: () => { if (!radio.queue.length) radioToggle(); else radioNext(true); } }, 'Skip ▶▶');
+  const vol = el('input', { type: 'range', min: '0', max: '1', step: '0.05', value: String(radio.vol), 'aria-label': 'Radio volume', oninput: e => { radio.vol = +e.target.value; if (radio.front && !radio.fading) radio.front.volume = radio.vol; } });
+  const row = el('div', { class: 'marks' });
+  for (const o of K.audio.options) row.append(el('button', { type: 'button', 'data-v': o, 'aria-pressed': 'false', onclick: () => {
+    const it = BYID[radio.cur]; if (!it) return;
+    save(it, { mark: (current(it) || {}).mark === o ? '' : o }); radioSync();
+  } }, o));
+  const ta = el('textarea', { placeholder: 'Note on the track that is playing (staged like any mark)', 'aria-label': 'Note for the track that is playing' });
+  let t = null;
+  ta.addEventListener('input', () => { const it = BYID[radio.cur]; if (!it) return; clearTimeout(t); setStatus('Typing…'); t = setTimeout(() => save(it, { note: ta.value }).then(() => tabs()), 700); });
+  bar.append(el('h3', { class: 'sh' }, 'Krew radio'), el('p', { class: 'how' }, 'The Music tracks, shuffled, one after another. Mark the track that is playing; it stages like any mark (Staged marks, then Submit).'),
+    el('div', { class: 'rctl' }, play, skip, el('label', { class: 'rvol' }, 'Volume', vol)),
+    el('p', { class: 'rnow', 'aria-live': 'polite' }, 'Nothing playing yet'), el('p', { class: 'detail rmsg', hidden: true }), row, ta);
+  radio.el = bar; return bar;
+}
+// Refresh Now playing and the keep/fix/drop buttons from the staged or sent mark of the current track.
+function radioSync(rebuildCards) {
+  if (!radio.el) return;
+  const it = BYID[radio.cur], m = it ? (current(it) || {}) : {};
+  const playing = radio.on && radio.front && !radio.front.paused;
+  radio.el.querySelector('.rplay').textContent = playing ? '❚❚ Pause' : '▶ Krew radio';
+  radio.el.querySelector('.rnow').replaceChildren(it ? el('b', {}, 'Now playing: ') : '', it ? `${it.title.replace(/^Music · /, '')}${it.ask ? ' · ' + it.ask.replace(/^plays: /, '') : ''}` : 'Nothing playing yet');
+  radio.el.querySelectorAll('.marks button').forEach(b => { b.setAttribute('aria-pressed', String(!!it && m.mark === b.dataset.v)); b.disabled = !it; });
+  const ta = radio.el.querySelector('textarea'); if (document.activeElement !== ta) ta.value = m.note || ''; ta.disabled = !it;
+  if (rebuildCards && view === 'listen') { document.querySelectorAll('.card.playing').forEach(c => c.classList.remove('playing')); const c = it && document.getElementById('i-' + it.id); if (c) c.classList.add('playing'); }
+}
+
 // ---------- Project: BOARD.md sections ----------
 const GH = 'https://github.com/kr0-llc/metr0niks/blob/main/';
 const DEC_FILE = { GDD: 'decisions/gdd-decisions.md', TDD: 'decisions/tdd-decisions.md', LORE: 'decisions/lore-decisions.md' };
@@ -849,6 +944,7 @@ function render(keepScroll) {
   if (V.id === 'staged') { page(submitPage); return; }
   if (V.id === 'project') { page(projectPage); return; }
   if (V.id === 'ask') { page(askPage); return; }
+  if (V.id === 'listen') main.append(radioBar());
   const t = q.toLowerCase();
   if (V.id === 'search' && !t) { page(tagCloud); return; }
   if (V.id === 'home' && !t) { main.append(home()); if (keepScroll) window.scrollTo(0, y); return; }
@@ -871,6 +967,7 @@ function render(keepScroll) {
   if (V.id === 'todo') {
     for (const [g, label] of TODO_GROUPS) { const part = list.filter(it => todoGroup(it) === g); if (!part.length) continue; main.append(el('h3', { class: 'todo-h' }, `${label} (${part.length})`)); for (const it of part) main.append(card(it)); }
   } else for (const it of list) main.append(card(it));
+  if (V.id === 'listen') radioSync();
   if (keepScroll) window.scrollTo(0, y);
 }
 

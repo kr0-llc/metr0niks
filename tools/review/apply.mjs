@@ -33,6 +33,7 @@ const NEXT = {
   sheet: { keep: 'nothing, already canon', fix: 'art-director: new run from the canon sheet with the note', drop: 'art-director: ask kr0 before retiring canon' },
   board: { 'Keep as canon': 'art-director: add to canon per art/README.md section 5', Fix: 'art-director: read the note', Drop: 'art-director: keep as legacy unless the note says delete; ask kr0 before deleting' },
   sound: { keep: 'nothing', fix: 'juicer: change the HlSynth recipe per the note', drop: 'juicer: remove the cue' },
+  audio: { keep: 'nothing (a draft or prototype track kr0 likes: art-director may promote it)', fix: 'juicer: retune or regenerate the cue per the note (art-director for drafts and ink prototype audio)', drop: 'juicer: remove the cue from HlAudio/HlMusic and the file; ask kr0 before deleting any file' },
   gallery: { ok: 'nothing', fix: 'art-director: read the note', retire: 'art-director: ask kr0, then move to _retired/' },
   'lore-fact': { accept: 'architect: keep this fact when the entry goes canon (LORE-D row)', change: 'lore-writer: revise this fact with the note', reject: 'lore-writer: remove this fact from the entry' },
   'text-line': { accept: 'lore-writer: move this line out of content/text/_proposed/', change: 'lore-writer: revise this line with the note', reject: 'lore-writer: drop this line' },

@@ -18,6 +18,7 @@ namespace Hardlight.Sim
                 default:
                     if (WavesOn) updateWave(dt);
                     if (WavesOn) updateExtract(dt, inputs);   // GDD-D101: the approach, the activation and the charge (RaidExtract)
+                    updateSniperRefill(dt);                   // GDD-D143: snipers keep coming until the boss dies (off unless the spec's tune sets it)
                     break;
             }
         }

@@ -9,7 +9,7 @@
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const types = { '.html': 'text/html', '.js': 'application/javascript', '.wasm': 'application/wasm', '.data': 'application/octet-stream', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.ico': 'image/x-icon', '.txt': 'text/plain' };
+const types = { '.html': 'text/html', '.js': 'application/javascript', '.wasm': 'application/wasm', '.data': 'application/octet-stream', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.ico': 'image/x-icon', '.txt': 'text/plain', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
 const limits = { '/api/event': 4 << 10, '/api/raid': 1 << 20, '/api/feedback': 6 << 20 };         // request body caps
 const recordCaps = { '/api/event': 4 << 10, '/api/raid': 1 << 20, '/api/feedback': 32 << 10 };      // stored record caps (feedback: report.json without the shot)
 const defaultRates = { '/api/event': 60, '/api/raid': 20, '/api/feedback': 6 };                      // per client per minute
