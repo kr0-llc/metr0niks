@@ -58,6 +58,12 @@ Sim events for the juicer: none.
 
 **Dev campaign mark verified 2026-11-20 (orchestrator, evidence from kr0-linux; no play runs).** Review `feedback/synthetic/2026-11-19-dev-campaign-mark-review.md` (ship with notes; M1, M2, m1, d1, d2 fixed in round 2; m3 left for the PropagandaFx owner). Exploit audits `feedback/synthetic/exploit-hunter/2026-11-19-dev-campaign-mark-audit.md` (block) then `-r2` (pass: EX-1 to EX-3 closed; the hand-forged code stays an accepted limit, as in [TDD-D50](decisions/tdd-decisions.md)). Unity 6000.6.5f1 batch, muted, own worktree, at 1b1b1d9b: compile clean; EditMode 640/640 (Core 346, Dev 179, NetCore 88, DevCampaign 23, GoldenHash 4); PlayMode DevRaidSavePlayTests 2/2; `npm test` green. Goldens unchanged. Files released. DEV chip positions still want a look by eye.
 
+## Riot Captain kit: review fixes (implementer, 2026-11-20)
+
+- Fixed: a Blackout during the spear tell now acts as a cancelled tell (`eliteOff`: `K.Locked=false`, `K.SpearCd=HlElite.SpearEvery`); before, it rebooted with SpearCd 0 and threw at once. Lock tell (LockCd 14 s) and surge (SurgeRe 10 s) were checked and already right. Kit hash is unchanged when K is null.
+- Tests added in `HardlightEliteKitTests`: Perfect heavy in the spear tell, Blackout in the spear tell, spear wall slam during a surge pull (one slam, 8). Note: the surge's own shove zeroes SlamDmg, so it never wall-slams (by design as built).
+- Damage cuts (lock x0.65, surge x0.6, spin x0.5) take the smallest, they do not stack, deliberate: stacking would make the Elite near-unkillable at level 1 (GDD-D142 row says so).
+
 ## Collection round 2: megacorp ads and kills: plan (architect, 2026-11-20; kr0: "Monster needs a kill to count as discovered. Mega Corp ads are propaganda and show up in collection. Pay size is fine.")
 
 Amends [GDD-D135](decisions/gdd-decisions.md), [GDD-D140](decisions/gdd-decisions.md), [GDD-D141](decisions/gdd-decisions.md), [TDD-D45](decisions/tdd-decisions.md) in place; builds the Planned part of [GDD-D150](decisions/gdd-decisions.md). No new rule row (kr0 answered `q-collection-rules`, `q-propaganda-pay`). Full crew (Sim, save, co-op).
