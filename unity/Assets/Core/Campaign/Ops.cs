@@ -110,7 +110,7 @@ namespace Metr0niks.Core
             var def = Get(id); if (def == null) return null;
             var seen = new System.Collections.Generic.List<StepKind>();
             foreach (var k in def.Route) if (!KindBuilt(k) && !seen.Contains(k)) seen.Add(k);
-            return seen.Count == 0 ? null : string.Join(", ", seen);
+            return seen.Count == 0 ? null : string.Join(", ", seen.ConvertAll(k => k == StepKind.Strike ? "Sabotage" : k.ToString()));   // GDD-D151: the Strike mission reads Sabotage
         }
 
         public static bool IsRestStop(StepKind k) => k == StepKind.Safehouse || k == StepKind.Bazaar || k == StepKind.Salvage;

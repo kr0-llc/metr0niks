@@ -25,7 +25,7 @@ namespace Hardlight.Tests
             Assert.IsFalse(OpFlow.ViewsBuilt(StepKind.Convoy)); Assert.IsFalse(OpFlow.ViewsBuilt(StepKind.Strike));
             Assert.IsTrue(OpFlow.ViewsBuilt(StepKind.Uplink)); Assert.IsTrue(OpFlow.ViewsBuilt(StepKind.Safehouse));
             Assert.IsTrue(OpFlow.Playable(1)); Assert.IsFalse(OpFlow.Playable(2));
-            Assert.AreEqual("Convoy and Strike", OpFlow.ViewlessKinds(2));
+            Assert.AreEqual("Convoy and Sabotage", OpFlow.ViewlessKinds(2));
         }
 
         [Test] public void ReleaseGate_SoloDropIntoAViewlessStep_OpensTheMap()
@@ -355,7 +355,7 @@ namespace Hardlight.Tests
             Assert.IsFalse(OpFlow.OwnStep(guest, room), "the guest stands on step 3");
             guest.BeginRaid(7);
             OpFlow.Extracted(guest, room, Res(room, 50, 60), true, out var note);
-            Assert.IsTrue(guest.Progress.IsDone(2)); StringAssert.Contains("uplink node", note);
+            Assert.IsTrue(guest.Progress.IsDone(2)); StringAssert.Contains("UPLINK TAKEN", note);
             Assert.IsFalse(guest.Progress.InOp, "the guest's op 2 closes with its node");
             Assert.IsNull(guest.Save.Validate(RulesProfile.Default));
         }

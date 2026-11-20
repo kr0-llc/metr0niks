@@ -84,7 +84,7 @@ namespace Hardlight.Runtime.Ui
             y -= 84; Row(card, "Invert Y", y); Invert = Chip(card, y, () => SetInvert(!game.InvertY));
             y -= 80; Row(card, "Show tips", y); Tips = Chip(card, y, () => SetTips(!TipSettings.Show));
             y -= 80; Row(card, "Reduced effects", y); Reduced = Chip(card, y, () => SetReduced(!FeelSettings.Reduced));
-            HlUi.Label(card, "also F8 in a raid", 26, HlUi.Ink0, new Vector2(240, y), new Vector2(400, 40), TextAnchor.MiddleLeft);
+            HlUi.Label(card, "also F8 in a mission", 26, HlUi.Ink0, new Vector2(240, y), new Vector2(400, 40), TextAnchor.MiddleLeft);
             Back = HlUi.Button(frame, "BACK", new Vector2(0, -390), new Vector2(420, 90), PInk.Pink, Close, 44);
             ShowPage(Page.Game); built = true;
         }

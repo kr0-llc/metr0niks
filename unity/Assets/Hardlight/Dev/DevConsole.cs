@@ -140,7 +140,7 @@ namespace Hardlight.Dev
                 case NetPolicy.Off: return "error: " + c.Name + " is off in co-op";
                 case NetPolicy.HostRaid:
                     if (Ctx.Guest) return "error: " + c.Name + " is host only in co-op";
-                    if (!Ctx.NetRaid) return "error: " + c.Name + " needs the co-op raid (drop in first)";
+                    if (!Ctx.NetRaid) return "error: " + c.Name + " needs the co-op mission (drop in first)";
                     return null;
                 case NetPolicy.HostLobby:
                     if (Ctx.Guest) return "error: " + c.Name + " is host only in co-op";
@@ -160,7 +160,7 @@ namespace Hardlight.Dev
 
         void Add(string name, string args, string help, NetPolicy net, Func<string[], string> run, bool mutates = true, Func<string[], string> netRun = null, Taint taints = Taint.None)
         {
-            if (net == NetPolicy.HostRaid && netRun == null) throw new ArgumentException(name + ": a host raid command needs its co-op path");
+            if (net == NetPolicy.HostRaid && netRun == null) throw new ArgumentException(name + ": a host mission command needs its co-op path");
             cmds.Add(new Cmd { Name = name, Args = args, Help = help, Run = run, Mutates = mutates, Net = net, NetRun = netRun, Taints = taints });
         }
 
@@ -169,13 +169,13 @@ namespace Hardlight.Dev
         void Register()
         {
             Add("help", "", "list the commands", NetPolicy.Any, a => Help(), false);
-            Add("level", "N", "set the climb level 1..5 (in a raid: and restart it)", NetPolicy.Lobby, a => SetLevel(Int(a, 1), Ctx.Game != null && Ctx.Game.Phase == Phase.Raid), taints: Taint.Campaign);
-            Add("wave", "N", "jump the raid to wave N (1 to 5), clearing the current wave", NetPolicy.HostRaid, a => Wave(Int(a, 1)), true, a => NetWave(Int(a, 1)), taints: Taint.SoloRaid);
+            Add("level", "N", "set the climb alert 1..5 (in a mission: and restart it)", NetPolicy.Lobby, a => SetLevel(Int(a, 1), Ctx.Game != null && Ctx.Game.Phase == Phase.Raid), taints: Taint.Campaign);
+            Add("wave", "N", "jump the mission to wave N (1 to 5), clearing the current wave", NetPolicy.HostRaid, a => Wave(Int(a, 1)), true, a => NetWave(Int(a, 1)), taints: Taint.SoloRaid);
             Add("stop", "N [a|b]", "in a Convoy: jump the truck to stop N (1 to 9; branch a or b from the fork on), every stop before it cleared", NetPolicy.Off, a => Stop(Int(a, 1), a.Length > 2 ? a[2] : ""), taints: Taint.SoloRaid);
-            Add("seed", "S", "set the raid seed (a number, a word, or a code like 1234-L2); takes effect on restart", NetPolicy.Off, a => SetSeed(Rest(a, 1)));
+            Add("seed", "S", "set the mission seed (a number, a word, or a code like 1234-L2); takes effect on restart", NetPolicy.Off, a => SetSeed(Rest(a, 1)));
             Add("restart", "", "drop in again on the current seed and level", NetPolicy.Off, a => Restart(), taints: Taint.Campaign);
             Add("scrap", "N", "set the banked scrap (the garage wallet)", NetPolicy.Lobby, a => SetBank(Int(a, 1)), taints: Taint.Campaign);
-            Add("rscrap", "N", "set the scrap this raid carries", NetPolicy.Off, a => RaidScrap(Int(a, 1)), taints: Taint.SoloRaid);
+            Add("rscrap", "N", "set the scrap this mission carries", NetPolicy.Off, a => RaidScrap(Int(a, 1)), taints: Taint.SoloRaid);
             Add("bandwidth", "N", "set your own Netsight Bandwidth 0..100", NetPolicy.Off, a => Bandwidth(Num(a, 1)), taints: Taint.SoloRaid);
             Add("heat", "N", "set the mech's heat 0..100", NetPolicy.Off, a => Heat(Num(a, 1)), taints: Taint.SoloRaid);
             Add("armor", "N", "set the mech's armour (above the max raises the max)", NetPolicy.Off, a => Armor(Num(a, 1)), taints: Taint.SoloRaid);
@@ -200,17 +200,17 @@ namespace Hardlight.Dev
             Add("boss", "", "drop the boss 40 m ahead", NetPolicy.HostRaid, a => Spawn(new[] { "spawn", "boss", "ahead", "40" }), true, a => NetSpawn(new[] { "spawn", "boss" }), taints: Taint.SoloRaid);
             Add("tp", "X Z | pod | enemy", "teleport the mech to a point, the nearest pod or the nearest enemy", NetPolicy.Off, a => Tp(a), taints: Taint.SoloRaid);
             Add("cam", "chase|far|shoulder|topdown", "switch the camera view", NetPolicy.Any, a => Cam(Arg(a, 1)));
-            Add("look", "old|new|<switch> on|off|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>", "A/B the district look: old (night off, the rest off) or new (night auto, the six on, rain off), or flip one of night decals signrule stateskin kinds neon rain boards props boardwords cel facade signwords roofs kit; kit is the Foundry Belt building kit on the halls and the shed (off by default, view only); cel is the flat two-band shading and thick mech outline (celband the light threshold, celline and celenemy the outline px at 1080p); night is auto (the raid's day-to-night blend, a raid starts in day), on (1), off (0) or a fixed 0..1; statefleet is the State colour family (0 old one-red, 1 the red ramp, 2 red, gunmetal, white, grey and sodium orange); quality low drops spill lights, LUT, bloom and rain; no args shows them", NetPolicy.Any, a => Look(a), false);
+            Add("look", "old|new|<switch> on|off|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>", "A/B the district look: old (night off, the rest off) or new (night auto, the six on, rain off), or flip one of night decals signrule stateskin kinds neon rain boards props boardwords cel facade signwords roofs kit; kit is the Foundry Belt building kit on the halls and the shed (off by default, view only); cel is the flat two-band shading and thick mech outline (celband the light threshold, celline and celenemy the outline px at 1080p); night is auto (the mission's day-to-night blend, a mission starts in day), on (1), off (0) or a fixed 0..1; statefleet is the State colour family (0 old one-red, 1 the red ramp, 2 red, gunmetal, white, grey and sodium orange); quality low drops spill lights, LUT, bloom and rain; no args shows them", NetPolicy.Any, a => Look(a), false);
             Add("netsight", "open|close", "open or close the Netsight map", NetPolicy.Any, a => Netsight(Arg(a, 1)));
             Add("hud", "on|off", "show or hide the HUD", NetPolicy.Any, a => Hud(OnOff(a, 1)));
             Add("screenshot", "[name]", "save a PNG to the -hlshots folder (default Temp/shots)", NetPolicy.Any, a => Shot(a.Length > 1 ? a[1] : null), false);
-            Add("log", "state", "one JSON line of the key raid state", NetPolicy.Any, a => Arg(a, 1).ToLowerInvariant() == "state" ? LogState() : "error: log state", false);
+            Add("log", "state", "one JSON line of the key mission state", NetPolicy.Any, a => Arg(a, 1).ToLowerInvariant() == "state" ? LogState() : "error: log state", false);
             Add("code", "", "print the save code for the current campaign (also the SAVE CODE button on the garage, pause and report screens)", NetPolicy.Any, a => Code(), false);
-            Add("resume", "CODE", "load a campaign from a save code (not during a raid)", NetPolicy.Lobby, a => Resume(Rest(a, 1)));
+            Add("resume", "CODE", "load a campaign from a save code (not during a mission)", NetPolicy.Lobby, a => Resume(Rest(a, 1)));
             Add("persist", "on|off", "turn the opt-in disk save on or off (the save code is the default save, kr0 2026-11-18)", NetPolicy.Off, a => { var g = NeedGame(); if (a.Length < 2) return "disk saves are " + (HlGame.PersistCampaign ? "on" : "off"); bool on = OnOff(a, 1); EnsureSandbox(); return g.SetPersist(on); }, false);
-            Add("freshsave", "", "start a brand-new campaign in this session's sandboxed save (the old file is kept as a timestamped backup; not during a raid)", NetPolicy.Off, a => { var g = NeedGame(); EnsureSandbox(); return g.FreshSave(); });
-            Add("convoy", "[SEED]", "play a single Convoy raid on the Foundry Belt (op 2 is not startable yet); solo now, or set for the next hosted raid in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Convoy));
-            Add("strike", "[SEED]", "play a single Strike raid on the Foundry Belt (three guarded sites, charges, the pickup) at the climb level; solo now, or set for the next hosted raid in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Strike));
+            Add("freshsave", "", "start a brand-new campaign in this session's sandboxed save (the old file is kept as a timestamped backup; not during a mission)", NetPolicy.Off, a => { var g = NeedGame(); EnsureSandbox(); return g.FreshSave(); });
+            Add("convoy", "[SEED]", "play a single Convoy mission on the Foundry Belt (op 2 is not startable yet); solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Convoy));
+            Add("strike", "[SEED]", "play a single Sabotage mission on the Foundry Belt (three guarded sites, charges, the pickup) at the climb level; solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Strike));
             Add("op", "N", "take every op before N, then start op N and open it (sandboxed save)", NetPolicy.Off, a => DevOp(Int(a, 1)), taints: Taint.Campaign);
             RegisterSetup();   // mk, item, setup, scenarios, scenario, check (DevConsole.Setup.cs)
         }
@@ -244,11 +244,11 @@ namespace Hardlight.Dev
 
         Raid NeedRaid()
         {
-            var r = Ctx.Raid; if (r == null) throw new Exception("no raid is running");
-            var g = Ctx.Game; if (g != null && g.Phase != Phase.Raid) throw new Exception("drop into a raid first (restart)");
+            var r = Ctx.Raid; if (r == null) throw new Exception("no mission is running");
+            var g = Ctx.Game; if (g != null && g.Phase != Phase.Raid) throw new Exception("drop into a mission first (restart)");
             return r;
         }
-        Raid LooseRaid() { var r = Ctx.Raid; if (r == null) throw new Exception("no raid is running"); return r; }
+        Raid LooseRaid() { var r = Ctx.Raid; if (r == null) throw new Exception("no mission is running"); return r; }
 
         string Code()
         {
@@ -259,7 +259,7 @@ namespace Hardlight.Dev
         string Resume(string code)
         {
             var g = NeedGame();
-            if (g.Phase == Phase.Raid) throw new Exception("leave the raid first");
+            if (g.Phase == Phase.Raid) throw new Exception("leave the mission first");
             EnsureSandbox();
             var err = g.ResumeFromCode(code); if (err != null) throw new Exception(err);
             if (g.Phase == Phase.Title) g.ShowGarage();
@@ -276,7 +276,7 @@ namespace Hardlight.Dev
             var run = Ctx.Run; if (run == null) throw new Exception("no runner");
             int lvl = g.Campaign.Save.Level;
             run.Spec = kind == RaidKind.Strike ? RaidSpec.Strike(lvl) : RaidSpec.Convoy(lvl);
-            if (Ctx.Net) return name + ": the host's next raid is a " + (kind == RaidKind.Strike ? "Strike" : "Convoy") + " (start it from the lobby); banks nothing";
+            if (Ctx.Net) return name + ": the host's next mission is a " + (kind == RaidKind.Strike ? "Sabotage" : "Convoy") + " (start it from the lobby); banks nothing";
             string res;
             try { res = Restart(); } finally { run.Spec = null; }   // one shot, even when no raid started
             return name + " (Foundry Belt, banks nothing): " + res;
@@ -288,7 +288,7 @@ namespace Hardlight.Dev
         string DevOp(int id)
         {
             var g = NeedGame();
-            if (g.Phase == Phase.Raid) throw new Exception("leave the raid first");
+            if (g.Phase == Phase.Raid) throw new Exception("leave the mission first");
             if (Ops.Get(id) == null) throw new Exception("no op " + id + " (1 to " + Ops.Count + ")");
             EnsureSandbox();
             OpFlow.DevViewsBypass = true;   // release gate bypass: the Foundry thread still tests op 2's Convoy and Strike
@@ -329,7 +329,7 @@ namespace Hardlight.Dev
         string Wave(int n)
         {
             var r = NeedRaid();
-            if (r.State != RaidState.Playing) throw new Exception("the raid is over; restart first");
+            if (r.State != RaidState.Playing) throw new Exception("the mission is over; restart first");
             n = Math.Max(1, Math.Min(r.Rules.Waves.Length, n));
             r.DevJumpWave(n);
             return "wave " + n;
@@ -338,8 +338,8 @@ namespace Hardlight.Dev
         string Stop(int n, string branch)
         {
             var r = NeedRaid();
-            if (r.Spec.Kind != RaidKind.Convoy || r.Truck == null) throw new Exception("stop needs a Convoy raid (try `convoy`)");
-            if (r.State != RaidState.Playing) throw new Exception("the raid is over; restart first");
+            if (r.Spec.Kind != RaidKind.Convoy || r.Truck == null) throw new Exception("stop needs a Convoy mission (try `convoy`)");
+            if (r.State != RaidState.Playing) throw new Exception("the mission is over; restart first");
             if (n < 1 || n > 9) throw new Exception("stop N: N is 1 to 9");
             int b = string.Equals(branch, "b", StringComparison.OrdinalIgnoreCase) ? 2 : 1;
             r.DevConvoyTo(n, b);
@@ -366,13 +366,13 @@ namespace Hardlight.Dev
                 g.DevClimb = true;                          // Foundry 6a review H2: a dev restart is the climb raid at Save.Level, as before ops
                 var before = Ctx.Raid;
                 g.DropIn();
-                if (g.Phase != Phase.Raid || Ctx.Raid == null || Ctx.Raid == before) throw new Exception("no raid started (" + g.Phase + ")");
+                if (g.Phase != Phase.Raid || Ctx.Raid == null || Ctx.Raid == before) throw new Exception("no mission started (" + g.Phase + ")");
             }
             else if (run != null) run.Restart();
             else throw new Exception("needs the running game");
             ApplySession();
             var r = Ctx.Raid;
-            if (r == null) throw new Exception("no raid started");
+            if (r == null) throw new Exception("no mission started");
             return "restarted: level " + r.LevelNo + ", seed " + r.Seed;
         }
 
@@ -394,7 +394,7 @@ namespace Hardlight.Dev
             return "bank " + g.Campaign.Save.Bank;
         }
 
-        public string RaidScrap(int n) { var m = NeedMech(); m.Scrap = Math.Max(0, n); return "raid scrap " + m.Scrap; }
+        public string RaidScrap(int n) { var m = NeedMech(); m.Scrap = Math.Max(0, n); return "mission scrap " + m.Scrap; }
         public string Bandwidth(float v) { NeedRaid(); var m = NeedMech(); m.Bw.Value = Mathf.Clamp(v, 0f, HlTune.BandwidthMax); return "bandwidth " + F(m.Bw.Value); }   // the local pilot's own meter (GDD-D79)
         string Heat(float v) { var m = NeedMech(); m.Heat = Mathf.Clamp(v, 0f, 100f); return "heat " + F(m.Heat); }
         string Armor(float v)
@@ -609,7 +609,7 @@ namespace Hardlight.Dev
         string NetWave(int n)
         {
             var r = NeedRaid();
-            if (r.State != RaidState.Playing) throw new Exception("the raid is over");
+            if (r.State != RaidState.Playing) throw new Exception("the mission is over");
             n = Math.Max(1, Math.Min(r.Rules.Waves.Length, n));
             return NetOp(DevOps.Wave, (short)n, "wave " + n);
         }

@@ -52,8 +52,8 @@ namespace Hardlight.Runtime.Ui
             NetLine = HlUi.Label(menu, "", 26, PInk.Pink, new Vector2(0, 172), new Vector2(520, 36), TextAnchor.MiddleCenter, true);
             resume = HlUi.Button(menu, "RESUME", new Vector2(0, 90), new Vector2(440, 96), PInk.Pink, () => game?.SetPaused(false), 52);
             settings = HlUi.Button(menu, "SETTINGS", new Vector2(0, -26), new Vector2(440, 84), HlUi.Dark, () => { if (game != null) game.SettingsOpen = true; }, 44);
-            abandon = HlUi.Button(menu, "ABANDON RAID", new Vector2(0, -136), new Vector2(440, 84), HlUi.Dark, () => SetConfirm(true), 44);
-            Warning = HlUi.Label(menu, "Counts as a death: the raid's scrap is lost and the climb drops back.", 30, HlUi.Ink0, new Vector2(0, -40), new Vector2(480, 120));
+            abandon = HlUi.Button(menu, "ABANDON MISSION", new Vector2(0, -136), new Vector2(440, 84), HlUi.Dark, () => SetConfirm(true), 44);
+            Warning = HlUi.Label(menu, "Counts as a death: this mission's scrap is lost.", 30, HlUi.Ink0, new Vector2(0, -40), new Vector2(480, 120));
             confirm = HlUi.Button(menu, "ABANDON", new Vector2(-112, -150), new Vector2(210, 72), PInk.Pink, () => game?.Abandon(), 32);
             keep = HlUi.Button(menu, "KEEP FIGHTING", new Vector2(112, -150), new Vector2(210, 72), HlUi.Dark, () => SetConfirm(false), 26);
             // Teaching (GDD-D90): "Show tips" switches the moment tips; "Reset tips" lets the seen ones show again
@@ -127,8 +127,8 @@ namespace Hardlight.Runtime.Ui
             var rules = r.Rules;
             int me = Mathf.Clamp(localIdx, 0, r.Mechs.Count - 1);
             var sc = Shade.color; sc.a = net ? ShadeNet : ShadeSolo; Shade.color = sc;
-            NetLine.text = net ? $"The raid keeps running · armour {r.Mechs[me].Armor:0}" : NetLineFor(pausedBy);
-            string where = $"<b>LEVEL {r.LevelNo}</b> · {DropSplash.DistrictName(r.LevelNo)}";   // canon pause-v1: no seed
+            NetLine.text = net ? $"The mission keeps running · armour {r.Mechs[me].Armor:0}" : NetLineFor(pausedBy);
+            string where = $"<b>ALERT {r.LevelNo}</b> · {DropSplash.DistrictName(r.LevelNo)}";   // canon pause-v1: no seed
             if (r.Plan != null)
             {
                 var c = r.Plan.Contract; int goal = LevelPlan.Goal(rules, c);
@@ -138,12 +138,12 @@ namespace Hardlight.Runtime.Ui
                 ContractStatus.color = r.ContractDone ? HlUi.Done : PInk.Pink;
                 Progress.Set(r.ContractProgress, r.ContractProgress, Mathf.Max(1, goal), true, LevelPlan.Progress(c, r.ContractProgress, goal));
                 int pay = LevelPlan.Pay(rules, r.LevelNo), paidMe = me < r.Stats.Players.Length ? r.Stats.Total(me).ScrapContract : 0;
-                Reward.text = r.ContractDone && paidMe > 0 ? $"Paid: +{paidMe} scrap into your raid scrap" : r.ContractDone ? "Done: paid to the pilots who were standing" : $"Reward: +{pay} scrap, kept only if you extract";
+                Reward.text = r.ContractDone && paidMe > 0 ? $"Paid: +{paidMe} scrap into your mission scrap" : r.ContractDone ? "Done: paid to the pilots who were standing" : $"Reward: +{pay} scrap, kept only if you extract";
                 LevelLine.text = $"{where} · {LevelPlan.Name(r.Plan.Condition)}";
             }
             else
             {
-                ContractName.text = "No contract"; ContractDesc.text = "This raid carries no contract."; ContractStatus.text = ""; Reward.text = "";
+                ContractName.text = "No contract"; ContractDesc.text = "This mission carries no contract."; ContractStatus.text = ""; Reward.text = "";
                 Progress.Set(0, 0, 1, true, "");
                 LevelLine.text = where;
             }

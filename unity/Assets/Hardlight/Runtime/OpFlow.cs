@@ -94,7 +94,7 @@ namespace Hardlight.Runtime
         public static string ComingSoonLine(int id)
         {
             var k = ViewlessKinds(id);
-            return k == null ? null : $"Coming soon: the {k} {(k.Contains(" and ") ? "raids are" : "raid is")} not in this build yet";
+            return k == null ? null : $"Coming soon: the {k} {(k.Contains(" and ") ? "missions are" : "mission is")} not in this build yet";
         }
 
         // Why an op cannot start yet, for the city map and the Start button, or null when it can (Ops.Startable). Not built kinds are named.
@@ -112,6 +112,7 @@ namespace Hardlight.Runtime
             switch (k)
             {
                 case StepKind.Uplink: return "Uplink raid";
+                case StepKind.Strike: return "Sabotage";   // GDD-D151: the Strike mission type reads Sabotage
                 case StepKind.Bazaar: return "Bazaar stall";
                 case StepKind.Salvage: return "Salvage yard";
                 default: return k.ToString();
@@ -283,14 +284,14 @@ namespace Hardlight.Runtime
             if (OwnStep(c, s))
             {
                 note = c.CompleteRaid(res);
-                if (!alive) note = "down at the extract: the team's win moves your op on, but you bank nothing from this raid" + (note != null && note.StartsWith("not present") ? " (" + note + ")" : "");
+                if (!alive) note = "down at the extract: the team's win moves your op on, but you bank nothing from this mission" + (note != null && note.StartsWith("not present") ? " (" + note + ")" : "");
                 if (!p.InOp) return p.IsDone(s.OpId) ? OpAfter.CityMap : OpAfter.Garage;
                 return c.AtRestStop ? OpAfter.RestStop : OpAfter.Garage;
             }
             if (s.IsOp && (p == null || !p.IsUnlocked(s.OpId))) { res.Scrap = 0; res.CrateItem = 0; res.PropCuts = 0; }   // nothing banked: no new-poster pay either
             note = c.CompleteRaid(res);
             if (s.IsOp && (p == null || !p.IsUnlocked(s.OpId))) note = $"op {s.OpId} isn't open on your map: nothing banked";
-            if (CreditNode(c, s, res.Present)) note = (note == null ? "" : note + "; ") + $"op {s.OpId}'s uplink node taken";
+            if (CreditNode(c, s, res.Present)) note = (note == null ? "" : note + "; ") + $"UPLINK TAKEN · {OpName(s.OpId)}";
             return !firstLightBefore && p != null && p.IsDone(Ops.FirstLight) ? OpAfter.CityMap : OpAfter.Garage;
         }
 

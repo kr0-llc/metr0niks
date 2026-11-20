@@ -745,7 +745,7 @@ namespace Hardlight.Tests.Dev
         [Test] public void Coop_HostRaidCommandOutsideTheRaidIsRefused()
         {
             var c = Coop(NewRaid(), guest: false, inRaid: false);
-            StringAssert.Contains("needs the co-op raid", c.Run("god on"));
+            StringAssert.Contains("needs the co-op mission", c.Run("god on"));
             Assert.AreEqual(0, c.NetQueue.Pending);
         }
 

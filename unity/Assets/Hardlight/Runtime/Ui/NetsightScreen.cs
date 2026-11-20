@@ -227,7 +227,7 @@ namespace Hardlight.Runtime.Ui
         {
             var rows = new (Sprite s, Color c, string text)[]
             {
-                (NetsightArt.Mech(), CrewPink, "CREW"), (NetsightArt.Drone(), EnemyRed, "DRONE"), (NetsightArt.Walker(), EnemyRed, "WALKER"),
+                (NetsightArt.Mech(), CrewPink, "TEAM"), (NetsightArt.Drone(), EnemyRed, "DRONE"), (NetsightArt.Walker(), EnemyRed, "WALKER"),
                 (NetsightArt.Crown(), MarkAmber, "ELITE  (crown)"), (NetsightArt.Crate(), PodCyan, "POD  ·  landing or ready"),
                 (NetsightArt.MechHolo(), CrewPink, "DECOY  ·  hologram"),
                 (Hardlight.Runtime.Feel.FlagView.DiamondSprite(), Hardlight.Runtime.Feel.FlagView.Colour(0), PlayerWords.Ping),
