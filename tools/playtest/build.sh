@@ -87,9 +87,9 @@ readme_perf() {
 - Report a bug: Settings > Keep performance log (optional, stays on this computer), play until it happens, then Settings > Report a bug.
   Type what happened and press Save. The game writes a zip and opens its folder. Send that zip to kr0. Nothing is uploaded.
 - Where the files live:
-  Mac: ~/Library/Logs/kr0/Metr0niks Hardlight Raid/Player.log; reports in ~/Library/Application Support/kr0/Metr0niks Hardlight Raid/bug-reports/
-  Windows: %USERPROFILE%\AppData\LocalLow\kr0\Metr0niks Hardlight Raid\ (Player.log, bug-reports\)
-  Linux: ~/.config/unity3d/kr0/Metr0niks Hardlight Raid/ (Player.log, bug-reports/)
+  Mac: ~/Library/Logs/kr0/Metr0niks/Player.log; reports in ~/Library/Application Support/kr0/Metr0niks/bug-reports/
+  Windows: %USERPROFILE%\AppData\LocalLow\kr0\Metr0niks\ (Player.log, bug-reports\)
+  Linux: ~/.config/unity3d/kr0/Metr0niks/ (Player.log, bug-reports/)
 TXT
 }
 

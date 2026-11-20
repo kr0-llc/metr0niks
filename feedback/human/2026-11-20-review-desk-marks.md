@@ -167,3 +167,19 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | aud-ink-hurt | Ink prototype · hurt | drop |  |  | 2026-11-20T21:59:12.721Z |
 | aud-ink-music-battle | Ink prototype · music-battle | keep |  | keep in music bank but don't add to hardlight. we can use for something later. | 2026-11-20T21:59:34.635Z |
 | aud-ink-perfect | Ink prototype · perfect | drop |  |  | 2026-11-20T21:59:38.595Z |
+| art-asset-055 | ASSET-055 Hardlight drop splash (replaces the briefing): mockups | fix |  | looking good. raid type on the button. currently they all have instructions to play Uplink Raid rather than convoy or sabotage. otherwise keep as is for now. make sure they are properly animated for the game.  | 2026-11-20T22:19:39.683Z |
+| art-asset-082 | ASSET-082 Garage UI rework, three layout directions (A Overwatch loadout, B JSR graffiti workshop, C State-terminal hack rig) | fix | ASSET-082-r2-M1.jpg, ASSET-082-r2-P2.jpg | I like the slot tiles of r2-m1 otherwise let's focus on this layout. show me now the actual garage with animations here in review desk. i ahven't been able to play gifs or see animations on metr0niks desk | 2026-11-20T22:26:08.551Z |
+| art-asset-083 | ASSET-083 Night Bazaar stall: full-screen animated Unknown stop | fix |  | I want the shady lady character on the side smoking a futuristic vape.  | 2026-11-20T22:55:55.234Z |
+| art-asset-084 | ASSET-084 Meet the Defector: back-alley full-screen animated Unknown stop | keep |  |  | 2026-11-20T22:56:05.595Z |
+| aud-draft-ink-music-battle | Drafts · ink-music-battle | keep |  | keep in sound bank but don't put in game for now. i don't want to see asking for review. already clicked keep. | 2026-11-20T22:30:17.640Z |
+| aud-draft-ink-music-garage | Drafts · ink-music-garage | keep |  | keep in sound bank but don't put in game for now. i don't want to see asking for review. already clicked keep. | 2026-11-20T22:30:22.394Z |
+| aud-draft-ink-synth-battle | Drafts · ink-synth-battle | keep |  | keep in sound bank but don't put in game for now. i don't want to see asking for review. already clicked keep. | 2026-11-20T22:30:25.066Z |
+| aud-draft-ink-synth-garage | Drafts · ink-synth-garage | keep |  | keep in sound bank but don't put in game for now. i don't want to see asking for review. already clicked keep. | 2026-11-20T22:30:27.351Z |
+| q-garage-r2 | Garage round 2 designs: build these? | Changes first (say what in the note) |  | the need to align on the part slot tiles on the left. it's different across layout. | 2026-11-20T22:29:27.161Z |
+
+Earlier notes from submission sub-20261120223043-567, replaced in `marks` by sub-20261120225640-493 (kept verbatim from the submission doc):
+
+| id | mark | note |
+| --- | --- | --- |
+| art-asset-083 | fix | i like it. add a shady guy on the side or some cyberpunk hoe that looks like an old prostitute from bladerunner movie smoking a cigarette on the dark alley part of the photo. |
+| art-asset-084 | keep | make sure you get it animated and interesting for the game. |
