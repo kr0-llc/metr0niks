@@ -85,19 +85,21 @@ namespace Hardlight.Runtime
         }
 
         /// The strips the code-built pieces use (panel = the clean `panel` strip, or `mass` in an older layout; trim; pane = glazing; door =
-        /// roller), each its low and high V inside the pad. ASSET-081 r2: `mass` is the grimy base strip, so the stand-ins read `panel`.
+        /// roller; roof = the Rust roof sheets, ASSET-081 r3, or the panel in a layout without one), each its low and high V inside the pad.
+        /// ASSET-081 r2: `mass` is the grimy base strip, so the stand-ins read `panel`.
         public static float[] KitStrips(string json)
         {
             var size = System.Text.RegularExpressions.Regex.Match(json, "\"size_px\"\\s*:\\s*(\\d+)");
             var pad = System.Text.RegularExpressions.Regex.Match(json, "\"pad_px\"\\s*:\\s*(\\d+)");
             float n = size.Success ? float.Parse(size.Groups[1].Value) : 2048f, padPx = pad.Success ? float.Parse(pad.Groups[1].Value) : 4f;
-            var o = new float[8];
-            string[] want = { "panel", "trim", "glazing", "roller" };
-            for (int k = 0; k < 4; k++)
+            var o = new float[10];
+            string[] want = { "panel", "trim", "glazing", "roller", "roof" };
+            for (int k = 0; k < 5; k++)
             {
                 System.Text.RegularExpressions.Match Find(string name) => System.Text.RegularExpressions.Regex.Match(json, "\"name\"\\s*:\\s*\"" + name + "\"\\s*,\\s*\"y_px\"\\s*:\\s*(\\d+)\\s*,\\s*\"h_px\"\\s*:\\s*(\\d+)");
                 var m = Find(want[k]);
                 if (!m.Success && k == 0) m = Find("mass");
+                if (!m.Success && k == 4) { o[8] = o[0]; o[9] = o[1]; continue; }
                 if (!m.Success) return new float[0];
                 float y = float.Parse(m.Groups[1].Value), h = float.Parse(m.Groups[2].Value);
                 o[2 * k] = 1f - (y + h - padPx) / n; o[2 * k + 1] = 1f - (y + padPx) / n;   // y counts down from the top; V up from the bottom

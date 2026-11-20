@@ -157,6 +157,12 @@ MonoBehaviour:
   - name: kit-f-bay-plated-lod1
     mesh: {fileID: 7442626493380918301, guid: 082b58f2968e2bb73b66c4b8f038bc9b, type: 3}
     texture: {fileID: 0}
+  - name: kit-f-bay-window-deep-lod0
+    mesh: {fileID: -8209291510190452209, guid: f6d3a39b1b82b6199ace2c9d4508b202, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-bay-window-deep-lod1
+    mesh: {fileID: 1828004099779433521, guid: b701298487794708bb48d1e4cc488423, type: 3}
+    texture: {fileID: 0}
   - name: kit-f-bay-window-lod0
     mesh: {fileID: 57319594298236866, guid: 40738dbb6b175c7538cf45fbd13c26a5, type: 3}
     texture: {fileID: 0}
@@ -171,6 +177,9 @@ MonoBehaviour:
     texture: {fileID: 0}
   - name: kit-f-canopy-lod0
     mesh: {fileID: -1870789160937294649, guid: 7f6b892a675078b669c0a9568d2e7b80, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-canopy-post-lod0
+    mesh: {fileID: 5838780928064700458, guid: 592965af00386526499e45bb1aa81c0d, type: 3}
     texture: {fileID: 0}
   - name: kit-f-corner-pier-2-lod0
     mesh: {fileID: 3485440900851044603, guid: 732cfff6b06d00c31a1994982330f5e3, type: 3}
@@ -196,6 +205,18 @@ MonoBehaviour:
   - name: kit-f-cornice-lod1
     mesh: {fileID: -3913191829402820801, guid: 011692e4dee94c73fb708f314356bad7, type: 3}
     texture: {fileID: 0}
+  - name: kit-f-door-metal-side-lod0
+    mesh: {fileID: 132540436095488490, guid: 6186d4e9c56b5d84b98e7d452e4ff988, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-door-metal-side-lod1
+    mesh: {fileID: -5610808060375413554, guid: f30376d799e05e89ea8bb937b9a64d40, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-drain-lod0
+    mesh: {fileID: -6632700378251073117, guid: 6f4467047ab1750fb8195ae5678a289f, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-manhole-lod0
+    mesh: {fileID: 3778074881174335940, guid: 442112b04aab3e34a9258b133cd859dd, type: 3}
+    texture: {fileID: 0}
   - name: kit-f-parapet-lod0
     mesh: {fileID: -2555752282050622789, guid: 07aaf887a706fab6f855bb8b9e50f1e9, type: 3}
     texture: {fileID: 0}
@@ -214,6 +235,9 @@ MonoBehaviour:
   - name: kit-f-pipe-run-lod0
     mesh: {fileID: -4040641353062042767, guid: 648c76fe34a67da9db54f8494e8eeb1f, type: 3}
     texture: {fileID: 0}
+  - name: kit-f-pipe-stack-lod0
+    mesh: {fileID: -8916576678207382818, guid: 707152eddf0ad408cae129378ce78120, type: 3}
+    texture: {fileID: 0}
   - name: kit-f-roof-ac-cluster-lod0
     mesh: {fileID: 2551007535953282549, guid: d6b2a402558dee108b5d0afe0e9ff59e, type: 3}
     texture: {fileID: 0}
@@ -222,6 +246,9 @@ MonoBehaviour:
     texture: {fileID: 0}
   - name: kit-f-sawtooth-roof-segment-lod1
     mesh: {fileID: 4476852466616772696, guid: 4b58fe57f00ed8db0bb78ec9bcd00689, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-wall-ac-lod0
+    mesh: {fileID: -465163413255719284, guid: 3acc374f890d4d910b8c25afc870d7b3, type: 3}
     texture: {fileID: 0}
   - name: police-walker
     mesh: {fileID: 3950374478700280670, guid: 5afc2971b93924d48989abe8ea0b1119, type: 3}
@@ -307,3 +334,5 @@ MonoBehaviour:
   - 0.7480469
   - 0.43945312
   - 0.5605469
+  - 0.064453125
+  - 0.18554688

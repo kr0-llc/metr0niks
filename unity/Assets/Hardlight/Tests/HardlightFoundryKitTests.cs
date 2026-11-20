@@ -81,10 +81,15 @@ namespace Hardlight.Tests
                     int topY0 = b.Base + b.Mid * KitCatalog.Floor;
                     if (Piece(i).Clutter)
                     {
-                        // a downpipe on a bay line, a run across one bay on a floor line
-                        if (i.Variant == KitPlan.VDown) { Assert.AreEqual(1, i.W, at); Assert.IsTrue(i.U > c0 - 1 && i.U < len - c1 && (i.U - c0) % KitCatalog.Bay == 0, at + ": a downpipe on a bay line"); }
-                        else { Assert.AreEqual(KitCatalog.Bay, i.W, at); Assert.AreEqual(0, (i.U - c0) % KitCatalog.Bay, at + ": a run on the bay lattice"); Assert.AreEqual(b.Base, i.Y, at + ": a run on the base's top line"); }
-                        Assert.IsTrue(i.Y == 0 || i.Y == topY0 || (i.Y >= b.Base && (i.Y - b.Base) % KitCatalog.Floor == 0), at + ": from a floor line");
+                        // a downpipe or pipe stack on a bay line, a run across one bay on the floor line over the band, an AC unit inside a bay a
+                        // metre over its floor line, a canopy on the bay lattice under the base top, its posts at its ends
+                        int inBay = ((i.U - c0) % KitCatalog.Bay + KitCatalog.Bay) % KitCatalog.Bay;
+                        if (i.Piece == KitCatalog.WallAc) { Assert.AreEqual(1, i.W, at); Assert.That(inBay, Is.InRange(1, 2), at + ": inside a bay"); Assert.AreEqual(1, (i.Y - b.Base) % KitCatalog.Floor, at + ": a metre over a floor line"); Assert.Greater(i.Y, b.Base + KitCatalog.Floor, at + ": over the band"); }
+                        else if (i.Piece == KitCatalog.Canopy) { Assert.AreEqual(KitCatalog.Bay, i.W, at); Assert.AreEqual(0, inBay, at + ": on the bay lattice"); Assert.AreEqual(b.Base - KitPlan.CanopyH, i.Y, at + ": under the base top"); }
+                        else if (i.Piece == KitCatalog.CanopyPost) { Assert.AreEqual(1, i.W, at); Assert.IsTrue(inBay == 0 || inBay == KitCatalog.Bay - 1, at + ": at a canopy's end"); Assert.AreEqual(0, i.Y, at); Assert.AreEqual(b.Base - KitPlan.CanopyH, i.Hgt, at); }
+                        else if (i.Variant == KitPlan.VDown) { Assert.AreEqual(1, i.W, at); Assert.IsTrue(i.U > c0 - 1 && i.U < len - c1 && inBay == 0, at + ": a downpipe on a bay line"); }
+                        else { Assert.AreEqual(KitCatalog.PipeRunH, i.Piece, at); Assert.AreEqual(KitCatalog.Bay, i.W, at); Assert.AreEqual(0, inBay, at + ": a run on the bay lattice"); Assert.AreEqual(b.Base + KitCatalog.Floor, i.Y, at + ": a run on the floor line over the band"); }
+                        if (i.Piece != KitCatalog.WallAc && i.Piece != KitCatalog.Canopy) Assert.IsTrue(i.Y == 0 || i.Y == topY0 || (i.Y >= b.Base && (i.Y - b.Base) % KitCatalog.Floor == 0), at + ": from a floor line");
                         Assert.AreEqual(KitPlan.AlongX[i.Face] * i.U + ox, i.X, at); Assert.AreEqual(oz + KitPlan.AlongZ[i.Face] * i.U, i.Z, at);
                         continue;
                     }
@@ -184,7 +189,8 @@ namespace Hardlight.Tests
                     {
                         bands[i.Building]++;
                         Assert.AreEqual(KitBuilding.Hall, i.Kind, at + ": furnace bands only on halls");
-                        Assert.AreEqual(KitZone.Middle, i.Zone, at); Assert.AreEqual(b.Base + (b.Mid - 1) * KitCatalog.Floor, i.Y, at + ": the top floor of the middle (section 13)");
+                        Assert.AreEqual(KitZone.Middle, i.Zone, at); Assert.AreEqual(b.Base, i.Y, at + ": the first middle floor, straight over the base (y 8 to 12, section 13)");
+                        Assert.AreEqual(8, i.Y, at); Assert.AreEqual(KitCatalog.Floor, i.Hgt, at);
                         KitPlan.FaceOrigin(b.Rect, i.Face, out _, out _, out int len);
                         Assert.AreEqual(Math.Max(b.Rect.W, b.Rect.D), len, at + ": on a long face");
                     }
@@ -193,23 +199,28 @@ namespace Hardlight.Tests
                         Assert.AreEqual(KitBuilding.Hall, i.Kind, at + ": sawtooth only on halls"); Assert.AreEqual(KitZone.Roof, i.Zone, at); Assert.AreEqual(b.Height, i.Y, at);
                         if (i.Variant == KitPlan.VSlope) slopes[i.Building]++; else teeth[i.Building]++;
                     }
-                    if (i.Piece == KitCatalog.Cornice || i.Piece == KitCatalog.Parapet) { caps[i.Building]++; Assert.AreEqual(CapOf(i.Kind), i.Piece, at + ": the recipe's top line"); Assert.AreEqual(b.Height - 1, i.Y, at); }
-                    if (i.Piece == KitCatalog.BayPlated) Assert.AreEqual(KitBuilding.Shed, i.Kind, at + ": plated bays only on the shed");
-                    // a hall reads as a tall shed: its middle is blank bays (section 13) and the furnace band, no window and no rail
+                    if ((i.Piece == KitCatalog.Cornice || i.Piece == KitCatalog.Parapet) && i.Face != KitPlan.Roof) { caps[i.Building]++; Assert.AreEqual(CapOf(i.Kind), i.Piece, at + ": the recipe's top line"); Assert.AreEqual(b.Height - 1, i.Y, at); }
+                    if (i.Piece == KitCatalog.BayPlated) Assert.IsTrue(i.Kind == KitBuilding.Shed || (i.Kind == KitBuilding.Hall && i.Zone == KitZone.Middle), at + ": plated bays on the shed and on hall middles (kr0, 2026-11-20)");
+                    // a hall's middle (section 13 as kr0 answered it): the band row, then only bay-blank, bay-plated, bay-window and
+                    // bay-window-pair (bay-window-deep is a bay-window), plus corner piers and wall clutter; no storey rail
                     if (i.Kind == KitBuilding.Hall && i.Zone == KitZone.Middle && !Piece(i).Clutter && i.Piece != KitCatalog.CornerPier)
                     {
-                        Assert.AreNotEqual(KitCatalog.BayWindow, i.Piece, at + ": no window bay on a hall's middle floors");
+                        Assert.IsTrue(i.Piece == KitCatalog.BayFurnaceBand || i.Piece == KitCatalog.BayBlank || i.Piece == KitCatalog.BayPlated || i.Piece == KitCatalog.BayWindowPair
+                            || (i.Piece == KitCatalog.BayWindow && (i.Variant == KitPlan.VWindow || i.Variant == KitPlan.VDeep)), at + ": a hall middle bay is blank, plated, a window or a window pair");
                         Assert.IsFalse(i.Piece == KitCatalog.BayBlank && i.Variant == KitPlan.VRail, at + ": no storey rail on a hall");
                     }
-                    if (i.Piece == KitCatalog.BayWindow) windows[i.Building]++;
-                    if (i.Piece == KitCatalog.BayLoadingDoor)
+                    if (i.Piece == KitCatalog.BayWindow || i.Piece == KitCatalog.BayWindowPair) windows[i.Building]++;
+                    if (i.Piece == KitCatalog.BayLoadingDoor || i.Piece == KitCatalog.BayLoadingDoor4 || i.Piece == KitCatalog.DoorMetalSide)
                     {
                         doors[i.Building]++;
                         Assert.AreEqual(KitZone.Base, i.Zone, at); Assert.AreEqual(0, i.Y, at); Assert.AreEqual(b.Base, i.Hgt, at);
                         Assert.IsTrue(i.Kind == KitBuilding.Hall || i.Kind == KitBuilding.Shed || i.Kind == KitBuilding.Smelter, at + ": doors on halls, the shed and the smelter");
-                        if (i.Kind != KitBuilding.Hall) { Assert.AreEqual(KitPlan.East, i.Face, at + ": the shed's and smelter's door faces east"); Assert.AreEqual(2 * KitCatalog.Bay, i.W, at); }
-                        else Assert.IsTrue(i.W == 2 * KitCatalog.Bay || i.W == KitPlan.PersonnelDoor, at + ": a roller or a personnel door");
+                        if (i.Kind != KitBuilding.Hall) { Assert.AreEqual(KitCatalog.BayLoadingDoor, i.Piece, at); Assert.AreEqual(KitPlan.East, i.Face, at + ": the shed's and smelter's door faces east"); Assert.AreEqual(2 * KitCatalog.Bay, i.W, at); }
+                        else if (i.Piece == KitCatalog.BayLoadingDoor) Assert.AreEqual(2 * KitCatalog.Bay, i.W, at + ": a roller");
+                        else { Assert.AreEqual(KitPlan.PersonnelDoor, i.W, at + ": a personnel or side door"); KitPlan.FaceOrigin(b.Rect, i.Face, out _, out _, out int dl); Assert.Less(dl, Math.Max(b.Rect.W, b.Rect.D), at + ": on a short face"); }
                     }
+                    if (i.Piece == KitCatalog.BayBlankBase) { Assert.AreEqual(KitZone.Base, i.Zone, at); Assert.IsTrue(i.Kind == KitBuilding.Hall || i.Kind == KitBuilding.Shed, at + ": bay-blank-base on the hall and shed base"); Assert.AreEqual(KitCatalog.HallBase, i.Hgt, at); }
+                    if (i.Piece == KitCatalog.Canopy || i.Piece == KitCatalog.CanopyPost) Assert.AreEqual(KitBuilding.Hall, i.Kind, at + ": canopies over hall doors");
                     // palette roles per recipe; the scale house's parapet is the GovRed band
                     Assert.AreEqual(MassOf(i.Kind), i.Mass, at);
                     Assert.AreEqual(i.Kind == KitBuilding.ScaleHouse && i.Piece == KitCatalog.Parapet ? Ink.AwnRed : TrimOf(i.Kind), i.Trim, at);
@@ -258,7 +269,7 @@ namespace Hardlight.Tests
                 foreach (var i in plan.Instances)
                 {
                     if (i.Face == KitPlan.Roof || Piece(i).Clutter || i.W != KitCatalog.Bay || i.Zone == KitZone.Top) continue;
-                    if (i.Piece != KitCatalog.BayBlank && i.Piece != KitCatalog.BayWindow && i.Piece != KitCatalog.BayPlated && i.Piece != KitCatalog.BayFurnaceBand) continue;
+                    if (i.Piece != KitCatalog.BayBlank && i.Piece != KitCatalog.BayBlankBase && i.Piece != KitCatalog.BayWindow && i.Piece != KitCatalog.BayWindowPair && i.Piece != KitCatalog.BayPlated && i.Piece != KitCatalog.BayFurnaceBand) continue;
                     long key = ((long)i.Building * 8 + i.Face) * 1024 + i.Y;
                     if (!rows.TryGetValue(key, out var row)) rows[key] = row = new SortedDictionary<int, KitInstance>();
                     row[i.U] = i;
@@ -285,6 +296,44 @@ namespace Hardlight.Tests
                 }
                 Assert.Greater(pairs, 100, $"seed {seed}: neighbouring bays were compared"); Assert.Greater(strips, 0, $"seed {seed}: furnace strips");
             }
+        }
+
+        [Test]
+        public void K4_EveryWallClutterPieceHasAKitBayBehindIt_NothingFloats_Seeds1To60()
+        {
+            int clutter = 0; var kinds = new HashSet<int>();
+            for (int seed = 1; seed <= Seeds; seed++)
+            {
+                var plan = Of(seed).Plan;
+                // the kit's wall pieces per building and face (not clutter, not the roof): the bays, doors, bands, frieze and piers
+                var walls = new Dictionary<int, List<KitInstance>>();
+                foreach (var i in plan.Instances)
+                {
+                    if (i.Face == KitPlan.Roof || Piece(i).Clutter) continue;
+                    int key = i.Building * 8 + i.Face;
+                    if (!walls.TryGetValue(key, out var l)) walls[key] = l = new List<KitInstance>();
+                    l.Add(i);
+                }
+                foreach (var c in plan.Instances)
+                {
+                    var p = Piece(c); if (!p.WallClutter) continue;
+                    clutter++; kinds.Add(c.Piece);
+                    bool line = p.Shape == KitShape.Pipe && c.Variant == KitPlan.VDown;   // a downpipe or pipe stack straddles its bay line
+                    float along = line ? c.U : c.U + c.W * 0.5f;
+                    walls.TryGetValue(c.Building * 8 + c.Face, out var behind);
+                    // every metre of its height has a kit wall piece behind it at its centre along the face
+                    for (int y = c.Y; y < c.Y + Math.Max(1, c.Hgt); y++)
+                    {
+                        bool ok = false;
+                        if (behind != null)
+                            foreach (var w in behind)
+                                if (y >= w.Y && y < w.Y + w.Hgt && along >= w.U - 1e-3f && along <= w.U + w.W + 1e-3f && (line || (c.U >= w.U && c.U + c.W <= w.U + w.W))) { ok = true; break; }
+                        Assert.IsTrue(ok, $"seed {seed} building {c.Building} ({c.Kind}) face {c.Face} {p.Id} at u {c.U}, y {y}: floats on a bare wall (no kit bay behind it)");
+                    }
+                }
+            }
+            Assert.Greater(clutter, Seeds * 20, "wall clutter is placed");
+            foreach (int k in new[] { KitCatalog.PipeRun, KitCatalog.PipeRunH, KitCatalog.WallAc, KitCatalog.PipeStack }) Assert.IsTrue(kinds.Contains(k), KitCatalog.Pieces[k].Id + " is placed");
         }
 
         // ---- K5: neighbours never match, one seed one result
@@ -335,7 +384,8 @@ namespace Hardlight.Tests
         [Test]
         public void K10_NoPieceWithReliefFacesAGuardedCellUnder12m_AndNoneIsDeeperThanHalfAMetre_Seeds1To60()
         {
-            foreach (var p in KitCatalog.Pieces) if (p.Built) Assert.LessOrEqual(p.Relief, KitCatalog.MaxRelief, p.Id + ": relief");
+            // the canopy (and its posts) stand 2 m out by their section 13 row, over margin cells only; every other piece within 0.5 m
+            foreach (var p in KitCatalog.Pieces) if (p.Built) Assert.LessOrEqual(p.Relief, p.Id == "canopy" || p.Id == "canopy-post" ? KitCatalog.CanopyOut : KitCatalog.MaxRelief, p.Id + ": relief");
             var prof = DistrictProfile.Foundry;
             for (int seed = 1; seed <= Seeds; seed++)
             {
@@ -349,11 +399,13 @@ namespace Hardlight.Tests
                     if (i.Y >= KitCatalog.ClearUnder) continue;
                     var b = plan.Buildings[i.Building];
                     KitPlan.FaceOrigin(b.Rect, i.Face, out int ox, out int oz, out _);
-                    int u0 = i.U - ((i.Wrap & 1) != 0 ? 1 : 0), u1 = i.U + i.W + ((i.Wrap & 2) != 0 ? 1 : 0);
+                    int u0 = i.U - ((i.Wrap & 1) != 0 ? 1 : 0), u1 = i.U + i.W + ((i.Wrap & 2) != 0 ? 1 : 0), deep = Mathf.CeilToInt(Piece(i).Relief - 1e-3f);
                     for (int u = u0; u < u1; u++)
                     {
                         KitPlan.Cell(ox, oz, i.Face, u, true, out int x, out int z);
-                        Assert.IsFalse(plan.Guarded(x, z), $"seed {seed} building {i.Building} face {i.Face} {Piece(i).Id} at y {i.Y}: hangs over the guarded cell {x},{z}");
+                        // D deeper than 0.5 m (the canopy, 2 m) only over unguarded margin cells: every cell it reaches out over
+                        for (int dd = 0; dd < Math.Max(1, deep); dd++)
+                            Assert.IsFalse(plan.Guarded(x + KitPlan.OutX[i.Face] * dd, z + KitPlan.OutZ[i.Face] * dd), $"seed {seed} building {i.Building} face {i.Face} {Piece(i).Id} at y {i.Y}: hangs over the guarded cell {x},{z} (+{dd})");
                     }
                 }
             }
@@ -377,12 +429,22 @@ namespace Hardlight.Tests
         // ---- K15: the catalogue
 
         [Test]
-        public void K15_TheCatalogueHoldsSection13s34Ids_Once()
+        public void K15_TheCatalogueHoldsSection13s38Ids_Once_ThenThePackIds()
         {
-            Assert.AreEqual(34, KitCatalog.Pieces.Length);
+            // section 13's 38 ids in its table's order (the four kr0 added are ids, not variants), then the CC0 pack clutter (ASSET-081 r3)
+            string[] s13 = { "bay-blank", "bay-window", "bay-window-pair", "bay-furnace-band", "bay-blank-base", "bay-shutter", "bay-loading-door", "bay-loading-door-4", "bay-workshop-front", "bay-plated",
+                "corner-pier", "pier-buttress", "canopy", "parapet", "cornice", "sawtooth-roof-segment", "flat-roof-plant", "roof-tank", "roof-ac-cluster", "roof-shack", "roof-antenna", "roof-flue-stack",
+                "pipe-run", "pipe-run-h", "cable-bundle", "sign-arm", "fire-escape", "balcony-cage", "ladle-gantry", "smelter-stack", "cooling-tower", "conveyor-bridge", "control-spire", "state-booth",
+                "state-barrier", "fence", "yard-gate", "yard-wall" };
+            string[] pack = { "wall-ac", "pipe-stack", "canopy-post", "door-metal-side", "drain", "manhole" };
+            Assert.AreEqual(38, s13.Length); Assert.AreEqual(KitCatalog.Section13, s13.Length);
+            Assert.AreEqual(s13.Length + pack.Length, KitCatalog.Pieces.Length);
+            for (int k = 0; k < s13.Length; k++) { Assert.AreEqual(s13[k], KitCatalog.Pieces[k].Id); Assert.IsFalse(KitCatalog.Pieces[k].Pack, s13[k]); }
+            for (int k = 0; k < pack.Length; k++) { Assert.AreEqual(pack[k], KitCatalog.Pieces[s13.Length + k].Id); Assert.IsTrue(KitCatalog.Pieces[s13.Length + k].Pack, pack[k] + ": pack, CC0"); }
             var seen = new HashSet<string>();
             foreach (var p in KitCatalog.Pieces) { Assert.IsTrue(seen.Add(p.Id), p.Id + " twice"); Assert.Greater(p.Sets.Length, 0, p.Id); Assert.AreEqual(p, KitCatalog.Pieces[KitCatalog.IndexOf(p.Id)]); }
-            foreach (int i in new[] { KitCatalog.BayBlank, KitCatalog.BayWindow, KitCatalog.BayFurnaceBand, KitCatalog.BayLoadingDoor, KitCatalog.BayPlated, KitCatalog.CornerPier, KitCatalog.Parapet, KitCatalog.Cornice, KitCatalog.SawtoothRoofSegment, KitCatalog.PipeRun })
+            foreach (int i in new[] { KitCatalog.BayBlank, KitCatalog.BayWindow, KitCatalog.BayFurnaceBand, KitCatalog.BayLoadingDoor, KitCatalog.BayPlated, KitCatalog.CornerPier, KitCatalog.Parapet, KitCatalog.Cornice, KitCatalog.SawtoothRoofSegment, KitCatalog.PipeRun,
+                KitCatalog.BayWindowPair, KitCatalog.BayBlankBase, KitCatalog.BayLoadingDoor4, KitCatalog.PipeRunH, KitCatalog.Canopy, KitCatalog.WallAc, KitCatalog.PipeStack, KitCatalog.CanopyPost, KitCatalog.DoorMetalSide })
             {
                 Assert.IsTrue(KitCatalog.TryGet(i, out var p)); Assert.IsTrue(p.Built, p.Id + " is built");
             }
@@ -396,6 +458,7 @@ namespace Hardlight.Tests
                 foreach (var i in Of(seed).Plan.Instances)
                 {
                     Assert.IsTrue(KitCatalog.TryGet(i.Piece, out var p), $"seed {seed}: piece {i.Piece}");
+                    Assert.IsTrue(i.Piece < KitCatalog.Section13 || p.Pack, p.Id + ": a section 13 id, or a pack id (pack, CC0, pending its section 13 row)");
                     Assert.IsTrue(p.Built, p.Id + ": has a mesh");
                     Assert.IsTrue(Enum.IsDefined(typeof(KitSet), i.Set), p.Id + ": a set");
                     Assert.IsTrue(p.In(i.Set), p.Id + " is in set " + i.Set);
@@ -424,8 +487,11 @@ namespace Hardlight.Tests
 
         static KitInstance Sample(int piece, byte wrap)
         {
-            bool door = piece == KitCatalog.BayLoadingDoor, cap = piece == KitCatalog.SawtoothRoofSegment, run = KitCatalog.Pieces[piece].Shape == KitShape.Run, pipe = piece == KitCatalog.PipeRun;
-            return new KitInstance { Piece = piece, Set = KitSet.F, Face = cap ? KitPlan.Roof : KitPlan.North, W = door ? 8 : pipe ? 1 : 4, Hgt = door ? 8 : cap ? 3 : run ? 1 : 4, Depth = cap ? 4 : 0, Wrap = wrap, X = 100, Z = 100, Y = cap ? 24 : 0, Zone = KitZone.Middle };
+            bool door = piece == KitCatalog.BayLoadingDoor, cap = piece == KitCatalog.SawtoothRoofSegment, run = KitCatalog.Pieces[piece].Shape == KitShape.Run, pipe = piece == KitCatalog.PipeRun || piece == KitCatalog.PipeStack;
+            bool tall = piece == KitCatalog.BayBlankBase || piece == KitCatalog.BayLoadingDoor4 || piece == KitCatalog.DoorMetalSide, ac = piece == KitCatalog.WallAc, post = piece == KitCatalog.CanopyPost;
+            int w = door ? 8 : pipe || ac || post ? 1 : 4, hgt = door || tall ? 8 : cap ? 3 : run || ac || piece == KitCatalog.PipeRunH ? 1 : piece == KitCatalog.Canopy ? 2 : post ? 6 : 4;
+            return new KitInstance { Piece = piece, Set = KitSet.F, Face = cap ? KitPlan.Roof : KitPlan.North, W = w, Hgt = hgt, Depth = cap ? 4 : 0, Wrap = wrap, X = 100, Z = 100, Y = cap ? 24 : 0, Zone = tall ? KitZone.Base : KitZone.Middle,
+                Variant = piece == KitCatalog.PipeRunH ? KitPlan.VRun : (byte)0, Roll = 40 };
         }
 
         [Test]
@@ -446,7 +512,7 @@ namespace Hardlight.Tests
                     Assert.LessOrEqual(t1, t0, p.Id + ": LOD1 is the lighter one");
                 }
             }
-            Assert.AreEqual(10, built, "slices 1 and 2 build ten pieces");
+            Assert.AreEqual(19, built, "slices 1 to 2b build nineteen pieces (ten, kr0's four ids, the canopy, and four pack pieces)");
         }
 
         [Test]
@@ -472,12 +538,15 @@ namespace Hardlight.Tests
                             // a pipe stands off the wall on brackets: only its round barrel's back half may face the wall (unseen behind it), a
                             // slanted normal at least PipeZ0 off the wall; no other piece, and no flat face of the pipe, looks into the wall
                             float into = Vector3.Dot(buf.N[v], o);
-                            if (into <= -0.01f)
+                            // the canopy (its struts slant back to the wall) and its posts (1.6 m out) stand free: their backs may face the wall
+                            bool free = p.Relief > KitCatalog.MaxRelief;
+                            // a pack piece's side faces may lean a degree or two off square after the stretch (the pack meshes are not ours)
+                            if (into <= (p.Pack ? -0.1f : -0.01f) && !free)
                                 Assert.IsTrue(p.Shape == KitShape.Pipe && into > -0.999f && outM >= PipeBackMin, $"{p.Id} face {f} lod {lod}: no face looks into the wall (normal {into:0.000} at {outM:0.00} m out)");
                             Assert.That(buf.Uv[v].y, Is.InRange(0f, 1f), p.Id + ": v stays in the atlas");
                         }
-                        Assert.AreEqual(0, buf.Tri.Count % 6); Assert.AreEqual(buf.V.Count, buf.N.Count); Assert.AreEqual(buf.V.Count, buf.C.Count); Assert.AreEqual(buf.V.Count, buf.Uv.Count);
-                        Assert.AreEqual(p.Glow, buf.Glow.Count > 0, p.Id + ": only the furnace band glows (a window glows when its instance is lit)");
+                        Assert.AreEqual(0, buf.Tri.Count % (p.Pack ? 3 : 6), p.Id); Assert.AreEqual(buf.V.Count, buf.N.Count); Assert.AreEqual(buf.V.Count, buf.C.Count); Assert.AreEqual(buf.V.Count, buf.Uv.Count);
+                        if (!(p.Clutter && lod > 0)) Assert.AreEqual(p.Glow || p.Window, buf.Glow.Count > 0, p.Id + ": the furnace band and every window pane draw on the glow material (the schedule lights them)");
                     }
             }
         }
@@ -567,22 +636,71 @@ namespace Hardlight.Tests
 
         // ---- round 2: lit windows, colour space, release
 
-        static KitInstance Win(bool lit) { var it = Sample(KitCatalog.BayWindow, 0); it.Lit = lit; return it; }
+        static KitInstance Win(int roll) { var it = Sample(KitCatalog.BayWindow, 0); it.Roll = (byte)roll; it.Lit = roll < KitPlan.LitPct; return it; }
+
+        // The glow submesh's vertex alphas of an instance at a LOD.
+        static List<byte> GlowAlphas(KitBuffer buf)
+        {
+            var o = new List<byte>(); var seen = new HashSet<int>();
+            foreach (int v in buf.Glow) if (seen.Add(v)) o.Add(buf.C[v].a);
+            return o;
+        }
 
         [Test]
-        public void ALitWindowBayDrawsItsPaneWithTheGlowMaterial_AnUnlitOneDoesNot_AtBothLods()
+        public void EveryWindowPaneDrawsOnTheGlowMaterial_WithItsRollAsAlpha_AtBothLods()
         {
             var buf = new KitBuffer(); var white = new Color32(255, 255, 255, 255);
-            for (int lod = 0; lod < 2; lod++)
-            {
-                buf.Clear(); KitMeshes.Append(buf, Win(false), lod, white, white); Assert.AreEqual(0, buf.Glow.Count, $"unlit window lod {lod}");
-                buf.Clear(); KitMeshes.Append(buf, Win(true), lod, white, white); Assert.Greater(buf.Glow.Count, 0, $"lit window lod {lod}: its panes glow");
-                Assert.AreEqual(0, buf.Glow.Count % 3);
-            }
+            foreach (int roll in new[] { 3, 40, 99 })
+                for (int lod = 0; lod < 2; lod++)
+                {
+                    buf.Clear(); KitMeshes.Append(buf, Win(roll), lod, white, white);
+                    Assert.Greater(buf.Glow.Count, 0, $"roll {roll} lod {lod}: the pane is on the glow material, lit or not (the schedule decides)");
+                    Assert.AreEqual(0, buf.Glow.Count % 3);
+                    foreach (byte a in GlowAlphas(buf)) Assert.AreEqual(Hardlight.Runtime.Feel.HlLook.KitRollAlpha(roll), a, $"roll {roll} lod {lod}: the pane's alpha is its roll");
+                }
             // the code-built stand-in: exactly one pane quad
             bool old = KitMeshes.UseGlb; KitMeshes.UseGlb = false;
-            try { for (int lod = 0; lod < 2; lod++) { buf.Clear(); KitMeshes.Append(buf, Win(true), lod, white, white); Assert.AreEqual(6, buf.Glow.Count, $"code-built lit window lod {lod}: one pane quad"); } }
+            try { for (int lod = 0; lod < 2; lod++) { buf.Clear(); KitMeshes.Append(buf, Win(40), lod, white, white); Assert.AreEqual(6, buf.Glow.Count, $"code-built window lod {lod}: one pane quad"); } }
             finally { KitMeshes.UseGlb = old; }
+        }
+
+        [Test]
+        public void PanesCarryTheirRollAlpha_OnlyTheAlwaysLitFurnaceBandCarries255_NorthLightsLightOnlyAtNight_Seeds1To60()
+        {
+            // HlInkLit's _KitWin reads vertex alpha 255 as always lit: never every pane at once, so only the furnace band may carry it. A
+            // window's alpha is its roll; a north light's roll lies over the day's share and under the night's (dark glass by day, WinWarm at night).
+            var buf = new KitBuffer(); var white = new Color32(255, 255, 255, 255); var done = new HashSet<string>();
+            int panes = 0, bands = 0, north = 0;
+            for (int seed = 1; seed <= Seeds; seed++)
+                foreach (var i in Of(seed).Plan.Instances)
+                {
+                    var p = Piece(i);
+                    if (!p.Glow && !p.Window && !p.NorthLight) continue;
+                    if (p.Window) { Assert.Less(i.Roll, 100, p.Id); Assert.AreEqual(i.Roll < KitPlan.LitPct, i.Lit, p.Id + ": Lit is the day share of the roll"); }
+                    if (p.NorthLight) { Assert.That((int)i.Roll, Is.InRange(KitPlan.NorthLo, KitPlan.NorthLo + KitPlan.NorthN - 1), "north light roll"); }
+                    for (int lod = 0; lod < 2; lod++)
+                    {
+                        string key = $"{i.Piece}/{i.Variant}/{i.Roll}/{i.Flat}/{i.Join}/{i.W}/{i.Hgt}/{i.Depth}/{i.Wrap}/{i.Zone}/{i.U % 8}/{lod}";
+                        if (!done.Add(key)) continue;
+                        buf.Clear(); KitMeshes.Append(buf, i, lod, white, white);
+                        var al = GlowAlphas(buf);
+                        Assert.Greater(al.Count, 0, $"seed {seed} {p.Id} lod {lod}: draws on the glow material");
+                        foreach (byte a in al)
+                        {
+                            if (p.Glow) { Assert.AreEqual(Hardlight.Runtime.Feel.HlLook.KitAlwaysLit, a, p.Id + ": the furnace band is always lit"); bands++; continue; }
+                            Assert.Less(a, Hardlight.Runtime.Feel.HlLook.KitAlwaysLit, $"seed {seed} {p.Id}: a scheduled pane is never 255");
+                            Assert.AreEqual(Hardlight.Runtime.Feel.HlLook.KitRollAlpha(i.Roll), a, $"seed {seed} {p.Id}: its roll");
+                            if (p.NorthLight)
+                            {
+                                north++;
+                                Assert.AreEqual(0f, Hardlight.Runtime.Feel.HlLook.KitWindowOn(a, 0f), $"seed {seed}: a north light is dark glass by day");
+                                Assert.AreEqual(1f, Hardlight.Runtime.Feel.HlLook.KitWindowOn(a, 1f), $"seed {seed}: and WinWarm at night");
+                            }
+                            else panes++;
+                        }
+                    }
+                }
+            Assert.Greater(panes, 0, "window panes"); Assert.Greater(bands, 0, "furnace bands"); Assert.Greater(north, 0, "north lights");
         }
 
         [Test]
@@ -592,7 +710,7 @@ namespace Hardlight.Tests
             for (int seed = 1; seed <= Seeds; seed++)
                 foreach (var i in Of(seed).Plan.Instances)
                 {
-                    if (i.Piece == KitCatalog.BayWindow) { windows++; if (i.Lit) lit++; }
+                    if (KitCatalog.Pieces[i.Piece].Window) { windows++; if (i.Lit) lit++; }
                     else if (i.Lit) bandsLit++;
                 }
             Assert.Greater(windows, 1000, "windows are placed");
@@ -671,12 +789,17 @@ namespace Hardlight.Tests
                     var p = Piece(i);
                     if (p.Structure) continue;
                     string at = $"seed {seed} building {i.Building} {p.Id} at {i.X},{i.Y},{i.Z}";
-                    // rule 2: D is flat on a face, thin or overhead; nothing D stands free on the ground or a roof
-                    Assert.AreNotEqual(KitPlan.Roof, i.Face, at + ": a dressing piece sits on a wall face");
-                    Assert.LessOrEqual(p.Relief, KitCatalog.MaxRelief, at);
+                    // rule 2: D is flat on a face, thin or overhead; nothing D stands free on the ground or a roof. A roof deck is a skin on the
+                    // roof (Hgt 0, its relief a skin); the canopy is overhead (4 m up or more) and its posts are thin
+                    if (i.Face == KitPlan.Roof) { Assert.AreEqual(KitShape.Run, p.Shape, at + ": only the roof deck is a dressing piece on a roof"); Assert.AreEqual(0, i.Hgt, at + ": the deck is flat"); continue; }
+                    if (i.Piece == KitCatalog.Canopy) Assert.GreaterOrEqual(i.Y, 4, at + ": the canopy is overhead");
+                    else Assert.LessOrEqual(p.Relief, i.Piece == KitCatalog.CanopyPost ? KitCatalog.CanopyOut : KitCatalog.MaxRelief, at);
                     if (!p.Clutter) continue;
                     pipes++;
-                    if (i.Variant == KitPlan.VDown) Assert.AreEqual(1, i.W, at + ": a downpipe is thin"); else Assert.AreEqual(1, i.Hgt, at + ": a run is thin");
+                    if (i.Piece == KitCatalog.Canopy) Assert.AreEqual(KitCatalog.Bay, i.W, at);
+                    else if (i.Piece == KitCatalog.WallAc) { Assert.AreEqual(1, i.W, at + ": an AC unit is small"); Assert.AreEqual(1, i.Hgt, at); }
+                    else if (i.Variant == KitPlan.VDown || i.Piece == KitCatalog.CanopyPost) Assert.AreEqual(1, i.W, at + ": a downpipe, stack or post is thin");
+                    else Assert.AreEqual(1, i.Hgt, at + ": a run is thin");
                     // rule 3: no line from a Perch, SniperSpot or Turret mark to the lane or the disc passes through it
                     KitPlan.Box(i, p.Relief, out float x0, out float y0, out float z0, out float x1, out float y1, out float z1);
                     foreach (var s in r.Sights) Assert.IsFalse(KitPlan.Crosses(s, x0, y0, z0, x1, y1, z1), at + $": crosses the line from {s.Ax},{s.Ay},{s.Az}");
@@ -708,7 +831,15 @@ namespace Hardlight.Tests
                     if (!p.Structure) Assert.LessOrEqual(i.Y + i.Hgt, b.Height, at + ": no dressing above the roof line");
                     if (p.Clutter) Assert.LessOrEqual(i.Y + i.Hgt, b.Height - 1, at + ": pipes stop under the cap");
                     if (i.Face != KitPlan.Roof) continue;
-                    Assert.AreEqual(KitBuilding.Hall, i.Kind, at + ": only hall roofs carry pieces (the shed's roof is branch A's flat roof edge)");
+                    if (p.Shape == KitShape.Run)
+                    {
+                        // the roof deck: flat (Hgt 0, a skin), on the hall and shed roofs only, the shed's whole roof (it stays flat: branch A's roof edge)
+                        Assert.IsTrue(i.Kind == KitBuilding.Hall || i.Kind == KitBuilding.Shed, at + ": decks on hall and shed roofs");
+                        Assert.AreEqual(0, i.Hgt, at + ": a deck is flat"); Assert.AreEqual(b.Height, i.Y, at);
+                        Assert.IsTrue(i.Variant == KitPlan.VDeck || i.Variant == KitPlan.VWalk, at);
+                        continue;
+                    }
+                    Assert.AreEqual(KitBuilding.Hall, i.Kind, at + ": only hall roofs carry teeth (the shed's roof is branch A's flat roof edge)");
                     Assert.That(i.Hgt, Is.EqualTo(DistrictProfile.Foundry.ToothH), at + ": a roof piece rises no higher than the voxel tooth");
                     if (i.Variant != KitPlan.VSlope) continue;
                     foreach (var m in r.Marks)
@@ -720,6 +851,60 @@ namespace Hardlight.Tests
                     }
                 }
             }
+        }
+
+        [Test]
+        public void K12_HallAndShedRoofsAreTheRustRoofTexture_EveryRoofCellUnderACapSlopeOrDeck_TheWalkRingReadsOverIt_Seeds1To60()
+        {
+            for (int seed = 1; seed <= Seeds; seed++)
+            {
+                var r = Of(seed); var plan = r.Plan;
+                for (int bi = 0; bi < plan.Buildings.Count; bi++)
+                {
+                    var b = plan.Buildings[bi]; if (b.Kind != KitBuilding.Hall && b.Kind != KitBuilding.Shed) continue;
+                    if (b.Mid == 0 && b.Top == 0) continue;
+                    var cover = new int[b.Rect.W * b.Rect.D]; int decks = 0, rust = 0, walk = 0;
+                    foreach (var i in plan.Instances)
+                    {
+                        if (i.Building != bi || i.Face != KitPlan.Roof) continue;
+                        if (Piece(i).Shape == KitShape.Run) { decks++; if (i.Variant == KitPlan.VDeck) rust++; else walk++; }
+                        for (int z = i.Z; z < i.Z + i.Depth; z++) for (int x = i.X; x < i.X + i.W; x++) if (b.Rect.Contains(x, z)) cover[(z - b.Rect.Z0) * b.Rect.W + (x - b.Rect.X0)]++;
+                    }
+                    int bare = 0; foreach (int c in cover) if (c == 0) bare++;
+                    string at = $"seed {seed} building {bi} ({b.Kind}, {b.Rect.W} x {b.Rect.D})";
+                    // a cell no tooth cap, slope or deck covers is the voxel roof's flat Slate fill: a few may stay bare where the roof was not whole
+                    Assert.LessOrEqual(bare, b.Rect.W * b.Rect.D / 20, at + $": {bare} roof cells left as a flat fill");
+                    if (b.Kind == KitBuilding.Shed) { Assert.Greater(rust, 0, at + ": the shed's roof is the Rust texture inside its ring"); Assert.Greater(walk, 0, at + ": and the walk ring"); }
+                }
+            }
+            // the mesh: a deck, a tooth cap and a slope draw the roof strip with U running along the roof (a texture, panel to panel, not one fill)
+            float[] strips = { 0.10f, 0.20f, 0.30f, 0.40f, 0.50f, 0.60f, 0.70f, 0.80f, 0.05f, 0.09f };
+            KitMeshes.SetStrips(strips); bool old = KitMeshes.UseGlb; KitMeshes.UseGlb = false;
+            try
+            {
+                var buf = new KitBuffer(); var rustC = new Color32(150, 60, 40, 255); var walkC = new Color32(60, 70, 90, 255);
+                var deck = new KitInstance { Piece = KitCatalog.Parapet, Face = KitPlan.Roof, Zone = KitZone.Roof, W = 8, Depth = 8, Y = 20, X = 100, Z = 100, Variant = KitPlan.VDeck, Tone = 1 };
+                var ring = deck; ring.Variant = KitPlan.VWalk;
+                var cap = Sample(KitCatalog.SawtoothRoofSegment, 0); var slope = cap; slope.Variant = KitPlan.VSlope;
+                foreach (var it in new[] { deck, cap, slope })
+                    for (int lod = 0; lod < 2; lod++)
+                    {
+                        buf.Clear(); KitMeshes.Append(buf, it, lod, rustC, walkC);
+                        float uMin = float.MaxValue, uMax = float.MinValue; int onRoof = 0;
+                        for (int v = 0; v < buf.V.Count; v++)
+                        {
+                            if (buf.C[v].r != rustC.r || buf.C[v].g != rustC.g) continue;
+                            if (buf.Uv[v].y < 0.05f - 1e-4f || buf.Uv[v].y > 0.09f + 1e-4f) continue;
+                            onRoof++; uMin = Mathf.Min(uMin, buf.Uv[v].x); uMax = Mathf.Max(uMax, buf.Uv[v].x);
+                        }
+                        Assert.Greater(onRoof, 0, $"piece {it.Piece} variant {it.Variant} lod {lod}: Rust faces on the roof strip");
+                        Assert.GreaterOrEqual(uMax - uMin, 0.99f, $"piece {it.Piece} variant {it.Variant} lod {lod}: U runs a 4 m tile or more along the roof");
+                    }
+                buf.Clear(); KitMeshes.Append(buf, ring, 0, rustC, walkC);
+                foreach (var c in buf.C) Assert.AreEqual(walkC, c, "the walk ring is the walk colour");
+                foreach (var uv in buf.Uv) Assert.That(uv.y, Is.InRange(0.10f, 0.20f), "the walk ring is the clean panel strip");
+            }
+            finally { KitMeshes.SetStrips(null); KitMeshes.UseGlb = old; }
         }
 
         // ---- K13: colour roles
@@ -739,7 +924,9 @@ namespace Hardlight.Tests
                     {
                         string key = $"{i.Piece}/{i.Variant}/{i.W}/{i.Hgt}/{i.Depth}/{i.Face == KitPlan.Roof}/{i.Wrap}/{i.Join}/{i.Lit}/{i.Flat}/{i.Zone}/{i.U % 8}/{lod}";
                         if (!glows.TryGetValue(key, out bool g)) { buf.Clear(); KitMeshes.Append(buf, i, lod, white, white); glows[key] = g = buf.Glow.Count > 0; }
-                        if (g) Assert.IsTrue(i.Piece == KitCatalog.BayFurnaceBand || (p.Window && i.Lit), at + $": glows at LOD{lod} but is neither a furnace band nor a lit window (WinWarm only on furnace bands and windows)");
+                        // rule 5 (kr0, 2026-11-20): WinWarm on furnace bands, windows and sawtooth north lights only
+                        if (g) Assert.IsTrue(i.Piece == KitCatalog.BayFurnaceBand || p.Window || (i.Piece == KitCatalog.SawtoothRoofSegment && p.NorthLight), at + $": glows at LOD{lod} but is neither a furnace band, a window nor a north light");
+                        if (i.Piece == KitCatalog.SawtoothRoofSegment && i.Variant == KitPlan.VCap) Assert.IsTrue(g, at + ": the north light draws on the glow material (its schedule)");
                         checkedN++;
                     }
                 }
@@ -789,7 +976,7 @@ namespace Hardlight.Tests
             var pieces = ReadPieces();
             Assert.Greater(pieces.Count, 0, "art/hardlight/kit/foundry/pieces.json");
             int seen = 0;
-            foreach (var path in System.IO.Directory.GetFiles(KitDir, "kit-f-*-lod*.glb"))
+            foreach (var path in System.IO.Directory.GetFiles(KitDir, "kit-f-*-lod*.glb", System.IO.SearchOption.AllDirectories))   // the set and Pack/ (round 3)
             {
                 string file = System.IO.Path.GetFileNameWithoutExtension(path);
                 int lod = file[file.Length - 1] - '0'; string name = file.Substring(KitMeshes.Prefix.Length, file.Length - KitMeshes.Prefix.Length - 5);
@@ -810,8 +997,9 @@ namespace Hardlight.Tests
             Assert.Greater(seen, 20, "the set's GLBs");
             Assert.IsNotNull(HlMeshRefs.Texture(KitMeshes.AtlasName), "the trim atlas in HlMeshRefs");
             var strips = HlMeshRefs.Instance.foundryKitStrips;
-            Assert.AreEqual(8, strips.Length, "the strip table from trim_layout.json");
-            for (int k = 0; k < 4; k++) Assert.That(strips[2 * k], Is.LessThan(strips[2 * k + 1]).And.InRange(0f, 1f));
+            Assert.AreEqual(10, strips.Length, "the strip table from trim_layout.json: panel, trim, glazing, roller and the r3 roof");
+            for (int k = 0; k < 5; k++) Assert.That(strips[2 * k], Is.LessThan(strips[2 * k + 1]).And.InRange(0f, 1f));
+            Assert.AreEqual(1f - (1920f - 4f) / 2048f, strips[8], 1e-4f, "the roof strip (rows 1664 to 1920)"); Assert.AreEqual(1f - (1664f + 4f) / 2048f, strips[9], 1e-4f);
         }
 
         [Test]
@@ -918,6 +1106,47 @@ namespace Hardlight.Tests
                 }
             }
             finally { UnityEngine.Object.DestroyImmediate(off.gameObject); UnityEngine.Object.DestroyImmediate(on.gameObject); }
+        }
+
+        [Test]
+        public void TheGlowMaterialRunsTheNightSchedule_AndTheHallWallsDrawTheFoundryFacade_OnlyWhileTheKitStands()
+        {
+            var d = new District(ViewSeed, new List<HlEvent>(), ProfileId.FoundryBelt);
+            var off = View(d, false); var on = View(d, true);
+            try
+            {
+                Assert.AreEqual(1f, on.FoundryKitGlowMaterial.GetFloat("_KitWin"), "_KitWin 1 on the glow material (the panes carry their roll in alpha)");
+                Assert.AreEqual(0f, on.FoundryKitSetMaterial.GetFloat("_KitWin"), "the set material has no schedule");
+                // the bands the halls stand in draw HlFacade kind 6 on their Slate walls with the kit on; with it off, today's kind
+                var bands = new HashSet<Band>();
+                foreach (var b in on.FoundryKitPlan.Buildings) if (b.Kind == KitBuilding.Hall) for (int x = b.Rect.X0; x < b.Rect.X1; x++) bands.Add(BuildingKinds.BandOf(d.Level, x));
+                Assert.Greater(bands.Count, 0);
+                foreach (var band in bands)
+                {
+                    Assert.AreEqual(DistrictView.FacadeKindFoundryHall, on.FacadeKindNow(band, Ink.Slate), band + ": kind 6 on the hall walls");
+                    Assert.AreEqual(DistrictView.FacadeKindOf(band, Ink.Slate), off.FacadeKindNow(band, Ink.Slate), band + ": kit off is today's facade");
+                    Assert.AreNotEqual(DistrictView.FacadeKindFoundryHall, on.FacadeKindNow(band, Ink.Rust), band + ": only the Slate wall material");
+                }
+                on.ReleaseFoundryKit();
+                foreach (var band in bands) Assert.AreEqual(DistrictView.FacadeKindOf(band, Ink.Slate), on.FacadeKindNow(band, Ink.Slate), band + ": unmounting restores the kind");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(off.gameObject); UnityEngine.Object.DestroyImmediate(on.gameObject); }
+        }
+
+        [Test]
+        public void LookLineWeight_WritesHlLooksWorldLineWeight_Clamped_DefaultOff()
+        {
+            float old = Hardlight.Runtime.Feel.HlLook.WorldLineWeight;
+            try
+            {
+                Assert.AreEqual(0f, LookProfile.LineWeight, "off by default (the verifier decides after captures)");
+                LookProfile.SetLineWeight("0.6"); Assert.AreEqual(0.6f, Hardlight.Runtime.Feel.HlLook.WorldLineWeight, 1e-5f);
+                StringAssert.Contains("lineweight 0.6", LookProfile.Describe());
+                LookProfile.SetLineWeight("3"); Assert.AreEqual(1f, Hardlight.Runtime.Feel.HlLook.WorldLineWeight);
+                LookProfile.SetLineWeight("-1"); Assert.AreEqual(0f, Hardlight.Runtime.Feel.HlLook.WorldLineWeight);
+                Assert.Throws<ArgumentException>(() => LookProfile.SetLineWeight("thick"));
+            }
+            finally { Hardlight.Runtime.Feel.HlLook.WorldLineWeight = old; }
         }
 
         [Test]

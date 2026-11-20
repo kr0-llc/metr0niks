@@ -55,6 +55,7 @@ namespace Hardlight.Runtime.Dressing
             foreach (var i in plan.Instances)
             {
                 if (i.Face < 0 || i.Face >= KitPlan.Roof || !KitCatalog.TryGet(i.Piece, out var p)) continue;
+                if (p.Relief > KitCatalog.MaxRelief) continue;   // the canopy and its posts stand 2 m out, overhead or free: nothing hangs in front of them
                 float r = i.Flat ? KitCatalog.Skin : p.Relief;
                 KitPlan.FaceOrigin(plan.Buildings[i.Building].Rect, i.Face, out int ox, out int oz, out _);
                 bool down = p.Shape == KitShape.Pipe && i.Variant == KitPlan.VDown;

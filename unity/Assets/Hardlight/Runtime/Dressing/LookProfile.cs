@@ -189,6 +189,17 @@ namespace Hardlight.Runtime.Dressing
             Changed?.Invoke();
         }
 
+        /// The world line hierarchy (`look lineweight 0..1`, tech-artist slice 2b): writes HlLook.WorldLineWeight (the global
+        /// _HlWorldLineWeight HlInkOutline reads), clamped 0..1; 0 is today's even line (the default until the verifier's captures decide).
+        public static float LineWeight => Feel.HlLook.WorldLineWeightClamped;
+
+        public static void SetLineWeight(string word)
+        {
+            if (!float.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) || float.IsNaN(v) || float.IsInfinity(v)) throw new ArgumentException("look lineweight <0..1>");
+            Feel.HlLook.WorldLineWeight = v < 0f ? 0f : v > 1f ? 1f : v;
+            Changed?.Invoke();
+        }
+
         /// The clamp of each buildings tunable: facadefade 60..220 m, sodium 0..1.5, roofvariety 0..1, grime 0..2.
         public static float FacadeValue(string name, float v)
         {
@@ -221,6 +232,7 @@ namespace Hardlight.Runtime.Dressing
               .Append(" sodium ").Append(Sodium.ToString("0.##", CultureInfo.InvariantCulture))
               .Append(" roofvariety ").Append(RoofVariety.ToString("0.##", CultureInfo.InvariantCulture))
               .Append(" grime ").Append(Grime.ToString("0.##", CultureInfo.InvariantCulture));
+            sb.Append(" lineweight ").Append(LineWeight.ToString("0.##", CultureInfo.InvariantCulture));
             sb.Append(" quality ").Append(LowQuality ? "low" : "high");
             return sb.ToString();
         }
