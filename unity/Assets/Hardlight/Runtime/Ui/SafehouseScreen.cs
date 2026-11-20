@@ -14,6 +14,54 @@ namespace Hardlight.Runtime.Ui
         public const string CoopSleeps = "Vows sleep in co-op in this build";
     }
 
+    /// <summary>The chapel's motion, pure (EditMode reads it): which ASSET-077 poster a stop shows, the slow drift of the picture, candle flicker,
+    /// the lamp's breath and the dust in its light. Every curve is smooth and under 2 Hz (never a strobe) and still under reduced effects.</summary>
+    public static class ChapelFeel
+    {
+        /// The ASSET-077 posters (Resources, Texture2D; the art thread's chapel loops a, b, c). Missing ones fall to the code-drawn chapel.
+        public static readonly string[] Posters = { "Ui/Safehouse/chapel-a-poster", "Ui/Safehouse/chapel-b-poster", "Ui/Safehouse/chapel-c-poster" };
+        public const float DriftPeriodX = 30f, DriftPeriodY = 22f, ScalePeriod = 26f, DriftX = 14f, DriftY = 8f, ScaleBase = 1.03f, ScaleSwing = 0.012f;
+        public const float BreathHz = 0.2f, BreathSwing = 0.12f, FlickerMin = 0.7f;
+        public const int Motes = 14;
+        public const float MoteLeft = -620f, MoteSpan = 480f, MoteBottom = -300f, MoteRise = 560f, MoteSpeed = 16f;
+
+        /// The poster for a stop: the same op seed and step always give the same scene; -1 when there are none.
+        public static int Pick(int seed, int step, int count)
+        {
+            if (count <= 0) return -1;
+            unchecked { uint h = (uint)seed * 2654435761u ^ (uint)(step + 1) * 40503u; h ^= h >> 15; return (int)(h % (uint)count); }
+        }
+
+        /// The picture's drift: an offset in canvas px and a scale that always covers the offset (no edge shows). Still (0, 1) when reduced.
+        public static void Drift(float t, bool reduced, out Vector2 offset, out float scale)
+        {
+            if (reduced) { offset = Vector2.zero; scale = 1f; return; }
+            const float Tau = 2f * Mathf.PI;
+            offset = new Vector2(Mathf.Sin(t * Tau / DriftPeriodX) * DriftX, Mathf.Sin(t * Tau / DriftPeriodY) * DriftY);
+            scale = ScaleBase + Mathf.Sin(t * Tau / ScalePeriod) * ScaleSwing;
+        }
+
+        /// A candle's brightness (FlickerMin..1): two slow sines, about 1.2 and 1.9 Hz, offset by the candle's phase; 1 when reduced.
+        public static float Flicker(float t, float phase, bool reduced)
+        {
+            if (reduced) return 1f;
+            float n = 0.6f * Mathf.Sin(t * 7.3f + phase) + 0.4f * Mathf.Sin(t * 11.9f + phase * 1.7f);   // -1..1
+            return Mathf.Lerp(FlickerMin, 1f, 0.5f + 0.5f * n);
+        }
+
+        /// The lamp, halo and glow's alpha multiplier: a 5 s swell of +-12%; 1 when reduced.
+        public static float Breath(float t, bool reduced) => reduced ? 1f : 1f + BreathSwing * Mathf.Sin(t * 2f * Mathf.PI * BreathHz);
+
+        /// Mote i at time t: rising slowly through the lamp light and wrapping at the top; false (hidden) when reduced.
+        public static bool Mote(float t, int i, bool reduced, out Vector2 at)
+        {
+            float x = MoteLeft + (i * 137 % (int)MoteSpan) + Mathf.Sin(t * 0.6f + i) * 12f;
+            float y = MoteBottom + Mathf.Repeat(t * MoteSpeed + i * 97f, MoteRise);
+            at = new Vector2(x, y);
+            return !reduced;
+        }
+    }
+
     // The rest stop (slice 6b; replaces the 6a IMGUI placeholder, same behaviour): the checkpoint is already written on arrival
     // (Campaign.CompleteRaid). A Safehouse repairs armour to full as far as the bank pays; a Bazaar stall or Salvage yard is not built yet
     // and says so. Continue moves on to the next step, Quit here saves and goes to the title (the op resumes at this stop).
@@ -54,13 +102,13 @@ namespace Hardlight.Runtime.Ui
         readonly System.Collections.Generic.List<(RectTransform rt, float phase, float amp, float lean)> blades = new System.Collections.Generic.List<(RectTransform, float, float, float)>();
         static readonly Color Gunmetal = PInk.Hex("1b2128"), Bone = PInk.Hex("e8e0cc"), BoneShade = PInk.Hex("b9b09a"), Sodium = PInk.Hex("ffb347");
         static readonly Color TagBuff = PInk.Hex("0b93a8"), TagPrice = PInk.Hex("d6334f"), TagMix = PInk.Hex("c27a00");
-        const float PanelX = 450f, ArtX = -430f;
+        const float PanelX = 450f;
 
         void Build()
         {
             var root = HlUi.Node(transform, "Safehouse");
-            HlUi.Img(root, "Dim", null, new Color(0.02f, 0.03f, 0.06f, 0.55f), Vector2.zero, new Vector2(1920, 1080), new Vector2(0.5f, 0.5f));
-            BuildArt(root);
+            BuildArt(root);   // the chapel fills the screen; a light shade keeps it calm behind the panel
+            HlUi.Img(root, "Dim", null, new Color(0.02f, 0.03f, 0.06f, 0.18f), Vector2.zero, new Vector2(1920, 1080), new Vector2(0.5f, 0.5f));
             var p = HlUi.Img(root, "Panel", HlUi.Panel, PanelBack, new Vector2(PanelX, 0), new Vector2(780, 1040), new Vector2(0.5f, 0.5f)).rectTransform;
             Title = HlUi.Label(p, "SAFEHOUSE", 60, HlUi.Ink0, new Vector2(0, 470), new Vector2(700, 70), TextAnchor.MiddleCenter, true);
             Sub = HlUi.Label(p, "", 24, HlUi.Ink0, new Vector2(0, 418), new Vector2(700, 36), TextAnchor.MiddleCenter);
@@ -83,39 +131,156 @@ namespace Hardlight.Runtime.Ui
                 lower.Add((rt, rt.anchoredPosition));
         }
 
-        // The chapel, code-drawn: a gunmetal ground, a sodium lamp glow, a bone arch on two pillars, a floor, plants that sway under 1 Hz.
-        // Resources/Ui/Safehouse/chapel (ASSET-077) replaces it when that sprite exists.
+        // ---- the chapel, full screen behind the panel (kr0 2026-11-20: "full screen and animated like the start screen. Cyber punk Catholic. Friendly.")
+        // Two layers in one drifting Scene node: the ASSET-077 poster (a RawImage, full-bleed like TitleBackdrop) when one of ChapelFeel.Posters exists,
+        // else the code-drawn chapel: a warm nave under a bone arch, a neon halo window, a sodium lamp, candles, a votive wall, plants, dust in the light.
+        // Both drift slowly (the start screen's moving picture); the drawn one also sways, flickers and breathes. Reduced effects: all still.
+        RectTransform scene, drawn; RawImage poster; AspectRatioFitter posterFit; int posterAt = -2;
+        readonly System.Collections.Generic.List<(Image flame, float phase, Vector2 size)> flames = new System.Collections.Generic.List<(Image, float, Vector2)>();
+        readonly System.Collections.Generic.List<(Image img, float alpha)> breathers = new System.Collections.Generic.List<(Image, float)>();
+        RectTransform[] motes = new RectTransform[0];
+        public RawImage Poster => poster;
+        /// <summary>True while an ASSET-077 poster, not the code-drawn chapel, is behind the panel.</summary>
+        public bool PosterShown => poster != null && poster.gameObject.activeSelf;
+        public RectTransform Scene => scene;
+        static readonly Color Wall = PInk.Hex("2a2030"), Apse = PInk.Hex("4a3222"), Night = PInk.Hex("17203a"), Leaf1 = PInk.Hex("2f7a45"), Leaf2 = PInk.Hex("45a35c"), Wax = PInk.Hex("f3e7c9");
+        const float FocusX = -380f, FloorY = -330f;
+
         void BuildArt(Transform root)
         {
+            scene = HlUi.Node(root, "Chapel");
+            // the poster slot (ASSET-077 loops' posters): full-bleed, filled from Refresh when a poster exists
+            var pg = new GameObject("Poster", typeof(RectTransform), typeof(RawImage));
+            pg.transform.SetParent(scene, false);
+            { var r = (RectTransform)pg.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; }
+            poster = pg.GetComponent<RawImage>(); poster.raycastTarget = false;
+            posterFit = pg.AddComponent<AspectRatioFitter>(); posterFit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; posterFit.aspectRatio = 16f / 9f;
+            pg.SetActive(false);
+            // TODO(ChapelLoops): once the art thread lands Runtime/Ui/ChapelLoops.cs (Resources/Ui/Safehouse/ChapelLoops.asset, VideoClip[] Scenes, Art/Safehouse/
+            // chapel-<a|b|c>-loop.webm), give this RawImage a VideoPlayer the way TitleBackdrop does: the poster first, the clip crossfades in, the poster stays
+            // under TitleBackdrop.KeepPoster (reduced, batch, error, timeout); stop the player and release its RenderTexture in Show(false).
+
+            drawn = HlUi.Node(scene, "Drawn");
             var c = new Vector2(0.5f, 0.5f);
-            var panel = HlUi.Img(root, "Art", null, Gunmetal, new Vector2(ArtX, 0), new Vector2(760, 760), c);
-            Art = panel;
-            var file = Resources.Load<Sprite>("Ui/Safehouse/chapel");
-            if (file != null) { panel.sprite = file; panel.color = Color.white; panel.preserveAspect = true; return; }
-            var rt = panel.rectTransform;
-            HlUi.Img(rt, "Glow", Glow(), new Color(Sodium.r, Sodium.g, Sodium.b, 0.55f), new Vector2(0, 90), new Vector2(620, 620), c);
-            const float R = 210f, r = 165f, cy = 80f, step = 8f;
+            Art = HlUi.Img(drawn, "Wall", null, Wall, Vector2.zero, Vector2.zero, c);
+            { var r = Art.rectTransform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; }
+            var rt = drawn;
+            breathers.Add((HlUi.Img(rt, "Glow", Glow(), Tint(Sodium, 0.42f), new Vector2(FocusX, 40), new Vector2(1100, 1000), c), 0.42f));
+            // the city beyond the side arches: night blue, a few lit windows
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float ax = FocusX + side * 400f;
+                Arch(rt, "Night", new Vector2(ax, -20f), 120f, 0f, -20f - FloorY, Night);
+                for (int i = 0; i < 9; i++)
+                    HlUi.Img(rt, "Window", null, Tint(i % 3 == 0 ? PInk.Cyan : Sodium, 0.55f), new Vector2(ax - 80f + (i * 53 % 160), -60f + (i * 71 % 200)), new Vector2(6, 10), c);
+            }
+            // the apse: a warm half-dome over the altar, the neon halo window in it, the lamp hanging in front
+            Arch(rt, "Apse", new Vector2(FocusX, 60f), 240f, 0f, 60f - FloorY, Apse);
+            var halo = HlUi.Img(rt, "Halo", HlUi.Ring, Tint(PInk.Cyan, 0.85f), new Vector2(FocusX, 210f), new Vector2(170, 170), c);
+            breathers.Add((halo, 0.85f));
+            breathers.Add((HlUi.Img(rt, "HaloGlow", Glow(), Tint(PInk.Cyan, 0.25f), new Vector2(FocusX, 210f), new Vector2(300, 300), c), 0.25f));
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i * Mathf.PI / 3f;
+                var pane = HlUi.Img(rt, "Pane", null, Tint(i % 3 == 0 ? Sodium : i % 3 == 1 ? PInk.Cyan : PInk.Pink, 0.8f), new Vector2(FocusX + Mathf.Cos(a) * 44f, 210f + Mathf.Sin(a) * 44f), new Vector2(26, 26), c);
+                pane.rectTransform.localRotation = Quaternion.Euler(0, 0, 45f);
+            }
+            HlUi.Img(rt, "Pane", null, Tint(Sodium, 0.9f), new Vector2(FocusX, 210f), new Vector2(30, 30), c).rectTransform.localRotation = Quaternion.Euler(0, 0, 45f);
+            HlUi.Img(rt, "Chain", null, Gunmetal, new Vector2(FocusX, 250f), new Vector2(3, 220), c);
+            breathers.Add((HlUi.Img(rt, "LampGlow", Glow(), Tint(Sodium, 0.6f), new Vector2(FocusX, 130f), new Vector2(300, 300), c), 0.6f));
+            HlUi.Img(rt, "Lamp", null, Sodium, new Vector2(FocusX, 130f), new Vector2(34, 26), c);
+            // the arches: bone, a cyan neon line up each pillar
+            Arch(rt, "Arch", new Vector2(FocusX, 60f), 300f, 240f, 60f - FloorY, Bone);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Arch(rt, "Arch", new Vector2(FocusX + side * 400f, -20f), 160f, 120f, -20f - FloorY, BoneShade);
+                HlUi.Img(rt, "Neon", null, Tint(PInk.Cyan, 0.7f), new Vector2(FocusX + side * 236f, (60f + FloorY) * 0.5f), new Vector2(4, 60f - FloorY), c);
+            }
+            // the floor (full width), its warm pool of light
+            var floor = HlUi.Img(rt, "Floor", null, PInk.Hex("6e6250"), Vector2.zero, Vector2.zero, new Vector2(0.5f, 0f));
+            { var r = floor.rectTransform; r.anchorMin = Vector2.zero; r.anchorMax = new Vector2(1f, 0f); r.pivot = new Vector2(0.5f, 0f); r.anchoredPosition = Vector2.zero; r.sizeDelta = new Vector2(0f, 540f + FloorY); }
+            breathers.Add((HlUi.Img(rt, "FloorGlow", Glow(), Tint(Sodium, 0.35f), new Vector2(FocusX, FloorY - 40f), new Vector2(900, 200), c), 0.35f));
+            // the altar, its candles; a votive rack in each side arch; hand-left tokens on the left pillar
+            HlUi.Img(rt, "Altar", null, Bone, new Vector2(FocusX, FloorY + 35f), new Vector2(280, 70), c);
+            HlUi.Img(rt, "Cloth", null, PInk.Cyan, new Vector2(FocusX, FloorY + 50f), new Vector2(60, 40), c);
+            for (int i = 0; i < 5; i++) Candle(rt, new Vector2(FocusX - 100f + 50f * i, FloorY + 70f), 26f + (i * 7 % 3) * 9f, i * 1.3f);
+            for (int side = -1; side <= 1; side += 2)
+                for (int row = 0; row < 2; row++)
+                    for (int i = 0; i < 5; i++)
+                        Candle(rt, new Vector2(FocusX + side * 400f - 80f + 40f * i, FloorY + 20f + 50f * row), 14f + (i + row) % 3 * 5f, side * 2.1f + row * 0.7f + i * 0.9f);
+            for (int i = 0; i < 18; i++)
+            {
+                var tok = HlUi.Img(rt, "Token", null, i % 4 == 0 ? PInk.Pink : i % 4 == 1 ? Sodium : i % 4 == 2 ? PInk.Cyan : Bone, new Vector2(FocusX - 270f + (i % 3) * 14f, -40f + (i / 3) * 34f), new Vector2(8, 14 + (i * 5 % 3) * 4), c);
+                tok.rectTransform.localRotation = Quaternion.Euler(0, 0, (i * 37 % 21) - 10f);
+            }
+            // plants: pots on the floor either side of the altar and at the far left, trailing green on the arch's shoulders
+            Plant(rt, new Vector2(FocusX - 230f, FloorY), 7, 1f, 0f);
+            Plant(rt, new Vector2(FocusX + 230f, FloorY), 7, 1f, 1.7f);
+            Plant(rt, new Vector2(-880f, FloorY), 5, 1.2f, 3.1f);
+            Plant(rt, new Vector2(FocusX - 270f, 76f), 5, -0.6f, 4.4f);
+            Plant(rt, new Vector2(FocusX + 270f, 76f), 5, -0.6f, 5.2f);
+            // dust in the lamp light
+            motes = new RectTransform[ChapelFeel.Motes];
+            for (int i = 0; i < motes.Length; i++)
+            {
+                ChapelFeel.Mote(0f, i, false, out var at);
+                motes[i] = HlUi.Img(rt, "Mote", null, Tint(Sodium, 0.5f), at, new Vector2(4, 4), c).rectTransform;
+            }
+        }
+
+        static Color Tint(Color c, float a) { c.a = a; return c; }
+
+        // An arch of bone strips (8 px rows) on two legs; r = 0 draws a filled half-dome on a filled block (the apse, the night behind a side arch).
+        static void Arch(RectTransform rt, string name, Vector2 at, float R, float r, float legH, Color colour)
+        {
+            var c = new Vector2(0.5f, 0.5f); const float step = 8f;
             for (float dy = 0; dy < R; dy += step)
             {
                 float outer = Mathf.Sqrt(R * R - dy * dy), inner = dy < r ? Mathf.Sqrt(r * r - dy * dy) : 0f;
-                if (inner <= 0f) HlUi.Img(rt, "Arch", null, Bone, new Vector2(0, cy + dy), new Vector2(outer * 2f, step + 0.5f), c);
-                else for (int side = -1; side <= 1; side += 2) HlUi.Img(rt, "Arch", null, Bone, new Vector2(side * (inner + outer) * 0.5f, cy + dy), new Vector2(outer - inner, step + 0.5f), c);
+                if (inner <= 0f) HlUi.Img(rt, name, null, colour, new Vector2(at.x, at.y + dy + step * 0.5f), new Vector2(outer * 2f, step + 0.5f), c);
+                else for (int side = -1; side <= 1; side += 2) HlUi.Img(rt, name, null, colour, new Vector2(at.x + side * (inner + outer) * 0.5f, at.y + dy + step * 0.5f), new Vector2(outer - inner, step + 0.5f), c);
             }
-            for (int side = -1; side <= 1; side += 2) HlUi.Img(rt, "Pillar", null, BoneShade, new Vector2(side * (r + R) * 0.5f, cy - 150f - 0f), new Vector2(R - r, 300f), c);
-            HlUi.Img(rt, "Floor", null, BoneShade, new Vector2(0, -250f), new Vector2(560, 40), c);
-            HlUi.Img(rt, "Lamp", null, Sodium, new Vector2(0, 150), new Vector2(18, 18), c);
-            for (int cluster = 0; cluster < 2; cluster++)
+            if (r <= 0f) HlUi.Img(rt, name, null, colour, new Vector2(at.x, at.y - legH * 0.5f), new Vector2(R * 2f, legH), c);
+            else for (int side = -1; side <= 1; side += 2) HlUi.Img(rt, name, null, colour, new Vector2(at.x + side * (r + R) * 0.5f, at.y - legH * 0.5f), new Vector2(R - r, legH), c);
+        }
+
+        // A candle: wax standing on `foot`, a soft sodium flame that flickers.
+        void Candle(RectTransform rt, Vector2 foot, float h, float phase)
+        {
+            var c = new Vector2(0.5f, 0.5f);
+            HlUi.Img(rt, "Candle", null, Wax, new Vector2(foot.x, foot.y + h * 0.5f), new Vector2(8, h), c);
+            var size = new Vector2(16, 26);
+            var flame = HlUi.Img(rt, "Flame", Glow(), Tint(Sodium, 1f), new Vector2(foot.x, foot.y + h + 9f), size, c);
+            flames.Add((flame, phase, size));
+        }
+
+        // A pot and its blades; up = 1 grows up from the pot, a negative up trails down over a ledge.
+        void Plant(RectTransform rt, Vector2 pot, int n, float up, float phase)
+        {
+            var c = new Vector2(0.5f, 0.5f);
+            HlUi.Img(rt, "Pot", null, PInk.Hex("5a4636"), new Vector2(pot.x, pot.y + 22f), new Vector2(70, 44), c);
+            for (int i = 0; i < n; i++)
             {
-                float cx = cluster == 0 ? -250f : 250f;
-                HlUi.Img(rt, "Pot", null, PInk.Hex("5a4636"), new Vector2(cx, -255f), new Vector2(70, 44), c);
-                for (int i = 0; i < 7; i++)
-                {
-                    float lean = (i - 3) * 13f, len = 120f + (i * 37 % 5) * 20f;
-                    var leaf = HlUi.Img(rt, "Leaf", null, i % 2 == 0 ? PInk.Hex("2f7a45") : PInk.Hex("45a35c"), new Vector2(cx + lean * 0.4f, -222f + len * 0.5f), new Vector2(15, len), c);
-                    leaf.rectTransform.localRotation = Quaternion.Euler(0, 0, -lean);
-                    blades.Add((leaf.rectTransform, cluster * 1.7f + i * 0.9f, 1.5f + (i % 3), -lean));
-                }
+                float lean = (i - (n - 1) * 0.5f) * 13f, len = (120f + (i * 37 % 5) * 20f) * Mathf.Abs(up);
+                float y = up > 0 ? pot.y + 44f + len * 0.5f - 10f : pot.y - len * 0.5f + 10f;
+                var leaf = HlUi.Img(rt, "Leaf", null, i % 2 == 0 ? Leaf1 : Leaf2, new Vector2(pot.x + lean * 0.4f, y), new Vector2(up > 0 ? 15 : 10, len), c);
+                leaf.rectTransform.localRotation = Quaternion.Euler(0, 0, -lean);
+                blades.Add((leaf.rectTransform, phase + i * 0.9f, 1.5f + (i % 3), -lean));
             }
+        }
+
+        // Shows the poster for this stop when one exists (picked by the op's seed and step, so a stop keeps its scene), else the drawn chapel.
+        void ShowBackdrop(int seed, int step)
+        {
+            int at = ChapelFeel.Pick(seed, step, ChapelFeel.Posters.Length);
+            if (at == posterAt) return;
+            posterAt = at;
+            Texture2D tex = null;
+            for (int k = 0; k < ChapelFeel.Posters.Length && tex == null; k++) tex = Resources.Load<Texture2D>(ChapelFeel.Posters[(at + k) % ChapelFeel.Posters.Length]);   // a missing variant falls to the next
+            poster.texture = tex;
+            if (tex != null) posterFit.aspectRatio = tex.width / (float)Mathf.Max(1, tex.height);
+            poster.gameObject.SetActive(tex != null);
+            drawn.gameObject.SetActive(tex == null);
         }
 
         static Sprite glow;
@@ -129,13 +294,31 @@ namespace Hardlight.Runtime.Ui
             return glow = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
         }
 
-        // Plants sway under 1 Hz (about 0.4 Hz); still with reduced effects.
+        // The chapel breathes: a slow drift of the whole picture, plants sway under 1 Hz, candles flicker, the lamp and halo swell, dust rises.
+        // All still with reduced effects.
         void Update()
         {
-            if (blades.Count == 0) return;
+            if (scene == null) return;
             bool calm = Hardlight.Runtime.Feel.FeelSettings.Reduced; float t = Time.unscaledTime;
+            ChapelFeel.Drift(t, calm, out var off, out var k);
+            scene.anchoredPosition = off; scene.localScale = new Vector3(k, k, 1f);
+            if (!drawn.gameObject.activeSelf) return;
             foreach (var (rt, phase, amp, lean) in blades)
                 if (rt != null) rt.localRotation = Quaternion.Euler(0, 0, lean + (calm ? 0f : Mathf.Sin(t * 2.4f + phase) * amp));
+            foreach (var (flame, phase, size) in flames)
+            {
+                float f = ChapelFeel.Flicker(t, phase, calm);
+                var col = flame.color; col.a = f; flame.color = col;
+                flame.rectTransform.sizeDelta = new Vector2(size.x, size.y * (0.85f + 0.15f * f));
+            }
+            float b = ChapelFeel.Breath(t, calm);
+            foreach (var (img, alpha) in breathers) { var col = img.color; col.a = alpha * b; img.color = col; }
+            for (int i = 0; i < motes.Length; i++)
+            {
+                bool show = ChapelFeel.Mote(t, i, calm, out var at);
+                if (motes[i].gameObject.activeSelf != show) motes[i].gameObject.SetActive(show);
+                if (show) motes[i].anchoredPosition = at;
+            }
         }
 
         public void Show(bool on)
@@ -150,6 +333,7 @@ namespace Hardlight.Runtime.Ui
             var c = game != null ? game.Campaign : null;
             if (c == null || c.CurrentOp == null || !c.AtRestStop) return;
             var p = c.Progress; var op = c.CurrentOp; var k = c.CurrentStep.Value;
+            ShowBackdrop(p.OpSeed, p.Step);
             Title.text = OpFlow.Name(k).ToUpperInvariant();
             Sub.text = $"OP {op.Id} · {OpFlow.OpName(op.Id).ToUpperInvariant()} · STEP {p.Step + 1} OF {op.Route.Length}";
             RouteText.text = Route(op, p.Step);

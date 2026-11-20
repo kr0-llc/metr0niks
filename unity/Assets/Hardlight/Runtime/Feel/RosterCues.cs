@@ -6,6 +6,13 @@ namespace Hardlight.Runtime.Feel
     // The event-to-cue map for the roster (GDD-D66): rooftop sniper, tick drone, Bulwark and the boss. Pure, like FeelCues, which reaches
     // it through ItemCues for the events it does not know. Proportional by design: a tick latching is a small clamp, a sniper's shot is a
     // loud crack with a flash, a shield block is a clang, a boss's slam is the loudest thing in the raid.
+    /// The Crackdown tier-up sting's numbers (the Sfx table is full: it reuses FarSiren, sped up so the 2.8 s wail is a short sting).
+    public static class CrackSting
+    {
+        public const float Volume = 0.5f, Gap = 1.5f;   // a dev jump over several tiers sounds once
+        public static float Pitch(int tier) => 1.5f + 0.05f * Mathf.Clamp(tier, 1, 5);
+    }
+
     public static class RosterCues
     {
         // True for the bodies that die heavy (walker-sized): the kill thud and burst are bigger.
@@ -70,6 +77,10 @@ namespace Hardlight.Runtime.Feel
                     return new Cue { Sound = Sfx.ReviveUp, Volume = 0.95f, Pitch = 1f, Burst = Burst.Sparks, Count = 36, Trauma = 0.15f, World = true };
                 case HlEv.ReviveShort:
                     return new Cue { Sound = Sfx.ReviveShort, Volume = 0.45f, Pitch = 1f, Gap = 0.5f };
+                // GDD-D137 Crackdown tier up (kr0 2026-11-20, "a little juice"): a short siren sting, close and 2D, the city bed's far siren pitched up so it
+                // is the State answering, not traffic; higher tiers a touch higher. No shake or flash here: the HUD strip pulses and the top edge glows.
+                case HlEv.CrackdownTier:
+                    return new Cue { Sound = Sfx.FarSiren, Volume = CrackSting.Volume, Pitch = CrackSting.Pitch(e.A), Gap = CrackSting.Gap };
                 default: return default;
             }
         }

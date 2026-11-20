@@ -367,5 +367,64 @@ namespace Hardlight.Tests
             Assert.IsFalse(src.Contains("HlMusic"), "no music");
             Assert.IsTrue(src.Contains("feel.Audio.Play"));
         }
+
+        // ---- the Crackdown strip's juice (kr0 2026-11-20, BOARD Review Desk rulings item 6): view curves only, the sim's tier is read as is
+
+        [Test]
+        public void ACrackdownTierUp_PulsesTheStripTo1point3_AndSettlesIn0point6s()
+        {
+            Assert.AreEqual(1.3f, Hardlight.Runtime.Ui.CrackdownStrip.Pulse(0f, false), 1e-4f);
+            Assert.Greater(Hardlight.Runtime.Ui.CrackdownStrip.Pulse(0.3f, false), 1f);
+            Assert.AreEqual(1f, Hardlight.Runtime.Ui.CrackdownStrip.Pulse(0.6f, false), 1e-4f);
+        }
+
+        [Test]
+        public void ReducedEffects_KeepTheCrackdownStripStill()
+        {
+            Assert.AreEqual(1f, Hardlight.Runtime.Ui.CrackdownStrip.Pulse(0f, true), "no pulse");
+            Assert.AreEqual(0f, Hardlight.Runtime.Ui.CrackdownStrip.Shimmer(0.2f, true, true), "no shimmer");
+            Assert.AreEqual(Hardlight.Runtime.Ui.CrackdownStrip.Red, Hardlight.Runtime.Ui.CrackdownStrip.TickFlash(0f, true), "no white flash");
+            Assert.AreEqual(0.7f, Hardlight.Runtime.Ui.CrackdownStrip.Ease(0.2f, 0.7f, 0.016f, true), 1e-5f, "the fill snaps");
+            Assert.LessOrEqual(Hardlight.Runtime.Ui.CrackdownStrip.Glow(0f, true), Hardlight.Runtime.Ui.CrackdownStrip.GlowPeak * 0.35f + 1e-4f, "the edge glow at a third");
+        }
+
+        [Test]
+        public void TheTopEdgeGlow_LastsFourTenthsOfASecond()
+        {
+            Assert.Greater(Hardlight.Runtime.Ui.CrackdownStrip.Glow(0f, false), 0.4f);
+            Assert.AreEqual(0f, Hardlight.Runtime.Ui.CrackdownStrip.Glow(0.4f, false));
+            Assert.AreEqual(0f, Hardlight.Runtime.Ui.CrackdownStrip.Glow(99f, false), "nothing before the first tier");
+        }
+
+        [Test]
+        public void TheCrackdownBar_ShimmersOnlyInTheLast10PercentBeforeTheNextTier()
+        {
+            int t1 = HlTune.CrackTiers[0], t2 = HlTune.CrackTiers[1], last = HlTune.CrackTiers.Length;
+            Assert.IsFalse(Hardlight.Runtime.Ui.CrackdownStrip.NearNext(t1 / 2, 0));
+            Assert.IsTrue(Hardlight.Runtime.Ui.CrackdownStrip.NearNext(t1 - 1, 0));
+            Assert.IsFalse(Hardlight.Runtime.Ui.CrackdownStrip.NearNext(t1 + 1, 1), "just past a tier is calm again");
+            Assert.IsTrue(Hardlight.Runtime.Ui.CrackdownStrip.NearNext(t2 - 1, 1));
+            Assert.IsFalse(Hardlight.Runtime.Ui.CrackdownStrip.NearNext(HlTune.CrackMax, last), "nothing after MAX");
+            Assert.AreEqual(0f, Hardlight.Runtime.Ui.CrackdownStrip.Shimmer(0.2f, false, false));
+        }
+
+        [Test]
+        public void TheCrackdownFill_EasesToTheMeter_WithoutOvershoot()
+        {
+            float f = 0f;
+            for (int i = 0; i < 120; i++) { f = Hardlight.Runtime.Ui.CrackdownStrip.Ease(f, 0.5f, 1f / 60f, false); Assert.LessOrEqual(f, 0.5f + 1e-5f); }
+            Assert.AreEqual(0.5f, f, 0.01f, "there in about a second");
+            Assert.Less(Hardlight.Runtime.Ui.CrackdownStrip.Ease(0f, 0.5f, 1f / 60f, false), 0.1f, "not a jump");
+        }
+
+        [Test]
+        public void ACrackdownTierUp_PlaysAShortSirenSting_NotAShake()
+        {
+            var cue = RosterCues.For(new HlEvent { Type = HlEv.CrackdownTier, A = 2 });
+            Assert.AreEqual(Sfx.FarSiren, cue.Sound, "the city's siren, the State answering");
+            Assert.Greater(cue.Pitch, 1.4f, "sped up into a sting");
+            Assert.IsFalse(cue.World); Assert.AreEqual(0f, cue.Trauma); Assert.AreEqual(0f, cue.Flash);
+            Assert.Greater(cue.Gap, 1f, "a jump over several tiers sounds once");
+        }
     }
 }
