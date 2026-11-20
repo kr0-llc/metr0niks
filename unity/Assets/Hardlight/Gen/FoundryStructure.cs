@@ -110,6 +110,23 @@ namespace Hardlight.Gen
             return o;
         }
 
+        // K8's skyline lines: from five points on the run's centreline (eye 8.5 m up, x 150 to 550) to a metre over the stack, each tower and
+        // the uplink tower, stopping at the target's rim (x, y, z pairs in metres). Roof cover stays off them, so the structure hides none.
+        public static List<double[]> SkyLines(FoundryLevel f)
+        {
+            var p = f.Profile; var g = f.Level.Grid; var tall = Tall(f); var o = new List<double[]>(); int runZ = p.Streets[0].Area.CZ;
+            var targets = new List<double[]> { new double[] { tall[0][0] + 0.5, tall[0][2] + 1, tall[0][1] + 0.5, p.Stack.W / 2 + 1 } };
+            for (int i = 1; i < tall.Count; i++) targets.Add(new double[] { tall[i][0] + 0.5, tall[i][2] + 1, tall[i][1] + 0.5, p.TowerDHi / 2 + 1 });
+            targets.Add(new double[] { p.Spire.CX + 0.5, TopM(g, p.Spire.CX, p.Spire.CZ) + 1, p.Spire.CZ + 0.5, p.UplinkW / 2 + 2 });
+            foreach (var t in targets)
+                for (int k = 0; k < 5; k++)
+                {
+                    double x = 150 + 100 * k + 0.5, y = 8.5, z = runZ + 0.5, dx = t[0] - x, dy = t[1] - y, dz = t[2] - z, k1 = 1 - t[3] / Math.Sqrt(dx * dx + dz * dz);
+                    o.Add(new[] { x, y, z, x + dx * k1, y + dy * k1, z + dz * k1 });
+                }
+            return o;
+        }
+
         // True when the segment passes through the box [r] x [y0, y1) (sampled every quarter metre).
         public static bool Crosses(double[] s, Rect2 r, int y0, int y1)
         {
@@ -135,7 +152,7 @@ namespace Hardlight.Gen
             {
                 this.f = f; p = f.Profile; g = f.Level.Grid; v = (int)g.VoxPerM; this.keep = keep; this.plazas = plazas;
                 R = StreamFor(seed);
-                hKeep = HousingKeep(f); stacks = FillerStacks(p); sight = SightLines(f); tall = Tall(f);
+                hKeep = HousingKeep(f); stacks = FillerStacks(p); sight = SightLines(f); sight.AddRange(SkyLines(f)); tall = Tall(f);
             }
 
             int Range(int lo, int hiIncl) { Draws++; return R.Range(lo, hiIncl + 1); }
@@ -460,7 +477,7 @@ namespace Hardlight.Gen
                 foreach (var o in f.RoofCover) if (o.Rect.Grow(p.Lattice).Overlaps(r)) return false;
                 int y = TopM(g, r.X0, r.Z0);
                 for (int z = r.Z0; z < r.Z1; z++) for (int x = r.X0; x < r.X1; x++) if (TopM(g, x, z) != y) return false;
-                foreach (var s in sight) if (Crosses(s, r, y, y + ht)) return false;
+                foreach (var s in sight) if (Crosses(s, r.Grow(1), y - 1, y + ht + 1)) return false;   // a metre of margin: a ray's voxel walk grazes what a sampled line misses
                 Box(r, y, ht, kind == RoofPieceKind.FlueStack ? Ink.Rust : kind == RoofPieceKind.Tank ? Ink.Slate : kind == RoofPieceKind.Shack ? Ink.AwnTeal : Ink.Stone);
                 f.RoofCover.Add(new RoofPiece { Kind = kind, Rect = r, Y = y, Height = ht, Hall = hall, House = house });
                 return true;
