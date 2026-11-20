@@ -4663,6 +4663,42 @@
       "rev": "67efe9e0",
       "at": "2026-11-20T21:53:52.842Z",
       "done": false
+    },
+    "aud-ink-enemy-die": {
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215940-762",
+      "rev": "72375e22",
+      "at": "2026-11-20T21:59:09.466Z",
+      "done": false
+    },
+    "aud-ink-hurt": {
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215940-762",
+      "rev": "f14eda67",
+      "at": "2026-11-20T21:59:12.721Z",
+      "done": false
+    },
+    "aud-ink-music-battle": {
+      "mark": "keep",
+      "note": "keep in music bank but don't add to hardlight. we can use for something later.",
+      "keep": [],
+      "submission": "sub-20261120215940-762",
+      "rev": "4842b2a9",
+      "at": "2026-11-20T21:59:34.635Z",
+      "done": false
+    },
+    "aud-ink-perfect": {
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215940-762",
+      "rev": "050ad6a4",
+      "at": "2026-11-20T21:59:38.595Z",
+      "done": false
     }
   }
 }
