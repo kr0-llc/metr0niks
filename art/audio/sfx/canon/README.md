@@ -18,4 +18,12 @@ Byte-identical copies sit in `unity/Assets/Hardlight/Resources/HlAudio/Sfx/`, bu
 | sfx-scuttler.mp3 | Scuttler pack (no Sfx yet) |
 | sfx-wave-horn.mp3 | WaveHorn |
 
-Not marked (still drafts): sfx-dash, sfx-drone-zap, sfx-ui-confirm.
+Second round, kr0 keep 2026-11-20 evening:
+
+| File | Would play for |
+| --- | --- |
+| sfx-dash.mp3 | Dash, AirDash |
+| sfx-drone-zap.mp3 | DroneZap |
+| sfx-ui-confirm.mp3 | UiConfirm, UiClick |
+| sfx-footstep.mp3 | Footsteps (from the Scenario bake-off, no Sfx yet) |
+| sfx-laser.mp3 | Laser (from the Scenario bake-off, no Sfx yet) |

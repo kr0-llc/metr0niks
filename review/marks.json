@@ -4401,7 +4401,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "003342d3",
       "at": "2026-11-20T21:57:34.739Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon: art/audio/music/canon/music-ace.mp3 (not wired into the game)"
     },
     "aud-draft-sfx-footstep": {
       "mark": "keep",
@@ -4410,7 +4411,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "37cfe5e7",
       "at": "2026-11-20T21:57:42.212Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon: art/audio/sfx/canon/ (the game still synthesises sounds until a clip table is wired)"
     },
     "aud-draft-sfx-laser": {
       "mark": "keep",
@@ -4419,7 +4421,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "b8653a7a",
       "at": "2026-11-20T21:57:45.617Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon: art/audio/sfx/canon/ (the game still synthesises sounds until a clip table is wired)"
     },
     "aud-ink-claw": {
       "mark": "drop",
@@ -4428,7 +4431,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "de34c98b",
       "at": "2026-11-20T21:54:29.900Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue (the game never loaded ink prototype audio)"
     },
     "aud-ink-collapse": {
       "mark": "drop",
@@ -4437,7 +4441,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "875a2e59",
       "at": "2026-11-20T21:54:33.666Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue (the game never loaded ink prototype audio)"
     },
     "aud-ink-dash": {
       "mark": "drop",
@@ -4446,7 +4451,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "ffc51d42",
       "at": "2026-11-20T21:54:36.086Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue (the game never loaded ink prototype audio)"
     },
     "aud-ink-drop": {
       "mark": "drop",
@@ -4455,7 +4461,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "0a3ef60f",
       "at": "2026-11-20T21:54:38.795Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue (the game never loaded ink prototype audio)"
     },
     "aud-ink-enemy-shot": {
       "mark": "drop",
@@ -4464,7 +4471,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "2e570deb",
       "at": "2026-11-20T21:54:41.420Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue (the game never loaded ink prototype audio)"
     },
     "aud-ink-explode": {
       "mark": "drop",
@@ -4473,7 +4481,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "364c8108",
       "at": "2026-11-20T21:54:46.042Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue (the game never loaded ink prototype audio)"
     },
     "aud-ink-hit-building": {
       "mark": "drop",
@@ -4482,7 +4491,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "444af9cf",
       "at": "2026-11-20T21:54:47.849Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue (the game never loaded ink prototype audio)"
     },
     "aud-ink-jump-land": {
       "mark": "drop",
@@ -4491,7 +4501,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "dbbfe1d0",
       "at": "2026-11-20T21:54:50.282Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue (the game never loaded ink prototype audio)"
     },
     "aud-ink-minigun": {
       "mark": "drop",
@@ -4500,7 +4511,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "8e030292",
       "at": "2026-11-20T21:54:51.966Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue (the game never loaded ink prototype audio)"
     },
     "aud-ink-music-extract": {
       "mark": "drop",
@@ -4509,7 +4521,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "a81fb9cc",
       "at": "2026-11-20T21:55:02.431Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue (the game never loaded ink prototype audio)"
     },
     "aud-ink-music-garage": {
       "mark": "keep",
@@ -4518,7 +4531,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "1d9415e7",
       "at": "2026-11-20T21:55:41.832Z",
-      "done": false
+      "done": true,
+      "done_note": "Kept in the music bank, art/audio/music/bank/, with kr0 note; not in the game"
     },
     "aud-ink-music-wrecked": {
       "mark": "drop",
@@ -4527,7 +4541,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "4c06ee9e",
       "at": "2026-11-20T21:55:54.568Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue (the game never loaded ink prototype audio)"
     },
     "aud-ink-overheat": {
       "mark": "drop",
@@ -4536,7 +4551,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "0456876d",
       "at": "2026-11-20T21:55:57.300Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue (the game never loaded ink prototype audio)"
     },
     "aud-ink-pile": {
       "mark": "drop",
@@ -4545,7 +4561,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "dac66e96",
       "at": "2026-11-20T21:55:59.194Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue (the game never loaded ink prototype audio)"
     },
     "aud-ink-ring": {
       "mark": "drop",
@@ -4554,7 +4571,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "d2a4088f",
       "at": "2026-11-20T21:56:01.476Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue (the game never loaded ink prototype audio)"
     },
     "aud-ink-scrap": {
       "mark": "drop",
@@ -4563,7 +4581,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "9ed72bca",
       "at": "2026-11-20T21:56:03.377Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue (the game never loaded ink prototype audio)"
     },
     "aud-ink-step": {
       "mark": "drop",
@@ -4572,7 +4591,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "e1c43097",
       "at": "2026-11-20T21:56:05.079Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue (the game never loaded ink prototype audio)"
     },
     "aud-ink-synth-battle": {
       "mark": "keep",
@@ -4581,7 +4601,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "99bae2e9",
       "at": "2026-11-20T21:56:40.045Z",
-      "done": false
+      "done": true,
+      "done_note": "Kept in the music bank, art/audio/music/bank/, with kr0 note; not in the game"
     },
     "aud-ink-synth-garage": {
       "mark": "keep",
@@ -4590,7 +4611,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "45bd7614",
       "at": "2026-11-20T21:57:13.657Z",
-      "done": false
+      "done": true,
+      "done_note": "Kept in the music bank, art/audio/music/bank/, with kr0 note; not in the game"
     },
     "aud-ink-ui-click": {
       "mark": "drop",
@@ -4599,7 +4621,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "dca99608",
       "at": "2026-11-20T21:57:16.882Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue (the game never loaded ink prototype audio)"
     },
     "aud-ink-ui-confirm": {
       "mark": "drop",
@@ -4608,7 +4631,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "f1bd17ee",
       "at": "2026-11-20T21:57:22.727Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue (the game never loaded ink prototype audio)"
     },
     "aud-sfx-dash": {
       "mark": "keep",
@@ -4617,7 +4641,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "3247b699",
       "at": "2026-11-20T21:53:56.400Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon: art/audio/sfx/canon/ (the game still synthesises sounds until a clip table is wired)"
     },
     "aud-sfx-drone-zap": {
       "mark": "keep",
@@ -4626,7 +4651,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "c4d89c1e",
       "at": "2026-11-20T21:54:00.887Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon: art/audio/sfx/canon/ (the game still synthesises sounds until a clip table is wired)"
     },
     "aud-sfx-ui-confirm": {
       "mark": "keep",
@@ -4635,7 +4661,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "55997b24",
       "at": "2026-11-20T21:54:23.131Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon: art/audio/sfx/canon/ (the game still synthesises sounds until a clip table is wired)"
     },
     "dec-gdd-d153": {
       "mark": "change",
