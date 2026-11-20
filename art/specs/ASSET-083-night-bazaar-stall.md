@@ -2,7 +2,7 @@
 id: ASSET-083
 name: "Night Bazaar stall: full-screen animated Unknown stop"
 category: ui
-status: drafting
+status: review
 owner: art-director
 lore_ids: [char.dao-mandela, faction.crew]
 target: ui
@@ -38,7 +38,7 @@ kr0, 2026-11-20 (Review Desk, q-unknown-nodes and [GDD-D153](../../decisions/gdd
 
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
-| r1 | 2026-11-20 | Scenario Nano Banana 2.1 | asset_VGipebx2zoVeUv15a3XZyEgp, asset_ro3n8NtcmvPn1aGEWyQqJV5c | 26 | 2 plates at 2K; plate 1 animated (lanterns, bulbs, hologram glitch, chip case, noodle steam, rain, swaying lantern and tarp) |
+| r1 | 2026-11-20 | Scenario Nano Banana 2.1 | asset_VGipebx2zoVeUv15a3XZyEgp, asset_ro3n8NtcmvPn1aGEWyQqJV5c | 26 | 2 plates at 2K; plate 1 animated, after the critic (`feedback/synthetic/critic/2026-11-20-asset-083-084-r1-stops.md`) blanked the glyph signs, tightened the lantern patch, dropped the tarp and plant sway, pink charge cells (loop: lanterns, bulbs, hologram glitch, chip case, noodle steam, rain, swaying lantern). In Unity as `Art/Safehouse/stop-bazaar-loop.webm` and `Resources/Ui/Safehouse/stop-bazaar-poster.jpg` (not wired yet) |
 
 ## kr0's marks
 

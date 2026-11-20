@@ -2,7 +2,7 @@
 id: ASSET-084
 name: "Meet the Defector: back-alley full-screen animated Unknown stop"
 category: ui
-status: drafting
+status: review
 owner: art-director
 lore_ids: [faction.government, faction.crew]
 target: ui
@@ -39,7 +39,7 @@ kr0, 2026-11-20 (Review Desk, q-unknown-nodes and [GDD-D153](../../decisions/gdd
 
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
-| r1 | 2026-11-20 | Scenario Nano Banana 2.1 | asset_7y9iUMaidQNQjQKiCmgBm17z, asset_yCwsqixEDK7u3teJzspQgoLA | 26 | 2 plates at 2K; plate 1 animated (rain, door lamp buzz, searchlight sweep, grate steam, umbrella drips, puddle splashes, far signs, the defector breathes) |
+| r1 | 2026-11-20 | Scenario Nano Banana 2.1 | asset_7y9iUMaidQNQjQKiCmgBm17z, asset_yCwsqixEDK7u3teJzspQgoLA | 26 | 2 plates at 2K; plate 1 animated, after the critic (`feedback/synthetic/critic/2026-11-20-asset-083-084-r1-stops.md`) failed plate 2 (fake notice text, no umbrella shaft); dropped the second searchlight beam, the lamp-stutter box and the lean (loop: rain, door lamp buzz, searchlight flare, grate steam, umbrella drips, puddle splashes, far signs, the defector breathes). In Unity as `Art/Safehouse/stop-defector-loop.webm` and `Resources/Ui/Safehouse/stop-defector-poster.jpg` (not wired yet) |
 
 ## kr0's marks
 
