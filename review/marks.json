@@ -2616,7 +2616,8 @@
       "submission": "sub-20261120223043-567",
       "rev": "a22d137d",
       "at": "2026-11-20T22:19:39.683Z",
-      "done": false
+      "done": true,
+      "done_note": "Run 055 r8: mission type on the button, per-type job lines, game-ready layers and sequence.json in art/drafts/ASSET-055/r8/game/; build wiring pending (no device access)."
     },
     "art-asset-056": {
       "mark": "keep",

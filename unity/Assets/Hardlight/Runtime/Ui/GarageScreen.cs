@@ -141,7 +141,7 @@ namespace Hardlight.Runtime.Ui
         /// The feeds row (top right) and DROP IN (bottom right) frame the column.
         public const float FeedY = 400f, FeedW = 146f, FeedH = 104f, FeedGap = 6f, DropY = -428f, DropH = 84f;
         /// The slot rail: x centre, width, the first tile's y, the step, the tile height.
-        public const float RailX = -760f, RailW = 300f, RailTop = 150f, RailStep = 70f, TileH = 62f;
+        public const float RailX = -760f, RailW = 300f, RailTop = 128f, RailStep = 126f, TileH = 118f, TileW = 118f, TileGap = 10f;   // kr0 2026-11-20 "use these slot tiles" (ASSET-082 r2 M1)
         public const float TopY = 476f;
         static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
         public static readonly Color HoloFill = new Color(0.03f, 0.16f, 0.2f, 0.55f), HoloRim = PInk.Hex("44e0ff");
@@ -183,10 +183,10 @@ namespace Hardlight.Runtime.Ui
             devChip.name = "DevChip"; devChip.gameObject.SetActive(false);
 
             // bottom left: Dao's counter (the city map) and the campaign's one line, then SAVE CODE and COLLECTION
-            counter = HlUi.Button(root, "Opens after First Light", new Vector2(RailX, -320), new Vector2(RailW + 30, 48), HlUi.Paper, () => { if (game != null && CounterOpen(game.Campaign)) game.ShowCityMap(); }, MinText, false);
+            counter = HlUi.Button(root, "Opens after First Light", new Vector2(RailX, -345), new Vector2(RailW + 30, 48), HlUi.Paper, () => { if (game != null && CounterOpen(game.Campaign)) game.ShowCityMap(); }, MinText, false);
             counter.name = "Counter";   // QA B8: not the label it was built with (the label changes)
-            opStatusBack = HlUi.Img(root, "StatusBack", HlUi.Panel, TermPanel, new Vector2(RailX, -374), new Vector2(RailW + 100, 40), Mid);
-            opStatus = HlUi.Label(root, "", MinText, TermCyanSoft, new Vector2(RailX, -374), new Vector2(RailW + 90, 36), TextAnchor.MiddleCenter, false, 1.5f);
+            opStatusBack = HlUi.Img(root, "StatusBack", HlUi.Panel, TermPanel, new Vector2(RailX, -397), new Vector2(RailW + 100, 40), Mid);
+            opStatus = HlUi.Label(root, "", MinText, TermCyanSoft, new Vector2(RailX, -397), new Vector2(RailW + 90, 36), TextAnchor.MiddleCenter, false, 1.5f);
             saveCode = HlUi.Button(root, PlayerWords.SaveCodeCaps, new Vector2(-850, -470), new Vector2(190, 56), TabDark, CopyCode, 28);
             saveCode.name = "SaveCode";
             codeText = HlUi.Label(root, "", MinText, HlUi.Paper, new Vector2(-760, -516), new Vector2(380, 26), TextAnchor.MiddleCenter, false, 1.5f);
@@ -324,32 +324,60 @@ namespace Hardlight.Runtime.Ui
         {
             Rail = HlUi.Node(root, "SlotRail");
             Rail.anchorMin = Rail.anchorMax = Rail.pivot = Mid; Rail.sizeDelta = Vector2.zero;
-            var lines = HlUi.Node(root, "Leaders"); lines.anchorMin = lines.anchorMax = lines.pivot = Mid; lines.sizeDelta = Vector2.zero;
+            var lines = HlUi.Node(Rail, "Leaders"); lines.anchorMin = lines.anchorMax = lines.pivot = Mid; lines.sizeDelta = Vector2.zero;
             Leaders = lines;
             for (int i = 0; i < 6; i++)
             {
-                leaders[i] = HlUi.Img(lines, "Leader " + SlotNames[i], null, TermCyan, Vector2.zero, new Vector2(10, 2), new Vector2(0f, 0.5f)); leaders[i].raycastTarget = false;
-                leaderDots[i] = HlUi.Img(lines, "Dot " + SlotNames[i], HlUi.Ring, TermCyan, Vector2.zero, new Vector2(16, 16), Mid); leaderDots[i].raycastTarget = false;
+                leaders[i] = HlUi.Img(lines, "Leader " + SlotNames[i], null, PInk.Pink, Vector2.zero, new Vector2(10, 4), new Vector2(0f, 0.5f)); leaders[i].raycastTarget = false;
+                leaderDots[i] = HlUi.Img(lines, "Dot " + SlotNames[i], HlUi.Ring, PInk.Pink, Vector2.zero, new Vector2(22, 22), Mid); leaderDots[i].raycastTarget = false;
             }
+            // the cyan bracket that ties the right column's foot to the left (r2 M1)
+            var bx = TilePos(2).x - TileW / 2 - 14f;
+            HlUi.Img(Rail, "BracketV", null, TermCyan, new Vector2(bx, (TilePos(2).y + TilePos(5).y) / 2f - 20f), new Vector2(3, TilePos(2).y - TilePos(5).y - 40f), Mid).raycastTarget = false;
+            HlUi.Img(Rail, "BracketH", null, TermCyan, new Vector2((bx + TilePos(5).x - TileW / 2) / 2f, TilePos(5).y), new Vector2(TilePos(5).x - TileW / 2 - bx, 3), Mid).raycastTarget = false;
             for (int i = 0; i < 6; i++)
             {
-                int s = i;
-                var tb = HlUi.Button(Rail, SlotNames[i], new Vector2(RailX, TileY(i)), new Vector2(RailW, TileH), TermPanel, () => PickSlot((Slot)s), 30);
+                int s = i; var at = TilePos(i);
+                var tb = HlUi.Button(Rail, SlotNames[i], at, new Vector2(TileW, TileH), FacePlain, () => PickSlot((Slot)s), 26);
                 tb.name = "Tab " + SlotNames[i];
-                HlUi.Img(tb.transform, "Rim", HlUi.Border, TermCyan, Vector2.zero, new Vector2(RailW, TileH), Mid).raycastTarget = false;
-                var tl = tb.GetComponentInChildren<Text>(); tl.alignment = TextAnchor.MiddleLeft; tl.color = HlUi.Paper;
-                tl.rectTransform.anchoredPosition = new Vector2(30, 0); tl.rectTransform.sizeDelta = new Vector2(RailW - 120, TileH - 6);
-                HlUi.Img(tb.transform, "Icon", SlotIcons.For((Slot)i), TermCyanSoft, new Vector2(-RailW / 2 + 40, 0), new Vector2(44, 44), Mid);
-                slotNew[i] = HlUi.Img(tb.transform, "New", HlUi.Panel, PInk.Pink, new Vector2(RailW / 2 - 38, 0), new Vector2(56, 30), Mid);   // a crate part not looked at yet
-                HlUi.Label(slotNew[i].rectTransform, "NEW", MinText, Color.white, Vector2.zero, new Vector2(54, 30), TextAnchor.MiddleCenter, true).horizontalOverflow = HorizontalWrapMode.Overflow;
+                var tl = tb.GetComponentInChildren<Text>(); tl.alignment = TextAnchor.MiddleCenter; tl.color = HlUi.Ink0; var o = tl.GetComponent<Outline>(); if (o != null) o.enabled = false;
+                tl.rectTransform.anchoredPosition = new Vector2(0, -TileH / 2 + 20); tl.rectTransform.sizeDelta = new Vector2(TileW - 10, 30); tl.horizontalOverflow = HorizontalWrapMode.Overflow;
+                // the art of the part fitted in this slot (the slot's pictogram when it is empty)
+                var art = HlUi.Img(tb.transform, "Art", SlotIcons.For((Slot)i), Color.white, new Vector2(0, 14), new Vector2(TileW - 18, TileH - 50), Mid);
+                art.preserveAspect = true; tileArt[i] = art;
+                slotNew[i] = HlUi.Img(tb.transform, "New", HlUi.Panel, PInk.Pink, new Vector2(TileW / 2 - 30, TileH / 2 - 16), new Vector2(54, 26), Mid);   // a crate part not looked at yet
+                HlUi.Label(slotNew[i].rectTransform, "NEW", MinText, Color.white, Vector2.zero, new Vector2(52, 28), TextAnchor.MiddleCenter, true).horizontalOverflow = HorizontalWrapMode.Overflow;
                 slotNew[i].gameObject.SetActive(false);
                 tabs.Add(tb);
+            }
+            lines.SetAsFirstSibling();   // the line runs under the tiles
+        }
+
+        readonly Image[] tileArt = new Image[6];
+        /// Where slot tile i sits (r2 M1): CORE and ARM R, ARM L and SHOULDER side by side, then LEGS and REACTOR down the right column.
+        public static Vector2 TilePos(int i)
+        {
+            float xl = RailX - (TileW + TileGap) / 2f, xr = RailX + (TileW + TileGap) / 2f;
+            int row = i < 4 ? i / 2 : i - 2; bool right = i >= 4 || i % 2 == 1;
+            return new Vector2(right ? xr : xl, RailTop - row * RailStep);
+        }
+
+        // the tiles show what is fitted: the part's card art, or the slot's pictogram for an empty slot; the picked one is solid pink
+        void RefreshTiles(Campaign c)
+        {
+            for (int i = 0; i < tabs.Count; i++)
+            {
+                bool on = i == (int)slot;
+                tabs[i].GetComponent<Image>().color = on ? PInk.Pink : FacePlain;
+                var t = tabs[i].GetComponentInChildren<Text>(); if (t != null) t.color = on ? Color.white : HlUi.Ink0;
+                var fit = c.FittedIn((Slot)i); var sp = CardArt(fit);
+                if (tileArt[i] != null) { tileArt[i].sprite = sp != null ? sp : SlotIcons.For((Slot)i); tileArt[i].color = sp != null ? Color.white : (on ? Color.white : PInk.Hex("6a5a8a")); }
             }
         }
 
         public RectTransform Leaders { get; private set; }
         public RectTransform TurnCatcher { get; private set; }
-        public static float TileY(int i) => RailTop - i * RailStep;
+        public static float TileY(int i) => TilePos(i).y;
         /// A leader line from a tile's right edge to the slot's spot on the frame (both in the canvas frame): its start, length and angle.
         public static void Leader(Vector2 from, Vector2 to, out Vector2 start, out float length, out float angle)
         {
@@ -368,12 +396,12 @@ namespace Hardlight.Runtime.Ui
                 var sp = cam.WorldToScreenPoint(gm.SlotWorld((Slot)i));
                 if (sp.z <= 0f || !RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas, sp, null, out var to)) { leaders[i].enabled = leaderDots[i].enabled = false; continue; }
                 leaders[i].enabled = leaderDots[i].enabled = true;
-                var from = new Vector2(RailX + RailW / 2f, TileY(i));
+                bool on = i == (int)slot;   // r2 M1: one line, from the picked tile to its slot on the frame
+                leaders[i].enabled = leaderDots[i].enabled = on; if (!on) continue;
+                var from = TilePos(i) + new Vector2(TileW / 2f, 0f);
                 Leader(from, to, out var start, out float len, out float ang);
-                var lr = leaders[i].rectTransform; lr.anchoredPosition = start; lr.sizeDelta = new Vector2(len, i == (int)slot ? 4f : 2f); lr.localRotation = Quaternion.Euler(0, 0, ang);
-                bool on = i == (int)slot; var col = on ? PInk.Pink : new Color(TermCyan.r, TermCyan.g, TermCyan.b, 0.55f);
-                leaders[i].color = col; leaderDots[i].color = col;
-                leaderDots[i].rectTransform.anchoredPosition = to; leaderDots[i].rectTransform.sizeDelta = Vector2.one * (on ? 22f : 14f);
+                var lr = leaders[i].rectTransform; lr.anchoredPosition = start; lr.sizeDelta = new Vector2(len, 4f); lr.localRotation = Quaternion.Euler(0, 0, ang);
+                leaderDots[i].rectTransform.anchoredPosition = to;
             }
         }
 
@@ -664,7 +692,7 @@ namespace Hardlight.Runtime.Ui
             HlUi.SetText(drop, DropLabel(game.InCoop, game.NextRaidPreview().HasValue, game.Campaign.AtRestStop));
             var c = game.Campaign; var s = c.Save;
             if (selected == null && Parts.Starter[(int)slot] != null) selected = c.FittedIn(slot);
-            for (int i = 0; i < tabs.Count; i++) tabs[i].GetComponent<Image>().color = i == (int)slot ? PInk.Pink : TermPanel;   // the picked slot's tile lights pink
+            RefreshTiles(c);
             for (int i = 0; i < slotNew.Length; i++) slotNew[i].gameObject.SetActive(SlotNew(c, (Slot)i));
             collection.gameObject.SetActive(!game.InCoop);
             if (!keepSaid) msg.text = "";   // QA B6: a line from an earlier press never outlives a change of state

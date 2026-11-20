@@ -398,7 +398,14 @@ namespace Hardlight.Tests
             Assert.AreEqual(new Vector2(-610, 150), start); Assert.AreEqual(600f, len, 1e-3f); Assert.AreEqual(0f, ang, 1e-3f);
             GarageScreen.Leader(Vector2.zero, new Vector2(0, -50), out _, out len, out ang);
             Assert.AreEqual(50f, len, 1e-3f); Assert.AreEqual(-90f, ang, 1e-3f);
-            for (int i = 1; i < 6; i++) Assert.Greater(GarageScreen.TileY(i - 1) - GarageScreen.TileY(i), GarageScreen.TileH, "the tiles never touch");
+            // kr0's r2 M1 tiles: CORE | ARM R, ARM L | SHOULDER, then LEGS and REACTOR down the right column; no two touch
+            for (int i = 0; i < 6; i++) for (int j = i + 1; j < 6; j++)
+            {
+                var a = GarageScreen.TilePos(i); var b = GarageScreen.TilePos(j);
+                Assert.IsTrue(Mathf.Abs(a.x - b.x) >= GarageScreen.TileW || Mathf.Abs(a.y - b.y) >= GarageScreen.TileH, GarageScreen.SlotNames[i] + " clear of " + GarageScreen.SlotNames[j]);
+            }
+            Assert.AreEqual(GarageScreen.TilePos(0).y, GarageScreen.TilePos(1).y, "CORE and ARM R share a row");
+            Assert.AreEqual(GarageScreen.TilePos(4).x, GarageScreen.TilePos(5).x, "LEGS over REACTOR");
         }
 
         [Test]
