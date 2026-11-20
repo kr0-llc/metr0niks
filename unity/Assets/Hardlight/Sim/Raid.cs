@@ -690,7 +690,7 @@ namespace Hardlight.Sim
                 if (LullT <= 0) LullT = HlTune.Wave4Lull;
                 else if ((LullT -= dt) <= 0)
                 {
-                    LullT = 0; SpawnT = 0;
+                    LullT = 0; SpawnT = 0; TailT = 0;   // review m1: the new group's straggler clock starts fresh
                     while (Held.Count > 0) { byte k = Held[0]; Held.RemoveAt(0); if (k == 255) { if (Queue.Count > 0) break; continue; } Queue.Add(k); }
                 }
             }
