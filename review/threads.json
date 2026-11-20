@@ -89,6 +89,19 @@
         "^gal-hardlight-meshes-enforcer",
         "^mesh-hardlight-meshes-enforcer"
       ]
+    },
+    {
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqQKss3iHHTYPm4yJVeTKRw4",
+      "title": "Apply Review Desk answers and Krew comms",
+      "match": [
+        "^aud-",
+        "^q-safehouse-",
+        "^q-longshot-",
+        "^q-megacorp-",
+        "^q-jsr-radio$",
+        "^text-2026-11-18-krew-comms",
+        "^dec-gdd-d1(49|50)$"
+      ]
     }
   ]
 }

@@ -1329,13 +1329,14 @@
       ],
       "links": [
         "art/specs/ASSET-079-foundry-kit-concepts.md",
-        "art/drafts/ASSET-079/r1/",
         "research/2026-11-20-cyberpunk-metropolis-kit.md",
-        "feedback/synthetic/critic/ASSET-079-r1.verdicts.json"
+        "feedback/synthetic/critic/ASSET-079-r1.verdicts.json",
+        "art/levels/foundry-belt/canon/"
       ],
       "from": "Build Foundry Belt modular city kit",
       "added": "2026-11-20",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-20 (mark on ASSET-079, Review Desk): \"I like them all. Mix as you see fit\". Applied: ASSET-079 canon; the kit spec mixes the three directions."
     },
     {
       "id": "q-enforcer-concept",
@@ -1437,7 +1438,9 @@
       ],
       "from": "Finish the garage experience",
       "added": "2026-11-20",
-      "status": "open"
+      "status": "answered",
+      "answer": "Map reward says COMING SOON (kr0, Review Desk 2026-11-20): the city map now reads \"Longshot · COMING SOON\"; the garage card stays NOT YET AVAILABLE until frames are built.",
+      "answered": "2026-11-20"
     },
     {
       "id": "q-safehouse-chapel-rotation",
@@ -1451,12 +1454,108 @@
         "Redo (note)"
       ],
       "links": [
-        "art/drafts/ASSET-077/r2/ASSET-077-r2-a-loop.mp4",
-        "art/drafts/ASSET-077/r2/ASSET-077-r2-b-loop.mp4",
-        "art/drafts/ASSET-077/r2/ASSET-077-r2-c-loop.mp4",
+        "art/ui/canon/chapel-a-loop-v1.mp4",
+        "art/ui/canon/chapel-b-loop-v1.mp4",
+        "art/ui/canon/chapel-c-loop-v1.mp4",
         "art/specs/ASSET-077-safehouse-chapel.md"
       ],
       "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-20",
+      "status": "answered",
+      "answer": "All three rotate (kr0, Review Desk 2026-11-20): the furnace chapel, the overpass shrine and the rooftop glasshouse all stay in the per-visit rotation; ASSET-077 r2 is canon (\"I like all of them\").",
+      "answered": "2026-11-20"
+    },
+    {
+      "id": "q-d150-cap",
+      "kind": "question",
+      "title": "Megacorp ad cuts in the Posters tab: does the count grow?",
+      "ask": "GDD-D150 puts megacorp ad cuts in the Poster collection. Today the tab counts out of 8 State cuts and a campaign can find at most 8 new posters. When the ad cuts land, should both numbers grow by the number of ad cuts, or should the ads be a separate row with their own count?",
+      "options": [
+        "Grow: one count for State and ads",
+        "Separate ads row with its own count"
+      ],
+      "links": [
+        "design/gdd.md",
+        "decisions/gdd-decisions.md"
+      ],
+      "from": "Apply Review Desk answers and Krew comms",
+      "added": "2026-11-20",
+      "status": "open"
+    },
+    {
+      "id": "q-foundry-kit-rain",
+      "kind": "question",
+      "title": "Foundry kit: rain on for op 2?",
+      "ask": "The mix takes its mood from the dystopia concepts: rain and sodium light at night. You turned rain off on 2026-11-14. Turn it on for op 2 at night only (off on low quality and the web's low setting), or keep it off?",
+      "options": [
+        "On for op 2 at night (recommended)",
+        "Keep rain off"
+      ],
+      "links": [
+        "design/plans/2026-11-20-foundry-city-kit.md",
+        "design/city-planning.md",
+        "art/levels/foundry-belt/canon/"
+      ],
+      "from": "Build Foundry Belt modular city kit",
+      "added": "2026-11-20",
+      "status": "open"
+    },
+    {
+      "id": "q-foundry-kit-housing",
+      "kind": "question",
+      "title": "Foundry kit: housing blocks between the halls?",
+      "ask": "The kit plan adds six tenement and workshop lots (H1 to H6 in city-planning section 13) wedged between the foundry halls, as real buildings that block and break, with shop neon at street level. They change the level, so the recorded test runs are re-cut once. Add them?",
+      "options": [
+        "Yes, all six as real buildings (recommended)",
+        "Yes, but view-only backdrops",
+        "No housing in the Foundry Belt"
+      ],
+      "links": [
+        "design/plans/2026-11-20-foundry-city-kit.md",
+        "design/city-planning.md",
+        "art/levels/foundry-belt/canon/"
+      ],
+      "from": "Build Foundry Belt modular city kit",
+      "added": "2026-11-20",
+      "status": "open"
+    },
+    {
+      "id": "q-foundry-kit-roofs",
+      "kind": "question",
+      "title": "Foundry kit: roof cover and a walkable conveyor bridge?",
+      "ask": "Roof flues, tanks and shacks can be real cover on the rooftops, and a conveyor bridge can link two hall roofs across the canyon street as a new roof route. Both change how op 2 plays (more cover up high, one more crossing). The alternative is low view-only roof pieces and a closed tube.",
+      "options": [
+        "Yes to both (recommended)",
+        "Roof cover only",
+        "Bridge only",
+        "Neither: view-only"
+      ],
+      "links": [
+        "design/plans/2026-11-20-foundry-city-kit.md",
+        "design/city-planning.md",
+        "art/levels/foundry-belt/canon/"
+      ],
+      "from": "Build Foundry Belt modular city kit",
+      "added": "2026-11-20",
+      "status": "open"
+    },
+    {
+      "id": "q-foundry-kit-spend",
+      "kind": "question",
+      "title": "Foundry kit: mesh sources, spend and the web floor",
+      "ask": "Plan: a Blender-scripted kit for walls, roofs and trims (0 credits), the free CC0 Quaternius Downtown City MegaKit for clutter if you import it, and up to 270 Scenario credits for four generated landmarks (ladle gantry, smelter stack, cooling tower, conveyor bridge). The performance budget targets 30 fps on an integrated-GPU browser as the web floor (TDD-D52). OK?",
+      "options": [
+        "Yes to both (recommended)",
+        "Yes to the spend, 60 fps web floor",
+        "No generated landmarks: Blender only",
+        "Change (see my note)"
+      ],
+      "links": [
+        "design/plans/2026-11-20-foundry-city-kit.md",
+        "design/city-planning.md",
+        "art/levels/foundry-belt/canon/"
+      ],
+      "from": "Build Foundry Belt modular city kit",
       "added": "2026-11-20",
       "status": "open"
     }

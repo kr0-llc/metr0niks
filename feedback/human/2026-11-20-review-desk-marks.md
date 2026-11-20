@@ -73,3 +73,24 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | dec-gdd-d135 | GDD-D135 (2026-11-18) | change |  | The ads from mega Corp also count as propaganda and show up in collection. | 2026-11-20T02:56:53.253Z |
 | q-enforcer-concept | Enforcer: which concept? | B Interceptor |  |  | 2026-11-20T02:58:10.923Z |
 | q-megacorp-crackdown | Does tearing a megacorp ad raise the Crackdown? | Same as a State board (2) |  | yes also improve the visibility of the crackdown meter. it also needs a little juice. | 2026-11-20T02:58:48.340Z |
+| art-asset-043 | ASSET-043 Hardlight part cards, the rest of the rack: fifteen item cards | keep |  |  | 2026-11-20T06:35:09.341Z |
+| art-asset-055 | ASSET-055 Hardlight drop splash (replaces the briefing): mockups |  |  |  | 2026-11-20T06:35:51.403Z |
+| art-asset-077 | ASSET-077 Safehouse chapel: full-screen animated scenes | keep |  | I like all of them | 2026-11-20T06:40:08.544Z |
+| art-asset-079 | ASSET-079 Foundry Belt modular city kit, concept directions (A Jet Set Radio, B Overwatch, C cyberpunk dystopia) | keep | ASSET-079-r1-A-district-2.jpg | I like them all. Mix as you see fit | 2026-11-20T07:00:23.855Z |
+| art-asset-080 | ASSET-080 Enforcer (Interceptor): part images and jointed meshes | keep |  |  | 2026-11-20T06:41:10.866Z |
+| aud-draft-music-eleven | Drafts · music-eleven | keep |  |  | 2026-11-20T06:55:43.460Z |
+| aud-music-boss | Music · music-boss | keep |  |  | 2026-11-20T06:48:08.820Z |
+| aud-music-briefing | Music · music-briefing | keep |  |  | 2026-11-20T06:48:27.491Z |
+| aud-music-defeat | Music · music-defeat | keep |  |  | 2026-11-20T06:48:39.841Z |
+| aud-music-extract | Music · music-extract | keep |  |  | 2026-11-20T06:48:57.415Z |
+| aud-music-final-level | Music · music-final-level | keep |  |  | 2026-11-20T06:49:32.242Z |
+| aud-music-garage | Music · music-garage | keep |  |  | 2026-11-20T06:49:50.898Z |
+| aud-music-menu | Music · music-menu | keep |  |  | 2026-11-20T06:49:59.160Z |
+| aud-music-overtime | Music · music-overtime | keep |  |  | 2026-11-20T06:50:36.061Z |
+| aud-music-raid-early | Music · music-raid-early | keep |  |  | 2026-11-20T06:50:54.912Z |
+| aud-music-raid-mid | Music · music-raid-mid | keep |  |  | 2026-11-20T06:52:27.688Z |
+| aud-music-victory | Music · music-victory | keep |  |  | 2026-11-20T06:52:51.561Z |
+| dec-gdd-d149 | GDD-D149 (2026-11-20) | accept |  |  | 2026-11-20T06:43:53.862Z |
+| dec-gdd-d150 | GDD-D150 (2026-11-20) | accept |  |  | 2026-11-20T03:22:48.275Z |
+| q-longshot-promise | The city map promises the Longshot after op 2, the garage says NOT YET AVAILABLE | Map reward says COMING SOON |  |  | 2026-11-20T06:47:09.276Z |
+| q-safehouse-chapel-rotation | Safehouse chapel: which scenes, and rotate them? | All three rotate |  |  | 2026-11-20T06:47:45.442Z |

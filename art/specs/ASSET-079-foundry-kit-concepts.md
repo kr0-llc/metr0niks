@@ -2,7 +2,7 @@
 id: ASSET-079
 name: Foundry Belt modular city kit, concept directions (A Jet Set Radio, B Overwatch, C cyberpunk dystopia)
 category: level
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city, faction.government, faction.crew, frame.tim-o]
 target: concept
@@ -12,9 +12,15 @@ tool: gemini
 model: gemini-3-pro-image
 credit_budget: 0
 reference_images: [art/levels/megacity/canon/cyber-factory-v1.jpg, art/levels/megacity/canon/street-kit-grime-furniture-v1.jpg, art/characters/tim-o/canon/turnaround-ink-v1.jpg]
-canon: []
+canon: [art/levels/foundry-belt/canon/kit-concept-a-jsr-street-v1.jpg, art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg, art/levels/foundry-belt/canon/kit-concept-b-overwatch-street-v1.jpg, art/levels/foundry-belt/canon/kit-concept-b-overwatch-district-v1.jpg, art/levels/foundry-belt/canon/kit-concept-c-dystopia-street-v1.jpg, art/levels/foundry-belt/canon/kit-concept-c-dystopia-district-v1.jpg]
 tags: [foundry, city, kit, concept, hardlight, modular, street, district]
-canon_tags: []
+canon_tags:
+  - "art/levels/foundry-belt/canon/kit-concept-a-jsr-street-v1.jpg | foundry belt kit concept jet set radio street chase view hall gantry street wall"
+  - "art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg | foundry belt kit concept jet set radio district aerial sawtooth halls cooling towers kr0 starred"
+  - "art/levels/foundry-belt/canon/kit-concept-b-overwatch-street-v1.jpg | foundry belt kit concept overwatch street cover lane gantry landmark"
+  - "art/levels/foundry-belt/canon/kit-concept-b-overwatch-district-v1.jpg | foundry belt kit concept overwatch district aerial tenements rail"
+  - "art/levels/foundry-belt/canon/kit-concept-c-dystopia-street-v1.jpg | foundry belt kit concept dystopia street rain kowloon balconies"
+  - "art/levels/foundry-belt/canon/kit-concept-c-dystopia-district-v1.jpg | foundry belt kit concept dystopia district aerial rain sodium tenements"
 updated: 2026-11-20
 ---
 
@@ -66,4 +72,4 @@ Run r1 is 12 images (3 directions x 2 views x 2 candidates) on the orchestrator'
 
 ## kr0's marks
 
-None yet.
+- 2026-11-20 r1 (Review Desk, sub-20261120070029-793): keep, starred `ASSET-079-r1-A-district-2.jpg` (now `kit-concept-a-jsr-district-v1.jpg`) - "I like them all. Mix as you see fit". The six kept drafts moved to `art/levels/foundry-belt/canon/kit-concept-*-v1.jpg`; the kit spec mixes the three directions.

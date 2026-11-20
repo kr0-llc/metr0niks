@@ -2030,10 +2030,11 @@
     },
     "art-asset-043": {
       "mark": "keep",
-      "note": "We don't have new items yet.",
+      "note": "",
       "keep": [],
-      "rev": "07877272",
-      "at": "2026-11-08T15:52:27.901Z",
+      "submission": "sub-20261120070029-793",
+      "rev": "f0483131",
+      "at": "2026-11-20T06:35:09.341Z",
       "done": false
     },
     "dec-gdd-d90": {
@@ -2610,14 +2611,13 @@
       "done_note": "Canon: both r6 loops, posters and plates in art/ui/canon/title-*-v1."
     },
     "art-asset-055": {
-      "mark": "fix",
-      "note": "add variation in poses. same scenes. make the scene a bit animated.",
+      "mark": "",
+      "note": "",
       "keep": [],
-      "submission": "sub-20261120025857-220",
-      "rev": "4bdfc61f",
-      "at": "2026-11-20T02:54:58.339Z",
-      "done": true,
-      "done_note": "Run 053 r5 and 055 r3: 10 pose variants, 5 short loops, 3 stills; critic: loops pass, stride pose repeats in all five scenes."
+      "submission": "sub-20261120070029-793",
+      "rev": "c0668214",
+      "at": "2026-11-20T06:35:51.403Z",
+      "done": false
     },
     "art-asset-056": {
       "mark": "keep",
@@ -3219,11 +3219,11 @@
     },
     "art-asset-077": {
       "mark": "keep",
-      "note": "",
+      "note": "I like all of them",
       "keep": [],
-      "submission": "sub-20261120023919-751",
-      "rev": "07877272",
-      "at": "2026-11-19T23:56:59.967Z",
+      "submission": "sub-20261120070029-793",
+      "rev": "51a8445f",
+      "at": "2026-11-20T06:40:08.544Z",
       "done": false
     },
     "dec-gdd-d135": {
@@ -3826,7 +3826,8 @@
       "submission": "sub-20261120025857-220",
       "rev": "c8b66ba7",
       "at": "2026-11-20T02:56:28.254Z",
-      "done": false
+      "done": true,
+      "done_note": "b-interceptor.jpg is canon art/characters/enforcer/canon/turnaround-v2.jpg; spec ASSET-078 canon (main 0248a53)"
     },
     "q-enforcer-concept": {
       "mark": "B Interceptor",
@@ -3835,7 +3836,8 @@
       "submission": "sub-20261120025857-220",
       "rev": "b1b64b57",
       "at": "2026-11-20T02:58:10.923Z",
-      "done": false
+      "done": true,
+      "done_note": "Answered B Interceptor in review/questions.json; meshed as ASSET-080"
     },
     "q-megacorp-crackdown": {
       "mark": "Same as a State board (2)",
@@ -3844,6 +3846,172 @@
       "submission": "sub-20261120025857-220",
       "rev": "177bf48c",
       "at": "2026-11-20T02:58:48.340Z",
+      "done": false
+    },
+    "art-asset-079": {
+      "mark": "keep",
+      "note": "I like them all. Mix as you see fit",
+      "keep": [
+        "art/drafts/ASSET-079/r1/ASSET-079-r1-A-district-2.jpg"
+      ],
+      "submission": "sub-20261120070029-793",
+      "rev": "c4684726",
+      "at": "2026-11-20T07:00:23.855Z",
+      "done": true,
+      "done_note": "2026-11-20: six kept concepts moved to art/levels/foundry-belt/canon/kit-concept-*-v1.jpg, ASSET-079 canon; the kit spec mixes A, B and C (thread \"Build Foundry Belt modular city kit\")."
+    },
+    "art-asset-080": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120070029-793",
+      "rev": "d244d031",
+      "at": "2026-11-20T06:41:10.866Z",
+      "done": true,
+      "done_note": "Spec ASSET-080 status canon; meshes, rig and preview in art/hardlight/meshes/enforcer/ are canon"
+    },
+    "aud-draft-music-eleven": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120070029-793",
+      "rev": "fbf004aa",
+      "at": "2026-11-20T06:55:43.460Z",
+      "done": false
+    },
+    "aud-music-boss": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120070029-793",
+      "rev": "37e963c3",
+      "at": "2026-11-20T06:48:08.820Z",
+      "done": false
+    },
+    "aud-music-briefing": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120070029-793",
+      "rev": "061980cf",
+      "at": "2026-11-20T06:48:27.491Z",
+      "done": false
+    },
+    "aud-music-defeat": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120070029-793",
+      "rev": "9043af00",
+      "at": "2026-11-20T06:48:39.841Z",
+      "done": false
+    },
+    "aud-music-extract": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120070029-793",
+      "rev": "1ae481f2",
+      "at": "2026-11-20T06:48:57.415Z",
+      "done": false
+    },
+    "aud-music-final-level": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120070029-793",
+      "rev": "ffea64ee",
+      "at": "2026-11-20T06:49:32.242Z",
+      "done": false
+    },
+    "aud-music-garage": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120070029-793",
+      "rev": "c9db90a2",
+      "at": "2026-11-20T06:49:50.898Z",
+      "done": false
+    },
+    "aud-music-menu": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120070029-793",
+      "rev": "4363b5da",
+      "at": "2026-11-20T06:49:59.160Z",
+      "done": false
+    },
+    "aud-music-overtime": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120070029-793",
+      "rev": "e0c4e63b",
+      "at": "2026-11-20T06:50:36.061Z",
+      "done": false
+    },
+    "aud-music-raid-early": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120070029-793",
+      "rev": "3de38535",
+      "at": "2026-11-20T06:50:54.912Z",
+      "done": false
+    },
+    "aud-music-raid-mid": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120070029-793",
+      "rev": "da91d5b0",
+      "at": "2026-11-20T06:52:27.688Z",
+      "done": false
+    },
+    "aud-music-victory": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120070029-793",
+      "rev": "f6418e4a",
+      "at": "2026-11-20T06:52:51.561Z",
+      "done": false
+    },
+    "dec-gdd-d149": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120070029-793",
+      "rev": "7b9b3176",
+      "at": "2026-11-20T06:43:53.862Z",
+      "done": false
+    },
+    "dec-gdd-d150": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120070029-793",
+      "rev": "c77d156e",
+      "at": "2026-11-20T03:22:48.275Z",
+      "done": false
+    },
+    "q-longshot-promise": {
+      "mark": "Map reward says COMING SOON",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120070029-793",
+      "rev": "3050b627",
+      "at": "2026-11-20T06:47:09.276Z",
+      "done": false
+    },
+    "q-safehouse-chapel-rotation": {
+      "mark": "All three rotate",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120070029-793",
+      "rev": "cd1cba0a",
+      "at": "2026-11-20T06:47:45.442Z",
       "done": false
     }
   }

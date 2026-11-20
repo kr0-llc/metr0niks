@@ -67,6 +67,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [tools/gemini/cowrite.mjs](tools/gemini/cowrite.mjs) | Gemini co-writing for lore text (`npm run lore:cowrite`) and art drafts (`image.mjs`, `npm run art:gemini`) |
 | [art/README.md](art/README.md) | Metr0niks art workflow: spec, generate, review, canon |
 | [art/bible.md](art/bible.md) | Metr0niks art bible: Grime Micro style, palette, shapes, scale |
+| [art/audio/music/canon/README.md](art/audio/music/canon/README.md) | Canon music: the twelve tracks kr0 kept 2026-11-20 (eleven game cues and music-eleven, not wired yet), where each plays |
 | [art/hardlight/web-page/index.html](art/hardlight/web-page/index.html) | The Metr0niks web page and dashboard look (WebGL template, loading screen, phone message, error card, funnel): captures at 1280, 1920, 1024, 390 px |
 | [art/hardlight/web-textures/index.html](art/hardlight/web-textures/index.html) | Web build texture shrink: WebGL-only 1024/512 px override, download 134.8 MB to 72.8 MB, before and after crops (script `tools/web/webgl-texture-sizes.py`) |
 | [art/hardlight/meshes/MESH-RUNBOOK.md](art/hardlight/meshes/MESH-RUNBOOK.md) | Runbook: concept art to a jointed 3D mesh with pivots (ball and socket rule, critic gates, joint measuring, canon comparison loop); written for smaller or local models |
@@ -186,6 +187,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [tools/web/README.md](tools/web/README.md) | Web stack: build.sh, serve.mjs and its API, the local-only dashboard, feedback:pull, the data folder and the surface field, auto deploy of main (autodeploy.sh, systemd units, releases, rollback) |
 | [tools/web/systemd/](tools/web/systemd/) | systemd user units for the web server, dashboard and auto deploy timer (copies of what runs in ~/.config/systemd/user) |
 | [tests/web/deploy-check.mjs](tests/web/deploy-check.mjs) | Auto deploy decisions: changed paths, retries, Editor cap, keep 3 releases, link swap |
+| [design/plans/2026-11-20-foundry-city-kit.md](design/plans/2026-11-20-foundry-city-kit.md) | Foundry Belt city kit build plan: kit meshes as a view layer over the voxel district, the performance budget for desktop and WebGL, the Blender asset pipeline, five slices (slice 1 view only), risks, questions for kr0; TDD-D52 |
 | [design/plans/2026-11-18-online-play-plan.md](design/plans/2026-11-18-online-play-plan.md) | Online play plan: WebGL on Firebase Hosting, guest and Google sign-in, telemetry and heat maps, feedback tool, web versus Steam; TDD-D44 |
 | [design/plans/2026-11-16-foundry-belt-build-plan.md](design/plans/2026-11-16-foundry-belt-build-plan.md) | Foundry Belt and remaining mechanics build plan: slice order (ops and save, Foundry generator, raid kinds, Convoy, Strike, op flow, city map and Safehouse, sniper team, hazards, then campaign slices 3 to 6 and the backlog), tunables, TDD-D37 to D41, risks, open calls |
 | [design/plans/2026-11-16-foundry-belt-district.md](design/plans/2026-11-16-foundry-belt-district.md) | Foundry Belt district design (op 2): layout, hazards, Convoy, Strike, uplink raid, look |

@@ -9,3 +9,5 @@ Government unit for Hardlight Raid. Government mech · about 8 m, the crew mech'
 | `reference.html` | The one clean reference page; canon images only |
 
 Use `canon/turnaround-v2.jpg` as the reference image in every run for this unit; v1 is the older soldier-like design.
+
+Meshes (canon, kr0 keep 2026-11-20, ASSET-080): `art/hardlight/meshes/enforcer/` holds 8 jointed parts, `enforcer.rig.json` and `enforcer-assembled.glb`.

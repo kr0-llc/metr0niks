@@ -43,7 +43,7 @@ namespace Hardlight.Runtime.Ui
         {
             null,
             new[] { "The garage and the city map", "Breaker with its starter kit; the Foundry Belt and Night Bazaar open." },
-            new[] { "Longshot unlocks", "A new frame and its Scope cannon. The tree and mods open." },
+            new[] { "Longshot · COMING SOON", "A new frame and its Scope cannon, once frames are built. The tree and mods open." },   // kr0, Review Desk 2026-11-20 (q-longshot-promise): no promise the garage refuses
             new[] { "Tree tier 2", "A second pick on every frame's tree." },
             new[] { "Tree tier 3", "The third and last pick." },
             new[] { "Alternate signature moves", "One more choice of move per frame." },
