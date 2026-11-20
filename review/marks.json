@@ -2610,13 +2610,12 @@
     },
     "art-asset-055": {
       "mark": "fix",
-      "note": "i liked the old ones better all with the same pose bring those back. they jsut need some animation for the background.",
+      "note": "Make these work for the districts we currently have in the game. You already have most of it. Just need the name of district maybe the name of op or raid too. ",
       "keep": [],
-      "submission": "sub-20261120120642-234",
-      "rev": "c0668214",
-      "at": "2026-11-20T11:43:03.550Z",
-      "done": true,
-      "done_note": "Run 055 r4: five canon panels, original pose, background-only loops; critic: all loops pass, glass-quarter still card covers the fist."
+      "submission": "sub-20261120173017-994",
+      "rev": "55dca5d3",
+      "at": "2026-11-20T17:19:34.799Z",
+      "done": false
     },
     "art-asset-056": {
       "mark": "keep",
@@ -3334,12 +3333,12 @@
       "done": false
     },
     "dec-tdd-d47": {
-      "mark": "change",
-      "note": "this is true. however, it's more general than that. hardlightlab is a place where i can test and see all the units of the game. spawn 1 at a time. and control them.",
+      "mark": "accept",
+      "note": "",
       "keep": [],
-      "submission": "sub-20261120120642-234",
-      "rev": "0157b012",
-      "at": "2026-11-20T11:45:41.790Z",
+      "submission": "sub-20261120173017-994",
+      "rev": "f352b828",
+      "at": "2026-11-20T17:20:36.809Z",
       "done": false
     },
     "dec-tdd-d48": {
@@ -3809,11 +3808,11 @@
     },
     "art-asset-064": {
       "mark": "fix",
-      "note": "Let's leave this for later.",
+      "note": "Give another 3 types of load out ui views. ",
       "keep": [],
-      "submission": "sub-20261120025857-220",
-      "rev": "bd2c72d8",
-      "at": "2026-11-20T02:55:25.587Z",
+      "submission": "sub-20261120173017-994",
+      "rev": "e6ac224e",
+      "at": "2026-11-20T17:20:01.328Z",
       "done": false
     },
     "art-asset-078": {
@@ -4119,6 +4118,177 @@
       "at": "2026-11-20T12:03:54.255Z",
       "done": true,
       "done_note": "2026-11-20: answer recorded in review/questions.json; handed to the Foundry kit crew (slices 2b to 5)."
+    },
+    "aud-music-netsight": {
+      "mark": "fix",
+      "note": "The netsight overlay shouldnt be it's own music. The background music should get muffled or pitch shifted. Then a layer of sci Fi sound on top minimal beep boops and modem sounds but like subtle. Experience of switching shouldn't feel jarring.",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "84dbefcb",
+      "at": "2026-11-20T17:27:54.503Z",
+      "done": false
+    },
+    "aud-sfx-blackout": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "bbe28941",
+      "at": "2026-11-20T17:28:09.827Z",
+      "done": false
+    },
+    "aud-sfx-boom": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "200692cf",
+      "at": "2026-11-20T17:28:13.230Z",
+      "done": false
+    },
+    "aud-sfx-clang": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "95bab1f0",
+      "at": "2026-11-20T17:28:17.832Z",
+      "done": false
+    },
+    "aud-sfx-far-siren": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "d1ad1e70",
+      "at": "2026-11-20T17:28:36.842Z",
+      "done": false
+    },
+    "aud-sfx-impact": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "b678db28",
+      "at": "2026-11-20T17:28:43.152Z",
+      "done": false
+    },
+    "aud-sfx-kill": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "2c41d39e",
+      "at": "2026-11-20T17:28:48.819Z",
+      "done": false
+    },
+    "aud-sfx-land": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "f59dc405",
+      "at": "2026-11-20T17:29:02.809Z",
+      "done": false
+    },
+    "aud-sfx-minigun": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "447fc257",
+      "at": "2026-11-20T17:29:00.627Z",
+      "done": false
+    },
+    "aud-sfx-pod-take": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "f002b9ed",
+      "at": "2026-11-20T17:29:06.007Z",
+      "done": false
+    },
+    "aud-sfx-scuttler": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "f8cd1d7e",
+      "at": "2026-11-20T17:29:15.336Z",
+      "done": false
+    },
+    "aud-sfx-wave-horn": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "6a21324f",
+      "at": "2026-11-20T17:29:34.002Z",
+      "done": false
+    },
+    "q-garage-finish": {
+      "mark": "Another pass (say what in the note)",
+      "note": "I only see the new item pictures. I think garage looks bad. I can't see the comparison the picture is black. This ui needs major rework.",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "4dce9215",
+      "at": "2026-11-20T17:21:56.861Z",
+      "done": false
+    },
+    "q-term-krew-crew": {
+      "mark": "Krew faction, team for pilots (recommended)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "dc3e381c",
+      "at": "2026-11-20T17:25:54.995Z",
+      "done": false
+    },
+    "q-term-level-alert": {
+      "mark": "Alert everywhere",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120174442-573",
+      "rev": "6e7359ac",
+      "at": "2026-11-20T17:24:45.873Z",
+      "done": false
+    },
+    "q-term-mission": {
+      "mark": "Mission replaces raid",
+      "note": "Let's make uplink raid the mission type",
+      "keep": [],
+      "submission": "sub-20261120174442-573",
+      "rev": "c087654d",
+      "at": "2026-11-20T17:23:24.143Z",
+      "done": false
+    },
+    "q-term-new-climb": {
+      "mark": "NEW CAMPAIGN (recommended)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120174442-573",
+      "rev": "ece79fab",
+      "at": "2026-11-20T17:24:12.118Z",
+      "done": false
+    },
+    "q-term-strike": {
+      "mark": "see-note",
+      "note": "Rename strike mission to sabotage",
+      "keep": [],
+      "submission": "sub-20261120174442-573",
+      "rev": "8818df15",
+      "at": "2026-11-20T17:24:16.343Z",
+      "done": false
+    },
+    "q-term-uplink-node": {
+      "mark": "Screen says UPLINK TAKEN / KREW-HELD (recommended)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120174442-573",
+      "rev": "ec7fbced",
+      "at": "2026-11-20T17:25:28.438Z",
+      "done": false
     }
   }
 }

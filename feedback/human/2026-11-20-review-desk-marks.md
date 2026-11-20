@@ -108,3 +108,25 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | q-foundry-kit-roof-tone | Foundry kit: roof colour from above | Rust roofs (slice 1) |  | rust is more of a texture no? | 2026-11-20T12:06:04.062Z |
 | q-foundry-kit-roofs | Foundry kit: roof cover and a walkable conveyor bridge? | Yes to both (recommended) |  |  | 2026-11-20T11:48:47.865Z |
 | q-foundry-kit-spend | Foundry kit: mesh sources, spend and the web floor | Yes to both (recommended) |  | i downloaded quaternius downtown city megakit  | 2026-11-20T12:03:54.255Z |
+| art-asset-055 | ASSET-055 Hardlight drop splash (replaces the briefing): mockups | fix |  | Make these work for the districts we currently have in the game. You already have most of it. Just need the name of district maybe the name of op or raid too.  | 2026-11-20T17:19:34.799Z |
+| art-asset-064 | ASSET-064 Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup) | fix |  | Give another 3 types of load out ui views.  | 2026-11-20T17:20:01.328Z |
+| aud-music-netsight | Music · music-netsight | fix |  | The netsight overlay shouldnt be it's own music. The background music should get muffled or pitch shifted. Then a layer of sci Fi sound on top minimal beep boops and modem sounds but like subtle. Experience of switching shouldn't feel jarring. | 2026-11-20T17:27:54.503Z |
+| aud-sfx-blackout | SFX · sfx-blackout | keep |  |  | 2026-11-20T17:28:09.827Z |
+| aud-sfx-boom | SFX · sfx-boom | keep |  |  | 2026-11-20T17:28:13.230Z |
+| aud-sfx-clang | SFX · sfx-clang | keep |  |  | 2026-11-20T17:28:17.832Z |
+| aud-sfx-far-siren | SFX · sfx-far-siren | keep |  |  | 2026-11-20T17:28:36.842Z |
+| aud-sfx-impact | SFX · sfx-impact | keep |  |  | 2026-11-20T17:28:43.152Z |
+| aud-sfx-kill | SFX · sfx-kill | keep |  |  | 2026-11-20T17:28:48.819Z |
+| aud-sfx-land | SFX · sfx-land | keep |  |  | 2026-11-20T17:29:02.809Z |
+| aud-sfx-minigun | SFX · sfx-minigun | keep |  |  | 2026-11-20T17:29:00.627Z |
+| aud-sfx-pod-take | SFX · sfx-pod-take | keep |  |  | 2026-11-20T17:29:06.007Z |
+| aud-sfx-scuttler | SFX · sfx-scuttler | keep |  |  | 2026-11-20T17:29:15.336Z |
+| aud-sfx-wave-horn | SFX · sfx-wave-horn | keep |  |  | 2026-11-20T17:29:34.002Z |
+| dec-tdd-d47 | TDD-D47 (2026-11-18) | accept |  |  | 2026-11-20T17:20:36.809Z |
+| q-garage-finish | Is the garage looking great and immersive now? | Another pass (say what in the note) |  | I only see the new item pictures. I think garage looks bad. I can't see the comparison the picture is black. This ui needs major rework. | 2026-11-20T17:21:56.861Z |
+| q-term-krew-crew | Krew or crew for the pilots? | Krew faction, team for pilots (recommended) |  |  | 2026-11-20T17:25:54.995Z |
+| q-term-level-alert | Level or alert? | Alert everywhere |  |  | 2026-11-20T17:24:45.873Z |
+| q-term-mission | Is 'mission' a player word? | Mission replaces raid |  | Let's make uplink raid the mission type | 2026-11-20T17:23:24.143Z |
+| q-term-new-climb | Title screen still says NEW CLIMB | NEW CAMPAIGN (recommended) |  |  | 2026-11-20T17:24:12.118Z |
+| q-term-strike | Two things called Strike | see-note |  | Rename strike mission to sabotage | 2026-11-20T17:24:16.343Z |
+| q-term-uplink-node | Do players read 'Uplink node'? | Screen says UPLINK TAKEN / KREW-HELD (recommended) |  |  | 2026-11-20T17:25:28.438Z |
