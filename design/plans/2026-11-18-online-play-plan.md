@@ -1,6 +1,8 @@
 # Online play plan: Hardlight in the browser
 
-2026-11-18 · thread "Make Metr0niks playable online" · decision row [TDD-D44](../../decisions/tdd-decisions.md) (Proposed)
+2026-11-18 · thread "Make Metr0niks playable online" · decision rows [TDD-D44](../../decisions/tdd-decisions.md) (Rejected: the Firebase design below) and [TDD-D51](../../decisions/tdd-decisions.md) (the self-hosted stack that was built)
+
+> **Superseded 2026-11-20:** kr0 rejected the Firebase hosting, auth and storage parts ("I think we go local"). What was built is self-hosted on kr0-linux with guest-only play; see TDD-D51 and `tools/web/README.md`. The browser, telemetry, feedback and heat-map design below still holds; the Firebase pieces do not.
 
 kr0's ask: a hosted place to play the latest dev build, usage tracking, playtest telemetry for heat maps, in-game feedback with a marked screenshot that reaches Claude, Google sign-in plus guest mode. This supersedes the old "no WebGL guest needed" note.
 
