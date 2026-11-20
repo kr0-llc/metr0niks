@@ -82,8 +82,9 @@ namespace Hardlight.Web
 
         /// Where posts go: empty = relative to the page (the web build). Order: HL_FEEDBACK_URL, then the PlayerPrefs key hl.web.baseUrl, then DefaultBaseUrl.
         public const string BaseUrlKey = "hl.web.baseUrl", BaseUrlEnv = "HL_FEEDBACK_URL";
-        /// The hosted intake (kr0.space) goes here once the tunnel is up; the online-play thread fills it. Empty until then: desktop builds queue feedback in the outbox.
-        public const string DefaultBaseUrl = "";
+        /// The hosted intake for desktop builds: the Tailscale Funnel address. It becomes https://play.kr0.space when the kr0.space DNS move to Cloudflare
+        /// completes (a one-line change). It only gives a desktop build somewhere to send feedback; Enabled still needs a Surface (the Lab), so no telemetry.
+        public const string DefaultBaseUrl = "https://kr0-home.tail0245a1.ts.net";
         static string baseUrl;
         public static string BaseUrl
         {
@@ -93,7 +94,12 @@ namespace Hardlight.Web
                 string e = null, p = null;
                 try { e = Environment.GetEnvironmentVariable(BaseUrlEnv); } catch (Exception) { }
                 try { p = PlayerPrefs.GetString(BaseUrlKey, ""); } catch (Exception) { }
+#if UNITY_WEBGL && !UNITY_EDITOR
+                // The web player posts relative to its own page (the server rejects cross-origin posts, CSP connect-src 'self'): no default address.
+                return baseUrl = ResolveBaseUrl(e, p, "");
+#else
                 return baseUrl = ResolveBaseUrl(e, p, DefaultBaseUrl);
+#endif
             }
             set => baseUrl = (value ?? "").Trim().TrimEnd('/');
         }
