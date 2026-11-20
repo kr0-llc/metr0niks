@@ -79,7 +79,7 @@ namespace Hardlight.Sim
                 case DevOps.Wave: DevJumpWave(Math.Max(1, Math.Min(Rules.Waves.Length + 1, (int)p.DevArg))); break;
                 case DevOps.KillAll: DevKillAll(); break;
                 case DevOps.Crackdown: DevCrackdown(p.DevArg); break;
-                case DevOps.Clear: ClearEnemies(); if (p.DevArg == 1) Queue.Clear(); break;
+                case DevOps.Clear: ClearEnemies(); if (p.DevArg == 1) { Queue.Clear(); Held.Clear(); LullT = 0; } break;
                 case DevOps.Spawn:
                     {
                         DevOps.UnpackSpawn(p.DevArg, out var kind, out bool elite, out int n);
@@ -108,7 +108,7 @@ namespace Hardlight.Sim
         public void DevJumpWave(int n)
         {
             n = Math.Max(1, Math.Min(Rules.Waves.Length, n));   // GDD-D102: no wave past the last
-            Enemies.Clear(); Orbs.Clear(); Queue.Clear(); Shells.Clear(); WardenShells.Clear();
+            Enemies.Clear(); Orbs.Clear(); Queue.Clear(); Held.Clear(); LullT = 0; Shells.Clear(); WardenShells.Clear();
             Choosing = false; Done = false;
             resetExtract(n);
             clearPods();

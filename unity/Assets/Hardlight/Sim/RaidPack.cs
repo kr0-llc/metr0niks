@@ -45,6 +45,7 @@ namespace Hardlight.Sim
     {
         public int LastRamAt = -100000;                    // GDD-D149: the tick the last walker ram tell at this mech began (starts are PackRamGap apart)
         public float PackCallT = HlTune.PackCallAfter;     // GDD-D149: seconds of lurking pack left before its pack calls drones (hashed when not the default)
+        public int PackCalls;                              // GDD-D152: pack calls made this wave (reset by beginWave; hashed when above 0)
     }
 
     public sealed partial class Raid
@@ -307,7 +308,8 @@ namespace Hardlight.Sim
         void packCall(Mech p, Enemy caller)
         {
             int n = Math.Min(HlTune.PackCallSize, HlTune.PackCallMax - packCalledAlive(p)), W = District.Grid.W, D = District.Grid.D;
-            if (n <= 0) return;
+            if (n <= 0 || p.PackCalls >= HlTune.PackCallsPerWave) return;   // GDD-D152: at most PackCallsPerWave calls a wave
+            p.PackCalls++;
             for (int i = 0; i < n; i++)
             {
                 float a = Rng.Float() * DetMath.TwoPi, rr = Rng.Range(HlTune.PackCallLo, HlTune.PackCallHi);
@@ -330,6 +332,7 @@ namespace Hardlight.Sim
         {
             h.U(0x9A3D); h.U((ulong)(uint)p.LastRamAt);
             if (p.PackCallT != HlTune.PackCallAfter) h.F(p.PackCallT);
+            if (p.PackCalls > 0) { h.U(0x9A3E); h.U((ulong)p.PackCalls); }
         }
     }
 }

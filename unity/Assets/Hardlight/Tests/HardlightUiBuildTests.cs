@@ -243,7 +243,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, s.GetComponentsInChildren<Button>(true).Length, "no DEPLOY: the splash drops in by itself");
             Assert.IsFalse(Texts(s).Any(t => t.text.Contains("REPLAY") || t.text.Contains("Twist")), "no seed and no twist");
             Assert.AreEqual(TipText.BriefingLine, s.Job.text, "the one-line job under the stickers");
-            StringAssert.Contains("Uplink", s.Job.text); StringAssert.Contains("Juggernaut", s.Job.text);
+            StringAssert.Contains("Uplink", s.Job.text); StringAssert.Contains("the boss", s.Job.text);
         }
 
         // ---- settings
