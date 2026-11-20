@@ -19,9 +19,9 @@ One run of each model kr0 marked Try on the Scenario model study (https://claude
 | pw-view.jpg | Nano Banana 2.1, police walker canon as reference | asset_BieniFfFg5d4We4oBRq3vzMP | 9 | Clean 3D input |
 | _retired/mesh-tripo.glb (retired, kr0 2026-11-16) | model_tripo-p2-image-to-3d (faceLimit 20000) | asset_8XUWcxVXmA7Bzwrh9S6cwjgS | 220 | 21.6k tris, PBR |
 | _retired/mesh-meshy.glb (retired, kr0 2026-11-16) | model_meshy-t2-5-smart-topology (20000) | asset_PQnztxEAif6n2LqWW6tjWk45 | 60 | 21.1k tris, colour texture |
-| sfx-footstep.mp3 | model_mirelo-sfx-2-0-text-to-audio | asset_vbQ7yHtBgnFp2AmacnWCW9kb | 6 | kr0 to judge |
-| sfx-laser.mp3 | Mirelo SFX 2.0 | asset_UxUDK4rrs8cAgk4EeEibUJ5F | 5 | kr0 to judge |
-| music-ace.mp3 | model_ace-step-1-5-quality-text-to-music (112 BPM, Am, 40 s) | asset_NmgycbmsMryFxGsRL8t9vLaj | 10 | kr0 to judge |
+| sfx-footstep.mp3 | model_mirelo-sfx-2-0-text-to-audio | asset_vbQ7yHtBgnFp2AmacnWCW9kb | 6 | kept by kr0 2026-11-20, now in art/audio/ (canon) |
+| sfx-laser.mp3 | Mirelo SFX 2.0 | asset_UxUDK4rrs8cAgk4EeEibUJ5F | 5 | kept by kr0 2026-11-20, now in art/audio/ (canon) |
+| music-ace.mp3 | model_ace-step-1-5-quality-text-to-music (112 BPM, Am, 40 s) | asset_NmgycbmsMryFxGsRL8t9vLaj | 10 | kept by kr0 2026-11-20, now in art/audio/ (canon) |
 | music-eleven.mp3 | model_elevenlabs-music-v2-5 (40 s, instrumental) | asset_jEU52mUHc3PxEBnZqedxGhFS | 30 | kr0 to judge |
 
 Total spend: 470 CU. Sheet references: police walker canon (asset_A6B8Wsmgga8B8DcZ6YdpbXky) and riot drone turn-r4 (asset_Aj52GvBsLVHSmte4tAv9iRFc).

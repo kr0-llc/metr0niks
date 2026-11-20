@@ -2,6 +2,27 @@
   "_how": "Open questions and asks for kr0 that have no other home. Any agent may add one: unique id (q-<slug>), kind 'question', title, ask, optional options (2-4 short labels), links (repo paths or URLs), optional images (repo image paths, shown full size), from (agent), added (YYYY-MM-DD), status 'open'. When kr0 answers, record the answer where it belongs and set status 'answered' with 'answer'. See review/README.md.",
   "items": [
     {
+      "id": "q-garage-r2",
+      "kind": "question",
+      "title": "Garage round 2 designs: build these?",
+      "ask": "Your notes folded into the C + A direction: crew webcam feeds top right, only the picked slot's leader line, Longshot says COMING SOON, part cards are mostly item art, the stats and BUY sit above the part list, and the bay is cartoony like the concept. Three screens: PARTS, POWERS, NEXT MISSION. The game build on your Linux machine follows whichever you pick.",
+      "options": [
+        "Build these",
+        "Changes first (say what in the note)"
+      ],
+      "images": [
+        "art/drafts/ASSET-082/r2/ASSET-082-r2-P2.jpg",
+        "art/drafts/ASSET-082/r2/ASSET-082-r2-W1.jpg",
+        "art/drafts/ASSET-082/r2/ASSET-082-r2-M1.jpg"
+      ],
+      "links": [
+        "art/specs/ASSET-082-garage-ui-rework-concepts.md"
+      ],
+      "from": "Finish the garage experience",
+      "added": "2026-11-20",
+      "status": "open"
+    },
+    {
       "id": "q-story-names",
       "title": "Story names",
       "ask": "What are the story's names (the city, who leads the State, the Krew's members beyond Dao, Dz33 and Spooky J)?",

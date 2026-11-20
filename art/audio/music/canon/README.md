@@ -20,3 +20,5 @@ The game plays byte-identical copies from `unity/Assets/Hardlight/Resources/HlAu
 | music-eleven.mp3 | **Not wired into the game yet: no cue uses it.** From the 2026-11-02 Scenario bake-off (ElevenLabs Music v2.5, 40 s, instrumental); promoted by kr0's keep | ElevenLabs | - | 40 s |
 
 Not kept, so still a draft: `art/drafts/hardlight-soundtrack-2026-11-02/music/music-netsight.mp3` (Netsight overlay; kr0 did not mark it on 2026-11-20). The sound effects in that folder are not part of this keep.
+
+Also kept 2026-11-20 evening: `music-ace.mp3` (Scenario bake-off, ACE-Step); not wired into the game, like music-eleven. Tracks kept but held out of the game are in `art/audio/music/bank/`.
