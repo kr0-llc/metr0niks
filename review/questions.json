@@ -1846,6 +1846,61 @@
       "status": "answered",
       "answered": "2026-11-20",
       "answer": "Change it (kr0, 2026-11-20, Review Desk sub-20261120215752-890): \"there are no known stops, the ? is a checkpoint. night bazaar is another type of unknown node. don't limit to once per campaign. make them equally likely to occur but only 1 of each type per op. I like the 'Talk to defector in a backalley somewhere' node idea (pay either to basically reset the crackdown threat meter or to give you 'St0len OEM Plans' that expose a weak point on X state mob. drop 'salvage yard' as one of the nodes. Chapel, Night bazaar, Meet Defector. Build each of them.\" Applied: GDD-D153 rewritten and Accepted with kr0's change (every non-mission step is an Unknown stop and checkpoint; Chapel, Night Bazaar, Meet the Defector, equal odds, one of each per op, drawn anew each run of an op). Build plan on BOARD.md, three slices: Chapel through the draw, then the Defector, then the Night Bazaar."
+    },
+    {
+      "kind": "question",
+      "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-20",
+      "status": "open",
+      "id": "q-plans-price",
+      "title": "St0len OEM Plans: how should the price work?",
+      "ask": "At Meet the Defector, St0len OEM Plans cost 60 x the alert's scrap scale (72 at op 2, up to 108) for x1.25 damage against one State unit type for the rest of the campaign, at most 5 types. The exploit-hunter found op 2 is always the cheapest place to buy, all five cost 360, and a walker Plans is worth far more than a Juggernaut one at the same price. Keep it, or change the price?",
+      "options": [
+        "Keep 60 x scale",
+        "Flat 72 anywhere",
+        "Rises with each type already exposed",
+        "Change it (say what in the note)"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "feedback/synthetic/exploit-hunter/2026-11-20-unknown-stops-audit.md"
+      ]
+    },
+    {
+      "kind": "question",
+      "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-20",
+      "status": "open",
+      "id": "q-repair-before-uplink",
+      "title": "Should the stop before the Uplink always offer repair?",
+      "ask": "With equal odds, about 1 op run in 3 puts Meet the Defector right before the Uplink, so the boss mission starts with no repair since the first stop (only the Chapel and Night Bazaar repair). GDD-D153 only promises a repair somewhere in the op. Guarantee one right before the Uplink, or keep pure equal odds?",
+      "options": [
+        "Keep equal odds",
+        "Last stop before the Uplink is never the Defector",
+        "The Defector also sells a small repair",
+        "Change it (say what in the note)"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "feedback/synthetic/game-feel/2026-11-20-unknown-stops-audit.md"
+      ]
+    },
+    {
+      "kind": "question",
+      "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-20",
+      "status": "open",
+      "id": "q-weak-point-tick",
+      "title": "Weak-point tick on exposed State units: pink or white?",
+      "ask": "When you hit a unit type your St0len OEM Plans exposed, a small diamond and a quiet tick show at the hit. It is Krew pink (#ff4f9a) to mark the player's advantage, the only pink on a State unit. Keep pink, or white so State units stay in the State palette?",
+      "options": [
+        "Keep pink",
+        "White",
+        "Change it (say what in the note)"
+      ],
+      "links": [
+        "unity/Assets/Hardlight/Runtime/Feel/MobAiFx.cs"
+      ]
     }
   ]
 }
