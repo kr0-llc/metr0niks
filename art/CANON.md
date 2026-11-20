@@ -93,6 +93,7 @@ Not canon yet. Do not use as reference.
 | ASSET-075 | [Elite walker redesign: concept, sheet, meshes](specs/ASSET-075-elite-walker.md) | review | `enemy.police-walker` `faction.government` |
 | ASSET-077 | [Safehouse chapel pocket: event panel art](specs/ASSET-077-safehouse-chapel.md) | spec | `faction.crew` |
 | ASSET-078 | [Enforcer: three new concepts](specs/ASSET-078-enforcer-concepts.md) | review | `enemy.enforcer` `faction.government` |
+| ASSET-079 | [Foundry Belt modular city kit, concept directions (A Jet Set Radio, B Overwatch, C cyberpunk dystopia)](specs/ASSET-079-foundry-kit-concepts.md) | review | `place.the-city` `faction.government` `faction.crew` `frame.tim-o` |
 
 ## Retired
 

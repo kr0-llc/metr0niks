@@ -3379,7 +3379,7 @@
       "submission": "sub-20261120023919-751",
       "rev": "5a91f78c",
       "at": "2026-11-20T01:19:22.936Z",
-      "done": false
+      "done": true
     },
     "q-foundry-uplink-snipers": {
       "mark": "Snipers keep coming until the boss dies",
@@ -3388,7 +3388,7 @@
       "submission": "sub-20261120023919-751",
       "rev": "0832cdb6",
       "at": "2026-11-20T01:14:14.878Z",
-      "done": false
+      "done": true
     },
     "q-jsr-radio": {
       "mark": "Radio, synthwave plus breakbeat",
