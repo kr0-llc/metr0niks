@@ -13,8 +13,8 @@ const p = path.join(ROOT, 'review/assets.json');
 const man = JSON.parse(fs.readFileSync(p, 'utf8'));
 let n = 0;
 for (const { file, url } of list) {
-  const key = path.basename(String(file)).replace(/\.jpg$/, '');
-  if (!/^rd-[0-9a-f]{16}$/.test(key) || !/^(https:\/\/|\/)/.test(String(url))) { console.error(`skipped ${file} -> ${url}`); continue; }
+  const key = path.basename(String(file)).replace(/\.(jpg|webm)$/, '');
+  if (!/^(rd|aud)-[0-9a-f]{16}$/.test(key) || !/^(https:\/\/|\/)/.test(String(url))) { console.error(`skipped ${file} -> ${url}`); continue; }
   man.assets[key] = url; n++;
 }
 fs.writeFileSync(p, JSON.stringify(man, null, 2) + '\n');
