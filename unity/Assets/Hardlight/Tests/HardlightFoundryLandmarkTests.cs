@@ -35,8 +35,11 @@ namespace Hardlight.Tests
         // ---- K7: each block has exactly its landmark; at most one conveyor bridge, underside 14 m or more, over no lane or plaza cell
 
         [Test]
-        public void K7_EachBlockHasExactlyItsLandmark_AndAtMostOneBridgeOverNoLaneOrPlaza_Seeds1To60()
+        public void K7_TheBuiltLandmarks_EachStandOnItsBlock_AtMostOneBridgeOverNoLaneOrPlaza_SPiecesWithoutVoxelsNotYet_Seeds1To60()
         {
+            // not yet (S pieces with no sim voxels; they need a sim slice and a golden re-cut): the quay booth and barrier, the plate store crane,
+            // the perch gantry, the scrap yard cranes
+            CollectionAssert.AreEqual(new[] { "state-booth (quay gate)", "state-barrier (quay gate)", "plate store crane", "perch gantry (east margin)", "scrap yard cranes" }, FoundryLandmarks.NotYet);
             for (int seed = 1; seed <= Seeds; seed++)
             {
                 var f = FoundryGen.Generate(seed); var p = f.Profile; var g = f.Level.Grid;
@@ -48,7 +51,7 @@ namespace Hardlight.Tests
                 Assert.AreEqual(1, Count(l, LandmarkKind.LadleGantry), at + ": one ladle gantry");
                 Assert.AreEqual(1, Count(l, LandmarkKind.SpireTop), at + ": one spire top");
                 Assert.AreEqual(f.Bridge.Built ? 1 : 0, Count(l, LandmarkKind.ConveyorBridge), at + ": the bridge as the structure built it");
-                Assert.AreEqual(0, Count(l, LandmarkKind.StateBooth), at + ": no booth without a placement rule");
+                Assert.AreEqual(0, Count(l, LandmarkKind.StateBooth), at + ": no booth until it has voxels");
                 foreach (var lp in l)
                 {
                     string w = at + " " + lp.Id;
@@ -144,8 +147,10 @@ namespace Hardlight.Tests
                 var stack = on.FoundryLandmarkPlace(0); Assert.AreEqual(LandmarkKind.SmelterStack, stack.Kind);
                 on.OnEvent(new HlEvent { Type = HlEv.ChunkBroken, A = on.FoundryLandmarkChunks(0)[0] });
                 on.FoundryKitTick();
-                Assert.AreEqual(n - 1, on.FoundryLandmarksLive, "the stack's mesh hides");
-                for (int lod = 0; lod < 3; lod++) { var r = on.FoundryLandmarkRenderer(0, lod); Assert.IsTrue(r == null || !r.gameObject.activeInHierarchy, "the stack draws no mesh"); }
+                Assert.AreEqual(n - 1, on.FoundryLandmarksLive, "the stack is gone");
+                Assert.IsTrue(on.FoundryLandmarkDrawn(0), "its mesh draws on until its columns have the voxels back (no frame without a stack)");
+                on.RemeshLandmarkColumns(); on.FoundryKitTick();
+                Assert.IsFalse(on.FoundryLandmarkDrawn(0), "then it hides, in the frame the columns were remeshed");
                 foreach (int c in FoundryLandmarks.Cells(stack, d.Grid)) Assert.IsFalse(on.FoundryLandmarkHides(c), "the stack's voxels show");
                 foreach (int c in FoundryLandmarks.Cells(on.FoundryLandmarkPlace(1), d.Grid)) Assert.IsTrue(on.FoundryLandmarkHides(c), "a tower on other chunks stands");
                 // every landmark broken: the columns are today's again
@@ -223,22 +228,91 @@ namespace Hardlight.Tests
             finally { Drop(on); }
         }
 
+        static bool AllDraw(DistrictView v, Material m)
+        {
+            for (int i = 0; i < v.FoundryLandmarksPlaced; i++)
+                for (int lod = 0; lod < 3; lod++)
+                {
+                    var mr = v.FoundryLandmarkRenderer(i, lod); if (mr == null) continue;
+                    foreach (var x in mr.sharedMaterials) if ((m == null && x == null) || (m != null && x != m)) return false;
+                }
+            return true;
+        }
+
+        static bool AnyDirty(District d) { foreach (bool b in d.Grid.Dirty) if (b) return true; return false; }
+
         [Test]
-        public void UnderTheHologram_TheLandmarksHide_AndTheirVoxelsDrawIt()
+        public void UnderTheHologramOverride_TheLandmarksStayMounted_InItsMaterial_AndNothingRemeshes()
         {
             DistrictView on = null; var holo = new Material(Hardlight.Runtime.Feel.HlPalette.Lit);
             try
             {
                 on = View(D, true); on.FoundryKitTick();
                 int cell = FoundryLandmarks.Cells(on.FoundryLandmarkPlace(0), D.Grid)[0];
+                Assert.IsFalse(AnyDirty(D));
                 on.Override = holo; on.FoundryKitTick();
-                Assert.IsTrue(on.FoundryLandmarksHidden); Assert.AreEqual(0, on.FoundryLandmarkCasters); Assert.AreEqual(0, on.FoundryLandmarkTrianglesDrawn);
-                Assert.IsFalse(on.FoundryLandmarkHides(cell), "the voxels draw the hologram");
+                Assert.IsTrue(on.FoundryLandmarksHolo); Assert.IsTrue(AllDraw(on, holo), "every landmark renderer draws the hologram");
+                Assert.IsTrue(on.FoundryLandmarkHides(cell), "the voxels stay out"); Assert.IsFalse(AnyDirty(D), "no column is queued for a remesh");
                 on.Override = null; on.FoundryKitTick();
-                Assert.IsFalse(on.FoundryLandmarksHidden); Assert.Greater(on.FoundryLandmarkCasters, 0);
-                Assert.IsTrue(on.FoundryLandmarkHides(cell), "the mesh is back over them");
+                Assert.IsFalse(on.FoundryLandmarksHolo); Assert.IsFalse(AllDraw(on, holo), "their own materials back");
+                Assert.AreSame(on.FoundryKitSetMaterial, on.FoundryLandmarkRenderer(0, 1).sharedMaterials[0]);
+                Assert.IsFalse(AnyDirty(D), "closing remeshes nothing either");
             }
             finally { Drop(on); Object.DestroyImmediate(holo); }
+        }
+
+        [Test]
+        public void UnderTheNetsightColumnSwap_TheLandmarksDrawTheHologram_AndTheProbeIsOffTheirColumns()
+        {
+            DistrictView on = null; var holo = new Material(Hardlight.Runtime.Feel.HlPalette.Lit) { name = "holo" };
+            try
+            {
+                on = View(D, true); on.FoundryKitTick();
+                Assert.IsFalse(on.FoundryKitProbeOnLandmark, "the kit's hologram probe is not on a landmark column");
+                var swap = new ColumnSwap(); swap.Begin(on.transform, holo);
+                on.FoundryKitTick();
+                Assert.IsTrue(on.FoundryKitHidden, "the skins hide"); Assert.IsTrue(on.FoundryLandmarksHolo);
+                Assert.IsTrue(AllDraw(on, holo), "the landmarks draw the swap's hologram"); Assert.IsFalse(AnyDirty(D));
+                swap.End(); on.FoundryKitTick();
+                Assert.IsFalse(on.FoundryKitHidden); Assert.IsFalse(on.FoundryLandmarksHolo);
+                Assert.AreSame(on.FoundryKitSetMaterial, on.FoundryLandmarkRenderer(0, 1).sharedMaterials[0], "their own materials back");
+                Assert.IsFalse(AnyDirty(D));
+            }
+            finally { Drop(on); Object.DestroyImmediate(holo); }
+        }
+
+        [Test]
+        public void AChunkFall_UnderTheStack_ShowsItsVoxels_AndTheMeshGoesOnceTheyAreBack()
+        {
+            DistrictView on = null;
+            try
+            {
+                on = View(D, true);
+                var stack = on.FoundryLandmarkPlace(0); Assert.AreEqual(LandmarkKind.SmelterStack, stack.Kind);
+                int n = on.FoundryLandmarksLive;
+                on.OnEvent(new HlEvent { Type = HlEv.ChunkFall, A = on.FoundryLandmarkChunks(0)[0] });
+                on.FoundryKitTick();
+                Assert.AreEqual(n - 1, on.FoundryLandmarksLive);
+                foreach (int c in FoundryLandmarks.Cells(stack, D.Grid)) Assert.IsFalse(on.FoundryLandmarkHides(c), "the stack's voxels show (and fall)");
+                Assert.IsTrue(on.FoundryLandmarkDrawn(0));
+                on.RemeshLandmarkColumns(); on.FoundryKitTick();
+                Assert.IsFalse(on.FoundryLandmarkDrawn(0));
+            }
+            finally { Drop(on); }
+        }
+
+        [Test]
+        public void LandmarksOff_IsSkinModeOnly_AndNoColumnLosesAVoxel()
+        {
+            bool old = DistrictView.LandmarksOn; DistrictView off = null, on = null;
+            try
+            {
+                off = View(D, false);
+                DistrictView.LandmarksOn = false; on = View(D, true);
+                Assert.IsTrue(on.FoundryKitMounted); Assert.AreEqual(0, on.FoundryLandmarksPlaced);
+                Assert.AreEqual(off.Triangles, on.Triangles);
+            }
+            finally { DistrictView.LandmarksOn = old; Drop(off); Drop(on); }
         }
 
         [Test]
@@ -270,7 +344,7 @@ namespace Hardlight.Tests
                     var mats = mr.sharedMaterials;
                     Assert.AreSame(on.FoundryKitSetMaterial, mats[0], lp.Id + ": the kit's set material");
                     if (mats.Length < 2) continue;
-                    if (lp.State) { var c = mats[1].GetColor("_BaseColor"); Assert.Greater(c.r, 0.5f); Assert.Less(c.g, 0.3f, lp.Id + ": GovRed glow"); }
+                    if (lp.State) { var c = mats[1].GetColor("_BaseColor"); Assert.Greater(c.r, 0.5f); Assert.Less(c.g, 0.3f, lp.Id + ": GovRed glow"); var gr = Hardlight.Runtime.Feel.HlPalette.GovRed; Assert.AreEqual(gr.r, c.r, 0.01f, "one GovRed: HlPalette's"); Assert.AreEqual(gr.g, c.g, 0.01f); Assert.AreEqual(gr.b, c.b, 0.01f); }
                     else Assert.AreSame(on.FoundryKitGlowMaterial, mats[1], lp.Id + ": the kit amber glow");
                 }
             }

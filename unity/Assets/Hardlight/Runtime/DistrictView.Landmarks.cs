@@ -27,7 +27,7 @@ namespace Hardlight.Runtime
         public byte MassInk, TrimInk;
     }
 
-    /// <summary>The landmark placement rule (kit plan slice 3, replace mode), pure: from the Foundry layout and its grid, never the sim's state.</summary>
+    /// <summary>The landmark placement rule (kit plan slice 3, replace mode), pure: from the layout and the grid as it stands; it writes nothing.</summary>
     public static class FoundryLandmarks
     {
         public const string Prefix = "kit-f-";
@@ -39,7 +39,9 @@ namespace Hardlight.Runtime
         /// <summary>`spire-top` is not a section 13 id (section 13 has `control-spire` for the whole building): placed, flagged pending until kr0 names it.</summary>
         public static bool IsPending(string id) => id == "spire-top";
         /// <summary>Why the State booth is not placed (section 13: only at a gate section 12 names, and no rule picks its cell yet; it replaces no voxel).</summary>
-        public const string BoothSkipped = "state-booth: no placement rule yet (section 13 lets it stand only at a section 12 gate, and no rule picks its cell)";
+        public const string BoothSkipped = "state-booth: not placed (section 13 names its block, the quay gate, but not its cell, and as an S piece it needs sim voxels first)";
+        /// <summary>Section 13 landmarks this view-only slice does not place: S pieces with no voxels yet (they need sim voxels and a golden re-cut, like slice 4a's bridge).</summary>
+        public static readonly string[] NotYet = { "state-booth (quay gate)", "state-barrier (quay gate)", "plate store crane", "perch gantry (east margin)", "scrap yard cranes" };
 
         public static string IdOf(LandmarkKind k) =>
             k == LandmarkKind.SmelterStack ? "smelter-stack" : k == LandmarkKind.CoolingTower ? "cooling-tower" : k == LandmarkKind.LadleGantry ? "ladle-gantry"
@@ -101,10 +103,10 @@ namespace Hardlight.Runtime
                 br.Modules = n; br.Yaw = -90f;
                 br.Pivot = new Vector3(b.Rect.X1, G + b.Bottom, b.Rect.Z0);   // yaw -90: local +x is world +z, local +z is world -x
                 br.Scale = new Vector3(b.Rect.D / (BridgeModule * n), (b.Top - b.Bottom) / BridgeModule, b.Rect.W / BridgeModule);
-                br.Boxes.Add(Box(b.Rect, G + b.Bottom, G + b.Top));
+                br.Boxes.Add(Box(b.Rect, G + b.Bottom, G + b.Top)); br.Inks = new[] { RInk.Rust, RInk.Ochre };   // as FoundryStructure draws it
                 o.Add(br);
             }
-            // the State booth is not placed (BoothSkipped)
+            // the State booth, the plate store crane, the perch gantry and the scrap cranes are not placed (NotYet)
             return o;
         }
 
@@ -113,14 +115,14 @@ namespace Hardlight.Runtime
 
         static int[] Box(Rect2 r, int y0, int y1) => new[] { r.X0, y0, r.Z0, r.X1, y1, r.Z1 };
 
-        /// <summary>A tower's radius and height as FoundryGen drew them: the run of cells from its centre each way at 12 m (the least), and the centre column's top.</summary>
+        /// <summary>A tower's radius and height as FoundryGen drew them: the run of cells from its centre each way at grid row 12, design 11 m (the least), and the centre column's top.</summary>
         public const int MeasureY = 12;
         /// <summary>The street slab: the generators write design y at grid row 1 + y (FoundryGen.Box), and the street top is world y 1.</summary>
         public const int G = 1;
         public static bool TowerSize(VoxelGrid g, int cx, int cz, out int r, out int h)
         {
             r = 0; h = 0;   // h in design metres (the centre column's top row less the street slab)
-            // measured at MeasureY: over the pipe farm (pipes 3-6 m, drawn after the towers) and under the waist (60 percent of 40 m or more)
+            // measured at grid row MeasureY (design 11 m): over the pipe farm (pipes 3-6 m, drawn after the towers) and under the waist (60 percent of 40 m or more)
             int my = MeasureY;
             if (g.Get(cx, my, cz) != RInk.Stone) return false;
             int e = 0, w = 0, n = 0, s = 0;
@@ -161,28 +163,34 @@ namespace Hardlight.Runtime
     // MountPlazaKit's restart never destroys this file's objects). The sim keeps every voxel for collision, sight and breaking. When any chunk
     // under a landmark falls or breaks, the whole mesh hides and its voxels show again (the falling piece and the rubble are voxels, as ever).
     // LOD by distance on the kit's rings (LOD0 to 64 m, LOD1 to 160, LOD2 past it; web 48 and 112); every landmark casts (8 at most); the
-    // Netsight hologram hides them like the kit skins, and their voxels draw the hologram meanwhile.
+    // Netsight hologram (DistrictView.Override or NetsightView's ColumnSwap) does not remesh anything: the landmarks stay mounted and draw with the
+    // hologram's material, as the columns do. On a break the mesh stays drawn until its columns have been remeshed with the voxels back, then
+    // hides in the same KitTick (Update remeshes before it), so the landmark neither vanishes for a few frames nor draws twice.
     public sealed partial class DistrictView
     {
         sealed class Landmark
         {
             public LandmarkPlace Place; public KitMount Mount; public GameObject Root; public GameObject[] Lods = new GameObject[3];
-            public Mesh[] Meshes = new Mesh[3]; public int[] Tris = new int[3]; public int Lod = -1; public bool Broken, Casts;
+            public Mesh[] Meshes = new Mesh[3]; public int[] Tris = new int[3]; public int Lod = -1; public bool Broken, Casts, PendingHide;
+            public Material[][] Mats = new Material[3][];   // each LOD's own materials, put back when the hologram closes
         }
 
-        Transform lmRoot; Material lmGovGlow; bool lmHidden;
+        Transform lmRoot; Material lmGovGlow, lmHolo; bool lmHidden;
+        /// <summary>Look switch (as PlazaKitOn): false mounts no landmark, so the kit is skin mode only (tests of skin mode).</summary>
+        public static bool LandmarksOn = true;
         readonly List<Landmark> lms = new List<Landmark>();
 
         /// <summary>GovRed for the State landmarks' trim and glow (art/style/hardlight-ink.md, canon colour), and the State glass gunmetal (Vault).</summary>
-        public static readonly Color LandmarkGovRed = BoardPalette.Hex("e0283c"), LandmarkGunmetal = BoardPalette.Hex("3e4258");
+        public static Color LandmarkGovRed => Feel.HlPalette.GovRed;
+        public static readonly Color LandmarkGunmetal = BoardPalette.Hex("3e4258");
 
         public int FoundryLandmarksPlaced => lms.Count;
         public int FoundryLandmarksLive { get { int n = 0; foreach (var l in lms) if (!l.Broken) n++; return n; } }
         /// <summary>Landmark renderers casting a shadow now (the drawn LOD of each standing landmark that casts).</summary>
-        public int FoundryLandmarkCasters { get { int n = 0; if (lmHidden) return 0; foreach (var l in lms) if (!l.Broken && l.Casts && l.Lod >= 0 && l.Lods[l.Lod] != null && l.Lods[l.Lod].activeSelf) n++; return n; } }
+        public int FoundryLandmarkCasters { get { int n = 0; foreach (var l in lms) if (!l.Broken && l.Casts && l.Lod >= 0 && l.Lods[l.Lod] != null && l.Lods[l.Lod].activeSelf) n++; return n; } }
         /// <summary>Triangles of every standing landmark at one LOD, and those drawn now.</summary>
         public int FoundryLandmarkTriangles(int lod) { int n = 0; foreach (var l in lms) if (!l.Broken) n += l.Tris[lod]; return n; }
-        public int FoundryLandmarkTrianglesDrawn { get { int n = 0; if (lmHidden) return 0; foreach (var l in lms) if (!l.Broken && l.Lod >= 0) n += l.Tris[l.Lod]; return n; } }
+        public int FoundryLandmarkTrianglesDrawn { get { int n = 0; foreach (var l in lms) if (!l.Broken && l.Lod >= 0) n += l.Tris[l.Lod]; return n; } }
         /// <summary>The mounted landmarks (tests): id, pending flag, LOD drawn, standing, triangles per LOD, the renderer of a LOD.</summary>
         public IEnumerable<(string id, bool pending, int lod, bool live, int[] tris)> FoundryLandmarkList { get { foreach (var l in lms) yield return (l.Place.Id, l.Place.Pending, l.Lod, !l.Broken, l.Tris); } }
         public MeshRenderer FoundryLandmarkRenderer(int i, int lod) => i >= 0 && i < lms.Count && lms[i].Lods[lod] != null ? lms[i].Lods[lod].GetComponent<MeshRenderer>() : null;
@@ -191,12 +199,17 @@ namespace Hardlight.Runtime
         public int[] FoundryLandmarkChunks(int i) => i >= 0 && i < lms.Count ? lms[i].Mount.Chunks : null;
         /// <summary>True while grid cell i is left out of the column meshes (a standing, shown landmark replaces it).</summary>
         public bool FoundryLandmarkHides(int cell) { foreach (var l in lms) if (l.Mount.Active && System.Array.IndexOf(l.Mount.Cells, cell) >= 0) return true; return false; }
-        public bool FoundryLandmarksHidden => lmHidden;
+        /// <summary>True while the hologram draws on the landmarks (they stay mounted, in its material).</summary>
+        public bool FoundryLandmarksHolo => lmHidden;
+        /// <summary>Landmark i draws now (a broken one keeps drawing until its columns are remeshed).</summary>
+        public bool FoundryLandmarkDrawn(int i) => i >= 0 && i < lms.Count && lms[i].Root != null && lms[i].Root.activeInHierarchy;
+        /// <summary>True when the kit's hologram probe column is one a landmark touches (tests: it never is).</summary>
+        public bool FoundryKitProbeOnLandmark => fkProbe != null && OnLandmarkColumn(fkProbe.gameObject);
 
         void MountLandmarks()
         {
             UnmountLandmarks();
-            if (fkRoot == null || district == null) return;
+            if (!LandmarksOn || fkRoot == null || district == null) return;
             var layout = district.Level.Foundry ?? FoundryLayout?.Invoke(district.Level.Seed);
             if (layout == null) return;
             var g = district.Grid;
@@ -240,7 +253,7 @@ namespace Hardlight.Runtime
                     go.AddComponent<MeshFilter>().sharedMesh = l.Meshes[lod];
                     var mr = go.AddComponent<MeshRenderer>();
                     bool glows = l.Meshes[lod].subMeshCount > 1;
-                    mr.sharedMaterials = glows ? new[] { fkMats[0], lp.State ? lmGovGlow : fkMats[1] } : new[] { fkMats[0] };
+                    mr.sharedMaterials = l.Mats[lod] = glows ? new[] { fkMats[0], lp.State ? lmGovGlow : fkMats[1] } : new[] { fkMats[0] };
                     mr.shadowCastingMode = l.Casts ? ShadowCastingMode.On : ShadowCastingMode.Off; mr.receiveShadows = true;
                     mr.renderingLayerMask |= Feel.HlLook.SpillLayer;
                     go.SetActive(false);
@@ -255,10 +268,10 @@ namespace Hardlight.Runtime
             }
             lmHidden = false;
             RemeshLandmarkColumns();   // at load, so no frame shows the voxels and the mesh together
-            // the hologram probe (ColumnsSwapped) must not be a column these remesh, or a remesh while the map is open would read as the map closing
+            // the hologram probe (ColumnsSwapped) must not be a column these remesh (a break), or a remesh while the map is open would read as the map closing
             if (fkProbe != null && OnLandmarkColumn(fkProbe.gameObject))
                 foreach (var kv in columns) if (!OnLandmarkColumn(kv.Value.go)) { fkProbe = kv.Value.go.GetComponent<MeshRenderer>(); break; }
-            Debug.Log($"[kit] foundry landmarks: {lms.Count} of {places.Count} placed, {casters} casters; {FoundryLandmarks.BoothSkipped}");
+            Debug.Log($"[kit] foundry landmarks: {lms.Count} of {places.Count} placed, {casters} casters; not yet: {string.Join(", ", FoundryLandmarks.NotYet)}");
         }
 
         bool OnLandmarkColumn(GameObject col)
@@ -299,7 +312,7 @@ namespace Hardlight.Runtime
                 foreach (var m in l.Meshes) if (m != null) Gone(m);
             }
             if (lmRoot != null) Gone(lmRoot.gameObject);
-            lmRoot = null; lms.Clear(); lmHidden = false;
+            lmRoot = null; lms.Clear(); lmHidden = false; lmHolo = null;
         }
 
         void ReleaseLandmarks()
@@ -309,32 +322,51 @@ namespace Hardlight.Runtime
             lmGovGlow = null;
         }
 
-        /// <summary>A chunk fell or broke: every landmark standing on it hides for good and its voxels show again.</summary>
+        /// <summary>A chunk fell or broke: every landmark standing on it goes for good and its voxels show again; its mesh draws on until its
+        /// columns are remeshed (LandmarkTick hides it then).</summary>
         void LandmarkChunkGone(int id)
         {
             foreach (var l in lms)
             {
                 if (l.Broken || System.Array.IndexOf(l.Mount.Chunks, id) < 0) continue;
-                l.Broken = true; l.Mount.Active = false;
-                if (l.Root != null) l.Root.SetActive(false);
+                l.Broken = true; l.Mount.Active = false; l.PendingHide = true;
                 DirtyLandmark(l);
             }
         }
 
-        // The frame step (KitTick): hide under the hologram (the voxels come back through the remesh queue), pick each landmark's LOD.
+        bool LandmarkDirty(Landmark l)
+        {
+            var g = district.Grid;
+            for (int cz = l.Mount.Cz0; cz <= l.Mount.Cz1; cz++) for (int cx = l.Mount.Cx0; cx <= l.Mount.Cx1; cx++) if (g.Dirty[cz * g.ChunksX + cx]) return true;
+            return false;
+        }
+
+        // The hologram's material, the one the columns draw with now: DistrictView.Override, or the swap NetsightView's ColumnSwap put on the probe.
+        Material HoloMaterial() => Override != null ? Override : fkProbe != null ? fkProbe.sharedMaterial : null;
+
+        void LandmarkMaterials(Material holo)
+        {
+            foreach (var l in lms)
+                for (int k = 0; k < 3; k++)
+                {
+                    if (l.Lods[k] == null || l.Mats[k] == null) continue;
+                    var mr = l.Lods[k].GetComponent<MeshRenderer>();
+                    if (holo == null) { mr.sharedMaterials = l.Mats[k]; continue; }
+                    var h = new Material[l.Mats[k].Length]; for (int i = 0; i < h.Length; i++) h[i] = holo;
+                    mr.sharedMaterials = h;
+                }
+        }
+
+        // The frame step (KitTick): the hologram's material on or off (no remesh), a broken landmark hidden once its columns are clean, the LODs.
         void LandmarkTick(bool hide)
         {
             if (lms.Count == 0) return;
-            if (hide != lmHidden)
-            {
-                lmHidden = hide;
-                if (lmRoot != null) lmRoot.gameObject.SetActive(!hide);
-                foreach (var l in lms) { if (l.Broken) continue; l.Mount.Active = !hide; DirtyLandmark(l); }
-            }
-            if (hide) return;
+            var holo = hide ? HoloMaterial() : null;
+            if (hide != lmHidden || holo != lmHolo) { lmHidden = hide; lmHolo = holo; LandmarkMaterials(holo); }
             bool web = KitWeb;
             foreach (var l in lms)
             {
+                if (l.PendingHide && !LandmarkDirty(l)) { l.PendingHide = false; if (l.Root != null) l.Root.SetActive(false); }
                 if (l.Broken) continue;
                 var f = l.Place.Foot;
                 float d;
