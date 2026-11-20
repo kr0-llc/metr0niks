@@ -4790,7 +4790,8 @@
       "submission": "sub-20261120225640-493",
       "rev": "0fe8bc5d",
       "at": "2026-11-20T22:29:27.161Z",
-      "done": false
+      "done": true,
+      "done_note": "Slot tiles align to the r2 M1 tiles (cream cards with fitted-part art, two columns) on every garage screen; recorded on BOARD 4ddd4a1c; question answered."
     }
   }
 }
