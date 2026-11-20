@@ -398,7 +398,9 @@ function card(it) {
   if (it.videos && it.videos.length) c.append(el('div', { class: 'vids' }, it.videos.map(p => {
     const url = (D.vids || {})[p], name = p.split('/').pop();
     const v = url ? el('video', { src: url, controls: true, loop: true, muted: true, playsinline: true, preload: 'metadata', 'aria-label': name }) : null;
-    if (v) v.muted = true;
+    if (v) { v.muted = true; v.autoplay = true; v.setAttribute('autoplay', ''); v.preload = 'auto';
+      // Play while on screen, pause off screen (a desk can hold many clips); controls and sound stay available.
+      if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }), { threshold: 0.25 }).observe(v); }
     return el('figure', { class: 'vid' }, v || el('p', { class: 'detail' }, 'Video not on the desk yet: ' + p), el('figcaption', {}, name));
   })));
   if (it.kind === 'gallery' && it.current) {
