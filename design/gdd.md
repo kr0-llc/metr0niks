@@ -1,8 +1,8 @@
 # Metr0niks GDD
 
-Updated Nov 18, 2026 · @kr0
+Updated Nov 20, 2026 · @kr0
 
-Metr0niks is the game; Hardlight is its build, no longer a prototype. This document describes the game as it plays today. It holds rules and design only. The reasons behind each rule are in the [decision history](../decisions/gdd-decisions.md), how it is built is in the [TDD](tdd.md) and the [Hardlight build spec](prototypes/hardlight.md), designed content not yet in the game is in the [backlog](backlog.md), and ideas not adopted are in [proposals](proposals.md). Distances are in metres and speeds in metres per second, as the player experiences them. Every number is a tuning value and can move. Anything not in the game on main yet is tagged **In progress** (being built on a branch or behind a switch) or **Planned** (accepted, not started), with its decision; everything untagged plays on main as of 2026-11-18.
+Metr0niks is the game; Hardlight is its build, no longer a prototype. This document describes the game as it plays today. It holds rules and design only. The reasons behind each rule are in the [decision history](../decisions/gdd-decisions.md), how it is built is in the [TDD](tdd.md) and the [Hardlight build spec](prototypes/hardlight.md), designed content not yet in the game is in the [backlog](backlog.md), and ideas not adopted are in [proposals](proposals.md). Distances are in metres and speeds in metres per second, as the player experiences them. Every number is a tuning value and can move. Anything not in the game on main yet is tagged **In progress** (being built on a branch or behind a switch) or **Planned** (accepted, not started), with its decision; everything untagged plays on main as of 2026-11-20.
 
 ## Overview
 
@@ -50,17 +50,17 @@ A raid is five waves in one district. It ends when the team extracts or every me
 
 | Wave | Drones | Walkers | Elite | Snipers | Tick drones | Bulwarks | Boss |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 3 | 0 | 0 | 0 | 0 | 0 | |
-| 2 | 3 | 1 | 0 | 1 | 3 | 0 | |
+| 1 | 3 | 1 | 0 | 0 | 0 | 0 | |
+| 2 | 4 | 1 | 0 | 1 | 3 | 0 | |
 | 3 | 3 | 0 | 1 | 0 | 3 | 0 | |
 | 4 | 4 | 1 | 0 | 0 | 4 | 1 | |
 | 5 | 4 | 1 | 0 | 1 | 4 | 1 | Juggernaut |
 
-These are level 1's counts; they grow with the level (see Levels). Wave 3 always holds an Elite. Wave 5 always holds the Juggernaut, which lands by the Uplink terminal 8 s after it is activated.
+These are level 1's counts; they grow with the level (see Levels). Wave 1's walker comes only on levels 1 and 2; from level 3 wave 1 is drones only. Wave 3 always holds an Elite. Wave 5 always holds the Juggernaut, which lands by the Uplink terminal 8 s after it is activated.
 
 - **Drop-in:** enemies drop from the sky one every 0.8 s: the boss first, then Elites, Bulwarks, walkers, snipers, drones, and finally the tick drones as one pack. Each lands on open ground away from the mechs.
 - **Bands:** the district climbs in five bands from the Undercity to the podium. Waves 1 to 4 land in the band of their number, 60 to 100 m from the mechs along the way ahead, so the raid moves forward; wave 1 lands in sight of the insertion, and two twists move the insertion or wave 4. Wave 5 always lands round the Uplink.
-- **First shots:** wave 1's drones hold their fire for 6 s after they land, so a new pilot sees them before they shoot.
+- **First shots:** wave 1's drones hold their fire for 4 s after they land, so a new pilot sees them before they shoot.
 - **Clearing:** a wave is clear when no enemy of it is left. Waves 1 to 3 are followed by a 3 s breather and the next wave. Wave 4's clear opens the extraction (below).
 - **The last few:** once two or fewer enemies of a wave are left, or 20 s after its last drop, the rest are marked on the HUD and hunt the mechs. A straggler that can't reach the fight drops in again near the mechs, out of their sight, so a wave never stalls.
 
@@ -143,7 +143,7 @@ A contract is shared: completing it pays every living mech 15 scrap × (1 + 0.10
 - **Starter mech:** the starter build (minigun, pile-bunker, jump-jets, Reactor Mk1) is free and can't be lost, so a pilot with no scrap can always drop in.
 - **Victory:** taking an op's Uplink node completes the op. On the climb, extracting level 5 completes it ("CLIMB COMPLETE") and the next climb starts at level 1 with everything kept.
 - **Seed:** every raid's seed decides its contracts, conditions, twists, where enemies land, pod timing and the other random draws. Each op's raids are seeded from the save, so quitting never rerolls them. A typed seed (or a seed and level, such as `1234-L2`) applies only to a Sweep of a taken op, and to the climb.
-- **Your campaign travels with you:** the save code carries your bank, parts, upgrades, Netsight powers, records and op progress, so a campaign can be picked up later or on another machine. It is the only save: no save file is written (kr0, 2026-11-18). Settings are kept on the device.
+- **Your campaign travels with you:** the save code carries your bank, parts, upgrades, Netsight powers, records, collections and op progress, so a campaign can be picked up later or on another machine. It is the only save: no save file is written (kr0, 2026-11-18). Settings are kept on the device.
 
 ## Controls and camera
 
@@ -337,6 +337,13 @@ The garage is the only place your build changes: the Krew's garage, one bay, you
 - **Replay a seed:** the seed field and the twist (the save code has its own button).
 - **Drop in** starts the raid; in co-op both pilots shop, then both ready up.
 
+### Collection
+
+Each pilot keeps a collection of the State's posters they have torn down and the monsters they have met. It travels with their save code, is their own in co-op, and starts empty with a new campaign. The **Collection** screen opens from the title (and from a garage button, **Planned**, [GDD-D140](../decisions/gdd-decisions.md)) and has two tabs; whatever the last raid added wears a NEW sticker until the screen has been seen.
+
+- **Posters:** the State's propaganda comes in 8 cuts: a brick-and-hands, an eye-crowd, a feeds-all, a gear-heart, a labor-tower, a many-hands, an officer-and-drones, and the eye-truss plaza screen. Tearing down a board that shows a cut the pilot has not collected is a **new poster**: it pays 10 scrap in all (see Economy), and the cut joins the collection when the raid is banked; a death or a downed pilot banks nothing and loses it. In co-op the pilot whose shot, heavy or collapse tore the board gets the cut; for a collapse, the pilot whose hit last damaged the chunk takes every cut on it. A collected cut shows its art with the State's lettering cropped away; an uncollected one is a silhouette with "?". At most 8 new posters a campaign, so it rewards exploring and is no farm.
+- **Monsters:** seven monsters can be discovered: the Riot drone, Police walker, Rooftop sniper, Tick drone, Bulwark, Juggernaut and the Warden. A monster is discovered when it appears in a raid the pilot extracts from (its landing is enough; no kill needed): it joins every pilot who banks that raid, so a downed pilot discovers nothing. Discovery pays nothing. A "NEW MONSTER" chip shows the first time one appears in a raid. A discovered monster shows its art, its name and one line of its lore; an undiscovered one is a silhouette with "?". The Warden can only be discovered once it plays (see The campaign), and until then nothing rewards a full bestiary.
+
 ## Pods and the salvage crate
 
 Pods are one-use boosts that land during a wave, and every pod is a race.
@@ -370,6 +377,8 @@ Scrap is the only currency. One cube is one scrap, and cubes must be picked up: 
 
 **In progress:** Dao pays 1 scrap into raid scrap for each State propaganda board a pilot tears down (one hit, or the chunk it hangs on), at most 20 per pilot per raid, and each pilot keeps a lifetime **Torn** record carried by the save code ([GDD-D135](../decisions/gdd-decisions.md), Proposed; built on a branch, not on main).
 
+**New posters:** tearing down a board with a cut the pilot has not collected (see Garage, Collection) pays 10 scrap instead of 1: the 1 on the tear, and 9 more when the raid is banked, at the Sweep share (60%) when the raid's scrap is (a Sweep, a replayed step, or a raid outside the pilot's own op step).
+
 **Kill payout:** a normal kill pays half its cubes; a kill by a Perfect heavy pays double, so a Perfect kill is worth four normal kills. The combo (+10% a step) and a collapse kill (+15%) add together, then everything multiplies: cubes × payout × Elite (1.5) × level scale × condition × (1 + combo and collapse bonus) × ½ for trickle enemies, rounded once. Example: a level-3 walker that rolls 9 cubes, killed by a Perfect at a ×3 combo: 9 × 2 × 1.4 × 1.2 = 30 scrap. The Juggernaut's cubes are doubled and then eased like its health (×0.5 on level 1).
 
 | Sink | Cost | Repeatable |
@@ -390,15 +399,47 @@ Security units of the State. They drop in from the sky, wear State red on dark g
 
 | Enemy | Health (level 1) | Behaviour |
 | --- | --- | --- |
-| Riot drone | 60 | The basic flier. Hovers at 8 m, sees about 60 m and engages within about 40 m: holds still for a 0.45 s tell, then fires a 7-damage orb every 2.2 s, strafes and holds its range |
-| Police walker | 160, armoured | A hunched four-legged walker. Closes to about 14 m, tells for 0.5 s, then charges in a straight line for 1.8 s: 22 damage and a big shove, plowing through barriers and walls. 0.8 s to recover, 1.5 s before it charges again. Doesn't shoot |
-| Elite | 320 (double a walker's) | The Riot Captain: the walkers' officer, an armoured torso on a four-legged ram base, bigger than a walker, with 25% more damage and 1.5 times the scrap. Wave 3 always has one; the first Elite carries the salvage crate |
-| Rooftop sniper | 110 | Perches on roof edges and hops to a new perch every 7 to 10 s. Its laser paints your mech's body for 1.5 s and locks for the last 0.5 s, then fires for 20 every 4 s: it hits only a mech whose body is still within 1.8 m of the locked point, so a sidestep, dash or jump at the lock dodges it, and a wall blocks it. Knock it off its perch (fall damage and a 2 s stun) or catch it on the street |
-| Tick drone | 18 | Small crawlers in packs that run straight at a mech, climbing walls at half speed when their way is blocked. A tick latches on, adds 5 heat a second and detonates after 3 s for 6 damage. A dash flings latched ticks off; any heavy smashes them; the flash-vent and mortar hit them three times as hard |
+| Riot drone | 60 | The basic flier. Hovers at 8 m, sees about 60 m and engages within about 40 m: holds still for a 0.45 s tell, then fires a 7-damage orb every 1.7 s, strafes and holds its range. From level 3 it fires a burst of two: the second orb gets its own 0.45 s tell 0.6 s after the first and leaves about 1.05 s after it; losing sight mid-burst drops the second orb. Fights as a squad (below) |
+| Police walker | 160, armoured | A hunched four-legged walker. Closes to about 14 m, tells for 0.5 s, then charges in a straight line for 1.8 s: 22 damage and a big shove, plowing through barriers and walls. 0.8 s to recover, 1.1 s before it charges again. Doesn't shoot; sprints and stomps (below) |
+| Elite | 320 (double a walker's) | The Riot Captain: the walkers' officer, an armoured torso on a four-legged ram base, bigger than a walker, with 40% more damage and 1.5 times the scrap. It charges again after half a walker's wait, and carries a riot gun and a shock spear (its kit below). Wave 3 always has one; the first Elite carries the salvage crate |
+| Rooftop sniper | 110 | Perches on roof edges and hops to a new perch every 7 to 10 s. Its laser paints your mech's body for 1.5 s and locks for the last 0.5 s, then fires for 20 every 4 s (every 3.2 s from level 3): it hits only a mech whose body is still within 1.8 m of the locked point, so a sidestep, dash or jump at the lock dodges it, and a wall blocks it. Knock it off its perch (fall damage and a 2 s stun) or catch it on the street |
+| Tick drone | 18 | Small crawlers in packs that run straight at a mech, climbing walls at half speed when their way is blocked. A tick latches on within 4 m, adds 5 heat a second and detonates after 3 s for 10 damage. A dash flings latched ticks off; any heavy smashes them; the flash-vent and mortar hit them three times as hard |
 | Bulwark | 220, armoured | A slow walker behind a riot shield that blocks every hit within 60° of its front. Bashes at close range for 15 and a big shove. A Perfect heavy or a collapse breaks the shield for 5 s; hits into its back do 50% more. Slow to turn, so one pilot holds it while the other flanks |
 
 - **Armoured** enemies take half damage from the minigun and shotgun; the rail rifle and plasma cutter ignore armour.
 - **Decoy** draws drones, walkers, Bulwarks and tick drones; snipers and the Juggernaut ignore it.
+- **Catch-up:** a trickle or Crackdown drone or walker (never a wave unit) more than 40 m from the pilot it hunts moves at double speed, so a team that walks on still meets them.
+
+### Camping
+
+A pilot who stays put gets punished. A pilot who has stayed within 14 m of where they stand now for the last 5 s is **camping** until they leave that circle (10 s inside the charging zone); a dash-hop inside the circle does not reset the count. Bracing on the Netsight map pauses the count; a Decoy does not. The Convoy truck never camps. A camping pilot's drone squad spreads all the way round them, with one drone behind their aim, and every Police walker that sees them sprints at them.
+
+### The drone squad
+
+The riot drones hunting a mech fight as its squad. Their orb damage, speed and fire rate are as above, so a pilot who keeps moving meets about what a lone drone gives.
+
+- **Spread:** they take places spread across about 200° round the mech at their firing range, so orbs come from different sides.
+- **Spacing:** no two wind-ups at one mech start closer than 0.2 s apart, so orbs come as a beat from different sides, never one salvo that a single dodge clears. A far or hidden drone never holds up the rest. A level-3 burst's second orb waits its turn the same way; a burst drone that falls more than 1.2 times its range behind drops the burst and waits its full fire time.
+- **Cover:** a drone that is hit (being aimed at is not enough) ducks behind the nearest wall or roof that blocks the pilot's sight, looking up to 10 m to its sides and back, waits 1 to 1.6 s, then pops out at a new spot in sight and fires. Cover and peek last at most 3 s, then it hunts as usual; it hides at most once every 4 s, counted from the end of its peek. No more than a third of a squad hides at once, rounded down, so a squad of 1 or 2 never hides. No drone hides from a camping pilot, and a marked drone (the last few of a wave), one drawn by a Decoy or one going for a pod never hides.
+
+### The Police walker's sprint and stomp
+
+The walker's walk is unchanged; two moves close the gap and punish hugging its flank.
+
+- **Sprint:** when it sees its mech 20 to 40 m away (a camping mech at any distance in sight beyond its charge range), it stops and paws the ground for a 0.7 s tell, its red back strip flaring, then runs at 5.8 m/s (a mech walks at 8) for up to 4.6 s, turning slowly, so a sidestep or a dash makes it overshoot. The sprint does no damage itself; once inside its charge range it goes straight into its 0.5 s charge tell. It waits 7 s before it sprints again (4.5 s for an Elite), counted from the tell and again from the end of the move, so a sprint cut short by a stagger, a Blackout or a Decoy still waits.
+- **Stomp:** while its charge is cooling down, a mech on the ground within 7.5 m and outside its front 90° (beside or behind it, where the charge cannot reach) makes it rear up for a 0.6 s tell with a red ring of the full reach, then stamp: a shockwave out to 7.5 m for 14 damage to mechs on the ground. A jump or a dash clears it, and so does standing 4 m or more above or below the walker. It waits 5 s before it stomps again, counted as the sprint's wait is. A ready charge stays its answer to a mech beside it.
+- A Decoy beats both.
+
+### The Riot Captain's kit
+
+Every Elite keeps its double charge and carries a riot gun on its right forearm and a police shock spear in its left hand, with three powers. In order of priority:
+
+- **Riot surge** (once a life, from level 2): at half health or less, with a mech within 12 m, it plants the spear. A red ring shrinks over 1.2 s and draws every mech within 12 m toward it at 4 m/s (a dashing mech is not drawn, one on siege treads at half the pull; walking away still works against it). Then it slams: 26 damage at its centre falling to 8 at 8 m, nothing past 8 m, and a 4 m shove outward (siege treads take the damage, not the shove). While it surges it cannot be staggered and takes 60% damage. A Blackout cancels it before the slam, and it may surge again 10 s later.
+- **Riot lock:** after a hit leaves it at 80% health or less, it stops for a 0.6 s tell (plates lock with a white-gold flash), then for 3 s takes 65% damage and cannot be staggered or knocked back, while it keeps walking, charging and shooting. A Perfect heavy in the tell cancels it (10 s before the next); a Blackout ends it; 14 s before the next, counted from the lock's end.
+- **The charge**, as a walker's; while it tells and charges it spins the spear in front, so gun and impact hits from within 45° of its front do half. Heavies do full, and a Perfect still stops it.
+- **Spear throw:** at a mech 15 to 30 m away in sight, every 8 s (the first 4 s after it lands, 3 s later for each other Elite alive): a 0.6 s wind-up with a red aim line that tracks, leading the mech, and locks for the last 0.2 s, then a spear at 40 m/s that hits the first mech in its path for 14 and a walker's shove; a shove that ends on a wall does 8 more, and that mech is not shoved by a spear again for 1.5 s. A dash at the lock dodges it, a wall stops it, and a Decoy draws it.
+- **Riot gun:** at a mech 12 to 30 m away in sight, a 1.8 s burst of 6 dodgeable red bolts (4 on level 1), 3 damage each at 20 m/s, aimed where the mech is; then it overheats and vents for 2.4 s, the window to punish it. It does not fire while it tells, charges, recovers, throws, locks or surges, while a Decoy draws it, or for 1 s after its spear hits.
+- Only one Elite at a time winds up a spear or surges. Every damage above grows with the level and the Elite's 40%, like every enemy's. Nothing in the kit is random.
 
 ### The Juggernaut, the Uplink boss
 
@@ -457,7 +498,7 @@ Two pilots share one raid and one district, one mech each. The host runs the roo
 
 One look on every player screen: cream paper panels in the ink fonts, crew pink and cyan, State red only on State things.
 
-- **Title:** the logo (Metr0niks, HARDLIGHT RAID under it) over a looping diorama of the garage. One main button, CONTINUE · LEVEL N, or NEW CLIMB with no save; under it NEW CLIMB · CO-OP · SETTINGS · QUIT. A "Have a save code?" card loads a save code. With a save, NEW CLIMB and QUIT ask once and offer to copy the save code first.
+- **Title:** the logo (Metr0niks, HARDLIGHT RAID under it) over a looping diorama of the garage. One main button, CONTINUE · LEVEL N, or NEW CLIMB with no save; under it NEW CLIMB · CO-OP · COLLECTION · SETTINGS · QUIT. A "Have a save code?" card loads a save code. With a save, NEW CLIMB and QUIT ask once and offer to copy the save code first.
 - **Garage:** see Garage. Three tabs named for the crew: PARTS · SPOOKY J, POWERS · DZ33 and NEXT RAID · DAO, the scrap count, a SAVE CODE button and DROP IN; after First Light, Dao's counter opens the city map.
 - **City map:** the six districts, top-down or tilted (T); a route card for the selected op with Start, Resume, Sweep or Leave op. A **Safehouse** screen between an op's raids offers repair, Continue and Quit here.
 - **Drop splash:** DROP IN shows the district's panel full screen for about 2.5 s while the raid loads: the level, the district's name, the contract and condition, and the one-line job. Any key skips it after 1 s; Esc goes back to the garage. There is no briefing screen and no second confirm.
@@ -467,7 +508,7 @@ One look on every player screen: cream paper panels in the ink fonts, crew pink 
 - **Netsight map:** a header with the Bandwidth bar and the wave or Uplink beat; big power cards bottom centre with key, name and cost, each counting how many enemies it would catch at the cursor; a controls card; a legend on L. Tab returns to the street; Esc opens the pause.
 - **Pause:** Esc, opening Settings or the feedback form pauses the raid, in co-op for everyone (the screen says who paused, either pilot resumes, and a 3 s countdown runs before the raid moves again); the window losing focus pauses only in solo. Three panels: RESUME, SETTINGS, ABANDON RAID (it asks once: leaving counts as a death) and the tips row; the contract in full (name, what to do, progress, pay, then the level, district and condition) with a SAVE CODE button; and the controls for the fitted parts and the cast slots.
 - **Wave report:** in each breather a strip under the wave-cleared toast shows that wave's kills, damage dealt and taken, Perfects and scrap. The game never pauses for it.
-- **Raid report:** an extract is a **receipt** from the Krew garage: the raid's scrap by source (kills, spans dropped, the contract paid or FAILED, revives paid), the cubes left on the floor, the salvage crate's item if you carried one, and one BANKED total counting up under a BANKED stamp, with BACK TO THE GARAGE and SAVE CODE. A death is a **MECH DESTROYED** card: what was lost, what is kept, how far you reached, and a button back to the garage. In co-op each pilot's receipt also says whether the partner made it out, went down or is still in the raid.
+- **Raid report:** an extract is a **receipt** from the Krew garage: the raid's scrap by source (kills, spans dropped, the contract paid or FAILED, revives paid), the cubes left on the floor, the salvage crate's item if you carried one, a NEW line with the bonus for the new posters banked (the new cuts shown on cards beside the receipt), and one BANKED total counting up under a BANKED stamp, with BACK TO THE GARAGE and SAVE CODE. When the raid tore a board or met a new monster, a Collection line under it gives the posters collected out of 8 and names the new monsters. A death is a **MECH DESTROYED** card: what was lost, what is kept, how far you reached, and a button back to the garage. In co-op each pilot's receipt also says whether the partner made it out, went down or is still in the raid.
 - **Save code:** the one code the player sees (it carries the campaign, see Death, victory and the climb), behind a SAVE CODE button on the report, the pause and the garage; the button copies it. The seed's replay code lives only in the garage's Replay a seed field.
 - **Teaching:** no tutorial screens. The game teaches through the level and short nudges: when a feature goes unused (moving, jumping and dashing, firing, the heavy, Trace, Netsight, casting) a small tip nudges you, and a tip marks the first time an important moment happens (first overheat, first Elite and its crate, the boss, the zone charging). One at a time, never while you are taking damage, never again once you have used the feature. Tips can be turned off in Settings or hidden for the raid with H.
 - **Settings:** camera view, master, music and effects volume, mouse sensitivity, invert Y, Show tips and reduced effects (also F8 in the raid: every motion becomes a fade), plus display and diagnostics (VSync, render scale, FPS monitor, an opt-in performance log and a bug report), saved on this device. Keys can be remapped in a key file; a Keys row in Settings is **Planned**.
@@ -480,7 +521,7 @@ Presentation only: none of it pauses or slows the fight.
 - **Grade stamps:** PERFECT, GOOD or MISS at the impact, with the combo number beside a Perfect; a Tandem stamps TANDEM in both pilots' colours.
 - **Callouts:** "SPAN DOWN" when a span falls, "CRUSHED ×N" for a collapse's kills.
 - **Multi-kills:** kills within 1.5 s of each other raise DOUBLE KILL, TRIPLE KILL, QUADRUPLE KILL and DEVASTATING over your mech, each bigger and louder.
-- **Readable threats:** every enemy attack has a tell you can see and hear: the walker's ram lane on the ground, the sniper's tracking laser and lock tone, the Bulwark's bash fan, the Juggernaut's shield plates and throw ring.
+- **Readable threats:** every enemy attack has a tell you can see and hear: the walker's ram lane on the ground, its sprint's flaring back strip and its stomp ring, the Riot Captain's spear aim line and surge ring, the sniper's tracking laser and lock tone, the Bulwark's bash fan, the Juggernaut's shield plates and throw ring.
 - **Caps:** shake and hit-stop have hard caps so the screen stays readable.
 
 ## Art direction
@@ -491,7 +532,7 @@ The look is **ink cyberpunk**: heavy brush outlines, hatching and flat washes, a
 - **Night:** indigo sky with pink and cyan neon glow, sodium street lamps, lit window runs, sign light spilling onto walls, haze in the distance. Neon is the only saturated light.
 - **Colour rules:** pink (`#ff4f9a`) and cyan (`#38e1ff`) belong to the Krew. The State's units and their lasers are **red** on dark gunmetal; government red never goes on a Krew mech, and pink or cyan never on the State. Each building kind keeps its own muted colour, below the neon.
 - **The Krew's mechs:** hand-made and loved: rounded torsos, asymmetric bolt-on parts, visible repairs, one big readable tool. The default skin is Night Krew: graphite plates with glowing neon tags and lamps in the pilot's pink or cyan, and a neon edge line.
-- **The State's units:** issued and identical: hard angles, symmetry, matching panels, many small red eyes, hazard bands. The Elite, the Riot Captain, is an officer torso on a four-legged ram base, trimmed in white-gold.
+- **The State's units:** issued and identical: hard angles, symmetry, matching panels, many small red eyes, hazard bands. The Elite, the Riot Captain, is an officer torso on a four-legged ram base, trimmed in white-gold, with a riot gun for a right forearm and a police shock spear held upright in its left hand.
 - **Readability:** a unit reads by silhouette and one colour block at game zoom, and every enemy has lamps so it reads in the dark.
 - **Never:** real brands, logos or cities; gore.
 
@@ -560,8 +601,10 @@ The campaign turns one raid played over and over into ops across the city. The r
 | Decoy | The Netsight power, a hologram that draws enemies away |
 | Banked scrap | Scrap kept between raids, spent in the garage |
 | Brace | The Netsight state: no moving or firing, half damage taken |
+| Camping | Staying within 14 m of one spot for 5 s; drones surround and walkers sprint at a camping pilot |
 | Charge | The zone filling from 0 to 100% from the Juggernaut's landing; Extract needs the Juggernaut dead too |
 | Chunk | A group of blocks that breaks as one |
+| Collection | A pilot's torn State posters (8 cuts) and discovered monsters (7), shown on the Collection screen |
 | Climb | The old loop, being replaced by ops: one run from level 1 until a death or a victory |
 | Combo | The ×1 to ×4 counter raised by Perfects |
 | Contract | A level's optional shared goal for bonus scrap |
