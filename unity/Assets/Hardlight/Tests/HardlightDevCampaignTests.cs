@@ -43,7 +43,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(HlGame.DevRoomNote, HlGame.NothingBankedNote(false, false, true), "a clean pilot in a dev room");
             Assert.IsNull(HlGame.NothingBankedNote(false, false, false), "a clean raid banks");
             Assert.AreEqual("Dev campaign: nothing banked", HlGame.DevCampaignNote);
-            Assert.AreEqual("Raid with a dev pilot: nothing banked", HlGame.DevRoomNote);
+            Assert.AreEqual("Mission with a dev pilot: nothing banked", HlGame.DevRoomNote);
         }
 
         // ---- (a) a dev campaign banks nothing

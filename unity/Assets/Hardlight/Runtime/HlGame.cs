@@ -79,7 +79,7 @@ namespace Hardlight.Runtime
             if (s != null)
             {
                 Campaign = new Campaign(s);
-                if (Campaign.ResolveInterrupted()) { Save(s); LoadError = null; Toast = "Your last raid was left mid-way: it counts as a death."; }
+                if (Campaign.ResolveInterrupted()) { Save(s); LoadError = null; Toast = "Your last mission was left mid-way: it counts as a death."; }
             }
             title = TitleScreen.Create(this); splash = DropSplash.Create(this); settings = SettingsScreen.Create(this); music = Feel.HlMusic.Create(this, run); garage = GarageScreen.Create(this); cityMap = CityMapScreen.Create(this); safehouse = SafehouseScreen.Create(this); report = ReportScreen.Create(this); collection = CollectionScreen.Create(this); pause = PauseScreen.Create(this); loopHud = LoopHud.Create(this, run);
             Link = NetLink.Create(transform); Link.OnDesync = WriteDesyncReport; Link.TuneSource = () => run.Tune; Link.RulesSource = () => run.Rules; Link.SpecSource = () => run.TakeSpec(); lobby = LobbyScreen.Create(this, Link); overlay = NetOverlay.Create(this, Link, run);
@@ -138,12 +138,12 @@ namespace Hardlight.Runtime
 
         // Co-op dev console (R1-2, R2-2): a raid where a host dev input landed (Raid.Dev.Used, the same on every machine) banks nothing
         // (EndDevRaid), and every later write of the session goes to a temp folder, as the dev console's own sandbox does. Release builds too.
-        public const string DevRaidNote = "Dev raid: nothing banked";
+        public const string DevRaidNote = "Dev mission: nothing banked";
         // TDD-D50 (Accepted, kr0 2026-11-19; exploit-hunter EX-1): a campaign a dev console command edited is a dev campaign (CampaignSave.Dev,
         // carried by the resume code). A raid on it banks nothing, the EndDevRaid way (a); in co-op a dev pilot in the room makes the raid bank
         // nothing for everyone (c). Release builds too: this is Runtime, not Hardlight.Dev.
         public const string DevCampaignNote = "Dev campaign: nothing banked";
-        public const string DevRoomNote = "Raid with a dev pilot: nothing banked";
+        public const string DevRoomNote = "Mission with a dev pilot: nothing banked";
         public const string DevCodeNote = "Dev campaign: made with dev tools";
         /// The campaign carries the dev mark (the garage's and the title's DEV chip).
         public bool IsDevCampaign => Campaign != null && Campaign.Save.Dev;
@@ -217,7 +217,7 @@ namespace Hardlight.Runtime
             ReplacingCampaign();                                  // TDD-D50 round 2 (EX-2): a loaded code starts with no dev switches
             Campaign = new Campaign(save); LoadError = null; SeedText = ""; RollSeed(); DevClimb = false; ForgetCollectionMarks();
             Save(Campaign.Save);                                  // the loaded campaign is the save now (the old file is the backup)
-            Toast = save.Dev ? DevCodeNote + ": level " + save.Level + ", " + save.Bank + " scrap. Its raids bank nothing."   // TDD-D50
+            Toast = save.Dev ? DevCodeNote + ": alert " + save.Level + ", " + save.Bank + " scrap. Its missions bank nothing."   // TDD-D50
                              : "Campaign loaded from the code: level " + save.Level + ", " + save.Bank + " scrap.";
             return null;
         }

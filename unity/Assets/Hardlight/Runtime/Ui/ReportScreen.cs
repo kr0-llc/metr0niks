@@ -328,14 +328,14 @@ namespace Hardlight.Runtime.Ui
             string toName = def != null ? OpFlow.Name(def.Route[to]).ToUpperInvariant() : "?";
             string crate = s.CrateItem != 0 ? $" and the salvage crate's {ItemInfo.ItemName(s.CrateItem)}" : "";
             string wave = op.Kind == StepKind.Uplink && s.Wave > 0 ? $" (wave {s.Wave})" : "";
-            string lost = $"<b>LOST:</b> {Mathf.Max(0, s.Carried)} raid scrap{crate} and this {OpFlow.Name(op.Kind)}'s progress{wave}";
+            string lost = $"<b>LOST:</b> {Mathf.Max(0, s.Carried)} mission scrap{crate} and this {OpFlow.Name(op.Kind)}'s progress{wave}";
             string reached = $"OP LOST · BACK TO STEP {to + 1} {toName}";
             return (lost, PlayerWords.DestroyedKept(bank), reached);
         }
 
         /// A partner's line in co-op: their colour and name, made it out, went down or still in the raid (I left), and the scrap they carried.
         public static string PartnerLine(PartnerRow p, string name)
-            => $"<color=#{ColorUtility.ToHtmlStringRGB(PartnerCard.SlotColour(p.Slot))}><b>{name}</b></color> {(p.Down ? "went down" : p.Extracted ? "made it out" : "still in the raid")} · {p.Scrap} scrap carried";
+            => $"<color=#{ColorUtility.ToHtmlStringRGB(PartnerCard.SlotColour(p.Slot))}><b>{name}</b></color> {(p.Down ? "went down" : p.Extracted ? "made it out" : "still in the mission")} · {p.Scrap} scrap carried";
 
         public struct WaveRow { public int Wave, Kills, Perfect, Scrap; public float Dealt, Taken, Time; }
 

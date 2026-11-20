@@ -135,7 +135,7 @@ namespace Hardlight.Runtime
         {
             ended = true; IsPaused = false; Campaign.Save.InRaid = false; Save(Campaign.Save);
             run.EndNet(); netAfterRaid = true;
-            Link.Toasts.Push("The raid ended without you. No death, nothing banked.", NetLink.Now, true);
+            Link.Toasts.Push("The mission ended without you. No death, nothing banked.", NetLink.Now, true);
             ShowGarage();
         }
 

@@ -50,7 +50,7 @@ namespace Hardlight.Tests
         {
             var r = With(Contract.BringItDown);
             p.Fill(r, 0, true);
-            StringAssert.Contains("The raid keeps running", p.NetLine.text);
+            StringAssert.Contains("The mission keeps running", p.NetLine.text);
             Assert.AreEqual(PauseScreen.ShadeNet, p.Shade.color.a, 1e-4f);
             p.Fill(r, 0, false);
             Assert.AreEqual("", p.NetLine.text); Assert.AreEqual(PauseScreen.ShadeSolo, p.Shade.color.a, 1e-4f);
@@ -61,7 +61,7 @@ namespace Hardlight.Tests
         {
             var r = With(Contract.WreckingCrew, 3);
             p.Fill(r, 0);
-            StringAssert.Contains("LEVEL 3", p.LevelLine.text);
+            StringAssert.Contains("ALERT 3", p.LevelLine.text);
             StringAssert.Contains(LevelPlan.Name(Condition.HeatWave), p.LevelLine.text);
             StringAssert.DoesNotContain("seed", p.LevelLine.text, "canon pause-v1: no seed");
             Assert.IsFalse(p.LevelLine.text.Contains("\n"), "one short line");

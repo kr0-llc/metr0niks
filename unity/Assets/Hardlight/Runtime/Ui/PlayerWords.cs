@@ -63,17 +63,17 @@ namespace Hardlight.Runtime.Ui
         public static string RevivesLine(int n) => n == 1 ? "Revive" : $"Revives ×{n}";
         public const string FloorLine = "Left on the floor";
         /// Review S3: a raid whose scrap the bank did not take (a dev raid).
-        public const string NotBanked = "Dev raid: not banked";
+        public const string NotBanked = "Dev mission: not banked";
         public static string CrateLine(string item) => $"Salvage crate: {item}";
         /// NC-4: the crate item is named on the LOST line itself.
-        public static string DestroyedLost(int scrap, int resetTo, string crateItem = null) => $"<b>LOST:</b> {scrap} raid scrap" + (crateItem != null ? $" and the salvage crate's {crateItem}" : "") + $" · the climb goes back to level {resetTo}";
+        public static string DestroyedLost(int scrap, int resetTo, string crateItem = null) => $"<b>LOST:</b> {scrap} mission scrap" + (crateItem != null ? $" and the salvage crate's {crateItem}" : "") + $" · the climb goes back to alert {resetTo}";
         /// NC-4: what stays is said whole: owned parts, upgrades and unlocks, the bank.
         public static string DestroyedKept(int bank) => $"<b>KEPT:</b> every part you owned, every upgrade and unlock, {bank} banked scrap";
-        public static string DestroyedReached(int level, int wave) => $"YOU REACHED LEVEL {level} · WAVE {wave}";
+        public static string DestroyedReached(int level, int wave) => $"YOU REACHED ALERT {level} · WAVE {wave}";
 
         // ---- the garage (ASSET-056 garage-shelf-v1, garage-powers-v1): the crew are the tabs (char.spooky-j fits parts, char.dz33 installs
         // powers, char.dao-mandela hands out the contract and sells parts)
-        public const string TabParts = "PARTS · SPOOKY J", TabPowers = "POWERS · DZ33", TabNextRaid = "NEXT RAID · DAO";
+        public const string TabParts = "PARTS · SPOOKY J", TabPowers = "POWERS · DZ33", TabNextRaid = "NEXT MISSION · DAO";
         public static string ScrapChip(int n) => $"{n} SCRAP";
         public const string Fit = "FIT", Fitted = "FITTED", Owned = "OWNED";
         /// NC-2: Dao sells the parts (Spooky J fits them).
@@ -88,7 +88,7 @@ namespace Hardlight.Runtime.Ui
         public static string PowersHoloHint(int openSlots, int upgradePrice) =>
             $"{(openSlots >= 3 ? "Three" : "Two")} slots. Click a power to swap it" + (upgradePrice > 0 ? $"; UPGRADE {upgradePrice} on a selected one." : ".");
         /// NC-11: the NEXT RAID card opens with the level.
-        public static string NextRaidLevel(int level) => $"LEVEL {level}";
+        public static string NextRaidLevel(int level) => $"ALERT {level}";
         public static string Roman(int n) => n <= 1 ? "I" : n == 2 ? "II" : "III";
 
         // ---- the garage finish (BOARD.md "Garage finish: plan", kr0 2026-11-20): the frame tease, the card words, the success line
@@ -97,7 +97,7 @@ namespace Hardlight.Runtime.Ui
         public const string CollectionCaps = "COLLECTION";
         /// QA B1/B2: with no op picked, DROP IN opens the city map (or the rest stop), and Dao's card says so instead of a climb contract.
         public const string CityMapCaps = "CITY MAP", RestStopCaps = "REST STOP";
-        public const string PickAnOp = "Pick an op at Dao's counter", PickAnOpLine = "The city map picks the next raid.", RestStopNext = "The rest stop is next";
+        public const string PickAnOp = "Pick an op at Dao's counter", PickAnOpLine = "The city map picks the next mission.", RestStopNext = "The rest stop is next";
         /// A card's rarity mark (the GDD sells the parts in three rarities).
         public static string RarityWord(Rarity r) => r == Rarity.Epic ? "EPIC" : r == Rarity.Rare ? "RARE" : "COMMON";
         /// An owned weapon's level on its card.

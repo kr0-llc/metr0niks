@@ -93,7 +93,7 @@ namespace Hardlight.Runtime.Ui
             var tex = Panel(lvl);
             panel.texture = tex; panel.color = tex != null ? Color.white : new Color(0, 0, 0, 0);
             if (tex != null) fit.aspectRatio = tex.width / (float)Mathf.Max(1, tex.height);
-            Level.text = title ?? $"LEVEL {lvl} OF {Districts.Length}";
+            Level.text = title ?? $"ALERT {lvl} OF {Districts.Length}";
             District.text = DistrictName(lvl).ToUpperInvariant();
             Contract.text = p != null ? LevelPlan.Name(p.Contract) : "None";
             Condition.text = p != null ? LevelPlan.Name(p.Condition) : "None";
