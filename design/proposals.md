@@ -22,6 +22,10 @@ kr0 approved these on Oct 28 with the GDD-D55 round, so they are GDD rules now a
 
 ## 2. Ideas not adopted
 
+### Co-op garage presence (2026-11-20, architect, garage audit)
+
+The GDD says "in co-op both pilots shop, then both ready up", but the garage shows nothing of the partner: no name, no ready state, no partner mech in the bay. Idea: a partner chip in the garage's top row (name, SHOPPING or READY) from the lobby's pilot info, and the partner's Breaker on a second stand in the bay, wearing their fitted set. Out of scope for "Garage finish" (it needs lobby state while in the garage). Source: [feedback/synthetic/2026-11-20-garage-audit.md](../feedback/synthetic/2026-11-20-garage-audit.md).
+
 ### World and depth pass (2026-11-16)
 
 kr0 asked for a larger world, a garage that isn't just a menu, deeper but simpler loadouts and what comes after the first level. The full proposal and critique: [plans/2026-11-16-world-and-depth.md](plans/2026-11-16-world-and-depth.md). In short: First Light prologue, a city map of districts with uplink nodes taken for good, ops of two to four raids with a safehouse, frames with a six-node tree and four slots, weapon mods instead of +10% upgrades. Five calls on the Review Desk (q-city-map, q-op-death, q-frames, q-simple-loadout, q-first-light), now Proposed rows GDD-D123 to D127. On kr0's "Continue" the GDD-ready rules are in [plans/2026-11-16-campaign-spec.md](plans/2026-11-16-campaign-spec.md), reviewed by game-feel and exploit-hunter; the loadout mockup is ASSET-064.

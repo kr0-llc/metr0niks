@@ -221,6 +221,73 @@ namespace Hardlight.Tests
             finally { Object.DestroyImmediate(root); }
         }
 
+        // ---- Garage finish (BOARD.md "Garage finish: plan" (a) and (c)): one rule per test
+
+        [Test]
+        public void TheFrameStrip_ListsBreakerThenLongshot_AndOnlyTheBreakerIsAvailable()
+        {
+            var cards = GarageFrames.Cards();
+            Assert.AreEqual(2, cards.Count);
+            Assert.AreEqual(GarageFrames.Breaker, cards[0].Id); Assert.AreEqual(GarageFrames.Longshot, cards[1].Id);
+            Assert.IsTrue(GarageFrames.Available(GarageFrames.Breaker));
+            Assert.IsFalse(GarageFrames.Available(GarageFrames.Longshot), "frames are unbuilt: the Longshot is a tease");
+            foreach (var c in cards)
+            {
+                StringAssert.StartsWith(GarageFrames.Folder, c.ArtPath);
+                Assert.That(c.Uv.width, Is.InRange(0.2f, 0.3f), c.Id + ": one pose of the five");
+                Assert.IsNotNull(GarageFrames.Art(c), c.Id + ": art in Resources");
+            }
+        }
+
+        [Test]
+        public void QAndE_CycleTheCrewTabs_AndOneToThreePickOne()
+        {
+            Assert.AreEqual(GarageScreen.Tab.Powers, GarageScreen.KeyTab(GarageScreen.Tab.Parts, false, true, 0));
+            Assert.AreEqual(GarageScreen.Tab.NextRaid, GarageScreen.KeyTab(GarageScreen.Tab.Parts, true, false, 0), "Q wraps left");
+            Assert.AreEqual(GarageScreen.Tab.Parts, GarageScreen.KeyTab(GarageScreen.Tab.NextRaid, false, true, 0), "E wraps right");
+            Assert.AreEqual(GarageScreen.Tab.NextRaid, GarageScreen.KeyTab(GarageScreen.Tab.Parts, false, false, 3));
+            Assert.IsNull(GarageScreen.KeyTab(GarageScreen.Tab.Parts, false, false, 0));
+        }
+
+        [Test]
+        public void TheScrollArrows_ShowOnlyWhenTheCardsOverflow()
+        {
+            Assert.AreEqual((false, false), GarageScreen.Arrows(4, 0f), "four cards fit");
+            Assert.AreEqual((false, true), GarageScreen.Arrows(GarageScreen.SlotParts(Slot.Shoulder).Count, 0f), "the shoulder's cards overflow: more to the right");
+            Assert.AreEqual((true, false), GarageScreen.Arrows(6, 1f));
+            Assert.AreEqual((true, true), GarageScreen.Arrows(6, 0.5f));
+        }
+
+        [Test]
+        public void TheDropButton_SaysWhereItGoes()
+        {
+            Assert.AreEqual("DROP IN", GarageScreen.DropLabel(false, true, false));
+            Assert.AreEqual(PlayerWords.CityMapCaps, GarageScreen.DropLabel(false, false, false), "QA B1: no op picked");
+            Assert.AreEqual(PlayerWords.RestStopCaps, GarageScreen.DropLabel(false, false, true));
+            Assert.AreEqual("BACK TO LOBBY", GarageScreen.DropLabel(true, true, false));
+        }
+
+        [Test]
+        public void TheSuccessLines_NameWhatHappened_AndStayShort()
+        {
+            Assert.AreEqual("BOUGHT · Shotgun", PlayerWords.Bought("Shotgun"));
+            Assert.AreEqual("FITTED · Rail rifle", PlayerWords.FittedLine("Rail rifle"));
+            Assert.AreEqual("UPGRADED · Mk III", PlayerWords.Upgraded(3));
+            Assert.AreEqual("REPAIRED · Shotgun", PlayerWords.Repaired(new List<string> { "Shotgun" }));
+            Assert.AreEqual("REPAIRED · 3 PARTS", PlayerWords.Repaired(new List<string> { "a", "b", "c" }));
+            foreach (var p in Parts.All) Assert.LessOrEqual(PlayerWords.Bought(p.Name).Length, 32, p.Id + ": one line under the button");
+        }
+
+        [Test]
+        public void TheCardWords_SayRarityAndWear()
+        {
+            Assert.AreEqual("COMMON", PlayerWords.RarityWord(Rarity.Common)); Assert.AreEqual("RARE", PlayerWords.RarityWord(Rarity.Rare)); Assert.AreEqual("EPIC", PlayerWords.RarityWord(Rarity.Epic));
+            Assert.AreEqual("WORN 40%", PlayerWords.WornTag(40));
+            var c = new Campaign(CampaignSave.NewCampaign(7));
+            Assert.AreEqual(0, GarageScreen.WearPct(c, "minigun"), "a starter never wears");
+            Assert.AreEqual(0, GarageScreen.WearPct(c, "rail"), "not owned");
+        }
+
         [Test]
         public void TheCameraNudge_PointsAtTheChosenSlotsSide()
         {
