@@ -7,5 +7,6 @@ Tracks kr0 kept on the Review Desk Listen tab but asked NOT to put into Hardligh
 | ink-music-garage.mp3 | "keep as candidate for one of the ? nodes like chapel." |
 | ink-synth-battle.mp3 | "keep in the music bank in case we want to use it for something later like if we use a radio. don't put into hardlight game just yet." |
 | ink-synth-garage.mp3 | "keep in the music bank maybe for a ? node. don't add to game just yet." |
+| ink-music-battle.mp3 | "keep in music bank but don't add to hardlight. we can use for something later." |
 
 The other ink prototype sounds kr0 dropped the same day are in `art/ink-proto/audio/_retired/` (never deleted).

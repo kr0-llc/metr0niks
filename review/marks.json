@@ -4699,7 +4699,8 @@
       "submission": "sub-20261120215940-762",
       "rev": "72375e22",
       "at": "2026-11-20T21:59:09.466Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue"
     },
     "aud-ink-hurt": {
       "mark": "drop",
@@ -4708,7 +4709,8 @@
       "submission": "sub-20261120215940-762",
       "rev": "f14eda67",
       "at": "2026-11-20T21:59:12.721Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue"
     },
     "aud-ink-music-battle": {
       "mark": "keep",
@@ -4717,7 +4719,8 @@
       "submission": "sub-20261120215940-762",
       "rev": "4842b2a9",
       "at": "2026-11-20T21:59:34.635Z",
-      "done": false
+      "done": true,
+      "done_note": "Kept in the music bank, art/audio/music/bank/ink-music-battle.mp3, with kr0 note; not in the game"
     },
     "aud-ink-perfect": {
       "mark": "drop",
@@ -4726,7 +4729,8 @@
       "submission": "sub-20261120215940-762",
       "rev": "050ad6a4",
       "at": "2026-11-20T21:59:38.595Z",
-      "done": false
+      "done": true,
+      "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue"
     }
   }
 }
