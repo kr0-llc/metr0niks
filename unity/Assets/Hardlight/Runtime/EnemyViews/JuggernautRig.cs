@@ -376,9 +376,9 @@ namespace Hardlight.Runtime
         // follow when slice S lands, and a test then pins these to them). The cadence is the walk's speed over its stride, the same for the lope and the
         // gallop (so the phase never jumps between them); a faster boss takes a longer step (the sweep scales with |V|), up to GallopRef = BossMaxSpeed.
         public static float WalkRef = 3.3f * HlTune.SpeedK, ChargeRef = 7.6f * HlTune.SpeedK, GallopRef = 8.4f;
-        // The gallop weight is a smooth step of the sim's speed from GallopOn - GallopBand to GallopOn + GallopBand (6.25 m/s +- 0.75: 5.5 to 7.0, so the walk's 5.46 is 0 and the gallop's 7.4 is 1): there is no
+        // The gallop weight is a smooth step of the sim's speed from GallopOn - GallopBand to GallopOn + GallopBand (6.71 m/s +- 0.69: 6.02 to 7.4, so the walk's 6.0 is 0 and the gallop's 7.4 is 1): there is no
         // switch to flicker at 6.5. (The pose keeps no history, so a latching hysteresis is not available; the band does the same job.)
-        public static float GallopOn = 6.25f, GallopBand = 0.75f, FlightRise = 0.07f;   // FlightRise: torso units the hip rises over the flight beat
+        public static float GallopOn = 6.71f, GallopBand = 0.69f, FlightRise = 0.07f;   // FlightRise: torso units the hip rises over the flight beat
         // The hips swing asymmetrically: forward to HipFront, never back past HipBack (the rig note's -15); the swing's anticipation is a heel
         // lift on the knee. The cadence is fixed per state (the nominal speed over the stride) and the amplitude follows the sim's speed, so a
         // planted sole and knuckle stay put at any speed the sim reaches (sweep = speed x stance time).
@@ -475,6 +475,7 @@ namespace Hardlight.Runtime
         }
         public const float KneeMaxG = 44.5f;
         public const int StrideOutG = 18;   // the gorilla stride's fade as a charge stops (its legs swing further than today's)
+        public const int LeanOutG = 20;   // the gorilla lean (67 degrees at the charge) eases out over this many ticks of the charge's Recover; over LeanIn (16) the step peaked at 6.4 degrees a tick once GDD-D147 made the charge 13.8 m/s
         // LeanIn: the upper body's ramp (lean and arm) into a stride: 50 degrees in 12 ticks would snap
         public static float FistAtW = 0.75f, FistAtG = 0.60f, FistShareW = 0.62f, FistShareG = 0.28f, FootOffW = 0.5f, FootOffG = 0.06f;
         public static float StrideWG = 11f, StrideGG = 14f, StrideCG = 18f, HipFrontG = 26f, HipBackG = 15f, GallopStanceG = 0.28f;   // the hips swing 26 forward, 15 back (the rig note's -15). On the r12 legs (lg 0.757) 30 forward left the rear knee at 45 for 52 of 240 walking ticks (measured 2026-11-16: at the hand-off the front foot reaches full extension, the hip sits 0.9 leg-lengths high and the rear leg bends 40); 26 peaks at 35 degrees in the walk and 42 in the gallop. Each foot is down 0.43 of the walk, a 0.07 gap the fist does not cover
@@ -1054,7 +1055,7 @@ namespace Hardlight.Runtime
                 // a stagger takes the lean out over LeanIn from its start (the overlay's snap back is the jolt) and gives it back over its last StagOut ticks
                 float spreadLa = c.Drop != Never ? 1f - Smooth(Ramp(c.Drop, LeanIn)) : spread;   // after a block drop the stance comes back over LeanIn, not the plates' 12 ticks
                 float stagLa = c.Stag != Never ? Mathf.Max(1f - Smooth(Ramp(c.Stag, StagFadeG)), 1f - Ramp(Ticks(e.Stag), StagOut)) : 1f;
-                float la = recov || e.State == EState.Tell || e.State == EState.Charge ? 1f : c.Rise != Never ? 1f - Smooth(Ramp(c.Rise, LeanIn))
+                float la = recov || e.State == EState.Tell || e.State == EState.Charge ? 1f : c.Rise != Never ? 1f - Smooth(Ramp(c.Rise, LeanOutG))
                     : e.State == EState.Hunt && !e.Dropping ? Mathf.Min(1f, Mathf.Sqrt(2f * WalkWith(e, throwCdFull, 1, false))) * (c.HuntIn != Never ? Ramp(c.HuntIn, HuntWindow(e)) : 1f) * (1f - land) * (1f - spreadLa) * stagLa   // full lean from half the stride's share (a slow boss still knuckle-walks), in over the window
                     : fromStride != Never && !e.Dropping ? (1f - Smooth(Ramp(fromStride, c.Stag != Never ? StagFadeG : LeanIn))) * (1f - land) * stagLa : 0f;   // (a landing or a stagger had no lean to fade from)
                 var k = new GaitCtx { G = g, Fs = fs, Off = off, Zw = zw, R0 = r0, Fo = fo, Pf = pf, LeanBase = lean, LeanAmp = la, Amp = amp, Walk = walk, Cycle = CycleTicks(e) };
