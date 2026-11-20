@@ -1558,6 +1558,91 @@
       "from": "Build Foundry Belt modular city kit",
       "added": "2026-11-20",
       "status": "open"
+    },
+    {
+      "id": "q-foundry-kit-furnace-band",
+      "kind": "question",
+      "title": "Foundry kit: where the furnace window band sits",
+      "ask": "Section 13 puts the hall's continuous furnace window band on the top floor of the middle. In the slice 2 captures it is high on the wall and the street camera (mech height) never sees it, so the canyon at night is dark. The tech-artist, art-director and reviewer all recommend moving it to the first floor above the 8 m base. Move it?",
+      "options": [
+        "First floor over the base (recommended)",
+        "Keep it on the top floor",
+        "Both: a low band and the top clerestory"
+      ],
+      "links": [
+        "design/city-planning.md",
+        "art/hardlight/playtest/2026-11-20-foundry-kit/slice2/"
+      ],
+      "images": [
+        "art/hardlight/playtest/2026-11-20-foundry-kit/slice2/kit-on-mid.png",
+        "art/hardlight/playtest/2026-11-20-foundry-kit/slice2/kit-on-street-night.png"
+      ],
+      "from": "Foundry kit slice 2 (crew)",
+      "added": "2026-11-20",
+      "status": "open"
+    },
+    {
+      "id": "q-foundry-kit-north-lights",
+      "kind": "question",
+      "title": "Foundry kit: glowing sawtooth north lights and plated hall middles",
+      "ask": "Section 13 says WinWarm glow only on furnace bands and windows, and hall middle floors are blank bays. Slice 2 tried glowing north lights on the sawtooth roofs (like the starred district concept) and plated middle bays; the reviewer sent both back because they break section 13, so they are reverted. Allow them (a section 13 edit)?",
+      "options": [
+        "Allow both",
+        "Glowing north lights only",
+        "Plated middles only",
+        "Keep section 13 as is"
+      ],
+      "links": [
+        "design/city-planning.md",
+        "art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg"
+      ],
+      "images": [
+        "art/hardlight/playtest/2026-11-20-foundry-kit/slice2/kit-on-high.png"
+      ],
+      "from": "Foundry kit slice 2 (crew)",
+      "added": "2026-11-20",
+      "status": "open"
+    },
+    {
+      "id": "q-foundry-kit-roof-tone",
+      "kind": "question",
+      "title": "Foundry kit: roof colour from above",
+      "ask": "Slice 2 roofs draw in the hall slate one tone darker with rust only on the bevels. Readability rule 4 in section 13 asks for one light roof tone. Which?",
+      "options": [
+        "Dark slate (as built)",
+        "One light roof tone (rule 4)",
+        "Rust roofs (slice 1)"
+      ],
+      "links": [
+        "design/city-planning.md"
+      ],
+      "images": [
+        "art/hardlight/playtest/2026-11-20-foundry-kit/slice2/kit-on-high.png",
+        "art/hardlight/playtest/2026-11-20-foundry-kit/slice2/kit-off-high.png"
+      ],
+      "from": "Foundry kit slice 2 (crew)",
+      "added": "2026-11-20",
+      "status": "open"
+    },
+    {
+      "id": "q-foundry-kit-new-ids",
+      "kind": "question",
+      "title": "Foundry kit: four piece ids not in section 13",
+      "ask": "The Blender set has four pieces with no section 13 id: bay-window-pair, bay-blank-base, bay-loading-door-4 (the 4 m personnel door bay) and pipe-run-h. The code treats them as variants of section 13 ids, marked pending your yes. Add them to section 13?",
+      "options": [
+        "Yes, add the four ids",
+        "Keep them as variants only"
+      ],
+      "links": [
+        "art/hardlight/kit/foundry/README.md",
+        "art/hardlight/kit/foundry/preview/kit-f-sheet.png"
+      ],
+      "images": [
+        "art/hardlight/kit/foundry/preview/kit-f-sheet.png"
+      ],
+      "from": "Foundry kit slice 2 (crew)",
+      "added": "2026-11-20",
+      "status": "open"
     }
   ]
 }
