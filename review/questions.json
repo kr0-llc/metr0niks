@@ -1232,7 +1232,8 @@
       ],
       "from": "Foundry Belt op 2 playable",
       "added": "2026-11-19",
-      "status": "open"
+      "status": "answered",
+      "answer": "Snipers keep coming until the boss dies (kr0, 2026-11-20): start with 4 on the field; while the Juggernaut lives, a dead sniper is replaced. Built behind a MissionTune default for op 2's Uplink step."
     },
     {
       "id": "q-safehouse-vows",
@@ -1273,7 +1274,8 @@
       ],
       "from": "Foundry Belt op 2 playable",
       "added": "2026-11-19",
-      "status": "open"
+      "status": "answered",
+      "answer": "Right direction, keep going (kr0, 2026-11-20). The look and the level matter most: concept art and a dedicated team, either Unity assets or a modular cyberpunk building kit studied from real metropolises so the buildings do not look random, and it must perform. Routed to art-director and city-planner as a separate thread."
     },
     {
       "id": "q-sprint-2026-11-20",
