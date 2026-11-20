@@ -9,6 +9,10 @@
 //   3 transit: louvre panels every third bay, big transom windows, a thick spandrel every second floor
 //   4 State annex: three tall slits per bay, paired pilasters, a heavy cornice every third floor, a rusticated plinth
 //   5 megacorp tower: curtain wall, 1.4 m mullions, a spandrel line, a reflection streak across the glass
+//   6 Foundry hall (the kit's far match, tech-artist review 2026-11-20 item 6): the voxel face a kit hall drops to past the kit ring. The
+//     kit's own rhythm in world metres, not the 4.2 x 3.6 cell: 4 m bay lines, the 8 m base 0.72 darker, a rust band on the base top
+//     (8 to 8.8 m), the furnace strip on the first floor over it (9.4 to 10.8 m, glow), no storey cells and no window grid. Its bands
+//     and shade are big shapes and are not faded with the facade ink, so they still read at 160 m and beyond.
 // Unlit glass varies per window (dark void, blinds, warm curtain, sky reflection); grime runs down from sills, more on the poor kinds.
 
 struct HlFacadeOut
@@ -18,6 +22,7 @@ struct HlFacadeOut
     float3 glass;   // unlit glass colour multiplier
     float shade;    // albedo multiplier (grime, plinth)
     float3 tint;    // albedo tint (rust seep), 1 = none
+    float glow;     // 0..1 furnace strip (kind 6): HlInkLit draws it in the kit glow's warm, on the kit's night gain
 };
 
 float HlFLine(float d, float wdt, float fw) { return 1.0 - smoothstep(wdt, wdt + fw * 1.5, d); }
@@ -37,7 +42,7 @@ float3 HlGlass(float v, float ly, float2 f)
 HlFacadeOut HlFacade(int kind, float u, float y, float2 f, float fw, float2 cellId, float cr, float cr2, float grime)
 {
     HlFacadeOut o;
-    o.lines = 0; o.win = 0; o.glass = 1; o.shade = 1; o.tint = 1;
+    o.lines = 0; o.win = 0; o.glass = 1; o.shade = 1; o.tint = 1; o.glow = 0;
     float above = smoothstep(2.6, 3.6, y);
     float fine = saturate(1.4 - fw * 3.0);                   // thin lines go before they alias
     float floorLine = HlFLine(f.y, 0.02, fw);
@@ -134,6 +139,21 @@ HlFacadeOut HlFacade(int kind, float u, float y, float2 f, float fw, float2 cell
         o.shade = lerp(1.0, 0.82, plinth);
         streakAmt = 0.4;
     }
+    else if (kind == 6)
+    {
+        // Foundry hall: bay lines every 4 m, a dark base, the rust base-top band with an ink line at each edge, the furnace strip per bay
+        float bu = u / 4.0, bfx = frac(bu), fwb = fwidth(bu), fwy = fwidth(y);
+        float base = 1.0 - step(8.0, y);
+        float belt = step(8.0, y) * step(y, 8.8);
+        float strip = step(9.4, y) * step(y, 10.8) * step(0.1, bfx) * step(bfx, 0.9);
+        float bayLine = HlFLine(min(bfx, 1.0 - bfx), 0.02, fwb) * fine * (1.0 - belt);
+        float beltLine = HlFLine(abs(y - 8.0), 0.04, fwy) + HlFLine(abs(y - 8.8), 0.03, fwy) * 0.6;
+        o.lines = bayLine * 0.4 + beltLine * 0.6;
+        o.shade = lerp(1.0, 0.72, base);
+        o.tint = lerp(float3(1, 1, 1), float3(1.12, 0.8, 0.74), belt);
+        o.glow = strip;
+        streakAmt = 0.5; rust = 1.0;
+    }
     else
     {
         // megacorp: a curtain wall; mullions every 1.4 m, a transom, a spandrel line; a reflection streak across the glass
@@ -156,7 +176,7 @@ HlFacadeOut HlFacade(int kind, float u, float y, float2 f, float fw, float2 cell
     float below = smoothstep(0.42, 0.0, f.y) * step(0.22, cr);
     float streak = smoothstep(0.55, 0.85, streakN) * (below + 0.25 * step(0.88, cr2)) * streakAmt * grime;
     o.shade *= 1.0 - 0.32 * saturate(streak) * above;
-    o.tint = lerp(float3(1, 1, 1), float3(0.86, 0.68, 0.52), saturate(streak * rust * 0.6) * above);
+    o.tint *= lerp(float3(1, 1, 1), float3(0.86, 0.68, 0.52), saturate(streak * rust * 0.6) * above);
     return o;
 }
 

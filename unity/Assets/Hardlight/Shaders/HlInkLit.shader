@@ -41,6 +41,7 @@ Shader "Hardlight/InkLit"
         _SkinRim ("Mech skin: edge glow in the _SkinTag colour (0 = off)", Float) = 0
         _FacadeKind ("Facade kind (0 = the old cell; 1 noodle 2 clinic 3 transit 4 State annex 5 megacorp; DistrictView sets it)", Float) = 0
         _FacadeParams ("Facade: x ink fade metres, y sodium spill, z grime", Vector) = (140,0.8,1,0)
+        _KitWin ("Kit glow: the night window schedule on the vertex alpha roll (0 = off, the glow always lit)", Float) = 0
         _Flash ("Hit flash", Range(0,1)) = 0
         _FlashColor ("Hit flash colour", Color) = (1,0.31,0.6,1)
     }
@@ -71,6 +72,7 @@ Shader "Hardlight/InkLit"
             half4 _FlashColor;
             half4 _SkinTag; half4 _SkinLight; float4 _SkinGlow; float _SkinRim;
             float _FacadeKind; float4 _FacadeParams;
+            float _KitWin;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         ENDHLSL
@@ -219,6 +221,21 @@ Shader "Hardlight/InkLit"
                 tex = lerp(tex, _SkinTag.rgb, tagM);
                 tex = lerp(tex, _SkinLight.rgb, lampM);
                 float3 albedo = _BaseColor.rgb * tex * lerp(float3(1, 1, 1), i.color.rgb, _UseVertexColor);
+                // Foundry kit glow (tech-artist review 2026-11-20 item 4c; HlLook.KitWindowOn is the C# twin, pinned by HardlightKitLookTests):
+                // the kit's glow material sets _KitWin 1. The vertex alpha is the pane's lit roll: 255 = always lit (furnace band, north lights),
+                // a/254 otherwise (KitPlan.LitRoll / 100). A pane is lit while its roll is under the lit share, which rises from 0.16 (the day's
+                // LitPct) to 0.45 with the window schedule _HlNeon.x; each pane switches over 0.01 of share, so the switch-on is smooth and
+                // hash only (no clock): both co-op machines light the same panes. Lit glow brightens 1.0 to 1.8 at night; an unlit pane is dark glass.
+                float3 kitE = 1.0;
+                if (_KitWin > 0.5)
+                {
+                    float kr = i.color.a >= 0.998 ? -1.0 : i.color.a * (255.0 / 254.0);
+                    float kShare = lerp(0.16, 0.45, saturate(_HlNeon.x));
+                    float kOn = saturate((kShare - kr) / 0.01);
+                    float3 kWarm = lerp(float3(1, 1, 1), float3(1.0, 0.8, 0.6), step(0.7, frac(kr * 7.31)) * step(0.0, kr));   // some rooms a warmer lamp
+                    albedo = lerp(float3(0.07, 0.075, 0.1), albedo * kWarm, kOn);
+                    kitE = kWarm * (kOn * lerp(1.0, 1.8, saturate(_HlNeon.x)));
+                }
                 float w = InkFbm3(ws * _WashScale);
                 float rim = smoothstep(0.28, 0.48, w) * (1 - smoothstep(0.48, 0.56, w));
                 float gran = InkNoise3(ws * 9.0);
@@ -251,11 +268,16 @@ Shader "Hardlight/InkLit"
                         // grime by day too (release playtest 2026-11-18, finding 8: "day is flat pastel and clean"): big soot and water stains,
                         // long rain streaks, a slightly darker and less pastel wall; not faded, so far towers get the value range too
                         albedo = HlDayGrime(albedo, u, ws.y, _FacadeKind, _FacadeParams.z);
-                        albedo *= lerp(float3(1, 1, 1), fo.tint * fo.shade, fade);
+                        // kind 6 (Foundry hall, the kit's far match): its bands and base shade are big shapes, never faded, so the kit ring swap at 160 m matches
+                        float kfade = _FacadeKind > 5.5 ? 1.0 : fade;
+                        albedo *= lerp(float3(1, 1, 1), fo.tint * fo.shade, kfade);
+                        // the furnace strip: the kit glow's warm (WinWarm 1.5, as DistrictView.Kit's glow material) with its night gain, lit day and night
+                        albedo = lerp(albedo, float3(1.0, 0.62, 0.25), fo.glow);
+                        winGlow += fo.glow * step(0.5, _SeeThrough) * float3(1.0, 0.62, 0.25) * (1.5 * lerp(1.0, 1.8, saturate(_HlNeon.x)));
                         float3 glassCol = lerp(albedo * fo.glass, fo.glass * 0.55, 0.45);
                         albedo = lerp(albedo, glassCol, fo.win * fade * 0.85);
                         float k7f = frac(cr * 7.3);
-                        winGlow = fo.win * fade * step(0.84, k7f) * (k7f > 0.95 ? float3(1.0, 0.31, 0.6) : (k7f > 0.91 ? float3(0.27, 0.88, 1.0) : float3(1.0, 0.78, 0.5))) * (1.0 - smoothstep(0.0, 0.5, _HlNeon.x));
+                        winGlow += fo.win * fade * step(0.84, k7f) * (k7f > 0.95 ? float3(1.0, 0.31, 0.6) : (k7f > 0.91 ? float3(0.27, 0.88, 1.0) : float3(1.0, 0.78, 0.5))) * (1.0 - smoothstep(0.0, 0.5, _HlNeon.x));
                         if (_HlNeon.x > 0.001)
                             winGlow += fo.win * step(0.5, _SeeThrough) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x, distC, _HlNeon.x);
                         albedo = lerp(albedo, ink, saturate(fo.lines * fade));
@@ -421,7 +443,8 @@ Shader "Hardlight/InkLit"
 
                 // neon: the windows are pre-divided by the fog they will get, so a far room stays light after MixFog (1 when fog is off)
                 float fogKeep = lerp(1.0, 1.0 / max(MixFog(float3(1, 1, 1), i.fog).r - MixFog(float3(0, 0, 0), i.fog).r, 0.5), saturate(_HlNeon.x * 8.0));   // continuous in the window schedule: no 2x jump at its start
-                c += _EmissionColor.rgb + winGlow * fogKeep + _SkinTag.rgb * (tagM * _SkinGlow.x) + _SkinLight.rgb * (lampM * _SkinGlow.y);
+                // kit glow: scheduled (kitE, 1 when _KitWin is off) and, like the windows, pre-divided by its fog so far furnace bands keep their light at night
+                c += _EmissionColor.rgb * kitE * (_KitWin > 0.5 ? fogKeep : 1.0) + winGlow * fogKeep + _SkinTag.rgb * (tagM * _SkinGlow.x) + _SkinLight.rgb * (lampM * _SkinGlow.y);
                 if (_SkinRim > 0.001)
                 {
                     // mech skin: a hard-edged rim in the pilot's colour (a drawn neon edge, two steps, not a soft glow)
