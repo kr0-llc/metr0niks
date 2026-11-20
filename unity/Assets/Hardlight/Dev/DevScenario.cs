@@ -93,7 +93,7 @@ namespace Hardlight.Dev
             if (level > 0) { if (hasGame) { DoMark("level", () => c.SetLevel(level, false)); restart = true; } else log.Append("  level: skipped (needs the running game)\n"); }
             if (hasGame && (restart || ctx.Game.Phase != Phase.Raid)) Do("restart", () => c.Restart());
 
-            if (ctx.Raid == null) { log.Append("  no raid: the raid-side settings were skipped\n"); return log.ToString().TrimEnd(); }
+            if (ctx.Raid == null) { log.Append("  no mission: the mission-side settings were skipped\n"); return log.ToString().TrimEnd(); }
             if (bandwidth >= 0f) DoMark("bandwidth", () => c.Bandwidth(bandwidth));   // (b) solo raid fields mark too
             if (rscrap >= 0) DoMark("rscrap", () => c.RaidScrap(rscrap));
             if (flags.god) DoMark("god", () => c.Flag("god", true));
@@ -148,7 +148,7 @@ namespace Hardlight.Dev
         string ApplyCoop(DevConsole c)
         {
             var ctx = c.Ctx;
-            if (ctx.Guest && ctx.NetRaid) return "error: a guest's scenario works in the co-op lobby only (its raid side is host only)";
+            if (ctx.Guest && ctx.NetRaid) return "error: a guest's scenario works in the co-op lobby only (its mission side is host only)";
             var log = new StringBuilder("  co-op (TDD-D42): each field follows its command's co-op rule\n");
             void Line(string what, string r) => log.Append("  ").Append(what).Append(": ").Append(r).Append('\n');
             void Skip(string what) => Line(what, "skipped in co-op");
@@ -176,7 +176,7 @@ namespace Hardlight.Dev
             if (script != null && script.Count > 0)
             {
                 if (!ctx.Guest && ctx.NetRaid) { c.StartScript(script); Line("script", script.Count + " timed steps (host, each through its co-op rule)"); }
-                else Line("script", "skipped (co-op: the host's raid only)");
+                else Line("script", "skipped (co-op: the host's mission only)");
             }
             if (check) Line("check", c.Exec("check watch on"));
             return log.ToString().TrimEnd();

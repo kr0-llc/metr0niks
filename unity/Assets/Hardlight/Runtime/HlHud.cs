@@ -1398,7 +1398,7 @@ namespace Hardlight.Runtime
         public static readonly Color HeatCool = PInk.Hex("5b564e");       // heat is ink when cool and warms toward orange near the lock (armour is the pink)
 
         /// Enemies still to beat in this wave: alive plus queued.
-        public static int Left(Raid r) { int n = r.Queue.Count; foreach (var e in r.Enemies) if (e.Alive) n++; return n; }
+        public static int Left(Raid r) { int n = r.Unlanded; foreach (var e in r.Enemies) if (Raid.isWaveUnit(e)) n++; return n; }
 
         /// The waves the line counts: 1 to 4 (the fifth is the boss's: the beats and the banner say it).
         public static int Counted(RulesProfile rules) => Mathf.Max(1, rules.Waves.Length - 1);
@@ -1406,7 +1406,7 @@ namespace Hardlight.Runtime
         /// kr0 2026-11-18: once the last counted wave (wave 4) is done, no wave counter and no remaining count from then on: the Uplink phase
         /// owns the top. Done = the point is lit (any phase past Waves), or nothing of wave 4 is left (its clear tick: no "WAVE 4/4 · 0 LEFT").
         public static bool FinalWaveDone(Raid r, int left) =>
-            r.Wave >= Counted(r.Rules) && (r.Phase != ExtractPhase.Waves || (left <= 0 && r.Queue.Count == 0));
+            r.Wave >= Counted(r.Rules) && (r.Phase != ExtractPhase.Waves || (left <= 0 && r.Unlanded == 0));
 
         /// WAVE n/4 · k LEFT in waves 1 to 4, GET READY before the first; null from the point lighting on (no "Final wave", no "WAVE 5/5").
         public static string WaveLine(Raid r) => WaveLine(r, Left(r));

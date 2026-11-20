@@ -1773,6 +1773,32 @@
       "added": "2026-11-20",
       "status": "answered",
       "answer": "kr0, 2026-11-20: Krew for the faction, team for the pilots. Applied: GDD-D151, GDD and glossary."
+    },
+    {
+      "id": "q-garage-direction",
+      "kind": "question",
+      "title": "Garage rework: which direction?",
+      "ask": "You said the garage looks bad and the UI needs a major rework. Three full-screen directions for the garage, each showing PARTS with the frame picker (Longshot NOT YET AVAILABLE), scrap, the three crew tabs and DROP IN. A Overwatch loadout: the Breaker as hero on a turntable, slot tiles with leader lines, a fanned card carousel. B Jet Set Radio graffiti workshop: the UI is painted into the room (crew stencils on the shutter, slot tags on the floor, paste-up cards, a DROP IN arrow). C Hacked State terminal: a stolen State screen bezel sprayed pink, holo callouts on the mech, crew as webcam feeds, cards in a side column. Whichever you pick, the game's bay is rebuilt to match it (bigger, centred mech, richer contrast like the title poster). The critic's scores: C 0.85, A 0.8, B 0.65. My recommendation: C, with A's card fan as a fallback if C reads too busy.",
+      "options": [
+        "A Overwatch loadout",
+        "B JSR graffiti workshop",
+        "C Hacked State terminal",
+        "Mix (say which parts in the note)"
+      ],
+      "images": [
+        "art/drafts/ASSET-082/r1/ASSET-082-r1-A1.jpg",
+        "art/drafts/ASSET-082/r1/ASSET-082-r1-B1.jpg",
+        "art/drafts/ASSET-082/r1/ASSET-082-r1-C1.jpg",
+        "art/hardlight/garage-pass/compare/10-parts-arm-r.jpg"
+      ],
+      "links": [
+        "art/specs/ASSET-082-garage-ui-rework-concepts.md",
+        "feedback/synthetic/critic/ASSET-082-r1.md",
+        "BOARD.md"
+      ],
+      "from": "Finish the garage experience",
+      "added": "2026-11-20",
+      "status": "open"
     }
   ]
 }

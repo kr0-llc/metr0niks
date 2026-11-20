@@ -111,10 +111,10 @@ namespace Hardlight.Tests
         public void TheTitle_SaysContinueLevelN_WithACampaign_AndNewClimbWithout()
         {
             var title = TitleScreen.Create(g); title.Show(true);
-            Assert.AreEqual("NEW CLIMB", title.Primary.GetComponentInChildren<Text>().text);
+            Assert.AreEqual("NEW CAMPAIGN", title.Primary.GetComponentInChildren<Text>().text);
             Assert.IsFalse(title.NewClimbWord.gameObject.activeSelf, "no second NEW CLIMB in the small words");
             WithCampaign(2); title.Show(true);
-            Assert.AreEqual("CONTINUE · LEVEL 2", title.Primary.GetComponentInChildren<Text>().text);
+            Assert.AreEqual("CONTINUE · ALERT 2", title.Primary.GetComponentInChildren<Text>().text);
             Assert.IsTrue(title.NewClimbWord.gameObject.activeSelf);
         }
 
@@ -290,7 +290,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, s.GetComponentsInChildren<Button>(true).Length, "no DEPLOY: the splash drops in by itself");
             Assert.IsFalse(Texts(s).Any(t => t.text.Contains("REPLAY") || t.text.Contains("Twist")), "no seed and no twist");
             Assert.AreEqual(TipText.BriefingLine, s.Job.text, "the one-line job under the stickers");
-            StringAssert.Contains("Uplink", s.Job.text); StringAssert.Contains("Juggernaut", s.Job.text);
+            StringAssert.Contains("Uplink", s.Job.text); StringAssert.Contains("the boss", s.Job.text);
         }
 
         // ---- settings
@@ -489,7 +489,7 @@ namespace Hardlight.Tests
             // the partner standing: made it out when the team extracted, still in the raid when I left (an abandon)
             r.Mechs[0].Dead = false;
             Assert.IsFalse(ReportScreen.Snapshot(r, 1).Partners[0].Extracted);
-            StringAssert.Contains("still in the raid", ReportScreen.PartnerLine(ReportScreen.Snapshot(r, 1).Partners[0], "Dz33"));
+            StringAssert.Contains("still in the mission", ReportScreen.PartnerLine(ReportScreen.Snapshot(r, 1).Partners[0], "Dz33"));
             r.State = RaidState.Extracted;
             StringAssert.Contains("made it out", ReportScreen.PartnerLine(ReportScreen.Snapshot(r, 1).Partners[0], "Dz33"));
         }
@@ -677,7 +677,7 @@ namespace Hardlight.Tests
             map.ToggleLegend();   // UI S4: the legend shows after L
             Assert.IsNull(map.LegendText(NetsightScreen.LegendRow.Crew), "nothing on the map, no card");
             map.ShowLegend(NetsightScreen.LegendRow.Crew | NetsightScreen.LegendRow.Pod);
-            Assert.AreEqual("CREW", map.LegendText(NetsightScreen.LegendRow.Crew));
+            Assert.AreEqual("TEAM", map.LegendText(NetsightScreen.LegendRow.Crew));
             StringAssert.StartsWith("POD", map.LegendText(NetsightScreen.LegendRow.Pod));
             Assert.IsNull(map.LegendText(NetsightScreen.LegendRow.Drone));
             Assert.IsNull(map.LegendText(NetsightScreen.LegendRow.Ping));
@@ -714,7 +714,7 @@ namespace Hardlight.Tests
         {
             var s = Garage();
             Assert.AreEqual(PlayerWords.TabParts, Words(s.TabButton(GarageScreen.Tab.Parts)));
-            Assert.AreEqual("PARTS · SPOOKY J", PlayerWords.TabParts); Assert.AreEqual("POWERS · DZ33", PlayerWords.TabPowers); Assert.AreEqual("NEXT RAID · DAO", PlayerWords.TabNextRaid);
+            Assert.AreEqual("PARTS · SPOOKY J", PlayerWords.TabParts); Assert.AreEqual("POWERS · DZ33", PlayerWords.TabPowers); Assert.AreEqual("NEXT MISSION · DAO", PlayerWords.TabNextRaid);
             Assert.AreEqual(GarageScreen.Tab.Parts, s.Current, "PARTS by default");
             foreach (GarageScreen.Tab t in Enum.GetValues(typeof(GarageScreen.Tab)))
             {
@@ -822,7 +822,7 @@ namespace Hardlight.Tests
             // Before First Light, DROP IN plays First Light (op 1, alert 1): the card shows that raid, not the save's climb level (stale since the op rule)
             var next = g.NextRaidPreview();
             Assert.IsTrue(next.HasValue); Assert.AreEqual(1, next.Value.level, "First Light plays at alert 1"); StringAssert.StartsWith("OP 1 FIRST LIGHT", next.Value.what);
-            Assert.AreEqual("LEVEL 1", s.NoteLevel.text, "the card shows First Light's level");
+            Assert.AreEqual("ALERT 1", s.NoteLevel.text, "the card shows First Light's level");
             Assert.AreEqual(PlayerWords.NextRaidLevel(next.HasValue ? next.Value.level : g.Campaign.Save.Level), s.NoteLevel.text, "NC-11: the card opens with the level");
             var pl = next.HasValue ? LevelPlan.For(next.Value.seed, next.Value.level) : g.Campaign.PlanFor(g.ChosenSeed);
             Assert.AreEqual(LevelPlan.Name(pl.Contract), s.NoteName);

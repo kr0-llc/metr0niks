@@ -283,7 +283,7 @@ namespace Hardlight.Tests
             Assert.AreEqual("NIGHT BAZAAR", map.Title.text);
             StringAssert.Contains("ALERT 2", map.Sub.text);
             Assert.AreEqual(5, map.ChipCount);
-            Assert.AreEqual("1  Strike", map.ChipText(0)); Assert.AreEqual("2  Safehouse", map.ChipText(1)); Assert.AreEqual("4  Bazaar stall", map.ChipText(3)); Assert.AreEqual("5  Uplink raid", map.ChipText(4));
+            Assert.AreEqual("1  Sabotage", map.ChipText(0)); Assert.AreEqual("2  Safehouse", map.ChipText(1)); Assert.AreEqual("4  Bazaar stall", map.ChipText(3)); Assert.AreEqual("5  Uplink raid", map.ChipText(4));
             StringAssert.Contains("Juggernaut", map.BossLine.text);
             Assert.AreEqual(CityMapScreen.GivesTitle(3), map.GivesHead.text); Assert.AreEqual("Tree tier 2", map.GivesHead.text);
             Assert.IsFalse(map.Select(3), "the same district again changes nothing");
@@ -468,8 +468,8 @@ namespace Hardlight.Tests
             root = new GameObject("game"); g = root.AddComponent<HlGame>(); g.Campaign = AtFoundrySafehouse();
             var sh = SafehouseScreen.Create(g); sh.Show(true);
             Assert.AreEqual("SAFEHOUSE", sh.Title.text); StringAssert.Contains("STEP 2 OF 5", sh.Sub.text);
-            Assert.AreEqual("Convoy > [Safehouse] > Strike > Safehouse > Uplink raid", sh.RouteText.text);
-            StringAssert.Contains("STRIKE", sh.Continue.GetComponentInChildren<Text>().text);
+            Assert.AreEqual("Convoy > [Safehouse] > Sabotage > Safehouse > Uplink raid", sh.RouteText.text);
+            StringAssert.Contains("SABOTAGE", sh.Continue.GetComponentInChildren<Text>().text);
             Assert.IsTrue(sh.Repair.gameObject.activeSelf); StringAssert.StartsWith("Repair to full", sh.Repair.GetComponentInChildren<Text>().text);
         }
 

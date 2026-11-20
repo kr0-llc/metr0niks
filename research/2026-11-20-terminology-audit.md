@@ -19,7 +19,7 @@ Answers: mission replaces raid (the Uplink raid is a mission type); the Strike m
 
 ## Code and UI strings that disagree with the glossary
 
-Player-facing strings first. None of these are changed yet; with the answers in, all of them go in one quick-fix pass. Also new from the answers: every player-facing "raid"/"RAID" string becomes mission/MISSION (ABANDON RAID, NEXT RAID · DAO, CO-OP RAID, HOST A RAID, the NetErrors lines), `Strike` UI text becomes Sabotage (dev `strike` command can stay), and `CONTINUE · LEVEL N` becomes `CONTINUE · ALERT N`.
+**Done 2026-11-20** (quick-fix pass, this file's thread): every row below except HARDLIGHT RAID (the product name, not decided) and Revive (a rule question) is renamed in code, with the tests that check the strings; the dev console's help and errors say mission too (command names unchanged). Player-facing strings first. Also new from the answers: every player-facing "raid"/"RAID" string becomes mission/MISSION (ABANDON RAID, NEXT RAID · DAO, CO-OP RAID, HOST A RAID, the NetErrors lines), `Strike` UI text becomes Sabotage (dev `strike` command can stay), and `CONTINUE · LEVEL N` becomes `CONTINUE · ALERT N`.
 
 | File | String | Disagrees because | Waits on |
 | --- | --- | --- | --- |

@@ -40,7 +40,7 @@ namespace Hardlight.Runtime
         /// Dev console "freshsave" (the console sandboxes the session first): a brand-new campaign; the old file is kept as a timestamped backup.
         public string FreshSave()
         {
-            if (Phase == Phase.Raid) return "leave the raid first";
+            if (Phase == Phase.Raid) return "leave the mission first";
             DevClimb = false;
             NewCampaign(); ShowGarage();
             return "fresh campaign: First Light is next" + (PersistCampaign && Store != null ? " (save folder " + Store.Dir + ")" : " (save code only; `code` prints it)");

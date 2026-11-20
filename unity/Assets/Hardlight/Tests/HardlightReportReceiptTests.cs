@@ -241,11 +241,11 @@ namespace Hardlight.Tests
         {
             var s = Snap(scrapKills: 62); s.Wave = 4;
             var d = ReportScreen.DestroyedLines(s, 3, s.Wave, 142, 1);
-            Assert.AreEqual("<b>LOST:</b> 62 raid scrap · the climb goes back to level 1", d.lost);
+            Assert.AreEqual("<b>LOST:</b> 62 mission scrap · the climb goes back to alert 1", d.lost);
             Assert.AreEqual("<b>KEPT:</b> every part you owned, every upgrade and unlock, 142 banked scrap", d.kept, "NC-4");
-            Assert.AreEqual("YOU REACHED LEVEL 3 · WAVE 4", d.reached);
+            Assert.AreEqual("YOU REACHED ALERT 3 · WAVE 4", d.reached);
             s.CrateItem = SalvageRules.PartItem("rail");
-            Assert.AreEqual("<b>LOST:</b> 62 raid scrap and the salvage crate's Rail rifle · the climb goes back to level 1", ReportScreen.DestroyedLines(s, 3, 4, 142).lost, "NC-4: the crate item named on the LOST line");
+            Assert.AreEqual("<b>LOST:</b> 62 mission scrap and the salvage crate's Rail rifle · the climb goes back to alert 1", ReportScreen.DestroyedLines(s, 3, 4, 142).lost, "NC-4: the crate item named on the LOST line");
             // from a real raid's end snapshot
             var raid = MakeRaid(); raid.Mechs[0].Scrap = 40; raid.Wave = 2;
             var snap = ReportScreen.Snapshot(raid, 0);
@@ -275,7 +275,7 @@ namespace Hardlight.Tests
             var snap = ReportScreen.Snapshot(raid, 1);
             Assert.AreEqual(2, snap.Level);
             var rep = Open(snap, died: true, bankBefore: 50, bankAfter: 50);   // LevelBefore is 3 (Open)
-            Assert.AreEqual("YOU REACHED LEVEL 2 · WAVE 3", rep.ReachedText.text);
+            Assert.AreEqual("YOU REACHED ALERT 2 · WAVE 3", rep.ReachedText.text);
         }
 
         // Review S2: LOST and KEPT fit their boxes at the worst case (a five-digit bank, a named crate item).
@@ -335,7 +335,7 @@ namespace Hardlight.Tests
             typeof(HlGame).GetProperty("RaidOp").SetValue(g, new OpStamp { OpId = 2, Step = 0, Kind = StepKind.Convoy, Alert = 2 });
             var rep = Open(Snap(), died: true, bankBefore: 100, bankAfter: 100);
             StringAssert.StartsWith("OP LOST · BACK TO STEP 1 CONVOY", rep.ReachedText.text);
-            StringAssert.DoesNotContain("LEVEL", rep.ReachedText.text); StringAssert.DoesNotContain("WAVE", rep.ReachedText.text);
+            StringAssert.DoesNotContain("ALERT", rep.ReachedText.text); StringAssert.DoesNotContain("WAVE", rep.ReachedText.text);
             StringAssert.DoesNotContain("climb", rep.LostText.text); StringAssert.DoesNotContain("wave", rep.LostText.text, "a Convoy has no waves");
             Assert.AreEqual(PlayerWords.BackToGarage, rep.NewClimbButton.GetComponentInChildren<Text>().text, "no NEW CLIMB on an op");
         }
@@ -351,7 +351,7 @@ namespace Hardlight.Tests
         public void AClimbDeath_KeepsTheClimbWords()
         {
             var rep = Open(Snap(), died: true);
-            StringAssert.Contains("LEVEL", rep.ReachedText.text);
+            StringAssert.Contains("ALERT", rep.ReachedText.text);
             Assert.AreEqual(PlayerWords.NewClimb, rep.NewClimbButton.GetComponentInChildren<Text>().text);
         }
     }

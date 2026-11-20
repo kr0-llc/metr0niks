@@ -24,7 +24,7 @@ namespace Hardlight.Runtime.Ui
         public Button SettingsWord => settingsWord;
         public InputField ResumeField => resume;
         public GameObject Default => Confirming ? Ask.Buttons[Ask.Buttons.Length - 1].gameObject : cont.gameObject;
-        public const string LostLine = "Your climb is lost unless you copied its save code.";
+        public const string LostLine = "Your campaign is lost unless you copied its save code.";
 
         public static TitleScreen Create(HlGame g)
         {
@@ -51,7 +51,7 @@ namespace Hardlight.Runtime.Ui
             words.pivot = new Vector2(0f, 0.5f);
             var row = words.gameObject.AddComponent<HorizontalLayoutGroup>(); row.childAlignment = TextAnchor.MiddleLeft; row.spacing = 10;
             row.childControlWidth = row.childControlHeight = true; row.childForceExpandWidth = row.childForceExpandHeight = false;
-            newWord = HlUi.Word(words, "NEW CLIMB", Vector2.zero, () => AskFirst(StartNewClimb), 44);
+            newWord = HlUi.Word(words, "NEW CAMPAIGN", Vector2.zero, () => AskFirst(StartNewClimb), 44);
             newDot = Dot(words);
             coopWord = HlUi.Word(words, "CO-OP", Vector2.zero, () => game.OpenLobby(), 44);
             Dot(words);
@@ -107,7 +107,7 @@ namespace Hardlight.Runtime.Ui
         }
 
         /// The pink button: CONTINUE · LEVEL n with a campaign (level > 0), NEW CLIMB without.
-        public static string PrimaryLabel(int level) => level > 0 ? $"CONTINUE · LEVEL {level}" : "NEW CLIMB";
+        public static string PrimaryLabel(int level) => level > 0 ? $"CONTINUE · ALERT {level}" : "NEW CAMPAIGN";
 
         void Primary_() { if (game.Campaign != null) game.ShowGarage(); else StartNewClimb(); }
 
