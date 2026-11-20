@@ -85,7 +85,9 @@ class Piece:
                 t = (ai - amin) / ((amax - amin) or 1.0); uu = (u[1] + t * (u[2] - u[1])) / U_M
             else:
                 uu = (ai + u[1]) / U_M
-            if v[0] == 'phys' and (bmax - v[1]) <= sm + 1e-6 and bmin >= v[1] - 1e-6:
+            if v[0] == 'range':   # V pinned to a y range of the piece (y0 at the strip foot, y1 at its head), shared by every face
+                t = min(1.0, max(0.0, (bi - v[1]) / ((v[2] - v[1]) or 1.0)))
+            elif v[0] == 'phys' and (bmax - v[1]) <= sm + 1e-6 and bmin >= v[1] - 1e-6:
                 t = (bi - v[1]) / sm
             else:
                 t = (bi - bmin) / ((bmax - bmin) or 1.0)
@@ -113,9 +115,10 @@ class Piece:
                 xa = max(xa, c1)
             if x1 > xa + 1e-6: self.rect(xa, x1, ya, yb, z, role, strip, **kw)
 
-    def extrude_x(self, prof, x0, x1, role, strip, caps=(False, False), skip=(), u=('phys', 0.0), cap_role=None, cap_strip=None):
+    def extrude_x(self, prof, x0, x1, role, strip, caps=(False, False), skip=(), u=('phys', 0.0), cap_role=None, cap_strip=None,
+                  edge_roles=None):
         """Extrude a (z, y) profile along x. prof runs from the wall (z = 0) out and back to the wall; the wall edge
-        closes it. skip: edge indices with no face (hidden). caps: n-gons at x0 and x1."""
+        closes it. skip: edge indices with no face (hidden). caps: n-gons at x0 and x1. edge_roles: per-edge (role, strip)."""
         area = sum(prof[i][0] * prof[(i + 1) % len(prof)][1] - prof[(i + 1) % len(prof)][0] * prof[i][1] for i in range(len(prof)))
         s = 1.0 if area > 0 else -1.0
         for i in range(len(prof) - 1):
@@ -124,7 +127,8 @@ class Piece:
             dz, dy = zb - za, yb - ya
             hint = (0.0, -dz * s, dy * s)   # outward (in y, z) of a CCW (z, y) polygon is (dy, -dz)
             hint = (0.0, hint[1], hint[2])
-            self.face([(x0, ya, za), (x1, ya, za), (x1, yb, zb), (x0, yb, zb)], role, strip, hint=_outward_x(dz, dy, s), u=u)
+            er, es = (edge_roles or {}).get(i, (role, strip))   # edge_roles: {edge index: (role, strip)} overrides
+            self.face([(x0, ya, za), (x1, ya, za), (x1, yb, zb), (x0, yb, zb)], er, es, hint=_outward_x(dz, dy, s), u=u)
         for k, x, sign in ((0, x0, -1), (1, x1, 1)):
             if caps[k]:
                 self.face([(x, y, z) for z, y in prof], cap_role or role, cap_strip or strip, hint=(sign, 0, 0), axes=(2, 1))

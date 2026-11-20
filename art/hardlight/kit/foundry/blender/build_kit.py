@@ -24,37 +24,43 @@ def piece(pid):
 
 
 # ---------------------------------------------------------------- shared bay parts
-BELT = [(0, 0), (0.3, 0), (0.3, 0.28), (0.2, 0.4), (0, 0.4)]          # floor-line belt, (z, y); bottom, front, chamfer, top
-
-
-def belt(p, w, y=0.0, u=0.0):
-    p.extrude_x([(z, yy + y) for z, yy in BELT], 0, w, 'trim', 'trim', u=('phys', u))
-
+# Round 2 rule (ASSET-081): trim marks structure, not storeys. The base top, the cornice, corners, window reveals and door
+# jambs carry trim; a middle floor is mass only (no floor belt, no sill rail). Middle-floor mass maps to the clean 'panel'
+# strip (flat value, no lines, constant in V so nothing repeats per storey); under a sill it maps to the 'streak' strip,
+# whose rust streaks hang from the strip head, pinned to the sill.
 
 def pilasters(p, w, y0, y1, depth=0.2, width=0.25):
-    """Half pilasters on both bay lines: two neighbours make one 0.5 m pilaster, so every bay line reads."""
-    c = 0.1
-    p.extrude_y([(0, 0), (0, depth), (width - c, depth), (width, depth - c), (width, 0)], y0, y1, 'mass', 'trim', skip=(0,))
-    p.extrude_y([(w - width, 0), (w - width, depth - c), (w - width + c, depth), (w, depth), (w, 0)], y0, y1, 'mass', 'trim', skip=(3,))
+    """Half pilasters on both bay lines: two neighbours make one 0.5 m pilaster, so every bay line reads.
+    A plain step (front and inner side), mass role on the clean panel strip: one shadow line each side, no painted seams."""
+    p.rect(0, width, y0, y1, depth, 'mass', 'panel')
+    p.face([(width, y0, 0), (width, y1, 0), (width, y1, depth), (width, y0, depth)], 'mass', 'panel', hint=(1, 0, 0), axes=(2, 1))
+    p.rect(w - width, w, y0, y1, depth, 'mass', 'panel')
+    p.face([(w - width, y0, 0), (w - width, y1, 0), (w - width, y1, depth), (w - width, y0, depth)], 'mass', 'panel', hint=(-1, 0, 0), axes=(2, 1))
 
 
-def flat_bay(p, w, h, top_trim=None, uoff=0.0):
-    """LOD1: belt, two pilaster strips and the panel, all flat on the wall (8 triangles)."""
-    p.rect(0, w, 0, 0.4, 0, 'trim', 'trim', u=('phys', uoff))
-    p.rect(0, 0.25, 0.4, h, 0, 'mass', 'trim', axes=(1, 0))
-    p.rect(w - 0.25, w, 0.4, h, 0, 'mass', 'trim', axes=(1, 0))
-    p.rect(0.25, w - 0.25, 0.4, h, 0, 'mass', 'mass', u=('phys', uoff), v=('phys', 0.0))
+def streak_v(head):
+    """V for a mass face under a sill: the streak strip's head (4 m of streaks) pinned at y = head."""
+    return ('range', head - 4.0, head)
 
 
-# ---------------------------------------------------------------- middle bays (4 x 4)
+def mass_with_holes(p, x0, x1, y0, y1, holes, sill, uoff):
+    """A middle-floor mass panel with window holes: the row under the windows takes the streak strip (pinned to the sill),
+    the rest the clean panel strip."""
+    lo = min(h[2] for h in holes)
+    p.rect(x0, x1, y0, lo, 0, 'mass', 'streak', u=('phys', uoff), v=streak_v(sill))
+    p.panel_holes(x0, x1, lo, y1, 0, holes, 'mass', 'panel', u=('phys', uoff))
+
+
+# ---------------------------------------------------------------- middle bays (4 x 4): mass only
 @piece('bay-blank')
 def bay_blank(lod):
+    """Plain mass between two half pilasters. Also the top band (the implementer may swap its V to the streak strip there,
+    so streaks hang from the cornice; README)."""
     p = Piece('bay-blank', 4, 4, 0.3, 'bay')
-    if lod: flat_bay(p, 4, 4); return p
-    belt(p, 4); pilasters(p, 4, 0.4, 4)
-    p.rect(0.25, 3.75, 0.4, 4, 0, 'mass', 'mass', u=('phys', 0.0), v=('phys', 0.0))
-    # a chunky horizontal rail at sill height breaks the blank mass the way the concept's panel lines do
-    p.box(0.25, 3.75, 1.9, 2.1, 0, 0.12, 'trim', 'trim', faces='FTB')
+    if lod:
+        p.rect(0, 4, 0, 4, 0, 'mass', 'panel', u=('phys', 0.0)); return p
+    pilasters(p, 4, 0, 4)
+    p.rect(0.25, 3.75, 0, 4, 0, 'mass', 'panel', u=('phys', 0.0))
     return p
 
 
@@ -65,18 +71,17 @@ def window(p, x0, x1, y0, y1, seg_u, frame_w=0.18, zf=0.15, outer='LRT'):
 
 @piece('bay-window')
 def bay_window(lod):
+    """One framed window: trim on the frame, its reveals and the sill only; the lintel is gone (the frame head marks it)."""
     p = Piece('bay-window', 4, 4, 0.3, 'bay')
     wx0, wx1, wy0, wy1 = 0.75, 3.25, 1.05, 3.4
     if lod:
-        p.rect(0, 4, 0, 0.4, 0, 'trim', 'trim')
-        p.panel_holes(0, 4, 0.4, 4, 0, [(wx0, wx1, wy0, wy1)], 'mass', 'mass', u=('phys', 4.0), v=('phys', 0.0))
+        mass_with_holes(p, 0, 4, 0, 4, [(wx0, wx1, wy0, wy1)], wy0, 4.0)
         p.rect(wx0, wx1, wy0, wy1, 0, 'glass', 'glazing', u=('fit', 0.0, 4.0))
         return p
-    belt(p, 4, u=4.0); pilasters(p, 4, 0.4, 4)
-    p.panel_holes(0.25, 3.75, 0.4, 4, 0, [(wx0, wx1, wy0, wy1)], 'mass', 'mass', u=('phys', 4.0), v=('phys', 0.0))
+    pilasters(p, 4, 0, 4)
+    mass_with_holes(p, 0.25, 3.75, 0, 4, [(wx0, wx1, wy0, wy1)], wy0, 4.0)
     window(p, wx0, wx1, wy0, wy1, (0.0, 4.0))
     p.extrude_x([(0, 0.85), (0.3, 0.85), (0.3, 1.05), (0, 1.05)], 0.55, 3.45, 'trim', 'trim', caps=(True, True))   # chunky sill
-    p.extrude_x([(0, 3.4), (0.25, 3.4), (0.25, 3.62), (0, 3.62)], 0.6, 3.4, 'trim', 'trim', caps=(True, True))    # lintel
     return p
 
 
@@ -85,12 +90,11 @@ def bay_window_pair(lod):
     p = Piece('bay-window-pair', 4, 4, 0.3, 'bay')
     wins = [(0.55, 1.85, 1.05, 3.45), (2.15, 3.45, 1.05, 3.45)]
     if lod:
-        p.rect(0, 4, 0, 0.4, 0, 'trim', 'trim')
-        p.panel_holes(0, 4, 0.4, 4, 0, wins, 'mass', 'mass', u=('phys', 8.0), v=('phys', 0.0))
+        mass_with_holes(p, 0, 4, 0, 4, wins, 1.05, 8.0)
         for i, (a, b, c, d) in enumerate(wins): p.rect(a, b, c, d, 0, 'glass', 'glazing', u=('fit', 4.0 + 2 * i, 6.0 + 2 * i))
         return p
-    belt(p, 4, u=8.0); pilasters(p, 4, 0.4, 4)
-    p.panel_holes(0.25, 3.75, 0.4, 4, 0, wins, 'mass', 'mass', u=('phys', 8.0), v=('phys', 0.0))
+    pilasters(p, 4, 0, 4)
+    mass_with_holes(p, 0.25, 3.75, 0, 4, wins, 1.05, 8.0)
     for i, (a, b, c, d) in enumerate(wins):
         X0, X1, Y0, Y1 = p.frame(a, b, c, d, 0.16, 0.14, 'trim', 'trim', outer='')
         p.rect(X0, X1, Y0, Y1, 0, 'glass', 'glazing', u=('fit', 4.0 + 2 * i, 6.0 + 2 * i))
@@ -100,13 +104,16 @@ def bay_window_pair(lod):
 
 @piece('bay-plated')
 def bay_plated(lod):
+    """Boarded bay: the mass is clean panel; the bolted plates (trim role, plated strip) are the bay's one accent."""
     p = Piece('bay-plated', 4, 4, 0.3, 'bay')
     plates = [(0.4, 2.1, 0.7, 2.7, 0.12, 0), (1.9, 3.6, 1.5, 3.7, 0.2, 1), (0.6, 1.8, 2.9, 3.7, 0.15, 2)]
     if lod:
-        flat_bay(p, 4, 4, uoff=12.0)
+        p.rect(0, 4, 0, 4, 0, 'mass', 'panel', u=('phys', 12.0))
+        for x0, x1, y0, y1, z, seg in plates[:2]:   # the two big plates, flat on the panel: the boarded read survives the swap
+            p.rect(x0, x1, y0, y1, 0.005 * (seg + 1), 'trim', 'plated', u=('fit', seg * 4.0, seg * 4.0 + 4.0))
         return p
-    belt(p, 4, u=12.0); pilasters(p, 4, 0.4, 4)
-    p.rect(0.25, 3.75, 0.4, 4, 0, 'mass', 'mass', u=('phys', 12.0), v=('phys', 0.0))
+    pilasters(p, 4, 0, 4)
+    p.rect(0.25, 3.75, 0, 4, 0, 'mass', 'panel', u=('phys', 12.0))
     for x0, x1, y0, y1, z, seg in plates:   # bolted plates over the mass, each its own relief so they overlap like patches
         p.box(x0, x1, y0, y1, 0, z, 'trim', 'trim', faces='FTBLR', front_strip='plated', u=('fit', seg * 4.0, seg * 4.0 + 4.0))
     return p
@@ -114,20 +121,21 @@ def bay_plated(lod):
 
 @piece('bay-furnace-band')
 def bay_furnace_band(lod):
-    """The continuous glowing clerestory: sill and head run edge to edge, so a row of these is one unbroken strip."""
+    """The continuous glowing clerestory: sill and head run edge to edge, so a row of these is one unbroken strip.
+    The sill and head are the band's frame (trim); the mass under it carries rust streaks from the sill."""
     p = Piece('bay-furnace-band', 4, 4, 0.4, 'bay')
     gy0, gy1 = 1.25, 3.15
     if lod:
-        p.rect(0, 4, 0, gy0, 0, 'mass', 'mass', v=('phys', 0.0))
+        p.rect(0, 4, 0, gy0, 0, 'mass', 'streak', v=streak_v(gy0))
         p.rect(0, 4, gy0, gy1, 0, 'glow', 'glow')
-        p.rect(0, 4, gy1, 4, 0, 'trim', 'trim')
+        p.rect(0, 4, gy1, 3.7, 0, 'trim', 'trim')
+        p.rect(0, 4, 3.7, 4, 0, 'mass', 'panel')
         return p
-    belt(p, 4)
-    p.rect(0, 4, 0.4, 0.9, 0, 'mass', 'mass', v=('phys', 0.0))
+    p.rect(0, 4, 0, 0.9, 0, 'mass', 'streak', v=streak_v(0.9))
     p.extrude_x([(0, 0.9), (0.4, 0.9), (0.4, 1.15), (0.3, 1.25), (0, 1.25)], 0, 4, 'trim', 'trim')            # sill
     p.rect(0, 4, gy0, gy1, 0, 'glow', 'glow')
     p.extrude_x([(0, 3.15), (0.4, 3.15), (0.4, 3.55), (0.25, 3.7), (0, 3.7)], 0, 4, 'trim', 'trim')            # head beam
-    p.rect(0, 4, 3.7, 4, 0, 'mass', 'mass', v=('phys', 0.0))
+    p.rect(0, 4, 3.7, 4, 0, 'mass', 'panel')
     p.box(0, 0.05, gy0, gy1, 0, 0.12, 'trim', 'trim', faces='FR')                                              # thin half posts on the bay lines:
     p.box(3.95, 4, gy0, gy1, 0, 0.12, 'trim', 'trim', faces='FL')                                               # the band stays one strip
     return p
@@ -135,6 +143,7 @@ def bay_furnace_band(lod):
 
 # ---------------------------------------------------------------- base bays (8 m tall: the hall base, two floors)
 PLINTH = [(0, 0), (0.45, 0), (0.45, 0.9), (0.25, 1.1), (0, 1.1)]       # (z, y); bottom skipped (on the ground)
+BASE_V = ('range', 1.1, 7.4)                                            # base mass: the mass strip from the plinth top to the base top
 TOPBELT = [(0, 7.4), (0.4, 7.4), (0.4, 7.85), (0.3, 8.0), (0, 8.0)]
 
 
@@ -147,13 +156,12 @@ def bay_blank_base(lod):
     p = Piece('bay-blank-base', 4, 8, 0.45, 'bay')
     if lod:
         p.rect(0, 4, 0, 1.1, 0, 'trim', 'plinth')
-        p.rect(0, 4, 1.1, 7.4, 0, 'mass', 'mass')
+        p.rect(0, 4, 1.1, 7.4, 0, 'mass', 'mass', v=BASE_V)
         p.rect(0, 4, 7.4, 8, 0, 'trim', 'trim')
         return p
     plinth(p, 0, 4)
     pilasters(p, 4, 1.1, 7.4, depth=0.3, width=0.3)
-    p.rect(0.3, 3.7, 1.1, 7.4, 0, 'mass', 'mass', u=('phys', 0.0))
-    p.box(0.3, 3.7, 3.0, 3.25, 0, 0.15, 'trim', 'trim', faces='FTB')                                   # service rail
+    p.rect(0.3, 3.7, 1.1, 7.4, 0, 'mass', 'mass', u=('phys', 0.0), v=BASE_V)   # round 2: no service rail (trim is the plinth and the base top)
     p.extrude_x(TOPBELT, 0, 4, 'trim', 'trim')
     return p
 
@@ -164,7 +172,7 @@ def bay_loading_door(lod):
     p = Piece('bay-loading-door', 8, 8, 0.45, 'bay')
     if lod:
         for x0, x1 in ((0, 1.4), (6.6, 8)):
-            p.rect(x0, x1, 0, 1.1, 0, 'trim', 'plinth'); p.rect(x0, x1, 1.1, 7.4, 0, 'mass', 'mass')
+            p.rect(x0, x1, 0, 1.1, 0, 'trim', 'plinth'); p.rect(x0, x1, 1.1, 7.4, 0, 'mass', 'mass', v=BASE_V)
         p.rect(1.4, 6.6, 0, 6.2, 0, 'mass', 'roller', u=('fit', 0.0, 5.2))
         p.rect(1.4, 6.6, 6.2, 7.4, 0, 'trim', 'trim')
         p.rect(0, 8, 7.4, 8, 0, 'trim', 'trim')
@@ -174,7 +182,7 @@ def bay_loading_door(lod):
     p.extrude_y([(6.6, 0), (6.6, 0.35), (6.7, 0.45), (7.0, 0.45), (7.0, 0)], 0, 6.2, 'trim', 'trim')
     p.extrude_x([(0, 6.2), (0.45, 6.2), (0.45, 6.95), (0.3, 7.1), (0, 7.1)], 0.8, 7.2, 'trim', 'trim', caps=(True, True))  # roller box
     p.rect(1.4, 6.6, 0, 6.2, 0.05, 'mass', 'roller', u=('fit', 0.0, 5.2))
-    p.panel_holes(0.25, 7.75, 1.1, 7.4, 0, [(1.0, 7.0, 1.1, 7.1)], 'mass', 'mass', u=('phys', 4.0))
+    p.panel_holes(0.25, 7.75, 1.1, 7.4, 0, [(1.0, 7.0, 1.1, 7.1)], 'mass', 'mass', u=('phys', 4.0), v=BASE_V)
     pilasters(p, 8, 1.1, 7.4, depth=0.3, width=0.25)
     p.extrude_x(TOPBELT, 0, 8, 'trim', 'trim')
     return p
@@ -187,16 +195,16 @@ def bay_loading_door_4(lod):
     dx0, dx1, dy1 = 1.4, 2.6, 2.3
     if lod:
         for x0, x1 in ((0, dx0), (dx1, 4)):
-            p.rect(x0, x1, 0, 1.1, 0, 'trim', 'plinth'); p.rect(x0, x1, 1.1, 7.4, 0, 'mass', 'mass')
+            p.rect(x0, x1, 0, 1.1, 0, 'trim', 'plinth'); p.rect(x0, x1, 1.1, 7.4, 0, 'mass', 'mass', v=BASE_V)
         p.rect(dx0, dx1, 0, dy1, 0, 'trim', 'door', u=('fit', 0.0, 2.0))
-        p.rect(dx0, dx1, dy1, 7.4, 0, 'mass', 'mass')
+        p.rect(dx0, dx1, dy1, 7.4, 0, 'mass', 'mass', v=BASE_V)
         p.rect(0, 4, 7.4, 8, 0, 'trim', 'trim')
         return p
     plinth(p, 0, 1.2, caps=(False, True)); plinth(p, 2.8, 4, caps=(True, False))
     X0, X1, Y0, Y1 = p.frame(1.2, 2.8, 0, 2.5, 0.2, 0.2, 'trim', 'trim', outer='LR', reveals='LRT')
     p.rect(X0, X1, 0, Y1, 0, 'trim', 'door', u=('fit', 0.0, 2.0))
     p.extrude_x([(0, 2.6), (0.5, 2.6), (0.5, 2.72), (0, 2.98)], 0.9, 3.1, 'trim', 'trim', caps=(True, True))     # hood
-    p.panel_holes(0.25, 3.75, 1.1, 7.4, 0, [(1.2, 2.8, 0, 2.5)], 'mass', 'mass', u=('phys', 8.0))
+    p.panel_holes(0.25, 3.75, 1.1, 7.4, 0, [(1.2, 2.8, 0, 2.5)], 'mass', 'mass', u=('phys', 8.0), v=BASE_V)
     pilasters(p, 4, 1.1, 7.4, depth=0.3, width=0.25)
     p.extrude_x(TOPBELT, 0, 4, 'trim', 'trim')
     return p
@@ -211,15 +219,16 @@ def pier(pid, w):
         p = Piece(pid, w, PIER_H, 0.5, 'pier')
         if lod:
             p.box(0, w, 0, 1.2, 0, 0.5, 'trim', 'plinth', faces='FLR')
-            p.box(0, w, 1.2, 7.6, 0, 0.45, 'mass', 'trim', faces='FLR')
+            p.box(0, w, 1.2, 7.6, 0, 0.45, 'mass', 'panel', faces='FLR')
             p.box(0, w, 7.6, 8.2, 0, 0.5, 'trim', 'trim', faces='F')
-            p.box(0, w, 8.2, 15.2, 0, 0.45, 'mass', 'trim', faces='FLR')
+            p.box(0, w, 8.2, 15.2, 0, 0.45, 'mass', 'panel', faces='FLR')
             p.box(0, w, 15.2, 16, 0, 0.5, 'trim', 'trim', faces='FT')
             return p
         c, g = 0.15, 0.15  # front chamfer, half the centre groove
         shaft = [(0, 0), (0, 0.3), (c, 0.45), (w / 2 - g, 0.45), (w / 2 - g, 0.33), (w / 2 + g, 0.33), (w / 2 + g, 0.45), (w - c, 0.45), (w, 0.3), (w, 0)]
-        p.extrude_y(shaft, 1.2, 7.6, 'mass', 'trim')
-        p.extrude_y(shaft, 8.2, 15.2, 'mass', 'trim')
+        # the shaft is mass on the clean panel strip: trim only at the foot, the base top (8 m) and the cap, never per storey
+        p.extrude_y(shaft, 1.2, 7.6, 'mass', 'panel')
+        p.extrude_y(shaft, 8.2, 15.2, 'mass', 'panel')
         p.extrude_x([(0, 0), (0.5, 0), (0.5, 1.0), (0.3, 1.2), (0, 1.2)], 0, w, 'trim', 'plinth', skip=(0,), caps=(True, True))
         p.extrude_x([(0, 7.6), (0.5, 7.6), (0.5, 8.2), (0, 8.2)], 0, w, 'trim', 'trim', caps=(True, True))          # belt at the base top
         p.extrude_x([(0, 15.2), (0.5, 15.2), (0.5, 15.8), (0.3, 16.0), (0, 16.0)], 0, w, 'trim', 'trim', caps=(True, True))  # cap
@@ -236,11 +245,13 @@ def pier_buttress(lod):
     """1 m buttress on a bay line every 2 bays: deep at the foot, a weathered set-off at the base top, shallower above."""
     p = Piece('pier-buttress', 1, PIER_H, 0.5, 'bay')
     if lod:
-        p.box(0, 1, 0, 8, 0, 0.5, 'trim', 'trim', faces='FLR')
-        p.box(0, 1, 8, 16, 0, 0.3, 'trim', 'trim', faces='FLRT')
+        p.box(0, 1, 0, 8, 0, 0.5, 'mass', 'panel', faces='FLR')
+        p.box(0, 1, 8, 16, 0, 0.3, 'mass', 'panel', faces='FLR')
+        p.box(0, 1, 8, 16, 0, 0.3, 'trim', 'trim', faces='T')
         return p
+    # round 2: a mass buttress; trim only on the set-off at the base top and on the cap
     prof = [(0, 0), (0.5, 0), (0.5, 7.4), (0.3, 8.2), (0.3, 15.6), (0.2, 16.0), (0, 16.0)]
-    p.extrude_x(prof, 0, 1, 'trim', 'trim', skip=(0,), caps=(True, True))
+    p.extrude_x(prof, 0, 1, 'mass', 'panel', skip=(0,), caps=(True, True), edge_roles={2: ('trim', 'trim'), 4: ('trim', 'trim'), 5: ('trim', 'trim')})
     return p
 
 
@@ -249,9 +260,9 @@ def pier_buttress(lod):
 def parapet(lod):
     p = Piece('parapet', 4, 1, 0.45, 'roof')
     if lod:
-        p.rect(0, 4, 0, 0.7, 0, 'mass', 'mass'); p.rect(0, 4, 0.7, 1.0, 0, 'trim', 'trim')
+        p.rect(0, 4, 0, 0.7, 0, 'mass', 'panel'); p.rect(0, 4, 0.7, 1.0, 0, 'trim', 'trim')
         return p
-    p.rect(0, 4, 0, 0.7, 0, 'mass', 'mass')
+    p.rect(0, 4, 0, 0.7, 0, 'mass', 'panel')
     p.extrude_x([(0, 0.7), (0.35, 0.7), (0.35, 0.9), (0.2, 1.0), (0, 1.0)], 0, 4, 'trim', 'trim')
     p.box(3.3, 3.7, 0.15, 0.4, 0, 0.45, 'trim', 'trim', faces='FTBLR')   # scupper: the downpipe's head
     return p
@@ -290,7 +301,7 @@ def sawtooth(lod):
             a, b = g(t0), g(t1)
             p.face([(0, a[1], a[0]), (W, a[1], a[0]), (W, b[1], b[0]), (0, b[1], b[0])], role, strip, hint=(0, 0.16, 1), axes=(0, 1))
         for x, s in ((0, -1), (W, 1)):
-            p.face([(x, 0, 0), (x, 3.0, 7.5), (x, 0, 8.0)], 'mass', 'mass', hint=(s, 0, 0), axes=(2, 1))
+            p.face([(x, 0, 0), (x, 3.0, 7.5), (x, 0, 8.0)], 'mass', 'panel', hint=(s, 0, 0), axes=(2, 1))
         return p
     r = 0.14
     bands = [((0, 0), (0.5, 0), 'trim', 'trim'), ((0.5, r), (0.5, 0), 'trim', 'trim'), ((0.5, r), (2.6, r), 'glow', 'glow'),
@@ -306,7 +317,7 @@ def sawtooth(lod):
     p.box(0, W, 0, 0.32, 0, 0.3, 'trim', 'trim', faces='TK')
     p.face([(0, 0.12, 0.3), (W, 0.12, 0.3), (W, 0.32, 0.3), (0, 0.32, 0.3)], 'trim', 'trim', hint=(0, 0, 1))
     for x, s in ((0, -1), (W, 1)):   # gable triangles: a run's ends are closed; inside a run they meet back to back
-        p.face([(x, 0, 0), (x, 3.0, 7.5), (x, 0, 8.0)], 'mass', 'mass', hint=(s, 0, 0), axes=(2, 1))
+        p.face([(x, 0, 0), (x, 3.0, 7.5), (x, 0, 8.0)], 'mass', 'panel', hint=(s, 0, 0), axes=(2, 1))
     return p
 
 

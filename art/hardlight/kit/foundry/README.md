@@ -34,8 +34,8 @@ python3 art/hardlight/kit/foundry/blender/compose_sheet.py /tmp/kitprev        #
 - `TEXCOORD_0` on horizontal strips of the 2048 atlas, 128 px per metre, U tiles, V inset 4 px inside its strip. No material is exported (`export_materials NONE`); the implementer assigns `HlInkLit`.
 - Hard normals everywhere (faces own their vertices) except pipe barrels and collars, which are smooth.
 - **Heights:** walls are authored at their nominal height and the implementer scales Y by hgt / `nominal_h`: middle and top bays 4 m, base bays 8 m (section 13's hall base; the contract text says "base 6 m", but section 13 and `KitCatalog.HallBase` say 8, and `nominal_h` in pieces.json is the number to read), piers and the buttress 16 m. Horizontal detail lines sit at these y fractions of the nominal height, if the implementer ever stretches only between two of them:
-  - 4 m bays: belt 0 to 0.10; window sill 0.21 to 0.26, opening 0.26 to 0.85, lintel 0.85 to 0.905; furnace sill 0.225 to 0.31, glow 0.31 to 0.79, head 0.79 to 0.925; blank rail 0.475 to 0.525.
-  - 8 m base bays: plinth 0 to 0.1375; service rail 0.375 to 0.406; roller door 0 to 0.775, roller box 0.775 to 0.8875; personnel door 0 to 0.2875, hood 0.325 to 0.3725; top belt 0.925 to 1.
+  - 4 m bays (round 2: no belt, no blank rail, no lintel): window sill 0.21 to 0.26, opening 0.26 to 0.85 (pair 0.26 to 0.8625); furnace sill 0.225 to 0.3125, glow 0.3125 to 0.7875, head 0.7875 to 0.925. The streak strip's head is pinned at the sill (0.2625 on window bays, 0.225 on the band).
+  - 8 m base bays: plinth 0 to 0.1375; base mass V pinned 0.1375 to 0.925 (no service rail since round 2); roller door 0 to 0.775, roller box 0.775 to 0.8875; personnel door 0 to 0.2875, hood 0.325 to 0.3725; top belt 0.925 to 1.
   - 16 m piers: plinth 0 to 0.075; belt 0.475 to 0.5125 (the base top at 8 m: keep it there, so stretch only above it); cap 0.95 to 1.
   - Roof: the tooth rises 3.0 m over 7.5 m, the glazed face drops back to z 8; ridge cap to y 3.2.
 
@@ -43,19 +43,19 @@ python3 art/hardlight/kit/foundry/blender/compose_sheet.py /tmp/kitprev        #
 
 | Id | Section 13 id | Size w x h (m) | Relief | tri0 / tri1 | Budget | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `bay-blank` | `bay-blank` | 4 x 4 | 0.3 | 28 / 8 | 80 / 16 | Belt at the floor line, half pilasters on both bay lines (two neighbours make one 0.5 m pilaster), a rail at mid height. Also the top band |
-| `bay-window` | `bay-window` | 4 x 4 | 0.3 | 72 / 12 | 80 / 16 | 2.5 x 2.35 window, framed, chunky sill and lintel; glass role on the glazing strip, segment 0 |
-| `bay-window-pair` | `bay-window` variant | 4 x 4 | 0.3 | 76 / 16 | 80 / 16 | Two narrow windows on a shared sill; glazing segment 1. **Gap:** not a section 13 id |
-| `bay-plated` | `bay-plated` | 4 x 4 | 0.3 | 52 / 8 | 80 / 16 | Three bolted plates at three reliefs (trim role, plated strip) |
-| `bay-furnace-band` | `bay-furnace-band` | 4 x 4 | 0.4 | 38 / 6 | 80 / 16 | Continuous clerestory: sill and head run edge to edge, glow 1.9 m tall, only thin posts on the bay lines, so a row is one strip |
-| `bay-blank-base` | `bay-blank` at the base | 4 x 8 | 0.45 | 34 / 6 | 80 / 16 | Plinth with a chamfer, pilasters, service rail, top belt. **Gap:** a zone variant of `bay-blank` |
-| `bay-loading-door` | `bay-loading-door` | 8 x 8 | 0.45 | 76 / 14 | 80 / 16 | 5.2 x 6.2 roller door (mass role, slat strip), chunky jambs, roller box header, plinth either side, top belt |
-| `bay-loading-door-4` | `bay-loading-door` size variant | 4 x 8 | 0.5 | 74 / 14 | 80 / 16 | Personnel door 1.2 x 2.3 under a hood, plinth either side. **Gap:** section 13 has no personnel door id |
-| `corner-pier-2`, `-3`, `-4` | `corner-pier` | 2, 3, 4 x 16 | 0.5 | 72 / 24 | 120 / 24 | Chamfered shaft with a centre groove (mass role, trim strip), plinth, belt at 8 m, capped top (trim role) |
-| `pier-buttress` | `pier-buttress` | 1 x 16 | 0.5 | 20 / 14 | 80 / 16 | Deep foot, weathered set-off at the base top, shallower shaft, sloped cap |
+| `bay-blank` | `bay-blank` | 4 x 4 | 0.3 (measured 0.2) | 10 / 2 | 80 / 16 | Mass only: plain-step half pilasters on both bay lines (two neighbours make one 0.5 m pilaster), clean panel strip; LOD1 one quad. Also the top band |
+| `bay-window` | `bay-window` | 4 x 4 | 0.3 | 50 / 10 | 80 / 16 | 2.5 x 2.35 window, framed with reveals, chunky sill (no lintel); glass role on the glazing strip, segment 0; streak strip under the sill |
+| `bay-window-pair` | `bay-window` variant | 4 x 4 | 0.3 | 64 / 14 | 80 / 16 | Two narrow windows on a shared sill, streaks under it; glazing segment 1. **Gap:** not a section 13 id |
+| `bay-plated` | `bay-plated` | 4 x 4 | 0.3 (measured 0.2) | 40 / 6 | 80 / 16 | Clean panel and three bolted plates at three reliefs (trim role, plated strip); LOD1 keeps the two big plates flat |
+| `bay-furnace-band` | `bay-furnace-band` | 4 x 4 | 0.4 | 30 / 8 | 80 / 16 | Continuous clerestory (no floor belt; streaks hang from its sill): sill and head run edge to edge, glow 1.9 m tall, only thin posts on the bay lines, so a row is one strip |
+| `bay-blank-base` | `bay-blank` at the base | 4 x 8 | 0.45 | 24 / 6 | 80 / 16 | Plinth with a chamfer, pilasters, top belt (no service rail). **Gap:** a zone variant of `bay-blank` |
+| `bay-loading-door` | `bay-loading-door` | 8 x 8 | 0.45 | 72 / 14 | 80 / 16 | 5.2 x 6.2 roller door (mass role, slat strip), chunky jambs, roller box header, plinth either side, top belt |
+| `bay-loading-door-4` | `bay-loading-door` size variant | 4 x 8 | 0.5 | 70 / 14 | 80 / 16 | Personnel door 1.2 x 2.3 under a hood, plinth either side. **Gap:** section 13 has no personnel door id |
+| `corner-pier-2`, `-3`, `-4` | `corner-pier` | 2, 3, 4 x 16 | 0.5 | 72 / 24 | 120 / 24 | Chamfered shaft with a centre groove (mass role, panel strip), plinth, belt at the 8 m base top, capped top (trim role): no trim per storey |
+| `pier-buttress` | `pier-buttress` | 1 x 16 | 0.5 | 20 / 14 | 80 / 16 | Mass: deep foot, shallower shaft; trim only on the set-off at the base top and the sloped cap |
 | `parapet` | `parapet` | 4 x 1 | 0.45 | 20 / 4 | 40 / 12 | Coping and a scupper (the downpipe's head) at x 3.5 |
 | `cornice` | `cornice` | 4 x 1 | 0.5 | 32 / 4 | 40 / 12 | Three-step oversized cornice with two brackets |
-| `sawtooth-roof-segment` | `sawtooth-roof-segment` | 4 along x 8 across, 3.2 up | roof | 30 / 10 | 40 / 12 | Corrugated slope, glazed steep face (glow role, recessed 0.14 m, upstand and head in trim), ridge cap, gutter, gable triangles at both ends |
+| `sawtooth-roof-segment` | `sawtooth-roof-segment` | 4 along x 8 across, 3.2 up | roof | 30 / 10 | 40 / 12 | Corrugated slope (mass role), glazed steep face (glow role (0,0,1), glow strip, recessed 0.14 m, upstand and head in trim), ridge cap, gutter, gable triangles at both ends |
 | `pipe-run` | `pipe-run` (vertical) | 1 x 4 | 0.5 | 94 / - | 150 / - | Downpipe, one floor; pipe centre 0.5 m from the pivot (place the pivot 0.5 m left of the bay line); strap with wall plate, joint collar |
 | `pipe-run-h` | `pipe-run` (horizontal) | 4 x 1 | 0.5 | 100 / - | 150 / - | One bay, pipe centre 0.5 m up, two brackets. **Gap:** `-h` suffix is not a size variant |
 | `canopy` | `canopy` | 4 x 1.1, 2 out | 2.0 | 36 / - | 150 / - | Sloped steel deck, fascia, two struts; section 13 allows 2 m out over margin cells only |
@@ -67,11 +67,13 @@ Clutter has no LOD1 file (`tri1` 0: not drawn past the LOD0 ring, plan section 2
 
 | Strip | Rows (px from top) | Metres | Use |
 | --- | --- | --- | --- |
-| 0 mass | 0 to 512 | 4.0 | Bay panels, V physical from the floor line (a 4 m bay maps 1:1; base panels stretch). Flat light value, ink top and bottom, a 2 m panel seam, rust streaks from the top, grime from the foot, cracks; nothing within 0.35 m of a 4 m line |
+| 0 mass | 0 to 256 | 6.3 | The hall base only, V pinned from the plinth top (y 1.1) to the base top (y 7.4). Flat value a touch darker, rust streaks 0.25 to 0.4 m wide from the base top belt, one ragged grime mass from the plinth, a few cracks; no ink lines or seams |
+| 10 panel | 256 to 384 | 1.0 | Middle floors, the top band, pilasters, pier shafts, the buttress, parapet and gable faces, V fitted. Clean flat value, a faint wash over 16 m in U only (about 1.5 %); no lines, grime or streaks, constant in V so nothing repeats per storey |
+| 11 streak | 384 to 512 | 4.0 | Mass under a sill (window bays, the furnace band), the strip head pinned at the sill. The panel value with one or two rust streaks per 4 m U segment, 0.25 to 0.4 m wide, 1.5 to 3.5 m long, about 20 % value contrast, inside 0.7 to 3.3 m of each segment |
 | 1 glazing | 512 to 768 | 2.0 | Windows, one pattern per 4 m U segment: 3 panes and transom; 4 tall panes; 2 x 2 with a cracked pane; dirty with one boarded pane |
 | 2 glow | 768 to 896 | 1.0 | Furnace band and roof north lights: near white, mullions every 0.5 m, a transom, about one pane in seven dimmer |
 | 3 roller | 896 to 1152 | 2.0 | Roller door curtain: slats, heavy bottom rail, grime and rust at the foot |
-| 4 trim | 1152 to 1280 | 1.0 | Every trim facet: thick ink at both long edges, one sparse rivet row, 2 m joints, drips. Facets taller than wide run it along their length |
+| 4 trim | 1152 to 1280 | 1.0 | Every trim facet: thick ink at both long edges, one sparse rivet row, drips (no 2 m joints since round 2). Facets taller than wide run it along their length |
 | 5 plinth | 1280 to 1536 | 2.0 | Plinths and pier feet: concrete, heavy grime and street splash, cracks |
 | 6 plated | 1536 to 1792 | 2.0 | Plates, one per 4 m segment: outline, rivets round the edge, rust from the rivets, scratches |
 | 7 roof | 1792 to 1920 | 1.0 | Corrugated sheet, rust running down the slope |
@@ -81,6 +83,16 @@ Clutter has no LOD1 file (`tri1` 0: not drawn past the LOD0 ring, plan section 2
 **Variety for free:** every strip is safe under a U shift of k x 4 m (u += k x 0.25). One instance field in `KitPlan` (0 to 3, from the variation tuple) picks another window pattern, plate and set of streaks, which answers "every bay has the same window" without new meshes.
 
 **WebGL:** `tools/web/webgl-texture-sizes.py` overrides every `*.jpg` in `Art/Meshes/Tex/` with DEFAULT 1024 unless a prefix says otherwise, so `foundry-kit-f-trim.jpg` is already covered at 1024 (the importer `.meta` appears when Unity imports the file; run the script after that).
+
+## Round 2 (2026-11-20): trim marks structure, not storeys
+
+The look reviews (`feedback/synthetic/tech-artist/2026-11-20-foundry-kit-slice-2-look.md`, `feedback/synthetic/2026-11-20-foundry-kit-slice-2-review.md`) found the halls read as 7 to 8 storey office blocks. Rule now in the ASSET-081 spec: *trim marks structure, not storeys: the base top, the cornice, corners, window reveals and door jambs. A middle floor is mass only.*
+
+- Middle bays: no floor belt, no sill rail, no lintel; pilasters are a plain step (no 0.1 m chamfer) on the panel strip, so each bay line draws two shadow lines and no painted ones.
+- Base: the service rail is gone; plinth and base top belt stay. Piers and the buttress: mass shafts, trim at the foot, base top and cap.
+- Atlas: `mass` is base only; new `panel` and `streak` strips (table above); no vertical seam lines in mass, panel, streak or trim.
+- Unchanged ids, file names, pivots, roles and frames. Bounds changed only for `bay-blank` (max z 0.2, the pilasters) and `bay-plated` LOD1 (the plates sit at z 0.005 and 0.01).
+- **For the implementer (code side, not in these files):** the code-built stand-ins read the strip named `mass` (`HlMeshRefsBuilder.KitStrips`), which is now the grimy base strip: point their middle-floor panels at `panel`. A top-band `bay-blank` may swap its mass V from `panel` to `streak` (same 128 px height, a constant V offset) so rust hangs from the cornice. A corner pier placed per storey (the fallback in `KitPlan`) squeezes the plinth, belt and cap into every floor; place one pier over the full height or skip the middle-zone copies. The top band's 8 m wide `bay-blank` loses the mid pilaster; place two 4 m ones if the rhythm should run to the cornice.
 
 ## Gaps against section 13
 
@@ -104,6 +116,6 @@ Pass:
 Still reads as a box:
 - **`bay-blank` and `bay-blank-base`** are a flat panel between pilasters; a long run of them is still a flat wall with stripes. The atlas streaks are subtle at 128 px/m; at 60 m they will mostly vanish.
 - **Every LOD1** is a flat panel by design; the 64 m swap will drop sills, cornice and piers to paint. The far facade kind (tech-artist) has to carry the rhythm.
-- **Rust is busy:** the trim role is on belts, sills, frames, plinths, piers' bands and the cornice, so a hall face is many rust stripes on slate; the concepts use fewer, bigger trim blocks. If captures look striped, move the pilasters' and belts' role to mass and keep rust for the cornice, plinth, door frames and plates.
+- **Rust was busy (r1):** fixed in round 2 (above).
 - **Glass** windows are dark slate with light mullions; lit windows depend on the implementer's per-instance Lit swap.
 - The preview is Cycles with Freestyle, not `HlInkLit` with the screen-space ink pass: line weight in game will differ. The verdict needs in-game captures at 20, 60 and 140 m.

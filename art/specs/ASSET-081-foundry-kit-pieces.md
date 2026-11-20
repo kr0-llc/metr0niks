@@ -6,7 +6,7 @@ status: review
 owner: art-director
 lore_ids: [place.the-city, faction.government]
 target: mesh
-size: "19 pieces (15 with LOD0 and LOD1, 4 clutter pieces LOD0 only), 4 to 100 tris each; one 2048 trim atlas"
+size: "19 pieces (15 with LOD0 and LOD1, 4 clutter pieces LOD0 only), 2 to 100 tris each; one 2048 trim atlas"
 format: glb
 tool: hand
 model: "Blender 5.3 bpy script (art/hardlight/kit/foundry/blender/), atlas painted with numpy and PIL"
@@ -26,10 +26,11 @@ Slice 2 of the Foundry city kit, "The Foundry set" (`design/plans/2026-11-20-fou
 ## Look
 
 - **The mix:** structure from B (Overwatch: chunky oversized trims, readable bay lines, stepped cornice with brackets, deep sills), surface from A (JSR: one flat colour per mass, a second for trims, thick ink lines), mood from C (dystopia: grime rising from the street, rust streaks, plated patches, the furnace glow).
+- **Trim marks structure, not storeys** (round 2, 2026-11-20, from the tech-artist and reviewer look reviews against concept A): the base top, the cornice, corners, window reveals and door jambs. A middle floor is mass only. A hall reads as a tall plain shed: big flat mass, one glazed band, thick lines; floor rhythm belongs to the tenements. Corner piers carry trim at the foot, the base top and the cap only. Grime and splash live on the base and plinth only; rust streaks are 0.25 to 0.4 m wide shapes hanging from the cornice and sills, so they survive at 40 m.
 - **Grid:** bays exactly 4 m, middle floors 4 m, hall base 8 m (two floors, the mech's height), top band 4 m. Piers authored at 16 m and stretched by the implementer.
 - **Colour by role, not texture:** every vertex carries one role (mass, trim, glow, glass); the atlas is value and ink only, so the district recipe (hall: slate mass, rust trim, WinWarm band) costs no material. No faction colour in the kit: no red, pink or cyan.
 - **Silhouette at game zoom:** sawtooth teeth with a steep glazed face (glow), a continuous furnace clerestory, a stepped cornice, corner piers with a groove and bands, buttresses, a roller door with a roller box, a personnel door (2.3 m, the bible's door scale cue) under a hood.
-- **Ink:** hard normals and bevels or steps of 0.1 to 0.5 m wherever the screen-space ink pass must draw; the atlas carries the fine lines (mullions, slats, rivets, seams).
+- **Ink:** hard normals and bevels or steps of 0.15 to 0.5 m wherever the screen-space ink pass must draw; the atlas carries the fine lines (mullions, slats, rivets) and never doubles a geometric line (no painted seams on pilasters or bay lines).
 - **Variety without new meshes:** glazing patterns sit one per 4 m U segment and the mass streaks avoid the bay lines, so an instance U shift of k x 4 m changes the window and the grime with no seam.
 - **No words** anywhere; signage stays with the sign sheet (ASSET-029) and `content/text/`.
 
@@ -42,6 +43,7 @@ No image model. The scripts are the prompt: `art/hardlight/kit/foundry/blender/b
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-20 | Blender 5.3 bpy (headless) + numpy/PIL atlas | `art/drafts/ASSET-081/meshes/f/kit-f-*-lod{0,1}.glb` (34 files), `art/hardlight/kit/foundry/foundry-kit-f-trim.jpg`, preview `art/hardlight/kit/foundry/preview/kit-f-sheet.png` | 0 CU | 19 pieces, all inside the plan's budgets (wall bay 80/16, pier 120/24, roof 40/12, clutter 150); measured counts in `art/hardlight/kit/foundry/pieces.json`. Self-check in the README: sawtooth, furnace band, base doors and cornice read; blank bays and the LOD1 panels still read as flat boxes. |
+| r2 | 2026-11-20 | Blender 5.3 bpy (headless) + numpy/PIL atlas | same 34 GLB names (28 rebuilt; clutter and cornice bytes unchanged), atlas, preview sheet | 0 CU | Round 2 on the look reviews (`feedback/synthetic/tech-artist/2026-11-20-foundry-kit-slice-2-look.md`, `feedback/synthetic/2026-11-20-foundry-kit-slice-2-review.md`): no floor belt or sill rail on middle bays, no lintel, plain-step pilasters, base service rail gone, pier shafts and buttress mass with trim at the base top and cap; atlas gains a clean `panel` strip and a `streak` strip, the `mass` strip shrinks to the base only; no painted vertical seams. Middle bays lose 8 to 22 tris. Preview: a tall plain shed. Needs in-game captures at 22, 60 and 140 m. |
 
 ## kr0's marks
 

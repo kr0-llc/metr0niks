@@ -6,7 +6,7 @@
 Reads trim_layout.json (the strip table) and writes the atlas to
   art/hardlight/kit/foundry/foundry-kit-f-trim.jpg
   unity/Assets/Hardlight/Art/Meshes/Tex/foundry-kit-f-trim.jpg
-Flat masses (JSR), thick dark ink lines at panel edges, rust streaks and grime as darker value,
+Flat masses (JSR), ink only where trim meets mass, wide rust streaks and grime as darker value (grime on the base and plinth only),
 a glow strip and a glazing strip with mullions. Colour comes from the role vertex colours.
 Deterministic: one seed, one atlas. Every strip tiles in U (wraps at 2048 px)."""
 import json, os
@@ -95,19 +95,54 @@ def safe_x(seg_m=4.0, margin_m=0.35):
         if margin_m < m < seg_m - margin_m: return x
 
 
-# ---- 0 mass
+def shape_streak(x, y0, length, width, amt, sy, sh):
+    """A rust streak drawn as a shape (concept A): a flat darker band hanging from y0, full value for most of its length,
+    narrowing and fading over the last third, with a hand-drawn wobble on both edges. Clipped to the strip."""
+    for i in range(int(length)):
+        y = y0 + i
+        if y < sy or y >= sy + sh: continue
+        f = i / length
+        taper = 1.0 if f < 0.6 else 1.0 - (f - 0.6) / 0.4
+        w = max(4.0, width * (0.55 + 0.45 * taper))
+        c = x + wobble(i, 2.0, 41.0, x * 0.13)
+        xs = np.arange(int(c - w / 2), int(c + w / 2)) % N
+        img[y, xs] -= amt * (0.5 + 0.5 * taper)
+
+
+def panel_wash(sy, sh):
+    """The clean panel value: flat, with a faint wash over 16 m in U only, so no storey ever repeats in V."""
+    xs = np.arange(N)
+    wash = 0.012 * np.sin(2 * np.pi * xs / 2048.0 + 0.4) + 0.006 * np.sin(2 * np.pi * xs / 1024.0 + 1.7)
+    img[sy:sy + sh, :] = MASS + wash[None, :]
+
+
+# ---- 0 mass: the hall base only (V pinned from the plinth top to the base top, 6.3 m in 256 px)
 sy, sh = strip('mass')
-fill(sy, sy + sh, 0, N, MASS)
-xs = np.arange(N)
-img[sy:sy + sh, :] += (0.012 * np.sin(2 * np.pi * xs / 512.0) + 0.008 * np.sin(2 * np.pi * xs / 128.0 + 1.0))[None, :]
-grime_up(sy, sh, int(0.75 * PPM), 0.10)
-for k in range(N // 256):  # faint 2 m panel seams (the bay centre), and a horizontal seam at 2 m
-    if k % 2 == 1: vline(k * 256, sy + 10, sy + sh - 10, 3, 0.55, 0.5)
-for _ in range(14):
-    streak(safe_x(), sy + 10, rng.integers(90, 320), rng.integers(7, 20), 0.26, sy, sh)
-for _ in range(10):
-    crack(safe_x(), sy + int(rng.integers(30, sh - 80)), int(rng.integers(8, 20)), sy, sh)
-hline(sy + 5, 0, N, 10); hline(sy + sh - 5, 0, N, 10)
+BPM = sh / 6.3                       # px per metre in V on the base
+panel_wash(sy, sh)
+img[sy:sy + sh, :] -= 0.03           # the base reads a touch darker than the floors above, as in concept B
+grime_up(sy, sh, int(1.0 * BPM), 0.10)
+for seg in range(N // 512):          # one or two wide streaks per 4 m, hanging from the base top belt
+    for k in range(int(rng.integers(1, 3))):
+        x = seg * 512 + int(rng.uniform(0.7, 3.3) * PPM)
+        shape_streak(x, sy, rng.uniform(1.5, 3.0) * BPM, rng.uniform(0.25, 0.4) * PPM, 0.18, sy, sh)
+for _ in range(6):
+    crack(safe_x(), sy + int(rng.integers(20, sh - 60)), int(rng.integers(6, 14)), sy, sh)
+
+# ---- 10 panel: middle floors, the top band, pilasters, pier shafts (clean: no lines, no grime, no streaks)
+sy, sh = strip('panel')
+panel_wash(sy, sh)
+
+# ---- 11 streak: the panel with rust streaks hanging from the strip head (pinned to a sill; 4 m in 128 px)
+sy, sh = strip('streak')
+panel_wash(sy, sh)
+SPM = sh / 4.0
+for seg in range(N // 512):
+    n = int(rng.integers(1, 3))
+    for k in range(n):
+        lo, hi = (0.7, 3.3) if n == 1 else ((0.75, 1.9) if k == 0 else (2.1, 3.25))
+        x = seg * 512 + int(rng.uniform(lo, hi) * PPM)
+        shape_streak(x, sy, rng.uniform(1.5, 3.5) * SPM, rng.uniform(0.25, 0.4) * PPM, 0.2, sy, sh)
 
 # ---- 1 glazing: 4 segments of 4 m, one window pattern each
 sy, sh = strip('glazing')
@@ -164,8 +199,7 @@ for x in range(32, N, 64):   # one sparse rivet row
     yy = sy + sh // 2
     img[yy - 3:yy + 3, x - 3:x + 3] = 0.45
 for _ in range(16): streak(int(rng.integers(0, N // 64)) * 64 + 32, sy + sh // 2 + 4, rng.integers(14, 40), 6, 0.16, sy, sh)
-for k in range(N // 256): vline(k * 256, sy, sy + sh, 4, 0.35, 0.3)
-hline(sy + 6, 0, N, 12); hline(sy + sh - 6, 0, N, 12)
+hline(sy + 6, 0, N, 12); hline(sy + sh - 6, 0, N, 12)   # round 2: no 2 m joints (they doubled the pilaster and jamb lines)
 
 # ---- 5 plinth
 sy, sh = strip('plinth')

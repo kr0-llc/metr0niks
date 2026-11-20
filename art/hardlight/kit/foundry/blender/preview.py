@@ -125,8 +125,8 @@ def tiles(mat):
 
 
 def assembly(mat):
-    """A hall face: corner piers, base with roller door, personnel door and blank base, a window floor, the furnace
-    band, the top band with the cornice, a buttress, a downpipe stack, a canopy, and four rows of teeth behind."""
+    """A hall face: corner piers, base with roller door, personnel door and blank base, the furnace
+    band over the doors, a mass-only floor, the top band with the cornice, a buttress, a downpipe stack, a canopy, and four rows of teeth behind."""
     sc = scene_setup((1600, 900))
     K.clear_scene()
     sc.world.node_tree.nodes['Background'].inputs['Color'].default_value = srgb('#4a4f7e')
@@ -137,10 +137,12 @@ def assembly(mat):
     place(P['bay-blank-base'](0), 3, 0, mat=mat)
     place(P['bay-loading-door'](0), 7, 0, mat=mat)
     place(P['bay-loading-door-4'](0), 15, 0, mat=mat)
-    for i, pid in enumerate(('bay-window', 'bay-plated', 'bay-window-pair', 'bay-window')):
-        place(P[pid](0), 3 + 4 * i, 8, mat=mat)
+    # round 2 hall recipe (a tall plain shed, concept A): the furnace band on the first middle floor, straight over the
+    # doors; a mass-only floor above it; the top band; the cornice
+    for i, pid in enumerate(('bay-blank', 'bay-plated', 'bay-blank', 'bay-blank')):
+        place(P[pid](0), 3 + 4 * i, 12, mat=mat)
     for i in range(4):
-        place(P['bay-furnace-band'](0), 3 + 4 * i, 12, mat=mat)
+        place(P['bay-furnace-band'](0), 3 + 4 * i, 8, mat=mat)
         place(P['bay-blank'](0), 3 + 4 * i, 16, sy=0.75, mat=mat)
         place(P['cornice'](0), 3 + 4 * i, 19, mat=mat)
     place(P['pier-buttress'](0), 6.5, 0, sy=H / 16.0, mat=mat)

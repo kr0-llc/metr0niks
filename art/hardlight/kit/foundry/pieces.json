@@ -5,8 +5,8 @@
   "relief": 0.3,
   "nominal_h": 4,
   "kind": "bay",
-  "tri0": 28,
-  "tri1": 8,
+  "tri0": 10,
+  "tri1": 2,
   "budget0": 80,
   "budget1": 16,
   "bounds0": [
@@ -18,7 +18,7 @@
    [
     4,
     4,
-    0.3
+    0.2
    ]
   ],
   "bounds1": [
@@ -40,8 +40,8 @@
   "relief": 0.3,
   "nominal_h": 4,
   "kind": "bay",
-  "tri0": 72,
-  "tri1": 12,
+  "tri0": 50,
+  "tri1": 10,
   "budget0": 80,
   "budget1": 16,
   "bounds0": [
@@ -75,8 +75,8 @@
   "relief": 0.3,
   "nominal_h": 4,
   "kind": "bay",
-  "tri0": 76,
-  "tri1": 16,
+  "tri0": 64,
+  "tri1": 14,
   "budget0": 80,
   "budget1": 16,
   "bounds0": [
@@ -110,8 +110,8 @@
   "relief": 0.3,
   "nominal_h": 4,
   "kind": "bay",
-  "tri0": 52,
-  "tri1": 8,
+  "tri0": 40,
+  "tri1": 6,
   "budget0": 80,
   "budget1": 16,
   "bounds0": [
@@ -123,7 +123,7 @@
    [
     4,
     4,
-    0.3
+    0.2
    ]
   ],
   "bounds1": [
@@ -135,7 +135,7 @@
    [
     4,
     4,
-    0
+    0.01
    ]
   ]
  },
@@ -145,8 +145,8 @@
   "relief": 0.4,
   "nominal_h": 4,
   "kind": "bay",
-  "tri0": 38,
-  "tri1": 6,
+  "tri0": 30,
+  "tri1": 8,
   "budget0": 80,
   "budget1": 16,
   "bounds0": [
@@ -180,7 +180,7 @@
   "relief": 0.45,
   "nominal_h": 8,
   "kind": "bay",
-  "tri0": 34,
+  "tri0": 24,
   "tri1": 6,
   "budget0": 80,
   "budget1": 16,
@@ -215,7 +215,7 @@
   "relief": 0.45,
   "nominal_h": 8,
   "kind": "bay",
-  "tri0": 76,
+  "tri0": 72,
   "tri1": 14,
   "budget0": 80,
   "budget1": 16,
@@ -250,7 +250,7 @@
   "relief": 0.5,
   "nominal_h": 8,
   "kind": "bay",
-  "tri0": 74,
+  "tri0": 70,
   "tri1": 14,
   "budget0": 80,
   "budget1": 16,
