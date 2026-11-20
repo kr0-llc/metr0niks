@@ -148,3 +148,28 @@ Still reads as a box:
 - **Rust was busy (r1):** fixed in round 2 (above).
 - **Glass** windows are dark slate with light mullions; lit windows depend on the implementer's per-instance Lit swap.
 - The preview is Cycles with Freestyle, not `HlInkLit` with the screen-space ink pass: line weight in game will differ. The verdict needs in-game captures at 20, 60 and 140 m.
+
+## Landmarks (ASSET-082, slice 3, r1)
+
+Six replace-mode landmarks (plan section 1: the landmark's voxels are left out while the mesh is mounted and come back when a chunk under it breaks), scripted on the same roles and atlas strips (no new strip). Spec, footprints, voxel fit and Scenario candidates: `art/specs/ASSET-082-foundry-landmarks.md` (status review, not canon).
+
+```
+blender -b -P art/hardlight/kit/foundry/blender/build_landmarks.py                                 # GLBs, both copies, landmark rows in pieces.json
+blender -b -P art/hardlight/kit/foundry/blender/preview_landmarks.py -- --out /tmp/lmprev
+python3 art/hardlight/kit/foundry/blender/preview_landmarks.py --compose /tmp/lmprev           # preview/landmarks-sheet.png
+```
+
+- **Files:** `unity/Assets/Hardlight/Art/Meshes/FoundryKit/Landmarks/kit-f-<id>-lod<0|1|2>.glb`, same bytes in `art/drafts/ASSET-082/meshes/`. The build fails if a mesh leaves its footprint box, lacks COLOR_0, TEXCOORD_0 or NORMAL, or passes 8000 / 3000 / 800.
+- **Frame:** +X = world +x, +Z = world +z, +Y up; pivot at the footprint's lower-left on the ground it stands on (spire-top on the spire roof, y 48; conveyor-bridge on its underside). `pieces.json` rows have `kind: landmark`, `w` (x), `depth` (z), `h`, `tri0`..`tri2`, `bounds0`..`bounds2`, `world`, `pivot`, `scale`, `recipe`. `build_kit.py` now keeps these rows when it rewrites the file, and `compose_sheet.py` leaves them off the wall sheet.
+- **LODs:** authored (fewer sides, rows and details), not decimated; LOD2 keeps the silhouette and the role blocks.
+
+| Id | Footprint x by z, height | tri0 / tri1 / tri2 | Roles (recipe) |
+| --- | --- | --- | --- |
+| `smelter-stack` | 8 x 8, 60 | 1776 / 576 / 184 | mass Rust (plated sheet courses, plinth), trim Ochre (bands at 12, 24, 36, 48; cap), glass the throat |
+| `cooling-tower` | 34 x 34, 50 (scale XZ by 2r / 34, Y by h / 50) | 2742 / 1318 / 178 | mass Stone (shell, inside), trim Slate (two rings, lip, ring beam, legs), glass the core and the gap at the foot |
+| `ladle-gantry` | 60 x 12, 33.6 | 2200 / 1016 / 520 | mass Rust (legs, girders, portal), trim Ochre (deck top, rails, rims, trolley), glow the slag in the four vats and the ladle |
+| `state-booth` | 4 x 4, 4 | 232 / 208 / 66 | mass Slate, trim GovRed (sill band, barrier housing only), glass gunmetal (roof slab, glazing), glow the beacon (GovRed) |
+| `spire-top` (pending id) | 10 x 10, 48 (world 48 to 96) | 712 / 464 / 146 | mass Slate, trim GovRed (light ring band only), glass gunmetal (ledges, drum details, dish back, masts), glow the ring lamps and the antenna tip (GovRed) |
+| `conveyor-bridge` | 4 x 4, 4 (a module; tile along X) | 90 / 28 / 12 | mass Rust (cladding, underside), trim Ochre (truss, walk top on the roof strip), glass the window band and the end caps |
+
+**For the implementer (code side):** the State pieces need trim and glow coloured GovRed (`#e0283c`, HlPalette.GovRed) and glass as gunmetal (Vault `#3e4258`) rather than the hall mapping; the gantry and stack glow is the kit amber. Shadow casters: at most 8 landmarks (plan section 2); the four towers, the stack, the gantry and the spire top are 7. The tower draws vary per seed (r 16-17, h 40-55): scale each instance from the same draws FoundryGen makes. The conveyor bridge waits on slice 4's voxels.
