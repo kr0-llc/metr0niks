@@ -17,6 +17,18 @@ namespace Hardlight.Runtime.Ui
         /// The boss's name on the bar, the banner and the beat: from the boss's own kind (release pass: the Warden was called JUGGERNAUT).
         public static string BossName(BossKind k) => k == BossKind.Warden ? Warden : Juggernaut;
 
+        /// The mission type the drop splash names (GDD glossary, GDD-D151): UPLINK RAID, CONVOY, SABOTAGE. Strike is the code name only, never on screen.
+        public static string MissionKindCaps(StepKind k)
+        {
+            switch (k)
+            {
+                case StepKind.Uplink: return "UPLINK RAID";
+                case StepKind.Convoy: return "CONVOY";
+                case StepKind.Strike: return "SABOTAGE";
+                default: return OpFlow.Name(k).ToUpperInvariant();
+            }
+        }
+
         public const string Powers = "Netsight powers", PowersCaps = "NETSIGHT POWERS";
         public const string TraceCaps = "TRACE (R)";
         public const string Ping = "Ping (middle mouse)";   // the pause CONTROLS row and the map legend (S3 review S1)

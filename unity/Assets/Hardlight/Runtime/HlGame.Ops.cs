@@ -68,13 +68,21 @@ namespace Hardlight.Runtime
         public (int seed, int level, string what)? NextRaidPreview()
         {
             if (Campaign == null) return null;
-            if (DevClimb) return (ChosenSeed, Campaign.Save.Level, null);
-            var p = Campaign.Progress; OpStamp s;
-            if (p == null) return (ChosenSeed, Campaign.Save.Level, null);
-            if (p.InOp) { if (Campaign.AtRestStop) return null; s = OpFlow.Current(Campaign); }
-            else if (!p.IsDone(Ops.FirstLight)) s = new OpStamp { OpId = Ops.FirstLight, Step = 0, Kind = StepKind.Uplink, Alert = Ops.Get(Ops.FirstLight).Alert };
-            else return null;
+            if (DevClimb || Campaign.Progress == null) return (ChosenSeed, Campaign.Save.Level, null);
+            var s = NextRaidStamp();
+            if (!s.IsOp) return null;
             return (OpSeed(s), Math.Max(1, Math.Min(Campaign.Rules.MaxLevel, s.Alert)), $"OP {s.OpId} {OpFlow.OpName(s.OpId).ToUpperInvariant()} · STEP {s.Step + 1} {OpFlow.Name(s.Kind).ToUpperInvariant()} · ALERT {s.Alert}");
+        }
+
+        /// The op step the next Drop in plays (the drop splash names it, ASSET-055 r5): this pilot's op step, or First Light on a save that
+        /// has not taken it. None for the dev climb, a rest stop, or when Drop in opens the city map.
+        public OpStamp NextRaidStamp()
+        {
+            if (Campaign == null || DevClimb) return OpStamp.None;
+            var p = Campaign.Progress; if (p == null) return OpStamp.None;
+            if (p.InOp) return Campaign.AtRestStop ? OpStamp.None : OpFlow.Current(Campaign);
+            if (!p.IsDone(Ops.FirstLight)) return new OpStamp { OpId = Ops.FirstLight, Step = 0, Kind = StepKind.Uplink, Alert = Ops.Get(Ops.FirstLight).Alert };
+            return OpStamp.None;
         }
 
         // The in-raid mark's op stamp (EX-7): a crash loses only this pilot's own step.
