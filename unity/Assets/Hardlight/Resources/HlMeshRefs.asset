@@ -181,6 +181,24 @@ MonoBehaviour:
   - name: kit-f-canopy-post-lod0
     mesh: {fileID: 5838780928064700458, guid: 592965af00386526499e45bb1aa81c0d, type: 3}
     texture: {fileID: 0}
+  - name: kit-f-conveyor-bridge-lod0
+    mesh: {fileID: -5096438399629296070, guid: af4ce38e54412ebb38c18a4f89ca1a6d, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-conveyor-bridge-lod1
+    mesh: {fileID: 1934148162590483220, guid: 2abb6a8cfcedd4361ae91b7d3ad2fac0, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-conveyor-bridge-lod2
+    mesh: {fileID: -6137768568709738548, guid: f3cf921f37fff9cf7923087a1b1d732d, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-cooling-tower-lod0
+    mesh: {fileID: -3582700825354557633, guid: cc7014c6059062f69a89699c3326045a, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-cooling-tower-lod1
+    mesh: {fileID: 5109644331840218635, guid: 03e6b51c2c3986e96b10443e796b3b54, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-cooling-tower-lod2
+    mesh: {fileID: 4054415969549823995, guid: ffa738f5e440fa58cb8e1264129eefe9, type: 3}
+    texture: {fileID: 0}
   - name: kit-f-corner-pier-2-lod0
     mesh: {fileID: 3485440900851044603, guid: 732cfff6b06d00c31a1994982330f5e3, type: 3}
     texture: {fileID: 0}
@@ -214,6 +232,15 @@ MonoBehaviour:
   - name: kit-f-drain-lod0
     mesh: {fileID: -6632700378251073117, guid: 6f4467047ab1750fb8195ae5678a289f, type: 3}
     texture: {fileID: 0}
+  - name: kit-f-ladle-gantry-lod0
+    mesh: {fileID: -5154645872271501050, guid: 38c2eead4eece9723a0a5be657bfb670, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-ladle-gantry-lod1
+    mesh: {fileID: -5399334894491145689, guid: f254a4caca7527d7996570ebf32afe6e, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-ladle-gantry-lod2
+    mesh: {fileID: -7247312223283351762, guid: 0f0e278156b1257f88a276371c08208e, type: 3}
+    texture: {fileID: 0}
   - name: kit-f-manhole-lod0
     mesh: {fileID: 3778074881174335940, guid: 442112b04aab3e34a9258b133cd859dd, type: 3}
     texture: {fileID: 0}
@@ -246,6 +273,33 @@ MonoBehaviour:
     texture: {fileID: 0}
   - name: kit-f-sawtooth-roof-segment-lod1
     mesh: {fileID: 4476852466616772696, guid: 4b58fe57f00ed8db0bb78ec9bcd00689, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-smelter-stack-lod0
+    mesh: {fileID: -3115312888700558208, guid: 15888f768fe361008956d6a4c50e596b, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-smelter-stack-lod1
+    mesh: {fileID: 1778943734096842393, guid: fdc4c8518615cd4ae87aab585e0243c9, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-smelter-stack-lod2
+    mesh: {fileID: 550490745718292789, guid: 80d69abe40638bdaaa67a6dfa225460c, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-spire-top-lod0
+    mesh: {fileID: -3316824478092239004, guid: 306a5006114b16c019a4612abb9a1004, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-spire-top-lod1
+    mesh: {fileID: 7134864910404183689, guid: 60a297d0486d9bc008559ec175b68e15, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-spire-top-lod2
+    mesh: {fileID: -5120357322505480481, guid: 672550594abbac75885add107b4cd731, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-state-booth-lod0
+    mesh: {fileID: 8478844921672355374, guid: c42b45ca9fb214eac9e28524c520dffb, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-state-booth-lod1
+    mesh: {fileID: 3136702880389050961, guid: d310236b1eaeb811288062298371e95c, type: 3}
+    texture: {fileID: 0}
+  - name: kit-f-state-booth-lod2
+    mesh: {fileID: 472035150667390068, guid: f5dd383ec2ff11da49293df014361ca3, type: 3}
     texture: {fileID: 0}
   - name: kit-f-wall-ac-lod0
     mesh: {fileID: -465163413255719284, guid: 3acc374f890d4d910b8c25afc870d7b3, type: 3}
