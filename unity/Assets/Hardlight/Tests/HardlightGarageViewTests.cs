@@ -81,7 +81,8 @@ namespace Hardlight.Tests
             int before = PrivateMaterials();                  // six cached mechs' worth (the shared ink materials are cached by colour, once)
             foreach (var l in Distinct(20, 20)) gm.Show(l, Slot.ArmR, true);
             Assert.LessOrEqual(gm.CachedCount, GarageMech.MaxCached);
-            Assert.LessOrEqual(gm.Turntable.childCount, GarageMech.MaxCached);
+            int mechs = 0; foreach (Transform c in gm.Turntable) if (c.GetComponent<Hardlight.InkKit.Breaker>() != null) mechs++;   // the chest lamp also hangs on the turntable
+            Assert.LessOrEqual(mechs, GarageMech.MaxCached);
             Assert.LessOrEqual(PrivateMaterials(), before, "an evicted mech takes its own materials with it");
         }
 
@@ -216,9 +217,76 @@ namespace Hardlight.Tests
             try
             {
                 var st = GarageStage.Build(root.transform);
-                Assert.AreEqual(2, st.CrewMotion.Walkers); Assert.AreEqual(3, st.CrewMotion.Workers);
+                Assert.AreEqual(GarageCrew.HasStandees ? 0 : 2, st.CrewMotion.Walkers, "round 3: no block walkers beside the canon standees"); Assert.AreEqual(3, st.CrewMotion.Workers);
             }
             finally { Object.DestroyImmediate(root); }
+        }
+
+        // ---- Garage finish (BOARD.md "Garage finish: plan" (a) and (c)): one rule per test
+
+        [Test]
+        public void TheFrameStrip_ListsBreakerThenLongshot_AndOnlyTheBreakerIsAvailable()
+        {
+            var cards = GarageFrames.Cards();
+            Assert.AreEqual(2, cards.Count);
+            Assert.AreEqual(GarageFrames.Breaker, cards[0].Id); Assert.AreEqual(GarageFrames.Longshot, cards[1].Id);
+            Assert.IsTrue(GarageFrames.Available(GarageFrames.Breaker));
+            Assert.IsFalse(GarageFrames.Available(GarageFrames.Longshot), "frames are unbuilt: the Longshot is a tease");
+            foreach (var c in cards)
+            {
+                StringAssert.StartsWith(GarageFrames.Folder, c.ArtPath);
+                Assert.That(c.Uv.width, Is.InRange(0.2f, 0.3f), c.Id + ": one pose of the five");
+                Assert.IsNotNull(GarageFrames.Art(c), c.Id + ": art in Resources");
+            }
+        }
+
+        [Test]
+        public void QAndE_CycleTheCrewTabs_AndOneToThreePickOne()
+        {
+            Assert.AreEqual(GarageScreen.Tab.Powers, GarageScreen.KeyTab(GarageScreen.Tab.Parts, false, true, 0));
+            Assert.AreEqual(GarageScreen.Tab.NextRaid, GarageScreen.KeyTab(GarageScreen.Tab.Parts, true, false, 0), "Q wraps left");
+            Assert.AreEqual(GarageScreen.Tab.Parts, GarageScreen.KeyTab(GarageScreen.Tab.NextRaid, false, true, 0), "E wraps right");
+            Assert.AreEqual(GarageScreen.Tab.NextRaid, GarageScreen.KeyTab(GarageScreen.Tab.Parts, false, false, 3));
+            Assert.IsNull(GarageScreen.KeyTab(GarageScreen.Tab.Parts, false, false, 0));
+        }
+
+        [Test]
+        public void TheScrollArrows_ShowOnlyWhenTheCardsOverflow()
+        {
+            Assert.AreEqual((false, false), GarageScreen.Arrows(4, 0f), "four cards fit");
+            Assert.AreEqual((false, true), GarageScreen.Arrows(GarageScreen.SlotParts(Slot.Shoulder).Count, 0f), "the shoulder's cards overflow: more to the right");
+            Assert.AreEqual((true, false), GarageScreen.Arrows(6, 1f));
+            Assert.AreEqual((true, true), GarageScreen.Arrows(6, 0.5f));
+        }
+
+        [Test]
+        public void TheDropButton_SaysWhereItGoes()
+        {
+            Assert.AreEqual("DROP IN", GarageScreen.DropLabel(false, true, false));
+            Assert.AreEqual(PlayerWords.CityMapCaps, GarageScreen.DropLabel(false, false, false), "QA B1: no op picked");
+            Assert.AreEqual(PlayerWords.RestStopCaps, GarageScreen.DropLabel(false, false, true));
+            Assert.AreEqual("BACK TO LOBBY", GarageScreen.DropLabel(true, true, false));
+        }
+
+        [Test]
+        public void TheSuccessLines_NameWhatHappened_AndStayShort()
+        {
+            Assert.AreEqual("BOUGHT · Shotgun", PlayerWords.Bought("Shotgun"));
+            Assert.AreEqual("FITTED · Rail rifle", PlayerWords.FittedLine("Rail rifle"));
+            Assert.AreEqual("UPGRADED · Mk III", PlayerWords.Upgraded(3));
+            Assert.AreEqual("REPAIRED · Shotgun", PlayerWords.Repaired(new List<string> { "Shotgun" }));
+            Assert.AreEqual("REPAIRED · 3 PARTS", PlayerWords.Repaired(new List<string> { "a", "b", "c" }));
+            foreach (var p in Parts.All) Assert.LessOrEqual(PlayerWords.Bought(p.Name).Length, 32, p.Id + ": one line under the button");
+        }
+
+        [Test]
+        public void TheCardWords_SayRarityAndWear()
+        {
+            Assert.AreEqual("COMMON", PlayerWords.RarityWord(Rarity.Common)); Assert.AreEqual("RARE", PlayerWords.RarityWord(Rarity.Rare)); Assert.AreEqual("EPIC", PlayerWords.RarityWord(Rarity.Epic));
+            Assert.AreEqual("WORN 40%", PlayerWords.WornTag(40));
+            var c = new Campaign(CampaignSave.NewCampaign(7));
+            Assert.AreEqual(0, GarageScreen.WearPct(c, "minigun"), "a starter never wears");
+            Assert.AreEqual(0, GarageScreen.WearPct(c, "rail"), "not owned");
         }
 
         [Test]
@@ -227,6 +295,77 @@ namespace Hardlight.Tests
             Assert.Less(GarageMech.SlotPoint(Slot.ArmR).x, 0f, "the light gun is on the rig's left arm");
             Assert.Greater(GarageMech.SlotPoint(Slot.ArmL).x, 0f, "the heavy is on the rig's right arm");
             Assert.Less(GarageMech.SlotPoint(Slot.Legs).y, GarageMech.SlotPoint(Slot.Shoulder).y);
+        }
+    
+        // ---- garage round 3 (2026-11-20): standees, card crop, the UI after the push, the frame on the pad
+
+        [Test]
+        public void TheGarageUi_WaitsForThePush_ThenFadesIn_AndIsThereAtOnceWhenReduced()
+        {
+            Assert.AreEqual(0f, Hardlight.Runtime.Feel.GarageMotion.UiAlpha(0f, false));
+            Assert.AreEqual(0f, Hardlight.Runtime.Feel.GarageMotion.UiAlpha(Hardlight.Runtime.Feel.GarageMotion.UiDelay, false));
+            Assert.AreEqual(1f, Hardlight.Runtime.Feel.GarageMotion.UiAlpha(Hardlight.Runtime.Feel.GarageMotion.UiDelay + Hardlight.Runtime.Feel.GarageMotion.UiFade, false), 1e-5f);
+            Assert.LessOrEqual(Hardlight.Runtime.Feel.GarageMotion.UiDelay + Hardlight.Runtime.Feel.GarageMotion.UiFade, Hardlight.Runtime.Feel.GarageMotion.IntroTime, "in before the push ends");
+            Assert.AreEqual(1f, Hardlight.Runtime.Feel.GarageMotion.UiAlpha(0f, true));
+        }
+
+        [Test]
+        public void ACardsArt_IsCroppedToABandRoundThePart_InsideTheImage()
+        {
+            var r = GarageScreen.CardCrop(336, 450);
+            Assert.AreEqual(336f, r.width); Assert.GreaterOrEqual(r.y, 0f); Assert.LessOrEqual(r.yMax, 450f);
+            Assert.Less(r.height, 450f * 0.75f, "a band, so the part shows bigger than the whole 3:4 card");
+            Assert.GreaterOrEqual(r.height, 336f / GarageScreen.CardBoxAspect - 0.01f, "never narrower than the art box");
+        }
+
+        [Test]
+        public void APointOnAStandee_SitsOnItsCard_FromTheFeetUp()
+        {
+            var foot = new Vector3(5f, 0f, 6f);
+            var p = GarageCrew.OnStandee(foot, 4.8f, 2f, 0.5f, GarageCrew.StandeeFootV, Vector3.forward);
+            Assert.Less((p - foot).magnitude, 1e-4f, "the foot point is the foot");
+            var left = GarageCrew.OnStandee(foot, 4.8f, 2f, 0f, 0.5f, Vector3.forward);
+            Assert.Less(left.x, foot.x, "u 0 is the lens's left"); Assert.Greater(left.y, 2f);
+            Assert.Greater(new Vector2(GarageStage.SpookyJAt.x, GarageStage.SpookyJAt.z).magnitude, 8f, "the welder stays out of the frame's reach");
+        }
+
+        [Test]
+        public void TheFrameStandsOnThePad_NotInIt()
+        {
+            Assert.GreaterOrEqual(GarageMech.PadLift - 0.44f, 0.15f, "the soles (0.44 m under the origin) clear the turntable's top (0.19 m) within a few cm");
+        }
+    
+        // ---- garage round 4 (game-feel verdict 2026-11-20): the deny, the wipe, the line pop
+
+        [Test]
+        public void TheLongshotDeny_ShakesAQuarterSecond_AndNotWithReducedEffects()
+        {
+            Assert.AreEqual(0f, GarageFrames.ShakeAt(-0.01f, false)); Assert.AreEqual(0f, GarageFrames.ShakeAt(GarageFrames.DenyTime, false));
+            float peak = 0f; for (float t = 0f; t < GarageFrames.DenyTime; t += 0.005f) peak = Mathf.Max(peak, Mathf.Abs(GarageFrames.ShakeAt(t, false)));
+            Assert.Greater(peak, 3f); Assert.LessOrEqual(peak, GarageFrames.DenyShake + 1e-4f);
+            Assert.AreEqual(0f, GarageFrames.ShakeAt(0.05f, true));
+        }
+
+        [Test]
+        public void TheTitleWipe_CoversThenUncovers_AndEnds()
+        {
+            Hardlight.Runtime.Feel.GarageMotion.WipeEdges(Hardlight.Runtime.Feel.GarageMotion.WipeIn, out float a0, out float a1);
+            Assert.AreEqual(0f, a0); Assert.AreEqual(1f, a1, 1e-5f, "covered");
+            Assert.IsTrue(Hardlight.Runtime.Feel.GarageMotion.WipeCovered(Hardlight.Runtime.Feel.GarageMotion.WipeIn));
+            Hardlight.Runtime.Feel.GarageMotion.WipeEdges(Hardlight.Runtime.Feel.GarageMotion.WipeTime - 0.001f, out a0, out a1);
+            Assert.Greater(a0, 0.95f, "nearly uncovered");
+            Hardlight.Runtime.Feel.GarageMotion.WipeEdges(Hardlight.Runtime.Feel.GarageMotion.WipeTime, out a0, out a1);
+            Assert.AreEqual(a0, a1, "no ink after");
+            Assert.Less(Hardlight.Runtime.Feel.GarageMotion.WipeTime, Hardlight.Runtime.Feel.GarageMotion.IntroTime);
+        }
+
+        [Test]
+        public void TheBoughtLine_Pops_AndSettles()
+        {
+            Assert.Greater(Hardlight.Runtime.Feel.GarageFx.LineScale(0f, false), 1.3f);
+            Assert.AreEqual(1f, Hardlight.Runtime.Feel.GarageFx.LineScale(Hardlight.Runtime.Feel.GarageFx.LinePopTime, false));
+            Assert.AreEqual(1f, Hardlight.Runtime.Feel.GarageFx.LineScale(0f, true));
+            Assert.LessOrEqual(Hardlight.Runtime.Feel.GarageCues.For(Hardlight.Runtime.Feel.GarageHook.Buy).ThenAfter, 0.1f, "the clamp inside 0.1 s");
         }
     }
 }

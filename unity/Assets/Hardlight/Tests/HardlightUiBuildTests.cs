@@ -839,6 +839,155 @@ namespace Hardlight.Tests
         }
         static readonly Vector2 GarageScreenShelf = new Vector2(1880f, 290f);
 
+        // ==== Garage finish (BOARD.md "Garage finish: plan" (a) and (c), kr0 2026-11-20)
+
+        // (a) kr0: "tease also the other frame choice. just label it as Not yet available but show the frame art in the selector".
+        [Test]
+        public void Garage_FrameStrip_ShowsBothFramesArt_LongshotGreyedAndStamped()
+        {
+            var s = Garage(); var f = s.Frames;
+            Assert.IsTrue(f.gameObject.activeInHierarchy, "the FRAME strip is up on PARTS");
+            foreach (var c in GarageFrames.Cards())
+            {
+                var pic = f.Picture(c.Id);
+                Assert.IsNotNull(GarageFrames.Art(c), c.Id + ": the canon turnaround is in Resources");
+                Assert.AreEqual(GarageFrames.Art(c), pic.texture, c.Id + ": the card shows its frame art, not the hatch");
+                Assert.AreEqual(c.Uv, pic.uvRect, c.Id + ": cropped to the front pose");
+            }
+            var longshot = f.Card(GarageFrames.Longshot);
+            Assert.AreEqual(GarageFrames.Greyed, f.Picture(GarageFrames.Longshot).color, "greyed");
+            Assert.IsNotNull(longshot.Find("Veil"), "under the hatch");
+            Assert.AreEqual(PlayerWords.NotYetAvailable, Texts(longshot).First(t => t.name == "NotYet").text);
+            Assert.AreEqual(Color.white, f.Picture(GarageFrames.Breaker).color, "the Breaker in full colour");
+            Assert.IsTrue(Texts(f.Card(GarageFrames.Breaker)).Any(t => t.text == PlayerWords.YourFrame));
+            Assert.IsEmpty(f.GetComponentsInChildren<Selectable>(true), "no frame card is a button: Tab and the arrows never reach it");
+            s.OpenTab(GarageScreen.Tab.Powers); Assert.IsFalse(f.gameObject.activeInHierarchy, "PARTS only");
+        }
+
+        [Test]
+        public void Garage_LongshotClick_IsASoftDeny_AndChangesNothing()
+        {
+            var s = Garage(); var f = s.Frames;
+            string code = g.ResumeCode(); var tab = s.Current; var slot = s.CurrentSlot; string sel = s.Selected;
+            var deny = f.Card(GarageFrames.Longshot).GetComponent<FrameDeny>();
+            Assert.IsNotNull(deny, "the Longshot card catches the click");
+            deny.OnPointerClick(new UnityEngine.EventSystems.PointerEventData(null));
+            Assert.IsTrue(f.Click(GarageFrames.Longshot));
+            Assert.AreEqual(2, f.Denies, "each click is refused");
+            Assert.AreEqual(code, g.ResumeCode(), "the campaign code is byte-identical");
+            Assert.AreEqual(tab, s.Current); Assert.AreEqual(slot, s.CurrentSlot); Assert.AreEqual(sel, s.Selected);
+            Assert.IsFalse(f.Click(GarageFrames.Breaker), "the Breaker is the frame you have: nothing to refuse");
+        }
+
+        // (c) G9: every top-left piece clear of the others, on a first visit (the tip up) and after (the counter up), plus the new strip,
+        // COLLECTION and the portraits' tabs; and all inside the 1920 x 1080 layout every aspect shows.
+        [Test]
+        public void Garage_TopPieces_NoOverlap_FirstVisitAndAfter_AtEveryAspect()
+        {
+            var s = Garage();
+            for (int pass = 0; pass < 2; pass++)
+            {
+                if (pass == 1) { g.Campaign.Save.Bank = 50; s.Refresh(); }
+                Assert.AreEqual(pass == 0, s.HintUp, pass == 0 ? "first visit: the tip" : "after: no tip");
+                var pieces = new List<RectTransform> { (RectTransform)s.Scrap.transform.parent, s.StatusPanel, s.Frames.Strip, (RectTransform)s.CollectionButton.transform,
+                    (RectTransform)s.SaveCodeButton.transform, (RectTransform)s.BackButton.transform, s.Panel, (RectTransform)s.DropButton.transform };
+                foreach (GarageScreen.Tab t in Enum.GetValues(typeof(GarageScreen.Tab))) pieces.Add((RectTransform)s.TabButton(t).transform);
+                if (s.HintPanel.gameObject.activeSelf) pieces.Add(s.HintPanel);
+                if (s.CounterPanel.gameObject.activeSelf) pieces.Add(s.CounterPanel);
+                Assert.IsTrue(s.StatusPanel.gameObject.activeSelf, "the status strip shows (NEXT: FIRST LIGHT)");
+                for (int i = 0; i < pieces.Count; i++) for (int j = i + 1; j < pieces.Count; j++) Assert.IsFalse(RectOf(pieces[i]).Overlaps(RectOf(pieces[j])), $"pass {pass}: {pieces[i].name} over {pieces[j].name}");
+                foreach (var over in new[] { s.PowersHolo, s.Note }) Assert.IsFalse(RectOf(over).Overlaps(RectOf(s.Frames.Strip)), over.name + " over the FRAME strip");
+                foreach (var canvas in new[] { new Vector2(1920, 1080), new Vector2(1920, 1200), new Vector2(2520, 1080) })
+                    foreach (var p in pieces)
+                    {
+                        var r = RectOf(p);
+                        Assert.IsTrue(r.xMin >= -canvas.x / 2 && r.xMax <= canvas.x / 2 && r.yMin >= -canvas.y / 2 && r.yMax <= canvas.y / 2, $"{canvas}: {p.name} at {r}");
+                    }
+            }
+        }
+
+        [Test]
+        public void Garage_Cards_ShowRarityMkAndWear()
+        {
+            var s = Garage(); var c = g.Campaign;
+            c.Owned("minigun").Mk = 2;
+            c.Save.Owned.Add(new OwnedPart { Id = "shotgun", Wear = 0.4f });
+            s.Refresh();
+            Text Word(string row, string name) => Texts(s.Rows.First(r => r.name == "Row " + row)).First(t => t.name == name);
+            Assert.AreEqual("EPIC", Word("rail", "Rarity").text); Assert.AreEqual("RARE", Word("shotgun", "Rarity").text); Assert.AreEqual("COMMON", Word("minigun", "Rarity").text);
+            Assert.AreEqual("Mk II", Word("minigun", "Mk").text, "Mk on an owned weapon");
+            Assert.AreEqual("", Word("rail", "Mk").text, "no Mk on a part not owned");
+            Assert.AreEqual(40, GarageScreen.WearPct(c, "shotgun"));
+            Assert.AreEqual("WORN 40%", Word("shotgun", "Worn").text); Assert.IsTrue(Word("shotgun", "Worn").gameObject.activeSelf);
+            Assert.IsFalse(Word("minigun", "Worn").gameObject.activeSelf, "a starter part never wears (WearOf)");
+        }
+
+        [Test]
+        public void Garage_ACardClick_UpdatesInPlace_AndTheSelectedCardStandsApart()
+        {
+            var s = Garage(); int builds = s.CardBuilds; var first = s.Rows[0];
+            var shotgun = s.Rows.First(r => r.name == "Row shotgun");
+            shotgun.onClick.Invoke();
+            Assert.AreEqual("shotgun", s.Selected);
+            Assert.AreEqual(builds, s.CardBuilds, "no rebuild: the focused card keeps its focus (audit G8)");
+            Assert.AreSame(first, s.Rows[0]);
+            Assert.AreEqual(GarageScreen.FacePicked, shotgun.transform.Find("Face").GetComponent<Image>().color, "QA U3: the picked card has its own face");
+            var fitted = s.Rows.First(r => r.name == "Row " + g.Campaign.FittedIn(Slot.ArmR));
+            Assert.AreEqual(GarageScreen.FacePlain, fitted.transform.Find("Face").GetComponent<Image>().color, "the fitted card, not picked, is plain");
+            Assert.AreEqual(HlUi.Done, Texts(fitted).First(t => t.name == "State").color, "FITTED in teal");
+        }
+
+        [Test]
+        public void Garage_ABuy_SaysBoughtAndItsName_AndTheLineClearsOnTheNextChange()
+        {
+            var s = Garage(); var c = g.Campaign; c.Save.Bank = 999; s.Refresh();
+            s.Rows.First(r => r.name == "Row shotgun").onClick.Invoke();
+            s.ActionButton.onClick.Invoke();
+            Assert.IsTrue(c.Owns("shotgun"));
+            Assert.AreEqual(PlayerWords.Bought("Shotgun"), s.Message.text); Assert.AreEqual(HlUi.Done, s.Message.color);
+            s.Refresh();
+            Assert.AreEqual("", s.Message.text, "QA B6: no line outlives a change of state");
+            StringAssert.StartsWith("UPGRADE · ", s.UpgradeButton.GetComponentInChildren<Text>().text, "QA U4: the upgrade has a verb");
+        }
+
+        [Test]
+        public void Garage_TheSlotTab_ShowsNew_ForAnUnseenCratePart()
+        {
+            var s = Garage(); var c = g.Campaign;
+            Assert.IsFalse(s.SlotNewShown(Slot.Shoulder));
+            SalvageRules.Apply(c.Save, SalvageRules.PartItem("cryo")); s.Refresh();
+            Assert.IsTrue(c.Owns("cryo")); Assert.IsTrue(s.SlotNewShown(Slot.Shoulder)); Assert.IsFalse(s.SlotNewShown(Slot.ArmR));
+            SalvageRules.MarkSeen(c.Save, "cryo"); s.Refresh();
+            Assert.IsFalse(s.SlotNewShown(Slot.Shoulder));
+        }
+
+        [Test]
+        public void Garage_CrewTabs_CarryTheirPortraits_AndCollectionIsOnTheGarage()
+        {
+            var s = Garage();
+            for (int i = 0; i < 3; i++)
+            {
+                var t = (GarageScreen.Tab)i; var tex = Krew.Portrait(GarageScreen.TabCrew[i]);
+                if (tex == null) { Assert.IsNull(s.TabFace(t)); continue; }
+                Assert.AreEqual(tex, s.TabFace(t).texture, t + ": the crew portrait");
+            }
+            Assert.AreEqual(KrewSpeaker.SpookyJ, GarageScreen.TabCrew[(int)GarageScreen.Tab.Parts]);
+            Assert.IsTrue(s.CollectionButton.gameObject.activeSelf); Assert.AreEqual(PlayerWords.CollectionCaps, Words(s.CollectionButton));
+        }
+
+        // QA B1/B2: with First Light taken and no op picked, DROP IN plays nothing, so it says CITY MAP and Dao's card says to pick an op.
+        [Test]
+        public void Garage_WithNoOpPicked_DropSaysCityMap_AndDaosCardSaysPickAnOp()
+        {
+            var s = Garage(); var c = g.Campaign;
+            Assert.AreEqual("DROP IN", Words(s.DropButton), "First Light is next: a raid");
+            c.Progress.Take(Ops.FirstLight); s.Refresh(); s.OpenTab(GarageScreen.Tab.NextRaid);
+            Assert.IsNull(g.NextRaidPreview());
+            Assert.AreEqual(PlayerWords.CityMapCaps, Words(s.DropButton));
+            Assert.AreEqual(PlayerWords.PickAnOp, s.NoteName);
+            Assert.IsFalse(s.Note.GetComponentsInChildren<RectTransform>(true).First(r => r.name == "SeedFold").gameObject.activeSelf, "no climb seed or twist");
+        }
+
         [Test]
         public void Garage_Backdrop_LiveByDefault_PlateBehindASwitch()
         {

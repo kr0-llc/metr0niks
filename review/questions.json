@@ -1,5 +1,5 @@
 {
-  "_how": "Open questions and asks for kr0 that have no other home. Any agent may add one: unique id (q-<slug>), kind 'question', title, ask, optional options (2-4 short labels), links (repo paths or URLs), from (agent), added (YYYY-MM-DD), status 'open'. When kr0 answers, record the answer where it belongs and set status 'answered' with 'answer'. See review/README.md.",
+  "_how": "Open questions and asks for kr0 that have no other home. Any agent may add one: unique id (q-<slug>), kind 'question', title, ask, optional options (2-4 short labels), links (repo paths or URLs), optional images (repo image paths, shown full size), from (agent), added (YYYY-MM-DD), status 'open'. When kr0 answers, record the answer where it belongs and set status 'answered' with 'answer'. See review/README.md.",
   "items": [
     {
       "id": "q-story-names",
@@ -1378,6 +1378,66 @@
       "status": "answered",
       "answered": "2026-11-20",
       "answer": "Same as a State board (2) (kr0, Review Desk 2026-11-20), with the note \"yes also improve the visibility of the crackdown meter. it also needs a little juice.\" Recorded in GDD-D150 (Proposed until built) and the GDD Economy line (Planned); the meter visibility and juice is item 6 of the BOARD plan \"Review Desk rulings 2026-11-20\"."
+    },
+    {
+      "id": "q-garage-finish",
+      "kind": "question",
+      "title": "Is the garage looking great and immersive now?",
+      "ask": "Before and after pairs at full resolution (each before is followed by its after): the title to garage move, PARTS, SHOULDER, a part you don't own, POWERS, NEXT RAID and the bay with no UI; then the FRAME strip with the Longshot greyed as NOT YET AVAILABLE, the buy beat, a Longshot click and 21:9. New: the canon crew at their stations (Spooky J welding, Dz33 at her rig, Dao at the counter), sparks, neon, holo screens, steam, rain, the crane, a register-and-clamp beat on a buy, a camera push-in from the title, card art for all 22 parts, rarity/Mk/wear on cards, crew portraits on the tabs, keyboard play, DROP IN with no op says CITY MAP. Still open: the rail rifle on the mech is a placeholder (no mesh yet), Dao's NEXT RAID card covers Dao, and the crew are flat cut-outs. Want another pass, and on what?",
+      "options": [
+        "Looks great, ship it",
+        "Another pass (say what in the note)",
+        "Make the crew 3D next",
+        "Rail rifle mesh next"
+      ],
+      "links": [
+        "feedback/synthetic/qa/2026-11-20-garage-after.md",
+        "feedback/synthetic/qa/2026-11-20-garage-before.md",
+        "feedback/synthetic/2026-11-20-garage-audit.md"
+      ],
+      "images": [
+        "art/hardlight/garage-pass/before/02-transition-frame0.png",
+        "art/hardlight/garage-pass/after/02-transition-frame0.png",
+        "art/hardlight/garage-pass/before/03-transition-frame5-0.5s.png",
+        "art/hardlight/garage-pass/after/03-transition-frame5-0.5s.png",
+        "art/hardlight/garage-pass/before/10-parts-arm-r.png",
+        "art/hardlight/garage-pass/after/10-parts-arm-r.png",
+        "art/hardlight/garage-pass/before/13-parts-shoulder.png",
+        "art/hardlight/garage-pass/after/13-parts-shoulder.png",
+        "art/hardlight/garage-pass/before/16-parts-arm-r-rail-not-owned.png",
+        "art/hardlight/garage-pass/after/16-parts-arm-r-rail-not-owned.png",
+        "art/hardlight/garage-pass/before/30-powers-dz33.png",
+        "art/hardlight/garage-pass/after/30-powers-dz33.png",
+        "art/hardlight/garage-pass/before/31-next-raid-dao.png",
+        "art/hardlight/garage-pass/after/31-next-raid-dao.png",
+        "art/hardlight/garage-pass/before/60-bay-no-ui.png",
+        "art/hardlight/garage-pass/after/60-bay-no-ui.png",
+        "art/hardlight/garage-pass/after/12b-frame-strip-closeup.png",
+        "art/hardlight/garage-pass/after/17a-parts-rail-buy-beat.png",
+        "art/hardlight/garage-pass/after/82-longshot-click-deny.png",
+        "art/hardlight/garage-pass/after/81-parts-21x9.png"
+      ],
+      "from": "Finish the garage experience",
+      "added": "2026-11-20",
+      "status": "open"
+    },
+    {
+      "id": "q-longshot-promise",
+      "kind": "question",
+      "title": "The city map promises the Longshot after op 2, the garage says NOT YET AVAILABLE",
+      "ask": "The city map lists op 2's reward as \"Longshot unlocks\" (the GDD says the Longshot unlocks with Uplink nodes), but frames are not built yet, so the garage's Longshot card always says NOT YET AVAILABLE. A pilot who takes op 2 is promised the Longshot and then refused it. Which fix?",
+      "options": [
+        "Map reward says COMING SOON",
+        "Card shows the unlock (TAKE 2 NODES)",
+        "Leave it until frames are built"
+      ],
+      "links": [
+        "feedback/synthetic/narrative-consistency/2026-11-20-garage-finish.md",
+        "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"
+      ],
+      "from": "Finish the garage experience",
+      "added": "2026-11-20",
+      "status": "open"
     },
     {
       "id": "q-safehouse-chapel-rotation",

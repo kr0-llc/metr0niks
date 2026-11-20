@@ -91,6 +91,28 @@ namespace Hardlight.Runtime.Ui
         public static string NextRaidLevel(int level) => $"LEVEL {level}";
         public static string Roman(int n) => n <= 1 ? "I" : n == 2 ? "II" : "III";
 
+        // ---- the garage finish (BOARD.md "Garage finish: plan", kr0 2026-11-20): the frame tease, the card words, the success line
+        public const string FrameHead = "FRAME", YourFrame = "YOUR FRAME", NotYetAvailable = "NOT YET AVAILABLE";
+        public const string BreakerCaps = "BREAKER", LongshotCaps = "LONGSHOT";
+        public const string CollectionCaps = "COLLECTION";
+        /// QA B1/B2: with no op picked, DROP IN opens the city map (or the rest stop), and Dao's card says so instead of a climb contract.
+        public const string CityMapCaps = "CITY MAP", RestStopCaps = "REST STOP";
+        public const string PickAnOp = "Pick an op at Dao's counter", PickAnOpLine = "The city map picks the next raid.", RestStopNext = "The rest stop is next";
+        /// A card's rarity mark (the GDD sells the parts in three rarities).
+        public static string RarityWord(Rarity r) => r == Rarity.Epic ? "EPIC" : r == Rarity.Rare ? "RARE" : "COMMON";
+        /// An owned weapon's level on its card.
+        public static string MkTag(int mk) => $"Mk {Roman(mk)}";
+        /// A worn part's chip: WORN 40%.
+        public static string WornTag(int pct) => $"WORN {pct}%";
+        /// The success line under the one button.
+        public static string Bought(string name) => $"BOUGHT · {name}";
+        public static string FittedLine(string name) => $"FITTED · {name}";
+        public static string Emptied(string slot) => $"{slot} EMPTIED";
+        public static string Upgraded(int mk) => $"UPGRADED · {MkTag(mk)}";
+        /// Repair names the part it fixed, or counts them (the line is one short row under the button).
+        public static string Repaired(System.Collections.Generic.IList<string> names) =>
+            names == null || names.Count == 0 ? "REPAIRED" : names.Count == 1 ? "REPAIRED · " + names[0] : $"REPAIRED · {names.Count} PARTS";
+
         // ---- the HUD (ASSET-057 hud-v1): the beat under the JUGGERNAUT bar
         public const string UplinkCharged = UplinkCaps + " CHARGED";
         public static string UplinkCharging(int pct) => $"{UplinkCaps} CHARGING {pct}% · HOLD THE ZONE";

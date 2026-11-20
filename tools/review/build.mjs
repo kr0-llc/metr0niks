@@ -238,8 +238,8 @@ function decisionItems() {
 function questionItems() {
   const q = JSON.parse(rd('review/questions.json'));
   const out = q.items.filter(i => i.status === 'open').map(i => ({
-    id: i.id, kind: 'question', title: i.title, ask: i.ask, options: i.options || [], links: i.links || [],
-    from: i.from, source: 'review/questions.json', rev: hash(i.ask + (i.options || []).join()),
+    id: i.id, kind: 'question', title: i.title, ask: i.ask, options: i.options || [], links: i.links || [], images: i.images || [],
+    from: i.from, source: 'review/questions.json', rev: hash(i.ask + (i.options || []).join() + (i.images || []).join()),
   }));
   if (exists('design/proposals.md')) {
     const sec = rd('design/proposals.md').split(/^## /m).find(s => /^3\. Open calls/.test(s)) || '';

@@ -69,9 +69,19 @@ namespace Hardlight.Runtime.Garage
 
         float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
 
+        /// The bay's ambient motion (GarageAmbient): built first, so every prop can register with it.
+        public GarageAmbient Ambient { get; private set; }
+
+        /// Every crew tag painted in the bay (lore-grounded, no new proper noun: the Krew, the brand, Chinglish lines; Garage finish slice b
+        /// replaced NEO-SCRAP, THE SCRAPYARD and HACK THE PLANET). The tests check this list.
+        public static readonly string[] WallTags = { "KREW", "FREE", "SCRAP\nTO\nMECH", "KREW\nONLY", Brand.WordmarkCaps, Brand.Kr0Caps };
+        /// The Chinese lines under them (shown only where the machine has a Chinese font): freedom; our own people; scrap becomes mech.
+        public static readonly string[] WallTagsZh = { "自由", "自己人", "废铁变机甲" };
+
         void Make()
         {
-            Room(); Ceiling(); Gantry(); Pillars(); BackWall(); LeftWall(); Shelves(); Bench(); Props(); Floorwork(); Crew(); Lights();
+            Ambient = gameObject.AddComponent<GarageAmbient>();
+            Room(); Ceiling(); Gantry(); Pillars(); BackWall(); LeftWall(); Shelves(); Bench(); Props(); Floorwork(); Crew(); Lights(); Weather();
         }
 
         // ---- the shell: a slab, a back wall and a left wall, cut away at the front and right
@@ -139,6 +149,15 @@ namespace Hardlight.Runtime.Garage
             Ball(r, new Vector3(0.6f, 9.9f, zg), Vector3.one * 0.9f, Mat(Ink));
             foreach (int sx in new[] { -1, 1 })
                 Strut(r, new Vector3(0.6f, 9.7f, zg), new Vector3(sx * 2.0f, 8.6f, 0.2f), 0.09f, Mat(Ink));       // slings to the shoulders
+            // a spare trolley that creeps along the beam, a hook swinging under it (GarageAmbient)
+            var tr = new GameObject("spare trolley").transform; tr.SetParent(r, false); tr.localPosition = new Vector3(5.2f, h - 0.6f, zg);
+            Box(tr, Vector3.zero, new Vector3(2.0f, 1.2f, 2.2f), dark, null, false);
+            Box(tr, new Vector3(0, -0.2f, -1.12f), new Vector3(1.6f, 0.3f, 0.06f), stripe, null, false);
+            var hook = new GameObject("hook").transform; hook.SetParent(tr, false); hook.localPosition = new Vector3(0, -0.6f, 0);
+            Strut(hook, Vector3.zero, new Vector3(0, -1.8f, 0), 0.07f, Mat(Ink), false);                                    // short: the hook stays above the mech's reach and the REFIT BAY board
+            Box(hook, new Vector3(0, -1.95f, 0), new Vector3(0.7f, 0.35f, 0.5f), Mat(Rust), null, false);
+            Cyl(hook, new Vector3(0, -2.35f, 0), 0.32f, 0.12f, Mat(Ink), new Vector3(90, 0, 0), false);
+            Ambient.SetTrolley(tr, hook, new Vector3(3.6f, 0, zg), new Vector3(7.4f, 0, zg));   // its edge stays clear of the leg (8.65)
         }
 
         // ---- pillars with tags
@@ -148,18 +167,21 @@ namespace Hardlight.Runtime.Garage
             var conc = Mat(Concrete, 0, 9f); var cap = Mat(ConcreteDark);
             Pillar(new Vector3(-14.5f, 0, 11.5f), conc, cap);
             Pillar(new Vector3(15.5f, 0, 12.5f), conc, cap);
-            // HACK THE PLANET, down the left pillar's front, in cyan
+            // the crew's own tag down the left pillar, in cyan: KREW, and freedom in Chinese (or FREE with no Chinese font)
             var p = new Vector3(-14.5f, 0, 11.5f - 1.9f);
-            // release pass 2026-11-18: smaller and lower, so the frame's left edge and the top-left HUD no longer cut it to "ACK THE LANET"
-            Tag(r, "HACK\nTHE\nPLANET", p + new Vector3(0.35f, 6.9f, -0.06f), 0f, 1.2f, CyanSoft, FontStyle.BoldAndItalic, TextAnchor.MiddleCenter, 4f);
+            // release pass 2026-11-18: small and low, so the frame's left edge and the top-left HUD never cut it
+            Tag(r, WallTags[0], p + new Vector3(0.35f, 7.6f, -0.06f), 0f, 1.3f, CyanSoft, FontStyle.BoldAndItalic, TextAnchor.MiddleCenter, 4f);
+            if (ZhTag(r, WallTagsZh[0], p + new Vector3(0.35f, 6.1f, -0.07f), 0f, 1.1f, Pink, -3f) == null)
+                Tag(r, WallTags[1], p + new Vector3(0.35f, 6.2f, -0.07f), 0f, 0.9f, Pink, FontStyle.BoldAndItalic, TextAnchor.MiddleCenter, -3f);
             Ball(r, p + new Vector3(-0.2f, 3.5f, -0.02f), new Vector3(1.4f, 1.5f, 0.05f), Mat(Cream, 0, 0));           // skull tag
             Ball(r, p + new Vector3(-0.55f, 3.6f, -0.08f), new Vector3(0.38f, 0.42f, 0.05f), Mat(Ink));
             Ball(r, p + new Vector3(0.15f, 3.6f, -0.08f), new Vector3(0.38f, 0.42f, 0.05f), Mat(Ink));
             Box(r, p + new Vector3(-0.2f, 3.0f, -0.05f), new Vector3(0.7f, 0.4f, 0.05f), Mat(Cream));
             // hazard sign on the right pillar, the tag in pink
             var q = new Vector3(15.5f, 0, 12.5f - 1.9f);
-            Tag(r, "NEO\nSCRAP", q + new Vector3(0, 8.6f, -0.06f), 0f, 2.1f, PinkSoft, FontStyle.BoldAndItalic, TextAnchor.MiddleCenter, -3f);
-            Hazard(q + new Vector3(0, 4.2f, -0.06f));
+            Tag(r, WallTags[2], q + new Vector3(0, 8.4f, -0.06f), 0f, 1.25f, PinkSoft, FontStyle.BoldAndItalic, TextAnchor.MiddleCenter, -3f);   // what the Krew does (lore faction.crew)
+            ZhTag(r, WallTagsZh[2], q + new Vector3(0, 6.2f, -0.07f), 0f, 0.7f, CyanSoft, 2f);
+            // no hazard diamond here: from the front camera it sat on Dao's head at the counter (garage after pass 2026-11-20)
             // a poster and a sticker or two
             Box(r, q + new Vector3(-0.8f, 2.3f, -0.05f), new Vector3(0.9f, 1.2f, 0.06f), Mat(Cream), new Vector3(0, 0, 6), false);
             Box(r, p + new Vector3(0.9f, 1.9f, -0.05f), new Vector3(0.7f, 0.9f, 0.06f), Mat(PinkSoft), new Vector3(0, 0, -5), false);
@@ -187,8 +209,13 @@ namespace Hardlight.Runtime.Garage
         void BackWall()
         {
             float z = BackZ - 0.1f;
-            // the brand across the header, the 0 in pink, lit
-            Tag(r, Brand.WordmarkCaps + "  <size=40>REFIT BAY</size>", new Vector3(-8f, WallH - 1.6f, BackZ - 2.28f), 0f, 1.8f, Cream, FontStyle.BoldAndItalic);
+            // the brand on a hung sign board right of the mech, the 0 in pink, lit; low enough that the garage's top bar never covers it
+            // (QA 2026-11-20 U14: on the header it sat under the tabs in every framing)
+            var board = new Vector3(8.6f, 9.95f, BackZ - 1.9f);
+            Box(r, board + new Vector3(0, 0, 0.12f), new Vector3(8.4f, 1.9f, 0.18f), Mat(Hex("2c2a3e")), null, false);
+            Box(r, board + new Vector3(0, -0.98f, 0.08f), new Vector3(8.6f, 0.08f, 0.1f), Mat(Pink, 1.6f), null, false);
+            foreach (int sx in new[] { -1, 1 }) Strut(r, board + new Vector3(sx * 3.6f, 0.95f, 0.12f), board + new Vector3(sx * 3.6f, 2.0f, 0.4f), 0.05f, Mat(Ink), false);
+            Tag(r, Brand.WordmarkCaps + "  <size=40>REFIT BAY</size>", board + new Vector3(0, 0.05f, -0.02f), 0f, 1.15f, Cream, FontStyle.BoldAndItalic);
             // roller shutter
             var sh = Mat(Hex("8d90ac"));
             Box(r, new Vector3(-6.5f, 4.7f, z), new Vector3(10.6f, 9.4f, 0.3f), Mat(SteelDark));
@@ -242,11 +269,18 @@ namespace Hardlight.Runtime.Garage
         void LeftWall()
         {
             float x = LeftX + 0.1f;
-            Tag(r, "NEO-SCRAP", new Vector3(x + 0.2f, 11f, 2f), -90f, 2.8f, PinkSoft, FontStyle.BoldAndItalic, TextAnchor.MiddleCenter, 4f);
-            Tag(r, "THE\nSCRAPYARD", new Vector3(x + 0.2f, 6.4f, 8.5f), 90f, 1.4f, Cream, FontStyle.Bold);
+            Tag(r, Brand.WordmarkCaps, new Vector3(x + 0.2f, 11f, 2f), -90f, 2.4f, PinkSoft, FontStyle.BoldAndItalic, TextAnchor.MiddleCenter, 4f);
+            Tag(r, WallTags[3], new Vector3(x + 0.2f, 6.4f, 8.5f), 90f, 1.4f, Cream, FontStyle.Bold);
+            ZhTag(r, WallTagsZh[1], new Vector3(x + 0.2f, 4.6f, 8.5f), 90f, 0.9f, CyanSoft);
             for (int i = 0; i < 3; i++) Cyl(r, new Vector3(x + 0.6f + i * 0.5f, 7.4f - i * 0.4f, -2f), 0.22f, 24f, Mat(i == 1 ? Rust : Hex("7a82a6")), new Vector3(90, 0, 0), false);
             Hologram(new Vector3(x + 2.0f, 6.4f, -4.4f), -80f, 5.2f, 3.4f, 0);
             Hologram(new Vector3(-12.5f, 6.4f, 15.9f), 0f, 3.6f, 2.4f, 1);
+            // steam from the pipe run's open joint, drips from the header pipe and the cut-away's roof edge
+            Ambient.AddVent(new Vector3(-15.5f, WallH - 4.6f, BackZ - 1.4f), new Vector3(0.3f, -0.4f, -0.8f), 5.5f, 4, 1.4f);
+            Ambient.AddVent(new Vector3(12.4f, 0.2f, 0.4f), new Vector3(0f, 1.1f, 0f), 6.5f, 3, 1.2f);   // a floor grate by Spooky J's bench
+            Ambient.AddDrip(new Vector3(-9.0f, WallH - 4.8f, BackZ - 0.7f), 0f, 1.6f);
+            Ambient.AddDrip(new Vector3(13.6f, WallH - 4.8f, BackZ - 0.7f), 0f, 2.1f);
+            for (int i = 0; i < 4; i++) Ambient.AddDrip(new Vector3(23.6f, WallH + 0.1f, -6f + i * 6.5f), 0f, 1.1f + i * 0.35f);
         }
 
         // ---- shelves of salvage, a workbench
@@ -302,7 +336,7 @@ namespace Hardlight.Runtime.Garage
             Cyl(g, new Vector3(-3.4f, 3.55f, -0.2f), 0.2f, 1.6f, Mat(Hex("c4c8dc")), new Vector3(0, 0, 90));
             Ball(g, new Vector3(-2.5f, 3.62f, -0.2f), Vector3.one * 0.28f, Mat(Cyan, 3.5f), false);
             PointLight(g, new Vector3(-2.5f, 4.2f, -0.6f), Cyan, 9f, 5f);
-            Hologram(new Vector3(9.8f, 8.4f, 13.0f), 0f, 3.8f, 2.4f, 2);
+            Hologram(new Vector3(9.8f, 7.6f, 13.0f), 0f, 3.8f, 2.0f, 2);
         }
 
         // ---- floor props, drums, crates, a rolling tool chest, a tread
@@ -378,27 +412,126 @@ namespace Hardlight.Runtime.Garage
             Cable(r, new Vector3(5f, WallH - 2f, -2f), new Vector3(15f, WallH - 2f, -2f), 3.8f, 0.14f, pink, 12);
             Cable(r, new Vector3(-20f, WallH - 2f, 6f), new Vector3(-14f, WallH - 2f, 6f), 3.0f, 0.14f, cyan, 10);
             Cable(r, new Vector3(2f, WallH - 2f, 4f), new Vector3(0.6f, 14f, 1.5f), 2.0f, 0.12f, dark, 8);
+            FrontRightProps();
+        }
+
+        // round 4 GF-7: the bare floor at the front right (the lens's bottom right corner) gets a corner of work: stacked crates with a
+        // tarp, a coil of cable, a tyre, a jerry can and an oil stain, all out of the frame's reach (> 8 m from the pad's centre)
+        void FrontRightProps()
+        {
+            var tan = Mat(Tan, 0, 8f); var ink = Mat(Ink); var rust = Mat(Rust);
+            var g = new GameObject("front right props").transform; g.SetParent(r, false); g.localPosition = new Vector3(10.2f, 0f, -2.6f); g.localRotation = Quaternion.Euler(0, -18f, 0); g.localScale = Vector3.one * 0.8f;
+            Stand(g, new Vector3(0f, 0f, 0f), new Vector3(2.0f, 1.6f, 1.6f), tan);                                      // crates
+            Stand(g, new Vector3(1.9f, 0f, 0.3f), new Vector3(1.5f, 1.2f, 1.4f), Mat(Hex("b98f5c"), 0, 8f));
+            Stand(g, new Vector3(0.3f, 1.6f, 0.1f), new Vector3(1.4f, 1.1f, 1.2f), tan);
+            Box(g, new Vector3(0.2f, 2.75f, 0.05f), new Vector3(1.6f, 0.08f, 1.4f), Mat(Teal), new Vector3(0, 0, 4), false);   // a tarp on top
+            Box(g, new Vector3(-0.6f, 0.8f, -0.82f), new Vector3(0.7f, 0.5f, 0.03f), Mat(Cream), null, false);                 // a stencil plate
+            // a coil of cable: stacked rings
+            for (int i = 0; i < 4; i++) Cyl(g, new Vector3(-2.8f, 0.08f + i * 0.13f, -0.6f), 0.9f - i * 0.05f, 0.11f, ink, null, false);
+            Cyl(g, new Vector3(-2.8f, 0.6f, -0.6f), 0.45f, 0.06f, Mat(SteelDark), null, false);
+            // a tyre leaning on the crates and a jerry can
+            Cyl(g, new Vector3(1.2f, 0.95f, -1.0f), 0.95f, 0.45f, Mat(Hex("2b2a3e")), new Vector3(80, 0, 0));
+            Cyl(g, new Vector3(1.2f, 0.95f, -1.25f), 0.45f, 0.06f, Mat(Steel), new Vector3(80, 0, 0), false);
+            Stand(g, new Vector3(-1.6f, 0f, -1.3f), new Vector3(0.5f, 0.75f, 0.3f), rust);
+            // an oil stain spreading from the crates toward the pad
+            Cyl(g, new Vector3(-1.4f, 0.03f, -2.2f), 1.6f, 0.02f, Mat(Hex("5b5d78")), null, false);
+            Cyl(g, new Vector3(-2.5f, 0.032f, -2.9f), 0.7f, 0.02f, Mat(Hex("5b5d78")), null, false);
         }
 
         // ---- the crew at work
 
-        // Some work in place, some walk short lines behind or beside the mech, never in front of it (GarageCrew, kr0 2026-11-08).
+        // The named crew at their stations (lore place.garage: Spooky J's bench, Dz33's rig, Dao's counter; Garage finish slice b), clear of
+        // the mech's reach as it sways on the turntable (QA 2026-11-20 B9: the rail rifle poked through a figure), and two unnamed Krew
+        // walking short lines behind the mech, never in front of it (kr0 2026-11-08).
         public GarageCrew CrewMotion { get; private set; }
+        /// Where Spooky J's arc meets the work on his bench (stage local): the sparks stream from here.
+        public static Vector3 SparkAt => GarageCrew.OnStandee(SpookyJAt, CrewH, CrewH * SpookyAspect, TorchU, TorchV, FrontLook - FrontPos);
+        /// The named crew's standee height (the bench, rig and counter are built for crew this tall beside the 8 m frame); Dz33 is shorter.
+        public const float CrewH = 4.8f, Dz33H = 4.15f, SpookyAspect = 274f / 640f;
+        /// Spooky J's torch tip on his cut-out (u from the left, v from the foot): the weld sparks stream from it.
+        public const float TorchU = 0.03f, TorchV = 0.33f, BenchTop = 1.75f;
+        public static readonly Vector3 BenchAt = new Vector3(6.4f, 0f, 5.2f), SpookyJAt = new Vector3(7.4f, 0f, 6.3f), Dz33At = new Vector3(-6.6f, 0f, 6.8f), DaoAt = new Vector3(14.6f, 0f, 8.6f);
 
         void Crew()
         {
             CrewMotion = gameObject.AddComponent<GarageCrew>();
-            var tech = Person(new Vector3(-7.4f, 0, -2.4f), 55f, Hex("e6659a"), Hex("2b2a3e"), 1);      // a tech with a tablet: turns and taps
-            CrewMotion.AddWorker(tech, GarageCrew.Work.Tablet, 0.3f, null, null, tech.Find("tablet"));
-            var welder = Person(new Vector3(6.0f, 0, 4.2f), 55f, Hex("5fc5d8"), Hex("5b3a3a"), 2);      // a welder behind the mech's line: the arc flickers
-            CrewMotion.AddWorker(welder, GarageCrew.Work.Weld, 1.1f, welder.GetComponentInChildren<Light>(), welder.Find("spark"));
-            var crouch = Person(new Vector3(-9.6f, 0, 4.4f), 130f, Hex("d2587d"), Hex("c9c9d8"), 0);     // crouched, checking a part: bobs
-            CrewMotion.AddWorker(crouch, GarageCrew.Work.Crouch, 2.0f);
-            var bench = Person(new Vector3(8.6f, 0, 11.4f), 180f, Hex("5fc5d8"), Hex("2b2a3e"), 3);      // from the bench to the shelf and back
-            CrewMotion.AddWalker(bench, new Vector3(8.6f, 0, 11.0f), new Vector3(13.2f, 0, 10.2f), 1.3f, 2.5f, 0f);
-            var carrier = Person(new Vector3(-6f, 0, 6.2f), 90f, Hex("e8c16a"), Hex("5b3a3a"), 3);      // carries a crate across the back of the bay
-            Box(carrier, new Vector3(0, 3.3f, -1.3f), new Vector3(1.4f, 1.0f, 1.0f), Mat(Tan));
-            CrewMotion.AddWalker(carrier, new Vector3(-7f, 0, 6.2f), new Vector3(4.4f, 0, 6.2f), 1.6f, 1.8f, 3.5f);
+            CrewMotion.Ambient = Ambient;
+            WeldBench(); HackRig(); Counter();
+            // garage round 3: the three named crew are their canon standees (Resources/Ui/Garage/Crew); the block figures stay as the fallback
+            var spooky = GarageCrew.Standee(r, "Spooky J", "spooky-j", SpookyJAt, CrewH) ?? GarageCrew.SpookyJ(r, SpookyJAt, -12f);
+            var arc = PointLight(r, SparkAt + new Vector3(0f, 0.5f, -0.8f), Hex("7fe9ff"), 8f, 3f);
+            Ball(r, SparkAt, Vector3.one * 0.26f, Mat(Cyan, 3.5f), false).name = "arc";
+            CrewMotion.AddCrew(spooky, GarageCrew.Work.Weld, 1.1f, arc);
+            CrewMotion.AddCrew(GarageCrew.Standee(r, "Dz33", "dz33", Dz33At, Dz33H) ?? GarageCrew.Dz33(r, Dz33At, -22f), GarageCrew.Work.Rig, 0.4f);
+            CrewMotion.AddCrew(GarageCrew.Standee(r, "Dao Mandela", "dao-mandela", DaoAt, CrewH) ?? GarageCrew.Dao(r, DaoAt, 14f), GarageCrew.Work.Counter, 2.3f);
+            // round 3: the two unnamed block walkers are gone; beside the three canon standees they read as placeholders
+            if (!GarageCrew.HasStandees)
+            {
+                var bench = Person(new Vector3(8.6f, 0, 11.4f), 180f, Hex("5fc5d8"), Hex("2b2a3e"), 3);      // from the back bench to the shelf and back
+                CrewMotion.AddWalker(bench, new Vector3(7.4f, 0, 11.6f), new Vector3(12.0f, 0, 11.0f), 1.3f, 2.5f, 0f);
+                var carrier = Person(new Vector3(-6f, 0, 8.2f), 90f, Hex("e8c16a"), Hex("5b3a3a"), 3);      // carries a crate across the back of the bay
+                Box(carrier, new Vector3(0, 3.3f, -1.3f), new Vector3(1.4f, 1.0f, 1.0f), Mat(Tan));
+                CrewMotion.AddWalker(carrier, new Vector3(-6.5f, 0, 8.4f), new Vector3(4.4f, 0, 8.4f), 1.6f, 1.8f, 3.5f);
+            }
+        }
+
+        // Spooky J's weld bench: a steel top on legs, a salvaged forearm clamped in a vise, a gas bottle
+        void WeldBench()
+        {
+            var g = new GameObject("weld bench").transform; g.SetParent(r, false); g.localPosition = BenchAt;   // round 3: in the open between the frame and the gantry leg (behind the leg the lens never saw it) g.localRotation = Quaternion.Euler(0, -12f, 0);
+            // round 3: a low bench (top 1.75 m), so the standee's torch, at his hip, meets the work on it
+            Box(g, new Vector3(0, BenchTop, 0), new Vector3(3.6f, 0.3f, 1.8f), Mat(Hex("8a8fae")));
+            foreach (int sx in new[] { -1, 1 }) foreach (int sz in new[] { -1, 1 }) Stand(g, new Vector3(sx * 1.6f, 0, sz * 0.75f), new Vector3(0.25f, BenchTop - 0.15f, 0.25f), Mat(SteelDark));
+            Box(g, new Vector3(0, 0.65f, 0), new Vector3(3.2f, 0.2f, 1.5f), Mat(Steel));
+            Cyl(g, new Vector3(0.1f, BenchTop + 0.4f, 0), 0.38f, 1.9f, Mat(Hex("d7948a")), new Vector3(0, 0, 90));      // the salvaged forearm on the bench
+            Box(g, new Vector3(-1.2f, BenchTop + 0.4f, 0), new Vector3(0.5f, 0.6f, 0.7f), Mat(Ink));                      // the vise
+            Cyl(g, new Vector3(-2.3f, 1.3f, 0.4f), 0.4f, 2.6f, Mat(Teal));                                      // the gas bottle (round 3: at the left end, Spooky J works the right)
+            Cyl(g, new Vector3(-2.3f, 2.7f, 0.4f), 0.15f, 0.3f, Mat(Ink), null, false);
+        }
+
+        // Dz33's rig: a low desk with a glowing keyboard, three screens on a frame behind her (their lines scroll with GarageAmbient), a
+        // floating holo panel angled toward the mech, and her cables to the floor run
+        void HackRig()
+        {
+            var g = new GameObject("hack rig").transform; g.SetParent(r, false); g.localPosition = Dz33At; g.localRotation = Quaternion.Euler(0, -22f, 0);
+            Box(g, new Vector3(0, 1.75f, -1.35f), new Vector3(3.2f, 0.22f, 1.2f), Mat(Hex("4c4f6c")));
+            foreach (int sx in new[] { -1, 1 }) Stand(g, new Vector3(sx * 1.4f, 0, -1.35f), new Vector3(0.22f, 1.65f, 1.0f), Mat(SteelDark));
+            Box(g, new Vector3(0, 1.9f, -1.5f), new Vector3(1.6f, 0.06f, 0.5f), Mat(Cyan, 1.6f), null, false);                       // the keyboard glow
+            foreach (int sx in new[] { -1, 1 }) Stand(g, new Vector3(sx * 2.1f, 0, 1.3f), new Vector3(0.22f, 7.4f, 0.22f), Mat(SteelDark));
+            Box(g, new Vector3(0, 7.3f, 1.3f), new Vector3(4.6f, 0.22f, 0.3f), Mat(SteelDark));
+            HoloIn(g, new Vector3(-1.0f, 4.5f, 1.2f), 0f, 1.9f, 1.4f, 3);
+            HoloIn(g, new Vector3(1.0f, 4.5f, 1.2f), 0f, 1.9f, 1.4f, 4);
+            HoloIn(g, new Vector3(0f, 6.3f, 1.2f), 0f, 3.6f, 1.6f, 5);
+            HoloIn(g, new Vector3(2.9f, 4.6f, -0.2f), -35f, 1.6f, 1.2f, 6);                                                         // the floating panel
+            Run(r, new[] { Dz33At + new Vector3(0.6f, 0.2f, 1.6f), Dz33At + new Vector3(3f, 0.2f, 2.4f), new Vector3(-3f, 0.24f, 1f) }, 0.12f, Mat(Teal));
+        }
+
+        // a hologram under a station's own transform (the same look as Hologram, in the rig group)
+        void HoloIn(Transform parent, Vector3 pos, float yaw, float w, float h, int variant)
+        {
+            var keep = r; r = parent;
+            Hologram(pos, yaw, w, h, variant, GarageAmbient.RigScreens);
+            r = keep;
+        }
+
+        // Dao's counter: a salvage counter with a pink stripe, a register with a drawer (it slides out on a buy), a desk lamp, a crate of parts
+        void Counter()
+        {
+            var g = new GameObject("counter").transform; g.SetParent(r, false); g.localPosition = DaoAt + new Vector3(0f, 0f, -1.5f); g.localRotation = Quaternion.Euler(0, 14f, 0);
+            Box(g, new Vector3(0, 1.3f, 0), new Vector3(4.6f, 2.6f, 1.4f), Mat(Rust));
+            Box(g, new Vector3(0, 2.7f, 0), new Vector3(4.9f, 0.2f, 1.7f), Mat(Hex("8a8fae")));
+            Box(g, new Vector3(0, 1.9f, -0.72f), new Vector3(4.6f, 0.18f, 0.06f), Mat(Pink, 1.4f), null, false);
+            Box(g, new Vector3(0, 0.9f, -0.72f), new Vector3(3.8f, 0.9f, 0.05f), Mat(Cream), null, false);                          // a paper notice on the front
+            var reg = new GameObject("register").transform; reg.SetParent(g, false); reg.localPosition = new Vector3(-1.9f, 2.8f, 0f);   // round 3: left of Dao, clear of their shoulder
+            Box(reg, new Vector3(0, 0.45f, 0.1f), new Vector3(1.4f, 0.9f, 1.0f), Mat(Hex("3b3f52")));
+            Box(reg, new Vector3(0, 1.05f, 0.3f), new Vector3(1.0f, 0.5f, 0.1f), Mat(Cyan, 1.6f), new Vector3(-15, 0, 0), false);
+            var drawer = Box(reg, new Vector3(0, 0.15f, -0.25f), new Vector3(1.3f, 0.28f, 0.9f), Mat(Hex("5d6798"))).transform;
+            CrewMotion.SetDrawer(drawer);
+            Strut(g, new Vector3(1.6f, 2.8f, 0.3f), new Vector3(1.3f, 4.2f, 0f), 0.06f, Mat(Ink), false);                               // the desk lamp's arm
+            Cyl(g, new Vector3(1.1f, 4.15f, -0.15f), 0.32f, 0.35f, Mat(Ink), new Vector3(30, 0, 0), false);
+            PointLight(g, new Vector3(1.0f, 3.6f, -0.4f), Hex("ffe2b0"), 6f, 2.6f);
+            Stand(g, new Vector3(2.9f, 0f, 0.9f), new Vector3(1.6f, 1.4f, 1.4f), Mat(Tan), 8f);                                       // the parts crate
+            Cyl(g, new Vector3(2.9f, 1.6f, 0.9f), 0.4f, 0.5f, Mat(Hex("8b92b4")), new Vector3(0, 0, 90));
         }
 
         // pose 0: crouch, 1: stand holding a tablet, 2: stand, arms forward (welder), 3: stand at the bench
@@ -438,7 +571,7 @@ namespace Hardlight.Runtime.Garage
 
         // ---- holograms: flat cyan screens with code lines and a graph (ink-solid, not transparent)
 
-        void Hologram(Vector3 pos, float yaw, float w, float h, int variant)
+        void Hologram(Vector3 pos, float yaw, float w, float h, int variant, int group = GarageAmbient.WallScreens)
         {
             var g = new GameObject("holo").transform; g.SetParent(r, false); g.localPosition = pos; g.localRotation = Quaternion.Euler(0, yaw, 0);
             Box(g, Vector3.zero, new Vector3(w + 0.25f, h + 0.25f, 0.06f), Mat(Hex("2d6f80")), null, false);
@@ -450,14 +583,15 @@ namespace Hardlight.Runtime.Garage
             {
                 float len = (0.25f + (float)rr.NextDouble() * 0.6f) * w * (variant == 1 ? 0.8f : 0.55f);
                 float x = -w * 0.5f + 0.25f + len * 0.5f + ((i % 3 == 0) ? 0.3f : 0f);
-                Box(g, new Vector3(x - (variant == 1 ? 0 : w * 0.1f), h * 0.5f - 0.42f - i * (h - 0.9f) / lines, -0.08f), new Vector3(len, 0.09f, 0.03f), line, null, false);
+                var ln = Box(g, new Vector3(x - (variant == 1 ? 0 : w * 0.1f), h * 0.5f - 0.42f - i * (h - 0.9f) / lines, -0.08f), new Vector3(len, 0.09f, 0.03f), line, null, false);
+                Ambient.AddLine(ln.transform, h * 0.5f - 0.3f, -h * 0.5f + 0.3f, group);   // the lines scroll up and wrap (GarageAmbient)
             }
-            if (variant != 1)
+            if (variant != 1 && w >= 3f)
             {   // a bar graph and a ring on the right of the screen
                 for (int i = 0; i < 5; i++) { float bh = 0.2f + (float)rr.NextDouble() * 0.5f; Box(g, new Vector3(w * 0.22f + i * 0.2f, -h * 0.25f + bh * 0.5f, -0.08f), new Vector3(0.13f, bh, 0.03f), Mat(Pink, 1.8f), null, false); }
                 Cyl(g, new Vector3(w * 0.28f, h * 0.2f, -0.08f), 0.45f, 0.03f, Mat(Hex("3d9fb3"), 1.0f), new Vector3(90, 0, 0), false);
             }
-            PointLight(g, new Vector3(0, 0, -2.2f), Cyan, 9f, 2.2f);
+            if (w >= 3f) PointLight(g, new Vector3(0, 0, -2.2f), Cyan, 9f, 2.2f);   // the rig's small screens share the big one's light
         }
 
         // ---- neon tubes and their pools of light
@@ -465,25 +599,34 @@ namespace Hardlight.Runtime.Garage
         void Lights()
         {
             // tubes under the header and the beam, and on the left wall (as in the board: pink slanted over the mech, cyan on the left)
-            Tube(new Vector3(-9f, WallH - 3.6f, BackZ - 2.4f), new Vector3(1f, WallH - 3.6f, BackZ - 2.4f), Pink);
-            Tube(new Vector3(6f, WallH - 3.6f, BackZ - 2.4f), new Vector3(15f, WallH - 3.6f, BackZ - 2.4f), Cyan);
-            Tube(new Vector3(LeftX + 2.4f, WallH - 3.6f, 14f), new Vector3(LeftX + 2.4f, WallH - 3.6f, 3f), Cyan);
-            Tube(new Vector3(-6f, WallH - 3.2f, -9f), new Vector3(8f, WallH - 3.2f, -9f), Pink);
-            Tube(new Vector3(-3f, WallH - 3.2f, 3.5f), new Vector3(3f, WallH - 3.2f, 3.5f), PinkSoft);
-            Tube(new Vector3(LeftX + 0.4f, 1.0f, 14f), new Vector3(LeftX + 0.4f, 1.0f, -10f), Pink, 0.12f);          // a skirting glow
-            // pools
-            PointLight(r, new Vector3(-4f, 12.5f, 16f), Pink, 20f, 5.5f);
-            PointLight(r, new Vector3(11f, 14f, 16f), Cyan, 18f, 4.6f);
-            PointLight(r, new Vector3(-21f, 13f, 8f), Cyan, 18f, 4.5f);
-            PointLight(r, new Vector3(0f, 13f, -8f), PinkSoft, 22f, 4f);
+            // pools (each tube's pool dims with it: GarageAmbient)
+            var pinkBack = PointLight(r, new Vector3(-4f, 12.5f, 16f), Pink, 20f, 5.5f);
+            var cyanBack = PointLight(r, new Vector3(11f, 14f, 16f), Cyan, 18f, 4.6f);
+            var cyanLeft = PointLight(r, new Vector3(-21f, 13f, 8f), Cyan, 18f, 4.5f);
+            var pinkFront = PointLight(r, new Vector3(0f, 13f, -8f), PinkSoft, 22f, 4f);
             PointLight(r, new Vector3(2f, 8f, -5f), Hex("fff0d8"), 26f, 4f);   // a warm work light on the mech
+            // the tubes hum; the back-left pink one has a bad ballast and stutters now and then (never a strobe)
+            Ambient.AddNeon(Tube(new Vector3(-9f, WallH - 3.6f, BackZ - 2.4f), new Vector3(1f, WallH - 3.6f, BackZ - 2.4f), Pink), Pink, 1.5f, true, pinkBack);
+            Ambient.AddNeon(Tube(new Vector3(6f, WallH - 3.6f, BackZ - 2.4f), new Vector3(15f, WallH - 3.6f, BackZ - 2.4f), Cyan), Cyan, 1.5f, false, cyanBack);
+            Ambient.AddNeon(Tube(new Vector3(LeftX + 2.4f, WallH - 3.6f, 14f), new Vector3(LeftX + 2.4f, WallH - 3.6f, 3f), Cyan), Cyan, 1.5f, false, cyanLeft);
+            Ambient.AddNeon(Tube(new Vector3(-6f, WallH - 3.2f, -9f), new Vector3(8f, WallH - 3.2f, -9f), Pink), Pink, 1.5f, false, pinkFront);
+            Ambient.AddNeon(Tube(new Vector3(-3f, WallH - 3.2f, 3.5f), new Vector3(3f, WallH - 3.2f, 3.5f), PinkSoft), PinkSoft, 1.5f, false, null);
+            Ambient.AddNeon(Tube(new Vector3(LeftX + 0.4f, 1.0f, 14f), new Vector3(LeftX + 0.4f, 1.0f, -10f), Pink, 0.12f), Pink, 1.5f, false, null);   // a skirting glow
         }
 
-        void Tube(Vector3 a, Vector3 b, Color c, float radius = 0.28f)
+        Renderer Tube(Vector3 a, Vector3 b, Color c, float radius = 0.28f)
         {
-            Box(r, (a + b) * 0.5f, new Vector3(Mathf.Max(0.3f, Mathf.Abs(b.x - a.x) + radius * 2), radius * 2, Mathf.Max(0.3f, Mathf.Abs(b.z - a.z) + radius * 2)), Mat(c, 1.5f), null, false);
+            var glow = Box(r, (a + b) * 0.5f, new Vector3(Mathf.Max(0.3f, Mathf.Abs(b.x - a.x) + radius * 2), radius * 2, Mathf.Max(0.3f, Mathf.Abs(b.z - a.z) + radius * 2)), Mat(c, 1.5f), null, false);
             foreach (var e in new[] { a, b }) Box(r, e, new Vector3(radius * 2.6f, radius * 3.4f, radius * 2.6f), Mat(SteelDark), null, false);
             Box(r, (a + b) * 0.5f + new Vector3(0, radius * 2.2f, 0), new Vector3(Mathf.Max(0.3f, Mathf.Abs(b.x - a.x)) + 0.2f, 0.16f, Mathf.Max(0.3f, Mathf.Abs(b.z - a.z)) + 0.2f), Mat(SteelDark), null, false);
+            return glow.GetComponent<Renderer>();
+        }
+
+        // rain past the cut-away on the right and over the back wall; dust in the work light over the mech (GarageAmbient)
+        void Weather()
+        {
+            Ambient.Init(SparkAt, new Vector3(2f, 7f, -4f), new Vector3(12f, 8f, 6f),
+                new Vector3(31f, 12f, 2f), new Vector3(12f, 1f, 36f), new Vector3(3f, WallH + 6f, BackZ + 4f), new Vector3(60f, 1f, 6f));
         }
     }
 }

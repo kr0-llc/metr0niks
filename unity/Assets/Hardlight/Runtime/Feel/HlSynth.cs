@@ -470,8 +470,8 @@ namespace Hardlight.Runtime.Feel
 
         // ---- the quiet city bed (juice pass 2): seamless loops built once, played by HlAmbience
 
-        public enum Bed { Wind, City, Pulse }
-        public const float WindLen = 8f, CityLen = 8f, PulseLen = 2f;
+        public enum Bed { Wind, City, Pulse, Garage, Crane }   // Garage, Crane: the garage bay (GarageFx); appended
+        public const float WindLen = 8f, CityLen = 8f, PulseLen = 2f, GarageLen = 8f, CraneLen = 2f;
 
         public static AudioClip BuildBed(Bed b)
         {
@@ -481,6 +481,8 @@ namespace Hardlight.Runtime.Feel
             {
                 case Bed.Wind: d = WindBed(WindLen); break;
                 case Bed.City: d = CityBed(CityLen); break;
+                case Bed.Garage: d = GarageBed(GarageLen); break;
+                case Bed.Crane: d = CraneLoop(CraneLen); break;
                 default: d = PulseBed(PulseLen); break;
             }
             seed = keep;
@@ -571,6 +573,64 @@ namespace Hardlight.Runtime.Feel
                 float env = Mathf.Pow(u, 2.2f) * Mathf.Clamp01((1f - u) * 60f) * (0.35f + 0.65f * u) + 0.04f * u;
                 float wob = 0.75f + 0.25f * Mathf.Sin(2 * Mathf.PI * (2f + 5f * u) * i / Rate);       // a slow throb that quickens
                 d[i] = amp * env * wob * (0.7f * (float)Math.Sin(ph) + 0.3f * (float)Math.Sin(ph2) + 1.6f * lp);
+            }
+            return d;
+        }
+
+        // ---- the garage (Garage finish slice b): one-shots for GarageFx, built on first use from their own seed
+
+        /// One garage sound. Register: a drawer thunk, a two-note bell and a rattle of coins. Clamp: a heavy clunk with a hydraulic hiss.
+        /// Ratchet: six quick metal clicks. Preview hum: a soft rising holo hum. Weld crackle: an arc's crackle with a low buzz.
+        public static AudioClip Garage(GarageSound s)
+        {
+            uint keep = seed; seed = 0x6A7A6E00u ^ ((uint)s * 2654435761u);
+            float[] d;
+            switch (s)
+            {
+                case GarageSound.Register: d = Mix(Thump(0.2f, 95f, 0.8f, 0.9f, 3500f), Metal(0.12f, 1500f, 0.3f), Note(0.05f, 2093f, 0.8f, 0.45f), Note(0.05f, 2637f, 0.8f, 0.3f), Late(Grains(0.35f, 0.6f), 0.06f)); break;
+                case GarageSound.Clamp: d = Mix(Thump(0.35f, 68f, 1f, 0.9f, 2500f), Metal(0.3f, 380f, 0.6f), Late(NoiseBurst(0.3f, 0.45f, 6000f, 5f), 0.04f)); break;
+                case GarageSound.Ratchet:
+                    {
+                        var parts = new float[6][];
+                        for (int i = 0; i < 6; i++) parts[i] = Late(Mix(Metal(0.03f, 2300f + 90f * (i & 1), 0.5f), Thump(0.03f, 380f, 0.3f, 0.6f, 6000f)), i * 0.045f);
+                        d = Mix(parts);
+                    }
+                    break;
+                case GarageSound.PreviewHum: d = Mix(Sweep(0.4f, 180f, 360f, 0.35f, true), Tone(0.4f, 720f, 0.12f, 6f)); break;
+                case GarageSound.WeldCrackle: d = Mix(Grains(0.8f, 0.9f), NoiseBurst(0.8f, 0.3f, 7500f, 1.2f, true), Tone(0.8f, 120f, 0.08f, 0.5f, true)); break;
+                default: d = new float[64]; break;
+            }
+            seed = keep;
+            Normalise(d, 0.9f);
+            var clip = AudioClip.Create("hl garage " + s, d.Length, 1, Rate, false); clip.SetData(d, 0);
+            return clip;
+        }
+
+        // the bay's room tone: a 50 Hz mains hum with a soft ballast buzz, the viaduct's low rumble, rain on the roof and a drip now and then
+        static float[] GarageBed(float len)
+        {
+            var raw = Buf(len + 0.4f); float lo = 0, hi = 0, rain = 0, al = Lp(180f), ah = Lp(1600f), ar = Lp(6500f), drip = 0f; float dripF = 1800f, dripT = 9f;
+            for (int i = 0; i < raw.Length; i++)
+            {
+                float t = i / (float)Rate, n = Noise();
+                lo += al * (n - lo); hi += ah * (n - hi); rain += ar * (n - hi - rain);
+                if (Noise() > 0.99996f) { dripT = 0f; dripF = 1500f + 900f * (Noise() * 0.5f + 0.5f); }
+                dripT += 1f / Rate; drip = dripT < 0.06f ? Mathf.Sin(2 * Mathf.PI * dripF * dripT * (1f + dripT * 6f)) * Mathf.Exp(-dripT * 70f) : 0f;
+                float hum = 0.30f * Mathf.Sin(2 * Mathf.PI * 50f * t) + 0.12f * Mathf.Sin(2 * Mathf.PI * 100f * t) + 0.05f * Mathf.Sin(2 * Mathf.PI * 150f * t);
+                raw[i] = hum + lo * 2.6f + rain * 0.9f + drip * 0.35f;
+            }
+            return MakeLoop(raw);
+        }
+
+        // the crane's motor: a seamless loop (whole cycles over len): 120 Hz and its octave, a gear whine, a 3 Hz wobble
+        static float[] CraneLoop(float len)
+        {
+            var d = Buf(len); int n = d.Length; float c = len;
+            for (int i = 0; i < n; i++)
+            {
+                float k = i / (float)n, w = 2 * Mathf.PI * k;
+                float wob = 0.8f + 0.2f * Mathf.Sin(w * 3f * c);
+                d[i] = wob * (0.5f * Mathf.Sin(w * 120f * c) + 0.3f * Mathf.Sin(w * 240f * c) + 0.1f * Mathf.Sin(w * 880f * c));
             }
             return d;
         }

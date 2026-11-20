@@ -1,0 +1,15 @@
+request_id: 2026-11-20-garage-finish
+mode: audit
+question: "Do the garage finish's new wall tags, named crew at their stations, Longshot frame tease, new PlayerWords strings and the 15 ASSET-043 part cards contradict the lore bible, lore/style.md, the crew's canon sheets or the GDD?"
+scope:
+  - unity/Assets/Hardlight/Runtime/Garage/GarageStage.cs
+  - unity/Assets/Hardlight/Runtime/Garage/GarageCrew.cs
+  - unity/Assets/Hardlight/Runtime/Ui/GarageFrames.cs
+  - unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs
+  - art/specs/ASSET-043-hardlight-part-cards.md
+  - lore/places/place.garage.md
+  - lore/frames/frame.longshot.md
+  - lore/style.md
+change_ref: "branch claude/project-thread-j9w4xb, BOARD.md#garage-finish-plan-architect-2026-11-20"
+evidence: [art/drafts/ASSET-043/contact-sheet.jpg, /tmp/claude-0/garage.diff]
+budget: { max_findings: 12 }
