@@ -39,3 +39,28 @@ bays show warm in day and night. Still reading as a grid on a box: every bay car
 caps are flat rust slabs, not angled saw teeth with glazing, so no sawtooth silhouette from the street; the furnace band does not read
 as the concept's continuous glowing clerestory strip; the base band is hidden behind the existing shutter props, with no plinth or
 personnel doors of its own; no downpipes, rust streaks or grime yet (the concept leans on them).
+
+## Slice 2: the Foundry set (Blender pieces ASSET-081, recipes for every Foundry kind)
+
+`slice2/` is slice 2 after the review round (art 0b69f45f, code b8c4cc64); `s2r1/` is its first build (a50a4d99 + 5a2e9d1d). Same
+seed and setup; added a mid view (340, 22, 118), pitch 8, yaw -30, and a night pair (`look night 1`, street pose).
+
+| View | Kit | Draw calls | SetPass | Triangles | Shadow casters | Kit renderers |
+| --- | --- | --- | --- | --- | --- | --- |
+| street | off | 2940 | 87 | 1,285,629 | 242 | 0 |
+| street | on | 2975 (+35) | 85 (-2) | 1,333,185 (+47,556) | 243 | 14 |
+| mid | off | 3306 | 95 | 1,347,843 | 114 | 0 |
+| mid | on | 3342 (+36) | 95 | 1,374,375 (+26,532) | 114 | 13 |
+| high | off | 2621 | 75 | 863,801 | 7 | 0 |
+| high | on | 2653 (+32) | 75 | 892,213 (+28,412) | 7 | 10 |
+
+Kit mount (seed 4): 3276 instances, 23 kit chunks, 2 materials, LOD1 merge 8.7 ms. Kit mesh memory: worst of seeds 1 to 60 is seed 19,
+8,026,548 bytes (7.65 MB of 12) counted by the test; in the Editor at the street camera the 29 kit chunk meshes take 7,789,536 bytes
+(Profiler). Trim atlas: 2048 x 2048 BC7, 11,185,848 bytes in the Editor (Profiler, mips and the Editor's copy included; the plan's
+24 MB desktop row holds; WebGL is capped to 1024 by the meta). Console: 0 errors.
+
+Look against kit-concept-a: the halls now read as tall plain sheds (flat slate masses, pilasters, a rust base top and cornice, one
+continuous glowing furnace strip high on the long face) and from above as rows of slate sawtooth teeth. Still missing: the furnace
+strip sits on the top floor (section 13), so the street camera does not see it; the middle floors are bare, so the voxel's lit and
+coloured windows are gone and the street is darker and emptier at night than kit off; the north-light glazing barely reads by day;
+voxel AC units and lamps float on blank walls; one shadow caster more with the kit on (dressing moved, not a skin).

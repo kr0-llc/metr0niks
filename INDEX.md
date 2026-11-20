@@ -20,6 +20,11 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [review/questions.json](review/questions.json) | Open questions for kr0 that have no other home (any agent adds) |
 | [tools/gap/README.md](tools/gap/README.md) | The gap agent (`npm run gap`): GDD and backlog against the code, `priority_score()`, claim check, build loop |
 | [submissions/metr0niks-gap-agent/README.md](submissions/metr0niks-gap-agent/README.md) | Course write-up: the gap agent and the remappable keys it built |
+| [art/hardlight/kit/foundry/README.md](art/hardlight/kit/foundry/README.md) | Foundry kit set f: Blender-scripted pieces and trim atlas (ASSET-081, review): rebuild steps, piece table with triangle counts, strip table, gaps against city-planning section 13 |
+| [art/specs/ASSET-081-foundry-kit-pieces.md](art/specs/ASSET-081-foundry-kit-pieces.md) | Art spec ASSET-081: the Foundry kit pieces and trim atlas (Blender, 0 credits, review, not canon) |
+| [art/hardlight/playtest/2026-11-20-foundry-kit/README.md](art/hardlight/playtest/2026-11-20-foundry-kit/README.md) | Foundry kit captures, kit off vs on from fixed cameras, with frame stats and memory: slice 1 (and round2/), slice 2 (slice2/, round 1 in s2r1/) |
+| [feedback/synthetic/2026-11-20-foundry-kit-slice-2-review.md](feedback/synthetic/2026-11-20-foundry-kit-slice-2-review.md) | Reviewer: Foundry kit slice 2 |
+| [feedback/synthetic/tech-artist/2026-11-20-foundry-kit-slice-2-look.md](feedback/synthetic/tech-artist/2026-11-20-foundry-kit-slice-2-look.md) | Tech-artist look review: Foundry kit slice 2 (trim share, line hierarchy, glow, far match), ranked changes |
 | [research/2026-11-20-cyberpunk-metropolis-kit.md](research/2026-11-20-cyberpunk-metropolis-kit.md) | Real cyberpunk metropolises (Hong Kong, Kowloon, Chongqing, Shenzhen, Tokyo, Ruhr) and the three game directions, distilled into rules for the Foundry Belt modular kit |
 | [research/2026-11-16-project-desk-plan.md](research/2026-11-16-project-desk-plan.md) | Project Desk plan: the Review Desk as a web app on kr0's PC (Cloudflare Tunnel and Access), git as the marks' source of truth, notify chain, parity checklist, milestones M0 to M5, open questions |
 | [tools/rag/README.md](tools/rag/README.md) | The RAG and lore system: corpus, retrieval, context packs, NPC profiles and flags, critic, eval |
