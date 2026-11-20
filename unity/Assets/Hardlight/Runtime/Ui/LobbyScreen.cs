@@ -114,7 +114,7 @@ namespace Hardlight.Runtime.Ui
         {
             var c = link.Session.Code;
             if (string.IsNullOrEmpty(c)) return;
-            GUIUtility.systemCopyBuffer = link.Lan ? "Hardlight Raid | join on the same network | " + c + " | build " + HlBuild.Id : NetCode.Invite(c, HlBuild.Id, game.PlayLink);
+            GUIUtility.systemCopyBuffer = link.Lan ? "Metr0niks | join on the same network | " + c + " | build " + HlBuild.Id : NetCode.Invite(c, HlBuild.Id, game.PlayLink);
             link.Toasts.Push("Invite copied. Paste it to your friend.", NetLink.Now, false);
         }
         void ToggleReady()

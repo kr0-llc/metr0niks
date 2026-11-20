@@ -4750,7 +4750,8 @@
       "submission": "sub-20261120225640-493",
       "rev": "dea9d14c",
       "at": "2026-11-20T22:30:17.640Z",
-      "done": false
+      "done": true,
+      "done_note": "Same files as the aud-ink-* marks: kept in the music bank art/audio/music/bank/, not in the game; the ids changed when the files moved, so the desk asked again. Item ids are stable from here."
     },
     "aud-draft-ink-music-garage": {
       "mark": "keep",
@@ -4759,7 +4760,8 @@
       "submission": "sub-20261120225640-493",
       "rev": "e5d04651",
       "at": "2026-11-20T22:30:22.394Z",
-      "done": false
+      "done": true,
+      "done_note": "Same files as the aud-ink-* marks: kept in the music bank art/audio/music/bank/, not in the game; the ids changed when the files moved, so the desk asked again. Item ids are stable from here."
     },
     "aud-draft-ink-synth-battle": {
       "mark": "keep",
@@ -4768,7 +4770,8 @@
       "submission": "sub-20261120225640-493",
       "rev": "a15cf713",
       "at": "2026-11-20T22:30:25.066Z",
-      "done": false
+      "done": true,
+      "done_note": "Same files as the aud-ink-* marks: kept in the music bank art/audio/music/bank/, not in the game; the ids changed when the files moved, so the desk asked again. Item ids are stable from here."
     },
     "aud-draft-ink-synth-garage": {
       "mark": "keep",
@@ -4777,7 +4780,8 @@
       "submission": "sub-20261120225640-493",
       "rev": "01cd94cf",
       "at": "2026-11-20T22:30:27.351Z",
-      "done": false
+      "done": true,
+      "done_note": "Same files as the aud-ink-* marks: kept in the music bank art/audio/music/bank/, not in the game; the ids changed when the files moved, so the desk asked again. Item ids are stable from here."
     },
     "q-garage-r2": {
       "mark": "Changes first (say what in the note)",
