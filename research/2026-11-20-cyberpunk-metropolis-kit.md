@@ -1,6 +1,6 @@
 # Real cyberpunk metropolises: what a Foundry Belt kit should copy
 
-2026-11-20, for the Foundry Belt modular city kit (thread "Build Foundry Belt modular city kit"). kr0 on the Review Desk (`q-foundry-op2-look`): "we need some concept art and a dedicated team building it so it looks like a real city ... use unity assets or have agents study cyberpunk metropolises and create some sort of modular kit so the buildings don't look random. We also want things to be performant." This note is the study; the concept art (ASSET-078) and the kit spec build on it. Research, not canon.
+2026-11-20, for the Foundry Belt modular city kit (thread "Build Foundry Belt modular city kit"). kr0 on the Review Desk (`q-foundry-op2-look`): "we need some concept art and a dedicated team building it so it looks like a real city ... use unity assets or have agents study cyberpunk metropolises and create some sort of modular kit so the buildings don't look random. We also want things to be performant." This note is the study; the concept art (ASSET-079) and the kit spec build on it. Research, not canon.
 
 ## Why the op 2 blocks read as random
 

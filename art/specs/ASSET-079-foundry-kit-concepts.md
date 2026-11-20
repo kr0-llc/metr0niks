@@ -1,5 +1,5 @@
 ---
-id: ASSET-078
+id: ASSET-079
 name: Foundry Belt modular city kit, concept directions (A Jet Set Radio, B Overwatch, C cyberpunk dystopia)
 category: level
 status: review
@@ -35,7 +35,7 @@ kr0 on the Review Desk, `q-foundry-op2-look` (2026-11-20): "The look and design 
 
 ## Prompt
 
-`art/prompts/ASSET-078-r1-A.txt`, `art/prompts/ASSET-078-r1-B.txt`, `art/prompts/ASSET-078-r1-C.txt` (each holds the street and district prompt for its direction; a shared block for district, kit grid, colour roles, scale and vehicles, plus a style block per direction). Reference images in order: `cyber-factory-v1.jpg`, `street-kit-grime-furniture-v1.jpg`, Tim-o `turnaround-ink-v1.jpg`.
+`art/prompts/ASSET-079-r1-A.txt`, `art/prompts/ASSET-079-r1-B.txt`, `art/prompts/ASSET-079-r1-C.txt` (each holds the street and district prompt for its direction; a shared block for district, kit grid, colour roles, scale and vehicles, plus a style block per direction). Reference images in order: `cyber-factory-v1.jpg`, `street-kit-grime-furniture-v1.jpg`, Tim-o `turnaround-ink-v1.jpg`.
 
 ## Runs
 
@@ -43,9 +43,9 @@ Run r1 is 12 images (3 directions x 2 views x 2 candidates) on the orchestrator'
 
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
-| r1-A | 2026-11-20 | Gemini / gemini-3-pro-image, 16:9, 4K | `art/drafts/ASSET-078/r1/ASSET-078-r1-A-{street,district}-{1,2}.jpg` | 0 Scenario CU | 4 kept for the critic. Reads as cel comic with medium (not JSR-thick) outlines; strong bay rhythm and sawtooth halls. Wildstyle tags come out letter-like. |
-| r1-B | 2026-11-20 | Gemini / gemini-3-pro-image, 16:9, 4K | `art/drafts/ASSET-078/r1/ASSET-078-r1-B-{street,district}-{1,2}.jpg` | 0 Scenario CU | 4 kept for the critic. Cleanest lanes and cover; trims less oversized than asked; halls drift to plain gables in the district views. |
-| r1-C | 2026-11-20 | Gemini / gemini-3-pro-image, 16:9, 4K | `art/drafts/ASSET-078/r1/ASSET-078-r1-C-{street,district}-{1,2}.jpg` | 0 Scenario CU | 4 kept for the critic. Best Kowloon accretion and mood. The first C-street-1 was dropped (mech off-model: angular khaki frame facing the camera, not Tim-o, not a chase view), moved to `r1/_retired/ASSET-078-r1-C-street-1-offmodel.jpg`, and regenerated once with the same prompt. |
+| r1-A | 2026-11-20 | Gemini / gemini-3-pro-image, 16:9, 4K | `art/drafts/ASSET-079/r1/ASSET-079-r1-A-{street,district}-{1,2}.jpg` | 0 Scenario CU | 4 kept for the critic. Reads as cel comic with medium (not JSR-thick) outlines; strong bay rhythm and sawtooth halls. Wildstyle tags come out letter-like. |
+| r1-B | 2026-11-20 | Gemini / gemini-3-pro-image, 16:9, 4K | `art/drafts/ASSET-079/r1/ASSET-079-r1-B-{street,district}-{1,2}.jpg` | 0 Scenario CU | 4 kept for the critic. Cleanest lanes and cover; trims less oversized than asked; halls drift to plain gables in the district views. |
+| r1-C | 2026-11-20 | Gemini / gemini-3-pro-image, 16:9, 4K | `art/drafts/ASSET-079/r1/ASSET-079-r1-C-{street,district}-{1,2}.jpg` | 0 Scenario CU | 4 kept for the critic. Best Kowloon accretion and mood. The first C-street-1 was dropped (mech off-model: angular khaki frame facing the camera, not Tim-o, not a chase view), moved to `r1/_retired/ASSET-079-r1-C-street-1-offmodel.jpg`, and regenerated once with the same prompt. |
 
 **Self-check, per image** (bible palette roles, kit grid, scale, stray text, vehicles):
 

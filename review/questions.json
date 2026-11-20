@@ -1300,7 +1300,7 @@
       "id": "q-foundry-kit-direction",
       "kind": "question",
       "title": "Foundry Belt city kit: pick one look",
-      "ask": "Your note on the op 2 look asked for concept art so the Foundry Belt reads as a real city built from a modular kit. Three directions, two 4K concepts each (street level behind the mech, and the district from above), are in ASSET-078 under Concept art > In review: A Jet Set Radio (bold flat colour, thick ink lines, crew tags), B Overwatch (clean readable kit, chunky trims, a landmark per block, clear cover lanes), C cyberpunk dystopia (rain, sodium haze, Kowloon-style tenements piled on the halls). All three share the same kit grid (4 m bays, base, middle and top, a continuous street wall), so the pick sets the surface look: materials, outlines, light and how much clutter. Pick one, or say in the note what to mix (for example C's mood with B's readable lanes). After your pick the crew writes the kit spec with a performance budget for desktop and web, then builds it.",
+      "ask": "Your note on the op 2 look asked for concept art so the Foundry Belt reads as a real city built from a modular kit. Three directions, two 4K concepts each (street level behind the mech, and the district from above), are in ASSET-079 under Concept art > In review: A Jet Set Radio (bold flat colour, thick ink lines, crew tags), B Overwatch (clean readable kit, chunky trims, a landmark per block, clear cover lanes), C cyberpunk dystopia (rain, sodium haze, Kowloon-style tenements piled on the halls). All three share the same kit grid (4 m bays, base, middle and top, a continuous street wall), so the pick sets the surface look: materials, outlines, light and how much clutter. Pick one, or say in the note what to mix (for example C's mood with B's readable lanes). After your pick the crew writes the kit spec with a performance budget for desktop and web, then builds it.",
       "options": [
         "A Jet Set Radio",
         "B Overwatch",
@@ -1308,10 +1308,10 @@
         "Mix (say how in my note)"
       ],
       "links": [
-        "art/specs/ASSET-078-foundry-kit-concepts.md",
-        "art/drafts/ASSET-078/r1/",
+        "art/specs/ASSET-079-foundry-kit-concepts.md",
+        "art/drafts/ASSET-079/r1/",
         "research/2026-11-20-cyberpunk-metropolis-kit.md",
-        "feedback/synthetic/critic/ASSET-078-r1.verdicts.json"
+        "feedback/synthetic/critic/ASSET-079-r1.verdicts.json"
       ],
       "from": "Build Foundry Belt modular city kit",
       "added": "2026-11-20",

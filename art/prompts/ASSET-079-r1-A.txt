@@ -1,4 +1,4 @@
-ASSET-078 r1 direction A. Model gemini-3-pro-image, 16:9, 4K. Refs: art/levels/megacity/canon/cyber-factory-v1.jpg, art/levels/megacity/canon/street-kit-grime-furniture-v1.jpg, art/characters/tim-o/canon/turnaround-ink-v1.jpg. Two candidates per view.
+ASSET-079 r1 direction A. Model gemini-3-pro-image, 16:9, 4K. Refs: art/levels/megacity/canon/cyber-factory-v1.jpg, art/levels/megacity/canon/street-kit-grime-furniture-v1.jpg, art/characters/tim-o/canon/turnaround-ink-v1.jpg. Two candidates per view.
 
 === street ===
 STYLE: Jet Set Radio inspired cel-shaded look. Flat bold colour masses with almost no gradients, very thick black ink outlines on every shape, chunky exaggerated proportions (fat pipes, oversized bolts, leaning buildings with slightly tilted, dynamic perspective). Late dusk sky in deep violet and orange. Crew graffiti in pink and cyan is the hero colour, sprayed big across shutters and walls (abstract wildstyle shapes and symbols, no letters). Gritty, not cheerful: rust, soot and stains drawn as flat graphic shapes. Clean graphic comic look.

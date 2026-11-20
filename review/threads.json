@@ -10,8 +10,8 @@
       "title": "Build Foundry Belt modular city kit",
       "match": [
         "^q-foundry-kit-",
-        "^(art|canon)-asset-078$",
-        "^gal-drafts-asset-078"
+        "^(art|canon)-asset-079$",
+        "^gal-drafts-asset-079"
       ]
     },
     {
