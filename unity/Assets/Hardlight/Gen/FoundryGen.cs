@@ -37,7 +37,36 @@ namespace Hardlight.Gen
         public Rect2 Tunnel;                                                   // the service tunnel's clear inside
         public int[] T;                                                        // the uplink terminal (x, y, z)
         public int Draws;                                                      // layout draws taken (a cheap check that the stream did not change)
+        // The structure pass (FoundryStructure, section 13, slice 4a): voxels on its own stream after the mission layout, so nothing above moves.
+        // View facts, unhashed (the grid they wrote is what the sim hashes).
+        public readonly List<Housing> Housing = new List<Housing>();           // H1 to H6 blocks as built
+        public readonly List<Rect2> HousingHeld = new List<Rect2>();           // lattice strips of a housing rect held open by a mark or a keep-out (K6's forced gaps)
+        public readonly List<Filler> Fillers = new List<Filler>();             // fences, yard walls, closed yard gates
+        public readonly List<RoofPiece> RoofCover = new List<RoofPiece>();     // flue stacks on halls, tanks, shacks and plant on housing
+        public ConveyorBridge Bridge;                                          // at most one (Built false: none fitted)
+        public int StructureDraws;                                             // the structure stream's draws
     }
+
+    public enum HousingKind : byte { Tenement, Workshop }
+
+    // A housing block (section 13 Housing): its footprint on the 4 m lattice, which rect (1 to 6), floors of HousingFloor over a base,
+    // the roof height (metres, the top band absorbs the rest) and the mass colour (an Ink index).
+    public struct Housing
+    {
+        public Rect2 Rect; public HousingKind Kind; public int H, Floors, Height; public byte Mass;
+    }
+
+    public enum FillerKind : byte { Fence, YardWall, YardGate }
+    public struct Filler { public FillerKind Kind; public Rect2 Rect; public int Height; }
+
+    public enum RoofPieceKind : byte { FlueStack, Tank, Shack, Plant }
+    // A roof cover piece (S): its footprint, the roof it stands on (y, metres) and its height. Hall: the FoundryLevel.Halls index, or -1 on housing (House: Housing index).
+    public struct RoofPiece { public RoofPieceKind Kind; public Rect2 Rect; public int Y, Height, Hall, House; }
+
+    // The conveyor bridge (section 13): BridgeW wide along x, from Rect.Z0 to Rect.Z1 over the canyon between a south-row and a north-row hall,
+    // rows Bottom..Top (Top flush with the lower roof). It touches the hall it hangs from (HeldSouth: the south one) and stops Joint metres
+    // short of the other, in another chunk lattice cell, so it stands while that end stands (District links by face; plain blocks).
+    public struct ConveyorBridge { public bool Built; public Rect2 Rect; public int Top, Bottom, South, North, Joint; public bool HeldSouth; }
 
     // The Foundry Belt (op 2): a 600 x 480 m district from a seed (design/city-planning.md section 12, TDD-D38). Integer maths and
     // SplitMix64 draws only; every number is a DistrictProfile field. The streets, zones and set pieces are the profile's; the seed
@@ -58,13 +87,15 @@ namespace Hardlight.Gen
             if (p == null || p.Id != ProfileId.FoundryBelt) throw new ArgumentException("FoundryGen draws the Foundry Belt profile");
             var b = new B(seed, v, p);
             b.Build();
-            b.G.MarkAllDirty();
             b.F.Mission = MissionSites.Place(b.F.Level, p, seed, alert);
             var lv = b.F.Level;
             lv.Mission = b.F.Mission; lv.Profile = ProfileId.FoundryBelt; lv.Foundry = b.F;   // Foundry: the layout for the kit view (unhashed)
             // the layout marks, then the mission's, onto the standard list by name (the enums share names and order)
             foreach (var m in b.F.Marks) lv.Marks.Add(new Mark(ToMark(m.Kind), m.X, m.Y, m.Z));
             foreach (var m in b.F.Mission.Marks) lv.Marks.Add(new Mark(ToMark(m.Kind), m.X, m.Y, m.Z));
+            // section 13's structure, last and on its own stream: every section 12 rect, mark, mission spot and draw above is already decided (K2)
+            if (p.Structure) FoundryStructure.Build(b.F, seed, b.Keep, b.Plazas);
+            b.G.MarkAllDirty();
             return b.F;
         }
 
@@ -238,6 +269,7 @@ namespace Hardlight.Gen
             readonly DistrictProfile p; readonly int v; Rng R;   // never readonly: Rng is a mutable struct
             readonly List<Rect2> keep = new List<Rect2>();       // what random fill (halls, stacks, bollards) must stay off; halls keep HallMargin from it
             readonly List<Rect2> plazas = new List<Rect2>();     // the stop plazas: fill stays off them, halls may border them
+            public List<Rect2> Keep => keep; public List<Rect2> Plazas => plazas;   // the structure pass's H6 test is HallFree's
 
             public B(int seed, int v, DistrictProfile p)
             {

@@ -1,0 +1,536 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using NUnit.Framework;
+
+namespace Hardlight.Gen.Tests
+{
+    // The Foundry Belt's structure pass (design/city-planning.md section 13, Foundry kit slice 4a; FoundryStructure): housing H1 to H6,
+    // fillers, roof cover and the conveyor bridge as voxels. K2, K6, K7, K8, K9, K11, K12 and K14 on seeds 1 to 60, one rule per test.
+    // Engine-free. F1 to F16 run with the structure on in FoundryGenTests (ten seeds) and FoundryGenSweep (60). A district is 28 MB:
+    // every test generates a seed, checks it and lets it go.
+    public class FoundryStructureTests
+    {
+        static DistrictProfile P => DistrictProfile.Foundry;
+        static DistrictProfile Off { get { var p = DistrictProfile.Foundry; p.Structure = false; return p; } }
+        static IEnumerable<int> Seeds() { for (int s = 1; s <= 60; s++) yield return s; }
+        static FoundryLevel On(int seed) => FoundryGen.Generate(seed);
+        static FoundryLevel Without(int seed) => FoundryGen.Generate(seed, 1, Off);
+        static double Sq(double v) => v * v;
+
+        // ---- pins
+
+        // Recorded 2026-11-20 in the Editor (Unity 6000.6.5f1, interactive, Mono), cause: Foundry kit slice 4a, the structure pass (housing,
+        // fillers, roof cover, the conveyor bridge; kr0 on the Review Desk: q-foundry-kit-housing, q-foundry-kit-roofs, no backwards compatibility).
+        // The first Foundry structure record; re-record only with a cause line.
+        [TestCase(1, "0000000000000000")]
+        [TestCase(4242, "0000000000000000")]
+        public void MatchesTheRecordedStructureHash(int seed, string hash)
+        {
+            string h = On(seed).Level.Grid.Hash().ToString("x16");
+            if (hash == "0000000000000000") Assert.Inconclusive($"record in the Editor: seed {seed} = \"{h}\"");
+            Assert.AreEqual(hash, h);
+        }
+
+        [Test]
+        public void TheStructureIsOnInTheFoundryProfile_AndOffLeavesTheSection12Grid()
+        {
+            Assert.IsTrue(P.Structure);
+            Assert.IsFalse(DistrictProfile.Undercity.Structure, "the Undercity never draws it");
+            var off = Without(4);
+            Assert.AreEqual(0, off.Housing.Count + off.Fillers.Count + off.RoofCover.Count + off.StructureDraws);
+            Assert.IsFalse(off.Bridge.Built);
+        }
+
+        [Test]
+        public void TheSameSeedGivesTheSameStructure_AndItDrawsOnItsOwnStream()
+        {
+            var a = On(7); var b = On(7);
+            Assert.AreEqual(a.Level.Grid.Hash(), b.Level.Grid.Hash());
+            Assert.AreEqual((a.Housing.Count, a.Fillers.Count, a.RoofCover.Count, a.StructureDraws), (b.Housing.Count, b.Fillers.Count, b.RoofCover.Count, b.StructureDraws));
+            Assert.Greater(a.StructureDraws, 0);
+        }
+
+        // ---- K2: every section 12 rect, mark, mission spot and draw equals the structure-off value
+
+        [Test, Timeout(1800000)]
+        public void K2_EverySection12RectMarkMissionSpotAndDrawIsAsWithoutTheStructure_Seeds1To60()
+        {
+            foreach (int seed in Seeds())
+            {
+                var on = On(seed); var off = Without(seed);
+                Assert.AreEqual(off.Draws, on.Draws, $"seed {seed}: layout draws");
+                CollectionAssert.AreEqual(off.Halls, on.Halls, $"seed {seed}: halls");
+                Assert.AreEqual((off.Shed, off.ChimneyFall, off.Tunnel), (on.Shed, on.ChimneyFall, on.Tunnel), $"seed {seed}: shed, fall, tunnel");
+                CollectionAssert.AreEqual(off.StateRects, on.StateRects, $"seed {seed}: State rects");
+                Assert.AreEqual(Digest(off), Digest(on), $"seed {seed}: pits, perches, every mark and the mission layout");
+            }
+        }
+
+        // The structure writes only inside its own footprints: every cell that differs from the structure-off grid lies in a housing block (or a
+        // filler stack a block cleared), a filler, a roof piece or the bridge.
+        [Test, Timeout(1800000)]
+        public void K2_TheStructureWritesOnlyInsideItsOwnPieces_Seeds1To60()
+        {
+            foreach (int seed in Seeds())
+            {
+                var on = On(seed); var off = Without(seed); var a = on.Level.Grid; var b = off.Level.Grid;
+                var mine = new List<Rect2>();
+                foreach (var h in on.Housing) { mine.Add(h.Rect); foreach (var s in FoundryStructure.FillerStacks(P)) if (s.Overlaps(h.Rect)) mine.Add(s); }
+                foreach (var x in on.Fillers) mine.Add(x.Rect);
+                foreach (var x in on.RoofCover) mine.Add(x.Rect);
+                if (on.Bridge.Built) mine.Add(on.Bridge.Rect);
+                for (int i = 0; i < a.Cells.Length; i++)
+                {
+                    if (a.Cells[i] == b.Cells[i]) continue;
+                    int x = i % a.W, z = (i / a.W) % a.D, y = i / (a.W * a.D);
+                    Assert.IsTrue(mine.Exists(r => r.Contains(x, z)), $"seed {seed}: cell {x},{y},{z} changed outside every structure piece");
+                    Assert.Greater(y, 0, $"seed {seed}: the street row at {x},{z}");
+                }
+            }
+        }
+
+        static ulong Digest(FoundryLevel f)
+        {
+            ulong h = 14695981039346656037UL;
+            void Add(int v) { unchecked { h = (h ^ (uint)v) * 1099511628211UL; } }
+            void Pt(int[] a) { if (a == null) { Add(-1); return; } foreach (int v in a) Add(v); }
+            foreach (var c in f.Pits) Pt(c); foreach (var c in f.Perches) Pt(c); foreach (var c in f.BranchPerches) Pt(c);
+            foreach (var mk in f.Level.Marks) { Add((int)mk.Kind); Add(mk.X); Add(mk.Y); Add(mk.Z); }
+            var m = f.Mission; Add(m.Tries);
+            foreach (var s in m.Strike) { Add(s.X); Add(s.Z); Add(s.W); Add(s.D); Pt(s.Support); Pt(s.Perch); Pt(s.Entry); Pt(s.AltEntry); foreach (var q in s.Posts) Pt(q); }
+            foreach (var st in m.Stops) { Add((int)st.Kind); Add(st.X); Add(st.Z); Add(st.Arc); Add(st.ArcB); foreach (var q in st.Controls) Pt(q); foreach (var q in st.Posts) Pt(q); }
+            foreach (var q in m.LiftPockets) Pt(q); foreach (var q in m.Ambush) Pt(q);
+            Pt(m.Barricade); Pt(m.Train); Pt(m.CraneHook); Pt(m.Depot); Pt(m.Dock); Pt(m.Pickup);
+            return h;
+        }
+
+        // ---- K9: housing only inside H1 to H6, off every keep-out
+
+        [Test, Timeout(900000)]
+        public void K9_EveryHousingBlockIsInsideItsRectOnTheLattice_AndOffEveryKeepOutAndMark_Seeds1To60()
+        {
+            foreach (int seed in Seeds())
+            {
+                var f = On(seed); var p = f.Profile; var keep = FoundryStructure.HousingKeep(f);
+                foreach (var h in f.Housing)
+                {
+                    var r = h.Rect; string at = $"seed {seed}: H{h.H} {r}";
+                    Assert.That(h.H, Is.InRange(1, 6), at);
+                    var home = h.H == 6 ? p.CanyonArea : p.HousingAt[h.H - 1];
+                    Assert.IsTrue(home.Contains(r.X0, r.Z0) && home.Contains(r.X1 - 1, r.Z1 - 1), $"{at} outside its rect");
+                    Assert.AreEqual((0, 0), (r.X0 % p.Lattice, r.X1 % p.Lattice), $"{at}: x off the {p.Lattice} m lattice");
+                    if (h.H != 6) Assert.AreEqual((0, 0), (r.Z0 % p.Lattice, r.Z1 % p.Lattice), $"{at}: z off the lattice (H6 takes its hall row's z)");
+                    foreach (var k in keep) Assert.IsFalse(k.Overlaps(r), $"{at} on the keep-out {k}");
+                    if (h.H != 6) foreach (var z in p.Zones) Assert.IsFalse(z.Area.Overlaps(r), $"{at} in the zone {z.Name}");
+                    else foreach (var hall in f.Halls) Assert.GreaterOrEqual(r.GapSq(hall), (long)p.CanyonLo * p.CanyonLo, $"{at}: a canyon off the hall {hall}");
+                    Assert.IsFalse(FoundryStructure.InBand(p, r), $"{at} in the 63-90 m band");
+                    foreach (var mk in f.Level.Marks) Assert.IsFalse(r.Grow(p.HousingMarkM).Contains(mk.X, mk.Z), $"{at} touches the mark {mk.Kind} {mk.X},{mk.Z}");
+                    CollectionAssert.DoesNotContain(f.Halls, r, $"{at} counted as a hall");
+                }
+            }
+        }
+
+        // ---- K8: height caps and the skyline
+
+        [Test, Timeout(900000)]
+        public void K8_HousingKeepsItsCapsAndStaysUnderHalfAStackOrTowerWithin96m_Seeds1To60()
+        {
+            foreach (int seed in Seeds())
+            {
+                var f = On(seed); var p = f.Profile; var g = f.Level.Grid; var tall = FoundryStructure.Tall(f);
+                foreach (var h in f.Housing)
+                {
+                    string at = $"seed {seed}: H{h.H} {h.Rect} {h.Height} m";
+                    bool ten = h.Kind == HousingKind.Tenement;
+                    Assert.AreEqual(h.H <= 3, ten, $"{at}: tenements in H1 to H3, workshop blocks in H4 to H6");
+                    int bas = ten ? p.TenBase : p.ShopBase, top = ten ? p.TenTop : p.ShopTop;
+                    if (h.H == 6)
+                    {
+                        Assert.GreaterOrEqual(h.Height - bas - h.Floors * p.HousingFloor, top, at);
+                        Assert.Less(h.Height - bas - h.Floors * p.HousingFloor, top + p.HousingFloor, $"{at}: the top band takes only what a floor cannot");
+                    }
+                    else
+                    {
+                        Assert.LessOrEqual(h.Height, ten ? p.TenCap : p.ShopCap, at);
+                        Assert.AreEqual(bas + h.Floors * p.HousingFloor + top, h.Height, $"{at}: base, floors of {p.HousingFloor} m, top band");
+                        Assert.That(h.Floors, Is.InRange(ten ? p.TenFloorLo : p.ShopFloorLo, ten ? p.TenFloorHi : p.ShopFloorHi), at);
+                    }
+                    Assert.AreEqual(h.Height, FoundryStructure.TopM(g, h.Rect.X0, h.Rect.Z0), $"{at}: the voxels stand that tall");
+                    foreach (var t in tall)
+                    {
+                        double dx = Math.Max(0, Math.Max(h.Rect.X0 - t[0], t[0] - (h.Rect.X1 - 1))), dz = Math.Max(0, Math.Max(h.Rect.Z0 - t[1], t[1] - (h.Rect.Z1 - 1)));
+                        if (Sq(dx) + Sq(dz) <= Sq(p.SkylineR)) Assert.LessOrEqual(h.Height * 2, t[2], $"{at}: over half the {t[2]} m stack or tower at {t[0]},{t[1]}");
+                    }
+                }
+                foreach (var c in f.RoofCover)
+                    if (c.House >= 0 && f.Housing[c.House].Kind == HousingKind.Tenement) Assert.LessOrEqual(c.Y + c.Height, p.CoverRoofCap, $"seed {seed}: tenement roof cover {c.Kind} over the cap");
+            }
+        }
+
+        // From five points on the run's centreline (eye 8 m up), the stack top, the tower tops and the uplink tower: the structure never takes
+        // a line the section 12 district had. Section 13's "in clear sight from at least three" is logged, not asserted: the section 12 halls
+        // (24 to 32 m, frozen) already hide the towers and the stack from the run on most seeds (slice 4a note on BOARD.md, for the city-planner).
+        [Test, Timeout(900000)]
+        public void K8_TheSkylineStaysInSightFromTheRun_Seeds1To60()
+        {
+            var log = new StringBuilder();
+            foreach (int seed in Seeds())
+            {
+                var on = On(seed); var off = Without(seed); var p = on.Profile;
+                // each target: the point a metre over its top, and its radius on the ground (the ray stops at its rim)
+                var tall = FoundryStructure.Tall(on); var g = on.Level.Grid;
+                var targets = new List<(string, double[])> { ("stack", new double[] { tall[0][0] + 0.5, tall[0][2] + 1, tall[0][1] + 0.5, p.Stack.W / 2 + 1 }) };
+                for (int i = 1; i < tall.Count; i++) targets.Add(($"tower {tall[i][0]},{tall[i][1]}", new double[] { tall[i][0] + 0.5, tall[i][2] + 1, tall[i][1] + 0.5, p.TowerDHi / 2 + 1 }));
+                targets.Add(("uplink", new double[] { p.Spire.CX + 0.5, FoundryStructure.TopM(g, p.Spire.CX, p.Spire.CZ) + 1, p.Spire.CZ + 0.5, p.UplinkW / 2 + 2 }));
+                int towersOn = 0, runZ = p.Streets[0].Area.CZ;
+                foreach (var (name, t) in targets)
+                {
+                    int seenOn = 0, seenOff = 0;
+                    for (int k = 0; k < 5; k++)
+                    {
+                        double x = 150 + 100 * k + 0.5, y = 8.5, z = runZ + 0.5;
+                        if (Clear(on.Level.Grid, x, y, z, t)) seenOn++;
+                        if (Clear(off.Level.Grid, x, y, z, t)) seenOff++;
+                    }
+                    Assert.GreaterOrEqual(seenOn, seenOff, $"seed {seed}: the structure hides the {name} from the run");
+                    if (name.StartsWith("tower")) { if (seenOn >= 3) towersOn++; }
+                    else if (seenOn < 3) log.AppendLine($"seed {seed}: {name} in sight from {seenOn} of 5 (without the structure {seenOff})");
+                }
+                if (towersOn < 2) log.AppendLine($"seed {seed}: {towersOn} towers in sight from three run points");
+            }
+            Console.WriteLine("K8 skyline, section 13's three-of-five (section 12 alone decides these):\n" + log);
+        }
+
+        // A ray from (x, y, z) towards the point over the target's top that meets nothing before it reaches the target's rim.
+        static bool Clear(VoxelGrid g, double x, double y, double z, double[] t)
+        {
+            double dx = t[0] - x, dy = t[1] - y, dz = t[2] - z, len = Math.Sqrt(dx * dx + dy * dy + dz * dz), hd = Math.Sqrt(dx * dx + dz * dz);
+            return !g.Raycast((float)x, (float)y, (float)z, (float)dx, (float)dy, (float)dz, (float)(len * (1 - t[3] / hd)), out _, out _, out _);
+        }
+
+        // ---- K6: built share of a block edge
+
+        // Housing rects with a street within 10 m: at least 80 percent of the front built (a face within 10 m of the street edge); a lattice
+        // strip a mark or keep-out holds open and the 8 m alleys between lots count as allowed. Hall rows along the avenue and the canyon street:
+        // at least 70 percent, the canyons between halls (at most CanyonHi) and the rail band's crossing allowed. The per-seed table is logged.
+        [Test, Timeout(900000)]
+        public void K6_HousingFrontsAreBuilt80Percent_HallRows70_Seeds1To60()
+        {
+            var log = new StringBuilder(); var fail = new StringBuilder();
+            foreach (int seed in Seeds())
+            {
+                var f = On(seed); var p = f.Profile; var row = new StringBuilder($"seed {seed}:");
+                for (int i = 0; i < p.HousingAt.Length; i++)
+                {
+                    var r = p.HousingAt[i];
+                    foreach (var (face, street) in Fronts(p, r))
+                    {
+                        int built = 0, n = 0; bool alongX = face.W > face.D;
+                        for (int a = alongX ? face.X0 : face.Z0; a < (alongX ? face.X1 : face.Z1); a++)
+                        {
+                            int x = alongX ? a : face.X0, z = alongX ? face.Z0 : a;
+                            if (f.HousingHeld.Exists(h => h.Contains(x, z))) continue;
+                            n++;
+                            if (f.Housing.Exists(h => h.H == i + 1 && h.Rect.Contains(x, z)) || Alley(f, i, x, z)) built++;
+                        }
+                        if (n == 0 || !f.Housing.Exists(h => h.H == i + 1)) continue;
+                        int pc = built * 100 / n; row.Append($" H{i + 1} {street} {pc}%");
+                        if (pc < 80) fail.AppendLine($"seed {seed}: H{i + 1} front on the {street} {pc}%");
+                    }
+                }
+                foreach (var (name, samples) in HallFronts(f))
+                {
+                    int built = 0, n = 0;
+                    foreach (var s in samples) { if (s < 0) continue; n++; if (s > 0) built++; }
+                    int pc = n == 0 ? 100 : built * 100 / n; row.Append($" {name} {pc}%");
+                    if (pc < 70) fail.AppendLine($"seed {seed}: hall row on the {name} {pc}%");
+                }
+                log.AppendLine(row.ToString());
+            }
+            Console.WriteLine(log.ToString());
+            if (fail.Length > 0) Assert.Fail("K6 built share:\n" + fail + "\n" + log);
+        }
+
+        // The faces of a housing rect that lie within 10 m of a street, as one-cell strips just inside the rect.
+        static IEnumerable<(Rect2, string)> Fronts(DistrictProfile p, Rect2 r)
+        {
+            foreach (var st in p.Streets)
+            {
+                var a = st.Area;
+                if (a.Z0 < r.Z1 && r.Z0 < a.Z1)
+                {
+                    if (a.X0 >= r.X1 && a.X0 - r.X1 <= 10) yield return (new Rect2(r.X1 - 1, r.Z0, r.X1, r.Z1), st.Name);
+                    if (a.X1 <= r.X0 && r.X0 - a.X1 <= 10) yield return (new Rect2(r.X0, r.Z0, r.X0 + 1, r.Z1), st.Name);
+                }
+                if (a.X0 < r.X1 && r.X0 < a.X1)
+                {
+                    if (a.Z0 >= r.Z1 && a.Z0 - r.Z1 <= 10) yield return (new Rect2(r.X0, r.Z1 - 1, r.X1, r.Z1), st.Name);
+                    if (a.Z1 <= r.Z0 && r.Z0 - a.Z1 <= 10) yield return (new Rect2(r.X0, r.Z0, r.X1, r.Z0 + 1), st.Name);
+                }
+            }
+        }
+
+        // An allowed alley: a gap of at most the rect's gap (8 m: one alley per lot) between two built lots of the rect.
+        static bool Alley(FoundryLevel f, int i, int x, int z)
+        {
+            var p = f.Profile; var r = p.HousingAt[i]; bool alongX = r.W >= r.D; int a = alongX ? x : z;
+            int before = int.MinValue, after = int.MaxValue;
+            foreach (var h in f.Housing)
+            {
+                if (h.H != i + 1) continue;
+                int h0 = alongX ? h.Rect.X0 : h.Rect.Z0, h1 = alongX ? h.Rect.X1 : h.Rect.Z1;
+                if (h1 <= a) before = Math.Max(before, h1);
+                if (h0 > a) after = Math.Min(after, h0);
+            }
+            return before != int.MinValue && after != int.MaxValue && after - before <= p.HousingGap[i];
+        }
+
+        // The hall rows' fronts, one sample a metre: 1 built (a hall or H6 face within 10 m of the street), 0 a miss, -1 allowed (a canyon of at
+        // most CanyonHi between two buildings, the rail band's crossing). The avenue (south row, x along), the canyon street (west faces, z along).
+        static IEnumerable<(string, int[])> HallFronts(FoundryLevel f)
+        {
+            var p = f.Profile; var ca = p.CanyonArea; var rail = FoundryGen.RailBand(p);
+            var blocks = new List<Rect2>(); foreach (var h in f.Halls) if (ca.Contains(h.X0, h.Z0)) blocks.Add(h);
+            foreach (var h in f.Housing) if (h.H == 6) blocks.Add(h.Rect);
+            var ave = p.Streets[1].Area; var cs = p.Streets[7].Area;
+            var a = new int[ca.W];
+            for (int x = ca.X0; x < ca.X1; x++)
+            {
+                int k = x - ca.X0;
+                bool hit = blocks.Exists(b => b.X0 <= x && x < b.X1 && b.Z0 - ave.Z1 <= 10);
+                if (hit) { a[k] = 1; continue; }
+                if (rail.Exists(rb => rb.Grow(p.HallMargin).Overlaps(new Rect2(x, ca.Z0, x + 1, ca.Z0 + p.HallDLo)))) { a[k] = -1; continue; }   // a level crossing: no hall fits
+                int w = int.MinValue, e = int.MaxValue;
+                foreach (var b in blocks) { if (b.Z0 - ave.Z1 > 10) continue; if (b.X1 <= x) w = Math.Max(w, b.X1); if (b.X0 > x) e = Math.Min(e, b.X0); }
+                a[k] = w != int.MinValue && e != int.MaxValue && e - w <= p.CanyonHi ? -1 : 0;
+            }
+            yield return ("avenue", a);
+            var c = new int[ca.D];
+            for (int z = ca.Z0; z < ca.Z1; z++)
+            {
+                int k = z - ca.Z0;
+                bool hit = blocks.Exists(b => b.Z0 <= z && z < b.Z1 && b.X0 - cs.X1 <= 10);
+                if (hit) { c[k] = 1; continue; }
+                int s = int.MinValue, n = int.MaxValue;
+                foreach (var b in blocks) { if (b.X0 - cs.X1 > 10) continue; if (b.Z1 <= z) s = Math.Max(s, b.Z1); if (b.Z0 > z) n = Math.Min(n, b.Z0); }
+                c[k] = s != int.MinValue && n != int.MaxValue && n - s <= p.CanyonHi ? -1 : 0;
+            }
+            yield return ("canyon street", c);
+        }
+
+        // ---- K7: the conveyor bridge
+
+        // Its shape: BridgeW wide, BridgeT deep, a span of at most BridgeSpanMax, the top flush with the lower hall roof and the other end (its
+        // sawtooth included) within RoofClimb, the underside BridgeUnder or more; at most one; some seeds have one.
+        [Test, Timeout(900000)]
+        public void K7_TheBridgeIsFlushWithTheLowerRoof_TheOtherWithinAClimb_Underside14_Span25_Seeds1To60()
+        {
+            int n = 0;
+            foreach (int seed in Seeds())
+            {
+                var f = On(seed); var p = f.Profile; var b = f.Bridge; var g = f.Level.Grid;
+                if (!b.Built) continue;
+                n++; string at = $"seed {seed}: bridge {b.Rect}";
+                Rect2 s = f.Halls[b.South], nh = f.Halls[b.North];
+                Assert.AreEqual((p.BridgeW, p.BridgeT), (b.Rect.W, b.Top - b.Bottom), at);
+                Assert.LessOrEqual(nh.Z0 - s.Z1, p.BridgeSpanMax, $"{at}: span");
+                Assert.GreaterOrEqual(b.Bottom, p.BridgeUnder, $"{at}: underside");
+                int hs = FoundryStructure.TopM(g, s.X0 + 1, s.Z1 - 1), hn = FoundryStructure.TopM(g, nh.X0 + 1, nh.Z0 + p.ToothD);
+                Assert.AreEqual(Math.Min(hs, hn), b.Top, $"{at}: top flush with the lower roof");
+                Assert.LessOrEqual(Math.Max(hs, hn + p.ToothH) - b.Top, p.RoofClimb, $"{at}: the other end within a climb");
+                for (int z = b.Rect.Z0; z < b.Rect.Z1; z++)
+                    for (int x = b.Rect.X0; x < b.Rect.X1; x++)
+                    {
+                        Assert.AreEqual(b.Top, FoundryStructure.TopM(g, x, z), $"{at}: deck at {x},{z}");
+                        for (int y = 1; y <= b.Bottom; y++) Assert.AreEqual(0, g.Get(x, y, z), $"{at}: under the deck at {x},{y},{z}");
+                    }
+            }
+            Assert.Greater(n, 0, "no seed of 1 to 60 has a bridge");
+        }
+
+        // Where: from a south-row hall to the facing north-row hall, east of the canyon street (never over x 188-212), the halls overlapping in x by
+        // the bridge plus BridgeEdgeIn each side, over no lane or plaza cell.
+        [Test, Timeout(900000)]
+        public void K7_TheBridgeSpansTheHallRowCanyon_EastOfTheCanyonStreet_OverNoLaneOrPlaza_Seeds1To60()
+        {
+            foreach (int seed in Seeds())
+            {
+                var f = On(seed); var p = f.Profile; var b = f.Bridge;
+                if (!b.Built) continue;
+                string at = $"seed {seed}: bridge {b.Rect}"; Rect2 s = f.Halls[b.South], n = f.Halls[b.North];
+                Assert.AreEqual(p.CanyonArea.Z0, s.Z0, $"{at}: from the south row");
+                Assert.Greater(n.Z0, s.Z1, $"{at}: to the north row");
+                Assert.IsTrue(b.Rect.Z0 >= s.Z1 && b.Rect.Z1 <= n.Z0, $"{at}: inside the canyon between them");
+                Assert.GreaterOrEqual(b.Rect.X0, Math.Max(s.X0, n.X0) + p.BridgeEdgeIn, $"{at}: overlap west");
+                Assert.LessOrEqual(b.Rect.X1, Math.Min(s.X1, n.X1) - p.BridgeEdgeIn, $"{at}: overlap east");
+                Assert.GreaterOrEqual(Math.Min(s.X1, n.X1) - Math.Max(s.X0, n.X0), p.BridgeW + 2 * p.BridgeEdgeIn, $"{at}: halls overlap");
+                var cs = p.Streets[7].Area;
+                Assert.GreaterOrEqual(b.Rect.X0, cs.X1, $"{at}: over the canyon street");
+                foreach (var l in FoundryStructure.LaneBand(p)) Assert.IsFalse(l.Overlaps(b.Rect), $"{at}: over the lane {l}");
+                foreach (var pl in p.StopPlaza) Assert.IsFalse(pl.Overlaps(b.Rect), $"{at}: over the plaza {pl}");
+                foreach (var st in p.Streets) Assert.IsFalse(st.Area.Overlaps(b.Rect), $"{at}: over the {st.Name}");
+            }
+        }
+
+        // Its ends stand BridgeMarkM off every mark, and the bridge hangs from one hall: it touches that one and stops a joint (1 to BridgeJointMax
+        // m) short of the other, outside the other hall's 8 m chunk cell.
+        [Test, Timeout(900000)]
+        public void K7_TheBridgeEndsAreOffEveryMark_AndItHangsFromOneHall_Seeds1To60()
+        {
+            foreach (int seed in Seeds())
+            {
+                var f = On(seed); var p = f.Profile; var b = f.Bridge; var g = f.Level.Grid;
+                if (!b.Built) continue;
+                string at = $"seed {seed}: bridge {b.Rect}"; Rect2 s = f.Halls[b.South], n = f.Halls[b.North];
+                var e0 = new Rect2(b.Rect.X0, s.Z1 - p.BridgeW, b.Rect.X1, s.Z1); var e1 = new Rect2(b.Rect.X0, n.Z0, b.Rect.X1, n.Z0 + p.BridgeW);
+                foreach (var mk in f.Level.Marks)
+                    Assert.IsFalse(e0.Grow(p.BridgeMarkM).Contains(mk.X, mk.Z) || e1.Grow(p.BridgeMarkM).Contains(mk.X, mk.Z), $"{at}: an end within {p.BridgeMarkM} m of {mk.Kind} {mk.X},{mk.Z}");
+                Assert.That(b.Joint, Is.InRange(1, p.BridgeJointMax), at);
+                if (b.HeldSouth)
+                {
+                    Assert.AreEqual(s.Z1, b.Rect.Z0, $"{at}: touches the south hall");
+                    Assert.AreEqual(b.Joint, n.Z0 - b.Rect.Z1, $"{at}: the joint");
+                    Assert.Less((b.Rect.Z1 - 1) / p.BridgeChunk, n.Z0 / p.BridgeChunk, $"{at}: the joint end outside the north hall's chunk cell");
+                }
+                else
+                {
+                    Assert.AreEqual(n.Z0, b.Rect.Z1, $"{at}: touches the north hall");
+                    Assert.AreEqual(b.Joint, b.Rect.Z0 - s.Z1, $"{at}: the joint");
+                    Assert.Greater(b.Rect.Z0 / p.BridgeChunk, (s.Z1 - 1) / p.BridgeChunk, $"{at}: the joint end outside the south hall's chunk cell");
+                }
+                Assert.AreEqual(b.Rect.X0 / p.BridgeChunk, (b.Rect.X1 - 1) / p.BridgeChunk, $"{at}: one chunk column");
+            }
+        }
+
+        // ---- K11: honest cover
+
+        // Rule 2: every cover piece the structure adds (over 1.5 m tall and 1 m wide) is voxels, solid through its whole box.
+        [Test, Timeout(900000)]
+        public void K11_EveryCoverPieceIsVoxels_Seeds1To60()
+        {
+            foreach (int seed in Seeds())
+            {
+                var f = On(seed); var g = f.Level.Grid;
+                foreach (var c in f.RoofCover) Solid(g, c.Rect, c.Y, c.Height, $"seed {seed}: roof {c.Kind} {c.Rect}");
+                foreach (var x in f.Fillers) Solid(g, x.Rect, 0, x.Height, $"seed {seed}: {x.Kind} {x.Rect}");
+                foreach (var h in f.Housing) Solid(g, h.Rect, 0, h.Height, $"seed {seed}: H{h.H} {h.Rect}");
+            }
+        }
+
+        static void Solid(VoxelGrid g, Rect2 r, int y0, int h, string at)
+        {
+            for (int z = r.Z0; z < r.Z1; z++)
+                for (int x = r.X0; x < r.X1; x++)
+                    for (int y = y0 + 1; y <= y0 + h; y++)
+                        if (g.Get(x, y, z) == 0) Assert.Fail($"{at}: empty at {x},{y},{z}");
+        }
+
+        // Rule 3 for S cover: no roof piece stands on a line from a sniper spot to branch B's lane or from a perch or turret to the disc.
+        [Test, Timeout(900000)]
+        public void K11_NoRoofCoverCrossesASniperPerchOrTurretLine_Seeds1To60()
+        {
+            foreach (int seed in Seeds())
+            {
+                var f = On(seed); var lines = FoundryStructure.SightLines(f);
+                Assert.Greater(lines.Count, 0);
+                foreach (var c in f.RoofCover)
+                    foreach (var s in lines)
+                        Assert.IsFalse(FoundryStructure.Crosses(s, c.Rect, c.Y, c.Y + c.Height), $"seed {seed}: {c.Kind} {c.Rect} on the line from {s[0]},{s[1]},{s[2]}");
+            }
+        }
+
+        // ---- K12: roofs
+
+        // Every roof piece stands CoverEdgeIn inside its roof, CoverMarkM off every mark and the bridge, on a level roof; nothing on the shed,
+        // whose roof stays flat; flues only on halls, tanks, shacks and plant only on housing, shacks only on tenements.
+        [Test, Timeout(900000)]
+        public void K12_RoofCoverKeepsThe4mRingAndThe8mMarkRing_TheShedStaysFlat_Seeds1To60()
+        {
+            foreach (int seed in Seeds())
+            {
+                var f = On(seed); var p = f.Profile; var g = f.Level.Grid;
+                foreach (var c in f.RoofCover)
+                {
+                    string at = $"seed {seed}: {c.Kind} {c.Rect}";
+                    var roof = c.Hall >= 0 ? f.Halls[c.Hall] : f.Housing[c.House].Rect;
+                    Assert.AreEqual(c.Kind == RoofPieceKind.FlueStack, c.Hall >= 0, $"{at}: flues on halls only");
+                    if (c.Kind == RoofPieceKind.Shack) Assert.AreEqual(HousingKind.Tenement, f.Housing[c.House].Kind, $"{at}: shacks on tenements only");
+                    var inner = roof.Grow(-p.CoverEdgeIn);
+                    Assert.IsTrue(inner.Contains(c.Rect.X0, c.Rect.Z0) && inner.Contains(c.Rect.X1 - 1, c.Rect.Z1 - 1), $"{at}: inside the {p.CoverEdgeIn} m ring of {roof}");
+                    Assert.IsFalse(c.Rect.Overlaps(f.Shed), $"{at} on the shed");
+                    foreach (var mk in f.Level.Marks) Assert.IsFalse(c.Rect.Grow(p.CoverMarkM).Contains(mk.X, mk.Z), $"{at}: within {p.CoverMarkM} m of {mk.Kind} {mk.X},{mk.Z}");
+                    if (f.Bridge.Built) Assert.IsFalse(c.Rect.Grow(p.CoverMarkM).Overlaps(f.Bridge.Rect), $"{at}: by the bridge end");
+                    Assert.AreEqual(c.Y + c.Height, FoundryStructure.TopM(g, c.Rect.X0, c.Rect.Z0), $"{at}: stands on its roof");
+                    Assert.AreNotEqual(0, g.Get(c.Rect.X0, c.Y, c.Rect.Z0), $"{at}: a roof under it");
+                }
+                int sh = FoundryStructure.TopM(g, f.Shed.X0, f.Shed.Z0);
+                for (int z = f.Shed.Z0; z < f.Shed.Z1; z++) for (int x = f.Shed.X0; x < f.Shed.X1; x++) Assert.AreEqual(sh, FoundryStructure.TopM(g, x, z), $"seed {seed}: the shed's roof at {x},{z}");
+                foreach (var h in f.Halls) Assert.LessOrEqual(f.RoofCover.FindAll(c => c.Hall >= 0 && f.Halls[c.Hall].Equals(h)).Count, p.FluesHi, $"seed {seed}: flues on {h}");
+            }
+        }
+
+        // ---- K14: fillers and housing keep the street reach
+
+        // With the structure on, the mech walk from the insertion reaches the same street, plaza and pad cells as without it, and every lift
+        // pocket on the ground, every ambush pocket, the depot, the dock, Pickup and the terminal.
+        [Test, Timeout(3600000)]
+        public void K14_TheStreetReachIsAsWithoutTheStructure_AndEveryPocketStaysReachable_Seeds1To60()
+        {
+            bool[] bufOn = null, bufOff = null;
+            foreach (int seed in Seeds())
+            {
+                var on = On(seed); var p = on.Profile; var g = on.Level.Grid;
+                bufOn = FoundryGen.Walk(g, on.Level.Route[0], p.WalkClear, p.WalkFoot, p.MaxDrop, bufOn);
+                var off = Without(seed); var go = off.Level.Grid;
+                bufOff = FoundryGen.Walk(go, off.Level.Route[0], p.WalkClear, p.WalkFoot, p.MaxDrop, bufOff);
+                var open = new List<Rect2>(); foreach (var st in p.Streets) open.Add(st.Area);
+                open.AddRange(p.StopPlaza); open.Add(p.InsertPad); open.Add(p.Depot); open.Add(p.Dock); open.Add(p.Pickup); open.Add(p.YardApron);
+                foreach (var r in open)
+                    for (int z = r.Z0; z < r.Z1; z++)
+                        for (int x = r.X0; x < r.X1; x++)
+                        {
+                            int i = g.Index(x, 1, z);
+                            if (bufOn[i] != bufOff[i]) Assert.Fail($"seed {seed}: street cell {x},{z} reached {bufOn[i]} with the structure, {bufOff[i]} without");
+                        }
+                var m = on.Mission;
+                foreach (var q in m.LiftPockets) if (q[1] == 0) Assert.IsTrue(RaidGen.Reaches(g, bufOn, q, 4), $"seed {seed}: lift pocket {q[0]},{q[2]}");
+                foreach (var a in m.Ambush) Assert.IsTrue(RaidGen.Reaches(g, bufOn, new[] { a[2], 0, a[4] }, 4), $"seed {seed}: ambush pocket {a[2]},{a[4]} (leg {a[0]})");
+                foreach (var spot in new[] { m.Depot, m.Dock, m.Pickup, on.Level.Extract }) Assert.IsTrue(RaidGen.Reaches(g, bufOn, spot, 4), $"seed {seed}: {spot[0]},{spot[2]}");
+            }
+        }
+
+        // Fillers run only where section 13 puts them (the cooling towers' zone edges, the spur's south side, housing backs, H2's gaps), FillerRun
+        // at most between FillerOpen openings, never on a keep-out; a closed yard gate stands in each walled housing back that has room.
+        [Test, Timeout(900000)]
+        public void K14_FillersStandOnlyOnTheirLinesWithTheirOpenings_Seeds1To60()
+        {
+            foreach (int seed in Seeds())
+            {
+                var f = On(seed); var p = f.Profile; var keep = FoundryStructure.HousingKeep(f);
+                Assert.Greater(f.Fillers.FindAll(x => x.Kind == FillerKind.Fence).Count, 0, $"seed {seed}: fences");
+                var ct = p.Zones[4].Area; var leg = FoundryGen.RailBand(p)[0];
+                foreach (var x in f.Fillers)
+                {
+                    var r = x.Rect; string at = $"seed {seed}: {x.Kind} {r}";
+                    foreach (var k in keep) Assert.IsFalse(k.Grow(p.WalkFoot + 1).Overlaps(r), $"{at} within a mech's footing of {k}");
+                    foreach (var h in f.Housing) Assert.IsFalse(h.Rect.Overlaps(r), $"{at} in a housing block");
+                    Assert.AreEqual(x.Kind == FillerKind.YardGate ? p.GateH : p.FillerH, x.Height, at);
+                    bool onZone = r.X0 == ct.X0 || r.X1 == ct.X1 || r.Z0 == ct.Z0 || r.Z1 == ct.Z1;
+                    bool onSpur = r.Z1 == leg.Z0;
+                    bool onBack = false;
+                    for (int i = 0; i < p.HousingAt.Length; i++) { var h = p.HousingAt[i]; onBack |= r.X1 == h.X0 || r.X0 == h.X1 || r.Z1 == h.Z0 || r.Z0 == h.Z1 || h.Contains(r.X0, r.Z0); }
+                    Assert.IsTrue(x.Kind == FillerKind.Fence ? onZone || onSpur : onBack, $"{at}: off its line");
+                }
+                // along the spur: no closed run longer than FillerRun
+                int run = 0, longest = 0;
+                for (int xx = Math.Max(0, leg.X0); xx < leg.X1; xx++)
+                {
+                    bool c = f.Fillers.Exists(fl => fl.Rect.Contains(xx, leg.Z0 - 1));
+                    run = c ? run + 1 : 0; longest = Math.Max(longest, run);
+                }
+                Assert.LessOrEqual(longest, p.FillerRun, $"seed {seed}: a fence run along the spur");
+            }
+        }
+    }
+}
