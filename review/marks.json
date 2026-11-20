@@ -2611,15 +2611,12 @@
     },
     "art-asset-055": {
       "mark": "fix",
-      "note": "right now we only have 1 map.",
-      "keep": [
-        "art/drafts/ASSET-055/r1/ASSET-055-r1-b-underpass-route.jpg"
-      ],
-      "submission": "sub-20261115232120-854",
-      "rev": "a49f20a7",
-      "at": "2026-11-15T23:09:56.625Z",
-      "done": true,
-      "done_note": "New run r2: 3 mockups in art/drafts/ASSET-055/r2/ (UI thread, 2026-11-16)."
+      "note": "add variation in poses. same scenes. make the scene a bit animated.",
+      "keep": [],
+      "submission": "sub-20261120025857-220",
+      "rev": "4bdfc61f",
+      "at": "2026-11-20T02:54:58.339Z",
+      "done": false
     },
     "art-asset-056": {
       "mark": "keep",
@@ -3229,12 +3226,12 @@
       "done": false
     },
     "dec-gdd-d135": {
-      "mark": "",
-      "note": "The ads from mega Corp ate propaganda and show up in collection.",
+      "mark": "change",
+      "note": "The ads from mega Corp also count as propaganda and show up in collection.",
       "keep": [],
-      "submission": "sub-20261120023919-751",
+      "submission": "sub-20261120025857-220",
       "rev": "f14cc1cd",
-      "at": "2026-11-20T01:03:48.018Z",
+      "at": "2026-11-20T02:56:53.253Z",
       "done": false
     },
     "dec-gdd-d138": {
@@ -3808,6 +3805,44 @@
       "submission": "sub-20261120023919-751",
       "rev": "ed84e4fd",
       "at": "2026-11-20T00:03:35.280Z",
+      "done": false
+    },
+    "art-asset-064": {
+      "mark": "fix",
+      "note": "Let's leave this for later.",
+      "keep": [],
+      "submission": "sub-20261120025857-220",
+      "rev": "bd2c72d8",
+      "at": "2026-11-20T02:55:25.587Z",
+      "done": false
+    },
+    "art-asset-078": {
+      "mark": "keep",
+      "note": "",
+      "keep": [
+        "art/drafts/ASSET-078/concept-r1/b-interceptor.jpg"
+      ],
+      "submission": "sub-20261120025857-220",
+      "rev": "c8b66ba7",
+      "at": "2026-11-20T02:56:28.254Z",
+      "done": false
+    },
+    "q-enforcer-concept": {
+      "mark": "B Interceptor",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120025857-220",
+      "rev": "b1b64b57",
+      "at": "2026-11-20T02:58:10.923Z",
+      "done": false
+    },
+    "q-megacorp-crackdown": {
+      "mark": "Same as a State board (2)",
+      "note": "yes also improve the visibility of the crackdown meter. it also needs a little juice.",
+      "keep": [],
+      "submission": "sub-20261120025857-220",
+      "rev": "177bf48c",
+      "at": "2026-11-20T02:58:48.340Z",
       "done": false
     }
   }

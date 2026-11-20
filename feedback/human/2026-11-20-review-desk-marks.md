@@ -67,3 +67,9 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | text-2026-11-18-krew-comms--bark-krew-comms-zone-paused-2 | 2026-11-18-krew-comms · bark.krew-comms-zone-paused.2 | change |  | We can't hack the upl1nk without your proximity relay. Get in the zone damn it. | 2026-11-20T00:01:02.993Z |
 | text-2026-11-18-krew-comms--bark-krew-comms-zone-paused-3 | 2026-11-18-krew-comms · bark.krew-comms-zone-paused.3 | accept |  |  | 2026-11-20T00:01:59.467Z |
 | text-2026-11-18-krew-comms | 2026-11-18-krew-comms | change |  |  | 2026-11-20T00:03:35.280Z |
+| art-asset-055 | ASSET-055 Hardlight drop splash (replaces the briefing): mockups | fix |  | add variation in poses. same scenes. make the scene a bit animated. | 2026-11-20T02:54:58.339Z |
+| art-asset-064 | ASSET-064 Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup) | fix |  | Let's leave this for later. | 2026-11-20T02:55:25.587Z |
+| art-asset-078 | ASSET-078 Enforcer: three new concepts | keep | b-interceptor.jpg |  | 2026-11-20T02:56:28.254Z |
+| dec-gdd-d135 | GDD-D135 (2026-11-18) | change |  | The ads from mega Corp also count as propaganda and show up in collection. | 2026-11-20T02:56:53.253Z |
+| q-enforcer-concept | Enforcer: which concept? | B Interceptor |  |  | 2026-11-20T02:58:10.923Z |
+| q-megacorp-crackdown | Does tearing a megacorp ad raise the Crackdown? | Same as a State board (2) |  | yes also improve the visibility of the crackdown meter. it also needs a little juice. | 2026-11-20T02:58:48.340Z |
