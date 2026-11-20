@@ -2615,7 +2615,8 @@
       "submission": "sub-20261120120642-234",
       "rev": "c0668214",
       "at": "2026-11-20T11:43:03.550Z",
-      "done": false
+      "done": true,
+      "done_note": "Run 055 r4: five canon panels, original pose, background-only loops; critic: all loops pass, glass-quarter still card covers the fist."
     },
     "art-asset-056": {
       "mark": "keep",

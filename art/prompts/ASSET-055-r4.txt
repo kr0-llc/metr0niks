@@ -1,0 +1,13 @@
+ASSET-055 r4 (2026-11-20): no image model, 0 Scenario CU, 0 Gemini. Hand-made, code only.
+
+kr0's mark on ASSET-055 (Review Desk, 2026-11-20 12:06Z): "i liked the old ones better all with the same pose bring those back. they just need some animation for the background."
+
+Plate: each of the five CANON drop-splash panels (art/ui/canon/drop-splash-<scene>-v1.jpeg), the panel's own cream border cropped (10 px inside it), cover-fitted to 1920x1080 (art/drafts/ASSET-055/r4/plates/<scene>.jpg). The Breaker is in its canon pose and is never warped.
+
+Loop (art/drafts/ASSET-055/r4/loop.html, capture.mjs, loopkit.js): one seamless 8 s loop per scene, 1920x1080, 25 fps, fixed frame (no zoom, no camera move), a pure function of t with period 8 s. Layers over the plate, then a polygon mask around the Breaker (and its jets) copies the plate pixels back last, so nothing animated touches it. Only change on the Breaker: a very faint pink lens glow (alpha 0.05 to 0.09).
+Background layers: rain streaks, rain splashes on the ground, drips under edges, soft haze drifting and wrapping every 8 s, sodium lamp breathing with rare flicker, neon window and sign pulses with a buzz-out (no readable letters), State red lamps blinking (State lamps and units only), a far light or drone (headlights on the deck, aircraft light, far train, drone eye), steam and smoke puffs, furnace embers (smelter row).
+Calm: the lower-left logo zone gets no splashes, haze or steam.
+Per scene: underpass (rain, deck headlights, neon, dust-smoke at right), glass-quarter (heavy rain, aircraft light, State drone and rooftop lamps, steam), smelter-row (furnace glow, stack smoke, embers), freight-yard (rain, window flicker, drone eye, crane lamp), terminus-yard (red signal towers and shed lamps chase, far train, rain).
+Encode: ffmpeg libx264 crf 22 yuv420p faststart.
+
+Stills: research/2026-11-13-hardlight-ui-review/mockups-055-r4.html, the r2 a-one-map layout and its GDD text over the plates, rendered with Playwright. No footer caption.
