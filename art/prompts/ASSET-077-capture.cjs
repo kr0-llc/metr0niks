@@ -26,8 +26,8 @@ srv.listen(0, async () => {
       fs.writeFileSync(path.join(out, `ASSET-077-${run}-${sc}-poster.jpg`), Buffer.from(poster.split(',')[1], 'base64'));
       await p.close();
       const inp = ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(tmp, '%04d.jpg')];
-      execFileSync('ffmpeg', [...inp, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '22', '-preset', 'slow', '-movflags', '+faststart', path.join(out, `ASSET-077-${run}-${sc}-loop.mp4`)]);
-      execFileSync('ffmpeg', [...inp, '-an', '-c:v', 'libvpx', '-b:v', '2200k', '-crf', '10', '-auto-alt-ref', '0', '-g', '50', path.join(out, `ASSET-077-${run}-${sc}-loop.webm`)]);
+      execFileSync('ffmpeg', [...inp, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-preset', 'slow', '-g', '600', '-keyint_min', '600', '-movflags', '+faststart', path.join(out, `ASSET-077-${run}-${sc}-loop.mp4`)]);
+      execFileSync('ffmpeg', [...inp, '-an', '-c:v', 'libvpx', '-b:v', '2600k', '-crf', '8', '-auto-alt-ref', '0', '-g', '600', path.join(out, `ASSET-077-${run}-${sc}-loop.webm`)]);
       fs.rmSync(tmp, { recursive: true, force: true });
       console.log('done', sc);
     }
