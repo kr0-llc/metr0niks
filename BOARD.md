@@ -89,6 +89,7 @@ New crew agent (2026-11-19, kr0): **gdd-keeper** (`.claude/agents/gdd-keeper.md`
 On the Review Desk unless noted.
 
 - **Sprint order:** `q-sprint-2026-11-20` (approve or reorder the table above).
+- **Web look and page tracking (tech-artist, 2026-11-19, not pushed):** the hosted web build now ships in the Metr0niks page (`unity/Assets/WebGLTemplates/Metr0niks`, set only under `-hlWebHosted`) and the dashboard has the same look plus a Load funnel; page events `page_view`, `load_*`, `page_hidden_before_load` go to `/api/event`. Captures: `art/hardlight/web-page/index.html`. `Sim/` diff hash before and after `da39a3ee5e6b4b0d3255bfef95601890afd80709` (unchanged). Decide: the header tagline and the always-on DEV BUILD badge (drop it for a public launch).
 - **Online play:** `kr0.space` still lists the domain.com nameservers, so `play.kr0.space` cannot work. Set Cloudflare's two nameservers at domain.com, or finish the transfer, or say "funnel" in the online play thread.
 - **Release:** push build 642678da with butler (or wait for the sprint's build); Windows hash re-record; CJK sign font check on Windows and Mac; the teal-to-indigo palette shift from the buildings pass (confirm or revert).
 - **UI leftovers:** UPLINK READY auto-extracts after 6 s (keep or drop); the GDD Charge line still reads "CHARGED · KILL THE BOSS" where narrative-consistency asked for "UPLINK CHARGED · DROP THE JUGGERNAUT"; Minigun and Shotgun card art needs a Scenario sign-in.
