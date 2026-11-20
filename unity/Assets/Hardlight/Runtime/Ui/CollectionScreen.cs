@@ -16,13 +16,16 @@ namespace Hardlight.Runtime.Ui
     //             Pic rect, the drawn lettering cropped off: never image-model words); one not yet torn is its own dark shadow with a "?"
     //   MONSTERS  the 7 bestiary cards: a discovered monster shows its canon portrait (Resources/Ui/Portraits/enemies), its name and one
     //             line from its lore entry (Resources/Text/bestiary.json); one not yet seen is a dark silhouette with "?"
+    //   VOWS      GDD-D144 (kr0 2026-11-20): the Safehouse chapel arts seen on top (one today), then the 10 vow cards: a vow the pilot has
+    //             been shown (taken or not) shows its name, its kind and its exact text; one never shown is a "?" card. Reads
+    //             Records.VowsSeen and .Chapels (Campaign.SeeSafehouse sets them the moment a Safehouse is shown, never at a bank).
     // Cuts and monsters banked in the last raid wear a pink NEW sticker until the screen has been seen once (HlGame.AckCollection).
     // Views only (TDD-D16): reads Campaign.Save.Records.Posters and .Bestiary, never writes a rule. Esc and BACK return to where it was opened.
     // Feel: the tiles deal in one after another (a short scale and fade, staggered), a NEW sticker lands with one pulse; reduced effects:
-    // everything at rest at once. No flash, no strobe. Keys: Q and E (or 1 and 2) switch tabs.
+    // everything at rest at once. No flash, no strobe. Keys: Q, E and R (or 1, 2 and 3) switch tabs.
     public sealed class CollectionScreen : MonoBehaviour
     {
-        public enum Tab { Posters, Monsters }
+        public enum Tab { Posters, Monsters, Vows }
 
         // ---- text the lore-writer owns (BOARD.md plan: "Lore-writer lines wanted"). Blank until written: nothing on screen is invented here.
         /// LORE-WRITER: Dao's one line on the collection screen (grounded in char.dao-mandela). Blank: the line is hidden.
@@ -40,6 +43,14 @@ namespace Hardlight.Runtime.Ui
             ? new Vector2((i - 1.5f) * (CardW + TileGap), WallCentre.y + (CardH + TileGap) * 0.5f)
             : new Vector2((i - 5f) * (CardW + TileGap), WallCentre.y - (CardH + TileGap) * 0.5f);
 
+        // the Vows tab: the chapel arts in a row on top, the vow cards five across, two down
+        public const float VowW = 300f, VowH = 290f, ChapelW = 520f, ChapelH = 170f;
+        const float ChapelPicW = 500f, ChapelPicH = 120f;
+        /// Where chapel art i sits (centred in a row along the top of the wall).
+        public static Vector2 ChapelPos(int i) => new Vector2((i - (Collection.ChapelArts - 1) * 0.5f) * (ChapelW + TileGap), WallCentre.y + 330f);
+        /// Where vow card i (0..9) sits: five on top, five under, below the chapel row.
+        public static Vector2 VowPos(int i) => new Vector2((i % 5 - 2f) * (VowW + TileGap), WallCentre.y + (i < 5 ? 80f : -240f));
+
         /// A slight hand-pinned tilt per tile (never the same twice in a row), in degrees.
         public static float Tilt(int i) => ((i * 7 + 3) % 5 - 2) * 0.8f;
 
@@ -53,7 +64,7 @@ namespace Hardlight.Runtime.Ui
         /// The NEW sticker's scale at age (one pulse from StickerFrom down to 1 after the tile lands; reduced: 1).
         public static float StickerScale(float age, bool reduced) => reduced ? 1f : Mathf.Lerp(StickerFrom, 1f, Mathf.Clamp01(age / StickerPulse));
 
-        public static readonly Color Wall = PInk.Hex("efe6d2"), Shadow = PInk.Hex("2a2838"), ShadowTint = new Color(0.13f, 0.12f, 0.19f, 1f), Caption = PInk.Hex("6a6488");
+        public static readonly Color Wall = PInk.Hex("efe6d2"), Shadow = PInk.Hex("2a2838"), ShadowTint = new Color(0.13f, 0.12f, 0.19f, 1f), Caption = PInk.Hex("6a6488"), ChapelWarm = PInk.Hex("e8b46a");
 
         // ---- the bestiary text (Resources/Text/bestiary.json)
         [Serializable] public class Entry { public string id, lore, name, status, line; public bool byPlay = true; }
@@ -94,24 +105,34 @@ namespace Hardlight.Runtime.Ui
         /// The tab's count line: "POSTERS 3 OF 8".
         public static string TabLabel(Tab t, int mask) => t == Tab.Posters
             ? $"POSTERS {Collection.Count(mask & Collection.PosterMaskAll)} OF {Collection.PosterCuts}"
-            : $"MONSTERS {Collection.Count(mask & Collection.MonsterMaskAll)} OF {Collection.Monsters}";
+            : t == Tab.Monsters ? $"MONSTERS {Collection.Count(mask & Collection.MonsterMaskAll)} OF {Collection.Monsters}"
+            : $"VOWS {Collection.Count(mask & Vows.AllMask)} OF {Vows.All.Length}";
+
+        /// A vow's kind as its card prints it.
+        public static string KindWord(VowKind k) => k == VowKind.Buff ? "BUFF" : k == VowKind.Price ? "PRICE" : "MIX";
+        public const string ChapelFolder = "Ui/Chapels/";
+        /// The chapel art's caption once seen.
+        public const string ChapelCaption = "SAFEHOUSE CHAPEL";
 
         HlGame game;
         public Tab Current { get; private set; }
         public Button PostersTab { get; private set; }
         public Button MonstersTab { get; private set; }
+        public Button VowsTab { get; private set; }
         public Button BackButton { get; private set; }
         public Text DaoText { get; private set; }
         public GameObject Default => BackButton.gameObject;
-        RectTransform postersRoot, monstersRoot;
+        RectTransform postersRoot, monstersRoot, vowsRoot;
         float openT;
 
         sealed class Tile
         {
-            public RectTransform Rt; public CanvasGroup Group; public RawImage Pic; public Text Mark, Name, Line; public Image Card, Sticker; public float Rot;
+            public RectTransform Rt; public CanvasGroup Group; public RawImage Pic; public Text Mark, Name, Line, Kind; public Image Card, Sticker; public float Rot;
         }
         readonly Tile[] tiles = new Tile[Collection.PosterCuts];
         readonly Tile[] cards = new Tile[Collection.Monsters];
+        readonly Tile[] vowCards = new Tile[Vows.All.Length];
+        readonly Tile[] chapels = new Tile[Collection.ChapelArts];
 
         /// Tests: whether poster tile i shows its picture (collected) or its shadow, and whether it wears NEW.
         public bool TileShowsPicture(int i) => tiles[i].Mark.text.Length == 0;
@@ -124,6 +145,17 @@ namespace Hardlight.Runtime.Ui
         public RectTransform CardRect(int i) => cards[i].Rt;
         public int TileCount => tiles.Length;
         public int CardCount => cards.Length;
+        /// Tests: the Vows tab. A vow card shows its name, kind and text once seen, else "?"; a chapel tile its picture once seen.
+        public bool VowShown(int i) => vowCards[i].Mark.text.Length == 0;
+        public string VowName(int i) => vowCards[i].Name.text;
+        public string VowKindText(int i) => vowCards[i].Kind.text;
+        public string VowText(int i) => vowCards[i].Line.text;
+        public string VowMark(int i) => vowCards[i].Mark.text;
+        public bool ChapelShown(int i) => chapels[i].Mark.text.Length == 0;
+        public RectTransform VowRect(int i) => vowCards[i].Rt;
+        public RectTransform ChapelRect(int i) => chapels[i].Rt;
+        public int VowCount => vowCards.Length;
+        public int ChapelCount => chapels.Length;
 
         public static CollectionScreen Create(HlGame g)
         {
@@ -144,16 +176,55 @@ namespace Hardlight.Runtime.Ui
             var wall = HlUi.Img(root, "Wall", HlUi.Panel, Wall, WallCentre, WallSize, new Vector2(0.5f, 0.5f));
             HlUi.Img(wall.rectTransform, "Hatch", HlUi.Hatch, new Color(1f, 1f, 1f, 0.35f), Vector2.zero, WallSize - new Vector2(40, 40), new Vector2(0.5f, 0.5f)).type = Image.Type.Tiled;
 
-            HlUi.Label(root, "COLLECTION", 72, HlUi.Paper, new Vector2(-560, 470), new Vector2(760, 90), TextAnchor.MiddleLeft, true, 3f);
-            PostersTab = HlUi.Button(root, TabLabel(Tab.Posters, 0), new Vector2(110, 470), new Vector2(360, 66), PInk.Pink, () => SetTab(Tab.Posters), 30);
-            MonstersTab = HlUi.Button(root, TabLabel(Tab.Monsters, 0), new Vector2(490, 470), new Vector2(380, 66), HlUi.Dark, () => SetTab(Tab.Monsters), 30);
+            HlUi.Label(root, "COLLECTION", 64, HlUi.Paper, new Vector2(-690, 470), new Vector2(500, 90), TextAnchor.MiddleLeft, true, 3f);
+            PostersTab = HlUi.Button(root, TabLabel(Tab.Posters, 0), new Vector2(-250, 470), new Vector2(330, 66), PInk.Pink, () => SetTab(Tab.Posters), 30);
+            MonstersTab = HlUi.Button(root, TabLabel(Tab.Monsters, 0), new Vector2(110, 470), new Vector2(360, 66), HlUi.Dark, () => SetTab(Tab.Monsters), 30);
+            VowsTab = HlUi.Button(root, TabLabel(Tab.Vows, 0), new Vector2(460, 470), new Vector2(310, 66), HlUi.Dark, () => SetTab(Tab.Vows), 30);
             BackButton = HlUi.Button(root, "BACK", new Vector2(810, 470), new Vector2(200, 66), HlUi.Dark, () => { if (game != null) game.CloseCollection(); }, 30);
             DaoText = HlUi.Label(root, DaoLine, 28, HlUi.Paper, new Vector2(0, -508), new Vector2(1600, 44), TextAnchor.MiddleCenter, false, 1.5f);
 
             postersRoot = HlUi.Node(root, "Posters");
             monstersRoot = HlUi.Node(root, "Monsters");
+            vowsRoot = HlUi.Node(root, "Vows");
             for (int i = 0; i < tiles.Length; i++) tiles[i] = BuildTile(i);
             for (int i = 0; i < cards.Length; i++) cards[i] = BuildCard(i);
+            for (int i = 0; i < chapels.Length; i++) chapels[i] = BuildChapel(i);
+            for (int i = 0; i < vowCards.Length; i++) vowCards[i] = BuildVow(i);
+        }
+
+        Tile BuildChapel(int i)
+        {
+            var card = HlUi.Img(vowsRoot, "Chapel " + Collection.ChapelIds[i], HlUi.Panel, HlUi.Paper, ChapelPos(i), new Vector2(ChapelW, ChapelH), new Vector2(0.5f, 0.5f));
+            var t = new Tile { Rt = card.rectTransform, Card = card, Rot = Tilt(i + 1) * 0.5f };
+            t.Group = card.gameObject.AddComponent<CanvasGroup>();
+            t.Pic = Raw(t.Rt, "Picture", new Vector2(0, 14), new Vector2(ChapelPicW, ChapelPicH));
+            HlUi.Img(t.Rt, "Pin", HlUi.Ring, PInk.Pink, new Vector2(0, ChapelH / 2 - 12), new Vector2(20, 20), new Vector2(0.5f, 0.5f));
+            t.Mark = HlUi.Label(t.Rt, "", 96, HlUi.Paper, new Vector2(0, 14), new Vector2(ChapelPicW, ChapelPicH), TextAnchor.MiddleCenter, true, 3f);
+            t.Name = HlUi.Label(t.Rt, "", 22, Caption, new Vector2(0, -ChapelH / 2 + 18), new Vector2(ChapelW - 30, 30));
+            t.Sticker = Sticker(t.Rt, new Vector2(ChapelW / 2 - 40, ChapelH / 2 - 26));
+            return t;
+        }
+
+        Tile BuildVow(int i)
+        {
+            var card = HlUi.Img(vowsRoot, "Vow " + Vows.All[i].Name, HlUi.Panel, HlUi.Paper, VowPos(i), new Vector2(VowW, VowH), new Vector2(0.5f, 0.5f));
+            var t = new Tile { Rt = card.rectTransform, Card = card, Rot = Tilt(i + 5) };
+            t.Group = card.gameObject.AddComponent<CanvasGroup>();
+            t.Mark = HlUi.Label(t.Rt, "", 130, HlUi.Paper, new Vector2(0, 10), new Vector2(VowW - 40, VowH - 60), TextAnchor.MiddleCenter, true, 3f);
+            t.Name = HlUi.Label(t.Rt, "", 32, HlUi.Ink0, new Vector2(0, 104), new Vector2(VowW - 30, 44), TextAnchor.MiddleCenter, true);
+            t.Kind = HlUi.Label(t.Rt, "", 20, Caption, new Vector2(0, 70), new Vector2(VowW - 30, 28), TextAnchor.MiddleCenter, true);
+            t.Line = HlUi.Label(t.Rt, "", 21, HlUi.Ink0, new Vector2(0, -50), new Vector2(VowW - 34, 190), TextAnchor.UpperCenter);
+            t.Line.verticalOverflow = VerticalWrapMode.Truncate;
+            t.Sticker = Sticker(t.Rt, new Vector2(VowW / 2 - 40, VowH / 2 - 26));
+            return t;
+        }
+
+        static readonly Texture2D[] chapelArt = new Texture2D[Collection.ChapelArts];
+        /// The chapel art (ASSET-077 once it lands in Resources/Ui/Chapels/<id>); null until then (the tile draws a warm candle-lit plate).
+        public static Texture2D ChapelArtOf(int i)
+        {
+            if (i < 0 || i >= Collection.ChapelArts) return null;
+            return chapelArt[i] != null ? chapelArt[i] : (chapelArt[i] = Resources.Load<Texture2D>(ChapelFolder + Collection.ChapelIds[i]));
         }
 
         Tile BuildTile(int i)
@@ -210,7 +281,7 @@ namespace Hardlight.Runtime.Ui
 
         public void SetTab(Tab t)
         {
-            if (Current != t) UiSfx.Play(Sfx.Whoosh, 0.2f, t == Tab.Posters ? 1.6f : 1.8f);
+            if (Current != t) UiSfx.Play(Sfx.Whoosh, 0.2f, t == Tab.Posters ? 1.6f : t == Tab.Monsters ? 1.8f : 2.0f);
             Current = t; Refresh();
         }
 
@@ -219,13 +290,17 @@ namespace Hardlight.Runtime.Ui
         {
             var rec = game != null && game.Campaign != null ? game.Campaign.Save.Records : null;
             int posters = rec != null ? rec.Posters : 0, beasts = rec != null ? rec.Bestiary : 0;
+            int vowsSeen = rec != null ? rec.VowsSeen : 0, chapelsSeen = rec != null ? rec.Chapels : 0;
             int newPosters = game != null ? game.UnseenPosters : 0, newBeasts = game != null ? game.UnseenMonsters : 0;
             HlUi.SetText(PostersTab, TabLabel(Tab.Posters, posters));
             HlUi.SetText(MonstersTab, TabLabel(Tab.Monsters, beasts));
+            HlUi.SetText(VowsTab, TabLabel(Tab.Vows, vowsSeen));
             PostersTab.image.color = Current == Tab.Posters ? PInk.Pink : HlUi.Dark;
             MonstersTab.image.color = Current == Tab.Monsters ? PInk.Pink : HlUi.Dark;
+            VowsTab.image.color = Current == Tab.Vows ? PInk.Pink : HlUi.Dark;
             postersRoot.gameObject.SetActive(Current == Tab.Posters);
             monstersRoot.gameObject.SetActive(Current == Tab.Monsters);
+            vowsRoot.gameObject.SetActive(Current == Tab.Vows);
             DaoText.text = DaoLine; DaoText.gameObject.SetActive(DaoLine.Length > 0);
 
             var refs = BoardRefs.Load();
@@ -253,6 +328,25 @@ namespace Hardlight.Runtime.Ui
                 t.Line.text = seen ? e.line ?? "" : "";
                 t.Sticker.gameObject.SetActive(seen && Collection.Has(newBeasts, i));
             }
+            for (int i = 0; i < chapels.Length; i++)
+            {
+                var t = chapels[i]; bool seen = Collected(chapelsSeen, i); var tex = ChapelArtOf(i);
+                t.Pic.texture = tex; t.Pic.uvRect = new Rect(0, 0, 1, 1);
+                t.Pic.color = !seen ? ShadowTint : tex != null ? Color.white : ChapelWarm;   // no art yet: a warm candle-lit plate
+                t.Card.color = seen ? HlUi.Paper : PInk.Hex("d8d0be");
+                t.Mark.text = seen ? "" : "?";
+                t.Name.text = seen ? ChapelCaption : "";
+            }
+            for (int i = 0; i < vowCards.Length; i++)
+            {
+                var t = vowCards[i]; bool seen = Collected(vowsSeen, i); var v = Vows.All[i];
+                t.Card.color = seen ? HlUi.Paper : PInk.Hex("d8d0be");
+                t.Mark.text = seen ? "" : "?";
+                t.Name.text = seen ? v.Name.ToUpperInvariant() : "";
+                t.Kind.text = seen ? KindWord(v.Kind) : "";
+                t.Kind.color = v.Kind == VowKind.Price ? PInk.Pink : Caption;
+                t.Line.text = seen ? v.Text : "";
+            }
             openT = 0f; Pose(0f);
         }
 
@@ -271,7 +365,7 @@ namespace Hardlight.Runtime.Ui
         void Pose(float t)
         {
             bool reduced = FeelSettings.Reduced;
-            var set = Current == Tab.Posters ? tiles : cards;
+            var set = Current == Tab.Posters ? tiles : Current == Tab.Monsters ? cards : VowSet();
             for (int i = 0; i < set.Length; i++)
             {
                 var tl = set[i]; float p = Deal(t, i, reduced);
@@ -286,6 +380,16 @@ namespace Hardlight.Runtime.Ui
             }
         }
 
+        Tile[] vowSet;
+        // the Vows tab deals the chapel row first, then the vow cards
+        Tile[] VowSet()
+        {
+            if (vowSet != null) return vowSet;
+            vowSet = new Tile[chapels.Length + vowCards.Length];
+            chapels.CopyTo(vowSet, 0); vowCards.CopyTo(vowSet, chapels.Length);
+            return vowSet;
+        }
+
         void Update()
         {
             var k = Keyboard.current;
@@ -293,8 +397,9 @@ namespace Hardlight.Runtime.Ui
             {
                 if (k.qKey.wasPressedThisFrame || k.digit1Key.wasPressedThisFrame) SetTab(Tab.Posters);
                 else if (k.eKey.wasPressedThisFrame || k.digit2Key.wasPressedThisFrame) SetTab(Tab.Monsters);
+                else if (k.rKey.wasPressedThisFrame || k.digit3Key.wasPressedThisFrame) SetTab(Tab.Vows);
             }
-            float end = (Mathf.Max(tiles.Length, cards.Length) - 1) * DealStagger + DealTime + StickerPulse;
+            float end = (Mathf.Max(Mathf.Max(tiles.Length, cards.Length), chapels.Length + vowCards.Length) - 1) * DealStagger + DealTime + StickerPulse;
             if (openT <= end) { openT += Time.unscaledDeltaTime; Pose(openT); }
         }
     }

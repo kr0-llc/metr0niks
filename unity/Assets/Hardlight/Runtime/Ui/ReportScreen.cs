@@ -143,7 +143,7 @@ namespace Hardlight.Runtime.Ui
                 from = g.BankBefore; to = s.Bank; t = 0; counting = to != from; ShownBank = counting ? from : to;
                 bank.text = ShownTake.ToString();
                 int fresh = g.NewPostersLastRaid;   // GDD-D140: the cuts this extract added to the collection (their bonus is in the bank)
-                var rc = Receipt(snap, to - from, g.LastCubesLost, g.LastCrateItem, Collection.Count(fresh));
+                var rc = Receipt(snap, to - from, g.LastCubesLost, g.LastCrateItem, Collection.Count(fresh), Collection.Count(g.NewMonstersLastRaid));   // GDD-D140 note: both collections on the paper
                 CloseUp(rc.Lines.Count);
                 stampBox.gameObject.SetActive(!rc.NotBanked);   // review S3: a dev raid banks nothing: no PAID
                 for (int i = 0; i < MaxLines; i++)
@@ -195,8 +195,9 @@ namespace Hardlight.Runtime.Ui
         /// The receipt from the end snapshot (GDD Economy, scrap sources): Kills ×n (+ScrapKills, the Uplink trail's cubes too), Spans dropped ×n
         /// (+ScrapCollapse, only when a span fell), Contract: name +N or FAILED (only with a contract), Revives −N (co-op, only when this pilot
         /// paid), Left on the floor N LOST (only when cubes stayed; never subtracted: they were never carried, GDD-D101), Salvage crate: item
-        /// KEPT (only with a crate). At most six lines; Total is what the bank moved (bankDelta), which the summed lines add up to.
-        public static ReceiptData Receipt(Snap s, int bankDelta, int cubesLost, int crate, int newPosters = 0)
+        /// KEPT (only with a crate), NEW IN BESTIARY · n (GDD-D141, kr0's note on GDD-D140: only when this extract banked a monster first
+        /// seen; not scrap, so it sits under the scrap lines and above the floor and crate lines). At most six lines; Total is what the bank moved (bankDelta), which the summed lines add up to.
+        public static ReceiptData Receipt(Snap s, int bankDelta, int cubesLost, int crate, int newPosters = 0, int newMonsters = 0)
         {
             var r = new ReceiptData { Total = bankDelta };
             var w = s.Total ?? new WaveStats();
@@ -215,6 +216,7 @@ namespace Hardlight.Runtime.Ui
                 int d = bankDelta - sum; r.NotBanked = true;
                 r.Lines.Add(new Line { Label = PlayerWords.NotBanked, Value = (d < 0 ? "−" : "+") + Mathf.Abs(d), Signed = d, Summed = true });
             }
+            if (newMonsters > 0) r.Lines.Add(new Line { Label = NewMonstersLine(newMonsters), Value = "" });   // kr0 2026-11-20 on GDD-D140: "note this in the raid receipt"; a full receipt drops it after the floor and crate lines, never a scrap line
             if (cubesLost > 0) r.Lines.Add(new Line { Label = PlayerWords.FloorLine, Value = $"{cubesLost} {PlayerWords.Lost}" });
             if (crate != 0) r.Lines.Add(new Line { Label = PlayerWords.CrateLine(ItemInfo.ItemName(crate)), Value = PlayerWords.Kept });
             for (int i = r.Lines.Count - 1; i >= 0 && r.Lines.Count > MaxLines; i--) if (!r.Lines[i].Summed) r.Lines.RemoveAt(i);   // a full receipt drops the floor and crate lines before any scrap line
@@ -227,6 +229,9 @@ namespace Hardlight.Runtime.Ui
 
         /// The NEW row: "NEW · 2 posters" (the value column carries the bonus, "+18").
         public static string NewPostersLine(int n) => $"NEW · {n} {(n == 1 ? "poster" : "posters")}";
+
+        /// The bestiary row (not scrap): "NEW IN BESTIARY · 2", the monsters this extract banked for the first time.
+        public static string NewMonstersLine(int n) => $"NEW IN BESTIARY · {n}";
 
         /// Under the receipt (GDD-D140/D141): "Collection: 3 of 8", and the monsters first seen this raid, by name; null when this raid tore
         /// no board and met no new monster (a quiet raid keeps the report as it was).
