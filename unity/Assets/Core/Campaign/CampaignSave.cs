@@ -30,7 +30,7 @@ namespace Metr0niks.Core
     [Serializable]
     public sealed class CampaignSave
     {
-        public const int CurrentVersion = 6;   // 6: the vows and chapel arts seen (GDD-D144 collection); 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
+        public const int CurrentVersion = 7;   // 7: Unknown stops (GDD-D153): OpProgress.Run, StopDone (replaces VowAsked), Wipe, Exposed, StallBought; 6: the vows and chapel arts seen (GDD-D144 collection); 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
         public int Version = CurrentVersion;
         public int Bank;
         public List<OwnedPart> Owned = new List<OwnedPart>();
@@ -58,7 +58,7 @@ namespace Metr0niks.Core
         public const string NewSupply = "supply", NewSlot3 = "slot3";
         // The campaign's ops (TDD-D40): done and unlocked ops, and the place in the op being played. The op table is code data (Ops.All).
         public OpProgress OpState = OpProgress.Fresh();
-        // GDD-D144, TDD-D49 (Proposed): the Safehouse vows held, a bit per Vows.All id; lasts the whole campaign, a new campaign clears it.
+        // GDD-D144, TDD-D49 (Proposed): the Chapel vows held, a bit per Vows.All id; lasts the whole campaign, a new campaign clears it.
         public int Vows;
         // TDD-D50 (Accepted, kr0 2026-11-19; exploit-hunter EX-1): a dev console command edited this campaign. A dev campaign banks nothing
         // from a raid (HlGame.EndDevRaid) and the resume code carries the mark (op flag bit 2). Set by Campaign.MarkDev; only a new
@@ -144,8 +144,13 @@ namespace Metr0niks.Core
             if (Version < 2) { Hand = Loadout.DefaultHand(); HandOpen = 2; }
             if (Version < 4 || OpState == null) OpState = OpProgress.ForOldSave(Records != null ? Records.Extracts : 0);   // TDD-D40: op 1 unlocked, done if the pilot ever extracted
             OpState.FillMissing();
-            if (Version < 5) { Vows = 0; OpState.VowAsked = new byte[Ops.Count]; }   // TDD-D49: a version 4 save holds no vows and has answered no offer
+            if (Version < 5) Vows = 0;   // TDD-D49: a version 4 save holds no vows
             if (Version < 6 && Records != null) { Records.VowsSeen = 0; Records.Chapels = 0; }   // GDD-D144: a version 5 save has seen nothing yet
+            if (Version < 7)   // GDD-D153: no run counted, no stop answered, no Wipe, nothing exposed or bought; an op in progress counts as run 1 (no back-compat promised, kr0)
+            {
+                OpState.StopDone = 0; OpState.Wipe = false; OpState.Exposed = 0; OpState.StallBought = 0;
+                OpState.Run = OpState.InOp ? 1 : 0;
+            }
             if (Version < CurrentVersion) Version = CurrentVersion;
             if (NetMk == null) NetMk = new byte[] { 1, 1, 1, 1, 1, 1 };
             if (NetUnlocked == null) NetUnlocked = new[] { false, true, false, true, true, false };

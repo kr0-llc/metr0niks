@@ -97,15 +97,18 @@ namespace Hardlight.Runtime
             return k == null ? null : $"Coming soon: the {k} {(k.Contains(" and ") ? "missions are" : "mission is")} not in this build yet";
         }
 
-        // Why an op cannot start yet, for the city map and the Start button, or null when it can (Ops.Startable). Not built kinds are named.
+        // Why an op cannot start yet, for the city map and the Start button, or null when it can (Ops.Startable). GDD-D153 (1): an op whose
+        // district is not built names the district; otherwise the not built kinds are named.
         public static string NotBuiltLine(int id)
         {
+            var def = Ops.Get(id); if (def == null) return null;
+            if (!Ops.DistrictBuilt(def.District)) return $"not built yet (the {Name(def.District)} district)";
             var kinds = Ops.UnbuiltKinds(id);
             return kinds == null ? null : $"not built yet ({kinds})";
         }
 
-        // The line under the map when no op beyond First Light can start: what unlocks the rest.
-        public const string NextOpsLine = "The next ops unlock when the Bazaar stall and the Salvage yard are built.";
+        // The line under the map when no op beyond the built districts can start: what unlocks the rest.
+        public const string NextOpsLine = "The next ops open as their districts are built.";
 
         public static string Name(StepKind k)
         {
@@ -113,8 +116,7 @@ namespace Hardlight.Runtime
             {
                 case StepKind.Uplink: return "Uplink raid";
                 case StepKind.Strike: return "Sabotage";   // GDD-D151: the Strike mission type reads Sabotage
-                case StepKind.Bazaar: return "Bazaar stall";
-                case StepKind.Salvage: return "Salvage yard";
+                case StepKind.Unknown: return "Unknown";   // GDD-D153 (11): UNKNOWN as its label, "?" on the route; the type shows only on arrival
                 default: return k.ToString();
             }
         }
@@ -160,7 +162,7 @@ namespace Hardlight.Runtime
             return RaidSeed(opSeed, s.Step);
         }
 
-        // The step this pilot's own op plays next, or None when the current step is a rest stop or no op is in progress.
+        // The step this pilot's own op plays next, or None when the current step is an Unknown stop or no op is in progress.
         public static OpStamp Current(Campaign c)
         {
             var op = c.CurrentOp; var k = c.CurrentStep;
@@ -204,13 +206,8 @@ namespace Hardlight.Runtime
 
         static OpStamp StampAt(int id, int step, RulesProfile rules = null) { var op = Ops.Get(id); return new OpStamp { OpId = id, Step = step, Kind = op.Route[step], Alert = AlertAt(rules ?? RulesProfile.Default, op, step) }; }
 
-        // The alert an op's step runs at: the op's own, SalvageAlertUp higher right after a Salvage yard (Campaign.AlertNow's rule).
-        public static int AlertAt(RulesProfile rules, OpDef op, int step)
-        {
-            int a = op.Alert;
-            if (step > 0 && op.Route[step - 1] == StepKind.Salvage) a += rules.SalvageAlertUp;
-            return Math.Max(1, Math.Min(rules.MaxAlert, a));
-        }
+        // The alert an op's step runs at: the op's own (Campaign.AlertNow's rule; the Salvage yard's +1 left with the yard, GDD-D153).
+        public static int AlertAt(RulesProfile rules, OpDef op, int step) => Math.Max(1, Math.Min(rules.MaxAlert, op.Alert));
 
         // The op step the room says it plays, checked on every machine (exploit-hunter EX-8, 6a review M2): a known op, a raid step on its
         // route of that kind, the alert that step runs at, and the raid level the setup built (the alert, capped at MaxLevel). Anything else

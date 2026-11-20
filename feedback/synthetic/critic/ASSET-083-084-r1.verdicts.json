@@ -1,0 +1,12 @@
+{
+  "request_id": "ASSET-083-084-r1",
+  "round": 1,
+  "verdicts": [
+    { "id": "art/drafts/ASSET-083/r1/ASSET-083-r1-1.jpg", "status": "fail", "reason": ["image-model glyph fragments on the pink neon signs behind the stall (boxed Hangul-like 'ㄱ' at plate ~(340-400,560-645), '=' and '|=' at ~(520,595) and ~(840-910,650-660)), also in ASSET-083-r1-bazaar-poster.jpg; lore/style.md:30 bans 'any text an image model put on an art board'; art/style/hardlight-ink.md:98 'Image-model lettering is reference only and never canon'. Pick after a plate edit blanks them (score 0.75 once fixed)."] },
+    { "id": "art/drafts/ASSET-083/r1/ASSET-083-r1-2.jpg", "status": "pass", "score": 0.6 },
+    { "id": "art/drafts/ASSET-084/r1/ASSET-084-r1-1.jpg", "status": "pass", "score": 0.75 },
+    { "id": "art/drafts/ASSET-084/r1/ASSET-084-r1-2.jpg", "status": "fail", "reason": ["fake lettering on the notice taped beside the door (plate ~(450-540,760-900)) and scribbled sheet on the left wall; lore/style.md:30, art/style/hardlight-ink.md:98", "umbrella anatomy: J-handle gripped at chest height in front of the shoulder while the canopy is centred behind the hood, no shaft between them"] }
+  ],
+  "regenerate": false,
+  "avoid": ["lettering or glyph fragments on any sign or notice", "hand-held real-world guns on the Bazaar rack instead of salvaged mech weapons", "umbrella hand that does not connect to the canopy", "a searchlight beam painted into the plate when the loop animates one", "a second hologram emitter on the counter"]
+}

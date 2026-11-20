@@ -2,9 +2,11 @@ using System;
 
 namespace Metr0niks.Core
 {
-    // What one step of an op's route is (campaign spec section 5): a raid (Uplink, Strike, Convoy, Hold) or a rest stop
-    // (Safehouse, Bazaar stall, Salvage yard). A kind without its slice is not built (Ops.KindBuilt): an op whose route has one cannot be started (kr0 2026-11-18, no stand-ins).
-    public enum StepKind : byte { Uplink, Strike, Convoy, Safehouse, Bazaar, Salvage, Hold }
+    // What one step of an op's route is (GDD-D153): a mission (Uplink, Strike, Convoy, Hold) or an Unknown stop ("?"), the op's checkpoint,
+    // whose type (Chapel, Night Bazaar, Meet the Defector: Stops.TypeAt) shows only on arrival. The Safehouse, Bazaar stall and Salvage yard
+    // route steps are retired (D153: no known stops). A kind without its slice is not built (Ops.KindBuilt): an op whose route has one cannot
+    // be started (kr0 2026-11-18, no stand-ins). The byte values ride the co-op Lobby message (NetHost.OpKind): renumbering is a protocol bump.
+    public enum StepKind : byte { Uplink, Strike, Convoy, Unknown, Hold }
 
     // The six districts of the city map, by op id (op n is district n).
     public enum DistrictId : byte { Undercity = 1, FoundryBelt, NightBazaar, Stacks, GlassQuarter, MinistryCore }
@@ -16,8 +18,8 @@ namespace Metr0niks.Core
     // Each district's signature rule (campaign spec section 4). The raid reads it; Core only carries it.
     public enum DistrictRule : byte { None, DeckSpans, FurnaceDraft, PodThieves, SniperEveryBlock, PairedDrones, EveryRule }
 
-    // One district's fixed op: its alert (the level scale it plays at), its route of raids and rest stops (always ending in the
-    // uplink raid), the ops that must be done before it unlocks, its boss and its signature rule. Design data: never in the save.
+    // One district's fixed op: its alert (the level scale it plays at), its route of missions and Unknown stops (always ending in the
+    // uplink raid, GDD-D153 (1): routes are data), the ops that must be done before it unlocks, its boss and its signature rule. Design data: never in the save.
     public sealed class OpDef
     {
         public int Id;
@@ -41,19 +43,19 @@ namespace Metr0niks.Core
             new OpDef { Id = 1, District = DistrictId.Undercity, Alert = 1, Route = new[] { StepKind.Uplink },
                 Requires = new int[0], Boss = OpBoss.Juggernaut, Rule = DistrictRule.DeckSpans },
             new OpDef { Id = 2, District = DistrictId.FoundryBelt, Alert = 2,
-                Route = new[] { StepKind.Convoy, StepKind.Safehouse, StepKind.Strike, StepKind.Safehouse, StepKind.Uplink },
+                Route = new[] { StepKind.Convoy, StepKind.Unknown, StepKind.Strike, StepKind.Unknown, StepKind.Uplink },
                 Requires = new[] { 1 }, Boss = OpBoss.SniperTeam, Rule = DistrictRule.FurnaceDraft },
             new OpDef { Id = 3, District = DistrictId.NightBazaar, Alert = 2,
-                Route = new[] { StepKind.Strike, StepKind.Safehouse, StepKind.Convoy, StepKind.Bazaar, StepKind.Uplink },
+                Route = new[] { StepKind.Strike, StepKind.Unknown, StepKind.Convoy, StepKind.Unknown, StepKind.Uplink },
                 Requires = new[] { 1 }, Boss = OpBoss.Juggernaut, Rule = DistrictRule.PodThieves },
             new OpDef { Id = 4, District = DistrictId.Stacks, Alert = 3,
-                Route = new[] { StepKind.Strike, StepKind.Convoy, StepKind.Safehouse, StepKind.Strike, StepKind.Salvage, StepKind.Uplink },
+                Route = new[] { StepKind.Strike, StepKind.Convoy, StepKind.Unknown, StepKind.Strike, StepKind.Unknown, StepKind.Uplink },
                 Requires = new[] { 2, 3 }, Boss = OpBoss.SniperTeamLarge, Rule = DistrictRule.SniperEveryBlock },
             new OpDef { Id = 5, District = DistrictId.GlassQuarter, Alert = 4,
-                Route = new[] { StepKind.Strike, StepKind.Safehouse, StepKind.Convoy, StepKind.Bazaar, StepKind.Uplink },
+                Route = new[] { StepKind.Strike, StepKind.Unknown, StepKind.Convoy, StepKind.Unknown, StepKind.Uplink },
                 Requires = new[] { 4 }, Boss = OpBoss.Juggernaut, Rule = DistrictRule.PairedDrones },
             new OpDef { Id = 6, District = DistrictId.MinistryCore, Alert = 5,
-                Route = new[] { StepKind.Strike, StepKind.Safehouse, StepKind.Convoy, StepKind.Safehouse, StepKind.Strike, StepKind.Uplink },
+                Route = new[] { StepKind.Strike, StepKind.Unknown, StepKind.Convoy, StepKind.Unknown, StepKind.Strike, StepKind.Uplink },
                 Requires = new[] { 5 }, Boss = OpBoss.SniperTeamAndJuggernaut, Rule = DistrictRule.EveryRule },
         };
 
@@ -88,23 +90,43 @@ namespace Metr0niks.Core
 
         // Which step kinds are built (kr0 2026-11-18, q-foundry-standin-pay: "dont have standins. continue until these are built"). Indexed by
         // StepKind. An op whose route holds an unbuilt kind is listed on the city map but cannot be started (Campaign.StartOp). Slice 4
-        // flipped Convoy, slice 5 flips Strike (and Hold with the boss steps); the Bazaar stall and Salvage yard are slice 10's rest stops.
-        static readonly bool[] Built = { true /*Uplink*/, true /*Strike: slice 5, the scripted run completes (HardlightStrikeTests)*/, true /*Convoy: slice 4, the scripted run completes (HardlightConvoyTests)*/, true /*Safehouse*/, false /*Bazaar*/, false /*Salvage*/, false /*Hold*/ };
+        // flipped Convoy, slice 5 Strike; the Unknown stop is built with its first type, the Chapel (GDD-D153 slice 1); Hold waits for the boss steps.
+        static readonly bool[] Built = ShippedKinds();
+        static bool[] ShippedKinds() => new[] { true /*Uplink*/, true /*Strike: slice 5 (HardlightStrikeTests)*/, true /*Convoy: slice 4 (HardlightConvoyTests)*/, true /*Unknown: GDD-D153 slice 1*/, false /*Hold*/ };
         public static bool KindBuilt(StepKind k) => (int)k < Built.Length && Built[(int)k];
-        // Tests only (and the slices that land a kind): flip one kind, or put the table back to what ships.
+        // Tests only (and the slices that land a kind): flip one kind, or put the tables (kinds and districts) back to what ships.
         public static void SetBuilt(StepKind k, bool built) => Built[(int)k] = built;
-        public static void ResetBuilt() { for (int i = 0; i < Built.Length; i++) Built[i] = i == (int)StepKind.Uplink || i == (int)StepKind.Strike || i == (int)StepKind.Safehouse || i == (int)StepKind.Convoy; }
+        public static void ResetBuilt()
+        {
+            var k = ShippedKinds(); for (int i = 0; i < Built.Length; i++) Built[i] = k[i];
+            var d = ShippedDistricts(); for (int i = 0; i < Districts.Length; i++) Districts[i] = d[i];
+        }
+        // Tests only: every kind and every district built, so any op can start.
+        public static void BuildEverything()
+        {
+            for (int i = 0; i < Built.Length; i++) Built[i] = true;
+            for (int i = 0; i < Districts.Length; i++) Districts[i] = true;
+        }
 
-        // The first step kind of the op's route that is not built yet, or null when every step is (the op can be started).
+        // GDD-D153 (1): which districts are built. Only the Undercity and the Foundry Belt are; an op whose district is not built reads
+        // NOT BUILT YET on the city map and cannot start (Startable), whatever its route. Indexed by DistrictId - 1.
+        static readonly bool[] Districts = ShippedDistricts();
+        static bool[] ShippedDistricts() => new[] { true /*Undercity*/, true /*Foundry Belt*/, false /*Night Bazaar*/, false /*Stacks*/, false /*Glass Quarter*/, false /*Ministry Core*/ };
+        public static bool DistrictBuilt(DistrictId d) => (int)d >= 1 && (int)d <= Districts.Length && Districts[(int)d - 1];
+        // Tests only (and the slice that lands a district).
+        public static void SetDistrictBuilt(DistrictId d, bool built) { if ((int)d >= 1 && (int)d <= Districts.Length) Districts[(int)d - 1] = built; }
+
+        // The first step kind of the op's route that is not built yet, or null when every step is.
         public static StepKind? FirstUnbuilt(int id)
         {
             var def = Get(id); if (def == null) return null;
             foreach (var k in def.Route) if (!KindBuilt(k)) return k;
             return null;
         }
-        public static bool Startable(int id) => Get(id) != null && !FirstUnbuilt(id).HasValue;
+        // True when the op can be started: its district is built (GDD-D153 (1)) and every step kind of its route is.
+        public static bool Startable(int id) => Get(id) != null && DistrictBuilt(Get(id).District) && !FirstUnbuilt(id).HasValue;
 
-        // The kinds that name an op as not built yet, for the city map: "Convoy, Strike" or null.
+        // The kinds that name an op as not built yet, for the city map: "Convoy, Sabotage" or null. The district gate is DistrictBuilt.
         public static string UnbuiltKinds(int id)
         {
             var def = Get(id); if (def == null) return null;
@@ -113,7 +135,8 @@ namespace Metr0niks.Core
             return seen.Count == 0 ? null : string.Join(", ", seen.ConvertAll(k => k == StepKind.Strike ? "Sabotage" : k.ToString()));   // GDD-D151: the Strike mission reads Sabotage
         }
 
-        public static bool IsRestStop(StepKind k) => k == StepKind.Safehouse || k == StepKind.Bazaar || k == StepKind.Salvage;
+        // GDD-D153: the only stop is the Unknown stop (the code keeps the name rest stop; the player word is the stop's type, CHAPEL and so on).
+        public static bool IsRestStop(StepKind k) => k == StepKind.Unknown;
         public static bool IsRaid(StepKind k) => !IsRestStop(k);
     }
 }
