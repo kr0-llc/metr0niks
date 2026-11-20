@@ -30,3 +30,9 @@ All six ids are new and **pending kr0's yes** before `KitCatalog` takes them (se
 ## Not used
 
 `Metal_Column_3` and `_4` (stepped steel angles, they read as corner trim, not pipes), `Metal_Column_Small_Center` (a plain shaft; `_Bottom` has the joint), every brick, sign, marble, street and building piece (slice 4 decides the housing walls).
+
+## Housing set h (ASSET-083, slice 4b)
+
+Copied to `_source/` as used (byte copies, no textures): `WornBrick_Plain_3`, `WornBrick_Plain_4`, `WornBrick_Inset_Plain`, `WornBrick_Bottom`, `WornBrick_WindowTriple`, `WhiteBrick_Window`, `WhiteBrick_Column`, `Brick_Window_Square_Single`, `Brick_CornerColumn_Bottom`, `_Center`, `_Top`, `Cornice_WornBrick_Center`, `Cornice_WhiteBrick_Center`, `Cornice_Metal_Center`, `Cornice_Small_Metal_Center`, `Roof_4x4`, `DoorFrame_WornBrick`, `DoorFrame_MetalBrick`, `Metal_FirstFloor_Window`, `Door_3`, `Prop_Awning`, `Prop_Awning_Long`, `Prop_FireEscape_Bottom`, `_Center`, `_Top`.
+
+The pack's walls are 0.2 m slabs whose windows and doors sink behind the wall face, with 0.02 to 0.1 m mouldings; the kit contract allows nothing behind the wall plane and draws ink only on steps of 0.15 m or so. So, as with `door-metal-side`, every housing piece keeps the pack's measured layout (window and door outlines, sill and head heights, cornice profile, awning pitch and valance, fire escape deck and rail heights, the 2 m module as half a 4 m bay, 3 and 4 m floors) and is rebuilt chunky in `art/hardlight/kit/foundry/blender/build_housing.py`. No pack vertex or texture ships; brick is drawn as value in `foundry-kit-h-trim.jpg`. Per-piece sources, sizes and triangles: `art/hardlight/kit/foundry/blender/README-housing.md`. Copied but not used in r1 (kept as the layout reference): `WornBrick_Inset_Plain`, `WornBrick_WindowTriple`, `Cornice_WhiteBrick_Center`. Not used: `Prop_Bollard` (no section 13 id), every sign, marble, street and building piece.

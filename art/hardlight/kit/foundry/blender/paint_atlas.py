@@ -15,6 +15,11 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..', '..', '..'))
+import sys
+if '--set' in sys.argv and sys.argv[sys.argv.index('--set') + 1].lower() == 'h':   # the housing atlas (ASSET-083): its own painter and layout
+    import runpy
+    runpy.run_path(os.path.join(HERE, 'paint_atlas_h.py'), run_name='__main__')
+    sys.exit(0)
 L = json.load(open(os.path.join(HERE, 'trim_layout.json')))
 N = L['size_px']; PPM = L['px_per_m']
 INK, MASS = 0.11, 0.93
