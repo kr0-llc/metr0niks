@@ -29,7 +29,9 @@ namespace Hardlight.Runtime.Dressing
         public const int AtlasSize = 256, Strips = 4, StripPanel = 0, StripTrim = 1, StripPane = 2, StripDoor = 3;
         public const string Prefix = "kit-f-", AtlasName = "foundry-kit-f-trim";
         const int L = 1, R = 2, Bo = 4, T = 8, AllEdges = 15;
-        const float PaneBack = 0.08f, PlateRise = 0.13f, PipeW = 0.3f, PipeZ0 = 0.2f;
+        const float PaneBack = 0.08f, PlateRise = 0.13f, PipeW = 0.3f;
+        /// How far a code-built pipe stands off the wall (its back half, seen from nowhere, is the only face that may look into the wall).
+        public const float PipeZ0 = 0.2f;
 
         static KitBuffer buf; static Vector3 org, ax, ou;
         static readonly KitBuffer scratch = new KitBuffer();
@@ -79,7 +81,8 @@ namespace Hardlight.Runtime.Dressing
         // mirrored x or z), normals, atlas UVs, a role per vertex, triangles wound to face their normals.
         sealed class Src
         {
-            public string Name; public Vector3[] V, N; public Vector2[] Uv; public byte[] Role; public int[] Tri; public Vector3 Size; public bool RidgeLow;
+            public string Name; public Vector3[] V, N; public Vector2[] Uv; public byte[] Role; public int[] Tri; public Vector3 Size, Lo; public bool RidgeLow;
+            public List<Vector2> Belts;   // the trim bands that run the piece's whole width on its front (authored y, low and high), read once for LOD1
             public int Tris => Tri.Length / 3;
         }
         const byte RMass = 0, RTrim = 1, RGlow = 2, RGlass = 3;
@@ -100,6 +103,8 @@ namespace Hardlight.Runtime.Dressing
         public static int GlbTriangles(string name, int lod) { var s = Load(Prefix + name + "-lod" + lod); return s != null ? s.Tris : -1; }
         /// The authored size of a GLB piece (metres), or zero.
         public static Vector3 GlbSize(string name, int lod) { var s = Load(Prefix + name + "-lod" + lod); return s != null ? s.Size : Vector3.zero; }
+        /// The low corner of a GLB piece after the import fold (metres from its pivot), or zero.
+        public static Vector3 GlbLow(string name, int lod) { var s = Load(Prefix + name + "-lod" + lod); return s != null ? s.Lo : Vector3.zero; }
 
         static void Index()
         {
@@ -138,29 +143,23 @@ namespace Hardlight.Runtime.Dressing
             if (v.Length == 0) return null;
             var tris = new List<int>();
             for (int sm = 0; sm < mesh.subMeshCount; sm++) tris.AddRange(mesh.GetTriangles(sm));
-            Vector3 lo = v[0], hi = v[0];
-            foreach (var p in v) { lo = Vector3.Min(lo, p); hi = Vector3.Max(hi, p); }
-            // glTFast negates x (glTF is right-handed): a piece authored on +x then lies on -x. Fold it back, and z the same way.
-            bool mx = hi.x <= 0.01f && lo.x < -0.01f, mz = hi.z <= 0.01f && lo.z < -0.01f;
+            // glTFast always negates x (glTF is right-handed, Unity left-handed) and leaves z: fold x back, every piece, whatever its bounds
+            // (a piece that straddles its pivot folds the same way; EveryBlenderPieceReachesTheRuntime checks each lod0 lands on +x and +z).
             bool hasN = n != null && n.Length == v.Length;
             if (!hasN) n = new Vector3[v.Length];
-            for (int i = 0; i < v.Length; i++)
-            {
-                if (mx) { v[i].x = -v[i].x; n[i].x = -n[i].x; }
-                if (mz) { v[i].z = -v[i].z; n[i].z = -n[i].z; }
-            }
+            for (int i = 0; i < v.Length; i++) { v[i].x = -v[i].x; n[i].x = -n[i].x; }
             // the pivot is the authored one (a downpipe stands 0.5 m off its pivot): no shift, only the fold
-            hi = v[0];
-            foreach (var p in v) hi = Vector3.Max(hi, p);
-            var s = new Src { Name = name, V = v, N = n, Size = hi, Tri = tris.ToArray(), Uv = uv != null && uv.Length == v.Length ? uv : new Vector2[v.Length], Role = new byte[v.Length] };
+            Vector3 hi = v[0], lo = v[0];
+            foreach (var p in v) { hi = Vector3.Max(hi, p); lo = Vector3.Min(lo, p); }
+            var s = new Src { Name = name, V = v, N = n, Size = hi, Lo = lo, Tri = tris.ToArray(), Uv = uv != null && uv.Length == v.Length ? uv : new Vector2[v.Length], Role = new byte[v.Length] };
             for (int i = 0; i < v.Length; i++)
             {
                 if (col == null || col.Length != v.Length) { s.Role[i] = RMass; continue; }
                 var c = col[i];
                 s.Role[i] = c.r > 0.5f && c.g < 0.5f && c.b < 0.5f ? RMass : c.g > 0.5f && c.r < 0.5f && c.b < 0.5f ? RTrim : c.b > 0.5f && c.r < 0.5f && c.g < 0.5f ? RGlow : c.r < 0.5f && c.g < 0.5f && c.b < 0.5f ? RGlass : RMass;
             }
-            // wind every triangle to face its normals (or, with no normals, flip all of them if the fold mirrored the piece once)
-            bool flipAll = !hasN && (mx ^ mz);
+            // wind every triangle to face its normals (or, with no normals, flip all of them: the fold mirrored the piece once)
+            bool flipAll = !hasN;
             for (int t = 0; t + 2 < s.Tri.Length; t += 3)
             {
                 int a = s.Tri[t], b = s.Tri[t + 1], c = s.Tri[t + 2];
@@ -206,6 +205,7 @@ namespace Hardlight.Runtime.Dressing
             }
             else if (k == KitCatalog.CornerPier)
             {
+                if (it.Variant == KitPlan.VSegment) return null;   // a one-band segment: the code-built column (the GLB's plinth, belt and cap would squeeze into one floor)
                 foreach (var nm in all) if (nm == p.Id + "-" + it.W) pick.Add(nm);
                 if (pick.Count == 0) foreach (var nm in all) if (nm == p.Id) pick.Add(nm);
                 if (pick.Count == 0) pick.AddRange(all);
@@ -334,7 +334,7 @@ namespace Hardlight.Runtime.Dressing
                     buf = null; return;
                 }
             }
-            if (p.Shape == KitShape.Cap) { if (it.Variant == KitPlan.VSlope) Slope(it, p, lod > 0, trim); else Cap(it, p, lod > 0, mass, trim); buf = null; return; }
+            if (p.Shape == KitShape.Cap) { if (it.Variant == KitPlan.VSlope) Slope(it, p, lod > 0, mass); else Cap(it, p, lod > 0, mass, trim); buf = null; return; }
             if (p.Shape == KitShape.Pipe) { Pipe(it, p, trim); buf = null; return; }
             Opening(p, it, w, h, out float oxa, out float oxb, out float oya, out float oyb);
             if (flat)
@@ -343,6 +343,7 @@ namespace Hardlight.Runtime.Dressing
                 Face(0, w, 0, h, KitCatalog.Skin, massFace ? mass : trim, massFace ? StripPanel : StripTrim, h, false);
                 if (p.Shape == KitShape.Plated) Face(p.Inset, w - p.Inset, p.Inset, h - p.Inset, KitCatalog.Skin + 0.01f, trim, StripTrim, h, false);
                 if (p.Shape == KitShape.Framed) Face(oxa, oxb, oya, oyb, KitCatalog.Skin + 0.01f, PaneColour(p, it, mass), p.Glow || p.Window ? StripPane : StripDoor, h, p.Glow || it.Lit);
+                if (p.Shape == KitShape.Panel && lod > 0 && !it.Flat) Belts1(p, it, w, h, trim);
                 buf = null; return;
             }
             switch (p.Shape)
@@ -399,6 +400,68 @@ namespace Hardlight.Runtime.Dressing
                 }
             }
             buf = null;
+        }
+
+        // A blank bay at LOD1 keeps the trim bands LOD0 draws across its whole width, flat on its face, so a belt or plinth line does not
+        // break into dashes at the LOD0 ring where window and door bays (GLB LOD1s) keep theirs: the bands the bay's LOD0 GLB carries, or
+        // the code-built panel's plinth (base) and rail (VRail). A pilaster is not a band: LOD1 drops it, as before.
+        static void Belts1(KitPiece p, in KitInstance it, float w, float h, Color32 trim)
+        {
+            float z = KitCatalog.Skin + 0.01f;
+            var src = Resolve(p, it, 0);
+            if (src != null)
+            {
+                float k = h / Nominal(src.Size.y);
+                foreach (var b in BeltsOf(src)) Face(0, w, Mathf.Max(0f, b.x * k), Mathf.Min(h, b.y * k), z, trim, StripTrim, 0, false);
+                return;
+            }
+            float plinth = it.Zone == KitZone.Base ? Mathf.Min(1.2f, h * 0.25f) : 0f;
+            if (plinth > 0f) Face(0, w, 0, plinth, z, trim, StripTrim, 0, false);
+            if (it.Variant == KitPlan.VRail) Face(0, w, h * 0.5f - 0.25f, h * 0.5f + 0.25f, z, trim, StripTrim, 0, false);
+        }
+
+        /// The authored trim bands of a GLB piece: front-facing trim triangles grouped by their height range, kept where they cover 90 % of
+        /// the piece's width, merged (low and high y). Tests compare them with the LOD1 bay.
+        public static List<Vector2> GlbBelts(string name) { var s = Load(Prefix + name + "-lod0"); return s != null ? BeltsOf(s) : new List<Vector2>(); }
+
+        static List<Vector2> BeltsOf(Src s)
+        {
+            if (s.Belts != null) return s.Belts;
+            var rows = new Dictionary<long, List<Vector2>>();
+            for (int t = 0; t + 2 < s.Tri.Length; t += 3)
+            {
+                int a = s.Tri[t], b = s.Tri[t + 1], c = s.Tri[t + 2];
+                if (s.Role[a] != RTrim || s.Role[b] != RTrim || s.Role[c] != RTrim) continue;
+                if ((s.N[a] + s.N[b] + s.N[c]).normalized.z < 0.9f) continue;   // the face, not its 45 degree bevels
+                float y0 = Mathf.Min(s.V[a].y, Mathf.Min(s.V[b].y, s.V[c].y)), y1 = Mathf.Max(s.V[a].y, Mathf.Max(s.V[b].y, s.V[c].y));
+                float x0 = Mathf.Min(s.V[a].x, Mathf.Min(s.V[b].x, s.V[c].x)), x1 = Mathf.Max(s.V[a].x, Mathf.Max(s.V[b].x, s.V[c].x));
+                if (y1 - y0 < 0.02f) continue;
+                long key = (long)Mathf.Round(y0 * 100f) * 100000L + (long)Mathf.Round(y1 * 100f);
+                if (!rows.TryGetValue(key, out var xs)) rows[key] = xs = new List<Vector2>();
+                xs.Add(new Vector2(x0, x1));
+            }
+            var bands = new List<Vector2>();
+            float width = s.Size.x - Mathf.Min(0f, s.Lo.x);
+            foreach (var kv in rows)
+            {
+                var xs = kv.Value; xs.Sort((m, n) => m.x.CompareTo(n.x));
+                float cover = 0f, lo = xs[0].x, hi = xs[0].y;
+                for (int i = 1; i < xs.Count; i++)
+                {
+                    if (xs[i].x > hi) { cover += hi - lo; lo = xs[i].x; hi = xs[i].y; } else hi = Mathf.Max(hi, xs[i].y);
+                }
+                cover += hi - lo;
+                if (cover >= 0.9f * width) bands.Add(new Vector2((kv.Key / 100000L) / 100f, (kv.Key % 100000L) / 100f));
+            }
+            bands.Sort((m, n) => m.x.CompareTo(n.x));
+            var merged = new List<Vector2>();
+            foreach (var b in bands)
+            {
+                if (merged.Count > 0 && b.x <= merged[merged.Count - 1].y + 1e-3f) merged[merged.Count - 1] = new Vector2(merged[merged.Count - 1].x, Mathf.Max(merged[merged.Count - 1].y, b.y));
+                else merged.Add(b);
+            }
+            s.Belts = merged;
+            return merged;
         }
 
         // A framed piece's opening (piece metres): a window by its variant (standard, small, slit), the furnace band (to the bay's edge on a
@@ -479,21 +542,23 @@ namespace Hardlight.Runtime.Dressing
         }
 
         // A tooth cap: a shell over the tooth's box (x along the hall, z across the tooth), chamfered along its top edges at LOD0; its north
-        // face is the glazing (dark glass); an end at the hall's wall (Wrap) is closed flush with it.
+        // face is the glazing (glowing when the catalogue says so, dark glass otherwise); an end at the hall's wall (Wrap) is closed flush with it.
         static void Cap(in KitInstance it, KitPiece p, bool low, Color32 mass, Color32 col)
         {
             float w = it.W, d = it.Depth, r = low ? KitCatalog.Skin : p.Relief, b = low ? 0f : p.Bevel;
             float x0 = (it.Wrap & 1) != 0 ? -KitCatalog.Skin : 0f, x1 = (it.Wrap & 2) != 0 ? w + KitCatalog.Skin : w;
             float zl = -r, zh = d + r, yt = it.Hgt + r;
             var glass = new Color32((byte)(mass.r * 0.33f), (byte)(mass.g * 0.33f), (byte)(mass.b * 0.33f), 255);
-            Quad(P(x0, yt, zl + b), P(x1, yt, zl + b), P(x1, yt, zh - b), P(x0, yt, zh - b), Vector3.up, col, StripTrim, 0, false);
+            // the roof reads in the hall's mass a tone darker (the merge passes it so), rust only on the bevels (round 2)
+            Quad(P(x0, yt, zl + b), P(x1, yt, zl + b), P(x1, yt, zh - b), P(x0, yt, zh - b), Vector3.up, mass, StripPanel, 0, false);
             if (b > 0f)
             {
                 Quad(P(x0, yt - b, zl), P(x1, yt - b, zl), P(x1, yt, zl + b), P(x0, yt, zl + b), new Vector3(0, 1, -1), col, StripTrim, 0, false);
                 Quad(P(x0, yt - b, zh), P(x1, yt - b, zh), P(x1, yt, zh - b), P(x0, yt, zh - b), new Vector3(0, 1, 1), col, StripTrim, 0, false);
             }
-            Quad(P(x0, 0, zl), P(x1, 0, zl), P(x1, yt - b, zl), P(x0, yt - b, zl), Vector3.back, col, StripTrim, yt, false);
-            Quad(P(x0, 0, zh), P(x1, 0, zh), P(x1, yt - b, zh), P(x0, yt - b, zh), Vector3.forward, glass, StripPane, yt, false);
+            Quad(P(x0, 0, zl), P(x1, 0, zl), P(x1, yt - b, zl), P(x0, yt - b, zl), Vector3.back, mass, StripPanel, yt, false);
+            // the north lights: lit on the glow material (WinWarm), as concept A's district draws them (round 2)
+            Quad(P(x0, 0, zh), P(x1, 0, zh), P(x1, yt - b, zh), P(x0, yt - b, zh), Vector3.forward, p.Glow ? White : glass, StripPane, yt, p.Glow);
             for (int end = 0; end < 2; end++)
             {
                 if ((it.Wrap & (1 << end)) == 0) continue;

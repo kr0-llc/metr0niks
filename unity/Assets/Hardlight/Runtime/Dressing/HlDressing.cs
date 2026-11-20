@@ -35,7 +35,7 @@ namespace Hardlight.Runtime.Dressing
         District district;
         Material litMat, shutterMat, neonMat, cableMat, haloMat;
         Texture2D glyphs, stripes;
-        SignAtlas words; bool atlasWords, builtWords, builtRoofs;   // the sign word atlas (LookProfile.SignWords) and what the last Build used
+        SignAtlas words; bool atlasWords, builtWords, builtRoofs, builtKit;   // the sign word atlas (LookProfile.SignWords) and what the last Build used
         bool UseWords => atlasWords && words != null;
         public SignAtlas Words => words;
         readonly Dictionary<int, GameObject> regions = new Dictionary<int, GameObject>();
@@ -438,7 +438,7 @@ namespace Hardlight.Runtime.Dressing
         }
         void OnEnable() { LookProfile.Changed -= OnLook; LookProfile.Changed += OnLook; }
         void OnDisable() => LookProfile.Changed -= OnLook;
-        void OnLook() { if (district != null && (builtWords != LookProfile.SignWords || builtRoofs != LookProfile.Roofs)) Rebuild(); }
+        void OnLook() { if (district != null && (builtWords != LookProfile.SignWords || builtRoofs != LookProfile.Roofs || builtKit != LookProfile.Kit)) Rebuild(); }
 
         // Build again on the same district and seed (the look A/B flips a switch Place and the views read).
         // The chunks that already broke or landed stay bare: the dressing of a fallen chunk is not brought back.
@@ -455,7 +455,7 @@ namespace Hardlight.Runtime.Dressing
             district = d; builtSeed = seed;
             if (litMat == null) Materials();
             else if (atlasWords != LookProfile.SignWords) SetAtlas();
-            builtWords = LookProfile.SignWords; builtRoofs = LookProfile.Roofs;
+            builtWords = LookProfile.SignWords; builtRoofs = LookProfile.Roofs; builtKit = LookProfile.Kit;
             foreach (var r in regions.Values) if (r) Kill(r);
             regions.Clear(); gone.Clear(); dirtyRegions.Clear();
             foreach (var l in lights) if (l) Kill(l.gameObject);
@@ -466,6 +466,8 @@ namespace Hardlight.Runtime.Dressing
             FreeMeshes();
             Items.Clear(); Items.AddRange(Place(d, seed));
             PlaceBoards(d, seed);
+            // `look kit`: wall dressing stands out past the Foundry kit's skins, so signs, neon and posters stay in front (KitCover)
+            if (LookProfile.Kit) { var kit = KitCover.PlanFor(d); if (kit != null) { KitCover.Push(kit, Items); KitCover.Push(kit, Boards); } }
             var keys = new HashSet<int>();
             foreach (var it in Items) keys.Add(RegionOf(it.Pos));
             foreach (var b in Boards) if (!b.Standalone) keys.Add(RegionOf(b.Pos));

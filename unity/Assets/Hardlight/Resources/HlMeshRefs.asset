@@ -299,8 +299,8 @@ MonoBehaviour:
     mesh: {fileID: -780830572462372624, guid: 53b1d37000f24844af554fc30f590ce1, type: 3}
     texture: {fileID: 2800000, guid: 5eb55f7b5720e1fffab1d2bafef60afb, type: 3}
   foundryKitStrips:
-  - 0.7519531
-  - 0.9980469
+  - 0.8144531
+  - 0.8730469
   - 0.37695312
   - 0.43554688
   - 0.6269531

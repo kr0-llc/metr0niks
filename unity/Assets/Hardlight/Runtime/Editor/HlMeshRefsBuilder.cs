@@ -31,7 +31,7 @@ namespace Hardlight.Runtime
                     foreach (var prop in new[] { "baseColorTexture", "_BaseMap", "_MainTex" })
                         if (mr.sharedMaterial.HasProperty(prop) && mr.sharedMaterial.GetTexture(prop) != null) { src = mr.sharedMaterial.GetTexture(prop); break; }
                 Texture2D tex = null;
-                if (name.StartsWith("kit-")) { KitReadable(path); src = null; }   // kit pieces: vertex-coloured, on the shared atlas, read for the merge
+                if (name.StartsWith("kit-")) src = null;   // kit pieces: vertex-coloured, on the shared atlas; glTFast keeps meshes readable (it has no mesh Read/Write setting), and the kit test asserts isReadable
                 if (src != null)
                 {
                     var jpg = $"{TexDir}/{name}.jpg";
@@ -65,16 +65,6 @@ namespace Hardlight.Runtime
         public const string KitAtlasName = "foundry-kit-f-trim";
         const string KitAtlasPath = TexDir + "/" + KitAtlasName + ".jpg", KitLayout = "../art/hardlight/kit/foundry/blender/trim_layout.json";
 
-        static void KitReadable(string path)
-        {
-            var imp = AssetImporter.GetAtPath(path);
-            if (imp == null) return;
-            var so = new SerializedObject(imp);
-            // glTFast keeps its meshes readable unless an importer setting says otherwise; say so explicitly where the setting exists
-            var p = so.FindProperty("importSettings.meshes.readable") ?? so.FindProperty("importSettings.readable");
-            if (p != null && p.propertyType == SerializedPropertyType.Boolean && !p.boolValue) { p.boolValue = true; so.ApplyModifiedPropertiesWithoutUndo(); imp.SaveAndReimport(); }
-        }
-
         static Texture2D KitAtlas(out float[] strips)
         {
             strips = new float[0];
@@ -94,17 +84,20 @@ namespace Hardlight.Runtime
             return AssetDatabase.LoadAssetAtPath<Texture2D>(KitAtlasPath);
         }
 
-        /// The strips the code-built pieces use (panel = mass, trim, pane = glazing, door = roller), each its low and high V inside the pad.
+        /// The strips the code-built pieces use (panel = the clean `panel` strip, or `mass` in an older layout; trim; pane = glazing; door =
+        /// roller), each its low and high V inside the pad. ASSET-081 r2: `mass` is the grimy base strip, so the stand-ins read `panel`.
         public static float[] KitStrips(string json)
         {
             var size = System.Text.RegularExpressions.Regex.Match(json, "\"size_px\"\\s*:\\s*(\\d+)");
             var pad = System.Text.RegularExpressions.Regex.Match(json, "\"pad_px\"\\s*:\\s*(\\d+)");
             float n = size.Success ? float.Parse(size.Groups[1].Value) : 2048f, padPx = pad.Success ? float.Parse(pad.Groups[1].Value) : 4f;
             var o = new float[8];
-            string[] want = { "mass", "trim", "glazing", "roller" };
+            string[] want = { "panel", "trim", "glazing", "roller" };
             for (int k = 0; k < 4; k++)
             {
-                var m = System.Text.RegularExpressions.Regex.Match(json, "\"name\"\\s*:\\s*\"" + want[k] + "\"\\s*,\\s*\"y_px\"\\s*:\\s*(\\d+)\\s*,\\s*\"h_px\"\\s*:\\s*(\\d+)");
+                System.Text.RegularExpressions.Match Find(string name) => System.Text.RegularExpressions.Regex.Match(json, "\"name\"\\s*:\\s*\"" + name + "\"\\s*,\\s*\"y_px\"\\s*:\\s*(\\d+)\\s*,\\s*\"h_px\"\\s*:\\s*(\\d+)");
+                var m = Find(want[k]);
+                if (!m.Success && k == 0) m = Find("mass");
                 if (!m.Success) return new float[0];
                 float y = float.Parse(m.Groups[1].Value), h = float.Parse(m.Groups[2].Value);
                 o[2 * k] = 1f - (y + h - padPx) / n; o[2 * k + 1] = 1f - (y + padPx) / n;   // y counts down from the top; V up from the bottom

@@ -30,7 +30,8 @@ namespace Hardlight.Runtime.Dressing
         public Rect2 Rect; public KitBuilding Kind; public KitSet Set;
         public int Height, Base, Mid, Top; // wall height; the base (8 m, the scale house 4); middle floors; the top band (4 to 7 m, it absorbs the remainder)
         public int Doors;                 // doors placed
-        // the variation tuple (section 13): door bay, band length, trim tone, wall rhythm, pipe corner. Same-kind buildings within 32 m differ in 2 or more.
+        // the variation draws: section 13's tuple (door bay, band length, trim tone; the roof main prop waits on slice 4) and two more the
+        // walls show (wall rhythm, pipe corner). K5 counts only the section 13 fields the kind's recipe draws (KitPlan.Differ).
         public int Door, BandPct, Tone, Rhythm, Pipe;
     }
 
@@ -38,7 +39,8 @@ namespace Hardlight.Runtime.Dressing
     {
         public readonly List<KitInstance> Instances = new List<KitInstance>();
         public readonly List<KitBuildingInfo> Buildings = new List<KitBuildingInfo>();
-        public int Skipped;               // slots left bare because the wall behind is not whole or something stands against it
+        public int Skipped;               // slots left bare because the wall behind is not whole, something stands against it, or it carries a neon cell
+        public int Clash;                 // K5: same-kind neighbour pairs within 32 m that still differ in fewer than 2 tuple fields (0 on every seed so far)
         public int Dropped;               // clutter and roof slopes left out by K11 (a sight line) or K12 (a roof mark's 8 m ring)
         public bool[] Guard;              // per (x, z) cell: a street, apron, plaza, lane, rail, pad or support cell (K10)
         public int L, D;
@@ -57,7 +59,7 @@ namespace Hardlight.Runtime.Dressing
                 if (i.Cells != null) foreach (int c in i.Cells) U(c);
             }
             foreach (var b in Buildings) { U(b.Door); U(b.BandPct); U(b.Tone); U(b.Rhythm); U(b.Pipe); }
-            U(Skipped); U(Dropped);
+            U(Skipped); U(Dropped); U(Clash);
             return h;
         }
     }
@@ -83,6 +85,7 @@ namespace Hardlight.Runtime.Dressing
         public const byte VWindow = 0, VSmall = 1, VSlit = 2;            // bay-window
         public const byte VCap = 0, VSlope = 1;                          // sawtooth-roof-segment: the shell over the voxel tooth, the angled slope over the gap
         public const byte VDown = 0, VRun = 1;                           // pipe-run: a downpipe on a bay line, a run along a floor line
+        public const byte VFull = 0, VSegment = 1;                       // corner-pier: street to cornice in one piece, or one band's segment where the corner is not clear
         public const int PersonnelDoor = 4;                              // a bay-loading-door 4 m wide is the personnel door (8 m: the roller door)
 
         // A wall rhythm: a cycle of (piece, variant), read by bay index, so two neighbouring bays always differ (each cycle has no two equal
@@ -102,8 +105,9 @@ namespace Hardlight.Runtime.Dressing
         static readonly Recipe Hall = new Recipe
         {
             Kind = KitBuilding.Hall, Set = KitSet.F, Mass = Ink.Slate, Trim = Ink.Rust, CapTrim = Ink.Rust, Base = KitCatalog.HallBase, Cap = KitCatalog.Cornice,
-            // a hall is mostly mass and its furnace strip: a window bay in every three or four
-            Mid = new[] { new[] { W0, Bb1, Bb0, Bb1 }, new[] { W0, Bb0, Bb2, Bb0 }, new[] { Bb1, W1, Bb0, Bb2, Bb0 } }, BaseRow = new[] { new[] { Bb0, Bb1 }, new[] { Bb1, Bb0 }, new[] { Bb0, Bb2, Bb1, Bb2 } },
+            // a hall reads as a tall shed (concept A, section 13's "bay-blank" middle): blank, pilastered and plated bays, no window and no
+            // rail (a rust rail every storey read as stacked offices); its glazing is the one furnace band row (round 2)
+            Mid = new[] { new[] { Bb0, Bb1 }, new[] { Bb0, P0, Bb0, Bb1 }, new[] { Bb1, Bb0, P0, Bb0 } }, BaseRow = new[] { new[] { Bb0, Bb1 }, new[] { Bb1, Bb0 }, new[] { Bb0, Bb2, Bb1, Bb2 } },
             Band = true, Teeth = true, Pipes = true, Rollers = true, Personnel = true,
         };
         static readonly Recipe Shed = new Recipe
@@ -186,9 +190,18 @@ namespace Hardlight.Runtime.Dressing
         public static int ChunkKey(in KitInstance i) => ChunkKey(i.X, i.Z);
         public static int ChunkKey(int x, int z) => (Math.Max(0, z) / KitCatalog.ChunkM) * 1024 + Math.Max(0, x) / KitCatalog.ChunkM;
 
-        /// The tuple fields two buildings differ in (K5): door bay, band length, trim tone, wall rhythm, pipe corner.
+        /// Whether a kind's recipe places doors (so the door bay shows) and a furnace band (so the band length shows).
+        public static bool HasDoor(KitBuilding k) => k == KitBuilding.Hall || k == KitBuilding.Shed || k == KitBuilding.Smelter;
+        public static bool HasBand(KitBuilding k) => k == KitBuilding.Hall;
+
+        /// The section 13 tuple fields two buildings of one kind differ in (K5): door bay and band length where the kind draws them, and the
+        /// trim tone. The roof main prop and its corner are not built yet (slice 4); rhythm and pipe corner vary too but are not counted.
         public static int Differ(in KitBuildingInfo a, in KitBuildingInfo b) =>
-            (a.Door != b.Door ? 1 : 0) + (a.BandPct != b.BandPct ? 1 : 0) + (a.Tone != b.Tone ? 1 : 0) + (a.Rhythm != b.Rhythm ? 1 : 0) + (a.Pipe != b.Pipe ? 1 : 0);
+            (HasDoor(a.Kind) && a.Door != b.Door ? 1 : 0) + (HasBand(a.Kind) && a.BandPct != b.BandPct ? 1 : 0) + (a.Tone != b.Tone ? 1 : 0);
+
+        /// A voxel the kit never covers: neon, holo and crew colour cells keep showing (a skin over them would hide the district's own light).
+        /// WinWarm is not here: the hall's and smelter's voxel furnace windows sit in the base and the furnace band row stands for them.
+        public static bool Neon(byte c) => c == Ink.NeonPink || c == Ink.NeonCyan || c == Ink.Holo || c == Ink.Magenta || c == Ink.WinCyan;
 
         /// K5's neighbours: two footprints 32 m or less apart, edge to edge.
         public static bool Neighbours(Rect2 a, Rect2 b) => a.GapSq(b) <= (long)Near * Near;
@@ -413,9 +426,9 @@ namespace Hardlight.Runtime.Dressing
                         if (w <= 0) continue;
                         byte wrap = (byte)(!turns ? 0 : side == 0 ? 1 : 2);
                         if (top > 1 && Clear(f, ox, oz, u, w, 0, h - 1) && Wall(KitCatalog.CornerPier, KitZone.Base, f, ox, oz, u, w, 0, h - 1, wrap)) continue;
-                        Wall(KitCatalog.CornerPier, KitZone.Base, f, ox, oz, u, w, 0, recipe.Base, wrap);
-                        for (int m = 0; m < mid; m++) Wall(KitCatalog.CornerPier, KitZone.Middle, f, ox, oz, u, w, recipe.Base + m * KitCatalog.Floor, KitCatalog.Floor, wrap);
-                        if (top > 1) Wall(KitCatalog.CornerPier, KitZone.Top, f, ox, oz, u, w, topY, top - 1, wrap);
+                        Wall(KitCatalog.CornerPier, KitZone.Base, f, ox, oz, u, w, 0, recipe.Base, wrap, false, VSegment);
+                        for (int m = 0; m < mid; m++) Wall(KitCatalog.CornerPier, KitZone.Middle, f, ox, oz, u, w, recipe.Base + m * KitCatalog.Floor, KitCatalog.Floor, wrap, false, VSegment);
+                        if (top > 1) Wall(KitCatalog.CornerPier, KitZone.Top, f, ox, oz, u, w, topY, top - 1, wrap, false, VSegment);
                     }
                     // bays
                     bandAt.Clear(); bandBay.Clear();
@@ -433,6 +446,8 @@ namespace Hardlight.Runtime.Dressing
                         for (int m = 0; m < mid; m++)
                         {
                             int y = recipe.Base + m * KitCatalog.Floor;
+                            // section 13 puts the band on the top floor of the middle (the art-director and tech-artist ask for the first floor
+                            // over the base so the street sees it: open for kr0 / the city-planner, section 13 not edited here)
                             if (bandFace && m == mid - 1 && i >= band0 && i < band0 + bandN)
                             {
                                 if (Wall(KitCatalog.BayFurnaceBand, KitZone.Middle, f, ox, oz, u, KitCatalog.Bay, y, KitCatalog.Floor, 0)) { bandAt.Add(Res.Instances.Count - 1); bandBay.Add(i); }
@@ -464,21 +479,27 @@ namespace Hardlight.Runtime.Dressing
                 Res.Buildings.Add(info);
             }
 
-            // K5: against every earlier building of its kind within 32 m, this one differs in 2 or more tuple fields. If the draws do not,
-            // the tone, rhythm and pipe corner step through their 36 combinations in a fixed order until they do (no draw is taken, so the
-            // stream does not move). Four neighbours rule out at most 32 combinations, so one is always left.
+            // K5: against every earlier building of its kind within 32 m, this one differs in 2 or more section 13 fields. If the draws do
+            // not, the tone, door bay and band length step through their 36 combinations in a fixed order (no draw is taken, so the stream
+            // does not move) and the first with the fewest clashing neighbours wins; any clash left is counted in Clash for K5 to report.
             void Distinct(ref KitBuildingInfo info)
             {
-                int t0 = info.Tone, r0 = info.Rhythm, p0 = info.Pipe;
-                for (int k = 0; k < 36; k++)
+                int t0 = info.Tone, d0 = info.Door, b0 = (info.BandPct - 60) / 20, best = -1, bestClash = int.MaxValue;
+                for (int k = 0; k < 36 && bestClash > 0; k++)
                 {
-                    info.Tone = (t0 + k % 3) % 3; info.Rhythm = (r0 + (k / 3) % 3) % 3; info.Pipe = (p0 + k / 9) % 4;
-                    bool ok = true;
+                    Combo(ref info, t0, d0, b0, k);
+                    int clash = 0;
                     foreach (var o in Res.Buildings)
-                        if (o.Kind == info.Kind && Neighbours(o.Rect, info.Rect) && Differ(o, info) < 2) { ok = false; break; }
-                    if (ok) return;
+                        if (o.Kind == info.Kind && Neighbours(o.Rect, info.Rect) && Differ(o, info) < 2) clash++;
+                    if (clash < bestClash) { bestClash = clash; best = k; }
                 }
-                info.Tone = t0; info.Rhythm = r0; info.Pipe = p0;
+                Combo(ref info, t0, d0, b0, best);
+                Res.Clash += bestClash;
+            }
+
+            static void Combo(ref KitBuildingInfo info, int t0, int d0, int b0, int k)
+            {
+                info.Tone = (t0 + k % 3) % 3; info.Door = (d0 + (k / 3) % 4) % 4; info.BandPct = 60 + 20 * ((b0 + k / 12) % 3);
             }
 
             // The first start bay from `want` (wrapping inside first..last) where a 2-bay roller door is clear and its bays are free; -1 if none.
@@ -534,7 +555,7 @@ namespace Hardlight.Runtime.Dressing
                 {
                     Cell(ox, oz, f, u + du, false, out int bx, out int bz);
                     Cell(ox, oz, f, u + du, true, out int fx, out int fz);
-                    for (int dy = 0; dy < hgt; dy++) if (G.Get(bx, 1 + y + dy, bz) == 0 || G.Get(fx, 1 + y + dy, fz) != 0) return false;
+                    for (int dy = 0; dy < hgt; dy++) { byte c = G.Get(bx, 1 + y + dy, bz); if (c == 0 || Neon(c) || G.Get(fx, 1 + y + dy, fz) != 0) return false; }
                 }
                 return true;
             }
@@ -550,7 +571,8 @@ namespace Hardlight.Runtime.Dressing
                     Cell(ox, oz, f, u + du, true, out int fx, out int fz);
                     for (int dy = 0; dy < hgt; dy++)
                     {
-                        if (G.Get(bx, 1 + y + dy, bz) == 0 || G.Get(fx, 1 + y + dy, fz) != 0) { if (!clutter) Res.Skipped++; return false; }
+                        byte c = G.Get(bx, 1 + y + dy, bz);
+                        if (c == 0 || Neon(c) || G.Get(fx, 1 + y + dy, fz) != 0) { if (!clutter) Res.Skipped++; return false; }
                         bool su = du % KitCatalog.Bay == 0 || du == w - 1, sy = dy % KitCatalog.Floor == 0 || dy == hgt - 1;
                         if (su && sy) cells.Add(G.Index(bx, 1 + y + dy, bz));
                     }

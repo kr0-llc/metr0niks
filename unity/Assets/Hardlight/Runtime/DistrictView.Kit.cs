@@ -31,7 +31,7 @@ namespace Hardlight.Runtime
         /// <summary>The WebGL rings and budget (a test sets it; null follows the platform).</summary>
         public static bool? FoundryKitWeb;
 
-        Transform fkRoot; KitPlanResult fkPlan; int fkPlanSeed; bool[] fkAlive; int fkLive;
+        Transform fkRoot; KitPlanResult fkPlan; bool[] fkAlive; int fkLive;
         readonly Dictionary<int, FoundryKitChunk> fkChunks = new Dictionary<int, FoundryKitChunk>();
         readonly List<FoundryKitChunk> fkList = new List<FoundryKitChunk>();
         readonly Dictionary<int, List<int>> fkByOwner = new Dictionary<int, List<int>>();
@@ -87,15 +87,11 @@ namespace Hardlight.Runtime
             if (!LookProfile.Kit || district == null || district.Level == null || district.Level.Profile != ProfileId.FoundryBelt) return;
             var sw = System.Diagnostics.Stopwatch.StartNew();
             int seed = district.Level.Seed; var g = district.Grid;
-            if (fkPlan == null || fkPlanSeed != seed)
-            {
-                var layout = district.Level.Foundry ?? FoundryLayout?.Invoke(seed);
-                if (layout == null || layout.Level == null || layout.Level.Grid == null) return;
-                var lg = layout.Level.Grid;
-                if (lg.W != g.W || lg.H != g.H || lg.D != g.D) return;   // not this district's layout: keep the voxel look
-                fkPlan = KitPlan.Build(layout, seed); fkPlanSeed = seed;
-            }
+            // one plan per RaidLevel (KitCover's cache, shared with the dressing), built only from an undamaged grid: a first mount after
+            // a break or a fall keeps the voxel look, a restart (a new level, its own alert and mission) builds its own
+            fkPlan = KitCover.PlanFor(district, out string why);
             FoundryKitPlanMs = sw.Elapsed.TotalMilliseconds;
+            if (fkPlan == null) { if (why != null) Debug.Log($"[kit] foundry kit seed {seed}: {why}, the voxel look stays"); return; }
             if (fkPlan.Instances.Count == 0) return;
             if (fkMats == null) BuildKitMaterials();
             fkKinds = LookProfile.Kinds;
@@ -202,6 +198,7 @@ namespace Hardlight.Runtime
             fkMats = null; fkMatsPlain = null;
             if (fkAtlas != null && fkAtlasOwned) Gone(fkAtlas);   // the asset atlas is not ours to destroy
             fkAtlas = null;
+            KitMeshes.ResetSources(); KitMeshes.SetStrips(null);   // the static piece cache and strip table do not outlive the kit (domain reload off)
         }
 
         // Merges a chunk's standing instances into its mesh for one LOD (a fresh mesh each time: the old one was uploaded non-readable).
@@ -212,7 +209,7 @@ namespace Hardlight.Runtime
             {
                 if (!fkAlive[i]) continue;
                 var it = fkPlan.Instances[i];
-                var mass = KitColour(it.Mass, it.X, 1);
+                var mass = KitColour(it.Mass, it.X, it.Zone == KitZone.Roof ? 0 : 1);   // a roof is the mass a tone darker (round 2: slate, not rust, from above)
                 if (it.Zone == KitZone.Base) mass = KitShade(mass, KitBaseShade);
                 KitMeshes.Append(fkBuf, it, lod, mass, KitColour(it.Trim, it.X, it.Tone));
             }
@@ -230,7 +227,7 @@ namespace Hardlight.Runtime
                     mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = true;   // the voxel columns behind already cast
                     mr.renderingLayerMask |= Feel.HlLook.SpillLayer;
                 }
-                mesh = new Mesh { name = go.name, indexFormat = fkBuf.V.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+                mesh = new Mesh { name = go.name, indexFormat = fkBuf.V.Count > KitCatalog.IndexWideOver ? IndexFormat.UInt32 : IndexFormat.UInt16 };
                 mesh.SetVertices(fkBuf.V); mesh.SetNormals(fkBuf.N); mesh.SetColors(fkBuf.C); mesh.SetUVs(0, fkBuf.Uv);
                 bool glows = fkBuf.Glow.Count > 0;
                 mesh.subMeshCount = glows ? 2 : 1;

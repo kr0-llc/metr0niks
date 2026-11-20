@@ -35,9 +35,13 @@ namespace Hardlight.Tests
             return r;
         }
 
-        [OneTimeTearDown] public void Forget() => cache.Clear();
+        // the kit's static state (the read GLB pieces, the strip table, the GLB switch, the plan cache) never leaks past this fixture
+        [OneTimeTearDown] public void Forget() { cache.Clear(); KitMeshes.ResetSources(); KitMeshes.SetStrips(null); KitMeshes.UseGlb = true; KitCover.Forget(); }
 
         static KitPiece Piece(in KitInstance i) => KitCatalog.Pieces[i.Piece];
+        // a pipe's barrel back may face the wall only this far off it: the code-built pipe stands KitMeshes.PipeZ0 (0.2 m) off, the ASSET-081
+        // GLB barrel's back reaches 0.18 m; a bracket or flat back on the wall plane fails
+        const float PipeBackMin = 0.15f;
 
         // ---- K1: the grid
 
@@ -180,7 +184,7 @@ namespace Hardlight.Tests
                     {
                         bands[i.Building]++;
                         Assert.AreEqual(KitBuilding.Hall, i.Kind, at + ": furnace bands only on halls");
-                        Assert.AreEqual(KitZone.Middle, i.Zone, at); Assert.AreEqual(b.Base + (b.Mid - 1) * KitCatalog.Floor, i.Y, at + ": the top floor of the middle");
+                        Assert.AreEqual(KitZone.Middle, i.Zone, at); Assert.AreEqual(b.Base + (b.Mid - 1) * KitCatalog.Floor, i.Y, at + ": the top floor of the middle (section 13)");
                         KitPlan.FaceOrigin(b.Rect, i.Face, out _, out _, out int len);
                         Assert.AreEqual(Math.Max(b.Rect.W, b.Rect.D), len, at + ": on a long face");
                     }
@@ -190,7 +194,13 @@ namespace Hardlight.Tests
                         if (i.Variant == KitPlan.VSlope) slopes[i.Building]++; else teeth[i.Building]++;
                     }
                     if (i.Piece == KitCatalog.Cornice || i.Piece == KitCatalog.Parapet) { caps[i.Building]++; Assert.AreEqual(CapOf(i.Kind), i.Piece, at + ": the recipe's top line"); Assert.AreEqual(b.Height - 1, i.Y, at); }
-                    if (i.Piece == KitCatalog.BayPlated) Assert.AreEqual(KitBuilding.Shed, i.Kind, at + ": plated bays only on the shed");
+                    if (i.Piece == KitCatalog.BayPlated) Assert.IsTrue(i.Kind == KitBuilding.Shed || i.Kind == KitBuilding.Hall, at + ": plated bays only on the shed and the halls (set F)");
+                    // a hall reads as a tall shed: its middle is blank, pilastered and plated bays and the furnace band, no window and no rail
+                    if (i.Kind == KitBuilding.Hall && i.Zone == KitZone.Middle && !Piece(i).Clutter && i.Piece != KitCatalog.CornerPier)
+                    {
+                        Assert.AreNotEqual(KitCatalog.BayWindow, i.Piece, at + ": no window bay on a hall's middle floors");
+                        Assert.IsFalse(i.Piece == KitCatalog.BayBlank && i.Variant == KitPlan.VRail, at + ": no storey rail on a hall");
+                    }
                     if (i.Piece == KitCatalog.BayWindow) windows[i.Building]++;
                     if (i.Piece == KitCatalog.BayLoadingDoor)
                     {
@@ -286,6 +296,7 @@ namespace Hardlight.Tests
             for (int seed = 1; seed <= Seeds; seed++)
             {
                 var b = Of(seed).Plan.Buildings;
+                Assert.AreEqual(0, Of(seed).Plan.Clash, $"seed {seed}: KitPlan kept a clashing tuple");
                 for (int i = 0; i < b.Count; i++)
                 {
                     Assert.That(b[i].Tone, Is.InRange(0, 2)); Assert.That(b[i].Rhythm, Is.InRange(0, 2)); Assert.That(b[i].Pipe, Is.InRange(0, 3)); Assert.That(b[i].Door, Is.InRange(0, 3));
@@ -298,6 +309,17 @@ namespace Hardlight.Tests
                 }
             }
             Assert.Greater(compared, Seeds, "neighbouring halls were compared");
+        }
+
+        [Test]
+        public void K5_DifferCountsOnlySection13FieldsTheKindDraws()
+        {
+            var a = new KitBuildingInfo { Kind = KitBuilding.Spire, Door = 0, BandPct = 60, Tone = 0, Rhythm = 0, Pipe = 0 };
+            var b = a; b.Door = 3; b.BandPct = 100; b.Rhythm = 2; b.Pipe = 3;
+            Assert.AreEqual(0, KitPlan.Differ(a, b), "a spire has no door and no band; rhythm and pipe corner are not section 13 fields");
+            b.Tone = 2; Assert.AreEqual(1, KitPlan.Differ(a, b), "the tone counts on every kind");
+            a.Kind = b.Kind = KitBuilding.Smelter; Assert.AreEqual(2, KitPlan.Differ(a, b), "a smelter shows its door bay, not a band");
+            a.Kind = b.Kind = KitBuilding.Hall; Assert.AreEqual(3, KitPlan.Differ(a, b), "a hall shows door bay, band length and tone");
         }
 
         [Test]
@@ -447,8 +469,11 @@ namespace Hardlight.Tests
                             Assert.LessOrEqual(outM, p.Relief + 1e-4f, $"{p.Id} face {f} lod {lod}: inside its relief");
                             Assert.That(along, Is.InRange(-p.Relief - 1e-4f, it.W + p.Relief + 1e-4f), p.Id + ": along the face");
                             Assert.That(d.y, Is.InRange(-1e-4f, it.Hgt + 1e-4f), p.Id + ": between its floor lines");
-                            // a pipe stands off the wall on brackets: its round barrel's back half faces the wall by design (unseen behind it)
-                            if (!p.Clutter) Assert.Greater(Vector3.Dot(buf.N[v], o), -0.01f, $"{p.Id} face {f} lod {lod}: no face looks into the wall");
+                            // a pipe stands off the wall on brackets: only its round barrel's back half may face the wall (unseen behind it), a
+                            // slanted normal at least PipeZ0 off the wall; no other piece, and no flat face of the pipe, looks into the wall
+                            float into = Vector3.Dot(buf.N[v], o);
+                            if (into <= -0.01f)
+                                Assert.IsTrue(p.Shape == KitShape.Pipe && into > -0.999f && outM >= PipeBackMin, $"{p.Id} face {f} lod {lod}: no face looks into the wall (normal {into:0.000} at {outM:0.00} m out)");
                             Assert.That(buf.Uv[v].y, Is.InRange(0f, 1f), p.Id + ": v stays in the atlas");
                         }
                         Assert.AreEqual(0, buf.Tri.Count % 6); Assert.AreEqual(buf.V.Count, buf.N.Count); Assert.AreEqual(buf.V.Count, buf.C.Count); Assert.AreEqual(buf.V.Count, buf.Uv.Count);
@@ -460,15 +485,19 @@ namespace Hardlight.Tests
         [Test]
         public void TheKitHoldsTheDesktopAndWebCounts_Seeds1To60()
         {
+            long sources = GlbSourceBytes(), worstBytes = 0; int worstSeed = 0;
             for (int seed = 1; seed <= Seeds; seed++)
             {
                 var plan = Of(seed).Plan;
                 var perChunk = new Dictionary<int, int>(); long tris0 = 0, tris1 = 0, verts = 0; var byPiece = new Dictionary<string, long>();
+                var chunkLod = new Dictionary<int, long[]>();   // per chunk: LOD0 vertices, LOD0 triangles, LOD1 vertices, LOD1 triangles
                 foreach (var i in plan.Instances)
                 {
                     int key = KitPlan.ChunkKey(i); perChunk.TryGetValue(key, out int n); perChunk[key] = n + 1;
                     KitMeshes.Count(i, 0, out int t0, out int v0); KitMeshes.Count(i, 1, out int t1, out int v1);
                     tris0 += t0; tris1 += t1; verts += v0 + v1;
+                    if (!chunkLod.TryGetValue(key, out var cl)) chunkLod[key] = cl = new long[4];
+                    cl[0] += v0; cl[1] += t0; cl[2] += v1; cl[3] += t1;
                     string id = Piece(i).Id + (i.Variant > 0 ? "/" + i.Variant : ""); byPiece.TryGetValue(id, out long q); byPiece[id] = q + t0;
                 }
                 var parts = new List<string>(); foreach (var kv in byPiece) parts.Add(kv.Key + " " + kv.Value);
@@ -483,8 +512,11 @@ namespace Hardlight.Tests
                 Assert.LessOrEqual(perChunk.Count * 2 * KitCatalog.Passes, KitCatalog.DrawCallsDesktop, at);
                 // merged mesh memory with every chunk at both LODs: by the quad estimate (KitCatalog.MeshBytes, 2 vertices a triangle) and by
                 // the vertices the merge really writes (36 bytes a vertex, 2 an index), both under the 12 MB row
-                long real = verts * KitCatalog.VertexBytes + (tris0 + tris1) * 3 * KitCatalog.IndexBytes;
-                Assert.LessOrEqual(real, KitCatalog.MeshBytesMax, at + $": {verts} vertices, {real} bytes merged (quad estimate {KitCatalog.MeshBytes(tris0 + tris1)})");
+                // the indices: 2 bytes in a chunk mesh of 65,535 vertices or fewer, 4 above (MergeKit switches to UInt32); plus the readable GLB sources
+                long real = verts * KitCatalog.VertexBytes + sources;
+                foreach (var cl in chunkLod.Values) real += cl[1] * 3 * KitCatalog.IndexBytesFor(cl[0]) + cl[3] * 3 * KitCatalog.IndexBytesFor(cl[2]);
+                if (real > worstBytes) { worstBytes = real; worstSeed = seed; }
+                Assert.LessOrEqual(real, KitCatalog.MeshBytesMax, at + $": {verts} vertices, {real} bytes merged with {sources} bytes of GLB sources (quad estimate {KitCatalog.MeshBytes(tris0 + tris1)})");
                 Assert.LessOrEqual(KitCatalog.MeshBytes(tris0 + tris1), KitCatalog.MeshBytesMax, at + $": quad estimate; {verts} vertices, {real} bytes merged");
                 // the web ring: chunks within the LOD1 ring of any point of a 32 m lattice
                 int worst = 0;
@@ -502,6 +534,24 @@ namespace Hardlight.Tests
                     }
                 Assert.LessOrEqual(worst * 2 * KitCatalog.Passes, KitCatalog.DrawCallsWeb, at + $": {worst} chunks in the web ring");
             }
+            string note = $"[kit] worst seed {worstSeed}: {worstBytes} bytes ({worstBytes / (1024.0 * 1024.0):0.00} MB) of kit mesh, every chunk at both LODs plus {sources} bytes of GLB sources, of {KitCatalog.MeshBytesMax}";
+            TestContext.WriteLine(note); Debug.Log(note);
+            Assert.Pass(note);
+        }
+
+        // The readable GLB pieces the merge reads (HlMeshRefs keeps them in memory beside the merged chunks): their vertex streams and indices.
+        static long GlbSourceBytes()
+        {
+            long b = 0; var refs = HlMeshRefs.Instance;
+            if (refs == null || refs.entries == null) return 0;
+            foreach (var e in refs.entries)
+            {
+                if (e == null || e.mesh == null || e.name == null || !e.name.StartsWith(KitMeshes.Prefix)) continue;
+                var m = e.mesh;
+                for (int s = 0; s < m.vertexBufferCount; s++) b += (long)m.GetVertexBufferStride(s) * m.vertexCount;
+                for (int sm = 0; sm < m.subMeshCount; sm++) b += (long)m.GetIndexCount(sm) * (m.indexFormat == UnityEngine.Rendering.IndexFormat.UInt32 ? 4 : 2);
+            }
+            return b;
         }
 
         [Test]
@@ -560,7 +610,7 @@ namespace Hardlight.Tests
             try
             {
                 var plan = dv.FoundryKitPlan;
-                int pick = plan.Instances.FindIndex(i => i.Zone == KitZone.Middle && i.Piece == KitCatalog.BayWindow && i.Kind == KitBuilding.Hall);
+                int pick = plan.Instances.FindIndex(i => i.Zone == KitZone.Middle && i.Piece == KitCatalog.BayBlank && i.Kind == KitBuilding.Hall);
                 Assert.GreaterOrEqual(pick, 0); var it = plan.Instances[pick];
                 string name = $"hardlight ink {it.Mass} {BuildingKinds.BandOf(d.Level, it.X)}";
                 Material mat = null;
@@ -594,10 +644,12 @@ namespace Hardlight.Tests
                 foreach (var mr in dv.transform.Find("foundry kit").GetComponentsInChildren<MeshRenderer>(true))
                     foreach (var m in mr.sharedMaterials) if (m != null && !live.Contains(m)) { live.Add(m); var t = m.GetTexture("_BaseMap"); if (t != null && !live.Contains(t) && !dv.FoundryKitAtlasAsset) live.Add(t); }
                 Assert.Greater(live.Count, meshes, "materials (and a placeholder atlas the kit made) are tracked too");
-                var asset = dv.FoundryKitAtlasAsset ? HlMeshRefs.Texture(KitMeshes.AtlasName) : null;
+                bool hadAsset = dv.FoundryKitAtlasAsset;
+                var asset = hadAsset ? HlMeshRefs.Texture(KitMeshes.AtlasName) : null;
+                if (hadAsset) Assert.IsTrue(asset != null, "the kit drew with the atlas asset");
                 dv.ReleaseFoundryKit();
                 foreach (var o in live) Assert.IsTrue(o == null, "still alive: " + o);
-                if (asset != null) Assert.IsTrue(asset != null, "the atlas asset is not the kit's to destroy");
+                if (hadAsset) Assert.IsTrue(asset != null, "the atlas asset is not the kit's to destroy: it survives the release");
                 Assert.IsFalse(dv.FoundryKitMounted); Assert.AreEqual(0, dv.FoundryKitMaterials); Assert.IsNull(dv.transform.Find("foundry kit"));
                 dv.ReleaseFoundryKit();   // a second call is harmless
             }
@@ -673,10 +725,11 @@ namespace Hardlight.Tests
         // ---- K13: colour roles
 
         [Test]
-        public void K13_GovRedOnlyOnStatePieces_WarmGlowOnlyOnBandsAndWindows_NoNeonOrTag_Seeds1To60()
+        public void K13_GovRedOnlyOnStatePieces_WarmGlowOnlyOnBandsWindowsAndNorthLights_NoNeonOrTag_Seeds1To60()
         {
-            var buf = new KitBuffer(); var white = new Color32(255, 255, 255, 255);
-            for (int seed = 1; seed <= Seeds; seed += 6)
+            // every instance of every seed: what glows depends only on the piece, its variant, size and flags, so each shape is merged once
+            var buf = new KitBuffer(); var white = new Color32(255, 255, 255, 255); var glows = new Dictionary<string, bool>(); int checkedN = 0;
+            for (int seed = 1; seed <= Seeds; seed++)
                 foreach (var i in Of(seed).Plan.Instances)
                 {
                     var p = Piece(i); string at = $"seed {seed} {p.Id} ({i.Kind})";
@@ -684,10 +737,13 @@ namespace Hardlight.Tests
                     foreach (byte c in new[] { i.Mass, i.Trim }) Assert.IsFalse(Ink.Glows(c) || c == Ink.NeonPink || c == Ink.NeonCyan || c == Ink.Holo || c == Ink.Magenta, at + ": no glow, neon or crew colour as a mass or trim");
                     for (int lod = 0; lod < 2; lod++)
                     {
-                        buf.Clear(); KitMeshes.Append(buf, i, lod, white, white);
-                        if (buf.Glow.Count > 0) Assert.IsTrue(i.Piece == KitCatalog.BayFurnaceBand || (p.Window && i.Lit), at + $": glows at LOD{lod} but is neither a furnace band nor a lit window");
+                        string key = $"{i.Piece}/{i.Variant}/{i.W}/{i.Hgt}/{i.Depth}/{i.Face == KitPlan.Roof}/{i.Wrap}/{i.Join}/{i.Lit}/{i.Flat}/{i.Zone}/{i.U % 8}/{lod}";
+                        if (!glows.TryGetValue(key, out bool g)) { buf.Clear(); KitMeshes.Append(buf, i, lod, white, white); glows[key] = g = buf.Glow.Count > 0; }
+                        if (g) Assert.IsTrue(i.Piece == KitCatalog.BayFurnaceBand || i.Piece == KitCatalog.SawtoothRoofSegment || (p.Window && i.Lit), at + $": glows at LOD{lod} but is neither a furnace band, a north light nor a lit window");
+                        checkedN++;
                     }
                 }
+            Assert.Greater(checkedN, Seeds * 1000, "every instance of every seed at both LODs");
             // no tag piece exists in the catalogue yet, so none stands above 8 m
             foreach (var p in KitCatalog.Pieces) StringAssert.DoesNotContain("tag", p.Id);
         }
@@ -728,7 +784,7 @@ namespace Hardlight.Tests
         [Test]
         public void EveryBlenderPieceReachesTheRuntime_Readable_InItsFrame_WithPiecesJsonsTriangles()
         {
-            if (!System.IO.Directory.Exists(KitDir)) Assert.Ignore("no Blender kit pieces in Art/Meshes/FoundryKit yet: the code-built pieces stand in");
+            Assert.IsTrue(System.IO.Directory.Exists(KitDir), "the committed Blender pieces in Art/Meshes/FoundryKit");
             KitMeshes.ResetSources();
             var pieces = ReadPieces();
             Assert.Greater(pieces.Count, 0, "art/hardlight/kit/foundry/pieces.json");
@@ -744,8 +800,10 @@ namespace Hardlight.Tests
                 if (lod == 0)
                 {
                     // the frame survives the import: +x along, +y up, +z out, from the pivot (bounds0's high corner)
-                    var size = KitMeshes.GlbSize(name, 0);
+                    var size = KitMeshes.GlbSize(name, 0); var low = KitMeshes.GlbLow(name, 0);
                     Assert.AreEqual(row[3], size.x, 0.02f, file + ": x"); Assert.AreEqual(row[4], size.y, 0.02f, file + ": y"); Assert.AreEqual(row[5], size.z, 0.02f, file + ": z");
+                    // the fixed fold (x always, z never) lands every piece on +x (a wrap or a pipe's bracket within its relief) and +z
+                    Assert.GreaterOrEqual(low.x, -row[2] - 0.02f, file + ": low x after the fold"); Assert.GreaterOrEqual(low.z, -0.02f, file + ": low z (nothing behind the wall)");
                 }
                 seen++;
             }
@@ -759,7 +817,7 @@ namespace Hardlight.Tests
         [Test]
         public void ThePlanDrawsFromTheBlenderPieces_AndEachHoldsItsCatalogueBudgetAndRelief()
         {
-            if (!System.IO.Directory.Exists(KitDir)) Assert.Ignore("no Blender kit pieces yet");
+            Assert.IsTrue(System.IO.Directory.Exists(KitDir), "the committed Blender pieces in Art/Meshes/FoundryKit");
             KitMeshes.ResetSources();
             var plan = Of(ViewSeed).Plan; int glb = 0, all = 0;
             var buf = new KitBuffer(); var white = new Color32(255, 255, 255, 255);
@@ -938,6 +996,204 @@ namespace Hardlight.Tests
                 Assert.IsFalse(dv.FoundryKitHidden); Assert.Greater(dv.FoundryKitRenderers, 0);
             }
             finally { UnityEngine.Object.DestroyImmediate(dv.gameObject); if (holo != null) UnityEngine.Object.DestroyImmediate(holo); }
+        }
+        // ---- round 2: the plan per level, from the undamaged grid (review must-fix 1)
+
+        // A wall chunk the plan's first middle bay sits on.
+        static int WallChunk(District d, KitPlanResult plan)
+        {
+            int pick = plan.Instances.FindIndex(i => i.Zone == KitZone.Middle && i.Kind == KitBuilding.Hall && i.Piece == KitCatalog.BayBlank);
+            Assert.GreaterOrEqual(pick, 0);
+            int id = d.ChunkOf[plan.Instances[pick].Cells[0]];
+            Assert.Greater(id, District.GroundId, "a wall block owns it");
+            return id;
+        }
+
+        [Test]
+        public void ThePlanIsKeyedOnTheLevel_ABreakNeverReachesIt_AndARestartOfTheSameSeedGivesThePristinePlan()
+        {
+            KitCover.Forget();
+            var d = new District(ViewSeed, new List<HlEvent>(), ProfileId.FoundryBelt);
+            var a = View(d, true); DistrictView b = null, c = null, e = null;
+            try
+            {
+                var plan = a.FoundryKitPlan; ulong pristine = plan.Hash();
+                d.Break(d.Chunks[WallChunk(d, plan)]);
+                Assert.Greater(d.Broken, 0);
+                // the same level mounted again (a view rebuilt mid-raid): the plan it had, not one read off the broken grid
+                b = View(d, true);
+                Assert.AreSame(plan, b.FoundryKitPlan, "one plan per level"); Assert.AreEqual(pristine, b.FoundryKitPlan.Hash());
+                Assert.Less(b.FoundryKitLive, b.FoundryKitPlaced, "the broken chunk's skins stay off");
+                // a restart: a new district of the same seed is a new level with a fresh, whole plan
+                var d2 = new District(ViewSeed, new List<HlEvent>(), ProfileId.FoundryBelt);
+                c = View(d2, true);
+                Assert.AreNotSame(plan, c.FoundryKitPlan, "a new level gets its own plan");
+                Assert.AreEqual(pristine, c.FoundryKitPlan.Hash(), "the restart's plan is the pristine one");
+                Assert.AreEqual(c.FoundryKitPlaced, c.FoundryKitLive);
+                // a district that lost a chunk before its first mount (`look kit on` after a break) keeps the voxel look
+                var d3 = new District(ViewSeed, new List<HlEvent>(), ProfileId.FoundryBelt);
+                d3.Break(d3.Chunks[WallChunk(d3, c.FoundryKitPlan)]);
+                e = View(d3, true);
+                Assert.IsFalse(e.FoundryKitMounted, "no plan from a damaged grid");
+                Assert.IsNull(KitCover.PlanFor(d3));
+            }
+            finally
+            {
+                foreach (var v in new[] { a, b, c, e }) if (v != null) UnityEngine.Object.DestroyImmediate(v.gameObject);
+            }
+        }
+
+        [Test]
+        public void K10_ASameSeedRestartAtAnotherAlert_GuardsThatAlertsStrikeSupports()
+        {
+            KitCover.Forget();
+            var d2 = new District(ViewSeed, new List<HlEvent>(), ProfileId.FoundryBelt, 2);
+            var d5 = new District(ViewSeed, new List<HlEvent>(), ProfileId.FoundryBelt, 5);
+            var v2 = View(d2, true); var v5 = View(d5, true);
+            try
+            {
+                var f5 = d5.Level.Foundry; var plan = v5.FoundryKitPlan;
+                var g5 = KitPlan.GuardCells(f5.Profile, f5.Mission);
+                // alert 5 wants a fourth Strike site (the profile has three anchors today, so the supports match; the plan still reads its own alert's)
+                Assert.Greater(f5.Mission.SitesWanted, d2.Level.Foundry.Mission.SitesWanted, "alert 5 wants more Strike sites than alert 2");
+                Assert.AreNotSame(v2.FoundryKitPlan, plan, "each alert's level has its own plan");
+                foreach (var site in f5.Mission.Strike)
+                    if (site.Support != null && site.Support.Length >= 3) Assert.IsTrue(plan.Guarded(site.Support[0], site.Support[2]), $"the alert-5 support at {site.Support[0]},{site.Support[2]} is guarded");
+                CollectionAssert.AreEqual(g5, plan.Guard, "the alert-5 district's plan guards alert 5's cells");
+                int under = 0;
+                foreach (var i in plan.Instances)
+                {
+                    if (i.Face == KitPlan.Roof || i.Flat || i.Y >= KitCatalog.ClearUnder) continue;
+                    var b = plan.Buildings[i.Building];
+                    KitPlan.FaceOrigin(b.Rect, i.Face, out int ox, out int oz, out _);
+                    int u0 = i.U - ((i.Wrap & 1) != 0 ? 1 : 0), u1 = i.U + i.W + ((i.Wrap & 2) != 0 ? 1 : 0);
+                    for (int u = u0; u < u1; u++)
+                    {
+                        KitPlan.Cell(ox, oz, i.Face, u, true, out int x, out int z);
+                        Assert.IsFalse(x >= 0 && z >= 0 && x < plan.L && z < plan.D && g5[z * plan.L + x], $"{Piece(i).Id} at y {i.Y} hangs over the alert-5 guarded cell {x},{z}");
+                    }
+                    under++;
+                }
+                Assert.Greater(under, 0);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(v2.gameObject); UnityEngine.Object.DestroyImmediate(v5.gameObject); }
+        }
+
+        // ---- round 2: neon and the street dressing stay in front of the skins
+
+        [Test]
+        public void NoSkinCoversANeonCell()
+        {
+            var f = FoundryGen.Generate(ViewSeed); var g = f.Level.Grid;
+            var plan = KitPlan.Build(f, ViewSeed);
+            int pick = plan.Instances.FindIndex(i => i.Zone == KitZone.Middle && i.Kind == KitBuilding.Hall && i.Piece == KitCatalog.BayBlank);
+            var it = plan.Instances[pick];
+            KitPlan.FaceOrigin(plan.Buildings[it.Building].Rect, it.Face, out int ox, out int oz, out _);
+            KitPlan.Cell(ox, oz, it.Face, it.U + 1, false, out int nx, out int nz);
+            int ny = 1 + it.Y + 1, neon = g.Index(nx, ny, nz);
+            g.Cells[neon] = Ink.NeonPink;
+            var again = KitPlan.Build(f, ViewSeed);
+            foreach (var i in again.Instances)
+            {
+                if (i.Face == KitPlan.Roof) continue;
+                KitPlan.FaceOrigin(again.Buildings[i.Building].Rect, i.Face, out int fx, out int fz, out _);
+                for (int du = 0; du < i.W; du++)
+                {
+                    KitPlan.Cell(fx, fz, i.Face, i.U + du, false, out int x, out int z);
+                    if (x == nx && z == nz) Assert.IsFalse(ny >= 1 + i.Y && ny < 1 + i.Y + i.Hgt, $"{Piece(i).Id} covers the neon cell");
+                }
+            }
+            Assert.Greater(again.Skipped, plan.Skipped, "the neon bay was left bare");
+            Assert.IsTrue(KitPlan.Neon(Ink.NeonCyan) && !KitPlan.Neon(Ink.WinWarm) && !KitPlan.Neon(Ink.Slate));
+        }
+
+        [Test]
+        public void WithTheKitOn_WallDressingStandsInFrontOfTheSkinBehindIt()
+        {
+            var d = new District(ViewSeed, new List<HlEvent>(), ProfileId.FoundryBelt);
+            var plan = KitCover.PlanFor(d);
+            Assert.IsNotNull(plan);
+            var items = HlDressing.Place(d, ViewSeed); var before = new List<HlDressing.Item>(items);
+            var push = new float[items.Count]; for (int k = 0; k < items.Count; k++) push[k] = KitCover.PushOf(plan, items[k]);
+            int moved = KitCover.Push(plan, items), buried = 0;
+            Assert.Greater(moved, 0, "some signs, shutters or trims hang on skinned walls");
+            for (int k = 0; k < items.Count; k++)
+            {
+                var a = before[k]; var b = items[k];
+                if (push[k] <= 0f) { Assert.AreEqual(a.Pos, b.Pos, "an item on a bare wall stays"); continue; }
+                Assert.AreNotEqual(HlDressing.Kind.Cable, b.Kind, "cables stay");
+                var n = new Vector3(b.Dir == 0 ? 1 : b.Dir == 1 ? -1 : 0, 0, b.Dir == 2 ? 1 : b.Dir == 3 ? -1 : 0);
+                float plane = b.Dir == 0 ? b.Cx + 1 : b.Dir == 1 ? -b.Cx : b.Dir == 2 ? b.Cz + 1 : -b.Cz;
+                float off0 = Vector3.Dot(a.Pos, n) - plane, off1 = Vector3.Dot(b.Pos, n) - plane, relief = push[k] - KitCatalog.Skin;
+                if (off0 + a.Size.z * 0.5f < relief) buried++;
+                Assert.AreEqual(off0 + push[k], off1, 1e-3f, "pushed out along its face's normal");
+                Assert.Greater(off1 + b.Size.z * 0.5f, relief, $"{b.Kind} at {b.Pos}: its front stands in front of the {relief:0.00} m skin");
+            }
+            TestContext.WriteLine($"[kit] seed {ViewSeed}: {moved} of {items.Count} dressing items pushed past the skins, {buried} were buried before");
+        }
+
+        // ---- round 2: LOD1 blank bays keep LOD0's trim bands
+
+        // The trim bands a buffer draws across the whole width of a north-facing bay: front-facing trim triangles grouped by height, merged.
+        static List<Vector2> Bands(KitBuffer buf, Color32 trim, float w)
+        {
+            var rows = new Dictionary<long, List<Vector2>>();
+            for (int t = 0; t + 2 < buf.Tri.Count; t += 3)
+            {
+                int a = buf.Tri[t], b = buf.Tri[t + 1], c = buf.Tri[t + 2];
+                if (!buf.C[a].Equals(trim) || (buf.N[a] + buf.N[b] + buf.N[c]).normalized.z < 0.9f) continue;
+                float y0 = Mathf.Min(buf.V[a].y, Mathf.Min(buf.V[b].y, buf.V[c].y)), y1 = Mathf.Max(buf.V[a].y, Mathf.Max(buf.V[b].y, buf.V[c].y));
+                float x0 = Mathf.Min(buf.V[a].x, Mathf.Min(buf.V[b].x, buf.V[c].x)), x1 = Mathf.Max(buf.V[a].x, Mathf.Max(buf.V[b].x, buf.V[c].x));
+                if (y1 - y0 < 0.02f) continue;
+                long key = (long)Mathf.Round(y0 * 100f) * 100000L + (long)Mathf.Round(y1 * 100f);
+                if (!rows.TryGetValue(key, out var xs)) rows[key] = xs = new List<Vector2>();
+                xs.Add(new Vector2(x0, x1));
+            }
+            var bands = new List<Vector2>();
+            foreach (var kv in rows)
+            {
+                var xs = kv.Value; xs.Sort((m, n) => m.x.CompareTo(n.x));
+                float cover = 0f, lo = xs[0].x, hi = xs[0].y;
+                for (int i = 1; i < xs.Count; i++) { if (xs[i].x > hi) { cover += hi - lo; lo = xs[i].x; hi = xs[i].y; } else hi = Mathf.Max(hi, xs[i].y); }
+                cover += hi - lo;
+                if (cover >= 0.9f * w) bands.Add(new Vector2((kv.Key / 100000L) / 100f, (kv.Key % 100000L) / 100f));
+            }
+            bands.Sort((m, n) => m.x.CompareTo(n.x));
+            var merged = new List<Vector2>();
+            foreach (var b in bands)
+            {
+                if (merged.Count > 0 && b.x <= merged[merged.Count - 1].y + 0.05f) merged[merged.Count - 1] = new Vector2(merged[merged.Count - 1].x, Mathf.Max(merged[merged.Count - 1].y, b.y));
+                else merged.Add(b);
+            }
+            return merged;
+        }
+
+        [Test]
+        public void ALod1BlankBay_KeepsTheTrimBandsOfItsLod0_SoBeltsDoNotBreakIntoDashes()
+        {
+            var buf = new KitBuffer(); var mass = new Color32(200, 10, 10, 255); var trim = new Color32(10, 200, 10, 255);
+            bool old = KitMeshes.UseGlb; int seen = 0, banded = 0;
+            try
+            {
+                foreach (bool glb in new[] { true, false })
+                {
+                    KitMeshes.UseGlb = glb;
+                    foreach (var zone in new[] { KitZone.Base, KitZone.Middle, KitZone.Top })
+                        for (byte v = 0; v < 3; v++)
+                            for (int u = 0; u < 8; u += 4)
+                            {
+                                var it = Sample(KitCatalog.BayBlank, 0); it.Zone = zone; it.Variant = v; it.U = u; it.Hgt = zone == KitZone.Base ? 8 : 4; it.Y = zone == KitZone.Base ? 0 : 8;
+                                buf.Clear(); KitMeshes.Append(buf, it, 0, mass, trim); var b0 = Bands(buf, trim, it.W);
+                                buf.Clear(); KitMeshes.Append(buf, it, 1, mass, trim); var b1 = Bands(buf, trim, it.W);
+                                string at = $"{(glb ? "GLB" : "code-built")} {zone} variant {v} u {u}: LOD0 [{string.Join(", ", b0)}] LOD1 [{string.Join(", ", b1)}]";
+                                Assert.AreEqual(b0.Count, b1.Count, at);
+                                for (int k = 0; k < b0.Count; k++) { Assert.AreEqual(b0[k].x, b1[k].x, 0.15f, at); Assert.AreEqual(b0[k].y, b1[k].y, 0.15f, at); }
+                                seen++; if (b0.Count > 0) banded++;
+                            }
+                }
+            }
+            finally { KitMeshes.UseGlb = old; }
+            Assert.Greater(banded, 0, $"some blank bays carry a band ({banded} of {seen})");
         }
     }
 }
