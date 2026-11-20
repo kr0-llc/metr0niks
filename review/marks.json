@@ -3826,7 +3826,8 @@
       "submission": "sub-20261120025857-220",
       "rev": "c8b66ba7",
       "at": "2026-11-20T02:56:28.254Z",
-      "done": false
+      "done": true,
+      "done_note": "b-interceptor.jpg is canon art/characters/enforcer/canon/turnaround-v2.jpg; spec ASSET-078 canon (main 0248a53)"
     },
     "q-enforcer-concept": {
       "mark": "B Interceptor",
@@ -3835,7 +3836,8 @@
       "submission": "sub-20261120025857-220",
       "rev": "b1b64b57",
       "at": "2026-11-20T02:58:10.923Z",
-      "done": false
+      "done": true,
+      "done_note": "Answered B Interceptor in review/questions.json; meshed as ASSET-080"
     },
     "q-megacorp-crackdown": {
       "mark": "Same as a State board (2)",
@@ -3864,7 +3866,8 @@
       "submission": "sub-20261120070029-793",
       "rev": "d244d031",
       "at": "2026-11-20T06:41:10.866Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec ASSET-080 status canon; meshes, rig and preview in art/hardlight/meshes/enforcer/ are canon"
     },
     "aud-draft-music-eleven": {
       "mark": "keep",
