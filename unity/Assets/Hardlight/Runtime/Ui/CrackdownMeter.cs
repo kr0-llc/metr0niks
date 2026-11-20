@@ -4,26 +4,55 @@ using UnityEngine.UI;
 
 namespace Hardlight.Runtime.Ui
 {
-    // GDD-D137 Crackdown on the HUD: a quiet strip right under the scrap count, top right. The word CRACKDOWN in the State's red, five tier
-    // ticks that fill as the tiers come, and a thin red bar of the meter under them. It never blinks; a new tier gives one short pulse (none
-    // under reduced effects). It is a child of the scrap count, so the Netsight map hides it with the scrap. View only: reads the raid.
+    // GDD-D137 Crackdown on the HUD: a strip right under the scrap count, top right. The word CRACKDOWN in the State's red, five tier
+    // ticks that fill as the tiers come, and a red bar of the meter under them. It is a child of the scrap count, so the Netsight map hides
+    // it with the scrap. View only: reads the raid.
+    //
+    // Visibility and juice (kr0 2026-11-20, BOARD Review Desk rulings item 6): a dark plate behind it for contrast, the label 28 px and the
+    // bar 18 px; the fill eases to its value and shimmers in the last 10% before the next tier; a tier up pulses the strip x1.3 over 0.6 s,
+    // the new tick flashes white into red, the screen's top edge glows red for 0.4 s, and a short siren sting plays (RosterCues, on the
+    // sim's CrackdownTier event). Reduced effects: no pulse, no shimmer, no tick flash, the fill snaps, the glow at a third.
     public static class CrackdownStrip
     {
-        // Release pass 2026-11-18 (playtester run 2, finding 11: "0 CRACKDOWN" read as one item, a 5 px bar): its own block, 10 px clear of
-        // the scrap count, three rows: CRACKDOWN · TIER n (22 px), the five tier ticks, a 12 px bar.
-        public const float W = 240f, Gap = 10f, LabelH = 26f, RowGap = 4f;   // canvas units; it hangs Gap under the scrap count, the same width
-        public const float TickW = 18f, TickH = 10f, TickGap = 5f, BarH = 12f;
+        public const float W = 240f, Gap = 14f, Pad = 8f, LabelH = 32f, RowGap = 4f;   // canvas units; it hangs Gap under the scrap count, the same width
+        public const float TickW = 22f, TickH = 12f, TickGap = 5f, BarH = 18f;
+        /// <summary>The content's height (label, ticks, bar); the plate adds Pad above and below.</summary>
         public const float H = LabelH + RowGap + TickH + RowGap + BarH;
-        public const int LabelSize = 22;
+        public const float PlateH = H + 2f * Pad;
+        public const int LabelSize = 28;
         public static readonly Color Red = Hardlight.Runtime.Feel.HlPalette.GovRed;
-        public static readonly Color Dim = new Color(0.08f, 0.07f, 0.12f, 0.45f);
-        public const float PulseTime = 0.6f;
+        public static readonly Color Hot = new Color(1f, 0.62f, 0.6f, 1f);          // the shimmer's light red
+        public static readonly Color Dim = new Color(0.30f, 0.27f, 0.36f, 0.55f);   // an unlit tick and the track, lighter than the plate
+        public static readonly Color Plate = new Color(0.04f, 0.035f, 0.07f, 0.78f);
+        public const float PulseTime = 0.6f, PulseScale = 0.3f, FlashTime = 0.35f, GlowTime = 0.4f, GlowPeak = 0.55f, GlowH = 110f;
+        public const float NearShare = 0.9f, ShimmerHz = 1.2f, EaseRate = 6f;
 
         /// <summary>Total height the strip takes under the scrap count (the pod arrows keep out of it).</summary>
-        public const float Foot = Gap + H;
+        public const float Foot = Gap + PlateH;
 
-        /// <summary>The pulse scale t seconds after a tier came: 1.15 easing back to 1; always 1 under reduced effects.</summary>
-        public static float Pulse(float t, bool reduced) => reduced || t >= PulseTime || t < 0f ? 1f : 1f + 0.15f * (1f - t / PulseTime) * (1f - t / PulseTime);
+        /// <summary>The pulse scale t seconds after a tier came: 1.3 easing back to 1; always 1 under reduced effects.</summary>
+        public static float Pulse(float t, bool reduced) => reduced || t >= PulseTime || t < 0f ? 1f : 1f + PulseScale * (1f - t / PulseTime) * (1f - t / PulseTime);
+
+        /// <summary>The top-edge glow's alpha t seconds after a tier came: GlowPeak fading out over GlowTime; a third of it under reduced effects.</summary>
+        public static float Glow(float t, bool reduced) => t < 0f || t >= GlowTime ? 0f : GlowPeak * (1f - t / GlowTime) * (reduced ? 0.35f : 1f);
+
+        /// <summary>The new tier's tick t seconds after it came: white easing into red over FlashTime; plain red under reduced effects.</summary>
+        public static Color TickFlash(float t, bool reduced) => reduced || t >= FlashTime || t < 0f ? Red : Color.Lerp(Color.white, Red, t / FlashTime);
+
+        /// <summary>True in the last 10% of the way from this tier to the next (never at the last tier).</summary>
+        public static bool NearNext(int pts, int tier)
+        {
+            var tiers = HlTune.CrackTiers;
+            if (tier < 0 || tier >= tiers.Length) return false;
+            int from = tier == 0 ? 0 : tiers[tier - 1], to = tiers[tier];
+            return to > from && (pts - from) / (float)(to - from) >= NearShare;
+        }
+
+        /// <summary>The shimmer amount (0..1) at clock t: a slow 1.2 Hz swell while near the next tier; 0 otherwise and under reduced effects.</summary>
+        public static float Shimmer(float t, bool near, bool reduced) => !near || reduced ? 0f : 0.5f + 0.5f * Mathf.Sin(t * 2f * Mathf.PI * ShimmerHz);
+
+        /// <summary>The bar's shown fill, eased toward the meter (exponential, frame-rate independent); it snaps under reduced effects.</summary>
+        public static float Ease(float shown, float target, float dt, bool reduced) => reduced ? target : shown + (target - shown) * (1f - Mathf.Exp(-EaseRate * Mathf.Max(0f, dt)));
 
         /// <summary>The label: CRACKDOWN · TIER n, or CRACKDOWN · MAX at the last tier.</summary>
         public static string Label(int tier) => tier >= HlTune.CrackTiers.Length ? "CRACKDOWN · MAX" : $"CRACKDOWN · TIER {tier}";
@@ -31,8 +60,8 @@ namespace Hardlight.Runtime.Ui
 
     public sealed class CrackdownMeter
     {
-        readonly RectTransform root; readonly Image fill; readonly Image[] ticks; readonly Text label;
-        int shownTier = -1; float pulseT = 99f; object raidFor;
+        readonly RectTransform root; readonly Image fill; readonly Image[] ticks; readonly Text label; readonly Image glow;
+        int shownTier = -1, flashTick = -1; float pulseT = 99f, clock, fillShown; object raidFor;
 
         public RectTransform Root => root;
         public bool Visible => root.gameObject.activeSelf;
@@ -41,52 +70,89 @@ namespace Hardlight.Runtime.Ui
         public float FillShown => fill.fillAmount;
         public Text LabelText => label;
         public RectTransform Bar => (RectTransform)fill.rectTransform.parent;
+        public Image Backing => root.GetComponent<Image>();
+        public Image EdgeGlow => glow;
 
-        CrackdownMeter(RectTransform root, Image fill, Image[] ticks, Text label) { this.root = root; this.fill = fill; this.ticks = ticks; this.label = label; }
+        CrackdownMeter(RectTransform root, Image fill, Image[] ticks, Text label, Image glow) { this.root = root; this.fill = fill; this.ticks = ticks; this.label = label; this.glow = glow; }
 
-        /// <summary>Builds the strip under the scrap count (scrapRoot: top-right anchored, scrapH tall).</summary>
+        /// <summary>Builds the strip under the scrap count (scrapRoot: top-right anchored, scrapH tall) and the top-edge glow on its parent.</summary>
         public static CrackdownMeter Build(RectTransform scrapRoot, float scrapH, Font shout)
         {
-            var bg = HlUi.Img(scrapRoot, "Crackdown", null, new Color(0, 0, 0, 0), new Vector2(0, -scrapH - CrackdownStrip.Gap), new Vector2(CrackdownStrip.W, CrackdownStrip.H), new Vector2(1, 1));
+            // the plate is the strip's own image: dark, the full width, Pad round the content
+            var bg = HlUi.Img(scrapRoot, "Crackdown", null, CrackdownStrip.Plate, new Vector2(0, -scrapH - CrackdownStrip.Gap), new Vector2(CrackdownStrip.W, CrackdownStrip.PlateH), new Vector2(1, 1));
             var rt = bg.rectTransform;
-            var lbl = HlUi.Label(rt, CrackdownStrip.Label(0), CrackdownStrip.LabelSize, CrackdownStrip.Red, Vector2.zero, new Vector2(CrackdownStrip.W, CrackdownStrip.LabelH), TextAnchor.MiddleRight, true, 1.5f);
+            float inner = CrackdownStrip.W - 2f * CrackdownStrip.Pad, p = CrackdownStrip.Pad;
+            var lbl = HlUi.Label(rt, CrackdownStrip.Label(0), CrackdownStrip.LabelSize, CrackdownStrip.Red, Vector2.zero, new Vector2(inner, CrackdownStrip.LabelH), TextAnchor.MiddleRight, true, 1.5f);
             if (shout != null) lbl.font = shout;
-            { var r = lbl.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(1, 1); r.anchoredPosition = Vector2.zero; }
+            { var r = lbl.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(1, 1); r.anchoredPosition = new Vector2(-p, -p); }
             int n = HlTune.CrackTiers.Length;
             var ticks = new Image[n];
-            float tickY = -(CrackdownStrip.LabelH + CrackdownStrip.RowGap);
+            float tickY = -(p + CrackdownStrip.LabelH + CrackdownStrip.RowGap);
             for (int i = 0; i < n; i++)
             {
-                float x = -(n - 1 - i) * (CrackdownStrip.TickW + CrackdownStrip.TickGap);
+                float x = -p - (n - 1 - i) * (CrackdownStrip.TickW + CrackdownStrip.TickGap);
                 ticks[i] = HlUi.Img(rt, "Tier" + (i + 1), null, CrackdownStrip.Dim, new Vector2(x, tickY), new Vector2(CrackdownStrip.TickW, CrackdownStrip.TickH), new Vector2(1, 1));
             }
-            var track = HlUi.Img(rt, "Track", null, CrackdownStrip.Dim, new Vector2(0, 0), new Vector2(CrackdownStrip.W, CrackdownStrip.BarH), new Vector2(1, 0));
+            var track = HlUi.Img(rt, "Track", null, CrackdownStrip.Dim, new Vector2(-p, p), new Vector2(inner, CrackdownStrip.BarH), new Vector2(1, 0));
             var f = HlUi.Img(track.rectTransform, "Fill", null, CrackdownStrip.Red, Vector2.zero, Vector2.zero, new Vector2(0, 0));
             { var r = f.rectTransform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = Vector2.zero; r.offsetMax = Vector2.zero; }
             f.sprite = HlUi.Fill; f.type = Image.Type.Filled; f.fillMethod = Image.FillMethod.Horizontal; f.fillAmount = 0f;
+            Image edge = null;
+            if (scrapRoot.parent != null)
+            { // the top edge's red glow on a tier up: across the whole screen, behind the rest of the HUD, off until it is needed
+                edge = HlUi.Img(scrapRoot.parent, "CrackdownGlow", EdgeSprite(), new Color(CrackdownStrip.Red.r, CrackdownStrip.Red.g, CrackdownStrip.Red.b, 0f), Vector2.zero, Vector2.zero, new Vector2(0.5f, 1f));
+                var r = edge.rectTransform; r.anchorMin = new Vector2(0f, 1f); r.anchorMax = new Vector2(1f, 1f); r.pivot = new Vector2(0.5f, 1f);
+                r.anchoredPosition = Vector2.zero; r.sizeDelta = new Vector2(0f, CrackdownStrip.GlowH);
+                edge.type = Image.Type.Simple; edge.transform.SetAsFirstSibling(); edge.gameObject.SetActive(false);
+            }
             rt.gameObject.SetActive(false);
-            return new CrackdownMeter(rt, f, ticks, lbl);
+            return new CrackdownMeter(rt, f, ticks, lbl, edge);
         }
+
+        // A soft vertical fade: opaque at the top, gone at the bottom (built once).
+        static Sprite edgeSprite;
+        static Sprite EdgeSprite()
+        {
+            if (edgeSprite != null) return edgeSprite;
+            const int n = 32; var t = new Texture2D(1, n, TextureFormat.RGBA32, false) { name = "crackdown edge", wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            for (int y = 0; y < n; y++) { float a = y / (float)(n - 1); t.SetPixel(0, y, new Color(1, 1, 1, a * a)); }
+            t.Apply();
+            return edgeSprite = Sprite.Create(t, new Rect(0, 0, 1, n), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        static void Tint(Graphic g, Color c) { if (g.color != c) g.color = c; }   // only when it changed, so the canvas is not rebuilt every frame
 
         /// <summary>Once a frame: shown while a raid is playing with Crackdown on.</summary>
         public void Tick(Raid r, float dt, bool reduced)
         {
             bool on = r != null && HlTune.CrackdownOn && r.State == RaidState.Playing;
             if (root.gameObject.activeSelf != on) root.gameObject.SetActive(on);
-            if (!on) return;
-            if (!ReferenceEquals(r, raidFor)) { raidFor = r; shownTier = -1; pulseT = 99f; }
+            if (!on) { if (glow != null && glow.gameObject.activeSelf) glow.gameObject.SetActive(false); return; }
+            if (!ReferenceEquals(r, raidFor)) { raidFor = r; shownTier = -1; flashTick = -1; pulseT = 99f; fillShown = r.CrackdownShare; }
             int tier = r.CrackdownTier;
             if (tier != shownTier)
             {
-                if (shownTier >= 0 && tier > shownTier) pulseT = 0f;
+                if (shownTier >= 0 && tier > shownTier) { pulseT = 0f; flashTick = tier - 1; }
                 shownTier = tier;
-                for (int i = 0; i < ticks.Length; i++) ticks[i].color = i < tier ? CrackdownStrip.Red : CrackdownStrip.Dim;
                 label.text = CrackdownStrip.Label(tier);
             }
-            fill.fillAmount = r.CrackdownShare;
-            pulseT += dt;
+            pulseT += dt; clock += dt;
+            fillShown = CrackdownStrip.Ease(fillShown, r.CrackdownShare, dt, reduced);
+            fill.fillAmount = fillShown;
+            float shim = CrackdownStrip.Shimmer(clock, CrackdownStrip.NearNext(r.CrackdownPts, tier), reduced);
+            Tint(fill, Color.Lerp(CrackdownStrip.Red, CrackdownStrip.Hot, 0.6f * shim));
+            for (int i = 0; i < ticks.Length; i++)
+                Tint(ticks[i], i < tier ? (i == flashTick ? CrackdownStrip.TickFlash(pulseT, reduced) : CrackdownStrip.Red)
+                             : i == tier ? Color.Lerp(CrackdownStrip.Dim, CrackdownStrip.Red, 0.5f * shim) : CrackdownStrip.Dim);
             float s = CrackdownStrip.Pulse(pulseT, reduced);
             root.localScale = new Vector3(s, s, 1f);
+            if (glow != null)
+            {
+                float a = CrackdownStrip.Glow(pulseT, reduced);
+                bool lit = a > 0.001f;
+                if (glow.gameObject.activeSelf != lit) glow.gameObject.SetActive(lit);
+                if (lit) { var c = CrackdownStrip.Red; c.a = a; glow.color = c; }
+            }
         }
     }
 }

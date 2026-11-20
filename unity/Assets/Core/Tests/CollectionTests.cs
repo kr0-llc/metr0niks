@@ -96,5 +96,88 @@ namespace Metr0niks.Core.Tests
             var s = CampaignSave.NewCampaign(7);
             Assert.AreEqual(0, s.Records.Posters); Assert.AreEqual(0, s.Records.Bestiary);
         }
+        // ---- the Vows tab (GDD-D144 revised, kr0 2026-11-20): every vow shown and every chapel art seen, the moment it is shown
+
+        static Campaign AtFirstSafehouse()
+        {
+            foreach (StepKind k in System.Enum.GetValues(typeof(StepKind))) Ops.SetBuilt(k, true);
+            var c = Fresh(); c.Progress.Take(1); Assert.IsNull(c.StartOp(2, 4321));
+            var op = c.CurrentOp;
+            Assert.IsNull(c.CompleteRaid(new RaidResult { MaxArmor = 100f, ArmorEnd = 80f, Present = true, OpId = op.Id, OpStep = c.Progress.Step, Kind = op.Route[c.Progress.Step] }));
+            Assert.AreEqual(StepKind.Safehouse, c.CurrentStep); return c;
+        }
+        static int Mask(VowDef[] o) { int m = 0; foreach (var v in o) m |= v.Bit; return m; }
+
+        [TearDown] public void ShipTheTable() => Ops.ResetBuilt();
+
+        [Test] public void SeeingASafehouse_CollectsEveryVowShown_AndItsChapel()
+        {
+            var c = AtFirstSafehouse(); int shown = Mask(c.VowOffer());
+            Assert.IsTrue(c.SeeSafehouse());
+            Assert.AreEqual(shown, c.Save.Records.VowsSeen); Assert.AreEqual(1 << Collection.ChapelFor(2), c.Save.Records.Chapels);
+            Assert.IsFalse(c.SeeSafehouse(), "a second look adds nothing");
+        }
+
+        [Test] public void AVowShownButNotTaken_StaysCollected()
+        {
+            var c = AtFirstSafehouse(); var o = c.VowOffer(); int shown = Mask(o);
+            Assert.IsNull(c.TakeVow(o[0].Id));
+            Assert.AreEqual(shown, c.Save.Records.VowsSeen, "the two passed over are cards too");
+            Assert.AreEqual(1 << o[0].Id, c.Save.Vows);
+        }
+
+        [Test] public void WalkingOn_CollectsTheVowsShown()
+        {
+            var c = AtFirstSafehouse(); int shown = Mask(c.VowOffer());
+            Assert.IsNull(c.SkipVow());
+            Assert.AreEqual(shown, c.Save.Records.VowsSeen); Assert.AreEqual(1, c.Save.Records.Chapels);
+        }
+
+        [Test] public void AnAnsweredSafehouse_StillCountsItsChapel_ButShowsNoVows()
+        {
+            var c = AtFirstSafehouse(); Assert.IsNull(c.SkipVow());
+            c.Save.Records.VowsSeen = 0; c.Save.Records.Chapels = 0;
+            Assert.IsTrue(c.SeeSafehouse());
+            Assert.AreEqual(0, c.Save.Records.VowsSeen); Assert.AreEqual(1, c.Save.Records.Chapels);
+        }
+
+        [Test] public void ADevCampaign_CollectsNoVowsAndNoChapel()   // TDD-D50
+        {
+            var c = AtFirstSafehouse(); c.MarkDev();
+            Assert.IsFalse(c.SeeSafehouse());
+            Assert.IsNull(c.TakeVow(c.VowOffer()[0].Id));
+            Assert.AreEqual(0, c.Save.Records.VowsSeen); Assert.AreEqual(0, c.Save.Records.Chapels);
+        }
+
+        [Test] public void OutsideASafehouse_NothingIsCollected()
+        {
+            var c = Fresh(); Assert.IsFalse(c.SeeSafehouse());
+            Assert.IsNull(c.StartOp(Ops.FirstLight)); Assert.IsFalse(c.SeeSafehouse(), "at a raid step");
+            Assert.AreEqual(0, c.Save.Records.VowsSeen); Assert.AreEqual(0, c.Save.Records.Chapels);
+        }
+
+        [Test] public void ANewCampaign_StartsTheVowsAndChapelsEmpty()
+        {
+            var c = AtFirstSafehouse(); c.SeeSafehouse(); Assert.AreNotEqual(0, c.Save.Records.VowsSeen);
+            var s = CampaignSave.NewCampaign(8);
+            Assert.AreEqual(0, s.Records.VowsSeen); Assert.AreEqual(0, s.Records.Chapels);
+        }
+
+        [Test] public void Validate_RefusesAnUnknownSeenVowOrChapel()
+        {
+            var s = CampaignSave.NewCampaign(7);
+            s.Records.VowsSeen = Vows.AllMask; s.Records.Chapels = Collection.ChapelMaskAll; Assert.IsNull(s.Validate(P));
+            s.Records.VowsSeen = 1 << Vows.All.Length; Assert.IsNotNull(s.Validate(P));
+            s.Records.VowsSeen = 0; s.Records.Chapels = 1 << Collection.ChapelArts; Assert.IsNotNull(s.Validate(P));
+        }
+
+        [Test] public void AVersion5Save_MigratesWithNothingSeen()
+        {
+            var s = CampaignSave.NewCampaign(7); s.Version = 5; s.Records.VowsSeen = 3; s.Records.Chapels = 1;
+            s.Migrate();
+            Assert.AreEqual(6, s.Version); Assert.AreEqual(0, s.Records.VowsSeen); Assert.AreEqual(0, s.Records.Chapels);
+        }
+
+        [Test] public void TheChapelTable_HasOneArtToday() { Assert.AreEqual(Collection.ChapelArts, Collection.ChapelIds.Length); Assert.AreEqual(1, Collection.ChapelArts); }
     }
 }

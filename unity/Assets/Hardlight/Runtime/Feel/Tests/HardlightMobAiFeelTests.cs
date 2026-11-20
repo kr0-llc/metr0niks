@@ -367,5 +367,194 @@ namespace Hardlight.Tests
             Assert.IsFalse(src.Contains("HlMusic"), "no music");
             Assert.IsTrue(src.Contains("feel.Audio.Play"));
         }
+
+        // ---- the Crackdown strip's juice (kr0 2026-11-20, BOARD Review Desk rulings item 6): view curves only, the sim's tier is read as is
+
+        [Test]
+        public void ACrackdownTierUp_PulsesTheStripTo1point3_AndSettlesIn0point6s()
+        {
+            Assert.AreEqual(1.3f, Hardlight.Runtime.Ui.CrackdownStrip.Pulse(0f, false), 1e-4f);
+            Assert.Greater(Hardlight.Runtime.Ui.CrackdownStrip.Pulse(0.3f, false), 1f);
+            Assert.AreEqual(1f, Hardlight.Runtime.Ui.CrackdownStrip.Pulse(0.6f, false), 1e-4f);
+        }
+
+        [Test]
+        public void ReducedEffects_KeepTheCrackdownStripStill()
+        {
+            Assert.AreEqual(1f, Hardlight.Runtime.Ui.CrackdownStrip.Pulse(0f, true), "no pulse");
+            Assert.AreEqual(0f, Hardlight.Runtime.Ui.CrackdownStrip.Shimmer(0.2f, true, true), "no shimmer");
+            Assert.AreEqual(Hardlight.Runtime.Ui.CrackdownStrip.Red, Hardlight.Runtime.Ui.CrackdownStrip.TickFlash(0f, true), "no white flash");
+            Assert.AreEqual(0.7f, Hardlight.Runtime.Ui.CrackdownStrip.Ease(0.2f, 0.7f, 0.016f, true), 1e-5f, "the fill snaps");
+            Assert.LessOrEqual(Hardlight.Runtime.Ui.CrackdownStrip.Glow(0f, true), Hardlight.Runtime.Ui.CrackdownStrip.GlowPeak * 0.35f + 1e-4f, "the edge glow at a third");
+        }
+
+        [Test]
+        public void TheTopEdgeGlow_LastsFourTenthsOfASecond()
+        {
+            Assert.Greater(Hardlight.Runtime.Ui.CrackdownStrip.Glow(0f, false), 0.4f);
+            Assert.AreEqual(0f, Hardlight.Runtime.Ui.CrackdownStrip.Glow(0.4f, false));
+            Assert.AreEqual(0f, Hardlight.Runtime.Ui.CrackdownStrip.Glow(99f, false), "nothing before the first tier");
+        }
+
+        [Test]
+        public void TheCrackdownBar_ShimmersOnlyInTheLast10PercentBeforeTheNextTier()
+        {
+            int t1 = HlTune.CrackTiers[0], t2 = HlTune.CrackTiers[1], last = HlTune.CrackTiers.Length;
+            Assert.IsFalse(Hardlight.Runtime.Ui.CrackdownStrip.NearNext(t1 / 2, 0));
+            Assert.IsTrue(Hardlight.Runtime.Ui.CrackdownStrip.NearNext(t1 - 1, 0));
+            Assert.IsFalse(Hardlight.Runtime.Ui.CrackdownStrip.NearNext(t1 + 1, 1), "just past a tier is calm again");
+            Assert.IsTrue(Hardlight.Runtime.Ui.CrackdownStrip.NearNext(t2 - 1, 1));
+            Assert.IsFalse(Hardlight.Runtime.Ui.CrackdownStrip.NearNext(HlTune.CrackMax, last), "nothing after MAX");
+            Assert.AreEqual(0f, Hardlight.Runtime.Ui.CrackdownStrip.Shimmer(0.2f, false, false));
+        }
+
+        [Test]
+        public void TheCrackdownFill_EasesToTheMeter_WithoutOvershoot()
+        {
+            float f = 0f;
+            for (int i = 0; i < 120; i++) { f = Hardlight.Runtime.Ui.CrackdownStrip.Ease(f, 0.5f, 1f / 60f, false); Assert.LessOrEqual(f, 0.5f + 1e-5f); }
+            Assert.AreEqual(0.5f, f, 0.01f, "there in about a second");
+            Assert.Less(Hardlight.Runtime.Ui.CrackdownStrip.Ease(0f, 0.5f, 1f / 60f, false), 0.1f, "not a jump");
+        }
+
+        [Test]
+        public void ACrackdownTierUp_PlaysAShortSirenSting_NotAShake()
+        {
+            var cue = RosterCues.For(new HlEvent { Type = HlEv.CrackdownTier, A = 2 });
+            Assert.AreEqual(Sfx.FarSiren, cue.Sound, "the city's siren, the State answering");
+            Assert.Greater(cue.Pitch, 1.4f, "sped up into a sting");
+            Assert.IsFalse(cue.World); Assert.AreEqual(0f, cue.Trauma); Assert.AreEqual(0f, cue.Flash);
+            Assert.Greater(cue.Gap, 1f, "a jump over several tiers sounds once");
+        }
+
+        // ---- the Juggernaut's shoulder bash (GDD-D147 (7); juicer 2026-11-20)
+
+        Enemy ShoulderBoss(float left)
+        {
+            var b = Add(EnemyKind.Boss, EState.Hunt, 0f); b.ShoulderT = left; b.BlockCd = 30f; b.Aux = 30f; b.Phase = 1; return b;
+        }
+
+        [Test]
+        public void TheShoulderTellDrawsItsRingAndAClosingRing_AndBothGoOnTheBash()
+        {
+            var b = ShoulderBoss(HlRoster.ShoulderTell);
+            tells.OnSim(Ev(HlEv.BossTell, b, 7, HlRoster.ShoulderTell, HlRoster.ShoulderR), raid);
+            Assert.AreEqual(2, tells.ShoulderRings, "the bash's reach and the ring closing on the boss");
+            tells.OnSim(Ev(HlEv.BossTell, b, 7, HlRoster.ShoulderTell, HlRoster.ShoulderR), raid);
+            Assert.AreEqual(2, tells.ShoulderRings, "a tell delivered twice draws one pair");
+            b.ShoulderT = 0.3f; tells.Tick(0.4f, raid);
+            Assert.AreEqual(2, tells.ShoulderRings, "still telling");
+            b.ShoulderT = 0f; tells.Tick(0.02f, raid);
+            Assert.AreEqual(0, tells.ShoulderRings, "the bash lands: the rings go");
+        }
+
+        [Test]
+        public void ACancelledShoulderTell_TakesItsRingsAtOnce()
+        {
+            var b = ShoulderBoss(HlRoster.ShoulderTell);
+            tells.OnSim(Ev(HlEv.BossTell, b, 7, HlRoster.ShoulderTell, HlRoster.ShoulderR), raid);
+            b.ShoulderT = 0f;
+            tells.OnSim(Ev(HlEv.BossTell, b, 7, 0f, HlRoster.ShoulderR), raid);
+            Assert.AreEqual(0, tells.ShoulderRings, "V 0 is the stagger's or the Blackout's cancel");
+        }
+
+        [Test]
+        public void TheClosingRing_RunsFromTheReachOntoTheBody_FasterAtTheEnd()
+        {
+            float reach = HlRoster.ShoulderR, body = 4f;
+            Assert.AreEqual(reach, GroundTells.ShoulderClose(reach, body, 0f), 1e-4f);
+            Assert.AreEqual(body, GroundTells.ShoulderClose(reach, body, 1f), 1e-4f);
+            float last = reach + 1f, lastStep = 0f;
+            for (int i = 0; i <= 10; i++)
+            {
+                float r = GroundTells.ShoulderClose(reach, body, i / 10f), step = last - r;
+                Assert.Less(r, last); if (i > 1) Assert.GreaterOrEqual(step, lastStep - 1e-4f, "it closes faster as the bash nears");
+                last = r; lastStep = step;
+            }
+        }
+
+        [Test]
+        public void TheShoulderTell_IsTheBashWindUpOverItsTell_NotARoar_AndItsCancelCutsIt()
+        {
+            var tell = FeelCues.For(new HlEvent { Type = HlEv.BossTell, B = 7, V = HlRoster.ShoulderTell, X2 = HlRoster.ShoulderR });
+            Assert.AreEqual(Sfx.BashWind, tell.Sound); Assert.AreEqual(HlRoster.ShoulderTell, HlRoster.BashTell / tell.Pitch, 1e-4f, "stretched over the 0.7 s drop");
+            Assert.GreaterOrEqual(tell.Volume, TellLoud.Bash); Assert.AreEqual(0f, tell.Trauma, "a tell, not a hit: no shake"); Assert.AreEqual(0f, tell.Punch);
+            var cancel = FeelCues.For(new HlEvent { Type = HlEv.BossTell, B = 7, V = 0f });
+            Assert.AreEqual(Sfx.BashWind, cancel.Stop, "the cancel only cuts the growl"); Assert.AreEqual(Sfx.None, cancel.Sound); Assert.AreEqual(0f, cancel.Trauma); Assert.AreEqual(Burst.None, cancel.Burst);
+        }
+
+        [Test]
+        public void TheJuggernautsBash_IsHeavierThanABulwarks_AndStillUnderTheSlam()
+        {
+            var jug = FeelCues.For(new HlEvent { Type = HlEv.BulwarkBash, B = 1, V = 1, X2 = HlRoster.ShoulderR });
+            var bul = FeelCues.For(new HlEvent { Type = HlEv.BulwarkBash, B = 1 });
+            Assert.IsTrue(ShoulderCue.IsShoulder(new HlEvent { Type = HlEv.BulwarkBash, X2 = HlRoster.ShoulderR })); Assert.IsFalse(ShoulderCue.IsShoulder(new HlEvent { Type = HlEv.BulwarkBash }));
+            Assert.Greater(jug.Trauma, bul.Trauma); Assert.Greater(jug.Count, bul.Count); Assert.Less(jug.Pitch, bul.Pitch);
+            Assert.Less(jug.Trauma, FeelCues.For(new HlEvent { Type = HlEv.BossSlam }).Trauma, "the slam stays the loudest thing in the raid");
+            Assert.AreEqual(Sfx.BulwarkBash, bul.Sound); Assert.AreEqual(1f, bul.Pitch, "the Bulwark's own bash is untouched");
+        }
+
+        [Test]
+        public void ABashedPilot_GetsALensKick_AndAPartnersBashDoesNot()
+        {
+            var mine = FeelCues.For(new HlEvent { Type = HlEv.MechHit, A = 0, B = 7, V = 16f }, 0);
+            var plain = FeelCues.For(new HlEvent { Type = HlEv.MechHit, A = 0, B = 1, V = 16f }, 0);
+            Assert.Greater(mine.Punch, 0f, "the lens kicks wide as the mech is thrown"); Assert.Greater(mine.Trauma, plain.Trauma); Assert.AreEqual(0f, plain.Punch);
+            var theirs = FeelCues.For(new HlEvent { Type = HlEv.MechHit, A = 1, B = 7, V = 16f }, 0);
+            Assert.AreEqual(0f, theirs.Punch); Assert.AreEqual(0f, theirs.Trauma);
+        }
+
+        [Test]
+        public void TheBossDropsItsShoulderThroughTheTell_AndLungesAtTheEnd()
+        {
+            var d = JuggernautPose.DimsFor(4f);
+            var b = ShoulderBoss(0f);
+            var calm = JuggernautPose.Compute(b, 100, d);
+            Assert.AreEqual(0f, calm.Bash, "no tell, no drop");
+            b.ShoulderT = HlRoster.ShoulderTell - 0.3f;
+            var mid = JuggernautPose.Compute(b, 100, d);
+            Assert.AreEqual(1f, mid.Bash, 1e-4f, "in over ShoulderIn ticks");
+            Assert.Less(mid.Roll, calm.Roll - JuggernautPose.ShoulderRoll * 0.9f, "rolled onto the super shoulder");
+            b.ShoulderT = 1f / JuggernautPose.Hz;
+            var lunge = JuggernautPose.Compute(b, 100, d);
+            Assert.Greater(lunge.Lean, mid.Lean, "it lunges into the bash");
+        }
+
+        [Test]
+        public void TheViewsBossSpeedsAreTheSims()
+        {
+            Assert.AreEqual(HlRoster.BossSpeed, JuggernautPose.WalkRef, 0.01f); Assert.AreEqual(HlRoster.BossChargeSpeed, JuggernautPose.ChargeRef, 0.01f);   // the frozen JuggernautPoseMain follows (GorillaOff_IsMainsPoseTickForTick)
+        }
+
+        // ---- the walker pack (GDD-D149)
+
+        [Test]
+        public void ALurkIsABreathVoicedOncePerLurk_AndARushIsCounted()
+        {
+            tells.Init(null); var mobs = tells.Mobs;
+            var w = Add(EnemyKind.Walker, EState.Hunt, 0f); w.Pk = 3;
+            tells.OnSim(Ev(HlEv.SquadMove, w, 5), raid); tells.OnSim(Ev(HlEv.SquadMove, w, 5), raid);
+            Assert.AreEqual(1, mobs.Lurks, "a new spot in the same lurk is the same slink");
+            Assert.Less(MobCues.Lurk.Volume, 0.2f); Assert.Less(MobCues.Lurk.Trauma, 0.01f);
+            w.Pk = 0; mobs.Tick(0.1f, raid); w.Pk = 3;
+            tells.OnSim(Ev(HlEv.SquadMove, w, 5), raid);
+            Assert.AreEqual(2, mobs.Lurks, "a fresh lurk is voiced again");
+            tells.OnSim(Ev(HlEv.SquadMove, w, 6), raid);
+            Assert.AreEqual(1, mobs.Rushes);
+            Assert.AreEqual(Sfx.None, FeelCues.For(new HlEvent { Type = HlEv.SquadMove, B = 5 }).Sound, "the generic table stays silent");
+        }
+
+        [Test]
+        public void ThePacksCall_IsAShortRadioCue_AndTheBossesLandingIsNotOne()
+        {
+            tells.Init(null); var mobs = tells.Mobs;
+            var w = Add(EnemyKind.Walker, EState.Hunt, 0f); w.Pk = 3;
+            tells.OnSim(Ev(HlEv.BossCall, w, 2, 0f, 2f), raid);
+            Assert.AreEqual(1, mobs.PackCalls);
+            tells.OnSim(Ev(HlEv.BossCall, w, 2, 0f, 1f), raid);
+            Assert.AreEqual(1, mobs.PackCalls, "X2 1 is the Juggernaut's drones landing");
+            Assert.AreEqual(Sfx.None, FeelCues.For(new HlEvent { Type = HlEv.BossCall, X2 = 2f }).Sound, "MobAiFx voices it at the walker");
+            Assert.AreEqual(Sfx.CommsClick, MobCues.PackCall.Sound); Assert.Greater(MobCues.PackCall.Gap, 0.5f); Assert.Less(MobCues.PackCall.Trauma, 0.05f);
+        }
     }
 }

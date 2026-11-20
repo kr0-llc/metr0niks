@@ -18,6 +18,9 @@ namespace Hardlight.Runtime.Feel
     //   Juggernaut hurl (BossHurlTell, BossHurl): the warning tone (Sfx.ThrowWarn pitched to the 1.2 s tell, locking with the ring), rubble ripped up at the
     //                 boss's feet, the heavy whoosh at the release. The ring, the arc and the slab in flight are ThrowFx's.
     //   Drone call (BossTell B 6): the roar at the boss; the two bands the drones land in are GroundTells'.
+    //   Walker pack (GDD-D149): a walker going to lurk (SquadMove B 5) settles out of sight with a low hydraulic exhale and a little dust, once per lurk, so a
+    //                 roof camper hears the pack slink off without seeing it; its rush (B 6) is the sprint's own tell and lane (WalkerSprintTell, same tick);
+    //                 the pack's call (BossCall X2 2) is a radio squelch pitched down and a red flare over the calling walker. No new sounds (the table is full).
     // Every sound goes through HlAudio.Play (so AudioGate.Muted silences an automated run) and is placed at the machine that makes it; nothing loops except the
     // clip itself, and no music is touched.
 
@@ -81,6 +84,8 @@ namespace Hardlight.Runtime.Feel
         public static Cue CampOnset => new Cue { Sound = Sfx.Mark, Volume = 0.5f, Pitch = 0.55f, Gap = 1f };
         public static Cue Duck => new Cue { Sound = Sfx.Whoosh, Volume = 0.12f, Pitch = 2.1f, World = true, Gap = 0.15f };
         public static Cue Peek => new Cue { Sound = Sfx.Whoosh, Volume = 0.16f, Pitch = 1.8f, World = true, Gap = 0.15f };
+        public static Cue Lurk => new Cue { Sound = Sfx.GripHiss, Volume = 0.14f, Pitch = 0.55f, Burst = Burst.Dust, Count = 3, World = true, Gap = 0.4f };   // GDD-D149: a breath, not a threat
+        public static Cue PackCall => new Cue { Sound = Sfx.CommsClick, Volume = 0.6f, Pitch = 0.7f, Burst = Burst.RedFlare, Count = 2, Trauma = 0.03f, World = true, Gap = 1f };   // GDD-D149: the pack radios it in
         public static Cue StompBlow => new Cue { Sound = Sfx.Boom, Volume = 0.8f, Pitch = 1.35f, Burst = Burst.DustRing, Count = 8, Trauma = 0.22f, World = true, Gap = 0.08f };
     }
 
@@ -109,6 +114,10 @@ namespace Hardlight.Runtime.Feel
         public int HurlTells { get; private set; }
         public int Hurls { get; private set; }
         public int Calls { get; private set; }
+        public int Lurks { get; private set; }
+        public int Rushes { get; private set; }
+        public int PackCalls { get; private set; }
+        readonly HashSet<int> lurkers = new HashSet<int>();   // walkers whose lurk was voiced; a fresh spot in the same lurk is silent
         public int ActiveCampRings { get { int n = 0; foreach (var c in camp) if (c != null && c.Lr != null && c.Lr.gameObject.activeSelf) n++; return n; } }
         public int ActiveChevrons { get { int n = 0; foreach (var c in chevrons) if (c != null && c.gameObject.activeSelf) n++; return n; } }
         public int Peeking => peeks.Count;
@@ -121,7 +130,7 @@ namespace Hardlight.Runtime.Feel
         {
             foreach (var c in camp) if (c != null) { c.A = 0f; c.Has = false; if (c.Lr != null) c.Lr.gameObject.SetActive(false); }
             foreach (var c in chevrons) if (c != null) c.gameObject.SetActive(false);
-            peeks.Clear(); beats.Clear(); prevSprinters = 0;
+            peeks.Clear(); beats.Clear(); lurkers.Clear(); prevSprinters = 0;
             if (feel != null && feel.Audio != null) feel.Audio.Stop(Sfx.SprintRev);
         }
 
@@ -142,6 +151,12 @@ namespace Hardlight.Runtime.Feel
                         Peeks++; Play(MobCues.Peek, DroneAt(raid, e.A, e));
                         if (peeks.Count < MobFeel.MaxPeekers) peeks.Add(new Peek { Id = e.A, Age = 0f });
                     }
+                    else if (e.B == 5)
+                    {   // GDD-D149: once per lurk (a new spot or the back-off inside one lurk is the same slink), at the walker
+                        var w = Find(raid, e.A);
+                        if (w != null && w.Kind == EnemyKind.Walker && lurkers.Add(e.A)) { Lurks++; Play(MobCues.Lurk, new Vector3(w.X, w.Y + 0.3f, w.Z)); }
+                    }
+                    else if (e.B == 6) { Rushes++; lurkers.Remove(e.A); }   // the rush is voiced by its WalkerSprintTell
                     break;
                 case HlEv.WalkerSprintTell:
                     SprintTells++; Play(MobCues.SprintTell, new Vector3(e.X, e.Y, e.Z));
@@ -176,6 +191,13 @@ namespace Hardlight.Runtime.Feel
                     Hurls++;
                     if (feel != null && feel.Audio != null) feel.Audio.Stop(Sfx.ThrowWarn);
                     Play(MobCues.HurlRelease, new Vector3(e.X, e.Y, e.Z));
+                    break;
+                case HlEv.BossCall:
+                    if (e.X2 >= 1.5f)
+                    {   // GDD-D149: the pack's call, over the lowest-Id lurker
+                        PackCalls++; var w = Find(raid, e.A);
+                        Play(MobCues.PackCall, w != null ? new Vector3(w.X, w.Y + w.H, w.Z) : new Vector3(e.X, e.Y + 4f, e.Z));
+                    }
                     break;
                 case HlEv.BossTell:
                     if (e.B == 6)
@@ -226,6 +248,17 @@ namespace Hardlight.Runtime.Feel
             TickChevrons(raid);
             TickPeeks(dt);
             TickWalkers(raid);
+            TickLurkers(raid);
+        }
+
+        // A walker that stopped lurking (it rushed, hunts again or died) may be voiced again the next time it slinks off.
+        static readonly List<int> lurkGone = new List<int>();
+        void TickLurkers(Raid raid)
+        {
+            if (lurkers.Count == 0) return;
+            lurkGone.Clear();
+            foreach (int id in lurkers) { var w = Find(raid, id); if (w == null || !w.Lurking) lurkGone.Add(id); }
+            for (int i = 0; i < lurkGone.Count; i++) lurkers.Remove(lurkGone[i]);
         }
 
         void HideAll() { foreach (var c in camp) if (c != null && c.Lr != null) { c.A = 0f; c.Lr.gameObject.SetActive(false); } foreach (var c in chevrons) if (c != null) c.gameObject.SetActive(false); }

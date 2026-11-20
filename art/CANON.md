@@ -92,8 +92,9 @@ Not canon yet. Do not use as reference.
 | ASSET-055 | [Hardlight drop splash (replaces the briefing): mockups](specs/ASSET-055-ui-drop-splash-mockups.md) | review | `faction.crew` |
 | ASSET-064 | [Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)](specs/ASSET-064-loadout-tree-explorer.md) | spec | `frame.breaker` `frame.longshot` `char.spooky-j` `place.garage` |
 | ASSET-075 | [Elite walker redesign: concept, sheet, meshes](specs/ASSET-075-elite-walker.md) | review | `enemy.police-walker` `faction.government` |
-| ASSET-077 | [Safehouse chapel pocket: event panel art](specs/ASSET-077-safehouse-chapel.md) | spec | `faction.crew` |
+| ASSET-077 | [Safehouse chapel: full-screen animated scenes](specs/ASSET-077-safehouse-chapel.md) | review | `faction.crew` |
 | ASSET-079 | [Foundry Belt modular city kit, concept directions (A Jet Set Radio, B Overwatch, C cyberpunk dystopia)](specs/ASSET-079-foundry-kit-concepts.md) | review | `place.the-city` `faction.government` `faction.crew` `frame.tim-o` |
+| ASSET-080 | [Enforcer (Interceptor): part images and jointed meshes](specs/ASSET-080-enforcer-meshes.md) | review | `enemy.enforcer` `faction.government` |
 
 ## Retired
 

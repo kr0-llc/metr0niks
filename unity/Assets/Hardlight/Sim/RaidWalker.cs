@@ -55,8 +55,9 @@ namespace Hardlight.Sim
                 return true;
             }
             if (was > HlTune.SprintTime) Emit(HlEv.WalkerSprint, b.Id, p.Idx, b.X, b.Y, b.Z, HlTune.SprintTime);
-            if (dist < Move.WalkerEngage && Math.Abs(p.Y - b.Y) < 4 && dist > 0.1f)
+            if (dist < Move.WalkerEngage && Math.Abs(p.Y - b.Y) < 4 && dist > 0.1f && ramFree(p))   // GDD-D149: on the pack's ram beat (else it runs on)
             {   // in its charge range: straight into the ordinary ram tell (its ram cooldown forced to 0)
+                takeRam(p);
                 b.State = EState.Tell; b.T = HlTune.WalkerTell; b.Cx = dx / dist; b.Cz = dz / dist; b.Cd = 0;
                 b.SprintCd = b.Elite ? HlTune.SprintCdElite : HlTune.SprintCd;
                 Emit(HlEv.WalkerTell, b.Id, 0, b.X, b.Y, b.Z);
@@ -87,7 +88,7 @@ namespace Hardlight.Sim
                 Emit(HlEv.WalkerStompTell, b.Id, p.Idx, b.X, b.Y, b.Z, HlTune.StompTell, Grade.None, HlTune.StompR);
                 return true;
             }
-            if (b.SprintCd <= 0 && sees && ((dist >= HlTune.SprintLo && dist <= HlTune.SprintHi) || (IsCamping(p) && dist > Move.WalkerEngage)))
+            if (b.SprintCd <= 0 && sees && !b.Flanking && ((dist >= HlTune.SprintLo && dist <= HlTune.SprintHi) || (IsCamping(p) && dist > Move.WalkerEngage)))
             {
                 b.State = EState.Sprint; b.T = HlTune.SprintTell + HlTune.SprintTime; b.Vx = 0; b.Vz = 0; b.SprintCd = b.Elite ? HlTune.SprintCdElite : HlTune.SprintCd;   // F6, as the stomp
                 Emit(HlEv.WalkerSprintTell, b.Id, p.Idx, b.X, b.Y, b.Z, HlTune.SprintTell, Grade.None, p.X, p.Y, p.Z);

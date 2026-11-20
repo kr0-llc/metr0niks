@@ -141,11 +141,32 @@ namespace Metr0niks.Core.Tests
         }
         [Test] public void TheDevMark_DoesNotBumpTheCodeVersion()
         {
-            Assert.AreEqual(8, CampaignCode.Version);
+            Assert.AreEqual(9, CampaignCode.Version);
             var s = Rich(); s.Dev = true;
             var body = System.Convert.FromBase64String(Pad(CampaignCode.Encode(s).Substring(4)));
-            Assert.AreEqual(8, body[0]);
+            Assert.AreEqual(9, body[0]);
             Assert.AreEqual(CampaignCode.Encode(Rich()).Length, CampaignCode.Encode(s).Length, "no extra byte: the spare bit only");
+        }
+
+        // ---- GDD-D144 (kr0 2026-11-20): the vows and chapel arts seen ride the code (version 9)
+
+        [Test] public void ACode_RoundTripsTheVowsAndChapelsSeen()
+        {
+            var s = Rich(); s.Records.VowsSeen = (1 << 0) | (1 << 4) | (1 << 9); s.Records.Chapels = 1;
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out var b));
+            Assert.AreEqual(s.Records.VowsSeen, b.Records.VowsSeen); Assert.AreEqual(1, b.Records.Chapels);
+        }
+        [Test] public void ACode_WithAnUnknownSeenVowOrChapel_IsRefused()
+        {
+            var s = Rich(); s.Records.VowsSeen = 1 << Vows.All.Length;
+            StringAssert.Contains("vow", CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out _));
+            s = Rich(); s.Records.Chapels = 1 << Collection.ChapelArts;
+            StringAssert.Contains("chapel", CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out _));
+        }
+        [Test] public void AVersion8Code_IsRefusedAsOlder()
+        {
+            var code = Recode(CampaignCode.Encode(Rich()), b => b[0] = 8);
+            Assert.AreEqual(CampaignCode.OlderBuild, CampaignCode.Decode(code, RulesProfile.Default, out var s)); Assert.IsNull(s);
         }
     }
 }

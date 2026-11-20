@@ -131,13 +131,13 @@ namespace Metr0niks.Core.Tests
             var s = CampaignSave.NewCampaign(7);
             Assert.AreEqual(0, s.Vows); CollectionAssert.AreEqual(new byte[Ops.Count], s.OpState.VowAsked); Assert.IsNull(s.Validate(P));
         }
-        [Test] public void TheSaveVersion_IsFive() => Assert.AreEqual(5, CampaignSave.CurrentVersion);
+        [Test] public void TheSaveVersion_IsSix() => Assert.AreEqual(6, CampaignSave.CurrentVersion);
 
         [Test] public void AVersion4Save_MigratesWithNoVowsAndNoAnsweredOffers()
         {
             var s = CampaignSave.NewCampaign(7); s.Version = 4; s.Vows = 0b1011; s.OpState.VowAsked = null;
             s.Migrate();
-            Assert.AreEqual(5, s.Version); Assert.AreEqual(0, s.Vows); CollectionAssert.AreEqual(new byte[Ops.Count], s.OpState.VowAsked); Assert.IsNull(s.Validate(P));
+            Assert.AreEqual(CampaignSave.CurrentVersion, s.Version); Assert.AreEqual(0, s.Vows); CollectionAssert.AreEqual(new byte[Ops.Count], s.OpState.VowAsked); Assert.IsNull(s.Validate(P));
         }
 
         [Test] public void Validate_RefusesAVowPastTheTable()
@@ -157,11 +157,11 @@ namespace Metr0niks.Core.Tests
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var back));
             Assert.AreEqual(c.Save.Vows, back.Vows); CollectionAssert.AreEqual(c.Save.OpState.VowAsked, back.OpState.VowAsked);
         }
-        [Test] public void TheCodeVersion_IsEight_AndAVersion7CodeIsRefusedAsOlder()
+        [Test] public void TheCodeVersion_IsNine_AndAVersion8CodeIsRefusedAsOlder()
         {
-            Assert.AreEqual(8, CampaignCode.Version);
+            Assert.AreEqual(9, CampaignCode.Version);
             var code = CampaignCode.Encode(CampaignSave.NewCampaign(7));
-            var body = new List<byte>(Convert.FromBase64String(Pad(code.Substring(4)))); body.RemoveRange(body.Count - 4, 4); body[0] = 7;
+            var body = new List<byte>(Convert.FromBase64String(Pad(code.Substring(4)))); body.RemoveRange(body.Count - 4, 4); body[0] = 8;
             uint h = 2166136261u; foreach (var x in body) { h ^= x; h *= 16777619u; }
             for (int i = 0; i < 4; i++) body.Add((byte)(h >> (8 * i)));
             var old = "HL1-" + Convert.ToBase64String(body.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
@@ -253,5 +253,75 @@ namespace Metr0niks.Core.Tests
             CollectionAssert.AreEqual(new byte[Ops.Count], fresh.OpState.VowAsked);
         }
         [Test] public void ANoVowCampaign_UsesTheBaseRulesItself() => Assert.AreSame(P, Fresh().VowedRules);
+        // ---- GDD-D144 revised (kr0 2026-11-20): random offers that come back, fresh per campaign, held vows never carried over
+
+        // op 2 started on this seed base, at its first Safehouse (step 1)
+        static Campaign AtSafehouseOn(int seed)
+        {
+            var c = WithOp1Done(); Assert.IsNull(c.StartOp(2, seed)); Assert.IsNull(Extract(c, 0, 60f));
+            Assert.AreEqual(StepKind.Safehouse, c.CurrentStep); return c;
+        }
+        // from the first Safehouse on to the second (step 3), through the Strike
+        static void OnToTheSecondSafehouse(Campaign c)
+        {
+            Assert.IsNull(c.LeaveRestStop()); Assert.IsNull(Extract(c, 0, 60f));
+            Assert.AreEqual(StepKind.Safehouse, c.CurrentStep); Assert.AreEqual(3, c.Progress.Step);
+        }
+        static HashSet<int> Ids(VowDef[] o) { var h = new HashSet<int>(); foreach (var v in o) h.Add(v.Id); return h; }
+
+        [Test] public void APassedOverVow_StaysInThePool_AndCanBeOfferedAgainLaterInTheCampaign()
+        {
+            bool cameBack = false;
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var c = AtSafehouseOn(seed); var first = Ids(c.VowOffer());
+                Assert.IsNull(c.SkipVow());
+                OnToTheSecondSafehouse(c);
+                var second = c.VowOffer();
+                var want = Vows.Offer(c.Progress.OpSeed, 3, 0);   // drawn from every vow: nothing passed over was used up
+                Assert.AreEqual(want.Length, second.Length);
+                for (int i = 0; i < want.Length; i++) Assert.AreEqual(want[i].Id, second[i].Id, "seed " + seed);
+                foreach (var v in second) cameBack |= first.Contains(v.Id);
+            }
+            Assert.IsTrue(cameBack, "some campaign is offered a vow it passed over");
+        }
+
+        [Test] public void AHeldVow_IsNeverOfferedAgain_LaterInTheCampaign()
+        {
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var c = AtSafehouseOn(seed); int took = c.VowOffer()[0].Id;
+                Assert.IsNull(c.TakeVow(took));
+                OnToTheSecondSafehouse(c);
+                Assert.IsFalse(Ids(c.VowOffer()).Contains(took), "seed " + seed);
+            }
+        }
+
+        [Test] public void TwoNewCampaigns_OnDifferentSeeds_GetDifferentOffers()
+        {
+            var seen = new HashSet<string>();
+            for (int seed = 1; seed <= 12; seed++)
+            {
+                var c = AtSafehouseOn(seed * 7919);
+                Assert.AreEqual(seed * 7919, c.Progress.SeedBase, "the campaign's own seed base");
+                var ids = new List<int>(Ids(c.VowOffer())); ids.Sort(); seen.Add(string.Join(",", ids));
+            }
+            Assert.Greater(seen.Count, 6, "offers vary with the campaign's seed");
+        }
+
+        [Test] public void ANewCampaign_HasNoSeedBaseYet_SoItsFirstOpDrawsAFreshOne()
+        {
+            var old = AtSafehouseOn(1234); Assert.AreEqual(1234, old.Progress.SeedBase);
+            var fresh = new Campaign(CampaignSave.NewCampaign(9), P);
+            Assert.AreEqual(0, fresh.Progress.SeedBase, "nothing carried from the last campaign");
+            fresh.Progress.Take(1); Assert.IsNull(fresh.StartOp(2, 5678)); Assert.AreEqual(5678, fresh.Progress.SeedBase);
+        }
+
+        [Test] public void HeldVows_NeverSurviveANewCampaign()
+        {
+            var c = AtSafehouse(); Assert.IsNull(c.TakeVow(c.VowOffer()[0].Id)); Assert.AreNotEqual(0, c.Save.Vows);
+            var next = new Campaign(CampaignSave.NewCampaign(c.Save.ClimbSeed), P);
+            Assert.AreEqual(0, next.Save.Vows); Assert.AreSame(P, next.VowedRules, "the new campaign plays the base rules");
+        }
     }
 }

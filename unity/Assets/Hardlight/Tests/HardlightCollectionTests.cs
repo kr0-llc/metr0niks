@@ -199,4 +199,111 @@ namespace Hardlight.Tests
         }
     }
 #endif
+
+#if UNITY_5_3_OR_NEWER
+    // GDD-D144 revised (kr0 2026-11-20): the collection's Vows tab; and kr0's note on GDD-D140 ("note this in the raid receipt"): the
+    // receipt's NEW IN BESTIARY line. EditMode, no scene, one rule per test.
+    public class HardlightVowsTabTests
+    {
+        UnityEngine.GameObject root; Hardlight.Runtime.HlGame g;
+        [TearDown] public void Drop() { if (root != null) UnityEngine.Object.DestroyImmediate(root); root = null; }
+
+        Hardlight.Runtime.Ui.CollectionScreen OpenVows(int vowsSeen, int chapels)
+        {
+            var c = new Campaign(CampaignSave.NewCampaign(7)); c.Save.Records.VowsSeen = vowsSeen; c.Save.Records.Chapels = chapels;
+            root = new UnityEngine.GameObject("game"); g = root.AddComponent<Hardlight.Runtime.HlGame>(); g.Campaign = c;
+            var cs = Hardlight.Runtime.Ui.CollectionScreen.Create(g); cs.Show(true); cs.SetTab(Hardlight.Runtime.Ui.CollectionScreen.Tab.Vows);
+            return cs;
+        }
+
+        [Test] public void TheVowsTab_CountsTheVowsSeen()
+            => Assert.AreEqual("VOWS 2 OF 10", Hardlight.Runtime.Ui.CollectionScreen.TabLabel(Hardlight.Runtime.Ui.CollectionScreen.Tab.Vows, (1 << 0) | (1 << 7)));
+
+        [Test] public void ASeenVow_ShowsItsNameKindAndExactText()
+        {
+            var cs = OpenVows((1 << 0) | (1 << 2), 0);
+            Assert.AreEqual(10, cs.VowCount);
+            Assert.IsTrue(cs.VowShown(0)); Assert.AreEqual("GARDENER", cs.VowName(0)); Assert.AreEqual("BUFF", cs.VowKindText(0)); Assert.AreEqual(Vows.All[0].Text, cs.VowText(0));
+            Assert.IsTrue(cs.VowShown(2)); Assert.AreEqual("PRICE", cs.VowKindText(2)); Assert.AreEqual(Vows.All[2].Text, cs.VowText(2));
+        }
+
+        [Test] public void AnUnseenVow_IsAQuestionMarkCard_WithNoWords()
+        {
+            var cs = OpenVows(1 << 0, 0);
+            for (int i = 1; i < cs.VowCount; i++)
+            {
+                Assert.IsFalse(cs.VowShown(i)); Assert.AreEqual("?", cs.VowMark(i));
+                Assert.AreEqual("", cs.VowName(i)); Assert.AreEqual("", cs.VowText(i)); Assert.AreEqual("", cs.VowKindText(i));
+            }
+        }
+
+        [Test] public void TheChapelArt_ShowsOnceSeen_ElseAQuestionMark()
+        {
+            Assert.IsFalse(OpenVows(0, 0).ChapelShown(0)); Drop();
+            Assert.IsTrue(OpenVows(0, 1).ChapelShown(0));
+        }
+
+        [Test] public void EveryVowCardAndChapel_SitsInsideTheWall_AndTheChapelRowIsAboveTheCards()
+        {
+            var w = Hardlight.Runtime.Ui.CollectionScreen.WallSize * 0.5f; var c0 = Hardlight.Runtime.Ui.CollectionScreen.WallCentre;
+            var vh = new UnityEngine.Vector2(Hardlight.Runtime.Ui.CollectionScreen.VowW, Hardlight.Runtime.Ui.CollectionScreen.VowH) * 0.5f;
+            var ch = new UnityEngine.Vector2(Hardlight.Runtime.Ui.CollectionScreen.ChapelW, Hardlight.Runtime.Ui.CollectionScreen.ChapelH) * 0.5f;
+            float topOfCards = float.MinValue;
+            for (int i = 0; i < Vows.All.Length; i++)
+            {
+                var p = Hardlight.Runtime.Ui.CollectionScreen.VowPos(i) - c0;
+                Assert.LessOrEqual(UnityEngine.Mathf.Abs(p.x) + vh.x, w.x, "vow " + i); Assert.LessOrEqual(UnityEngine.Mathf.Abs(p.y) + vh.y, w.y, "vow " + i);
+                topOfCards = UnityEngine.Mathf.Max(topOfCards, p.y + vh.y);
+            }
+            for (int i = 0; i < Collection.ChapelArts; i++)
+            {
+                var p = Hardlight.Runtime.Ui.CollectionScreen.ChapelPos(i) - c0;
+                Assert.LessOrEqual(UnityEngine.Mathf.Abs(p.x) + ch.x, w.x); Assert.LessOrEqual(UnityEngine.Mathf.Abs(p.y) + ch.y, w.y);
+                Assert.Greater(p.y - ch.y, topOfCards, "the chapel row sits above the vow cards");
+            }
+        }
+
+        [Test] public void EveryVowText_FitsItsCard()
+        {
+            var cs = OpenVows(Vows.AllMask, 1); UnityEngine.Canvas.ForceUpdateCanvases();
+            for (int i = 0; i < cs.VowCount; i++)
+            {
+                UnityEngine.UI.Text t = null;
+                foreach (var x in cs.VowRect(i).GetComponentsInChildren<UnityEngine.UI.Text>()) if (x.text == Vows.All[i].Text) t = x;
+                Assert.IsNotNull(t, Vows.All[i].Name);
+                Assert.LessOrEqual(t.preferredHeight, t.rectTransform.rect.height, Vows.All[i].Name + " overflows its card");
+            }
+        }
+
+        // ---- the raid receipt (kr0 2026-11-20 on GDD-D140: "Make sure to note this in the raid receipt")
+
+        static Hardlight.Runtime.Ui.ReportScreen.Snap Snap() => new Hardlight.Runtime.Ui.ReportScreen.Snap { Total = new WaveStats { Kills = 3, ScrapKills = 10, Propaganda = 1, ScrapPropaganda = 1 } };
+
+        [Test] public void ANewMonster_GetsANonScrapReceiptLine_AndTheReceiptStillAddsUp()
+        {
+            int bank = 10 + 1 + Collection.NewPosterBonus;
+            var r = Hardlight.Runtime.Ui.ReportScreen.Receipt(Snap(), bank, 0, 0, 1, 2);
+            var row = r.Lines.Find(l => l.Label == "NEW IN BESTIARY · 2");
+            Assert.IsNotNull(row.Label, "the bestiary line"); Assert.IsFalse(row.Summed); Assert.AreEqual(0, row.Signed);
+            Assert.IsNotNull(r.Lines.Find(l => l.Label == Hardlight.Runtime.Ui.ReportScreen.NewPostersLine(1)).Label, "the posters line too");
+            Assert.AreEqual(bank, Hardlight.Runtime.Ui.ReportScreen.Sum(r)); Assert.IsFalse(r.NotBanked);
+        }
+
+        [Test] public void NoNewMonster_NoBestiaryLine()
+        {
+            var r = Hardlight.Runtime.Ui.ReportScreen.Receipt(Snap(), 11, 0, 0, 0, 0);
+            Assert.IsFalse(r.Lines.Exists(l => l.Label.StartsWith("NEW IN BESTIARY")));
+        }
+
+        [Test] public void AFullReceipt_DropsTheFloorAndCrateLinesBeforeTheBestiaryLine_AndNeverAScrapLine()
+        {
+            var s = new Hardlight.Runtime.Ui.ReportScreen.Snap { ContractName = "Test", ContractDone = true, Total = new WaveStats { Kills = 3, ScrapKills = 10, Spans = 1, ScrapCollapse = 4, ScrapContract = 5, Propaganda = 1, ScrapPropaganda = 1 } };
+            int bank = 10 + 4 + 5 + 1 + Collection.NewPosterBonus;   // five scrap lines
+            var r = Hardlight.Runtime.Ui.ReportScreen.Receipt(s, bank, 7, 0, 1, 1);
+            Assert.AreEqual(Hardlight.Runtime.Ui.ReportScreen.MaxLines, r.Lines.Count);
+            Assert.AreEqual("NEW IN BESTIARY · 1", r.Lines[r.Lines.Count - 1].Label, "the floor line went first");
+            Assert.AreEqual(bank, Hardlight.Runtime.Ui.ReportScreen.Sum(r));
+        }
+    }
+#endif
 }

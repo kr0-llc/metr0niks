@@ -390,13 +390,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheBossWalks5Point46_GallopsOverThirtyMetres_AndIsCappedAtEightPointFour()
+        public void TheBossWalks6_GallopsOverThirtyMetres_AndIsCappedAtEightPointFour()   // GDD-D147 (6), kr0 2026-11-20: walk 3.3 x SpeedK (was 3.0, 5.46)
         {
             var r = AtLevel(3); var b = Boss(r, out var m, 40f); var p = m;
-            Assert.AreEqual(3.0f * HlTune.SpeedK, HlRoster.BossSpeed, 1e-4f); Assert.AreEqual(5.46f, HlRoster.BossSpeed, 1e-3f);
-            Assert.AreEqual(5.46f, r.bossSpeed(b, p, 20f, false), 1e-3f, "under 30 m: the walk");
-            Assert.AreEqual(5.46f * 1.35f, r.bossSpeed(b, p, 40f, false), 1e-3f, "over 30 m: the gallop, 7.4 m/s");
-            Assert.AreEqual(5.46f * 1.25f, r.bossSpeed(b, p, 20f, true), 1e-3f, "enraged walk");
+            float top = r.MechSpeed * p.Stats.TopSpeedMul;
+            Assert.AreEqual(3.3f * HlTune.SpeedK, HlRoster.BossSpeed, 1e-4f); Assert.AreEqual(6.0f, HlRoster.BossSpeed, 0.01f);
+            Assert.AreEqual(HlRoster.BossSpeed, r.bossSpeed(b, p, 20f, false), 1e-3f, "under 30 m: the walk");
+            Assert.AreEqual(Math.Min(HlRoster.BossSpeed * 1.35f, top), r.bossSpeed(b, p, 40f, false), 1e-3f, "over 30 m: the gallop, 8.1 m/s, never past the mech's own top speed");
+            Assert.AreEqual(Math.Min(HlRoster.BossSpeed * 1.25f, top), r.bossSpeed(b, p, 20f, true), 1e-3f, "enraged walk");
             Assert.LessOrEqual(r.bossSpeed(b, p, 40f, true), HlRoster.BossMaxSpeed, "enraged gallop never past BossMaxSpeed");
             Assert.AreEqual(8.4f, HlRoster.BossMaxSpeed);
         }
@@ -414,9 +415,9 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheBossCharges12Point7_TellsFrom34_CoolsDown1Point6_AndHitsFor38()
+        public void TheBossCharges13Point8_TellsFrom34_CoolsDown1Point6_AndHitsFor38()   // GDD-D147 (6): 7.6 x SpeedK (was 7, 12.7)
         {
-            Assert.AreEqual(7f * HlTune.SpeedK, HlRoster.BossChargeSpeed, 1e-4f); Assert.AreEqual(12.74f, HlRoster.BossChargeSpeed, 0.01f);
+            Assert.AreEqual(7.6f * HlTune.SpeedK, HlRoster.BossChargeSpeed, 1e-4f); Assert.AreEqual(13.83f, HlRoster.BossChargeSpeed, 0.01f);
             Assert.AreEqual(34f, HlRoster.BossTellRange); Assert.AreEqual(1.6f, HlRoster.BossCooldown); Assert.AreEqual(38f, HlRoster.BossDmg);   // kr0 2026-11-18 (were 30, 2.2, 28)
             Assert.AreEqual(0.8f, HlRoster.BossCooldown * HlRoster.BossEnrageCooldown, 0.001f, "enraged: x0.5");
             Assert.AreEqual(0.9f, HlRoster.BossTell, "the tell is kept: the dodge window stays");

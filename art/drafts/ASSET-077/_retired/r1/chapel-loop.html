@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASSET-077 r1 chapel loops (draft, not canon)</title>
+<style>
+  html, body { margin: 0; background: #0e1118; color: #f4ecdc; font: 14px/1.4 system-ui, sans-serif; }
+  #wrap { max-width: 1920px; margin: 0 auto; }
+  canvas { display: block; width: 100%; height: auto; }
+  p { margin: 8px 12px; opacity: .75; }
+  body.capture p { display: none; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" width="1920" height="1080"></canvas></div>
+<p>Draft for kr0's review (ASSET-077 r1, kr0 2026-11-20: "full screen and animated like the start screen. Cyber punk Catholic. Friendly."). Scene by #a (Foundry furnace chapel), #b (overpass shrine), #c (rooftop glasshouse). Fixed frame, 24 s seamless loop, a pure function of time like the ASSET-052 r6 title loops. Not canon.</p>
+<script src="../../ASSET-052/r6/puppet.js"></script>
+<script>
+// Everything is a pure function of t with period T = 24 s (every frequency is a whole number of cycles per 24 s), so the loop closes.
+// Shared beats in all three scenes: candles flicker on their own (each flame its own noise), the warm light of the room breathes with them,
+// the cyan neon halo hums and stutters once (9.3 s) then comes back, dust motes drift in the warm light, plants sway in a draught,
+// the cat breathes, rain outside. Per-scene extras: A censer swings and smokes, rose window glows, chimney steam, pink sign buzz;
+// B fairy lights twinkle and chase once (14 s), deck drips, the cat washes its face; C rain runs down the glass, the lantern breathes,
+// hanging charms turn in the draught, far lightning (15.2 s).
+const { T, TAU, mod, clamp, sm, win, rnd, drips, steam, splashes } = Loop;
+const W = 1920, H = 1080, SW = 2752, SH = 1536, K = H / SH;
+const scene = (location.hash || '#a').slice(1);
+if (location.search.includes('capture')) document.body.classList.add('capture');
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const per = (n, t, ph = 0) => Math.sin(TAU * (n * t / T + ph));   // n whole cycles per loop
+
+const SCENES = {
+  a: {
+    plate: 'ASSET-077-r1-a.jpg',
+    halo: [900, 432, 112], warm: [1000, 1000, 900],
+    patches: {
+      censer: { crop: [1240, 560, 1390, 1200], bones: [{ name: 'c', a: [1310, 600], b: [1310, 1150], r: 60, f: 30, pivot: [1310, 330] }] },
+      hang1: { crop: [2020, 100, 2250, 740], bones: [{ name: 'p', a: [2120, 130], b: [2125, 700], r: 120, f: 40, pivot: [2115, 100] }] },
+      hang2: { crop: [2360, 60, 2752, 760], bones: [{ name: 'p', a: [2460, 90], b: [2460, 420], r: 90, f: 40, pivot: [2460, 50] }, { name: 'q', a: [2630, 260], b: [2650, 740], r: 120, f: 40, pivot: [2620, 200] }] },
+      cat: { crop: [920, 1230, 1200, 1420], bones: [{ name: 'b', a: [1000, 1330], b: [1130, 1330], r: 55, f: 30, pivot: [1060, 1400] }] },
+      fern: { crop: [380, 980, 800, 1210], bones: [{ name: 'p', a: [580, 1180], b: [580, 1010], r: 190, f: 30, pivot: [580, 1200] }] },
+      tree: { crop: [2480, 940, 2752, 1260], bones: [{ name: 'p', a: [2620, 1240], b: [2620, 960], r: 100, f: 30, pivot: [2620, 1260] }] },
+    },
+    rain: [[14, 300, 236, 1190]],
+  },
+  b: {
+    plate: 'ASSET-077-r1-b.jpg',
+    halo: [940, 600, 92], warm: [1040, 1080, 820],
+    patches: {
+      hang1: { crop: [2020, 50, 2340, 760], bones: [{ name: 'p', a: [2170, 80], b: [2170, 720], r: 150, f: 40, pivot: [2170, 30] }] },
+      hang2: { crop: [2430, 40, 2752, 750], bones: [{ name: 'p', a: [2580, 60], b: [2580, 740], r: 140, f: 40, pivot: [2580, 10] }] },
+      cat: { crop: [560, 1040, 790, 1270], bones: [{ name: 'h', a: [705, 1110], r: 42, f: 26, pivot: [680, 1160] }, { name: 'b', a: [650, 1180], b: [640, 1230], r: 45, f: 25, pivot: [650, 1250] }] },
+      tree: { crop: [1850, 840, 2120, 1230], bones: [{ name: 'p', a: [1980, 1200], b: [1980, 880], r: 120, f: 30, pivot: [1980, 1230] }] },
+    },
+    rainPoly: [[[0, 0], [430, 0], [0, 330]], [[1580, 262], [2752, 262], [2752, 400], [1580, 400]]],
+  },
+  c: {
+    plate: 'ASSET-077-r1-c.jpg',
+    halo: [916, 380, 82], warm: [1060, 900, 760], lantern: [1052, 652],
+    patches: {
+      hang1: { crop: [470, 0, 760, 520], bones: [{ name: 'p', a: [600, 20], b: [600, 480], r: 110, f: 40, pivot: [600, -20] }] },
+      hang2: { crop: [1370, 90, 1650, 520], bones: [{ name: 'p', a: [1500, 110], b: [1500, 480], r: 110, f: 40, pivot: [1500, 60] }] },
+      charms: { crop: [940, 20, 1700, 260], bones: [{ name: 'w', a: [960, 80], b: [1680, 200], r: 120, f: 30 }] },
+      cat: { crop: [740, 1220, 1070, 1410], bones: [{ name: 'b', a: [800, 1300], b: [1000, 1300], r: 60, f: 30, pivot: [900, 1390] }] },
+      fig: { crop: [320, 640, 700, 1180], bones: [{ name: 'p', a: [520, 1160], b: [520, 680], r: 180, f: 30, pivot: [520, 1200] }] },
+      mon: { crop: [2330, 440, 2752, 1150], bones: [{ name: 'p', a: [2600, 1140], b: [2560, 480], r: 210, f: 30, pivot: [2600, 1220] }] },
+    },
+    glass: [[0, 140, 640, 1060], [1180, 280, 1760, 1000], [1760, 200, 2752, 450], [2300, 450, 2752, 1080], [0, 0, 2752, 190]],
+  },
+};
+const S = SCENES[scene];
+const img = {}, pup = {};
+let lights = {}, lightMask = null, haloMask = null, haloDark = null;
+function load(k, src) { return new Promise((r, j) => { const im = new Image(); im.onload = () => { img[k] = im; r(); }; im.onerror = () => j(src); im.src = src; }); }
+function glow(x, y, r, col, a, op = 'lighter') {
+  if (a <= 0.003) return;
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, col.replace('A', a)); gr.addColorStop(1, col.replace('A', 0));
+  g.globalCompositeOperation = op; g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.globalCompositeOperation = 'source-over';
+}
+// one flame's flicker: three whole-cycle sines plus a rare gutter; mean about 1
+function flame(i, t) {
+  const a = 23 + Math.floor(rnd(i) * 20), b = 47 + Math.floor(rnd(i + 9) * 30), c = 101 + Math.floor(rnd(i + 19) * 60);
+  let f = 1 + 0.10 * per(a, t, rnd(i + 1)) + 0.07 * per(b, t, rnd(i + 2)) + 0.05 * per(c, t, rnd(i + 3));
+  const gt = rnd(i + 41) * T; f -= 0.35 * win(t, gt, gt + 0.5, 0.12, 0.25) * (rnd(i + 51) < 0.35 ? 1 : 0);   // a third of the flames gutter once
+  return f;
+}
+// the room's warm light: the mean of all flames, slow breath on top
+function roomWarm(t) { return 1 + 0.05 * per(2, t, 0.1) + 0.03 * per(5, t, 0.4) + 0.02 * per(13, t); }
+// cyan halo: steady hum, a stutter at 9.3 s, a softer one at 20.1 s
+function halo(t) {
+  let h = 0.85 + 0.08 * per(3, t) + 0.03 * per(61, t);
+  const tt = mod(t);
+  if (tt > 9.3 && tt < 9.9) h *= [1, 0.15, 0.9, 0.1, 0.6, 1][Math.floor((tt - 9.3) / 0.1)];
+  if (tt > 20.1 && tt < 20.35) h *= [0.4, 0.8, 0.3][Math.floor((tt - 20.1) / 0.0834)] || 1;
+  return h;
+}
+const sway = (n, t, ph, amp) => amp * (per(n, t, ph) * 0.7 + 0.3 * per(n * 2 + 1, t, ph + 0.3));
+const motes = []; for (let i = 0; i < 70; i++) motes.push({ x: rnd(i + 7), y: rnd(i + 17), ph: rnd(i + 27), r: 1.5 + 2.5 * rnd(i + 37), n: 1 + Math.floor(rnd(i + 47) * 2) });
+function drawMotes(t, cx, cy, rx, ry, a0 = 0.5) {
+  g.globalCompositeOperation = 'lighter';
+  motes.forEach((m, i) => {
+    const q = mod(t * m.n / T + m.ph, 1);   // drifts up and sideways, wraps once per loop
+    const x = cx + (m.x - 0.5) * 2 * rx + 40 * per(m.n + 2, t, m.ph), y = cy + ry - q * 2 * ry;
+    const a = a0 * Math.sin(Math.PI * q) * (0.5 + 0.5 * per(7 + i % 5, t, m.ph));
+    if (a <= 0.01) return;
+    g.fillStyle = `rgba(255,214,150,${a})`; g.beginPath(); g.arc(x, y, m.r, 0, TAU); g.fill();
+  });
+  g.globalCompositeOperation = 'source-over';
+}
+function rainIn(rect, t, n, seed, o = {}) {
+  const [x0, y0, x1, y1] = rect, h = y1 - y0, slant = o.slant ?? 0.12;
+  g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, h); g.clip();
+  for (let i = 0; i < n; i++) {
+    const near = i % 3 === 0, laps = near ? 30 : 20, len = near ? 34 : 18, a = (near ? 0.42 : 0.26) * (o.a ?? 1);
+    const y = y0 + mod(rnd(i + seed) * h + laps * h * t / T, h), x = x0 + rnd(i + seed + 500) * (x1 - x0) + slant * (y - y0);
+    g.strokeStyle = `rgba(200,212,240,${a})`; g.lineWidth = near ? 2 : 1.2;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + slant * len, y + len); g.stroke();
+  }
+  g.restore();
+}
+function rainPoly(poly, t, n, seed) {
+  g.save(); g.beginPath(); poly.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.clip();
+  const xs = poly.map(p => p[0]), ys = poly.map(p => p[1]);
+  g.restore(); g.save(); g.beginPath(); poly.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.clip();
+  rainIn([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], t, n, seed, { slant: 0.18, a: 0.9 });
+  g.restore();
+}
+// rivulets running down glass: a bead slides, pauses, slides; trail left behind
+function rivulets(rect, t, n, seed) {
+  const [x0, y0, x1, y1] = rect, h = y1 - y0;
+  g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, h); g.clip();
+  for (let i = 0; i < n; i++) {
+    const laps = 1 + Math.floor(rnd(i + seed) * 3), q = mod(rnd(i + seed + 3) + laps * t / T, 1);
+    const stepy = q + 0.04 * Math.sin(TAU * q * 3);   // stick-slip
+    const x = x0 + rnd(i + seed + 7) * (x1 - x0) + 6 * Math.sin(TAU * (q * 2 + rnd(i))), y = y0 + stepy * h;
+    g.strokeStyle = 'rgba(210,222,248,0.22)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, Math.max(y0, y - 90)); g.lineTo(x, y); g.stroke();
+    g.fillStyle = 'rgba(226,234,252,0.55)'; g.beginPath(); g.ellipse(x, y, 3.2, 4.4, 0, 0, TAU); g.fill();
+  }
+  g.restore();
+}
+function lightning(t) { t = mod(t); const f = (c, w) => Math.exp(-((t - c) ** 2) / (2 * w * w)); return Math.min(1, f(15.2, 0.04) + 0.6 * f(15.45, 0.05) + 0.2 * f(15.8, 0.12)); }
+
+// ---- per-scene poses
+function poses(t) {
+  const P = {};
+  const breath = per(6, t);   // cat: 15 breaths a minute
+  if (scene === 'a') {
+    P.censer = { c: { rot: 0.010 * per(5, t) + 0.003 * per(11, t, 0.2) } };
+    P.hang1 = { p: { rot: sway(3, t, 0.1, 0.018) } };
+    P.hang2 = { p: { rot: sway(3, t, 0.5, 0.015) }, q: { rot: sway(4, t, 0.8, 0.014) } };
+    P.cat = { b: { sy: 1 + 0.03 * breath, sx: 1 + 0.008 * breath } };
+    P.fern = { p: { rot: sway(5, t, 0.2, 0.012) } };
+    P.tree = { p: { rot: sway(4, t, 0.6, 0.014) } };
+  } else if (scene === 'b') {
+    const wash = win(t, 3, 8, 0.4, 0.4) + win(t, 15, 18.5, 0.4, 0.4);   // the cat washes its face twice, sits still between
+    P.hang1 = { p: { rot: sway(3, t, 0.1, 0.02) } };
+    P.hang2 = { p: { rot: sway(3, t, 0.45, 0.016) } };
+    P.cat = { h: { rot: 0.07 * wash * per(36, t) - 0.03 * (1 - wash) * per(1, t), dy: 3 * wash * Math.max(0, per(36, t)) }, b: { sy: 1 + 0.02 * breath } };
+    P.tree = { p: { rot: sway(4, t, 0.3, 0.014) } };
+  } else {
+    P.hang1 = { p: { rot: sway(3, t, 0.2, 0.02) } };
+    P.hang2 = { p: { rot: sway(3, t, 0.7, 0.018) } };
+    P.charms = { w: { wx: 3.5, wy: 1.2, wl: 260, wp: 2 * t / T } };
+    P.cat = { b: { sy: 1 + 0.03 * breath, sx: 1 + 0.008 * breath } };
+    P.fig = { p: { rot: sway(4, t, 0.1, 0.01) } };
+    P.mon = { p: { rot: sway(3, t, 0.5, 0.012) } };
+  }
+  return P;
+}
+
+function renderAt(t) {
+  t = mod(t);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  g.fillStyle = '#0e1118'; g.fillRect(0, 0, W, H);
+  g.setTransform(K, 0, 0, K, (W - SW * K) / 2, 0);   // fixed frame: plate fills the height, centred; nothing zooms or drifts
+  g.drawImage(img.plate, 0, 0);
+  // plants, cat, censer: plate patches warped in place (they meet the untouched plate at the crop edge)
+  const P = poses(t);
+  for (const k in pup) { const c = S.patches[k].crop; pup[k].draw(g, P[k] || {}, c[0], c[1]); }
+  // outside first (behind everything warm): rain, far lights, lightning
+  const lt = scene === 'c' ? lightning(t) : 0;
+  if (scene === 'a') {
+    rainIn(S.rain[0], t, 160, 11);
+    steam(g, 60, 330, t, { n: 10, life: 6, drift: 50, rise: 160, size: 22, col: '150,160,190', a: 0.14 });
+    steam(g, 150, 400, t + 2, { n: 10, life: 6, drift: 40, rise: 140, size: 20, col: '150,160,190', a: 0.12 });
+    const buzz = 0.75 + 0.2 * per(41, t) - (flick(t, 5.2, 0.12) || flick(t, 17.6, 0.2) ? 0.7 : 0);
+    glow(196, 776, 90, 'rgba(255,79,154,A)', 0.22 * buzz);
+  } else if (scene === 'b') {
+    S.rainPoly.forEach((p, i) => rainPoly(p, t, 140, 31 + i * 100));
+    [[320, 666, 'rgba(255,79,154,A)', 3], [250, 790, 'rgba(70,220,240,A)', 5], [420, 740, 'rgba(255,79,154,A)', 7]].forEach(([x, y, c, n], i) => glow(x, y, 70, c, 0.16 * (0.7 + 0.3 * per(n, t, i * 0.3)) * (flick(t, 6 + i * 5.3, 0.15) ? 0.1 : 1)));
+    drips(g, [[700, 340, 4], [1210, 250, 6], [1890, 250, 4], [2250, 330, 3], [1540, 200, 6]].map(([x, y, p], i) => ({ x, y, per: p, ph: rnd(i + 5), fall: 900 })), t, 0.8);
+  } else {
+    S.glass.forEach((r, i) => rainIn(r, t, i === 4 ? 140 : 90, 70 + i * 50, { slant: 0.06, a: 0.7 }));
+    S.glass.slice(0, 4).forEach((r, i) => rivulets(r, t, 14, 300 + i * 40));
+    if (lt > 0.01) S.glass.forEach(([x0, y0, x1, y1]) => { g.fillStyle = `rgba(190,205,255,${0.28 * lt})`; g.globalCompositeOperation = 'lighter'; g.fillRect(x0, y0, x1 - x0, y1 - y0); g.globalCompositeOperation = 'source-over'; });
+  }
+  // warm light: the room's own lit pixels added back, breathing with the flames
+  const warm = roomWarm(t);
+  g.globalAlpha = clamp(0.10 + 0.9 * (warm - 1)); g.globalCompositeOperation = 'lighter'; g.drawImage(lightMask, 0, 0);
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  glow(S.warm[0], S.warm[1], S.warm[2], 'rgba(255,170,80,A)', 0.07 * warm);
+  // each flame
+  (lights.candles || []).forEach(([x, y], i) => { const f = flame(i, t); glow(x, y - 4, 22 + 10 * f, 'rgba(255,200,110,A)', 0.30 * f); glow(x, y - 6, 7, 'rgba(255,246,214,A)', 0.55 * f); });
+  if (scene === 'b') {
+    const chase = win(t, 14, 17, 0.3, 0.3);
+    (lights.fairy || []).forEach(([x, y], i) => { const tw = 0.8 + 0.2 * per(5 + i % 7, t, rnd(i)); const run = chase * Math.max(0, Math.sin(TAU * (i / 8 - (t - 14) * 1.5))) ** 6; glow(x, y, 26, 'rgba(255,196,110,A)', 0.30 * tw + 0.5 * run); });
+    glow(1515, 655, 220, 'rgba(160,220,170,A)', 0.07 * (1 + 0.3 * per(2, t)));
+  }
+  if (scene === 'a') {
+    // rose window: slag glass glows and breathes; a soft shaft of its light falls toward the pews with motes in it
+    const wl = 0.8 + 0.2 * per(1, t, 0.3);
+    glow(1728, 570, 260, 'rgba(255,200,110,A)', 0.12 * wl); glow(1728, 570, 120, 'rgba(180,255,210,A)', 0.06 * wl);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const gr = g.createLinearGradient(1728, 600, 1600, 1350); gr.addColorStop(0, `rgba(255,214,150,${0.10 * wl})`); gr.addColorStop(1, 'rgba(255,214,150,0)');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(1560, 650); g.lineTo(1900, 650); g.lineTo(2050, 1400); g.lineTo(1250, 1400); g.closePath(); g.fill(); g.restore();
+    drawMotes(t, 1650, 1000, 300, 380, 0.45);
+    // censer smoke rises from the bowl as it swings
+    const sx = 1310 + 790 * Math.sin(P.censer.c.rot);
+    steam(g, sx, 1090, t, { n: 16, life: 4, drift: -30, rise: 260, size: 16, col: '210,200,190', a: 0.18 });
+  }
+  if (scene === 'c') {
+    const ln = 0.85 + 0.12 * per(29, t, 0.2) + 0.05 * per(67, t);
+    glow(S.lantern[0], S.lantern[1], 160, 'rgba(255,190,100,A)', 0.20 * ln); glow(S.lantern[0], S.lantern[1], 30, 'rgba(255,246,214,A)', 0.5 * ln);
+    drawMotes(t, 1000, 760, 260, 300, 0.4);
+    const red = 0.7 + 0.3 * per(17, t);
+    glow(1550, 680, 60, 'rgba(214,51,79,A)', 0.10 * red);
+  }
+  if (scene === 'b') drawMotes(t, 1000, 1000, 320, 260, 0.35);
+  // the halo last: hum, stutter, a cool spill on the niche
+  const hl = halo(t), [hx, hy, hr] = S.halo;
+  glow(hx, hy, hr * 2.4, 'rgba(70,225,240,A)', 0.13 * hl);
+  // the painted tube itself: its own cyan pixels added back while lit, inked dark while it stutters off
+  const hb = [hx - hr * 1.6, hy - hr * 1.6, hr * 3.2, hr * 3.2];
+  g.globalAlpha = clamp(0.5 * (hl - 0.6)); g.globalCompositeOperation = 'lighter'; g.drawImage(haloMask, ...hb, ...hb);
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = clamp((0.7 - hl) * 1.3); g.drawImage(haloDark, ...hb, ...hb); g.globalAlpha = 1;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+}
+const flick = (t, c, w) => mod(t) > c && mod(t) < c + w;
+
+// the warm light mask: the plate's own sodium-lit pixels (warm and bright), alpha by how warm and bright
+function buildMask() {
+  const c = document.createElement('canvas'); c.width = SW; c.height = SH; const x = c.getContext('2d');
+  x.drawImage(img.plate, 0, 0); const d = x.getImageData(0, 0, SW, SH), p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    const r = p[i] / 255, gg = p[i + 1] / 255, b = p[i + 2] / 255, v = Math.max(r, gg, b), warmth = clamp((r - b) * 2.2);
+    const a = clamp((v - 0.45) * 2) * warmth;
+    p[i + 3] = Math.round(255 * a * a);
+  }
+  x.putImageData(d, 0, 0); return c;
+}
+// the neon halo's own pixels (cyan and bright, near the halo): lit copy and an unlit gunmetal copy
+function buildHalo(dark) {
+  const c = document.createElement('canvas'); c.width = SW; c.height = SH; const x = c.getContext('2d');
+  const [hx, hy, hr] = S.halo, x0 = Math.round(hx - hr * 1.6), y0 = Math.round(hy - hr * 1.6), w = Math.round(hr * 3.2);
+  x.drawImage(img.plate, 0, 0); const d = x.getImageData(x0, y0, w, w), p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    const r = p[i] / 255, gg = p[i + 1] / 255, b = p[i + 2] / 255, cyan = clamp((Math.min(gg, b) - r) * 2.5) * clamp((b - 0.45) * 3);
+    if (dark) { p[i] = 38; p[i + 1] = 52; p[i + 2] = 62; }
+    p[i + 3] = Math.round(255 * cyan);
+  }
+  x.clearRect(0, 0, SW, SH); x.putImageData(d, x0, y0); return c;
+}
+
+window.ready = (async () => {
+  await load('plate', S.plate);
+  lights = await (await fetch('lights.json')).json().then(j => j[scene]);
+  lightMask = buildMask(); haloMask = buildHalo(false); haloDark = buildHalo(true);
+  for (const k in S.patches) {
+    const { crop: c, bones } = S.patches[k];
+    pup[k] = Puppet({ img: img.plate, crop: c }, bones.map(b => ({ ...b, a: [b.a[0] - c[0], b.a[1] - c[1]], b: b.b && [b.b[0] - c[0], b.b[1] - c[1]], pivot: b.pivot && [b.pivot[0] - c[0], b.pivot[1] - c[1]] })), { cell: 8, edgeFade: 30 });
+  }
+  window.renderAt = renderAt;
+  if (!document.body.classList.contains('capture')) { const t0 = performance.now(); (function tick() { renderAt((performance.now() - t0) / 1000); requestAnimationFrame(tick); })(); }
+})();
+</script>
+</body>
+</html>

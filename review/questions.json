@@ -1438,6 +1438,27 @@
       "from": "Finish the garage experience",
       "added": "2026-11-20",
       "status": "open"
+    },
+    {
+      "id": "q-safehouse-chapel-rotation",
+      "kind": "question",
+      "title": "Safehouse chapel: which scenes, and rotate them?",
+      "ask": "The Safehouse is now a full-screen animated chapel (ASSET-077 r2, 24 s loops like the title): a Foundry furnace chapel, b an overpass shrine (the critic's pick for default), c a rooftop glasshouse. The game picks one per visit so repeats vary; a Foundry Belt op shows its furnace chapel about half the time. Watch the animated previews on the ASSET-077 card (mark keep or fix there, star the ones you like). Here: which should be in the rotation?",
+      "options": [
+        "All three rotate",
+        "Only the starred ones",
+        "One chapel per district (a Foundry, b elsewhere)",
+        "Redo (note)"
+      ],
+      "links": [
+        "art/drafts/ASSET-077/r2/ASSET-077-r2-a-loop.mp4",
+        "art/drafts/ASSET-077/r2/ASSET-077-r2-b-loop.mp4",
+        "art/drafts/ASSET-077/r2/ASSET-077-r2-c-loop.mp4",
+        "art/specs/ASSET-077-safehouse-chapel.md"
+      ],
+      "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-20",
+      "status": "open"
     }
   ]
 }

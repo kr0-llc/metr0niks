@@ -1,0 +1,434 @@
+{
+ "units": "metres (glTF frame, +Y up, faces +Z, feet on y = 0)",
+ "height": 7.985,
+ "parts": {
+  "torso": {
+   "glb": "enforcer-torso",
+   "pivot_in_raw": [
+    -0.00049,
+    -0.51697,
+    0.01577
+   ],
+   "ball_r": 0.14419,
+   "tris": 11999
+  },
+  "pelvis": {
+   "glb": "enforcer-pelvis",
+   "pivot_in_raw": [
+    -0.00226,
+    0.35844,
+    0.00184
+   ],
+   "ball_r": null,
+   "tris": 8998
+  },
+  "upper-arm": {
+   "glb": "enforcer-upper-arm",
+   "pivot_in_raw": [
+    0.2018,
+    0.32684,
+    0.00025
+   ],
+   "ball_r": 0.08265,
+   "tris": 7000
+  },
+  "forearm": {
+   "glb": "enforcer-forearm",
+   "pivot_in_raw": [
+    -0.00184,
+    0.22639,
+    -0.00601
+   ],
+   "ball_r": 0.05742,
+   "tris": 7000
+  },
+  "thigh": {
+   "glb": "enforcer-thigh",
+   "pivot_in_raw": [
+    -0.00024,
+    0.43527,
+    -0.00013
+   ],
+   "ball_r": 0.0659,
+   "tris": 5998
+  },
+  "shin": {
+   "glb": "enforcer-shin",
+   "pivot_in_raw": [
+    -0.04574,
+    0.44085,
+    0.00064
+   ],
+   "ball_r": 0.06053,
+   "tris": 5998
+  },
+  "wing": {
+   "glb": "enforcer-wing",
+   "pivot_in_raw": [
+    -0.33,
+    -0.45,
+    0.0
+   ],
+   "ball_r": null,
+   "tris": 2999
+  },
+  "lance": {
+   "glb": "enforcer-lance",
+   "pivot_in_raw": [
+    0.0,
+    -0.4,
+    0.0
+   ],
+   "ball_r": null,
+   "tris": 2000
+  }
+ },
+ "instances": [
+  {
+   "name": "torso",
+   "glb": "enforcer-torso",
+   "parent": null,
+   "mirror": false,
+   "scale": 2.83465,
+   "position": [
+    0.0,
+    4.34361,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "world_pivot": [
+    0.0,
+    4.3436,
+    0.0
+   ]
+  },
+  {
+   "name": "pelvis",
+   "glb": "enforcer-pelvis",
+   "parent": "torso",
+   "mirror": false,
+   "scale": 2.67303,
+   "position": [
+    0.0,
+    0.95,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "world_pivot": [
+    0.0,
+    5.2936,
+    0.0
+   ]
+  },
+  {
+   "name": "upper_arm_l",
+   "glb": "enforcer-upper-arm",
+   "parent": "torso",
+   "mirror": true,
+   "scale": 2.43478,
+   "position": [
+    0.76874,
+    1.71204,
+    -0.03336
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.08716,
+    0.99619
+   ],
+   "world_pivot": [
+    0.7687,
+    6.0557,
+    -0.0334
+   ]
+  },
+  {
+   "name": "forearm_l",
+   "glb": "enforcer-forearm",
+   "parent": "upper_arm_l",
+   "mirror": false,
+   "scale": 2.64463,
+   "position": [
+    0.51203,
+    -1.67925,
+    -0.00012
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -0.0,
+    1.0
+   ],
+   "world_pivot": [
+    1.5646,
+    4.4908,
+    -0.0335
+   ]
+  },
+  {
+   "name": "thigh_l",
+   "glb": "enforcer-thigh",
+   "parent": "pelvis",
+   "mirror": false,
+   "scale": 2.37918,
+   "position": [
+    0.54065,
+    -0.95812,
+    -0.00492
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.02618,
+    0.99966
+   ],
+   "world_pivot": [
+    0.5406,
+    4.3355,
+    -0.0049
+   ]
+  },
+  {
+   "name": "shin_l",
+   "glb": "enforcer-shin",
+   "parent": "thigh_l",
+   "mirror": false,
+   "scale": 2.72051,
+   "position": [
+    0.00792,
+    -1.74089,
+    -0.02986
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "world_pivot": [
+    0.6397,
+    2.5974,
+    -0.0348
+   ]
+  },
+  {
+   "name": "wing_l",
+   "glb": "enforcer-wing",
+   "parent": "torso",
+   "mirror": false,
+   "scale": 1.5872,
+   "position": [
+    0.48328,
+    2.31582,
+    -0.66832
+   ],
+   "rotation": [
+    -0.17348,
+    -0.00757,
+    -0.04296,
+    0.98387
+   ],
+   "world_pivot": [
+    0.4833,
+    6.6594,
+    -0.6683
+   ]
+  },
+  {
+   "name": "upper_arm_r",
+   "glb": "enforcer-upper-arm",
+   "parent": "torso",
+   "mirror": false,
+   "scale": 2.43478,
+   "position": [
+    -0.76596,
+    1.71204,
+    -0.03336
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -0.08716,
+    0.99619
+   ],
+   "world_pivot": [
+    -0.766,
+    6.0557,
+    -0.0334
+   ]
+  },
+  {
+   "name": "forearm_r",
+   "glb": "enforcer-forearm",
+   "parent": "upper_arm_r",
+   "mirror": false,
+   "scale": 2.64463,
+   "position": [
+    -0.51203,
+    -1.67925,
+    -0.00012
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "world_pivot": [
+    -1.5618,
+    4.4908,
+    -0.0335
+   ]
+  },
+  {
+   "name": "thigh_r",
+   "glb": "enforcer-thigh",
+   "parent": "pelvis",
+   "mirror": false,
+   "scale": 2.37918,
+   "position": [
+    -0.52857,
+    -0.95812,
+    -0.00492
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -0.02618,
+    0.99966
+   ],
+   "world_pivot": [
+    -0.5286,
+    4.3355,
+    -0.0049
+   ]
+  },
+  {
+   "name": "shin_r",
+   "glb": "enforcer-shin",
+   "parent": "thigh_r",
+   "mirror": false,
+   "scale": 2.72051,
+   "position": [
+    -0.01092,
+    -1.74089,
+    -0.02986
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -0.0,
+    1.0
+   ],
+   "world_pivot": [
+    -0.6306,
+    2.5976,
+    -0.0348
+   ]
+  },
+  {
+   "name": "wing_r",
+   "glb": "enforcer-wing",
+   "parent": "torso",
+   "mirror": true,
+   "scale": 1.5872,
+   "position": [
+    -0.4805,
+    2.31582,
+    -0.66832
+   ],
+   "rotation": [
+    -0.17348,
+    0.00757,
+    0.04296,
+    0.98387
+   ],
+   "world_pivot": [
+    -0.4805,
+    6.6594,
+    -0.6683
+   ]
+  },
+  {
+   "name": "lance",
+   "glb": "enforcer-lance",
+   "parent": "forearm_r",
+   "mirror": false,
+   "scale": 3.2,
+   "position": [
+    0.00487,
+    -1.65657,
+    0.01589
+   ],
+   "rotation": [
+    0.99619,
+    0.08716,
+    0.0,
+    0.0
+   ],
+   "world_pivot": [
+    -1.8447,
+    2.8586,
+    -0.0176
+   ]
+  }
+ ],
+ "joints": [
+  {
+   "joint": "waist",
+   "ball_r": 0.409,
+   "cup_r": 0.702
+  },
+  {
+   "joint": "shoulder_l",
+   "ball_r": 0.201,
+   "cup_r": 0.211
+  },
+  {
+   "joint": "elbow_l",
+   "ball_r": 0.152,
+   "cup_r": 0.123
+  },
+  {
+   "joint": "hip_l",
+   "ball_r": 0.157,
+   "cup_r": 0.187
+  },
+  {
+   "joint": "knee_l",
+   "ball_r": 0.165,
+   "cup_r": 0.199
+  },
+  {
+   "joint": "shoulder_r",
+   "ball_r": 0.201,
+   "cup_r": 0.211
+  },
+  {
+   "joint": "elbow_r",
+   "ball_r": 0.152,
+   "cup_r": 0.123
+  },
+  {
+   "joint": "hip_r",
+   "ball_r": 0.157,
+   "cup_r": 0.187
+  },
+  {
+   "joint": "knee_r",
+   "ball_r": 0.165,
+   "cup_r": 0.199
+  }
+ ]
+}

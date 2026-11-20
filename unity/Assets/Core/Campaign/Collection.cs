@@ -20,6 +20,14 @@ namespace Metr0niks.Core
 
         public const int PosterMaskAll = (1 << PosterCuts) - 1, MonsterMaskAll = (1 << Monsters) - 1;
 
+        /// GDD-D144 (kr0 2026-11-20): the Safehouse chapel arts a pilot has seen, bit i of Records.Chapels. One today (ASSET-077, every
+        /// Safehouse shows it); a district that adds its own Safehouse art appends an id here and maps its op in ChapelFor. The vows
+        /// shown are Records.VowsSeen, a bit per Vows.All id. Both join the moment they are shown (Campaign.SeeSafehouse), not at a bank.
+        public static readonly string[] ChapelIds = { "safehouse-chapel" };
+        public const int ChapelArts = 1, ChapelMaskAll = (1 << ChapelArts) - 1;
+        /// The chapel art an op's Safehouses show (every op shows art 0 today).
+        public static int ChapelFor(int opId) => 0;
+
         /// GDD-D140: a new poster pays 10 in all; the tear's 1 is paid in the raid (HlTune.PropPay), these 9 at the bank (Campaign.BankExtract),
         /// once per cut per save. Hardlight's HlTune.PropNewPay reads it (PropPay + NewPosterBonus), so the number lives in one place.
         public const int NewPosterBonus = 9;

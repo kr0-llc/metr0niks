@@ -435,12 +435,28 @@ namespace Metr0niks.Core
             return offer.Length == 0 ? null : offer;
         }
 
+        // GDD-D144 (kr0 2026-11-20): the vows this Safehouse shows and its chapel art join the pilot's collection the moment they are
+        // shown (a Safehouse is between raids: nothing to bank or lose). The Runtime calls it when the Safehouse screen opens; TakeVow and
+        // SkipVow call it too, so an answered offer is always collected. An answered offer shows no vows, but the chapel still counts. A
+        // dev campaign adds nothing (TDD-D50). Returns true when the collection grew (the caller saves).
+        public bool SeeSafehouse()
+        {
+            if (Save.Dev || CurrentStep != StepKind.Safehouse) return false;
+            var r = Save.Records ?? (Save.Records = new SaveRecords());
+            int vows = r.VowsSeen, chapels = r.Chapels;
+            var offer = VowOffer();
+            if (offer != null) foreach (var v in offer) r.VowsSeen |= v.Bit;
+            r.Chapels |= 1 << Collection.ChapelFor(Save.OpState.Op);
+            return r.VowsSeen != vows || r.Chapels != chapels;
+        }
+
         // Takes one of the offered vows for the rest of the campaign. Returns null or why not.
         public string TakeVow(int id)
         {
             var offer = VowOffer();
             if (offer == null) return "no vow is offered here";
             if (Array.FindIndex(offer, v => v.Id == id) < 0) return "that vow is not offered";
+            SeeSafehouse();
             var p = Save.OpState;
             Save.Vows |= 1 << id;
             p.MarkVowAsked(p.Op, p.Step);
@@ -453,6 +469,7 @@ namespace Metr0niks.Core
         public string SkipVow()
         {
             if (VowOffer() == null) return "no vow is offered here";
+            SeeSafehouse();
             var p = Save.OpState; p.MarkVowAsked(p.Op, p.Step);
             return null;
         }
