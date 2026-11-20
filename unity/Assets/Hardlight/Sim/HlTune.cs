@@ -234,5 +234,27 @@ namespace Hardlight.Sim
         public const float SprintTell = 0.7f, SprintSpeed = 3.2f * SpeedK, SprintTime = 4.6f, SprintTurn = 1.0f;   // 5.82 m/s, under the mech's 8; 4.6 s (was 3) covers 26.8 m + WalkerEngage 13.75 = 40.5 m, past SprintHi
         public const float SprintRecover = 0.6f, SprintCd = 7f, SprintCdElite = 4.5f;
         public const float StompR = 7.5f, StompFront = 45f, StompTell = 0.6f, StompSpeed = 25f, StompDmg = 14f, StompRecover = 0.8f, StompCd = 5f;   // outside its front +-StompFront degrees; the ring runs out at StompSpeed; a jump or a dash clears it; the 4 m ledge rule of every quake applies (EX-7)
+
+        // ---- GDD-D149 (Proposed, built under ship-first 2026-11-20; kr0: "They should work like packs of wolves and try to avoid getting camped"):
+        // police walkers hunting one mech are its pack (RaidPack). Built on the drone squad's pattern: a think every PackThink offset by Id, at most
+        // LurkRays sight rays a think. The walker's own speeds, ram, sprint and stomp numbers are unchanged.
+        public const float PackThink = 0.5f;           // each walker re-plans this often (offset by its Id)
+        public const float PackRingR = 16f;            // a flanker's place: this far from the mech ...
+        public const float PackFlankDeg = 75f;         // ... the first this many degrees to one side of the lead's bearing, the second to the other, the third straight behind
+        public const float PackFlankCos = 0.25881905f, PackFlankSin = 0.96592583f;   // cos and sin of PackFlankDeg, as constants (no trig in the rule)
+        public const float PackSlotMax = 4f;           // a flanker that has tried for its place this long fights as the lead does
+        public const float PackSlotNear = 3f;          // within this of its place it has reached it
+        public const float PackFlankFrom = 40f;        // the architect's: a flanker takes its place only within this of the mech (farther, it follows the flow like the lead)
+        public const float PackRamGap = 0.8f;          // no two ram tells at one mech start closer than this
+        public const float RoofRise = 4f;              // a mech this far or more above a walker's floor is out of ram reach ...
+        public const float RoofAfter = 1.0f;           // ... and once it has stood there this long, the walker lurks
+        public const float RoofClear = 0.5f;           // back within RoofRise of its floor this long: the lurker rushes (in sight) or hunts again
+        public const float LurkStep = 12f;             // a lurk spot: on its own floor, this far off, out of the mech's sight
+        public const int LurkRays = 4;                 // at most this many sight rays in one walker's think
+        public const float LurkFar = 28f;              // no spot: it backs off straight away from the mech until this far off or out of sight
+        public const float LurkHold = 40f;             // the architect's: a lurker whose mech is farther than this follows the flow again (the mech walked off over the roofs)
+        public const float PackCallAfter = 10f, PackCallEvery = 15f;   // a mech up out of reach this long with a lurking pack has its pack call drones; again every PackCallEvery while it stays up
+        public const int PackCallSize = 2, PackCallMax = 2;            // two riot drones a call, at most two called by one pack alive (Called: they pay nothing)
+        public const float PackCallLo = 20f, PackCallHi = 30f;         // they land this far from the mech
     }
 }

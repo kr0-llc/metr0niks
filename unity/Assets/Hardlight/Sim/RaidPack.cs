@@ -1,0 +1,306 @@
+using System;
+using System.Collections.Generic;
+using Metr0niks.Core;
+
+namespace Hardlight.Sim
+{
+    // GDD-D149 (Proposed, built under ship-first 2026-11-20; kr0: "Improve Walker ai combat tactics. They should work like packs of wolves and try to
+    // avoid getting camped like when player sits on roof and shots them."). Police walkers (Elites too; never the Bulwark, its own AI) hunting one
+    // mech are its pack. Built on the drone squad's pattern (RaidSquad): a think every PackThink offset by Id, at most LurkRays sight rays a think.
+    //   (1) Lead and flanks: the walker nearest the mech leads and fights as before. Each other walker within PackFlankFrom walks to a place PackRingR
+    //       from the mech, PackFlankDeg to one side of the lead's bearing, then the other side, then straight behind; once there, or after PackSlotMax,
+    //       it fights as the lead does. If the lead falls, the nearest walker leads (each think re-picks it).
+    //   (2) Staggered rams: no two ram tells at one mech start closer than PackRamGap (every walker, pack or not, the sprint's ram too).
+    //   (3) No standing under a roof: a mech that has stood RoofRise or more above a walker's floor for RoofAfter makes it lurk: a spot on its own floor
+    //       LurkStep off and out of the mech's sight, else it backs off straight away until LurkFar off or out of sight. Lurkers do not shoot and do not
+    //       walk back into the open. Back within RoofRise for RoofClear: a lurker in sight rushes (a sprint with its tell, the sprint wait set aside for
+    //       this rush only); one out of sight hunts again.
+    //   (4) Calling it in: a mech with a lurking pack for PackCallAfter has PackCallSize riot drones land PackCallLo to PackCallHi from it, again every
+    //       PackCallEvery while the pack lurks, at most PackCallMax alive. Called: they pay nothing (as the Juggernaut's).
+    //   A Decoy beats every part (the hunt's Decoy branch runs first and drops the pack role). A Marked walker (the last of a wave) never runs the pack
+    //   brain, so a wave can always be finished from where the pilot stands.
+    // Events: SquadMove with A the walker: B 5 it lurks (X..Z its spot, or the back-off point), B 6 it rushes (X..Z the mech; a WalkerSprintTell comes
+    // the same tick); BossCall with A the lowest-Id lurker, B drones called, X..Z that walker, X2 2 (the pack's call; the drones land with EnemySpawn).
+    public sealed partial class Enemy
+    {
+        // Pk: 0 hunt (the lead, or no place), 1 walking to its flank place, 2 flanked (fights as the lead), 3 lurking (at or going to a hidden spot),
+        // 4 backing off. PkX, PkZ: the place or spot; PkT: seconds walking to the place; PkMech: the mech the role is for (-1 none).
+        // UpT: seconds its mech has stood RoofRise above its floor (to RoofAfter); DownT: seconds back within it (to RoofClear). Hashed for walkers.
+        public byte Pk; public float PkX, PkZ, PkT, UpT, DownT; public int PkMech = -1;
+        /// <summary>GDD-D149: on a drone a walker pack called, the mech's Idx + 1 (0 none). Hashed when set.</summary>
+        public int PackOf;
+        /// <summary>GDD-D149 view hook: the walker is lurking out of sight or backing off from a mech on a roof.</summary>
+        public bool Lurking => Kind == EnemyKind.Walker && Pk >= 3;
+        /// <summary>GDD-D149 view hook: the walker is walking to its flank place.</summary>
+        public bool Flanking => Kind == EnemyKind.Walker && Pk == 1;
+    }
+
+    public sealed partial class Mech
+    {
+        public int LastRamAt = -100000;                    // GDD-D149: the tick the last walker ram tell at this mech began (starts are PackRamGap apart)
+        public float PackCallT = HlTune.PackCallAfter;     // GDD-D149: seconds of lurking pack left before its pack calls drones (hashed when not the default)
+    }
+
+    public sealed partial class Raid
+    {
+        /// <summary>Diagnostic (not hashed): the most sight rays one walker think has cast this raid (GDD-D149 caps it at HlTune.LurkRays).</summary>
+        public int PackRaysPeak;
+        readonly List<Enemy> packBuf = new List<Enemy>();
+        static int PackThinkTicks => Math.Max(1, (int)Math.Round(HlTune.PackThink * FixedClock.Hz));
+        static int RamGapTicks => (int)Math.Round(HlTune.PackRamGap * FixedClock.Hz);
+
+        // ---- (2) the ram beat
+
+        bool ramFree(Mech p) => p == null || p == TruckMech || Tick - p.LastRamAt >= RamGapTicks;
+
+        void takeRam(Mech p) { if (p != null && p != TruckMech) p.LastRamAt = Tick; }
+
+        // ---- the pack brain (loaderAI calls packStep in the hunt, after the Decoy branch)
+
+        bool packOn(Enemy b, Mech p) => p != null && p != TruckMech && b.Kind == EnemyKind.Walker && !b.Marked && b.Id != Puppet;
+
+        /// <summary>Drops the pack role (a Decoy, Marked, a new mech, the rush).</summary>
+        void packOff(Enemy b) { b.Pk = 0; b.PkT = 0; b.PkX = 0; b.PkZ = 0; }
+
+        // The pack's part of a hunt tick. True when it handled the tick (lurking, backing off, or the rush's start); false: the hunt goes on
+        // (packGoal gives a flanker its place).
+        bool packStep(Enemy b, Mech p, float dt)
+        {
+            if (!packOn(b, p)) { if (b.Pk != 0) packOff(b); b.UpT = 0; b.DownT = 0; b.PkMech = -1; return false; }
+            if (b.PkMech != p.Idx) { packOff(b); b.PkMech = p.Idx; b.UpT = 0; b.DownT = 0; }
+            if (p.Y - b.Y >= HlTune.RoofRise) { if (p.Grounded) b.UpT = Math.Min(HlTune.RoofAfter, b.UpT + dt); b.DownT = 0; }   // in the air above it: both hold
+            else { b.DownT = Math.Min(HlTune.RoofClear, b.DownT + dt); b.UpT = 0; }
+            bool think = (Tick + b.Id) % PackThinkTicks == 0;
+            float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
+            if (b.Pk >= 3)
+            {
+                if (b.DownT >= HlTune.RoofClear) return lurkEnd(b, p, dist, dt);
+                if (dist > HlTune.LurkHold) { packOff(b); return false; }   // the mech walked off over the roofs: follow the flow
+                lurkTick(b, p, dist, think, dt);
+                return true;
+            }
+            if (b.UpT >= HlTune.RoofAfter && dist <= HlTune.LurkHold && think)
+            {
+                startLurk(b, p);
+                lurkTick(b, p, dist, false, dt);
+                return true;
+            }
+            if (think) packThink(b, p, dist);
+            if (b.Pk == 1)
+            {
+                b.PkT += dt;
+                if (b.PkT >= HlTune.PackSlotMax || Dist2(b.X, b.Z, b.PkX, b.PkZ) <= HlTune.PackSlotNear * HlTune.PackSlotNear) { b.Pk = 2; b.PkT = 0; }   // there, or it tried long enough: it fights
+            }
+            return false;
+        }
+
+        // The hunt's goal for a flanker: its place (straight there; the wall slide and the PackSlotMax cap cover a place it cannot reach).
+        bool packGoal(Enemy b, out float x, out float z)
+        {
+            x = b.PkX; z = b.PkZ;
+            return b.Pk == 1;
+        }
+
+        // The pack of mech p: living landed walkers hunting it that are not Marked, not lurking (they have no place), plus `self`. In list order.
+        void packOf(Mech p, Enemy self)
+        {
+            packBuf.Clear();
+            foreach (var d in Enemies)
+            {
+                if (!d.Alive || d.Kind != EnemyKind.Walker || d.Dropping || d.Marked || d.Pk >= 3 || d.Id == Puppet || (d.Site >= 0 && !d.Alerted)) continue;
+                if (d != self && huntTarget(d) != p) continue;
+                packBuf.Add(d);
+            }
+            if (!packBuf.Contains(self)) packBuf.Add(self);
+        }
+
+        // (1) The lead is the nearest (ties by Id); every other walker within PackFlankFrom takes a place once, by Id order: k 0 the nearer side,
+        // k 1 the other side, k 2 straight behind (then round again).
+        void packThink(Enemy b, Mech p, float dist)
+        {
+            packOf(p, b);
+            Enemy lead = null; float ld = float.MaxValue;
+            foreach (var d in packBuf) { float q = Dist2(d.X, d.Z, p.X, p.Z); if (q < ld || (q == ld && d.Id < lead.Id)) { ld = q; lead = d; } }
+            if (lead == b) { if (b.Pk == 1) packOff(b); return; }
+            if (b.Pk == 2) return;
+            if (dist > HlTune.PackFlankFrom) { if (b.Pk == 1) packOff(b); return; }
+            int k = 0; Enemy first = null;
+            foreach (var d in packBuf)
+            {
+                if (d == lead) continue;
+                if (d.Id < b.Id) k++;
+                if (first == null || d.Id < first.Id) first = d;
+            }
+            float lx = lead.X - p.X, lz = lead.Z - p.Z, l = (float)Math.Sqrt(lx * lx + lz * lz);
+            if (l < 1e-3f) { lx = -offX(b, p); lz = -offZ(b, p); l = (float)Math.Sqrt(lx * lx + lz * lz); }
+            if (l < 1e-3f) { lx = 0; lz = 1; l = 1; }
+            lx /= l; lz /= l;
+            float c = HlTune.PackFlankCos, s = HlTune.PackFlankSin, R = HlTune.PackRingR;
+            float ax = p.X + (lx * c + lz * s) * R, az = p.Z + (lz * c - lx * s) * R;   // the lead's bearing turned +PackFlankDeg
+            float bx = p.X + (lx * c - lz * s) * R, bz = p.Z + (lz * c + lx * s) * R;   // ... and -PackFlankDeg
+            bool aFirst = Dist2(first.X, first.Z, ax, az) <= Dist2(first.X, first.Z, bx, bz);   // the first flanker takes the side nearer to it
+            int m = k % 3;
+            float sx, sz;
+            if (m == 2) { sx = p.X - lx * R; sz = p.Z - lz * R; }
+            else if ((m == 0) == aFirst) { sx = ax; sz = az; }
+            else { sx = bx; sz = bz; }
+            b.PkX = sx; b.PkZ = sz;
+            if (b.Pk == 0) { b.Pk = 1; b.PkT = 0; }
+        }
+
+        static float offX(Enemy b, Mech p) => p.X - b.X;
+        static float offZ(Enemy b, Mech p) => p.Z - b.Z;
+
+        // ---- (3) the lurk
+
+        // The roof rule fired: a hidden spot, else the back-off.
+        void startLurk(Enemy b, Mech p)
+        {
+            if (b.K != null) gunStop(b);
+            int rays = 0;
+            if (!seekLurk(b, p, ref rays)) backOff(b, p);
+            PackRaysPeak = Math.Max(PackRaysPeak, rays);
+        }
+
+        // Four spots LurkStep off, its strafe side first: beside it either way, then back and to either side. Each must be on its own floor and fit
+        // its body (no ray spent otherwise); the first the mech's eye cannot see is taken. At most LurkRays rays in all (`rays` counts this think's).
+        static readonly float[] lurkSide = { 1f, -1f, 0.70710678f, -0.70710678f }, lurkBack = { 0f, 0f, 0.70710678f, 0.70710678f };
+        bool seekLurk(Enemy b, Mech p, ref int rays)
+        {
+            float ux = b.X - p.X, uz = b.Z - p.Z, l = (float)Math.Sqrt(ux * ux + uz * uz);
+            if (l < 1e-3f) { ux = -DetMath.Sin(b.Head); uz = -DetMath.Cos(b.Head); } else { ux /= l; uz /= l; }
+            float ex = p.X, ey = p.Y + Move.EyeHeight, ez = p.Z;
+            var g = District.Grid;
+            for (int k = 0; k < 4 && rays < HlTune.LurkRays; k++)
+            {
+                float s = lurkSide[k] * (b.Strafe < 0 ? -1f : 1f), bk = lurkBack[k];
+                float cx = b.X + (-uz * s + ux * bk) * HlTune.LurkStep, cz = b.Z + (ux * s + uz * bk) * HlTune.LurkStep;
+                if (cx < b.R || cz < b.R || cx > g.W - b.R || cz > g.D - b.R) continue;
+                float fl = FloorAt(cx, cz, b.R, b.Y + 1f);
+                if (Math.Abs(fl - b.Y) > 1.5f || Blocked(cx, cz, fl + 0.05f, b.R, b.H)) continue;   // not its floor, or no room: no ray spent
+                rays++;
+                if (Los(ex, ey, ez, cx, fl + b.H * 0.6f, cz)) continue;
+                bool fresh = b.Pk != 3 || Dist2(cx, cz, b.PkX, b.PkZ) > 1f;
+                b.Pk = 3; b.PkX = cx; b.PkZ = cz;
+                if (fresh) Emit(HlEv.SquadMove, b.Id, 5, cx, fl, cz);
+                return true;
+            }
+            return false;
+        }
+
+        void backOff(Enemy b, Mech p)
+        {
+            float ux = b.X - p.X, uz = b.Z - p.Z, l = (float)Math.Sqrt(ux * ux + uz * uz);
+            if (l < 1e-3f) { ux = -DetMath.Sin(b.Head); uz = -DetMath.Cos(b.Head); l = 1f; } else { ux /= l; uz /= l; }
+            b.Pk = 4; b.PkX = p.X + ux * HlTune.LurkFar; b.PkZ = p.Z + uz * HlTune.LurkFar;
+            Emit(HlEv.SquadMove, b.Id, 5, b.PkX, b.Y, b.PkZ);
+        }
+
+        // A lurking tick: no shots, no ram; on a think, check the spot is still hidden (one ray) and look again if not; backing off, stop once
+        // LurkFar off or out of sight (one ray). Then walk (to the spot, or straight away), or stand facing the mech.
+        void lurkTick(Enemy b, Mech p, float dist, bool think, float dt)
+        {
+            if (b.K != null) gunStop(b);
+            float ex = p.X, ey = p.Y + Move.EyeHeight, ez = p.Z;
+            if (think)
+            {
+                int rays = 1;
+                if (b.Pk == 3)
+                {
+                    if (Los(ex, ey, ez, b.PkX, b.Y + b.H * 0.6f, b.PkZ) && !seekLurk(b, p, ref rays)) backOff(b, p);   // seen there now: another spot, or back off
+                }
+                else if (dist >= HlTune.LurkFar || !Los(ex, ey, ez, b.X, b.Y + b.H * 0.6f, b.Z)) { b.Pk = 3; b.PkX = b.X; b.PkZ = b.Z; }   // far enough, or out of sight: it waits here
+                PackRaysPeak = Math.Max(PackRaysPeak, rays);
+            }
+            float tx, tz, want = 0f;
+            if (b.Pk == 4) { tx = b.X - offX(b, p); tz = b.Z - offZ(b, p); want = Move.WalkerSpeed; }   // straight away from the mech
+            else { tx = b.PkX; tz = b.PkZ; if (Dist2(b.X, b.Z, tx, tz) > 1f) want = Move.WalkerSpeed; }
+            float mx = tx - b.X, mz = tz - b.Z, ml = (float)Math.Sqrt(mx * mx + mz * mz);
+            if (want > 0 && ml > .05f)
+            {
+                float th = DetMath.Atan2(mx, mz);
+                b.Head = AngTo(b.Head, th, 3f, dt);
+                float fw = Math.Max(0, DetMath.Cos(DetMath.Atan2(DetMath.Sin(th - b.Head), DetMath.Cos(th - b.Head))));
+                b.Vx = DetMath.Sin(b.Head) * want * fw; b.Vz = DetMath.Cos(b.Head) * want * fw;
+            }
+            else
+            {
+                b.Vx *= .8f; b.Vz *= .8f;
+                if (dist > 0.1f) b.Head = AngTo(b.Head, DetMath.Atan2(offX(b, p), offZ(b, p)), 3f, dt);   // it waits facing where the mech is
+            }
+            bool g = true;
+            int bl = MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, b.Vx * dt, b.Vz * dt, b.R, b.H, Move.Gravity, dt);
+            if (b.Pk == 4 && bl != 0) { b.Pk = 3; b.PkX = b.X; b.PkZ = b.Z; }   // backed into a wall: it waits here
+        }
+
+        // The mech came down: a lurker in sight rushes it (a sprint, its tell first, the sprint wait set aside this once); one out of sight hunts again.
+        bool lurkEnd(Enemy b, Mech p, float dist, float dt)
+        {
+            packOff(b);
+            bool sees = dist < Move.DroneSight && Math.Abs(p.Y - b.Y) < HlTune.RoofRise && Los(b.X, b.Y + b.H * .6f, b.Z, p.X, p.Y + Move.ChestY, p.Z);
+            PackRaysPeak = Math.Max(PackRaysPeak, 1);
+            if (!sees) return false;
+            b.State = EState.Sprint; b.T = HlTune.SprintTell + HlTune.SprintTime; b.Vx = 0; b.Vz = 0;
+            b.SprintCd = b.Elite ? HlTune.SprintCdElite : HlTune.SprintCd;   // the wait is set aside for this rush only: the next sprint waits as usual
+            Emit(HlEv.SquadMove, b.Id, 6, p.X, p.Y, p.Z);
+            Emit(HlEv.WalkerSprintTell, b.Id, p.Idx, b.X, b.Y, b.Z, HlTune.SprintTell, Grade.None, p.X, p.Y, p.Z);
+            Fall(b, dt);
+            return true;
+        }
+
+        // ---- (4) the call: once a tick (Step, after the squads), per mech
+
+        void packTick(float dt)
+        {
+            for (int i = 0; i < Mechs.Count; i++)
+            {
+                var p = Mechs[i];
+                Enemy caller = null;
+                if (!p.Dead)
+                    foreach (var e in Enemies)
+                        if (e.Alive && e.Kind == EnemyKind.Walker && e.Pk >= 3 && e.PkMech == p.Idx && (caller == null || e.Id < caller.Id)) caller = e;
+                if (caller == null) { p.PackCallT = HlTune.PackCallAfter; continue; }
+                if ((p.PackCallT -= dt) > 0) continue;
+                p.PackCallT = HlTune.PackCallEvery;
+                packCall(p, caller);
+            }
+        }
+
+        int packCalledAlive(Mech p)
+        {
+            int n = 0;
+            foreach (var d in Enemies) if (d.Alive && d.PackOf == p.Idx + 1) n++;
+            return n;
+        }
+
+        // PackCallSize riot drones (up to PackCallMax alive) drop in PackCallLo to PackCallHi round the mech (raid Rng). Called: no scrap, no Bandwidth,
+        // no kill stats, no Perfect or Tandem pay. Owner -1: outside wave 5's minor cap, and no boss takes them down with it.
+        void packCall(Mech p, Enemy caller)
+        {
+            int n = Math.Min(HlTune.PackCallSize, HlTune.PackCallMax - packCalledAlive(p)), W = District.Grid.W, D = District.Grid.D;
+            if (n <= 0) return;
+            for (int i = 0; i < n; i++)
+            {
+                float a = Rng.Float() * DetMath.TwoPi, rr = Rng.Range(HlTune.PackCallLo, HlTune.PackCallHi);
+                float x = Math.Max(3f, Math.Min(W - 3f, p.X + DetMath.Sin(a) * rr)), z = Math.Max(3f, Math.Min(D - 3f, p.Z + DetMath.Cos(a) * rr));
+                var d = dropIn(EnemyKind.Drone, false, x, z, FloorAt(x, z, HlTune.DroneRadius, District.Grid.H));
+                d.Called = true; d.Owner = -1; d.PackOf = p.Idx + 1;
+            }
+            Emit(HlEv.BossCall, caller.Id, n, caller.X, caller.Y, caller.Z, 0, Grade.None, 2);
+        }
+
+        // ---- the hash
+
+        void HashPack(ref StateHasher h, Enemy e)
+        {
+            if (e.Kind == EnemyKind.Walker) { h.U(0x9AC4); h.U(e.Pk); h.F(e.PkX); h.F(e.PkZ); h.F(e.PkT); h.F(e.UpT); h.F(e.DownT); h.U((ulong)(e.PkMech + 1)); }
+            if (e.PackOf != 0) { h.U(0x9ACC); h.U((ulong)e.PackOf); }
+        }
+
+        void HashPackMech(ref StateHasher h, Mech p)
+        {
+            h.U(0x9A3D); h.U((ulong)(uint)p.LastRamAt);
+            if (p.PackCallT != HlTune.PackCallAfter) h.F(p.PackCallT);
+        }
+    }
+}
