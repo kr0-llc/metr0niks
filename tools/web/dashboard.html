@@ -1,33 +1,69 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Metr0niks dashboard</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230d0d10'/%3E%3Cellipse cx='32' cy='32' rx='15' ry='20' fill='none' stroke='%23ff4f9a' stroke-width='9'/%3E%3Cpath d='M45 8 19 56' stroke='%23ff4f9a' stroke-width='6'/%3E%3C/svg%3E">
 <style>
-:root{--bg:#0d0d10;--panel:#17171c;--line:#2a2a33;--fg:#e8e6e1;--dim:#8b8a93;--pink:#ff4f9a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif}
-header{display:flex;gap:24px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line)}
-h1{font-size:18px;margin:0}.z{color:var(--pink)}nav button{background:none;border:0;color:var(--dim);font:inherit;padding:6px 12px;cursor:pointer;border-bottom:2px solid transparent}
-nav button.on{color:var(--fg);border-color:var(--pink)}main{padding:20px;max-width:1200px;margin:auto}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:20px}
-.card,.fb{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px}.card b{display:block;font-size:24px}.card span{color:var(--dim);font-size:12px}
-table{border-collapse:collapse;width:100%;margin-bottom:20px}th,td{text-align:left;padding:5px 10px;border-bottom:1px solid var(--line)}th{color:var(--dim);font-weight:500}
-h2{font-size:14px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin:20px 0 8px}
-select,button.b{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:4px 8px;font:inherit}
-.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px}canvas{background:#08080a;border:1px solid var(--line);max-width:100%}canvas.th{display:block;border-radius:3px}
-.fb{display:grid;grid-template-columns:minmax(0,420px) 1fr;gap:16px;margin-bottom:14px}.shot{position:relative;line-height:0}.shot img{width:100%}
-.shot i{position:absolute;border:2px solid var(--pink);background:#ff4f9a22}pre{white-space:pre-wrap;color:var(--dim);font-size:12px;margin:6px 0 0}
-a{color:var(--pink)}.dim{color:var(--dim)}@media(max-width:700px){.fb{grid-template-columns:1fr}}
+/* Metr0niks look: ink black, cream paper panels, hot pink, halftone, the Bangers display font (OFL, one copy shared with the web page) */
+@font-face{font-family:"Bangers";src:url("/fonts/Bangers-Regular.ttf") format("truetype");font-display:swap}
+:root{--bg:#0d0d10;--panel:#17171c;--line:#2a2a33;--fg:#e8e6e1;--dim:#8b8a93;--pink:#ff4f9a;--cyan:#38e1ff;--paper:#f4ecdc;--paper2:#e6dcc6;--pt:#241f2b;--pd:#6b6272;--disp:"Bangers","Impact","Arial Narrow",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);font:14px/1.45 system-ui,sans-serif;background:var(--bg) radial-gradient(circle at 1px 1px,#ff4f9a22 1px,transparent 1.4px) 0 0/9px 9px;min-height:100vh}
+a{color:var(--pink)}.dim{color:var(--dim)}
+.z{color:var(--pink);position:relative;display:inline-block}
+.z::after{content:"";position:absolute;left:50%;top:-.06em;width:.11em;height:1.04em;background:var(--pink);transform:translateX(-50%) rotate(24deg);box-shadow:0 0 0 .05em var(--zgap,var(--bg));border-radius:.02em}
+header{display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap;padding:12px max(24px,calc(50% - 616px)) 0;border-bottom:3px solid var(--pink);position:relative;margin-bottom:6px}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:3px;background:repeating-linear-gradient(135deg,var(--pink) 0 3px,transparent 3px 9px);opacity:.5}
+h1{font:400 38px/1 var(--disp);letter-spacing:.04em;margin:0 0 8px;color:var(--paper);text-shadow:3px 3px 0 #000}h1 small{font-size:.55em;color:var(--dim);letter-spacing:.08em;text-shadow:none;margin-left:.3em}
+nav{display:flex;gap:4px;margin-bottom:-3px}
+nav button{font:400 20px/1 var(--disp);letter-spacing:.07em;background:var(--panel);color:var(--dim);border:3px solid #000;border-bottom:0;padding:9px 16px 7px;cursor:pointer;margin-bottom:0}
+nav button:hover{color:var(--fg)}nav button.on{background:var(--paper);color:var(--pt);box-shadow:0 -3px 0 var(--pink)}
+nav button:focus-visible,select:focus-visible,button.b:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.tag{margin-left:auto;margin-bottom:10px;font:400 14px/1 var(--disp);letter-spacing:.1em;background:var(--pink);color:#0d0d10;padding:5px 9px 4px;transform:rotate(-2deg);box-shadow:2px 2px 0 #000}
+main{padding:26px 24px 40px;max-width:1280px;margin:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-bottom:22px}
+.card,.fb{background:var(--paper);color:var(--pt);border:3px solid #000;box-shadow:5px 5px 0 var(--pink);padding:12px 14px}
+.card:nth-child(even){box-shadow:5px 5px 0 var(--cyan)}
+.card b{display:block;font:400 38px/1.05 var(--disp);letter-spacing:.03em}.card span{color:var(--pd);font-size:12px}
+table{border-collapse:collapse;width:100%;margin-bottom:22px;background:var(--paper);color:var(--pt);border:3px solid #000;box-shadow:5px 5px 0 #000}
+th,td{text-align:left;padding:5px 12px;border-bottom:1px solid #00000022}tr:last-child td{border-bottom:0}
+th{font:400 16px/1 var(--disp);letter-spacing:.08em;background:var(--paper2);color:var(--pt);border-bottom:3px solid #000;padding-top:8px}
+td a{color:#c4246e}
+h2{font:400 26px/1 var(--disp);letter-spacing:.07em;color:var(--paper);margin:26px 0 10px;text-shadow:2px 2px 0 #000}h2::before{content:"";display:inline-block;width:14px;height:14px;background:var(--pink);margin-right:10px;transform:rotate(45deg)}
+h2 small{font:12px system-ui;color:var(--dim);letter-spacing:0;margin-left:10px;text-shadow:none}
+select,button.b{background:var(--paper);color:var(--pt);border:3px solid #000;border-radius:0;padding:4px 8px;font:inherit;box-shadow:2px 2px 0 var(--pink)}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+canvas{background:#08080a;border:3px solid var(--paper);box-shadow:5px 5px 0 var(--pink);max-width:100%}canvas.th{display:block;border:2px solid #000;box-shadow:none}
+.fb{display:grid;grid-template-columns:minmax(0,420px) 1fr;gap:16px;margin-bottom:20px}.shot{position:relative;line-height:0;border:3px solid #000}.shot img{width:100%}
+.shot i{position:absolute;border:2px solid var(--pink);background:#ff4f9a22}pre{white-space:pre-wrap;color:var(--pd);font-size:12px;margin:6px 0 0}
+.fb .dim,.card .dim{color:var(--pd)}.shot .dim{display:block;line-height:1.4;padding:10px}
+.fun{background:var(--paper);color:var(--pt);border:3px solid #000;box-shadow:5px 5px 0 var(--cyan);padding:14px 16px 10px;margin-bottom:12px}
+.fr{display:grid;grid-template-columns:130px minmax(0,1fr) 230px;gap:12px;align-items:center;margin-bottom:8px}
+.fr .l{font:400 18px/1 var(--disp);letter-spacing:.06em}
+.fr .t{height:26px;background:var(--paper2);border:2px solid #000;position:relative}
+.fr .t i{display:block;height:100%;background:repeating-linear-gradient(135deg,var(--pink) 0 7px,#ff8fbd 7px 14px)}
+.fr .n{white-space:nowrap;font:13px ui-monospace,Menlo,Consolas,monospace}.fr .n b{font:400 20px var(--disp);letter-spacing:.04em}.fr .n em{font-style:normal;color:#b0143f}
+.facts{display:flex;gap:10px 24px;flex-wrap:wrap;margin:10px 0 2px;padding-top:8px;border-top:2px dashed #00000033;font-size:13px}.facts b{font:400 20px var(--disp);letter-spacing:.04em;margin-left:4px}
+.note{font-size:12px;color:var(--dim);margin:6px 0 14px}
+@media(max-width:700px){.fb{grid-template-columns:1fr}.fr{grid-template-columns:90px minmax(0,1fr) 190px}}
 </style></head><body>
-<header><h1>Metr<span class="z">0</span>niks dashboard</h1><nav id="nav"></nav><span class="dim" style="margin-left:auto">local only</span></header>
+<header><h1>Metr<span class="z">0</span>niks<small>dashboard</small></h1><nav id="nav" role="tablist" aria-label="Dashboard sections"></nav><span class="tag">LOCAL ONLY</span></header>
 <main id="m"></main>
 <script type="module">
 import{fitView,drawMap,drawHeat}from'/minimaps/view.mjs';
 const mapCache={},getMap=async f=>f?(mapCache[f]??=await api('/api/minimap/'+f).catch(()=>null)):null;
 const $=(s,e=document)=>e.querySelector(s),api=u=>fetch(u).then(r=>r.json()),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const tabs=['Usage','Heat maps','Feedback','Raids'];let tab=decodeURIComponent(location.hash.slice(1))||'Usage',heatRaid='';
-function nav(){$('#nav').innerHTML=tabs.map(t=>`<button class="${t==tab?'on':''}" data-t="${t}">${t}</button>`).join('');$('#nav').onclick=e=>{if(e.target.dataset.t)go(e.target.dataset.t)}}
+function nav(){$('#nav').innerHTML=tabs.map(t=>`<button role="tab" aria-selected="${t==tab}" tabindex="${t==tab?0:-1}" class="${t==tab?'on':''}" data-t="${t}">${t}</button>`).join('');$('#nav').onclick=e=>{if(e.target.dataset.t)go(e.target.dataset.t)};
+$('#nav').onkeydown=e=>{const i=tabs.indexOf(tab),d=e.key=='ArrowRight'?1:e.key=='ArrowLeft'?-1:0;if(d){e.preventDefault();go(tabs[(i+d+tabs.length)%tabs.length]);$('#nav .on').focus()}}}
 function go(t,raid=''){tab=t;heatRaid=raid;location.hash=t;nav();({Usage:usage,'Heat maps':heat,Feedback:feedback,Raids:raids}[t]||usage)()}
 const tbl=(o,cols)=>`<table><tr><th></th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr>${Object.entries(o).sort().map(([k,v])=>`<tr><td>${esc(k)}</td>${cols.map(c=>`<td>${esc(v[c[1]]??0)}</td>`).join('')}</tr>`).join('')}</table>`;
-async function usage(){const u=await api('/api/usage');const c=(n,l)=>`<div class="card"><b>${n}</b><span>${l}</span></div>`;
+const bars=f=>f.steps.map(s=>`<div class="fr"><span class="l">${esc(s.label)}</span><span class="t"><i style="width:${s.ofVisits}%"></i></span><span class="n"><b>${s.n}</b> ${s.key=='visits'?'':`<em>${s.drop?'-'+s.drop+'%':'no drop'}</em> <span class="dim">${s.ofVisits}% of visits</span>`}</span></div>`).join('');
+const fcols=[['visits','visits'],['load_start','started'],['load_done','loaded'],['session_start','session'],['raid_start','raid start'],['raid_end','raid end']];
+const ftbl=o=>`<table><tr><th></th>${fcols.map(c=>`<th>${c[1]}</th>`).join('')}<th>median load</th><th>gave up</th></tr>${Object.entries(o).sort().map(([k,f])=>`<tr><td>${esc(k)}</td>${fcols.map(c=>`<td>${f.steps.find(s=>s.key==c[0]).n}</td>`).join('')}<td>${f.medianLoadSeconds} s</td><td>${f.hiddenBeforeLoad}</td></tr>`).join('')}</table>`;
+async function usage(){const [u,fu]=await Promise.all([api('/api/usage'),api('/api/funnel')]);const c=(n,l)=>`<div class="card"><b>${n}</b><span>${l}</span></div>`;
 $('#m').innerHTML=`<div class="cards">${c(u.sessions,'sessions')}${c(u.guests,'unique guests')}${c(u.raidsStarted,'raids started')}${c(u.raidsFinished,'raids finished')}${c(u.medianRaidSeconds+' s','median raid')}</div>
+<h2>Load funnel<small>web page visits, then the game's own events</small></h2><div class="fun">${bars(fu.all)}<div class="facts"><span>Median load<b>${fu.all.medianLoadSeconds} s</b></span><span>Gave up before load<b>${fu.all.hiddenBeforeLoad}</b></span><span>Load errors<b>${fu.all.loadErrors}</b></span><span>Phones and unsupported browsers<b>${fu.all.unsupported}</b></span></div></div>
+<p class="note">Visits, started and loaded count distinct visits (sid). The game steps count distinct guests (uid) on the web surface, because the game cannot see the page's visit id; drop-off is the share lost from the step above.</p>
+<h2>Funnel by day</h2>${ftbl(fu.perDay)}<h2>Funnel by build</h2>${ftbl(fu.perBuild)}
 <h2>Outcomes</h2>${tbl(Object.fromEntries(Object.entries(u.outcomes).map(([k,v])=>[k,{n:v}])),[['raids','n']])}
 <h2>Raids per level</h2>${tbl(Object.fromEntries(Object.entries(u.perLevel).map(([k,v])=>[k,{n:v}])),[['started','n']])}
 ${['perDay','perBuild','perSurface'].map(k=>`<h2>${{perDay:'Per day',perBuild:'Per build',perSurface:'Per surface'}[k]}</h2>`+tbl(u[k],[['sessions','sessions'],['guests','guests'],['raids started','raidsStarted'],['raids finished','raidsFinished']])).join('')}`}

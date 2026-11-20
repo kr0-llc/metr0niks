@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASSET-055 r3 drop splash loop (draft, not canon)</title>
+<style>
+  html, body { margin: 0; background: #0e1118; }
+  canvas { display: block; width: 100%; max-width: 1920px; height: auto; margin: 0 auto; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="puppet.js"></script>
+<script>
+// ASSET-055 r3: one seamless 8 s loop per drop-splash scene (kr0, 2026-11-20: "make the scene a bit animated").
+// Fixed frame, no zoom or camera move. Pure function of t, period T = 8 s (all sub-periods divide 8): deterministic capture.
+// Mech: the plate patch around the Breaker is a warped mesh (puppet.js plate-patch mode, edges fade to zero so it meets the plate):
+//   breath (torso), head settle, cannon arm and spike arm settle pose to pose, a servo twitch; lens glow pulses.
+// World: rain, splashes, lamp and sign flicker, steam, smoke, embers, a distant light or drone. Lower-left (the logo zone) stays calm.
+const { TAU, steam, drips } = Loop;
+const T = 8, W = 1920, H = 1080;
+const mod = (t, p = T) => ((t % p) + p) % p;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const sm = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const rnd = Loop.rnd;
+// smooth bump: 0 -> 1 -> 0 around centre c, half-width w (on the 8 s circle)
+const bump = (t, c, w) => { let d = Math.abs(mod(t - c + T / 2) - T / 2); return sm(1 - d / w); };
+const flick = (t, c, w) => { const d = mod(t - c); return d >= 0 && d < w; };
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const scene = new URLSearchParams(location.search).get('scene') || 'underpass';
+
+function glow(x, y, r, col, a) {
+  if (a <= 0.003) return;
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, col.replace('A', a)); gr.addColorStop(1, col.replace('A', 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+}
+const SOD = 'rgba(255,170,80,A)', PINK = 'rgba(255,79,154,A)', CYAN = 'rgba(56,225,255,A)', RED = 'rgba(224,40,60,A)', WARM = 'rgba(255,210,140,A)';
+
+// ---- per-scene config (all coordinates in 1920x1080 plate pixels) ----
+const CFG = {
+  underpass: {
+    patch: [440, 300, 1580, 940], lens: [990, 420], rain: 0.5, haze: [90, 150, 190],
+    bones: [
+      { name: 'torso', a: [960, 450], b: [960, 590], r: 90, f: 60, pivot: [960, 650] },
+      { name: 'head', a: [990, 420], r: 55, f: 30, pivot: [990, 470] },
+      { name: 'cannon', a: [560, 495], b: [760, 490], r: 50, f: 40, pivot: [830, 450] },
+      { name: 'spike', a: [1290, 520], b: [1440, 680], r: 40, f: 40, pivot: [1210, 440] },
+    ],
+    lamps: [[708, 100, SOD, 60], [840, 205, SOD, 40], [1380, 45, SOD, 70], [940, 258, SOD, 40], [1005, 262, SOD, 36], [1300, 185, SOD, 40], [440, 258, SOD, 40], [1740, 140, SOD, 50]],
+    signs: [[100, 395, 128, 480, PINK, 0], [428, 545, 450, 595, PINK, 1], [1810, 280, 1850, 350, PINK, 2], [1695, 398, 1720, 425, CYAN, 3]],
+    smoke: [{ x: 1700, y: 720, n: 10, life: 8, drift: 60, rise: 300, size: 50, col: '120,105,95', a: 0.1 }],
+    steam: [{ x: 560, y: 860, n: 6, life: 4, drift: 30, rise: 90, size: 28, col: '150,170,210', a: 0.08 }],
+    splash: [[300, 880, 1650, 940]], drops: [[1480, 300, 3], [1560, 330, 4], [400, 340, 2], [250, 200, 4]],
+    far: 'cars',
+  },
+  'glass-quarter': {
+    patch: [270, 215, 1665, 1025], lens: [1020, 305], lens2: [865, 515], rain: 1.0, haze: [140, 190, 240],
+    bones: [
+      { name: 'torso', a: [950, 380], b: [930, 560], r: 130, f: 70, pivot: [930, 620] },
+      { name: 'head', a: [1000, 290], r: 60, f: 30, pivot: [980, 340] },
+      { name: 'cannon', a: [1250, 430], b: [1500, 420], r: 60, f: 40, pivot: [1110, 400] },
+      { name: 'spike', a: [600, 540], b: [420, 660], r: 55, f: 40, pivot: [720, 440] },
+    ],
+    lamps: [[130, 575, SOD, 70], [440, 690, SOD, 50], [1830, 495, SOD, 70], [1340, 95, 'rgba(255,255,255,A)', 24]],
+    signs: [[1620, 290, 1700, 330, PINK, 0], [1840, 85, 1900, 140, PINK, 1], [380, 70, 440, 110, PINK, 2], [430, 230, 475, 280, PINK, 3]],
+    redlamps: [[40, 268], [152, 853], [250, 853], [345, 860], [237, 432], [152, 380]],
+    smoke: [], steam: [{ x: 700, y: 960, n: 8, life: 4, drift: 40, rise: 120, size: 30, col: '190,205,235', a: 0.09 }, { x: 1450, y: 950, n: 8, life: 4, drift: -40, rise: 120, size: 30, col: '190,205,235', a: 0.09 }],
+    splash: [[560, 980, 1700, 1050]], drops: [[100, 640, 4], [1880, 600, 3]],
+    far: 'plane', drone: [225, 330],
+  },
+  'smelter-row': {
+    patch: [470, 300, 1510, 960], lens: [985, 400], rain: 0.8, haze: [200, 140, 90],
+    bones: [
+      { name: 'torso', a: [980, 440], b: [980, 590], r: 100, f: 60, pivot: [980, 650] },
+      { name: 'head', a: [980, 400], r: 55, f: 30, pivot: [980, 440] },
+      { name: 'cannon', a: [600, 540], b: [780, 520], r: 55, f: 40, pivot: [840, 480] },
+      { name: 'spike', a: [1250, 580], b: [1400, 720], r: 45, f: 40, pivot: [1160, 510] },
+    ],
+    lamps: [[430, 580, SOD, 70], [800, 630, SOD, 40], [170, 740, 'rgba(255,140,40,A)', 150], [1830, 640, 'rgba(255,140,40,A)', 170], [580, 740, 'rgba(255,170,60,A)', 160], [1830, 380, 'rgba(255,150,40,A)', 80]],
+    signs: [],
+    redlamps: [[265, 495]],
+    smoke: [{ x: 410, y: 170, n: 12, life: 8, drift: 220, rise: 140, size: 70, col: '16,18,36', a: 0.30 }, { x: 600, y: 290, n: 10, life: 8, drift: 200, rise: 130, size: 60, col: '16,18,36', a: 0.26 }],
+    steam: [{ x: 1560, y: 690, n: 6, life: 4, drift: 40, rise: 120, size: 34, col: '150,140,150', a: 0.1 }],
+    embers: [[1800, 500, 18]], splash: [[500, 890, 1700, 960]], drops: [[160, 580, 4], [330, 640, 3]],
+    far: 'none',
+  },
+  'freight-yard': {
+    patch: [850, 190, 1560, 960], lens: [1128, 480], rain: 0.9, haze: [130, 150, 210],
+    bones: [
+      { name: 'torso', a: [1130, 520], b: [1130, 650], r: 100, f: 60, pivot: [1130, 720] },
+      { name: 'head', a: [1130, 480], r: 50, f: 30, pivot: [1130, 520] },
+      { name: 'cannon', a: [960, 300], b: [960, 460], r: 45, f: 40, pivot: [990, 520] },
+      { name: 'spike', a: [1370, 680], b: [1450, 760], r: 40, f: 40, pivot: [1280, 620] },
+    ],
+    lamps: [[240, 360, SOD, 110], [805, 605, SOD, 60], [1720, 555, SOD, 80], [350, 640, 'rgba(255,240,150,A)', 130]],
+    signs: [], redlamps: [[1740, 225]], drone: [1330, 262],
+    smoke: [], steam: [{ x: 520, y: 880, n: 6, life: 4, drift: 40, rise: 80, size: 30, col: '190,205,230', a: 0.08 }],
+    splash: [[640, 890, 1700, 950]], drops: [[470, 280, 4]], far: 'crane',
+  },
+  'terminus-yard': {
+    patch: [450, 105, 1485, 945], lens: [980, 313], rain: 0.8, haze: [120, 150, 210],
+    bones: [
+      { name: 'torso', a: [980, 440], b: [980, 590], r: 100, f: 60, pivot: [980, 650] },
+      { name: 'head', a: [980, 310], r: 55, f: 30, pivot: [980, 350] },
+      { name: 'cannon', a: [480, 170], b: [700, 400], r: 70, f: 50, pivot: [800, 360] },
+      { name: 'spike', a: [1250, 520], b: [1330, 680], r: 50, f: 40, pivot: [1180, 420] },
+    ],
+    lamps: [[240, 515, SOD, 80], [480, 530, SOD, 50], [1660, 540, SOD, 90], [625, 535, SOD, 36]],
+    signs: [],
+    redlamps: [[125, 262], [420, 270], [1840, 240], [1700, 180], [480, 385], [1305, 488], [1360, 490], [1415, 490], [1470, 490], [1525, 490], [1560, 490], [1615, 490], [1665, 490], [1740, 485]],
+    smoke: [], steam: [{ x: 1500, y: 780, n: 6, life: 4, drift: 30, rise: 90, size: 32, col: '170,180,210', a: 0.08 }],
+    splash: [[500, 880, 1500, 960]], drops: [[130, 340, 4]], far: 'train',
+  },
+};
+const C = CFG[scene];
+
+const img = {}; let pup;
+function load(k, src) { return new Promise((r, j) => { const im = new Image(); im.onload = () => { img[k] = im; r(); }; im.onerror = () => j(src); im.src = src; }); }
+
+function poseMech(t) {
+  const br = Math.sin(TAU * t / 4);                        // breath, 4 s
+  const set = Math.sin(TAU * t / 8 - 0.6);                 // slow pose-to-pose settle, 8 s
+  const tw = bump(t, 5.2, 0.18) - 0.6 * bump(t, 5.45, 0.14); // servo twitch of the spike arm
+  const tw2 = bump(t, 2.3, 0.12);                          // a quick cannon servo tick
+  const look = bump(t, 3.2, 1.2) - 0.7 * bump(t, 6.6, 1.1);
+  return {
+    torso: { sy: 1 + 0.007 * br, rot: 0.006 * set },
+    head: { rot: 0.035 * look + 0.006 * br, dx: 3 * look, dy: -1.5 * br },
+    cannon: { rot: 0.03 * set - 0.014 * tw2, dy: 2 * br },
+    spike: { rot: -0.026 * set + 0.02 * tw, dy: 2 * br },
+  };
+}
+
+const rain = [];
+for (let i = 0; i < 520; i++) { const near = i % 4 === 0; rain.push({ x: rnd(i) * (W + 300) - 150, y0: rnd(i + 999) * H, laps: near ? 6 : 4, len: near ? 30 : 15, w: near ? 1.6 : 0.9, a: near ? 0.32 : 0.2, k: rnd(i + 41) }); }
+
+function splashes(band, t, n, density, alpha) {
+  const [x0, y0, x1, y1] = band;
+  for (let i = 0; i < n; i++) {
+    const per = [0.5, 1, 2, 1][i % 4], ph = rnd(i) * per, q = mod(t + ph, per) / per, slot = Math.floor((t + ph) / per) % Math.round(T / per);
+    if (q > 0.4 || rnd(i * 31 + slot) > density) continue;
+    const s = q / 0.4, x = x0 + rnd(i * 7 + slot * 13) * (x1 - x0), y = y0 + rnd(i * 11 + slot * 17) * (y1 - y0);
+    // calm lower-left logo zone: skip
+    if (x < 640 && y > 780) continue;
+    g.strokeStyle = `rgba(210,220,250,${alpha * (1 - s)})`; g.lineWidth = 1.4;
+    g.beginPath(); g.ellipse(x, y, 2 + 8 * s, 1 + 2.2 * s, 0, 0, TAU); g.stroke();
+  }
+}
+
+function drawFar(t) {
+  const k = C.far;
+  if (k === 'cars') { // headlights crossing the far deck
+    const e = bump(t, 3.5, 3.4), x = 760 + mod(t - 0.1) / T * 520, y = 207;
+    g.globalCompositeOperation = 'screen'; glow(x, y, 16, WARM, 0.8 * e); glow(x + 14, y + 1, 10, WARM, 0.6 * e); glow(x - 30, y, 60, WARM, 0.12 * e);
+    const x2 = 1200 - mod(t - 0.1) / T * 420; glow(x2, y + 38, 12, RED.replace('224,40,60', '200,70,70'), 0.35 * bump(t, 6.5, 1.8));
+  } else if (k === 'plane') { // a distant aircraft light crossing the sky
+    const x = 60 + mod(t) / T * 1800, y = 120 + 10 * Math.sin(TAU * t / 8); g.globalCompositeOperation = 'screen';
+    const on = mod(t, 1) < 0.15 ? 1 : 0.35; glow(x, y, 14, 'rgba(255,255,255,A)', 0.7 * on * bump(t, 4, 3.8));
+  } else if (k === 'crane') { // distant crane lamps blink, a far hook light
+    g.globalCompositeOperation = 'screen'; glow(1740, 226, mod(t, 2) < 0.3 ? 30 : 12, RED, 0.7); glow(1990 - mod(t) / T * 300, 340, 12, WARM, 0.35 * bump(t, 4, 3.5));
+  } else if (k === 'train') { // a far train headlight and lit cars along the back tracks
+    const e = bump(t, 4, 3.6), x = 1800 - mod(t) / T * 700, y = 655;
+    g.globalCompositeOperation = 'screen'; glow(x, y, 22, WARM, 0.8 * e); glow(x - 120, y - 30, 120, 'rgba(160,190,255,A)', 0.07 * e);
+    for (let i = 1; i < 5; i++) glow(x + i * 46, y - 6, 8, 'rgba(255,225,170,A)', 0.4 * e * (i % 2 ? 1 : 0.6));
+  }
+  g.globalCompositeOperation = 'source-over';
+}
+
+function renderAt(t) {
+  t = mod(t); const u = t / T;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  g.drawImage(img.plate, 0, 0, W, H);
+  // the Breaker patch: breath, head, arms
+  pup.draw(g, poseMech(t), C.patch[0], C.patch[1]);
+
+  g.globalCompositeOperation = 'screen';
+  // lamps: slow sodium breathing and rare flicker (outside the lower-left)
+  C.lamps.forEach(([x, y, col, r], i) => {
+    const fl = flick(t, 1.3 + i * 0.9, 0.07) || flick(t, 1.45 + i * 0.9, 0.04) ? 0.3 : 1;
+    const a = (0.12 + 0.05 * Math.sin(TAU * (t / 4 + rnd(i)))) * fl;
+    glow(x, y, r, col, a);
+  });
+  // signs: windows and neon pulse; one buzzes out
+  (C.signs || []).forEach(([x0, y0, x1, y1, col, i]) => {
+    const off = flick(t, 2.1 + i * 1.6, 0.1) || flick(t, 2.3 + i * 1.6, 0.05);
+    const a = off ? 0 : 0.1 + 0.05 * Math.sin(TAU * (t / 2 + i * 0.3));
+    g.fillStyle = col.replace('A', a); g.fillRect(x0, y0, x1 - x0, y1 - y0);
+    glow((x0 + x1) / 2, (y0 + y1) / 2, 60, col, off ? 0 : 0.1);
+  });
+  // State red lamps: chase / blink (State things only)
+  (C.redlamps || []).forEach(([x, y], i) => { const on = mod(t - i * 0.18, 2) < 0.4; glow(x, y, on ? 26 : 11, RED, on ? 0.7 : 0.2); });
+  // drone eye
+  if (C.drone) { const b = mod(t, 1) < 0.2; glow(C.drone[0] + 12, C.drone[1] + 4, b ? 22 : 10, RED, b ? 0.85 : 0.35); }
+  // the Breaker's lens: slow pulse and a flare on the twitch
+  const pulse = 0.28 + 0.14 * Math.sin(TAU * t / 4) + 0.2 * bump(t, 5.2, 0.3) + 0.15 * bump(t, 3.2, 0.5);
+  const hp = pup.follow('head', poseMech(t), C.lens[0] - C.patch[0], C.lens[1] - C.patch[1]);
+  glow(C.patch[0] + hp[0], C.patch[1] + hp[1], 46, PINK, pulse);
+  if (C.lens2) glow(C.lens2[0], C.lens2[1], 36, PINK, pulse * 0.8);
+  g.globalCompositeOperation = 'source-over';
+
+  drawFar(t);
+  // smoke, steam, embers
+  C.smoke.forEach(s => steam(g, s.x, s.y, t, s));
+  C.steam.forEach(s => steam(g, s.x, s.y, t, s));
+  (C.embers || []).forEach(([ex, ey, n]) => {
+    g.globalCompositeOperation = 'screen';
+    for (let i = 0; i < n; i++) {
+      const life = 4, q = mod(t + (i / n) * life, life) / life, x = ex - 60 * q + 40 * Math.sin(TAU * (q + rnd(i))) - rnd(i + 3) * 120, y = ey - 360 * q;
+      glow(x, y, 6 + 4 * (1 - q), 'rgba(255,170,60,A)', 0.9 * Math.sin(Math.PI * q));
+    }
+    g.globalCompositeOperation = 'source-over';
+  });
+  splashes(...[C.splash[0], t, 26, 0.6, 0.38]);
+  drips(g, (C.drops || []).map(([x, y, per], i) => ({ x, y, per, ph: rnd(i + 5), fall: 220 })), t, 0.85);
+  // soft drifting haze, wraps every 8 s
+  [[mod(t) / T, 1], [mod(t) / T - 1, 1]].forEach(([s]) => {
+    for (let i = 0; i < 6; i++) {
+      const x = ((rnd(i + 20) * 2600 - 340 + s * 700) % 2600 + 2600) % 2600 - 340, y = 560 + rnd(i + 30) * 360, r = 260 + rnd(i + 40) * 200;
+      if (x < 700 && y > 760) continue;
+      glow(x, y, r, `rgba(${C.haze.join(',')},A)`, 0.035);
+    }
+  });
+  // rain (fixed frame)
+  const st = C.rain, slant = 40;
+  rain.forEach(d => { if (d.k > st) return; const y = ((d.y0 + u * d.laps * (H + 60)) % (H + 60)) - 30, x = d.x - (y / H) * slant;
+    g.strokeStyle = `rgba(201,210,234,${d.a})`; g.lineWidth = d.w; g.beginPath(); g.moveTo(x, y); g.lineTo(x - d.len * slant / 200, y + d.len * 0.9); g.stroke(); });
+}
+window.renderAt = renderAt; window.LOOP = T;
+load('plate', `plates/${scene}.jpg`).then(() => {
+  const b = C.patch;
+  pup = Puppet({ img: img.plate, crop: b }, C.bones.map(o => ({ ...o, a: [o.a[0] - b[0], o.a[1] - b[1]], b: o.b ? [o.b[0] - b[0], o.b[1] - b[1]] : undefined, pivot: [o.pivot[0] - b[0], o.pivot[1] - b[1]] })), { cell: 8, edgeFade: 56 });
+  renderAt(0); window.READY = true;
+});
+</script>
+</body>
+</html>
