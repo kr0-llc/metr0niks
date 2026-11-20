@@ -1,0 +1,194 @@
+{
+  "agent": "narrative-consistency",
+  "request_id": "2026-11-20-garage-finish",
+  "date": "2026-11-20",
+  "mode": "audit",
+  "brief": {
+    "question": "Do the garage finish's new wall tags, named crew at their stations, Longshot frame tease, new PlayerWords strings and the 15 ASSET-043 part cards contradict the lore bible, lore/style.md, the crew's canon sheets or the GDD?",
+    "scope": [
+      "unity/Assets/Hardlight/Runtime/Garage/GarageStage.cs",
+      "unity/Assets/Hardlight/Runtime/Garage/GarageCrew.cs",
+      "unity/Assets/Hardlight/Runtime/Ui/GarageFrames.cs",
+      "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs",
+      "art/specs/ASSET-043-hardlight-part-cards.md",
+      "lore/places/place.garage.md",
+      "lore/frames/frame.longshot.md",
+      "lore/style.md"
+    ],
+    "change_ref": "branch claude/project-thread-j9w4xb, BOARD.md#garage-finish-plan-architect-2026-11-20",
+    "evidence": ["art/drafts/ASSET-043/contact-sheet.jpg"],
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "lore/README.md" },
+    { "path": "lore/bible.md" },
+    { "path": "lore/style.md" },
+    { "path": "lore/places/place.garage.md" },
+    { "path": "lore/places/place.the-city.md" },
+    { "path": "lore/characters/char.dao-mandela.md" },
+    { "path": "lore/characters/char.dz33.md" },
+    { "path": "lore/characters/char.spooky-j.md" },
+    { "path": "lore/factions/faction.crew.md" },
+    { "path": "lore/frames/frame.longshot.md" },
+    { "path": "lore/frames/frame.breaker.md" },
+    { "path": "art/style/hardlight-ink.md" },
+    { "path": "art/characters/dao-mandela/canon/sheet-v1-web.jpg" },
+    { "path": "art/characters/dz33/canon/sheet-v1.jpg" },
+    { "path": "art/characters/spooky-j/canon/sheet-v1-web.jpg" },
+    { "path": "art/specs/ASSET-043-hardlight-part-cards.md" },
+    { "path": "art/prompts/ASSET-043-r1.txt" },
+    { "path": "art/prompts/ASSET-043-r2.txt" },
+    { "path": "art/drafts/ASSET-043/contact-sheet.jpg" },
+    { "path": "unity/Assets/Hardlight/Runtime/Garage/GarageStage.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Garage/GarageCrew.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Ui/GarageFrames.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Feel/Tests/GarageFxTests.cs" },
+    { "path": "design/gdd.md" },
+    { "path": "design/prototypes/hardlight.md" },
+    { "path": "decisions/gdd-decisions.md" },
+    { "path": "content/text/_proposed/briefs/2026-11-06-spooky-j-backstory.yaml" },
+    { "path": "BOARD.md" }
+  ],
+  "verdict": "concerns",
+  "summary": "No blocking item. Wall tags are grounded (bible: free, scrap to mech; correct Chinese; crew pink/cyan). Crew figures match their canon sheets and lore stations. One reachable promise break: the city map says 'Longshot unlocks' for op 2, the garage stamps NOT YET AVAILABLE forever. Lows: placeholder frame names, Dao's pronoun, the city name as a Krew tag, procedure voice on the shutter.",
+  "findings": [
+    {
+      "id": "NC-1",
+      "severity": "medium",
+      "title": "City map promises 'Longshot unlocks' at op 2; the garage tease says NOT YET AVAILABLE with no condition",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs", "line": 46, "quote": "new[] { \"Longshot unlocks\", \"A new frame and its Scope cannon. The tree and mods open.\" }," },
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs", "line": 95, "quote": "public const string FrameHead = \"FRAME\", YourFrame = \"YOUR FRAME\", NotYetAvailable = \"NOT YET AVAILABLE\";" },
+        { "path": "design/gdd.md", "line": 556, "quote": "every pilot starts with the **Breaker**; the **Longshot** and others unlock with Uplink nodes, chosen in the garage before each op." }
+      ],
+      "recommendation": "kr0 chose the words 'Not yet available'; the conflict is that a pilot who takes op 2 reads 'Longshot unlocks' on Dao's city map and then still sees the stamp. kr0 picks how the two screens agree until frames are built.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "ludonarrative",
+        "a": { "path": "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs", "line": 46, "quote": "new[] { \"Longshot unlocks\", \"A new frame and its Scope cannon. The tree and mods open.\" },", "lore_id": "frame.longshot" },
+        "b": { "path": "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs", "line": 95, "quote": "NotYetAvailable = \"NOT YET AVAILABLE\";", "lore_id": "frame.longshot" },
+        "canon_status": { "a": "not_in_bible", "b": "not_in_bible" },
+        "options": [
+          { "text": "Keep the stamp; the city map's op 2 reward line says the Longshot is coming (for example 'Longshot (coming)') until frames are built", "proposed": true },
+          { "text": "The stamp names the condition the GDD already sets (for example 'TAKE 2 NODES'), and once that count is met it says NOT YET AVAILABLE", "proposed": true },
+          { "text": "Leave both as built; kr0 accepts the gap until the frames slice lands (sprint task 4)" }
+        ],
+        "blast_radius": {
+          "option_1": ["unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs", "city map tests that pin Gives text"],
+          "option_2": ["unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs", "unity/Assets/Hardlight/Runtime/Ui/GarageFrames.cs", "HardlightUiBuildTests / HardlightGarageViewTests", "design/prototypes/hardlight.md FRAME bullet"],
+          "option_3": ["none"]
+        }
+      }
+    },
+    {
+      "id": "NC-2",
+      "severity": "low",
+      "title": "BREAKER and LONGSHOT stamped as names while their lore entries still call them image-board placeholders",
+      "evidence": [
+        { "path": "lore/frames/frame.longshot.md", "line": 17, "quote": "- Placeholder from the image model's board text; not a decided name." },
+        { "path": "lore/style.md", "line": 30, "quote": "Lorem ipsum, \"chosen one\", jokes that break the fourth wall, slurs, and any text an image model put on an art board." },
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs", "line": 96, "quote": "public const string BreakerCaps = \"BREAKER\", LongshotCaps = \"LONGSHOT\";" }
+      ],
+      "recommendation": "GDD-D125 (accepted) uses both names and the city map already shows them, so this is not new in kind; the lore entries lag the accepted rule. Route to kr0 / lore-writer to settle the entries' status.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": { "path": "lore/frames/frame.longshot.md", "line": 17, "quote": "- Placeholder from the image model's board text; not a decided name.", "lore_id": "frame.longshot" },
+        "b": { "path": "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs", "line": 96, "quote": "public const string BreakerCaps = \"BREAKER\", LongshotCaps = \"LONGSHOT\";", "lore_id": "frame.breaker" },
+        "canon_status": { "a": "proposed", "b": "not_in_bible" },
+        "options": [
+          { "text": "kr0 confirms Breaker and Longshot as decided names (GDD-D125 already uses them); lore-writer updates both entries' facts", "proposed": true },
+          { "text": "Keep the names as placeholders; the strings stay but are listed for rename when the story names the frames" }
+        ],
+        "blast_radius": {
+          "option_1": ["lore/frames/frame.breaker.md", "lore/frames/frame.longshot.md", "lore/INDEX.md", "decisions/lore-decisions.md"],
+          "option_2": ["unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs", "unity/Assets/Hardlight/Runtime/Ui/CityMapScreen.cs"]
+        }
+      }
+    },
+    {
+      "id": "NC-3",
+      "severity": "low",
+      "title": "Dao Mandela written as 'he/his' in the new crew code; canon lore never states a gender",
+      "evidence": [
+        { "path": "lore/characters/char.dao-mandela.md", "line": 31, "quote": "- Behavior: never raises their voice; asks no questions about where parts came from." },
+        { "path": "unity/Assets/Hardlight/Runtime/Garage/GarageCrew.cs", "line": 147, "quote": "// Dao: sorts parts from the crate to the counter, nodding over them. His beat: he leans in with a hand up (the contract); a buy" }
+      ],
+      "recommendation": "Comments only, not player-facing today; but lore-writer prompts and future barks will copy them. Ask kr0 for Dao's pronoun, as was done for Spooky J (2026-11-06).",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "uncited_fact",
+        "a": { "path": "lore/characters/char.dao-mandela.md", "line": 31, "quote": "- Behavior: never raises their voice; asks no questions about where parts came from.", "lore_id": "char.dao-mandela" },
+        "b": { "path": "unity/Assets/Hardlight/Runtime/Garage/GarageCrew.cs", "line": 147, "quote": "His beat: he leans in with a hand up (the contract)", "lore_id": "char.dao-mandela" },
+        "canon_status": { "a": "canon", "b": "not_in_bible" },
+        "options": [
+          { "text": "kr0 states Dao's pronoun; lore-writer adds it as a fact to char.dao-mandela", "proposed": true },
+          { "text": "Until kr0 says, code comments use 'they' to match the entry" }
+        ],
+        "blast_radius": {
+          "option_1": ["lore/characters/char.dao-mandela.md", "decisions/lore-decisions.md"],
+          "option_2": ["unity/Assets/Hardlight/Runtime/Garage/GarageCrew.cs", "unity/Assets/Hardlight/Runtime/Garage/GarageStage.cs (comments)"]
+        }
+      }
+    },
+    {
+      "id": "NC-4",
+      "severity": "low",
+      "title": "The city's own name painted as a Krew wall tag",
+      "evidence": [
+        { "path": "lore/places/place.the-city.md", "line": 17, "quote": "- Metr0niks is the name of the sprawling city that encompasses the whole world; there is very little wilderness left" },
+        { "path": "unity/Assets/Hardlight/Runtime/Garage/GarageStage.cs", "line": 272, "quote": "Tag(r, Brand.WordmarkCaps, new Vector3(x + 0.2f, 11f, 2f), -90f, 2.4f, PinkSoft, FontStyle.BoldAndItalic, TextAnchor.MiddleCenter, 4f);" }
+      ],
+      "recommendation": "In the fiction Metr0niks is the State-run world-city; a big pink METR0NIKS sprayed by the Krew reads as civic pride, not rebellion. The brand rule (pink 0) is kept. kr0 decides whether the wordmark is a diegetic tag or a brand easter egg like KR0.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "tone",
+        "a": { "path": "lore/places/place.the-city.md", "line": 17, "quote": "- Metr0niks is the name of the sprawling city that encompasses the whole world; there is very little wilderness left", "lore_id": "place.the-city" },
+        "b": { "path": "unity/Assets/Hardlight/Runtime/Garage/GarageStage.cs", "line": 77, "quote": "public static readonly string[] WallTags = { \"KREW\", \"FREE\", \"SCRAP\\nTO\\nMECH\", \"KREW\\nONLY\", Brand.WordmarkCaps, Brand.Kr0Caps };", "lore_id": "faction.crew" },
+        "canon_status": { "a": "proposed", "b": "not_in_bible" },
+        "options": [
+          { "text": "Keep it as a brand easter egg, like the KR0 tag the ink style allows", "proposed": true },
+          { "text": "Swap the left-wall wordmark for a second crew line (e.g. KREW again or a Chinglish line), keeping the wordmark on the hung REFIT BAY sign only", "proposed": true }
+        ],
+        "blast_radius": {
+          "option_1": ["art/style/hardlight-ink.md (Signs and lettering note)"],
+          "option_2": ["unity/Assets/Hardlight/Runtime/Garage/GarageStage.cs", "unity/Assets/Hardlight/Runtime/Feel/Tests/GarageFxTests.cs (asserts the wordmark is in WallTags)"]
+        }
+      }
+    },
+    {
+      "id": "NC-5",
+      "severity": "low",
+      "title": "KREW ONLY sits in the same bay as the old 'AUTHORISED SCRAPPERS ONLY' sign, which is State procedure voice",
+      "evidence": [
+        { "path": "lore/style.md", "line": 15, "quote": "- The crew is irreverent and tired, never cartoonish. Security speaks in procedure." },
+        { "path": "unity/Assets/Hardlight/Runtime/Garage/GarageStage.cs", "line": 224, "quote": "Tag(r, \"AUTHORISED SCRAPPERS ONLY\", new Vector3(-6.5f, 9.9f, z - 0.2f), 0f, 0.55f, Cream, FontStyle.Bold);" }
+      ],
+      "recommendation": "Not in this diff, but the slice's tag pass left it: two 'ONLY' signs, one in crew voice and one in the State's. Either read it as the Krew mocking a State sign or bring it into crew voice.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "tone",
+        "a": { "path": "lore/style.md", "line": 15, "quote": "- The crew is irreverent and tired, never cartoonish. Security speaks in procedure.", "lore_id": null },
+        "b": { "path": "unity/Assets/Hardlight/Runtime/Garage/GarageStage.cs", "line": 224, "quote": "Tag(r, \"AUTHORISED SCRAPPERS ONLY\", ...", "lore_id": "place.garage" },
+        "canon_status": { "a": "canon", "b": "not_in_bible" },
+        "options": [
+          { "text": "Keep it as a stolen State sign (ironic); a crew tag crossed over it would show the joke", "proposed": true },
+          { "text": "Drop it; KREW ONLY / 自己人 already says who may enter" }
+        ],
+        "blast_radius": {
+          "option_1": ["unity/Assets/Hardlight/Runtime/Garage/GarageStage.cs"],
+          "option_2": ["unity/Assets/Hardlight/Runtime/Garage/GarageStage.cs"]
+        }
+      }
+    }
+  ],
+  "not_checked": [
+    "ASSET-043 cards, look note for the art-director (not a lore conflict): the contact sheet shows the bought parts (shotgun, bunker-buster, cryo, strider, treads, slag-plating) as rust-stained as the starters, so the spec's 'bought parts look cleaner' does not read; Reactor Mk1's dial carries a small glyph that may read as a numeral ('no words'); jump-jets dot on the forearm and no dot on cold-fusion are already in the spec's self-check. Otherwise the cards pass: no words, no red, crew tan/rust/pink/cyan, the Breaker as the only corner frame.",
+    "Wall tags pass: KREW (faction.crew, LORE-D6), FREE/自由 (bible: 'want people to be free'), SCRAP TO MECH/废铁变机甲 (bible: 'scrap mechs out of what the city throws away'), KREW ONLY/自己人; no new proper noun; Chinese is correct and pairs with English per the proposed Chinglish rule (hardlight-ink.md line 94). On machines with no CJK font only the first pillar falls back (FREE); the other two lose their Chinese line, so that bay shows no Chinglish at all. KR0 is the allowed easter egg (hardlight-ink.md).",
+    "Named crew pass: Spooky J (he, grey afro, goggles, apron, pink rag, torch in right hand), Dz33 (she, blonde bob, headset, green hoodie, cyan rig on left wrist, laptop with pink sticker), Dao (cornrows, headlamp, olive jacket with pink patches, satchel) match their canon sheets and the stations in place.garage. Dz33's canon sheet laptop carries a real brand logo; the code's laptop correctly omits it (not in this diff).",
+    "Pre-existing lore tension not re-audited: char.dao-mandela says garage and stall are 'never mentioned in the same breath' while also working the garage counter.",
+    "No play capture of the garage was read; positions, legibility and the CJK fallback were checked from code only."
+  ]
+}
