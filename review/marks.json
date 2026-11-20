@@ -2466,7 +2466,8 @@
       "submission": "sub-20261120120642-234",
       "rev": "c4c2f180",
       "at": "2026-11-20T11:42:15.546Z",
-      "done": false
+      "done": true,
+      "done_note": "Keep with no starred images and no note: r12 stays the kept round (spec marks table, UNITY-HANDOFF); nothing to move to canon."
     },
     "art-asset-049": {
       "mark": "keep",
