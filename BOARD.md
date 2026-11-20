@@ -121,6 +121,16 @@ Not claimed yet; each needs a thread (the coordinator orders them with the sprin
 
 ## Plans
 
+### Unknown "?" stops: plan (architect, 2026-11-20; thread "Make animated Safehouse chapel art")
+
+Waiting on kr0: [GDD-D153](decisions/gdd-decisions.md) is Proposed and `q-unknown-nodes` is on the desk list. Nothing is built until kr0 accepts; then full crew (save format, new mechanic).
+- Changes (after the yes): a `StepKind.Unknown` in place of the Safehouse steps of ops 2 to 6 and op 4's Salvage yard; a pure draw over built outcomes (weights 50/20/20/10, no repeat in an op, repair floor), the seen outcome and resolved flag per step in the save; next-mission terms held until extract. Today the pool is Safehouse only, so play does not change; the route card and the stop's route line show "?".
+- Files (implementer): `unity/Assets/Core/Campaign/Ops.cs`, new `unity/Assets/Core/Campaign/Stops.cs` (draw, outcomes, tunables), `unity/Assets/Core/Campaign/CampaignSave.cs` (fields), EditMode tests in `unity/Assets/Hardlight/Tests/` (new `HardlightUnknownStopTests.cs`). Juicer/view: `unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs` and the city map route card (labels only). `design/prototypes/hardlight.md` (Campaign) and `hardlight-tdd.md` 8 (saves).
+- Tests: same seed gives the same outcomes; only built outcomes are drawn; repair floor in ops 2, 4, 6; resolved once per campaign (resume, Sweep, leave and restart); next-mission terms survive a death and drop on leaving the op; the bounds of D153 (7).
+- Player moment: arriving at a "?" after a hard mission and not knowing whether it is a chapel or a deal. Fun criteria: each non-Safehouse choice has a real price; nobody ever reaches an Uplink with no repair offered in that op.
+- Out of scope: building outcomes B to D (one slice each, in kr0's order), outcome art (art-director specs beside ASSET-077), co-op stops (solo first).
+- Specialists: exploit-hunter (plan mode, D153 bounds), narrative-consistency (Dead drop, The Defector names vs `faction.crew`, `faction.government`), game-feel (plan mode, weights).
+
 ### Fixed wave 4 with lulls: plan (architect, 2026-11-20; thread "Fix endless wave 4")
 
 Track: full crew (Sim rule change). Rule: [GDD-D152](decisions/gdd-decisions.md) (Accepted), amends GDD-D149 call limit and GDD-D137 wave cap. kr0: "The wave should have fixed number of units with lull in between..." Cause (checked): `Raid.updateWave` (~648, 676) counts every living non-Trickle enemy, so pack-called drones (`RaidPack.packCall`, `Enemy.Called`) and garrison response drones (`RespOf >= 0`) hold the wave open and are marked as wave units; Crackdown patrols (`Crack`) are Trickle but keep landing to `CrackCap[tier]` 2..6.
