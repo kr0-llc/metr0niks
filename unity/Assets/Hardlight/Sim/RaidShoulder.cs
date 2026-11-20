@@ -79,6 +79,7 @@ namespace Hardlight.Sim
                 if (d2 >= r2) continue;
                 hits++;
                 hitMech(q, dmg, 7, q.X, q.Y + Move.ChestY, q.Z);
+                q.SlamDmg = 0; q.SlamBy = 0;     // review round 1 (9): the bash replaces a pending Elite spear shove, so no spear wall slam follows it
                 if (q.Stats.Immune) continue;   // siege treads: the damage, no push
                 float d = (float)Math.Sqrt(d2), ux, uz;
                 if (d > 1e-3f) { ux = dx / d; uz = dz / d; } else { ux = DetMath.Sin(b.Head); uz = DetMath.Cos(b.Head); }

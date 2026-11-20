@@ -197,6 +197,7 @@ namespace Hardlight.Runtime
             Campaign = new Campaign(CampaignSave.NewCampaign(seed));
             Save(Campaign.Save);
             LoadError = null; ForgetCollectionMarks();
+            SeedText = ""; RollSeed();   // review round 1 (11), GDD-D144: a new campaign draws a fresh seed base (StartOp takes PendingSeed), never the last campaign's typed or rolled one
         }
 
         // ---- the resume code (kr0 2026-11-03)

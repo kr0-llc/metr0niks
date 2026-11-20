@@ -79,7 +79,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheShoulderNumbers()
         {
-            Assert.AreEqual(9f, HlRoster.ShoulderNear); Assert.AreEqual(2.0f, HlRoster.ShoulderDwell); Assert.AreEqual(2f, HlRoster.ShoulderDrain);
+            Assert.AreEqual(9f, HlRoster.ShoulderNear); Assert.AreEqual(8f, HlRoster.ShoulderRise); Assert.AreEqual(2.0f, HlRoster.ShoulderDwell); Assert.AreEqual(2f, HlRoster.ShoulderDrain);
             Assert.AreEqual(0.7f, HlRoster.ShoulderTell); Assert.AreEqual(9.5f, HlRoster.ShoulderR); Assert.AreEqual(16f, HlRoster.ShoulderDmg);
             Assert.AreEqual(16f, HlRoster.ShoulderPush); Assert.AreEqual(0.35f, HlRoster.ShoulderPushTime);
             Assert.AreEqual(6f, HlRoster.ShoulderCd); Assert.AreEqual(4f, HlRoster.ShoulderCdRage);
@@ -236,6 +236,57 @@ namespace Hardlight.Tests
                 Assert.AreEqual(2, tells.Count, rage ? "enraged" : "calm");
                 Assert.AreEqual(rage ? HlRoster.ShoulderCdRage : HlRoster.ShoulderCd, (tells[1] - tells[0]) * Dt, Dt * 1.5f);
             }
+        }
+
+        // Review round 1 (2): a jet hop inside the tell is still hit (ShoulderRise 8 m); the counterplay is the dash out of the ring.
+        [TestCase(0.3f), TestCase(0.45f)]
+        public void AJetHop_DuringTheTell_IsStillHit(float jetAt)
+        {
+            var r = Level(); var m = r.Mechs[0]; var b = Boss(r, 6); float armor = m.Armor; float top = 0;
+            Run(r, b, 4f, out int tell, out int bash, (q, since) => { top = Math.Max(top, q.Y); return Idle(q, 0, 0, since == Ticks(jetAt) ? PilotInput.Jet : (byte)0); });
+            Assert.That(bash, Is.GreaterThan(0), "it bashed");
+            Assert.Greater(top, r.FloorAt(84, 276, HlTune.MechRadius, 40) + 1f, "the mech did jet");
+            Assert.Less(m.Armor, armor, "the hop does not clear the bash");
+        }
+
+        // The edge of ShoulderRise 8: a full jet burn started in the tell's first ~0.2 s rises past 8 m by the bash and clears it (flagged to the
+        // architect: a ShoulderRise near 12 m would catch every jet and still leave a 14 m roof out of reach). This pins today's behaviour.
+        [Test]
+        public void AJetAtTheTellsFirstTick_RisesPast8m_AndClearsIt()
+        {
+            var r = Level(); var m = r.Mechs[0]; var b = Boss(r, 6); float armor = m.Armor, atBash = 0;
+            float floor = m.Y;
+            Run(r, b, 4f, out int tell, out int bash, (q, since) => { if (since >= 0) atBash = q.Y - floor; return Idle(q, 0, 0, since == 0 ? PilotInput.Jet : (byte)0); });
+            Assert.That(bash, Is.GreaterThan(0));
+            Assert.GreaterOrEqual(atBash, HlRoster.ShoulderRise, "above the bash's reach when it lands");
+            Assert.AreEqual(armor, m.Armor);
+        }
+
+        [Test]
+        public void ABashIntoAWall_StopsAtTheWall_NeverInsideIt()   // review round 1 (10)
+        {
+            // the 14 m block stands at x 66 to 84, z 242 to 266: the boss south of the mech throws it north into the block's face
+            var r = Level(); var m = r.Mechs[0];
+            m.X = 78; m.Z = 272; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40); float floor = m.Y;
+            var b = r.SpawnAt(EnemyKind.Boss, false, 78, 279);
+            for (int t = 0; t < 600 && b.Dropping; t++) { NoCamp(m); r.Step(new[] { Idle(m) }); }
+            r.Events.Clear();
+            m.X = 78; m.Z = 272; m.Vx = m.Vz = 0;
+            Run(r, b, 4f, out _, out int bash);
+            Assert.That(bash, Is.GreaterThan(0));
+            for (int t = 0; t < Ticks(0.6f); t++) { NoCamp(m); r.Step(new[] { Idle(m) }); r.Events.Clear(); }
+            Assert.Greater(m.Z, 266f, "stopped at the block's face");
+            Assert.AreEqual(floor, m.Y, 0.6f, "on the street, not inside or on top of the block");
+            Assert.AreEqual(floor, r.FloorAt(m.X, m.Z, HlTune.MechRadius, m.Y + 1f), 0.6f, "its footprint is clear");
+        }
+
+        [Test]
+        public void TheBash_ClearsAPendingSpearSlam()   // review round 1 (9)
+        {
+            var r = Level(); var m = r.Mechs[0]; var b = Boss(r, 6);
+            Run(r, b, 4f, out int tell, out int bash, (q, since) => { if (since == Ticks(0.6f)) { q.SlamDmg = 20f; q.SlamBy = 99; } return Idle(q); });
+            Assert.That(bash, Is.GreaterThan(0));
+            Assert.AreEqual(0f, m.SlamDmg, "no spear wall slam rides on the bash");
         }
 
         [Test]

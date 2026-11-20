@@ -17,8 +17,11 @@ namespace Hardlight.Sim
     //       this rush only); one out of sight hunts again.
     //   (4) Calling it in: a mech with a lurking pack for PackCallAfter has PackCallSize riot drones land PackCallLo to PackCallHi from it, again every
     //       PackCallEvery while the pack lurks, at most PackCallMax alive. Called: they pay nothing (as the Juggernaut's).
-    //   A Decoy beats every part (the hunt's Decoy branch runs first and drops the pack role). A Marked walker (the last of a wave) never runs the pack
-    //   brain, so a wave can always be finished from where the pilot stands.
+    //   A Decoy beats every part (the hunt's Decoy branch runs first and drops the pack role). Review round 1 (coordinator's call): the last walker
+    //   hunting a mech never lurks (a lurk needs at least 2 pack walkers; a lurker left alone hunts again), so a wave can always be finished from
+    //   where the pilot stands; Marked plays no part (the wave's tail marks everyone after CloseInAfter). Only wave walkers form packs: trickle and
+    //   Crackdown walkers fight as before. A lurker that stays in the mech's sight for LurkMax in all gives up (it hunts, and does not lurk again for
+    //   LurkRest); a backed-off walker holds its point until the mech moves LurkReplan, so it never drifts back into the open or re-cues.
     // Events: SquadMove with A the walker: B 5 it lurks (X..Z its spot, or the back-off point), B 6 it rushes (X..Z the mech; a WalkerSprintTell comes
     // the same tick); BossCall with A the lowest-Id lurker, B drones called, X..Z that walker, X2 2 (the pack's call; the drones land with EnemySpawn).
     public sealed partial class Enemy
@@ -27,6 +30,9 @@ namespace Hardlight.Sim
         // 4 backing off. PkX, PkZ: the place or spot; PkT: seconds walking to the place; PkMech: the mech the role is for (-1 none).
         // UpT: seconds its mech has stood RoofRise above its floor (to RoofAfter); DownT: seconds back within it (to RoofClear). Hashed for walkers.
         public byte Pk; public float PkX, PkZ, PkT, UpT, DownT; public int PkMech = -1;
+        // Review round 1: PkT while lurking is the seconds seen there (to LurkMax); PkHeld: it holds a back-off point in sight; PkMX, PkMZ: where the
+        // mech stood when the spot or point was picked; LurkCd: seconds before it may lurk again after giving up. Hashed for walkers.
+        public bool PkHeld; public float PkMX, PkMZ, LurkCd;
         /// <summary>GDD-D149: on a drone a walker pack called, the mech's Idx + 1 (0 none). Hashed when set.</summary>
         public int PackOf;
         /// <summary>GDD-D149 view hook: the walker is lurking out of sight or backing off from a mech on a roof.</summary>
@@ -57,15 +63,29 @@ namespace Hardlight.Sim
 
         // ---- the pack brain (loaderAI calls packStep in the hunt, after the Decoy branch)
 
-        bool packOn(Enemy b, Mech p) => p != null && p != TruckMech && b.Kind == EnemyKind.Walker && !b.Marked && b.Id != Puppet;
+        bool packOn(Enemy b, Mech p) => p != null && p != TruckMech && packWalker(b);
 
-        /// <summary>Drops the pack role (a Decoy, Marked, a new mech, the rush).</summary>
-        void packOff(Enemy b) { b.Pk = 0; b.PkT = 0; b.PkX = 0; b.PkZ = 0; }
+        // A wave walker that can be in a pack (review round 1 (7): never a trickle or Crackdown walker, never the Lab's puppet, never a guard at its post).
+        bool packWalker(Enemy d) => d.Kind == EnemyKind.Walker && !d.Trickle && !d.Crack && d.Id != Puppet && (d.Site < 0 || d.Alerted);
+
+        // Review round 1 (1): the walkers hunting mech p, lurkers included. A lurk needs at least two.
+        int packCount(Mech p)
+        {
+            int n = 0;
+            foreach (var d in Enemies) if (d.Alive && !d.Dropping && packWalker(d) && huntTarget(d) == p) n++;
+            return n;
+        }
+
+        /// <summary>Drops the pack role (a Decoy, a new mech, the rush, the last of the pack).</summary>
+        void packOff(Enemy b) { b.Pk = 0; b.PkT = 0; b.PkX = 0; b.PkZ = 0; b.PkHeld = false; b.PkMX = 0; b.PkMZ = 0; }
+
+        bool mechMoved(Enemy b, Mech p) => Dist2(p.X, p.Z, b.PkMX, b.PkMZ) > HlTune.LurkReplan * HlTune.LurkReplan;
 
         // The pack's part of a hunt tick. True when it handled the tick (lurking, backing off, or the rush's start); false: the hunt goes on
         // (packGoal gives a flanker its place).
         bool packStep(Enemy b, Mech p, float dt)
         {
+            if (b.LurkCd > 0) b.LurkCd = Math.Max(0, b.LurkCd - dt);
             if (!packOn(b, p)) { if (b.Pk != 0) packOff(b); b.UpT = 0; b.DownT = 0; b.PkMech = -1; return false; }
             if (b.PkMech != p.Idx) { packOff(b); b.PkMech = p.Idx; b.UpT = 0; b.DownT = 0; }
             if (p.Y - b.Y >= HlTune.RoofRise) { if (p.Grounded) b.UpT = Math.Min(HlTune.RoofAfter, b.UpT + dt); b.DownT = 0; }   // in the air above it: both hold
@@ -75,11 +95,13 @@ namespace Hardlight.Sim
             if (b.Pk >= 3)
             {
                 if (b.DownT >= HlTune.RoofClear) return lurkEnd(b, p, dist, dt);
-                if (dist > HlTune.LurkHold) { packOff(b); return false; }   // the mech walked off over the roofs: follow the flow
+                if (think && packCount(p) < 2) { packOff(b); return false; }                       // the last of the pack never lurks: it hunts
+                if (dist > HlTune.LurkHold && mechMoved(b, p)) { packOff(b); return false; }      // the mech walked off over the roofs: follow the flow
                 lurkTick(b, p, dist, think, dt);
+                if (b.PkT >= HlTune.LurkMax) { packOff(b); b.LurkCd = HlTune.LurkRest; return false; }   // seen too long: it gives up and hunts
                 return true;
             }
-            if (b.UpT >= HlTune.RoofAfter && dist <= HlTune.LurkHold && think)
+            if (b.UpT >= HlTune.RoofAfter && dist <= HlTune.LurkHold && think && b.LurkCd <= 0 && packCount(p) >= 2)
             {
                 startLurk(b, p);
                 lurkTick(b, p, dist, false, dt);
@@ -101,13 +123,13 @@ namespace Hardlight.Sim
             return b.Pk == 1;
         }
 
-        // The pack of mech p: living landed walkers hunting it that are not Marked, not lurking (they have no place), plus `self`. In list order.
+        // The pack of mech p: living landed wave walkers hunting it that are not lurking (they have no place), plus `self`. In list order.
         void packOf(Mech p, Enemy self)
         {
             packBuf.Clear();
             foreach (var d in Enemies)
             {
-                if (!d.Alive || d.Kind != EnemyKind.Walker || d.Dropping || d.Marked || d.Pk >= 3 || d.Id == Puppet || (d.Site >= 0 && !d.Alerted)) continue;
+                if (!d.Alive || d.Dropping || d.Pk >= 3 || !packWalker(d)) continue;
                 if (d != self && huntTarget(d) != p) continue;
                 packBuf.Add(d);
             }
@@ -181,8 +203,8 @@ namespace Hardlight.Sim
                 rays++;
                 if (Los(ex, ey, ez, cx, fl + b.H * 0.6f, cz)) continue;
                 bool fresh = b.Pk != 3 || Dist2(cx, cz, b.PkX, b.PkZ) > 1f;
-                b.Pk = 3; b.PkX = cx; b.PkZ = cz;
-                if (fresh) Emit(HlEv.SquadMove, b.Id, 5, cx, fl, cz);
+                b.Pk = 3; b.PkX = cx; b.PkZ = cz; b.PkHeld = false; b.PkMX = p.X; b.PkMZ = p.Z;
+                if (fresh) { b.PkT = 0; Emit(HlEv.SquadMove, b.Id, 5, cx, fl, cz); }   // a new spot: its own sight clock (the view cue only on a new spot)
                 return true;
             }
             return false;
@@ -192,8 +214,9 @@ namespace Hardlight.Sim
         {
             float ux = b.X - p.X, uz = b.Z - p.Z, l = (float)Math.Sqrt(ux * ux + uz * uz);
             if (l < 1e-3f) { ux = -DetMath.Sin(b.Head); uz = -DetMath.Cos(b.Head); l = 1f; } else { ux /= l; uz /= l; }
-            b.Pk = 4; b.PkX = p.X + ux * HlTune.LurkFar; b.PkZ = p.Z + uz * HlTune.LurkFar;
-            Emit(HlEv.SquadMove, b.Id, 5, b.PkX, b.Y, b.PkZ);
+            bool fresh = b.Pk != 4;
+            b.Pk = 4; b.PkX = p.X + ux * HlTune.LurkFar; b.PkZ = p.Z + uz * HlTune.LurkFar; b.PkHeld = false; b.PkMX = p.X; b.PkMZ = p.Z;
+            if (fresh) Emit(HlEv.SquadMove, b.Id, 5, b.PkX, b.Y, b.PkZ);
         }
 
         // A lurking tick: no shots, no ram; on a think, check the spot is still hidden (one ray) and look again if not; backing off, stop once
@@ -205,11 +228,17 @@ namespace Hardlight.Sim
             if (think)
             {
                 int rays = 1;
+                bool seen = Los(ex, ey, ez, b.X, b.Y + b.H * 0.6f, b.Z);   // one ray at the walker itself (at its spot, the spot's own test)
                 if (b.Pk == 3)
                 {
-                    if (Los(ex, ey, ez, b.PkX, b.Y + b.H * 0.6f, b.PkZ) && !seekLurk(b, p, ref rays)) backOff(b, p);   // seen there now: another spot, or back off
+                    if (seen) b.PkT += HlTune.PackThink;                     // review round 1 (5): seen time, to LurkMax (a spot it cannot reach)
+                    bool atSpot = Dist2(b.X, b.Z, b.PkX, b.PkZ) <= 2.25f;
+                    if (seen && atSpot && (!b.PkHeld || mechMoved(b, p)) && !seekLurk(b, p, ref rays)) backOff(b, p);   // seen there now: another spot, or back off
                 }
-                else if (dist >= HlTune.LurkFar || !Los(ex, ey, ez, b.X, b.Y + b.H * 0.6f, b.Z)) { b.Pk = 3; b.PkX = b.X; b.PkZ = b.Z; }   // far enough, or out of sight: it waits here
+                else if (dist >= HlTune.LurkFar || !seen)
+                {   // far enough, or out of sight: it holds here (review round 1 (6): in sight, until the mech moves LurkReplan)
+                    b.Pk = 3; b.PkX = b.X; b.PkZ = b.Z; b.PkHeld = seen; b.PkMX = p.X; b.PkMZ = p.Z;
+                }
                 PackRaysPeak = Math.Max(PackRaysPeak, rays);
             }
             float tx, tz, want = 0f;
@@ -230,7 +259,7 @@ namespace Hardlight.Sim
             }
             bool g = true;
             int bl = MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, b.Vx * dt, b.Vz * dt, b.R, b.H, Move.Gravity, dt);
-            if (b.Pk == 4 && bl != 0) { b.Pk = 3; b.PkX = b.X; b.PkZ = b.Z; }   // backed into a wall: it waits here
+            if (b.Pk == 4 && bl != 0) { b.Pk = 3; b.PkX = b.X; b.PkZ = b.Z; b.PkHeld = true; b.PkMX = p.X; b.PkMZ = p.Z; }   // backed into a wall: it holds here
         }
 
         // The mech came down: a lurker in sight rushes it (a sprint, its tell first, the sprint wait set aside this once); one out of sight hunts again.
@@ -293,7 +322,7 @@ namespace Hardlight.Sim
 
         void HashPack(ref StateHasher h, Enemy e)
         {
-            if (e.Kind == EnemyKind.Walker) { h.U(0x9AC4); h.U(e.Pk); h.F(e.PkX); h.F(e.PkZ); h.F(e.PkT); h.F(e.UpT); h.F(e.DownT); h.U((ulong)(e.PkMech + 1)); }
+            if (e.Kind == EnemyKind.Walker) { h.U(0x9AC4); h.U(e.Pk); h.F(e.PkX); h.F(e.PkZ); h.F(e.PkT); h.F(e.UpT); h.F(e.DownT); h.U((ulong)(e.PkMech + 1)); h.B(e.PkHeld); h.F(e.PkMX); h.F(e.PkMZ); h.F(e.LurkCd); }
             if (e.PackOf != 0) { h.U(0x9ACC); h.U((ulong)e.PackOf); }
         }
 
