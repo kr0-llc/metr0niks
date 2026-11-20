@@ -269,7 +269,7 @@ namespace Hardlight.Sim
 
         void loaderAI(Enemy b, float dt)
         {
-            var p = huntTarget(b);
+            var p = packTarget(b);                             // GDD-D149 EX-4: the grounded mech a lurker left its lurk for, else huntTarget
             b.Cd -= dt;
             walkerClocks(b, dt);                                // GDD-D146 (RaidWalker): the sprint and stomp clocks
             if ((b.State == EState.Sprint || b.State == EState.Stomp) && walkerMove(b, p, dt)) return;
@@ -335,7 +335,7 @@ namespace Hardlight.Sim
             }
             float gx = p.X, gz = p.Z, cu = catchUp(b, dist);
             if (packGoal(b, out float fx, out float fz)) { gx = fx; gz = fz; }   // GDD-D149: a flanker walks to its place
-            else if (!sees || dist > 12)
+            else if (!sees || (dist > 12 && b.PkHunt == 0))   // EX-4: one hunting the mech it saw walks straight at it while it sees it
             {
                 int n = Nav.NodeAt(b.X, b.Y, b.Z), nx = b.Elite ? NextNode(b) : Nav.Downhill(Flow, n);
                 if (nx >= 0) { gx = Nav.NX[nx]; gz = Nav.NZ[nx]; }
