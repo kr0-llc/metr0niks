@@ -2,7 +2,7 @@
 id: ASSET-084
 name: "Meet the Defector: back-alley full-screen animated Unknown stop"
 category: ui
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.government, faction.crew]
 target: ui
@@ -13,9 +13,12 @@ model: "Nano Banana 2.1 via Scenario (plates) + hand compositing (loops)"
 credit_budget: 60
 reference_images: [art/ui/canon/chapel-b-plate-v1.jpg]
 reference_approved_by: "kr0 (ASSET-077 canon, 2026-11-20)"
-canon: []
+canon: [art/ui/canon/defector-plate-v1.jpg, art/ui/canon/defector-poster-v1.jpg, art/ui/canon/defector-loop-v1.mp4]
 tags: [ink, hardlight, defector, alley, unknown-stop, ui, animated, loop, full-screen, state]
-canon_tags: []
+canon_tags:
+  - "art/ui/canon/defector-plate-v1.jpg | unknown stop defector back alley rain umbrella state officer animated loop"
+  - "art/ui/canon/defector-poster-v1.jpg | unknown stop defector back alley rain umbrella state officer animated loop"
+  - "art/ui/canon/defector-loop-v1.mp4 | unknown stop defector back alley rain umbrella state officer animated loop"
 updated: 2026-11-20
 ---
 
@@ -45,3 +48,6 @@ kr0, 2026-11-20 (Review Desk, q-unknown-nodes and [GDD-D153](../../decisions/gdd
 
 | Date | Run | Mark | kr0's words |
 | --- | --- | --- | --- |
+| 2026-11-20 | r1 (plate 1) | keep | "make sure you get it animated and interesting for the game." (Review Desk art-asset-084, sub-20261120223043-567; kept again with no note in sub-20261120225640-493) |
+
+The keep makes r1 plate 1 and its loop canon: the plate and poster moved from `art/drafts/ASSET-084/r1/` to `art/ui/canon/defector-{plate,poster}-v1.jpg`, and `defector-loop-v1.mp4` is the review MP4 of the game's own loop (`unity/Assets/Hardlight/Art/Safehouse/stop-defector-loop.webm`, 24 s). Plate 2 (failed by the critic, never animated) moved to `art/drafts/ASSET-084/_retired/`. The loop's source stays `art/drafts/ASSET-083/r1/stop-loop.html#defector` (and r2's copy), now reading the canon plate. In the game the Defector stop shows this poster, then the loop, behind its deal cards (`ChapelLoops.StopScenes[1]`, `SafehouseScreen.ShowBackdrop`).
