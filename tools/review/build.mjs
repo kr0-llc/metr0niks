@@ -417,24 +417,40 @@ async function build() {
   const outDir = path.join(ROOT, '.cache/review');
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, 'items.json'), JSON.stringify({ built: new Date().toISOString(), items }, null, 1));
-  const gw = +(process.env.GALLERY_WIDTH || 220), gq = +(process.env.GALLERY_QUALITY || 55);
-  const big = items.filter(i => i.kind !== 'gallery').flatMap(i => i.images || []);
-  // Artifacts cap the page at 16 MB: step the inlined thumbnails down until both maps fit in the budget.
+  // Images. Review images (everything but the gallery) are served full size from the desk's asset store:
+  // the build prepares each one once (long side 2400 px, JPEG q88) as .cache/review/up/<key>.jpg, where key is
+  // the hash of the source file, and review/assets.json maps key -> the url the upload returned. Images not
+  // uploaded yet fall back to an inline thumbnail until the next sync uploads them (see review/README.md, Sync).
+  const assetsMan = exists('review/assets.json') ? JSON.parse(rd('review/assets.json')).assets || {} : {};
+  const big = [...new Set(items.filter(i => i.kind !== 'gallery').flatMap(i => i.images || []))];
   const gal = [...new Set(items.filter(i => i.kind === 'gallery').flatMap(i => i.images))];
-  const BUDGET = +(process.env.REVIEW_IMG_BUDGET || 14.2e6);
-  const STEPS = [[560, 70, gw, gq], [480, 64, gw, 50], [420, 58, 200, 46], [360, 52, 180, 42], [320, 48, 160, 38]];
-  let imgs, gimgs;
-  for (const [w, qq, w2, q2] of STEPS) {
-    imgs = thumbs([...new Set(big)], w, qq);
-    // gallery images only in the small map (a few also appear in the big one, as the lightbox needs)
-    gimgs = thumbs(gal, w2, q2);
-    const bytes = JSON.stringify(imgs).length + JSON.stringify(gimgs).length;
-    if (bytes <= BUDGET) break;
-    console.log(`review: thumbnails ${(bytes / 1e6).toFixed(1)} MB at ${w}px over the ${(BUDGET / 1e6).toFixed(1)} MB budget; trying smaller`);
+  const keyOf = f => 'rd-' + crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, f))).digest('hex').slice(0, 16);
+  const keys = Object.fromEntries(big.map(f => [f, keyOf(f)]));
+  const full = {}, pending = [];
+  const prepped = thumbs(big.filter(f => !assetsMan[keys[f]]), 2400, 88, true);
+  const upDir = path.join(outDir, 'up');
+  fs.mkdirSync(upDir, { recursive: true });
+  for (const f of big) {
+    if (assetsMan[keys[f]]) { full[f] = assetsMan[keys[f]]; continue; }
+    const dest = path.join(upDir, keys[f] + '.jpg');
+    if (!fs.existsSync(dest)) fs.copyFileSync(prepped[f], dest);
+    pending.push(path.relative(ROOT, dest).split(path.sep).join('/'));
+  }
+  const uniq = [...new Set(pending)];
+  fs.writeFileSync(path.join(outDir, 'upload.json'), JSON.stringify({ batches: Array.from({ length: Math.ceil(uniq.length / 25) }, (_, i) => uniq.slice(i * 25, i * 25 + 25)) }, null, 1));
+  // Inline thumbnails: only for review images still waiting for upload, and the gallery (browse-only; too many
+  // files to host one by one). The gallery takes the page budget, as large as fits.
+  const imgs = thumbs(big.filter(f => !full[f]), 320, 65);
+  const BUDGET = +(process.env.REVIEW_IMG_BUDGET || 14.2e6) - JSON.stringify(imgs).length;
+  const STEPS = [[400, 74], [360, 72], [320, 70], [280, 66], [240, 62], [220, 58], [200, 54], [180, 50]];
+  let gimgs;
+  for (const [w, q] of STEPS) {
+    gimgs = thumbs(gal.filter(f => !full[f]), w, q);
+    const bytes = JSON.stringify(gimgs).length;
+    if (bytes <= BUDGET) { console.log(`review: gallery thumbnails ${w}px q${q} (${(bytes / 1e6).toFixed(1)} MB)`); break; }
   }
   // Game UI now: the newest screen set at full size, published as image files next to the page (not inlined).
-  const fullSrc = thumbs([...new Set(items.filter(i => i.current).flatMap(i => i.images))], 1600, 82, true);
-  const full = {};
+  const fullSrc = thumbs([...new Set(items.filter(i => i.current).flatMap(i => i.images))].filter(f => !full[f]), 1600, 82, true);
   for (const [f, cached] of Object.entries(fullSrc)) {
     const served = 'shots/' + f.replace(/^art\//, '').replace(/\.(png|jpe?g|webp)$/i, '.jpg');
     fs.mkdirSync(path.dirname(path.join(outDir, 'files', served)), { recursive: true });
@@ -464,12 +480,14 @@ async function build() {
   const syn = exists('tools/rag/synonyms.json') ? JSON.parse(rd('tools/rag/synonyms.json')).groups || [] : [];
   fs.mkdirSync(path.join(outDir, 'files/rag'), { recursive: true });
   fs.writeFileSync(path.join(outDir, 'files/rag/chunks.json'), JSON.stringify({ built: new Date().toISOString(), chunks, synonyms: syn }));
-  const data = { project, threads: JSON.parse(exists('review/threads.json') ? rd('review/threads.json') : '{}'), built: new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z', board: boardRows(), kinds: KINDS, items, imgs, gimgs, library, notify: desk.notify || null, full, served: Object.fromEntries(manifest.map(m => [m.path, m.served])) };
+  const commit = (() => { try { return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT }).toString().trim(); } catch (e) { return ''; } })();
+  const data = { commit, pending: uniq.length, sync: desk.sync || null, project, threads: JSON.parse(exists('review/threads.json') ? rd('review/threads.json') : '{}'), built: new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z', board: boardRows(), kinds: KINDS, items, imgs, gimgs, library, notify: desk.notify || null, full, served: Object.fromEntries(manifest.map(m => [m.path, m.served])) };
   const tpl = rd('tools/review/page.html');
   const html = tpl.replace('/*__SYNTH__*/', () => rd('tools/review/synth.js')).replace('/*__DATA__*/null', () => JSON.stringify(data).replace(/</g, '\\u003c'));
   fs.writeFileSync(path.join(outDir, 'dashboard.html'), html);
   const mb = (Buffer.byteLength(html) / 1e6).toFixed(1);
   console.log(`review: ${items.length} items (${Object.keys(KINDS).map(k => `${k} ${items.filter(i => i.kind === k).length}`).join(', ')}), page ${mb} MB -> .cache/review/dashboard.html`);
+  console.log(`review: ${uniq.length} review images to upload (${Math.ceil(uniq.length / 25)} batches in .cache/review/upload.json), ${Object.keys(full).length} served from the asset store`);
   console.log(`review: ${models.length} 3D models (${(manifest.reduce((s, m) => s + m.bytes, 0) / 1e6).toFixed(1)} MB as glTF JSON) in .cache/review/models.json; publish new or changed ones in files as {served: source}`);
 }
 
@@ -508,9 +526,52 @@ function check() {
   console.log(`review: ok (${seen.size} items)`);
 }
 
+// The sync plan (after build): what this publish must send. review/published.json remembers which model files
+// the desk already serves (served path -> sha), so a fresh container sends only new or changed ones.
+function plan() {
+  const out = path.join(ROOT, '.cache/review');
+  const pub = exists('review/published.json') ? JSON.parse(rd('review/published.json')).models || {} : {};
+  const models = JSON.parse(fs.readFileSync(path.join(out, 'models.json'), 'utf8'));
+  const files = {};
+  // A version holds at most 256 MiB and 16 MiB a file: models that would pass either limit are left out (listed).
+  let total = models.filter(m => pub[m.served] === m.sha).reduce((s, m) => s + m.bytes, 0) + 20e6;
+  const skipped = [];
+  for (const m of models) if (pub[m.served] !== m.sha) {
+    if (m.bytes > 16e6 || total + m.bytes > 262e6) { skipped.push(m.served); continue; }
+    files[m.served] = m.source; total += m.bytes;
+  }
+  files['rag/chunks.json'] = '.cache/review/files/rag/chunks.json';
+  const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else files[path.relative(path.join(out, 'files'), f).split(path.sep).join('/')] = path.relative(ROOT, f).split(path.sep).join('/'); } };
+  if (fs.existsSync(path.join(out, 'files/shots'))) walk(path.join(out, 'files/shots'));
+  const up = JSON.parse(fs.readFileSync(path.join(out, 'upload.json'), 'utf8')).batches;
+  fs.writeFileSync(path.join(out, 'publish-files.json'), JSON.stringify(files, null, 1));
+  const mb = (fs.statSync(path.join(out, 'dashboard.html')).size / 1e6).toFixed(1);
+  console.log(`
+Review Desk sync plan (${JSON.parse(rd('review/desk.json')).url})
+1. Upload ${up.reduce((s, b) => s + b.length, 0)} new images in ${up.length} batch(es) of up to 25: Artifact publish with url, asset: true,
+   file_paths = each batch in .cache/review/upload.json. Write every {file, url} the results give to a JSON list
+   and run: npm run review:assets -- <that file>; then npm run review:build again (the page now serves them).
+2. Publish .cache/review/dashboard.html (${mb} MB) to the desk url with files = .cache/review/publish-files.json
+   (${Object.keys(files).length} files; models only when new or changed). Read the desk first if this session has not.
+   Capabilities: omit to keep them (the desk declares db, mcp, sample, assets).
+3. node tools/review/build.mjs published   (records the models now served), then commit review/assets.json and
+   review/published.json to main.${skipped.length ? `\nNot served (over the 16 MiB file or 256 MiB version limit; retire old models to make room): ${skipped.join(', ')}` : ''}`);
+}
+
+function published() {
+  const models = JSON.parse(fs.readFileSync(path.join(ROOT, '.cache/review/models.json'), 'utf8'));
+  const p = path.join(ROOT, 'review/published.json');
+  const cur = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : { _how: 'Model files the Review Desk serves (served path -> source sha), so a sync sends only new or changed ones. Written by `node tools/review/build.mjs published` after a publish.', models: {} };
+  // Only what the last plan sent (publish-files.json), so models left out stay unserved.
+  const sent = JSON.parse(fs.readFileSync(path.join(ROOT, '.cache/review/publish-files.json'), 'utf8'));
+  for (const m of models) if (sent[m.served]) cur.models[m.served] = m.sha;
+  fs.writeFileSync(p, JSON.stringify(cur, null, 2) + '\n');
+  console.log(`review: ${Object.keys(cur.models).length} served models recorded in review/published.json`);
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const cmd = process.argv[2] || 'list';
-  const fn = { build, list, check }[cmd];
-  if (!fn) { console.error('usage: build.mjs build|list|check'); process.exit(2); }
+  const fn = { build, list, check, plan, published }[cmd];
+  if (!fn) { console.error('usage: build.mjs build|list|check|plan|published'); process.exit(2); }
   await fn();
 }
