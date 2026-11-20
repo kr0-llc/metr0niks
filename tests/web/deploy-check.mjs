@@ -1,6 +1,6 @@
 // tools/web/deploy-lib.mjs and deploy-state.mjs: the decisions behind autodeploy.sh (no git, no Unity).
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import assert from 'node:assert/strict'; import { execFileSync } from 'node:child_process';
-import { decide, countEditors, recordFailure, pruneList, releaseName, publish, linkOldBuild, swapSymlink, readState, WATCHED, MAX_EDITORS, MAX_ATTEMPTS } from '../../tools/web/deploy-lib.mjs';
+import { decide, countEditors, recordFailure, pruneList, releaseName, publish, linkOldBuild, swapSymlink, readState, ownFiles, WATCHED, MAX_EDITORS, MAX_ATTEMPTS } from '../../tools/web/deploy-lib.mjs';
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const H = 'a'.repeat(40), H2 = 'b'.repeat(40);
 
@@ -44,6 +44,13 @@ ok(r2.linked === 1 && fs.readFileSync(path.join(r2.dest, 'Build', 'old.wasm.br')
 ok(fs.statSync(path.join(r1.dest, 'Build', 'old.wasm.br')).ino === fs.statSync(path.join(r2.dest, 'Build', 'old.wasm.br')).ino, 'same inode: a link, not a copy');
 ok(fs.readFileSync(path.join(r2.dest, 'Build', 'loader1.js'), 'utf8') === 'l1-changed', 'a file the new build has is never overwritten by the old one');
 ok(fs.readFileSync(path.join(r1.dest, 'index.html'), 'utf8') === '1', 'old release untouched (rollback target)');
+// three releases in a row: the third holds its own files and the second's own, not the first's (nothing piles up)
+mk(path.join(tmp, 'out3'), { 'index.html': '3', 'build-id.txt': 'B3', 'Build/third.wasm.br': 'third', 'Build/loader3.js': 'l3' });
+const r3 = publish(dep, path.join(tmp, 'out3'), 'B3', new Date('2026-11-18T11:30:00Z')); const b3 = fs.readdirSync(path.join(r3.dest, 'Build')).sort();
+ok(!b3.includes('old.wasm.br'), 'third release does not contain the first release\'s files');
+ok(b3.includes('new.wasm.br') && b3.includes('third.wasm.br') && b3.includes('loader3.js') && r3.linked === 2 && b3.includes('loader1.js'), 'third release has its own files plus the second\'s own');
+ok(JSON.stringify(ownFiles(r3.dest)) === JSON.stringify(['loader3.js', 'third.wasm.br']), '.own lists only what the build made, not linked files');
+ok(ownFiles(path.join(tmp, 'nowhere')).length === 0 && linkOldBuild(path.join(tmp, 'nowhere'), r3.dest) === 0, 'a release without .own links nothing forward');
 for (const [i, t] of ['12', '13', '14'].entries()) { mk(path.join(tmp, 'o' + i), { 'build-id.txt': 'B' + t, 'index.html': t }); publish(dep, path.join(tmp, 'o' + i), 'B' + t, new Date(`2026-11-18T${t}:00:00Z`)); }
 const left = fs.readdirSync(path.join(dep, 'releases')).sort(); ok(left.length === 3 && left[2].endsWith('B14') && !left.some(x => x.endsWith('-B1')), 'only the newest 3 releases remain');
 ok(fs.readFileSync(path.join(dep, 'current', 'index.html'), 'utf8') === '14', 'current is the newest after pruning');

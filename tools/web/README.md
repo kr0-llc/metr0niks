@@ -18,7 +18,7 @@ Every push to main that changes the game is built and served by itself. A user t
 - compares the last deployed commit (`state.json`) with origin/main for `unity/Assets unity/Packages unity/ProjectSettings` only; a docs, tools or lore push does not rebuild (the commit is just remembered);
 - skips and logs when 5 or more Unity Editors are open (max 5 on this machine; the deploy clone's own batch run is not counted);
 - after a failed build keeps the old release and retries the same commit at most 3 times; a newer commit starts again;
-- otherwise `git reset --hard origin/main` in the clone, `bash tools/web/build.sh`, and on success a new release folder, the previous release's `Build/*` hard-linked in (a player who loaded the old page can still fetch its hashed files), `current` repointed atomically (temp symlink, `mv -T` style rename), the newest 3 releases kept, `state.json` and `deploy.log` written.
+- otherwise `git reset --hard origin/main` in the clone, `bash tools/web/build.sh`, and on success a new release folder, the previous release's OWN `Build/*` files hard-linked in (a player who loaded the old page can still fetch its hashed files). Each release records the files its build produced in `.own`, and only those go forward, so a release holds its own files plus the previous one's and old data files (120 MB each) are freed when their release is pruned, `current` repointed atomically (temp symlink, `mv -T` style rename), the newest 3 releases kept, `state.json` and `deploy.log` written.
 
 The decisions are plain functions in `deploy-lib.mjs`, tested by `tests/web/deploy-check.mjs` (changed paths, retry and Editor-cap logic, prune keep 3, the link swap, state.json); `autodeploy.sh` only calls them.
 
@@ -27,7 +27,7 @@ The decisions are plain functions in `deploy-lib.mjs`, tested by `tests/web/depl
 | Path | What |
 | --- | --- |
 | `~/.local/share/metr0niks-web/deploy/current` | symlink to the live release; this is the folder `serve.mjs` serves |
-| `.../deploy/releases/<yyyymmddThhmmss>-<buildId>/` | the newest 3 builds |
+| `.../deploy/releases/<yyyymmddThhmmss>-<buildId>/` | the newest 3 builds; `.own` lists the `Build/` files this build made |
 | `.../deploy/tools-tree` | hash of `tools/web` at the last unit restart |
 | `.../deploy/state.json` | last deployed `commit`, `buildId`, `finishedAt`, `seconds`, `result`, `size`, `release`, `log`; `failed` `{commit, attempts, at}` and `lastFailure` after a failed build |
 | `.../deploy/deploy.log` | append-only: one line per deploy, failure or skip |
@@ -37,7 +37,7 @@ The decisions are plain functions in `deploy-lib.mjs`, tested by `tests/web/depl
 
 **Units** (systemd user): `metr0niks-web.service` (`node tools/web/serve.mjs ~/.local/share/metr0niks-web/deploy/current 8377`), `metr0niks-dashboard.service` (127.0.0.1:8378), `metr0niks-autodeploy.service` (oneshot) and `metr0niks-autodeploy.timer`. The clone is reset to origin/main on every run (not only before a build). The dashboard runs from the clone (it needs `minimaps/` and `dashboard.html` beside it); the server runs the stable `deploy/bin/serve.mjs` (no dependencies, so a reset never changes a running server). Both are restarted when the `tools/web` tree on main changes (`deploy/tools-tree` remembers the last one). `/version` on the server returns `{buildId, deployedAt}` of the build being served (`build-id.txt`, cached 5 s).
 
-**Disk and quota:** the data folder holds `deploy/`, so the 3 releases (about 125 MB each, hard links counted twice) count toward `HL_WEB_MAX_BYTES` (default 5 GB) at server start. `serve.mjs` never serves anything of the data folder except the `current` folder itself.
+**Disk and quota:** the data folder holds `deploy/`, so the 3 releases (about 125 MB of own data each plus the previous release's links) count toward `HL_WEB_MAX_BYTES` (default 5 GB) at server start. `serve.mjs` never serves anything of the data folder except the `current` folder itself.
 
 **Install** (once): `mkdir -p ~/.local/share/metr0niks-web/deploy/bin ~/.config/systemd/user && cp tools/web/{autodeploy.sh,deploy-lib.mjs,deploy-state.mjs,serve.mjs} ~/.local/share/metr0niks-web/deploy/bin/ && cp tools/web/systemd/* ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now metr0niks-web metr0niks-dashboard metr0niks-autodeploy.timer`. To keep them running after logout: `loginctl enable-linger $USER` (may ask for sudo).
 
