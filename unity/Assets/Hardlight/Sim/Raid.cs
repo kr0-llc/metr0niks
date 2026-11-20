@@ -243,6 +243,7 @@ namespace Hardlight.Sim
             if (Choosing) updateChoose(dt, inputs);
             updateBlackouts(dt); updateDecoys(dt);
             squadTick();   // GDD-D145 (RaidSquad): the camping window and the squads' fire turns, before the enemies think
+            packTick(dt);  // GDD-D149 (RaidPack): a lurking pack calls drones onto its mech
             updatePods(dt);
             updateShells(dt); updateWardenShells(dt);   // GDD-D133: the Warden's barrage lands even after it dies
             updateCrates(dt);
@@ -1019,6 +1020,7 @@ namespace Hardlight.Sim
                 if (p.ActivateT > 0) { h.U(0xAC7); h.F(p.ActivateT); }
                 if (p.SlamDmg > 0) { h.U(0x51A3); h.F(p.SlamDmg); h.U((ulong)p.SlamBy); } if (p.SpearImmT > 0) { h.U(0x5B1); h.F(p.SpearImmT); }   // GDD-D142
                 HashSquadMech(ref h, p);   // GDD-D145: the camping window and the fire turn
+                HashPackMech(ref h, p);    // GDD-D149: the ram beat and the pack's call clock
             }
             foreach (var e in Enemies)
             {
@@ -1042,6 +1044,7 @@ namespace Hardlight.Sim
                 if (e.Site >= 0 || e.RespOf >= 0) { h.U(0x6A23); h.U((ulong)(e.Site + 1)); h.U((ulong)e.Post); h.B(e.Alerted); h.F(e.GuardHp); h.U((ulong)(e.RespOf + 1)); }   // RaidGarrison: guards and response drones only
                 if (e.K != null) HashEliteKit(ref h, e);   // GDD-D142: switch-off raids never set it
                 HashSquad(ref h, e);   // GDD-D145..D147: the drone squad brain, the walker's sprint and stomp, a called unit
+                HashShoulder(ref h, e); HashPack(ref h, e);   // GDD-D147 (7) the shoulder bash; GDD-D149 the walker pack
                 if (e.Grip != 0 || e.HeldBy != 0 || e.ThrowCd > 0 || e.Thrown) { h.U(0x6819); h.U((ulong)e.Grip); h.U((ulong)e.HeldBy); h.F(e.ThrowCd); h.B(e.Thrown); }
             }
             if (packLeft > 0) { h.U(0x7AC); h.U((ulong)packLeft); h.F(packX); h.F(packZ); }

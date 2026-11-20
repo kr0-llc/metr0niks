@@ -53,7 +53,7 @@ namespace Hardlight.Sim
         {
             if (b.Trickle) { b.StuckT = 0; return; }   // GDD-D101: trickle enemies never get the Unstuck drop-in near the mechs
             if (b.Climbing && Math.Abs(b.Y - b.StuckY) > HlRoster.TickClimbStuck) { b.StuckT = 0; b.StuckX = b.X; b.StuckZ = b.Z; b.StuckY = b.Y; return; }   // GDD-D104: real progress up or down a face counts as moving; a hold or a dither does not
-            if (b.State != EState.Hunt || !b.Alive) { b.StuckT = 0; b.StuckX = b.X; b.StuckZ = b.Z; return; }
+            if (b.State != EState.Hunt || !b.Alive || b.Lurking) { b.StuckT = 0; b.StuckX = b.X; b.StuckZ = b.Z; return; }   // GDD-D149: a lurker waits on purpose
             if (Dist2(b.X, b.Z, b.StuckX, b.StuckZ) > 4f) { b.StuckT = 0; b.StuckX = b.X; b.StuckZ = b.Z; return; }
             var p = nearestPlayer(b.X, b.Z);
             // holding position near the mech is fine, but only in sight of it (not on the deck right over its head)
@@ -297,11 +297,12 @@ namespace Hardlight.Sim
                 if (b.HitDone || bl != 0 || (b.T -= dt) <= 0) { b.State = EState.Recover; b.T = HlTune.WalkerRecover; b.Cd = HlTune.WalkerCooldown * (b.Elite ? HlTune.EliteCooldownMul : 1f); }   // GDD-D138: an Elite rams again at once
                 return;
             }
-            if (b.K != null && b.Id != Puppet && (b.State == EState.Hunt || b.State == EState.Recover) && eliteStart(b)) return;   // GDD-D142: surge, then lock (the Lab's puppet keeps the ram only)
+            if (b.K != null && b.Id != Puppet && b.Pk < 3 && (b.State == EState.Hunt || b.State == EState.Recover) && eliteStart(b)) return;   // GDD-D142: surge, then lock (the Lab's puppet keeps the ram only)
             if (b.State == EState.Recover) { Fall(b, dt); if ((b.T -= dt) <= 0) b.State = EState.Hunt; return; }
             if (DecoyFor(b.X, b.Z, out var dec))            // a Decoy: it walks at the hologram and does not tell or charge
             {
                 if (b.K != null) gunStop(b);                 // GDD-D142: nor fire or throw
+                if (b.Pk != 0) packOff(b);                   // GDD-D149: a Decoy beats every part of the pack
                 float lx = dec.X - b.X, lz = dec.Z - b.Z, ll = (float)Math.Sqrt(lx * lx + lz * lz);
                 if (ll > HlTune.DecoyStop)
                 {
@@ -316,12 +317,14 @@ namespace Hardlight.Sim
                 return;
             }
             if (p == null) { Fall(b, dt); return; }
+            if (packStep(b, p, dt)) return;                // GDD-D149 (RaidPack): lurking out of sight of a roof camper, or the rush when it comes down
             float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
             bool sees = dist < Move.DroneSight && Math.Abs(p.Y - b.Y) < 4 && Los(b.X, b.Y + b.H * .6f, b.Z, p.X, p.Y + Move.ChestY, p.Z);
             if (walkerStart(b, p, dx, dz, dist, sees)) { Fall(b, dt); return; }   // GDD-D146: a stomp at a mech beside or behind it, a sprint at one far off
-            if (sees && dist < Move.WalkerEngage && b.Cd <= 0)
+            if (sees && dist < Move.WalkerEngage && b.Cd <= 0 && ramFree(p))   // GDD-D149: ram tells at one mech start PackRamGap apart
             {
                 if (b.K != null) gunStop(b);                 // GDD-D142: no bolts while it tells and charges
+                takeRam(p);
                 b.State = EState.Tell; b.T = HlTune.WalkerTell; b.Cx = dx / dist; b.Cz = dz / dist;
                 Emit(HlEv.WalkerTell, b.Id, 0, b.X, b.Y, b.Z); return;
             }
@@ -331,7 +334,8 @@ namespace Hardlight.Sim
                 gunTick(b, p, dist, dt);
             }
             float gx = p.X, gz = p.Z, cu = catchUp(b, dist);
-            if (!sees || dist > 12)
+            if (packGoal(b, out float fx, out float fz)) { gx = fx; gz = fz; }   // GDD-D149: a flanker walks to its place
+            else if (!sees || dist > 12)
             {
                 int n = Nav.NodeAt(b.X, b.Y, b.Z), nx = b.Elite ? NextNode(b) : Nav.Downhill(Flow, n);
                 if (nx >= 0) { gx = Nav.NX[nx]; gz = Nav.NZ[nx]; }
