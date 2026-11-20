@@ -1,6 +1,6 @@
 # Metr0niks design backlog
 
-Updated Nov 18, 2026 · @kr0
+Updated Nov 20, 2026 · @kr0
 
 Content that was designed (most of it accepted by kr0) but is not in the game yet. When Hardlight became the game on 2026-11-15, the [GDD](gdd.md) was rewritten to describe only what plays today; these designs moved here so nothing is lost. The full rules text for each is in the last general-rules GDD, [archive/gdd-2026-11-15.md](../archive/gdd-2026-11-15.md), under the section named in each row. Building one moves it back into the GDD (and its numbers are re-checked against the build). Ideas kr0 has not adopted stay in [proposals](proposals.md).
 
@@ -55,6 +55,9 @@ All under Raid rules (Contracts, Sector conditions) in the archive.
 | Generator marks | Turrets, cameras, patrols and vaults are marked by the district generator but nothing uses them yet | (build only) |
 | Demolition raid | Bring down a marked State tower before 4 minutes run out; double collapse scrap. Folded into Strike (2026-11-16: the charge brings the structure down); can return as its own raid type | Campaign spec (design/plans) |
 | Hold raid | Defend a liberated uplink node through four waves of counterattack (endgame) | Campaign spec (design/plans) |
+| Rail-riding mechs | Parked, lab first (kr0, Review Desk 2026-11-20: "Lab prototype later"). Dash onto metroliner tracks, overpass rails or Foundry conveyors to mag-clamp and ride at speed, shooting the light gun, then jump off. A lab scene comes before any GDD change: scale, few long lines in a small district, and a fast mech skipping fights are the risks | [JSR options](jsr-influence-options.md), option 5 |
+
+Not planned: Krew tagging of propaganda boards and the tag editor (kr0, Review Desk 2026-11-20: keep tear-down only, as [GDD-D135](../decisions/gdd-decisions.md)). The tag editor ([JSR options](jsr-influence-options.md), option 6) waits on tagging, so it waits too.
 
 ## Players and interface
 
@@ -64,6 +67,7 @@ All under Raid rules (Contracts, Sector conditions) in the archive.
 | Saving to disk | Not wanted for now: kr0 chose the resume code as the only save (2026-11-18, [TDD-D40](../decisions/tdd-decisions.md)). A local save file is built but switched off (`PersistCampaign` false) |
 | Match stats in full | About 15 stats per pilot per wave and a per-wave chart in the raid report (kills by source, damage taken by source, pods stolen, Bandwidth spent, and so on) |
 | Music | The Warden's own theme, rising a step each time a leg breaks |
+| Pirate radio | Accepted direction (kr0, Review Desk 2026-11-20: "Radio, synthwave plus breakbeat"). The Krew comms become a pirate station cutting into the State's grid: a host reads the drop splash, the Uplink beats and the raid receipt on air, and the music plays as a radio mix that widens the synthwave spine with breakbeat. The station, its host and its lines wait on the lore-writer; needs a decision row before it is tagged Planned in the GDD ([JSR options](jsr-influence-options.md), option 3) |
 | Settings | Remappable keys (the key map, saved bindings in `keys.json` and arrow keys are built; a Keys row in Settings and prompts that name the bound key are not) |
 
 ## Metro Lab (paused lab)

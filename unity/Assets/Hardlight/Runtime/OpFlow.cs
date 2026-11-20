@@ -31,6 +31,7 @@ namespace Hardlight.Runtime
 
         /// <summary>The raid spec a step builds (null: the plain Uplink raid in the Undercity). Op 2 is the Foundry Belt's: its Convoy, Strike and Uplink raids run on the
         /// Foundry with the Furnace draft (the Convoy at normal heat, RaidSpec.FurnaceDraftOn); every other district still plays the plain raid until its slice lands.</summary>
+        public const float FoundryUplinkSniperRefill = 20f;   // GDD-D143 (kr0, 2026-11-20): while the boss lives a dead sniper is replaced after this long (4 alive at most)
         public const int FoundryUplinkSnipers = 3;   // GDD-D143: the Foundry Uplink is the Juggernaut plus this many more snipers
 
         public static RaidSpec SpecFor(OpStamp s)
@@ -42,7 +43,7 @@ namespace Hardlight.Runtime
             {
                 case StepKind.Convoy: return RaidSpec.Convoy(s.Alert);
                 case StepKind.Strike: return RaidSpec.Strike(s.Alert);
-                case StepKind.Uplink: return new RaidSpec { Kind = RaidKind.Uplink, Profile = ProfileId.FoundryBelt, Rule = RaidRule.FurnaceDraft, Alert = s.Alert, Tune = MissionTune.Default.With(t => t.UplinkSnipers = FoundryUplinkSnipers) };
+                case StepKind.Uplink: return new RaidSpec { Kind = RaidKind.Uplink, Profile = ProfileId.FoundryBelt, Rule = RaidRule.FurnaceDraft, Alert = s.Alert, Tune = MissionTune.Default.With(t => { t.UplinkSnipers = FoundryUplinkSnipers; t.UplinkSniperRefill = FoundryUplinkSniperRefill; }) };
                 default: return null;
             }
         }

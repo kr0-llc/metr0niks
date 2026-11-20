@@ -8,3 +8,5 @@ Government unit for Hardlight Raid. The Elite of the State police walkers: an up
 | `reference.html` | The one clean reference page; canon images only |
 
 Use `canon/turnaround-v1.jpg` as the reference image in every run for this unit.
+| `canon/loadout-v1.jpg` | Loadout sheet (ASSET-076, kept 2026-11-20): riot gun on the right forearm, shock spear in the left fist |
+| `canon/gun-forearm-v1.png`, `canon/spear-v1.png` | Clean part images of the gun forearm and the spear (the mesh sources) |
