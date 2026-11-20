@@ -60,6 +60,19 @@ namespace Hardlight.Netplay
 
         public void SetReady(bool ready) { PilotList[0].Ready = ready; if (!ready) CountdownLeft = -1; dirty = true; }
 
+        /// TDD-D50 (c): the host's own pilot plays a dev campaign (HlGame.PushPilot).
+        public void SetLocalDev(bool dev) { if (PilotList[0].Dev == dev) return; PilotList[0].Dev = dev; dirty = true; }
+
+        /// TDD-D50 (c): the Lobby's trailing mask, a bit per slot whose pilot plays a dev campaign (at most 8 slots).
+        public int DevMask() { int m = 0; for (int i = 0; i < PilotList.Count && i < 8; i++) if (PilotList[i].Dev) m |= 1 << i; return m; }
+
+        /// TDD-D50 round 2 (exploit-hunter EX-1): a raid built with the host's dev console numbers (a changed move tune, `tune`, or the
+        /// GDD-D133 rules switch, `bosses warden`) is a dev room too, so no pilot banks it.
+        public static bool DevSetup(RaidSetup s) => s != null && ((s.Move != null && !s.Move.IsDefault) || s.Rules != null);
+
+        /// TDD-D50 (c): a room with a connected dev pilot is a dev room: its raid banks nothing on any machine.
+        public bool DevRoomNow { get { foreach (var p in PilotList) if (p.Connected && p.Dev) return true; return false; } }
+
         public void SetLevel(int level) { HostLevel = Math.Max(1, Math.Min(PilotList[0].Highest, level)); dirty = true; }
 
         // The op step the room plays (Foundry slice 6a, campaign spec section 11): the host's op, step, step kind (a Metr0niks.Core.StepKind)
@@ -113,6 +126,7 @@ namespace Hardlight.Netplay
             var loadouts = new Loadout[Players];
             for (int i = 0; i < Players; i++) loadouts[i] = PilotList[i].Loadout ?? Loadout.Starter();
             setup = new RaidSetup { Seed = Seed, DistrictSeed = HlTune.Seed, Level = lvl, Players = Players, Plan = LevelPlan.For(Seed, lvl), Loadouts = loadouts, Move = TuneSource?.Invoke(), Rules = RaidSetup.WireRules(RulesSource?.Invoke()), Spec = SpecSource?.Invoke() };
+            setup.DevRoom = DevRoomNow || DevSetup(setup);   // TDD-D50 (c): Setup bit 16; round 2 (EX-1): the host's dev tune or rules switch too
             int maxRtt = 0; foreach (var p in PilotList) if (p.Slot != 0) maxRtt = Math.Max(maxRtt, p.PingMs);
             DelayTicks = DelayFor(maxRtt);
             closed = 0; log.Clear(); hostHash.Clear(); clientHash.Clear(); CountdownLeft = -1;
@@ -340,6 +354,7 @@ namespace Hardlight.Netplay
             var w = new W(MsgKind.Lobby).I(EffectiveLevel).I(HostLevel).I(Seed).F((float)CountdownLeft).B((byte)PilotList.Count);
             foreach (var p in PilotList) w.I(p.Slot).Str(p.Name).I(p.Level).I(p.Highest).Bool(p.Ready).Bool(p.Connected).I(p.PingMs).Str(p.Summary).Str(p.Token == "host" ? "host" : "");
             w.I(OpId).I(OpStep).B(OpKind).I(OpAlert);   // slice 6a: the room's op, trailing (a guest without it reads no op)
+            w.B((byte)DevMask());                       // TDD-D50 (c): the dev pilots, trailing after the op (an older guest stops reading before it)
             var data = w.Done();
             foreach (var kv in slotOf) Send(kv.Key, data);
         }
@@ -386,6 +401,7 @@ namespace Hardlight.Netplay
             {
                 case MsgKind.PilotSet:
                     p.Name = PilotNames.ForSlot(r.Str(), slot); p.Level = r.I(); p.Highest = r.I(); p.Ready = r.Bool(); p.Summary = r.Str(); p.Loadout = r.Loadout();
+                    p.Dev = r.More && r.B() != 0;   // TDD-D50 (c): the trailing dev byte; a guest without it is clean
                     if (!p.Ready) CountdownLeft = -1;
                     dirty = true; break;
                 case MsgKind.Cancel: p.Ready = false; CountdownLeft = -1; dirty = true; break;

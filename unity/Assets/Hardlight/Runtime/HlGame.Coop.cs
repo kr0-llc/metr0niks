@@ -38,6 +38,7 @@ namespace Hardlight.Runtime
         {
             if (Campaign == null || Link == null) return;
             var s = Campaign.Save;
+            if (Link.Host != null) Link.Host.SetLocalDev(IsDevCampaign); else if (Link.Client != null) Link.Client.SetDev(IsDevCampaign);   // TDD-D50 (c): the room sees a dev pilot
             Link.SetLocalPilot(PilotName, s.Level, s.Highest, Campaign.ToLoadout());
             if (Link.Host != null)
             {
@@ -66,6 +67,7 @@ namespace Hardlight.Runtime
         {
             garageRoot.gameObject.SetActive(false); var save = Campaign.Save;
             RaidSeed = setup.Seed; BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = setup.Plan;
+            RaidDevRoom = setup.DevRoom;                   // TDD-D50 (c): a dev pilot in the room at the start: the raid banks nothing here
             PrepareNetOp(setup);                           // HlGame.Ops: the room's op; this pilot's own op joins or moves on from its rest stop
             BeginRaidMark(setup.Seed);
             Save(save);                                    // EX-1: the in-raid mark is on disk before the first tick
@@ -110,7 +112,7 @@ namespace Hardlight.Runtime
             if (Link.Host != null && Phase != Phase.Raid) PushRoomOp();   // HlGame.Ops: the room's op follows every change of the host's (review M2)
             if (feed.TakeSetup(out var setup))
             {
-                if (Phase == Phase.Raid && run.NetLive) { run.StartNetRaid(setup, feed); run.Hud.Partner.Names = Names(feed); }     // a resync or a rejoin: rebuilt from the host's log
+                if (Phase == Phase.Raid && run.NetLive) { run.StartNetRaid(setup, feed); run.Hud.Partner.Names = Names(feed); RaidDevRoom = setup.DevRoom; }     // a resync or a rejoin: rebuilt from the host's log
                 else if (Phase == Phase.Lobby || Phase == Phase.Garage) StartNetDrop(setup, feed);
             }
             if (LeftBehind(Phase == Phase.Raid, ended, Link.Client)) { RoomEndedWithoutMe(); return; }

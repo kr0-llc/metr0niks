@@ -22,6 +22,8 @@ namespace Hardlight.Netplay
         public const double LobbyGiveUp = 2.0;
         double lobbyInRaidSince = -1;
         public Loadout Loadout; public int Level = 1, Highest = 1; public bool Ready;
+        /// TDD-D50 (c): this pilot plays a dev campaign; sent as PilotSet's trailing byte (a host without it reads a clean pilot).
+        public bool Dev { get; private set; }
         bool sentHello; double helloAt; NetErr? byeWhy;
 
         public NetClient(INetTransport t, Func<double> clock, string token, string name, NetConfig cfg = null) : base(t, clock, cfg)
@@ -36,10 +38,14 @@ namespace Hardlight.Netplay
 
         public void SetReady(bool ready) { Ready = ready; SendSet(); }
 
+        /// TDD-D50 (c): the dev mark of this pilot's campaign (HlGame.PushPilot); a change is sent at once.
+        public void SetDev(bool dev) { if (Dev == dev) return; Dev = dev; SendSet(); }
+
         void SendSet()
         {
             if (!Welcomed || Phase != NetPhase.Lobby) return;
-            Send(0, new W(MsgKind.PilotSet).Str(Name).I(Level).I(Highest).Bool(Ready).Str(Summary(Loadout)).Loadout(Loadout ?? Metr0niks.Core.Loadout.Starter()).Done());
+            Send(0, new W(MsgKind.PilotSet).Str(Name).I(Level).I(Highest).Bool(Ready).Str(Summary(Loadout)).Loadout(Loadout ?? Metr0niks.Core.Loadout.Starter())
+                .B((byte)(Dev ? 1 : 0)).Done());   // TDD-D50 (c): the trailing dev byte
         }
 
         public void CancelReady() { Ready = false; if (Welcomed) Send(0, new W(MsgKind.Cancel).Done()); }
@@ -178,6 +184,8 @@ namespace Hardlight.Netplay
             if (LocalSlot >= 0 && LocalSlot < n) { PingMs = PilotList[LocalSlot].PingMs; Ready = PilotList[LocalSlot].Ready; }
             if (r.More) { HostOpId = r.I(); HostOpStep = r.I(); HostOpKind = r.B(); HostOpAlert = r.I(); }   // slice 6a: the room's op (NetHost.SetOp)
             else { HostOpId = 0; HostOpStep = 0; HostOpKind = 0; HostOpAlert = 0; }
+            int devMask = r.More ? r.B() : 0;   // TDD-D50 (c): the dev pilots, a bit per slot after the op block (an older host: none)
+            for (int i = 0; i < PilotList.Count; i++) PilotList[i].Dev = i < 8 && (devMask & (1 << i)) != 0;
         }
 
         int lastHashSent;

@@ -353,6 +353,248 @@ namespace Hardlight.Tests.Dev
             { "mk", DevConsole.NetPolicy.Lobby }, { "item", DevConsole.NetPolicy.Lobby }, { "convoy", DevConsole.NetPolicy.Lobby }, { "strike", DevConsole.NetPolicy.Lobby },
         };
 
+        // ---- TDD-D50 (Accepted, kr0 2026-11-19; exploit-hunter EX-1): which commands mark the campaign dev
+
+        static readonly Dictionary<string, DevConsole.Taint> TaintTable = new Dictionary<string, DevConsole.Taint>
+        {
+            // (a) edits of the campaign: solo and in the co-op lobby
+            { "level", DevConsole.Taint.Campaign }, { "scrap", DevConsole.Taint.Campaign }, { "give", DevConsole.Taint.Campaign }, { "fit", DevConsole.Taint.Campaign },
+            { "loadout", DevConsole.Taint.Campaign }, { "hand", DevConsole.Taint.Campaign }, { "unlock", DevConsole.Taint.Campaign }, { "op", DevConsole.Taint.Campaign },
+            { "mk", DevConsole.Taint.Campaign }, { "item", DevConsole.Taint.Campaign }, { "restart", DevConsole.Taint.Campaign },   // round 2 (EX-3): the dev climb raid
+            // (b) what a solo raid banks: solo only (a co-op host op marks the raid Dev.Used instead)
+            { "rscrap", DevConsole.Taint.SoloRaid }, { "god", DevConsole.Taint.SoloRaid }, { "infinite", DevConsole.Taint.SoloRaid }, { "freeze", DevConsole.Taint.SoloRaid },
+            { "wave", DevConsole.Taint.SoloRaid }, { "stop", DevConsole.Taint.SoloRaid }, { "spawn", DevConsole.Taint.SoloRaid }, { "clear", DevConsole.Taint.SoloRaid },
+            { "killall", DevConsole.Taint.SoloRaid }, { "crackdown", DevConsole.Taint.SoloRaid }, { "boss", DevConsole.Taint.SoloRaid }, { "armor", DevConsole.Taint.SoloRaid },
+            { "heat", DevConsole.Taint.SoloRaid }, { "atb", DevConsole.Taint.SoloRaid }, { "cast", DevConsole.Taint.SoloRaid }, { "tp", DevConsole.Taint.SoloRaid },
+            { "noclip", DevConsole.Taint.SoloRaid }, { "timescale", DevConsole.Taint.SoloRaid }, { "bandwidth", DevConsole.Taint.SoloRaid },
+            // round 2 (EX-1): the next raid's numbers, solo only and only when not the default (a co-op host's make a dev room)
+            { "tune", DevConsole.Taint.SoloRules }, { "bosses", DevConsole.Taint.SoloRules },
+            // none: views and reads, `seed` (marks itself for a level code), a load (resume keeps the code's own mark), a fresh campaign, and setup/scenario (their fields mark one by one)
+            { "help", DevConsole.Taint.None }, { "cam", DevConsole.Taint.None }, { "look", DevConsole.Taint.None }, { "netsight", DevConsole.Taint.None }, { "hud", DevConsole.Taint.None },
+            { "screenshot", DevConsole.Taint.None }, { "log", DevConsole.Taint.None }, { "code", DevConsole.Taint.None }, { "seed", DevConsole.Taint.None },
+            { "resume", DevConsole.Taint.None }, { "freshsave", DevConsole.Taint.None }, { "persist", DevConsole.Taint.None },
+            { "convoy", DevConsole.Taint.None }, { "strike", DevConsole.Taint.None }, { "scenario", DevConsole.Taint.None }, { "setup", DevConsole.Taint.None },
+            { "scenarios", DevConsole.Taint.None }, { "check", DevConsole.Taint.None },
+        };
+
+        [Test] public void Taint_EveryCommandHasItsRow()
+        {
+            var c = Console(NewRaid()); var names = new List<string>(c.CommandNames());
+            foreach (var n in names) { Assert.IsTrue(TaintTable.ContainsKey(n), "no taint row in the table for " + n); Assert.AreEqual(TaintTable[n], c.TaintOf(n), n); }
+            Assert.AreEqual(TaintTable.Count, names.Count, "every row is a registered command");
+        }
+
+        [Test] public void MarksCampaign_CampaignAlways_SoloRaidInSoloOnly_NoneNever()
+        {
+            Assert.IsTrue(DevConsole.MarksCampaign(DevConsole.Taint.Campaign, false)); Assert.IsTrue(DevConsole.MarksCampaign(DevConsole.Taint.Campaign, true));
+            Assert.IsTrue(DevConsole.MarksCampaign(DevConsole.Taint.SoloRaid, false)); Assert.IsFalse(DevConsole.MarksCampaign(DevConsole.Taint.SoloRaid, true));
+            Assert.IsFalse(DevConsole.MarksCampaign(DevConsole.Taint.None, false)); Assert.IsFalse(DevConsole.MarksCampaign(DevConsole.Taint.None, true));
+        }
+
+        [Test] public void Solo_RaidSideCommands_MarkTheCampaign()   // (b)
+        {
+            foreach (var line in new[] { "rscrap 500", "god on", "wave 4", "spawn walker", "heat 20", "killall" })
+            {
+                var c = Console(NewRaid()); StringAssert.DoesNotStartWith("error", c.Run(line), line);
+                Assert.IsTrue(c.MarkedDev, line + " marks the campaign in solo");
+            }
+        }
+
+        [Test] public void Solo_ViewAndReadCommands_DoNotMark()
+        {
+            var c = Console(NewRaid());
+            foreach (var line in new[] { "help", "look", "log state", "check", "cam chase", "hud on", "netsight open" }) c.Run(line);
+            Assert.IsFalse(c.MarkedDev);
+        }
+
+        [Test] public void AFailedCommand_DoesNotMark()
+        {
+            var c = Console(NewRaid());
+            foreach (var line in new[] { "rscrap lots", "wave", "spawn frobnicate", "god maybe", "give frobnicate" }) StringAssert.StartsWith("error", c.Run(line), line);
+            Assert.IsFalse(c.MarkedDev);
+        }
+
+        [Test] public void Coop_HostRaidCommands_DoNotMarkTheCampaign()   // (b): in co-op a host op marks the raid Dev.Used, which banks nothing
+        {
+            foreach (var line in new[] { "god on", "wave 3", "killall", "spawn walker" })
+            {
+                var c = Coop(NewRaid(), guest: false, inRaid: true);
+                StringAssert.DoesNotStartWith("error", c.Run(line), line);
+                Assert.IsFalse(c.MarkedDev, line);
+            }
+        }
+
+        // a running game with its own campaign (no scene): campaign commands write the mark on HlGame.Campaign
+        sealed class GameRig : System.IDisposable
+        {
+            public readonly GameObject Go; public readonly HlGame Game; public readonly DevConsole C; readonly string dirWas;
+            public GameRig(bool coopLobby = false)
+            {
+                dirWas = HlGame.SaveDirOverride;   // EnsureSandbox points it at a temp folder: put it back after
+                Go = new GameObject("dev-taint-game"); Game = Go.AddComponent<HlGame>();
+                Game.Campaign = new Campaign(CampaignSave.NewCampaign(4242));
+                var ctx = DevContext.Of(null, Game); ctx.NetLocked = coopLobby;
+                C = new DevConsole(ctx, new DevSession());
+            }
+            public string Code => CampaignCode.Encode(Game.Campaign.Save);
+            /// The code with the raid seed held fixed: `seed` sets the next raid's seed (the garage's seed field does too), not progress.
+            public string CodeSansSeed { get { var s = Game.Campaign.Save; int seed = s.ClimbSeed; s.ClimbSeed = 1; var c = CampaignCode.Encode(s); s.ClimbSeed = seed; return c; } }
+            public void Dispose() { HlGame.SaveDirOverride = dirWas; UnityEngine.Object.DestroyImmediate(Go); }
+        }
+
+        [Test] public void CampaignCommands_MarkTheCampaign_AndItsCode()   // (a)
+        {
+            foreach (var line in new[] { "level 2", "scrap 100", "give shotgun", "fit reactor mk3", "loadout tank", "hand blackout decoy", "unlock supply", "mk 3", "item supply" })
+                using (var g = new GameRig())
+                {
+                    StringAssert.DoesNotStartWith("error", g.C.Run(line), line);
+                    Assert.IsTrue(g.Game.IsDevCampaign, line + " marks the campaign");
+                    Assert.IsNull(CampaignCode.Decode(g.Code, RulesProfile.Default, out var back), line); Assert.IsTrue(back.Dev, line + ": the code carries it");
+                }
+        }
+
+        [Test] public void CampaignCommands_MarkInTheCoopLobbyToo()
+        {
+            using (var g = new GameRig(coopLobby: true))
+            {
+                StringAssert.DoesNotStartWith("error", g.C.Run("scrap 100"));
+                Assert.IsTrue(g.Game.IsDevCampaign, "my own save in the co-op lobby is marked too");
+            }
+        }
+
+        [Test] public void AFailedCampaignCommand_LeavesItClean()
+        {
+            using (var g = new GameRig())
+            {
+                foreach (var line in new[] { "scrap abc", "give frobnicate", "unlock frobnicate", "fit legs shotgun", "level" }) StringAssert.StartsWith("error", g.C.Run(line), line);
+                Assert.IsFalse(g.Game.IsDevCampaign);
+            }
+        }
+
+        [Test] public void EveryCommandWithoutATaint_LeavesTheCodeAsItWas()   // the guard: a command added later without its taint shows up here
+        {
+            // these change the campaign by design (a load, a new campaign) or start a raid or a scene; setup and scenario mark per field (DevSetupTests)
+            var skip = new HashSet<string> { "resume", "freshsave", "restart", "convoy", "strike", "screenshot", "setup", "scenario" };
+            var sample = new Dictionary<string, string> { { "cam", "cam chase" }, { "log", "log state" }, { "seed", "seed 5" }, { "hud", "hud on" }, { "netsight", "netsight open" }, { "look", "look" } };
+            using (var g = new GameRig())
+            {
+                var before = g.CodeSansSeed;
+                foreach (var n in g.C.CommandNames())
+                {
+                    if (g.C.TaintOf(n) != DevConsole.Taint.None || skip.Contains(n)) continue;
+                    g.C.Run(sample.TryGetValue(n, out var line) ? line : n);
+                    Assert.AreEqual(before, g.CodeSansSeed, n + " changed the campaign without a taint (the seed byte ignored)");
+                }
+                Assert.IsFalse(g.Game.IsDevCampaign); Assert.IsFalse(g.C.MarkedDev);
+            }
+        }
+
+        [Test] public void Resume_KeepsTheLoadedCodesOwnMark()
+        {
+            using (var g = new GameRig())
+            {
+                var dev = CampaignSave.NewCampaign(9); dev.Dev = true; dev.Bank = 321;
+                g.C.Run("resume " + CampaignCode.Encode(dev));   // no scene: the garage it opens after the load is not built here
+                Assert.AreEqual(321, g.Game.Campaign.Save.Bank, "the code loaded");
+                Assert.IsTrue(g.Game.IsDevCampaign, "a dev code loads dev");
+                g.C.Run("resume " + CampaignCode.Encode(CampaignSave.NewCampaign(9)));
+                Assert.IsFalse(g.Game.IsDevCampaign, "a clean code loads clean: resume itself marks nothing");
+            }
+        }
+
+        // ---- TDD-D50 round 2 (exploit-hunter EX-1..EX-3, review M1, M2)
+
+        [Test] public void MarksCampaign_SoloRulesInSoloOnly()
+        {
+            Assert.IsTrue(DevConsole.MarksCampaign(DevConsole.Taint.SoloRules, false));
+            Assert.IsFalse(DevConsole.MarksCampaign(DevConsole.Taint.SoloRules, true), "a co-op host's tune or bosses makes a dev room instead (NetHost.DevSetup)");
+        }
+
+        [Test] public void Solo_ADevTune_MarksTheCampaign_AListingOrAResetDoesNot()   // EX-1
+        {
+            var go = new GameObject("tune-mark"); try
+            {
+                var run = go.AddComponent<HlRunner>();
+                var c = new DevConsole(DevContext.Of(run, null), new DevSession());
+                c.Run("tune"); c.Run("tune reset"); c.Run("tune MechScale 0.65");   // a list, a reset, and the default value: still the default tune
+                Assert.IsFalse(c.MarkedDev, "a default tune banks as before");
+                c.Run("tune Nonsense 3"); Assert.IsFalse(c.MarkedDev, "a refused field marks nothing");
+                StringAssert.DoesNotStartWith("error", c.Run("tune MechScale 0.5"));
+                Assert.IsTrue(c.MarkedDev, "a changed tune marks the campaign");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test] public void Solo_BossesWarden_MarksTheCampaign_BossesJuggernautDoesNot()   // EX-1
+        {
+            var go = new GameObject("bosses-mark"); try
+            {
+                var run = go.AddComponent<HlRunner>();
+                var a = new DevConsole(DevContext.Of(run, null), new DevSession());
+                a.Run("bosses"); a.Run("bosses juggernaut"); Assert.IsFalse(a.MarkedDev, "today's rules are no dev rules");
+                a.Run("bosses warden"); Assert.IsTrue(a.MarkedDev, "the Warden switch marks the campaign");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test] public void Coop_HostTuneInTheLobby_DoesNotMarkTheCampaign()   // the room's Setup carries it as a dev room instead
+        {
+            var go = new GameObject("tune-coop"); try
+            {
+                var run = go.AddComponent<HlRunner>(); var ctx = DevContext.Of(run, null); ctx.NetLocked = true;   // the co-op lobby, as host
+                var c = new DevConsole(ctx, new DevSession());
+                StringAssert.DoesNotStartWith("error", c.Run("tune MechScale 0.5"));
+                Assert.IsFalse(c.MarkedDev);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test] public void Seed_ALevelCode_MarksTheCampaign_APlainSeedDoesNot()   // EX-3
+        {
+            using (var g = new GameRig())
+            {
+                g.C.Run("seed 5");   // no scene: the garage's seed field it refreshes is not built here
+                Assert.IsFalse(g.Game.IsDevCampaign, "a plain seed is a seed, not progress");
+                g.C.Run("seed 1234-L3");
+                Assert.IsTrue(g.Game.IsDevCampaign, "a level code writes the level, as `level 3` does");
+            }
+        }
+
+        [Test] public void ApplySession_ADevSwitch_MarksTheCampaign_NoSwitchDoesNot()   // EX-2 belt
+        {
+            var clean = new DevConsole(DevContext.Of(NewRaid()), new DevSession()); clean.ApplySession();
+            Assert.IsFalse(clean.MarkedDev, "a raid with no switch on is a clean raid");
+            var session = new DevSession(); session.Flags.God = true;
+            var c = new DevConsole(DevContext.Of(NewRaid()), session); c.ApplySession();
+            Assert.IsTrue(c.MarkedDev, "a raid that starts with god on marks the campaign it banks into");
+        }
+
+        [Test] public void OnCampaignReplaced_DropsTheSessionsSwitches()   // EX-2
+        {
+            var session = new DevSession(); var c = new DevConsole(DevContext.Of(NewRaid()), session);
+            c.Run("god on; freeze on; infinite heat on"); Assert.IsTrue(session.Flags.Any);
+            c.OnCampaignReplaced(); Assert.IsFalse(session.Flags.Any);
+        }
+
+        [Test] public void HlDev_ANewCampaignOverAnOld_ClearsTheSessionsSwitches()   // EX-2: the wiring HlDev.Early does
+        {
+            var was = HlDev.Session.Flags;
+            try
+            {
+                HlDev.WireGame(); HlDev.WireGame();   // idempotent
+                using (var g = new GameRig())
+                {
+                    HlDev.Session.Flags = new DevFlags { God = true, NoClip = true };
+                    g.Game.NewCampaign();
+                    Assert.IsFalse(HlDev.Session.Flags.Any, "a new campaign starts with no dev switch");
+                    HlDev.Session.Flags = new DevFlags { Freeze = true };
+                    g.C.Run("resume " + CampaignCode.Encode(CampaignSave.NewCampaign(9)));   // no scene: the garage it opens after the load is not built here
+                    Assert.IsFalse(HlDev.Session.Flags.Any, "a loaded code starts with no dev switch");
+                }
+            }
+            finally { HlDev.Session.Flags = was; }
+        }
+
         // ---- convoy (the dev way into the Convoy while op 2 waits for the Strike step)
 
         [Test] public void Convoy_IsARegisteredLobbyCommandThatNeedsTheRunningGame()

@@ -30,6 +30,8 @@ Hardlight has a dev console and a scenario system, in the Editor and in developm
 
 What matters most for you: reach any situation with a scenario or a `setup` line instead of playing up to it (sniper, tick and Bulwark checks: `sniper-alley`, `tick-swarm`, `bulwark-street`; Netsight reading: `netsight-full-bandwidth`; pods: `pods-expiring`; late waves: `wave4-elites-mk3`, `level5-final`); keep `check watch on` running so a crash, stall or out-of-range value turns up in the log; put the scenario that reaches each bug in `feedback/synthetic/qa/repro/` (the runbook's Repro files). Switches are deterministic flags on the raid (`Raid.Dev`), off by default, hashed only while on. A dev session never touches kr0's save: the first command that could write it moves the game to a temp folder. Automated runs start with music off. **Automated play (the kiter and ace passes, autopilot sweeps) runs only on kr0's go**; until then write the scenarios and the plan, and kr0 plays by hand.
 
+**Dev campaign mark (TDD-D50).** Any `setup`, scenario or dev command marks the campaign dev, and a dev campaign banks nothing: banking, the receipt, crates and level-up must be tested on a clean campaign by hand.
+
 Resume code: the game no longer saves runs. The garage and report screens show a code and a Copy button; the title screen has a Resume from code box; `code` prints it and `resume CODE` loads it. Put the code in your report to hand a state to the next tester.
 
 ## What you check on screen (UI/UX checklist)

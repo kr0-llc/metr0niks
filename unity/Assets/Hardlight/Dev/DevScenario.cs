@@ -67,30 +67,39 @@ namespace Hardlight.Dev
                 string r; try { r = f(); } catch (Exception e) { r = "error: " + e.Message; }
                 log.Append("  ").Append(what).Append(": ").Append(r).Append('\n');
             }
+            // TDD-D50: a field applied straight through a console method (not c.Exec) marks the campaign as its command would; a field that
+            // goes through c.Exec is marked by Exec itself. Only on success. This is the solo path (co-op goes through ApplyCoop, all Exec).
+            void DoMark(string what, Func<string> f)
+            {
+                string r; bool ok;
+                try { r = f(); ok = r == null || !r.StartsWith("error", StringComparison.Ordinal); } catch (Exception e) { r = "error: " + e.Message; ok = false; }
+                if (ok) c.MarkDevCampaign();
+                log.Append("  ").Append(what).Append(": ").Append(r).Append('\n');
+            }
             var ctx = c.Ctx;
             c.LastScenario = this;
             if (ctx.Net) return CoopEnabled ? ApplyCoop(c) : "error: scenarios are off in co-op (dev switch off)";
             bool hasGame = ctx.Game != null;
             bool restart = false;
 
-            if (scrap >= 0) Do("scrap", () => c.SetBank(scrap));
-            if (!string.IsNullOrEmpty(loadout)) Do("loadout", () => c.Preset(loadout));
+            if (scrap >= 0) DoMark("scrap", () => c.SetBank(scrap));
+            if (!string.IsNullOrEmpty(loadout)) DoMark("loadout", () => c.Preset(loadout));
             foreach (var f in fit) { var line = f; Do("fit " + line, () => c.Exec("fit " + line)); }
             if (mk > 0) Do("mk", () => c.Exec("mk " + mk));
             if (netmk > 0) Do("netmk", () => c.Exec("mk " + netmk + " netsight"));
-            if (hand != null && hand.Count == 3) Do("hand", () => c.SetHand(new[] { (byte)hand[0], (byte)hand[1], (byte)hand[2] }));
+            if (hand != null && hand.Count == 3) DoMark("hand", () => c.SetHand(new[] { (byte)hand[0], (byte)hand[1], (byte)hand[2] }));
             foreach (var it in items ?? new List<string>()) { var line = "item " + it; Do(line, () => c.Exec(line)); }
             if (!string.IsNullOrEmpty(seed)) { if (hasGame) { Do("seed", () => c.SetSeed(seed)); restart = true; } else log.Append("  seed: skipped (needs the running game)\n"); }
-            if (level > 0) { if (hasGame) { Do("level", () => c.SetLevel(level, false)); restart = true; } else log.Append("  level: skipped (needs the running game)\n"); }
+            if (level > 0) { if (hasGame) { DoMark("level", () => c.SetLevel(level, false)); restart = true; } else log.Append("  level: skipped (needs the running game)\n"); }
             if (hasGame && (restart || ctx.Game.Phase != Phase.Raid)) Do("restart", () => c.Restart());
 
             if (ctx.Raid == null) { log.Append("  no raid: the raid-side settings were skipped\n"); return log.ToString().TrimEnd(); }
-            if (bandwidth >= 0f) Do("bandwidth", () => c.Bandwidth(bandwidth));
-            if (rscrap >= 0) Do("rscrap", () => c.RaidScrap(rscrap));
-            if (flags.god) Do("god", () => c.Flag("god", true));
-            if (flags.noclip) Do("noclip", () => c.Flag("noclip", true));
-            if (flags.freeze) Do("freeze", () => c.Flag("freeze", true));
-            foreach (var w in flags.infinite ?? new List<string>()) { var what = w.ToLowerInvariant(); Do("infinite " + what, () => c.Flag("inf" + what, true)); }
+            if (bandwidth >= 0f) DoMark("bandwidth", () => c.Bandwidth(bandwidth));   // (b) solo raid fields mark too
+            if (rscrap >= 0) DoMark("rscrap", () => c.RaidScrap(rscrap));
+            if (flags.god) DoMark("god", () => c.Flag("god", true));
+            if (flags.noclip) DoMark("noclip", () => c.Flag("noclip", true));
+            if (flags.freeze) DoMark("freeze", () => c.Flag("freeze", true));
+            foreach (var w in flags.infinite ?? new List<string>()) { var what = w.ToLowerInvariant(); DoMark("infinite " + what, () => c.Flag("inf" + what, true)); }
             if (wave > 0) Do("wave", () => c.Exec("wave " + wave));
             foreach (var sp in spawns) { var line = "spawn " + sp; Do(line, () => c.Exec(line)); }
             if (elites > 0) Do("elites", () => c.Exec("spawn walker elite " + elites + " ring"));   // a ring, not one stacked point (release pass 2026-11-18)

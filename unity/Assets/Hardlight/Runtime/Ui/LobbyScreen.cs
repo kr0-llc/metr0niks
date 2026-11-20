@@ -18,6 +18,8 @@ namespace Hardlight.Runtime.Ui
         InputField joinField, ipField; Text joinHint, status, error, codeText, addrText, levelText, countText, hint;
         Button hostBtn, joinBtn, hostLan, joinLan, back, cancel, retry, lanOffer, copyCode, copyInvite, ready, start, lvlDown, lvlUp, garage, leave;
         readonly Text[] cardText = new Text[2]; readonly Image[] cardFrame = new Image[2];
+        /// TDD-D50 (c): after the name of a pilot on a dev campaign (the Lobby's dev mask); the room's raid banks nothing.
+        public const string DevTag = "   <color=#ff4f9a>DEV</color>";
         string lastJoinText = "";
         public GameObject Default => entry.activeInHierarchy ? hostBtn.gameObject : room.activeInHierarchy ? ready.gameObject : cancel.gameObject;
 
@@ -187,7 +189,7 @@ namespace Hardlight.Runtime.Ui
                 else
                 {
                     bool you = i == feed.LocalSlot;
-                    sb.Append("<b>P").Append(i + 1).Append("  ").Append(p.Name).Append("</b>").Append(you ? "   (you)" : "").Append('\n');
+                    sb.Append("<b>P").Append(i + 1).Append("  ").Append(p.Name).Append("</b>").Append(you ? "   (you)" : "").Append(p.Dev ? DevTag : "").Append('\n');
                     sb.Append("Level ").Append(p.Level).Append("  ·  Highest ").Append(p.Highest).Append('\n').Append(p.Summary).Append('\n');
                     if (!you || i != 0) sb.Append(p.PingMs > 0 ? p.PingMs + " ms" : "").Append('\n');
                     sb.Append(p.Ready ? "<color=#1fb6a8>READY</color>" : "not ready");

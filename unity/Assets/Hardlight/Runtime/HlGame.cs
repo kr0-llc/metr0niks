@@ -139,6 +139,43 @@ namespace Hardlight.Runtime
         // Co-op dev console (R1-2, R2-2): a raid where a host dev input landed (Raid.Dev.Used, the same on every machine) banks nothing
         // (EndDevRaid), and every later write of the session goes to a temp folder, as the dev console's own sandbox does. Release builds too.
         public const string DevRaidNote = "Dev raid: nothing banked";
+        // TDD-D50 (Accepted, kr0 2026-11-19; exploit-hunter EX-1): a campaign a dev console command edited is a dev campaign (CampaignSave.Dev,
+        // carried by the resume code). A raid on it banks nothing, the EndDevRaid way (a); in co-op a dev pilot in the room makes the raid bank
+        // nothing for everyone (c). Release builds too: this is Runtime, not Hardlight.Dev.
+        public const string DevCampaignNote = "Dev campaign: nothing banked";
+        public const string DevRoomNote = "Raid with a dev pilot: nothing banked";
+        public const string DevCodeNote = "Dev campaign: made with dev tools";
+        /// The campaign carries the dev mark (the garage's and the title's DEV chip).
+        public bool IsDevCampaign => Campaign != null && Campaign.Save.Dev;
+        /// Dev console (DevConsole.Exec): a command edited the campaign, or changed a solo raid. Nothing clears the mark but a new campaign.
+        public void MarkDevCampaign() { if (Campaign != null && !Campaign.Save.Dev) Campaign.MarkDev(); }
+        /// TDD-D50 round 2 (exploit-hunter EX-2, review M1): the campaign in memory is being replaced (a new campaign over an old one, or a
+        /// code load). The dev console clears its session switches (god, noclip, freeze, infinite) here; this clears the next raid's tune and
+        /// rules (`tune`, `bosses`), so none of them carries into a clean campaign's raids.
+        public static event Action CampaignReplaced;
+        void ReplacingCampaign()
+        {
+            if (run != null) { run.Tune = null; run.Rules = null; }
+            CampaignReplaced?.Invoke();
+        }
+
+        /// TDD-D50 round 2: the next raid's settings are a dev console's: a changed move tune (`tune`) or another rules profile (`bosses warden`).
+        public static bool DevRules(HlMoveTune tune, RulesProfile rules) => (tune != null && !tune.IsDefault) || (rules != null && rules != RulesProfile.Default);
+
+        /// TDD-D50 round 2 (review M2, EX-1, EX-3): a solo drop-in that plays a dev climb raid (`restart`, `level N`, `convoy`, `strike`) or a
+        /// dev tune or rules marks the campaign: such a raid is outside the op flow or under dev numbers, so it banks nothing.
+        public static bool DevDrop(bool devClimb, HlMoveTune tune, RulesProfile rules) => devClimb || DevRules(tune, rules);
+
+        /// The last raid banked nothing and ended in this pilot's death (review m1): the receipt says MECH DESTROYED, not EXTRACTED.
+        public bool LastNothingBankedDeath { get; private set; }
+
+        /// The current co-op raid's Setup carried RaidSetup.DevRoomBit (a dev pilot was in the room at the start); false for a solo raid.
+        public bool RaidDevRoom { get; private set; }
+
+        /// Which note a raid's end shows when it banks nothing, or null when it banks: a dev raid (Raid.Dev.Used, or a dev `convoy`/`strike`)
+        /// first, then this pilot's dev campaign, then a dev room for a clean pilot.
+        public static string NothingBankedNote(bool devRaid, bool devCampaign, bool devRoom)
+            => devRaid ? DevRaidNote : devCampaign ? DevCampaignNote : devRoom ? DevRoomNote : null;
         public bool DevSandboxed { get; private set; }
         public void SandboxDevRaid()
         {
@@ -154,6 +191,8 @@ namespace Hardlight.Runtime
         public void NewCampaign()
         {
             if (PersistCampaign) { EnsureStore(); Store.Backup(); }   // the old save is kept as player-0.bak.json
+            if (Campaign != null) ReplacingCampaign();      // TDD-D50 round 2 (EX-2): the old campaign's dev state stays with it
+            DevClimb = false;                                // review M2: a NEW CLIMB never drops into the dev climb raid; `restart`/`level` set it after this
             int seed = Math.Abs(Environment.TickCount) % 1000000 + 1;
             Campaign = new Campaign(CampaignSave.NewCampaign(seed));
             Save(Campaign.Save);
@@ -174,9 +213,11 @@ namespace Hardlight.Runtime
             var err = CampaignCode.Decode(text, RulesProfile.Default, out var save);
             if (err != null) return err;
             if (PersistCampaign) { EnsureStore(); Store.Backup(); }   // the save on disk is kept before the code replaces it (review M5)
+            ReplacingCampaign();                                  // TDD-D50 round 2 (EX-2): a loaded code starts with no dev switches
             Campaign = new Campaign(save); LoadError = null; SeedText = ""; RollSeed(); DevClimb = false; ForgetCollectionMarks();
             Save(Campaign.Save);                                  // the loaded campaign is the save now (the old file is the backup)
-            Toast = "Campaign loaded from the code: level " + save.Level + ", " + save.Bank + " scrap.";
+            Toast = save.Dev ? DevCodeNote + ": level " + save.Level + ", " + save.Bank + " scrap. Its raids bank nothing."   // TDD-D50
+                             : "Campaign loaded from the code: level " + save.Level + ", " + save.Bank + " scrap.";
             return null;
         }
 
@@ -220,6 +261,8 @@ namespace Hardlight.Runtime
         {
             if (Campaign == null) NewCampaign();
             if (!PrepareSoloDrop(out var op)) return;      // HlGame.Ops: the op's step; or the city map or a rest stop opens instead
+            RaidDevRoom = false;                           // TDD-D50 (c): a solo raid has no room
+            if (DevDrop(DevClimb, run.Tune, run.Rules)) MarkDevCampaign();   // TDD-D50 round 2: a dev climb raid or dev numbers mark the campaign
             garageRoot.gameObject.SetActive(false); var save = Campaign.Save; LastReport = null;
             int seed = op.IsOp ? OpSeed(op) : ChosenSeed; RaidSeed = seed;
             int level = op.IsOp ? op.Alert : save.Level;   // an op raid plays at the op's alert (alert n = level n)
@@ -258,25 +301,40 @@ namespace Hardlight.Runtime
 
         // R2-2 (kr0-pending default): a raid a host dev input touched (Raid.Dev.Used, the same on every machine) banks nothing for anyone:
         // no scrap, no level, no wear, no death; the in-raid mark is cleared. So neither the save nor the resume code ever carries it.
-        bool EndDevRaid()
+        // TDD-D50: the same end for a raid on a dev campaign (a) and for a co-op raid with a dev pilot in the room (c). It runs first in
+        // OnExtracted and EndByDeath, before anything banks (climb, op and dev climb raids, solo and co-op).
+        bool EndDevRaid(bool death)
         {
             // a Convoy or Strike raid the dev console started (`convoy`, `strike`): nothing banks until the op flow plays real Convoys (op 2 waits for the Strike step)
             bool devConvoy = run.Raid != null && run.Raid.Spec != null && run.Raid.Spec.Kind != RaidKind.Uplink && !RaidOp.IsOp;
-            if (run.Raid == null || !(run.Raid.Dev.Used || devConvoy)) return false;
-            ended = true; LastWasDeath = false; LastClimbComplete = false;
+            if (!EndBankingNothing(run.Raid, devConvoy, RaidDevRoom, death)) return false;
+            OnNetRaidOver();
+            return true;
+        }
+
+        /// The campaign side of EndDevRaid: when the raid banks nothing (NothingBankedNote), ends it with no scrap, no level or op step,
+        /// no wear, no death and no crate item, clears the in-raid mark, writes the save and shows the note. Returns false (and changes
+        /// nothing) when the raid banks. Public so an EditMode test drives it without a scene.
+        public bool EndBankingNothing(Raid raid, bool devConvoy, bool devRoom, bool death = false)
+        {
+            if (raid == null || Campaign == null) return false;
+            var note = NothingBankedNote(raid.Dev.Used || devConvoy, IsDevCampaign, devRoom);
+            if (note == null) return false;
+            ended = true; LastWasDeath = false; LastClimbComplete = false;   // no death counted: the report is a receipt with nothing banked
+            LastCrateItem = 0; LastCrateLeft = false; LastCubesLost = 0; LastNothingBankedDeath = death;   // review m1: nothing from an earlier raid on it
             Campaign.Save.InRaid = false;
             LevelAfter = Campaign.Save.Level;
             Save(Campaign.Save);
-            Toast = DevRaidNote;
-            if (Link != null) Link.Toasts.Push(DevRaidNote, NetLink.Now, true);
-            OnNetRaidOver();
+            Toast = note;
+            if (Link != null) Link.Toasts.Push(note, NetLink.Now, true);
             return true;
         }
 
         void OnExtracted()
         {
             SnapReport();
-            if (EndDevRaid()) return;
+            if (EndDevRaid(false)) return;
+            LastNothingBankedDeath = false;
             {
                 // Co-op (kr0 2026-11-15, 2026-11-18 GDD-D136): if anyone on the team extracts, the raid is a success for every pilot,
                 // down or not: each takes its wear and moves to the next level; a pilot who is down banks nothing (no scrap, no crate item). A raid below the pilot's own level
@@ -301,7 +359,8 @@ namespace Hardlight.Runtime
         void EndByDeath()
         {
             SnapReport();
-            if (EndDevRaid()) return;
+            if (EndDevRaid(true)) return;
+            LastNothingBankedDeath = false;
             ended = true; LastWasDeath = true; LastClimbComplete = false; LastCrateItem = 0; LastCrateLeft = false; LastCubesLost = 0;   // a death loses the crate item with the scrap
             if (RaidOp.IsOp) OpLost(); else Campaign.Lose();   // HlGame.Ops: back to the op's last rest stop
             LevelAfter = Campaign.Save.Level;

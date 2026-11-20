@@ -21,6 +21,10 @@ namespace Hardlight.Netplay
         public RulesProfile Rules;                        // null = RulesProfile.Default; GDD-D133's switch (RulesProfile.WardenUplink) is flag bit 2 on the wire
         public RaidSpec Spec;                             // null = the Uplink / Undercity spec at Level (the old raid). Its Alert is Level: Build and the wire both take it from there (TDD-D37)
         public const byte TuneBit = 1, MissionBit = 2, WardenBit = 4, SpecBit = 8;   // Setup flag bits: 0 the changed HlMoveTune (TDD-D28), 1 a changed MissionTune (TDD-D41), 2 GDD-D133's switch, 3 the spec's kind, profile, rule and boss (TDD-D37)
+        /// TDD-D50 (c): bit 4, a pilot in the room was on a dev campaign at the start, so the raid banks nothing on any machine. No body
+        /// bytes, no hash term, no protocol bump (32 is the retired Overtime bit). An older host never sets it: a clean room.
+        public const byte DevRoomBit = 16;
+        public bool DevRoom;
         /// <summary>The spec a machine builds from: Spec with its Alert set to Level, or null for the plain one.</summary>
         public RaidSpec BuildSpec => Spec == null ? null : Spec.Alert == Level ? Spec : Spec.With(x => x.Alert = Level);
         /// <summary>True when the wire must carry the spec's kind, profile, rule and boss (a plain spec, even with a changed MissionTune, needs only the tune).</summary>
@@ -39,6 +43,7 @@ namespace Hardlight.Netplay
     {
         public int Slot; public string Name = ""; public int Level = 1, Highest = 1; public bool Ready, Connected; public int PingMs;
         public string Summary = ""; public string Token = ""; public Loadout Loadout;
+        public bool Dev;   // TDD-D50 (c): this pilot plays a dev campaign (PilotSet's trailing byte; the Lobby's trailing mask)
     }
 
     // Little binary messages on a byte[]; a tick of input is about 37 bytes a pilot. Engine-free.
@@ -79,7 +84,7 @@ namespace Hardlight.Netplay
             I(s.Seed).I(s.DistrictSeed).I(s.Level).I(s.Players);
             bool tuned = s.Move != null && !s.Move.IsDefault;
             bool warden = s.Rules != null && WaveTable.WardenSwitch(s.Rules);
-            B((byte)((tuned ? RaidSetup.TuneBit : 0) | (s.WiresMission ? RaidSetup.MissionBit : 0) | (warden ? RaidSetup.WardenBit : 0) | (s.WiresSpec ? RaidSetup.SpecBit : 0)));   // flag byte: see RaidSetup's bits
+            B((byte)((tuned ? RaidSetup.TuneBit : 0) | (s.WiresMission ? RaidSetup.MissionBit : 0) | (warden ? RaidSetup.WardenBit : 0) | (s.WiresSpec ? RaidSetup.SpecBit : 0) | (s.DevRoom ? RaidSetup.DevRoomBit : 0)));   // flag byte: see RaidSetup's bits
             if (tuned) { var v = s.Move.ToArray(); b.Write(HlMoveTune.WireHash); b.Write((byte)v.Length); foreach (float f in v) b.Write(f); }
             if (s.WiresSpec) b.Write(s.Spec.WireBytes());   // protocol 11 (TDD-D37)
             if (s.WiresMission) { var v = s.Spec.Tune.ToArray(); b.Write(MissionTune.WireHash); b.Write((byte)v.Length); foreach (float f in v) b.Write(f); }   // protocol 11 (TDD-D41)
@@ -152,6 +157,7 @@ namespace Hardlight.Netplay
                 if (s.Spec.Tune == null) throw new InvalidDataException("mission tune has " + n1 + " fields (this build has " + MissionTune.WireCount + ") or a value that is not finite and non-negative");
             }
             if ((flags & RaidSetup.WardenBit) != 0) s.Rules = RulesProfile.WardenUplink;   // GDD-D133's switch: the host's `bosses warden`
+            s.DevRoom = (flags & RaidSetup.DevRoomBit) != 0;                               // TDD-D50 (c): a dev pilot in the room
             if (Bool()) s.Plan = new LevelPlan { Level = I(), Contract = (Contract)I(), Condition = (Condition)I(), Twist = (Twist)I() };
             int n = b.ReadByte(); s.Loadouts = new Loadout[n];
             for (int i = 0; i < n; i++) s.Loadouts[i] = Loadout();
