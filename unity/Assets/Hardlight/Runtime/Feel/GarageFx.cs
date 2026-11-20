@@ -16,7 +16,7 @@ namespace Hardlight.Runtime.Feel
         public const float Dissolve = 0.5f, ReducedDissolve = 0.3f, MapFade = 0.25f;
         // a fit: the mech drops on its slings in JoltDown, then settles back with one small overshoot over JoltBack
         public const float JoltDrop = 0.22f, JoltDown = 0.06f, JoltBack = 0.38f;
-        public const float GlintTime = 0.35f;
+        public const float GlintTime = 0.6f;   // round 4 GF-2: a longer pink glint at the mount
         public const float ScrollRate = 0.32f;                     // holo lines, metres a second
         public const float IdleBob = 0.035f;
 
@@ -48,6 +48,18 @@ namespace Hardlight.Runtime.Feel
         /// bay arrives first. Reduced effects: there at once.
         public const float UiDelay = 0.6f, UiFade = 0.4f;
         public static float UiAlpha(float t, bool reduced) => reduced || t < 0f ? 1f : Clamp01((t - UiDelay) / UiFade);
+        /// Round 4 GF-3: Title to Garage is an ink wipe, not a cross of two rooms. Ink sweeps in from the left over WipeIn, holds, and
+        /// sweeps out to the right by WipeTime; the title frame goes under the ink. The ink's left and right edges (0..1 of the screen) at t.
+        public const float WipeIn = 0.16f, WipeHold = 0.05f, WipeTime = 0.42f;
+        public static void WipeEdges(float t, out float xMin, out float xMax)
+        {
+            if (t < 0f || t >= WipeTime) { xMin = xMax = 0f; return; }
+            if (t < WipeIn) { xMin = 0f; xMax = Ease(t / WipeIn); return; }
+            xMax = 1f; xMin = t < WipeIn + WipeHold ? 0f : Ease((t - WipeIn - WipeHold) / (WipeTime - WipeIn - WipeHold));
+        }
+        /// True once the ink covers the screen: the title frame can go.
+        public static bool WipeCovered(float t) => t >= WipeIn;
+        static float Ease(float u) { u = Clamp01(u); return u * u * (3f - 2f * u); }
         public static float DissolveAlpha(float t, bool reduced) => t <= 0f ? 1f : Clamp01(1f - t / (reduced ? ReducedDissolve : Dissolve));
 
         /// The ink cover between the garage and the city map, 1 to 0 over MapFade.
@@ -207,6 +219,7 @@ namespace Hardlight.Runtime.Feel
                 if (b.Jolt > 0f) mech.Jolt(b.Jolt);
                 if (b.Sparks > 0 && stage != null && stage.Ambient != null) stage.Ambient.Sparks(at, b.Sparks, (at - mech.transform.position).normalized);
                 if (b.Glint > 0f) { PlaceGlint(at, b.Glint); glintT = 0f; }
+                if (b.Hook == GarageHook.Buy || b.Hook == GarageHook.Fit) lineT = 0f;   // the BOUGHT / FITTED line pops
             }
             if (b.Drawer && stage != null && stage.CrewMotion != null) stage.CrewMotion.Ring();
         }
@@ -245,6 +258,7 @@ namespace Hardlight.Runtime.Feel
             TickIntro(g, dt, reduced);
             TickFades(dt, reduced);
             TickCount(dt, reduced);
+            TickLine(dt, reduced);
             TickBeats(dt, inBay);
             TickLoops(dt, inBay);
             if (inBay && g.Campaign != null && countT < 0f) lastBank = g.Campaign.Save.Bank;   // a repair or an upgrade moves the bank too
@@ -258,7 +272,9 @@ namespace Hardlight.Runtime.Feel
             if (tex == null) return;                     // the live-garage title: the bay was already showing, the push alone carries it
             BuildOverlay();
             held.texture = tex; heldFit.aspectRatio = tex.width / (float)Mathf.Max(1, tex.height);
-            held.color = Color.white; overlay.gameObject.SetActive(true); dissolveT = 0f;
+            held.color = Color.white; overlay.gameObject.SetActive(true);
+            if (reduced) { dissolveT = 0f; return; }   // reduced effects: the short fade, no sweep
+            wipeT = 0f; fadeImg.color = HlUi.Ink0; SetInk(0f, 0f); fade.gameObject.SetActive(true);
         }
 
         CanvasGroup uiGroup;
@@ -287,11 +303,23 @@ namespace Hardlight.Runtime.Feel
         void StartMapFade()
         {
             BuildOverlay();
-            mapT = 0f; fadeImg.color = HlUi.Ink0; fade.gameObject.SetActive(true);
+            mapT = 0f; wipeT = -1f; SetInk(0f, 1f); fadeImg.color = HlUi.Ink0; fade.gameObject.SetActive(true);
         }
+
+        float wipeT = -1f;
+        void SetInk(float xMin, float xMax) { var rt = fadeImg.rectTransform; rt.anchorMin = new Vector2(xMin, 0f); rt.anchorMax = new Vector2(xMax, 1f); rt.offsetMin = rt.offsetMax = Vector2.zero; }
 
         void TickFades(float dt, bool reduced)
         {
+            if (wipeT >= 0f && fadeImg != null)
+            {
+                wipeT += dt;
+                if (game == null || game.Phase != Phase.Garage) wipeT = GarageMotion.WipeTime;
+                GarageMotion.WipeEdges(wipeT, out float a0, out float a1);
+                SetInk(a0, a1);
+                if (GarageMotion.WipeCovered(wipeT) && held != null && held.texture != null) { overlay.gameObject.SetActive(false); held.texture = null; }
+                if (wipeT >= GarageMotion.WipeTime) { wipeT = -1f; SetInk(0f, 1f); fade.gameObject.SetActive(false); if (overlay != null) overlay.gameObject.SetActive(false); }
+            }
             if (dissolveT >= 0f && held != null)
             {
                 dissolveT += dt;
@@ -325,6 +353,18 @@ namespace Hardlight.Runtime.Feel
             var frt = (RectTransform)f.transform; frt.anchorMin = Vector2.zero; frt.anchorMax = Vector2.one; frt.offsetMin = frt.offsetMax = Vector2.zero;
             fadeImg = f.GetComponent<Image>(); fadeImg.raycastTarget = false;
             fade.gameObject.SetActive(false);
+        }
+
+        // round 4 GF-2: the BOUGHT / FITTED line pops (1.35x, back over 0.3 s); reduced effects: no scale
+        float lineT = -1f;
+        public const float LinePop = 0.35f, LinePopTime = 0.3f;
+        public static float LineScale(float t, bool reduced) => reduced || t < 0f || t >= LinePopTime ? 1f : 1f + LinePop * (1f - t / LinePopTime) * (1f - t / LinePopTime);
+        void TickLine(float dt, bool reduced)
+        {
+            if (lineT < 0f || screen == null || screen.Message == null) return;
+            lineT += dt;
+            screen.Message.rectTransform.localScale = Vector3.one * LineScale(lineT, reduced);
+            if (lineT >= LinePopTime) { lineT = -1f; screen.Message.rectTransform.localScale = Vector3.one; }
         }
 
         // the scrap chip counts down to the new bank (a scrap tick as it moves) and pops when it lands

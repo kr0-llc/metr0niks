@@ -412,6 +412,30 @@ namespace Hardlight.Runtime.Garage
             Cable(r, new Vector3(5f, WallH - 2f, -2f), new Vector3(15f, WallH - 2f, -2f), 3.8f, 0.14f, pink, 12);
             Cable(r, new Vector3(-20f, WallH - 2f, 6f), new Vector3(-14f, WallH - 2f, 6f), 3.0f, 0.14f, cyan, 10);
             Cable(r, new Vector3(2f, WallH - 2f, 4f), new Vector3(0.6f, 14f, 1.5f), 2.0f, 0.12f, dark, 8);
+            FrontRightProps();
+        }
+
+        // round 4 GF-7: the bare floor at the front right (the lens's bottom right corner) gets a corner of work: stacked crates with a
+        // tarp, a coil of cable, a tyre, a jerry can and an oil stain, all out of the frame's reach (> 8 m from the pad's centre)
+        void FrontRightProps()
+        {
+            var tan = Mat(Tan, 0, 8f); var ink = Mat(Ink); var rust = Mat(Rust);
+            var g = new GameObject("front right props").transform; g.SetParent(r, false); g.localPosition = new Vector3(9.0f, 0f, -4.6f); g.localRotation = Quaternion.Euler(0, -18f, 0);
+            Stand(g, new Vector3(0f, 0f, 0f), new Vector3(2.0f, 1.6f, 1.6f), tan);                                      // crates
+            Stand(g, new Vector3(1.9f, 0f, 0.3f), new Vector3(1.5f, 1.2f, 1.4f), Mat(Hex("b98f5c"), 0, 8f));
+            Stand(g, new Vector3(0.3f, 1.6f, 0.1f), new Vector3(1.4f, 1.1f, 1.2f), tan);
+            Box(g, new Vector3(0.2f, 2.75f, 0.05f), new Vector3(1.6f, 0.08f, 1.4f), Mat(Teal), new Vector3(0, 0, 4), false);   // a tarp on top
+            Box(g, new Vector3(-0.6f, 0.8f, -0.82f), new Vector3(0.7f, 0.5f, 0.03f), Mat(Cream), null, false);                 // a stencil plate
+            // a coil of cable: stacked rings
+            for (int i = 0; i < 4; i++) Cyl(g, new Vector3(-2.8f, 0.08f + i * 0.13f, -0.6f), 0.9f - i * 0.05f, 0.11f, ink, null, false);
+            Cyl(g, new Vector3(-2.8f, 0.6f, -0.6f), 0.45f, 0.06f, Mat(SteelDark), null, false);
+            // a tyre leaning on the crates and a jerry can
+            Cyl(g, new Vector3(1.2f, 0.95f, -1.0f), 0.95f, 0.45f, Mat(Hex("2b2a3e")), new Vector3(80, 0, 0));
+            Cyl(g, new Vector3(1.2f, 0.95f, -1.25f), 0.45f, 0.06f, Mat(Steel), new Vector3(80, 0, 0), false);
+            Stand(g, new Vector3(-1.6f, 0f, -1.3f), new Vector3(0.5f, 0.75f, 0.3f), rust);
+            // an oil stain spreading from the crates toward the pad
+            Cyl(g, new Vector3(-1.4f, 0.03f, -2.2f), 1.6f, 0.02f, Mat(Hex("5b5d78")), null, false);
+            Cyl(g, new Vector3(-2.5f, 0.032f, -2.9f), 0.7f, 0.02f, Mat(Hex("5b5d78")), null, false);
         }
 
         // ---- the crew at work

@@ -334,5 +334,38 @@ namespace Hardlight.Tests
         {
             Assert.GreaterOrEqual(GarageMech.PadLift - 0.44f, 0.15f, "the soles (0.44 m under the origin) clear the turntable's top (0.19 m) within a few cm");
         }
+    
+        // ---- garage round 4 (game-feel verdict 2026-11-20): the deny, the wipe, the line pop
+
+        [Test]
+        public void TheLongshotDeny_ShakesAQuarterSecond_AndNotWithReducedEffects()
+        {
+            Assert.AreEqual(0f, GarageFrames.ShakeAt(-0.01f, false)); Assert.AreEqual(0f, GarageFrames.ShakeAt(GarageFrames.DenyTime, false));
+            float peak = 0f; for (float t = 0f; t < GarageFrames.DenyTime; t += 0.005f) peak = Mathf.Max(peak, Mathf.Abs(GarageFrames.ShakeAt(t, false)));
+            Assert.Greater(peak, 3f); Assert.LessOrEqual(peak, GarageFrames.DenyShake + 1e-4f);
+            Assert.AreEqual(0f, GarageFrames.ShakeAt(0.05f, true));
+        }
+
+        [Test]
+        public void TheTitleWipe_CoversThenUncovers_AndEnds()
+        {
+            Hardlight.Runtime.Feel.GarageMotion.WipeEdges(Hardlight.Runtime.Feel.GarageMotion.WipeIn, out float a0, out float a1);
+            Assert.AreEqual(0f, a0); Assert.AreEqual(1f, a1, 1e-5f, "covered");
+            Assert.IsTrue(Hardlight.Runtime.Feel.GarageMotion.WipeCovered(Hardlight.Runtime.Feel.GarageMotion.WipeIn));
+            Hardlight.Runtime.Feel.GarageMotion.WipeEdges(Hardlight.Runtime.Feel.GarageMotion.WipeTime - 0.001f, out a0, out a1);
+            Assert.Greater(a0, 0.95f, "nearly uncovered");
+            Hardlight.Runtime.Feel.GarageMotion.WipeEdges(Hardlight.Runtime.Feel.GarageMotion.WipeTime, out a0, out a1);
+            Assert.AreEqual(a0, a1, "no ink after");
+            Assert.Less(Hardlight.Runtime.Feel.GarageMotion.WipeTime, Hardlight.Runtime.Feel.GarageMotion.IntroTime);
+        }
+
+        [Test]
+        public void TheBoughtLine_Pops_AndSettles()
+        {
+            Assert.Greater(Hardlight.Runtime.Feel.GarageFx.LineScale(0f, false), 1.3f);
+            Assert.AreEqual(1f, Hardlight.Runtime.Feel.GarageFx.LineScale(Hardlight.Runtime.Feel.GarageFx.LinePopTime, false));
+            Assert.AreEqual(1f, Hardlight.Runtime.Feel.GarageFx.LineScale(0f, true));
+            Assert.LessOrEqual(Hardlight.Runtime.Feel.GarageCues.For(Hardlight.Runtime.Feel.GarageHook.Buy).ThenAfter, 0.1f, "the clamp inside 0.1 s");
+        }
     }
 }

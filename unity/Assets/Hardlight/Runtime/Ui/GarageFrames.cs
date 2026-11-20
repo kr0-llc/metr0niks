@@ -58,7 +58,7 @@ namespace Hardlight.Runtime.Ui
             return lines = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
         }
 
-        public static readonly Color Greyed = new Color(0.82f, 0.81f, 0.86f, 0.9f), GreyCard = PInk.Hex("a7a3b2");
+        public static readonly Color Greyed = new Color(0.82f, 0.81f, 0.86f, 0.9f), GreyCard = PInk.Hex("a7a3b2"), LockedRim = PInk.Hex("6e6a80"), StampFlash = PInk.Hex("ffd6e8");
 
         public RectTransform Strip { get; private set; }
         readonly Dictionary<string, RectTransform> card = new Dictionary<string, RectTransform>();
@@ -95,7 +95,7 @@ namespace Hardlight.Runtime.Ui
             var bg = HlUi.Img(Strip, "Frame " + c.Id, HlUi.Panel, c.Available ? HlUi.Paper : GreyCard, new Vector2(0, y), new Vector2(W, CardH), mid);
             bg.raycastTarget = true;   // a click lands on the card, never on the bay behind it
             card[c.Id] = bg.rectTransform;
-            var rim = HlUi.Img(bg.rectTransform, "Rim", HlUi.Border, c.Available ? PInk.Pink : HlUi.Dark, Vector2.zero, new Vector2(W, CardH), mid);
+            var rim = HlUi.Img(bg.rectTransform, "Rim", HlUi.Border, c.Available ? PInk.Pink : LockedRim, Vector2.zero, new Vector2(W, CardH), mid);   // round 4 GF-6: a muted grey frame on a locked card
             rim.name = "Rim";
 
             // the art: the sheet's front pose at its own aspect, or the hatch when the file is missing
@@ -123,7 +123,7 @@ namespace Hardlight.Runtime.Ui
             var veil = HlUi.Img(bg.rectTransform, "Veil", Lines(), Color.white, new Vector2(0, ArtY), new Vector2(W - 16f, ArtH), mid);
             veil.type = Image.Type.Tiled;
             // an ink stamp on a band at the art's foot, so the frame itself reads (review 2026-11-20 #6)
-            var stamp = HlUi.Img(bg.rectTransform, "Stamp", HlUi.Panel, HlUi.Paper, new Vector2(0, ArtY - ArtH / 2f + 22f), new Vector2(W - 12f, 40), mid);
+            var stamp = stampImg = HlUi.Img(bg.rectTransform, "Stamp", HlUi.Panel, HlUi.Paper, new Vector2(0, ArtY - ArtH / 2f + 22f), new Vector2(W - 12f, 40), mid);
             stamp.rectTransform.localRotation = Quaternion.Euler(0, 0, -4f);
             HlUi.Img(stamp.rectTransform, "StampRim", HlUi.Border, HlUi.Dark, Vector2.zero, new Vector2(W - 12f, 40), mid);
             var words = HlUi.Label(stamp.rectTransform, PlayerWords.NotYetAvailable, 22, HlUi.Dark, Vector2.zero, new Vector2(W - 20f, 36), TextAnchor.MiddleCenter, true);
@@ -131,12 +131,29 @@ namespace Hardlight.Runtime.Ui
             bg.gameObject.AddComponent<FrameDeny>().Init(this, c.Id);
         }
 
+        // round 4 GF-6: the refused card shakes (DenyShake px, DenyTime s) and its stamp flashes pink; reduced effects: the flash only
+        public const float DenyShake = 6f, DenyTime = 0.25f;
+        Image stampImg; float denyT = -1f; string denyId;
+        /// The shake's x offset at t seconds into a deny (0 before and after, and with reduced effects).
+        public static float ShakeAt(float t, bool reduced) => reduced || t < 0f || t >= DenyTime ? 0f : DenyShake * Mathf.Sin(t * 70f) * (1f - t / DenyTime);
+
+        void Update()
+        {
+            if (denyT < 0f) return;
+            denyT += Time.unscaledDeltaTime;
+            var cr = Card(denyId); bool reduced = FeelSettings.Reduced;
+            if (cr != null) { var p = cr.anchoredPosition; p.x = ShakeAt(denyT, reduced); cr.anchoredPosition = p; }
+            if (stampImg != null) stampImg.color = Color.Lerp(StampFlash, HlUi.Paper, Mathf.Clamp01(denyT / (DenyTime * 1.6f)));
+            if (denyT >= DenyTime * 1.6f) { denyT = -1f; if (cr != null) { var p = cr.anchoredPosition; p.x = 0f; cr.anchoredPosition = p; } if (stampImg != null) stampImg.color = HlUi.Paper; }
+        }
+
         /// A click on a frame card: an unavailable frame plays the soft deny and changes nothing. True when it was refused.
         public bool Click(string id)
         {
             if (Available(id)) return false;
             Denies++;
-            UiSfx.Play(Sfx.UiClick, 0.55f, 0.7f);   // the UI click, quieter and lower: "not yet", never a buy
+            UiSfx.Play(Sfx.Denied, 0.35f, 0.75f);   // round 4 GF-6: a soft low deny tone, never the buy click
+            denyT = 0f; denyId = id;
             OnDenied?.Invoke(id);
             return true;
         }

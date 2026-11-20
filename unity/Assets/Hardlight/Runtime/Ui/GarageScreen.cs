@@ -99,7 +99,7 @@ namespace Hardlight.Runtime.Ui
         /// TDD-D50: the small DEV tag beside SAVE CODE, shown while the campaign carries the dev mark (HlGame.IsDevCampaign).
         public Text DevChip => devChip;
         /// The smallest font size the garage uses (1080p reference): every Text is at least this.
-        public const int MinText = 22;
+        public const int MinText = 22, DoneText = 26;
         public IReadOnlyList<Button> Rows => rows;
         public Text NoteHead { get; private set; }
         public Text NoteLevel => noteLevel;
@@ -131,7 +131,7 @@ namespace Hardlight.Runtime.Ui
 
         static readonly Color ShelfBack = PInk.Hex("f4ecdc"), NoteBack = PInk.Hex("e9f6f7"), TabDark = PInk.Hex("24223a");
         public const float HoloH = 400f, HoloX = 450f;
-        public static readonly Color HoloFill = new Color(0.03f, 0.16f, 0.2f, 0.82f), HoloRim = PInk.Hex("44e0ff");
+        public static readonly Color HoloFill = new Color(0.03f, 0.16f, 0.2f, 0.55f), HoloRim = PInk.Hex("44e0ff");
         static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
         public const float TopY = 476f;
         public const float CardPad = 12f; public const int CardName = 24, CardStateSize = 26;   // the card's inner margin and its two text sizes (verifier F2)
@@ -275,7 +275,7 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < NetCards.Length; i++)
             {
                 int pw = NetCards[i];
-                var b = HlUi.Button(handPanel, "", new Vector2(-366 + i * 244, 48), new Vector2(224, 150), new Color(0.05f, 0.22f, 0.27f, 0.9f), () => PickPower(pw), MinText, false);
+                var b = HlUi.Button(handPanel, "", new Vector2(-366 + i * 244, 48), new Vector2(224, 150), new Color(0.05f, 0.22f, 0.27f, 0.72f), () => PickPower(pw), MinText, false);
                 b.name = pw == NetsightRules.Ping ? "Trace card" : "Power card " + i;
                 b.GetComponentInChildren<Text>().text = "";
                 cardRim[i] = HlUi.Img(b.transform, "Rim", HlUi.Border, HoloRim, Vector2.zero, new Vector2(224, 150), Mid);
@@ -293,12 +293,26 @@ namespace Hardlight.Runtime.Ui
             netUpgrade = HlUi.Button(handPanel, "", new Vector2(380, -118), new Vector2(200, 50), PInk.Pink, UpgradeNet, 26);
         }
 
+        // round 4 GF-4: with no op picked Dao's card is short (it only says where the next raid comes from); its top edge stays put
+        public const float NoteH = 520f, NoteCompactH = 300f, NoteX = 265f, NoteScale = 0.78f;
+        bool noteCompact;
+        void SetNoteCompact(bool c)
+        {
+            if (c == noteCompact || Note == null) return;
+            noteCompact = c;
+            float dy = (NoteH - NoteCompactH) / 2f * (c ? 1f : -1f);
+            Note.sizeDelta = new Vector2(Note.sizeDelta.x, c ? NoteCompactH : NoteH);
+            Note.anchoredPosition += new Vector2(0f, dy * Note.localScale.y);
+            foreach (RectTransform ch in Note) ch.anchoredPosition -= new Vector2(0f, dy);
+        }
+
         void BuildNote(RectTransform root)
         {
             // NEXT RAID: Dao's card by the counter (no canon frame: the old note restyled). The level first (NC-11), then the shared contract,
             // the condition, and Replay a seed with its twist.
             Note = HlUi.Img(root, "ContractNote", HlUi.Panel, NoteBack, new Vector2(280, -40), new Vector2(560, 520), Mid).rectTransform;   // left of DROP IN
             Note.localRotation = Quaternion.Euler(0, 0, 1.5f);
+            Note.anchoredPosition = new Vector2(NoteX, -40); Note.localScale = Vector3.one * NoteScale;   // round 4 GF-4: smaller and left of Dao, so they and the counter stay in view
             HlUi.Img(Note, "Pin", HlUi.Ring, PInk.Pink, new Vector2(0, 244), new Vector2(26, 26), Mid);
             noteLevel = HlUi.Label(Note, "", 40, HlUi.Ink0, new Vector2(0, 205), new Vector2(520, 50), TextAnchor.MiddleCenter, true);
             NoteHead = HlUi.Label(Note, "CONTRACT · SHARED", MinText, PInk.Hex("1a7f86"), new Vector2(0, 168), new Vector2(520, 28), TextAnchor.MiddleCenter, true);
@@ -574,6 +588,7 @@ namespace Hardlight.Runtime.Ui
             // QA B2: with no op picked DROP IN plays nothing, so Dao's card says where the next raid comes from, not a climb contract
             bool noRaid = !next.HasValue && !lobby.HasValue && !game.InCoop && c.Progress != null;
             seedPanel.gameObject.SetActive(!noRaid);
+            SetNoteCompact(noRaid);
             if (noRaid)
             {
                 noteLevel.text = c.AtRestStop ? PlayerWords.RestStopCaps : PlayerWords.CityMapCaps; NoteHead.text = "";   // no contract yet: no CONTRACT header (review nit 16)
@@ -881,7 +896,7 @@ namespace Hardlight.Runtime.Ui
         void Done(string err, bool fit, string ok = null)
         {
             var said = Current == Tab.Powers ? netMsg : msg;   // the line the player can see
-            if (said == msg) msg.color = err == null ? HlUi.Done : PInk.Pink;   // BOUGHT and FITTED in the crew's teal, a refusal in pink
+            if (said == msg) { msg.color = err == null ? HlUi.Done : PInk.Pink; msg.fontSize = err == null ? DoneText : MinText; }   // BOUGHT and FITTED in the crew's teal and larger (round 4 GF-2), a refusal in pink
             if (err == null) game.Save(game.Campaign.Save);   // a purchase is written at once
             said.text = err ?? ok ?? "";
             keepSaid = true;

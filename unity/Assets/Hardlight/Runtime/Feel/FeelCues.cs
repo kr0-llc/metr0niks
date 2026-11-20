@@ -511,11 +511,11 @@ namespace Hardlight.Runtime.Feel
             switch (h)
             {
                 case GarageHook.Buy:     // Dao rings it up, then the part clamps on
-                    return new GarageBeat { Hook = h, Sound = GarageSound.Register, Volume = 0.85f, Pitch = 1f, Then = GarageSound.Clamp, ThenVolume = 0.8f, ThenAfter = 0.12f,
-                                            Sparks = 26, Jolt = 1f, Glint = 1f, CountDown = true, Drawer = true };
+                    return new GarageBeat { Hook = h, Sound = GarageSound.Register, Volume = 0.85f, Pitch = 1f, Then = GarageSound.Clamp, ThenVolume = 0.8f, ThenAfter = 0.08f,   // round 4 GF-2: the clamp inside 0.1 s
+                                            Sparks = 48, Jolt = 1f, Glint = 1.3f, CountDown = true, Drawer = true };
                 case GarageHook.Fit:     // the clamp and a ratchet run, sparks at the slot
                     return new GarageBeat { Hook = h, Sound = GarageSound.Clamp, Volume = 0.8f, Pitch = 1f, Then = GarageSound.Ratchet, ThenVolume = 0.55f, ThenAfter = 0.08f,
-                                            Sparks = 18, Jolt = 0.7f, Glint = 0.8f };
+                                            Sparks = 36, Jolt = 0.8f, Glint = 1.1f };   // round 4 GF-2: a bigger visible beat
                 case GarageHook.Preview: // the part flickers onto the mech: a soft holo hum
                     return new GarageBeat { Hook = h, Sound = GarageSound.PreviewHum, Volume = 0.35f, Pitch = 1f, Glint = 0.5f };
                 case GarageHook.Select:  // the card's own button already clicks: a glint only
