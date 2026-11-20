@@ -21,6 +21,7 @@ Note: the archived GDD is written in design units; the build scales lengths by a
 
 | Part | Designed rule, in short | Archive section |
 | --- | --- | --- |
+| Revive item (rare, Night Bazaar for example) | A rare one-use item that brings a downed partner back; the only revive since [GDD-D152](../decisions/gdd-decisions.md). Not designed yet | kr0 2026-11-20 |
 | Arc caster (Arm-R) | A chain-lightning bolt that jumps to 2 more enemies; built for tick packs | Parts list |
 | Redline vent (Shoulder) | Q: 5 s when heat can pass 100 up to 130 at the cost of armour; usable during a lockout | Combat (Heat, Redline) |
 | Seismic hammer (Arm-L) | ATB ground slam round the mech; a Perfect topples stacks and shakes snipers off perches | Parts list |

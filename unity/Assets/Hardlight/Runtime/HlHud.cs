@@ -324,7 +324,6 @@ namespace Hardlight.Runtime
             Img(titleRoot, "Shade", null, new Color(0.08f, 0.07f, 0.16f, 0.72f), Vector2.zero, new Vector2(4000, 3000), new Vector2(0.5f, 0.5f));
             var tp = Img(titleRoot, "Card", panel, paper, new Vector2(0, 40), new Vector2(1060, 560), new Vector2(0.5f, 0.5f));
             Brand.Style(Label(tp.rectTransform, Brand.Wordmark(), shout, 120, PInk.Ink0, new Vector2(0, 170), 0f));
-            Label(tp.rectTransform, "HARDLIGHT RAID", shout, 84, PInk.Pink, new Vector2(0, 60), 3f);
             Label(tp.rectTransform, "Drop into the district. Hold the street, break the deck, survive five waves.\nExtract with the scrap. Die and it is gone.",
                 letter, 34, PInk.Ink0, new Vector2(0, -50), 0f);
             Button(tp.rectTransform, "DROP IN", new Vector2(0, -190), () => OnStart?.Invoke());

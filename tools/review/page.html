@@ -82,6 +82,10 @@ main { min-width: 0; }
 .lines { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .lines li { border-left: 2px solid var(--line); padding-left: 10px; font-size: 14px; }
 .lines .who { font: 500 11px var(--mono); color: var(--muted); }
+.vids { display: grid; gap: 8px; margin-bottom: 8px; }
+.vids figure { margin: 0; display: grid; gap: 4px; }
+.vids video { width: 100%; max-height: 80vh; background: #000; border-radius: 4px; }
+.vids figcaption { font: 12px var(--mono); color: var(--muted); }
 .imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
 .img { position: relative; margin: 0; }
 .img button.open { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: var(--chip); cursor: zoom-in; overflow: hidden; }
@@ -391,6 +395,12 @@ function card(it) {
   for (const p of it.models || []) c.append(modelBox(p, it.size_mb));
   if (it.kind === 'audio') c.append(audioBox(it));
   if (it.kind === 'audio' && radio.cur === it.id) c.classList.add('playing');
+  if (it.videos && it.videos.length) c.append(el('div', { class: 'vids' }, it.videos.map(p => {
+    const url = (D.vids || {})[p], name = p.split('/').pop();
+    const v = url ? el('video', { src: url, controls: true, loop: true, muted: true, playsinline: true, preload: 'metadata', 'aria-label': name }) : null;
+    if (v) v.muted = true;
+    return el('figure', { class: 'vid' }, v || el('p', { class: 'detail' }, 'Video not on the desk yet: ' + p), el('figcaption', {}, name));
+  })));
   if (it.kind === 'gallery' && it.current) {
     c.append(el('div', { class: 'shots' }, it.images.map(p => el('figure', {}, el('button', { type: 'button', 'aria-label': 'Open ' + p.split('/').pop(), onclick: () => lightbox(p) }, el('img', { src: shotSrc(p), alt: p.split('/').pop(), loading: 'lazy' })), el('figcaption', {}, p.split('/').pop().replace(/\.\w+$/, '').replace(/^(\d+)-/, '$1 · ').replace(/-/g, ' '))))));
   } else if (it.kind === 'gallery') {

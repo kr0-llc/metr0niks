@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>ASSET-055 r8 drop splash sequence (draft, not canon)</title>
+<style>
+@font-face{font-family:Bangers;src:url("/unity/Assets/Hardlight/Resources/Fonts/Bangers-Regular.ttf")}
+@font-face{font-family:Hand;src:url("/unity/Assets/Hardlight/Resources/Fonts/PatrickHandSC-Regular.ttf")}
+:root{--paper:#fbf6ea;--ink:#17151f;--dark:#2c2a3e;--pink:#ff4f9a;--cyan:#38e1ff;--amber:#ffb340}
+html,body{margin:0;background:#000}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;font-family:Hand,sans-serif;color:var(--ink)}
+canvas{position:absolute;left:0;top:0;width:1920px;height:1080px}
+.x{position:absolute;box-sizing:border-box;will-change:transform}
+.dp{font-family:Bangers,Impact,sans-serif;letter-spacing:.04em}
+.out{color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:5px 5px 0 var(--ink)}
+.pk{color:var(--pink)}.am{color:var(--amber)}.cy{color:#0e8fa6}.pa{color:var(--paper)}
+.pp{background:var(--paper);border:5px solid var(--ink);border-radius:10px;box-shadow:8px 8px 0 rgba(0,0,0,.35)}
+.pd{background:var(--dark);border:4px solid var(--ink);color:var(--paper);border-radius:8px;box-shadow:8px 8px 0 rgba(0,0,0,.35)}
+</style></head><body>
+<div id="stage"><canvas id="c" width="1920" height="1080"></canvas><div id="ui"></div></div>
+<script src="../r4/loopkit.js"></script>
+<script>
+
+// ASSET-055 r4: one seamless 8 s loop per drop-splash scene (kr0, 2026-11-20: "make the scene a bit animated").
+// Fixed frame, no zoom or camera move. Pure function of t, period T = 8 s (all sub-periods divide 8): deterministic capture.
+// The Breaker is held still: a polygon mask copies the canon plate pixels back over it every frame.
+// World: rain, splashes, lamp and sign flicker, steam, smoke, embers, a distant light or drone. Lower-left (the logo zone) stays calm.
+const { TAU, steam, drips } = Loop;
+const T = 8, W = 1920, H = 1080;
+const mod = (t, p = T) => ((t % p) + p) % p;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const sm = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const rnd = Loop.rnd;
+// smooth bump: 0 -> 1 -> 0 around centre c, half-width w (on the 8 s circle)
+const bump = (t, c, w) => { let d = Math.abs(mod(t - c + T / 2) - T / 2); return sm(1 - d / w); };
+const flick = (t, c, w) => { const d = mod(t - c); return d >= 0 && d < w; };
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const scene = new URLSearchParams(location.search).get('scene') || 'underpass';
+
+function glow(x, y, r, col, a) {
+  if (a <= 0.003) return;
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, col.replace('A', a)); gr.addColorStop(1, col.replace('A', 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+}
+const SOD = 'rgba(255,170,80,A)', PINK = 'rgba(255,79,154,A)', CYAN = 'rgba(56,225,255,A)', RED = 'rgba(224,40,60,A)', WARM = 'rgba(255,210,140,A)';
+
+// ---- per-scene config (all coordinates in 1920x1080 plate pixels; plate = the canon panel, border cropped, cover-fitted) ----
+// mask: polygon around the Breaker (and its jets); nothing animated is drawn over it, the plate pixels are copied back last.
+const CFG = {
+  underpass: {
+    lens: [1112, 511], rain: 0.5, haze: [90, 150, 190],
+    mask: [[1058,420],[1062,398],[1090,390],[1120,392],[1118,418],[1160,418],[1215,428],[1238,452],[1330,500],[1400,570],[1480,665],[1492,695],[1470,708],[1395,660],[1345,600],[1310,590],[1285,625],[1252,640],[1262,668],[1300,700],[1292,780],[1330,835],[1342,880],[1215,893],[1195,860],[1160,850],[1110,845],[1090,890],[1000,892],[985,860],[920,790],[900,720],[900,660],[878,640],[872,595],[895,590],[905,560],[920,505],[960,470],[990,430],[1030,420]],
+    lamps: [[715,120,SOD,60],[845,210,SOD,40],[1375,60,SOD,70],[940,270,SOD,40],[1005,272,SOD,36],[1295,195,SOD,40],[445,265,SOD,40],[80,155,SOD,40],[1730,160,SOD,50]],
+    signs: [[112,402,140,480,PINK,0],[436,545,458,595,PINK,1],[1797,285,1830,362,PINK,2],[1690,405,1702,448,PINK,3],[778,420,790,447,CYAN,4]],
+    smoke: [{ x: 1780, y: 700, n: 10, life: 8, drift: 60, rise: 300, size: 50, col: '120,105,95', a: 0.1 }],
+    steam: [{ x: 560, y: 880, n: 6, life: 4, drift: 30, rise: 90, size: 28, col: '150,170,210', a: 0.08 }],
+    splash: [[300,880,1650,940]], drops: [[1480,330,3],[1565,310,4],[400,330,2],[250,200,4]],
+    far: 'cars',
+  },
+  'glass-quarter': {
+    lens: [1305, 570], rain: 1.0, haze: [140, 190, 240],
+    mask: [[1122,455],[1200,440],[1275,425],[1285,385],[1312,385],[1315,415],[1370,415],[1420,425],[1470,450],[1500,465],[1540,490],[1600,530],[1670,590],[1740,680],[1745,720],[1720,750],[1660,720],[1600,670],[1565,655],[1560,720],[1540,745],[1525,760],[1540,800],[1590,840],[1605,900],[1605,975],[1460,975],[1445,920],[1430,850],[1400,815],[1380,810],[1330,850],[1310,890],[1330,960],[1310,990],[1190,990],[1165,940],[1130,890],[1115,810],[1105,720],[1095,680],[1115,640],[1115,530],[1140,510]],
+    lamps: [[150,580,SOD,70],[450,675,SOD,50],[1800,490,SOD,70]],
+    signs: [[1850,95,1900,140,PINK,0],[1838,200,1880,250,PINK,1],[430,425,447,458,PINK,2],[505,430,528,462,PINK,3],[1600,320,1680,340,PINK,4]],
+    redlamps: [[42,272],[155,383],[242,437],[148,853],[251,855],[345,858]], drone: [233,328],
+    smoke: [], steam: [{ x: 700, y: 960, n: 8, life: 4, drift: 40, rise: 120, size: 30, col: '190,205,235', a: 0.09 }, { x: 1700, y: 950, n: 6, life: 4, drift: -40, rise: 120, size: 30, col: '190,205,235', a: 0.08 }],
+    splash: [[560,980,1700,1050]], drops: [[100,640,4],[1880,600,3]],
+    far: 'plane',
+  },
+  'smelter-row': {
+    lens: [1262, 521], rain: 0.8, haze: [200, 140, 90],
+    mask: [[1060,405],[1115,435],[1200,350],[1225,350],[1250,395],[1300,395],[1350,415],[1400,450],[1440,490],[1500,510],[1560,550],[1620,620],[1645,690],[1645,720],[1610,745],[1550,700],[1510,655],[1480,640],[1470,700],[1490,760],[1500,870],[1490,900],[1400,900],[1390,850],[1365,800],[1340,790],[1310,785],[1285,840],[1280,870],[1230,900],[1125,900],[1080,840],[1060,790],[1050,700],[1045,570],[1065,520]],
+    lamps: [[430,590,SOD,70],[800,640,SOD,40],[170,740,'rgba(255,140,40,A)',150],[1830,640,'rgba(255,140,40,A)',170],[580,740,'rgba(255,170,60,A)',160],[1830,380,'rgba(255,150,40,A)',80]],
+    signs: [], redlamps: [[248,505],[610,845],[775,845]],
+    smoke: [{ x: 395, y: 170, n: 12, life: 8, drift: 220, rise: 140, size: 70, col: '16,18,36', a: 0.30 }, { x: 640, y: 300, n: 10, life: 8, drift: 200, rise: 130, size: 60, col: '16,18,36', a: 0.26 }],
+    steam: [{ x: 1600, y: 780, n: 6, life: 4, drift: 40, rise: 120, size: 34, col: '150,140,150', a: 0.1 }],
+    embers: [[1850, 500, 18]], splash: [[500,890,1700,960]], drops: [[160,580,4],[330,640,3]],
+    far: 'none',
+  },
+  'freight-yard': {
+    lens: [1152, 627], rain: 0.9, haze: [130, 150, 210],
+    mask: [[1035,510],[1075,555],[1150,535],[1162,482],[1190,500],[1200,540],[1290,545],[1340,575],[1390,610],[1430,640],[1490,720],[1492,745],[1455,755],[1415,720],[1380,680],[1352,670],[1322,720],[1330,790],[1345,840],[1348,888],[1260,888],[1200,890],[1100,890],[1040,890],[1005,800],[1005,670],[1005,640],[1025,595],[1060,575]],
+    lamps: [[295,375,SOD,110],[820,607,SOD,60],[1690,560,SOD,80],[420,640,'rgba(255,240,150,A)',130]],
+    signs: [[335,622,495,660,'rgba(255,240,150,A)',0],[565,635,635,680,'rgba(255,240,150,A)',1],[657,655,710,693,'rgba(255,240,150,A)',2]],
+    redlamps: [[1710,243]], drone: [1653,462],
+    smoke: [], steam: [{ x: 560, y: 880, n: 6, life: 4, drift: 40, rise: 80, size: 30, col: '190,205,230', a: 0.08 }],
+    splash: [[600,880,1700,940]], drops: [], far: 'none',
+  },
+  'terminus-yard': {
+    lens: [1182, 473], rain: 0.8, haze: [120, 150, 210],
+    mask: [[1085,385],[1140,330],[1150,262],[1175,330],[1200,340],[1245,242],[1275,300],[1295,350],[1355,375],[1400,420],[1455,470],[1510,500],[1550,540],[1570,600],[1570,620],[1540,620],[1500,590],[1465,570],[1400,640],[1415,700],[1410,815],[1330,820],[1328,795],[1290,760],[1250,705],[1252,745],[1258,790],[1200,810],[1150,825],[1100,835],[1075,830],[1045,770],[1030,650],[1020,530],[1040,490],[1080,450],[1095,415]],
+    lamps: [[230,515,SOD,80],[465,530,SOD,50],[1690,535,SOD,90],[615,535,SOD,36]],
+    signs: [],
+    redlamps: [[65,252],[105,245],[140,255],[410,268],[465,380],[575,375],[770,345],[1825,235],[1885,235],[1725,165],[1485,490],[1530,490],[1580,488],[1640,488],[1710,488],[1765,486]],
+    smoke: [], steam: [{ x: 1620, y: 790, n: 6, life: 4, drift: 30, rise: 90, size: 32, col: '170,180,210', a: 0.08 }],
+    splash: [[500,880,1700,960]], drops: [[130,340,4]], far: 'train',
+  },
+};
+const C = CFG[scene];
+
+const img = {};
+function load(k, src) { return new Promise((r, j) => { const im = new Image(); im.onload = () => { img[k] = im; r(); }; im.onerror = () => j(src); im.src = src; }); }
+
+const rain = [];
+for (let i = 0; i < 520; i++) { const near = i % 4 === 0; rain.push({ x: rnd(i) * (W + 300) - 150, y0: rnd(i + 999) * H, laps: near ? 6 : 4, len: near ? 30 : 15, w: near ? 1.6 : 0.9, a: near ? 0.32 : 0.2, k: rnd(i + 41) }); }
+
+function splashes(band, t, n, density, alpha) {
+  const [x0, y0, x1, y1] = band;
+  for (let i = 0; i < n; i++) {
+    const per = [0.5, 1, 2, 1][i % 4], ph = rnd(i) * per, q = mod(t + ph, per) / per, slot = Math.floor((t + ph) / per) % Math.round(T / per);
+    if (q > 0.4 || rnd(i * 31 + slot) > density) continue;
+    const s = q / 0.4, x = x0 + rnd(i * 7 + slot * 13) * (x1 - x0), y = y0 + rnd(i * 11 + slot * 17) * (y1 - y0);
+    // calm lower-left logo zone: skip
+    if (x < 640 && y > 780) continue;
+    g.strokeStyle = `rgba(210,220,250,${alpha * (1 - s)})`; g.lineWidth = 1.4;
+    g.beginPath(); g.ellipse(x, y, 2 + 8 * s, 1 + 2.2 * s, 0, 0, TAU); g.stroke();
+  }
+}
+
+function drawFar(t) {
+  const k = C.far;
+  if (k === 'cars') { // headlights crossing the far deck
+    const e = bump(t, 3.5, 3.4), x = 760 + mod(t - 0.1) / T * 520, y = 207;
+    g.globalCompositeOperation = 'screen'; glow(x, y, 16, WARM, 0.8 * e); glow(x + 14, y + 1, 10, WARM, 0.6 * e); glow(x - 30, y, 60, WARM, 0.12 * e);
+    const x2 = 1200 - mod(t - 0.1) / T * 420; glow(x2, y + 38, 12, RED.replace('224,40,60', '200,70,70'), 0.35 * bump(t, 6.5, 1.8));
+  } else if (k === 'plane') { // a distant aircraft light crossing the sky
+    const x = 60 + mod(t) / T * 1800, y = 120 + 10 * Math.sin(TAU * t / 8); g.globalCompositeOperation = 'screen';
+    const on = mod(t, 1) < 0.15 ? 1 : 0.35; glow(x, y, 14, 'rgba(255,255,255,A)', 0.7 * on * bump(t, 4, 3.8));
+  } else if (k === 'crane') { // distant crane lamps blink, a far hook light
+    g.globalCompositeOperation = 'screen'; 
+  } else if (k === 'train') { // a far train headlight and lit cars along the back tracks
+    const e = bump(t, 4, 3.6), x = 1850 - mod(t) / T * 500, y = 668;
+    g.globalCompositeOperation = 'screen'; glow(x, y, 22, WARM, 0.8 * e); glow(x - 120, y - 30, 120, 'rgba(160,190,255,A)', 0.07 * e);
+    for (let i = 1; i < 5; i++) glow(x + i * 46, y - 6, 8, 'rgba(255,225,170,A)', 0.4 * e * (i % 2 ? 1 : 0.6));
+  }
+  g.globalCompositeOperation = 'source-over';
+}
+
+function ambientAt(t) {
+  t = mod(t); const u = t / T;
+  g.setTransform(...BASE); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  g.drawImage(img.empty, 0, 0, W, H);
+
+  g.globalCompositeOperation = 'screen';
+  // lamps: slow sodium breathing and rare flicker (outside the lower-left)
+  C.lamps.forEach(([x, y, col, r], i) => {
+    const fl = flick(t, 1.3 + i * 0.9, 0.07) || flick(t, 1.45 + i * 0.9, 0.04) ? 0.3 : 1;
+    const a = (0.12 + 0.05 * Math.sin(TAU * (t / 4 + rnd(i)))) * fl;
+    glow(x, y, r, col, a);
+  });
+  // signs: windows and neon pulse; one buzzes out
+  (C.signs || []).forEach(([x0, y0, x1, y1, col, i]) => {
+    const off = flick(t, 2.1 + i * 1.6, 0.1) || flick(t, 2.3 + i * 1.6, 0.05);
+    const a = off ? 0 : 0.1 + 0.05 * Math.sin(TAU * (t / 2 + i * 0.3));
+    g.fillStyle = col.replace('A', a); g.fillRect(x0, y0, x1 - x0, y1 - y0);
+    glow((x0 + x1) / 2, (y0 + y1) / 2, 60, col, off ? 0 : 0.1);
+  });
+  // State red lamps: chase / blink (State things only)
+  (C.redlamps || []).forEach(([x, y], i) => { const on = mod(t - i * 0.18, 2) < 0.4; glow(x, y, on ? 26 : 11, RED, on ? 0.7 : 0.2); });
+  // drone eye
+  if (C.drone) { const b = mod(t, 1) < 0.2; glow(C.drone[0] + 12, C.drone[1] + 4, b ? 22 : 10, RED, b ? 0.85 : 0.35); }
+  g.globalCompositeOperation = 'source-over';
+
+  drawFar(t);
+  // smoke, steam, embers
+  C.smoke.forEach(s => steam(g, s.x, s.y, t, s));
+  C.steam.forEach(s => steam(g, s.x, s.y, t, s));
+  (C.embers || []).forEach(([ex, ey, n]) => {
+    g.globalCompositeOperation = 'screen';
+    for (let i = 0; i < n; i++) {
+      const life = 4, q = mod(t + (i / n) * life, life) / life, x = ex - 60 * q + 40 * Math.sin(TAU * (q + rnd(i))) - rnd(i + 3) * 120, y = ey - 360 * q;
+      glow(x, y, 6 + 4 * (1 - q), 'rgba(255,170,60,A)', 0.9 * Math.sin(Math.PI * q));
+    }
+    g.globalCompositeOperation = 'source-over';
+  });
+  splashes(...[C.splash[0], t, 26, 0.6, 0.38]);
+  drips(g, (C.drops || []).map(([x, y, per], i) => ({ x, y, per, ph: rnd(i + 5), fall: 220 })), t, 0.85);
+  // soft drifting haze, wraps every 8 s
+  [[mod(t) / T, 1], [mod(t) / T - 1, 1]].forEach(([s]) => {
+    for (let i = 0; i < 6; i++) {
+      const x = ((rnd(i + 20) * 2600 - 340 + s * 700) % 2600 + 2600) % 2600 - 340, y = 560 + rnd(i + 30) * 360, r = 260 + rnd(i + 40) * 200;
+      if (x < 700 && y > 760) continue;
+      glow(x, y, r, `rgba(${C.haze.join(',')},A)`, 0.035);
+    }
+  });
+  // rain (fixed frame)
+  const st = C.rain, slant = 40;
+  rain.forEach(d => { if (d.k > st) return; const y = ((d.y0 + u * d.laps * (H + 60)) % (H + 60)) - 30, x = d.x - (y / H) * slant;
+    g.strokeStyle = `rgba(201,210,234,${d.a})`; g.lineWidth = d.w; g.beginPath(); g.moveTo(x, y); g.lineTo(x - d.len * slant / 200, y + d.len * 0.9); g.stroke(); });
+}
+let BASE = [1, 0, 0, 1, 0, 0];
+// ---- ASSET-055 r8 sequence layer: every beat, easing and value comes from game/<scene>/sequence.json (the build follows the same file) ----
+const VARIANT = new URLSearchParams(location.search).get('v') || 'review';
+let SEQ = null, V = null, TXT = null, TIMELINE = [];
+const EASE = { linear: x => x, outCubic: x => 1 - Math.pow(1 - x, 3), inQuad: x => x * x };
+const eo = EASE.outCubic, ei = EASE.inQuad;
+function keyEval(spec, k) {                       // spec = { keys: [[x, v], ...], ease }
+  const ks = spec.keys, ez = EASE[spec.ease || 'linear'];
+  if (k <= ks[0][0]) return ks[0][1]; if (k >= ks[ks.length - 1][0]) return ks[ks.length - 1][1];
+  for (let i = 1; i < ks.length; i++) if (k <= ks[i][0]) { const a = ks[i - 1], b = ks[i], u = ez((k - a[0]) / (b[0] - a[0])); return a[1] + (b[1] - a[1]) * u; }
+}
+const ui = document.getElementById('ui');
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+function buildUi() {
+  const T = SEQ.text, cc = T.cards;
+  ui.innerHTML = `<div id="frame" class="x" style="inset:0;box-shadow:inset 0 0 0 26px var(--paper),inset 0 0 0 34px var(--ink)"></div>
+<div id="op" class="x dp out" style="left:80px;top:56px;width:1700px"><div style="font-size:48px;color:var(--amber)">${esc(T.op)}</div></div>
+<div id="name" class="x dp out" style="left:80px;top:104px;width:1700px;transform-origin:0 60%"><div style="font-size:196px;line-height:.92;white-space:nowrap">${esc(T.name)}</div></div>
+<div id="card1" class="x pp" style="left:84px;top:560px;width:600px;height:120px"><div style="padding:8px 20px"><span class="dp pk" style="font-size:32px">${esc(cc[0].head)}</span><div style="font-size:44px;line-height:1.1">${esc(cc[0].value)}</div></div></div>
+<div id="card2" class="x pd" style="left:96px;top:694px;width:600px;height:130px"><div style="padding:8px 20px"><span class="dp am" style="font-size:32px">${esc(cc[1].head)}</span><div style="font-size:44px;line-height:1.1">${esc(cc[1].value)}</div></div></div>
+<div id="card3" class="x pp" style="left:84px;top:830px;width:600px;height:130px"><div style="padding:6px 20px"><span class="dp cy" style="font-size:30px">${esc(cc[2].head)}</span><div style="font-size:44px;line-height:1.1">${esc(cc[2].value)}</div></div></div>
+<div id="job" class="x dp out" style="left:90px;top:990px;width:1400px"><div style="font-size:38px;letter-spacing:.03em">${esc(T.job)}</div></div>
+<div id="drop" class="x" style="left:1440px;top:900px;width:440px;height:80px"><div class="dp out" style="font-size:30px;text-align:right">${esc(T.dropButton)}</div><div style="height:14px;border:4px solid var(--ink);border-radius:8px;background:#fff"><i id="bar" style="display:block;height:100%;width:0%;background:var(--pink)"></i></div></div>`;
+}
+let B = null, FALL = null, TI = 0;
+const FX = () => SEQ.beats;
+// breaker pose over time, from beats.fall / beats.impactSquash
+function pose(t) {
+  const s = (t - FALL.start) / FALL.dur;
+  if (s < 0) return null;
+  if (s < 1) { const f = FX().fall; return { dy: -(B.footY + 60) * (1 - ei(s)), sx: f.stretch.sx, sy: f.stretch.sy, fall: s }; }
+  const q = t - TI, sq = FX().impactSquash.phase1;
+  let sx = 1, sy = 1;
+  if (q < sq.dur) { const k = q / sq.dur; sx = 1 + (sq.sx[1] - 1) * k; sy = 1 + (sq.sy[1] - 1) * k; }
+  else { const k = q - sq.dur; const w = Math.exp(-k * 7) * Math.cos(k * 22); sx = 1 + 0.07 * w; sy = 1 - 0.12 * w; }
+  return { dy: 0, sx, sy, q };
+}
+function puff(x, y, r, a, col) { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(0.6, `rgba(${col},${a * 0.6})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+function ring(t, front) {
+  const d = FX().dustRing, q = (t - TI) / d.dur; if (q < 0 || q > 1) return;
+  const e = eo(Math.min(1, q * 1.4)), n = d.puffs, r0 = d.radiusPx.from, r1 = d.radiusPx.to - d.radiusPx.from;
+  for (let i = 0; i < n; i++) {
+    const th = (i / n) * TAU + rnd(i) * 0.3, sn = Math.sin(th); if ((sn >= 0) !== front) continue;
+    const rx = r0 + r1 * e, x = B.footX + Math.cos(th) * rx * (0.85 + 0.3 * rnd(i + 9)), y = B.footY - 14 + sn * rx * d.ellipseSquashY - 50 * q * rnd(i + 4);
+    puff(x, y, 36 + 70 * e * (0.7 + 0.5 * rnd(i + 2)), 0.5 * (1 - q) * (1 - q * 0.4), d.color);
+  }
+}
+function chips(t) {
+  const q = t - TI; if (q < 0 || q > 0.9) return;
+  for (let i = 0; i < 26; i++) {
+    const a = (rnd(i + 70) - 0.5) * 2.6, v = 380 + 520 * rnd(i + 80), vx = Math.sin(a) * v * 1.3, vy = -Math.cos(a) * v * 0.9 - 200 * rnd(i + 90);
+    const x = B.footX + vx * q, y = B.footY - 10 + vy * q + 1500 * q * q; if (y > B.footY + 4) continue;
+    g.save(); g.translate(x, y); g.rotate(q * 12 * (rnd(i) - 0.5)); g.fillStyle = 'rgb(48,44,58)'; g.strokeStyle = 'rgb(16,18,34)'; g.lineWidth = 1.5;
+    g.globalAlpha = clamp(1.4 - q * 1.5); const w = 4 + 8 * rnd(i + 5); g.fillRect(-w / 2, -w / 3, w, w * 0.66); g.restore();
+  }
+  for (let i = 0; i < 10; i++) {
+    const th = (i / 10) * Math.PI + 0.1, l = 40 + 180 * eo(q * 3); g.strokeStyle = `rgba(205,222,250,${0.7 * (1 - q / 0.9)})`; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(B.footX + Math.cos(th) * 90 * (i % 2 ? 2 : -2) * 0.5, B.footY - 6); g.lineTo(B.footX + Math.cos(th) * (100 + l) * (i % 2 ? 1 : -1), B.footY - 10 - Math.sin(th) * l * 0.6); g.stroke();
+  }
+}
+function renderAt(t) {
+  const sk = FX().plateShake, q = t - TI, sh = q >= 0 && q < sk.dur ? (1 - q / sk.dur) : 0;
+  const ox = sh * sk.ampPx[0] * Math.sin(q * 90), oy = sh * sk.ampPx[1] * Math.cos(q * 77 + 1);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  g.fillStyle = '#0e1118'; g.fillRect(0, 0, W, H);
+  const ps = SEQ.plate.scale;
+  // plate, ambient and the Breaker live in the shaken, 1.015x scaled layer (no dark edge shows)
+  BASE = [ps, 0, 0, ps, 960 * (1 - ps) + ox, 540 * (1 - ps) + oy]; g.setTransform(...BASE);
+  ambientAt(t);
+  g.save(); const cr = SEQ.clip.rect; g.beginPath(); g.rect(cr[0], cr[1], cr[2] - cr[0], cr[3] - cr[1]); g.clip();   // fx never reach the dark band under the picture
+  const p = pose(t);
+  if (p) {
+    const sa = p.fall !== undefined ? 0.55 * p.fall * p.fall : 0.42;
+    g.fillStyle = `rgba(8,10,22,${sa})`; g.beginPath(); g.ellipse(B.footX, B.footY - 6, 170 * (p.fall !== undefined ? 0.5 + 0.5 * p.fall : 1), 22, 0, 0, TAU); g.fill();
+    ring(t, false);
+    g.save(); g.translate(B.footX, B.footY + p.dy); g.scale(p.sx, p.sy); g.translate(-B.footX, -B.footY);
+    if (p.fall !== undefined) for (let k = 3; k >= 1; k--) { g.globalAlpha = 0.14 * (4 - k) / 3; g.drawImage(img.breaker, B.x, B.y - k * 26, B.w, B.h); }
+    g.globalAlpha = 1; g.drawImage(img.breaker, B.x, B.y, B.w, B.h);
+    g.globalCompositeOperation = 'screen';
+    const lf = FX().lensFlash, fl = q >= 0 ? Math.pow(Math.max(0, 1 - q / lf.dur), 1.5) : 0, L = SEQ.breaker.lensPoint;
+    if (fl > 0) { glow(L[0], L[1], lf.outer.radiusPx, 'rgba(255,180,220,A)', lf.outer.alpha.startsWith('0.85') ? 0.85 * fl : fl); glow(L[0], L[1], lf.inner.radiusPx, 'rgba(255,255,255,A)', 0.95 * fl); }
+    glow(L[0], L[1], 34, PINK, p.fall !== undefined ? 0.1 : 0.05 + 0.04 * Math.sin(TAU * t / 4));
+    g.restore(); g.globalCompositeOperation = 'source-over';
+    ring(t, true); chips(t);
+  }
+  g.restore(); g.setTransform(1, 0, 0, 1, 0, 0);
+  // ---- UI layers from the timeline (DOM, not shaken) ----
+  TIMELINE.forEach(l => {
+    const el = document.getElementById(l.id), k = (t - l.start) / l.dur;
+    if (k <= 0) { el.style.opacity = 0; return; }
+    const kc = Math.min(1, k), P = l.props;
+    const op = P.opacity ? keyEval(P.opacity, kc) : 1, x = P.x ? keyEval(P.x, kc) : 0, y = P.y ? keyEval(P.y, kc) : 0;
+    const sc = P.scale ? keyEval(P.scale, kc) : 1, rot = (l.restRotDeg || 0) + (P.rot ? keyEval(P.rot, kc) : 0);
+    let kx = 0, ky = 0;
+    if (l.kick) { const pk = t - l.start - l.kick.after; if (pk >= 0 && pk < l.kick.dur) { const a = (1 - pk / l.kick.dur) * l.kick.ampPx * Math.sin(pk * l.kick.freqRad); kx = a; ky = a * l.kick.yFactor; } }
+    el.style.opacity = op; el.style.transform = `translate(${(x + kx).toFixed(1)}px,${(y + ky).toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+  });
+  const bar = document.getElementById('bar'); if (bar) bar.style.width = (100 * Math.min(1, t / V.duration)).toFixed(1) + '%';
+}
+function renderAmbient(t) { BASE = [1, 0, 0, 1, 0, 0]; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; ambientAt(t); }
+fetch(`game/${scene}/sequence.json`).then(r => r.json()).then(sq => {
+  SEQ = sq; V = sq.variants[VARIANT]; TIMELINE = V.timeline; FALL = V.fall; TI = FALL.start + FALL.dur; window.SEQ_END = V.duration;
+  buildUi();
+  return Promise.all([load('empty', `game/${scene}/background.jpg`), load('breaker', `game/${scene}/breaker.png`)]);
+}).then(() => { B = { x: SEQ.breaker.png.x, y: SEQ.breaker.png.y, w: SEQ.breaker.png.w, h: SEQ.breaker.png.h, footX: SEQ.breaker.footPoint[0], footY: SEQ.breaker.footPoint[1] }; renderAt(0); window.READY = true; });
+window.renderAt = renderAt; window.renderAmbient = renderAmbient;
+
+</script></body></html>

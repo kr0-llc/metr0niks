@@ -1,0 +1,301 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-20-unknown-stops-audit",
+  "date": "2026-11-20",
+  "mode": "audit",
+  "brief": {
+    "request_id": "2026-11-20-unknown-stops-audit",
+    "mode": "audit",
+    "question": "Are the Unknown stop choices (Chapel, Night Bazaar, Meet the Defector) meaningful and readable, are prices sensible against scrap income per mission, does the malfunction feel fair, does a buy or deal have enough moment, and is the reward cadence across an op good?",
+    "scope": [
+      "decisions/gdd-decisions.md#GDD-D153",
+      "BOARD.md#Unknown \"?\" stops: plan",
+      "unity/Assets/Core/Campaign/Stops.cs",
+      "unity/Assets/Core/Campaign/Campaign.cs",
+      "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs",
+      "unity/Assets/Hardlight/Runtime/HlGame.Ops.cs",
+      "design/gdd.md#Economy",
+      "design/gdd.md#Crackdown"
+    ],
+    "evidence": [
+      "art/drafts/ASSET-083/r1/ASSET-083-r1-bazaar-poster.jpg",
+      "art/drafts/ASSET-084/r1/ASSET-084-r1-defector-poster.jpg",
+      "art/ui/canon/chapel-b-poster-v1.jpg"
+    ],
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "decisions/gdd-decisions.md" },
+    { "path": "BOARD.md" },
+    { "path": "design/gdd.md" },
+    { "path": "design/prototypes/hardlight.md" },
+    { "path": "design/plans/2026-11-16-campaign-spec.md" },
+    { "path": "unity/Assets/Core/Campaign/Stops.cs" },
+    { "path": "unity/Assets/Core/Campaign/Campaign.cs" },
+    { "path": "unity/Assets/Core/Campaign/Ops.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/HlGame.Ops.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/OpFlow.cs" },
+    { "path": "art/drafts/ASSET-083/r1/ASSET-083-r1-bazaar-poster.jpg" },
+    { "path": "art/drafts/ASSET-084/r1/ASSET-084-r1-defector-poster.jpg" },
+    { "path": "art/ui/canon/chapel-b-poster-v1.jpg" },
+    { "path": ".claude/skills/game-feel/SKILL.md" }
+  ],
+  "verdict": "block",
+  "summary": "Rules and prices are sound (anchored to existing numbers, deterministic, a repair every op), but on paper the deals cannot be read in a fight: no WIPED tag, no weak-point tick (readable 0, plan fun criterion). Buys and deals land as one text line with no sound or stamp, and there is no '?' reveal beat. Clears when the planned juicer views land.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "Wipe and Plans are invisible in the mission: no WIPED tag, no weak-point tick",
+      "evidence": [
+        { "path": "BOARD.md", "line": 161, "quote": "every deal has a real price; the Bazaar is aspirational (one buy every few ops); the Plans tick reads in a fight" },
+        { "path": "BOARD.md", "line": 159, "quote": "`CrackdownMeter` a WIPED tag; a weak-point tick on an exposed unit (`MobAiFx`); MALFUNCTION shake and toast." },
+        { "path": "unity/Assets/Hardlight/Sim/RaidCombat.cs", "line": 224, "quote": "if (Rules.WeakPoints != 0 && (Rules.WeakPoints & exposedBit(e)) != 0) d *= Metr0niks.Core.Stops.PlansDamage;" },
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs", "line": 581, "quote": "var sb = new StringBuilder(p.Wipe ? \"FILE WIPED for the next mission · EXPOSED: \" : \"EXPOSED: \");" }
+      ],
+      "recommendation": "Juicer lands the planned views before Done: a WIPED tag on CrackdownMeter for the wiped mission (and the slower fill visible), and a weak-point tick plus a distinct hit spark or number tint on exposed types. Searching Runtime for WeakPoints, exposedBit, CrackTimeEvery and WIPED finds only the sim and tests; the only place either deal shows is the stop screen's line.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "raid",
+        "beat": "the mission after a Defector deal; every fight with an exposed type for the rest of the campaign",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "I paid 72 scrap for Plans and walkers die exactly as before, as far as I can tell" },
+        "rubric": { "readable": 0, "responsive": 1, "satisfying": 0, "on_theme": 2, "fair": 1 },
+        "curve": [
+          { "deal": "Plans", "effect": "x1.25 per hit on one type", "in-mission signal": "none" },
+          { "deal": "Wipe", "effect": "time climb 1 point / 2 s (1 / s after wave 4)", "in-mission signal": "none" }
+        ],
+        "knobs": [
+          { "param": "weak-point tick on exposed units", "file": "unity/Assets/Hardlight/Runtime/Feel/MobAiFx.cs", "now": "none", "try": "a small State-red crosshair tick over exposed units plus a hit spark tinted differently, reduced-effects safe" },
+          { "param": "WIPED tag", "file": "unity/Assets/Hardlight/Runtime/Ui/CrackdownMeter.cs", "now": "none", "try": "WIPED stamp beside CRACKDOWN for the wiped mission, bar fill drawn at half rate with a ghost of the normal rate" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "high",
+      "title": "Buying, taking a deal and a malfunction land as one line of pink text",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs", "line": 597, "quote": "msg = err ?? (burnt ? $\"{StopText.Malfunction}: the install surged and burned {game.Campaign.MalfunctionLoss()} armour.\" : \"\");" },
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs", "line": 559, "quote": "/// <summary>True when the last stall buy malfunctioned (the screen says MALFUNCTION; the juicer shakes it).</summary>" },
+        { "path": "design/prototypes/hardlight.md", "line": 135, "quote": "a buy rings Dao's register and counts the scrap chip down (one tick per `Cue.Gap`, not per frame), a fit jolts the frame on its slings with sparks and a pink glint at the slot" }
+      ],
+      "recommendation": "Give the stop screen the garage's buy grammar: a register or deal sound, the bank counting down, the card stamping BOUGHT / DEAL / SOLD with a small overshoot, and the cards folding away with a stagger. A malfunction gets its own beat: a crackle sound, a short panel shake, the armour bar draining from the old value (armour.Set takes a from value), MALFUNCTION stamped large over the card. LastMalfunction has no reader today.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "pressing a stall good, Wipe the file, St0len OEM Plans or a vow card",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "I spent 200 scrap and the screen just rearranged itself" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 0, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "buy cue", "file": "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs", "now": "msg text + Refresh", "try": "reuse GarageFx register + scrap count-down; stamp on the card 0.15 s ease-out with 8% overshoot" },
+          { "param": "malfunction cue", "file": "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs", "now": "22 px pink line at y -306", "try": "0.25 s panel shake 8 to 12 px, armour bar drain over 0.4 s, crackle; still under reduced effects" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "No '?' reveal: the route says Unknown and the stop opens on a hard cut",
+      "evidence": [
+        { "path": "BOARD.md", "line": 161, "quote": "**Player moment:** the report fades and a \"?\" opens: candles and vows, Dao's stall with a rail rifle you cannot quite afford, or a nervous officer in the rain" },
+        { "path": "unity/Assets/Hardlight/Runtime/OpFlow.cs", "line": 119, "quote": "case StepKind.Unknown: return \"Unknown\";   // GDD-D153 (11): UNKNOWN as its label, \"?\" on the route; the type shows only on arrival" },
+        { "path": "unity/Assets/Hardlight/Runtime/HlGame.Ops.cs", "line": 161, "quote": "ShowOpPhase(Phase.RestStop);" }
+      ],
+      "recommendation": "The surprise is the point of a Slay the Spire node. Show '?' on the route line and route card (the implementer's note says it still reads Unknown), and open the stop with a short beat: a '?' card that turns into the title (CHAPEL / NIGHT BAZAAR / THE DEFECTOR) over the poster's fade-in, 0.6 to 1.0 s, skippable, with a sound per type (bell, shutter, rain).",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "mission report to Unknown stop",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "Oh, it's a shop screen. I didn't notice it was a mystery" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "route label", "file": "unity/Assets/Hardlight/Runtime/OpFlow.cs", "now": "\"Unknown\"", "try": "\"?\" on the route, UNKNOWN only as the card label (D153 (11))" },
+          { "param": "reveal time", "file": "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs", "now": "0 s (hard cut)", "try": "0.8 s card turn, skippable on any key" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "Bazaar weapons: twice the garage price for a forced fit the card does not explain",
+      "evidence": [
+        { "path": "unity/Assets/Core/Campaign/Campaign.cs", "line": 615, "quote": "Save.Fitted[(int)part.Slot] = part.Id;" },
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs", "line": 43, "quote": "return (part.Verb ?? \"Fitted now, the old part stays yours.\");" },
+        { "path": "design/gdd.md", "line": 336, "quote": "Buying pays the full price from banked scrap; swapping back to an owned part is free; nothing is sold back." },
+        { "path": "unity/Assets/Core/Campaign/Stops.cs", "line": 22, "quote": "public const int BazaarMarkup = 2;             // Night Bazaar weapons cost 2 x their garage price" }
+      ],
+      "recommendation": "The only thing the 2x buys is 'fit now', and fit now is mandatory: the new part (Mk I) replaces whatever is in the slot, maybe a Mk III, until the op ends, and the same part costs half in the garage after it. Put on each weapon card the slot, the part it replaces with its Mk, and the garage price; or let the player take it home unfitted. Stronger options for kr0: Bazaar weapons arrive at Mk II (the markup buys something), or the stall stocks only goods the garage cannot sell.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "Night Bazaar stall, weapon card",
+        "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "I paid 384 for the rail rifle and lost my Mk III minigun for the Uplink" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": [
+          { "good": "Shotgun", "garage": 44, "stall": 88 },
+          { "good": "Cryo flash-vent", "garage": 70, "stall": 140 },
+          { "good": "Plasma cutter", "garage": 79, "stall": 158 },
+          { "good": "Mag-winch", "garage": 96, "stall": 192 },
+          { "good": "Bunker-buster", "garage": 158, "stall": 316 },
+          { "good": "Siege mortar", "garage": 175, "stall": 350 },
+          { "good": "Rail rifle", "garage": 192, "stall": 384 },
+          { "good": "Supply / third slot", "garage": "crate only", "stall": 200 }
+        ],
+        "knobs": [
+          { "param": "weapon card text", "file": "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs", "now": "part verb only", "try": "\"Arm-R. Replaces Minigun Mk III. Garage: 192\"" },
+          { "param": "BazaarMarkup", "file": "unity/Assets/Core/Campaign/Stops.cs", "now": "2", "try": "keep 2 but the good arrives at Mk II, or 1.5 if it stays Mk I" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "Malfunction is fair but the card hides its cost, and the stall's own repair mostly undoes it",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs", "line": 31, "quote": "public const string NetRisk = \"Hot chip: 1 in 3 installs surge.\";" },
+        { "path": "unity/Assets/Core/Campaign/Campaign.cs", "line": 603, "quote": "p.CarriedArmor = Math.Max(1, Math.Min(p.CarriedArmor, MaxArmorNow()) - MalfunctionLoss());" },
+        { "path": "unity/Assets/Core/Campaign/Stops.cs", "line": 24, "quote": "public const int BazaarRepairPerScrap = 2;     // the stall repairs 1 scrap per 2 armour, Tithe or not" }
+      ],
+      "recommendation": "Fairness is good: the odds are on the card, the roll is fixed by the draw (no save-scum, no surprise reroll), it never kills, and weapons never surge. Two gaps: (1) say the cost on the card ('Hot chip: 1 in 3 installs surge, -25 armour'); (2) the sting is 25 armour, about 13 scrap at the stall's repair rate on a 100-armour mech, so it only bites when the 200 buy drained the bank. That can be the intended tension, but then show the after-buy bank next to the repair price. A player who repairs first and then buys loses the repair; a Note line 'repair after you buy' or ordering the repair button below the goods removes that trap.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "Night Bazaar, buying Supply or the third slot",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "I repaired to full, bought the chip, and it burned the repair I just paid for" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "max_armour": 100, "loss": 25, "stall_repair": 13, "chapel_repair_next_stop": 7 },
+          { "max_armour": 160, "loss": 40, "stall_repair": 20, "chapel_repair_next_stop": 10 },
+          { "price": 200, "expected_loss_per_buy": "8.3 armour (1/3 x 25)" }
+        ],
+        "knobs": [
+          { "param": "NetRisk text", "file": "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs", "now": "1 in 3 installs surge", "try": "1 in 3 installs surge: -25% armour" },
+          { "param": "MalfunctionArmor", "file": "unity/Assets/Core/Campaign/Stops.cs", "now": "0.25", "try": "keep; revisit only after a played capture shows whether players notice it" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "medium",
+      "title": "1 op run in 3 meets the Defector last: the Uplink is fought on Convoy and Sabotage damage",
+      "evidence": [
+        { "path": "unity/Assets/Core/Campaign/Ops.cs", "line": 46, "quote": "Route = new[] { StepKind.Convoy, StepKind.Unknown, StepKind.Strike, StepKind.Unknown, StepKind.Uplink }," },
+        { "path": "decisions/gdd-decisions.md", "line": 7, "quote": "Every op has two stops, and any two different types include one of those two, so every op offers a repair once all three types are built" },
+        { "path": "design/gdd.md", "line": 143, "quote": "inside an op a mech carries its armour from mission to mission, with no floor" }
+      ],
+      "recommendation": "The rule guarantees a repair per op, not before the Uplink. With equal odds and no repeats, stop 2 is the Defector in 1/3 of runs, so the hardest mission (boss, Crackdown at its worst) starts with no repair since stop 1, two missions back. The player also cannot see stop 2 coming, so they cannot budget at stop 1. Options for kr0: the stop right before the Uplink never draws the Defector (still one of each per op, still equal over the op), or the Defector sells a small patch at Bazaar rate. A third, cheaper option: tell the player at stop 1 that 'the next stop may not repair'.",
+      "routes_to": "kr0",
+      "proposed": true,
+      "details": {
+        "loop_level": "raid",
+        "beat": "stop 2 to the Uplink mission",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "I walked into the Warden at 30 armour because the last stop was a guy in the rain" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": [
+          { "order": "Chapel, Bazaar", "p": "1/6", "repair before Uplink": "yes (1 per 2)" },
+          { "order": "Bazaar, Chapel", "p": "1/6", "repair before Uplink": "yes (1 per 4)" },
+          { "order": "Defector, Chapel", "p": "1/6", "repair before Uplink": "yes" },
+          { "order": "Defector, Bazaar", "p": "1/6", "repair before Uplink": "yes" },
+          { "order": "Chapel, Defector", "p": "1/6", "repair before Uplink": "no, last at stop 1" },
+          { "order": "Bazaar, Defector", "p": "1/6", "repair before Uplink": "no, last at stop 1" }
+        ],
+        "knobs": [
+          { "param": "TypeAt pool for the last stop", "file": "unity/Assets/Core/Campaign/Stops.cs", "now": "equal among undrawn built types", "try": "exclude Defector when route[step + 1] is Uplink (rule change: kr0)" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "low",
+      "title": "Defector choice: the Wipe's worth is hidden in 'half speed', the Plans' worth swings by unit",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs", "line": 24, "quote": "public const string WipeLine = \"Your next mission's Crackdown climbs from time at half speed. Holds till you extract.\";" },
+        { "path": "design/gdd.md", "line": 97, "quote": "while waves 1 to 4 are fought (before the Uplink lights), Crackdown holds at most 2 patrol units alive whatever the tier" },
+        { "path": "unity/Assets/Core/Campaign/Stops.cs", "line": 18, "quote": "public const int WipeScale = 40;               // Wipe the file: 40 x the alert's scrap scale (48 at alert 2 ... 72 at alert 5)" }
+      ],
+      "recommendation": "On paper the pair is a real choice (Plans 72 for the campaign, Wipe 48 for one mission), but the Wipe card hides that its value lands after wave 4, where the clock runs double: roughly tier 5 vs tier 3 at the end of a 7-minute mission. Write it in tiers ('Crackdown reaches tier 1 at 5:00, not 2:30'), which the GDD already says. Plans for a Juggernaut and for the Police walker cost the same; consider naming how often the type shows ('every wave' / 'one a mission'). Wipe is most valuable before an Uplink or a Convoy; pricing is fine.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "The Defector, the two deal cards",
+        "dimension": "agency",
+        "risk": { "type": "disengagement", "player_moment": "Half speed of what? I'll take the permanent one" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "mission": "7 min, wave 4 clear at 5:00", "time points no Wipe": 540, "time points Wipe": 270, "plus noise est.": "200 to 300", "end tier no Wipe": "4 to 5", "end tier Wipe": "3" }
+        ],
+        "knobs": [
+          { "param": "WipeLine", "file": "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs", "now": "climbs from time at half speed", "try": "Next mission: Crackdown tier 1 at 5:00, not 2:30. Holds till you extract." }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "low",
+      "title": "The stop panel covers the Bazaar stall's goods in the ASSET-083 poster",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs", "line": 147, "quote": "var p = HlUi.Img(root, \"Panel\", HlUi.Panel, PanelBack, new Vector2(PanelX, 0), new Vector2(780, 1040), new Vector2(0.5f, 0.5f)).rectTransform;" },
+        { "path": "art/drafts/ASSET-083/r1/ASSET-083-r1-bazaar-poster.jpg", "quote": "Capture: the pegboard of guns and the open chip case sit at about x 960 to 1260 of 1920; the panel spans about x 1020 to 1800, so it hides most of what is for sale." }
+      ],
+      "recommendation": "The art is strong and on theme (rain, lanterns, Dao's bell; the Defector's alley leaves the officer clear at left). For the Bazaar only, either mirror the panel to the left at a stall stop or ask the art-director to compose the stall with the goods left of centre in r2. The Defector poster and the chapel-b poster work with the panel as is.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "Night Bazaar arrival",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "Where's the stuff? It's just a menu over a wall" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "PanelX at a Bazaar", "file": "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs", "now": "450", "try": "-450 at the stall, or ASSET-083 r2 with goods left of centre" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-9",
+      "severity": "low",
+      "title": "A late-campaign stall with nothing left to sell still says 'What you buy is fitted now'",
+      "evidence": [
+        { "path": "unity/Assets/Core/Campaign/Stops.cs", "line": 128, "quote": "if ((bought >> g & 1) != 0 || SalvageRules.InPool(pool, GoodItem(g))) l.Add(g);" },
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs", "line": 28, "quote": "public const string BazaarPrompt = \"Dao's stall under the El. Dao stepped out; the prices didn't.\\nWhat you buy is fitted now. Or walk on.\";" }
+      ],
+      "recommendation": "Once the pilot owns all nine goods (about 1,700 scrap of garage parts plus both Netsight goods, plausible by ops 5 and 6), the stall shows zero cards but keeps the buy prompt and WALK ON. Give it an empty-stall line from Dao ('Nothing here you don't already carry.') and skip WALK ON; it is a repair stop then. Later, consider upgrades or a rotating exotic as the endgame stock (kr0).",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "Night Bazaar, pilot owns every good",
+        "dimension": "downtime",
+        "risk": { "type": "disengagement", "player_moment": "The shop is empty and it still asks me to buy something" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "empty-stall prompt", "file": "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs", "now": "BazaarPrompt, WALK ON shown", "try": "a StallEmpty line, no WALK ON, repair only" }
+        ],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "Anything played or captured: Unity was not run (no build); every finding but GF-8 is on_paper. Build mode after the juicer pass owes a capture of a buy, a malfunction, a wiped mission and an exposed-type fight.",
+    "Real scrap per Convoy, Sabotage and Uplink at alert 2: no sweep exists for the campaign layer; income uses the campaign spec targets (Strike 40 to 60, Uplink 70 to 110, op 150 to 250 at alert 1) x1.2 for alert 2.",
+    "Crackdown noise points per real mission (GF-7's tier estimate needs a sweep).",
+    "Vow balance and Chapel content (GDD-D144, reviewed before).",
+    "Co-op stops (all Chapels by D153 (10), out of scope).",
+    "Exploits (reroll by restart, Wipe across deaths): exploit-hunter's audit.",
+    "Text voice and lore of StopText placeholders (lore-writer, narrative-consistency).",
+    "The ASSET-083 and ASSET-084 loops (videos); only the posters were seen."
+  ]
+}
