@@ -76,7 +76,8 @@
     "art/hardlight/meshes/elite/elite-gun-forearm.gltf.json": "ec5aa809",
     "art/hardlight/meshes/elite/elite-shin.gltf.json": "a2a2fc0e",
     "art/hardlight/meshes/elite/elite-spear.gltf.json": "93a67fa0",
-    "art/hardlight/meshes/elite/elite-thigh.gltf.json": "6d392c23"
+    "art/hardlight/meshes/elite/elite-thigh.gltf.json": "6d392c23",
+    "art/hardlight/meshes/enforcer/enforcer-lance.gltf.json": "53cd2c75"
   },
   "audio": {}
 }
