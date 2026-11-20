@@ -63,6 +63,7 @@ Sim events for the juicer: none.
 | Thread | Owns files | Status |
 | --- | --- | --- |
 | Dev campaign mark (thread "Add break-it QA agent and devconsole scenarios") | Plan's claims: `Core/Campaign/{CampaignSave,Campaign,CampaignCode}.cs`, `Core/Tests/{CampaignCodeTests,DevCampaignTests}.cs`, `Dev/{DevConsole,DevConsole.Setup,DevScenario}.cs`, `Dev/Tests/{DevConsoleTests,DevSetupTests}.cs`, `Runtime/{HlGame,HlGame.Coop}.cs`, `Runtime/Ui/{GarageScreen,TitleScreen,LobbyScreen}.cs` (chip), `Net/{NetMsg,NetClient,NetHost}.cs`, `Tests/Net/NetCoreTests.cs`, `Tests/HardlightDevCampaignTests.cs` | **On main 2026-11-20** (EditMode 640/640, PlayMode 2/2 on kr0-linux; exploit re-audit pass; files released). [TDD-D50](decisions/tdd-decisions.md) Accepted: a campaign a dev command touched banks nothing, the code carries the mark, a dev pilot makes a co-op raid bank nothing. Plan in the archive board |
+| Build Foundry Belt modular city kit (art-director, city-planner crew; kr0 on `q-foundry-op2-look`) | `art/specs/ASSET-078-*`, `art/drafts/ASSET-078/`, `research/2026-11-20-cyberpunk-metropolis-kit.md`; later the kit spec and the Foundry building views | Step 1: three concept directions (Jet Set Radio, Overwatch, dystopia) for a pick-one desk question; step 2 kit spec with a performance budget; step 3 build and apply |
 | Make Hardlight playable online | `tools/web/**`, `deploy/**`, `unity/Assets/Hardlight/Web/**` | Built and verified in a browser; auto deploy of main runs on kr0-linux; the tunnel waits on the domain's nameservers |
 
 Every other claim is released.
