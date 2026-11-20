@@ -43,6 +43,7 @@ namespace Hardlight.Sim
             float cwh = dreadOn && camperInHurlReach(b) ? HlRoster.CampWaitMul : 1f;
             b.Cd -= dt; b.Aux -= dt; b.Swarm -= dt; b.ThrowCd -= dt; b.SmashCd -= dt * cw;
             if (b.Dread) { b.QuakeCd -= dt; b.LeapCd -= dt * cw; b.HurlCd -= dt * cwh; b.CallCd -= dt; }   // kr0 2026-11-18: the quake ring and the leap slam; GDD-D147: the hurl and the call
+            if (b.Dread) shoulderClock(b, dt);   // GDD-D147 (7) (RaidShoulder): the closeness count and the bash's cooldown
             if (b.Quaking && b.State != EState.Roar) b.Quaking = false;      // a Blackout knocked the quake ring's tell down
             if (b.Calling && b.State != EState.Roar) b.Calling = false;      // ... or the drone call's roar
             b.BlockCd -= dt;                                           // GDD-D105: counted from each block's start, the block itself included
@@ -77,6 +78,7 @@ namespace Hardlight.Sim
                 if ((b.T -= dt) <= 0) doSlam(b);
                 return;
             }
+            if (b.Dread && shoulderStep(b, dt, rage)) return;   // GDD-D147 (7) (RaidShoulder): from its walk only, the shoulder drop's tell and the bash
             var p = nearestPlayer(b.X, b.Z);
             if (p == null) { Fall(b, dt); return; }
             float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
@@ -272,6 +274,7 @@ namespace Hardlight.Sim
         {
             if (b.Weak > 0) b.Weak = Math.Max(0, b.Weak - dt);
             if (b.Grip != 0 && (b.Stag > 0 || b.Off > 0)) breakGrip(b, b.Off > 0 ? 2 : 1);   // GDD-D111: a Perfect stagger or a Blackout lets the drone go
+            shoulderCancel(b);   // GDD-D147 (7): a stagger or a Blackout knocks the shoulder drop's tell down
             if (b.State != EState.Block) return;
             if (b.Stag > 0 || b.Off > 0) { breakBlock(b); return; }
             if (b.Guard && (b.T -= dt) <= 0) dropBlock(b, -1);

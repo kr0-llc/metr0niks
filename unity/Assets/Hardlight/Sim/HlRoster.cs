@@ -59,11 +59,11 @@ namespace Hardlight.Sim
         // ---- the boss (Juggernaut-style, 2.5 mech heights): charge, pillar-grab slam, enraged tick swarm
         public const float BossHp = 1500f, BossRadius = 3.7f, BossHeight = 2.5f * HlTune.MechHeight;
         // GDD-D110 (kr0, 2026-11-14: "make juggernaut run faster and be more formidable"): walk 3.0 GDD = 5.46 m/s (was 1.2 = 2.18), a gallop in the open, a faster charge.
-        public const float BossSpeed = 3.0f * HlTune.SpeedK, BossTurn = 3.0f;   // kr0 2026-11-18 ("more terrifying"): turn 3.0 rad/s (was 2.2), so a strafe round it no longer buys a free back
+        public const float BossSpeed = 3.3f * HlTune.SpeedK /* GDD-D147 (6): 6.0 m/s, was 3.0 = 5.46 */, BossTurn = 3.0f;   // kr0 2026-11-18 ("more terrifying"): turn 3.0 rad/s (was 2.2), so a strafe round it no longer buys a free back
         public const float BossGallop = 1.35f, BossGallopFrom = 30f;   // x1.35 when the nearest mech is farther than 30 m: 7.4 m/s
         public const float BossMaxSpeed = 8.4f;                        // whatever the multipliers, never faster than this, and never faster than the nearest mech's own top speed (a mech on foot is caught by its mistakes)
         public const float BossPhase2 = 2f / 3f, BossPhase3 = 0.5f;         // health shares at which phases 2 and 3 begin (kr0 2026-11-18: it enrages at half health, was a third)
-        public const float BossTell = 0.9f, BossCharge = 1.8f, BossChargeSpeed = 7f * HlTune.SpeedK, BossRecover = 0.7f /* GDD-D147: was 1.0 */, BossCooldown = 1.6f;   // kr0 2026-11-18: cooldown 1.6 s (was 2.2): no idle window between attacks   // GDD-D110: charge 12.7 m/s (was 10.9), cooldown 2.2 s (was 2.5; the first cut was 1.8), ram 28 (the first cut 32)
+        public const float BossTell = 0.9f, BossCharge = 1.8f, BossChargeSpeed = 7.6f * HlTune.SpeedK /* GDD-D147 (6): 13.8 m/s, was 7 = 12.7 */, BossRecover = 0.7f /* GDD-D147: was 1.0 */, BossCooldown = 1.6f;   // kr0 2026-11-18: cooldown 1.6 s (was 2.2): no idle window between attacks   // GDD-D110: charge 12.7 m/s (was 10.9), cooldown 2.2 s (was 2.5; the first cut was 1.8), ram 28 (the first cut 32)
         public const float BossDmg = 38f, BossShove = 11f, BossPlow = 200f;   // kr0 2026-11-18: ram 38 (was 28), shove 11 m (was 9)   // a ram plows chunks (a pillar holds 150)
         public const float BossTellRange = 34f;             // it starts a charge inside this range, in sight
         public const float BossSlamTell = 1.3f, BossSlamEvery = 6f, BossSlamReach = 30f, BossSlamMechRange = 28f, BossStompR = 10f, BossStompDmg = 26f;   // kr0 2026-11-18: slam every 6 s (was 8), stomp 26 within 10 m (was 18 within 9)
@@ -173,5 +173,16 @@ namespace Hardlight.Sim
         public const int CallSize = 2, CallMax = 4;
         public const int ChainPhase = 2;                       // the charge chains into the ground smash from this phase (was enraged only)
         public const float CampWaitMul = 2f;                   // against a camping mech its hurl, leap and smash waits run this many times as fast
+
+        // ---- GDD-D147 (7), kr0 2026-11-20 ("If I'm next it for too long it should bash me and push me fast back"): the shoulder bash (RaidShoulder).
+        // While a living mech stands within ShoulderNear of its centre on the floor plan (and within ShoulderRise of its height) a closeness count
+        // climbs; out of range it falls ShoulderDrain times as fast; it is frozen while its weak points or chest core are open. At ShoulderDwell, from
+        // its walk only, it drops its shoulder for ShoulderTell with a ShoulderR ring round its feet, then bashes: ShoulderDmg (x DmgMul) to every mech
+        // inside ShoulderR, each pushed straight out ShoulderPush m in ShoulderPushTime s (siege treads: the damage, no push). A stagger or a Blackout
+        // cancels the tell. Then ShoulderCd (ShoulderCdRage enraged), counted from the tell; the count starts again from 0. Live once it lands (Dread):
+        // the Uplink and the wave-3 overpass Juggernaut, never the Warden. Every number the architect's, a tunable.
+        public const float ShoulderNear = 9f, ShoulderRise = 4f, ShoulderDwell = 2.0f, ShoulderDrain = 2f;
+        public const float ShoulderTell = 0.7f, ShoulderR = 9.5f, ShoulderDmg = 16f, ShoulderPush = 16f, ShoulderPushTime = 0.35f;
+        public const float ShoulderCd = 6f, ShoulderCdRage = 4f;
     }
 }
