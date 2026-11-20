@@ -339,7 +339,7 @@ namespace Hardlight.Tests
         // count and FNV per raid seed, recorded on kr0's Unity machine; re-record only on a deliberate placement change. Collection round 2
         // (2026-11-20) added the megacorp ads to the list: both pins are 0 until re-recorded on kr0-linux (the test is Inconclusive and logs
         // HLPROPPIN lines); the counts below are the old State-only ones, so they grow too.
-        static readonly Dictionary<int, (int count, ulong hash)> Pins = new Dictionary<int, (int, ulong)> { { 4, (112, 0UL) }, { 42, (99, 0UL) } };
+        static readonly Dictionary<int, (int count, ulong hash)> Pins = new Dictionary<int, (int, ulong)> { { 4, (126, 15141717187367793068UL) }, { 42, (115, 13726502274006946131UL) } };
 
         [Test] public void TheList_IsPinnedForSeeds4And42()
         {

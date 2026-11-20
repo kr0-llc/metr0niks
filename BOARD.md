@@ -82,6 +82,8 @@ Amends [GDD-D135](decisions/gdd-decisions.md), [GDD-D140](decisions/gdd-decision
 
 Sim events for the juicer: none new. `HlEv.PropagandaDown` (ads too), `HlEv.EnemyKilled` (same tick as a `KilledMask` gain).
 
+**Verifier (2026-11-20, ship-first, on main).** Collection round 2 merged with origin/main and pushed to main (protocol 27, resume code v10). kr0-linux batchmode at fbf5dc59: compile 0 errors (the Review Desk rulings slice compiles too); EditMode 577 of 578 pass over the 19 scoped suites, the one inconclusive being the list-pin test, now recorded: seed 4 count 126 hash 15141717187367793068, seed 42 count 115 hash 13726502274006946131; PlayMode NetPlayTests 10 of 10. Review: ship, no must-fix (`feedback/synthetic/2026-11-20-collection-round2-review.md`). Screenshot of the Posters tab (12 of 14 found, 8 State over 6 Megacorp): `/home/kr0/Developer/Metr0niks-propaganda/shots/collection-posters.png` (capture overlay artifacts are the capture's, not the game's). Open: EX-2, in co-op the last damager takes a boss card (kr0's call: credit the team?); first-raid new-poster pool now 126 (kr0 said pay is fine); `design/gdd.md` text updated by gdd-keeper in the same push.
+
 ## In flight
 
 | Thread | Owns files | Status |
