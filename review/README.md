@@ -58,6 +58,7 @@ The desk is a snapshot of `main`, published as an artifact. A thread that only e
 - `npm run review:list`: the open items with their ids, and any transcribed mark. Read this before planning work that kr0 may have marked.
 - `npm run review:build`: writes `.cache/review/items.json` and `.cache/review/dashboard.html` (thumbnails via Pillow, cached).
 - `npm run review:apply -- <file or dir>`: transcribes kr0's marks into `review/marks.json` and, word for word, into `feedback/human/<date>-review-desk-marks.md`, and prints the next step per mark.
+- `npm run desk`: the Project Desk on kr0's PC (M1, read only): this page served from the repo at http://127.0.0.1:4317 with every image at full size, `.glb` models and the marks in `review/marks.json`; see `tools/desk/README.md`. Same `page.html` and item ids; the artifact desk stays the place to mark until M2.
 - `npm run review:check`: schema check (also validates the `aud-*` items: id shape, unique served path, files exist, under 16 MiB).
 
 ## Hashtags

@@ -1798,6 +1798,28 @@
       ],
       "from": "Finish the garage experience",
       "added": "2026-11-20",
+      "status": "answered",
+      "answered": "2026-11-20",
+      "answer": "Mix (kr0, 2026-11-20 in the thread): \"I like C with elements of A. Slot tiles with leader lines of A. For sure the webcam feeds. Can turnstile hero by dragging recenter on item selection or change. Really try out this experience use a qa agent to play test the garage for feel and a juicer after we finish selecting final layout.\" Building: C terminal bezel and side card column, A slot tiles with leader lines to the mech, crew as webcam feeds, the hero mech turns when dragged and recenters on a selection or change."
+    },
+    {
+      "id": "q-unknown-nodes",
+      "kind": "question",
+      "title": "Unknown \"?\" stops: accept GDD-D153 and pick what to build first",
+      "ask": "GDD-D153 (Proposed) turns every Safehouse step of ops 2 to 6 (and op 4's Salvage yard) into a \"?\" stop drawn from the campaign seed, once per campaign: Safehouse chapel 50, Dead drop 20 (+25 x scrap scale to the bank, or 30% armour back), The Defector 20 (he pays 30 x scale and the next mission's Crackdown starts at tier 1, or you pay 20 x scale and it climbs at half speed), Salvage yard 10 (next mission one alert higher, its extract pays a crate item). Every \"?\" is a checkpoint; ops with no Bazaar stall always get one Safehouse; the Bazaar stall stays a known stop. Until a second type is built every \"?\" is the chapel. Accept the row, and which type should be built next?",
+      "options": [
+        "Accept, Dead drop first",
+        "Accept, The Defector first",
+        "Accept, Salvage yard first",
+        "Change it (say what in the note)"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "design/gdd.md",
+        "art/specs/ASSET-077-safehouse-chapel.md"
+      ],
+      "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-20",
       "status": "open"
     }
   ]
