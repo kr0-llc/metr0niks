@@ -916,7 +916,6 @@ namespace Hardlight.Sim
             armElite(e);   // GDD-D142: the Riot Captain's kit (switch RulesProfile.EliteKit)
             Enemies.Add(e); Spawned++; if (e.Elite) EliteSpawned++;
             Emit(HlEv.EnemySpawn, e.Id, (int)kind, e.X, floorY, e.Z, e.Elite ? 1 : 0);
-            seen(e);   // GDD-D141: the bestiary (RaidPropaganda.cs)
             return e;
         }
 

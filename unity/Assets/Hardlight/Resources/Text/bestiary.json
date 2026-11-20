@@ -1,5 +1,6 @@
 {
-  "note": "GDD-D141 bestiary cards, in Collection.MonsterIds order. line is each lore entry's summary, verbatim (lore/enemies/*.md); status is that entry's status: proposed lines are placeholders the lore-writer may replace. byPlay false: no raid fills the card yet (the Warden's switch is off in the shipped rules).",
+  "note": "GDD-D141 bestiary cards, in Collection.MonsterIds order. line is each lore entry's summary, verbatim (lore/enemies/*.md); status is that entry's status: proposed lines are placeholders the lore-writer may replace. byPlay false: no raid fills the card yet (the Warden's switch is off in the shipped rules). A card fills when the pilot kills one (kr0 2026-11-20); hint is the line an unfilled card shows.",
+  "hint": "Defeat one to file it.",
   "entries": [
     { "id": "drone", "lore": "enemy.riot-drone", "name": "Riot drone", "status": "canon", "byPlay": true, "line": "Security's basic flier: a red four-rotor drone with one red eye." },
     { "id": "walker", "lore": "enemy.police-walker", "name": "Police walker", "status": "canon", "byPlay": true, "line": "A hunched red four-legged walker that charges with a ram plow." },

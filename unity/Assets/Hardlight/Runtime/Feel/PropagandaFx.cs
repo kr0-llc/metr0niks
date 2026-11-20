@@ -18,9 +18,9 @@ namespace Hardlight.Runtime.Feel
     //                 of the "+1" (the 9 lands on extract; past the cap "+9"), with a brighter coin and a confirm chime. New = not in the save's
     //                 Records.Posters and not torn earlier this raid (exploit-hunter EX-5: the raid's own tears are OR'd in, read before this
     //                 tear's bit, so a second tear of the same new cut shows a plain "+1"). Never in a dev raid (it banks nothing).
-    //   NEW MONSTER   GDD-D141 (Proposed): the first time a kind the bestiary lacks spawns this raid, one grey "NEW MONSTER: <name>" card
+    //   NEW MONSTER   GDD-D141 (kr0 2026-11-20: a kill discovers): the frame the local pilot first kills a kind the bestiary lacks, one grey "NEW MONSTER: <name>" card
     //                 eases in over the HUD (upper middle, off the crosshair and the top bars) and fades; once per kind per raid, no hit-stop,
-    //                 no sound beyond a soft paper tick. Read from Raid.SeenMask (a boss's kind is known a tick after its EnemySpawn).
+    //                 no sound beyond a soft paper tick. Polled from Raid.KilledMask(LocalIdx) (HlEv.EnemyKilled fires the same tick).
     // Pooled: at most MaxChips world chips (the oldest is reused), no allocation after the pool has been touched. Never strobes: one soft rise and fade, no flash.
 
     /// Pure numbers and the cue behind the tear; the EditMode tests read them.
@@ -44,11 +44,11 @@ namespace Hardlight.Runtime.Feel
         /// The NEW chip's text: the whole new-poster pay (PropNewPay) when the tear paid its +1, else only the bonus (past the cap).
         public static string NewPayText(float v) => NewPosterText + (v >= 1f ? HlTune.PropNewPay : Collection.NewPosterBonus);
 
-        /// The monsters to announce now: seen this raid, not in the bestiary, not shown yet; the Warden only while its switch is on in the
+        /// The monsters to announce now: killed by the local pilot this raid, not in the bestiary, not shown yet; the Warden only while its switch is on in the
         /// shipped rules (the bestiary cannot take it otherwise: CampaignExtensions.Collected).
-        public static int MonstersToAnnounce(int seen, int bestiary, int shown, bool wardenOn)
+        public static int MonstersToAnnounce(int killed, int bestiary, int shown, bool wardenOn)
         {
-            int m = seen & ~bestiary & ~shown & Collection.MonsterMaskAll;
+            int m = killed & ~bestiary & ~shown & Collection.MonsterMaskAll;
             return wardenOn ? m : m & ~(1 << Collection.Warden);
         }
 
@@ -202,7 +202,7 @@ namespace Hardlight.Runtime.Feel
                 return;
             }
             if (raid == null || !HasSave || raid.Dev.Any || raid.Dev.Used || runner.Game.Phase != Phase.Raid) return;
-            int fresh = PropagandaFeel.MonstersToAnnounce(raid.SeenMask, SavedBestiary, monstersShown, WaveTable.WardenSwitch(RulesProfile.Default));
+            int fresh = PropagandaFeel.MonstersToAnnounce(raid.KilledMask(runner.LocalIdx), SavedBestiary, monstersShown, WaveTable.WardenSwitch(RulesProfile.Default));
             if (fresh == 0) return;
             int bit = 0; while ((fresh & (1 << bit)) == 0) bit++;
             monstersShown |= 1 << bit; NewMonsterCards++;

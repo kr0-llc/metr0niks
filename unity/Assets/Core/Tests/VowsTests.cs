@@ -157,9 +157,9 @@ namespace Metr0niks.Core.Tests
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var back));
             Assert.AreEqual(c.Save.Vows, back.Vows); CollectionAssert.AreEqual(c.Save.OpState.VowAsked, back.OpState.VowAsked);
         }
-        [Test] public void TheCodeVersion_IsNine_AndAVersion8CodeIsRefusedAsOlder()
+        [Test] public void TheCodeVersion_IsTen_AndAVersion8CodeIsRefusedAsOlder()
         {
-            Assert.AreEqual(9, CampaignCode.Version);
+            Assert.AreEqual(10, CampaignCode.Version);
             var code = CampaignCode.Encode(CampaignSave.NewCampaign(7));
             var body = new List<byte>(Convert.FromBase64String(Pad(code.Substring(4)))); body.RemoveRange(body.Count - 4, 4); body[0] = 8;
             uint h = 2166136261u; foreach (var x in body) { h ^= x; h *= 16777619u; }

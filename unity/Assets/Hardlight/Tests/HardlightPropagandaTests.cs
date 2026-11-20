@@ -294,7 +294,7 @@ namespace Hardlight.Tests
     }
 
 #if UNITY_5_3_OR_NEWER
-    // The list the runner hands the raid (Runtime/Dressing/PropagandaTargets): State boards only, the same with every look switch,
+    // The list the runner hands the raid (Runtime/Dressing/PropagandaTargets): every board, State and megacorp ad, the same with every look switch,
     // and pinned (count and FNV) for seeds 4 and 42 so both co-op machines are known to build the same list.
     public class HardlightPropagandaListTests
     {
@@ -303,14 +303,27 @@ namespace Hardlight.Tests
 
         [TearDown] public void Off() => Hardlight.Runtime.Dressing.LookProfile.SetAll(true);
 
-        [Test] public void TheList_HoldsStateBoardsOnly_InPlaceOrder()
+        [Test] public void TheList_HoldsEveryBoard_InPlaceOrder()   // collection round 2 (kr0 2026-11-20): megacorp ads are propaganda too
         {
             var d = D(4);
             var boards = Hardlight.Runtime.Dressing.Billboards.Place(d, 4, Hardlight.Runtime.Dressing.HlDressing.Place(d, 4));
             var list = Hardlight.Runtime.Dressing.PropagandaTargets.Build(d, 4);
-            Assert.Greater(list.Count, 0);
-            int last = -1;
-            foreach (var t in list) { Assert.AreEqual(Hardlight.Runtime.Dressing.Faction.State, boards[t.Place].Fac); Assert.Greater(t.Place, last); last = t.Place; }
+            Assert.AreEqual(boards.Count, list.Count);
+            for (int i = 0; i < list.Count; i++) Assert.AreEqual(i, list[i].Place);
+        }
+
+        [Test] public void AnAdBoard_CarriesItsAdCut()
+        {
+            var d = D(4);
+            var boards = Hardlight.Runtime.Dressing.Billboards.Place(d, 4, Hardlight.Runtime.Dressing.HlDressing.Place(d, 4));
+            var list = Hardlight.Runtime.Dressing.PropagandaTargets.Build(d, 4);
+            int ads = 0;
+            foreach (var t in list)
+            {
+                if (boards[t.Place].Fac != Hardlight.Runtime.Dressing.Faction.Commerce) continue;
+                ads++; Assert.GreaterOrEqual(t.Cut, Collection.StateCuts); Assert.Less(t.Cut, Collection.PosterCuts);
+            }
+            Assert.Greater(ads, 0, "seed 4 places megacorp ads");
         }
 
         [Test] public void TheList_IsTheSameWithEveryLookSwitchOff()
@@ -323,9 +336,10 @@ namespace Hardlight.Tests
             Assert.AreEqual(on, off);
         }
 
-        // count and FNV per raid seed, recorded on kr0's Unity machine; re-record only on a deliberate placement change. The hashes moved (recorded
-        // on kr0-linux at dca271c6) since GDD-D140 mixed PropTarget.Cut into the FNV (2026-11-18); the counts did not move.
-        static readonly Dictionary<int, (int count, ulong hash)> Pins = new Dictionary<int, (int, ulong)> { { 4, (112, 16950367467341111680UL) }, { 42, (99, 3071864645002115542UL) } };
+        // count and FNV per raid seed, recorded on kr0's Unity machine; re-record only on a deliberate placement change. Collection round 2
+        // (2026-11-20) added the megacorp ads to the list: both pins are 0 until re-recorded on kr0-linux (the test is Inconclusive and logs
+        // HLPROPPIN lines); the counts below are the old State-only ones, so they grow too.
+        static readonly Dictionary<int, (int count, ulong hash)> Pins = new Dictionary<int, (int, ulong)> { { 4, (112, 0UL) }, { 42, (99, 0UL) } };
 
         [Test] public void TheList_IsPinnedForSeeds4And42()
         {

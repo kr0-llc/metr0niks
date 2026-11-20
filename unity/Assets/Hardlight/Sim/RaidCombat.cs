@@ -277,6 +277,7 @@ namespace Hardlight.Sim
             if (b.Kind == EnemyKind.Part) { b.Alive = false; b.Hp = 0; partBroken(b); return; }   // GDD-D133 (RaidWarden): a leg or platform breaks: no scrap, 9 Bandwidth
             if (b.HeldBy != 0) gripShot(b);   // GDD-D111: the boss was holding it
             b.Alive = false; b.Hp = 0;
+            killedBy(b);   // GDD-D141 (kr0 2026-11-20): the last pilot to damage it files the monster in their bestiary (RaidPropaganda.cs)
             if (b.Climbing) { letGo(b); b.Y = FloorAt(b.X, b.Z, b.R, b.Y); }   // GDD-D104: shot off a wall, it falls and goes down where it lands
             var pl = b.LastBy >= 0 && b.LastBy < Mechs.Count ? Mechs[b.LastBy] : null;
             ScrapRange(b.Kind, out int lo, out int hi);

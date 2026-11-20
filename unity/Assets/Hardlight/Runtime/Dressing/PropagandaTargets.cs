@@ -5,8 +5,8 @@ using UnityEngine;
 namespace Hardlight.Runtime.Dressing
 {
     // Dao pays for propaganda (GDD-D135, Proposed; BOARD.md plan item 2): the raid's target list, built from the board placement.
-    // Every State board Billboards.Place puts in the district (paste-ups, banner and plate fields, wall, rooftop and pole boards, the
-    // plaza screen) is a target; megacorp faces are not. Built with every look switch at its default and the budget fallbacks off, so
+    // Every board Billboards.Place puts in the district (paste-ups, banner and plate fields, wall, rooftop and pole boards, the plaza
+    // screen, ad towers) is a target, State propaganda and megacorp ads alike (kr0 2026-11-20: "Mega Corp ads are propaganda"). Built with every look switch at its default and the budget fallbacks off, so
     // no `look` command and no budget drop can change the list (both co-op machines build the same one from the district seed). Each
     // box is quantized to integer decimetres; flush posters and fields get a street-side pad (exploit-hunter EX-7). The sim never
     // reads a float from here.
@@ -51,14 +51,13 @@ namespace Hardlight.Runtime.Dressing
             return FromBoards(boards);
         }
 
-        /// The State boards of a placed list as targets, in Place order (Place keeps each board's index in that list).
+        /// Every board of a placed list as a target, in Place order (Place keeps each board's index in that list).
         public static List<PropTarget> FromBoards(List<Board> boards)
         {
             var list = new List<PropTarget>();
             for (int i = 0; i < boards.Count; i++)
             {
                 var b = boards[i];
-                if (b.Fac != Faction.State) continue;
                 var t = new PropTarget
                 {
                     Lx = Mathf.FloorToInt(b.Lo.x * 10f), Ly = Mathf.FloorToInt(b.Lo.y * 10f), Lz = Mathf.FloorToInt(b.Lo.z * 10f),

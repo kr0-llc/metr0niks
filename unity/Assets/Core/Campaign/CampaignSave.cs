@@ -16,7 +16,8 @@ namespace Metr0niks.Core
         public int Torn;
         public const int MaxTorn = 1000000;
         // GDD-D140, GDD-D141, TDD-D45 (Proposed): the poster collection and the bestiary, bitmasks in Collection's order. Bank only on an
-        // extract; a new campaign starts them empty. Validate refuses a bit past Collection.PosterCuts / Monsters.
+        // extract; a new campaign starts them empty. Validate refuses a bit past Collection.PosterCuts (14: State 8, ads 6) / Monsters.
+        // A bestiary bit is a monster this pilot killed (kr0 2026-11-20), not one that spawned.
         public int Posters, Bestiary;
         // GDD-D144 (kr0 2026-11-20, save version 6): the vows this pilot has been shown at a Safehouse (a bit per Vows.All id, taken or not)
         // and the chapel arts seen (Collection.ChapelIds). Set the moment they are shown (Campaign.SeeSafehouse), never on a dev campaign;

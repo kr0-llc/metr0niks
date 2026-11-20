@@ -257,10 +257,10 @@ namespace Hardlight.Runtime
             // GDD-D135: the boards torn bank into Records.Torn as in CampaignExtensions.Advance (QA-1, 2026-11-18: an op raid banked 0); GDD-D136:
             // a pilot who is down at the extract banks no tally, like no scrap and no crate (CampaignExtensions: down ? 0 : torn).
             int torn = m.Dead ? 0 : raid.Stats.Total(p).Propaganda;
-            CampaignExtensions.Collected(raid, idx, out int cuts, out int seen);   // GDD-D140, GDD-D141: the collections (0 when down or a dev raid)
+            CampaignExtensions.Collected(raid, idx, out int cuts, out int killed);   // GDD-D140, GDD-D141: the collections (0 when down or a dev raid)
             return new RaidResult
             {
-                Scrap = m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, BestCombo = bestCombo, CrateItem = m.CrateItem, Propaganda = torn, PropCuts = cuts, Seen = seen,
+                Scrap = m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, BestCombo = bestCombo, CrateItem = m.CrateItem, Propaganda = torn, PropCuts = cuts, Killed = killed,
                 ArmorEnd = m.Armor, OpId = s.OpId, OpStep = s.Step, Kind = s.Kind, Present = present,
             };
         }
@@ -280,7 +280,7 @@ namespace Hardlight.Runtime
             note = null;
             var p = c.Progress;
             bool firstLightBefore = p != null && p.IsDone(Ops.FirstLight);
-            if (!alive) { res.Scrap = 0; res.CrateItem = 0; res.Propaganda = 0; res.PropCuts = 0; res.Seen = 0; res.ArmorEnd = Math.Max(1f, res.ArmorEnd); }   // died in the raid: nothing unbanked comes out, the pilot still moves on
+            if (!alive) { res.Scrap = 0; res.CrateItem = 0; res.Propaganda = 0; res.PropCuts = 0; res.Killed = 0; res.ArmorEnd = Math.Max(1f, res.ArmorEnd); }   // died in the raid: nothing unbanked comes out, the pilot still moves on
             if (OwnStep(c, s))
             {
                 note = c.CompleteRaid(res);

@@ -141,10 +141,10 @@ namespace Metr0niks.Core.Tests
         }
         [Test] public void TheDevMark_DoesNotBumpTheCodeVersion()
         {
-            Assert.AreEqual(9, CampaignCode.Version);
+            Assert.AreEqual(10, CampaignCode.Version);
             var s = Rich(); s.Dev = true;
             var body = System.Convert.FromBase64String(Pad(CampaignCode.Encode(s).Substring(4)));
-            Assert.AreEqual(9, body[0]);
+            Assert.AreEqual(10, body[0]);
             Assert.AreEqual(CampaignCode.Encode(Rich()).Length, CampaignCode.Encode(s).Length, "no extra byte: the spare bit only");
         }
 
@@ -167,6 +167,25 @@ namespace Metr0niks.Core.Tests
         {
             var code = Recode(CampaignCode.Encode(Rich()), b => b[0] = 8);
             Assert.AreEqual(CampaignCode.OlderBuild, CampaignCode.Decode(code, RulesProfile.Default, out var s)); Assert.IsNull(s);
+        }
+
+        // ---- collection round 2 (kr0 2026-11-20): 14 poster cuts (State 8, megacorp ads 6) and a bestiary of kills ride a version 10 code
+
+        [Test] public void AVersion10Code_RoundTripsTheLastAdCut()
+        {
+            var s = Rich(); s.Records.Posters = (1 << 13) | (1 << 8) | 1; s.Records.Bestiary = 1 << Collection.Juggernaut;
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out var b));
+            Assert.AreEqual(s.Records.Posters, b.Records.Posters); Assert.AreEqual(s.Records.Bestiary, b.Records.Bestiary);
+        }
+        [Test] public void AVersion9Code_IsRefusedAsOlder()   // its bestiary bits came from spawns: no shim
+        {
+            var code = Recode(CampaignCode.Encode(Rich()), b => b[0] = 9);
+            Assert.AreEqual(CampaignCode.OlderBuild, CampaignCode.Decode(code, RulesProfile.Default, out var s)); Assert.IsNull(s);
+        }
+        [Test] public void ACodeWithPosterBit14_IsRefused()
+        {
+            var s = Rich(); s.Records.Posters = 1 << 14;
+            StringAssert.Contains("not a valid campaign", CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out _));
         }
     }
 }

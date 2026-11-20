@@ -12,10 +12,13 @@ namespace Hardlight.Runtime.Ui
 {
     // The collection (GDD-D140 posters, GDD-D141 monsters, TDD-D45; all Proposed. BOARD.md "Collection: poster art and monster discovery",
     // plan item 4). One uGUI screen built with HlUi, as the garage and the city map are: a paper wall over the dark garage with two tabs.
-    //   POSTERS   the 8 State cuts, pinned up: a collected cut shows its picture from the boards atlas (BoardRefs.TryUv and the cut's
-    //             Pic rect, the drawn lettering cropped off: never image-model words); one not yet torn is its own dark shadow with a "?"
-    //   MONSTERS  the 7 bestiary cards: a discovered monster shows its canon portrait (Resources/Ui/Portraits/enemies), its name and one
-    //             line from its lore entry (Resources/Text/bestiary.json); one not yet seen is a dark silhouette with "?"
+    //   POSTERS   the 14 cuts, pinned up in two captioned sections, STATE (8) on top and MEGACORP (6) under it (collection round 2, kr0
+    //             2026-11-20: "Mega Corp ads are propaganda and show up in collection"): a collected cut shows its picture from its family's
+    //             boards atlas (BoardRefs.TryUv by the cut's id and its Pic rect, the drawn lettering cropped off: never image-model words);
+    //             one not yet torn is its own dark shadow with a "?"
+    //   MONSTERS  the 7 bestiary cards: a discovered monster (one the pilot has killed) shows its canon portrait (Resources/Ui/Portraits/
+    //             enemies), its name and one line from its lore entry (Resources/Text/bestiary.json); one not yet killed is a dark
+    //             silhouette with "?", the name "???" and the line "Defeat one to file it."
     //   VOWS      GDD-D144 (kr0 2026-11-20): the Safehouse chapel arts seen on top (one today), then the 10 vow cards: a vow the pilot has
     //             been shown (taken or not) shows its name, its kind and its exact text; one never shown is a "?" card. Reads
     //             Records.VowsSeen and .Chapels (Campaign.SeeSafehouse sets them the moment a Safehouse is shown, never at a bank).
@@ -32,24 +35,29 @@ namespace Hardlight.Runtime.Ui
         public const string DaoLine = "";
 
         // ---- layout, in the 1920 x 1080 reference (canvas centre 0, 0); the test holds every tile and card inside it
-        public const float TileW = 330f, TileH = 400f, TileGap = 30f, CardW = 360f, CardH = 400f;
+        public const float TileW = 190f, TileH = 270f, TileGap = 16f, CardW = 360f, CardH = 400f, CardGap = 30f;
         public static readonly Vector2 WallCentre = new Vector2(0, -40), WallSize = new Vector2(1720, 880);
-        const float PicW = 290f, PicH = 320f, Portrait = 220f;
+        const float PicW = 166f, PicH = 200f, Portrait = 220f;
 
-        /// Where poster tile i (0..7) sits: four across, two down.
-        public static Vector2 TilePos(int i) => new Vector2((i % 4 - 1.5f) * (TileW + TileGap), WallCentre.y + (i < 4 ? 1 : -1) * (TileH + TileGap) * 0.5f);
+        /// Where poster tile i sits: the State cuts (0..7) in one row of eight on top, the megacorp ads (8..13) in a row of six under them.
+        public static Vector2 TilePos(int i) => i < Collection.StateCuts
+            ? new Vector2((i - (Collection.StateCuts - 1) * 0.5f) * (TileW + TileGap), WallCentre.y + 220f)
+            : new Vector2((i - Collection.StateCuts - (Collection.AdCuts - 1) * 0.5f) * (TileW + TileGap), WallCentre.y - 140f);
+        /// The section captions, STATE over the top row and MEGACORP over the bottom one.
+        public const string StateCaption = "STATE", AdCaption = "MEGACORP";
+        public static Vector2 SectionPos(bool ads) => new Vector2(0, (ads ? TilePos(Collection.StateCuts) : TilePos(0)).y + TileH * 0.5f + 24f);
         /// Where monster card i (0..6) sits: four on top, three under.
         public static Vector2 CardPos(int i) => i < 4
-            ? new Vector2((i - 1.5f) * (CardW + TileGap), WallCentre.y + (CardH + TileGap) * 0.5f)
-            : new Vector2((i - 5f) * (CardW + TileGap), WallCentre.y - (CardH + TileGap) * 0.5f);
+            ? new Vector2((i - 1.5f) * (CardW + CardGap), WallCentre.y + (CardH + CardGap) * 0.5f)
+            : new Vector2((i - 5f) * (CardW + CardGap), WallCentre.y - (CardH + CardGap) * 0.5f);
 
         // the Vows tab: the chapel arts in a row on top, the vow cards five across, two down
         public const float VowW = 300f, VowH = 290f, ChapelW = 520f, ChapelH = 170f;
         const float ChapelPicW = 500f, ChapelPicH = 120f;
         /// Where chapel art i sits (centred in a row along the top of the wall).
-        public static Vector2 ChapelPos(int i) => new Vector2((i - (Collection.ChapelArts - 1) * 0.5f) * (ChapelW + TileGap), WallCentre.y + 330f);
+        public static Vector2 ChapelPos(int i) => new Vector2((i - (Collection.ChapelArts - 1) * 0.5f) * (ChapelW + CardGap), WallCentre.y + 330f);
         /// Where vow card i (0..9) sits: five on top, five under, below the chapel row.
-        public static Vector2 VowPos(int i) => new Vector2((i % 5 - 2f) * (VowW + TileGap), WallCentre.y + (i < 5 ? 80f : -240f));
+        public static Vector2 VowPos(int i) => new Vector2((i % 5 - 2f) * (VowW + CardGap), WallCentre.y + (i < 5 ? 80f : -240f));
 
         /// A slight hand-pinned tilt per tile (never the same twice in a row), in degrees.
         public static float Tilt(int i) => ((i * 7 + 3) % 5 - 2) * 0.8f;
@@ -68,9 +76,11 @@ namespace Hardlight.Runtime.Ui
 
         // ---- the bestiary text (Resources/Text/bestiary.json)
         [Serializable] public class Entry { public string id, lore, name, status, line; public bool byPlay = true; }
-        [Serializable] class EntryFile { public Entry[] entries; }
+        [Serializable] class EntryFile { public string hint; public Entry[] entries; }
         public const string BestiaryResource = "Text/bestiary", PortraitFolder = "Ui/Portraits/enemies/";
-        static Entry[] bestiary;
+        static Entry[] bestiary; static string hint;
+        /// The line an undiscovered card shows: bestiary.json's hint, else UndiscoveredLine.
+        public static string Hint { get { var _ = Bestiary; return string.IsNullOrEmpty(hint) ? UndiscoveredLine : hint; } }
         /// The bestiary entries in Collection.MonsterIds order (a missing entry is a blank card with the id as its name).
         public static Entry[] Bestiary
         {
@@ -79,7 +89,7 @@ namespace Hardlight.Runtime.Ui
                 if (bestiary != null) return bestiary;
                 var parsed = new Dictionary<string, Entry>();
                 var ta = Resources.Load<TextAsset>(BestiaryResource);
-                if (ta != null) { var f = JsonUtility.FromJson<EntryFile>(ta.text); if (f != null && f.entries != null) foreach (var e in f.entries) if (e != null && e.id != null) parsed[e.id] = e; }
+                if (ta != null) { var f = JsonUtility.FromJson<EntryFile>(ta.text); if (f != null) hint = f.hint; if (f != null && f.entries != null) foreach (var e in f.entries) if (e != null && e.id != null) parsed[e.id] = e; }
                 bestiary = new Entry[Collection.Monsters];
                 for (int i = 0; i < Collection.Monsters; i++)
                 {
@@ -102,7 +112,9 @@ namespace Hardlight.Runtime.Ui
 
         // ---- the state shown (pure)
         public static bool Collected(int mask, int bit) => Collection.Has(mask, bit);
-        /// The tab's count line: "POSTERS 3 OF 8".
+        /// An undiscovered monster's card: "???" and this line (kr0 2026-11-20: a kill discovers it).
+        public const string UnknownName = "???", UndiscoveredLine = "Defeat one to file it.";
+        /// The tab's count line: "POSTERS 3 OF 14".
         public static string TabLabel(Tab t, int mask) => t == Tab.Posters
             ? $"POSTERS {Collection.Count(mask & Collection.PosterMaskAll)} OF {Collection.PosterCuts}"
             : t == Tab.Monsters ? $"MONSTERS {Collection.Count(mask & Collection.MonsterMaskAll)} OF {Collection.Monsters}"
@@ -122,6 +134,9 @@ namespace Hardlight.Runtime.Ui
         public Text DaoText { get; private set; }
         public GameObject Default => BackButton.gameObject;
         RectTransform postersRoot, monstersRoot, vowsRoot;
+        /// Tests: the Posters tab's two section captions.
+        public Text StateSection { get; private set; }
+        public Text AdSection { get; private set; }
         float openT;
 
         sealed class Tile
@@ -185,6 +200,8 @@ namespace Hardlight.Runtime.Ui
             postersRoot = HlUi.Node(root, "Posters");
             monstersRoot = HlUi.Node(root, "Monsters");
             vowsRoot = HlUi.Node(root, "Vows");
+            StateSection = HlUi.Label(postersRoot, StateCaption, 30, Caption, SectionPos(false), new Vector2(800, 40), TextAnchor.MiddleCenter, true, 2f);
+            AdSection = HlUi.Label(postersRoot, AdCaption, 30, Caption, SectionPos(true), new Vector2(800, 40), TextAnchor.MiddleCenter, true, 2f);
             for (int i = 0; i < tiles.Length; i++) tiles[i] = BuildTile(i);
             for (int i = 0; i < cards.Length; i++) cards[i] = BuildCard(i);
             for (int i = 0; i < chapels.Length; i++) chapels[i] = BuildChapel(i);
@@ -236,9 +253,9 @@ namespace Hardlight.Runtime.Ui
             t.Group = card.gameObject.AddComponent<CanvasGroup>();
             t.Pic = Raw(t.Rt, "Picture", new Vector2(0, 22), new Vector2(PicW, PicH));
             HlUi.Img(t.Rt, "Pin", HlUi.Ring, PInk.Pink, new Vector2(0, TileH / 2 - 14), new Vector2(22, 22), new Vector2(0.5f, 0.5f));
-            t.Mark = HlUi.Label(t.Rt, "", 150, HlUi.Paper, new Vector2(0, 22), new Vector2(PicW, PicH), TextAnchor.MiddleCenter, true, 3f);
-            t.Name = HlUi.Label(t.Rt, "", 24, Caption, new Vector2(0, -TileH / 2 + 26), new Vector2(TileW - 30, 34));
-            t.Sticker = Sticker(t.Rt, new Vector2(TileW / 2 - 40, TileH / 2 - 30));
+            t.Mark = HlUi.Label(t.Rt, "", 110, HlUi.Paper, new Vector2(0, 22), new Vector2(PicW, PicH), TextAnchor.MiddleCenter, true, 3f);
+            t.Name = HlUi.Label(t.Rt, "", 20, Caption, new Vector2(0, -TileH / 2 + 22), new Vector2(TileW - 20, 30));
+            t.Sticker = Sticker(t.Rt, new Vector2(TileW / 2 - 30, TileH / 2 - 24));
             return t;
         }
 
@@ -306,16 +323,16 @@ namespace Hardlight.Runtime.Ui
             DaoText.text = DaoLine; DaoText.gameObject.SetActive(DaoLine.Length > 0);
 
             var refs = BoardRefs.Load();
-            Texture atlas = refs != null ? refs.state : null;
             for (int i = 0; i < tiles.Length; i++)
             {
                 var t = tiles[i]; bool have = Collected(posters, i);
+                Texture atlas = AtlasOf(refs, i);
                 t.Pic.texture = atlas;
                 t.Pic.uvRect = PictureUv(refs, i, PicW / PicH);
                 t.Pic.color = atlas == null ? Shadow : have ? Color.white : ShadowTint;   // the cut's own shadow: a hint of the picture, never readable
                 t.Card.color = have ? HlUi.Paper : PInk.Hex("d8d0be");
                 t.Mark.text = have ? "" : "?";
-                t.Name.text = have ? $"No. {i + 1}" : "";
+                t.Name.text = have ? $"No. {(i < Collection.StateCuts ? i + 1 : i - Collection.StateCuts + 1)}" : "";   // numbered within its section
                 t.Sticker.gameObject.SetActive(have && Collection.Has(newPosters, i));
             }
             for (int i = 0; i < cards.Length; i++)
@@ -326,8 +343,8 @@ namespace Hardlight.Runtime.Ui
                 t.Pic.color = tex == null ? Shadow : seen ? Color.white : ShadowTint;
                 t.Card.color = seen ? HlUi.Paper : PInk.Hex("d8d0be");
                 t.Mark.text = seen ? "" : "?";
-                t.Name.text = seen ? (e.name ?? "").ToUpperInvariant() : "???";
-                t.Line.text = seen ? e.line ?? "" : "";
+                t.Name.text = seen ? (e.name ?? "").ToUpperInvariant() : UnknownName;
+                t.Line.text = seen ? e.line ?? "" : Hint;
                 t.Sticker.gameObject.SetActive(seen && Collection.Has(newBeasts, i));
             }
             for (int i = 0; i < chapels.Length; i++)
@@ -360,8 +377,18 @@ namespace Hardlight.Runtime.Ui
             string id = Collection.PosterIds[i];
             int cut = Array.FindIndex(BoardRefs.Cuts, c => c.Id == id);
             if (cut < 0 || !refs.TryUv(id, out var uv)) return new Rect(0, 0, 0.001f, 0.001f);
-            float texel = refs.state != null ? 0.5f / Mathf.Max(1, refs.state.width) : 0.5f / 2048f;
+            var atlas = AtlasOf(refs, i);
+            float texel = atlas != null ? 0.5f / Mathf.Max(1, atlas.width) : 0.5f / 2048f;
             return BoardRefs.Into(uv, BoardRefs.Fit(BoardRefs.Cuts[cut], aspect), texel);
+        }
+
+        /// The atlas poster i is drawn from, found by its cut id: the State atlas for a State cut, the Commerce one for a megacorp ad.
+        public static Texture2D AtlasOf(BoardRefs refs, int i)
+        {
+            if (refs == null || i < 0 || i >= Collection.PosterCuts) return null;
+            string id = Collection.PosterIds[i];
+            int cut = Array.FindIndex(BoardRefs.Cuts, c => c.Id == id);
+            return cut >= 0 && BoardRefs.Cuts[cut].Fac == Faction.Commerce ? refs.commerce : refs.state;
         }
 
         void Pose(float t)

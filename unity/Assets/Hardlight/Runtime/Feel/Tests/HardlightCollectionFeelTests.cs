@@ -29,7 +29,7 @@ namespace Hardlight.Tests
 
         // ---- the NEW MONSTER card
 
-        [Test] public void AMonsterSeenAndNotInTheBestiaryIsAnnounced() { Assert.AreEqual(1 << Collection.Walker, PropagandaFeel.MonstersToAnnounce(1 << Collection.Walker, 0, 0, true)); }
+        [Test] public void AMonsterKilledAndNotInTheBestiaryIsAnnounced() { Assert.AreEqual(1 << Collection.Walker, PropagandaFeel.MonstersToAnnounce(1 << Collection.Walker, 0, 0, true)); }
         [Test] public void AMonsterAlreadyInTheBestiaryIsNot() { Assert.AreEqual(0, PropagandaFeel.MonstersToAnnounce(1 << Collection.Drone, 1 << Collection.Drone, 0, true)); }
         [Test] public void AKindIsAnnouncedOncePerRaid() { Assert.AreEqual(0, PropagandaFeel.MonstersToAnnounce(1 << Collection.Tick, 0, 1 << Collection.Tick, true)); }
         [Test] public void TheWardenIsNotAnnouncedWhileItsSwitchIsOff()
@@ -66,7 +66,7 @@ namespace Hardlight.Tests
             Assert.IsFalse(r.Lines.Exists(l => l.Label != null && l.Label.StartsWith("NEW")));
         }
         [Test] public void TheNewRowSaysPosterOrPosters() { Assert.AreEqual("NEW · 1 poster", ReportScreen.NewPostersLine(1)); Assert.AreEqual("NEW · 3 posters", ReportScreen.NewPostersLine(3)); }
-        [Test] public void TheCollectionLineCountsTheSave() { Assert.AreEqual("Collection: 3 of 8", ReportScreen.CollectionLine(0b10101, 0, 1)); }
+        [Test] public void TheCollectionLineCountsTheSave() { Assert.AreEqual("Collection: 3 of 14", ReportScreen.CollectionLine(0b10101, 0, 1)); }
         [Test] public void AQuietRaidHasNoCollectionLine() { Assert.IsNull(ReportScreen.CollectionLine(0b10101, 0, 0)); }
         [Test] public void TheStripPinsOneAfterAnotherAfterTheCount()
         {
@@ -107,9 +107,20 @@ namespace Hardlight.Tests
         }
         [Test] public void TheTabsCountTheSave()
         {
-            Assert.AreEqual("POSTERS 2 OF 8", CollectionScreen.TabLabel(CollectionScreen.Tab.Posters, 0b11));
+            Assert.AreEqual("POSTERS 2 OF 14", CollectionScreen.TabLabel(CollectionScreen.Tab.Posters, 0b11));
             Assert.AreEqual("MONSTERS 0 OF 7", CollectionScreen.TabLabel(CollectionScreen.Tab.Monsters, 0));
         }
+        // ---- collection round 2 (kr0 2026-11-20): the megacorp ads in their own section; a monster is filed by a kill
+        [Test] public void TheAdsSitInTheirOwnRowUnderTheStateCuts()
+        {
+            for (int i = 0; i < Collection.StateCuts; i++) for (int j = Collection.StateCuts; j < Collection.PosterCuts; j++)
+                Assert.Greater(CollectionScreen.TilePos(i).y - CollectionScreen.TileH / 2, CollectionScreen.TilePos(j).y + CollectionScreen.TileH / 2, $"{i} over {j}");
+            Assert.Greater(CollectionScreen.SectionPos(false).y, CollectionScreen.TilePos(0).y + CollectionScreen.TileH / 2, "STATE over its row");
+            Assert.Greater(CollectionScreen.SectionPos(true).y, CollectionScreen.TilePos(Collection.StateCuts).y + CollectionScreen.TileH / 2, "MEGACORP over its row");
+            Assert.Less(CollectionScreen.SectionPos(true).y + 20f, CollectionScreen.TilePos(0).y - CollectionScreen.TileH / 2, "MEGACORP under the State row");
+        }
+        [Test] public void ThePostersTabCountsFourteen() => Assert.AreEqual("POSTERS 14 OF 14", CollectionScreen.TabLabel(CollectionScreen.Tab.Posters, Collection.PosterMaskAll));
+        [Test] public void AnUndiscoveredMonsterAsksForAKill() { Assert.AreEqual("???", CollectionScreen.UnknownName); Assert.AreEqual("Defeat one to file it.", CollectionScreen.UndiscoveredLine); Assert.AreEqual(CollectionScreen.UndiscoveredLine, CollectionScreen.Hint); }
         [Test] public void TheDaoLineAndTheBarkAreLeftToTheLoreWriter() { Assert.AreEqual("", CollectionScreen.DaoLine); Assert.AreEqual("", PropagandaFeel.NewPosterBark); }
     }
 }
