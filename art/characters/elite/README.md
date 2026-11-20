@@ -4,7 +4,7 @@ Government unit for Hardlight Raid. The Elite of the State police walkers: an up
 
 | File | What it is |
 | --- | --- |
-| `canon/turnaround-v1.jpg` | 360 reference: front, left side, back, 3/4 front, ink look (from `art/drafts/ASSET-075/concept-r1/c-centaur.jpg`, Scenario, Gemini 3.1 Flash Image) |
+| `canon/turnaround-v1.jpg` | 360 reference: front, left side, back, 3/4 front, ink look (from `art/drafts/ASSET-075/_retired/concept-r1/c-centaur.jpg`, Scenario, Gemini 3.1 Flash Image) |
 | `reference.html` | The one clean reference page; canon images only |
 
 Use `canon/turnaround-v1.jpg` as the reference image in every run for this unit.
