@@ -14,7 +14,7 @@ namespace Metr0niks.Core.Tests
 
         // Ops 2 to 6 start only once their step kinds and districts are built (kr0 2026-11-18, GDD-D153 (1)); these tests are about the
         // route rules, so build them all. The stop types stay as shipped (the Chapel only), so every stop is a Chapel.
-        [SetUp] public void BuildEveryKind() { Ops.BuildEverything(); Stops.ResetBuilt(); }
+        [SetUp] public void BuildEveryKind() { Ops.BuildEverything(); Stops.ChapelOnly(); }   // the Chapel's rules: every stop a Chapel
         [TearDown] public void ShipTheTable() { Ops.ResetBuilt(); Stops.ResetBuilt(); }
 
         Campaign Fresh(int bank = 0) { var s = CampaignSave.NewCampaign(7); s.Bank = bank; return new Campaign(s, P); }
@@ -372,7 +372,7 @@ namespace Metr0niks.Core.Tests
             Extract(c, 0, Full / 2); c.Save.Bank = 0;
             Assert.IsNotNull(c.SafehouseRepair(4)); Assert.AreEqual(Full / 2, c.ArmorNow());
             // a stop that draws the Defector (slice 2's type, built here for the test) is no Chapel: no repair, no vows
-            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Defector, true);
+            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
             var d = WithTaken(1); d.StartOp(2); Extract(d, 0, 10); d.Save.Bank = 100;
             Assert.AreEqual(StopType.Defector, d.CurrentStop); Assert.IsNotNull(d.SafehouseRepair(4), "the Defector does not repair"); Assert.IsNull(d.VowOffer());
             Assert.AreEqual(StopType.Chapel, d.CurrentStopFor(true), "GDD-D153 (10): a co-op stop is a Chapel"); Assert.IsNull(d.SafehouseRepair(4, coop: true));
@@ -470,7 +470,7 @@ namespace Metr0niks.Core.Tests
             CollectionAssert.AreEqual(q.Paid, p.Paid);
         }
 
-        static readonly string Cur = "\"Version\":" + CampaignSave.CurrentVersion;   // the version JsonUtility writes today (7 since GDD-D153)
+        static readonly string Cur = "\"Version\":" + CampaignSave.CurrentVersion;   // the version JsonUtility writes today (8 since GDD-D153 slices 2, 3)
         static string WithoutOps(string json) => System.Text.RegularExpressions.Regex.Replace(json, ",?\"OpState\":\\{[^}]*\\}", "");
 
         [Test] public void AVersion3File_Loads_WithOp1Unlocked_AndDoneWhenThePilotHasExtracted()

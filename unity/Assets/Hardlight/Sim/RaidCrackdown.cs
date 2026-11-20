@@ -46,7 +46,13 @@ namespace Hardlight.Sim
         void updateCrackdown()
         {
             if (!HlTune.CrackdownOn) return;
-            if (Tick % FixedClock.Hz == 0) CrackdownNoise(HlTune.CrackPerSecond * (CrackdownLate ? HlTune.CrackLateMul : 1));
+            int every = Math.Max(1, Rules.CrackTimeEvery);
+            if (every == 1) { if (Tick % FixedClock.Hz == 0) CrackdownNoise(HlTune.CrackPerSecond * (CrackdownLate ? HlTune.CrackLateMul : 1)); }
+            else   // GDD-D153 (8), Wipe the file: a point every `every` s, CrackLateMul times as often once wave 4 is clear (every 2 s, then every 1 s)
+            {
+                int gap = CrackdownLate ? Math.Max(1, FixedClock.Hz * every / HlTune.CrackLateMul) : FixedClock.Hz * every;
+                if (Tick % gap == 0) CrackdownNoise(HlTune.CrackPerSecond);
+            }
             for (int i = garrEv; i < Events.Count; i++) CrackdownNoise(noiseOf(Events[i]));
             int tier = 0;
             while (tier < HlTune.CrackTiers.Length && CrackdownPts >= HlTune.CrackTiers[tier]) tier++;
@@ -141,6 +147,8 @@ namespace Hardlight.Sim
 
         void HashCrackdown(ref StateHasher h)
         {
+            // GDD-D153 (8): a raid under the Defector's deals hashes them; the defaults hash nothing (every golden stays)
+            if (Rules.CrackTimeEvery != 1 || Rules.WeakPoints != 0) { h.U(0xD153UL); h.U((ulong)(uint)Rules.CrackTimeEvery); h.U((ulong)(uint)Rules.WeakPoints); }
             if (CrackdownTier == 0) return;   // below tier 1 a raid hashes as before Crackdown (no patrol yet)
             h.U(0xC2AC); h.U((ulong)CrackdownPts); h.U((ulong)CrackdownTier); h.U((ulong)(crackNext + 1));
         }

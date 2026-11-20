@@ -283,7 +283,7 @@ namespace Hardlight.Tests
             Assert.AreEqual("NIGHT BAZAAR", map.Title.text);
             StringAssert.Contains("ALERT 2", map.Sub.text);
             Assert.AreEqual(5, map.ChipCount);
-            Assert.AreEqual("1  Sabotage", map.ChipText(0)); Assert.AreEqual("2  Unknown", map.ChipText(1)); Assert.AreEqual("4  Unknown", map.ChipText(3)); Assert.AreEqual("5  Uplink raid", map.ChipText(4));
+            Assert.AreEqual("1  Sabotage", map.ChipText(0)); Assert.AreEqual("2  ?", map.ChipText(1)); Assert.AreEqual("4  ?", map.ChipText(3)); Assert.AreEqual("5  Uplink raid", map.ChipText(4));
             StringAssert.Contains("Juggernaut", map.BossLine.text);
             Assert.AreEqual(CityMapScreen.GivesTitle(3), map.GivesHead.text); Assert.AreEqual("Tree tier 2", map.GivesHead.text);
             Assert.IsFalse(map.Select(3), "the same district again changes nothing");
@@ -453,7 +453,7 @@ namespace Hardlight.Tests
 
         Campaign AtFoundrySafehouse()
         {
-            BuildFoundry();
+            BuildFoundry(); Stops.ChapelOnly();   // the Chapel's screen: every stop a Chapel
             var c = WithDone(1); Assert.IsNull(c.StartOp(2, 77));
             Assert.AreEqual(OpFlow.Drop.Raid, OpFlow.SoloDrop(c, 77, out var s));
             c.BeginRaid(OpFlow.RaidSeed(c.Progress.OpSeed, s.Step));
@@ -468,7 +468,7 @@ namespace Hardlight.Tests
             root = new GameObject("game"); g = root.AddComponent<HlGame>(); g.Campaign = AtFoundrySafehouse();
             var sh = SafehouseScreen.Create(g); sh.Show(true);
             Assert.AreEqual("CHAPEL", sh.Title.text, "GDD-D153: the Unknown stop shows its type on arrival"); StringAssert.Contains("STEP 2 OF 5", sh.Sub.text);
-            Assert.AreEqual("Convoy > [Unknown] > Sabotage > Unknown > Uplink raid", sh.RouteText.text);
+            Assert.AreEqual("Convoy > [?] > Sabotage > ? > Uplink raid", sh.RouteText.text);   // GDD-D153 (11): "?" on the route
             StringAssert.Contains("SABOTAGE", sh.Continue.GetComponentInChildren<Text>().text);
             Assert.IsTrue(sh.Repair.gameObject.activeSelf); StringAssert.StartsWith("Repair to full", sh.Repair.GetComponentInChildren<Text>().text);
         }

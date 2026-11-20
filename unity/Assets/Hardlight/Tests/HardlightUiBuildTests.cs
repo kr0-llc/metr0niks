@@ -647,7 +647,7 @@ namespace Hardlight.Tests
             var s = Garage();
             Assert.AreEqual("BACK", s.BackButton.GetComponentInChildren<Text>().text);
             var p = ((RectTransform)s.BackButton.transform).anchoredPosition;
-            Assert.Greater(p.x, 800); Assert.Greater(p.y, 440);
+            Assert.Greater(p.x, 800); Assert.Less(p.y, -440, "ASSET-082 r2 P2: the small keys sit bottom right, under DROP IN");
         }
 
         // ---- the map
@@ -714,7 +714,7 @@ namespace Hardlight.Tests
         {
             var s = Garage();
             var feed = s.TabButton(GarageScreen.Tab.Parts).GetComponentsInChildren<Text>(true).Select(x => x.text).ToList();   // garage rework: a webcam feed, the tab's word under it and the crew name on it
-            CollectionAssert.Contains(feed, "PARTS"); CollectionAssert.Contains(feed, "SPOOKY J");
+            Assert.IsTrue(feed.Any(x => x.StartsWith("PARTS · ") && x.Contains("SPOOKY J")), "the caption names the tab and the crew member"); CollectionAssert.Contains(feed, "REC");
             Assert.AreEqual("PARTS · SPOOKY J", PlayerWords.TabParts); Assert.AreEqual("POWERS · DZ33", PlayerWords.TabPowers); Assert.AreEqual("NEXT MISSION · DAO", PlayerWords.TabNextRaid);
             Assert.AreEqual(GarageScreen.Tab.Parts, s.Current, "PARTS by default");
             foreach (GarageScreen.Tab t in Enum.GetValues(typeof(GarageScreen.Tab)))

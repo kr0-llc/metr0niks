@@ -6,6 +6,13 @@ namespace Metr0niks.Core.Tests
     public class ReviveRuleTests
     {
         [Test]
+        public void ReviveAtClear_IsOffByDefault_GDD_D152()
+        {
+            Assert.IsFalse(RulesProfile.Default.ReviveAtClear, "GDD-D152: no revive at wave clears");
+            Assert.IsTrue(RulesProfile.Default.With(p => p.ReviveAtClear = true).ReviveAtClear, "a rare item may turn it on");
+        }
+
+        [Test]
         public void Price_Is40AtLevel1_44AtLevel2_56AtLevel5()
         {
             var p = RulesProfile.Default;

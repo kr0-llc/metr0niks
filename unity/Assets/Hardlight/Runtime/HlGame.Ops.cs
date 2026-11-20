@@ -108,6 +108,7 @@ namespace Hardlight.Runtime
         {
             int idx = run.LocalIdx;
             var res = OpFlow.Result(run.Raid, idx, RaidOp, true);
+            res.Coop = run.NetLive;   // EX-6: a co-op extract never spends the Wipe
             if (run.NetLive) res.ArmorEnd = OpFlow.CoopArmorEnd(opStartArmor, res.Taken, res.ArmorEnd);   // EX-1: a co-op raid started full
             bool alive = !run.Raid.Mechs[idx].Dead;
             NextAfterReport = OpFlow.Extracted(Campaign, RaidOp, res, alive, out LastOpNote);
@@ -189,7 +190,7 @@ namespace Hardlight.Runtime
         /// Rest stop: move on to the next step and drop into it.
         public string ContinueFromRestStop()
         {
-            var err = Campaign.LeaveRestStop();
+            var err = Campaign.LeaveRestStop(StopIsCoop);
             if (err != null) return err;
             Save(Campaign.Save);
             DropIn();
@@ -200,7 +201,7 @@ namespace Hardlight.Runtime
         /// it is copied and shown on the title.
         public string QuitAtRestStop()
         {
-            var err = Campaign.QuitAtRestStop();
+            var err = Campaign.QuitAtRestStop(StopIsCoop);   // EX-1: a co-op visit closes the stop's solo choice
             if (err != null) return err;
             Save(Campaign.Save);
             CopyResumeCode();
@@ -220,10 +221,17 @@ namespace Hardlight.Runtime
             return "disk saves on, folder " + Store.Dir;
         }
 
-        /// Chapel: repair to full, as far as the bank pays (1 scrap per RepairPerScrap armour).
+        /// Chapel: repair to full, as far as the bank pays (1 scrap per RepairPerScrap armour). Night Bazaar (GDD-D153 (5)): the same at the
+        /// stall's rate, 1 scrap per Stops.BazaarRepairPerScrap armour, Tithe or not.
         public string RepairAtSafehouse()
         {
             int want = Campaign.MaxArmorNow() - Campaign.Progress.CarriedArmor;
+            if (CurrentStop == StopType.Bazaar)
+            {
+                var e = Campaign.StallRepair(Math.Min(want, Campaign.Save.Bank * Math.Max(1, Stops.BazaarRepairPerScrap)));
+                if (e == null) Save(Campaign.Save);
+                return e;
+            }
             int afford = Campaign.Save.Bank * Math.Max(1, Campaign.VowedRules.RepairPerScrap);   // Tithe changes the rate
             var err = Campaign.SafehouseRepair(Math.Min(want, afford), StopIsCoop);
             if (err == null) Save(Campaign.Save);
@@ -234,6 +242,35 @@ namespace Hardlight.Runtime
         public string TakeVow(int id) { var err = Campaign.TakeVow(id, StopIsCoop); if (err == null) Save(Campaign.Save); return err; }
         /// Chapel (GDD-D144): walk on with no vow; the offer does not come back this run.
         public string SkipVow() { var err = Campaign.SkipVow(StopIsCoop); if (err == null) Save(Campaign.Save); return err; }
+
+        /// The Defector (GDD-D153 (8)): Wipe the file. Null, or why not. Solo only (a co-op stop is a Chapel).
+        public string TakeWipe() { if (StopIsCoop) return "no deal is offered here"; var err = Campaign.TakeWipe(); if (err == null) Save(Campaign.Save); return err; }
+        /// The Defector (GDD-D153 (8)): St0len OEM Plans. Null, or why not.
+        public string TakePlans() { if (StopIsCoop) return "no deal is offered here"; var err = Campaign.TakePlans(); if (err == null) Save(Campaign.Save); return err; }
+        /// The Defector: walk on with no deal.
+        public string WalkOnFromDefector() { if (StopIsCoop) return "no deal is offered here"; var err = Campaign.WalkOnFromDefector(); if (err == null) Save(Campaign.Save); return err; }
+
+        /// The Night Bazaar (GDD-D153 (7)): buy the good on stall card `slot`; malfunction says the Netsight install surged. Null, or why not.
+        public string BuyAtStall(int slot, out bool malfunction)
+        {
+            malfunction = false;
+            if (StopIsCoop) return "the stall is closed";
+            var err = Campaign.BuyAtStall(slot, out malfunction);
+            if (err == null) Save(Campaign.Save);
+            return err;
+        }
+        /// The Night Bazaar: walk on; the stall closes for this visit, repair stays open.
+        public string WalkOnFromStall() { if (StopIsCoop) return "the stall is closed"; var err = Campaign.WalkOnFromStall(); if (err == null) Save(Campaign.Save); return err; }
+
+        // The rules a solo raid plays under (DropIn): the vows this save holds, over the dev profile when one is set (GDD-D144), then the
+        // Defector's Wipe and exposed types (GDD-D153 (8), Campaign.StopRules). Null (the run's own default) when none of them applies.
+        public RulesProfile SoloRaidRules(RulesProfile kept)
+        {
+            var r = kept;
+            if (Campaign.Save.Vows != 0) r = kept == null ? Campaign.VowedRules : Vows.Apply(kept, Campaign.Save.Vows);
+            var withStops = Campaign.StopRules(r);
+            return ReferenceEquals(withStops, r ?? Campaign.Rules) ? r : withStops;
+        }
 
         // ---- co-op: the room plays the host's op step and alert (campaign spec section 11)
 

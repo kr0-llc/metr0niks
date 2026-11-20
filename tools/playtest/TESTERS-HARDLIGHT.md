@@ -1,4 +1,4 @@
-Metr0niks Hardlight Raid: co-op test
+Metr0niks: co-op test
 ====================================
 
 Two pilots, one raid. Each of you keeps your own garage and save; the host's seed
@@ -8,10 +8,10 @@ Start
 -----
 1. Unzip the folder anywhere and run Metr0niks-Hardlight.exe.
    Windows may warn that the app is unrecognised: More info, then Run anyway.
-   Mac: unzip, then open "Metr0niks Hardlight Raid.app". The app is not signed by Apple, so the
+   Mac: unzip, then open "Metr0niks.app". The app is not signed by Apple, so the
    first time macOS refuses it ("can't be opened" or "is damaged"). Either right-click the app and
    choose Open (on macOS 15 and later: System Settings > Privacy & Security > Open Anyway), or in
-   Terminal run once:  xattr -dr com.apple.quarantine "/path/to/Metr0niks Hardlight Raid.app"
+   Terminal run once:  xattr -dr com.apple.quarantine "/path/to/Metr0niks.app"
    It runs natively on both Apple Silicon and Intel Macs.
 2. HOST: press CO-OP · HOST OR JOIN, then HOST A RAID. A 6-character room code appears.
    Press COPY INVITE and send the line to your friend (chat, mail, anywhere).
@@ -46,8 +46,8 @@ Tell us
 - Did it connect? How long did it take? What did the ms number (top right) say?
 - Did your partner's mech move smoothly? Did you feel the delay on the heavy ring?
 - Any "drifted apart" warning (the games disagreed)? There is a desync-*.json next to the log.
-- The log: %USERPROFILE%\AppData\LocalLow\kr0\Metr0niks Hardlight Raid\Player.log
-  (Mac: ~/Library/Logs/kr0/Metr0niks Hardlight Raid/Player.log)
+- The log: %USERPROFILE%\AppData\LocalLow\kr0\Metr0niks\Player.log
+  (Mac: ~/Library/Logs/kr0/Metr0niks/Player.log)
 
 ## Ubuntu (for kr0 and the crew, not testers)
 

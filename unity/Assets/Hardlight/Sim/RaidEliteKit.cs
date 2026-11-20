@@ -343,11 +343,12 @@ namespace Hardlight.Sim
             if (k.LockCd <= 0 && k.LockT <= 0 && e.State != EState.Lock && e.Hp <= HlElite.LockAt * e.MaxHp) k.LockWant = true;
         }
 
-        // A Blackout shuts it off: the lock ends (14 s before the next), a lock tell is lost, a surge before its slam is cancelled and re-arms after SurgeRearm.
+        // A Blackout shuts it off: the lock ends (14 s before the next), a spear tell is cancelled (SpearEvery before the next), a lock tell is lost, a surge before its slam is cancelled and re-arms after SurgeRearm.
         void eliteOff(Enemy e)
         {
             var k = e.K;
             gunStop(e);
+            if (e.State == EState.Spear) { k.Locked = false; k.SpearCd = HlElite.SpearEvery; }   // a cut spear tell is a cancelled one: the next throw waits SpearEvery (it must not reboot into an instant throw)
             if (k.LockT > 0 || e.State == EState.Lock)
             {
                 k.LockT = 0; k.LockWant = false; k.LockCd = HlElite.LockCd;

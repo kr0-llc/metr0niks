@@ -2,7 +2,7 @@ using System;
 
 namespace Metr0niks.Core
 {
-    // One pilot's place in the campaign's ops (TDD-D40), saved inside CampaignSave (version 7) and the resume code (version 11).
+    // One pilot's place in the campaign's ops (TDD-D40), saved inside CampaignSave (version 7) and the resume code (version 13).
     // Done and Unlocked are bitsets by op id (Ops.Bit); Unlocked is always exactly Ops.UnlockedBy(Done). While InOp: Op is the
     // op, Step the index in its route of the step to play next, Checkpoint the Unknown stop it resumes at after a death (0: the op's
     // start), CarriedArmor the armour the next raid starts with and CheckpointArmor the armour a death goes back to. Sweep marks
@@ -14,7 +14,7 @@ namespace Metr0niks.Core
     // step, the stops of this run whose one choice was made (a vow taken or walked on, a deal); it replaces the per-op VowAsked and clears
     // when the op is started again. Wipe (slice 2: the Defector's Wipe the file, held until the next mission is extracted or the op is left),
     // Exposed (slice 2: the State unit types the St0len OEM Plans exposed, a bit each, for the rest of the campaign) and StallBought (slice 3:
-    // the Night Bazaar goods bought at the checkpoint stop, a bit per stall slot) land with slice 1 so the save and code bump once.
+    // the Night Bazaar goods bought at the checkpoint stop, a bit per good, Stops.GoodCount) land with slice 1 so the save bumps once.
     // Public fields only so JsonUtility reads and writes it.
     [Serializable]
     public sealed class OpProgress
@@ -32,7 +32,7 @@ namespace Metr0niks.Core
         public int StopDone;                        // GDD-D153 (4): bit n set when route step n's stop choice was made in this run
         public bool Wipe;                           // GDD-D153 (8), slice 2: Wipe the file holds for the next mission
         public int Exposed;                         // GDD-D153 (8), slice 2: the exposed State unit types (Stops.ExposedMaskAll); outlives ops
-        public int StallBought;                     // GDD-D153 (7), slice 3: the stall slots bought at the checkpoint stop (Stops.StallMaskAll)
+        public int StallBought;                     // GDD-D153 (7), slice 3: the Bazaar goods bought at the checkpoint stop, a bit per good (Stops.StallMaskAll)
 
         public static OpProgress Fresh() => new OpProgress { Unlocked = Ops.Bit(Ops.FirstLight) };
 
@@ -95,7 +95,7 @@ namespace Metr0niks.Core
             for (int id = 1; id <= Ops.Count; id++) if ((Paid[id - 1] >> Ops.Get(id).Route.Length) != 0) return $"op {id} has a paid step past its route";
             if (Run < 0) return "negative run count";
             if ((Exposed & ~Stops.ExposedMaskAll) != 0) return "an unknown unit type is exposed";
-            if ((StallBought & ~Stops.StallMaskAll) != 0) return "a stall slot past the stall is bought";
+            if ((StallBought & ~Stops.StallMaskAll) != 0) return "an unknown Bazaar good is marked bought";
             int cap = ArmorCap(rules);
             if (CarriedArmor < 0 || CheckpointArmor < 0) return "negative armour";
             if (CarriedArmor > cap || CheckpointArmor > cap) return "armour above the mech's maximum";
@@ -117,6 +117,7 @@ namespace Metr0niks.Core
             for (int i = 0; i < 32; i++)
                 if ((StopDone >> i & 1) != 0 && (i >= def.Route.Length || !Ops.IsRestStop(def.Route[i]) || i > Step)) return $"stop choice {i} is not a stop reached in this run";
             if (StallBought != 0 && Checkpoint == 0) return "stall goods are bought with no stop reached";
+            if (Wipe && Checkpoint == 0) return "a Wipe with no stop reached";   // GDD-D153 (8): bought at a stop, which is then the checkpoint
             if (SeedBase <= 0 || OpSeed != Ops.SeedFor(SeedBase, Op)) return "op seed does not match the op";
             if (!Sweep) for (int i = 0; i < Step; i++) if (Ops.IsRaid(def.Route[i]) && !StepPaid(Op, i)) return $"op {Op} is past raid step {i}, which never paid";
             return null;

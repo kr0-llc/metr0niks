@@ -10,7 +10,7 @@ namespace Metr0niks.Core.Tests
     {
         static readonly RulesProfile P = RulesProfile.Default;
 
-        [SetUp] public void BuildEveryKind() { Ops.BuildEverything(); Stops.ResetBuilt(); }   // every stop is a Chapel (the shipped stop types)
+        [SetUp] public void BuildEveryKind() { Ops.BuildEverything(); Stops.ChapelOnly(); }   // every stop is a Chapel
         [TearDown] public void ShipTheTable() { Ops.ResetBuilt(); Stops.ResetBuilt(); }
 
         // every public numeric field of the profile, by name, flattened (arrays element by element)
@@ -138,7 +138,16 @@ namespace Metr0niks.Core.Tests
             var s = CampaignSave.NewCampaign(7);
             Assert.AreEqual(0, s.Vows); Assert.AreEqual(0, s.OpState.StopDone); Assert.AreEqual(0, s.OpState.Run); Assert.IsNull(s.Validate(P));
         }
-        [Test] public void TheSaveVersion_IsSeven() => Assert.AreEqual(7, CampaignSave.CurrentVersion);
+        [Test] public void TheSaveVersion_IsEight() => Assert.AreEqual(8, CampaignSave.CurrentVersion);
+
+        // review 2026-11-20 S1: a version 7 save (Chapels only, StallBought by slot) carries no stop choice into version 8
+        [Test] public void AVersion7Save_MigratesWithNoStopChoiceOrStallBuy()
+        {
+            var s = CampaignSave.NewCampaign(7); s.Version = 7; s.OpState.StopDone = 0b10; s.OpState.StallBought = 0b101; s.OpState.Exposed = 0b11;
+            s.Migrate();
+            Assert.AreEqual(8, s.Version); Assert.AreEqual(0, s.OpState.StopDone); Assert.AreEqual(0, s.OpState.StallBought);
+            Assert.AreEqual(0b11, s.OpState.Exposed, "the exposed types are the campaign's, kept");
+        }
 
         [Test] public void AVersion4Save_MigratesWithNoVowsAndNoAnsweredStops()
         {
@@ -164,9 +173,9 @@ namespace Metr0niks.Core.Tests
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var back));
             Assert.AreEqual(c.Save.Vows, back.Vows); Assert.AreEqual(c.Save.OpState.StopDone, back.OpState.StopDone); Assert.AreEqual(1 << 1, back.OpState.StopDone);
         }
-        [Test] public void TheCodeVersion_IsEleven_AndAVersion10CodeIsRefusedAsOlder()
+        [Test] public void TheCodeVersion_IsThirteen_AndAVersion10CodeIsRefusedAsOlder()
         {
-            Assert.AreEqual(11, CampaignCode.Version);
+            Assert.AreEqual(13, CampaignCode.Version);
             var code = CampaignCode.Encode(CampaignSave.NewCampaign(7));
             var body = new List<byte>(Convert.FromBase64String(Pad(code.Substring(4)))); body.RemoveRange(body.Count - 4, 4); body[0] = 10;
             uint h = 2166136261u; foreach (var x in body) { h ^= x; h *= 16777619u; }

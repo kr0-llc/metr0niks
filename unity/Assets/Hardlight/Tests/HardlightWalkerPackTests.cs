@@ -306,6 +306,113 @@ namespace Hardlight.Tests
             Assert.LessOrEqual(Dist(m, a), HlTune.LurkHold, "it never drifts past LurkHold back into the flow");
         }
 
+        // ---- exploit audit 2026-11-20 (feedback/synthetic/exploit-hunter/2026-11-20-pack-bash-vows-audit.md)
+
+        [Test]
+        public void AnElite_NeverLurks_ItKeepsItsKitAgainstARoofCamper()   // EX-2
+        {
+            var r = Level(); Put(r, RoofX, RoofZ);
+            var a = Walker(r, 76, 282); var b = Walker(r, 60, 280); a.Elite = true; b.Elite = true;
+            var c = Walker(r, 92, 256);   // a plain walker in the same pack still lurks
+            bool eliteLurked = false, plainLurked = false;
+            Steps(r, 6f, null, () => { eliteLurked |= a.Lurking || b.Lurking; plainLurked |= c.Lurking; });
+            Assert.IsFalse(eliteLurked, "an Elite keeps its gun, spear and surge");
+            Assert.IsTrue(plainLurked, "the plain walker lurks");
+        }
+
+        [Test]
+        public void TheSeenClock_RunsOnAcrossANewSpot()   // EX-3: "seen LurkMax in all"
+        {
+            var r = Level(); Put(r, RoofX, RoofZ); var a = Walker(r, 76, 282); var b = Walker(r, 60, 280);
+            Steps(r, 2f);
+            Assert.IsTrue(a.Lurking);
+            // as if it stood 3 s in sight, then reached a spot the camper sees: it picks a new one, and the clock runs on
+            a.X = 76; a.Z = 282; a.Pk = 3; a.PkX = 76; a.PkZ = 282; a.PkHeld = false; a.PkT = 3f;
+            Assert.IsTrue(Seen(r, a), "in sight there");
+            var seen = new List<HlEvent>(); Steps(r, HlTune.PackThink + Dt, seen);
+            Assert.IsTrue(seen.Exists(e => e.Type == HlEv.SquadMove && e.B == 5 && e.A == a.Id), "a new spot");
+            Assert.IsTrue(a.Lurking);
+            Assert.GreaterOrEqual(a.PkT, 3f, "the seen clock is not reset by the new spot");
+        }
+
+        [Test]
+        public void ALurkerHitByTheMechItHidesFrom_RehidesAtOnce()   // EX-1
+        {
+            var r = Level(); Put(r, RoofX, RoofZ); var a = Walker(r, 76, 282); var b = Walker(r, 60, 280);
+            Steps(r, 2f);
+            Assert.IsTrue(a.Lurking);
+            // it holds a point in the camper's sight (held: it would not move on its own)
+            a.X = 76; a.Z = 282; a.Pk = 3; a.PkX = 76; a.PkZ = 282; a.PkHeld = true; a.PkMX = RoofX; a.PkMZ = RoofZ;
+            Steps(r, Dt);
+            Assert.AreEqual(76f, a.PkX, 1e-4f, "held: it stays");
+            a.Hp -= 20; a.LastBy = 0;   // the camper's shot
+            var seen = new List<HlEvent>(); Steps(r, Dt, seen);
+            Assert.IsTrue(seen.Exists(e => e.Type == HlEv.SquadMove && e.B == 5 && e.A == a.Id), "a new place on the hit's tick");
+            Assert.IsTrue(a.Lurking);
+            Assert.Greater((a.PkX - 76) * (a.PkX - 76) + (a.PkZ - 282) * (a.PkZ - 282), 4f, "not where it was hit");
+            Steps(r, 6f);
+            Assert.IsTrue(!Seen(r, a) || Dist(r.Mechs[0], a) <= 8f, "out of sight, or at the building's base");
+        }
+
+        [Test]
+        public void ALurkerHitByAnotherHand_StaysPut()   // EX-1: only the mech it hides from
+        {
+            var r = Level(); Put(r, RoofX, RoofZ); var a = Walker(r, 76, 282); var b = Walker(r, 60, 280);
+            Steps(r, 2f);
+            a.X = 76; a.Z = 282; a.Pk = 3; a.PkX = 76; a.PkZ = 282; a.PkHeld = true; a.PkMX = RoofX; a.PkMZ = RoofZ;
+            Steps(r, Dt);
+            a.Hp -= 20; a.LastBy = -1;
+            var seen = new List<HlEvent>(); Steps(r, Dt, seen);
+            Assert.IsFalse(seen.Exists(e => e.Type == HlEv.SquadMove && e.B == 5 && e.A == a.Id));
+            Assert.AreEqual(76f, a.PkX, 1e-4f);
+        }
+
+        [Test]
+        public void ALurker_HuntsAGroundedMechItSeesWithin30m()   // EX-4 (co-op roof anchor)
+        {
+            var r = new Raid(HlTune.Seed, 2, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter(), Loadout.Starter() }, 1);
+            r.Dev.God = true; r.WavesOn = false;
+            var m0 = r.Mechs[0]; var m1 = r.Mechs[1];
+            m0.X = RoofX; m0.Z = RoofZ; m0.Y = r.FloorAt(RoofX, RoofZ, HlTune.MechRadius, 60); m0.Grounded = true;
+            m1.X = 96; m1.Z = 330; m1.Y = r.FloorAt(96, 330, HlTune.MechRadius, 60); m1.Grounded = true;   // far off at first
+            var a = Walker(r, 76, 282); var b = Walker(r, 60, 280);
+            var input = new PilotInput[2];
+            void Run(float secs, Action each = null)
+            {
+                for (int t = 0; t < Ticks(secs); t++)
+                {
+                    each?.Invoke();
+                    for (int i = 0; i < 2; i++) { NoCamp(r.Mechs[i]); input[i] = Idle(r.Mechs[i]); }
+                    r.Step(input); r.Events.Clear();
+                }
+            }
+            Run(3f);
+            Assert.IsTrue(a.Lurking, "it lurks from the roof mech");
+            // a street place in its sight, farther than the roof mech (so not its nearest), within LurkSwitchR
+            float d0 = (float)Math.Sqrt((a.X - m0.X) * (a.X - m0.X) + (a.Z - m0.Z) * (a.Z - m0.Z));
+            float px = 0, pz = 0; bool found = false;
+            for (float x = a.X - 30; x <= a.X + 30 && !found; x += 2)
+                for (float z = a.Z - 30; z <= a.Z + 30 && !found; z += 2)
+                {
+                    float d = (float)Math.Sqrt((x - a.X) * (x - a.X) + (z - a.Z) * (z - a.Z));
+                    if (d < d0 + 2 || d > HlTune.LurkSwitchR - 3) continue;
+                    float fl = r.FloorAt(x, z, HlTune.MechRadius, 60);
+                    if (Math.Abs(fl - a.Y) > 0.5f || !r.Los(a.X, a.Y + a.H * .6f, a.Z, x, fl + HlTune.ChestY, z)) continue;
+                    px = x; pz = z; found = true;
+                }
+            Assert.IsTrue(found, "a test place");
+            m1.X = px; m1.Z = pz; m1.Y = r.FloorAt(px, pz, HlTune.MechRadius, 60); m1.Vx = m1.Vz = 0;
+            for (int k = 0; k < m1.HistX.Length; k++) { m1.HistX[k] = px; m1.HistZ[k] = pz; }
+            float before = (float)Math.Sqrt((a.X - px) * (a.X - px) + (a.Z - pz) * (a.Z - pz));
+            Run(HlTune.PackThink + 2 * Dt, () => { m1.X = px; m1.Z = pz; });
+            Assert.IsFalse(a.Lurking, "it leaves the lurk");
+            Assert.AreEqual(m1.Idx + 1, a.PkHunt, "and hunts the grounded mech");
+            Run(2f, () => { m1.X = px; m1.Z = pz; });
+            float after = (float)Math.Sqrt((a.X - px) * (a.X - px) + (a.Z - pz) * (a.Z - pz));
+            Assert.Less(after, before - 2f, "it closes on it");
+            Assert.IsFalse(a.Lurking);
+        }
+
         // Review round 1 (10): two mechs, a pack under one's roof and the Juggernaut hugging the other: the same twice over, and each mech its own beat.
         static ulong TwoMechRun(out int bashes, out int lurks, out int ram0, out int ram1)
         {

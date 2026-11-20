@@ -2,6 +2,30 @@
   "_how": "Open questions and asks for kr0 that have no other home. Any agent may add one: unique id (q-<slug>), kind 'question', title, ask, optional options (2-4 short labels), links (repo paths or URLs), optional images (repo image paths, shown full size), from (agent), added (YYYY-MM-DD), status 'open'. When kr0 answers, record the answer where it belongs and set status 'answered' with 'answer'. See review/README.md.",
   "items": [
     {
+      "id": "q-garage-live",
+      "kind": "question",
+      "title": "The reworked garage in motion: is the layout final?",
+      "ask": "30 s of the real garage on the round 2 P2 layout with the M1 slot tiles: title into the garage, the slots, previewing and buying the shotgun, dragging the mech round, the rail rifle, POWERS, NEXT MISSION. No sound. The bay has the cartoon cel shading on but still reads close to the old look; that needs a lighting pass. If the layout is final, the juicer pass (motion and feedback on click, buy and swap) comes next.",
+      "options": [
+        "Layout final, run the juicer",
+        "Changes first (say what in the note)"
+      ],
+      "videos": [
+        "art/hardlight/garage-pass/rework/garage-live.mp4"
+      ],
+      "images": [
+        "art/hardlight/garage-pass/rework/12-p2-parts-shotgun.png",
+        "art/drafts/ASSET-082/r2/ASSET-082-r2-P2.jpg"
+      ],
+      "links": [
+        "feedback/synthetic/qa/2026-11-20-garage-rework-playtest.md",
+        "art/specs/ASSET-082-garage-ui-rework-concepts.md"
+      ],
+      "from": "Finish the garage experience",
+      "added": "2026-11-20",
+      "status": "open"
+    },
+    {
       "id": "q-garage-r2",
       "kind": "question",
       "title": "Garage round 2 designs: build these?",
@@ -20,7 +44,9 @@
       ],
       "from": "Finish the garage experience",
       "added": "2026-11-20",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-20",
+      "answer": "Changes first (kr0, Review Desk 2026-11-20): \"the need to align on the part slot tiles on the left. it's different across layout.\" Plus on art-asset-082: \"I like the slot tiles of r2-m1 otherwise let's focus on this layout\" (starred P2 and M1). Final: the P2 layout with the M1 slot tiles on every screen (BOARD, Garage UI rework plan). kr0 also asked to see the actual animated garage on the desk."
     },
     {
       "id": "q-story-names",
@@ -1844,6 +1870,82 @@
       "status": "answered",
       "answered": "2026-11-20",
       "answer": "Change it (kr0, 2026-11-20, Review Desk sub-20261120215752-890): \"there are no known stops, the ? is a checkpoint. night bazaar is another type of unknown node. don't limit to once per campaign. make them equally likely to occur but only 1 of each type per op. I like the 'Talk to defector in a backalley somewhere' node idea (pay either to basically reset the crackdown threat meter or to give you 'St0len OEM Plans' that expose a weak point on X state mob. drop 'salvage yard' as one of the nodes. Chapel, Night bazaar, Meet Defector. Build each of them.\" Applied: GDD-D153 rewritten and Accepted with kr0's change (every non-mission step is an Unknown stop and checkpoint; Chapel, Night Bazaar, Meet the Defector, equal odds, one of each per op, drawn anew each run of an op). Build plan on BOARD.md, three slices: Chapel through the draw, then the Defector, then the Night Bazaar."
+    },
+    {
+      "kind": "question",
+      "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-20",
+      "status": "open",
+      "id": "q-plans-price",
+      "title": "St0len OEM Plans: how should the price work?",
+      "ask": "At Meet the Defector, St0len OEM Plans cost 60 x the alert's scrap scale (72 at op 2, up to 108) for x1.25 damage against one State unit type for the rest of the campaign, at most 5 types. The exploit-hunter found op 2 is always the cheapest place to buy, all five cost 360, and a walker Plans is worth far more than a Juggernaut one at the same price. Keep it, or change the price?",
+      "options": [
+        "Keep 60 x scale",
+        "Flat 72 anywhere",
+        "Rises with each type already exposed",
+        "Change it (say what in the note)"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "feedback/synthetic/exploit-hunter/2026-11-20-unknown-stops-audit.md"
+      ]
+    },
+    {
+      "kind": "question",
+      "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-20",
+      "status": "open",
+      "id": "q-repair-before-uplink",
+      "title": "Should the stop before the Uplink always offer repair?",
+      "ask": "With equal odds, about 1 op run in 3 puts Meet the Defector right before the Uplink, so the boss mission starts with no repair since the first stop (only the Chapel and Night Bazaar repair). GDD-D153 only promises a repair somewhere in the op. Guarantee one right before the Uplink, or keep pure equal odds?",
+      "options": [
+        "Keep equal odds",
+        "Last stop before the Uplink is never the Defector",
+        "The Defector also sells a small repair",
+        "Change it (say what in the note)"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "feedback/synthetic/game-feel/2026-11-20-unknown-stops-audit.md"
+      ]
+    },
+    {
+      "kind": "question",
+      "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-20",
+      "status": "open",
+      "id": "q-weak-point-tick",
+      "title": "Weak-point tick on exposed State units: pink or white?",
+      "ask": "When you hit a unit type your St0len OEM Plans exposed, a small diamond and a quiet tick show at the hit. It is Krew pink (#ff4f9a) to mark the player's advantage, the only pink on a State unit. Keep pink, or white so State units stay in the State palette?",
+      "options": [
+        "Keep pink",
+        "White",
+        "Change it (say what in the note)"
+      ],
+      "links": [
+        "unity/Assets/Hardlight/Runtime/Feel/MobAiFx.cs"
+      ]
+    },
+    {
+      "id": "q-defector-glance",
+      "kind": "question",
+      "title": "Meet the Defector: he glances back with the Juggernaut's face. Keep?",
+      "ask": "As you asked: about 10 s into the 24 s loop the Defector turns his head, looks at us for under 2 seconds with the Juggernaut's bald round deadpan face and glowing pink eyes, to scale, then looks away again. It is in the game now. The animated preview and a still of the glance are attached. Keep it, or what should change (timing, how often, the eyes)?",
+      "options": [
+        "Keep",
+        "Fix (say what in the note)"
+      ],
+      "links": [
+        "art/drafts/ASSET-084/r2/ASSET-084-r2-defector-loop-preview.webp",
+        "art/specs/ASSET-084-defector-back-alley.md"
+      ],
+      "images": [
+        "art/drafts/ASSET-084/r2/ASSET-084-r2-glance-still.jpg",
+        "art/drafts/ASSET-084/r2/ASSET-084-r2-defector-loop-preview.webp"
+      ],
+      "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-20",
+      "status": "open"
     }
   ]
 }

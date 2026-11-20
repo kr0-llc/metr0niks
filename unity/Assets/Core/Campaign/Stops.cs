@@ -29,18 +29,21 @@ namespace Metr0niks.Core
         public const int TypeCount = 3;
         public const int ExposedTypes = 5;             // slice 2: Police walker, Bulwark, Rooftop sniper, Riot Captain, Juggernaut (OpProgress.Exposed)
         public const int ExposedMaskAll = (1 << ExposedTypes) - 1;
-        public const int StallMaskAll = (1 << StallGoods) - 1;   // slice 3: OpProgress.StallBought, a bit per stall slot
+        public const int GoodCount = 9;                // slice 3: the exotic goods, BazaarWeapons then Supply and the third slot
+        public const int StallMaskAll = (1 << GoodCount) - 1;    // slice 3: OpProgress.StallBought, a bit per good bought at this stop (by good, so the stock never shifts after a buy)
 
-        // Which stop types are built. Until slices 2 and 3 land only the Chapel is: every stop is a Chapel. The draw reads this table, so a
+        // Which stop types are built: all three, the Chapel (slice 1), the Defector (slice 2) and the Night Bazaar (slice 3). The draw reads this table, so a
         // save or code taken under one table reloads under another with its stops redrawn (a Chapel can come back as the Defector with its
         // StopDone bit already set). The slice that builds a type therefore bumps CampaignCode.Version (and CampaignSave.CurrentVersion if
         // disk saves are on): older codes are refused, no back-compat (kr0 2026-11-18; review 2026-11-20 item 6).
         static readonly bool[] built = ShippedTypes();
-        static bool[] ShippedTypes() => new[] { true /*Chapel*/, false /*Bazaar: slice 3*/, false /*Defector: slice 2*/ };
+        static bool[] ShippedTypes() => new[] { true /*Chapel*/, true /*Bazaar: slice 3, code version 13*/, true /*Defector: slice 2, code version 12*/ };
         public static bool Built(StopType t) => (int)t < built.Length && built[(int)t];
         // Tests only (and the slices that land a type).
         public static void SetBuilt(StopType t, bool on) { if ((int)t < built.Length) built[(int)t] = on; }
         public static void ResetBuilt() { var s = ShippedTypes(); for (int i = 0; i < built.Length; i++) built[i] = s[i]; }
+        // Tests only: every stop a Chapel (the tests of the Chapel's own rules, which must not meet another type by the draw).
+        public static void ChapelOnly() { for (int i = 0; i < built.Length; i++) built[i] = i == (int)StopType.Chapel; }
 
         // The type of the Unknown stop at route[step], or null when that step is not an Unknown stop. opSeed is Ops.SeedFor(base, op);
         // run is OpProgress.Run, the campaign's run count for the run in progress.
@@ -66,6 +69,83 @@ namespace Metr0niks.Core
 
         // The number of Unknown stops on a route.
         public static int CountOn(StepKind[] route) { int n = 0; if (route != null) foreach (var k in route) if (k == StepKind.Unknown) n++; return n; }
+
+        // ---- Meet the Defector (GDD-D153 (8), slice 2): two deals, pick one or walk on, paid from the bank
+
+        // The five State unit types the St0len OEM Plans can expose, a bit each in OpProgress.Exposed and RulesProfile.WeakPoints. The order rides
+        // the save and the code: never reorder.
+        public enum Unit : byte { Walker, Bulwark, Sniper, RiotCaptain, Juggernaut }
+        static readonly string[] unitNames = { "Police walker", "Bulwark", "Rooftop sniper", "Riot Captain", "Juggernaut" };
+        public static string UnitName(int unit) => unit >= 0 && unit < unitNames.Length ? unitNames[unit] : "?";
+
+        // A deal's price: its scale x the alert's scrap scale (LevelScale.Scrap), rounded half up. Wipe 48, 56, 64, 72 and Plans 72, 84, 96, 108 at
+        // alerts 2 to 5 under the default profile.
+        public static int WipePrice(RulesProfile rules, int alert) => DealPrice(WipeScale, rules, alert);
+        public static int PlansPrice(RulesProfile rules, int alert) => DealPrice(PlansScale, rules, alert);
+        static int DealPrice(int scale, RulesProfile rules, int alert) => (int)Math.Floor(scale * LevelScale.Scrap(rules ?? RulesProfile.Default, Math.Max(1, alert)) + 0.5f);
+
+        // The unit type this Defector's Plans name: drawn with equal odds from the types not yet exposed, fixed by the op seed, the run and the
+        // step (a death or a quit shows the same one). -1 when all five are exposed (the Plans are not offered).
+        public static int PlansUnit(int opSeed, int run, int step, int exposed)
+        {
+            var open = new List<int>(ExposedTypes);
+            for (int u = 0; u < ExposedTypes; u++) if ((exposed >> u & 1) == 0) open.Add(u);
+            if (open.Count == 0) return -1;
+            var rng = Stream(0xDEF3C7UL, opSeed, run, step, 0);
+            return open[rng.Range(0, open.Count)];
+        }
+
+        // ---- the Night Bazaar (GDD-D153 (7), slice 3): Dao's stall, up to StallGoods goods the pilot lacks, plus repair
+
+        // The goods by index (the order rides OpProgress.StallBought: never reorder). 0..6 the weapons, at BazaarMarkup x their garage price;
+        // 7 Supply and 8 the third Netsight slot, at BazaarNetPrice each.
+        static readonly string[] bazaarWeapons = { "shotgun", "rail", "buster", "winch", "plasma", "mortar", "vent" };
+        public static readonly IReadOnlyList<string> BazaarWeapons = Array.AsReadOnly(bazaarWeapons);   // read-only: its order rides the save (review 2026-11-20 S7)
+        public const int SupplyGood = 7, Slot3Good = 8;
+        public static bool IsNetGood(int good) => good == SupplyGood || good == Slot3Good;
+        // The good's SalvageRules item code (a part, SupplyItem or Slot3Item), or NoItem.
+        public static int GoodItem(int good) =>
+            good >= 0 && good < BazaarWeapons.Count ? SalvageRules.PartItem(BazaarWeapons[good]) : good == SupplyGood ? SalvageRules.SupplyItem : good == Slot3Good ? SalvageRules.Slot3Item : SalvageRules.NoItem;
+        public static string GoodName(int good) =>
+            good >= 0 && good < BazaarWeapons.Count ? Parts.Get(BazaarWeapons[good]).Name : good == SupplyGood ? "Supply" : good == Slot3Good ? "Third Netsight slot" : "?";
+        // 88 (Shotgun) to 384 (Rail rifle) under the default PriceScale; 200 for a Netsight good.
+        public static int GoodPrice(RulesProfile rules, int good) =>
+            IsNetGood(good) ? BazaarNetPrice : good >= 0 && good < BazaarWeapons.Count ? BazaarMarkup * Parts.Price(Parts.Get(BazaarWeapons[good]), rules ?? RulesProfile.Default) : 0;
+
+        // The stall's goods this visit (good indexes, up to StallGoods): every good in an order shuffled by the op seed, the run and the step,
+        // keeping the ones the pilot lacks (SalvageRules.Pool) or bought here (bought, OpProgress.StallBought). A good bought here stays on its
+        // card, so the stock never shifts after a buy, and a death or a quit shows the same stall.
+        public static int[] StallStock(CampaignSave save, int opSeed, int run, int step, int bought)
+        {
+            ulong pool = SalvageRules.Pool(save);
+            var order = new int[GoodCount];
+            for (int i = 0; i < GoodCount; i++) order[i] = i;
+            var rng = Stream(0xBA2AA2UL, opSeed, run, step, 0);
+            for (int i = GoodCount - 1; i > 0; i--) { int j = rng.Range(0, i + 1); int t = order[i]; order[i] = order[j]; order[j] = t; }
+            var l = new List<int>(StallGoods);
+            foreach (int g in order)
+            {
+                if (l.Count >= StallGoods) break;
+                if ((bought >> g & 1) != 0 || SalvageRules.InPool(pool, GoodItem(g))) l.Add(g);
+            }
+            return l.ToArray();
+        }
+
+        // GDD-D153 (7): a Netsight good bought at this stop malfunctions 1 time in MalfunctionOneIn, fixed by the op seed, the run, the step and
+        // the good (so a quit does not dodge it). Weapons never do.
+        public static bool Malfunctions(int opSeed, int run, int step, int good)
+        {
+            if (!IsNetGood(good)) return false;
+            var rng = Stream(0x5A12F0UL, opSeed, run, step, good);
+            return rng.Range(0, MalfunctionOneIn) == 0;
+        }
+
+        // A draw's own stream (never the raid's): the salt names the draw, then the op seed, the run count, the step and one more key.
+        static SplitMix Stream(ulong salt, int opSeed, int run, int step, int key)
+        {
+            var h = StateHasher.Start(); h.U(salt); h.U((ulong)(uint)opSeed); h.U((ulong)(uint)run); h.U((ulong)(uint)step); h.U((ulong)(uint)key);
+            return new SplitMix(0) { S = h.Value };
+        }
 
         // The arrival title (GDD-D153 (11)): CHAPEL, NIGHT BAZAAR, THE DEFECTOR. Player words; the route shows "?" and UNKNOWN before arrival.
         public static string Title(StopType t) => t == StopType.Bazaar ? "NIGHT BAZAAR" : t == StopType.Defector ? "THE DEFECTOR" : "CHAPEL";

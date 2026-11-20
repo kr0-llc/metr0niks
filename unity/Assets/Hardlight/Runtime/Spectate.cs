@@ -31,13 +31,13 @@ namespace Hardlight.Runtime
             return ReviveWhen.Never;
         }
 
-        public static ReviveWhen When(Raid r) => When(r.Wave, r.Rules.Waves.Length, r.Phase);
+        public static ReviveWhen When(Raid r) => r.Rules.ReviveAtClear ? When(r.Wave, r.Rules.Waves.Length, r.Phase) : ReviveWhen.Never;   // GDD-D152: no revive unless a rule turns it on
 
         /// "REVIVE AT WAVE END: 44 SCRAP (HAS 31)": what brings the down mech back and how far the payer's wallet is from it.
         public static string Next(ReviveWhen when, int price, int has) => when switch
         {
             ReviveWhen.WaveEnd => $"REVIVE AT WAVE END: {price} SCRAP (HAS {has})",
-            _ => "NO REVIVE NOW: IF YOUR TEAM EXTRACTS, YOU GO WITH IT",
+            _ => "IF YOUR TEAM EXTRACTS, YOU GO WITH IT",
         };
 
         /// The banner over my screen while I am down and watching my partner.
@@ -47,7 +47,7 @@ namespace Hardlight.Runtime
         public static string Card(ReviveWhen when, int price, int mine) => when switch
         {
             ReviveWhen.WaveEnd => $"REVIVE AT WAVE END: {price} (YOU HAVE {mine})",
-            _ => "NO REVIVE NOW",
+            _ => "DOWN",
         };
 
         /// ReviveShort (A the down mech, B the richest living mech, X its scrap, V the price): the line each pilot reads.

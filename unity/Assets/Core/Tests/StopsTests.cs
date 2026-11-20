@@ -18,9 +18,28 @@ namespace Metr0niks.Core.Tests
 
         // ---- the built types and the tunables
 
-        [Test] public void OnlyTheChapelIsBuilt_UntilSlices2And3()
+        [Test] public void AllThreeTypesAreBuilt_ChapelNightBazaarAndTheDefector()
         {
+            Assert.IsTrue(Stops.Built(StopType.Chapel)); Assert.IsTrue(Stops.Built(StopType.Bazaar)); Assert.IsTrue(Stops.Built(StopType.Defector));
+        }
+
+        [Test] public void TheShippedTable_DrawsEveryType_AndEveryOpOffersARepair()
+        {
+            var seen = new HashSet<StopType>();
+            for (int run = 1; run <= 300; run++)
+            {
+                bool repair = false;
+                foreach (int step in StopSteps(Route(2))) { var t = Stops.TypeAt(Ops.SeedFor(7, 2), run, Route(2), step).Value; seen.Add(t); repair |= t != StopType.Defector; }
+                Assert.IsTrue(repair, $"run {run}: a Chapel or a Night Bazaar");
+            }
+            Assert.AreEqual(3, seen.Count);
+        }
+
+        [Test] public void ChapelOnly_LeavesTheChapelAloneBuilt_AndResetPutsTheShippedTableBack()
+        {
+            Stops.ChapelOnly();
             Assert.IsTrue(Stops.Built(StopType.Chapel)); Assert.IsFalse(Stops.Built(StopType.Bazaar)); Assert.IsFalse(Stops.Built(StopType.Defector));
+            Stops.ResetBuilt(); Assert.IsTrue(Stops.Built(StopType.Defector)); Assert.IsTrue(Stops.Built(StopType.Bazaar));
         }
 
         [Test] public void TheTunables_AreGddD153s()
@@ -29,7 +48,8 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(2f, Stops.WipeTimeEvery); Assert.AreEqual(2, Stops.BazaarMarkup); Assert.AreEqual(200, Stops.BazaarNetPrice);
             Assert.AreEqual(2, Stops.BazaarRepairPerScrap); Assert.AreEqual(3, Stops.StallGoods); Assert.AreEqual(3, Stops.MalfunctionOneIn);
             Assert.AreEqual(0.25f, Stops.MalfunctionArmor);
-            Assert.AreEqual(5, Stops.ExposedTypes); Assert.AreEqual(31, Stops.ExposedMaskAll); Assert.AreEqual(7, Stops.StallMaskAll);
+            Assert.AreEqual(5, Stops.ExposedTypes); Assert.AreEqual(31, Stops.ExposedMaskAll);
+            Assert.AreEqual(9, Stops.GoodCount); Assert.AreEqual(511, Stops.StallMaskAll, "a bit per Bazaar good");
         }
 
         [Test] public void TheArrivalTitles_AreChapelNightBazaarAndTheDefector()
@@ -95,6 +115,7 @@ namespace Metr0niks.Core.Tests
 
         [Test] public void OnlyBuiltTypes_AreDrawn()
         {
+            Stops.ChapelOnly();
             for (int run = 1; run <= 300; run++)
                 foreach (int step in StopSteps(Route(2))) Assert.AreEqual(StopType.Chapel, Stops.TypeAt(Ops.SeedFor(7, 2), run, Route(2), step), "until a second type is built every stop is a Chapel");
             Stops.SetBuilt(StopType.Defector, true);
@@ -213,7 +234,7 @@ namespace Metr0niks.Core.Tests
 
         [Test] public void InCoOp_EveryStopIsAChapel()
         {
-            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Defector, true);
+            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
             var c = Fresh(); c.Progress.Take(1); Assert.IsNull(c.StartOp(2, 5)); Assert.IsNull(Extract(c));
             Assert.AreEqual(StopType.Defector, c.CurrentStop, "solo reads the draw"); Assert.AreEqual(StopType.Chapel, c.CurrentStopFor(true));
         }

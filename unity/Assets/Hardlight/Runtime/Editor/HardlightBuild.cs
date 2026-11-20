@@ -32,7 +32,7 @@ namespace Hardlight.Runtime
         public static void WebGL() => Build(BuildTarget.WebGL, "Builds/Hardlight-WebGL", "");
         /// macOS universal (Intel + Apple Silicon), Mono: IL2CPP for Mac can't be built off a Mac. Needs the Mac Build Support (Mono)
         /// module. Unsigned and not notarized, so testers clear the quarantine flag once (TESTERS-HARDLIGHT.md).
-        public static void MacOS() => Build(BuildTarget.StandaloneOSX, "Builds/Hardlight-Mac", "Metr0niks Hardlight Raid.app");
+        public static void MacOS() => Build(BuildTarget.StandaloneOSX, "Builds/Hardlight-Mac", "Metr0niks.app");
 
         // UnityEditor.OSXStandalone.UserBuildSettings.architecture lives in the Mac module's assembly, which only exists where that
         // module is installed, so it is reached by reflection: this file must compile on Editors without the module.
@@ -84,7 +84,7 @@ namespace Hardlight.Runtime
             try
             {
                 File.WriteAllText(IdPath, id); AssetDatabase.ImportAsset(IdPath);
-                PlayerSettings.productName = "Metr0niks Hardlight Raid"; PlayerSettings.companyName = "kr0";
+                PlayerSettings.productName = "Metr0niks"; PlayerSettings.companyName = "kr0";
                 PlayerSettings.fullScreenMode = FullScreenMode.Windowed; PlayerSettings.resizableWindow = true;
                 PlayerSettings.defaultScreenWidth = 1280; PlayerSettings.defaultScreenHeight = 720;
                 PlayerSettings.SetManagedStrippingLevel(buildTarget, ManagedStrippingLevel.Medium);   // smaller managed code; the LAN smoke test proves Netcode survives it

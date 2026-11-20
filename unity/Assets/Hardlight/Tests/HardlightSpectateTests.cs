@@ -11,9 +11,9 @@ namespace Hardlight.Tests
     // God and freeze are on so nothing the waves do moves the numbers; the partner is put down by hand. One rule per test.
     public class HardlightSpectateTests
     {
-        static Raid Pair()
+        static Raid Pair(RulesProfile rules = null)
         {
-            var r = new Raid(HlTune.Seed, 2, true, HlTune.Seed, null, null, 1);
+            var r = new Raid(HlTune.Seed, 2, true, HlTune.Seed, null, null, 1, null, rules ?? RaidFixtures.ReviveOn);   // GDD-D152: the revive rule path, on
             r.Dev.God = true; r.Dev.Freeze = true;
             return r;
         }
@@ -124,6 +124,17 @@ namespace Hardlight.Tests
             var e = new HlEvent { Type = HlEv.Revived, A = 1, B = 0, V = 40 };
             Assert.AreEqual("BACK UP · kr0 PAID 40 SCRAP", ReviveText.Revived(e, 1, "dz", "kr0"));
             Assert.AreEqual("dz IS BACK UP · YOU PAID 40 SCRAP", ReviveText.Revived(e, 0, "dz", "kr0"));
+        }
+
+        // GDD-D152: no revive with the default rules: the banner and the card say only what is true.
+        [Test]
+        public void DefaultRules_NoRevive_TheBannerAndCardSaySo()
+        {
+            var r = Pair(RulesProfile.Default); r.DevJumpWave(1);
+            Assert.AreEqual(ReviveWhen.Never, ReviveText.When(r), "never, even in wave 1");
+            Assert.AreEqual(ReviveWhen.WaveEnd, ReviveText.When(Pair()), "the rule path, on: wave 1 revives at its end");
+            Assert.AreEqual("DOWN · WATCHING kr0 · IF YOUR TEAM EXTRACTS, YOU GO WITH IT", ReviveText.Banner("kr0", ReviveWhen.Never, 40, 31));
+            Assert.AreEqual("DOWN", ReviveText.Card(ReviveWhen.Never, 40, 31));
         }
 
         [TestCase(1, ExtractPhase.Waves, ReviveWhen.WaveEnd)]

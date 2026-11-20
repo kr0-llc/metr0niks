@@ -58,7 +58,7 @@ namespace Hardlight.Runtime.Ui
             return lines = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
         }
 
-        public static readonly Color Greyed = new Color(0.82f, 0.81f, 0.86f, 0.9f), GreyCard = PInk.Hex("a7a3b2"), LockedRim = PInk.Hex("6e6a80"), StampFlash = PInk.Hex("ffd6e8");
+        public static readonly Color Greyed = new Color(0.82f, 0.81f, 0.86f, 0.9f), GreyCard = PInk.Hex("a7a3b2"), LockedRim = PInk.Hex("6e6a80"), StampFlash = PInk.Hex("ffd6e8"), StampPink = PInk.Hex("ffe3ef");
 
         public RectTransform Strip { get; private set; }
         readonly Dictionary<string, RectTransform> card = new Dictionary<string, RectTransform>();
@@ -94,7 +94,7 @@ namespace Hardlight.Runtime.Ui
             var mid = new Vector2(0.5f, 0.5f);
             var bg = HlUi.Img(Strip, "Frame " + c.Id, HlUi.Panel, c.Available ? HlUi.Paper : GreyCard, new Vector2(x, y), new Vector2(CardW, CardH), mid);
             bg.raycastTarget = true;   // a click lands on the card, never on the bay behind it
-            card[c.Id] = bg.rectTransform;
+            card[c.Id] = bg.rectTransform; baseX[c.Id] = x;   // QA 2026-11-20: the shake once set x to 0 and left the Longshot over the Breaker
             var rim = HlUi.Img(bg.rectTransform, "Rim", HlUi.Border, c.Available ? PInk.Pink : LockedRim, Vector2.zero, new Vector2(CardW, CardH), mid);   // round 4 GF-6: a muted grey frame on a locked card
             rim.name = "Rim";
 
@@ -123,28 +123,30 @@ namespace Hardlight.Runtime.Ui
             var veil = HlUi.Img(bg.rectTransform, "Veil", Lines(), Color.white, new Vector2(0, ArtY), new Vector2(CardW - 16f, ArtH), mid);
             veil.type = Image.Type.Tiled;
             // an ink stamp on a band at the art's foot, so the frame itself reads (review 2026-11-20 #6)
-            var stamp = stampImg = HlUi.Img(bg.rectTransform, "Stamp", HlUi.Panel, HlUi.Paper, new Vector2(0, ArtY - ArtH / 2f + 30f), new Vector2(CardW - 8f, 54), mid);
-            stamp.rectTransform.localRotation = Quaternion.Euler(0, 0, -4f);
-            HlUi.Img(stamp.rectTransform, "StampRim", HlUi.Border, HlUi.Dark, Vector2.zero, new Vector2(CardW - 8f, 54), mid);
-            var words = HlUi.Label(stamp.rectTransform, PlayerWords.NotYetAvailable, 22, HlUi.Dark, Vector2.zero, new Vector2(CardW - 14f, 52), TextAnchor.MiddleCenter, true);
+            var stamp = stampImg = HlUi.Img(bg.rectTransform, "Stamp", HlUi.Panel, StampPink, new Vector2(0, ArtY - 6f), new Vector2(CardW + 4f, 40), mid);   // P2: a pink COMING SOON stamp across the art
+            stamp.rectTransform.localRotation = Quaternion.Euler(0, 0, -14f);
+            HlUi.Img(stamp.rectTransform, "StampRim", HlUi.Border, PInk.Pink, Vector2.zero, new Vector2(CardW + 4f, 40), mid);
+            var words = HlUi.Label(stamp.rectTransform, PlayerWords.NotYetAvailable, 24, PInk.Pink, Vector2.zero, new Vector2(CardW - 2f, 38), TextAnchor.MiddleCenter, true);
             words.name = "NotYet"; words.lineSpacing = 0.8f;   // two lines in the narrow portrait
             bg.gameObject.AddComponent<FrameDeny>().Init(this, c.Id);
         }
 
         // round 4 GF-6: the refused card shakes (DenyShake px, DenyTime s) and its stamp flashes pink; reduced effects: the flash only
         public const float DenyShake = 6f, DenyTime = 0.25f;
-        Image stampImg; float denyT = -1f; string denyId;
+        Image stampImg; float denyT = -1f; string denyId; readonly Dictionary<string, float> baseX = new Dictionary<string, float>();   // each card's own x (the shake adds to it)
         /// The shake's x offset at t seconds into a deny (0 before and after, and with reduced effects).
         public static float ShakeAt(float t, bool reduced) => reduced || t < 0f || t >= DenyTime ? 0f : DenyShake * Mathf.Sin(t * 70f) * (1f - t / DenyTime);
+
+        float BaseX(string id) => baseX.TryGetValue(id ?? "", out var x) ? x : 0f;
 
         void Update()
         {
             if (denyT < 0f) return;
             denyT += Time.unscaledDeltaTime;
             var cr = Card(denyId); bool reduced = FeelSettings.Reduced;
-            if (cr != null) { var p = cr.anchoredPosition; p.x = ShakeAt(denyT, reduced); cr.anchoredPosition = p; }
-            if (stampImg != null) stampImg.color = Color.Lerp(StampFlash, HlUi.Paper, Mathf.Clamp01(denyT / (DenyTime * 1.6f)));
-            if (denyT >= DenyTime * 1.6f) { denyT = -1f; if (cr != null) { var p = cr.anchoredPosition; p.x = 0f; cr.anchoredPosition = p; } if (stampImg != null) stampImg.color = HlUi.Paper; }
+            if (cr != null) { var p = cr.anchoredPosition; p.x = BaseX(denyId) + ShakeAt(denyT, reduced); cr.anchoredPosition = p; }
+            if (stampImg != null) stampImg.color = Color.Lerp(PInk.Pink, StampPink, Mathf.Clamp01(denyT / (DenyTime * 1.6f)));
+            if (denyT >= DenyTime * 1.6f) { denyT = -1f; if (cr != null) { var p = cr.anchoredPosition; p.x = BaseX(denyId); cr.anchoredPosition = p; } if (stampImg != null) stampImg.color = StampPink; }
         }
 
         /// A click on a frame card: an unavailable frame plays the soft deny and changes nothing. True when it was refused.

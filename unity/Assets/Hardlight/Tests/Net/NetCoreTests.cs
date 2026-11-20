@@ -30,6 +30,7 @@ namespace Hardlight.Tests
             public readonly Dictionary<NetPeer, int> GodAt = new Dictionary<NetPeer, int>();
             public Func<Raid, int> Probe;
             public readonly Dictionary<NetPeer, Dictionary<int, int>> Probes = new Dictionary<NetPeer, Dictionary<int, int>>();
+            public RulesProfile RulesFor;                                    // set by a test: the rules every machine builds with (the wire carries only the GDD-D133 switch), e.g. ReviveAtClear on (GDD-D152)
             public InputLog HostLog;                                         // every frame the host stepped, from its own Setup
             // the crew Flag (protocol 6): a press queued for the host's or the guest's next sample; each machine feeds its own FlagBoard
             public readonly Queue<PilotInput> HostFlag = new Queue<PilotInput>(), GuestFlag = new Queue<PilotInput>();
@@ -84,7 +85,7 @@ namespace Hardlight.Tests
 
             void StepPeer(NetPeer p)
             {
-                if (p.TakeSetup(out var s)) { SetupOf[p] = s; if (p is NetHost) HostLog = s.NewLog(); Setups[p] = (Setups.TryGetValue(p, out var k) ? k : 0) + 1; Raids[p] = s.Build(); if (!Hashes.ContainsKey(p)) Hashes[p] = new Dictionary<int, ulong>(); else Hashes[p].Clear(); }
+                if (p.TakeSetup(out var s)) { if (RulesFor != null) s.Rules = RulesFor; SetupOf[p] = s; if (p is NetHost) HostLog = s.NewLog(); Setups[p] = (Setups.TryGetValue(p, out var k) ? k : 0) + 1; Raids[p] = s.Build(); if (!Hashes.ContainsKey(p)) Hashes[p] = new Dictionary<int, ulong>(); else Hashes[p].Clear(); }
                 if (!Raids.TryGetValue(p, out var r)) return;
                 while (p.TryNextFrame(out var f))
                 {
@@ -495,7 +496,7 @@ namespace Hardlight.Tests
         [Test]
         public void Frames_ATandemAndAReviveKeepTheHashesEqual()
         {
-            var rig = new Rig(); var c = rig.Add(); rig.StartRaid();
+            var rig = new Rig { RulesFor = RulesProfile.Default.With(q => q.ReviveAtClear = true) }; var c = rig.Add(); rig.StartRaid();   // GDD-D152: the revive rule path, on, on both machines
             int t0 = Math.Max(rig.Raids[rig.Host].Tick + 20, 80);   // wave 1 is on (it begins at tick 60)
             rig.Probe = r =>
             {
