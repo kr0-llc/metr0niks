@@ -25,7 +25,7 @@ namespace Hardlight.Runtime.Ui
     {
         public const string Folder = "Ui/Garage/Frames/", Breaker = "breaker", Longshot = "longshot";
         /// The strip's place at 1080p: a column at the left edge, clear of the mech, the status strip and the shelf.
-        public const float X = -820f, Top = 300f, Bottom = -230f, W = 200f, HeadH = 36f, CardH = 236f, Gap = 10f, ArtH = 160f, ArtY = 32f;
+        public const float X = -760f, Top = 425f, CardW = 145f, Gap = 10f, W = 2 * CardW + Gap, HeadH = 32f, CardH = 196f, Bottom = Top - HeadH - 6f - CardH, ArtH = 110f, ArtY = 26f;   // garage rework: two portraits side by side over the slot rail (A's hero select)
         // the front pose of each 2400 x 1018 turnaround sheet (u from the left, v from the bottom)
         static readonly FrameCard[] cards =
         {
@@ -85,23 +85,23 @@ namespace Hardlight.Runtime.Ui
             float h = Top - Bottom; Strip.anchoredPosition = new Vector2(X, (Top + Bottom) / 2f); Strip.sizeDelta = new Vector2(W, h);
             var head = HlUi.Label(Strip, PlayerWords.FrameHead, 30, HlUi.Paper, new Vector2(0, h / 2 - HeadH / 2), new Vector2(W, HeadH), TextAnchor.MiddleLeft, true, 2f);
             head.name = "Head";
-            float y = h / 2 - HeadH - 6f - CardH / 2;
-            foreach (var c in cards) { MakeCard(c, y); y -= CardH + Gap; }
+            float y = h / 2 - HeadH - 6f - CardH / 2, x = -(CardW + Gap) / 2f;
+            foreach (var c in cards) { MakeCard(c, x, y); x += CardW + Gap; }
         }
 
-        void MakeCard(FrameCard c, float y)
+        void MakeCard(FrameCard c, float x, float y)
         {
             var mid = new Vector2(0.5f, 0.5f);
-            var bg = HlUi.Img(Strip, "Frame " + c.Id, HlUi.Panel, c.Available ? HlUi.Paper : GreyCard, new Vector2(0, y), new Vector2(W, CardH), mid);
+            var bg = HlUi.Img(Strip, "Frame " + c.Id, HlUi.Panel, c.Available ? HlUi.Paper : GreyCard, new Vector2(x, y), new Vector2(CardW, CardH), mid);
             bg.raycastTarget = true;   // a click lands on the card, never on the bay behind it
             card[c.Id] = bg.rectTransform;
-            var rim = HlUi.Img(bg.rectTransform, "Rim", HlUi.Border, c.Available ? PInk.Pink : LockedRim, Vector2.zero, new Vector2(W, CardH), mid);   // round 4 GF-6: a muted grey frame on a locked card
+            var rim = HlUi.Img(bg.rectTransform, "Rim", HlUi.Border, c.Available ? PInk.Pink : LockedRim, Vector2.zero, new Vector2(CardW, CardH), mid);   // round 4 GF-6: a muted grey frame on a locked card
             rim.name = "Rim";
 
             // the art: the sheet's front pose at its own aspect, or the hatch when the file is missing
             var tex = Art(c);
             float aspect = tex != null ? c.Uv.width * tex.width / Mathf.Max(1f, c.Uv.height * tex.height) : 0.64f;
-            var size = new Vector2(Mathf.Min(W - 16f, ArtH * aspect), ArtH);
+            var size = new Vector2(Mathf.Min(CardW - 16f, ArtH * aspect), ArtH);
             var raw = new GameObject("Art", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
             raw.transform.SetParent(bg.rectTransform, false);
             var rr = raw.rectTransform; rr.anchorMin = rr.anchorMax = rr.pivot = mid; rr.anchoredPosition = new Vector2(0, ArtY); rr.sizeDelta = size;
@@ -111,23 +111,23 @@ namespace Hardlight.Runtime.Ui
             raw.color = c.Available ? Color.white : Greyed;
             pic[c.Id] = raw;
 
-            var nm = HlUi.Label(bg.rectTransform, c.Name, 30, c.Available ? HlUi.Ink0 : HlUi.Dark, new Vector2(0, -68), new Vector2(W - 20f, 34), TextAnchor.MiddleCenter, true);
+            var nm = HlUi.Label(bg.rectTransform, c.Name, 28, c.Available ? HlUi.Ink0 : HlUi.Dark, new Vector2(0, -56), new Vector2(CardW - 16f, 32), TextAnchor.MiddleCenter, true);
             nm.name = "Name";
             if (c.Available)
             {
-                var sub = HlUi.Label(bg.rectTransform, PlayerWords.YourFrame, 24, PInk.Pink, new Vector2(0, -101), new Vector2(W - 20f, 28), TextAnchor.MiddleCenter, true);
+                var sub = HlUi.Label(bg.rectTransform, PlayerWords.YourFrame, 22, PInk.Pink, new Vector2(0, -80), new Vector2(CardW - 16f, 26), TextAnchor.MiddleCenter, true);
                 sub.name = "Sub";
                 return;
             }
             // not yet available: the art under ink hatch lines and a stamp across it; the click is a soft deny
-            var veil = HlUi.Img(bg.rectTransform, "Veil", Lines(), Color.white, new Vector2(0, ArtY), new Vector2(W - 16f, ArtH), mid);
+            var veil = HlUi.Img(bg.rectTransform, "Veil", Lines(), Color.white, new Vector2(0, ArtY), new Vector2(CardW - 16f, ArtH), mid);
             veil.type = Image.Type.Tiled;
             // an ink stamp on a band at the art's foot, so the frame itself reads (review 2026-11-20 #6)
-            var stamp = stampImg = HlUi.Img(bg.rectTransform, "Stamp", HlUi.Panel, HlUi.Paper, new Vector2(0, ArtY - ArtH / 2f + 22f), new Vector2(W - 12f, 40), mid);
+            var stamp = stampImg = HlUi.Img(bg.rectTransform, "Stamp", HlUi.Panel, HlUi.Paper, new Vector2(0, ArtY - ArtH / 2f + 30f), new Vector2(CardW - 8f, 54), mid);
             stamp.rectTransform.localRotation = Quaternion.Euler(0, 0, -4f);
-            HlUi.Img(stamp.rectTransform, "StampRim", HlUi.Border, HlUi.Dark, Vector2.zero, new Vector2(W - 12f, 40), mid);
-            var words = HlUi.Label(stamp.rectTransform, PlayerWords.NotYetAvailable, 22, HlUi.Dark, Vector2.zero, new Vector2(W - 20f, 36), TextAnchor.MiddleCenter, true);
-            words.name = "NotYet"; words.horizontalOverflow = HorizontalWrapMode.Overflow;
+            HlUi.Img(stamp.rectTransform, "StampRim", HlUi.Border, HlUi.Dark, Vector2.zero, new Vector2(CardW - 8f, 54), mid);
+            var words = HlUi.Label(stamp.rectTransform, PlayerWords.NotYetAvailable, 22, HlUi.Dark, Vector2.zero, new Vector2(CardW - 14f, 52), TextAnchor.MiddleCenter, true);
+            words.name = "NotYet"; words.lineSpacing = 0.8f;   // two lines in the narrow portrait
             bg.gameObject.AddComponent<FrameDeny>().Init(this, c.Id);
         }
 

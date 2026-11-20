@@ -713,7 +713,8 @@ namespace Hardlight.Tests
         public void Garage_TabsCrewNames_OneOpen()
         {
             var s = Garage();
-            Assert.AreEqual(PlayerWords.TabParts, Words(s.TabButton(GarageScreen.Tab.Parts)));
+            var feed = s.TabButton(GarageScreen.Tab.Parts).GetComponentsInChildren<Text>(true).Select(x => x.text).ToList();   // garage rework: a webcam feed, the tab's word under it and the crew name on it
+            CollectionAssert.Contains(feed, "PARTS"); CollectionAssert.Contains(feed, "SPOOKY J");
             Assert.AreEqual("PARTS · SPOOKY J", PlayerWords.TabParts); Assert.AreEqual("POWERS · DZ33", PlayerWords.TabPowers); Assert.AreEqual("NEXT MISSION · DAO", PlayerWords.TabNextRaid);
             Assert.AreEqual(GarageScreen.Tab.Parts, s.Current, "PARTS by default");
             foreach (GarageScreen.Tab t in Enum.GetValues(typeof(GarageScreen.Tab)))
@@ -832,7 +833,7 @@ namespace Hardlight.Tests
             Assert.IsTrue(fold.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("twist: " + LevelPlan.Desc(pl.Twist))));
         }
 
-        static Rect RectOf(RectTransform r) => new Rect(r.anchoredPosition - Vector2.Scale(r.sizeDelta, r.pivot), r.sizeDelta);
+        static Rect RectOf(RectTransform r) { var size = Vector2.Scale(r.sizeDelta, (Vector2)r.localScale); return new Rect(r.anchoredPosition - Vector2.Scale(size, r.pivot), size); }   // garage rework: Dao's sheet opens at 0.8 in the column
 
         [Test]
         public void Garage_NoOverlap_16x9_16x10_21x9()
@@ -884,7 +885,7 @@ namespace Hardlight.Tests
                 for (int j = i + 1; j < set.Count; j++) Assert.IsFalse(grown.Overlaps(RectOf(set[j])), set[i].name + " within 3 px of " + set[j].name);
             }
         }
-        static readonly Vector2 GarageScreenShelf = new Vector2(1880f, 290f);
+        static Vector2 GarageScreenShelf => GarageScreen.ColumnSize;   // garage rework: the data column
 
         // ==== Garage finish (BOARD.md "Garage finish: plan" (a) and (c), kr0 2026-11-20)
 

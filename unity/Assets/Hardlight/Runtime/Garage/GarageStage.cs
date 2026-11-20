@@ -16,7 +16,7 @@ namespace Hardlight.Runtime.Garage
         public const float CamFov = 52f;
         // UI S4 (kr0's 11-16 canon garage-bay-v1, "a view from the front of it, like we transition to it from the title"): the bay straight on,
         // the mech left of centre, the floor line at the top of the PARTS shelf; the old three-quarter pose above stays for the tests and tools
-        public static readonly Vector3 FrontPos = new Vector3(3.4f, 5.5f, -17.5f), FrontLook = new Vector3(3.4f, 4.0f, 0f);
+        public static readonly Vector3 FrontPos = new Vector3(0.3f, 5.5f, -17.5f), FrontLook = new Vector3(0.3f, 4.0f, 0f);   // garage rework: the frame centre-stage between the slot rail and the data column
         public const float FrontFov = 46f;
         /// The breathing drift's reach (metres) round FrontPos.
         public static readonly Vector3 FrontDrift = new Vector3(0.5f, 0.25f, 0.3f);
@@ -464,6 +464,7 @@ namespace Hardlight.Runtime.Garage
             CrewMotion.AddCrew(spooky, GarageCrew.Work.Weld, 1.1f, arc);
             CrewMotion.AddCrew(GarageCrew.Standee(r, "Dz33", "dz33", Dz33At, Dz33H) ?? GarageCrew.Dz33(r, Dz33At, -22f), GarageCrew.Work.Rig, 0.4f);
             CrewMotion.AddCrew(GarageCrew.Standee(r, "Dao Mandela", "dao-mandela", DaoAt, CrewH) ?? GarageCrew.Dao(r, DaoAt, 14f), GarageCrew.Work.Counter, 2.3f);
+            GarageFeeds.Build(r, new[] { SpookyJAt, Dz33At, DaoAt }, FrontPos);   // the crew tabs' webcam feeds (garage rework, direction C)
             // round 3: the two unnamed block walkers are gone; beside the three canon standees they read as placeholders
             if (!GarageCrew.HasStandees)
             {

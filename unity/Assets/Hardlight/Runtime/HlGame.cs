@@ -583,7 +583,7 @@ namespace Hardlight.Runtime
                 Garage.GarageStage.FrontPose(GaragePos, t, GarageMech != null ? GarageMech.CamNudge : Vector3.zero, out var pos, out var rot);   // eases toward the chosen slot
                 cam.transform.SetPositionAndRotation(pos, rot);
                 cam.fieldOfView = Garage.GarageStage.FrontFov;
-                if (GarageMech != null) GarageMech.Turntable.rotation = Quaternion.Euler(0, 160f + Mathf.Sin(t * 0.35f) * 30f, 0);   // the frame sways on its turntable, front to the lens
+                if (GarageMech != null) GarageMech.Turntable.rotation = Quaternion.Euler(0, GarageMech.TurnYaw(t), 0);   // the frame sways on its turntable, front to the lens; the player can turn it (GarageMech)
                 return;
             }
             // the report and the lobby: a slow orbit over the district
