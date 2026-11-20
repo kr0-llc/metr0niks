@@ -14,13 +14,13 @@ namespace Hardlight.Tests
     {
         static OpStamp Stamp(int op, int step) { var d = Ops.Get(op); return new OpStamp { OpId = op, Step = step, Kind = d.Route[step], Alert = d.Alert }; }
 
-        [Test] public void Op2_EachRaidStepBuildsTheRightSpec_AndTheSafehousesBuildNone()
+        [Test] public void Op2_EachRaidStepBuildsTheRightSpec_AndTheUnknownStopsBuildNone()
         {
             var route = Ops.Get(2).Route;
-            Assert.AreEqual(new[] { StepKind.Convoy, StepKind.Safehouse, StepKind.Strike, StepKind.Safehouse, StepKind.Uplink }, route);
+            Assert.AreEqual(new[] { StepKind.Convoy, StepKind.Unknown, StepKind.Strike, StepKind.Unknown, StepKind.Uplink }, route);
             var s1 = OpFlow.SpecFor(Stamp(2, 0)); Assert.AreEqual(RaidKind.Convoy, s1.Kind); Assert.AreEqual(ProfileId.FoundryBelt, s1.Profile); Assert.AreEqual(2, s1.Alert);
             Assert.IsFalse(s1.FurnaceDraftOn, "the Convoy runs at normal heat");
-            Assert.IsNull(OpFlow.SpecFor(Stamp(2, 1)), "a rest stop is no raid");
+            Assert.IsNull(OpFlow.SpecFor(Stamp(2, 1)), "an Unknown stop is no mission");
             var s3 = OpFlow.SpecFor(Stamp(2, 2)); Assert.AreEqual(RaidKind.Strike, s3.Kind); Assert.AreEqual(ProfileId.FoundryBelt, s3.Profile); Assert.IsTrue(s3.FurnaceDraftOn);
             Assert.IsNull(OpFlow.SpecFor(Stamp(2, 3)));
             var s5 = OpFlow.SpecFor(Stamp(2, 4)); Assert.AreEqual(OpFlow.FoundryUplinkSnipers, s5.Tune.UplinkSnipers); Assert.AreEqual(RaidKind.Uplink, s5.Kind); Assert.AreEqual(ProfileId.FoundryBelt, s5.Profile); Assert.IsTrue(s5.FurnaceDraftOn);

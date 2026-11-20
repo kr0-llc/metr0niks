@@ -142,10 +142,16 @@ namespace Hardlight.Runtime
             ShowOpPhase(Phase.CityMap);
         }
 
+        /// GDD-D153: the type of the Unknown stop this pilot stands on (Chapel, Night Bazaar, the Defector), or null at a mission. In co-op every
+        /// stop is a Chapel (GDD-D153 (10)). The stop screen titles itself by it (Stops.Title).
+        public StopType? CurrentStop => Campaign != null ? Campaign.CurrentStopFor(CoopStops) : null;
+        /// A co-op link is up (the stop screen's co-op line reads the same): stops play as Chapels.
+        bool CoopStops => InCoop || (Link != null && Link.Feed != null);
+
         public void ShowRestStop()
         {
             if (Campaign == null || !Campaign.AtRestStop) { ShowGarage(); return; }
-            if (Campaign.SeeSafehouse()) Save(Campaign.Save);   // GDD-D144: the vows shown here and the chapel join the collection now (none on a dev campaign)
+            if (Campaign.SeeSafehouse()) Save(Campaign.Save);   // GDD-D144: the vows shown at a Chapel and its art join the collection now (none on a dev campaign)
             ShowOpPhase(Phase.RestStop);
         }
 
@@ -191,7 +197,7 @@ namespace Hardlight.Runtime
             if (err != null) return err;
             Save(Campaign.Save);
             CopyResumeCode();
-            Toast = "Op saved at this rest stop. Save code copied: " + ShortCode(ResumeCode()) + " (paste it under Replay a seed in the garage to carry on).";
+            Toast = "Op saved at this stop. Save code copied: " + ShortCode(ResumeCode()) + " (paste it under Replay a seed in the garage to carry on).";
             ShowTitle();
             return null;
         }
@@ -207,19 +213,19 @@ namespace Hardlight.Runtime
             return "disk saves on, folder " + Store.Dir;
         }
 
-        /// Safehouse: repair to full, as far as the bank pays (1 scrap per RepairPerScrap armour).
+        /// Chapel: repair to full, as far as the bank pays (1 scrap per RepairPerScrap armour).
         public string RepairAtSafehouse()
         {
             int want = Campaign.MaxArmorNow() - Campaign.Progress.CarriedArmor;
             int afford = Campaign.Save.Bank * Math.Max(1, Campaign.VowedRules.RepairPerScrap);   // Tithe changes the rate
-            var err = Campaign.SafehouseRepair(Math.Min(want, afford));
+            var err = Campaign.SafehouseRepair(Math.Min(want, afford), CoopStops);
             if (err == null) Save(Campaign.Save);
             return err;
         }
 
-        /// Safehouse (GDD-D144): take one of the offered vows for the whole campaign. Null, or why not.
+        /// Chapel (GDD-D144): take one of the offered vows for the whole campaign. Null, or why not.
         public string TakeVow(int id) { var err = Campaign.TakeVow(id); if (err == null) Save(Campaign.Save); return err; }
-        /// Safehouse (GDD-D144): walk on with no vow; the offer does not come back.
+        /// Chapel (GDD-D144): walk on with no vow; the offer does not come back this run.
         public string SkipVow() { var err = Campaign.SkipVow(); if (err == null) Save(Campaign.Save); return err; }
 
         // ---- co-op: the room plays the host's op step and alert (campaign spec section 11)

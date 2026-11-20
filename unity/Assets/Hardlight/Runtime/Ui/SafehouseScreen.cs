@@ -427,13 +427,14 @@ namespace Hardlight.Runtime.Ui
             if (c == null || c.CurrentOp == null || !c.AtRestStop) return;
             var p = c.Progress; var op = c.CurrentOp; var k = c.CurrentStep.Value;
             ShowBackdrop(ChapelFeel.Seed(p.SeedBase, op.Id, p.Step), op.District == DistrictId.FoundryBelt);
-            Title.text = OpFlow.Name(k).ToUpperInvariant();
+            var stop = game.CurrentStop;   // GDD-D153: the stop's type shows on arrival (implementer compile fix: the juicer owns this screen)
+            Title.text = stop.HasValue ? Stops.Title(stop.Value) : OpFlow.Name(k).ToUpperInvariant();
             Sub.text = $"OP {op.Id} · {OpFlow.OpName(op.Id).ToUpperInvariant()} · STEP {p.Step + 1} OF {op.Route.Length}";
             RouteText.text = Route(op, p.Step);
             int now = c.ArmorNow(), max = c.MaxArmorNow();
             armour.Set(now, now, max, true, $"{now} / {max}");
             Info.text = $"Checkpoint saved here.   Bank {c.Save.Bank} scrap";
-            bool safehouse = k == StepKind.Safehouse;
+            bool safehouse = stop == StopType.Chapel;
             shown = c.VowOffer() ?? new VowDef[0];   // GDD-D144: the offer, until it is answered; a Bazaar or Salvage stop never has one
             bool asking = shown.Length > 0;
             Prompt.gameObject.SetActive(asking); WalkOn.gameObject.SetActive(asking);

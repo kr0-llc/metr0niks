@@ -125,11 +125,11 @@ namespace Metr0niks.Core.Tests
 
         static Campaign AtFirstSafehouse()
         {
-            foreach (StepKind k in System.Enum.GetValues(typeof(StepKind))) Ops.SetBuilt(k, true);
+            Ops.BuildEverything(); Stops.ResetBuilt();   // every stop is a Chapel
             var c = Fresh(); c.Progress.Take(1); Assert.IsNull(c.StartOp(2, 4321));
             var op = c.CurrentOp;
             Assert.IsNull(c.CompleteRaid(new RaidResult { MaxArmor = 100f, ArmorEnd = 80f, Present = true, OpId = op.Id, OpStep = c.Progress.Step, Kind = op.Route[c.Progress.Step] }));
-            Assert.AreEqual(StepKind.Safehouse, c.CurrentStep); return c;
+            Assert.AreEqual(StepKind.Unknown, c.CurrentStep); Assert.AreEqual(StopType.Chapel, c.CurrentStop); return c;
         }
         static int Mask(VowDef[] o) { int m = 0; foreach (var v in o) m |= v.Bit; return m; }
 

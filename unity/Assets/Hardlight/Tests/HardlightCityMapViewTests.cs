@@ -33,7 +33,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(DistrictId.FoundryBelt, OpFlow.DistrictPlayed(DistrictId.FoundryBelt));
         }
 
-        [TearDown] public void Drop() { Ops.ResetBuilt(); OpFlow.ResetViewsBuilt(); if (root != null) Object.DestroyImmediate(root); root = null; }
+        [TearDown] public void Drop() { Ops.ResetBuilt(); Stops.ResetBuilt(); OpFlow.ResetViewsBuilt(); if (root != null) Object.DestroyImmediate(root); root = null; }
 
         // Op 2's rules and its views (the release gate: OpFlow.ViewsBuilt is off for Convoy and Strike until the Foundry slice V-c lands).
         static void BuildFoundry()
@@ -283,7 +283,7 @@ namespace Hardlight.Tests
             Assert.AreEqual("NIGHT BAZAAR", map.Title.text);
             StringAssert.Contains("ALERT 2", map.Sub.text);
             Assert.AreEqual(5, map.ChipCount);
-            Assert.AreEqual("1  Sabotage", map.ChipText(0)); Assert.AreEqual("2  Safehouse", map.ChipText(1)); Assert.AreEqual("4  Bazaar stall", map.ChipText(3)); Assert.AreEqual("5  Uplink raid", map.ChipText(4));
+            Assert.AreEqual("1  Sabotage", map.ChipText(0)); Assert.AreEqual("2  Unknown", map.ChipText(1)); Assert.AreEqual("4  Unknown", map.ChipText(3)); Assert.AreEqual("5  Uplink raid", map.ChipText(4));
             StringAssert.Contains("Juggernaut", map.BossLine.text);
             Assert.AreEqual(CityMapScreen.GivesTitle(3), map.GivesHead.text); Assert.AreEqual("Tree tier 2", map.GivesHead.text);
             Assert.IsFalse(map.Select(3), "the same district again changes nothing");
@@ -309,7 +309,7 @@ namespace Hardlight.Tests
         public void AnOpWhoseRaidsAreNotBuilt_SaysNotBuiltYet_AndItsStartIsDisabled()
         {
             Open(WithDone(1)); map.Select(3);
-            StringAssert.Contains("Not built yet (Bazaar)", map.Note.text); StringAssert.Contains(OpFlow.NextOpsLine, map.Note.text);
+            StringAssert.Contains("Not built yet (the Night Bazaar district)", map.Note.text); StringAssert.Contains(OpFlow.NextOpsLine, map.Note.text);
             Assert.AreEqual(CityMapScreen.ComingSoonLabel, map.StartButton.GetComponentInChildren<Text>().text); Assert.IsFalse(map.StartEnabled);
             Assert.AreEqual(CityMapScreen.NodeState.Open, map.ShownState(3), "it is still open on the map");
             Assert.AreEqual("not built yet", g.Campaign.StartOp(3, 7)?.Substring(0, 13) ?? "started", "Campaign.StartOp refuses it too");
@@ -318,7 +318,7 @@ namespace Hardlight.Tests
         [Test]
         public void AComingSoonOp_ShowsLocked_InGunmetalWithALock_NotAPinkButton()
         {
-            Open(WithDone(1)); map.Select(3);   // op 3 (Bazaar) is not built
+            Open(WithDone(1)); map.Select(3);   // op 3's district (the Night Bazaar) is not built
             Assert.AreEqual(CityMapScreen.SoonGunmetal, map.StartButton.image.color, "release pass: no live pink on an op that cannot start");
             Assert.IsTrue(map.StartLockShown);
             map.Select(1);
@@ -355,7 +355,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheMainButton_SaysStart_Resume_Sweep_Or_Locked_AndIsDisabledWhenItCannotRun()
         {
-            BuildFoundry(); Ops.SetBuilt(StepKind.Bazaar, true);
+            BuildFoundry(); Ops.SetDistrictBuilt(DistrictId.NightBazaar, true);
             Open(Fresh());
             Assert.AreEqual("START", CityMapScreen.StartLabel(g.Campaign.Progress, 1)); Assert.IsTrue(map.StartEnabled);
             Assert.AreEqual("LOCKED", CityMapScreen.StartLabel(g.Campaign.Progress, 4));
@@ -367,7 +367,7 @@ namespace Hardlight.Tests
         [Test]
         public void WhileAnotherOpIsInProgress_TheOtherOpsStartIsDisabled_AndTheCardSaysWhy()
         {
-            BuildFoundry(); Ops.SetBuilt(StepKind.Bazaar, true);
+            BuildFoundry(); Ops.SetDistrictBuilt(DistrictId.NightBazaar, true);
             var c = WithDone(1); Assert.IsNull(c.StartOp(2, 7));
             Open(c); Assert.AreEqual(2, map.Selected, "the map opens on the op in progress");
             Assert.IsTrue(map.StartEnabled); Assert.IsTrue(map.LeaveButton.gameObject.activeSelf);
@@ -467,8 +467,8 @@ namespace Hardlight.Tests
         {
             root = new GameObject("game"); g = root.AddComponent<HlGame>(); g.Campaign = AtFoundrySafehouse();
             var sh = SafehouseScreen.Create(g); sh.Show(true);
-            Assert.AreEqual("SAFEHOUSE", sh.Title.text); StringAssert.Contains("STEP 2 OF 5", sh.Sub.text);
-            Assert.AreEqual("Convoy > [Safehouse] > Sabotage > Safehouse > Uplink raid", sh.RouteText.text);
+            Assert.AreEqual("CHAPEL", sh.Title.text, "GDD-D153: the Unknown stop shows its type on arrival"); StringAssert.Contains("STEP 2 OF 5", sh.Sub.text);
+            Assert.AreEqual("Convoy > [Unknown] > Sabotage > Unknown > Uplink raid", sh.RouteText.text);
             StringAssert.Contains("SABOTAGE", sh.Continue.GetComponentInChildren<Text>().text);
             Assert.IsTrue(sh.Repair.gameObject.activeSelf); StringAssert.StartsWith("Repair to full", sh.Repair.GetComponentInChildren<Text>().text);
         }
@@ -519,7 +519,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheGarageStatusLine_SaysWhatIsNext_TheOpInProgress_OrTheNodesTaken()
         {
-            BuildFoundry(); Ops.SetBuilt(StepKind.Bazaar, true);
+            BuildFoundry(); Ops.SetDistrictBuilt(DistrictId.NightBazaar, true);
             var c = Fresh(); Assert.AreEqual("NEXT: FIRST LIGHT · ALERT 1", GarageScreen.StatusLine(c));
             c.Progress.Take(1); Assert.AreEqual("1 OF 6 NODES TAKEN", GarageScreen.StatusLine(c));
             Assert.IsNull(c.StartOp(3, 7)); Assert.AreEqual("OP 3 NIGHT BAZAAR · STEP 1/5 · ALERT 2", GarageScreen.StatusLine(c));

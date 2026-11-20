@@ -11,7 +11,7 @@ namespace Metr0niks.Core
         public int Bit => 1 << Id;
     }
 
-    // GDD-D144, TDD-D49 (Proposed): Safehouse vows. A vow is a change to numbers RulesProfile already has, kept for the whole campaign
+    // GDD-D144, TDD-D49 (Proposed): Chapel vows (the Safehouse's before GDD-D153). A vow is a change to numbers RulesProfile already has, kept for the whole campaign
     // (a bit mask in CampaignSave.Vows). Apply returns the profile the campaign's own sums and the solo raid read; the raid code does
     // not change. Engine-free. Names and texts are working names (lore-writer, narrative-consistency).
     public static class Vows
@@ -34,7 +34,7 @@ namespace Metr0niks.Core
         {
             new VowDef { Id = 0, Name = "Gardener", Kind = VowKind.Buff, Text = "A Field repair pod heals 55% of max armour (was 40%)." },
             new VowDef { Id = 1, Name = "Still Water", Kind = VowKind.Buff, Text = "Heat drains 25 a second (was 20); an overheat locks for 2.5 s (was 3)." },
-            new VowDef { Id = 2, Name = "Tithe", Kind = VowKind.Price, Text = "+100 scrap now. Safehouse repairs cost double (1 scrap per 2 armour, was 4)." },
+            new VowDef { Id = 2, Name = "Tithe", Kind = VowKind.Price, Text = "+100 scrap now. Chapel repairs cost double (1 scrap per 2 armour, was 4)." },
             new VowDef { Id = 3, Name = "Glass", Kind = VowKind.Mix, Text = "Max armour x0.75. The heavy charges in 4.5 s (was 6)." },
             new VowDef { Id = 4, Name = "Bell", Kind = VowKind.Mix, Text = "Perfect window +-0.120 s (was 0.086); Good window +-0.22 s (was 0.31)." },
             new VowDef { Id = 5, Name = "Swarm", Kind = VowKind.Mix, Text = "Every wave holds 2 more drones (cap 8, was 6). A normal kill pays 0.7 of the scrap (was 0.5)." },
@@ -80,13 +80,14 @@ namespace Metr0niks.Core
             });
         }
 
-        /// <summary>The vows a Safehouse offers: n different ones not held, drawn from the op's seed and the route step (the same every
-        /// visit). Fewer than n when fewer are left; empty when all are held.</summary>
-        public static VowDef[] Offer(int opSeed, int step, int held, int n = 3)
+        /// <summary>The vows a Chapel offers: n different ones not held, drawn from the op's seed, the campaign's run count and the route
+        /// step (the same each time this run meets the stop; a new run of the op draws again, GDD-D153 (6)). Fewer than n when fewer are left;
+        /// empty when all are held.</summary>
+        public static VowDef[] Offer(int opSeed, int run, int step, int held, int n = 3)
         {
             var pool = new List<VowDef>();
             foreach (var v in All) if (!Holds(held, v.Id)) pool.Add(v);
-            var rng = new SplitMix(unchecked(opSeed * 977 + step * 31 + 5));
+            var rng = new SplitMix(unchecked(opSeed * 977 + run * 7907 + step * 31 + 5));
             int take = Math.Min(n, pool.Count);
             var res = new VowDef[take];
             for (int i = 0; i < take; i++)
