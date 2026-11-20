@@ -200,7 +200,7 @@ namespace Metr0niks.Core.Tests
         {
             var s = CampaignSave.NewCampaign(7); s.Version = 5; s.Records.VowsSeen = 3; s.Records.Chapels = 1;
             s.Migrate();
-            Assert.AreEqual(6, s.Version); Assert.AreEqual(0, s.Records.VowsSeen); Assert.AreEqual(0, s.Records.Chapels);
+            Assert.AreEqual(CampaignSave.CurrentVersion, s.Version); Assert.AreEqual(0, s.Records.VowsSeen); Assert.AreEqual(0, s.Records.Chapels);
         }
 
         [Test] public void TheChapelTable_HasOneArtToday() { Assert.AreEqual(Collection.ChapelArts, Collection.ChapelIds.Length); Assert.AreEqual(1, Collection.ChapelArts); }

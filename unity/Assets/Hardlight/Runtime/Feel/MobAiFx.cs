@@ -21,6 +21,9 @@ namespace Hardlight.Runtime.Feel
     //   Walker pack (GDD-D149): a walker going to lurk (SquadMove B 5) settles out of sight with a low hydraulic exhale and a little dust, once per lurk, so a
     //                 roof camper hears the pack slink off without seeing it; its rush (B 6) is the sprint's own tell and lane (WalkerSprintTell, same tick);
     //                 the pack's call (BossCall X2 2) is a radio squelch pitched down and a red flare over the calling walker. No new sounds (the table is full).
+    //   Weak point (GDD-D153 (8), juicer 2026-11-20, game-feel GF-1): every hit a mech lands on a State unit type the St0len OEM Plans exposed
+    //                 (Raid.Rules.WeakPoints with Raid.ExposedBit) pops a small diamond at the hit and a short bright tick. The one exception to
+    //                 "no crew colour here": the diamond is crew pink, because it marks the pilot's own edge, not the unit (the unit keeps its red).
     // Every sound goes through HlAudio.Play (so AudioGate.Muted silences an automated run) and is placed at the machine that makes it; nothing loops except the
     // clip itself, and no music is touched.
 
@@ -56,6 +59,22 @@ namespace Hardlight.Runtime.Feel
             p[0] = b - dir * ChevronDepth * 0.5f - side * ChevronHalf; p[1] = b + dir * ChevronDepth * 0.5f; p[2] = b - dir * ChevronDepth * 0.5f + side * ChevronHalf;
         }
 
+        // ---- the weak-point tick (GDD-D153 (8)): a pink diamond at the hit, swelling and fading out; a pool of MaxWeakTicks, the oldest reused
+        public const int MaxWeakTicks = 6;
+        public const float WeakTickTime = 0.3f, WeakTickGrow = 0.6f, WeakTickMin = 0.7f, WeakTickMax = 2.4f, WeakTickWidth = 0.16f;
+
+        /// True when this hit's target is a type the raid's Plans exposed (the same test RaidCombat.hitEnemy makes for its x1.25).
+        public static bool Exposed(Metr0niks.Core.RulesProfile rules, Enemy e) => rules != null && e != null && rules.WeakPoints != 0 && (rules.WeakPoints & Raid.ExposedBit(e)) != 0;
+
+        /// The diamond's half size (metres) at age: it starts at the unit's scale and grows by WeakTickGrow over WeakTickTime. Reduced: it does not grow.
+        public static float WeakTickSize(float baseSize, float age, bool reduced) => reduced ? baseSize : baseSize * (1f + WeakTickGrow * Mathf.Clamp01(age / WeakTickTime));
+
+        /// The diamond's alpha: 1 fading to 0 over WeakTickTime (0.6 at most under reduced effects); 0 once done.
+        public static float WeakTickAlpha(float age, bool reduced) => age < 0f || age >= WeakTickTime ? 0f : (1f - age / WeakTickTime) * (reduced ? 0.6f : 1f);
+
+        /// The diamond's base half size for a unit of radius r: a walker's about 1.35 m, clamped so a drone's still reads and a boss's stays a tick.
+        public static float WeakTickBase(float r) => Mathf.Clamp(r * 0.5f, WeakTickMin, WeakTickMax);
+
         /// Chevron alpha: steady while the flanker waits for its turn, a 4 Hz beat while it winds up its shot.
         public static float ChevronAlpha(bool winding, float time, bool reduced) => winding && !reduced ? 0.55f + 0.4f * (Mathf.Sin(time * 4f * 2f * Mathf.PI) >= 0f ? 1f : 0f) : 0.6f;
     }
@@ -86,6 +105,7 @@ namespace Hardlight.Runtime.Feel
         public static Cue Peek => new Cue { Sound = Sfx.Whoosh, Volume = 0.16f, Pitch = 1.8f, World = true, Gap = 0.15f };
         public static Cue Lurk => new Cue { Sound = Sfx.GripHiss, Volume = 0.14f, Pitch = 0.55f, Burst = Burst.Dust, Count = 3, World = true, Gap = 0.4f };   // GDD-D149: a breath, not a threat
         public static Cue PackCall => new Cue { Sound = Sfx.CommsClick, Volume = 0.6f, Pitch = 0.7f, Burst = Burst.RedFlare, Count = 2, Trauma = 0.03f, World = true, Gap = 1f };   // GDD-D149: the pack radios it in
+        public static Cue WeakTick => new Cue { Sound = Sfx.Mark, Volume = 0.3f, Pitch = 1.8f, World = true, Gap = 0.07f };   // GDD-D153 (8): a bright tick, under a hit's own impact
         public static Cue StompBlow => new Cue { Sound = Sfx.Boom, Volume = 0.8f, Pitch = 1.35f, Burst = Burst.DustRing, Count = 8, Trauma = 0.22f, World = true, Gap = 0.08f };
     }
 
@@ -117,6 +137,11 @@ namespace Hardlight.Runtime.Feel
         public int Lurks { get; private set; }
         public int Rushes { get; private set; }
         public int PackCalls { get; private set; }
+        public int WeakTicks { get; private set; }
+        sealed class WeakMark { public LineRenderer Lr; public float Age = 99f, Size; public Vector3 At; }
+        readonly WeakMark[] weak = new WeakMark[MobFeel.MaxWeakTicks];
+        readonly Vector3[] diaBuf = new Vector3[4];
+        public int ActiveWeakTicks { get { int n = 0; foreach (var w in weak) if (w != null && w.Lr != null && w.Lr.gameObject.activeSelf) n++; return n; } }
         readonly HashSet<int> lurkers = new HashSet<int>();   // walkers whose lurk was voiced; a fresh spot in the same lurk is silent
         public int ActiveCampRings { get { int n = 0; foreach (var c in camp) if (c != null && c.Lr != null && c.Lr.gameObject.activeSelf) n++; return n; } }
         public int ActiveChevrons { get { int n = 0; foreach (var c in chevrons) if (c != null && c.gameObject.activeSelf) n++; return n; } }
@@ -131,6 +156,7 @@ namespace Hardlight.Runtime.Feel
             foreach (var c in camp) if (c != null) { c.A = 0f; c.Has = false; if (c.Lr != null) c.Lr.gameObject.SetActive(false); }
             foreach (var c in chevrons) if (c != null) c.gameObject.SetActive(false);
             peeks.Clear(); beats.Clear(); lurkers.Clear(); prevSprinters = 0;
+            foreach (var w in weak) if (w != null) { w.Age = 99f; if (w.Lr != null) w.Lr.gameObject.SetActive(false); }
             if (feel != null && feel.Audio != null) feel.Audio.Stop(Sfx.SprintRev);
         }
 
@@ -157,6 +183,13 @@ namespace Hardlight.Runtime.Feel
                         if (w != null && w.Kind == EnemyKind.Walker && lurkers.Add(e.A)) { Lurks++; Play(MobCues.Lurk, new Vector3(w.X, w.Y + 0.3f, w.Z)); }
                     }
                     else if (e.B == 6) { Rushes++; lurkers.Remove(e.A); }   // the rush is voiced by its WalkerSprintTell
+                    break;
+                case HlEv.EnemyHit:
+                    if (e.B >= 0)
+                    {   // GDD-D153 (8): a mech's hit on an exposed type (the killing hit too: the unit may be gone from the live list)
+                        var hit = FindAny(raid, e.A);
+                        if (MobFeel.Exposed(raid.Rules, hit)) { WeakTicks++; WeakPop(new Vector3(hit.X, hit.CentreY, hit.Z), MobFeel.WeakTickBase(hit.R)); }
+                    }
                     break;
                 case HlEv.WalkerSprintTell:
                     SprintTells++; Play(MobCues.SprintTell, new Vector3(e.X, e.Y, e.Z));
@@ -209,6 +242,56 @@ namespace Hardlight.Runtime.Feel
             }
         }
 
+        static Enemy FindAny(Raid raid, int id) { for (int i = 0; i < raid.Enemies.Count; i++) if (raid.Enemies[i].Id == id) return raid.Enemies[i]; return null; }
+
+        // The weak-point tick: a free diamond (else the oldest) placed at the hit, and the tick sound there.
+        void WeakPop(Vector3 at, float size)
+        {
+            int pick = 0; float oldest = -1f;
+            for (int i = 0; i < weak.Length; i++)
+            {
+                if (weak[i] == null || weak[i].Age >= MobFeel.WeakTickTime) { pick = i; oldest = float.MaxValue; break; }
+                if (weak[i].Age > oldest) { oldest = weak[i].Age; pick = i; }
+            }
+            var w = weak[pick];
+            if (w == null)
+            {
+                EnsureMats();
+                var lr = new GameObject("weak point tick").AddComponent<LineRenderer>(); lr.transform.SetParent(transform, false);
+                lr.sharedMaterial = lineMat; lr.useWorldSpace = true; lr.loop = true; lr.positionCount = 4; lr.shadowCastingMode = ShadowCastingMode.Off; lr.numCornerVertices = 1;
+                lr.widthMultiplier = MobFeel.WeakTickWidth; lr.gameObject.SetActive(false);
+                w = weak[pick] = new WeakMark { Lr = lr };
+            }
+            w.At = at; w.Size = size; w.Age = 0f;
+            PlaceWeak(w, FeelSettings.Reduced);
+            w.Lr.gameObject.SetActive(true);
+            Play(MobCues.WeakTick, at);
+        }
+
+        // A diamond facing the camera's side of the hit (its corners left, up, right, down across the line from the focus).
+        void PlaceWeak(WeakMark w, bool reduced)
+        {
+            var focus = Focus(w.At); var dir = w.At - focus; dir.y = 0f;
+            var right = dir.sqrMagnitude > 1e-4f ? new Vector3(dir.z, 0f, -dir.x).normalized : Vector3.right;
+            float s = MobFeel.WeakTickSize(w.Size, w.Age, reduced);
+            diaBuf[0] = w.At - right * s; diaBuf[1] = w.At + Vector3.up * s; diaBuf[2] = w.At + right * s; diaBuf[3] = w.At - Vector3.up * s;
+            w.Lr.SetPositions(diaBuf);
+            var col = Brand.Pink; col.a = MobFeel.WeakTickAlpha(w.Age, reduced);
+            w.Lr.startColor = w.Lr.endColor = col;
+        }
+
+        void TickWeak(float dt)
+        {
+            bool reduced = FeelSettings.Reduced;
+            foreach (var w in weak)
+            {
+                if (w == null || w.Lr == null || !w.Lr.gameObject.activeSelf) continue;
+                w.Age += dt;
+                if (w.Age >= MobFeel.WeakTickTime) { w.Lr.gameObject.SetActive(false); continue; }
+                PlaceWeak(w, reduced);
+            }
+        }
+
         static Enemy Find(Raid raid, int id) { for (int i = 0; i < raid.Enemies.Count; i++) if (raid.Enemies[i].Id == id && raid.Enemies[i].Alive) return raid.Enemies[i]; return null; }
 
         static Vector3 DroneAt(Raid raid, int id, in HlEvent e)
@@ -249,6 +332,7 @@ namespace Hardlight.Runtime.Feel
             TickPeeks(dt);
             TickWalkers(raid);
             TickLurkers(raid);
+            TickWeak(dt);
         }
 
         // A walker that stopped lurking (it rushed, hunts again or died) may be voiced again the next time it slinks off.
@@ -261,7 +345,7 @@ namespace Hardlight.Runtime.Feel
             for (int i = 0; i < lurkGone.Count; i++) lurkers.Remove(lurkGone[i]);
         }
 
-        void HideAll() { foreach (var c in camp) if (c != null && c.Lr != null) { c.A = 0f; c.Lr.gameObject.SetActive(false); } foreach (var c in chevrons) if (c != null) c.gameObject.SetActive(false); }
+        void HideAll() { foreach (var w in weak) if (w != null && w.Lr != null) { w.Age = 99f; w.Lr.gameObject.SetActive(false); } foreach (var c in camp) if (c != null && c.Lr != null) { c.A = 0f; c.Lr.gameObject.SetActive(false); } foreach (var c in chevrons) if (c != null) c.gameObject.SetActive(false); }
 
         void EnsureMats()
         {

@@ -470,7 +470,7 @@ namespace Metr0niks.Core.Tests
             CollectionAssert.AreEqual(q.Paid, p.Paid);
         }
 
-        static readonly string Cur = "\"Version\":" + CampaignSave.CurrentVersion;   // the version JsonUtility writes today (7 since GDD-D153)
+        static readonly string Cur = "\"Version\":" + CampaignSave.CurrentVersion;   // the version JsonUtility writes today (8 since GDD-D153 slices 2, 3)
         static string WithoutOps(string json) => System.Text.RegularExpressions.Regex.Replace(json, ",?\"OpState\":\\{[^}]*\\}", "");
 
         [Test] public void AVersion3File_Loads_WithOp1Unlocked_AndDoneWhenThePilotHasExtracted()

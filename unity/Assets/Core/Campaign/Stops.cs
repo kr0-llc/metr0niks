@@ -99,17 +99,18 @@ namespace Metr0niks.Core
 
         // The goods by index (the order rides OpProgress.StallBought: never reorder). 0..6 the weapons, at BazaarMarkup x their garage price;
         // 7 Supply and 8 the third Netsight slot, at BazaarNetPrice each.
-        public static readonly string[] BazaarWeapons = { "shotgun", "rail", "buster", "winch", "plasma", "mortar", "vent" };
+        static readonly string[] bazaarWeapons = { "shotgun", "rail", "buster", "winch", "plasma", "mortar", "vent" };
+        public static readonly IReadOnlyList<string> BazaarWeapons = Array.AsReadOnly(bazaarWeapons);   // read-only: its order rides the save (review 2026-11-20 S7)
         public const int SupplyGood = 7, Slot3Good = 8;
         public static bool IsNetGood(int good) => good == SupplyGood || good == Slot3Good;
         // The good's SalvageRules item code (a part, SupplyItem or Slot3Item), or NoItem.
         public static int GoodItem(int good) =>
-            good >= 0 && good < BazaarWeapons.Length ? SalvageRules.PartItem(BazaarWeapons[good]) : good == SupplyGood ? SalvageRules.SupplyItem : good == Slot3Good ? SalvageRules.Slot3Item : SalvageRules.NoItem;
+            good >= 0 && good < BazaarWeapons.Count ? SalvageRules.PartItem(BazaarWeapons[good]) : good == SupplyGood ? SalvageRules.SupplyItem : good == Slot3Good ? SalvageRules.Slot3Item : SalvageRules.NoItem;
         public static string GoodName(int good) =>
-            good >= 0 && good < BazaarWeapons.Length ? Parts.Get(BazaarWeapons[good]).Name : good == SupplyGood ? "Supply" : good == Slot3Good ? "Third Netsight slot" : "?";
+            good >= 0 && good < BazaarWeapons.Count ? Parts.Get(BazaarWeapons[good]).Name : good == SupplyGood ? "Supply" : good == Slot3Good ? "Third Netsight slot" : "?";
         // 88 (Shotgun) to 384 (Rail rifle) under the default PriceScale; 200 for a Netsight good.
         public static int GoodPrice(RulesProfile rules, int good) =>
-            IsNetGood(good) ? BazaarNetPrice : good >= 0 && good < BazaarWeapons.Length ? BazaarMarkup * Parts.Price(Parts.Get(BazaarWeapons[good]), rules ?? RulesProfile.Default) : 0;
+            IsNetGood(good) ? BazaarNetPrice : good >= 0 && good < BazaarWeapons.Count ? BazaarMarkup * Parts.Price(Parts.Get(BazaarWeapons[good]), rules ?? RulesProfile.Default) : 0;
 
         // The stall's goods this visit (good indexes, up to StallGoods): every good in an order shuffled by the op seed, the run and the step,
         // keeping the ones the pilot lacks (SalvageRules.Pool) or bought here (bought, OpProgress.StallBought). A good bought here stays on its

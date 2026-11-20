@@ -246,14 +246,14 @@ namespace Hardlight.Tests
 
         [Test] public void TheExposedBits_AreWalkerBulwarkSniperRiotCaptainJuggernaut_AndNothingElse()
         {
-            Assert.AreEqual(1, Raid.exposedBit(new Enemy { Kind = EnemyKind.Walker }));
-            Assert.AreEqual(2, Raid.exposedBit(new Enemy { Kind = EnemyKind.Bulwark }));
-            Assert.AreEqual(4, Raid.exposedBit(new Enemy { Kind = EnemyKind.Sniper }));
-            Assert.AreEqual(8, Raid.exposedBit(new Enemy { Kind = EnemyKind.Walker, Elite = true }), "the Riot Captain is the Elite walker");
-            Assert.AreEqual(16, Raid.exposedBit(new Enemy { Kind = EnemyKind.Boss }), "the Juggernaut");
-            Assert.AreEqual(0, Raid.exposedBit(new Enemy { Kind = EnemyKind.Boss, W = new WardenState() }), "not the Warden");
-            Assert.AreEqual(0, Raid.exposedBit(new Enemy { Kind = EnemyKind.Drone })); Assert.AreEqual(0, Raid.exposedBit(new Enemy { Kind = EnemyKind.Tick }));
-            Assert.AreEqual(0, Raid.exposedBit(new Enemy { Kind = EnemyKind.Part }));
+            Assert.AreEqual(1, Raid.ExposedBit(new Enemy { Kind = EnemyKind.Walker }));
+            Assert.AreEqual(2, Raid.ExposedBit(new Enemy { Kind = EnemyKind.Bulwark }));
+            Assert.AreEqual(4, Raid.ExposedBit(new Enemy { Kind = EnemyKind.Sniper }));
+            Assert.AreEqual(8, Raid.ExposedBit(new Enemy { Kind = EnemyKind.Walker, Elite = true }), "the Riot Captain is the Elite walker");
+            Assert.AreEqual(16, Raid.ExposedBit(new Enemy { Kind = EnemyKind.Boss }), "the Juggernaut");
+            Assert.AreEqual(0, Raid.ExposedBit(new Enemy { Kind = EnemyKind.Boss, W = new WardenState() }), "not the Warden");
+            Assert.AreEqual(0, Raid.ExposedBit(new Enemy { Kind = EnemyKind.Drone })); Assert.AreEqual(0, Raid.ExposedBit(new Enemy { Kind = EnemyKind.Tick }));
+            Assert.AreEqual(0, Raid.ExposedBit(new Enemy { Kind = EnemyKind.Part }));
         }
 
         // ---- the hash: the defaults hash nothing (every golden stays); a deal hashes its field
@@ -277,11 +277,103 @@ namespace Hardlight.Tests
             Assert.AreEqual(500, c.Save.Bank); Assert.IsFalse(c.Progress.Wipe);
         }
 
-        [Test] public void ACoOpLeave_MarksNoStopChoice()
+        // exploit-hunter 2026-11-20 EX-1: a co-op visit closes the stop's solo choice, so a later solo return never reopens the deals
+        [Test] public void ACoOpLeave_ClosesTheStopsSoloChoice()
         {
             var c = AtDefector();
             Assert.IsNull(c.LeaveRestStop(true)); c.BeginRaid(); c.LoseRaid();
-            Assert.IsTrue(c.DefectorOpen, "a co-op visit was a Chapel: back solo, the deals are still open");
+            Assert.AreEqual(1, c.Progress.Step, "back at the stop");
+            Assert.IsFalse(c.DefectorOpen, "the co-op visit used the stop: back solo, no deal"); Assert.IsNotNull(c.TakeWipe()); Assert.AreEqual(500, c.Save.Bank);
+            Assert.IsNull(c.Save.Validate(P));
+        }
+
+        [Test] public void ACoOpRepair_ThenQuit_LeavesNoDealForASoloResume()
+        {
+            var c = AtDefector(); c.Progress.CarriedArmor = 30; c.Progress.CheckpointArmor = 30;
+            int add = System.Math.Min(40, c.MaxArmorNow() - 30);
+            Assert.IsNull(c.SafehouseRepair(40, coop: true), "the co-op Chapel repairs");
+            Assert.AreEqual(500 - c.SafehouseRepairPrice(add), c.Save.Bank, "at the Chapel's rate");
+            Assert.IsNull(c.QuitAtRestStop(true)); Assert.IsNull(c.StartOp(2), "resume solo");
+            Assert.AreEqual(StopType.Defector, c.CurrentStop, "the same stop, its own type");
+            Assert.IsFalse(c.DefectorOpen); Assert.IsNotNull(c.TakePlans());
+        }
+
+        [Test] public void ACoOpQuit_ClosesTheChoice_ASoloQuitDoesNot()
+        {
+            var solo = AtDefector(); Assert.IsNull(solo.QuitAtRestStop()); Assert.IsNull(solo.StartOp(2));
+            Assert.IsTrue(solo.DefectorOpen, "a solo quit keeps the choice open");
+            var coop = AtDefector(); Assert.IsNull(coop.QuitAtRestStop(true)); Assert.IsNull(coop.StartOp(2));
+            Assert.IsFalse(coop.DefectorOpen);
+        }
+
+        [Test] public void ACoOpVisitThroughTheGame_RepairsAtTheChapelRate_AndClosesTheDeal()
+        {
+            var c = AtDefector(); c.Progress.CarriedArmor = 20; c.Progress.CheckpointArmor = 20;
+            root = new GameObject("game"); var g = root.AddComponent<HlGame>(); g.Campaign = c;
+            g.ArriveAtStop(true);
+            int want = c.MaxArmorNow() - 20;
+            Assert.IsNull(g.RepairAtSafehouse());
+            Assert.AreEqual(500 - c.SafehouseRepairPrice(want), c.Save.Bank);
+            g.ArriveAtStop(false); Assert.IsFalse(c.DefectorOpen, "solo again at the same stop: nothing to take");
+        }
+
+        // exploit-hunter 2026-11-20 EX-6: only a solo extract spends the Wipe (a co-op raid never played under it)
+        [Test] public void ACoOpExtract_KeepsTheWipe_ASoloExtractSpendsIt()
+        {
+            var c = AtDefector(); Assert.IsNull(c.TakeWipe()); Assert.IsNull(c.LeaveRestStop());
+            var op = c.CurrentOp;
+            Assert.IsNull(c.CompleteRaid(new RaidResult { MaxArmor = 100f, ArmorEnd = 60f, Present = true, OpId = op.Id, OpStep = c.Progress.Step, Kind = op.Route[c.Progress.Step], Coop = true }));
+            Assert.IsTrue(c.Progress.Wipe, "the co-op extract kept it"); Assert.IsNull(c.Save.Validate(P));
+            Assert.IsNull(c.LeaveRestStop());
+            Assert.IsNull(Extract(c)); Assert.IsFalse(c.Progress.Wipe, "the next solo extract spends it");
+        }
+
+        // ---- HlGame.SoloRaidRules (review 2026-11-20 S2): what DropIn hands the solo raid
+
+        HlGame GameOn(Campaign c) { root = new GameObject("game"); var g = root.AddComponent<HlGame>(); g.Campaign = c; return g; }
+
+        [Test] public void SoloRaidRules_VowsAndAWipe_BothApply()
+        {
+            var c = AtDefector(); c.Save.Vows = 1 << 0; Assert.IsNull(c.TakeWipe());   // Gardener: the pod heals more
+            var r = GameOn(c).SoloRaidRules(null);
+            Assert.IsNotNull(r); Assert.AreEqual((int)System.Math.Round(Stops.WipeTimeEvery), r.CrackTimeEvery, "the Wipe");
+            Assert.AreEqual(Vows.GardenerPodHeal, r.PodHeal, "the vow"); Assert.AreNotEqual(P.PodHeal, r.PodHeal);
+            Assert.AreEqual(0, r.WeakPoints, "nothing exposed");
+            Assert.AreEqual(1, c.VowedRules.CrackTimeEvery, "the campaign's own vowed rules are untouched");
+        }
+
+        [Test] public void SoloRaidRules_NoVowNoDeal_IsNull_SoTheRaidKeepsItsDefault()
+        {
+            var c = AtDefector(); Assert.AreEqual(0, c.Save.Vows);
+            var g = GameOn(c);
+            Assert.IsNull(g.SoloRaidRules(null), "no vow, no deal: the run's own default");
+            Assert.AreSame(P, g.SoloRaidRules(P), "a dev profile with no vow or deal comes back as itself");
+        }
+
+        [Test] public void SoloRaidRules_PlansAlone_ExposeOverTheDefault()
+        {
+            var c = AtDefector(); int unit = c.PlansUnit(); Assert.IsNull(c.TakePlans());
+            var r = GameOn(c).SoloRaidRules(null);
+            Assert.IsNotNull(r); Assert.AreEqual(1 << unit, r.WeakPoints); Assert.AreEqual(1, r.CrackTimeEvery, "no Wipe");
+        }
+
+        [Test] public void ACoOpHostStart_CarriesNoDeal_OnTheWire()
+        {
+            var c = AtDefector(); Assert.IsNull(c.TakeWipe()); c.Progress.Exposed = Stops.ExposedMaskAll;
+            var solo = GameOn(c).SoloRaidRules(null);
+            Assert.AreEqual(Stops.ExposedMaskAll, solo.WeakPoints, "the solo raid has them");
+            Assert.IsNull(Hardlight.Netplay.RaidSetup.WireRules(solo), "the room's Setup normalises them away: a co-op raid plays the default");
+            Assert.IsNull(Hardlight.Netplay.RaidSetup.WireRules(null), "the host's run keeps its own rules (null) for a co-op start");
+        }
+
+        // GDD-D153 (8): the exposed types are never carried to a new campaign (review 2026-11-20 S6)
+        [Test] public void ANewCampaign_StartsWithNothingExposed()
+        {
+            var c = AtDefector(); Assert.IsNull(c.TakePlans()); Assert.AreNotEqual(0, c.Progress.Exposed);
+            var g = GameOn(c);
+            g.NewCampaign();
+            Assert.AreNotSame(c, g.Campaign); Assert.AreEqual(0, g.Campaign.Progress.Exposed); Assert.IsFalse(g.Campaign.Progress.Wipe);
+            Assert.AreEqual(0, CampaignSave.NewCampaign(11).OpState.Exposed);
         }
     }
 }

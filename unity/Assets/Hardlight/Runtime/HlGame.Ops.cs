@@ -108,6 +108,7 @@ namespace Hardlight.Runtime
         {
             int idx = run.LocalIdx;
             var res = OpFlow.Result(run.Raid, idx, RaidOp, true);
+            res.Coop = run.NetLive;   // EX-6: a co-op extract never spends the Wipe
             if (run.NetLive) res.ArmorEnd = OpFlow.CoopArmorEnd(opStartArmor, res.Taken, res.ArmorEnd);   // EX-1: a co-op raid started full
             bool alive = !run.Raid.Mechs[idx].Dead;
             NextAfterReport = OpFlow.Extracted(Campaign, RaidOp, res, alive, out LastOpNote);
@@ -200,7 +201,7 @@ namespace Hardlight.Runtime
         /// it is copied and shown on the title.
         public string QuitAtRestStop()
         {
-            var err = Campaign.QuitAtRestStop();
+            var err = Campaign.QuitAtRestStop(StopIsCoop);   // EX-1: a co-op visit closes the stop's solo choice
             if (err != null) return err;
             Save(Campaign.Save);
             CopyResumeCode();
@@ -263,7 +264,7 @@ namespace Hardlight.Runtime
 
         // The rules a solo raid plays under (DropIn): the vows this save holds, over the dev profile when one is set (GDD-D144), then the
         // Defector's Wipe and exposed types (GDD-D153 (8), Campaign.StopRules). Null (the run's own default) when none of them applies.
-        RulesProfile SoloRaidRules(RulesProfile kept)
+        public RulesProfile SoloRaidRules(RulesProfile kept)
         {
             var r = kept;
             if (Campaign.Save.Vows != 0) r = kept == null ? Campaign.VowedRules : Vows.Apply(kept, Campaign.Save.Vows);
