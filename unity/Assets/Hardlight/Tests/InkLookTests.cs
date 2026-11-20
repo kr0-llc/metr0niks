@@ -48,7 +48,7 @@ namespace Hardlight.Tests
                 Hardlight.Runtime.Dressing.LookProfile.SetShader("flat"); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Flat, Is.True); Assert.That(HlLook.CelActive, Is.False);
                 StringAssert.Contains("shader flat", Hardlight.Runtime.Dressing.LookProfile.Describe());
                 Assert.Throws<System.ArgumentException>(() => Hardlight.Runtime.Dressing.LookProfile.SetShader("oil"));
-                Hardlight.Runtime.Dressing.LookProfile.LoadShader(99); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Shader, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.Cel), "a bad saved value is the default");
+                Hardlight.Runtime.Dressing.LookProfile.LoadShader(99); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Shader, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.Flat), "a bad saved value is the default, FLAT");
                 Hardlight.Runtime.Dressing.LookProfile.SetFlatValue("flatsteps", "9"); Assert.That(Hardlight.Runtime.Dressing.LookProfile.FlatSteps, Is.EqualTo(4f));
                 Hardlight.Runtime.Dressing.LookProfile.SetFlatValue("flatshadow", "0"); Assert.That(Hardlight.Runtime.Dressing.LookProfile.FlatShadow, Is.EqualTo(0.2f));
                 Hardlight.Runtime.Dressing.LookProfile.SetFlatValue("flatgrade", "2"); Assert.That(Hardlight.Runtime.Dressing.LookProfile.FlatGrade, Is.EqualTo(1f));
@@ -94,8 +94,11 @@ namespace Hardlight.Tests
         {
             bool v2 = Hardlight.Runtime.Feel.HlLook.InkV2;
             float band = Hardlight.Runtime.Dressing.LookProfile.CelBand, line = Hardlight.Runtime.Dressing.LookProfile.CelLine, enemy = Hardlight.Runtime.Dressing.LookProfile.CelEnemyLine;
+            var shader = Hardlight.Runtime.Dressing.LookProfile.Shader;
             try
             {
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.Shader, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.Flat), "FLAT is the default look (kr0 2026-11-20)");
+                Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)Hardlight.Runtime.Dressing.ShaderLook.Cel);   // the cel switch below is the CEL look's
                 Assert.That(Hardlight.Runtime.Dressing.LookProfile.Get("cel"), Is.True, "cel defaults on (kr0 2026-11-18)");
                 Hardlight.Runtime.Dressing.LookProfile.Set("cel", false); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Cel, Is.False);
                 StringAssert.Contains("cel off", Hardlight.Runtime.Dressing.LookProfile.Describe());
@@ -118,6 +121,7 @@ namespace Hardlight.Tests
             }
             finally
             {
+                Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)shader);
                 Hardlight.Runtime.Feel.HlLook.InkV2 = v2;
                 Hardlight.Runtime.Dressing.LookProfile.CelBand = band; Hardlight.Runtime.Dressing.LookProfile.CelLine = line; Hardlight.Runtime.Dressing.LookProfile.CelEnemyLine = enemy;
                 Hardlight.Runtime.Dressing.LookProfile.SetAll(true);

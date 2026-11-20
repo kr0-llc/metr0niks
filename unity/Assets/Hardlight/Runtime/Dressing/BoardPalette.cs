@@ -59,7 +59,7 @@ namespace Hardlight.Runtime.Dressing
                 case RInk.AwnTeal: return Hex("12c6c0");
                 case RInk.Glass: return Hex("78d8f2");
                 case RInk.Pillar: return Hex("b4b8c2");
-                case RInk.Deck: return Hex("5c6270");
+                case RInk.Deck: return Hex("504a56");   // within a value step of the asphalt: decals on a deck read as on the road
                 case RInk.Rail: return StatePalette.Gunmetal;
                 case RInk.Garden: return Hex("4cb05c");
                 case RInk.Tree: return Hex("2a7c48");
