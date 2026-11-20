@@ -138,7 +138,7 @@ namespace Hardlight.Tests
         [Test]
         public void ARoofCamper_MakesTheWalkerLurk_OutOfSight_AndItNeverRams()
         {
-            var r = Level(); Put(r, RoofX, RoofZ); var m = r.Mechs[0]; var w = Walker(r, 76, 282, true);
+            var r = Level(); Put(r, RoofX, RoofZ); var m = r.Mechs[0]; var w = Walker(r, 76, 282, true); Walker(r, 60, 280, true);   // a lurk needs a pack of two
             Assert.That(m.Y - w.Y, Is.GreaterThanOrEqualTo(HlTune.RoofRise), "on the roof");
             var seen = new List<HlEvent>(); int lurkAt = -1; int t0 = r.Tick;
             Steps(r, 8f, seen, () => { if (lurkAt < 0 && w.Lurking) lurkAt = r.Tick - t0; });
@@ -152,7 +152,7 @@ namespace Hardlight.Tests
         [Test]
         public void ComingDown_InSight_TheLurkerRushes_ItsSprintWaitSetAside()
         {
-            var r = Level(); Put(r, RoofX, RoofZ); var m = r.Mechs[0]; var w = Walker(r, 76, 282);
+            var r = Level(); Put(r, RoofX, RoofZ); var m = r.Mechs[0]; var w = Walker(r, 76, 282); Walker(r, 60, 280);
             Steps(r, 6f);
             Assert.IsTrue(w.Lurking);
             w.SprintCd = 5f;   // not ready: the rush sets it aside
@@ -170,7 +170,7 @@ namespace Hardlight.Tests
         [Test]
         public void ComingDown_OutOfItsSight_TheLurkerHuntsAgain()
         {
-            var r = Level(); Put(r, RoofX, 256); var w = Walker(r, 92, 256);
+            var r = Level(); Put(r, RoofX, 256); var w = Walker(r, 92, 256); Walker(r, 92, 248);
             Steps(r, 6f);
             Assert.IsTrue(w.Lurking);
             Put(r, 60, 256);   // down the west side of the block: the block stands between them
@@ -181,9 +181,9 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void AMarkedWalker_NeverLurks()
+        public void TheLastWalker_NeverLurks()   // review round 1 (1): a lurk needs at least two walkers hunting the mech
         {
-            var r = Level(); Put(r, RoofX, RoofZ); var w = Walker(r, 76, 282); w.Marked = true;
+            var r = Level(); Put(r, RoofX, RoofZ); var w = Walker(r, 76, 282);
             var seen = new List<HlEvent>(); Steps(r, 4f, seen);
             Assert.IsFalse(w.Lurking); Assert.AreEqual(0, w.Pk);
             Assert.IsFalse(seen.Exists(e => e.Type == HlEv.SquadMove && e.B == 5));
@@ -192,7 +192,7 @@ namespace Hardlight.Tests
         [Test]
         public void ADecoy_BeatsTheLurk()
         {
-            var r = Level(); Put(r, RoofX, RoofZ); var w = Walker(r, 76, 282);
+            var r = Level(); Put(r, RoofX, RoofZ); var w = Walker(r, 76, 282); Walker(r, 92, 256);
             r.Decoys.Add(new Decoy { X = 60, Y = w.Y, Z = 280, T = 30, By = 0 });
             float d0 = (float)Math.Sqrt((w.X - 60) * (w.X - 60) + (w.Z - 280) * (w.Z - 280));
             Steps(r, 4f);
@@ -205,7 +205,7 @@ namespace Hardlight.Tests
         [Test]
         public void StayingUp_ThePackCallsTwoDrones_After10s_AtMost2Alive_AgainEvery15s()
         {
-            var r = Level(); Put(r, RoofX, RoofZ); var m = r.Mechs[0]; var w = Walker(r, 76, 282);
+            var r = Level(); Put(r, RoofX, RoofZ); var m = r.Mechs[0]; var w = Walker(r, 76, 282); Walker(r, 60, 280);
             var calls = new List<int>(); int most = 0, lurkAt = -1, t0 = r.Tick;
             for (int t = 0; t < Ticks(28f); t++)
             {
@@ -228,7 +228,7 @@ namespace Hardlight.Tests
         [Test]
         public void APackCalledDrone_PaysNothing()
         {
-            var r = Level(); Put(r, RoofX, RoofZ); var m = r.Mechs[0]; Walker(r, 76, 282);
+            var r = Level(); Put(r, RoofX, RoofZ); var m = r.Mechs[0]; Walker(r, 76, 282); Walker(r, 60, 280);
             Enemy d = null;
             for (int t = 0; t < Ticks(14f) && d == null; t++) { NoCamp(m); r.Step(new[] { Idle(m) }); r.Events.Clear(); foreach (var e in r.Enemies) if (e.Alive && e.PackOf != 0) d = e; }
             Assert.IsNotNull(d, "called");
@@ -241,9 +241,103 @@ namespace Hardlight.Tests
         [Test]
         public void NoLurkingPack_NoCall()
         {
-            var r = Level(); Put(r, RoofX, RoofZ); var m = r.Mechs[0]; var w = Walker(r, 76, 282); w.Marked = true;
+            var r = Level(); Put(r, RoofX, RoofZ); var m = r.Mechs[0]; var w = Walker(r, 76, 282);   // alone: it never lurks
             var seen = new List<HlEvent>(); Steps(r, 14f, seen);
             Assert.IsFalse(seen.Exists(e => e.Type == HlEv.BossCall));
+        }
+
+        [Test]
+        public void ACamper_OutlastsTheWavesTailMarking_AndTwoWalkersStillLurk()   // review round 1 (1): Marked plays no part
+        {
+            var r = Level(); Put(r, RoofX, RoofZ); var m = r.Mechs[0];
+            r.WavesOn = true; r.Breather = 0; r.Wave = 1; r.Queue.Clear();
+            var a = Walker(r, 76, 282); var b = Walker(r, 60, 280); var c = Walker(r, 92, 256);
+            Steps(r, HlTune.CloseInAfter + 5f);
+            Assert.IsTrue(a.Marked && b.Marked && c.Marked, "the tail marked everyone");
+            int lurking = 0; foreach (var w in new[] { a, b, c }) if (w.Lurking) lurking++;
+            Assert.That(lurking, Is.GreaterThanOrEqualTo(2), "the pack still lurks");
+        }
+
+        [Test]
+        public void TheLastLurker_HuntsAgain_WhenItsMateFalls()
+        {
+            var r = Level(); Put(r, RoofX, RoofZ); var a = Walker(r, 76, 282); var b = Walker(r, 60, 280);
+            Steps(r, 4f);
+            Assert.IsTrue(a.Lurking && b.Lurking);
+            b.Alive = false;
+            Steps(r, 0.6f);
+            Assert.IsFalse(a.Lurking, "alone now: it hunts");
+        }
+
+        [Test]
+        public void TrickleAndCrackdownWalkers_FormNoPack()   // review round 1 (7)
+        {
+            var r = Level(); Put(r, RoofX, RoofZ); var a = Walker(r, 76, 282); var b = Walker(r, 60, 280); a.Trickle = true; b.Crack = true;
+            var seen = new List<HlEvent>(); Steps(r, 14f, seen);
+            Assert.IsFalse(a.Lurking || b.Lurking);
+            Assert.IsFalse(seen.Exists(e => e.Type == HlEv.SquadMove && e.B == 5), "no lurk");
+            Assert.IsFalse(seen.Exists(e => e.Type == HlEv.BossCall), "no call");
+        }
+
+        [Test]
+        public void ALurkerSeenTooLong_GivesUp_AndRestsBeforeLurkingAgain()   // review round 1 (5)
+        {
+            var r = Level(); Put(r, RoofX, RoofZ); var a = Walker(r, 76, 282); var b = Walker(r, 60, 280);
+            Steps(r, 2f);
+            Assert.IsTrue(a.Lurking);
+            a.PkT = HlTune.LurkMax;   // as if it had stood in the camper's sight LurkMax in all (a spot it cannot reach)
+            Steps(r, Dt);
+            Assert.IsFalse(a.Lurking, "it gives up and hunts"); Assert.That(a.LurkCd, Is.GreaterThan(HlTune.LurkRest - 0.1f));
+            Steps(r, HlTune.LurkRest - 0.5f);
+            Assert.IsFalse(a.Lurking, "no lurk again while it rests");
+            Steps(r, 1.5f);
+            Assert.IsTrue(a.Lurking, "then it may lurk again");
+        }
+
+        [Test]
+        public void ABackedOffWalker_HoldsItsPoint_AndCuesOnce()   // review round 1 (6)
+        {
+            var r = Level(); Put(r, RoofX, RoofZ); var m = r.Mechs[0]; var a = Walker(r, 76, 282); var b = Walker(r, 60, 280);
+            Steps(r, 2f);
+            a.Pk = 4; a.PkHeld = false; a.PkMX = m.X; a.PkMZ = m.Z;   // backing off (as if no hidden spot)
+            var seen = new List<HlEvent>(); Steps(r, 10f, seen);
+            Assert.IsTrue(a.Lurking, "it stays in its lurk");
+            Assert.LessOrEqual(seen.FindAll(e => e.Type == HlEv.SquadMove && e.B == 5 && e.A == a.Id).Count, 2, "no re-cue every think");
+            Assert.LessOrEqual(Dist(m, a), HlTune.LurkHold, "it never drifts past LurkHold back into the flow");
+        }
+
+        // Review round 1 (10): two mechs, a pack under one's roof and the Juggernaut hugging the other: the same twice over, and each mech its own beat.
+        static ulong TwoMechRun(out int bashes, out int lurks, out int ram0, out int ram1)
+        {
+            var r = new Raid(HlTune.Seed, 2, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter(), Loadout.Starter() }, 1);
+            r.Dev.God = true; r.WavesOn = false;
+            var m0 = r.Mechs[0]; m0.X = RoofX; m0.Z = RoofZ; m0.Y = r.FloorAt(m0.X, m0.Z, HlTune.MechRadius, 60);
+            var m1 = r.Mechs[1]; m1.X = 96; m1.Z = 318; m1.Y = r.FloorAt(m1.X, m1.Z, HlTune.MechRadius, 60);
+            Walker(r, 76, 282); Walker(r, 60, 280);
+            var b = r.SpawnAt(EnemyKind.Boss, false, 96, 311);
+            bashes = lurks = 0;
+            var input = new PilotInput[2];
+            for (int t = 0; t < Ticks(20f); t++)
+            {
+                if (t == Ticks(14f)) { m0.X = 84; m0.Z = 276; m0.Y = r.FloorAt(84, 276, HlTune.MechRadius, 60); }   // the camper comes down
+                if (!b.Dropping) { b.LeapCd = b.SmashCd = b.BlockCd = b.CallCd = b.HurlCd = b.QuakeCd = b.ThrowCd = b.Aux = b.Swarm = 99; b.Cd = 99; }
+                for (int i = 0; i < 2; i++) { NoCamp(r.Mechs[i]); input[i] = Idle(r.Mechs[i]); }
+                r.Step(input);
+                foreach (var e in r.Events) { if (e.Type == HlEv.BulwarkBash && e.A == b.Id) bashes++; if (e.Type == HlEv.SquadMove && e.B == 5) lurks++; }
+                r.Events.Clear();
+            }
+            ram0 = m0.LastRamAt; ram1 = m1.LastRamAt;
+            return r.StateHash();
+        }
+
+        [Test]
+        public void TwoMechs_PackAndBash_TheSameRaidTwice_EndsInTheSameState()
+        {
+            ulong a = TwoMechRun(out int bashes, out int lurks, out int r0, out _);
+            ulong b = TwoMechRun(out _, out _, out _, out _);
+            Assert.AreEqual(a, b);
+            Assert.That(bashes, Is.GreaterThan(0), "the Juggernaut bashed the second mech");
+            Assert.That(lurks, Is.GreaterThan(0), "the pack lurked under the first");
         }
 
         // ---- the ray cap and the twin run
