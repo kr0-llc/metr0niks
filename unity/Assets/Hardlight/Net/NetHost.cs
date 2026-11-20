@@ -53,7 +53,7 @@ namespace Hardlight.Netplay
 
         public void SetLocal(string name, int level, int highest, Loadout loadout)
         {
-            var p = PilotList[0]; p.Name = name; p.Level = level; p.Highest = highest; p.Loadout = loadout; p.Summary = Summary(loadout);
+            var p = PilotList[0]; p.Name = PilotNames.ForSlot(name, 0); p.Level = level; p.Highest = highest; p.Loadout = loadout; p.Summary = Summary(loadout);
             if (HostLevel > highest) HostLevel = highest;
             dirty = true;
         }
@@ -385,7 +385,7 @@ namespace Hardlight.Netplay
             switch (r.Kind)
             {
                 case MsgKind.PilotSet:
-                    p.Name = r.Str(); p.Level = r.I(); p.Highest = r.I(); p.Ready = r.Bool(); p.Summary = r.Str(); p.Loadout = r.Loadout();
+                    p.Name = PilotNames.ForSlot(r.Str(), slot); p.Level = r.I(); p.Highest = r.I(); p.Ready = r.Bool(); p.Summary = r.Str(); p.Loadout = r.Loadout();
                     if (!p.Ready) CountdownLeft = -1;
                     dirty = true; break;
                 case MsgKind.Cancel: p.Ready = false; CountdownLeft = -1; dirty = true; break;
@@ -435,7 +435,7 @@ namespace Hardlight.Netplay
             // lobby: reuse a dropped pilot's slot or take a free one
             foreach (var kv in slotOf) if (kv.Key == peer) return;          // a repeated Hello
             if (slot < 0 && PilotList.Count >= Cfg.MaxPilots) { Send(peer, new W(MsgKind.Reject).I((int)NetErr.RoomFull).Str("").Done()); return; }
-            if (slot < 0) { slot = PilotList.Count; AddSlot(new PilotInfo { Slot = slot, Name = name, Token = token, Connected = true }); }
+            if (slot < 0) { slot = PilotList.Count; AddSlot(new PilotInfo { Slot = slot, Name = PilotNames.ForSlot(name, slot), Token = token, Connected = true }); }
             else PilotList[slot].Connected = true;
             slotOf[peer] = slot; tokenOf[peer] = token; dirty = true; CountdownLeft = -1;
             Send(peer, new W(MsgKind.Welcome).I(slot).Str(BuildId).Done());

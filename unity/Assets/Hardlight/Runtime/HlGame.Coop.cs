@@ -19,9 +19,8 @@ namespace Hardlight.Runtime
             get
             {
                 var n = PlayerPrefs.GetString("hl.name", "");
-                if (string.IsNullOrWhiteSpace(n)) { try { n = Environment.UserName; } catch (Exception) { n = ""; } }
-                if (string.IsNullOrWhiteSpace(n)) return "Pilot";
-                return n.Length > 14 ? n.Substring(0, 14) : n;
+                if (PilotNames.Clean(n).Length == 0) { try { n = Environment.UserName; } catch (Exception) { n = ""; } }
+                return PilotNames.Clean(n);                   // "" when unset (web_user on WebGL): the host shows "Pilot N"
             }
         }
 

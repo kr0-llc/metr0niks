@@ -195,6 +195,18 @@ namespace Hardlight.Tests
             Assert.AreEqual("/api/feedback", sink.Posts[2].route); Assert.IsFalse(sink.Posts[2].keepalive);
         }
 
+        [Test] public void PilotNames_WebUserAndBlankAreUnsetAndLongNamesCutTo20()
+        {
+            Assert.AreEqual("", Hardlight.Netplay.PilotNames.Clean(null));
+            Assert.AreEqual("", Hardlight.Netplay.PilotNames.Clean("  "));
+            Assert.AreEqual("", Hardlight.Netplay.PilotNames.Clean("web_user"));
+            Assert.AreEqual("", Hardlight.Netplay.PilotNames.Clean("Web_User"));
+            Assert.AreEqual("kr0", Hardlight.Netplay.PilotNames.Clean("kr0"));
+            Assert.AreEqual(new string('a', 20), Hardlight.Netplay.PilotNames.Clean(new string('a', 30)));
+            Assert.AreEqual("Pilot 2", Hardlight.Netplay.PilotNames.ForSlot("web_user", 1));
+            Assert.AreEqual("Ace", Hardlight.Netplay.PilotNames.ForSlot("Ace", 1));
+        }
+
         [Test] public void TakeEscLike_ReturnsAndClearsTheSinkCountAndIsZeroOffTheWeb()
         {
             sink.EscLike = 2;
