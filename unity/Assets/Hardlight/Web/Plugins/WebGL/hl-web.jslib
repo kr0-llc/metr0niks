@@ -35,13 +35,21 @@ mergeInto(LibraryManager.library, {
       w.keys = { esc: 0, locked: false };
       var k = w.keys, kb = navigator.keyboard;
       var hasLock = !!(kb && kb.lock && kb.unlock);
+      // A tab regaining focus or visibility makes the browser drop or re-fire pointer lock and fullscreen events that are not an Esc:
+      // note when focus or visibility last changed, and ignore Esc-like events for 700 ms after it and while the page is hidden.
+      var focusAt = 0;
+      var stamp = function () { focusAt = performance.now(); };
+      window.addEventListener('blur', stamp);
+      window.addEventListener('focus', stamp);
+      document.addEventListener('visibilitychange', stamp);
+      var quiet = function () { return document.visibilityState !== 'visible' || (focusAt && (performance.now() - focusAt) < 700); };
       var fsEl = function () { return document.fullscreenElement || document.webkitFullscreenElement; };
       var onFs = function () {
         if (fsEl()) {
           if (hasLock) { try { kb.lock(['Escape']).then(function () { k.locked = true; }).catch(function () { k.locked = false; }); } catch (e) { k.locked = false; } }
         } else {
           if (hasLock) { try { kb.unlock(); } catch (e) { } }
-          if (!k.locked) k.esc++;
+          if (!k.locked && !quiet()) k.esc++;
           k.locked = false;
         }
       };
@@ -49,7 +57,7 @@ mergeInto(LibraryManager.library, {
       document.addEventListener('webkitfullscreenchange', onFs);
       document.addEventListener('pointerlockchange', function () {
         var mine = w.gameRel && (performance.now() - w.gameRel) < 500;   // the game released the pointer itself (HlWebGameReleased)
-        if (!document.pointerLockElement && document.hasFocus() && !k.locked && !mine) k.esc++;
+        if (!document.pointerLockElement && document.hasFocus() && !k.locked && !mine && !quiet()) k.esc++;
       });
       if (fsEl()) onFs();
     }
