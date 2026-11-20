@@ -13,7 +13,7 @@ model: ""
 credit_budget: 100
 reference_images: [art/ui/canon/title-poster-v1.jpg, art/ui/canon/title-garage-plate-v1.jpeg, art/ui/canon/garage-bay-v1.jpeg, art/ui/canon/garage-shelf-v1.jpg, art/ui/canon/garage-powers-v1.jpg, art/characters/breaker/canon/turnaround-v1.jpg, art/characters/longshot/canon/turnaround-v1.jpg, art/characters/spooky-j/canon/sheet-v1.jpg, art/characters/dz33/canon/sheet-v1.jpg, art/characters/dao-mandela/canon/sheet-v1.jpg, art/hardlight/garage-pass/after/10-parts-arm-r.png, art/hardlight/garage-pass/after/30-powers-dz33.png, art/hardlight/garage-pass/after/31-next-raid-dao.png, art/hardlight/garage-pass/after/60-bay-no-ui.png]
 canon: []
-tags: [hardlight, ui, garage, concept, rework, loadout, overwatch, jet set radio, dystopia, terminal, hero gallery]
+tags: [hardlight, ui, garage, concept, rework, loadout, overwatch, jet-set-radio, dystopia, terminal, hero-gallery]
 canon_tags: []
 updated: 2026-11-20
 ---
@@ -36,7 +36,7 @@ Each direction is one 16:9 paint-over of the **PARTS view**, plus one small inse
 - **POWERS and NEXT RAID:** show how they open (slide-in, a crew member steps forward, a screen takes over) without covering the mech's head or the owner of the tab: Dz33 in shot on POWERS, Dao in shot on NEXT RAID.
 - Secondary only, small: SAVE CODE, COLLECTION, BACK.
 
-## Look (all three)
+## Look
 
 - **Ink pillars** (`art/style/hardlight-ink.md`): hand-inked, watercolour-washed comic, heavy outlines; the quality bar is the title poster (`title-poster-v1.jpg`), not today's 3D bay captures. Never glossy 3D, never flat corporate UI.
 - **Palette roles:** crew pink `#ff4f9a` and cyan `#38e1ff` are the Krew's (UI accents, tags, the mech's glow); State red `#e0283c`, gunmetal `#3b4048`, white and grey only on State things (a stolen State terminal, a seized barrier, a hazard band); sodium orange `#ff9a2e` is street and lamp light only. Never red on the crew mech. Night wash indigo `#5a5f8a`, cream paper `#f4ecdc`.
