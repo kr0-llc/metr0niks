@@ -372,7 +372,7 @@ namespace Metr0niks.Core.Tests
             Extract(c, 0, Full / 2); c.Save.Bank = 0;
             Assert.IsNotNull(c.SafehouseRepair(4)); Assert.AreEqual(Full / 2, c.ArmorNow());
             // a stop that draws the Defector (slice 2's type, built here for the test) is no Chapel: no repair, no vows
-            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Defector, true);
+            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
             var d = WithTaken(1); d.StartOp(2); Extract(d, 0, 10); d.Save.Bank = 100;
             Assert.AreEqual(StopType.Defector, d.CurrentStop); Assert.IsNotNull(d.SafehouseRepair(4), "the Defector does not repair"); Assert.IsNull(d.VowOffer());
             Assert.AreEqual(StopType.Chapel, d.CurrentStopFor(true), "GDD-D153 (10): a co-op stop is a Chapel"); Assert.IsNull(d.SafehouseRepair(4, coop: true));

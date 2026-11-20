@@ -60,7 +60,7 @@ namespace Hardlight.Tests
         [Test] public void TheGamesStop_IsTheCampaignsDraw_AndNoneAtAMission()
         {
             var c = AtFirstStop(); var g = Game(c);
-            Assert.IsNotNull(g.CurrentStop); Assert.AreNotEqual(StopType.Bazaar, g.CurrentStop, "the Bazaar is not built yet (slice 3)");
+            Assert.IsNotNull(g.CurrentStop, "a stop has a type: Chapel, Night Bazaar or the Defector");
             Assert.AreEqual(c.CurrentStop, g.CurrentStop);
             Assert.IsNull(c.LeaveRestStop()); Assert.IsNull(g.CurrentStop, "the Sabotage step is a mission");
         }
@@ -76,7 +76,7 @@ namespace Hardlight.Tests
 
         [Test] public void TheStopScreen_OnADrawnDefector_TitlesIt_ShowsTwoDeals_AndNoRepair()
         {
-            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Defector, true);   // forced for the wiring
+            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);   // forced for the wiring
             var c = AtFirstStop(); c.Save.Bank = 500; var g = Game(c);
             Assert.AreEqual(StopType.Defector, g.CurrentStop);
             var sh = SafehouseScreen.Create(g); sh.Show(true);
@@ -90,7 +90,7 @@ namespace Hardlight.Tests
 
         [Test] public void TheStopScreen_AtADefector_TakesADeal_ThenShowsWhatWasTaken()
         {
-            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Defector, true);
+            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
             var c = AtFirstStop(); c.Save.Bank = 500; var g = Game(c);
             var sh = SafehouseScreen.Create(g); sh.Show(true);
             Assert.IsNull(sh.DoTake(0)); Assert.IsTrue(c.Progress.Wipe); Assert.AreEqual(500 - c.WipePrice(), c.Save.Bank);
@@ -101,7 +101,7 @@ namespace Hardlight.Tests
 
         [Test] public void TheStopScreen_AtADefector_GreysADealTheBankCannotPay()
         {
-            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Defector, true);
+            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
             var c = AtFirstStop(); var g = Game(c);
             c.Save.Bank = c.WipePrice();   // pays the Wipe, not the Plans
             var sh = SafehouseScreen.Create(g); sh.Show(true);
@@ -110,7 +110,7 @@ namespace Hardlight.Tests
 
         [Test] public void TheStopScreen_PlaysTheDefectorsAlley_NotAChapel()
         {
-            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Defector, true);
+            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
             var c = AtFirstStop(); var g = Game(c);
             var sh = SafehouseScreen.Create(g); sh.Show(true);
             Assert.AreEqual(10 + (int)StopType.Defector, sh.ChapelScene, "the ASSET-084 alley poster (Resources/Ui/Safehouse/stop-defector-poster)");
@@ -120,7 +120,7 @@ namespace Hardlight.Tests
 
         [Test] public void ContinuingFromADefector_WalksOn_SoADeathBackToItOffersNoDeal()
         {
-            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Defector, true);
+            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
             var c = AtFirstStop(); c.Save.Bank = 500; var g = Game(c);
             Assert.IsTrue(c.DefectorOpen);
             Assert.IsNull(c.LeaveRestStop()); c.BeginRaid(); c.LoseRaid();
@@ -146,7 +146,7 @@ namespace Hardlight.Tests
 
         [Test] public void TheStopsCoOpFlag_IsFixedOnArrival_NotReadFromTheLink()
         {
-            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Defector, true);
+            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
             var c = AtFirstStop(); var g = Game(c);
             Assert.IsFalse(g.StopIsCoop, "solo until an arrival says otherwise"); Assert.AreEqual(StopType.Defector, g.CurrentStop);
             g.ArriveAtStop(true); Assert.AreEqual(StopType.Chapel, g.CurrentStop);

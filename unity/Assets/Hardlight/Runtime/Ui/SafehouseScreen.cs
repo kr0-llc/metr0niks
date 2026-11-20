@@ -24,6 +24,24 @@ namespace Hardlight.Runtime.Ui
         public const string WipeLine = "Your next mission's Crackdown climbs from time at half speed. Holds till you extract.";
         public static string PlansLine(int unit) => $"{Stops.UnitName(unit)}: every hit does 25% more, for the rest of the campaign.";
         public const string DealDone = "The officer is gone. The rain isn't.";   // LORE-WRITER
+
+        public const string BazaarPrompt = "Dao's stall under the El. Dao stepped out; the prices didn't.\nWhat you buy is fitted now. Or walk on.";   // LORE-WRITER
+        public const string StallShut = "Dao's back. The shutter's down: no more sales this visit.";   // LORE-WRITER
+        public const string Malfunction = "MALFUNCTION";
+        public const string NetRisk = "Hot chip: 1 in 3 installs surge.";
+        /// One stall card: the good's name, its price (or SOLD), and what it does once fitted.
+        public static string GoodCard(int good, int price, bool sold)
+        {
+            string what = good == Stops.SupplyGood ? "Netsight power. Goes in an empty slot. " + NetRisk
+                : good == Stops.Slot3Good ? "Opens your third Netsight slot. " + NetRisk
+                : PartLine(good);
+            return $"<size=24><b>{Stops.GoodName(good).ToUpperInvariant()}</b></size>   <b>{(sold ? "SOLD" : price + " scrap")}</b>\n{what}";
+        }
+        static string PartLine(int good)
+        {
+            var part = Parts.Get(Stops.BazaarWeapons[good]);
+            return (part.Verb ?? "Fitted now, the old part stays yours.");
+        }
     }
 
     /// <summary>The chapel's motion, pure (EditMode reads it): which ASSET-077 poster a stop shows, the slow drift of the picture, candle flicker,
@@ -457,7 +475,15 @@ namespace Hardlight.Runtime.Ui
             shown = game.StopVowOffer() ?? new VowDef[0];   // GDD-D144: the offer, until it is answered; only a solo Chapel has one (GDD-D153 (10): none in co-op)
             bool asking = shown.Length > 0;   // only a vow holds Continue back; a deal or a good never does (leaving walks on)
             int cards = 0; bool open = false;
-            if (stop == StopType.Defector)   // GDD-D153 (8): Wipe the file, and St0len OEM Plans while a type is left to expose
+            if (stop == StopType.Bazaar)   // GDD-D153 (7): Dao's stall, up to three goods, each bought once; SOLD stays on its card
+            {
+                open = c.StallOpen;
+                stock = c.StallStock();
+                if (open) for (int i = 0; i < stock.Length; i++) { bool sold = c.StallSold(stock[i]); SetCard(cards++, StopText.GoodCard(stock[i], c.StallPrice(stock[i]), sold), !sold && c.Save.Bank >= c.StallPrice(stock[i])); }
+                Prompt.text = StopText.BazaarPrompt;
+                VowsLine.text = BoughtText(c, stock);
+            }
+            else if (stop == StopType.Defector)   // GDD-D153 (8): Wipe the file, and St0len OEM Plans while a type is left to expose
             {
                 open = c.DefectorOpen;
                 if (open)
@@ -481,13 +507,15 @@ namespace Hardlight.Runtime.Ui
             foreach (var (rt, home) in lower) rt.anchoredPosition = cards > 0 ? home : home + new Vector2(0, CollapseBy);
             VowsLine.gameObject.SetActive(cards == 0);
             CoopLine.gameObject.SetActive(game.InCoop || (game.Link != null && game.Link.Feed != null));
-            Repair.gameObject.SetActive(safehouse);
-            if (safehouse)
+            bool bazaar = stop == StopType.Bazaar;
+            Repair.gameObject.SetActive(safehouse || bazaar);   // GDD-D153 (5): only the Chapel and the Night Bazaar repair
+            if (safehouse || bazaar)
             {
                 int want = max - p.CarriedArmor;
+                int price = bazaar ? c.StallRepairPrice(want) : c.SafehouseRepairPrice(want);
                 Repair.interactable = want > 0 && c.Save.Bank > 0 && !asking;
-                HlUi.SetText(Repair, want > 0 ? $"Repair to full ({c.SafehouseRepairPrice(want)} scrap)" : "Armour is full");
-                Note.text = asking ? "Answer the vow first." : want > 0 && c.Save.Bank < c.SafehouseRepairPrice(want) ? "Your bank pays for part of it: repair takes what it can." : "";
+                HlUi.SetText(Repair, want > 0 ? $"Repair to full ({price} scrap)" : "Armour is full");
+                Note.text = asking ? "Answer the vow first." : want > 0 && c.Save.Bank < price ? "Your bank pays for part of it: repair takes what it can." : bazaar && !open ? StopText.StallShut : "";
             }
             else Note.text = stop == StopType.Defector && !open ? StopText.DealDone : "";
             Continue.interactable = !asking; Quit.interactable = !asking;
@@ -527,6 +555,19 @@ namespace Hardlight.Runtime.Ui
         }
 
         StopType stopNow = StopType.Chapel;
+        int[] stock = new int[0];
+        /// <summary>True when the last stall buy malfunctioned (the screen says MALFUNCTION; the juicer shakes it).</summary>
+        public bool LastMalfunction { get; private set; }
+
+        /// The Bazaar met again (or shut): what this visit bought.
+        static string BoughtText(Campaign c, int[] stock)
+        {
+            var sb = new StringBuilder("BOUGHT HERE: ");
+            bool any = false;
+            foreach (int g in stock) if (c.StallSold(g)) { if (any) sb.Append(", "); sb.Append(Stops.GoodName(g)); any = true; }
+            if (!any) sb.Append("nothing");
+            return sb.ToString();
+        }
 
         void SetCard(int i, string text, bool live)
         {
@@ -544,10 +585,18 @@ namespace Hardlight.Runtime.Ui
             return sb.ToString();
         }
 
-        /// A card press: a vow at the Chapel, a deal at the Defector (card 0 Wipe the file, card 1 St0len OEM Plans).
+        /// A card press: a vow at the Chapel, a deal at the Defector (card 0 Wipe the file, card 1 St0len OEM Plans), a good at the Bazaar.
         public string DoTake(int card)
         {
             string err;
+            LastMalfunction = false;
+            if (stopNow == StopType.Bazaar)
+            {
+                err = game.BuyAtStall(card, out bool burnt);
+                LastMalfunction = err == null && burnt;
+                msg = err ?? (burnt ? $"{StopText.Malfunction}: the install surged and burned {game.Campaign.MalfunctionLoss()} armour." : "");
+                Refresh(); return err;
+            }
             if (stopNow == StopType.Defector) err = card == 0 ? game.TakeWipe() : card == 1 ? game.TakePlans() : "no such deal";
             else
             {
@@ -556,7 +605,7 @@ namespace Hardlight.Runtime.Ui
             }
             msg = err ?? ""; Refresh(); return err;
         }
-        public string DoWalkOn() { var err = stopNow == StopType.Defector ? game.WalkOnFromDefector() : game.SkipVow(); msg = err ?? ""; Refresh(); return err; }
+        public string DoWalkOn() { var err = stopNow == StopType.Bazaar ? game.WalkOnFromStall() : stopNow == StopType.Defector ? game.WalkOnFromDefector() : game.SkipVow(); msg = err ?? ""; Refresh(); return err; }
 
         static readonly Color Off = new Color(0.22f, 0.22f, 0.24f, 1f), OffText = new Color(1f, 1f, 1f, 0.35f);
         static void Grey(Button b, Color live)
