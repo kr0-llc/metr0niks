@@ -339,10 +339,11 @@ The garage is the only place your build changes: the Krew's garage, one bay, you
 
 ### Collection
 
-Each pilot keeps a collection of the State's posters they have torn down and the monsters they have met. It travels with their save code, is their own in co-op, and starts empty with a new campaign. The **Collection** screen opens from the title (and from a garage button, **Planned**, [GDD-D140](../decisions/gdd-decisions.md)) and has two tabs; whatever the last raid added wears a NEW sticker until the screen has been seen.
+Each pilot keeps a collection of the State's posters they have torn down, the monsters they have met, and the vows and Safehouse chapels they have seen. It travels with their save code, is their own in co-op, and starts empty with a new campaign. The **Collection** screen opens from the title (and from a garage button, **Planned**, [GDD-D140](../decisions/gdd-decisions.md)) and has three tabs; whatever the last raid added wears a NEW sticker until the screen has been seen.
 
 - **Posters:** the State's propaganda comes in 8 cuts: a brick-and-hands, an eye-crowd, a feeds-all, a gear-heart, a labor-tower, a many-hands, an officer-and-drones, and the eye-truss plaza screen. Tearing down a board that shows a cut the pilot has not collected is a **new poster**: it pays 10 scrap in all (see Economy), and the cut joins the collection when the raid is banked; a death or a downed pilot banks nothing and loses it. In co-op the pilot whose shot, heavy or collapse tore the board gets the cut; for a collapse, the pilot whose hit last damaged the chunk takes every cut on it. A collected cut shows its art with the State's lettering cropped away; an uncollected one is a silhouette with "?". At most 8 new posters a campaign, so it rewards exploring and is no farm.
 - **Monsters:** seven monsters can be discovered: the Riot drone, Police walker, Rooftop sniper, Tick drone, Bulwark, Juggernaut and the Warden. A monster is discovered when it appears in a raid the pilot extracts from (its landing is enough; no kill needed): it joins every pilot who banks that raid, so a downed pilot discovers nothing. Discovery pays nothing. A "NEW MONSTER" chip shows the first time one appears in a raid. A discovered monster shows its art, its name and one line of its lore; an undiscovered one is a silhouette with "?". The Warden can only be discovered once it plays (see The campaign), and until then nothing rewards a full bestiary.
+- **Vows:** every vow a Safehouse shows the pilot, taken or not, and every chapel art the pilot sees joins the collection the moment it is shown; a Safehouse is between raids, so there is nothing to bank or lose. A seen vow shows its name, its kind (buff, price or mix) and its exact text; an unseen one is a "?" card. The chapel arts seen show above them: one today, and each new Safehouse art a district adds is a new card.
 
 ## Pods and the salvage crate
 
@@ -412,7 +413,7 @@ Security units of the State. They drop in from the sky, wear State red on dark g
 
 ### Camping
 
-A pilot who stays put gets punished. A pilot who has stayed within 14 m of where they stand now for the last 5 s is **camping** until they leave that circle (10 s inside the charging zone); a dash-hop inside the circle does not reset the count. Bracing on the Netsight map pauses the count; a Decoy does not. The Convoy truck never camps. A camping pilot's drone squad spreads all the way round them, with one drone behind their aim, and every Police walker that sees them sprints at them.
+A pilot who stays put gets punished. A pilot who has stayed within 14 m of where they stand now for the last 5 s is **camping** until they leave that circle (10 s inside the charging zone); a dash-hop inside the circle does not reset the count. Bracing on the Netsight map pauses the count; a Decoy does not. The Convoy truck never camps. A camping pilot's drone squad spreads all the way round them, with one drone behind their aim, every Police walker that sees them sprints at them, and the Juggernaut hurls at them sooner and from closer (see The Juggernaut).
 
 ### The drone squad
 
@@ -420,7 +421,7 @@ The riot drones hunting a mech fight as its squad. Their orb damage, speed and f
 
 - **Spread:** they take places spread across about 200° round the mech at their firing range, so orbs come from different sides.
 - **Spacing:** no two wind-ups at one mech start closer than 0.2 s apart, so orbs come as a beat from different sides, never one salvo that a single dodge clears. A far or hidden drone never holds up the rest. A level-3 burst's second orb waits its turn the same way; a burst drone that falls more than 1.2 times its range behind drops the burst and waits its full fire time.
-- **Cover:** a drone that is hit (being aimed at is not enough) ducks behind the nearest wall or roof that blocks the pilot's sight, looking up to 10 m to its sides and back, waits 1 to 1.6 s, then pops out at a new spot in sight and fires. Cover and peek last at most 3 s, then it hunts as usual; it hides at most once every 4 s, counted from the end of its peek. No more than a third of a squad hides at once, rounded down, so a squad of 1 or 2 never hides. No drone hides from a camping pilot, and a marked drone (the last few of a wave), one drawn by a Decoy or one going for a pod never hides.
+- **Cover:** a drone that is hit (being aimed at is not enough) ducks behind the nearest wall or roof that blocks the pilot's sight, looking up to 10 m to its sides and back, waits 1 to 1.6 s, then pops out at a new spot in sight and fires. Cover and peek last at most 3 s, then it hunts as usual; it hides at most once every 4 s, counted from the end of its peek. No more than a third of a squad hides at once, rounded down, so a squad of 1 or 2 never hides. No drone hides from a camping pilot, and a marked drone (the last few of a wave, and every drone the Juggernaut calls), one drawn by a Decoy or one going for a pod never hides.
 
 ### The Police walker's sprint and stomp
 
@@ -447,15 +448,19 @@ The State's answer when the Krew hacks an Uplink: a boss walker far bigger than 
 
 - **Health:** 900 × the level's growth × its ease: 450 on level 1, 810, 1,071, 1,224 and 1,377 on level 5. It takes only 60% of a hit's damage outside its weak-point windows, and light guns do half against its armour. Shoves and knockback don't move it.
 - **Phases:** it changes at two thirds and one third of its health.
-- **Movement:** walks at 5.5 m/s and gallops faster when every mech is over 30 m away, but never faster than the nearest mech's own top speed: a careful pilot is never run down, only a mistake gets caught.
-- **Charge:** within 30 m it tells for 0.9 s, then charges for 1.8 s at 12.7 m/s, plowing through buildings and pillars: 28 damage and a big shove. A Perfect stagger stops it.
+- **Movement:** walks at 6 m/s and gallops at 8.1 m/s when every mech is over 30 m away, but never faster than 8.4 m/s nor than the nearest mech's own top speed: a careful pilot on foot is never run down, only a mistake gets caught.
+- **Charge:** within 30 m it tells for 0.9 s, then charges for 1.8 s at 13.8 m/s, plowing through buildings and pillars: 28 damage and a big shove, then 0.7 s to recover. From the second phase a charge chains straight into the ground smash. A Perfect stagger stops it.
 - **Shield block:** 6 s after it lands and then every 12 s, its super-arm folds into a shield (0.5 s tell) for 3 s. Hits into its front 120° do nothing; sides and back hit as usual. Every second block is a **ricochet** block (the plates glow red): each gun shot it stops sprays back as three dodgeable red bolts in a 25° fan that share half the shot's damage (at most 24 bolts alive; they hit the first mech in their path, a partner included). A Perfect heavy into the shield staggers it and drops the block.
-- **Chest core:** when a block ends, after a ground smash (2.5 s) and after a pillar slam (4.5 s), its chest core opens: hits there do double damage with armour ignored.
-- **Pillar slam (from the second phase):** every 8 s it tells for 1.3 s, then tears out a pillar pair, with a stomp of 18 damage within 9 m. Its weak points then open for 4.5 s.
+- **Chest core:** when a block ends (1.5 s), after a ground smash (1.8 s) and after a pillar slam (3 s), its chest core opens: hits there do double damage with armour ignored.
+- **Pillar slam (from the second phase):** every 8 s it tells for 1.3 s, then tears out a pillar pair, with a stomp of 18 damage within 9 m. Its weak points then open for 3 s.
 - **Ground smash:** when no pillar is in its slam reach and a mech on the ground is 8 to 22 m away, every 10 s (8 s from the second phase, first at 6 s after landing) it rears up for 1.1 s with both fists overhead and a red ring 8 m ahead toward the mech (tracking, locked for the last 0.35 s), then smashes: 24 damage within 5 m, and a shockwave ring out to 14 m for 12 to mechs on the ground (a jump clears it). Props within 6 m break. With a pillar in reach (second phase on) it prefers the pillar slam.
 - **Drone grab and throw:** 4 s after it lands and every 7 s after, it snatches a riot drone out of the air (0.9 s), holds it overhead for 1.3 s with a red ring on the ground at a mech 12 to 48 m away, then throws it: 26 damage within 3 m, 14 within 7 m. A held drone takes double damage and is hit as big as it is drawn; shooting it dead, any heavy hit on it, a Perfect stagger or a Blackout breaks the grip. A thrown drone pays nothing.
-- **Enraged (last third):** it moves 25% faster, charges and blocks more often, and roars to call in tick drone packs every 15 s.
-- **Blackout** shuts it off for only 3 s. Killing it gives 40 Bandwidth, a big scrap drop, the boss's tick drones die with it, and the zone starts to charge.
+- **Rubble hurl:** when a mech in sight is 30 to 70 m away, it rips a slab off the street and holds it overhead for a 1.2 s tell with a red ring on that mech (the farthest such mech); the ring sits on the mech and follows it until the last 0.35 s, then locks, so it punishes standing, not walking. Then it throws: the same burst as a thrown drone. The first comes 5 s after it lands, then every 7 s (5 s enraged). It needs no drone and ignores a Decoy; a stagger or a Blackout cancels it.
+- **Calls drones:** from the first phase it roars for 1 s and two riot drones land 20 to 30 m round it, every 16 s (11 s enraged), at most 4 of its drones alive. They are throw ammo and fall with it, but pay no scrap, no Bandwidth and no Perfect or Tandem pay, and count for no kill stats. They are marked, so they hunt as plain drones and never fight as a squad or take cover.
+- **Shoulder bash:** a mech that hugs it gets thrown off. While any living mech stands within 9 m of its centre, a closeness count climbs; farther off it falls twice as fast, and it holds while its weak points or chest core are open, so standing close in an opening is the reward, not the mistake. When the count reaches 2 s it drops its shoulder for a 0.7 s tell with a red ring of 9.5 m round its feet, then bashes: every mech inside the ring, up to 8 m above it, takes 16 damage and is shoved straight out 16 m in 0.35 s. Dashing out of the ring during the tell is the answer; a jet hop late in the tell is still hit, a full jet burn pressed at the very start of the tell clears it, and only a mech on a roof is out of reach. A mech on siege treads takes the damage and stays. The bash replaces a spear shove still to land on that mech, so no spear wall hit follows. A stagger or a Blackout cancels the tell. It waits 6 s (4 s enraged) before the next, counted from the tell, and the count starts again from 0. It bashes only from its walk, never in the middle of a charge, smash, hurl, grab or call.
+- **Against a camper:** a camping mech is its first hurl target from 12 m out; its ground smash waits run twice as fast while the mech nearest to it camps, and its hurl wait while a camping mech is 12 to 70 m away, never because a partner camps far off.
+- **Enraged (last third):** it moves 25% faster, charges and blocks more often, and roars to call in tick drone packs every 15 s; like its called drones, they pay nothing.
+- **Blackout** shuts it off for only 3 s. Killing it gives 40 Bandwidth, a big scrap drop, the drones and tick drones it called die with it, and the zone starts to charge.
 
 ## The district
 
@@ -500,7 +505,7 @@ One look on every player screen: cream paper panels in the ink fonts, crew pink 
 
 - **Title:** the logo (Metr0niks, HARDLIGHT RAID under it) over a looping diorama of the garage. One main button, CONTINUE · LEVEL N, or NEW CLIMB with no save; under it NEW CLIMB · CO-OP · COLLECTION · SETTINGS · QUIT. A "Have a save code?" card loads a save code. With a save, NEW CLIMB and QUIT ask once and offer to copy the save code first.
 - **Garage:** see Garage. Three tabs named for the crew: PARTS · SPOOKY J, POWERS · DZ33 and NEXT RAID · DAO, the scrap count, a SAVE CODE button and DROP IN; after First Light, Dao's counter opens the city map.
-- **City map:** the six districts, top-down or tilted (T); a route card for the selected op with Start, Resume, Sweep or Leave op. A **Safehouse** screen between an op's raids offers repair, Continue and Quit here. **Planned:** the Safehouse is a full-screen animated scene, like the title's diorama: a friendly cyberpunk Catholic chapel, and the vows it offers are drawn at random from a large, varied pool ([GDD-D144](../decisions/gdd-decisions.md)).
+- **City map:** the six districts, top-down or tilted (T); a route card for the selected op with Start, Resume, Sweep or Leave op. Between an op's raids the **Safehouse** screen shows the chapel full screen and animated, like the title's diorama, with its vow offer over the art (see The campaign), then repair, Continue and Quit.
 - **Drop splash:** DROP IN shows the district's panel full screen for about 2.5 s while the raid loads: the level, the district's name, the contract and condition, and the one-line job. Any key skips it after 1 s; Esc goes back to the garage. There is no briefing screen and no second confirm.
 - **Raid HUD:** top left, ARMOUR, HEAT (orange and LOCKED with seconds during a lockout) and BANDWIDTH as outlined bars, Bandwidth in ten segments with a marker at each power's cost that lights when the meter covers it. Under them the cast list ([1] BLACKOUT 40, [2] DECOY 25, a [3] when the third slot holds a power, [R] TRACE, and [Q] with its cooldown when a shoulder active is fitted), the condition tag, active effects such as Overclock with time left, and the crew comms card. Scrap sits top right. The top line reads WAVE n/4 · k LEFT for waves 1 to 4, then the Uplink beats. A cursor ring shows heat and ATB charge, the timing ring shows during a press, and the combo sits beside it. Marks show a wave's last enemies, edge marks show shooters off screen, and toasts announce waves, pods, collapses and partner events. The contract shows only as a short strip when its progress changes. In solo the bottom of the screen holds nothing but tips and pods.
 - **Uplink beats:** one card names each step of wave 5: GET TO THE UPLINK with the distance and an edge arrow; HOLD E · HACK IT with a fill ring in reach; DROP THE JUGGERNAUT · THEN HOLD THE ZONE once it is called; HOLD THE ZONE with the charge percent and how many living mechs are inside (PAUSED · NOBODY IN THE ZONE when empty); and at 100% with the boss dead UPLINK READY · EXTRACT ▸ ENTER, a single stamp whose 6 s run-out extracts the team. Krew comms (see Audio) type in through the extraction. The Uplink has one player-facing name, **Uplink**; "Upl1nk", with the 1 in crew pink, is only occasional comms flavour.
@@ -573,14 +578,25 @@ The campaign turns one raid played over and over into ops across the city. The r
 
 - **First Light.** A new save starts with **op 1, First Light**: one Uplink raid in the Undercity at level 1, which ends with the Uplink flipping to the Krew. Its extract takes the Undercity's **Uplink node** and opens the city map.
 - **The city map** (Dao's counter in the garage, after First Light): the six districts in a top-down view or tilted (T), each done, open or locked; a selected op shows its route card (the steps, alert, boss, signature rule) and what it gives. Completing an op takes the district's Uplink node for good and unlocks the next districts; unlocked districts stay unlocked (the Undercity unlocks the Foundry Belt and the Night Bazaar, both unlock the Stacks, then the Glass Quarter, then the Ministry Core). A taken op can be replayed as a **Sweep**: 60% of the scrap, no crate. First Light is the Undercity's op, so after it a solo pilot always redoes First Light as the Undercity's Uplink mission (a Sweep) until the next op plays; Drop in never brings back the climb ([GDD-D148](../decisions/gdd-decisions.md), kr0 2026-11-19). An op whose route holds a raid type that is not built reads NOT BUILT YET and cannot start (no stand-ins, kr0 2026-11-18); today that is ops 2 to 6.
-- **Op rules.** One op at a time (leave it to start another). A death costs that raid's scrap and resumes the op at its last rest stop. Armour carries from raid to raid with no floor. Refits (frame, parts, powers, upgrades) happen only in the garage before an op's first raid; a **Safehouse** rest stop repairs and is the checkpoint. When the team extracts, every pilot present moves on and takes the node, but a pilot who was down banks nothing from that raid. Progress is carried only by the save code.
+- **Op rules.** One op at a time (leave it to start another). A death costs that raid's scrap and resumes the op at its last rest stop. Armour carries from raid to raid with no floor. Refits (frame, parts, powers, upgrades) happen only in the garage before an op's first raid; a **Safehouse** rest stop repairs, offers vows and is the checkpoint. When the team extracts, every pilot present moves on and takes the node, but a pilot who was down banks nothing from that raid. Progress is carried only by the save code.
+- **Safehouse.** A Safehouse is a small chapel with plants, a pocket of calm in the city. Arriving, the pilot sees it full screen and animated, like the title: a friendly cyberpunk Catholic chapel with candles, stained glass and plants. Over the art sit **3 vows** drawn at random from the vows the pilot does not hold (fewer when fewer are left); the pilot takes **one** or walks on with none, then repairs, continues or quits. The draw comes from the campaign's own seed, the op and the step, so each campaign sees different offers. A vow passed over is not used up: it can be offered again at a later Safehouse. Quitting and resuming shows the same three, and each Safehouse step offers once per campaign. A vow taken is **kept for the whole campaign**: every op, every level, every raid kind, and a death does not remove it. Vows are never carried between campaigns: a new campaign starts with none. Vows stack (armour multipliers multiply). Each pilot's vows are their own; a co-op raid applies no vows and the Safehouse screen says so. **Planned:** the room plays under the host's vows, shown to every pilot on the drop splash ([GDD-D144](../decisions/gdd-decisions.md)). The vows, each a change to numbers the game already has:
+  - **Gardener** (buff): a Field repair pod heals 55% of max armour instead of 40%.
+  - **Still Water** (buff): heat drains 25 a second instead of 20, and an overheat locks for 2.5 s instead of 3.
+  - **Tithe** (price): 100 scrap into the bank now; Safehouse repairs cost double from then on (1 scrap per 2 armour).
+  - **Glass** (mix): max armour ×0.75; the heavy charges in 4.5 s instead of 6.
+  - **Bell** (mix): the Perfect window widens to ±0.120 s and the Good window narrows to ±0.22 s.
+  - **Swarm** (mix): every wave holds 2 more drones (up to 8 at once); a normal kill pays 0.7 of the enemy's scrap instead of half.
+  - **Hunted** (mix): the approach trickle keeps up to 4 alive and the charge trickle up to 6; trickle kills pay full scrap.
+  - **Overdrive** (mix): an Overclock lasts 22 s instead of 15, and its heat is ×2 instead of ×1.5.
+  - **Iron** (mix): enemy damage grows 12% a level instead of 8%; a Perfect kill pays ×2.6 instead of ×2.
+  - **Quick Feet** (mix): the dash cooldown is 1 s instead of 1.3; max armour ×0.9.
 - **The garage** is still today's garage screen, with Dao's counter and a line for the op in progress; Spooky J's bench and Dz33's rig as places are not built.
 
 **In progress**
 
 - **The Foundry Belt (op 2).** Its generator and district hookup are on main; the raid on it (raid kinds, garrisons, the Furnace draft) is being built ([GDD-D130](../decisions/gdd-decisions.md), [GDD-D131](../decisions/gdd-decisions.md)).
 - **Convoy:** an Overwatch-style escort, 15 to 20 minutes in three acts, eight distinct stops and a team-chosen route branch; the truck moves only while a pilot is within 12 m of it, and a destroyed truck loses the raid at once ([GDD-D129](../decisions/gdd-decisions.md), [GDD-D132](../decisions/gdd-decisions.md)). Not playable until its slice lands.
-- **The Warden at the Uplink and the Juggernaut on the overpass** ([GDD-D133](../decisions/gdd-decisions.md), [GDD-D134](../decisions/gdd-decisions.md), Accepted 2026-11-18): the Warden (two riders, legs to break, a barrage) becomes the Uplink boss at every Uplink, and the Juggernaut moves to wave 3 in the Elite's place, landing on an overpass span and smashing the road. Both are built behind one switch that stays off until kr0 says the Warden looks good; its fight is being tuned. The rules move into Enemies when the switch flips on.
+- **The Warden at the Uplink and the Juggernaut on the overpass** ([GDD-D133](../decisions/gdd-decisions.md), [GDD-D134](../decisions/gdd-decisions.md), Accepted 2026-11-18): the Warden (two riders, legs to break, a barrage) becomes the Uplink boss at every Uplink, and the Juggernaut moves to wave 3 in the Elite's place, landing on an overpass span and smashing the road; it chases, charges and shoulder-bashes as the Uplink Juggernaut does and has its shorter openings. Both are built behind one switch that stays off until kr0 says the Warden looks good; its fight is being tuned. The rules move into Enemies when the switch flips on.
 
 **Planned**
 
@@ -604,16 +620,15 @@ The campaign turns one raid played over and over into ops across the city. The r
 | Camping | Staying within 14 m of one spot for 5 s; drones surround and walkers sprint at a camping pilot |
 | Charge | The zone filling from 0 to 100% from the Juggernaut's landing; Extract needs the Juggernaut dead too |
 | Chunk | A group of blocks that breaks as one |
-| Collection | A pilot's torn State posters (8 cuts) and discovered monsters (7), shown on the Collection screen |
 | Climb | The old loop, being replaced by ops: one run from level 1 until a death or a victory |
-| Collection | A pilot's Posters and Monsters: the propaganda cuts torn and the monsters met |
+| Collection | A pilot's Posters, Monsters and Vows: the propaganda cuts torn (8), the monsters met (7), and the vows (10) and chapel arts seen, shown on the Collection screen |
 | Combo | The ×1 to ×4 counter raised by Perfects |
 | Contract | A level's optional shared goal for bonus scrap |
 | Op | A district's fixed route of raids and rest stops, ending in its Uplink raid |
 | Field repair | The pod that restores 40% armour |
 | Elite | The Riot Captain: the walkers' officer, a torso on a four-legged ram base, with double health; carries the salvage crate |
 | Extract | Leaving the district once the zone is charged; banks the scrap you carry |
-| Juggernaut | The State's boss walker that answers the Uplink hack on wave 5 |
+| Juggernaut | The State's boss walker that answers the Uplink hack on wave 5; shoulder-bashes a mech that stays close too long |
 | Level | The climb step a raid plays at, 1 to 5 |
 | Lockout | The 3 s after heat reaches 100 |
 | New poster | A propaganda cut the pilot has not collected; pays 10 once |
@@ -624,6 +639,7 @@ The campaign turns one raid played over and over into ops across the city. The r
 | Pod | A one-use boost that drops during a wave; a race with the enemy |
 | Revive | Bringing a downed partner back at a wave clear, paid in scrap |
 | Raid | One run through a district: five waves and the extraction |
+| Safehouse | An op's rest stop: a chapel that repairs, offers vows and is the checkpoint |
 | Salvage crate | The Elite's crate: one random part or Netsight unlock |
 | Sector condition | A level's rule change for the whole raid |
 | Seed | The number that decides a raid's random draws |
@@ -638,6 +654,7 @@ The campaign turns one raid played over and over into ops across the city. The r
 | Trickle | Enemies that keep coming during the approach and the charge; half scrap |
 | Twist | A level's one-off change to where you drop in or who joins a wave |
 | Uplink | The State's comms node; its terminal is where wave 5 starts and the zone grows |
+| Vow | A Safehouse choice that changes some of the game's numbers for the rest of the campaign |
 | Wave | One group of enemies; waves 2 to 4 start 3 s after the last one clears, wave 5 when the Uplink is activated |
 | Wear | Durability damage on a part, cut on repair |
 | Zone | The 55 m circle round the Uplink that must be held while it charges |
