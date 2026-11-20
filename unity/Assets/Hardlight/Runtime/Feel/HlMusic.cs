@@ -8,7 +8,8 @@ namespace Hardlight.Runtime.Feel
     // Which track plays where, as pure functions so the tests can read them. Views only: nothing here touches the sim or StateHash.
     public static class MusicPlan
     {
-        public const float Fade = 1.2f, StingFade = 0.15f, NetsightDuck = 0.5f, NetsightLayer = 0.55f;
+        public const float Fade = 1.2f, StingFade = 0.15f, NetsightDuck = 0.2f, NetsightLayer = 0.15f;
+        public const float OpenCutoff = 22000f, ClosedCutoff = 850f, ClosedPitch = 0.94f, EaseRate = 6f;
         public const string Folder = "HlAudio/Music/";
 
         public static string File(MusicCue c) => c switch
@@ -44,9 +45,16 @@ namespace Hardlight.Runtime.Feel
             }
         }
 
-        // Netsight (the held breath, 0..1): the raid track ducks and the Netsight track fades in under it.
+        // Netsight (the held breath, 0..1), kr0 2026-11-20: no track of its own. The playing music is muffled (low-pass, log-spaced cutoff,
+        // smoothstepped so the first and last of the ramp are gentle) and drops a little in pitch, ducks only slightly, and a quiet synth layer
+        // of beeps and modem chirps (NetsightBlips) rides on top.
+        static float Smooth(float b) { b = Mathf.Clamp01(b); return b * b * (3f - 2f * b); }
+        public static float CutoffHz(float breath) => OpenCutoff * Mathf.Pow(ClosedCutoff / OpenCutoff, Smooth(breath));
+        public static float PitchAt(float breath) => Mathf.Lerp(1f, ClosedPitch, Smooth(breath));
         public static float DuckGain(float breath) => 1f - NetsightDuck * Mathf.Clamp01(breath);
         public static float LayerGain(float breath) => NetsightLayer * Mathf.Clamp01(breath);
+        // One frame of easing toward the held breath (frame-rate independent), so a jump in the input never jumps the sound.
+        public static float EaseBreath(float cur, float target, float dt) => Mathf.Lerp(cur, Mathf.Clamp01(target), 1f - Mathf.Exp(-EaseRate * Mathf.Clamp(dt, 0f, 0.1f)));
 
         // Blackout (GF-8): the street goes quiet, so the raid track ducks while any circle is live and recovers over one second after the last one ends.
         public const float BlackoutDuck = 0.45f, BlackoutIn = 0.3f, BlackoutOut = 1f;
@@ -54,6 +62,63 @@ namespace Hardlight.Runtime.Feel
         // A sting (extract, win, defeat) or a screen outside the raid never ducks: the duck snaps to 0 there.
         public static float BlackoutNext(float k, bool live, bool canDuck, float dt) => canDuck ? BlackoutStep(k, live, dt) : 0f;
         public static float BlackoutStep(float k, bool live, float dt) => Mathf.MoveTowards(Mathf.Clamp01(k), live ? 1f : 0f, Mathf.Clamp(dt, 0f, 0.1f) / (live ? BlackoutIn : BlackoutOut));
+    }
+
+    // The Netsight sci-fi layer: one looping clip, generated once, no asset. Sparse pentatonic blips (sine or softened square, fast envelopes)
+    // and a few modem warbles (two tones alternating fast, low-passed, soft). Deterministic (seeded System.Random), silence between, quiet.
+    public static class NetsightBlips
+    {
+        public const int Rate = 22050, Seconds = 10;
+        static readonly float[] Scale = { 880f, 1046.5f, 1318.5f, 1568f, 1760f, 2093f };
+
+        public static float[] Samples(int seed = 20261120)
+        {
+            var d = new float[Rate * Seconds]; var rng = new System.Random(seed);
+            const int slots = 8; float slot = (Seconds - 0.6f) / slots;
+            for (int k = 0; k < slots; k++)
+            {
+                float t = 0.2f + k * slot + (float)rng.NextDouble() * slot * 0.5f;
+                if (k % 3 == 2) Warble(d, t, 0.3f + (float)rng.NextDouble() * 0.2f, rng);
+                else
+                {
+                    int n = 1 + rng.Next(3); bool sq = rng.Next(3) == 0;
+                    for (int j = 0; j < n; j++) Blip(d, t + j * 0.11f, Scale[rng.Next(Scale.Length)], 0.04f + (float)rng.NextDouble() * 0.04f, sq);
+                }
+            }
+            return d;
+        }
+
+        static void Blip(float[] d, float start, float f, float len, bool square)
+        {
+            int i0 = (int)(start * Rate), n = (int)(len * Rate);
+            for (int i = 0; i < n && i0 + i < d.Length; i++)
+            {
+                float u = i / (float)Rate, ph = 2f * Mathf.PI * f * u;
+                float v = Mathf.Sin(ph) + (square ? 0.33f * Mathf.Sin(3f * ph) + 0.2f * Mathf.Sin(5f * ph) : 0f);
+                float env = Mathf.Clamp01(u * 600f) * Mathf.Exp(-u * (3f / len)) * Mathf.Clamp01((len - u) * 300f);
+                d[i0 + i] += 0.45f * v * env;
+            }
+        }
+
+        // FSK-like: two tones swapped every 22 ms, one-pole low-passed so it is a soft chirp not a buzz.
+        static void Warble(float[] d, float start, float len, System.Random rng)
+        {
+            int i0 = (int)(start * Rate), n = (int)(len * Rate), step = (int)(0.022f * Rate);
+            float f1 = 1300f + rng.Next(3) * 100f, f2 = 2100f + rng.Next(3) * 100f, lp = 0f, ph = 0f;
+            for (int i = 0; i < n && i0 + i < d.Length; i++)
+            {
+                float f = ((i / step) & 1) == 0 ? f1 : f2;
+                ph += 2f * Mathf.PI * f / Rate;
+                lp += 0.35f * (Mathf.Sin(ph) - lp);
+                float u = i / (float)n, env = Mathf.Clamp01(u * 12f) * Mathf.Clamp01((1f - u) * 12f);
+                d[i0 + i] += 0.3f * lp * env;
+            }
+        }
+
+        public static AudioClip Build()
+        {
+            var d = Samples(); var c = AudioClip.Create("hl netsight blips", d.Length, 1, Rate, false); c.SetData(d, 0); return c;
+        }
     }
 
     // The music player: two sources that crossfade as the game state changes, a stinger for extract, win and defeat, and a Netsight layer.
@@ -65,7 +130,8 @@ namespace Hardlight.Runtime.Feel
         HlGame game; HlRunner run;
         AudioSource a, b, layer; bool aIsMain = true;
         readonly Dictionary<MusicCue, AudioClip> clips = new Dictionary<MusicCue, AudioClip>();
-        AudioClip netsightClip;
+        AudioClip netsightClip;                     // the generated blip loop (NetsightBlips), built on first use
+        AudioLowPassFilter lpA, lpB; float breathNow;
         bool stingDone; MusicCue sting;
         public MusicCue Current { get; private set; }
         public float MainGain { get; private set; }
@@ -75,6 +141,8 @@ namespace Hardlight.Runtime.Feel
         {
             var m = g.gameObject.AddComponent<HlMusic>(); m.game = g; m.run = r;
             m.a = m.Source("music a", true); m.b = m.Source("music b", true); m.layer = m.Source("music netsight layer", true);
+            m.lpA = m.a.gameObject.AddComponent<AudioLowPassFilter>(); m.lpB = m.b.gameObject.AddComponent<AudioLowPassFilter>();
+            m.lpA.enabled = false; m.lpB.enabled = false;
             return m;
         }
 
@@ -111,8 +179,11 @@ namespace Hardlight.Runtime.Feel
             if (want != Current) Switch(want);
             var main = aIsMain ? a : b; var other = aIsMain ? b : a;
             float vol = AudioGate.Muted ? 0f : Mathf.Clamp01(game.Music);   // automated runs: no music
-            float breath = run != null && run.FeelLayer != null && run.FeelLayer.Audio != null ? run.FeelLayer.Audio.Breath : 0f;
+            float rawBreath = run != null && run.FeelLayer != null && run.FeelLayer.Audio != null ? run.FeelLayer.Audio.Breath : 0f;
             float dt = Time.unscaledDeltaTime;
+            float breath = breathNow = MusicPlan.EaseBreath(breathNow, rawBreath, dt);   // extra ease on top of the breath ramp: no jump in or out
+            if (breath < 0.001f) breath = breathNow = 0f;
+            ApplyMuffle(breath);
             float step = dt / (MusicPlan.Loops(Current) ? MusicPlan.Fade : MusicPlan.StingFade);
             MainGain = Mathf.MoveTowards(MainGain, vol * MusicPlan.DuckGain(breath), step * Mathf.Max(vol, 0.05f));
             bool live = run != null && run.Raid != null && run.Raid.Blackouts.Count > 0;
@@ -121,16 +192,26 @@ namespace Hardlight.Runtime.Feel
             other.volume = Mathf.MoveTowards(other.volume, 0f, dt / MusicPlan.Fade);
             if (other.isPlaying && other.volume <= 0.001f) other.Stop();
             if (!MusicPlan.Loops(Current) && !stingDone && main.clip != null && main.time >= main.clip.length - 0.1f) { stingDone = true; main.Stop(); }
-            // Netsight layer
+            // Netsight layer: the generated beeps and modem chirps, quiet, scaled by the breath
             float lg = vol * MusicPlan.LayerGain(breath);
             if (lg > 0.001f)
             {
-                if (netsightClip == null) netsightClip = Resources.Load<AudioClip>("HlAudio/Music/music-netsight");
+                if (netsightClip == null) netsightClip = NetsightBlips.Build();
                 if (layer.clip != netsightClip) layer.clip = netsightClip;
-                if (!layer.isPlaying && netsightClip != null) layer.Play();
+                if (!layer.isPlaying) layer.Play();
             }
             else if (layer.isPlaying) layer.Stop();
             layer.volume = lg;
+        }
+
+        // The playing music (both sources, so a crossfade keeps the same muffle) gets the low-pass and the pitch drop. Filters are off at rest.
+        void ApplyMuffle(float breath)
+        {
+            bool on = breath > 0f;
+            float cut = MusicPlan.CutoffHz(breath), pitch = MusicPlan.PitchAt(breath);
+            lpA.enabled = on; lpB.enabled = on;
+            if (on) { lpA.cutoffFrequency = cut; lpB.cutoffFrequency = cut; }
+            a.pitch = pitch; b.pitch = pitch;
         }
 
         void Switch(MusicCue want)

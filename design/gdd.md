@@ -13,15 +13,15 @@ Metr0niks is a third-person co-op mech extraction brawler set in a megacity that
 - **Every part is a tradeoff.** Each part changes power, armour, speed, weight and heat, so a bigger gun makes you slower and hotter. Upgrades sharpen a weapon; they never add raw stats.
 - **The city is a weapon.** Pillars and overpass spans are as deadly as your guns, a collapse can hit you too, and Netsight turns the grid against its owners.
 - **Drive in real time, hit on the beat.** Movement and light guns never pause; the heavy weapon charges on its own and rewards a well-timed release.
-- **Scrap only counts if you get out.** A raid's scrap is banked only when you extract, and enemies race you for the pods that keep you alive.
-- **Lose the run, keep the garage.** Dying sends the climb back to level 1, but parts, upgrades and banked scrap stay, so every climb starts stronger.
+- **Scrap only counts if you get out.** A mission's scrap is banked only when you extract, and enemies race you for the pods that keep you alive.
+- **Lose the run, keep the garage.** Dying sends the climb back to alert 1, but parts, upgrades and banked scrap stay, so every climb starts stronger.
 - **Better with a partner.** Every system works solo, and co-op adds to it: Tandem Perfects, revives paid from your own scrap, one pilot holding a shield while the other flanks.
 
 **Audience:** players who want a fast, arcade-like action game with good music: fans of Sonic, Jet Set Radio, Risk of Rain, the GameCube mech games and a little Mega Man.
 
-**Platform and scope:** PC (Windows, macOS, Linux), keyboard and mouse. One mode, the Raid, played solo or in two-player co-op, one mech per player, inside a campaign of ops on a city map (see The campaign; today only op 1, First Light, is playable). Each raid is drawn from a seed.
+**Platform and scope:** PC (Windows, macOS, Linux), keyboard and mouse. One mode, missions, played solo or in two-player co-op, one mech per player, inside a campaign of ops on a city map (see The campaign; today only op 1, First Light, is playable). Each mission is drawn from a seed.
 
-**Non-goals:** no PvP, no other modes, no touch or phone controls, no accounts or server-held saves, no map damage that carries between raids, no colour-blind modes yet.
+**Non-goals:** no PvP, no other modes, no touch or phone controls, no accounts or server-held saves, no map damage that carries between missions, no colour-blind modes yet.
 
 ## World and story
 
@@ -30,23 +30,23 @@ Metr0niks is the name of the game and of its world: a sprawling city that covers
 The **Krew** is one of the renegade factions that fight back: like-minded libertarians from the favelas and the underbelly who oppose the State, want people to be free, and scrap mechs together out of what the city throws away. The player pilots one of those mechs.
 
 - **Cast:** Dao Mandela, the fixer who runs the Krew's garage; Dz33, the Krew's hacker and the voice in the pilot's ear, who runs Netsight; Spooky J, the Krew's mechanic; and the player.
-- **What a raid is:** a strike on a State or megacorp district. The Krew tears the district down for scrap, then hacks its Uplink. The State answers with a Juggernaut. Once the Juggernaut falls and the Krew holds the ground round the Uplink, the Uplink goes Krew and the pilots are pulled out.
+- **What a mission is:** a strike on a State or megacorp district. The Krew tears the district down for scrap, then hacks its Uplink. The State answers with a Juggernaut. Once the Juggernaut falls and the Krew holds the ground round the Uplink, the Uplink goes Krew and the pilots are pulled out.
 - **Scrap** is the Krew's only wealth, the **garage** is a garage in the underbelly, and **Netsight** is how the Krew turns the State's grid against it.
 
 The [lore bible](../lore/bible.md) is the source of truth for the fiction ([index](../lore/INDEX.md)). This GDD names lore entries by id (`place.the-city`, `faction.government`, `faction.crew`, `faction.megacorps`, `place.extraction-point`, `enemy.juggernaut`) and never retells them.
 
 ## Core loop
 
-- **Raid:** drop in, clear four waves, get to the Uplink terminal, activate it to bring in wave 5 and the Juggernaut, hold the zone while it charges and kill the Juggernaut, extract. Extracting banks the scrap you carry and moves you on. Dying loses the raid's scrap.
-- **Op:** a district's fixed route of raids and rest stops that ends in its Uplink raid. A new save starts with op 1, **First Light**: one Uplink raid in the Undercity at level 1. First Light is simply the first district's Uplink mission, not a one-off tutorial: its extract takes the Undercity's Uplink node and opens the **city map** in the garage, and a solo pilot always plays it again from there ([GDD-D148](../decisions/gdd-decisions.md)). A death in an op costs that raid's scrap and resumes the op; nothing goes back to level 1. See The campaign.
-- **Garage:** before an op, spend banked scrap on parts, weapon upgrades, Netsight upgrades and repairs, and pick your Netsight powers. Once an op's first raid is done, nothing is refitted until the op ends or is left.
-- **Climb (being replaced by ops):** levels 1 to 5, each a new district draw with more and tougher enemies, its own contract, sector condition and twist; extracting level 5 wins the climb, and a death sends it back to level 1. Since the op flow landed (2026-11-18) a solo pilot no longer reaches it: after First Light, Drop in opens the city map. A co-op room whose host has taken First Light and has no op in progress still plays the climb, and so does the dev console's `level N`. Ops replace it ([GDD-D123](../decisions/gdd-decisions.md), [GDD-D124](../decisions/gdd-decisions.md)).
+- **Mission:** drop in, clear four waves, get to the Uplink terminal, activate it to bring in wave 5 and the Juggernaut, hold the zone while it charges and kill the Juggernaut, extract. Extracting banks the scrap you carry and moves you on. Dying loses the mission's scrap.
+- **Op:** a district's fixed route of missions and rest stops that ends in its Uplink raid. A new save starts with op 1, **First Light**: one Uplink raid in the Undercity at alert 1. First Light is simply the first district's Uplink mission, not a one-off tutorial: its extract takes the Undercity's Uplink node and opens the **city map** in the garage, and a solo pilot always plays it again from there ([GDD-D148](../decisions/gdd-decisions.md)). A death in an op costs that mission's scrap and resumes the op; nothing goes back to alert 1. See The campaign.
+- **Garage:** before an op, spend banked scrap on parts, weapon upgrades, Netsight upgrades and repairs, and pick your Netsight powers. Once an op's first mission is done, nothing is refitted until the op ends or is left.
+- **Climb (being replaced by ops):** alerts 1 to 5, each a new district draw with more and tougher enemies, its own contract, sector condition and twist; extracting alert 5 wins the climb, and a death sends it back to alert 1. Since the op flow landed (2026-11-18) a solo pilot no longer reaches it: after First Light, Drop in opens the city map. A co-op room whose host has taken First Light and has no op in progress still plays the climb, and so does the dev console's `level N`. Ops replace it ([GDD-D123](../decisions/gdd-decisions.md), [GDD-D124](../decisions/gdd-decisions.md)).
 
-## The raid
+## The mission
 
 ### Waves
 
-A raid is five waves in one district. It ends when the team extracts or every mech is destroyed.
+A mission is five waves in one district. It ends when the team extracts or every mech is destroyed.
 
 | Wave | Drones | Walkers | Elite | Snipers | Tick drones | Bulwarks | Boss |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -56,20 +56,20 @@ A raid is five waves in one district. It ends when the team extracts or every me
 | 4 | 4 | 1 | 0 | 0 | 4 | 1 | |
 | 5 | 4 | 1 | 0 | 1 | 4 | 1 | Juggernaut |
 
-These are level 1's counts; they grow with the level (see Levels). Wave 1's walker comes only on levels 1 and 2; from level 3 wave 1 is drones only. Wave 3 always holds an Elite. Wave 5 always holds the Juggernaut, which lands by the Uplink terminal 8 s after it is activated.
+These are alert 1's counts; they grow with the alert (see Alerts). Wave 1's walker comes only on alerts 1 and 2; from alert 3 wave 1 is drones only. Wave 3 always holds an Elite. Wave 5 always holds the Juggernaut, which lands by the Uplink terminal 8 s after it is activated.
 
 - **Drop-in:** enemies drop from the sky one every 0.8 s: the boss first, then Elites, Bulwarks, walkers, snipers, drones, and finally the tick drones as one pack. Each lands on open ground away from the mechs.
-- **Bands:** the district climbs in five bands from the Undercity to the podium. Waves 1 to 4 land in the band of their number, 60 to 100 m from the mechs along the way ahead, so the raid moves forward; wave 1 lands in sight of the insertion, and two twists move the insertion or wave 4. Wave 5 always lands round the Uplink.
+- **Bands:** the district climbs in five bands from the Undercity to the podium. Waves 1 to 4 land in the band of their number, 60 to 100 m from the mechs along the way ahead, so the mission moves forward; wave 1 lands in sight of the insertion, and two twists move the insertion or wave 4. Wave 5 always lands round the Uplink.
 - **First shots:** wave 1's drones hold their fire for 4 s after they land, so a new pilot sees them before they shoot.
 - **Clearing:** a wave is clear when no enemy of it is left. Waves 1 to 3 are followed by a 3 s breather and the next wave. Wave 4's clear opens the extraction (below).
 - **The last few:** once two or fewer enemies of a wave are left, or 20 s after its last drop, the rest are marked on the HUD and hunt the mechs. A straggler that can't reach the fight drops in again near the mechs, out of their sight, so a wave never stalls.
 
 ### Extraction
 
-After wave 4 the raid ends in three steps: **get to the Uplink**, **activate it**, then **kill the Juggernaut and hold the zone**.
+After wave 4 the mission ends in three steps: **get to the Uplink**, **activate it**, then **kill the Juggernaut and hold the zone**.
 
 - **The Uplink terminal:** every district has one, on the far side of the podium from the insertion, at least 70% of the district's length away. It is the console at the foot of the district's Uplink.
-- **Get to Uplink:** wave 4's clear gives the usual wave-cleared sting and report, then the terminal lights a beacon seen from anywhere. The HUD gives its distance with an edge arrow, Netsight shows it and the route, crew comms tell you to go, and a trail of scrap cubes runs along the route. There is no timer. A light trickle keeps the walk honest: nothing for 10 s, then one drone every 12 s, landing 40 to 80 m ahead on the route, at most 2 alive, never growing (the walk's growing pressure is Crackdown's, below).
+- **Get to Uplink:** wave 4's clear gives the usual wave-cleared sting and report, then the terminal lights a beacon seen from anywhere. The HUD gives its distance with an edge arrow, Netsight shows it and the route, Krew comms tell you to go, and a trail of scrap cubes runs along the route. There is no timer. A light trickle keeps the walk honest: nothing for 10 s, then one drone every 12 s, landing 40 to 80 m ahead on the route, at most 2 alive, never growing (the walk's growing pressure is Crackdown's, below).
 - **Activate:** any living mech within 4 m of the terminal holds E for 2 s. Letting go or stepping out of reach starts the hold over. On activation the approach trickle stops (its enemies still alive leave, paying nothing) and the boss's arrival is staged in beats:
   - a warning and a marker show where the Juggernaut will land, a red streak coming down and a ring on the ground: 18 m from the terminal, on the side away from the pilot who activated it and at least 12 m from every mech;
   - 8 s later it lands on that spot, with an 18-damage stomp within 9 m; its sting, the boss bar and the zone's charge start at the landing;
@@ -79,11 +79,11 @@ After wave 4 the raid ends in three steps: **get to the Uplink**, **activate it*
 - **Inside the zone:** a mech counts as inside while it is within the zone's radius and within 12 m above or below the floor, or in the air up to 24 m above it.
 - **Charge:** the zone charges from the moment the Juggernaut lands, from 0 to 100%, alongside the boss fight. With every living mech inside it fills in 90 s; with only some inside it fills at that share; with nobody inside it pauses and never drains. Only living mechs count, so a lone survivor charges at full speed. At 100% with the Juggernaut alive the HUD says "CHARGED · KILL THE BOSS" and holds; Extract opens only when the charge is 100% and the Juggernaut is dead. The **charge trickle** starts when wave 5's last group has landed or the Juggernaut dies, whichever comes first, so a pilot who only kites the boss still meets enemies while the zone charges: drones landing 80 to 120 m from the terminal every 8 s, one more per drop for every 20 s since it started, a walker with each drop from 30 s, at most 4 of its own alive and inside wave 5's cap of 6. The rest of wave 5 fights on.
 - **Trickle enemies** (approach and charge) are never marked, never drop in again near you, and pay half scrap, so waiting is deadlier, never richer.
-- **Extract:** at 100% with the Juggernaut dead an Extract prompt runs for 6 s. Any living pilot can press Enter to go at once; otherwise the team goes when it runs out. If anyone on the team extracts, the raid is a success for every pilot, down or not, and everyone moves on. A pilot who is down at the extract banks nothing from that raid (no scrap, no crate item: what isn't banked is lost on death) but moves on with the team, in an op taking the Uplink node too ([GDD-D136](../decisions/gdd-decisions.md)). Scrap cubes still on the floor and an untouched salvage crate are lost (the report says how many cubes were left). Leaving a raid early, including quitting the game mid-raid, counts as a death.
+- **Extract:** at 100% with the Juggernaut dead an Extract prompt runs for 6 s. Any living pilot can press Enter to go at once; otherwise the team goes when it runs out. If anyone on the team extracts, the mission is a success for every pilot, down or not, and everyone moves on. A pilot who is down at the extract banks nothing from that mission (no scrap, no crate item: what isn't banked is lost on death) but moves on with the team, in an op taking the Uplink node too ([GDD-D136](../decisions/gdd-decisions.md)). Scrap cubes still on the floor and an untouched salvage crate are lost (the report says how many cubes were left). Leaving a mission early, including quitting the game mid-mission, counts as a death.
 
 ### Crackdown
 
-The State answers every raid, whatever the wave or event ([GDD-D137](../decisions/gdd-decisions.md), Accepted 2026-11-18). **Crackdown** is a meter in the background of every raid (not heat, which is the mech's): it climbs one point a second, two a second once wave 4 is clear, and with noise: a drone or tick drone kill 1, a walker 3, a sniper or Bulwark 4, an Elite 6, a broken chunk 1, a dropped span 15, an alerted guard site 10, a torn propaganda board 2 (**Planned:** a torn megacorp ad 2 as well, [GDD-D150](../decisions/gdd-decisions.md)). It never falls and never needs clearing.
+The State answers every mission, whatever the wave or event ([GDD-D137](../decisions/gdd-decisions.md), Accepted 2026-11-18). **Crackdown** is a meter in the background of every mission (not heat, which is the mech's): it climbs one point a second, two a second once wave 4 is clear, and with noise: a drone or tick drone kill 1, a walker 3, a sniper or Bulwark 4, an Elite 6, a broken chunk 1, a dropped span 15, an alerted guard site 10, a torn propaganda board 2 (**Planned:** a torn megacorp ad 2 as well, [GDD-D150](../decisions/gdd-decisions.md)). It never falls and never needs clearing.
 
 | Tier | Points | Patrol every | Units a patrol | Alive at most | Leads with |
 | --- | --- | --- | --- | --- | --- |
@@ -97,9 +97,9 @@ The State answers every raid, whatever the wave or event ([GDD-D137](../decision
 - **The pressure to leave:** time alone reaches tier 1 at 2:30 and tier 2 at 5:00; past wave 4 the clock runs double, so the team that farms before pressing E meets walkers, then Elites, more often. Farming stays allowed; it just gets dangerous, and never richer.
 - **On the HUD:** a quiet strip under the scrap count: CRACKDOWN in the State's red, five tier ticks and a thin bar; a new tier pulses once. The Krew says tiers 1, 3 and 5 on the comms card.
 
-### Levels
+### Alerts
 
-Each raid plays at a level, 1 to 5: in an op the op's alert sets it (First Light is level 1); on the climb it is the climb's step. Per level above 1, each value grows by a share of its level-1 value (it adds, it does not compound: walker health is 160, 192, 224, 256, 288):
+Each mission plays at an alert, 1 to 5: in an op the op's alert sets it (First Light is alert 1); on the climb it is the climb's step. Per alert above 1, each value grows by a share of its alert-1 value (it adds, it does not compound: walker health is 160, 192, 224, 256, 288):
 
 | Grows by | What |
 | --- | --- |
@@ -110,21 +110,21 @@ Each raid plays at a level, 1 to 5: in an op the op's alert sets it (First Light
 | +8% | Damage every enemy deals |
 | +20% | Scrap every enemy drops |
 
-The Juggernaut is eased on the early levels: its health and scrap are ×0.5 on level 1, ×0.75 on level 2 and ×0.85 on levels 3 to 5.
+The Juggernaut is eased on the early alerts: its health and scrap are ×0.5 on alert 1, ×0.75 on alert 2 and ×0.85 on alerts 3 to 5.
 
 ### Contracts, sector conditions and twists
 
-Each level draws one contract, one sector condition and one twist from the climb's seed; the same contract or condition never comes twice in a row. The garage shows all three before you drop in; the HUD shows the condition as a chip and the contract as a short strip when its progress changes.
+Each alert draws one contract, one sector condition and one twist from the climb's seed; the same contract or condition never comes twice in a row. The garage shows all three before you drop in; the HUD shows the condition as a chip and the contract as a short strip when its progress changes.
 
-| Contract | Do this in one raid |
+| Contract | Do this in one mission |
 | --- | --- |
 | Bring it down | Drop 2 overpass spans |
 | Full combo | Reach a ×4 combo |
 | Wrecking crew | Destroy 400 blocks of the city |
 
-A contract is shared: completing it pays every living mech 15 scrap × (1 + 0.10 × (level − 1)), rounded (15, 17, 18, 20, 21), into raid scrap at once, so a death still loses it. Failing one costs nothing. A contract the district can't support (Bring it down with no overpass span) is not drawn.
+A contract is shared: completing it pays every living mech 15 scrap × (1 + 0.10 × (alert − 1)), rounded (15, 17, 18, 20, 21), into mission scrap at once, so a death still loses it. Failing one costs nothing. A contract the district can't support (Bring it down with no overpass span) is not drawn.
 
-| Sector condition | Effect for the whole raid |
+| Sector condition | Effect for the whole mission |
 | --- | --- |
 | Reinforced | Buildings take 50% more damage to break, pillars 15% more; collapse scrap doubles |
 | Heat wave | Heat drains 30% slower; the heavy weapon charges 15% faster |
@@ -138,11 +138,11 @@ A contract is shared: completing it pays every living mech 15 scrap × (1 + 0.10
 
 ### Death, victory and the climb
 
-- **Armour:** outside an op every raid starts at full armour; inside an op a mech carries its armour from raid to raid, with no floor, and only a Safehouse rest stop repairs it. A mech is destroyed at 0 armour; the raid is lost when every mech is destroyed.
-- **On death:** you lose the raid's scrap and any salvage crate item. In an op you resume at its last rest stop (First Light, which has none, starts over); on the climb the climb goes back to level 1 on a new seed. Parts, weapon and Netsight upgrades, Netsight unlocks and banked scrap are never lost, and a death puts no wear on parts.
+- **Armour:** outside an op every mission starts at full armour; inside an op a mech carries its armour from mission to mission, with no floor, and only a Safehouse rest stop repairs it. A mech is destroyed at 0 armour; the mission is lost when every mech is destroyed.
+- **On death:** you lose the mission's scrap and any salvage crate item. In an op you resume at its last rest stop (First Light, which has none, starts over); on the climb the climb goes back to alert 1 on a new seed. Parts, weapon and Netsight upgrades, Netsight unlocks and banked scrap are never lost, and a death puts no wear on parts.
 - **Starter mech:** the starter build (minigun, pile-bunker, jump-jets, Reactor Mk1) is free and can't be lost, so a pilot with no scrap can always drop in.
-- **Victory:** taking an op's Uplink node completes the op. On the climb, extracting level 5 completes it ("CLIMB COMPLETE") and the next climb starts at level 1 with everything kept.
-- **Seed:** every raid's seed decides its contracts, conditions, twists, where enemies land, pod timing and the other random draws. Each op's raids are seeded from the save, so quitting never rerolls them. A typed seed (or a seed and level, such as `1234-L2`) applies only to a Sweep of a taken op, and to the climb.
+- **Victory:** taking an op's Uplink node completes the op. On the climb, extracting alert 5 completes it ("CLIMB COMPLETE") and the next climb starts at alert 1 with everything kept.
+- **Seed:** every mission's seed decides its contracts, conditions, twists, where enemies land, pod timing and the other random draws. Each op's missions are seeded from the save, so quitting never rerolls them. A typed seed (or a seed and alert, such as `1234-L2`) applies only to a Sweep of a taken op, and to the climb.
 - **Your campaign travels with you:** the save code carries your bank, parts, upgrades, Netsight powers, records, collections and op progress, so a campaign can be picked up later or on another machine. It is the only save: no save file is written (kr0, 2026-11-18). Settings are kept on the device.
 
 ## Controls and camera
@@ -160,11 +160,11 @@ A third-person twin-stick: the legs and the torso are steered separately, so you
 | Space | Jump-jet, the vertical boost; one per airtime, back on landing |
 | Tab | Open or close the Netsight map; with it open, 1 to 3 cast your Netsight powers at the map cursor |
 | R | Trace, always available |
-| Middle mouse | Ping, the crew marker |
+| Middle mouse | Ping, the team marker |
 | E (hold) | Activate the Uplink terminal |
 | Enter | The main button of an open screen; extract now when the zone is charged |
-| Esc | Close the map; otherwise the pause screen (it pauses the raid for everyone, co-op too) |
-| H | Hide tips for the rest of the raid |
+| Esc | Close the map; otherwise the pause screen (it pauses the mission for everyone, co-op too) |
+| H | Hide tips for the rest of the mission |
 
 - **Camera:** a chase camera behind the mech, with four views in Settings: Chase (default), Far chase, Shoulder and Top-down. Walls between the lens and the mech fade out of the way, and the lens never sits inside a building or a big enemy. Taking damage never moves or zooms the camera. Screen shake comes from your own heavy shots, blasts, a walker's charge hitting you, chunks breaking, collapses and pod landings, with hard caps so the screen stays readable.
 - **Aiming:** the crosshair follows the first surface under the cursor and snaps to an enemy under it; that snap is how you hit a rooftop sniper.
@@ -217,7 +217,7 @@ Every hit on an enemy is worked out in this order and rounded once at the end:
 11. The Juggernaut: × 2 with armour ignored while its chest core is open, × 0.6 otherwise.
 12. × 3 for the flash-vent and mortar against tick drones.
 
-Damage to mechs is the enemy's damage × the level's damage scale (and × 1.25 for an Elite); power, upgrades and grades don't apply.
+Damage to mechs is the enemy's damage × the alert's damage scale (and × 1.25 for an Elite); power, upgrades and grades don't apply.
 
 ### Heat
 
@@ -236,7 +236,7 @@ Netsight is the Krew's hack of the district grid: a holographic overview map whe
 
 - **Open and close:** Tab toggles the map; the camera cuts to the overview at once. While it is open the mech **braces**: it can't move, fire, dash or jet and takes half damage, and a shield dome shows the partner to cover it. Time never slows, solo or co-op.
 - **The map:** enemies as heat signatures, mechs as icons in their pilot's colour, pods, Pings, the Uplink and the route once it opens. The cursor starts on your mech and previews a power's footprint and how many enemies it covers.
-- **Bandwidth:** each pilot's casting meter, 0 to 100, starting empty, with no passive fill. It fills from your own Perfects (only when the heavy hits an enemy), kills and chunk breaks; overflow is wasted. A good raid earns 4 to 6 casts.
+- **Bandwidth:** each pilot's casting meter, 0 to 100, starting empty, with no passive fill. It fills from your own Perfects (only when the heavy hits an enemy), kills and chunk breaks; overflow is wasted. A good mission earns 4 to 6 casts.
 
 | Gain | Bandwidth |
 | --- | --- |
@@ -251,7 +251,7 @@ Netsight is the Krew's hack of the district grid: a holographic overview map whe
 
 - **Powers and Trace:** **Trace (R)** is every pilot's default, always on R and never in a slot. The **powers** (Blackout, Decoy and Supply) go in slots, picked in the garage. Every pilot starts with two slots holding Blackout and Decoy. **Supply** and a **third slot** are separate unlocks a salvage crate can give; Supply can go in any slot once unlocked.
 - **Casting:** a power is cast from the map with 1, 2 or 3 at the map cursor; the map holds for a beat to show the result. Trace is cast with R at any time, map open or not. Too little Bandwidth: nothing happens and the card flashes "You need more bandwidth".
-- **Upgrades:** each power, and Trace, goes from Mk I to Mk III in the garage for 35 scrap, then 70. Each level cuts its Bandwidth cost by 15%. Levels are never lost.
+- **Upgrades:** each power, and Trace, goes from Mk I to Mk III in the garage for 35 scrap, then 70. Each Mk cuts its Bandwidth cost by 15%. Upgrades are never lost.
 
 | Power | Cost Mk I / II / III | Effect |
 | --- | --- | --- |
@@ -281,7 +281,7 @@ A mech is a frame with six slots: Core, Arm-R (light gun), Arm-L (heavy weapon),
 
 ### Parts
 
-The garage sells 22 parts in three rarities. The four starters are free. Every other part is for sale from level 1 and owned for good once bought.
+The garage sells 22 parts in three rarities. The four starters are free. Every other part is for sale from alert 1 and owned for good once bought.
 
 | Slot | Part | Rarity · price | Stat change | What it does, and what it costs you |
 | --- | --- | --- | --- | --- |
@@ -312,7 +312,7 @@ Every part is designed to pass six checks: one verb it adds to play, a cost you 
 
 ### Weapon upgrades
 
-Every weapon (the light guns, the heavy weapons, the mortar and the flash-vent) can be upgraded twice, Mk I to Mk III. Each level adds 10% damage to enemies (Mk II 110%, Mk III 120%); heat, rate of fire, range and damage to the city don't change. The level belongs to the owned part, survives swapping and death, and starter weapons can be upgraded too.
+Every weapon (the light guns, the heavy weapons, the mortar and the flash-vent) can be upgraded twice, Mk I to Mk III. Each Mk adds 10% damage to enemies (Mk II 110%, Mk III 120%); heat, rate of fire, range and damage to the city don't change. The Mk belongs to the owned part, survives swapping and death, and starter weapons can be upgraded too.
 
 | Rarity | Mk I → II | Mk II → III |
 | --- | --- | --- |
@@ -322,7 +322,7 @@ Every weapon (the light guns, the heavy weapons, the mortar and the flash-vent) 
 
 ### Wear and repair
 
-- On extract, each fitted part that is not a starter gains wear equal to 10% of the damage the mech took in the raid ÷ its max armour, up to 100%.
+- On extract, each fitted part that is not a starter gains wear equal to 10% of the damage the mech took in the mission ÷ its max armour, up to 100%.
 - Wear cuts every stat change that helps you by that percentage; costs and upgrade levels stay as they are.
 - Repair restores a part fully for its price × its wear × 25% (common), 50% (rare) or 75% (epic), rounded up. The garage's one Repair button repairs fitted parts in slot order and skips any the bank can't cover. Starters never wear.
 
@@ -332,18 +332,18 @@ The garage is the only place your build changes: the Krew's garage, one bay, you
 
 - **Parts:** six slot tabs, a short part list (owned, or the price), three stat bars (Armour, Speed, Heat) showing the change, and Power and Weight chips when the part changes them. One button says what it does: FIT, BUY FROM DAO · 79, NEED 30 MORE, LOCKED or FITTED. Upgrade and repair sit under it.
 - Buying pays the full price from banked scrap; swapping back to an owned part is free; nothing is sold back. Core and Shoulder can be left empty.
-- **Netsight powers:** shows Blackout, Decoy, Supply and Trace with their level and cost, puts powers in the slots, upgrades them, and says a salvage crate can unlock what is locked.
-- **Next raid (Dao's card):** the level you are about to play, its contract, sector condition and twist, so you can fit for them. A part a crate gave is marked "New".
+- **Netsight powers:** shows Blackout, Decoy, Supply and Trace with their Mk and cost, puts powers in the slots, upgrades them, and says a salvage crate can unlock what is locked.
+- **Next mission (Dao's card):** the alert you are about to play, its contract, sector condition and twist, so you can fit for them. A part a crate gave is marked "New".
 - **Replay a seed:** the seed field and the twist (the save code has its own button).
-- **Drop in** starts the raid; in co-op both pilots shop, then both ready up.
+- **Drop in** starts the mission; in co-op both pilots shop, then both ready up.
 
 ### Collection
 
-Each pilot keeps a collection of the State's posters they have torn down, the monsters they have met, and the vows and Safehouse chapels they have seen. It travels with their save code, is their own in co-op, and starts empty with a new campaign. The **Collection** screen opens from the title (and from a garage button, **Planned**, [GDD-D140](../decisions/gdd-decisions.md)) and has three tabs; whatever the last raid added wears a NEW sticker until the screen has been seen.
+Each pilot keeps a collection of the State's posters they have torn down, the monsters they have met, and the vows and Safehouse chapels they have seen. It travels with their save code, is their own in co-op, and starts empty with a new campaign. The **Collection** screen opens from the title (and from a garage button, **Planned**, [GDD-D140](../decisions/gdd-decisions.md)) and has three tabs; whatever the last mission added wears a NEW sticker until the screen has been seen.
 
-- **Posters:** the State's propaganda comes in 8 cuts: a brick-and-hands, an eye-crowd, a feeds-all, a gear-heart, a labor-tower, a many-hands, an officer-and-drones, and the eye-truss plaza screen. Tearing down a board that shows a cut the pilot has not collected is a **new poster**: it pays 10 scrap in all (see Economy), and the cut joins the collection when the raid is banked; a death or a downed pilot banks nothing and loses it. In co-op the pilot whose shot, heavy or collapse tore the board gets the cut; for a collapse, the pilot whose hit last damaged the chunk takes every cut on it. A collected cut shows its art with the State's lettering cropped away; an uncollected one is a silhouette with "?". At most 8 new posters a campaign, so it rewards exploring and is no farm. **Planned:** the megacorps' ads are propaganda too: each ad cut is a card in the Posters tab, collected, paid and lost the same way as a State cut ([GDD-D150](../decisions/gdd-decisions.md)). The tab keeps one propaganda count: the ad cuts add to the 8 State cuts, and the new posters a campaign can find grow to match.
-- **Monsters:** seven monsters can be discovered: the Riot drone, Police walker, Rooftop sniper, Tick drone, Bulwark, Juggernaut and the Warden. A monster is discovered when it appears in a raid the pilot extracts from (its landing is enough; no kill needed): it joins every pilot who banks that raid, so a downed pilot discovers nothing. Discovery pays nothing. A "NEW MONSTER" chip shows the first time one appears in a raid. A discovered monster shows its art, its name and one line of its lore; an undiscovered one is a silhouette with "?". The Warden can only be discovered once it plays (see The campaign), and until then nothing rewards a full bestiary.
-- **Vows:** every vow a Safehouse shows the pilot, taken or not, and every chapel art the pilot sees joins the collection the moment it is shown; a Safehouse is between raids, so there is nothing to bank or lose. A seen vow shows its name, its kind (buff, price or mix) and its exact text; an unseen one is a "?" card. The chapel arts seen show above them: one card today, whichever chapel the Safehouse showed. **Planned:** each of the three chapels (the furnace chapel, the overpass shrine and the rooftop glasshouse) is its own card, and each new Safehouse art a district adds is a new card ([GDD-D144](../decisions/gdd-decisions.md)).
+- **Posters:** the State's propaganda comes in 8 cuts: a brick-and-hands, an eye-crowd, a feeds-all, a gear-heart, a labor-tower, a many-hands, an officer-and-drones, and the eye-truss plaza screen. Tearing down a board that shows a cut the pilot has not collected is a **new poster**: it pays 10 scrap in all (see Economy), and the cut joins the collection when the mission is banked; a death or a downed pilot banks nothing and loses it. In co-op the pilot whose shot, heavy or collapse tore the board gets the cut; for a collapse, the pilot whose hit last damaged the chunk takes every cut on it. A collected cut shows its art with the State's lettering cropped away; an uncollected one is a silhouette with "?". At most 8 new posters a campaign, so it rewards exploring and is no farm. **Planned:** the megacorps' ads are propaganda too: each ad cut is a card in the Posters tab, collected, paid and lost the same way as a State cut ([GDD-D150](../decisions/gdd-decisions.md)). The tab keeps one propaganda count: the ad cuts add to the 8 State cuts, and the new posters a campaign can find grow to match.
+- **Monsters:** seven monsters can be discovered: the Riot drone, Police walker, Rooftop sniper, Tick drone, Bulwark, Juggernaut and the Warden. A monster is discovered when it appears in a mission the pilot extracts from (its landing is enough; no kill needed): it joins every pilot who banks that mission, so a downed pilot discovers nothing. Discovery pays nothing. A "NEW MONSTER" chip shows the first time one appears in a mission. A discovered monster shows its art, its name and one line of its lore; an undiscovered one is a silhouette with "?". The Warden can only be discovered once it plays (see The campaign), and until then nothing rewards a full bestiary.
+- **Vows:** every vow a Safehouse shows the pilot, taken or not, and every chapel art the pilot sees joins the collection the moment it is shown; a Safehouse is between missions, so there is nothing to bank or lose. A seen vow shows its name, its kind (buff, price or mix) and its exact text; an unseen one is a "?" card. The chapel arts seen show above them: one card today, whichever chapel the Safehouse showed. **Planned:** each of the three chapels (the furnace chapel, the overpass shrine and the rooftop glasshouse) is its own card, and each new Safehouse art a district adds is a new card ([GDD-D144](../decisions/gdd-decisions.md)).
 
 ## Pods and the salvage crate
 
@@ -358,11 +358,11 @@ Pods are one-use boosts that land during a wave, and every pod is a race.
 | Field repair | 70% | Restores 40% of the taker's max armour |
 | Overclock | 30% | For 15 s the taker attacks 1.5 times as fast (light gun and ATB), deals 25% more damage and builds heat 1.5 times as fast. A drone that takes it fires twice as fast; a walker gains nothing |
 
-**Salvage crate:** the raid's first Elite carries one on its back and drops it where it dies. A pilot who touches it gets one random thing they don't have yet: a part (free, not fitted), Supply, or the third Netsight slot, each equally likely. The item is kept if its pilot extracts and lost on a death, including being down when the team extracts ([GDD-D136](../decisions/gdd-decisions.md)). Enemies can't take it. Only one crate item per climb: once one is extracted, the rest of that climb has no crate. A pilot who already has everything gets none.
+**Salvage crate:** the mission's first Elite carries one on its back and drops it where it dies. A pilot who touches it gets one random thing they don't have yet: a part (free, not fitted), Supply, or the third Netsight slot, each equally likely. The item is kept if its pilot extracts and lost on a death, including being down when the team extracts ([GDD-D136](../decisions/gdd-decisions.md)). Enemies can't take it. Only one crate item per climb: once one is extracted, the rest of that climb has no crate. A pilot who already has everything gets none.
 
 ## Economy
 
-Scrap is the only currency. One cube is one scrap, and cubes must be picked up: they fly to a mech within 19 m (44 m with the Salvage magnet). Each pilot keeps their own raid wallet from the cubes they pick up.
+Scrap is the only currency. One cube is one scrap, and cubes must be picked up: they fly to a mech within 19 m (44 m with the Salvage magnet). Each pilot keeps their own mission wallet from the cubes they pick up.
 
 | Source | Cubes |
 | --- | --- |
@@ -372,38 +372,38 @@ Scrap is the only currency. One cube is one scrap, and cubes must be picked up: 
 | Police walker | 8 to 10 |
 | Bulwark | 10 to 12 |
 | Elite | A walker's cubes (the 1.5 is applied in the payout) |
-| Juggernaut | 18 to 22, × 2 and × its level ease |
+| Juggernaut | 18 to 22, × 2 and × its alert ease |
 | Collapse landing | 2 to 4 for a big piece |
-| Contract | 15 × the level's step, to every living mech |
+| Contract | 15 × the alert's step, to every living mech |
 
-**Dao pays for propaganda.** Every State propaganda board in a district is a target: paste-up posters, banner and plate fields, wall, rooftop and pole billboards and the plaza screen. One hit from any weapon or heavy tears a board down, and a board also comes down with the chunk it hangs on, credited to the pilot whose damage broke that chunk. Dao pays the pilot who tore it 1 scrap into raid scrap, as a contract pays (lost on a death, banked on an extract), at most 20 per pilot per raid; past the cap a board still counts but pays nothing. A **new poster**, a cut the pilot has not collected yet (see Collection), pays 10 in all, once per cut: the board's 1 plus 9 more when the raid is banked (past the cap only the 9; the 9 at the Sweep share on a Sweep or a replayed step). Each pilot also keeps an all-time **Torn** count, carried by the save code and shown on the raid report; it is a count only and unlocks nothing, the Poster collection is the unlock. **Planned:** megacorp ads count as propaganda too: Dao pays for them the same way, they count toward Torn, and their cuts join the Poster collection, and a torn ad adds to the Crackdown like a State board ([GDD-D150](../decisions/gdd-decisions.md)).
+**Dao pays for propaganda.** Every State propaganda board in a district is a target: paste-up posters, banner and plate fields, wall, rooftop and pole billboards and the plaza screen. One hit from any weapon or heavy tears a board down, and a board also comes down with the chunk it hangs on, credited to the pilot whose damage broke that chunk. Dao pays the pilot who tore it 1 scrap into mission scrap, as a contract pays (lost on a death, banked on an extract), at most 20 per pilot per mission; past the cap a board still counts but pays nothing. A **new poster**, a cut the pilot has not collected yet (see Collection), pays 10 in all, once per cut: the board's 1 plus 9 more when the mission is banked (past the cap only the 9; the 9 at the Sweep share on a Sweep or a replayed step). Each pilot also keeps an all-time **Torn** count, carried by the save code and shown on the mission report; it is a count only and unlocks nothing, the Poster collection is the unlock. **Planned:** megacorp ads count as propaganda too: Dao pays for them the same way, they count toward Torn, and their cuts join the Poster collection, and a torn ad adds to the Crackdown like a State board ([GDD-D150](../decisions/gdd-decisions.md)).
 
-**New posters:** tearing down a board with a cut the pilot has not collected (see Garage, Collection) pays 10 scrap instead of 1: the 1 on the tear, and 9 more when the raid is banked, at the Sweep share (60%) when the raid's scrap is (a Sweep, a replayed step, or a raid outside the pilot's own op step).
+**New posters:** tearing down a board with a cut the pilot has not collected (see Garage, Collection) pays 10 scrap instead of 1: the 1 on the tear, and 9 more when the mission is banked, at the Sweep share (60%) when the mission's scrap is (a Sweep, a replayed step, or a mission outside the pilot's own op step).
 
-**Kill payout:** a normal kill pays half its cubes; a kill by a Perfect heavy pays double, so a Perfect kill is worth four normal kills. The combo (+10% a step) and a collapse kill (+15%) add together, then everything multiplies: cubes × payout × Elite (1.5) × level scale × condition × (1 + combo and collapse bonus) × ½ for trickle enemies, rounded once. Example: a level-3 walker that rolls 9 cubes, killed by a Perfect at a ×3 combo: 9 × 2 × 1.4 × 1.2 = 30 scrap. The Juggernaut's cubes are doubled and then eased like its health (×0.5 on level 1).
+**Kill payout:** a normal kill pays half its cubes; a kill by a Perfect heavy pays double, so a Perfect kill is worth four normal kills. The combo (+10% a step) and a collapse kill (+15%) add together, then everything multiplies: cubes × payout × Elite (1.5) × alert scale × condition × (1 + combo and collapse bonus) × ½ for trickle enemies, rounded once. Example: an alert-3 walker that rolls 9 cubes, killed by a Perfect at a ×3 combo: 9 × 2 × 1.4 × 1.2 = 30 scrap. The Juggernaut's cubes are doubled and then eased like its health (×0.5 on alert 1).
 
 | Sink | Cost | Repeatable |
 | --- | --- | --- |
 | Buy a part | 26 to 245 | No |
-| Upgrade a weapon | 35 to 210 a level | Twice per weapon |
+| Upgrade a weapon | 35 to 210 a Mk | Twice per weapon |
 | Upgrade a Netsight power or Trace | 35, then 70 | Twice each |
 | Repair a worn part | price × wear × 25 to 75% | Yes |
-| Revive a co-op partner | 40 × (1 + 0.10 × (level − 1)) from raid scrap | Yes |
+| Revive a co-op partner | 40 × (1 + 0.10 × (alert − 1)) from mission scrap | Yes |
 
 Income is kept low so that buying a part stays earned; upgrades and repairs keep scrap useful once every part is owned. Every part together costs about 2,100 scrap.
 
-**Pacing targets** (what tuning aims for): a raid lasts 6 to 9 minutes and a winning climb 30 to 45; a level-1 extract banks about 60 to 100 scrap per pilot, so the first bought part comes after one or two raids and a full garage takes about four to six climbs; solo extracts about 90% of level-1 raids falling to about 30% at level 5, co-op about 95% falling to about 50%.
+**Pacing targets** (what tuning aims for): a mission lasts 6 to 9 minutes and a winning climb 30 to 45; an alert-1 extract banks about 60 to 100 scrap per pilot, so the first bought part comes after one or two missions and a full garage takes about four to six climbs; solo extracts about 90% of alert-1 missions falling to about 30% at alert 5, co-op about 95% falling to about 50%.
 
 ## Enemies
 
 Security units of the State. They drop in from the sky, wear State red on dark gunmetal, and read by silhouette and red lamps.
 
-| Enemy | Health (level 1) | Behaviour |
+| Enemy | Health (alert 1) | Behaviour |
 | --- | --- | --- |
-| Riot drone | 60 | The basic flier. Hovers at 8 m, sees about 60 m and engages within about 40 m: holds still for a 0.45 s tell, then fires a 7-damage orb every 1.7 s, strafes and holds its range. From level 3 it fires a burst of two: the second orb gets its own 0.45 s tell 0.6 s after the first and leaves about 1.05 s after it; losing sight mid-burst drops the second orb. Fights as a squad (below) |
+| Riot drone | 60 | The basic flier. Hovers at 8 m, sees about 60 m and engages within about 40 m: holds still for a 0.45 s tell, then fires a 7-damage orb every 1.7 s, strafes and holds its range. From alert 3 it fires a burst of two: the second orb gets its own 0.45 s tell 0.6 s after the first and leaves about 1.05 s after it; losing sight mid-burst drops the second orb. Fights as a squad (below) |
 | Police walker | 160, armoured | A hunched four-legged walker. Closes to about 14 m, tells for 0.5 s, then charges in a straight line for 1.8 s: 22 damage and a big shove, plowing through barriers and walls. 0.8 s to recover, 1.1 s before it charges again. Doesn't shoot; sprints and stomps, and hunts as a pack (below) |
 | Elite | 320 (double a walker's) | The Riot Captain: the walkers' officer, an armoured torso on a four-legged ram base, bigger than a walker, with 40% more damage and 1.5 times the scrap. It charges again after half a walker's wait, and carries a riot gun and a shock spear (its kit below). Wave 3 always has one; the first Elite carries the salvage crate |
-| Rooftop sniper | 110 | Perches on roof edges and hops to a new perch every 7 to 10 s. Its laser paints your mech's body for 1.5 s and locks for the last 0.5 s, then fires for 20 every 4 s (every 3.2 s from level 3): it hits only a mech whose body is still within 1.8 m of the locked point, so a sidestep, dash or jump at the lock dodges it, and a wall blocks it. Knock it off its perch (fall damage and a 2 s stun) or catch it on the street |
+| Rooftop sniper | 110 | Perches on roof edges and hops to a new perch every 7 to 10 s. Its laser paints your mech's body for 1.5 s and locks for the last 0.5 s, then fires for 20 every 4 s (every 3.2 s from alert 3): it hits only a mech whose body is still within 1.8 m of the locked point, so a sidestep, dash or jump at the lock dodges it, and a wall blocks it. Knock it off its perch (fall damage and a 2 s stun) or catch it on the street |
 | Tick drone | 18 | Small crawlers in packs that run straight at a mech, climbing walls at half speed when their way is blocked. A tick latches on within 4 m, adds 5 heat a second and detonates after 3 s for 10 damage. A dash flings latched ticks off; any heavy smashes them; the flash-vent and mortar hit them three times as hard |
 | Bulwark | 220, armoured | A slow walker behind a riot shield that blocks every hit within 60° of its front. Bashes at close range for 15 and a big shove. A Perfect heavy or a collapse breaks the shield for 5 s; hits into its back do 50% more. Slow to turn, so one pilot holds it while the other flanks |
 
@@ -420,7 +420,7 @@ A pilot who stays put gets punished. A pilot who has stayed within 14 m of where
 The riot drones hunting a mech fight as its squad. Their orb damage, speed and fire rate are as above, so a pilot who keeps moving meets about what a lone drone gives.
 
 - **Spread:** they take places spread across about 200° round the mech at their firing range, so orbs come from different sides.
-- **Spacing:** no two wind-ups at one mech start closer than 0.2 s apart, so orbs come as a beat from different sides, never one salvo that a single dodge clears. A far or hidden drone never holds up the rest. A level-3 burst's second orb waits its turn the same way; a burst drone that falls more than 1.2 times its range behind drops the burst and waits its full fire time.
+- **Spacing:** no two wind-ups at one mech start closer than 0.2 s apart, so orbs come as a beat from different sides, never one salvo that a single dodge clears. A far or hidden drone never holds up the rest. An alert-3 burst's second orb waits its turn the same way; a burst drone that falls more than 1.2 times its range behind drops the burst and waits its full fire time.
 - **Cover:** a drone that is hit (being aimed at is not enough) ducks behind the nearest wall or roof that blocks the pilot's sight, looking up to 10 m to its sides and back, waits 1 to 1.6 s, then pops out at a new spot in sight and fires. Cover and peek last at most 3 s, then it hunts as usual; it hides at most once every 4 s, counted from the end of its peek. No more than a third of a squad hides at once, rounded down, so a squad of 1 or 2 never hides. No drone hides from a camping pilot, and a marked drone (the last few of a wave, and every drone the Juggernaut calls), one drawn by a Decoy or one going for a pod never hides.
 
 ### The Police walker's sprint and stomp
@@ -445,18 +445,18 @@ The wave's Police walkers (Elites too, never the Bulwark) hunting the same mech 
 
 Every Elite keeps its double charge and carries a riot gun on its right forearm and a police shock spear in its left hand, with three powers. In order of priority:
 
-- **Riot surge** (once a life, from level 2): at half health or less, with a mech within 12 m, it plants the spear. A red ring shrinks over 1.2 s and draws every mech within 12 m toward it at 4 m/s (a dashing mech is not drawn, one on siege treads at half the pull; walking away still works against it). Then it slams: 26 damage at its centre falling to 8 at 8 m, nothing past 8 m, and a 4 m shove outward (siege treads take the damage, not the shove). While it surges it cannot be staggered and takes 60% damage. A Blackout cancels it before the slam, and it may surge again 10 s later.
+- **Riot surge** (once a life, from alert 2): at half health or less, with a mech within 12 m, it plants the spear. A red ring shrinks over 1.2 s and draws every mech within 12 m toward it at 4 m/s (a dashing mech is not drawn, one on siege treads at half the pull; walking away still works against it). Then it slams: 26 damage at its centre falling to 8 at 8 m, nothing past 8 m, and a 4 m shove outward (siege treads take the damage, not the shove). While it surges it cannot be staggered and takes 60% damage. A Blackout cancels it before the slam, and it may surge again 10 s later.
 - **Riot lock:** after a hit leaves it at 80% health or less, it stops for a 0.6 s tell (plates lock with a white-gold flash), then for 3 s takes 65% damage and cannot be staggered or knocked back, while it keeps walking, charging and shooting. A Perfect heavy in the tell cancels it (10 s before the next); a Blackout ends it; 14 s before the next, counted from the lock's end.
 - **The charge**, as a walker's; while it tells and charges it spins the spear in front, so gun and impact hits from within 45° of its front do half. Heavies do full, and a Perfect still stops it.
 - **Spear throw:** at a mech 15 to 30 m away in sight, every 8 s (the first 4 s after it lands, 3 s later for each other Elite alive): a 0.6 s wind-up with a red aim line that tracks, leading the mech, and locks for the last 0.2 s, then a spear at 40 m/s that hits the first mech in its path for 14 and a walker's shove; a shove that ends on a wall does 8 more, and that mech is not shoved by a spear again for 1.5 s. A dash at the lock dodges it, a wall stops it, and a Decoy draws it.
-- **Riot gun:** at a mech 12 to 30 m away in sight, a 1.8 s burst of 6 dodgeable red bolts (4 on level 1), 3 damage each at 20 m/s, aimed where the mech is; then it overheats and vents for 2.4 s, the window to punish it. It does not fire while it tells, charges, recovers, throws, locks or surges, while a Decoy draws it, or for 1 s after its spear hits.
-- Only one Elite at a time winds up a spear or surges. Every damage above grows with the level and the Elite's 40%, like every enemy's. Nothing in the kit is random.
+- **Riot gun:** at a mech 12 to 30 m away in sight, a 1.8 s burst of 6 dodgeable red bolts (4 on alert 1), 3 damage each at 20 m/s, aimed where the mech is; then it overheats and vents for 2.4 s, the window to punish it. It does not fire while it tells, charges, recovers, throws, locks or surges, while a Decoy draws it, or for 1 s after its spear hits.
+- Only one Elite at a time winds up a spear or surges. Every damage above grows with the alert and the Elite's 40%, like every enemy's. Nothing in the kit is random.
 
 ### The Juggernaut, the Uplink boss
 
-The State's answer when the Krew hacks an Uplink: a boss walker far bigger than any Krew mech, moving on its knuckles like a gorilla, with a super-arm that turns into a shield and a chest core that is its weak point. It lands by the terminal 8 s after the Uplink is activated, on every level.
+The State's answer when the Krew hacks an Uplink: a boss walker far bigger than any Krew mech, moving on its knuckles like a gorilla, with a super-arm that turns into a shield and a chest core that is its weak point. It lands by the terminal 8 s after the Uplink is activated, on every alert.
 
-- **Health:** 900 × the level's growth × its ease: 450 on level 1, 810, 1,071, 1,224 and 1,377 on level 5. It takes only 60% of a hit's damage outside its weak-point windows, and light guns do half against its armour. Shoves and knockback don't move it.
+- **Health:** 900 × the alert's growth × its ease: 450 on alert 1, 810, 1,071, 1,224 and 1,377 on alert 5. It takes only 60% of a hit's damage outside its weak-point windows, and light guns do half against its armour. Shoves and knockback don't move it.
 - **Phases:** it changes at two thirds and one third of its health.
 - **Movement:** walks at 6 m/s and gallops at 8.1 m/s when every mech is over 30 m away, but never faster than 8.4 m/s nor than the nearest mech's own top speed: a careful pilot on foot is never run down, only a mistake gets caught.
 - **Charge:** within 30 m it tells for 0.9 s, then charges for 1.8 s at 13.8 m/s, plowing through buildings and pillars: 28 damage and a big shove, then 0.7 s to recover. From the second phase a charge chains straight into the ground smash. A Perfect stagger stops it.
@@ -474,7 +474,7 @@ The State's answer when the Krew hacks an Uplink: a boss walker far bigger than 
 
 ## The district
 
-Each raid is a State district drawn from the climb's seed: a city block that climbs from the Undercity to a podium plaza, about 480 by 336 m and up to 96 m tall.
+Each mission is a State district drawn from the climb's seed: a city block that climbs from the Undercity to a podium plaza, about 480 by 336 m and up to 96 m tall.
 
 - **Shape:** 20 m streets between buildings of varied height, plazas, alleys and a raised overpass deck on pillars. Street level has headroom for a standing mech; the deck spans are the main collapse targets.
 - **Building kinds:** noodle shacks, clinics, transit buildings, State annexes and megacorp towers, each with its own colour and read, so a street says whose street it is.
@@ -490,43 +490,43 @@ Each raid is a State district drawn from the climb's seed: a city block that cli
 - Chunks show cracks before they break. When a chunk breaks, anything no longer connected to the ground creaks for about a second, its footprint shades red, and then it falls as one piece. Break one pillar and a deck is cantilevered; break both under a span and it falls.
 - **Landing:** a collapse crushes enemies under it for 400 damage and hurts mechs for 30. The rubble blocks the street until it is shot away. A big piece scatters scrap cubes.
 - **Demolition:** an enemy killed by a collapse drops 15% more scrap, and a "CRUSHED ×N" callout counts the kills from one event.
-- **Terrain reshaping:** heavy weapons carve breaches and new doorways, so cover and flanking routes change every raid. Damage lasts until the raid ends.
+- **Terrain reshaping:** heavy weapons carve breaches and new doorways, so cover and flanking routes change every mission. Damage lasts until the mission ends.
 
 ## Co-op
 
-Two pilots share one raid and one district, one mech each. The host runs the room; the guest joins with a room code or over the LAN.
+Two pilots share one mission and one district, one mech each. The host runs the room; the guest joins with a room code or over the LAN.
 
-- **The room** plays the host's seed and level, never above the highest level every pilot has reached. Each pilot brings their own build, parts, upgrades and Netsight powers.
+- **The room** plays the host's seed and alert, never above the highest alert every pilot has reached. Each pilot brings their own build, parts, upgrades and Netsight powers.
 - **Colours:** pilot 1 wears pink tags and cyan lamps, pilot 2 cyan tags and pink lamps.
 - **No friendly fire:** player weapons only hurt enemies. Mechs are hurt by enemies and collapses, and a Juggernaut ricochet bolt hits whichever mech is in its path.
-- **Wallets:** each pilot keeps their own raid scrap from the cubes they pick up, and banks it into their own save. The contract pays every living pilot.
+- **Wallets:** each pilot keeps their own mission scrap from the cubes they pick up, and banks it into their own save. The contract pays every living pilot.
 - **Partner down:** the other pilot fights on, and the downed pilot's camera follows them under a banner that says what brings them back.
-- **Revive:** at the clear of waves 1 to 3 and of wave 4, the living pilot with the most scrap who can afford it pays the revive price (40, 44, 48, 52, 56 by level) and the downed mech returns beside them with 30% armour. If nobody can pay, the check waits for the next clear. There is no revive once wave 5 starts.
-- **Down at extract:** if anyone on the team extracts, it counts as a success for every pilot, including one whose mech is down: they move on with the team. The downed pilot banks nothing from that raid, in an op and on the climb ([GDD-D136](../decisions/gdd-decisions.md)).
-- **The room's raid:** the room plays the host's op step at the host's alert, or First Light if the host has not taken it; a host with no op in progress plays the climb.
-- **Results:** each pilot's own climb moves on its own: an extract advances a pilot's level (unless the room played below it), a death sends that pilot's climb back to level 1. A pilot who leaves mid-raid takes a death; if the guest leaves, the host fights on alone; if the host leaves, the raid is over for both.
-- **Pause:** Esc (or opening the feedback form) by any pilot pauses the raid for every pilot: the world stops on the same moment on every machine and everyone sees the pause screen with who paused. Either pilot resumes; resuming runs a 3 s countdown shown to both, and Esc during it pauses again. Each pilot starts at most 3 pauses in any 60 s and holds the raid paused for at most 120 s in all per raid (past either limit Esc opens the menu and the raid keeps running for them); a pause ends by itself after 300 s through the same countdown; if the pilot who paused leaves, the countdown starts; if the host leaves, the raid ends for both. No timer, wave or meter moves while paused.
+- **Revive:** at the clear of waves 1 to 3 and of wave 4, the living pilot with the most scrap who can afford it pays the revive price (40, 44, 48, 52, 56 by alert) and the downed mech returns beside them with 30% armour. If nobody can pay, the check waits for the next clear. There is no revive once wave 5 starts.
+- **Down at extract:** if anyone on the team extracts, it counts as a success for every pilot, including one whose mech is down: they move on with the team. The downed pilot banks nothing from that mission, in an op and on the climb ([GDD-D136](../decisions/gdd-decisions.md)).
+- **The room's mission:** the room plays the host's op step at the host's alert, or First Light if the host has not taken it; a host with no op in progress plays the climb.
+- **Results:** each pilot's own climb moves on its own: an extract advances a pilot's alert (unless the room played below it), a death sends that pilot's climb back to alert 1. A pilot who leaves mid-mission takes a death; if the guest leaves, the host fights on alone; if the host leaves, the mission is over for both.
+- **Pause:** Esc (or opening the feedback form) by any pilot pauses the mission for every pilot: the world stops on the same moment on every machine and everyone sees the pause screen with who paused. Either pilot resumes; resuming runs a 3 s countdown shown to both, and Esc during it pauses again. Each pilot starts at most 3 pauses in any 60 s and holds the mission paused for at most 120 s in all per mission (past either limit Esc opens the menu and the mission keeps running for them); a pause ends by itself after 300 s through the same countdown; if the pilot who paused leaves, the countdown starts; if the host leaves, the mission ends for both. No timer, wave or meter moves while paused.
 
-**Ping (the crew marker):** any pilot can drop a Ping with the middle mouse button where the crosshair points, or at the Netsight map cursor. It reads "Here" on the ground, "Enemy" on an enemy (and follows it), "Pod" on a pod and "Crate" on the salvage crate. Every pilot sees it in the dropper's colour with its label, distance and an edge arrow, plus a short sound. It lasts 8 s (sooner if its target dies or is taken), each pilot has at most 3, and pinging your own Ping again removes it. It changes nothing in play. It works solo too.
+**Ping (the team marker):** any pilot can drop a Ping with the middle mouse button where the crosshair points, or at the Netsight map cursor. It reads "Here" on the ground, "Enemy" on an enemy (and follows it), "Pod" on a pod and "Crate" on the salvage crate. Every pilot sees it in the dropper's colour with its label, distance and an edge arrow, plus a short sound. It lasts 8 s (sooner if its target dies or is taken), each pilot has at most 3, and pinging your own Ping again removes it. It changes nothing in play. It works solo too.
 
 ## Interface
 
 One look on every player screen: cream paper panels in the ink fonts, crew pink and cyan, State red only on State things.
 
-- **Title:** the logo (Metr0niks, HARDLIGHT RAID under it) over a looping diorama of the garage. One main button, CONTINUE · LEVEL N, or NEW CLIMB with no save; under it NEW CLIMB · CO-OP · COLLECTION · SETTINGS · QUIT. A "Have a save code?" card loads a save code. With a save, NEW CLIMB and QUIT ask once and offer to copy the save code first.
-- **Garage:** see Garage. Three tabs named for the crew: PARTS · SPOOKY J, POWERS · DZ33 and NEXT RAID · DAO, the scrap count, a SAVE CODE button and DROP IN; after First Light, Dao's counter opens the city map.
-- **City map:** the six districts, top-down or tilted (T); a route card for the selected op with Start, Resume, Sweep or Leave op. Between an op's raids the **Safehouse** screen shows the chapel full screen and animated, like the title's diorama, with its vow offer over the art (see The campaign), then repair, Continue and Quit.
-- **Drop splash:** DROP IN shows the district's panel full screen for about 2.5 s while the raid loads: the level, the district's name, the contract and condition, and the one-line job. Any key skips it after 1 s; Esc goes back to the garage. There is no briefing screen and no second confirm.
-- **Raid HUD:** top left, ARMOUR, HEAT (orange and LOCKED with seconds during a lockout) and BANDWIDTH as outlined bars, Bandwidth in ten segments with a marker at each power's cost that lights when the meter covers it. Under them the cast list ([1] BLACKOUT 40, [2] DECOY 25, a [3] when the third slot holds a power, [R] TRACE, and [Q] with its cooldown when a shoulder active is fitted), the condition tag, active effects such as Overclock with time left, and the crew comms card. Scrap sits top right. The top line reads WAVE n/4 · k LEFT for waves 1 to 4, then the Uplink beats. A cursor ring shows heat and ATB charge, the timing ring shows during a press, and the combo sits beside it. Marks show a wave's last enemies, edge marks show shooters off screen, and toasts announce waves, pods, collapses and partner events. The contract shows only as a short strip when its progress changes. In solo the bottom of the screen holds nothing but tips and pods.
+- **Title:** the logo (Metr0niks, HARDLIGHT RAID under it) over a looping diorama of the garage. One main button, CONTINUE · ALERT N, or NEW CAMPAIGN with no save; under it NEW CAMPAIGN · CO-OP · COLLECTION · SETTINGS · QUIT. A "Have a save code?" card loads a save code. With a save, NEW CAMPAIGN and QUIT ask once and offer to copy the save code first.
+- **Garage:** see Garage. Three tabs named for the Krew: PARTS · SPOOKY J, POWERS · DZ33 and NEXT MISSION · DAO, the scrap count, a SAVE CODE button and DROP IN; after First Light, Dao's counter opens the city map.
+- **City map:** the six districts, top-down or tilted (T); a route card for the selected op with Start, Resume, Sweep or Leave op. Between an op's missions the **Safehouse** screen shows the chapel full screen and animated, like the title's diorama, with its vow offer over the art (see The campaign), then repair, Continue and Quit.
+- **Drop splash:** DROP IN shows the district's panel full screen for about 2.5 s while the mission loads: the alert, the district's name, the contract and condition, and the one-line job. Any key skips it after 1 s; Esc goes back to the garage. There is no briefing screen and no second confirm.
+- **Mission HUD:** top left, ARMOUR, HEAT (orange and LOCKED with seconds during a lockout) and BANDWIDTH as outlined bars, Bandwidth in ten segments with a marker at each power's cost that lights when the meter covers it. Under them the cast list ([1] BLACKOUT 40, [2] DECOY 25, a [3] when the third slot holds a power, [R] TRACE, and [Q] with its cooldown when a shoulder active is fitted), the condition tag, active effects such as Overclock with time left, and the crew comms card. Scrap sits top right. The top line reads WAVE n/4 · k LEFT for waves 1 to 4, then the Uplink beats. A cursor ring shows heat and ATB charge, the timing ring shows during a press, and the combo sits beside it. Marks show a wave's last enemies, edge marks show shooters off screen, and toasts announce waves, pods, collapses and partner events. The contract shows only as a short strip when its progress changes. In solo the bottom of the screen holds nothing but tips and pods.
 - **Uplink beats:** one card names each step of wave 5: GET TO THE UPLINK with the distance and an edge arrow; HOLD E · HACK IT with a fill ring in reach; DROP THE JUGGERNAUT · THEN HOLD THE ZONE once it is called; HOLD THE ZONE with the charge percent and how many living mechs are inside (PAUSED · NOBODY IN THE ZONE when empty); and at 100% with the boss dead UPLINK READY · EXTRACT ▸ ENTER, a single stamp whose 6 s run-out extracts the team. Krew comms (see Audio) type in through the extraction. The Uplink has one player-facing name, **Uplink**; "Upl1nk", with the 1 in crew pink, is only occasional comms flavour.
 - **Boss:** as the Juggernaut lands a banner reads JUGGERNAUT across the screen once. Its bar docks top centre, lettered JUGGERNAUT, with phase pips, and the Uplink beat sits under it; while the boss's body would cover it the bar moves to the lowest free band. WEAK POINT floats beside the open chest core, never over it.
 - **Netsight map:** a header with the Bandwidth bar and the wave or Uplink beat; big power cards bottom centre with key, name and cost, each counting how many enemies it would catch at the cursor; a controls card; a legend on L. Tab returns to the street; Esc opens the pause.
-- **Pause:** Esc, opening Settings or the feedback form pauses the raid, in co-op for everyone (the screen says who paused, either pilot resumes, and a 3 s countdown runs before the raid moves again); the window losing focus pauses only in solo. Three panels: RESUME, SETTINGS, ABANDON RAID (it asks once: leaving counts as a death) and the tips row; the contract in full (name, what to do, progress, pay, then the level, district and condition) with a SAVE CODE button; and the controls for the fitted parts and the cast slots.
+- **Pause:** Esc, opening Settings or the feedback form pauses the mission, in co-op for everyone (the screen says who paused, either pilot resumes, and a 3 s countdown runs before the mission moves again); the window losing focus pauses only in solo. Three panels: RESUME, SETTINGS, ABANDON MISSION (it asks once: leaving counts as a death) and the tips row; the contract in full (name, what to do, progress, pay, then the alert, district and condition) with a SAVE CODE button; and the controls for the fitted parts and the cast slots.
 - **Wave report:** in each breather a strip under the wave-cleared toast shows that wave's kills, damage dealt and taken, Perfects and scrap. The game never pauses for it.
-- **Raid report:** an extract is a **receipt** from the Krew garage: the raid's scrap by source (kills, spans dropped, the contract paid or FAILED, Dao's pay for torn boards, revives paid), the cubes left on the floor, the salvage crate's item if you carried one, a NEW line with the bonus for the new posters banked (the new cuts shown on cards beside the receipt), and one BANKED total counting up under a BANKED stamp, with BACK TO THE GARAGE and SAVE CODE. When the raid tore a board or met a new monster, a Collection line under it gives the pilot's all-time Torn count and the posters collected out of 8, and names the new monsters. A death is a **MECH DESTROYED** card: what was lost, what is kept, how far you reached, and a button back to the garage. In co-op each pilot's receipt also says whether the partner made it out, went down or is still in the raid.
+- **Mission report:** an extract is a **receipt** from the Krew garage: the mission's scrap by source (kills, spans dropped, the contract paid or FAILED, Dao's pay for torn boards, revives paid), the cubes left on the floor, the salvage crate's item if you carried one, a NEW line with the bonus for the new posters banked (the new cuts shown on cards beside the receipt), and one BANKED total counting up under a BANKED stamp, with BACK TO THE GARAGE and SAVE CODE. When the mission tore a board or met a new monster, a Collection line under it gives the pilot's all-time Torn count and the posters collected out of 8, and names the new monsters. A death is a **MECH DESTROYED** card: what was lost, what is kept, how far you reached, and a button back to the garage. In co-op each pilot's receipt also says whether the partner made it out, went down or is still in the mission.
 - **Save code:** the one code the player sees (it carries the campaign, see Death, victory and the climb), behind a SAVE CODE button on the report, the pause and the garage; the button copies it. The seed's replay code lives only in the garage's Replay a seed field.
-- **Teaching:** no tutorial screens. The game teaches through the level and short nudges: when a feature goes unused (moving, jumping and dashing, firing, the heavy, Trace, Netsight, casting) a small tip nudges you, and a tip marks the first time an important moment happens (first overheat, first Elite and its crate, the boss, the zone charging). One at a time, never while you are taking damage, never again once you have used the feature. Tips can be turned off in Settings or hidden for the raid with H.
-- **Settings:** camera view, master, music and effects volume, mouse sensitivity, invert Y, Show tips and reduced effects (also F8 in the raid: every motion becomes a fade), plus display and diagnostics (VSync, render scale, FPS monitor, an opt-in performance log and a bug report), saved on this device. Keys can be remapped in a key file; a Keys row in Settings is **Planned**.
+- **Teaching:** no tutorial screens. The game teaches through the district and short nudges: when a feature goes unused (moving, jumping and dashing, firing, the heavy, Trace, Netsight, casting) a small tip nudges you, and a tip marks the first time an important moment happens (first overheat, first Elite and its crate, the boss, the zone charging). One at a time, never while you are taking damage, never again once you have used the feature. Tips can be turned off in Settings or hidden for the mission with H.
+- **Settings:** camera view, master, music and effects volume, mouse sensitivity, invert Y, Show tips and reduced effects (also F8 in the mission: every motion becomes a fade), plus display and diagnostics (VSync, render scale, FPS monitor, an opt-in performance log and a bug report), saved on this device. Keys can be remapped in a key file; a Keys row in Settings is **Planned**.
 
 ## Feel
 
@@ -543,7 +543,7 @@ Presentation only: none of it pauses or slows the fight.
 
 The look is **ink cyberpunk**: heavy brush outlines, hatching and flat washes, as if a comic page were lit by neon. The full guide is the [art bible](../art/bible.md); reference art starts at [art/CANON.md](../art/CANON.md).
 
-- **Day to night:** a raid starts in daylight: a blue sky with flat inked clouds, cream sunlight, signs and lamps dark. When the Uplink is activated and the Juggernaut lands, the sky turns through a warm dusk to night over 45 s: lamps, then signs, then windows light up room by room, and neon takes over. The climax of every raid happens at night.
+- **Day to night:** a mission starts in daylight: a blue sky with flat inked clouds, cream sunlight, signs and lamps dark. When the Uplink is activated and the Juggernaut lands, the sky turns through a warm dusk to night over 45 s: lamps, then signs, then windows light up room by room, and neon takes over. The climax of every mission happens at night.
 - **Night:** indigo sky with pink and cyan neon glow, sodium street lamps, lit window runs, sign light spilling onto walls, haze in the distance. Neon is the only saturated light.
 - **Colour rules:** pink (`#ff4f9a`) and cyan (`#38e1ff`) belong to the Krew. The State's units and their lasers are **red** on dark gunmetal; government red never goes on a Krew mech, and pink or cyan never on the State. Each building kind keeps its own muted colour, below the neon.
 - **The Krew's mechs:** hand-made and loved: rounded torsos, asymmetric bolt-on parts, visible repairs, one big readable tool. The default skin is Night Krew: graphite plates with glowing neon tags and lamps in the pilot's pink or cyan, and a neon edge line.
@@ -553,7 +553,7 @@ The look is **ink cyberpunk**: heavy brush outlines, hatching and flat washes, a
 
 ## Audio
 
-Direction: synthwave and retrowave. Analog-style synth bass, gated reverb drums, arpeggiated leads and neon pads. Effects are chunky, mechanical and punchy with a synthetic edge: servo whine, heavy metal impacts and filtered sub-bass for big hits. Music follows the raid; effects carry the information the player needs.
+Direction: synthwave and retrowave. Analog-style synth bass, gated reverb drums, arpeggiated leads and neon pads. Effects are chunky, mechanical and punchy with a synthetic edge: servo whine, heavy metal impacts and filtered sub-bass for big hits. Music follows the mission; effects carry the information the player needs.
 
 - **Mix:** warnings (collapse creak, enemy tells, overheat, low armour) always cut through. The ring's grade sounds play on release with no delay. Rapid repeats (minigun, pickups, block hits) vary in pitch and are limited in number. In co-op the partner's sounds are slightly quieter.
 - **Music:** title and garage theme; the drop splash; a combat loop for the waves; a harder boss layer while the Juggernaut is alive; a breather between waves; the extract sting; the climb-over sting; the victory theme.
@@ -564,14 +564,14 @@ Direction: synthwave and retrowave. Analog-style synth bass, gated reverb drums,
 
 | Content | Count |
 | --- | --- |
-| Modes | 1, the Raid, solo or two-player co-op |
-| Ops | 6 on the city map; 1 playable (First Light), the rest wait for Convoy and Strike |
-| Levels per climb | 5 |
-| Waves per raid | 5, plus the extraction |
+| Modes | 1, missions, solo or two-player co-op |
+| Ops | 6 on the city map; 1 playable (First Light), the rest wait for Convoy and Sabotage |
+| Alerts per climb | 5 |
+| Waves per mission | 5, plus the extraction |
 | Enemy types | 6: riot drone, police walker, Elite, rooftop sniper, tick drone, Bulwark |
 | Bosses | 1 in play: the Juggernaut. **In progress:** the Warden as the Uplink boss and the Juggernaut on the overpass in wave 3, built behind a switch that is off ([GDD-D133](../decisions/gdd-decisions.md), [GDD-D134](../decisions/gdd-decisions.md), Accepted) |
 | Parts | 22 in 6 slots and 3 rarities (4 free starters) |
-| Upgradable weapons | 9, two levels each |
+| Upgradable weapons | 9, two alerts each |
 | Netsight | 3 powers and Trace, two upgrade levels each; up to 3 slots |
 | Pods | 2: Field repair, Overclock |
 | Contracts | 3 |
@@ -582,14 +582,14 @@ More bosses (the sniper bosses; the Warden is in progress, see The campaign), en
 
 ## The campaign
 
-The campaign turns one raid played over and over into ops across the city. The rules, numbers and mockups are in the [campaign spec](plans/2026-11-16-campaign-spec.md); the choices are [GDD-D123](../decisions/gdd-decisions.md) to [GDD-D127](../decisions/gdd-decisions.md) and [GDD-D129](../decisions/gdd-decisions.md) to [GDD-D132](../decisions/gdd-decisions.md). Each part below says whether it plays today.
+The campaign turns one mission played over and over into ops across the city. The rules, numbers and mockups are in the [campaign spec](plans/2026-11-16-campaign-spec.md); the choices are [GDD-D123](../decisions/gdd-decisions.md) to [GDD-D127](../decisions/gdd-decisions.md) and [GDD-D129](../decisions/gdd-decisions.md) to [GDD-D132](../decisions/gdd-decisions.md). Each part below says whether it plays today.
 
 **Built (on main, 2026-11-18)**
 
-- **First Light.** A new save starts with **op 1, First Light**: one Uplink raid in the Undercity at level 1, which ends with the Uplink flipping to the Krew. Its extract takes the Undercity's **Uplink node** and opens the city map.
-- **The city map** (Dao's counter in the garage, after First Light): the six districts in a top-down view or tilted (T), each done, open or locked; a selected op shows its route card (the steps, alert, boss, signature rule) and what it gives. Op 2's reward reads **Longshot · COMING SOON**, and the garage shows the Longshot greyed with NOT YET AVAILABLE, until frames are built (see Frames and a simple kit, Planned). Completing an op takes the district's Uplink node for good and unlocks the next districts; unlocked districts stay unlocked (the Undercity unlocks the Foundry Belt and the Night Bazaar, both unlock the Stacks, then the Glass Quarter, then the Ministry Core). A taken op can be replayed as a **Sweep**: 60% of the scrap, no crate. First Light is the Undercity's op, so after it a solo pilot always redoes First Light as the Undercity's Uplink mission (a Sweep) until the next op plays; Drop in never brings back the climb ([GDD-D148](../decisions/gdd-decisions.md), kr0 2026-11-19). An op whose route holds a raid type that is not built reads NOT BUILT YET and cannot start (no stand-ins, kr0 2026-11-18); today that is ops 2 to 6.
-- **Op rules.** One op at a time (leave it to start another). A death costs that raid's scrap and resumes the op at its last rest stop. Armour carries from raid to raid with no floor. Refits (frame, parts, powers, upgrades) happen only in the garage before an op's first raid; a **Safehouse** rest stop repairs, offers vows and is the checkpoint. When the team extracts, every pilot present moves on and takes the node, but a pilot who was down banks nothing from that raid. Progress is carried only by the save code.
-- **Safehouse.** A Safehouse is a small chapel with plants, a pocket of calm in the city. Arriving, the pilot sees it full screen and animated, like the title: a friendly cyberpunk Catholic chapel with candles, stained glass and plants. Each visit shows one of three chapels, picked per visit so repeats vary: a furnace chapel in the Foundry, a shrine under an overpass, or a rooftop glasshouse; a Foundry Belt op shows its furnace chapel about half the time, and a stop keeps its chapel across a quit and resume. Over the art sit **3 vows** drawn at random from the vows the pilot does not hold (fewer when fewer are left); the pilot takes **one** or walks on with none, then repairs, continues or quits. The draw comes from the campaign's own seed, the op and the step, so each campaign sees different offers. A vow passed over is not used up: it can be offered again at a later Safehouse. Quitting and resuming shows the same three, and each Safehouse step offers once per campaign. A vow taken is **kept for the whole campaign**: every op, every level, every raid kind, and a death does not remove it. Vows are never carried between campaigns: a new campaign starts with none. Vows stack (armour multipliers multiply). Each pilot's vows are their own; a co-op raid applies no vows and the Safehouse screen says so. **Planned:** the room plays under the host's vows, shown to every pilot on the drop splash ([GDD-D144](../decisions/gdd-decisions.md)). The vows, each a change to numbers the game already has:
+- **First Light.** A new save starts with **op 1, First Light**: one Uplink raid in the Undercity at alert 1, which ends with the Uplink flipping to the Krew. Its extract takes the Undercity's **Uplink node** (on screen: UPLINK TAKEN, and the district reads KREW-HELD on the city map, [GDD-D151](../decisions/gdd-decisions.md)) and opens the city map.
+- **The city map** (Dao's counter in the garage, after First Light): the six districts in a top-down view or tilted (T), each done, open or locked; a selected op shows its route card (the steps, alert, boss, signature rule) and what it gives. Op 2's reward reads **Longshot · COMING SOON**, and the garage shows the Longshot greyed with NOT YET AVAILABLE, until frames are built (see Frames and a simple kit, Planned). Completing an op takes the district's Uplink node for good and unlocks the next districts; unlocked districts stay unlocked (the Undercity unlocks the Foundry Belt and the Night Bazaar, both unlock the Stacks, then the Glass Quarter, then the Ministry Core). A taken op can be replayed as a **Sweep**: 60% of the scrap, no crate. First Light is the Undercity's op, so after it a solo pilot always redoes First Light as the Undercity's Uplink mission (a Sweep) until the next op plays; Drop in never brings back the climb ([GDD-D148](../decisions/gdd-decisions.md), kr0 2026-11-19). An op whose route holds a mission type that is not built reads NOT BUILT YET and cannot start (no stand-ins, kr0 2026-11-18); today that is ops 2 to 6.
+- **Op rules.** One op at a time (leave it to start another). A death costs that mission's scrap and resumes the op at its last rest stop. Armour carries from mission to mission with no floor. Refits (frame, parts, powers, upgrades) happen only in the garage before an op's first mission; a **Safehouse** rest stop repairs, offers vows and is the checkpoint. When the team extracts, every pilot present moves on and takes the node, but a pilot who was down banks nothing from that mission. Progress is carried only by the save code.
+- **Safehouse.** A Safehouse is a small chapel with plants, a pocket of calm in the city. Arriving, the pilot sees it full screen and animated, like the title: a friendly cyberpunk Catholic chapel with candles, stained glass and plants. Each visit shows one of three chapels, picked per visit so repeats vary: a furnace chapel in the Foundry, a shrine under an overpass, or a rooftop glasshouse; a Foundry Belt op shows its furnace chapel about half the time, and a stop keeps its chapel across a quit and resume. Over the art sit **3 vows** drawn at random from the vows the pilot does not hold (fewer when fewer are left); the pilot takes **one** or walks on with none, then repairs, continues or quits. The draw comes from the campaign's own seed, the op and the step, so each campaign sees different offers. A vow passed over is not used up: it can be offered again at a later Safehouse. Quitting and resuming shows the same three, and each Safehouse step offers once per campaign. A vow taken is **kept for the whole campaign**: every op, every alert, every mission type, and a death does not remove it. Vows are never carried between campaigns: a new campaign starts with none. Vows stack (armour multipliers multiply). Each pilot's vows are their own; a co-op mission applies no vows and the Safehouse screen says so. **Planned:** the room plays under the host's vows, shown to every pilot on the drop splash ([GDD-D144](../decisions/gdd-decisions.md)). The vows, each a change to numbers the game already has:
   - **Gardener** (buff): a Field repair pod heals 55% of max armour instead of 40%.
   - **Still Water** (buff): heat drains 25 a second instead of 20, and an overheat locks for 2.5 s instead of 3.
   - **Tithe** (price): 100 scrap into the bank now; Safehouse repairs cost double from then on (1 scrap per 2 armour).
@@ -598,79 +598,77 @@ The campaign turns one raid played over and over into ops across the city. The r
   - **Swarm** (mix): every wave holds 2 more drones (up to 8 at once); a normal kill pays 0.7 of the enemy's scrap instead of half.
   - **Hunted** (mix): the approach trickle keeps up to 4 alive and the charge trickle up to 6; trickle kills pay full scrap.
   - **Overdrive** (mix): an Overclock lasts 22 s instead of 15, and its heat is ×2 instead of ×1.5.
-  - **Iron** (mix): enemy damage grows 12% a level instead of 8%; a Perfect kill pays ×2.6 instead of ×2.
+  - **Iron** (mix): enemy damage grows 12% an alert instead of 8%; a Perfect kill pays ×2.6 instead of ×2.
   - **Quick Feet** (mix): the dash cooldown is 1 s instead of 1.3; max armour ×0.9.
 - **The garage** is still today's garage screen, with Dao's counter and a line for the op in progress; Spooky J's bench and Dz33's rig as places are not built.
 
 **In progress**
 
-- **The Foundry Belt (op 2).** Its generator and district hookup are on main; the raid on it (raid kinds, garrisons, the Furnace draft) is being built ([GDD-D130](../decisions/gdd-decisions.md), [GDD-D131](../decisions/gdd-decisions.md)).
-- **Convoy:** an Overwatch-style escort, 15 to 20 minutes in three acts, eight distinct stops and a team-chosen route branch; the truck moves only while a pilot is within 12 m of it, and a destroyed truck loses the raid at once ([GDD-D129](../decisions/gdd-decisions.md), [GDD-D132](../decisions/gdd-decisions.md)). Not playable until its slice lands.
+- **The Foundry Belt (op 2).** Its generator and district hookup are on main; the mission on it (mission types, garrisons, the Furnace draft) is being built ([GDD-D130](../decisions/gdd-decisions.md), [GDD-D131](../decisions/gdd-decisions.md)).
+- **Convoy:** an Overwatch-style escort, 15 to 20 minutes in three acts, eight distinct stops and a team-chosen route branch; the truck moves only while a pilot is within 12 m of it, and a destroyed truck loses the mission at once ([GDD-D129](../decisions/gdd-decisions.md), [GDD-D132](../decisions/gdd-decisions.md)). Not playable until its slice lands.
 - **The Warden at the Uplink and the Juggernaut on the overpass** ([GDD-D133](../decisions/gdd-decisions.md), [GDD-D134](../decisions/gdd-decisions.md), Accepted 2026-11-18): the Warden (two riders, legs to break, a barrage) becomes the Uplink boss at every Uplink, and the Juggernaut moves to wave 3 in the Elite's place, landing on an overpass span and smashing the road; it chases, charges and shoulder-bashes as the Uplink Juggernaut does and has its shorter openings. Both are built behind one switch that stays off until kr0 says the Warden looks good; its fight is being tuned. The rules move into Enemies when the switch flips on.
 
 **Planned**
 
-- **Strike:** plant explosive charges at several guarded sites across the district ([GDD-D129](../decisions/gdd-decisions.md)). Districts are bigger so each can hold every raid type.
+- **Sabotage:** plant explosive charges at several guarded sites across the district ([GDD-D129](../decisions/gdd-decisions.md)). Districts are bigger so each can hold every mission type.
 - **More rest stops:** the Bazaar stall and the Salvage yard (shop and repair, never refit).
 - **Frames and a simple kit:** every pilot starts with the **Breaker**; the **Longshot** and others unlock with Uplink nodes, chosen in the garage before each op. Five slots (Light arm, Heavy arm, Shoulder, Legs, Core) with a starter and one or two alternatives, a heavy arm that plays its own way (the Breaker's melee Strike, the Longshot's Scope cannon), one upgrade track per weapon (Mk II, then Mk III with a mod) and a small three-tier tree ([GDD-D125](../decisions/gdd-decisions.md), [GDD-D126](../decisions/gdd-decisions.md)).
 - **The other districts:** the Night Bazaar, the Stacks, the Glass Quarter and the Ministry Core, each with its own streets, enemies, signature rule and boss.
 
 ## Glossary
 
-One word per idea. **Player word** is what screens and Krew comms say (empty when the player never sees it); **Internal** is the name in code and design docs when it differs; **Retired** words are not used in new text. Rows marked **Open** wait on kr0 at the Review Desk; until then the row's first word is the default. The code and UI strings that still disagree are listed in the [terminology audit](../research/2026-11-20-terminology-audit.md).
+One word per idea. **Player word** is what screens and Krew comms say (empty when the player never sees it); **Internal** is the name in code and design docs when it differs; **Retired** words are not used in new text. kr0 settled the player words on the Review Desk on 2026-11-20 ([GDD-D151](../decisions/gdd-decisions.md)). The code and UI strings that still disagree are listed in the [terminology audit](../research/2026-11-20-terminology-audit.md).
 
 ### From campaign to wave
 
 | Term | Meaning | Player word | Internal | Retired |
 | --- | --- | --- | --- | --- |
-| Campaign | Everything one save holds: ops taken, bank, parts, upgrades, vows; carried by the save code | campaign | `Campaign`, `CampaignSave` | climb (as the name of the whole game) |
-| Op | A district's fixed route of raids and rest stops, ending in its Uplink raid; one at a time | OP (OP 1 FIRST LIGHT) | `OpFlow`, op id | run ([GDD-D124](../decisions/gdd-decisions.md)), operation |
-| First Light | Op 1: one Uplink raid in the Undercity at level 1; a solo pilot keeps redoing it until op 2 plays ([GDD-D148](../decisions/gdd-decisions.md)) | FIRST LIGHT | op 1 | tutorial |
+| Campaign | Everything one save holds: ops taken, bank, parts, upgrades, vows; carried by the save code. The title starts one with NEW CAMPAIGN | campaign, NEW CAMPAIGN | `Campaign`, `CampaignSave` | NEW CLIMB |
+| Op | A district's fixed route of missions and rest stops, ending in its Uplink raid; one at a time | OP (OP 1 FIRST LIGHT) | `OpFlow`, op id | run ([GDD-D124](../decisions/gdd-decisions.md)), operation |
+| First Light | Op 1: one Uplink raid in the Undercity at alert 1; a solo pilot keeps redoing it until op 2 plays ([GDD-D148](../decisions/gdd-decisions.md)) | FIRST LIGHT | op 1 | tutorial |
 | Sweep | A replay of a taken op: 60% scrap, no crate | Sweep | `Sweep` | |
-| City map | Dao's map of the six districts in the garage, where ops are picked | city map | `CityMapScreen` | Netsight (that is the in-raid map), hub |
+| City map | Dao's map of the six districts in the garage, where ops are picked | city map | `CityMapScreen` | Netsight (that is the in-mission map), hub |
 | District | One part of the city (Undercity, Foundry Belt, Night Bazaar, the Stacks, Glass Quarter, Ministry Core); one op each | district | `DistrictProfile`, district gen | sector (except in "sector condition"), zone, map |
-| Raid | One drop into a district, from DROP IN to extract or death; the unit a team plays together | raid | `Raid` | run, sortie, job |
-| Raid type | What a raid asks: **Uplink raid** (waves, then the Uplink), **Convoy** (escort the truck, In progress) or **Strike** (charges at guarded sites, Planned) ([GDD-D129](../decisions/gdd-decisions.md)) | Uplink raid, Convoy, Strike | raid kind; "mission" in code (`MissionHud`, `MissionTune`) | demolition (folded into Strike) |
-| Mission | **Open** ([q-term-mission](../review/questions.json)): default, not a player word; kr0 called First Light "the Uplink mission" in [GDD-D148](../decisions/gdd-decisions.md), which means its Uplink raid | (open) | the code's word for a raid type's objective | |
+| Mission | One drop into a district, from DROP IN to extract or death; the unit a team plays together | mission, MISSION | `Raid` (code), raid | raid (on screen), run, sortie, job |
+| Mission type | What a mission asks: **Uplink raid** (waves, then the Uplink), **Convoy** (escort the truck, In progress) or **Sabotage** (charges at guarded sites, Planned) ([GDD-D129](../decisions/gdd-decisions.md), names [GDD-D151](../decisions/gdd-decisions.md)) | Uplink raid, Convoy, Sabotage | raid kind, `MissionHud`, `MissionTune`; `Strike*` in code until renamed | raid type, Strike (as a mission), demolition |
 | Quest | Not a game term: nothing in play is a quest. Story text may use it for Krew asks later | | `content/text` quest lines | quest (in play UI) |
-| Wave | One group of State units in an Uplink raid; waves 1 to 4 come by themselves, wave 5 when the Uplink is activated. Convoy and Strike have no waves | WAVE | `Wave` | round |
+| Wave | One group of State units in an Uplink raid mission; waves 1 to 4 come by themselves, wave 5 when the Uplink is activated. Convoy and Sabotage have no waves | WAVE | `Wave` | round |
 | Uplink | The State's comms tower in each district; its terminal starts wave 5 and the zone ([LORE-D8](../decisions/lore-decisions.md)) | UPLINK (Upl1nk as styling) | `Uplink`, uplink terminal | Crown |
-| Uplink node | The same tower seen from the campaign: taking a district's Uplink node is what completing its op means; it unlocks districts and frames. **Open** whether the player reads it ([q-term-uplink-node](../review/questions.json)) | (open) | `CreditNode`, `place.extraction-point` | Uplink Crown, Crown ([LORE-D7](../decisions/lore-decisions.md)) |
+| Uplink node | The same tower seen from the campaign: taking a district's Uplink node is what completing its op means; it unlocks districts and frames. A design word: the player reads UPLINK TAKEN and KREW-HELD | UPLINK TAKEN, KREW-HELD | `CreditNode`, `place.extraction-point` | Uplink Crown, Crown ([LORE-D7](../decisions/lore-decisions.md)) |
 | Zone | The 55 m ring round the Uplink that must be held while it charges | zone (HOLD THE ZONE) | zone, `Charge` | extraction point (lore id only) |
-| Extract | Leaving the district at the end of a raid; banks the scrap you carry. Any one pilot extracting is a success for the team | EXTRACT, EXTRACTED | `Extract` | evac, exfil |
-| Rest stop | A step in an op's route that is not a raid; today only the Safehouse | rest stop | `RestStop` | |
+| Extract | Leaving the district at the end of a mission; banks the scrap you carry. Any one pilot extracting is a success for the team | EXTRACT, EXTRACTED | `Extract` | evac, exfil |
+| Rest stop | A step in an op's route that is not a mission; today only the Safehouse | rest stop | `RestStop` | |
 | Safehouse | The chapel rest stop: repair, one vow, checkpoint | Safehouse | `SafehouseScreen` | |
-| Garage | The Krew's garage between raids: refits, upgrades, Dao's counter, the city map | garage, KREW GARAGE | `GarageScreen` | Chop Shop ([LORE-D7](../decisions/lore-decisions.md)), hub, base |
-| Level | The difficulty number a raid plays at, 1 to 5. **Open** whether the player reads level or alert ([q-term-level-alert](../review/questions.json)) | LEVEL (lobby, title) | `Level` | tier (that is Crackdown's) |
-| Alert | An op's fixed difficulty, 1 to 5; it sets the raid's level (alert 1 = level 1) | ALERT (op card) | `Alert` | |
-| Crackdown | The State's background pressure meter in every raid, 5 tiers that send patrols ([GDD-D137](../decisions/gdd-decisions.md)) | CRACKDOWN | `Crackdown` | heat (that is the mech's), alert |
-| Climb | The old loop the ops replace: levels 1 to 5 until a death or a win. Only co-op with no op in progress and the dev console still play it. **Open** what the title screen says ([q-term-new-climb](../review/questions.json)) | NEW CLIMB (title, being retired) | `Climb`, `Level` | run |
+| Garage | The Krew's garage between missions: refits, upgrades, Dao's counter, the city map | garage, KREW GARAGE | `GarageScreen` | Chop Shop ([LORE-D7](../decisions/lore-decisions.md)), hub, base |
+| Alert | The difficulty number a mission plays at, 1 to 5; in an op the op's alert, on the climb the climb's step | ALERT (op card, lobby, title, drop splash) | `Alert`, `Level` | level, RAID LEVEL, tier (that is Crackdown's) |
+| Crackdown | The State's background pressure meter in every mission, 5 tiers that send patrols ([GDD-D137](../decisions/gdd-decisions.md)) | CRACKDOWN | `Crackdown` | heat (that is the mech's), alert |
+| Climb | The old loop the ops replace: alerts 1 to 5 until a death or a win. Only co-op with no op in progress and the dev console still play it | CLIMB COMPLETE (co-op only) | `Climb`, `Level` | run, NEW CLIMB |
 | Pilot | A player in a mech | pilot | `Mech` slot, pilot index | player (in UI text) |
 | Mech | The machine a pilot drives | mech | `Mech` | robot, suit |
 | Frame | A mech's body type, picked in the garage: Breaker first, Longshot next (Planned, [GDD-D125](../decisions/gdd-decisions.md)) | frame (BREAKER, LONGSHOT) | `Frame` | chassis |
 | Krew | The player's faction and its people (Dao, Dz33, Spooky J, the pilots) | Krew, KREW | `faction.crew` | Crew (as the faction's name) |
-| Team | The pilots in one raid or co-op room. **Open** ([q-term-krew-crew](../review/questions.json)): default "team" in text, "Krew" in fiction | team | room, `Mechs` | crew (lowercase, open) |
+| Team | The pilots in one mission or co-op room | team | room, `Mechs` | crew |
 | The State | The government and its forces; its units are red | THE STATE | `faction.government` | government, police (as a faction) |
-| Seed | The number that decides a raid's random draws | seed | `Seed` | |
+| Seed | The number that decides a mission's random draws | seed | `Seed` | |
 | Save code | The code that carries a campaign; there are no disk saves | SAVE CODE | `CampaignCode` | password |
 
-### In a raid
+### In a mission
 
 | Term | Meaning |
 | --- | --- |
 | ATB | The heavy weapon's charge bar (internal; the player sees the bar) |
 | Band | One of the district's five height stages; wave N lands in band N |
 | Bandwidth | Netsight's casting meter, 0 to 100 per pilot |
-| Banked scrap | Scrap kept between raids, spent in the garage; the bank |
+| Banked scrap | Scrap kept between missions, spent in the garage; the bank |
 | Blackout | The Netsight power that shuts off every enemy in a circle |
 | Brace | The Netsight state: no moving or firing, half damage taken |
 | Bulwark | The State walker behind a riot shield |
 | Camping | Staying within 14 m of one spot for 5 s; drones surround and walkers sprint at a camping pilot |
-| Charge | The zone filling from 0 to 100% once the Uplink boss lands; Extract also needs the boss dead. Not the heavy weapon's charge (ATB) or Strike's explosive charges |
+| Charge | The zone filling from 0 to 100% once the Uplink boss lands; Extract also needs the boss dead. Not the heavy weapon's charge (ATB) or Sabotage's explosive charges |
 | Chunk | A group of blocks that breaks as one |
 | Collection | A pilot's Posters, Monsters and Vows: the propaganda cuts torn (8), the monsters met (7), and the vows (10) and chapel arts seen, shown on the Collection screen |
 | Combo | The ×1 to ×4 counter raised by Perfects |
-| Contract | A raid's optional shared goal for bonus scrap |
+| Contract | A mission's optional shared goal for bonus scrap |
 | Decoy | The Netsight power, a hologram that draws enemies away |
 | Elite | The Riot Captain: the walkers' officer, a torso on a four-legged ram base, with double health; carries the salvage crate (its Netsight icon is a crown, which is only an icon) |
 | Field repair | The pod that restores 40% armour |
@@ -687,17 +685,17 @@ One word per idea. **Player word** is what screens and Krew comms say (empty whe
 | Pod | A one-use boost that drops during a wave; a race with the enemy |
 | Revive | Bringing a downed partner back at a wave clear, paid in scrap |
 | Salvage crate | The Elite's crate: one random part or Netsight unlock |
-| Sector condition | A level's rule change for the whole raid |
+| Sector condition | A climb step's rule change for the whole mission |
 | Span | The stretch of overpass deck between two pillars |
 | Stagger | The second after a Perfect when an enemy can't act and takes more damage |
-| Strike (heavy) | The Breaker's planned melee heavy arm; shares its name with the Strike raid type. **Open** ([q-term-strike](../review/questions.json)) |
+| Strike | The Breaker's planned melee heavy arm; the only Strike (the mission type is Sabotage, [GDD-D151](../decisions/gdd-decisions.md)) |
 | Synergy lane | A part's play style: Heat, Timing, City, Swarm or Netsight |
 | Tandem | Two pilots' Perfects chained on one enemy |
 | Timing ring | The ring that grades a heavy shot Perfect, Good or Miss |
 | Torn | A pilot's all-time count of boards torn down; a count only |
 | Trace | The always-on Netsight cast on R (not a power) that outlines every enemy |
 | Trickle | Enemies that keep coming during the approach and the charge; half scrap |
-| Twist | A level's one-off change to where you drop in or who joins a wave |
+| Twist | A climb step's one-off change to where you drop in or who joins a wave |
 | Vow | A Safehouse choice that changes some of the game's numbers for the rest of the campaign |
 | Warden | The Uplink boss being built behind a switch: two riders, legs to break, a barrage ([GDD-D133](../decisions/gdd-decisions.md)) |
 | Wear | Durability damage on a part, cut on repair |

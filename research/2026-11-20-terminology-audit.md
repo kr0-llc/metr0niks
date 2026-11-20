@@ -4,7 +4,9 @@ kr0 asked whether there is a glossary to align everyone on campaign, ops, missio
 
 The GDD glossary is now split in two: **From campaign to wave** (each term with its player word, internal name and retired words) and **In a raid** (the old table, sorted, fixed, plus Patrol, Netsight powers, Warden, Strike (heavy)). Where a term is contested it says **Open** and points to a Review Desk question.
 
-## Open questions on the Review Desk
+## Questions (answered by kr0 on 2026-11-20, [GDD-D151](../decisions/gdd-decisions.md))
+
+Answers: mission replaces raid (the Uplink raid is a mission type); the Strike mission is renamed Sabotage, the Breaker's heavy keeps Strike; alert everywhere; NEW CAMPAIGN; UPLINK TAKEN and KREW-HELD on screen; Krew for the faction, team for the pilots. The table below kept as asked.
 
 | Id | Conflict | Default until kr0 answers |
 | --- | --- | --- |
@@ -17,7 +19,7 @@ The GDD glossary is now split in two: **From campaign to wave** (each term with 
 
 ## Code and UI strings that disagree with the glossary
 
-Player-facing strings first. None of these are changed yet: most wait on the questions above.
+Player-facing strings first. None of these are changed yet; with the answers in, all of them go in one quick-fix pass. Also new from the answers: every player-facing "raid"/"RAID" string becomes mission/MISSION (ABANDON RAID, NEXT RAID · DAO, CO-OP RAID, HOST A RAID, the NetErrors lines), `Strike` UI text becomes Sabotage (dev `strike` command can stay), and `CONTINUE · LEVEL N` becomes `CONTINUE · ALERT N`.
 
 | File | String | Disagrees because | Waits on |
 | --- | --- | --- | --- |
