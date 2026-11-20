@@ -1268,6 +1268,8 @@ Built on `claude/project-thread-w48w20`, not pushed. No Unity in the container: 
 
 Sim events for the juicer: none.
 
+**Dev campaign mark verified 2026-11-20 (orchestrator, evidence from kr0-linux; no play runs).** Review `feedback/synthetic/2026-11-19-dev-campaign-mark-review.md` (ship with notes; M1, M2, m1, d1, d2 fixed in round 2; m3 left for the PropagandaFx owner). Exploit audits `feedback/synthetic/exploit-hunter/2026-11-19-dev-campaign-mark-audit.md` (block) then `-r2` (pass: EX-1 to EX-3 closed; the hand-forged code stays an accepted limit, as in [TDD-D50](decisions/tdd-decisions.md)). Unity 6000.6.5f1 batch, muted, own worktree, at 1b1b1d9b: compile clean; EditMode 640/640 (Core 346, Dev 179, NetCore 88, DevCampaign 23, GoldenHash 4); PlayMode DevRaidSavePlayTests 2/2; `npm test` green. Goldens unchanged. Files released. DEV chip positions still want a look by eye.
+
 ## In flight
 
 | Thread | Owns files | Status |
