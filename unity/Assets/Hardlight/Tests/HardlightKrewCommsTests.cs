@@ -44,7 +44,8 @@ namespace Hardlight.Tests
                 for (int i = 0; i < k.VariantCount(b); i++)
                 {
                     var s = k.Variant(b, i);
-                    Assert.LessOrEqual(s.Split(' ').Length, 8, "a bark is at most 8 words (lore/style.md): " + s);
+                    // lore/style.md caps a bark at 8 words; kr0 wrote three longer comms lines (Review Desk 2026-11-20), so the card allows up to 15
+                    Assert.LessOrEqual(s.Split(' ').Length, 15, "a comms line is at most 15 words (8 for barks, kr0's own lines up to 15): " + s);
                     Assert.IsFalse(s.Contains("'") || s.Contains("’"), "the HUD's letter font has no apostrophe: " + s);
                 }
             }

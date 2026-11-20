@@ -1046,7 +1046,9 @@
       ],
       "from": "Jet Set Radio thread",
       "added": "2026-11-18",
-      "status": "open"
+      "status": "answered",
+      "answer": "Keep tear-down only, GDD-D135 (kr0, Review Desk 2026-11-20). No Krew tags.",
+      "answered": "2026-11-20"
     },
     {
       "id": "q-jsr-radio",
@@ -1064,7 +1066,9 @@
       ],
       "from": "Jet Set Radio thread",
       "added": "2026-11-18",
-      "status": "open"
+      "status": "answered",
+      "answer": "Radio, synthwave plus breakbeat (kr0, Review Desk 2026-11-20). kr0 also asked: \"Add a music review mode for lab. I want to listen to the radio and any audio assets and provide marks and submit.\" Follow-up on BOARD.",
+      "answered": "2026-11-20"
     },
     {
       "id": "q-jsr-crackdown",
@@ -1098,7 +1102,9 @@
       ],
       "from": "Jet Set Radio thread",
       "added": "2026-11-18",
-      "status": "open"
+      "status": "answered",
+      "answer": "Lab prototype later (kr0, Review Desk 2026-11-20). Parked in design/backlog.md; the tag editor waits too.",
+      "answered": "2026-11-20"
     },
     {
       "id": "q-krew-comms-lines",
@@ -1119,7 +1125,9 @@
       ],
       "from": "lore-writer",
       "added": "2026-11-18",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-20",
+      "answer": "Accept, with fixes (kr0, Review Desk 2026-11-20): per-line marks kept 25 lines, dropped 7 and rewrote 4; canon batch in content/text/bark/2026-11-18-krew-comms.yaml, game copy in unity/Assets/Hardlight/Resources/Text/krew-comms.json."
     },
     {
       "id": "q-propaganda-which",
@@ -1137,7 +1145,9 @@
       ],
       "from": "Pay players for destroyed propaganda",
       "added": "2026-11-18",
-      "status": "open"
+      "status": "answered",
+      "answer": "State and megacorp ads (kr0, Review Desk 2026-11-20): Dao pays for torn megacorp ads too, and they show up in the collection (kr0's note on GDD-D135). Build follow-up on BOARD.",
+      "answered": "2026-11-20"
     },
     {
       "id": "q-propaganda-pay",
@@ -1156,7 +1166,9 @@
       ],
       "from": "Pay players for destroyed propaganda",
       "added": "2026-11-18",
-      "status": "open"
+      "status": "answered",
+      "answer": "Keep 1 scrap a board, a new poster 10 once, cap 20 a pilot a raid (kr0, Review Desk 2026-11-20).",
+      "answered": "2026-11-20"
     },
     {
       "id": "q-propaganda-tally",
@@ -1174,7 +1186,9 @@
       ],
       "from": "Pay players for destroyed propaganda",
       "added": "2026-11-18",
-      "status": "open"
+      "status": "answered",
+      "answer": "Vanity count only; the collection is the unlock (kr0, Review Desk 2026-11-20).",
+      "answered": "2026-11-20"
     },
     {
       "id": "q-elite-walker-concept",
@@ -1213,7 +1227,9 @@
       ],
       "from": "Pay players for destroyed propaganda",
       "added": "2026-11-18",
-      "status": "open"
+      "status": "answered",
+      "answer": "Keep these defaults (kr0, Review Desk 2026-11-20): 8 State poster cuts, a monster is discovered when it spawns in a raid you extract with, both collections reset with a new campaign, a new poster pays 10 on extract. One change from kr0's other marks the same day: megacorp ads now count as propaganda and show up in the collection (q-propaganda-which, kr0's note on GDD-D135).",
+      "answered": "2026-11-20"
     },
     {
       "id": "q-foundry-uplink-snipers",
@@ -1253,7 +1269,9 @@
       ],
       "from": "Foundry Belt op 2 playable",
       "added": "2026-11-19",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, Review Desk 2026-11-20: \"Give at random. Have now variety. The art of the safe house is important. It's full screen and animated like the start screen. Cyber punk Catholic. Friendly.\" Read as: vows are offered at random from a larger, varied pool; the Safehouse art is a full-screen, animated scene like the start screen, cyberpunk Catholic and friendly. Build and art follow-ups on BOARD; the vow rule itself is on GDD-D144 (kr0 marked it change).",
+      "answered": "2026-11-20"
     },
     {
       "id": "q-foundry-op2-look",
