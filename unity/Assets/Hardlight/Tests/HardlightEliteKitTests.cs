@@ -522,7 +522,8 @@ namespace Hardlight.Tests
         }
 
         // The Elite golden as pinned before the kit (GDD-D138): with the switch off the raid hashes exactly as it did.
-        const ulong PreKitElite = 8839178670838997334UL;   // re-pinned 2026-11-19 for the smarter mobs (GDD-D145..D147, protocol 19..21); was 1281454133453509143
+        // re-recorded 2026-11-20 (Editor, interactive, Mono), cause: GDD-D147 Juggernaut chase 6.0 m/s and shoulder bash, GDD-D149 walker pack (new hashed fields), kr0: no backwards compatibility; was 8839178670838997334
+        const ulong PreKitElite = 4447618700389170873UL;   // re-pinned 2026-11-19 for the smarter mobs (GDD-D145..D147, protocol 19..21); was 1281454133453509143
 
         [Test]
         public void TheSwitchOff_HashesAsBeforeTheKit()
