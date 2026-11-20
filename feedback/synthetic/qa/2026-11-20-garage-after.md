@@ -87,11 +87,28 @@ The captures in `after/` were retaken after these changes, with the same names.
 
 Tests after round 3: `HardlightGarageViewTests` 27/27 (new: `UiAlpha`, `CardCrop`, `OnStandee`, `PadLift`, and no walkers beside the standees), `GarageFxTests` 12/12, `HardlightUiBuildTests` 85/86 (BuildStamp, as on main).
 
+## Round 4 (the game-feel verdict, `feedback/synthetic/game-feel/2026-11-20-garage-finish-build.md`)
+
+Main as merged (ddfeffd) did not compile: two `HardlightCollectionTests` fixtures assigned `WaveStats.Kills`, which is now read-only. They now set `KillsDrone`. Pushed first (06cf3138).
+
+| Item | What changed | Where to see it |
+| --- | --- | --- |
+| GF-6 Longshot | A click shakes the card (6 px, 0.25 s), flashes the stamp pink and plays a soft low Denied tone instead of the UI click. The locked card has a muted grey frame. With reduced effects, the flash only | `82`, `12b` |
+| GF-2 fit beat | The clamp lands 0.08 s after the register, inside 0.1 s. More sparks at the mount (buy 48, fit 36), a 0.6 s pink glint, and BOUGHT / FITTED at 26 px with a 1.35x pop | `17a`, `17`, `63` |
+| GF-3 title to bay | An ink wipe instead of a cross of two rooms: ink sweeps in from the left (0.16 s), holds, and sweeps out by 0.42 s while the camera pushes in. The UI fades in after it. Reduced effects keep the short fade | `02` to `04` |
+| GF-4 NEXT RAID | Dao's card is 0.78x and sits left of Dao, so they and the counter stay in view. With no op picked it is short (300 instead of 520) | `31`, `32` |
+| GF-5 POWERS | The holo fill is 0.55 and the cards 0.72, so the bench and the counter read through it | `30` |
+| GF-7 floor | Crates with a tarp, a cable coil, a tyre, a jerry can and an oil stain on the bare front-right floor | `60`, `62` |
+| GF-7 motion | `62-idle-frames.png` has one frame every 0.5 s over 8 s, no UI. Top left: Dz33's glow and the screens. Top right: the trolley, the neon and Dao. Centre: the turning frame. Bottom right: only the camera drift and the rain; the props themselves are still | `62` |
+| GF-1 audio | `63-buy-fit-audio.mp4`, the only clip with sound: a buy at 0.4 s (register, then the clamp 0.08 s later) and a fit at 2.4 s (clamp, ratchet), over the garage bed, with the music muted. It was recorded offline through `AudioRenderer` at 30 fps (`Time.captureFramerate`) with the listener at 0.5, so nothing played on the machine's speakers. The peaks are -5 dB, the mean -24 dB | `63` |
+
+Tests after round 4: `HardlightGarageViewTests` 30/30 (new: the deny shake, the wipe, the line pop, the clamp inside 0.1 s), `GarageFxTests` 12/12, `HardlightUiBuildTests` 85/86 (BuildStamp, as on main), `HardlightCollectionTests` 16/16.
+
 ## Still not great (by eye, after round 3)
 
 1. The fitted rail rifle is still the raid's primitive bar. When the turntable swings it toward the weld station, its tip comes close to Spooky J (`60`, `77`). A rail rifle mesh is an art gap.
-2. Dao's NEXT RAID card covers Dao and the counter, so Dao's beat on that tab is hidden (`31`). With no op picked, the card is mostly blank.
-3. The POWERS holo now covers the weld station and part of the counter (`30`).
+2. Round 4: Dao's NEXT RAID card now covers Spooky J's bench instead of Dao (`31`).
+3. Round 4: the POWERS holo is see-through but still sits over the weld station (`30`).
 4. The standees are flat cards: from the slot camera angles you see the cut-out turn to the lens.
 5. The report's "nothing banked" toast still covers BACK TO THE GARAGE (`76`, the report screen).
 6. The city map lock icons still sit on district names, and SCRAP, BANK and BANKED are still three words.
