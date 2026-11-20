@@ -9,7 +9,7 @@ namespace Hardlight.Runtime.Ui
 {
     // The drop splash (ASSET-053 panels, ASSET-055 b without the route map; kr0 2026-11-03 "briefing A, drop splash"): it replaces the
     // mission briefing. DROP IN shows the district's comic panel full-bleed, the op line (ASSET-055 r5, kr0 2026-11-20: "OP 2 · STEP 3 OF 5 ·
-    // SABOTAGE · ALERT 2") and the district's real name huge top-left (UNDERCITY, FOUNDRY BELT), the contract and
+    // SABOTAGE"; no alert number, the alert rises over time on its own meter, kr0 2026-11-20) and the district's real name huge top-left (UNDERCITY, FOUNDRY BELT), the contract and
     // the condition as two stickers and the one-line job under them; after Hold seconds (unscaled) or any key after SkipAfter, HlGame.DropIn runs (it writes the in-raid
     // mark, as before; nothing is written here). Esc goes back to the garage (HlGame.MenuInput). Solo only: co-op starts from the lobby.
     public sealed class DropSplash : MonoBehaviour
@@ -73,7 +73,7 @@ namespace Hardlight.Runtime.Ui
             var rt = (RectTransform)go.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
             panel = go.GetComponent<RawImage>(); panel.raycastTarget = false;
             fit = go.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; fit.aspectRatio = 16f / 9f;
-            // ASSET-055 r5: the op line in amber over the district's name; both shrink to fit their box (OP 2 · STEP 5 OF 5 · UPLINK RAID · ALERT 2, FOUNDRY BELT).
+            // ASSET-055 r5: the op line in amber over the district's name; both shrink to fit their box (OP 2 · STEP 5 OF 5 · UPLINK RAID, FOUNDRY BELT).
             Level = Fit(HlUi.Label(Root, "", 52, OpLineAmber, new Vector2(-200, 440), new Vector2(1500, 70), TextAnchor.MiddleLeft, true, 3f), 30);
             District = Fit(HlUi.Label(Root, "", 170, HlUi.Paper, new Vector2(-200, 320), new Vector2(1500, 200), TextAnchor.MiddleLeft, true, 6f), 96);
             Contract = Sticker(new Vector2(-520, -350), -3f, "CONTRACT");
@@ -101,30 +101,30 @@ namespace Hardlight.Runtime.Ui
             var next = game.NextRaidPreview();   // Foundry 6a review M6: an op step plays its own seed at the op's alert
             if (next.HasValue) { seed = next.Value.seed; lvl = next.Value.level; }
             var s = next.HasValue && next.Value.what != null ? game.NextRaidStamp() : OpStamp.None;
-            Fill(s, lvl, seed, LevelPlan.For(seed, lvl));
+            Fill(s, seed, LevelPlan.For(seed, lvl));
         }
 
         /// The amber line over the district (ASSET-055 r5, GDD glossary): the op, its name when it has its own (FIRST LIGHT), the step on a route
-        /// of more than one, the mission type and the alert: "OP 1 · FIRST LIGHT · UPLINK RAID · ALERT 1", "OP 2 · STEP 3 OF 5 · SABOTAGE · ALERT 2".
-        /// Outside an op (the dev climb, a co-op climb room): "ALERT n OF 5".
-        public static string OpLine(OpStamp s, int lvl)
+        /// of more than one and the mission type: "OP 1 · FIRST LIGHT · UPLINK RAID", "OP 2 · STEP 3 OF 5 · SABOTAGE". No alert and no level: the
+        /// alert rises over time on its own meter (kr0 2026-11-20). Outside an op (the dev climb, a co-op climb room): empty, the district alone.
+        public static string OpLine(OpStamp s)
         {
             var op = s.IsOp ? Ops.Get(s.OpId) : null;
-            if (op == null) return $"ALERT {lvl} OF {Districts.Length}";
+            if (op == null) return "";
             string line = $"OP {s.OpId}";
             string name = OpFlow.OpName(s.OpId);
             if (name != OpFlow.Name(op.District)) line += " · " + name.ToUpperInvariant();   // the Foundry op has no name of its own: the title already says it
             if (op.Route.Length > 1) line += $" · STEP {s.Step + 1} OF {op.Route.Length}";
-            return line + $" · {PlayerWords.MissionKindCaps(s.Kind)} · ALERT {s.Alert}";
+            return line + " · " + PlayerWords.MissionKindCaps(s.Kind);
         }
 
-        /// Letters the splash for a raid (its op stamp, level, seed) and its plan.
-        public void Fill(OpStamp s, int lvl, int seed, LevelPlan p)
+        /// Letters the splash for a raid (its op stamp and seed) and its plan.
+        public void Fill(OpStamp s, int seed, LevelPlan p)
         {
             var tex = Panel(PanelName(s, seed));
             panel.texture = tex; panel.color = tex != null ? Color.white : new Color(0, 0, 0, 0);
             if (tex != null) fit.aspectRatio = tex.width / (float)Mathf.Max(1, tex.height);
-            Level.text = OpLine(s, lvl);
+            Level.text = OpLine(s);
             District.text = Title(s);
             Contract.text = p != null ? LevelPlan.Name(p.Contract) : "None";
             Condition.text = p != null ? LevelPlan.Name(p.Condition) : "None";

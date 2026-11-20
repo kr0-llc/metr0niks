@@ -114,7 +114,7 @@ namespace Hardlight.Tests
                 g.Campaign = new Campaign(CampaignSave.NewCampaign(7));
                 var b = DropSplash.Create(g); b.Show(true);
                 var next = g.NextRaidPreview();   // a new save drops into First Light: the splash letters that raid's plan (stale since the op rule)
-                Assert.IsTrue(next.HasValue); Assert.AreEqual(1, next.Value.level, "op 1, alert 1"); Assert.AreEqual("OP 1 · FIRST LIGHT · UPLINK RAID · ALERT 1", b.Level.text);
+                Assert.IsTrue(next.HasValue); Assert.AreEqual(1, next.Value.level, "op 1, alert 1"); Assert.AreEqual("OP 1 · FIRST LIGHT · UPLINK RAID", b.Level.text);
                 var p = next.HasValue ? LevelPlan.For(next.Value.seed, next.Value.level) : g.Campaign.PlanFor(g.ChosenSeed);
                 Assert.AreEqual(LevelPlan.Name(p.Contract), b.Contract.text);
                 Assert.AreEqual(LevelPlan.Name(p.Condition), b.Condition.text);

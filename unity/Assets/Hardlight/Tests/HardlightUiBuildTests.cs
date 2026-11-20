@@ -253,19 +253,28 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheSplash_OpLineNamesOpStepMissionTypeAndAlert()
+        public void TheSplash_OpLineNamesOpStepAndMissionType()
         {
-            Assert.AreEqual("OP 1 · FIRST LIGHT · UPLINK RAID · ALERT 1", DropSplash.OpLine(Step(1, 0), 1));
-            Assert.AreEqual("OP 2 · STEP 1 OF 5 · CONVOY · ALERT 2", DropSplash.OpLine(Step(2, 0), 2));
-            Assert.AreEqual("OP 2 · STEP 3 OF 5 · SABOTAGE · ALERT 2", DropSplash.OpLine(Step(2, 2), 2), "GDD glossary: Strike is never on screen");
-            Assert.AreEqual("OP 2 · STEP 5 OF 5 · UPLINK RAID · ALERT 2", DropSplash.OpLine(Step(2, 4), 2));
-            foreach (int st in new[] { 0, 2, 4 }) { StringAssert.DoesNotContain("LEVEL", DropSplash.OpLine(Step(2, st), 2)); StringAssert.DoesNotContain("'", DropSplash.OpLine(Step(2, st), 2)); }
+            Assert.AreEqual("OP 1 · FIRST LIGHT · UPLINK RAID", DropSplash.OpLine(Step(1, 0)));
+            Assert.AreEqual("OP 2 · STEP 1 OF 5 · CONVOY", DropSplash.OpLine(Step(2, 0)));
+            Assert.AreEqual("OP 2 · STEP 3 OF 5 · SABOTAGE", DropSplash.OpLine(Step(2, 2)), "GDD glossary: Strike is never on screen");
+            Assert.AreEqual("OP 2 · STEP 5 OF 5 · UPLINK RAID", DropSplash.OpLine(Step(2, 4)));
         }
 
         [Test]
-        public void TheSplash_OutsideAnOp_ShowsTheAlertAndTheUndercity()
+        public void TheSplash_OpLineShowsNoAlertOrLevel()
         {
-            Assert.AreEqual("ALERT 3 OF 5", DropSplash.OpLine(OpStamp.None, 3), "the dev climb or a co-op climb room");
+            foreach (var s in new[] { Step(1, 0), Step(2, 0), Step(2, 2), Step(2, 4), OpStamp.None })
+            {
+                var line = DropSplash.OpLine(s);
+                StringAssert.DoesNotContain("ALERT", line, "kr0 2026-11-20: the alert has its own meter"); StringAssert.DoesNotContain("LEVEL", line); StringAssert.DoesNotContain("'", line);
+            }
+        }
+
+        [Test]
+        public void TheSplash_OutsideAnOp_ShowsTheUndercityAlone()
+        {
+            Assert.AreEqual("", DropSplash.OpLine(OpStamp.None), "the dev climb or a co-op climb room: no op line");
             Assert.AreEqual("UNDERCITY", DropSplash.Title(OpStamp.None));
             CollectionAssert.Contains(DropSplash.UndercityPanels, DropSplash.PanelName(OpStamp.None, 11));
         }
@@ -275,9 +284,9 @@ namespace Hardlight.Tests
         {
             WithCampaign(3);
             var s = DropSplash.Create(g); s.Show(true);
-            Assert.AreEqual("OP 1 · FIRST LIGHT · UPLINK RAID · ALERT 1", s.Level.text, "release pass: a new save drops into First Light, and the splash says so");
+            Assert.AreEqual("OP 1 · FIRST LIGHT · UPLINK RAID", s.Level.text, "release pass: a new save drops into First Light, and the splash says so");
             Assert.AreEqual("UNDERCITY", s.District.text, "First Light plays in the Undercity");
-            s.Fill(OpStamp.None, 3, 1, null); Assert.AreEqual("ALERT 3 OF 5", s.Level.text, "outside an op (the dev climb): the alert");
+            s.Fill(OpStamp.None, 1, null); Assert.AreEqual("", s.Level.text, "outside an op (the dev climb): no op line");
             Assert.AreEqual(0, s.GetComponentsInChildren<Button>(true).Length, "no DEPLOY: the splash drops in by itself");
             Assert.IsFalse(Texts(s).Any(t => t.text.Contains("REPLAY") || t.text.Contains("Twist")), "no seed and no twist");
             Assert.AreEqual(TipText.BriefingLine, s.Job.text, "the one-line job under the stickers");
