@@ -2616,7 +2616,8 @@
       "submission": "sub-20261120173017-994",
       "rev": "55dca5d3",
       "at": "2026-11-20T17:19:34.799Z",
-      "done": false
+      "done": true,
+      "done_note": "Run 055 r5: four stills for the Undercity (FIRST LIGHT) and the Foundry Belt with district and op names; strings table and game mismatches in the spec."
     },
     "art-asset-056": {
       "mark": "keep",
