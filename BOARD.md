@@ -89,7 +89,17 @@ On the Review Desk unless noted.
 - **Release:** push build 642678da with butler (or wait for the sprint's build); Windows hash re-record; CJK sign font check on Windows and Mac; the teal-to-indigo palette shift from the buildings pass (confirm or revert).
 - **UI leftovers:** UPLINK READY auto-extracts after 6 s (keep or drop); the GDD Charge line still reads "CHARGED · KILL THE BOSS" where narrative-consistency asked for "UPLINK CHARGED · DROP THE JUGGERNAUT"; Minigun and Shotgun card art needs a Scenario sign-in.
 - **Rows built behind defaults, waiting on your word:** [GDD-D135](decisions/gdd-decisions.md), [GDD-D138](decisions/gdd-decisions.md), [GDD-D140](decisions/gdd-decisions.md), [GDD-D141](decisions/gdd-decisions.md), [GDD-D142](decisions/gdd-decisions.md), [GDD-D143](decisions/gdd-decisions.md) (sniper count), [GDD-D144](decisions/gdd-decisions.md) to [GDD-D147](decisions/gdd-decisions.md); [TDD-D43](decisions/tdd-decisions.md) to [TDD-D49](decisions/tdd-decisions.md).
-- **Desk questions still open:** `q-foundry-op2-look`, `q-safehouse-vows`, `q-foundry-uplink-snipers`, `q-collection-rules`, `q-krew-comms-lines`, `q-propaganda-which`, `q-propaganda-pay`, `q-propaganda-tally`, `q-foundry-one-op`, `q-jsr-tagging`, `q-jsr-radio`, `q-jsr-rails`, `q-lore-contradictions`.
+- **Desk questions still open:** `q-foundry-op2-look`, `q-foundry-uplink-snipers`, `q-foundry-one-op`, `q-lore-contradictions`, `q-megacorp-crackdown` (new). Answered 2026-11-20 and folded into the GDD and backlog: collections, propaganda pay, tally and which boards, tagging, radio, rails, Safehouse vows, Krew comms lines.
+
+## Follow-ups from kr0's desk answers (2026-11-20, thread "Apply Review Desk answers and Krew comms")
+
+Not claimed yet; each needs a thread (the coordinator orders them with the sprint).
+- **Megacorp ads count as propaganda** (`q-propaganda-which`, kr0's note on [GDD-D135](decisions/gdd-decisions.md)): Dao pays for torn megacorp ads and their cuts join the Poster collection. Full crew (economy). GDD says Planned.
+- **Safehouse scene** (`q-safehouse-vows`): full-screen, animated like the title diorama, cyberpunk Catholic, friendly; vows drawn at random from a bigger, varied pool. ASSET-077 has no drafts yet: art-director drafts first. Vow duration and collection wait on [GDD-D144](decisions/gdd-decisions.md) (the decision-rulings thread).
+- **Music review mode in the lab** (`q-jsr-radio`, kr0: "I want to listen to the radio and any audio assets and provide marks and submit"): a lab or desk tool, marks through the one Review Desk intake.
+- **Pirate radio** (backlog row): synthwave plus breakbeat mix; the architect writes a decision row before it is built.
+- **Krew comms on the card:** three of kr0's rewritten lines run 10 to 15 words (the comms test now allows 15); check they fit the 640 x 104 card in play. `Comms.SpeakerFor` fallback still gives GetToUplink to Dz33, the lines file says Dao.
+- **GDD gaps the gdd-keeper found:** Collection opens only from the title (GDD-D140 says a garage button too); vows not in the GDD until GDD-D144 settles.
 - **Older calls (thread only):** anomaly-hunter `play` mode stays dormant until you lift the no-autopilot rule; branch deletion list (K); SSAO at half resolution and HDR grading; tick run speed 10.9 m/s; who leads the State.
 
 ## Known issues

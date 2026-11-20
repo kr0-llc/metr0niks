@@ -1313,6 +1313,24 @@
       "from": "board",
       "added": "2026-11-19",
       "status": "open"
+    },
+    {
+      "id": "q-megacorp-crackdown",
+      "kind": "question",
+      "title": "Does tearing a megacorp ad raise the Crackdown?",
+      "ask": "You ruled that Dao pays for megacorp ads too and they join the Poster collection. A torn State board adds 2 to the Crackdown meter today. Should a torn megacorp ad do the same, less, or nothing (the State does not care about corp ads)?",
+      "options": [
+        "Same as a State board (2)",
+        "Less (1)",
+        "Nothing"
+      ],
+      "links": [
+        "design/gdd.md",
+        "decisions/gdd-decisions.md"
+      ],
+      "from": "Apply Review Desk answers and Krew comms",
+      "added": "2026-11-20",
+      "status": "open"
     }
   ]
 }
