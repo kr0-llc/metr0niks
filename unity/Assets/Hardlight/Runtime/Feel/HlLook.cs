@@ -134,6 +134,8 @@ namespace Hardlight.Runtime.Feel
         /// The day-to-night blend last applied (0 day, 1 night); HlDayNight.Blend(T) is what the look shows.
         public float T { get; private set; }
         public HlWeather Weather { get; private set; }
+        /// The Foundry street fog and lamp glow (HlLookFog; op 2 only, `look fog`).
+        public HlLookFog Fog { get; private set; }
         static readonly int SkyNeonId = Shader.PropertyToID("_HlSkyNeon"), SkyPinkId = Shader.PropertyToID("_HlSkyPink"), SkyCyanId = Shader.PropertyToID("_HlSkyCyan"), GradeId = Shader.PropertyToID("_HlGrade"), DaySkyId = Shader.PropertyToID("_HlDaySky");
 
         /// The blend this look should show now: the `look night` switch, else the sim's Raid.NightBlend (a pure function of the Tick, so every
@@ -231,7 +233,11 @@ namespace Hardlight.Runtime.Feel
         void ApplyLights(float t, bool neon, bool low)
         {
             var b = HlDayNight.BudgetFor(t, low, LookProfile.Rain);
-            if (Weather != null) Weather.SetBlend(t, b.Rain, b.Lamps);
+            // Foundry kit step C: op 2 rains at night and has the street fog; `look rain` set by hand overrides the rain anywhere (HlFogRules)
+            bool foundry = HlFogRules.IsFoundry(runner != null ? runner.Raid : null);
+            bool rain = HlFogRules.RainShown(t, low, foundry, LookProfile.RainSet, LookProfile.Rain);
+            if (Weather != null) Weather.SetBlend(t, rain, b.Lamps);
+            if (Fog != null) Fog.Apply(t, HlFogRules.FogShown(LookProfile.Fog, low, foundry), Weather != null ? Weather.LampLevel : 0f, rain);
             if (spill != null) spill.SetBlend(t, neon ? b.Spill : 0, b.Pool);
         }
 
@@ -314,6 +320,7 @@ namespace Hardlight.Runtime.Feel
             c.Distance = 22f; c.Height = 11.5f; c.Shoulder = 7.5f; c.MinDistance = 15f; c.WallGap = 1.2f; c.Fov = 56f; c.FovUnderDeck = 66f;
 
             Weather = gameObject.AddComponent<HlWeather>(); Weather.Init(r);
+            Fog = gameObject.AddComponent<HlLookFog>(); Fog.Init(r, Weather);
             spill = gameObject.AddComponent<HlNeonSpill>();
             var feel = GetComponent<HlFeel>();
             spill.Init(() => feel != null ? feel.Dressing : null, () => runner != null ? runner.Cam : null);
