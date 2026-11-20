@@ -100,6 +100,21 @@ namespace Hardlight.Tests
         // re-recorded 2026-11-20 (Editor, interactive, Mono), cause: GDD-D147 Juggernaut chase 6.0 m/s and shoulder bash, GDD-D149 walker pack (new hashed fields), kr0: no backwards compatibility; was 13615304128177560264
         const ulong DeckJuggernaut = 15139856708183160491UL;
 
+        // The first Foundry golden: a Convoy pair (two autopilots, 30 s) on district seed 4242, the Foundry Belt with its structure (housing,
+        // fillers, roof cover, the conveyor bridge), so a change to the Foundry grid, its chunks, nav or the Convoy rules shows here.
+        // Recorded 2026-11-20 in the Editor (interactive, Mono), cause: Foundry kit slice 4a, the structure pass (kr0 on the Review Desk:
+        // q-foundry-kit-housing, q-foundry-kit-roofs; no backwards compatibility), protocol 27.
+        const ulong FoundryConvoyPair = 3797487255622516903UL;
+
+        [Test]
+        public void FoundryConvoyPairKeepsItsStateHash()
+        {
+            var r = new Raid(RaidSpec.Convoy(), 77, 2, true, 4242);
+            ulong h = Play(r, 1800);
+            if (FoundryConvoyPair == 0UL) Assert.Inconclusive("record in the Editor: FoundryConvoyPair = " + h + "UL");
+            Assert.AreEqual(FoundryConvoyPair, h);
+        }
+
         [Test]
         public void DeckJuggernautPairKeepsItsStateHash()
         {

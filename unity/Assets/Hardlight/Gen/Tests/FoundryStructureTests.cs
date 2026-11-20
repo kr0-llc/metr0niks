@@ -23,8 +23,8 @@ namespace Hardlight.Gen.Tests
         // Recorded 2026-11-20 in the Editor (Unity 6000.6.5f1, interactive, Mono), cause: Foundry kit slice 4a, the structure pass (housing,
         // fillers, roof cover, the conveyor bridge; kr0 on the Review Desk: q-foundry-kit-housing, q-foundry-kit-roofs, no backwards compatibility).
         // The first Foundry structure record; re-record only with a cause line.
-        [TestCase(1, "0000000000000000")]
-        [TestCase(4242, "0000000000000000")]
+        [TestCase(1, "9f837f5ab54558f6")]
+        [TestCase(4242, "893fab1a38363a6c")]
         public void MatchesTheRecordedStructureHash(int seed, string hash)
         {
             string h = On(seed).Level.Grid.Hash().ToString("x16");

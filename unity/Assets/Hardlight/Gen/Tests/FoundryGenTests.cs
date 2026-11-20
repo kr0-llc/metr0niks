@@ -65,8 +65,11 @@ namespace Hardlight.Gen.Tests
         // covers the stops, arcs, barricade, train, crane, lift and ambush pockets.
         // Re-recorded 2026-11-16 (convoy route review round 1): B's pod pad moved off the truck lane (paint moves voxels; draws unchanged);
         // ambush pockets 20 m out, preferring cover, with a cover flag in the digest.
-        [TestCase(4, "84b7f6b280ca0578")]
-        [TestCase(42, "f473ce7dda46be75")]
+        // Re-recorded 2026-11-20 in the Editor (interactive, Mono), cause: Foundry kit slice 4a, the structure pass (housing, fillers, roof cover,
+        // the conveyor bridge; FoundryStructureTests) writes voxels after the mission layout; draws and the mission digest below did not move.
+        // Were 84b7f6b280ca0578, f473ce7dda46be75.
+        [TestCase(4, "a92ba8cb08127818")]
+        [TestCase(42, "0af8fe67d652ace1")]
         public void MatchesTheRecordedHash(int seed, string hash) =>
             Assert.AreEqual(hash, FoundryGen.Generate(seed).Level.Grid.Hash().ToString("x16"));
 
