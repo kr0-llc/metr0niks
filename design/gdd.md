@@ -617,58 +617,90 @@ The campaign turns one raid played over and over into ops across the city. The r
 
 ## Glossary
 
+One word per idea. **Player word** is what screens and Krew comms say (empty when the player never sees it); **Internal** is the name in code and design docs when it differs; **Retired** words are not used in new text. Rows marked **Open** wait on kr0 at the Review Desk; until then the row's first word is the default. The code and UI strings that still disagree are listed in the [terminology audit](../research/2026-11-20-terminology-audit.md).
+
+### From campaign to wave
+
+| Term | Meaning | Player word | Internal | Retired |
+| --- | --- | --- | --- | --- |
+| Campaign | Everything one save holds: ops taken, bank, parts, upgrades, vows; carried by the save code | campaign | `Campaign`, `CampaignSave` | climb (as the name of the whole game) |
+| Op | A district's fixed route of raids and rest stops, ending in its Uplink raid; one at a time | OP (OP 1 FIRST LIGHT) | `OpFlow`, op id | run ([GDD-D124](../decisions/gdd-decisions.md)), operation |
+| First Light | Op 1: one Uplink raid in the Undercity at level 1; a solo pilot keeps redoing it until op 2 plays ([GDD-D148](../decisions/gdd-decisions.md)) | FIRST LIGHT | op 1 | tutorial |
+| Sweep | A replay of a taken op: 60% scrap, no crate | Sweep | `Sweep` | |
+| City map | Dao's map of the six districts in the garage, where ops are picked | city map | `CityMapScreen` | Netsight (that is the in-raid map), hub |
+| District | One part of the city (Undercity, Foundry Belt, Night Bazaar, the Stacks, Glass Quarter, Ministry Core); one op each | district | `DistrictProfile`, district gen | sector (except in "sector condition"), zone, map |
+| Raid | One drop into a district, from DROP IN to extract or death; the unit a team plays together | raid | `Raid` | run, sortie, job |
+| Raid type | What a raid asks: **Uplink raid** (waves, then the Uplink), **Convoy** (escort the truck, In progress) or **Strike** (charges at guarded sites, Planned) ([GDD-D129](../decisions/gdd-decisions.md)) | Uplink raid, Convoy, Strike | raid kind; "mission" in code (`MissionHud`, `MissionTune`) | demolition (folded into Strike) |
+| Mission | **Open** ([q-term-mission](../review/questions.json)): default, not a player word; kr0 called First Light "the Uplink mission" in [GDD-D148](../decisions/gdd-decisions.md), which means its Uplink raid | (open) | the code's word for a raid type's objective | |
+| Quest | Not a game term: nothing in play is a quest. Story text may use it for Krew asks later | | `content/text` quest lines | quest (in play UI) |
+| Wave | One group of State units in an Uplink raid; waves 1 to 4 come by themselves, wave 5 when the Uplink is activated. Convoy and Strike have no waves | WAVE | `Wave` | round |
+| Uplink | The State's comms tower in each district; its terminal starts wave 5 and the zone ([LORE-D8](../decisions/lore-decisions.md)) | UPLINK (Upl1nk as styling) | `Uplink`, uplink terminal | Crown |
+| Uplink node | The same tower seen from the campaign: taking a district's Uplink node is what completing its op means; it unlocks districts and frames. **Open** whether the player reads it ([q-term-uplink-node](../review/questions.json)) | (open) | `CreditNode`, `place.extraction-point` | Uplink Crown, Crown ([LORE-D7](../decisions/lore-decisions.md)) |
+| Zone | The 55 m ring round the Uplink that must be held while it charges | zone (HOLD THE ZONE) | zone, `Charge` | extraction point (lore id only) |
+| Extract | Leaving the district at the end of a raid; banks the scrap you carry. Any one pilot extracting is a success for the team | EXTRACT, EXTRACTED | `Extract` | evac, exfil |
+| Rest stop | A step in an op's route that is not a raid; today only the Safehouse | rest stop | `RestStop` | |
+| Safehouse | The chapel rest stop: repair, one vow, checkpoint | Safehouse | `SafehouseScreen` | |
+| Garage | The Krew's garage between raids: refits, upgrades, Dao's counter, the city map | garage, KREW GARAGE | `GarageScreen` | Chop Shop ([LORE-D7](../decisions/lore-decisions.md)), hub, base |
+| Level | The difficulty number a raid plays at, 1 to 5. **Open** whether the player reads level or alert ([q-term-level-alert](../review/questions.json)) | LEVEL (lobby, title) | `Level` | tier (that is Crackdown's) |
+| Alert | An op's fixed difficulty, 1 to 5; it sets the raid's level (alert 1 = level 1) | ALERT (op card) | `Alert` | |
+| Crackdown | The State's background pressure meter in every raid, 5 tiers that send patrols ([GDD-D137](../decisions/gdd-decisions.md)) | CRACKDOWN | `Crackdown` | heat (that is the mech's), alert |
+| Climb | The old loop the ops replace: levels 1 to 5 until a death or a win. Only co-op with no op in progress and the dev console still play it. **Open** what the title screen says ([q-term-new-climb](../review/questions.json)) | NEW CLIMB (title, being retired) | `Climb`, `Level` | run |
+| Pilot | A player in a mech | pilot | `Mech` slot, pilot index | player (in UI text) |
+| Mech | The machine a pilot drives | mech | `Mech` | robot, suit |
+| Frame | A mech's body type, picked in the garage: Breaker first, Longshot next (Planned, [GDD-D125](../decisions/gdd-decisions.md)) | frame (BREAKER, LONGSHOT) | `Frame` | chassis |
+| Krew | The player's faction and its people (Dao, Dz33, Spooky J, the pilots) | Krew, KREW | `faction.crew` | Crew (as the faction's name) |
+| Team | The pilots in one raid or co-op room. **Open** ([q-term-krew-crew](../review/questions.json)): default "team" in text, "Krew" in fiction | team | room, `Mechs` | crew (lowercase, open) |
+| The State | The government and its forces; its units are red | THE STATE | `faction.government` | government, police (as a faction) |
+| Seed | The number that decides a raid's random draws | seed | `Seed` | |
+| Save code | The code that carries a campaign; there are no disk saves | SAVE CODE | `CampaignCode` | password |
+
+### In a raid
+
 | Term | Meaning |
 | --- | --- |
-| ATB | The heavy weapon's charge bar |
+| ATB | The heavy weapon's charge bar (internal; the player sees the bar) |
 | Band | One of the district's five height stages; wave N lands in band N |
 | Bandwidth | Netsight's casting meter, 0 to 100 per pilot |
+| Banked scrap | Scrap kept between raids, spent in the garage; the bank |
 | Blackout | The Netsight power that shuts off every enemy in a circle |
-| Bulwark | The State walker behind a riot shield |
-| Decoy | The Netsight power, a hologram that draws enemies away |
-| Banked scrap | Scrap kept between raids, spent in the garage |
 | Brace | The Netsight state: no moving or firing, half damage taken |
+| Bulwark | The State walker behind a riot shield |
 | Camping | Staying within 14 m of one spot for 5 s; drones surround and walkers sprint at a camping pilot |
-| Charge | The zone filling from 0 to 100% from the Juggernaut's landing; Extract needs the Juggernaut dead too |
+| Charge | The zone filling from 0 to 100% once the Uplink boss lands; Extract also needs the boss dead. Not the heavy weapon's charge (ATB) or Strike's explosive charges |
 | Chunk | A group of blocks that breaks as one |
-| Climb | The old loop, being replaced by ops: one run from level 1 until a death or a victory |
 | Collection | A pilot's Posters, Monsters and Vows: the propaganda cuts torn (8), the monsters met (7), and the vows (10) and chapel arts seen, shown on the Collection screen |
 | Combo | The ×1 to ×4 counter raised by Perfects |
-| Contract | A level's optional shared goal for bonus scrap |
-| Op | A district's fixed route of raids and rest stops, ending in its Uplink raid |
+| Contract | A raid's optional shared goal for bonus scrap |
+| Decoy | The Netsight power, a hologram that draws enemies away |
+| Elite | The Riot Captain: the walkers' officer, a torso on a four-legged ram base, with double health; carries the salvage crate (its Netsight icon is a crown, which is only an icon) |
 | Field repair | The pod that restores 40% armour |
-| Elite | The Riot Captain: the walkers' officer, a torso on a four-legged ram base, with double health; carries the salvage crate |
-| Extract | Leaving the district once the zone is charged; banks the scrap you carry |
-| Juggernaut | The State's boss walker that answers the Uplink hack on wave 5; shoulder-bashes a mech that stays close too long |
-| Level | The climb step a raid plays at, 1 to 5 |
+| Juggernaut | The State's boss walker that answers the Uplink on wave 5; shoulder-bashes a mech that stays close too long. In progress: moves to wave 3 on the overpass when the Warden takes the Uplink ([GDD-D134](../decisions/gdd-decisions.md)) |
 | Lockout | The 3 s after heat reaches 100 |
-| New poster | A propaganda cut the pilot has not collected; pays 10 once |
 | Mk I, II, III | A weapon's, power's or Trace's upgrade level (not the reactors' Mk1 to Mk3, which are parts) |
-| Overclock | The pod that speeds up your attacks for 15 s |
 | Netsight | The Krew's hologram map of the district, where powers are cast |
+| Netsight powers | Blackout, Decoy and Supply; Trace is not one |
+| New poster | A propaganda cut the pilot has not collected; pays 10 once |
+| Overclock | The pod that speeds up your attacks for 15 s |
 | Pack | A mech's hunting walkers: one leads, the rest flank, and they lurk out of sight from a mech up on a roof |
-| Ping | The crew marker on the middle mouse button; changes nothing in play |
+| Patrol | Crackdown's units: they hunt the mechs, are not part of any wave and pay half scrap |
+| Ping | The team marker on the middle mouse button; changes nothing in play |
 | Pod | A one-use boost that drops during a wave; a race with the enemy |
 | Revive | Bringing a downed partner back at a wave clear, paid in scrap |
-| Raid | One run through a district: five waves and the extraction |
-| Safehouse | An op's rest stop: a chapel that repairs, offers vows and is the checkpoint |
 | Salvage crate | The Elite's crate: one random part or Netsight unlock |
 | Sector condition | A level's rule change for the whole raid |
-| Seed | The number that decides a raid's random draws |
-| Sweep | A replay of a taken op: 60% scrap, no crate |
-| Synergy lane | A part's play style: Heat, Timing, City, Swarm or Netsight |
 | Span | The stretch of overpass deck between two pillars |
 | Stagger | The second after a Perfect when an enemy can't act and takes more damage |
+| Strike (heavy) | The Breaker's planned melee heavy arm; shares its name with the Strike raid type. **Open** ([q-term-strike](../review/questions.json)) |
+| Synergy lane | A part's play style: Heat, Timing, City, Swarm or Netsight |
 | Tandem | Two pilots' Perfects chained on one enemy |
 | Timing ring | The ring that grades a heavy shot Perfect, Good or Miss |
 | Torn | A pilot's all-time count of boards torn down; a count only |
 | Trace | The always-on Netsight cast on R (not a power) that outlines every enemy |
 | Trickle | Enemies that keep coming during the approach and the charge; half scrap |
 | Twist | A level's one-off change to where you drop in or who joins a wave |
-| Uplink | The State's comms node; its terminal is where wave 5 starts and the zone grows |
 | Vow | A Safehouse choice that changes some of the game's numbers for the rest of the campaign |
-| Wave | One group of enemies; waves 2 to 4 start 3 s after the last one clears, wave 5 when the Uplink is activated |
+| Warden | The Uplink boss being built behind a switch: two riders, legs to break, a barrage ([GDD-D133](../decisions/gdd-decisions.md)) |
 | Wear | Durability damage on a part, cut on repair |
-| Zone | The 55 m circle round the Uplink that must be held while it charges |
 
 ## Links
 

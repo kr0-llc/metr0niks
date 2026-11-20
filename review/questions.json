@@ -1653,6 +1653,118 @@
       "added": "2026-11-20",
       "status": "answered",
       "answer": "kr0, 2026-11-20 (Review Desk, sub-20261120120642-234): \"Yes, add the four ids\". Applied by the thread \"Build Foundry Belt modular city kit\": plan design/plans/2026-11-20-foundry-city-kit.md and city-planning section 13."
+    },
+    {
+      "id": "q-term-mission",
+      "kind": "question",
+      "title": "Is 'mission' a player word?",
+      "ask": "kr0 called First Light 'the Uplink mission of the first district' (GDD-D148). Screens and the GDD say raid; the code calls a raid type a mission (MissionHud). Should players ever read 'mission'? Recommended: no, raid on screen, mission stays internal.",
+      "options": [
+        "Raid only (recommended)",
+        "Mission = one raid in an op",
+        "Mission replaces raid"
+      ],
+      "links": [
+        "design/gdd.md",
+        "research/2026-11-20-terminology-audit.md",
+        "decisions/gdd-decisions.md"
+      ],
+      "from": "thread Align Hardlight terminology glossary",
+      "added": "2026-11-20",
+      "status": "open"
+    },
+    {
+      "id": "q-term-strike",
+      "kind": "question",
+      "title": "Two things called Strike",
+      "ask": "'Strike' is the planned raid type (plant charges, GDD-D129) and the Breaker's planned melee heavy arm (GDD-D125); the city map's finale also says 'The State strikes back'. Which one keeps the name? Recommended: the raid type keeps Strike, the melee heavy gets a new name (for example Ram).",
+      "options": [
+        "Raid type keeps Strike (recommended)",
+        "Melee keeps Strike, rename the raid",
+        "Keep both"
+      ],
+      "links": [
+        "design/gdd.md",
+        "research/2026-11-20-terminology-audit.md",
+        "decisions/gdd-decisions.md"
+      ],
+      "from": "thread Align Hardlight terminology glossary",
+      "added": "2026-11-20",
+      "status": "open"
+    },
+    {
+      "id": "q-term-new-climb",
+      "kind": "question",
+      "title": "Title screen still says NEW CLIMB",
+      "ask": "Ops replaced the climb, but the title says NEW CLIMB and CONTINUE · LEVEL N. What should it say? Recommended: NEW CAMPAIGN, and CONTINUE · OP N STEP N.",
+      "options": [
+        "NEW CAMPAIGN (recommended)",
+        "NEW GAME",
+        "Keep NEW CLIMB"
+      ],
+      "links": [
+        "design/gdd.md",
+        "research/2026-11-20-terminology-audit.md",
+        "unity/Assets/Hardlight/Runtime/Ui/TitleScreen.cs"
+      ],
+      "from": "thread Align Hardlight terminology glossary",
+      "added": "2026-11-20",
+      "status": "open"
+    },
+    {
+      "id": "q-term-level-alert",
+      "kind": "question",
+      "title": "Level or alert?",
+      "ask": "One difficulty number, two words: the co-op lobby says RAID LEVEL, the op card says ALERT, the GDD uses both. Recommended: ALERT on op screens, LEVEL inside a raid and in the lobby (alert 3 = level 3).",
+      "options": [
+        "Alert for ops, level in raids (recommended)",
+        "Alert everywhere",
+        "Level everywhere"
+      ],
+      "links": [
+        "design/gdd.md",
+        "research/2026-11-20-terminology-audit.md"
+      ],
+      "from": "thread Align Hardlight terminology glossary",
+      "added": "2026-11-20",
+      "status": "open"
+    },
+    {
+      "id": "q-term-uplink-node",
+      "kind": "question",
+      "title": "Do players read 'Uplink node'?",
+      "ask": "LORE-D8 took 'uplink node' off the screen, but completing an op 'takes the district's Uplink node' (GDD), you said 'Uplink nodes, not Crowns' (2026-11-16), and the op note prints 'op N's uplink node taken'. Recommended: Uplink node stays the design word; on screen a taken district reads KREW-HELD and the note says UPLINK TAKEN.",
+      "options": [
+        "Screen says UPLINK TAKEN / KREW-HELD (recommended)",
+        "Screen says Uplink node",
+        "Something else"
+      ],
+      "links": [
+        "design/gdd.md",
+        "research/2026-11-20-terminology-audit.md",
+        "decisions/lore-decisions.md"
+      ],
+      "from": "thread Align Hardlight terminology glossary",
+      "added": "2026-11-20",
+      "status": "open"
+    },
+    {
+      "id": "q-term-krew-crew",
+      "kind": "question",
+      "title": "Krew or crew for the pilots?",
+      "ask": "Krew is the faction. Lowercase 'crew' is used for the pilots in a raid (crew marker, crew comms, crew pink). Recommended: Krew for the faction and its people, 'team' for the pilots in one raid; drop lowercase crew from player text.",
+      "options": [
+        "Krew faction, team for pilots (recommended)",
+        "Krew for both",
+        "Keep crew lowercase"
+      ],
+      "links": [
+        "design/gdd.md",
+        "research/2026-11-20-terminology-audit.md"
+      ],
+      "from": "thread Align Hardlight terminology glossary",
+      "added": "2026-11-20",
+      "status": "open"
     }
   ]
 }
