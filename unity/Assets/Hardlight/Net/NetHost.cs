@@ -66,6 +66,10 @@ namespace Hardlight.Netplay
         /// TDD-D50 (c): the Lobby's trailing mask, a bit per slot whose pilot plays a dev campaign (at most 8 slots).
         public int DevMask() { int m = 0; for (int i = 0; i < PilotList.Count && i < 8; i++) if (PilotList[i].Dev) m |= 1 << i; return m; }
 
+        /// TDD-D50 round 2 (exploit-hunter EX-1): a raid built with the host's dev console numbers (a changed move tune, `tune`, or the
+        /// GDD-D133 rules switch, `bosses warden`) is a dev room too, so no pilot banks it.
+        public static bool DevSetup(RaidSetup s) => s != null && ((s.Move != null && !s.Move.IsDefault) || s.Rules != null);
+
         /// TDD-D50 (c): a room with a connected dev pilot is a dev room: its raid banks nothing on any machine.
         public bool DevRoomNow { get { foreach (var p in PilotList) if (p.Connected && p.Dev) return true; return false; } }
 
@@ -121,7 +125,8 @@ namespace Hardlight.Netplay
             int lvl = EffectiveLevel;
             var loadouts = new Loadout[Players];
             for (int i = 0; i < Players; i++) loadouts[i] = PilotList[i].Loadout ?? Loadout.Starter();
-            setup = new RaidSetup { Seed = Seed, DistrictSeed = HlTune.Seed, Level = lvl, Players = Players, Plan = LevelPlan.For(Seed, lvl), Loadouts = loadouts, Move = TuneSource?.Invoke(), Rules = RaidSetup.WireRules(RulesSource?.Invoke()), Spec = SpecSource?.Invoke(), DevRoom = DevRoomNow };   // TDD-D50 (c): Setup bit 16
+            setup = new RaidSetup { Seed = Seed, DistrictSeed = HlTune.Seed, Level = lvl, Players = Players, Plan = LevelPlan.For(Seed, lvl), Loadouts = loadouts, Move = TuneSource?.Invoke(), Rules = RaidSetup.WireRules(RulesSource?.Invoke()), Spec = SpecSource?.Invoke() };
+            setup.DevRoom = DevRoomNow || DevSetup(setup);   // TDD-D50 (c): Setup bit 16; round 2 (EX-1): the host's dev tune or rules switch too
             int maxRtt = 0; foreach (var p in PilotList) if (p.Slot != 0) maxRtt = Math.Max(maxRtt, p.PingMs);
             DelayTicks = DelayFor(maxRtt);
             closed = 0; log.Clear(); hostHash.Clear(); clientHash.Clear(); CountdownLeft = -1;

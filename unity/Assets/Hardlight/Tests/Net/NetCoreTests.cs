@@ -295,6 +295,35 @@ namespace Hardlight.Tests
             Assert.IsTrue(rig.Host.Setup.DevRoom); Assert.IsTrue(rig.SetupOf[c].DevRoom);
         }
 
+        // TDD-D50 round 2 (exploit-hunter EX-1): a host's `tune` or `bosses warden` is a dev room, so neither pilot banks under the host's numbers
+        [Test]
+        public void AHostsDevTune_MakesADevRoom()
+        {
+            var tune = HlMoveTune.Default.With(m => m.MechScale = 0.5f);
+            var rig = new Rig(new NetConfig { Countdown = 0.2 }); rig.Host.TuneSource = () => tune; var c = rig.Add(); rig.Run(0.5);
+            rig.StartRaid();
+            Assert.IsTrue(rig.Host.Setup.DevRoom, "the host's tune"); Assert.IsTrue(rig.SetupOf[c].DevRoom, "the guest reads it off the wire");
+        }
+
+        [Test]
+        public void AHostsWardenSwitch_MakesADevRoom()
+        {
+            var rig = new Rig(new NetConfig { Countdown = 0.2 }); rig.Host.RulesSource = () => RulesProfile.WardenUplink; var c = rig.Add(); rig.Run(0.5);
+            rig.StartRaid();
+            Assert.IsTrue(rig.Host.Setup.DevRoom); Assert.IsTrue(rig.SetupOf[c].DevRoom);
+        }
+
+        [Test]
+        public void TheDefaultTuneAndRules_AreNoDevRoom()
+        {
+            var rig = new Rig(new NetConfig { Countdown = 0.2 }); rig.Host.TuneSource = () => new HlMoveTune(); rig.Host.RulesSource = () => RulesProfile.Default; var c = rig.Add(); rig.Run(0.5);
+            rig.StartRaid();
+            Assert.IsFalse(rig.Host.Setup.DevRoom); Assert.IsFalse(rig.SetupOf[c].DevRoom);
+            Assert.IsFalse(NetHost.DevSetup(null)); Assert.IsFalse(NetHost.DevSetup(new RaidSetup()));
+            Assert.IsTrue(NetHost.DevSetup(new RaidSetup { Rules = RulesProfile.WardenUplink }));
+            Assert.IsTrue(NetHost.DevSetup(new RaidSetup { Move = HlMoveTune.Default.With(m => m.GunRange = 100f) }));
+        }
+
         [Test]
         public void Lobby_AMessageWithoutTheOpFields_ReadsAsNoOp()
         {
