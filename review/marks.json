@@ -2461,15 +2461,12 @@
     },
     "art-asset-048": {
       "mark": "keep",
-      "note": "lets keep it r12 for now.",
-      "keep": [
-        "art/drafts/ASSET-048/r9-assembled/juggernaut-assembled-5-views.jpg"
-      ],
-      "submission": "sub-20261116061056-634",
-      "rev": "cd8cb107",
-      "at": "2026-11-16T06:10:23.920Z",
-      "done": true,
-      "done_note": "r12 is the kept round (spec marks table, UNITY-HANDOFF). The starred r9 sheet was not made canon: it is an older render. The art half of the earlier 'run like Winston' mark is done too; the polish thread owns animation and clipping."
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120120642-234",
+      "rev": "c4c2f180",
+      "at": "2026-11-20T11:42:15.546Z",
+      "done": false
     },
     "art-asset-049": {
       "mark": "keep",
@@ -2611,12 +2608,12 @@
       "done_note": "Canon: both r6 loops, posters and plates in art/ui/canon/title-*-v1."
     },
     "art-asset-055": {
-      "mark": "",
-      "note": "",
+      "mark": "fix",
+      "note": "i liked the old ones better all with the same pose bring those back. they jsut need some animation for the background.",
       "keep": [],
-      "submission": "sub-20261120070029-793",
+      "submission": "sub-20261120120642-234",
       "rev": "c0668214",
-      "at": "2026-11-20T06:35:51.403Z",
+      "at": "2026-11-20T11:43:03.550Z",
       "done": false
     },
     "art-asset-056": {
@@ -3336,11 +3333,11 @@
     },
     "dec-tdd-d47": {
       "mark": "change",
-      "note": "Rephrase ",
+      "note": "this is true. however, it's more general than that. hardlightlab is a place where i can test and see all the units of the game. spawn 1 at a time. and control them.",
       "keep": [],
-      "submission": "sub-20261120023919-751",
-      "rev": "45911867",
-      "at": "2026-11-20T01:05:49.069Z",
+      "submission": "sub-20261120120642-234",
+      "rev": "0157b012",
+      "at": "2026-11-20T11:45:41.790Z",
       "done": false
     },
     "dec-tdd-d48": {
@@ -4012,6 +4009,105 @@
       "submission": "sub-20261120070029-793",
       "rev": "cd1cba0a",
       "at": "2026-11-20T06:47:45.442Z",
+      "done": false
+    },
+    "dec-tdd-d43": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120120642-234",
+      "rev": "48e07c92",
+      "at": "2026-11-20T11:46:00.737Z",
+      "done": false
+    },
+    "dec-tdd-d51": {
+      "mark": "change",
+      "note": "can we host metr0niks-web on itch?",
+      "keep": [],
+      "submission": "sub-20261120120642-234",
+      "rev": "db798c9b",
+      "at": "2026-11-20T11:44:52.177Z",
+      "done": false
+    },
+    "q-d150-cap": {
+      "mark": "Grow: one count for State and ads",
+      "note": "its the propaganda count",
+      "keep": [],
+      "submission": "sub-20261120120642-234",
+      "rev": "101096e0",
+      "at": "2026-11-20T11:46:37.724Z",
+      "done": false
+    },
+    "q-foundry-kit-furnace-band": {
+      "mark": "First floor over the base (recommended)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120120642-234",
+      "rev": "9884ea9b",
+      "at": "2026-11-20T12:04:53.816Z",
+      "done": false
+    },
+    "q-foundry-kit-housing": {
+      "mark": "Yes, all six as real buildings (recommended)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120120642-234",
+      "rev": "49038d8c",
+      "at": "2026-11-20T11:48:36.796Z",
+      "done": false
+    },
+    "q-foundry-kit-new-ids": {
+      "mark": "Yes, add the four ids",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120120642-234",
+      "rev": "f28c5740",
+      "at": "2026-11-20T12:06:29.146Z",
+      "done": false
+    },
+    "q-foundry-kit-north-lights": {
+      "mark": "Allow both",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120120642-234",
+      "rev": "abe11403",
+      "at": "2026-11-20T12:05:32.047Z",
+      "done": false
+    },
+    "q-foundry-kit-rain": {
+      "mark": "On for op 2 at night (recommended)",
+      "note": "rain and fog must look really nice and be very performant. i like the idea of fog and like the sodium lights going through look cool.",
+      "keep": [],
+      "submission": "sub-20261120120642-234",
+      "rev": "82135c37",
+      "at": "2026-11-20T11:47:36.563Z",
+      "done": false
+    },
+    "q-foundry-kit-roof-tone": {
+      "mark": "Rust roofs (slice 1)",
+      "note": "rust is more of a texture no?",
+      "keep": [],
+      "submission": "sub-20261120120642-234",
+      "rev": "98ec7fff",
+      "at": "2026-11-20T12:06:04.062Z",
+      "done": false
+    },
+    "q-foundry-kit-roofs": {
+      "mark": "Yes to both (recommended)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120120642-234",
+      "rev": "b1bbf911",
+      "at": "2026-11-20T11:48:47.865Z",
+      "done": false
+    },
+    "q-foundry-kit-spend": {
+      "mark": "Yes to both (recommended)",
+      "note": "i downloaded quaternius downtown city megakit ",
+      "keep": [],
+      "submission": "sub-20261120120642-234",
+      "rev": "a59c0568",
+      "at": "2026-11-20T12:03:54.255Z",
       "done": false
     }
   }

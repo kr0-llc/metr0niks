@@ -94,3 +94,17 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | dec-gdd-d150 | GDD-D150 (2026-11-20) | accept |  |  | 2026-11-20T03:22:48.275Z |
 | q-longshot-promise | The city map promises the Longshot after op 2, the garage says NOT YET AVAILABLE | Map reward says COMING SOON |  |  | 2026-11-20T06:47:09.276Z |
 | q-safehouse-chapel-rotation | Safehouse chapel: which scenes, and rotate them? | All three rotate |  |  | 2026-11-20T06:47:45.442Z |
+| art-asset-048 | ASSET-048 Juggernaut (boss) Tripo part meshes | keep |  |  | 2026-11-20T11:42:15.546Z |
+| art-asset-055 | ASSET-055 Hardlight drop splash (replaces the briefing): mockups | fix |  | i liked the old ones better all with the same pose bring those back. they jsut need some animation for the background. | 2026-11-20T11:43:03.550Z |
+| dec-tdd-d43 | TDD-D43 (2026-11-18) | accept |  |  | 2026-11-20T11:46:00.737Z |
+| dec-tdd-d47 | TDD-D47 (2026-11-18) | change |  | this is true. however, it's more general than that. hardlightlab is a place where i can test and see all the units of the game. spawn 1 at a time. and control them. | 2026-11-20T11:45:41.790Z |
+| dec-tdd-d51 | TDD-D51 (2026-11-20) | change |  | can we host metr0niks-web on itch? | 2026-11-20T11:44:52.177Z |
+| q-d150-cap | Megacorp ad cuts in the Posters tab: does the count grow? | Grow: one count for State and ads |  | its the propaganda count | 2026-11-20T11:46:37.724Z |
+| q-foundry-kit-furnace-band | Foundry kit: where the furnace window band sits | First floor over the base (recommended) |  |  | 2026-11-20T12:04:53.816Z |
+| q-foundry-kit-housing | Foundry kit: housing blocks between the halls? | Yes, all six as real buildings (recommended) |  |  | 2026-11-20T11:48:36.796Z |
+| q-foundry-kit-new-ids | Foundry kit: four piece ids not in section 13 | Yes, add the four ids |  |  | 2026-11-20T12:06:29.146Z |
+| q-foundry-kit-north-lights | Foundry kit: glowing sawtooth north lights and plated hall middles | Allow both |  |  | 2026-11-20T12:05:32.047Z |
+| q-foundry-kit-rain | Foundry kit: rain on for op 2? | On for op 2 at night (recommended) |  | rain and fog must look really nice and be very performant. i like the idea of fog and like the sodium lights going through look cool. | 2026-11-20T11:47:36.563Z |
+| q-foundry-kit-roof-tone | Foundry kit: roof colour from above | Rust roofs (slice 1) |  | rust is more of a texture no? | 2026-11-20T12:06:04.062Z |
+| q-foundry-kit-roofs | Foundry kit: roof cover and a walkable conveyor bridge? | Yes to both (recommended) |  |  | 2026-11-20T11:48:47.865Z |
+| q-foundry-kit-spend | Foundry kit: mesh sources, spend and the web floor | Yes to both (recommended) |  | i downloaded quaternius downtown city megakit  | 2026-11-20T12:03:54.255Z |
