@@ -1460,6 +1460,83 @@
       "from": "Make animated Safehouse chapel art",
       "added": "2026-11-20",
       "status": "open"
+    },
+    {
+      "id": "q-foundry-kit-rain",
+      "kind": "question",
+      "title": "Foundry kit: rain on for op 2?",
+      "ask": "The mix takes its mood from the dystopia concepts: rain and sodium light at night. You turned rain off on 2026-11-14. Turn it on for op 2 at night only (off on low quality and the web's low setting), or keep it off?",
+      "options": [
+        "On for op 2 at night (recommended)",
+        "Keep rain off"
+      ],
+      "links": [
+        "design/plans/2026-11-20-foundry-city-kit.md",
+        "design/city-planning.md",
+        "art/levels/foundry-belt/canon/"
+      ],
+      "from": "Build Foundry Belt modular city kit",
+      "added": "2026-11-20",
+      "status": "open"
+    },
+    {
+      "id": "q-foundry-kit-housing",
+      "kind": "question",
+      "title": "Foundry kit: housing blocks between the halls?",
+      "ask": "The kit plan adds six tenement and workshop lots (H1 to H6 in city-planning section 13) wedged between the foundry halls, as real buildings that block and break, with shop neon at street level. They change the level, so the recorded test runs are re-cut once. Add them?",
+      "options": [
+        "Yes, all six as real buildings (recommended)",
+        "Yes, but view-only backdrops",
+        "No housing in the Foundry Belt"
+      ],
+      "links": [
+        "design/plans/2026-11-20-foundry-city-kit.md",
+        "design/city-planning.md",
+        "art/levels/foundry-belt/canon/"
+      ],
+      "from": "Build Foundry Belt modular city kit",
+      "added": "2026-11-20",
+      "status": "open"
+    },
+    {
+      "id": "q-foundry-kit-roofs",
+      "kind": "question",
+      "title": "Foundry kit: roof cover and a walkable conveyor bridge?",
+      "ask": "Roof flues, tanks and shacks can be real cover on the rooftops, and a conveyor bridge can link two hall roofs across the canyon street as a new roof route. Both change how op 2 plays (more cover up high, one more crossing). The alternative is low view-only roof pieces and a closed tube.",
+      "options": [
+        "Yes to both (recommended)",
+        "Roof cover only",
+        "Bridge only",
+        "Neither: view-only"
+      ],
+      "links": [
+        "design/plans/2026-11-20-foundry-city-kit.md",
+        "design/city-planning.md",
+        "art/levels/foundry-belt/canon/"
+      ],
+      "from": "Build Foundry Belt modular city kit",
+      "added": "2026-11-20",
+      "status": "open"
+    },
+    {
+      "id": "q-foundry-kit-spend",
+      "kind": "question",
+      "title": "Foundry kit: mesh sources, spend and the web floor",
+      "ask": "Plan: a Blender-scripted kit for walls, roofs and trims (0 credits), the free CC0 Quaternius Downtown City MegaKit for clutter if you import it, and up to 270 Scenario credits for four generated landmarks (ladle gantry, smelter stack, cooling tower, conveyor bridge). The performance budget targets 30 fps on an integrated-GPU browser as the web floor (TDD-D52). OK?",
+      "options": [
+        "Yes to both (recommended)",
+        "Yes to the spend, 60 fps web floor",
+        "No generated landmarks: Blender only",
+        "Change (see my note)"
+      ],
+      "links": [
+        "design/plans/2026-11-20-foundry-city-kit.md",
+        "design/city-planning.md",
+        "art/levels/foundry-belt/canon/"
+      ],
+      "from": "Build Foundry Belt modular city kit",
+      "added": "2026-11-20",
+      "status": "open"
     }
   ]
 }
