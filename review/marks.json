@@ -4191,7 +4191,8 @@
       "submission": "sub-20261120173017-994",
       "rev": "84dbefcb",
       "at": "2026-11-20T17:27:54.503Z",
-      "done": false
+      "done": true,
+      "done_note": "HlMusic: Netsight no longer plays its own track; the music is low-passed (to 850 Hz) and drops to 0.94 pitch, ducks 0.2, with a quiet generated beep and modem layer, all eased in and out (2026-11-20; not yet compiled in Unity)"
     },
     "aud-sfx-blackout": {
       "mark": "keep",
