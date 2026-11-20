@@ -1329,13 +1329,14 @@
       ],
       "links": [
         "art/specs/ASSET-079-foundry-kit-concepts.md",
-        "art/drafts/ASSET-079/r1/",
         "research/2026-11-20-cyberpunk-metropolis-kit.md",
-        "feedback/synthetic/critic/ASSET-079-r1.verdicts.json"
+        "feedback/synthetic/critic/ASSET-079-r1.verdicts.json",
+        "art/levels/foundry-belt/canon/"
       ],
       "from": "Build Foundry Belt modular city kit",
       "added": "2026-11-20",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-20 (mark on ASSET-079, Review Desk): \"I like them all. Mix as you see fit\". Applied: ASSET-079 canon; the kit spec mixes the three directions."
     },
     {
       "id": "q-enforcer-concept",

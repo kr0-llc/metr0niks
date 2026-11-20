@@ -3857,7 +3857,8 @@
       "submission": "sub-20261120070029-793",
       "rev": "c4684726",
       "at": "2026-11-20T07:00:23.855Z",
-      "done": false
+      "done": true,
+      "done_note": "2026-11-20: six kept concepts moved to art/levels/foundry-belt/canon/kit-concept-*-v1.jpg, ASSET-079 canon; the kit spec mixes A, B and C (thread \"Build Foundry Belt modular city kit\")."
     },
     "art-asset-080": {
       "mark": "keep",
