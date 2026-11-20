@@ -850,7 +850,8 @@
       ],
       "from": "foundry-thread",
       "added": "2026-11-17",
-      "status": "open"
+      "status": "answered",
+      "answer": "One at a time (kr0, 2026-11-20): a pilot has a single op in progress; starting another abandons the first. This is how the op flow already works (Campaign.StartOp), so no code change."
     },
     {
       "id": "q-foundry-refit",

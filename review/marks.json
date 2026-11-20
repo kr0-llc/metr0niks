@@ -4653,7 +4653,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "2bc68cf1",
       "at": "2026-11-20T21:46:01.865Z",
-      "done": false
+      "done": true,
+      "done_note": "Recorded in review/questions.json; the op flow already allows one op in progress."
     },
     "q-unknown-nodes": {
       "mark": "Change it (say what in the note)",
