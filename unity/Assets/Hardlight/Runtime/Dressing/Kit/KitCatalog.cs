@@ -1,0 +1,115 @@
+using System;
+
+namespace Hardlight.Runtime.Dressing
+{
+    // The Foundry Belt building kit (design/city-planning.md section 13, design/plans/2026-11-20-foundry-city-kit.md, TDD-D52 proposed).
+    // This file is the catalogue: the 34 piece ids of section 13, their sets, whether they are structure (voxels) or dressing (view only),
+    // and the budget numbers of the plan's section 2. No UnityEngine here: KitPlan and the tests read it without a scene.
+    public enum KitSet : byte { F, H, St, I }                 // Foundry, Housing, State, Infra
+    public enum KitZone : byte { Base, Middle, Top, Roof }
+    public enum KitBuilding : byte { Hall, Shed }
+    // How KitMeshes builds a piece in code until its .glb exists (slice 2): None = no mesh yet.
+    public enum KitShape : byte { None, Panel, Plated, Framed, Pier, Run, Cap }
+
+    public sealed class KitPiece
+    {
+        public string Id; public KitSet[] Sets; public bool Structure;   // S (voxels the generator writes) or D (view only)
+        public KitShape Shape; public float Relief, Bevel, Inset;        // metres off the voxel face; the bevel; a framed piece's frame width
+        public bool Glow;                                                // its pane draws with the glow material (WinWarm)
+        public int Tri0, Tri1;                                           // the triangle budget, LOD0 and LOD1
+        public bool Built => Shape != KitShape.None;
+        public bool In(KitSet s) => Array.IndexOf(Sets, s) >= 0;
+    }
+
+    public static class KitCatalog
+    {
+        // ---- the grid (section 13 "Grid"; every number a tunable)
+        public const int Bay = 4, Floor = 4, HallBase = 8, TopBand = 4, CornerMin = 2, CornerMax = 4;
+        public const int ClearUnder = 12;                 // K10: nothing hangs lower than this over a street, apron, plaza, lane, rail or pad cell
+        public const float Skin = 0.02f, MaxRelief = 0.5f;  // a skin sits this proud of the voxel face; a D piece's relief cap unless its row says more
+
+        // ---- the budget (plan section 2; T)
+        public const int ChunkM = 64;                     // a kit chunk: 64 x 64 m, one merged mesh per LOD
+        public const int BayTri0 = 80, BayTri1 = 16, PierTri0 = 120, PierTri1 = 24, RoofTri0 = 40, RoofTri1 = 12;
+        public const int RingTrisDesktop = 600000, RingTrisWeb = 320000;
+        public const int RenderersDesktop = 48, RenderersWeb = 32, DrawCallsDesktop = 200, DrawCallsWeb = 120, Passes = 3;   // lit, depth-normals, ink mask
+        public const int InstancesPerChunk = 600, WallInstances = 16000, MaxMaterials = 6;
+        public const int MeshBytesMax = 12 * 1024 * 1024, VertexBytes = 24;
+        public const float Lod0Desktop = 64f, Lod1Desktop = 160f, Lod0Web = 48f, Lod1Web = 112f, LodSlack = 4f;
+        public const int LodNone = 2;
+
+        /// The LOD a kit chunk draws at a distance (metres, eye to the chunk's box on the ground plane): 0, 1 or LodNone (the voxel face
+        /// is the impostor). A chunk keeps the LOD it has for LodSlack metres past a ring so it does not flicker on the line.
+        public static int LodFor(float dist, bool web, int current = LodNone)
+        {
+            float r0 = web ? Lod0Web : Lod0Desktop, r1 = web ? Lod1Web : Lod1Desktop;
+            if (dist <= r0 || (current == 0 && dist <= r0 + LodSlack)) return 0;
+            if (dist <= r1 || (current == 1 && dist <= r1 + LodSlack)) return 1;
+            return LodNone;
+        }
+
+        static readonly KitSet[] All = { KitSet.F, KitSet.H, KitSet.St, KitSet.I };
+        static KitSet[] S(params KitSet[] s) => s;
+
+        static KitPiece D(string id, KitSet[] sets, KitShape shape = KitShape.None, float relief = 0f, float bevel = 0f, float inset = 0f, bool glow = false, int t0 = 0, int t1 = 0) =>
+            new KitPiece { Id = id, Sets = sets, Structure = false, Shape = shape, Relief = relief, Bevel = bevel, Inset = inset, Glow = glow, Tri0 = t0, Tri1 = t1 };
+        static KitPiece St(string id, KitSet[] sets, KitShape shape = KitShape.None, float relief = 0f, float bevel = 0f, int t0 = 0, int t1 = 0) =>
+            new KitPiece { Id = id, Sets = sets, Structure = true, Shape = shape, Relief = relief, Bevel = bevel, Tri0 = t0, Tri1 = t1 };
+
+        // Section 13's table, in its order. Slice 1 builds the hall and shed skins (the pieces with a shape); the rest land in slices 2 to 4.
+        public static readonly KitPiece[] Pieces =
+        {
+            D("bay-blank", All, KitShape.Panel, 0.12f, 0.12f, 0f, false, BayTri0, BayTri1),
+            D("bay-window", All),
+            D("bay-furnace-band", S(KitSet.F), KitShape.Framed, 0.3f, 0.1f, 0.5f, true, BayTri0, BayTri1),
+            D("bay-shutter", S(KitSet.H)),
+            D("bay-loading-door", S(KitSet.F), KitShape.Framed, 0.3f, 0.1f, 0.75f, false, BayTri0, BayTri1),
+            D("bay-workshop-front", S(KitSet.H)),
+            D("bay-plated", S(KitSet.F, KitSet.H), KitShape.Plated, 0.25f, 0.1f, 0.5f, false, BayTri0, BayTri1),
+            D("corner-pier", All, KitShape.Pier, 0.5f, 0.15f, 0f, false, PierTri0, PierTri1),
+            D("pier-buttress", S(KitSet.F, KitSet.I)),
+            D("canopy", S(KitSet.F, KitSet.H)),
+            D("parapet", All, KitShape.Run, 0.3f, 0.1f, 0f, false, RoofTri0, RoofTri1),
+            D("cornice", All, KitShape.Run, 0.5f, 0.15f, 0f, false, RoofTri0, RoofTri1),
+            St("sawtooth-roof-segment", S(KitSet.F), KitShape.Cap, 0.3f, 0.2f, RoofTri0, RoofTri1),   // the teeth are FoundryGen's voxels; the kit skins them
+            St("flat-roof-plant", S(KitSet.H, KitSet.I, KitSet.St)),
+            St("roof-tank", S(KitSet.H, KitSet.I)),
+            D("roof-ac-cluster", All),
+            St("roof-shack", S(KitSet.H)),
+            D("roof-antenna", All),
+            St("roof-flue-stack", S(KitSet.F)),
+            D("pipe-run", S(KitSet.F, KitSet.I, KitSet.H)),
+            D("cable-bundle", S(KitSet.H, KitSet.F)),
+            D("sign-arm", S(KitSet.H)),
+            D("fire-escape", S(KitSet.H)),
+            D("balcony-cage", S(KitSet.H)),
+            St("ladle-gantry", S(KitSet.F)),
+            St("smelter-stack", S(KitSet.F)),
+            St("cooling-tower", S(KitSet.I)),
+            St("conveyor-bridge", S(KitSet.F)),
+            St("control-spire", S(KitSet.St)),
+            St("state-booth", S(KitSet.St)),
+            St("state-barrier", S(KitSet.St)),
+            St("fence", S(KitSet.I)),
+            St("yard-gate", S(KitSet.F, KitSet.I)),
+            St("yard-wall", S(KitSet.F, KitSet.St)),
+        };
+
+        public static readonly int BayBlank = IndexOf("bay-blank"), BayFurnaceBand = IndexOf("bay-furnace-band"), BayLoadingDoor = IndexOf("bay-loading-door"),
+            BayPlated = IndexOf("bay-plated"), CornerPier = IndexOf("corner-pier"), Parapet = IndexOf("parapet"), Cornice = IndexOf("cornice"),
+            SawtoothRoofSegment = IndexOf("sawtooth-roof-segment");
+
+        /// The catalogue index of a piece id, or -1.
+        public static int IndexOf(string id)
+        {
+            for (int i = 0; i < Pieces.Length; i++) if (Pieces[i].Id == id) return i;
+            return -1;
+        }
+
+        public static bool TryGet(int index, out KitPiece piece)
+        {
+            piece = index >= 0 && index < Pieces.Length ? Pieces[index] : null;
+            return piece != null;
+        }
+    }
+}

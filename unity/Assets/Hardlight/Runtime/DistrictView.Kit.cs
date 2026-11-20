@@ -1,0 +1,281 @@
+using System.Collections.Generic;
+using Hardlight.Gen;
+using Hardlight.Runtime.Dressing;
+using Hardlight.Sim;
+using UnityEngine;
+using UnityEngine.Rendering;
+using RInk = Hardlight.Gen.Ink;
+
+namespace Hardlight.Runtime
+{
+    // The Foundry Belt building kit as a view layer (kit plan slice 1, TDD-D52 proposed; design/city-planning.md section 13): skins on the
+    // halls and the flank shed, behind `look kit` (Dressing.LookProfile.Kit, off by default; off is today's district exactly).
+    // The sim's voxels stay the truth: nothing here writes a cell, a collider or a rule. KitPlan says which piece goes where (from the same
+    // seed, on its own stream); KitMeshes writes the pieces; this file merges them into one mesh per 64 m kit chunk, per LOD, with a submesh
+    // per material (the set material and the glow), and picks the LOD from the camera SetLens hands over: LOD1 is merged for every chunk at
+    // load, LOD0 on demand inside its ring (one merge a frame) and freed outside it, and past the LOD1 ring the voxel face is the impostor.
+    // A chunk that falls or breaks drops the instances it owns and their kit chunk is merged again; the falling piece and the rubble are
+    // voxels, as ever. The skins hide while the columns draw the Netsight hologram (Override, or NetsightView's ColumnSwap).
+    public sealed partial class DistrictView
+    {
+        sealed class FoundryKitChunk
+        {
+            public int Key; public readonly List<int> Items = new List<int>();
+            public GameObject Go0, Go1; public Mesh Mesh0, Mesh1; public int Tris0, Tris1, Verts0, Verts1;
+            public bool Dirty; public int Lod = 1; public float X0, Z0;
+        }
+
+        /// <summary>Where the Foundry's layout comes from (slice 1: FoundryGen once more on the district's seed; slice 2 hands a reference over). A test may swap it.</summary>
+        public static System.Func<int, FoundryLevel> FoundryLayout = seed => FoundryGen.Generate(seed, 1, DistrictProfile.Foundry);
+        /// <summary>The WebGL rings and budget (a test sets it; null follows the platform).</summary>
+        public static bool? FoundryKitWeb;
+
+        Transform fkRoot; KitPlanResult fkPlan; int fkPlanSeed; bool[] fkAlive; int fkLive;
+        readonly Dictionary<int, FoundryKitChunk> fkChunks = new Dictionary<int, FoundryKitChunk>();
+        readonly List<FoundryKitChunk> fkList = new List<FoundryKitChunk>();
+        readonly Dictionary<int, List<int>> fkByOwner = new Dictionary<int, List<int>>();
+        readonly HashSet<Material> fkStreet = new HashSet<Material>();
+        readonly KitBuffer fkBuf = new KitBuffer();
+        readonly Color32[] fkColour = new Color32[Bands * 64 * 3]; readonly bool[] fkColourSet = new bool[Bands * 64 * 3];
+        Material[] fkMats; Material[] fkMatsPlain; Texture2D fkAtlas; MeshRenderer fkProbe;
+        bool fkHidden, fkKinds, fkEyeSet; Vector3 fkEye;
+
+        public bool FoundryKitMounted => fkRoot != null;
+        /// <summary>Instances the plan placed, and those still standing (a fallen or broken chunk drops its own).</summary>
+        public int FoundryKitPlaced => fkPlan != null && fkRoot != null ? fkPlan.Instances.Count : 0;
+        public int FoundryKitLive => fkRoot != null ? fkLive : 0;
+        public int FoundryKitChunks => fkList.Count;
+        /// <summary>Materials the kit draws with (the set material and the glow).</summary>
+        public int FoundryKitMaterials => fkRoot != null && fkMats != null ? fkMats.Length : 0;
+        /// <summary>Triangles of the merged LOD1 meshes (every chunk) and of the LOD0 meshes built now.</summary>
+        public int FoundryKitTriangles1 { get { int n = 0; foreach (var c in fkList) n += c.Tris1; return n; } }
+        public int FoundryKitTriangles0 { get { int n = 0; foreach (var c in fkList) if (c.Mesh0 != null) n += c.Tris0; return n; } }
+        /// <summary>Kit renderers drawing now (one a chunk at most: its LOD0 or its LOD1).</summary>
+        public int FoundryKitRenderers { get { int n = 0; if (fkHidden) return 0; foreach (var c in fkList) { if (c.Go0 != null && c.Go0.activeSelf) n++; if (c.Go1 != null && c.Go1.activeSelf) n++; } return n; } }
+        public bool FoundryKitHidden => fkHidden;
+        /// <summary>The plan the kit was mounted from (tests).</summary>
+        public KitPlanResult FoundryKitPlan => fkRoot != null ? fkPlan : null;
+        /// <summary>Milliseconds the last mount spent on the layout and plan, and on the LOD1 merge of every chunk (the load budget rows).</summary>
+        public double FoundryKitPlanMs { get; private set; }
+        public double FoundryKitMergeMs { get; private set; }
+
+        static bool KitWeb => FoundryKitWeb ?? Application.platform == RuntimePlatform.WebGLPlayer;
+
+        void OnEnable() { LookProfile.Changed -= OnKitLook; LookProfile.Changed += OnKitLook; }
+        void OnDisable() => LookProfile.Changed -= OnKitLook;
+
+        // `look kit on|off` mounts or unmounts; a `look kinds` flip changes the district's colour blocks, so the skins are merged again.
+        void OnKitLook()
+        {
+            if (district == null) return;
+            if (LookProfile.Kit != FoundryKitMounted || (FoundryKitMounted && fkKinds != LookProfile.Kinds)) MountFoundryKit();
+        }
+
+        void UnmountFoundryKit()
+        {
+            foreach (var c in fkList) { if (c.Mesh0 != null) Gone(c.Mesh0); if (c.Mesh1 != null) Gone(c.Mesh1); }
+            if (fkRoot != null) Gone(fkRoot.gameObject);
+            fkRoot = null; fkList.Clear(); fkChunks.Clear(); fkByOwner.Clear(); fkAlive = null; fkLive = 0; fkHidden = false; fkProbe = null;
+        }
+
+        void MountFoundryKit()
+        {
+            UnmountFoundryKit();
+            if (!LookProfile.Kit || district == null || district.Level == null || district.Level.Profile != ProfileId.FoundryBelt || FoundryLayout == null) return;
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            int seed = district.Level.Seed; var g = district.Grid;
+            if (fkPlan == null || fkPlanSeed != seed)
+            {
+                var layout = FoundryLayout(seed);
+                if (layout == null || layout.Level == null || layout.Level.Grid == null) return;
+                var lg = layout.Level.Grid;
+                if (lg.W != g.W || lg.H != g.H || lg.D != g.D) return;   // not this district's layout: keep the voxel look
+                fkPlan = KitPlan.Build(layout, seed); fkPlanSeed = seed;
+            }
+            FoundryKitPlanMs = sw.Elapsed.TotalMilliseconds;
+            if (fkPlan.Instances.Count == 0) return;
+            if (fkMats == null) BuildKitMaterials();
+            fkKinds = LookProfile.Kinds;
+            for (int i = 0; i < fkColourSet.Length; i++) fkColourSet[i] = false;
+            fkStreet.Clear();
+            if (inkMats != null) foreach (var set in inkMats) foreach (var m in set) if (m != null) fkStreet.Add(m);
+            foreach (var c in columns.Values) { fkProbe = c.go.GetComponent<MeshRenderer>(); break; }
+
+            fkRoot = new GameObject("foundry kit").transform;
+            fkRoot.SetParent(transform, false);
+            int n = fkPlan.Instances.Count;
+            fkAlive = new bool[n]; fkLive = 0;
+            for (int i = 0; i < n; i++)
+            {
+                var it = fkPlan.Instances[i];
+                // an instance stands only while every chunk behind it stands, in this district as it is now (a view rebuilt mid-raid, or
+                // a mission layout that differs from the plan's, leaves a bare voxel face rather than a skin over a hole)
+                bool ok = it.Cells != null && it.Cells.Length > 0;
+                if (ok)
+                    foreach (int cell in it.Cells)
+                    {
+                        int id = cell >= 0 && cell < district.ChunkOf.Length ? district.ChunkOf[cell] : 0;
+                        if (id == 0 || g.Cells[cell] == 0) { ok = false; break; }
+                        var st = district.Chunks[id].State;
+                        if (st == ChunkState.Falling || st == ChunkState.Gone) { ok = false; break; }
+                    }
+                if (!ok) continue;
+                fkAlive[i] = true; fkLive++;
+                foreach (int cell in it.Cells)
+                {
+                    int id = district.ChunkOf[cell];
+                    if (!fkByOwner.TryGetValue(id, out var list)) fkByOwner[id] = list = new List<int>();
+                    if (list.Count == 0 || list[list.Count - 1] != i) list.Add(i);
+                }
+                int key = KitPlan.ChunkKey(it);
+                if (!fkChunks.TryGetValue(key, out var ch))
+                {
+                    ch = new FoundryKitChunk { Key = key, X0 = (key % 1024) * KitCatalog.ChunkM, Z0 = (key / 1024) * KitCatalog.ChunkM };
+                    fkChunks[key] = ch; fkList.Add(ch);
+                }
+                ch.Items.Add(i);
+            }
+            var sw2 = System.Diagnostics.Stopwatch.StartNew();
+            foreach (var ch in fkList) MergeKit(ch, 1);       // LOD1 for every chunk at load
+            FoundryKitMergeMs = sw2.Elapsed.TotalMilliseconds;
+            Debug.Log($"[kit] foundry kit seed {seed}: {fkLive} of {n} instances in {fkList.Count} chunks, layout and plan {FoundryKitPlanMs:0} ms, LOD1 merge {FoundryKitMergeMs:0} ms, {FoundryKitTriangles1} triangles at LOD1");
+            KitTick(false);
+        }
+
+        void BuildKitMaterials()
+        {
+            fkAtlas = KitMeshes.BuildAtlas();
+            var lit = Feel.HlPalette.Lit;
+            var set = new Material(lit) { name = "foundry kit f", enableInstancing = true };
+            set.SetColor("_BaseColor", Color.white); set.SetFloat("_UseVertexColor", 1f); set.SetTexture("_BaseMap", fkAtlas);
+            set.SetColor("_NetColor", new Color(0.27f, 0.88f, 1f, 0f));
+            var glow = new Material(lit) { name = "foundry kit glow", enableInstancing = true };
+            var warm = BoardPalette.District(RInk.WinWarm, Raw(RInk.Rgb[RInk.WinWarm]), Band.Avenue);
+            glow.SetColor("_BaseColor", warm); glow.SetFloat("_UseVertexColor", 1f); glow.SetTexture("_BaseMap", fkAtlas);
+            glow.SetColor("_EmissionColor", warm * BoardPalette.Glow(RInk.WinWarm));
+            glow.SetColor("_NetColor", new Color(0.27f, 0.88f, 1f, 0f));
+            fkMats = new[] { set, glow }; fkMatsPlain = new[] { set };
+        }
+
+        // An ink role's colour as the district draws it in that band (so a skin matches the voxel face behind it), in three tone steps.
+        Color32 KitColour(byte ink, int x, int tone)
+        {
+            int band = (int)BandAt(x), t = tone < 0 ? 0 : tone > 2 ? 2 : tone, k = (band * 64 + (ink & 63)) * 3 + t;
+            if (!fkColourSet[k])
+            {
+                var c = BoardPalette.District(ink, Raw(RInk.Rgb[ink < RInk.Rgb.Length ? ink : 0]), (Band)band) * (0.88f + 0.12f * t);
+                c.a = 1f; fkColour[k] = c; fkColourSet[k] = true;
+            }
+            return fkColour[k];
+        }
+
+        // Merges a chunk's standing instances into its mesh for one LOD (a fresh mesh each time: the old one was uploaded non-readable).
+        void MergeKit(FoundryKitChunk ch, int lod)
+        {
+            fkBuf.Clear();
+            foreach (int i in ch.Items)
+            {
+                if (!fkAlive[i]) continue;
+                var it = fkPlan.Instances[i];
+                KitMeshes.Append(fkBuf, it, lod, KitColour(it.Mass, it.X, 1), KitColour(it.Trim, it.X, it.Tone));
+            }
+            var old = lod == 0 ? ch.Mesh0 : ch.Mesh1; if (old != null) Gone(old);
+            var go = lod == 0 ? ch.Go0 : ch.Go1;
+            Mesh mesh = null;
+            if (fkBuf.V.Count > 0)
+            {
+                if (go == null)
+                {
+                    go = new GameObject($"kit chunk {ch.Key % 1024},{ch.Key / 1024} lod{lod}");
+                    go.transform.SetParent(fkRoot, false);
+                    go.AddComponent<MeshFilter>();
+                    var mr = go.AddComponent<MeshRenderer>();
+                    mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = true;   // the voxel columns behind already cast
+                    mr.renderingLayerMask |= Feel.HlLook.SpillLayer;
+                }
+                mesh = new Mesh { name = go.name, indexFormat = fkBuf.V.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+                mesh.SetVertices(fkBuf.V); mesh.SetNormals(fkBuf.N); mesh.SetColors(fkBuf.C); mesh.SetUVs(0, fkBuf.Uv);
+                bool glows = fkBuf.Glow.Count > 0;
+                mesh.subMeshCount = glows ? 2 : 1;
+                mesh.SetTriangles(fkBuf.Tri, 0, false);
+                if (glows) mesh.SetTriangles(fkBuf.Glow, 1, false);
+                mesh.RecalculateBounds();
+                mesh.UploadMeshData(true);
+                go.GetComponent<MeshFilter>().sharedMesh = mesh;
+                go.GetComponent<MeshRenderer>().sharedMaterials = glows ? fkMats : fkMatsPlain;
+            }
+            else if (go != null) { Gone(go); go = null; }
+            if (lod == 0) { ch.Go0 = go; ch.Mesh0 = mesh; ch.Tris0 = fkBuf.Triangles; ch.Verts0 = fkBuf.V.Count; }
+            else { ch.Go1 = go; ch.Mesh1 = mesh; ch.Tris1 = fkBuf.Triangles; ch.Verts1 = fkBuf.V.Count; }
+        }
+
+        /// <summary>A chunk fell or broke: the kit instances it owns are dropped and their kit chunks are merged again (KitTick, one a frame).</summary>
+        void KitChunkGone(int id)
+        {
+            if (fkRoot == null || !fkByOwner.TryGetValue(id, out var list)) return;
+            foreach (int i in list)
+            {
+                if (!fkAlive[i]) continue;
+                fkAlive[i] = false; fkLive--;
+                if (fkChunks.TryGetValue(KitPlan.ChunkKey(fkPlan.Instances[i]), out var ch)) ch.Dirty = true;
+            }
+            fkByOwner.Remove(id);
+        }
+
+        // True while the columns draw something other than their street materials (NetsightView's ColumnSwap put the hologram on them).
+        bool ColumnsSwapped()
+        {
+            if (fkProbe == null) return false;
+            var m = fkProbe.sharedMaterial;
+            return m != null && !fkStreet.Contains(m);
+        }
+
+        /// <summary>The kit's frame step (Update): hide under the hologram, merge again what a fall dirtied, pick each chunk's LOD. all: no
+        /// one-merge-a-frame cap (tests, which have no frames).</summary>
+        public void FoundryKitTick(bool all = true) => KitTick(all);
+
+        void KitTick(bool all)
+        {
+            if (fkRoot == null) return;
+            bool hide = Override != null || ColumnsSwapped();
+            if (hide != fkHidden) { fkHidden = hide; fkRoot.gameObject.SetActive(!hide); }
+            if (hide && !all) return;
+            int merges = 0; bool web = KitWeb;
+            foreach (var ch in fkList)
+            {
+                if (!ch.Dirty || (merges > 0 && !all)) continue;
+                ch.Dirty = false; merges++;
+                MergeKit(ch, 1);
+                if (ch.Mesh0 != null || ch.Go0 != null) MergeKit(ch, 0);
+            }
+            foreach (var ch in fkList)
+            {
+                // no camera yet (a test, the first frame): every chunk at LOD1
+                float d = fkEyeSet ? KitDistance(ch, fkEye) : (web ? KitCatalog.Lod0Web : KitCatalog.Lod0Desktop) + KitCatalog.LodSlack + 1f;
+                int want = KitCatalog.LodFor(d, web, ch.Lod);
+                if (want == 0 && ch.Mesh0 == null && ch.Tris1 > 0 && (merges == 0 || all)) { MergeKit(ch, 0); merges++; }
+                if (want != 0 && (ch.Mesh0 != null || ch.Go0 != null))
+                {
+                    if (ch.Mesh0 != null) Gone(ch.Mesh0);
+                    if (ch.Go0 != null) Gone(ch.Go0);
+                    ch.Mesh0 = null; ch.Go0 = null; ch.Tris0 = 0; ch.Verts0 = 0;
+                }
+                bool show0 = want == 0 && ch.Mesh0 != null, show1 = want == 1 || (want == 0 && !show0);   // LOD1 stands in until LOD0 is merged
+                if (ch.Go0 != null && ch.Go0.activeSelf != show0) ch.Go0.SetActive(show0);
+                if (ch.Go1 != null && ch.Go1.activeSelf != show1) ch.Go1.SetActive(show1);
+                ch.Lod = want;
+            }
+        }
+
+        // Metres on the ground plane from a point to a kit chunk's 64 m box (0 inside it).
+        static float KitDistance(FoundryKitChunk ch, Vector3 eye)
+        {
+            float dx = Mathf.Max(Mathf.Max(ch.X0 - eye.x, 0f), eye.x - (ch.X0 + KitCatalog.ChunkM));
+            float dz = Mathf.Max(Mathf.Max(ch.Z0 - eye.z, 0f), eye.z - (ch.Z0 + KitCatalog.ChunkM));
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+
+        /// <summary>The camera the LOD rings are measured from (SetLens hands it over each frame; a test may set it).</summary>
+        public void SetKitEye(Vector3 eye) { fkEye = eye; fkEyeSet = true; }
+    }
+}

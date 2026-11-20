@@ -47,6 +47,7 @@ namespace Hardlight.Runtime
             for (int cz = 0; cz < g.ChunksZ; cz++)
                 for (int cx = 0; cx < g.ChunksX; cx++) Remesh(cx, cz);
             for (int i = 0; i < g.Dirty.Length; i++) g.Dirty[i] = false;
+            MountFoundryKit();                     // the Foundry Belt kit skins (DistrictView.Kit.cs), after the columns: `look kit`, off by default
         }
 
         void BuildMaterials()
@@ -116,6 +117,7 @@ namespace Hardlight.Runtime
                 g.Dirty[i] = false; done++;
                 Remesh(i % g.ChunksX, i / g.ChunksX);
             }
+            KitTick(false);
         }
 
         void Remesh(int cx, int cz)
@@ -186,9 +188,9 @@ namespace Hardlight.Runtime
         {
             switch (e.Type)
             {
-                case HlEv.ChunkFall: PlazaChunkGone(e.A); SpawnPiece(e.A); break;
+                case HlEv.ChunkFall: PlazaChunkGone(e.A); KitChunkGone(e.A); SpawnPiece(e.A); break;
                 case HlEv.ChunkLanded: if (pieces.TryGetValue(e.A, out var p)) { if (p) Destroy(p.gameObject); pieces.Remove(e.A); } DropCracks(e.A); break;
-                case HlEv.ChunkBroken: PlazaChunkGone(e.A); DropCracks(e.A); break;
+                case HlEv.ChunkBroken: PlazaChunkGone(e.A); KitChunkGone(e.A); DropCracks(e.A); break;
                 case HlEv.ChunkDamaged: Crack(e.A); break;
             }
         }
@@ -259,7 +261,7 @@ namespace Hardlight.Runtime
         public const float LensRadius = 1.5f;
         Vector3 lensCam, lensMech; bool lensOn;
         /// The camera and the mech it follows, this frame (HlRunner, before Render); on false nothing hides.
-        public void SetLens(Vector3 cam, Vector3 mech, bool on) { lensCam = cam; lensMech = mech; lensOn = on; }
+        public void SetLens(Vector3 cam, Vector3 mech, bool on) { lensCam = cam; lensMech = mech; lensOn = on; SetKitEye(cam); }
 
         /// True when the segment a..b passes within r of the box min..max (the box grown by r, then a slab test). No allocation.
         public static bool SegmentNearBox(Vector3 a, Vector3 b, Vector3 min, Vector3 max, float r)
