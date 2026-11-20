@@ -64,6 +64,7 @@ Sim events for the juicer: none.
 | --- | --- | --- |
 | Dev campaign mark (thread "Add break-it QA agent and devconsole scenarios") | Plan's claims: `Core/Campaign/{CampaignSave,Campaign,CampaignCode}.cs`, `Core/Tests/{CampaignCodeTests,DevCampaignTests}.cs`, `Dev/{DevConsole,DevConsole.Setup,DevScenario}.cs`, `Dev/Tests/{DevConsoleTests,DevSetupTests}.cs`, `Runtime/{HlGame,HlGame.Coop}.cs`, `Runtime/Ui/{GarageScreen,TitleScreen,LobbyScreen}.cs` (chip), `Net/{NetMsg,NetClient,NetHost}.cs`, `Tests/Net/NetCoreTests.cs`, `Tests/HardlightDevCampaignTests.cs` | **On main 2026-11-20** (EditMode 640/640, PlayMode 2/2 on kr0-linux; exploit re-audit pass; files released). [TDD-D50](decisions/tdd-decisions.md) Accepted: a campaign a dev command touched banks nothing, the code carries the mark, a dev pilot makes a co-op raid bank nothing. Plan in the archive board |
 | Make Hardlight playable online | `tools/web/**`, `deploy/**`, `unity/Assets/Hardlight/Web/**` | Built and verified in a browser; auto deploy of main runs on kr0-linux; the tunnel waits on the domain's nameservers |
+| Concept the Enforcer enemy | `art/specs/ASSET-078-enforcer-concepts.md`, `art/drafts/ASSET-078/**`, `art/prompts/ASSET-078-*` | Three concept sheets (A Lawman, B Interceptor, C Magistrate, 60 CU) on the Review Desk as `q-enforcer-concept`; waits for kr0's pick before any mesh |
 
 Every other claim is released.
 

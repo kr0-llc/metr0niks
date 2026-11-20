@@ -92,6 +92,7 @@ Not canon yet. Do not use as reference.
 | ASSET-064 | [Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)](specs/ASSET-064-loadout-tree-explorer.md) | review | `frame.breaker` `frame.longshot` `char.spooky-j` `place.garage` |
 | ASSET-075 | [Elite walker redesign: concept, sheet, meshes](specs/ASSET-075-elite-walker.md) | review | `enemy.police-walker` `faction.government` |
 | ASSET-077 | [Safehouse chapel pocket: event panel art](specs/ASSET-077-safehouse-chapel.md) | spec | `faction.crew` |
+| ASSET-078 | [Enforcer: three new concepts](specs/ASSET-078-enforcer-concepts.md) | review | `enemy.enforcer` `faction.government` |
 
 ## Retired
 
