@@ -4,15 +4,14 @@ namespace Hardlight.Runtime
 {
     // The build version in the bottom-left corner of every screen (kr0 2026-11-18): small, low contrast, in the same form as the itch
     // builds (2026-11-18.642678da, baked by tools/playtest/build.sh into Resources/HlBuild.txt). In the Editor there is no baked id, so it
-    // shows today's date and the checkout's git short hash, marked "editor". One object for the whole session, drawn by IMGUI after every
-    // camera and overlay canvas, so the title, garage, city map, raid HUD, receipts, settings and loading screens all carry it.
+    // shows today's date and the checkout's git short hash, marked "editor". One object for the whole session, drawn by a top-most overlay
+    // canvas, so the title, garage, city map, raid HUD, receipts, settings and loading screens all carry it.
     // It sits in the bottom HudBottom band's far-left corner, under every layout's lowest left-hand element (a bottom margin of Margin px at
     // 1080 p, Height px tall), so it never covers a HUD piece.
     public sealed class BuildStamp : MonoBehaviour
     {
         public const float Height = 13f, Margin = 2f, Left = 6f, FontPx = 11f;   // at 1080 p
         static BuildStamp instance;
-        GUIStyle style, shadow;
         string text;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -63,21 +62,29 @@ namespace Hardlight.Runtime
             return new Rect(Left * s, screenH - (Height + Margin) * s, 420f * s, Height * s);
         }
 
-        void OnGUI()
+        // Drawn by a top-most overlay canvas (uGUI, no IMGUI in the player's path: HardlightUiBuildTests.NoRuntimeType_DeclaresOnGUI). The canvas
+        // scales with the screen height from a 1080 p reference, so the 1080 p numbers above are its pixels.
+        void Start()
         {
-            if (Event.current.type != EventType.Repaint) return;
-            if (text == null) text = Text();
-            float s = Screen.height / 1080f;
-            int px = Mathf.Max(9, Mathf.RoundToInt(FontPx * s));
-            if (style == null || style.fontSize != px)
-            {
-                style = new GUIStyle(GUI.skin.label) { fontSize = px, alignment = TextAnchor.LowerLeft, wordWrap = false, clipping = TextClipping.Overflow, padding = new RectOffset(), margin = new RectOffset(), normal = { textColor = new Color(1f, 1f, 1f, 0.42f) } };
-                shadow = new GUIStyle(style) { normal = { textColor = new Color(0f, 0f, 0f, 0.35f) } };
-            }
-            GUI.depth = -1000;
-            var r = Place(Screen.width, Screen.height);
-            GUI.Label(new Rect(r.x + 1, r.y + 1, r.width, r.height), text, shadow);
-            GUI.Label(r, text, style);
+            var canvas = gameObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 32767;   // over every camera and overlay canvas
+            var scaler = gameObject.AddComponent<UnityEngine.UI.CanvasScaler>();
+            scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920f, 1080f); scaler.matchWidthOrHeight = 1f;
+            text = Text();
+            Label("shadow", new Vector2(1f, -1f), new Color(0f, 0f, 0f, 0.35f));
+            Label("stamp", Vector2.zero, new Color(1f, 1f, 1f, 0.42f));
+        }
+
+        void Label(string name, Vector2 nudge, Color colour)
+        {
+            var go = new GameObject(name, typeof(RectTransform)); go.transform.SetParent(transform, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = Vector2.zero;
+            rt.anchoredPosition = new Vector2(Left, Margin) + nudge; rt.sizeDelta = new Vector2(420f, Height);
+            var t = go.AddComponent<UnityEngine.UI.Text>();
+            t.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); t.fontSize = Mathf.RoundToInt(FontPx);
+            t.alignment = TextAnchor.LowerLeft; t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.raycastTarget = false; t.color = colour; t.text = text;
         }
     }
 }

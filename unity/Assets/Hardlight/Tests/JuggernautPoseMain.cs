@@ -29,9 +29,9 @@ namespace Hardlight.Tests
         // follow when slice S lands, and a test then pins these to them). The cadence is the walk's speed over its stride, the same for the lope and the
         // gallop (so the phase never jumps between them); a faster boss takes a longer step (the sweep scales with |V|), up to GallopRef = BossMaxSpeed.
         public static float WalkRef = 3.3f * HlTune.SpeedK, ChargeRef = 7.6f * HlTune.SpeedK, GallopRef = 8.4f;
-        // The gallop weight is a smooth step of the sim's speed from GallopOn - GallopBand to GallopOn + GallopBand (6.25 m/s +- 0.75: 5.5 to 7.0, so the walk's 5.46 is 0 and the gallop's 7.4 is 1): there is no
+        // The gallop weight is a smooth step of the sim's speed from GallopOn - GallopBand to GallopOn + GallopBand (6.71 m/s +- 0.69: 6.02 to 7.4, so the walk's 6.0 is 0 and the gallop's 7.4 is 1): there is no
         // switch to flicker at 6.5. (The pose keeps no history, so a latching hysteresis is not available; the band does the same job.)
-        public static float GallopOn = 6.25f, GallopBand = 0.75f, FlightRise = 0.07f;   // FlightRise: torso units the hip rises over the flight beat
+        public static float GallopOn = 6.71f, GallopBand = 0.69f, FlightRise = 0.07f;   // FlightRise: torso units the hip rises over the flight beat
         // The hips swing asymmetrically: forward to HipFront, never back past HipBack (the rig note's -15); the swing's anticipation is a heel
         // lift on the knee. The cadence is fixed per state (the nominal speed over the stride) and the amplitude follows the sim's speed, so a
         // planted sole and knuckle stay put at any speed the sim reaches (sweep = speed x stance time).
@@ -50,7 +50,7 @@ namespace Hardlight.Tests
         public static float TellLean = 24f, TellKnee = 28f, TellHip = 30f, TellDraw = 40f, TellElbow = 35f, TellSmall = 25f; public const int TellIn = 8;
         // the charge on top of the lope lean, the recovery after it, stagger and roar (item 4)
         public static float ChargeLean = 10f, StagLean = 25f, RoarLean = 18f, RoarOut = 35f, RoarFlex = 40f;
-        public const int ChargeIn = 6, StagSnap = 6, StagOut = 20, RecoverRise = 60, RoarIn = 8;
+        public const int ChargeIn = 6, StagSnap = 6, StagOut = 20, RecoverRise = (int)(HlRoster.BossRecover * Hz + 0.5f), RoarIn = 8;
         // the stride fades out over StrideOut ticks as a charge stops (on the charge's own phase) and in over StrideIn ticks when Hunt resumes,
         // so the gait phase only changes formula while no stride shows (round 3: no jump across Charge, Recover, Hunt)
         public const int StrideOut = 12, StrideIn = 12, OffFade = 12;

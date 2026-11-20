@@ -176,7 +176,16 @@ namespace Hardlight.Runtime
         // ShowGarage's one line: after a co-op raid the garage is the co-op garage while the room is in its lobby with a partner in it.
         // If the partner left while I was on the report (or the host closed the room), I get a toast and the solo garage.
         /// Where the receipt's continue button goes after this report (the report names it): the city map after an op extract, else the garage.
-        public bool ReportGoesToCityMap => NextAfterReport == OpAfter.CityMap && !CoopGarageNow();
+        public bool ReportGoesToCityMap => NextAfterReport == OpAfter.CityMap && !CoopGarageWouldBe();
+
+        // The same answer as CoopGarageNow without its side effects (the report asks while it shows; asking through CoopGarageNow
+        // spent netAfterRaid, so the report's Continue then fell back to the stale coopGarage: the solo garage with the room still open).
+        bool CoopGarageWouldBe()
+        {
+            if (!netAfterRaid) return coopGarage;
+            var feed = Link != null ? Link.Feed : null;
+            return feed != null && feed.Phase == NetPhase.Lobby && Connected(feed) > 1;
+        }
 
         bool CoopGarageNow()
         {
