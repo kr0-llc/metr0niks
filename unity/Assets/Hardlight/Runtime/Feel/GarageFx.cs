@@ -113,7 +113,7 @@ namespace Hardlight.Runtime.Feel
         public GarageHook Last { get; private set; }
 
         // the beats in flight
-        float countT = -1f, popT = -1f, glintT = -1f, thenAt = -1f, ventT = 3f;
+        float countT = -1f, popT = -1f, glintT = -1f, thenAt = -1f, ventT = 3f, lastTick = -99f;
         int countFrom, countTo, countShown = int.MinValue;
         GarageSound thenSound; float thenVol;
         Light glint;
@@ -215,7 +215,7 @@ namespace Hardlight.Runtime.Feel
                 glint = go.AddComponent<Light>(); glint.type = LightType.Point; glint.shadows = LightShadows.None; glint.color = Brand.Pink; glint.range = 7f;
             }
             glint.transform.position = at + Vector3.back * 1.2f;   // in front of the part, toward the lens
-            glint.intensity = 0f; glintPeak = 6f * strength;
+            glint.intensity = 0f; glint.enabled = true; glintPeak = 6f * strength;
         }
         float glintPeak;
 
@@ -326,7 +326,8 @@ namespace Hardlight.Runtime.Feel
                 {
                     countShown = v; chip.text = PlayerWords.ScrapChip(v);                  // a string per new value, during the count only
                     float progress = countFrom == countTo ? 1f : (countFrom - v) / (float)(countFrom - countTo);
-                    if (v != countTo) UiSfx.Play(UiCues.CountTick(progress));
+                    var tick = UiCues.CountTick(progress);                                  // UiSfx ignores Cue.Gap: keep it by hand, as UiFeel does
+                    if (v != countTo && Time.unscaledTime - lastTick >= tick.Gap) { lastTick = Time.unscaledTime; UiSfx.Play(tick); }
                 }
                 if (countT >= GarageCues.CountTime) { countT = -1f; if (chip != null) chip.text = PlayerWords.ScrapChip(countTo); }
             }
@@ -345,7 +346,7 @@ namespace Hardlight.Runtime.Feel
             {
                 glintT += dt;
                 glint.intensity = glintPeak * GarageMotion.Glint(glintT);
-                if (glintT >= GarageMotion.GlintTime) { glintT = -1f; glint.intensity = 0f; }
+                if (glintT >= GarageMotion.GlintTime) { glintT = -1f; glint.intensity = 0f; glint.enabled = false; }   // off between fits: it lives on into the raid
             }
             // the mech's vents puff now and then while it hangs in the bay
             if (inBay && mech != null && mech.Mech != null && stage != null && stage.Ambient != null && (ventT -= dt) <= 0f)

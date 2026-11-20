@@ -7,7 +7,7 @@ namespace Hardlight.Runtime.Garage
     // The crew in the garage bay at work (kr0 2026-11-08: "add some npcs in the background of the garage that sometimes walk around or
     // work"; Garage finish slice b: the named crew at their places, lore place.garage). Transform motion only, on unscaled time; nothing
     // reads the sim. Walkers pace a short line behind the mech and pause at each end. The named crew work at their stations: Spooky J
-    // welds at his bench (the arc burns in bursts and throws real sparks), Dz33 types at her rig of screens, Dao sorts parts at his
+    // welds at his bench (the arc burns in bursts and throws real sparks), Dz33 types at her rig of screens, Dao sorts parts at their
     // counter. Each looks up and lifts an arm when their tab opens (Beat); Dao rings the register on a buy (Ring). Reduced effects: still.
     public sealed class GarageCrew : MonoBehaviour
     {
@@ -52,7 +52,7 @@ namespace Hardlight.Runtime.Garage
         /// The crew member at this station looks up and lifts an arm (their tab opened). Reduced effects: nothing moves.
         public void Beat(Work kind) { foreach (var k in workers) if (k.Kind == kind) k.BeatT = 0f; }
 
-        /// Dao rings up a buy: the register drawer slides out and back, his hand comes down on the counter.
+        /// Dao rings up a buy: the register drawer slides out and back, their hand comes down on the counter.
         public void Ring() { ringT = 0f; }
 
         // Where a walker is at time t: there and back along A-B, with a pause at each end. Pure, so EditMode can check it stays on the line.
@@ -144,8 +144,8 @@ namespace Hardlight.Runtime.Garage
             fg.Head.localRotation = Quaternion.Euler(Mathf.Lerp(-6f, 4f, env), Mathf.Lerp(Mathf.Sin(s * 0.5f) * 22f, 0f, env), 0f);
         }
 
-        // Dao: sorts parts from the crate to the counter, nodding over them. His beat: he leans in with a hand up (the contract); a buy
-        // brings his hand down on the register as the drawer slides out.
+        // Dao: sorts parts from the crate to the counter, nodding over them. Their beat: they lean in with a hand up (the contract); a buy
+        // brings their hand down on the register as the drawer slides out.
         void Counter(Worker k, float s, float env, float dt)
         {
             var fg = k.Fig; if (fg == null) return;

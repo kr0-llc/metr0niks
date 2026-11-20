@@ -235,6 +235,7 @@ namespace Hardlight.Runtime.Ui
             scrollLeft = HlUi.Button(Panel, "<", new Vector2(ListX - ListW / 2 + 24, 0), new Vector2(44, 96), HlUi.Dark, () => ScrollBy(-1), 40);
             scrollRight = HlUi.Button(Panel, ">", new Vector2(ListX + ListW / 2 - 24, 0), new Vector2(44, 96), HlUi.Dark, () => ScrollBy(1), 40);
             scrollLeft.name = "ScrollLeft"; scrollRight.name = "ScrollRight";
+            scrollLeft.navigation = scrollRight.navigation = new Navigation { mode = Navigation.Mode.None };   // mouse only: the keyboard scrolls to the focused card, and a focused arrow could hide itself
             scrollLeft.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow; scrollRight.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow;
             list.onValueChanged.AddListener(_ => ShowArrows());
             // the detail column
@@ -243,11 +244,11 @@ namespace Hardlight.Runtime.Ui
             // chips, the three bars (28 px apart), the action button and the error line are packed under it, 4 px apart and 3 px inside the shelf
             line = HlUi.Label(Panel, "", MinText, HlUi.Ink0, new Vector2(LineX, LineTop - LineH / 2), new Vector2(LineW, LineH), TextAnchor.UpperLeft, false, 0f);
             line.name = "Line"; line.lineSpacing = 0.86f;
-            Chips = HlUi.Label(Panel, "", MinText, PInk.Hex("6a5a8a"), new Vector2(DX, 38), new Vector2(460, 24), TextAnchor.MiddleLeft, true);
+            Chips = HlUi.Label(Panel, "", MinText, PInk.Hex("6a5a8a"), new Vector2(DX, 39), new Vector2(460, 24), TextAnchor.MiddleLeft, true);
             bars = new HlUi.Bar[Bars.Length]; signs = new Text[Bars.Length];
             for (int i = 0; i < Bars.Length; i++)
             {
-                float y = 10 - i * 28;
+                float y = 11 - i * 27;   // garage after pass: 27 apart and a 44-high button so BOUGHT clears the shelf's ink edge
                 HlUi.Label(Panel, Bars[i].ToString().ToUpperInvariant(), 28, HlUi.Ink0, new Vector2(DX - 160, y), new Vector2(140, 24), TextAnchor.MiddleLeft, true).name = "Bar " + Bars[i];
                 bars[i] = HlUi.MakeBar(Panel, "", new Vector2(DX + 20, y), 220);
                 var track = (RectTransform)bars[i].Now.transform.parent; track.sizeDelta = new Vector2(220, 22);
@@ -256,11 +257,11 @@ namespace Hardlight.Runtime.Ui
             }
             // QA B4/B5: the one button is 280 wide so UPGRADE and REPAIR get 180 each beside it (NEED 57 MORE fits on one line); the success and
             // error lines are kept short (PlayerWords) so they stay on one line
-            action = HlUi.Button(Panel, PlayerWords.Fit, new Vector2(DX - 90, -87), new Vector2(280, 50), PInk.Pink, Act, 32);
-            upgrade = HlUi.Button(Panel, "UPGRADE", new Vector2(DX + 150, -79), new Vector2(180, 34), HlUi.Paper, Upgrade, MinText, false);
-            repair = HlUi.Button(Panel, "REPAIR", new Vector2(DX + 150, -117), new Vector2(180, 34), HlUi.Paper, Repair, MinText, false);
+            action = HlUi.Button(Panel, PlayerWords.Fit, new Vector2(DX - 90, -81), new Vector2(280, 44), PInk.Pink, Act, 32);
+            upgrade = HlUi.Button(Panel, "UPGRADE", new Vector2(DX + 150, -77), new Vector2(180, 34), HlUi.Paper, Upgrade, MinText, false);
+            repair = HlUi.Button(Panel, "REPAIR", new Vector2(DX + 150, -115), new Vector2(180, 34), HlUi.Paper, Repair, MinText, false);
             upgrade.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow; repair.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow;
-            msg = HlUi.Label(Panel, "", MinText, PInk.Pink, new Vector2(DX - 90, -129), new Vector2(280, 26), TextAnchor.MiddleCenter, false, 0f);
+            msg = HlUi.Label(Panel, "", MinText, PInk.Pink, new Vector2(DX - 90, -120), new Vector2(280, 26), TextAnchor.MiddleCenter, false, 0f);
             msg.horizontalOverflow = HorizontalWrapMode.Overflow;   // one line, never down out of the shelf (QA B4)
         }
 
@@ -575,7 +576,7 @@ namespace Hardlight.Runtime.Ui
             seedPanel.gameObject.SetActive(!noRaid);
             if (noRaid)
             {
-                noteLevel.text = c.AtRestStop ? PlayerWords.RestStopCaps : PlayerWords.CityMapCaps; NoteHead.text = ContractHead(false);
+                noteLevel.text = c.AtRestStop ? PlayerWords.RestStopCaps : PlayerWords.CityMapCaps; NoteHead.text = "";   // no contract yet: no CONTRACT header (review nit 16)
                 noteName.text = c.AtRestStop ? PlayerWords.RestStopNext : PlayerWords.PickAnOp; noteLine.text = c.AtRestStop ? "" : PlayerWords.PickAnOpLine;
                 noteGoal.text = notePay.text = noteCond.text = seedLabel.text = "";
                 return;
@@ -756,7 +757,7 @@ namespace Hardlight.Runtime.Ui
             if (chip.HasValue)
             {
                 HlUi.Img(face.rectTransform, "RangeBack", HlUi.Panel, new Color(0.98f, 0.96f, 0.92f, 0.88f), new Vector2(0, artFoot + 16), new Vector2(inner, 32), Mid);
-                var cl = HlUi.Label(face.rectTransform, chip.Value.text, MinText, chip.Value.weak ? PInk.Pink : HlUi.Dark, new Vector2(0, artFoot + 16), new Vector2(inner, 32), TextAnchor.MiddleLeft, chip.Value.weak);   // 32 high: a 22 px line is 30 px at canvas scale 1
+                var cl = HlUi.Label(face.rectTransform, chip.Value.text, MinText, chip.Value.weak ? PInk.Pink : HlUi.Dark, new Vector2(0, artFoot + 16), new Vector2(inner - 16, 32), TextAnchor.MiddleCenter, chip.Value.weak);   // centred inside the pill's ink ends   // 32 high: a 22 px line is 30 px at canvas scale 1
                 cl.name = "Range";
             }
             var t = HlUi.Label(face.rectTransform, p == null ? "Empty" : p.Name, CardName, HlUi.Ink0, new Vector2(0, artFoot - 2 - 26), new Vector2(inner, 52), TextAnchor.MiddleLeft);
@@ -833,7 +834,7 @@ namespace Hardlight.Runtime.Ui
             {
                 int digit = k.digit1Key.wasPressedThisFrame ? 1 : k.digit2Key.wasPressedThisFrame ? 2 : k.digit3Key.wasPressedThisFrame ? 3 : 0;
                 var t = KeyTab(Current, k.qKey.wasPressedThisFrame, k.eKey.wasPressedThisFrame, digit);
-                if (t.HasValue && t.Value != Current) { UiSfx.Play(Sfx.UiClick); OpenTab(t.Value); }
+                if (t.HasValue && t.Value != Current) OpenTab(t.Value);   // UiFeel.OnTab plays the tab's own cue
             }
             var es = EventSystem.current; var cur = es != null ? es.currentSelectedGameObject : null;
             if (cur != lastFocus)

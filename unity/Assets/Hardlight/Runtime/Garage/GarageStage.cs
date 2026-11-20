@@ -154,10 +154,10 @@ namespace Hardlight.Runtime.Garage
             Box(tr, Vector3.zero, new Vector3(2.0f, 1.2f, 2.2f), dark, null, false);
             Box(tr, new Vector3(0, -0.2f, -1.12f), new Vector3(1.6f, 0.3f, 0.06f), stripe, null, false);
             var hook = new GameObject("hook").transform; hook.SetParent(tr, false); hook.localPosition = new Vector3(0, -0.6f, 0);
-            Strut(hook, Vector3.zero, new Vector3(0, -3.6f, 0), 0.07f, Mat(Ink), false);
-            Box(hook, new Vector3(0, -3.75f, 0), new Vector3(0.7f, 0.35f, 0.5f), Mat(Rust), null, false);
-            Cyl(hook, new Vector3(0, -4.15f, 0), 0.32f, 0.12f, Mat(Ink), new Vector3(90, 0, 0), false);
-            Ambient.SetTrolley(tr, hook, new Vector3(3.6f, 0, zg), new Vector3(8.2f, 0, zg));
+            Strut(hook, Vector3.zero, new Vector3(0, -1.8f, 0), 0.07f, Mat(Ink), false);                                    // short: the hook stays above the mech's reach and the REFIT BAY board
+            Box(hook, new Vector3(0, -1.95f, 0), new Vector3(0.7f, 0.35f, 0.5f), Mat(Rust), null, false);
+            Cyl(hook, new Vector3(0, -2.35f, 0), 0.32f, 0.12f, Mat(Ink), new Vector3(90, 0, 0), false);
+            Ambient.SetTrolley(tr, hook, new Vector3(3.6f, 0, zg), new Vector3(7.4f, 0, zg));   // its edge stays clear of the leg (8.65)
         }
 
         // ---- pillars with tags
@@ -181,7 +181,7 @@ namespace Hardlight.Runtime.Garage
             var q = new Vector3(15.5f, 0, 12.5f - 1.9f);
             Tag(r, WallTags[2], q + new Vector3(0, 8.4f, -0.06f), 0f, 1.25f, PinkSoft, FontStyle.BoldAndItalic, TextAnchor.MiddleCenter, -3f);   // what the Krew does (lore faction.crew)
             ZhTag(r, WallTagsZh[2], q + new Vector3(0, 6.2f, -0.07f), 0f, 0.7f, CyanSoft, 2f);
-            Hazard(q + new Vector3(0, 4.2f, -0.06f));
+            // no hazard diamond here: from the front camera it sat on Dao's head at the counter (garage after pass 2026-11-20)
             // a poster and a sticker or two
             Box(r, q + new Vector3(-0.8f, 2.3f, -0.05f), new Vector3(0.9f, 1.2f, 0.06f), Mat(Cream), new Vector3(0, 0, 6), false);
             Box(r, p + new Vector3(0.9f, 1.9f, -0.05f), new Vector3(0.7f, 0.9f, 0.06f), Mat(PinkSoft), new Vector3(0, 0, -5), false);
@@ -422,7 +422,7 @@ namespace Hardlight.Runtime.Garage
         public GarageCrew CrewMotion { get; private set; }
         /// Where Spooky J's arc meets the work on his bench (stage local): the sparks stream from here.
         public static readonly Vector3 SparkAt = new Vector3(9.3f, 2.75f, 2.4f);
-        public static readonly Vector3 SpookyJAt = new Vector3(9.6f, 0f, 3.9f), Dz33At = new Vector3(-8.4f, 0f, 4.6f), DaoAt = new Vector3(14.6f, 0f, 8.6f);
+        public static readonly Vector3 SpookyJAt = new Vector3(9.6f, 0f, 3.9f), Dz33At = new Vector3(-6.6f, 0f, 6.8f), DaoAt = new Vector3(14.6f, 0f, 8.6f);
 
         void Crew()
         {

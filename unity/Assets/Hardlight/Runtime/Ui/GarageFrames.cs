@@ -52,13 +52,13 @@ namespace Hardlight.Runtime.Ui
         {
             if (lines != null) return lines;
             const int n = 32; var px = new Color32[n * n];
-            for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) px[j * n + i] = ((i + j) % 8) < 2 ? new Color32(36, 34, 58, 170) : new Color32(36, 34, 58, 0);
+            for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) px[j * n + i] = ((i + j) % 8) < 2 ? new Color32(36, 34, 58, 80) : new Color32(36, 34, 58, 0);
             var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "frame hatch", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
             tex.SetPixels32(px); tex.Apply(false, false);
             return lines = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
         }
 
-        public static readonly Color Greyed = new Color(0.55f, 0.55f, 0.58f, 1f), GreyCard = PInk.Hex("a7a3b2");
+        public static readonly Color Greyed = new Color(0.82f, 0.81f, 0.86f, 0.9f), GreyCard = PInk.Hex("a7a3b2");
 
         public RectTransform Strip { get; private set; }
         readonly Dictionary<string, RectTransform> card = new Dictionary<string, RectTransform>();
@@ -122,11 +122,12 @@ namespace Hardlight.Runtime.Ui
             // not yet available: the art under ink hatch lines and a stamp across it; the click is a soft deny
             var veil = HlUi.Img(bg.rectTransform, "Veil", Lines(), Color.white, new Vector2(0, ArtY), new Vector2(W - 16f, ArtH), mid);
             veil.type = Image.Type.Tiled;
-            var stamp = HlUi.Img(bg.rectTransform, "Stamp", HlUi.Panel, HlUi.Paper, new Vector2(0, ArtY), new Vector2(172, 80), mid);
-            stamp.rectTransform.localRotation = Quaternion.Euler(0, 0, -8f);
-            HlUi.Img(stamp.rectTransform, "StampRim", HlUi.Border, PInk.Pink, Vector2.zero, new Vector2(172, 80), mid);
-            var words = HlUi.Label(stamp.rectTransform, PlayerWords.NotYetAvailable, 28, PInk.Pink, Vector2.zero, new Vector2(150, 76), TextAnchor.MiddleCenter, true);
-            words.name = "NotYet"; words.lineSpacing = 0.85f;
+            // an ink stamp on a band at the art's foot, so the frame itself reads (review 2026-11-20 #6)
+            var stamp = HlUi.Img(bg.rectTransform, "Stamp", HlUi.Panel, HlUi.Paper, new Vector2(0, ArtY - ArtH / 2f + 22f), new Vector2(W - 12f, 40), mid);
+            stamp.rectTransform.localRotation = Quaternion.Euler(0, 0, -4f);
+            HlUi.Img(stamp.rectTransform, "StampRim", HlUi.Border, HlUi.Dark, Vector2.zero, new Vector2(W - 12f, 40), mid);
+            var words = HlUi.Label(stamp.rectTransform, PlayerWords.NotYetAvailable, 22, HlUi.Dark, Vector2.zero, new Vector2(W - 20f, 36), TextAnchor.MiddleCenter, true);
+            words.name = "NotYet"; words.horizontalOverflow = HorizontalWrapMode.Overflow;
             bg.gameObject.AddComponent<FrameDeny>().Init(this, c.Id);
         }
 
