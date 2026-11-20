@@ -469,7 +469,7 @@ namespace Hardlight.Tests
             var sh = SafehouseScreen.Create(g); sh.Show(true);
             Assert.AreEqual("SAFEHOUSE", sh.Title.text); StringAssert.Contains("STEP 2 OF 5", sh.Sub.text);
             Assert.AreEqual("Convoy > [Safehouse] > Sabotage > Safehouse > Uplink raid", sh.RouteText.text);
-            StringAssert.Contains("STRIKE", sh.Continue.GetComponentInChildren<Text>().text);
+            StringAssert.Contains("SABOTAGE", sh.Continue.GetComponentInChildren<Text>().text);
             Assert.IsTrue(sh.Repair.gameObject.activeSelf); StringAssert.StartsWith("Repair to full", sh.Repair.GetComponentInChildren<Text>().text);
         }
 
