@@ -2,7 +2,7 @@
 id: ASSET-077
 name: "Safehouse chapel: full-screen animated scenes"
 category: ui
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.crew]
 target: ui
@@ -13,9 +13,18 @@ model: "art-director's choice (Gemini first, 0 Scenario CU; Scenario only inside
 credit_budget: 60
 reference_images: [art/ui/canon/title-garage-plate-v1.jpeg]
 reference_approved_by: ""
-canon: []
+canon: [art/ui/canon/chapel-a-plate-v1.jpg, art/ui/canon/chapel-a-poster-v1.jpg, art/ui/canon/chapel-a-loop-v1.mp4, art/ui/canon/chapel-b-plate-v1.jpg, art/ui/canon/chapel-b-poster-v1.jpg, art/ui/canon/chapel-b-loop-v1.mp4, art/ui/canon/chapel-c-plate-v1.jpg, art/ui/canon/chapel-c-poster-v1.jpg, art/ui/canon/chapel-c-loop-v1.mp4]
 tags: [ink, hardlight, safehouse, chapel, plants, event, ui, vow, animated, loop, full-screen, cyberpunk-catholic]
-canon_tags: []
+canon_tags:
+  - "art/ui/canon/chapel-a-plate-v1.jpg | safehouse chapel foundry furnace saint animated loop"
+  - "art/ui/canon/chapel-a-poster-v1.jpg | safehouse chapel foundry furnace saint animated loop"
+  - "art/ui/canon/chapel-a-loop-v1.mp4 | safehouse chapel foundry furnace saint animated loop"
+  - "art/ui/canon/chapel-b-plate-v1.jpg | safehouse chapel overpass shrine garden animated loop"
+  - "art/ui/canon/chapel-b-poster-v1.jpg | safehouse chapel overpass shrine garden animated loop"
+  - "art/ui/canon/chapel-b-loop-v1.mp4 | safehouse chapel overpass shrine garden animated loop"
+  - "art/ui/canon/chapel-c-plate-v1.jpg | safehouse chapel rooftop glasshouse rain animated loop"
+  - "art/ui/canon/chapel-c-poster-v1.jpg | safehouse chapel rooftop glasshouse rain animated loop"
+  - "art/ui/canon/chapel-c-loop-v1.mp4 | safehouse chapel rooftop glasshouse rain animated loop"
 updated: 2026-11-20
 ---
 
@@ -72,5 +81,6 @@ Spec stub by the architect, 2026-11-19. The art-director drafts into `art/drafts
 | Date | Run | Mark | kr0's words | 
 | --- | --- | --- | --- |
 | 2026-11-20 | spec (no drafts yet) | keep | (none) |
+| 2026-11-20 | r2 (a, b, c) | keep | "I like all of them" (Review Desk art-asset-077; q-safehouse-chapel-rotation: "All three rotate") |
 
-The keep is on the spec stub: no image exists to make canon. Status stays `spec` until drafts are made. kr0 also asked on the same day (GDD-D144, q-safehouse-vows): full-screen, animated like the start screen, Cyberpunk Catholic, friendly.
+The first row was the keep on the spec stub. The r2 keep makes all three scenes canon (no stars; the whole run kept): plates, posters and 24 s loops moved from `art/drafts/ASSET-077/r2/` to `art/ui/canon/chapel-{a,b,c}-{plate,poster,loop}-v1.*` (a Foundry furnace chapel, b overpass shrine, c rooftop glasshouse). The game reads its own copies under `unity/Assets/Hardlight/{Art,Resources/Ui}/Safehouse/`, untouched. The loop's source `chapel-loop.html` and `lights.json` stay in `art/drafts/ASSET-077/r2/` (the html still names the plates by their old r2 file names, so a re-capture needs the plates copied back or its `plate:` paths pointed at `art/ui/canon/`). kr0 also asked on the same day (GDD-D144, q-safehouse-vows): full-screen, animated like the start screen, Cyberpunk Catholic, friendly.

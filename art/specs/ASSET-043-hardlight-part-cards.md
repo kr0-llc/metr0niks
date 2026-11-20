@@ -2,7 +2,7 @@
 id: ASSET-043
 name: "Hardlight part cards, the rest of the rack: fifteen item cards"
 category: item
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.crew, frame.breaker]
 target: concept
@@ -12,9 +12,24 @@ tool: scenario
 model: "Gemini 3.1 Flash (Scenario)"
 credit_budget: 100
 reference_images: [art/hardlight/items/rail-rifle-card.jpg, art/characters/breaker/canon/turnaround-v1.jpg, art/hardlight/items/reactor-mk2-card.jpg]
-canon: []
+canon: [art/hardlight/items/minigun-card.jpg, art/hardlight/items/shotgun-card.jpg, art/hardlight/items/pile-bunker-card.jpg, art/hardlight/items/bunker-buster-card.jpg, art/hardlight/items/cryo-vent-heatsink-card.jpg, art/hardlight/items/salvage-magnet-card.jpg, art/hardlight/items/uplink-antenna-card.jpg, art/hardlight/items/jump-jets-card.jpg, art/hardlight/items/strider-servo-legs-card.jpg, art/hardlight/items/siege-treads-card.jpg, art/hardlight/items/composite-frame-card.jpg, art/hardlight/items/ablative-slag-plating-card.jpg, art/hardlight/items/reactor-mk1-card.jpg, art/hardlight/items/reactor-mk3-card.jpg, art/hardlight/items/cold-fusion-cell-card.jpg]
 tags: [hardlight, garage, items, cards, ink, rack]
-canon_tags: []
+canon_tags:
+  - "art/hardlight/items/minigun-card.jpg | minigun part card garage rack item ink"
+  - "art/hardlight/items/shotgun-card.jpg | shotgun part card garage rack item ink"
+  - "art/hardlight/items/pile-bunker-card.jpg | pile bunker part card garage rack item ink"
+  - "art/hardlight/items/bunker-buster-card.jpg | bunker buster part card garage rack item ink"
+  - "art/hardlight/items/cryo-vent-heatsink-card.jpg | cryo vent heatsink part card garage rack item ink"
+  - "art/hardlight/items/salvage-magnet-card.jpg | salvage magnet part card garage rack item ink"
+  - "art/hardlight/items/uplink-antenna-card.jpg | uplink antenna part card garage rack item ink"
+  - "art/hardlight/items/jump-jets-card.jpg | jump jets part card garage rack item ink"
+  - "art/hardlight/items/strider-servo-legs-card.jpg | strider servo legs part card garage rack item ink"
+  - "art/hardlight/items/siege-treads-card.jpg | siege treads part card garage rack item ink"
+  - "art/hardlight/items/composite-frame-card.jpg | composite frame part card garage rack item ink"
+  - "art/hardlight/items/ablative-slag-plating-card.jpg | ablative slag plating part card garage rack item ink"
+  - "art/hardlight/items/reactor-mk1-card.jpg | reactor mk1 part card garage rack item ink"
+  - "art/hardlight/items/reactor-mk3-card.jpg | reactor mk3 part card garage rack item ink"
+  - "art/hardlight/items/cold-fusion-cell-card.jpg | cold fusion cell part card garage rack item ink"
 updated: 2026-11-20
 ---
 
@@ -45,10 +60,14 @@ Reuse `art/prompts/ASSET-034-items-style.txt`; one line per part from its `Desc`
 
 Credit note: `credit_budget` is the spec-check ceiling (100); kr0 approved 250 CU for this job; spent 237. The run sizes (15 and 3 images) follow that card, not the 4-image default.
 
-Files: drafts in `art/drafts/ASSET-043/r1/` and `r2/`, contact sheet `art/drafts/ASSET-043/contact-sheet.jpg`. The garage loads `unity/Assets/Hardlight/Resources/HlItemCards/<id>.jpg` (336x450, as the ASSET-034 seven); full-size copies at `art/hardlight/items/<name>-card.jpg` (minigun, shotgun, pile-bunker, bunker-buster, cryo-vent-heatsink, salvage-magnet, uplink-antenna, jump-jets, strider-servo-legs, siege-treads, composite-frame, ablative-slag-plating, reactor-mk1, reactor-mk3, cold-fusion-cell). Not canon until kr0 marks them.
+Files: drafts in `art/drafts/ASSET-043/r1/` and `r2/`, contact sheet `art/drafts/ASSET-043/contact-sheet.jpg`. The garage loads `unity/Assets/Hardlight/Resources/HlItemCards/<id>.jpg` (336x450, as the ASSET-034 seven); full-size copies at `art/hardlight/items/<name>-card.jpg` (minigun, shotgun, pile-bunker, bunker-buster, cryo-vent-heatsink, salvage-magnet, uplink-antenna, jump-jets, strider-servo-legs, siege-treads, composite-frame, ablative-slag-plating, reactor-mk1, reactor-mk3, cold-fusion-cell). Canon since kr0's keep, 2026-11-20 (the full-size jpgs in `art/hardlight/items/` were already in place and are the canon files; the drafts stay as the generation record).
 
 Self-check notes for kr0: the corner silhouette varies (some flat fills, some line drawings, as in ASSET-034); the jump-jets card puts the pink dot on the forearm, not the legs; the cold-fusion card has no pink dot; minigun and magnet silhouettes are flat grey fills.
 
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-20 | r1 + r2 (all fifteen) | keep | (none; Review Desk art-asset-043, no stars, so the whole card set is kept) |
+
+No file moved: the canon cards are the `art/hardlight/items/<name>-card.jpg` copies this spec already named, as for ASSET-034. The game's 336x450 copies in `unity/Assets/Hardlight/Resources/HlItemCards/` are untouched.
