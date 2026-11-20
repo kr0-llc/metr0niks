@@ -75,6 +75,8 @@ namespace Hardlight.Runtime
         {
             Hardlight.Sim.EState.Tell, Hardlight.Sim.EState.Charge, Hardlight.Sim.EState.Jump, Hardlight.Sim.EState.Slam,
             Hardlight.Sim.EState.Roar, Hardlight.Sim.EState.Grab, Hardlight.Sim.EState.Throw, Hardlight.Sim.EState.Smash,   // Smash: GDD-D119, a committed attack
+            Hardlight.Sim.EState.Spear, Hardlight.Sim.EState.Lock, Hardlight.Sim.EState.Surge,   // the Riot Captain's tells (GDD-D142)
+            Hardlight.Sim.EState.Sprint, Hardlight.Sim.EState.Stomp, Hardlight.Sim.EState.Hurl,  // the walker's sprint and stomp (GDD-D146), the rubble hurl (GDD-D147): a stagger cancels each, as a tell
         };
         /// The states that keep it amber: hunting, recovering, holding a guard.
         public static readonly Hardlight.Sim.EState[] LensAmberStates = { Hardlight.Sim.EState.Hunt, Hardlight.Sim.EState.Recover, Hardlight.Sim.EState.Block };
