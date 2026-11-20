@@ -1673,7 +1673,8 @@
       ],
       "from": "thread Align Hardlight terminology glossary",
       "added": "2026-11-20",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-20: Mission replaces raid as the player word; \"Let's make uplink raid the mission type\". Applied: GDD-D151, GDD text and glossary."
     },
     {
       "id": "q-term-strike",
@@ -1692,7 +1693,8 @@
       ],
       "from": "thread Align Hardlight terminology glossary",
       "added": "2026-11-20",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-20: \"Rename strike mission to sabotage\"; the Breaker's melee heavy keeps Strike. Applied: GDD-D151, GDD and glossary."
     },
     {
       "id": "q-term-new-climb",
@@ -1711,7 +1713,8 @@
       ],
       "from": "thread Align Hardlight terminology glossary",
       "added": "2026-11-20",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-20: NEW CAMPAIGN. Applied: GDD-D151, GDD Interface and glossary; code follows in the quick-fix pass."
     },
     {
       "id": "q-term-level-alert",
@@ -1729,7 +1732,8 @@
       ],
       "from": "thread Align Hardlight terminology glossary",
       "added": "2026-11-20",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-20: Alert everywhere (no RAID LEVEL). Applied: GDD-D151, the GDD's difficulty word is now alert."
     },
     {
       "id": "q-term-uplink-node",
@@ -1748,7 +1752,8 @@
       ],
       "from": "thread Align Hardlight terminology glossary",
       "added": "2026-11-20",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-20: screen says UPLINK TAKEN / KREW-HELD. Applied: GDD-D151, GDD campaign and glossary."
     },
     {
       "id": "q-term-krew-crew",
@@ -1766,7 +1771,8 @@
       ],
       "from": "thread Align Hardlight terminology glossary",
       "added": "2026-11-20",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-20: Krew for the faction, team for the pilots. Applied: GDD-D151, GDD and glossary."
     }
   ]
 }
