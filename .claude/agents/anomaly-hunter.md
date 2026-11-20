@@ -37,6 +37,8 @@ Ideas to start from: spawn to the cap at the zone's edge; `mk 3` with an empty w
 
 Use only the dev console, scenarios and `check` from the runbook; never edit `Sim/`, `Core/`, `Runtime/`, `Net/` or `Dev/`. Always a temp save (`-hlscenario`/`-hldev` move it; in the Editor set `HlGame.SaveDirOverride` first). Music stays off. Bash only for `npm test`, `npm run lore:*`, the Unity CLI read and play commands the brief allows, and reading logs; no git push, installs, deletes or network.
 
+**Dev campaign mark (TDD-D50).** Any `setup`, scenario or dev command marks the campaign dev, and a dev campaign banks nothing: banking, the receipt, crates and level-up must be tested on a clean campaign by hand.
+
 ## Output
 
 - `feedback/synthetic/qa/<date>-anomaly.json`, valid against `tools/schemas/qa-report.schema.json` (persona `anomaly`, request id `<date>-anomaly`); each bug sets `oracle`, `repro` lines (the scenario path when there is one, seed, then the commands or inputs after it) and `evidence` (log line, `check` output, capture path, or the code line for an `audit` finding). A bug found in `play` also sets `repro_scenario`; an `audit` finding sets it only when a scene reaches it. `verdict.fun` and `clarity` are scored only after a `play` pass; otherwise 3 and say so in `summary`.
