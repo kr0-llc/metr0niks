@@ -29,7 +29,7 @@ kr0, 2026-11-20 (Review Desk, q-unknown-nodes and [GDD-D153](../../decisions/gdd
 ## Look
 
 - A narrow wet back alley at night between megablocks: fire escapes, AC units, steam from a grate, a dumpster, puddles; one warm lamp over a side door.
-- The defector: one figure in a long State officer's coat (gunmetal and grey, a small red collar light), face hidden under a hood and a cheap umbrella, standing in the lamp light left of centre, holding a slim case; seen from the side, calm, no weapon.
+- The defector: one figure in a long State officer's coat (gunmetal and grey, a small red collar light), face hidden under a hood and a cheap umbrella until, once a loop, he glances back at us (r2), standing in the lamp light left of centre, holding a slim case; seen from the side, calm, no weapon.
 - Tense but not hostile; the State's red only on his collar light and a far searchlight.
 - Animated: rain, the umbrella drips, his cigarette or breath glows, a searchlight sweeps far above, the lamp buzzes.
 - No lettering, no State insignia that reads as text.
@@ -42,6 +42,7 @@ kr0, 2026-11-20 (Review Desk, q-unknown-nodes and [GDD-D153](../../decisions/gdd
 
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
+| r2 | 2026-11-20 | Scenario Nano Banana 2.1 (edit of the canon plate, Juggernaut face crop as second ref) | asset_UJSMdbb3ohza4SksYMWo99pC, asset_YuoxtaPJ98xcU5SNvFVFKDGt | 26 | kr0's glance idea (`art/prompts/ASSET-084-r2.txt`). Edit 1 aligned 1:1 with the canon plate; only the head pasted in (`art/drafts/ASSET-084/r2/head-patch.png`). In the loop he turns to face us at 10.0 s (0.5 s turn, 1.9 s look, 0.5 s back), eyes glow pink, then looks away. Loop `art/drafts/ASSET-084/r2/defector-loop.html`; the game's `stop-defector-loop.webm` is now r2 (same GUID); `defector-loop-v1.mp4` stays the v1 review copy until kr0 marks r2. Edit 2 kept as a draft |
 | r1 | 2026-11-20 | Scenario Nano Banana 2.1 | asset_7y9iUMaidQNQjQKiCmgBm17z, asset_yCwsqixEDK7u3teJzspQgoLA | 26 | 2 plates at 2K; plate 1 animated, after the critic (`feedback/synthetic/critic/2026-11-20-asset-083-084-r1-stops.md`) failed plate 2 (fake notice text, no umbrella shaft); dropped the second searchlight beam, the lamp-stutter box and the lean (loop: rain, door lamp buzz, searchlight flare, grate steam, umbrella drips, puddle splashes, far signs, the defector breathes). In Unity as `Art/Safehouse/stop-defector-loop.webm` and `Resources/Ui/Safehouse/stop-defector-poster.jpg` (not wired yet) |
 
 ## kr0's marks
