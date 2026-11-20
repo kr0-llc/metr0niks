@@ -2621,7 +2621,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "e99fba4e",
       "at": "2026-11-20T21:34:14.221Z",
-      "done": false
+      "done": true,
+      "done_note": "Run 055 r7: stills without the step count and three sequence animatics (background, mech drops in, then the rest); game build blocked on trusted devices; critic: all pass with notes."
     },
     "art-asset-056": {
       "mark": "keep",
