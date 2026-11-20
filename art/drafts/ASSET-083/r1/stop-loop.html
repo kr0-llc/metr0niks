@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unknown stop loops (draft, not canon)</title>
+<style>
+  html, body { margin: 0; background: #0e1118; color: #f4ecdc; font: 14px/1.4 system-ui, sans-serif; }
+  #wrap { max-width: 1920px; margin: 0 auto; }
+  canvas { display: block; width: 100%; height: auto; }
+  p { margin: 8px 12px; opacity: .75; }
+  body.capture p { display: none; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" width="1920" height="1080"></canvas></div>
+<p>Draft for kr0's review: the other two Unknown stops (kr0 2026-11-20, q-unknown-nodes: "Chapel, Night bazaar, Meet Defector. Build each of them", "same 2d art with choices as the chapel").
+Scene by #bazaar (ASSET-083 Night Bazaar stall) and #defector (ASSET-084 Meet the Defector, back alley). Fixed frame, 24 s seamless loop, a pure function of time like the ASSET-077 chapel loops. Not canon.</p>
+<script src="../../ASSET-052/r6/puppet.js"></script>
+<script>
+// Pure function of t with period T = 24 s: every frequency is a whole number of cycles per loop, so the loop closes.
+// Bazaar: lanterns and bulbs flicker on their own, the stall's warm light breathes, the stock hologram hums, turns its scanline and glitches
+// once (11.4 s), the chip case pulses, noodle steam across the lane, rain outside the awning, the big lantern and the right tarp sway.
+// Defector: rain over the alley, the door lamp buzzes and stutters (7.8 s), the red State searchlight sweeps the sky slit, steam off the grate,
+// drips off the umbrella rim, splashes in the puddles, far signs flicker, the defector breathes and shifts once.
+const { T, TAU, mod, clamp, win, rnd, drips, steam, splashes } = Loop;
+const W = 1920, H = 1080, SW = 2752, SH = 1536, K = H / SH;
+const scene = (location.hash || '#bazaar').slice(1);
+if (location.search.includes('capture')) document.body.classList.add('capture');
+const cv = document.getElementById('c'); const g = cv.getContext('2d');
+const per = (n, t, ph = 0) => Math.sin(TAU * (n * t / T + ph));
+const sway = (n, t, ph, amp) => amp * (per(n, t, ph) * 0.7 + 0.3 * per(n * 2 + 1, t, ph + 0.3));
+const flick = (t, c, w) => mod(t) > c && mod(t) < c + w;
+
+const SCENES = {
+  bazaar: {
+    plate: 'ASSET-083-r1-1.jpg',
+    lanterns: [[60, 380], [240, 370], [200, 456], [324, 484], [424, 320], [460, 496], [600, 260], [600, 536], [290, 744], [350, 764], [460, 764]],
+    big: [1416, 360],
+    bulbs: [[776, 394], [824, 420], [894, 424], [956, 420], [1050, 376], [1134, 336], [1206, 366], [1282, 366], [1336, 352]],
+    holo: [970, 790, 190],
+    patches: {
+      big: { crop: [1330, 190, 1500, 500], bones: [{ name: 'p', a: [1416, 220], b: [1416, 480], r: 70, f: 30, pivot: [1416, 190] }] },
+      tarp: { crop: [2060, 760, 2560, 1460], bones: [{ name: 'p', a: [2300, 800], b: [2300, 1420], r: 220, f: 40, pivot: [2300, 420] }] },
+      plant: { crop: [770, 920, 880, 1040], bones: [{ name: 'p', a: [822, 1030], b: [822, 940], r: 50, f: 20, pivot: [822, 1040] }] },
+    },
+    rainPoly: [[[0, 0], [700, 0], [380, 380], [500, 1060], [0, 1060]], [[1830, 0], [2752, 0], [2752, 1536], [1830, 1536]]],
+    warm: [1100, 700, 900],
+  },
+  defector: {
+    plate: '../../ASSET-084/r1/ASSET-084-r1-1.jpg',
+    lamp: [826, 664],
+    beam: [1480, 470],
+    signs: [[1262, 480, 'rgba(70,225,240,A)'], [1390, 724, 'rgba(255,79,154,A)'], [1560, 886, 'rgba(255,79,154,A)'], [1500, 938, 'rgba(70,225,240,A)']],
+    grate: [1440, 1350],
+    patches: {
+      man: { crop: [960, 760, 1240, 1300], bones: [{ name: 'b', a: [1080, 1280], b: [1080, 830], r: 130, f: 40, pivot: [1080, 1290] }] },
+    },
+    rainPoly: [[[0, 0], [1640, 0], [1640, 1536], [0, 1536]], [[1640, 0], [2752, 0], [2752, 1536], [1640, 1536]]],
+    warm: [820, 900, 700],
+  },
+};
+const S = SCENES[scene];
+const img = {}, pup = {};
+let lightMask = null, holoMask = null;
+function load(k, src) { return new Promise((r, j) => { const im = new Image(); im.onload = () => { img[k] = im; r(); }; im.onerror = () => j(src); im.src = src; }); }
+function glow(x, y, r, col, a, op = 'lighter') {
+  if (a <= 0.003) return;
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, col.replace('A', a)); gr.addColorStop(1, col.replace('A', 0));
+  g.globalCompositeOperation = op; g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.globalCompositeOperation = 'source-over';
+}
+function flame(i, t) {
+  const a = 23 + Math.floor(rnd(i) * 20), b = 47 + Math.floor(rnd(i + 9) * 30), c = 101 + Math.floor(rnd(i + 19) * 60);
+  let f = 1 + 0.08 * per(a, t, rnd(i + 1)) + 0.05 * per(b, t, rnd(i + 2)) + 0.04 * per(c, t, rnd(i + 3));
+  const gt = rnd(i + 41) * T; f -= 0.4 * win(t, gt, gt + 0.4, 0.1, 0.2) * (rnd(i + 51) < 0.3 ? 1 : 0);
+  return f;
+}
+function roomWarm(t) { return 1 + 0.05 * per(2, t, 0.1) + 0.03 * per(5, t, 0.4) + 0.02 * per(13, t); }
+function rainIn(rect, t, n, seed, o = {}) {
+  const [x0, y0, x1, y1] = rect, h = y1 - y0, slant = o.slant ?? 0.12;
+  for (let i = 0; i < n; i++) {
+    const near = i % 3 === 0, laps = near ? 30 : 20, len = near ? 34 : 18, a = (near ? 0.40 : 0.24) * (o.a ?? 1);
+    const y = y0 + mod(rnd(i + seed) * h + laps * h * t / T, h), x = x0 + rnd(i + seed + 500) * (x1 - x0) + slant * (y - y0);
+    g.strokeStyle = `rgba(200,212,240,${a})`; g.lineWidth = near ? 2 : 1.2;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + slant * len, y + len); g.stroke();
+  }
+}
+function rainPoly(poly, t, n, seed, a = 0.9) {
+  g.save(); g.beginPath(); poly.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.clip();
+  const xs = poly.map(p => p[0]), ys = poly.map(p => p[1]);
+  rainIn([Math.min(...xs) - 200, Math.min(...ys), Math.max(...xs), Math.max(...ys)], t, n, seed, { slant: 0.08, a });
+  g.restore();
+}
+
+function poses(t) {
+  const P = {};
+  if (scene === 'bazaar') {
+    P.big = { p: { rot: sway(3, t, 0.2, 0.03) } };
+    P.tarp = { p: { rot: sway(2, t, 0.6, 0.008) } };
+    P.plant = { p: { rot: sway(5, t, 0.1, 0.03) } };
+  } else {
+    // the defector breathes, and once shifts his weight and glances at the door (10 to 13.5 s)
+    const look = win(t, 10, 13.5, 0.6, 0.8);
+    P.man = { b: { sy: 1 + 0.008 * per(5, t), rot: -0.012 * look + 0.002 * per(1, t) } };
+  }
+  return P;
+}
+
+function renderAt(t) {
+  t = mod(t);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  g.fillStyle = '#0e1118'; g.fillRect(0, 0, W, H);
+  g.setTransform(K, 0, 0, K, (W - SW * K) / 2, 0);
+  g.drawImage(img.plate, 0, 0);
+  const P = poses(t);
+  for (const k in pup) { const c = S.patches[k].crop; pup[k].draw(g, P[k] || {}, c[0], c[1]); }
+  const warm = roomWarm(t);
+  if (scene === 'bazaar') {
+    S.rainPoly.forEach((p, i) => rainPoly(p, t, i ? 260 : 220, 31 + i * 100));
+    splashes(g, [0, 1100, 520, 1450], t, 40, 0.7, 0.4);
+    steam(g, 550, 880, t, { n: 14, life: 5, drift: 40, rise: 220, size: 20, col: '220,214,200', a: 0.16 });
+    steam(g, 600, 900, t + 2.5, { n: 10, life: 5, drift: 60, rise: 200, size: 18, col: '220,214,200', a: 0.12 });
+    g.globalAlpha = clamp(0.10 + 0.9 * (warm - 1)); g.globalCompositeOperation = 'lighter'; g.drawImage(lightMask, 0, 0);
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    glow(S.warm[0], S.warm[1], S.warm[2], 'rgba(255,170,80,A)', 0.06 * warm);
+    S.lanterns.forEach(([x, y], i) => { const f = flame(i, t); glow(x, y, 60 + 14 * f, 'rgba(255,170,90,A)', 0.20 * f); });
+    const bx = S.big[0] + 300 * Math.sin(P.big.p.rot), fb = flame(40, t);
+    glow(bx, S.big[1], 240, 'rgba(255,170,90,A)', 0.14 * fb); glow(bx, S.big[1], 70, 'rgba(255,230,180,A)', 0.22 * fb);
+    S.bulbs.forEach(([x, y], i) => { const f = flame(60 + i, t); glow(x, y, 22, 'rgba(255,214,140,A)', 0.35 * f); });
+    // the stock hologram: hum, a scanline sweeping up, one glitch at 11.4 s
+    const [hx, hy, hr] = S.holo, tt = mod(t);
+    let hl = 0.8 + 0.12 * per(3, t) + 0.05 * per(53, t);
+    if (tt > 11.4 && tt < 11.9) hl *= [0.2, 1.2, 0.1, 0.9, 0.4][Math.floor((tt - 11.4) / 0.1)];
+    g.globalAlpha = clamp(0.6 * hl); g.globalCompositeOperation = 'lighter'; g.drawImage(holoMask, hx - hr, hy - hr, hr * 2, hr * 2, hx - hr, hy - hr, hr * 2, hr * 2);
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    glow(hx, hy, hr * 1.6, 'rgba(110,210,255,A)', 0.10 * hl);
+    const sy = hy + hr * 0.7 - mod(3 * t / T, 1) * hr * 1.6;
+    g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(150,230,255,${0.18 * hl})`; g.fillRect(hx - hr * 0.6, sy, hr * 1.2, 5); g.restore();
+    if (tt > 11.4 && tt < 11.9) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5; g.drawImage(holoMask, hx - hr, hy - 40, hr * 2, 50, hx - hr + 24, hy - 40, hr * 2, 50); g.restore(); }
+    // the chip case pulses, the gun's charge cells breathe
+    glow(1630, 1080, 150, 'rgba(255,120,190,A)', 0.08 * (1 + 0.5 * per(4, t)));
+    glow(1480, 872, 90, 'rgba(255,90,90,A)', 0.10 * (1 + 0.5 * per(6, t, 0.3)));
+  } else {
+    // rain: thinner on the far wall, heavier in the alley
+    rainPoly(S.rainPoly[0], t, 360, 70, 0.9); rainPoly(S.rainPoly[1], t, 160, 170, 0.6);
+    splashes(g, [700, 1300, 1700, 1520], t, 70, 0.8, 0.45);
+    steam(g, S.grate[0], S.grate[1], t, { n: 18, life: 6, drift: 50, rise: 380, size: 34, col: '190,200,220', a: 0.13 });
+    steam(g, S.grate[0] + 80, S.grate[1] + 10, t + 3, { n: 12, life: 6, drift: 30, rise: 300, size: 30, col: '190,200,220', a: 0.10 });
+    drips(g, [[985, 830, 3], [1210, 885, 4], [1100, 810, 5]].map(([x, y, p], i) => ({ x, y, per: p, ph: rnd(i + 5), fall: 420 })), t, 0.7);
+    // searchlight: sweeps across the sky slit and back, twice a loop
+    const ang = -0.42 + 0.28 * per(2, t, 0.1);
+    g.save(); g.beginPath(); g.rect(1250, 0, 360, 600); g.clip(); g.translate(S.beam[0], S.beam[1]); g.rotate(ang);
+    const bg = g.createLinearGradient(0, 0, 0, -700); bg.addColorStop(0, 'rgba(255,70,80,0.20)'); bg.addColorStop(1, 'rgba(255,70,80,0)');
+    g.globalCompositeOperation = 'lighter'; g.fillStyle = bg; g.beginPath(); g.moveTo(-10, 0); g.lineTo(10, 0); g.lineTo(70, -700); g.lineTo(-70, -700); g.closePath(); g.fill(); g.restore();
+    glow(1470, 524, 18, 'rgba(255,60,60,A)', 0.6 * (per(12, t) > 0.6 ? 1 : 0));
+    // door lamp: buzz, stutter at 7.8 s and 19.2 s
+    let lp = 0.85 + 0.06 * per(41, t) + 0.04 * per(7, t);
+    if (flick(t, 7.8, 0.5)) lp *= [1, 0.2, 0.8, 0.1, 0.7][Math.floor((mod(t) - 7.8) / 0.1)];
+    if (flick(t, 19.2, 0.2)) lp *= 0.3;
+    g.globalAlpha = clamp(0.25 * lp); g.globalCompositeOperation = 'lighter'; g.drawImage(lightMask, 0, 0);
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    glow(S.lamp[0], S.lamp[1], 420, 'rgba(255,170,80,A)', 0.10 * lp); glow(S.lamp[0], S.lamp[1], 60, 'rgba(255,236,190,A)', 0.4 * lp);
+    if (lp < 0.5) { g.fillStyle = `rgba(10,12,24,${0.25 * (0.5 - lp)})`; g.fillRect(400, 500, 900, 1036); }
+    S.signs.forEach(([x, y, c], i) => glow(x, y, 50, c, 0.16 * (0.7 + 0.3 * per(5 + i * 2, t, i * 0.3)) * (flick(t, 4 + i * 5.1, 0.15) ? 0.1 : 1)));
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+function buildMask() {
+  const c = document.createElement('canvas'); c.width = SW; c.height = SH; const x = c.getContext('2d');
+  x.drawImage(img.plate, 0, 0); const d = x.getImageData(0, 0, SW, SH), p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    const r = p[i] / 255, gg = p[i + 1] / 255, b = p[i + 2] / 255, v = Math.max(r, gg, b), warmth = clamp((r - b) * 2.2);
+    const a = clamp((v - 0.45) * 2) * warmth; p[i + 3] = Math.round(255 * a * a);
+  }
+  x.putImageData(d, 0, 0); return c;
+}
+function buildHolo() {
+  const c = document.createElement('canvas'); c.width = SW; c.height = SH; const x = c.getContext('2d');
+  const [hx, hy, hr] = S.holo, x0 = hx - hr, y0 = hy - hr, w = hr * 2;
+  x.drawImage(img.plate, 0, 0); const d = x.getImageData(x0, y0, w, w), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { const r = p[i] / 255, gg = p[i + 1] / 255, b = p[i + 2] / 255; p[i + 3] = Math.round(255 * clamp((Math.min(gg, b) - r) * 2.5) * clamp((b - 0.55) * 3)); }
+  x.clearRect(0, 0, SW, SH); x.putImageData(d, x0, y0); return c;
+}
+
+window.ready = (async () => {
+  await load('plate', S.plate);
+  lightMask = buildMask(); if (scene === 'bazaar') holoMask = buildHolo();
+  for (const k in S.patches) {
+    const { crop: c, bones } = S.patches[k];
+    pup[k] = Puppet({ img: img.plate, crop: c }, bones.map(b => ({ ...b, a: [b.a[0] - c[0], b.a[1] - c[1]], b: b.b && [b.b[0] - c[0], b.b[1] - c[1]], pivot: b.pivot && [b.pivot[0] - c[0], b.pivot[1] - c[1]] })), { cell: 8, edgeFade: 30 });
+  }
+  window.renderAt = renderAt;
+  if (!document.body.classList.contains('capture')) { const t0 = performance.now(); (function tick() { renderAt((performance.now() - t0) / 1000); requestAnimationFrame(tick); })(); }
+})();
+</script>
+</body>
+</html>

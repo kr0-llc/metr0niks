@@ -97,6 +97,8 @@ Not canon yet. Do not use as reference.
 | ASSET-075 | [Elite walker redesign: concept, sheet, meshes](specs/ASSET-075-elite-walker.md) | review | `enemy.police-walker` `faction.government` |
 | ASSET-081 | [Foundry Belt city kit, set f (Blender-scripted wall, trim, roof and clutter pieces and the trim atlas)](specs/ASSET-081-foundry-kit-pieces.md) | review | `place.the-city` `faction.government` |
 | ASSET-082 | [Garage UI rework, three layout directions (A Overwatch loadout, B JSR graffiti workshop, C State-terminal hack rig)](specs/ASSET-082-garage-ui-rework-concepts.md) | review | `place.garage` `faction.crew` `char.dao-mandela` `char.dz33` `char.spooky-j` `frame.breaker` `frame.longshot` |
+| ASSET-083 | [Night Bazaar stall: full-screen animated Unknown stop](specs/ASSET-083-night-bazaar-stall.md) | drafting | `char.dao-mandela` `faction.crew` |
+| ASSET-084 | [Meet the Defector: back-alley full-screen animated Unknown stop](specs/ASSET-084-defector-back-alley.md) | drafting | `faction.government` `faction.crew` |
 
 ## Retired
 

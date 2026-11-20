@@ -1820,7 +1820,9 @@
       ],
       "from": "Make animated Safehouse chapel art",
       "added": "2026-11-20",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-20",
+      "answer": "Change it (kr0, 2026-11-20, Review Desk sub-20261120215752-890): \"there are no known stops, the ? is a checkpoint. night bazaar is another type of unknown node. don't limit to once per campaign. make them equally likely to occur but only 1 of each type per op. I like the 'Talk to defector in a backalley somewhere' node idea (pay either to basically reset the crackdown threat meter or to give you 'St0len OEM Plans' that expose a weak point on X state mob. drop 'salvage yard' as one of the nodes. Chapel, Night bazaar, Meet Defector. Build each of them.\" Applied: GDD-D153 rewritten and Accepted with kr0's change (every non-mission step is an Unknown stop and checkpoint; Chapel, Night Bazaar, Meet the Defector, equal odds, one of each per op, drawn anew each run of an op). Build plan on BOARD.md, three slices: Chapel through the draw, then the Defector, then the Night Bazaar."
     }
   ]
 }
