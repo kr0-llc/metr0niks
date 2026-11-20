@@ -4392,7 +4392,8 @@
       "submission": "sub-20261120215752-890",
       "rev": "fcd74a06",
       "at": "2026-11-20T21:37:32.673Z",
-      "done": false
+      "done": true,
+      "done_note": "No new concept run: kr0 already picked C with elements of A in the garage thread (q-garage-direction answered). The starred A1, C1 and C2 are the references for the build now on kr0-linux; C1 webcam feeds top right and the cartoony bay follow them."
     },
     "aud-draft-music-ace": {
       "mark": "keep",
