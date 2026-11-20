@@ -9,7 +9,8 @@ namespace Metr0niks.Core
     // base64url of a compact binary: a version byte, then level, highest, bank, the raid seed, the records, the six fitted parts,
     // every owned part (index in Parts.All, wear to 1/255, Mk) and the Netsight hand, ending in an
     // FNV-1a 32-bit checksum of everything before it. After the crate flag: the op block (TDD-D40), the lifetime Torn tally (TDD-D43)
-    // and the two collection masks, Posters and Bestiary (TDD-D45, version 7).
+    // and the two collection masks, Posters and Bestiary (TDD-D45, version 7), the vows (TDD-D49, version 8) and the vows and chapel
+    // arts seen (GDD-D144, version 9).
     // No backward compatibility (kr0 2026-11-18): only the current version reads; any older code is refused ("code from an older build").
     // TDD-D50: the op block's flag byte also carries the campaign's dev mark (bit 2, DevFlag); a version 8 code without it reads clean.
     // An in-raid mark is never stored (a code is a garage state), but a code does carry a position inside an op (a rest stop or the next raid's step). Decode builds a CampaignSave and runs Validate on it.
@@ -17,7 +18,7 @@ namespace Metr0niks.Core
     public static class CampaignCode
     {
         public const string Prefix = "HL1-";
-        public const byte Version = 8;   // 8 appends the Safehouse vow mask and the answered offers (TDD-D49); 7 appends Records.Posters and .Bestiary (TDD-D45); 6 Records.Torn (TDD-D43); 5 the op block (TDD-D40); 4 the crate-taken flag (GDD-D92); 3 dropped the salvaged-parts list (GDD-D88); 2 the Netsight levels. Older codes are refused (no migration, kr0 2026-11-18)
+        public const byte Version = 9;   // 9 appends the vows and chapel arts seen (GDD-D144 collection); 8 appends the Safehouse vow mask and the answered offers (TDD-D49); 7 appends Records.Posters and .Bestiary (TDD-D45); 6 Records.Torn (TDD-D43); 5 the op block (TDD-D40); 4 the crate-taken flag (GDD-D92); 3 dropped the salvaged-parts list (GDD-D88); 2 the Netsight levels. Older codes are refused (no migration, kr0 2026-11-18)
         public const string OlderBuild = "That code is from an older build of the game; it can't be read any more.";
 
         // The op block at the end of a version 5 body: done, unlocked, op, step, checkpoint, flags (1 in an op, 2 Sweep, 4 the dev mark), crate ops,
@@ -30,7 +31,8 @@ namespace Metr0niks.Core
         /// Everything after the crate-taken flag: the op block, the Torn tally and the collection masks. The op block starts at
         /// body.Count - OpBlockBytes.
         public const int VowBytes = 4 + Ops.Count;   // the vow mask (int32) and the answered offers, one byte per op, after the collections (version 8)
-        public const int OpBlockBytes = OpBytes + TornBytes + CollectionBytes + VowBytes;
+        public const int SeenBytes = 8;   // Records.VowsSeen and .Chapels, int32 each, after the vows (version 9)
+        public const int OpBlockBytes = OpBytes + TornBytes + CollectionBytes + VowBytes + SeenBytes;
 
         static readonly int[] NetIds = { NetsightRules.Blackout, NetsightRules.Ping, NetsightRules.Decoy, NetsightRules.Supply };
 
@@ -60,6 +62,7 @@ namespace Metr0niks.Core
             w.Write(r.Torn);
             w.Write(r.Posters); w.Write(r.Bestiary);   // version 7
             w.Write(s.Vows); for (int i = 0; i < Ops.Count; i++) w.Write(p.VowAsked != null && i < p.VowAsked.Length ? p.VowAsked[i] : (byte)0);   // version 8
+            w.Write(r.VowsSeen); w.Write(r.Chapels);   // version 9
             w.Flush();
             var body = ms.ToArray();
             var all = new byte[body.Length + 4]; Array.Copy(body, all, body.Length);
@@ -113,6 +116,7 @@ namespace Metr0niks.Core
                 s.Records.Torn = r.ReadInt32();
                 s.Records.Posters = r.ReadInt32(); s.Records.Bestiary = r.ReadInt32();
                 s.Vows = r.ReadInt32(); for (int i = 0; i < Ops.Count; i++) p.VowAsked[i] = r.ReadByte();
+                s.Records.VowsSeen = r.ReadInt32(); s.Records.Chapels = r.ReadInt32();   // version 9
                 if (p.InOp && Ops.Get(p.Op) != null && p.Step >= 0 && p.Step < Ops.Get(p.Op).Route.Length)
                 {
                     // wear goes through the code at 1/255, so the decoded max armour can round 1 under the encoded one (review L1); read after the vows, which change the max

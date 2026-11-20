@@ -137,6 +137,7 @@ namespace Hardlight.Runtime
         public void ShowRestStop()
         {
             if (Campaign == null || !Campaign.AtRestStop) { ShowGarage(); return; }
+            if (Campaign.SeeSafehouse()) Save(Campaign.Save);   // GDD-D144: the vows shown here and the chapel join the collection now (none on a dev campaign)
             ShowOpPhase(Phase.RestStop);
         }
 

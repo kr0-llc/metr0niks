@@ -18,6 +18,10 @@ namespace Metr0niks.Core
         // GDD-D140, GDD-D141, TDD-D45 (Proposed): the poster collection and the bestiary, bitmasks in Collection's order. Bank only on an
         // extract; a new campaign starts them empty. Validate refuses a bit past Collection.PosterCuts / Monsters.
         public int Posters, Bestiary;
+        // GDD-D144 (kr0 2026-11-20, save version 6): the vows this pilot has been shown at a Safehouse (a bit per Vows.All id, taken or not)
+        // and the chapel arts seen (Collection.ChapelIds). Set the moment they are shown (Campaign.SeeSafehouse), never on a dev campaign;
+        // a new campaign starts them empty. Validate refuses a bit past the tables.
+        public int VowsSeen, Chapels;
     }
 
     // One player's campaign file (versioned JSON data; the Runtime's HlSaveStore writes it with a temp file and a rename).
@@ -25,7 +29,7 @@ namespace Metr0niks.Core
     [Serializable]
     public sealed class CampaignSave
     {
-        public const int CurrentVersion = 5;   // 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
+        public const int CurrentVersion = 6;   // 6: the vows and chapel arts seen (GDD-D144 collection); 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
         public int Version = CurrentVersion;
         public int Bank;
         public List<OwnedPart> Owned = new List<OwnedPart>();
@@ -83,6 +87,8 @@ namespace Metr0niks.Core
             if (Records != null && (Records.Torn < 0 || Records.Torn > SaveRecords.MaxTorn)) return $"boards torn {Records.Torn} out of range";
             if (Records != null && (Records.Posters & ~Collection.PosterMaskAll) != 0) return "the poster collection holds an unknown cut";
             if (Records != null && (Records.Bestiary & ~Collection.MonsterMaskAll) != 0) return "the bestiary holds an unknown monster";
+            if (Records != null && (Records.VowsSeen & ~Metr0niks.Core.Vows.AllMask) != 0) return "the vow collection holds an unknown vow";
+            if (Records != null && (Records.Chapels & ~Collection.ChapelMaskAll) != 0) return "the chapel collection holds an unknown chapel";
             if (Level < 1 || Level > rules.MaxLevel) return $"level {Level} is out of range";
             if (Highest < 1 || Highest > rules.MaxLevel) return $"highest level {Highest} is out of range";
             if (Level > Highest + 1) return $"level {Level} is above the highest reached + 1";
@@ -138,6 +144,7 @@ namespace Metr0niks.Core
             if (Version < 4 || OpState == null) OpState = OpProgress.ForOldSave(Records != null ? Records.Extracts : 0);   // TDD-D40: op 1 unlocked, done if the pilot ever extracted
             OpState.FillMissing();
             if (Version < 5) { Vows = 0; OpState.VowAsked = new byte[Ops.Count]; }   // TDD-D49: a version 4 save holds no vows and has answered no offer
+            if (Version < 6 && Records != null) { Records.VowsSeen = 0; Records.Chapels = 0; }   // GDD-D144: a version 5 save has seen nothing yet
             if (Version < CurrentVersion) Version = CurrentVersion;
             if (NetMk == null) NetMk = new byte[] { 1, 1, 1, 1, 1, 1 };
             if (NetUnlocked == null) NetUnlocked = new[] { false, true, false, true, true, false };
