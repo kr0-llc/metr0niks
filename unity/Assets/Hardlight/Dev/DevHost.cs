@@ -16,7 +16,7 @@ namespace Hardlight.Dev
         bool open, focusNext, bootDone;
         string input = "";
         Vector2 scroll;
-        readonly List<string> lines = new List<string> { "Hardlight dev console. help lists the commands; backquote closes it. The raid is held while this is open (in co-op your mech stands still instead)." };
+        readonly List<string> lines = new List<string> { "Hardlight dev console. help lists the commands; backquote closes it. The mission is held while this is open (in co-op your mech stands still instead)." };
         int histPos = -1;
         // Tab completion (DevConsole.Complete.cs): the list under the line, cached per input; repeated Tab cycles through it
         List<DevConsole.Suggestion> sugg = new List<DevConsole.Suggestion>(); string suggFor, usage;

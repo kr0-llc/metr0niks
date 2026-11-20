@@ -59,7 +59,7 @@ namespace Hardlight.Tests
         {
             yield return Load();
             Assert.AreEqual(Phase.Title, game.Phase);
-            yield return Click(Find("NEW CLIMB"));
+            yield return Click(Find("NEW CAMPAIGN"));
             Assert.AreEqual(Phase.Garage, game.Phase, "the title's button took the click");
             Assert.AreEqual(CursorLockMode.None, Cursor.lockState, "the cursor stays free in a menu");
             yield return Click(Find("DROP IN"));
@@ -265,7 +265,7 @@ namespace Hardlight.Tests
             yield return Click(Find("BACK"));
             Assert.AreEqual(Phase.Title, game.Phase, "BACK goes to the title");
             Assert.AreSame(campaign, game.Campaign, "the campaign is kept");
-            Find("CONTINUE · LEVEL 2");
+            Find("CONTINUE · ALERT 2");
             game.ShowGarage();
             for (int i = 0; i < 3; i++) yield return null;
             PressAndRelease(keyboard.escapeKey);

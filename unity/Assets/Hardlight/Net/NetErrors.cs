@@ -26,19 +26,19 @@ namespace Hardlight.Netplay
                 case NetErr.RoomFull: return "That room is full.";
                 case NetErr.VersionMismatch: return $"The host runs build {a}, you have {b}: get the new zip.";
                 case NetErr.HostClosed: return "The host closed the room.";
-                case NetErr.HostLeft: return "The host left. This raid is over.";
-                case NetErr.Dropped: return "You were dropped from the raid. Press Rejoin.";
+                case NetErr.HostLeft: return "The host left. This mission is over.";
+                case NetErr.Dropped: return "You were dropped from the mission. Press Rejoin.";
                 case NetErr.LanUnreachable: return "Can't reach that PC. Same network? A firewall may be blocking port " + (string.IsNullOrEmpty(a) ? "7777" : a) + ".";
                 case NetErr.Desync: return "The two games drifted apart. Resyncing...";
                 case NetErr.DesyncEnd: return "The games keep drifting apart, so the room is closed. Host again to retry.";
-                case NetErr.RaidInProgress: return "That raid already started. Only a dropped pilot can rejoin.";
+                case NetErr.RaidInProgress: return "That mission already started. Only a dropped pilot can rejoin.";
                 case NetErr.BadCode: return "That doesn't look like a room code. It is 6 letters and numbers.";
                 case NetErr.PilotLeft: return a + " left. Their mech stands idle; they can rejoin for 60 s.";
                 case NetErr.PilotRejoined: return a + " is back.";
                 case NetErr.Busy: return "Already working on it.";
-                case NetErr.PauseLimit: return "Pause limit: the raid runs.";
-                case NetErr.PauseTimeUsed: return "Your pause time for this raid is used up: the raid runs.";
-                case NetErr.MathMismatch: return "Your computer and the host's round the game's math differently, so you can't raid together on these two.";
+                case NetErr.PauseLimit: return "Pause limit: the mission runs.";
+                case NetErr.PauseTimeUsed: return "Your pause time for this mission is used up: the mission runs.";
+                case NetErr.MathMismatch: return "Your computer and the host's round the game's math differently, so you can't play together on these two.";
                 default: return "Something went wrong. Try again.";
             }
         }

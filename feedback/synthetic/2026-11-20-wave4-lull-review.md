@@ -1,4 +1,4 @@
-# Review: fixed wave 4 with lulls (GDD-D151), 85589ec7..40b73a90
+# Review: fixed wave 4 with lulls (GDD-D152), 85589ec7..40b73a90
 
 Verdict: SHIP. No block, no major. Three minors, one fun note.
 
@@ -12,7 +12,7 @@ Verdict: SHIP. No block, no major. Three minors, one fun note.
 
 ## Findings
 1. minor, Raid.cs:706 and :626 - TailT is not reset when a held group lands. If group 1 had more than MarkLast alive for a while, TailT carries into group 2 and the 20 s straggler mark can fire the moment group 2 empties its queue. Fix: `TailT = 0` where the lull releases a group (Raid.cs:693).
-2. minor, Raid.cs:670-707 - isWaveUnit also governs wave 5 clear and the "Marked" rule there, which the plan lists as unchanged. A living called drone, patrol or response drone no longer holds the charge start. Probably wanted; note it in GDD-D151 or add a wave 5 test.
+2. minor, Raid.cs:670-707 - isWaveUnit also governs wave 5 clear and the "Marked" rule there, which the plan lists as unchanged. A living called drone, patrol or response drone no longer holds the charge start. Probably wanted; note it in GDD-D152 or add a wave 5 test.
 3. minor, Runtime/Feel/PodWatch.cs:35 - `EnemiesLeft` still counts every living enemy plus Queue only. It matters only in wave 5 (no Held) but now disagrees with HudText.Left. Reuse `HudText.Left`.
 4. note, Raid.cs:690 - the first lull tick sets LullT = 6 without subtracting dt (one tick longer). Harmless.
 

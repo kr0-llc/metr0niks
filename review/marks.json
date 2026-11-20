@@ -2035,7 +2035,8 @@
       "submission": "sub-20261120070029-793",
       "rev": "f0483131",
       "at": "2026-11-20T06:35:09.341Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon per art/README.md section 5 (2026-11-20, thread Apply Review Desk answers and Krew comms)"
     },
     "dec-gdd-d90": {
       "mark": "accept",
@@ -2610,13 +2611,13 @@
     },
     "art-asset-055": {
       "mark": "fix",
-      "note": "i liked the old ones better all with the same pose bring those back. they jsut need some animation for the background.",
+      "note": "Make these work for the districts we currently have in the game. You already have most of it. Just need the name of district maybe the name of op or raid too. ",
       "keep": [],
-      "submission": "sub-20261120120642-234",
-      "rev": "c0668214",
-      "at": "2026-11-20T11:43:03.550Z",
+      "submission": "sub-20261120173017-994",
+      "rev": "55dca5d3",
+      "at": "2026-11-20T17:19:34.799Z",
       "done": true,
-      "done_note": "Run 055 r4: five canon panels, original pose, background-only loops; critic: all loops pass, glass-quarter still card covers the fist."
+      "done_note": "Run 055 r5: four stills for the Undercity (FIRST LIGHT) and the Foundry Belt with district and op names; strings table and game mismatches in the spec."
     },
     "art-asset-056": {
       "mark": "keep",
@@ -3214,7 +3215,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "579ba202",
       "at": "2026-11-19T23:56:28.288Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon per art/README.md section 5 (2026-11-20, thread Apply Review Desk answers and Krew comms)"
     },
     "art-asset-077": {
       "mark": "keep",
@@ -3223,7 +3225,8 @@
       "submission": "sub-20261120070029-793",
       "rev": "51a8445f",
       "at": "2026-11-20T06:40:08.544Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon per art/README.md section 5 (2026-11-20, thread Apply Review Desk answers and Krew comms)"
     },
     "dec-gdd-d135": {
       "mark": "change",
@@ -3334,13 +3337,14 @@
       "done": false
     },
     "dec-tdd-d47": {
-      "mark": "change",
-      "note": "this is true. however, it's more general than that. hardlightlab is a place where i can test and see all the units of the game. spawn 1 at a time. and control them.",
+      "mark": "accept",
+      "note": "",
       "keep": [],
-      "submission": "sub-20261120120642-234",
-      "rev": "0157b012",
-      "at": "2026-11-20T11:45:41.790Z",
-      "done": false
+      "submission": "sub-20261120173017-994",
+      "rev": "f352b828",
+      "at": "2026-11-20T17:20:36.809Z",
+      "done": true,
+      "done_note": "Applied to the decision row (2026-11-20)"
     },
     "dec-tdd-d48": {
       "mark": "accept",
@@ -3367,7 +3371,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "c31852a1",
       "at": "2026-11-20T01:13:39.350Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json and folded into the GDD (2026-11-20)"
     },
     "q-foundry-op2-look": {
       "mark": "Right direction, keep going",
@@ -3394,7 +3399,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "d94f4b08",
       "at": "2026-11-20T01:09:42.427Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json and folded into the GDD (2026-11-20)"
     },
     "q-jsr-rails": {
       "mark": "Lab prototype later",
@@ -3403,7 +3409,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "81a3b432",
       "at": "2026-11-20T01:10:11.713Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json and folded into the GDD (2026-11-20)"
     },
     "q-jsr-tagging": {
       "mark": "Keep tear-down only (GDD-D135)",
@@ -3412,7 +3419,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "d2505700",
       "at": "2026-11-20T01:08:21.865Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json and folded into the GDD (2026-11-20)"
     },
     "q-krew-comms-lines": {
       "mark": "Accept, with fixes",
@@ -3421,7 +3429,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "0fbab1c5",
       "at": "2026-11-20T01:10:33.589Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json and folded into the GDD (2026-11-20)"
     },
     "q-propaganda-pay": {
       "mark": "Keep 1, new poster 10, cap 20",
@@ -3430,7 +3439,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "d55d1730",
       "at": "2026-11-20T01:11:07.653Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json and folded into the GDD (2026-11-20)"
     },
     "q-propaganda-tally": {
       "mark": "Vanity count only (the collection is the unlock)",
@@ -3439,7 +3449,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "2ecfe0e2",
       "at": "2026-11-20T01:12:32.745Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json and folded into the GDD (2026-11-20)"
     },
     "q-propaganda-which": {
       "mark": "State and megacorp ads",
@@ -3448,7 +3459,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "71d5302d",
       "at": "2026-11-20T01:10:40.798Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json and folded into the GDD (2026-11-20)"
     },
     "q-safehouse-vows": {
       "mark": "see-note",
@@ -3457,7 +3469,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "822faaa5",
       "at": "2026-11-20T01:17:14.613Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json and folded into the GDD (2026-11-20)"
     },
     "q-sprint-2026-11-20": {
       "mark": "see-note",
@@ -3476,7 +3489,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "eadc5bf8",
       "at": "2026-11-19T23:57:45.536Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-activated-2": {
       "mark": "accept",
@@ -3486,7 +3500,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "97ba203e",
       "at": "2026-11-19T23:57:49.173Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-activated-3": {
       "mark": "accept",
@@ -3496,7 +3511,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "fe9d82f8",
       "at": "2026-11-19T23:57:51.431Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-charge-done-1": {
       "mark": "accept",
@@ -3506,7 +3522,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "4b9f8c3b",
       "at": "2026-11-19T23:58:22.416Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-charge-done-2": {
       "mark": "reject",
@@ -3516,7 +3533,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "88ee6015",
       "at": "2026-11-19T23:58:26.402Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-charge-done-3": {
       "mark": "reject",
@@ -3526,7 +3544,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "f2fa6d2d",
       "at": "2026-11-19T23:58:30.385Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-crate-opened-1": {
       "mark": "reject",
@@ -3536,7 +3555,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "647f2c6f",
       "at": "2026-11-20T00:02:41.368Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-crate-opened-2": {
       "mark": "accept",
@@ -3546,7 +3566,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "2ce9214f",
       "at": "2026-11-20T00:02:48.110Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-crate-opened-3": {
       "mark": "change",
@@ -3556,7 +3577,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "b139e9f5",
       "at": "2026-11-20T00:03:19.516Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-elite-inbound-1": {
       "mark": "accept",
@@ -3566,7 +3588,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "32d89257",
       "at": "2026-11-20T00:02:23.889Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-elite-inbound-2": {
       "mark": "accept",
@@ -3576,7 +3599,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "bb6db5ab",
       "at": "2026-11-20T00:02:29.472Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-elite-inbound-3": {
       "mark": "accept",
@@ -3586,7 +3610,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "6d3e3bba",
       "at": "2026-11-20T00:02:34.944Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-get-to-uplink-1": {
       "mark": "accept",
@@ -3596,7 +3621,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "9b70d908",
       "at": "2026-11-19T23:57:21.239Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-get-to-uplink-2": {
       "mark": "accept",
@@ -3606,7 +3632,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "16ae018b",
       "at": "2026-11-19T23:57:26.205Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-get-to-uplink-3": {
       "mark": "accept",
@@ -3616,7 +3643,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "f35a5d89",
       "at": "2026-11-19T23:57:31.479Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-grown-1": {
       "mark": "reject",
@@ -3626,7 +3654,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "2a8bcfe8",
       "at": "2026-11-19T23:58:03.169Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-grown-2": {
       "mark": "reject",
@@ -3636,7 +3665,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "86f89af5",
       "at": "2026-11-19T23:58:13.286Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-grown-3": {
       "mark": "accept",
@@ -3646,7 +3676,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "71b97810",
       "at": "2026-11-19T23:58:12.362Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-in-reach-1": {
       "mark": "accept",
@@ -3656,7 +3687,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "e0673ef3",
       "at": "2026-11-19T23:57:35.780Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-in-reach-2": {
       "mark": "accept",
@@ -3666,7 +3698,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "a5844b16",
       "at": "2026-11-19T23:57:39.918Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-in-reach-3": {
       "mark": "accept",
@@ -3676,7 +3709,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "7b2b6eaf",
       "at": "2026-11-19T23:57:42.850Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-juggernaut-incoming-1": {
       "mark": "change",
@@ -3686,7 +3720,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "f3937930",
       "at": "2026-11-19T23:59:50.687Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-juggernaut-incoming-2": {
       "mark": "accept",
@@ -3696,7 +3731,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "6e9b87bd",
       "at": "2026-11-20T00:00:02.240Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-juggernaut-incoming-3": {
       "mark": "accept",
@@ -3706,7 +3742,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "8ec794b7",
       "at": "2026-11-20T00:00:06.112Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-netsight-ready-1": {
       "mark": "change",
@@ -3716,7 +3753,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "3b4f8dd7",
       "at": "2026-11-19T23:59:01.240Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-netsight-ready-2": {
       "mark": "accept",
@@ -3726,7 +3764,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "519e8789",
       "at": "2026-11-19T23:59:04.777Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-netsight-ready-3": {
       "mark": "accept",
@@ -3736,7 +3775,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "c56af98b",
       "at": "2026-11-19T23:59:12.878Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-overheat-1": {
       "mark": "accept",
@@ -3746,7 +3786,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "0c0f5f33",
       "at": "2026-11-20T00:02:07.207Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-overheat-2": {
       "mark": "reject",
@@ -3756,7 +3797,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "38ff74f1",
       "at": "2026-11-20T00:02:15.178Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-overheat-3": {
       "mark": "accept",
@@ -3766,7 +3808,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "832391cf",
       "at": "2026-11-20T00:02:20.287Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-zone-paused-1": {
       "mark": "reject",
@@ -3776,7 +3819,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "b60e1631",
       "at": "2026-11-20T00:00:11.928Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-zone-paused-2": {
       "mark": "change",
@@ -3786,7 +3830,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "b5323954",
       "at": "2026-11-20T00:01:02.993Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms--bark-krew-comms-zone-paused-3": {
       "mark": "accept",
@@ -3796,7 +3841,8 @@
       "submission": "sub-20261120023919-751",
       "rev": "30acd636",
       "at": "2026-11-20T00:01:59.467Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied: content/text/bark/2026-11-18-krew-comms.yaml and krew-comms.json (dd05e7f)"
     },
     "text-2026-11-18-krew-comms": {
       "mark": "change",
@@ -3809,11 +3855,11 @@
     },
     "art-asset-064": {
       "mark": "fix",
-      "note": "Let's leave this for later.",
+      "note": "Give another 3 types of load out ui views. ",
       "keep": [],
-      "submission": "sub-20261120025857-220",
-      "rev": "bd2c72d8",
-      "at": "2026-11-20T02:55:25.587Z",
+      "submission": "sub-20261120173017-994",
+      "rev": "e6ac224e",
+      "at": "2026-11-20T17:20:01.328Z",
       "done": false
     },
     "art-asset-078": {
@@ -3876,7 +3922,8 @@
       "submission": "sub-20261120070029-793",
       "rev": "fbf004aa",
       "at": "2026-11-20T06:55:43.460Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon in art/audio/music/canon/ (0bdfb53a, 2026-11-20)"
     },
     "aud-music-boss": {
       "mark": "keep",
@@ -3885,7 +3932,8 @@
       "submission": "sub-20261120070029-793",
       "rev": "37e963c3",
       "at": "2026-11-20T06:48:08.820Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon in art/audio/music/canon/ (0bdfb53a, 2026-11-20)"
     },
     "aud-music-briefing": {
       "mark": "keep",
@@ -3894,7 +3942,8 @@
       "submission": "sub-20261120070029-793",
       "rev": "061980cf",
       "at": "2026-11-20T06:48:27.491Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon in art/audio/music/canon/ (0bdfb53a, 2026-11-20)"
     },
     "aud-music-defeat": {
       "mark": "keep",
@@ -3903,7 +3952,8 @@
       "submission": "sub-20261120070029-793",
       "rev": "9043af00",
       "at": "2026-11-20T06:48:39.841Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon in art/audio/music/canon/ (0bdfb53a, 2026-11-20)"
     },
     "aud-music-extract": {
       "mark": "keep",
@@ -3912,7 +3962,8 @@
       "submission": "sub-20261120070029-793",
       "rev": "1ae481f2",
       "at": "2026-11-20T06:48:57.415Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon in art/audio/music/canon/ (0bdfb53a, 2026-11-20)"
     },
     "aud-music-final-level": {
       "mark": "keep",
@@ -3921,7 +3972,8 @@
       "submission": "sub-20261120070029-793",
       "rev": "ffea64ee",
       "at": "2026-11-20T06:49:32.242Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon in art/audio/music/canon/ (0bdfb53a, 2026-11-20)"
     },
     "aud-music-garage": {
       "mark": "keep",
@@ -3930,7 +3982,8 @@
       "submission": "sub-20261120070029-793",
       "rev": "c9db90a2",
       "at": "2026-11-20T06:49:50.898Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon in art/audio/music/canon/ (0bdfb53a, 2026-11-20)"
     },
     "aud-music-menu": {
       "mark": "keep",
@@ -3939,7 +3992,8 @@
       "submission": "sub-20261120070029-793",
       "rev": "4363b5da",
       "at": "2026-11-20T06:49:59.160Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon in art/audio/music/canon/ (0bdfb53a, 2026-11-20)"
     },
     "aud-music-overtime": {
       "mark": "keep",
@@ -3948,7 +4002,8 @@
       "submission": "sub-20261120070029-793",
       "rev": "e0c4e63b",
       "at": "2026-11-20T06:50:36.061Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon in art/audio/music/canon/ (0bdfb53a, 2026-11-20)"
     },
     "aud-music-raid-early": {
       "mark": "keep",
@@ -3957,7 +4012,8 @@
       "submission": "sub-20261120070029-793",
       "rev": "3de38535",
       "at": "2026-11-20T06:50:54.912Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon in art/audio/music/canon/ (0bdfb53a, 2026-11-20)"
     },
     "aud-music-raid-mid": {
       "mark": "keep",
@@ -3966,7 +4022,8 @@
       "submission": "sub-20261120070029-793",
       "rev": "da91d5b0",
       "at": "2026-11-20T06:52:27.688Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon in art/audio/music/canon/ (0bdfb53a, 2026-11-20)"
     },
     "aud-music-victory": {
       "mark": "keep",
@@ -3975,7 +4032,8 @@
       "submission": "sub-20261120070029-793",
       "rev": "f6418e4a",
       "at": "2026-11-20T06:52:51.561Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon in art/audio/music/canon/ (0bdfb53a, 2026-11-20)"
     },
     "dec-gdd-d149": {
       "mark": "accept",
@@ -3984,7 +4042,8 @@
       "submission": "sub-20261120070029-793",
       "rev": "7b9b3176",
       "at": "2026-11-20T06:43:53.862Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied to the decision row (2026-11-20)"
     },
     "dec-gdd-d150": {
       "mark": "accept",
@@ -3993,7 +4052,8 @@
       "submission": "sub-20261120070029-793",
       "rev": "c77d156e",
       "at": "2026-11-20T03:22:48.275Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied to the decision row (2026-11-20)"
     },
     "q-longshot-promise": {
       "mark": "Map reward says COMING SOON",
@@ -4002,7 +4062,8 @@
       "submission": "sub-20261120070029-793",
       "rev": "3050b627",
       "at": "2026-11-20T06:47:09.276Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json and folded into the GDD (2026-11-20)"
     },
     "q-safehouse-chapel-rotation": {
       "mark": "All three rotate",
@@ -4011,7 +4072,8 @@
       "submission": "sub-20261120070029-793",
       "rev": "cd1cba0a",
       "at": "2026-11-20T06:47:45.442Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json and folded into the GDD (2026-11-20)"
     },
     "dec-tdd-d43": {
       "mark": "accept",
@@ -4020,7 +4082,8 @@
       "submission": "sub-20261120120642-234",
       "rev": "48e07c92",
       "at": "2026-11-20T11:46:00.737Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied to the decision row (2026-11-20)"
     },
     "dec-tdd-d51": {
       "mark": "change",
@@ -4029,7 +4092,8 @@
       "submission": "sub-20261120120642-234",
       "rev": "db798c9b",
       "at": "2026-11-20T11:44:52.177Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied to the decision row (2026-11-20)"
     },
     "q-d150-cap": {
       "mark": "Grow: one count for State and ads",
@@ -4038,7 +4102,8 @@
       "submission": "sub-20261120120642-234",
       "rev": "101096e0",
       "at": "2026-11-20T11:46:37.724Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json and folded into the GDD (2026-11-20)"
     },
     "q-foundry-kit-furnace-band": {
       "mark": "First floor over the base (recommended)",
@@ -4119,6 +4184,189 @@
       "at": "2026-11-20T12:03:54.255Z",
       "done": true,
       "done_note": "2026-11-20: answer recorded in review/questions.json; handed to the Foundry kit crew (slices 2b to 5)."
+    },
+    "aud-music-netsight": {
+      "mark": "fix",
+      "note": "The netsight overlay shouldnt be it's own music. The background music should get muffled or pitch shifted. Then a layer of sci Fi sound on top minimal beep boops and modem sounds but like subtle. Experience of switching shouldn't feel jarring.",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "84dbefcb",
+      "at": "2026-11-20T17:27:54.503Z",
+      "done": true,
+      "done_note": "HlMusic: Netsight no longer plays its own track; the music is low-passed (to 850 Hz) and drops to 0.94 pitch, ducks 0.2, with a quiet generated beep and modem layer, all eased in and out (2026-11-20; not yet compiled in Unity)"
+    },
+    "aud-sfx-blackout": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "bbe28941",
+      "at": "2026-11-20T17:28:09.827Z",
+      "done": true,
+      "done_note": "Canon in art/audio/sfx/canon/ (2026-11-20); the game still synthesises it until a clip table is wired in HlAudio"
+    },
+    "aud-sfx-boom": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "200692cf",
+      "at": "2026-11-20T17:28:13.230Z",
+      "done": true,
+      "done_note": "Canon in art/audio/sfx/canon/ (2026-11-20); the game still synthesises it until a clip table is wired in HlAudio"
+    },
+    "aud-sfx-clang": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "95bab1f0",
+      "at": "2026-11-20T17:28:17.832Z",
+      "done": true,
+      "done_note": "Canon in art/audio/sfx/canon/ (2026-11-20); the game still synthesises it until a clip table is wired in HlAudio"
+    },
+    "aud-sfx-far-siren": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "d1ad1e70",
+      "at": "2026-11-20T17:28:36.842Z",
+      "done": true,
+      "done_note": "Canon in art/audio/sfx/canon/ (2026-11-20); the game still synthesises it until a clip table is wired in HlAudio"
+    },
+    "aud-sfx-impact": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "b678db28",
+      "at": "2026-11-20T17:28:43.152Z",
+      "done": true,
+      "done_note": "Canon in art/audio/sfx/canon/ (2026-11-20); the game still synthesises it until a clip table is wired in HlAudio"
+    },
+    "aud-sfx-kill": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "2c41d39e",
+      "at": "2026-11-20T17:28:48.819Z",
+      "done": true,
+      "done_note": "Canon in art/audio/sfx/canon/ (2026-11-20); the game still synthesises it until a clip table is wired in HlAudio"
+    },
+    "aud-sfx-land": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "f59dc405",
+      "at": "2026-11-20T17:29:02.809Z",
+      "done": true,
+      "done_note": "Canon in art/audio/sfx/canon/ (2026-11-20); the game still synthesises it until a clip table is wired in HlAudio"
+    },
+    "aud-sfx-minigun": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "447fc257",
+      "at": "2026-11-20T17:29:00.627Z",
+      "done": true,
+      "done_note": "Canon in art/audio/sfx/canon/ (2026-11-20); the game still synthesises it until a clip table is wired in HlAudio"
+    },
+    "aud-sfx-pod-take": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "f002b9ed",
+      "at": "2026-11-20T17:29:06.007Z",
+      "done": true,
+      "done_note": "Canon in art/audio/sfx/canon/ (2026-11-20); the game still synthesises it until a clip table is wired in HlAudio"
+    },
+    "aud-sfx-scuttler": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "f8cd1d7e",
+      "at": "2026-11-20T17:29:15.336Z",
+      "done": true,
+      "done_note": "Canon in art/audio/sfx/canon/ (2026-11-20); the game still synthesises it until a clip table is wired in HlAudio"
+    },
+    "aud-sfx-wave-horn": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "6a21324f",
+      "at": "2026-11-20T17:29:34.002Z",
+      "done": true,
+      "done_note": "Canon in art/audio/sfx/canon/ (2026-11-20); the game still synthesises it until a clip table is wired in HlAudio"
+    },
+    "q-garage-finish": {
+      "mark": "Another pass (say what in the note)",
+      "note": "I only see the new item pictures. I think garage looks bad. I can't see the comparison the picture is black. This ui needs major rework.",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "4dce9215",
+      "at": "2026-11-20T17:21:56.861Z",
+      "done": false
+    },
+    "q-term-krew-crew": {
+      "mark": "Krew faction, team for pilots (recommended)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120173017-994",
+      "rev": "dc3e381c",
+      "at": "2026-11-20T17:25:54.995Z",
+      "done": false
+    },
+    "q-term-level-alert": {
+      "mark": "Alert everywhere",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120174442-573",
+      "rev": "6e7359ac",
+      "at": "2026-11-20T17:24:45.873Z",
+      "done": false
+    },
+    "q-term-mission": {
+      "mark": "Mission replaces raid",
+      "note": "Let's make uplink raid the mission type",
+      "keep": [],
+      "submission": "sub-20261120174442-573",
+      "rev": "c087654d",
+      "at": "2026-11-20T17:23:24.143Z",
+      "done": false
+    },
+    "q-term-new-climb": {
+      "mark": "NEW CAMPAIGN (recommended)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120174442-573",
+      "rev": "ece79fab",
+      "at": "2026-11-20T17:24:12.118Z",
+      "done": false
+    },
+    "q-term-strike": {
+      "mark": "see-note",
+      "note": "Rename strike mission to sabotage",
+      "keep": [],
+      "submission": "sub-20261120174442-573",
+      "rev": "8818df15",
+      "at": "2026-11-20T17:24:16.343Z",
+      "done": false
+    },
+    "q-term-uplink-node": {
+      "mark": "Screen says UPLINK TAKEN / KREW-HELD (recommended)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120174442-573",
+      "rev": "ec7fbced",
+      "at": "2026-11-20T17:25:28.438Z",
+      "done": false
     }
   }
 }

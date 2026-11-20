@@ -26,13 +26,13 @@ namespace Hardlight.Dev
 
         void RegisterSetup()
         {
-            Add("mk", "N [PART|weapons|netsight|all]", "set the Mk tier 1..3 on my own save: every fitted weapon (default), one weapon part (owned if needed), every Netsight ability, or all; in a solo raid it refits like fit", NetPolicy.Lobby, a => Mk(a), taints: Taint.Campaign);
+            Add("mk", "N [PART|weapons|netsight|all]", "set the Mk tier 1..3 on my own save: every fitted weapon (default), one weapon part (owned if needed), every Netsight ability, or all; in a solo mission it refits like fit", NetPolicy.Lobby, a => Mk(a), taints: Taint.Campaign);
             Add("item", "CODE|PART", "own a salvage crate item on my own save, as the crate does: a part id, supply, slot3 or an item code", NetPolicy.Lobby, a => Item(Arg(a, 1)), taints: Taint.Campaign);
             Add("setup", "KEY VALUE ...", "build and apply a scenario in one line, e.g. setup level 3 wave 4 elites 10 mk 3 (keys: " + string.Join(" ", SetupKeys) + ")", NetPolicy.Any, a => Setup(a));
             Add("scenarios", "", "list the built-in scenarios and their notes", NetPolicy.Any, a => Scenarios(), false);
             Add("scenario", "NAME|PATH | dump [PATH]", "apply a scenario JSON (a path, or a name in Assets/Hardlight/Dev/Scenarios); dump prints or writes the last one applied, for a repro", NetPolicy.Any,
                 a => Arg(a, 1).ToLowerInvariant() == "dump" ? Dump(a.Length > 2 ? Rest(a, 2) : null) : CoopGate("scenario") ?? LoadScenario(Rest(a, 1)));
-            Add("check", "[stall S | watch on|off]", "run the break-it oracles on the raid (read only): ok or FAIL <oracle>: ...; stall sets the softlock window (default 60 s); watch runs it every raid second and logs failures", NetPolicy.Any, a => Check(a), false);
+            Add("check", "[stall S | watch on|off]", "run the break-it oracles on the mission (read only): ok or FAIL <oracle>: ...; stall sets the softlock window (default 60 s); watch runs it every mission second and logs failures", NetPolicy.Any, a => Check(a), false);
 
             // the console's own wave jumps are not a skipped wave for `check`
             foreach (var c in cmds)
@@ -315,7 +315,7 @@ namespace Hardlight.Dev
                 // review #3: the seed and level are fields, so the repro replays this district. In co-op the seed cannot be set (seed is off there).
                 if (!Ctx.Net && string.IsNullOrEmpty(copy.seed)) copy.seed = r.Seed.ToString(CultureInfo.InvariantCulture);
                 if (copy.level <= 0) copy.level = r.LevelNo;
-                copy.note = (string.IsNullOrEmpty(copy.note) ? "" : copy.note + " ") + "[dumped at tick " + r.Tick + ": raid seed " + r.Seed + ", level " + r.LevelNo + ", wave " + r.Wave
+                copy.note = (string.IsNullOrEmpty(copy.note) ? "" : copy.note + " ") + "[dumped at tick " + r.Tick + ": mission seed " + r.Seed + ", level " + r.LevelNo + ", wave " + r.Wave
                     + (Ctx.Net ? "; co-op: the seed is not replayed (seed is off in co-op)" : "") + "]";
             }
             var json = copy.ToJson();
@@ -341,7 +341,7 @@ namespace Hardlight.Dev
             {
                 var w = a[1].ToLowerInvariant();
                 if (w == "stall") { Checks.StallSeconds = Mathf.Clamp(Num(a, 2), 1f, 3600f); return "check stall " + F(Checks.StallSeconds) + " s"; }
-                if (w == "watch") { Checks.Watch = OnOff(a, 2); return "check watch " + (Checks.Watch ? "on (every raid second; failures are logged HLDEV check)" : "off"); }
+                if (w == "watch") { Checks.Watch = OnOff(a, 2); return "check watch " + (Checks.Watch ? "on (every mission second; failures are logged HLDEV check)" : "off"); }
                 throw new Exception("check [stall S | watch on|off]");
             }
             var res = CheckNow();
@@ -386,7 +386,7 @@ namespace Hardlight.Dev
             if (!Ctx.Net) throw new Exception("the lobby queue is for a co-op host");
             var a = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
             if (a.Length == 0) throw new Exception("empty line");
-            const string Later = " (co-op: queued for the raid's first ticks)";
+            const string Later = " (co-op: queued for the mission's first ticks)";
             switch (a[0].ToLowerInvariant())
             {
                 case "god": NetQueue.DeferFlag(DevOps.God, OnOff(a, 1)); return "god " + Arg(a, 1) + Later;
@@ -425,7 +425,7 @@ namespace Hardlight.Dev
                         bool q = a.Length > 1 && a[1].ToLowerInvariant() == "queue";
                         Defer(DevOps.Clear, (short)(q ? 1 : 0)); return "clear" + (q ? " and the wave queue" : "") + Later;
                     }
-                default: throw new Exception("'" + a[0] + "' is not a raid-side line");
+                default: throw new Exception("'" + a[0] + "' is not a mission-side line");
             }
         }
     }
