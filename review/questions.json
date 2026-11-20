@@ -1420,7 +1420,9 @@
       ],
       "from": "Finish the garage experience",
       "added": "2026-11-20",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-20",
+      "answer": "Another pass (kr0, Review Desk 2026-11-20, sub-20261120173017-994): \"I only see the new item pictures. I think garage looks bad. I can't see the comparison the picture is black. This ui needs major rework.\" The black picture was the after 03 capture, taken mid ink wipe; side-by-side before/after images are now in art/hardlight/garage-pass/compare/. The major garage UI rework is planned on BOARD.md (\"Garage UI rework: plan\"), starting with three layout concepts for kr0 to pick."
     },
     {
       "id": "q-longshot-promise",
