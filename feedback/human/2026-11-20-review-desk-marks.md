@@ -130,3 +130,36 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | q-term-new-climb | Title screen still says NEW CLIMB | NEW CAMPAIGN (recommended) |  |  | 2026-11-20T17:24:12.118Z |
 | q-term-strike | Two things called Strike | see-note |  | Rename strike mission to sabotage | 2026-11-20T17:24:16.343Z |
 | q-term-uplink-node | Do players read 'Uplink node'? | Screen says UPLINK TAKEN / KREW-HELD (recommended) |  |  | 2026-11-20T17:25:28.438Z |
+| art-asset-055 | ASSET-055 Hardlight drop splash (replaces the briefing): mockups | fix | ASSET-055-r6-a-undercity-underpass.jpg, ASSET-055-r6-b-foundry-smelter-row.jpg, ASSET-055-r6-c-foundry-freight-yard.jpg, ASSET-055-r4-b-glass-quarter.jpg | dn't have to include 'step x of y'  I'd like for the screen sequence to start with the background, then the mech drops in, then the rest comes in. | 2026-11-20T21:34:14.221Z |
+| art-asset-075 | ASSET-075 Elite walker redesign: concept, sheet, meshes | drop |  | we already have an approved model and concepts don't change them. these can be archived.  | 2026-11-20T21:35:00.887Z |
+| art-asset-082 | ASSET-082 Garage UI rework, three layout directions (A Overwatch loadout, B JSR graffiti workshop, C State-terminal hack rig) | fix | ASSET-082-r1-A1.jpg, ASSET-082-r1-C1.jpg, ASSET-082-r1-C2.jpg | here are my choices. i've already told you about this. | 2026-11-20T21:37:32.673Z |
+| aud-draft-music-ace | Drafts · music-ace | keep |  |  | 2026-11-20T21:57:34.739Z |
+| aud-draft-sfx-footstep | Drafts · sfx-footstep | keep |  |  | 2026-11-20T21:57:42.212Z |
+| aud-draft-sfx-laser | Drafts · sfx-laser | keep |  |  | 2026-11-20T21:57:45.617Z |
+| aud-ink-claw | Ink prototype · claw | drop |  |  | 2026-11-20T21:54:29.900Z |
+| aud-ink-collapse | Ink prototype · collapse | drop |  |  | 2026-11-20T21:54:33.666Z |
+| aud-ink-dash | Ink prototype · dash | drop |  |  | 2026-11-20T21:54:36.086Z |
+| aud-ink-drop | Ink prototype · drop | drop |  |  | 2026-11-20T21:54:38.795Z |
+| aud-ink-enemy-shot | Ink prototype · enemy-shot | drop |  |  | 2026-11-20T21:54:41.420Z |
+| aud-ink-explode | Ink prototype · explode | drop |  |  | 2026-11-20T21:54:46.042Z |
+| aud-ink-hit-building | Ink prototype · hit-building | drop |  |  | 2026-11-20T21:54:47.849Z |
+| aud-ink-jump-land | Ink prototype · jump-land | drop |  |  | 2026-11-20T21:54:50.282Z |
+| aud-ink-minigun | Ink prototype · minigun | drop |  |  | 2026-11-20T21:54:51.966Z |
+| aud-ink-music-extract | Ink prototype · music-extract | drop |  |  | 2026-11-20T21:55:02.431Z |
+| aud-ink-music-garage | Ink prototype · music-garage | keep |  | keep as candidate for one of the ? nodes like chapel. | 2026-11-20T21:55:41.832Z |
+| aud-ink-music-wrecked | Ink prototype · music-wrecked | drop |  |  | 2026-11-20T21:55:54.568Z |
+| aud-ink-overheat | Ink prototype · overheat | drop |  |  | 2026-11-20T21:55:57.300Z |
+| aud-ink-pile | Ink prototype · pile | drop |  |  | 2026-11-20T21:55:59.194Z |
+| aud-ink-ring | Ink prototype · ring | drop |  |  | 2026-11-20T21:56:01.476Z |
+| aud-ink-scrap | Ink prototype · scrap | drop |  |  | 2026-11-20T21:56:03.377Z |
+| aud-ink-step | Ink prototype · step | drop |  |  | 2026-11-20T21:56:05.079Z |
+| aud-ink-synth-battle | Ink prototype · synth-battle | keep |  | keep in the music bank in case we want to use it for something later like if we use a radio. don't put into hardlight game just yet. | 2026-11-20T21:56:40.045Z |
+| aud-ink-synth-garage | Ink prototype · synth-garage | keep |  | keep in the music bank maybe for a ? node. don't add to game just yet. | 2026-11-20T21:57:13.657Z |
+| aud-ink-ui-click | Ink prototype · ui-click | drop |  |  | 2026-11-20T21:57:16.882Z |
+| aud-ink-ui-confirm | Ink prototype · ui-confirm | drop |  |  | 2026-11-20T21:57:22.727Z |
+| aud-sfx-dash | SFX · sfx-dash | keep |  |  | 2026-11-20T21:53:56.400Z |
+| aud-sfx-drone-zap | SFX · sfx-drone-zap | keep |  |  | 2026-11-20T21:54:00.887Z |
+| aud-sfx-ui-confirm | SFX · sfx-ui-confirm | keep |  |  | 2026-11-20T21:54:23.131Z |
+| dec-gdd-d153 | GDD-D153 (2026-11-20) | change |  | don't define in terms of a specific op. we only have 2 districts.  every ? node is an "Unknown stop" and some ops have these. there are different types of unknown stops: Chapel, Night Bazaar where players can buy exotic weapons and netsight powers sometimes the powers malfunction and player will lose health or otherwise (try to keep night bazaar simple for now, the items should be very expensive, same 2d art with choices as the chapel)    Keep the sequence of op along with the district info.  | 2026-11-20T21:45:46.420Z |
+| q-foundry-one-op | One op at a time | One at a time |  |  | 2026-11-20T21:46:01.865Z |
+| q-unknown-nodes | Unknown "?" stops: accept GDD-D153 and pick what to build first | Change it (say what in the note) |  | there are no known stops, the ? is a checkpoint. night bazaar is another type of unknown node. don't limit to once per campaign. make them equally likely to occur but only 1 of each type per op.  I like the "Talk to defector in a backalley somewhere" node idea (pay either to basically reset the crackdown threat meter or to give you "St0len OEM Plans" that expose a weak point on X state mob. drop "salvage yard" as one of the nodes.  Chapel, Night bazaar, Meet Defector. Build each of them. | 2026-11-20T21:53:52.842Z |

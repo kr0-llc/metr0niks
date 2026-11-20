@@ -2611,13 +2611,17 @@
     },
     "art-asset-055": {
       "mark": "fix",
-      "note": "Make these work for the districts we currently have in the game. You already have most of it. Just need the name of district maybe the name of op or raid too. ",
-      "keep": [],
-      "submission": "sub-20261120173017-994",
-      "rev": "55dca5d3",
-      "at": "2026-11-20T17:19:34.799Z",
-      "done": true,
-      "done_note": "Run 055 r5: four stills for the Undercity (FIRST LIGHT) and the Foundry Belt with district and op names; strings table and game mismatches in the spec."
+      "note": "dn't have to include 'step x of y'\n\nI'd like for the screen sequence to start with the background, then the mech drops in, then the rest comes in.",
+      "keep": [
+        "art/drafts/ASSET-055/r6/ASSET-055-r6-a-undercity-underpass.jpg",
+        "art/drafts/ASSET-055/r6/ASSET-055-r6-b-foundry-smelter-row.jpg",
+        "art/drafts/ASSET-055/r6/ASSET-055-r6-c-foundry-freight-yard.jpg",
+        "art/drafts/ASSET-055/r4/ASSET-055-r4-b-glass-quarter.jpg"
+      ],
+      "submission": "sub-20261120215752-890",
+      "rev": "e99fba4e",
+      "at": "2026-11-20T21:34:14.221Z",
+      "done": false
     },
     "art-asset-056": {
       "mark": "keep",
@@ -4366,6 +4370,298 @@
       "submission": "sub-20261120174442-573",
       "rev": "ec7fbced",
       "at": "2026-11-20T17:25:28.438Z",
+      "done": false
+    },
+    "art-asset-075": {
+      "mark": "drop",
+      "note": "we already have an approved model and concepts don't change them. these can be archived. ",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "c48a527e",
+      "at": "2026-11-20T21:35:00.887Z",
+      "done": false
+    },
+    "art-asset-082": {
+      "mark": "fix",
+      "note": "here are my choices. i've already told you about this.",
+      "keep": [
+        "art/drafts/ASSET-082/r1/ASSET-082-r1-A1.jpg",
+        "art/drafts/ASSET-082/r1/ASSET-082-r1-C1.jpg",
+        "art/drafts/ASSET-082/r1/ASSET-082-r1-C2.jpg"
+      ],
+      "submission": "sub-20261120215752-890",
+      "rev": "fcd74a06",
+      "at": "2026-11-20T21:37:32.673Z",
+      "done": false
+    },
+    "aud-draft-music-ace": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "003342d3",
+      "at": "2026-11-20T21:57:34.739Z",
+      "done": false
+    },
+    "aud-draft-sfx-footstep": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "37cfe5e7",
+      "at": "2026-11-20T21:57:42.212Z",
+      "done": false
+    },
+    "aud-draft-sfx-laser": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "b8653a7a",
+      "at": "2026-11-20T21:57:45.617Z",
+      "done": false
+    },
+    "aud-ink-claw": {
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "de34c98b",
+      "at": "2026-11-20T21:54:29.900Z",
+      "done": false
+    },
+    "aud-ink-collapse": {
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "875a2e59",
+      "at": "2026-11-20T21:54:33.666Z",
+      "done": false
+    },
+    "aud-ink-dash": {
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "ffc51d42",
+      "at": "2026-11-20T21:54:36.086Z",
+      "done": false
+    },
+    "aud-ink-drop": {
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "0a3ef60f",
+      "at": "2026-11-20T21:54:38.795Z",
+      "done": false
+    },
+    "aud-ink-enemy-shot": {
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "2e570deb",
+      "at": "2026-11-20T21:54:41.420Z",
+      "done": false
+    },
+    "aud-ink-explode": {
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "364c8108",
+      "at": "2026-11-20T21:54:46.042Z",
+      "done": false
+    },
+    "aud-ink-hit-building": {
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "444af9cf",
+      "at": "2026-11-20T21:54:47.849Z",
+      "done": false
+    },
+    "aud-ink-jump-land": {
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "dbbfe1d0",
+      "at": "2026-11-20T21:54:50.282Z",
+      "done": false
+    },
+    "aud-ink-minigun": {
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "8e030292",
+      "at": "2026-11-20T21:54:51.966Z",
+      "done": false
+    },
+    "aud-ink-music-extract": {
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "a81fb9cc",
+      "at": "2026-11-20T21:55:02.431Z",
+      "done": false
+    },
+    "aud-ink-music-garage": {
+      "mark": "keep",
+      "note": "keep as candidate for one of the ? nodes like chapel.",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "1d9415e7",
+      "at": "2026-11-20T21:55:41.832Z",
+      "done": false
+    },
+    "aud-ink-music-wrecked": {
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "4c06ee9e",
+      "at": "2026-11-20T21:55:54.568Z",
+      "done": false
+    },
+    "aud-ink-overheat": {
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "0456876d",
+      "at": "2026-11-20T21:55:57.300Z",
+      "done": false
+    },
+    "aud-ink-pile": {
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "dac66e96",
+      "at": "2026-11-20T21:55:59.194Z",
+      "done": false
+    },
+    "aud-ink-ring": {
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "d2a4088f",
+      "at": "2026-11-20T21:56:01.476Z",
+      "done": false
+    },
+    "aud-ink-scrap": {
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "9ed72bca",
+      "at": "2026-11-20T21:56:03.377Z",
+      "done": false
+    },
+    "aud-ink-step": {
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "e1c43097",
+      "at": "2026-11-20T21:56:05.079Z",
+      "done": false
+    },
+    "aud-ink-synth-battle": {
+      "mark": "keep",
+      "note": "keep in the music bank in case we want to use it for something later like if we use a radio. don't put into hardlight game just yet.",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "99bae2e9",
+      "at": "2026-11-20T21:56:40.045Z",
+      "done": false
+    },
+    "aud-ink-synth-garage": {
+      "mark": "keep",
+      "note": "keep in the music bank maybe for a ? node. don't add to game just yet.",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "45bd7614",
+      "at": "2026-11-20T21:57:13.657Z",
+      "done": false
+    },
+    "aud-ink-ui-click": {
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "dca99608",
+      "at": "2026-11-20T21:57:16.882Z",
+      "done": false
+    },
+    "aud-ink-ui-confirm": {
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "f1bd17ee",
+      "at": "2026-11-20T21:57:22.727Z",
+      "done": false
+    },
+    "aud-sfx-dash": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "3247b699",
+      "at": "2026-11-20T21:53:56.400Z",
+      "done": false
+    },
+    "aud-sfx-drone-zap": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "c4d89c1e",
+      "at": "2026-11-20T21:54:00.887Z",
+      "done": false
+    },
+    "aud-sfx-ui-confirm": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "55997b24",
+      "at": "2026-11-20T21:54:23.131Z",
+      "done": false
+    },
+    "dec-gdd-d153": {
+      "mark": "change",
+      "note": "don't define in terms of a specific op. we only have 2 districts.\n\nevery ? node is an \"Unknown stop\" and some ops have these. there are different types of unknown stops: Chapel, Night Bazaar where players can buy exotic weapons and netsight powers sometimes the powers malfunction and player will lose health or otherwise (try to keep night bazaar simple for now, the items should be very expensive, same 2d art with choices as the chapel)  \n\nKeep the sequence of op along with the district info. ",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "8bd860be",
+      "at": "2026-11-20T21:45:46.420Z",
+      "done": false
+    },
+    "q-foundry-one-op": {
+      "mark": "One at a time",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "2bc68cf1",
+      "at": "2026-11-20T21:46:01.865Z",
+      "done": false
+    },
+    "q-unknown-nodes": {
+      "mark": "Change it (say what in the note)",
+      "note": "there are no known stops, the ? is a checkpoint. night bazaar is another type of unknown node. don't limit to once per campaign. make them equally likely to occur but only 1 of each type per op.  I like the \"Talk to defector in a backalley somewhere\" node idea (pay either to basically reset the crackdown threat meter or to give you \"St0len OEM Plans\" that expose a weak point on X state mob. drop \"salvage yard\" as one of the nodes.\n\nChapel, Night bazaar, Meet Defector. Build each of them.",
+      "keep": [],
+      "submission": "sub-20261120215752-890",
+      "rev": "67efe9e0",
+      "at": "2026-11-20T21:53:52.842Z",
       "done": false
     }
   }
