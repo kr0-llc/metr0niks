@@ -2611,18 +2611,12 @@
     },
     "art-asset-055": {
       "mark": "fix",
-      "note": "dn't have to include 'step x of y'\n\nI'd like for the screen sequence to start with the background, then the mech drops in, then the rest comes in.",
-      "keep": [
-        "art/drafts/ASSET-055/r6/ASSET-055-r6-a-undercity-underpass.jpg",
-        "art/drafts/ASSET-055/r6/ASSET-055-r6-b-foundry-smelter-row.jpg",
-        "art/drafts/ASSET-055/r6/ASSET-055-r6-c-foundry-freight-yard.jpg",
-        "art/drafts/ASSET-055/r4/ASSET-055-r4-b-glass-quarter.jpg"
-      ],
-      "submission": "sub-20261120215752-890",
-      "rev": "e99fba4e",
-      "at": "2026-11-20T21:34:14.221Z",
-      "done": true,
-      "done_note": "Run 055 r7: stills without the step count and three sequence animatics (background, mech drops in, then the rest); game build blocked on trusted devices; critic: all pass with notes."
+      "note": "looking good. raid type on the button. currently they all have instructions to play Uplink Raid rather than convoy or sabotage. otherwise keep as is for now. make sure they are properly animated for the game.\n",
+      "keep": [],
+      "submission": "sub-20261120223043-567",
+      "rev": "a22d137d",
+      "at": "2026-11-20T22:19:39.683Z",
+      "done": false
     },
     "art-asset-056": {
       "mark": "keep",
@@ -4384,17 +4378,15 @@
     },
     "art-asset-082": {
       "mark": "fix",
-      "note": "here are my choices. i've already told you about this.",
+      "note": "I like the slot tiles of r2-m1 otherwise let's focus on this layout. show me now the actual garage with animations here in review desk. i ahven't been able to play gifs or see animations on metr0niks desk",
       "keep": [
-        "art/drafts/ASSET-082/r1/ASSET-082-r1-A1.jpg",
-        "art/drafts/ASSET-082/r1/ASSET-082-r1-C1.jpg",
-        "art/drafts/ASSET-082/r1/ASSET-082-r1-C2.jpg"
+        "art/drafts/ASSET-082/r2/ASSET-082-r2-M1.jpg",
+        "art/drafts/ASSET-082/r2/ASSET-082-r2-P2.jpg"
       ],
-      "submission": "sub-20261120215752-890",
-      "rev": "fcd74a06",
-      "at": "2026-11-20T21:37:32.673Z",
-      "done": true,
-      "done_note": "No new concept run: kr0 already picked C with elements of A in the garage thread (q-garage-direction answered). The starred A1, C1 and C2 are the references for the build now on kr0-linux; C1 webcam feeds top right and the cartoony bay follow them."
+      "submission": "sub-20261120223043-567",
+      "rev": "a9fd2252",
+      "at": "2026-11-20T22:26:08.551Z",
+      "done": false
     },
     "aud-draft-music-ace": {
       "mark": "keep",
@@ -4732,6 +4724,69 @@
       "at": "2026-11-20T21:59:38.595Z",
       "done": true,
       "done_note": "Retired to art/ink-proto/audio/_retired/ (not deleted); never a game cue"
+    },
+    "art-asset-083": {
+      "mark": "fix",
+      "note": "I want the shady lady character on the side smoking a futuristic vape. ",
+      "keep": [],
+      "submission": "sub-20261120225640-493",
+      "rev": "bc33a449",
+      "at": "2026-11-20T22:55:55.234Z",
+      "done": false
+    },
+    "art-asset-084": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261120225640-493",
+      "rev": "3e84811f",
+      "at": "2026-11-20T22:56:05.595Z",
+      "done": false
+    },
+    "aud-draft-ink-music-battle": {
+      "mark": "keep",
+      "note": "keep in sound bank but don't put in game for now. i don't want to see asking for review. already clicked keep.",
+      "keep": [],
+      "submission": "sub-20261120225640-493",
+      "rev": "dea9d14c",
+      "at": "2026-11-20T22:30:17.640Z",
+      "done": false
+    },
+    "aud-draft-ink-music-garage": {
+      "mark": "keep",
+      "note": "keep in sound bank but don't put in game for now. i don't want to see asking for review. already clicked keep.",
+      "keep": [],
+      "submission": "sub-20261120225640-493",
+      "rev": "e5d04651",
+      "at": "2026-11-20T22:30:22.394Z",
+      "done": false
+    },
+    "aud-draft-ink-synth-battle": {
+      "mark": "keep",
+      "note": "keep in sound bank but don't put in game for now. i don't want to see asking for review. already clicked keep.",
+      "keep": [],
+      "submission": "sub-20261120225640-493",
+      "rev": "a15cf713",
+      "at": "2026-11-20T22:30:25.066Z",
+      "done": false
+    },
+    "aud-draft-ink-synth-garage": {
+      "mark": "keep",
+      "note": "keep in sound bank but don't put in game for now. i don't want to see asking for review. already clicked keep.",
+      "keep": [],
+      "submission": "sub-20261120225640-493",
+      "rev": "01cd94cf",
+      "at": "2026-11-20T22:30:27.351Z",
+      "done": false
+    },
+    "q-garage-r2": {
+      "mark": "Changes first (say what in the note)",
+      "note": "the need to align on the part slot tiles on the left. it's different across layout.",
+      "keep": [],
+      "submission": "sub-20261120225640-493",
+      "rev": "0fe8bc5d",
+      "at": "2026-11-20T22:29:27.161Z",
+      "done": false
     }
   }
 }
