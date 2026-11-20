@@ -84,8 +84,8 @@ export function store(data, route, j, now = new Date(), quota = null) {
 }
 
 // Unity Services hosts the game calls from the browser (Authentication anonymous sign-in, Multiplayer Services sessions, Lobby, Relay allocation,
-// QoS, CMB), read from the package sources in unity/Library/PackageCache. Relay's WebSocket host comes from the allocation response and is not fixed, so only the wss: scheme is open.
-const UNITY_HOSTS = ['player-auth', 'lobby', 'relay-allocations', 'qos-discovery', 'cmb'].map(h => `https://${h}.services.api.unity.com`).join(' ');
+// QoS, CMB, and Relay's per-region QoS probes on `*.relay.lgp.unity3d.com`), read from the package sources in unity/Library/PackageCache. Relay's WebSocket host comes from the allocation response and is not fixed, so only the wss: scheme is open.
+const UNITY_HOSTS = ['player-auth', 'lobby', 'relay-allocations', 'qos-discovery', 'cmb'].map(h => `https://${h}.services.api.unity.com`).join(' ') + ' https://*.relay.lgp.unity3d.com';   // the one wildcard: Relay's per-region QoS probe hosts (qos.<region>.relay.lgp.unity3d.com)
 const CSP = `default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' data: blob: ${UNITY_HOSTS} wss:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'`;
 
 // opts: { rates: {route: perMinute}, maxBytes, origins: [..], now: () => ms }  (defaults from HL_WEB_MAX_BYTES and HL_WEB_ORIGINS)

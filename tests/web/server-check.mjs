@@ -28,9 +28,9 @@ r = await post('/api/event', '[1]'); ok(r.status === 400, 'not an object');
 r = await post('/api/other', {}); ok(r.status === 405, 'unknown route');
 // hardening
 r = await fetch(base + '/'); ok(r.headers.get('x-content-type-options') === 'nosniff' && r.headers.get('referrer-policy') === 'no-referrer', 'security headers');
-const csp = r.headers.get('content-security-policy'); ok(/default-src 'self'/.test(csp) && /wasm-unsafe-eval/.test(csp) && !/\*/.test(csp), 'html carries a CSP without wildcards');
+const csp = r.headers.get('content-security-policy'); ok(/default-src 'self'/.test(csp) && /wasm-unsafe-eval/.test(csp) && !/\*/.test(csp.replace('https://*.relay.lgp.unity3d.com', '')), 'html carries a CSP without wildcards beyond the Relay QoS host');
 const dir = n => (csp.match(new RegExp('(?:^|; )' + n + ' ([^;]*)')) || [])[1] || '';
-ok(dir('connect-src').includes('https://player-auth.services.api.unity.com') && dir('connect-src').includes('https://relay-allocations.services.api.unity.com') && dir('connect-src').includes('https://lobby.services.api.unity.com') && /(^| )wss:/.test(dir('connect-src')), 'connect-src allows the named Unity Services hosts and wss:');
+ok(dir('connect-src').includes('https://player-auth.services.api.unity.com') && dir('connect-src').includes('https://relay-allocations.services.api.unity.com') && dir('connect-src').includes('https://lobby.services.api.unity.com') && dir('connect-src').includes('https://*.relay.lgp.unity3d.com') && !/\*/.test(csp.split('; ').filter(d => !d.startsWith('connect-src ')).join('; ')) && (csp.match(/\*/g) || []).length === 1 && /(^| )wss:/.test(dir('connect-src')), 'connect-src allows the named Unity Services hosts and wss:');
 ok(!/https?:|wss?:/.test(dir('script-src') + dir('default-src') + dir('frame-ancestors') + dir('worker-src') + dir('img-src')) && dir('object-src') === "'none'", 'scripts, frames, workers, images and objects stay same-origin');
 r = await fetch(base + '/Build/a.wasm.br'); ok(r.headers.get('content-length') === '1', 'Content-Length is the on-disk size (GET)');
 r = await fetch(base + '/Build/a.wasm.br', { method: 'HEAD' }); ok(r.status === 200 && r.headers.get('content-length') === '1', 'Content-Length on HEAD');
