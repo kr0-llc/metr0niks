@@ -2616,7 +2616,8 @@
       "submission": "sub-20261120025857-220",
       "rev": "4bdfc61f",
       "at": "2026-11-20T02:54:58.339Z",
-      "done": false
+      "done": true,
+      "done_note": "Run 053 r5 and 055 r3: 10 pose variants, 5 short loops, 3 stills; critic: loops pass, stride pose repeats in all five scenes."
     },
     "art-asset-056": {
       "mark": "keep",
