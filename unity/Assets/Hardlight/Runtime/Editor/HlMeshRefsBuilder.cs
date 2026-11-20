@@ -31,6 +31,7 @@ namespace Hardlight.Runtime
                     foreach (var prop in new[] { "baseColorTexture", "_BaseMap", "_MainTex" })
                         if (mr.sharedMaterial.HasProperty(prop) && mr.sharedMaterial.GetTexture(prop) != null) { src = mr.sharedMaterial.GetTexture(prop); break; }
                 Texture2D tex = null;
+                if (name.StartsWith("kit-")) { KitReadable(path); src = null; }   // kit pieces: vertex-coloured, on the shared atlas, read for the merge
                 if (src != null)
                 {
                     var jpg = $"{TexDir}/{name}.jpg";
@@ -46,12 +47,69 @@ namespace Hardlight.Runtime
                 }
                 entries.Add(new HlMeshRefs.Entry { name = name, mesh = mf.sharedMesh, texture = tex });
             }
+            float[] strips = new float[0];
+            var atlas = KitAtlas(out strips);
+            if (atlas != null) entries.Add(new HlMeshRefs.Entry { name = KitAtlasName, mesh = null, texture = atlas });
             entries.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
             var refs = AssetDatabase.LoadAssetAtPath<HlMeshRefs>(RefsPath);
             if (refs == null) { refs = ScriptableObject.CreateInstance<HlMeshRefs>(); AssetDatabase.CreateAsset(refs, RefsPath); }
             refs.entries = entries.ToArray();
+            refs.foundryKitStrips = strips;
             EditorUtility.SetDirty(refs); AssetDatabase.SaveAssets();
             Debug.Log($"HLMESH refs rebuilt: {entries.Count} models");
+        }
+
+        // ---- the Foundry kit (kit plan section 3): the pieces stay readable (KitMeshes merges them on the CPU); the atlas is imported as a
+        // 2048 block-compressed, mipped, repeating texture (tools/web/webgl-texture-sizes.py caps it to 1024 on the web), and its strip table is
+        // copied from trim_layout.json so the code-built stand-ins sample the same strips.
+        public const string KitAtlasName = "foundry-kit-f-trim";
+        const string KitAtlasPath = TexDir + "/" + KitAtlasName + ".jpg", KitLayout = "../art/hardlight/kit/foundry/blender/trim_layout.json";
+
+        static void KitReadable(string path)
+        {
+            var imp = AssetImporter.GetAtPath(path);
+            if (imp == null) return;
+            var so = new SerializedObject(imp);
+            // glTFast keeps its meshes readable unless an importer setting says otherwise; say so explicitly where the setting exists
+            var p = so.FindProperty("importSettings.meshes.readable") ?? so.FindProperty("importSettings.readable");
+            if (p != null && p.propertyType == SerializedPropertyType.Boolean && !p.boolValue) { p.boolValue = true; so.ApplyModifiedPropertiesWithoutUndo(); imp.SaveAndReimport(); }
+        }
+
+        static Texture2D KitAtlas(out float[] strips)
+        {
+            strips = new float[0];
+            var ti = AssetImporter.GetAtPath(KitAtlasPath) as TextureImporter;
+            if (ti == null) return null;
+            bool dirty = ti.textureType != TextureImporterType.Default || !ti.sRGBTexture || !ti.mipmapEnabled || ti.maxTextureSize != Size || ti.wrapMode != TextureWrapMode.Repeat
+                || ti.textureCompression != TextureImporterCompression.CompressedHQ || ti.isReadable;
+            if (dirty)
+            {
+                ti.textureType = TextureImporterType.Default; ti.sRGBTexture = true; ti.alphaSource = TextureImporterAlphaSource.None; ti.mipmapEnabled = true;
+                ti.anisoLevel = 4; ti.maxTextureSize = Size; ti.npotScale = TextureImporterNPOTScale.None; ti.wrapMode = TextureWrapMode.Repeat;
+                ti.textureCompression = TextureImporterCompression.CompressedHQ; ti.crunchedCompression = false; ti.isReadable = false;
+                ti.SaveAndReimport();
+            }
+            var layout = Path.Combine(Application.dataPath, "..", KitLayout);
+            if (File.Exists(layout)) strips = KitStrips(File.ReadAllText(layout));
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(KitAtlasPath);
+        }
+
+        /// The strips the code-built pieces use (panel = mass, trim, pane = glazing, door = roller), each its low and high V inside the pad.
+        public static float[] KitStrips(string json)
+        {
+            var size = System.Text.RegularExpressions.Regex.Match(json, "\"size_px\"\\s*:\\s*(\\d+)");
+            var pad = System.Text.RegularExpressions.Regex.Match(json, "\"pad_px\"\\s*:\\s*(\\d+)");
+            float n = size.Success ? float.Parse(size.Groups[1].Value) : 2048f, padPx = pad.Success ? float.Parse(pad.Groups[1].Value) : 4f;
+            var o = new float[8];
+            string[] want = { "mass", "trim", "glazing", "roller" };
+            for (int k = 0; k < 4; k++)
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(json, "\"name\"\\s*:\\s*\"" + want[k] + "\"\\s*,\\s*\"y_px\"\\s*:\\s*(\\d+)\\s*,\\s*\"h_px\"\\s*:\\s*(\\d+)");
+                if (!m.Success) return new float[0];
+                float y = float.Parse(m.Groups[1].Value), h = float.Parse(m.Groups[2].Value);
+                o[2 * k] = 1f - (y + h - padPx) / n; o[2 * k + 1] = 1f - (y + padPx) / n;   // y counts down from the top; V up from the bottom
+            }
+            return o;
         }
 
         static byte[] EncodeShrunk(Texture src)

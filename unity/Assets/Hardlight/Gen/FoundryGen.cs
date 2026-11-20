@@ -61,7 +61,7 @@ namespace Hardlight.Gen
             b.G.MarkAllDirty();
             b.F.Mission = MissionSites.Place(b.F.Level, p, seed, alert);
             var lv = b.F.Level;
-            lv.Mission = b.F.Mission; lv.Profile = ProfileId.FoundryBelt;
+            lv.Mission = b.F.Mission; lv.Profile = ProfileId.FoundryBelt; lv.Foundry = b.F;   // Foundry: the layout for the kit view (unhashed)
             // the layout marks, then the mission's, onto the standard list by name (the enums share names and order)
             foreach (var m in b.F.Marks) lv.Marks.Add(new Mark(ToMark(m.Kind), m.X, m.Y, m.Z));
             foreach (var m in b.F.Mission.Marks) lv.Marks.Add(new Mark(ToMark(m.Kind), m.X, m.Y, m.Z));

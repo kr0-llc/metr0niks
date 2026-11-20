@@ -14,20 +14,37 @@ namespace Hardlight.Runtime.Dressing
         public void Clear() { V.Clear(); N.Clear(); C.Clear(); Uv.Clear(); Tri.Clear(); Glow.Clear(); }
     }
 
-    // The kit pieces as code-built meshes (kit plan section 3: until a piece's .glb exists it is a bevelled box mapped to the atlas), written
-    // straight into a chunk's buffer in district space, so a chunk is one mesh and no per-instance renderer exists. Piece space: origin on the
-    // wall plane, +x along the face, +y up, +z out of the wall; nothing behind the wall plane, nothing past the piece's relief.
-    // LOD0 has the bevels (hard normals, 0.1 m or more, so the screen-space ink pass draws their line); LOD1 is the flat panel, same UVs.
-    // Colour rides on vertex colour (mass and trim roles); the atlas is value and ink line only (BuildAtlas, a placeholder until ASSET-081).
+    // The kit pieces, written straight into a chunk's buffer in district space, so a chunk is one mesh and no per-instance renderer exists.
+    // Piece space: origin on the wall plane, +x along the face, +y up, +z out of the wall; nothing behind the wall plane, nothing past the
+    // piece's relief. Two sources (kit plan section 3):
+    //  - the Blender pieces (art/hardlight/kit/foundry, `kit-f-<piece-id>[-<variant>]-lod<n>.glb` in Art/Meshes/FoundryKit), reached through
+    //    HlMeshRefs and kept readable. Their COLOR_0 is a role (mass 1,0,0; trim 0,1,0; glow 0,0,1; glass 0,0,0), replaced here by the district's
+    //    colours: mass and trim from the instance, glow on the glow material (WinWarm) when the piece glows or the window is lit (else dark
+    //    glass), glass a dark tone of the mass. A wall piece is stretched to its slot (Y by hgt / authored height, X by width / authored width);
+    //    its relief is kept inside the catalogue's. Their UVs are the trim atlas's.
+    //  - the code-built pieces (slice 1, plus slice 2's variants) when a piece's .glb is missing: bevelled panels mapped to the atlas strips.
+    // LOD0 has the bevels (hard normals, so the screen-space ink pass draws their line); LOD1 is the flat panel, same UVs; clutter is LOD0 only.
     public static class KitMeshes
     {
         public const int AtlasSize = 256, Strips = 4, StripPanel = 0, StripTrim = 1, StripPane = 2, StripDoor = 3;
+        public const string Prefix = "kit-f-", AtlasName = "foundry-kit-f-trim";
         const int L = 1, R = 2, Bo = 4, T = 8, AllEdges = 15;
-        const float PaneBack = 0.08f, PlateRise = 0.13f;
+        const float PaneBack = 0.08f, PlateRise = 0.13f, PipeW = 0.3f, PipeZ0 = 0.2f;
 
         static KitBuffer buf; static Vector3 org, ax, ou;
         static readonly KitBuffer scratch = new KitBuffer();
         static readonly Color32 White = new Color32(255, 255, 255, 255);
+
+        // The V range (low, high) of each strip in the atlas: the placeholder's quarters, or the real atlas's (HlMeshRefs, from trim_layout.json).
+        static readonly float[] placeholderV = { 0.02f, 0.23f, 0.27f, 0.48f, 0.52f, 0.73f, 0.77f, 0.98f };
+        static readonly float[] stripV = (float[])placeholderV.Clone();
+
+        /// Sets the strips the code-built pieces map to (8 values: panel, trim, pane, door, each low and high V); null restores the placeholder's.
+        public static void SetStrips(float[] v)
+        {
+            var src = v != null && v.Length >= 8 ? v : placeholderV;
+            for (int i = 0; i < 8; i++) stripV[i] = Mathf.Clamp01(src[i]);
+        }
 
         /// The placeholder trim atlas: four horizontal strips (panel, trim, pane, door), value and dark ink lines only; U tiles every 4 m.
         public static Texture2D BuildAtlas()
@@ -53,6 +70,228 @@ namespace Hardlight.Runtime.Dressing
             return tex;
         }
 
+        // ---------------------------------------------------------------- the Blender pieces
+
+        /// False: every piece is code-built (tests compare the two).
+        public static bool UseGlb = true;
+
+        // One GLB piece at one LOD, read once: positions moved so the piece's low corner is the origin (and un-mirrored if the importer
+        // mirrored x or z), normals, atlas UVs, a role per vertex, triangles wound to face their normals.
+        sealed class Src
+        {
+            public string Name; public Vector3[] V, N; public Vector2[] Uv; public byte[] Role; public int[] Tri; public Vector3 Size; public bool RidgeLow;
+            public int Tris => Tri.Length / 3;
+        }
+        const byte RMass = 0, RTrim = 1, RGlow = 2, RGlass = 3;
+        static readonly Dictionary<string, Src> srcs = new Dictionary<string, Src>();
+        static Dictionary<string, List<string>> byPiece;   // piece id -> the names (without prefix and LOD) of its GLBs, sorted
+        static readonly List<string> pick = new List<string>();
+        // Names the art may use for a piece section 13 has one id for (the art README lists them as gaps): the id they stand for.
+        static readonly string[][] Alias = { new[] { "downpipe", "pipe-run" }, new[] { "furnace-window-strip", "bay-furnace-band" }, new[] { "furnace-strip", "bay-furnace-band" },
+            new[] { "roller-door", "bay-loading-door" }, new[] { "personnel-door", "bay-loading-door" }, new[] { "bay-personnel-door", "bay-loading-door" } };
+
+        /// Forgets the read pieces (after Rebuild Mesh Refs, or a test that swaps them).
+        public static void ResetSources() { srcs.Clear(); byPiece = null; }
+
+        /// The names of the kit GLBs that reached the runtime (without the prefix and the LOD suffix), by piece id.
+        public static IReadOnlyDictionary<string, List<string>> GlbNames { get { Index(); return byPiece; } }
+
+        /// Triangles of a GLB piece at a LOD (name without the prefix and LOD suffix), or -1 if it is not there.
+        public static int GlbTriangles(string name, int lod) { var s = Load(Prefix + name + "-lod" + lod); return s != null ? s.Tris : -1; }
+        /// The authored size of a GLB piece (metres), or zero.
+        public static Vector3 GlbSize(string name, int lod) { var s = Load(Prefix + name + "-lod" + lod); return s != null ? s.Size : Vector3.zero; }
+
+        static void Index()
+        {
+            if (byPiece != null) return;
+            byPiece = new Dictionary<string, List<string>>();
+            var refs = HlMeshRefs.Instance;
+            if (refs == null || refs.entries == null) return;
+            foreach (var e in refs.entries)
+            {
+                if (e == null || e.mesh == null || e.name == null || !e.name.StartsWith(Prefix) || !e.name.EndsWith("-lod0")) continue;
+                string core = e.name.Substring(Prefix.Length, e.name.Length - Prefix.Length - 5);
+                string best = null;
+                foreach (var p in KitCatalog.Pieces)
+                    if ((core == p.Id || core.StartsWith(p.Id + "-")) && (best == null || p.Id.Length > best.Length)) best = p.Id;
+                if (best == null) foreach (var a in Alias) if (core == a[0] || core.StartsWith(a[0] + "-")) { best = a[1]; break; }
+                if (best == null) continue;
+                if (!byPiece.TryGetValue(best, out var list)) byPiece[best] = list = new List<string>();
+                list.Add(core);
+            }
+            foreach (var l in byPiece.Values) l.Sort(string.CompareOrdinal);
+        }
+
+        static Src Load(string name)
+        {
+            if (srcs.TryGetValue(name, out var s)) return s;
+            s = null;
+            if (HlMeshRefs.TryGet(name, out var mesh, out _)) s = Read(mesh, name);
+            srcs[name] = s;
+            return s;
+        }
+
+        static Src Read(Mesh mesh, string name)
+        {
+            if (!mesh.isReadable) { Debug.LogWarning($"[kit] {name} is not readable: the code-built piece stands in (tick Read/Write on its importer)"); return null; }
+            var v = mesh.vertices; var n = mesh.normals; var uv = mesh.uv; var col = mesh.colors;
+            if (v.Length == 0) return null;
+            var tris = new List<int>();
+            for (int sm = 0; sm < mesh.subMeshCount; sm++) tris.AddRange(mesh.GetTriangles(sm));
+            Vector3 lo = v[0], hi = v[0];
+            foreach (var p in v) { lo = Vector3.Min(lo, p); hi = Vector3.Max(hi, p); }
+            // glTFast negates x (glTF is right-handed): a piece authored on +x then lies on -x. Fold it back, and z the same way.
+            bool mx = hi.x <= 0.01f && lo.x < -0.01f, mz = hi.z <= 0.01f && lo.z < -0.01f;
+            bool hasN = n != null && n.Length == v.Length;
+            if (!hasN) n = new Vector3[v.Length];
+            for (int i = 0; i < v.Length; i++)
+            {
+                if (mx) { v[i].x = -v[i].x; n[i].x = -n[i].x; }
+                if (mz) { v[i].z = -v[i].z; n[i].z = -n[i].z; }
+            }
+            // the pivot is the authored one (a downpipe stands 0.5 m off its pivot): no shift, only the fold
+            hi = v[0];
+            foreach (var p in v) hi = Vector3.Max(hi, p);
+            var s = new Src { Name = name, V = v, N = n, Size = hi, Tri = tris.ToArray(), Uv = uv != null && uv.Length == v.Length ? uv : new Vector2[v.Length], Role = new byte[v.Length] };
+            for (int i = 0; i < v.Length; i++)
+            {
+                if (col == null || col.Length != v.Length) { s.Role[i] = RMass; continue; }
+                var c = col[i];
+                s.Role[i] = c.r > 0.5f && c.g < 0.5f && c.b < 0.5f ? RMass : c.g > 0.5f && c.r < 0.5f && c.b < 0.5f ? RTrim : c.b > 0.5f && c.r < 0.5f && c.g < 0.5f ? RGlow : c.r < 0.5f && c.g < 0.5f && c.b < 0.5f ? RGlass : RMass;
+            }
+            // wind every triangle to face its normals (or, with no normals, flip all of them if the fold mirrored the piece once)
+            bool flipAll = !hasN && (mx ^ mz);
+            for (int t = 0; t + 2 < s.Tri.Length; t += 3)
+            {
+                int a = s.Tri[t], b = s.Tri[t + 1], c = s.Tri[t + 2];
+                var gn = Vector3.Cross(v[b] - v[a], v[c] - v[a]);
+                bool swap = hasN ? Vector3.Dot(gn, n[a] + n[b] + n[c]) < 0f : flipAll;
+                if (swap) { s.Tri[t + 1] = c; s.Tri[t + 2] = b; gn = -gn; }
+                if (!hasN) { var f = gn.normalized; n[a] = f; n[b] = f; n[c] = f; }
+            }
+            // a roof piece's ridge: the side its top vertices lean to
+            float zs = 0f; int k = 0;
+            for (int i = 0; i < v.Length; i++) if (v[i].y >= s.Size.y * 0.95f) { zs += v[i].z; k++; }
+            s.RidgeLow = k > 0 && zs / k < s.Size.z * 0.5f;
+            return s;
+        }
+
+        static bool Has(string w, string a) => w.IndexOf(a, System.StringComparison.Ordinal) >= 0;
+
+        // A style variant's name: variant 1 carries word a or b, variant 2 word c or d, variant 0 none of them.
+        static bool Style(string nm, int variant, string a, string b, string c, string d)
+        {
+            bool v1 = Has(nm, a) || Has(nm, b), v2 = Has(nm, c) || Has(nm, d);
+            return variant == 1 ? v1 : variant == 2 ? v2 : !v1 && !v2;
+        }
+
+        // Which GLB stands for an instance at a LOD, by the names the art carries (section 13 ids, size variants such as corner-pier-3, and
+        // style words): null when there is none, so the code-built piece stands in.
+        static Src Resolve(KitPiece p, in KitInstance it, int lod)
+        {
+            if (!UseGlb) return null;
+            Index();
+            if (!byPiece.TryGetValue(p.Id, out var all) || all.Count == 0) return null;
+            pick.Clear();
+            int k = KitCatalog.IndexOf(p.Id);
+            if (k == KitCatalog.BayLoadingDoor)
+            {
+                bool personnel = it.W == KitPlan.PersonnelDoor;
+                foreach (var nm in all) if ((Has(nm, "personnel") || nm.EndsWith("-4")) == personnel) pick.Add(nm);
+            }
+            else if (k == KitCatalog.PipeRun)
+            {
+                bool down = it.Variant == KitPlan.VDown;   // pipe-run stands (a downpipe, 1 x 4), pipe-run-h lies (4 x 1): told apart by their shape
+                foreach (var nm in all) { var s = Load(Prefix + nm + "-lod0"); if (s != null && (s.Size.y > s.Size.x) == down) pick.Add(nm); }
+            }
+            else if (k == KitCatalog.CornerPier)
+            {
+                foreach (var nm in all) if (nm == p.Id + "-" + it.W) pick.Add(nm);
+                if (pick.Count == 0) foreach (var nm in all) if (nm == p.Id) pick.Add(nm);
+                if (pick.Count == 0) pick.AddRange(all);
+            }
+            else if (k == KitCatalog.BayBlank)
+            {
+                // plan section 5's memory fallback: past the LOD0 ring a blank bay is one flat quad (the code-built LOD1), not the GLB's 8 triangles
+                if (lod > 0) return null;
+                bool basey = it.Zone == KitZone.Base;
+                foreach (var nm in all) if ((Has(nm, "base") || Has(nm, "plinth")) == basey && Style(nm, it.Variant, "pilaster", "pipe", "rail", "band")) pick.Add(nm);
+                if (pick.Count == 0) foreach (var nm in all) if ((Has(nm, "base") || Has(nm, "plinth")) == basey) pick.Add(nm);
+                if (pick.Count == 0 && !basey) pick.AddRange(all);
+            }
+            else if (k == KitCatalog.BayWindow)
+            {
+                foreach (var nm in all) if (Style(nm, it.Variant, "small", "pair", "slit", "narrow")) pick.Add(nm);   // no slit GLB: the code-built slit stands in
+            }
+            else if (k == KitCatalog.SawtoothRoofSegment)
+            {
+                if (it.Variant != KitPlan.VSlope) return null;   // the cap over the voxel tooth stays code-built: it must wrap the tooth's box
+                pick.AddRange(all);
+            }
+            else pick.AddRange(all);
+            if (pick.Count == 0) return null;
+            string name = k == KitCatalog.BayBlank || k == KitCatalog.BayWindow ? pick[(it.Variant + it.U / KitCatalog.Bay) % pick.Count] : pick[0];
+            return Load(Prefix + name + "-lod" + lod);
+        }
+
+        // Writes a GLB piece over [x0, x1] along, [0, h] up, out from the wall by Skin (a roof piece: over the instance's depth, from Skin up).
+        static void Emit(Src s, KitPiece p, in KitInstance it, float x0, float x1, float h, Color32 mass, Color32 trim)
+        {
+            bool roof = it.Face == KitPlan.Roof, glowOn = p.Glow || it.Lit, flipZ = roof && s.RidgeLow;
+            bool litGlass = p.Window && it.Lit;   // a lit window: its glass role is the pane, drawn warm on the glow material
+            var dark = new Color32((byte)(mass.r * 0.33f), (byte)(mass.g * 0.33f), (byte)(mass.b * 0.33f), 255);
+            // the authored slot: whole metres along and up (a bay 4, a base 8, a pier 16; a pipe's 0.69 m is a 1 m slot), the roof's own depth and rise
+            float nw = Nominal(s.Size.x), nh = roof ? s.Size.y : Nominal(s.Size.y);
+            float sx = (x1 - x0) / nw;
+            float sy = roof ? (it.Hgt + RoofRise(p) - KitCatalog.Skin) / Mathf.Max(nh, 1e-3f) : h / nh;
+            float room = p.Relief - KitCatalog.Skin;
+            float sz = roof ? it.Depth / Mathf.Max(s.Size.z, 1e-3f) : s.Size.z > room ? room / s.Size.z : 1f;
+            // a corner pier keeps its foot as authored (plinth and the belt at the 8 m base top) and stretches only above it
+            bool pier = p.Shape == KitShape.Pier && h > KitCatalog.HallBase + 1 && nh > KitCatalog.HallBase;
+            float above = pier ? (h - KitCatalog.HallBase) / (nh - KitCatalog.HallBase) : 1f;
+            // free variety: every atlas strip repeats under a 4 m U shift, so a shift by variant and tone picks another window pattern,
+            // plate and streak set (two neighbouring bays differ in variant, two neighbouring buildings in tone)
+            float du = ((it.Variant + it.Tone) % 4) * 0.25f;
+            float yo = roof ? KitCatalog.Skin : 0f, zo = roof ? 0f : KitCatalog.Skin;
+            int i0 = buf.V.Count;
+            for (int i = 0; i < s.V.Length; i++)
+            {
+                var v = s.V[i]; var n = s.N[i];
+                float z = flipZ ? s.Size.z - v.z : v.z, nz = flipZ ? -n.z : n.z;
+                float y = pier ? (v.y <= KitCatalog.HallBase ? v.y : KitCatalog.HallBase + (v.y - KitCatalog.HallBase) * above) : v.y * sy;
+                float ny = pier ? (v.y <= KitCatalog.HallBase ? 1f : above) : sy;
+                var pp = new Vector3(x0 + v.x * sx, yo + y, zo + z * sz);
+                var pn = new Vector3(n.x / sx, n.y / ny, nz / Mathf.Max(sz, 1e-3f)).normalized;
+                buf.V.Add(org + ax * pp.x + Vector3.up * pp.y + ou * pp.z);
+                buf.N.Add((ax * pn.x + Vector3.up * pn.y + ou * pn.z).normalized);
+                byte role = s.Role[i];
+                buf.C.Add(role == RMass ? mass : role == RTrim ? trim : (role == RGlow && glowOn) || (role == RGlass && litGlass) ? White : dark);
+                buf.Uv.Add(new Vector2(s.Uv[i].x + du, s.Uv[i].y));
+            }
+            for (int t = 0; t + 2 < s.Tri.Length; t += 3)
+            {
+                int a = s.Tri[t], b = s.Tri[t + 1], c = s.Tri[t + 2];
+                var list = (s.Role[a] == RGlow && glowOn) || (s.Role[a] == RGlass && litGlass) ? buf.Glow : buf.Tri;
+                list.Add(i0 + a);
+                if (flipZ) { list.Add(i0 + c); list.Add(i0 + b); } else { list.Add(i0 + b); list.Add(i0 + c); }
+            }
+        }
+
+        // A wall piece's authored size in whole metres (its bounds rounded up, 5 cm of slack).
+        static float Nominal(float m) => Mathf.Max(1f, Mathf.Ceil(m - 0.05f));
+        // How far a roof piece rises over its tooth (the code-built cap's crest).
+        static float RoofRise(KitPiece p) => p.Relief;
+
+        /// True when an instance draws from a Blender piece at this LOD (tests, the budget).
+        public static bool FromGlb(in KitInstance it, int lod)
+        {
+            if (!KitCatalog.TryGet(it.Piece, out var p) || !p.Built || it.Flat) return false;
+            if (p.Clutter && lod > 0) return false;
+            return Resolve(p, it, lod) != null;
+        }
+
+        // ---------------------------------------------------------------- writing an instance
+
         /// The triangles one instance adds at a LOD (the counting tests and the budget).
         public static int Triangles(in KitInstance it, int lod)
         {
@@ -61,50 +300,86 @@ namespace Hardlight.Runtime.Dressing
             return scratch.Triangles;
         }
 
+        /// The triangles and vertices one instance adds at a LOD (the memory row: KitCatalog.VertexBytes a vertex, IndexBytes an index).
+        public static void Count(in KitInstance it, int lod, out int triangles, out int vertices)
+        {
+            scratch.Clear();
+            Append(scratch, it, lod, White, White);
+            triangles = scratch.Triangles; vertices = scratch.V.Count;
+        }
+
         /// Writes an instance into a buffer at a LOD (0 or 1), in district space (the voxel grid's metres; the street top is y = 1).
         public static void Append(KitBuffer b, in KitInstance it, int lod, Color32 mass, Color32 trim)
         {
             if (!KitCatalog.TryGet(it.Piece, out var p) || !p.Built) return;
+            if (p.Clutter && lod > 0) return;                   // clutter ends with the LOD0 ring
             buf = b;
             int f = it.Face < 0 || it.Face > KitPlan.Roof ? 0 : it.Face;
             org = new Vector3(it.X, 1 + it.Y, it.Z);
             ax = new Vector3(KitPlan.AlongX[f], 0, KitPlan.AlongZ[f]); ou = new Vector3(KitPlan.OutX[f], 0, KitPlan.OutZ[f]);
             float w = it.W, h = it.Hgt;
             bool flat = lod > 0 || it.Flat;
-            if (p.Shape == KitShape.Cap) { Cap(it, p, lod > 0, trim); buf = null; return; }
+            // a Blender piece when there is one (a flat K10 skin stays the code-built flat panel: it must carry no relief)
+            if (!it.Flat)
+            {
+                var src = Resolve(p, it, lod);
+                if (src != null)
+                {
+                    float x0 = 0f, x1 = w;
+                    if (p.Shape == KitShape.Pier || p.Shape == KitShape.Run) { if ((it.Wrap & 1) != 0) x0 = -p.Relief; if ((it.Wrap & 2) != 0) x1 = w + p.Relief; }
+                    if (p.Shape == KitShape.Pipe && it.Variant == KitPlan.VDown) { x0 = -0.5f; x1 = 0.5f; }   // its 1 m slot centred on the bay line (the pipe 0.5 m off the pivot)
+                    if (p.Shape == KitShape.Cap && (it.Wrap & 1) != 0) x0 = -KitCatalog.Skin;
+                    if (p.Shape == KitShape.Cap && (it.Wrap & 2) != 0) x1 = w + KitCatalog.Skin;
+                    Emit(src, p, it, x0, x1, h, mass, trim);
+                    buf = null; return;
+                }
+            }
+            if (p.Shape == KitShape.Cap) { if (it.Variant == KitPlan.VSlope) Slope(it, p, lod > 0, trim); else Cap(it, p, lod > 0, mass, trim); buf = null; return; }
+            if (p.Shape == KitShape.Pipe) { Pipe(it, p, trim); buf = null; return; }
+            Opening(p, it, w, h, out float oxa, out float oxb, out float oya, out float oyb);
             if (flat)
             {
-                Color32 face = p.Shape == KitShape.Panel || p.Shape == KitShape.Plated || p.Window ? mass : trim;
-                Face(0, w, 0, h, KitCatalog.Skin, face, p.Shape == KitShape.Panel || p.Shape == KitShape.Plated || p.Window ? StripPanel : StripTrim, h, false);
+                bool massFace = p.Shape == KitShape.Panel || p.Shape == KitShape.Plated || p.Window;
+                Face(0, w, 0, h, KitCatalog.Skin, massFace ? mass : trim, massFace ? StripPanel : StripTrim, h, false);
                 if (p.Shape == KitShape.Plated) Face(p.Inset, w - p.Inset, p.Inset, h - p.Inset, KitCatalog.Skin + 0.01f, trim, StripTrim, h, false);
-                if (p.Shape == KitShape.Framed) Face(p.Inset, w - p.Inset, p.Inset, h - p.Inset, KitCatalog.Skin + 0.01f, PaneColour(p, it, mass), p.Glow || p.Window ? StripPane : StripDoor, h, p.Glow || it.Lit);
+                if (p.Shape == KitShape.Framed) Face(oxa, oxb, oya, oyb, KitCatalog.Skin + 0.01f, PaneColour(p, it, mass), p.Glow || p.Window ? StripPane : StripDoor, h, p.Glow || it.Lit);
                 buf = null; return;
             }
             switch (p.Shape)
             {
                 case KitShape.Panel:
-                    Panel(0, w, 0, h, 0, p.Relief, p.Bevel, AllEdges, true, mass, trim, StripPanel, h);
+                {
+                    float rb = p.Relief - 0.15f;                 // the panel; the plinth, pilaster and rail stand out to the piece's relief
+                    Panel(0, w, 0, h, 0, rb, p.Bevel, AllEdges, true, mass, trim, StripPanel, h);
+                    float plinth = it.Zone == KitZone.Base ? Mathf.Min(1.2f, h * 0.25f) : 0f;
+                    if (plinth > 0f) Panel(0, w, 0, plinth, rb, p.Relief, 0.1f, T, true, trim, trim, StripTrim, 0);     // the plinth
+                    if (it.Variant == KitPlan.VPilaster) Panel(w * 0.5f - 0.35f, w * 0.5f + 0.35f, plinth, h, rb, p.Relief, 0.08f, L | R, true, trim, trim, StripTrim, 0);
+                    else if (it.Variant == KitPlan.VRail) Panel(0, w, h * 0.5f - 0.25f, h * 0.5f + 0.25f, rb, p.Relief, 0.08f, Bo | T, true, trim, trim, StripTrim, 0);
                     break;
+                }
                 case KitShape.Plated:
                     Panel(0, w, 0, h, 0, 0.12f, 0.12f, AllEdges, true, mass, trim, StripPanel, h);
                     Panel(p.Inset, w - p.Inset, p.Inset, h - p.Inset, 0.12f, 0.12f + PlateRise, p.Bevel, AllEdges, true, trim, trim, StripTrim, h);
                     break;
                 case KitShape.Framed:
                 {
-                    float r = p.Relief, m = Mathf.Min(p.Inset, Mathf.Min(w, h) * 0.25f), pz = Mathf.Max(KitCatalog.Skin, r - PaneBack - 0.1f), i = p.Bevel;
+                    float r = p.Relief, pz = Mathf.Max(KitCatalog.Skin, r - PaneBack - 0.1f), i = p.Bevel;
                     Color32 ring = p.Window ? mass : trim; int ringStrip = p.Window ? StripPanel : StripTrim;   // a window's frame is the wall's own colour, its bevel and reveal the trim
-                    Panel(0, w, 0, h, 0, r, p.Bevel, AllEdges, false, trim, trim, StripTrim, h);
+                    // a furnace band joined to its neighbours runs its opening to the bay's edge on that side, with no bevel there (one strip)
+                    bool jl = (it.Join & 1) != 0, jr = (it.Join & 2) != 0;
+                    float bl = jl ? 0f : i, br = jr ? 0f : i;
+                    Panel(0, w, 0, h, 0, r, p.Bevel, (jl ? 0 : L) | (jr ? 0 : R) | Bo | T, false, trim, trim, StripTrim, h);
                     // the frame's face: a ring from the bevel's inner edge to the opening
-                    Quad(P(i, i, r), P(w - i, i, r), P(w - m, m, r), P(m, m, r), Vector3.forward, ring, ringStrip, 0, false);
-                    Quad(P(m, h - m, r), P(w - m, h - m, r), P(w - i, h - i, r), P(i, h - i, r), Vector3.forward, ring, ringStrip, 0, false);
-                    Quad(P(i, i, r), P(m, m, r), P(m, h - m, r), P(i, h - i, r), Vector3.forward, ring, ringStrip, 0, false);
-                    Quad(P(w - m, m, r), P(w - i, i, r), P(w - i, h - i, r), P(w - m, h - m, r), Vector3.forward, ring, ringStrip, 0, false);
-                    // the reveal, then the pane (the furnace glow, or the door leaf)
-                    Quad(P(m, m, r), P(m, m, pz), P(m, h - m, pz), P(m, h - m, r), Vector3.right, trim, StripTrim, 0, false);
-                    Quad(P(w - m, m, r), P(w - m, m, pz), P(w - m, h - m, pz), P(w - m, h - m, r), Vector3.left, trim, StripTrim, 0, false);
-                    Quad(P(m, m, r), P(w - m, m, r), P(w - m, m, pz), P(m, m, pz), Vector3.up, trim, StripTrim, 0, false);
-                    Quad(P(m, h - m, r), P(w - m, h - m, r), P(w - m, h - m, pz), P(m, h - m, pz), Vector3.down, trim, StripTrim, 0, false);
-                    Face(m, w - m, m, h - m, pz, PaneColour(p, it, mass), p.Glow || p.Window ? StripPane : StripDoor, h, p.Glow || it.Lit);
+                    Quad(P(bl, i, r), P(w - br, i, r), P(oxb, oya, r), P(oxa, oya, r), Vector3.forward, ring, ringStrip, 0, false);
+                    Quad(P(oxa, oyb, r), P(oxb, oyb, r), P(w - br, h - i, r), P(bl, h - i, r), Vector3.forward, ring, ringStrip, 0, false);
+                    if (oxa > bl + 1e-4f) Quad(P(bl, i, r), P(oxa, oya, r), P(oxa, oyb, r), P(bl, h - i, r), Vector3.forward, ring, ringStrip, 0, false);
+                    if (w - br > oxb + 1e-4f) Quad(P(oxb, oya, r), P(w - br, i, r), P(w - br, h - i, r), P(oxb, oyb, r), Vector3.forward, ring, ringStrip, 0, false);
+                    // the reveal, then the pane (the furnace glow, a window's glass, or the door leaf)
+                    if (!jl) Quad(P(oxa, oya, r), P(oxa, oya, pz), P(oxa, oyb, pz), P(oxa, oyb, r), Vector3.right, trim, StripTrim, 0, false);
+                    if (!jr) Quad(P(oxb, oya, r), P(oxb, oya, pz), P(oxb, oyb, pz), P(oxb, oyb, r), Vector3.left, trim, StripTrim, 0, false);
+                    Quad(P(oxa, oya, r), P(oxb, oya, r), P(oxb, oya, pz), P(oxa, oya, pz), Vector3.up, trim, StripTrim, 0, false);
+                    Quad(P(oxa, oyb, r), P(oxb, oyb, r), P(oxb, oyb, pz), P(oxa, oyb, pz), Vector3.down, trim, StripTrim, 0, false);
+                    Face(oxa, oxb, oya, oyb, pz, PaneColour(p, it, mass), p.Glow || p.Window ? StripPane : StripDoor, h, p.Glow || it.Lit);
                     break;
                 }
                 case KitShape.Pier:
@@ -124,6 +399,18 @@ namespace Hardlight.Runtime.Dressing
                 }
             }
             buf = null;
+        }
+
+        // A framed piece's opening (piece metres): a window by its variant (standard, small, slit), the furnace band (to the bay's edge on a
+        // joined side), the roller door (most of its 8 x 8 m) or the personnel door (a narrow leaf from just above the street).
+        static void Opening(KitPiece p, in KitInstance it, float w, float h, out float xa, out float xb, out float ya, out float yb)
+        {
+            float m = Mathf.Min(p.Inset, Mathf.Min(w, h) * 0.25f), mx = m, my = m;
+            if (p.Window && it.Variant == KitPlan.VSmall) { mx = Mathf.Min(1.1f, w * 0.3f); my = Mathf.Min(1.0f, h * 0.3f); }
+            else if (p.Window && it.Variant == KitPlan.VSlit) { mx = Mathf.Min(1.55f, w * 0.4f); my = Mathf.Min(0.45f, h * 0.2f); }
+            xa = mx; xb = w - mx; ya = my; yb = h - my;
+            if (p.Glow) { if ((it.Join & 1) != 0) xa = 0f; if ((it.Join & 2) != 0) xb = w; }
+            if (KitCatalog.IndexOf(p.Id) == KitCatalog.BayLoadingDoor && it.W == KitPlan.PersonnelDoor) { xa = w * 0.5f - 0.9f; xb = w * 0.5f + 0.9f; ya = 0.3f; yb = Mathf.Min(h - 1f, 3.4f); }
         }
 
         // A framed piece's pane: the furnace band and a lit window are the glow material (white vertex colour, the warm comes from the material),
@@ -170,13 +457,35 @@ namespace Hardlight.Runtime.Dressing
             }
         }
 
-        // A tooth cap: a shell over the tooth's box (x along the hall, z across the tooth), chamfered along its top edges at LOD0; an end at
-        // the hall's wall (Wrap) is closed flush with it.
-        static void Cap(in KitInstance it, KitPiece p, bool low, Color32 col)
+        // A pipe: a square section PipeW wide standing PipeZ0 off the wall, out to the piece's relief; a downpipe straddles its bay line
+        // (x = 0) from the instance's foot to its top, a run lies along the floor line across its bay. Its back is never seen.
+        static void Pipe(in KitInstance it, KitPiece p, Color32 col)
+        {
+            float z0 = PipeZ0, z1 = p.Relief, hw = PipeW * 0.5f;
+            if (it.Variant == KitPlan.VDown)
+            {
+                float x0 = -hw, x1 = hw, y0 = 0f, y1 = it.Hgt;
+                Quad(P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1), Vector3.forward, col, StripTrim, 0, false);
+                Quad(P(x0, y0, z0), P(x0, y0, z1), P(x0, y1, z1), P(x0, y1, z0), Vector3.left, col, StripTrim, 0, false);
+                Quad(P(x1, y0, z0), P(x1, y0, z1), P(x1, y1, z1), P(x1, y1, z0), Vector3.right, col, StripTrim, 0, false);
+            }
+            else
+            {
+                float x0 = 0f, x1 = it.W, y0 = 0.5f - hw, y1 = 0.5f + hw;
+                Quad(P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1), Vector3.forward, col, StripTrim, 0, false);
+                Quad(P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1), Vector3.up, col, StripTrim, 0, false);
+                Quad(P(x0, y0, z0), P(x1, y0, z0), P(x1, y0, z1), P(x0, y0, z1), Vector3.down, col, StripTrim, 0, false);
+            }
+        }
+
+        // A tooth cap: a shell over the tooth's box (x along the hall, z across the tooth), chamfered along its top edges at LOD0; its north
+        // face is the glazing (dark glass); an end at the hall's wall (Wrap) is closed flush with it.
+        static void Cap(in KitInstance it, KitPiece p, bool low, Color32 mass, Color32 col)
         {
             float w = it.W, d = it.Depth, r = low ? KitCatalog.Skin : p.Relief, b = low ? 0f : p.Bevel;
             float x0 = (it.Wrap & 1) != 0 ? -KitCatalog.Skin : 0f, x1 = (it.Wrap & 2) != 0 ? w + KitCatalog.Skin : w;
             float zl = -r, zh = d + r, yt = it.Hgt + r;
+            var glass = new Color32((byte)(mass.r * 0.33f), (byte)(mass.g * 0.33f), (byte)(mass.b * 0.33f), 255);
             Quad(P(x0, yt, zl + b), P(x1, yt, zl + b), P(x1, yt, zh - b), P(x0, yt, zh - b), Vector3.up, col, StripTrim, 0, false);
             if (b > 0f)
             {
@@ -184,7 +493,7 @@ namespace Hardlight.Runtime.Dressing
                 Quad(P(x0, yt - b, zh), P(x1, yt - b, zh), P(x1, yt, zh - b), P(x0, yt, zh - b), new Vector3(0, 1, 1), col, StripTrim, 0, false);
             }
             Quad(P(x0, 0, zl), P(x1, 0, zl), P(x1, yt - b, zl), P(x0, yt - b, zl), Vector3.back, col, StripTrim, yt, false);
-            Quad(P(x0, 0, zh), P(x1, 0, zh), P(x1, yt - b, zh), P(x0, yt - b, zh), Vector3.forward, col, StripTrim, yt, false);
+            Quad(P(x0, 0, zh), P(x1, 0, zh), P(x1, yt - b, zh), P(x0, yt - b, zh), Vector3.forward, glass, StripPane, yt, false);
             for (int end = 0; end < 2; end++)
             {
                 if ((it.Wrap & (1 << end)) == 0) continue;
@@ -192,6 +501,33 @@ namespace Hardlight.Runtime.Dressing
                 Quad(P(x, 0, zl), P(x, yt - b, zl), P(x, yt - b, zh), P(x, 0, zh), hint, col, StripTrim, 0, false);
                 if (b > 0f) Quad(P(x, yt - b, zl), P(x, yt, zl + b), P(x, yt, zh - b), P(x, yt - b, zh), hint, col, StripTrim, 0, false);
             }
+        }
+
+        // The slope over a roof gap: from the roof (just off the last tooth's glazing) up to the next tooth's top (its cap's crest), so the
+        // roof reads as slope, crest, glazed drop; an end at the hall's wall is a closed triangle.
+        static void Slope(in KitInstance it, KitPiece p, bool low, Color32 col)
+        {
+            float w = it.W, r = low ? KitCatalog.Skin : p.Relief;
+            float x0 = (it.Wrap & 1) != 0 ? -KitCatalog.Skin : 0f, x1 = (it.Wrap & 2) != 0 ? w + KitCatalog.Skin : w;
+            float za = r, zb = it.Depth - r, yb = it.Hgt + r, ya = KitCatalog.Skin;
+            Quad(P(x0, ya, za), P(x1, ya, za), P(x1, yb, zb), P(x0, yb, zb), new Vector3(0, 1, -1), col, StripTrim, yb, false);
+            for (int end = 0; end < 2; end++)
+            {
+                if ((it.Wrap & (1 << end)) == 0) continue;
+                float x = end == 0 ? x0 : x1; var hint = end == 0 ? Vector3.left : Vector3.right;
+                Tri(P(x, ya, za), P(x, yb, zb), P(x, ya, zb), hint, col);
+            }
+        }
+
+        // One triangle in piece space, turned to face hint, with its own three vertices (hard normals).
+        static void Tri(Vector3 a, Vector3 b, Vector3 c, Vector3 hint, Color32 col)
+        {
+            var n = Vector3.Cross(b - a, c - a);
+            if (Vector3.Dot(n, hint) < 0f) { var t = b; b = c; c = t; n = -n; }
+            var wn = (ax * n.x + Vector3.up * n.y + ou * n.z).normalized;
+            int i0 = buf.V.Count;
+            Vert(a, wn, col, StripTrim, 0); Vert(b, wn, col, StripTrim, 0); Vert(c, wn, col, StripTrim, 0);
+            buf.Tri.Add(i0); buf.Tri.Add(i0 + 1); buf.Tri.Add(i0 + 2);
         }
 
         // One quad in piece space, turned to face hint, with its own four vertices (hard normals). vh > 0 maps the strip over the piece
@@ -211,7 +547,8 @@ namespace Hardlight.Runtime.Dressing
         {
             buf.V.Add(org + ax * p.x + Vector3.up * p.y + ou * p.z);
             buf.N.Add(wn); buf.C.Add(col);
-            buf.Uv.Add(vh > 0f ? new Vector2(p.x / KitCatalog.Bay, (strip + 0.08f + 0.84f * Mathf.Clamp01(p.y / vh)) / Strips) : new Vector2(0.5f, (strip + 0.5f) / Strips));
+            float lo = stripV[strip * 2], hi = stripV[strip * 2 + 1];
+            buf.Uv.Add(vh > 0f ? new Vector2(p.x / KitCatalog.Bay, lo + (hi - lo) * Mathf.Clamp01(p.y / vh)) : new Vector2(0.5f, (lo + hi) * 0.5f));
         }
     }
 }

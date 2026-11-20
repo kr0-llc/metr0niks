@@ -8,8 +8,8 @@ using RInk = Hardlight.Gen.Ink;
 
 namespace Hardlight.Runtime
 {
-    // The Foundry Belt building kit as a view layer (kit plan slice 1, TDD-D52 proposed; design/city-planning.md section 13): skins on the
-    // halls and the flank shed, behind `look kit` (Dressing.LookProfile.Kit, off by default; off is today's district exactly).
+    // The Foundry Belt building kit as a view layer (kit plan slices 1 and 2, TDD-D52 proposed; design/city-planning.md section 13): skins on the
+    // halls, flank shed, smelter, scale house and spire base, behind `look kit` (Dressing.LookProfile.Kit, off by default; off is today's district exactly).
     // The sim's voxels stay the truth: nothing here writes a cell, a collider or a rule. KitPlan says which piece goes where (from the same
     // seed, on its own stream); KitMeshes writes the pieces; this file merges them into one mesh per 64 m kit chunk, per LOD, with a submesh
     // per material (the set material and the glow), and picks the LOD from the camera SetLens hands over: LOD1 is merged for every chunk at
@@ -25,8 +25,9 @@ namespace Hardlight.Runtime
             public bool Dirty; public int Lod = 1; public float X0, Z0;
         }
 
-        /// <summary>Where the Foundry's layout comes from (slice 1: FoundryGen once more on the district's seed; slice 2 hands a reference over). A test may swap it.</summary>
-        public static System.Func<int, FoundryLevel> FoundryLayout = seed => FoundryGen.Generate(seed, 1, DistrictProfile.Foundry);
+        /// <summary>Where the Foundry's layout comes from when the district's level carries none (slice 2: the level's own unhashed
+        /// `RaidLevel.Foundry` reference, so no second FoundryGen.Generate; a test may set this to supply one). Null by default.</summary>
+        public static System.Func<int, FoundryLevel> FoundryLayout;
         /// <summary>The WebGL rings and budget (a test sets it; null follows the platform).</summary>
         public static bool? FoundryKitWeb;
 
@@ -37,7 +38,7 @@ namespace Hardlight.Runtime
         readonly HashSet<Material> fkStreet = new HashSet<Material>();
         readonly KitBuffer fkBuf = new KitBuffer();
         readonly Color32[] fkColour = new Color32[Bands * 64 * 3]; readonly bool[] fkColourSet = new bool[Bands * 64 * 3];
-        Material[] fkMats; Material[] fkMatsPlain; Texture2D fkAtlas; MeshRenderer fkProbe;
+        Material[] fkMats; Material[] fkMatsPlain; Texture2D fkAtlas; bool fkAtlasOwned; MeshRenderer fkProbe;
         bool fkHidden, fkKinds, fkEyeSet; Vector3 fkEye;
 
         public bool FoundryKitMounted => fkRoot != null;
@@ -58,6 +59,8 @@ namespace Hardlight.Runtime
         /// <summary>Milliseconds the last mount spent on the layout and plan, and on the LOD1 merge of every chunk (the load budget rows).</summary>
         public double FoundryKitPlanMs { get; private set; }
         public double FoundryKitMergeMs { get; private set; }
+        /// <summary>True when the kit draws with the trim atlas asset (ASSET-081), false with the placeholder it made (and owns).</summary>
+        public bool FoundryKitAtlasAsset => fkAtlas != null && !fkAtlasOwned;
 
         static bool KitWeb => FoundryKitWeb ?? Application.platform == RuntimePlatform.WebGLPlayer;
 
@@ -81,12 +84,12 @@ namespace Hardlight.Runtime
         void MountFoundryKit()
         {
             UnmountFoundryKit();
-            if (!LookProfile.Kit || district == null || district.Level == null || district.Level.Profile != ProfileId.FoundryBelt || FoundryLayout == null) return;
+            if (!LookProfile.Kit || district == null || district.Level == null || district.Level.Profile != ProfileId.FoundryBelt) return;
             var sw = System.Diagnostics.Stopwatch.StartNew();
             int seed = district.Level.Seed; var g = district.Grid;
             if (fkPlan == null || fkPlanSeed != seed)
             {
-                var layout = FoundryLayout(seed);
+                var layout = district.Level.Foundry ?? FoundryLayout?.Invoke(seed);
                 if (layout == null || layout.Level == null || layout.Level.Grid == null) return;
                 var lg = layout.Level.Grid;
                 if (lg.W != g.W || lg.H != g.H || lg.D != g.D) return;   // not this district's layout: keep the voxel look
@@ -144,7 +147,11 @@ namespace Hardlight.Runtime
 
         void BuildKitMaterials()
         {
-            fkAtlas = KitMeshes.BuildAtlas();
+            // the trim atlas (ASSET-081) through HlMeshRefs, with its strip table for the code-built stand-ins; the placeholder made in code without it
+            fkAtlas = HlMeshRefs.Texture(KitMeshes.AtlasName); fkAtlasOwned = fkAtlas == null;
+            var refs = HlMeshRefs.Instance;
+            KitMeshes.SetStrips(!fkAtlasOwned && refs != null ? refs.foundryKitStrips : null);
+            if (fkAtlasOwned) fkAtlas = KitMeshes.BuildAtlas();
             var lit = Feel.HlPalette.Lit;
             var set = new Material(lit) { name = "foundry kit f", enableInstancing = true };
             set.SetColor("_BaseColor", Color.white); set.SetFloat("_UseVertexColor", 1f); set.SetTexture("_BaseMap", fkAtlas);
@@ -193,7 +200,7 @@ namespace Hardlight.Runtime
             UnmountFoundryKit();
             if (fkMats != null) foreach (var m in fkMats) if (m != null) Gone(m);
             fkMats = null; fkMatsPlain = null;
-            if (fkAtlas != null) Gone(fkAtlas);
+            if (fkAtlas != null && fkAtlasOwned) Gone(fkAtlas);   // the asset atlas is not ours to destroy
             fkAtlas = null;
         }
 

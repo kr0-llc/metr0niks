@@ -13,11 +13,13 @@ namespace Hardlight.Runtime.Dressing
         public int Piece;                 // KitCatalog.Pieces index
         public KitSet Set;
         public KitBuilding Kind; public KitZone Zone;
-        public int Building;              // KitPlanResult.Buildings index (halls in FoundryLevel.Halls order, the shed last)
+        public int Building;              // KitPlanResult.Buildings index (halls in FoundryLevel.Halls order, then the shed, smelter, scale house, spire)
         public int Face, U, W, Y, Hgt;    // U: metres along the face from its start
         public int X, Z, Depth;
         public byte Mass, Trim, Tone;     // ink roles (Hardlight.Gen.Ink bytes) and the trim tone step 0..2
         public byte Wrap;                 // 1: the low end turns the corner (or is a roof piece's end at the wall), 2: the high end
+        public byte Variant;              // the piece's variant (KitPlan.V*: bay styles, window sizes, the roof cap or slope, a downpipe or a run)
+        public byte Join;                 // a furnace band bay: 1 its low neighbour is band too, 2 its high one (the strip runs on unbroken)
         public bool Lit;                  // a window bay whose pane is lit (about one bay in six, from the seed)
         public bool Flat;                 // K10: it faces a guarded cell under 12 m, so it draws as the flat skin (no relief)
         public int[] Cells;               // grid indices of sampled voxels behind it: the view asks the district which chunks own them
@@ -25,9 +27,11 @@ namespace Hardlight.Runtime.Dressing
 
     public struct KitBuildingInfo
     {
-        public Rect2 Rect; public KitBuilding Kind;
-        public int Height, Mid, Top;      // wall height; middle floors; the top band (4 to 7 m, it absorbs the remainder)
-        public int Tone, BandPct, Doors;  // the variation draws: trim tone 0..2, furnace band share of the bays (60, 80, 100), doors placed
+        public Rect2 Rect; public KitBuilding Kind; public KitSet Set;
+        public int Height, Base, Mid, Top; // wall height; the base (8 m, the scale house 4); middle floors; the top band (4 to 7 m, it absorbs the remainder)
+        public int Doors;                 // doors placed
+        // the variation tuple (section 13): door bay, band length, trim tone, wall rhythm, pipe corner. Same-kind buildings within 32 m differ in 2 or more.
+        public int Door, BandPct, Tone, Rhythm, Pipe;
     }
 
     public sealed class KitPlanResult
@@ -35,6 +39,7 @@ namespace Hardlight.Runtime.Dressing
         public readonly List<KitInstance> Instances = new List<KitInstance>();
         public readonly List<KitBuildingInfo> Buildings = new List<KitBuildingInfo>();
         public int Skipped;               // slots left bare because the wall behind is not whole or something stands against it
+        public int Dropped;               // clutter and roof slopes left out by K11 (a sight line) or K12 (a roof mark's 8 m ring)
         public bool[] Guard;              // per (x, z) cell: a street, apron, plaza, lane, rail, pad or support cell (K10)
         public int L, D;
 
@@ -48,24 +53,81 @@ namespace Hardlight.Runtime.Dressing
             foreach (var i in Instances)
             {
                 U(i.Piece); U((int)i.Set); U((int)i.Kind); U((int)i.Zone); U(i.Building); U(i.Face); U(i.U); U(i.W); U(i.Y); U(i.Hgt);
-                U(i.X); U(i.Z); U(i.Depth); U(i.Mass); U(i.Trim); U(i.Tone); U(i.Wrap); U(i.Flat ? 1 : 0); U(i.Lit ? 1 : 0);
+                U(i.X); U(i.Z); U(i.Depth); U(i.Mass); U(i.Trim); U(i.Tone); U(i.Wrap); U(i.Variant); U(i.Join); U(i.Flat ? 1 : 0); U(i.Lit ? 1 : 0);
                 if (i.Cells != null) foreach (int c in i.Cells) U(c);
             }
-            U(Skipped);
+            foreach (var b in Buildings) { U(b.Door); U(b.BandPct); U(b.Tone); U(b.Rhythm); U(b.Pipe); }
+            U(Skipped); U(Dropped);
             return h;
         }
     }
 
-    // Which kit piece goes where on the Foundry Belt's halls and flank shed (slice 1 of the kit plan). Pure and engine-free: it reads the
-    // layout FoundryGen drew and its grid, writes no voxel, and draws from its own SplitMix64 stream per building (the seed folded with a
-    // constant), never the sim's, so the kit on or off gives the same sim hash (K3) and one seed gives one kit (K5).
+    // Which kit piece goes where on the Foundry Belt's buildings (slices 1 and 2 of the kit plan): the halls, the flank shed, the smelter, the
+    // scale house and the control spire's base, each from its section 13 recipe. Pure and engine-free: it reads the layout FoundryGen drew and
+    // its grid, writes no voxel, and draws from its own SplitMix64 stream per building (the seed folded with a constant), never the sim's, so
+    // the kit on or off gives the same sim hash (K3) and one seed gives one kit (K5).
     public static class KitPlan
     {
         public const int North = 0, East = 1, South = 2, West = 3, Roof = 4;
         // A wall face's frame on the ground plane: the way it runs and the way it looks. Each is the north face turned a quarter (no mirror).
         public static readonly int[] AlongX = { 1, 0, -1, 0, 1 }, AlongZ = { 0, -1, 0, 1, 0 }, OutX = { 0, 1, 0, -1, 0 }, OutZ = { 1, 0, -1, 0, 1 };
         const int SeedFold = 486187739, SeedAdd = 0x4B17, BuildingFold = 7919;
-        public const int PlatedPct = 25, DoorGap = 3, LitPct = 16;   // LitPct: the share of window bays that glow, the voxel facade's 16 % of cells (HlInkLit step(0.84))
+        public const int DoorGap = 3, LitPct = 16;   // LitPct: the share of window bays that glow, the voxel facade's 16 % of cells (HlInkLit step(0.84))
+        public const int Near = 32;                  // K5: same-kind buildings this close (rect to rect) differ in 2 or more tuple fields
+        public const int MarkRing = 8;               // K12: no roof dressing within 8 m of a roof mark
+        public const int RoofMarkLow = 4;            // a mark counts as on a roof from this height up
+        public const float PipeHalf = 0.25f;         // a downpipe's half width either side of its bay line
+
+        // ---- variants (KitInstance.Variant)
+        public const byte VPlain = 0, VPilaster = 1, VRail = 2;          // bay-blank (the base always carries a plinth)
+        public const byte VWindow = 0, VSmall = 1, VSlit = 2;            // bay-window
+        public const byte VCap = 0, VSlope = 1;                          // sawtooth-roof-segment: the shell over the voxel tooth, the angled slope over the gap
+        public const byte VDown = 0, VRun = 1;                           // pipe-run: a downpipe on a bay line, a run along a floor line
+        public const int PersonnelDoor = 4;                              // a bay-loading-door 4 m wide is the personnel door (8 m: the roller door)
+
+        // A wall rhythm: a cycle of (piece, variant), read by bay index, so two neighbouring bays always differ (each cycle has no two equal
+        // neighbours, its ends included). Three rhythms a recipe: the tuple's Rhythm field picks one.
+        static int Pv(int piece, int variant) => piece * 8 + variant;
+        static readonly int Bb0 = Pv(KitCatalog.BayBlank, VPlain), Bb1 = Pv(KitCatalog.BayBlank, VPilaster), Bb2 = Pv(KitCatalog.BayBlank, VRail),
+            W0 = Pv(KitCatalog.BayWindow, VWindow), W1 = Pv(KitCatalog.BayWindow, VSmall), W2 = Pv(KitCatalog.BayWindow, VSlit), P0 = Pv(KitCatalog.BayPlated, 0);
+
+        sealed class Recipe
+        {
+            public KitBuilding Kind; public KitSet Set; public byte Mass, Trim, CapTrim; public int Base, Cap;
+            public int[][] Mid, BaseRow;   // rhythms for the middle floors and the base bays
+            public bool Band, Teeth, Pipes, Rollers, Personnel; public int RollerFace = -1;   // RollerFace -1: the long faces
+        }
+
+        // Section 13's recipes, as the section 12 kinds exist in FoundryGen's layout.
+        static readonly Recipe Hall = new Recipe
+        {
+            Kind = KitBuilding.Hall, Set = KitSet.F, Mass = Ink.Slate, Trim = Ink.Rust, CapTrim = Ink.Rust, Base = KitCatalog.HallBase, Cap = KitCatalog.Cornice,
+            // a hall is mostly mass and its furnace strip: a window bay in every three or four
+            Mid = new[] { new[] { W0, Bb1, Bb0, Bb1 }, new[] { W0, Bb0, Bb2, Bb0 }, new[] { Bb1, W1, Bb0, Bb2, Bb0 } }, BaseRow = new[] { new[] { Bb0, Bb1 }, new[] { Bb1, Bb0 }, new[] { Bb0, Bb2, Bb1, Bb2 } },
+            Band = true, Teeth = true, Pipes = true, Rollers = true, Personnel = true,
+        };
+        static readonly Recipe Shed = new Recipe
+        {
+            Kind = KitBuilding.Shed, Set = KitSet.F, Mass = Ink.Rust, Trim = Ink.Ochre, CapTrim = Ink.Ochre, Base = KitCatalog.HallBase, Cap = KitCatalog.Parapet,
+            Mid = new[] { new[] { Bb0, P0 }, new[] { Bb1, P0, Bb0, P0 }, new[] { P0, Bb0, Bb1 } }, BaseRow = new[] { new[] { Bb0, Bb1 }, new[] { Bb1, Bb0 }, new[] { Bb0, Bb2 } },
+            Pipes = true, Rollers = true, RollerFace = East,
+        };
+        static readonly Recipe Smelter = new Recipe
+        {
+            Kind = KitBuilding.Smelter, Set = KitSet.F, Mass = Ink.Rust, Trim = Ink.Ochre, CapTrim = Ink.Ochre, Base = KitCatalog.HallBase, Cap = KitCatalog.Cornice,
+            Mid = new[] { new[] { W1, Bb0 }, new[] { W1, Bb1 }, new[] { W1, Bb0, W1, Bb1 } }, BaseRow = new[] { new[] { Bb0, Bb1 }, new[] { Bb1, Bb2 }, new[] { Bb2, Bb0 } },
+            Pipes = true, Rollers = true, RollerFace = East,
+        };
+        static readonly Recipe ScaleHouse = new Recipe
+        {
+            Kind = KitBuilding.ScaleHouse, Set = KitSet.St, Mass = Ink.Slate, Trim = Ink.Slate, CapTrim = Ink.AwnRed, Base = KitCatalog.Floor, Cap = KitCatalog.Parapet,
+            Mid = new[] { new[] { Bb0, Bb1 }, new[] { Bb0, Bb1 }, new[] { Bb0, Bb1 } }, BaseRow = new[] { new[] { W0, Bb0 }, new[] { Bb0, W0 }, new[] { W0, Bb1 } },
+        };
+        static readonly Recipe Spire = new Recipe
+        {
+            Kind = KitBuilding.Spire, Set = KitSet.St, Mass = Ink.Indigo, Trim = Ink.Slate, CapTrim = Ink.Slate, Base = KitCatalog.HallBase, Cap = KitCatalog.Cornice,
+            Mid = new[] { new[] { W2, Bb0, Bb1, Bb0 }, new[] { W2, Bb1, Bb0, Bb1 }, new[] { W2, Bb0, Bb2, Bb0 } }, BaseRow = new[] { new[] { Bb0, Bb2 }, new[] { Bb2, Bb0 }, new[] { Bb0, Bb1, Bb2, Bb1 } },
+        };
 
         // A seeded 0..99 for one window bay: its own hash, so it draws nothing from a building's stream.
         static int LitRoll(int seed, int building, int face, int bay, int floor)
@@ -88,12 +150,15 @@ namespace Hardlight.Runtime.Dressing
         }
 
         /// A hall mass of height h is the 8 m base + mid floors of 4 m + the top band, which takes the 0 to 3 m left over. False under 12 m.
-        public static bool Floors(int h, out int mid, out int top)
+        public static bool Floors(int h, out int mid, out int top) => Floors(h, KitCatalog.HallBase, out mid, out top);
+
+        /// A mass with a base of baseH: base + mid floors of 4 m + the top band (4 to 7 m). False under baseH + 4.
+        public static bool Floors(int h, int baseH, out int mid, out int top)
         {
             mid = 0; top = 0;
-            if (h < KitCatalog.HallBase + KitCatalog.TopBand) return false;
-            mid = (h - KitCatalog.HallBase - KitCatalog.TopBand) / KitCatalog.Floor;
-            top = h - KitCatalog.HallBase - mid * KitCatalog.Floor;
+            if (h < baseH + KitCatalog.TopBand) return false;
+            mid = (h - baseH - KitCatalog.TopBand) / KitCatalog.Floor;
+            top = h - baseH - mid * KitCatalog.Floor;
             return true;
         }
 
@@ -121,6 +186,16 @@ namespace Hardlight.Runtime.Dressing
         public static int ChunkKey(in KitInstance i) => ChunkKey(i.X, i.Z);
         public static int ChunkKey(int x, int z) => (Math.Max(0, z) / KitCatalog.ChunkM) * 1024 + Math.Max(0, x) / KitCatalog.ChunkM;
 
+        /// The tuple fields two buildings differ in (K5): door bay, band length, trim tone, wall rhythm, pipe corner.
+        public static int Differ(in KitBuildingInfo a, in KitBuildingInfo b) =>
+            (a.Door != b.Door ? 1 : 0) + (a.BandPct != b.BandPct ? 1 : 0) + (a.Tone != b.Tone ? 1 : 0) + (a.Rhythm != b.Rhythm ? 1 : 0) + (a.Pipe != b.Pipe ? 1 : 0);
+
+        /// K5's neighbours: two footprints 32 m or less apart, edge to edge.
+        public static bool Neighbours(Rect2 a, Rect2 b) => a.GapSq(b) <= (long)Near * Near;
+
+        // A lane's centreline point's z, whether the profile's (x, z) or the mission's (x, 0, z).
+        static int Lz(int[] q) => q.Length >= 3 ? q[2] : q[1];
+
         /// K10's cells: every street, the yard apron, the stop plazas, the Convoy lanes, the rail band, the pads and the Strike supports.
         public static bool[] GuardCells(DistrictProfile p, MissionLayout m)
         {
@@ -134,7 +209,7 @@ namespace Hardlight.Runtime.Dressing
             {
                 if (q == null) return;
                 for (int i = 0; i + 1 < q.Length; i++)
-                    Fill(new Rect2(Math.Min(q[i][0], q[i + 1][0]) - half, Math.Min(q[i][1], q[i + 1][1]) - half, Math.Max(q[i][0], q[i + 1][0]) + half, Math.Max(q[i][1], q[i + 1][1]) + half));
+                    Fill(new Rect2(Math.Min(q[i][0], q[i + 1][0]) - half, Math.Min(Lz(q[i]), Lz(q[i + 1])) - half, Math.Max(q[i][0], q[i + 1][0]) + half, Math.Max(Lz(q[i]), Lz(q[i + 1])) + half));
             }
             if (p.Streets != null) foreach (var s in p.Streets) Fill(s.Area);
             if (p.StopPlaza != null) foreach (var r in p.StopPlaza) Fill(r);
@@ -150,6 +225,68 @@ namespace Hardlight.Runtime.Dressing
                         if (s.Support != null && s.Support.Length >= 3) Fill(new Rect2(s.Support[0], s.Support[2], s.Support[0] + 1, s.Support[2] + 1));
             }
             return g;
+        }
+
+        // ---- K11 rule 3: the sight lines no dressing may cross (from a Perch, SniperSpot or Turret mark to the lane and to the disc)
+
+        /// A sight segment in plan metres (y up from the street top).
+        public struct Sight { public float Ax, Ay, Az, Bx, By, Bz; }
+        public const int SightStep = 16;      // lane samples every 16 m along both branches
+        public const float SightEye = 4f;     // aimed at a mech's middle over the lane
+
+        public static List<Sight> SightLines(FoundryLevel f)
+        {
+            var o = new List<Sight>();
+            if (f == null || f.Level == null || f.Profile == null) return o;
+            var targets = new List<float[]>();
+            void Lane(int[][] q)
+            {
+                if (q == null) return;
+                for (int i = 0; i + 1 < q.Length; i++)
+                {
+                    float ax = q[i][0], az = Lz(q[i]), bx = q[i + 1][0], bz = Lz(q[i + 1]);
+                    float len = (float)Math.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
+                    for (float s = 0; s < len; s += SightStep) targets.Add(new[] { ax + (bx - ax) * s / len, SightEye, az + (bz - az) * s / len });
+                }
+            }
+            Lane(f.Profile.ConvoyRoute); Lane(FoundryGen.BranchB(f.Profile));
+            if (f.T != null && f.T.Length >= 3) targets.Add(new float[] { f.T[0], f.T[1] + 1, f.T[2] });
+            foreach (var m in f.Level.Marks)
+            {
+                if (m.Kind != MarkKind.Perch && m.Kind != MarkKind.SniperSpot && m.Kind != MarkKind.Turret) continue;
+                foreach (var t in targets) o.Add(new Sight { Ax = m.X + 0.5f, Ay = m.Y + 2f, Az = m.Z + 0.5f, Bx = t[0], By = t[1], Bz = t[2] });
+            }
+            return o;
+        }
+
+        /// The box a wall or roof piece fills in plan metres (x, y, z), its relief included (a downpipe straddles its bay line).
+        public static void Box(in KitInstance i, float relief, out float x0, out float y0, out float z0, out float x1, out float y1, out float z1)
+        {
+            if (i.Face == Roof) { x0 = i.X; z0 = i.Z; x1 = i.X + i.W; z1 = i.Z + i.Depth; y0 = i.Y; y1 = i.Y + i.Hgt + relief; return; }
+            int f = i.Face;
+            bool down = KitCatalog.TryGet(i.Piece, out var p) && p.Shape == KitShape.Pipe && i.Variant == VDown;
+            float lo = down ? -PipeHalf : 0f, hi = down ? PipeHalf : i.W;
+            float ax = i.X + AlongX[f] * lo, az = i.Z + AlongZ[f] * lo, bx = i.X + AlongX[f] * hi, bz = i.Z + AlongZ[f] * hi;
+            x0 = Math.Min(ax, bx) + Math.Min(0f, OutX[f] * relief); x1 = Math.Max(ax, bx) + Math.Max(0f, OutX[f] * relief);
+            z0 = Math.Min(az, bz) + Math.Min(0f, OutZ[f] * relief); z1 = Math.Max(az, bz) + Math.Max(0f, OutZ[f] * relief);
+            y0 = i.Y; y1 = i.Y + i.Hgt;
+        }
+
+        /// True when the segment passes through the box (slab test).
+        public static bool Crosses(in Sight s, float x0, float y0, float z0, float x1, float y1, float z1)
+        {
+            float t0 = 0f, t1 = 1f;
+            bool Slab(float a, float b, float lo, float hi)
+            {
+                float d = b - a;
+                if (Math.Abs(d) < 1e-6f) return a >= lo && a <= hi;
+                float u0 = (lo - a) / d, u1 = (hi - a) / d;
+                if (u0 > u1) { float t = u0; u0 = u1; u1 = t; }
+                if (u0 > t0) t0 = u0;
+                if (u1 < t1) t1 = u1;
+                return t0 <= t1;
+            }
+            return Slab(s.Ax, s.Bx, x0, x1) && Slab(s.Ay, s.By, y0, y1) && Slab(s.Az, s.Bz, z0, z1);
         }
 
         /// The wall height of a footprint in the grid: the lowest column top that a quarter or more of its west edge shares (the teeth
@@ -178,100 +315,233 @@ namespace Hardlight.Runtime.Dressing
         {
             var res = new KitPlanResult();
             if (f == null || f.Level == null || f.Level.Grid == null || f.Profile == null || f.Level.VoxPerM != 1) return res;
-            var b = new B { G = f.Level.Grid, P = f.Profile, Res = res };
+            var b = new B { G = f.Level.Grid, P = f.Profile, Res = res, Marks = f.Level.Marks };
             res.L = f.Profile.L; res.D = f.Profile.D;
             res.Guard = GuardCells(f.Profile, f.Mission);
-            for (int i = 0; i < f.Halls.Count; i++) b.Building(f.Halls[i], KitBuilding.Hall, seed);
-            if (f.Shed.W > 0 && f.Shed.D > 0) b.Building(f.Shed, KitBuilding.Shed, seed);
+            for (int i = 0; i < f.Halls.Count; i++) b.Building(f.Halls[i], Hall, seed);
+            if (f.Shed.W > 0 && f.Shed.D > 0) b.Building(f.Shed, Shed, seed);
+            var p = f.Profile;
+            if (p.Smelter.W > 0 && p.Smelter.D > 0) b.Building(p.Smelter, Smelter, seed);
+            if (p.ScaleHouse.W > 0 && p.ScaleHouse.D > 0) b.Building(p.ScaleHouse, ScaleHouse, seed);
+            if (p.Spire.W > 0 && p.Spire.D > 0) b.Building(p.Spire, Spire, seed);
+            DropBlindingClutter(res, SightLines(f));
             return res;
+        }
+
+        // K11 rule 3: a clutter piece whose box a sight line crosses is left out (the lines cross walls only where a voxel blocks them anyway).
+        static void DropBlindingClutter(KitPlanResult res, List<Sight> lines)
+        {
+            if (lines.Count == 0) return;
+            int w = 0;
+            for (int k = 0; k < res.Instances.Count; k++)
+            {
+                var i = res.Instances[k];
+                bool keep = true;
+                if (KitCatalog.TryGet(i.Piece, out var p) && p.Clutter)
+                {
+                    Box(i, p.Relief, out float x0, out float y0, out float z0, out float x1, out float y1, out float z1);
+                    foreach (var s in lines)
+                    {
+                        if (Math.Max(s.Ax, s.Bx) < x0 || Math.Min(s.Ax, s.Bx) > x1 || Math.Max(s.Az, s.Bz) < z0 || Math.Min(s.Az, s.Bz) > z1 || Math.Max(s.Ay, s.By) < y0) continue;
+                        if (Crosses(s, x0, y0, z0, x1, y1, z1)) { keep = false; break; }
+                    }
+                }
+                if (keep) res.Instances[w++] = i; else res.Dropped++;
+            }
+            res.Instances.RemoveRange(w, res.Instances.Count - w);
         }
 
         sealed class B
         {
-            public VoxelGrid G; public DistrictProfile P; public KitPlanResult Res;
+            public VoxelGrid G; public DistrictProfile P; public KitPlanResult Res; public List<Mark> Marks;
             readonly List<int> cells = new List<int>();
             Rng R;                        // never readonly: Rng is a mutable struct
-            int index; KitBuilding kind; byte mass, trim, tone;
+            int index; Recipe rec; byte tone;
 
-            public void Building(Rect2 r, KitBuilding k, int seed)
+            public void Building(Rect2 r, Recipe recipe, int seed)
             {
-                index = Res.Buildings.Count; kind = k;
+                index = Res.Buildings.Count; rec = recipe;
                 R = new Rng(unchecked(seed * SeedFold + SeedAdd + index * BuildingFold));
                 // the variation draws, always taken in this order so one building's stream never depends on another's
-                tone = (byte)R.Range(0, 3);
+                int t = R.Range(0, 3);
                 int bandPct = 60 + 20 * R.Range(0, 3), doorsWanted = R.Range(1, 3), doorA = R.Range(0, 1 << 16), doorB = R.Range(0, 1 << 16);
-                // palette roles (section 13 recipes): hall = Slate mass, Rust trim; shed = Rust mass, Ochre trim (and no furnace band)
-                mass = k == KitBuilding.Hall ? Ink.Slate : Ink.Rust; trim = k == KitBuilding.Hall ? Ink.Rust : Ink.Ochre;
+                int rhythm = R.Range(0, 3), pipe = R.Range(0, 4);
+                var info = new KitBuildingInfo { Rect = r, Kind = recipe.Kind, Set = recipe.Set, Base = recipe.Base, BandPct = bandPct, Door = doorA % 4, Tone = t, Rhythm = rhythm, Pipe = pipe };
+                Distinct(ref info);
+                tone = (byte)info.Tone; rhythm = info.Rhythm; pipe = info.Pipe;
                 int h = WallTop(G, r);
-                var info = new KitBuildingInfo { Rect = r, Kind = k, Height = h, Tone = tone, BandPct = bandPct };
-                if (r.W <= 0 || r.D <= 0 || !Floors(h, out int mid, out int top)) { Res.Buildings.Add(info); return; }
+                info.Height = h;
+                if (r.W <= 0 || r.D <= 0 || !Floors(h, recipe.Base, out int mid, out int top)) { Res.Buildings.Add(info); return; }
                 info.Mid = mid; info.Top = top;
-                int longLen = Math.Max(r.W, r.D), topY = KitCatalog.HallBase + mid * KitCatalog.Floor;
+                int longLen = Math.Max(r.W, r.D), topY = recipe.Base + mid * KitCatalog.Floor;
+                int[] midRow = recipe.Mid[rhythm % recipe.Mid.Length], baseRow = recipe.BaseRow[rhythm % recipe.BaseRow.Length];
+                int personnelFace = -1;
+                if (recipe.Personnel)
+                    for (int k = 0; k < 4 && personnelFace < 0; k++) { int f = (info.Door + k) % 4; FaceOrigin(r, f, out _, out _, out int l); if (l != longLen) personnelFace = f; }
+                var bandAt = new List<int>(); var bandBay = new List<int>();
                 for (int f = 0; f < 4; f++)
                 {
                     FaceOrigin(r, f, out int ox, out int oz, out int len);
                     Face(len, out int c0, out int bays, out int c1);
                     bool turns = f == North || f == South;       // the north and south faces carry the corner round (one owner a corner, no overlap)
-                    // doors: a hall has 1 or 2 on each long face, the shed one toward the canyon street (its east face)
-                    int d1 = -1, d2 = -1;
-                    bool doorFace = k == KitBuilding.Hall ? len == longLen : f == East;
-                    if (doorFace && bays >= 4)
+                    // roller doors: a hall has 1 or 2 on each long face, the shed and the smelter one on their east face (toward the street or the
+                    // yard gate); a hall's personnel door is on one short face. A door goes in the first bay from its draw that is clear.
+                    var door = new int[bays];                    // 0 none, 1 a roller's first bay, 2 its second, 3 a personnel door
+                    bool rollerFace = recipe.Rollers && (recipe.RollerFace < 0 ? len == longLen : f == recipe.RollerFace);
+                    if (rollerFace && bays >= 4)
                     {
-                        d1 = 1 + (doorA + f * 7) % (bays - 3);
-                        if (k == KitBuilding.Hall && doorsWanted > 1)
+                        int d1 = Pick(f, ox, oz, c0, bays, 1 + (info.Door * 5 + doorA / 4 + f * 7) % (bays - 3), bays - 3, door);
+                        if (d1 >= 0 && recipe.RollerFace < 0 && doorsWanted > 1)
                         {
-                            int room = bays - 3 - (d1 + 2 + DoorGap);   // start bays left for a second door, one bay off the far corner
-                            if (room >= 0) d2 = d1 + 2 + DoorGap + (doorB + f * 13) % (room + 1);
+                            int first = d1 + 2 + DoorGap, room = bays - 3 - first;   // start bays left for a second door, one bay off the far corner
+                            if (room >= 0) Pick(f, ox, oz, c0, bays, first + (doorB + f * 13) % (room + 1), bays - 3, door, first);
                         }
                     }
-                    int bandN = Math.Max(1, bays * bandPct / 100), band0 = (bays - bandN) / 2;
-                    bool bandFace = k == KitBuilding.Hall && len == longLen && mid >= 1;
+                    if (f == personnelFace && bays >= 1)
+                    {
+                        int pd = bays / 2;
+                        if (Clear(f, ox, oz, c0 + pd * KitCatalog.Bay, PersonnelDoor, 0, recipe.Base)) door[pd] = 3;
+                    }
+                    int bandN = Math.Max(1, bays * info.BandPct / 100), band0 = (bays - bandN) / 2;
+                    bool bandFace = recipe.Band && len == longLen && mid >= 1;
 
-                    // corners: a pier from the street to the cornice, one segment a band so a broken chunk drops only its own
+                    // corners: one pier from the street to the cornice (the Blender pier keeps its foot and 8 m belt and stretches above it;
+                    // any chunk behind it that falls drops it); where something stands against the corner, one segment a band instead
                     for (int side = 0; side < 2; side++)
                     {
                         int u = side == 0 ? 0 : len - c1, w = side == 0 ? c0 : c1;
                         if (w <= 0) continue;
                         byte wrap = (byte)(!turns ? 0 : side == 0 ? 1 : 2);
-                        Wall(KitCatalog.CornerPier, KitZone.Base, f, ox, oz, u, w, 0, KitCatalog.HallBase, wrap);
-                        for (int m = 0; m < mid; m++) Wall(KitCatalog.CornerPier, KitZone.Middle, f, ox, oz, u, w, KitCatalog.HallBase + m * KitCatalog.Floor, KitCatalog.Floor, wrap);
+                        if (top > 1 && Clear(f, ox, oz, u, w, 0, h - 1) && Wall(KitCatalog.CornerPier, KitZone.Base, f, ox, oz, u, w, 0, h - 1, wrap)) continue;
+                        Wall(KitCatalog.CornerPier, KitZone.Base, f, ox, oz, u, w, 0, recipe.Base, wrap);
+                        for (int m = 0; m < mid; m++) Wall(KitCatalog.CornerPier, KitZone.Middle, f, ox, oz, u, w, recipe.Base + m * KitCatalog.Floor, KitCatalog.Floor, wrap);
                         if (top > 1) Wall(KitCatalog.CornerPier, KitZone.Top, f, ox, oz, u, w, topY, top - 1, wrap);
                     }
                     // bays
-                    bool doorOpen = false;                       // the bay before this one started a door that was placed
+                    bandAt.Clear(); bandBay.Clear();
                     for (int i = 0; i < bays; i++)
                     {
                         int u = c0 + i * KitCatalog.Bay;
-                        if (doorOpen) doorOpen = false;          // the door's second bay: its base is covered
-                        else if ((i == d1 || i == d2) && i + 1 < bays && Wall(KitCatalog.BayLoadingDoor, KitZone.Base, f, ox, oz, u, 2 * KitCatalog.Bay, 0, KitCatalog.HallBase, 0)) { info.Doors++; doorOpen = true; }
-                        else
+                        if (door[i] == 1 && Wall(KitCatalog.BayLoadingDoor, KitZone.Base, f, ox, oz, u, 2 * KitCatalog.Bay, 0, recipe.Base, 0)) info.Doors++;
+                        else if (door[i] == 3 && Wall(KitCatalog.BayLoadingDoor, KitZone.Base, f, ox, oz, u, PersonnelDoor, 0, recipe.Base, 0)) info.Doors++;
+                        else if (door[i] == 0 || door[i] == 1 || door[i] == 3)
                         {
-                            Wall(KitCatalog.BayBlank, KitZone.Base, f, ox, oz, u, KitCatalog.Bay, 0, KitCatalog.Floor, 0);
-                            Wall(KitCatalog.BayWindow, KitZone.Base, f, ox, oz, u, KitCatalog.Bay, KitCatalog.Floor, KitCatalog.Floor, 0, LitRoll(seed, index, f, i, -1) < LitPct);
+                            int pv = baseRow[i % baseRow.Length];
+                            Wall(pv / 8, KitZone.Base, f, ox, oz, u, KitCatalog.Bay, 0, recipe.Base, 0, pv / 8 == KitCatalog.BayWindow && LitRoll(seed, index, f, i, -1) < LitPct, (byte)(pv % 8));
+                            if (door[i] == 1 && i + 1 < bays) door[i + 1] = 0;   // a roller that did not fit after all: its second bay is a plain base bay too
                         }
                         for (int m = 0; m < mid; m++)
                         {
-                            int piece = KitCatalog.BayWindow; bool lit = false;
-                            if (bandFace && m == mid - 1 && i >= band0 && i < band0 + bandN) piece = KitCatalog.BayFurnaceBand;
-                            else if (k == KitBuilding.Shed && R.Range(0, 100) < PlatedPct) piece = KitCatalog.BayPlated;
-                            else lit = LitRoll(seed, index, f, i, m) < LitPct;
-                            Wall(piece, KitZone.Middle, f, ox, oz, u, KitCatalog.Bay, KitCatalog.HallBase + m * KitCatalog.Floor, KitCatalog.Floor, 0, lit);
+                            int y = recipe.Base + m * KitCatalog.Floor;
+                            if (bandFace && m == mid - 1 && i >= band0 && i < band0 + bandN)
+                            {
+                                if (Wall(KitCatalog.BayFurnaceBand, KitZone.Middle, f, ox, oz, u, KitCatalog.Bay, y, KitCatalog.Floor, 0)) { bandAt.Add(Res.Instances.Count - 1); bandBay.Add(i); }
+                                continue;
+                            }
+                            int pv = midRow[i % midRow.Length];
+                            bool lit = pv / 8 == KitCatalog.BayWindow && LitRoll(seed, index, f, i, m) < LitPct;
+                            Wall(pv / 8, KitZone.Middle, f, ox, oz, u, KitCatalog.Bay, y, KitCatalog.Floor, 0, lit, (byte)(pv % 8));
                         }
-                        if (top > 1) Wall(KitCatalog.BayBlank, KitZone.Top, f, ox, oz, u, KitCatalog.Bay, topY, top - 1, 0);
                     }
-                    // the top line: a cornice on a hall, a parapet on the shed, across corners and bays
-                    int cap = k == KitBuilding.Hall ? KitCatalog.Cornice : KitCatalog.Parapet;
+                    // the top band: a frieze in 8 m panels (two bays; an odd last bay alone), under the top line
+                    if (top > 1)
+                        for (int i = 0; i < bays; i += 2) Wall(KitCatalog.BayBlank, KitZone.Top, f, ox, oz, c0 + i * KitCatalog.Bay, (i + 1 < bays ? 2 : 1) * KitCatalog.Bay, topY, top - 1, 0);
+                    // the furnace strip runs on unbroken: each band bay knows whether its neighbours are band too
+                    for (int k = 0; k < bandAt.Count; k++)
+                    {
+                        var it = Res.Instances[bandAt[k]];
+                        it.Join = (byte)((k > 0 && bandBay[k - 1] == bandBay[k] - 1 ? 1 : 0) | (k + 1 < bandAt.Count && bandBay[k + 1] == bandBay[k] + 1 ? 2 : 0));
+                        Res.Instances[bandAt[k]] = it;
+                    }
+                    // the top line: a cornice or a parapet across corners and bays, in 8 m runs like the frieze under it
+                    int cap = recipe.Cap;
                     if (c0 > 0) Wall(cap, KitZone.Top, f, ox, oz, 0, c0, h - 1, 1, (byte)(turns ? 1 : 0));
-                    for (int i = 0; i < bays; i++) Wall(cap, KitZone.Top, f, ox, oz, c0 + i * KitCatalog.Bay, KitCatalog.Bay, h - 1, 1, 0);
+                    for (int i = 0; i < bays; i += 2) Wall(cap, KitZone.Top, f, ox, oz, c0 + i * KitCatalog.Bay, (i + 1 < bays ? 2 : 1) * KitCatalog.Bay, h - 1, 1, 0);
                     if (c1 > 0) Wall(cap, KitZone.Top, f, ox, oz, len - c1, c1, h - 1, 1, (byte)(turns ? 2 : 0));
+                    if (recipe.Pipes) Pipes(f, ox, oz, c0, bays, mid, top, topY, pipe, door, bandFace ? band0 : -1, bandFace ? bandN : 0, len == longLen);
                 }
-                if (k == KitBuilding.Hall) Teeth(r, h);
+                if (recipe.Teeth) Teeth(r, h);
                 Res.Buildings.Add(info);
             }
 
+            // K5: against every earlier building of its kind within 32 m, this one differs in 2 or more tuple fields. If the draws do not,
+            // the tone, rhythm and pipe corner step through their 36 combinations in a fixed order until they do (no draw is taken, so the
+            // stream does not move). Four neighbours rule out at most 32 combinations, so one is always left.
+            void Distinct(ref KitBuildingInfo info)
+            {
+                int t0 = info.Tone, r0 = info.Rhythm, p0 = info.Pipe;
+                for (int k = 0; k < 36; k++)
+                {
+                    info.Tone = (t0 + k % 3) % 3; info.Rhythm = (r0 + (k / 3) % 3) % 3; info.Pipe = (p0 + k / 9) % 4;
+                    bool ok = true;
+                    foreach (var o in Res.Buildings)
+                        if (o.Kind == info.Kind && Neighbours(o.Rect, info.Rect) && Differ(o, info) < 2) { ok = false; break; }
+                    if (ok) return;
+                }
+                info.Tone = t0; info.Rhythm = r0; info.Pipe = p0;
+            }
+
+            // The first start bay from `want` (wrapping inside first..last) where a 2-bay roller door is clear and its bays are free; -1 if none.
+            int Pick(int f, int ox, int oz, int c0, int bays, int want, int last, int[] door, int first = 1)
+            {
+                int n = last - first + 1;
+                if (n <= 0) return -1;
+                for (int k = 0; k < n; k++)
+                {
+                    int d = first + ((want - first + k) % n + n) % n;
+                    if (d + 1 >= bays || door[d] != 0 || door[d + 1] != 0) continue;
+                    if (!Clear(f, ox, oz, c0 + d * KitCatalog.Bay, 2 * KitCatalog.Bay, 0, rec.Base)) continue;
+                    door[d] = 1; door[d + 1] = 2;
+                    return d;
+                }
+                return -1;
+            }
+
+            // A downpipe on one bay line of each long face (its end from the tuple's pipe corner) from the street to the top band, segment
+            // by segment (a band floor between band bays and a base next to a door are left out), and on the pipe corner's face, if it is a
+            // long one, a pipe run along the base's top line from the downpipe toward the middle.
+            void Pipes(int f, int ox, int oz, int c0, int bays, int mid, int top, int topY, int corner, int[] door, int band0, int bandN, bool longFace)
+            {
+                if (bays < 3 || !longFace) return;
+                int l1 = (corner & 1) == 0 ? 1 : bays - 1, l2 = -1;
+                for (int k = 0; k < 2; k++)
+                {
+                    int line = k == 0 ? l1 : l2;
+                    if (line < 1 || line >= bays) continue;
+                    int u = c0 + line * KitCatalog.Bay;
+                    bool byDoor = door[line - 1] != 0 || door[line] != 0;
+                    if (!byDoor) Wall(KitCatalog.PipeRun, KitZone.Base, f, ox, oz, u, 1, 0, rec.Base, 0, false, VDown, true);
+                    // the middle in one piece (a broken block drops it whole), short of a band floor the line runs through
+                    bool inBand = band0 >= 0 && mid >= 1 && line - 1 >= band0 && line < band0 + bandN;
+                    int floors = mid - (inBand ? 1 : 0);
+                    if (floors > 0) Wall(KitCatalog.PipeRun, KitZone.Middle, f, ox, oz, u, 1, rec.Base, floors * KitCatalog.Floor, 0, false, VDown, true);
+                    if (top > 1) Wall(KitCatalog.PipeRun, KitZone.Top, f, ox, oz, u, 1, topY, top - 1, 0, false, VDown, true);
+                }
+                if (f != corner || mid < 1) return;
+                int n = 2 + (corner >> 1) % 2;
+                for (int k = 0; k < n; k++)
+                {
+                    int bay = l1 == 1 ? 1 + k : bays - 2 - k;
+                    if (bay < 0 || bay >= bays) break;
+                    Wall(KitCatalog.PipeRun, KitZone.Middle, f, ox, oz, c0 + bay * KitCatalog.Bay, KitCatalog.Bay, rec.Base, 1, 0, false, VRun, true);
+                }
+            }
+
+            // Whether a slot's wall is whole behind it and nothing stands in front of it (no instance is added).
+            bool Clear(int f, int ox, int oz, int u, int w, int y, int hgt)
+            {
+                for (int du = 0; du < w; du++)
+                {
+                    Cell(ox, oz, f, u + du, false, out int bx, out int bz);
+                    Cell(ox, oz, f, u + du, true, out int fx, out int fz);
+                    for (int dy = 0; dy < hgt; dy++) if (G.Get(bx, 1 + y + dy, bz) == 0 || G.Get(fx, 1 + y + dy, fz) != 0) return false;
+                }
+                return true;
+            }
+
             // One wall piece, if the wall behind it is whole and nothing stands against it. Under 12 m a piece that faces a guarded cell is
-            // flat (K10), and an end does not turn a corner into one.
-            bool Wall(int piece, KitZone zone, int f, int ox, int oz, int u, int w, int y, int hgt, byte wrap, bool lit = false)
+            // flat (K10), and an end does not turn a corner into one; a clutter piece that would have to be flat is left out instead.
+            bool Wall(int piece, KitZone zone, int f, int ox, int oz, int u, int w, int y, int hgt, byte wrap, bool lit = false, byte variant = 0, bool clutter = false)
             {
                 bool flat = false; cells.Clear();
                 for (int du = 0; du < w; du++)
@@ -280,19 +550,21 @@ namespace Hardlight.Runtime.Dressing
                     Cell(ox, oz, f, u + du, true, out int fx, out int fz);
                     for (int dy = 0; dy < hgt; dy++)
                     {
-                        if (G.Get(bx, 1 + y + dy, bz) == 0 || G.Get(fx, 1 + y + dy, fz) != 0) { Res.Skipped++; return false; }
+                        if (G.Get(bx, 1 + y + dy, bz) == 0 || G.Get(fx, 1 + y + dy, fz) != 0) { if (!clutter) Res.Skipped++; return false; }
                         bool su = du % KitCatalog.Bay == 0 || du == w - 1, sy = dy % KitCatalog.Floor == 0 || dy == hgt - 1;
                         if (su && sy) cells.Add(G.Index(bx, 1 + y + dy, bz));
                     }
                     if (y < KitCatalog.ClearUnder && Res.Guarded(fx, fz)) flat = true;
                 }
+                if (clutter && flat) return false;
                 if ((wrap & 1) != 0 && !CornerFree(ox, oz, f, u - 1, y, hgt)) wrap &= 0xFE;
                 if ((wrap & 2) != 0 && !CornerFree(ox, oz, f, u + w, y, hgt)) wrap &= 0xFD;
                 if (flat) wrap = 0;
+                byte trim = piece == rec.Cap ? rec.CapTrim : rec.Trim;
                 Res.Instances.Add(new KitInstance
                 {
-                    Piece = piece, Set = KitSet.F, Kind = kind, Zone = zone, Building = index, Face = f, U = u, W = w, Y = y, Hgt = hgt,
-                    X = ox + AlongX[f] * u, Z = oz + AlongZ[f] * u, Depth = 0, Mass = mass, Trim = trim, Tone = tone, Wrap = wrap, Lit = lit, Flat = flat, Cells = cells.ToArray(),
+                    Piece = piece, Set = rec.Set, Kind = rec.Kind, Zone = zone, Building = index, Face = f, U = u, W = w, Y = y, Hgt = hgt,
+                    X = ox + AlongX[f] * u, Z = oz + AlongZ[f] * u, Depth = 0, Mass = rec.Mass, Trim = trim, Tone = tone, Wrap = wrap, Variant = variant, Lit = lit, Flat = flat, Cells = cells.ToArray(),
                 });
                 return true;
             }
@@ -305,11 +577,28 @@ namespace Hardlight.Runtime.Dressing
                 return !(y < KitCatalog.ClearUnder && Res.Guarded(x, z));
             }
 
+            // K12: a roof mark (a roof edge, perch, sniper spot or lift pocket at roof height) within 8 m of a roof footprint.
+            bool NearRoofMark(int x0, int z0, int x1, int z1, int h)
+            {
+                if (Marks == null) return false;
+                foreach (var m in Marks)
+                {
+                    if (m.Kind != MarkKind.RoofEdge && m.Kind != MarkKind.Perch && m.Kind != MarkKind.SniperSpot && m.Kind != MarkKind.Pocket) continue;
+                    if (m.Y < Math.Max(RoofMarkLow, h - 1)) continue;
+                    int dx = Math.Max(0, Math.Max(x0 - m.X, m.X - (x1 - 1))), dz = Math.Max(0, Math.Max(z0 - m.Z, m.Z - (z1 - 1)));
+                    if (dx * dx + dz * dz <= MarkRing * MarkRing) return true;
+                }
+                return false;
+            }
+
             // The sawtooth teeth FoundryGen wrote (a ToothD x ToothH box across the hall every ToothPitch): one cap a bay of the north face's
-            // lattice, so the caps line up with the wall bays below. A cap goes only on a whole tooth with nothing on it.
+            // lattice, so the caps line up with the wall bays below, its north face glazed. In the gap south of every tooth but the first, an
+            // angled slope rises from the roof to the tooth's top, so the roof reads as a sawtooth (slope, crest, glazed drop) while every
+            // voxel stays covered. A cap goes only on a whole tooth with nothing on it; a slope only on a bare roof gap away from roof marks.
             void Teeth(Rect2 r, int h)
             {
                 Face(r.W, out int c0, out int bays, out int c1);
+                int gap = P.ToothPitch - P.ToothD;
                 for (int z = r.Z0; z + P.ToothPitch <= r.Z1; z += P.ToothPitch)
                     for (int s = 0; s < bays + 2; s++)
                     {
@@ -325,10 +614,30 @@ namespace Hardlight.Runtime.Dressing
                                 if (whole && ex && ez) { cells.Add(G.Index(x, 1 + h, z + dz)); cells.Add(G.Index(x, h + P.ToothH, z + dz)); }
                             }
                         if (!whole) { Res.Skipped++; continue; }
+                        byte wrap = (byte)((u == 0 ? 1 : 0) | (u + w == r.W ? 2 : 0));
                         Res.Instances.Add(new KitInstance
                         {
-                            Piece = KitCatalog.SawtoothRoofSegment, Set = KitSet.F, Kind = kind, Zone = KitZone.Roof, Building = index, Face = Roof, U = u, W = w, Y = h, Hgt = P.ToothH,
-                            X = r.X0 + u, Z = z, Depth = P.ToothD, Mass = mass, Trim = trim, Tone = tone, Wrap = (byte)((u == 0 ? 1 : 0) | (u + w == r.W ? 2 : 0)), Flat = false, Cells = cells.ToArray(),
+                            Piece = KitCatalog.SawtoothRoofSegment, Set = rec.Set, Kind = rec.Kind, Zone = KitZone.Roof, Building = index, Face = Roof, U = u, W = w, Y = h, Hgt = P.ToothH,
+                            X = r.X0 + u, Z = z, Depth = P.ToothD, Mass = rec.Mass, Trim = rec.Trim, Tone = tone, Wrap = wrap, Variant = VCap, Flat = false, Cells = cells.ToArray(),
+                        });
+                        // the slope over the gap south of this tooth: bare roof (the roof's top cell under it, nothing on it)
+                        int gz = z - gap;
+                        if (gap <= 0 || gz < r.Z0) continue;
+                        bool bare = true; cells.Clear();
+                        for (int x = r.X0 + u; x < r.X0 + u + w && bare; x++)
+                            for (int dz = 0; dz < gap && bare; dz++)
+                            {
+                                if (G.Get(x, h, gz + dz) == 0) { bare = false; break; }
+                                for (int dy = 0; dy < P.ToothH; dy++) if (G.Get(x, 1 + h + dy, gz + dz) != 0) { bare = false; break; }
+                                bool ex = x == r.X0 + u || x == r.X0 + u + w - 1, ez = dz == 0 || dz == gap - 1;
+                                if (bare && ex && ez) cells.Add(G.Index(x, h, gz + dz));
+                            }
+                        if (!bare) continue;
+                        if (NearRoofMark(r.X0 + u, gz, r.X0 + u + w, z, h)) { Res.Dropped++; continue; }
+                        Res.Instances.Add(new KitInstance
+                        {
+                            Piece = KitCatalog.SawtoothRoofSegment, Set = rec.Set, Kind = rec.Kind, Zone = KitZone.Roof, Building = index, Face = Roof, U = u, W = w, Y = h, Hgt = P.ToothH,
+                            X = r.X0 + u, Z = gz, Depth = gap, Mass = rec.Mass, Trim = rec.Trim, Tone = tone, Wrap = wrap, Variant = VSlope, Flat = false, Cells = cells.ToArray(),
                         });
                     }
             }

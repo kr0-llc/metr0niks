@@ -42,6 +42,7 @@ namespace Hardlight.Gen
         public int Seed, VoxPerM;
         public ProfileId Profile = ProfileId.Undercity;   // which district this is (the Undercity unless FoundryGen drew it)
         public MissionLayout Mission;                     // the raids' spots: null for the Undercity, set by FoundryGen
+        public FoundryLevel Foundry;                      // the Foundry Belt's layout (FoundryGen; null elsewhere). Not hashed, never read by a rule: the building kit view reads it
         public VoxelGrid Grid;
         public readonly List<Mark> Marks = new List<Mark>();
         public readonly List<Span> Spans = new List<Span>();
