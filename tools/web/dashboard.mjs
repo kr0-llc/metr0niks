@@ -12,6 +12,7 @@ export const defaultData = () => process.env.HL_WEB_DATA || path.join(os.homedir
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const MINIMAP_DIR = path.join(here, 'minimaps');     // <kind>-L<level>-S<seed>.json, written by unity/Assets/Hardlight/Web/Editor/MinimapExport.cs
 export const minimapNames = (dir = MINIMAP_DIR) => listDir(dir).filter(f => /^[a-z]+-L\d+-S-?\d+\.json$/.test(f)).sort();
+export const FONT_FILE = path.join(here, '../../unity/Assets/WebGLTemplates/Metr0niks/TemplateData/Bangers-Regular.ttf');   // the one copy of the display font (OFL), shared with the web page
 const idOk = s => /^[A-Za-z0-9][A-Za-z0-9.-]*$/.test(s) && s.length <= 80;
 
 // ---- reading the data folder (tolerant: a bad line or file is skipped) ----
@@ -61,6 +62,36 @@ export function usageSummary(events) {
   u.guests = uids.size; u.medianRaidSeconds = Math.round(median(secs) * 10) / 10;
   for (const [r, set] of seen) r.guests = set.size;
   return u;
+}
+
+// The load funnel (page-level events from the web template, then the game's own events). Pure: events in, numbers out.
+//   visits (distinct sid with page_view) -> load_start -> load_done (distinct sid), then the game's events from surface "web":
+//   session_start -> raid_start -> raid_end (distinct uid: the game cannot see the page's sid). drop = share lost from the step before, 0 to 100.
+export const FUNNEL_STEPS = [['visits', 'Visits'], ['load_start', 'Load started'], ['load_done', 'Loaded'], ['session_start', 'Game session'], ['raid_start', 'Raid started'], ['raid_end', 'Raid ended']];
+const pageStep = { visits: 'page_view', load_start: 'load_start', load_done: 'load_done' };
+export function funnelOf(events) {
+  const sets = Object.fromEntries(FUNNEL_STEPS.map(([k]) => [k, new Set()]));
+  let hidden = 0, errors = 0, unsupported = 0; const loadMs = [];
+  for (const e of events) {
+    if (!e || typeof e !== 'object') continue;
+    for (const k of ['visits', 'load_start', 'load_done']) if (e.event === pageStep[k] && e.sid) sets[k].add(String(e.sid));
+    if (e.event === 'page_view' && e.supported === false) unsupported++;
+    if (e.event === 'load_done' && Number.isFinite(e.ms)) loadMs.push(e.ms);
+    if (e.event === 'page_hidden_before_load') hidden++;
+    if (e.event === 'load_error') errors++;
+    if (e.surface === 'web' && e.uid && sets[e.event] && !pageStep[e.event]) sets[e.event].add(String(e.uid));
+  }
+  const steps = []; let prev = 0;
+  FUNNEL_STEPS.forEach(([key, label], i) => {
+    const n = sets[key].size, first = steps.length ? steps[0].n : n;
+    steps.push({ key, label, n, drop: i && prev > 0 ? Math.max(0, Math.round((1 - n / prev) * 100)) : 0, ofVisits: first > 0 ? Math.round(n / first * 100) : 0 });
+    prev = n;
+  });
+  return { steps, medianLoadSeconds: Math.round(median(loadMs) / 100) / 10, hiddenBeforeLoad: hidden, loadErrors: errors, unsupported };
+}
+export function loadFunnel(events) {
+  const by = (f) => { const g = {}; for (const e of events) { if (!e || typeof e !== 'object') continue; const k = String(f(e) || 'unknown'); (g[k] ??= []).push(e); } return Object.fromEntries(Object.entries(g).map(([k, v]) => [k, funnelOf(v)])); };
+  return { all: funnelOf(events), perDay: by(e => String(e.received || '').slice(0, 10)), perBuild: by(e => e.build) };
 }
 
 // One heat layer from raid files: { w, d, cell, raids, max, total, cells:[[col,row,value]], points:[[x,z]] } in metres.
@@ -124,6 +155,8 @@ export function create(data) {
       }
       if (req.method !== 'GET') return send(res, 405, { error: 'method' });
       if (p === '/' || p === '/index.html') return send(res, 200, fs.readFileSync(path.join(here, 'dashboard.html')), 'text/html; charset=utf-8');
+      if (p === '/api/funnel') return send(res, 200, loadFunnel(readEvents(data)));
+      if (p === '/fonts/Bangers-Regular.ttf') return send(res, 200, fs.readFileSync(FONT_FILE), 'font/ttf');
       if (p === '/api/usage') return send(res, 200, usageSummary(readEvents(data)));
       if (p === '/api/raids') return send(res, 200, readRaids(data).map(r => ({ id: r.id, build: r.build, surface: r.surface, level: r.level, kind: r.kind, districtSeed: r.districtSeed, outcome: r.outcome, seconds: r.seconds, mechs: (r.tracks || []).length, received: r.received })));
       if (p === '/api/meta') { const rs = readRaids(data); return send(res, 200, { builds: [...new Set(rs.map(r => r.build))].sort(), levels: [...new Set(rs.map(r => r.level))].sort((a, b) => a - b), layers: LAYERS, statuses: STATUSES }); }
