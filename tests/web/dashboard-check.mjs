@@ -1,6 +1,6 @@
 // tools/web/dashboard.mjs and feedback-pull.mjs: aggregation, heat binning, local-only bind, status writes, pull once.
 import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import assert from 'node:assert/strict'; import { execFileSync } from 'node:child_process';
-import { create, listen, usageSummary, heatLayer, setStatus, HOST } from '../../tools/web/dashboard.mjs';
+import { create, listen, usageSummary, loadFunnel, funnelOf, FUNNEL_STEPS, heatLayer, setStatus, HOST } from '../../tools/web/dashboard.mjs';
 import { fitView, toCanvas, toWorld, cellRect, pickMinimap, decodeMap, cellColour } from '../../tools/web/minimaps/view.mjs';
 import { minimapNames, MINIMAP_DIR, hostAllowed } from '../../tools/web/dashboard.mjs';
 import { pull } from '../../tools/web/feedback-pull.mjs';
@@ -32,6 +32,31 @@ ok(u.outcomes.quit === 2 && u.outcomes.extracted === 1 && u.perLevel['1'] === 1 
 ok(u.medianRaidSeconds === 30, 'median'); ok(u.perDay['2026-11-18'].raidsFinished === 2 && u.perDay['2026-11-19'].sessions === 1 && u.perDay['2026-11-18'].guests === 1, 'per day');
 ok(u.perBuild.b1.sessions === 2 && u.perSurface.lab.raidsFinished === 1, 'per build and surface');
 ok(usageSummary([]).medianRaidSeconds === 0, 'empty');
+
+// load funnel: page events by sid, game events by uid (web surface only), drop-off, median load, quitters, by day and by build
+{
+  const pv = (sid, day, build, extra = {}) => ({ event: 'page_view', sid, build, surface: 'web', received: day + 'T10:00:00Z', ...extra });
+  const web = (event, sid, day, build, extra = {}) => ({ event, sid, build, surface: 'web', received: day + 'T10:00:01Z', ...extra });
+  const g = (event, uid, day, build, surface = 'web') => ({ event, uid, build, surface, received: day + 'T10:05:00Z' });
+  const fe = [pv('s1', '2026-11-18', 'b1'), pv('s2', '2026-11-18', 'b1'), pv('s3', '2026-11-18', 'b1'), pv('s4', '2026-11-19', 'b2', { supported: false }), pv('s5', '2026-11-19', 'b2'), pv('s1', '2026-11-18', 'b1'),
+    web('load_start', 's1', '2026-11-18', 'b1', { ms: 5 }), web('load_start', 's2', '2026-11-18', 'b1'), web('load_start', 's3', '2026-11-18', 'b1'), web('load_start', 's5', '2026-11-19', 'b2'),
+    web('load_done', 's1', '2026-11-18', 'b1', { ms: 20000 }), web('load_done', 's2', '2026-11-18', 'b1', { ms: 40000 }), web('load_done', 's5', '2026-11-19', 'b2', { ms: 9000 }),
+    web('page_hidden_before_load', 's3', '2026-11-18', 'b1', { ms: 7000 }), web('load_error', 's5', '2026-11-19', 'b2', { message: 'x' }),
+    g('session_start', 'u1', '2026-11-18', 'b1'), g('session_start', 'u2', '2026-11-18', 'b1'), g('session_start', 'u1', '2026-11-18', 'b1'), g('session_start', 'u9', '2026-11-18', 'b1', 'lab'),
+    g('raid_start', 'u1', '2026-11-18', 'b1'), g('raid_end', 'u1', '2026-11-18', 'b1'), g('raid_start', 'u1', '2026-11-18', 'b1'), g('session_start', 'u3', '2026-11-19', 'b2')];
+  const f = funnelOf(fe); const by = Object.fromEntries(f.steps.map(x => [x.key, x]));
+  ok(f.steps.map(x => x.key).join() === FUNNEL_STEPS.map(x => x[0]).join(), 'funnel step order');
+  ok(by.visits.n === 5 && by.load_start.n === 4 && by.load_done.n === 3, 'web steps count distinct visits (a repeated page_view is one)');
+  ok(by.session_start.n === 3 && by.raid_start.n === 1 && by.raid_end.n === 1, 'game steps count distinct guests on the web surface (the lab is left out)');
+  ok(by.visits.drop === 0 && by.load_start.drop === 20 && by.load_done.drop === 25 && by.session_start.drop === 0 && by.raid_start.drop === 67 && by.raid_end.drop === 0, 'drop-off from the step above, never negative (session 3 of loaded 3)');
+  ok(by.load_done.ofVisits === 60 && by.raid_end.ofVisits === 20, 'share of visits');
+  ok(f.medianLoadSeconds === 20 && f.hiddenBeforeLoad === 1 && f.loadErrors === 1 && f.unsupported === 1, 'median load seconds, quitters, errors, unsupported browsers');
+  const l = loadFunnel(fe);
+  ok(l.perDay['2026-11-18'].steps[0].n === 3 && l.perDay['2026-11-19'].steps[0].n === 2 && l.perDay['2026-11-18'].medianLoadSeconds === 30, 'funnel by day');
+  ok(l.perBuild.b1.hiddenBeforeLoad === 1 && l.perBuild.b2.loadErrors === 1 && l.perBuild.b2.steps[2].n === 1 && l.all.steps[0].n === 5, 'funnel by build and overall');
+  const z = funnelOf([]); ok(z.steps.every(x => x.n === 0 && x.drop === 0 && x.ofVisits === 0) && z.medianLoadSeconds === 0, 'empty funnel is all zeros');
+  ok(funnelOf([null, 3, { event: 'load_done' }, { event: 'session_start', uid: 'u', surface: 'web' }]).steps[3].n === 1, 'bad events are skipped');
+}
 
 // heat layers
 let h = heatLayer([raid], 'players');
@@ -80,7 +105,9 @@ await assert.rejects(listen(create(data), 0, '0.0.0.0'), /local only/); n++;
 await assert.rejects(listen(create(data), 0, '::'), /local only/); n++;
 const srv = create(data); await listen(srv, 0); ok(HOST === '127.0.0.1' && srv.address().address === '127.0.0.1', 'binds 127.0.0.1');
 const base = 'http://127.0.0.1:' + srv.address().port; const j = async p => (await fetch(base + p)).json();
-ok((await fetch(base + '/')).status === 200, 'page'); ok((await j('/api/usage')).sessions === 2, 'usage api');
+ok((await fetch(base + '/')).status === 200, 'page');
+ok((await j('/api/funnel')).all.steps.length === 6 && (await j('/api/funnel')).perDay['2026-11-18'].steps[3].n === 1, 'funnel api');
+{ const ff = await fetch(base + '/fonts/Bangers-Regular.ttf'); ok(ff.status === 200 && (await ff.arrayBuffer()).byteLength > 50000, 'display font served from the shared file'); const html = await (await fetch(base + '/')).text(); ok(/Load funnel/.test(html) && /role="tab"/.test(html) && !/https?:\/\/(?!www\.w3\.org)/.test(html.replace(/\/\/.*$/gm, '')), 'page has the funnel, tab roles and no CDN'); } ok((await j('/api/usage')).sessions === 2, 'usage api');
 ok((await j('/api/raids')).length === 1 && (await j('/api/heat?layer=kills&build=b1&level=1')).total === 2 && (await j('/api/heat?layer=kills&level=9')).raids === 0, 'raids and heat api');
 ok((await fetch(base + '/api/heat?layer=x')).status === 400, 'bad layer');
 { const hh = await j('/api/heat?layer=players&level=1'); ok(hh.map === 'uplink-L1-S4.json' && hh.paths.length === 1, 'heat api names its minimap and carries the mech routes');
