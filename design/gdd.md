@@ -15,7 +15,7 @@ Metr0niks is a third-person co-op mech extraction brawler set in a megacity that
 - **Drive in real time, hit on the beat.** Movement and light guns never pause; the heavy weapon charges on its own and rewards a well-timed release.
 - **Scrap only counts if you get out.** A mission's scrap is banked only when you extract, and enemies race you for the pods that keep you alive.
 - **Lose the run, keep the garage.** Dying sends the climb back to alert 1, but parts, upgrades and banked scrap stay, so every climb starts stronger.
-- **Better with a partner.** Every system works solo, and co-op adds to it: Tandem Perfects, revives paid from your own scrap, one pilot holding a shield while the other flanks.
+- **Better with a partner.** Every system works solo, and co-op adds to it: Tandem Perfects, one pilot holding a shield while the other flanks.
 
 **Audience:** players who want a fast, arcade-like action game with good music: fans of Sonic, Jet Set Radio, Risk of Rain, the GameCube mech games and a little Mega Man.
 
@@ -390,7 +390,6 @@ Scrap is the only currency. One cube is one scrap, and cubes must be picked up: 
 | Upgrade a weapon | 35 to 210 a Mk | Twice per weapon |
 | Upgrade a Netsight power or Trace | 35, then 70 | Twice each |
 | Repair a worn part | price × wear × 25 to 75% | Yes |
-| Revive a co-op partner | 40 × (1 + 0.10 × (alert − 1)) from mission scrap | Yes |
 
 Income is kept low so that buying a part stays earned; upgrades and repairs keep scrap useful once every part is owned. Every part together costs about 2,100 scrap.
 
@@ -502,8 +501,8 @@ Two pilots share one mission and one district, one mech each. The host runs the 
 - **Colours:** pilot 1 wears pink tags and cyan lamps, pilot 2 cyan tags and pink lamps.
 - **No friendly fire:** player weapons only hurt enemies. Mechs are hurt by enemies and collapses, and a Juggernaut ricochet bolt hits whichever mech is in its path.
 - **Wallets:** each pilot keeps their own mission scrap from the cubes they pick up, and banks it into their own save. The contract pays every living pilot.
-- **Partner down:** the other pilot fights on, and the downed pilot's camera follows them under a banner that says what brings them back.
-- **Revive:** at the clear of waves 1 to 3 and of wave 4, the living pilot with the most scrap who can afford it pays the revive price (40, 44, 48, 52, 56 by alert) and the downed mech returns beside them with 30% armour. If nobody can pay, the check waits for the next clear. There is no revive once wave 5 starts.
+- **Partner down:** the other pilot fights on, and the downed pilot's camera follows them under a banner that says they go with the team if it extracts.
+- **No revive** ([GDD-D152](../decisions/gdd-decisions.md), kr0 2026-11-20): a downed mech stays down for the rest of the mission; it goes with the team if anyone extracts. **Planned:** a rare item, for example from the Night Bazaar, may bring a partner back.
 - **Down at extract:** if anyone on the team extracts, it counts as a success for every pilot, including one whose mech is down: they move on with the team. The downed pilot banks nothing from that mission, in an op and on the climb ([GDD-D136](../decisions/gdd-decisions.md)).
 - **The room's mission:** the room plays the host's op step at the host's alert, or First Light if the host has not taken it; a host with no op in progress plays the climb.
 - **Results:** each pilot's own climb moves on its own: an extract advances a pilot's alert (unless the room played below it), a death sends that pilot's climb back to alert 1. A pilot who leaves mid-mission takes a death; if the guest leaves, the host fights on alone; if the host leaves, the mission is over for both.
@@ -515,7 +514,7 @@ Two pilots share one mission and one district, one mech each. The host runs the 
 
 One look on every player screen: cream paper panels in the ink fonts, crew pink and cyan, State red only on State things.
 
-- **Title:** the logo (Metr0niks, HARDLIGHT RAID under it) over a looping diorama of the garage. One main button, CONTINUE · ALERT N, or NEW CAMPAIGN with no save; under it NEW CAMPAIGN · CO-OP · COLLECTION · SETTINGS · QUIT. A "Have a save code?" card loads a save code. With a save, NEW CAMPAIGN and QUIT ask once and offer to copy the save code first.
+- **Title:** the Metr0niks logo (the game's one title, [GDD-D152](../decisions/gdd-decisions.md)) over a looping diorama of the garage. One main button, CONTINUE · ALERT N, or NEW CAMPAIGN with no save; under it NEW CAMPAIGN · CO-OP · COLLECTION · SETTINGS · QUIT. A "Have a save code?" card loads a save code. With a save, NEW CAMPAIGN and QUIT ask once and offer to copy the save code first.
 - **Garage:** see Garage. Three tabs named for the Krew: PARTS · SPOOKY J, POWERS · DZ33 and NEXT MISSION · DAO, the scrap count, a SAVE CODE button and DROP IN; after First Light, Dao's counter opens the city map.
 - **City map:** the six districts, top-down or tilted (T); a route card for the selected op with Start, Resume, Sweep or Leave op. Between an op's missions the **Safehouse** screen shows the chapel full screen and animated, like the title's diorama, with its vow offer over the art (see The campaign), then repair, Continue and Quit.
 - **Drop splash:** DROP IN shows the district's panel full screen for about 2.5 s while the mission loads: the alert, the district's name, the contract and condition, and the one-line job. Any key skips it after 1 s; Esc goes back to the garage. There is no briefing screen and no second confirm.
@@ -525,7 +524,7 @@ One look on every player screen: cream paper panels in the ink fonts, crew pink 
 - **Netsight map:** a header with the Bandwidth bar and the wave or Uplink beat; big power cards bottom centre with key, name and cost, each counting how many enemies it would catch at the cursor; a controls card; a legend on L. Tab returns to the street; Esc opens the pause.
 - **Pause:** Esc, opening Settings or the feedback form pauses the mission, in co-op for everyone (the screen says who paused, either pilot resumes, and a 3 s countdown runs before the mission moves again); the window losing focus pauses only in solo. Three panels: RESUME, SETTINGS, ABANDON MISSION (it asks once: leaving counts as a death) and the tips row; the contract in full (name, what to do, progress, pay, then the alert, district and condition) with a SAVE CODE button; and the controls for the fitted parts and the cast slots.
 - **Wave report:** in each breather a strip under the wave-cleared toast shows that wave's kills, damage dealt and taken, Perfects and scrap. The game never pauses for it.
-- **Mission report:** an extract is a **receipt** from the Krew garage: the mission's scrap by source (kills, spans dropped, the contract paid or FAILED, Dao's pay for torn boards, revives paid), the cubes left on the floor, the salvage crate's item if you carried one, a NEW line with the bonus for the new posters banked (the new cuts shown on cards beside the receipt), and one BANKED total counting up under a BANKED stamp, with BACK TO THE GARAGE and SAVE CODE. When the mission tore a board or met a new monster, a Collection line under it gives the pilot's all-time Torn count and the posters collected out of 14, and names the new monsters. A death is a **MECH DESTROYED** card: what was lost, what is kept, how far you reached, and a button back to the garage. In co-op each pilot's receipt also says whether the partner made it out, went down or is still in the mission.
+- **Mission report:** an extract is a **receipt** from the Krew garage: the mission's scrap by source (kills, spans dropped, the contract paid or FAILED, Dao's pay for torn boards), the cubes left on the floor, the salvage crate's item if you carried one, a NEW line with the bonus for the new posters banked (the new cuts shown on cards beside the receipt), and one BANKED total counting up under a BANKED stamp, with BACK TO THE GARAGE and SAVE CODE. When the mission tore a board or met a new monster, a Collection line under it gives the pilot's all-time Torn count and the posters collected out of 14, and names the new monsters. A death is a **MECH DESTROYED** card: what was lost, what is kept, how far you reached, and a button back to the garage. In co-op each pilot's receipt also says whether the partner made it out, went down or is still in the mission.
 - **Save code:** the one code the player sees (it carries the campaign, see Death, victory and the climb), behind a SAVE CODE button on the report, the pause and the garage; the button copies it. The seed's replay code lives only in the garage's Replay a seed field.
 - **Teaching:** no tutorial screens. The game teaches through the district and short nudges: when a feature goes unused (moving, jumping and dashing, firing, the heavy, Trace, Netsight, casting) a small tip nudges you, and a tip marks the first time an important moment happens (first overheat, first Elite and its crate, the boss, the zone charging). One at a time, never while you are taking damage, never again once you have used the feature. Tips can be turned off in Settings or hidden for the mission with H.
 - **Settings:** camera view, master, music and effects volume, mouse sensitivity, invert Y, Show tips and reduced effects (also F8 in the mission: every motion becomes a fade), plus display and diagnostics (VSync, render scale, FPS monitor, an opt-in performance log and a bug report), saved on this device. Keys can be remapped in a key file; a Keys row in Settings is **Planned**.
@@ -685,7 +684,7 @@ One word per idea. **Player word** is what screens and Krew comms say (empty whe
 | Patrol | Crackdown's units: they hunt the mechs, are not part of any wave and pay half scrap |
 | Ping | The team marker on the middle mouse button; changes nothing in play |
 | Pod | A one-use boost that drops during a wave; a race with the enemy |
-| Revive | Bringing a downed partner back at a wave clear, paid in scrap |
+| Revive | None: a downed mech stays down ([GDD-D152](../decisions/gdd-decisions.md)); a rare item may bring one back later (Planned) |
 | Salvage crate | The Elite's crate: one random part or Netsight unlock |
 | Sector condition | A climb step's rule change for the whole mission |
 | Span | The stretch of overpass deck between two pillars |
