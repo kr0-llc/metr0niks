@@ -25,7 +25,7 @@ python3 art/hardlight/kit/foundry/blender/compose_sheet.py /tmp/kitprev        #
 | `foundry-kit-f-trim.jpg` | The atlas (copy at `unity/Assets/Hardlight/Art/Meshes/Tex/foundry-kit-f-trim.jpg`) |
 | `pieces.json` | Measured triangles per LOD and the GLB bounds, per piece |
 | `preview/kit-f-sheet.png` | Assembled hall (street and high) and every piece, LOD0 left, LOD1 right |
-| `../../meshes/foundry-kit/f/kit-f-<id>-lod<n>.glb` | The meshes (same bytes in `unity/Assets/Hardlight/Art/Meshes/FoundryKit/`) |
+| `art/drafts/ASSET-081/meshes/f/kit-f-<id>-lod<n>.glb` (drafts until kr0 marks them; the Review Desk shows them on the ASSET-081 card) | The meshes (same bytes in `unity/Assets/Hardlight/Art/Meshes/FoundryKit/`) |
 
 ## Frame, roles, UVs (the contract)
 

@@ -3,7 +3,7 @@
   blender -b -P art/hardlight/kit/foundry/blender/build_kit.py -- --set f [--only bay-window] [--preview DIR]
 
 One function per piece id (design/city-planning.md section 13; size variants add the size). Writes
-  art/hardlight/meshes/foundry-kit/f/kit-f-<id>-lod<n>.glb
+  art/drafts/ASSET-081/meshes/f/kit-f-<id>-lod<n>.glb
   unity/Assets/Hardlight/Art/Meshes/FoundryKit/kit-f-<id>-lod<n>.glb (same bytes)
   art/hardlight/kit/foundry/pieces.json (measured triangles per LOD, read back from the GLBs)
 Paint the atlas first: python3 art/hardlight/kit/foundry/blender/paint_atlas.py
@@ -374,7 +374,7 @@ def main():
     kset = argv[argv.index('--set') + 1].lower() if '--set' in argv else 'f'
     only = argv[argv.index('--only') + 1] if '--only' in argv else None
     assert kset == 'f', 'only set f is authored so far'
-    out_art = os.path.join(K.REPO, 'art', 'hardlight', 'meshes', 'foundry-kit', kset)
+    out_art = os.path.join(K.REPO, 'art', 'drafts', 'ASSET-081', 'meshes', kset)
     out_unity = os.path.join(K.REPO, 'unity', 'Assets', 'Hardlight', 'Art', 'Meshes', 'FoundryKit')
     table, errors = {}, []
     K.clear_scene()
