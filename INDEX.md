@@ -124,6 +124,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [content/text/npc/2026-11-04-dz33-voice.yaml](content/text/npc/2026-11-04-dz33-voice.yaml) | Dz33's voice profile, three takes consolidated on kr0's word (2026-11-06) |
 | [feedback/synthetic/narrative-consistency/2026-11-02-unit-codex.md](feedback/synthetic/narrative-consistency/2026-11-02-unit-codex.md) | Narrative-consistency report on the unit codex |
 | [feedback/synthetic/qa/2026-11-03-playtester-run2.md](feedback/synthetic/qa/2026-11-03-playtester-run2.md) | Hardlight playtester run 2: kiter and ace bot runs (`runs2/`), hands-on screenshots (`art/hardlight/playtest/2026-11-03-run2/`), run-1 comparison, go/no-go for itch |
+| [feedback/synthetic/qa/2026-11-20-garage-after.md](feedback/synthetic/qa/2026-11-20-garage-after.md) | Garage pass, after: the same captures on the finished garage (`art/hardlight/garage-pass/after/`, plus 16:10, 21:9, the buy beat and the Longshot deny), what the verifier fixed, before-vs-after by id (before set on main, `art/hardlight/garage-pass/before/`), the keyboard pass, what still looks off |
 | [art/reviews/hardlight-reference-r1.html](art/reviews/hardlight-reference-r1.html) | Tabbed artboard: style, crew and enemy 360 sheets, level concepts (published https://claude.ai/artifact/QJagHNsS4Ti134SE2f6ozT) |
 | [art/prompts/_turnaround-template.txt](art/prompts/_turnaround-template.txt) | Prompt template for 360 reference sheets |
 | [art/specs/ASSET-011-enforcer.md](art/specs/ASSET-011-enforcer.md) | Art spec: Enforcer 360 reference sheet |
