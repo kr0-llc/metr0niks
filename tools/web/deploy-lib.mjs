@@ -45,13 +45,22 @@ export function pruneList(names, keep = KEEP, current = '') {
 }
 export const releaseName = (when, buildId) => when.toISOString().replace(/[-:]/g, '').slice(0, 15) + '-' + String(buildId).replace(/[^A-Za-z0-9.-]/g, '_');
 
-// Hard-link every file of the previous release's Build/ that the new one lacks (hashed names: an open page can still fetch its files).
+// A release lists the Build/ files its own build produced in `.own` (JSON array). Only those are linked forward, so a release holds
+// its own files plus the previous release's own: enough for a player who loaded the old page, and nothing older piles up.
+export const OWN = '.own';
+export const ownFiles = dir => { try { return JSON.parse(fs.readFileSync(path.join(dir, OWN), 'utf8')); } catch { return []; } };
+export function writeOwn(dir) {
+  const b = path.join(dir, 'Build'); const own = fs.existsSync(b) ? fs.readdirSync(b, { withFileTypes: true }).filter(f => f.isFile()).map(f => f.name).sort() : [];
+  fs.writeFileSync(path.join(dir, OWN), JSON.stringify(own)); return own;
+}
+
+// Hard-link the previous release's OWN Build/ files that the new one lacks. Returns how many.
 export function linkOldBuild(prevDir, newDir) {
   const from = path.join(prevDir, 'Build'), to = path.join(newDir, 'Build'); let n = 0;
   if (!fs.existsSync(from)) return 0; fs.mkdirSync(to, { recursive: true });
-  for (const f of fs.readdirSync(from, { withFileTypes: true })) {
-    if (!f.isFile() || fs.existsSync(path.join(to, f.name))) continue;
-    fs.linkSync(path.join(from, f.name), path.join(to, f.name)); n++;
+  for (const name of ownFiles(prevDir)) {
+    if (fs.existsSync(path.join(to, name)) || !fs.existsSync(path.join(from, name))) continue;
+    fs.linkSync(path.join(from, name), path.join(to, name)); n++;
   }
   return n;
 }
@@ -77,7 +86,7 @@ export function publish(deployDir, buildOut, buildId, when = new Date()) {
   const link = path.join(deployDir, 'current'); let prev = '';
   try { prev = fs.realpathSync(link); } catch { /* first release */ }
   const name = releaseName(when, buildId), dest = path.join(rel, name);
-  fs.renameSync(buildOut, dest);
+  fs.renameSync(buildOut, dest); writeOwn(dest);   // before linking: only what this build made is its own
   const linked = prev && prev !== dest ? linkOldBuild(prev, dest) : 0;
   swapSymlink(link, dest);
   for (const old of pruneList(fs.readdirSync(rel), KEEP, name)) fs.rmSync(path.join(rel, old), { recursive: true, force: true });
