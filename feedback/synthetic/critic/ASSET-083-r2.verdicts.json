@@ -1,0 +1,11 @@
+{
+  "request_id": "ASSET-083-r2",
+  "round": 1,
+  "verdicts": [
+    { "id": "art/drafts/ASSET-083/r2/ASSET-083-r2-plate.jpg", "status": "pass", "score": 0.72 },
+    { "id": "art/drafts/ASSET-083/r2/ASSET-083-r2-1.jpg", "status": "pass", "score": 0.6 },
+    { "id": "art/drafts/ASSET-083/r2/ASSET-083-r2-2.jpg", "status": "fail", "reason": ["she smokes a paper cigarette (plate ~(650-760,610-650)), kr0's fix asks for a futuristic vape (art/specs/ASSET-083-night-bazaar-stall.md:41, kr0's marks row 2)", "her hips and legs overlap the counter's left end and the plant/post area (plate ~(650-860,1000-1536)) and the scene is re-drawn, so the r1 loop coordinates no longer fit (art/specs/ASSET-083-night-bazaar-stall.md:49)", "short sequin dress with open lapels and a deeper neckline pushes toward sexualised, against the spec's 'not sexualised' (art/specs/ASSET-083-night-bazaar-stall.md:41)"] }
+  ],
+  "regenerate": false,
+  "avoid": ["a paper cigarette instead of the vape", "re-drawn scene around the lady (use the r1 plate as the base and paste only her)", "a hard straight cut line at the coat hem", "any lettering or glyph blur on the neon signs behind the stall", "a red or orange vape tip (pink or cyan only)", "a plunging neckline or shorter hem than the plate"]
+}
