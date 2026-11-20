@@ -1,6 +1,6 @@
 ---
 id: ASSET-043
-name: "Hardlight part cards, the rest of the rack: fourteen item cards"
+name: "Hardlight part cards, the rest of the rack: fifteen item cards"
 category: item
 status: spec
 owner: art-director
@@ -20,7 +20,9 @@ updated: 2026-11-07
 
 ## Why
 
-Hardlight garage rework (`BOARD.md`, "Hardlight garage rework and contracts in pause: plan", garage pick B "Workbench split", kr0 2026-11-03): the rack shows every part as a card with its art. ASSET-034 covers seven parts. These are the other fourteen in `Core/Campaign/Parts.cs`: minigun, shotgun, pile-bunker, bunker-buster, Cryo-vent heatsink, salvage magnet, jump-jets, Strider servo-legs, siege treads, composite frame, ablative slag-plating, Reactor Mk1, Reactor Mk3, cold-fusion cell. The garage ships first with a plain ink silhouette card for these; this art never blocks the slice.
+Hardlight garage rework (`BOARD.md`, "Hardlight garage rework and contracts in pause: plan", garage pick B "Workbench split", kr0 2026-11-03): the rack shows every part as a card with its art. ASSET-034 covers seven parts. These are the other fifteen in `Core/Campaign/Parts.cs`: minigun, shotgun, pile-bunker, bunker-buster, Cryo-vent heatsink, salvage magnet, Uplink antenna (added 2026-11-20, architect garage audit: the part came after this spec), jump-jets, Strider servo-legs, siege treads, composite frame, ablative slag-plating, Reactor Mk1, Reactor Mk3, cold-fusion cell. The garage ships first with a plain ink silhouette card for these; this art never blocks the slice.
+
+**File names (2026-11-20, plan "Garage finish" on `BOARD.md`):** the garage loads each card by part id from `unity/Assets/Hardlight/Resources/HlItemCards/<id>.jpg`, so save each card as exactly one of: `minigun`, `shotgun`, `pile`, `buster`, `cryo`, `magnet`, `uplink`, `jets`, `strider`, `treads`, `composite`, `slag`, `mk1`, `mk3`, `fusion` (same 3:4 format as the seven already there). A part with no file keeps the hatched card. Canon copies go in `art/hardlight/items/` as for ASSET-034.
 
 ## Look
 
