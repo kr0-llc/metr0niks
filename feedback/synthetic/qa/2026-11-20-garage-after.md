@@ -9,7 +9,15 @@ Garage finish thread, the verifier's hands-on round on `claude/project-thread-j9
 - Both slices compile clean in the Editor (no compile error at any step).
 - `HardlightUiBuildTests` 85/86. The one failure, `NoRuntimeType_DeclaresOnGUI` (`Hardlight.Runtime.BuildStamp` has an `OnGUI`), is already failing on main and is outside this branch.
 - `HardlightGarageViewTests` 23/23, after one test fix (below). `GarageFxTests` 12/12.
-- Full Hardlight EditMode suite: see the thread report (it runs over 30 minutes; the first attempt hit the CLI's 30-minute cap).
+- Full Hardlight EditMode suite on 7f884e5: 3731 tests, 3663 passed, 16 failed, 52 skipped (48 min).
+  - The failures are outside this branch's files. The branch changes no `Sim/`, `Core/`, `Net/`, boss, Convoy or skin file.
+  - Failing tests:
+    - `HardlightBossStagingTests` wave-5 state hash
+    - three `HardlightConvoyTests` (an extract, the 90 s decision gap, 11 rests)
+    - ten `HardlightJuggernautViewTests` (gorilla gait and lope)
+    - `HardlightStateSkinTests` (Spear is not classified for the lens)
+    - `HardlightUiBuildTests` BuildStamp IMGUI
+  - The branch base is main at 1d4511a7, so these look like failures already on main. They were not re-run on main to confirm.
 
 ## What I fixed
 
