@@ -4,22 +4,21 @@
     {
       "id": "q-garage-live",
       "kind": "question",
-      "title": "The garage in motion",
-      "ask": "The desk now plays video and GIFs. These two clips are the garage as it moved before the rework (the idle bay, and a buy and fit with sound). The third is a GIF (the Elite walk) to check GIFs play. The reworked garage, with the round 2 P2 layout and the M1 slot tiles, replaces them here as soon as it is recorded on your Linux machine. Can you see them play?",
+      "title": "The reworked garage in motion: is the layout final?",
+      "ask": "30 s of the real garage on the round 2 P2 layout with the M1 slot tiles: title into the garage, the slots, previewing and buying the shotgun, dragging the mech round, the rail rifle, POWERS, NEXT MISSION. No sound. The bay has the cartoon cel shading on but still reads close to the old look; that needs a lighting pass. If the layout is final, the juicer pass (motion and feedback on click, buy and swap) comes next.",
       "options": [
-        "Plays fine",
-        "Doesn't play (say where in the note)"
+        "Layout final, run the juicer",
+        "Changes first (say what in the note)"
       ],
       "videos": [
-        "art/hardlight/garage-pass/after/61-bay-idle-10s.mp4",
-        "art/hardlight/garage-pass/after/63-buy-fit-audio.mp4",
-        "art/hardlight/meshes/elite/renders/elite-walk.gif"
+        "art/hardlight/garage-pass/rework/garage-live.mp4"
       ],
       "images": [
-        "art/drafts/ASSET-082/r2/ASSET-082-r2-P2.jpg",
-        "art/drafts/ASSET-082/r2/ASSET-082-r2-M1.jpg"
+        "art/hardlight/garage-pass/rework/12-p2-parts-shotgun.png",
+        "art/drafts/ASSET-082/r2/ASSET-082-r2-P2.jpg"
       ],
       "links": [
+        "feedback/synthetic/qa/2026-11-20-garage-rework-playtest.md",
         "art/specs/ASSET-082-garage-ui-rework-concepts.md"
       ],
       "from": "Finish the garage experience",
