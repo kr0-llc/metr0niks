@@ -38,6 +38,10 @@ namespace Hardlight.Runtime.Garage
             var g = go.AddComponent<GarageMech>();
             g.Turntable = new GameObject("Turntable").transform;
             g.Turntable.SetParent(go.transform, false);
+            // the frame's chest lamp breathes pink while it hangs in the bay (Garage finish slice b)
+            var lamp = new GameObject("chest lamp"); lamp.transform.SetParent(g.Turntable, false);
+            lamp.transform.localPosition = (SlotPoint(Slot.Core) + new Vector3(0f, 0.4f, 1.4f)) * ActorViews.MechScale;
+            g.lamp = lamp.AddComponent<Light>(); g.lamp.type = LightType.Point; g.lamp.color = Brand.Pink; g.lamp.range = 4.5f; g.lamp.intensity = 0f; g.lamp.shadows = LightShadows.None;
             return g;
         }
 
@@ -134,9 +138,21 @@ namespace Hardlight.Runtime.Garage
 
         public const float NudgeShare = 0.35f, NudgeRate = 3f;
 
+        Light lamp; float joltAt = -99f, joltAmp;
+
+        /// Where a slot sits in the world now (the turntable's turn included): sparks and the glint of a fit land here.
+        public Vector3 SlotWorld(Slot s) => Turntable != null ? Turntable.TransformPoint(SlotPoint(s) * ActorViews.MechScale) : transform.position;
+        /// The reactor's vent on the mech's back: GarageFx puffs steam from it now and then.
+        public Vector3 VentWorld => Turntable != null ? Turntable.TransformPoint((SlotPoint(Slot.Reactor) + new Vector3(0f, 0.6f, -0.6f)) * ActorViews.MechScale) : transform.position;
+        /// A part clamped on: the frame drops on its slings and settles (GarageMotion.Jolt, scaled 0..1). Reduced effects: nothing.
+        public void Jolt(float amp) { joltAt = Time.unscaledTime; joltAmp = Mathf.Clamp01(amp); }
+
         void Update()
         {
             if (Turntable == null) return;
+            float t = Time.unscaledTime; bool reduced = Feel.FeelSettings.Reduced;
+            if (Mech != null) Mech.transform.localPosition = Vector3.up * (Feel.GarageMotion.Idle(t, reduced) + Feel.GarageMotion.Jolt(t - joltAt, reduced) * joltAmp);
+            if (lamp != null) lamp.intensity = 2.2f * Feel.GarageMotion.Lamp(t, reduced) + (t - joltAt < 0.25f ? 3f * (1f - (t - joltAt) / 0.25f) : 0f);
             var centre = new Vector3(0f, 2.4f, 0f);
             var want = Turntable.TransformVector((SlotPoint(FocusSlot) - centre) * ActorViews.MechScale) * NudgeShare;
             CamNudge = Vector3.Lerp(CamNudge, want, 1f - Mathf.Exp(-NudgeRate * Time.unscaledDeltaTime));

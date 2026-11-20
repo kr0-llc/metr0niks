@@ -136,6 +136,50 @@ namespace Hardlight.Runtime.Garage
             return tm;
         }
 
+        // Chinglish crew tags (art/style/hardlight-ink.md "Signs and lettering"): the Chinese line needs an OS font with Chinese in it
+        // (the same list the street signs use, Dressing.SignAtlas.ZhFonts). None (a bare build machine, the web) gives null, and the tag
+        // keeps its English line only.
+        static Font zh; static bool zhTried;
+        public static Font ZhFont
+        {
+            get
+            {
+                if (zhTried) return zh;
+                zhTried = true;
+                try
+                {
+                    var have = new HashSet<string>(Font.GetOSInstalledFontNames());
+                    foreach (var n in Dressing.SignAtlas.ZhFonts)
+                    {
+                        if (!have.Contains(n)) continue;
+                        var f = Font.CreateDynamicFontFromOSFont(n, 64);
+                        if (f != null && f.HasCharacter((char)0x81EA) && f.HasCharacter((char)0x7531)) { zh = f; break; }   // 自, 由
+                    }
+                }
+                catch (System.Exception) { zh = null; }
+                return zh;
+            }
+        }
+
+        /// A Chinese tag line (no rich text) in the OS font, or null with no Chinese font. Faces -Z of the parent like Tag.
+        public static TextMesh ZhTag(Transform parent, string text, Vector3 pos, float yaw, float height, Color c, float roll = 0f)
+        {
+            var f = ZhFont; if (f == null) return null;
+            var go = new GameObject("tag zh");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            var tm = go.AddComponent<TextMesh>();
+            tm.font = f; tm.text = text; tm.fontStyle = FontStyle.Bold; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center;
+            tm.fontSize = 64; tm.characterSize = 1f; tm.color = c; tm.richText = false;
+            var mr = go.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = f.material;                       // the font's own material follows its texture when the atlas grows
+            mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+            float lineH = Mathf.Max(0.0001f, mr.bounds.size.y);
+            go.transform.localScale = Vector3.one * (height * 1.15f / lineH);
+            go.transform.localRotation = Quaternion.Euler(0, yaw, roll);
+            return tm;
+        }
+
         public static Light PointLight(Transform parent, Vector3 pos, Color c, float range, float intensity)
         {
             var go = new GameObject("lamp"); go.transform.SetParent(parent, false); go.transform.localPosition = pos;

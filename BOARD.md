@@ -114,7 +114,80 @@ Not claimed yet; each needs a thread (the coordinator orders them with the sprin
 
 ## Plans
 
-None open: the next plan lands here when kr0 orders the sprint.
+### Garage finish: plan (architect, 2026-11-20; thread "Finish the garage experience")
+
+**Track:** full crew. This is a view-only slice, but it spans the UI, the bay, audio and art, and it has a co-op garage. Nothing changes in `Sim/`, `Core/` or `Net/`: no rule, hash, golden or save change. Frames stay unbuilt (GDD Campaign, "Frames and a simple kit", Planned). **Grounding:** GDD "Garage"; lore `place.garage` (canon: Spooky J's bench, Dz33's rig, Dao's counter, under a viaduct); art ASSET-052 (the title diorama's motion), ASSET-056 `garage-bay-v1` (the framing), ASSET-043 (cards), the canon `frame.breaker` and `frame.longshot` turnarounds. **Audit:** `feedback/synthetic/2026-11-20-garage-audit.md`; G1 to G10 below are its top 10.
+- **(a) Frame tease (implementer).**
+  - What: a new `Runtime/Ui/GarageFrames.cs` builds a FRAME strip on PARTS, a column of two cards at the left edge (about x -820, y -230 to 300 at 1080p; clear of the mech, the status strip and the shelf).
+  - Breaker card: the canon turnaround's front three-quarter pose (a RawImage `uvRect` crop, about u 0 to 0.245), pink rim, BREAKER and YOUR FRAME.
+  - Longshot card: the same crop of its sheet, tinted grey, under the hatch, with an ink stamp NOT YET AVAILABLE. It is not interactable: a click plays a soft deny and changes nothing.
+  - Art: copy both `art/characters/*/canon/turnaround-v1.jpg` files to `Resources/Ui/Garage/Frames/{breaker,longshot}.jpg`.
+  - Pure `GarageFrames.Cards()` returns id, name, art path and available. **Tests:** both frames show their art; the Longshot is never available; a click on it leaves `CampaignCode` byte-identical.
+- **(b) Animated bay (juicer, with the tech-artist reviewing the look).** G2, G3, G7.
+  - Motion lives in a new `Runtime/Garage/GarageAmbient.cs`, driven on unscaled time, with the props built in `GarageStage`.
+  - Motion list: the gantry trolley creeps and the hoist sways; neon tubes flicker and hum; the hologram lines scroll; welding bursts throw real spark particles; steam vents and pipe drips; dust in the work light; rain past the cut-away; the mech idles (lamp pulse, vent puffs).
+  - The named crew get places in `GarageCrew` and `GarageStage`: Spooky J at a bench by the mech, Dz33 at a rig of screens, Dao behind a counter. Each is a block figure in the palette of their canon sheet, with arm swings and a beat when their tab opens.
+  - A new `Runtime/Feel/GarageFx.cs`:
+    - subscribes `OnFit`, `OnSelect` and `GarageMech.OnShown` (G1: a register and scrap count-down on a buy, a clamp, spark and ratchet on a fit, a hum on a preview);
+    - adds a 1.2 s camera push-in from the title's framing on entry, riding on top of `FrontPose` in LateUpdate, the way `UiFeel` breathes the title (G7);
+    - adds an ambient bed (room tone, rain, crane) as new `Sfx` cues in `FeelCues` and `HlSynth`.
+  - Every motion becomes a fade or stops under reduced effects. Unscaled time, 0 GC per frame. `GarageFx` decides only presentation; it never decides a buy.
+  - **Tests (`GarageFxTests`):** the hooks fire one cue each; reduced effects zeroes the motion; the intro pose ends exactly on `FrontPose`.
+- **(c) UI polish (implementer).** G4 to G10.
+  - **Cards:** a taller art box, so 3:4 art reads at about 150 px or more; a rarity mark; Mk on owned weapons; WORN n% on worn parts, and Repair lists the worn parts.
+  - **Slot tabs:** `SlotIcons` on the slot tabs, plus a NEW dot on a slot holding an unseen crate part. Scroll arrows on the card list when it overflows.
+  - **Keys:** Q and E (and 1 to 3) cycle the crew tabs; the arrows and Tab walk the slots and cards; Enter acts.
+  - **Refresh:** update the cards in place rather than rebuilding them on each click, so selection and focus are kept.
+  - **Success line:** BOUGHT or FITTED with the part's name.
+  - **Crew tabs:** the crew portraits on the tabs (`Krew.Portrait`).
+  - **Collection:** a COLLECTION link in the garage (GDD-D140's built default).
+  - **Fixes:** move the first-visit tip clear of the status strip (G9; extend the overlap test to every top-left piece); drop `Initials`.
+  - **Wall tags:** rename NEO-SCRAP, THE SCRAPYARD and HACK THE PLANET to un-named crew tags until lore-writer proposes names (this is a `GarageStage` text edit; the juicer makes it, since it owns the file).
+  - **Tests:** extend `HardlightUiBuildTests` (garage) and `HardlightGarageViewTests`: rarity, Mk and wear words; the NEW dot; the keyboard cycle; no overlaps at 16:9, 16:10 and 21:9; MinText 22.
+- **(d) Card art (art-director, then implementer).**
+  - ASSET-043 now lists 15 ids (uplink added) and names the files `HlItemCards/<id>.jpg`. The loader (`GarageScreen.CardArt`) already picks them up by part id, and the hatch stays as the fallback.
+  - Drafts wait for the budget card with kr0; kr0 marks them on the Review Desk; nothing becomes canon without kr0.
+  - **Test:** every `Parts.All` id resolves to art or to the hatch, and a known-missing list must only shrink.
+- **Order:** (a) and (c) by one implementer; (b) in parallel by the juicer (no shared file); (d) when the art lands. **Out of scope:** frame rules and the Longshot kit (sprint task 4); the co-op partner's ready state and mech in the bay (to `design/proposals.md`); city and district files (the Foundry thread); `Sim/`.
+- **Player moment:** you walk off the title into a living Krew garage at night. Spooky J's welding throws sparks while Dz33's screens scroll, and buying from Dao rings the register as the part clamps onto your Breaker. Across the bay, the Longshot waits on its stand, greyed: NOT YET AVAILABLE.
+- **Fun criteria (game-feel grades):**
+  - a buy and a fit each have a felt beat within 0.1 s, in sound and motion;
+  - something moves in every quarter of the frame, and nothing moves faster than the UI's eye-path;
+  - every card reads its part, price, rarity and state without a hover;
+  - the Longshot tease reads "coming" in under 2 s and never reads as clickable;
+  - the whole flow works on the keyboard alone.
+- **Specialists:**
+  - `game-feel` build mode after (b)+(c) (the fun gate);
+  - `narrative-consistency` plan mode now (wall tags, NOT YET AVAILABLE, the crew's depictions against their sheets; frame lore is still proposed);
+  - `exploit-hunter` none (no economy or rule change; test (a) pins the tease);
+  - plus `playtester` (a UX screenshot pass at 3 aspects), `tech-artist` (the bay against ASSET-052 and `garage-bay-v1`), `anomaly-hunter` audit mode (Esc, focus and softlocks in the garage), and `art-director` (d).
+- **Skills and packages:** `metr0niks-unity`, `unity:ui-ugui`, `unity:craft-game-floors` (juicer), `unity:urp-postprocessing` (tech-artist, only if the bay needs bloom). No new package.
+- **Spec lines (`design/prototypes/hardlight.md`, "Menus, garage and HUD screens", Garage bullet, about lines 128 to 132), updated by the implementer:**
+  - 128: the animated bay, the named crew at their places, the entry push-in.
+  - 129: the top row: portraits on the crew tabs, the key cycle, COLLECTION.
+  - 130: PARTS: the card layout (rarity, Mk, WORN), slot icons and the NEW dot, BOUGHT/FITTED lines, the scroll arrows. LOCKED stays listed but is unused until frames.
+  - A new FRAME sub-bullet for the tease.
+  - Also: `hardlight-tdd.md` section 10 (the new test files).
+- **GDD:** no rule change, no decision row. Once (a) lands, the gdd-keeper (`land`) may add one Interface sentence about the frame tease. Its `lint` should note that "LOCKED" is a dead state today.
+- **Implementer build note (2026-11-20, slices (a) and (c), no Unity compiler in the container: unconfirmed until the verifier's `unity recompile`):**
+  - (a) New `Runtime/Ui/GarageFrames.cs` (+ `FrameDeny`), art copied to `Resources/Ui/Garage/Frames/{breaker,longshot}.jpg` (metas mirror `plate.jpg` with new guids, mipmaps on since the 2400 px sheet shows at about 100 px). Crop `uvRect` u 0.005 to 0.255 (Breaker) and 0.025 to 0.27 (Longshot), v 0.04 to 0.96: the sheet's first, front pose. Strip at x -920 to -720, y -230 to 300, PARTS only.
+  - (c) `GarageScreen`: crew portraits on the tabs (label 28 px, shifted right); Q/E and 1 to 3 cycle the tabs (not while the seed field has focus or the dev console is open); slot icons and a NEW chip; cards 250 x 270 with a 150 px art box, rarity, Mk, WORN n%, FITTED in teal and a pink face on the picked card (QA U3), updated in place (`CardBuilds` only on a slot change); scroll arrows plus scroll-to-focus; BOUGHT/FITTED/UPGRADED/REPAIRED lines, cleared on the next change (QA B6); UPGRADE · n as a verb (QA U4); action 280 wide, UPGRADE and Repair 180 wide (QA B4/B5); COLLECTION under BACK; tip moved to y 386 to 434 (G9); counter GameObject named `Counter` (QA B8); `Initials` dropped. QA B1/B2: with no op picked DROP IN says CITY MAP (or REST STOP) and calls `HlGame.DropIn` directly (its `PrepareSoloDrop` opens the map, no splash), and Dao's card says "Pick an op at Dao's counter" with no seed fold; no `HlGame` change was needed. `PlayerWords` holds every new string.
+  - Not done: "Repair lists the worn parts" is only per-card WORN chips plus the REPAIRED · name line (no room for a list in the button); Enter on a focused card picks it (Enter on the action button acts; no double-press buy, by choice); U14 (the top bar over the bay's REFIT BAY sign) left to the juicer's sign move, the bar is unchanged; U15 the garage already says SCRAP only, the city map's BANK is `CityMapScreen` (not claimed); B7 is the report (not claimed). Wall tags are the juicer's.
+  - Tests: 9 new in `HardlightUiBuildTests`, 6 in `HardlightGarageViewTests` (listed in `hardlight-tdd.md` section 10).
+  - Sim events for the juicer: none new (no Sim change). View hooks: `GarageFrames.OnDenied(id)` (the Longshot click), plus the existing `GarageScreen.OnSelect`, `OnFit`, `OnTab`.
+- **Juicer note (2026-11-20, slice (b) Animated bay; no Unity compiler in the container: unconfirmed until the verifier's `unity recompile` and a play capture):**
+  - Files: new `Runtime/Garage/GarageAmbient.cs`, `Runtime/Feel/GarageFx.cs`, `Runtime/Feel/Tests/GarageFxTests.cs` (12 tests); edited `GarageStage`, `GarageCrew`, `GarageMech`, `GarageKit`, `FeelCues` (`GarageSound`, `GarageHook`, `GarageCues`), `HlSynth` (`Garage(GarageSound)`, beds `Garage`, `Crane`). No `HlGame`/`UiFeel` edit: `GarageFx` boots itself like `UiFeel` and binds the hooks. Sim and Core diff hash unchanged (`da39a3e`, empty) before and after. `npm test` passes.
+  - Sfx is at 127 of the RateGate's 128 (two tests pin `< 128`), so the garage sounds are their own `GarageSound` enum with their own 4 voices in `GarageFx`, not new Sfx rows.
+  - Feedback map (moment -> cue -> file; times from the hook's frame):
+    - Buy (OnFit with the bank dropped) -> register (0 ms) + clamp (120 ms), mech drops on its slings (60 ms down, 380 ms settle), 26 sparks + pink glint at the slot, chest lamp flash, Dao's drawer slides out and his hand comes down, scrap chip counts down 450 ms with scrap ticks then pops -> `GarageFx`, `GarageMech.Jolt`, `GarageAmbient.Sparks`, `GarageCrew.Ring`.
+    - Fit -> clamp (0 ms) + ratchet (80 ms), jolt 0.7, 18 sparks, glint -> same files.
+    - Preview (OnShown, previewing) -> soft holo hum 0.35, glint 0.5. Select -> glint only (the card's button clicks). Tab -> the station's crew member looks up and lifts an arm (1.4 s): PARTS Spooky J, POWERS Dz33 (her screens rush), NEXT RAID Dao -> `GarageCrew.Beat`.
+    - Title -> garage: 1.2 s ease-out push-in (9 m back, 2.4 m up, +9 deg FOV) over `FrontPose`, ends exactly on it; the title's last frame dissolves over the bay in 0.5 s under the garage UI (canvas 29). Garage <-> city map: 0.25 s ink fade (canvas 88).
+    - Ambient, every quarter of the frame: spare crane trolley creeps on the gantry with its hook swaying (crane hum follows it); six neon tubes hum, the back-left pink one stutters twice per 8 s (never below 0.35, no strobe) and its pool light dims with it; all holo lines scroll (wall screens, bench screen, Dz33's rig); Spooky J welds in bursts with streaming spark particles that bounce on the floor and an arc crackle; steam from a pipe joint, a floor grate and the mech's back vent; drips from the header pipe and the roof edge; dust in the work light; rain past the right cut-away and over the back wall; the mech breathes on its slings with a pulsing pink chest lamp; room tone + rain bed fades in with the bay.
+  - Named crew (canon sheet palettes, lore `place.garage`): Spooky J at a weld bench right of the mech, Dz33 (she) at a desk with three scrolling screens and a floating panel left of the mech, Dao behind a counter with a register, lamp and crate on the right; all at 8 m or more from the mech (QA B9: nothing in the rail rifle's reach). The two unnamed Krew walkers stay behind the mech; the three anonymous workers are gone (test counts unchanged: 2 walkers, 3 workers).
+  - Wall tags: NEO-SCRAP, THE SCRAPYARD and HACK THE PLANET replaced by KREW (+ 自由, or FREE with no Chinese font), SCRAP TO MECH (+ 废铁变机甲), the Metr0niks wordmark (pink 0), KREW ONLY (+ 自己人). The Chinese lines use an OS font (the street signs' list) and are skipped where none exists; unchecked by a native reader. The METR0NIKS REFIT BAY sign moved off the header to a hung board right of the mech at y 10 (QA U14); the bench holo moved down to clear it.
+  - Reduced effects (`FeelSettings.Reduced`): no push (the dissolve and the map fade stay, as fades), no jolt or sparks, particles stop and clear, tubes steady, hook plumb, lines and crew and walkers still; the sounds, the count and the glint (a fade) stay. Muted runs (`AudioGate.Muted`) build no clip and play nothing; levels ride the Effects slider and the listener volume.
+  - Unconfirmed without a compiler or a look: every Unity call was checked by name against code already in the repo, but positions are from the 1920 x 1080 numbers, not a capture (the torch tip against `SparkAt`, Dao against DROP IN, the sign board against the top bar); `CollisionModule.AddPlane` is the call `HlBursts` uses. Not done: the fitted weapons' placeholder shapes (QA B9) live in `ItemViews`/`ItemMounts`, not claimed; the hanging cables do not sway.
 
 ## Last 5 decisions
 

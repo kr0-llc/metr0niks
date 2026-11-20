@@ -477,6 +477,71 @@ namespace Hardlight.Runtime.Feel
         static float Clamp01(float v) => v < 0 ? 0 : v > 1 ? 1 : v;
     }
 
+    // The garage's sounds (Garage finish slice b). Not Sfx: the Sfx table sits at 127 of the RateGate's 128 slots, so the garage keeps its
+    // own small enum (like HlSynth.FlagChirp) and its own voices in GarageFx. Appended only.
+    public enum GarageSound : byte { None, Register, Clamp, Ratchet, PreviewHum, WeldCrackle }
+
+    /// The garage hooks GarageFx listens to: a buy (OnFit after the bank dropped), a fit, a card picked, a preview on the mech, a crew tab.
+    public enum GarageHook : byte { Buy, Fit, Select, Preview, Tab }
+
+    /// What one garage hook does: up to two layered sounds (Then plays ThenAfter seconds later), sparks at the slot, a clamp jolt on the
+    /// mech (0..1), the scrap count-down, Dao's register drawer, a glint light at the slot (0..1). View only; it never decides a buy.
+    public struct GarageBeat
+    {
+        public GarageHook Hook;
+        public GarageSound Sound, Then; public float Volume, Pitch, ThenVolume, ThenAfter;
+        public int Sparks; public float Jolt, Glint;
+        public bool CountDown, Drawer;
+    }
+
+    // The garage's hook-to-beat map: proportional (a pick is a glint, a preview a soft hum, a fit a clamp, a buy the register and the clamp).
+    // Pure, so GarageFxTests read it. Volumes are relative to GarageCues.Volume.
+    public static class GarageCues
+    {
+        public const float Volume = 0.6f, BedVolume = 0.22f, CraneVolume = 0.16f, WeldVolume = 0.18f;
+        /// The scrap chip counts from the old bank to the new one over this long after a buy.
+        public const float CountTime = 0.45f;
+
+        public static GarageBeat For(GarageHook h)
+        {
+            switch (h)
+            {
+                case GarageHook.Buy:     // Dao rings it up, then the part clamps on
+                    return new GarageBeat { Hook = h, Sound = GarageSound.Register, Volume = 0.85f, Pitch = 1f, Then = GarageSound.Clamp, ThenVolume = 0.8f, ThenAfter = 0.12f,
+                                            Sparks = 26, Jolt = 1f, Glint = 1f, CountDown = true, Drawer = true };
+                case GarageHook.Fit:     // the clamp and a ratchet run, sparks at the slot
+                    return new GarageBeat { Hook = h, Sound = GarageSound.Clamp, Volume = 0.8f, Pitch = 1f, Then = GarageSound.Ratchet, ThenVolume = 0.55f, ThenAfter = 0.08f,
+                                            Sparks = 18, Jolt = 0.7f, Glint = 0.8f };
+                case GarageHook.Preview: // the part flickers onto the mech: a soft holo hum
+                    return new GarageBeat { Hook = h, Sound = GarageSound.PreviewHum, Volume = 0.35f, Pitch = 1f, Glint = 0.5f };
+                case GarageHook.Select:  // the card's own button already clicks: a glint only
+                    return new GarageBeat { Hook = h, Glint = 0.35f };
+                default:                 // a crew tab: UiFeel plays its sound; the crew member at that station looks up
+                    return new GarageBeat { Hook = h };
+            }
+        }
+
+        /// OnFit fires for a buy and a fit (Campaign.Buy fits too): a bank that dropped since the last frame was a buy.
+        public static GarageHook FitKind(int bankBefore, int bankAfter) => bankAfter < bankBefore ? GarageHook.Buy : GarageHook.Fit;
+
+        /// Reduced effects: no sparks and no jolt; the sounds, the count and the glint (a fade) stay.
+        public static GarageBeat Reduce(GarageBeat b, bool reduced) { if (reduced) { b.Sparks = 0; b.Jolt = 0f; } return b; }
+
+        /// A garage sound's level (0..1): the cue, the garage level and the Settings effects volume; 0 in a muted run.
+        public static float Level(float cue, float effects, bool muted) => muted ? 0f : Clamp01(cue * Volume * Clamp01(effects));
+
+        /// The scrap chip during the count-down, t seconds after the buy: eased from `from` to `to`, exactly `to` at CountTime and after.
+        public static int CountShown(int from, int to, float t)
+        {
+            if (t >= CountTime) return to;
+            if (t <= 0f) return from;
+            float u = t / CountTime, e = 1f - (1f - u) * (1f - u);
+            return from + (int)System.Math.Round((to - from) * e);
+        }
+
+        static float Clamp01(float v) => v < 0 ? 0 : v > 1 ? 1 : v;
+    }
+
     // The player's reduced-effects choice (F8, saved): softer shake, no hit-stop hold, no impact frame, dim flashes.
     public static class FeelSettings
     {
