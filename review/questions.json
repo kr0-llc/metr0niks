@@ -1295,6 +1295,27 @@
       "from": "board",
       "added": "2026-11-19",
       "status": "open"
+    },
+    {
+      "id": "q-enforcer-concept",
+      "kind": "question",
+      "title": "Enforcer: which concept?",
+      "ask": "Pick the Enforcer design to turn into a mesh and a unit (an 8 m State mech, the Krew's mirror and rival). A Lawman: heroic riot-cop mech with a tower riot shield and a carbine. B Interceptor: lean, fast pursuit duelist with jet wings and a red stun lance. C Magistrate: heavy judge mech with a robe of plates, loudspeakers, a shoulder laser and a shock gavel hammer. Full-size sheets are in the links; say in a note what to change or mix.",
+      "options": [
+        "A Lawman",
+        "B Interceptor",
+        "C Magistrate",
+        "Mix or redo (note)"
+      ],
+      "links": [
+        "art/drafts/ASSET-078/concept-r1/a-lawman.jpg",
+        "art/drafts/ASSET-078/concept-r1/b-interceptor.jpg",
+        "art/drafts/ASSET-078/concept-r1/c-magistrate.jpg",
+        "art/specs/ASSET-078-enforcer-concepts.md"
+      ],
+      "from": "Concept the Enforcer enemy",
+      "added": "2026-11-20",
+      "status": "open"
     }
   ]
 }
