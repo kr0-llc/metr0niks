@@ -20,7 +20,9 @@
       ],
       "from": "Finish the garage experience",
       "added": "2026-11-20",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-20",
+      "answer": "Changes first (kr0, Review Desk 2026-11-20): \"the need to align on the part slot tiles on the left. it's different across layout.\" Plus on art-asset-082: \"I like the slot tiles of r2-m1 otherwise let's focus on this layout\" (starred P2 and M1). Final: the P2 layout with the M1 slot tiles on every screen (BOARD, Garage UI rework plan). kr0 also asked to see the actual animated garage on the desk."
     },
     {
       "id": "q-story-names",
