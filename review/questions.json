@@ -1926,6 +1926,27 @@
       "links": [
         "unity/Assets/Hardlight/Runtime/Feel/MobAiFx.cs"
       ]
+    },
+    {
+      "id": "q-defector-glance",
+      "kind": "question",
+      "title": "Meet the Defector: he glances back with the Juggernaut's face. Keep?",
+      "ask": "As you asked: about 10 s into the 24 s loop the Defector turns his head, looks at us for under 2 seconds with the Juggernaut's bald round deadpan face and glowing pink eyes, to scale, then looks away again. It is in the game now. The animated preview and a still of the glance are attached. Keep it, or what should change (timing, how often, the eyes)?",
+      "options": [
+        "Keep",
+        "Fix (say what in the note)"
+      ],
+      "links": [
+        "art/drafts/ASSET-084/r2/ASSET-084-r2-defector-loop-preview.webp",
+        "art/specs/ASSET-084-defector-back-alley.md"
+      ],
+      "images": [
+        "art/drafts/ASSET-084/r2/ASSET-084-r2-glance-still.jpg",
+        "art/drafts/ASSET-084/r2/ASSET-084-r2-defector-loop-preview.webp"
+      ],
+      "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-20",
+      "status": "open"
     }
   ]
 }
