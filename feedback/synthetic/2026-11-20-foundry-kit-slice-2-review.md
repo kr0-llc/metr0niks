@@ -65,3 +65,54 @@ Reviewer, 2026-11-20. Diff `dd82e009..HEAD` on `claude/project-thread-udktbq` (a
 1. Should halls read as one tall shed (concept A) or as stacked floors (as built)? The reviewer recommends the tall shed.
 2. Should the sawtooth roof be dark rust or slate grey from above?
 3. Section 13 variation tuple: accept rhythm and pipe corner in place of the roof main prop until slice 4 builds roof props?
+
+## Round 2
+
+Reviewer, 2026-11-20. Diff `4ca29b0a..HEAD` (0b69f45f art round 2, b8c4cc64 code round 2, 696e19f4 captures), read with the implementer's round 2 note on `BOARD.md`, the art README's Round 2 section, the tech-artist look review, `design/city-planning.md` section 13 and the captures `slice2/` against `s2r1/` and concept A. Scoped EditMode run by the orchestrator on this HEAD: FoundryKit 42/42, InkLook 20/20, DayNightLook 19/19, GoldenHash 4/4; worst-seed kit mesh 7.65 MB of 12.
+
+**Verdict.** Round 1 must-fix 1 is resolved. `KitCover.PlanFor` (`Runtime/Dressing/Kit/KitCover.cs:30-44`) keys the plan on the `RaidLevel` reference and refuses a first build once `District.Broken + Fallen > 0`, so a mid-raid first mount keeps the voxel look and a same-seed restart (a new level, its own alert and mission) gets its own plan. Two tests pin it: break then remount the same level gives the same plan object and hash, a fresh district gives the pristine hash, a damaged first mount refuses; and alert 2 against alert 5. The only other sim grid writes are `RaidDeckBoss.SpanFallKeepsWalk`, which restores the grid inside the call, so `Broken + Fallen` is a fair "undamaged" test. No Sim, Gen, Net or Core change; goldens 4/4; K3 untouched.
+
+**Checks you asked for.**
+
+- **HlDressing with `look kit` off: no change.** The push at `HlDressing.cs:470` is gated on `LookProfile.Kit`. `builtKit` starts and stays false with the kit off, so `OnLook` never adds a rebuild. With the kit on, the push never reaches the sim: `PropagandaTargets.Build` (`Runtime/Dressing/PropagandaTargets.cs:39-51`) calls the static `HlDressing.Place` and `Billboards.Place`, not the instance `Build`, so both co-op machines still get the same target list whatever their `look kit`. `SpillItems` copies `Items` before the push (`Billboards.Mesh.cs:53`), so neon spill sits at most 0.52 m behind a pushed sign. That is a view nit.
+- **The furnace band stays on the top floor of the middle** (`KitPlan.cs:446-450`, test assertion at `Tests:187` unchanged), as section 13 says. Moving it is an open question below.
+- **Test file against 4ca29b0a.** These are stronger now: `Assert.Ignore` became `Assert.IsTrue` on the folder; the release assert can fail; K13 runs every instance of seeds 1 to 60 (memoised by shape); the inward-normal exemption is pipe-only, slanted and at least 0.15 m off the wall; memory counts 4-byte indices over 65,535 vertices plus the GLB sources; `Clash == 0` is asserted; the fold asserts `lo.x >= -relief` and `lo.z >= 0`. Two assertions were widened, and that is must-fix 1.
+- **WebGL, goldens, K3.** No new shader and no new `Resources.Load`. The atlas meta is WebGL 1024 `overridden: 1`. `ConditionalWeakTable` is supported by IL2CPP on Unity 6000.6. `KitPlanResult` holds no reference to the level or the grid, so even a leaky table would keep only the plan alive.
+
+### Must-fix
+
+1. **Two K-checks were widened past section 13 without a section 13 edit.**
+   - **(a) North lights glow WinWarm.** The sawtooth north lights now draw on the WinWarm glow material: `KitCatalog.cs:95` (`Lights(...)`) and `KitMeshes.cs:560-561`. K13 at `HardlightFoundryKitTests.cs:742` was widened to allow `SawtoothRoofSegment`. Section 13 readability rule (5) (`design/city-planning.md:273`) says "WinWarm only on furnace bands and windows".
+   - **(b) Plated bays on halls.** Hall middles now place `bay-plated` (`KitPlan.cs:110`, `P0`). The K4 assertion at `Tests:197` was widened from shed-only to shed and hall. Section 13's hall recipe has a `bay-blank` middle only.
+   - **Why it matters.** Both are defensible looks. Concept A's district lights its north lights, and my round 1 note suggested plated middles. But the implementer may not redefine a K-check: section 13 is the city-planner's and architect's text, and it is still proposed, so kr0 decides.
+   - **Fix.** Either have the city-planner or architect amend section 13 (rule (5): "and the hall's sawtooth north lights"; hall middle: "`bay-blank`, `bay-plated`") and put it to kr0 on the desk, or revert the glow to dark glass and the hall rows to blank only, restoring both assertions. This is doc-only if the look is kept. `look kit` stays off, so nothing ships wrong meanwhile.
+
+### Should-fix
+
+2. **No test pins "kit off changes nothing" or "the targets do not move with the kit".** Add a test that builds `HlDressing` with `LookProfile.Kit` false and asserts `Items` and `Boards` equal `Place` / `Billboards.Place`, and that flipping on then off restores every position. Add a second test that asserts `PropagandaTargets.Build` is identical with `LookProfile.Kit` on and off. Today it holds only because the push lives in the instance `Build`; a refactor that moves it into `Place` would silently desync co-op.
+3. **`WithTheKitOn_WallDressingStandsInFrontOfTheSkinBehindIt` checks the push against itself.** At `Tests:1111` the expectation comes from `KitCover.PushOf`, so a wrong `DirOfFace` (`KitCover.cs:48`) would still pass. For a few pushed items, find the covering `KitInstance` independently (`FaceOrigin` / `Cell` on its face) and assert that its outward face matches the item's `Dir`.
+4. **Downpipes push whole signs and posters 0.52 m out.**
+   - `KitCover.Cover` (`KitCover.cs:55-71`) puts `pipe-run` (relief 0.5) in the cover map. A poster that one downpipe crosses therefore stands 0.52 m off a 0.3 m bay skin over its whole width, and floats.
+   - Leave clutter out of the cover map, and either drop a downpipe under pushed dressing or let the tech-artist pick.
+   - Also tell the exploit-hunter before `look kit` goes on by default: EX-7's 0.4 m street-side pad (`PropagandaTargets.PadDm`) now sits behind a drawn poster that can be 0.52 m out.
+5. **Round 1 item 6, second half, is not addressed.** `pad_px` is still 4 at 2048 (`art/hardlight/kit/foundry/blender/trim_layout.json:7`), so 2 px on the web's 1024, and the 64 px pipe and door strips are 32 px. Pad 8 px, or capture the 112 m ring in a WebGL build.
+6. **Round 1 item 10 is still open.** There is no spire capture (kit on and off), and no note that Slate is the "gunmetal" trim next to the Spire recipe (`KitPlan.cs:130-132`).
+7. **Round 1 scope note is still open.** The ASSET-081 spec should say that `pier-buttress`, `canopy` and `roof-ac-cluster` ship in `HlMeshRefs` but are not placed.
+8. **The strip table is shared static state across views.**
+   - `ReleaseFoundryKit` calls `KitMeshes.SetStrips(null)` (`DistrictView.Kit.cs:201`). `BuildKitMaterials` sets the strips again only when `fkMats == null` (`:149`).
+   - With two mounted `DistrictView`s (Lab, a preview), releasing one leaves the other remerging its LOD0 ring with code-built UVs on the asset atlas.
+   - Set the strips at the top of each `MergeKit` from the view's own table, or keep the table per view.
+9. **The K5 tuple is thin for St and I kinds.** A spire or scale house has only the tone left in `Differ` (`KitPlan.cs:199-200`), so any two neighbouring same-kind buildings of those kinds always clash. `Clash` is 0 on seeds 1 to 60 only because none are neighbours. Slices 3 and 4 need the roof main prop in the tuple before adding more St or I buildings.
+
+### Look (captures `slice2/` against `s2r1/` and concept A)
+
+- **Gains.** The halls now read as tall plain sheds: flat slate mass, pilasters, rust base top and cornice, and one glowing strip high on the long face (`kit-on-mid.png`). From above (`kit-on-high.png`) the roofs are slate sawtooth rows with rust bevels, much closer to `kit-concept-a-jsr-district-v1.jpg`. The round 1 office-block read is gone.
+- **Fun risk: the street lost its warmth.** Kit off shows a row of warm and pink voxel windows low on the hall's long face (`kit-off-mid.png`). Kit on covers them with base bays (WinWarm is not in `KitPlan.Neon`), and the band sits on the top floor where the street camera cannot see it. At night (`kit-on-street-night.png`) the canyon is a uniform dark blue with no warm accent at mech height, so the 8 m mech loses the lit landmarks it reads distance by. This is the strongest reason to move the band to the first floor over the base (open question 1).
+- **Possible conflict with readability rule (4).** That rule asks for standable roofs in "one light tone". The roof is now the mass a tone darker (`DistrictView.Kit.cs:212`), which was my own round 1 advice. If the sawtooth tops are standable, the city-planner should rule on whether dark slate breaks (4) (open question 3).
+
+### Open questions for kr0
+
+1. Should the furnace band sit on the first floor over the base (street-visible, as the tech-artist and art-director ask), or on the top floor as section 13 says today? The reviewer recommends the first floor, since the street at night has no warm accent otherwise.
+2. Should the north lights glow WinWarm (concept A), and may halls carry plated middle bays? Both need a section 13 edit (must-fix 1).
+3. Should standable sawtooth roofs be dark slate (as built) or one light tone (rule (4))?
+4. Carried from round 1: should rhythm and pipe corner stand in for the roof main prop in K5 until slice 4? Round 2 dropped them from `Differ`, so today only door, band and tone count.
