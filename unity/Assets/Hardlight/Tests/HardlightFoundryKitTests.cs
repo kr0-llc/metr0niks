@@ -965,11 +965,15 @@ namespace Hardlight.Tests
             var o = new Dictionary<string, float[]>();
             if (!System.IO.File.Exists(PiecesJson)) return o;
             string json = System.IO.File.ReadAllText(PiecesJson);
-            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(json, "\"([a-z0-9-]+)\"\\s*:\\s*\\{(.*?)\"bounds0\"\\s*:\\s*\\[\\s*\\[[^\\]]*\\]\\s*,\\s*\\[([^\\]]*)\\]", System.Text.RegularExpressions.RegexOptions.Singleline))
+            var ms = System.Text.RegularExpressions.Regex.Matches(json, "\"([a-z0-9-]+)\"\\s*:\\s*\\{(.*?)\"bounds0\"\\s*:\\s*\\[\\s*\\[[^\\]]*\\]\\s*,\\s*\\[([^\\]]*)\\]", System.Text.RegularExpressions.RegexOptions.Singleline);
+            for (int i = 0; i < ms.Count; i++)
             {
-                float F(string key) { var k = System.Text.RegularExpressions.Regex.Match(m.Groups[2].Value, "\"" + key + "\"\\s*:\\s*([0-9.]+)"); return k.Success ? float.Parse(k.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : -1f; }
+                var m = ms[i];
+                // the piece's whole block, up to the next piece (a landmark row writes tri1 and tri2 after bounds0)
+                string block = json.Substring(m.Index, (i + 1 < ms.Count ? ms[i + 1].Index : json.Length) - m.Index);
+                float F(string key) { var k = System.Text.RegularExpressions.Regex.Match(block, "\"" + key + "\"\\s*:\\s*([0-9.]+)"); return k.Success ? float.Parse(k.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : -1f; }
                 var hi = m.Groups[3].Value.Split(',');
-                o[m.Groups[1].Value] = new[] { F("tri0"), F("tri1"), F("relief"), float.Parse(hi[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(hi[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(hi[2], System.Globalization.CultureInfo.InvariantCulture) };
+                o[m.Groups[1].Value] = new[] { F("tri0"), F("tri1"), F("relief"), float.Parse(hi[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(hi[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(hi[2], System.Globalization.CultureInfo.InvariantCulture), F("tri2"), block.Contains("\"landmark\"") ? 1f : 0f };
             }
             return o;
         }
@@ -989,14 +993,16 @@ namespace Hardlight.Tests
                 Assert.IsTrue(HlMeshRefs.TryGet(file, out var mesh, out _), file + " in HlMeshRefs (Hardlight > Build > Rebuild Mesh Refs)");
                 Assert.IsTrue(mesh.isReadable, file + " stays readable for the merge");
                 Assert.IsTrue(pieces.TryGetValue(name, out var row), name + " in pieces.json");
-                Assert.AreEqual((int)row[lod], KitMeshes.GlbTriangles(name, lod), file + ": the triangles pieces.json measured");
+                Assert.AreEqual((int)row[lod == 2 ? 6 : lod], KitMeshes.GlbTriangles(name, lod), file + ": the triangles pieces.json measured");
                 if (lod == 0)
                 {
                     // the frame survives the import: +x along, +y up, +z out, from the pivot (bounds0's high corner)
                     var size = KitMeshes.GlbSize(name, 0); var low = KitMeshes.GlbLow(name, 0);
                     Assert.AreEqual(row[3], size.x, 0.02f, file + ": x"); Assert.AreEqual(row[4], size.y, 0.02f, file + ": y"); Assert.AreEqual(row[5], size.z, 0.02f, file + ": z");
                     // the fixed fold (x always, z never) lands every piece on +x (a wrap or a pipe's bracket within its relief) and +z
-                    Assert.GreaterOrEqual(low.x, -row[2] - 0.02f, file + ": low x after the fold"); Assert.GreaterOrEqual(low.z, -0.02f, file + ": low z (nothing behind the wall)");
+                    // a landmark (slice 3, kind landmark) pivots at its footprint's lower-left on the ground: nothing below x 0 or z 0; a wall piece may wrap within its relief
+                    float lowX = row[7] > 0.5f ? 0f : row[2];
+                    Assert.GreaterOrEqual(low.x, -lowX - 0.02f, file + ": low x after the fold"); Assert.GreaterOrEqual(low.z, -0.02f, file + ": low z (nothing behind the wall)");
                 }
                 seen++;
             }
