@@ -20,6 +20,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [review/questions.json](review/questions.json) | Open questions for kr0 that have no other home (any agent adds) |
 | [tools/gap/README.md](tools/gap/README.md) | The gap agent (`npm run gap`): GDD and backlog against the code, `priority_score()`, claim check, build loop |
 | [submissions/metr0niks-gap-agent/README.md](submissions/metr0niks-gap-agent/README.md) | Course write-up: the gap agent and the remappable keys it built |
+| [research/2026-11-20-cyberpunk-metropolis-kit.md](research/2026-11-20-cyberpunk-metropolis-kit.md) | Real cyberpunk metropolises (Hong Kong, Kowloon, Chongqing, Shenzhen, Tokyo, Ruhr) and the three game directions, distilled into rules for the Foundry Belt modular kit |
 | [research/2026-11-16-project-desk-plan.md](research/2026-11-16-project-desk-plan.md) | Project Desk plan: the Review Desk as a web app on kr0's PC (Cloudflare Tunnel and Access), git as the marks' source of truth, notify chain, parity checklist, milestones M0 to M5, open questions |
 | [tools/rag/README.md](tools/rag/README.md) | The RAG and lore system: corpus, retrieval, context packs, NPC profiles and flags, critic, eval |
 | [tools/rag/eval/golden.json](tools/rag/eval/golden.json) | RAG golden queries (`npm run rag:eval`); baseline in `eval/baseline.json` |

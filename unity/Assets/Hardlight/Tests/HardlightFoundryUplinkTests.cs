@@ -86,12 +86,74 @@ namespace Hardlight.Tests
             Assert.GreaterOrEqual(most, 2, "more than one sniper took a perch");
         }
 
+        // ---- GDD-D143, kr0 2026-11-20: "snipers keep coming until the boss dies. Start with 4."
+
+        static int LiveSnipers(Raid r) => r.Enemies.Count(e => e.Alive && e.Kind == EnemyKind.Sniper);
+        static bool BossAlive(Raid r) => r.Enemies.Any(e => e.Alive && e.Kind == EnemyKind.Boss);
+        // The boss wave with a boss on the field: wave 5's boss and its snipers, run until the boss is down and the snipers are in.
+        static Raid BossWave(RaidSpec spec)
+        {
+            var r = Make(spec);
+            foreach (var m in r.Mechs) m.Armor = m.MaxArmor = 1e9f;
+            r.DevJumpWave(r.Rules.Waves.Length);
+            for (int t = 0; t < 60 * 180 && !(BossAlive(r) && r.Queue.Count == 0); t++) r.Step(null);   // the boss is down and the wave's own snipers have dropped
+            return r;
+        }
+
+        [Test] public void TheOp2UplinkSpec_StartsWithFourSnipersAndRefillsEveryTwentySeconds()
+        {
+            var t = OpFlow.SpecFor(Op2Uplink()).Tune;
+            Assert.AreEqual(3, t.UplinkSnipers, "the table's 1 plus 3 more: 4 in all at alert 2"); Assert.AreEqual(20f, t.UplinkSniperRefill); Assert.AreEqual(4, t.UplinkSniperCap);
+            var plain = Make(OpFlow.SpecFor(Op2Uplink()).With(x => x.Tune = MissionTune.Default)); plain.DevJumpWave(plain.Rules.Waves.Length);
+            var r = Make(OpFlow.SpecFor(Op2Uplink())); r.DevJumpWave(r.Rules.Waves.Length);
+            Assert.AreEqual(4, Snipers(r), "four snipers queued"); Assert.AreEqual(Snipers(plain) + 3, Snipers(r));
+        }
+
+        [Test] public void WhileTheBossLives_ADeadSniperIsReplacedAfterTheDelay_AndTheCapHolds()
+        {
+            var r = BossWave(OpFlow.SpecFor(Op2Uplink()));
+            Assert.IsTrue(BossAlive(r), "the Juggernaut is down");
+            for (int t = 0; t < 60 * 30; t++) { r.Step(null); Assert.LessOrEqual(LiveSnipers(r), 4, "never more than the cap, tick " + t); }
+            int before = LiveSnipers(r);
+            Assert.Greater(before, 0, "snipers are up");
+            var victim = r.Enemies.First(e => e.Alive && e.Kind == EnemyKind.Sniper); victim.Hp = 0; victim.Alive = false; r.Enemies.Remove(victim);
+            int n = LiveSnipers(r); Assert.AreEqual(before - 1, n);
+            for (int t = 0; t < 60 * 18; t++) { r.Step(null); if (!BossAlive(r)) Assert.Inconclusive("the boss died early"); }
+            Assert.LessOrEqual(LiveSnipers(r), n, "no replacement inside the 20 s delay");
+            int spawned = 0; for (int t = 0; t < 60 * 6; t++) { r.Events.Clear(); r.Step(null); spawned += r.Events.Count(e => e.Type == HlEv.EnemySpawn); }
+            Assert.Greater(spawned, 0, "the replacement drops in after the delay");
+        }
+
+        [Test] public void NoSniperIsAddedOnceTheBossIsDead()
+        {
+            var r = BossWave(OpFlow.SpecFor(Op2Uplink()));
+            Assert.IsTrue(BossAlive(r));
+            foreach (var e in r.Enemies.Where(q => q.Alive && q.Kind == EnemyKind.Boss).ToList()) { e.Hp = 0; e.Alive = false; r.Enemies.Remove(e); }
+            foreach (var e in r.Enemies.Where(q => q.Alive && q.Kind == EnemyKind.Sniper).ToList()) { e.Hp = 0; e.Alive = false; r.Enemies.Remove(e); }
+            Assert.AreEqual(0, LiveSnipers(r));
+            int spawned = 0;
+            for (int t = 0; t < 60 * 60; t++) { r.Events.Clear(); r.Step(null); spawned += r.Events.Count(e => e.Type == HlEv.EnemySpawn && r.Enemies.Any(q => q.Id == e.A && q.Kind == EnemyKind.Sniper)); }
+            Assert.AreEqual(0, spawned, "a minute after the boss died: no sniper came");
+        }
+
+        [Test] public void TheRefillIsOffByDefault_AndForTheUndercityUplink()
+        {
+            Assert.AreEqual(0f, MissionTune.Default.UplinkSniperRefill);
+            var a = Make(RaidSpec.Uplink(2)); var b = Make(RaidSpec.Uplink(2).With(s => s.Tune = MissionTune.Default.With(t => t.UplinkSniperCap = 4)));
+            for (int t = 0; t < 600; t++) { a.Step(null); b.Step(null); }
+            Assert.AreEqual(a.StateHash(), b.StateHash(), "the cap alone changes nothing");
+            var r = BossWave(RaidSpec.Uplink(2).With(s => s.Tune = MissionTune.Default.With(t => t.UplinkSnipers = 3)));   // no refill set
+            foreach (var e in r.Enemies.Where(q => q.Alive && q.Kind == EnemyKind.Sniper).ToList()) { e.Hp = 0; e.Alive = false; r.Enemies.Remove(e); }
+            int spawned = 0; for (int t = 0; t < 60 * 40; t++) { r.Events.Clear(); r.Step(null); spawned += r.Events.Count(e => e.Type == HlEv.EnemySpawn && r.Enemies.Any(q => q.Id == e.A && q.Kind == EnemyKind.Sniper)); }
+            Assert.AreEqual(0, spawned, "no refill without UplinkSniperRefill");
+        }
+
         [Test] public void TheTuneRidesTheSetupWire()
         {
             var spec = OpFlow.SpecFor(Op2Uplink());
             var s = new RaidSetup { Seed = 9, DistrictSeed = 4, Level = 2, Players = 1, Plan = LevelPlan.For(9, 2), Loadouts = new[] { Loadout.Starter() }, Spec = spec };
             var back = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
-            Assert.AreEqual(3, back.BuildSpec.Tune.UplinkSnipers);
+            Assert.AreEqual(3, back.BuildSpec.Tune.UplinkSnipers); Assert.AreEqual(20f, back.BuildSpec.Tune.UplinkSniperRefill);
             Assert.AreEqual(Make(s.BuildSpec).StateHash(), Make(back.BuildSpec).StateHash());
         }
     }

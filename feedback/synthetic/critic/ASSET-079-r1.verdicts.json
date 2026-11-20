@@ -1,0 +1,248 @@
+{
+  "request_id": "ASSET-079-r1",
+  "round": 1,
+  "kind": "art",
+  "spec": "art/specs/ASSET-079-foundry-kit-concepts.md",
+  "keep_rule": "one street and one district per direction; directions not ranked against each other",
+  "verdicts": [
+    {
+      "id": "art/drafts/ASSET-079/r1/ASSET-079-r1-A-street-1.jpg",
+      "file": "art/drafts/ASSET-079/r1/ASSET-079-r1-A-street-1.jpg",
+      "status": "pass",
+      "verdict": "pass",
+      "keep": true,
+      "score": 0.8,
+      "score_10": 8,
+      "reasons": [
+        "Best kit read in A: continuous street wall, sawtooth hall with WinWarm window band, AC units on bays, cable runs at one height (spec art/specs/ASSET-079-foundry-kit-concepts.md:29).",
+        "State colour roles right: red-white booth and barrier, cameras on gunmetal poles (spec :30, art/bible.md:30).",
+        "Mech on-model in chase view: peach/sage, twin stacks, drill and gatling on the correct sides vs art/characters/tim-o/canon/turnaround-ink-v1.jpg; ~8 m against 3 m floors.",
+        "Ladle gantry over the run, rail wagons and two cooling towers give a clear Foundry Belt read."
+      ],
+      "avoid": [
+        "Outlines medium, not Jet Set Radio thick; colour masses not flat or bold enough for the A brief (spec :28).",
+        "Small cyan tag right of the booth is letter-like scribble (spec :34).",
+        "Flatbed truck at right reads near present day (spec :31), not a hero but swap for a slag carrier."
+      ]
+    },
+    {
+      "id": "art/drafts/ASSET-079/r1/ASSET-079-r1-A-street-2.jpg",
+      "file": "art/drafts/ASSET-079/r1/ASSET-079-r1-A-street-2.jpg",
+      "status": "pass",
+      "verdict": "pass",
+      "keep": false,
+      "score": 0.6,
+      "score_10": 6,
+      "reasons": [
+        "On-model mech, good hall gable rhythm, ladle gantry and towers.",
+        "Booth grey with hazard band is within the State palette."
+      ],
+      "avoid": [
+        "Large pink-cyan wildstyle piece reads as pseudo-letters: stray-text risk (spec :34, art/bible.md:42).",
+        "SUV-like vehicle right of centre is present day (spec :31).",
+        "Halls are plain gables with windows, not sawtooth with a furnace band (design/city-planning.md:188).",
+        "Weaker street-wall clutter on the bays than A-street-1."
+      ],
+      "moved_to": "art/drafts/ASSET-079/r1/_retired/ASSET-079-r1-A-street-2.jpg"
+    },
+    {
+      "id": "art/drafts/ASSET-079/r1/ASSET-079-r1-A-district-1.jpg",
+      "file": "art/drafts/ASSET-079/r1/ASSET-079-r1-A-district-1.jpg",
+      "status": "pass",
+      "verdict": "pass",
+      "keep": false,
+      "score": 0.6,
+      "score_10": 6,
+      "reasons": [
+        "Base-middle-top tenements with roof tanks, four cooling towers, gantry with vats, coal wagons on the spur."
+      ],
+      "avoid": [
+        "Halls are gabled sheds with skylights, not sawtooth (design/city-planning.md:188).",
+        "Mech too large (~10-12 m against the tenement floors; spec :32).",
+        "Letter-like tags and a vertical glyph sign (spec :34).",
+        "Trucks near present day (spec :31).",
+        "Less kit repetition across blocks than A-district-2."
+      ],
+      "moved_to": "art/drafts/ASSET-079/r1/_retired/ASSET-079-r1-A-district-1.jpg"
+    },
+    {
+      "id": "art/drafts/ASSET-079/r1/ASSET-079-r1-A-district-2.jpg",
+      "file": "art/drafts/ASSET-079/r1/ASSET-079-r1-A-district-2.jpg",
+      "status": "pass",
+      "verdict": "pass",
+      "keep": true,
+      "score": 0.7,
+      "score_10": 7,
+      "reasons": [
+        "Strongest kit repetition in the set: identical sawtooth hall bays with WinWarm bands repeated across three blocks, repeated rooftop tanks and AC (spec :29, research/2026-11-20-cyberpunk-metropolis-kit.md:9-12).",
+        "Two ladle gantries, four towers, brick stacks: all section 12 building kinds present.",
+        "Red booths with hazard barriers are the only State things; crew tags pink and cyan only."
+      ],
+      "avoid": [
+        "Mech oversized (~12 m, as tall as a 4-storey block); spec :32 asks ~8 m with halls dwarfing it.",
+        "Tags drift letter-like at close range (spec :34).",
+        "Same as A-street: outlines and colour masses not JSR-bold."
+      ]
+    },
+    {
+      "id": "art/drafts/ASSET-079/r1/ASSET-079-r1-B-street-1.jpg",
+      "file": "art/drafts/ASSET-079/r1/ASSET-079-r1-B-street-1.jpg",
+      "status": "pass",
+      "verdict": "pass",
+      "keep": true,
+      "score": 0.8,
+      "score_10": 8,
+      "reasons": [
+        "Clearest combat lane: jersey barriers as cover, gate, booth, gantry landmark over the run (Overwatch brief, spec :28).",
+        "Sawtooth hall with a continuous WinWarm window band; street wall with pipes and AC on the bays on the right (spec :29).",
+        "Mech on-model and readable by silhouette and one colour block (art/style/hardlight-ink.md:11).",
+        "State booth and barrier in red, white and grey (spec :30)."
+      ],
+      "avoid": [
+        "Warning plates carry dash pseudo-text; keep signage pictogram only (spec :34).",
+        "Magenta vending screen and pink sign panel on the right edge put pink outside tags (spec :30).",
+        "Trims not as oversized and bevelled as Overwatch."
+      ]
+    },
+    {
+      "id": "art/drafts/ASSET-079/r1/ASSET-079-r1-B-street-2.jpg",
+      "file": "art/drafts/ASSET-079/r1/ASSET-079-r1-B-street-2.jpg",
+      "status": "pass",
+      "verdict": "pass",
+      "keep": false,
+      "score": 0.7,
+      "score_10": 7,
+      "reasons": [
+        "Red-and-hazard watch tower is a strong State landmark in the right palette.",
+        "Twin ladles on the gantry; mech on-model."
+      ],
+      "avoid": [
+        "Mech large in frame and offset; halls do not dwarf it from this camera.",
+        "Street wall and bay clutter weak on the right; hall sawtooth reads only in the distance (spec :29).",
+        "A letter-like mark beside the left tag (spec :34)."
+      ],
+      "moved_to": "art/drafts/ASSET-079/r1/_retired/ASSET-079-r1-B-street-2.jpg"
+    },
+    {
+      "id": "art/drafts/ASSET-079/r1/ASSET-079-r1-B-district-1.jpg",
+      "file": "art/drafts/ASSET-079/r1/ASSET-079-r1-B-district-1.jpg",
+      "status": "pass",
+      "verdict": "pass",
+      "keep": false,
+      "score": 0.6,
+      "score_10": 6,
+      "reasons": [
+        "Clean hand-painted read, four towers, two gantries with vats, ore wagons on the spur."
+      ],
+      "avoid": [
+        "Mech oversized (~12 m, as tall as a hall eave; spec :32).",
+        "Halls are gabled barns with dormers, not sawtooth (design/city-planning.md:188).",
+        "One letter-like tag on the right hall (spec :34)."
+      ],
+      "moved_to": "art/drafts/ASSET-079/r1/_retired/ASSET-079-r1-B-district-1.jpg"
+    },
+    {
+      "id": "art/drafts/ASSET-079/r1/ASSET-079-r1-B-district-2.jpg",
+      "file": "art/drafts/ASSET-079/r1/ASSET-079-r1-B-district-2.jpg",
+      "status": "pass",
+      "verdict": "pass",
+      "keep": true,
+      "score": 0.7,
+      "score_10": 7,
+      "reasons": [
+        "Mech on-model and correct scale: tiny against halls and stacks (spec :32, art/style/hardlight-ink.md:11).",
+        "Clean kit repetition on the tenements (same bay, same AC unit, same roof plant) and on the halls; readable lanes with barriers as cover.",
+        "Gantries with glowing vats and rail wagons along the run; colour roles clean."
+      ],
+      "avoid": [
+        "Halls are gabled, not sawtooth with a furnace window band (design/city-planning.md:188).",
+        "Only three cooling towers; spec asks four (city-planning.md:165).",
+        "Low colour contrast overall; lanes read but landmarks per block are weak for Overwatch."
+      ]
+    },
+    {
+      "id": "art/drafts/ASSET-079/r1/ASSET-079-r1-C-street-1.jpg",
+      "file": "art/drafts/ASSET-079/r1/ASSET-079-r1-C-street-1.jpg",
+      "status": "pass",
+      "verdict": "pass",
+      "keep": true,
+      "score": 0.8,
+      "score_10": 8,
+      "reasons": [
+        "Mech on-model in chase view and still reads by colour block through rain and haze (art/style/hardlight-ink.md:11; research note :31 risk avoided).",
+        "Kowloon accretion on the bays: caged balconies, cable bundles, AC boxes (spec :29).",
+        "State booth red-lit with hazard barrier, cameras; armoured van and rail wagons from the grime kit (spec :30-31).",
+        "Sawtooth halls with furnace windows each side, twin ladles on the gantry."
+      ],
+      "avoid": [
+        "Mood leans purple; sodium orange light underplayed for the C brief (spec :28).",
+        "Pink tags fine; keep the cyan star as the only cyan."
+      ]
+    },
+    {
+      "id": "art/drafts/ASSET-079/r1/ASSET-079-r1-C-street-2.jpg",
+      "file": "art/drafts/ASSET-079/r1/ASSET-079-r1-C-street-2.jpg",
+      "status": "pass",
+      "verdict": "pass",
+      "keep": false,
+      "score": 0.7,
+      "score_10": 7,
+      "reasons": [
+        "Best mood: sodium light, rain, sawtooth halls with furnace bands, rail beside the run, three gantries receding (strong kit repetition).",
+        "Barrier red-white, State fence and booth grey."
+      ],
+      "avoid": [
+        "Mech sodium-tinted to brown and loses its peach/sage colour block (art/style/hardlight-ink.md:11; research/2026-11-20-cyberpunk-metropolis-kit.md:31 noise risk).",
+        "Mech not centred in the chase view (spec :33).",
+        "Tanker and flatbed with headlights drift toward present day (spec :31).",
+        "Booth plate has pseudo-text marks (spec :34)."
+      ],
+      "moved_to": "art/drafts/ASSET-079/r1/_retired/ASSET-079-r1-C-street-2.jpg"
+    },
+    {
+      "id": "art/drafts/ASSET-079/r1/ASSET-079-r1-C-district-1.jpg",
+      "file": "art/drafts/ASSET-079/r1/ASSET-079-r1-C-district-1.jpg",
+      "status": "pass",
+      "verdict": "pass",
+      "keep": true,
+      "score": 0.7,
+      "score_10": 7,
+      "reasons": [
+        "Accreted tenements with roof shacks and tanks, repeated sawtooth halls with WinWarm bays, gantries with vats, four towers, coal wagons (spec :28-29, city-planning.md:188).",
+        "Sodium yard light and furnace glow kept orange; mech on-model and reads in its colours."
+      ],
+      "avoid": [
+        "Mech slightly large (~10 m; spec :32).",
+        "Magenta vending screens and a pink kiosk sign put pink outside tags (spec :30).",
+        "Booth at bottom is small and not clearly State-coloured."
+      ]
+    },
+    {
+      "id": "art/drafts/ASSET-079/r1/ASSET-079-r1-C-district-2.jpg",
+      "file": "art/drafts/ASSET-079/r1/ASSET-079-r1-C-district-2.jpg",
+      "status": "pass",
+      "verdict": "pass",
+      "keep": false,
+      "score": 0.7,
+      "score_10": 7,
+      "reasons": [
+        "Strongest Kowloon mass and rooftop layer; mech on-model and to scale."
+      ],
+      "avoid": [
+        "The street and the mech are washed red by furnace glow, which blurs the canon red = government role (art/bible.md:30, spec :30).",
+        "Pink sign panels on a wall beside the gate (spec :30).",
+        "Heavy haze hides the kit repetition on the halls."
+      ],
+      "moved_to": "art/drafts/ASSET-079/r1/_retired/ASSET-079-r1-C-district-2.jpg"
+    }
+  ],
+  "regenerate": false,
+  "avoid": [
+    "legible or letter-like wildstyle and sign marks; tags as pictograms (fist-gear, star)",
+    "present-day pickups, SUVs, tankers with headlights",
+    "mech over ~8 m in district views",
+    "gabled halls where the spec asks sawtooth with a WinWarm window band",
+    "pink or magenta on screens and shop signs; pink and cyan only on crew tags",
+    "red light washing the street or the mech"
+  ]
+}

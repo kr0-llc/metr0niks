@@ -6,6 +6,15 @@
   },
   "threads": [
     {
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqAcFGm1yFGNNoxotu3ugqLL",
+      "title": "Build Foundry Belt modular city kit",
+      "match": [
+        "^q-foundry-kit-",
+        "^(art|canon)-asset-079$",
+        "^gal-drafts-asset-079"
+      ]
+    },
+    {
       "thread": "cmsg_017NvcCSaUMDz5BccNGz4Rjq4imoCxX9YbmM6Qn7Dz8DxR",
       "title": "Rework street kit to grimy dystopian look",
       "match": [
@@ -68,6 +77,15 @@
         "^s-",
         "^q-(lore-contradictions|netsight-values|boss-blackout|phones)$",
         "^call-"
+      ]
+    },
+    {
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4Rjq9Kxpxir7USjTWxmRh3xvaW",
+      "title": "Concept the Enforcer enemy",
+      "match": [
+        "^q-enforcer-",
+        "^(art|canon)-asset-0(78|11)$",
+        "^gal-drafts-asset-078"
       ]
     }
   ]

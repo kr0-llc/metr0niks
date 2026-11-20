@@ -1000,6 +1000,7 @@ namespace Hardlight.Sim
             HashGarrisons(ref h);
             HashConvoy(ref h);
             HashStrike(ref h);
+            if (Tune.UplinkSniperRefill > 0f) h.F(refillT);   // the Foundry Uplink's refill clock; off (and unhashed) by default
             HashCrackdown(ref h);   // GDD-D137: nothing below tier 1
             h.U((ulong)Queue.Count); foreach (var k in Queue) h.U(k);
             foreach (var p in Mechs)

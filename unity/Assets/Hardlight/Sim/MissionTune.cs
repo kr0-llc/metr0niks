@@ -80,6 +80,8 @@ namespace Hardlight.Sim
         public float PodLandAfter = 3f;                  // a repair pod laid for the truck lands this many seconds after its marker
 
         public int UplinkSnipers = 0;                    // GDD-D143: extra rooftop snipers in an Uplink raid's boss wave
+        public float UplinkSniperRefill = 0f;            // GDD-D143 (kr0, 2026-11-20): while the boss lives, a sniper below the cap is replaced this many seconds after the count dropped; 0 = off
+        public int UplinkSniperCap = 4;                  // the most snipers alive at once that the refill keeps up
 
         public static readonly MissionTune Default = new MissionTune();   // never edit; use With
 
