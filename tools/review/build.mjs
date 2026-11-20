@@ -14,6 +14,7 @@
 //   canon   art specs with status canon (view and flag only)
 //   sheet, board, sound, question (from review/reference.json: the folded-in Hardlight Reference Sheets page)
 //   gallery one card per folder under art/ (browse, flag fix or retire)
+//   audio   every unique .mp3/.ogg/.wav of the game (unity HlAudio), art/ink-proto/audio and the rest of art/ (Listen tab + Krew radio)
 //   mesh    every .glb/.gltf under art/ (browse, 3D preview in the page; the files are published next to the page)
 // Lore entries and text files are also split into parts (kind lore-fact / text-line, field `parent`): one per
 // bullet of a lore entry and one per text line, so kr0 can accept some and reject others. Every top-level item
@@ -46,6 +47,7 @@ export const KINDS = {
   sheet:    { label: 'Reference sheets', options: ['keep', 'fix', 'drop'] },
   board:    { label: 'Ink and originals', options: ['Keep as canon', 'Fix', 'Drop'] },
   sound:    { label: 'Sounds',      options: ['keep', 'fix', 'drop'] },
+  audio:    { label: 'Listen',      options: ['keep', 'fix', 'drop'] },
   gallery:  { label: 'All art',     options: ['ok', 'fix', 'retire'] },
   mesh:     { label: '3D model',    options: ['ok', 'fix', 'retire'] },
   'lore-fact': { label: 'Lore fact', options: ['accept', 'change', 'reject'] },
@@ -344,14 +346,112 @@ function meshItems() {
   });
 }
 
+// ---------- audio: one item per unique file (by content hash) ----------
+const AUDIO = /\.(mp3|ogg|wav)$/i;
+const AUDIO_UNITY = 'unity/Assets/Hardlight/Resources/HlAudio';
+export const servedAudio = id => `audio/${id}.mp3`;
+// Audio is served from the desk's asset store as .webm (Opus): the asset store takes webm, not mp3, and it does not count
+// against the 256 MiB version. review/assets.json maps aud-<sha1 16> -> the url the upload returned; until then the
+// file is published next to the page at audio/<id>.mp3 (counts against the version, so plan may leave it out).
+let _audAssets;
+const audioAssets = () => _audAssets ??= (exists('review/assets.json') ? JSON.parse(rd('review/assets.json')).assets || {} : {});
+function audioUploads(items) {
+  const dir = path.join(ROOT, '.cache/review/aud-up'); fs.mkdirSync(dir, { recursive: true });
+  const todo = [];
+  for (const it of items) if (it.kind === 'audio' && !/^(https:|\/)/.test(it.audio.served)) {
+    const f = path.join(dir, it.audio.key + '.webm');
+    if (!fs.existsSync(f)) {
+      try { execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(ROOT, it.audio.source), '-vn', '-c:a', 'libopus', '-b:a', '96k', f]); }
+      catch { continue; }   // no ffmpeg: the mp3 is published as a file instead
+    }
+    todo.push(path.relative(ROOT, f).split(path.sep).join('/'));
+  }
+  return todo;
+}
+function audioFilesUnder(rel) {
+  if (!exists(rel)) return [];
+  const out = [];
+  const walk = r => {
+    for (const e of fs.readdirSync(path.join(ROOT, r), { withFileTypes: true })) {
+      if (e.name.startsWith('_') || e.name.startsWith('.')) continue;
+      const p = `${r}/${e.name}`;
+      if (e.isDirectory()) walk(p); else if (AUDIO.test(e.name)) out.push(p);
+    }
+  };
+  walk(rel);
+  return out.sort();
+}
+// Length in seconds with ffprobe, cached by content hash in .cache/review/audio-dur.json; null when ffprobe is missing.
+function durations(list) {
+  const f = path.join(ROOT, '.cache/review/audio-dur.json');
+  let cache = {};
+  try { cache = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) {}
+  let dirty = false, noProbe = false;
+  for (const a of list) {
+    if (a.sha in cache || noProbe) continue;
+    let d = null;
+    try { d = +(+execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(ROOT, a.paths[0])], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()).toFixed(1); if (!isFinite(d)) d = null; } catch (e) { if (e.code === 'ENOENT') { noProbe = true; continue; } }
+    cache[a.sha] = d; dirty = true;
+  }
+  if (dirty) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(cache)); }
+  for (const a of list) a.secs = cache[a.sha] ?? null;
+}
+// Where the game plays a music file: MusicPlan.File in HlMusic.cs maps each MusicCue to its clip; the soundtrack README
+// names the state each one is for, and the Sfx each sound file would hook to.
+function audioPlays(file) {
+  const name = path.posix.basename(file).replace(/\.\w+$/, '');
+  const readme = exists('art/drafts/hardlight-soundtrack-2026-11-02/README.md') ? rd('art/drafts/hardlight-soundtrack-2026-11-02/README.md') : '';
+  const row = readme.split('\n').find(l => l.startsWith('|') && l.includes(`${name}.mp3`));
+  const cols = row ? row.split('|').map(x => x.trim()) : [];
+  const music = exists('unity/Assets/Hardlight/Runtime/Feel/HlMusic.cs') ? rd('unity/Assets/Hardlight/Runtime/Feel/HlMusic.cs') : '';
+  const cue = [...music.matchAll(/MusicCue\.(\w+) => "([\w-]+)"/g)].find(m => m[2] === name)?.[1];
+  if (!file.startsWith(AUDIO_UNITY)) return '';
+  if (/^music-/.test(name)) {
+    const state = cols[2] || '';
+    if (cue) return `${state ? state + ' · ' : ''}MusicCue.${cue}`;
+    if (music.includes(`"HlAudio/Music/${name}"`)) return `${state ? state + ' · ' : ''}Netsight layer under the raid track`;
+    return state;
+  }
+  if (/^sfx-/.test(name)) return cols[2] ? `Sfx ${cols[2]} (the clip bank is not filled yet; the synth plays now)` : '';
+  return '';
+}
+function audioItems() {
+  const roots = [[AUDIO_UNITY + '/Music', 'music', 'Music'], [AUDIO_UNITY + '/Sfx', 'sfx', 'SFX'], ['art/ink-proto/audio', 'ink', 'Ink prototype'], ['art', 'drafts', 'Drafts']];
+  const seen = new Map(), order = [];
+  for (const [dir, group, label] of roots) for (const p of audioFilesUnder(dir)) {
+    const sha = crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, p))).digest('hex');
+    if (seen.has(sha)) { const a = seen.get(sha); if (!a.paths.includes(p)) a.paths.push(p); continue; }
+    const a = { sha, paths: [p], group, label };
+    seen.set(sha, a); order.push(a);
+  }
+  durations(order);
+  const ids = new Set();
+  return order.map(a => {
+    const p = a.paths[0], base = path.posix.basename(p).replace(/\.\w+$/, '');
+    const origin = { music: '', sfx: '', ink: 'ink-', drafts: 'draft-' }[a.group];
+    let id = `aud-${origin}${slug(base)}`, n = 2;
+    while (ids.has(id)) id = `aud-${origin}${slug(base)}-${n++}`;
+    ids.add(id);
+    const bytes = fs.statSync(path.join(ROOT, p)).size;
+    const plays = audioPlays(p);
+    const len = a.secs == null ? '' : `${Math.floor(a.secs / 60)}:${String(Math.round(a.secs % 60)).padStart(2, '0')}`;
+    return {
+      id, kind: 'audio', title: `${a.label} · ${base.replace(/_/g, '-')}`, status: a.label, group: a.group,
+      ask: plays ? `plays: ${plays}` : '', detail: [len, `${(bytes / 1e6).toFixed(2)} MB`, a.paths.length > 1 ? `same file in: ${a.paths.slice(1).join(', ')}` : ''].filter(Boolean).join(' · '),
+      source: p, audio: { served: audioAssets()[`aud-${a.sha.slice(0, 16)}`] || servedAudio(id), key: `aud-${a.sha.slice(0, 16)}`, source: p, paths: a.paths, bytes, secs: a.secs ?? null, sha: a.sha.slice(0, 8) },
+      rev: hash(a.sha + a.group),
+    };
+  });
+}
+
 // Hashtags the page offers on each top-level item; kr0 adds or removes them (saved with the mark as `tags`).
 const STOP = new Set('the and for with from that this not are was its into out has but you all one new old any per via of to in on at by an a is it be as or v1 v2 v3 r1 r2 r3 asset md glb png jpg'.split(' '));
 export function suggestTags(it) {
   const t = new Set();
   const add = s => { s = slug(String(s)).replace(/-+/g, '-'); if (s && s.length > 1 && s.length < 24 && !STOP.has(s) && !/^\d+$/.test(s)) t.add(s); };
   const hay = [it.title, it.source, it.ask, it.detail, it.status, it.group, ...(it.images || []).slice(0, 3), ...(it.models || [])].join(' ');
-  if (['sound', 'sheet', 'board'].includes(it.kind) || /hardlight|\bHl[A-Z]|netsight|blackout|bandwidth|uplink|extraction/i.test(hay)) add('hardlight');
-  add({ art: 'concept-art', canon: 'canon', lore: 'lore', text: 'text', decision: 'decision', question: 'question', sheet: 'reference', board: 'ink', sound: 'sound', gallery: 'capture', mesh: '3d' }[it.kind]);
+  if (['sound', 'sheet', 'board', 'audio'].includes(it.kind) || /hardlight|\bHl[A-Z]|netsight|blackout|bandwidth|uplink|extraction/i.test(hay)) add('hardlight');
+  add({ art: 'concept-art', canon: 'canon', lore: 'lore', text: 'text', decision: 'decision', question: 'question', sheet: 'reference', board: 'ink', sound: 'sound', audio: 'audio', gallery: 'capture', mesh: '3d' }[it.kind]);
   if (it.group && it.group !== 'other') add(it.group);
   if (it.ui) add('ui');
   for (const id of it.lore_ids || []) { const [type, name] = String(id).split('.'); if (name) add(name); add(type); }
@@ -376,7 +476,7 @@ export function ownerOf(id, o = owners()) {
 
 export function collect() {
   const o = owners();
-  const items = [...artItems(loadArt()), ...loreItems(), ...textItems(), ...decisionItems(), ...questionItems(), ...referenceItems(), ...galleryItems(), ...meshItems()];
+  const items = [...artItems(loadArt()), ...loreItems(), ...textItems(), ...decisionItems(), ...questionItems(), ...referenceItems(), ...galleryItems(), ...meshItems(), ...audioItems()];
   for (const it of items) if (!it.parent) { it.tags_suggested = suggestTags(it); it.owner = ownerOf(it.id, o); }
   const byId = new Map(items.map(i => [i.id, i]));
   for (const it of items) if (it.parent) it.owner = byId.get(it.parent)?.owner || null;
@@ -470,6 +570,11 @@ async function build() {
     return { path: p, served: servedModel(p), source: path.relative(ROOT, out).split(path.sep).join('/'), bytes: fs.statSync(out).size, sha: hash(src) };
   });
   fs.writeFileSync(path.join(outDir, 'models.json'), JSON.stringify(manifest, null, 1));
+  // Audio is published as the files themselves at audio/<item id>.mp3 (never inlined; the page stays under 16 MB).
+  const audioMan = items.filter(i => i.kind === 'audio' && !/^(https:|\/)/.test(i.audio.served)).map(i => ({ served: i.audio.served, source: i.audio.source, bytes: i.audio.bytes, sha: i.audio.sha, id: i.id }));
+  const audUp = audioUploads(items);
+  fs.writeFileSync(path.join(outDir, 'audio-upload.json'), JSON.stringify({ batches: Array.from({ length: Math.ceil(audUp.length / 25) }, (_, i) => audUp.slice(i * 25, i * 25 + 25)) }, null, 1));
+  fs.writeFileSync(path.join(outDir, 'audio.json'), JSON.stringify(audioMan, null, 1));
   // The project view: BOARD.md sections, verbatim markdown (the page renders tables, bullets, bold and code).
   const board = exists('BOARD.md') ? rd('BOARD.md') : '';
   const project = board.split(/^## /m).slice(1).map(sec => ({ title: sec.split('\n')[0].trim(), md: sec.split('\n').slice(1).join('\n').trim() }))
@@ -481,13 +586,14 @@ async function build() {
   fs.mkdirSync(path.join(outDir, 'files/rag'), { recursive: true });
   fs.writeFileSync(path.join(outDir, 'files/rag/chunks.json'), JSON.stringify({ built: new Date().toISOString(), chunks, synonyms: syn }));
   const commit = (() => { try { return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT }).toString().trim(); } catch (e) { return ''; } })();
-  const data = { commit, pending: uniq.length, sync: desk.sync || null, project, threads: JSON.parse(exists('review/threads.json') ? rd('review/threads.json') : '{}'), built: new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z', board: boardRows(), kinds: KINDS, items, imgs, gimgs, library, notify: desk.notify || null, full, served: Object.fromEntries(manifest.map(m => [m.path, m.served])) };
+  const data = { commit, pending: uniq.length, sync: desk.sync || null, project, threads: JSON.parse(exists('review/threads.json') ? rd('review/threads.json') : '{}'), built: new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z', board: boardRows(), kinds: KINDS, items, imgs, gimgs, library, notify: desk.notify || null, full, served: Object.fromEntries(manifest.map(m => [m.path, m.served])), audioServed: audioMan.map(a => a.served) };
   const tpl = rd('tools/review/page.html');
   const html = tpl.replace('/*__SYNTH__*/', () => rd('tools/review/synth.js')).replace('/*__DATA__*/null', () => JSON.stringify(data).replace(/</g, '\\u003c'));
   fs.writeFileSync(path.join(outDir, 'dashboard.html'), html);
   const mb = (Buffer.byteLength(html) / 1e6).toFixed(1);
   console.log(`review: ${items.length} items (${Object.keys(KINDS).map(k => `${k} ${items.filter(i => i.kind === k).length}`).join(', ')}), page ${mb} MB -> .cache/review/dashboard.html`);
   console.log(`review: ${uniq.length} review images to upload (${Math.ceil(uniq.length / 25)} batches in .cache/review/upload.json), ${Object.keys(full).length} served from the asset store`);
+  console.log(`review: ${audioMan.length} audio files (${(audioMan.reduce((s, a) => s + a.bytes, 0) / 1e6).toFixed(1)} MB) in .cache/review/audio.json; published as files at audio/<id>.mp3, not inlined`);
   console.log(`review: ${models.length} 3D models (${(manifest.reduce((s, m) => s + m.bytes, 0) / 1e6).toFixed(1)} MB as glTF JSON) in .cache/review/models.json; publish new or changed ones in files as {served: source}`);
 }
 
@@ -522,8 +628,16 @@ function check() {
   JSON.parse(rd('review/library.json'));
   const seen = new Set();
   for (const i of collect()) { if (seen.has(i.id)) errs.push(`duplicate item id ${i.id}`); seen.add(i.id); }
+  const aud = collect().filter(i => i.kind === 'audio'), served = new Set();
+  for (const a of aud) {
+    if (!/^aud-[a-z0-9-]+$/.test(a.id)) errs.push(`audio ${a.id}: bad id`);
+    if (served.has(a.audio.served)) errs.push(`audio ${a.id}: duplicate served path ${a.audio.served}`); served.add(a.audio.served);
+    for (const p of a.audio.paths) if (!exists(p)) errs.push(`audio ${a.id}: missing ${p}`);
+    if (a.audio.bytes > 16e6) errs.push(`audio ${a.id}: over the 16 MiB file limit`);
+  }
+  if (!aud.length) errs.push('audio: no audio items found (unity HlAudio, art/ink-proto/audio)');
   if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
-  console.log(`review: ok (${seen.size} items)`);
+  console.log(`review: ok (${seen.size} items, ${aud.length} audio)`);
 }
 
 // The sync plan (after build): what this publish must send. review/published.json remembers which model files
@@ -532,10 +646,18 @@ function plan() {
   const out = path.join(ROOT, '.cache/review');
   const pub = exists('review/published.json') ? JSON.parse(rd('review/published.json')).models || {} : {};
   const models = JSON.parse(fs.readFileSync(path.join(out, 'models.json'), 'utf8'));
+  const audio = JSON.parse(fs.readFileSync(path.join(out, 'audio.json'), 'utf8'));
+  const pubAudio = exists('review/published.json') ? JSON.parse(rd('review/published.json')).audio || {} : {};
   const files = {};
   // A version holds at most 256 MiB and 16 MiB a file: models that would pass either limit are left out (listed).
   let total = models.filter(m => pub[m.served] === m.sha).reduce((s, m) => s + m.bytes, 0) + 20e6;
-  const skipped = [];
+  const skipped = [], skippedAudio = [];
+  // Audio first (small, and kr0 asked to listen): it counts against the version even when already served.
+  total += audio.filter(a => pubAudio[a.served] === a.sha).reduce((s, a) => s + a.bytes, 0);
+  for (const a of audio) if (pubAudio[a.served] !== a.sha) {
+    if (a.bytes > 16e6 || total + a.bytes > 262e6) { skippedAudio.push(a.served); continue; }
+    files[a.served] = a.source; total += a.bytes;
+  }
   for (const m of models) if (pub[m.served] !== m.sha) {
     if (m.bytes > 16e6 || total + m.bytes > 262e6) { skipped.push(m.served); continue; }
     files[m.served] = m.source; total += m.bytes;
@@ -544,6 +666,7 @@ function plan() {
   const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else files[path.relative(path.join(out, 'files'), f).split(path.sep).join('/')] = path.relative(ROOT, f).split(path.sep).join('/'); } };
   if (fs.existsSync(path.join(out, 'files/shots'))) walk(path.join(out, 'files/shots'));
   const up = JSON.parse(fs.readFileSync(path.join(out, 'upload.json'), 'utf8')).batches;
+  const aup = fs.existsSync(path.join(out, 'audio-upload.json')) ? JSON.parse(fs.readFileSync(path.join(out, 'audio-upload.json'), 'utf8')).batches : [];
   fs.writeFileSync(path.join(out, 'publish-files.json'), JSON.stringify(files, null, 1));
   const mb = (fs.statSync(path.join(out, 'dashboard.html')).size / 1e6).toFixed(1);
   console.log(`
@@ -551,22 +674,28 @@ Review Desk sync plan (${JSON.parse(rd('review/desk.json')).url})
 1. Upload ${up.reduce((s, b) => s + b.length, 0)} new images in ${up.length} batch(es) of up to 25: Artifact publish with url, asset: true,
    file_paths = each batch in .cache/review/upload.json. Write every {file, url} the results give to a JSON list
    and run: npm run review:assets -- <that file>; then npm run review:build again (the page now serves them).
+   Audio: upload the ${aup.reduce((s, b) => s + b.length, 0)} .webm files in .cache/review/audio-upload.json the same way (record them with
+   review:assets too); until then those tracks are published as mp3 files below, if they fit.
 2. Publish .cache/review/dashboard.html (${mb} MB) to the desk url with files = .cache/review/publish-files.json
-   (${Object.keys(files).length} files; models only when new or changed). Read the desk first if this session has not.
+   (${Object.keys(files).length} files; models and audio only when new or changed). Read the desk first if this session has not.
    Capabilities: omit to keep them (the desk declares db, mcp, sample, assets).
 3. node tools/review/build.mjs published   (records the models now served), then commit review/assets.json and
-   review/published.json to main.${skipped.length ? `\nNot served (over the 16 MiB file or 256 MiB version limit; retire old models to make room): ${skipped.join(', ')}` : ''}`);
+   review/published.json to main.
+Totals: version about ${(total / 1e6).toFixed(0)} MB of the 262 MB cap (audio ${(audio.reduce((s, a) => s + a.bytes, 0) / 1e6).toFixed(1)} MB in ${audio.length} files, ${audio.filter(a => pubAudio[a.served] !== a.sha).length} to send; models; 20 MB reserved for the rest).${skippedAudio.length ? `\nNot served (audio, over the version limit): ${skippedAudio.join(', ')}` : ''}${skipped.length ? `\nNot served (over the 16 MiB file or 256 MiB version limit; retire old models to make room): ${skipped.join(', ')}` : ''}`);
 }
 
 function published() {
   const models = JSON.parse(fs.readFileSync(path.join(ROOT, '.cache/review/models.json'), 'utf8'));
   const p = path.join(ROOT, 'review/published.json');
-  const cur = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : { _how: 'Model files the Review Desk serves (served path -> source sha), so a sync sends only new or changed ones. Written by `node tools/review/build.mjs published` after a publish.', models: {} };
+  const cur = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : { _how: 'Model and audio files the Review Desk serves (served path -> source sha), so a sync sends only new or changed ones. Written by `node tools/review/build.mjs published` after a publish.', models: {} };
   // Only what the last plan sent (publish-files.json), so models left out stay unserved.
   const sent = JSON.parse(fs.readFileSync(path.join(ROOT, '.cache/review/publish-files.json'), 'utf8'));
   for (const m of models) if (sent[m.served]) cur.models[m.served] = m.sha;
+  const audio = JSON.parse(fs.readFileSync(path.join(ROOT, '.cache/review/audio.json'), 'utf8'));
+  cur.audio = cur.audio || {};
+  for (const a of audio) if (sent[a.served]) cur.audio[a.served] = a.sha;
   fs.writeFileSync(p, JSON.stringify(cur, null, 2) + '\n');
-  console.log(`review: ${Object.keys(cur.models).length} served models recorded in review/published.json`);
+  console.log(`review: ${Object.keys(cur.models).length} served models and ${Object.keys(cur.audio).length} served audio files recorded in review/published.json`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

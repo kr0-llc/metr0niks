@@ -72,6 +72,6 @@ Government boss: the Warden. Sheet art/drafts/ASSET-010/turn-r2/ASSET-010-turn-r
 
 ## Government: Enforcer
 
-*Government: Enforcer. Sheet art/drafts/ASSET-011/turn-r1/ASSET-011-turn-r1.jpg. About 8 m, the crew's own height.* Lore: enemy.enforcer, faction.government.
+*Government: Enforcer, the Interceptor. Sheet art/characters/enforcer/canon/turnaround-v2.jpg. About 8 m, the crew's own height.* Lore: enemy.enforcer, faction.government.
 
-Government: Enforcer. Sheet art/drafts/ASSET-011/turn-r1/ASSET-011-turn-r1.jpg. About 8 m, the crew's own height.
+Government: Enforcer, the Interceptor. Sheet art/characters/enforcer/canon/turnaround-v2.jpg. About 8 m, the crew's own height.
