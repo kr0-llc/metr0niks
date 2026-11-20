@@ -47,7 +47,7 @@ namespace Hardlight.Tests
         {
             var r = new Raid(seed, players, true, seed, null, null, level, null, rules);
             r.Dev.God = true; r.Dev.Freeze = true;
-            r.DevJumpWave(4); r.Queue.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             r.Step(Frame(r));
             Assert.AreEqual(ExtractPhase.Approach, r.Phase, "wave 4 is clear");
             return r;
@@ -93,7 +93,7 @@ namespace Hardlight.Tests
         public void TheWave4Clear_LightsThePoint()
         {
             var r = new Raid(HlTune.Seed, 1); r.Dev.God = true;
-            r.DevJumpWave(4); r.Queue.Clear(); r.ClearEnemies();
+            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies();
             var ev = Run(r, 1);
             var open = ev.Find(e => e.ev.Type == HlEv.ExtractOpen).ev;
             Assert.AreEqual(HlEv.ExtractOpen, open.Type);
@@ -116,7 +116,7 @@ namespace Hardlight.Tests
         {
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
             r.Dev.God = true; r.Dev.Freeze = true;
-            r.DevJumpWave(4); r.Queue.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             r.Step(Frame(r));
             int clear = r.Events.FindIndex(e => e.Type == HlEv.WaveCleared && e.A == 4), open = r.Events.FindIndex(e => e.Type == HlEv.ExtractOpen);
             Assert.That(clear, Is.GreaterThanOrEqualTo(0), "WaveCleared 4");
