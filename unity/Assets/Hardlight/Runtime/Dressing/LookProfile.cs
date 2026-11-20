@@ -13,7 +13,7 @@ namespace Hardlight.Runtime.Dressing
     // Dressing reads Decals, SignRule, Kinds, Boards, Props and BoardWords at Build; HlLook (tech-artist) reads Night, StateSkin, Neon, Rain and Quality.
     public static class LookProfile
     {
-        public static readonly string[] Names = { "night", "decals", "signrule", "stateskin", "kinds", "neon", "rain", "boards", "props", "boardwords", "cel", "facade", "signwords", "roofs", "kit" };
+        public static readonly string[] Names = { "night", "decals", "signrule", "stateskin", "kinds", "neon", "rain", "boards", "props", "boardwords", "cel", "facade", "signwords", "roofs", "kit", "fog" };
 
         public static NightMode NightSwitch = NightMode.Auto;   // the day-to-night blend (HlLook, HlDayNight): auto = the sim's blend, a raid starts in day
         public static float FixedBlend;                          // the blend NightMode.Fixed holds
@@ -25,6 +25,8 @@ namespace Hardlight.Runtime.Dressing
         public static bool Kinds = true;        // five building kinds: one colour block, trim and roof prop each (HlDressing, BoardPalette)
         public static bool Neon = true;         // the cyberpunk lighting (HlLook): ink-pass grade, window runs, sign spill, haze, LUT, as the blend brings them in
         public static bool Rain = false;        // ambient rain at night (HlWeather); off by default (kr0 2026-11-14), `look rain on` for it
+        public static bool RainSet;             // `look rain on|off` was typed since the last look old|new: it overrides op 2's night rain (HlFogRules.RainShown)
+        public static bool Fog = true;          // op 2's street fog and sodium lamp glow (HlLookFog, Foundry kit step C); `look fog off` is the district as before
         public static bool Boards = true;       // propaganda and billboards (Billboards, HlDressing): paste-ups, wall, rooftop and pole boards, the plaza screen, the ad tower
         public static bool Props = true;        // the ASSET-032 street props (StreetProps): bollards, stencil plates, vending machines, kiosks, newspaper boxes, barrels
         public static bool BoardWords = false;  // off: boards crop the drawn lettering (text slots hold glyph blocks); on: the ASSET-042 cuts as kr0 kept them, words drawn
@@ -73,6 +75,7 @@ namespace Hardlight.Runtime.Dressing
                 case "signwords": return SignWords;
                 case "roofs": return Roofs;
                 case "kit": return Kit;
+                case "fog": return Fog;
                 default: throw new ArgumentException("no look switch " + name + " (" + string.Join(" ", Names) + ")");
             }
         }
@@ -81,6 +84,7 @@ namespace Hardlight.Runtime.Dressing
         public static void Set(string name, bool on)
         {
             if (Norm(name) == "night") { SetNight(on ? NightMode.Auto : NightMode.Off); return; }
+            if (Norm(name) == "rain" && !RainSet) { RainSet = true; Rain = on; Changed?.Invoke(); return; }   // the first typed rain is an override even when it matches
             if (Get(name) == on) return;
             switch (Norm(name))
             {
@@ -98,6 +102,7 @@ namespace Hardlight.Runtime.Dressing
                 case "signwords": SignWords = on; break;
                 case "roofs": Roofs = on; break;
                 case "kit": Kit = on; break;
+                case "fog": Fog = on; break;
             }
             Changed?.Invoke();
         }
@@ -149,9 +154,9 @@ namespace Hardlight.Runtime.Dressing
         public static void SetAll(bool on)
         {
             var mode = on ? NightMode.Auto : NightMode.Off;
-            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || BoardWords || LowQuality || Kit;
+            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || RainSet || Fog != on || BoardWords || LowQuality || Kit;
             if (on && StateFleet != 2) { StateFleet = 2; any = true; }   // look new is the defaults, the family included
-            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; BoardWords = false; LowQuality = false; Kit = false;
+            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; RainSet = false; Fog = on; BoardWords = false; LowQuality = false; Kit = false;
             if (any) Changed?.Invoke();
         }
 
