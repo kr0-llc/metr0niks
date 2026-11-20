@@ -108,6 +108,7 @@ namespace Metr0niks.Core
             var def = Ops.Get(Op);
             if (def == null) return $"unknown op {Op}";
             if (!IsUnlocked(Op)) return $"op {Op} is not unlocked";
+            if (!Ops.DistrictBuilt(def.District)) return $"op {Op}'s district is not in this build";   // GDD-D153 (1): no op in progress in an unbuilt district
             if (Sweep != IsDone(Op)) return Sweep ? $"op {Op} is a Sweep before its node is taken" : $"op {Op} is taken: it can only run as a Sweep";
             if (Step < 0 || Step >= def.Route.Length) return $"step {Step} is past op {Op}'s route";
             if (Checkpoint < 0 || Checkpoint > Step) return $"checkpoint {Checkpoint} is out of range";

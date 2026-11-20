@@ -441,11 +441,12 @@ namespace Metr0niks.Core
         // ---- Chapel vows (GDD-D144, TDD-D49; GDD-D153 (6): offered once a visit, a later Chapel in this run or another offers again)
 
         // The vows this Chapel offers (up to 3, the same each time this run meets it: Vows.Offer by op seed, run count and step), or null
-        // when this step is not a Chapel, its choice was made this run, or the pilot holds every vow. Solo only: a co-op Chapel has no vows.
-        public VowDef[] VowOffer()
+        // when this step is not a Chapel, its choice was made this run, or the pilot holds every vow. coop: GDD-D153 (10), a co-op stop is a
+        // Chapel with repair and no vows, so it never offers (the Runtime decides co-op once, on arrival at the stop: HlGame.ArriveAtStop).
+        public VowDef[] VowOffer(bool coop = false)
         {
             var p = Save.OpState;
-            if (CurrentStop != StopType.Chapel || p.StopAnswered(p.Step)) return null;
+            if (coop || CurrentStopFor(false) != StopType.Chapel || p.StopAnswered(p.Step)) return null;
             var offer = Vows.Offer(p.OpSeed, p.Run, p.Step, Save.Vows);
             return offer.Length == 0 ? null : offer;
         }
@@ -453,22 +454,23 @@ namespace Metr0niks.Core
         // GDD-D144 (kr0 2026-11-20): the vows this Chapel shows and its chapel art join the pilot's collection the moment they are
         // shown (a stop is between missions: nothing to bank or lose). The Runtime calls it when the stop screen opens; TakeVow and
         // SkipVow call it too, so an answered offer is always collected. An answered offer shows no vows, but the chapel still counts. A
-        // dev campaign adds nothing (TDD-D50). Returns true when the collection grew (the caller saves).
-        public bool SeeSafehouse()
+        // dev campaign adds nothing (TDD-D50). Returns true when the collection grew (the caller saves). coop: the co-op Chapel shows its
+        // art but no vows, so only the art is collected.
+        public bool SeeSafehouse(bool coop = false)
         {
-            if (Save.Dev || CurrentStop != StopType.Chapel) return false;
+            if (Save.Dev || CurrentStopFor(coop) != StopType.Chapel) return false;
             var r = Save.Records ?? (Save.Records = new SaveRecords());
             int vows = r.VowsSeen, chapels = r.Chapels;
-            var offer = VowOffer();
+            var offer = VowOffer(coop);
             if (offer != null) foreach (var v in offer) r.VowsSeen |= v.Bit;
             r.Chapels |= 1 << Collection.ChapelFor(Save.OpState.Op);
             return r.VowsSeen != vows || r.Chapels != chapels;
         }
 
-        // Takes one of the offered vows for the rest of the campaign. Returns null or why not.
-        public string TakeVow(int id)
+        // Takes one of the offered vows for the rest of the campaign. Returns null or why not (a co-op stop offers none).
+        public string TakeVow(int id, bool coop = false)
         {
-            var offer = VowOffer();
+            var offer = VowOffer(coop);
             if (offer == null) return "no vow is offered here";
             if (Array.FindIndex(offer, v => v.Id == id) < 0) return "that vow is not offered";
             SeeSafehouse();
@@ -481,9 +483,9 @@ namespace Metr0niks.Core
         }
 
         // Walks on with no vow: the offer is answered and does not come back this run.
-        public string SkipVow()
+        public string SkipVow(bool coop = false)
         {
-            if (VowOffer() == null) return "no vow is offered here";
+            if (VowOffer(coop) == null) return "no vow is offered here";
             SeeSafehouse();
             var p = Save.OpState; p.MarkStopDone(p.Step);
             return null;

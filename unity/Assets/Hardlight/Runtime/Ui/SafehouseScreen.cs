@@ -435,7 +435,7 @@ namespace Hardlight.Runtime.Ui
             armour.Set(now, now, max, true, $"{now} / {max}");
             Info.text = $"Checkpoint saved here.   Bank {c.Save.Bank} scrap";
             bool safehouse = stop == StopType.Chapel;
-            shown = c.VowOffer() ?? new VowDef[0];   // GDD-D144: the offer, until it is answered; a Bazaar or Salvage stop never has one
+            shown = game.StopVowOffer() ?? new VowDef[0];   // GDD-D144: the offer, until it is answered; only a solo Chapel has one (GDD-D153 (10): none in co-op)
             bool asking = shown.Length > 0;
             Prompt.gameObject.SetActive(asking); WalkOn.gameObject.SetActive(asking);
             for (int i = 0; i < Cards.Length; i++)

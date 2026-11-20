@@ -84,6 +84,42 @@ namespace Hardlight.Tests
             Assert.IsTrue(sh.Continue.interactable, "nothing to answer: the team can move on");
         }
 
+        // GDD-D153 (10): a co-op visit is a Chapel with repair and no vows, decided on arrival (review 2026-11-20 items 1 and 2)
+        [Test] public void ACoOpVisit_IsAChapel_WithRepairAndNoVows_AndNothingWaitsOnAVow()
+        {
+            var c = AtFirstStop(); c.Save.Bank = 500; var g = Game(c);
+            int solo = c.VowOffer()[0].Id;
+            g.ArriveAtStop(true);
+            Assert.IsTrue(g.StopIsCoop); Assert.AreEqual(StopType.Chapel, g.CurrentStop); Assert.IsNull(g.StopVowOffer());
+            var sh = SafehouseScreen.Create(g); sh.Show(true);
+            Assert.AreEqual("CHAPEL", sh.Title.text);
+            Assert.IsFalse(sh.Cards[0].gameObject.activeSelf, "no vow cards"); Assert.IsFalse(sh.WalkOn.gameObject.activeSelf);
+            Assert.IsTrue(sh.Repair.interactable, "repair is live: nothing to answer first"); Assert.IsTrue(sh.Continue.interactable);
+            Assert.IsNotNull(g.TakeVow(solo)); Assert.IsNotNull(g.SkipVow()); Assert.AreEqual(0, c.Save.Vows);
+            Assert.IsNull(sh.DoRepair()); Assert.AreEqual(c.MaxArmorNow(), c.Progress.CarriedArmor);
+        }
+
+        [Test] public void TheStopsCoOpFlag_IsFixedOnArrival_NotReadFromTheLink()
+        {
+            Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Defector, true);
+            var c = AtFirstStop(); var g = Game(c);
+            Assert.IsFalse(g.StopIsCoop, "solo until an arrival says otherwise"); Assert.AreEqual(StopType.Defector, g.CurrentStop);
+            g.ArriveAtStop(true); Assert.AreEqual(StopType.Chapel, g.CurrentStop);
+            Assert.AreEqual(StopType.Chapel, g.CurrentStop, "read again, the same visit stays a Chapel");
+        }
+
+        // GDD-D153 (1): an op in progress in an unbuilt district (a hand-made code) never drops into a mission (review 2026-11-20 item 4)
+        [Test] public void AnOpInProgressInAnUnbuiltDistrict_GoesToTheMap_AndPickOpRefusesIt()
+        {
+            Ops.BuildEverything();
+            var c = new Campaign(CampaignSave.NewCampaign(11)); c.Progress.Take(1); Assert.IsNull(c.StartOp(3, 7));
+            Ops.ResetBuilt();
+            Assert.AreEqual(OpFlow.Drop.CityMap, OpFlow.SoloDrop(c, 77, out var s)); Assert.IsFalse(s.IsOp);
+            var g = Game(c);
+            Assert.AreEqual("not built yet (the Night Bazaar district)", g.PickOp(3));
+            Assert.AreEqual(0, c.Progress.Step); Assert.IsFalse(c.Save.InRaid, "no mission began");
+        }
+
         [Test] public void AnOpWhoseDistrictIsNotBuilt_ReadsNotBuiltYet_ByDistrict()
         {
             Assert.AreEqual("not built yet (the Stacks district)", OpFlow.NotBuiltLine(4));

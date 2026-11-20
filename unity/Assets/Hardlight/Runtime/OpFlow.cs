@@ -184,6 +184,7 @@ namespace Hardlight.Runtime
                 if (p.IsDone(Ops.FirstLight)) return Drop.CityMap;
                 if (c.StartOp(Ops.FirstLight, seed) != null) return Drop.CityMap;
             }
+            if (c.CurrentOp != null && !Ops.DistrictBuilt(c.CurrentOp.District)) return Drop.CityMap;   // GDD-D153 (1): an op in an unbuilt district (a hand-made code) goes to the map, where it can be left
             if (c.CurrentOp != null && Ops.Startable(c.CurrentOp.Id) && !Playable(c.CurrentOp.Id)) return Drop.CityMap;   // review 2026-11-18: a viewless op (op 2) goes to the map note, even from its rest stop
             if (c.AtRestStop) return Drop.RestStop;
             stamp = Current(c);

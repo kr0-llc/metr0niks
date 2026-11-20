@@ -31,7 +31,10 @@ namespace Metr0niks.Core
         public const int ExposedMaskAll = (1 << ExposedTypes) - 1;
         public const int StallMaskAll = (1 << StallGoods) - 1;   // slice 3: OpProgress.StallBought, a bit per stall slot
 
-        // Which stop types are built. Until slices 2 and 3 land only the Chapel is: every stop is a Chapel.
+        // Which stop types are built. Until slices 2 and 3 land only the Chapel is: every stop is a Chapel. The draw reads this table, so a
+        // save or code taken under one table reloads under another with its stops redrawn (a Chapel can come back as the Defector with its
+        // StopDone bit already set). The slice that builds a type therefore bumps CampaignCode.Version (and CampaignSave.CurrentVersion if
+        // disk saves are on): older codes are refused, no back-compat (kr0 2026-11-18; review 2026-11-20 item 6).
         static readonly bool[] built = ShippedTypes();
         static bool[] ShippedTypes() => new[] { true /*Chapel*/, false /*Bazaar: slice 3*/, false /*Defector: slice 2*/ };
         public static bool Built(StopType t) => (int)t < built.Length && built[(int)t];

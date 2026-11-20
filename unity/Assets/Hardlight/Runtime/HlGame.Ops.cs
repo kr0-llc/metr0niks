@@ -144,14 +144,20 @@ namespace Hardlight.Runtime
 
         /// GDD-D153: the type of the Unknown stop this pilot stands on (Chapel, Night Bazaar, the Defector), or null at a mission. In co-op every
         /// stop is a Chapel (GDD-D153 (10)). The stop screen titles itself by it (Stops.Title).
-        public StopType? CurrentStop => Campaign != null ? Campaign.CurrentStopFor(CoopStops) : null;
-        /// A co-op link is up (the stop screen's co-op line reads the same): stops play as Chapels.
-        bool CoopStops => InCoop || (Link != null && Link.Feed != null);
+        public StopType? CurrentStop => Campaign != null ? Campaign.CurrentStopFor(StopIsCoop) : null;
+        /// GDD-D153 (10): this visit to the stop plays as co-op (a Chapel: repair, no vows). Decided once, on arrival (ArriveAtStop), never
+        /// re-read from the live link, so the title, repair and vows of one visit always agree (review 2026-11-20 item 2). Not saved.
+        public bool StopIsCoop { get; private set; }
+        /// Arrival at a stop: fixes StopIsCoop for this visit. ShowRestStop passes whether a co-op link is up; tests call it directly.
+        public void ArriveAtStop(bool coop) => StopIsCoop = coop;
+        /// The vows this visit offers (none in co-op), for the stop screen.
+        public VowDef[] StopVowOffer() => Campaign != null ? Campaign.VowOffer(StopIsCoop) : null;
 
         public void ShowRestStop()
         {
             if (Campaign == null || !Campaign.AtRestStop) { ShowGarage(); return; }
-            if (Campaign.SeeSafehouse()) Save(Campaign.Save);   // GDD-D144: the vows shown at a Chapel and its art join the collection now (none on a dev campaign)
+            ArriveAtStop(InCoop || (Link != null && Link.Feed != null));   // the stop screen's co-op line reads the same link
+            if (Campaign.SeeSafehouse(StopIsCoop)) Save(Campaign.Save);   // GDD-D144: the vows shown at a Chapel and its art join the collection now (none on a dev campaign)
             ShowOpPhase(Phase.RestStop);
         }
 
@@ -167,6 +173,7 @@ namespace Hardlight.Runtime
         {
             var p = Campaign.Progress;
             bool resume = p != null && p.InOp && p.Op == id;   // the op in progress plays on from its step: StartOp would rewind it to the checkpoint
+            if (Ops.Get(id) != null && !Ops.DistrictBuilt(Ops.Get(id).District)) return OpFlow.NotBuiltLine(id);   // GDD-D153 (1): never resume an op whose district is not built (a hand-made code)
             if (Ops.Startable(id) && !OpFlow.Playable(id)) return OpFlow.ComingSoonLine(id);   // release gate: no Convoy or Strike without its views (start or resume); dev `op N` bypasses
             var err = resume ? null : Campaign.StartOp(id, PendingSeed);   // never a typed seed as the seed base (EX-6)
             if (err != null) return err;
@@ -218,15 +225,15 @@ namespace Hardlight.Runtime
         {
             int want = Campaign.MaxArmorNow() - Campaign.Progress.CarriedArmor;
             int afford = Campaign.Save.Bank * Math.Max(1, Campaign.VowedRules.RepairPerScrap);   // Tithe changes the rate
-            var err = Campaign.SafehouseRepair(Math.Min(want, afford), CoopStops);
+            var err = Campaign.SafehouseRepair(Math.Min(want, afford), StopIsCoop);
             if (err == null) Save(Campaign.Save);
             return err;
         }
 
         /// Chapel (GDD-D144): take one of the offered vows for the whole campaign. Null, or why not.
-        public string TakeVow(int id) { var err = Campaign.TakeVow(id); if (err == null) Save(Campaign.Save); return err; }
+        public string TakeVow(int id) { var err = Campaign.TakeVow(id, StopIsCoop); if (err == null) Save(Campaign.Save); return err; }
         /// Chapel (GDD-D144): walk on with no vow; the offer does not come back this run.
-        public string SkipVow() { var err = Campaign.SkipVow(); if (err == null) Save(Campaign.Save); return err; }
+        public string SkipVow() { var err = Campaign.SkipVow(StopIsCoop); if (err == null) Save(Campaign.Save); return err; }
 
         // ---- co-op: the room plays the host's op step and alert (campaign spec section 11)
 

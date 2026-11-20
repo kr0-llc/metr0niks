@@ -225,6 +225,28 @@ namespace Metr0niks.Core.Tests
             Assert.IsFalse(d.Progress.StopAnswered(1), "starting the op again resets its stops"); Assert.IsNull(d.Save.Validate(P));
         }
 
+        // GDD-D153 (10): a co-op stop is a Chapel with repair and no vows (review 2026-11-20 item 1)
+        [Test] public void ACoOpChapel_OffersNoVows_ButRepairs()
+        {
+            var c = WithTaken(1); c.StartOp(2); Extract(c, 0, 20); c.Save.Bank = 100;
+            Assert.AreEqual(StopType.Chapel, c.CurrentStopFor(true));
+            Assert.IsNull(c.VowOffer(coop: true), "no vows in co-op");
+            Assert.IsNotNull(c.TakeVow(c.VowOffer()[0].Id, coop: true), "a co-op stop takes no vow"); Assert.AreEqual(0, c.Save.Vows);
+            Assert.IsNotNull(c.SkipVow(coop: true)); Assert.AreEqual(0, c.Progress.StopDone, "nothing answered");
+            Assert.IsTrue(c.SeeSafehouse(coop: true), "the chapel art is seen"); Assert.AreEqual(0, c.Save.Records.VowsSeen, "but no vow was shown");
+            Assert.IsNull(c.SafehouseRepair(4, coop: true), "repair is open");
+        }
+
+        // GDD-D153 (1): no op in progress in a district this build lacks (a hand-made code; review 2026-11-20 item 4)
+        [Test] public void AnOpInProgressInAnUnbuiltDistrict_FailsValidate_AndItsCodeIsRefused()
+        {
+            var c = WithTaken(1); Assert.IsNull(c.StartOp(3)); Assert.IsNull(c.Save.Validate(P));
+            Ops.SetDistrictBuilt(DistrictId.NightBazaar, false);
+            StringAssert.Contains("district", c.Save.Validate(P));
+            StringAssert.Contains("not a valid campaign", CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var back)); Assert.IsNull(back);
+            Assert.IsNull(c.LeaveOp()); Assert.IsNull(c.Save.Validate(P), "out of the op, the save is fine");
+        }
+
         [Test] public void RepairStaysOpen_AfterTheStopsChoice()
         {
             var c = WithTaken(1); c.StartOp(2); Extract(c, 0, 20); c.Save.Bank = 100;
