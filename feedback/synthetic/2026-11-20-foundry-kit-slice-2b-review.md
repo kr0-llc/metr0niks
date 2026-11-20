@@ -72,3 +72,79 @@
 2. Facade kind 6 past the kit ring: is a furnace strip on the shed's far face and on hall short faces acceptable, or must it be halls' long faces only (must-fix 2)?
 3. The tech-artist proposes warm hall walls with slate roofs, which reverses your "Rust roofs" answer of today. Keep Rust roofs, or reopen the hall palette?
 4. Should the lamp halos and cones stay tied to `look fog`, or show whenever the quality is high?
+
+## Round 2
+
+2026-11-20, reviewer (synthetic). Diff `5113b111..bfbd0c36` without `art/hardlight/playtest` (6af1ff71, 7a1e8dcd section 13; 873b9661 art r4; cfe28e47 tech-artist; fc08c6af implementer; f2e93a53, 8e2690d9 landmarks; f2044750 test fix), read against section 13 as 6af1ff71 and 7a1e8dcd left it, the tech-artist and implementer notes on `BOARD.md`, and the tech-artist's s2c verdict (bfbd0c36). `tests/reference-sim/sim.js` is still not involved: no file under `Sim/`, `Gen/`, `Net/` or `Core/` changed, so no ported rule and no golden can move.
+
+**Summary.** Both round 1 must-fixes are resolved, and no K-check or hash test got weaker. K15 is now tighter than before. **No must-fix this round.** What is left is should-fix work and three questions for kr0.
+
+### Must-fix
+
+None.
+
+### Round 1 must-fixes: resolved
+
+1. **K15 (resolved, stricter than before).**
+   - Section 13 now has rows for `wall-ac` and `pipe-stack` (6af1ff71) and says "40 pieces". `KitCatalog.Section13` is 40, and those two ids sit in table order.
+   - `canopy-post` and `door-metal-side` are no longer placed. The canopy is cantilevered, and the second short face has no side door (`KitPlan.cs:461-466`, `:676`).
+   - The test now asserts `KitCatalog.InSection13(i.Piece)` for every instance. It also names the post and the side door, and pins the roof deck to its cap id (`cornice` on halls, `parapet` on the shed). Only the two clutter rows may be `Pack`.
+   - The roof deck line folds round 1 should-fix 4 into section 13.
+2. **Far strip (resolved).**
+   - `HlHallFace` (`HlFacade.hlsl:27-44`) gates kind 6 to the hall rects. A long face gets the strip. A short face gets kind 6 with `fo.glow *= 0`. Any other Slate face falls back to `_FacadeParams.w`, the band's own kind (`HlInkLit.shader:265-272`).
+   - The feed is a plain global `float4[16]`. There is no keyword or variant, and the loop runs only on kind 6 pixels.
+   - `Recolour` writes `w = 0` through `Facade()`, then calls `KitFacade()`, which writes it back (`DistrictView.cs:103-105`), so a `look facadefade` change cannot leave the shed on kind 0.
+   - The test pins the shader text against the C# twin. On seed 4242 it feeds every hall and checks that no shed face is a hall, that the fallback is the band's kind, and that unmount clears the feed.
+
+### Checked as asked
+
+- **f2044750, the pieces.json reader: sound, and it does not weaken the wall-piece check.** I re-ran the regex and block split in Python against the committed `pieces.json`. Every wall row reads the same tri0, tri1, relief and bounds0 as before, because those keys still come first in each row. Landmark rows have no `relief`, so the old code gave `-row[2] = +1` and required low x of 0.98 or more, which a footprint pivot at 0 can never meet. The new rule for `"kind": "landmark"` is low x of -0.02 or more, which is tighter than any wall piece gets. Wall pieces keep `-relief`. The low-z check is unchanged for both. `"landmark"` appears only in the six landmark rows. LOD2 reads `tri2`, which only landmarks have.
+- **Warm walls: sound as an interim A/B switch.**
+  - Slate is the default. `KitWarm = false` is the stored value, and `look old` and `look new` both reset it (`LookProfile.cs:157-163`).
+  - `#94775f` sits about 34 degrees of hue from GovRed `#e0283c`, and `#5e4536` about 29 degrees. Both have saturation under 0.4. A test holds 25 degrees, saturation 0.55 or less, and 0.25 or more darker.
+  - It applies to halls only. The shed, smelter, scale house and spire keep their palette, and roofs stay Rust.
+  - A flip re-merges the kit (`OnKitLook` compares `fkWarm`), and the test checks for new meshes.
+  - This is a view setting, never hashed, so it is co-op safe: two machines with different settings only see different colours.
+- **`look kit` is still off by default.** `LookProfile.Kit = false`, `SetAll` clears it, and the hardlight.md row says "off by default and left off by `look old` and `look new`".
+- **K4 against plated courses alternating two sheet variants: acceptable.**
+  - The K4 test has compared piece and variant since round 1 (`Tests:291`). That is the reading I accepted for `bay-blank` plain and pilastered, so `VSheetA`/`VSheetB` is not a new loosening.
+  - The two variants do draw differently. The GLB path shifts the atlas U by `(Variant + Tone) % 4 x 0.25` (`KitMeshes.cs:258`), which gives a different seam and streak set.
+  - Courses of 3 or more are what tech-artist change 6 and kr0's "don't look random" ask for.
+  - It still leaves the meaning of "alike" in the test, not the text (should-fix 3).
+- **WebGL, goldens, co-op.**
+  - `MidRuns` and `MidPick` are pure integer hashes of seed, building, face, run and floor. They draw on four floor offsets (60 to 63) that never collide with the window roll's floors.
+  - `HlFacadeHalls` reads plan rects and nothing from the clock. The glow mesh now uses UInt16 indices and is built for op 2 only.
+  - The fog sits at `+1` and the field at `+2`, so the order is pinned (round 1 should-fix 1 done).
+  - The global array always sets its full 16 entries. That is GLES3-safe: a dynamic loop bound, no keyword.
+  - Goldens cannot move, since no Sim, Gen, Net or Core file changed.
+
+### Should-fix
+
+1. **The kit glow left the WinWarm role for a hex near Sodium.**
+   - `DistrictView.Kit.cs:46,201` sets the band, window and north-light glow to `#ffa940` (hue about 34 degrees). Sodium `#ff9a2e` is about 31 degrees, and rule 5 keeps Sodium for lamps only.
+   - Section 13 rule 5 and K13 still say "WinWarm", and ASSET-081 calls the amber "proposed, waits on kr0". No test holds it apart from Sodium.
+   - It is harmless while `look kit` is off, and the s2c captures read peach anyway (tech-artist verdict).
+   - **Do:** before `look kit` turns on, the city-planner writes the kit amber into rule 5 as the kit's WinWarm, or the glow goes back to WinWarm. Add a test that the glow and Sodium differ by more than a set hue or value step, so the band never reads as a lamp.
+2. **Warm walls pop at the kit ring.** Under `look kitwalls warm`, the kit is brown out to 160 m (112 m on the web). Past that, the voxel hall face (kind 6) is still the Slate material, blue. The implementer flags this on `BOARD.md`. Mid and high captures with far halls show it, and kr0 is picking the hall palette from those captures. **Do:** tell kr0 when the question goes out. If warm wins, the tech-artist tints kind 6 inside `HlHallFace` rects. That needs no new material, since the rects are already a global.
+3. **K4's "alike" lives only in the test.** **Do:** the city-planner adds a few words to K4: "alike: the same id and variant; a plated course alternates its two sheet variants". The text and the test then say the same thing.
+4. **Carried from round 1: the canopy is checked as unguarded, not as margin** (`KitPlan.cs:660-669`, K10). The implementer left it untouched. With the posts gone, the canopy is purely overhead at y 6-8 and 2 m out, but K10's text is still "D deeper than 0.5 m only over margin cells". **Do:** check `HallMargin` membership in `Canopy` and in K10. This is the last K-check that is still weaker than section 13.
+5. **Pieces that are never placed still ship in `HlMeshRefs`.**
+   - `drain` and `manhole` (`HlMeshRefs.asset:232,244`) and the post and side door are still referenced. So are the six ASSET-082 landmark meshes, which are still under review and not wired until slice 3.
+   - `HlMeshRefs` is a Resources asset and the meshes are readable, so all of them load in every build and every district, kit on or off. The landmarks are about 0.9 MB of GLB.
+   - The worst seed is now 9.27 MB of 12, and that count includes these sources (`GlbSourceBytes` sums every `kit-f-` entry), so the margin is 2.7 MB before slice 3 places a single landmark.
+   - **Do:** either drop the pieces that are never placed from the refs until a rule places them, or record on the plan that they are paid for now. Size slice 3 against the 2.7 MB that is left.
+6. **Hall count against the shader's 16.** Only seed 4242 asserts that the hall count is 16 or less (`HardlightKitLookTests.cs:177`). More halls would log a warning and fall back safely, so the shed can never get a strip. Still, a far hall would lose its band. **Do:** add the count to the seeds 1 to 60 sweep in `HardlightFoundryKitTests` (cheap, plan only).
+7. **The TDD row reads stale before its fix-round clause.** `hardlight-tdd.md:280` still starts with "38 section 13 ids", "`door-metal-side` the hall's other short face" and "a canopy ... with two posts". The "Fix round" sentence later corrects all three. **Do:** fold the fix round into the row so the TDD makes no false claim.
+8. **Still unmeasured: the web frame time with fog, rain, pools and kind 6 hall tests** (round 1 should-fix 6). No change here. The verifier owes it before `look kit` or rain ships to itch.
+
+### Fun and scope
+
+- **The lamp glow no longer follows `look fog`** (cfe28e47). Only quality low or another district drops it now. That is the tech-artist's answer to round 1 question 4. It is view-only, and the spec and TDD both say so, but it is kr0's call (question 3 below). I do not count it as scope creep, because the spec was updated in the same commit.
+- **The north-light glazed head** (1.4 m on every tooth top) fixed "no north light from above". The s2c high-night amber share went from 0.01 % to 1.18 %. Seen from above, a hall roof is now Rust with amber strips, still "the Rust roof texture" with no flat fill. game-feel should confirm the roof still reads as walkable.
+- **Landmark GLBs (f2e93a53, 8e2690d9)** are slice 3 work that arrived early. They are not placed and change no rule, so the only cost is should-fix 5.
+
+### Open questions for kr0
+
+1. The kit glow amber `#ffa940`: keep it as the kit's warm light (close to the lamps' Sodium), or return to WinWarm cream?
+2. The hall walls, slate or warm: if warm, should the far voxel halls follow, so nothing pops at the 160 m ring?
+3. The lamp halos, cones and ground pools now stay on with `look fog off`. Accept this, or tie them back to the fog?
