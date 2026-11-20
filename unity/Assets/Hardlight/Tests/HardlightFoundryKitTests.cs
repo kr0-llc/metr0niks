@@ -1117,7 +1117,9 @@ namespace Hardlight.Tests
                 Assert.IsNull(off.transform.Find("foundry kit"), "no kit object when the switch is off");
                 Assert.IsTrue(on.FoundryKitMounted); Assert.IsNotNull(on.transform.Find("foundry kit"));
                 Assert.AreEqual(on.FoundryKitPlaced, on.FoundryKitLive, "on a whole district every planned skin stands");
-                Assert.AreEqual(off.Triangles, on.Triangles, "skin mode: no column is remeshed");
+                // skin mode remeshes no column; the landmarks (slice 3, replace mode, DistrictView.Landmarks) take their own voxels out of theirs
+                if (on.FoundryLandmarksLive == 0) Assert.AreEqual(off.Triangles, on.Triangles, "skin mode: no column is remeshed");
+                else Assert.Less(on.Triangles, off.Triangles, "only the landmarks' voxels leave the column meshes");
                 Assert.AreEqual(grid, d.Grid.Hash(), "the grid is not written"); Assert.AreEqual(chunks, d.Hash());
                 // counts: one renderer a chunk, two materials (the set and the glow), under the budget
                 Assert.AreEqual(2, on.FoundryKitMaterials); Assert.LessOrEqual(on.FoundryKitMaterials, KitCatalog.MaxMaterials);

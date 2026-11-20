@@ -96,6 +96,7 @@ namespace Hardlight.Runtime
 
         void UnmountFoundryKit()
         {
+            UnmountLandmarks();   // slice 3: the landmarks in replace mode (DistrictView.Landmarks.cs)
             foreach (var c in fkList) { if (c.Mesh0 != null) Gone(c.Mesh0); if (c.Mesh1 != null) Gone(c.Mesh1); }
             if (fkRoot != null) Gone(fkRoot.gameObject);
             fkRoot = null; fkList.Clear(); fkChunks.Clear(); fkByOwner.Clear(); fkAlive = null; fkLive = 0; fkHidden = false; fkProbe = null;
@@ -182,6 +183,7 @@ namespace Hardlight.Runtime
             foreach (var ch in fkList) MergeKit(ch, 1);       // LOD1 for every chunk at load
             FoundryKitMergeMs = sw2.Elapsed.TotalMilliseconds;
             KitFacade();
+            MountLandmarks();     // slice 3: the landmarks in replace mode (DistrictView.Landmarks.cs)
             Debug.Log($"[kit] foundry kit seed {seed}: {fkLive} of {n} instances in {fkList.Count} chunks, layout and plan {FoundryKitPlanMs:0} ms, LOD1 merge {FoundryKitMergeMs:0} ms, {FoundryKitTriangles1} triangles at LOD1");
             KitTick(false);
         }
@@ -261,6 +263,7 @@ namespace Hardlight.Runtime
         public void ReleaseFoundryKit()
         {
             UnmountFoundryKit();
+            ReleaseLandmarks();
             if (fkMats != null) foreach (var m in fkMats) if (m != null) Gone(m);
             fkMats = null; fkMatsPlain = null;
             if (fkAtlas != null && fkAtlasOwned) Gone(fkAtlas);   // the asset atlas is not ours to destroy
@@ -318,6 +321,7 @@ namespace Hardlight.Runtime
         /// <summary>A chunk fell or broke: the kit instances it owns are dropped and their kit chunks are merged again (KitTick, one a frame).</summary>
         void KitChunkGone(int id)
         {
+            LandmarkChunkGone(id);   // slice 3: a landmark on that chunk hides and its voxels show
             if (fkRoot == null || !fkByOwner.TryGetValue(id, out var list)) return;
             foreach (int i in list)
             {
@@ -344,6 +348,7 @@ namespace Hardlight.Runtime
         {
             if (fkRoot == null) return;
             bool hide = Override != null || ColumnsSwapped();
+            LandmarkTick(hide);   // slice 3: the landmarks hide with the kit and pick their LOD
             if (hide != fkHidden) { fkHidden = hide; fkRoot.gameObject.SetActive(!hide); }
             if (hide && !all) return;
             int merges = 0; bool web = KitWeb;
