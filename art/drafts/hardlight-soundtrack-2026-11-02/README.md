@@ -6,6 +6,8 @@ Lore hooks: the Krew are pink and cyan renegade hackers rebuilding stolen 8 m me
 
 ## Music
 
+kr0 kept eleven of these twelve on 2026-11-20 (all but music-netsight); the kept files moved to `art/audio/music/canon/` (`README.md` there). Paths below are from the draft folder; only `music/music-netsight.mp3` is still here.
+
 | File | Game state | Model | BPM | Length | Scenario asset |
 | --- | --- | --- | --- | --- | --- |
 | music/music-menu.mp3 | Title / menu | ACE-Step | 96 | 45 s | asset_kyCUkaAPbnqujBa7Uk2Ffp9r |

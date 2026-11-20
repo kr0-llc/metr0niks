@@ -1454,9 +1454,9 @@
         "Redo (note)"
       ],
       "links": [
-        "art/drafts/ASSET-077/r2/ASSET-077-r2-a-loop.mp4",
-        "art/drafts/ASSET-077/r2/ASSET-077-r2-b-loop.mp4",
-        "art/drafts/ASSET-077/r2/ASSET-077-r2-c-loop.mp4",
+        "art/ui/canon/chapel-a-loop-v1.mp4",
+        "art/ui/canon/chapel-b-loop-v1.mp4",
+        "art/ui/canon/chapel-c-loop-v1.mp4",
         "art/specs/ASSET-077-safehouse-chapel.md"
       ],
       "from": "Make animated Safehouse chapel art",
