@@ -6,6 +6,15 @@
   },
   "threads": [
     {
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqXtkSPfPbM8vnHFWMXATSrk",
+      "title": "Finish the garage experience",
+      "match": [
+        "^q-garage-",
+        "^(art|canon)-asset-0(43|82)$",
+        "^gal-drafts-asset-0(43|82)"
+      ]
+    },
+    {
       "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqAcFGm1yFGNNoxotu3ugqLL",
       "title": "Build Foundry Belt modular city kit",
       "match": [

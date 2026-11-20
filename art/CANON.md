@@ -96,7 +96,7 @@ Not canon yet. Do not use as reference.
 | ASSET-064 | [Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)](specs/ASSET-064-loadout-tree-explorer.md) | spec | `frame.breaker` `frame.longshot` `char.spooky-j` `place.garage` |
 | ASSET-075 | [Elite walker redesign: concept, sheet, meshes](specs/ASSET-075-elite-walker.md) | review | `enemy.police-walker` `faction.government` |
 | ASSET-081 | [Foundry Belt city kit, set f (Blender-scripted wall, trim, roof and clutter pieces and the trim atlas)](specs/ASSET-081-foundry-kit-pieces.md) | review | `place.the-city` `faction.government` |
-| ASSET-082 | [Garage UI rework, three layout directions (A Overwatch loadout, B JSR graffiti workshop, C State-terminal hack rig)](specs/ASSET-082-garage-ui-rework-concepts.md) | spec | `place.garage` `faction.crew` `char.dao-mandela` `char.dz33` `char.spooky-j` `frame.breaker` `frame.longshot` |
+| ASSET-082 | [Garage UI rework, three layout directions (A Overwatch loadout, B JSR graffiti workshop, C State-terminal hack rig)](specs/ASSET-082-garage-ui-rework-concepts.md) | review | `place.garage` `faction.crew` `char.dao-mandela` `char.dz33` `char.spooky-j` `frame.breaker` `frame.longshot` |
 
 ## Retired
 
