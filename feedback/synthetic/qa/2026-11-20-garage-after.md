@@ -68,12 +68,30 @@ Review 4 (ASSET-043 drafts in `Resources`): shipped as they are, per kr0's appro
   - The scroll arrows never take focus.
 - Enter on a card picks it and does not buy (the plan said "Enter acts"). It is one more press, and it is safe. Left as it is.
 
-## Still not great (by eye)
+## Round 3 (the look pass)
 
-1. The vent steam above the mech's shoulders reads as two grey comic speech bubbles (`60`, `32`).
-2. The rail rifle mount is a primitive bar that pokes at the crew (B9).
-3. The garage UI is already up on frame 0 of the dissolve, so the bar and shelf pop in over the title before the bay arrives (`02`).
-4. The POWERS holo hides the mech (U11).
-5. The report toast still covers BACK TO THE GARAGE (B7).
-6. The crew are still blocky primitive figures beside the inked mech.
-7. A crew figure sometimes walks in front of the mech's arm.
+The captures in `after/` were retaken after these changes, with the same names.
+
+| Goal | What changed | Where to see it |
+| --- | --- | --- |
+| Crew | Spooky J, Dz33 and Dao are their canon standees (`Resources/Ui/Garage/Crew`). Each is an alpha-tested unlit card that writes depth, so the ink outline draws the cut-out's edge. The card turns to the lens around Y, breathes (1.2%), sways (1.1 degrees), and hops and leans on its tab's beat. The arc tints Spooky J cyan, the screens glow on Dz33, and the desk lamp is warm on Dao. Dao bounces when the register rings. The two unnamed block walkers are gone. The block figures stay as the fallback when the art is missing | `10`, `60`, `61` |
+| Crew size | 4.8 m (Dz33 4.15 m), not the 1.8 m in the brief. The bench, rig, counter and props are built for crew this tall beside the 8 m frame; at 1.8 m Spooky J would stand below his own bench top | `60` |
+| Weld station | It stood behind the gantry leg, where the lens never saw it (the old block figure was hidden too). It now sits in the open between the frame and the leg: bench at (6.4, 5.2), a low 1.75 m top so his torch meets the work; the sparks stream from his torch point on the card. Dao's register moved off their shoulder | `10`, `60` |
+| Card art | Each card is cropped to a band round the part (70% of its height, full width), so the part fills the art box (about 1.6 times bigger) | `10` to `15` |
+| Steam | No ink rim; the alpha fades in and out; the mech's vent puffs are smaller and drift back and aside | `60`, `61` |
+| Rail rifle | The raid uses the same primitive rail (`ItemViews.Rail`); there is no rail rifle mesh, which is an art gap. Left as in the raid | `17`, `60` |
+| POWERS | The holo sits right of the mech (x 450); the frame stays in view | `30` |
+| Intro | The garage UI waits 0.6 s and fades in over 0.4 s while the camera pushes in (at once with reduced effects) | `02` to `04` |
+| Chinese tags | Not a Linux font problem: `GarageKit.ZhFont` cached the font in a static, and the next Editor play session got a destroyed font back, so it fell back to FREE. It now makes the font again. 自由, 自己人 and 废铁变机甲 show | `60` |
+| Feet | The Breaker's soles reach 0.44 m below its origin, so they sat inside the turntable. `GarageMech.PadLift` is 0.6 m, and the feet now stand on the pad | `60` |
+
+Tests after round 3: `HardlightGarageViewTests` 27/27 (new: `UiAlpha`, `CardCrop`, `OnStandee`, `PadLift`, and no walkers beside the standees), `GarageFxTests` 12/12, `HardlightUiBuildTests` 85/86 (BuildStamp, as on main).
+
+## Still not great (by eye, after round 3)
+
+1. The fitted rail rifle is still the raid's primitive bar. When the turntable swings it toward the weld station, its tip comes close to Spooky J (`60`, `77`). A rail rifle mesh is an art gap.
+2. Dao's NEXT RAID card covers Dao and the counter, so Dao's beat on that tab is hidden (`31`). With no op picked, the card is mostly blank.
+3. The POWERS holo now covers the weld station and part of the counter (`30`).
+4. The standees are flat cards: from the slot camera angles you see the cut-out turn to the lens.
+5. The report's "nothing banked" toast still covers BACK TO THE GARAGE (`76`, the report screen).
+6. The city map lock icons still sit on district names, and SCRAP, BANK and BANKED are still three words.
