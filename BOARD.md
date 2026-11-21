@@ -663,6 +663,8 @@ Not built: the lurker's "red strip dims" (its strip is `EnemyView.Tripo.cs`'s te
 - **Open for kr0:** H1 frontage (33 percent built, passes K6 only on held cells: accept, or line it with D pieces); EX-1 (one-jet workshop roofs); web LOD1 ring at 96 m; `Uplink_ColourRolesHold` timing (split it or give it a `[Timeout]`); the Unity terms dialog above.
 
 
+**kr0 on the H1 frontage (2026-11-21, project thread): "off".** The view-only false fronts on H1's west road stay off (`KitPlan.FrontageOn = false`, already the default); H1's street front stays as the generator builds it. The dev toggles (`FrontageRingM`, `FrontageFull`, `FrontageOverlay`) stay in code, off; the preview is in `art/hardlight/playtest/2026-11-21-h1-frontage/`.
+
 ## Last 5 decisions
 
 - [GDD-D153](decisions/gdd-decisions.md) (kr0, 2026-11-20, Review Desk, with kr0's change): every non-mission op step is an Unknown stop and checkpoint: Chapel, Night Bazaar or Meet the Defector, equal odds, one of each per op, drawn anew each run.
