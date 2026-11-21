@@ -195,9 +195,9 @@ namespace Hardlight.Runtime.Ui
 
         // ---- the legend: only what is on the map now (UI build S3, kr0 2026-11-03: no permanent eight rows)
 
-        [System.Flags] public enum LegendRow { None = 0, Crew = 1, Drone = 2, Walker = 4, Elite = 8, Pod = 16, Decoy = 32, Ping = 64, Dashes = 128, Vault = 256 }
-        public const int LegendRows = 9;
-        const int DashRow = 7, VaultRow = 8;
+        [System.Flags] public enum LegendRow { None = 0, Crew = 1, Drone = 2, Walker = 4, Elite = 8, Pod = 16, Decoy = 32, Ping = 64, Dashes = 128, Vault = 256, Camera = 512 }
+        public const int LegendRows = 10;
+        const int DashRow = 7, VaultRow = 8, CameraRow = 9;
         NetsightVaults vaults;
         /// GDD-D166: the State vaults on the map (the nudge's pulse is set through it).
         public NetsightVaults Vaults => vaults;
@@ -253,6 +253,10 @@ namespace Hardlight.Runtime.Ui
             Box(vault, "icon", new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(34, 0), new Vector2(30, 30), MarkAmber, NetsightArt.Crate());
             Words(vault, NetsightVaults.LegendWords, letter, 22, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(62, 0), new Vector2(230, 30), TextAnchor.MiddleLeft, false);
             legendLines[VaultRow] = vault;
+            var camRow = Node(legendCard, "row camera"); camRow.anchorMin = camRow.anchorMax = new Vector2(0, 1); camRow.pivot = new Vector2(0, 0.5f); camRow.sizeDelta = new Vector2(300, 36);
+            Box(camRow, "icon", new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(34, 0), new Vector2(18, 18), EnemyRed, NetsightArt.Disc());
+            Words(camRow, NetsightVaults.CameraLegendWords, letter, 22, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(62, 0), new Vector2(230, 30), TextAnchor.MiddleLeft, false);
+            legendLines[CameraRow] = camRow;   // GDD-D166, GF-5: the price of a standing camera
             ShowLegend(LegendRow.None);
         }
 
@@ -369,6 +373,9 @@ namespace Hardlight.Runtime.Ui
 
         /// A world point on the map canvas (false: behind the lens or well off screen). NetsightVaults places its boxes with it.
         internal bool ProjectPoint(Vector3 world, out Vector2 pos) => Project(world, out pos);
+        /// The map camera's screen point of a world point (z below 0: behind the lens) and the canvas scale, for the vault chevrons.
+        internal Vector3 ScreenPointOf(Vector3 world) => cam.WorldToScreenPoint(world);
+        internal float CanvasScale => Mathf.Max(0.01f, canvas.scaleFactor);
 
         bool Project(Vector3 world, out Vector2 pos)
         {
@@ -508,7 +515,7 @@ namespace Hardlight.Runtime.Ui
             }
             Trim(holos, k);
             int pings = DrawFlags(now);
-            vaults.Draw(raid, now);
+            vaults.Draw(raid, localIdx, now);
             ShowLegend(LegendFor(raid, pings) | NetsightVaults.LegendFor(raid));
         }
 
