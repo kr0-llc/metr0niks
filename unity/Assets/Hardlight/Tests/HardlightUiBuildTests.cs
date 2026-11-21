@@ -721,8 +721,8 @@ namespace Hardlight.Tests
             {
                 s.TabButton(t).onClick.Invoke();
                 Assert.AreEqual(t, s.Current, "one click opens " + t);
-                int pink = 0; foreach (GarageScreen.Tab u in Enum.GetValues(typeof(GarageScreen.Tab))) if (s.TabButton(u).GetComponent<Image>().color == Hardlight.InkKit.Ink.Pink) pink++;
-                Assert.AreEqual(1, pink, "only the open tab is pink");
+                int pink = 0; foreach (GarageScreen.Tab u in Enum.GetValues(typeof(GarageScreen.Tab))) if (s.TabButton(u).transform.Find("Frame/Rim").GetComponent<Image>().color == Hardlight.InkKit.Ink.Pink) pink++;
+                Assert.AreEqual(1, pink, "only the open feed has a pink rim (garage r3, P2)");
                 Assert.AreEqual(t == GarageScreen.Tab.Parts, s.Panel.gameObject.activeSelf, "the shelf");
                 Assert.AreEqual(t == GarageScreen.Tab.Powers, s.PowersHolo.gameObject.activeSelf, "the holo");
                 Assert.AreEqual(t == GarageScreen.Tab.NextRaid, s.Note.gameObject.activeSelf, "Dao's card");
@@ -1015,7 +1015,7 @@ namespace Hardlight.Tests
             var s = Garage();
             for (int i = 0; i < 3; i++)
             {
-                var t = (GarageScreen.Tab)i; var tex = Krew.Portrait(GarageScreen.TabCrew[i]);
+                var t = (GarageScreen.Tab)i; var tex = Resources.Load<Texture2D>(GarageScreen.FeedPath + GarageScreen.FeedFiles[i]) ?? Krew.Portrait(GarageScreen.TabCrew[i]);   // garage r3: the painted webcam portrait
                 if (tex == null) { Assert.IsNull(s.TabFace(t)); continue; }
                 Assert.AreEqual(tex, s.TabFace(t).texture, t + ": the crew portrait");
             }
