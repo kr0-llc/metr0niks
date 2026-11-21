@@ -253,8 +253,9 @@ namespace Hardlight.Tests
         [Test]
         public void TheScrollArrows_ShowOnlyWhenTheCardsOverflow()
         {
-            Assert.AreEqual((false, false), GarageScreen.Arrows(3, 0f), "three whole cards fit (garage r4, the critics)"); Assert.AreEqual((false, true), GarageScreen.Arrows(4, 0f), "a fourth scrolls");
-            Assert.AreEqual((false, true), GarageScreen.Arrows(GarageScreen.SlotParts(Slot.Shoulder).Count, 0f), "the shoulder's cards overflow: more to the right");
+            Assert.AreEqual((false, false), GarageScreen.Arrows(4, 0f), "layout A: two rows of two tiles fit"); Assert.AreEqual((false, true), GarageScreen.Arrows(5, 0f), "a fifth scrolls");
+            int sh = GarageScreen.SlotParts(Slot.Shoulder).Count; Assert.AreEqual((false, sh > 4), GarageScreen.Arrows(sh, 0f), "the shoulder scrolls only past four tiles");
+            Assert.AreEqual(2, GarageScreen.GridRows(3)); Assert.AreEqual(GarageScreen.GridPos(0).y, GarageScreen.GridPos(1).y, "two across"); Assert.Less(GarageScreen.GridPos(0).x, 0f);
             Assert.AreEqual((true, false), GarageScreen.Arrows(6, 1f));
             Assert.AreEqual((true, true), GarageScreen.Arrows(6, 0.5f));
         }
