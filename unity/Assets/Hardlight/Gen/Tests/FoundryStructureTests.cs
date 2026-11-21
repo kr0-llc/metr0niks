@@ -300,18 +300,22 @@ namespace Hardlight.Gen.Tests
         [Test, Timeout(900000)]
         public void K6_NothingIsBuiltBetweenTheNorthRowsFaceLineAndTheNorthStreet_Seeds1To60()
         {
+            int seen = 0;
             foreach (int seed in Seeds())
             {
                 var f = On(seed); var p = f.Profile; var ca = p.CanyonArea; int face = int.MinValue, ns = p.Streets[2].Area.Z0;
                 Assert.AreEqual("north street", p.Streets[2].Name);
                 foreach (var h in f.Halls) if (ca.Contains(h.X0, h.Z0) && h.Z0 != ca.Z0) face = Math.Max(face, h.Z1);
                 if (face == int.MinValue || face >= ns) continue;
+                seen++;
                 var strip = new Rect2(ca.X0, face, ca.X1, ns); string at = $"seed {seed}: strip {strip}";
                 foreach (var h in f.Housing) Assert.IsFalse(h.Rect.Overlaps(strip), $"{at}: H{h.H} {h.Rect}");
                 foreach (var x in f.Fillers) Assert.IsFalse(x.Rect.Overlaps(strip), $"{at}: {x.Kind} {x.Rect}");
                 foreach (var c in f.RoofCover) Assert.IsFalse(c.Rect.Overlaps(strip), $"{at}: {c.Kind} {c.Rect}");
                 if (f.Bridge.Built) Assert.IsFalse(f.Bridge.Rect.Overlaps(strip), $"{at}: the bridge {f.Bridge.Rect}");
             }
+            Console.WriteLine($"north strip checked on {seen} of 60 seeds");
+            Assert.Greater(seen, 0, "no seed of 1 to 60 has a strip between the north row's face line and the north street");
         }
 
         // The faces of a housing rect that lie within 10 m of a street, as one-cell strips just inside the rect.
@@ -825,6 +829,7 @@ namespace Hardlight.Gen.Tests
                     Assert.AreEqual(HousingKind.Workshop, h.Kind, at);
                     Assert.IsTrue(p.CanyonArea.Contains(r.X0, r.Z0) && p.CanyonArea.Contains(r.X1 - 1, r.Z1 - 1), $"{at}: in the canyon area");
                     Assert.GreaterOrEqual(Math.Min(r.W, r.D), p.H6WMin, at);
+                    Assert.GreaterOrEqual(h.Height, p.H6MinH, $"{at}: under H6MinH, one jet from the street (s13 K8)");
                     foreach (var k in keep) Assert.IsFalse(k.Grow(p.WalkFoot + 1).Overlaps(r), $"{at}: on the grown keep-out {k}");
                     bool south = r.Z0 < p.CanyonArea.CZ; Rect2 w = default, e = default;   // its row's nearest halls west and east
                     foreach (var hall in f.Halls)

@@ -166,6 +166,7 @@ namespace Hardlight.Gen
         public int HousingFloor;            // a housing floor (3 m)
         public int TenBase, TenFloorLo, TenFloorHi, TenTop, TenCap;     // tenement: base, floors, top band, roof cap (floors that pass the cap are not drawn)
         public int ShopBase, ShopFloorLo, ShopFloorHi, ShopTop, ShopCap; // workshop block
+        public int H6MinH;                  // H6's least height: mirrors the Sim jet reach from the street, 16.41 m (JetApex 15.4 + HlTune.StepUp 1.01), plus margin, like BridgeChunk mirrors HlTune.UpperChunk; a shorter H6 is skipped
         public int H6Below, H6WMin, HousingMinFloors;   // H6: the neighbour hall's roof minus this; its least width and depth; a block needs this many floors
         public int HousingLotMin;           // a lot that touches a mark, keep-out or sight line shortens on the lattice down to this before it slides (section 13: 12 m)
         public int YardBackM;               // a filler (yard wall, gate, fence) keeps this far (box) off a tenement, so no tenement roof is one jet off its top (exploit audit EX-4)
@@ -329,7 +330,7 @@ namespace Hardlight.Gen
             Lattice = 4, HousingFloor = 3,
             TenBase = 4, TenFloorLo = 4, TenFloorHi = 6, TenTop = 3, TenCap = 25,   // 19, 22 or 25 m (city-planner, slice 4a review)
             ShopBase = 4, ShopFloorLo = 1, ShopFloorHi = 3, ShopTop = 3, ShopCap = 16,
-            H6Below = 4, H6WMin = 12, HousingMinFloors = 1, HousingMarkM = 10, SkylineR = 96, HousingLotMin = 12, YardBackM = 6,
+            H6Below = 4, H6MinH = 18, H6WMin = 12, HousingMinFloors = 1, HousingMarkM = 10, SkylineR = 96, HousingLotMin = 12, YardBackM = 6,
             FillerH = 3, FillerT = 1, FillerRun = 36, FillerOpen = 12, GateW = 8, GateH = 5, FillerMarkM = 4,   // GateH, TankH 5: full cover both ways (a 4 m top stopped drone orbs, not the mech's muzzle; EX-3)
             FlueW = 2, FlueH = 8, FluesHi = 2, TankW = 4, TankH = 5, ShackH = 3, PlantH = 2, CoverEdgeIn = 4, CoverMarkM = 8, CoverTries = 8, CoverRoofCap = 28, CoverPerchM = 24,
             SightLaneR = 102, SightLaneStep = 8, SightDiscOut = 40,   // SightLaneR: the sniper's longest pick (HlRoster.SniperRangeHi)

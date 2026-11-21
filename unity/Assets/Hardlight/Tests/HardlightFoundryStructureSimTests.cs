@@ -99,6 +99,18 @@ namespace Hardlight.Tests
             Assert.AreEqual(HlTune.UpperChunk, DistrictProfile.Foundry.BridgeChunk);
         }
 
+        // H6MinH mirrors the Sim jet reach from the street (exploit audit EX-2): a shorter H6 would be one jet from the street onto hall roofs.
+        [Test]
+        public void H6MinH_IsAboveTheStreetJetReach()
+        {
+            float up = HlTune.JetVy * HlTune.JetTime - 0.5f * HlTune.JetGravity * HlTune.JetTime * HlTune.JetTime;   // the held jet
+            float v = HlTune.JetVy - HlTune.JetGravity * HlTune.JetTime;
+            float apex = up + v * v / (2f * HlTune.Gravity);                                                         // then the coast to the top
+            float reach = apex + HlTune.StepUp;
+            Assert.AreEqual(16.41f, reach, 0.01f, "the audit's street jet reach");
+            Assert.Greater(DistrictProfile.Foundry.H6MinH, reach);
+        }
+
         // The first seed of 1 to 60 whose bridge has the widest joint (BridgeJointMax).
         static int WidestJointSeed()
         {
@@ -145,7 +157,7 @@ namespace Hardlight.Tests
 
         // Walker nav at the bridge (review should-fix 10, for exploit-hunter): the nav graph (2 m columns, 5 m footprint) from a node on the deck
         // to the held hall's roof and to the far hall's roof. Logged per bridge seed; asserted: no walker crosses a joint of NavStep m or more
-        // (a nav column falls in it and has no floor), so a mech on the far roof is reached by walkers only the long way round.
+        // (a nav column falls in it and has no floor), so a mech on the far roof is not reached across the joint. Walkers cannot reach canyon hall roofs at all; roof camping is the Sim pack rules' job.
         [Test]
         public void WalkerNavAtTheBridge_DoesNotCrossAJointOfTwoMetresOrMore()
         {

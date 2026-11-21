@@ -307,6 +307,7 @@ namespace Hardlight.Gen
                 if (mass == prevMass) mass = masses[(Array.IndexOf(masses, mass) + 1) % masses.Length];
                 int hgt = height > 0 ? Math.Min(height, cap) : bas + floors * fl + top;
                 if (hgt < bas + floors * fl + Math.Min(top, 1)) return false;
+                if (height > 0 && hgt < p.H6MinH) return false;                 // H6 under H6MinH would be one jet from the street (exploit audit EX-2): skip the slot
                 var block = new Housing { Rect = lot, Kind = kind, H = h, Floors = floors, Height = hgt, Mass = mass };
                 foreach (var s in stacks)
                     if (s.Overlaps(lot))
