@@ -150,7 +150,7 @@ namespace Hardlight.Runtime.Ui
         // r3 (kr0 2026-11-21: "the right hand menu cards don't match ... we want to see the item art well"): taller cards, the item's art
         // big across each one; two show whole and the third peeks under them like P2's, the rest scroll
         const float SW = ColW, SH = ColH, CardW = ColW - 20f, ListTop = -14f, DX = 0f;
-        public const float CardH = 108f, CardStep = 114f, ListH = 3 * CardStep + 4f, CardArtW = 400f, DetailArtW = 250f, DetailArtH = 130f;
+        public const float CardH = 106f, CardStep = 112f, ListH = 3 * CardStep + 4f, CardArtW = 400f, DetailArtW = 250f, DetailArtH = 130f;
         /// The dark fade under a card's words (top and foot), so cream words read on the art.
         public const float CardShade = 66f;
         /// How far the item art overfills a card's height (its own cream margin is cut; the item itself stays big, like P2's).
@@ -197,7 +197,7 @@ namespace Hardlight.Runtime.Ui
             opStatus = HlUi.Label(root, "", MinText, TermCyanSoft, new Vector2(RailX, -397), new Vector2(RailW + 20, 36), TextAnchor.MiddleCenter, false, 1.5f);
             saveCode = HlUi.Button(root, PlayerWords.SaveCodeCaps, new Vector2(495, -500), new Vector2(190, 44), TermMetal, CopyCode, 24);   // r4: 44 px keys   // P2: the small keys under DROP IN
             saveCode.name = "SaveCode";
-            codeText = HlUi.Label(root, "", MinText, HlUi.Paper, new Vector2(170, -500), new Vector2(420, 26), TextAnchor.MiddleRight, false, 1.5f);
+            codeText = HlUi.Label(root, "", MinText, HlUi.Paper, new Vector2(230, -500), new Vector2(300, 26), TextAnchor.MiddleRight, false, 1.5f);
             collection = HlUi.Button(root, PlayerWords.CollectionCaps, new Vector2(700, -500), new Vector2(200, 44), TermMetal, () => CollectionScreen.Open(game), 24);
             collection.name = "Collection";
             // top right: BACK, a key cap
@@ -208,7 +208,7 @@ namespace Hardlight.Runtime.Ui
             BuildRail(root);       // A: the slot tiles and their leader lines
             BuildShelf(root);      // the data column on PARTS
             // DROP IN, big and pink, under the column
-            drop = HlUi.Button(root, "DROP IN", new Vector2(ColX, DropY), new Vector2(ColW, DropH), PInk.Pink, DropPressed, 64);   // co-op: back to the lobby, where Ready sends the loadout
+            drop = HlUi.Button(root, "DROP IN", new Vector2(ColX, DropY), new Vector2(ColW - 20f, DropH), PInk.Pink, DropPressed, 64);   // co-op: back to the lobby, where Ready sends the loadout
             BuildHolo(root);
             BuildNote(root);
             frames = GarageFrames.Build(root);   // the FRAME portraits over the slot rail
@@ -216,7 +216,7 @@ namespace Hardlight.Runtime.Ui
 
             // the first-visit tip, top centre over the bay
             // r4: the loadout keys, under the rail on PARTS
-            keyLine = HlUi.Label(root, PlayerWords.GarageKeys, MinText, TermCyanSoft, new Vector2(RailX, -452), new Vector2(RailW + 30, 30), TextAnchor.MiddleCenter, false, 1.5f);
+            keyLine = HlUi.Label(root, PlayerWords.GarageKeys, MinText, TermCyanSoft, new Vector2(-290, -500), new Vector2(700, 30), TextAnchor.MiddleCenter, false, 1.5f);   // r4 pass 2: on every tab, under the bay
             keyLine.name = "KeyLine"; keyLine.horizontalOverflow = HorizontalWrapMode.Overflow;
             hintBack = HlUi.Img(root, "HintBack", HlUi.Panel, HlUi.Paper, new Vector2(-190, 470), new Vector2(600, 48), Mid);
             hint = HlUi.Label(hintBack.rectTransform, "", MinText, HlUi.Ink0, Vector2.zero, new Vector2(580, 44), TextAnchor.MiddleCenter, false, 0f);
@@ -471,6 +471,7 @@ namespace Hardlight.Runtime.Ui
             if (Feel.HlLook.InkV2) Shader.SetGlobalVector(CelGlobalId, Feel.HlLook.CelGlobal(true, Dressing.LookProfile.CelBand, true));   // P2: a cartoon cel look on the whole bay (HlLook sets its own again next frame outside the garage)
             if (!Garage.GarageBayPlate.Up && Backdrop != GarageBackdrop.Plate) BayPlate(true);   // the lens is off on the title, so Show can come before it is up
                         LateUpdateFeeds(); LateUpdateBrackets();
+            if (msgBack != null) { bool on = msg.text.Length > 0; if (msgBack.enabled != on) msgBack.enabled = on; }
         }
 
         void BuildShelf(RectTransform root)
@@ -506,7 +507,9 @@ namespace Hardlight.Runtime.Ui
             upgrade = HlUi.Button(Panel, "UPGRADE", new Vector2(DX + 140, 43), new Vector2(220, 30), HlUi.Paper, Upgrade, MinText, false);
             repair = HlUi.Button(Panel, "REPAIR", new Vector2(DX + 140, 9), new Vector2(220, 30), HlUi.Paper, Repair, MinText, false);
             upgrade.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow; repair.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow;
-            msg = HlUi.Label(Panel, "", MinText, PInk.Pink, new Vector2(DX - 120, -2), new Vector2(260, 24), TextAnchor.MiddleCenter, false, 0f);
+            // r4 pass 2 (critic: the BOUGHT/FITTED line sat faint under the buttons): the result is a pill over the foot of the part's art
+            msgBack = HlUi.Img(Panel, "MsgBack", HlUi.Panel, new Color(TermPanel.r, TermPanel.g, TermPanel.b, 0.94f), new Vector2(-130, 166), new Vector2(256, 30), Mid); msgBack.raycastTarget = false;
+            msg = HlUi.Label(Panel, "", MinText, PInk.Pink, new Vector2(-130, 166), new Vector2(246, 24), TextAnchor.MiddleCenter, false, 0f);
             msg.horizontalOverflow = HorizontalWrapMode.Overflow;   // one line (QA B4)
             HlUi.Img(Panel, "Split", null, new Color(TermCyan.r, TermCyan.g, TermCyan.b, 0.5f), new Vector2(0, ListTop + 3), new Vector2(ColW - 24, 2), Mid).raycastTarget = false;
             // the part list
@@ -525,7 +528,7 @@ namespace Hardlight.Runtime.Ui
             list.onValueChanged.AddListener(_ => ShowArrows());
         }
 
-        Text detailName, detailRarity, detailRange, keyLine; Image detailArt;
+        Text detailName, detailRarity, detailRange, keyLine; Image detailArt, msgBack;
         /// The picked part's block (P2): its name and rarity, its range on a gun, and its art (the slot's pictogram when empty).
         void RefreshDetail(PartDef sel)
         {
@@ -711,7 +714,7 @@ namespace Hardlight.Runtime.Ui
             }
             Panel.gameObject.SetActive(Current == Tab.Parts);
             if (Rail != null) Rail.gameObject.SetActive(Current == Tab.Parts);
-            if (keyLine != null) keyLine.gameObject.SetActive(Current == Tab.Parts);   // the slot tiles and their leader lines belong to PARTS
+            if (keyLine != null) keyLine.text = Current == Tab.Parts ? PlayerWords.GarageKeys : Current == Tab.Powers ? PlayerWords.GarageKeysPowers : PlayerWords.GarageKeysTabs;   // the slot tiles and their leader lines belong to PARTS
             if (frames != null) frames.gameObject.SetActive(Current == Tab.Parts);   // the FRAME strip belongs to PARTS
             handPanel.gameObject.SetActive(Current == Tab.Powers);
             Note.gameObject.SetActive(Current == Tab.NextRaid);
@@ -797,6 +800,8 @@ namespace Hardlight.Runtime.Ui
             {
                 upgrade.interactable = refit && o.Mk < 3 && s.Bank >= up;
                 HlUi.SetText(upgrade, UpgradeLabel(o.Mk, up, s.Bank));   // QA U4: a verb, the same words as the POWERS holo
+                upgrade.GetComponent<Image>().color = upgrade.interactable ? PInk.Pink : ActionGrey;   // r4 pass 2: pink when it can be pressed
+                upgrade.GetComponentInChildren<Text>().color = upgrade.interactable ? Color.white : HlUi.Paper;
             }
             int rep = c.RepairAllPrice();
             repair.gameObject.SetActive(rep > 0);
@@ -866,7 +871,7 @@ namespace Hardlight.Runtime.Ui
 
         public static string ActionLabel(Campaign c, Slot slot, string id)
         {
-            if (c.FittedIn(slot) == id) return PlayerWords.Fitted;
+            if (c.FittedIn(slot) == id) return id == null ? PlayerWords.EmptySlot : PlayerWords.Fitted;   // r4 pass 2: an empty slot is not "FITTED"
             if (id == null || c.Owns(id)) return PlayerWords.Fit;
             int price = Parts.Price(Parts.Get(id), c.Rules);
             return c.Save.Bank >= price ? PlayerWords.BuyFromDao(price) : PlayerWords.NeedMore(price - c.Save.Bank);

@@ -118,7 +118,7 @@ namespace Hardlight.Tests
             c.Save.Bank = price + 5; Assert.AreEqual($"BUY FROM DAO · {price}", GarageScreen.ActionLabel(c, Slot.ArmR, "shotgun"));   // UI S4 NC-2: Dao sells the parts
             c.Save.Bank = price - 30; Assert.AreEqual("NEED 30 MORE", GarageScreen.ActionLabel(c, Slot.ArmR, "shotgun"));
             c.Save.Bank = 0; Assert.AreEqual($"NEED {Parts.Price(Parts.Get("rail"), c.Rules)} MORE", GarageScreen.ActionLabel(c, Slot.ArmR, "rail"), "no part is locked by level (GDD-D88)");
-            Assert.AreEqual("FITTED", GarageScreen.ActionLabel(c, Slot.Shoulder, null), "an empty shoulder is fitted at the start");
+            Assert.AreEqual(PlayerWords.EmptySlot, GarageScreen.ActionLabel(c, Slot.Shoulder, null), "an empty shoulder at the start says so (r4: not FITTED)");
             c.Save.Fitted[(int)Slot.Shoulder] = "magnet"; Assert.AreEqual("FIT", GarageScreen.ActionLabel(c, Slot.Shoulder, null), "emptying is free");
         }
 
