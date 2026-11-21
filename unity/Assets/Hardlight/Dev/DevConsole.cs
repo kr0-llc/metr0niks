@@ -212,7 +212,7 @@ namespace Hardlight.Dev
             Add("freshsave", "", "start a brand-new campaign in this session's sandboxed save (the old file is kept as a timestamped backup; not during a mission)", NetPolicy.Off, a => { var g = NeedGame(); EnsureSandbox(); return g.FreshSave(); });
             Add("convoy", "[SEED]", "play a single Convoy mission on the Foundry Belt (op 2 is not startable yet); solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Convoy));
             Add("strike", "[SEED]", "play a single Sabotage mission on the Foundry Belt (three guarded sites, charges, the pickup) at the climb level; solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Strike));
-            Add("op", "N", "take every op before N, then start op N and open it (sandboxed save)", NetPolicy.Off, a => DevOp(Int(a, 1)), taints: Taint.Campaign);
+            Add("op", "N|next", "take every op before N, then start op N and open it (sandboxed save); `op next` moves the op in progress on one step with nothing banked (a dev campaign banks no mission, TDD-D50)", NetPolicy.Off, a => Arg(a, 1).ToLowerInvariant() == "next" ? DevOpNext() : DevOp(Int(a, 1)), taints: Taint.Campaign);
             RegisterSetup();   // mk, item, setup, scenarios, scenario, check (DevConsole.Setup.cs)
         }
 
@@ -299,6 +299,37 @@ namespace Hardlight.Dev
             for (int r = 1; r < id; r++) if (!Ops.Unlockable(id, p.Done) && Ops.Unlockable(r, p.Done)) p.Take(r);
             var err = g.PickOp(id); if (err != null) throw new Exception(OpError(id, err));
             return "op " + id + ": " + g.Phase;
+        }
+        /// `op next`: a dev campaign banks no mission, so its op step never advances by playing (TDD-D50); this moves the op in progress on one
+        /// step by hand, banking nothing. A stop is left, a mission is skipped, the last step takes the op's node and ends it.
+        public string DevOpNext()
+        {
+            var g = NeedGame();
+            if (g.Phase == Phase.Raid) throw new Exception("leave the mission first");
+            if (g.Campaign == null || g.Campaign.CurrentOp == null) throw new Exception("no op in progress (`op N` starts one)");
+            EnsureSandbox();
+            MarkDevCampaign();   // TDD-D50: a hand-moved op is a dev campaign
+            string line = AdvanceOpStep(g.Campaign, out bool opDone);
+            g.Save(g.Campaign.Save);
+            if (opDone) g.ShowCityMap(); else if (g.Campaign.AtRestStop) g.ShowRestStop(); else g.ShowGarage();
+            return line;
+        }
+
+        /// The campaign side of `op next` (no scene needed): a stop is left, a mission skipped, the last step takes the op's node and ends the op.
+        /// Nothing is banked, so no scrap, wear or crate moves. A step that is a stop is checkpointed.
+        public static string AdvanceOpStep(Campaign c, out bool opDone)
+        {
+            var p = c.Progress; var op = c.CurrentOp; opDone = false;
+            if (op == null) throw new Exception("no op in progress (`op N` starts one)");
+            if (c.AtRestStop) c.LeaveRestStop(); else p.Step++;
+            if (p.Step >= op.Route.Length)
+            {
+                if (Ops.Unlockable(op.Id, p.Done) && p.IsUnlocked(op.Id)) p.Take(op.Id);
+                p.Clear(); opDone = true;
+                return "op " + op.Id + " done";
+            }
+            if (c.AtRestStop) c.ReachRestStop();
+            return "op " + op.Id + ": step " + (p.Step + 1) + " " + OpFlow.Name(op.Route[p.Step]);
         }
         Mech NeedMech() { NeedRaid(); var m = Ctx.Mech; if (m == null) throw new Exception("no mech"); return m; }
         HlGame NeedGame() { var g = Ctx.Game; if (g == null) throw new Exception("needs the running game (not available here)"); return g; }
