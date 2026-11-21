@@ -1,0 +1,7 @@
+{
+  "name": "2026-11-21-QA-1",
+  "note": "QA-1 (playtester 2026-11-21): a moving pilot is marked camping. Level 1, wave 2, god on. Fight the wave while strafing and dashing in loops of 8 to 12 m round the drones, never standing still. Expected: no camping ring. Actual: within about 12 s the dashed red camping ring shows on your mech and the marked tone plays (headless: the ace pilot is camping 20 to 37% of a raid, 34 to 64 Camping-on events). check watch on logs nothing; read the ring.",
+  "level": 1, "wave": 2,
+  "flags": { "god": true },
+  "commands": [ "check watch on" ]
+}

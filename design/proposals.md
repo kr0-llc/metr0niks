@@ -22,6 +22,10 @@ kr0 approved these on Oct 28 with the GDD-D55 round, so they are GDD rules now a
 
 ## 2. Ideas not adopted
 
+### Crackdown patrol cap on Convoy and Sabotage (2026-11-21, game-feel GF-7)
+
+The cap of 2 patrol units alive before the Uplink lights only exists on Uplink missions. A 15 to 20 minute Convoy that starts at tier 3 or 4 on the campaign meter could run the full patrol table the whole way. Idea: hold the same cap on Convoy and Sabotage until their last act. Not built; for kr0. Source: feedback/synthetic/game-feel/2026-11-21-campaign-crackdown-plan.md.
+
 ### Co-op garage presence (2026-11-20, architect, garage audit)
 
 The GDD says "in co-op both pilots shop, then both ready up", but the garage shows nothing of the partner: no name, no ready state, no partner mech in the bay. Idea: a partner chip in the garage's top row (name, SHOPPING or READY) from the lobby's pilot info, and the partner's Breaker on a second stand in the bay, wearing their fitted set. Out of scope for "Garage finish" (it needs lobby state while in the garage). Source: [feedback/synthetic/2026-11-20-garage-audit.md](../feedback/synthetic/2026-11-20-garage-audit.md).

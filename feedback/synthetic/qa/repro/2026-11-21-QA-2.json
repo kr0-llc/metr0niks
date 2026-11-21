@@ -1,0 +1,7 @@
+{
+  "name": "2026-11-21-QA-2",
+  "note": "QA-2 (playtester 2026-11-21): after its ram's shove a walker paws for a sprint at a camping mech only 14.7 m away. Level 1, god on, one walker 15 m ahead. Stand still and do not fire for 10 s. Expected after the first ram: the walker turns and tells its ram again. Actual: the shove throws you 9.4 m (4.3 to 14.9 m), so once you are camping it starts a 0.7 s sprint tell at 14.7 m (just past its 13.75 m charge range) and runs 1 m into its ram tell: a wasted beat every cycle (7 rams in 25 s camping vs 8 not camping).",
+  "level": 1,
+  "flags": { "god": true },
+  "commands": [ "spawn walker 1 ahead 15" ]
+}

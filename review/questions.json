@@ -2,6 +2,33 @@
   "_how": "Open questions and asks for kr0 that have no other home. Any agent may add one: unique id (q-<slug>), kind 'question', title, ask, optional options (2-4 short labels), links (repo paths or URLs), optional images (repo image paths, shown full size), from (agent), added (YYYY-MM-DD), status 'open'. When kr0 answers, record the answer where it belongs and set status 'answered' with 'answer'. See review/README.md.",
   "items": [
     {
+      "id": "q-garage-r3",
+      "kind": "question",
+      "title": "Garage with the painted bay and webcam portraits: layout final?",
+      "ask": "Your notes on the last video, in the game: the painted cartoon bay behind the 3D Breaker, the painted crew portraits as webcam feeds (with REC, a slow breathe and scanlines), part cards with the item art across the card, and a leader line that no longer crosses the mech. Still off from the P2 design: the Breaker turns side-on in its idle sway, long guns show only their middle on the cards, the ARM R line goes the long way round, and the plate is cropped at 21:9. If the layout is final, the juicer pass (motion and feedback on click, buy and swap) comes next.",
+      "options": [
+        "Layout final, run the juicer",
+        "Changes first (say what in the note)"
+      ],
+      "videos": [
+        "art/hardlight/garage-pass/rework/garage-live-r3.mp4"
+      ],
+      "images": [
+        "art/hardlight/garage-pass/rework/14-r3-parts-shotgun-preview.png",
+        "art/hardlight/garage-pass/rework/13-r3-parts-arm-r.png",
+        "art/hardlight/garage-pass/rework/16-r3-powers.png",
+        "art/hardlight/garage-pass/rework/17-r3-next-mission.png",
+        "art/hardlight/garage-pass/rework/19-r3-parts-21x9.png",
+        "art/drafts/ASSET-082/r2/ASSET-082-r2-P2.jpg"
+      ],
+      "links": [
+        "art/specs/ASSET-082-garage-ui-rework-concepts.md"
+      ],
+      "from": "Finish the garage experience",
+      "added": "2026-11-21",
+      "status": "open"
+    },
+    {
       "id": "q-garage-live",
       "kind": "question",
       "title": "The reworked garage in motion: is the layout final?",
@@ -1363,7 +1390,8 @@
       ],
       "from": "board",
       "added": "2026-11-19",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-20 (thread, 8:27 PM ET): \"Let's do 6,  5(night bazaar isn't specifically for op 3 all unknown modes may occur in any district) the next districts op is left as coming soon until we get this first district working well, start 3 separately and do 1 in parallel.\" Applied: BOARD.md Next for the crew reordered (6 housekeeping in this thread; 5 no build, ops 3-6 stay COMING SOON; 3 Foundry hazards and 1 lock in op 2 as separate threads in parallel; 2 and 4 wait)."
     },
     {
       "id": "q-foundry-kit-direction",
@@ -1995,16 +2023,18 @@
       ],
       "images": [
         "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-open.jpg",
-        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-game-poster.jpg"
+        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-tilt-game-poster.jpg"
       ],
       "videos": [
-        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-game.mp4",
-        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker.mp4",
-        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-dark-game.mp4"
+        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-tilt-game.mp4",
+        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-tilt.mp4",
+        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-game.mp4"
       ],
       "from": "art-director",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Use the dark reveal instead (kr0, Review Desk 2026-11-21). The dark reveal is now the underpass drop splash (art/drafts/ASSET-055/r9, game README); the tilt cut is kept as -tilt files, unused. Next: do the smelter row and freight yard the same way."
     },
     {
       "id": "q-crack-pace",
@@ -2015,14 +2045,16 @@
       ],
       "from": "Design campaign-wide Crackdown meter",
       "added": "2026-11-21",
-      "status": "open",
+      "status": "answered",
       "title": "Campaign Crackdown: how fast should it climb across the campaign?",
       "ask": "Crackdown becomes one meter for the whole campaign (GDD-D154, from your Risk of Rain 2 note). It still rises 1 a second in missions (2 after wave 4) plus noise; only the tier thresholds move. Recommended: tier 1 at 300 (late in First Light), then every 2,500 (2,800, 5,300, 7,800, 10,300), so a team on pace meets tier 2 in op 2 and tier 5 in op 5 or 6; farming, Sweeps and deaths get there sooner. Harsher: every 1,250, tier 5 around op 3. Points per mission are an estimate (about 600, a Convoy about 1,300) and get measured before the numbers are final.",
       "options": [
         "Every 2,500 (recommended)",
         "Every 1,250 (harsher)",
         "Change it (say what in the note)"
-      ]
+      ],
+      "answered": "2026-11-21",
+      "answer": "Every 1,250 (kr0, 2026-11-21, Review Desk): tiers at 300, 1,550, 2,800, 4,050, 5,300; recorded in GDD-D154."
     },
     {
       "id": "q-crack-death",
@@ -2033,13 +2065,15 @@
       ],
       "from": "Design campaign-wide Crackdown meter",
       "added": "2026-11-21",
-      "status": "open",
+      "status": "answered",
       "title": "Campaign Crackdown: does a death keep the points from the lost mission?",
       "ask": "Recommended: yes. Time spent is spent, and a quit keeps them too, so quitting never dodges the clock. The risk is a death spiral (die, meter up, die again); Wipe the file is the way down. The other way: the meter rolls back to the last Unknown stop along with the op.",
       "options": [
         "Keep the points (recommended)",
         "Roll back to the last stop"
-      ]
+      ],
+      "answered": "2026-11-21",
+      "answer": "Keep the points (kr0, 2026-11-21, Review Desk); recorded in GDD-D154."
     },
     {
       "id": "q-crack-plans",
@@ -2050,14 +2084,16 @@
       ],
       "from": "Design campaign-wide Crackdown meter",
       "added": "2026-11-21",
-      "status": "open",
+      "status": "answered",
       "title": "Campaign Crackdown: how much should taking Plans add?",
       "ask": "Plans' cost moves onto the campaign meter for good: no more FLAGGED or 'next mission starts at tier 2'. Recommended: +1,000 points at once (about a mission and a half of time); all eight Plans types would add 8,000, about three tiers. Lighter: +500. Heavier: +2,500, a whole tier step.",
       "options": [
         "+1,000 (recommended)",
         "+500",
         "+2,500 (a whole tier)"
-      ]
+      ],
+      "answered": "2026-11-21",
+      "answer": "+2,500 (kr0, 2026-11-21, Review Desk): \"Refer to as stolen plans. Make sure use understand the trade off with warning.\" Recorded in GDD-D154; the deal card gets a trade-off warning."
     },
     {
       "id": "q-crack-wipe",
@@ -2068,13 +2104,266 @@
       ],
       "from": "Design campaign-wide Crackdown meter",
       "added": "2026-11-21",
-      "status": "open",
+      "status": "answered",
       "title": "Campaign Crackdown: what should Wipe the file do now?",
       "ask": "Recommended: Wipe takes 1,000 points off the meter at once (never below 0), the only way it ever falls, and exactly cancels one Plans. A Defector sells one deal a visit, and a Sweep adds far more than 1,000, so it cannot be farmed into a net drop. The other way: keep today's effect, the next mission's clock at half speed (worth about 300 points).",
       "options": [
         "Minus 1,000 (recommended)",
         "Keep the half-speed next mission"
+      ],
+      "answered": "2026-11-21",
+      "answer": "Minus 1,000 (kr0, 2026-11-21, Review Desk): \"Let's call it expunge records.\" Recorded in GDD-D154."
+    },
+    {
+      "id": "q-branch-cleanup",
+      "kind": "question",
+      "title": "Delete old branches?",
+      "ask": "Sprint housekeeping found 62 branches besides main. 15 are fully merged into main (list A in the note). 36 are not merged by commit, mostly old threads whose work reached main another way (list C). 3 belong to live threads and stay. backup/* branches are never touched. May I delete list A now, and have a small-model pass delete the list C branches that hold no code missing from main, listing the rest for you?",
+      "options": [
+        "Delete A, and C after the check",
+        "Delete A only",
+        "Keep everything"
+      ],
+      "links": [
+        "research/2026-11-21-branch-cleanup.md"
+      ],
+      "from": "board",
+      "added": "2026-11-21",
+      "status": "answered",
+      "answer": "kr0, 2026-11-21, Review Desk (sub-20261121015512-174): \"Delete A, and C after the check\". Checked: 46 branches to delete, 3 kept with work missing from main (research/2026-11-21-branch-cleanup.md, Result); the delete itself is one command kr0 runs, since cloud sessions may not delete branches."
+    },
+    {
+      "id": "q-d90-opener",
+      "kind": "question",
+      "title": "Level-1 opener (GDD-D90): keep or retire?",
+      "ask": "The decision-log trim found GDD-D90 Accepted but not in the GDD: level 1 opens with wave 1 as 2 drones 6 s apart, then a 6 s breather. The GDD's wave table says wave 1 is 3 drones, and the training nudges (GDD-D106) may have taken over the teaching. Should the gentle opener still be built, or does D90 retire?",
+      "options": [
+        "Build the opener",
+        "Retire D90"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "design/gdd.md"
+      ],
+      "from": "gdd-keeper",
+      "added": "2026-11-21",
+      "status": "answered",
+      "answer": "kr0, 2026-11-21, Review Desk (sub-20261121015512-174): \"Retire D90\". GDD-D90 marked Retired and moved to archive/gdd-decisions-2026-11-21.md; the GDD never stated it."
+    },
+    {
+      "id": "q-hazard-steam-guards",
+      "kind": "question",
+      "title": "Foundry steam: does a guard right beside you still see you?",
+      "ask": "GDD-D131 says a steam jet hides a mech from guards' sight for its 4 s. If it hides you at any range, one timed jet next to a guard gives a guaranteed quiet plant (planting takes 4 s, the jet lasts 4 s). The build uses: a guard within 8 m still sees a mech in steam; farther out, the steam hides it. The 8 m is a tunable (MissionTune.SteamSeeR). The other way: steam hides you from guards at any range.",
+      "options": [
+        "Within 8 m still sees (built default)",
+        "Hidden at any range",
+        "Another range (say which)"
+      ],
+      "links": [
+        "BOARD.md",
+        "decisions/gdd-decisions.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-foundry-hazards-plan.md"
+      ],
+      "from": "Add Foundry Belt hazards",
+      "added": "2026-11-21",
+      "status": "open"
+    },
+    {
+      "id": "q-hazard-vent-draft",
+      "kind": "question",
+      "title": "Foundry steam: should a vent cool you at full rate under the Furnace draft?",
+      "ask": "A jet sheds 10 heat a second on top of the normal drain. Under the Furnace draft (heat drains 30% slower), standing in a jet drains 24 a second, faster than the plain 20, and over a full vent cycle about 17.6 a second, while the 15% faster heavy charge stays. It is limited by the jet being on 4 s in 11, and by snipers firing in the calm. The build uses: vent cooling is not reduced by the Furnace draft (a test pins it). The other way: scale vent cooling by the draft too (7 a second).",
+      "options": [
+        "Full 10 a second (built default)",
+        "Scale it by the draft"
+      ],
+      "links": [
+        "BOARD.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-foundry-hazards-plan.md"
+      ],
+      "from": "Add Foundry Belt hazards",
+      "added": "2026-11-21",
+      "status": "open"
+    },
+    {
+      "id": "q-hazard-chimney-pay",
+      "kind": "question",
+      "title": "Sabotage: does a support brought down without a charge still pay?",
+      "ask": "If a pilot shoots out the chimney's base (or the gallery's legs) instead of planting, the site counts as blown and today every pilot gets the full 25 charge pay, with no garrison fight and no plant. The build keeps that: full pay (it is today's rule; only the base or support chunks can start the chimney's fall, not a shot at its top). The other way: a site brought down without a plant pays nothing, or half.",
+      "options": [
+        "Full 25 (built default, today's rule)",
+        "Half",
+        "Nothing without a plant"
+      ],
+      "links": [
+        "BOARD.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-foundry-hazards-plan.md"
+      ],
+      "from": "Add Foundry Belt hazards",
+      "added": "2026-11-21",
+      "status": "open"
+    },
+    {
+      "id": "q-hazard-pool-size",
+      "kind": "question",
+      "title": "Foundry slag: keep the pool at 4 m or make it 6 m?",
+      "ask": "The district design says a spilled vat leaves a 4 x 4 m pool for 8 s. A mech is 6 m wide, and a walker at alert 2 (192 HP) needs about 8 s in a pool to die, so pools mostly kill ticks and deny ground; the gallery's crush does the real killing. The build uses 4 m (MissionTune.PoolSize, one number). The other way: 6 x 6 m, so a pool covers a mech's width and catches more of the garrison.",
+      "options": [
+        "4 m (built default)",
+        "6 m"
+      ],
+      "links": [
+        "BOARD.md",
+        "design/plans/2026-11-16-foundry-belt-district.md",
+        "feedback/synthetic/game-feel/2026-11-21-foundry-hazards-plan.md"
+      ],
+      "from": "Add Foundry Belt hazards",
+      "added": "2026-11-21",
+      "status": "open"
+    },
+    {
+      "id": "q-crack-late",
+      "kind": "question",
+      "links": [
+        "design/plans/2026-11-21-campaign-crackdown.md",
+        "feedback/synthetic/game-feel/2026-11-21-campaign-crackdown-plan.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-campaign-crackdown-plan.md"
+      ],
+      "from": "Design campaign-wide Crackdown meter",
+      "added": "2026-11-21",
+      "status": "open",
+      "title": "Campaign Crackdown: what happens past tier 5?",
+      "ask": "At a tier every 1,250, a team on pace reaches tier 5 around op 3, and then ops 4 to 6 play with the meter full: lingering, Stolen plans and the +N on the report stop meaning anything, and Expunge does nothing above 6,300 (game-feel GF-1, exploit-hunter EX-4). Recommended: keep climbing like Risk of Rain 2, tiers 6 to 8 every 1,250 more (patrols every 10, 8 and 6 s, alive caps unchanged).",
+      "options": [
+        "Tiers 6 to 8 (recommended)",
+        "Stop at tier 5, warn \"no tier change\"",
+        "Change it (say what in the note)"
       ]
+    },
+    {
+      "id": "q-crack-retry",
+      "kind": "question",
+      "links": [
+        "design/plans/2026-11-21-campaign-crackdown.md",
+        "feedback/synthetic/game-feel/2026-11-21-campaign-crackdown-plan.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-campaign-crackdown-plan.md"
+      ],
+      "from": "Design campaign-wide Crackdown meter",
+      "added": "2026-11-21",
+      "status": "open",
+      "title": "Campaign Crackdown: should a retried mission get harder each try?",
+      "ask": "A death keeps the points (your call), and you replay the same mission, so every retry starts a tier or so higher: two lost missions in op 2 put its Uplink at tier 4 (game-feel GF-3, a death spiral). Recommended: the points still all count on the meter, but a retried mission sends the patrols of the tier its first try started at; the higher tier kicks in from the next mission.",
+      "options": [
+        "Hold the first try's tier (recommended)",
+        "No, every retry is harder"
+      ]
+    },
+    {
+      "id": "q-crack-coop",
+      "kind": "question",
+      "links": [
+        "design/plans/2026-11-21-campaign-crackdown.md",
+        "feedback/synthetic/game-feel/2026-11-21-campaign-crackdown-plan.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-campaign-crackdown-plan.md"
+      ],
+      "from": "Design campaign-wide Crackdown meter",
+      "added": "2026-11-21",
+      "status": "open",
+      "title": "Campaign Crackdown: whose meter does a co-op room play at?",
+      "ask": "Planned: the host's. The exploit-hunter found a pilot at tier 4 can join a friend's room at tier 0 and play the same op step at full pay (EX-2). Recommended: the room plays at the highest meter among its pilots; every pilot still adds the mission's points to their own.",
+      "options": [
+        "Highest meter in the room (recommended)",
+        "The host's meter"
+      ]
+    },
+    {
+      "id": "q-crack-climb",
+      "kind": "question",
+      "links": [
+        "design/plans/2026-11-21-campaign-crackdown.md",
+        "feedback/synthetic/game-feel/2026-11-21-campaign-crackdown-plan.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-campaign-crackdown-plan.md"
+      ],
+      "from": "Design campaign-wide Crackdown meter",
+      "added": "2026-11-21",
+      "status": "open",
+      "title": "Campaign Crackdown: should the co-op climb count on the meter?",
+      "ask": "The plan gave the climb its own meter that resets to 0 when the climb starts over. The exploit-hunter found that makes the climb a full-pay scrap farm that never costs Crackdown (EX-3). Recommended: drop the separate meter; the climb plays at and adds to the campaign meter like a Sweep.",
+      "options": [
+        "Climb uses the campaign meter (recommended)",
+        "Keep its own meter"
+      ]
+    },
+    {
+      "id": "q-crack-savecode",
+      "kind": "question",
+      "links": [
+        "design/plans/2026-11-21-campaign-crackdown.md",
+        "feedback/synthetic/game-feel/2026-11-21-campaign-crackdown-plan.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-campaign-crackdown-plan.md"
+      ],
+      "from": "Design campaign-wide Crackdown meter",
+      "added": "2026-11-21",
+      "status": "open",
+      "title": "Campaign Crackdown: is pasting an old save code to undo a lost mission OK?",
+      "ask": "The save code is the only save. Copying it before a mission and pasting it back after a death undoes that mission's Crackdown points (and, as today, its lost scrap) (EX-1). Blocking it needs the code to change mid-mission or online checks. Recommended: accept it as a single-player choice, like today; the co-op host's code can't do this to guests.",
+      "options": [
+        "Accept it (recommended)",
+        "Hide SAVE CODE during a mission",
+        "Change it (say what in the note)"
+      ]
+    },
+    {
+      "id": "q-breaker-r6-proportions",
+      "kind": "question",
+      "title": "Breaker r6: parts rescaled toward the concept",
+      "ask": "For your note \"ours is maybe a bit chunky\": at equal height our torso and leg split already matches the concept (about 45 and 55%). The difference was the shins at half the concept's girth, small feet, arms and weapons far too small (the concept's minigun reaches the knee) and a slightly wide, deep torso, so the body read top-heavy. r6 only rescales the existing meshes: arms and weapons 1.7x, shins 1.7x and thighs 1.25x thicker, torso 0.9x wide and deep, arms hanging a little lower. No new meshes. The game still shows r5; if you keep r6 I put the same scales in the game.",
+      "options": [
+        "Keep r6, put it in the game",
+        "Keep r5",
+        "Changes first (say what in the note)"
+      ],
+      "links": [
+        "art/specs/ASSET-051-breaker-legs.md",
+        "art/characters/breaker/canon/turnaround-v1.jpg",
+        "art/drafts/ASSET-051/r6/breaker-assembled.glb"
+      ],
+      "images": [
+        "art/drafts/ASSET-051/r6/canon-vs-r5-r6.jpg",
+        "art/drafts/ASSET-051/r6/breaker-assembled-4-views.jpg"
+      ],
+      "from": "art-director (Breaker art thread)",
+      "added": "2026-11-21",
+      "status": "answered",
+      "answer": "Keep r6, put it in the game (2026-11-21). Done: canon in art/characters/breaker/canon/assembled-r6-*, in the game via TripoRig.R5."
+    },
+    {
+      "id": "q-splash-underpass-r9b",
+      "kind": "question",
+      "title": "Drop splash r9b: the Breaker now falls into the Undercity underpass",
+      "ask": "For your note on r9, \"I want undercity to be like foundry belt where the character comes down\": the Breaker falls onto an empty underpass, as in the Foundry Belt convoy cut (impact at 0.60 s, squash, dust burst, small shake). The empty plate is a Scenario inpaint of the canon panel (30 CU); outside the mech and dust area it is the canon itself. After the landing the canon painting fades back in, so the last frame is the canon still. The painting stays sharp and the painted dust punch is kept. Game cut 2.5 s, review cut 4.5 s. If you keep it, the smelter row and freight yard keep their r8 cuts and the build uses this package for the Undercity.",
+      "options": [
+        "Keep, build it",
+        "Changes first (say what in the note)"
+      ],
+      "links": [
+        "art/specs/ASSET-055-ui-drop-splash-mockups.md",
+        "art/drafts/ASSET-055/r9b/game/README.md",
+        "art/ui/canon/drop-splash-underpass-v1.jpeg"
+      ],
+      "images": [
+        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-open.jpg",
+        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-fall.jpg",
+        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-game-poster.jpg"
+      ],
+      "videos": [
+        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-game.mp4",
+        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker.mp4"
+      ],
+      "from": "art-director",
+      "added": "2026-11-21",
+      "status": "open"
     }
   ]
 }

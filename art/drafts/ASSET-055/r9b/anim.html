@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>ASSET-055 r9b drop splash, the Breaker falls in over the sharp painting (draft, not canon)</title>
+<style>
+@font-face{font-family:Bangers;src:url("/unity/Assets/Hardlight/Resources/Fonts/Bangers-Regular.ttf")}
+@font-face{font-family:Hand;src:url("/unity/Assets/Hardlight/Resources/Fonts/PatrickHandSC-Regular.ttf")}
+:root{--paper:#fbf6ea;--ink:#17151f;--dark:#2c2a3e;--pink:#ff4f9a;--cyan:#38e1ff;--amber:#ffb340}
+html,body{margin:0;background:#000}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;font-family:Hand,sans-serif;color:var(--ink)}
+canvas{position:absolute;left:0;top:0;width:1920px;height:1080px}
+.x{position:absolute;box-sizing:border-box;will-change:transform}
+.dp{font-family:Bangers,Impact,sans-serif;letter-spacing:.04em}
+.out{color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:5px 5px 0 var(--ink)}
+.pk{color:var(--pink)}.am{color:var(--amber)}.cy{color:#0e8fa6}.pa{color:var(--paper)}
+.pp{background:var(--paper);border:5px solid var(--ink);border-radius:10px;box-shadow:8px 8px 0 rgba(0,0,0,.35)}
+.pd{background:var(--dark);border:4px solid var(--ink);color:var(--paper);border-radius:8px;box-shadow:8px 8px 0 rgba(0,0,0,.35)}
+</style></head><body>
+<div id="stage"><canvas id="c" width="1920" height="1080"></canvas><div id="ui"></div></div>
+<script>
+// ASSET-055 r9b (kr0 2026-11-21 on r9: "I want undercity to be like foundry belt where the character comes down. Otherwise it looks good.")
+// The r8 Foundry Belt convoy beats (fixed frame, the Breaker falls in, squash, dust, small shake) over r9's sharp full-res painting:
+// the empty plate (game/underpass/plate.png: the canon outside the erase mask) until the landing, then the canon itself fades in
+// (impact + 0.55 s, 0.25 s), so the end frame is the canon still. ?scene=underpass&v=game|review ; ?plate=<path> tries another empty plate.
+const Q = new URLSearchParams(location.search), scene = Q.get('scene') || 'underpass', VARIANT = Q.get('v') || 'game', OPT = Q.get('opt') || 'tilt';
+const W = 1920, H = 1080, TAU = Math.PI * 2;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const rnd = i => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const EASE = { linear: x => x, outCubic: x => 1 - Math.pow(1 - x, 3), inQuad: x => x * x, inCubic: x => x * x * x };
+const eo = EASE.outCubic;
+const cv = document.getElementById('c'), g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+const img = {};
+const load = (k, src) => new Promise((r, j) => { const im = new Image(); im.onload = () => { img[k] = im; r(); }; im.onerror = () => j(src); im.src = src; });
+function glow(x, y, r, col, a) {
+  if (a <= 0.003) return;
+  const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col.replace('A', a)); gr.addColorStop(1, col.replace('A', 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+}
+const SOD = 'rgba(255,170,80,A)', COL = { pink: 'rgba(255,79,154,A)', cyan: 'rgba(56,225,255,A)' }, WARM = 'rgba(255,210,140,A)';
+let SEQ, V, TI, FALL, PL, B, DB;
+
+// ---------- camera: fixed frame; the shake adds a tiny overscan zoom so no edge shows, back to exactly 1 ----------
+function view(t) {
+  const S = SEQ.beats.plateShake, q = t - TI; let z = 1, ox = 0, oy = 0;
+  if (q >= 0 && q < S.dur) { const k = 1 - q / S.dur; z = 1 + 0.004 * k; ox = k * S.ampPx[0] * Math.sin(90 * q); oy = k * S.ampPx[1] * Math.cos(77 * q + 1); }
+  const cx = clamp(960 - ox / z, 960 / z, 1920 - 960 / z), cy = clamp(540 - oy / z, 540 / z, 1080 - 540 / z);
+  return { z, cx, cy };
+}
+function setCam(c) { g.setTransform(c.z, 0, 0, c.z, 960 - c.cx * c.z, 540 - c.cy * c.z); }
+function src(im, c, a = 1) {   // one full-res painting through the camera (a 0.8x copy below 1.3x zoom: Chrome's software canvas stalls when it mipmaps a 4 MP image)
+  if (a <= 0) return; const [sx, sy, sw, sh] = PL.sourceRect; setCam(c); g.globalAlpha = a;
+  if (c.z * 1920 / sw >= 0.95) g.drawImage(img[im], sx, sy, sw, sh, 0, 0, 1920, 1080);
+  else g.drawImage(img[im + '80'], sx * 0.8, sy * 0.8, sw * 0.8, sh * 0.8, 0, 0, 1920, 1080);
+  g.globalAlpha = 1;
+}
+function takeover(t) { const k = SEQ.beats.canonTakeover; return clamp((t - TI - 0.55) / k.dur); }
+// ---------- ambient overlays (light, over the sharp painting) ----------
+const rain = []; for (let i = 0; i < 420; i++) { const near = i % 4 === 0; rain.push({ x: rnd(i) * (W + 300) - 150, y0: rnd(i + 999) * H, sp: near ? 2600 : 1700, len: near ? 34 : 16, w: near ? 1.5 : 0.9, a: near ? 0.28 : 0.18 }); }
+function ambient(t, c) {
+  setCam(c); g.globalCompositeOperation = 'screen';
+  SEQ.ambient.lamps.forEach(([x, y, r], i) => {
+    const fl = (((t - 0.5 - i * 0.37) % 3 + 3) % 3) < 0.06 ? 0.25 : 1;
+    glow(x, y, r, SOD, (0.13 + 0.05 * Math.sin(TAU * (t / 2.5 + rnd(i)))) * fl);
+  });
+  SEQ.ambient.signs.forEach(([x0, y0, x1, y1, col, i]) => {
+    const ph = ((t - 0.3 - i * 0.55) % 2.4 + 2.4) % 2.4, off = ph < 0.08 || (ph > 0.14 && ph < 0.18);
+    const a = off ? 0 : 0.1 + 0.05 * Math.sin(TAU * (t / 1.3 + i * 0.3));
+    g.fillStyle = COL[col].replace('A', a); g.fillRect(x0, y0, x1 - x0, y1 - y0); glow((x0 + x1) / 2, (y0 + y1) / 2, 60, COL[col], off ? 0 : 0.1);
+  });
+  const hx = 760 + t * 90; glow(hx, 207, 14, WARM, 0.55); glow(hx + 13, 208, 9, WARM, 0.45); glow(hx - 26, 207, 50, WARM, 0.08);   // far headlights on the back deck
+  g.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < 26; i++) {                         // rain rings on the wet street
+    const per = 0.5 + 0.25 * (i % 3), ph = rnd(i) * per, q = (((t + ph) % per) / per), slot = Math.floor((t + ph) / per);
+    if (q > 0.4) continue; const s = q / 0.4, x = 300 + rnd(i * 7 + slot * 13) * 1400, y = 880 + rnd(i * 11 + slot * 17) * 60;
+    if (x > 950 && x < 1450) continue;
+    g.strokeStyle = `rgba(210,220,250,${0.35 * (1 - s)})`; g.lineWidth = 1.3; g.beginPath(); g.ellipse(x, y, 2 + 8 * s, 1 + 2.2 * s, 0, 0, TAU); g.stroke();
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0);                    // rain in screen space
+  rain.forEach(d => { const y = ((d.y0 + t * d.sp) % (H + 60)) - 30, x = d.x - (y / H) * 40;
+    g.strokeStyle = `rgba(201,210,234,${d.a})`; g.lineWidth = d.w; g.beginPath(); g.moveTo(x, y); g.lineTo(x - d.len * 0.2, y + d.len * 0.9); g.stroke(); });
+}
+
+
+// ---------- the fall and the impact (r8 beats) over the empty plate ----------
+const eiq = x => x * x;
+function pose(t) {
+  const s = (t - FALL.start) / FALL.dur; if (s < 0) return null;
+  if (s < 1) { const f = SEQ.beats.fall; return { dy: -(B.fy + 60) * (1 - eiq(s)), sx: f.stretch.sx, sy: f.stretch.sy, fall: s }; }
+  const q = t - TI, sq = SEQ.beats.impactSquash.phase1; let sx = 1, sy = 1;
+  if (q < sq.dur) { const k = q / sq.dur; sx = 1 + (sq.sx[1] - 1) * k; sy = 1 + (sq.sy[1] - 1) * k; }
+  else { const k = q - sq.dur, w = Math.exp(-k * 7) * Math.cos(k * 22); sx = 1 + 0.07 * w; sy = 1 - 0.12 * w; }
+  return { dy: 0, sx, sy, q };
+}
+function puff(x, y, r, a, col) { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(0.6, `rgba(${col},${a * 0.6})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+function ring(t, front) {
+  const d = SEQ.beats.dustRing, q = (t - TI) / d.dur; if (q < 0 || q > 1) return;
+  const e = eo(Math.min(1, q * 1.4)), n = d.puffs, r0 = d.radiusPx.from, r1 = d.radiusPx.to - d.radiusPx.from;
+  for (let i = 0; i < n; i++) {
+    const th = (i / n) * TAU + rnd(i) * 0.3, sn = Math.sin(th); if ((sn >= 0) !== front) continue;
+    const rx = r0 + r1 * e, x = B.fx + Math.cos(th) * rx * (0.85 + 0.3 * rnd(i + 9)), y = B.fy - 14 + sn * rx * d.ellipseSquashY - 50 * q * rnd(i + 4);
+    puff(x, y, 36 + 70 * e * (0.7 + 0.5 * rnd(i + 2)), 0.5 * (1 - q) * (1 - q * 0.4), d.color);
+  }
+}
+function fallAndImpact(t, c) {
+  const p = pose(t); if (!p) return;
+  setCam(c); g.save(); g.beginPath(); g.rect(0, 0, 1920, SEQ.picture.bottom); g.clip();
+  const sa = p.fall !== undefined ? 0.55 * p.fall * p.fall : 0.42;
+  g.fillStyle = `rgba(8,10,22,${sa})`; g.beginPath(); g.ellipse(B.fx, B.fy - 6, 170 * (p.fall !== undefined ? 0.5 + 0.5 * p.fall : 1), 22, 0, 0, TAU); g.fill();
+  ring(t, false);
+  const q = t - TI;
+  if (q >= 0) {   // the canon's painted dust punches out from the feet (r8b numbers)
+    const P = SEQ.beats.dustPunch, k = eo(clamp(q / P.scale.dur));
+    g.save(); g.globalAlpha = clamp(q / P.alphaIn); g.translate(B.fx, B.fy); g.scale(P.scale.x[0] + (1 - P.scale.x[0]) * k, P.scale.y[0] + (1 - P.scale.y[0]) * k); g.translate(-B.fx, -B.fy);
+    g.drawImage(img.dust, DB.x, DB.y, DB.w, DB.h); g.restore();
+  }
+  g.save(); g.translate(B.fx, B.fy + p.dy); g.scale(p.sx, p.sy); g.translate(-B.fx, -B.fy);
+  if (p.fall !== undefined) for (let k = 3; k >= 1; k--) { g.globalAlpha = 0.14 * (4 - k) / 3; g.drawImage(img.breaker, B.x, B.y - k * 26, B.w, B.h); }
+  g.globalAlpha = 1; g.drawImage(img.breaker, B.x, B.y, B.w, B.h);
+  g.globalCompositeOperation = 'screen';
+  const lf = SEQ.beats.lensFlash, fl = q >= 0 ? Math.pow(Math.max(0, 1 - q / lf.dur), 1.5) : 0, L = SEQ.breaker.lensPoint;
+  if (fl > 0) { glow(L[0], L[1], lf.outer.radiusPx, 'rgba(255,180,220,A)', 0.85 * fl); glow(L[0], L[1], lf.inner.radiusPx, 'rgba(255,255,255,A)', 0.95 * fl); }
+  if (p.fall !== undefined) glow(L[0], L[1], 34, 'rgba(255,79,154,A)', 0.1);
+  g.restore(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  ring(t, true);
+  if (q >= 0 && q < 0.8) {   // chips and water streaks (r8)
+    for (let i = 0; i < 22; i++) {
+      const an = (rnd(i + 70) - 0.5) * 2.6, v = 420 + 560 * rnd(i + 80), vx = Math.sin(an) * v * 1.3, vy = -Math.cos(an) * v * 0.9 - 220 * rnd(i + 90);
+      const x = B.fx + vx * q, y = B.fy - 10 + vy * q + 1500 * q * q; if (y > B.fy + 4) continue;
+      g.save(); g.translate(x, y); g.rotate(q * 12 * (rnd(i) - 0.5)); g.fillStyle = 'rgb(48,44,58)'; g.strokeStyle = 'rgb(16,18,34)'; g.lineWidth = 1.5;
+      g.globalAlpha = clamp(1.4 - q * 1.75); const w = 5 + 9 * rnd(i + 5); g.beginPath(); g.rect(-w / 2, -w / 3, w, w * 0.66); g.fill(); g.stroke(); g.restore();
+    }
+    for (let i = 0; i < 10; i++) {
+      const th = (i / 10) * Math.PI + 0.1, l = 40 + 200 * eo(clamp(q * 3)); g.strokeStyle = `rgba(205,222,250,${0.7 * (1 - q / 0.8)})`; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(B.fx + Math.cos(th) * 90 * (i % 2 ? 1 : -1), B.fy - 6); g.lineTo(B.fx + Math.cos(th) * (100 + l) * (i % 2 ? 1 : -1), B.fy - 10 - Math.sin(th) * l * 0.6); g.stroke();
+    }
+  }
+  g.restore(); g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, 0, 0);
+}
+// ---------- UI (same layers and timeline as r8) ----------
+function keyEval(spec, k) { const ks = spec.keys, ez = EASE[spec.ease || 'linear'];
+  if (k <= ks[0][0]) return ks[0][1]; if (k >= ks[ks.length - 1][0]) return ks[ks.length - 1][1];
+  for (let i = 1; i < ks.length; i++) if (k <= ks[i][0]) { const a = ks[i - 1], b = ks[i], u = ez((k - a[0]) / (b[0] - a[0])); return a[1] + (b[1] - a[1]) * u; } }
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+function buildUi() {
+  const T = SEQ.text, cc = T.cards;
+  document.getElementById('ui').innerHTML = `<div id="frame" class="x" style="inset:0;box-shadow:inset 0 0 0 26px var(--paper),inset 0 0 0 34px var(--ink)"></div>
+<div id="op" class="x dp out" style="left:80px;top:56px;width:1700px"><div style="font-size:48px;color:var(--amber)">${esc(T.op)}</div></div>
+<div id="name" class="x dp out" style="left:80px;top:104px;width:1700px;transform-origin:0 60%"><div style="font-size:196px;line-height:.92;white-space:nowrap">${esc(T.name)}</div></div>
+<div id="card1" class="x pp" style="left:84px;top:560px;width:600px;height:120px"><div style="padding:8px 20px"><span class="dp pk" style="font-size:32px">${esc(cc[0].head)}</span><div style="font-size:44px;line-height:1.1">${esc(cc[0].value)}</div></div></div>
+<div id="card2" class="x pd" style="left:96px;top:694px;width:600px;height:130px"><div style="padding:8px 20px"><span class="dp am" style="font-size:32px">${esc(cc[1].head)}</span><div style="font-size:44px;line-height:1.1">${esc(cc[1].value)}</div></div></div>
+<div id="card3" class="x pp" style="left:84px;top:830px;width:600px;height:130px"><div style="padding:6px 20px"><span class="dp cy" style="font-size:30px">${esc(cc[2].head)}</span><div style="font-size:44px;line-height:1.1">${esc(cc[2].value)}</div></div></div>
+<div id="job" class="x dp out" style="left:90px;top:990px;width:1400px"><div style="font-size:38px;letter-spacing:.03em">${esc(T.job)}</div></div>
+<div id="drop" class="x" style="left:1440px;top:900px;width:440px;height:80px"><div class="dp out" style="font-size:30px;text-align:right">${esc(T.dropButton)}</div><div style="height:14px;border:4px solid var(--ink);border-radius:8px;background:#fff"><i id="bar" style="display:block;height:100%;width:0%;background:var(--pink)"></i></div></div>`;
+}
+function uiAt(t) {
+  V.timeline.forEach(l => {
+    const el = document.getElementById(l.id), k = (t - l.start) / l.dur;
+    if (k <= 0) { el.style.opacity = 0; return; }
+    const kc = Math.min(1, k), P = l.props;
+    const op = P.opacity ? keyEval(P.opacity, kc) : 1, x = P.x ? keyEval(P.x, kc) : 0, y = P.y ? keyEval(P.y, kc) : 0;
+    const sc = P.scale ? keyEval(P.scale, kc) : 1, rot = (l.restRotDeg || 0) + (P.rot ? keyEval(P.rot, kc) : 0);
+    let kx = 0, ky = 0;
+    if (l.kick) { const pk = t - l.start - l.kick.after; if (pk >= 0 && pk < l.kick.dur) { const a = (1 - pk / l.kick.dur) * l.kick.ampPx * Math.sin(pk * l.kick.freqRad); kx = a; ky = a * l.kick.yFactor; } }
+    el.style.opacity = op; el.style.transform = `translate(${(x + kx).toFixed(1)}px,${(y + ky).toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+  });
+  document.getElementById('bar').style.width = (100 * Math.min(1, t / V.duration)).toFixed(1) + '%';
+}
+function renderAt(t, opts = {}) {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#0e1118'; g.fillRect(0, 0, W, H);
+  const c = view(t), tk = takeover(t);
+  if (tk < 1) src('empty', c);
+  if (!opts.plateOnly && tk < 1) fallAndImpact(t, c);
+  src('canon', c, tk);                    // the canon takes over after the landing: the end frame is the canon still
+  if (!opts.plateOnly) ambient(t, c);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  uiAt(opts.noUi ? -1 : t);
+}
+fetch(`game/${scene}/sequence.json`).then(r => r.json()).then(sq => {
+  SEQ = sq; V = sq.variants[VARIANT]; FALL = V.fall; TI = V.impact; PL = sq.plate; window.SEQ_END = V.duration; window.IMPACT = TI;
+  const bp = sq.breaker.png; B = { x: bp.x, y: bp.y, w: bp.w, h: bp.h, fx: sq.breaker.footPoint[0], fy: sq.breaker.footPoint[1] };
+  buildUi();
+  return Promise.all([load('canon', '/' + sq.files.canon), load('empty', Q.get('plate') || `game/${scene}/${sq.files.emptyPlate}`), load('dust', `game/${scene}/dust.png`), load('breaker', `game/${scene}/breaker.png`),
+    fetch(`game/${scene}/dust.json`).then(r => r.json()).then(j => { DB = j; })]);
+}).then(() => { for (const k of ['canon', 'empty']) { const o = document.createElement('canvas'); o.width = Math.round(img[k].width * 0.8); o.height = Math.round(img[k].height * 0.8);
+  const og = o.getContext('2d'); og.imageSmoothingQuality = 'high'; og.drawImage(img[k], 0, 0, o.width, o.height); img[k + '80'] = o; } })
+  .then(() => document.fonts.ready).then(() => { renderAt(0); window.READY = true; }).catch(e => { window.ERR = String(e); });
+window.renderAt = renderAt;
+</script></body></html>

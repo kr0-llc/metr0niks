@@ -1,10 +1,10 @@
 # Campaign Crackdown: one meter for the whole campaign
 
-Proposal, 2026-11-21. Decision row: [GDD-D154](../../decisions/gdd-decisions.md) (Proposed). Source: kr0's Review Desk answer to `q-plans-heat`: "The crackdown meter is for the whole campaign actually fix that. It's like risk of rain 2."
+Proposal, 2026-11-21. Decision row: [GDD-D154](../../decisions/gdd-decisions.md), **Accepted by kr0 2026-11-21** with these answers, which override the recommendations below: tiers every 1,250 (300, 1,550, 2,800, 4,050, 5,300); a death keeps the points; **Stolen plans** (the new name) add +1,250 (one whole tier; kr0 changed it from +2,500 on a follow-up card) with a trade-off warning before the pilot confirms; **Expunge records** (the new name for Wipe the file) takes 1,000 off. Source: kr0's Review Desk answer to `q-plans-heat`: "The crackdown meter is for the whole campaign actually fix that. It's like risk of rain 2."
 
 ## What changes
 
-Today ([GDD-D137](../../decisions/gdd-decisions.md), [GDD-D152](../../decisions/gdd-decisions.md)) the Crackdown meter starts at 0 in every mission and climbs to tier 5 (750 points) inside it. Risk of Rain 2's difficulty clock is the model kr0 named: one clock for the whole run, it only goes up, and every minute you linger makes the rest of the run harder. Crackdown becomes that clock.
+Today ([GDD-D137](../../decisions/gdd-decisions.md), [GDD-D155](../../decisions/gdd-decisions.md)) the Crackdown meter starts at 0 in every mission and climbs to tier 5 (750 points) inside it. Risk of Rain 2's difficulty clock is the model kr0 named: one clock for the whole run, it only goes up, and every minute you linger makes the rest of the run harder. Crackdown becomes that clock.
 
 ## The proposal (recommended answers in bold, open calls on the Review Desk)
 

@@ -336,8 +336,8 @@ namespace Hardlight.Tests
 
         [Test] public void ABuy_StampsSold_AndCountsTheBankDown()
         {
-            var c = AtBazaar(); var sh = Open(c); int before = c.Save.Bank;
-            Assert.IsNull(sh.DoTake(0));
+            var c = Find((cc, g) => !Burns(cc, g), out int slot); var sh = Open(c); int before = c.Save.Bank;   // a good that does not malfunction
+            Assert.IsNull(sh.DoTake(slot));
             Assert.AreEqual(StopFeel.Sold, sh.StampShown); Assert.IsTrue(sh.Counting);
             StringAssert.Contains("Bank " + before + " scrap", sh.Info.text, "the count starts at the old bank");
             sh.TickFeel(Hardlight.Runtime.Feel.GarageCues.CountTime + 0.01f);
