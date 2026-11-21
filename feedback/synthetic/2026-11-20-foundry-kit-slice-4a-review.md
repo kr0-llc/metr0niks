@@ -50,3 +50,48 @@ Against: BOARD.md "Slice 4 plan (architect, 2026-11-20)" with the city-planner l
 5. City-planner: housing "rejected if they touch a mark". The build reads this as 10 m off every mark (an ambush pocket's cover ring), which empties H1. Is a mark-held strip an allowed K6 gap, and is 10 m the ring?
 6. City-planner: s13's tenement "4-7 floors" of 3 m on a 4 m base, a 4 m top band (Grid) and cap 25 cannot all hold: with a 4 m band at most 5 floors fit. The build uses a 3 m top band (`TenTop`, `ShopTop` 3, `DistrictProfile.cs:325-326`) for 4-6 floors. Pick the band or the floor range.
 7. City-planner: flues (8 m) on 24-35 m halls rise past half a 40-55 m tower within 96 m. Does "No kit building passes half the height" cover roof cover on the frozen halls?
+
+## Round 2
+
+2026-11-20 · reviewer (read cold) · commits b8443bc3 (city-planner s13), 01c0b4f1, a7e75c0f, bd01a34b (implementer), 3b7c1190 (city-planner s13 after the exploit fixes). Against: my round 1 above, `feedback/synthetic/exploit-hunter/2026-11-20-foundry-kit-roofs-audit.md`, s13 as it now stands, the BOARD round 2 implementer note. Read only: no Unity or dotnet here, so I did not run a test or a golden.
+
+**Holds.** No `Sim/`, `Core/` or `Net/` file in the round; protocol stays 29. `FoundryStructure.cs` has no `double`, `float`, `Math.Sqrt`, clock, `System.Random` or Unity call: lines are fixed point (`Fx` 16, `long`), `ISqrt` is Newton on integers, `Crosses` samples `s0 + d * i / n` with C#'s truncating division (the same on every platform); products stay under about 3e7, no overflow. Iteration is over lists and one `SortedDictionary`; the two sorts have distinct keys (halls in a row, H2 lots); `PutBlock` draws floors and mass before it can refuse, which is fixed per seed. The test helpers `Clear` (K8) keep floats; they only check.
+
+Round 1 must-fix, all resolved:
+1. Integer-only sampling: done (`FoundryStructure.cs:93-173`), with `Crosses_IsIntegerAndFindsABoxOnTheLine`.
+2. K6 by s13's gaps: `HeldCell` (`:177-187`) holds only mark rings and Housing keep-outs (lines included, which s13 Housing now names); one 8 m alley per 48 m; short runs are misses (`FoundryStructureTests.cs:219-258`). Matches b8443bc3.
+3. North street at its face line: computed, asserted 70 percent, logged (`FoundryStructureTests.cs:262-313`).
+4. H1 off sight lines: `LotFree` refuses any lot on a Perch, SniperSpot or Turret line to both lanes (within 102 m) and the disc (`FoundryStructure.cs:279-287`), with a K11 housing test.
+5. Pins: `FoundryConvoyPair`, the structure hashes and `FoundryGen` 4 and 42 re-recorded once with dated cause lines naming the merge 82838cdc and this round; old values kept.
+
+Exploit fixes EX-2 to EX-8 are in as described: H2 gap 0 (`DistrictProfile.cs`), H3 to z 0, `TankH` and `GateH` 5, `YardBackM` 6 in `Put` (`FoundryStructure.cs:453`), `CoverPerchM` 24 in `TryPiece` (`:547`), K14 Sabotage and tunnel non-regression plus roof pocket surroundings, the spur fence on every seed clear of H4 and the stack bays, the canyon walked after the fall. EX-1 is left open for kr0 in s13. Round 1 should-fix 6 to 15 are done.
+
+**The golden claim checks out.** Main's walker-pack exploit fixes `b96fa5d9` (Sim) are in the merge parent 97791f4f; main re-recorded Level1Solo, Level3Pair and Level1SoloWithElite for them in `169b1349` ("Goldens re-recorded for the exploit-audit round (b96fa5d9: PkHp, PkHunt)"), which is not in the merge parent. So the three failures are main's, and they clear when this branch next takes main. Since then main has moved Sim again (`21437cc2` weak points and Crackdown Heat in `RaidCombat`, `Raid`, `RaidCrackdown`, `RaidWarden`; `3daffc23` `HlTune`, `Raid`, `RaidPack`) without a protocol bump (main is still 28). At the next main merge, expect `FoundryConvoyPair` to move again: re-record once, naming that merge, and keep the protocol at main's + 1.
+
+**s13 wording for the deviations is in** (3b7c1190): H2 party walls, H3 z 0-36, tank and gate 5 m, backs and fillers only 6 m off a tenement, the spur fence 12 m off the stack bays, roof cover 24 m off perches, the K14 walker-reach rule.
+
+### Must fix
+
+1. **K14's pocket test is looser than the s13 K14 that 3b7c1190 just wrote.** s13 K14: "no ground pocket a mech fits that a walker cannot reach within 4 m". The test logs, not fails, any 16 m tile with fewer than `MinPocket` 4 new pocket cells (`FoundryStructureTests.cs:601, 618-624`), and the note says the cooling towers' south-west fence corner makes one on every seed. That is a K-check weakened beyond s13. Fix one of two ways: (a) remove the sliver in Gen (end the west fence run of the cooling towers a lattice step short of the south run, or leave the corner open), then fail on any new pocket cell; or (b) have the city-planner add the sliver allowance to s13 K14 (size and where), then keep the test as is with that wording cited. Owner: implementer for (a), city-planner for (b).
+
+### Should fix
+
+2. **The `RaidLevel.Foundry` comment is false on this branch** (`Gen/RaidGen.cs:45`, 01c0b4f1): "read by the hazard rules", but no `Sim/` or `Net/` file reads `Level.Foundry`, and `hardlight-tdd.md:279` still says "never read by a rule". Revert it; the hazards thread changes the comment and line 279 when its rule lands. If a rule does start reading `FoundryLevel`, its view lists (`Housing`, `Fillers`, `Bridge`) become rule input that no hash covers, so that thread must hash what it reads.
+3. **The K11 tests check the generator with its own sampler** (`FoundryStructureTests.cs:448-477`: `AllLines` and `Crosses`, the same as `LotFree` and `TryPiece`). They prove the code is self-consistent, not that a sniper can see. Add an independent check like K8's: for each Perch, SniperSpot and Turret line, if a voxel raycast is clear with the structure off, it is clear with it on (seeds 1-60, or a sample of lines if it is slow).
+4. **The north street rule "the kit builds nothing in the strip between" is not asserted.** Add: no housing, filler or roof piece between the north row's face line and the north street, seeds 1-60.
+5. **K6 hall rows allow a level crossing** (`FoundryStructureTests.cs:332`) of any width, which s13's Allowed gaps list does not name. It reads as "a gap between halls"; ask the city-planner to add "and a level crossing" to that list, or cap it at `CanyonHi`.
+6. **H6 is a workshop block of up to 8 floors** (`FoundryStructure.cs:297`, height = neighbour roof less 4, 20-31 m), while the s13 Workshop block row says 1-3 floors, and K8 skips H6's floor range (`FoundryStructureTests.cs:149-153`). The H6 table row says "neighbour hall roof minus 4", so the build follows s13; s13 contradicts itself. City-planner: say H6 is the exception to 1-3 floors (or make it a tenement-height recipe), and check its roof cover (a 5 m tank can put it above the neighbour's roof).
+7. **Doc drift.** `hardlight-tdd.md:82` still says "a tank 4 x 4 x 4 on a tenement" (now 5 m, and with the cap 28 no tank fits a 25 m tenement). The BOARD city-planner round 2 note says "tank cap 30" and "(uncommitted)"; s13 and the code say 28, and it is committed.
+8. **Report H1's built share, not only built plus held.** K6 counts held cells as built, so H1's 87 percent minimum may still be mostly empty lots. Put the per-rect held share (already logged) in the BOARD note so kr0 can see whether H1 still lines the west road.
+
+### Fun and exploit risks
+
+- **H6 is new since the exploit audit** (0 seeds then, 46 of 60 now): a 20-31 m workshop roof one 4 m climb below a hall roof, in the south row. Hand it to exploit-hunter by name: is it a walker-proof deck reachable from the hall roofs, and does it make a hall roof easier to reach from the ground?
+- Walkers do not cross a bridge joint of 2 m or more, and the deck's nav island reaches neither hall roof (asserted and logged). A mech on the far roof is reached only the long way round; exploit-hunter already has this from the BOARD note.
+- EX-1 (workshop roofs one jet up) stays open for kr0, correctly.
+- With backs only 6 m off a tenement, most housing rects now have no yard wall or gate, so the "housing backs" filler line in s13 is mostly empty in play. That is fine for 4a; the view slice should not expect a wall there.
+
+### Open questions (carry to BOARD if round 3 leaves them)
+
+- City-planner: the K14 sliver (must-fix 1b), the level-crossing gap (5), H6's floors (6).
+- kr0: EX-1 (in s13 already).
