@@ -20,21 +20,25 @@ namespace Hardlight.Tests.QA
     // Env: GP_RUNGS (0,1,2,3), GP_SIZES (1,2), GP_STYLES (ace,kiter), GP_SEEDS (1-40), GP_START (natural|staged), GP_THREADS (12), GP_OUT (jsonl, appended).
     public static class QaGate
     {
-        public static MissionTune Rung(int k) => MissionTune.Default.With(t =>
+        public static MissionTune Rung(int k) => Rung("R" + k);
+        // Rung names: R0 to R3, cumulative (R1 the response scale, R2 + the solo truck armour, R3 + the gate's response end).
+        public static MissionTune Rung(string k) => MissionTune.Default.With(t =>
         {
-            t.SoloStopRespMul = k >= 1 ? 0.5f : 1f;
-            t.SoloTruckArmor = k >= 2 ? 1.5f : 1.25f;
-            t.SoloGateRespEnd = k >= 3 ? 1f : 0f;
+            int n = int.Parse(k.Substring(1));
+            t.SoloStopRespMul = n >= 1 ? 0.5f : 1f;
+            t.SoloTruckArmor = n >= 2 ? 1.5f : 1.25f;
+            t.SoloGateRespEnd = n >= 3 ? 1f : 0f;
         });
 
         public sealed class Result
         {
-            public int Rung, Pilots, Seed; public string Style, Start; public bool ReachedGate, Success, PilotDead, Lost; public float GateSec = -1, TruckIn = -1, TruckOut = -1, TruckMax, PreGate, Melee;
+            public int Pilots, Seed; public string Rung, Style, Start; public bool ReachedGate, Success, PilotDead, Lost; public float GateSec = -1, TruckIn = -1, TruckOut = -1, TruckMax, PreGate, Melee;
+            public float PilotOut = -1, DeathLeg = -1; public string DeathAt, Killer;
             public int EnemiesPeak, RespCalled, RespAlivePeak, Ticks; public float FirstRespSec = -1; public ulong Hash; public string Outcome, Exception;
             public readonly Dictionary<string, float> Dmg = new Dictionary<string, float> { { "guard", 0 }, { "response", 0 }, { "carry", 0 }, { "crack", 0 }, { "none", 0 } };
         }
 
-        static Raid Build(int rung, int pilots, QaStyle style, int seed)
+        static Raid Build(string rung, int pilots, QaStyle style, int seed)
         {
             var spec = RaidSpec.Convoy(2).With(s => s.Tune = Rung(rung));
             var lo = new Loadout[pilots];
@@ -54,7 +58,7 @@ namespace Hardlight.Tests.QA
             }
         }
 
-        public static Result Run(int rung, int pilots, QaStyle style, int seed, bool staged, float share, int capOverride = 0)
+        public static Result Run(string rung, int pilots, QaStyle style, int seed, bool staged, float share, int capOverride = 0, Action<Raid, PilotInput[]> onTick = null)
         {
             var res = new Result { Rung = rung, Pilots = pilots, Seed = seed, Style = QaOpRun.Name(style), Start = staged ? "staged" : "natural" };
             Raid r = null;
@@ -73,7 +77,7 @@ namespace Hardlight.Tests.QA
                 for (int i = 0; i < pilots; i++) { pl[i] = new QaOpPilot(i, seed + 1000 * i, style); ap[i] = new HlAutopilot(i); }
                 var inp = new PilotInput[pilots];
                 int cap = r.Tick + (capOverride > 0 ? capOverride : (staged ? 240 : 900)) * FixedClock.Hz;
-                bool inGate = staged; int gateT0 = staged ? r.Tick : -1, alertT = -1;
+                bool inGate = staged; int gateT0 = staged ? r.Tick : -1, alertT = -1; float arcDone = 0; var lastHit = new string[pilots];
                 if (staged) { res.ReachedGate = true; res.TruckIn = r.Truck.Armor / r.Truck.MaxArmor; }
                 while (r.State == RaidState.Playing && r.Tick < cap)
                 {
@@ -84,9 +88,10 @@ namespace Hardlight.Tests.QA
                         inp[i] = pl[i].Next(r); var a = ap[i].Next(r);
                         // QaObjective aims every pilot within 30 m of a crane gate's console at the hook, so a pilot that walks in fresh (the staged
                         // start) never shoots the guards. While they live, the pilot keeps its feet but takes the autopilot's aim and trigger.
-                        if (guards && !r.Mechs[i].Dead) inp[i] = Fight(inp[i], a);
+                        if (guards && !r.Mechs[i].Dead && (QaOpPilot.NoTruckFirst || QaOpPilot.TruckThreat(r) == null)) inp[i] = Fight(inp[i], a);   // the enemy on the truck first (QaOpPilot)
                     }
                     r.Step(inp);
+                    onTick?.Invoke(r, inp);
                     foreach (var e in r.Enemies)
                         if (!cls.ContainsKey(e.Id)) cls[e.Id] = e.Site == gateG && gateG >= 0 ? "guard" : e.RespOf == gateG && gateG >= 0 ? "response" : e.Crack ? "crack" : "carry";
                     bool reached3 = false;
@@ -99,7 +104,7 @@ namespace Hardlight.Tests.QA
                                 if (e.A == 3) reached3 = true;
                                 break;
                             case HlEv.StopDone:
-                                if (e.A == 2) { res.GateSec = (r.Tick - gateT0) * FixedClock.Dt; res.TruckOut = r.Truck.Armor / r.Truck.MaxArmor; }
+                                if (e.A == 2) { res.GateSec = (r.Tick - gateT0) * FixedClock.Dt; res.TruckOut = r.Truck.Armor / r.Truck.MaxArmor; float pa = 0; foreach (var q in r.Mechs) pa += q.Dead ? 0 : q.Armor / q.MaxArmor; res.PilotOut = pa / r.Mechs.Count; arcDone = r.Truck.Arc; }
                                 break;
                             case HlEv.TruckHit:
                                 if (inGate)
@@ -120,7 +125,15 @@ namespace Hardlight.Tests.QA
                             case HlEv.SiteAlert:
                                 if (e.A == gateG && alertT < 0) alertT = r.Tick;
                                 break;
-                            case HlEv.MechDead: res.PilotDead = true; break;
+                            case HlEv.MechHit:
+                                {   // the pilot's last hitter: the nearest enemy to the hit (the event names no enemy)
+                                    float bd = 400f; Enemy w = null; foreach (var q in r.Enemies) { float d2 = (q.X - e.X) * (q.X - e.X) + (q.Z - e.Z) * (q.Z - e.Z); if (d2 < bd) { bd = d2; w = q; } }
+                                    if (w != null && e.A >= 0 && e.A < lastHit.Length) lastHit[e.A] = (cls.TryGetValue(w.Id, out var wc) ? wc : "carry") + "-" + w.Kind.ToString().ToLowerInvariant();
+                                    break;
+                                }
+                            case HlEv.MechDead:
+                                if (!res.PilotDead) { res.DeathAt = res.GateSec >= 0 ? "leg" : inGate ? "gate" : "pre"; res.DeathLeg = res.GateSec >= 0 ? r.Truck.Arc - arcDone : -1; res.Killer = e.A >= 0 && e.A < lastHit.Length ? lastHit[e.A] : null; }
+                                res.PilotDead = true; break;
                         }
                     }
                     r.Events.Clear();
@@ -151,13 +164,14 @@ namespace Hardlight.Tests.QA
         public static string Line(Result x, string build)
         {
             var t = Rung(x.Rung); var sb = new StringBuilder();
-            sb.Append("{\"date\":\"2026-11-21\",\"build\":\"").Append(build).Append("\",\"branch\":\"claude/foundry-convoy-gate-tune\",\"probe\":\"convoy-gate\",\"rung\":\"R").Append(x.Rung)
+            sb.Append("{\"date\":\"2026-11-21\",\"build\":\"").Append(build).Append("\",\"branch\":\"claude/foundry-convoy-gate-tune\",\"probe\":\"convoy-gate\",\"rung\":\"").Append(x.Rung)
               .Append("\",\"tune\":{\"SoloStopRespMul\":").Append(F(t.SoloStopRespMul)).Append(",\"SoloTruckArmor\":").Append(F(t.SoloTruckArmor)).Append(",\"SoloGateRespEnd\":").Append(F(t.SoloGateRespEnd))
               .Append("},\"pilots\":").Append(x.Pilots).Append(",\"style\":\"").Append(x.Style).Append("\",\"seed\":").Append(x.Seed).Append(",\"start\":\"").Append(x.Start)
               .Append("\",\"alert\":2,\"reachedGate\":").Append(x.ReachedGate ? "true" : "false").Append(",\"gateSec\":").Append(F(x.GateSec))
               .Append(",\"truckIn\":").Append(F(x.TruckIn)).Append(",\"truckOut\":").Append(F(x.TruckOut)).Append(",\"truckMax\":").Append(F(x.TruckMax))
               .Append(",\"success\":").Append(x.Success ? "true" : "false").Append(",\"pilotDead\":").Append(x.PilotDead ? "true" : "false").Append(",\"outcome\":\"").Append(x.Outcome)
               .Append("\",\"enemiesPeak\":").Append(x.EnemiesPeak).Append(",\"respCalled\":").Append(x.RespCalled).Append(",\"respAlivePeak\":").Append(x.RespAlivePeak).Append(",\"firstRespSec\":").Append(F(x.FirstRespSec))
+              .Append(",\"pilotOut\":").Append(F(x.PilotOut)).Append(",\"deathAt\":\"").Append(x.DeathAt ?? "").Append("\",\"deathLegM\":").Append(F(x.DeathLeg)).Append(",\"killer\":\"").Append(x.Killer ?? "").Append('"')
               .Append(",\"preGateDmg\":").Append(F(x.PreGate)).Append(",\"meleeDmg\":").Append(F(x.Melee)).Append(",\"dmgBySrc\":{");
             bool first = true; foreach (var kv in x.Dmg) { if (!first) sb.Append(','); first = false; sb.Append('"').Append(kv.Key).Append("\":").Append(F(kv.Value)); }
             sb.Append("},\"ticks\":").Append(x.Ticks).Append(",\"hash\":\"").Append(x.Hash.ToString(CultureInfo.InvariantCulture)).Append('"');
@@ -175,6 +189,7 @@ namespace Hardlight.Tests.QA
             foreach (var p in s.Split(',')) { var q = p.Split('-'); if (q.Length == 2) for (int i = int.Parse(q[0]); i <= int.Parse(q[1]); i++) l.Add(i); else l.Add(int.Parse(p)); }
             return l.ToArray();
         }
+        static string[] Names(string k, string d) => (Environment.GetEnvironmentVariable(k) ?? d).Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).Select(x => x.StartsWith("R") ? x : "R" + x).ToArray();
         static float Env(string k, float d) => float.TryParse(Environment.GetEnvironmentVariable(k), NumberStyles.Float, CultureInfo.InvariantCulture, out float v) ? v : d;
 
         [Test, Explicit]
@@ -183,8 +198,8 @@ namespace Hardlight.Tests.QA
             bool staged = Environment.GetEnvironmentVariable("GP_START") == "staged";
             float shareSolo = Env("GP_SHARE_SOLO", 1f), shareDuo = Env("GP_SHARE_DUO", 1f);
             var styles = (Environment.GetEnvironmentVariable("GP_STYLES") ?? "ace,kiter").Split(',').Select(s => s == "kiter" ? QaStyle.Kiter : s == "camper" ? QaStyle.Camper : QaStyle.Ace).ToArray();
-            var jobs = new List<(int rung, int n, QaStyle st, int seed)>();
-            foreach (int rung in Ints("GP_RUNGS", "0,1,2,3")) foreach (int n in Ints("GP_SIZES", "1,2")) foreach (var st in styles) foreach (int seed in Ints("GP_SEEDS", "1-40")) jobs.Add((rung, n, st, seed));
+            var jobs = new List<(string rung, int n, QaStyle st, int seed)>();
+            foreach (string rung in Names("GP_RUNGS", "R0,R1,R2,R3")) foreach (int n in Ints("GP_SIZES", "1,2")) foreach (var st in styles) foreach (int seed in Ints("GP_SEEDS", "1-40")) jobs.Add((rung, n, st, seed));
             QaOpRun.LoadoutFor(QaStyle.Ace, 1, 2); bool _ = MissionTune.Default.IsDefault;   // warm the lazy statics before the threads
             var res = new QaGate.Result[jobs.Count];
             Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = (int)Env("GP_THREADS", 12) }, i =>
@@ -221,11 +236,53 @@ namespace Hardlight.Tests.QA
             Assert.Pass(sb.ToString());
         }
 
+        // Step A of the re-plan: staged solo ace runs (GP_SEEDS, default 2,10,26; GP_RUNG, default R1) through QaGate.Run, traced every second:
+        // what the pilot aims at (the enemy nearest its aim point), what is next to the truck, and the truck damage that second by class.
+        [Test, Explicit]
+        public void TraceGate()
+        {
+            string rung = Names("GP_RUNG", "R1")[0]; var sb = new StringBuilder();
+            QaStyle style = Environment.GetEnvironmentVariable("GP_STYLES") == "kiter" ? QaStyle.Kiter : QaStyle.Ace;
+            foreach (int seed in Ints("GP_SEEDS", "2,10,26"))
+            {
+                sb.AppendLine($"== seed {seed} {rung} staged solo {style}");
+                int gateG = -1; float dmgSec = 0; var dmgBy = new Dictionary<string, float>();
+                var res = QaGate.Run(rung, 1, style, seed, true, Env("GP_SHARE_SOLO", 0.972f), 0, (r, inp) =>
+                {
+                    if (gateG < 0) gateG = r.StopGarrisonOf(2);
+                    string Cls(Enemy e) => e.Site == gateG ? "guard" : e.RespOf == gateG ? "response" : e.Crack ? "crack" : "carry";
+                    foreach (var ev in r.Events)
+                        if (ev.Type == HlEv.TruckHit)
+                        {
+                            Enemy w = null; float bd = 1e9f;
+                            if (ev.A >= 0) { foreach (var q in r.Enemies) if (q.Id == ev.A) w = q; }
+                            else foreach (var q in r.Enemies) { float d2 = (q.X - ev.X) * (q.X - ev.X) + (q.Z - ev.Z) * (q.Z - ev.Z); if (d2 < bd) { bd = d2; w = q; } }
+                            string k = w == null ? "none" : Cls(w) + "-" + w.Kind.ToString().ToLowerInvariant() + "#" + w.Id + (ev.A < 0 ? "(melee)" : "");
+                            dmgBy[k] = (dmgBy.TryGetValue(k, out var v) ? v : 0) + ev.V; dmgSec += ev.V;
+                        }
+                    if (r.Tick % FixedClock.Hz != 0) return;
+                    var m = r.Mechs[0]; var a = inp[0]; Enemy tg = null; float td = 16f;
+                    foreach (var q in r.Enemies) { if (!q.Alive) continue; float d2 = (q.X - a.AimXf) * (q.X - a.AimXf) + (q.Z - a.AimZf) * (q.Z - a.AimZf); if (d2 < td) { td = d2; tg = q; } }
+                    var t = r.Truck; string near = "";
+                    foreach (var q in r.Enemies) if (q.Alive && (q.X - t.X) * (q.X - t.X) + (q.Z - t.Z) * (q.Z - t.Z) < 100f) near += $" {Cls(q)}-{q.Kind.ToString().ToLowerInvariant()}#{q.Id}:{q.State}:hp{q.Hp:0}";
+                    float dmt = (float)Math.Sqrt((m.X - t.X) * (m.X - t.X) + (m.Z - t.Z) * (m.Z - t.Z));
+                    string aim = tg == null ? $"aim {a.AimXf:0},{a.AimYf:0},{a.AimZf:0} (no enemy)" : $"aim {Cls(tg)}-{tg.Kind.ToString().ToLowerInvariant()}#{tg.Id} hp{tg.Hp:0} toTruck {(float)Math.Sqrt((tg.X - t.X) * (tg.X - t.X) + (tg.Z - t.Z) * (tg.Z - t.Z)):0}m";
+                    sb.AppendLine($"{r.Tick / FixedClock.Hz}s stop {r.CurStop} mech arm {m.Armor:0} toTruck {dmt:0}m fire {(a.Has(PilotInput.Fire) ? 1 : 0)} {aim} | truck {t.Armor:0} -{dmgSec:0} | near10{near}");
+                    dmgSec = 0;
+                });
+                sb.AppendLine($"outcome {res.Outcome} success {res.Success} gateSec {res.GateSec:0} truckOut {res.TruckOut:0.00}");
+                foreach (var kv in dmgBy.OrderByDescending(x => x.Value)) sb.AppendLine($"  truck dmg {kv.Key}: {kv.Value:0}");
+            }
+            var outPath = Environment.GetEnvironmentVariable("GP_OUT") ?? Path.Combine(Path.GetTempPath(), "hl-gate-trace.txt");
+            File.WriteAllText(outPath, sb.ToString());
+            Assert.Pass(outPath);
+        }
+
         // Determinism of the threaded sweep: a few runs again on one thread must hash the same as on many.
         [Test, Explicit]
         public void ThreadedMatchesSerial()
         {
-            var jobs = new[] { (0, 1, QaStyle.Ace, 3), (3, 1, QaStyle.Kiter, 5), (0, 2, QaStyle.Ace, 7), (2, 2, QaStyle.Kiter, 9) };
+            var jobs = new[] { ("R0", 1, QaStyle.Ace, 3), ("R3", 1, QaStyle.Kiter, 5), ("R0", 2, QaStyle.Ace, 7), ("R1", 1, QaStyle.Ace, 2) };
             QaOpRun.LoadoutFor(QaStyle.Ace, 1, 2); bool _ = MissionTune.Default.IsDefault;
             var par = new QaGate.Result[jobs.Length];
             Parallel.For(0, jobs.Length, i => par[i] = QaGate.Run(jobs[i].Item1, jobs[i].Item2, jobs[i].Item3, jobs[i].Item4, true, 0.8f, 60));
