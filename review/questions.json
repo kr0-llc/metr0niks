@@ -2167,7 +2167,9 @@
       ],
       "from": "Add Foundry Belt hazards",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Drop steam (kr0, Review Desk 2026-11-21): \"This is a boring use for steam vents. Let's just get rid of the mechanic completely for now we want to ship.\" Applied: GDD-D158 (steam vents dropped for now; the Vent marks stay in the layout, unused); BOARD \"Foundry hazards\" Delta."
     },
     {
       "id": "q-hazard-vent-draft",
@@ -2184,7 +2186,9 @@
       ],
       "from": "Add Foundry Belt hazards",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Moot (kr0, Review Desk 2026-11-21): \"Drop steam mechanics for now\". Applied: GDD-D158; vent cooling goes with the vents."
     },
     {
       "id": "q-hazard-chimney-pay",
@@ -2202,7 +2206,9 @@
       ],
       "from": "Add Foundry Belt hazards",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Supports only fall to a charge (kr0, Review Desk 2026-11-21): \"These should be special holding points that can only be destroyed by sabotage.\" Applied: GDD-D159: every Sabotage support (the gallery's legs, the chimney's stack and base, the pump house) takes no damage from gunfire, collapses or slag in any mission; only a planted charge brings it down; the 25-scrap charge pay stays."
     },
     {
       "id": "q-hazard-pool-size",
@@ -2220,7 +2226,9 @@
       ],
       "from": "Add Foundry Belt hazards",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "6 m (kr0, Review Desk 2026-11-21). Applied: GDD-D160, MissionTune.PoolSize 6."
     },
     {
       "id": "q-crack-late",
