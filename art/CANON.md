@@ -100,12 +100,13 @@ Not canon yet. Do not use as reference.
 | ASSET-044 | [Hardlight garage screen concept: one bay, one panel, three stats, shared contract](specs/ASSET-044-hardlight-garage-ui-concept.md) | review | `faction.crew` `frame.breaker` |
 | ASSET-048 | [Juggernaut (boss) Tripo part meshes](specs/ASSET-048-juggernaut-meshes.md) | review | `faction.government` `enemy.juggernaut` |
 | ASSET-064 | [Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)](specs/ASSET-064-loadout-tree-explorer.md) | spec | `frame.breaker` `frame.longshot` `char.spooky-j` `place.garage` |
-| ASSET-087 | [Foundry industrial zone at night, street-level scale key art (mech under the pipe run, dome and towers looming)](specs/ASSET-087-foundry-industrial-key-art.md) | review | `place.the-city` `faction.government` `faction.crew` `frame.tim-o` |
+| ASSET-087 | [Breaker items in the r6 look: one piece per item, plus the Breaker wearing it](specs/ASSET-087-breaker-items-r6.md) | spec | `faction.crew` `frame.breaker` `place.garage` |
 | ASSET-088 | [Foundry nuclear plant: containment dome, turbine hall and switchyard (hero structure)](specs/ASSET-088-foundry-nuclear-plant.md) | review | `place.the-city` `faction.government` |
 | ASSET-089 | [Foundry hero cooling tower, 115 m hyperbolic shell (skyline landmark)](specs/ASSET-089-foundry-cooling-tower-hero.md) | review | `place.the-city` `faction.government` |
 | ASSET-090 | [Foundry blast furnace with 100 m chimney, three stove halls and curved flues (hero structure)](specs/ASSET-090-foundry-blast-furnace-chimney.md) | review | `place.the-city` `faction.government` |
 | ASSET-091 | [Foundry long pipe run on trestles with a filter box (hero structure)](specs/ASSET-091-foundry-pipe-run-filter.md) | review | `place.the-city` `faction.government` |
 | ASSET-092 | [Foundry war-machine assembly bay: open hall, gantry crane, half-built giant State mech frame (hero structure)](specs/ASSET-092-foundry-war-machine-assembly-bay.md) | review | `place.the-city` `faction.government` |
+| ASSET-093 | [Foundry industrial zone at night, street-level scale key art (mech under the pipe run, dome and towers looming)](specs/ASSET-093-foundry-industrial-key-art.md) | review | `place.the-city` `faction.government` `faction.crew` `frame.tim-o` |
 
 ## Retired
 

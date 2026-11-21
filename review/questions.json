@@ -5,7 +5,7 @@
       "id": "q-foundry-industrial-huge",
       "kind": "question",
       "title": "Foundry industrial zone: which hero next, keep or fix each painting?",
-      "ask": "Your ask: make the industrial part huge (giant war machines for the State, a nuclear plant). Six specs, each now with an r2 ink night painting (Scenario, 13 CU each, 78 CU) and an r1 Blender scale block-out (0 CU): key street ASSET-087, nuclear plant 088 (dome with a faint green glow, sawtooth turbine hall, switchyard), hero cooling tower 089, blast furnace with chimney and three stove halls 090, pipe run into a riveted filter box 091, war-machine assembly bay with gantry crane and a half-built State mech 092. Slice A (cooling tower, chimney, long pipe run, drawn past the north edge) is being built now from these. 1) Which hero structure should be built after slice A? 2) Mark keep or fix on each r2 painting and r1 block-out (ASSET-087 to 092 art items); a kept painting becomes the 2D reference for building that piece. Note on size: the specs say tower 115 m and chimney about 100 m; slice A builds 140 m and 150 m per the plan. Say which you want.",
+      "ask": "Your ask: make the industrial part huge (giant war machines for the State, a nuclear plant). Six specs, each now with an r2 ink night painting (Scenario, 13 CU each, 78 CU) and an r1 Blender scale block-out (0 CU): key street ASSET-093, nuclear plant 088 (dome with a faint green glow, sawtooth turbine hall, switchyard), hero cooling tower 089, blast furnace with chimney and three stove halls 090, pipe run into a riveted filter box 091, war-machine assembly bay with gantry crane and a half-built State mech 092. Slice A (cooling tower, chimney, long pipe run, drawn past the north edge) is being built now from these. 1) Which hero structure should be built after slice A? 2) Mark keep or fix on each r2 painting and r1 block-out (ASSET-093 to 092 art items); a kept painting becomes the 2D reference for building that piece. Note on size: the specs say tower 115 m and chimney about 100 m; slice A builds 140 m and 150 m per the plan. Say which you want.",
       "options": [
         "Nuclear plant next",
         "Assembly bay next",
@@ -13,13 +13,13 @@
         "Other order (say in the note)"
       ],
       "images": [
-        "art/drafts/ASSET-087/r2-ink/key-street-r2.jpg",
+        "art/drafts/ASSET-093/r2-ink/key-street-r2.jpg",
         "art/drafts/ASSET-088/r2-ink/nuclear-plant-r2.jpg",
         "art/drafts/ASSET-089/r2-ink/cooling-tower-r2.jpg",
         "art/drafts/ASSET-090/r2-ink/blast-furnace-r2.jpg",
         "art/drafts/ASSET-091/r2-ink/pipe-run-r2.jpg",
         "art/drafts/ASSET-092/r2-ink/assembly-bay-r2.jpg",
-        "art/drafts/ASSET-087/r1/ASSET-087-r1-scale-key.png",
+        "art/drafts/ASSET-093/r1/ASSET-093-r1-scale-key.png",
         "art/drafts/ASSET-088/r1/ASSET-088-r1-scale-nuclear.png",
         "art/drafts/ASSET-089/r1/ASSET-089-r1-scale-cooling.png",
         "art/drafts/ASSET-090/r1/ASSET-090-r1-scale-chimney.png",
@@ -27,7 +27,7 @@
         "art/drafts/ASSET-092/r1/ASSET-092-r1-scale-assembly.png"
       ],
       "links": [
-        "art/specs/ASSET-087-foundry-industrial-key-art.md",
+        "art/specs/ASSET-093-foundry-industrial-key-art.md",
         "art/specs/ASSET-088-foundry-nuclear-plant.md",
         "art/specs/ASSET-089-foundry-cooling-tower-hero.md",
         "art/specs/ASSET-090-foundry-blast-furnace-chimney.md",
@@ -2669,6 +2669,32 @@
       "status": "answered",
       "answered": "2026-11-21",
       "answer": "kr0 2026-11-21 in the project thread: \"A\". Built: the slot's parts as picture tiles two across under the stats, BUY or FIT and UPGRADE at the panel's foot (art/hardlight/garage-pass/rework/38..41-r5-layout-A-*)."
+    },
+    {
+      "id": "q-garage-signoff",
+      "kind": "question",
+      "title": "New garage: sign off?",
+      "ask": "The garage is finished: layout A, the tile beats, and a sign-off pass. The Longshot reads COMING SOON everywhere. W/S picks a part, A/D the slot, Enter buys or fits (Enter used to press COLLECTION by mistake). Every label fits at 16:9, 16:10, 1280x720 and 21:9, and at 21:9 the frame keeps its size with its feet on screen. Reduced effects turns the motion off and keeps the colours. The video is 30 s of play, music off: pick, buy, W/S, slot change, fit, drag-turn, DROP IN hover. Game-feel said concerns, not block: three small polish items stay open (DROP IN is louder than the picked card, no DROP IN hover, the drag hint disc sits on the mech). The rail rifle on the mech is still a stand-in until it gets a mesh.",
+      "options": [
+        "Sign off",
+        "Changes first"
+      ],
+      "links": [
+        "feedback/synthetic/game-feel/2026-11-21-garage-signoff-build.md",
+        "art/hardlight/garage-pass/rework/"
+      ],
+      "images": [
+        "art/hardlight/garage-pass/rework/54-final-16x9-parts.png",
+        "art/hardlight/garage-pass/rework/51-final-16x10-parts.png",
+        "art/hardlight/garage-pass/rework/53-final-21x9-parts.png",
+        "art/hardlight/garage-pass/rework/52-final-1280x720-parts.png"
+      ],
+      "videos": [
+        "art/hardlight/garage-pass/rework/garage-live-final.mp4"
+      ],
+      "from": "implementer (garage thread)",
+      "added": "2026-11-21",
+      "status": "open"
     }
   ]
 }

@@ -277,6 +277,8 @@ namespace Hardlight.Runtime
                     parts.Add(hp.gameObject); parts.Add(sp.gameObject);
                 }
                 parts.Add(pp.gameObject);
+                SplitSpike(bun, bunkerMesh, mBun);
+                FitItemAnchors(torGo.transform, shn5, tu);
                 built = true;
                 return;
             }
@@ -400,10 +402,173 @@ namespace Hardlight.Runtime
             torso.GetComponent<MeshFilter>().sharedMesh = torsoMirrored;
         }
 
+        // ---- item anchors (r5/r6, 2026-11-21): the item views (ItemViews, ItemMounts) are authored on the procedural rig's Body, forearms
+        // and shins, which no longer line up with the kept meshes (arms 1.7x, a wider torso, longer legs). With the Tripo look on, each
+        // anchor is fitted onto its mesh: the forearms ride the minigun's barrel axis and the bunker's spike axis (so a new light gun takes
+        // the barrels' place, a new heavy the spike's, and the muzzle and lance tip follow), ItemBody maps the primitive body's bounds onto
+        // the torso's (shoulder items land on the pauldrons, chest plates on the chest, reactors on the back), and ItemShin maps the
+        // primitive shin and foot onto the kept shin. With the look off (F1) every anchor goes back to the primitives.
+        public bool FitsItems => fitted;
+        bool fitted;
+        Transform foreL, foreR, foreLHome, foreRHome, fitL, fitR, itemBody, itemShoulder, itemChest, primBody; Vector3 shoulderAt, chestAt; readonly List<Transform> itemShins = new List<Transform>();
+        Vector3 foreLAt, foreRAt, bodyAt, bodyScale; readonly List<Vector3> shinAt = new List<Vector3>(), shinScale = new List<Vector3>();
+        Transform spike;
+        public static float SpikeCutZ = -0.2f;                                  // bunker mesh-local z: triangles beyond it (toward -z) are the spike
+        static readonly Vector3 SpikeBase = new Vector3(0f, -0.25f, -0.2f), SpikeTip = new Vector3(0f, -0.23f, -0.5f);   // the spike's axis, mesh-local
+        const float PrimBarrelBase = 1.1f, PrimBarrelTip = 2.2f, PrimLanceBase = 1.15f, PrimLanceTip = 2.33f;          // the same along the primitive forearms
+
+        static Mesh spikeRest, spikeMesh, spikeSrc;
+        void SplitSpike(TripoAsset a, Transform arm, Material mat)
+        {
+            if (a == null || a.Mesh == null || !a.Mesh.isReadable || arm == null) return;
+            if (spikeSrc != a.Mesh || spikeRest == null)
+            {
+                var m = a.Mesh; var v = m.vertices; var tri = m.triangles; var rest = new List<int>(); var sp = new List<int>();
+                for (int i = 0; i + 2 < tri.Length; i += 3)
+                {
+                    float cz = (v[tri[i]].z + v[tri[i + 1]].z + v[tri[i + 2]].z) / 3f;
+                    var into = cz < SpikeCutZ ? sp : rest; into.Add(tri[i]); into.Add(tri[i + 1]); into.Add(tri[i + 2]);
+                }
+                if (sp.Count == 0 || rest.Count == 0) return;
+                spikeRest = Instantiate(m); spikeRest.name = "bunker rest"; spikeRest.SetTriangles(rest, 0); spikeRest.RecalculateBounds();
+                spikeMesh = Instantiate(m); spikeMesh.name = "bunker spike"; spikeMesh.SetTriangles(sp, 0); spikeMesh.RecalculateBounds(); spikeSrc = m;
+            }
+            arm.GetComponent<MeshFilter>().sharedMesh = spikeRest;
+            var go = new GameObject("tripo spike"); go.transform.SetParent(arm, false);
+            go.AddComponent<MeshFilter>().sharedMesh = spikeMesh;
+            var mr = go.AddComponent<MeshRenderer>(); var src = arm.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = mat; mr.shadowCastingMode = src.shadowCastingMode; mr.receiveShadows = true; mr.renderingLayerMask = src.renderingLayerMask;
+            spike = go.transform;
+        }
+
+        // A pivot under parent whose local +z runs from a to b (parent space) and whose scale maps primLen primitive units onto |b - a|,
+        // placed so the primitive point z = primAt lands on a.
+        static Transform AxisPivot(Transform parent, string name, Vector3 a, Vector3 b, Vector3 up, float primAt, float primLen)
+        {
+            var dir = (b - a); float len = dir.magnitude; dir /= Mathf.Max(len, 1e-5f);
+            var t = PInk.Pivot(parent, name, Vector3.zero);
+            t.localRotation = Quaternion.LookRotation(dir, up);
+            float s = len / primLen; t.localScale = Vector3.one * s;
+            t.localPosition = a - dir * primAt * s;
+            return t;
+        }
+
+        static Bounds LocalBounds(Transform space, Transform root, System.Func<Transform, bool> skip)
+        {
+            bool any = false; var bb = new Bounds();
+            foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null || (skip != null && skip(mf.transform))) continue;
+                var m = space.worldToLocalMatrix * mf.transform.localToWorldMatrix; var b = mf.sharedMesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var c = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    var p = m.MultiplyPoint3x4(c);
+                    if (!any) { bb = new Bounds(p, Vector3.zero); any = true; } else bb.Encapsulate(p);
+                }
+            }
+            return bb;
+        }
+        static bool Under(Transform t, Transform root) { for (; t != null; t = t.parent) if (t == root) return true; return false; }
+        static Vector3 Div(Vector3 a, Vector3 b) => new Vector3(a.x / Mathf.Max(b.x, 1e-4f), a.y / Mathf.Max(b.y, 1e-4f), a.z / Mathf.Max(b.z, 1e-4f));
+
+        void FitItemAnchors(Transform torso, TripoAsset shin, float tu)
+        {
+            primBody = b.TorsoPitch.Find("Body");
+            foreL = b.ArmL != null ? b.ArmL.Find("ForearmL") : null; foreR = b.ArmR != null ? b.ArmR.Find("ForearmR") : null;
+            if (primBody == null || foreL == null || foreR == null || miniMesh == null || bunkerMesh == null) return;
+            foreLHome = foreL.parent; foreRHome = foreR.parent; foreLAt = foreL.localPosition; foreRAt = foreR.localPosition;
+            // forearms: the minigun's barrel axis (gunAxis, mesh-local -X is the muzzle) and the bunker's spike axis, in each arm pivot's space
+            var mL = armL.worldToLocalMatrix * miniMesh.localToWorldMatrix;
+            var bL = mL.MultiplyPoint3x4(new Vector3(BarrelCutX, gunAxis.y, gunAxis.z)); var tL = mL.MultiplyPoint3x4(new Vector3(-0.5f, gunAxis.y, gunAxis.z));
+            fitL = AxisPivot(armL, "item forearm L", bL, tL, mL.MultiplyVector(Vector3.up), PrimBarrelBase, PrimBarrelTip - PrimBarrelBase);
+            var mR = armR.worldToLocalMatrix * bunkerMesh.localToWorldMatrix;
+            fitR = AxisPivot(armR, "item forearm R", mR.MultiplyPoint3x4(SpikeBase), mR.MultiplyPoint3x4(SpikeTip), mR.MultiplyVector(Vector3.up), PrimLanceBase, PrimLanceTip - PrimLanceBase);
+            // the body: the primitive body's own shapes (not the arms) onto the torso mesh, per axis
+            var pb = LocalBounds(b.TorsoPitch, primBody, t => (b.ArmL != null && Under(t, b.ArmL)) || (b.ArmR != null && Under(t, b.ArmR)));
+            var tb = LocalBounds(b.TorsoPitch, torso, null);
+            bodyScale = Div(tb.size, pb.size);
+            bodyAt = tb.center - Vector3.Scale(bodyScale, pb.center - primBody.localPosition);
+            itemBody = PInk.Pivot(b.TorsoPitch, "ItemBody", primBody.localPosition);
+            // the light-gun shoulder: shoulder items (mortar, magnet, uplink, cryo, flash-vent) stand on the primitive pad at about
+            // body (-1, 0.8, -0.05); seat that point on the top of the mirrored pauldron instead
+            var top = PauldronTop(torso);
+            shoulderAt = top - ShoulderSeat;
+            itemShoulder = PInk.Pivot(b.TorsoPitch, "ItemShoulder", primBody.localPosition);
+            // the chest: chest plates (nanite, composite, slag) sit on the primitive ball's front (body z 0.8); move them back onto the
+            // torso's own front at that height (the whole-bounds map leaves them standing off it)
+            var chestY = bodyAt.y + bodyScale.y * ChestSeat.y; var mapped = bodyAt.z + bodyScale.z * ChestSeat.z;
+            chestAt = bodyAt + new Vector3(0f, 0f, ChestFront(torso, tb.center.x, chestY) - mapped);
+            itemChest = PInk.Pivot(b.TorsoPitch, "ItemChest", primBody.localPosition);
+            // the shins: the primitive shin and foot (knee at 0, sole 0.9 down, 0.62 wide, z -0.355 to 0.62) onto the kept shin
+            var pShin = new Bounds(new Vector3(0f, -0.45f, 0.1325f), new Vector3(0.62f, 0.9f, 0.975f));
+            foreach (var th in new[] { thighL, thighR })
+            {
+                var sh = th != null ? th.Find("Shin") : null; var mesh = sh != null ? sh.Find("tripo shin") : null;
+                if (mesh == null) continue;
+                var sb = LocalBounds(sh, mesh, t => t.parent != null && t.parent.name.Contains("drum"));   // the shin mesh, not its knee drum
+                var sc = new Vector3(sb.size.x / pShin.size.x, -sb.min.y / 0.9f, sb.size.z / pShin.size.z);
+                shinScale.Add(sc); shinAt.Add(new Vector3(sb.center.x - sc.x * pShin.center.x, 0f, sb.center.z - sc.z * pShin.center.z));
+                var it = PInk.Pivot(sh, "ItemShin", Vector3.zero); PInk.Pivot(it, "ItemFoot", new Vector3(0f, -0.59f, 0f));   // treads hang 0.31 under the foot: their bottom on the sole
+                itemShins.Add(it);
+            }
+            fitted = true;
+        }
+
+        public static float PauldronTopOut = 0.36f;   // past this from the mirror plane it is the dome, not the back fins
+        public static Vector3 ShoulderSeat = new Vector3(-1.0f, 0.8f, -0.05f);   // body-local point the shoulder items stand on
+        // The top of the mirrored pauldron (the light-gun side), in TorsoPitch space: the highest drawn corners out past PauldronTopOut.
+        Vector3 PauldronTop(Transform torso)
+        {
+            var m = torso.GetComponent<MeshFilter>().sharedMesh; var v = m.vertices; var tri = m.triangles;
+            float best = float.MinValue; var sum = Vector3.zero; int n = 0;
+            foreach (var i in tri) if (v[i].z - PauldronMirrorZ < -PauldronTopOut && v[i].y > best) best = v[i].y;
+            foreach (var i in tri) if (v[i].z - PauldronMirrorZ < -PauldronTopOut && v[i].y > best - 0.03f) { sum += v[i]; n++; }
+            var top = n > 0 ? sum / n : Vector3.zero;
+            return b.TorsoPitch.InverseTransformPoint(torso.TransformPoint(top));
+        }
+
+        public static Vector3 ChestSeat = new Vector3(0f, -0.4f, 0.8f);   // body-local point on the primitive chest front
+        // The torso's front (largest z) near x = cx and height y, in TorsoPitch space, from the drawn corners.
+        float ChestFront(Transform torso, float cx, float y)
+        {
+            var m = b.TorsoPitch.worldToLocalMatrix * torso.localToWorldMatrix; var mesh = torso.GetComponent<MeshFilter>().sharedMesh;
+            var v = mesh.vertices; float best = float.MinValue;
+            foreach (var i in mesh.triangles)
+            {
+                var p = m.MultiplyPoint3x4(v[i]);
+                if (Mathf.Abs(p.x - cx) < 0.3f && Mathf.Abs(p.y - y) < 0.2f && p.z > best) best = p.z;
+            }
+            return best > float.MinValue ? best : y;
+        }
+
+        // Look on: the anchors sit on the kept meshes; look off: on the primitives (the forearms go home to the rig's arms).
+        void PlaceItemAnchors(bool tripo)
+        {
+            if (!fitted) return;
+            foreL.SetParent(tripo ? fitL : foreLHome, false); foreR.SetParent(tripo ? fitR : foreRHome, false);
+            foreL.localPosition = tripo ? Vector3.zero : foreLAt; foreR.localPosition = tripo ? Vector3.zero : foreRAt;
+            foreL.localRotation = Quaternion.identity; foreR.localRotation = Quaternion.identity;
+            itemBody.localPosition = tripo ? bodyAt : primBody.localPosition; itemBody.localScale = tripo ? bodyScale : Vector3.one;
+            itemShoulder.localPosition = tripo ? shoulderAt : primBody.localPosition;
+            itemChest.localPosition = tripo ? chestAt : primBody.localPosition; itemChest.localScale = tripo ? bodyScale : Vector3.one;
+            for (int i = 0; i < itemShins.Count; i++) { itemShins[i].localPosition = tripo ? shinAt[i] : Vector3.zero; itemShins[i].localScale = tripo ? shinScale[i] : Vector3.one; }
+        }
+
         // A fitted rail rifle or heavy replaces the weapon on its arm (ItemViews): that arm's Tripo mesh goes, the rig's own arm is shown instead.
         public void ReplaceArms(bool minigun, bool bunker) { hideMini = minigun; hideBunker = bunker; RefreshArms(); }
         void RefreshArms()
         {
+            if (fitted)
+            {
+                // r5/r6: a new light gun takes the barrels' place and a new heavy the spike's; the arms stay (FitItemAnchors)
+                if (miniMesh != null) miniMesh.gameObject.SetActive(on);
+                if (gunSpin != null) gunSpin.gameObject.SetActive(on && !hideMini);
+                if (bunkerMesh != null) bunkerMesh.gameObject.SetActive(on);
+                if (spike != null) spike.gameObject.SetActive(on && !hideBunker);
+                PlaceItemAnchors(on);
+                return;
+            }
             if (miniMesh != null) miniMesh.gameObject.SetActive(on && !hideMini);
             if (barrelPivot != null) barrelPivot.gameObject.SetActive(on && !hideMini);   // v2's split barrel cluster goes with its housing
             if (bunkerMesh != null) bunkerMesh.gameObject.SetActive(on && !hideBunker);
@@ -412,6 +577,15 @@ namespace Hardlight.Runtime
         // Rebuild after the tuning statics change (Editor nudging).
         public void Rebuild()
         {
+            if (fitted)   // the forearms ride pivots that are about to go: home first, and drop the old anchors
+            {
+                PlaceItemAnchors(false); fitted = false;
+                if (itemBody != null) Kill(itemBody.gameObject);
+                if (itemShoulder != null) Kill(itemShoulder.gameObject);
+                if (itemChest != null) Kill(itemChest.gameObject);
+                foreach (var t in itemShins) if (t != null) Kill(t.gameObject);
+                itemShins.Clear(); shinAt.Clear(); shinScale.Clear();
+            }
             foreach (var p in parts) if (p != null) Kill(p);
             parts.Clear(); FreeMaterials(); built = false;
             Build(); ApplyTripo(TripoKit.Enabled);

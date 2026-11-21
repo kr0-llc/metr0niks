@@ -56,7 +56,7 @@ namespace Hardlight.Runtime.Garage
             size = Cover(fovDeg, camAspect, plateAspect, d);
             float dx = ShiftX * w, grow = Mathf.Max(1f, (w + 2f * Mathf.Abs(dx)) / size.x);
             var big = size * grow;
-            float room = Mathf.Max(0f, (big.y - h) / 2f), dy = Mathf.Clamp(-(PadV - 0.5f) * (big.y - size.y), -room, room);
+            float room = Mathf.Max(0f, (big.y - h) / 2f), dy = Mathf.Clamp(-(PadV - 0.5f) * (big.y - h), -room, room);   // sign-off pass (game-feel GF-2): measured from the view's height, so at 21:9 (plate fitted to the width) the pad keeps its 16:9 height and the frame its size, feet on screen
             size = big; offset = new Vector2(dx, dy);
         }
 

@@ -23,7 +23,7 @@ namespace Hardlight.Runtime.Ui
     // upgrade and repair as small words beside it; DROP IN above the shelf on the right. POWERS is a cyan holo over the bay: Blackout, Decoy,
     // Supply and Trace with their slot keys and costs. NEXT RAID is Dao's contract card with the level, condition and twist (no seed field since kr0 2026-11-21).
     // Garage finish (BOARD.md "Garage finish: plan" (a) and (c), kr0 2026-11-20): the FRAME strip on PARTS (GarageFrames: the Breaker, the
-    // Longshot NOT YET AVAILABLE); crew portraits on the tabs; COLLECTION top right; Q and E (or 1 to 3) cycle the tabs; slot icons and a
+    // Longshot COMING SOON); crew portraits on the tabs; COLLECTION top right; Q and E (or 1 to 3) cycle the tabs; slot icons and a
     // NEW chip on the slot tabs; cards with a 150 px art box, a rarity mark, Mk on owned weapons and WORN n%, updated in place (focus kept);
     // scroll arrows when a slot's cards overflow; BOUGHT, FITTED, UPGRADED and REPAIRED say what happened.
     public sealed class GarageScreen : MonoBehaviour
@@ -145,6 +145,11 @@ namespace Hardlight.Runtime.Ui
         // under it. A: six slot tiles down the left with leader lines to their spot on the frame, the FRAME portraits above them. The frame
         // stands centre-stage in the gap and is never covered; drag the bay to turn it.
         public const float HoloH = 712f, HoloX = ColX;
+        /// The key line's centre above the screen's foot (canvas px): 40 is y -500 at 16:9; at 16:10 the canvas is 1200 tall and the line drops with the foot.
+        public const float KeyLineFoot = 40f;
+        /// The key line's centre x on a canvas `w` wide: -290 at 16:9 and 16:10; on a wider screen it moves left by the extra half width,
+        /// under the slot tiles, so at 21:9 it clears the kr0 tag on the pad's lip (the plate grows to the width and the lip drops).
+        public static float KeyLineX(float w) => -290f - Mathf.Max(0f, (w - 1920f) / 2f);
         /// The data column: centre x, width, centre y and height (PARTS shelf, POWERS holo and NEXT RAID card all live in it).
         public const float ColX = 660f, ColW = 540f, ColY = -24f, ColH = 712f;   // r4 (kr0: "the right panel should be a bit bigger, the netsight powers look squished"): 540 wide, right edge kept at 930
         /// The feeds row (top right) and DROP IN (bottom right) frame the column.
@@ -234,6 +239,7 @@ namespace Hardlight.Runtime.Ui
             // r4: the loadout keys, under the rail on PARTS
             keyLine = HlUi.Label(root, PlayerWords.GarageKeys, MinText, TermCyanSoft, new Vector2(-290, -500), new Vector2(700, 30), TextAnchor.MiddleCenter, false, 1.5f);   // r4 pass 2: on every tab, under the bay
             keyLine.name = "KeyLine"; keyLine.horizontalOverflow = HorizontalWrapMode.Overflow;
+            { var kr = keyLine.rectTransform; kr.anchorMin = kr.anchorMax = new Vector2(0.5f, 0f); kr.anchoredPosition = new Vector2(KeyLineX(1920f), KeyLineFoot); }   // sign-off pass: on the screen's foot, so at 16:10 it clears the kr0 tag on the pad (same place at 16:9)
             hintBack = HlUi.Img(root, "HintBack", HlUi.Panel, HlUi.Paper, new Vector2(-190, 470), new Vector2(600, 48), Mid);
             hint = HlUi.Label(hintBack.rectTransform, "", MinText, HlUi.Ink0, Vector2.zero, new Vector2(580, 44), TextAnchor.MiddleCenter, false, 0f);
             ApplyTab();
@@ -394,7 +400,7 @@ namespace Hardlight.Runtime.Ui
                 tl.alignment = TextAnchor.MiddleLeft; tl.fontSize = 24;
                 tl.rectTransform.anchoredPosition = new Vector2(0, TileH / 2 - 18); tl.rectTransform.sizeDelta = new Vector2(TileW - 20, 28); tl.horizontalOverflow = HorizontalWrapMode.Overflow;   // r4: the slot's name on top
                 tileName[i] = HlUi.Label(tb.transform, "", MinText, HlUi.Paper, new Vector2(0, -TileH / 2 + 18), new Vector2(TileW - 12, 28), TextAnchor.MiddleCenter, true);   // r4 (expert critic): what is fitted, readable without a click
-                tileName[i].name = "Fitted"; tileName[i].resizeTextForBestFit = true; tileName[i].resizeTextMinSize = 16; tileName[i].resizeTextMaxSize = MinText;
+                tileName[i].name = "Fitted"; tileName[i].horizontalOverflow = HorizontalWrapMode.Overflow;   // one line, shrunk to fit in Refresh (FitOneLine)
                 tileRims[i] = HlUi.Img(tb.transform, "Rim", HlUi.Border, TermCyan, Vector2.zero, new Vector2(TileW, TileH), Mid); tileRims[i].raycastTarget = false;
                 // the art of the part fitted in this slot (the slot's pictogram when it is empty)
                 var art = HlUi.Img(tb.transform, "Art", SlotIcons.For((Slot)i), Color.white, new Vector2(0, -1), new Vector2(TileW - 16, TileH - 62), Mid);   // the whole item, fitted (not a cropped band)
@@ -408,6 +414,34 @@ namespace Hardlight.Runtime.Ui
 
         readonly Image[] tileArt = new Image[6], tileRims = new Image[6]; readonly Text[] tileName = new Text[6];
         /// The name on a slot tile's foot: the fitted part (with its Mk on an upgraded weapon), or EMPTY.
+        /// The smallest size a slot tile's part name may shrink to (sign-off pass: CRYO-VENT HEATSINK and STRIDER SERVO-LEGS wrapped to two
+        /// lines and spilled out of the tile's foot at every aspect).
+        public const int TileNameMin = 18;   // game-feel GF-1: 12 read as 8 px at 1280x720
+
+        /// Shrinks a one-line label until its text fits its box (largest size from max down to min); a name that still does not fit at min
+        /// stays at min.
+        public static bool FitOneLine(Text t, int max, int min)
+        {
+            t.resizeTextForBestFit = false; t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            float room = t.rectTransform.sizeDelta.x - 16f;   // the shout font's outline and slant draw about 8 px past the measured width on each side
+            for (int size = max; size >= min; size--)
+            {
+                t.fontSize = size;
+                if (t.font == null || string.IsNullOrEmpty(t.text)) return true;
+                var gs = t.GetGenerationSettings(new Vector2(10000f, 200f));
+                if (t.cachedTextGeneratorForLayout.GetPreferredWidth(t.text, gs) / t.pixelsPerUnit <= room) return true;
+            }
+            return false;
+        }
+
+        /// A slot tile's word: the full name if it fits at TileNameMin or larger, else its leading words (CRYO-VENT HEATSINK reads
+        /// CRYO-VENT; the detail column above the cards shows the full name).
+        public static void FitTileWord(Text t, string word)
+        {
+            t.text = word;
+            while (!FitOneLine(t, MinText, TileNameMin) && word.LastIndexOf(' ') > 0) { word = word.Substring(0, word.LastIndexOf(' ')); t.text = word; }
+        }
+
         public static string TileWord(Campaign c, Slot s) { var p = Parts.Get(c.FittedIn(s)); if (p == null) return "EMPTY"; var mk = MkText(c, p); return p.Name.ToUpperInvariant() + (mk.Length > 0 && c.Owned(p.Id) != null && c.Owned(p.Id).Mk > 1 ? " " + mk.ToUpperInvariant() : ""); }
         static readonly Color TilePicked = PInk.Hex("3b1631");
         /// Where slot tile i sits (ASSET-082 r2 P2): a 3 x 2 grid, CORE | ARM R, ARM L | SHOULDER, LEGS | REACTOR.
@@ -427,7 +461,7 @@ namespace Hardlight.Runtime.Ui
                 if (tileRims[i] != null) tileRims[i].color = on ? PInk.Pink : TermCyan;
                 var t = tabs[i].GetComponentInChildren<Text>(); if (t != null) t.color = on ? PInk.Pink : TermCyanSoft;
                 var fit = c.FittedIn((Slot)i); var sp = CardArtItem(fit);   // kr0 2026-11-21: "make item art bigger and fit instead of cropped"
-                if (tileName[i] != null) { tileName[i].text = TileWord(c, (Slot)i); tileName[i].color = fit == null ? TermCyanSoft : on ? PInk.Pink : HlUi.Paper; }
+                if (tileName[i] != null) { FitTileWord(tileName[i], TileWord(c, (Slot)i)); tileName[i].color = fit == null ? TermCyanSoft : on ? PInk.Pink : HlUi.Paper; }
                 if (tileArt[i] != null) { tileArt[i].sprite = sp != null ? sp : SlotIcons.For((Slot)i); tileArt[i].color = sp != null ? Color.white : (on ? PInk.Pink : TermCyanSoft); }
             }
         }
@@ -466,6 +500,7 @@ namespace Hardlight.Runtime.Ui
                 min = Vector2.Min(min, lp); max = Vector2.Max(max, lp);
             }
             min -= new Vector2(24, 16); max += new Vector2(24, 16);
+            min.y = Mathf.Max(min.y, -canvas.rect.height / 2f + KeyLineFoot + 26f);   // sign-off pass: the foot corners stay on screen, above the key line (their legs cut through it)
             const float L = 46f, T = 4f;
             Vector2[] corners = { new Vector2(min.x, max.y), new Vector2(max.x, max.y), new Vector2(min.x, min.y), new Vector2(max.x, min.y) };
             for (int c = 0; c < 4; c++)
@@ -484,6 +519,8 @@ namespace Hardlight.Runtime.Ui
         void LateUpdate()
         {
             if (game == null || game.Phase != Phase.Garage) return;
+            if (keyFocus) { keyFocus = false; FocusPick(EventSystem.current); }
+            if (keyLine != null) { float kx = KeyLineX(((RectTransform)transform).rect.width); var kp = keyLine.rectTransform.anchoredPosition; if (!Mathf.Approximately(kp.x, kx)) keyLine.rectTransform.anchoredPosition = new Vector2(kx, kp.y); }
             if (Feel.HlLook.InkV2) Shader.SetGlobalVector(CelGlobalId, Feel.HlLook.CelGlobal(true, Dressing.LookProfile.CelBand, true));   // P2: a cartoon cel look on the whole bay (HlLook sets its own again next frame outside the garage)
             if (!Garage.GarageBayPlate.Up && Backdrop != GarageBackdrop.Plate) BayPlate(true);   // the lens is off on the title, so Show can come before it is up
                         LateUpdateFeeds(); LateUpdateBrackets();
@@ -1260,15 +1297,30 @@ namespace Hardlight.Runtime.Ui
         void KeyLoadout(Keyboard k)
         {
             int ds = (k.dKey.wasPressedThisFrame ? 1 : 0) - (k.aKey.wasPressedThisFrame ? 1 : 0);
-            if (ds != 0) { tabs[((int)slot + ds + 6) % 6].onClick.Invoke(); return; }
+            if (ds != 0) { tabs[((int)slot + ds + 6) % 6].onClick.Invoke(); keyFocus = true; return; }
             int dp = (k.sKey.wasPressedThisFrame ? 1 : 0) - (k.wKey.wasPressedThisFrame ? 1 : 0);
             if (dp != 0 && rows.Count > 0)
             {
                 int at = StepPart(SlotParts(slot).ConvertAll(x => x?.Id), selected, dp);
-                rows[at].onClick.Invoke(); ScrollTo(at);
+                rows[at].onClick.Invoke(); ScrollTo(at); keyFocus = true;
                 return;
             }
-            if ((k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame) && action.interactable) action.onClick.Invoke();
+            var es = EventSystem.current;
+            if ((k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame) && action.interactable && EnterActs(es != null ? es.currentSelectedGameObject : null, rows)) action.onClick.Invoke();
+        }
+
+        /// Sign-off pass (2026-11-21): uGUI navigation reads W, A, S and D too, so a loadout key also walked the menu focus (S from DROP IN
+        /// to COLLECTION) and Enter then pressed that button instead of buying. A loadout key now parks the focus on the action button
+        /// (in LateUpdate, after the EventSystem's own move), where Enter's submit buys or fits once; on a FITTED part it parks on the card.
+        bool keyFocus;
+
+        /// Enter buys or fits from the loadout keys only when the focus is on a part card or nowhere; any other focused button (the action
+        /// itself, DROP IN, COLLECTION) is pressed by the EventSystem's submit, never twice.
+        public static bool EnterActs(GameObject focus, IReadOnlyList<Button> rows)
+        {
+            if (focus == null) return true;
+            for (int i = 0; i < rows.Count; i++) if (rows[i] != null && rows[i].gameObject == focus) return true;
+            return false;
         }
 
         /// The card index W/S lands on from the picked part: one step, wrapping.
@@ -1308,9 +1360,21 @@ namespace Hardlight.Runtime.Ui
             if (said == msg) { msg.color = err == null ? HlUi.Done : PInk.Pink; msg.fontSize = err == null ? DoneText : MinText; }   // BOUGHT and FITTED in the crew's teal and larger (round 4 GF-2), a refusal in pink
             if (err == null) game.Save(game.Campaign.Save);   // a purchase is written at once
             said.text = err ?? ok ?? "";
+            if (said == msg) FitOneLine(msg, msg.fontSize, 14);   // game-feel GF-4: a long name (BOUGHT · CRYO-VENT HEATSINK) stays inside its pill
+            var es = EventSystem.current; bool held = es != null && es.currentSelectedGameObject == action.gameObject;
             keepSaid = true;
             try { Refresh(); } finally { keepSaid = false; }
+            if (held && !action.interactable) FocusPick(es);   // FITTED greys the button and uGUI drops its focus: keep it on the card, so a second Enter never falls to DROP IN
             if (err == null && fit) OnFit?.Invoke(slot, selected);
+        }
+
+        /// The focus for the loadout keys: the action button while it can be pressed, else the picked card.
+        void FocusPick(EventSystem es)
+        {
+            if (es == null) return;
+            if (action.interactable) { es.SetSelectedGameObject(action.gameObject); return; }
+            int at = SlotParts(slot).ConvertAll(x => x?.Id).IndexOf(selected);
+            if (at >= 0 && at < rows.Count && rows[at] != null) es.SetSelectedGameObject(rows[at].gameObject);
         }
 
         static string Roman(int n) => PlayerWords.Roman(n);

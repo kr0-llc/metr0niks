@@ -900,7 +900,7 @@ namespace Hardlight.Tests
             var longshot = f.Card(GarageFrames.Longshot);
             Assert.AreEqual(GarageFrames.Greyed, f.Picture(GarageFrames.Longshot).color, "greyed");
             Assert.IsNotNull(longshot.Find("Veil"), "under the hatch");
-            Assert.AreEqual(PlayerWords.NotYetAvailable, Texts(longshot).First(t => t.name == "NotYet").text);
+            Assert.AreEqual(PlayerWords.ComingSoon, Texts(longshot).First(t => t.name == "NotYet").text);
             Assert.AreEqual(Color.white, f.Picture(GarageFrames.Breaker).color, "the Breaker in full colour");
             Assert.IsTrue(Texts(f.Card(GarageFrames.Breaker)).Any(t => t.text == PlayerWords.YourFrame));
             Assert.IsEmpty(f.GetComponentsInChildren<Selectable>(true), "no frame card is a button: Tab and the arrows never reach it");

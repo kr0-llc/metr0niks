@@ -22,9 +22,12 @@ namespace Hardlight.Runtime
         public static void Mount(Breaker b, Loadout l, Raid raid = null, int mechIdx = -1)
         {
             if (b == null || l == null) return;
-            var body = b.TorsoPitch != null ? b.TorsoPitch.Find("Body") : null;
-            var foreL = b.ArmL != null ? b.ArmL.Find("ForearmL") : null;
-            var foreR = b.ArmR != null ? b.ArmR.Find("ForearmR") : null;
+            // with the r5/r6 Tripo look, TripoRig fits these anchors onto the kept meshes (ItemBody; the forearms move onto the gun and spike axes)
+            var body = b.TorsoPitch == null ? null : (b.TorsoPitch.Find("ItemBody") ?? b.TorsoPitch.Find("Body"));
+            var shoulder = b.TorsoPitch == null ? null : (b.TorsoPitch.Find("ItemShoulder") ?? body);   // r5/r6: seated on the light-gun pauldron
+            var chest = b.TorsoPitch == null ? null : (b.TorsoPitch.Find("ItemChest") ?? body);         // r5/r6: on the torso's front
+            var foreL = Deep(b.transform, "ForearmL");
+            var foreR = Deep(b.transform, "ForearmR");
             var dark = PInk.Mat(PInk.Hex("3b3d52"), PInk.Pink); var grey = PInk.Mat(PInk.MechGrey, PInk.Pink); var cream = PInk.Mat(PInk.Cream, PInk.Pink);
             var cyanG = PInk.Glow(PInk.Cyan, 2.6f, PInk.Cyan); var orangeG = PInk.Glow(PInk.Orange, 2.6f, PInk.Orange); var pinkG = PInk.Glow(PInk.Pink, 2.4f, PInk.Pink);
             var rig = b.GetComponent<ItemRig>(); if (rig == null) rig = b.gameObject.AddComponent<ItemRig>();
@@ -36,20 +39,20 @@ namespace Hardlight.Runtime
                     case "rail": if (foreL != null) { Rail(b, foreL, dark, grey, cream, cyanG); lightArm = true; } break;
                     case "plasma": if (foreR != null) { ItemMounts.Plasma(b, rig, foreR, dark, grey, orangeG); heavyArm = true; } break;
                     case "winch": if (foreR != null) { ItemMounts.Winch(b, foreR, dark, grey, cyanG); heavyArm = true; } break;
-                    case "mortar": if (body != null) ItemMounts.Mortar(body, rig, dark, grey, orangeG, cream); break;
-                    case "vent": if (body != null) Vent(body, dark, cyanG); break;
-                    case "nanite": if (body != null) ItemMounts.Nanite(body, rig, dark, grey, cream, cyanG); break;
+                    case "mortar": if (shoulder != null) ItemMounts.Mortar(shoulder, rig, dark, grey, orangeG, cream); break;
+                    case "vent": if (shoulder != null) Vent(shoulder, dark, cyanG); break;
+                    case "nanite": if (chest != null) ItemMounts.Nanite(chest, rig, dark, grey, cream, cyanG); break;
                     case "mk2": if (body != null) Reactor(body, dark, orangeG); break;
                     // plain silhouettes for the rest (garage rework, commit 1), so every non-starter part reads on the mech
                     case "shotgun": if (foreL != null) { ItemMounts.Shotgun(b, foreL, dark, grey, pinkG); lightArm = true; } break;
                     case "buster": if (foreR != null) { ItemMounts.Buster(b, foreR, dark, grey, cream); heavyArm = true; } break;
-                    case "cryo": if (body != null) ItemMounts.Cryo(body, dark, grey, cyanG); break;
-                    case "magnet": if (body != null) ItemMounts.Magnet(body, dark, grey, pinkG); break;
-                    case "uplink": if (body != null) ItemMounts.Uplink(body, dark, grey, cyanG); break;
+                    case "cryo": if (shoulder != null) ItemMounts.Cryo(shoulder, dark, grey, cyanG); break;
+                    case "magnet": if (shoulder != null) ItemMounts.Magnet(shoulder, dark, grey, pinkG); break;
+                    case "uplink": if (shoulder != null) ItemMounts.Uplink(shoulder, dark, grey, cyanG); break;
                     case "strider": ItemMounts.Strider(b, dark, cyanG); break;
                     case "treads": ItemMounts.Treads(b, dark, grey); break;
-                    case "composite": if (body != null) ItemMounts.Composite(body, cream, cyanG); break;
-                    case "slag": if (body != null) ItemMounts.Slag(body, dark, grey); break;
+                    case "composite": if (chest != null) ItemMounts.Composite(chest, cream, cyanG); break;
+                    case "slag": if (chest != null) ItemMounts.Slag(chest, dark, grey); break;
                     case "mk3": if (body != null) ItemMounts.Mk3(body, dark, pinkG); break;
                     case "fusion": if (body != null) ItemMounts.Fusion(body, dark, cyanG); break;
                 }
@@ -59,12 +62,22 @@ namespace Hardlight.Runtime
             if ((lightArm || heavyArm) && b.GetComponent<TripoRig>() is TripoRig tripo)
             {
                 tripo.ReplaceArms(lightArm, heavyArm);
-                var keep = new System.Collections.Generic.List<Renderer>();
-                if (lightArm && b.ArmL != null) AddActive(keep, b.ArmL);
-                if (heavyArm && b.ArmR != null) AddActive(keep, b.ArmR);
-                rig.ForceOn = keep.ToArray();
+                if (!tripo.FitsItems)   // r5/r6 keep the kept arms and drop only their barrels or spike; older looks bring the primitive arm back
+                {
+                    var keep = new System.Collections.Generic.List<Renderer>();
+                    if (lightArm && b.ArmL != null) AddActive(keep, b.ArmL);
+                    if (heavyArm && b.ArmR != null) AddActive(keep, b.ArmR);
+                    rig.ForceOn = keep.ToArray();
+                }
             }
             if (rig.CellFill == null && rig.Flame == null && rig.TurretYaw == null && rig.HandBase == null && rig.ForceOn == null) { if (Application.isPlaying) Object.Destroy(rig); else Object.DestroyImmediate(rig); }
+        }
+
+        static Transform Deep(Transform t, string name)
+        {
+            if (t.name == name) return t;
+            foreach (Transform c in t) { var f = Deep(c, name); if (f != null) return f; }
+            return null;
         }
 
         static void AddActive(System.Collections.Generic.List<Renderer> into, Transform arm)

@@ -6,6 +6,7 @@ kr0's notes on the r6 Breaker (`feedback/human/2026-11-21-breaker-parts-sheet-no
 | --- | --- |
 | `before-after.jpg` | Concept, before and after at equal height: front, three-quarter, shoulders, a mid stride from the side, the knees in stride |
 | `before-probe.jpg`, `after-probe.jpg` | Rest pose: front, three-quarter, side (minigun), back; shoulder close-ups; hip and knee close-ups without the arms |
+| `web-garage-front.jpg`, `web-garage-back.jpg`, `web-raid-chase.jpg` | The release WebGL build of d7b36c5b (built with `tools/web/build.sh`, served locally): the garage turntable front and back, and the raid's chase camera at the drop |
 | `before-stride.jpg`, `after-stride.jpg` | The same with the left leg forward and its knee bent 52 degrees (the walk cycle's deepest bend) |
 
 Captured with `BreakerProbe` (Hardlight > Capture > Breaker probe, or `Hardlight.Runtime.BreakerProbe.Capture(path, 600, stride)` by eval). The garage and raid mechs are built by the same `TripoRig`, so they wear the same fix.

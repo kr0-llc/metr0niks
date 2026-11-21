@@ -1,4 +1,4 @@
-# Foundry industrial zone scale study (ASSET-087..092 r1), 0 CU.
+# Foundry industrial zone scale study (ASSET-093..092 r1), 0 CU.
 # blender -b -P scale_study.py -- <out_dir> [view ...]
 # Builds the hero structures as flat-colour block-outs at the spec sizes, an 8 m crew mech
 # beside each, and renders with Cycles CPU + Freestyle ink lines at night. Scale reference,
