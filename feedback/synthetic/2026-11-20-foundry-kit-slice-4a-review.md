@@ -95,3 +95,42 @@ Exploit fixes EX-2 to EX-8 are in as described: H2 gap 0 (`DistrictProfile.cs`),
 
 - City-planner: the K14 sliver (must-fix 1b), the level-crossing gap (5), H6's floors (6).
 - kr0: EX-1 (in s13 already).
+
+## Round 3 (final)
+
+2026-11-20 · reviewer (read cold) · commits b57295a8 (city-planner s13), 9ab9abbd, 41ccd1fa, 332e85ec, 95c557d8, d4d63960 (implementer), the main merge ab5d6677 and the landmark merge 4c49022e (view only, reviewed apart). Read only: no Unity here; the 409/409 Editor batch is the implementer's.
+
+**Verdict: review-clean.** No must-fix.
+
+**Round 2 items.**
+1. Must-fix 1 (K14 looser than s13): resolved by option (a). Gen leaves the cooling towers' south run's first lattice step open (`FoundryStructure.cs:392-395`, through `Run`'s `skip` rect, `:440-450`), and the test fails on any new pocket cell (`MinPocket` gone, `FoundryStructureTests.cs:719-746`). The check is stricter than before, not weaker; 0 new cells on seeds 1-60 by the note.
+2. `RaidLevel.Foundry` comment: reworded, not reverted (`RaidGen.cs:45`, `hardlight-tdd.md:281`): "read by the views and the hazard rules; a rule that reads it must hash what it reads". The guard is the part that matters and it is in; still no `Sim/`, `Net/` or `Core/` file reads `Level.Foundry` on this branch or on main. Nit below.
+3. K11 independent check: in (`FoundryStructureTests.cs:516-560`), `VoxelGrid.Raycast` from each Perch, SniperSpot and Turret eye to the terminal, the disc edge and lane points within `SightLaneR`, off vs on, with its own 6 m lane walk. Floats are in the test only. 21,720 rays, 9,026 clear off, all clear on.
+4. North strip: asserted (`:298-315`) for housing, fillers, roof cover and the bridge. Nit below.
+5. K6 level crossing: s13 now names rail-held cells (b57295a8), the test marks them -2 and fails a run wider than its band plus 2 x `HallMargin` (`:279-290`). Only the avenue spur run (x 334-396, 62 m) occurs.
+6. H6 floors: s13 makes H6 the one exception (b57295a8); K8 asserts H6 under its lower neighbour's roof less `H6Below` (`:152-153`); new K12 test, plant only, under the roof, 24 m off perches (`:605-643`). The tank draw is still taken before `b.H != 6` (`FoundryStructure.cs:527`), so the stream of every other block is unchanged.
+7. Doc drift: TDD tank 4 x 4 x 5 and none on a 25 m tenement; BOARD city-planner notes say committed and cap 28. Done.
+8. H1 built share: logged apart (`:251-252`); BOARD says H1 is built on 16 of 48 west-road cells (33 percent) on every seed. Done; see fun risks.
+
+**Protocol and pins.** `HlBuild.Protocol` 30; all six test pins say 30 (Flag, Salvage, TuneData, UnknownStop, NetCore x2); the `HlBuild` comment and `hardlight-tdd.md` section 7 say 30. Main is at 28. Structure seeds 1 and 4242, `FoundryGen` 4 and 42 and `FoundryConvoyPair` each re-recorded once, with a dated cause line naming ab5d6677 and round 3 and the old values kept. Level1Solo, Level1SoloWithElite, Level3Pair and DeckJuggernaut keep main's values.
+
+**Determinism.** The round's only `Sim/`/`Core/`/`Net/` change is the `HlBuild` constant. `FoundryStructure.cs` still has no float, double, `Math.Sqrt`, clock, `System.Random` or Unity call (the one hit is the comment at `:94`). The new skip rect is integer. The H6 change keeps the draw count fixed per seed.
+
+### Nits (non-blocking; implementer or the named owner)
+
+- `FoundryStructureTests.cs:308`: the north-strip test `continue`s when no north-row face is found and never counts the seeds it checked, so it could pass on nothing. Count the checked seeds and assert it is above 0 (or 60).
+- `hardlight-tdd.md:230` and `HlBuild.cs:14`: "29: main's pile bunker push (... took 30 when main took 29)". Main is still 28, so this holds only once that push lands. Verifier: at push, read main's `HlBuild.Protocol`, and if anything other than the pile bunker push has taken 29 or 30, re-bump to main's + 1 and fix the comment.
+- `RaidGen.cs:45`, `hardlight-tdd.md:281`: "read by ... the hazard rules" is ahead of the code. The hazards thread should drop "and the hazard rules" if its rules end up reading `Mission`/marks only.
+- s13 "Street wall and fillers" (`design/city-planning.md:277`) lists fence openings every 48 m and at crossings, gates and the tunnel, but not the 4 m south-west corner of the cooling towers (now in the TDD). City-planner: add one clause.
+
+### Fun and exploit risks (carry)
+
+- **H1 reads empty.** It passes K6's 80 percent only through held cells: 33 percent built on every seed, because of the mark rings and sight lines by the ambush pocket near (100, 229). The west road will look like a vacant lot, not a housing street. Question for kr0 and the city-planner: accept, or let D pieces (no voxel, so no sight-line change) line H1's held front.
+- **H6** (46 of 60 seeds, a 20-31 m roof one 4 m climb under a hall roof) still has had no exploit-hunter pass since the audit.
+- EX-1 (one-jet workshop roofs) stays open for kr0 in s13.
+- The 4 m fence corner gap lets a mech (3 m) through but not a walker (5 m). The towers are already reachable through the 12 m openings and K14 finds no pocket, so it is not a hide.
+
+### Open questions (round 3 is the last; to BOARD Open for kr0)
+
+- kr0: EX-1; H1's 33 percent built front.
+- Exploit-hunter: H6.

@@ -593,6 +593,10 @@ Not built: the lurker's "red strip dims" (its strip is `EnemyView.Tripo.cs`'s te
 - **Tests (one Editor batch, Unity 6000.6.5f1, compile 0 errors): 409/409.** FoundryStructureTests 27/27, FoundryGenTests and sweep (FoundryChecks) 44/44, HardlightFoundryStructureSimTests 7/7, GoldenHash 5/5, RaidGenTests 35/35, NetCore 88/88, Flag 21/21, Salvage 25/25, TuneData 16/16, UnknownStop 20/20, FoundryKit 57/57, KitLook 10/10, StreetFog 13/13, InkLook 22/22, DayNightLook 19/19. `npm test` exit 0.
 - `Sim events for the juicer: none` (Gen only).
 
+**Reviewer note, slice 4a round 3, final (2026-11-20; [report](feedback/synthetic/2026-11-20-foundry-kit-slice-4a-review.md), section Round 3).** **Review-clean**, no must-fix. Round 2 must-fix resolved the strict way: the cooling towers' south-west fence corner is open in Gen, and K14 fails on any new pocket cell. Should-fix 2-8 are in: a K11 voxel raycast independent of the generator, the north strip asserted, K6 rail-held runs worded in s13 and capped, H6 one rule with K8/K12 tests, the doc drift fixed, H1's built share logged. Protocol 30 everywhere (main 28); the pins were re-recorded once with cause lines; no `Sim/`/`Core/` change; Gen stays integer, and the H6 tank draw is kept so the streams hold.
+- **Nits:** the north-strip test can pass on zero seeds (`FoundryStructureTests.cs:308`, count them); at push the verifier re-checks main's protocol (30 assumes the pile bunker push takes 29); the `RaidLevel.Foundry` "hazard rules" wording is ahead of the code; s13 should name the 4 m tower-corner fence gap.
+- **Open for kr0:** EX-1 (one-jet workshop roofs); H1 passes K6 only on held cells and is 33 percent built on every seed, so the west road reads empty (accept, or line the held front with D pieces). **Exploit-hunter:** H6 (46 of 60 seeds) has had no pass since the audit.
+
 ## Last 5 decisions
 
 - [GDD-D153](decisions/gdd-decisions.md) (kr0, 2026-11-20, Review Desk, with kr0's change): every non-mission op step is an Unknown stop and checkpoint: Chapel, Night Bazaar or Meet the Defector, equal odds, one of each per op, drawn anew each run.
