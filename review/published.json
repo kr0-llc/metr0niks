@@ -77,9 +77,10 @@
     "art/hardlight/meshes/enforcer/enforcer-upper-arm.gltf.json": "6e088685",
     "art/hardlight/meshes/enforcer/enforcer-wing.gltf.json": "a4abcb02",
     "art/characters/breaker/canon/assembled-r5.gltf.json": "a4342d85",
-    "art/hardlight/meshes/breaker/breaker-r5-pelvis.gltf.json": "ac9320e2",
-    "art/hardlight/meshes/breaker/breaker-r5-shin.gltf.json": "54bc743d",
-    "art/hardlight/meshes/breaker/breaker-r5-thigh.gltf.json": "69700c43"
+    "art/hardlight/meshes/breaker/breaker-r5-pelvis.gltf.json": "ba5c1988",
+    "art/hardlight/meshes/breaker/breaker-r5-shin.gltf.json": "1ac1241f",
+    "art/hardlight/meshes/breaker/breaker-r5-thigh.gltf.json": "6d7db0ef",
+    "art/characters/breaker/canon/assembled-r6.gltf.json": "d8c683ca"
   },
   "audio": {}
 }
