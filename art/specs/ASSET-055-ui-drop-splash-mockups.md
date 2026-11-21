@@ -2,7 +2,7 @@
 id: ASSET-055
 name: "Hardlight drop splash (replaces the briefing): mockups"
 category: ui
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.crew]
 target: ui
@@ -12,7 +12,7 @@ tool: hand
 model: ""
 credit_budget: 0
 reference_images: []
-canon: []
+canon: [art/ui/canon/drop-splash-underpass-v2.jpg, art/ui/canon/drop-splash-smelter-row-v2.jpg, art/ui/canon/drop-splash-freight-yard-v2.jpg]
 tags: [hardlight, ui, mockup, briefing, redesign-r2]
 canon_tags: []
 updated: 2026-11-20
@@ -123,3 +123,5 @@ Flagged mismatches for the build:
 2026-11-20 (Review Desk, sub-20261120215752-890): **fix**, "dn't have to include 'step x of y'. I'd like for the screen sequence to start with the background, then the mech drops in, then the rest comes in." Starred: r6 a, b, c and r4-b glass-quarter (planned district, kept as a draft). Run r7 answers it: stills without the step count and three sequence animatics.
 
 2026-11-20 (Review Desk, sub-20261120223043-567): **fix**, "looking good. raid type on the button. currently they all have instructions to play Uplink Raid rather than convoy or sabotage. otherwise keep as is for now. make sure they are properly animated for the game." Run r8 answers it: mission type on the drop button, a per-type job line, and game-ready layers with a sequence file for the build.
+
+2026-11-21 (Review Desk, sub-20261121000744-803): **keep**, no note. The three r8 stills are canon (`art/ui/canon/drop-splash-{underpass,smelter-row,freight-yard}-v2.jpg`). The game-ready package (ambient loops, Breaker cutouts, `sequence.json`) stays in `art/drafts/ASSET-055/r8/game/` for the build. The v1 drop-splash panels stay as the plates' source; nothing retired.
