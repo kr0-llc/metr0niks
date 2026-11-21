@@ -24,8 +24,9 @@ namespace Hardlight.Gen.Tests
         // fillers, roof cover, the conveyor bridge; kr0 on the Review Desk: q-foundry-kit-housing, q-foundry-kit-roofs, no backwards compatibility).
         // The first Foundry structure record; re-record only with a cause line.
         // Re-recorded 2026-11-20 (Editor batch, Mono), cause: Foundry kit slice 4a review round 2 (integer sight lines, housing off the sight lines and sliding to 12 m lots, H6 on the free part of a slot, H2 party walls, H3 to the map edge, tanks and gates 5 m, fillers 6 m off tenements, the spur fence, flues 24 m off perches). Were 9f837f5ab54558f6, 893fab1a38363a6c.
-        [TestCase(1, "2946eb084150141a")]
-        [TestCase(4242, "d2f6cffc319656fc")]
+        // Re-recorded 2026-11-20 (Editor batch, Mono), cause: the main merge ab5d6677 (protocol 30) and Foundry kit slice 4a review round 3 (the cooling towers' south-west fence corner left open, K14; H6 roof cover plant only, no tank, s13 H6). Were 2946eb084150141a, d2f6cffc319656fc.
+        [TestCase(1, "6144810260d931c2")]
+        [TestCase(4242, "6512ffbeff616764")]
         public void MatchesTheRecordedStructureHash(int seed, string hash)
         {
             string h = On(seed).Level.Grid.Hash().ToString("x16");
@@ -148,6 +149,8 @@ namespace Hardlight.Gen.Tests
                     int bas = ten ? p.TenBase : p.ShopBase, top = ten ? p.TenTop : p.ShopTop;
                     if (h.H == 6)
                     {
+                        Assert.LessOrEqual(h.Height, H6NeighbourRoof(seed, f, h.Rect) - p.H6Below, $"{at}: over its lower neighbour's roof less {p.H6Below} (s13 K8)");
+                        Assert.GreaterOrEqual(h.Floors, p.HousingMinFloors, at);
                         Assert.GreaterOrEqual(h.Height - bas - h.Floors * p.HousingFloor, top, at);
                         Assert.Less(h.Height - bas - h.Floors * p.HousingFloor, top + p.HousingFloor, $"{at}: the top band takes only what a floor cannot");
                     }
@@ -245,7 +248,8 @@ namespace Hardlight.Gen.Tests
                             if (e - k <= 8 && alleys > 0) alleys--; else misses += e - k;
                             k = e;
                         }
-                        int pc = (n - misses) * 100 / n; row.Append($" H{i + 1} {street} {pc}% (held {held} of {n})");
+                        int built = 0; foreach (int st in state) if (st == 1) built++;
+                        int pc = (n - misses) * 100 / n; row.Append($" H{i + 1} {street} {pc}% (built {built}, held {held} of {n})");   // built alone, logged (review round 2)
                         if (pc < 80) fail.AppendLine($"seed {seed}: H{i + 1} front on the {street} {pc}%, held {held} of {n}");
                     }
                 }
@@ -257,7 +261,8 @@ namespace Hardlight.Gen.Tests
 
         // Hall rows at least 70 percent: the avenue (south row), the canyon street (west faces) and the north street, measured within 10 m of
         // the north row's own face line (its faces stand 16-33 m off the street; city-planner 2026-11-20). Allowed: the canyons between
-        // buildings (at most CanyonHi) and a rail band's crossing; H6 counts as built.
+        // buildings (at most CanyonHi) and the front cells within HallMargin of a rail band (a level crossing, the spur along the avenue row; not
+        // capped at CanyonHi, each run at most its band plus 2 x HallMargin and logged with its width; s13 K6, round 2); H6 counts as built.
         [Test, Timeout(1800000)]
         public void K6_HallRowsAreBuilt70Percent_Avenue_CanyonStreet_NorthStreetAtItsFaceLine_Seeds1To60()
         {
@@ -271,11 +276,42 @@ namespace Hardlight.Gen.Tests
                     foreach (var s in samples) { if (s < 0) continue; n++; if (s > 0) built++; }
                     int pc = n == 0 ? 100 : built * 100 / n; row.Append($" {name} {pc}%");
                     if (pc < 70) fail.AppendLine($"seed {seed}: hall row on the {name} {pc}%");
+                    // each rail-held run (section 13 K6: within HallMargin of a rail band) is no wider than its band plus 2 x HallMargin
+                    var ca = f.Profile.CanyonArea; var rail = FoundryGen.RailBand(f.Profile); int hm = f.Profile.HallMargin;
+                    for (int i = 0; i < samples.Length; )
+                    {
+                        if (samples[i] != -2) { i++; continue; }
+                        int j = i; while (j < samples.Length && samples[j] == -2) j++;
+                        int x0 = ca.X0 + i, x1 = ca.X0 + j, band = 0;
+                        foreach (var rb in rail) if (rb.X0 - hm < x1 && x0 < rb.X1 + hm) band = Math.Max(band, rb.W);
+                        row.Append($" [rail-held x {x0}-{x1} {x1 - x0} m, band x extent {band} m]");
+                        if (x1 - x0 > band + 2 * hm) fail.AppendLine($"seed {seed}: {name}: rail-held run x {x0}-{x1} ({x1 - x0} m) wider than its {band} m band plus 2 x {hm}");
+                        i = j;
+                    }
                 }
                 log.AppendLine(row.ToString());
             }
             Console.WriteLine(log.ToString());
             if (fail.Length > 0) Assert.Fail("K6 hall rows:\n" + fail + "\n" + log);
+        }
+
+        // The north street is measured at the north row's face line, so the kit builds nothing in the strip between that line and the street
+        // (section 13 Street wall): no housing block, filler, roof piece or bridge overlaps it.
+        [Test, Timeout(900000)]
+        public void K6_NothingIsBuiltBetweenTheNorthRowsFaceLineAndTheNorthStreet_Seeds1To60()
+        {
+            foreach (int seed in Seeds())
+            {
+                var f = On(seed); var p = f.Profile; var ca = p.CanyonArea; int face = int.MinValue, ns = p.Streets[2].Area.Z0;
+                Assert.AreEqual("north street", p.Streets[2].Name);
+                foreach (var h in f.Halls) if (ca.Contains(h.X0, h.Z0) && h.Z0 != ca.Z0) face = Math.Max(face, h.Z1);
+                if (face == int.MinValue || face >= ns) continue;
+                var strip = new Rect2(ca.X0, face, ca.X1, ns); string at = $"seed {seed}: strip {strip}";
+                foreach (var h in f.Housing) Assert.IsFalse(h.Rect.Overlaps(strip), $"{at}: H{h.H} {h.Rect}");
+                foreach (var x in f.Fillers) Assert.IsFalse(x.Rect.Overlaps(strip), $"{at}: {x.Kind} {x.Rect}");
+                foreach (var c in f.RoofCover) Assert.IsFalse(c.Rect.Overlaps(strip), $"{at}: {c.Kind} {c.Rect}");
+                if (f.Bridge.Built) Assert.IsFalse(f.Bridge.Rect.Overlaps(strip), $"{at}: the bridge {f.Bridge.Rect}");
+            }
         }
 
         // The faces of a housing rect that lie within 10 m of a street, as one-cell strips just inside the rect.
@@ -297,8 +333,8 @@ namespace Hardlight.Gen.Tests
             }
         }
 
-        // The hall rows' fronts, one sample a metre: 1 built, 0 a miss, -1 allowed (a canyon of at most CanyonHi between two counted buildings,
-        // a rail band's crossing). A building counts when its face lies within 10 m of the line: the avenue's edge, the canyon street's edge, the
+        // The hall rows' fronts, one sample a metre: 1 built, 0 a miss, -1 allowed (a canyon of at most CanyonHi between two counted buildings),
+        // -2 allowed and rail-held (within HallMargin of a rail band). A building counts when its face lies within 10 m of the line: the avenue's edge, the canyon street's edge, the
         // north row's face line (its northernmost face).
         static IEnumerable<(string, int[])> HallFronts(FoundryLevel f)
         {
@@ -329,7 +365,7 @@ namespace Hardlight.Gen.Tests
             {
                 int k = x - ca.X0;
                 if (row.Exists(b => b.X0 <= x && x < b.X1 && counts(b))) { a[k] = 1; continue; }
-                if (rail.Exists(rb => rb.Grow(p.HallMargin).Overlaps(new Rect2(x, z0, x + 1, z0 + p.HallDLo)))) { a[k] = -1; continue; }   // a level crossing: no hall fits
+                if (rail.Exists(rb => rb.Grow(p.HallMargin).Overlaps(new Rect2(x, z0, x + 1, z0 + p.HallDLo)))) { a[k] = -2; continue; }   // rail-held: a level crossing or the spur, no hall fits
                 int w = int.MinValue, e = int.MaxValue;
                 foreach (var b in row) { if (!counts(b)) continue; if (b.X1 <= x) w = Math.Max(w, b.X1); if (b.X0 > x) e = Math.Min(e, b.X0); }
                 a[k] = w != int.MinValue && e != int.MaxValue && e - w <= p.CanyonHi ? -1 : 0;
@@ -477,6 +513,52 @@ namespace Hardlight.Gen.Tests
             Assert.Greater(lanes, 60 * 10, "the lane lines are there");
         }
 
+        // K11 by the voxels, apart from the generator's sampler (review round 2): from each Perch, SniperSpot and Turret mark (eye 3.5 m over
+        // it), a float voxel raycast (VoxelGrid.Raycast) to the terminal, to the disc's edge towards the mark and to the lanes (both Convoy
+        // branches walked here every 6 m, within SightLaneR), each ending 2.5 m up: every ray clear with the structure off stays clear with it on.
+        [Test, Timeout(3600000)]
+        public void K11_EveryPerchSniperAndTurretRayClearWithoutTheStructureStaysClear_VoxelRaycast_Seeds1To60()
+        {
+            int rays = 0, clear = 0;
+            foreach (int seed in Seeds())
+            {
+                var on = On(seed); var off = Without(seed); var p = on.Profile;
+                double tx = p.T[0] + 0.5, tz = p.T[1] + 0.5, R = p.SightLaneR;
+                var lane = new List<double[]>();
+                foreach (var q in new[] { p.ConvoyRoute, FoundryGen.BranchB(p) })
+                    for (int k = 0; k + 1 < q.Length; k++)
+                    {
+                        double dx = q[k + 1][0] - q[k][0], dz = q[k + 1][1] - q[k][1]; int n = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(dx * dx + dz * dz) / 6));
+                        for (int i = 0; i <= n; i++) lane.Add(new[] { q[k][0] + dx * i / n + 0.5, q[k][1] + dz * i / n + 0.5 });
+                    }
+                foreach (var m in on.Level.Marks)
+                {
+                    if (m.Kind != MarkKind.SniperSpot && m.Kind != MarkKind.Perch && m.Kind != MarkKind.Turret) continue;
+                    double ex = m.X + 0.5, ey = m.Y + 3.5, ez = m.Z + 0.5;
+                    var ends = new List<double[]> { new[] { tx, tz } };
+                    double hx = ex - tx, hz = ez - tz, hd = Math.Sqrt(hx * hx + hz * hz);
+                    if (hd > 1) ends.Add(new[] { tx + hx * p.SightDiscOut / hd, tz + hz * p.SightDiscOut / hd });
+                    foreach (var l in lane) if (Sq(l[0] - ex) + Sq(l[1] - ez) <= R * R) ends.Add(l);
+                    foreach (var e in ends)
+                    {
+                        rays++;
+                        if (!Ray(off.Level.Grid, ex, ey, ez, e[0], 2.5, e[1])) continue;
+                        clear++;
+                        Assert.IsTrue(Ray(on.Level.Grid, ex, ey, ez, e[0], 2.5, e[1]), $"seed {seed}: {m.Kind} {m.X},{m.Y},{m.Z} to {e[0]:0.#},{e[1]:0.#} clear without the structure, blocked with it");
+                    }
+                }
+            }
+            Console.WriteLine($"K11 voxel rays: {rays}, {clear} clear without the structure");
+            Assert.Greater(clear, 60 * 10, "the rays are there");
+        }
+
+        // A ray from (x, y, z) to (x1, y1, z1) that meets no voxel before it.
+        static bool Ray(VoxelGrid g, double x, double y, double z, double x1, double y1, double z1)
+        {
+            double dx = x1 - x, dy = y1 - y, dz = z1 - z, len = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            return !g.Raycast((float)x, (float)y, (float)z, (float)dx, (float)dy, (float)dz, (float)len, out _, out _, out _);
+        }
+
         // The fixed-point sampler: a line through a box crosses it, one beside or over it does not, at either end of a long line.
         [Test]
         public void Crosses_IsIntegerAndFindsABoxOnTheLine()
@@ -518,6 +600,46 @@ namespace Hardlight.Gen.Tests
                 for (int z = f.Shed.Z0; z < f.Shed.Z1; z++) for (int x = f.Shed.X0; x < f.Shed.X1; x++) Assert.AreEqual(sh, FoundryStructure.TopM(g, x, z), $"seed {seed}: the shed's roof at {x},{z}");
                 foreach (var h in f.Halls) Assert.LessOrEqual(f.RoofCover.FindAll(c => c.Hall >= 0 && f.Halls[c.Hall].Equals(h)).Count, p.FluesHi, $"seed {seed}: flues on {h}");
             }
+        }
+
+        // H6's roof (s13 H6, K12; city-planner round 2): `flat-roof-plant` only, no tank or shack, its top under the lower neighbour hall's roof,
+        // CoverPerchM off every Perch and SniperSpot like all roof cover.
+        [Test, Timeout(900000)]
+        public void K12_H6RoofCoverIsPlantOnly_UnderTheLowerNeighboursRoof_Seeds1To60()
+        {
+            int n = 0, h6 = 0;
+            foreach (int seed in Seeds())
+            {
+                var f = On(seed); var p = f.Profile;
+                h6 += f.Housing.FindAll(h => h.H == 6).Count;
+                foreach (var c in f.RoofCover)
+                {
+                    if (c.House < 0 || f.Housing[c.House].H != 6) continue;
+                    n++; string at = $"seed {seed}: H6 {c.Kind} {c.Rect}";
+                    Assert.AreEqual(RoofPieceKind.Plant, c.Kind, $"{at}: plant only");
+                    Assert.Less(c.Y + c.Height, H6NeighbourRoof(seed, f, f.Housing[c.House].Rect), $"{at}: its top under the lower neighbour's roof");
+                    foreach (var mk in f.Level.Marks) if (mk.Kind == MarkKind.Perch || mk.Kind == MarkKind.SniperSpot) Assert.IsFalse(c.Rect.Grow(p.CoverPerchM).Contains(mk.X, mk.Z), $"{at}: {p.CoverPerchM} m from {mk.Kind} {mk.X},{mk.Z}");
+                }
+            }
+            Console.WriteLine($"H6 blocks {h6}, H6 roof pieces {n} on seeds 1 to 60");
+            Assert.Greater(h6, 0, "no H6 on seeds 1 to 60");
+        }
+
+        // The lower flat roof of the halls either side of an H6 lot in its row (each hall's flat cell by its north edge, read on the
+        // structure-off grid so no bridge or roof piece stands in it): the roof the generator capped H6 under.
+        static int H6NeighbourRoof(int seed, FoundryLevel f, Rect2 r)
+        {
+            var ca = f.Profile.CanyonArea; var g = Without(seed).Level.Grid; int roof = int.MaxValue; Rect2 w = default, e = default;
+            foreach (var h in f.Halls)
+            {
+                if (!ca.Contains(h.X0, h.Z0) || h.Z1 <= r.Z0 || r.Z1 <= h.Z0) continue;
+                if (h.X1 <= r.X0 && (w.W == 0 || h.X1 > w.X1)) w = h;
+                if (h.X0 >= r.X1 && (e.W == 0 || h.X0 < e.X0)) e = h;
+            }
+            if (w.W > 0) roof = Math.Min(roof, FoundryStructure.TopM(g, w.X0 + 1, w.Z1 - 1));
+            if (e.W > 0) roof = Math.Min(roof, FoundryStructure.TopM(g, e.X0 + 1, e.Z1 - 1));
+            Assert.AreNotEqual(int.MaxValue, roof, $"H6 {r}: no hall either side");
+            return roof;
         }
 
         // ---- K14: fillers and housing keep the street reach
@@ -597,12 +719,13 @@ namespace Hardlight.Gen.Tests
         }
 
         // No walled pocket (exploit audit EX-2): no ground cell a mech can stand on (a 3 m footprint) near the structure is more than WalkerNear m
-        // from every cell a walker (a 5 m footprint) reaches from the insertion, unless it was so without the structure.
-        const int WalkerNear = 4, MinPocket = 4;
+        // from every cell a walker (a 5 m footprint) reaches from the insertion, unless it was so without the structure. Strict: one new cell fails
+        // (the cooling towers' south-west fence corner, a one-cell sliver on every seed in round 2, is left open in Gen since round 3).
+        const int WalkerNear = 4;
         [Test, Timeout(3600000)]
         public void K14_TheStructureMakesNoGroundPocketAMechFitsAndAWalkerCannotReach_Seeds1To60()
         {
-            bool[] buf = null; var fail = new StringBuilder(); var log = new StringBuilder();
+            bool[] buf = null; var fail = new StringBuilder();
             foreach (int seed in Seeds())
             {
                 var on = On(seed); var off = Without(seed); var p = on.Profile;
@@ -615,13 +738,10 @@ namespace Hardlight.Gen.Tests
                 var pocketOn = Pockets(on.Level.Grid, buf, near, p.WalkClear);
                 int count = 0; var tiles = new SortedDictionary<int, int>(); int W = on.Level.Grid.W;
                 foreach (var c in pocketOn) if (!pocketOff.Contains(c)) { count++; int t = (c / W / 16) * 1000 + (c % W) / 16; tiles[t] = tiles.TryGetValue(t, out int k) ? k + 1 : 1; }
-                // a tile with fewer than MinPocket new cells is a threshold sliver at a fence corner (one cell at the cooling towers' south-west
-                // corner on every seed), not room to move: logged, not failed
-                var at = new StringBuilder(); bool bad = false;
-                foreach (var kv in tiles) { at.Append($" [{kv.Key % 1000 * 16},{kv.Key / 1000 * 16}]x{kv.Value}"); bad |= kv.Value >= MinPocket; }
-                if (count > 0) (bad ? fail : log).AppendLine($"seed {seed}: {count} new pocket cells in 16 m tiles (x, z):{at}");
+                var at = new StringBuilder();
+                foreach (var kv in tiles) at.Append($" [{kv.Key % 1000 * 16},{kv.Key / 1000 * 16}]x{kv.Value}");
+                if (count > 0) fail.AppendLine($"seed {seed}: {count} new pocket cells in 16 m tiles (x, z):{at}");
             }
-            Console.WriteLine("slivers under " + MinPocket + " cells a tile:\n" + log);
             if (fail.Length > 0) Assert.Fail("walker-proof ground pockets the structure made:\n" + fail);
         }
 

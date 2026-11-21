@@ -389,8 +389,10 @@ namespace Hardlight.Gen
             {
                 var fk = FillerKeep();
                 // the cooling towers' zone edges (no street runs along them): fence
+                // (the south run leaves its first lattice step open: section 12's tower plant stands 3 m inside the south-west corner, and the
+                // closed corner made a slot a mech fits and a walker cannot reach; K14)
                 var ct = p.Zones[4].Area;
-                Run(fk, FillerKind.Fence, ct.X0, ct.Z0, ct.X1, ct.Z0 + p.FillerT, true);
+                Run(fk, FillerKind.Fence, ct.X0, ct.Z0, ct.X1, ct.Z0 + p.FillerT, true, new Rect2(ct.X0, ct.Z0, ct.X0 + p.Lattice, ct.Z0 + p.FillerT));
                 Run(fk, FillerKind.Fence, ct.X0, ct.Z1 - p.FillerT, ct.X1, ct.Z1, true);
                 Run(fk, FillerKind.Fence, ct.X0, ct.Z0 + p.FillerT, ct.X0 + p.FillerT, ct.Z1 - p.FillerT, false);
                 Run(fk, FillerKind.Fence, ct.X1 - p.FillerT, ct.Z0 + p.FillerT, ct.X1, ct.Z1 - p.FillerT, false);
@@ -522,7 +524,7 @@ namespace Hardlight.Gen
                     var b = f.Housing[i]; bool ten = b.Kind == HousingKind.Tenement;
                     var want = new List<RoofPieceKind>();
                     if (ten) { want.Add(RoofPieceKind.Tank); if (Pct(50)) want.Add(RoofPieceKind.Shack); }
-                    else { if (Pct(50)) want.Add(RoofPieceKind.Plant); if (Pct(50)) want.Add(RoofPieceKind.Tank); }
+                    else { if (Pct(50)) want.Add(RoofPieceKind.Plant); if (Pct(50) && b.H != 6) want.Add(RoofPieceKind.Tank); }   // H6: plant only, PlantH under its H6Below (a 5 m tank would top the neighbour's roof; s13 H6)
                     foreach (var k in want)
                     {
                         int ht = k == RoofPieceKind.Tank ? p.TankH : k == RoofPieceKind.Shack ? p.ShackH : p.PlantH;
