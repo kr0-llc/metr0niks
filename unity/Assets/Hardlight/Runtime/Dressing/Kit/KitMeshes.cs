@@ -3,15 +3,24 @@ using UnityEngine;
 
 namespace Hardlight.Runtime.Dressing
 {
-    // The merge target of one kit chunk at one LOD: one vertex stream, a triangle list per material (the set material, then the glow).
+    // The merge target of one kit chunk at one LOD: one vertex stream, a triangle list per material slot: set F and its glow, set H (the
+    // housing, slice 4b) and its glow, and the two shop neons (housing bases only). DistrictView.Kit binds a material to each slot.
     public sealed class KitBuffer
     {
+        public const int Slots = 6, SetF = 0, GlowF = 1, SetH = 2, GlowH = 3, NeonPink = 4, NeonCyan = 5;
         public readonly List<Vector3> V = new List<Vector3>(), N = new List<Vector3>();
         public readonly List<Color32> C = new List<Color32>();
         public readonly List<Vector2> Uv = new List<Vector2>();
-        public readonly List<int> Tri = new List<int>(), Glow = new List<int>();
-        public int Triangles => (Tri.Count + Glow.Count) / 3;
-        public void Clear() { V.Clear(); N.Clear(); C.Clear(); Uv.Clear(); Tri.Clear(); Glow.Clear(); }
+        public readonly List<int>[] Sub = { new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>() };
+        /// The set F material's and the set F glow's triangle lists (slots 0 and 1).
+        public List<int> Tri => Sub[SetF];
+        public List<int> Glow => Sub[GlowF];
+        /// Indices on a scheduled glow material (F or H): the panes the night schedule lights.
+        public int Scheduled => Sub[GlowF].Count + Sub[GlowH].Count;
+        /// Indices on a shop neon material.
+        public int Neon => Sub[NeonPink].Count + Sub[NeonCyan].Count;
+        public int Triangles { get { int n = 0; foreach (var l in Sub) n += l.Count; return n / 3; } }
+        public void Clear() { V.Clear(); N.Clear(); C.Clear(); Uv.Clear(); foreach (var l in Sub) l.Clear(); }
     }
 
     // The kit pieces, written straight into a chunk's buffer in district space, so a chunk is one mesh and no per-instance renderer exists.
@@ -28,30 +37,44 @@ namespace Hardlight.Runtime.Dressing
     {
         public const int AtlasSize = 256, Strips = 4, StripPanel = 0, StripTrim = 1, StripPane = 2, StripDoor = 3, StripRoof = 4;   // the placeholder draws 4; roof reads its panel
         public const string Prefix = "kit-f-", AtlasName = "foundry-kit-f-trim";
+        public const string PrefixH = "kit-h-", AtlasNameH = "foundry-kit-h-trim";   // the housing set (ASSET-086, slice 4b)
+        /// The GLB name prefix of a set: H draws the housing pieces, every other set the Foundry pieces (St and I borrow them until their own sets).
+        public static string PrefixOf(KitSet s) => s == KitSet.H ? PrefixH : Prefix;
         const int L = 1, R = 2, Bo = 4, T = 8, AllEdges = 15;
         const float PaneBack = 0.08f, PlateRise = 0.13f, PipeW = 0.3f;
         /// How far a code-built pipe stands off the wall (its back half, seen from nowhere, is the only face that may look into the wall).
         public const float PipeZ0 = 0.2f;
 
         static KitBuffer buf; static Vector3 org, ax, ou; static float uShift; static int[] remap = new int[256];
+        static List<int> setL, glowL, neonL; static float[] sv;   // the instance's set: its material slots and strip table; a neon shopfront's slot
         static readonly KitBuffer scratch = new KitBuffer();
         static readonly Color32 White = new Color32(255, 255, 255, 255);
 
         // The V range (low, high) of each strip in the atlas: the placeholder's quarters, or the real atlas's (HlMeshRefs, from trim_layout.json).
         static readonly float[] placeholderV = { 0.02f, 0.23f, 0.27f, 0.48f, 0.52f, 0.73f, 0.77f, 0.98f, 0.02f, 0.23f };
-        static readonly float[] stripV = (float[])placeholderV.Clone();
+        static readonly float[] stripV = (float[])placeholderV.Clone(), stripH = (float[])placeholderV.Clone();
 
-        /// Sets the strips the code-built pieces map to (10 values: panel, trim, pane, door, roof, each low and high V; an older 8-value table
-        /// reads its panel for the roof); null restores the placeholder's.
+        /// Sets the strips the set F code-built pieces map to (10 values: panel, trim, pane, door, roof, each low and high V; an older 8-value
+        /// table reads its panel for the roof); null restores the placeholder's, for both sets.
         public static void SetStrips(float[] v)
         {
+            Fill(stripV, v);
+            if (v == null) Fill(stripH, null);
+        }
+
+        /// Sets one set's strip table (H: the housing atlas, trim_layout_h.json); every set but H shares set F's.
+        public static void SetStrips(KitSet set, float[] v) => Fill(set == KitSet.H ? stripH : stripV, v);
+
+        static void Fill(float[] dst, float[] v)
+        {
             var src = v != null && v.Length >= 8 ? v : placeholderV;
-            for (int i = 0; i < 8; i++) stripV[i] = Mathf.Clamp01(src[i]);
-            stripV[8] = Mathf.Clamp01(src.Length >= 10 ? src[8] : src[0]); stripV[9] = Mathf.Clamp01(src.Length >= 10 ? src[9] : src[1]);
+            for (int i = 0; i < 8; i++) dst[i] = Mathf.Clamp01(src[i]);
+            dst[8] = Mathf.Clamp01(src.Length >= 10 ? src[8] : src[0]); dst[9] = Mathf.Clamp01(src.Length >= 10 ? src[9] : src[1]);
         }
 
         /// The V range (low, high) of a strip as the code-built pieces map it now (tests).
         public static Vector2 StripRange(int strip) => new Vector2(stripV[strip * 2], stripV[strip * 2 + 1]);
+        public static Vector2 StripRange(KitSet set, int strip) { var t = set == KitSet.H ? stripH : stripV; return new Vector2(t[strip * 2], t[strip * 2 + 1]); }
 
         /// The placeholder trim atlas: four horizontal strips (panel, trim, pane, door), value and dark ink lines only; U tiles every 4 m.
         public static Texture2D BuildAtlas()
@@ -92,44 +115,52 @@ namespace Hardlight.Runtime.Dressing
         }
         const byte RMass = 0, RTrim = 1, RGlow = 2, RGlass = 3;
         static readonly Dictionary<string, Src> srcs = new Dictionary<string, Src>();
-        static Dictionary<string, List<string>> byPiece;   // piece id -> the names (without prefix and LOD) of its GLBs, sorted
+        static Dictionary<string, List<string>> byPiece, byPieceH;   // piece id -> the names (without prefix and LOD) of its GLBs, sorted (set F, set H)
         static readonly List<string> pick = new List<string>();
         // Names the art may use for a piece section 13 has one id for (the art README lists them as gaps): the id they stand for.
         static readonly string[][] Alias = { new[] { "downpipe", "pipe-run" }, new[] { "furnace-window-strip", "bay-furnace-band" }, new[] { "furnace-strip", "bay-furnace-band" },
             new[] { "roller-door", "bay-loading-door" }, new[] { "personnel-door", "bay-loading-door" }, new[] { "bay-personnel-door", "bay-loading-door" } };
 
         /// Forgets the read pieces (after Rebuild Mesh Refs, or a test that swaps them).
-        public static void ResetSources() { srcs.Clear(); byPiece = null; }
+        public static void ResetSources() { srcs.Clear(); byPiece = null; byPieceH = null; }
 
-        /// The names of the kit GLBs that reached the runtime (without the prefix and the LOD suffix), by piece id.
+        /// The names of the kit GLBs that reached the runtime (without the prefix and the LOD suffix), by piece id: set F, or a set's.
         public static IReadOnlyDictionary<string, List<string>> GlbNames { get { Index(); return byPiece; } }
+        public static IReadOnlyDictionary<string, List<string>> GlbNamesOf(KitSet set) { Index(); return set == KitSet.H ? byPieceH : byPiece; }
 
         /// Triangles of a GLB piece at a LOD (name without the prefix and LOD suffix), or -1 if it is not there.
-        public static int GlbTriangles(string name, int lod) { var s = Load(Prefix + name + "-lod" + lod); return s != null ? s.Tris : -1; }
+        public static int GlbTriangles(string name, int lod) => GlbTriangles(KitSet.F, name, lod);
+        public static int GlbTriangles(KitSet set, string name, int lod) { var s = Load(PrefixOf(set) + name + "-lod" + lod); return s != null ? s.Tris : -1; }
         /// The authored size of a GLB piece (metres), or zero.
-        public static Vector3 GlbSize(string name, int lod) { var s = Load(Prefix + name + "-lod" + lod); return s != null ? s.Size : Vector3.zero; }
+        public static Vector3 GlbSize(string name, int lod) => GlbSize(KitSet.F, name, lod);
+        public static Vector3 GlbSize(KitSet set, string name, int lod) { var s = Load(PrefixOf(set) + name + "-lod" + lod); return s != null ? s.Size : Vector3.zero; }
         /// The low corner of a GLB piece after the import fold (metres from its pivot), or zero.
-        public static Vector3 GlbLow(string name, int lod) { var s = Load(Prefix + name + "-lod" + lod); return s != null ? s.Lo : Vector3.zero; }
+        public static Vector3 GlbLow(string name, int lod) => GlbLow(KitSet.F, name, lod);
+        public static Vector3 GlbLow(KitSet set, string name, int lod) { var s = Load(PrefixOf(set) + name + "-lod" + lod); return s != null ? s.Lo : Vector3.zero; }
 
         static void Index()
         {
             if (byPiece != null) return;
-            byPiece = new Dictionary<string, List<string>>();
+            byPiece = new Dictionary<string, List<string>>(); byPieceH = new Dictionary<string, List<string>>();
             var refs = HlMeshRefs.Instance;
             if (refs == null || refs.entries == null) return;
             foreach (var e in refs.entries)
             {
-                if (e == null || e.mesh == null || e.name == null || !e.name.StartsWith(Prefix) || !e.name.EndsWith("-lod0")) continue;
-                string core = e.name.Substring(Prefix.Length, e.name.Length - Prefix.Length - 5);
+                if (e == null || e.mesh == null || e.name == null || !e.name.EndsWith("-lod0")) continue;
+                bool h = e.name.StartsWith(PrefixH);
+                if (!h && !e.name.StartsWith(Prefix)) continue;
+                var into = h ? byPieceH : byPiece; int pre = h ? PrefixH.Length : Prefix.Length;
+                string core = e.name.Substring(pre, e.name.Length - pre - 5);
                 string best = null;
                 foreach (var p in KitCatalog.Pieces)
                     if ((core == p.Id || core.StartsWith(p.Id + "-")) && (best == null || p.Id.Length > best.Length)) best = p.Id;
                 if (best == null) foreach (var a in Alias) if (core == a[0] || core.StartsWith(a[0] + "-")) { best = a[1]; break; }
                 if (best == null) continue;
-                if (!byPiece.TryGetValue(best, out var list)) byPiece[best] = list = new List<string>();
+                if (!into.TryGetValue(best, out var list)) into[best] = list = new List<string>();
                 list.Add(core);
             }
             foreach (var l in byPiece.Values) l.Sort(string.CompareOrdinal);
+            foreach (var l in byPieceH.Values) l.Sort(string.CompareOrdinal);
         }
 
         static Src Load(string name)
@@ -198,13 +229,14 @@ namespace Hardlight.Runtime.Dressing
             int k = KitCatalog.IndexOf(p.Id);
             // a base-zone bay-blank on the smelter or the spire borrows the bay-blank-base piece (the 8 m base bay with its plinth)
             string id = k == KitCatalog.BayBlank && it.Zone == KitZone.Base ? "bay-blank-base" : p.Id;
-            if (!byPiece.TryGetValue(id, out var all) || all.Count == 0) return null;
+            string pre = PrefixOf(it.Set);
+            if (!(it.Set == KitSet.H ? byPieceH : byPiece).TryGetValue(id, out var all) || all.Count == 0) return null;
             pick.Clear();
             if (it.Face == KitPlan.Roof && p.Shape == KitShape.Run) return null;   // a roof deck: code-built (no flat roof GLB)
             if (k == KitCatalog.PipeRun)
             {
                 bool down = it.Variant == KitPlan.VDown;   // pipe-run stands (a downpipe, 1 x 4), pipe-run-h lies (4 x 1): told apart by their shape
-                foreach (var nm in all) { var s = Load(Prefix + nm + "-lod0"); if (s != null && (s.Size.y > s.Size.x) == down) pick.Add(nm); }
+                foreach (var nm in all) { var s = Load(pre + nm + "-lod0"); if (s != null && (s.Size.y > s.Size.x) == down) pick.Add(nm); }
             }
             else if (k == KitCatalog.CornerPier)
             {
@@ -231,10 +263,11 @@ namespace Hardlight.Runtime.Dressing
                 if (it.Variant != KitPlan.VSlope) return null;   // the cap over the voxel tooth stays code-built: it must wrap the tooth's box
                 pick.AddRange(all);
             }
+            else if (k == KitCatalog.Parapet) { foreach (var nm in all) if (nm == p.Id) pick.Add(nm); }   // not the H roof deck tile (`parapet-deck`): the deck is code-built
             else pick.AddRange(all);
             if (pick.Count == 0) return null;
             string name = k == KitCatalog.BayBlank || k == KitCatalog.BayBlankBase || k == KitCatalog.BayWindow ? pick[(it.Variant + it.U / KitCatalog.Bay) % pick.Count] : pick[0];
-            return Load(Prefix + name + "-lod" + lod);
+            return Load(pre + name + "-lod" + lod);
         }
 
         // Writes a GLB piece over [x0, x1] along, [0, h] up, out from the wall by Skin (a roof piece: over the instance's depth, from Skin up).
@@ -243,6 +276,8 @@ namespace Hardlight.Runtime.Dressing
             bool roof = it.Face == KitPlan.Roof, glowOn = p.Glow || p.Window || p.NorthLight, flipZ = roof && s.RidgeLow;
             bool litGlass = p.Window;   // a window's glass role is its pane: on the glow material, lit by the night schedule from its roll (vertex alpha)
             var paneCol = PaneWhite(p, it);
+            // a shopfront in neon (KitPlan.VNeonPink / VNeonCyan, housing bases only): its display and transom (the glow role) on the neon material, always lit
+            var neonCol = new Color32(255, 255, 255, Feel.HlLook.KitAlwaysLit);
             var dark = new Color32((byte)(mass.r * 0.33f), (byte)(mass.g * 0.33f), (byte)(mass.b * 0.33f), 255);
             // the authored slot: whole metres along and up (a bay 4, a base 8, a pier 16; a pipe's 0.69 m is a 1 m slot), the roof's own depth and rise
             float nw = Nominal(s.Size.x), nh = roof ? s.Size.y : Nominal(s.Size.y);
@@ -255,7 +290,8 @@ namespace Hardlight.Runtime.Dressing
             float above = pier ? (h - KitCatalog.HallBase) / (nh - KitCatalog.HallBase) : 1f;
             // free variety: every atlas strip repeats under a 4 m U shift, so a shift by variant and tone picks another window pattern,
             // plate and streak set (two neighbouring bays differ in variant, two neighbouring buildings in tone)
-            float du = roof ? uShift : ((it.Variant + it.Tone) % 4) * 0.25f;
+            // (set H adds the bay index, so a housing face's windows, boards and brick patches change bay to bay: ASSET-086 "Variety")
+            float du = roof ? uShift : ((it.Variant + it.Tone + (it.Set == KitSet.H ? it.U / KitCatalog.Bay : 0)) % 4) * 0.25f;
             float yo = roof ? KitCatalog.Skin : 0f, zo = roof ? 0f : KitCatalog.Skin;
             // a pack wall piece's back plate lies on the wall facing into it, never seen: its vertices and triangles are left out
             bool cull = p.WallClutter && p.Pack;
@@ -273,14 +309,14 @@ namespace Hardlight.Runtime.Dressing
                 buf.V.Add(org + ax * pp.x + Vector3.up * pp.y + ou * pp.z);
                 buf.N.Add((ax * pn.x + Vector3.up * pn.y + ou * pn.z).normalized);
                 byte role = s.Role[i];
-                buf.C.Add(role == RMass ? mass : role == RTrim ? trim : (role == RGlow && glowOn) || (role == RGlass && litGlass) ? paneCol : dark);
+                buf.C.Add(role == RMass ? mass : role == RTrim ? trim : role == RGlow && neonL != null ? neonCol : (role == RGlow && glowOn) || (role == RGlass && litGlass) ? paneCol : dark);
                 buf.Uv.Add(new Vector2(s.Uv[i].x + du, s.Uv[i].y));
             }
             for (int t = 0; t + 2 < s.Tri.Length; t += 3)
             {
                 int a = s.Tri[t], b = s.Tri[t + 1], c = s.Tri[t + 2];
                 if (remap[a] < 0 || remap[b] < 0 || remap[c] < 0) continue;
-                var list = (s.Role[a] == RGlow && glowOn) || (s.Role[a] == RGlass && litGlass) ? buf.Glow : buf.Tri;
+                var list = s.Role[a] == RGlow && neonL != null ? neonL : (s.Role[a] == RGlow && glowOn) || (s.Role[a] == RGlass && litGlass) ? glowL : setL;
                 list.Add(remap[a]);
                 if (flipZ) { list.Add(remap[c]); list.Add(remap[b]); } else { list.Add(remap[b]); list.Add(remap[c]); }
             }
@@ -317,12 +353,25 @@ namespace Hardlight.Runtime.Dressing
             triangles = scratch.Triangles; vertices = scratch.V.Count;
         }
 
+        /// The material slots (KitBuffer.SetF .. NeonCyan, a bit each) one instance draws on at a LOD (the draw call count).
+        public static int SlotMask(in KitInstance it, int lod)
+        {
+            scratch.Clear();
+            Append(scratch, it, lod, White, White);
+            int m = 0;
+            for (int k = 0; k < KitBuffer.Slots; k++) if (scratch.Sub[k].Count > 0) m |= 1 << k;
+            return m;
+        }
+
         /// Writes an instance into a buffer at a LOD (0 or 1), in district space (the voxel grid's metres; the street top is y = 1).
         public static void Append(KitBuffer b, in KitInstance it, int lod, Color32 mass, Color32 trim)
         {
             if (!KitCatalog.TryGet(it.Piece, out var p) || !p.Built) return;
             if (p.Clutter && lod > 0) return;                   // clutter ends with the LOD0 ring
             buf = b;
+            bool hs = it.Set == KitSet.H; int ns = NeonSlot(it);
+            setL = b.Sub[hs ? KitBuffer.SetH : KitBuffer.SetF]; glowL = b.Sub[hs ? KitBuffer.GlowH : KitBuffer.GlowF]; sv = hs ? stripH : stripV;
+            neonL = ns >= 0 ? b.Sub[ns] : null;   // a neon shopfront: every glow face of it goes to the neon slot
             int f = it.Face < 0 || it.Face > KitPlan.Roof ? 0 : it.Face;
             org = new Vector3(it.X, 1 + it.Y, it.Z);
             ax = new Vector3(KitPlan.AlongX[f], 0, KitPlan.AlongZ[f]); ou = new Vector3(KitPlan.OutX[f], 0, KitPlan.OutZ[f]);
@@ -351,6 +400,7 @@ namespace Hardlight.Runtime.Dressing
             if (p.Shape == KitShape.Pipe) { Pipe(it, p, trim); buf = null; return; }
             if (p.Shape == KitShape.Post) { Post(it, p, trim); buf = null; return; }
             if (KitCatalog.IndexOf(p.Id) == KitCatalog.Canopy) { Panel(0, w, h * 0.5f, h, 0, p.Relief, p.Bevel, AllEdges, true, trim, trim, StripTrim, 0); buf = null; return; }   // code-built stand-in: a slab
+            if (KitCatalog.IndexOf(p.Id) == KitCatalog.FireEscape) { Escape(it, p, trim); buf = null; return; }
             Opening(p, it, w, h, out float oxa, out float oxb, out float oya, out float oyb);
             if (flat)
             {
@@ -494,13 +544,28 @@ namespace Hardlight.Runtime.Dressing
 
         // A framed piece's pane: the furnace band and every window are the glow material (white vertex colour, the warm comes from the
         // material; the alpha is the pane's roll, PaneWhite), a door leaf is the wall's colour.
-        static Color32 PaneColour(KitPiece p, in KitInstance it, Color32 mass) => p.Glow || p.Window ? PaneWhite(p, it) : mass;
+        static Color32 PaneColour(KitPiece p, in KitInstance it, Color32 mass) =>
+            NeonSlot(it) >= 0 ? new Color32(255, 255, 255, Feel.HlLook.KitAlwaysLit) : p.Glow || p.Window ? PaneWhite(p, it) : mass;
+
+        /// The neon slot a shopfront's display draws on (KitPlan.VNeonPink or VNeonCyan on a bay-workshop-front), or -1: shop neon is a housing
+        /// base's only (section 13 rule 5).
+        public static int NeonSlot(in KitInstance it) =>
+            it.Piece != KitCatalog.BayWorkshopFront || it.Zone != KitZone.Base ? -1 : it.Variant == KitPlan.VNeonPink ? KitBuffer.NeonPink : it.Variant == KitPlan.VNeonCyan ? KitBuffer.NeonCyan : -1;
+
 
         /// A glow-submesh vertex: white, its alpha the night schedule's roll (HlInkLit _KitWin; HlLook.KitWindowOn is the twin): 255 always lit
         /// (the furnace band), a window's or north light's roll otherwise (HlLook.KitRollAlpha of KitInstance.Roll, 0..251), so never every
         /// pane at once.
         public static Color32 PaneWhite(KitPiece p, in KitInstance it) =>
             new Color32(255, 255, 255, p.Glow ? Feel.HlLook.KitAlwaysLit : Feel.HlLook.KitRollAlpha(it.Roll));
+
+        // A fire escape floor (code-built stand-in): its deck at the floor line, 1.5 m out, and the outer rail, a metre high.
+        static void Escape(in KitInstance it, KitPiece p, Color32 col)
+        {
+            float w = it.W, d = p.Relief, y = 0.05f;
+            QuadV(P(0, y, KitCatalog.Skin), P(w, y, KitCatalog.Skin), P(w, y, d), P(0, y, d), Vector3.up, col, StripTrim, 0.5f, 0.5f, 0.5f, 0.5f, false);
+            Quad(P(0, y, d), P(w, y, d), P(w, 1f, d), P(0, 1f, d), Vector3.forward, col, StripTrim, 0, false);
+        }
 
         static Vector3 P(float x, float y, float z) => new Vector3(x, y, z);
 
@@ -641,7 +706,7 @@ namespace Hardlight.Runtime.Dressing
             var wn = (ax * n.x + Vector3.up * n.y + ou * n.z).normalized;
             int i0 = buf.V.Count;
             Vert(a, wn, col, StripTrim, 0); Vert(b, wn, col, StripTrim, 0); Vert(c, wn, col, StripTrim, 0);
-            buf.Tri.Add(i0); buf.Tri.Add(i0 + 1); buf.Tri.Add(i0 + 2);
+            setL.Add(i0); setL.Add(i0 + 1); setL.Add(i0 + 2);
         }
 
         // One quad in piece space, turned to face hint, with its own four vertices (hard normals). vh > 0 maps the strip over the piece
@@ -653,7 +718,7 @@ namespace Hardlight.Runtime.Dressing
             var wn = (ax * n.x + Vector3.up * n.y + ou * n.z).normalized;
             int i0 = buf.V.Count;
             Vert(a, wn, col, strip, vh); Vert(b, wn, col, strip, vh); Vert(c, wn, col, strip, vh); Vert(d, wn, col, strip, vh);
-            var list = glow ? buf.Glow : buf.Tri;
+            var list = glow ? neonL ?? glowL : setL;
             list.Add(i0); list.Add(i0 + 1); list.Add(i0 + 2); list.Add(i0); list.Add(i0 + 2); list.Add(i0 + 3);
         }
 
@@ -661,7 +726,7 @@ namespace Hardlight.Runtime.Dressing
         {
             buf.V.Add(org + ax * p.x + Vector3.up * p.y + ou * p.z);
             buf.N.Add(wn); buf.C.Add(col);
-            float lo = stripV[strip * 2], hi = stripV[strip * 2 + 1];
+            float lo = sv[strip * 2], hi = sv[strip * 2 + 1];
             buf.Uv.Add(vh > 0f ? new Vector2(p.x / KitCatalog.Bay + uShift, lo + (hi - lo) * Mathf.Clamp01(p.y / vh)) : new Vector2(0.5f, (lo + hi) * 0.5f));
         }
 
@@ -671,11 +736,11 @@ namespace Hardlight.Runtime.Dressing
             var n = Vector3.Cross(b - a, d - a);
             if (Vector3.Dot(n, hint) < 0f) { var t = b; b = d; d = t; n = -n; float tv = vb; vb = vd; vd = tv; }
             var wn = (ax * n.x + Vector3.up * n.y + ou * n.z).normalized;
-            float lo = stripV[strip * 2], hi = stripV[strip * 2 + 1];
+            float lo = sv[strip * 2], hi = sv[strip * 2 + 1];
             int i0 = buf.V.Count;
             void V(Vector3 p, float v) { buf.V.Add(org + ax * p.x + Vector3.up * p.y + ou * p.z); buf.N.Add(wn); buf.C.Add(col); buf.Uv.Add(new Vector2(p.x / KitCatalog.Bay + uShift, lo + (hi - lo) * Mathf.Clamp01(v))); }
             V(a, va); V(b, vb); V(c, vc); V(d, vd);
-            var list = glow ? buf.Glow : buf.Tri;
+            var list = glow ? neonL ?? glowL : setL;
             list.Add(i0); list.Add(i0 + 1); list.Add(i0 + 2); list.Add(i0); list.Add(i0 + 2); list.Add(i0 + 3);
         }
     }

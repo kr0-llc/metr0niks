@@ -10,7 +10,9 @@ namespace Hardlight.Runtime.Dressing
     public enum KitZone : byte { Base, Middle, Top, Roof }
     // The section 12 kinds the kit dresses (slice 2): halls, the flank shed, the smelter, the weigh-gate's scale house and the control spire's
     // base. Cooling towers, gantries and the spire top are landmarks (slice 3); the depot is a yard, not a mass.
-    public enum KitBuilding : byte { Hall, Shed, Smelter, ScaleHouse, Spire }
+    // Slice 4b adds the housing blocks FoundryStructure builds (H1 to H6, design/city-planning.md section 13 Housing): tenements and
+    // workshop blocks, set H, on the H material and the H atlas (ASSET-086).
+    public enum KitBuilding : byte { Hall, Shed, Smelter, ScaleHouse, Spire, Tenement, Workshop }
     // How KitMeshes builds a piece in code until its .glb exists (slice 2): None = no mesh yet.
     public enum KitShape : byte { None, Panel, Plated, Framed, Pier, Run, Cap, Pipe, Post }
 
@@ -33,6 +35,7 @@ namespace Hardlight.Runtime.Dressing
     {
         // ---- the grid (section 13 "Grid"; every number a tunable)
         public const int Bay = 4, Floor = 4, HallBase = 8, TopBand = 4, CornerMin = 2, CornerMax = 4;
+        public const int HouseFloor = 3, HouseBase = 4;   // housing: 3 m floors over a 4 m base (section 13 Grid), the top band takes the rest
         public const int ClearUnder = 12;                 // K10: nothing hangs lower than this over a street, apron, plaza, lane, rail or pad cell
         public const float Skin = 0.02f, MaxRelief = 0.5f;  // a skin sits this proud of the voxel face; a D piece's relief cap unless its row says more
 
@@ -88,10 +91,10 @@ namespace Hardlight.Runtime.Dressing
             Win(D("bay-window-pair", S(KitSet.F), KitShape.Framed, 0.3f, 0.08f, 0.7f, false, BayTri0, BayTri1)),   // two narrow windows on one sill (kr0's id)
             D("bay-furnace-band", S(KitSet.F), KitShape.Framed, 0.4f, 0.1f, 0.5f, true, BayTri0, BayTri1),
             D("bay-blank-base", S(KitSet.F), KitShape.Panel, 0.45f, 0.12f, 0f, false, BayTri0, BayTri1),             // bay-blank at the 8 m base, with its plinth (kr0's id)
-            D("bay-shutter", S(KitSet.H)),
+            D("bay-shutter", S(KitSet.H), KitShape.Framed, 0.4f, 0.1f, 0.6f, false, BayTri0, BayTri1),                     // a roller shutter on a housing base (ASSET-086; its curtain AwnTeal)
             D("bay-loading-door", S(KitSet.F), KitShape.Framed, 0.5f, 0.1f, 0.75f, false, BayTri0, BayTri1),
             D("bay-loading-door-4", S(KitSet.F), KitShape.Framed, 0.5f, 0.1f, 0.75f, false, BayTri0, BayTri1),       // the 4 m personnel door bay (kr0's id)
-            D("bay-workshop-front", S(KitSet.H)),
+            Win(D("bay-workshop-front", S(KitSet.H), KitShape.Framed, 0.3f, 0.08f, 0.6f, false, BayTri0, BayTri1)),        // a shopfront: its display is a lit window (WinWarm on the schedule, or shop neon)
             D("bay-plated", S(KitSet.F, KitSet.H), KitShape.Plated, 0.3f, 0.1f, 0.5f, false, BayTri0, BayTri1),
             D("corner-pier", All, KitShape.Pier, 0.5f, 0.15f, 0f, false, PierTri0, PierTri1),
             D("pier-buttress", S(KitSet.F, KitSet.I)),
@@ -111,7 +114,7 @@ namespace Hardlight.Runtime.Dressing
             Pk(WallClut(D("pipe-stack", S(KitSet.F, KitSet.I), KitShape.Pipe, 0.3f, 0.05f, 0f, false, ClutterTri0, ClutterTri1))),   // a riser one floor tall on a bay line (section 13 row; pack, CC0)
             D("cable-bundle", S(KitSet.H, KitSet.F)),
             D("sign-arm", S(KitSet.H)),
-            D("fire-escape", S(KitSet.H)),
+            Clut(D("fire-escape", S(KitSet.H), KitShape.Panel, FireEscapeOut, 0.05f, 0f, false, ClutterTri0, ClutterTri1)),   // one floor of a fire escape, 1.5 m out (its section 13 row); tenements, one a face
             D("balcony-cage", S(KitSet.H)),
             St("ladle-gantry", S(KitSet.F)),
             St("smelter-stack", S(KitSet.F)),
@@ -133,12 +136,14 @@ namespace Hardlight.Runtime.Dressing
 
         /// How far the canopy stands out of the wall: section 13's 2 m, over margin cells only.
         public const float CanopyOut = 2f;
+        /// How far a fire escape stands out of the wall (its section 13 row: 1.5 m), over a housing lot's own pavement only.
+        public const float FireEscapeOut = 1.5f;
 
         public static readonly int BayBlank = IndexOf("bay-blank"), BayWindow = IndexOf("bay-window"), BayFurnaceBand = IndexOf("bay-furnace-band"), BayLoadingDoor = IndexOf("bay-loading-door"),
             BayPlated = IndexOf("bay-plated"), CornerPier = IndexOf("corner-pier"), Parapet = IndexOf("parapet"), Cornice = IndexOf("cornice"),
             SawtoothRoofSegment = IndexOf("sawtooth-roof-segment"), PipeRun = IndexOf("pipe-run"),
             BayWindowPair = IndexOf("bay-window-pair"), BayBlankBase = IndexOf("bay-blank-base"), BayLoadingDoor4 = IndexOf("bay-loading-door-4"), PipeRunH = IndexOf("pipe-run-h"),
-            Canopy = IndexOf("canopy"), WallAc = IndexOf("wall-ac"), PipeStack = IndexOf("pipe-stack"), CanopyPost = IndexOf("canopy-post"), DoorMetalSide = IndexOf("door-metal-side");
+            Canopy = IndexOf("canopy"), BayShutter = IndexOf("bay-shutter"), BayWorkshopFront = IndexOf("bay-workshop-front"), FireEscape = IndexOf("fire-escape"), WallAc = IndexOf("wall-ac"), PipeStack = IndexOf("pipe-stack"), CanopyPost = IndexOf("canopy-post"), DoorMetalSide = IndexOf("door-metal-side");
 
         /// True for an id section 13 lists (K15): the kit places no other piece.
         public static bool InSection13(int index) => index >= 0 && index < Section13;

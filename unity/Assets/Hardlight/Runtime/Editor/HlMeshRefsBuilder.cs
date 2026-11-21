@@ -47,14 +47,17 @@ namespace Hardlight.Runtime
                 }
                 entries.Add(new HlMeshRefs.Entry { name = name, mesh = mf.sharedMesh, texture = tex });
             }
-            float[] strips = new float[0];
-            var atlas = KitAtlas(out strips);
+            float[] strips = new float[0], stripsH = new float[0];
+            var atlas = KitAtlas(KitAtlasName, KitLayout, out strips);
             if (atlas != null) entries.Add(new HlMeshRefs.Entry { name = KitAtlasName, mesh = null, texture = atlas });
+            var atlasH = KitAtlas(KitAtlasNameH, KitLayoutH, out stripsH);   // the housing set (ASSET-086, slice 4b)
+            if (atlasH != null) entries.Add(new HlMeshRefs.Entry { name = KitAtlasNameH, mesh = null, texture = atlasH });
             entries.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
             var refs = AssetDatabase.LoadAssetAtPath<HlMeshRefs>(RefsPath);
             if (refs == null) { refs = ScriptableObject.CreateInstance<HlMeshRefs>(); AssetDatabase.CreateAsset(refs, RefsPath); }
             refs.entries = entries.ToArray();
             refs.foundryKitStrips = strips;
+            refs.foundryKitStripsH = stripsH;
             EditorUtility.SetDirty(refs); AssetDatabase.SaveAssets();
             Debug.Log($"HLMESH refs rebuilt: {entries.Count} models");
         }
@@ -62,13 +65,14 @@ namespace Hardlight.Runtime
         // ---- the Foundry kit (kit plan section 3): the pieces stay readable (KitMeshes merges them on the CPU); the atlas is imported as a
         // 2048 block-compressed, mipped, repeating texture (tools/web/webgl-texture-sizes.py caps it to 1024 on the web), and its strip table is
         // copied from trim_layout.json so the code-built stand-ins sample the same strips.
-        public const string KitAtlasName = "foundry-kit-f-trim";
-        const string KitAtlasPath = TexDir + "/" + KitAtlasName + ".jpg", KitLayout = "../art/hardlight/kit/foundry/blender/trim_layout.json";
+        public const string KitAtlasName = "foundry-kit-f-trim", KitAtlasNameH = "foundry-kit-h-trim";
+        const string KitLayout = "../art/hardlight/kit/foundry/blender/trim_layout.json", KitLayoutH = "../art/hardlight/kit/foundry/blender/trim_layout_h.json";
 
-        static Texture2D KitAtlas(out float[] strips)
+        static Texture2D KitAtlas(string atlasName, string layoutPath, out float[] strips)
         {
             strips = new float[0];
-            var ti = AssetImporter.GetAtPath(KitAtlasPath) as TextureImporter;
+            string atlasPath = TexDir + "/" + atlasName + ".jpg";
+            var ti = AssetImporter.GetAtPath(atlasPath) as TextureImporter;
             if (ti == null) return null;
             bool dirty = ti.textureType != TextureImporterType.Default || !ti.sRGBTexture || !ti.mipmapEnabled || ti.maxTextureSize != Size || ti.wrapMode != TextureWrapMode.Repeat
                 || ti.textureCompression != TextureImporterCompression.CompressedHQ || ti.isReadable;
@@ -79,9 +83,9 @@ namespace Hardlight.Runtime
                 ti.textureCompression = TextureImporterCompression.CompressedHQ; ti.crunchedCompression = false; ti.isReadable = false;
                 ti.SaveAndReimport();
             }
-            var layout = Path.Combine(Application.dataPath, "..", KitLayout);
+            var layout = Path.Combine(Application.dataPath, "..", layoutPath);
             if (File.Exists(layout)) strips = KitStrips(File.ReadAllText(layout));
-            return AssetDatabase.LoadAssetAtPath<Texture2D>(KitAtlasPath);
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(atlasPath);
         }
 
         /// The strips the code-built pieces use (panel = the clean `panel` strip, or `mass` in an older layout; trim; pane = glazing; door =

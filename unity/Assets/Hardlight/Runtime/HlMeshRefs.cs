@@ -15,6 +15,8 @@ namespace Hardlight.Runtime
         // The Foundry kit's trim atlas strips the code-built pieces map to (KitMeshes.SetStrips: panel, trim, pane, door, each low and
         // high V), read from art/hardlight/kit/foundry/blender/trim_layout.json by the builder; empty when there is no atlas.
         public float[] foundryKitStrips = new float[0];
+        // The housing set's (ASSET-086, slice 4b), from trim_layout_h.json for `foundry-kit-h-trim`; empty without it.
+        public float[] foundryKitStripsH = new float[0];
 
         static HlMeshRefs cached;
         public static HlMeshRefs Instance => cached != null ? cached : cached = Resources.Load<HlMeshRefs>("HlMeshRefs");
