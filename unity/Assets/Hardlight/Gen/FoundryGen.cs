@@ -40,6 +40,7 @@ namespace Hardlight.Gen
         // The structure pass (FoundryStructure, section 13, slice 4a): voxels on its own stream after the mission layout, so nothing above moves.
         // View facts, unhashed (the grid they wrote is what the sim hashes).
         public readonly List<Housing> Housing = new List<Housing>();           // H1 to H6 blocks as built
+        public readonly List<(int A, int B)> HousingAlike = new List<(int A, int B)>();   // K5: housing pairs within 32 m alike in floors and mass that no colour could part (indices into Housing)
         public readonly List<Rect2> HousingHeld = new List<Rect2>();           // lattice strips of a housing rect held open by a mark or a keep-out (K6's forced gaps)
         public readonly List<Filler> Fillers = new List<Filler>();             // fences, yard walls, closed yard gates
         public readonly List<RoofPiece> RoofCover = new List<RoofPiece>();     // flue stacks on halls, tanks, shacks and plant on housing

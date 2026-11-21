@@ -12,6 +12,8 @@ namespace Hardlight.Gen
     public static class FoundryStructure
     {
         // The stream: the seed folded with its own constants (the layout uses seed * 31 + 7, the mission seed * 0x2545F491 + 0x5173).
+        public const int AlikeM = 32;   // K5: same-kind housing this close (rect to rect, metres) is never alike in both floors and mass colour
+
         public static Rng StreamFor(int seed) => new Rng(unchecked(seed * 0x3C6EF35F + 0x1B873593));
 
         public static void Build(FoundryLevel f, int seed, List<Rect2> keep, List<Rect2> plazas)
@@ -286,7 +288,7 @@ namespace Hardlight.Gen
                 return !Solid(lot, p.H, stacks);
             }
 
-            // Draws floors and mass (stepping off the previous lot's), caps the height (TenCap / ShopCap, K8's skyline, or the given
+            // Draws floors and mass (the mass by K5's Tone), caps the height (TenCap / ShopCap, K8's skyline, or the given
             // height for H6), clears the filler stacks it stands on and writes the block. False when no floor fits.
             bool PutBlock(Rect2 lot, int h, HousingKind kind, ref int prevFloors, ref byte prevMass, int height)
             {
@@ -304,7 +306,7 @@ namespace Hardlight.Gen
                     if (floors > fit) floors = lo + (floors - lo) % (fit - lo + 1);
                     if (floors == prevFloors && fit > lo) floors = floors == fit ? lo : floors + 1;
                 }
-                if (mass == prevMass) mass = masses[(Array.IndexOf(masses, mass) + 1) % masses.Length];
+                mass = Tone(lot, kind, floors, mass, prevMass, masses, out int alike);
                 int hgt = height > 0 ? Math.Min(height, cap) : bas + floors * fl + top;
                 if (hgt < bas + floors * fl + Math.Min(top, 1)) return false;
                 if (height > 0 && hgt < p.H6MinH) return false;                 // H6 under H6MinH would be one jet from the street (exploit audit EX-2): skip the slot
@@ -316,9 +318,40 @@ namespace Hardlight.Gen
                         foreach (var o in f.Housing) if (o.Rect.Overlaps(s)) Paint(o);       // a stack across two lots: the first block stays whole
                     }
                 Paint(block);
+                if (alike >= 0) f.HousingAlike.Add((alike, f.Housing.Count));
                 f.Housing.Add(block);
                 built.Add(lot); prevFloors = floors; prevMass = mass;
                 return true;
+            }
+
+            // K5's housing colour (section 13 Housing, architect budget ruling 2026-11-21): from the drawn colour, cycling the kind's palette,
+            // the first colour no same-kind block already built within 32 m shares together with the same floor count, preferring one that
+            // also differs from the previous lot's (the party wall). No Rng draw and the floors stay, so only voxel colours move. When no
+            // colour clears (workshops have 2), the draw stays, stepped off the previous lot's as before, and the pair is logged.
+            byte Tone(Rect2 lot, HousingKind kind, int floors, byte drawn, byte prevMass, byte[] masses, out int alike)
+            {
+                int at = Array.IndexOf(masses, drawn), n = masses.Length; byte clear = 0; bool any = false; alike = -1;
+                for (int k = 0; k < n; k++)
+                {
+                    byte c = masses[(at + k) % n];
+                    if (Alike(lot, kind, floors, c) >= 0) continue;
+                    if (c != prevMass) return c;
+                    if (!any) { clear = c; any = true; }
+                }
+                if (any) return clear;
+                byte m = drawn == prevMass ? masses[(at + 1) % n] : drawn;
+                alike = Alike(lot, kind, floors, m);
+                return m;
+            }
+
+            int Alike(Rect2 lot, HousingKind kind, int floors, byte mass)
+            {
+                for (int i = 0; i < f.Housing.Count; i++)
+                {
+                    var o = f.Housing[i];
+                    if (o.Kind == kind && o.Floors == floors && o.Mass == mass && o.Rect.GapSq(lot) <= (long)FoundryStructure.AlikeM * FoundryStructure.AlikeM) return i;
+                }
+                return -1;
             }
 
             void Paint(Housing b)

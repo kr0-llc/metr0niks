@@ -25,8 +25,11 @@ namespace Hardlight.Gen.Tests
         // The first Foundry structure record; re-record only with a cause line.
         // Re-recorded 2026-11-20 (Editor batch, Mono), cause: Foundry kit slice 4a review round 2 (integer sight lines, housing off the sight lines and sliding to 12 m lots, H6 on the free part of a slot, H2 party walls, H3 to the map edge, tanks and gates 5 m, fillers 6 m off tenements, the spur fence, flues 24 m off perches). Were 9f837f5ab54558f6, 893fab1a38363a6c.
         // Re-recorded 2026-11-20 (Editor batch, Mono), cause: the main merge ab5d6677 (protocol 30) and Foundry kit slice 4a review round 3 (the cooling towers' south-west fence corner left open, K14; H6 roof cover plant only, no tank, s13 H6). Were 2946eb084150141a, d2f6cffc319656fc.
+        // Re-recorded 2026-11-21 (Editor, interactive, Mono), seed 4242 only, cause: the K5 housing colour rule (architect budget ruling item 4,
+        // s13 029c26fb): mass colour cycles off every same-kind block within 32 m with the same floors, no new draw, only voxel colours move.
+        // Seed 1 did not move. Was 6512ffbeff616764.
         [TestCase(1, "6144810260d931c2")]
-        [TestCase(4242, "6512ffbeff616764")]
+        [TestCase(4242, "f7c791688756f964")]
         public void MatchesTheRecordedStructureHash(int seed, string hash)
         {
             string h = On(seed).Level.Grid.Hash().ToString("x16");
@@ -131,6 +134,36 @@ namespace Hardlight.Gen.Tests
                     CollectionAssert.DoesNotContain(f.Halls, r, $"{at} counted as a hall");
                 }
             }
+        }
+
+        // ---- K5: housing within 32 m is never alike in both floors and mass colour
+
+        // Seeds where no colour of the kind's palette parts a pair (workshops have 2): seed -> pairs left alike (architect budget ruling,
+        // 2026-11-21: pinned and listed). Empty: every seed 1-60 reaches 0.
+        static readonly Dictionary<int, int> AlikePinned = new Dictionary<int, int>();
+
+        [Test, Timeout(900000)]
+        public void K5_SameKindHousingWithin32m_IsNeverAlikeInBothFloorsAndMassColour_Seeds1To60()
+        {
+            int pairs = 0, both = 0, toned = 0, genSame = 0; var left = new StringBuilder();
+            foreach (int seed in Seeds())
+            {
+                var hs = On(seed).Housing; int same = 0;
+                for (int i = 0; i < hs.Count; i++)
+                    for (int j = i + 1; j < hs.Count; j++)
+                    {
+                        if (hs[i].Kind != hs[j].Kind || hs[i].Rect.GapSq(hs[j].Rect) > (long)FoundryStructure.AlikeM * FoundryStructure.AlikeM) continue;
+                        pairs++;
+                        bool fl = hs[i].Floors != hs[j].Floors, ma = hs[i].Mass != hs[j].Mass;
+                        if (fl && ma) both++; else if (fl || ma) toned++; else { same++; left.Append($" seed {seed}: {hs[i].Kind} H{hs[i].H} {hs[i].Rect} / H{hs[j].H} {hs[j].Rect};"); }
+                    }
+                genSame += same;
+                Assert.AreEqual(AlikePinned.TryGetValue(seed, out int pin) ? pin : 0, same, $"seed {seed}: housing alike in floors and mass within 32 m:{left}");
+                Assert.AreEqual(same, On(seed).HousingAlike.Count, $"seed {seed}: FoundryStructure logs every pair it could not part");
+            }
+            string note = $"[gen] K5 housing seeds 1-60: {pairs} same-kind pairs within 32 m: {both} differ in floors and mass, {toned} in one of them (toned: the kit's trim tone is the second field), {genSame} alike in both (genSame){(left.Length > 0 ? ":" + left : "")}";
+            TestContext.WriteLine(note);
+            Assert.Greater(pairs, 60, note);
         }
 
         // ---- K8: height caps and the skyline
