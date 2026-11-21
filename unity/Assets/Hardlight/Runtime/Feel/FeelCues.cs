@@ -79,7 +79,7 @@ namespace Hardlight.Runtime.Feel
             // Smarter mobs (GDD-D145, D146, D147): their sound and looks are MobAiFx's, placed at the machine that makes them (the generic Where would put them at the
             // local mech's feet), so the table is silent for them. The call's roar (BossTell B 6) and the drones' landing (BossCall X2 1) keep the roster's roar out too.
             if (MobCues.Owns(e)) return default;
-            // The Foundry hazards (slice 8): the pools, the chimney and a slag pulse on a mech (MechHit B 8, no flash per pulse) are HazardFx's.
+            // The Foundry hazards (slice 8): the pools, the chimney, a slag pulse on a mech (MechHit B 8, no flash per pulse) and on an enemy (EnemyHit B -2, no click) are HazardFx's.
             if (HazardCues.Owns(e)) return default;
             switch (e.Type)
             {
@@ -201,6 +201,7 @@ namespace Hardlight.Runtime.Feel
         // into a wall) keeps world trauma but loses hit-stop, punch and flash. raid and knocker are needed only for the last three (co-op).
         public static Cue For(in HlEvent e, int localIdx, Raid raid = null, int knocker = -1)
         {
+            if (raid != null && HazardCues.IsToppleFall(e, raid)) return default;   // HazardFx: the chimney's lay-down is one boom, not a whoosh per chunk (review S1)
             var c = For(e);
             // a boss charge emits WalkerTell next to its own BossTell; the boss has its own wind-up sound and shake, so the walker's stay for walkers
             if (e.Type == HlEv.WalkerTell && raid != null) foreach (var en in raid.Enemies) if (en.Id == e.A) { if (en.Kind != EnemyKind.Walker) { c.Sound = Sfx.None; c.Trauma = 0f; } break; }

@@ -121,6 +121,19 @@ namespace Hardlight.Tests
             Assert.AreEqual((float)(fall.X1 - stack.X1), HazardFeel.ProxyLength(stack, fall), 1e-5f);
         }
 
+        [Test] public void ASlagPulseOnAnEnemyIsSilentAndFlashless()
+        {
+            var e = Ev(HlEv.EnemyHit, Raid.SlagHitB, 5f);
+            Assert.IsTrue(HazardCues.Owns(e)); Assert.IsTrue(HazardCues.IsSlagPulse(e));
+            var c = FeelCues.For(e); Assert.AreEqual(Sfx.None, c.Sound, "S2: no click at 5 Hz"); Assert.AreEqual(0f, c.Flash);
+        }
+
+        [Test] public void AGunHitOnAnEnemyStillClicks()
+        {
+            var e = Ev(HlEv.EnemyHit, 0, 5f);
+            Assert.IsFalse(HazardCues.Owns(e)); Assert.IsFalse(HazardCues.OwnsIn(e, null)); Assert.AreEqual(Sfx.Impact, FeelCues.For(e).Sound);
+        }
+
         [Test] public void ReducedEffectsHalveTheBursts()
         {
             Assert.AreEqual(9, HazardFeel.Count(18, true)); Assert.AreEqual(18, HazardFeel.Count(18, false)); Assert.AreEqual(1, HazardFeel.Count(1, true));

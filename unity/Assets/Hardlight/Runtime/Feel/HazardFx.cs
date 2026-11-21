@@ -7,8 +7,9 @@ namespace Hardlight.Runtime.Feel
 {
     // The Foundry hazards (slice 8, GDD-D131 as changed by D158 no steam, D159 supports fall only to a charge, D160 6 m pools; BOARD.md "Foundry hazards"
     // Juicer brief and its Delta). Views only (TDD-D16): it reads Raid.Pools, Raid.InPool, Raid.Strikes (a planted charge) and District.ToppleStep/ToppleT/
-    // ToppleStack/ToppleFall, and the hazard events, and never writes a rule. FeelCues is silent for PoolStart, PoolEnd, ChimneyTopple and MechHit B 8
-    // (HazardCues.Owns): this view plays them.
+    // ToppleStack/ToppleFall/ToppleGroup, and the hazard events, and never writes a rule. FeelCues is silent for PoolStart, PoolEnd, ChimneyTopple and
+    // MechHit B 8 and a slag pulse's EnemyHit (B Raid.SlagHitB) (HazardCues.Owns), and, with the raid in hand, for the lay-down's ChunkFalls
+    // (HazardCues.OwnsIn): this view plays them, so a burning enemy never clicks at 5 Hz and the lay-down is one boom.
     //   pool     a white-hot rim drawn exactly on the pool's square (its hit test), an orange glow quad and a point light; it pulses slowly (steady with
     //            reduced effects) and dims to a dark crust over the last CoolAt s; a hiss, steam and sparks on the spill (GF-6)
     //   burning  an enemy in a pool (Raid.InPool) gets white-hot sparks at its feet and smoke (GF-6); a kill inside a live pool counts on a world
@@ -17,7 +18,7 @@ namespace Hardlight.Runtime.Feel
     //            burns, no flash per pulse (GF-8)
     //   chimney  a faint dashed lane on the fall rect from the charge planted at the stack's site (GF-10, D159); footprint and lane red through the creak
     //            and the swing; a ghost of the stack swings onto the lane over ChimneySwing and is gone on the sim's lay-down (B 2), which plays the boom,
-    //            the dust run and the shake
+    //            the dust run and the shake, and clears the stack's riding dressing, kit skin and cracks (review S1)
     // Pooled: at most MaxPools pool views, built once a raid; no allocation per frame. Never strobes.
 
     /// The events this view owns: the generic table (FeelCues) says nothing for them.
@@ -31,9 +32,21 @@ namespace Hardlight.Runtime.Feel
             {
                 case HlEv.PoolStart: case HlEv.PoolEnd: case HlEv.ChimneyTopple: return true;
                 case HlEv.MechHit: return e.B == SlagHit;
+                case HlEv.EnemyHit: return IsSlagPulse(e);
                 default: return false;
             }
         }
+
+        /// Owns, plus what needs the raid to tell apart: the chimney lay-down's ChunkFalls (FeelCues' raid overload asks).
+        public static bool OwnsIn(in HlEvent e, Raid raid) => Owns(e) || (raid != null && IsToppleFall(e, raid));
+
+        /// A slag pulse's EnemyHit (review S2): the sim tags it B = Raid.SlagHitB and keeps the enemy's white flash off. No click, no hit marker;
+        /// the burning feet and smoke are its feedback.
+        public static bool IsSlagPulse(in HlEvent e) => e.Type == HlEv.EnemyHit && e.B == Raid.SlagHitB;
+
+        /// A ChunkFall from the chimney's lay-down (LayDown emits one per cleared group chunk with ToppleStep already 2): silent, the boom is HazardFx's.
+        public static bool IsToppleFall(in HlEvent e, Raid raid) =>
+            e.Type == HlEv.ChunkFall && raid.District.HasTopple && raid.District.ToppleStep >= 2 && raid.District.InTopple(e.A);
     }
 
     /// Pure numbers behind the hazard view; the EditMode tests read them.
@@ -142,7 +155,8 @@ namespace Hardlight.Runtime.Feel
         readonly SlagBurn burn = new SlagBurn();
         Material lineMat, dashMat, chipMat; Texture2D dashes; Font font;
         bool laneBuilt, groaned;
-        float burnHissT, smokeT, creakDustT;
+        float burnHissT, smokeT, creakDustT, clock;                        // clock: view time that stands still while the raid is paused
+        int lastHitId = -1; bool lastHitSlag;                                // the latest EnemyHit: a kill right after a slag pulse on it is a slag kill (CRUSHED)
         LineRenderer laneDash, laneSolid; Transform laneFill, footFill; Material laneMat, footMat;
         Transform proxyPivot; Material proxyMat;
         uint rng = 0x51A6u;
@@ -160,7 +174,7 @@ namespace Hardlight.Runtime.Feel
             ShowLane(HazardFeel.Lane.None);
             laneBuilt = false; groaned = false;
             if (proxyPivot != null) proxyPivot.gameObject.SetActive(false);
-            burn.Clear(); burnHissT = smokeT = creakDustT = 0f;
+            burn.Clear(); burnHissT = smokeT = creakDustT = 0f; lastHitId = -1; lastHitSlag = false;
         }
 
         int LocalOf(Raid raid) => Mathf.Clamp(runner.LocalIdx, 0, Mathf.Max(0, raid.Mechs.Count - 1));
@@ -197,6 +211,7 @@ namespace Hardlight.Runtime.Feel
                     if (e.B != HazardCues.SlagHit || e.A != local) break;
                     if (burn.Note(Time.unscaledTime)) { feel.Hud.Hurt(HazardFeel.EntryFlash); feel.Audio.Play(Sfx.Overheat, 0.75f, 1.35f, null); burnHissT = HazardFeel.BurnHissEvery; }
                     break;
+                case HlEv.EnemyHit: lastHitId = e.A; lastHitSlag = HazardCues.IsSlagPulse(e); break;
                 case HlEv.EnemyKilled: CountKill(raid, e, at, reduced); break;
             }
         }
@@ -220,6 +235,7 @@ namespace Hardlight.Runtime.Feel
                 default:
                     {
                         if (proxyPivot != null) proxyPivot.gameObject.SetActive(false);   // the real rubble is there now
+                        ClearStack(raid);
                         var f = raid.District.ToppleFall;
                         float cz = (f.Z0 + f.Z1) * 0.5f, y = HazardFeel.StreetY;
                         var mid = new Vector3((f.X0 + f.X1) * 0.5f, y, cz);
@@ -234,8 +250,29 @@ namespace Hardlight.Runtime.Feel
             }
         }
 
+        // S1: the lay-down's ChunkFalls moved each cleared chunk's dressing onto a falling root that no ChunkLanded will ever take away, and nothing
+        // dropped its cracks. For every group chunk the lay-down emptied: the dressing goes (OnChunkGone ends a falling root as a landing does) and the
+        // district view hears a ChunkBroken (kit skin, plaza meshes and cracks; each is a no-op when already done). A mixed smelter chunk that kept
+        // cells keeps its dressing and skin (hand-over).
+        void ClearStack(Raid raid)
+        {
+            var d = raid.District;
+            if (!d.HasTopple || d.ToppleGroup == null) return;
+            foreach (int id in d.ToppleGroup)
+            {
+                if (id < 0 || id >= d.Chunks.Count || d.Chunks[id].State != ChunkState.Gone) continue;
+                if (feel.Dressing != null) feel.Dressing.OnChunkGone(id);
+                if (runner.DistrictView != null) runner.DistrictView.OnEvent(new HlEvent { Type = HlEv.ChunkBroken, A = id });
+            }
+        }
+
+        // Nit 7: a kill counts for CRUSHED only when the hit that killed it was a slag pulse (the sim emits the hit, then the kill, in one go),
+        // never a gun's kill over a pool.
         void CountKill(Raid raid, in HlEvent e, Vector3 at, bool reduced)
         {
+            bool slag = lastHitSlag && lastHitId == e.A;
+            lastHitId = -1; lastHitSlag = false;
+            if (!slag) return;
             float reach = raid.Tune.PoolReachY;
             foreach (var v in pools)
             {
@@ -260,6 +297,8 @@ namespace Hardlight.Runtime.Feel
             var me = raid.Mechs[LocalOf(raid)];
             bool live = !runner.Paused && raid.State == RaidState.Playing && !me.Dead;
             var focus = Focus(new Vector3(me.X, me.Y, me.Z));
+            bool paused = runner.Paused;
+            if (!paused) clock += dt; else dt = 0f;                           // nit 6: pulses, dust and smoke stand still while paused
             TickPools(raid, dt, reduced);
             TickBurning(raid, focus, dt, reduced);
             TickMine(raid, me, live, dt);
@@ -270,7 +309,7 @@ namespace Hardlight.Runtime.Feel
         {
             foreach (var v in pools) if (v != null) v.Seen = false;
             foreach (var p in raid.Pools) { var v = EnsurePool(raid, p.Id); if (v != null) v.Seen = true; }
-            float now = Time.unscaledTime;
+            float now = clock;
             var cam = runner.Cam != null ? runner.Cam.transform : null;
             foreach (var v in pools)
             {
@@ -351,10 +390,11 @@ namespace Hardlight.Runtime.Feel
             return tm;
         }
 
-        // White-hot feet and smoke on every enemy burning in a pool, near the lens, a few at a time (GF-6: there is no hit event per pulse).
+        // White-hot feet and smoke on every enemy burning in a pool, near the lens, a few at a time (GF-6). Each pulse does emit an EnemyHit, but the
+        // sim tags it (B Raid.SlagHitB, no white flash) and HazardCues.Owns keeps it silent in the cue table, so this is the burn's only feedback.
         void TickBurning(Raid raid, Vector3 focus, float dt, bool reduced)
         {
-            if (raid.Pools.Count == 0) return;
+            if (raid.Pools.Count == 0 || dt <= 0f) return;
             smokeT -= dt;
             if (smokeT > 0f) return;
             smokeT = HazardFeel.SmokeEvery * (reduced ? 2f : 1f);
@@ -366,7 +406,7 @@ namespace Hardlight.Runtime.Feel
                 if (dx * dx + dz * dz > r2 || !raid.InPool(en)) continue;
                 n++;
                 var feet = new Vector3(en.X, en.Y + 0.3f, en.Z);
-                feel.Bursts.Emit(Burst.Sparks, feet, 3, Vector3.down);
+                feel.Bursts.Emit(Burst.Sparks, feet, HazardFeel.Count(3, reduced), Vector3.down);
                 feel.Bursts.Emit(Burst.Dust, feet + Vector3.up * 1.5f, 1, Vector3.up * 0.5f, 0.6f);
             }
         }
@@ -398,7 +438,7 @@ namespace Hardlight.Runtime.Feel
             else if (lane == HazardFeel.Lane.Red)
             {
                 var c = HlPalette.GovRed; c.a = HazardFeel.LaneRed; laneSolid.startColor = laneSolid.endColor = c;
-                c.a = HazardFeel.LaneAlpha(Time.unscaledTime, reduced); laneMat.color = c;
+                c.a = HazardFeel.LaneAlpha(clock, reduced); laneMat.color = c;
                 c.a = HazardFeel.FootFill; footMat.color = c;
             }
 
@@ -406,7 +446,7 @@ namespace Hardlight.Runtime.Feel
             {
                 var s = d.ToppleStack;
                 creakDustT -= dt;
-                if (creakDustT <= 0f)
+                if (dt > 0f && creakDustT <= 0f)
                 {
                     creakDustT = reduced ? 0.4f : 0.2f;
                     feel.Bursts.Emit(Burst.Dust, new Vector3(Mathf.Lerp(s.X0, s.X1, R()), HazardFeel.StreetY + 3f, Mathf.Lerp(s.Z0, s.Z1, R())), 1, Vector3.down * 0.6f, 1f);

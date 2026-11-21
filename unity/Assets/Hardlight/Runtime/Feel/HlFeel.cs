@@ -94,7 +94,7 @@ namespace Hardlight.Runtime.Feel
             holdTone.clip = HlSynth.Build(Sfx.HoldTone);
             gameObject.AddComponent<PropagandaFx>().Init(runner, this);   // Dao pays for propaganda (GDD-D135): the torn board's burst, chip and coin
             gameObject.AddComponent<Mission.ConvoyView>().Init(runner, this);   // the Convoy's truck, route, stops and objective strip (Foundry op 2, views only)
-            gameObject.AddComponent<HazardFx>().Init(runner, this);   // the Foundry hazards (slice 8): slag pools, steam vents, IN STEAM, the chimney's lane and fall
+            gameObject.AddComponent<HazardFx>().Init(runner, this);   // the Foundry hazards (slice 8; D158 no steam): slag pools and burns, CRUSHED, the chimney's lane, swing and lay-down
             Dressing.Trampled += p => { Bursts.Emit(Burst.Dust, p, 6, Vector3.zero, 1f); Bursts.Emit(Burst.Chips, p + Vector3.up * 0.5f, 5, Vector3.down); };
         }
 
