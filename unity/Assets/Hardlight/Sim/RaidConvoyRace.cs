@@ -58,6 +58,8 @@ namespace Hardlight.Sim
             if (i <= 0) return;
             raceAdd(aliveCount == 1 ? Tune.RaceStopAddSolo : Tune.RaceStopAdd, 0, i);
             if (i == Tune.BailAfterStop) lightBail();
+            if (Level.Mission.Stops[i].Kind == StopKind.Fork && Tune.RaceForkPod > 0f)   // plan R3: the refuel's mend moves to the fork's calm, as a pod a pilot fetches
+            { var pl = Level.Mission.Stops[i].Plaza; layTruckPod(pl.CX, pl.CZ, Tune.RaceForkPod); }
         }
 
         // The dock reached: the same add as a stop (the dock's clear is the delivery).
@@ -93,13 +95,13 @@ namespace Hardlight.Sim
                     for (int k = 0; k < st.Controls.Length; k++)
                     {
                         float rk = st.ControlR != null && k < st.ControlR.Length ? st.ControlR[k] : Tune.ControlR;
-                        if (Dist2(m.X, m.Z, st.Controls[k][0], st.Controls[k][2]) <= rk * rk) return true;
+                        if (Dist2(m.X, m.Z, st.Controls[k][0], st.Controls[k][2]) <= rk * rk && Math.Abs(m.Y - st.Controls[k][1]) <= Tune.PayDy) return true;
                     }
                     return false;
                 default: return false;
             }
             var c = st.Controls[0];
-            return Dist2(m.X, m.Z, c[0], c[2]) <= r * r;
+            return Dist2(m.X, m.Z, c[0], c[2]) <= r * r && Math.Abs(m.Y - c[1]) <= Tune.PayDy;   // the control's floor, not a roof over it
         }
 
         void updateRace(float dt)
@@ -187,9 +189,25 @@ namespace Hardlight.Sim
             Emit(HlEv.ClamperDrop, e.Id, again, e.X, e.Y, e.Z);
         }
 
+        // The marker's clamper when no segment drop brought one (a calm or a lull held the drops): as the truck comes within ClampAhead plus 10 s of rolling of an
+        // unclamped marker, a clamper lands ahead (when none is out and no clamp is on; otherwise the marker's turn passes, EX-10).
+        void markerClamper()
+        {
+            if (Branch == 0 || Act < 2 || Delivered) return;
+            for (int k = Tune.BailAfterStop + 1; k < LastStopIdx; k++)
+            {
+                if (!IsRaceMark(k) || MarkPassed(k) || (clampMarks & (1 << k)) != 0) continue;
+                float ahead = stopArc(k) - Truck.Arc;
+                if (ahead <= 0f || ahead > Tune.ClampAhead + Tune.TruckSpeed * 10f) continue;
+                clampMarks |= 1 << k;
+                if (clampFree) dropClamper(0);
+            }
+        }
+
         void updateClamp(float dt)
         {
             if (Truck == null || !Truck.Alive) return;
+            markerClamper();
             if (ClamperId != 0)
             {
                 Enemy c = null;
@@ -249,7 +267,7 @@ namespace Hardlight.Sim
         }
 
         /// <summary>True when mech `i` stands in the lit pickup ring (the view's pilot pips).</summary>
-        public bool InBail(int i) => BailLit && i >= 0 && i < Mechs.Count && !Mechs[i].Dead && Dist2(Mechs[i].X, Mechs[i].Z, BailX, BailZ) <= Tune.BailR * Tune.BailR;
+        public bool InBail(int i) => BailLit && i >= 0 && i < Mechs.Count && !Mechs[i].Dead && Dist2(Mechs[i].X, Mechs[i].Z, BailX, BailZ) <= Tune.BailR * Tune.BailR && Math.Abs(Mechs[i].Y - BailY) <= Tune.PayDy;
 
         void updateBail(float dt, PilotInput[] inputs)
         {

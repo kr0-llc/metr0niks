@@ -200,7 +200,7 @@ namespace Hardlight.Tests
             var ev = new List<HlEvent>(); bool done = false;
             for (int t = 0; t < 60 * 45 && !done; t++) { Follow(r); r.Step(null); ev.AddRange(r.Events); r.Events.Clear(); done = ev.Any(e => e.Type == HlEv.StopDone); }
             Assert.AreEqual(0, ev.Count(e => e.Type == HlEv.EnemySpawn));
-            Assert.AreEqual(100f + r.Truck.MaxArmor * (0.30f + 0.15f), r.Truck.Armor, 2f);
+            Assert.AreEqual(100f + r.Truck.MaxArmor * (0.30f + r.Tune.RaceStopRepair), r.Truck.Armor, 2f);   // the stop's own mend: RaceStopRepair (GDD-D161, R3)
             Assert.AreEqual(40f, r.Clock, 1f);
         }
 

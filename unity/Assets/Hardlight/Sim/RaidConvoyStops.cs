@@ -108,7 +108,7 @@ namespace Hardlight.Sim
             var kind = Level.Mission.Stops[i].Kind;
             if (kind == StopKind.Dock) { deliver(); return; }
             int pay = (int)Math.Round(Tune.StopPay * scrapScale);
-            payAll(pay); repairTruck(Tune.StopRepair);
+            payAll(pay); repairTruck(Tune.RaceStopRepair);   // GDD-D161 (plan R3): 0.25 in the race
             Emit(HlEv.StopDone, i, pay, Truck.X, Truck.Y, Truck.Z);
             lastDone = i; NextStop = nextLiveStop(i + 1); CurStop = -1; Calm = Math.Max(Calm, Tune.StopLull);   // GDD-D161: the truck rolls past a skipped stop
             if (i == Tune.ActStart1) { shuntPend = true; restT = 0; startAct(2); }   // the shunt calm starts on a clear field or after RestClearAfter
@@ -384,6 +384,7 @@ namespace Hardlight.Sim
             if (first) kinds.Add(EnemyKind.Walker);   // the Elite
             for (int a = 0; a < d; a++) kinds.Add(EnemyKind.Drone);
             for (int a = 0; a < w; a++) kinds.Add(EnemyKind.Walker);
+            if (first && w == 0 && clampFree) kinds.Add(EnemyKind.Walker);   // GDD-D161: the surge always brings its clamper, even when the act's roster has no plain walker
             for (int a = 0; a < ticks && !first; a++) kinds.Add(EnemyKind.Tick);
             int n = pickAroundTruck(Tune.SegDropLo, Tune.SegDropHi, true, false);
             if (n < 0) return false;

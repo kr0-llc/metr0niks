@@ -165,6 +165,8 @@ namespace Hardlight.Sim
         public int SoloLeg3Bulwark = 0;                  // 1: the first Bulwark stands on the stop 3 to 4 leg solo too (GF-2: off)
         public float SoloBarricadeScale = 0.5f;          // the barricade's armour x this for a solo pilot (700 to 350; was a Raid static at 0.6)
         public float ClampAhead = 40f;                   // a segment drop's clamper lands this far ahead of the truck on the route, in the lane (the truck drives into it)
+        public float RaceForkPod = 0.3f;                 // R3: the fork's clear lays a repair pod on its plaza that mends this share of the truck's armour when a pilot takes it (0: none)
+        public float RaceStopRepair = 0.25f;             // the truck's armour share a cleared stop mends in the race (R3: the refuel's +30% is gone; replaces StopRepair 0.15 for the Convoy)
         public float ClampLeash = 45f, ClampLeashT = 4f; // a carrying clamper farther than this from the truck for this long is recalled and lands ahead again
         // ==== end of the Convoy race block ====
     }

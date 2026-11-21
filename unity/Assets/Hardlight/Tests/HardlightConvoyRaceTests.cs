@@ -277,6 +277,37 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void T13c_OnBranchBAndUnderACalmThatHoldsTheDropsEachMarkerStillGetsItsClamper()
+        {
+            foreach (int branch in new[] { 1, 2 })
+                foreach (bool calm in new[] { false, true })
+                {
+                    var r = PastFork(1, branch); r.Act = 3; r.DevRace(10000f);
+                    var ev = Run(r, 400, each: d => { Follow(d); d.Enemies.Clear(); d.Truck.Armor = 1e6f; d.DevRace(10000f); if (calm) d.Calm = 1e6f; });
+                    foreach (int k in new[] { 5, 7 })
+                    {
+                        int mi = ev.FindIndex(e => e.Type == HlEv.RaceAdd && e.B == 2 && (int)e.X2 == k);
+                        Assert.GreaterOrEqual(mi, 0, "marker " + k + " passed");
+                        int prev = k == 5 ? 0 : ev.FindIndex(e => e.Type == HlEv.RaceAdd && e.B == 2 && (int)e.X2 == 5);
+                        Assert.IsTrue(ev.Skip(prev).Take(mi - prev).Any(e => e.Type == HlEv.ClamperDrop), "branch " + branch + (calm ? ", drops held by a calm" : "") + ": a clamper before marker " + k);
+                    }
+                    if (calm) Assert.AreEqual(0, r.SegDrops, "the calm held every segment drop");
+                }
+        }
+
+        [Test]
+        public void T13d_TheDocksLastLoadBringsAClamper()
+        {
+            var r = Stage(9); r.DockFill = 0.59f; r.Truck.Armor = 1e6f;
+            var ev = Run(r, 5, each: d => { Follow(d); foreach (var e in d.Enemies) { e.Stag = 1e6f; e.Cd = 99; } });
+            Assert.IsTrue(r.LastLoadOn);
+            Assert.AreEqual(1, Count(ev, HlEv.LastLoad));
+            var drop = ev.Single(e => e.Type == HlEv.ClamperDrop);   // the surge's, in the tick the last load starts
+            var c = r.Enemies.Single(e => e.Id == drop.A);
+            Assert.AreEqual(EnemyKind.Walker, c.Kind); Assert.IsFalse(c.Elite, "a plain walker of the surge, not its Elite"); Assert.AreEqual(c.Id, r.ClamperId);
+        }
+
+        [Test]
         public void T14_AClamperTwoSecondsWithinFiveMetresBolts_TheTruckStopsWithWhySix_TheClockRuns()
         {
             var (r, c) = Clamper(); c.Stag = 0f; c.Cd = 99f; At(r, c, 3f);
@@ -428,6 +459,17 @@ namespace Hardlight.Tests
             Put(r, 1, r.BailX + 1f, r.BailZ);
             Run(r, 2.5f, use: true, each: q => q.Enemies.Clear());
             Assert.AreEqual(RaidState.Extracted, r.State);
+        }
+
+        [Test]
+        public void T21b_ThePickupRingAndAStopsControlReadTheFloor_NotARoofOverThem()
+        {
+            var r = ClearFork(); var m = r.Mechs[0];
+            Put(r, 0, r.BailX, r.BailZ); m.Y = r.BailY; Assert.IsTrue(r.InBail(0));
+            m.Y = r.BailY + 20f; Assert.IsFalse(r.InBail(0), "20 m over the pickup is not in it");
+            var s = Stage(3); var c = Ctl(s, 3); Put(s, 0, c[0], c[2]); var q = s.Mechs[0]; q.Y = c[1];   // on the ring's floor (Put lands on the top surface, which can be a roof)
+            Assert.IsTrue(s.Holds(q), "in the signal box ring");
+            q.Y += 20f; Assert.IsFalse(s.Holds(q), "20 m over the ring does not hold");
         }
 
         [Test]
