@@ -1,0 +1,645 @@
+using System;
+using System.Collections.Generic;
+using Hardlight.Gen;
+using Hardlight.Sim;
+using Metr0niks.Core;
+using NUnit.Framework;
+
+namespace Hardlight.Tests
+{
+    // GDD-D166 (RaidVaults): State vaults and cameras on the Undercity. One rule per test; the sim is driven by hand (a mech stood at a door,
+    // E held, a heavy's impact or a camera ray fed to the hooks, a vault cracked with DevCrackVault).
+    public class HardlightVaultTests
+    {
+        const int Hz = FixedClock.Hz;
+        static readonly int Hold = (int)Math.Round(VaultTune.HoldTime * Hz);
+
+        // No waves (the raid stays before the Uplink lights), god mode so nothing dies; the district is the default Undercity.
+        static Raid Quiet(int players = 1, int seed = HlTune.Seed, int level = 1, Loadout[] loadouts = null)
+        {
+            var r = new Raid(seed, players, false, HlTune.Seed, null, loadouts, level);
+            r.Dev.God = true;
+            r.ClearEnemies(); r.Events.Clear();
+            return r;
+        }
+
+        static PilotInput[] Idle(Raid r) => new PilotInput[r.Mechs.Count];
+
+        static void Run(Raid r, int ticks, PilotInput[] inp = null)
+        {
+            inp = inp ?? Idle(r);
+            for (int t = 0; t < ticks && r.State == RaidState.Playing; t++) { r.Step(inp); r.Events.Clear(); }
+        }
+
+        static PilotInput[] Using(Raid r, params int[] who)
+        {
+            var inp = Idle(r);
+            foreach (int i in who) inp[i] = inp[i].WithUse(true);
+            return inp;
+        }
+
+        static Vault Street(Raid r) { foreach (var v in r.Vaults) if (v.Street) return v; throw new InvalidOperationException("no street vault"); }
+        static Vault Podium(Raid r) { foreach (var v in r.Vaults) if (!v.Street) return v; throw new InvalidOperationException("no podium vault"); }
+
+        // The way out of the door's wall (the door cell is open, the wall is its solid neighbour at the floor).
+        static void Outward(Raid r, Vault v, out float ox, out float oz)
+        {
+            int cx = (int)Math.Floor(v.X), cz = (int)Math.Floor(v.Z), cy = (int)v.Floor + 1;
+            var g = r.District.Grid;
+            if (g.Get(cx + 1, cy, cz) != 0) { ox = -1; oz = 0; return; }
+            if (g.Get(cx - 1, cy, cz) != 0) { ox = 1; oz = 0; return; }
+            if (g.Get(cx, cy, cz + 1) != 0) { ox = 0; oz = -1; return; }
+            ox = 0; oz = 1;
+        }
+
+        // Stands mech m d metres out from the door, facing it.
+        static void StandAt(Raid r, Mech m, Vault v, float d)
+        {
+            Outward(r, v, out float ox, out float oz);
+            r.DevTeleport(m, v.X + ox * d, v.Z + oz * d, v.Floor);
+            m.Aim = m.Leg = DetMath.Atan2(-ox, -oz);
+            m.AimX = v.X; m.AimY = v.DoorY; m.AimZ = v.Z;
+        }
+
+        static int Squad(Raid r, Vault v) { int n = 0; foreach (var e in r.Enemies) if (e.Alive && e.Vault == v.Index) n++; return n; }
+        static int VaultCubes(Raid r) { int n = 0; foreach (var s in r.Scraps) if (s.Source == RaidStats.SrcVault) n += s.Worth; return n; }
+
+        // ---- where
+
+        [Test]
+        public void TheUndercity_HasFourVaults_EachWatchedByTwoCameras()
+        {
+            var r = Quiet();
+            Assert.AreEqual(4, r.Vaults.Count);
+            int street = 0; foreach (var v in r.Vaults) { if (v.Street) street++; Assert.AreEqual(VaultSites.Watchers, v.Cams.Length, $"vault {v.Index}"); }
+            Assert.AreEqual(3, street);
+            Assert.AreEqual(4, r.VaultsLeft);
+        }
+
+        [Test]
+        public void TheFoundry_HasNoVaults()
+        {
+            var r = new Raid(RaidSpec.Convoy(), 77, 1, true, 4242);
+            Assert.AreEqual(0, r.Vaults.Count);
+            Assert.AreEqual(0, r.Cameras.Count);
+        }
+
+        // ---- the hold
+
+        [Test]
+        public void HoldingE_ThreeSeconds_CracksTheVault()
+        {
+            var r = Quiet(); var v = Street(r);
+            StandAt(r, r.Mechs[0], v, 2.5f);
+            Run(r, Hold - 1, Using(r, 0));
+            Assert.IsFalse(v.Cracked, "not before 3 s");
+            Run(r, 1, Using(r, 0));
+            Assert.IsTrue(v.Cracked);
+            Assert.AreEqual(0, v.CrackedBy);
+            Assert.AreEqual(1, r.VaultBreaches);
+            Assert.AreEqual(1, r.Stats.Total(0).Vaults);
+        }
+
+        [Test]
+        public void LettingGo_RestartsTheHold()
+        {
+            var r = Quiet(); var v = Street(r);
+            StandAt(r, r.Mechs[0], v, 2.5f);
+            Run(r, 2 * Hz, Using(r, 0));
+            Run(r, 1);
+            Assert.AreEqual(0, v.HoldTicks);
+            Run(r, 2 * Hz, Using(r, 0));
+            Assert.IsFalse(v.Cracked, "2 s + 2 s with a break is not 3 s");
+            Run(r, Hz, Using(r, 0));
+            Assert.IsTrue(v.Cracked);
+        }
+
+        [Test]
+        public void SteppingOut_RestartsTheHold()
+        {
+            var r = Quiet(); var v = Street(r); var m = r.Mechs[0];
+            StandAt(r, m, v, 2.5f);
+            Run(r, 2 * Hz, Using(r, 0));
+            StandAt(r, m, v, VaultTune.Reach + 2f);
+            Run(r, 1, Using(r, 0));
+            Assert.AreEqual(0, v.HoldTicks, "out of reach, E held");
+            StandAt(r, m, v, 2.5f);
+            Run(r, Hold - 1, Using(r, 0));
+            Assert.IsFalse(v.Cracked);
+            Run(r, 1, Using(r, 0));
+            Assert.IsTrue(v.Cracked);
+        }
+
+        [Test]
+        public void TwoPilots_DoNotStack()
+        {
+            var r = Quiet(2); var v = Street(r);
+            StandAt(r, r.Mechs[0], v, 2f); StandAt(r, r.Mechs[1], v, 3.5f);
+            Run(r, Hold - 1, Using(r, 0, 1));
+            Assert.IsFalse(v.Cracked, "two holds take as long as one");
+            Run(r, 1, Using(r, 0, 1));
+            Assert.IsTrue(v.Cracked);
+        }
+
+        [Test]
+        public void ADownedPilot_CannotHold()
+        {
+            var r = Quiet(2); var v = Street(r);
+            StandAt(r, r.Mechs[0], v, 2.5f); r.Mechs[0].Dead = true;
+            StandAt(r, r.Mechs[1], v, 60f);
+            Run(r, Hold + 10, Using(r, 0));
+            Assert.IsFalse(v.Cracked);
+            Assert.AreEqual(0, v.HoldTicks);
+        }
+
+        [Test]
+        public void TheDoors_SealUnderTheExtractPrompt()
+        {
+            var r = Quiet(); var v = Street(r);
+            StandAt(r, r.Mechs[0], v, 2.5f);
+            r.Choosing = true; r.ChooseT = 100f;
+            Run(r, Hold + 10, Using(r, 0));
+            Assert.IsFalse(v.Cracked);
+            r.DevCrackVault(v.Index);
+            Assert.IsFalse(v.Cracked, "sealed for the dev hook too");
+        }
+
+        [Test]
+        public void AVault_OpensOnce()
+        {
+            var r = Quiet(); var v = Street(r);
+            r.DevCrackVault(v.Index);
+            int cubes = VaultCubes(r), pts = r.CrackdownPts;
+            StandAt(r, r.Mechs[0], v, 60f);   // out of the magnet, so the cubes stay on the floor
+            r.DevCrackVault(v.Index);
+            Assert.AreEqual(1, r.VaultBreaches);
+            Assert.AreEqual(cubes, VaultCubes(r));
+            Assert.AreEqual(pts, r.CrackdownPts);
+        }
+
+        // ---- heavies (EX-5)
+
+        [Test]
+        public void AHeavyWithin3m_CracksIt_AndOnePast3m_DoesNot()
+        {
+            var r = Quiet(); var v = Street(r);
+            StandAt(r, r.Mechs[0], v, 6f);
+            r.vaultStrike(0, v.X + 3.1f, v.DoorY, v.Z); Run(r, 1);
+            Assert.IsFalse(v.Cracked, "3.1 m off the door");
+            r.vaultStrike(0, v.X, v.DoorY + 2.9f, v.Z); Run(r, 1);
+            Assert.IsTrue(v.Cracked, "2.9 m (3D) from the door's centre");
+        }
+
+        [Test]
+        public void AHeavyFiredFromPast12m_DoesNotCrackIt()
+        {
+            var r = Quiet(); var v = Street(r);
+            StandAt(r, r.Mechs[0], v, VaultTune.FirerR + 2f);
+            r.vaultStrike(0, v.X, v.DoorY, v.Z); Run(r, 1);
+            Assert.IsFalse(v.Cracked);
+        }
+
+        [Test]
+        public void AHeavyFiredFromBehindAWall_DoesNotCrackIt()
+        {
+            var r = Quiet(); var v = Street(r); var m = r.Mechs[0];
+            Outward(r, v, out float ox, out float oz);
+            m.X = v.X - ox * 6f; m.Z = v.Z - oz * 6f; m.Y = v.Floor;   // inside the building the door is set in, 6 m back
+            r.vaultStrike(0, v.X, v.DoorY, v.Z); Run(r, 1);
+            Assert.IsFalse(v.Cracked);
+        }
+
+        [Test]
+        public void APileStrikeOnTheDoor_CracksIt()
+        {
+            var r = Quiet(); var v = Street(r); var m = r.Mechs[0];
+            Assert.AreEqual(HeavyKind.Pile, m.Stats.Heavy);
+            StandAt(r, m, v, 4f);
+            r.firePile(m, Grade.Good);
+            Run(r, 1);
+            Assert.IsTrue(v.Cracked);
+        }
+
+        [Test]
+        public void AnOverheatDischarge_AtTheDoor_DoesNotCrackIt()
+        {
+            var r = Quiet(); var v = Street(r); var m = r.Mechs[0];
+            StandAt(r, m, v, 0f);
+            m.Ring = 0.05f; m.Over = 1f;   // the ring is running when the lockout fires: the discharge (HlEv.Heavy at the feet, 3 m under the door's centre)
+            Run(r, 1);
+            Assert.AreEqual(-1f, m.Ring, "the ring was discharged");
+            Assert.IsFalse(v.Cracked);
+        }
+
+        [Test]
+        public void APlasmaBeamHeldOnTheDoor_CracksIt()
+        {
+            var l = Loadout.Starter(); l.Fitted[(int)Parts.Get("plasma").Slot] = "plasma";
+            var r = Quiet(1, HlTune.Seed, 1, new[] { l }); var v = Street(r); var m = r.Mechs[0];
+            Assert.AreEqual(HeavyKind.Plasma, m.Stats.Heavy);
+            StandAt(r, m, v, 6f);
+            var beam = new[] { PilotInput.Make(0, 0, v.X, v.DoorY, v.Z, PilotInput.Heavy) };
+            Run(r, Hold + 30, beam);
+            Assert.IsTrue(v.Cracked);
+        }
+
+        // ---- the stash
+
+        [Test]
+        public void TheStash_IsTenAndTwentyFive_AtAlertOne()
+        {
+            var r = Quiet(); StandAt(r, r.Mechs[0], Street(r), 80f);
+            r.DevCrackVault(Street(r).Index);
+            Assert.AreEqual(VaultTune.StreetCubes, VaultCubes(r));
+            var p = Quiet(); StandAt(p, p.Mechs[0], Podium(p), 80f);
+            p.DevCrackVault(Podium(p).Index);
+            Assert.AreEqual(VaultTune.PodiumCubes, VaultCubes(p));
+        }
+
+        [Test]
+        public void TheStash_GrowsWithTheAlert()
+        {
+            var r = Quiet(1, HlTune.Seed, 3); StandAt(r, r.Mechs[0], Street(r), 80f);
+            r.DevCrackVault(Street(r).Index);
+            Assert.AreEqual(14, VaultCubes(r));
+            var p = Quiet(1, HlTune.Seed, 3); StandAt(p, p.Mechs[0], Podium(p), 80f);
+            p.DevCrackVault(Podium(p).Index);
+            Assert.AreEqual(35, VaultCubes(p));
+        }
+
+        [Test]
+        public void TheStash_GoesToThePickersWallet()
+        {
+            var r = Quiet(2); var v = Street(r);
+            StandAt(r, r.Mechs[0], v, 2.5f); StandAt(r, r.Mechs[1], v, 90f);
+            r.DevCrackVault(v.Index, 1);
+            Run(r, 6 * Hz);
+            Assert.AreEqual(VaultTune.StreetCubes, r.Stats.Total(0).ScrapVault, "the pilot at the door picks them up");
+            Assert.AreEqual(VaultTune.StreetCubes, r.Mechs[0].Scrap);
+            Assert.AreEqual(0, r.Mechs[1].Scrap, "the breacher far off gets none");
+        }
+
+        [Test]
+        public void ASweep_PaysTheStashAtTheSweepShare()
+        {
+            // the stash is mission scrap in the wallet (Mech.Scrap, then Raid.Banked); Campaign.CompleteRaid's SweepScrap takes SweepPay of it like the rest
+            var r = Quiet(); var v = Street(r);
+            StandAt(r, r.Mechs[0], v, 2.5f);
+            r.DevCrackVault(v.Index);
+            Run(r, 6 * Hz);
+            int wallet = r.Mechs[0].Scrap;
+            Assert.AreEqual(VaultTune.StreetCubes, wallet);
+            Assert.AreEqual(6, (int)Math.Floor(wallet * RulesProfile.Default.SweepPay + 0.5f), "10 cubes bank 6 on a Sweep (60%)");
+        }
+
+        // ---- the noise and the cameras
+
+        [Test]
+        public void TheNoise_Is40_30_Or20_ByStandingCameras()
+        {
+            for (int down = 0; down <= 2; down++)
+            {
+                var r = Quiet(); var v = Street(r);
+                for (int k = 0; k < down; k++) { var c = r.Cameras[v.Cams[k]]; r.camBlast(0, c.X, c.Y, c.Z, 0.1f); }
+                int before = r.CrackdownPts;
+                r.DevCrackVault(v.Index);
+                Assert.AreEqual(VaultTune.NoiseBase + VaultTune.NoisePerCam * (2 - down), r.CrackdownPts - before, $"{down} cameras down");
+            }
+        }
+
+        [Test]
+        public void ARayThroughACamera_BreaksIt_ForTwoPoints()
+        {
+            var r = Quiet(); var c = r.Cameras[0];
+            int before = r.CrackdownPts;
+            r.camRay(0, c.X - 20f, c.Y + 1.2f, c.Z, 1, 0, 0, 40f);
+            Assert.IsFalse(c.Broken, "1.2 m above it");
+            r.camRay(0, c.X - 20f, c.Y + 0.5f, c.Z, 1, 0, 0, 40f);
+            Assert.IsTrue(c.Broken);
+            Assert.AreEqual(VaultTune.CamNoise, r.CrackdownPts - before);
+            Assert.AreEqual(0, r.Mechs[0].Scrap, "a camera pays nothing");
+            r.camRay(0, c.X - 20f, c.Y, c.Z, 1, 0, 0, 40f);
+            Assert.AreEqual(VaultTune.CamNoise, r.CrackdownPts - before, "once");
+        }
+
+        [Test]
+        public void AMinigunBurstIntoACamera_BreaksIt()
+        {
+            var r = Quiet(); var v = Street(r); var c = r.Cameras[v.Cams[0]]; var m = r.Mechs[0];
+            StandAt(r, m, v, 2.5f);   // a watcher has a clear line to the door: shoot it from there
+            m.Aim = DetMath.Atan2(c.X - m.X, c.Z - m.Z);
+            var fire = new[] { PilotInput.Make(0, 0, c.X, c.Y, c.Z, PilotInput.Fire) };
+            Run(r, 3 * Hz, fire);
+            Assert.IsTrue(c.Broken);
+            Assert.AreEqual(1, r.CamerasBroken);
+        }
+
+        // ---- the squad
+
+        [Test]
+        public void TheSquad_IsTwoDronesAndAWalkerPerStandingCamera()
+        {
+            for (int down = 0; down <= 2; down++)
+            {
+                var r = Quiet(); var v = Street(r);
+                StandAt(r, r.Mechs[0], v, 3f);
+                for (int k = 0; k < down; k++) { var c = r.Cameras[v.Cams[k]]; r.camBlast(0, c.X, c.Y, c.Z, 0.1f); }
+                r.DevCrackVault(v.Index);
+                Run(r, 10 * Hz);
+                int drones = 0, walkers = 0;
+                foreach (var e in r.Enemies) if (e.Alive && e.Vault == v.Index) { if (e.Kind == EnemyKind.Walker) walkers++; else drones++; }
+                Assert.AreEqual(2, drones, $"{down} down");
+                Assert.AreEqual(2 - down, walkers, $"{down} down");
+                Assert.AreEqual(0, r.SquadQueued);
+            }
+        }
+
+        [Test]
+        public void TheSquad_LandsFromTheBreacher_35To55m_OutOfSight()
+        {
+            var r = Quiet(); var v = Street(r); var m = r.Mechs[0];
+            StandAt(r, m, v, 3f);
+            var seen = new HashSet<int>(); var at = new List<float[]>();
+            void Note() { foreach (var e in r.Enemies) if (e.Vault == v.Index && seen.Add(e.Id)) at.Add(new[] { e.X, e.Z, (e.X - m.X) * (e.X - m.X) + (e.Z - m.Z) * (e.Z - m.Z) }); }
+            r.DevCrackVault(v.Index); Note();
+            for (int t = 0; t < 10 * Hz; t++) { r.Step(Idle(r)); r.Events.Clear(); Note(); }
+            Assert.AreEqual(4, at.Count);
+            foreach (var p in at) Assert.That((float)Math.Sqrt(p[2]), Is.InRange(VaultTune.LandLo, VaultTune.LandHi));
+        }
+
+        [Test]
+        public void TheSquadsFirstDrone_LandsAtOnce_TheRestQueue()
+        {
+            var r = Quiet(); var v = Street(r);
+            StandAt(r, r.Mechs[0], v, 3f);
+            r.DevCrackVault(v.Index);
+            Assert.AreEqual(1, Squad(r, v));
+            Assert.AreEqual(3, r.SquadQueued);
+            Assert.AreEqual(r.Tick, r.LastBreachTick);
+            Run(r, (int)(VaultTune.QueueGap * Hz));
+            Assert.AreEqual(2, Squad(r, v), "one more every 2 s");
+        }
+
+        [Test]
+        public void AChainedBreach_LandsOneDrone_AndQueuesTheRest_UnderTheCap()
+        {
+            var r = Quiet(); var a = Street(r); Vault b = null;
+            foreach (var v in r.Vaults) if (v.Street && v != a) { b = v; break; }
+            StandAt(r, r.Mechs[0], a, 3f);
+            r.DevCrackVault(a.Index);
+            Run(r, 8 * Hz);
+            Assert.AreEqual(4, Squad(r, a));
+            StandAt(r, r.Mechs[0], b, 3f);
+            r.DevCrackVault(b.Index);
+            Assert.AreEqual(1, Squad(r, b), "the first drone lands at once (5 alive)");
+            Run(r, 6 * Hz);
+            Assert.AreEqual(1, Squad(r, b), "the cap holds the rest");
+            Assert.AreEqual(3, r.SquadQueued, "queued, never cut");
+            int killed = 0;
+            foreach (var e in r.Enemies) if (e.Vault == a.Index && killed < 2) { e.Alive = false; e.Hp = 0; killed++; }
+            Run(r, 6 * Hz);
+            Assert.AreEqual(3, Squad(r, b), "the room freed by two kills is filled");
+        }
+
+        [Test]
+        public void ThePreUplinkCap_IsThreeForSixtySecondsAfterABreach()
+        {
+            var r = Quiet(); var v = Street(r);
+            Assert.AreEqual(0, r.VaultCapBonus);
+            r.DevCrackVault(v.Index);
+            Assert.AreEqual(1, r.VaultCapBonus);
+            Run(r, (int)(VaultTune.CapBonusTime * Hz) - 1);
+            Assert.AreEqual(1, r.VaultCapBonus);
+            Run(r, 1);
+            Assert.AreEqual(0, r.VaultCapBonus);
+        }
+
+        [Test]
+        public void TheCapBonus_IsRefreshed_NotStacked()
+        {
+            var r = Quiet(); var a = r.Vaults[1]; var b = r.Vaults[2];
+            r.DevCrackVault(a.Index);
+            Run(r, 30 * Hz);
+            r.DevCrackVault(b.Index);
+            Assert.AreEqual(1, r.VaultCapBonus, "one, not two");
+            Run(r, 59 * Hz);
+            Assert.AreEqual(1, r.VaultCapBonus, "60 s from the second breach");
+        }
+
+        [Test]
+        public void NoPatrol_WhileTwoSquadUnitsLive_BeforeTheUplink()
+        {
+            var r = Quiet(); var v = Street(r);
+            StandAt(r, r.Mechs[0], v, 3f);
+            r.DevCrackVault(v.Index);
+            Run(r, (int)(VaultTune.CapBonusTime * Hz) + 1);   // the bonus is over: the cap is 2 again
+            int squad = Squad(r, v);
+            Assert.GreaterOrEqual(squad, 2);
+            r.DevCrackdown(HlTune.CrackTiers[2]);   // tier 3: a patrol of 2 due within CrackEvery[3]
+            Run(r, (int)(HlTune.CrackEvery[3] * Hz) + 2);
+            int patrol = 0; foreach (var e in r.Enemies) if (e.Alive && e.Crack && e.Vault < 0) patrol++;
+            Assert.AreEqual(0, patrol);
+        }
+
+        [Test]
+        public void NoSquadUnit_LiftsOffInItsFirst30Seconds()
+        {
+            var r = Quiet(); var v = Street(r); var m = r.Mechs[0];
+            StandAt(r, m, v, 3f);
+            r.DevCrackVault(v.Index);
+            int id = 0; foreach (var e in r.Enemies) if (e.Vault == v.Index) id = e.Id;
+            r.DevTeleport(m, v.X > 240 ? 10f : 470f, v.Z);   // far past the leash
+            r.Dev.Freeze = true;                                 // the unit stays where it landed
+            Run(r, (int)((VaultTune.NoLeash - 1) * Hz));
+            bool alive = false; foreach (var e in r.Enemies) if (e.Id == id && e.Alive) alive = true;
+            Assert.IsTrue(alive, "29 s past the leash and still here");
+            Run(r, 3 * Hz);
+            alive = false; foreach (var e in r.Enemies) if (e.Id == id && e.Alive) alive = true;
+            Assert.IsFalse(alive, "leashed after 30 s");
+        }
+
+        [Test]
+        public void ASquadWalker_KeepsPaceWithAWalkingMech()
+        {
+            var r = Quiet(); var v = Street(r);
+            var w = r.SpawnAt(EnemyKind.Walker, false, v.X, v.Z); w.Trickle = true; w.Crack = true; w.Vault = v.Index;
+            var t = r.SpawnAt(EnemyKind.Walker, false, v.X, v.Z); t.Trickle = true; t.Crack = true;   // a Crackdown patrol walker
+            Assert.Greater(HlTune.WalkerSpeed * r.catchUp(w, HlTune.CatchUpRange + 1f), HlTune.MechSpeed);
+            Assert.Less(HlTune.WalkerSpeed * r.catchUp(t, HlTune.CatchUpRange + 1f), HlTune.MechSpeed);
+            Assert.AreEqual(1f, r.catchUp(w, HlTune.CatchUpRange - 1f), "near its pilot it walks");
+        }
+
+        [Test]
+        public void ASquadKill_PaysHalf_WithNoPerfectDouble()
+        {
+            int Kill(bool squad, Grade grade)
+            {
+                var r = Quiet(); var v = Street(r);
+                StandAt(r, r.Mechs[0], v, 3f);
+                r.DevCrackVault(v.Index);
+                Enemy e = null; foreach (var x in r.Enemies) if (x.Vault == v.Index) e = x;
+                if (!squad) e.Vault = -1;   // the same unit as a plain Crackdown patrol drone
+                e.Dropping = false;
+                r.hitEnemy(e, 100000f, 0, HitKind.Heavy, grade);
+                Assert.IsFalse(e.Alive);
+                int n = 0; foreach (var s in r.Scraps) if (s.Source == RaidStats.SrcKill) n += s.Worth;
+                return n;
+            }
+            Assert.Greater(Kill(false, Grade.Perfect), Kill(false, Grade.Good), "a Perfect on a patrol drone pays more");
+            Assert.AreEqual(Kill(true, Grade.Good), Kill(true, Grade.Perfect), "on a squad drone it does not");
+            Assert.Greater(Kill(true, Grade.Good), 0);
+        }
+
+        [Test]
+        public void TheSquad_StaysWhenTheUplinkIsActivated()
+        {
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1); r.Dev.God = true;
+            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
+            Run(r, 2);
+            Assert.AreEqual(ExtractPhase.Approach, r.Phase);
+            var v = Street(r);
+            r.DevCrackVault(v.Index);
+            int id = 0; foreach (var e in r.Enemies) if (e.Vault == v.Index) id = e.Id;
+            foreach (var e in r.Enemies) if (e.Id == id) { e.X = r.ExtractX + 80; e.Z = r.ExtractZ; }
+            foreach (var q in r.Mechs) r.DevTeleport(q, r.ExtractX, r.ExtractZ);
+            var use = new[] { PilotInput.Make(0, 0, r.ExtractX + 40, r.ExtractY + HlTune.EyeHeight, r.ExtractZ, 0).WithUse(true) };
+            for (int t = 0; t < 4 * Hz && r.Phase == ExtractPhase.Approach; t++) { r.Step(use); r.Events.Clear(); }
+            Assert.AreEqual(ExtractPhase.Boss, r.Phase);
+            bool still = false; foreach (var e in r.Enemies) if (e.Id == id && e.Alive) still = true;
+            Assert.IsTrue(still);
+        }
+
+        [Test]
+        public void APodiumBreach_DuringWaveFivesDrop_LandsOneDrone_AndQueuesTheRest()
+        {
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1); r.Dev.God = true;
+            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
+            Run(r, 2);
+            foreach (var q in r.Mechs) r.DevTeleport(q, r.ExtractX, r.ExtractZ);
+            var use = new[] { PilotInput.Make(0, 0, r.ExtractX + 40, r.ExtractY + HlTune.EyeHeight, r.ExtractZ, 0).WithUse(true) };
+            for (int t = 0; t < 4 * Hz && r.Phase == ExtractPhase.Approach; t++) { r.Step(use); r.Events.Clear(); }
+            Assert.AreEqual(ExtractPhase.Boss, r.Phase);
+            for (int k = 0; k < 20 && r.Wave5Room > 0; k++) r.SpawnAt(EnemyKind.Drone, false, r.ExtractX + 70, r.ExtractZ);   // wave 5's minors fill its room
+            Assert.AreEqual(0, r.Wave5Room, "wave 5's room is full");
+            var v = Podium(r);
+            r.DevCrackVault(v.Index);
+            Assert.AreEqual(1, Squad(r, v), "never trimmed to 0");
+            Assert.AreEqual(3, r.SquadQueued);
+        }
+
+        [Test]
+        public void TheQueue_IsDroppedWhenTheExtractPromptOpens()
+        {
+            var r = Quiet(); var v = Street(r);
+            StandAt(r, r.Mechs[0], v, 3f);
+            r.DevCrackVault(v.Index);
+            Assert.Greater(r.SquadQueued, 0);
+            r.Choosing = true; r.ChooseT = 100f;
+            Run(r, 1);
+            Assert.AreEqual(0, r.SquadQueued);
+        }
+
+        // ---- the extras
+
+        [Test]
+        public void AStreetVault_HoldsAPod_OneTimeInThree()
+        {
+            int pods = 0, n = 0;
+            for (int seed = 1; seed <= 60; seed++) for (int i = 1; i <= 3; i++) { n++; if (Raid.VaultExtra(seed, i, true)) pods++; }
+            Assert.That(pods / (float)n, Is.InRange(0.22f, 0.45f));
+            int s = 1; while (!Raid.VaultExtra(s, Street(Quiet()).Index, true)) s++;
+            var r = Quiet(1, s); var v = Street(r);
+            r.DevCrackVault(v.Index);
+            Assert.IsTrue(v.Pod);
+            Assert.AreEqual(1, r.Pods.Count);
+        }
+
+        static Loadout Needy() { var l = Loadout.Starter(); l.CratePool = SalvageRules.Pool(CampaignSave.NewCampaign(7)); return l; }
+
+        static int CrateSeed() { int s = 1; while (!Raid.VaultExtra(s, Podium(Quiet()).Index, false)) s++; return s; }
+
+        [Test]
+        public void ThePodiumVault_HoldsACrate_OneTimeInThree_WhenAPilotCanTakeOne()
+        {
+            int crates = 0;
+            for (int seed = 1; seed <= 60; seed++) if (Raid.VaultExtra(seed, 0, false)) crates++;
+            Assert.That(crates / 60f, Is.InRange(0.2f, 0.47f));
+            var r = Quiet(1, CrateSeed(), 1, new[] { Needy() }); var v = Podium(r);
+            r.DevCrackVault(v.Index);
+            Assert.IsTrue(v.Crate);
+            Assert.AreEqual(1, r.Crates.Count);
+        }
+
+        [Test]
+        public void NoVaultCrate_OnASweep()
+        {
+            var l = Loadout.Starter(); l.CratePool = 0;   // a Sweep: no crate pool
+            var r = Quiet(1, CrateSeed(), 1, new[] { l }); var v = Podium(r);
+            r.DevCrackVault(v.Index);
+            Assert.IsFalse(v.Crate);
+            Assert.AreEqual(0, r.Crates.Count);
+        }
+
+        [Test]
+        public void NoVaultCrate_WhenEveryLivingPilotHoldsACrateItem()
+        {
+            var r = Quiet(2, CrateSeed(), 1, new[] { Needy(), Needy() }); var v = Podium(r);
+            r.Mechs[0].CrateItem = 1; r.Mechs[1].CrateItem = 2;
+            r.DevCrackVault(v.Index);
+            Assert.IsFalse(v.Crate);
+        }
+
+        [Test]
+        public void APilotWithACrateItem_CannotTakeASecond()
+        {
+            var r = Quiet(1, CrateSeed(), 1, new[] { Needy() }); var v = Podium(r); var m = r.Mechs[0];
+            r.DevCrackVault(v.Index);
+            Assert.AreEqual(1, r.Crates.Count);
+            m.CrateItem = 1;
+            StandAt(r, m, v, 0.5f);
+            Run(r, 5);
+            Assert.AreEqual(1, r.Crates.Count, "left on the street");
+            Assert.AreEqual(1, m.CrateItem);
+        }
+
+        // ---- the hash and co-op
+
+        [Test]
+        public void AnUntouchedRaid_HashesTheSame_WhetherTheViewsReadTheVaultsOrNot()
+        {
+            var a = new Raid(); var b = new Raid();
+            for (int t = 0; t < 600; t++) { a.Step(new PilotInput[1]); b.Step(new PilotInput[1]); int n = b.Vaults.Count + b.Cameras.Count + b.VaultsLeft; }
+            Assert.AreEqual(a.StateHash(), b.StateHash());
+            Assert.AreEqual(0, b.VaultBreaches);
+        }
+
+        [Test]
+        public void TheSameBreach_HashesTheSame_AndMovesTheHash()
+        {
+            ulong Play(bool crack)
+            {
+                var r = new Raid(); r.Dev.God = true;
+                for (int t = 0; t < 600; t++) { if (crack && t == 120) r.DevCrackVault(1); r.Step(new PilotInput[1]); r.Events.Clear(); }
+                return r.StateHash();
+            }
+            Assert.AreEqual(Play(true), Play(true));
+            Assert.AreNotEqual(Play(false), Play(true));
+        }
+
+        [Test]
+        public void ACoopPair_HostAndGuest_HashAlike_AfterAHoldAndABreach()
+        {
+            Raid Make() { var r = Quiet(2); return r; }
+            var host = Make(); var guest = Make();
+            var v = Street(host); var vg = guest.Vaults[v.Index];
+            StandAt(host, host.Mechs[1], v, 2.5f); StandAt(guest, guest.Mechs[1], vg, 2.5f);
+            var inp = Using(host, 1);
+            for (int t = 0; t < Hold + 8 * Hz; t++) { host.Step(inp); guest.Step(inp); host.Events.Clear(); guest.Events.Clear(); }
+            Assert.IsTrue(v.Cracked && vg.Cracked);
+            Assert.AreEqual(host.StateHash(), guest.StateHash());
+            Assert.AreEqual(host.Mechs[1].Scrap, guest.Mechs[1].Scrap);
+            Assert.AreEqual(VaultTune.StreetCubes, host.Stats.Total(1).ScrapVault, "cubes in the picker's wallet");
+            Assert.AreEqual(0, host.Stats.Total(0).ScrapVault);
+        }
+    }
+}

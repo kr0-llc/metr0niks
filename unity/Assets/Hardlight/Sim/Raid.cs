@@ -266,6 +266,7 @@ namespace Hardlight.Sim
             updatePods(dt);
             updateShells(dt); updateWardenShells(dt);   // GDD-D133: the Warden's barrage lands even after it dies
             updateCrates(dt);
+            updateVaults(inputs);   // GDD-D166 (RaidVaults): this tick's heavies on a door, the holds, the response squad's queue
             for (int i = 0; i < Enemies.Count; i++)
             {
                 if (!Enemies[i].Alive) continue;
@@ -1110,6 +1111,7 @@ namespace Hardlight.Sim
             Spec.Hash(ref h);   // the spec and a changed MissionTune; nothing for the Uplink / Undercity spec with the default tune
             if (Dev.Any || Dev.Used) Dev.Hash(ref h);   // dev switches or a co-op dev input only: a normal raid hashes as it always did
             HashPropaganda(ref h);   // GDD-D135: nothing unless the raid has a target list
+            HashVaults(ref h);       // GDD-D166: nothing until a hold begins, a vault opens or a camera falls
             h.U(District.Hash());
             return h.Value;
         }

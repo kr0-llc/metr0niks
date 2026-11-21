@@ -157,7 +157,8 @@ namespace Hardlight.Sim
 
         /// <summary>GDD-D138: a trickle or Crackdown unit (never a wave unit) more than CatchUpRange from the pilot it hunts hurries by CatchUpMul, so a team that
         /// walks on is not left with a quiet map (the QA-1 stall: the pack was 60 to 285 m behind and slower than a walking mech).</summary>
-        float catchUp(Enemy b, float dist) => b.Trickle && dist > HlTune.CatchUpRange ? HlTune.CatchUpMul : 1f;
+        /// GDD-D166 (EX-7): a vault squad's walker hurries by VaultTune.WalkerCatchUp, so it keeps pace with a walking mech.
+        internal float catchUp(Enemy b, float dist) => b.Trickle && dist > HlTune.CatchUpRange ? (b.Vault >= 0 && b.Kind == EnemyKind.Walker ? VaultTune.WalkerCatchUp : HlTune.CatchUpMul) : 1f;
 
         // ---- riot drone: flies at hover height, closes to range, strafes, fires slow orbs the mech can sidestep
 

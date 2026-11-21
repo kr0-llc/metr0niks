@@ -103,7 +103,7 @@ namespace Hardlight.Sim
             if (Choosing || Phase == ExtractPhase.Choose || Dev.Freeze) return;
             int tier = CrackdownTier, living = 0; bool elite = false;
             foreach (var e in Enemies) if (e.Alive && e.Crack) { living++; if (e.Elite) elite = true; }
-            int cap = HlTune.CrackCap[tier]; if (Phase == ExtractPhase.Waves && !FinalClear) cap = Math.Min(cap, HlTune.CrackWaveCap);   // GDD-D155: before the Uplink lights
+            int cap = HlTune.CrackCap[tier]; if (Phase == ExtractPhase.Waves && !FinalClear) cap = Math.Min(cap, HlTune.CrackWaveCap + VaultCapBonus);   // GDD-D155: before the Uplink lights (GDD-D166: +1 for 60 s after a vault breach)
             int room = cap - living;
             if (Phase == ExtractPhase.Boss || Phase == ExtractPhase.Charge) room = Math.Min(room, Wave5Room);
             int n = Math.Min(room, HlTune.CrackGroup[tier]);
@@ -126,7 +126,7 @@ namespace Hardlight.Sim
             float l2 = HlTune.CrackLeash * HlTune.CrackLeash;
             foreach (var e in Enemies)
             {
-                if (!e.Alive || !e.Crack || e.Dropping) continue;
+                if (!e.Alive || !e.Crack || e.Dropping || squadFresh(e)) continue;   // GDD-D166: a vault's squad unit is never leashed in its first 30 s
                 bool near = false;
                 foreach (var q in Mechs) if (!q.Dead && Dist2(q.X, q.Z, e.X, e.Z) <= l2) { near = true; break; }
                 if (near) continue;

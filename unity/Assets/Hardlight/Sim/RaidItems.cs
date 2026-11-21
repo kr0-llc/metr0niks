@@ -80,6 +80,8 @@ namespace Hardlight.Sim
             if (hit != null) { kind = 1; hitEnemy(hit, HlTune.PlasmaDmg * p.Stats.HeavyUp / p.Stats.GunUp, p.Idx, HitKind.Light, Grade.None, true); }
             Emit(HlEv.Shot, p.Idx, kind, tx, ty, tz, 2, Grade.None, tx + ux * best, ty + uy * best, tz + uz * best);
             propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
+            camRay(p.Idx, tx, ty, tz, ux, uy, uz, best);    // GDD-D166
+            vaultBeam(p.Idx, tx + ux * best, ty + uy * best, tz + uz * best);   // GDD-D166: a beam held on a door is the hold
             addHeat(p, HlTune.PlasmaHeat);
         }
 
@@ -126,6 +128,7 @@ namespace Hardlight.Sim
             }
             Emit(HlEv.Shot, p.Idx, pierced > 0 ? 1 : voxels > 0 ? 2 : 0, tx, ty, tz, 3, Grade.None, tx + ux * end, ty + uy * end, tz + uz * end);
             propRay(p.Idx, tx, ty, tz, ux, uy, uz, end);   // GDD-D135
+            camRay(p.Idx, tx, ty, tz, ux, uy, uz, end);    // GDD-D166
             addHeat(p, HlTune.RailHeat);
         }
 
@@ -185,6 +188,8 @@ namespace Hardlight.Sim
             }
             Emit(HlEv.WinchHook, p.Idx, what, px, py, pz, best, grade);
             propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
+            camRay(p.Idx, tx, ty, tz, ux, uy, uz, best);    // GDD-D166
+            vaultStrike(p.Idx, tx + ux * best, ty + uy * best, tz + uz * best);   // GDD-D166: the hook on a door
             addHeat(p, HlTune.PileHeat);
             return connected;                             // true only when an enemy was hooked: what a Perfect's Bandwidth reads (GDD-D102)
         }
@@ -432,7 +437,7 @@ namespace Hardlight.Sim
 
         bool crateWanted()
         {
-            foreach (var q in Mechs) if (!q.Dead && SalvageRules.HasItems(q.Loadout.CratePool)) return true;
+            foreach (var q in Mechs) if (!q.Dead && q.CrateItem == 0 && SalvageRules.HasItems(q.Loadout.CratePool)) return true;   // GDD-D166 (EX-8): a pilot with a crate item already wants no second
             return false;
         }
 
@@ -453,7 +458,7 @@ namespace Hardlight.Sim
                 var c = Crates[i]; Mech taker = null; float best = HlTune.PodTake * HlTune.PodTake;
                 foreach (var q in Mechs)
                 {
-                    if (q.Dead || !SalvageRules.HasItems(q.Loadout.CratePool) || Math.Abs(q.Y - c.Y) > 6) continue;   // a pilot with every item cannot take it
+                    if (q.Dead || q.CrateItem != 0 || !SalvageRules.HasItems(q.Loadout.CratePool) || Math.Abs(q.Y - c.Y) > 6) continue;   // a pilot with every item cannot take it; GDD-D166: nor one already carrying a crate item
                     float d = Dist2(q.X, q.Z, c.X, c.Z);
                     if (d <= best) { best = d; taker = q; }
                 }
