@@ -22,6 +22,9 @@ namespace Hardlight.Sim
     public sealed partial class Raid
     {
         static readonly float StompFrontCos = 0.70710678f;   // cos(HlTune.StompFront), 45 degrees (no trig in the rule)
+        /// <summary>QA-2 (GF-7, a bug fix, 2026-11-21): a camping mech draws a sprint only past WalkerEngage + this many metres; nearer, the walker's ordinary ram
+        /// tell is the one tell (a sprint tell that went straight into the ram tell read as two). Pinned in HardlightWalkerMenaceTests.</summary>
+        public static float CampSprintGap = 3f;
 
         // Every loaderAI tick: the clocks run.
         void walkerClocks(Enemy b, float dt)
@@ -88,7 +91,7 @@ namespace Hardlight.Sim
                 Emit(HlEv.WalkerStompTell, b.Id, p.Idx, b.X, b.Y, b.Z, HlTune.StompTell, Grade.None, HlTune.StompR);
                 return true;
             }
-            if (b.SprintCd <= 0 && sees && !b.Flanking && ((dist >= HlTune.SprintLo && dist <= HlTune.SprintHi) || (IsCamping(p) && dist > Move.WalkerEngage)))
+            if (b.SprintCd <= 0 && sees && !b.Flanking && ((dist >= HlTune.SprintLo && dist <= HlTune.SprintHi) || (IsCamping(p) && dist > Move.WalkerEngage + CampSprintGap)))
             {
                 b.State = EState.Sprint; b.T = HlTune.SprintTell + HlTune.SprintTime; b.Vx = 0; b.Vz = 0; b.SprintCd = b.Elite ? HlTune.SprintCdElite : HlTune.SprintCd;   // F6, as the stomp
                 Emit(HlEv.WalkerSprintTell, b.Id, p.Idx, b.X, b.Y, b.Z, HlTune.SprintTell, Grade.None, p.X, p.Y, p.Z);

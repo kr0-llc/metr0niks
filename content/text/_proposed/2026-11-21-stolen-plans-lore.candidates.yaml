@@ -1,0 +1,445 @@
+# Stolen plans and weak-point lore for the monster collection (GDD-D158 (5)).
+# Each candidate is one collection page addition: `title` (the Stolen plans document) and `text` (the weak-point lore).
+# Shown the first time the pilot acquires that monster's Stolen plans; kept for good.
+# Grounds on proposed entries char.the-defector and enemy.riot-captain (lore/_proposed/, new this run) and proposed enemy.bulwark, enemy.warden, faction.government; say so if kept.
+# Where each flaw sits is new, proposed fiction for kr0: the GDD marks a pulsing weak point on the mob but names no body part.
+
+- id: codex.stolen-plans-police-walker.1
+  slot: police-walker
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Police walker page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Walker Leg Reset, Service Bulletin (Restricted)"
+  text: "The flaw sits where the back strip meets the hips. A fix meant a slower charge, and nobody signs for slower."
+  grounded_in: [enemy.police-walker, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-police-walker.2
+  slot: police-walker
+  kind: codex
+  speaker: "Dao Mandela"
+  context: "Monster collection, Police walker page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Plow Frame Schematic, Depot Copy"
+  text: "Plow takes every barricade, so the frame behind it is cheap. They spent the money on the face. The neck pays for it."
+  grounded_in: [enemy.police-walker, char.dao-mandela, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-police-walker.3
+  slot: police-walker
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Police walker page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Quadruped Hip Assembly, Do Not Copy"
+  text: "Four legs, one hip block under the red strip. The maker knew. It stands still after every charge anyway, so the hatch stayed."
+  grounded_in: [enemy.police-walker, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-police-walker.4
+  slot: police-walker
+  kind: codex
+  speaker: "Dao Mandela"
+  context: "Monster collection, Police walker page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Ram Unit Maintenance Card"
+  text: "Under the hump is a bolt panel they open for oil. Never welded shut. Their mechanics need it. So do you."
+  grounded_in: [enemy.police-walker, char.dao-mandela, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-police-walker.5
+  slot: police-walker
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Police walker page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Walker Hump Access, Inspection Form"
+  text: "Inspection hatch on the hump, behind the eye slot. Mandatory access for depot crews. Cooperation is mandatory, even for bolts."
+  grounded_in: [enemy.police-walker, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-bulwark.1
+  slot: bulwark
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Bulwark page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Shield Arm Mount, Torque Table"
+  text: "The shield hangs on one mount beside the spine. It turns slow because the mount was rated for the shield, not the turn."
+  grounded_in: [enemy.bulwark, enemy.police-walker, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-bulwark.2
+  slot: bulwark
+  kind: codex
+  speaker: "Dao Mandela"
+  context: "Monster collection, Bulwark page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Loader Chassis Conversion Order"
+  text: "It is a loader with a door bolted on. Loader motors, loader turn. Hit the hinge, not the door."
+  grounded_in: [enemy.bulwark, enemy.police-walker, char.dao-mandela, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-bulwark.3
+  slot: bulwark
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Bulwark page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Riot Shield Hinge, Restricted Drawing"
+  text: "Shield first, everything else second. The hinge pin was never rated for this many bashes. Procedure says replace it. Nobody files the form."
+  grounded_in: [enemy.bulwark, enemy.police-walker, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-bulwark.4
+  slot: bulwark
+  kind: codex
+  speaker: "Dao Mandela"
+  context: "Monster collection, Bulwark page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Bulwark Service Sheet, Back Plate Deleted"
+  text: "They armoured the front and skipped the back plate. Cheaper. Whoever stands behind it was supposed to be security."
+  grounded_in: [enemy.bulwark, enemy.police-walker, char.dao-mandela, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-bulwark.5
+  slot: bulwark
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Bulwark page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Front Arc Specification, Field Copy"
+  text: "The spec covers the front arc and nothing else. Anything behind the shield was assumed friendly. That assumption is the flaw."
+  grounded_in: [enemy.bulwark, enemy.police-walker, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-rooftop-sniper.1
+  slot: rooftop-sniper
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Rooftop sniper page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Sniper Perch Clamp, Field Manual"
+  text: "The perch clamp bites the roof edge with one jaw. Hopping is fast because the jaw is thin. Thin breaks."
+  grounded_in: [enemy.rooftop-sniper, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-rooftop-sniper.2
+  slot: rooftop-sniper
+  kind: codex
+  speaker: "Dao Mandela"
+  context: "Monster collection, Rooftop sniper page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Tell Beam Housing, Calibration Log"
+  text: "Laser housing runs warm and the cooling fins face up. Built for roofs, so nobody checked it from the street."
+  grounded_in: [enemy.rooftop-sniper, char.dao-mandela, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-rooftop-sniper.3
+  slot: rooftop-sniper
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Rooftop sniper page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Sniper Lock Sequence, Restricted"
+  text: "During the lock the unit holds still and opens its optics. Procedure demands a clean shot. The open optics are the soft spot."
+  grounded_in: [enemy.rooftop-sniper, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-rooftop-sniper.4
+  slot: rooftop-sniper
+  kind: codex
+  speaker: "Dao Mandela"
+  context: "Monster collection, Rooftop sniper page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Roof Unit Spec Sheet, Upper Floors Only"
+  text: "Armour on top, against rain and roof crews. Underside is bare. Nobody planned on it being shot from below."
+  grounded_in: [enemy.rooftop-sniper, char.dao-mandela, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-rooftop-sniper.5
+  slot: rooftop-sniper
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Rooftop sniper page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Perch Hop Actuator, Depot Notes"
+  text: "Its legs fold for the hop, and the fold leaves the hip seal open. Faster hops won the order. Safer hops lost."
+  grounded_in: [enemy.rooftop-sniper, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-riot-captain.1
+  slot: riot-captain
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Riot Captain page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Riot Gun Forearm, Thermal Annex"
+  text: "The heat vent on the gun arm opens after every burst. Officers asked for more bolts, not a cooler. The vent stayed."
+  grounded_in: [enemy.riot-captain, enemy.police-walker, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-riot-captain.2
+  slot: riot-captain
+  kind: codex
+  speaker: "Dao Mandela"
+  context: "Monster collection, Riot Captain page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Officer Torso Coupling, Command Variant"
+  text: "Officer torso bolted onto a walker base. The waist seam is a retrofit. Retrofits always leave a seam."
+  grounded_in: [enemy.riot-captain, enemy.police-walker, char.dao-mandela, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-riot-captain.3
+  slot: riot-captain
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Riot Captain page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Plate Lock Relay, Restricted Drawing"
+  text: "Plate lock runs through one relay in the chest. The white-gold flash is the relay working. Procedure wanted it visible."
+  grounded_in: [enemy.riot-captain, enemy.police-walker, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-riot-captain.4
+  slot: riot-captain
+  kind: codex
+  speaker: "Dao Mandela"
+  context: "Monster collection, Riot Captain page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Elite Walker Upgrade Order, Officer Copy"
+  text: "Twice the plate, same hips as a walker. More weight, no new joints. Somebody saved on the legs."
+  grounded_in: [enemy.riot-captain, enemy.police-walker, char.dao-mandela, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-riot-captain.5
+  slot: riot-captain
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Riot Captain page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Riot Gun Overheat Report, Filed Unread"
+  text: "Three barrels share one vent. Every captain filed a heat report. The reports were stamped. The vent was not changed."
+  grounded_in: [enemy.riot-captain, enemy.police-walker, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-juggernaut.1
+  slot: juggernaut
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Juggernaut page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Juggernaut Chest Core, Factory Drawing"
+  text: "The core has to breathe, so the chest opens after every block. The factory chose power over a lid. These plans show the seam."
+  grounded_in: [enemy.juggernaut, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-juggernaut.2
+  slot: juggernaut
+  kind: codex
+  speaker: "Dao Mandela"
+  context: "Monster collection, Juggernaut page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Boss Walker Core Seal, Defect Report"
+  text: "Big arm, big core, small lid. The lid closes slow because the factory made it heavy. Hit it while it is still closing."
+  grounded_in: [enemy.juggernaut, char.dao-mandela, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-juggernaut.3
+  slot: juggernaut
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Juggernaut page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Super-Arm Shield Linkage, Restricted"
+  text: "Folding the arm into a shield pulls power off the core. When the shield drops, the core runs hot and open. By design."
+  grounded_in: [enemy.juggernaut, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-juggernaut.4
+  slot: juggernaut
+  kind: codex
+  speaker: "Dao Mandela"
+  context: "Monster collection, Juggernaut page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Factory Order, Heavy Walker, Rushed"
+  text: "State factories build these fast. Fast means the core housing ships unfinished. The plans mark every skipped bolt."
+  grounded_in: [enemy.juggernaut, char.dao-mandela, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-juggernaut.5
+  slot: juggernaut
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Juggernaut page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Core Vent Timing Table, Do Not Copy"
+  text: "Under the red glow is a vent ring the factory never armoured. It opens on a timer. The timer is printed here."
+  grounded_in: [enemy.juggernaut, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-riot-drone.1
+  slot: riot-drone
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Riot drone page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Riot Drone Rotor Duct, Bulk Order"
+  text: "Four rotors, one shared power ring under the hull. Built to be replaced, so nobody shielded the ring."
+  grounded_in: [enemy.riot-drone, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-riot-drone.2
+  slot: riot-drone
+  kind: codex
+  speaker: "Dao Mandela"
+  context: "Monster collection, Riot drone page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Drone Claw Leg, Parts Sheet"
+  text: "The claws fold into a socket under the eye. The socket stays open so they drop fast. Open goes both ways."
+  grounded_in: [enemy.riot-drone, char.dao-mandela, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-riot-drone.3
+  slot: riot-drone
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Riot drone page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Drone Hull Spec, Consumable Class"
+  text: "Classed as consumable. A consumable gets no second plate. The gap between the two lower lamps is where it should be."
+  grounded_in: [enemy.riot-drone, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-riot-drone.4
+  slot: riot-drone
+  kind: codex
+  speaker: "Dao Mandela"
+  context: "Monster collection, Riot drone page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Riot Drone Eye Assembly, Service Copy"
+  text: "One red eye, one cable behind it, no backup. Cheaper than a second eye. Cut the cable and it is a brick."
+  grounded_in: [enemy.riot-drone, char.dao-mandela, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-riot-drone.5
+  slot: riot-drone
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Riot drone page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Flier Procurement Memo, Quantity Over Grade"
+  text: "The memo asks for more drones, not better drones. So the hull seams were clipped, never welded."
+  grounded_in: [enemy.riot-drone, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-tick-drone.1
+  slot: tick-drone
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Tick drone page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Tick Charge Casing, Single Use"
+  text: "The charge sits in a thin case on its back. It only has to survive once, so it was never armoured."
+  grounded_in: [enemy.tick-drone, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-tick-drone.2
+  slot: tick-drone
+  kind: codex
+  speaker: "Dao Mandela"
+  context: "Monster collection, Tick drone page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Crawler Latch Mechanism, Parts List"
+  text: "Latch on the belly, charge on the back, nothing between. Nobody pays to protect a bomb."
+  grounded_in: [enemy.tick-drone, char.dao-mandela, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-tick-drone.3
+  slot: tick-drone
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Tick drone page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Tick Drone Fuse Timer, Restricted"
+  text: "Fuse wire runs outside the case to save a drill hole. Procedure calls it acceptable loss."
+  grounded_in: [enemy.tick-drone, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-tick-drone.4
+  slot: tick-drone
+  kind: codex
+  speaker: "Dao Mandela"
+  context: "Monster collection, Tick drone page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Pack Crawler Spec, Lowest Bid"
+  text: "Ticks come in fours because they are cheap. Cheap legs, cheap case, one cheap fuse. Go for the fuse."
+  grounded_in: [enemy.tick-drone, char.dao-mandela, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-tick-drone.5
+  slot: tick-drone
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Tick drone page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Tick Heat Coupler, Service Notice"
+  text: "To feed heat into a mech it opens a coupler on contact. Open coupler, open charge. The notice says do not fix."
+  grounded_in: [enemy.tick-drone, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-warden.1
+  slot: warden
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Warden page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Command Walker Platform Mounts, Restricted"
+  text: "Each rider platform hangs on a mount bolted through the body. The riders were the armour. The mounts were not."
+  grounded_in: [enemy.warden, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-warden.2
+  slot: warden
+  kind: codex
+  speaker: "Dao Mandela"
+  context: "Monster collection, Warden page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Warden Leg Joint, Factory Drawing"
+  text: "Four legs carrying a command deck and its riders. The knees take all of it. They ran the numbers once and stopped."
+  grounded_in: [enemy.warden, char.dao-mandela, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-warden.3
+  slot: warden
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Warden page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Command Deck Power Line, Do Not Copy"
+  text: "One power line feeds the deck and the platforms. It runs down the spine, under a cover meant for rain."
+  grounded_in: [enemy.warden, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-warden.4
+  slot: warden
+  kind: codex
+  speaker: "Dao Mandela"
+  context: "Monster collection, Warden page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Warden Procurement File, Parade Grade"
+  text: "Built to be seen, not to be fixed. All the plate faces the street. The belly is for parades."
+  grounded_in: [enemy.warden, char.dao-mandela, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"
+
+- id: codex.stolen-plans-warden.5
+  slot: warden
+  kind: codex
+  speaker: "The Defector"
+  context: "Monster collection, Warden page: Stolen plans addition, shown the first time the pilot acquires its Stolen plans (GDD-D158 (5))"
+  title: "Hip Seal Inspection, Overdue"
+  text: "Inspection is overdue on every hip seal. Procedure says ground the unit. Nobody grounds the Warden."
+  grounded_in: [enemy.warden, char.the-defector, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-21, 2026-11-21-stolen-plans-lore"

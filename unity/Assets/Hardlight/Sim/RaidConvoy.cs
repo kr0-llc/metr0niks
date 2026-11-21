@@ -39,6 +39,14 @@ namespace Hardlight.Sim
         public int ResumeStop => Cp != null ? Cp.Next : 0;     // the stop a resume goes back to (the next one to reach)
         public const int NoStop = -1;
 
+        // Tunables (kr0 2026-11-21: a Convoy team wipe loses the mission, like every other mission). Not MissionTune: pinned in HardlightConvoyFixTests.
+        /// <summary>Crew wipes a Convoy forgives before the delivery; 0 (kr0's rule): the first wipe loses. Read with MissionTune.MaxResumes, the lower wins.</summary>
+        public static int MaxResumes = 0;
+        /// <summary>Crew wipes the Convoy still forgives before the delivery (a read for the views, not hashed): 0 means a wipe loses, so a checkpoint is no safety net.</summary>
+        public int ResumesLeft => Math.Max(0, Math.Min(Tune.MaxResumes, MaxResumes) - Resumes);
+        /// <summary>GF-2 (a tune number, no row): the barricade's armour x this for a solo pilot (700 to 420).</summary>
+        public static float SoloBarricadeScale = 0.6f;
+
         float[][] routeX, routeZ; float[] routeLen;            // branch A (0) and B (1), a sample every metre
         float dropT, exitT; int segCount, lastDone = -1, reached;
         int[] stopGarr; int[][] legRecipe; int[] legFired; int legDrawn;
@@ -81,6 +89,7 @@ namespace Hardlight.Sim
             stopGarr[8] = placeGarrison(8, 3, 1f, true);
             legRecipe = new int[m.Stops.Length][]; legFired = new int[m.Stops.Length];
             initStops(m);
+            BarHp = barricadeHp();   // EX-4: one function for the start and a resume
             Cp = new ConvoyCheckpoint { No = 0, Next = 1, Phase = 0, Arc = 0f, Armor = Truck.Armor, Act = 1 };   // act 1: a wipe before the first stop resumes on the road with its drops, not at the depot
             Emit(HlEv.ConvoyStart, m.Stops.Length - 2, 0, Truck.X, Truck.Y, Truck.Z);
             beginStop(0);
@@ -289,7 +298,14 @@ namespace Hardlight.Sim
             }
         }
 
-        // Everyone is down: back to the last checkpoint (the truck as it stood, the crew whole, the field cleared), never the loss; the truck's own death is the loss (hitTruck).
+        // EX-4: the barricade's armour reads the pilots in the raid only (Mechs.Count), at the start and at every resume.
+        float barricadeHp() => Tune.BarricadeHp * (Mechs.Count == 1 ? SoloBarricadeScale : 1f);
+        /// <summary>The barricade's full armour in this raid (the solo scale applied): the view's bar divides by it.</summary>
+        public float BarricadeMax => barricadeHp();
+
+        // Everyone is down. Before the delivery: back to the last checkpoint (the truck as it stood, the crew whole, the field cleared) while Resumes < min(MissionTune.MaxResumes,
+        // MaxResumes), else the loss; MaxResumes is 0 (kr0 2026-11-21: a team wipe loses the mission), so the first wipe loses. After the delivery: the crew stands up (unchanged, open for kr0).
+        // The truck's own death is the loss (hitTruck).
         bool convoyResume()
         {
             if (Truck == null || !Truck.Alive || Cp == null) return false;
@@ -303,7 +319,7 @@ namespace Hardlight.Sim
                 RefreshFlow();
                 return true;
             }
-            if (Resumes >= Tune.MaxResumes) return false;   // a Convoy forgives MaxResumes crew wipes; the next is the loss
+            if (Resumes >= Math.Min(Tune.MaxResumes, MaxResumes)) return false;   // a Convoy forgives MaxResumes crew wipes; the next is the loss
             Resumes++;
             Branch = Cp.Branch; Act = Cp.Act; Lifts = Cp.Lifts; DockFill = Cp.Fill; Truck.Loaded = Cp.Loaded;
             placeTruck(Cp.Arc); Truck.Armor = Math.Min(Truck.Armor, Cp.Armor); Truck.Shield = Tune.TruckShield;
@@ -318,7 +334,7 @@ namespace Hardlight.Sim
             LastLoadOn = false; DockLocked = false; dockEliteId = 0; dockDropT = 0; lastDrops = 0; lockT = 0; lockBroken = false; eliteHp = 0;
             // the retried leg replays its beats: the set ambushes, the newcomer, the snipers, the barricade (the branch A pay is not replayed)
             for (int leg = Math.Max(0, Cp.Next - 1); leg < legFired.Length; leg++) legFired[leg] &= 1024;
-            if (Cp.Next <= 4) { bulwarkSpawned = false; sniperSpawned = false; if (Level.Mission.Barricade != null) { BarOn = true; BarHp = Tune.BarricadeHp; } }
+            if (Cp.Next <= 4) { bulwarkSpawned = false; sniperSpawned = false; if (Level.Mission.Barricade != null) { BarOn = true; BarHp = barricadeHp(); } }
             nearT = 0; shuntPend = false; restT = 0; restOn = false;
             if (Cp.Phase == 1 || Cp.Phase == 2) { NextStop = Cp.Next; beginStop(Cp.Next, true); }   // a lift or the dock's half: back inside the stop, as it stood
             Emit(HlEv.Checkpoint, Cp.No, Cp.Next, Truck.X, Truck.Y, Truck.Z, 1f);   // V 1: a resume

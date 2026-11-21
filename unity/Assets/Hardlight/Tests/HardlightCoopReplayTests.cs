@@ -36,7 +36,7 @@ namespace Hardlight.Tests
         // Re-pinned 2026-11-19 in the Editor (interactive, Mono) for GDD-D142 (the Riot Captain's kit; kr0: no backwards compatibility): the level-3 pair meets the wave-3 Elite, so the run (now to tick 20000) moves.
         // Re-pinned 2026-11-19 in the Editor (interactive, Mono) for the smarter mobs (GDD-D145..D147, through round 3); was 1639185417435073218.
         // re-recorded 2026-11-20 (Editor, interactive, Mono), cause: GDD-D147 Juggernaut chase 6.0 m/s and shoulder bash, GDD-D149 walker pack (new hashed fields), kr0: no backwards compatibility; was 15529483427005099235
-        const ulong TandemRevivePair = 9114297085972951509UL;   // re-pinned 2026-11-19 (Editor, interactive, Mono): snipers take distinct perches (protocol 24); was 14579664523810478482
+        const ulong TandemRevivePair = 17411690327999279056UL;   // re-recorded 2026-11-21 (Editor, interactive, Mono), cause: GDD-D159 pile-bunker Perfect (whiff = Miss, PileStun 1.5 s, PileReach 1.8; protocol 29) on top of GDD-D153 weak points and GDD-D155 lulls; was 9114297085972951509. Earlier: re-pinned 2026-11-19 (Editor, interactive, Mono): snipers take distinct perches (protocol 24); was 14579664523810478482
 
         // After the Tandem the guest stops fighting and walks at the nearest enemy, firing nothing, until it is killed (no enemy: it stands). Inputs only, so a log replays it.
         static PilotInput Doomed(Raid r, Mech g)

@@ -41,14 +41,14 @@ namespace Hardlight.Tests
         // With RulesProfile.EliteKit off the run hashed the GDD-D138 value 1281454133453509143 until the smarter mobs (now 8839178670838997334, see the note below) (HardlightEliteKitTests.TheSwitchOff_HashesAsBeforeTheKit). Level1Solo, Level3Pair and DeckJuggernaut meet no Elite and did not move.
         // All four (Level1Solo, Level3Pair, Level1SoloWithElite, DeckJuggernaut) re-recorded 2026-11-19 in the Editor (interactive, Mono) for the smarter mobs (GDD-D145..D147: drone squad and camping, walker sprint and stomp, Juggernaut hurl and drone call; kr0: no backwards compatibility). With RulesProfile.EliteKit off the Elite run now hashes 8839178670838997334.
         // Level1SoloWithElite re-recorded 2026-11-20 (Editor, interactive, Mono), cause: GDD-D147 Juggernaut chase 6.0 m/s and shoulder bash, GDD-D149 walker pack (new hashed fields), kr0: no backwards compatibility; was 814749585292068763
-        public const ulong Level1SoloWithElite = 13385469266263717322UL;   // re-recorded 2026-11-21 (exploit-audit round b96fa5d9: PkHp, PkHunt, GDD-D147/D149); was 13990408292540651242 (GDD-D145..D147); was 17054728974465742296 (GDD-D142)
+        public const ulong Level1SoloWithElite = 1470412682859219553UL;   // re-recorded 2026-11-21 (batchmode, Mono), cause: GDD-D157 (1) CampBox 9 m and the walker CampSprintGap; was 13385469266263717322. Before: re-recorded 2026-11-21 (exploit-audit round b96fa5d9: PkHp, PkHunt, GDD-D147/D149); was 13990408292540651242 (GDD-D145..D147); was 17054728974465742296 (GDD-D142)
         // Re-recorded 2026-11-11 (workstream E): Bandwidth gains x1.5 move the per-mech Bw term. No other rule moved.
         // Both re-recorded 2026-11-13 in the Editor for GDD-D107: an Overclock pod taken in the 30 s now speeds the gun x1.5 (not the ATB x2),
         // adds x1.25 damage and x1.5 heat. The Elite run takes no Overclock and did not move; the approach change does not reach these runs.
         // Level3Pair re-recorded 2026-11-16 in the Editor (-batchmode, Mono) for GDD-D118 (Proposed): the rooftop sniper's hit radius 2.6 to 1.8 m and its lock 0.35 to 0.5 s
         // change a shot the pair meets in its 30 s. Level1Solo and the Elite run did not move; GDD-D116, D117, D119, D120 and D128 do not reach these 30 s runs (no wave 5, no boss).
         // Level1Solo and Level3Pair re-recorded 2026-11-20 (Editor, interactive, Mono), cause: GDD-D147 Juggernaut chase 6.0 m/s and shoulder bash, GDD-D149 walker pack (new hashed fields), kr0: no backwards compatibility; were 3482972391848807814, 2680502782615831002
-        public const ulong Level1Solo = 14203931574435625680UL, Level3Pair = 17443237743129639770UL;   // both re-recorded 2026-11-21 for the exploit-audit round b96fa5d9 (batchmode, Mono; was 11113772017906017320 and 16822636909462510538). Level3Pair re-recorded 2026-11-19 (Editor, interactive, Mono): snipers take distinct perches, protocol 24; was 16522569864807829493. The other three runs did not move.
+        public const ulong Level1Solo = 8148704684757404187UL, Level3Pair = 5335220937109454907UL;   // both re-recorded 2026-11-21 (batchmode, Mono), cause: GDD-D157 (1) CampBox 9 m and the walker CampSprintGap (main passes the old values); were 14203931574435625680 and 17443237743129639770. Before: both re-recorded 2026-11-21 for the exploit-audit round b96fa5d9 (batchmode, Mono; was 11113772017906017320 and 16822636909462510538). Level3Pair re-recorded 2026-11-19 (Editor, interactive, Mono): snipers take distinct perches, protocol 24; was 16522569864807829493. The other three runs did not move.
     // 2026-11-19 GDD-D145..D147 (were 9794719789494572145, 3512378407067517190);   // re-recorded 2026-11-18 (GDD-D138, see above); Level3Pair again for the wave-1 walker held to levels 1 and 2, then Level3Pair and the Elite run for the orb speed back to 10 (Level1Solo did not move)
 
         static ulong Play(Raid r, int ticks)
@@ -98,7 +98,31 @@ namespace Hardlight.Tests
         // Re-recorded 2026-11-18 (Editor, -batchmode, Mono), cause: the Juggernaut dread kit (leap, wider quake, the burning wreck on the fallen span).
         // Re-recorded 2026-11-19 (Editor, interactive, Mono), cause: GDD-D147 (the Juggernaut's hurl, drone call and shorter windows) and the drone squad. Was 3597592639499430179.
         // re-recorded 2026-11-20 (Editor, interactive, Mono), cause: GDD-D147 Juggernaut chase 6.0 m/s and shoulder bash, GDD-D149 walker pack (new hashed fields), kr0: no backwards compatibility; was 13615304128177560264
-        const ulong DeckJuggernaut = 15139856708183160491UL;
+        // Moved 2026-11-21, cause: GDD-D157 (1) CampBox 9 m (was 14): the pair camps in BossStage, so the drone, walker and Juggernaut waits change. Was 15139856708183160491.
+        // Confirmed on Unity EditMode (batchmode, Mono) 2026-11-21.
+        const ulong DeckJuggernaut = 9613618218845476547UL;
+
+        // The first Foundry golden: a Convoy pair (two autopilots, 30 s) on district seed 4242, the Foundry Belt with its structure (housing,
+        // fillers, roof cover, the conveyor bridge), so a change to the Foundry grid, its chunks, nav or the Convoy rules shows here.
+        // Recorded 2026-11-20 in the Editor (interactive, Mono), cause: Foundry kit slice 4a, the structure pass (kr0 on the Review Desk:
+        // q-foundry-kit-housing, q-foundry-kit-roofs; no backwards compatibility), protocol 27.
+        // Re-recorded 2026-11-20 (Editor batch, Mono), cause: the main merge 82838cdc (GDD-D152 no stand-up at a Convoy checkpoint, wave 4 held
+        // groups and isWaveUnit, the walker pack fixes; that merge alone moved it to 2606482545644912863) and the Foundry kit slice 4a review round 2 (integer sight lines, housing off the sight lines and sliding to 12 m lots, H6 on the free part of a slot, H2 party walls, H3 to the map edge, tanks and gates 5 m, fillers 6 m off tenements, the spur fence, flues 24 m off perches); protocol 29. Was 3797487255622516903.
+        // Re-recorded 2026-11-20 (Editor batch, Mono), cause: the main merge ab5d6677 (21437cc2 weak points and Crackdown Heat, 3daffc23 HlTune and
+        // RaidPack, and main's earlier Sim changes) and Foundry kit slice 4a review round 3 (the cooling towers' south-west fence corner left open;
+        // H6 roof cover plant only); protocol 30. Was 7720338533805960673.
+        // Re-recorded 2026-11-21 (Editor batch, Mono, verifier), cause: the main merge of d73b6d24 (GDD-D156 a Convoy team wipe loses with no
+        // resumes, D157 CampBox 9 m and the walker camp gap, D159 the pile bunker Perfect); no Foundry grid change; protocol 31. Was 4950323577481171842.
+        const ulong FoundryConvoyPair = 3427804216145458051UL;
+
+        [Test]
+        public void FoundryConvoyPairKeepsItsStateHash()
+        {
+            var r = new Raid(RaidSpec.Convoy(), 77, 2, true, 4242);
+            ulong h = Play(r, 1800);
+            if (FoundryConvoyPair == 0UL) Assert.Inconclusive("record in the Editor: FoundryConvoyPair = " + h + "UL");
+            Assert.AreEqual(FoundryConvoyPair, h);
+        }
 
         [Test]
         public void DeckJuggernautPairKeepsItsStateHash()

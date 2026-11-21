@@ -154,6 +154,31 @@ namespace Hardlight.Gen
         // ---- walks (F5, F6)
         public int WalkClear, WalkFoot, MaxDrop, RoofClimb, RoofGap;
 
+        // ---- structure (design/city-planning.md section 13, Foundry kit slice 4a; FoundryStructure): housing H1 to H6, yard walls,
+        // fences and gates, roof cover and the conveyor bridge, all voxels (S) on their own stream after MissionSites. Structure false is
+        // for tests only (K2, K14: the section 12 district as it was). Every number is a T.
+        public bool Structure;
+        public Rect2[] HousingAt;           // H1 to H5 (H6 is found in an empty canyon slot)
+        public bool[] HousingTenement;      // per rect: tenement (true) or workshop block
+        public int[] HousingLotLo, HousingLotHi, HousingGap;   // per rect: a lot's length along the rect's long side, the gap between lots (H2: 4 m, closed by yard walls)
+        public int[] HousingBack;           // per rect: the back side that takes a yard wall (0 west, 1 east, 2 south, 3 north)
+        public int Lattice;                 // new footprints sit on this world lattice (section 13: 4 m)
+        public int HousingFloor;            // a housing floor (3 m)
+        public int TenBase, TenFloorLo, TenFloorHi, TenTop, TenCap;     // tenement: base, floors, top band, roof cap (floors that pass the cap are not drawn)
+        public int ShopBase, ShopFloorLo, ShopFloorHi, ShopTop, ShopCap; // workshop block
+        public int H6MinH;                  // H6's least height: mirrors the Sim jet reach from the street, 16.41 m (JetApex 15.4 + HlTune.StepUp 1.01), plus margin, like BridgeChunk mirrors HlTune.UpperChunk; a shorter H6 is skipped
+        public int H6Below, H6WMin, HousingMinFloors;   // H6: the neighbour hall's roof minus this; its least width and depth; a block needs this many floors
+        public int HousingLotMin;           // a lot that touches a mark, keep-out or sight line shortens on the lattice down to this before it slides (section 13: 12 m)
+        public int YardBackM;               // a filler (yard wall, gate, fence) keeps this far (box) off a tenement, so no tenement roof is one jet off its top (exploit audit EX-4)
+        public int HousingMarkM;            // a lot keeps this far (box) from every mark: an ambush pocket's cover ring, WalkFoot + AmbushCoverR + 1
+        public int SkylineR;                // no housing over half a stack's or tower's height within this
+        public int FillerH, FillerT, FillerRun, FillerOpen, GateW, GateH, FillerMarkM;   // fence and yard wall 3 m x 1 m; 36 m runs then 12 m open; the closed yard gate 8 x 4
+        public int FlueW, FlueH, FluesHi, TankW, TankH, ShackH, PlantH, CoverEdgeIn, CoverMarkM, CoverTries, CoverRoofCap;   // roof cover; CoverRoofCap: a tenement's roof with its cover
+        public int CoverPerchM;             // roof cover keeps this far (box) off every Perch and SniperSpot mark: a cover top plus a jet and a dash reach about 24 m (exploit audit EX-5)
+        public int SightLaneR, SightLaneStep, SightDiscOut;   // sight lines (section 13 rule 3): each Perch, SniperSpot and Turret to lane points this close, every step m, and to the terminal and this far out from it
+        public int BridgeW, BridgeT, BridgeSpanMax, BridgeUnder, BridgeEdgeIn, BridgeJointMax, BridgeMarkM;   // the conveyor bridge
+        public int BridgeChunk;             // District's upper chunk cell (Sim HlTune.UpperChunk, 8 m; Gen cannot see Sim): the bridge's joint end stops outside that hall's cell
+
         // The Undercity as RaidGen draws it today: read only, so nothing moves (RaidGenTests pins unchanged). Fields RaidGen has
         // no use for stay null or zero.
         public static DistrictProfile Undercity => new DistrictProfile
@@ -294,6 +319,22 @@ namespace Hardlight.Gen
             BollardStep = 12, BollardSouthOff = 9, BollardNorthOff = 8, KeepM = 2, RubbleH = 4,
 
             WalkClear = RaidGen.Clear, WalkFoot = 3, MaxDrop = 6, RoofClimb = 4, RoofGap = 6,
+
+            // H3 runs to the map edge (z 0, section 13 says 4): a 4 m strip behind its blocks was a walker-proof pocket (K14; for the city-planner)
+            // section 13 Housing: H1 west front, H2 west back (three 48 m lots, 4 m gaps walled), H3 run south-east, H4 rail side, H5 east lane
+            Structure = true,
+            HousingAt = new[] { new Rect2(64, 196, 108, 244), new Rect2(8, 156, 56, 308), new Rect2(368, 0, 488, 36), new Rect2(120, 0, 336, 16), new Rect2(348, 420, 368, 464) },
+            HousingTenement = new[] { true, true, true, false, false },
+            HousingLotLo = new[] { 16, 48, 24, 16, 16 }, HousingLotHi = new[] { 48, 48, 48, 32, 44 }, HousingGap = new[] { 8, 0, 8, 8, 8 },   // H2's lots share a party wall: a 4 m walled alley was a walker-proof pocket (exploit audit EX-2)
+            HousingBack = new[] { 0, 0, 2, 2, 0 },
+            Lattice = 4, HousingFloor = 3,
+            TenBase = 4, TenFloorLo = 4, TenFloorHi = 6, TenTop = 3, TenCap = 25,   // 19, 22 or 25 m (city-planner, slice 4a review)
+            ShopBase = 4, ShopFloorLo = 1, ShopFloorHi = 3, ShopTop = 3, ShopCap = 16,
+            H6Below = 4, H6MinH = 18, H6WMin = 12, HousingMinFloors = 1, HousingMarkM = 10, SkylineR = 96, HousingLotMin = 12, YardBackM = 6,
+            FillerH = 3, FillerT = 1, FillerRun = 36, FillerOpen = 12, GateW = 8, GateH = 5, FillerMarkM = 4,   // GateH, TankH 5: full cover both ways (a 4 m top stopped drone orbs, not the mech's muzzle; EX-3)
+            FlueW = 2, FlueH = 8, FluesHi = 2, TankW = 4, TankH = 5, ShackH = 3, PlantH = 2, CoverEdgeIn = 4, CoverMarkM = 8, CoverTries = 8, CoverRoofCap = 28, CoverPerchM = 24,
+            SightLaneR = 102, SightLaneStep = 8, SightDiscOut = 40,   // SightLaneR: the sniper's longest pick (HlRoster.SniperRangeHi)
+            BridgeW = 4, BridgeT = 4, BridgeSpanMax = 25, BridgeUnder = 14, BridgeEdgeIn = 4, BridgeJointMax = 3, BridgeMarkM = 8, BridgeChunk = 8,
         };
 
         // Strike sites at an alert (D129: 3, or StrikeSitesHigh at alert StrikeHighAlert and up).

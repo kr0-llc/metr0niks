@@ -26,7 +26,9 @@
       ],
       "from": "Finish the garage experience",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Changes first (kr0, Review Desk 2026-11-21): \"remove the leader lines\". Done in round 4: leader lines removed, the mech turns on drag instead. Round 5 (stats-led panel, whole item art in slots and rows, mech centred on the pad, small kr0 mark) is on main; layout OK for the juicer asked in the thread."
     },
     {
       "id": "q-garage-live",
@@ -2342,14 +2344,16 @@
       ],
       "from": "Design campaign-wide Crackdown meter",
       "added": "2026-11-21",
-      "status": "open",
+      "status": "answered",
       "title": "District Crackdown: how far apart are the tiers now that each op starts fresh?",
       "ask": "Each op run now starts at 0 and has 1 to 4 missions (about 600 points for op 1, 2,500 for ops 2, 3 and 5, 3,100 for ops 4 and 6). Recommended: tier 1 at 300, then a tier every 750 without end, so a run on pace ends at tier 3 or 4 and higher tiers come from lingering, Stolen plans or chasing the record. Every 600 is harsher (op 2 ends at tier 4); every 1,250 barely moves in one op.",
       "options": [
         "300, then every 750 (recommended)",
         "300, then every 600",
         "300, then every 1,250"
-      ]
+      ],
+      "answered": "2026-11-21",
+      "answer": "300, then every 750 (kr0, 2026-11-21, Review Desk); GDD-D158 (2)."
     },
     {
       "id": "q-crack-quit",
@@ -2361,14 +2365,16 @@
       ],
       "from": "Design campaign-wide Crackdown meter",
       "added": "2026-11-21",
-      "status": "open",
+      "status": "answered",
       "title": "District Crackdown: what do a quit and a crash cost now that a wipe loses the op?",
       "ask": "Recommended: quitting mid-mission is a wipe (you lose the op); a crash retries that mission once per run, at the meter and armour it started with (a second crash is a wipe), because losing a whole op to our bug is unfair. In co-op the pilot who quits loses their own run, and anyone whose mission was ended by someone else keeps their run as it stood at that mission's start. Quitting at a stop or the map keeps the run.",
       "options": [
         "Quit is a wipe, a crash retries once (recommended)",
         "Both are a wipe",
         "A quit keeps the run, as today"
-      ]
+      ],
+      "answered": "2026-11-21",
+      "answer": "Both are a wipe (kr0, 2026-11-21). GDD-D158 (4)."
     },
     {
       "id": "q-crack-scale",
@@ -2380,14 +2386,16 @@
       ],
       "from": "Design campaign-wide Crackdown meter",
       "added": "2026-11-21",
-      "status": "open",
+      "status": "answered",
       "title": "District Crackdown: how does it get overwhelming without spam?",
       "ask": "For your \"harder and harder ... not ridiculous spam\": at most 3 units a patrol, extra budget makes them stronger (walkers, Bulwarks, Elites) instead of more; a patrol every 10 s at best; at most 8 alive; past tier 5 they hit harder, move faster and close in sooner (+8% damage, +6% health, +4% speed a tier), and from tier 7 the lead unit is Fast. The plan has a tier 1 to 12 table. Recommended: this scaling on patrols only; the waves stay the district's designed fight. Or scale wave and site units too.",
       "options": [
         "Patrols only (recommended)",
         "Waves and sites too",
         "Change it (say what in the note)"
-      ]
+      ],
+      "answered": "2026-11-21",
+      "answer": "Waves and sites too (kr0, 2026-11-21): \"we can allow for even more mobs\". GDD-D158 (3)."
     },
     {
       "id": "q-crack-plans2",
@@ -2399,14 +2407,16 @@
       ],
       "from": "Design campaign-wide Crackdown meter",
       "added": "2026-11-21",
-      "status": "open",
+      "status": "answered",
       "title": "District Crackdown: what do Stolen plans cost now that the meter resets each op?",
       "ask": "The weak points last the whole campaign, but +1,250 to one op is gone at the next. Recommended: \"the State has your face\": every solo op starts +375 Crackdown higher per Plans held, for good (two Plans: every op starts at tier 1), and the weak points only show where that cost applies (never in co-op or the climb). Expunge records takes 1,000 off this op.",
       "options": [
         "+375 at every op's start (recommended)",
         "+1,250 to this op only",
         "Both"
-      ]
+      ],
+      "answered": "2026-11-21",
+      "answer": "+1,250 to this op only (kr0, 2026-11-21): \"the stolen plans only apply to that specific op. they go away. include the stolen plans and weak point lore in the monster collection along with specific monster when player first acquires it (doesn't need to finish op)\". GDD-D158 (5)."
     },
     {
       "id": "q-crack-record",
@@ -2418,14 +2428,16 @@
       ],
       "from": "Design campaign-wide Crackdown meter",
       "added": "2026-11-21",
-      "status": "open",
+      "status": "answered",
       "title": "District Crackdown: how does the district high score work?",
       "ask": "Your per-district high score: the meter when a won op extracts at its Uplink, shown on the city map, as a BEST tick on the HUD bar and as NEW RECORD on the report. Recommended: the end value (Expunge lowers it, so it is ease against score), and to stop stalling for score (kiting the last unit of a wave for an hour under the cap of 2), the cap grows past tier 5 and lifts if no wave unit dies for 120 s. Other options: count the peak, or count only points earned after wave 4 and in Convoys and Sabotages.",
       "options": [
         "End value, the growing cap and the 120 s lift (recommended)",
         "Peak value, same stalling fix",
         "End value, only points past wave 4 count"
-      ]
+      ],
+      "answered": "2026-11-21",
+      "answer": "Dropped (kr0, 2026-11-21): \"drop the highscore thing. lets keep it simple with crackdown. it's like risk of rain. during the op. the op ends and we're done.\" GDD-D158 (1)."
     },
     {
       "id": "q-saves",
@@ -2437,14 +2449,16 @@
       ],
       "from": "Design campaign-wide Crackdown meter",
       "added": "2026-11-21",
-      "status": "open",
+      "status": "answered",
       "title": "Saved games: autosave, and what does a save code restore?",
       "ask": "For your \"start having saved games\": recommended, the game autosaves to disk by default (CONTINUE on the title, slots later), and the save code is only for moving machines: a code taken mid-op resumes at that op's start, so it can never undo a lost op. Quitting at a stop no longer copies a code, and the stop screen loses its SAVE CODE button. Or a code resumes at the last stop (a kept code makes a wipe free), or keep the code only, as today.",
       "options": [
         "Autosave, code resumes at the op's start (recommended)",
         "Autosave, code resumes at the last stop",
         "The code only, as today"
-      ]
+      ],
+      "answered": "2026-11-21",
+      "answer": "The code only, as today (kr0, 2026-11-21). GDD-D158 (8)."
     },
     {
       "id": "q-breaker-r6-proportions",
@@ -2481,17 +2495,117 @@
       ],
       "links": [
         "art/specs/ASSET-055-ui-drop-splash-mockups.md",
-        "art/drafts/ASSET-055/r9b/game/README.md",
+        "art/drafts/ASSET-055/_retired/r9b/game/README.md",
         "art/ui/canon/drop-splash-underpass-v1.jpeg"
       ],
       "images": [
-        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-open.jpg",
-        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-fall.jpg",
-        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-game-poster.jpg"
+        "art/drafts/ASSET-055/_retired/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-open.jpg",
+        "art/drafts/ASSET-055/_retired/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-fall.jpg",
+        "art/drafts/ASSET-055/_retired/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-game-poster.jpg"
       ],
       "videos": [
-        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-game.mp4",
-        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker.mp4"
+        "art/drafts/ASSET-055/_retired/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-game.mp4",
+        "art/drafts/ASSET-055/_retired/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker.mp4"
+      ],
+      "from": "art-director",
+      "added": "2026-11-21",
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "kr0 2026-11-21 08:30Z in the UI thread: \"r10 looks good\". r9b retired to art/drafts/ASSET-055/_retired/r9b."
+    },
+    {
+      "id": "q-camp-box-dash",
+      "kind": "question",
+      "title": "Camping: 9 m circle (built), 11 to 12 m, or count distance moved?",
+      "ask": "A pilot is camping when they have stayed inside a small circle for 5 s; then drones surround them and walkers sprint at them. At the old 14 m, a pilot strafing round a fight was flagged a third of the mission, so the build now uses 9 m. The catch: one dash carries a mech about 10 m, so at 9 m a pilot who just dashes back and forth on the spot is never flagged, and a pilot strafing back and forth along a short line (under about 18 m) can still flicker into camping at its middle. At 11 to 12 m a dash stays inside the circle, so the dash trick is caught again, but more strafing gets flagged (lines up to about 24 m). The third way is a new rule: camping means moving less than about 20 m in total over the last few seconds, which never flags strafing but needs dashes left out of the count to catch the dash trick, and is more work to build.",
+      "options": [
+        "9 m, as built",
+        "11 to 12 m, a dash stays inside",
+        "Count distance moved (new rule)"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "feedback/synthetic/2026-11-21-op2-fixes-review.md",
+        "BOARD.md"
+      ],
+      "from": "Lock in op 2 and the harder mobs",
+      "added": "2026-11-21",
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "9 m, as built (kr0, Review Desk 2026-11-21). GDD-D157 (1) accepted at 9 m; the dash shuttle trade-off stands; next: debounce the camping ring blink on a back-and-forth strafe (game-feel GF-5)."
+    },
+    {
+      "id": "q-convoy-after-delivery-wipe",
+      "kind": "question",
+      "title": "Convoy: what happens if the team wipes after the truck is delivered?",
+      "ask": "You ruled that a Convoy team wipe before the delivery loses the mission, like every other mission. A wipe after the truck is delivered still works the old way: it is never counted, every mech stands back up and the team carries on to the extract, again and again. So once the truck is in, the team cannot lose. Options: a wipe after the delivery loses the mission like any wipe; or it counts as a loss, but the delivery still pays its scrap; or keep it as it is.",
+      "options": [
+        "Loses the mission like any wipe",
+        "Loses, but the delivery still pays",
+        "Keep: the team stands back up"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-op2-fixes-plan.md",
+        "feedback/synthetic/2026-11-21-op2-fixes-review.md"
+      ],
+      "from": "Lock in op 2 and the harder mobs",
+      "added": "2026-11-21",
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Loses the mission like any wipe (kr0, Review Desk 2026-11-21). Not built yet: the Convoy wipe rules (GDD-D156) are being redesigned with kr0 in a separate thread, which carries this answer."
+    },
+    {
+      "id": "q-splash-r11",
+      "kind": "question",
+      "title": "Drop splash r11: smelter row and freight yard, the Breaker drops in like the Undercity",
+      "ask": "You kept r9b for the Undercity. The other two scenes now do the same: Scenario regenerated the empty street (30 CU each, 60 total), the Breaker falls in at 0.60 s, the painted dust punches out, and the last frame is the canon still. Convoy (smelter row) and Sabotage (freight yard) show their own head line, button and job line. Look at the game cuts (2.5 s). If they are good, the three scenes are ready for the build (needs your PC).",
+      "options": [
+        "Keep both, build them",
+        "Changes first (say what in the note)"
+      ],
+      "links": [
+        "art/specs/ASSET-055-ui-drop-splash-mockups.md",
+        "art/drafts/ASSET-055/r11/game/README.md"
+      ],
+      "images": [
+        "art/drafts/ASSET-055/r11/ASSET-055-r11-foundry-belt-convoy-breaker-game-poster.jpg",
+        "art/drafts/ASSET-055/r11/ASSET-055-r11-foundry-belt-sabotage-breaker-game-poster.jpg"
+      ],
+      "videos": [
+        "art/drafts/ASSET-055/r11/ASSET-055-r11-foundry-belt-convoy-breaker-game.mp4",
+        "art/drafts/ASSET-055/r11/ASSET-055-r11-foundry-belt-sabotage-breaker-game.mp4",
+        "art/drafts/ASSET-055/r11/ASSET-055-r11-foundry-belt-convoy-breaker.mp4",
+        "art/drafts/ASSET-055/r11/ASSET-055-r11-foundry-belt-sabotage-breaker.mp4"
+      ],
+      "from": "art-director",
+      "added": "2026-11-21",
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Superseded (kr0, 08:30Z in the UI thread: \"r10 looks good\"): the dark reveal is the splash. Smelter row and freight yard now follow r10 in run r12 (art/drafts/ASSET-055/r12); r11 stays as the lighter, unused version."
+    },
+    {
+      "id": "q-splash-r12",
+      "kind": "question",
+      "title": "Drop splash r12: smelter row and freight yard with the dark reveal",
+      "ask": "You kept r10 for the Undercity. The other two now match it: night until the 0.60 s landing with the lamps lit, then the flash, shake and painted dust, ending on the concept still. Convoy (smelter row) and Sabotage (freight yard) each show their own head line, button and job line. The 2.5 s game cuts are the build's pace. If you keep them, all three scenes are ready to build (needs your PC).",
+      "options": [
+        "Keep both, build them",
+        "Changes first (say what in the note)"
+      ],
+      "links": [
+        "art/specs/ASSET-055-ui-drop-splash-mockups.md",
+        "art/drafts/ASSET-055/r12/game/README.md"
+      ],
+      "images": [
+        "art/drafts/ASSET-055/r12/ASSET-055-r12-foundry-belt-convoy-breaker-game-poster.jpg",
+        "art/drafts/ASSET-055/r12/ASSET-055-r12-foundry-belt-sabotage-breaker-game-poster.jpg"
+      ],
+      "videos": [
+        "art/drafts/ASSET-055/r12/ASSET-055-r12-foundry-belt-convoy-breaker-game.mp4",
+        "art/drafts/ASSET-055/r12/ASSET-055-r12-foundry-belt-sabotage-breaker-game.mp4",
+        "art/drafts/ASSET-055/r12/ASSET-055-r12-foundry-belt-convoy-breaker.mp4",
+        "art/drafts/ASSET-055/r12/ASSET-055-r12-foundry-belt-sabotage-breaker.mp4"
       ],
       "from": "art-director",
       "added": "2026-11-21",

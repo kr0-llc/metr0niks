@@ -104,13 +104,49 @@
    ]
   ]
  },
+ "bay-window-deep": {
+  "w": 4,
+  "h": 4,
+  "relief": 0.45,
+  "nominal_h": 4,
+  "kind": "bay",
+  "tri0": 54,
+  "tri1": 10,
+  "budget0": 80,
+  "budget1": 16,
+  "pending_id": true,
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    0.45
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    0
+   ]
+  ]
+ },
  "bay-plated": {
   "w": 4,
   "h": 4,
   "relief": 0.3,
   "nominal_h": 4,
   "kind": "bay",
-  "tri0": 40,
+  "tri0": 20,
   "tri1": 6,
   "budget0": 80,
   "budget1": 16,
@@ -135,7 +171,7 @@
    [
     4,
     4,
-    0.01
+    0.005
    ]
   ]
  },
@@ -617,6 +653,1077 @@
     3.9,
     1.5,
     1.9
+   ]
+  ]
+ },
+ "wall-ac": {
+  "w": 1,
+  "h": 0.75,
+  "relief": 0.35,
+  "nominal_h": 0.75,
+  "kind": "clutter",
+  "tri0": 28,
+  "tri1": 0,
+  "budget0": 150,
+  "budget1": 0,
+  "dir": "FoundryKit/Pack",
+  "source": "Quaternius Downtown City MegaKit (CC0)",
+  "pending_id": true,
+  "bounds0": [
+   [
+    0.053,
+    0,
+    0
+   ],
+   [
+    0.947,
+    0.747,
+    0.337
+   ]
+  ]
+ },
+ "pipe-stack": {
+  "w": 1,
+  "h": 4,
+  "relief": 0.3,
+  "nominal_h": 4,
+  "kind": "clutter",
+  "tri0": 36,
+  "tri1": 0,
+  "budget0": 150,
+  "budget1": 0,
+  "dir": "FoundryKit/Pack",
+  "source": "Quaternius Downtown City MegaKit (CC0)",
+  "pending_id": true,
+  "bounds0": [
+   [
+    0.358,
+    0,
+    0
+   ],
+   [
+    0.642,
+    4,
+    0.285
+   ]
+  ]
+ },
+ "canopy-post": {
+  "w": 1,
+  "h": 3,
+  "relief": 2.0,
+  "nominal_h": 3,
+  "kind": "clutter",
+  "tri0": 35,
+  "tri1": 0,
+  "budget0": 150,
+  "budget1": 0,
+  "dir": "FoundryKit/Pack",
+  "source": "Quaternius Downtown City MegaKit (CC0)",
+  "pending_id": true,
+  "bounds0": [
+   [
+    0.339,
+    0,
+    1.599
+   ],
+   [
+    0.661,
+    3,
+    1.921
+   ]
+  ]
+ },
+ "door-metal-side": {
+  "w": 4,
+  "h": 8,
+  "relief": 0.45,
+  "nominal_h": 8,
+  "kind": "bay",
+  "tri0": 80,
+  "tri1": 16,
+  "budget0": 80,
+  "budget1": 16,
+  "dir": "FoundryKit/Pack",
+  "source": "Quaternius Downtown City MegaKit (CC0)",
+  "pending_id": true,
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    8,
+    0.45
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    8,
+    0
+   ]
+  ]
+ },
+ "drain": {
+  "w": 1,
+  "h": 0.02,
+  "relief": 0.0,
+  "nominal_h": 0.02,
+  "kind": "clutter",
+  "tri0": 2,
+  "tri1": 0,
+  "budget0": 150,
+  "budget1": 0,
+  "roof": true,
+  "depth": 1.0,
+  "dir": "FoundryKit/Pack",
+  "source": "Quaternius Downtown City MegaKit (CC0)",
+  "pending_id": true,
+  "bounds0": [
+   [
+    0.213,
+    0.02,
+    0.213
+   ],
+   [
+    0.787,
+    0.02,
+    0.787
+   ]
+  ]
+ },
+ "manhole": {
+  "w": 1,
+  "h": 0.02,
+  "relief": 0.0,
+  "nominal_h": 0.02,
+  "kind": "clutter",
+  "tri0": 14,
+  "tri1": 0,
+  "budget0": 150,
+  "budget1": 0,
+  "roof": true,
+  "depth": 1.0,
+  "dir": "FoundryKit/Pack",
+  "source": "Quaternius Downtown City MegaKit (CC0)",
+  "pending_id": true,
+  "bounds0": [
+   [
+    0.037,
+    0.02,
+    0.037
+   ],
+   [
+    0.963,
+    0.02,
+    0.963
+   ]
+  ]
+ },
+ "smelter-stack": {
+  "w": 8,
+  "h": 60,
+  "depth": 8,
+  "kind": "landmark",
+  "roof": true,
+  "dir": "FoundryKit/Landmarks",
+  "tri0": 1776,
+  "budget0": 8000,
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    8,
+    60,
+    8
+   ]
+  ],
+  "tri1": 576,
+  "budget1": 3000,
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    8,
+    60,
+    8
+   ]
+  ],
+  "tri2": 184,
+  "budget2": 800,
+  "bounds2": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    8,
+    60,
+    8
+   ]
+  ],
+  "footprint": [
+   8,
+   8
+  ],
+  "height": 60,
+  "world": "Stack (132, 368)-(140, 376), ChimneyH 60, beside the smelter (92-132, 352-392, 28 high)",
+  "pivot": "world (132, 0, 368)",
+  "scale": "none (one stack)",
+  "recipe": "Smelter: Rust mass, Ochre trim (bands and cap)"
+ },
+ "cooling-tower": {
+  "w": 34.0,
+  "h": 50.0,
+  "depth": 34.0,
+  "kind": "landmark",
+  "roof": true,
+  "dir": "FoundryKit/Landmarks",
+  "tri0": 2742,
+  "budget0": 8000,
+  "bounds0": [
+   [
+    0.05,
+    0,
+    0.05
+   ],
+   [
+    33.95,
+    50,
+    33.95
+   ]
+  ],
+  "tri1": 1318,
+  "budget1": 3000,
+  "bounds1": [
+   [
+    0.05,
+    0,
+    0.05
+   ],
+   [
+    33.95,
+    50,
+    33.95
+   ]
+  ],
+  "tri2": 178,
+  "budget2": 800,
+  "bounds2": [
+   [
+    0.087,
+    0,
+    0.087
+   ],
+   [
+    33.913,
+    50,
+    33.913
+   ]
+  ],
+  "footprint": [
+   34,
+   34
+  ],
+  "height": 50,
+  "world": "4 towers centred (218 | 322, 350 | 440); drawn diameter 32-34 (r 16-17), height 40-55, waist at 60 % narrows by 2",
+  "voxel_fit": "mesh radius 16.9 at the foot (voxel 17), 13.2 at the waist (voxel 15 above 0.6 h): up to 2.5 m inside the voxel wall from about 20 m up, so a shot there stops short of the drawn shell",
+  "pivot": "footprint lower-left (cx - r, 0, cz - r); the mesh is centred at (17, 17)",
+  "scale": "X and Z by 2r / 34, Y by h / 50 (per tower, from the same draws FoundryGen makes)",
+  "recipe": "Cooling tower: Stone mass, Slate trim rings, dark core"
+ },
+ "ladle-gantry": {
+  "w": 60,
+  "h": 33.6,
+  "depth": 12,
+  "kind": "landmark",
+  "roof": true,
+  "dir": "FoundryKit/Landmarks",
+  "tri0": 2200,
+  "budget0": 8000,
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    60,
+    33.6,
+    12
+   ]
+  ],
+  "tri1": 1016,
+  "budget1": 3000,
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    60,
+    33.6,
+    12
+   ]
+  ],
+  "tri2": 520,
+  "budget2": 800,
+  "bounds2": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    60,
+    33.6,
+    12
+   ]
+  ],
+  "footprint": [
+   60,
+   12
+  ],
+  "height": 33.6,
+  "world": "Strike site 1: Gallery (170, 82)-(230, 94), deck 12-14 (GalleryThick 2, DeckY 14); legs 2 x 2 at x 172, 214, 226, z 92, 0-12; vats 4 x 4 x 4 at x 172, 180, 216, 224, z 86, on the deck",
+  "pivot": "world (170, 0, 82)",
+  "scale": "none",
+  "recipe": "Gantry: Rust mass, Ochre trim (deck, rails, rims); slag glow in the vats and the ladle",
+  "view_only_above_deck": "portal posts at the deck ends (x 0.2-1.2 and 58.8-59.8), girders, trolley and the hanging ladle (underside 23.6, 9.6 m over the deck)"
+ },
+ "state-booth": {
+  "w": 4,
+  "h": 4,
+  "depth": 4,
+  "kind": "landmark",
+  "roof": true,
+  "dir": "FoundryKit/Landmarks",
+  "tri0": 232,
+  "budget0": 8000,
+  "bounds0": [
+   [
+    0.1,
+    0,
+    0.1
+   ],
+   [
+    3.9,
+    4,
+    3.95
+   ]
+  ],
+  "tri1": 208,
+  "budget1": 3000,
+  "bounds1": [
+   [
+    0.1,
+    0,
+    0.1
+   ],
+   [
+    3.9,
+    3.55,
+    3.95
+   ]
+  ],
+  "tri2": 66,
+  "budget2": 800,
+  "bounds2": [
+   [
+    0.1,
+    0,
+    0.1
+   ],
+   [
+    3.9,
+    3.15,
+    3.9
+   ]
+  ],
+  "footprint": [
+   4,
+   4
+  ],
+  "height": 4,
+  "world": "a gate fixture section 12 names (scale house 168-184 x 40-50, quay gate, lane barrier); section 13: 4 x 4 x 4, set St",
+  "pivot": "footprint lower-left on the ground; front (windows, counter, the barrier housing) faces +Z, the housing on the +X side",
+  "scale": "none",
+  "recipe": "State: Slate mass, GovRed trim (the band and the barrier housing only), gunmetal glass role (roof slab, glass), GovRed lamp (glow)"
+ },
+ "spire-top": {
+  "w": 10,
+  "h": 48,
+  "depth": 10,
+  "kind": "landmark",
+  "roof": true,
+  "dir": "FoundryKit/Landmarks",
+  "tri0": 712,
+  "budget0": 8000,
+  "bounds0": [
+   [
+    0.105,
+    0,
+    0.105
+   ],
+   [
+    9.895,
+    48,
+    9.895
+   ]
+  ],
+  "tri1": 464,
+  "budget1": 3000,
+  "bounds1": [
+   [
+    0.179,
+    0,
+    0.179
+   ],
+   [
+    9.821,
+    48,
+    9.821
+   ]
+  ],
+  "tri2": 146,
+  "budget2": 800,
+  "bounds2": [
+   [
+    0.75,
+    0,
+    0.75
+   ],
+   [
+    9.25,
+    47.933,
+    9.25
+   ]
+  ],
+  "footprint": [
+   10,
+   10
+  ],
+  "height": 48,
+  "world": "Control spire (492, 417)-(532, 457), 48 high; uplink tower 8 x 8 at (508, 433), 48 to 94 (UplinkW 8, UplinkTop 94), its GovRed ring 10 x 10 at y 90",
+  "pivot": "world (507, 48, 432): the uplink ring's 10 x 10 footprint, on the spire roof",
+  "scale": "none; tops out at 96 (section 13: tower to 96)",
+  "recipe": "Control spire: Slate mass, gunmetal glass role (ledges, dish back, masts), GovRed trim (the light ring band only), GovRed lamps (glow)",
+  "pending_id": true
+ },
+ "conveyor-bridge": {
+  "w": 4,
+  "h": 4,
+  "depth": 4,
+  "kind": "landmark",
+  "roof": true,
+  "dir": "FoundryKit/Landmarks",
+  "tri0": 90,
+  "budget0": 8000,
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    4
+   ]
+  ],
+  "tri1": 28,
+  "budget1": 3000,
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    4
+   ]
+  ],
+  "tri2": 12,
+  "budget2": 800,
+  "bounds2": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    4
+   ]
+  ],
+  "footprint": [
+   4,
+   4
+  ],
+  "height": 4,
+  "world": "section 13: 4 wide x up to 25 span x 4, underside 14 or more, hall wall to hall wall across the hall-row canyon (Gen builds its voxels in slice 4)",
+  "pivot": "the module's lower-left on the bridge underside; +X along the span, Z across (0 to 4), Y up; the flat top at y 4 is the standable walk",
+  "scale": "a 4 m module: lay n = round(span / 4) end to end and scale X by span / (4 n)",
+  "recipe": "Foundry: Rust mass (cladding, slab), Ochre trim (truss, roof deck as the hall roof texture)"
+ },
+ "kit-h-bay-blank": {
+  "set": "h",
+  "id": "bay-blank",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 3.0,
+  "relief": 0.3,
+  "nominal_h": 3.0,
+  "kind": "bay",
+  "tri0": 2,
+  "tri1": 2,
+  "budget0": 80,
+  "budget1": 16,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from WornBrick_Plain_3, WhiteBrick_Plain_3",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    3,
+    0
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    3,
+    0
+   ]
+  ]
+ },
+ "kit-h-bay-window": {
+  "set": "h",
+  "id": "bay-window",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 3.0,
+  "relief": 0.3,
+  "nominal_h": 3.0,
+  "kind": "bay",
+  "tri0": 70,
+  "tri1": 14,
+  "budget0": 80,
+  "budget1": 16,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from WhiteBrick_Window, Brick_Window_Square_Single",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    3,
+    0.24
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    3,
+    0
+   ]
+  ]
+ },
+ "kit-h-bay-plated": {
+  "set": "h",
+  "id": "bay-plated",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 3.0,
+  "relief": 0.3,
+  "nominal_h": 3.0,
+  "kind": "bay",
+  "tri0": 50,
+  "tri1": 14,
+  "budget0": 80,
+  "budget1": 16,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from WhiteBrick_Window",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    3,
+    0.24
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    3,
+    0
+   ]
+  ]
+ },
+ "kit-h-bay-blank-base": {
+  "set": "h",
+  "id": "bay-blank-base",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 4.0,
+  "relief": 0.3,
+  "nominal_h": 4.0,
+  "kind": "bay",
+  "tri0": 16,
+  "tri1": 6,
+  "budget0": 80,
+  "budget1": 16,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from WornBrick_Plain_4, WornBrick_Bottom",
+  "variant_of": "bay-blank",
+  "variant": "base",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    0.3
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    0
+   ]
+  ]
+ },
+ "kit-h-bay-shutter": {
+  "set": "h",
+  "id": "bay-shutter",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 4.0,
+  "relief": 0.4,
+  "nominal_h": 4.0,
+  "kind": "bay",
+  "tri0": 60,
+  "tri1": 16,
+  "budget0": 80,
+  "budget1": 16,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from DoorFrame_MetalBrick",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    0.4
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    0
+   ]
+  ]
+ },
+ "kit-h-bay-workshop-front": {
+  "set": "h",
+  "id": "bay-workshop-front",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 4.0,
+  "relief": 0.3,
+  "nominal_h": 4.0,
+  "kind": "bay",
+  "tri0": 76,
+  "tri1": 16,
+  "budget0": 80,
+  "budget1": 16,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from DoorFrame_WornBrick, Metal_FirstFloor_Window, Door_3",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    0.3
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    0
+   ]
+  ]
+ },
+ "kit-h-corner-pier-2": {
+  "set": "h",
+  "id": "corner-pier-2",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 2,
+  "h": 16.0,
+  "relief": 0.5,
+  "nominal_h": 16.0,
+  "kind": "pier",
+  "tri0": 90,
+  "tri1": 20,
+  "budget0": 120,
+  "budget1": 24,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from Brick_CornerColumn_Bottom, Brick_CornerColumn_Center, Brick_CornerColumn_Top, WhiteBrick_Column",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    2,
+    16,
+    0.5
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    2,
+    16,
+    0.5
+   ]
+  ]
+ },
+ "kit-h-corner-pier-3": {
+  "set": "h",
+  "id": "corner-pier-3",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 3,
+  "h": 16.0,
+  "relief": 0.5,
+  "nominal_h": 16.0,
+  "kind": "pier",
+  "tri0": 90,
+  "tri1": 20,
+  "budget0": 120,
+  "budget1": 24,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from Brick_CornerColumn_Bottom, Brick_CornerColumn_Center, Brick_CornerColumn_Top, WhiteBrick_Column",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    3,
+    16,
+    0.5
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    3,
+    16,
+    0.5
+   ]
+  ]
+ },
+ "kit-h-corner-pier-4": {
+  "set": "h",
+  "id": "corner-pier-4",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 16.0,
+  "relief": 0.5,
+  "nominal_h": 16.0,
+  "kind": "pier",
+  "tri0": 90,
+  "tri1": 20,
+  "budget0": 120,
+  "budget1": 24,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from Brick_CornerColumn_Bottom, Brick_CornerColumn_Center, Brick_CornerColumn_Top, WhiteBrick_Column",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    16,
+    0.5
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    16,
+    0.5
+   ]
+  ]
+ },
+ "kit-h-parapet": {
+  "set": "h",
+  "id": "parapet",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 1,
+  "relief": 0.4,
+  "nominal_h": 1,
+  "kind": "roof",
+  "tri0": 24,
+  "tri1": 4,
+  "budget0": 40,
+  "budget1": 12,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from Cornice_WornBrick_Center, Cornice_Small_Metal_Center",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    1,
+    0.4
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    1,
+    0
+   ]
+  ]
+ },
+ "kit-h-cornice": {
+  "set": "h",
+  "id": "cornice",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 1,
+  "relief": 0.45,
+  "nominal_h": 1,
+  "kind": "roof",
+  "tri0": 32,
+  "tri1": 4,
+  "budget0": 40,
+  "budget1": 12,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from Cornice_Metal_Center",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    1,
+    0.45
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    1,
+    0
+   ]
+  ]
+ },
+ "kit-h-parapet-deck": {
+  "set": "h",
+  "id": "parapet-deck",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 0.0,
+  "relief": 0.0,
+  "nominal_h": 0.0,
+  "kind": "roof",
+  "tri0": 4,
+  "tri1": 4,
+  "budget0": 40,
+  "budget1": 12,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from Roof_4x4",
+  "roof": true,
+  "depth": 4.0,
+  "variant_of": "parapet",
+  "variant": "deck",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    0,
+    4
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    0,
+    4
+   ]
+  ]
+ },
+ "kit-h-canopy": {
+  "set": "h",
+  "id": "canopy",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 1.0,
+  "relief": 1.5,
+  "nominal_h": 1.0,
+  "kind": "clutter",
+  "tri0": 38,
+  "tri1": 0,
+  "budget0": 150,
+  "budget1": 0,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from Prop_Awning, Prop_Awning_Long",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    1,
+    1.5
+   ]
+  ]
+ },
+ "kit-h-fire-escape": {
+  "set": "h",
+  "id": "fire-escape",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 3.0,
+  "relief": 1.5,
+  "nominal_h": 3.0,
+  "kind": "clutter",
+  "tri0": 60,
+  "tri1": 0,
+  "budget0": 150,
+  "budget1": 0,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from Prop_FireEscape_Bottom, Prop_FireEscape_Center, Prop_FireEscape_Top",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    3,
+    1.5
    ]
   ]
  }

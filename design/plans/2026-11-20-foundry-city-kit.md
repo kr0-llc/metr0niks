@@ -22,8 +22,8 @@ Architect, 2026-11-20, thread "Build Foundry Belt modular city kit". The build h
 | --- | --- | --- | --- |
 | Frame target | 16.7 ms avg, 33.4 ms p99 (existing) | 33.3 ms avg on an integrated GPU, 16.7 ms on a desktop GPU (T) | Preflight probe; in the browser, the perf trace (`DiagLog`) |
 | Kit's share of the frame, kit on minus off, same camera | at most 2 ms (T) | at most 4 ms (T) | Unity profiler, 5 points on the run centreline and the 9 truck spots |
-| Kit renderers in view | at most 48 (T) | at most 32 (T) | Frame debugger; counting EditMode test on the ring |
-| Draw calls added, all passes (lit, depth-normals, ink mask) | at most 200 (T) | at most 120 (T) | Frame debugger, kit on minus off |
+| Kit renderers in view | at most 48 (T) | at most 32 (T) | Frame debugger; counting EditMode test on the ring (eye on an 8 m lattice, LOD picked with the slack band) |
+| Draw calls added, all passes (lit, depth-normals, ink mask) | at most 200 (T); slices 1, 2, 4 together at most 150, leaving 24 for slice 3 landmarks and 26 for slice 5 (St, I, tags) | at most 120 (T); slices 1, 2, 4 together at most 90, leaving 12 for slice 3 and 18 for slice 5 | Frame debugger, kit on minus off; counting EditMode test, same lattice and slack as the renderers |
 | SRP batches added | at most 24 (T) | counted as draw calls (batcher support on WebGL2 unconfirmed) | Frame debugger |
 | Kit triangles in frame | at most 350k (T) | at most 180k (T) | Profiler rendering stats, kit on minus off |
 | Kit triangles in the rings, no frustum cull (upper bound) | at most 600k (T) | at most 320k (T) | Counting EditMode test, seeds 1 to 60 |
@@ -34,19 +34,21 @@ Architect, 2026-11-20, thread "Build Foundry Belt modular city kit". The build h
 | Clutter piece, LOD0 / LOD1 | 150 / not drawn (T) | same | same |
 | Landmark, LOD0 / LOD1 / LOD2 | 8000 / 3000 / 800 (T) | 8000 / 3000 / 800 (T) | same |
 | LOD0 ring (clutter ends with it) | 0 to 64 m (T) | 0 to 48 m (T) | EditMode test on the LOD pick; captures |
-| LOD1 ring | 64 to 160 m (T) | 48 to 112 m (T) | same |
-| Voxel face only (the impostor) | past 160 m (T) | past 112 m (T) | same; `look facadefade` is 140 m today |
+| LOD1 ring | 64 to 160 m (T) | 48 to 96 m (T) (c) applied 2026-11-21: 93 > 90 web draw calls; architect budget ruling | same |
+| Voxel face only (the impostor) | past 160 m (T) | past 96 m (T) (c) applied 2026-11-21: 93 > 90 web draw calls; architect budget ruling | same; `look facadefade` is 140 m today |
 | Instances per kit chunk / in the district | 600 / 16,000 walls + 3,000 clutter (T) | same | Counting EditMode test |
-| Unique kit materials | at most 6: one per set (F, H, St, I), one glow, one tag decal (T) | same | Counting EditMode test; mass and trim colours ride on vertex colour |
-| New shaders, keywords, variants | 0 (`HlInkLit` as is; new facade kinds in `HlFacade.hlsl`) | 0 | `HardlightShaderTests`, preflight shader check |
+| Unique kit materials | at most 6: one per set (F, H, St, I), one glow, one tag decal (T). The one glow carries furnace glow, window glow and shop neon of every set, hue in vertex colour | same | Counting EditMode test asserts the makeup, not only the number; mass, trim, glow and neon colours ride on vertex colour |
+| New shaders, keywords, variants | 0 (`HlInkLit` as is, emission from vertex colour by a material property, not a keyword; new facade kinds in `HlFacade.hlsl`) | 0 | `HardlightShaderTests`, preflight shader check |
 | Trim atlases | 4 (one per set), 2048 x 2048 (T); slice 1 ships 1 placeholder | 4, 1024 x 1024 by the WebGL override | Importer metas; the override script's dry run |
 | Kit texture memory (atlases + landmark textures) | at most 24 MB (T) | at most 6 MB (T) | Memory profiler; estimate 2.73 MB per 2048 DXT1 with mips |
-| Kit mesh memory (sources + merged) | at most 12 MB (T) | at most 12 MB (T) | Memory profiler; counting test (`KitCatalog.MeshBytes`: 36 bytes a vertex, 2 bytes an index) |
+| Kit mesh memory, resident peak (LOD1 of every chunk + LOD0 inside the LOD0 ring and slack + source meshes) | at most 12 MB (T) | at most 12 MB (T) | Memory profiler; counting test at the worst eye on an 8 m lattice, asserting both the merged byte count and the `KitCatalog.MeshBytes` estimate (36 bytes a vertex, 2 bytes an index) |
 | Added download | at most 40 MB of build folder (T) | at most 3 MB Brotli before landmarks, 8 MB with them (T) | `tools/web/build.sh` "Download size", before and after |
 | Load: layout + plan | at most 400 ms in slice 1, 150 ms from slice 2 (T) | twice that (T) | Stopwatch log line in the raid build; preflight "raid build" |
 | Load: LOD1 merge, all 80 chunks | at most 350 ms (T) | at most 1200 ms, nearest first, no frame over 50 ms (T) | same; frames over 50 ms in preflight |
 | LOD0 merge or a re-merge after a fall | 1 chunk a frame, at most 4 ms (T) | 1 chunk a frame, at most 8 ms (T) | Profiler marker `Kit.Merge` |
 | Shadow casters added | 0 for skins and clutter (the voxel columns already cast); at most 8 landmarks (T) | same | Frame debugger shadow pass |
+
+**Budget ruling (architect, 2026-11-21, after the slice 4b review `feedback/synthetic/2026-11-21-foundry-housing-skins-review.md`).** (1) Mesh memory is the resident peak, as built (9.87 MB worst, seed 45); the quad fallback of section 5 is not needed. (2) Renderers keep the in-ring reading. (3) The 4b kit spends 6 materials (F, F glow, H, H glow, neon pink, neon cyan) and reaches web 120 of 120 only by cutting shop neon from mixed chunks: both are refused. Fix: options (a) and (b) together, as one glow material (furnace, window glow, both neon hues; hue in vertex colour, `HlInkLit` emission by property, no keyword; it binds the F atlas and H glazing and neon map to F's glazing and flat rows). The kit then uses 3 materials (F, H, glow), keeping 3 for St, I and the tag decal, and a mixed chunk with neon draws 3 submeshes instead of today's 4 without neon. Shop neon returns to every housing base (`ShopNeonPct` 35 %, both hues in any chunk). Target: slices 1, 2, 4 at most 90 web / 150 desktop, counted with the 8 m lattice and the LOD slack. If that count is still over 90, option (c) is the fallback: the web LOD1 ring 112 to 96 m (and the impostor past 96 m), a tunable of this plan. The web 120 row itself does not change; if (a)+(b)+(c) cannot hold it, the row goes to kr0. (4) K5: a Gen rule in slice 4a's pass, not a looser wording (see `BOARD.md`).
 
 ## 3. Asset pipeline
 
@@ -76,7 +78,7 @@ Architect, 2026-11-20, thread "Build Foundry Belt modular city kit". The build h
 - **Blender is not in the cloud container.** Scripts run on kr0-linux; the code-built pieces cover the gap. If scripted pieces still read as boxes after slice 2's capture review, use the pack for clutter first.
 - **The swap from kit to voxel face pops.** The far facade kind and the ring distances are the fix; if it still pops, lengthen LOD1 and pay triangles.
 - **The ink outline doubles geometry cost** (depth-normals and mask passes). The draw-call row counts all passes; skins cast no shadows to pay for it.
-- **Merged mesh memory on web.** LOD0 is resident only near the camera; if 12 MB is passed, LOD1 bays drop to one quad per run of blank bays.
+- **Merged mesh memory on web.** LOD0 is resident only near the camera, so the row counts the resident peak; if 12 MB is passed, LOD1 bays drop to one quad per run of blank bays.
 - **A second `FoundryGen.Generate` in slice 1** costs load time and about 28 MB of transient grid; slice 2 removes it.
 - **Choose a store pack for walls only if:** two capture rounds fail kr0's "real city" read with scripted pieces; or the kit cannot hold the web rows of section 2 while a pack's own LODs can; or kr0 wants the look sooner than slices 2 and 3 take. Cost of that choice: kr0 buys and imports it, its grid is fitted to our bays, and its textures are replaced by our atlas to keep the ink look.
 

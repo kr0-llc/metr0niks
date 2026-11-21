@@ -1,5 +1,7 @@
 # District Crackdown: one meter per op run, and a wipe loses the op
 
+> **Superseded 2026-11-21:** kr0 accepted a simpler version. The rule is the [GDD-D158](../../decisions/gdd-decisions.md) row: a per-op Risk of Rain clock, no record, no crash retry, Stolen plans +1,250 to this op only, waves and sites scale too, the save code only. This page is kept as the brainstorm record.
+
 Proposal, 2026-11-21. Decision row: [GDD-D158](../../decisions/gdd-decisions.md) (Proposed). It amends [GDD-D154](../../decisions/gdd-decisions.md) (one meter per campaign) and [GDD-D153](../../decisions/gdd-decisions.md) (2) (every stop is the checkpoint).
 
 Source: kr0's Review Desk answers of 2026-11-21 ([marks](../../feedback/human/2026-11-21-review-desk-marks.md)):

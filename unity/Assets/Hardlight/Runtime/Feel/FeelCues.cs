@@ -185,7 +185,9 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.PropagandaDown: return PropagandaFeel.For(e);     // the rip; the burst, the chip and the coin are PropagandaFx
                 case HlEv.BossLeap: case HlEv.BossLeapLand: case HlEv.Wreck: return EventCues.For(e);   // kr0 2026-11-18: the dread kit
                 case HlEv.ChargeDone: return new Cue { Sound = Sfx.ChargeChord, Volume = 0.95f, Pitch = 1f, Burst = Burst.Sparks, Count = 30, Trauma = 0.2f, Punch = -5f, Flash = 0.4f };
-                default: return ItemCues.For(e);     // EnemySpawn, Stagger: the drop-in and the tilt read on their own; Pack A's events are in ItemCues
+                // the stun (GDD-D159): a spark pop at the head; a pile Perfect's (V 1.5) or a Tandem's adds the held beat and a little punch. The halo and the crackle are StunFx's
+                case HlEv.Stagger: return StunCues.For(e, false);
+                default: return ItemCues.For(e);     // EnemySpawn: the drop-in reads on its own; Pack A's events are in ItemCues
             }
         }
 
@@ -206,6 +208,11 @@ namespace Hardlight.Runtime.Feel
             // a boss charge emits WalkerTell next to its own BossTell; the boss has its own wind-up sound and shake, so the walker's stay for walkers
             if (e.Type == HlEv.WalkerTell && raid != null) foreach (var en in raid.Enemies) if (en.Id == e.A) { if (en.Kind != EnemyKind.Walker) { c.Sound = Sfx.None; c.Trauma = 0f; } break; }
             if (e.Type == HlEv.ActivateHold && e.A != localIdx) c.Sound = Sfx.None;   // the hold ticks are the holder's own (PilotScope does not list ActivateHold)
+            if (e.Type == HlEv.Stagger)   // GDD-D159: a pile pilot's stun is big at any length (the Juggernaut keeps 1 s); the beat is only the stunning pilot's (B; PilotScope does not list Stagger)
+            {
+                c = StunCues.For(e, StunCues.PileOf(raid, e.B));
+                if (e.B != localIdx) { c.HitStop = 0f; c.Punch = 0f; }
+            }
             switch (Of(e, localIdx, raid, knocker))
             {
                 case Whose.PartnerOwn:

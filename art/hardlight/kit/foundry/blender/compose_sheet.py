@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..', '..', '..'))
 SRC = sys.argv[1] if len(sys.argv) > 1 else '/tmp/kitprev'
 T = json.load(open(os.path.join(REPO, 'art', 'hardlight', 'kit', 'foundry', 'pieces.json')))
-ORDER = list(T.keys())
+ORDER = [k for k, v in T.items() if v.get('kind') != 'landmark' and v.get('set') != 'h']   # landmarks: preview_landmarks.py; set h: preview_housing.py
 COLS, TILE, LABEL = 5, 360, 44
 font = None
 for f in ('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf'):
@@ -27,7 +27,7 @@ rows = (len(ORDER) + COLS - 1) // COLS
 H = 40 + street.height + rows * (TILE + LABEL) + 10
 sheet = Image.new('RGB', (W, H), (244, 236, 220))
 d = ImageDraw.Draw(sheet)
-d.text((12, 10), 'Foundry kit, set f (ASSET-081, Blender-scripted, review): sample hall recipe, slate mass, rust trim, WinWarm glow; LOD0 left, LOD1 right', fill=(20, 20, 30), font=big)
+d.text((12, 10), 'Foundry kit, set f r3 (ASSET-081, review): hall recipe slate mass, rust trim and roof, WinWarm glow; LOD0 left, LOD1 right; * pending id, P from Quaternius (CC0)', fill=(20, 20, 30), font=big)
 sheet.paste(street, (0, 40)); sheet.paste(high, (aw, 40))
 y0 = 40 + street.height
 for i, pid in enumerate(ORDER):
@@ -37,7 +37,8 @@ for i, pid in enumerate(ORDER):
     if os.path.exists(p): sheet.paste(Image.open(p).resize((TILE, TILE)), (x, y))
     t = T[pid]
     d.rectangle([x, y + TILE, x + TILE - 1, y + TILE + LABEL - 1], fill=(244, 236, 220))
-    d.text((x + 8, y + TILE + 3), pid, fill=(20, 20, 30), font=font)
+    tag = (' *' if t.get('pending_id') else '') + (' P' if t.get('source') else '')
+    d.text((x + 8, y + TILE + 3), pid + tag, fill=(20, 20, 30), font=font)
     size = '%g x %g' % (t['w'], t['h']) + (' x %g deep' % t['depth'] if t.get('roof') else ', relief %g' % t['relief'])
     d.text((x + 8, y + TILE + 22), '%s   tri %d / %s' % (size, t['tri0'], t['tri1'] if t['tri1'] else '-'), fill=(70, 70, 80), font=font)
 out = os.path.join(REPO, 'art', 'hardlight', 'kit', 'foundry', 'preview', 'kit-f-sheet.png')

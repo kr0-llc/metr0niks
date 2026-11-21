@@ -197,6 +197,11 @@ namespace Hardlight.Tests
         public void PerfectHeavy_RaisesTheComboByOne()
         {
             var r = Quiet(); var m = r.Mechs[0]; m.Atb = RulesProfile.Default.AtbFill;
+            // GDD-D159: a Perfect that hits nothing is a Miss, so a big-hp walker waits inside the spike's reach (as HardlightPileStunTests.Ahead)
+            Raid.Forward(m.Aim, out float fx, out float fz); float d = r.Move.PileReach * 0.6f;
+            var e = r.SpawnAt(EnemyKind.Walker, false, m.X + fx * d, m.Z + fz * d);
+            e.Dropping = false; e.X = m.X + fx * d; e.Z = m.Z + fz * d; e.Y = m.Y; e.Vy = 0; e.Cd = 999; e.Hp = e.MaxHp = 100000f;
+            e.Head = (float)Math.Atan2(m.X - e.X, m.Z - e.Z);
             for (int t = 0; t < 60; t++) r.Step(new[] { Idle(m, PilotInput.Heavy) });
             r.Step(new[] { Idle(m) });
             Assert.AreEqual(Grade.Perfect, m.LastGrade);

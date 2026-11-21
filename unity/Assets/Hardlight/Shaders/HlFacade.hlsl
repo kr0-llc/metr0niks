@@ -9,7 +9,52 @@
 //   3 transit: louvre panels every third bay, big transom windows, a thick spandrel every second floor
 //   4 State annex: three tall slits per bay, paired pilasters, a heavy cornice every third floor, a rusticated plinth
 //   5 megacorp tower: curtain wall, 1.4 m mullions, a spandrel line, a reflection streak across the glass
+//   6 Foundry hall (the kit's far match, tech-artist review 2026-11-20 item 6): the voxel face a kit hall drops to past the kit ring. The
+//     kit's own rhythm in world metres, not the 4.2 x 3.6 cell: 4 m bay lines, the 8 m base 0.72 darker, a rust band on the base top
+//     (8 to 8.8 m), the furnace strip on the first floor over it (9.4 to 10.8 m, glow), no storey cells and no window grid. Its bands
+//     and shade are big shapes and are not faded with the facade ink, so they still read at 160 m and beyond. Kind 6 is set on a band's
+//     Slate material, which other Slate walls share (the flank shed, the scale house, pipes), so HlInkLit asks HlHallFace first: only a
+//     hall's long faces draw the furnace strip, its short faces draw kind 6 without it, and every other face falls back to the band's
+//     own kind (_FacadeParams.w). Reviewer round 1 must-fix 2, city-planning section 13 ("on the long faces"; the shed has no band).
 // Unlit glass varies per window (dark void, blinds, warm curtain, sky reflection); grime runs down from sills, more on the poor kinds.
+
+// The Foundry halls (DistrictView.Kit feeds them while the kit stands; HlFacadeHalls.FaceAt is the C# twin, keep the two in step):
+// world rects x0, z0, x1, z1 in metres, at most HL_HALL_MAX; a global array, no keyword. 0 halls: every face is "not a hall".
+#define HL_HALL_MAX 16
+#define HL_HALL_EDGE 0.25
+float4 _HlHallRects[HL_HALL_MAX];
+float _HlHallCount;
+
+// 2 on a hall's long face, 1 on its short face, 0 on any face of no hall. A wall face lies on its rect's edge, so the test grows the
+// rect by HL_HALL_EDGE; the facing picks the axis (a square hall: every face is long, as KitPlan's longLen does).
+int HlHallFace(float3 ws, float3 n)
+{
+    int cnt = min((int)(_HlHallCount + 0.5), HL_HALL_MAX);
+    bool facesZ = abs(n.z) > abs(n.x);
+    for (int i = 0; i < cnt; i++)
+    {
+        float4 r = _HlHallRects[i];
+        if (ws.x >= r.x - HL_HALL_EDGE && ws.x <= r.z + HL_HALL_EDGE && ws.z >= r.y - HL_HALL_EDGE && ws.z <= r.w + HL_HALL_EDGE)
+        {
+            float w = r.z - r.x, d = r.w - r.y;
+            return (facesZ ? w >= d : d >= w) ? 2 : 1;
+        }
+    }
+    return 0;
+}
+
+// Warm far halls (reviewer round 2 should-fix 2 on Foundry kit slice 2b; HlFacadeHalls.SyncWarm feeds it from `look kitwalls warm`,
+// HlFacadeHalls.WarmAlbedo is the C# twin): rgb the kit's warm hall mass, a 1 when warm is on; the trim for the 8 to 8.8 m belt. Kind 6
+// inside a hall rect swaps the Slate base colour for the mass (keeping the wall's texture, wash and grime), and the belt for the trim
+// divided by the belt tint (1.12, 0.8, 0.74) so it lands on the trim after HlFacade's tint. Off: untouched. Globals, no keyword.
+float4 _HlHallWarm;
+float4 _HlHallWarmTrim;
+float3 HlHallWarm(float3 albedo, float3 baseCol, float y)
+{
+    float belt = step(8.0, y) * step(y, 8.8);
+    float3 c = lerp(_HlHallWarm.rgb, _HlHallWarmTrim.rgb / float3(1.12, 0.8, 0.74), belt);
+    return albedo / max(baseCol, 1e-3) * c;
+}
 
 struct HlFacadeOut
 {
@@ -18,6 +63,7 @@ struct HlFacadeOut
     float3 glass;   // unlit glass colour multiplier
     float shade;    // albedo multiplier (grime, plinth)
     float3 tint;    // albedo tint (rust seep), 1 = none
+    float glow;     // 0..1 furnace strip (kind 6): HlInkLit draws it in the kit glow's warm, on the kit's night gain
 };
 
 float HlFLine(float d, float wdt, float fw) { return 1.0 - smoothstep(wdt, wdt + fw * 1.5, d); }
@@ -37,7 +83,7 @@ float3 HlGlass(float v, float ly, float2 f)
 HlFacadeOut HlFacade(int kind, float u, float y, float2 f, float fw, float2 cellId, float cr, float cr2, float grime)
 {
     HlFacadeOut o;
-    o.lines = 0; o.win = 0; o.glass = 1; o.shade = 1; o.tint = 1;
+    o.lines = 0; o.win = 0; o.glass = 1; o.shade = 1; o.tint = 1; o.glow = 0;
     float above = smoothstep(2.6, 3.6, y);
     float fine = saturate(1.4 - fw * 3.0);                   // thin lines go before they alias
     float floorLine = HlFLine(f.y, 0.02, fw);
@@ -134,6 +180,21 @@ HlFacadeOut HlFacade(int kind, float u, float y, float2 f, float fw, float2 cell
         o.shade = lerp(1.0, 0.82, plinth);
         streakAmt = 0.4;
     }
+    else if (kind == 6)
+    {
+        // Foundry hall: bay lines every 4 m, a dark base, the rust base-top band with an ink line at each edge, the furnace strip per bay
+        float bu = u / 4.0, bfx = frac(bu), fwb = fwidth(bu), fwy = fwidth(y);
+        float base = 1.0 - step(8.0, y);
+        float belt = step(8.0, y) * step(y, 8.8);
+        float strip = step(9.4, y) * step(y, 10.8) * step(0.1, bfx) * step(bfx, 0.9);
+        float bayLine = HlFLine(min(bfx, 1.0 - bfx), 0.02, fwb) * fine * (1.0 - belt);
+        float beltLine = HlFLine(abs(y - 8.0), 0.04, fwy) + HlFLine(abs(y - 8.8), 0.03, fwy) * 0.6;
+        o.lines = bayLine * 0.4 + beltLine * 0.6;
+        o.shade = lerp(1.0, 0.72, base);
+        o.tint = lerp(float3(1, 1, 1), float3(1.12, 0.8, 0.74), belt);
+        o.glow = strip;
+        streakAmt = 0.5; rust = 1.0;
+    }
     else
     {
         // megacorp: a curtain wall; mullions every 1.4 m, a transom, a spandrel line; a reflection streak across the glass
@@ -156,7 +217,7 @@ HlFacadeOut HlFacade(int kind, float u, float y, float2 f, float fw, float2 cell
     float below = smoothstep(0.42, 0.0, f.y) * step(0.22, cr);
     float streak = smoothstep(0.55, 0.85, streakN) * (below + 0.25 * step(0.88, cr2)) * streakAmt * grime;
     o.shade *= 1.0 - 0.32 * saturate(streak) * above;
-    o.tint = lerp(float3(1, 1, 1), float3(0.86, 0.68, 0.52), saturate(streak * rust * 0.6) * above);
+    o.tint *= lerp(float3(1, 1, 1), float3(0.86, 0.68, 0.52), saturate(streak * rust * 0.6) * above);
     return o;
 }
 

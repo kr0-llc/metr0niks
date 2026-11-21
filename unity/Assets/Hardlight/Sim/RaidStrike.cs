@@ -18,6 +18,7 @@ namespace Hardlight.Sim
         public float Fuse, Disarm;
         public int DisarmBy = -1;
         public bool QuietPaid;                                  // the quiet bonus pays once a site
+        public float Plant;                                     // GDD-D157 (2): the site's kept plant progress, seconds (0 to PlantHold; cleared whenever the site leaves Open)
         public const byte Open = 0, Planted = 1, Blown = 2;
         public float LegX(int k) => Legs[k][0] + 0.5f;
         public float LegZ(int k) => Legs[k][2] + 0.5f;
@@ -36,11 +37,23 @@ namespace Hardlight.Sim
         public int StrikeBlown => blown;
         bool strikeInit, finalDone;
         int blown;
-        float[] plantT = new float[0], pickT = new float[0];    // per mech: seconds held
-        int[] plantAt = new int[0];                             // per mech: the site it is holding at (-1 none)
+        float[] pickT = new float[0];                           // per mech: seconds held at the pickup
+        int[] plantAt = new int[0];                             // per mech: the site it is holding E at this tick (-1 none)
+        bool[] plantNew = new bool[0];                          // per mech: it took hold this tick (the PlantStart beat)
+        readonly List<int> plantLeg = new List<int>();          // per site: the leg its first holder this tick is at (-1 nobody holds)
 
-        /// <summary>The ten-second mark of a quick look: a mech's plant hold as a share, 0 to 1 (the view's ring), or 0 when it holds nothing.</summary>
-        public float PlantShare(int mech) => mech < plantT.Length && plantT[mech] > 0 ? Math.Min(1f, plantT[mech] / Tune.PlantHold) : 0f;
+        // GDD-D157 (2), Proposed, built at its default 2026-11-21: kept progress drains at PlantDecay x dt while nobody holds E at the site. Pinned in HardlightStrikeTests.
+        /// <summary>Seconds of kept plant progress lost per second while nobody holds E at the site.</summary>
+        public static float PlantDecay = 0.5f;
+
+        /// <summary>A mech's plant hold as a share, 0 to 1 (the view's ring): its site's progress while it holds E there, else 0.</summary>
+        public float PlantShare(int mech)
+        {
+            if (mech < 0 || mech >= plantAt.Length || plantAt[mech] < 0) return 0f;
+            return PlantProgress(plantAt[mech]);
+        }
+        /// <summary>GDD-D157 (2): a site's kept plant progress as a share, 0 to 1, held or not (the ring's kept, draining arc); 0 for no such site.</summary>
+        public float PlantProgress(int siteId) => siteId >= 0 && siteId < Strikes.Count ? Math.Min(1f, Strikes[siteId].Plant / Tune.PlantHold) : 0f;
         public float PickupShare(int mech) => mech < pickT.Length && pickT[mech] > 0 ? Math.Min(1f, pickT[mech] / Tune.PickupHold) : 0f;
 
         void updateStrike(float dt, PilotInput[] inputs)
@@ -61,7 +74,7 @@ namespace Hardlight.Sim
         void initStrike()
         {
             strikeInit = true;
-            plantT = new float[Mechs.Count]; pickT = new float[Mechs.Count]; plantAt = new int[Mechs.Count];
+            pickT = new float[Mechs.Count]; plantAt = new int[Mechs.Count]; plantNew = new bool[Mechs.Count];
             for (int i = 0; i < plantAt.Length; i++) plantAt[i] = -1;
             var M = Level.Mission;
             if (M == null || M.Strike == null || M.Strike.Length == 0) return;   // a Strike on a district with no mission layout (the Undercity) has no sites of its own: a test adds garrisons by hand
@@ -112,28 +125,51 @@ namespace Hardlight.Sim
 
         // ---- planting: hold Use near a support
 
+        // GDD-D157 (2): each site keeps its own progress. While at least one living mech holds E in reach it gains dt a tick (two pilots do not stack);
+        // while nobody does it is capped at PlantHold - 1 (EX-5) and drains at PlantDecay to 0. It plants at PlantHold.
         void updatePlanting(float dt, PilotInput[] inputs)
         {
             var T = Tune;
+            while (plantLeg.Count < Strikes.Count) plantLeg.Add(-1);
+            for (int k = 0; k < Strikes.Count; k++) plantLeg[k] = -1;
             for (int i = 0; i < Mechs.Count; i++)
             {
                 var m = Mechs[i];
                 bool use = !m.Dead && inputs != null && i < inputs.Length && inputs[i].Using;
                 StrikeSite site = null; int leg = -1;
                 if (use) site = plantTarget(m, out leg);
+                plantNew[i] = false;
                 if (site != null)
                 {
-                    bool first = plantAt[i] != site.Id || plantT[i] <= 0;
-                    if (first) plantT[i] = 0;
-                    plantAt[i] = site.Id; plantT[i] += dt;
-                    if (plantT[i] >= T.PlantHold - 1e-4f) { plant(site, leg, m); continue; }
-                    if (first || (int)Math.Round(plantT[i] * FixedClock.Hz) % 15 == 0) Emit(HlEv.PlantStart, site.Id, m.Idx, site.LegX(leg), site.Legs[leg][1], site.LegZ(leg), plantT[i] / T.PlantHold);
+                    if (plantAt[i] != site.Id) plantNew[i] = true;
+                    plantAt[i] = site.Id;
+                    if (plantLeg[site.Id] < 0) plantLeg[site.Id] = leg;
                 }
-                else if (plantT[i] > 0)
+                else if (plantAt[i] >= 0)
                 {
                     Emit(HlEv.PlantStart, plantAt[i], m.Idx, m.X, m.Y, m.Z, -1f);   // let go or walked off: V -1
-                    plantT[i] = 0; plantAt[i] = -1;
+                    plantAt[i] = -1;
                 }
+            }
+            foreach (var s in Strikes)
+            {
+                if (s.State != StrikeSite.Open) { s.Plant = 0; continue; }
+                if (plantLeg[s.Id] < 0)
+                {
+                    if (s.Plant > 0) s.Plant = Math.Max(0f, Math.Min(s.Plant, T.PlantHold - 1f) - PlantDecay * dt);   // EX-5: kept, but never more than PlantHold - 1
+                    continue;
+                }
+                s.Plant += dt;
+                int leg = plantLeg[s.Id];
+                if (s.Plant >= T.PlantHold - 1e-4f)
+                {
+                    for (int i = 0; i < Mechs.Count; i++) if (plantAt[i] == s.Id) { plant(s, leg, Mechs[i]); break; }   // the first holder plants
+                    continue;
+                }
+                bool beat = (int)Math.Round(s.Plant * FixedClock.Hz) % 15 == 0;
+                for (int i = 0; i < Mechs.Count; i++)
+                    if (plantAt[i] == s.Id && (beat || plantNew[i]))
+                        Emit(HlEv.PlantStart, s.Id, Mechs[i].Idx, s.LegX(leg), s.Legs[leg][1], s.LegZ(leg), s.Plant / T.PlantHold);
             }
         }
 
@@ -181,7 +217,8 @@ namespace Hardlight.Sim
         void plant(StrikeSite s, int leg, Mech by)
         {
             s.State = StrikeSite.Planted; s.Leg = leg; s.PlantedBy = by.Idx; s.Fuse = Tune.FuseTime; s.Disarm = 0; s.DisarmBy = -1;
-            for (int i = 0; i < plantT.Length; i++) if (plantAt[i] == s.Id) { plantT[i] = 0; plantAt[i] = -1; }
+            s.Plant = 0;
+            for (int i = 0; i < plantAt.Length; i++) if (plantAt[i] == s.Id) plantAt[i] = -1;
             Emit(HlEv.ChargePlanted, s.Id, by.Idx, s.LegX(leg), s.Legs[leg][1], s.LegZ(leg), s.Fuse);
             if (s.G.Alerts == 0 && !s.QuietPaid)   // the quiet bonus: planted with no alert ever raised at the site, once a site
             {
@@ -210,7 +247,7 @@ namespace Hardlight.Sim
                 if (s.Disarm <= 0) { s.DisarmBy = on; Emit(HlEv.DisarmStart, s.Id, on, cx, cy, cz); }
                 if ((s.Disarm += dt) >= T.DisarmHold - 1e-4f)
                 {
-                    s.State = StrikeSite.Open; s.Fuse = 0; s.Disarm = 0; s.PlantedBy = -1; s.DisarmBy = -1;
+                    s.State = StrikeSite.Open; s.Fuse = 0; s.Disarm = 0; s.PlantedBy = -1; s.DisarmBy = -1; s.Plant = 0;   // EX-6: a disarmed site starts its plant afresh
                     Emit(HlEv.ChargeDisarmed, s.Id, 0, cx, cy, cz);
                     return;
                 }
@@ -248,7 +285,7 @@ namespace Hardlight.Sim
                 bool any = false;
                 foreach (int id in s.Chunks) if (id >= 0 && (District.Chunks[id].State == ChunkState.Standing || District.Chunks[id].State == ChunkState.Creaking)) { any = true; break; }
                 if (any) continue;
-                s.State = StrikeSite.Blown; blown++;
+                s.State = StrikeSite.Blown; s.Plant = 0; blown++;   // EX-6: leaving Open clears the kept progress
                 payBlast(s, s.LegX(0), s.Legs[0][1], s.LegZ(0));
             }
         }
@@ -333,8 +370,8 @@ namespace Hardlight.Sim
         {
             if (Strikes.Count == 0) return;
             h.U(0x57A1); h.U((ulong)Strikes.Count); h.B(PickupOn); h.B(finalDone); h.U((ulong)blown);
-            foreach (var s in Strikes) { h.U(s.State); h.U((ulong)s.Leg); h.U((ulong)(s.PlantedBy + 1)); h.F(s.Fuse); h.F(s.Disarm); h.B(s.QuietPaid); }
-            for (int i = 0; i < plantT.Length; i++) { h.F(plantT[i]); h.U((ulong)(plantAt[i] + 1)); h.F(pickT[i]); }
+            foreach (var s in Strikes) { h.U(s.State); h.U((ulong)s.Leg); h.U((ulong)(s.PlantedBy + 1)); h.F(s.Fuse); h.F(s.Disarm); h.B(s.QuietPaid); h.F(s.Plant); }
+            for (int i = 0; i < plantAt.Length; i++) { h.U((ulong)(plantAt[i] + 1)); h.F(pickT[i]); }
         }
     }
 }
