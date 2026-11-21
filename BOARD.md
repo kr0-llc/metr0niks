@@ -476,6 +476,8 @@ Not built: the lurker's "red strip dims" (its strip is `EnemyView.Tripo.cs`'s te
 - **For the city-planner (s13 wording):** H2 "4 m gaps closed by yard-wall" is now party walls; H3's rect z 0-36; tank and gate 5 m (table says 4); housing backs walled only where 6 m off a tenement fits; the spur fence only clear of the stack bays. A one-cell sliver at the cooling towers' south-west fence corner is logged, not failed.
 - `Sim events for the juicer: none` (Gen only).
 
+**City planning, slice 4a round 2 (city-planner, 2026-11-20, exploit audit).** s13 now matches the build (uncommitted): H2 lots share a party wall, H3 z 0-36, `roof-tank` and `yard-gate` 5 m (tank cap 30), housing backs and yard fillers only 6 m off a tenement, the spur fence 12 m off the s12 stack bays, roof cover 24 m off Perch and SniperSpot marks (K12), and K14 adds no ground pocket a mech fits that a walker cannot reach within 4 m; EX-1 (workshop roofs one jet up) is an open question for kr0 at the end of s13.
+
 ## Last 5 decisions
 
 - [GDD-D153](decisions/gdd-decisions.md) (kr0, 2026-11-20, Review Desk, with kr0's change): every non-mission op step is an Unknown stop and checkpoint: Chapel, Night Bazaar or Meet the Defector, equal odds, one of each per op, drawn anew each run.
