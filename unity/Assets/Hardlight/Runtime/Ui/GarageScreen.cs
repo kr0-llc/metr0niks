@@ -21,7 +21,7 @@ namespace Hardlight.Runtime.Ui
     // PARTS is the bottom shelf: the six slot tabs, part cards (card art, or a hatched card), a detail column (one line, ARMOUR, SPEED and
     // HEAT bars with the change chip, the Power/Weight chips of GDD-D87) and one action button (BUY FROM DAO · 79, FIT, NEED n MORE) with
     // upgrade and repair as small words beside it; DROP IN above the shelf on the right. POWERS is a cyan holo over the bay: Blackout, Decoy,
-    // Supply and Trace with their slot keys and costs. NEXT RAID is Dao's contract card with the level, condition, twist and Replay a seed.
+    // Supply and Trace with their slot keys and costs. NEXT RAID is Dao's contract card with the level, condition and twist (no seed field since kr0 2026-11-21).
     // Garage finish (BOARD.md "Garage finish: plan" (a) and (c), kr0 2026-11-20): the FRAME strip on PARTS (GarageFrames: the Breaker, the
     // Longshot NOT YET AVAILABLE); crew portraits on the tabs; COLLECTION top right; Q and E (or 1 to 3) cycle the tabs; slot icons and a
     // NEW chip on the slot tabs; cards with a 150 px art box, a rarity mark, Mk on owned weapons and WORN n%, updated in place (focus kept);
@@ -43,7 +43,7 @@ namespace Hardlight.Runtime.Ui
         readonly Button[] powerCards = new Button[NetCards.Length]; int handSlot, netSel = NetsightRules.Blackout; Button netUpgrade;
         readonly Text[] cardKey = new Text[NetCards.Length], cardName = new Text[NetCards.Length], cardSub = new Text[NetCards.Length];
         readonly Image[] cardRim = new Image[NetCards.Length], cardCap = new Image[NetCards.Length];
-        InputField seedField; Image hintBack; RectTransform handPanel, seedPanel, listContent; ScrollRect list; RawImage plate;
+        Image hintBack; RectTransform handPanel, seedPanel, listContent; ScrollRect list; RawImage plate;
         public RectTransform Panel { get; private set; }            // the PARTS shelf (the juicer slides it up on a tab change)
         public RectTransform PowersHolo => handPanel;              // the POWERS holo (the juicer flickers it in)
         public RectTransform Note { get; private set; }             // NEXT RAID: Dao's contract card
@@ -570,7 +570,7 @@ namespace Hardlight.Runtime.Ui
         }
 
         // round 4 GF-4: with no op picked Dao's card is short (it only says where the next raid comes from); its top edge stays put
-        public const float NoteH = 520f, NoteCompactH = 300f, NoteX = ColX, NoteY = 70f, NoteScale = 0.8f;   // garage rework: Dao's job sheet opens in the data column
+        public const float NoteH = 400f, NoteCompactH = 300f, NoteShift = -60f, NoteX = ColX, NoteY = 118f, NoteScale = 0.8f;   // garage rework: Dao's job sheet opens in the data column
         bool noteCompact;
         void SetNoteCompact(bool c)
         {
@@ -585,8 +585,8 @@ namespace Hardlight.Runtime.Ui
         void BuildNote(RectTransform root)
         {
             // NEXT RAID: Dao's card by the counter (no canon frame: the old note restyled). The level first (NC-11), then the shared contract,
-            // the condition, and Replay a seed with its twist.
-            Note = HlUi.Img(root, "ContractNote", HlUi.Panel, NoteBack, new Vector2(280, -40), new Vector2(560, 520), Mid).rectTransform;   // left of DROP IN
+            // the condition and the twist.
+            Note = HlUi.Img(root, "ContractNote", HlUi.Panel, NoteBack, new Vector2(280, -40), new Vector2(560, NoteH), Mid).rectTransform;   // left of DROP IN
             Note.localRotation = Quaternion.Euler(0, 0, 1.5f);
             Note.anchoredPosition = new Vector2(NoteX, NoteY); Note.localScale = Vector3.one * NoteScale;   // round 4 GF-4: smaller and left of Dao, so they and the counter stay in view
             HlUi.Img(Note, "Pin", HlUi.Ring, PInk.Pink, new Vector2(0, 244), new Vector2(26, 26), Mid);
@@ -597,18 +597,11 @@ namespace Hardlight.Runtime.Ui
             noteGoal = HlUi.Label(Note, "", 26, HlUi.Ink0, new Vector2(0, 28), new Vector2(500, 32), TextAnchor.MiddleCenter, true);
             notePay = HlUi.Label(Note, "", 24, HlUi.Ink0, new Vector2(0, -4), new Vector2(500, 30), TextAnchor.MiddleCenter);
             noteCond = HlUi.Label(Note, "", 24, HlUi.Dark, new Vector2(0, -38), new Vector2(500, 30), TextAnchor.MiddleCenter, true);
-            // Replay a seed (and its twist)
-            seedPanel = HlUi.Node(Note, "SeedFold"); seedPanel.anchorMin = seedPanel.anchorMax = seedPanel.pivot = Mid; seedPanel.sizeDelta = new Vector2(520, 170); seedPanel.anchoredPosition = new Vector2(0, -160);
-            HlUi.Label(seedPanel, "Replay a seed", 26, HlUi.Ink0, new Vector2(0, 66), new Vector2(500, 32), TextAnchor.MiddleCenter, true);
-            seedLabel = HlUi.Label(seedPanel, "", MinText, HlUi.Ink0, new Vector2(0, 24), new Vector2(500, 52), TextAnchor.MiddleCenter, false, 0f);
-            var sbg = HlUi.Img(seedPanel, "SeedField", HlUi.Panel, Color.white, new Vector2(0, -40), new Vector2(420, 48), Mid);
-            sbg.raycastTarget = true;
-            var stext = HlUi.Label(sbg.rectTransform, "", 28, HlUi.Ink0, Vector2.zero, new Vector2(400, 46), TextAnchor.MiddleCenter);
-            var sph = HlUi.Label(sbg.rectTransform, "blank = random", 24, new Color(0.35f, 0.33f, 0.45f), Vector2.zero, new Vector2(400, 46), TextAnchor.MiddleCenter);
-            stext.horizontalOverflow = sph.horizontalOverflow = HorizontalWrapMode.Overflow;
-            seedField = sbg.gameObject.AddComponent<InputField>();
-            seedField.textComponent = stext; seedField.placeholder = sph; seedField.characterLimit = 24; seedField.lineType = InputField.LineType.SingleLine;
-            seedField.onValueChanged.AddListener(t => game.SetSeedText(t));
+            // kr0 2026-11-21 (desk, 25-r4-next-mission): "can remove replay a seed". The seed field is gone; the twist stays (GDD: the
+            // garage shows contract, condition and twist before you drop in)
+            seedPanel = HlUi.Node(Note, "Twist"); seedPanel.anchorMin = seedPanel.anchorMax = seedPanel.pivot = Mid; seedPanel.sizeDelta = new Vector2(520, 60); seedPanel.anchoredPosition = new Vector2(0, -84);
+            seedLabel = HlUi.Label(seedPanel, "", MinText, HlUi.Ink0, Vector2.zero, new Vector2(500, 56), TextAnchor.MiddleCenter, false, 0f);
+            foreach (RectTransform ch in Note) ch.anchoredPosition += new Vector2(0f, NoteShift);   // the card is shorter without the seed: its words move down to fill it
         }
 
         /// DROP IN when a raid is next; with no op picked the press opens the city map (or the rest stop) and says so (QA B1: the climb
@@ -811,7 +804,6 @@ namespace Hardlight.Runtime.Ui
             ShowPlan(); ShowHand();
             bank.text = PlayerWords.ScrapChip(s.Bank);
             if (copied && game.ResumeCode() != HlGame.LastCopied) ResetCode();   // a buy, fit or upgrade changed the code: copy it again (S3 review S2)
-            if (seedField.text != game.SeedText) seedField.SetTextWithoutNotify(game.SeedText);
             bool first = s.Bank == 0 && s.Records.Extracts == 0;
             hint.text = first ? "Nothing to buy yet: drop in, extract, spend the scrap here." : "";
             hintBack.gameObject.SetActive(hint.text.Length > 0);
@@ -909,7 +901,7 @@ namespace Hardlight.Runtime.Ui
             noteGoal.text = $"0/{LevelPlan.Goal(rules, pl.Contract)}";
             notePay.text = $"+{LevelPlan.Pay(rules, level)} scrap each";
             noteCond.text = LevelPlan.Name(pl.Condition).ToUpperInvariant();
-            seedLabel.text = (opLine != null && !lobby.HasValue ? $"{opLine} · SEED {seedShown}" : game.SeedIsTyped ? $"SEED {game.ChosenSeed} (typed)" : $"SEED {game.ChosenSeed} (random)") + $" · twist: {LevelPlan.Desc(pl.Twist)}";
+            seedLabel.text = (opLine != null && !lobby.HasValue ? $"{opLine} · " : "") + $"twist: {LevelPlan.Desc(pl.Twist)}";
         }
 
         // ---- the Netsight powers (the holo)
@@ -1213,7 +1205,7 @@ namespace Hardlight.Runtime.Ui
             if (game == null || game.Phase != Phase.Garage || game.SettingsOpen) return;
             if (HlGame.DevConsoleOpen != null && HlGame.DevConsoleOpen()) return;   // letters typed into the dev console never switch tabs
             var k = Keyboard.current;
-            if (k != null && !(seedField != null && seedField.isFocused))      // digits typed into Replay a seed stay in the field
+            if (k != null)
             {
                 int digit = k.digit1Key.wasPressedThisFrame ? 1 : k.digit2Key.wasPressedThisFrame ? 2 : k.digit3Key.wasPressedThisFrame ? 3 : 0;
                 var t = KeyTab(Current, k.qKey.wasPressedThisFrame, k.eKey.wasPressedThisFrame, digit);

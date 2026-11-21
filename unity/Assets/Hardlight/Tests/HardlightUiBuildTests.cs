@@ -631,13 +631,12 @@ namespace Hardlight.Tests
         static Vector3[] Corners(RectTransform r) { var c = new Vector3[4]; r.GetWorldCorners(c); return c; }
 
         [Test]
-        public void TheSeedFold_KeepsTheSeedAndTwist_ButNoCodeButton()
+        public void DaosCard_ShowsTheTwist_AndNoSeedField()
         {
             var s = Garage();
-            var fold = s.transform.GetComponentsInChildren<RectTransform>(true).First(r => r.name == "SeedFold");
-            Assert.IsFalse(fold.GetComponentsInChildren<Button>(true).Any(), "the code left the Replay a seed fold");
-            Assert.IsNotNull(fold.GetComponentInChildren<InputField>(true));
-            Assert.IsTrue(fold.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("twist")));
+            var twist = s.Note.GetComponentsInChildren<RectTransform>(true).First(r => r.name == "Twist");
+            Assert.IsNull(s.GetComponentInChildren<InputField>(true), "kr0 2026-11-21: no Replay a seed field in the garage");
+            Assert.IsTrue(twist.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("twist")), "the twist stays (GDD)");
             Assert.AreEqual(1, s.GetComponentsInChildren<Button>(true).Count(b => b.GetComponentInChildren<Text>() != null && b.GetComponentInChildren<Text>().text.Contains("CODE")));
         }
 
@@ -828,8 +827,7 @@ namespace Hardlight.Tests
             var pl = next.HasValue ? LevelPlan.For(next.Value.seed, next.Value.level) : g.Campaign.PlanFor(g.ChosenSeed);
             Assert.AreEqual(LevelPlan.Name(pl.Contract), s.NoteName);
             Assert.IsTrue(Texts(s.Note).Any(t => t.text == LevelPlan.Name(pl.Condition).ToUpperInvariant()), "the condition");
-            var fold = s.Note.GetComponentsInChildren<RectTransform>(true).First(r => r.name == "SeedFold");
-            Assert.IsNotNull(fold.GetComponentInChildren<InputField>(true), "Replay a seed");
+            var fold = s.Note.GetComponentsInChildren<RectTransform>(true).First(r => r.name == "Twist");
             Assert.IsTrue(fold.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("twist: " + LevelPlan.Desc(pl.Twist))));
         }
 
@@ -1033,7 +1031,7 @@ namespace Hardlight.Tests
             Assert.IsNull(g.NextRaidPreview());
             Assert.AreEqual(PlayerWords.CityMapCaps, Words(s.DropButton));
             Assert.AreEqual(PlayerWords.PickAnOp, s.NoteName);
-            Assert.IsFalse(s.Note.GetComponentsInChildren<RectTransform>(true).First(r => r.name == "SeedFold").gameObject.activeSelf, "no climb seed or twist");
+            Assert.IsFalse(s.Note.GetComponentsInChildren<RectTransform>(true).First(r => r.name == "Twist").gameObject.activeSelf, "no climb twist");
         }
 
         [Test]
