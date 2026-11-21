@@ -39,7 +39,7 @@ namespace Hardlight.Runtime
             if (Campaign == null || Link == null) return;
             var s = Campaign.Save;
             if (Link.Host != null) Link.Host.SetLocalDev(IsDevCampaign); else if (Link.Client != null) Link.Client.SetDev(IsDevCampaign);   // TDD-D50 (c): the room sees a dev pilot
-            Link.SetLocalPilot(PilotName, s.Level, s.Highest, Campaign.ToLoadout());
+            Link.SetLocalPilot(PilotName, s.Level, s.Highest, Campaign.ToLoadout(), s.Crackdown);   // GDD-D154: the room plays at the highest meter
             if (Link.Host != null)
             {
                 Link.Host.Seed = ChosenSeed;
@@ -69,7 +69,7 @@ namespace Hardlight.Runtime
             RaidSeed = setup.Seed; BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = setup.Plan;
             RaidDevRoom = setup.DevRoom;                   // TDD-D50 (c): a dev pilot in the room at the start: the raid banks nothing here
             PrepareNetOp(setup);                           // HlGame.Ops: the room's op; this pilot's own op joins or moves on from its rest stop
-            BeginRaidMark(setup.Seed);
+            BeginRaidMark(setup.Seed, setup.CrackStart);   // GDD-D154: a first try records the room's start meter for the retry hold
             Save(save);                                    // EX-1: the in-raid mark is on disk before the first tick
             run.StartNetRaid(setup, feed);
             AfterOpStart(false);
