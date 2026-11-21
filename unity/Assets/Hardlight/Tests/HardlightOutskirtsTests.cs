@@ -153,7 +153,8 @@ namespace Hardlight.Tests
             try
             {
                 var keep = HlOutskirts.KeepOutRects();
-                Assert.AreEqual(3, keep.Length, "tower, stack, pipe run");
+                Assert.AreEqual(FoundryHeroes.Footprints().Length, keep.Length, "a keep-out per hero footprint and cable corridor (slice A three, slice B the plant)");
+                Assert.Greater(keep.Length, 3, "slice B adds the plant's");
                 Assert.AreEqual(20f, HlOutskirts.KeepOutMargin);
                 foreach (var f in FoundryHeroes.Footprints()) Assert.That(f.yMin, Is.GreaterThanOrEqualTo(D + FoundryHeroes.MinPastEdge - 0.01f), "a footprint past the north edge");
                 int clashesOff = 0;

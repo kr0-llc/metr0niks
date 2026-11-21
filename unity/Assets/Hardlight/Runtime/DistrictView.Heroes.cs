@@ -5,7 +5,8 @@ using UnityEngine.Rendering;
 namespace Hardlight.Runtime
 {
     // Foundry industrial scale, slice A (BOARD.md "Foundry industrial scale plan", items 1, 2, 5 and 6): the hero stack, the hero cooling tower and
-    // the hero pipe run past the grid's north edge, view only. One merged mesh (FoundryHeroes.Build), one renderer, two submeshes on the kit's
+    // the hero pipe run past the grid's north edge, view only; slice B (slices B-D plan, item 3) adds the nuclear plant to the same mesh
+    // (FoundryHeroes.Plant.cs: the cooling tower pair, dome, turbine hall, switchyard, fence), still one renderer and two submeshes. One merged mesh (FoundryHeroes.Build), one renderer, two submeshes on the kit's
     // own set F material and its one glow material (the Sodium service lamps by vertex hue): no new material, texture or shadow caster, no
     // collider, no voxel, no LOD (seen from 40 m or more, the low mesh is its own far form; the far clip is 1300 m). Mounted with the kit
     // (MountFoundryKit), so only on the Foundry Belt and only under `look kit`; `look heroes off` (LookProfile.Heroes) and FoundryHeroes.On
@@ -51,7 +52,9 @@ namespace Hardlight.Runtime
             mr.sharedMaterials = glows ? new[] { fkMats[KitBuffer.SetF], fkMats[KitBuffer.GlowF] } : new[] { fkMats[KitBuffer.SetF] };
             mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = true;
             mr.lightProbeUsage = LightProbeUsage.Off; mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
-            Debug.Log($"[kit] foundry heroes: {FoundryHeroTriangles} triangles (tower {fhTris[0]}, stack {fhTris[1]}, pipe run {fhTris[2]}), {fhMesh.subMeshCount} submeshes");
+            var parts = new System.Text.StringBuilder();
+            for (int i = 0; i < fhTris.Length; i++) parts.Append(i == 0 ? "" : ", ").Append((HeroPart)i).Append(' ').Append(fhTris[i]);
+            Debug.Log($"[kit] foundry heroes: {FoundryHeroTriangles} triangles ({parts}), {data.V.Count} vertices, {fhMesh.subMeshCount} submeshes");
         }
 
         void UnmountHeroes()

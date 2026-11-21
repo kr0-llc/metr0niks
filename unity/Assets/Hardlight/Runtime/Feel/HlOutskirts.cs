@@ -195,7 +195,8 @@ namespace Hardlight.Runtime.Feel
                         default: x0 = w + off; x1 = w + off + cd; z0 = a; z1 = b; break;   // east
                     }
                     // the heroes' keep-out: the card is left out, its hashes still drawn, so the rest of the ring keeps its place
-                    bool kept = !Blocked(x0, x1, z0, z1);
+                    // (grown by WinProud: a card flush with a keep-out edge must not push its window ribbons into it; slice B's 18 keep-outs met one)
+                    bool kept = !Blocked(x0 - WinProud, x1 + WinProud, z0 - WinProud, z1 + WinProud);
                     if (kept)
                     {
                         Box(x0, x1, y, y + ch, z0, z1);

@@ -4,8 +4,10 @@ using RInk = Hardlight.Gen.Ink;
 
 namespace Hardlight.Runtime.Dressing
 {
-    /// <summary>The three slice A heroes, in mesh order (one part each in HeroMesh).</summary>
-    public enum HeroPart : byte { Tower, Stack, PipeRun }
+    /// <summary>The heroes, in mesh order (one part each in HeroMesh): slice A's three, then slice B's nuclear plant (FoundryHeroes.Plant.cs):
+    /// its two new cooling towers (the pair), the containment dome, the turbine hall with its pipe bridge, the switchyard with its pylons
+    /// and cables, the fence with its masts.</summary>
+    public enum HeroPart : byte { Tower, Stack, PipeRun, PlantTowerA, PlantTowerB, Dome, TurbineHall, Switchyard, Fence }
 
     /// <summary>The Foundry heroes, slice A (BOARD.md "Foundry industrial scale plan", items 1, 2 and 5; design/city-planning.md section 13
     /// "Industrial scale"): a 150 m banded stack, a 140 m hyperbolic cooling tower on raking legs with a ladder and a riser on its south face,
@@ -13,7 +15,7 @@ namespace Hardlight.Runtime.Dressing
     /// View only (TDD-D52): no voxel, no collider, no Gen or Sim state (only Gen's ink role constants), never hashed. Pure placement and code-built shapes (lathe shells,
     /// box trestles, tubes): fixed tunables, no Rng, no clock, so both co-op machines draw the same skyline. The kit pipeline's Blender heroes
     /// may replace these shapes later; the plain view never waits on art.</summary>
-    public static class FoundryHeroes
+    public static partial class FoundryHeroes
     {
         /// <summary>The A/B switch in code (tests; `look heroes on|off` is LookProfile.Heroes). Off: no hero mounts.</summary>
         public static bool On = true;
@@ -74,6 +76,13 @@ namespace Hardlight.Runtime.Dressing
         /// its header trestle and filter box. HlOutskirts keeps its cards out of these plus its margin (plan item 1).</summary>
         public static Rect[] Footprints()
         {
+            var l = new List<Rect>(SliceAFootprints()); l.AddRange(PlantFootprints()); l.AddRange(CableCorridors());
+            return l.ToArray();
+        }
+
+        /// <summary>Slice A's three footprints (tower, stack, pipe run; the last two touch: the run leaves the stack).</summary>
+        public static Rect[] SliceAFootprints()
+        {
             float rb = TowerBaseD * 0.5f + 1.5f;
             return new[]
             {
@@ -93,7 +102,7 @@ namespace Hardlight.Runtime.Dressing
 
         /// <summary>The top of a hero (world point): the tower's lip centre, the stack's mouth, the run's deck middle.</summary>
         public static Vector3 Top(HeroPart p) =>
-            p == HeroPart.Tower ? new Vector3(TowerX, Ground + TowerH, TowerZ) : p == HeroPart.Stack ? new Vector3(StackX, Ground + StackH, StackZ)
+            p >= HeroPart.PlantTowerA ? PlantTop(p) : p == HeroPart.Tower ? new Vector3(TowerX, Ground + TowerH, TowerZ) : p == HeroPart.Stack ? new Vector3(StackX, Ground + StackH, StackZ)
             : new Vector3((PipeX0 + PipeX1) * 0.5f, Ground + DeckY + PipeD, (PipeZ0 + PipeZ1) * 0.5f);
 
         /// <summary>Builds the merged hero mesh data. colour(ink, tone, x) is the kit's vertex colour of a role (DistrictView.KitColour); lamp
@@ -104,6 +113,7 @@ namespace Hardlight.Runtime.Dressing
             m.Begin(HeroPart.Tower); Tower(m); m.End();
             m.Begin(HeroPart.Stack); Stack(m); m.End();
             m.Begin(HeroPart.PipeRun); PipeRun(m); m.End();
+            Plant(m);
             return m;
         }
 
@@ -140,13 +150,18 @@ namespace Hardlight.Runtime.Dressing
         /// <summary>How many shell bands a grime streak runs down from the lip on segment j (0: none); a fixed pattern, no Rng.</summary>
         public static int StreakBands(int j) { int k = (j * 7 + 3) % 5; return k == 0 ? 0 : k == 1 ? 2 : k == 2 ? 4 : k == 3 ? 0 : 3; }
 
-        static void Tower(HeroMesh m)
+        static void Tower(HeroMesh m) => CoolingTower(m, TowerX, TowerZ, 1f, 0, true);
+
+        /// <summary>The cooling tower generator (slice A's tower at s 1; slice B's plant pair at their own centres and scales): every height
+        /// and radius of the 140 m tower times s, the grime pattern turned by `streak` segments so two towers never wear the same streaks.
+        /// primary: slice A's tower, which also logs its rings (the size tests) and carries the risers from the filter box.</summary>
+        static void CoolingTower(HeroMesh m, float cx, float cz, float s, int streak, bool primary)
         {
-            float cx = TowerX, cz = TowerZ, g = Ground, x = TowerX;
+            float g = Ground, x = cx;
             var stone = m.Col(RInk.Stone, 1, x); var slate = m.Col(RInk.Slate, 1, x); var lipCol = m.Col(RInk.Slate, 2, x);
             // the outer shell, skirt top to the lip
             var rings = new List<Vector2>();
-            foreach (float y in TowerRingY) { rings.Add(new Vector2(g + y, TowerR(y))); m.TowerRings.Add(new Vector2(y, TowerR(y))); }
+            foreach (float y in TowerRingY) { rings.Add(new Vector2(g + y * s, TowerR(y) * s)); if (primary) m.TowerRings.Add(new Vector2(y, TowerR(y))); }
             var stoneLit = m.Col(RInk.Stone, 2, x); var stoneLow = m.Col(RInk.Stone, 0, x); var ringCol = m.Col(RInk.Slate, 0, x);
             int nb = TowerRingY.Length - 1;
             m.LatheShaded(cx, cz, rings, TowerSegs, (band, seg, upper) =>
@@ -155,71 +170,80 @@ namespace Hardlight.Runtime.Dressing
                 bool ring = y0 == RingA0 || y0 == RingB0;
                 float k = SideShade((seg + 0.5f) * Mathf.PI * 2f / TowerSegs);
                 var c = ring ? ringCol : band == 0 ? (upper ? stone : stoneLow) : (k >= 1f && y0 >= TowerWaistY ? stoneLit : stone);
-                int st = StreakBands(seg), fromTop = nb - 1 - band;   // a streak covers the top st bands, its lowest band fading to nothing
+                int st = StreakBands((seg + streak) % TowerSegs), fromTop = nb - 1 - band;   // a streak covers the top st bands, its lowest band fading to nothing
                 if (!ring && fromTop < st && (fromTop < st - 1 || upper)) k *= GrimeShade;
                 return Shade(c, k);
             });
             // the lip: a Slate band flared out to TowerLipD, its underside step, its top rim back to the inner shell
-            float rIn = TowerR(TowerH) - TowerShellT, rLip = TowerLipD * 0.5f, rStep = TowerR(LipY0) + 0.8f;
-            m.Annulus(cx, g + LipY0, cz, TowerR(LipY0), rStep, TowerSegs, lipCol, false);
-            m.Lathe(cx, cz, new List<Vector2> { new Vector2(g + LipY0, rStep), new Vector2(g + TowerH, rLip) }, TowerSegs, lipCol, false);
-            m.Annulus(cx, g + TowerH, cz, rIn, rLip, TowerSegs, lipCol, true);
-            m.TowerRings.Add(new Vector2(TowerH, rLip));
+            float rIn = (TowerR(TowerH) - TowerShellT) * s, rLip = TowerLipD * 0.5f * s, rStep = (TowerR(LipY0) + 0.8f) * s;
+            m.Annulus(cx, g + LipY0 * s, cz, TowerR(LipY0) * s, rStep, TowerSegs, lipCol, false);
+            m.Lathe(cx, cz, new List<Vector2> { new Vector2(g + LipY0 * s, rStep), new Vector2(g + TowerH * s, rLip) }, TowerSegs, lipCol, false);
+            m.Annulus(cx, g + TowerH * s, cz, rIn, rLip, TowerSegs, lipCol, true);
+            if (primary) m.TowerRings.Add(new Vector2(TowerH, rLip));
             // the inner shell from the waist up (seen from the jet apex and the high orbit) and a dark floor at the waist
             var inner = new List<Vector2>();
-            foreach (float y in new[] { TowerWaistY, 124f, TowerH }) inner.Add(new Vector2(g + y, TowerR(y) - TowerShellT));
+            foreach (float y in new[] { TowerWaistY, 124f, TowerH }) inner.Add(new Vector2(g + y * s, (TowerR(y) - TowerShellT) * s));
             m.Lathe(cx, cz, inner, TowerSegs, m.Col(RInk.Slate, 0, x), true);
-            m.Annulus(cx, g + TowerWaistY, cz, 0f, TowerR(TowerWaistY) - TowerShellT, TowerSegs, m.Col(RInk.Slate, 0, x), true);
+            m.Annulus(cx, g + TowerWaistY * s, cz, 0f, (TowerR(TowerWaistY) - TowerShellT) * s, TowerSegs, m.Col(RInk.Slate, 0, x), true);
             // the skirt (ASSET-089 r2 ink: an X lattice): a post at each shell vertex and two crossing braces in each bay between posts
-            float rFoot = TowerBaseD * 0.5f, rTop = TowerR(TowerSkirtH), da = Mathf.PI * 2f / TowerSegs;
+            float rFoot = TowerBaseD * 0.5f * s, rTop = TowerR(TowerSkirtH) * s, da = Mathf.PI * 2f / TowerSegs;
             for (int j = 0; j < TowerSegs; j++)
             {
                 float a0 = j * da, a1 = a0 + da;
                 Vector3 Foot(float a) => new Vector3(cx + rFoot * Mathf.Cos(a), g - Sink, cz + rFoot * Mathf.Sin(a));
-                Vector3 Head(float a) => new Vector3(cx + rTop * Mathf.Cos(a), g + TowerSkirtH + 0.3f, cz + rTop * Mathf.Sin(a));
+                Vector3 Head(float a) => new Vector3(cx + rTop * Mathf.Cos(a), g + (TowerSkirtH + 0.3f) * s, cz + rTop * Mathf.Sin(a));
                 m.Beam(Foot(a0), Head(a0), 1.0f, slate);
                 m.Beam(Foot(a0), Head(a1), 0.6f, slate);
                 m.Beam(Foot(a1), Head(a0), 0.6f, slate);
             }
             // the skirt's ceiling (the shell's underside, seen between the legs)
-            m.Annulus(cx, g + TowerSkirtH, cz, 0f, rTop, TowerSegs, m.Col(RInk.Slate, 0, x), false);
+            m.Annulus(cx, g + TowerSkirtH * s, cz, 0f, rTop, TowerSegs, m.Col(RInk.Slate, 0, x), false);
             // the basin wall round the skirt
-            float rb = rFoot + 1.5f;
+            float rb = rFoot + 1.5f * s;
             m.Lathe(cx, cz, new List<Vector2> { new Vector2(g - Sink, rb), new Vector2(g + 2f, rb) }, TowerSegs, m.Col(RInk.Stone, 0, x), false);
-            m.Annulus(cx, g + 2f, cz, rFoot + 0.5f, rb, TowerSegs, m.Col(RInk.Stone, 0, x), true);
-            // the ladder on the south face (two Ochre rails in the plane x = LadderX, rest landings) and the two Rust risers in x = RiserXs
+            m.Annulus(cx, g + 2f, cz, rFoot + 0.5f * s, rb, TowerSegs, m.Col(RInk.Stone, 0, x), true);
+            // the ladder on the south face (two Ochre rails in the plane x = LadderX, rest landings) and, on slice A's tower, the two Rust
+            // risers in x = RiserXs
             var ochre = m.Col(RInk.Ochre, 2, x);
+            float lx = cx + (LadderX - TowerX) * s;
             for (int i = 0; i + 1 < LadderY.Length; i++)
             {
                 float y0 = LadderY[i], y1 = LadderY[i + 1];
                 foreach (float dx in new[] { -0.45f, 0.45f })
                 {
-                    var p0 = FacePoint(LadderX + dx, y0, 1.0f); var p1 = FacePoint(LadderX + dx, y1, 1.0f);
+                    var p0 = FaceAt(cx, cz, s, lx + dx, y0, 1.0f); var p1 = FaceAt(cx, cz, s, lx + dx, y1, 1.0f);
                     m.Quad(p0 + Vector3.left * 0.14f, p0 + Vector3.right * 0.14f, p1 + Vector3.right * 0.14f, p1 + Vector3.left * 0.14f, Vector3.back, ochre);
                 }
             }
-            foreach (float y in new[] { 52f, 98f }) { var p = FacePoint(LadderX, y, 1.0f); m.Box(p.x - 1.5f, p.y - 0.3f, p.z - 2f, p.x + 1.5f, p.y, p.z + 0.4f, ochre, true); }
-            var rust = m.Col(RInk.Rust, 0, x);
-            foreach (float rx in RiserXs)
+            foreach (float y in new[] { 52f, 98f }) { var p = FaceAt(cx, cz, s, lx, y, 1.0f); m.Box(p.x - 1.5f, p.y - 0.3f, p.z - 2f, p.x + 1.5f, p.y, p.z + 0.4f, ochre, true); }
+            if (primary)
             {
-                var riser = new List<Vector3>();
-                for (float y = RiserY0; y <= RiserY1 + 0.1f; y += 14f) riser.Add(FacePoint(rx, y, RiserD * 0.5f + 0.3f));
-                m.Tube(riser, RiserD * 0.5f, 6, rust, false, true);
+                var rust = m.Col(RInk.Rust, 0, x);
+                foreach (float rx in RiserXs)
+                {
+                    var riser = new List<Vector3>();
+                    for (float y = RiserY0; y <= RiserY1 + 0.1f; y += 14f) riser.Add(FacePoint(rx, y, RiserD * 0.5f + 0.3f));
+                    m.Tube(riser, RiserD * 0.5f, 6, rust, false, true);
+                }
             }
             // the lip's Sodium service lamps (eight, a beacon ring: at 140 m the lit points give the lip its size at night)
             for (int k = 0; k < LipLamps; k++)
             {
                 float a = k * Mathf.PI * 2f / LipLamps + Mathf.PI * 0.125f, r = rLip - 0.6f;
-                m.Lamp(new Vector3(cx + r * Mathf.Cos(a), g + TowerH, cz + r * Mathf.Sin(a)));
+                m.Lamp(new Vector3(cx + r * Mathf.Cos(a), g + TowerH * s, cz + r * Mathf.Sin(a)));
             }
         }
 
-        /// <summary>A point on the tower's south face in the vertical plane x (off the shell by `off` metres), at height y over the street.</summary>
-        public static Vector3 FacePoint(float x, float y, float off)
+        /// <summary>A point on a tower's south face (centre cx, cz, scale s) in the vertical plane x, `off` metres off the shell, at unit height
+        /// y (world height y x s over the street).</summary>
+        static Vector3 FaceAt(float cx, float cz, float s, float x, float y, float off)
         {
-            float r = TowerR(y) + off, dx = x - TowerX;
-            return new Vector3(x, Ground + y, TowerZ - Mathf.Sqrt(Mathf.Max(0f, r * r - dx * dx)));
+            float r = TowerR(y) * s + off, dx = x - cx;
+            return new Vector3(x, Ground + y * s, cz - Mathf.Sqrt(Mathf.Max(0f, r * r - dx * dx)));
         }
+
+        /// <summary>A point on the tower's south face in the vertical plane x (off the shell by `off` metres), at height y over the street.</summary>
+        public static Vector3 FacePoint(float x, float y, float off) => FaceAt(TowerX, TowerZ, 1f, x, y, off);
 
         // ---------------------------------------------------------------- the stack (ref: banded chimney with platforms)
 
@@ -339,9 +363,9 @@ namespace Hardlight.Runtime.Dressing
         public readonly List<Color32> C = new List<Color32>();
         public readonly List<Vector2> Uv = new List<Vector2>();
         public readonly List<int> Set = new List<int>(), Glow = new List<int>();
-        public readonly int[] Tris = new int[3];
-        public readonly Bounds[] PartBounds = new Bounds[3];
-        public readonly int[] V0 = new int[3], V1 = new int[3];
+        public readonly int[] Tris = new int[FoundryHeroes.Parts];
+        public readonly Bounds[] PartBounds = new Bounds[FoundryHeroes.Parts];
+        public readonly int[] V0 = new int[FoundryHeroes.Parts], V1 = new int[FoundryHeroes.Parts];
         /// <summary>The tower's outer rings (height over the street, radius) and the run's trestle x (the size tests).</summary>
         public readonly List<Vector2> TowerRings = new List<Vector2>();
         public readonly List<float> TrestleX = new List<float>();
@@ -525,6 +549,23 @@ namespace Hardlight.Runtime.Dressing
         {
             float h = FoundryHeroes.LampSize * 0.5f;
             BoxTo(p.x - h, p.y, p.z - h, p.x + h, p.y + FoundryHeroes.LampSize, p.z + h, lamp, false, true, glowSub);
+        }
+
+        /// <summary>A flat lit quad (corners in order round it) facing `facing`, in a glow hue on the shared glow material (the dome's green
+        /// slits, the hall's glazing and ribbon); the set list as plain vertex colour under the web gate, as the lamps.</summary>
+        public void GlowQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 facing, Color32 col)
+        {
+            var n = Vector3.Cross(b - a, c - a).normalized; if (Vector3.Dot(n, facing) < 0f) n = -n;
+            int i = Vert(a, n, col, glowSub); Vert(b, n, col, glowSub); Vert(c, n, col, glowSub); Vert(d, n, col, glowSub);
+            QuadIdx(i, i + 1, i + 2, i + 3, n, glowSub ? Glow : Set);
+        }
+
+        /// <summary>A flat triangle facing `facing` (a sawtooth gable).</summary>
+        public void Triangle(Vector3 a, Vector3 b, Vector3 c, Vector3 facing, Color32 col)
+        {
+            var n = Vector3.Cross(b - a, c - a).normalized; if (Vector3.Dot(n, facing) < 0f) n = -n;
+            int i = Vert(a, n, col, false); Vert(b, n, col, false); Vert(c, n, col, false);
+            Tri(i, i + 1, i + 2, n, Set);
         }
     }
 }
