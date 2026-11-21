@@ -13,7 +13,7 @@ namespace Hardlight.Runtime
     // Plain views: the juicer adds hit-stop, shake and bursts in Runtime/Feel.
     public sealed class ActorViews : MonoBehaviour
     {
-        public const float BreakerHeight = 3.7f;              // the PoC Breaker's built height
+        public const float BreakerHeight = 4.05f;             // the Breaker's built height in rig units: the kept r5 Tripo assembly (ASSET-051, 2.013 torso units; the PoC primitives stood 3.7)
         public static float MechScale => ScaleFor(HlMoveTune.Default);   // the default tune: the garage and the lab clips
         public static float ScaleFor(HlMoveTune t) => t.MechHeight / BreakerHeight;   // a raid's mech follows its tune's MechHeight (TDD-D28)
         float mechScale = ScaleFor(HlMoveTune.Default);

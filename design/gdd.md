@@ -1,6 +1,6 @@
 # Metr0niks GDD
 
-Updated Nov 20, 2026 · @kr0
+Updated Nov 21, 2026 · @kr0
 
 Metr0niks is the game; Hardlight is its build, no longer a prototype. This document describes the game as it plays today. It holds rules and design only. The reasons behind each rule are in the [decision history](../decisions/gdd-decisions.md), how it is built is in the [TDD](tdd.md) and the [Hardlight build spec](prototypes/hardlight.md), designed content not yet in the game is in the [backlog](backlog.md), and ideas not adopted are in [proposals](proposals.md). Distances are in metres and speeds in metres per second, as the player experiences them. Every number is a tuning value and can move. Anything not in the game on main yet is tagged **In progress** (being built on a branch or behind a switch) or **Planned** (accepted, not started), with its decision; everything untagged plays on main as of 2026-11-20.
 
@@ -98,7 +98,8 @@ The State answers every mission, whatever the wave or event ([GDD-D137](../decis
 - **Patrols** land near the mechs, out of their sight, and hunt them. They are not part of any wave (a wave clears without them), are never marked, pay half scrap like the trickle, and stay on the field when the Uplink is activated. Once wave 5 is down they only fill its room under the cap of 6. A patrol unit left 160 m behind every mech lifts off. Nothing lands while the Extract prompt is up.
 - **The pressure to leave:** time alone reaches tier 1 at 2:30 and tier 2 at 5:00; past wave 4 the clock runs double, so the team that farms before pressing E meets walkers, then Elites, more often. Farming stays allowed; it just gets dangerous, and never richer.
 - **Wipe the file:** a deal bought from the Defector (see The campaign). In the pilot's next mission the meter climbs from time at half speed, a point every 2 s and every 1 s once wave 4 is clear, so time alone reaches tier 1 at 5:00 instead of 2:30; noise counts as usual. It holds until that mission is extracted: a death or a quit keeps it, leaving the op drops it. Solo missions only.
-- **On the HUD:** a quiet strip under the scrap count: CRACKDOWN in the State's red, five tier ticks and a thin bar; a new tier pulses once. Under Wipe the file a WIPED tag sits beside it. The Krew says tiers 1, 3 and 5 on the comms card.
+- **Flagged:** taking St0len OEM Plans tips the State off (see The campaign). The pilot's next solo mission starts with the meter at 300 points, tier 2, so patrols lead with walkers, 2 every 30 s, at most 2 alive until the Uplink lights, and the climb goes on from there. It holds until a solo mission is extracted: a death or a quit keeps it, and leaving the op keeps it too. It does not stack, and it combines with Wipe the file (start at 300, climb at half speed). Co-op missions neither use nor spend it.
+- **On the HUD:** a quiet strip under the scrap count: CRACKDOWN in the State's red, five tier ticks and a thin bar; a new tier pulses once. Under Wipe the file a WIPED tag sits beside it; while the Plans' heat is held a FLAGGED tag does. The Krew says tiers 1, 3 and 5 on the comms card.
 
 ### Alerts
 
@@ -216,7 +217,7 @@ Every hit on an enemy is worked out in this order and rounded once at the end:
 7. × 1.5 into a Bulwark's back.
 8. × 1.5 if the enemy is staggered.
 9. × 1.25 if the enemy is traced.
-10. × 1.25 if the enemy's type is exposed by St0len OEM Plans (see The campaign); a hit on it shows a small weak-point tick.
+10. × 1.5 if the enemy carries a St0len OEM Plans weak point (see The campaign), after Trace, so a Traced hit on it is × 1.9; a hit on it shows a small weak-point tick in the Juggernaut's weak-point yellow. A boss with Plans takes the × 1.5 only while its own weak point is open.
 11. × 0.5 for the minigun and shotgun against an armoured enemy (the rail rifle and plasma cutter ignore armour; heavy weapons hit armour fully).
 12. The Juggernaut: × 2 with armour ignored while its chest core is open, × 0.6 otherwise.
 13. × 3 for the flash-vent and mortar against tick drones.
@@ -622,7 +623,8 @@ The campaign turns one mission played over and over into ops across the city. Th
 - **Night Bazaar.** Dao's stall: the stall's art full screen with up to 3 goods over it, drawn from the exotic goods the pilot does not own yet, plus repair at 1 scrap per 2 armour (Tithe or not). The goods are expensive: the Shotgun, Rail rifle, Bunker-buster cannon, Industrial mag-winch, Plasma cutter, Twin-pod siege mortar and Cryo flash-vent at twice their garage price (88 to 384 scrap), and Netsight's **Supply** and **third slot** at 200 each. Each good can be bought once, as many as the bank covers. A good is owned for good and fitted at once: a weapon takes its slot (the part it replaces stays owned); Supply goes in an empty slot if there is one, else waits for the garage; the third slot opens holding a power not already in a slot. **Malfunction:** a Netsight good bought here malfunctions 1 time in 3 (fixed with the stop, so a quit does not dodge it): it still installs, but the surge burns 25% of the mech's max armour (never below 1), shown as MALFUNCTION, and the checkpoint keeps the lower armour. Weapons never malfunction. A pilot who owns every good finds the stall empty, with repair still open.
 - **Meet the Defector.** A State officer who wants out, met in a back alley, offers two deals, paid from the bank (greyed when short); the pilot takes one or walks on. There is no repair.
   - **Wipe the file**, 40 × the alert's scrap scale (48 at alert 2, then 56, 64, 72 at alert 5): the next mission's Crackdown meter climbs from time at half speed (see Crackdown).
-  - **St0len OEM Plans**, 60 × the alert's scrap scale (72, 84, 96, 108): the deal names one State unit type, drawn from those not yet exposed (Police walker, Bulwark, Rooftop sniper, Riot Captain, Juggernaut). For the rest of the campaign every hit on that type does 25% more (see Damage order). Not offered once all five are exposed; never carried to a new campaign.
+  - **St0len OEM Plans**, 60 × the alert's scrap scale (72, 84, 96, 108): works like the Juggernaut's weak point. A pulsing weak-point-yellow marker sits on a mob, and a hit on a marked mob does × 1.5 (× 1.9 after Trace; see Damage order). Plans exist for every State unit type: Police walker, Bulwark, Rooftop sniper, Riot Captain, Juggernaut, drone and tick, and the Warden only when it is in play. Each mob of a type with Plans has a 1 in 10 chance to carry a marker for its life, set as it lands; at most 6 marked mobs are alive at once, at most 2 of them drones or ticks. A boss is always marked, and the Plans add × 1.5 only while its own weak point is open. The screen offers Wipe the file plus up to two Plans cards, each a type not yet covered; every card shows the mob, the chance, the multiplier and the cost before any choice, and every deal takes two presses (select, then confirm). Not offered once every type is covered; never carried to a new campaign.
+  - **The cost:** taking Plans flags the pilot: the next solo mission starts at Crackdown tier 2 (300 points) until a solo extract (see Crackdown). A FLAGGED tag shows on the Crackdown meter.
 - **The garage** is still today's garage screen, with Dao's counter and a line for the op in progress; Spooky J's bench and Dz33's rig as places are not built.
 
 **In progress**

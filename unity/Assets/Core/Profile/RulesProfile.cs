@@ -119,7 +119,8 @@ namespace Metr0niks.Core
         // ---- GDD-D153 (8): the Defector's deals, built into a solo raid's rules by Campaign.StopRules (never a co-op raid's). The defaults change
         // nothing and hash nothing (Raid.HashCrackdown hashes them only when set), so every golden and replay stays as it was.
         public int CrackTimeEvery = 1;           // the Crackdown meter's time points come every this many seconds (Wipe the file: 2; once wave 4 is clear, CrackLateMul times as often)
-        public int WeakPoints;                   // State unit types the St0len OEM Plans exposed (Stops.Unit bits): every hit on one does x Stops.PlansDamage, after Trace
+        public int WeakPoints;                   // State unit types the St0len OEM Plans exposed (Stops.Unit bits): about 1 in Stops.PlansOneIn mobs of one carry a marker (Enemy.Exposed) and take x Stops.PlansDamage, after Trace
+        public int CrackStart;                   // the Crackdown meter's points at the start of the raid (the Plans' Heat: Stops.PlansHeat, tier 2); hashed only when set
 
         public bool Has(Features f) => (Features & f) == f;
 

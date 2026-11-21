@@ -32,6 +32,7 @@ namespace Metr0niks.Core
         public int StopDone;                        // GDD-D153 (4): bit n set when route step n's stop choice was made in this run
         public bool Wipe;                           // GDD-D153 (8), slice 2: Wipe the file holds for the next mission
         public int Exposed;                         // GDD-D153 (8), slice 2: the exposed State unit types (Stops.ExposedMaskAll); outlives ops
+        public bool Heat;                           // GDD-D153 (8): the Plans' cost: the next solo raid's Crackdown starts at Stops.PlansHeat; outlives ops (Clear and LeaveOp keep it), a solo extract clears it, a death keeps it
         public int StallBought;                     // GDD-D153 (7), slice 3: the Bazaar goods bought at the checkpoint stop, a bit per good (Stops.StallMaskAll)
 
         public static OpProgress Fresh() => new OpProgress { Unlocked = Ops.Bit(Ops.FirstLight) };
@@ -68,7 +69,7 @@ namespace Metr0niks.Core
             Unlocked |= Ops.UnlockedBy(Done);
         }
 
-        // Leaves the op (finished or left). Done, Unlocked, Paid, CrateOps, SeedBase, Run and Exposed are kept; this run's stop choices,
+        // Leaves the op (finished or left). Done, Unlocked, Paid, CrateOps, SeedBase, Run, Exposed and Heat are kept (Heat is the Plans' price: no exit); this run's stop choices,
         // a Wipe and the stall's buys go (GDD-D153: leaving the op drops a Wipe; starting it again resets its stops).
         public void Clear()
         {

@@ -17,7 +17,12 @@ namespace Metr0niks.Core
         // ---- the tunables (kr0 retunes here; the GDD-D153 row is the plain-words record). Slices 2 (Defector) and 3 (Night Bazaar) read them.
         public const int WipeScale = 40;               // Wipe the file: 40 x the alert's scrap scale (48 at alert 2 ... 72 at alert 5)
         public const int PlansScale = 60;              // St0len OEM Plans: 60 x the alert's scrap scale (72 ... 108)
-        public const float PlansDamage = 1.25f;        // every hit on an exposed type, a step after Trace in the damage order
+        public const float PlansDamage = 1.5f;         // every hit on a marked mob, a step after Trace in the damage order (kr0 2026-11-20: was 1.25; a boss only while its weak point is open)
+        public const int PlansOneIn = 10;              // a mob of an exposed type carries the marker 1 time in 10 (10%, kr0 2026-11-21), rolled at its spawn (Stops.PlansRoll)
+        public const int PlansCap = 6;                 // at most this many marked mobs alive (a boss never counts)
+        public const int PlansSmallCap = 2;            // ... of which at most this many drones and ticks together
+        public const int PlansCards = 2;                // the Defector offers at most this many Plans, as many cards
+        public const int PlansHeat = 300;              // Plans start the next mission's Crackdown at this many points (tier 2 = HlTune.CrackTiers[1]), until a solo extract
         public const float WipeTimeEvery = 2f;         // under a Wipe the Crackdown meter climbs one point from time every 2 s (was 1 s)
         public const int BazaarMarkup = 2;             // Night Bazaar weapons cost 2 x their garage price
         public const int BazaarNetPrice = 200;         // Supply and the third Netsight slot, each
@@ -27,7 +32,7 @@ namespace Metr0niks.Core
         public const float MalfunctionArmor = 0.25f;   // the surge burns 25% of max armour (never below 1)
 
         public const int TypeCount = 3;
-        public const int ExposedTypes = 5;             // slice 2: Police walker, Bulwark, Rooftop sniper, Riot Captain, Juggernaut (OpProgress.Exposed)
+        public const int ExposedTypes = 8;             // Police walker, Bulwark, Rooftop sniper, Riot Captain, Juggernaut, Riot drone, Tick drone, Warden (OpProgress.Exposed; one byte)
         public const int ExposedMaskAll = (1 << ExposedTypes) - 1;
         public const int GoodCount = 9;                // slice 3: the exotic goods, BazaarWeapons then Supply and the third slot
         public const int StallMaskAll = (1 << GoodCount) - 1;    // slice 3: OpProgress.StallBought, a bit per good bought at this stop (by good, so the stock never shifts after a buy)
@@ -72,10 +77,10 @@ namespace Metr0niks.Core
 
         // ---- Meet the Defector (GDD-D153 (8), slice 2): two deals, pick one or walk on, paid from the bank
 
-        // The five State unit types the St0len OEM Plans can expose, a bit each in OpProgress.Exposed and RulesProfile.WeakPoints. The order rides
-        // the save and the code: never reorder.
-        public enum Unit : byte { Walker, Bulwark, Sniper, RiotCaptain, Juggernaut }
-        static readonly string[] unitNames = { "Police walker", "Bulwark", "Rooftop sniper", "Riot Captain", "Juggernaut" };
+        // The eight State unit types the St0len OEM Plans can expose, a bit each in OpProgress.Exposed and RulesProfile.WeakPoints. The order rides
+        // the save and the code: never reorder. The Warden is offered only while the rules field it (Plans offer's wardenOn).
+        public enum Unit : byte { Walker, Bulwark, Sniper, RiotCaptain, Juggernaut, Drone, Tick, Warden }
+        static readonly string[] unitNames = { "Police walker", "Bulwark", "Rooftop sniper", "Riot Captain", "Juggernaut", "Riot drone", "Tick drone", "Warden" };
         public static string UnitName(int unit) => unit >= 0 && unit < unitNames.Length ? unitNames[unit] : "?";
 
         // A deal's price: its scale x the alert's scrap scale (LevelScale.Scrap), rounded half up. Wipe 48, 56, 64, 72 and Plans 72, 84, 96, 108 at
@@ -84,16 +89,28 @@ namespace Metr0niks.Core
         public static int PlansPrice(RulesProfile rules, int alert) => DealPrice(PlansScale, rules, alert);
         static int DealPrice(int scale, RulesProfile rules, int alert) => (int)Math.Floor(scale * LevelScale.Scrap(rules ?? RulesProfile.Default, Math.Max(1, alert)) + 0.5f);
 
-        // The unit type this Defector's Plans name: drawn with equal odds from the types not yet exposed, fixed by the op seed, the run and the
-        // step (a death or a quit shows the same one). -1 when all five are exposed (the Plans are not offered).
-        public static int PlansUnit(int opSeed, int run, int step, int exposed)
+        // The Plans the Defector offers: up to PlansCards distinct unit types not yet exposed (the Warden only when wardenOn), fixed by the op
+        // seed, the run and the step (a death or a quit shows the same ones). Empty when every offerable type is exposed.
+        public static int[] PlansOffer(int opSeed, int run, int step, int exposed, bool wardenOn)
         {
             var open = new List<int>(ExposedTypes);
-            for (int u = 0; u < ExposedTypes; u++) if ((exposed >> u & 1) == 0) open.Add(u);
-            if (open.Count == 0) return -1;
+            for (int u = 0; u < ExposedTypes; u++) if ((exposed >> u & 1) == 0 && (wardenOn || u != (int)Unit.Warden)) open.Add(u);
             var rng = Stream(0xDEF3C7UL, opSeed, run, step, 0);
-            return open[rng.Range(0, open.Count)];
+            var pick = new List<int>(PlansCards);
+            while (pick.Count < PlansCards && open.Count > 0)
+            {
+                int i = rng.Range(0, open.Count);
+                pick.Add(open[i]); open.RemoveAt(i);
+            }
+            return pick.ToArray();
         }
+
+        // How many types the Plans can still expose in all: 8 with the Warden, 7 without.
+        public static int Offerable(bool wardenOn) => wardenOn ? ExposedTypes : ExposedTypes - 1;
+
+        // A mob's weak-point roll, 1 in PlansOneIn: a stateless hash of the raid seed and the mob's id with its own salt, so the draw never moves
+        // the raid's Rng and the same raid rolls the same mobs.
+        public static bool PlansRoll(int raidSeed, int enemyId) => Stream(0x91A25DUL, raidSeed, 0, 0, enemyId).Range(0, PlansOneIn) == 0;
 
         // ---- the Night Bazaar (GDD-D153 (7), slice 3): Dao's stall, up to StallGoods goods the pilot lacks, plus repair
 

@@ -21,9 +21,11 @@ namespace Hardlight.Runtime.Feel
     //   Walker pack (GDD-D149): a walker going to lurk (SquadMove B 5) settles out of sight with a low hydraulic exhale and a little dust, once per lurk, so a
     //                 roof camper hears the pack slink off without seeing it; its rush (B 6) is the sprint's own tell and lane (WalkerSprintTell, same tick);
     //                 the pack's call (BossCall X2 2) is a radio squelch pitched down and a red flare over the calling walker. No new sounds (the table is full).
-    //   Weak point (GDD-D153 (8), juicer 2026-11-20, game-feel GF-1): every hit a mech lands on a State unit type the St0len OEM Plans exposed
-    //                 (Raid.Rules.WeakPoints with Raid.ExposedBit) pops a small diamond at the hit and a short bright tick. kr0 2026-11-21 (desk, q-weak-point-tick):
-    //                 "Weak point works the same as other weak points": the diamond is the weak-point yellow (HlHud.Hazard, the boss WEAK POINT! colour), no crew pink.
+    //   Weak point (GDD-D153 (8) reworked, kr0 2026-11-20 19:31 ET: "pulsing yellow diamond on the mob ... scaled so small mobs like ticks stay readable ...
+    //                 juiced so it is not spammy"): one persistent diamond per marked mob (Enemy.Exposed, a boss shows none: its core and WEAK POINT! stay), in the
+    //                 weak-point yellow (HlHud.Hazard, the boss's own colour; no crew pink), a pool of the sim's cap (6), never one per hit. It breathes at 1 Hz,
+    //                 fades in over 0.4 s once the mob has landed, shrinks out over 0.15 s when it dies; a hit by a mech brightens the same diamond for 0.12 s and
+    //                 the pilot's own hit voices one quiet Sfx.Mark (0.25 s apart, 0.6 s per mob). Reduced effects: steady, no brighten, quieter.
     // Every sound goes through HlAudio.Play (so AudioGate.Muted silences an automated run) and is placed at the machine that makes it; nothing loops except the
     // clip itself, and no music is touched.
 
@@ -59,23 +61,56 @@ namespace Hardlight.Runtime.Feel
             p[0] = b - dir * ChevronDepth * 0.5f - side * ChevronHalf; p[1] = b + dir * ChevronDepth * 0.5f; p[2] = b - dir * ChevronDepth * 0.5f + side * ChevronHalf;
         }
 
-        // ---- the weak-point tick (GDD-D153 (8)): a weak-point yellow diamond at the hit, swelling and fading out; a pool of MaxWeakTicks, the oldest reused
-        /// The tick's colour: the boss weak point's hazard yellow, a little lightened (kr0: a Plans weak point looks like every other weak point).
+        // ---- the weak-point diamond (GDD-D153 (8) reworked): one persistent, pulsing, weak-point yellow diamond over each marked mob
+        /// The diamond's colour: the boss weak point's hazard yellow, a little lightened (kr0: a Plans weak point looks like every other weak point).
         public static Color WeakTickColour => Color.Lerp(HlHud.Hazard, Color.white, 0.35f);
-        public const int MaxWeakTicks = 6;
-        public const float WeakTickTime = 0.3f, WeakTickGrow = 0.6f, WeakTickMin = 0.7f, WeakTickMax = 2.4f, WeakTickWidth = 0.16f;
+        public const int MaxWeakMarks = Metr0niks.Core.Stops.PlansCap;   // the pool is the sim's cap: at most this many marked mobs live, so never an object per hit
+        public const float WeakHalfMin = 0.9f, WeakHalfMax = 2.4f, WeakWidth = 0.16f, WeakHeightAt = 0.75f;   // half size metres (clamp(R x 0.5)), outline width, the diamond hangs at 0.75 H
+        public const float WeakMinPx = 12f, WeakRefHeight = 1080f;       // at least 12 px of half size at 1080p, scaled by the screen's height
+        public const float WeakHz = 1f, WeakAlphaLo = 0.55f, WeakSizePulse = 0.08f, WeakSteadyAlpha = 0.8f;
+        public const float WeakFadeIn = 0.4f, WeakFadeOut = 0.15f, WeakHitTime = 0.12f, WeakHitWhite = 0.35f;
+        public const float WeakGlobalGap = 0.5f, WeakMobGap = 0.6f, WeakVolume = 0.25f, WeakVolumeReduced = 0.15f;
 
-        /// True when this hit's target is a type the raid's Plans exposed (the same test RaidCombat.hitEnemy makes for its x1.25).
-        public static bool Exposed(Metr0niks.Core.RulesProfile rules, Enemy e) => rules != null && e != null && rules.WeakPoints != 0 && (rules.WeakPoints & Raid.ExposedBit(e)) != 0;
+        /// True when this mob shows a diamond: marked (Enemy.Exposed) and not a boss (a boss keeps its core and its WEAK POINT! banner).
+        public static bool Marked(Enemy e) => e != null && e.Exposed && e.Kind != EnemyKind.Boss;
 
-        /// The diamond's half size (metres) at age: it starts at the unit's scale and grows by WeakTickGrow over WeakTickTime. Reduced: it does not grow.
-        public static float WeakTickSize(float baseSize, float age, bool reduced) => reduced ? baseSize : baseSize * (1f + WeakTickGrow * Mathf.Clamp01(age / WeakTickTime));
+        /// The diamond's base half size (metres) for a mob of radius r: half the radius, clamped so a Tick's still reads and the Warden's stays a mark.
+        public static float WeakTickBase(float r) => Mathf.Clamp(r * 0.5f, WeakHalfMin, WeakHalfMax);
 
-        /// The diamond's alpha: 1 fading to 0 over WeakTickTime (0.6 at most under reduced effects); 0 once done.
-        public static float WeakTickAlpha(float age, bool reduced) => age < 0f || age >= WeakTickTime ? 0f : (1f - age / WeakTickTime) * (reduced ? 0.6f : 1f);
+        /// The half size with the screen floor: never under WeakMinPx (at 1080p, scaled by screenHeight/1080) at this distance and field of view (degrees).
+        public static float WeakHalf(float r, float distance, float fovDeg, float screenHeight)
+        {
+            float h = WeakTickBase(r);
+            if (distance <= 0f || fovDeg <= 0f || screenHeight <= 0f) return h;
+            float pxPerMetre = screenHeight / (2f * distance * Mathf.Tan(fovDeg * 0.5f * Mathf.Deg2Rad));
+            float floor = WeakMinPx * (screenHeight / WeakRefHeight) / pxPerMetre;
+            return Mathf.Max(h, floor);
+        }
 
-        /// The diamond's base half size for a unit of radius r: a walker's about 1.35 m, clamped so a drone's still reads and a boss's stays a tick.
-        public static float WeakTickBase(float r) => Mathf.Clamp(r * 0.5f, WeakTickMin, WeakTickMax);
+        /// The 1 Hz breath at clock t: 0..1 (a sine); the alpha and the size follow it.
+        public static float WeakBreath(float t) => 0.5f - 0.5f * Mathf.Cos(t * 2f * Mathf.PI * WeakHz);
+
+        /// The diamond's alpha: the fade-in since it landed (0.4 s) times the breath (0.55 to 1); steady 0.8 under reduced effects.
+        public static float WeakAlpha(float landedAge, float t, bool reduced)
+        {
+            float fade = Mathf.Clamp01(landedAge / WeakFadeIn);
+            return fade * (reduced ? WeakSteadyAlpha : Mathf.Lerp(WeakAlphaLo, 1f, WeakBreath(t)));
+        }
+
+        /// The half size at clock t: plus or minus 8% with the breath; no pulse under reduced effects.
+        public static float WeakSize(float half, float t, bool reduced) => reduced ? half : half * (1f + WeakSizePulse * (2f * WeakBreath(t) - 1f));
+
+        /// The hit's brighten at `since` seconds after a mech's hit: 1 fading to 0 over 0.12 s; none under reduced effects.
+        public static float WeakHit(float since, bool reduced) => reduced || since < 0f || since >= WeakHitTime ? 0f : 1f - since / WeakHitTime;
+
+        /// The shrink-out scale `since` seconds after the mob died: 1 down to 0 over 0.15 s.
+        public static float WeakOut(float since) => since <= 0f ? 1f : since >= WeakFadeOut ? 0f : 1f - since / WeakFadeOut;
+
+        /// The diamond's colour: the weak-point yellow, 0.35 toward white while a hit lights it, at this alpha.
+        public static Color WeakColour(float hit, float alpha) { var c = Color.Lerp(WeakTickColour, Color.white, WeakHitWhite * Mathf.Clamp01(hit)); c.a = alpha; return c; }
+
+        /// True when the pilot's hit may voice the mark: this mob's last one was WeakMobGap ago or more (the global gap is the RateGate's).
+        public static bool WeakMayVoice(float sinceLastForMob) => sinceLastForMob >= WeakMobGap;
 
         /// Chevron alpha: steady while the flanker waits for its turn, a 4 Hz beat while it winds up its shot.
         public static float ChevronAlpha(bool winding, float time, bool reduced) => winding && !reduced ? 0.55f + 0.4f * (Mathf.Sin(time * 4f * 2f * Mathf.PI) >= 0f ? 1f : 0f) : 0.6f;
@@ -107,7 +142,7 @@ namespace Hardlight.Runtime.Feel
         public static Cue Peek => new Cue { Sound = Sfx.Whoosh, Volume = 0.16f, Pitch = 1.8f, World = true, Gap = 0.15f };
         public static Cue Lurk => new Cue { Sound = Sfx.GripHiss, Volume = 0.14f, Pitch = 0.55f, Burst = Burst.Dust, Count = 3, World = true, Gap = 0.4f };   // GDD-D149: a breath, not a threat
         public static Cue PackCall => new Cue { Sound = Sfx.CommsClick, Volume = 0.6f, Pitch = 0.7f, Burst = Burst.RedFlare, Count = 2, Trauma = 0.03f, World = true, Gap = 1f };   // GDD-D149: the pack radios it in
-        public static Cue WeakTick => new Cue { Sound = Sfx.Mark, Volume = 0.3f, Pitch = 1.8f, World = true, Gap = 0.07f };   // GDD-D153 (8): a bright tick, under a hit's own impact
+        public static Cue WeakHit(bool reduced) => new Cue { Sound = Sfx.Mark, Volume = reduced ? MobFeel.WeakVolumeReduced : MobFeel.WeakVolume, Pitch = 1.8f, World = true, Gap = MobFeel.WeakGlobalGap };   // GDD-D153 (8): a quiet tick under a hit's own impact, 0.5 s apart (and 0.6 s per mob, MobAiFx)
         public static Cue StompBlow => new Cue { Sound = Sfx.Boom, Volume = 0.8f, Pitch = 1.35f, Burst = Burst.DustRing, Count = 8, Trauma = 0.22f, World = true, Gap = 0.08f };
     }
 
@@ -139,11 +174,18 @@ namespace Hardlight.Runtime.Feel
         public int Lurks { get; private set; }
         public int Rushes { get; private set; }
         public int PackCalls { get; private set; }
-        public int WeakTicks { get; private set; }
-        sealed class WeakMark { public LineRenderer Lr; public float Age = 99f, Size; public Vector3 At; }
-        readonly WeakMark[] weak = new WeakMark[MobFeel.MaxWeakTicks];
+        public int WeakHits { get; private set; }    // a mech's hit on a marked mob (it brightens that mob's diamond)
+        public int WeakVoiced { get; private set; }   // ... of which voiced the mark
+        // One diamond per marked mob, keyed by the mob's id (0: free): Landed counts seconds since it touched down, Dead seconds since it died (-1 alive).
+        sealed class WeakMark { public LineRenderer Lr; public int Id; public float Landed, Dead = -1f, Hit = 99f, LastVoice = -99f, Half; public Vector3 At; public bool Seen; }
+        readonly WeakMark[] weak = new WeakMark[MobFeel.MaxWeakMarks];
         readonly Vector3[] diaBuf = new Vector3[4];
-        public int ActiveWeakTicks { get { int n = 0; foreach (var w in weak) if (w != null && w.Lr != null && w.Lr.gameObject.activeSelf) n++; return n; } }
+        float weakClock;
+        public int ActiveWeakMarks { get { int n = 0; foreach (var w in weak) if (w != null && w.Id != 0 && w.Lr != null && w.Lr.gameObject.activeSelf) n++; return n; } }
+        /// <summary>The diamond's current half size (metres) and alpha for a mob id, for the tests; 0 when it has none.</summary>
+        public float WeakHalfOf(int id) { foreach (var w in weak) if (w != null && w.Id == id) return w.Half; return 0f; }
+        public float WeakAlphaOf(int id) { foreach (var w in weak) if (w != null && w.Id == id && w.Lr != null) return w.Lr.startColor.a; return 0f; }
+        public float WeakHitOf(int id) { foreach (var w in weak) if (w != null && w.Id == id) return w.Hit; return 99f; }
         readonly HashSet<int> lurkers = new HashSet<int>();   // walkers whose lurk was voiced; a fresh spot in the same lurk is silent
         public int ActiveCampRings { get { int n = 0; foreach (var c in camp) if (c != null && c.Lr != null && c.Lr.gameObject.activeSelf) n++; return n; } }
         public int ActiveChevrons { get { int n = 0; foreach (var c in chevrons) if (c != null && c.gameObject.activeSelf) n++; return n; } }
@@ -158,7 +200,7 @@ namespace Hardlight.Runtime.Feel
             foreach (var c in camp) if (c != null) { c.A = 0f; c.Has = false; if (c.Lr != null) c.Lr.gameObject.SetActive(false); }
             foreach (var c in chevrons) if (c != null) c.gameObject.SetActive(false);
             peeks.Clear(); beats.Clear(); lurkers.Clear(); prevSprinters = 0;
-            foreach (var w in weak) if (w != null) { w.Age = 99f; if (w.Lr != null) w.Lr.gameObject.SetActive(false); }
+            foreach (var w in weak) if (w != null) Free(w);
             if (feel != null && feel.Audio != null) feel.Audio.Stop(Sfx.SprintRev);
         }
 
@@ -188,9 +230,9 @@ namespace Hardlight.Runtime.Feel
                     break;
                 case HlEv.EnemyHit:
                     if (e.B >= 0)
-                    {   // GDD-D153 (8): a mech's hit on an exposed type (the killing hit too: the unit may be gone from the live list)
-                        var hit = FindAny(raid, e.A);
-                        if (MobFeel.Exposed(raid.Rules, hit)) { WeakTicks++; WeakPop(new Vector3(hit.X, hit.CentreY, hit.Z), MobFeel.WeakTickBase(hit.R)); }
+                    {   // GDD-D153 (8): a mech's hit on a marked mob brightens its own diamond; a killing hit is the death's (the diamond shrinks out)
+                        var hit = Find(raid, e.A);
+                        if (MobFeel.Marked(hit)) WeakHit(hit, e.B == LocalIdx);
                     }
                     break;
                 case HlEv.WalkerSprintTell:
@@ -244,54 +286,90 @@ namespace Hardlight.Runtime.Feel
             }
         }
 
-        static Enemy FindAny(Raid raid, int id) { for (int i = 0; i < raid.Enemies.Count; i++) if (raid.Enemies[i].Id == id) return raid.Enemies[i]; return null; }
+        // ---- the weak-point diamonds (one per marked mob, never one per hit)
 
-        // The weak-point tick: a free diamond (else the oldest) placed at the hit, and the tick sound there.
-        void WeakPop(Vector3 at, float size)
+        WeakMark SlotFor(int id, bool make)
         {
-            int pick = 0; float oldest = -1f;
+            int free = -1;
             for (int i = 0; i < weak.Length; i++)
             {
-                if (weak[i] == null || weak[i].Age >= MobFeel.WeakTickTime) { pick = i; oldest = float.MaxValue; break; }
-                if (weak[i].Age > oldest) { oldest = weak[i].Age; pick = i; }
+                if (weak[i] != null && weak[i].Id == id) return weak[i];
+                if (free < 0 && (weak[i] == null || weak[i].Id == 0)) free = i;
             }
-            var w = weak[pick];
+            if (!make || free < 0) return null;
+            var w = weak[free];
             if (w == null)
             {
                 EnsureMats();
-                var lr = new GameObject("weak point tick").AddComponent<LineRenderer>(); lr.transform.SetParent(transform, false);
+                var lr = new GameObject("weak point").AddComponent<LineRenderer>(); lr.transform.SetParent(transform, false);
                 lr.sharedMaterial = lineMat; lr.useWorldSpace = true; lr.loop = true; lr.positionCount = 4; lr.shadowCastingMode = ShadowCastingMode.Off; lr.numCornerVertices = 1;
-                lr.widthMultiplier = MobFeel.WeakTickWidth; lr.gameObject.SetActive(false);
-                w = weak[pick] = new WeakMark { Lr = lr };
+                lr.widthMultiplier = MobFeel.WeakWidth; lr.gameObject.SetActive(false);
+                w = weak[free] = new WeakMark { Lr = lr };
             }
-            w.At = at; w.Size = size; w.Age = 0f;
-            PlaceWeak(w, FeelSettings.Reduced);
-            w.Lr.gameObject.SetActive(true);
-            Play(MobCues.WeakTick, at);
+            w.Id = id; w.Landed = 0f; w.Dead = -1f; w.Hit = 99f; w.LastVoice = -99f; w.Half = 0f; w.Seen = true;
+            return w;
         }
 
-        // A diamond facing the camera's side of the hit (its corners left, up, right, down across the line from the focus).
-        void PlaceWeak(WeakMark w, bool reduced)
+        static void Free(WeakMark w) { w.Id = 0; w.Dead = -1f; w.Landed = 0f; w.Hit = 99f; w.Seen = false; if (w.Lr != null) w.Lr.gameObject.SetActive(false); }
+
+        // A mech's hit on a marked mob: its diamond brightens for 0.12 s; the pilot's own hit voices one quiet mark (0.25 s apart overall, 0.6 s per mob).
+        void WeakHit(Enemy mob, bool mine)
         {
-            var focus = Focus(w.At); var dir = w.At - focus; dir.y = 0f;
-            var right = dir.sqrMagnitude > 1e-4f ? new Vector3(dir.z, 0f, -dir.x).normalized : Vector3.right;
-            float s = MobFeel.WeakTickSize(w.Size, w.Age, reduced);
-            diaBuf[0] = w.At - right * s; diaBuf[1] = w.At + Vector3.up * s; diaBuf[2] = w.At + right * s; diaBuf[3] = w.At - Vector3.up * s;
-            w.Lr.SetPositions(diaBuf);
-            var col = MobFeel.WeakTickColour; col.a = MobFeel.WeakTickAlpha(w.Age, reduced);
-            w.Lr.startColor = w.Lr.endColor = col;
+            var w = SlotFor(mob.Id, false); WeakHits++;
+            if (w == null) return;
+            if (!FeelSettings.Reduced) w.Hit = 0f;
+            if (!mine || feel == null || feel.Audio == null) return;
+            float now = Time.unscaledTime;
+            if (!MobFeel.WeakMayVoice(now - w.LastVoice) || !gate.Pass((int)Sfx.Mark, now, MobFeel.WeakGlobalGap)) return;
+            w.LastVoice = now; WeakVoiced++;
+            var c = MobCues.WeakHit(FeelSettings.Reduced);
+            feel.Audio.Play(c.Sound, c.Volume, c.Pitch, new Vector3(mob.X, mob.CentreY, mob.Z));
         }
 
-        void TickWeak(float dt)
+        // Once a frame: every living marked mob has its diamond (hidden while it drops in, fading in once it has landed); a diamond whose mob is gone
+        // shrinks out over 0.15 s and frees its slot.
+        void TickWeak(float dt, Raid raid)
         {
-            bool reduced = FeelSettings.Reduced;
+            bool reduced = FeelSettings.Reduced; weakClock += dt;
+            foreach (var w in weak) if (w != null) w.Seen = false;
+            var cam = runner != null ? runner.Cam : null;
+            float fov = cam != null ? cam.fieldOfView : 60f, sh = Screen.height > 0 ? Screen.height : MobFeel.WeakRefHeight;
+            for (int i = 0; i < raid.Enemies.Count; i++)
+            {
+                var e = raid.Enemies[i];
+                if (!e.Alive || !MobFeel.Marked(e)) continue;
+                var w = SlotFor(e.Id, true);
+                if (w == null) continue;
+                w.Seen = true; w.Dead = -1f;
+                if (e.Dropping) { w.Landed = 0f; if (w.Lr.gameObject.activeSelf) w.Lr.gameObject.SetActive(false); continue; }
+                w.Landed += dt; if (w.Hit < 99f) w.Hit += dt;
+                w.At = new Vector3(e.X, e.Y + MobFeel.WeakHeightAt * e.H, e.Z);
+                float dist = cam != null ? Vector3.Distance(cam.transform.position, w.At) : 0f;
+                w.Half = MobFeel.WeakHalf(e.R, dist, fov, sh);
+                float t = weakClock + e.Id * 0.37f;   // a little apart, so a group does not blink as one
+                PlaceWeak(w, cam, MobFeel.WeakSize(w.Half, t, reduced), MobFeel.WeakAlpha(w.Landed, t, reduced), 1f);
+            }
             foreach (var w in weak)
             {
-                if (w == null || w.Lr == null || !w.Lr.gameObject.activeSelf) continue;
-                w.Age += dt;
-                if (w.Age >= MobFeel.WeakTickTime) { w.Lr.gameObject.SetActive(false); continue; }
-                PlaceWeak(w, reduced);
+                if (w == null || w.Id == 0 || w.Seen) continue;
+                if (w.Dead < 0f) w.Dead = 0f; else w.Dead += dt;
+                if (w.Dead >= MobFeel.WeakFadeOut || !w.Lr.gameObject.activeSelf) { Free(w); continue; }
+                float k = MobFeel.WeakOut(w.Dead);
+                PlaceWeak(w, cam, w.Half * k, MobFeel.WeakAlpha(1f, weakClock, reduced) * k, 1f);
             }
+        }
+
+        // A diamond facing the camera (its corners left, up, right, down across the camera's own axes), at w.At.
+        void PlaceWeak(WeakMark w, Camera cam, float half, float alpha, float scale)
+        {
+            Vector3 right = Vector3.right, up = Vector3.up;
+            if (cam != null) { right = cam.transform.right; up = cam.transform.up; }
+            else { var dir = w.At - Focus(w.At); dir.y = 0f; if (dir.sqrMagnitude > 1e-4f) right = new Vector3(dir.z, 0f, -dir.x).normalized; }
+            float s = half * scale;
+            diaBuf[0] = w.At - right * s; diaBuf[1] = w.At + up * s; diaBuf[2] = w.At + right * s; diaBuf[3] = w.At - up * s;
+            w.Lr.SetPositions(diaBuf);
+            w.Lr.startColor = w.Lr.endColor = MobFeel.WeakColour(MobFeel.WeakHit(w.Hit, FeelSettings.Reduced), alpha);
+            if (!w.Lr.gameObject.activeSelf) w.Lr.gameObject.SetActive(true);
         }
 
         static Enemy Find(Raid raid, int id) { for (int i = 0; i < raid.Enemies.Count; i++) if (raid.Enemies[i].Id == id && raid.Enemies[i].Alive) return raid.Enemies[i]; return null; }
@@ -334,7 +412,7 @@ namespace Hardlight.Runtime.Feel
             TickPeeks(dt);
             TickWalkers(raid);
             TickLurkers(raid);
-            TickWeak(dt);
+            TickWeak(dt, raid);
         }
 
         // A walker that stopped lurking (it rushed, hunts again or died) may be voiced again the next time it slinks off.
@@ -347,7 +425,7 @@ namespace Hardlight.Runtime.Feel
             for (int i = 0; i < lurkGone.Count; i++) lurkers.Remove(lurkGone[i]);
         }
 
-        void HideAll() { foreach (var w in weak) if (w != null && w.Lr != null) { w.Age = 99f; w.Lr.gameObject.SetActive(false); } foreach (var c in camp) if (c != null && c.Lr != null) { c.A = 0f; c.Lr.gameObject.SetActive(false); } foreach (var c in chevrons) if (c != null) c.gameObject.SetActive(false); }
+        void HideAll() { foreach (var w in weak) if (w != null) Free(w); foreach (var c in camp) if (c != null && c.Lr != null) { c.A = 0f; c.Lr.gameObject.SetActive(false); } foreach (var c in chevrons) if (c != null) c.gameObject.SetActive(false); }
 
         void EnsureMats()
         {

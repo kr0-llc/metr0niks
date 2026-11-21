@@ -63,13 +63,21 @@ namespace Hardlight.Runtime.Ui
         /// <summary>True while the raid runs under Wipe the file: its Crackdown clock is slowed.</summary>
         public static bool Wiped(Metr0niks.Core.RulesProfile rules) => rules != null && rules.CrackTimeEvery > 1;
 
+        // GDD-D153 (8) reworked (kr0 2026-11-20): the Plans' Heat shows as a FLAGGED tag, State red with ink letters, under the WIPED slot on the plate's left
+        // while the raid started with the Crackdown already running (RulesProfile.CrackStart above 0): the State is already on you.
+        public const string FlaggedText = "FLAGGED";
+        public const float FlagW = 120f;
+        public static readonly Color FlagColour = Red;
+        /// <summary>True while the raid started under the Plans' Heat.</summary>
+        public static bool Flagged(Metr0niks.Core.RulesProfile rules) => rules != null && rules.CrackStart > 0;
+
         /// <summary>The label: CRACKDOWN · TIER n, or CRACKDOWN · MAX at the last tier.</summary>
         public static string Label(int tier) => tier >= HlTune.CrackTiers.Length ? "CRACKDOWN · MAX" : $"CRACKDOWN · TIER {tier}";
     }
 
     public sealed class CrackdownMeter
     {
-        readonly RectTransform root; readonly Image fill; readonly Image[] ticks; readonly Text label; readonly Image glow; readonly Image wipedTag;
+        readonly RectTransform root; readonly Image fill; readonly Image[] ticks; readonly Text label; readonly Image glow; readonly Image wipedTag; readonly Image flaggedTag;
         int shownTier = -1, flashTick = -1; float pulseT = 99f, clock, fillShown; object raidFor;
 
         public RectTransform Root => root;
@@ -83,8 +91,11 @@ namespace Hardlight.Runtime.Ui
         public Image EdgeGlow => glow;
         /// <summary>True while the WIPED tag shows (Wipe the file, GDD-D153 (8)).</summary>
         public bool WipedShown => wipedTag != null && wipedTag.gameObject.activeSelf;
+        /// <summary>True while the FLAGGED tag shows (the Plans' Heat, GDD-D153 (8)).</summary>
+        public bool FlaggedShown => flaggedTag != null && flaggedTag.gameObject.activeSelf;
+        public Image FlaggedTag => flaggedTag;
 
-        CrackdownMeter(RectTransform root, Image fill, Image[] ticks, Text label, Image glow, Image wipedTag) { this.root = root; this.fill = fill; this.ticks = ticks; this.label = label; this.glow = glow; this.wipedTag = wipedTag; }
+        CrackdownMeter(RectTransform root, Image fill, Image[] ticks, Text label, Image glow, Image wipedTag, Image flaggedTag) { this.root = root; this.fill = fill; this.ticks = ticks; this.label = label; this.glow = glow; this.wipedTag = wipedTag; this.flaggedTag = flaggedTag; }
 
         /// <summary>Builds the strip under the scrap count (scrapRoot: top-right anchored, scrapH tall) and the top-edge glow on its parent.</summary>
         public static CrackdownMeter Build(RectTransform scrapRoot, float scrapH, Font shout)
@@ -122,8 +133,15 @@ namespace Hardlight.Runtime.Ui
             var tagText = HlUi.Label(tag.rectTransform, CrackdownStrip.WipedText, CrackdownStrip.TagSize, HlUi.Ink0, Vector2.zero, new Vector2(CrackdownStrip.TagW, CrackdownStrip.TagH), TextAnchor.MiddleCenter, true);
             if (shout != null) tagText.font = shout;
             tag.gameObject.SetActive(false);
+            // the FLAGGED tag hangs under it, State red with ink letters, off unless the raid started flagged
+            float flagY = -(p + CrackdownStrip.TagH + CrackdownStrip.TagGap);
+            var flag = HlUi.Img(rt, "Flagged", null, CrackdownStrip.FlagColour, new Vector2(-CrackdownStrip.TagGap, flagY), new Vector2(CrackdownStrip.FlagW, CrackdownStrip.TagH), new Vector2(0, 1));
+            { var r = flag.rectTransform; r.pivot = new Vector2(1, 1); r.anchoredPosition = new Vector2(-CrackdownStrip.TagGap, flagY); }
+            var flagText = HlUi.Label(flag.rectTransform, CrackdownStrip.FlaggedText, CrackdownStrip.TagSize, HlUi.Ink0, Vector2.zero, new Vector2(CrackdownStrip.FlagW, CrackdownStrip.TagH), TextAnchor.MiddleCenter, true);
+            if (shout != null) flagText.font = shout;
+            flag.gameObject.SetActive(false);
             rt.gameObject.SetActive(false);
-            return new CrackdownMeter(rt, f, ticks, lbl, edge, tag);
+            return new CrackdownMeter(rt, f, ticks, lbl, edge, tag, flag);
         }
 
         // A soft vertical fade: opaque at the top, gone at the bottom (built once).
@@ -148,6 +166,8 @@ namespace Hardlight.Runtime.Ui
             if (!ReferenceEquals(r, raidFor)) { raidFor = r; shownTier = -1; flashTick = -1; pulseT = 99f; fillShown = r.CrackdownShare; }
             bool wiped = CrackdownStrip.Wiped(r.Rules);
             if (wipedTag != null && wipedTag.gameObject.activeSelf != wiped) wipedTag.gameObject.SetActive(wiped);
+            bool flagged = CrackdownStrip.Flagged(r.Rules);
+            if (flaggedTag != null && flaggedTag.gameObject.activeSelf != flagged) flaggedTag.gameObject.SetActive(flagged);
             int tier = r.CrackdownTier;
             if (tier != shownTier)
             {

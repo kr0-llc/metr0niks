@@ -23,6 +23,8 @@ namespace Hardlight.InkKit
         Transform thighL, thighR, shinL, shinR, footL, footR;
 
         public float StrideLength = 2.6f;
+        /// Hips height above the feet (rig units). The primitive legs stand at 1.55; a mesh set with longer legs (TripoRig's r5 legs) sets its own.
+        public float HipHeight = 1.55f;
         public float LegYaw { get; private set; }
         float phase, torsoYawWorld, spin, recoil, lagPitch, lagRoll, bobVel;
         Vector3 lastVel;
@@ -194,7 +196,7 @@ namespace Hardlight.InkKit
             lastVel = velocity;
             LagStep(ref lagPitch, ref bobVel, ref lagRoll, target, stride, dt);
             float bob = -Mathf.Abs(Mathf.Cos(phase)) * 0.12f * stride + Mathf.Sin(Time.time * 1.6f) * 0.02f * (1 - stride);
-            Hips.localPosition = new Vector3(0, 1.55f + bob - tuck * 0.15f, 0);
+            Hips.localPosition = new Vector3(0, HipHeight + bob - tuck * 0.15f, 0);
             Hips.localRotation = Quaternion.Euler(lagPitch + tuck * 10f, 0, Mathf.Sin(phase) * 3f * stride - lagRoll);
 
             // torso yaw follows the aim with lag; pitch follows the aim more quickly

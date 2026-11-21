@@ -44,6 +44,10 @@ function ring(t, front) {
     puff(x, y, 36 + 70 * e * (0.7 + 0.5 * rnd(i + 2)), 0.5 * (1 - q) * (1 - q * 0.4), d.color);
   }
 }
+function restLayer(t) {   // the canon panel's own pixels between the Breaker's limbs: the landed frame is the concept again
+  if (!img.rest) return; const a = Math.min(1, Math.max(0, (t - TI + 0.02) / 0.08)); if (a <= 0) return;
+  g.globalAlpha = a; g.drawImage(img.rest, RESTBOX.x, RESTBOX.y, RESTBOX.w, RESTBOX.h); g.globalAlpha = 1;
+}
 function dustLayer(t) {   // the painted landing dust from the canon panel: bursts out from the feet at impact, then settles
   const q = t - TI; if (q < 0 || !img.dust) return;
   const D = DUSTBOX, k = Math.min(1, q / 0.2), sc = 0.5 + 0.5 * eo(k), a = Math.min(1, q / 0.06) * (1 - 0.35 * Math.min(1, Math.max(0, (q - 0.8) / 1.4)));
@@ -77,7 +81,7 @@ function renderAt(t) {
   if (p) {
     const sa = p.fall !== undefined ? 0.55 * p.fall * p.fall : 0.42;
     g.fillStyle = `rgba(8,10,22,${sa})`; g.beginPath(); g.ellipse(B.footX, B.footY - 6, 170 * (p.fall !== undefined ? 0.5 + 0.5 * p.fall : 1), 22, 0, 0, TAU); g.fill();
-    ring(t, false); dustLayer(t);
+    ring(t, false); restLayer(t); dustLayer(t);
     g.save(); g.translate(B.footX, B.footY + p.dy); g.scale(p.sx, p.sy); g.translate(-B.footX, -B.footY);
     if (p.fall !== undefined) for (let k = 3; k >= 1; k--) { g.globalAlpha = 0.14 * (4 - k) / 3; g.drawImage(img.breaker, B.x, B.y - k * 26, B.w, B.h); }
     g.globalAlpha = 1; g.drawImage(img.breaker, B.x, B.y, B.w, B.h);
