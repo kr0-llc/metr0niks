@@ -1,0 +1,165 @@
+using UnityEngine;
+
+namespace Hardlight.Runtime.Garage
+{
+    // The painted bay behind the frame (garage rework r3, kr0 2026-11-21: "the background also doesn't match"; ASSET-082 r3 bay plate):
+    // a camera-locked quad far behind the frame that fills the view like the concept (envelope: cropped, never stretched, at 16:9, 16:10
+    // and 21:9), the built 3D room hidden while it is up (the crew live in the webcam feeds now), and the 3D frame stood on the painted
+    // turntable every frame: the ray through the painted pad's centre meets the bay floor, and the frame's root goes there. Rain falls in
+    // the open shutter. Views only.
+    public sealed class GarageBayPlate : MonoBehaviour
+    {
+        public const string PlatePath = "Ui/Garage/bay-plate";
+        /// The painted turntable's top centre on the plate (from its left and its bottom, 0..1), measured on the 2752 x 1536 plate.
+        public const float PadU = 0.5105f, PadV = 0.124f;
+        /// The open shutter's opening on the plate (u from the left, v from the bottom), where the rain falls.
+        public const float RainU0 = 0.112f, RainU1 = 0.335f, RainV0 = 0.33f, RainV1 = 0.645f;
+        /// How far the plate stands behind the frame's turntable (close enough that the district below the bay never comes between).
+        public const float Behind = 9f, RainSpeed = 1.4f;
+        /// The frame's soles over its root on the turntable (GarageMech.PadLift less the 0.44 m the soles reach below the rig's origin).
+        public const float SoleY = GarageMech.PadLift - 0.44f;
+
+        static GarageBayPlate current;
+        /// True while the painted bay is behind the frame.
+        public static bool Up => current != null && current.up;
+        public static GarageBayPlate Current => current;
+
+        Camera cam; GarageMech mech; GarageStage stage; Transform quad, rain; Material rainMat; Texture2D plate; float plateAspect = 2752f / 1536f; bool up;
+        public Transform Quad => quad;
+
+        /// The plate's size at distance d that covers a camera's view (vertical fov in degrees, width over height), never stretched:
+        /// the plate keeps its own aspect and the side that overflows is cropped.
+        public static Vector2 Cover(float fovDeg, float camAspect, float plateAspect, float d)
+        {
+            float h = 2f * d * Mathf.Tan(fovDeg * 0.5f * Mathf.Deg2Rad), w = h * camAspect;
+            return w / h > plateAspect ? new Vector2(w, w / plateAspect) : new Vector2(h * plateAspect, h);
+        }
+
+        /// Where the painted pad's centre is, in the camera's frame (the plate centred on the view at distance d).
+        public static Vector3 PadLocal(Vector2 size, float d) => new Vector3((PadU - 0.5f) * size.x, (PadV - 0.5f) * size.y, d);
+
+        /// Puts the painted bay up or down (the garage screen calls this when it shows or hides, and when the backdrop setting changes).
+        /// False when the plate could not load: the built 3D bay stays as the fallback.
+        public static bool Set(bool on, Camera cam, GarageMech mech, GarageStage stage)
+        {
+            if (on && cam == null) on = false;
+            if (current == null)
+            {
+                if (!on) { if (stage != null) stage.ShowRoom(true); return false; }
+                var tex = Resources.Load<Texture2D>(PlatePath);
+                if (tex == null) return false;
+                current = new GameObject("bay plate").AddComponent<GarageBayPlate>();
+                current.plate = tex; current.plateAspect = tex.width / (float)Mathf.Max(1, tex.height);
+            }
+            current.Apply(on, cam, mech, stage);
+            return on;
+        }
+
+        void Apply(bool on, Camera c, GarageMech m, GarageStage s)
+        {
+            if (on && (quad == null || cam != c)) Build(c);
+            cam = c != null ? c : cam; mech = m != null ? m : mech; stage = s != null ? s : stage;
+            up = on;
+            if (quad != null) quad.gameObject.SetActive(on);
+            if (stage != null) stage.ShowRoom(!on);
+            if (!on && mech != null) mech.transform.localPosition = Vector3.zero;   // back on the built turntable
+            if (on) Place();
+        }
+
+        static Material Unlit(Texture tex, string name)
+        {
+            var sh = HlShaderRefs.Find("Unlit/Transparent Cutout");   // the standees' shader: an unlit card, its own ink is the shading
+            if (sh == null) sh = HlShaderRefs.Find("Unlit/Texture");
+            if (sh == null) return null;
+            var m = new Material(sh) { name = name, mainTexture = tex };
+            if (m.HasProperty("_Cutoff")) m.SetFloat("_Cutoff", 0.5f);
+            return m;
+        }
+
+        static Transform Card(Transform parent, string name, Material m)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = name;
+            var col = go.GetComponent<Collider>(); if (col != null) { if (Application.isPlaying) Destroy(col); else DestroyImmediate(col); }
+            go.transform.SetParent(parent, false);
+            var r = go.GetComponent<MeshRenderer>(); r.sharedMaterial = m;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+            r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off; r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            return go.transform;
+        }
+
+        void Build(Camera c)
+        {
+            if (quad != null) { if (Application.isPlaying) Destroy(quad.gameObject); else DestroyImmediate(quad.gameObject); }
+            quad = Card(c.transform, "bay plate", Unlit(plate, "garage bay plate"));
+            // the unlit card writes no depth, and the ink pass paints its sky wherever depth is empty: a plain ink card just behind the
+            // plate fills the depth (its colour never shows; the plate draws over it), so the bay reads as a wall, and the frame's outline
+            // still finds its silhouette against it
+            var ink = HlShaderRefs.Find("Hardlight/InkLit");
+            if (ink != null)
+            {
+                var back = Card(quad, "bay plate depth", new Material(ink) { name = "garage bay plate depth", color = new Color(0.08f, 0.07f, 0.12f) });
+                back.localPosition = new Vector3(0f, 0f, 0.6f); back.localScale = new Vector3(1.02f, 1.02f, 1f);
+            }
+            rainMat = Unlit(RainTexture(), "garage bay rain");
+            if (rainMat != null) rainMat.mainTextureScale = new Vector2(3f, 1.6f);
+            rain = Card(quad, "shutter rain", rainMat);
+            rain.localPosition = new Vector3((RainU0 + RainU1) / 2f - 0.5f, (RainV0 + RainV1) / 2f - 0.5f, -0.5f);
+            rain.localScale = new Vector3(RainU1 - RainU0, RainV1 - RainV0, 1f);
+        }
+
+        // a few thin pale streaks on a clear tile, tiled and scrolled down over the shutter
+        static Texture2D rainTex;
+        static Texture2D RainTexture()
+        {
+            if (rainTex != null) return rainTex;
+            const int w = 64, h = 128;
+            var px = new Color32[w * h]; var rng = new System.Random(11);
+            for (int k = 0; k < 9; k++)
+            {
+                int x = rng.Next(w), y0 = rng.Next(h), len = 10 + rng.Next(14);
+                for (int j = 0; j < len; j++) px[((y0 + j) % h) * w + x] = new Color32(200, 225, 255, 255);
+            }
+            rainTex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "garage rain", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Point };
+            rainTex.SetPixels32(px); rainTex.Apply(false, false);
+            return rainTex;
+        }
+
+        void LateUpdate()
+        {
+            if (!up) return;
+            Place();
+            if (rainMat != null) rainMat.mainTextureOffset = new Vector2(0.03f * Mathf.Sin(Time.unscaledTime * 0.3f), Mathf.Repeat(Time.unscaledTime * RainSpeed, 1f));
+        }
+
+        // the plate's distance, along the lens's view: where the ray through the painted pad meets the bay floor (the frame's depth),
+        // plus Behind. The ray's direction does not depend on the distance, so it is taken at 1 m.
+        float PlateDist(Camera c)
+        {
+            float floorY = (mech != null && mech.transform.parent != null ? mech.transform.parent.position.y : c.transform.position.y - 5f) + SoleY;
+            var dir = c.transform.TransformDirection(PadLocal(Cover(c.fieldOfView, c.aspect, plateAspect, 1f), 1f));
+            float depth = dir.y < -1e-3f ? (floorY - c.transform.position.y) / dir.y : 15f;   // the ray's local z is 1, so this is the depth
+            return Mathf.Clamp(depth, 4f, 40f) + Behind;
+        }
+
+        /// Sizes the plate to the view and stands the frame on the painted pad.
+        void Place()
+        {
+            if (cam == null || quad == null) return;
+            float d = Mathf.Min(PlateDist(cam), cam.farClipPlane * 0.9f);
+            var size = Cover(cam.fieldOfView, cam.aspect, plateAspect, d);
+            quad.localPosition = new Vector3(0f, 0f, d); quad.localRotation = Quaternion.identity; quad.localScale = new Vector3(size.x, size.y, 1f);
+            if (mech == null) return;
+            var at = cam.transform.TransformPoint(PadLocal(size, d)); var o = cam.transform.position; var dir = at - o;
+            float floorY = (mech.transform.parent != null ? mech.transform.parent.position.y : 0f) + SoleY;
+            if (dir.y > -1e-3f) return;
+            mech.transform.position = o + dir * ((floorY - o.y) / dir.y) - Vector3.up * SoleY;   // the soles (not the root) on the painted pad's top
+        }
+
+        void OnDestroy()
+        {
+            if (current == this) current = null;
+            if (quad != null) Destroy(quad.gameObject);
+        }
+    }
+}

@@ -253,7 +253,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheScrollArrows_ShowOnlyWhenTheCardsOverflow()
         {
-            Assert.AreEqual((false, false), GarageScreen.Arrows(3, 0f), "three cards fit (garage rework: the data column)"); Assert.AreEqual((false, true), GarageScreen.Arrows(4, 0f), "a fourth scrolls");
+            Assert.AreEqual((false, false), GarageScreen.Arrows(2, 0f), "two art cards fit (garage r3: taller cards, the third peeks under them)"); Assert.AreEqual((false, true), GarageScreen.Arrows(3, 0f), "a third scrolls");
             Assert.AreEqual((false, true), GarageScreen.Arrows(GarageScreen.SlotParts(Slot.Shoulder).Count, 0f), "the shoulder's cards overflow: more to the right");
             Assert.AreEqual((true, false), GarageScreen.Arrows(6, 1f));
             Assert.AreEqual((true, true), GarageScreen.Arrows(6, 0.5f));
@@ -407,6 +407,51 @@ namespace Hardlight.Tests
             Assert.AreEqual(GarageScreen.TilePos(0).y, GarageScreen.TilePos(1).y, "CORE and ARM R share a row");
             Assert.AreEqual(GarageScreen.TilePos(4).y, GarageScreen.TilePos(5).y, "P2: LEGS beside REACTOR");
             Assert.AreEqual(GarageScreen.TilePos(0).x, GarageScreen.TilePos(4).x, "P2: a 3 x 2 grid");
+        }
+
+        [Test]
+        public void ALeaderLine_NeverCrossesTheFrame_FarPartsAreReachedRoundIt()
+        {
+            var mech = new Rect(-200, -300, 400, 600); var pts = new System.Collections.Generic.List<Vector2>();
+            GarageScreen.Route(new Vector2(-600, 100), -120f, 0f, new Vector2(-170, 80), new Vector2(-60, 80), mech, 460f, pts);
+            Assert.AreEqual(2, pts.Count, "a part on the rail's side: one straight line"); Assert.AreEqual(new Vector2(-170, 80), pts[1], "to its near edge");
+            GarageScreen.Route(new Vector2(-600, 100), 150f, 0f, new Vector2(120, 80), new Vector2(190, 80), mech, 460f, pts);
+            Assert.AreEqual(6, pts.Count, "a part on the far side: round the frame");
+            for (int k = 0; k < pts.Count - 2; k++)   // every segment but the last (which comes in onto the part's outer edge) stays outside the frame's rect
+            {
+                var a = pts[k]; var b = pts[k + 1];
+                bool outside = Mathf.Max(a.x, b.x) < mech.xMin || Mathf.Min(a.y, b.y) > mech.yMax || Mathf.Min(a.x, b.x) > mech.xMax;
+                Assert.IsTrue(outside, $"segment {k} clear of the frame");
+            }
+            Assert.AreEqual(new Vector2(190, 80), pts[5], "onto the part's outer edge");
+            GarageScreen.Route(new Vector2(-600, 100), 150f, 0f, new Vector2(120, 80), new Vector2(190, 80), mech, 210f, pts);
+            Assert.LessOrEqual(pts[3].x, 210f, "never into the data column");
+        }
+
+        [Test]
+        public void TheBayPlate_CoversTheView_NeverStretched()
+        {
+            float pa = 2752f / 1536f;
+            foreach (var aspect in new[] { 16f / 9f, 16f / 10f, 21f / 9f })
+            {
+                var sz = Hardlight.Runtime.Garage.GarageBayPlate.Cover(46f, aspect, pa, 60f);
+                float h = 2f * 60f * Mathf.Tan(23f * Mathf.Deg2Rad), w = h * aspect;
+                Assert.GreaterOrEqual(sz.x, w - 1e-3f, aspect + ": covers the width"); Assert.GreaterOrEqual(sz.y, h - 1e-3f, aspect + ": covers the height");
+                Assert.AreEqual(pa, sz.x / sz.y, 1e-4f, aspect + ": the plate's own aspect");
+            }
+        }
+
+        [Test]
+        public void AFeed_ShowsThePortraitUnstretched_AndBreathesALittle()
+        {
+            float box = (GarageScreen.FeedW - 10) / (GarageScreen.FeedVideoH - 10);
+            for (float t = 0f; t < 30f; t += 0.7f)
+            {
+                var r = GarageScreen.FeedUv(4f / 3f, box, t, 1);
+                Assert.AreEqual(box, (r.width * 4f / 3f) / r.height, 1e-3f, "the crop keeps the box's shape: no stretch");
+                Assert.GreaterOrEqual(r.xMin, 0f); Assert.LessOrEqual(r.xMax, 1f); Assert.GreaterOrEqual(r.yMin, 0f); Assert.LessOrEqual(r.yMax, 1f);
+                Assert.GreaterOrEqual(r.width, 1f / (1f + GarageScreen.FeedBreathe) - 1e-4f, "a slow breathe, never a zoom");
+            }
         }
 
         [Test]
