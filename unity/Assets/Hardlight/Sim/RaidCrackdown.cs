@@ -32,7 +32,7 @@ namespace Hardlight.Sim
         /// <summary>The tier now (HlTune.CrackTierOf the meter), 0 and up: no top.</summary>
         public int CrackdownTier { get; private set; }
         int crackNext = -1;   // the tick of the next patrol drop (-1 none planned: tier 0)
-        bool crackPrimed;     // GDD-D154: the start tier has been set (silently, on the first tick)
+        bool crackPrimed;     // GDD-D158: the start tier has been set (silently, on the first tick)
 
         /// <summary>GDD-D158: the meter this raid started at (the op's, RulesProfile.CrackStart, clamped; 0 with Crackdown off).</summary>
         public int CrackdownStart => HlTune.CrackdownOn && Rules.CrackStart > 0 ? Math.Min(HlTune.CrackMax, Rules.CrackStart) : 0;
@@ -61,7 +61,7 @@ namespace Hardlight.Sim
         void updateCrackdown()
         {
             if (!HlTune.CrackdownOn) return;
-            if (!crackPrimed)   // GDD-D154: the campaign's start tier is where the raid begins, not a climb: no event, no siren, no comms
+            if (!crackPrimed)   // GDD-D158: the op's start tier is where the raid begins, not a climb: no event, no siren, no comms
             {
                 crackPrimed = true;
                 CrackdownTier = HlTune.CrackTierOf(CrackdownStart);   // noise added before the first tick is a climb, and says so below

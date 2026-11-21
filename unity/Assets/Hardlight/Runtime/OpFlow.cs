@@ -320,6 +320,38 @@ namespace Hardlight.Runtime
             return own ? OpAfter.CityMap : OpAfter.Garage;
         }
 
+        // GDD-D158 round 4 (exploit-hunter EX-1, EX-2; review 1, 2): a pilot who dropped or crashed mid-mission and rejoined the host's room
+        // takes the host's recorded result for that raid (NetHost.RecordEnd, sent on the Welcome). It applies only to this pilot's in-raid mark
+        // for the same raid (op and step; op 0 is a climb room, marked -1). Extracted: the pilot counts as extracted and down (GDD-D136): the op
+        // moves on, nothing is banked; a climb raid banks nothing and keeps the level. Lost: the raid is lost (Lost: this pilot's own op step
+        // loses the op; another pilot's op or a climb raid is the climb's death). False (nothing changed) when there is no mark or it is
+        // another raid's. note says what happened (the toast).
+        public static bool RoomEnd(Campaign c, byte end, int op, int step, out string note)
+        {
+            note = null;
+            var save = c?.Save;
+            if (save == null || !save.InRaid) return false;
+            if (end != Hardlight.Netplay.NetHost.EndExtracted && end != Hardlight.Netplay.NetHost.EndLost) return false;
+            var def = op > 0 ? Ops.Get(op) : null;
+            if (op > 0 && (def == null || step < 0 || step >= def.Route.Length)) return false;
+            if (op > 0 ? save.InRaidOp != op || save.InRaidStep != step : save.InRaidOp != -1) return false;
+            var s = op > 0 ? new OpStamp { OpId = op, Step = step, Kind = def.Route[step], Alert = def.Alert } : OpStamp.None;
+            save.InRaidCoop = false;
+            if (end == Hardlight.Netplay.NetHost.EndLost)
+            {
+                bool own = OwnStep(c, s);
+                Lost(c, s);
+                note = own ? "Your team was wiped while you were cut off: the op is lost." : "Your team was wiped while you were cut off: it counts as a death.";
+                return true;
+            }
+            if (!s.IsOp) { save.InRaid = false; note = "Your team extracted while you were cut off: nothing banked."; return true; }
+            var res = new RaidResult { MaxArmor = c.MaxArmorNow(), ArmorEnd = 1f, OpId = s.OpId, OpStep = s.Step, Kind = s.Kind, Present = true, Coop = true };
+            Extracted(c, s, res, false, out var why);
+            save.InRaid = false;
+            note = "Your team extracted while you were cut off: " + (why ?? "you count as down at the extract, nothing banked.");
+            return true;
+        }
+
         // The armour a solo op raid starts with (Campaign.ArmorNow: carried, never under the floor). Co-op raids start full until
         // slice 3's RaidSpec carries each pilot's start armour on the wire.
         public static int StartArmor(Campaign c) => c.ArmorNow();

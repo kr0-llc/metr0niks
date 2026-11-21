@@ -79,7 +79,8 @@ namespace Hardlight.Runtime
             if (s != null)
             {
                 Campaign = new Campaign(s);
-                if (Campaign.ResolveInterrupted()) { Save(s); LoadError = null; Toast = "Your last mission was left mid-way: it counts as a death."; }
+                if (Campaign.ResolveInterrupted(holdCoop: true)) { Save(s); LoadError = null; Toast = "Your last mission was left mid-way: it counts as a death."; }
+                else if (Campaign.CoopEndPending) Toast = "Your last co-op mission was cut off. Rejoin the room to take its result; any other raid counts it as lost.";   // GDD-D158 round 4
             }
             title = TitleScreen.Create(this); splash = DropSplash.Create(this); settings = SettingsScreen.Create(this); music = Feel.HlMusic.Create(this, run); garage = GarageScreen.Create(this); cityMap = CityMapScreen.Create(this); safehouse = SafehouseScreen.Create(this); report = ReportScreen.Create(this); collection = CollectionScreen.Create(this); pause = PauseScreen.Create(this); loopHud = LoopHud.Create(this, run);
             Link = NetLink.Create(transform); Link.OnDesync = WriteDesyncReport; Link.TuneSource = () => run.Tune; Link.RulesSource = () => run.Rules; Link.SpecSource = () => run.TakeSpec(); lobby = LobbyScreen.Create(this, Link); overlay = NetOverlay.Create(this, Link, run);
@@ -335,7 +336,7 @@ namespace Hardlight.Runtime
         {
             SnapReport();
             if (EndDevRaid(false)) return;
-            BankCrackdown();                               // GDD-D154: the mission's Crackdown gain joins the campaign meter (HlGame.Ops)
+            BankCrackdown();                               // GDD-D158: the raid's end meter becomes this op's (or the climb's) meter (HlGame.Ops)
             LastNothingBankedDeath = false;
             {
                 // Co-op (kr0 2026-11-15, 2026-11-18 GDD-D136): if anyone on the team extracts, the raid is a success for every pilot,
@@ -354,6 +355,7 @@ namespace Hardlight.Runtime
                 }
                 LevelAfter = Campaign.Save.Level;
                 Save(Campaign.Save);                       // EX-1: bank, level + 1, wear, mark cleared, in one write
+                RecordRoomEnd(NetHost.EndExtracted);       // round 4: a guest who dropped takes this extract when it rejoins
                 OnNetRaidOver();
             }
         }
@@ -362,12 +364,13 @@ namespace Hardlight.Runtime
         {
             SnapReport();
             if (EndDevRaid(true)) return;
-            BankCrackdown();                               // GDD-D154: a death or a quit keeps the mission's points (HlGame.Ops)
+            BankCrackdown();                               // GDD-D158: the end meter first (the report's +N); a lost op then starts it over (HlGame.Ops)
             LastNothingBankedDeath = false;
             ended = true; LastWasDeath = true; LastClimbComplete = false; LastCrateItem = 0; LastCrateLeft = false; LastCubesLost = 0;   // a death loses the crate item with the scrap
-            if (RaidOp.IsOp) OpLost(); else Campaign.Lose();   // HlGame.Ops: back to the op's last rest stop
+            if (RaidOp.IsOp) OpLost(); else Campaign.Lose();   // HlGame.Ops: GDD-D158, this pilot's own op is lost (back to its first mission)
             LevelAfter = Campaign.Save.Level;
             Save(Campaign.Save);                           // EX-1: the death is on disk before the sting and the report
+            if (run.Raid != null && run.Raid.State == RaidState.Lost) RecordRoomEnd(NetHost.EndLost);   // round 4: a team wipe, for a guest who dropped
             OnNetRaidOver();
         }
 

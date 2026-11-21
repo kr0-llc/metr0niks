@@ -75,7 +75,7 @@ namespace Hardlight.Runtime.Ui
         /// <summary>The bar's shown fill, eased toward the meter (exponential, frame-rate independent); it snaps under reduced effects.</summary>
         public static float Ease(float shown, float target, float dt, bool reduced) => reduced ? target : shown + (target - shown) * (1f - Mathf.Exp(-EaseRate * Mathf.Max(0f, dt)));
 
-        // GDD-D154 (juicer 2026-11-21, game-feel GF-5): the meter is the campaign's. A raid that starts above tier 0 gives the strip one
+        // GDD-D158 (juicer 2026-11-21, game-feel GF-5): the meter is the op's. A raid that starts above tier 0 gives the strip one
         // silent pulse at the drop, so the start tier reads before the first patrol: the scale pulse only, no siren (the sim emits no
         // CrackdownTier event for the start tier), no edge glow, no tick flash. Under reduced effects nothing moves (Pulse is 1).
         /// <summary>True when a raid starting at this meter gets the drop pulse: only above tier 0.</summary>
@@ -104,7 +104,7 @@ namespace Hardlight.Runtime.Ui
         public RectTransform Bar => (RectTransform)fill.rectTransform.parent;
         public Image Backing => plate;
         public Image EdgeGlow => glow;
-        /// <summary>True while the current pulse is the silent drop pulse (GDD-D154): no glow, no tick flash.</summary>
+        /// <summary>True while the current pulse is the silent drop pulse (GDD-D158): no glow, no tick flash.</summary>
         public bool DropPulsing => dropPulse && pulseT < CrackdownStrip.PulseTime;
         /// <summary>The strip's pulse scale now.</summary>
         public float ScaleShown => root.localScale.x;
@@ -170,7 +170,7 @@ namespace Hardlight.Runtime.Ui
             bool on = r != null && HlTune.CrackdownOn && r.State == RaidState.Playing;
             if (root.gameObject.activeSelf != on) root.gameObject.SetActive(on);
             if (!on) { if (glow != null && glow.gameObject.activeSelf) glow.gameObject.SetActive(false); return; }
-            // the tier the raid shows: the sim's, or the start tier before the first tick sets it (silently, GDD-D154)
+            // the tier the raid shows: the sim's, or the start tier before the first tick sets it (silently, GDD-D158)
             int tier = System.Math.Max(r.CrackdownTier, HlTune.CrackTierOf(r.CrackdownStart));
             if (!ReferenceEquals(r, raidFor))
             { // a new raid: show its start tier as it is, with one silent pulse when it is above 0 (GF-5)

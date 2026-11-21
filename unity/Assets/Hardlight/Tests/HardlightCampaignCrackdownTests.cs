@@ -102,7 +102,7 @@ namespace Hardlight.Tests
 
         // ---- co-op endings someone else caused (GDD-D158 (4), EX-1)
 
-        [Test] public void AMissionSomeoneElseEnded_KeepsTheOpAsAtItsStart_NoLossNoMeter()   // RoomEndedWithoutMe and NetEnded call this
+        [Test] public void AMissionSomeoneElseEnded_KeepsTheOpAsAtItsStart_NoLossNoMeter()   // NetEnded (the host left), and RoomEndedWithoutMe with no recorded result
         {
             var c = InOp2(1000); var g = GameOn(c); g.BeginRaidMark(Stamp(c), 9); int deaths = c.Save.Records.Deaths, run = c.Progress.Run;
             g.KeepOpAfterRoomEnd();
@@ -142,6 +142,65 @@ namespace Hardlight.Tests
             Assert.IsNull(c.LeaveOp());
             HlGame.PilotCrack(c, out op, out crack); Assert.AreEqual(0, op); Assert.AreEqual(0, crack, "no op, no meter");
             HlGame.PilotCrack(null, out op, out crack); Assert.AreEqual(0, op);
+        }
+
+        // ---- a drop or a crash takes the host's recorded result (GDD-D158 round 4; exploit-hunter EX-1, EX-2; review 1, 2)
+
+        static Campaign CutOff(Campaign c, int op, int step) { c.BeginRaid(9, op, step); c.MarkCoopRaid(); Assert.IsFalse(c.ResolveInterrupted(true), "held"); return c; }
+
+        [Test] public void AGuestWhoUnplugged_ThenRejoinsAfterAWipe_LosesTheOp()   // EX-1: no dodging the wipe
+        {
+            var c = InOp2(900); Assert.IsNull(Extract(c)); Assert.IsNull(c.LeaveRestStop());   // own op 2 at the Strike, step 2
+            CutOff(c, 2, 2); int run = c.Progress.Run, deaths = c.Save.Records.Deaths;
+            Assert.IsTrue(OpFlow.RoomEnd(c, Hardlight.Netplay.NetHost.EndLost, 2, 2, out var note));
+            Assert.AreEqual(0, c.Progress.Step, "the op is lost"); Assert.AreEqual(run + 1, c.Progress.Run); Assert.AreEqual(0, c.Progress.Crack);
+            Assert.AreEqual(deaths + 1, c.Save.Records.Deaths); Assert.IsFalse(c.Save.InRaid); Assert.IsFalse(c.CoopEndPending);
+            StringAssert.Contains("op is lost", note);
+        }
+
+        [Test] public void AGuestWhoCrashed_WhileTheTeamExtracted_CountsAsExtracted_AndBanksNothing()   // review 2, EX-2: GDD-D158 (4) and D136
+        {
+            var c = InOp2(900); CutOff(c, 2, 0); int bank = c.Save.Bank, deaths = c.Save.Records.Deaths;
+            Assert.IsTrue(OpFlow.RoomEnd(c, Hardlight.Netplay.NetHost.EndExtracted, 2, 0, out var note));
+            Assert.AreEqual(1, c.Progress.Step, "the op moves on to its stop"); Assert.IsTrue(c.Progress.InOp);
+            Assert.AreEqual(bank, c.Save.Bank, "down at the extract: nothing banked"); Assert.AreEqual(deaths, c.Save.Records.Deaths, "no death");
+            Assert.AreEqual(900, c.Progress.Crack); Assert.IsFalse(c.Save.InRaid); Assert.IsNotNull(note);
+        }
+
+        [Test] public void AResultForAnotherRaid_ChangesNothing()
+        {
+            var c = InOp2(900); CutOff(c, 2, 0);
+            Assert.IsFalse(OpFlow.RoomEnd(c, Hardlight.Netplay.NetHost.EndLost, 2, 2, out _), "another step");
+            Assert.IsFalse(OpFlow.RoomEnd(c, Hardlight.Netplay.NetHost.EndLost, 3, 0, out _), "another op");
+            Assert.IsFalse(OpFlow.RoomEnd(c, Hardlight.Netplay.NetHost.EndLost, 0, 0, out _), "a climb room");
+            Assert.IsFalse(OpFlow.RoomEnd(c, Hardlight.Netplay.NetHost.EndNone, 2, 0, out _), "no result");
+            Assert.IsTrue(c.CoopEndPending, "still held"); Assert.AreEqual(0, c.Progress.Step);
+            var none = InOp2(0); Assert.IsFalse(OpFlow.RoomEnd(none, Hardlight.Netplay.NetHost.EndLost, 2, 0, out _), "no mark at all");
+        }
+
+        [Test] public void AWipeInAnotherPilotsOp_IsADeath_ThatKeepsTheGuestsOwnOp()
+        {
+            var c = InOp2(900); CutOff(c, 3, 0); int deaths = c.Save.Records.Deaths;
+            Assert.IsTrue(OpFlow.RoomEnd(c, Hardlight.Netplay.NetHost.EndLost, 3, 0, out _));
+            Assert.AreEqual(deaths + 1, c.Save.Records.Deaths); Assert.IsTrue(c.Progress.InOp); Assert.AreEqual(900, c.Progress.Crack);
+        }
+
+        [Test] public void AClimbRoom_LostIsTheClimbsDeath_AndAnExtractBanksNothing()   // a free raid never loses the guest's op
+        {
+            var c = InOp2(900); c.Save.Level = 3; c.Save.Highest = 3; CutOff(c, -1, 0);
+            Assert.IsTrue(OpFlow.RoomEnd(c, Hardlight.Netplay.NetHost.EndLost, 0, 0, out _));
+            Assert.AreEqual(RulesProfile.Default.DeathResetLevel, c.Save.Level); Assert.IsTrue(c.Progress.InOp); Assert.AreEqual(900, c.Progress.Crack);
+            c.Save.Level = 3; int bank = c.Save.Bank; CutOff(c, -1, 0);
+            Assert.IsTrue(OpFlow.RoomEnd(c, Hardlight.Netplay.NetHost.EndExtracted, 0, 0, out _));
+            Assert.AreEqual(3, c.Save.Level); Assert.AreEqual(bank, c.Save.Bank); Assert.IsFalse(c.Save.InRaid);
+        }
+
+        [Test] public void TheGame_AppliesTheHostsResult_AndSaysSo()
+        {
+            var c = InOp2(900); var g = GameOn(c); CutOff(c, 2, 0);
+            Assert.IsTrue(g.ApplyRoomEnd(Hardlight.Netplay.NetHost.EndLost, 2, 0));
+            Assert.AreEqual(0, c.Progress.Step); Assert.IsFalse(c.Save.InRaid); StringAssert.Contains("cut off", g.Toast);
+            Assert.IsFalse(g.ApplyRoomEnd(Hardlight.Netplay.NetHost.EndLost, 2, 0), "once: the mark is gone");
         }
 
         // ---- stops add nothing

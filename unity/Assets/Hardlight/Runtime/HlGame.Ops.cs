@@ -52,6 +52,7 @@ namespace Hardlight.Runtime
         bool PrepareSoloDrop(out OpStamp stamp)
         {
             stamp = OpStamp.None;
+            if (Campaign != null && Campaign.CoopEndPending) { Campaign.ResolveInterrupted(); Save(Campaign.Save); Toast = "Your cut-off co-op mission counts as lost."; }   // round 4: never rejoined, so a solo raid resolves it first
             if (DevClimb) { RaidOp = OpStamp.None; return true; }   // the dev climb raid (H2)
             var d = OpFlow.SoloDrop(Campaign, PendingSeed, out stamp);   // the roll, never a typed seed, becomes the seed base (EX-6)
             if (d == OpFlow.Drop.CityMap) { RaidOp = OpStamp.None; ShowCityMap(); return false; }
@@ -110,6 +111,22 @@ namespace Hardlight.Runtime
             return Campaign.EndCrack(CrackOpFor(RaidOp, NetGuestNow), raid.CrackdownPts) ? raid.CrackdownGained : 0;
         }
         void BankCrackdown() => BankCrackdown(run != null ? run.Raid : null);
+
+        /// <summary>GDD-D158 round 4 (EX-1, EX-2): applies the host's recorded result of this pilot's last raid in the room (OpFlow.RoomEnd) to
+        /// the in-raid mark a drop or a crash left, saves, and says so. False when it did not match this pilot's mark.</summary>
+        public bool ApplyRoomEnd(byte end, int op, int step)
+        {
+            if (Campaign == null || !OpFlow.RoomEnd(Campaign, end, op, step, out var note)) return false;
+            Save(Campaign.Save);
+            Toast = note;
+            if (Link != null) Link.Toasts.Push(note, NetLink.Now, end == NetHost.EndLost);
+            return true;
+        }
+        // Takes the result the host sent on this pilot's Welcome, if any, and applies it. True when it changed the save.
+        bool TakeRoomEnd() { var cl = Link != null ? Link.Client : null; return cl != null && cl.TakeRoomEnd(out var e, out var op, out var st) && ApplyRoomEnd(e, op, st); }
+
+        // The host's side: how the room's raid ended, for a guest who dropped or crashed and rejoins (NetHost.RecordEnd). Before EndRaid.
+        void RecordRoomEnd(byte end) { if (run != null && run.NetLive && Link != null && Link.Host != null) Link.Host.RecordEnd(end); }
 
         /// <summary>GDD-D158 (4), exploit-hunter EX-1: a mission someone else ended (the host left, the room ended without this pilot): no death,
         /// no loss and no meter: this pilot's op stays as it was at the mission's start. The in-raid mark clears so a restart is no crash.</summary>
@@ -274,9 +291,9 @@ namespace Hardlight.Runtime
         /// Chapel (GDD-D144): walk on with no vow; the offer does not come back this run.
         public string SkipVow() { var err = Campaign.SkipVow(StopIsCoop); if (err == null) Save(Campaign.Save); return err; }
 
-        /// The Defector (GDD-D154 (6)): Expunge records, -1,000 Crackdown. Null, or why not. Solo only (a co-op stop is a Chapel).
+        /// The Defector (GDD-D158 (6)): Expunge records, -1,000 Crackdown. Null, or why not. Solo only (a co-op stop is a Chapel).
         public string TakeExpunge() { if (StopIsCoop) return "no deal is offered here"; var err = Campaign.TakeExpunge(); if (err == null) Save(Campaign.Save); return err; }
-        /// The Defector (GDD-D154 (5)): Stolen plans for the offered unit type (Stops.Unit), +1,250 Crackdown. Null, or why not.
+        /// The Defector (GDD-D158 (5)): Stolen plans for the offered unit type (Stops.Unit), +1,250 Crackdown. Null, or why not.
         public string TakePlans(int unit) { if (StopIsCoop) return "no deal is offered here"; var err = Campaign.TakePlans(unit); if (err == null) Save(Campaign.Save); return err; }
         /// The Defector: walk on with no deal.
         public string WalkOnFromDefector() { if (StopIsCoop) return "no deal is offered here"; var err = Campaign.WalkOnFromDefector(); if (err == null) Save(Campaign.Save); return err; }
