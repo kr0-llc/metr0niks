@@ -1,0 +1,268 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-21-district-crackdown-plan",
+  "date": "2026-11-21",
+  "mode": "plan",
+  "brief": {
+    "request_id": "2026-11-21-district-crackdown-plan",
+    "mode": "plan",
+    "question": "Does a per-district endless Crackdown (GDD-D158) feel harder and harder and eventually overwhelming without spam, is losing the whole op on a wipe fair and motivating, and does the district record give replay value?",
+    "scope": [
+      "design/plans/2026-11-21-district-crackdown.md",
+      "decisions/gdd-decisions.md",
+      "feedback/human/2026-11-21-review-desk-marks.md",
+      "design/gdd.md#crackdown",
+      "design/gdd.md#the-campaign"
+    ],
+    "change_ref": "design/plans/2026-11-21-district-crackdown.md",
+    "budget": { "max_findings": 10 }
+  },
+  "inputs_read": [
+    { "path": "design/plans/2026-11-21-district-crackdown.md" },
+    { "path": "decisions/gdd-decisions.md" },
+    { "path": "feedback/human/2026-11-21-review-desk-marks.md" },
+    { "path": "design/gdd.md" },
+    { "path": "feedback/synthetic/game-feel/2026-11-21-campaign-crackdown-plan.json" },
+    { "path": "tools/schemas/specialist-report.schema.json" }
+  ],
+  "verdict": "block",
+  "summary": "Block on one open call only: a crash counted as a wipe (fair 0, GF-2); crash = retry the mission clears it. Otherwise D158 fixes the spiral and flat late game, and 750 suits 1 to 4 missions. Concerns: past tier 9 the director only adds health, its fill could spam drones, the record is unseen mid-run, the HUD stops at 5.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "Past tier 9 the director only adds health: spongy, not overwhelming; fill rule may spam drones",
+      "evidence": [
+        { "path": "feedback/human/2026-11-21-review-desk-marks.md", "line": 32, "quote": "It should feel harder and harder and eventually overwhelming. But not ridiculous spam." },
+        { "path": "design/plans/2026-11-21-district-crackdown.md", "line": 52, "quote": "It buys the strongest unit its tier allows and the credits cover, then fills the rest." },
+        { "path": "design/plans/2026-11-21-district-crackdown.md", "line": 54, "quote": "**Pace:** the patrol interval falls with tier (today's 40 s down to 12 s) and floors at 10 s." },
+        { "path": "design/plans/2026-11-21-district-crackdown.md", "line": 55, "quote": "the cap of patrol units alive grows by 1 every 2 tiers, from today's 6, to a hard cap of 8." },
+        { "path": "design/plans/2026-11-21-district-crackdown.md", "line": 56, "quote": "**Quality past tier 5:** patrol units get +10% health and +5% damage per tier past 5." },
+        { "path": "design/plans/2026-11-21-district-crackdown.md", "line": 58, "quote": "**Later (proposal, not this slice):** Elite affixes from tier 8 (shielded, fast, mortar)." }
+      ],
+      "recommendation": "The levers stop one by one: the interval stops at 10 s by about tier 6, the cap reaches 8 by tier 9, and the mix tops out at Elites. After that the only thing that grows is +10% health a tier. A player feels that as 'my guns got weaker', which is not the same as overwhelming. Also, 'then fills the rest' with no limit on units per patrol turns leftover credits into drones, which is the spam kr0 ruled out. Fix: (1) a hard 3 units per patrol, with spare credits upgrading units instead of adding them; (2) write the credit numbers and a tier 1 to 12 table (credits, patrol makeup, interval, cap) into the plan so it can be graded; (3) say whether the 'one Elite alive' rule of tier 4 still holds past 5 (2 Elites at tier 7 or later reads as escalation); (4) weight the scaling toward damage and aggression (catch-up speed, sprint more often) over health, for example +6% health and +6% damage a tier; (5) bring one affix forward to tier 7 so tiers 6 to 10 change what the player sees, not only the numbers.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "Uplink phase at tier 6 to 12 (lingering, Plans, record chasing)",
+        "dimension": "escalation",
+        "risk": { "type": "frustration", "player_moment": "Tier 11 just means everything takes forever to kill" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": {
+          "columns": ["tier", "points (750 step)", "interval", "alive cap", "health / damage"],
+          "rows": [
+            [5, 3300, "12 s", 6, "x1.00 / x1.00"],
+            [6, 4050, "~10 s (floor)", 6, "x1.10 / x1.05"],
+            [7, 4800, "10 s", 7, "x1.20 / x1.10"],
+            [9, 6300, "10 s", 8, "x1.40 / x1.20"],
+            [10, 7050, "10 s", 8, "x1.50 / x1.25"],
+            [12, 8550, "10 s", 8, "x1.70 / x1.35"]
+          ],
+          "note": "From tier 9 only the last column moves; cap growth read as +1 at tiers 7 and 9"
+        },
+        "knobs": [
+          { "param": "units per patrol", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "not stated (fill the rest)", "try": "hard 3; spare credits upgrade units (drone → walker → Bulwark → Elite), never add one" },
+          { "param": "CrackCreditBase / CrackCreditPerTier", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "unnamed values", "try": "pick them so tier 5 = Elite + 2 walkers, tier 8 = 2 Elites + Bulwark, tier 10 = 3 Elites; publish the table" },
+          { "param": "per-tier scale past 5", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "+10% health, +5% damage", "try": "+6% health, +6% damage, +5% catch-up speed" },
+          { "param": "first affix tier", "file": "design/plans/2026-11-21-district-crackdown.md", "now": "tier 8, later slice", "try": "one affix (fast) at tier 7 in this slice" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "high",
+      "title": "A crash counts as a wipe: a bug can erase a 3 to 4 mission op",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-district-crackdown.md", "line": 40, "quote": "**Quitting mid-mission is a wipe:** the op is lost. A crash mid-mission (the in-raid mark is left) counts the same." },
+        { "path": "design/plans/2026-11-21-district-crackdown.md", "line": 23, "quote": "| 4, 6 | 2 Strikes, Convoy, Uplink | ~3,100 |" }
+      ],
+      "recommendation": "Counting a quit as a wipe is fair: the player chose it. A crash is our fault. In a build still in development, losing 30 to 45 minutes of an op (with replays paying Sweep rates) to a crash is the worst kind of loss, one the player had no hand in. Take option (b) for crashes (resume that mission from its start at the meter it started with), capped at once a run if the exploit-hunter fears alt-F4 abuse. Keep (a) for an in-game quit. → kr0's q-crack-quit.",
+      "routes_to": "kr0",
+      "proposed": true,
+      "details": {
+        "loop_level": "campaign",
+        "beat": "process crash during an op's 3rd or 4th mission",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "The game crashed on the Uplink and I lost the whole Stacks op" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 0 },
+        "knobs": [
+          { "param": "ResolveInterrupted on a crash", "file": "unity/Assets/Hardlight/Runtime/HlGame.Ops.cs", "now": "loses the op", "try": "retry the mission at its start meter, once a run; a second crash in the run loses the op" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "Losing the op is fair and kills the spiral, but the stakes and what is kept must read",
+      "evidence": [
+        { "path": "feedback/human/2026-11-21-review-desk-marks.md", "line": 33, "quote": "If you lose a mission you lose the op. You lose a mission if your team wiped." },
+        { "path": "design/plans/2026-11-21-district-crackdown.md", "line": 31, "quote": "**A mission is lost when the whole team is down: every mech in co-op, the mech in solo. A lost mission loses the op run.**" },
+        { "path": "design/plans/2026-11-21-district-crackdown.md", "line": 33, "quote": "the paid-step marks (so a replayed step pays at Sweep rates, as now: no wipe-to-replay farm)" },
+        { "path": "design/plans/2026-11-21-district-crackdown.md", "line": 35, "quote": "A Convoy's in-mission resumes (GDD-D156, at most 3) still play out." }
+      ],
+      "recommendation": "Good: a retry now starts at full armour, a fresh meter and a new draw of stops, so it is never harder than the run it replaces (last report's GF-3 is gone). The sting is real and roguelike. Two things keep it motivating rather than crushing. (1) The stakes must be known before they bite: the drop splash and the stop's Continue say 'A WIPE LOSES THE OP', and the loss report lists what is kept (bank, vows, goods, Plans, unlocks) before 'OP LOST'. (2) The forgiveness is uneven: Convoy gets 3 resumes, while the Uplink, the last and hardest mission with a boss and the highest tier, gets none, and solo there is one life with no revive. Watch the solo Uplink loss rate in the verifier's run. If a solo op 4 loses more than about 1 run in 3 at the Uplink, ease the Uplink (for example the D155 cap of 2 held until the Juggernaut lands), not the rule.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "solo wipe at an op's Uplink; the loss report",
+        "dimension": "fairness",
+        "risk": { "type": "disengagement", "player_moment": "Forty minutes gone and the screen just said OP LOST" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "loss report", "file": "unity/Assets/Hardlight/Runtime/Ui/ReportScreen.cs", "now": "not specified", "try": "KEPT list (bank, vows, goods, Plans, unlocks), then OP LOST, then the stop redraw as a hook" },
+          { "param": "CrackWaveCap through Juggernaut landing (Uplink only)", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "2 until wave 4 clears", "try": "only if the solo Uplink loss rate is over 1 in 3" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "750 spacing fits runs of 1 to 4 missions; tiers 5+ are for those who choose to linger",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-district-crackdown.md", "line": 25, "quote": "On pace, op 1 ends at tier 1, and op 2's Uplink starts at tier 3 and ends near tier 4. Ops 4 and 6 end at tier 4." },
+        { "path": "design/plans/2026-11-21-district-crackdown.md", "line": 17, "quote": "Op routes hold 1 to 4 missions, not 6: op 1 has 1 mission, ops 2, 3 and 5 have 3, and ops 4 and 6 have 4." }
+      ],
+      "recommendation": "Back 750. At 1,250 a run on pace ends at tier 2 and the meter is decor. At 600 op 2 ends at tier 4, and with the Uplink having no resume (GF-3) that sharpens the loss risk where it already peaks. At 750 each run ramps from tier 0 to 3 or 4, and tiers 5+ (the director) are reached by lingering, Stolen plans or record chasing: a push-your-luck ladder, as in RoR2. The cost: Crackdown no longer ramps across ops, so the first 5 minutes of every op feel the same and the ramp across ops rides on alerts only. Check in the verifier's run that alert 3 to 5 openers feel harder than op 2's. The pace numbers are the plan's estimates, not measured.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "each op run from mission 1 to the Uplink",
+        "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "Every op starts the same quiet way" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": {
+          "columns": ["run", "points at pace", "tier @600", "tier @750", "tier @1,250"],
+          "rows": [
+            ["op 1", 600, 1, 1, 1],
+            ["ops 2, 3, 5 before the Uplink", 1900, 3, 3, 2],
+            ["ops 2, 3, 5 end", 2500, 4, 3, 2],
+            ["ops 4, 6 end", 3100, 5, 4, 2]
+          ]
+        },
+        "knobs": [
+          { "param": "CrackStep", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "open (600 / 750 / 1,250)", "try": "750" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "The district record is good replay bait, but invisible during the run",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-district-crackdown.md", "line": 64, "quote": "It shows on the city map (district card: BEST TIER n · points) and on the report (NEW RECORD stamp)." },
+        { "path": "design/plans/2026-11-21-district-crackdown.md", "line": 64, "quote": "**The record is each district's highest meter at a won op run's Uplink extract.**" }
+      ],
+      "recommendation": "Counting only won runs makes the record push-your-luck: linger and make noise for a higher meter, but you must still extract. That turns the pressure to leave into an opt-in challenge, which is good replay value. But the decision to linger happens in the mission, and the record only shows on the city map and after the run. Fix: put a BEST tick on the HUD bar or strip, give it one silent pulse when the meter passes it ('PAST BEST'), and show the old best next to NEW RECORD on the report. Optional: a Krew graffiti tag on the district for record tiers (5, 8, 10) as a visible reward, since a record Sweep pays only 60% scrap.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "Uplink phase: stay for more noise or extract",
+        "dimension": "reward_cadence",
+        "risk": { "type": "disengagement", "player_moment": "I extracted early and only then saw I was 80 points short of my best" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "HUD best marker", "file": "unity/Assets/Hardlight/Runtime/Ui/CrackdownMeter.cs", "now": "none", "try": "BEST tick on the bar; silent pulse PAST BEST" },
+          { "param": "report record line", "file": "unity/Assets/Hardlight/Runtime/Ui/ReportScreen.cs", "now": "NEW RECORD stamp", "try": "NEW RECORD · TIER 7 (was TIER 6)" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "medium",
+      "title": "Endless tiers do not fit a HUD of five ticks and comms at tiers 1, 3 and 5",
+      "evidence": [
+        { "path": "design/gdd.md", "line": 103, "quote": "the campaign tier, five tier ticks and a thin bar to the next tier; a new tier pulses once. The Krew says tiers 1, 3 and 5 on the comms card." },
+        { "path": "design/plans/2026-11-21-district-crackdown.md", "line": 47, "quote": "**Tiers never end** (`q-crack-late`)." }
+      ],
+      "recommendation": "Past tier 5 the strip needs a tier number that grows (TIER 7), not a sixth tick, and the comms need a rule beyond tier 5. For example, Dao or the State's procedure voice calls each new tier past 5 with a short bark (at most 8 words), and the strip pulses harder on tiers 6 and up. RoR2's named difficulty steps are the model: a few State procedure labels per tier band (lore-writer, from `faction.government`) would make 'overwhelming' readable and on-theme.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "crossing tier 6 and above",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "The bar filled again but nothing told me it got worse" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "CrackdownMeter past 5", "file": "unity/Assets/Hardlight/Runtime/Ui/CrackdownMeter.cs", "now": "five ticks", "try": "TIER n numeral + band label; stronger pulse from tier 6" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "medium",
+      "title": "Convoy and Sabotage still have no patrol cap before the final act, now the meter's main source",
+      "evidence": [
+        { "path": "design/gdd.md", "line": 97, "quote": "while waves 1 to 4 are fought, Crackdown holds at most 2 patrol units alive whatever the tier" },
+        { "path": "design/plans/2026-11-21-district-crackdown.md", "line": 55, "quote": "GDD-D155's cap of 2 alive before the Uplink lights stays." }
+      ],
+      "recommendation": "Carried over from the last report's GF-7. The cap is tied to waves, and Convoy (about 1,300 of a run's 2,500) has none. With a wipe now losing the op, a Convoy played at tier 2 to 3 under the full table, with its 3 resumes at an ever higher tier, is where runs will die before the Uplink. Write the cap for non-wave missions: 2 alive until the final act.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "Convoy acts 1 and 2; resumes",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "Patrols kept stacking on the truck and we lost the whole op in the escort" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "CrackWaveCap for non-wave missions", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "waves 1 to 4 only", "try": "2 alive until the final act (Convoy act 3, Sabotage's last site)" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "low",
+      "title": "Stolen plans warning speaks in points; say the start tier",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-district-crackdown.md", "line": 74, "quote": "Warning text: \"WARNING: every op now starts at Crackdown +750 (was +375), for good.\"" }
+      ],
+      "recommendation": "Players weigh tiers. With a 750 step, +375 a Plans means 1 Plans starts at tier 1, 3 at tier 2 and 8 at tier 4. Say it that way: 'WARNING: every op now starts at TIER 1 (+750 Crackdown), for good.' The +375 per Plans as a cost that lasts the campaign is a sound fix for the cheap per-run price; back option (b).",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "Meet the Defector, Stolen plans confirm",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "+750 meant nothing to me until my next op started at tier 1" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "StopText.PlansWarning", "file": "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs", "now": "starts at Crackdown +750 (was +375)", "try": "starts at TIER {t} (+{pts} Crackdown), was TIER {t0}" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-9",
+      "severity": "low",
+      "title": "The plan names a mission type 'Strike'; the player word is Sabotage",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-district-crackdown.md", "line": 22, "quote": "| 2, 3, 5 | Convoy, Strike, Uplink (in route order) | ~2,500 |" },
+        { "path": "design/gdd.md", "line": 658, "quote": "`Strike*` in code until renamed | raid type, Strike (as a mission), demolition |" }
+      ],
+      "recommendation": "Use Sabotage in the plan and D158, as GDD-D151 retired Strike as a mission name (Strike is the Breaker's heavy arm).",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "docs",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "None directly; a retired word leaks to the report or card" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "Co-op convergence to the room's max meter and record by every pilot (exploit-hunter's re-audit)",
+    "Saves (q-saves) and save-scum by a hand-kept code: not a feel question beyond GF-2",
+    "Expunge -1,000 per run: reads as strong relief (about 1.3 tiers at 750) and trades against the record; fine on paper",
+    "The climb as one run: unchanged feel",
+    "Wipe-to-reroll of stops and Sweep record farming (exploit-hunter)",
+    "All pace numbers are the plan's estimates; grade again on the verifier's run"
+  ]
+}
