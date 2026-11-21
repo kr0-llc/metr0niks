@@ -2,7 +2,7 @@
 id: ASSET-081
 name: Foundry Belt city kit, set f (Blender-scripted wall, trim, roof and clutter pieces and the trim atlas)
 category: level
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city, faction.government]
 target: mesh
@@ -13,10 +13,13 @@ model: "Blender 5.3 bpy script (art/hardlight/kit/foundry/blender/), atlas paint
 credit_budget: 0
 reference_images: [art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg, art/levels/foundry-belt/canon/kit-concept-a-jsr-street-v1.jpg, art/levels/foundry-belt/canon/kit-concept-b-overwatch-street-v1.jpg]
 reference_approved_by: kr0
-canon: []
+canon: [art/levels/foundry-belt/canon/kit-f-overview-sheet-v1.png, art/levels/foundry-belt/canon/kit-f-overview-elevations-v1.png, art/levels/foundry-belt/canon/kit-f-examples-contact-v1.jpg]
 tags: [foundry, city, kit, modular, blender, mesh, atlas, trim, sawtooth, hardlight, overview, example-buildings]
-canon_tags: []
-updated: 2026-11-20
+canon_tags:
+  - "art/levels/foundry-belt/canon/kit-f-overview-sheet-v1.png | foundry belt kit set f piece overview sheet 4 m grid ids sizes triangles"
+  - "art/levels/foundry-belt/canon/kit-f-overview-elevations-v1.png | foundry belt kit set f piece front elevations"
+  - "art/levels/foundry-belt/canon/kit-f-examples-contact-v1.jpg | foundry belt kit set f example buildings hall shed smelter scale house street tenement workshop pieces used"
+updated: 2026-11-21
 ---
 
 ## Why
@@ -49,3 +52,4 @@ No image model. The scripts are the prompt: `art/hardlight/kit/foundry/blender/b
 ## kr0's marks
 
 - 2026-11-20 (Review Desk, ASSET-081 set f): fix. "Its hard to judge piece by piece id want to see a diagram of the pieces and example buildings etc using the pieces. So far I can't judge these". Answered by the r3-overview run (piece sheet, elevations, seven example buildings day and night, contact sheet).
+- 2026-11-21 (Review Desk, ASSET-081 set f): keep. "This is good for now. I'll reassess the district and give more feedback." No images starred; the overview sheet, front elevations and examples contact sheet moved to canon as the kit's reference. The GLB pieces and atlas stay in `unity/Assets/Hardlight/Art/Meshes/FoundryKit/`; the day and night example renders stay in `art/drafts/ASSET-081/` as drafts.
