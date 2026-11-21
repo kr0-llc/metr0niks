@@ -2119,7 +2119,8 @@
       ],
       "from": "board",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-21, Review Desk (sub-20261121015512-174): \"Delete A, and C after the check\". Checked: 46 branches to delete, 3 kept with work missing from main (research/2026-11-21-branch-cleanup.md, Result); the delete itself is one command kr0 runs, since cloud sessions may not delete branches."
     },
     {
       "id": "q-d90-opener",
@@ -2136,7 +2137,8 @@
       ],
       "from": "gdd-keeper",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-21, Review Desk (sub-20261121015512-174): \"Retire D90\". GDD-D90 marked Retired and moved to archive/gdd-decisions-2026-11-21.md; the GDD never stated it."
     },
     {
       "id": "q-hazard-steam-guards",

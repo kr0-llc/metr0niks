@@ -4,7 +4,7 @@ Proposal, 2026-11-21. Decision row: [GDD-D154](../../decisions/gdd-decisions.md)
 
 ## What changes
 
-Today ([GDD-D137](../../decisions/gdd-decisions.md), [GDD-D152](../../decisions/gdd-decisions.md)) the Crackdown meter starts at 0 in every mission and climbs to tier 5 (750 points) inside it. Risk of Rain 2's difficulty clock is the model kr0 named: one clock for the whole run, it only goes up, and every minute you linger makes the rest of the run harder. Crackdown becomes that clock.
+Today ([GDD-D137](../../decisions/gdd-decisions.md), [GDD-D155](../../decisions/gdd-decisions.md)) the Crackdown meter starts at 0 in every mission and climbs to tier 5 (750 points) inside it. Risk of Rain 2's difficulty clock is the model kr0 named: one clock for the whole run, it only goes up, and every minute you linger makes the rest of the run harder. Crackdown becomes that clock.
 
 ## The proposal (recommended answers in bold, open calls on the Review Desk)
 
