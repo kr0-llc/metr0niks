@@ -31,3 +31,7 @@ The splash shows about 2.5 s (`DropSplash.Hold`); any key skips after 1 s (`Skip
 ## Not in the files
 
 Drawn in code, not baked: all text and cards (Bangers and Patrick Hand SC as in r7), the cream frame, the dust and debris (a particle system is fine; the numbers are in `beats`), the lens flash.
+
+## r8b: painted landing dust (kr0 2026-11-21: the animation looked blurry and lost the cloud)
+
+Each scene folder now has `dust.png` (RGBA, cut from the canon panel by `../make-dust.py`: the painted dust cloud, water splash, chips and the blue jet glow) and `dust.json` (its x, y, w, h on the 1920x1080 plate). Draw it under the Breaker, above the contact shadow, inside the plate clip. At impact it scales out from the foot point (x 0.5 to 1 and y 0.6 to 1 over 0.2 s, outCubic), fades in over 0.06 s, then settles to 65% by about 2.2 s. The code-drawn puff ring stays as a faint extra. Encodes are sharper too (animatics CRF 17, ambient loops CRF 24, screenshots at quality 98).

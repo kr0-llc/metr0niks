@@ -22,11 +22,11 @@ const N = mode === 'ambient' ? 200 : Math.round((await page.evaluate(() => windo
 for (let i = 0; i < N; i++) {
   const f = path.join(tmp, `f${String(i).padStart(4, '0')}.jpg`);
   if (mode === 'ambient') { const url = await page.evaluate(t => { renderAmbient(t); return document.getElementById('c').toDataURL('image/jpeg', 0.95); }, i / FPS); fs.writeFileSync(f, Buffer.from(url.split(',')[1], 'base64')); }
-  else { await page.evaluate(t => renderAt(t), i / FPS); await page.screenshot({ path: f, type: 'jpeg', quality: 92 }); }
+  else { await page.evaluate(t => renderAt(t), i / FPS); await page.screenshot({ path: f, type: 'jpeg', quality: 98 }); }
 }
 await browser.close(); srv.kill();
 const out = mode === 'ambient' ? path.join(dir, 'game', scene, 'ambient') : path.join(dir, `ASSET-055-r8-seq-${scene}${mode === 'game' ? '-game' : ''}`);
-spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(tmp, 'f%04d.jpg'), '-c:v', 'libx264', '-preset', 'slow', '-crf', process.env.CRF || (mode === 'ambient' ? '28' : '26'), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out + '.mp4'], { stdio: 'inherit' });
+spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(tmp, 'f%04d.jpg'), '-c:v', 'libx264', '-preset', 'slow', '-crf', process.env.CRF || (mode === 'ambient' ? '24' : '17'), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out + '.mp4'], { stdio: 'inherit' });
 if (mode === 'ambient') fs.copyFileSync(path.join(tmp, 'f0000.jpg'), path.join(dir, 'game', scene, 'poster.jpg'));
 else fs.copyFileSync(path.join(tmp, `f${String(N - 1).padStart(4, '0')}.jpg`), out + '-poster.jpg');
 console.log(out + '.mp4', (fs.statSync(out + '.mp4').size / 1e6).toFixed(2) + ' MB');
