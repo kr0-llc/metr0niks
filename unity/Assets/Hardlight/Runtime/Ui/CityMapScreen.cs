@@ -145,7 +145,7 @@ namespace Hardlight.Runtime.Ui
             BuildCard(root);
         }
 
-        // GDD-D154 (juicer 2026-11-21): the campaign's Crackdown by the bank: a dark plate, CRACKDOWN · TIER n in State red and a thin red bar
+        // GDD-D158 (juicer 2026-11-21; was GDD-D154's campaign meter): the op in progress's Crackdown by the bank: a dark plate, CRACKDOWN · TIER n in State red and a thin red bar
         // to the next tier (HlTune.CrackTierShare), the HUD strip's colours, so the meter the next mission starts at reads before the pick. Static.
         public const float CrackW = 340f, CrackH = 52f, CrackBarH = 8f;
         public static readonly Vector2 CrackAt = new Vector2(700, 492);
@@ -154,8 +154,10 @@ namespace Hardlight.Runtime.Ui
 
         void BuildCrack(Transform root)
         {
-            var plate = HlUi.Img(root, "Crackdown", HlUi.Panel, CrackdownStrip.Plate, CrackAt, new Vector2(CrackW, CrackH), new Vector2(0.5f, 0.5f)).rectTransform;
+            crackPlate = HlUi.Img(root, "Crackdown", HlUi.Panel, CrackdownStrip.Plate, CrackAt, new Vector2(CrackW, CrackH), new Vector2(0.5f, 0.5f));
+            var plate = crackPlate.rectTransform;
             CrackText = HlUi.Label(plate, "", 24, CrackdownStrip.Red, new Vector2(0, 7), new Vector2(CrackW - 20, 34), TextAnchor.MiddleCenter, true, 1f);
+            CrackText.resizeTextForBestFit = true; CrackText.resizeTextMinSize = 16; CrackText.resizeTextMaxSize = 24;
             var track = HlUi.Img(plate, "Track", null, CrackdownStrip.Dim, new Vector2(0, -15), new Vector2(CrackW - 24, CrackBarH), new Vector2(0.5f, 0.5f));
             var f = HlUi.Img(track.rectTransform, "Fill", null, CrackdownStrip.Red, Vector2.zero, Vector2.zero, new Vector2(0, 0));
             { var r = f.rectTransform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = Vector2.zero; r.offsetMax = Vector2.zero; }
@@ -163,10 +165,21 @@ namespace Hardlight.Runtime.Ui
             CrackFill = f;
         }
 
-        void FillCrack(int pts)
+        Image crackPlate;
+        /// <summary>True while the op meter shows (an op is in progress).</summary>
+        public bool CrackShown => crackPlate != null && crackPlate.gameObject.activeSelf;
+        /// <summary>GDD-D158: the plate's line for the op in progress, "OP 2 · CRACKDOWN · TIER 3".</summary>
+        public static string CrackLine(int op, int pts) => $"OP {op} · {CrackdownStrip.CampaignLine(pts)}";
+
+        // GDD-D158: the meter belongs to the op in progress; with none (between ops) the plate is hidden. Tier 5+ wears the HUD's hard plate.
+        void FillCrack(OpProgress p)
         {
-            CrackText.text = CrackdownStrip.CampaignLine(pts);
-            CrackFill.fillAmount = Hardlight.Sim.HlTune.CrackTierShare(pts);
+            bool on = p != null && p.InOp;
+            if (crackPlate.gameObject.activeSelf != on) crackPlate.gameObject.SetActive(on);
+            if (!on) return;
+            CrackText.text = CrackLine(p.Op, p.Crack);
+            CrackFill.fillAmount = Hardlight.Sim.HlTune.CrackTierShare(p.Crack);
+            crackPlate.color = CrackdownStrip.Hard(Hardlight.Sim.HlTune.CrackTierOf(p.Crack)) ? CrackdownStrip.HardPlate : CrackdownStrip.Plate;
         }
 
         static MapGraphic NewGraphic(RectTransform parent, string name)
@@ -344,7 +357,7 @@ namespace Hardlight.Runtime.Ui
         {
             var op = Ops.Get(Selected); var st = State(Selected);
             BankText.text = game != null && game.Campaign != null ? $"BANK {game.Campaign.Save.Bank}" : "BANK 0";
-            FillCrack(p != null && p.InOp ? p.Crack : 0);   // GDD-D158: the meter of the op in progress
+            FillCrack(p);   // GDD-D158: the meter of the op in progress
             Title.text = OpFlow.OpName(Selected).ToUpperInvariant();
             bool current = p != null && p.InOp && p.Op == Selected;
             Sub.text = SubLine(p, Selected);
