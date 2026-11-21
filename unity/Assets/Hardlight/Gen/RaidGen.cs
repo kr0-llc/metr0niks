@@ -114,6 +114,7 @@ namespace Hardlight.Gen
             var b = new B(seed, v) { Radii = radii ?? ExtractRFallbacks };
             b.Build();
             b.G.MarkAllDirty();
+            VaultSites.Place(b.Lv);   // GDD-D166: the street vaults and every vault's cameras, on their own stream (no voxel, no layout draw)
             return b.Lv;
         }
 

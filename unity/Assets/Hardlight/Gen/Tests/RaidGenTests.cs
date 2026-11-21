@@ -59,7 +59,7 @@ namespace Hardlight.Gen.Tests
         }
 
         [Test]
-        public void EveryDistrictHasOneInsertionVaultAndPadAndTwoUplinks()
+        public void EveryDistrictHasOneInsertionPadTwoUplinksAndFourVaults()   // GDD-D166: the podium vault and three street vaults (VaultSites)
         {
             foreach (int seed in Seeds)
             {
@@ -71,7 +71,7 @@ namespace Hardlight.Gen.Tests
                     if (m.Kind == MarkKind.Extract) pad++;
                     if (m.Kind == MarkKind.Uplink) up++;
                 }
-                Assert.AreEqual((1, 1, 1, 2), (ins, vault, pad, up), $"seed {seed}");
+                Assert.AreEqual((1, 4, 1, 2), (ins, vault, pad, up), $"seed {seed}");
             }
         }
 
