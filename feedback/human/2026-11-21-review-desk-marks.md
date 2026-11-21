@@ -36,3 +36,16 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | q-hazard-pool-size | Foundry slag: keep the pool at 4 m or make it 6 m? | 6 m |  |  | 2026-11-21T02:30:50.616Z |
 | q-hazard-steam-guards | Foundry steam: does a guard right beside you still see you? | see-note |  | This is a boring use for steam vents. Let's just get rid of the mechanic completely for now we want to ship. | 2026-11-21T02:28:40.046Z |
 | q-hazard-vent-draft | Foundry steam: should a vent cool you at full rate under the Furnace draft? | see-note |  | Drop steam mechanics for now | 2026-11-21T02:29:07.718Z |
+| dec-gdd-d156 | (item gone) | change |  | this needs some game design. it doesn't sound fun in single player. how do we handle revives should we allow it? what is the lore say about that. i feel like in overwatch convey is fun because it's 2 teams and a timer. work on this with me sonnet. | 2026-11-21T06:18:55.909Z |
+| dec-gdd-d157 | GDD-D157 (2026-11-21) | accept |  |  | 2026-11-21T07:25:52.669Z |
+| dec-gdd-d158 | GDD-D158 (2026-11-21) | accept |  | rephrase to make it simpler. should be more like risk of rain2 | 2026-11-21T07:17:30.962Z |
+| q-camp-box-dash | Camping: 9 m circle (built), 11 to 12 m, or count distance moved? | 9 m, as built |  |  | 2026-11-21T07:23:35.151Z |
+| q-convoy-after-delivery-wipe | Convoy: what happens if the team wipes after the truck is delivered? | Loses the mission like any wipe |  |  | 2026-11-21T07:24:03.841Z |
+| q-crack-plans2 | District Crackdown: what do Stolen plans cost now that the meter resets each op? | +1,250 to this op only |  | the stolen plans only apply to that specific op. they go away. include the stolen plans and weak point lore in the monster collection along with specific monster when player first acquires it (doesn't need to finish op). | 2026-11-21T06:27:47.185Z |
+| q-crack-quit | District Crackdown: what do a quit and a crash cost now that a wipe loses the op? | Both are a wipe |  |  | 2026-11-21T06:24:04.928Z |
+| q-crack-record | District Crackdown: how does the district high score work? | see-note |  | drop the highscore thing. lets keep it simple with crackdown. it's like risk of rain. during the op. the op ends and we're done. | 2026-11-21T07:19:08.856Z |
+| q-crack-scale | District Crackdown: how does it get overwhelming without spam? | Waves and sites too |  | we can allow for even more mobs | 2026-11-21T06:24:55.192Z |
+| q-crack-step | District Crackdown: how far apart are the tiers now that each op starts fresh? | 300, then every 750 (recommended) |  |  | 2026-11-21T06:23:41.257Z |
+| q-garage-r3 | Garage with the painted bay and webcam portraits: layout final? | Changes first (say what in the note) |  | remove the leader lines | 2026-11-21T06:20:31.037Z |
+| q-saves | Saved games: autosave, and what does a save code restore? | The code only, as today |  |  | 2026-11-21T07:20:30.816Z |
+| q-splash-underpass-r9b | Drop splash r9b: the Breaker now falls into the Undercity underpass | Keep, build it |  |  | 2026-11-21T07:20:56.454Z |
