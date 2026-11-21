@@ -306,14 +306,17 @@ Shader "Hardlight/InkOutline"
                     col = lerp(col, _InkLineColor.rgb * 1.6, saturate(lnN + lnM * 0.8 + lnF) * (1.0 - _InkNetsight));
                     float2 mw = float2(az * 31.0 * 7.0, el * 150.0);
                     float2 mcell = floor(mw);
-                    float mlit = step(0.82, InkNoise2(mcell * 1.71 + 2.0)) * step(0.3, frac(mw.x)) * step(0.3, frac(mw.y)) * midB * (1.0 - nearB);
+                    // the skyline's rooms follow the window schedule (look pass 2026-11-21: by day the whole sky band twinkled pink and cyan
+                    // over the overcast grade): at a quarter strength by day, full as the night comes in
+                    float skyWin = lerp(0.25, 1.0, saturate(_HlNeon.x));
+                    float mlit = step(0.82, InkNoise2(mcell * 1.71 + 2.0)) * step(0.3, frac(mw.x)) * step(0.3, frac(mw.y)) * midB * (1.0 - nearB) * skyWin;
                     col = lerp(col, lerp(float3(1.0, 0.8, 0.6), float3(0.5, 0.85, 1.0), step(0.5, InkNoise2(mcell + 5.0))) * 0.8, mlit * 0.65 * (1.0 - _InkNetsight));
                     col *= 1.0 - 0.06 * step(0.5, frac(el * 90.0 + InkNoise2(float2(az * 6.0, 1.0)) * 3.0)) * (1.0 - nearB);
                     float2 wc = float2(az * 41.0 * 9.0, el * 190.0);
                     float2 cell = floor(wc);
                     float lit = step(0.9, InkNoise2(cell * 1.37 + 4.0)) * step(0.35, frac(wc.x)) * step(0.35, frac(wc.y));
                     float3 winCol = lerp(float3(1.0, 0.82, 0.55), lerp(float3(1.0, 0.31, 0.6), float3(0.27, 0.88, 1.0), step(0.5, InkNoise2(cell + 9.0))), step(0.5, InkNoise2(cell * 0.7 + 2.0)));
-                    col = lerp(col, winCol, lit * nearB * (1.0 - _InkNetsight) * 0.9);
+                    col = lerp(col, winCol, lit * nearB * (1.0 - _InkNetsight) * 0.9 * skyWin);
                 }
 
                 float3 lineCol = lerp(_InkLineColor.rgb, _InkNetLineColor.rgb, _InkNetsight);

@@ -36,6 +36,8 @@ namespace Hardlight.Runtime
         public static readonly int[] TriBudget = { 8000, 3000, 800 };
         /// <summary>The cooling tower GLB's reference size (ASSET-085): 34 m across, 50 m tall; each tower scales to its own draws.</summary>
         public const float TowerRefD = 34f, TowerRefH = 50f, BridgeModule = 4f;
+        /// <summary>The landing lip draws as its deck course only, a plate flush with the bridge deck (look pass 2026-11-21; off: the lip's whole voxel box, as before).</summary>
+        public static bool LipPlate = true;
         /// <summary>`spire-top` is not a section 13 id (section 13 has `control-spire` for the whole building): placed, flagged pending until kr0 names it.</summary>
         public static bool IsPending(string id) => id == "spire-top";
         /// <summary>Why the State booth is not placed (section 13: only at a gate section 12 names, and no rule picks its cell yet; it replaces no voxel).</summary>
@@ -98,12 +100,17 @@ namespace Hardlight.Runtime
             var b = f.Bridge;
             if (b.Built && b.Rect.D > 0)
             {
-                var br = New(LandmarkKind.ConveyorBridge, b.Rect, G + b.Bottom, G + b.Top, RInk.Rust, RInk.Ochre);
+                // look pass 2026-11-21: the landing lip's Rust body (a BridgeT-1 tall box past the joint) drew as a crate hanging off the far
+                // wall with a facade window on its face; the bridge now replaces it too, so only the lip's 1 m Ochre deck course shows: a
+                // landing plate flush with the deck top. The footprint spans bridge, joint and lip (the sim keeps every voxel, as ever).
+                var foot = b.Lip.W > 0 ? new Rect2(Mathf.Min(b.Rect.X0, b.Lip.X0), Mathf.Min(b.Rect.Z0, b.Lip.Z0), Mathf.Max(b.Rect.X1, b.Lip.X1), Mathf.Max(b.Rect.Z1, b.Lip.Z1)) : b.Rect;
+                var br = New(LandmarkKind.ConveyorBridge, foot, G + b.Bottom, G + b.Top, RInk.Rust, RInk.Ochre);
                 int n = Mathf.Max(1, Mathf.RoundToInt(b.Rect.D / BridgeModule));
                 br.Modules = n; br.Yaw = -90f;
                 br.Pivot = new Vector3(b.Rect.X1, G + b.Bottom, b.Rect.Z0);   // yaw -90: local +x is world +z, local +z is world -x
                 br.Scale = new Vector3(b.Rect.D / (BridgeModule * n), (b.Top - b.Bottom) / BridgeModule, b.Rect.W / BridgeModule);
                 br.Boxes.Add(Box(b.Rect, G + b.Bottom, G + b.Top)); br.Inks = new[] { RInk.Rust, RInk.Ochre };   // as FoundryStructure draws it
+                if (b.Lip.W > 0 && LipPlate) br.Boxes.Add(new[] { b.Lip.X0, G + b.Bottom, b.Lip.Z0, b.Lip.X1, G + b.Top - 1, b.Lip.Z1 });   // the lip's Rust body only
                 o.Add(br);
             }
             // the State booth, the plate store crane, the perch gantry and the scrap cranes are not placed (NotYet)

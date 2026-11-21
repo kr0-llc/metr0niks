@@ -6,18 +6,18 @@ using UnityEngine;
 
 namespace Hardlight.Tests
 {
-    // Fix round W, item f (tech-artist): HlOutskirts, the map edge's ground skirt and two rings of blocky skyline cards. Budget (at most two
-    // draw calls and 6k triangles, the web too), everything outside the grid, the cards 40 to 140 m tall in their rings, no collider, the
+    // Fix round W, item f (tech-artist): HlOutskirts, the map edge's ground skirt and two rings of blocky skyline cards. Budget (at most three
+    // draw calls and 12k triangles with the window ribbons, the web too), everything outside the grid, the cards 40 to 140 m tall in their rings, no collider, the
     // layout a pure function of the seed, quality low cheaper. Look only; nothing here is read by the sim.
     public class HardlightOutskirtsTests
     {
         const int W = 600, D = 480;   // the Foundry Belt's grid (DistrictProfile FoundryBelt: L 600, D 480)
 
-        [SetUp] public void On() { LookProfile.SetAll(true); HlOutskirts.On = true; }
-        [TearDown] public void Off() { LookProfile.SetAll(true); HlOutskirts.On = true; }
+        [SetUp] public void On() { LookProfile.SetAll(true); HlOutskirts.On = true; HlOutskirts.Windows = true; }
+        [TearDown] public void Off() { LookProfile.SetAll(true); HlOutskirts.On = true; HlOutskirts.Windows = true; }
 
         [Test]
-        public void Budget_TwoSubmeshes_AtMost6kTriangles_EverySeed()
+        public void Budget_ThreeSubmeshes_AtMost12kTriangles_EverySeed()
         {
             var m = new Mesh();
             try
@@ -27,7 +27,7 @@ namespace Hardlight.Tests
                     foreach (bool low in new[] { false, true })
                     {
                         int tris = HlOutskirts.Fill(m, W, D, 1f, seed, low);
-                        Assert.That(m.subMeshCount, Is.EqualTo(HlOutskirts.Draws), "one draw for the skirt, one for the cards");
+                        Assert.That(m.subMeshCount, Is.EqualTo(HlOutskirts.Draws), "one draw for the skirt, one for the cards, one for the window ribbons");
                         Assert.That(tris, Is.LessThanOrEqualTo(HlOutskirts.MaxTris), $"seed {seed} low {low}");
                         Assert.That(m.GetTriangles(0).Length / 3, Is.EqualTo(8), "the skirt: four trapezoids");
                         Assert.That(m.GetTriangles(1).Length / 3, Is.GreaterThan(400), $"seed {seed}: a real skyline");
@@ -91,6 +91,43 @@ namespace Hardlight.Tests
             finally { Object.DestroyImmediate(m); }
         }
 
+        // Look pass 2026-11-21 (tech-artist): the slabs' window ribbons, on the face toward the city, each run with a scheduled lit roll
+        // (HlInkLit _KitWin: lit while the roll is under 0.16 of 254 by day and 0.60 at night), so the edge is lit at night and mostly dark by day.
+        [Test]
+        public void Windows_FaceTheCity_OnTheKitSchedule_AndSwitchOff()
+        {
+            var m = new Mesh();
+            try
+            {
+                HlOutskirts.Fill(m, W, D, 1f, 4242, false);
+                var v = m.vertices; var n = m.normals; var c = m.colors32; var wins = m.GetTriangles(2);
+                Assert.That(wins.Length / 3, Is.GreaterThan(800), "a real window grid on the near slabs");
+                var hue = HlOutskirts.WinHue; int day = 0, night = 0, runs = 0;
+                var centre = new Vector3(W * 0.5f, 0f, D * 0.5f);
+                for (int t = 0; t < wins.Length; t += 3)
+                {
+                    int i = wins[t];
+                    var to = centre - v[i]; to.y = 0f;
+                    Assert.That(Vector3.Dot(n[i], to), Is.GreaterThan(0f), $"window {v[i]} faces the city");
+                    Assert.That(Vector3.Dot(Vector3.Cross(v[wins[t + 1]] - v[i], v[wins[t + 2]] - v[i]), n[i]), Is.GreaterThan(0f), "winds toward its normal");
+                    float ox = Mathf.Max(Mathf.Max(-v[i].x, v[i].x - W), 0f), oz = Mathf.Max(Mathf.Max(-v[i].z, v[i].z - D), 0f);
+                    Assert.That(Mathf.Max(ox, oz), Is.GreaterThanOrEqualTo(HlOutskirts.Ring1In - HlOutskirts.WinProud - 0.01f), "outside the grid, on a card");
+                    Assert.That(c[i].r, Is.EqualTo(hue.r)); Assert.That(c[i].g, Is.EqualTo(hue.g)); Assert.That(c[i].b, Is.EqualTo(hue.b));
+                    Assert.That(c[i].a, Is.LessThan(HlLook.KitAlwaysLit), "every run on the schedule, none always lit");
+                    if (t % 6 == 0) { runs++; if (HlLook.KitWindowOn(c[i].a, 0f) > 0.5f) day++; if (HlLook.KitWindowOn(c[i].a, 1f) > 0.5f) night++; }
+                }
+                float dayShare = day / (float)runs, nightShare = night / (float)runs;
+                Debug.Log($"outskirts windows: {runs} runs, {dayShare:P0} lit by day, {nightShare:P0} at night");
+                Assert.That(dayShare, Is.InRange(0.04f, 0.18f), "by day about one run in ten");
+                Assert.That(nightShare, Is.InRange(0.26f, 0.48f), "at night about a third (the rest dark offices)");
+                Assert.That(nightShare, Is.GreaterThan(dayShare * 2.5f), "lit at night, not by day");
+                HlOutskirts.Windows = false;
+                HlOutskirts.Fill(m, W, D, 1f, 4242, false);
+                Assert.That(m.GetTriangles(2).Length, Is.EqualTo(0), "the A/B: no ribbons");
+            }
+            finally { Object.DestroyImmediate(m); HlOutskirts.Windows = true; }
+        }
+
         [Test]
         public void Layout_IsAPureFunctionOfTheSeed()
         {
@@ -106,7 +143,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Built_HasNoCollider_NoShadow_TwoMaterials_InTheFacadeKind()
+        public void Built_HasNoCollider_NoShadow_ThreeMaterials_InTheFacadeKind()
         {
             var go = new GameObject("fog"); var o = go.AddComponent<HlOutskirts>();
             try
@@ -125,6 +162,10 @@ namespace Hardlight.Tests
                 Assert.That(cards.GetFloat("_FacadeKind"), Is.EqualTo(HlOutskirts.FacadeKind), "the far facade kind");
                 Assert.That(cards.GetFloat("_SeeThrough"), Is.EqualTo(0f));
                 Assert.That(mr.sharedMaterials[0].GetFloat("_FacadeKind"), Is.EqualTo(0f), "the skirt is plain ground");
+                var wins = mr.sharedMaterials[2];
+                Assert.That(wins.GetFloat("_KitWin"), Is.EqualTo(1f), "the ribbons on the kit's night schedule");
+                Assert.That(wins.GetFloat("_EmissionFromVertex"), Is.EqualTo(1f)); Assert.That(wins.GetFloat("_SeeThrough"), Is.EqualTo(0f));
+                Assert.That(wins.shaderKeywords, Is.Empty, "no keyword, no variant");
                 Assert.That(cards.shaderKeywords, Is.Empty, "no keyword, no variant");
                 // no raid: LateUpdate hides it (op 2 only)
                 var t = typeof(HlOutskirts).GetMethod("LateUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
