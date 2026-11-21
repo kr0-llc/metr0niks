@@ -129,7 +129,7 @@ None.
 3. **K4's "alike" lives only in the test.** **Do:** the city-planner adds a few words to K4: "alike: the same id and variant; a plated course alternates its two sheet variants". The text and the test then say the same thing.
 4. **Carried from round 1: the canopy is checked as unguarded, not as margin** (`KitPlan.cs:660-669`, K10). The implementer left it untouched. With the posts gone, the canopy is purely overhead at y 6-8 and 2 m out, but K10's text is still "D deeper than 0.5 m only over margin cells". **Do:** check `HallMargin` membership in `Canopy` and in K10. This is the last K-check that is still weaker than section 13.
 5. **Pieces that are never placed still ship in `HlMeshRefs`.**
-   - `drain` and `manhole` (`HlMeshRefs.asset:232,244`) and the post and side door are still referenced. So are the six ASSET-082 landmark meshes, which are still under review and not wired until slice 3.
+   - `drain` and `manhole` (`HlMeshRefs.asset:232,244`) and the post and side door are still referenced. So are the six ASSET-085 landmark meshes, which are still under review and not wired until slice 3.
    - `HlMeshRefs` is a Resources asset and the meshes are readable, so all of them load in every build and every district, kit on or off. The landmarks are about 0.9 MB of GLB.
    - The worst seed is now 9.27 MB of 12, and that count includes these sources (`GlbSourceBytes` sums every `kit-f-` entry), so the margin is 2.7 MB before slice 3 places a single landmark.
    - **Do:** either drop the pieces that are never placed from the refs until a rule places them, or record on the plan that they are paid for now. Size slice 3 against the 2.7 MB that is left.

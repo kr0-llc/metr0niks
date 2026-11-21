@@ -149,9 +149,9 @@ Still reads as a box:
 - **Glass** windows are dark slate with light mullions; lit windows depend on the implementer's per-instance Lit swap.
 - The preview is Cycles with Freestyle, not `HlInkLit` with the screen-space ink pass: line weight in game will differ. The verdict needs in-game captures at 20, 60 and 140 m.
 
-## Landmarks (ASSET-082, slice 3, r1)
+## Landmarks (ASSET-085, slice 3, r1)
 
-Six replace-mode landmarks (plan section 1: the landmark's voxels are left out while the mesh is mounted and come back when a chunk under it breaks), scripted on the same roles and atlas strips (no new strip). Spec, footprints, voxel fit and Scenario candidates: `art/specs/ASSET-082-foundry-landmarks.md` (status review, not canon).
+Six replace-mode landmarks (plan section 1: the landmark's voxels are left out while the mesh is mounted and come back when a chunk under it breaks), scripted on the same roles and atlas strips (no new strip). Spec, footprints, voxel fit and Scenario candidates: `art/specs/ASSET-085-foundry-landmarks.md` (status review, not canon).
 
 ```
 blender -b -P art/hardlight/kit/foundry/blender/build_landmarks.py                                 # GLBs, both copies, landmark rows in pieces.json
@@ -159,7 +159,7 @@ blender -b -P art/hardlight/kit/foundry/blender/preview_landmarks.py -- --out /t
 python3 art/hardlight/kit/foundry/blender/preview_landmarks.py --compose /tmp/lmprev           # preview/landmarks-sheet.png
 ```
 
-- **Files:** `unity/Assets/Hardlight/Art/Meshes/FoundryKit/Landmarks/kit-f-<id>-lod<0|1|2>.glb`, same bytes in `art/drafts/ASSET-082/meshes/`. The build fails if a mesh leaves its footprint box, lacks COLOR_0, TEXCOORD_0 or NORMAL, or passes 8000 / 3000 / 800.
+- **Files:** `unity/Assets/Hardlight/Art/Meshes/FoundryKit/Landmarks/kit-f-<id>-lod<0|1|2>.glb`, same bytes in `art/drafts/ASSET-085/meshes/`. The build fails if a mesh leaves its footprint box, lacks COLOR_0, TEXCOORD_0 or NORMAL, or passes 8000 / 3000 / 800.
 - **Frame:** +X = world +x, +Z = world +z, +Y up; pivot at the footprint's lower-left on the ground it stands on (spire-top on the spire roof, y 48; conveyor-bridge on its underside). `pieces.json` rows have `kind: landmark`, `w` (x), `depth` (z), `h`, `tri0`..`tri2`, `bounds0`..`bounds2`, `world`, `pivot`, `scale`, `recipe`. `build_kit.py` now keeps these rows when it rewrites the file, and `compose_sheet.py` leaves them off the wall sheet.
 - **LODs:** authored (fewer sides, rows and details), not decimated; LOD2 keeps the silhouette and the role blocks.
 

@@ -1,10 +1,10 @@
-"""Build the Foundry Belt landmarks (ASSET-082, kit slice 3) in Blender, headless.
+"""Build the Foundry Belt landmarks (ASSET-085, kit slice 3) in Blender, headless.
 
   blender -b -P art/hardlight/kit/foundry/blender/build_landmarks.py [-- --only smelter-stack]
 
 Landmarks are replace-mode meshes (design/plans/2026-11-20-foundry-city-kit.md section 1): the landmark's voxels are left out
 while the mesh is mounted. Each mesh is sized to the voxel landmark it replaces (FoundryGen.cs, DistrictProfile.Foundry; the
-numbers are in LANDMARKS below and in the ASSET-082 spec).
+numbers are in LANDMARKS below and in the ASSET-085 spec).
 
 Frame (the roof and ground frame of kit_common): metres, +X = world +x (east), +Z = world +z, +Y up; origin at the
 footprint's lower-left corner (min x, min z) on the ground the landmark stands on (spire-top: on the spire roof, y 48;
@@ -13,7 +13,7 @@ Three authored LODs (segment counts and detail, not decimation) inside 8000 / 30
 
 Writes
   unity/Assets/Hardlight/Art/Meshes/FoundryKit/Landmarks/kit-f-<id>-lod<n>.glb
-  art/drafts/ASSET-082/meshes/kit-f-<id>-lod<n>.glb (same bytes)
+  art/drafts/ASSET-085/meshes/kit-f-<id>-lod<n>.glb (same bytes)
   rows of kind 'landmark' in art/hardlight/kit/foundry/pieces.json (merged; the wall rows are left alone)
 """
 import json, math, os, shutil, sys
@@ -478,7 +478,7 @@ def end_caps(p):
 def main():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     only = argv[argv.index('--only') + 1] if '--only' in argv else None
-    out_art = os.path.join(K.REPO, 'art', 'drafts', 'ASSET-082', 'meshes')
+    out_art = os.path.join(K.REPO, 'art', 'drafts', 'ASSET-085', 'meshes')
     out_unity = os.path.join(K.REPO, 'unity', 'Assets', 'Hardlight', 'Art', 'Meshes', 'FoundryKit', 'Landmarks')
     os.makedirs(out_unity, exist_ok=True)
     table_path = os.path.join(K.REPO, 'art', 'hardlight', 'kit', 'foundry', 'pieces.json')

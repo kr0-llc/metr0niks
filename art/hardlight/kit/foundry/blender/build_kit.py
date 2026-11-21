@@ -451,7 +451,7 @@ def main():
         print('%-24s tri0 %4d  tri1 %3d  %s x %s  relief %s' % (pid, row['tri0'], row['tri1'], row['w'], row['h'], row['relief']))
     if not only:
         out = os.path.join(K.REPO, 'art', 'hardlight', 'kit', 'foundry', 'pieces.json')
-        if os.path.exists(out):                                # keep the landmark rows (build_landmarks.py, ASSET-082)
+        if os.path.exists(out):                                # keep the landmark rows (build_landmarks.py, ASSET-085)
             for k, v in json.load(open(out)).items():
                 if v.get('kind') == 'landmark': table[k] = v
         json.dump(table, open(out, 'w'), indent=1)

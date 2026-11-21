@@ -1,4 +1,4 @@
-"""Render the Foundry landmarks (ASSET-082) and compose art/hardlight/kit/foundry/preview/landmarks-sheet.png.
+"""Render the Foundry landmarks (ASSET-085) and compose art/hardlight/kit/foundry/preview/landmarks-sheet.png.
 
   blender -b -P art/hardlight/kit/foundry/blender/preview_landmarks.py -- --out <dir>
   python3 art/hardlight/kit/foundry/blender/preview_landmarks.py --compose <dir>
@@ -107,7 +107,7 @@ def compose(src):
     rows = (len(ids) + COLS - 1) // COLS
     sheet = Image.new('RGB', (W, 44 + dist.height + rows * (TILE + LAB)), (244, 236, 220))
     d = ImageDraw.Draw(sheet)
-    d.text((12, 10), 'Foundry landmarks (ASSET-082, review, Blender r1): LOD0, LOD1, LOD2 left to right; grey post = 8 m mech; * pending id', fill=(20, 20, 30), font=big)
+    d.text((12, 10), 'Foundry landmarks (ASSET-085, review, Blender r1): LOD0, LOD1, LOD2 left to right; grey post = 8 m mech; * pending id', fill=(20, 20, 30), font=big)
     sheet.paste(dist, (0, 44))
     y0 = 44 + dist.height
     for i, pid in enumerate(ids):

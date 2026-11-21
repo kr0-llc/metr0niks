@@ -1,5 +1,5 @@
 ---
-id: ASSET-082
+id: ASSET-085
 name: Foundry Belt landmarks (Blender-scripted smelter stack, cooling tower, ladle gantry, State booth, spire top, conveyor bridge)
 category: level
 status: review
@@ -74,7 +74,7 @@ No prompt: r1 is scripted. Script: `art/hardlight/kit/foundry/blender/build_land
 
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
-| r1 | 2026-11-20 | Blender 5.3 bpy, headless | `art/drafts/ASSET-082/meshes/kit-f-<id>-lod<0-2>.glb` (copies in `unity/Assets/Hardlight/Art/Meshes/FoundryKit/Landmarks/`), sheet `art/hardlight/kit/foundry/preview/landmarks-sheet.png` | 0 | Tris LOD0 / LOD1 / LOD2: smelter-stack 1776 / 576 / 184, cooling-tower 2742 / 1318 / 178, ladle-gantry 2200 / 1016 / 520, state-booth 232 / 208 / 66, spire-top 712 / 464 / 146, conveyor-bridge 90 / 28 / 12 (a 4 m module). All inside their footprints, COLOR_0, TEXCOORD_0 and NORMAL present. Self-check: the r1 tower (waist 14.6) read as a bucket, refit to waist 13.2; the bridge showed back faces end on, given dark end caps. Still weak: the gantry's ladle is small and plain next to the concept, and the portal stands on the deck, not the street |
+| r1 | 2026-11-20 | Blender 5.3 bpy, headless | `art/drafts/ASSET-085/meshes/kit-f-<id>-lod<0-2>.glb` (copies in `unity/Assets/Hardlight/Art/Meshes/FoundryKit/Landmarks/`), sheet `art/hardlight/kit/foundry/preview/landmarks-sheet.png` | 0 | Tris LOD0 / LOD1 / LOD2: smelter-stack 1776 / 576 / 184, cooling-tower 2742 / 1318 / 178, ladle-gantry 2200 / 1016 / 520, state-booth 232 / 208 / 66, spire-top 712 / 464 / 146, conveyor-bridge 90 / 28 / 12 (a 4 m module). All inside their footprints, COLOR_0, TEXCOORD_0 and NORMAL present. Self-check: the r1 tower (waist 14.6) read as a bucket, refit to waist 13.2; the bridge showed back faces end on, given dark end caps. Still weak: the gantry's ladle is small and plain next to the concept, and the portal stands on the deck, not the street |
 
 ## kr0's marks
 
