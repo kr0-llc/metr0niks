@@ -1363,7 +1363,8 @@
       ],
       "from": "board",
       "added": "2026-11-19",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-20 (thread, 8:27 PM ET): \"Let's do 6,  5(night bazaar isn't specifically for op 3 all unknown modes may occur in any district) the next districts op is left as coming soon until we get this first district working well, start 3 separately and do 1 in parallel.\" Applied: BOARD.md Next for the crew reordered (6 housekeeping in this thread; 5 no build, ops 3-6 stay COMING SOON; 3 Foundry hazards and 1 lock in op 2 as separate threads in parallel; 2 and 4 wait)."
     },
     {
       "id": "q-foundry-kit-direction",
@@ -2003,6 +2004,40 @@
         "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-dark-game.mp4"
       ],
       "from": "art-director",
+      "added": "2026-11-21",
+      "status": "open"
+    },
+    {
+      "id": "q-branch-cleanup",
+      "kind": "question",
+      "title": "Delete old branches?",
+      "ask": "Sprint housekeeping found 62 branches besides main. 15 are fully merged into main (list A in the note). 36 are not merged by commit, mostly old threads whose work reached main another way (list C). 3 belong to live threads and stay. backup/* branches are never touched. May I delete list A now, and have a small-model pass delete the list C branches that hold no code missing from main, listing the rest for you?",
+      "options": [
+        "Delete A, and C after the check",
+        "Delete A only",
+        "Keep everything"
+      ],
+      "links": [
+        "research/2026-11-21-branch-cleanup.md"
+      ],
+      "from": "board",
+      "added": "2026-11-21",
+      "status": "open"
+    },
+    {
+      "id": "q-d90-opener",
+      "kind": "question",
+      "title": "Level-1 opener (GDD-D90): keep or retire?",
+      "ask": "The decision-log trim found GDD-D90 Accepted but not in the GDD: level 1 opens with wave 1 as 2 drones 6 s apart, then a 6 s breather. The GDD's wave table says wave 1 is 3 drones, and the training nudges (GDD-D106) may have taken over the teaching. Should the gentle opener still be built, or does D90 retire?",
+      "options": [
+        "Build the opener",
+        "Retire D90"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "design/gdd.md"
+      ],
+      "from": "gdd-keeper",
       "added": "2026-11-21",
       "status": "open"
     }
