@@ -19,3 +19,11 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | art-asset-081 | ASSET-081 Foundry Belt city kit, set f (Blender-scripted wall, trim, roof and clutter pieces and the trim atlas) | keep |  | This is good for now. I'll reassess the district and give more feedback. | 2026-11-21T01:08:51.388Z |
 | art-asset-082 | ASSET-082 Garage UI rework, three layout directions (A Overwatch loadout, B JSR graffiti workshop, C State-terminal hack rig) | keep | ASSET-082-r3-bay-plate.jpg, ASSET-082-r3-feed-dz33.jpg, ASSET-082-r3-feed-spooky-j.jpg, ASSET-082-r3-bay-1.jpg, ASSET-082-r3-dao-1.jpg, ASSET-082-r3-dz33-1.jpg |  | 2026-11-21T01:11:08.645Z |
 | q-plans-heat | How hard should taking Plans hit the Crackdown meter? | see-note |  | The crackdown meter is for the whole campaign actually fix that. It's like risk of rain 2.  | 2026-11-21T01:16:35.853Z |
+| dec-gdd-d154 | GDD-D154 (2026-11-21) | accept |  | What is sweep in this context | 2026-11-21T01:53:29.896Z |
+| q-branch-cleanup | Delete old branches? | Delete A, and C after the check |  |  | 2026-11-21T01:50:59.703Z |
+| q-crack-death | Campaign Crackdown: does a death keep the points from the lost mission? | Keep the points (recommended) |  |  | 2026-11-21T01:47:48.479Z |
+| q-crack-pace | Campaign Crackdown: how fast should it climb across the campaign? | Every 1,250 (harsher) |  |  | 2026-11-21T01:47:08.722Z |
+| q-crack-plans | Campaign Crackdown: how much should taking Plans add? | +2,500 (a whole tier) |  | Refer to as stolen plans. Make sure use understand the trade off with warning.  | 2026-11-21T01:49:39.357Z |
+| q-crack-wipe | Campaign Crackdown: what should Wipe the file do now? | Minus 1,000 (recommended) |  | Let's call it expunge records.  | 2026-11-21T01:50:36.818Z |
+| q-d90-opener | Level-1 opener (GDD-D90): keep or retire? | Retire D90 |  |  | 2026-11-21T01:51:48.133Z |
+| q-splash-underpass-r9 | Drop splash r9: the Undercity underpass is now the canon painting itself | Use the dark reveal instead |  |  | 2026-11-21T01:45:15.202Z |

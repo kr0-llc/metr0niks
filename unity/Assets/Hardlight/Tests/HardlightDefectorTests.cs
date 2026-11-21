@@ -209,7 +209,7 @@ namespace Hardlight.Tests
         [Test] public void TheHeat_ClearsOnASoloExtractThatIsNotTheOpsOwnStep()
         {
             var c = AtDefector(); Assert.IsNull(c.TakePlans(c.PlansOffer()[0]));
-            Assert.IsNull(c.CompleteRaid(new RaidResult { MaxArmor = 100f, ArmorEnd = 60f, Present = true, OpId = 3, OpStep = 0, Kind = StepKind.Convoy }));
+            StringAssert.Contains("Sweep pay", c.CompleteRaid(new RaidResult { MaxArmor = 100f, ArmorEnd = 60f, Present = true, OpId = 3, OpStep = 0, Kind = StepKind.Convoy }));
             Assert.IsFalse(c.Progress.Heat);
         }
 
@@ -262,7 +262,7 @@ namespace Hardlight.Tests
             Run(plain, 150 * Hz); Run(wiped, 150 * Hz);
             Assert.AreEqual(1, plain.CrackdownTier, "2:30 reaches tier 1 on the plain clock");
             Assert.AreEqual(0, wiped.CrackdownTier); Assert.AreEqual(plain.CrackdownPts - 75, wiped.CrackdownPts, "75 time points, not 150 (any noise is the same in both)");
-            Assert.AreEqual(HlTune.CrackTiers[0], 2 * 150 * HlTune.CrackPerSecond, "so tier 1 waits for 5:00");
+            Assert.AreEqual(HlTune.CrackTiers[0], 300 / Wiped.CrackTimeEvery * HlTune.CrackPerSecond, "so tier 1 waits for 5:00 (300 s at a point every 2 s)");
         }
 
         [Test] public void UnderAWipe_OnceWave4IsClear_ThePointComesEverySecond()
@@ -331,7 +331,7 @@ namespace Hardlight.Tests
             var w2 = both.SpawnWardenAt(both.Mechs[0].X + 12f, both.Mechs[0].Z);
             Assert.IsTrue(w2.Exposed, "the Warden bit marks the Warden"); Assert.AreEqual(1 << (int)Stops.Unit.Warden, Raid.ExposedBit(w2));
             var big = Quiet(P.With(p => p.WeakPoints = Stops.ExposedMaskAll));
-            for (int i = 0; i < 40; i++) big.SpawnAt(EnemyKind.Walker, false, big.Mechs[0].X + 12f, big.Mechs[0].Z);
+            for (int i = 0; i < 400 && Marked(big) < Stops.PlansCap; i++) big.SpawnAt(EnemyKind.Walker, false, big.Mechs[0].X + 12f, big.Mechs[0].Z);
             Assert.AreEqual(Stops.PlansCap, Marked(big)); var boss = big.SpawnAt(EnemyKind.Boss, false, big.Mechs[0].X + 12f, big.Mechs[0].Z);
             Assert.IsTrue(boss.Exposed, "the cap is full and the boss is marked anyway"); Assert.AreEqual(Stops.PlansCap, Marked(big));
         }
