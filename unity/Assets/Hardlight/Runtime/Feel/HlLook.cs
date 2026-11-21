@@ -39,9 +39,18 @@ namespace Hardlight.Runtime.Feel
         static readonly int WorldLineId = Shader.PropertyToID("_HlWorldLineWeight");
 
         /// Foundry kit glow schedule (review item 4c): the C# twin of HlInkLit's _KitWin block, pinned by HardlightKitLookTests. A pane's
-        /// vertex alpha is its lit roll: 255 always lit (furnace band, north lights), else roll = a / 254 (KitPlan.LitRoll / 100 fits in 0..254).
-        /// Lit share rises from KitWinDayShare to KitWinNightShare with the window schedule _HlNeon.x; lit glow gains 1 to KitWinNightGain.
+        /// vertex alpha is its lit roll: 255 always lit (furnace band, shop neon), else roll = a / 254 (KitPlan.LitRoll / 100 fits in 0..254).
+        /// Lit share rises from KitWinDayShare to KitWinNightShare with the window schedule _HlNeon.x; lit glow gains to KitWinNightGain.
         public const float KitWinDayShare = 0.16f, KitWinNightShare = 0.60f, KitWinSwitch = 0.01f, KitWinNightGain = 1.2f;
+        /// Fix round W (e, walkthrough and final captures: the day pass read as lit windows): by day a lit window glows at KitWinDayGain of
+        /// its glow and the always-lit amber furnace band at KitBandDayGain, rising to KitWinNightGain with the window schedule; shop neon
+        /// (pink, cyan: not amber) keeps 1. A pane is amber when its vertex blue times KitAmberBlue is under its red (amber ffb82a: blue 0.02).
+        public const float KitWinDayGain = 0.3f, KitBandDayGain = 0.5f, KitAmberBlue = 6f;
+        /// Fix round W (final captures, high night: the sawtooth north lights were the brightest thing in the frame): a lit pane whose face
+        /// looks up (normal y over KitUpNy: the north light's glazed head, KitMeshes.Cap) glows at KitNorthGain, its lit albedo at KitNorthAlbedo.
+        /// Look pass 2026-11-21 (sawtooth glare: at night every hall roof read as one sheet of yellow from above): the threshold drops to
+        /// 0.1 so the steep glazing counts too (walls are 0), the glow to 0.2 and the lit albedo to 0.3, so a lit roof is a warm line in the grade.
+        public const float KitUpNy = 0.1f, KitNorthGain = 0.2f, KitNorthAlbedo = 0.3f;
         public const byte KitAlwaysLit = 255;
         /// The vertex alpha for a pane whose roll is 0..99 (KitPlan.LitRoll): 0..251, so roll r reads back as r / 100 in the shader.
         public static byte KitRollAlpha(int roll) => (byte)Mathf.Clamp(Mathf.RoundToInt(Mathf.Clamp(roll, 0, 99) * 2.54f), 0, 254);
@@ -52,8 +61,17 @@ namespace Hardlight.Runtime.Feel
             float r = a / 254f, share = Mathf.Lerp(KitWinDayShare, KitWinNightShare, Mathf.Clamp01(wt));
             return Mathf.Clamp01((share - r) / KitWinSwitch);
         }
-        /// The emission gain of a lit kit pane at window schedule wt.
-        public static float KitGlowGain(float wt) => Mathf.Lerp(1f, KitWinNightGain, Mathf.Clamp01(wt));
+        /// Whether a glow vertex colour is the amber (furnace band, windows, north lights) rather than shop neon.
+        public static bool KitAmber(Color32 c) => c.b * KitAmberBlue < c.r;
+        /// The emission gain of a lit kit pane at window schedule wt: a scheduled pane (alpha under 255) from KitWinDayGain, an always-lit
+        /// amber band from KitBandDayGain, shop neon from 1, each to KitWinNightGain; an upward face (north light) at KitNorthGain of that.
+        /// The gain of an always-lit pane that is not amber (shop neon): 1 to KitWinNightGain, the one gain every pane had before fix round W.
+        public static float KitGlowGain(float wt) => KitGlowGain(wt, KitAlwaysLit, false);
+        public static float KitGlowGain(float wt, byte a, bool amber = true, bool up = false)
+        {
+            float day = a < KitAlwaysLit ? KitWinDayGain : amber ? KitBandDayGain : 1f;
+            return Mathf.Lerp(day, KitWinNightGain, Mathf.Clamp01(wt)) * (up ? KitNorthGain : 1f);
+        }
 
         [Header("Lines (px at 1080p)")]
         public float Silhouette = 3f, Interior = 0.9f, InteriorDarkness = 0.7f, ThinFrom = 30f;
@@ -162,7 +180,8 @@ namespace Hardlight.Runtime.Feel
         public void ApplyAt(float t, bool full)
         {
             T = t; appliedT = t;
-            var v = HlDayNight.Blend(t);
+            bool foundryNow = HlFogRules.IsFoundry(runner != null ? runner.Raid : null);
+            var v = HlDayNight.Blend(t, foundryNow);   // fix round W (e): the Foundry's own overcast day key; the Undercity keeps Day
             bool neon = NeonOn, low = LookProfile.LowQuality;
             if (ink == null) ink = FindAnyObjectByType<InkLook>();   // Init finds it; a profile applied before Init (or in a test) looks it up here
             if (full || dirLights == null)
@@ -176,6 +195,7 @@ namespace Hardlight.Runtime.Feel
             if (writeLook)
             {
                 RenderSettings.fogColor = v.FogColor; RenderSettings.fogStartDistance = v.FogStart; RenderSettings.fogEndDistance = v.FogEnd;
+                fogStart0 = v.FogStart; fogEnd0 = v.FogEnd; highApplied = -1f;   // the height ease (LateUpdate, ApplyHigh) stretches these
                 RenderSettings.ambientLight = v.Ambient;
                 if (runner != null && runner.Cam != null) runner.Cam.backgroundColor = v.Background;
                 foreach (var l in dirLights) if (l != null) { l.color = v.Key; l.intensity = v.KeyIntensity; }
@@ -206,6 +226,32 @@ namespace Hardlight.Runtime.Feel
             Applied = t > 0.5f ? 1 : 0;
         }
         float lobes; bool satSaved; float satOrig;
+
+        // ---- fog from above (fix round W, item d): as the raid camera rises over the Foundry street the far cover eases, so roofs keep
+        // their contrast from 60 m up: the linear fog's distances stretch (HlFogRules.HighFogStretch), the ink pass's neon haze is cut and
+        // turns from the lavender lobes toward the night sky's indigo, and far world lines keep more ink (_HlHighFog, HlInkOutline); the
+        // street fog's own cover and colour ease in HlLookFog. All zero at eye height (HlFogRules.HighEase is 0 to HighFrom metres over the
+        // street), so the rainy street keeps its mood exactly. Foundry only (`HlFogRules.HighEaseOn` is the A/B); every frame, no allocation.
+        static readonly int HighFogId = Shader.PropertyToID("_HlHighFog");
+        float fogStart0 = -1f, fogEnd0 = -1f, highApplied = -1f;
+        /// The height ease last applied (0 at the street, 1 high); tests and the dev console read it.
+        public float HighEaseNow { get; private set; }
+        void ApplyHigh()
+        {
+            float e = 0f;
+            var cam = runner != null ? runner.Cam : null;
+            if (HlFogRules.HighEaseOn && cam != null && HlFogRules.IsFoundry(runner.Raid))
+                e = HlFogRules.HighEase(cam.transform.position.y - (Weather != null ? Weather.StreetY : 0f));
+            HighEaseNow = e;
+            if (e == highApplied) return;
+            highApplied = e;
+            Shader.SetGlobalVector(HighFogId, HlFogRules.HighGlobal(e));
+            if (fogStart0 >= 0f && (T > 0f || InkV2))
+            {
+                float k = HlFogRules.FogStretch(e);
+                RenderSettings.fogStartDistance = fogStart0 * k; RenderSettings.fogEndDistance = fogEnd0 * k;
+            }
+        }
 
         // ---- Day to night: the ink-pass grade and haze (_HlNeon), window runs (_HlWinSeed), sign spill and pool lights (HlNeonSpill), lamps, rain
         // (HlWeather), bloom and LUT (HlNeonPost). Every channel is a continuous function of the blend (HlDayNight); none steps.
@@ -341,7 +387,7 @@ namespace Hardlight.Runtime.Feel
             var vol0 = FindAnyObjectByType<Volume>();
             if (satSaved) { if (vol0 != null && vol0.sharedProfile != null && vol0.sharedProfile.TryGet(out ColorAdjustments g0)) g0.saturation.Override(satOrig); }
             if (neonPost != null) neonPost.Release(vol0 != null ? vol0.sharedProfile : null);   // bloom back, no ColorLookup, LUT freed
-            Shader.SetGlobalVector(NeonId, Vector4.zero); Shader.SetGlobalVector(DaySkyId, Vector4.zero);
+            Shader.SetGlobalVector(NeonId, Vector4.zero); Shader.SetGlobalVector(DaySkyId, Vector4.zero); Shader.SetGlobalVector(HighFogId, Vector4.zero);
             RenderPipelineManager.beginCameraRendering -= Enqueue;
             Shader.SetGlobalVector(FadeId, Vector4.zero);
             if (outlineMat != null) CoreUtils.Destroy(outlineMat);
@@ -476,6 +522,7 @@ namespace Hardlight.Runtime.Feel
             }
             if (appliedV2 != InkV2) { appliedV2 = InkV2; if (runner != null) runner.InkGrade(); ApplyProfile(); }   // A/B in Play: the grade values follow the toggle, the profile over them
             Shader.SetGlobalVector(SkyId, SkyHaze);
+            ApplyHigh();
             float camAz = runner != null && runner.Cam != null ? Mathf.Atan2(runner.Cam.transform.forward.x, runner.Cam.transform.forward.z) : 0f;
             Shader.SetGlobalVector(SkyNeonId, new Vector4(lobes, camAz, 0f, 0f));
             if (runner == null || runner.Actors == null || runner.Actors.Mechs.Count == 0) return;

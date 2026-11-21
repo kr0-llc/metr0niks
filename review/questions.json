@@ -2609,6 +2609,33 @@
       ],
       "from": "art-director",
       "added": "2026-11-21",
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "kr0 2026-11-21 on the Review Desk (sub-20261121095955-496): \"Keep both, build them\". r12 is the smelter row and freight yard splash; recorded in art/specs/ASSET-055-ui-drop-splash-mockups.md. Build needs kr0's PC."
+    },
+    {
+      "id": "q-garage-panel-layout",
+      "kind": "question",
+      "title": "Garage right panel: three layouts to pick from",
+      "ask": "You didn't like the layout inside the right panel (36-r4). Three mockups, drawn over the live garage with the real item art and fonts, ARM R with the shotgun picked. A Tile grid: big stats on top, the slot's parts as picture tiles two across (about 4 show without scrolling). B Compare: what is on the frame next to what you picked, the stats with the change, then slim rows with a thumbnail (5 or 6 show). C Hero and strip: the picked part big on top, the three stats as large number chips, the slot's parts as a strip of thumbnails. In all three BUY or FIT and UPGRADE sit at the foot, just above DROP IN. Pick one (or mix, say what in the note) and I build it.",
+      "options": [
+        "A Tile grid",
+        "B Compare",
+        "C Hero and strip",
+        "Mix (say what in the note)"
+      ],
+      "links": [
+        "art/hardlight/garage-pass/panel-alts/",
+        "art/hardlight/garage-pass/rework/36-r4-frame-centred-kr0-tag.png"
+      ],
+      "images": [
+        "art/hardlight/garage-pass/panel-alts/panel-alts-side-by-side.jpg",
+        "art/hardlight/garage-pass/panel-alts/panel-alt-A.jpg",
+        "art/hardlight/garage-pass/panel-alts/panel-alt-B.jpg",
+        "art/hardlight/garage-pass/panel-alts/panel-alt-C.jpg"
+      ],
+      "from": "implementer (garage thread)",
+      "added": "2026-11-21",
       "status": "open"
     }
   ]

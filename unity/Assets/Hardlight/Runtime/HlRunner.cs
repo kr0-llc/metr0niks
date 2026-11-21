@@ -230,6 +230,7 @@ namespace Hardlight.Runtime
 
         public void Restart(Loadout loadout, int level, LevelPlan plan)
         {
+            HlPhoto.Clear();   // photo mode ends with the raid it was set in
             var spec = TakeSpec();
             var sw = System.Diagnostics.Stopwatch.StartNew();
             Feed = null; netRaid = false; LocalIdx = 0; InputMuted = false; SyncProgress = 1f;
@@ -394,6 +395,7 @@ namespace Hardlight.Runtime
         // A networked raid from the host's setup; also the resync and rejoin path (a second Start rebuilds from the log).
         public void StartNetRaid(RaidSetup s, INetFeed feed)
         {
+            HlPhoto.Clear();   // photo mode ends with the raid it was set in (as Restart)
             Feed = feed; LocalIdx = Mathf.Clamp(feed.LocalSlot, 0, s.Players - 1); Seed = s.Seed; netRaid = true; InputMuted = false;
             Raid = s.Build(); Log = s.NewLog(); Flags.Clear(); Flags.Silent = false;
             Raid.SetPropaganda(global::Hardlight.Runtime.Dressing.PropagandaTargets.For(Raid.District, Raid.Seed));   // GDD-D135: same list on every machine (same seeds)

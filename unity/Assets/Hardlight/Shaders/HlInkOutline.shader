@@ -45,6 +45,10 @@ Shader "Hardlight/InkOutline"
             // ink v2 world silhouettes keep at least HlLook.WorldSilPx (2 px at 1080p) out to 140 m and stay full ink to there; normal-only
             // seams thin and fade between 30 and 70 m. A plain global float: no keyword, no variant, no extra taps.
             float _HlWorldLineWeight;
+            // Fog from above (fix round W, item d; HlFogRules.HighGlobal, set by HlLook from the camera's height over the Foundry street;
+            // zero at eye height and wherever no look runs): x the share of the neon haze cut, y how far the haze colour goes from the
+            // lavender lobes to the sky top's indigo, z the share of the far world line fade cut. A plain global: no keyword, no variant.
+            float4 _HlHighFog;
 
             // Night (BOARD District ambience item 3): two neon lobes in the low cloud, pink about 50 degrees left and cyan 50 degrees
             // right of where the camera looks, so the city's two sides bounce their own colour. Zero when the lobes are off.
@@ -270,8 +274,8 @@ Shader "Hardlight/InkOutline"
                     {
                         // neon haze in depth: towers past 60 m sit in the pink and cyan lobes; actors keep their own colour (government red reads)
                         float3 wsH = ComputeWorldSpacePosition(uv, raw, UNITY_MATRIX_I_VP);
-                        float hz = HlNeonHaze(cd0, wsH.y) * (1.0 - actorNear) * (1.0 - _InkNetsight) * _HlNeon.z;
-                        col = lerp(col, _InkSkyBottom.rgb + HlNeonLobes(uv) * 0.45, hz);
+                        float hz = HlNeonHaze(cd0, wsH.y) * (1.0 - actorNear) * (1.0 - _InkNetsight) * _HlNeon.z * (1.0 - _HlHighFog.x);
+                        col = lerp(col, lerp(_InkSkyBottom.rgb + HlNeonLobes(uv) * 0.45, _InkSkyTop.rgb, _HlHighFog.y), hz);
                     }
                 }
                 else
@@ -302,21 +306,24 @@ Shader "Hardlight/InkOutline"
                     col = lerp(col, _InkLineColor.rgb * 1.6, saturate(lnN + lnM * 0.8 + lnF) * (1.0 - _InkNetsight));
                     float2 mw = float2(az * 31.0 * 7.0, el * 150.0);
                     float2 mcell = floor(mw);
-                    float mlit = step(0.82, InkNoise2(mcell * 1.71 + 2.0)) * step(0.3, frac(mw.x)) * step(0.3, frac(mw.y)) * midB * (1.0 - nearB);
+                    // the skyline's rooms follow the window schedule (look pass 2026-11-21: by day the whole sky band twinkled pink and cyan
+                    // over the overcast grade): at a quarter strength by day, full as the night comes in
+                    float skyWin = lerp(0.25, 1.0, saturate(_HlNeon.x));
+                    float mlit = step(0.82, InkNoise2(mcell * 1.71 + 2.0)) * step(0.3, frac(mw.x)) * step(0.3, frac(mw.y)) * midB * (1.0 - nearB) * skyWin;
                     col = lerp(col, lerp(float3(1.0, 0.8, 0.6), float3(0.5, 0.85, 1.0), step(0.5, InkNoise2(mcell + 5.0))) * 0.8, mlit * 0.65 * (1.0 - _InkNetsight));
                     col *= 1.0 - 0.06 * step(0.5, frac(el * 90.0 + InkNoise2(float2(az * 6.0, 1.0)) * 3.0)) * (1.0 - nearB);
                     float2 wc = float2(az * 41.0 * 9.0, el * 190.0);
                     float2 cell = floor(wc);
                     float lit = step(0.9, InkNoise2(cell * 1.37 + 4.0)) * step(0.35, frac(wc.x)) * step(0.35, frac(wc.y));
                     float3 winCol = lerp(float3(1.0, 0.82, 0.55), lerp(float3(1.0, 0.31, 0.6), float3(0.27, 0.88, 1.0), step(0.5, InkNoise2(cell + 9.0))), step(0.5, InkNoise2(cell * 0.7 + 2.0)));
-                    col = lerp(col, winCol, lit * nearB * (1.0 - _InkNetsight) * 0.9);
+                    col = lerp(col, winCol, lit * nearB * (1.0 - _InkNetsight) * 0.9 * skyWin);
                 }
 
                 float3 lineCol = lerp(_InkLineColor.rgb, _InkNetLineColor.rgb, _InkNetsight);
                 float3 worldLineCol = lineCol;
                 // v2 (finding 8): far world lines go lighter towards the haze; actors keep full ink
                 // (line hierarchy: a silhouette keeps full ink to 140 m, a seam lightens from 40 m as before)
-                if (v2) worldLineCol = lerp(lineCol, unity_FogColor.rgb, smoothstep(lerp(40.0, 140.0, wl * step(inner, sil)), 250.0, cd) * 0.85 * (1.0 - actorNear) * (1.0 - _InkNetsight));
+                if (v2) worldLineCol = lerp(lineCol, unity_FogColor.rgb, smoothstep(lerp(40.0, 140.0, wl * step(inner, sil)), 250.0, cd) * 0.85 * (1.0 - actorNear) * (1.0 - _InkNetsight) * (1.0 - _HlHighFog.z));
                 col = lerp(col, worldLineCol, edge * _InkLine.w);
                 col = lerp(col, lineCol, actorLine * _InkLine.w);
 

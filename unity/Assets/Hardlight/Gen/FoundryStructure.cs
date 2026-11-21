@@ -14,6 +14,12 @@ namespace Hardlight.Gen
         // The stream: the seed folded with its own constants (the layout uses seed * 31 + 7, the mission seed * 0x2545F491 + 0x5173).
         public const int AlikeM = 32;   // K5: same-kind housing this close (rect to rect, metres) is never alike in both floors and mass colour
 
+        /// <summary>Diagnostics (tests): each south-north hall pair the bridge pass looks at, and the first gate it fails ("passes" when it can
+        /// hold a bridge). Null in play.</summary>
+        public static Action<string> BridgeTrace;
+        /// <summary>The bridge's per-position gates, in the order they are checked.</summary>
+        public static readonly string[] BridgeGates = { "the 8 m chunk column", "a mark within 8 m of the south end", "a mark within 8 m of the north end", "a mark within 8 m of the lip", "a lane cell", "a plaza cell", "a street cell or west of the canyon street", "a solid cell in the span", "a solid cell under the lip" };
+
         public static Rng StreamFor(int seed) => new Rng(unchecked(seed * 0x3C6EF35F + 0x1B873593));
 
         public static void Build(FoundryLevel f, int seed, List<Rect2> keep, List<Rect2> plazas)
@@ -496,42 +502,73 @@ namespace Hardlight.Gen
 
             // At most one: a south-row hall to the facing north-row hall, overlapping in x by BridgeW plus BridgeEdgeIn each side, top flush with
             // the lower roof and the other end (its sawtooth included) within RoofClimb, the underside BridgeUnder or more, ends BridgeMarkM off
-            // every mark. It hangs from the end whose roof it meets and stops a joint short of the other (BridgeJointMax at most), outside that
-            // hall's 8 m chunk cell, so District cuts it into plain blocks held by one hall: shoot that end out and it falls.
+            // every mark. It hangs from the end with the shorter raw joint and stops outside the other hall's 8 m chunk cell, so District cuts it
+            // into plain blocks held by one hall: shoot that end out and it falls. The raw joint is the far wall's offset in its cell (fixed by
+            // section 12's hall edges); over BridgeJointMax a landing lip (section 13, fix round W) hangs from the far wall inside that hall's own
+            // cell, the bridge's width and thickness, top flush, and stops BridgeLipJoint short of the bridge end: it falls with the far hall. A
+            // pair with a 1-3 m raw joint needs no lip and is always preferred, so a seed that had a bridge keeps the same one.
             public void PlaceBridge()
             {
                 var ca = p.CanyonArea; var south = new List<int>(); var north = new List<int>();
                 for (int i = 0; i < f.Halls.Count; i++) { var h = f.Halls[i]; if (!ca.Contains(h.X0, h.Z0)) continue; (h.Z0 == ca.Z0 ? south : north).Add(i); }
                 var streets = new List<Rect2>(); foreach (var st in p.Streets) streets.Add(st.Area);
-                var cands = new List<ConveyorBridge>(); int L = p.Lattice, C = p.BridgeChunk;   // C: District's upper chunk cell (HlTune.UpperChunk)
+                var lanes = LaneBand(p);
+                var plain = new List<ConveyorBridge>(); var lipped = new List<ConveyorBridge>(); int L = p.Lattice, C = p.BridgeChunk;   // C: District's upper chunk cell (HlTune.UpperChunk)
                 foreach (int si in south)
                     foreach (int ni in north)
                     {
                         Rect2 s = f.Halls[si], n = f.Halls[ni];
                         int ox0 = Math.Max(s.X0, n.X0), ox1 = Math.Min(s.X1, n.X1), span = n.Z0 - s.Z1;
-                        if (span <= 0 || span > p.BridgeSpanMax) continue;
-                        int hs = TopM(g, s.X0 + 1, s.Z1 - 1), hn = TopM(g, n.X0 + 1, n.Z0 + p.ToothD), top = Math.Min(hs, hn);
-                        if (hs - top > p.RoofClimb || hn + p.ToothH - top > p.RoofClimb || top - p.BridgeT < p.BridgeUnder) continue;
-                        // the joint: hang from the south hall (ends one cell short of the north hall's chunk cell) or the north one
-                        int eS = Math.Min(n.Z0 - 1, n.Z0 / C * C), jS = n.Z0 - eS;
-                        int sN = Math.Max(s.Z1 + 1, ((s.Z1 - 1) / C + 1) * C), jN = sN - s.Z1;
-                        bool held = jS <= jN; int j = held ? jS : jN;
-                        if (j > p.BridgeJointMax) continue;
-                        int z0 = held ? s.Z1 : sN, z1 = held ? eS : n.Z0;
-                        for (int bx = (ox0 + p.BridgeEdgeIn + L - 1) / L * L; bx + p.BridgeW + p.BridgeEdgeIn <= ox1; bx += L)
+                        string why = null; int gate = -1; bool needsLip = false;
+                        if (span <= 0 || span > p.BridgeSpanMax) why = BridgeTrace == null ? "-" : "no pair facing within " + p.BridgeSpanMax + " m";
+                        int hs = 0, hn = 0, top = 0;
+                        if (why == null)
                         {
-                            if (bx / C != (bx + p.BridgeW - 1) / C) continue;           // one chunk column, so one hall chunk holds each end
-                            var r = new Rect2(bx, z0, bx + p.BridgeW, z1);
-                            var e0 = new Rect2(bx, s.Z1 - p.BridgeW, bx + p.BridgeW, s.Z1); var e1 = new Rect2(bx, n.Z0, bx + p.BridgeW, n.Z0 + p.BridgeW);
-                            if (NearMark(e0, p.BridgeMarkM) || NearMark(e1, p.BridgeMarkM) || Hits(LaneBand(p), r) || Hits(plazas, r) || Hits(streets, r) || r.X0 < p.Streets[7].Area.X1) continue;   // K7: over no street, east of the canyon street
-                            if (Solid(new Rect2(r.X0, r.Z0, r.X1, r.Z1), top)) continue;
-                            cands.Add(new ConveyorBridge { Built = true, Rect = r, Top = top, Bottom = top - p.BridgeT, South = si, North = ni, Joint = j, HeldSouth = held });
+                            hs = TopM(g, s.X0 + 1, s.Z1 - 1); hn = TopM(g, n.X0 + 1, n.Z0 + p.ToothD); top = Math.Min(hs, hn);
+                            if (hs - top > p.RoofClimb) why = "the south roof over the climb";
+                            else if (hn + p.ToothH - top > p.RoofClimb) why = "the tooth box";
+                            else if (top - p.BridgeT < p.BridgeUnder) why = BridgeTrace == null ? "-" : "underside under " + p.BridgeUnder + " m";
                         }
+                        if (why == null)
+                        {
+                            // the raw joint: hang from the south hall (ends one cell short of the north hall's chunk cell) or the north one
+                            int eS = Math.Min(n.Z0 - 1, n.Z0 / C * C), jS = n.Z0 - eS;
+                            int sN = Math.Max(s.Z1 + 1, ((s.Z1 - 1) / C + 1) * C), jN = sN - s.Z1;
+                            bool held = jS <= jN; int j = held ? jS : jN;
+                            bool lip = j > p.BridgeJointMax; int joint = lip ? p.BridgeLipJoint : j; needsLip = lip;
+                            int z0 = held ? s.Z1 : sN, z1 = held ? eS : n.Z0;
+                            int lz0 = held ? eS + joint : s.Z1, lz1 = held ? n.Z0 : sN - joint;   // the lip, in the far hall's cell
+                            for (int bx = (ox0 + p.BridgeEdgeIn + L - 1) / L * L; bx + p.BridgeW + p.BridgeEdgeIn <= ox1; bx += L)
+                            {
+                                var r = new Rect2(bx, z0, bx + p.BridgeW, z1); var lr = lip ? new Rect2(bx, lz0, bx + p.BridgeW, lz1) : default;
+                                var e0 = new Rect2(bx, s.Z1 - p.BridgeW, bx + p.BridgeW, s.Z1); var e1 = new Rect2(bx, n.Z0, bx + p.BridgeW, n.Z0 + p.BridgeW);
+                                int at;
+                                if (bx / C != (bx + p.BridgeW - 1) / C) at = 0;           // one chunk column, so one hall chunk holds each end
+                                else if (NearMark(e0, p.BridgeMarkM)) at = 1;
+                                else if (NearMark(e1, p.BridgeMarkM)) at = 2;
+                                else if (lip && NearMark(lr, p.BridgeMarkM)) at = 3;
+                                else if (Hits(lanes, r) || (lip && Hits(lanes, lr))) at = 4;   // K7: over no lane, plaza or street, east of the canyon street
+                                else if (Hits(plazas, r) || (lip && Hits(plazas, lr))) at = 5;
+                                else if (Hits(streets, r) || (lip && Hits(streets, lr)) || r.X0 < p.Streets[7].Area.X1) at = 6;
+                                else if (Solid(r, top)) at = 7;
+                                else if (lip && Solid(lr, top)) at = 8;
+                                else at = 9;
+                                if (at > gate) gate = at;
+                                if (at < 9) continue;
+                                var c = new ConveyorBridge { Built = true, Rect = r, Top = top, Bottom = top - p.BridgeT, South = si, North = ni, Joint = joint, HeldSouth = held, Lip = lr };
+                                (lip ? lipped : plain).Add(c);
+                            }
+                            if (gate < 0) why = BridgeTrace == null ? "-" : "x overlap under " + (p.BridgeW + 2 * p.BridgeEdgeIn) + " m";
+                            else if (gate < 9) why = BridgeGates[gate];
+                        }
+                        if (BridgeTrace != null) BridgeTrace($"S{si} {s} N{ni} {n}: {why ?? (needsLip ? "passes with a landing lip" : "passes")}");
                     }
+                var cands = plain.Count > 0 ? plain : lipped;
                 if (cands.Count == 0) return;
                 var b = cands[Range(0, cands.Count - 1)];
                 Box(b.Rect, b.Bottom, p.BridgeT - 1, Ink.Rust);
                 Box(b.Rect, b.Top - 1, 1, Ink.Ochre);                               // the belt deck, walkable
+                if (b.Lip.W > 0) { Box(b.Lip, b.Bottom, p.BridgeT - 1, Ink.Rust); Box(b.Lip, b.Top - 1, 1, Ink.Ochre); }   // the landing lip, flush
                 f.Bridge = b;
             }
 
@@ -579,7 +616,7 @@ namespace Hardlight.Gen
             bool TryPiece(RoofPieceKind kind, Rect2 r, Rect2 roof, int ht, int hall, int house)
             {
                 if (!roof.Grow(-p.CoverEdgeIn).Contains(r.X0, r.Z0) || !roof.Grow(-p.CoverEdgeIn).Contains(r.X1 - 1, r.Z1 - 1)) return false;
-                if (NearMark(r, p.CoverMarkM) || (f.Bridge.Built && r.Grow(p.CoverMarkM).Overlaps(f.Bridge.Rect))) return false;
+                if (NearMark(r, p.CoverMarkM) || (f.Bridge.Built && (r.Grow(p.CoverMarkM).Overlaps(f.Bridge.Rect) || (f.Bridge.Lip.W > 0 && r.Grow(p.CoverMarkM).Overlaps(f.Bridge.Lip))))) return false;   // a lip counts as the bridge's far end
                 foreach (var m in f.Level.Marks) if ((m.Kind == MarkKind.Perch || m.Kind == MarkKind.SniperSpot) && r.Grow(p.CoverPerchM).Contains(m.X, m.Z)) return false;   // no cover top is a launch pad to a perch (EX-5)
                 foreach (var o in f.RoofCover) if (o.Rect.Grow(p.Lattice).Overlaps(r)) return false;
                 int y = TopM(g, r.X0, r.Z0);

@@ -132,6 +132,46 @@ namespace Hardlight.Tests
             Assert.AreEqual(CommsBeat.None, p.Note(Ev(HlEv.EnemySpawn, 9, (int)EnemyKind.Boss)), "no raid to look the boss up in: say nothing");
         }
 
+        // playtest 2026-11-21: Convoy and Sabotage had no Krew line; each now says its job once, in the Krew's words or the fallback
+        [Test]
+        public void TheConvoyAndSabotageBeats_ComeFromTheirEvents_OncePerRaid()
+        {
+            var p = new CommsPicker { LocalIdx = 0 };
+            Assert.AreEqual(CommsBeat.ConvoyStart, p.Note(Ev(HlEv.ConvoyStart)));
+            Assert.AreEqual(CommsBeat.None, p.Note(Ev(HlEv.ConvoyStart)), "once");
+            Assert.AreEqual(CommsBeat.None, p.Note(Ev(HlEv.StopStart, 0, (int)Hardlight.Gen.StopKind.Capture)), "a plain stop says nothing");
+            Assert.AreEqual(CommsBeat.ForkAhead, p.Note(Ev(HlEv.StopStart, 3, (int)Hardlight.Gen.StopKind.Fork)));
+            Assert.AreEqual(CommsBeat.ConvoyDelivered, p.Note(Ev(HlEv.ConvoyDelivered)));
+            Assert.AreEqual(CommsBeat.SabotageStart, p.Note(Ev(HlEv.StrikeStart)));
+            Assert.AreEqual(CommsBeat.ChargeSet, p.Note(Ev(HlEv.ChargePlanted)));
+            Assert.AreEqual(CommsBeat.None, p.Note(Ev(HlEv.ChargePlanted)), "only the first charge");
+            Assert.AreEqual(CommsBeat.PickupLit, p.Note(Ev(HlEv.PickupLit)));
+            foreach (var b in new[] { CommsBeat.ConvoyStart, CommsBeat.TruckStalled, CommsBeat.ForkAhead, CommsBeat.ConvoyDelivered, CommsBeat.SabotageStart, CommsBeat.ChargeSet, CommsBeat.PickupLit })
+            {
+                Assert.IsTrue(CommsQueue.Side(b), b + " is a side beat: it waits its turn, never drops an Uplink beat");
+                Assert.IsNotNull(KrewLines.Load().Line(b, 4), b + " has words");
+                Assert.AreNotEqual(KrewSpeaker.None, KrewLines.Load().Speaker(b), b + " has a speaker");
+                Assert.LessOrEqual(CommsLines.For(b).Split(' ').Length, 8, "a fallback bark is at most 8 words: " + b);
+            }
+        }
+
+        [Test]
+        public void AStalledTruck_WithEveryPilotFar_IsSaidOnce()
+        {
+            var r = ConvoyFixtures.Make(); var m = r.Mechs[0];
+            var p = new CommsPicker { LocalIdx = 0 };
+            r.Truck.Arc = 0f; r.Truck.Rolling = false; r.Truck.Why = 0; m.X = r.Truck.X + 80f; m.Z = r.Truck.Z;
+            Assert.AreEqual(CommsBeat.ConvoyStart, p.Watch(r, m), "the opening line is watched: the first-tick event comes before the card meets the raid");
+            Assert.AreEqual(CommsBeat.None, p.Watch(r, m), "the truck has not rolled yet: the start line covers it");
+            r.Truck.Arc = 40f; m.X = r.Truck.X + 5f;
+            Assert.AreEqual(CommsBeat.None, p.Watch(r, m), "a pilot is with it");
+            m.X = r.Truck.X + 80f; r.Truck.Why = 1;
+            Assert.AreEqual(CommsBeat.None, p.Watch(r, m), "held by stop work, not by nobody");
+            r.Truck.Why = 0;
+            Assert.AreEqual(CommsBeat.TruckStalled, p.Watch(r, m));
+            Assert.AreEqual(CommsBeat.None, p.Watch(r, m), "once");
+        }
+
         [Test]
         public void TheJuggernautLanding_IsItsOwnBeat()
         {
@@ -266,6 +306,75 @@ namespace Hardlight.Tests
             Assert.AreEqual("WAVE 4/4 · 2 LEFT", HudText.WaveLine(r, 2), "still counts while some are left");
             Assert.IsNull(HudText.WaveLine(r, 0), "no WAVE 4/4 · 0 LEFT");
             r.Wave = 3; Assert.AreEqual("WAVE 3/4 · 0 LEFT", HudText.WaveLine(r, 0), "an earlier wave's clear is unchanged");
+        }
+
+        // ---- the Krew card takes over the old toasts and tips (UI follow-ups, 2026-11-21): one message per moment, the toast the fallback
+
+        const string SideLines = "{\"lines\":[{\"event\":\"Overheat\",\"speaker\":\"spooky-j\",\"variants\":[\"Heat lock. Ease off.\"]}," +
+            "{\"event\":\"EliteInbound\",\"speaker\":\"dao\",\"variants\":[\"Elite walker. Strip it.\"]}," +
+            "{\"event\":\"CrateOpened\",\"speaker\":\"dao\",\"variants\":[\"I will buy that.\"]}]}";
+
+        static Hud WithLines(string json) { var h = new Hud(); h.H.Comms.Lines = KrewLines.Parse(json); return h; }
+
+        [Test]
+        public void WhenTheKrewSaysOverheat_TheOverheatToastStaysQuiet()
+        {
+            using (var hud = WithLines(SideLines))
+            {
+                hud.H.OnEvent(Ev(HlEv.Overheat, 0));
+                Assert.AreEqual(CommsBeat.Overheat, hud.H.Comms.Queue.Current, "the card says it");
+                Assert.AreNotEqual("Overheated: guns locked", hud.H.ToastText);
+            }
+        }
+
+        [Test]
+        public void WithNoKrewWordsForOverheat_TheOldToastIsTheFallback()
+        {
+            using (var hud = WithLines(null))
+            {
+                hud.H.OnEvent(Ev(HlEv.Overheat, 0));
+                Assert.AreEqual("Overheated: guns locked", hud.H.ToastText);
+            }
+        }
+
+        [Test]
+        public void WhenTheKrewSaysEliteInbound_TheEliteToastStaysQuiet()
+        {
+            using (var hud = WithLines(SideLines))
+            {
+                hud.H.OnEvent(Ev(HlEv.EnemySpawn, 6, (int)EnemyKind.Walker, 1f));
+                Assert.AreEqual(CommsBeat.EliteInbound, hud.H.Comms.Queue.Current);
+                Assert.AreNotEqual("Elite walker inbound", hud.H.ToastText);
+            }
+        }
+
+        [Test]
+        public void WhenTheKrewSaysCrateOpened_TheCrateToastStaysQuiet()
+        {
+            using (var hud = WithLines(SideLines))
+            {
+                hud.H.OnEvent(Ev(HlEv.CratePicked, 0, 3)); hud.H.OnEvent(Ev(HlEv.CrateOpened, 0, 3));
+                Assert.AreEqual(CommsBeat.CrateOpened, hud.H.Comms.Queue.Current);
+                StringAssert.DoesNotContain("Salvage crate", hud.H.ToastText);
+            }
+        }
+
+        [Test]
+        public void ThePartnersCratePick_NeverQuietsMyOwnCrateToast()
+        {
+            var t = new CommsTakeover();
+            t.Quiet(Ev(HlEv.CratePicked, 1, 3), CommsBeat.CrateOpened);
+            Assert.IsTrue(t.Quiet(Ev(HlEv.CrateOpened, 1, 3), CommsBeat.None), "the partner's own opened event is the one the card said");
+            Assert.IsFalse(t.Quiet(Ev(HlEv.CrateOpened, 0, 3), CommsBeat.None), "a later crate of mine toasts");
+        }
+
+        [Test]
+        public void TheSideBeats_NameTheTipsTheyTakeOver()
+        {
+            Assert.AreEqual(TipId.Netsight, CommsTakeover.TipFor(CommsBeat.NetsightReady));
+            Assert.AreEqual(TipId.Overheat, CommsTakeover.TipFor(CommsBeat.Overheat));
+            Assert.AreEqual(TipId.Elite, CommsTakeover.TipFor(CommsBeat.EliteInbound));
+            Assert.IsNull(CommsTakeover.TipFor(CommsBeat.GetToUplink), "the Uplink beats have no tip of their own");
         }
     }
 }

@@ -1,16 +1,59 @@
 {
   "_about": "Pass lines for tools/playtest/preflight.ps1. A number over its max fails the preflight. Set from the d569751 build on kr0's PC (wave-4 fight ~234 fps in the Editor); tighten as the game settles, loosen only with a reason in the commit.",
-  "hash3600": { "seed": 4242, "windows": "10747992848330023559", "linuxPinNote": "2026-11-16: moved 7575992374064061633 -> 13570029618008085271 on purpose (sim round 2, plaza, event2 and charge sim changes since 82692ec8); identical in two runs at b6acb86e", "windowsStatus": "UNVERIFIED 2026-11-14: the Juggernaut slice left the Linux tick-3600 hash unchanged, so this pin should still match, but it can only be checked by preflight.ps1 on kr0's PC (-RecordHash there if it differs)", "linux": "10787150632522527934", "why": "Per platform (Mono Linux may differ from the Windows build; preflight.ps1 reads windows, preflight.sh reads linux; --record-hash writes only its own platform, an empty pin is a FAIL until recorded). StateHash at tick 3600 of the seed-4242 solo autopilot raid in the BUILD (e20683a, matched 3 of 3 runs). A change means the build plays differently: fine when sim rules changed on purpose, then re-record with -RecordHash / --record-hash" },
-  "buildMB": { "max": 600, "why": "zipped build was 114 MB at d569751; this is the unzipped folder" },
-  "bootToTitleS": { "max": 15, "why": "process start to the title screen" },
-  "dropInToFirstTickS": { "max": 6, "why": "Drop in to the first sim tick (district build, views, first frame)" },
-  "raidBuildMs": { "max": 3000, "why": "HlRunner.Restart: sim, district view, actors" },
-  "frameAvgMs": { "max": 16.7, "why": "60 fps average after the 3 s warm-up" },
-  "frameP99Ms": { "max": 33.4, "why": "1 frame in 100 may drop to 30 fps, no lower" },
-  "frameMaxMs": { "max": 250, "why": "one worst frame" },
-  "hitches50Ms": { "max": 5, "why": "frames over 50 ms in the measured raid" },
-  "reservedMB": { "max": 2048, "why": "Unity reserved memory at the end" },
-  "errors": { "max": 0, "why": "Debug.LogError and asserts in the player log" },
-  "exceptions": { "max": 0, "why": "exceptions in the player log" },
-  "badShaders": { "max": 0, "why": "renderers on a missing, unsupported or error shader, or a required Hardlight shader not in the build" }
+  "hash3600": {
+    "seed": 4242,
+    "windows": "10747992848330023559",
+    "linuxPinNote": "2026-11-21: moved 10787150632522527934 -> 5748694403613160810 on purpose (op 2 Foundry Belt, smarter mobs and walker menace, kill-gated collection, Convoy/Strike sim since ec96079c); identical in two runs at 4292c106",
+    "windowsStatus": "UNVERIFIED 2026-11-14: the Juggernaut slice left the Linux tick-3600 hash unchanged, so this pin should still match, but it can only be checked by preflight.ps1 on kr0's PC (-RecordHash there if it differs)",
+    "linux": "5748694403613160810",
+    "why": "Per platform (Mono Linux may differ from the Windows build; preflight.ps1 reads windows, preflight.sh reads linux; --record-hash writes only its own platform, an empty pin is a FAIL until recorded). StateHash at tick 3600 of the seed-4242 solo autopilot raid in the BUILD (e20683a, matched 3 of 3 runs). A change means the build plays differently: fine when sim rules changed on purpose, then re-record with -RecordHash / --record-hash"
+  },
+  "buildMB": {
+    "max": 750,
+    "why": "unzipped folder; raised 600 -> 750 on 2026-11-21 (4292c106 is 679 MB, zip 410 MB: Foundry Belt kit, op 2 art and garage frame art since the 404 MB 2026-11-18 build). Shrinking textures (5.4 MB uncompressed mech textures, 7 MB garage frame jpgs) is the follow-up, not a release blocker"
+  },
+  "bootToTitleS": {
+    "max": 15,
+    "why": "process start to the title screen"
+  },
+  "dropInToFirstTickS": {
+    "max": 6,
+    "why": "Drop in to the first sim tick (district build, views, first frame)"
+  },
+  "raidBuildMs": {
+    "max": 3000,
+    "why": "HlRunner.Restart: sim, district view, actors"
+  },
+  "frameAvgMs": {
+    "max": 16.7,
+    "why": "60 fps average after the 3 s warm-up"
+  },
+  "frameP99Ms": {
+    "max": 33.4,
+    "why": "1 frame in 100 may drop to 30 fps, no lower"
+  },
+  "frameMaxMs": {
+    "max": 250,
+    "why": "one worst frame"
+  },
+  "hitches50Ms": {
+    "max": 5,
+    "why": "frames over 50 ms in the measured raid"
+  },
+  "reservedMB": {
+    "max": 2048,
+    "why": "Unity reserved memory at the end"
+  },
+  "errors": {
+    "max": 0,
+    "why": "Debug.LogError and asserts in the player log"
+  },
+  "exceptions": {
+    "max": 0,
+    "why": "exceptions in the player log"
+  },
+  "badShaders": {
+    "max": 0,
+    "why": "renderers on a missing, unsupported or error shader, or a required Hardlight shader not in the build"
+  }
 }

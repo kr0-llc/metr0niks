@@ -20,6 +20,8 @@ namespace Hardlight.Runtime.Ui
         None,
         NetsightReady, Overheat, EliteInbound, CrateOpened,                      // side beats: any time, words only from the lines file
         CrackdownRising, CrackdownHigh, CrackdownMax,                            // side beats (GDD-D137): Crackdown tiers 1, 3 and 5; these have fallback words
+        ConvoyStart, TruckStalled, ForkAhead, ConvoyDelivered,                   // side beats (playtest 2026-11-21): the Convoy said, not only shown; fallback words
+        SabotageStart, ChargeSet, PickupLit,                                     // side beats (playtest 2026-11-21): Sabotage's start, first charge, pickup
         GetToUplink, InReach, Activated, JuggernautIncoming, Grown, ZonePaused, ChargeDone,
     }
 
@@ -79,6 +81,14 @@ namespace Hardlight.Runtime.Ui
         public const string CrackdownRising = "State is waking up. Keep it moving.";
         public const string CrackdownHigh = "Crackdown is climbing. Heavies are coming.";
         public const string CrackdownMax = "Full crackdown. Finish it and get out.";
+        // playtest 2026-11-21: a Convoy and a Sabotage mission had no Krew line at all, so a new pilot was told nothing but the strip's words
+        public const string ConvoyStart = "Stay close. The truck only rolls with you.";
+        public const string TruckStalled = "Truck is stalled. Get back to it.";
+        public const string ForkAhead = "Fork. Stand in lane A or B.";
+        public const string ConvoyDelivered = "Cargo is ours. Get to the exit.";
+        public const string SabotageStart = "Charge every site. Then clear out.";
+        public const string ChargeSet = "Charge is set. Back off before it blows.";
+        public const string PickupLit = "Pickup is lit. Get there and hold E.";
 
         public static string For(CommsBeat b)
         {
@@ -92,6 +102,13 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.CrackdownRising: return CrackdownRising;
                 case CommsBeat.CrackdownHigh: return CrackdownHigh;
                 case CommsBeat.CrackdownMax: return CrackdownMax;
+                case CommsBeat.ConvoyStart: return ConvoyStart;
+                case CommsBeat.TruckStalled: return TruckStalled;
+                case CommsBeat.ForkAhead: return ForkAhead;
+                case CommsBeat.ConvoyDelivered: return ConvoyDelivered;
+                case CommsBeat.SabotageStart: return SabotageStart;
+                case CommsBeat.ChargeSet: return ChargeSet;
+                case CommsBeat.PickupLit: return PickupLit;
                 default: return null;
             }
         }
@@ -106,6 +123,9 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.Grown: case CommsBeat.ChargeDone: case CommsBeat.EliteInbound: case CommsBeat.CrateOpened: case CommsBeat.CrackdownRising: case CommsBeat.CrackdownMax: return KrewSpeaker.Dao;
                 case CommsBeat.CrackdownHigh: return KrewSpeaker.Dz33;   // she reads the State's traffic
                 case CommsBeat.Overheat: case CommsBeat.JuggernautIncoming: return KrewSpeaker.SpookyJ;
+                case CommsBeat.ConvoyStart: case CommsBeat.ConvoyDelivered: case CommsBeat.SabotageStart: case CommsBeat.PickupLit: return KrewSpeaker.Dao;   // the job and the pay
+                case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: return KrewSpeaker.SpookyJ;                                                       // the hardware
+                case CommsBeat.ForkAhead: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
                 default: return KrewSpeaker.None;
             }
         }
@@ -254,6 +274,12 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.ChargeDone: return Once(CommsBeat.ChargeDone);
                 case HlEv.Overheat: return LocalIdx < 0 || e.A == LocalIdx ? Once(CommsBeat.Overheat) : CommsBeat.None;
                 case HlEv.CratePicked: return Once(CommsBeat.CrateOpened);
+                case HlEv.ConvoyStart: return Once(CommsBeat.ConvoyStart);
+                case HlEv.StopStart: return e.B == (int)Hardlight.Gen.StopKind.Fork ? Once(CommsBeat.ForkAhead) : CommsBeat.None;
+                case HlEv.ConvoyDelivered: return Once(CommsBeat.ConvoyDelivered);
+                case HlEv.StrikeStart: return Once(CommsBeat.SabotageStart);
+                case HlEv.ChargePlanted: return Once(CommsBeat.ChargeSet);
+                case HlEv.PickupLit: return Once(CommsBeat.PickupLit);
                 case HlEv.CrackdownTier: return e.A == 1 ? Once(CommsBeat.CrackdownRising) : e.A == 3 ? Once(CommsBeat.CrackdownHigh) : e.A == 5 ? Once(CommsBeat.CrackdownMax) : CommsBeat.None;   // GDD-D137
                 case HlEv.EnemySpawn:
                     if (e.B == (int)EnemyKind.Boss) return IsJuggernaut(e.A) ? Once(CommsBeat.JuggernautIncoming) : CommsBeat.None;
@@ -274,11 +300,25 @@ namespace Hardlight.Runtime.Ui
         public CommsBeat Watch(Raid r, Mech m, bool canCast = false)
         {
             if (r == null || m == null) return CommsBeat.None;
+            // the mission's opening line: watched, not fed, since the raid's first-tick events reach the card before it has met the raid
+            // (Tick clears the picker and the queue for a new raid), so a ConvoyStart or StrikeStart event alone was never said (playtest 2026-11-21)
+            if (r.State == RaidState.Playing && !m.Dead)
+            {
+                if (r.Truck != null && !Said(CommsBeat.ConvoyStart)) return Once(CommsBeat.ConvoyStart);
+                if (r.Strikes.Count > 0 && !Said(CommsBeat.SabotageStart)) return Once(CommsBeat.SabotageStart);
+            }
             if (r.Phase == ExtractPhase.Approach && !Said(CommsBeat.Activated) && r.InReach(m)) return Once(CommsBeat.InReach);
             if (ExtractHud.Paused(r)) return Once(CommsBeat.ZonePaused);
             if (canCast && r.State == RaidState.Playing && !m.Dead) return Once(CommsBeat.NetsightReady);
+            if (TruckStalled(r)) return Once(CommsBeat.TruckStalled);
             return CommsBeat.None;
         }
+
+        /// The truck has rolled, now waits with no pilot near, and every living pilot is far from it (the strip says NO PILOT NEAR, but a pilot
+        /// chasing kills two blocks away is not looking at the strip).
+        public static bool TruckStalled(Raid r)
+            => r != null && r.Truck != null && r.State == RaidState.Playing && !r.Delivered && r.Truck.Alive && r.Truck.Arc > 1f
+               && !r.Truck.Rolling && r.Truck.Why == 0 && Hardlight.Runtime.Mission.MissionHudText.AllFar(r);
 
         CommsBeat Once(CommsBeat b) { if (Said(b)) return CommsBeat.None; said |= 1 << (int)b; return b; }
         public void Clear() => said = 0;
@@ -325,6 +365,39 @@ namespace Hardlight.Runtime.Ui
         }
 
         public void Clear() { Current = CommsBeat.None; Waiting = CommsBeat.None; Shown = 0f; }
+    }
+
+    // The Krew card takes over the HUD's old words for the same moment (UI follow-ups, kr0 2026-11-21): when it says NetsightReady, Overheat,
+    // EliteInbound or CrateOpened, the toast for that event and the tip for that moment stay quiet, so the player reads one message. A beat
+    // the lines have no words for is not said (CommsCard.Feed gives None), so the old toast or tip stays as the fallback. View only.
+    public sealed class CommsTakeover
+    {
+        int crateBy = -1;   // the pilot whose crate pick the card said: the CrateOpened right behind it (same tick) toasts nothing
+
+        /// The HUD's own toast for this event stays quiet: said is what CommsCard.Feed returned for the same event.
+        public bool Quiet(in HlEvent e, CommsBeat said)
+        {
+            switch (e.Type)
+            {
+                case HlEv.Overheat: return said == CommsBeat.Overheat;
+                case HlEv.EnemySpawn: return said == CommsBeat.EliteInbound;
+                case HlEv.CratePicked: crateBy = said == CommsBeat.CrateOpened ? e.A : -1; return false;
+                case HlEv.CrateOpened: { bool q = crateBy >= 0 && crateBy == e.A; crateBy = -1; return q; }
+                default: return false;
+            }
+        }
+
+        /// The moment tip or nudge a beat says in the Krew's words (null: none): the HUD tells TipNudges.KrewSaid.
+        public static TipId? TipFor(CommsBeat b)
+        {
+            switch (b)
+            {
+                case CommsBeat.NetsightReady: return TipId.Netsight;
+                case CommsBeat.Overheat: return TipId.Overheat;
+                case CommsBeat.EliteInbound: return TipId.Elite;
+                default: return null;
+            }
+        }
     }
 
     // The card: a paper strip with the speaker's square portrait on the left, their name on a tag in their colour, and the line typed on
@@ -397,8 +470,19 @@ namespace Hardlight.Runtime.Ui
         public CommsBeat Showing => Queue.Current;
         public string LineShown => line;
 
-        /// Feed every sim event (before any partner filter: the comms are the crew's, not one pilot's).
-        public void Feed(in HlEvent e, bool reduced) => Queue.Push(Picker.Note(e), reduced);
+        /// Feed every sim event (before any partner filter: the comms are the crew's, not one pilot's). Returns the beat the card takes for it
+        /// (None: no beat, or the lines have no words for it, so the HUD's own toast or tip stays: CommsTakeover).
+        public CommsBeat Feed(in HlEvent e, bool reduced)
+        {
+            var b = Picker.Note(e);
+            if (b == CommsBeat.None || Queue.Lines(b) == null) return CommsBeat.None;
+            Queue.Push(b, reduced);
+            return b;
+        }
+
+        /// The beat the card took from the local pilot's own moments on the last Tick (NetsightReady, InReach, ZonePaused), None when it had
+        /// no words or nothing came.
+        public CommsBeat Watched { get; private set; }
 
         /// The card's offset left of its place while it slides in (0 under reduced effects, and once open).
         public static float Slide(float alpha, bool reduced) => reduced ? 0f : SlideIn * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(alpha)));
@@ -408,7 +492,9 @@ namespace Hardlight.Runtime.Ui
         {
             if (!ReferenceEquals(r, raid)) { raid = r; Picker.Clear(); Queue.Clear(); frames = null; lineFor = CommsBeat.None; line = null; }
             Picker.Raid = r; Picker.LocalIdx = m != null ? m.Idx : -1;
-            Queue.Push(Picker.Watch(r, m, canCast), reduced);
+            var w = Picker.Watch(r, m, canCast);
+            Watched = w != CommsBeat.None && Queue.Lines(w) != null ? w : CommsBeat.None;
+            Queue.Push(w, reduced);
             Queue.Step(dt, reduced);
             var now = Queue.Current;
             bool started = now != CommsBeat.None && now != lineFor;   // a beat Feed started between frames counts as new on this frame

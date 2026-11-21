@@ -7,7 +7,7 @@ using RInk = Hardlight.Gen.Ink;
 
 namespace Hardlight.Runtime.Feel
 {
-    // The district's night weather (BOARD.md, District ambience item 3, tech-artist): ink-stroke rain on the chase camera, sodium lamp
+    // The district's night weather (BOARD.md, District ambience item 3, tech-artist): soft rain streaks and street ripples round the chase camera (Hardlight/Rain), sodium lamp
     // heads on procedural lamp posts every LampSpacing metres on the kerbs (off the walk lane: FreeRun >= LaneWidth), at most MaxLights
     // unshadowed point lights at the heads nearest the camera, and grey concrete police barricades (ASSET-063: canon is grey, not State red) at the civic end of the avenue (ASSET-032;
     // until the ASSET-050 meshes land, item 6). Owned by HlLook. Day to night (lights review 2026-11-14): the posts and barricades are always
@@ -18,12 +18,23 @@ namespace Hardlight.Runtime.Feel
     public sealed class HlWeather : MonoBehaviour
     {
         public const float LampSpacing = 32f, LampHeight = 7f, LampArm = 1.8f, LightRange = 22f, LightIntensity = 2.6f;
-        public const int MaxLights = 4, RainCount = 500, MaxBarricades = 24;
-        public const float RainLife = 1.6f, RainSpeed = 18f, RainBox = 64f, RainAbove = 26f, PickEvery = 0.5f;
-        /// Stroke width at full (m; about 2 px at 1080p and 20 m) and the camera-distance fade: no stroke within RainNear, full width
-        /// from RainFull (round 3: near the lens the strokes read as chunky bars across the mech and the HUD). The shader is opaque, so
-        /// the fade is in the width: a stretched billboard's width is its size, so a near stroke thins to nothing instead of fading.
-        public const float RainWidth = 0.035f, RainNear = 6f, RainFull = 15f;
+        public const int MaxLights = 4, RainCount = 500, SplashCount = 160, MaxBarricades = 24;
+        /// Round 4 (kr0 2026-11-21 "the rain doesn't look great"): world-vertical strokes fanned out under the high chase camera and read
+        /// as scattered sticks, the same shape and value as the lane dashes and the debris. The rain now falls in the camera's image plane
+        /// (RainFall: down the screen with a RainSlant lean), so every streak is parallel, from a box between the lens and the ground point
+        /// ahead (RainBoxSize: across, along the view, along the fall), short-lived so the box stays full; ripples ring on the street under it.
+        public const float RainLife = 0.7f, RainSpeed = 18f, RainSlant = 0.25f, RainLength = 0.1f, RainBoxAt = 0.62f, PickEvery = 0.5f;
+        public static readonly Vector3 RainBoxSize = new Vector3(44f, 34f, 14f);
+        /// Streak width at full (m; the soft additive streak shows about half of it) and the camera-distance fade: none within RainNear,
+        /// full from RainFull (round 3: near the lens the strokes read as chunky bars across the mech and the HUD).
+        public const float RainWidth = 0.075f, RainNear = 6f, RainFull = 15f, RainGlow = 0.75f;
+        /// Ripples: SplashCount rings at most on the street round the ground point ahead, each SplashLife long, growing to SplashSize.
+        public const float SplashLife = 0.32f, SplashSize = 1.1f, SplashGlow = 1.0f;
+        public static readonly Vector2 SplashArea = new Vector2(40f, 30f);
+        /// Down the screen, leaning RainSlant to the right: parallel streaks whatever the camera's pitch (pure, for the tests).
+        public static Vector3 RainFall(Vector3 camUp, Vector3 camRight) => (-camUp + camRight * RainSlant).normalized;
+        /// Where the view meets the street at floorY (a level or upward view: 24 m ahead).
+        public static Vector3 GroundAhead(Vector3 eye, Vector3 forward, float floorY) => eye + forward * (forward.y < -0.15f ? (eye.y - floorY) / -forward.y : 24f);
         public static float RainWidthAt(float distance) { float t = Mathf.Clamp01((distance - RainNear) / (RainFull - RainNear)); return RainWidth * t * t * (3f - 2f * t); }
         public static readonly Color Sodium = HlPalette.Hex("ffb347"), Ink = new Color(0.10f, 0.09f, 0.16f), Post = HlPalette.Hex("1d1b2c");
         /// Rain stroke colour (round 2: pale ink rain in lamp light, a value above the facades, not black hairlines).
@@ -34,8 +45,8 @@ namespace Hardlight.Runtime.Feel
         public struct Barricade { public Vector3 Pos; public float Yaw; }
 
         HlRunner runner; Raid seenRaid;
-        Transform root, rainRoot; ParticleSystem rain; ParticleSystemRenderer rainR;
-        Material litMat, headMat, rainMat;
+        Transform root, rainRoot, splashRoot; ParticleSystem rain, splash; ParticleSystemRenderer rainR;
+        Material litMat, headMat, rainMat, splashMat;
         readonly List<Lamp> lamps = new List<Lamp>();
         readonly List<Barricade> barricades = new List<Barricade>();
         readonly Light[] lights = new Light[MaxLights];
@@ -47,6 +58,7 @@ namespace Hardlight.Runtime.Feel
         public bool PostsShown => root != null && root.gameObject.activeSelf;
         public bool RainShown => rainRoot != null && rainRoot.gameObject.activeSelf;
         public ParticleSystem RainSystem => rain;
+        public ParticleSystem SplashSystem => splash;
         readonly List<Mesh> meshes = new List<Mesh>();      // the lamp post and head meshes of the current build (destroyed on rebuild and on destroy)
         public int MeshCount => meshes.Count;
         /// The sodium glow (Foundry kit step C, HlLookFog): one mesh for every glowing lamp (HlFogRules.PickHalos under the cap), a halo,
@@ -70,9 +82,10 @@ namespace Hardlight.Runtime.Feel
             litMat.SetColor("_BaseColor", Color.white); litMat.SetFloat("_UseVertexColor", 1f);   // posts stipple out between the lens and the mech, like walls
             headMat = new Material(HlPalette.Lit) { name = "hl lamp head" };
             headMat.SetColor("_BaseColor", Sodium); headMat.SetColor("_EmissionColor", Sodium * 2.4f); headMat.SetFloat("_SeeThrough", 0f);   // over the bloom threshold (1.0): a sodium halo
-            rainMat = new Material(HlPalette.Shard) { name = "hl rain" };     // opaque ink strokes: no blending, no soft particles, the ink pass lines them
-            rainMat.SetColor("_Shadow", Color.white); rainMat.SetFloat("_Glow", 0.15f);   // one flat pale value whichever way a stroke faces the moon
-            rainMat.SetShaderPassEnabled("DepthOnly", false); rainMat.SetShaderPassEnabled("DepthNormals", false);   // strokes are ink themselves: no outline round them
+            rainMat = new Material(HlShaderRefs.Find("Hardlight/Rain")) { name = "hl rain" };     // soft additive streaks: light in the air, no ink line
+            rainMat.SetFloat("_Intensity", RainGlow); rainMat.SetFloat("_Ring", 0f);
+            splashMat = new Material(rainMat) { name = "hl rain ripple" };
+            splashMat.SetFloat("_Intensity", SplashGlow); splashMat.SetFloat("_Ring", 1f);
             for (int i = 0; i < MaxLights; i++)
             {
                 var go = new GameObject("sodium " + i); go.transform.SetParent(transform, false);
@@ -91,7 +104,7 @@ namespace Hardlight.Runtime.Feel
         void OnDestroy()
         {
             FreeMeshes();
-            if (litMat != null) Destroy(litMat); if (headMat != null) Destroy(headMat); if (rainMat != null) Destroy(rainMat);
+            if (litMat != null) Destroy(litMat); if (headMat != null) Destroy(headMat); if (rainMat != null) Destroy(rainMat); if (splashMat != null) Destroy(splashMat);
         }
 
         /// HlLook, every time the blend moves: lamp heads glow and the lights ramp by the lamp schedule (none under CullBelow), rain shows only when
@@ -119,7 +132,11 @@ namespace Hardlight.Runtime.Feel
             var cam = runner.Cam.transform;
             if (rainOn && rainRoot != null)
             {
-                rainRoot.position = cam.position + Vector3.up * RainAbove + cam.forward * (RainBox * 0.3f);
+                var r = runner.Raid; int ti = runner.CameraTarget;
+                float floor = r != null && ti >= 0 && ti < r.Mechs.Count ? r.Mechs[ti].Y : StreetY;
+                Vector3 ground = GroundAhead(cam.position, cam.forward, floor), fall = RainFall(cam.up, cam.right);
+                rainRoot.SetPositionAndRotation(Vector3.Lerp(cam.position, ground, RainBoxAt), Quaternion.LookRotation(fall, cam.forward));
+                splashRoot.SetPositionAndRotation(new Vector3(ground.x, floor + 0.06f, ground.z), Quaternion.identity);   // a child of the turned rain root: flat again
                 FadeRain(cam.position);
             }
             if (!on) return;
@@ -260,18 +277,38 @@ namespace Hardlight.Runtime.Feel
             var main = rain.main;
             main.simulationSpace = ParticleSystemSimulationSpace.World; main.maxParticles = RainCount; main.playOnAwake = true; main.loop = true;
             rain.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); rain.useAutoRandomSeed = false; rain.randomSeed = 4242u;   // seeding needs a stopped system (it plays on AddComponent)
-            main.startLifetime = RainLife; main.startSpeed = RainSpeed; main.startSize = RainWidth; main.startColor = RainPale; main.gravityModifier = 0.35f;
+            main.startLifetime = RainLife; main.startSize = RainWidth; main.startColor = RainPale; main.gravityModifier = 0f;
+            main.startSpeed = new ParticleSystem.MinMaxCurve(RainSpeed * 0.9f, RainSpeed * 1.1f);   // a little speed spread: the streaks are not all one length
             main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate; main.scalingMode = ParticleSystemScalingMode.Local;
             var em = rain.emission; em.enabled = true; em.rateOverTime = RainCount / RainLife;
-            var sh = rain.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(RainBox, RainBox, 1f); sh.rotation = new Vector3(90f, 0, 0);   // turned 90 about x: local x, y span the ground plane, local z (the emit direction) points down
-            // no velocity-over-lifetime module (its curve modes must all match): straight strokes from the box, a little speed spread
-            main.startSpeed = new ParticleSystem.MinMaxCurve(RainSpeed * 0.9f, RainSpeed * 1.1f);
+            // a box volume emitting along its local z: the root turns so z is the fall (LateUpdate), so the whole box is the rain, not its lid
+            var sh = rain.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = RainBoxSize; sh.rotation = Vector3.zero;
             rainR = rainRoot.GetComponent<ParticleSystemRenderer>();
-            rainR.renderMode = ParticleSystemRenderMode.Stretch; rainR.lengthScale = 0f; rainR.velocityScale = 0.06f;   // 18 m/s: a 1.1 m stroke
-            rainR.maxParticleSize = 0.004f;   // a stroke at the lens stays a hairline
+            rainR.renderMode = ParticleSystemRenderMode.Stretch; rainR.lengthScale = 0f; rainR.velocityScale = RainLength;   // 18 m/s: a 1.8 m streak
+            rainR.maxParticleSize = 0.006f;   // a streak at the lens stays a hairline
             rainR.sharedMaterial = rainMat; rainR.shadowCastingMode = ShadowCastingMode.Off; rainR.receiveShadows = false; rainR.allowRoll = false;
             rainR.renderingLayerMask = 1u;   // never an actor
             rain.Play();   // stopped above for the seed
+
+            // ripples: flat rings on the street, born small and bright, grown and faded to black (additive) by the end of their life
+            splashRoot = new GameObject("rain ripples").transform; splashRoot.SetParent(rainRoot, false);
+            splash = splashRoot.gameObject.AddComponent<ParticleSystem>();
+            var sm = splash.main;
+            sm.simulationSpace = ParticleSystemSimulationSpace.World; sm.maxParticles = SplashCount; sm.loop = true;
+            splash.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); splash.useAutoRandomSeed = false; splash.randomSeed = 977u;
+            sm.startLifetime = SplashLife; sm.startSpeed = 0f; sm.startSize = new ParticleSystem.MinMaxCurve(SplashSize * 0.7f, SplashSize * 1.3f); sm.startColor = RainPale;
+            sm.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
+            var se = splash.emission; se.enabled = true; se.rateOverTime = SplashCount / SplashLife * 0.85f;
+            var ss = splash.shape; ss.enabled = true; ss.shapeType = ParticleSystemShapeType.Box; ss.scale = new Vector3(SplashArea.x, 0f, SplashArea.y);
+            var so = splash.sizeOverLifetime; so.enabled = true; so.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.2f, 0f, 3f), new Keyframe(1f, 1f, 0f, 0f)));
+            var co = splash.colorOverLifetime; co.enabled = true;
+            var fadeOut = new Gradient();
+            fadeOut.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 0.25f), new GradientColorKey(Color.black, 1f) }, new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+            co.color = fadeOut;
+            var spr = splashRoot.GetComponent<ParticleSystemRenderer>();
+            spr.renderMode = ParticleSystemRenderMode.HorizontalBillboard; spr.sharedMaterial = splashMat;
+            spr.shadowCastingMode = ShadowCastingMode.Off; spr.receiveShadows = false; spr.renderingLayerMask = 1u;
+            splash.Play();
             rainRoot.gameObject.SetActive(false);
         }
 

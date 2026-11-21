@@ -84,7 +84,7 @@ namespace Hardlight.Gen.Tests
                 foreach (var h in on.Housing) { mine.Add(h.Rect); foreach (var s in FoundryStructure.FillerStacks(P)) if (s.Overlaps(h.Rect)) mine.Add(s); }
                 foreach (var x in on.Fillers) mine.Add(x.Rect);
                 foreach (var x in on.RoofCover) mine.Add(x.Rect);
-                if (on.Bridge.Built) mine.Add(on.Bridge.Rect);
+                if (on.Bridge.Built) { mine.Add(on.Bridge.Rect); if (on.Bridge.Lip.W > 0) mine.Add(on.Bridge.Lip); }   // the landing lip is part of the bridge piece
                 for (int i = 0; i < a.Cells.Length; i++)
                 {
                     if (a.Cells[i] == b.Cells[i]) continue;
@@ -482,17 +482,134 @@ namespace Hardlight.Gen.Tests
                 if (b.HeldSouth)
                 {
                     Assert.AreEqual(s.Z1, b.Rect.Z0, $"{at}: touches the south hall");
-                    Assert.AreEqual(b.Joint, n.Z0 - b.Rect.Z1, $"{at}: the joint");
+                    Assert.AreEqual(b.Joint, (b.Lip.W > 0 ? b.Lip.Z0 : n.Z0) - b.Rect.Z1, $"{at}: the joint (to the landing lip when there is one)");
                     Assert.Less((b.Rect.Z1 - 1) / p.BridgeChunk, n.Z0 / p.BridgeChunk, $"{at}: the joint end outside the north hall's chunk cell");
                 }
                 else
                 {
                     Assert.AreEqual(n.Z0, b.Rect.Z1, $"{at}: touches the north hall");
-                    Assert.AreEqual(b.Joint, b.Rect.Z0 - s.Z1, $"{at}: the joint");
+                    Assert.AreEqual(b.Joint, b.Rect.Z0 - (b.Lip.W > 0 ? b.Lip.Z1 : s.Z1), $"{at}: the joint (to the landing lip when there is one)");
                     Assert.Greater(b.Rect.Z0 / p.BridgeChunk, (s.Z1 - 1) / p.BridgeChunk, $"{at}: the joint end outside the south hall's chunk cell");
                 }
                 Assert.AreEqual(b.Rect.X0 / p.BridgeChunk, (b.Rect.X1 - 1) / p.BridgeChunk, $"{at}: one chunk column");
             }
+        }
+
+        // ---- K7, fix round W: the landing lip and the bridge on every seed whose halls allow one (design/city-planning.md s13 K7)
+
+        static IEnumerable<(int seed, int alert)> SeedAlerts()
+        {
+            for (int s = 1; s <= 60; s++) for (int a = 1; a <= 3; a++) yield return (s, a);
+            for (int a = 1; a <= 3; a++) yield return (4242, a);   // `strike 4242` plays its own alert
+        }
+
+        // The independent pair check (s13 K7, written from the rule, not from FoundryStructure): a south-row and a facing north-row hall, a span of
+        // 1-25 m, the lower roof 14 m or more over the street plus the deck, the other roof and its tooth within the climb, an x position on the
+        // lattice in one 8 m chunk column with BridgeEdgeIn each side, both ends and the lip 8 m off every mark, the bridge and lip over no lane,
+        // plaza or street cell and east of the canyon street. Read on the finished grid (hall roof edges carry no cover); the solid-span gate is
+        // the generator's alone (the grid it reads is gone), so a pair that passes here and is refused there must name that gate.
+        static bool PairPasses(FoundryLevel f, Rect2 s, Rect2 n)
+        {
+            var p = f.Profile; var g = f.Level.Grid; int C = p.BridgeChunk, span = n.Z0 - s.Z1;
+            if (span < 1 || span > p.BridgeSpanMax) return false;
+            int hs = FoundryStructure.TopM(g, s.X0 + 1, s.Z1 - 1), hn = FoundryStructure.TopM(g, n.X0 + 1, n.Z0 + p.ToothD), top = Math.Min(hs, hn);
+            if (hs - top > p.RoofClimb || hn + p.ToothH - top > p.RoofClimb || top - p.BridgeT < p.BridgeUnder) return false;
+            int jS = n.Z0 % C == 0 ? 1 : n.Z0 % C, jN = s.Z1 % C == 0 ? 1 : C - s.Z1 % C;   // the free end at the far hall's cell edge
+            bool held = jS <= jN; int j = held ? jS : jN, joint = j > p.BridgeJointMax ? p.BridgeLipJoint : j;
+            int z0 = held ? s.Z1 : s.Z1 + j, z1 = held ? n.Z0 - j : n.Z0;
+            var lanes = FoundryStructure.LaneBand(p);
+            for (int bx = Math.Max(s.X0, n.X0) + p.BridgeEdgeIn; bx + p.BridgeW + p.BridgeEdgeIn <= Math.Min(s.X1, n.X1); bx++)
+            {
+                if (bx % p.Lattice != 0 || bx / C != (bx + p.BridgeW - 1) / C) continue;
+                var r = new Rect2(bx, z0, bx + p.BridgeW, z1);
+                var lip = j > p.BridgeJointMax ? (held ? new Rect2(bx, z1 + joint, bx + p.BridgeW, n.Z0) : new Rect2(bx, s.Z1, bx + p.BridgeW, z0 - joint)) : new Rect2(bx, z0, bx + p.BridgeW, z0);
+                var e0 = new Rect2(bx, s.Z1 - p.BridgeW, bx + p.BridgeW, s.Z1); var e1 = new Rect2(bx, n.Z0, bx + p.BridgeW, n.Z0 + p.BridgeW);
+                bool bad = false;
+                foreach (var mk in f.Level.Marks) if (e0.Grow(p.BridgeMarkM).Contains(mk.X, mk.Z) || e1.Grow(p.BridgeMarkM).Contains(mk.X, mk.Z) || (lip.D > 0 && lip.Grow(p.BridgeMarkM).Contains(mk.X, mk.Z))) bad = true;
+                var no = new List<Rect2>(lanes); no.AddRange(p.StopPlaza); foreach (var st in p.Streets) no.Add(st.Area);
+                foreach (var q in no) if (q.Overlaps(r) || (lip.D > 0 && q.Overlaps(lip))) bad = true;
+                if (r.X0 < p.Streets[7].Area.X1) bad = true;
+                if (!bad) return true;
+            }
+            return false;
+        }
+
+        // The diagnostic table (fix round W, item a): for seeds 1-60 x alerts 1-3 and 4242, every hall pair and the first gate it fails. A raw
+        // joint over 3 m is never a gate now (the lip closes it); a seed is bare only when no pair passes the other gates, and each bare seed x
+        // alert is listed with its gates. Before the lip, a seed built only when a pair passed with a 1-3 m raw joint (counted as "before").
+        [Test, Timeout(1800000)]
+        public void K7_BridgeDiagnostic_EverySeedWhosePairsPassBuilds_BareSeedsListed_Seeds1To60_Alerts1To3_And4242()
+        {
+            var lines = new List<string>(); var log = new StringBuilder(); int total = 0, before = 0, after = 0, lipped = 0;
+            FoundryStructure.BridgeTrace = lines.Add;
+            try
+            {
+                foreach (var (seed, alert) in SeedAlerts())
+                {
+                    lines.Clear();
+                    var f = FoundryGen.Generate(seed, 1, DistrictProfile.Foundry, alert); var b = f.Bridge; total++;
+                    bool plain = lines.Exists(l => l.EndsWith(": passes")), any = plain || lines.Exists(l => l.EndsWith("passes with a landing lip"));
+                    if (plain) before++;
+                    if (b.Built) after++;
+                    if (b.Built && b.Lip.W > 0) lipped++;
+                    string at = $"seed {seed} alert {alert}";
+                    Assert.AreEqual(any, b.Built, $"{at}: built exactly when a pair passes:\n  " + string.Join("\n  ", lines));
+                    if (b.Built) Assert.AreEqual(!plain, b.Lip.W > 0, $"{at}: a lip only when no pair passes with a 1-3 m raw joint");
+                    if (!b.Built) log.AppendLine($"{at}: bare\n  " + string.Join("\n  ", lines));
+                    // the independent check agrees with the generator's gates (but for the solid span it alone can see)
+                    var ca = f.Profile.CanyonArea;
+                    foreach (var l in lines)
+                    {
+                        int si = int.Parse(l.Substring(1, l.IndexOf(' ') - 1)), ni = int.Parse(l.Substring(l.IndexOf(" N") + 2, l.IndexOf(' ', l.IndexOf(" N") + 2) - l.IndexOf(" N") - 2));
+                        bool gen = l.Contains("passes"), mine = PairPasses(f, f.Halls[si], f.Halls[ni]);
+                        if (mine && !gen) StringAssert.Contains("a solid cell", l, $"{at}: the independent check passes {l}");
+                        if (gen) Assert.IsTrue(mine, $"{at}: the generator passes a pair the independent check refuses: {l}");
+                    }
+                }
+            }
+            finally { FoundryStructure.BridgeTrace = null; }
+            Console.WriteLine($"conveyor bridge on {after} of {total} seed x alerts (before the landing lip: {before}; with a lip: {lipped})\n" + log);
+            Assert.GreaterOrEqual(after, before);
+        }
+
+        // The lip (s13 K7): in the far hall's own 8 m cell only, against its wall, the bridge's x, top flush with the deck and solid down to the
+        // bridge's underside, 1-3 m from the bridge end (the joint), 8 m off every mark, over no lane, plaza or street cell. Seeds 1-60.
+        [Test, Timeout(900000)]
+        public void K7_TheLandingLip_LiesInTheFarHallsCell_FlushWithTheDeck_OneToThreeMetresFromTheBridge_Seeds1To60()
+        {
+            int lips = 0;
+            foreach (int seed in Seeds())
+            {
+                var f = On(seed); var p = f.Profile; var b = f.Bridge; var g = f.Level.Grid; var lp = b.Lip;
+                if (!b.Built || lp.W == 0) continue;
+                lips++; string at = $"seed {seed}: lip {lp} bridge {b.Rect}"; Rect2 s = f.Halls[b.South], n = f.Halls[b.North]; int C = p.BridgeChunk;
+                Assert.AreEqual((b.Rect.X0, b.Rect.X1), (lp.X0, lp.X1), $"{at}: the bridge's x");
+                if (b.HeldSouth)
+                {
+                    Assert.AreEqual(n.Z0, lp.Z1, $"{at}: against the north hall's wall");
+                    Assert.AreEqual(n.Z0 / C, lp.Z0 / C, $"{at}: in the north hall's 8 m cell");
+                    Assert.AreEqual(b.Joint, lp.Z0 - b.Rect.Z1, $"{at}: the joint");
+                }
+                else
+                {
+                    Assert.AreEqual(s.Z1, lp.Z0, $"{at}: against the south hall's wall");
+                    Assert.AreEqual((s.Z1 - 1) / C, (lp.Z1 - 1) / C, $"{at}: in the south hall's 8 m cell");
+                    Assert.AreEqual(b.Joint, b.Rect.Z0 - lp.Z1, $"{at}: the joint");
+                }
+                Assert.That(b.Joint, Is.InRange(1, p.BridgeJointMax), at);
+                for (int z = lp.Z0; z < lp.Z1; z++)
+                    for (int x = lp.X0; x < lp.X1; x++)
+                    {
+                        Assert.AreEqual(b.Top, FoundryStructure.TopM(g, x, z), $"{at}: flush at {x},{z}");
+                        for (int y = b.Bottom + 1; y <= b.Top; y++) Assert.AreNotEqual(0, g.Get(x, y, z), $"{at}: solid at {x},{y},{z}");
+                        for (int y = 1; y <= b.Bottom; y++) Assert.AreEqual(0, g.Get(x, y, z), $"{at}: open under it at {x},{y},{z}");
+                    }
+                foreach (var mk in f.Level.Marks) Assert.IsFalse(lp.Grow(p.BridgeMarkM).Contains(mk.X, mk.Z), $"{at}: within {p.BridgeMarkM} m of {mk.Kind}");
+                foreach (var l in FoundryStructure.LaneBand(p)) Assert.IsFalse(l.Overlaps(lp), $"{at}: over the lane");
+                foreach (var pl in p.StopPlaza) Assert.IsFalse(pl.Overlaps(lp), $"{at}: over a plaza");
+                foreach (var st in p.Streets) Assert.IsFalse(st.Area.Overlaps(lp), $"{at}: over the {st.Name}");
+            }
+            Console.WriteLine($"landing lips on {lips} of seeds 1 to 60");
         }
 
         // ---- K11: honest cover
@@ -628,7 +745,7 @@ namespace Hardlight.Gen.Tests
                     Assert.IsTrue(inner.Contains(c.Rect.X0, c.Rect.Z0) && inner.Contains(c.Rect.X1 - 1, c.Rect.Z1 - 1), $"{at}: inside the {p.CoverEdgeIn} m ring of {roof}");
                     Assert.IsFalse(c.Rect.Overlaps(f.Shed), $"{at} on the shed");
                     foreach (var mk in f.Level.Marks) Assert.IsFalse(c.Rect.Grow(p.CoverMarkM).Contains(mk.X, mk.Z), $"{at}: within {p.CoverMarkM} m of {mk.Kind} {mk.X},{mk.Z}");
-                    if (f.Bridge.Built) Assert.IsFalse(c.Rect.Grow(p.CoverMarkM).Overlaps(f.Bridge.Rect), $"{at}: by the bridge end");
+                    if (f.Bridge.Built) Assert.IsFalse(c.Rect.Grow(p.CoverMarkM).Overlaps(f.Bridge.Rect) || (f.Bridge.Lip.W > 0 && c.Rect.Grow(p.CoverMarkM).Overlaps(f.Bridge.Lip)), $"{at}: by the bridge end or its lip");
                     foreach (var mk in f.Level.Marks) if (mk.Kind == MarkKind.Perch || mk.Kind == MarkKind.SniperSpot) Assert.IsFalse(c.Rect.Grow(p.CoverPerchM).Contains(mk.X, mk.Z), $"{at}: a launch pad {p.CoverPerchM} m from {mk.Kind} {mk.X},{mk.Z}");
                     Assert.AreEqual(c.Y + c.Height, FoundryStructure.TopM(g, c.Rect.X0, c.Rect.Z0), $"{at}: stands on its roof");
                     Assert.AreNotEqual(0, g.Get(c.Rect.X0, c.Y, c.Rect.Z0), $"{at}: a roof under it");

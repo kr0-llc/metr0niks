@@ -124,6 +124,7 @@ namespace Hardlight.Runtime
                 foreach (var b in fkPlan.Buildings)
                     if (b.Kind == KitBuilding.Hall) { fkHallRects.Add(b.Rect); for (int x = b.Rect.X0; x < b.Rect.X1; x++) on[(int)BandAt(x)] = true; }
             Feel.HlFacadeHalls.Feed(fkHallRects);
+            FoundryDiscTone();
             for (int b = 0; b < Bands; b++)
             {
                 var m = inkMats[b] != null ? inkMats[b][RInk.Slate] : null;
@@ -131,6 +132,30 @@ namespace Hardlight.Runtime
                 int own = FacadeKindOf((Dressing.Band)b, RInk.Slate);
                 m.SetFloat(FacadeKindId, on[b] ? FacadeKindFoundryHall : own);
                 var fp = m.GetVector(FacadeParamsId); fp.w = own; m.SetVector(FacadeParamsId, fp);
+            }
+        }
+
+        // ---- the terminal disc (look pass 2026-11-21): FoundryGen paints the uplink terminal's plaza Podium, which on the Foundry is that disc
+        // only; under FLAT its block is #ddd4c0, the brightest ground on the map, so from height it read as a blown-out pale hole next to
+        // #4a4656 asphalt. On the Foundry the Podium material takes DiscTone of the way to the street's colour (a concrete pad a value step
+        // over the asphalt); the PadPaint ring keeps its glow. Elsewhere (op 1's podium band) the Podium colour is BoardPalette's, untouched.
+
+        /// <summary>How far the Foundry's terminal disc moves from its Podium colour to the street's (0 = today's disc; the A/B).</summary>
+        public static float DiscTone = 0.55f;
+
+        /// <summary>The disc's colour: the Podium colour DiscTone (clamped 0..1) of the way to the street colour. Pure: tests read it.</summary>
+        public static Color FoundryDiscColour(Color podium, Color street, float tone) { var c = Color.Lerp(podium, street, Mathf.Clamp01(tone)); c.a = podium.a; return c; }
+
+        void FoundryDiscTone()
+        {
+            bool foundry = district != null && district.Level != null && district.Level.Profile == ProfileId.FoundryBelt;
+            for (int b = 0; b < Bands; b++)
+            {
+                var m = inkMats[b] != null ? inkMats[b][RInk.Podium] : null;
+                if (m == null) continue;
+                var col = BoardPalette.District(RInk.Podium, Raw(RInk.Rgb[RInk.Podium]), (Band)b);
+                if (foundry) col = FoundryDiscColour(col, BoardPalette.District(RInk.Street, Raw(RInk.Rgb[RInk.Street]), (Band)b), DiscTone);
+                m.SetColor("_BaseColor", col);
             }
         }
 

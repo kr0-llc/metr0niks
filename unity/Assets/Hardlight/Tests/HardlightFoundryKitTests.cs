@@ -1561,9 +1561,11 @@ namespace Hardlight.Tests
 
         // ---- round 2 should-fix: the kit switch never moves the dressing or the co-op targets
 
+        // Landmarks off here (skin mode): with them mounted the kit also drops the dressing on their columns (fix round W, item b;
+        // HardlightFoundryWalkFixTests), which this push-only comparison by index cannot follow.
         static void Positions(District d, bool kit, List<Vector3> items, List<Vector3> boards)
         {
-            bool old = LookProfile.Kit; LookProfile.Kit = kit;
+            bool old = LookProfile.Kit, lm = DistrictView.LandmarksOn; LookProfile.Kit = kit; DistrictView.LandmarksOn = false; KitCover.Forget();
             var go = new GameObject("dressing"); var dr = go.AddComponent<HlDressing>();
             try
             {
@@ -1571,7 +1573,7 @@ namespace Hardlight.Tests
                 foreach (var it in dr.Items) items.Add(it.Pos);
                 foreach (var b in dr.Boards) boards.Add(b.Pos);
             }
-            finally { LookProfile.Kit = old; UnityEngine.Object.DestroyImmediate(go); }
+            finally { LookProfile.Kit = old; DistrictView.LandmarksOn = lm; KitCover.Forget(); UnityEngine.Object.DestroyImmediate(go); }
         }
 
         [Test]

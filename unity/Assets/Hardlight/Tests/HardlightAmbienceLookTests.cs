@@ -350,5 +350,38 @@ namespace Hardlight.Tests
             for (float d = 0f; d <= 20f; d += 0.5f) { float w = HlWeather.RainWidthAt(d); Assert.That(w, Is.GreaterThanOrEqualTo(prev)); prev = w; }
             Assert.That(HlWeather.RainNear, Is.GreaterThanOrEqualTo(6f)); Assert.That(HlWeather.RainFull, Is.LessThanOrEqualTo(15f));
         }
+
+        // Round 4 (kr0 2026-11-21): the rain falls in the camera's image plane, so the streaks are parallel on screen at any pitch, down and leaning right;
+        // the ripples ring where the view meets the street; both ride the one rain root, so the switch hides both; the shader is in the build.
+        [Test]
+        public void Rain_FallsParallelOnScreen_AndRipplesWhereTheViewMeetsTheStreet()
+        {
+            foreach (float pitch in new[] { 10f, 35f, 55f, 80f })
+            {
+                var cam = Quaternion.Euler(pitch, 30f, 0f);
+                Vector3 up = cam * Vector3.up, right = cam * Vector3.right, fwd = cam * Vector3.forward;
+                var fall = HlWeather.RainFall(up, right);
+                Assert.That(Mathf.Abs(Vector3.Dot(fall, fwd)), Is.LessThan(1e-4f), $"pitch {pitch}: in the image plane");
+                Assert.That(Vector3.Dot(fall, up), Is.LessThan(-0.9f), "down the screen");
+                Assert.That(Vector3.Dot(fall, right), Is.GreaterThan(0.1f), "leaning right");
+            }
+            var eye = new Vector3(5f, 25f, 0f); var f = Quaternion.Euler(50f, 0f, 0f) * Vector3.forward;
+            Assert.That(HlWeather.GroundAhead(eye, f, 1f).y, Is.EqualTo(1f).Within(1e-3f), "on the street");
+            Assert.That(Vector3.Distance(HlWeather.GroundAhead(eye, Vector3.forward, 1f), eye), Is.EqualTo(24f).Within(1e-3f), "a level view: 24 m ahead");
+            Assert.That(Hardlight.Runtime.HlShaderRefs.Required, Does.Contain("Hardlight/Rain"));
+
+            var go = new GameObject("weather test");
+            try
+            {
+                var w = go.AddComponent<HlWeather>(); w.Init(null);
+                Assert.That(w.SplashSystem, Is.Not.Null);
+                Assert.That(w.SplashSystem.transform.IsChildOf(w.RainSystem.transform), "the ripples hide with the rain");
+                Assert.That(w.RainSystem.main.maxParticles + w.SplashSystem.main.maxParticles, Is.LessThanOrEqualTo(700), "web: the particle budget");
+                Assert.That(w.RainSystem.GetComponent<ParticleSystemRenderer>().sharedMaterial.shader.name, Is.EqualTo("Hardlight/Rain"));
+                w.SetBlend(1f, true, 4); Assert.That(w.SplashSystem.gameObject.activeInHierarchy, Is.True);
+                w.SetBlend(1f, false, 4); Assert.That(w.SplashSystem.gameObject.activeInHierarchy, Is.False);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
     }
 }

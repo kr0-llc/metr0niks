@@ -1,0 +1,216 @@
+{
+  "_how": "Snapshot of the project's threads for the Project status dashboard. Threads live in the Claude project, which the repo cannot read, so a thread or the refresh routine rewrites this file from the project's thread list. state: working | needs_you | review_ready | done. waits_on: one line, who or what the thread waits on. asks: what kr0 has to do for it (each becomes a row in 'Waiting on you'). See tools/status/README.md.",
+  "taken": "2026-11-21T10:58:00Z",
+  "project": "https://claude.ai/code/project/chan_017NvcCSaUMDz5BccNGz4Rjq",
+  "threads": [
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqES1LXeXh7nqS8icYEptqci",
+      "title": "Expand first district and Uplink exploration",
+      "state": "working",
+      "last": "2026-11-21T10:50:55Z",
+      "waits_on": "Just started: suggestions for a bigger First Light district and an Uplink mission that makes you explore"
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqBeK1nhyFrr9WzkiE5n1Nho",
+      "title": "Build project dashboard view in Claude Desktop",
+      "state": "working",
+      "last": "2026-11-21T10:58:00Z",
+      "waits_on": "Building this page"
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqF9VReandU58W9i4Lkvq1pU",
+      "title": "Release latest to web and itch",
+      "state": "review_ready",
+      "last": "2026-11-21T10:46:09Z",
+      "waits_on": "Rebuilding Windows and Linux at 3231134e on kr0-linux; then itch channels and the web channel",
+      "asks": [
+        "Run butler for the new build when the thread hands it over"
+      ]
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqAsvBTpfc6LoL398n7vRW99",
+      "title": "Playtest Foundry district and full op",
+      "state": "review_ready",
+      "last": "2026-11-21T10:41:10Z",
+      "waits_on": "Foundry fix round W and the release build to finish, then plays op 2 by eye in the Editor"
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqA5TRAHtQTwGeT7TMcp54jg",
+      "title": "Design campaign-wide Crackdown meter",
+      "state": "review_ready",
+      "last": "2026-11-21T10:34:36Z",
+      "waits_on": "Its session on kr0-linux is compiling the Crackdown branch"
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqAcFGm1yFGNNoxotu3ugqLL",
+      "title": "Build Foundry Belt modular city kit",
+      "state": "review_ready",
+      "last": "2026-11-21T10:49:01Z",
+      "waits_on": "Its session on kr0-linux is running Foundry Belt fix round W"
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqLJZTR2LYjZRDz8iHR5DPB9",
+      "title": "Redesign Hardlight UI and garage UX",
+      "state": "needs_you",
+      "last": "2026-11-21T10:28:29Z",
+      "waits_on": "Your hand test of the animated drop splash and the no-BOSS wording (main 4292c106)",
+      "asks": [
+        "Hand test the drop splash and Uplink job line, then mark the r12 splash"
+      ]
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqLnJSSzjMT6NXMgjKgQchML",
+      "title": "Design a fun Convoy and revive rules",
+      "state": "needs_you",
+      "last": "2026-11-21T10:19:45Z",
+      "waits_on": "Parked: your \"go\" to compile the Convoy race branch on your PC and merge it",
+      "asks": [
+        "Write \"go\" to compile and merge the Convoy race"
+      ]
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4Rjq5QqCG1NAG4pcNnaEzAjyLa",
+      "title": "Review bigmediumsmall city asset packs",
+      "state": "needs_you",
+      "last": "2026-11-21T10:11:09Z",
+      "waits_on": "Your buy call: Industrial Zone yes, Cyberpunk only on sale, Chiba City no",
+      "asks": [
+        "Decide on buying Industrial Zone ($149.99 on Fab)"
+      ]
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4Rjq2NbxkegyeqK6Eek2t13ydk",
+      "title": "Lock in op 2 and harder mobs",
+      "state": "needs_you",
+      "last": "2026-11-21T08:42:04Z",
+      "waits_on": "Built and on main (e916c2b7); waits on you playing op 2 and the smarter mobs",
+      "asks": [
+        "Play op 2 and the harder mobs and report what feels off"
+      ]
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqXtkSPfPbM8vnHFWMXATSrk",
+      "title": "Finish the garage experience",
+      "state": "needs_you",
+      "last": "2026-11-21T07:30:56Z",
+      "waits_on": "Your desk note \"remove the leader lines\" reached it; the juicer pass waits on a final layout"
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqG5Y3P7N7NWrNaACcg6RxVp",
+      "title": "Run sprint housekeeping and trim docs",
+      "state": "needs_you",
+      "last": "2026-11-21T02:02:28Z",
+      "waits_on": "You run one branch-delete command (46 merged branches)",
+      "asks": [
+        "Run the git push --delete line in research/2026-11-21-branch-cleanup.md"
+      ]
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqWNBnj73yVba8QRvLonbhVB",
+      "title": "Rework pile bunker perfect hits",
+      "state": "review_ready",
+      "last": "2026-11-21T06:31:46Z",
+      "waits_on": "Its kr0-linux session went offline; messages wait for it"
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4Rjq47pkquqsawMdRBLKWiWwdv",
+      "title": "Design Safehouse chapel and ? stops",
+      "state": "review_ready",
+      "last": "2026-11-21T02:49:26Z",
+      "waits_on": "Its kr0-linux session went offline; slices 1 to 3 still need a Unity compile"
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4Rjq4KQWh8mVYgBkYfBfFP1e1x",
+      "title": "Redesign the Elite walker",
+      "state": "review_ready",
+      "last": "2026-11-21T00:19:36Z",
+      "waits_on": "Its kr0-linux session went offline"
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqS41DeY6RL8UT2xKew8qaCw",
+      "title": "Add Foundry Belt hazards",
+      "state": "done",
+      "last": "2026-11-21T10:13:17Z",
+      "waits_on": "Done"
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqP1Y2ZJMXQnC1MLP8tjE7EY",
+      "title": "Review Cyberpunk Megapolis asset pack",
+      "state": "done",
+      "last": "2026-11-21T10:37:52Z",
+      "waits_on": "Done"
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqRgsTzr1RJD1kkGFs2WJD5S",
+      "title": "Make Defector and Riot Captain lore canon",
+      "state": "done",
+      "last": "2026-11-21T10:09:12Z",
+      "waits_on": "Done"
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqFzB87b2sjCXX8nqVmMcRRr",
+      "title": "Assemble playtest build of all work",
+      "state": "done",
+      "last": "2026-11-21T07:12:46Z",
+      "waits_on": "Done"
+    },
+    {
+      "id": "cmsg_017NvcCSaUMDz5BccNGz4RjqNmxjh47AFyCt6yaX4ToYmT",
+      "title": "Fix and animate Review Desk assets",
+      "state": "done",
+      "last": "2026-11-21T03:22:43Z",
+      "waits_on": "Done"
+    }
+  ],
+  "parked": [
+    {
+      "branch": "claude/project-thread-6b4tfn",
+      "what": "Convoy race and the Relink spike (GDD-D161, D162, LORE-D9)",
+      "waits_on": "kr0's \"go\" in its thread, then a Unity compile on kr0-linux"
+    },
+    {
+      "branch": "claude/project-thread-u0zl01",
+      "what": "Op Crackdown per-op clock (GDD-D158)",
+      "waits_on": "Compiling on kr0-linux now (kr0 said continue)"
+    },
+    {
+      "branch": "claude/project-thread-6jrx0u",
+      "what": "Foundry hazards: slag, chimney fall, steam vents",
+      "waits_on": "Unity compile on kr0-linux, then merge"
+    }
+  ],
+  "builds": [
+    {
+      "name": "On itch now",
+      "build": "2026-11-18.642678da",
+      "note": "Windows; predates op 2 and the smarter mobs",
+      "path": "release/hardlight-2026-11-18-ready.md"
+    },
+    {
+      "name": "Release in progress",
+      "build": "main 3231134e",
+      "note": "Windows and Linux rebuilding; web channel next",
+      "path": ""
+    },
+    {
+      "name": "Latest playtest build",
+      "build": "2026-11-21 bff84f1f",
+      "note": "Linux player on kr0-linux; EditMode 4,056/4,109",
+      "path": ""
+    }
+  ],
+  "extra_asks": [
+    {
+      "ask": "Point kr0.space at Cloudflare's nameservers (or say \"funnel\") so play.kr0.space can go live",
+      "where": "BOARD: Open for kr0"
+    },
+    {
+      "ask": "Web page: keep or drop the header tagline and the DEV BUILD badge",
+      "where": "BOARD: Open for kr0"
+    },
+    {
+      "ask": "UPLINK READY auto-extracts after 6 s: keep or drop",
+      "where": "BOARD: Open for kr0"
+    }
+  ]
+}

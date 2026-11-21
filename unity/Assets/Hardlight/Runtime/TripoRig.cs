@@ -97,8 +97,8 @@ namespace Hardlight.Runtime
         Renderer[] primitives;
         readonly List<GameObject> parts = new List<GameObject>();
         Transform armL, armR, legL, legR, thighL, thighR, shinL, shinR;
-        Transform bunkerMesh, miniMesh, barrelPivot;
-        bool split;
+        Transform bunkerMesh, miniMesh, barrelPivot, gunSpin;   // gunSpin: the one-piece minigun's barrels, split off and spun about the gun's axis
+        bool split, splitGun;   // splitGun: the v2 housing and barrel cluster on the minigun arm (not with r5/r6)
         Vector3 socketL, socketR, bunkerAt, miniAt, barrelAt;
         float kickPhase;
         // look 6: held-pose flinch on a hit (snap, hold 0.08 s, ease out) and squash and stretch on jet and landing
@@ -209,7 +209,10 @@ namespace Hardlight.Runtime
             armL = PInk.Pivot(b.TorsoPitch, "tripo armL", socketL);
             var hou = TripoKit.Get(TripoPart.Housing); var bar = TripoKit.Get(TripoPart.Barrels);
             split = hou != null && bar != null && TripoKit.Get(TripoPart.Thigh) != null && TripoKit.Get(TripoPart.Shin) != null;
-            if (split)
+            // r5/r6 (canon assembled-r6): the one-piece minigun arm, as the kept assembly wears it. The v2 housing and barrel cluster
+            // at the r6 1.7x scale came apart (the barrels hung off the housing's muzzle, the gun jutted sideways in the garage).
+            splitGun = split && !r5;
+            if (splitGun)
             {
                 var mHou = TripoKit.MakeMaterial(hou, net); var mBar = TripoKit.MakeMaterial(bar, net);
                 TripoKit.GradeCrew(mHou); TripoKit.GradeCrew(mBar); Skin(mHou); Skin(mBar);
@@ -219,7 +222,11 @@ namespace Hardlight.Runtime
                 TripoKit.Mount(barrelPivot, bar, yaw[(int)TripoPart.Barrels], BarrelScale * arm, BarrelSeat, Vector3.zero, mBar, "tripo barrel cluster");
                 barrelAt = muzzle;
             }
-            else miniMesh = TripoKit.Mount(armL, mini, yaw[1], MinigunScale * arm, MinigunPivot, Vector3.zero, mMini, "tripo minigun").transform;
+            else
+            {
+                miniMesh = TripoKit.Mount(armL, mini, yaw[1], MinigunScale * arm, MinigunPivot, Vector3.zero, mMini, "tripo minigun").transform;
+                SplitBarrels(mini, miniMesh, mMini);
+            }
             miniAt = miniMesh.localPosition; parts.Add(armL.gameObject);
             armR = PInk.Pivot(b.TorsoPitch, "tripo armR", socketR);
             bunkerMesh = TripoKit.Mount(armR, bun, yaw[2], BunkerScale * arm, BunkerPivot, Vector3.zero, mBun, "tripo bunker").transform;
@@ -285,6 +292,41 @@ namespace Hardlight.Runtime
             RefreshArms();
         }
 
+
+        // The one-piece minigun arm (r5/r6, canon assembled-r6) keeps its look and its spin: the triangles of the barrel cluster (the front 45% of
+        // the mesh, mesh-local -X is the muzzle) are copied into their own mesh on a pivot through the cluster's axis, and the arm mesh keeps the rest.
+        // The pivot takes the rig's barrel spin in LateUpdate. Built once per mesh.
+        static Mesh gunRest, gunBarrels; static Vector3 gunAxis; static Mesh gunSrc;
+        public static float BarrelCutX = -0.02f;   // mesh-local X: triangles whose centre is left of this are barrels
+        void SplitBarrels(TripoAsset a, Transform arm, Material mat)
+        {
+            if (a == null || a.Mesh == null || !a.Mesh.isReadable) return;
+            if (gunSrc != a.Mesh || gunRest == null || gunBarrels == null)
+            {
+                var m = a.Mesh; var v = m.vertices; var tri = m.triangles;
+                var rest = new List<int>(); var bar = new List<int>();
+                Vector3 lo = new Vector3(1e9f, 1e9f, 1e9f), hi = -lo;
+                for (int i = 0; i + 2 < tri.Length; i += 3)
+                {
+                    float cx = (v[tri[i]].x + v[tri[i + 1]].x + v[tri[i + 2]].x) / 3f;
+                    var into = cx < BarrelCutX ? bar : rest;
+                    into.Add(tri[i]); into.Add(tri[i + 1]); into.Add(tri[i + 2]);
+                    if (cx < BarrelCutX - 0.2f) for (int k = 0; k < 3; k++) { lo = Vector3.Min(lo, v[tri[i + k]]); hi = Vector3.Max(hi, v[tri[i + k]]); }   // the tips: the cluster's axis
+                }
+                if (bar.Count == 0 || rest.Count == 0) return;
+                gunRest = Instantiate(m); gunRest.name = "minigun rest"; gunRest.SetTriangles(rest, 0);
+                gunBarrels = Instantiate(m); gunBarrels.name = "minigun barrels"; gunBarrels.SetTriangles(bar, 0);
+                gunRest.RecalculateBounds(); gunBarrels.RecalculateBounds();
+                gunAxis = new Vector3(0f, (lo.y + hi.y) * 0.5f, (lo.z + hi.z) * 0.5f); gunSrc = m;
+            }
+            arm.GetComponent<MeshFilter>().sharedMesh = gunRest;
+            gunSpin = PInk.Pivot(arm, "tripo gun spin", gunAxis);
+            var bg = new GameObject("tripo barrels (one piece)"); bg.transform.SetParent(gunSpin, false); bg.transform.localPosition = -gunAxis;
+            bg.AddComponent<MeshFilter>().sharedMesh = gunBarrels;
+            var mr = bg.AddComponent<MeshRenderer>(); var src = arm.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = mat; mr.shadowCastingMode = src.shadowCastingMode; mr.receiveShadows = true; mr.renderingLayerMask = src.renderingLayerMask;
+        }
+
         // A fitted rail rifle or heavy replaces the weapon on its arm (ItemViews): that arm's Tripo mesh goes, the rig's own arm is shown instead.
         public void ReplaceArms(bool minigun, bool bunker) { hideMini = minigun; hideBunker = bunker; RefreshArms(); }
         void RefreshArms()
@@ -323,7 +365,7 @@ namespace Hardlight.Runtime
             // arms follow the rig's: the shoulder sits at the socket plus whatever the rig moved the arm by
             armL.localPosition = socketL + (b.ArmL.localPosition - ArmLRest);
             armL.localRotation = b.ArmL.localRotation;
-            if (split)
+            if (splitGun)
             {
                 // the barrel cluster takes the rig's spin (spun up while firing, spun down over a few tenths of a second); each shot kicks the gun
                 // back 0.06 m: snap to the pose, hold it two frames, then ease out (no blend in)
@@ -341,6 +383,7 @@ namespace Hardlight.Runtime
             {
                 Vector3 shake = b.firing ? new Vector3(Mathf.Sin(Time.time * 97f), Mathf.Sin(Time.time * 83f + 1f), 0) * 0.02f : Vector3.zero;
                 miniMesh.localPosition = miniAt + shake;
+                if (gunSpin != null) gunSpin.localRotation = Quaternion.AngleAxis(b.Barrels.localEulerAngles.z, Vector3.right);
             }
 
             armR.localPosition = socketR + (b.ArmR.localPosition - ArmRRest);
