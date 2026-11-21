@@ -12,9 +12,9 @@ namespace Metr0niks.Core
     // GDD-D153 (Unknown stops): Run is the campaign's run count (+1 each time an op is started fresh, a Sweep and a restart too; never on a
     // death, a quit, a resume or a code load), which with OpSeed and the step fixes each stop's type (Stops.TypeAt). StopDone holds, by
     // step, the stops of this run whose one choice was made (a vow taken or walked on, a deal); it replaces the per-op VowAsked and clears
-    // when the op is started again. Wipe (slice 2: the Defector's Wipe the file, held until the next mission is extracted or the op is left),
-    // Exposed (slice 2: the State unit types the St0len OEM Plans exposed, a bit each, for the rest of the campaign) and StallBought (slice 3:
-    // the Night Bazaar goods bought at the checkpoint stop, a bit per good, Stops.GoodCount) land with slice 1 so the save bumps once.
+    // when the op is started again. Exposed (slice 2: the State unit types the Stolen plans exposed, a bit each, for the rest of the campaign)
+    // and StallBought (slice 3: the Night Bazaar goods bought at the checkpoint stop, a bit per good, Stops.GoodCount). GDD-D154 (save 10):
+    // StepCrack, the campaign Crackdown meter at the start of this step's first try (-1 none), the retry hold (Campaign.CrackHoldFor).
     // Public fields only so JsonUtility reads and writes it.
     [Serializable]
     public sealed class OpProgress
@@ -30,9 +30,8 @@ namespace Metr0niks.Core
         public int SeedBase;                        // drawn once, at the first op ever started, and kept for good (0: not drawn yet)
         public int Run;                             // GDD-D153: the campaign's run count; the run in progress is run Run (0: no op ever started)
         public int StopDone;                        // GDD-D153 (4): bit n set when route step n's stop choice was made in this run
-        public bool Wipe;                           // GDD-D153 (8), slice 2: Wipe the file holds for the next mission
         public int Exposed;                         // GDD-D153 (8), slice 2: the exposed State unit types (Stops.ExposedMaskAll); outlives ops
-        public bool Heat;                           // GDD-D153 (8): the Plans' cost: the next solo raid's Crackdown starts at Stops.PlansHeat; outlives ops (Clear and LeaveOp keep it), a solo extract clears it, a death keeps it
+        public int StepCrack = -1;                  // GDD-D154 retry hold: the meter at the start of this step's first try (-1 none); set by Campaign.BeginRaid, kept by a death, reset when an extract moves the step and by Clear
         public int StallBought;                     // GDD-D153 (7), slice 3: the Bazaar goods bought at the checkpoint stop, a bit per good (Stops.StallMaskAll)
 
         public static OpProgress Fresh() => new OpProgress { Unlocked = Ops.Bit(Ops.FirstLight) };
@@ -69,15 +68,15 @@ namespace Metr0niks.Core
             Unlocked |= Ops.UnlockedBy(Done);
         }
 
-        // Leaves the op (finished or left). Done, Unlocked, Paid, CrateOps, SeedBase, Run, Exposed and Heat are kept (Heat is the Plans' price: no exit); this run's stop choices,
-        // a Wipe and the stall's buys go (GDD-D153: leaving the op drops a Wipe; starting it again resets its stops).
+        // Leaves the op (finished or left). Done, Unlocked, Paid, CrateOps, SeedBase, Run and Exposed are kept; this run's stop choices, the
+        // stall's buys and the retry hold go (GDD-D153: starting it again resets its stops; GDD-D154: the campaign meter lives in CampaignSave).
         public void Clear()
         {
             InOp = false; Sweep = false;
             Op = 0; Step = 0; Checkpoint = 0;
             CarriedArmor = 0; CheckpointArmor = 0;
             OpSeed = 0;
-            StopDone = 0; Wipe = false; StallBought = 0;
+            StopDone = 0; StallBought = 0; StepCrack = -1;
         }
 
         // The highest armour any save may carry: the profile's base armour at the stat bar's cap. CampaignSave.Validate also
@@ -97,13 +96,15 @@ namespace Metr0niks.Core
             if (Run < 0) return "negative run count";
             if ((Exposed & ~Stops.ExposedMaskAll) != 0) return "an unknown unit type is exposed";
             if ((StallBought & ~Stops.StallMaskAll) != 0) return "an unknown Bazaar good is marked bought";
+            if (StepCrack < -1 || StepCrack > CampaignSave.MaxCrackdown) return "the retry hold is out of range";
             int cap = ArmorCap(rules);
             if (CarriedArmor < 0 || CheckpointArmor < 0) return "negative armour";
             if (CarriedArmor > cap || CheckpointArmor > cap) return "armour above the mech's maximum";
             if (!InOp)
             {
                 if (Op != 0 || Step != 0 || Checkpoint != 0 || Sweep || OpSeed != 0) return "op progress is set outside an op";
-                if (StopDone != 0 || Wipe || StallBought != 0) return "a stop choice is set outside an op";
+                if (StopDone != 0 || StallBought != 0) return "a stop choice is set outside an op";
+                if (StepCrack != -1) return "a retry hold is set outside an op";
                 return null;
             }
             var def = Ops.Get(Op);
@@ -118,7 +119,6 @@ namespace Metr0niks.Core
             for (int i = 0; i < 32; i++)
                 if ((StopDone >> i & 1) != 0 && (i >= def.Route.Length || !Ops.IsRestStop(def.Route[i]) || i > Step)) return $"stop choice {i} is not a stop reached in this run";
             if (StallBought != 0 && Checkpoint == 0) return "stall goods are bought with no stop reached";
-            if (Wipe && Checkpoint == 0) return "a Wipe with no stop reached";   // GDD-D153 (8): bought at a stop, which is then the checkpoint
             if (SeedBase <= 0 || OpSeed != Ops.SeedFor(SeedBase, Op)) return "op seed does not match the op";
             if (!Sweep) for (int i = 0; i < Step; i++) if (Ops.IsRaid(def.Route[i]) && !StepPaid(Op, i)) return $"op {Op} is past raid step {i}, which never paid";
             return null;

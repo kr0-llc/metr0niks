@@ -30,7 +30,7 @@ namespace Metr0niks.Core
     [Serializable]
     public sealed class CampaignSave
     {
-        public const int CurrentVersion = 9;   // 9: OpProgress.Heat (the Plans' Crackdown cost) and Exposed uses all 8 bits (drone, tick, Warden; GDD-D153 (8) reworked); 8: the Defector and the Night Bazaar built (GDD-D153 slices 2, 3: StallBought is a bit per good, not per slot); 7: Unknown stops (GDD-D153): OpProgress.Run, StopDone (replaces VowAsked), Wipe, Exposed, StallBought; 6: the vows and chapel arts seen (GDD-D144 collection); 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
+        public const int CurrentVersion = 10;   // 10: the campaign Crackdown meter (Crackdown, InRaidCrack, OpProgress.StepCrack; GDD-D154), OpProgress.Wipe and Heat gone; 9: OpProgress.Heat (the Plans' Crackdown cost) and Exposed uses all 8 bits (drone, tick, Warden; GDD-D153 (8) reworked); 8: the Defector and the Night Bazaar built (GDD-D153 slices 2, 3: StallBought is a bit per good, not per slot); 7: Unknown stops (GDD-D153): OpProgress.Run, StopDone (replaces VowAsked), Wipe, Exposed, StallBought; 6: the vows and chapel arts seen (GDD-D144 collection); 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
         public int Version = CurrentVersion;
         public int Bank;
         public List<OwnedPart> Owned = new List<OwnedPart>();
@@ -64,6 +64,14 @@ namespace Metr0niks.Core
         // from a raid (HlGame.EndDevRaid) and the resume code carries the mark (op flag bit 2). Set by Campaign.MarkDev; only a new
         // campaign starts clean. A JSON save without the field reads false, so no version bump.
         public bool Dev;
+        // GDD-D154 (Accepted, kr0 2026-11-21): the campaign's one Crackdown meter, 0..MaxCrackdown. NEW CAMPAIGN starts it at 0; every extract,
+        // death and quit banks the mission's gain into it (Campaign.AddCrackdown); Stolen plans add Stops.PlansCrack; Expunge records takes off
+        // Stops.ExpungeCrack, never below 0. Nothing else lowers it. The resume code carries it (code version 15).
+        public int Crackdown;
+        public const int MaxCrackdown = 30000;        // = HlTune.CrackMax (test-pinned)
+        // GDD-D154, exploit-hunter EX-5: the gain of the raid in progress, written with the save on each tier event and every 60 s of raid, so a
+        // crash (ResolveInterrupted) still banks it. 0 outside a raid; never in the resume code.
+        public int InRaidCrack;
 
         public static CampaignSave NewCampaign(int climbSeed)
         {
@@ -85,6 +93,8 @@ namespace Metr0niks.Core
             if (opBad != null) return opBad;
             if ((Vows & ~Metr0niks.Core.Vows.AllMask) != 0) return "a vow is held that does not exist";
             if (Bank < 0 || Bank > rules.MaxBank) return $"scrap {Bank} is out of range";
+            if (Crackdown < 0 || Crackdown > MaxCrackdown) return $"Crackdown {Crackdown} is out of range";
+            if (InRaidCrack < 0 || InRaidCrack > MaxCrackdown) return $"in-raid Crackdown {InRaidCrack} is out of range";
             if (Records != null && (Records.Torn < 0 || Records.Torn > SaveRecords.MaxTorn)) return $"boards torn {Records.Torn} out of range";
             if (Records != null && (Records.Posters & ~Collection.PosterMaskAll) != 0) return "the poster collection holds an unknown cut";
             if (Records != null && (Records.Bestiary & ~Collection.MonsterMaskAll) != 0) return "the bestiary holds an unknown monster";
@@ -148,11 +158,11 @@ namespace Metr0niks.Core
             if (Version < 6 && Records != null) { Records.VowsSeen = 0; Records.Chapels = 0; }   // GDD-D144: a version 5 save has seen nothing yet
             if (Version < 7)   // GDD-D153: no run counted, no stop answered, no Wipe, nothing exposed or bought; an op in progress counts as run 1 (no back-compat promised, kr0)
             {
-                OpState.StopDone = 0; OpState.Wipe = false; OpState.Exposed = 0; OpState.StallBought = 0;
+                OpState.StopDone = 0; OpState.Exposed = 0; OpState.StallBought = 0;
                 OpState.Run = OpState.InOp ? 1 : 0;
             }
             if (Version < 8) { OpState.StopDone = 0; OpState.StallBought = 0; }   // a version 7 save drew Chapels only and kept StallBought by stall slot: no choice carries over
-            if (Version < 9) OpState.Heat = false;   // a version 8 save has no Heat; its Exposed bits stay (the five types keep their bits)
+            if (Version < 10) { Crackdown = 0; InRaidCrack = 0; OpState.StepCrack = -1; }   // GDD-D154: a version 9 save starts the campaign meter at 0, with no retry hold (no shim: the per-mission meter had nothing to carry)
             if (Version < CurrentVersion) Version = CurrentVersion;
             if (NetMk == null) NetMk = new byte[] { 1, 1, 1, 1, 1, 1 };
             if (NetUnlocked == null) NetUnlocked = new[] { false, true, false, true, true, false };

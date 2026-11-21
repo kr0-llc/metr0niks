@@ -444,22 +444,24 @@ namespace Metr0niks.Core.Tests
             q.Step = 4; Assert.IsNotNull(c.Save.Validate(P), "a first run past raid steps that never paid"); q.Step = 0;
             Assert.IsNull(c.Save.Validate(P));
             c.LeaveOp(); q.Step = 1; Assert.IsNotNull(c.Save.Validate(P), "a step outside an op"); q.Step = 0;
-            q.Wipe = true; Assert.IsNotNull(c.Save.Validate(P), "a Wipe outside an op"); q.Wipe = false;
+            q.StepCrack = 300; Assert.IsNotNull(c.Save.Validate(P), "a retry hold outside an op"); q.StepCrack = -1;
             q.StopDone = 2; Assert.IsNotNull(c.Save.Validate(P), "a stop choice outside an op"); q.StopDone = 0;
             q.Exposed = 3; Assert.IsNull(c.Save.Validate(P), "the exposed types outlive the op"); q.Exposed = 0;
-            q.Heat = true; Assert.IsNull(c.Save.Validate(P), "the Plans' Heat outlives the op"); q.Heat = false;
+            c.Save.Crackdown = 5000; Assert.IsNull(c.Save.Validate(P), "the campaign meter lives outside any op"); c.Save.Crackdown = 0;
             c.Save.OpState = null; Assert.IsNotNull(c.Save.Validate(P));
         }
 
         [Test] public void TheSave_RoundTripsThroughJsonUtility_MidOp()
         {
             var c = WithTaken(1); c.StartOp(2, 777); Extract(c, 12, 41); c.Progress.CrateOps = Ops.Bit(1);
-            c.Progress.StopDone = 1 << 1; c.Progress.Wipe = true; c.Progress.Heat = true; c.Progress.Exposed = 0b11110110; c.Progress.StallBought = 0b011;
+            c.Progress.StopDone = 1 << 1; c.Progress.StepCrack = 1234; c.Progress.Exposed = 0b11110110; c.Progress.StallBought = 0b011;
+            c.Save.Crackdown = 2345; c.Save.InRaidCrack = 77;
             var json = UnityEngine.JsonUtility.ToJson(c.Save);
             StringAssert.Contains(Cur, json); StringAssert.Contains("\"OpState\":", json);
             var back = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); back.Migrate();
             Assert.IsNull(back.Validate(P));
             AssertSame(c.Progress, back.OpState);
+            Assert.AreEqual(2345, back.Crackdown); Assert.AreEqual(77, back.InRaidCrack);
         }
 
         static void AssertSame(OpProgress q, OpProgress p)
@@ -467,11 +469,11 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual((q.Done, q.Unlocked, q.Op, q.Step, q.Checkpoint, q.CarriedArmor, q.CheckpointArmor, q.Sweep, q.InOp),
                             (p.Done, p.Unlocked, p.Op, p.Step, p.Checkpoint, p.CarriedArmor, p.CheckpointArmor, p.Sweep, p.InOp));
             Assert.AreEqual((q.CrateOps, q.OpSeed, q.SeedBase, q.Run), (p.CrateOps, p.OpSeed, p.SeedBase, p.Run));
-            Assert.AreEqual((q.StopDone, q.Wipe, q.Heat, q.Exposed, q.StallBought), (p.StopDone, p.Wipe, p.Heat, p.Exposed, p.StallBought));
+            Assert.AreEqual((q.StopDone, q.StepCrack, q.Exposed, q.StallBought), (p.StopDone, p.StepCrack, p.Exposed, p.StallBought));
             CollectionAssert.AreEqual(q.Paid, p.Paid);
         }
 
-        static readonly string Cur = "\"Version\":" + CampaignSave.CurrentVersion;   // the version JsonUtility writes today (9 since GDD-D153 (8) reworked)
+        static readonly string Cur = "\"Version\":" + CampaignSave.CurrentVersion;   // the version JsonUtility writes today (10 since GDD-D154)
         static string WithoutOps(string json) => System.Text.RegularExpressions.Regex.Replace(json, ",?\"OpState\":\\{[^}]*\\}", "");
 
         [Test] public void AVersion3File_Loads_WithOp1Unlocked_AndDoneWhenThePilotHasExtracted()
@@ -514,7 +516,7 @@ namespace Metr0niks.Core.Tests
         [Test] public void ACode_RoundTripsTheOpBlock()
         {
             var c = WithTaken(1); c.StartOp(2, 777); Extract(c, 12, 41); c.Progress.CrateOps = Ops.Bit(1); c.SkipVow(); c.LeaveRestStop();
-            c.Progress.Wipe = true; c.Progress.Exposed = 0b11001; c.Progress.StallBought = 0b101;
+            c.Progress.StepCrack = 2800; c.Progress.Exposed = 0b11001; c.Progress.StallBought = 0b101;
             Assert.AreEqual(1 << 1, c.Progress.StopDone); Assert.Greater(c.Progress.Run, 1, "WithTaken ran op 1 first");
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var b));
             AssertSame(c.Progress, b.OpState);

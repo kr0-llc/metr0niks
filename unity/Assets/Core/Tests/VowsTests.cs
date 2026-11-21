@@ -149,12 +149,21 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(0b11, s.OpState.Exposed, "the exposed types are the campaign's, kept");
         }
 
-        // GDD-D153 (8) reworked: a version 8 save has no Heat and keeps the five exposed types
-        [Test] public void AVersion8Save_MigratesToNine_KeepingExposed_WithNoHeat()
+        // GDD-D153 (8) reworked: a version 8 save keeps the five exposed types
+        [Test] public void AVersion8Save_Migrates_KeepingExposed()
         {
-            var s = CampaignSave.NewCampaign(7); s.Version = 8; s.OpState.Exposed = 0b10101; s.OpState.Heat = true;
+            var s = CampaignSave.NewCampaign(7); s.Version = 8; s.OpState.Exposed = 0b10101;
             s.Migrate();
-            Assert.AreEqual(9, s.Version); Assert.AreEqual(0b10101, s.OpState.Exposed, "kept"); Assert.IsFalse(s.OpState.Heat); Assert.IsNull(s.Validate(P));
+            Assert.AreEqual(CampaignSave.CurrentVersion, s.Version); Assert.AreEqual(0b10101, s.OpState.Exposed, "kept"); Assert.IsNull(s.Validate(P));
+        }
+
+        // GDD-D154: save version 10 holds the campaign Crackdown meter; a version 9 save starts it at 0 with no retry hold (no shim)
+        [Test] public void TheSaveVersion_IsTen_AndAVersion9SaveStartsTheMeterAtZero()
+        {
+            Assert.AreEqual(10, CampaignSave.CurrentVersion);
+            var s = CampaignSave.NewCampaign(7); s.Version = 9; s.Crackdown = 999; s.InRaidCrack = 5; s.OpState.StepCrack = 400;
+            s.Migrate();
+            Assert.AreEqual(10, s.Version); Assert.AreEqual(0, s.Crackdown); Assert.AreEqual(0, s.InRaidCrack); Assert.AreEqual(-1, s.OpState.StepCrack); Assert.IsNull(s.Validate(P));
         }
 
         [Test] public void AVersion4Save_MigratesWithNoVowsAndNoAnsweredStops()
