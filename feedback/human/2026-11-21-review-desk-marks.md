@@ -49,3 +49,23 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | q-garage-r3 | Garage with the painted bay and webcam portraits: layout final? | Changes first (say what in the note) |  | remove the leader lines | 2026-11-21T06:20:31.037Z |
 | q-saves | Saved games: autosave, and what does a save code restore? | The code only, as today |  |  | 2026-11-21T07:20:30.816Z |
 | q-splash-underpass-r9b | Drop splash r9b: the Breaker now falls into the Undercity underpass | Keep, build it |  |  | 2026-11-21T07:20:56.454Z |
+| dec-gdd-d162 | (item gone) | accept |  |  | 2026-11-21T09:57:22.045Z |
+| dec-lore-d9 | (item gone) | accept |  |  | 2026-11-21T09:57:42.893Z |
+| lore-char-the-defector--0da8f1 | The Defector · Facts: A State officer who wants out, met in a back alley; offers two deals … | accept |  |  | 2026-11-21T09:52:11.055Z |
+| lore-char-the-defector--12071a | The Defector · Open questions: His name, his rank, and why he wants out. | accept |  |  | 2026-11-21T09:53:11.953Z |
+| lore-char-the-defector--32ac82 | The Defector · Voice: "Pay first. I am already late for roll call." | accept |  |  | 2026-11-21T09:53:03.479Z |
+| lore-char-the-defector--462c16 | The Defector · Voice: Speech: security's procedure language (lore/style.md), clipped, file … | accept |  |  | 2026-11-21T09:52:50.103Z |
+| lore-char-the-defector--46b990 | The Defector · Voice: Personality: careful, tired, still half inside the State. | accept |  |  | 2026-11-21T09:52:45.008Z |
+| lore-char-the-defector--52fd1b | The Defector · Voice: Behavior: never says his name; keeps the case closed until the scrap … | accept |  |  | 2026-11-21T09:52:54.082Z |
+| lore-char-the-defector--598a1f | The Defector · Voice: "Restricted copy. You never saw the stamp." | accept |  |  | 2026-11-21T09:52:56.447Z |
+| lore-char-the-defector--60b6d4 | The Defector · Voice: "Every unit has a service hatch. Procedure says so." | accept |  |  | 2026-11-21T09:52:58.381Z |
+| lore-char-the-defector--60e4b8 | The Defector · Facts: Sells Expunge records and Stolen plans for every State unit type (des… | accept |  |  | 2026-11-21T09:52:19.423Z |
+| lore-char-the-defector--aadedd | The Defector · Facts: Unnamed; the screen calls him THE DEFECTOR (design/gdd.md glossary). | accept |  |  | 2026-11-21T09:52:35.482Z |
+| lore-char-the-defector--e1bdc8 | The Defector · Wants and fears: Fears being traced; the Stolen plans tip the State off (GDD-D158). | accept |  |  | 2026-11-21T09:53:09.304Z |
+| lore-char-the-defector--f2fef9 | The Defector · Open questions: Whether the units' maker is a State factory or a megacorp; the Jugger… | accept |  |  | 2026-11-21T09:53:17.456Z |
+| lore-char-the-defector--f380a0 | The Defector · Facts: Seen in a long State officer's coat in gunmetal and grey with a small… | accept |  |  | 2026-11-21T09:52:40.616Z |
+| lore-char-the-defector--fd7623 | The Defector · Wants and fears: Wants out of the State. | accept |  |  | 2026-11-21T09:53:06.911Z |
+| lore-char-the-defector | The Defector | accept |  |  | 2026-11-21T09:53:19.247Z |
+| lore-enemy-riot-captain | Riot Captain | accept |  |  | 2026-11-21T09:59:40.679Z |
+| q-splash-r12 | Drop splash r12: smelter row and freight yard with the dark reveal | Keep both, build them |  |  | 2026-11-21T09:58:00.607Z |
+| text-2026-11-21-stolen-plans-lore | 2026-11-21-stolen-plans-lore | accept |  |  | 2026-11-21T09:59:37.573Z |

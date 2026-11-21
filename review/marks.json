@@ -5166,6 +5166,200 @@
       "rev": "4bed11be",
       "at": "2026-11-21T07:20:56.454Z",
       "done": false
+    },
+    "dec-gdd-d162": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121095955-496",
+      "rev": "ce69a9c1",
+      "at": "2026-11-21T09:57:22.045Z",
+      "done": false
+    },
+    "dec-lore-d9": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121095955-496",
+      "rev": "2a751a59",
+      "at": "2026-11-21T09:57:42.893Z",
+      "done": false
+    },
+    "lore-char-the-defector--0da8f1": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "0da8f13c",
+      "at": "2026-11-21T09:52:11.055Z",
+      "done": false
+    },
+    "lore-char-the-defector--12071a": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "12071a7b",
+      "at": "2026-11-21T09:53:11.953Z",
+      "done": false
+    },
+    "lore-char-the-defector--32ac82": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "32ac822f",
+      "at": "2026-11-21T09:53:03.479Z",
+      "done": false
+    },
+    "lore-char-the-defector--462c16": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "462c1659",
+      "at": "2026-11-21T09:52:50.103Z",
+      "done": false
+    },
+    "lore-char-the-defector--46b990": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "46b990ab",
+      "at": "2026-11-21T09:52:45.008Z",
+      "done": false
+    },
+    "lore-char-the-defector--52fd1b": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "52fd1b37",
+      "at": "2026-11-21T09:52:54.082Z",
+      "done": false
+    },
+    "lore-char-the-defector--598a1f": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "598a1f6b",
+      "at": "2026-11-21T09:52:56.447Z",
+      "done": false
+    },
+    "lore-char-the-defector--60b6d4": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "60b6d43c",
+      "at": "2026-11-21T09:52:58.381Z",
+      "done": false
+    },
+    "lore-char-the-defector--60e4b8": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "60e4b8c8",
+      "at": "2026-11-21T09:52:19.423Z",
+      "done": false
+    },
+    "lore-char-the-defector--aadedd": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "aadedde8",
+      "at": "2026-11-21T09:52:35.482Z",
+      "done": false
+    },
+    "lore-char-the-defector--e1bdc8": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "e1bdc8c4",
+      "at": "2026-11-21T09:53:09.304Z",
+      "done": false
+    },
+    "lore-char-the-defector--f2fef9": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "f2fef932",
+      "at": "2026-11-21T09:53:17.456Z",
+      "done": false
+    },
+    "lore-char-the-defector--f380a0": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "f380a00c",
+      "at": "2026-11-21T09:52:40.616Z",
+      "done": false
+    },
+    "lore-char-the-defector--fd7623": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-char-the-defector",
+      "submission": "sub-20261121095955-496",
+      "rev": "fd7623a6",
+      "at": "2026-11-21T09:53:06.911Z",
+      "done": false
+    },
+    "lore-char-the-defector": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121095955-496",
+      "rev": "904f3ca4",
+      "at": "2026-11-21T09:53:19.247Z",
+      "done": false
+    },
+    "lore-enemy-riot-captain": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121095955-496",
+      "rev": "f4aac935",
+      "at": "2026-11-21T09:59:40.679Z",
+      "done": false
+    },
+    "q-splash-r12": {
+      "mark": "Keep both, build them",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121095955-496",
+      "rev": "5bb680e7",
+      "at": "2026-11-21T09:58:00.607Z",
+      "done": false
+    },
+    "text-2026-11-21-stolen-plans-lore": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121095955-496",
+      "rev": "79608962",
+      "at": "2026-11-21T09:59:37.573Z",
+      "done": false
     }
   }
 }
