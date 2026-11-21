@@ -33,13 +33,23 @@ namespace Hardlight.Runtime
             Cursor.lockState = CursorLockMode.None;
         }
 
+        /// <summary>GDD-D158, EX-2: what PushPilot sends the room: this pilot's op in progress (0 none) and its meter there. Read fresh from the
+        /// save each push, so a meter set by the last mission reaches the host on the next lobby push.</summary>
+        public static void PilotCrack(Metr0niks.Core.Campaign c, out int op, out int crack)
+        {
+            var p = c?.Progress;
+            if (p == null || !p.InOp) { op = 0; crack = 0; return; }
+            op = p.Op; crack = p.Crack;
+        }
+
         // The local pilot as the lobby and the host see it: name, level, Highest and the fitted loadout.
         public void PushPilot()
         {
             if (Campaign == null || Link == null) return;
             var s = Campaign.Save;
             if (Link.Host != null) Link.Host.SetLocalDev(IsDevCampaign); else if (Link.Client != null) Link.Client.SetDev(IsDevCampaign);   // TDD-D50 (c): the room sees a dev pilot
-            Link.SetLocalPilot(PilotName, s.Level, s.Highest, Campaign.ToLoadout(), s.Crackdown);   // GDD-D154: the room plays at the highest meter
+            PilotCrack(Campaign, out int crackOp, out int crack);
+            Link.SetLocalPilot(PilotName, s.Level, s.Highest, Campaign.ToLoadout(), crackOp, crack);   // GDD-D158: the room plays at the highest meter of its op
             if (Link.Host != null)
             {
                 Link.Host.Seed = ChosenSeed;
@@ -69,7 +79,7 @@ namespace Hardlight.Runtime
             RaidSeed = setup.Seed; BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = setup.Plan;
             RaidDevRoom = setup.DevRoom;                   // TDD-D50 (c): a dev pilot in the room at the start: the raid banks nothing here
             PrepareNetOp(setup);                           // HlGame.Ops: the room's op; this pilot's own op joins or moves on from its rest stop
-            BeginRaidMark(setup.Seed, setup.CrackStart);   // GDD-D154: a first try records the room's start meter for the retry hold
+            BeginRaidMark(setup.Seed);
             Save(save);                                    // EX-1: the in-raid mark is on disk before the first tick
             run.StartNetRaid(setup, feed);
             AfterOpStart(false);
@@ -129,11 +139,12 @@ namespace Hardlight.Runtime
         public static bool LeftBehind(bool inRaid, bool ended, NetClient c)
             => inRaid && !ended && c != null && c.Welcomed && c.HostInLobby && c.Phase == NetPhase.Lobby;
 
-        // Ended the host-ended way (plan 8b): no death, nothing banked, no wear, the InRaid mark clears. The room is still open, so the
-        // garage is the co-op garage when the partner is there (CoopGarageNow), else the solo garage.
+        // Ended the host-ended way (plan 8b): no death, nothing banked, no wear, the InRaid mark clears; GDD-D158, EX-1: no loss and no meter,
+        // the op stays as it was at the mission's start (KeepOpAfterRoomEnd). The room is still open, so the garage is the co-op garage when the
+        // partner is there (CoopGarageNow), else the solo garage.
         void RoomEndedWithoutMe()
         {
-            ended = true; IsPaused = false; Campaign.Save.InRaid = false; Save(Campaign.Save);
+            ended = true; IsPaused = false; KeepOpAfterRoomEnd();
             run.EndNet(); netAfterRaid = true;
             Link.Toasts.Push("The mission ended without you. No death, nothing banked.", NetLink.Now, true);
             ShowGarage();
@@ -147,8 +158,8 @@ namespace Hardlight.Runtime
             {
                 if (why == NetErr.Dropped) return;                                     // the overlay offers Rejoin; leaving from the pause menu counts as a death
                 // The host vanished or the room ended under us (kr0-pending, plan 8b): this pilot is not counted dead, banks
-                // nothing, their InRaid mark clears and no part wears.
-                netEndHandled = true; ended = true; Campaign.Save.InRaid = false; Save(Campaign.Save);
+                // nothing, their InRaid mark clears and no part wears; GDD-D158, EX-1: the op stays as it was at the mission's start.
+                netEndHandled = true; ended = true; KeepOpAfterRoomEnd();
                 Link.Leave(); run.EndNet(); ShowGarage(); return;
             }
             netEndHandled = true;

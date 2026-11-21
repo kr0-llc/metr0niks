@@ -105,7 +105,7 @@ namespace Hardlight.Tests
         public void TheStrip_HasATickPerTier_AndNoWipedOrFlaggedTag()
         {
             var meter = Strip();
-            Assert.AreEqual(8, HlTune.CrackTiers.Length);
+            Assert.AreEqual(8, CrackdownStrip.TickCount);   // GDD-D158 has no top tier: the strip keeps 8 ticks until the juicer's pass (implementer compile fix)
             for (int i = 1; i <= 8; i++) Assert.IsNotNull(meter.Root.Find("Tier" + i), "tick " + i);
             Assert.IsNull(meter.Root.Find("Wiped")); Assert.IsNull(meter.Root.Find("Flagged"));
         }
@@ -113,20 +113,20 @@ namespace Hardlight.Tests
         [Test]
         public void TheDropPulse_ComesOnlyAboveTierZero()
         {
-            Assert.IsFalse(CrackdownStrip.DropPulse(0)); Assert.IsFalse(CrackdownStrip.DropPulse(HlTune.CrackTiers[0] - 1));
-            Assert.IsTrue(CrackdownStrip.DropPulse(HlTune.CrackTiers[0])); Assert.IsTrue(CrackdownStrip.DropPulse(2000));
+            Assert.IsFalse(CrackdownStrip.DropPulse(0)); Assert.IsFalse(CrackdownStrip.DropPulse(HlTune.CrackFirst - 1));
+            Assert.IsTrue(CrackdownStrip.DropPulse(HlTune.CrackFirst)); Assert.IsTrue(CrackdownStrip.DropPulse(2000));
         }
 
         [Test]
         public void ARaidStartingAtTierTwo_ShowsItAtTheDrop_WithOneSilentPulse_NoGlowNoFlash()
         {
             var meter = Strip();
-            meter.Tick(StartingAt(2000), 0.05f, false);
+            meter.Tick(StartingAt(1500), 0.05f, false);
             Assert.AreEqual(2, meter.TierShown, "the start tier reads at once, before the sim's first tick");
             Assert.AreEqual("CRACKDOWN · TIER 2", meter.LabelShown);
             Assert.IsTrue(meter.DropPulsing); Assert.Greater(meter.ScaleShown, 1f, "the pulse");
             Assert.IsFalse(meter.EdgeGlow.gameObject.activeSelf, "silent: no red edge glow");
-            Assert.AreEqual(HlTune.CrackTierShare(2000), meter.FillShown, 1e-4f, "the bar is the way to the next tier, not the whole meter");
+            Assert.AreEqual(HlTune.CrackTierShare(1500), meter.FillShown, 1e-4f, "the bar is the way to the next tier, not the whole meter");
         }
 
         [Test]
@@ -141,39 +141,39 @@ namespace Hardlight.Tests
         public void TheDropPulse_IsStillUnderReducedEffects()
         {
             var meter = Strip();
-            meter.Tick(StartingAt(2000), 0.05f, true);
+            meter.Tick(StartingAt(1500), 0.05f, true);
             Assert.AreEqual(2, meter.TierShown); Assert.AreEqual(1f, meter.ScaleShown, 1e-5f, "no scale under reduced effects");
             Assert.IsFalse(meter.EdgeGlow.gameObject.activeSelf);
         }
 
         [Test]
-        public void TheCampaignLine_NamesTheTier_AndMaxAtTheTop()
+        public void TheCampaignLine_NamesTheTier_WithNoTop()
         {
             Assert.AreEqual("CRACKDOWN · TIER 0", CrackdownStrip.CampaignLine(0));
             Assert.AreEqual("CRACKDOWN · TIER 2", CrackdownStrip.CampaignLine(1550));
-            Assert.AreEqual("CRACKDOWN · MAX", CrackdownStrip.CampaignLine(HlTune.CrackMax));
+            Assert.AreEqual("CRACKDOWN · TIER 12", CrackdownStrip.CampaignLine(9050), "GDD-D158: no MAX");
         }
 
         [Test]
-        public void ThePlansWarning_NamesBothTiers_ThePoints_AndForGood()
+        public void ThePlansWarning_NamesBothTiers_ThePoints_AndThisOp()
         {
-            Assert.AreEqual("WARNING: Crackdown TIER 2 -> TIER 3 (+1,250), for good.", StopText.PlansWarning(2000));
-            Assert.AreEqual("WARNING: Crackdown TIER 0 -> TIER 1 (+1,250), for good.", StopText.PlansWarning(0));
-            Assert.AreEqual("WARNING: Crackdown TIER 7 -> TIER 8 (+1,250), for good.", StopText.PlansWarning(7800));
+            Assert.AreEqual("WARNING: Crackdown TIER 2 -> TIER 4 (+1,250) for this op.", StopText.PlansWarning(1500));
+            Assert.AreEqual("WARNING: Crackdown TIER 0 -> TIER 2 (+1,250) for this op.", StopText.PlansWarning(0));
+            Assert.AreEqual("WARNING: Crackdown TIER 11 -> TIER 12 (+1,250) for this op.", StopText.PlansWarning(7800));
         }
 
         [Test]
-        public void ThePlansWarning_AtTheTopTier_SaysNoTierChange()
+        public void ThePlansWarning_HasNoTopTier()   // GDD-D158 (2)
         {
-            Assert.AreEqual("WARNING: Crackdown already TIER 8: no tier change (+1,250), for good.", StopText.PlansWarning(9050));
-            StringAssert.Contains("already TIER 8: no tier change", StopText.PlansWarning(HlTune.CrackMax));
+            Assert.AreEqual("WARNING: Crackdown TIER 12 -> TIER 14 (+1,250) for this op.", StopText.PlansWarning(9050));
+            StringAssert.DoesNotContain("already", StopText.PlansWarning(9050));
         }
 
         [Test]
         public void TheExpungeLine_MirrorsIt_MovingOrStaying()
         {
-            Assert.AreEqual("Crackdown TIER 3 -> TIER 2 (-1,000).", StopText.ExpungeWarning(2900));
-            Assert.AreEqual("Crackdown stays TIER 2 (-1,000).", StopText.ExpungeWarning(2700));
+            Assert.AreEqual("Crackdown TIER 4 -> TIER 3 (-1,000).", StopText.ExpungeWarning(2900));
+            Assert.AreEqual("Crackdown stays TIER 0 (-1,000).", StopText.ExpungeWarning(200));
             Assert.AreEqual("Crackdown TIER 1 -> TIER 0 (-1,000).", StopText.ExpungeWarning(500));
             Assert.AreEqual(StopText.ExpungeNone, StopText.ExpungeWarning(0));
         }
@@ -200,8 +200,8 @@ namespace Hardlight.Tests
         public void TheReport_SaysPlusNCrackdown_AndTheTierMoveOnlyWhenItMoved()
         {
             Assert.AreEqual("+640 CRACKDOWN", ReportScreen.CrackGainLine(640)); Assert.AreEqual("+1,250 CRACKDOWN", ReportScreen.CrackGainLine(1250));
-            Assert.AreEqual("TIER 3 -> TIER 4", ReportScreen.CrackTierLine(3800, 4440));
-            Assert.AreEqual("TIER 3", ReportScreen.CrackTierLine(2800, 3440));
+            Assert.AreEqual("TIER 5 -> TIER 6", ReportScreen.CrackTierLine(3800, 4440));
+            Assert.AreEqual("TIER 4", ReportScreen.CrackTierLine(2600, 3000));
         }
 
         [Test]

@@ -27,12 +27,12 @@ namespace Hardlight.Tests
             return c.CompleteRaid(new RaidResult { MaxArmor = 100f, ArmorEnd = armourEnd, Present = true, OpId = op.Id, OpStep = c.Progress.Step, Kind = op.Route[c.Progress.Step] });
         }
 
-        // op 2 (alert 2) at its first stop, a Defector, with a bank and a campaign Crackdown meter
+        // op 2 (alert 2) at its first stop, a Defector, with a bank and the op's Crackdown meter (GDD-D158: set after StartOp, which zeroes it)
         static Campaign AtDefector(int bank = 500, int crack = 3000)
         {
-            var c = new Campaign(CampaignSave.NewCampaign(11), P); c.Progress.Take(1); c.Save.Crackdown = crack;
+            var c = new Campaign(CampaignSave.NewCampaign(11), P); c.Progress.Take(1);
             Assert.IsNull(c.StartOp(2, 77)); Assert.IsNull(Extract(c));
-            Assert.AreEqual(StopType.Defector, c.CurrentStop); c.Save.Bank = bank; return c;
+            Assert.AreEqual(StopType.Defector, c.CurrentStop); c.Save.Bank = bank; c.Progress.Crack = crack; return c;
         }
 
         // ---- the prices (40 and 60 x the alert's scrap scale)
@@ -55,22 +55,24 @@ namespace Hardlight.Tests
         {
             var c = AtDefector();
             Assert.IsNull(c.TakeExpunge());
-            Assert.AreEqual(500 - 48, c.Save.Bank); Assert.AreEqual(2000, c.Save.Crackdown); Assert.IsTrue(c.Progress.StopAnswered(1));
+            Assert.AreEqual(500 - 48, c.Save.Bank); Assert.AreEqual(2000, c.Progress.Crack); Assert.IsTrue(c.Progress.StopAnswered(1));
         }
 
-        [Test] public void TakePlans_PaysAndExposesThePickedType_ForGood_AndAdds1250ToTheMeter()
+        [Test] public void TakePlans_PaysAndExposesThePickedType_ForThisOp_AndAdds1250ToItsMeter()
         {
             var c = AtDefector(); var offer = c.PlansOffer(); int unit = offer[1];
             Assert.AreEqual(2, offer.Length); Assert.AreNotEqual(offer[0], offer[1]);
             Assert.IsNull(c.TakePlans(unit));
-            Assert.AreEqual(500 - 72, c.Save.Bank); Assert.AreEqual(1 << unit, c.Progress.Exposed); Assert.IsTrue(c.Progress.StopAnswered(1)); Assert.AreEqual(4250, c.Save.Crackdown);
-            Assert.IsNull(c.LeaveOp()); Assert.AreEqual(1 << unit, c.Progress.Exposed, "the exposed types outlive the op"); Assert.AreEqual(4250, c.Save.Crackdown, "the jump is for good");
+            Assert.AreEqual(500 - 72, c.Save.Bank); Assert.AreEqual(1 << unit, c.Progress.Exposed); Assert.IsTrue(c.Progress.StopAnswered(1)); Assert.AreEqual(4250, c.Progress.Crack);
+            Assert.IsTrue(Collection.HasPlansLore(c.Save.Records, unit), "the plans' lore page is the pilot's for good");
+            Assert.IsNull(c.LeaveOp()); Assert.AreEqual(0, c.Progress.Exposed, "GDD-D158 (EX-5): the exposed types end with the op"); Assert.AreEqual(0, c.Progress.Crack, "and so does its meter");
+            Assert.IsTrue(Collection.HasPlansLore(c.Save.Records, unit), "the lore stays");
         }
 
-        [Test] public void ThePlansJump_IsOneWholeTier()
+        [Test] public void ThePlansJump_AlwaysCrossesAtLeastOneTier()
         {
-            for (int i = 1; i < HlTune.CrackTiers.Length; i++) Assert.AreEqual(Stops.PlansCrack, HlTune.CrackTiers[i] - HlTune.CrackTiers[i - 1]);
-            Assert.AreEqual(1250, Stops.PlansCrack);
+            Assert.AreEqual(1250, Stops.PlansCrack); Assert.AreEqual(1000, Stops.ExpungeCrack);
+            for (int m = 0; m <= 20000; m += 50) Assert.GreaterOrEqual(HlTune.CrackTierOf(m + Stops.PlansCrack), HlTune.CrackTierOf(m) + 1, "from " + m);
         }
 
         [Test] public void APlansCardThatIsNotOnOffer_IsRefused_AndChangesNothing()
@@ -79,54 +81,56 @@ namespace Hardlight.Tests
             for (int u = 0; u < Stops.ExposedTypes - 1; u++) if (System.Array.IndexOf(offer, u) < 0) { other = u; break; }
             Assert.GreaterOrEqual(other, 0);
             Assert.IsNotNull(c.TakePlans(other)); Assert.IsNotNull(c.TakePlans(-1)); Assert.IsNotNull(c.TakePlans((int)Stops.Unit.Warden));
-            Assert.AreEqual(500, c.Save.Bank); Assert.AreEqual(0, c.Progress.Exposed); Assert.AreEqual(3000, c.Save.Crackdown); Assert.IsTrue(c.DefectorOpen);
+            Assert.AreEqual(500, c.Save.Bank); Assert.AreEqual(0, c.Progress.Exposed); Assert.AreEqual(3000, c.Progress.Crack); Assert.IsTrue(c.DefectorOpen);
         }
 
         [Test] public void OneDealAVisit_TheOtherIsRefusedAfter()
         {
             var c = AtDefector();
             Assert.IsNull(c.TakeExpunge()); int bank = c.Save.Bank;
-            Assert.IsNotNull(c.TakePlans(c.PlansOffer()[0])); Assert.AreEqual(0, c.Progress.Exposed); Assert.AreEqual(2000, c.Save.Crackdown); Assert.AreEqual(bank, c.Save.Bank);
+            Assert.IsNotNull(c.TakePlans(c.PlansOffer()[0])); Assert.AreEqual(0, c.Progress.Exposed); Assert.AreEqual(2000, c.Progress.Crack); Assert.AreEqual(bank, c.Save.Bank);
         }
 
         [Test] public void ADealTheBankCannotPay_IsRefused_AndChangesNothing()
         {
             var c = AtDefector(47);
             Assert.AreEqual("not enough scrap", c.TakeExpunge()); Assert.AreEqual("not enough scrap", c.TakePlans(c.PlansOffer()[0]));
-            Assert.AreEqual(47, c.Save.Bank); Assert.AreEqual(3000, c.Save.Crackdown); Assert.IsTrue(c.DefectorOpen, "still open: walk on or come back richer");
+            Assert.AreEqual(47, c.Save.Bank); Assert.AreEqual(3000, c.Progress.Crack); Assert.IsTrue(c.DefectorOpen, "still open: walk on or come back richer");
         }
 
         [Test] public void ExpungeRecords_AtAMeterOf0_IsRefused_ThePlansStillOffered()
         {
             var c = AtDefector(500, 0);
             Assert.IsNotNull(c.TakeExpunge()); Assert.AreEqual(500, c.Save.Bank); Assert.IsTrue(c.DefectorOpen);
-            Assert.IsNull(c.TakePlans(c.PlansOffer()[0])); Assert.AreEqual(1250, c.Save.Crackdown);
+            Assert.IsNull(c.TakePlans(c.PlansOffer()[0])); Assert.AreEqual(1250, c.Progress.Crack);
         }
 
         [Test] public void WalkingOn_AnswersTheStop_WithNoDeal()
         {
             var c = AtDefector();
             Assert.IsNull(c.WalkOnFromDefector());
-            Assert.IsFalse(c.DefectorOpen); Assert.IsNotNull(c.TakeExpunge()); Assert.AreEqual(500, c.Save.Bank); Assert.AreEqual(3000, c.Save.Crackdown);
+            Assert.IsFalse(c.DefectorOpen); Assert.IsNotNull(c.TakeExpunge()); Assert.AreEqual(500, c.Save.Bank); Assert.AreEqual(3000, c.Progress.Crack);
         }
 
         [Test] public void NoDealIsOffered_AtAChapelOrAMission()
         {
             Stops.ChapelOnly();
-            var c = new Campaign(CampaignSave.NewCampaign(11), P); c.Progress.Take(1); c.Save.Bank = 500; c.Save.Crackdown = 3000;
-            Assert.IsNull(c.StartOp(2, 77)); Assert.IsNotNull(c.TakeExpunge(), "a mission step");
+            var c = new Campaign(CampaignSave.NewCampaign(11), P); c.Progress.Take(1); c.Save.Bank = 500;
+            Assert.IsNull(c.StartOp(2, 77)); c.Progress.Crack = 3000; Assert.IsNotNull(c.TakeExpunge(), "a mission step");
             Assert.IsNull(Extract(c)); Assert.AreEqual(StopType.Chapel, c.CurrentStop);
-            Assert.IsNotNull(c.TakeExpunge()); Assert.IsNotNull(c.TakePlans(0)); Assert.AreEqual(0, c.PlansOffer().Length); Assert.AreEqual(500, c.Save.Bank); Assert.AreEqual(3000, c.Save.Crackdown);
+            Assert.IsNotNull(c.TakeExpunge()); Assert.IsNotNull(c.TakePlans(0)); Assert.AreEqual(0, c.PlansOffer().Length); Assert.AreEqual(500, c.Save.Bank); Assert.AreEqual(3000, c.Progress.Crack);
         }
 
-        [Test] public void ADeathBackToTheDefector_ShowsTheSamePlans_AndRepeatsNoChoice()
+        [Test] public void AQuitAtTheDefector_KeepsThePlans_ADeathAfterLosesThemWithTheOp()
         {
-            var c = AtDefector(); var offer = c.PlansOffer();
+            var c = AtDefector(); var offer = c.PlansOffer(); int run = c.Progress.Run;
             Assert.IsNull(c.QuitAtRestStop()); Assert.IsNull(c.StartOp(2), "resume");
             CollectionAssert.AreEqual(offer, c.PlansOffer(), "a quit never rerolls the Plans");
-            Assert.IsNull(c.TakePlans(offer[0])); Assert.IsNull(c.LeaveRestStop()); c.BeginRaid(); c.LoseRaid();
-            Assert.AreEqual(1, c.Progress.Step); Assert.IsFalse(c.DefectorOpen); Assert.IsNotNull(c.TakeExpunge());
-            Assert.AreEqual(4250, c.Save.Crackdown, "the death kept the jump; no second deal");
+            Assert.AreEqual(3000, c.Progress.Crack, "a quit at a stop keeps the op and its meter");
+            Assert.IsNull(c.TakePlans(offer[0])); Assert.IsNull(c.LeaveRestStop()); c.BeginRaid(); c.LoseOp();
+            Assert.AreEqual(0, c.Progress.Step, "GDD-D158: the death loses the op"); Assert.AreEqual(run + 1, c.Progress.Run);
+            Assert.AreEqual(0, c.Progress.Exposed, "the plans go with the lost op"); Assert.AreEqual(0, c.Progress.Crack, "and the meter");
+            Assert.IsTrue(Collection.HasPlansLore(c.Save.Records, offer[0]), "the lore stays");
         }
 
         // ---- the Plans' offer and cap (at most 8 a campaign, 7 while the rules field no Warden)
@@ -180,14 +184,14 @@ namespace Hardlight.Tests
         {
             var c = AtDefector(); c.Progress.Exposed = 0b00101;
             var r = c.StopRules(P);
-            Assert.AreEqual(0b00101, r.WeakPoints); Assert.AreEqual(3000, r.CrackStart); Assert.AreEqual(-1, r.CrackHold);
+            Assert.AreEqual(0b00101, r.WeakPoints); Assert.AreEqual(3000, r.CrackStart);
             Assert.AreEqual(0, P.WeakPoints, "Default is never edited"); Assert.AreEqual(0, P.CrackStart);
         }
 
-        [Test] public void OutsideAnOp_TheExposedTypesAndTheMeterStillApply()
+        [Test] public void OutsideAnOp_NeitherTheExposedTypesNorTheOpsMeterApply()
         {
             var c = AtDefector(); c.Progress.Exposed = 1; Assert.IsNull(c.LeaveOp());
-            var r = c.StopRules(P); Assert.AreEqual(1, r.WeakPoints); Assert.AreEqual(3000, r.CrackStart, "the meter is the campaign's, any solo raid");
+            Assert.AreSame(P, c.StopRules(P), "GDD-D158: both belong to the op; a climb raid at level 1 starts at 0");
         }
 
         // ---- the sim helpers
@@ -323,22 +327,23 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, Raid.ExposedBit(new Enemy { Kind = EnemyKind.Part }));
         }
 
-        // ---- the sim: the campaign meter as the start (RaidCrackdown, RulesProfile.CrackStart)
+        // ---- the sim: the op's meter as the start (RaidCrackdown, RulesProfile.CrackStart)
 
         [Test] public void CrackStart_StartsAtItsTier_Silently_AndClimbsOn()
         {
             var r = Quiet(P.With(p => p.CrackStart = 4250));
-            Assert.AreEqual(4250, r.CrackdownPts, "the meter starts at the campaign's"); Assert.AreEqual(0, r.CrackdownTier, "the first tick sets the tier");
+            Assert.AreEqual(4250, r.CrackdownPts, "the meter starts at the op's"); Assert.AreEqual(0, r.CrackdownTier, "the first tick sets the tier");
             r.Step(new PilotInput[1]);
             int tiers = 0; foreach (var ev in r.Events) if (ev.Type == HlEv.CrackdownTier) tiers++;
-            Assert.AreEqual(0, tiers, "no CrackdownTier event: the drop is not a climb (GF-5)"); Assert.AreEqual(4, r.CrackdownTier);
+            Assert.AreEqual(0, tiers, "no CrackdownTier event: the drop is not a climb (GF-5)"); Assert.AreEqual(6, r.CrackdownTier, "4,250 is tier 6 (1 + 3,950 / 750)");
             r.Events.Clear(); Run(r, 30 * Hz);
             Assert.AreEqual(4250 + 31 * HlTune.CrackPerSecond, r.CrackdownPts, 1, "it climbs on from the start");
         }
 
         [Test] public void CrackStart_NeverPassesTheMeterCap_AndANormalRaidStartsAtZero()
         {
-            Assert.AreEqual(HlTune.CrackMax, Quiet(P.With(p => p.CrackStart = 99999)).CrackdownPts);
+            Assert.AreEqual(99999, Quiet(P.With(p => p.CrackStart = 99999)).CrackdownPts, "no top tier: a high meter starts where it is");
+            Assert.AreEqual(HlTune.CrackMax, Quiet(P.With(p => p.CrackStart = int.MaxValue)).CrackdownPts);
             Assert.AreEqual(0, Quiet(P).CrackdownPts);
         }
 
@@ -347,7 +352,7 @@ namespace Hardlight.Tests
         [Test] public void TheDefaults_HashAsBefore_AndASetFieldHashes()
         {
             ulong plain = new Raid(HlTune.Seed, 1, true, HlTune.Seed).StateHash();
-            Assert.AreEqual(plain, new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1, null, P.With(p => { p.WeakPoints = 0; p.CrackStart = 0; p.CrackHold = -1; })).StateHash());
+            Assert.AreEqual(plain, new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1, null, P.With(p => { p.WeakPoints = 0; p.CrackStart = 0; })).StateHash());
             Assert.AreNotEqual(plain, new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1, null, P.With(p => p.WeakPoints = 1)).StateHash());
             Assert.AreNotEqual(plain, new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1, null, P.With(p => p.CrackStart = 1250)).StateHash());
         }
@@ -366,16 +371,18 @@ namespace Hardlight.Tests
             g.ArriveAtStop(true);
             Assert.AreEqual(StopType.Chapel, g.CurrentStop);
             Assert.IsNotNull(g.TakeExpunge()); Assert.IsNotNull(g.TakePlans(0)); Assert.IsNotNull(g.WalkOnFromDefector());
-            Assert.AreEqual(500, c.Save.Bank); Assert.AreEqual(0, c.Progress.Exposed); Assert.AreEqual(3000, c.Save.Crackdown);
+            Assert.AreEqual(500, c.Save.Bank); Assert.AreEqual(0, c.Progress.Exposed); Assert.AreEqual(3000, c.Progress.Crack);
         }
 
         // exploit-hunter 2026-11-20 EX-1: a co-op visit closes the stop's solo choice, so a later solo return never reopens the deals
         [Test] public void ACoOpLeave_ClosesTheStopsSoloChoice()
         {
             var c = AtDefector();
-            Assert.IsNull(c.LeaveRestStop(true)); c.BeginRaid(); c.LoseRaid();
-            Assert.AreEqual(1, c.Progress.Step, "back at the stop");
-            Assert.IsFalse(c.DefectorOpen, "the co-op visit used the stop: back solo, no deal"); Assert.IsNotNull(c.TakeExpunge()); Assert.AreEqual(500, c.Save.Bank);
+            Assert.IsNull(c.LeaveRestStop(true));
+            Assert.IsTrue(c.Progress.StopAnswered(1), "the co-op visit used the stop's solo choice");
+            Assert.IsFalse(c.DefectorOpen); Assert.IsNotNull(c.TakeExpunge()); Assert.AreEqual(500, c.Save.Bank);
+            c.BeginRaid(); c.LoseOp();
+            Assert.AreEqual(0, c.Progress.Step, "GDD-D158: a death after loses the op"); Assert.AreEqual(0, c.Progress.StopDone, "a new run's stops are fresh");
             Assert.IsNull(c.Save.Validate(P));
         }
 
@@ -453,7 +460,7 @@ namespace Hardlight.Tests
             var c = AtDefector(); Assert.IsNull(c.TakePlans(c.PlansOffer()[0])); Assert.AreNotEqual(0, c.Progress.Exposed);
             var g = GameOn(c);
             g.NewCampaign();
-            Assert.AreNotSame(c, g.Campaign); Assert.AreEqual(0, g.Campaign.Progress.Exposed); Assert.AreEqual(0, g.Campaign.Save.Crackdown);
+            Assert.AreNotSame(c, g.Campaign); Assert.AreEqual(0, g.Campaign.Progress.Exposed); Assert.AreEqual(0, g.Campaign.Progress.Crack);
             Assert.AreEqual(0, CampaignSave.NewCampaign(11).OpState.Exposed);
         }
     }

@@ -85,55 +85,39 @@ namespace Hardlight.Runtime
             return OpStamp.None;
         }
 
-        // The in-raid mark's op stamp (EX-7): a crash loses only this pilot's own step. GDD-D154: the retry hold is read first (BeginRaid then
-        // records a first try's start meter); crackStart is the raid's start meter (a co-op room's), -1 this save's own.
-        void BeginRaidMark(int seed, int crackStart = -1)
+        // The in-raid mark's op stamp (EX-7): a crash loses only this pilot's own op (GDD-D158 (4)).
+        void BeginRaidMark(int seed)
         {
-            raidHold = RaidOp.IsOp ? Campaign.CrackHoldFor(RaidOp.OpId, RaidOp.Step) : -1;
-            crackWroteTick = 0;
-            if (RaidOp.IsOp) Campaign.BeginRaid(seed, RaidOp.OpId, RaidOp.Step, crackStart); else Campaign.BeginRaid(seed, -1, 0, crackStart);
+            if (RaidOp.IsOp) Campaign.BeginRaid(seed, RaidOp.OpId, RaidOp.Step); else Campaign.BeginRaid(seed, -1, 0);
         }
         /// <summary>Tests (no scene): stamps the raid as DropIn and StartNetDrop do, for this op step.</summary>
-        public void BeginRaidMark(OpStamp op, int seed, int crackStart = -1) { RaidOp = op; BeginRaidMark(seed, crackStart); }
-        /// <summary>GDD-D154: the retry hold the raid being started plays under (-1 none); SoloRaidRules hands it to the raid.</summary>
-        public int RaidHold => raidHold;
-        int raidHold = -1;      // GDD-D154: the retry hold of the solo raid being started (SoloRaidRules), read before BeginRaid
-        int crackWroteTick;     // the raid tick of the last InRaidCrack write
+        public void BeginRaidMark(OpStamp op, int seed) { RaidOp = op; BeginRaidMark(seed); }
 
-        // ---- the campaign Crackdown meter (GDD-D154, Accepted by kr0 2026-11-21)
+        // ---- the op's Crackdown meter (GDD-D158, Accepted by kr0 2026-11-21)
 
-        /// <summary>Banks the raid's Crackdown gain (Raid.CrackdownGained) into the campaign meter and clears the in-raid write. Called first in
-        /// OnExtracted and EndByDeath, after EndDevRaid (a raid that banks nothing banks no Crackdown either): extract, death and quit (Abandon)
-        /// all bank it; time spent is spent. In co-op each machine banks the room's same gain into its own meter. Returns the gain banked.</summary>
+        /// <summary>The meter a raid of this stamp ends into (Campaign.EndCrack): the op's id for an op raid (only a pilot whose own op it is takes
+        /// it, EX-2), -1 the climb's clock for a solo or hosted climb, 0 none for a guest in a climb room (a free raid touches neither).</summary>
+        public static int CrackOpFor(OpStamp op, bool netGuest) => op.IsOp ? op.OpId : netGuest ? 0 : -1;
+        bool NetGuestNow => run != null && run.NetLive && Link != null && Link.Host == null;
+
+        /// <summary>A mission's end meter: called first in OnExtracted and EndByDeath, after EndDevRaid (a raid that banks nothing keeps no meter
+        /// either), before the extract or the loss is applied: the raid's end meter becomes this op's (every pilot whose op is the room's takes
+        /// the room's same end meter, EX-2), or the climb's. A lost op then starts it over at 0 (Campaign.LoseOp). Returns the raid's gain (the
+        /// report's +N), 0 when no meter took it.</summary>
         public int BankCrackdown(Hardlight.Sim.Raid raid)
         {
             if (Campaign == null || raid == null) return 0;
-            int g = raid.CrackdownGained;
-            Campaign.AddCrackdown(g); Campaign.Save.InRaidCrack = 0;
-            return g;
+            return Campaign.EndCrack(CrackOpFor(RaidOp, NetGuestNow), raid.CrackdownPts) ? raid.CrackdownGained : 0;
         }
         void BankCrackdown() => BankCrackdown(run != null ? run.Raid : null);
 
-        /// <summary>exploit-hunter EX-5: the in-raid gain is written with the save every this many seconds of raid (and on each tier event).</summary>
-        public const int CrackWriteEvery = 60;
-        /// <summary>True when the raid at tick has run CrackWriteEvery seconds since the last write at lastTick.</summary>
-        public static bool CrackWriteDue(int tick, int lastTick) => tick - Math.Max(0, lastTick) >= CrackWriteEvery * FixedClock.Hz;
-
-        /// <summary>Writes the raid's gain so far into the save (Save.InRaidCrack), so a crash banks it (Campaign.ResolveInterrupted). Not on a raid
-        /// that will bank nothing (a dev raid, a dev campaign, a dev room). Public so an EditMode test drives it without a scene.</summary>
-        public bool WriteInRaidCrack(Hardlight.Sim.Raid raid)
+        /// <summary>GDD-D158 (4), exploit-hunter EX-1: a mission someone else ended (the host left, the room ended without this pilot): no death,
+        /// no loss and no meter: this pilot's op stays as it was at the mission's start. The in-raid mark clears so a restart is no crash.</summary>
+        public void KeepOpAfterRoomEnd()
         {
-            if (Campaign == null || raid == null || !Campaign.Save.InRaid || raid.Dev.Used || IsDevCampaign || RaidDevRoom) return false;
-            crackWroteTick = raid.Tick;
-            int g = raid.CrackdownGained;
-            if (g == Campaign.Save.InRaidCrack) return false;
-            Campaign.Save.InRaidCrack = g; Save(Campaign.Save);
-            return true;
+            if (Campaign == null) return;
+            Campaign.Save.InRaid = false; Save(Campaign.Save);
         }
-
-        // HlGame's hooks: a tier event writes at once; Update writes every CrackWriteEvery seconds of raid.
-        void CrackOnSim(Hardlight.Sim.HlEvent e) { if (e.Type == Hardlight.Sim.HlEv.CrackdownTier && run != null) WriteInRaidCrack(run.Raid); }
-        void CrackTick() { if (Phase == Phase.Raid && !ended && run != null && run.Raid != null && CrackWriteDue(run.Raid.Tick, crackWroteTick)) WriteInRaidCrack(run.Raid); }
 
         // After run.Restart (solo) or the net start: the carried armour (solo only).
         void AfterOpStart(bool solo)
@@ -310,13 +294,13 @@ namespace Hardlight.Runtime
         public string WalkOnFromStall() { if (StopIsCoop) return "the stall is closed"; var err = Campaign.WalkOnFromStall(); if (err == null) Save(Campaign.Save); return err; }
 
         // The rules a solo raid plays under (DropIn): the vows this save holds, over the dev profile when one is set (GDD-D144), then the
-        // exposed types (GDD-D153 (8)), the campaign's Crackdown meter as the start and the retry hold (GDD-D154; Campaign.StopRules). Null (the
+        // exposed types (GDD-D153 (8)) and this op's Crackdown meter as the start (GDD-D158; Campaign.StopRules). Null (the
         // run's own default) when none of them applies.
         public RulesProfile SoloRaidRules(RulesProfile kept)
         {
             var r = kept;
             if (Campaign.Save.Vows != 0) r = kept == null ? Campaign.VowedRules : Vows.Apply(kept, Campaign.Save.Vows);
-            var withStops = Campaign.StopRules(r, raidHold);
+            var withStops = Campaign.StopRules(r);
             return ReferenceEquals(withStops, r ?? Campaign.Rules) ? r : withStops;
         }
 
@@ -339,8 +323,7 @@ namespace Hardlight.Runtime
             if (s.IsOp) { run.Spec = OpFlow.SpecFor(s); opSpecSet = true; }   // the host's step spec rides the Setup wire (SpecSource); guests build the same raid
             else if (opSpecSet) { run.Spec = null; opSpecSet = false; }
             h.SetOp(s.OpId, s.Step, (byte)s.Kind, s.Alert);
-            h.CrackHold = s.IsOp ? Campaign.CrackHoldFor(s.OpId, s.Step) : -1;
-            h.SetLocalCrack(Campaign.Save.Crackdown);   // GDD-D154: the room's retry hold is the host's record (it stored the room's start)
+            h.SetLocalCrack(s.IsOp ? s.OpId : -1, Math.Max(0, Campaign.CrackFor(s.IsOp ? s.OpId : -1)));   // GDD-D158: the host's meter for the room's op, or its climb clock
             if (s.IsOp) h.Seed = OpSeed(s);                // the step's own seed, not the garage roll (review M1, EX-6)
         }
 

@@ -228,7 +228,7 @@ namespace Hardlight.Runtime.Ui
 
         void OpenCrack(Raid r, bool died)
         {
-            var g = game; int after = g.Campaign.Save.Crackdown;
+            var g = game; int after = r != null ? r.CrackdownPts : 0;   // GDD-D158: the raid's end meter (a lost op starts its meter over)
             crackGained = r != null ? r.CrackdownGained : 0;
             bool devConvoy = r != null && r.Spec != null && r.Spec.Kind != RaidKind.Uplink && !g.RaidOp.IsOp;   // as HlGame.EndDevRaid reads it
             bool banked = r != null && HlGame.NothingBankedNote(r.Dev.Used || devConvoy, g.IsDevCampaign, g.RaidDevRoom) == null;

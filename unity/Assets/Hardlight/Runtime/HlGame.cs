@@ -296,7 +296,6 @@ namespace Hardlight.Runtime
         void OnSim(HlEvent e)
         {
             if (Phase != Phase.Raid || ended) return;
-            CrackOnSim(e);                                 // GDD-D154, EX-5: a tier event writes the in-raid Crackdown gain (HlGame.Ops)
             if (e.Type == HlEv.RaidLost) EndByDeath();
             else if (e.Type == HlEv.Extracted) OnExtracted();
         }
@@ -388,7 +387,6 @@ namespace Hardlight.Runtime
                 // co-op: the raid left Playing here but its end event was never dispatched (a fast-forward stepped over it): end it now (review 2026-11-07)
                 if (!run.Cam.enabled) run.Cam.enabled = true;   // a raid always renders (the title loop turns the camera off)
                 if (MissedTheEnd(run.NetLive, run.Raid.State, ended)) { if (run.Raid.State == RaidState.Extracted) OnExtracted(); else EndByDeath(); }
-                CrackTick();                               // GDD-D154, EX-5: every 60 s of raid, the in-raid Crackdown gain is written (HlGame.Ops)
                 float nowT = Time.unscaledTime; bool live = !ended && run.Raid.State == RaidState.Playing;
                 if (k != null && k.escapeKey.wasPressedThisFrame && !ended) { escGate.RealEsc(nowT); if (escGate.RealEscToggles(nowT)) RaidEsc(); }   // an Esc-like just opened it: the same press, no close
                 else if (escGate.Frame(escLike, live, IsPaused, nowT, Hardlight.Web.HlWeb.GameReleasedAt)) SetPaused(true);   // the browser ate the Esc (fullscreen exit): open only, never close

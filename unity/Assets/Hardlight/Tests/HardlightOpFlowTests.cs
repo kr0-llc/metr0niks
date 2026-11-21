@@ -80,10 +80,10 @@ namespace Hardlight.Tests
             Assert.IsNull(c.Save.Validate(RulesProfile.Default));
         }
 
-        [Test] public void ADeathInFirstLight_StaysInOp1_AtItsStart()
+        [Test] public void ADeathInFirstLight_LosesOp1_BackToItsStart_OnTheCityMap()
         {
             var c = Fresh(); OpFlow.SoloDrop(c, 77, out var s); c.BeginRaid(5); int deaths = c.Save.Records.Deaths;
-            Assert.AreEqual(OpAfter.Garage, OpFlow.Lost(c, s));
+            Assert.AreEqual(OpAfter.CityMap, OpFlow.Lost(c, s), "GDD-D158: a lost op's report routes to the city map");
             Assert.AreEqual(deaths + 1, c.Save.Records.Deaths); Assert.IsFalse(c.Save.InRaid);
             Assert.IsTrue(c.Progress.InOp); Assert.AreEqual(0, c.Progress.Step); Assert.IsFalse(c.Progress.IsDone(1));
         }
@@ -107,17 +107,22 @@ namespace Hardlight.Tests
             Assert.IsTrue(c.Progress.IsDone(2)); Assert.IsFalse(c.Progress.InOp);
         }
 
-        [Test] public void DeathMidOp_ResumesAtTheCheckpoint_WithItsArmour()
+        [Test] public void DeathMidOp_LosesTheOp_BackToItsStart_AtFullArmour()
         {
             var c = AfterFirstLight(); c.StartOp(2, 77);
             PlayAndExtract(c, 30, 70);                                   // Convoy done, Chapel reached at 70 armour
             Assert.IsNull(c.LeaveRestStop());
             Assert.AreEqual(OpFlow.Drop.Raid, OpFlow.SoloDrop(c, 77, out var s)); Assert.AreEqual(2, s.Step);
             c.BeginRaid(9); int bank = c.Save.Bank;
-            OpFlow.Lost(c, s);
-            Assert.AreEqual(1, c.Progress.Step, "back at the Chapel"); Assert.AreEqual(70, c.Progress.CarriedArmor);
+            int run = c.Progress.Run;
+            Assert.AreEqual(OpAfter.CityMap, OpFlow.Lost(c, s));
+            Assert.IsTrue(c.Progress.InOp, "the op stays chosen"); Assert.AreEqual(0, c.Progress.Step, "GDD-D158: a lost mission loses the op");
+            Assert.AreEqual(0, c.Progress.Checkpoint); Assert.AreEqual(c.MaxArmorNow(), c.Progress.CarriedArmor, "full armour");
+            Assert.AreEqual(run + 1, c.Progress.Run, "a new run");
+            Assert.IsTrue(c.Progress.StepPaid(2, 0), "paid steps stay paid");
             Assert.AreEqual(bank, c.Save.Bank, "banked scrap stays"); Assert.IsTrue(c.Progress.IsDone(1), "nothing relocks");
-            Assert.AreEqual(OpFlow.Drop.RestStop, OpFlow.SoloDrop(c, 77, out _), "Drop in after the death stands at the rest stop");
+            Assert.AreEqual(OpFlow.Drop.Raid, OpFlow.SoloDrop(c, 77, out var again), "Drop in after the loss plays the op's first mission");
+            Assert.AreEqual(0, again.Step);
             Assert.IsNull(c.Save.Validate(RulesProfile.Default));
         }
 
@@ -172,7 +177,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(OpFlow.Drop.RestStop, OpFlow.SoloDrop(back, 77, out _));
         }
 
-        [Test] public void TheResumeCode_CarriesAnOpBetweenStops_AndADeathStillGoesBackToTheCheckpoint()
+        [Test] public void TheResumeCode_CarriesAnOpBetweenStops_AndADeathStillLosesTheOp()
         {
             var c = AfterFirstLight(); c.StartOp(2, 77);
             PlayAndExtract(c, 30, 70); c.LeaveRestStop();                 // past the Chapel, about to play the Strike
@@ -181,7 +186,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(OpFlow.Drop.Raid, OpFlow.SoloDrop(back, 77, out var s)); Assert.AreEqual(StepKind.Strike, s.Kind);
             Assert.AreEqual(OpFlow.RaidSeed(c.Progress.OpSeed, 2), OpFlow.SeedFor(back, s, 1, null), "the same step seed after the round trip");
             back.BeginRaid(9, s.OpId, s.Step); OpFlow.Lost(back, s);
-            Assert.AreEqual(1, back.Progress.Step, "the death resumes at the Chapel"); Assert.AreEqual(70, back.Progress.CarriedArmor);
+            Assert.AreEqual(0, back.Progress.Step, "the death loses the op"); Assert.AreEqual(back.MaxArmorNow(), back.Progress.CarriedArmor);
         }
 
         [Test] public void TheResumeCode_CarriesTheOpsDoneAndUnlocked_AndASweep()
@@ -317,7 +322,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(3, guest.Progress.Op); Assert.AreEqual(0, guest.Progress.Step); Assert.IsNotNull(note);
         }
 
-        [Test] public void AGuestsLoss_InAnotherPilotsOp_PassesLoseRaidFalse()
+        [Test] public void AGuestsLoss_InAnotherPilotsOp_PassesLoseOpFalse()
         {
             var guest = AfterFirstLight(); guest.StartOp(2, 7);
             PlayAndExtract(guest, 30, 70); guest.LeaveRestStop();           // the guest's own op 2 stands at step 2, checkpoint 1
@@ -326,18 +331,18 @@ namespace Hardlight.Tests
             guest.BeginRaid(7); int deaths = guest.Save.Records.Deaths;
             OpFlow.Lost(guest, room);
             Assert.AreEqual(deaths + 1, guest.Save.Records.Deaths, "the death counts");
-            Assert.AreEqual(2, guest.Progress.Step, "LoseRaid(false): the guest's own op does not move");
+            Assert.AreEqual(2, guest.Progress.Step, "LoseOp(false): the guest's own op does not move");
             Assert.IsFalse(guest.Save.InRaid);
         }
 
-        [Test] public void AGuestsLoss_InLockstep_ResumesItsOwnCheckpoint()
+        [Test] public void AGuestsLoss_InLockstep_OnItsOwnStep_LosesItsOp()
         {
             var guest = AfterFirstLight(); guest.StartOp(2, 7);
             PlayAndExtract(guest, 30, 70); guest.LeaveRestStop();
             var room = Stamp(2, 2);
             Assert.IsTrue(OpFlow.OwnStep(guest, room));
             guest.BeginRaid(7); OpFlow.Lost(guest, room);
-            Assert.AreEqual(1, guest.Progress.Step, "a team wipe: the op resumes at the last rest stop");
+            Assert.AreEqual(0, guest.Progress.Step, "a team wipe on its own step: the op is lost (GDD-D158)"); Assert.AreEqual(0, guest.Progress.Checkpoint);
         }
 
         // A guest who paid op 2's raid steps on their own save, then left it at the second Chapel (step 3) while the room plays step 4.
@@ -473,9 +478,9 @@ namespace Hardlight.Tests
             PlayAndExtract(guest, 30, 70); guest.LeaveRestStop();           // own op 2 at step 2, checkpoint 1
             guest.BeginRaid(7, 3, 0); int deaths = guest.Save.Records.Deaths;   // the room's op 3
             Assert.IsTrue(guest.ResolveInterrupted());
-            Assert.AreEqual(2, guest.Progress.Step, "LoseRaid(false)"); Assert.AreEqual(deaths + 1, guest.Save.Records.Deaths);
+            Assert.AreEqual(2, guest.Progress.Step, "LoseOp(false)"); Assert.AreEqual(deaths + 1, guest.Save.Records.Deaths);
             guest.BeginRaid(7, 2, 2);                                       // its own step
-            Assert.IsTrue(guest.ResolveInterrupted()); Assert.AreEqual(1, guest.Progress.Step, "its own step: back to the checkpoint");
+            Assert.IsTrue(guest.ResolveInterrupted()); Assert.AreEqual(0, guest.Progress.Step, "its own step: the op is lost");
             var climb = AfterFirstLight(); climb.StartOp(2, 7); PlayAndExtract(climb, 30, 70); climb.LeaveRestStop();
             climb.Save.Level = 3; climb.BeginRaid(7, -1, 0);              // a dev climb raid
             Assert.IsTrue(climb.ResolveInterrupted());

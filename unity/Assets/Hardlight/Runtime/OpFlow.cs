@@ -308,14 +308,16 @@ namespace Hardlight.Runtime
             return true;
         }
 
-        // A death or a lost raid. In this pilot's own op step: LoseRaid(true), back to the last rest stop with its armour (a destroyed
-        // Convoy truck lands here too: no truck resumes, kr0 2026-11-16). A guest in another pilot's op: LoseRaid(false), the death is
-        // counted and nothing of its own op moves (EX-3). Not an op raid: the climb's Lose.
+        // A death, a quit or a lost raid. In this pilot's own op step the op is lost (GDD-D158 (4), Campaign.LoseOp: back to its first step at
+        // full armour, a new run; a destroyed Convoy truck lands here too) and the report routes to the city map. A guest in another pilot's op:
+        // LoseOp(false), the death is counted and nothing of its own op moves (EX-3). Not an op raid: the climb's Lose (a free raid never loses
+        // the guest's op).
         public static OpAfter Lost(Campaign c, OpStamp s)
         {
             if (!s.IsOp) { c.Lose(); return OpAfter.Garage; }
-            c.LoseRaid(OwnStep(c, s));
-            return OpAfter.Garage;
+            bool own = OwnStep(c, s);
+            c.LoseOp(own);
+            return own ? OpAfter.CityMap : OpAfter.Garage;
         }
 
         // The armour a solo op raid starts with (Campaign.ArmorNow: carried, never under the floor). Co-op raids start full until

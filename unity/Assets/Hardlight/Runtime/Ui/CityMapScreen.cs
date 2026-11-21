@@ -344,7 +344,7 @@ namespace Hardlight.Runtime.Ui
         {
             var op = Ops.Get(Selected); var st = State(Selected);
             BankText.text = game != null && game.Campaign != null ? $"BANK {game.Campaign.Save.Bank}" : "BANK 0";
-            FillCrack(game != null && game.Campaign != null ? game.Campaign.Save.Crackdown : 0);
+            FillCrack(p != null && p.InOp ? p.Crack : 0);   // GDD-D158: the meter of the op in progress
             Title.text = OpFlow.OpName(Selected).ToUpperInvariant();
             bool current = p != null && p.InOp && p.Op == Selected;
             Sub.text = SubLine(p, Selected);

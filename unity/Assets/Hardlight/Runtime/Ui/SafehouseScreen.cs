@@ -28,14 +28,14 @@ namespace Hardlight.Runtime.Ui
         public const string WarnHex = "e0263f";   // State red (HlPalette.GovRed): the warning is the State's
         static string Pts(int n) => n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
         static string Signed(int n) => (n >= 0 ? "+" : "-") + Pts(System.Math.Abs(n));
-        /// <summary>GF-6, Stolen plans: "WARNING: Crackdown TIER a -> TIER b (+1,250), for good." from the campaign meter now; at the top tier
-        /// "WARNING: Crackdown already TIER 8: no tier change (+1,250), for good." Plain text (the card and the prompt colour it).</summary>
+        /// <summary>GF-6, Stolen plans: "WARNING: Crackdown TIER a -> TIER b (+1,250) for this op." from the op's meter now (GDD-D158: no top
+        /// tier). Plain text (the card and the prompt colour it).</summary>
         public static string PlansWarning(int now, int add = Stops.PlansCrack)
         {
             int a = Hardlight.Sim.HlTune.CrackTierOf(System.Math.Max(0, now));
-            int b = Hardlight.Sim.HlTune.CrackTierOf((int)System.Math.Min(CampaignSave.MaxCrackdown, (long)System.Math.Max(0, now) + add));
-            string move = b > a ? $"TIER {a} -> TIER {b}" : a >= Hardlight.Sim.HlTune.CrackTiers.Length ? $"already TIER {a}: no tier change" : $"stays TIER {a}";
-            return $"WARNING: Crackdown {move} ({Signed(add)}), for good.";
+            int b = Hardlight.Sim.HlTune.CrackTierOf((int)System.Math.Min(CampaignSave.MaxCrack, (long)System.Math.Max(0, now) + add));
+            string move = b > a ? $"TIER {a} -> TIER {b}" : $"stays TIER {a}";
+            return $"WARNING: Crackdown {move} ({Signed(add)}) for this op.";   // GDD-D158 (5): the plans belong to this op
         }
         /// <summary>GF-6, Expunge records mirrors it: "Crackdown TIER a -> TIER b (-1,000)." or "Crackdown stays TIER a (-1,000)."; at 0, ExpungeNone.</summary>
         public static string ExpungeWarning(int now, int take = Stops.ExpungeCrack)
@@ -542,15 +542,15 @@ namespace Hardlight.Runtime.Ui
                 {
                     plans = c.PlansOffer();
                     if (pending > plans.Length) pending = -1;
-                    SetCard(cards++, StopText.ExpungeCard(c.WipePrice(), c.Save.Crackdown), c.Save.Bank >= c.WipePrice() && c.Save.Crackdown > 0);   // greyed at 0: nothing to expunge
-                    foreach (int unit in plans) SetCard(cards++, StopText.PlansCard(unit, c.PlansPrice(), c.Save.Crackdown), c.Save.Bank >= c.PlansPrice());
+                    SetCard(cards++, StopText.ExpungeCard(c.WipePrice(), c.Progress.Crack), c.Save.Bank >= c.WipePrice() && c.Progress.Crack > 0);   // greyed at 0: nothing to expunge
+                    foreach (int unit in plans) SetCard(cards++, StopText.PlansCard(unit, c.PlansPrice(), c.Progress.Crack), c.Save.Bank >= c.PlansPrice());
                     if (pending >= 0 && !Cards[pending].interactable) pending = -1;   // the bank fell short while it was selected
                 }
                 else { pending = -1; plans = new int[0]; }
                 Prompt.text = pending < 0 ? StopText.DefectorPrompt
-                    : pending == 0 ? StopText.ConfirmLine(StopText.ExpungeName, DealPrice(0), StopText.ExpungeWarning(c.Save.Crackdown), false)
-                    : StopText.ConfirmLine(StopText.PlansName + " " + Stops.UnitName(plans[pending - 1]), DealPrice(pending), StopText.PlansWarning(c.Save.Crackdown), true);   // GF-6: the warning again before the pay
-                VowsLine.text = DealsText(p, c.Save.Crackdown);
+                    : pending == 0 ? StopText.ConfirmLine(StopText.ExpungeName, DealPrice(0), StopText.ExpungeWarning(c.Progress.Crack), false)
+                    : StopText.ConfirmLine(StopText.PlansName + " " + Stops.UnitName(plans[pending - 1]), DealPrice(pending), StopText.PlansWarning(c.Progress.Crack), true);   // GF-6: the warning again before the pay
+                VowsLine.text = DealsText(p, c.Progress.Crack);
             }
             else
             {
@@ -683,7 +683,7 @@ namespace Hardlight.Runtime.Ui
                 if (!game.Campaign.DefectorOpen) { pending = -1; return "no deal is offered here"; }
                 if (card < 0 || card > plans.Length) return "no such deal";
                 if (game.Campaign.Save.Bank < DealPrice(card)) { msg = "not enough scrap"; Refresh(); return msg; }
-                if (card == 0 && game.Campaign.Save.Crackdown <= 0) { msg = "no records to expunge"; Refresh(); return msg; }   // greyed: never selects
+                if (card == 0 && game.Campaign.Progress.Crack <= 0) { msg = "no records to expunge"; Refresh(); return msg; }   // greyed: never selects
                 if (pending != card) { pending = card; msg = ""; Refresh(); return null; }   // the first press only selects: the card shows its price and asks again
                 pending = -1;
                 err = card == 0 ? game.TakeExpunge() : game.TakePlans(plans[card - 1]);

@@ -6,13 +6,12 @@ using UnityEngine;
 
 namespace Hardlight.Tests
 {
-    // GDD-D154 (Accepted, kr0 2026-11-21): the game side of the campaign Crackdown meter (HlGame.Ops). The raid's gain banks into the save
-    // (BankCrackdown, run first in OnExtracted and EndByDeath after EndDevRaid, so an extract, a death and a quit through Abandon all bank it and
-    // a raid that banks nothing banks no Crackdown either); the in-raid gain is written every 60 s and on each tier event so a crash banks it
-    // (exploit-hunter EX-5); a retry of an op step after a death plays under the first try's hold (q-crack-retry). EditMode, no scene.
+    // GDD-D158 (Accepted, kr0 2026-11-21): the game side of the op's Crackdown meter (HlGame.Ops). A mission's end meter becomes the op's
+    // (BankCrackdown, first in OnExtracted and EndByDeath after EndDevRaid: extract, death and a quit through Abandon); a lost op starts it
+    // over at 0 (LoseOp); a mission someone else ended keeps the op as it was at its start (KeepOpAfterRoomEnd: no loss, no meter); a free
+    // raid in a climb room touches neither meter; PushPilot sends the op and its meter fresh from the save. EditMode, no scene.
     public sealed class HardlightCampaignCrackdownTests
     {
-        const int Hz = FixedClock.Hz;
         static readonly RulesProfile P = RulesProfile.Default;
         GameObject root;
 
@@ -21,13 +20,14 @@ namespace Hardlight.Tests
 
         HlGame GameOn(Campaign c) { root = new GameObject("game"); var g = root.AddComponent<HlGame>(); g.Campaign = c; return g; }
 
-        // op 2 started (op 1 taken) with this meter: Convoy, ?, Strike, ?, Uplink
+        // op 2 started (op 1 taken), its meter set: Convoy, ?, Strike, ?, Uplink
         static Campaign InOp2(int crack)
         {
-            var c = new Campaign(CampaignSave.NewCampaign(7), P); c.Save.Crackdown = crack; c.Progress.Take(1);
-            Assert.IsNull(c.StartOp(2, 77)); return c;
+            var c = new Campaign(CampaignSave.NewCampaign(7), P); c.Progress.Take(1);
+            Assert.IsNull(c.StartOp(2, 77)); c.Progress.Crack = crack; return c;
         }
         static OpStamp Stamp(Campaign c) { var op = c.CurrentOp; return new OpStamp { OpId = op.Id, Step = c.Progress.Step, Kind = op.Route[c.Progress.Step], Alert = op.Alert }; }
+        static OpStamp Stamp(int opId, int step) { var op = Ops.Get(opId); return new OpStamp { OpId = opId, Step = step, Kind = op.Route[step], Alert = op.Alert }; }
         static string Extract(Campaign c)
         {
             var op = c.CurrentOp;
@@ -35,94 +35,113 @@ namespace Hardlight.Tests
         }
         static Raid Started(int start) => new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1, null, P.With(q => q.CrackStart = start));
 
-        // ---- banking
+        // ---- which meter a raid ends into
 
-        [Test] public void TheRaidsGain_BanksIntoTheCampaignMeter()   // the extract, the death and the quit (Abandon runs EndByDeath) all call this
+        [Test] public void CrackOpFor_IsTheOp_TheClimb_OrNone()
         {
-            var c = InOp2(1000); var g = GameOn(c);
-            var r = Started(1000); r.CrackdownNoise(240);
-            c.Save.InRaidCrack = 120;
-            Assert.AreEqual(240, g.BankCrackdown(r));
-            Assert.AreEqual(1240, c.Save.Crackdown); Assert.AreEqual(0, c.Save.InRaidCrack, "the in-raid write is spent");
+            Assert.AreEqual(2, HlGame.CrackOpFor(Stamp(2, 0), false)); Assert.AreEqual(2, HlGame.CrackOpFor(Stamp(2, 0), true), "a guest in an op room: the op's id");
+            Assert.AreEqual(-1, HlGame.CrackOpFor(OpStamp.None, false), "a solo or hosted climb raid: the climb's clock");
+            Assert.AreEqual(0, HlGame.CrackOpFor(OpStamp.None, true), "a guest in a climb room: a free raid touches neither");
         }
 
-        [Test] public void TheGain_IsCountedFromTheRaidsOwnStart_NotTheCampaignsMeter()   // co-op: the room's start, each machine banks the same gain
-        {
-            var c = InOp2(500); var g = GameOn(c);
-            var r = Started(3000); r.CrackdownNoise(100);   // a room that started at a partner's higher meter
-            Assert.AreEqual(100, g.BankCrackdown(r));
-            Assert.AreEqual(600, c.Save.Crackdown);
-        }
+        // ---- a mission's end
 
-        [Test] public void ARaidThatBanksNothing_BanksNoCrackdown()   // EndDevRaid returns before BankCrackdown
-        {
-            var c = InOp2(1000); var g = GameOn(c); c.Save.Dev = true; c.BeginRaid(9, -1, 0);
-            var r = Started(1000); r.CrackdownNoise(300);
-            Assert.IsTrue(g.EndBankingNothing(r, false, false));
-            Assert.AreEqual(1000, c.Save.Crackdown);
-            Assert.IsFalse(g.WriteInRaidCrack(r), "and no in-raid write on a dev campaign");
-        }
-
-        // ---- the crash write (exploit-hunter EX-5)
-
-        [Test] public void TheWrite_IsDueEvery60sOfRaid()
-        {
-            Assert.AreEqual(60, HlGame.CrackWriteEvery);
-            Assert.IsFalse(HlGame.CrackWriteDue(60 * Hz - 1, 0)); Assert.IsTrue(HlGame.CrackWriteDue(60 * Hz, 0));
-            Assert.IsFalse(HlGame.CrackWriteDue(100 * Hz, 50 * Hz)); Assert.IsTrue(HlGame.CrackWriteDue(110 * Hz, 50 * Hz));
-        }
-
-        [Test] public void ACrashAtPlus500_WithNoTierCrossed_BanksThe60sWrite()
-        {
-            var c = InOp2(1000); var g = GameOn(c);
-            g.BeginRaidMark(Stamp(c), 9);
-            var r = Started(1000); r.CrackdownNoise(500);   // 1,500: still tier 1, so no tier event wrote it
-            Assert.AreEqual(1, HlTune.CrackTierOf(1500));
-            Assert.IsTrue(g.WriteInRaidCrack(r), "the 60 s write");
-            Assert.AreEqual(500, c.Save.InRaidCrack);
-            var after = new Campaign(c.Save, P);   // the game died here; the next start resolves the left raid
-            Assert.IsTrue(after.ResolveInterrupted());
-            Assert.AreEqual(1500, after.Save.Crackdown); Assert.AreEqual(0, after.Save.InRaidCrack);
-        }
-
-        [Test] public void TheWrite_SkipsADevRaid_AndAnUnchangedGain()
+        [Test] public void AnExtract_SetsTheOpsMeter_ToTheRaidsEnd_AndCarriesItToTheNextMission()
         {
             var c = InOp2(1000); var g = GameOn(c); g.BeginRaidMark(Stamp(c), 9);
-            var r = Started(1000);
-            Assert.IsFalse(g.WriteInRaidCrack(r), "no gain yet: nothing to write");
-            r.CrackdownNoise(50); r.Dev.Used = true;
-            Assert.IsFalse(g.WriteInRaidCrack(r), "a raid a dev input touched banks nothing"); Assert.AreEqual(0, c.Save.InRaidCrack);
+            var r = Started(1000); r.CrackdownNoise(240);
+            Assert.AreEqual(240, g.BankCrackdown(r), "the report's +N");
+            Assert.AreEqual(1240, c.Progress.Crack);
+            Assert.IsNull(Extract(c)); Assert.AreEqual(1240, c.Progress.Crack, "the stop keeps it");
+            Assert.IsNull(c.LeaveRestStop());
+            Assert.AreEqual(1240, g.SoloRaidRules(null).CrackStart, "the next mission starts where the last ended");
         }
 
-        // ---- the retry hold through the game (q-crack-retry)
-
-        [Test] public void ARetryAfterADeath_PlaysUnderTheFirstTrysHold()
+        [Test] public void TheEndMeter_IsTheRoomsEnd_NotThisPilotsStartPlusGain()   // co-op: every pilot of the room's op takes the same end meter
         {
-            var c = InOp2(1000); var g = GameOn(c);
-            g.BeginRaidMark(Stamp(c), 9);
-            Assert.AreEqual(-1, g.RaidHold, "the first try has no hold"); Assert.AreEqual(-1, g.SoloRaidRules(null).CrackHold);
-            c.AddCrackdown(600); c.LoseRaid();   // the death banked its 600
-            g.BeginRaidMark(Stamp(c), 9);
-            Assert.AreEqual(1000, g.RaidHold);
-            var r = g.SoloRaidRules(null);
-            Assert.AreEqual(1600, r.CrackStart, "the meter keeps the dead try's points"); Assert.AreEqual(1000, r.CrackHold, "the patrols stay at the first try's");
+            var c = InOp2(500); var g = GameOn(c); g.BeginRaidMark(Stamp(c), 9);
+            var r = Started(3000); r.CrackdownNoise(100);   // the room started at a partner's higher meter
+            Assert.AreEqual(100, g.BankCrackdown(r));
+            Assert.AreEqual(3100, c.Progress.Crack);
         }
 
-        [Test] public void ANewStep_HasNoHold()
+        [Test] public void ADeath_LosesTheOp_AndItsMeter()
         {
-            var c = InOp2(1000); var g = GameOn(c);
-            g.BeginRaidMark(Stamp(c), 9); c.LoseRaid();
-            g.BeginRaidMark(Stamp(c), 9); Assert.AreEqual(1000, g.RaidHold);
-            Assert.IsNull(Extract(c)); Assert.IsNull(c.LeaveRestStop());   // on to step 2, the Strike
-            g.BeginRaidMark(Stamp(c), 9);
-            Assert.AreEqual(-1, g.RaidHold);
+            var c = InOp2(1000); var g = GameOn(c); var s = Stamp(c); g.BeginRaidMark(s, 9);
+            var r = Started(1000); r.CrackdownNoise(600);
+            Assert.AreEqual(600, g.BankCrackdown(r), "the report still shows the death's +N");
+            Assert.AreEqual(OpAfter.CityMap, OpFlow.Lost(c, s));
+            Assert.AreEqual(0, c.Progress.Crack, "a lost op starts over at 0"); Assert.AreEqual(0, c.Progress.Step);
+            Assert.AreEqual(0, g.SoloRaidRules(null).CrackStart);
         }
 
-        [Test] public void AClimbRaid_HasNoHold()
+        [Test] public void AForeignOpRaid_MovesNothing()   // EX-2: only a pilot whose own op is the room's op takes its meter
         {
-            var c = InOp2(1000); var g = GameOn(c);
-            g.BeginRaidMark(OpStamp.None, 9); Assert.AreEqual(-1, g.RaidHold);
-            Assert.AreEqual(-1, c.Progress.StepCrack, "and records none");
+            var c = InOp2(700); var g = GameOn(c); g.BeginRaidMark(Stamp(3, 0), 9);
+            var r = Started(2000); r.CrackdownNoise(400);
+            Assert.AreEqual(0, g.BankCrackdown(r)); Assert.AreEqual(700, c.Progress.Crack); Assert.AreEqual(0, c.Save.ClimbCrack);
+            Assert.AreEqual(OpAfter.Garage, OpFlow.Lost(c, Stamp(3, 0)), "a death in another pilot's op");
+            Assert.AreEqual(700, c.Progress.Crack, "never loses this pilot's own op"); Assert.IsTrue(c.Progress.InOp);
+        }
+
+        [Test] public void AClimbRaid_EndsIntoTheClimbsClock_AndLeavesTheOpAlone()
+        {
+            var c = InOp2(900); var g = GameOn(c); c.Save.Level = 3; g.BeginRaidMark(OpStamp.None, 9);
+            var r = Started(0); r.CrackdownNoise(350);
+            Assert.AreEqual(350, g.BankCrackdown(r));
+            Assert.AreEqual(350, c.Save.ClimbCrack); Assert.AreEqual(900, c.Progress.Crack);
+        }
+
+        [Test] public void ARaidThatBanksNothing_KeepsNoMeter()   // EndDevRaid returns before BankCrackdown
+        {
+            var c = InOp2(1000); var g = GameOn(c); c.Save.Dev = true; g.BeginRaidMark(Stamp(c), 9);
+            var r = Started(1000); r.CrackdownNoise(300);
+            Assert.IsTrue(g.EndBankingNothing(r, false, false));
+            Assert.AreEqual(1000, c.Progress.Crack);
+        }
+
+        // ---- co-op endings someone else caused (GDD-D158 (4), EX-1)
+
+        [Test] public void AMissionSomeoneElseEnded_KeepsTheOpAsAtItsStart_NoLossNoMeter()   // RoomEndedWithoutMe and NetEnded call this
+        {
+            var c = InOp2(1000); var g = GameOn(c); g.BeginRaidMark(Stamp(c), 9); int deaths = c.Save.Records.Deaths, run = c.Progress.Run;
+            g.KeepOpAfterRoomEnd();
+            Assert.IsFalse(c.Save.InRaid, "the mark clears: a restart is no crash");
+            Assert.IsFalse(c.ResolveInterrupted());
+            Assert.AreEqual(1000, c.Progress.Crack, "no meter"); Assert.AreEqual(0, c.Progress.Step); Assert.AreEqual(run, c.Progress.Run, "no loss");
+            Assert.AreEqual(deaths, c.Save.Records.Deaths, "no death");
+        }
+
+        [Test] public void TheQuitterOrCrasher_LosesTheirOwnOp()
+        {
+            var c = InOp2(1000); var g = GameOn(c); g.BeginRaidMark(Stamp(c), 9); int run = c.Progress.Run;
+            var after = new Campaign(c.Save, P);   // the game died here; the next start resolves the left raid
+            Assert.IsTrue(after.ResolveInterrupted());
+            Assert.AreEqual(0, after.Progress.Crack); Assert.AreEqual(run + 1, after.Progress.Run, "a crash loses this pilot's own op");
+        }
+
+        [Test] public void AFreeRaid_NeverLosesTheGuestsOp()   // a guest in a climb room: stamped as the climb, its death is the climb's
+        {
+            var c = InOp2(1000); var g = GameOn(c); c.Save.Level = 2; g.BeginRaidMark(OpStamp.None, 9); int run = c.Progress.Run;
+            Assert.AreEqual(OpAfter.Garage, OpFlow.Lost(c, OpStamp.None));
+            Assert.IsTrue(c.Progress.InOp); Assert.AreEqual(1000, c.Progress.Crack); Assert.AreEqual(run, c.Progress.Run);
+            g.BeginRaidMark(OpStamp.None, 9);
+            Assert.IsTrue(new Campaign(c.Save, P).ResolveInterrupted());
+            Assert.AreEqual(1000, c.Progress.Crack, "nor its crash");
+        }
+
+        // ---- PushPilot's payload (EX-2)
+
+        [Test] public void PilotCrack_SendsTheOpAndItsMeter_FreshAfterABank()
+        {
+            var c = InOp2(400); var g = GameOn(c);
+            HlGame.PilotCrack(c, out int op, out int crack); Assert.AreEqual(2, op); Assert.AreEqual(400, crack);
+            g.BeginRaidMark(Stamp(c), 9);
+            var r = Started(400); r.CrackdownNoise(800); g.BankCrackdown(r);
+            HlGame.PilotCrack(c, out op, out crack); Assert.AreEqual(2, op); Assert.AreEqual(1200, crack, "the next lobby push carries the new meter");
+            Assert.IsNull(c.LeaveOp());
+            HlGame.PilotCrack(c, out op, out crack); Assert.AreEqual(0, op); Assert.AreEqual(0, crack, "no op, no meter");
+            HlGame.PilotCrack(null, out op, out crack); Assert.AreEqual(0, op);
         }
 
         // ---- stops add nothing
@@ -133,7 +152,7 @@ namespace Hardlight.Tests
             Assert.IsTrue(c.AtRestStop);
             c.Save.Bank = 500; c.Progress.CarriedArmor = 10;
             c.SafehouseRepair(20); c.SkipVow(); Assert.IsNull(c.QuitAtRestStop()); Assert.IsNull(c.StartOp(2)); Assert.IsNull(c.LeaveRestStop());
-            Assert.AreEqual(1000, c.Save.Crackdown, "repair, vows, a quit, a resume and Continue move nothing");
+            Assert.AreEqual(1000, c.Progress.Crack, "repair, vows, a quit, a resume and Continue move nothing");
         }
     }
 }

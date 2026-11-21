@@ -39,12 +39,11 @@ namespace Hardlight.Runtime.Ui
         /// <summary>The new tier's tick t seconds after it came: white easing into red over FlashTime; plain red under reduced effects.</summary>
         public static Color TickFlash(float t, bool reduced) => reduced || t >= FlashTime || t < 0f ? Red : Color.Lerp(Color.white, Red, t / FlashTime);
 
-        /// <summary>True in the last 10% of the way from this tier to the next (never at the last tier).</summary>
+        /// <summary>True in the last 10% of the way from this tier to the next (GDD-D158: there is always a next tier).</summary>
         public static bool NearNext(int pts, int tier)
         {
-            var tiers = HlTune.CrackTiers;
-            if (tier < 0 || tier >= tiers.Length) return false;
-            int from = tier == 0 ? 0 : tiers[tier - 1], to = tiers[tier];
+            if (tier < 0) return false;
+            int from = HlTune.CrackTierAt(tier), to = HlTune.CrackTierAt(tier + 1);
             return to > from && (pts - from) / (float)(to - from) >= NearShare;
         }
 
@@ -60,11 +59,13 @@ namespace Hardlight.Runtime.Ui
         /// <summary>True when a raid starting at this meter gets the drop pulse: only above tier 0.</summary>
         public static bool DropPulse(int startPts) => HlTune.CrackTierOf(startPts) > 0;
 
-        /// <summary>The campaign meter's line (city map, garage): CRACKDOWN · TIER n, or CRACKDOWN · MAX at the last tier.</summary>
+        /// <summary>The op meter's line (city map): CRACKDOWN · TIER n.</summary>
         public static string CampaignLine(int pts) => Label(HlTune.CrackTierOf(pts));
 
-        /// <summary>The label: CRACKDOWN · TIER n, or CRACKDOWN · MAX at the last tier.</summary>
-        public static string Label(int tier) => tier >= HlTune.CrackTiers.Length ? "CRACKDOWN · MAX" : $"CRACKDOWN · TIER {tier}";
+        /// <summary>The label: CRACKDOWN · TIER n (GDD-D158: no top tier).</summary>
+        public static string Label(int tier) => $"CRACKDOWN · TIER {tier}";
+        /// <summary>The strip's tier ticks (GDD-D158 has no top: implementer compile fix, the juicer's pass decides how the strip shows tiers past 8).</summary>
+        public const int TickCount = 8;
     }
 
     public sealed class CrackdownMeter
@@ -98,7 +99,7 @@ namespace Hardlight.Runtime.Ui
             var lbl = HlUi.Label(rt, CrackdownStrip.Label(0), CrackdownStrip.LabelSize, CrackdownStrip.Red, Vector2.zero, new Vector2(inner, CrackdownStrip.LabelH), TextAnchor.MiddleRight, true, 1.5f);
             if (shout != null) lbl.font = shout;
             { var r = lbl.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(1, 1); r.anchoredPosition = new Vector2(-p, -p); }
-            int n = HlTune.CrackTiers.Length;
+            int n = CrackdownStrip.TickCount;
             var ticks = new Image[n];
             float tickY = -(p + CrackdownStrip.LabelH + CrackdownStrip.RowGap);
             for (int i = 0; i < n; i++)
