@@ -2572,6 +2572,35 @@
       ],
       "from": "art-director",
       "added": "2026-11-21",
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Superseded (kr0, 08:30Z in the UI thread: \"r10 looks good\"): the dark reveal is the splash. Smelter row and freight yard now follow r10 in run r12 (art/drafts/ASSET-055/r12); r11 stays as the lighter, unused version."
+    },
+    {
+      "id": "q-splash-r12",
+      "kind": "question",
+      "title": "Drop splash r12: smelter row and freight yard with the dark reveal",
+      "ask": "You kept r10 for the Undercity. The other two now match it: night until the 0.60 s landing with the lamps lit, then the flash, shake and painted dust, ending on the concept still. Convoy (smelter row) and Sabotage (freight yard) each show their own head line, button and job line. The 2.5 s game cuts are the build's pace. If you keep them, all three scenes are ready to build (needs your PC).",
+      "options": [
+        "Keep both, build them",
+        "Changes first (say what in the note)"
+      ],
+      "links": [
+        "art/specs/ASSET-055-ui-drop-splash-mockups.md",
+        "art/drafts/ASSET-055/r12/game/README.md"
+      ],
+      "images": [
+        "art/drafts/ASSET-055/r12/ASSET-055-r12-foundry-belt-convoy-breaker-game-poster.jpg",
+        "art/drafts/ASSET-055/r12/ASSET-055-r12-foundry-belt-sabotage-breaker-game-poster.jpg"
+      ],
+      "videos": [
+        "art/drafts/ASSET-055/r12/ASSET-055-r12-foundry-belt-convoy-breaker-game.mp4",
+        "art/drafts/ASSET-055/r12/ASSET-055-r12-foundry-belt-sabotage-breaker-game.mp4",
+        "art/drafts/ASSET-055/r12/ASSET-055-r12-foundry-belt-convoy-breaker.mp4",
+        "art/drafts/ASSET-055/r12/ASSET-055-r12-foundry-belt-sabotage-breaker.mp4"
+      ],
+      "from": "art-director",
+      "added": "2026-11-21",
       "status": "open"
     }
   ]
