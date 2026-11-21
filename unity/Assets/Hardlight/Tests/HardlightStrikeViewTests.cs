@@ -109,6 +109,7 @@ namespace Hardlight.Tests
                     if (b > 1) roofs++;
                 }
                 TestContext.WriteLine($"seed {seed}: {roofs} of {v.SiteCount} beacons stand on a roof");
+                if (seed == 4242) Assert.GreaterOrEqual(roofs, 1, "seed 4242 (the walkthrough's): at least one beacon stands on a roof, so the roof rule runs");
                 UnityEngine.Object.DestroyImmediate(v);
             }
         }

@@ -156,11 +156,13 @@ namespace Hardlight.Tests
         }
 
         // The first seed of 1 to 60 whose bridge has a landing lip (fix round W, s13 K7).
+        // The raid below is built at this alert (Raid.LevelNo = Spec.Alert), and the seed is picked at the same alert, so the rule runs.
+        const int LipAlert = 2;
         static int LipSeed()
         {
             for (int s = 1; s <= 60; s++)
             {
-                var f = FoundryGen.Generate(s);
+                var f = FoundryGen.Generate(s, 1, DistrictProfile.Foundry, LipAlert);
                 if (f.Bridge.Built && f.Bridge.Lip.W > 0) return s;
             }
             Assert.Inconclusive("no seed of 1 to 60 has a landing lip");
@@ -181,10 +183,10 @@ namespace Hardlight.Tests
         public void AMechWalksFromTheDeckOverTheLipJoint_WithoutTheJet()
         {
             int seed = LipSeed();
-            var r = new Raid(RaidSpec.Convoy(), 77, 1, false, seed);
+            var r = new Raid(RaidSpec.Convoy(LipAlert), 77, 1, false, seed);
             r.Step(null);
             var b = r.District.Level.Foundry.Bridge;
-            if (b.Lip.W == 0) Assert.Inconclusive($"seed {seed}: the raid's alert drew no lip");
+            Assert.Greater(b.Lip.W, 0, $"seed {seed}: the raid's alert ({LipAlert}) draws the lip the seed was picked for");
             float cx = (b.Rect.X0 + b.Rect.X1) * 0.5f;
             float z0 = b.HeldSouth ? b.Rect.Z1 - 3f : b.Rect.Z0 + 3f, z1 = (b.Lip.Z0 + b.Lip.Z1) * 0.5f; int dir = z1 > z0 ? 1 : -1;   // to the lip's middle (a 2 m lip: the far wall stops the mech's radius past it)
             var m = r.Mechs[0]; m.Armor = m.MaxArmor = 1e6f;
@@ -208,7 +210,7 @@ namespace Hardlight.Tests
         public void ShootingOutTheFarHall_DropsTheLip_AndLeavesTheBridge()
         {
             int seed = LipSeed();
-            var d = new District(seed, new List<HlEvent>(), ProfileId.FoundryBelt);
+            var d = new District(seed, new List<HlEvent>(), ProfileId.FoundryBelt, LipAlert);
             var b = d.Level.Foundry.Bridge; var g = d.Grid;
             Assert.Greater(b.Lip.W, 0, $"seed {seed} has a lip");
             int zWall = b.HeldSouth ? b.Lip.Z1 : b.Lip.Z0 - 1;   // the far hall's face row behind the lip
