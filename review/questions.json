@@ -2631,6 +2631,32 @@
       "status": "answered",
       "answered": "2026-11-21",
       "answer": "kr0 2026-11-21 in the project thread: \"A\". Built: the slot's parts as picture tiles two across under the stats, BUY or FIT and UPGRADE at the panel's foot (art/hardlight/garage-pass/rework/38..41-r5-layout-A-*)."
+    },
+    {
+      "id": "q-garage-signoff",
+      "kind": "question",
+      "title": "New garage: sign off?",
+      "ask": "The garage is finished: layout A, the tile beats, and a sign-off pass. The Longshot reads COMING SOON everywhere. W/S picks a part, A/D the slot, Enter buys or fits (Enter used to press COLLECTION by mistake). Every label fits at 16:9, 16:10, 1280x720 and 21:9, and at 21:9 the frame keeps its size with its feet on screen. Reduced effects turns the motion off and keeps the colours. The video is 30 s of play, music off: pick, buy, W/S, slot change, fit, drag-turn, DROP IN hover. Game-feel said concerns, not block: three small polish items stay open (DROP IN is louder than the picked card, no DROP IN hover, the drag hint disc sits on the mech). The rail rifle on the mech is still a stand-in until it gets a mesh.",
+      "options": [
+        "Sign off",
+        "Changes first"
+      ],
+      "links": [
+        "feedback/synthetic/game-feel/2026-11-21-garage-signoff-build.md",
+        "art/hardlight/garage-pass/rework/"
+      ],
+      "images": [
+        "art/hardlight/garage-pass/rework/54-final-16x9-parts.png",
+        "art/hardlight/garage-pass/rework/51-final-16x10-parts.png",
+        "art/hardlight/garage-pass/rework/53-final-21x9-parts.png",
+        "art/hardlight/garage-pass/rework/52-final-1280x720-parts.png"
+      ],
+      "videos": [
+        "art/hardlight/garage-pass/rework/garage-live-final.mp4"
+      ],
+      "from": "implementer (garage thread)",
+      "added": "2026-11-21",
+      "status": "open"
     }
   ]
 }

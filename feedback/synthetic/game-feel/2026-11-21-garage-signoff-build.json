@@ -1,0 +1,216 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-21-garage-signoff-build",
+  "date": "2026-11-21",
+  "mode": "build",
+  "brief": {
+    "path": "feedback/synthetic/game-feel/briefs/2026-11-21-garage-signoff-build.yaml",
+    "change_ref": "39c37851",
+    "max_findings": 10
+  },
+  "inputs_read": [
+    { "path": "feedback/synthetic/game-feel/briefs/2026-11-21-garage-signoff-build.yaml" },
+    { "path": "archive/board-2026-11-21.md" },
+    { "path": "design/prototypes/hardlight.md" },
+    { "path": "feedback/human/2026-11-21-review-desk-marks.md" },
+    { "path": "unity/Assets/Hardlight/Runtime/Feel/GarageFx.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Ui/GarageScreen.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Ui/HlUi.cs" },
+    { "path": "art/hardlight/garage-pass/rework/46-r7-juice-select-a-16x9.png" },
+    { "path": "art/hardlight/garage-pass/rework/47-r7-juice-buy-a-16x9.png" },
+    { "path": "art/hardlight/garage-pass/rework/48-r7-juice-fit-a-16x9.png" },
+    { "path": "art/hardlight/garage-pass/rework/49-r7-juice-slot-stagger-a-16x9.png" },
+    { "path": "art/hardlight/garage-pass/rework/50-r7-juice-buy-mid-21x9.png" },
+    { "path": "art/hardlight/garage-pass/rework/51-final-16x10-parts.png" },
+    { "path": "art/hardlight/garage-pass/rework/52-final-1280x720-parts.png" },
+    { "path": "art/hardlight/garage-pass/rework/53-final-21x9-parts.png" },
+    { "path": "art/hardlight/garage-pass/rework/54-final-16x9-parts.png" },
+    { "path": "art/hardlight/garage-pass/rework/55-final-ws-enter-buy-16x9.png" },
+    { "path": "art/hardlight/garage-pass/rework/56-final-reduced-buy-50ms-vs-rest.png" },
+    { "path": "art/hardlight/garage-pass/rework/57-final-video-frames.jpg" },
+    { "path": "art/hardlight/garage-pass/rework/58-final-video-buy-mid.jpg" },
+    { "path": "art/hardlight/garage-pass/rework/59-final-video-dropin-hover.jpg" }
+  ],
+  "verdict": "concerns",
+  "summary": "Concerns, not block. Buy, fit, select and slot beats land and settle inside 0.25 s; reduced effects keeps the colour cues; keys work. Fix before sign-off: long slot-tile names shrink to 12 (8 px at 720p) (GF-1); at 21:9 the mech's feet leave the frame and the key line sits on its legs (GF-2). Five lower items on eye path, overflow and hover.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "medium",
+      "title": "Long slot-tile names shrink to 12 px (about 8 px at 1280x720), under MinText 22",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/GarageScreen.cs", "line": 416, "quote": "public const int TileNameMin = 12;" },
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/GarageScreen.cs", "line": 452, "quote": "FitOneLine(tileName[i], MinText, TileNameMin);" },
+        { "path": "art/hardlight/garage-pass/rework/52-final-1280x720-parts.png", "quote": "Capture: CRYO-VENT HEATSINK and STRIDER SERVO-LEGS tile names are squeezed to a few pixels tall; the short names (SHOTGUN, PILE-BUNKER) stay legible." },
+        { "path": "art/hardlight/garage-pass/rework/54-final-16x9-parts.png", "quote": "Capture at 1080p: CRYO-VENT HEATSINK under SHOULDER is visibly smaller and tighter than every other tile name." }
+      ],
+      "recommendation": "Raise the floor so no tile name drops below about 18 at 1080p: allow a two-line name in the tile (the art box can give up 20 px) or use a short tile word for the long parts (HEATSINK, SERVO-LEGS). Extend the MinText test to the tile names.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "garage PARTS, reading the loadout rail at a glance",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I can't tell what's on my shoulder without opening the slot." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "label": "MinText at 1080p", "px_1080": 22, "px_720": 14.7 },
+          { "label": "TileNameMin at 1080p", "px_1080": 12, "px_720": 8 }
+        ],
+        "knobs": [
+          { "param": "TileNameMin", "file": "unity/Assets/Hardlight/Runtime/Ui/GarageScreen.cs", "now": "12", "try": "18, with a second line allowed (art box TileH - 82)" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "At 21:9 the mech is framed larger, its feet leave the frame and the key line is drawn over its legs",
+      "evidence": [
+        { "path": "art/hardlight/garage-pass/rework/53-final-21x9-parts.png", "quote": "Capture: the Breaker runs off the bottom edge (no feet, platform cut), and Q E CREW · A D SLOT · W S PART · ENTER FIT sits on its shins." },
+        { "path": "art/hardlight/garage-pass/rework/50-r7-juice-buy-mid-21x9.png", "quote": "Capture: same framing mid-buy; the key line crosses the legs and the platform rim." },
+        { "path": "archive/board-2026-11-21.md", "line": 544, "quote": "no panel overlaps the mech or the tab's owner" }
+      ],
+      "recommendation": "Hold the 16:9 vertical framing at 21:9 (keep the mech's head-to-feet span the same share of screen height), so the whole mech and its platform sit above the key line; or drop the key line under the platform at wide aspects.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "garage at 21:9, the first glance at the mech",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "On my ultrawide the mech is cut off and the help text sits on it; it looks broken." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "aspect": "16:9", "mech_height_share": "about 0.55 of screen, feet and platform in shot" },
+          { "aspect": "21:9", "mech_height_share": "over 0.65, feet below the frame" }
+        ],
+        "knobs": [
+          { "param": "bay camera framing per aspect (FrontPos / FrontFov)", "file": "unity/Assets/Hardlight/Runtime/Garage/GarageStage.cs", "now": "mech fills more height at 21:9", "try": "same vertical framing as 16:9" },
+          { "param": "keyLine position at wide aspects", "file": "unity/Assets/Hardlight/Runtime/Ui/GarageScreen.cs", "now": "over the mech's legs at 21:9", "try": "below the platform rim, or left under the slot rail" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "Eye path reads mech, DROP IN, then the picked card: DROP IN out-shouts the pick",
+      "evidence": [
+        { "path": "archive/board-2026-11-21.md", "line": 544, "quote": "mech, picked card, DROP IN read in that order in under 2 s" },
+        { "path": "art/hardlight/garage-pass/rework/54-final-16x9-parts.png", "quote": "Capture: DROP IN is a 530 x 75 solid pink bar, the brightest flat block on screen; the picked SHOTGUN card's pink face is a pale tint at a quarter of its area." }
+      ],
+      "recommendation": "Make the pick the second-loudest thing: a stronger pick (thicker pink rim, picked card resting at 1.03, unpicked card art dimmed to about 85%), or ease DROP IN's fill a step back while the player is changing parts. Confirm with a 2 s first-glance test (playtester) rather than by eye.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "garage PARTS, first 2 s",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I keep looking at DROP IN when I am trying to see which part I've picked." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "picked card rim and rest scale", "file": "unity/Assets/Hardlight/Runtime/Ui/GarageScreen.cs", "now": "pink rim + pale pink face, scale 1", "try": "6 px rim, rest scale 1.03, unpicked art 0.85 value" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "low",
+      "title": "BOUGHT/FITTED line spills past the panel for long names; its pop runs 0.3 s at 1.35x",
+      "evidence": [
+        { "path": "art/hardlight/garage-pass/rework/59-final-video-dropin-hover.jpg", "quote": "Capture: BOUGHT · Strider servo-legs runs past the detail panel's right border." },
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/GarageScreen.cs", "line": 559, "quote": "msg = HlUi.Label(Panel, \"\", MinText, PInk.Pink, new Vector2(135, 296), new Vector2(240, 24), TextAnchor.MiddleCenter, false, 0f);" },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/GarageFx.cs", "line": 437, "quote": "public const float LinePop = 0.35f, LinePopTime = 0.3f;" }
+      ],
+      "recommendation": "Fit the line to its 240 px pill (FitOneLine, or drop the name to BOUGHT alone when it does not fit) and bring its pop inside the slice's 0.25 s cap at a smaller overshoot.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "buy or fit of a long-named part",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "The BOUGHT text hangs off the panel; it looks unfinished." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "LinePop / LinePopTime", "file": "unity/Assets/Hardlight/Runtime/Feel/GarageFx.cs", "now": "0.35 / 0.3 s", "try": "0.2 / 0.2 s" },
+          { "param": "msg fit", "file": "unity/Assets/Hardlight/Runtime/Ui/GarageScreen.cs", "now": "Overflow, 240 wide, centred", "try": "FitOneLine(msg, MinText, 18) inside msgBack" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "low",
+      "title": "DROP IN hover shows no visible change",
+      "evidence": [
+        { "path": "art/hardlight/garage-pass/rework/59-final-video-dropin-hover.jpg", "quote": "Capture with DROP IN hovered: fill, outline and size match the resting button in 54-final-16x9-parts.png." },
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/HlUi.cs", "line": 124, "quote": "cs.highlightedColor = new Color(1.15f, 1.15f, 1.15f); ... cs.colorMultiplier = 1.3f;" }
+      ],
+      "recommendation": "Give the main button a hover the eye can see on a near-white pink (scale 1.03 and a darker ink rim, or a white inner line); keep it a colour change under reduced effects.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "leaving the garage: DROP IN hovered",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "The big button doesn't react when I point at it." },
+        "rubric": { "readable": 2, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "DROP IN hover", "file": "unity/Assets/Hardlight/Runtime/Ui/HlUi.cs", "now": "tint 1.15 x multiplier 1.3 (clamps on bright pink)", "try": "scale 1.03 + ink rim, or highlightedColor 0.85 value" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "low",
+      "title": "The drag-turn hint disc sits on the mech's lower arm and leg in every 16:9 capture",
+      "evidence": [
+        { "path": "art/hardlight/garage-pass/rework/54-final-16x9-parts.png", "quote": "Capture: the grey turn disc at about (700, 800) overlaps the pile-bunker arm and left shin." },
+        { "path": "art/hardlight/garage-pass/rework/51-final-16x10-parts.png", "quote": "Capture: the same disc covers the mech's leg at 16:10." }
+      ],
+      "recommendation": "Move the disc to the platform rim left of the mech (or fade it after the first drag), so nothing covers the mech.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "garage at rest",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "There's a grey blob on my mech's leg." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "turn hint position", "file": "unity/Assets/Hardlight/Runtime/Ui/GarageScreen.cs", "now": "over the mech's lower left", "try": "platform rim, x -330 from mech centre, y at the rim; hide after first drag" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "low",
+      "title": "FITTED and EMPTY SLOT look like pressable teal buttons while the key line still says ENTER FIT",
+      "evidence": [
+        { "path": "art/hardlight/garage-pass/rework/49-r7-juice-slot-stagger-a-16x9.png", "quote": "Capture: an empty CORE slot shows a solid teal EMPTY SLOT button the size of BUY FROM DAO." },
+        { "path": "art/hardlight/garage-pass/rework/54-final-16x9-parts.png", "quote": "Capture: a solid teal FITTED button, with ENTER FIT in the key line." }
+      ],
+      "recommendation": "Show the states as a flat label (no fill, or an outline) so only verbs look pressable, and let the key line's last word follow the button (ENTER BUY, ENTER FIT, or drop it when the part is fitted).",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "picking a part that is already fitted",
+        "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "I pressed Enter on FITTED and nothing happened." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "action button state style", "file": "unity/Assets/Hardlight/Runtime/Ui/GarageScreen.cs", "now": "solid teal fill for FITTED / EMPTY SLOT", "try": "outline-only teal, text teal" },
+          { "param": "keyLine verb", "file": "unity/Assets/Hardlight/Runtime/Ui/GarageScreen.cs", "now": "always ENTER FIT", "try": "follows the action (BUY / FIT / hidden)" }
+        ],
+        "basis": "capture"
+      }
+    }
+  ],
+  "not_checked": [
+    "POWERS and NEXT MISSION tabs: the brief names them but every capture shows PARTS only.",
+    "Sound: every capture and the video are muted, so the register, ratchet and the 'felt beat in sound' were not checked.",
+    "Exact beat timing: judged from the GarageFx constants (all tile beats end by 0.25 s; the stagger ends at 0.24 s) and mid-beat frames, not from a frame-timed log.",
+    "The 2 s eye path was judged from stills, not timed on players (GF-3).",
+    "The title-to-garage push-in, and the garage capture next to the title poster.",
+    "The co-op garage, gamepad, the Longshot deny click, drag-turn recentring.",
+    "Mouse focus versus keyboard focus when both are used; per the verifier, W/S, A/D and Enter worked in play and a second Enter on FITTED stays in the garage."
+  ]
+}

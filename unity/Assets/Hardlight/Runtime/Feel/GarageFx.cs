@@ -432,9 +432,9 @@ namespace Hardlight.Runtime.Feel
             fade.gameObject.SetActive(false);
         }
 
-        // round 4 GF-2: the BOUGHT / FITTED line pops (1.35x, back over 0.3 s); reduced effects: no scale
+        // round 4 GF-2: the BOUGHT / FITTED line pops (1.2x, back over 0.2 s); reduced effects: no scale
         float lineT = -1f;
-        public const float LinePop = 0.35f, LinePopTime = 0.3f;
+        public const float LinePop = 0.2f, LinePopTime = 0.2f;   // sign-off pass (game-feel GF-4): inside the 0.25 s cap
         public static float LineScale(float t, bool reduced) => reduced || t < 0f || t >= LinePopTime ? 1f : 1f + LinePop * (1f - t / LinePopTime) * (1f - t / LinePopTime);
         void TickLine(float dt, bool reduced)
         {

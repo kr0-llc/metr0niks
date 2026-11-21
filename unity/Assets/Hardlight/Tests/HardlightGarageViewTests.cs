@@ -382,7 +382,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheBoughtLine_Pops_AndSettles()
         {
-            Assert.Greater(Hardlight.Runtime.Feel.GarageFx.LineScale(0f, false), 1.3f);
+            Assert.Greater(Hardlight.Runtime.Feel.GarageFx.LineScale(0f, false), 1.15f); Assert.LessOrEqual(Hardlight.Runtime.Feel.GarageFx.LinePopTime, 0.25f, "inside the 0.25 s cap (game-feel GF-4)");
             Assert.AreEqual(1f, Hardlight.Runtime.Feel.GarageFx.LineScale(Hardlight.Runtime.Feel.GarageFx.LinePopTime, false));
             Assert.AreEqual(1f, Hardlight.Runtime.Feel.GarageFx.LineScale(0f, true));
             Assert.LessOrEqual(Hardlight.Runtime.Feel.GarageCues.For(Hardlight.Runtime.Feel.GarageHook.Buy).ThenAfter, 0.1f, "the clamp inside 0.1 s");
@@ -442,13 +442,13 @@ namespace Hardlight.Tests
             var go = new GameObject("tile"); 
             try
             {
-                var t = HlUi.Label(go.transform, "CRYO-VENT HEATSINK", GarageScreen.MinText, Color.white, Vector2.zero, new Vector2(GarageScreen.TileW - 12, 28), TextAnchor.MiddleCenter, true);
-                GarageScreen.FitOneLine(t, GarageScreen.MinText, GarageScreen.TileNameMin);
-                Assert.Less(t.fontSize, GarageScreen.MinText, "a long name shrinks");
-                Assert.GreaterOrEqual(t.fontSize, GarageScreen.TileNameMin);
+                var t = HlUi.Label(go.transform, "", GarageScreen.MinText, Color.white, Vector2.zero, new Vector2(GarageScreen.TileW - 12, 28), TextAnchor.MiddleCenter, true);
+                GarageScreen.FitTileWord(t, "CRYO-VENT HEATSINK");
+                Assert.GreaterOrEqual(t.fontSize, GarageScreen.TileNameMin, "never below the readable size (GF-1)");
+                StringAssert.StartsWith("CRYO-VENT", t.text, "a name too long for the tile keeps its leading words");
                 Assert.AreEqual(HorizontalWrapMode.Overflow, t.horizontalOverflow, "one line, never a second that spills out of the tile");
                 Assert.LessOrEqual(t.preferredWidth, t.rectTransform.sizeDelta.x - 16f, "it fits the tile, with room for the outline and slant");
-                t.text = "EMPTY"; GarageScreen.FitOneLine(t, GarageScreen.MinText, GarageScreen.TileNameMin);
+                GarageScreen.FitTileWord(t, "EMPTY");
                 Assert.AreEqual(GarageScreen.MinText, t.fontSize, "a short name keeps the full size");
             }
             finally { Object.DestroyImmediate(go); }
@@ -469,6 +469,13 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheKeyLine_StaysPut_UpTo16x9Width_AndSlidesLeftOnWideScreens()
+        {
+            Assert.AreEqual(-290f, GarageScreen.KeyLineX(1920f)); Assert.AreEqual(-290f, GarageScreen.KeyLineX(1728f), "16:10 is no wider than 16:9 on the canvas");
+            Assert.AreEqual(-590f, GarageScreen.KeyLineX(2520f), "21:9: under the slot tiles, clear of the kr0 tag");
+        }
+
+        [Test]
         public void TheBayPlate_CoversTheView_NeverStretched()
         {
             float pa = 2752f / 1536f;
@@ -483,6 +490,8 @@ namespace Hardlight.Tests
                 Assert.LessOrEqual(off.x - ls.x / 2f, -w / 2f + 1e-3f, aspect + ": still covers the left edge"); Assert.GreaterOrEqual(off.x + ls.x / 2f, w / 2f - 1e-3f, aspect + ": and the right");
                 Assert.LessOrEqual(off.y - ls.y / 2f, -h / 2f + 1e-3f, aspect + ": the foot"); Assert.GreaterOrEqual(off.y + ls.y / 2f, h / 2f - 1e-3f, aspect + ": the top");
                 Assert.AreEqual(pa, ls.x / ls.y, 1e-4f, aspect + ": never stretched");
+                var pad = Hardlight.Runtime.Garage.GarageBayPlate.PadLocal(ls, off, 60f);
+                Assert.AreEqual((Hardlight.Runtime.Garage.GarageBayPlate.PadV - 0.5f) * h, pad.y, h * 0.02f, aspect + ": the pad sits at its 16:9 height, so the frame keeps its size and its feet stay on screen (GF-2)");
             }
         }
 
