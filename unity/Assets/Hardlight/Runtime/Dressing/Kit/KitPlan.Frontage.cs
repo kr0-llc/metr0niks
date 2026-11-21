@@ -16,6 +16,11 @@ namespace Hardlight.Runtime.Dressing
         /// The frontage is drawn on the web too (its pieces share the H1 chunk's set H and glow submeshes; TheKitHoldsTheDesktopAndWebCounts
         /// counts it); a build that must drop it sets this (KitInstance.DesktopOnly).
         public const bool FrontageWeb = true;
+        /// Dev toggles (view only, default off): the mark-ring distance the frontage keeps (kr0 may loosen it; the K11 sight-line rule stays strict),
+        /// the prototype mode that builds H1's front in full ignoring both the ring and the K11 lines, and its overlay of what the fronts cross.
+        public static int FrontageRingM = 10;
+        public static bool FrontageFull = false;
+        public static bool FrontageOverlay = false;
 
         sealed partial class B
         {
@@ -40,7 +45,8 @@ namespace Hardlight.Runtime.Dressing
                     var strip = new Rect2(r.X1 - 1, za, r.X1 + 1, zb);
                     if (!FrontageFree(f, strip)) continue;
                     var probe = new KitInstance { Piece = KitCatalog.BayBlank, Face = East, U = u, W = KitCatalog.Bay, Y = 0, Hgt = FrontageHgt, X = ox + AlongX[East] * u, Z = oz + AlongZ[East] * u };
-                    if (Blinds(probe, KitCatalog.MaxRelief) || BlindsBack(r.X1, za, zb)) { Res.Dropped++; continue; }
+                    if (!FrontageFull && (Blinds(probe, KitCatalog.MaxRelief) || BlindsBack(r.X1, za, zb))) { Res.Dropped++; continue; }
+                    NoteCrossings(strip);
                     // the front: a shopfront or shutter base (the tenement street rhythm), a window floor, the parapet
                     var row = TenStreet[rhythm % TenStreet.Length];
                     int piece = row[i % row.Length]; byte variant = VPlain;
@@ -54,7 +60,7 @@ namespace Hardlight.Runtime.Dressing
                     Free(KitCatalog.BayBlank, KitZone.Base, West, r.X1, za, 0, 0, FrontageHgt, false, VPlain, 0);
                     placed++;
                 }
-                info.Doors = placed;
+                info.Doors = placed; Res.FrontageStrips = placed; Res.FrontageRing = P.HousingMarkM;
                 Res.Buildings.Add(info);
             }
 
@@ -62,7 +68,7 @@ namespace Hardlight.Runtime.Dressing
             bool FrontageFree(FoundryLevel f, Rect2 strip)
             {
                 foreach (var h in f.Housing) if (h.Rect.Overlaps(strip.Grow(1))) return false;
-                foreach (var m in Marks) if (strip.Grow(P.HousingMarkM).Contains(m.X, m.Z)) return false;
+                if (!FrontageFull) foreach (var m in Marks) if (strip.Grow(FrontageRingM).Contains(m.X, m.Z)) return false;
                 for (int z = strip.Z0; z < strip.Z1; z++)
                     for (int x = strip.X0; x < strip.X1; x++)
                     {
@@ -70,6 +76,15 @@ namespace Hardlight.Runtime.Dressing
                         for (int y = 0; y < FrontageHgt; y++) if (G.Get(x, 1 + y, z) != 0) return false;
                     }
                 return true;
+            }
+
+            // What a placed strip crosses: every K11 ray through its box and every mark whose housing ring (HousingMarkM) it enters (the overlay and the cost count).
+            void NoteCrossings(Rect2 strip)
+            {
+                var probe = new KitInstance { Piece = KitCatalog.BayBlank, Face = East, W = strip.Z1 - strip.Z0, Y = 0, Hgt = FrontageHgt, X = strip.X0 + 1, Z = strip.Z1 };
+                Box(probe, KitCatalog.MaxRelief, out float x0, out float y0, out float z0, out float x1, out float y1, out float z1);
+                if (Sights != null) foreach (var sg in Sights) if (Crosses(sg, x0, y0, z0, x1, y1, z1)) Res.FrontageSights.Add(sg);
+                foreach (var m in Marks) if (strip.Grow(P.HousingMarkM).Contains(m.X, m.Z) && !Res.FrontageMarks.Contains(m)) Res.FrontageMarks.Add(m);
             }
 
             bool BlindsBack(int x, int za, int zb)

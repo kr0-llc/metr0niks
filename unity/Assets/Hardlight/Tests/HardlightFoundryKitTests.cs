@@ -35,6 +35,15 @@ namespace Hardlight.Tests
             return r;
         }
 
+        // a record with the frontage switched on (the caller sets KitPlan.FrontageOn); never cached
+        static Rec OnRec(int seed)
+        {
+            var f = FoundryGen.Generate(seed);
+            var r = new Rec { Seed = seed, Marks = new List<Mark>(f.Level.Marks), Sights = KitPlan.SightLines(f), Housing = new List<Housing>(f.Housing) };
+            r.Plan = KitPlan.Build(f, seed);
+            return r;
+        }
+
         // the kit's static state (the read GLB pieces, the strip table, the GLB switch, the plan cache) never leaks past this fixture
         [OneTimeTearDown] public void Forget() { cache.Clear(); KitMeshes.ResetSources(); KitMeshes.SetStrips(null); KitMeshes.UseGlb = true; KitCover.Forget(); }
 
@@ -188,8 +197,7 @@ namespace Hardlight.Tests
                 var r = Of(seed); var plan = r.Plan;
                 // the kinds as FoundryGen lays them out: the halls, the shed, then one smelter, one scale house and the spire (cooling towers,
                 // gantries and the spire's top are slice 3's landmarks; the depot is a yard with no mass)
-                Assert.AreEqual(r.Halls + (r.Shed ? 1 : 0) + 3 + r.Housing.Count + 1, plan.Buildings.Count, $"seed {seed}: one kit building per hall, the shed, smelter, scale house and spire, then one per housing block (slice 4b), then the H1 frontage");
-                Assert.AreEqual(KitBuilding.Frontage, plan.Buildings[plan.Buildings.Count - 1].Kind, $"seed {seed}: the frontage is last");
+                Assert.AreEqual(r.Halls + (r.Shed ? 1 : 0) + 3 + r.Housing.Count, plan.Buildings.Count, $"seed {seed}: one kit building per hall, the shed, smelter, scale house and spire, then one per housing block (slice 4b); the H1 frontage is off by default");
                 var kinds = new int[8]; foreach (var b in plan.Buildings) kinds[(int)b.Kind]++;
                 Assert.AreEqual(r.Halls, kinds[(int)KitBuilding.Hall]); Assert.AreEqual(1, kinds[(int)KitBuilding.Smelter]); Assert.AreEqual(1, kinds[(int)KitBuilding.ScaleHouse]); Assert.AreEqual(1, kinds[(int)KitBuilding.Spire]);
                 var zones = new int[plan.Buildings.Count, 4]; var bands = new int[plan.Buildings.Count]; var teeth = new int[plan.Buildings.Count]; var slopes = new int[plan.Buildings.Count];
@@ -1923,7 +1931,7 @@ namespace Hardlight.Tests
             for (int seed = 1; seed <= Seeds; seed++)
             {
                 var r = Of(seed); var plan = r.Plan;
-                int first = plan.Buildings.Count - r.Housing.Count - 1;   // the H1 frontage is last
+                int first = plan.Buildings.Count - r.Housing.Count;   // the H1 frontage is off by default (last when on)
                 for (int k = 0; k < r.Housing.Count; k++)
                 {
                     var hb = r.Housing[k]; var info = plan.Buildings[first + k]; string at = $"seed {seed} H{hb.H} block {k} ({hb.Kind}, {hb.Rect.W} x {hb.Rect.D} x {hb.Height})";
@@ -2253,14 +2261,27 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheH1Frontage_IsOffByDefault_NoFrontageKindIsPlanned_Seeds1To60()
+        {
+            Assert.IsFalse(KitPlan.FrontageOn);
+            for (int seed = 1; seed <= Seeds; seed++)
+            {
+                foreach (var b in Of(seed).Plan.Buildings) Assert.AreNotEqual(KitBuilding.Frontage, b.Kind, $"seed {seed}");
+                foreach (var i in Of(seed).Plan.Instances) Assert.IsFalse(KitPlan.IsFrontage(i.Kind), $"seed {seed}");
+            }
+        }
+
+        [Test]
         public void TheH1Frontage_IsViewOnly_OnEmptyUnbuiltStreetFrontCells_OffEveryK11LineAndMarkRing_Seeds1To60()
         {
             // Coordinator's decision 2026-11-21 (pending kr0): H1's unbuilt street front on the west road side is lined with view-only set H
             // facades: no voxel (no Cells, the grid hash is K3's), no sight line crossed, no mark's housing ring entered, no H1 block overlapped.
             int strips = 0, pieces = 0, seedsWith = 0;
+            KitPlan.FrontageOn = true;
+            try {
             for (int seed = 1; seed <= Seeds; seed++)
             {
-                var r = Of(seed); var f = FoundryGen.Generate(seed); var h1 = f.Profile.HousingAt[KitPlan.FrontageH - 1]; int here = 0;
+                var r = OnRec(seed); var f = FoundryGen.Generate(seed); var h1 = f.Profile.HousingAt[KitPlan.FrontageH - 1]; int here = 0;
                 foreach (var i in r.Plan.Instances)
                 {
                     if (!KitPlan.IsFrontage(i.Kind)) { Assert.IsFalse(i.Free, "only the frontage is free standing"); continue; }
@@ -2274,13 +2295,14 @@ namespace Hardlight.Tests
                     foreach (var sl in r.Sights) Assert.IsFalse(KitPlan.Crosses(sl, x0, y0, z0, x1, y1, z1), at + $": crosses the K11 line from {sl.Ax},{sl.Ay},{sl.Az}");
                     int za = Mathf.FloorToInt(Mathf.Min(z0, z1)), zb = Mathf.CeilToInt(Mathf.Max(z0, z1));
                     var strip = new Rect2(h1.X1 - 1, za, h1.X1 + 1, zb);
-                    foreach (var m in r.Marks) Assert.IsFalse(strip.Grow(f.Profile.HousingMarkM).Contains(m.X, m.Z), at + $": inside the ring of mark {m.Kind} at {m.X},{m.Z}");
+                    foreach (var m in r.Marks) Assert.IsFalse(strip.Grow(KitPlan.FrontageRingM).Contains(m.X, m.Z), at + $": inside the ring (FrontageRingM) of mark {m.Kind} at {m.X},{m.Z}");
                     foreach (var hb in r.Housing) Assert.IsFalse(hb.Rect.Overlaps(strip), at + ": not over a built block");
                     for (int z = strip.Z0; z < strip.Z1; z++) for (int x = strip.X0; x < strip.X1; x++) for (int y = 0; y < KitPlan.FrontageHgt; y++)
                         Assert.AreEqual(0, f.Level.Grid.Get(x, 1 + y, z), at + $": empty cell {x},{y},{z}");
                 }
                 if (here > 0) seedsWith++;
             }
+            } finally { KitPlan.FrontageOn = false; }
             string note = $"[kit] H1 frontage on seeds 1-{Seeds}: {strips} strips ({pieces} pieces) on {seedsWith} seeds; web {(KitPlan.FrontageWeb ? "on" : "off (desktop only)")}";
             TestContext.WriteLine(note); Debug.Log(note);
             Assert.Greater(strips, 0, note);

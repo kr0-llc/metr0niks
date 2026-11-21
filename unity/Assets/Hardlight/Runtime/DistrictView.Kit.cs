@@ -190,6 +190,7 @@ namespace Hardlight.Runtime
             foreach (var ch in fkList) MergeKit(ch, 1);       // LOD1 for every chunk at load
             FoundryKitMergeMs = sw2.Elapsed.TotalMilliseconds;
             KitFacade();
+            MountFrontageOverlay();
             Debug.Log($"[kit] foundry kit seed {seed}: {fkLive} of {n} instances in {fkList.Count} chunks, layout and plan {FoundryKitPlanMs:0} ms, LOD1 merge {FoundryKitMergeMs:0} ms, {FoundryKitTriangles1} triangles at LOD1");
             KitTick(false);
         }

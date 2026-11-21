@@ -49,6 +49,10 @@ namespace Hardlight.Runtime.Dressing
         public int Skipped;               // slots left bare because the wall behind is not whole, something stands against it, or it carries a neon cell
         public int Clash;                 // K5: same-kind neighbour pairs within 32 m that still differ in fewer than 2 tuple fields (0 on every seed so far)
         public int HousingClash;          // K5 for housing: neighbour pairs the kit's tone could not lift to 2 fields (FoundryStructure's floors and mass both equal)
+        public int FrontageRing;           // the housing mark ring (m) the overlay draws
+        public int FrontageStrips;        // view only: the H1 frontage's placed 4 m strips
+        public readonly List<KitPlan.Sight> FrontageSights = new List<KitPlan.Sight>();   // the K11 rays a frontage strip crosses (overlay, cost count)
+        public readonly List<Mark> FrontageMarks = new List<Mark>();                       // the marks whose housing ring a strip enters
         public int Dropped;               // clutter and roof slopes left out by K11 (a sight line) or K12 (a roof mark's 8 m ring)
         public bool[] Guard;              // per (x, z) cell: a street, apron, plaza, lane, rail, pad or support cell (K10)
         public int L, D;
@@ -247,6 +251,8 @@ namespace Hardlight.Runtime.Dressing
         /// Whether a kind's recipe places doors (so the door bay shows) and a furnace band (so the band length shows).
         public static bool HasDoor(KitBuilding k) => k == KitBuilding.Hall || k == KitBuilding.Shed || k == KitBuilding.Smelter;
         public static bool HasBand(KitBuilding k) => k == KitBuilding.Hall;
+        /// Off by default; a lone false front read as a floating slab, 2026-11-21; kr0 decides.
+        public static bool FrontageOn = false;
         /// The view-only H1 frontage (KitPlan.Frontage).
         public static bool IsFrontage(KitBuilding k) => k == KitBuilding.Frontage;
         /// A housing block (slice 4b): a tenement or a workshop block, set H.
@@ -401,7 +407,7 @@ namespace Hardlight.Runtime.Dressing
             // the housing blocks (slice 4b), after every section 12 kind so their indices and streams leave the halls' kit as it was
             for (int k = 0; k < f.Housing.Count; k++) b.House(f.Housing[k], OwnPavement(f, f.Housing[k]), seed);
             // the view-only H1 frontage, last, so every building before it keeps its index and stream
-            b.Frontage(f, seed);
+            if (FrontageOn) b.Frontage(f, seed);
             DropBlindingClutter(res, sights);
             return res;
         }
