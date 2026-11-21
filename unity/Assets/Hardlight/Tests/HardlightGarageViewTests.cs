@@ -392,12 +392,8 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ALeaderLine_RunsFromTheTileToTheSlot()
+        public void TheSlotTiles_AreAThreeByTwoGrid()
         {
-            GarageScreen.Leader(new Vector2(-610, 150), new Vector2(-10, 150), out var start, out float len, out float ang);
-            Assert.AreEqual(new Vector2(-610, 150), start); Assert.AreEqual(600f, len, 1e-3f); Assert.AreEqual(0f, ang, 1e-3f);
-            GarageScreen.Leader(Vector2.zero, new Vector2(0, -50), out _, out len, out ang);
-            Assert.AreEqual(50f, len, 1e-3f); Assert.AreEqual(-90f, ang, 1e-3f);
             // kr0's ASSET-082 r2 P2 tiles: CORE | ARM R, ARM L | SHOULDER, LEGS | REACTOR; no two touch
             for (int i = 0; i < 6; i++) for (int j = i + 1; j < 6; j++)
             {
@@ -410,27 +406,6 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ALeaderLine_NeverCrossesTheFrame_FarPartsAreReachedRoundIt()
-        {
-            var mech = new Rect(-200, -300, 400, 600); var pts = new System.Collections.Generic.List<Vector2>();
-            GarageScreen.Route(new Vector2(-600, 100), -120f, 0f, new Vector2(-170, 80), new Vector2(-60, 80), mech, 460f, 400f, pts);
-            Assert.AreEqual(2, pts.Count, "a part on the rail's side: one straight line"); Assert.AreEqual(new Vector2(-170, 80), pts[1], "to its near edge");
-            GarageScreen.Route(new Vector2(-600, 100), 150f, 0f, new Vector2(120, 80), new Vector2(190, 80), mech, 460f, 400f, pts);
-            Assert.AreEqual(6, pts.Count, "a part on the far side: round the frame");
-            for (int k = 0; k < pts.Count - 2; k++)   // every segment but the last (which comes in onto the part's outer edge) stays outside the frame's rect
-            {
-                var a = pts[k]; var b = pts[k + 1];
-                bool outside = Mathf.Max(a.x, b.x) < mech.xMin || Mathf.Min(a.y, b.y) > mech.yMax || Mathf.Min(a.x, b.x) > mech.xMax;
-                Assert.IsTrue(outside, $"segment {k} clear of the frame");
-            }
-            Assert.AreEqual(new Vector2(190, 80), pts[5], "onto the part's outer edge");
-            GarageScreen.Route(new Vector2(-600, 100), 150f, 0f, new Vector2(120, 80), new Vector2(190, 80), mech, 210f, 400f, pts);
-            Assert.LessOrEqual(pts[3].x, 210f, "never into the data column"); Assert.LessOrEqual(pts[5].x, 210f, "the dot stays clear of the column too");
-            GarageScreen.Route(new Vector2(-600, 100), 150f, 0f, new Vector2(120, 80), new Vector2(190, 80), mech, 460f, 320f, pts);
-            Assert.LessOrEqual(pts[2].y, 320f, "never up into the feeds' captions");
-        }
-
-        [Test]
         public void TheBayPlate_CoversTheView_NeverStretched()
         {
             float pa = 2752f / 1536f;
@@ -440,6 +415,11 @@ namespace Hardlight.Tests
                 float h = 2f * 60f * Mathf.Tan(23f * Mathf.Deg2Rad), w = h * aspect;
                 Assert.GreaterOrEqual(sz.x, w - 1e-3f, aspect + ": covers the width"); Assert.GreaterOrEqual(sz.y, h - 1e-3f, aspect + ": covers the height");
                 Assert.AreEqual(pa, sz.x / sz.y, 1e-4f, aspect + ": the plate's own aspect");
+                Hardlight.Runtime.Garage.GarageBayPlate.Layout(46f, aspect, pa, 60f, out var ls, out var off);   // r4: slid left for the wider column
+                Assert.Less(off.x, 0f, aspect + ": slid left");
+                Assert.LessOrEqual(off.x - ls.x / 2f, -w / 2f + 1e-3f, aspect + ": still covers the left edge"); Assert.GreaterOrEqual(off.x + ls.x / 2f, w / 2f - 1e-3f, aspect + ": and the right");
+                Assert.LessOrEqual(off.y - ls.y / 2f, -h / 2f + 1e-3f, aspect + ": the foot"); Assert.GreaterOrEqual(off.y + ls.y / 2f, h / 2f - 1e-3f, aspect + ": the top");
+                Assert.AreEqual(pa, ls.x / ls.y, 1e-4f, aspect + ": never stretched");
             }
         }
 

@@ -37,8 +37,24 @@ namespace Hardlight.Runtime.Garage
             return w / h > plateAspect ? new Vector2(w, w / plateAspect) : new Vector2(h * plateAspect, h);
         }
 
-        /// Where the painted pad's centre is, in the camera's frame (the plate centred on the view at distance d).
-        public static Vector3 PadLocal(Vector2 size, float d) => new Vector3((PadU - 0.5f) * size.x, (PadV - 0.5f) * size.y, d);
+        /// Where the painted pad's centre is, in the camera's frame (the plate's centre at `offset` on the view at distance d).
+        public static Vector3 PadLocal(Vector2 size, Vector2 offset, float d) => new Vector3(offset.x + (PadU - 0.5f) * size.x, offset.y + (PadV - 0.5f) * size.y, d);
+
+        /// r4 (kr0 2026-11-21: "the model should be moved a bit to the left" for the wider data column): the plate slides left by this
+        /// share of the view's width, the pad and the frame with it.
+        public const float ShiftX = -0.05f;
+
+        /// The plate's size and its centre's offset on the view at distance d: slid by ShiftX, grown just enough to still cover the view
+        /// (never stretched), and raised so the pad keeps its height on screen where the growth allows.
+        public static void Layout(float fovDeg, float camAspect, float plateAspect, float d, out Vector2 size, out Vector2 offset)
+        {
+            float h = 2f * d * Mathf.Tan(fovDeg * 0.5f * Mathf.Deg2Rad), w = h * camAspect;
+            size = Cover(fovDeg, camAspect, plateAspect, d);
+            float dx = ShiftX * w, grow = Mathf.Max(1f, (w + 2f * Mathf.Abs(dx)) / size.x);
+            var big = size * grow;
+            float room = Mathf.Max(0f, (big.y - h) / 2f), dy = Mathf.Clamp(-(PadV - 0.5f) * (big.y - size.y), -room, room);
+            size = big; offset = new Vector2(dx, dy);
+        }
 
         /// Puts the painted bay up or down (the garage screen calls this when it shows or hides, and when the backdrop setting changes).
         /// False when the plate could not load: the built 3D bay stays as the fallback.
@@ -140,7 +156,8 @@ namespace Hardlight.Runtime.Garage
         float PlateDist(Camera c)
         {
             float floorY = (mech != null && mech.transform.parent != null ? mech.transform.parent.position.y : c.transform.position.y - 5f) + SoleY * MechScale;
-            var dir = c.transform.TransformDirection(PadLocal(Cover(c.fieldOfView, c.aspect, plateAspect, 1f), 1f));
+            Layout(c.fieldOfView, c.aspect, plateAspect, 1f, out var sz1, out var off1);
+            var dir = c.transform.TransformDirection(PadLocal(sz1, off1, 1f));
             float depth = dir.y < -1e-3f ? (floorY - c.transform.position.y) / dir.y : 15f;   // the ray's local z is 1, so this is the depth
             return Mathf.Clamp(depth, 4f, 40f) + Behind;
         }
@@ -150,10 +167,10 @@ namespace Hardlight.Runtime.Garage
         {
             if (cam == null || quad == null) return;
             float d = Mathf.Min(PlateDist(cam), cam.farClipPlane * 0.9f);
-            var size = Cover(cam.fieldOfView, cam.aspect, plateAspect, d);
-            quad.localPosition = new Vector3(0f, 0f, d); quad.localRotation = Quaternion.identity; quad.localScale = new Vector3(size.x, size.y, 1f);
+            Layout(cam.fieldOfView, cam.aspect, plateAspect, d, out var size, out var off);
+            quad.localPosition = new Vector3(off.x, off.y, d); quad.localRotation = Quaternion.identity; quad.localScale = new Vector3(size.x, size.y, 1f);
             if (mech == null) return;
-            var at = cam.transform.TransformPoint(PadLocal(size, d)); var o = cam.transform.position; var dir = at - o;
+            var at = cam.transform.TransformPoint(PadLocal(size, off, d)); var o = cam.transform.position; var dir = at - o;
             float floorY = (mech.transform.parent != null ? mech.transform.parent.position.y : 0f) + SoleY * MechScale;
             if (dir.y > -1e-3f) return;
             mech.transform.position = o + dir * ((floorY - o.y) / dir.y) - Vector3.up * (SoleY * MechScale);   // the soles (not the root) on the painted pad's top
