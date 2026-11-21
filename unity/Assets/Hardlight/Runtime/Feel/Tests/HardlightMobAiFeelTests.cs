@@ -190,15 +190,30 @@ namespace Hardlight.Tests
         [Test]
         public void TheCampRingShowsWhileAMechCampsAndFadesOutAfter()
         {
+            bool was = MobFeel.CampRingVisible; MobFeel.CampRingVisible = true;   // hidden by default since kr0's call of 2026-11-21
+            try
+            {
+                tells.Init(null); var mobs = tells.Mobs; var m = raid.Mechs[0];
+                mobs.Tick(0.1f, raid); Assert.AreEqual(0, mobs.ActiveCampRings);
+                m.Camping = true; m.CampX = m.X; m.CampZ = m.Z;
+                mobs.Tick(0.1f, raid); Assert.AreEqual(1, mobs.ActiveCampRings, "up the frame the sim says camping");
+                for (int i = 0; i < 6; i++) mobs.Tick(0.1f, raid);
+                m.Camping = false;
+                mobs.Tick(0.1f, raid); Assert.AreEqual(1, mobs.ActiveCampRings, "it fades, it does not blink off");
+                for (int i = 0; i < 12; i++) mobs.Tick(0.1f, raid);
+                Assert.AreEqual(0, mobs.ActiveCampRings, "gone in about a second");
+            }
+            finally { MobFeel.CampRingVisible = was; }
+        }
+
+        [Test]
+        public void TheCampRingIsHiddenFromThePlayerByDefault()
+        {
+            Assert.IsFalse(MobFeel.CampRingVisible);
             tells.Init(null); var mobs = tells.Mobs; var m = raid.Mechs[0];
-            mobs.Tick(0.1f, raid); Assert.AreEqual(0, mobs.ActiveCampRings);
             m.Camping = true; m.CampX = m.X; m.CampZ = m.Z;
-            mobs.Tick(0.1f, raid); Assert.AreEqual(1, mobs.ActiveCampRings, "up the frame the sim says camping");
-            for (int i = 0; i < 6; i++) mobs.Tick(0.1f, raid);
-            m.Camping = false;
-            mobs.Tick(0.1f, raid); Assert.AreEqual(1, mobs.ActiveCampRings, "it fades, it does not blink off");
-            for (int i = 0; i < 12; i++) mobs.Tick(0.1f, raid);
-            Assert.AreEqual(0, mobs.ActiveCampRings, "gone in about a second");
+            for (int i = 0; i < 5; i++) mobs.Tick(0.1f, raid);
+            Assert.AreEqual(0, mobs.ActiveCampRings, "the sim still flags the camper; the view draws nothing");
         }
 
         [Test]

@@ -9,7 +9,7 @@ namespace Hardlight.Runtime.Feel
     // "the juggernaut is still way too easy"). Views only: everything here reads sim events and sim state (Enemy.State/T/Sq/Head, Mech.Camping/CampX/CampZ,
     // Raid.SprintTelling/Sprinting) and writes nothing back; the sim never waits for an effect. Government red (and hazard amber for a walker's run)
     // for every threat; crew pink and cyan are never used here (art/style/hardlight-ink.md).
-    //   Camping (Camping B 1/0): a dashed red ring at the anchor for every camping mech, brighter on my own, fading in and out; my own onset is one low "marked" tone.
+    //   Camping (Camping B 1/0): (ring hidden by default, kr0 2026-11-21, MobFeel.CampRingVisible) a dashed red ring at the anchor for every camping mech, brighter on my own, fading in and out; my own onset is one low "marked" tone.
     //   Flanker (Enemy.Sq 4, a drone that took the slot behind a camping pilot's aim): a red chevron at my feet pointing at it, pulsing while it winds up.
     //   Cover and peek (SquadMove B 1 / 2): a duck is a faint whoosh; a peek is a faint whoosh and a short lamp flicker (two blinks, under 6 Hz, never past 0.4).
     //   Walker sprint (WalkerSprintTell, WalkerSprint): the rising engine (Sfx.SprintRev) over the 0.7 s tell and the run, dust kicked at the paws while it
@@ -32,6 +32,7 @@ namespace Hardlight.Runtime.Feel
     /// Pure numbers behind the smarter mobs' looks and their caps; the EditMode tests read them.
     public static class MobFeel
     {
+        public static bool CampRingVisible = false;                    // kr0 2026-11-21: the camping ring is hidden from the player (the sim rule and its tone stay); tests and dev can turn it on
         public const float CampRingR = HlTune.CampBox;                 // the ring is the box the sim reads a camper in
         public const int MaxCampRings = 4, MaxChevrons = 2, RingSegments = 48, MaxPeekers = 6;
         public const float PeekSeconds = 0.35f, PeekHz = 5f, PeekMax = 0.4f, PeekFloor = 0.05f;   // two blinks, never above 0.4, never past 5 Hz
@@ -442,11 +443,11 @@ namespace Hardlight.Runtime.Feel
         // The camp ring: a dashed ring at each camping mech's anchor, eased in over half a second and out over a third, mine at full strength.
         void TickCamp(float dt, Raid raid)
         {
-            bool calm = FeelSettings.Reduced;
+            bool calm = FeelSettings.Reduced, shown = MobFeel.CampRingVisible;
             for (int i = 0; i < camp.Length; i++)
             {
                 var m = i < raid.Mechs.Count ? raid.Mechs[i] : null;
-                bool on = m != null && m.Camping && !m.Dead;
+                bool on = shown && m != null && m.Camping && !m.Dead;
                 var c = camp[i];
                 if (!on && (c == null || c.A <= 0f)) continue;
                 if (c == null)
