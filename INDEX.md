@@ -165,6 +165,10 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [archive/board-2026-11-08.md](archive/board-2026-11-08.md) | Metr0niks board, full detail archived 2026-11-08 (every plan and note before the one-page cut) |
 | [archive/board-2026-11-19.md](archive/board-2026-11-19.md) | Metr0niks board, full detail archived 2026-11-19 (every plan, hand-off and verifier note of the 2026-11-08 to 11-19 sprint) |
 | [archive/gdd-decisions-2026-11-03.md](archive/gdd-decisions-2026-11-03.md) | Metr0niks GDD decisions, archived 2026-11-03 |
+| [archive/gdd-decisions-2026-11-21.md](archive/gdd-decisions-2026-11-21.md) | Metr0niks GDD decisions, archived 2026-11-21 (sprint start trim) |
+| [archive/tdd-decisions-2026-11-21.md](archive/tdd-decisions-2026-11-21.md) | Metr0niks TDD decisions D32 to D42, archived 2026-11-21 (sprint start trim) |
+| [archive/tuning-history-2026-11-21.md](archive/tuning-history-2026-11-21.md) | Tuning history up to 2026-11-19, archived 2026-11-21 (the old tuning-runs README) |
+| [research/2026-11-21-branch-cleanup.md](research/2026-11-21-branch-cleanup.md) | Branch cleanup list for kr0 (merged, live, not merged by commit) |
 | [archive/handoff-gdd-prompt-2026-10-25.md](archive/handoff-gdd-prompt-2026-10-25.md) | Handoff prompt: finalize the Metr0niks GDD |
 | [archive/handoff-gdd-prompt.md](archive/handoff-gdd-prompt.md) | Handoff prompt: push the Metr0niks GDD branch and finish the GDD |
 | [archive/level-design-ink.md](archive/level-design-ink.md) | Metr0niks level design: the ink prototype's five zones |
