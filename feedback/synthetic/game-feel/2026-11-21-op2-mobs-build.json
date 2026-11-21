@@ -1,0 +1,256 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-21-op2-mobs-build",
+  "date": "2026-11-21",
+  "mode": "build",
+  "brief": {
+    "question": "Build verdict for kr0's sprint item 1 ('Lock in op 2 and the harder mobs'): op 2 the Foundry Belt (Convoy, Sabotage, Uplink); the smarter mobs (GDD-D145 to D147); the Riot Captain (GDD-D142). Which of the playtester's fixes to endorse, change, or send to kr0.",
+    "scope": [
+      "feedback/synthetic/qa/2026-11-21-playtester.md",
+      "decisions/gdd-decisions.md#GDD-D142",
+      "decisions/gdd-decisions.md#GDD-D145",
+      "design/gdd.md#enemies",
+      "design/gdd.md#the-campaign",
+      "unity/Assets/Hardlight/Sim/RaidConvoy.cs",
+      "unity/Assets/Hardlight/Sim/RaidStrike.cs",
+      "unity/Assets/Hardlight/Sim/HlTune.cs"
+    ],
+    "evidence": [
+      "feedback/synthetic/qa/2026-11-21-playtester.md",
+      "feedback/synthetic/qa/2026-11-21-playtester.json",
+      "feedback/synthetic/qa/runs-2026-11-21/",
+      "feedback/synthetic/qa/repro/2026-11-21-QA-1.json",
+      "feedback/synthetic/qa/repro/2026-11-21-QA-2.json",
+      "feedback/synthetic/qa/repro/2026-11-21-QA-3.json",
+      "feedback/synthetic/qa/repro/2026-11-21-QA-4.json"
+    ],
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "feedback/synthetic/qa/2026-11-21-playtester.md" },
+    { "path": "feedback/synthetic/qa/2026-11-21-playtester.json" },
+    { "path": "feedback/synthetic/qa/runs-2026-11-21/README.txt" },
+    { "path": "feedback/synthetic/qa/runs-2026-11-21/convoy-ace-4-trace.txt" },
+    { "path": "feedback/synthetic/qa/runs-2026-11-21/captain-L1.jsonl" },
+    { "path": "decisions/gdd-decisions.md" },
+    { "path": "design/gdd.md" },
+    { "path": "BOARD.md" },
+    { "path": "tuning-runs/2026-11-19-smarter-mobs.md" },
+    { "path": "unity/Assets/Hardlight/Sim/RaidConvoy.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/RaidStrike.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/MissionTune.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/HlTune.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/HlElite.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/HlRoster.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/RaidWalker.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/OpFlow.cs" },
+    { "path": "unity/Assets/Hardlight/Tests/HardlightConvoyFixTests.cs" },
+    { "path": "tools/schemas/specialist-report.schema.json" }
+  ],
+  "verdict": "block",
+  "summary": "Op 2: block. A Convoy wipe resumes at 30% armour with the truck's damage kept, so every retry is harder than the failure before it (fair 0). Smarter mobs: concerns. Standing still costs 3 to 17x moving, but the camping rule adds about 10% and flags moving pilots. Riot Captain: pass. Sweep basis, bots only; kr0's hand check still decides the feel.",
+  "findings": [
+    {
+      "id": "GF-1", "severity": "high",
+      "title": "Convoy wipe resume is a death spiral: 30% armour and the truck's damage kept, so each retry is weaker",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoy.cs", "line": 309, "quote": "placeTruck(Cp.Arc); Truck.Armor = Math.Min(Truck.Armor, Cp.Armor); Truck.Shield = Tune.TruckShield;" },
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoy.cs", "line": 314, "quote": "foreach (var d in Mechs) { standNearTruck(d, k++); ReviveReset(d); d.Armor = Revive.Armor(Rules, d.MaxArmor); }" },
+        { "path": "unity/Assets/Hardlight/Sim/RaidConvoy.cs", "line": 292, "quote": "Everyone is down: back to the last checkpoint (the truck as it stood, the crew whole, the field cleared)" },
+        { "path": "feedback/synthetic/qa/runs-2026-11-21/convoy-ace-4-trace.txt", "line": 31, "quote": "t160 arc 254 rolling False why 0 truck 903 (-0/10s) shield 0.0 cur -1 next 4 act 2 bar True mech 69" },
+        { "path": "feedback/synthetic/qa/runs-2026-11-21/convoy-ace-4-trace.txt", "line": 44, "quote": "t280 arc 271 rolling True why 0 truck 507 (-0/10s) shield 14.3 cur -1 next 4 act 2 bar True mech 30" },
+        { "path": "design/gdd.md", "line": 607, "quote": "a death resumes at the last stop reached with the armour the pilot left that stop with." }
+      ],
+      "recommendation": "A checkpoint should be a fair retry of the leg. The ace reached the stop 3 checkpoint with 69 armour and a 903 truck. It came back at 30 armour with a 507 truck, then 430, then 264, and lost. 0 of 10 resumes cleared the leg. Neither number recovers, so the player learns the leg and still gets punished harder each try. That is a fairness 0. Endorse a changed version of the playtester's fix: each mech resumes at max(its armour at the checkpoint, the Revive share), not full. That matches the op rule for Unknown stops and is not a heal on a wipe. The truck resumes at Cp.Armor. Keep MaxResumes 3. This reverses the exploit-hunter EX-5 fix (test EX5_... asserts the Revive share and the kept truck damage), so kr0 accepts it and exploit-hunter re-audits. Wiping on purpose only rolls back to the checkpoint state, pays nothing, and costs one of the 3 resumes.",
+      "routes_to": "kr0",
+      "proposed": true,
+      "details": {
+        "loop_level": "raid", "beat": "Convoy act 2, the rail crossing to fork leg, after a team wipe", "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "I died at the fork, came back at a third of my armour with a wrecked truck, and died there again faster" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 0, "on_theme": 1, "fair": 0 },
+        "curve": { "checkpoint_mech": 69, "resume_mech": [30, 30, 30], "checkpoint_truck": 903, "resume_truck": [507, 430, 264], "leg_cleared_after_resume": "0 of 10" },
+        "knobs": [
+          { "param": "mech armour on a wipe resume", "file": "unity/Assets/Hardlight/Sim/RaidConvoy.cs", "now": "Revive.Armor (30% max)", "try": "max(armour at Cp, Revive.Armor); store per-mech armour in ConvoyCheckpoint" },
+          { "param": "truck armour on a wipe resume", "file": "unity/Assets/Hardlight/Sim/RaidConvoy.cs", "now": "Math.Min(Truck.Armor, Cp.Armor)", "try": "Cp.Armor" }
+        ],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-2", "severity": "medium",
+      "title": "The Convoy's act-2 leg is attrition with no solo answer: 18 minutes of chip damage, then the barricade leg",
+      "evidence": [
+        { "path": "feedback/synthetic/qa/runs-2026-11-21/convoy-ace-4-trace.txt", "line": 40, "quote": "t250 arc 421 rolling False why 0 truck 631 (-124/10s) shield 0.0 cur -1 next 4 act 2 bar False mech 22 dTruck 41 enemies 11 calm 0" },
+        { "path": "unity/Assets/Hardlight/Sim/MissionTune.cs", "line": 24, "quote": "BarricadeHp is about 8 s of two mechs' minigun fire (2 x GunDmg x GunRate = 88 a second" },
+        { "path": "feedback/synthetic/qa/2026-11-21-playtester.md", "line": 37, "quote": "| Op 2 Convoy | camper / kiter / ace | 0/4 each | 371 / 128 / 403 | 28 / 91 / 28 | stops 3 / 1 / 3 done | walker rams 44-48%, orbs 26-44% |" }
+      ],
+      "recommendation": "The ace loses only 28 armour a minute in the Convoy, but the mission runs about 18 minutes, and only the refuel stop (stop 6) repairs a mech. A solo pilot reaches act 2 at about 69 armour and loses the rest when the barricade, the Bulwark and the snipers stack up (truck -124 per 10 s, 11 enemies). The barricade was sized for two mechs (8 s), and the solo two-thirds rule for holds does not cover it. Endorse a solo barricade at x0.6 (420, about 10 s solo) rather than the playtester's 350. Part of the stall is the bot's own (it shot from 49 m and left the truck parked 34 m short of the barricade); a human would likely roll it up first. After GF-1, re-run the solo ace. If act 2 still kills, look at solo drop sizes, not more repairs.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid", "beat": "Convoy stop 3 to 4, barricade and act-2 newcomers", "dimension": "escalation",
+        "risk": { "type": "frustration", "player_moment": "Act 1 felt fine, then one street ate everything I had left" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "MissionTune.BarricadeHp, solo", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": 700, "try": 420 }
+        ],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-3", "severity": "medium",
+      "title": "Sabotage plant resets to zero on any shove: a 4 s hold next to guards that ram 9.4 m",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/RaidStrike.cs", "line": 134, "quote": "Emit(HlEv.PlantStart, plantAt[i], m.Idx, m.X, m.Y, m.Z, -1f);   // let go or walked off: V -1" },
+        { "path": "unity/Assets/Hardlight/Sim/RaidStrike.cs", "line": 135, "quote": "plantT[i] = 0; plantAt[i] = -1;" },
+        { "path": "unity/Assets/Hardlight/Sim/MissionTune.cs", "line": 46, "quote": "public float PlantHold = 4f, PlantR = 4f, FuseTime = 25f" },
+        { "path": "feedback/synthetic/qa/2026-11-21-playtester.md", "line": 50, "quote": "Kiter dies planting at site 1 on every seed (47 s, 4 rams, rams 93%); the ace blows 2 of 3 then dies, orbs 73 to 78%." },
+        { "path": "decisions/gdd-decisions.md", "line": 30, "quote": "progress at a control persists when a pilot steps away, solo holds take two thirds as long" }
+      ],
+      "recommendation": "A walker's ram shoves a mech 9.4 m, more than twice PlantR (4 m). One ram during the hold wipes the whole hold, so the player gives up control on that beat for nothing. Rather than the playtester's PlantHold 3, endorse the Convoy's own rule: plant progress at a site persists when the pilot is shoved or steps off, and decays at 0.5 s per second. PlantHold stays 4, so planting under fire is still a commitment. PlantHold 3 is the cheap fallback if persistence is too big for this pass.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute", "beat": "Sabotage site 1, holding E at a guarded support", "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "I was at 90% and one ram sent me back to zero" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "plant progress on let-go", "file": "unity/Assets/Hardlight/Sim/RaidStrike.cs", "now": "reset to 0", "try": "keep per site, decay 0.5 s/s" },
+          { "param": "MissionTune.PlantHold (fallback only)", "file": "unity/Assets/Hardlight/Sim/MissionTune.cs", "now": 4, "try": 3 }
+        ],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-4", "severity": "medium",
+      "title": "The Foundry Uplink kills in waves 1 to 4, before the boss wave: the sniper knob aims at the wrong beat",
+      "evidence": [
+        { "path": "feedback/synthetic/qa/2026-11-21-playtester.md", "line": 39, "quote": "| Op 2 Uplink | camper / kiter / ace | 0/4 each | 39 / 207 / 181 | 200 / 35 / 65 | waves 1-2 / 1 / 2-4 | rams 31-48%, orbs 35-51% |" },
+        { "path": "unity/Assets/Hardlight/Runtime/OpFlow.cs", "line": 35, "quote": "public const int FoundryUplinkSnipers = 3;   // GDD-D143: the Foundry Uplink is the Juggernaut plus this many more snipers" },
+        { "path": "decisions/gdd-decisions.md", "line": 19, "quote": "\"Snipers keep coming until the boss dies. Start with 4.\"" }
+      ],
+      "recommendation": "Every bot dies in waves 1 to 4, to rams and orbs. The extra snipers only come with the boss wave, so the playtester's FoundryUplinkSnipers 3 to 2 would not touch the deaths. kr0 also set 'Start with 4', which makes that knob his call anyway. The ace loses 65 a minute here against 38 in the Undercity at alert 3, so something in the Foundry waves bites harder: the Furnace draft (heat drain x0.7), the open layout, or alert 2. Before any knob, probe the Foundry Uplink at alert 2 with the Furnace draft on and off, against the Undercity at alert 2. No change to the snipers.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid", "beat": "Foundry Uplink waves 1 to 4", "dimension": "escalation",
+        "risk": { "type": "frustration", "player_moment": "Op 2 hits a wall long before the boss" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "probe: Foundry Uplink alert 2, Furnace draft on vs off, vs Undercity alert 2", "file": "unity/Assets/Hardlight/Tests/QA/QaOpProbe.cs", "now": "not run", "try": "6 seeds each, ace and camper" }
+        ],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-5", "severity": "high",
+      "title": "The camping rule barely bites (+10% mean); the plan's 2x bar is not met by the rule",
+      "evidence": [
+        { "path": "feedback/synthetic/qa/2026-11-21-playtester.md", "line": 16, "quote": "Camping rule on vs off: x0.97, x1.31, x1.13, x0.98 (roof x1.07, 1.24, 1.00, 0.85). The plan's 2x bar is met by standing still itself" },
+        { "path": "tuning-runs/2026-11-19-smarter-mobs.md", "line": 39, "quote": "It is not clearly faster: the plan's bar (\"at least twice as fast\", \"dies before wave 4 on most seeds\") is met for the second half only" },
+        { "path": "decisions/gdd-decisions.md", "line": 17, "quote": "Orb damage, speed and cooldown are unchanged, so a pilot who moves meets about what it meets today." }
+      ],
+      "recommendation": "kr0 said he could stand in one spot and shoot. Standing still did already cost 3 to 17x moving, but that comes from base fire (orbs 56 to 71% of a camper's loss), and it was true before D145 too (camper 107 a minute on main). A pilot who kills fast, as kr0 does, outruns that. The camping state turns on a ring and a tone, then changes little: that is feedback without consequence. If kr0 wants the rule itself to bite, the playtester's camping-only fire rate (CampFireMul 0.6 on a squad's cooldown at a camping mech) is the right shape. It goes against D145's 'cooldown unchanged', so it is kr0's rule change. Only do it after GF-6, or false flags would punish movers.",
+      "routes_to": "kr0",
+      "proposed": true,
+      "details": {
+        "loop_level": "second", "beat": "camping ring on, drones round the camper", "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "It told me I was camping and nothing changed, so I kept standing" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "camper_over_ace": [4.1, 7.5, 10.3, 3.2], "rule_on_over_off": [0.97, 1.31, 1.13, 0.98] },
+        "knobs": [
+          { "param": "new HlTune.CampFireMul (drone cooldown at a camping mech)", "file": "unity/Assets/Hardlight/Sim/RaidSquad.cs", "now": "none (1.0)", "try": 0.6 }
+        ],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-6", "severity": "medium",
+      "title": "The camping flag lies to moving pilots: the ace is 'camping' 20 to 37% of a raid",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 230, "quote": "public const float CampWindow = 12f, CampBox = 14f, CampAfter = 5f, CampAfterZone = 10f;" },
+        { "path": "feedback/synthetic/qa/2026-11-21-playtester.md", "line": 60, "quote": "The ace is flagged camping 20 to 37% of a raid (34 to 64 Camping-on events in one L1 raid: the red ring and the \"marked\" tone every 7 to 13 s)" }
+      ],
+      "recommendation": "A feedback lie is worse than missing feedback. A pilot strafing and dashing round a fight gets the red ring and the marked tone every 7 to 13 s, so the signal stops meaning 'move'. Endorse a tighter box: CampBox 14 to 9 m (sweep 8, 9 and 10). Accept the value when the ace and the kiter are flagged under 5% of a raid while the camper stays flagged over 80% of the time it stands. This is the architect's tunable under D145; gdd-keeper updates the 14 m in Camping.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second", "beat": "strafing round a drone squad in a wave", "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I never stopped moving and it says I'm camping" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "HlTune.CampBox", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": 14, "try": 9 }
+        ],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-7", "severity": "low",
+      "title": "A walker paws a sprint tell at a camper 14.7 m away: two tells for one ram",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/RaidWalker.cs", "line": 91, "quote": "((dist >= HlTune.SprintLo && dist <= HlTune.SprintHi) || (IsCamping(p) && dist > Move.WalkerEngage)))" },
+        { "path": "feedback/synthetic/qa/2026-11-21-playtester.md", "line": 54, "quote": "camping makes a lone walker weaker (7 rams vs 8, 154 vs 176 armour)" }
+      ],
+      "recommendation": "After its shove the walker is just past its charge range. It paws for 0.7 s, runs 1 m and then tells a ram, so one hit carries two different tells. That muddies the language, and it makes camping safer. Endorse the playtester's gate: dist > WalkerEngage + 3 (16.75 m). Otherwise the walker is a menace headless: rams are 21% of a camper's loss, 44 to 48% in the Convoy and 93% of a planting kiter's. No speed change. kr0's hand check decides the walker feel.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second", "beat": "walker after its ram shove, camping mech", "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "It pawed, shuffled, then rammed: which tell do I dodge?" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "camping sprint gate", "file": "unity/Assets/Hardlight/Sim/RaidWalker.cs", "now": "dist > WalkerEngage (13.75)", "try": "dist > WalkerEngage + 3 (16.75)" }
+        ],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-8", "severity": "low",
+      "title": "The Riot Captain is fine: the 'kiter takes 0' result measures walking away, not moving in a fight",
+      "evidence": [
+        { "path": "feedback/synthetic/qa/runs-2026-11-21/captain-L1.jsonl", "line": 13, "quote": "\"secondsWithEnemyUnder40m\":6.4,\"closestApproachM\":27.699" },
+        { "path": "feedback/synthetic/qa/2026-11-21-playtester.md", "line": 29, "quote": "Ace L1 w3 Captain spear 62%." },
+        { "path": "unity/Assets/Hardlight/Sim/HlElite.cs", "line": 20, "quote": "public const float SpearMin = 15f, SpearMax = 30f;      // review: was 10..40" },
+        { "path": "design/gdd.md", "line": 434, "quote": "then runs at 5.8 m/s (a mech walks at 8)" }
+      ],
+      "recommendation": "The kiter never fires and spent 6.4 of 150 s within 40 m of the Captain. Since the GDD's mechs outpace every walker, a pilot who leaves takes nothing, by design. A pilot who fights does get hit: the spear is the ace's biggest source in wave 3 (62%). Alone, the ace kills it in 12 to 32 s for 0 to 66 armour, with every tell read (the playtester's best moment). Do not take SpearMax 45 or SprintCdElite 3. A 45 m spear raises the ace's top wave damage source and undoes the review's 40 to 30 cut. No change.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute", "beat": "Riot Captain in wave 3 and alone on the street", "dimension": "fairness",
+        "risk": { "type": "disengagement", "player_moment": "I can just walk away from the Captain (only true if I also stop fighting)" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "HlElite.SpearMax", "file": "unity/Assets/Hardlight/Sim/HlElite.cs", "now": 30, "try": "keep 30 (reject 45)" },
+          { "param": "HlTune.SprintCdElite", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": 4.5, "try": "keep 4.5 (reject 3)" }
+        ],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-9", "severity": "medium",
+      "title": "Juggernaut: lethal to bots, but the hurl (the D147 reach fix) rarely lands; 'too easy' still needs kr0's hands",
+      "evidence": [
+        { "path": "feedback/synthetic/qa/2026-11-21-playtester.md", "line": 43, "quote": "camper dead in 16 to 17 s (boss at 66 to 85%; charge 37 to 62%, leap 25 to 29%, **no hurl**)" },
+        { "path": "feedback/synthetic/qa/2026-11-21-playtester.md", "line": 52, "quote": "the hurl fires 2 to 4.5 a minute at movers and did 0 to 32 a run" },
+        { "path": "unity/Assets/Hardlight/Sim/HlRoster.cs", "line": 167, "quote": "public const float HurlTell = 1.2f, HurlFirst = 5f, HurlEvery = 7f, HurlEveryRage = 5f" }
+      ],
+      "recommendation": "kr0 found the boss easy because he could stand off at range. The hurl is the answer to that, and headless it does 0 to 32 a run. Bots die to the charge and the leap instead, and they never read the leap ring, so their deaths tell us nothing about a skilled pilot. Endorse the playtester's conditional: no knob now. If kr0 still finds it easy by hand at 30 m or more, HurlEvery 7 to 5 (rage 5 to 4). Ask kr0 one question on his pass: 'Did the boss ever make you leave the spot you were shooting from?'",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "raid", "beat": "Uplink boss, a pilot shooting from 30 to 70 m", "dimension": "escalation",
+        "risk": { "type": "disengagement", "player_moment": "I just back off and plink it" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "HlRoster.HurlEvery (only if kr0 finds it easy)", "file": "unity/Assets/Hardlight/Sim/HlRoster.cs", "now": 7, "try": 5 }
+        ],
+        "basis": "sweep"
+      }
+    }
+  ],
+  "not_checked": [
+    "Any capture or audio: no Unity, so every tell's look (sprint paw, stomp ring, spear line, hurl ring, camping ring) is unseen; readability scores rest on the sim's telegraphed share (0.93 to 1.0), not the screen.",
+    "Co-op: every number is solo; the Convoy's anchor/point split and the co-op resume were not run.",
+    "Op 2 seeds 8 and 9 and other Foundry district seeds.",
+    "The Convoy truck chip (UX-2): the sim sets the reason code; whether the view tells a solo pilot 'the truck waits for you' needs kr0's look.",
+    "Solo drop sizes on the Convoy's act-2 leg (GF-2 follow-up) and whether the act-2 newcomers scale for one pilot.",
+    "Unknown stops between op 2 missions (Chapel repair) as a recovery for the Convoy-to-Sabotage armour carry.",
+    "Playtester finding 10 (MechHit attacker id): tooling, not feel; endorse as a cheap implementer task.",
+    "Taller roofs than the 14 m block for the rooftop camper.",
+    "RAG queries still wanted (no Bash): lore:ask 'Riot Captain spear', lore:ask 'Foundry Belt convoy barricade'."
+  ]
+}
