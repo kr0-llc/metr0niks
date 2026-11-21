@@ -133,6 +133,7 @@ namespace Hardlight.Runtime.Ui
             HlUi.Label(root, "CITY MAP", 54, TextLight, new Vector2(-700, 492), new Vector2(420, 60), TextAnchor.MiddleLeft, true, 2f);
             var bk = HlUi.Img(root, "Bank", HlUi.Panel, HlUi.Dark, new Vector2(330, 492), new Vector2(230, 52), new Vector2(0.5f, 0.5f));
             BankText = HlUi.Label(bk.rectTransform, "", 30, HlUi.Paper, Vector2.zero, new Vector2(210, 48), TextAnchor.MiddleCenter, true);
+            BuildCrack(root);
 
             TiltButton = HlUi.Button(root, "TILT (T)", new Vector2(-850, -492), new Vector2(170, 44), HlUi.Paper, () => ToggleTilt(), 20, false);
             HlUi.Button(root, "-", new Vector2(-740, -492), new Vector2(56, 44), HlUi.Paper, () => ZoomBy(-1), 26, false);
@@ -142,6 +143,30 @@ namespace Hardlight.Runtime.Ui
             HlUi.Label(root, "T tilt   +/- zoom   1-6 pick   Esc garage", 18, TextBody, new Vector2(60, -492), new Vector2(500, 28), TextAnchor.MiddleCenter, false, 1f);
 
             BuildCard(root);
+        }
+
+        // GDD-D154 (juicer 2026-11-21): the campaign's Crackdown by the bank: a dark plate, CRACKDOWN · TIER n in State red and a thin red bar
+        // to the next tier (HlTune.CrackTierShare), the HUD strip's colours, so the meter the next mission starts at reads before the pick. Static.
+        public const float CrackW = 340f, CrackH = 52f, CrackBarH = 8f;
+        public static readonly Vector2 CrackAt = new Vector2(700, 492);
+        public Text CrackText { get; private set; }
+        public Image CrackFill { get; private set; }
+
+        void BuildCrack(Transform root)
+        {
+            var plate = HlUi.Img(root, "Crackdown", HlUi.Panel, CrackdownStrip.Plate, CrackAt, new Vector2(CrackW, CrackH), new Vector2(0.5f, 0.5f)).rectTransform;
+            CrackText = HlUi.Label(plate, "", 24, CrackdownStrip.Red, new Vector2(0, 7), new Vector2(CrackW - 20, 34), TextAnchor.MiddleCenter, true, 1f);
+            var track = HlUi.Img(plate, "Track", null, CrackdownStrip.Dim, new Vector2(0, -15), new Vector2(CrackW - 24, CrackBarH), new Vector2(0.5f, 0.5f));
+            var f = HlUi.Img(track.rectTransform, "Fill", null, CrackdownStrip.Red, Vector2.zero, Vector2.zero, new Vector2(0, 0));
+            { var r = f.rectTransform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = Vector2.zero; r.offsetMax = Vector2.zero; }
+            f.sprite = HlUi.Fill; f.type = Image.Type.Filled; f.fillMethod = Image.FillMethod.Horizontal; f.fillAmount = 0f;
+            CrackFill = f;
+        }
+
+        void FillCrack(int pts)
+        {
+            CrackText.text = CrackdownStrip.CampaignLine(pts);
+            CrackFill.fillAmount = Hardlight.Sim.HlTune.CrackTierShare(pts);
         }
 
         static MapGraphic NewGraphic(RectTransform parent, string name)
@@ -319,6 +344,7 @@ namespace Hardlight.Runtime.Ui
         {
             var op = Ops.Get(Selected); var st = State(Selected);
             BankText.text = game != null && game.Campaign != null ? $"BANK {game.Campaign.Save.Bank}" : "BANK 0";
+            FillCrack(game != null && game.Campaign != null ? game.Campaign.Save.Crackdown : 0);
             Title.text = OpFlow.OpName(Selected).ToUpperInvariant();
             bool current = p != null && p.InOp && p.Op == Selected;
             Sub.text = SubLine(p, Selected);
