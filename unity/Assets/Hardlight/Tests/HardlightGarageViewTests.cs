@@ -447,7 +447,7 @@ namespace Hardlight.Tests
                 Assert.Less(t.fontSize, GarageScreen.MinText, "a long name shrinks");
                 Assert.GreaterOrEqual(t.fontSize, GarageScreen.TileNameMin);
                 Assert.AreEqual(HorizontalWrapMode.Overflow, t.horizontalOverflow, "one line, never a second that spills out of the tile");
-                Assert.LessOrEqual(t.preferredWidth, t.rectTransform.sizeDelta.x, "it fits the tile");
+                Assert.LessOrEqual(t.preferredWidth, t.rectTransform.sizeDelta.x - 16f, "it fits the tile, with room for the outline and slant");
                 t.text = "EMPTY"; GarageScreen.FitOneLine(t, GarageScreen.MinText, GarageScreen.TileNameMin);
                 Assert.AreEqual(GarageScreen.MinText, t.fontSize, "a short name keeps the full size");
             }

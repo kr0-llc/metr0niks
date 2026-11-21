@@ -413,14 +413,14 @@ namespace Hardlight.Runtime.Ui
         /// The name on a slot tile's foot: the fitted part (with its Mk on an upgraded weapon), or EMPTY.
         /// The smallest size a slot tile's part name may shrink to (sign-off pass: CRYO-VENT HEATSINK and STRIDER SERVO-LEGS wrapped to two
         /// lines and spilled out of the tile's foot at every aspect).
-        public const int TileNameMin = 13;
+        public const int TileNameMin = 12;
 
         /// Shrinks a one-line label until its text fits its box (largest size from max down to min); a name that still does not fit at min
         /// stays at min.
         public static void FitOneLine(Text t, int max, int min)
         {
             t.resizeTextForBestFit = false; t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            float room = t.rectTransform.sizeDelta.x - 4f;
+            float room = t.rectTransform.sizeDelta.x - 16f;   // the shout font's outline and slant draw about 8 px past the measured width on each side
             for (int size = max; size >= min; size--)
             {
                 t.fontSize = size;
