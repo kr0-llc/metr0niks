@@ -191,6 +191,14 @@ namespace Hardlight.Sim
             }
         }
 
+        // GDD-D154: ticks riding this mech (a heavy smashes them, so a pile Perfect that smashes one connected). Pure.
+        internal int ticksRiding(Mech p)
+        {
+            int n = 0;
+            foreach (var e in Enemies) if (e.Alive && e.Kind == EnemyKind.Tick && e.Latch == p.Idx) n++;
+            return n;
+        }
+
         // A dash (how 0) flings every tick riding this mech off and stuns it; a heavy (how 1) smashes them with the pile's damage.
         void shakeTicks(Mech p, int how, Grade grade)
         {

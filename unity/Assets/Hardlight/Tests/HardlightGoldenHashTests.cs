@@ -41,14 +41,16 @@ namespace Hardlight.Tests
         // With RulesProfile.EliteKit off the run hashed the GDD-D138 value 1281454133453509143 until the smarter mobs (now 8839178670838997334, see the note below) (HardlightEliteKitTests.TheSwitchOff_HashesAsBeforeTheKit). Level1Solo, Level3Pair and DeckJuggernaut meet no Elite and did not move.
         // All four (Level1Solo, Level3Pair, Level1SoloWithElite, DeckJuggernaut) re-recorded 2026-11-19 in the Editor (interactive, Mono) for the smarter mobs (GDD-D145..D147: drone squad and camping, walker sprint and stomp, Juggernaut hurl and drone call; kr0: no backwards compatibility). With RulesProfile.EliteKit off the Elite run now hashes 8839178670838997334.
         // Level1SoloWithElite re-recorded 2026-11-20 (Editor, interactive, Mono), cause: GDD-D147 Juggernaut chase 6.0 m/s and shoulder bash, GDD-D149 walker pack (new hashed fields), kr0: no backwards compatibility; was 814749585292068763
-        public const ulong Level1SoloWithElite = 13990408292540651242UL;   // re-recorded 2026-11-19 (GDD-D145..D147); was 17054728974465742296 (GDD-D142)
+        // All three autopilot runs re-recorded 2026-11-20 (Editor, interactive, Mono), cause: GDD-D154 (pile Perfect whiff is a Miss, PileStun 1.5 s, PileReach 1.4 to 1.8), protocol 29.
+        // Were Level1Solo 11113772017906017320, Level3Pair 16822636909462510538, Level1SoloWithElite 13990408292540651242. DeckJuggernaut (no pile) did not move.
+        public const ulong Level1SoloWithElite = 13385469266263717322UL;   // re-recorded 2026-11-19 (GDD-D145..D147); was 17054728974465742296 (GDD-D142)
         // Re-recorded 2026-11-11 (workstream E): Bandwidth gains x1.5 move the per-mech Bw term. No other rule moved.
         // Both re-recorded 2026-11-13 in the Editor for GDD-D107: an Overclock pod taken in the 30 s now speeds the gun x1.5 (not the ATB x2),
         // adds x1.25 damage and x1.5 heat. The Elite run takes no Overclock and did not move; the approach change does not reach these runs.
         // Level3Pair re-recorded 2026-11-16 in the Editor (-batchmode, Mono) for GDD-D118 (Proposed): the rooftop sniper's hit radius 2.6 to 1.8 m and its lock 0.35 to 0.5 s
         // change a shot the pair meets in its 30 s. Level1Solo and the Elite run did not move; GDD-D116, D117, D119, D120 and D128 do not reach these 30 s runs (no wave 5, no boss).
         // Level1Solo and Level3Pair re-recorded 2026-11-20 (Editor, interactive, Mono), cause: GDD-D147 Juggernaut chase 6.0 m/s and shoulder bash, GDD-D149 walker pack (new hashed fields), kr0: no backwards compatibility; were 3482972391848807814, 2680502782615831002
-        public const ulong Level1Solo = 11113772017906017320UL, Level3Pair = 16822636909462510538UL;   // Level3Pair re-recorded 2026-11-19 (Editor, interactive, Mono): snipers take distinct perches, protocol 24; was 16522569864807829493. The other three runs did not move.
+        public const ulong Level1Solo = 14203931574435625680UL, Level3Pair = 17443237743129639770UL;   // Level3Pair re-recorded 2026-11-19 (Editor, interactive, Mono): snipers take distinct perches, protocol 24; was 16522569864807829493. The other three runs did not move.
     // 2026-11-19 GDD-D145..D147 (were 9794719789494572145, 3512378407067517190);   // re-recorded 2026-11-18 (GDD-D138, see above); Level3Pair again for the wave-1 walker held to levels 1 and 2, then Level3Pair and the Elite run for the orb speed back to 10 (Level1Solo did not move)
 
         static ulong Play(Raid r, int ticks)
