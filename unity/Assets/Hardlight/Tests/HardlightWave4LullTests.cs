@@ -6,7 +6,7 @@ using NUnit.Framework;
 
 namespace Hardlight.Tests
 {
-    // GDD-D152: wave 4 is a fixed roster that lands in three groups with a lull between; only the wave's own units hold it open; a pack calls
+    // GDD-D155: wave 4 is a fixed roster that lands in three groups with a lull between; only the wave's own units hold it open; a pack calls
     // at most twice a wave; Crackdown holds two patrol units before the Uplink lights. One rule per test.
     public class HardlightWave4LullTests
     {

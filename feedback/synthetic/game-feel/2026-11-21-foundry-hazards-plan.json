@@ -1,0 +1,679 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-21-foundry-hazards-plan",
+  "date": "2026-11-21",
+  "mode": "plan",
+  "brief": {
+    "request_id": "2026-11-21-foundry-hazards-plan",
+    "mode": "plan",
+    "question": "Will the Foundry hazards (slag vat pools from the gallery collapse, the chimney fall across the canyon, steam vents that hide a mech from snipers and guards and cool it) feel good: readable, fair, rewarding the player's agency, and never frustrating (unreadable damage, steam that makes fights dull)? Grade the plan's Player moment and Fun criteria and propose concrete feedback/juice or timing changes.",
+    "scope": [
+      "BOARD.md#foundry-hazards-plan-architect-2026-11-21-thread-add-foundry-belt-hazards",
+      "design/plans/2026-11-16-foundry-belt-build-plan.md#10-slice-8-hazards",
+      "decisions/gdd-decisions.md#GDD-D131",
+      "design/plans/2026-11-16-foundry-belt-district.md",
+      "design/gdd.md"
+    ],
+    "change_ref": "BOARD.md \"### Foundry hazards: plan\"",
+    "budget": {
+      "max_findings": 12
+    }
+  },
+  "inputs_read": [
+    {
+      "path": "BOARD.md"
+    },
+    {
+      "path": "design/plans/2026-11-16-foundry-belt-build-plan.md"
+    },
+    {
+      "path": "decisions/gdd-decisions.md"
+    },
+    {
+      "path": "design/plans/2026-11-16-foundry-belt-district.md"
+    },
+    {
+      "path": "design/gdd.md"
+    },
+    {
+      "path": "design/city-planning.md"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Sim/RaidSniper.cs"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Sim/HlRoster.cs"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Sim/HlTune.cs"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Gen/FoundryGen.cs"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Gen/DistrictProfile.cs"
+    },
+    {
+      "path": ".claude/skills/game-feel/SKILL.md"
+    },
+    {
+      "path": "tools/schemas/README.md"
+    }
+  ],
+  "verdict": "concerns",
+  "summary": "On paper the three hazards have the right shape (cue, readable window, player-caused, credited). Two sim timings undercut the Player moment: pools spill on the rubble top where no ground enemy stands, and the chimney lays down instantly while the view still swings it. Steam needs an end-of-jet cue and a clear sniper retarget rule. No capture: plan mode, at most concerns.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "Pools spill on the rubble top: ground enemies on the street never burn, so the slag moment is a feedback lie",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 166,
+          "quote": "spills that vat's one pool at its (x, z) on the rubble top, `PoolSize` square, `PoolTime` s"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 166,
+          "quote": "a ground enemy whose feet are within `PoolReachY` (a drone at 8 m is clear) takes `PoolEnemyDps`"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 174,
+          "quote": "the vats tip and the garrison under it burns in white-hot slag"
+        }
+      ],
+      "recommendation": "Put each pool on the lowest walkable floor at the vat's landing column, or let it pour off the rubble onto the street on the fall side (pool centre on the first street cell past the rubble edge), so the glow sits where enemies walk. Add a test: a walker standing on the street beside the landed gallery takes PoolEnemyDps; a pool is never more than PoolReachY above the street next to it.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "Strike site 1: the third leg breaks, the gallery lands, four pools spill",
+        "dimension": "feedback_juice",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "the slag is glowing right there and the walkers walk past it untouched"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 0,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "pool floor rule",
+            "file": "unity/Assets/Hardlight/Sim/RaidHazards.cs (new)",
+            "now": "rubble top at the vat's (x, z)",
+            "try": "lowest walkable floor in the vat's column, else the street cell just past the rubble edge"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "high",
+      "title": "Chimney: damage lands at creak end while the view proxy is still swinging; 0.9 s to clear a 60 m crush lane",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 167,
+          "quote": "the group creaks as one for `HlTune.CreakTime`, skipped by the normal creak loop, then lays down along `ChimneyFall`"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 173,
+          "quote": "a falling proxy that swings the stack onto its rect, dust run and shake on the lay-down"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Sim/HlTune.cs",
+          "line": 24,
+          "quote": "public const float CreakTime = 0.9f;"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Sim/HlTune.cs",
+          "line": 22,
+          "quote": "public const float SpanCreakTime = 1.2f, LandMechWindow = 0.75f;"
+        }
+      ],
+      "recommendation": "Give the topple its own sim timing: a creak of at least SpanCreakTime (try 1.5 s, the base tilting a few degrees), then a swing (try 0.8 s) with the Landing and the crush applied on the swing's last tick, so the proxy's tip touches the rect on the tick it hurts. Keep the red rect through creak and swing. Test: Landing tick = creak + swing; no damage before.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "Strike site 2: the charge blows, the 60 m stack topples across the canyon",
+        "dimension": "fairness",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I took the hit before the chimney even reached me"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "curve": "creak 0.9 s, swing 0 s in sim (view swings after) vs span creak 1.2 s; fall rect 60 x 8 m",
+        "knobs": [
+          {
+            "param": "ChimneyCreak",
+            "file": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+            "now": "HlTune.CreakTime 0.9 s",
+            "try": "1.5 s"
+          },
+          {
+            "param": "ChimneySwing",
+            "file": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+            "now": "0 (instant lay-down)",
+            "try": "0.8 s, Landing at its end"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "Sniper vs steam: blind time triggers a hop after 2 s, and the nearest mech is chosen even when hidden",
+      "evidence": [
+        {
+          "path": "unity/Assets/Hardlight/Sim/RaidSniper.cs",
+          "line": 181,
+          "quote": "var p = nearestPlayer(b.X, b.Z);"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Sim/RaidSniper.cs",
+          "line": 189,
+          "quote": "if (sees) b.T = 0; else b.T += dt;"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Sim/HlRoster.cs",
+          "line": 19,
+          "quote": "public const float SniperBlindHop = 2f, SniperNearHop = 30f;"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 168,
+          "quote": "a sniper's `sees` is false (`RaidSniper.sniperAI`: a winding laser goes dark by the existing lost-sight path, no tell starts)"
+        }
+      ],
+      "recommendation": "State two rules in the plan and test them. (1) Target choice skips a mech in steam: the sniper turns to the visible partner with a fresh 1.5 s tell, so steam is not a team-wide shield in co-op and the partner is not spared by the hidden mech. (2) Pick on purpose whether steam blindness counts toward SniperBlindHop: as built, every 4 s jet makes the painting sniper hop at 2 s, which churns the sniper-team boss (one always telling breaks). Default suggestion: steam does not add to b.T; kr0 may prefer 'steam flushes snipers' as a beat.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "Uplink boss: a team sniper is painting me, I step into a jet",
+        "dimension": "agency",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "every time I use steam the snipers just jump around and nobody shoots"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "knobs": [
+          {
+            "param": "steam in target choice",
+            "file": "unity/Assets/Hardlight/Sim/RaidSniper.cs",
+            "now": "nearestPlayer (hidden or not)",
+            "try": "nearest mech not InSteam"
+          },
+          {
+            "param": "steam counts as blind",
+            "file": "unity/Assets/Hardlight/Sim/RaidSniper.cs",
+            "now": "yes (b.T grows, hop at 2 s)",
+            "try": "no, or kr0's call"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "No end-of-jet cue: hide and cooling switch off abruptly and a guard alerts the same tick",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 168,
+          "quote": "Each Vent mark cycles `VentCue` 1, `VentJet` 4, `VentCalm` 6 s off the raid clock"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 172,
+          "quote": "a guard 10 m away with sight stays calm through a jet and alerts in the calm"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 175,
+          "quote": "every jet's cue (plume and hiss) reads from 40 m a full second ahead"
+        }
+      ],
+      "recommendation": "Juicer, view only (VentPhase carries seconds left): in the jet's last 1 s the column thins and drops, the hiss falls in pitch, and the IN STEAM tag drains as a bar or blinks. Add a fun criterion: 'the end of every jet reads 1 s ahead for a mech inside it'. Quiet play (+15 per site) depends on it.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "Strike site 3: planting quietly in a jet next to a guard",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I was hidden, then the steam just stopped and the whole yard was on me"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "knobs": [
+          {
+            "param": "jet end warning",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/HazardFx.cs (new)",
+            "now": "none",
+            "try": "last 1.0 s: column scale 1 to 0.6, hiss pitch 1 to 0.8, tag drain"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "The laser going dark must read as steam's doing, not the generic lost-sight go-dark",
+      "evidence": [
+        {
+          "path": "unity/Assets/Hardlight/Sim/RaidSniper.cs",
+          "line": 218,
+          "quote": "// lost it: the laser goes dark"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 174,
+          "quote": "at the Uplink I step into a hissing jet and the sniper's red laser slides off me while my heat bar drains"
+        }
+      ],
+      "recommendation": "When SniperTell B 1 lands on a mech that is InSteam the same tick, HazardFx draws the laser scattering at the column's edge (a short red diffuse smear in the white, 0.25 s) with a crackle under the hiss, so the player learns 'steam beat the lock'. Plain go-dark stays for walls and hops. Test the pairing in HardlightHazardFeelTests.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "a winding laser on my chest as I enter the jet",
+        "dimension": "feedback_juice",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "the laser vanished, did the sniper die or move?"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "steam-blocked laser fx",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/HazardFx.cs (new)",
+            "now": "generic go-dark",
+            "try": "0.25 s red scatter at the column edge + crackle"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "medium",
+      "title": "Pool size and dps: a 4 m pool under a 6 m mech, crossed in under a second by a charging walker",
+      "evidence": [
+        {
+          "path": "design/city-planning.md",
+          "line": 157,
+          "quote": "Mech 6 m wide, 8 m tall (concept scale)"
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 408,
+          "quote": "| Police walker | 160, armoured | A hunched four-legged walker. Closes to about 14 m, tells for 0.5 s, then charges in a straight line for 1.8 s"
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 411,
+          "quote": "| Tick drone | 18 |"
+        }
+      ],
+      "recommendation": "Name the hit test (mech centre in the square, or footprint overlap) and draw the rim at exactly that edge, so the rim never lies. Ask kr0 whether PoolSize should be at least the mech's width (try 6 m): at 4 m a walker (192 at alert 2) needs 7.7 s in it, so pools kill ticks and deny ground but rarely finish walkers; the crush does the killing. Give a burning enemy a visible state (white-hot feet, smoke) since there is no hit event per tick.",
+      "routes_to": "kr0",
+      "proposed": true,
+      "details": {
+        "loop_level": "minute",
+        "beat": "the 8 s after the gallery lands",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I was standing on the glow and took nothing, then stepped off it and burned"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "curve": "walker 160 x1.2 = 192 HP / 25 dps = 7.7 s; tick 18 / 25 = 0.7 s; mech 10/s x 8 s = 80 max",
+        "knobs": [
+          {
+            "param": "PoolSize",
+            "file": "unity/Assets/Hardlight/Sim/MissionTune.cs",
+            "now": "4 m",
+            "try": "6 m (kr0)"
+          },
+          {
+            "param": "enemy burn state",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/HazardFx.cs (new)",
+            "now": "hiss on a burn",
+            "try": "white-hot feet tint + smoke while in a pool"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "medium",
+      "title": "Pool kills land up to 8 s after the collapse: the plan does not say how CRUSHED counts them",
+      "evidence": [
+        {
+          "path": "design/gdd.md",
+          "line": 496,
+          "quote": "a \"CRUSHED ×N\" callout counts the kills from one event"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 175,
+          "quote": "burning enemies read as the player's doing (CRUSHED callout, demolition scrap)"
+        }
+      ],
+      "recommendation": "Keep the landing's CRUSHED ×N open for PoolTime and tick it up on each pool kill (the counter bumps, a small slag-orange pop), with the +15% scrap cube burst at the body. Test that a pool kill 5 s after the landing adds to the same callout and credits the landing's By.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "garrison walkers wander into the pools after the crush",
+        "dimension": "reward_cadence",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "something died over there, was that me?"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 1,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "CRUSHED window",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/HazardFx.cs (new)",
+            "now": "one event",
+            "try": "landing + PoolTime, same counter"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "medium",
+      "title": "A mech burning in slag needs continuous, attributable feedback; its +8 heat/s is invisible under the drain",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 166,
+          "quote": "a mech takes `PoolMechDps` (`MechHit` B 8, next free) and `PoolHeat` a second through `addHeat`"
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 229,
+          "quote": "drains 20 a second on a mech with the base heat rating"
+        },
+        {
+          "path": "design/plans/2026-11-16-foundry-belt-district.md",
+          "line": 14,
+          "quote": "the heavy weapon charges 15% faster, but heat drains 30% slower"
+        }
+      ],
+      "recommendation": "Juicer: on entry one damage flash and a sizzle; while inside an orange-white burn vignette at the screen's bottom edge, a looping hiss and the heat bar edged orange; no per-pulse hit flash (two a second is noise). Name the source on the damage indicator (slag, not an unseen shooter). Accept that +8 heat/s only slows the 14/s drain; the bar edge is what tells the player.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "my mech steps or is shoved into a pool",
+        "dimension": "feedback_juice",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "my armour is dropping and I can't tell from what"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "curve": "Furnace draft drain 14/s; pool +8/s: net -6/s idle, so the bar does not rise",
+        "knobs": [
+          {
+            "param": "slag burn feedback",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/HazardFx.cs (new)",
+            "now": "hiss on a burn",
+            "try": "entry flash + sizzle, burn vignette loop, orange heat-bar edge"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-9",
+      "severity": "low",
+      "title": "Steam cooling: the test number ignores the base drain, and the player needs to see why the bar falls faster",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 172,
+          "quote": "heat 100 to 60 over one jet"
+        },
+        {
+          "path": "decisions/gdd-decisions.md",
+          "line": 21,
+          "quote": "jets hide a mech from a sniper lock and guards' sight for 4 s after a 1 s cue, and vent 10 heat a second"
+        }
+      ],
+      "recommendation": "Write the test as VentCool on top of the mech's drain (Furnace draft: 14/s to 24/s, about 70% faster), or state it holds drain at 0. In the view, tint the heat bar steam-white and frost its fill while VentCool applies so the drain is attributed to the vent.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "standing in a jet with a hot Breaker",
+        "dimension": "feedback_juice",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "steam cools me? I didn't notice"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "curve": "drain 14/s (draft) +10 = 24/s; one jet sheds 96 total, 40 from the vent",
+        "knobs": [
+          {
+            "param": "heat bar steam tint",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/HazardFx.cs (new)",
+            "now": "none",
+            "try": "white tint while InSteam"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-10",
+      "severity": "low",
+      "title": "Chimney fall lane shows only during the creak: show it earlier so dropping it on enemies is a plan",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 175,
+          "quote": "the stack's red footprint shows through the whole creak and its fall reads at 60 m"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Gen/DistrictProfile.cs",
+          "line": 124,
+          "quote": "public Rect2 Stack; public int ChimneyH;          // the stack's footprint; it falls due east, ChimneyH long"
+        }
+      ],
+      "recommendation": "Juicer: once the base is cracked or a charge is planted at site 2, draw the fall rect as a faint dashed outline on the ground (and on Netsight), so a player can lure a garrison into it. Red stays for the creak only.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "planting at the smelter yard",
+        "dimension": "agency",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "it fell somewhere, I didn't aim it"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "fall lane preview",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/HazardFx.cs (new)",
+            "now": "red during the creak only",
+            "try": "dashed outline from base cracked or charge planted"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-11",
+      "severity": "low",
+      "title": "'Hidden at most 4 s in 11' holds per vent, not per mech",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 168,
+          "quote": "vent k offset by k x 11 s / count"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Gen/DistrictProfile.cs",
+          "line": 281,
+          "quote": "VentCount = 3, VentR = 40,"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 177,
+          "quote": "add Vent marks round site 3's pump house and pipe farm"
+        }
+      ],
+      "recommendation": "Today's yard vents are about 69 m apart, so no chain is reachable. Before the pump house vents land, add a rule and a Gen check: vents within 30 m of each other share one phase, so a mech can never be hidden more than 4 s in 11 by walking. Reword the criterion to 'no mech can stay hidden more than 4 s in 11'.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "site 3 pipe farm, several vents close together",
+        "dimension": "fairness",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "I just hop between jets and the guards never see me"
+        },
+        "rubric": {
+          "readable": 2,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "curve": "3 vents, offsets 0, 3.67, 7.33 s, jets 4 s: union covers 100% of the 11 s cycle",
+        "knobs": [
+          {
+            "param": "near vents share phase",
+            "file": "unity/Assets/Hardlight/Sim/RaidHazards.cs (new)",
+            "now": "k x 11 / count",
+            "try": "one phase per 30 m cluster"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-12",
+      "severity": "low",
+      "title": "A 12 m steam column can hide the player's own mech and targets; the cue is white on pale cooling towers",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 173,
+          "quote": "a steam column through the jet, a soft white edge and an \"IN STEAM\" ink tag for the local mech while hidden"
+        },
+        {
+          "path": "design/plans/2026-11-16-foundry-belt-district.md",
+          "line": 128,
+          "quote": "cooling tower (pale concrete, steam)"
+        }
+      ],
+      "recommendation": "Dither the column to about 30% opacity within 6 m of the local mech and between the camera and the mech, keep enemies' outlines over it; during the cue draw a ground ring at exactly VentJetR (ink outline) so 'am I in' is binary and the cue still reads against pale towers by day.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "fighting walkers from inside a jet",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I can't see what I'm shooting from inside the steam"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "column opacity near local mech",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/HazardFx.cs (new)",
+            "now": "unspecified",
+            "try": "0.3 within 6 m and on the camera line"
+          },
+          {
+            "param": "cue ground ring",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/HazardFx.cs (new)",
+            "now": "plume and hiss",
+            "try": "+ ink ring at VentJetR through cue and jet"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "Real feel: nothing built, no capture or play log; build mode on the juicer's pass is the fun gate",
+    "Rubble height after a gallery landing (GF-1 reads the plan's 'rubble top'; confirm in District.cs once built)",
+    "Elite lock and Juggernaut aim in steam (out of scope by the plan)",
+    "Co-op: a partner's pool damage and steam-hide sync (exploit-hunter covers jet camping and farming)",
+    "Convoy: the gallery dropped mid-Convoy and pools near the lane (F13 says off the lane)",
+    "Audio mix: hiss on every vent cue at once in the yard vs the mix rule that warnings cut through",
+    "RAG queries still wanted: art:find 'slag pool rim', 'steam vent plume' for reference before the juicer pass"
+  ]
+}

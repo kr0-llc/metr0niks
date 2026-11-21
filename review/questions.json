@@ -2023,16 +2023,18 @@
       ],
       "images": [
         "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-open.jpg",
-        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-game-poster.jpg"
+        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-tilt-game-poster.jpg"
       ],
       "videos": [
-        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-game.mp4",
-        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker.mp4",
-        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-dark-game.mp4"
+        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-tilt-game.mp4",
+        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-tilt.mp4",
+        "art/drafts/ASSET-055/r9/ASSET-055-r9-undercity-uplink-raid-breaker-game.mp4"
       ],
       "from": "art-director",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Use the dark reveal instead (kr0, Review Desk 2026-11-21). The dark reveal is now the underpass drop splash (art/drafts/ASSET-055/r9, game README); the tilt cut is kept as -tilt files, unused. Next: do the smelter row and freight yard the same way."
     },
     {
       "id": "q-crack-pace",
@@ -2043,14 +2045,16 @@
       ],
       "from": "Design campaign-wide Crackdown meter",
       "added": "2026-11-21",
-      "status": "open",
+      "status": "answered",
       "title": "Campaign Crackdown: how fast should it climb across the campaign?",
       "ask": "Crackdown becomes one meter for the whole campaign (GDD-D154, from your Risk of Rain 2 note). It still rises 1 a second in missions (2 after wave 4) plus noise; only the tier thresholds move. Recommended: tier 1 at 300 (late in First Light), then every 2,500 (2,800, 5,300, 7,800, 10,300), so a team on pace meets tier 2 in op 2 and tier 5 in op 5 or 6; farming, Sweeps and deaths get there sooner. Harsher: every 1,250, tier 5 around op 3. Points per mission are an estimate (about 600, a Convoy about 1,300) and get measured before the numbers are final.",
       "options": [
         "Every 2,500 (recommended)",
         "Every 1,250 (harsher)",
         "Change it (say what in the note)"
-      ]
+      ],
+      "answered": "2026-11-21",
+      "answer": "Every 1,250 (kr0, 2026-11-21, Review Desk): tiers at 300, 1,550, 2,800, 4,050, 5,300; recorded in GDD-D154."
     },
     {
       "id": "q-crack-death",
@@ -2061,13 +2065,15 @@
       ],
       "from": "Design campaign-wide Crackdown meter",
       "added": "2026-11-21",
-      "status": "open",
+      "status": "answered",
       "title": "Campaign Crackdown: does a death keep the points from the lost mission?",
       "ask": "Recommended: yes. Time spent is spent, and a quit keeps them too, so quitting never dodges the clock. The risk is a death spiral (die, meter up, die again); Wipe the file is the way down. The other way: the meter rolls back to the last Unknown stop along with the op.",
       "options": [
         "Keep the points (recommended)",
         "Roll back to the last stop"
-      ]
+      ],
+      "answered": "2026-11-21",
+      "answer": "Keep the points (kr0, 2026-11-21, Review Desk); recorded in GDD-D154."
     },
     {
       "id": "q-crack-plans",
@@ -2078,14 +2084,16 @@
       ],
       "from": "Design campaign-wide Crackdown meter",
       "added": "2026-11-21",
-      "status": "open",
+      "status": "answered",
       "title": "Campaign Crackdown: how much should taking Plans add?",
       "ask": "Plans' cost moves onto the campaign meter for good: no more FLAGGED or 'next mission starts at tier 2'. Recommended: +1,000 points at once (about a mission and a half of time); all eight Plans types would add 8,000, about three tiers. Lighter: +500. Heavier: +2,500, a whole tier step.",
       "options": [
         "+1,000 (recommended)",
         "+500",
         "+2,500 (a whole tier)"
-      ]
+      ],
+      "answered": "2026-11-21",
+      "answer": "+2,500 (kr0, 2026-11-21, Review Desk): \"Refer to as stolen plans. Make sure use understand the trade off with warning.\" Recorded in GDD-D154; the deal card gets a trade-off warning."
     },
     {
       "id": "q-crack-wipe",
@@ -2096,13 +2104,15 @@
       ],
       "from": "Design campaign-wide Crackdown meter",
       "added": "2026-11-21",
-      "status": "open",
+      "status": "answered",
       "title": "Campaign Crackdown: what should Wipe the file do now?",
       "ask": "Recommended: Wipe takes 1,000 points off the meter at once (never below 0), the only way it ever falls, and exactly cancels one Plans. A Defector sells one deal a visit, and a Sweep adds far more than 1,000, so it cannot be farmed into a net drop. The other way: keep today's effect, the next mission's clock at half speed (worth about 300 points).",
       "options": [
         "Minus 1,000 (recommended)",
         "Keep the half-speed next mission"
-      ]
+      ],
+      "answered": "2026-11-21",
+      "answer": "Minus 1,000 (kr0, 2026-11-21, Review Desk): \"Let's call it expunge records.\" Recorded in GDD-D154."
     },
     {
       "id": "q-branch-cleanup",
@@ -2119,7 +2129,8 @@
       ],
       "from": "board",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-21, Review Desk (sub-20261121015512-174): \"Delete A, and C after the check\". Checked: 46 branches to delete, 3 kept with work missing from main (research/2026-11-21-branch-cleanup.md, Result); the delete itself is one command kr0 runs, since cloud sessions may not delete branches."
     },
     {
       "id": "q-d90-opener",
@@ -2136,7 +2147,172 @@
       ],
       "from": "gdd-keeper",
       "added": "2026-11-21",
+      "status": "answered",
+      "answer": "kr0, 2026-11-21, Review Desk (sub-20261121015512-174): \"Retire D90\". GDD-D90 marked Retired and moved to archive/gdd-decisions-2026-11-21.md; the GDD never stated it."
+    },
+    {
+      "id": "q-hazard-steam-guards",
+      "kind": "question",
+      "title": "Foundry steam: does a guard right beside you still see you?",
+      "ask": "GDD-D131 says a steam jet hides a mech from guards' sight for its 4 s. If it hides you at any range, one timed jet next to a guard gives a guaranteed quiet plant (planting takes 4 s, the jet lasts 4 s). The build uses: a guard within 8 m still sees a mech in steam; farther out, the steam hides it. The 8 m is a tunable (MissionTune.SteamSeeR). The other way: steam hides you from guards at any range.",
+      "options": [
+        "Within 8 m still sees (built default)",
+        "Hidden at any range",
+        "Another range (say which)"
+      ],
+      "links": [
+        "BOARD.md",
+        "decisions/gdd-decisions.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-foundry-hazards-plan.md"
+      ],
+      "from": "Add Foundry Belt hazards",
+      "added": "2026-11-21",
       "status": "open"
+    },
+    {
+      "id": "q-hazard-vent-draft",
+      "kind": "question",
+      "title": "Foundry steam: should a vent cool you at full rate under the Furnace draft?",
+      "ask": "A jet sheds 10 heat a second on top of the normal drain. Under the Furnace draft (heat drains 30% slower), standing in a jet drains 24 a second, faster than the plain 20, and over a full vent cycle about 17.6 a second, while the 15% faster heavy charge stays. It is limited by the jet being on 4 s in 11, and by snipers firing in the calm. The build uses: vent cooling is not reduced by the Furnace draft (a test pins it). The other way: scale vent cooling by the draft too (7 a second).",
+      "options": [
+        "Full 10 a second (built default)",
+        "Scale it by the draft"
+      ],
+      "links": [
+        "BOARD.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-foundry-hazards-plan.md"
+      ],
+      "from": "Add Foundry Belt hazards",
+      "added": "2026-11-21",
+      "status": "open"
+    },
+    {
+      "id": "q-hazard-chimney-pay",
+      "kind": "question",
+      "title": "Sabotage: does a support brought down without a charge still pay?",
+      "ask": "If a pilot shoots out the chimney's base (or the gallery's legs) instead of planting, the site counts as blown and today every pilot gets the full 25 charge pay, with no garrison fight and no plant. The build keeps that: full pay (it is today's rule; only the base or support chunks can start the chimney's fall, not a shot at its top). The other way: a site brought down without a plant pays nothing, or half.",
+      "options": [
+        "Full 25 (built default, today's rule)",
+        "Half",
+        "Nothing without a plant"
+      ],
+      "links": [
+        "BOARD.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-foundry-hazards-plan.md"
+      ],
+      "from": "Add Foundry Belt hazards",
+      "added": "2026-11-21",
+      "status": "open"
+    },
+    {
+      "id": "q-hazard-pool-size",
+      "kind": "question",
+      "title": "Foundry slag: keep the pool at 4 m or make it 6 m?",
+      "ask": "The district design says a spilled vat leaves a 4 x 4 m pool for 8 s. A mech is 6 m wide, and a walker at alert 2 (192 HP) needs about 8 s in a pool to die, so pools mostly kill ticks and deny ground; the gallery's crush does the real killing. The build uses 4 m (MissionTune.PoolSize, one number). The other way: 6 x 6 m, so a pool covers a mech's width and catches more of the garrison.",
+      "options": [
+        "4 m (built default)",
+        "6 m"
+      ],
+      "links": [
+        "BOARD.md",
+        "design/plans/2026-11-16-foundry-belt-district.md",
+        "feedback/synthetic/game-feel/2026-11-21-foundry-hazards-plan.md"
+      ],
+      "from": "Add Foundry Belt hazards",
+      "added": "2026-11-21",
+      "status": "open"
+    },
+    {
+      "id": "q-crack-late",
+      "kind": "question",
+      "links": [
+        "design/plans/2026-11-21-campaign-crackdown.md",
+        "feedback/synthetic/game-feel/2026-11-21-campaign-crackdown-plan.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-campaign-crackdown-plan.md"
+      ],
+      "from": "Design campaign-wide Crackdown meter",
+      "added": "2026-11-21",
+      "status": "open",
+      "title": "Campaign Crackdown: what happens past tier 5?",
+      "ask": "At a tier every 1,250, a team on pace reaches tier 5 around op 3, and then ops 4 to 6 play with the meter full: lingering, Stolen plans and the +N on the report stop meaning anything, and Expunge does nothing above 6,300 (game-feel GF-1, exploit-hunter EX-4). Recommended: keep climbing like Risk of Rain 2, tiers 6 to 8 every 1,250 more (patrols every 10, 8 and 6 s, alive caps unchanged).",
+      "options": [
+        "Tiers 6 to 8 (recommended)",
+        "Stop at tier 5, warn \"no tier change\"",
+        "Change it (say what in the note)"
+      ]
+    },
+    {
+      "id": "q-crack-retry",
+      "kind": "question",
+      "links": [
+        "design/plans/2026-11-21-campaign-crackdown.md",
+        "feedback/synthetic/game-feel/2026-11-21-campaign-crackdown-plan.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-campaign-crackdown-plan.md"
+      ],
+      "from": "Design campaign-wide Crackdown meter",
+      "added": "2026-11-21",
+      "status": "open",
+      "title": "Campaign Crackdown: should a retried mission get harder each try?",
+      "ask": "A death keeps the points (your call), and you replay the same mission, so every retry starts a tier or so higher: two lost missions in op 2 put its Uplink at tier 4 (game-feel GF-3, a death spiral). Recommended: the points still all count on the meter, but a retried mission sends the patrols of the tier its first try started at; the higher tier kicks in from the next mission.",
+      "options": [
+        "Hold the first try's tier (recommended)",
+        "No, every retry is harder"
+      ]
+    },
+    {
+      "id": "q-crack-coop",
+      "kind": "question",
+      "links": [
+        "design/plans/2026-11-21-campaign-crackdown.md",
+        "feedback/synthetic/game-feel/2026-11-21-campaign-crackdown-plan.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-campaign-crackdown-plan.md"
+      ],
+      "from": "Design campaign-wide Crackdown meter",
+      "added": "2026-11-21",
+      "status": "open",
+      "title": "Campaign Crackdown: whose meter does a co-op room play at?",
+      "ask": "Planned: the host's. The exploit-hunter found a pilot at tier 4 can join a friend's room at tier 0 and play the same op step at full pay (EX-2). Recommended: the room plays at the highest meter among its pilots; every pilot still adds the mission's points to their own.",
+      "options": [
+        "Highest meter in the room (recommended)",
+        "The host's meter"
+      ]
+    },
+    {
+      "id": "q-crack-climb",
+      "kind": "question",
+      "links": [
+        "design/plans/2026-11-21-campaign-crackdown.md",
+        "feedback/synthetic/game-feel/2026-11-21-campaign-crackdown-plan.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-campaign-crackdown-plan.md"
+      ],
+      "from": "Design campaign-wide Crackdown meter",
+      "added": "2026-11-21",
+      "status": "open",
+      "title": "Campaign Crackdown: should the co-op climb count on the meter?",
+      "ask": "The plan gave the climb its own meter that resets to 0 when the climb starts over. The exploit-hunter found that makes the climb a full-pay scrap farm that never costs Crackdown (EX-3). Recommended: drop the separate meter; the climb plays at and adds to the campaign meter like a Sweep.",
+      "options": [
+        "Climb uses the campaign meter (recommended)",
+        "Keep its own meter"
+      ]
+    },
+    {
+      "id": "q-crack-savecode",
+      "kind": "question",
+      "links": [
+        "design/plans/2026-11-21-campaign-crackdown.md",
+        "feedback/synthetic/game-feel/2026-11-21-campaign-crackdown-plan.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-campaign-crackdown-plan.md"
+      ],
+      "from": "Design campaign-wide Crackdown meter",
+      "added": "2026-11-21",
+      "status": "open",
+      "title": "Campaign Crackdown: is pasting an old save code to undo a lost mission OK?",
+      "ask": "The save code is the only save. Copying it before a mission and pasting it back after a death undoes that mission's Crackdown points (and, as today, its lost scrap) (EX-1). Blocking it needs the code to change mid-mission or online checks. Recommended: accept it as a single-player choice, like today; the co-op host's code can't do this to guests.",
+      "options": [
+        "Accept it (recommended)",
+        "Hide SAVE CODE during a mission",
+        "Change it (say what in the note)"
+      ]
     }
   ]
 }

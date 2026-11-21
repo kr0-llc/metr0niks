@@ -1,0 +1,11 @@
+request_id: 2026-11-21-campaign-crackdown-plan
+mode: plan
+question: "Does a campaign-wide Crackdown clock (GDD-D154) keep pressure to leave without a death spiral or a flat late game, and do the start tier at drop, the Stolen plans warning and the report line read?"
+scope:
+  - BOARD.md#campaign-crackdown-plan-architect-2026-11-21
+  - decisions/gdd-decisions.md
+  - design/gdd.md#crackdown
+  - design/gdd.md#the-campaign
+  - design/plans/2026-11-21-campaign-crackdown.md
+change_ref: BOARD.md#campaign-crackdown-plan-architect-2026-11-21
+budget: { max_findings: 10 }

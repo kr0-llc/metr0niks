@@ -4890,6 +4890,81 @@
       "rev": "1ef2c69d",
       "at": "2026-11-21T01:16:35.853Z",
       "done": false
+    },
+    "dec-gdd-d154": {
+      "mark": "accept",
+      "note": "What is sweep in this context",
+      "keep": [],
+      "submission": "sub-20261121015512-174",
+      "rev": "891d47e5",
+      "at": "2026-11-21T01:53:29.896Z",
+      "done": false
+    },
+    "q-branch-cleanup": {
+      "mark": "Delete A, and C after the check",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121015512-174",
+      "rev": "a93652a7",
+      "at": "2026-11-21T01:50:59.703Z",
+      "done": false,
+      "done_note": "Checked 2026-11-21 (research/2026-11-21-branch-cleanup.md, Result): 46 branches to delete, 3 kept with work missing from main. The cloud session may not delete branches (403); kr0 runs the one git push --delete line in the note."
+    },
+    "q-crack-death": {
+      "mark": "Keep the points (recommended)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121015512-174",
+      "rev": "2267770e",
+      "at": "2026-11-21T01:47:48.479Z",
+      "done": false
+    },
+    "q-crack-pace": {
+      "mark": "Every 1,250 (harsher)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121015512-174",
+      "rev": "12dc0b97",
+      "at": "2026-11-21T01:47:08.722Z",
+      "done": false
+    },
+    "q-crack-plans": {
+      "mark": "+2,500 (a whole tier)",
+      "note": "Refer to as stolen plans. Make sure use understand the trade off with warning. ",
+      "keep": [],
+      "submission": "sub-20261121015512-174",
+      "rev": "badfc350",
+      "at": "2026-11-21T01:49:39.357Z",
+      "done": false
+    },
+    "q-crack-wipe": {
+      "mark": "Minus 1,000 (recommended)",
+      "note": "Let's call it expunge records. ",
+      "keep": [],
+      "submission": "sub-20261121015512-174",
+      "rev": "a38b8eaf",
+      "at": "2026-11-21T01:50:36.818Z",
+      "done": false
+    },
+    "q-d90-opener": {
+      "mark": "Retire D90",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121015512-174",
+      "rev": "43e01de2",
+      "at": "2026-11-21T01:51:48.133Z",
+      "done": true,
+      "done_note": "GDD-D90 Retired, moved to archive/gdd-decisions-2026-11-21.md (2026-11-21)."
+    },
+    "q-splash-underpass-r9": {
+      "mark": "Use the dark reveal instead",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121015512-174",
+      "rev": "9481f7e9",
+      "at": "2026-11-21T01:45:15.202Z",
+      "done": true,
+      "done_note": "Dark reveal made the underpass splash (r9, -tilt files kept unused); question answered."
     }
   }
 }
