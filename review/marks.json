@@ -5046,6 +5046,123 @@
       "rev": "9325aca7",
       "at": "2026-11-21T02:29:07.718Z",
       "done": false
+    },
+    "dec-gdd-d156": {
+      "mark": "change",
+      "note": "this needs some game design. it doesn't sound fun in single player. how do we handle revives should we allow it? what is the lore say about that. i feel like in overwatch convey is fun because it's 2 teams and a timer. work on this with me sonnet.",
+      "keep": [],
+      "submission": "sub-20261121072559-408",
+      "rev": "f2f1fae3",
+      "at": "2026-11-21T06:18:55.909Z",
+      "done": false
+    },
+    "dec-gdd-d157": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121072559-408",
+      "rev": "485ab3f0",
+      "at": "2026-11-21T07:25:52.669Z",
+      "done": false
+    },
+    "dec-gdd-d158": {
+      "mark": "accept",
+      "note": "rephrase to make it simpler. should be more like risk of rain2",
+      "keep": [],
+      "submission": "sub-20261121072559-408",
+      "rev": "3a4bc29b",
+      "at": "2026-11-21T07:17:30.962Z",
+      "done": false
+    },
+    "q-camp-box-dash": {
+      "mark": "9 m, as built",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121072559-408",
+      "rev": "e96d4c4f",
+      "at": "2026-11-21T07:23:35.151Z",
+      "done": false
+    },
+    "q-convoy-after-delivery-wipe": {
+      "mark": "Loses the mission like any wipe",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121072559-408",
+      "rev": "ac71dabc",
+      "at": "2026-11-21T07:24:03.841Z",
+      "done": false
+    },
+    "q-crack-plans2": {
+      "mark": "+1,250 to this op only",
+      "note": "the stolen plans only apply to that specific op. they go away. include the stolen plans and weak point lore in the monster collection along with specific monster when player first acquires it (doesn't need to finish op).",
+      "keep": [],
+      "submission": "sub-20261121072559-408",
+      "rev": "af03c230",
+      "at": "2026-11-21T06:27:47.185Z",
+      "done": false
+    },
+    "q-crack-quit": {
+      "mark": "Both are a wipe",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121072559-408",
+      "rev": "add24ebb",
+      "at": "2026-11-21T06:24:04.928Z",
+      "done": false
+    },
+    "q-crack-record": {
+      "mark": "see-note",
+      "note": "drop the highscore thing. lets keep it simple with crackdown. it's like risk of rain. during the op. the op ends and we're done.",
+      "keep": [],
+      "submission": "sub-20261121072559-408",
+      "rev": "812a247f",
+      "at": "2026-11-21T07:19:08.856Z",
+      "done": false
+    },
+    "q-crack-scale": {
+      "mark": "Waves and sites too",
+      "note": "we can allow for even more mobs",
+      "keep": [],
+      "submission": "sub-20261121072559-408",
+      "rev": "0a0bb574",
+      "at": "2026-11-21T06:24:55.192Z",
+      "done": false
+    },
+    "q-crack-step": {
+      "mark": "300, then every 750 (recommended)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121072559-408",
+      "rev": "6710dd45",
+      "at": "2026-11-21T06:23:41.257Z",
+      "done": false
+    },
+    "q-garage-r3": {
+      "mark": "Changes first (say what in the note)",
+      "note": "remove the leader lines",
+      "keep": [],
+      "submission": "sub-20261121072559-408",
+      "rev": "b304bf73",
+      "at": "2026-11-21T06:20:31.037Z",
+      "done": false
+    },
+    "q-saves": {
+      "mark": "The code only, as today",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121072559-408",
+      "rev": "b64b8e57",
+      "at": "2026-11-21T07:20:30.816Z",
+      "done": false
+    },
+    "q-splash-underpass-r9b": {
+      "mark": "Keep, build it",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121072559-408",
+      "rev": "4bed11be",
+      "at": "2026-11-21T07:20:56.454Z",
+      "done": false
     }
   }
 }
