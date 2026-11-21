@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Hardlight.Tests
 {
-    // The Foundry hazards' feel (slice 8; D160 no steam): the event-to-cue map, the numbers behind the pool, the slag burn and the chimney.
+    // The Foundry hazards' feel (slice 8; D163 no steam): the event-to-cue map, the numbers behind the pool, the slag burn and the chimney.
     // Views only, audio off; the rules are HardlightHazardTests.
     public class HardlightHazardFeelTests
     {
@@ -82,7 +82,7 @@ namespace Hardlight.Tests
         [Test] public void TheChimneyLaneIsDashedOnceChargedAndRedThroughTheCreakAndSwing()
         {
             Assert.AreEqual(HazardFeel.Lane.None, HazardFeel.LaneFor(-1, false));
-            Assert.AreEqual(HazardFeel.Lane.Dashed, HazardFeel.LaneFor(-1, true), "GF-10: from the plant at site 2 (D161)");
+            Assert.AreEqual(HazardFeel.Lane.Dashed, HazardFeel.LaneFor(-1, true), "GF-10: from the plant at site 2 (D164)");
             Assert.AreEqual(HazardFeel.Lane.Red, HazardFeel.LaneFor(0, true)); Assert.AreEqual(HazardFeel.Lane.Red, HazardFeel.LaneFor(1, false));
             Assert.AreEqual(HazardFeel.Lane.Down, HazardFeel.LaneFor(2, true));
         }

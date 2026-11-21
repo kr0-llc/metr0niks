@@ -8,8 +8,8 @@ using NUnit.Framework;
 
 namespace Hardlight.Tests
 {
-    // The Foundry hazards (GDD-D131, build plan slice 8, BOARD "Foundry hazards: plan" and its Delta): slag vats and 6 m pools (GDD-D162), the
-    // chimney's topple, supports that fall only to a Sabotage charge (GDD-D161); steam was dropped (GDD-D160). One rule per test. Pure sim (Hardlight.Sim, Hardlight.Gen, Metr0niks.Core): it runs under NUnitLite too.
+    // The Foundry hazards (GDD-D131, build plan slice 8, BOARD "Foundry hazards: plan" and its Delta): slag vats and 6 m pools (GDD-D165), the
+    // chimney's topple, supports that fall only to a Sabotage charge (GDD-D164); steam was dropped (GDD-D163). One rule per test. Pure sim (Hardlight.Sim, Hardlight.Gen, Metr0niks.Core): it runs under NUnitLite too.
     public class HardlightHazardTests
     {
         const float Hz = FixedClock.Hz;
@@ -118,7 +118,7 @@ namespace Hardlight.Tests
                 Run(r, 6f);
                 Assert.AreEqual(4, Count(r, HlEv.PoolStart), "seed " + seed);
                 Assert.AreEqual(4, DistinctVatPools(r), "one per vat, seed " + seed);
-                Assert.IsTrue(r.Events.Where(e => e.Type == HlEv.PoolStart).All(e => e.X2 == 6f), "6 m pools (GDD-D162), seed " + seed);
+                Assert.IsTrue(r.Events.Where(e => e.Type == HlEv.PoolStart).All(e => e.X2 == 6f), "6 m pools (GDD-D165), seed " + seed);
                 Assert.IsTrue(r.Pools.All(p => p.X1 - p.X0 == 6 && p.Z1 - p.Z0 == 6));
             }
         }
@@ -369,7 +369,7 @@ namespace Hardlight.Tests
             Assert.IsTrue(r.ChimneyCracked, "a charge at site 2");
         }
 
-        // ---- supports fall only to a Sabotage charge (GDD-D161)
+        // ---- supports fall only to a Sabotage charge (GDD-D164)
 
         static Raid Kind(int k, int seed)
         {

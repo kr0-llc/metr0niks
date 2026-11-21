@@ -1,8 +1,8 @@
 # Foundry hazards: review (reviewer, 2026-11-21, round 1)
 
-Branch `claude/project-thread-6jrx0u`, `git diff origin/main...HEAD` (11 commits). Checked against the plan on `BOARD.md` ("Foundry hazards: plan", its Delta 2026-11-21, the implementer and juicer notes), GDD-D160, D161, D162, GDD-D131, the build plan section 10, and the game-feel and exploit-hunter plan reviews.
+Branch `claude/project-thread-6jrx0u`, `git diff origin/main...HEAD` (11 commits). Checked against the plan on `BOARD.md` ("Foundry hazards: plan", its Delta 2026-11-21, the implementer and juicer notes), GDD-D163, D164, D165, GDD-D131, the build plan section 10, and the game-feel and exploit-hunter plan reviews.
 
-**Verdict: no must-fix. Six should-fix, eight nits.** The sim builds D160, D161 and D162 as written. It is deterministic, and the Undercity is untouched.
+**Verdict: no must-fix. Six should-fix, eight nits.** The sim builds D163, D164 and D165 as written. It is deterministic, and the Undercity is untouched.
 
 ## What I ran
 
@@ -62,7 +62,7 @@ Why the pools go north: the vats sit on cell z 88, while the gallery's centre is
 
 **Fix:**
 - Run one seed with a comment that the layout is fixed.
-- Spend the time on what does vary: players 1 and 4, Alert, and a `Uplink` with the Juggernaut boss alive near the legs (D161 names "a boss's plow or smash").
+- Spend the time on what does vary: players 1 and 4, Alert, and a `Uplink` with the Juggernaut boss alive near the legs (D164 names "a boss's plow or smash").
 
 ### S5 (should-fix): no test catches a hash term going missing for the topple, and nothing guards `Settle`
 - The hash test (`HardlightHazardTests.cs:75`) covers only a dev pool.
@@ -71,7 +71,7 @@ Why the pools go north: the vats sit on cell z 88, while the gallery's centre is
   - My probe passed both. This pins them for co-op.
 - `District.Settle` (`District.cs:285`) does not check `Immune`.
   - My probe found no way today to strand a support or a stack chunk.
-  - But if FoundryGen ever rests a group chunk on a non-group block, D161 breaks silently: a trigger starts creaking, so the topple begins and `checkGone` pays without a charge.
+  - But if FoundryGen ever rests a group chunk on a non-group block, D164 breaks silently: a trigger starts creaking, so the topple begins and `checkGone` pays without a charge.
   - **Fix:** skip `Immune` chunks in `Settle`'s creak loop, and keep my probe as a test (break every non-immune neighbour of every immune chunk; nothing immune moves).
 - Same for `RaidBoss.doSlam` (`RaidBoss.cs:236`), which calls `District.Break` directly. Foundry has no deck pillars today, so this is latent.
 
@@ -102,20 +102,20 @@ No steam is wired: `RaidSniper.cs` and `RaidGarrison.cs` match main, and no `Ven
    - `Runtime/ActorViews.cs:190` is edited but is not in the plan's Claims line on BOARD. Add it.
    - The `HlHud` heat-bar hook (GF-8 slag edge) and the district-view hook that hides the real stack during the swing are open hand-overs. Until both land, the ghost swings out of a stack that is still standing. Game-feel should grade the swing with that in mind.
 
-## D160 / D161 / D162 and the folded fixes, as built
+## D163 / D164 / D165 and the folded fixes, as built
 
-- **D160:** removed cleanly. The `MissionTune` Vent fields are kept and commented as unused, and the Vent marks are not read. Only the stale comments in S6 remain.
-- **D161:**
+- **D163:** removed cleanly. The `MissionTune` Vent fields are kept and commented as unused, and the Vent marks are not read. Only the stale comments in S6 remain.
+- **D164:**
   - `Immune` is filled in every Foundry kind from the mission's `Support` marks plus the whole topple group.
   - `Damage` skips immune chunks, and `Collapse` skips them unless `sabotage` is set; only `RaidStrike.blow` and the dev commands set it.
   - Slag never touches chunks, and the topple starts only from site 2's charge.
   - Tests cover gunfire, a heavy and direct damage in a Uplink, a Convoy and a Sabotage mission, plus a non-sabotage `Collapse`, and sites 1, 2 and 3 still blow.
   - The Strike test was correctly rewritten as "shot support holds".
   - Gaps: `Settle` and `Break` are not guarded (S5).
-- **D162:** `PoolSize` 6 is pinned. The pool squares are 6 m, and the rim draws exactly on them.
+- **D165:** `PoolSize` 6 is pinned. The pool squares are 6 m, and the rim draws exactly on them.
 - **Folded fixes:**
   - EX-4 (shield untouched, and the back multiplier skipped so 25/s is exact), EX-6 (last hitter, else dropper, as `Collapse` with the demolition bonus) and EX-9 (group fixed at init, one topple a raid) are built and tested.
-  - EX-8 is now covered by D161.
+  - EX-8 is now covered by D164.
   - GF-1 is built (street pour, flush, off the gallery footprint), but see S3.
   - GF-2 is built: creak 1.5 s and swing 0.8 s, pinned to ticks 90 and 48.
   - GF-10 is built: the lane is shown from the plant.

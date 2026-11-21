@@ -20,7 +20,7 @@ namespace Hardlight.Sim
 
     // The Foundry Belt's hazards (GDD-D131, build plan slice 8): slag vats that spill a pool where they land and the chimney stack that
     // topples along its fall rect (District runs it; this file sets it up). Every mission support and the stack stand to anything but a
-    // Sabotage charge (GDD-D161). Steam was dropped (GDD-D160): Vent marks are not read. Everything is read from the marks FoundryGen
+    // Sabotage charge (GDD-D164). Steam was dropped (GDD-D163): Vent marks are not read. Everything is read from the marks FoundryGen
     // already makes (Vat, Chimney, the mission's Support marks) and from RaidLevel.Foundry (ChimneyFall, Profile.Stack); a district
     // without them (the Undercity) has no hazard, no event and no hash term. No random draw, no trig.
     public sealed partial class Raid
@@ -47,7 +47,7 @@ namespace Hardlight.Sim
         /// <summary>The chimney's fall rect (the stack lies there once it has fallen); default when the district has no stack.</summary>
         public Rect2 ChimneyLane => District.HasTopple ? District.ToppleFall : default;
 
-        /// <summary>True once the stack is going to fall: a charge is planted at its site, or the topple has begun (the view's dashed lane, GF-10). The stack takes no other damage (GDD-D161).</summary>
+        /// <summary>True once the stack is going to fall: a charge is planted at its site, or the topple has begun (the view's dashed lane, GF-10). The stack takes no other damage (GDD-D164).</summary>
         public bool ChimneyCracked
         {
             get
@@ -95,7 +95,7 @@ namespace Hardlight.Sim
                     District.SetTopple(st, F.ChimneyFall, District.SupportChunkAt(st.CX, st.CZ), st.W, T.ChimneyCreak, T.ChimneySwing);
                     break;
                 }
-            // GDD-D161: every mission support (the gallery's legs, the stack's support, the pump house) and the whole stack fall only to a Sabotage charge
+            // GDD-D164: every mission support (the gallery's legs, the stack's support, the pump house) and the whole stack fall only to a Sabotage charge
             if (Level.Mission != null)
                 foreach (var m in Level.Mission.Marks)
                     if (m.Kind == FoundryMarkKind.Support) { int id = District.SupportChunkAt(m.X, m.Z); if (id > District.GroundId) District.Immune.Add(id); }

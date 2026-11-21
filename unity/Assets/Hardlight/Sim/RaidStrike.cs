@@ -227,7 +227,7 @@ namespace Hardlight.Sim
         {
             s.State = StrikeSite.Blown; s.Fuse = 0; blown++;
             int by = s.PlantedBy;
-            District.Collapse(collapseSet(s), by, true);   // a Sabotage charge: the only thing that brings a support down (GDD-D161)
+            District.Collapse(collapseSet(s), by, true);   // a Sabotage charge: the only thing that brings a support down (GDD-D164)
             payBlast(s, s.LegX(s.Leg), s.Legs[s.Leg][1], s.LegZ(s.Leg));
         }
 
