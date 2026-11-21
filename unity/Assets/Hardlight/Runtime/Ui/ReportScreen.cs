@@ -107,6 +107,7 @@ namespace Hardlight.Runtime.Ui
             reached = HlUi.Label(destroyed, "", 46, HlUi.Ink0, new Vector2(0, -108), new Vector2(LineW, 60), TextAnchor.MiddleCenter, true);
             newClimb = HlUi.Button(destroyed, PlayerWords.NewClimb, new Vector2(0, -262), new Vector2(600, 100), PInk.Pink, Continue, 56);
             BuildNewStrip(root);
+            BuildCrack(root);
         }
 
         public void Show(bool on) { gameObject.SetActive(on); }
@@ -162,6 +163,7 @@ namespace Hardlight.Runtime.Ui
             if (!died) { var coll = CollectionLine(s.Records != null ? s.Records.Posters : 0, g.NewMonstersLastRaid, (snap.Total ?? new WaveStats()).Propaganda); if (coll != null) sb.Append(sb.Length > 0 ? "\n" : "").Append(coll); }   // GDD-D140/D141: where the collection stands now
             if (!died) { var torn = TornLine((snap.Total ?? new WaveStats()).Propaganda, s.Records != null ? s.Records.Torn : 0); if (torn != null) sb.Append(sb.Length > 0 ? "\n" : "").Append(torn); }   // GDD-D135: this pilot's tally, under the receipt
             partner.text = sb.ToString();
+            OpenCrack(r, died);
         }
 
         readonly List<(RectTransform rt, Vector2 at)> above = new List<(RectTransform, Vector2)>(), below = new List<(RectTransform, Vector2)>();
@@ -184,6 +186,88 @@ namespace Hardlight.Runtime.Ui
             var l = leader[i]; float len = Mathf.Max(0f, right - left);
             l.sizeDelta = new Vector2(len, 4); l.anchoredPosition = new Vector2((left + right) * 0.5f, -12);
             l.gameObject.SetActive(len > 8f);
+        }
+
+        // ---- the campaign Crackdown line (GDD-D154, juicer 2026-11-21): what this mission added to the campaign's one meter, never missed. A
+        // State-red stamp beside the receipt (on the destroyed card for a death): "+N CRACKDOWN" counting up once BANKED has settled, a low
+        // tick per 100 points, then "TIER a -> TIER b" slamming in when the tier moved ("TIER a", quiet, when it did not). A raid that banks
+        // nothing (a dev raid, campaign or room) and a raid that gained nothing show no line. Reduced effects: no count and no slam.
+        public const float CrackCount = 0.8f, CrackDeadDelay = 0.6f;   // the count's length; a death starts it after MECH DESTROYED lands
+        public const int CrackTickEvery = 100;
+        public static readonly Color CrackRed = Hardlight.Runtime.Feel.HlPalette.GovRed;
+        RectTransform crackBox; Text crackGain, crackTier; int crackGained, crackFrom, crackTo, crackTicks; float crackT = 99f, crackDelay; bool crackMoved;
+        public RectTransform CrackStamp => crackBox;
+        public Text CrackGainText => crackGain;
+        public Text CrackTierText => crackTier;
+        public bool CrackShown => crackBox != null && crackBox.gameObject.activeSelf;
+        float CrackSettled => crackDelay + CrackCount + Feel.UiMotion.StampSlam;
+
+        /// <summary>"+640 CRACKDOWN" (thousands with a comma).</summary>
+        public static string CrackGainLine(int n) => "+" + n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " CRACKDOWN";
+        /// <summary>"TIER 3 -> TIER 4" when the mission moved the campaign tier, else "TIER 3".</summary>
+        public static string CrackTierLine(int before, int after)
+        {
+            int a = HlTune.CrackTierOf(before), b = HlTune.CrackTierOf(after);
+            return b != a ? $"TIER {a} -> TIER {b}" : $"TIER {a}";
+        }
+        /// <summary>The count's value t seconds after the report opened: 0 until delay, then linear to gained over CrackCount (so the ticks
+        /// come evenly, one per CrackTickEvery); the whole gain at once under reduced effects.</summary>
+        public static int CrackShownAt(float t, float delay, int gained, bool reduced)
+            => reduced || gained <= 0 ? System.Math.Max(0, gained) : Mathf.FloorToInt(gained * Mathf.Clamp01((t - delay) / CrackCount));
+        /// <summary>True when the report shows a Crackdown line: the raid banked (not a dev raid, campaign or room) and gained points.</summary>
+        public static bool CrackLineShown(bool banked, int gained) => banked && gained > 0;
+
+        void BuildCrack(Transform root)
+        {
+            crackBox = HlUi.Img(root, "CrackdownStamp", HlUi.Border, CrackRed, new Vector2(560, 250), new Vector2(420, 150), Mid).rectTransform;
+            crackBox.localRotation = Quaternion.Euler(0, 0, -4f);
+            crackGain = HlUi.Label(crackBox, "", 50, CrackRed, new Vector2(0, 28), new Vector2(400, 66), TextAnchor.MiddleCenter, true);
+            crackTier = HlUi.Label(crackBox, "", 36, CrackRed, new Vector2(0, -38), new Vector2(400, 50), TextAnchor.MiddleCenter, true);
+            crackBox.gameObject.SetActive(false);
+        }
+
+        void OpenCrack(Raid r, bool died)
+        {
+            var g = game; int after = g.Campaign.Save.Crackdown;
+            crackGained = r != null ? r.CrackdownGained : 0;
+            bool devConvoy = r != null && r.Spec != null && r.Spec.Kind != RaidKind.Uplink && !g.RaidOp.IsOp;   // as HlGame.EndDevRaid reads it
+            bool banked = r != null && HlGame.NothingBankedNote(r.Dev.Used || devConvoy, g.IsDevCampaign, g.RaidDevRoom) == null;
+            bool on = CrackLineShown(banked, crackGained);
+            crackBox.gameObject.SetActive(on);
+            if (!on) { crackT = 99f; return; }
+            crackTo = after; crackFrom = System.Math.Max(0, after - crackGained);
+            crackMoved = HlTune.CrackTierOf(crackFrom) != HlTune.CrackTierOf(crackTo);
+            crackTier.text = CrackTierLine(crackFrom, crackTo);
+            crackBox.anchoredPosition = died ? new Vector2(720, 20) : new Vector2(560, 250);   // right of the receipt, or right of the destroyed card (never over it)
+            crackBox.SetAsLastSibling();
+            crackDelay = died ? CrackDeadDelay : CountTime; crackT = 0f; crackTicks = 0;
+            PoseCrack();
+        }
+
+        void TickCrack(float dt)
+        {
+            if (crackBox == null || !crackBox.gameObject.activeSelf || crackT >= CrackSettled + 0.5f) return;
+            crackT += dt; PoseCrack();
+        }
+
+        void PoseCrack()
+        {
+            bool reduced = Hardlight.Runtime.Feel.FeelSettings.Reduced;
+            int shown = CrackShownAt(crackT, crackDelay, crackGained, reduced);
+            crackGain.text = CrackGainLine(shown);
+            int ticks = shown / CrackTickEvery;
+            if (ticks > crackTicks && !reduced && crackT < CrackSettled) Hardlight.Runtime.Feel.UiSfx.Play(Hardlight.Runtime.Feel.Sfx.UiClick, 0.25f, 0.7f);   // the State's low tick, one per 100
+            crackTicks = ticks;
+            float since = crackT - crackDelay - (reduced ? 0f : CrackCount);   // the tier line lands as the count ends
+            bool tierIn = since >= 0f || reduced;
+            if (crackTier.gameObject.activeSelf != tierIn)
+            {
+                crackTier.gameObject.SetActive(tierIn);
+                if (tierIn && crackMoved && !reduced) Hardlight.Runtime.Feel.UiSfx.Play(Hardlight.Runtime.Feel.UiCues.Stamp(false));   // the stamp's thud, lower: the State's
+            }
+            float sc = tierIn && crackMoved ? StopFeel.StampScale(Mathf.Max(0f, since), reduced) : 1f;
+            crackTier.rectTransform.localScale = new Vector3(sc, sc, 1f);
+            var c = CrackRed; c.a = crackMoved ? 1f : 0.7f; if (crackTier.color != c) crackTier.color = c;   // no move: the tier reads quieter
         }
 
         // ---- the receipt (pure)
@@ -425,6 +509,7 @@ namespace Hardlight.Runtime.Ui
 
         void Update()
         {
+            TickCrack(Time.unscaledDeltaTime);
             if (stripN > 0 && stripT <= StripDelay + StripMax * StripStagger + StripSlide) { stripT += Time.unscaledDeltaTime; PoseStrip(); }
             if (!counting) return;
             t += Time.unscaledDeltaTime;
@@ -433,7 +518,7 @@ namespace Hardlight.Runtime.Ui
             bank.text = ShownTake.ToString();
         }
 
-        public void Skip() { if (counting) { counting = false; ShownBank = to; bank.text = ShownTake.ToString(); } if (stripN > 0 && stripT < StripDelay) { stripT = StripDelay; PoseStrip(); } }
+        public void Skip() { if (crackT < CrackSettled) { crackT = CrackSettled; PoseCrack(); } if (counting) { counting = false; ShownBank = to; bank.text = ShownTake.ToString(); } if (stripN > 0 && stripT < StripDelay) { stripT = StripDelay; PoseStrip(); } }
         /// Where BACK TO THE GARAGE and NEW CLIMB go: the garage (a death already put the climb back to level 1); tests swap it.
         public System.Action Leave;
         void Continue() { Skip(); if (Leave != null) Leave(); else game.ShowGarage(); }
