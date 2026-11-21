@@ -432,7 +432,7 @@ namespace Hardlight.Sim
 
         // ---- the Elite's salvage crate (GDD-D88): the first Elite (or the boss in an Elite's slot) carries it from its spawn, if any living pilot lacks
         // an item. Where it falls, the nearest living mech that lacks an item and is within PodTake takes it, and the item is picked then, for
-        // that pilot, from SalvageRules.Pick (its own stream: raid seed, pilot, crate number; the raid's Rng is never drawn). The item reaches
+        // that pilot, from SalvageRules.Pick (its own stream: raid seed, pilot, and 1: one roll a pilot a raid, GDD-D166; the raid's Rng is never drawn). The item reaches
         // the save when the pilot extracts (CampaignExtensions.Advance); a death loses it with the scrap. Untouched at extract: CrateLost.
 
         bool crateWanted()
@@ -463,7 +463,7 @@ namespace Hardlight.Sim
                     if (d <= best) { best = d; taker = q; }
                 }
                 if (taker == null) continue;
-                int item = SalvageRules.Pick(taker.Loadout.CratePool, Seed, taker.Idx, c.Id);
+                int item = SalvageRules.Pick(taker.Loadout.CratePool, Seed, taker.Idx, 1);   // GDD-D166 (build audit EX-5): one roll a pilot a raid, whichever crate it opens (was c.Id: two crates were two rolls)
                 Crates.RemoveAt(i);
                 if (item == SalvageRules.NoItem) continue;
                 taker.CrateItem = item;

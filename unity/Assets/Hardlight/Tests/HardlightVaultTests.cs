@@ -509,22 +509,63 @@ namespace Hardlight.Tests
             Assert.IsTrue(still);
         }
 
-        [Test]
-        public void APodiumBreach_DuringWaveFivesDrop_LandsOneDrone_AndQueuesTheRest()
+        // EX-1 (kr0 2026-11-21, "seal at activation"): the approach raid, a mech at the terminal ready to hold E.
+        static Raid Approach()
         {
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1); r.Dev.God = true;
             r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             Run(r, 2);
+            Assert.AreEqual(ExtractPhase.Approach, r.Phase);
+            return r;
+        }
+
+        static void Activate(Raid r)
+        {
             foreach (var q in r.Mechs) r.DevTeleport(q, r.ExtractX, r.ExtractZ);
             var use = new[] { PilotInput.Make(0, 0, r.ExtractX + 40, r.ExtractY + HlTune.EyeHeight, r.ExtractZ, 0).WithUse(true) };
             for (int t = 0; t < 4 * Hz && r.Phase == ExtractPhase.Approach; t++) { r.Step(use); r.Events.Clear(); }
             Assert.AreEqual(ExtractPhase.Boss, r.Phase);
-            for (int k = 0; k < 20 && r.Wave5Room > 0; k++) r.SpawnAt(EnemyKind.Drone, false, r.ExtractX + 70, r.ExtractZ);   // wave 5's minors fill its room
-            Assert.AreEqual(0, r.Wave5Room, "wave 5's room is full");
+        }
+
+        [Test]
+        public void AfterTheActivation_AHoldOrAHeavyOnADoor_DoesNothing()
+        {
+            var r = Approach(); Activate(r);
+            Assert.IsTrue(r.VaultsSealed);
             var v = Podium(r);
+            StandAt(r, r.Mechs[0], v, 2.5f);
+            Run(r, Hold + 10, Using(r, 0));
+            Assert.IsFalse(v.Cracked, "a hold");
+            Assert.AreEqual(0, v.HoldTicks);
+            StandAt(r, r.Mechs[0], v, 5f);
+            r.vaultStrike(0, v.X, v.DoorY, v.Z); Run(r, 1);
+            Assert.IsFalse(v.Cracked, "a heavy");
             r.DevCrackVault(v.Index);
-            Assert.AreEqual(1, Squad(r, v), "never trimmed to 0");
-            Assert.AreEqual(3, r.SquadQueued);
+            Assert.IsFalse(v.Cracked, "the dev hook");
+            Assert.AreEqual(0, r.VaultBreaches);
+        }
+
+        [Test]
+        public void AQueue_IsDroppedAtTheActivation()
+        {
+            var r = Approach(); var v = Street(r);
+            r.DevCrackVault(v.Index);
+            Assert.Greater(r.SquadQueued, 0);
+            Activate(r);
+            Assert.AreEqual(0, r.SquadQueued);
+        }
+
+        [Test]
+        public void ABreachJustBeforeTheActivation_StillLandsItsFirstDrone()
+        {
+            var r = Approach(); var v = Street(r);
+            r.DevCrackVault(v.Index);
+            Assert.AreEqual(1, Squad(r, v));
+            int id = 0; foreach (var e in r.Enemies) if (e.Vault == v.Index) { id = e.Id; e.X = r.ExtractX + 80; e.Z = r.ExtractZ; }
+            Activate(r);
+            bool alive = false; foreach (var e in r.Enemies) if (e.Id == id && e.Alive) alive = true;
+            Assert.IsTrue(alive);
+            Assert.IsTrue(v.Cracked);
         }
 
         [Test]
@@ -537,6 +578,75 @@ namespace Hardlight.Tests
             r.Choosing = true; r.ChooseT = 100f;
             Run(r, 1);
             Assert.AreEqual(0, r.SquadQueued);
+        }
+
+        static int CrackAlive(Raid r) { int n = 0; foreach (var e in r.Enemies) if (e.Alive && e.Crack) n++; return n; }
+
+        // Build audit EX-2: the cap holds on the approach too (the Uplink lit, not yet activated).
+        [Test]
+        public void ThreeBreachesOnTheApproach_LeaveAtMostFiveAlive()
+        {
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1); r.Dev.God = true;
+            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
+            Run(r, 2);
+            Assert.AreEqual(ExtractPhase.Approach, r.Phase);
+            int most = 0;
+            foreach (var v in r.Vaults) if (v.Street) { StandAt(r, r.Mechs[0], v, 3f); r.DevCrackVault(v.Index); most = Math.Max(most, CrackAlive(r)); }
+            for (int t = 0; t < 30 * Hz; t++) { r.Step(Idle(r)); r.Events.Clear(); most = Math.Max(most, CrackAlive(r)); }
+            Assert.LessOrEqual(most, VaultTune.SquadCap + 1, "6 only for a fresh first drone");
+            Assert.LessOrEqual(CrackAlive(r), VaultTune.SquadCap);
+            Assert.Greater(r.SquadQueued, 0, "the rest wait, never cut");
+        }
+
+        // Build audit EX-3: a breach's first drone lands at once only while that makes 6 or fewer.
+        [Test]
+        public void ChainedBreaches_OnFiveAlive_NeverPassSix()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            for (int k = 0; k < 5; k++) { var e = r.SpawnAt(EnemyKind.Drone, false, m.X + 40, m.Z + 4 * k); e.Trickle = true; e.Crack = true; }
+            int most = 0;
+            foreach (var v in r.Vaults) { StandAt(r, m, v, 3f); r.DevCrackVault(v.Index); most = Math.Max(most, CrackAlive(r)); }
+            for (int t = 0; t < 20 * Hz; t++) { r.Step(Idle(r)); r.Events.Clear(); most = Math.Max(most, CrackAlive(r)); }
+            Assert.AreEqual(VaultTune.SquadCap + 1, most);
+        }
+
+        // Build audit EX-4: the real patrol cap before the Uplink is 3 at tier 1 for 60 s after a breach, then 2.
+        [Test]
+        public void TheTierOnePatrolCap_IsThreeDuringTheBump_ThenTwo()
+        {
+            int Patrols(bool late)
+            {
+                var r = Quiet(); var v = Street(r);
+                StandAt(r, r.Mechs[0], v, 3f);
+                foreach (int c in v.Cams) { var cam = r.Cameras[c]; r.camBlast(0, cam.X, cam.Y, cam.Z, 0.1f); }   // a squad of 2 drones
+                r.DevCrackVault(v.Index);
+                Run(r, (int)(VaultTune.QueueGap * Hz) + 1);
+                Assert.AreEqual(2, Squad(r, v));
+                if (late) Run(r, (int)(VaultTune.CapBonusTime * Hz));
+                r.DevCrackdown(HlTune.CrackTiers[0]);   // tier 1: one unit a patrol, every 40 s
+                Assert.AreEqual(1, r.CrackdownTier);
+                Assert.AreEqual(late ? 0 : 1, r.VaultCapBonus);
+                Run(r, (int)(HlTune.CrackEvery[1] * Hz) + 2);
+                Assert.AreEqual(late ? 0 : 1, r.VaultCapBonus, "the patrol came inside (or after) the 60 s");
+                int n = 0; foreach (var e in r.Enemies) if (e.Alive && e.Crack && e.Vault < 0) n++;
+                return n;
+            }
+            Assert.AreEqual(1, Patrols(false), "cap 3 with 2 squad units: one patrol lands");
+            Assert.AreEqual(0, Patrols(true), "cap 2 after the bump: none");
+        }
+
+        // Build audit EX-5: the salvage pick does not depend on the crate's id, so a second crate is no second roll.
+        [Test]
+        public void AVaultCrate_RollsTheSameItem_AsTheFirstCrate()
+        {
+            var l = Needy();
+            var r = Quiet(1, CrateSeed(), 1, new[] { l }); var v = Podium(r); var m = r.Mechs[0];
+            r.CrateIds = 5;   // as if other crates came first
+            r.DevCrackVault(v.Index);
+            Assert.IsTrue(v.Crate);
+            StandAt(r, m, v, 0.5f);
+            Run(r, 3);
+            Assert.AreEqual(SalvageRules.Pick(l.CratePool, r.Seed, 0, 1), m.CrateItem);
         }
 
         // ---- the extras

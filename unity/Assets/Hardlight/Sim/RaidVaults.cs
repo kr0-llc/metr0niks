@@ -18,7 +18,7 @@ namespace Hardlight.Sim
         public const float CamHitR = 1.0f;          // a weapon ray this close to a camera breaks it
         public const int SquadDrones = 2, SquadWalkersPerCam = 1;
         public const float LandLo = 35f, LandHi = 55f;   // squad drop distance from the breacher (in plan), out of every mech's sight
-        public const int SquadCap = 5;              // patrol and squad units alive before the Uplink lights (a squad's first drone may make it 6)
+        public const int SquadCap = 5;              // patrol and squad units alive before the activation (a squad's first drone may make it 6, never more)
         public const float QueueGap = 2f;           // seconds between two queued squad drops
         public const float CapBonusTime = 60f;      // the pre-Uplink patrol cap is CrackWaveCap + 1 this long after a breach (refreshed, never stacked)
         public const float NoLeash = 30f;           // a squad unit never lifts off (crackLeash) in its first seconds
@@ -61,7 +61,7 @@ namespace Hardlight.Sim
     // Undercity; the Foundry has none, so the rule is inert there). A vault opens once: a living mech holds E 3 s within 4 m of the door (letting go or
     // stepping out restarts; two pilots never stack), or a heavy lands on the door (pile, winch, buster), or a plasma beam is held on it 3 s. It sprays
     // its stash (each cube to its picker's wallet), maybe a pod or a crate, adds Crackdown noise, lifts the pre-Uplink patrol cap for 60 s and calls a
-    // response squad that lands round the breacher. Doors seal when the Extract prompt opens. Draws: the vault's own stream for the stash, pod and
+    // response squad that lands round the breacher. Doors seal when the Uplink is activated (EX-1, kr0 2026-11-21: "seal at activation"). Draws: the vault's own stream for the stash, pod and
     // crate; the raid Rng (in tick order) for the squad's landing. Nothing is drawn and nothing hashed until a hold begins, a vault opens or a
     // camera falls, so an untouched raid plays and hashes as before. Views poll Vaults, Cameras and the counters below (no new HlEv).
     public sealed partial class Raid
@@ -93,8 +93,8 @@ namespace Hardlight.Sim
         public int VaultCapBonus => capBumpUntil >= 0 && Tick < capBumpUntil ? 1 : 0;
         /// <summary>Vaults still shut.</summary>
         public int VaultsLeft { get { int n = 0; foreach (var v in Vaults) if (!v.Cracked) n++; return n; } }
-        /// <summary>The Extract prompt is open: every door is sealed.</summary>
-        public bool VaultsSealed => Choosing || Phase == ExtractPhase.Choose;
+        /// <summary>The Uplink is activated (wave 5, the charge, the Extract prompt) or the prompt is open: every door is sealed (EX-1, kr0 2026-11-21).</summary>
+        public bool VaultsSealed => Choosing || Phase >= ExtractPhase.Boss;
 
         void initVaults()
         {
@@ -181,7 +181,7 @@ namespace Hardlight.Sim
             if (VaultsSealed)
             {
                 strikes.Clear();
-                if (squadQ.Count > 0) { squadQ.Clear(); squadNext = -1; }   // EX-3: the queue is dropped when the Extract prompt opens
+                if (squadQ.Count > 0) { squadQ.Clear(); squadNext = -1; }   // EX-1: the queue is dropped at the activation
                 foreach (var v in vaults) { v.HoldTicks = 0; v.HoldBy = -1; }
                 return;
             }
@@ -264,22 +264,19 @@ namespace Hardlight.Sim
             }
             // the response squad: 2 drones, then a walker per standing camera; the first drone at once (EX-3, EX-4), the rest queued
             var b = by >= 0 && by < Mechs.Count ? by : 0;
-            landSquad(v.Index, b, false);
+            if (crackAlive() <= VaultTune.SquadCap) landSquad(v.Index, b, false);   // build audit EX-3: at once only while that makes 6 or fewer
+            else squadQ.Insert(0, v.Index * 8 + b * 2);                             // ... else at the head of the queue (no unit is cut)
             for (int k = 1; k < VaultTune.SquadDrones; k++) squadQ.Add(v.Index * 8 + b * 2);
             for (int k = 0; k < intact * VaultTune.SquadWalkersPerCam; k++) squadQ.Add(v.Index * 8 + b * 2 + 1);
             if (squadQ.Count > 0 && squadNext < 0) squadNext = Tick + Ticks(VaultTune.QueueGap);
         }
 
-        // The room a queued squad unit may land in now: before the Uplink lights, SquadCap patrol and squad units alive; once wave 5 is down, wave 5's room.
+        int crackAlive() { int n = 0; foreach (var e in Enemies) if (e.Alive && e.Crack) n++; return n; }
+
+        // The room a queued squad unit may land in now: SquadCap patrol and squad units alive (a squad only lands before the activation).
         int squadRoom()
         {
-            if (Phase == ExtractPhase.Waves && !FinalClear)
-            {
-                int living = 0; foreach (var e in Enemies) if (e.Alive && e.Crack) living++;
-                return VaultTune.SquadCap - living;
-            }
-            if (Phase == ExtractPhase.Boss || Phase == ExtractPhase.Charge) return Wave5Room;
-            return int.MaxValue;
+            return VaultTune.SquadCap - crackAlive();   // build audit EX-2: before the activation (the Uplink lit or not); after it the doors are sealed and the queue gone
         }
 
         void releaseSquad()
