@@ -3,7 +3,7 @@ id: char.the-defector
 type: character
 name: The Defector
 aliases: [the defector]
-status: proposed
+status: canon
 summary: "The Defector: a State officer who wants out, met in a back alley at Meet the Defector; sells Expunge records and Stolen plans to the Krew."
 relations:
   - { rel: member_of, id: faction.government, flag: fears, note: "still wears the coat; wants out before the State notices" }
