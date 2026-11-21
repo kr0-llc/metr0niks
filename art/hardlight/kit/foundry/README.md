@@ -23,6 +23,7 @@ python3 art/hardlight/kit/foundry/blender/compose_sheet.py /tmp/kitprev        #
 | `blender/trim_layout.json` | The strip table (below) |
 | `blender/paint_atlas.py` | Paints the atlas |
 | `blender/preview.py`, `blender/compose_sheet.py` | Preview renders (Cycles CPU, unlit role shader, Freestyle ink) and the sheet |
+| `render_overview.py` | Overview round (kr0's fix note on ASSET-081): the piece sheet in rows by role (3/4 and front elevation, labelled with id, size and LOD0 triangles) and example buildings from section 13 recipes (hall, shed, smelter, scale house, a street with the conveyor bridge, and a tenement and a workshop block from the housing set ASSET-086 when its worktree is there), day and night. Renders: `blender -b --python art/hardlight/kit/foundry/render_overview.py -- overview --out DIR`, then `-- examples --out DIR`; sheets: `python3 art/hardlight/kit/foundry/render_overview.py --compose DIR` (writes `art/drafts/ASSET-081/r3-*.png`) |
 | `foundry-kit-f-trim.jpg` | The atlas (copy at `unity/Assets/Hardlight/Art/Meshes/Tex/foundry-kit-f-trim.jpg`) |
 | `pieces.json` | Measured triangles per LOD and the GLB bounds, per piece |
 | `preview/kit-f-sheet.png` | Assembled hall (street and high) and every piece, LOD0 left, LOD1 right |
