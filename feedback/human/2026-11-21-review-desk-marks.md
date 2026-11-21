@@ -16,3 +16,6 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | dec-tdd-d51 | TDD-D51 (2026-11-20) | accept |  |  | 2026-11-21T00:10:32.815Z |
 | art-asset-051 | ASSET-051 Breaker thigh and shin, canon pink-slate, ball and socket | keep | breaker-assembled-4-views.jpg, pelvis-ref-a.jpg, ASSET-051-r2-breaker-shin.jpg, ASSET-051-r2-breaker-thigh.jpg, ASSET-051-r1-breaker-shin.jpg, ASSET-051-r1-breaker-thigh.jpg |  | 2026-11-21T00:13:57.201Z |
 | dec-tdd-d52 | TDD-D52 (2026-11-20) | accept |  |  | 2026-11-21T00:15:59.599Z |
+| art-asset-081 | ASSET-081 Foundry Belt city kit, set f (Blender-scripted wall, trim, roof and clutter pieces and the trim atlas) | keep |  | This is good for now. I'll reassess the district and give more feedback. | 2026-11-21T01:08:51.388Z |
+| art-asset-082 | ASSET-082 Garage UI rework, three layout directions (A Overwatch loadout, B JSR graffiti workshop, C State-terminal hack rig) | keep | ASSET-082-r3-bay-plate.jpg, ASSET-082-r3-feed-dz33.jpg, ASSET-082-r3-feed-spooky-j.jpg, ASSET-082-r3-bay-1.jpg, ASSET-082-r3-dao-1.jpg, ASSET-082-r3-dz33-1.jpg |  | 2026-11-21T01:11:08.645Z |
+| q-plans-heat | How hard should taking Plans hit the Crackdown meter? | see-note |  | The crackdown meter is for the whole campaign actually fix that. It's like risk of rain 2.  | 2026-11-21T01:16:35.853Z |

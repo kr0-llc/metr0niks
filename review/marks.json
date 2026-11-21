@@ -4389,15 +4389,19 @@
       "done": false
     },
     "art-asset-082": {
-      "mark": "fix",
-      "note": "I like the slot tiles of r2-m1 otherwise let's focus on this layout. show me now the actual garage with animations here in review desk. i ahven't been able to play gifs or see animations on metr0niks desk",
+      "mark": "keep",
+      "note": "",
       "keep": [
-        "art/drafts/ASSET-082/r2/ASSET-082-r2-M1.jpg",
-        "art/drafts/ASSET-082/r2/ASSET-082-r2-P2.jpg"
+        "art/drafts/ASSET-082/r3/ASSET-082-r3-bay-plate.jpg",
+        "art/drafts/ASSET-082/r3/ASSET-082-r3-feed-dz33.jpg",
+        "art/drafts/ASSET-082/r3/ASSET-082-r3-feed-spooky-j.jpg",
+        "art/drafts/ASSET-082/r3/raw/ASSET-082-r3-bay-1.jpg",
+        "art/drafts/ASSET-082/r3/raw/ASSET-082-r3-dao-1.jpg",
+        "art/drafts/ASSET-082/r3/raw/ASSET-082-r3-dz33-1.jpg"
       ],
-      "submission": "sub-20261120223043-567",
-      "rev": "a9fd2252",
-      "at": "2026-11-20T22:26:08.551Z",
+      "submission": "sub-20261121011658-293",
+      "rev": "dfbd876d",
+      "at": "2026-11-21T01:11:08.645Z",
       "done": false
     },
     "aud-draft-music-ace": {
@@ -4858,12 +4862,12 @@
       "done": false
     },
     "art-asset-081": {
-      "mark": "fix",
-      "note": "Its hard to judge piece by piece id want to see a diagram of the pieces and example buildings etc using the pieces. So far I can't judge these",
+      "mark": "keep",
+      "note": "This is good for now. I'll reassess the district and give more feedback.",
       "keep": [],
-      "submission": "sub-20261121001047-280",
-      "rev": "ba274964",
-      "at": "2026-11-21T00:09:11.688Z",
+      "submission": "sub-20261121011658-293",
+      "rev": "05ad5414",
+      "at": "2026-11-21T01:08:51.388Z",
       "done": false
     },
     "dec-tdd-d52": {
@@ -4875,6 +4879,15 @@
       "at": "2026-11-21T00:15:59.599Z",
       "done": true,
       "done_note": "TDD-D52 set Accepted (kr0, 2026-11-21) in decisions/tdd-decisions.md and folded into design/prototypes/hardlight-tdd.md (Foundry kit rule bullet); no GDD change (view-only build rule)."
+    },
+    "q-plans-heat": {
+      "mark": "see-note",
+      "note": "The crackdown meter is for the whole campaign actually fix that. It's like risk of rain 2. ",
+      "keep": [],
+      "submission": "sub-20261121011658-293",
+      "rev": "1ef2c69d",
+      "at": "2026-11-21T01:16:35.853Z",
+      "done": false
     }
   }
 }
