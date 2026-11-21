@@ -245,6 +245,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [release/hardlight-2026-11-18-ready.md](release/hardlight-2026-11-18-ready.md) | Hardlight 2026-11-18 ready-to-push report: build paths, preflight, tests, butler commands (kr0 runs them) |
 | [tuning-runs/2026-11-18-monsters-harder.md](tuning-runs/2026-11-18-monsters-harder.md) | GDD-D138 monsters harder: before and after survival numbers |
 | [tuning-runs/2026-11-19-smarter-mobs.md](tuning-runs/2026-11-19-smarter-mobs.md) | GDD-D145 to D147 smarter mobs: camper and ace against main, still-pilot probes, boss phase reach, the QA1 quiet gap |
+| [tuning-runs/2026-11-21-op2-fixes.md](tuning-runs/2026-11-21-op2-fixes.md) | GDD-D156, D157 op 2 fixes: camp share by CampBox 8 to 12 (ace, camper, dash shuttle), the Convoy act-2 leg solo with no resume, QA-1 to 3 reruns; rows in the matching `.jsonl` |
 | [art/characters/tim-o/reference.html](art/characters/tim-o/reference.html) | Tim-o reference (canon only) |
 | [research/2026-10-31-procedural-voxel-cityscapes.md](research/2026-10-31-procedural-voxel-cityscapes.md) | Procedural voxel cityscapes: performant Unity approaches and five concepts |
 | [research/2026-10-31-unity-prototype-findings.md](research/2026-10-31-unity-prototype-findings.md) | Unity prototype findings |

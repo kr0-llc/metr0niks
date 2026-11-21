@@ -96,3 +96,52 @@ Branch `claude/project-thread-0jf6c6`, `git diff origin/main...HEAD` (19 files, 
 - **Orchestrator:** S4, and the desk sync for M2.
 - **Next view claim:** S1, S8.
 - **Verifier:** the M1 recording, the M2 dash-shuttle probe, the full GoldenHash class on Unity, then the Unity compile and EditMode for `StrikeHud` and `ConvoyView`.
+
+## Round 2 (reviewer, 2026-11-21)
+
+Fix commit 92218b14 (12 files). **Verdict: PASS with should-fix.** Both must-fix items are resolved. Six of the eight should-fix items are done. One is handed to the gdd-keeper, and one is half done. The fixes add no new determinism or rule risk.
+
+### Evidence (headless .NET 8 harness, rebuilt from HEAD 92218b14)
+
+- Build: 0 errors.
+- `HardlightGoldenHash|HardlightConvoy|HardlightStrike|HardlightSquad|HardlightWalkerMenace`: 132 pass, 3 fail. The 3 are the known baseline (Level1SoloRun, Level1SoloWithAnElite, Level3PairWithLoadouts). **`DeckJuggernautPairKeepsItsStateHash` passes** at the new pin.
+- Node: `tests/hardlight/layering-check.mjs`, `tests/tools/desk-check.mjs` (87 checks, with the two new questions), `boards-check` and `tools/review/build.mjs check` all pass.
+- Not run here: the view tests (`HardlightConvoyViewTests`, `HardlightStrikeViewTests`) and `PlayMode/PlantHoldPlayTests` are Unity-only. Unity compile, EditMode and PlayMode are still owed to the verifier.
+
+### Must-fix
+
+- **M1. Resolved, pending Unity.** `HardlightGoldenHashTests.cs:101` is now `9613618218845476547UL`. The cause and the old value are in the comment. The comment also says the verifier must confirm the value on Unity EditMode (Mono) before the push, and that still holds: the value comes from the harness only. Rerun the whole GoldenHash class on Unity, as round 1 asked.
+- **M2. Resolved.** D157 (1) now states plainly what 9 m does: a dash shuttle is never flagged, and a line strafe under about 18 m can flicker. The Options column lists 11 to 12 m and the path-length test, with what each costs. The verifier line on the BOARD adds the dash-shuttle probe at 8 to 12 m. Desk question `q-camp-box-dash` puts the choice to kr0 in plain words, with three options. The Squad test that asserts "the hops leave it" now matches the row.
+
+### Should-fix
+
+- **S1. Done.** The Sim read `Raid.ResumesLeft` is as asked. It is a view read: not hashed, not written. `MissionHud` skips the CHECKPOINT toast at 0 and keeps RESUMED. There are two view tests: one at `MaxResumes` 1, restored in `finally`, that asserts `ResumesLeft == 1` first, and one at the default 0. The `break` inside the `if` leaves the switch, which is correct in C#.
+- **S2. Handed off, not done.** `design/gdd.md:509` still says "only a full team wipe goes back to the last checkpoint". The BOARD has a "For gdd-keeper" line that also scopes lines 41, 147 and 596 to D158. That is the right owner, but the GDD contradicts Accepted D156 until the gdd-keeper runs. Run it before this slice is called Done.
+- **S3. Done.** The Player moment, the Fun criteria and the verifier accept line are restated for no resumes: 3 of 10 seeds for a solo ace, and the barricade falls in about 9.5 s.
+- **S4. Done.** Desk question `q-convoy-after-delivery-wipe` is added, and D158 points to it. The questions are on the dev branch only: sync the desk after the push to main, and not before.
+- **S5. Half done.** The TDD sentence is in (`hardlight-tdd.md:72`, the Convoy paragraph). The `tests/` check that nothing outside tests assigns the four statics was **not added**. A grep today finds no such assignment under `unity/Assets` outside `/Tests/`, so there is no risk yet. It is a guard for later: add one regex to `tests/hardlight/layering-check.mjs` that fails on `(MaxResumes|SoloBarricadeScale|PlantDecay|CampSprintGap)\s*=` outside `Sim/` declarations and `Tests/`. This can wait for the next claim on that file.
+- **S6. Done.** The walker sprint gap is D157 (3), with its GDD sentence named for the gdd-keeper at acceptance.
+- **S7. Done.** `CampAfter` is pinned again on its own statement.
+- **S8. Done.** There are six tests:
+  - `KeptNear`: none kept, a spectator, a dead mech, Planted and Blown sites, the nearest wins, and the `KeptR` limit.
+  - `KeptAlphaAt`: steady when not draining or with reduced effects, and breathing between 0.28 and 0.56 with a real swing.
+  - The geometry is in metres (`LegX` is the cell + 0.5), and `KeptR` is 18. So the 3/9 m and 8/4 m cases and the "past KeptR" case hold.
+  - The PlayMode test now asserts that kept is above 1 s after letting go, and that the second hold plants in `PlantHold - kept + 0.3` s. That fails if the progress resets, so it tells the two cases apart.
+
+### Nits (round 1, still open; none block)
+
+- `decisions/gdd-decisions.md` D157 Status now names `Raid.PlantDecay` and `Raid.CampSprintGap`, and (2) states the EX-5 cap. Fixed.
+- `design/prototypes/hardlight.md:50` still says "`ConvoyView`'s bar still divides by `Tune.BarricadeHp` (a view follow-up ...)". Drop the clause.
+- `RaidStrike.cs:250` disarm `s.Plant = 0` is still redundant, and the EX-6 test cannot fail on it. Leave it as a guard, but say so in the test.
+- New: the BOARD plan bullet "(1) Convoy wipe resume, D156" still describes the resume modes and says "MaxResumes 3 unchanged", but the build has `Raid.MaxResumes = 0`. The header above it says D156 means no resumes, so this is only stale. Mark (1) as superseded by D156, or trim it at the BOARD trim.
+
+### New issues from the fixes
+
+None. Every fix in `Sim/` is one read-only property. The test changes restore every static they touch. The desk JSON passes `desk-check`.
+
+### Hand-off
+
+- **Verifier:** Unity compile, EditMode (the whole GoldenHash class, to confirm `DeckJuggernaut` 9613618218845476547) and PlayMode (`PlantHoldPlayTests`); the dash-shuttle probe; then push, then the desk sync.
+- **gdd-keeper:** S2 (`gdd.md:509`) before the slice is Done.
+- **Next claim on `tests/hardlight/layering-check.mjs`:** the S5 guard.
+- **Spec owner:** the `hardlight.md:50` nit.
