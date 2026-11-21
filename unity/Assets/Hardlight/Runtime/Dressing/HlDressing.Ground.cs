@@ -57,6 +57,16 @@ namespace Hardlight.Runtime.Dressing
             var g = d.Grid;
             bool nu = LookProfile.Decals;
             var litterCells = new HashSet<long>();
+            // the Foundry's ground is street ink everywhere (lots, yards, aprons): its lane dashes go only on its streets and the Convoy lane
+            // (fix round W, final-capture finding: dashes over every lot read as noise from 90 m)
+            List<Hardlight.Gen.Rect2> paintOn = null;
+            if (d.Level != null && d.Level.Profile == Hardlight.Gen.ProfileId.FoundryBelt)
+            {
+                var fp = d.Level.Foundry != null ? d.Level.Foundry.Profile : Hardlight.Gen.DistrictProfile.Foundry;
+                paintOn = Hardlight.Gen.FoundryStructure.LaneBand(fp);
+                foreach (var st in fp.Streets) paintOn.Add(st.Area);
+            }
+            bool Painted(int x, int z) { if (paintOn == null) return true; foreach (var q in paintOn) if (q.Contains(x, z)) return true; return false; }
             var grime = HlPalette.Hex("3d4866"); var patch = HlPalette.Hex("5a6e90"); var puddle = HlPalette.Hex("7f9fc2"); var crack = HlPalette.Hex("141425"); var kerb = HlPalette.Hex("1c1d33");
             var paint = HlPalette.Hex("e2d8bc");
             var rubbleCells = new HashSet<int>();
@@ -105,7 +115,7 @@ namespace Hardlight.Runtime.Dressing
                                     yaw += (((h >> (3 + s * 2)) & 3) - 1.5f) * 40f;
                                 }
                             }
-                            else if (r < 78 && c == InkStreet) Flat(pos + new Vector3(jx, 0.015f, jz), 90f, 0.35f, 2.4f, paint, DecalKind.Paint);   // a worn lane dash
+                            else if (r < 78 && c == InkStreet) { if (Painted(x, z)) Flat(pos + new Vector3(jx, 0.015f, jz), 90f, 0.35f, 2.4f, paint, DecalKind.Paint); }   // a worn lane dash
                             else if (nu && r < 84 && NearWall(g, x, y, z, 3) && litterCells.Add(((long)(x / PoolCell) * 1000 + z / PoolCell) * 100 + y))
                             {
                                 // drawn litter: one group a 12 m cell, 1 to 3 pieces, the surface's hue, at most 6 value steps off it

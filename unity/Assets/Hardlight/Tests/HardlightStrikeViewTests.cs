@@ -91,6 +91,35 @@ namespace Hardlight.Tests
 
         // ---- the sites
 
+        // Fix round W (c): each beacon starts on the top solid voxel over its site's anchor (a smelter roof, not the street under it), so no
+        // solid cell stands in its column above the base; the street top where nothing stands over the anchor. Seed 4242 (the walkthrough's) and 4.
+        [Test] public void EachBeacon_StartsOnTheTopSolidVoxelOverItsAnchor_SoItNeverDrawsThroughARoof()
+        {
+            foreach (int seed in new[] { 4242, 4 })
+            {
+                var r = Make(seed); var v = View(); v.Tick(Dt, r, 0); var g = r.District.Grid; int roofs = 0;
+                for (int i = 0; i < v.SiteCount; i++)
+                {
+                    var s = r.Strikes[i]; int x = Mathf.FloorToInt(s.G.X), z = Mathf.FloorToInt(s.G.Z), b = (int)v.BeaconBaseOf(i);
+                    string at = $"seed {seed} site {i} at {x},{z}: base {b}";
+                    Assert.AreEqual(StrikeLook.BeaconBase(g, s.G.X, s.G.Z), v.BeaconBaseOf(i), at);
+                    Assert.GreaterOrEqual(b, 1, at + ": on the street top or higher");
+                    Assert.AreNotEqual(0, g.Get(x, b - 1, z), at + ": a solid voxel under the base");
+                    for (int y = b; y < g.H; y++) Assert.AreEqual(0, g.Get(x, y, z), $"{at}: solid at y {y} in the beacon's column");
+                    if (b > 1) roofs++;
+                }
+                TestContext.WriteLine($"seed {seed}: {roofs} of {v.SiteCount} beacons stand on a roof");
+                UnityEngine.Object.DestroyImmediate(v);
+            }
+        }
+
+        // Fix round W (final captures): the near shaft is blended, not a halftone cutout, so it never reads as dithered white squares.
+        [Test] public void EachBeaconsNearShaft_IsBlended_NotAHalftoneCutout()
+        {
+            var r = Make(); var v = View(); v.Tick(Dt, r, 0);
+            for (int i = 0; i < v.SiteCount; i++) Assert.IsTrue(v.BeaconBlended(i), $"site {i}");
+        }
+
         [Test] public void ThreeBeacons_Outlines_AndPlantZones_StandAfterTheFirstTick()
         {
             var r = Make(); var v = View(); v.Tick(Dt, r, 0);

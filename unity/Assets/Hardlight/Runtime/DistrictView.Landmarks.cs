@@ -115,22 +115,30 @@ namespace Hardlight.Runtime
 
         static int[] Box(Rect2 r, int y0, int y1) => new[] { r.X0, y0, r.Z0, r.X1, y1, r.Z1 };
 
-        /// <summary>A tower's radius and height as FoundryGen drew them: the run of cells from its centre each way at grid row 12, design 11 m (the least), and the centre column's top.</summary>
-        public const int MeasureY = 12;
+        /// <summary>A tower's radius and height as FoundryGen drew them: the radius is the largest ring round the centre at grid row 12 (design
+        /// 11 m, under the waist) whose cells are at least half Stone, so a pipe, rack or wall cell that cuts one axis run cannot read the
+        /// radius short (fix round W, item b: the old shortest-of-four-axis-runs could read a metre under, leaving a stepped voxel rim outside
+        /// the shell); the height is the centre column's top.</summary>
+        public const int MeasureY = 12, MaxTowerR = 24;
         /// <summary>The street slab: the generators write design y at grid row 1 + y (FoundryGen.Box), and the street top is world y 1.</summary>
         public const int G = 1;
         public static bool TowerSize(VoxelGrid g, int cx, int cz, out int r, out int h)
         {
             r = 0; h = 0;   // h in design metres (the centre column's top row less the street slab)
-            // measured at grid row MeasureY (design 11 m): over the pipe farm (pipes 3-6 m, drawn after the towers) and under the waist (60 percent of 40 m or more)
             int my = MeasureY;
             if (g.Get(cx, my, cz) != RInk.Stone) return false;
-            int e = 0, w = 0, n = 0, s = 0;
-            while (g.Get(cx + e, my, cz) == RInk.Stone) e++;
-            while (g.Get(cx - 1 - w, my, cz) == RInk.Stone) w++;
-            while (g.Get(cx, my, cz + n) == RInk.Stone) n++;
-            while (g.Get(cx, my, cz - 1 - s) == RInk.Stone) s++;
-            r = Mathf.Min(Mathf.Min(e, w), Mathf.Min(n, s));
+            for (int rr = MaxTowerR; rr >= 1 && r == 0; rr--)
+            {
+                long lo = 4L * (rr - 1) * (rr - 1), hi = 4L * rr * rr; int all = 0, stone = 0;
+                for (int z = cz - rr; z <= cz + rr; z++)
+                    for (int x = cx - rr; x <= cx + rr; x++)
+                    {
+                        long dd = FoundryGen.Dd(x, z, cx, cz);
+                        if (dd <= lo || dd > hi) continue;
+                        all++; if (g.InBounds(x, my, z) && g.Get(x, my, z) == RInk.Stone) stone++;
+                    }
+                if (all > 0 && stone * 2 >= all) r = rr;
+            }
             for (int y = g.H - 1; y >= G; y--) if (g.Get(cx, y, cz) != 0) { h = y + 1 - G; break; }
             return r > 0 && h > 1;
         }

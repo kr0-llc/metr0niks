@@ -30,6 +30,9 @@ namespace Hardlight.Runtime
         float zoneAt = float.NaN, readyAt = float.NaN; bool zoneSeenOff, readySeenOff;   // when this view saw the zone come up and the Uplink go ready
         readonly List<Vector3> fv = new List<Vector3>(), fn = new List<Vector3>(); readonly List<Color32> fc = new List<Color32>(); readonly List<int> ft = new List<int>();
         public bool BeaconShown => beacon != null && beacon.gameObject.activeSelf;
+        /// <summary>The column draws now (standing and not hidden by photo mode).</summary>
+        public bool BeaconDrawn => BeaconShown && (beaconR == null || beaconR.enabled);
+        MeshRenderer beaconR;
         public bool WallShown => wall != null && wall.gameObject.activeSelf;
         public float FillShown => fillShown < 0 ? 0f : fillShown / (float)FillSegments;
         public float WallStrengthShown { get; private set; }
@@ -115,6 +118,8 @@ namespace Hardlight.Runtime
             if (beacon == null) BuildExtract();
             if (!ReferenceEquals(r, extractRaid)) { extractRaid = r; fillShown = -1; zoneAt = readyAt = float.NaN; zoneSeenOff = readySeenOff = false; }
             if (!beacon.gameObject.activeSelf) ShowExtract(true);
+            if (beaconR == null) beaconR = beacon.GetComponent<MeshRenderer>();
+            if (beaconR != null && beaconR.enabled == HlPhoto.On) beaconR.enabled = !HlPhoto.On;   // photo mode hides the column (fix round W); the zone stays
             // the zone: none before the activation, then grown out of the terminal to the sim's radius now (GDD-D103)
             float zr = r.ZoneR, k = zr / HlTune.ZoneRadius;
             bool zoneOn = r.ZoneR > 0f;

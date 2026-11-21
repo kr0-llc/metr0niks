@@ -47,8 +47,27 @@ namespace Hardlight.Tests.Dev
             var c = Console(NewRaid());
             var help = c.Run("help");
             foreach (var name in c.CommandNames()) StringAssert.Contains("\n  " + name, "\n" + help.Replace("Hardlight dev commands (a; b runs both):", ""));
-            foreach (var must in new[] { "level", "wave", "seed", "restart", "scrap", "rscrap", "bandwidth", "heat", "armor", "atb", "give", "fit", "loadout", "hand", "god", "noclip", "infinite", "freeze", "timescale", "spawn", "clear", "killall", "boss", "tp", "cam", "look", "netsight", "hud", "screenshot", "log", "scenario" })
+            foreach (var must in new[] { "level", "wave", "seed", "restart", "scrap", "rscrap", "bandwidth", "heat", "armor", "atb", "give", "fit", "loadout", "hand", "god", "noclip", "infinite", "freeze", "timescale", "spawn", "clear", "killall", "boss", "tp", "cam", "look", "netsight", "hud", "photo", "screenshot", "log", "scenario" })
                 CollectionAssert.Contains(new List<string>(c.CommandNames()), must);
+        }
+
+        // fix round W (c): `photo on|off` sets HlPhoto.On (every world guide reads it) and changes no rule; with no argument it reports
+        [Test]
+        public void Photo_SetsPhotoMode_AndOffRestoresIt_WithoutTouchingTheRaid()
+        {
+            bool was = Hardlight.Runtime.HlPhoto.On;
+            try
+            {
+                Hardlight.Runtime.HlPhoto.On = false;
+                var r = NewRaid(); ulong before = r.StateHash(); var c = Console(r);
+                Assert.AreEqual("photo on", c.Run("photo on"));
+                Assert.IsTrue(Hardlight.Runtime.HlPhoto.On);
+                Assert.AreEqual("photo on", c.Run("photo"), "no argument: the state");
+                Assert.AreEqual("photo off", c.Run("photo off"));
+                Assert.IsFalse(Hardlight.Runtime.HlPhoto.On);
+                Assert.AreEqual(before, r.StateHash(), "view only");
+            }
+            finally { Hardlight.Runtime.HlPhoto.On = was; }
         }
 
         [Test]
@@ -337,7 +356,7 @@ namespace Hardlight.Tests.Dev
 
         static readonly Dictionary<string, DevConsole.NetPolicy> CoopTable = new Dictionary<string, DevConsole.NetPolicy>
         {
-            { "help", DevConsole.NetPolicy.Any }, { "cam", DevConsole.NetPolicy.Any }, { "look", DevConsole.NetPolicy.Any }, { "netsight", DevConsole.NetPolicy.Any }, { "hud", DevConsole.NetPolicy.Any },
+            { "help", DevConsole.NetPolicy.Any }, { "cam", DevConsole.NetPolicy.Any }, { "look", DevConsole.NetPolicy.Any }, { "netsight", DevConsole.NetPolicy.Any }, { "hud", DevConsole.NetPolicy.Any }, { "photo", DevConsole.NetPolicy.Any },
             { "screenshot", DevConsole.NetPolicy.Any }, { "log", DevConsole.NetPolicy.Any }, { "code", DevConsole.NetPolicy.Any },
             { "level", DevConsole.NetPolicy.Lobby }, { "scrap", DevConsole.NetPolicy.Lobby }, { "give", DevConsole.NetPolicy.Lobby }, { "fit", DevConsole.NetPolicy.Lobby },
             { "loadout", DevConsole.NetPolicy.Lobby }, { "hand", DevConsole.NetPolicy.Lobby }, { "unlock", DevConsole.NetPolicy.Lobby }, { "resume", DevConsole.NetPolicy.Lobby },
@@ -370,7 +389,7 @@ namespace Hardlight.Tests.Dev
             // round 2 (EX-1): the next raid's numbers, solo only and only when not the default (a co-op host's make a dev room)
             { "tune", DevConsole.Taint.SoloRules }, { "bosses", DevConsole.Taint.SoloRules },
             // none: views and reads, `seed` (marks itself for a level code), a load (resume keeps the code's own mark), a fresh campaign, and setup/scenario (their fields mark one by one)
-            { "help", DevConsole.Taint.None }, { "cam", DevConsole.Taint.None }, { "look", DevConsole.Taint.None }, { "netsight", DevConsole.Taint.None }, { "hud", DevConsole.Taint.None },
+            { "help", DevConsole.Taint.None }, { "cam", DevConsole.Taint.None }, { "look", DevConsole.Taint.None }, { "netsight", DevConsole.Taint.None }, { "hud", DevConsole.Taint.None }, { "photo", DevConsole.Taint.None },
             { "screenshot", DevConsole.Taint.None }, { "log", DevConsole.Taint.None }, { "code", DevConsole.Taint.None }, { "seed", DevConsole.Taint.None },
             { "resume", DevConsole.Taint.None }, { "freshsave", DevConsole.Taint.None }, { "persist", DevConsole.Taint.None },
             { "convoy", DevConsole.Taint.None }, { "strike", DevConsole.Taint.None }, { "scenario", DevConsole.Taint.None }, { "setup", DevConsole.Taint.None },

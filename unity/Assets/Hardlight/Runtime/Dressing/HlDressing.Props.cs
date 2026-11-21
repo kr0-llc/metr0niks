@@ -16,6 +16,9 @@ namespace Hardlight.Runtime.Dressing
         public const int MaxAc = 90, MaxBridges = 6, MaxDumpsters = 14;
         public int AcCount, BridgeCount, DumpsterCount;
         public readonly List<(int a, int b)> BridgeChunks = new List<(int, int)>();   // the wall chunks each skybridge is set into (tests read it)
+        public readonly List<Hardlight.Gen.Rect2> BridgeSpans = new List<Hardlight.Gen.Rect2>();   // each skybridge's cells on the ground, grown by its half width (tests read it)
+        /// <summary>The Foundry's glazed skybridges keep this far (metres) from the kit's conveyor bridge when the kit is off (fix round W, item a).</summary>
+        public const int SkybridgeClear = 8;
         readonly HashSet<Vector3> tripoAc = new HashSet<Vector3>();
         readonly List<(GameObject go, int chunk, int chunk2)> props = new List<(GameObject, int, int)>();
         Material acMat, bridgeMat, dumpMat;
@@ -33,7 +36,7 @@ namespace Hardlight.Runtime.Dressing
 
         void BuildProps(District d, int seed)
         {
-            props.Clear(); tripoAc.Clear(); BridgeChunks.Clear(); AcCount = BridgeCount = 0;
+            props.Clear(); tripoAc.Clear(); BridgeChunks.Clear(); BridgeSpans.Clear(); AcCount = BridgeCount = 0;
             propsRoot = new GameObject("tripo props").transform; propsRoot.SetParent(transform, false); regions[-4] = propsRoot.gameObject;
             var ac = TripoKit.Get(TripoPart.AcUnit);
             if (ac != null)
@@ -64,6 +67,15 @@ namespace Hardlight.Runtime.Dressing
         // under it for the mech's headroom and a free box for the tube. At most MaxBridges, one per 48 m cell.
         void BuildBridges(District d, int seed)
         {
+            // the Foundry (fix round W, item a; section 13 K15): with `look kit` on there is no glazed tube at all (not one of the kit's ids);
+            // with it off, none within SkybridgeClear of the conveyor bridge, which stands where the kit would put it
+            Hardlight.Gen.Rect2? keep = null;
+            if (d.Level != null && d.Level.Profile == Hardlight.Gen.ProfileId.FoundryBelt)
+            {
+                if (LookProfile.Kit) return;
+                var f = d.Level.Foundry ?? DistrictView.FoundryLayout?.Invoke(d.Level.Seed);
+                if (f != null && f.Bridge.Built) keep = f.Bridge.Rect.Grow(SkybridgeClear);
+            }
             var br = TripoKit.Get(TripoPart.Skybridge);
             if (br == null) return;
             bridgeMat = PropMat(br, bridgeMat, 1.3f);
@@ -92,6 +104,9 @@ namespace Hardlight.Runtime.Dressing
                             for (int s = 0; s < span && open; s++)
                                 for (int k = 1; k <= (int)Headroom && open; k++) if (g.Get(x + dx * s, y - k, z + dz * s) != 0) open = false;
                             if (!open) continue;
+                            var spanRect = new Hardlight.Gen.Rect2(Mathf.Min(x, ex) - 2, Mathf.Min(z, ez) - 2, Mathf.Max(x, ex) + 3, Mathf.Max(z, ez) + 3);
+                            if (keep.HasValue && keep.Value.Overlaps(spanRect)) continue;
+                            BridgeSpans.Add(spanRect);
                             PlaceBridge(d, br, new Vector3(x + 0.5f, y, z + 0.5f), new Vector3(ex + 0.5f, y, ez + 0.5f), axis, x - dx, y, z - dz, ex, ez);
                         }
         }
@@ -271,6 +286,7 @@ namespace Hardlight.Runtime.Dressing
         void BuildRoofs(District d, int seed)
         {
             PlaceRoofs(d, seed, Roofs);
+            if (landmarkCols != null) DroppedOnLandmarks += KitCover.DropOnLandmarks(landmarkCols, Roofs);   // fix round W (b)
             var b = new MeshB();
             for (int i = 0; i < Roofs.Count;)
             {
