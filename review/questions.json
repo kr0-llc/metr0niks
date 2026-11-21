@@ -2487,23 +2487,23 @@
       ],
       "links": [
         "art/specs/ASSET-055-ui-drop-splash-mockups.md",
-        "art/drafts/ASSET-055/r9b/game/README.md",
+        "art/drafts/ASSET-055/_retired/r9b/game/README.md",
         "art/ui/canon/drop-splash-underpass-v1.jpeg"
       ],
       "images": [
-        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-open.jpg",
-        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-fall.jpg",
-        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-game-poster.jpg"
+        "art/drafts/ASSET-055/_retired/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-open.jpg",
+        "art/drafts/ASSET-055/_retired/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-fall.jpg",
+        "art/drafts/ASSET-055/_retired/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-game-poster.jpg"
       ],
       "videos": [
-        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-game.mp4",
-        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker.mp4"
+        "art/drafts/ASSET-055/_retired/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-game.mp4",
+        "art/drafts/ASSET-055/_retired/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker.mp4"
       ],
       "from": "art-director",
       "added": "2026-11-21",
       "status": "answered",
       "answered": "2026-11-21",
-      "answer": "Keep, build it (kr0, Review Desk 2026-11-21). r9b is the Undercity drop splash: the Breaker falls into the regenerated empty plate and the landed frame is the concept. r10 is retired (art/drafts/ASSET-055/_retired/r10). Next: the smelter row and freight yard get the same treatment (run r11), and the game wiring waits for kr0's PC."
+      "answer": "kr0 2026-11-21 08:30Z in the UI thread: \"r10 looks good\". r9b retired to art/drafts/ASSET-055/_retired/r9b."
     },
     {
       "id": "q-camp-box-dash",
