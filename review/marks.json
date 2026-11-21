@@ -4818,7 +4818,8 @@
       "submission": "sub-20261121000744-803",
       "rev": "e75d4f3a",
       "at": "2026-11-21T00:07:14.518Z",
-      "done": false
+      "done": true,
+      "done_note": "Recorded in q-garage-live answer and BOARD; work continues in thread Finish the garage experience."
     },
     "q-plans-price": {
       "mark": "Keep 60 x scale",
