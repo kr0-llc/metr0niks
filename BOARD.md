@@ -407,6 +407,11 @@ Full crew. The implementer **merges main into `claude/project-thread-u0zl01` fir
   - Read `Raid.CrackdownStart`/`Gained`/`TierShare`/`ScaleTier`, `OpProgress.Crack`, and `HlTune.CrackTierOf`/`CrackTierAt`/`CrackTierShare`.
   - `HlEv.CrackdownTier` stays silent at the start tier.
   - `CrackdownDrop` B is the tier (Bulwarks can drop now).
+- **Round 4 (2026-11-21):**
+  - **Cut-off pilots (EX-1, EX-2, review 1 and 2):** the host records how its raid ended per guest token (`NetHost.RecordEnd`: extracted from `OnExtracted`, lost on a team wipe in `EndByDeath`; with the raid's op step) and sends it on that pilot's next Welcome (protocol 33; `NetClient.TakeRoomEnd`). `OpFlow.RoomEnd` / `HlGame.ApplyRoomEnd` apply it to the pilot's own in-raid mark: extracted = extracted and down (op moves on, nothing banked; a climb raid banks nothing), lost = `OpFlow.Lost`. Applied from `RoomEndedWithoutMe`, in the lobby (`NetTick`) and first in `StartNetDrop`. No record (a dev raid) or a host that left: the op stays as at the mission's start.
+  - **Crash:** `CampaignSave.InRaidCoop` (bool, no version bump) marks a co-op raid; the load holds it (`ResolveInterrupted(holdCoop)`, `CoopEndPending`, a toast); a solo drop, or a co-op start with no result, resolves it as lost. Abandon after a drop still loses the pilot's own op (a quit is a wipe).
+  - **EX-3:** `EndCrack` keeps `Math.Max(p.Crack, end)`. **Review 6:** stale D154 / campaign meter comments fixed (HlGame, HlGame.Ops, RaidCrackdown, CrackdownMeter, Campaign, Stops).
+  - **Tests:** Core `CampaignCrackdownTests` (+4: never lowers, held on load, lost at the next raid, no mark outside a raid); `NetCoreTests` (+5: wipe and extract records reach a rejoin, none without a record, the next raid clears it, only in a raid); `HardlightCampaignCrackdownTests` (+6: unplug then wipe loses, crash during extract advances with nothing banked, another raid's result ignored, foreign op wipe is a death only, climb room, the game's toast). Protocol pins 33. Core 412 run, 399 pass (13 JsonUtility); Hardlight still uncompiled here. Not done: a pilot whose result never reaches it (host room closed) after a crash loses the op at its next raid; save-code paste can still undo it (kr0 accepted).
 
 #### Juicer note (Op Crackdown views, 2026-11-21; not compiled here: Unity recompile and EditMode owed)
 
