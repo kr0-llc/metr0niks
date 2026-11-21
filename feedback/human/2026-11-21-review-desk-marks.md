@@ -69,3 +69,6 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | lore-enemy-riot-captain | Riot Captain | accept |  |  | 2026-11-21T09:59:40.679Z |
 | q-splash-r12 | Drop splash r12: smelter row and freight yard with the dark reveal | Keep both, build them |  |  | 2026-11-21T09:58:00.607Z |
 | text-2026-11-21-stolen-plans-lore | 2026-11-21-stolen-plans-lore | accept |  |  | 2026-11-21T09:59:37.573Z |
+| art-asset-085 | ASSET-085 Foundry Belt landmarks (Blender-scripted smelter stack, cooling tower, ladle gantry, State booth, spire top, conveyor bridge) | keep |  |  | 2026-11-21T12:38:24.418Z |
+| art-asset-086 | ASSET-086 Foundry Belt city kit, housing set h (tenement and workshop block walls, base fronts, piers, caps, roof deck, canopy, fire escape and the H trim atlas) | keep |  |  | 2026-11-21T12:38:35.856Z |
+| q-garage-panel-layout | Garage right panel: three layouts to pick from | A Tile grid |  |  | 2026-11-21T12:38:48.015Z |
