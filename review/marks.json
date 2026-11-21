@@ -5378,6 +5378,33 @@
       "at": "2026-11-21T09:59:37.573Z",
       "done": true,
       "done_note": "Accepted: 24 lines moved to content/text/codex/2026-11-21-stolen-plans-lore.yaml; stay status proposed until faction.government, enemy.bulwark and enemy.warden are canon"
+    },
+    "art-asset-085": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121124003-728",
+      "rev": "1d33c22b",
+      "at": "2026-11-21T12:38:24.418Z",
+      "done": false
+    },
+    "art-asset-086": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121124003-728",
+      "rev": "0c59f640",
+      "at": "2026-11-21T12:38:35.856Z",
+      "done": false
+    },
+    "q-garage-panel-layout": {
+      "mark": "A Tile grid",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121124003-728",
+      "rev": "3a97d6f4",
+      "at": "2026-11-21T12:38:48.015Z",
+      "done": false
     }
   }
 }
