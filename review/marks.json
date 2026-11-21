@@ -2598,7 +2598,8 @@
       "submission": "sub-20261121001512-923",
       "rev": "2d3392b5",
       "at": "2026-11-21T00:13:57.201Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon in art/characters/breaker/canon/ (assembled-r5, pelvis, thigh and shin refs); the pelvis and legs are on the in-game Breaker (TripoRig.R5), torso seated as in r5."
     },
     "art-asset-052": {
       "mark": "keep",
