@@ -52,6 +52,7 @@ See `art/prompts/ASSET-051-breaker-legs.txt` (r1 from words with the canon sheet
 | r3 pelvis ref | 2026-11-16 | Gemini 3.1 1K, canon pelvis crop asset_haPMf1mNMWfWQS3T2z4Ej2jo + thigh ref | asset_RJ42FN57oQupEo76UkRgbEc4 (`art/drafts/ASSET-051/r3/pelvis-ref-a.jpg`) | 13 | For kr0's fix mark: the missing hips |
 | r3 pelvis mesh | 2026-11-16 | Tripo P2 | asset_cP6uc1XfgKG6YCgjD8857Xjj (`art/hardlight/meshes/breaker/breaker-pelvis.glb`, 6,218 tris) | 240 | Fitted with two hip cups; whole Breaker assembled: `art/drafts/ASSET-051/r4/breaker-assembled-4-views.jpg` and `breaker-assembled.glb`. Critic: ship after a free re-render (arms hang down, pelvis 1.2x wider, legs 1.18x thicker), done |
 | r4 centreline | 2026-11-16 | assemble-preview.py re-render (no credits) | `art/drafts/ASSET-051/r4/breaker-assembled-4-views.jpg`, `breaker-assembled.glb` | 0 | For kr0's centreline fix: torso yaw +5, legs yaw -41. Moved from r3 to r4 on 2026-11-20 so the Review Desk reopens it (same paths kept the old mark current) |
+| r5 waist seat | 2026-11-20 | assemble-preview.py re-render (no credits) | `art/drafts/ASSET-051/r5/breaker-assembled-4-views.jpg`, `breaker-assembled.glb` | 0 | For kr0's torso-pelvis fix: upper body moved (-0.074, -0.1, -0.101) so the off-centre torso waist sits square on the pelvis plate with no gap at the back |
 
 Total 785 CU (532 for r1 and r2, 253 for r3). Prompts: `art/prompts/ASSET-051-breaker-legs.txt`. Critic: `feedback/synthetic/critic/2026-11-13-asset-051-breaker-legs.md`.
 
@@ -61,3 +62,4 @@ Total 785 CU (532 for r1 and r2, 253 for r3). Prompts: `art/prompts/ASSET-051-br
 | --- | --- | --- | --- |
 | 2026-11-15 | r2 legs | fix | the bottom of the model's torso is like missing. there are no hips to connect to. for these sorts of reviews it is helpful to see the whole thing assemebled. (answered by r3: new pelvis and the whole mech assembled) |
 | 2026-11-16 | r3 assembled | fix | This is better . Now we need to fix the alignment with the centerline. The parts are askew like the torso and hips and legs. (answered: torso yaw 5, legs yaw -41, critic ship) |
+| 2026-11-20 | r4 assembled | fix | Notice alignment of torso and pelvis aren't correct. Fix the alignment. (answered by r5: waist seated square on the pelvis) |

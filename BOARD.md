@@ -126,6 +126,7 @@ New crew agent (2026-11-19, kr0): **gdd-keeper** (`.claude/agents/gdd-keeper.md`
 
 On the Review Desk unless noted.
 
+- **Breaker assembly r5 (ASSET-051, 2026-11-20):** torso now sits square on the pelvis (the torso mesh's waist was off-centre; upper body moved, rig `waist_seat`). Mark keep or fix; legs and pelvis stay out of the game until keep.
 - **Sprint order:** `q-sprint-2026-11-20` (approve or reorder the table above).
 - **Web look and page tracking (tech-artist, 2026-11-19, not pushed):** the hosted web build now ships in the Metr0niks page (`unity/Assets/WebGLTemplates/Metr0niks`, set only under `-hlWebHosted`) and the dashboard has the same look plus a Load funnel; page events `page_view`, `load_*`, `page_hidden_before_load` go to `/api/event`. Captures: `art/hardlight/web-page/index.html`. `Sim/` diff hash before and after `da39a3ee5e6b4b0d3255bfef95601890afd80709` (unchanged). Decide: the header tagline and the always-on DEV BUILD badge (drop it for a public launch).
 - **Online play:** `kr0.space` still lists the domain.com nameservers, so `play.kr0.space` cannot work. Set Cloudflare's two nameservers at domain.com, or finish the transfer, or say "funnel" in the online play thread.
