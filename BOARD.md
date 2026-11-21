@@ -251,9 +251,119 @@ Full crew (Sim rule, combat). Rule [GDD-D159](decisions/gdd-decisions.md); GDD "
 - **Specialists:** `exploit-hunter` plan mode done (concerns, folded), audit mode after the build; `game-feel` plan mode done (concerns, folded), build mode on the juicer's pass (the fun gate); `narrative-consistency` none (no new name or line).
 - **Claims.** Implementer: `Sim/{RaidHazards(new),District,RaidObjective,Raid,RaidGarrison,RaidSniper,RaidBulwark,HlEvents,MissionTune}.cs`, `Net/HlBuild.cs`, `Dev/{DevConsole.Hazard(new),DevConsole}.cs`, `Dev/Tests/DevConsoleTests.cs` (one row), `Tests/{HardlightHazardTests(new),HardlightMissionTuneTests,HardlightSalvageTests,HardlightTuneDataTests,HardlightFlagTests}.cs` and `Tests/Net/NetCoreTests.cs` (pin lines), `design/prototypes/{hardlight,hardlight-tdd}.md` (hazards, dev command; TDD section 4 and the hash note). Juicer: `Runtime/Feel/{HazardFx(new),HlFeel,FeelCues}.cs`, `Runtime/Feel/Tests/HardlightHazardFeelTests.cs` (new). All under `unity/Assets/Hardlight/`. No shared file.
 
-### District Crackdown: redesign proposed (2026-11-21, kr0's desk notes)
+### Op Crackdown (GDD-D158): plan (architect, 2026-11-21)
 
-kr0 reshaped GDD-D154 on the desk: Crackdown per district (fresh each op run), a district record, no tier ceiling, a team wipe loses the op, real saves. Proposal [design/plans/2026-11-21-district-crackdown.md](design/plans/2026-11-21-district-crackdown.md), [GDD-D158](decisions/gdd-decisions.md) Proposed; game-feel and exploit-hunter plan reviews folded. Waiting on desk `q-crack-step`, `q-crack-quit`, `q-crack-scale`, `q-crack-plans2`, `q-crack-record`, `q-saves`. **The campaign-meter build below is paused on `claude/project-thread-u0zl01` and must not be merged;** it is reworked once kr0 answers. The GDD's In progress Crackdown text describes D154 and gets rewritten on D158's acceptance.
+[GDD-D158](decisions/gdd-decisions.md) (Accepted, simplified) replaces D154. GDD "Crackdown", "The campaign" and "Collection" (In progress). [Exploit-hunter](feedback/synthetic/exploit-hunter/2026-11-21-op-crackdown-rules.md) EX-1, EX-2 and EX-5 are folded below. This supersedes the "Campaign Crackdown" plan underneath and the [district proposal](design/plans/2026-11-21-district-crackdown.md).
+
+Full crew. The implementer **merges main into `claude/project-thread-u0zl01` first** (conflicts: `HlBuild.cs`, `hardlight-tdd.md`, the protocol pins), then reworks it. Load `metr0niks-unity`, `unity:ui-ugui`; no new package.
+
+- **The branch keeps:**
+  - The raid starting at `RulesProfile.CrackStart`, a silent start tier, the first patrol at 30 s or later, `CrackdownStart`/`Gained`.
+  - The bank call in `OnExtracted`/`EndByDeath`.
+  - Stolen plans and Expunge records: the renames, the two-press cards, `PlansCrack` 1,250, `ExpungeCrack` 1,000.
+  - Heat, Wipe, `CrackTimeEvery`, FLAGGED and WIPED removed.
+  - The co-op wire (`RaidSetup.CrackStart`, the pilot's meter in `PilotSet`) and `RoomCrack`.
+  - HUD bar, report +N, city map widget.
+- **Goes:**
+  - `CampaignSave.Crackdown` and `MaxCrackdown`; the climb banking into the campaign meter.
+  - `StepCrack`, `CrackHold`, `RetryHold` and their wire field.
+  - `InRaidCrack` and its 60 s writes.
+  - The `CrackTiers` array and the "for good" card text.
+- **Meter:** `OpProgress.Crack` (int).
+  - `StartOp` sets it to 0, so a first run, a Sweep and a start over are all fresh. It is gone with `Clear` (taken, lost, left).
+  - Each extract, death or quit adds `CrackdownGained`; solo raids start at it.
+  - The climb (co-op host with no op, dev climb) gets `CampaignSave.ClimbCrack`, 0 whenever the climb starts at alert 1.
+  - A free raid touches neither.
+- **Tiers (`HlTune`), endless:** `CrackTierOf(p)` is 0 below 300, else `1 + (p - 300) / 750` (`CrackFirst` 300, `CrackStep` 750). `CrackTierShare` is the bar within the tier. `CrackMax` becomes int.MaxValue / 2.
+- **Patrol director (`RaidCrackdown`):**
+  - Credits buy at most `CrackMaxGroup` 3 units, strongest first, by cost: drone 1, walker 3, Bulwark 4, Elite 6.
+  - From tier 5, spare credits upgrade units (drone to walker to Bulwark to Elite). They never add a unit.
+  - The table below is per tier; past 12 only the stat scale grows. The GDD-D155 cap of 2 before the Uplink stays.
+
+| Tier | Points | Every | Credits | Patrol | Alive | Elites alive | Health / damage | Extra wave mobs |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 300 | 40 s | 1 | drone | 2 | 0 | base | 0 |
+| 2 | 1,050 | 30 s | 4 | walker, drone | 3 | 0 | base | 0 |
+| 3 | 1,800 | 24 s | 6 | 2 walkers | 4 | 0 | base | 0 |
+| 4 | 2,550 | 18 s | 10 | Elite, walker, drone | 5 | 1 | base | 0 |
+| 5 | 3,300 | 12 s | 12 | Elite, 2 walkers | 6 | 1 | +8 / +6% | 0 |
+| 6 | 4,050 | 10 s | 15 | Elite, 2 Bulwarks | 6 | 1 | +16 / +12% | 1 |
+| 7 | 4,800 | 10 s | 18 | 2 Elites, Bulwark | 7 | 2 | +24 / +18% | 1 |
+| 8 | 5,550 | 10 s | 21 | 2 Elites, Bulwark | 7 | 2 | +32 / +24% | 2 |
+| 9 | 6,300 | 10 s | 24 | 2 Elites, Bulwark | 8 | 2 | +40 / +30% | 2 |
+| 10 | 7,050 | 10 s | 27 | 3 Elites | 8 | 3 | +48 / +36% | 3 |
+| 11 | 7,800 | 10 s | 30 | 3 Elites | 8 | 3 | +56 / +42% | 3 |
+| 12 | 8,550 | 10 s | 33 | 3 Elites | 8 | 3 | +64 / +48% | 3 |
+
+- **Every enemy from tier 5:**
+  - Waves, guard sites and patrols (not the boss) land with health x `1 + CrackHpStep 0.08 x (tier - 4)` and damage x `1 + CrackDmgStep 0.06 x (tier - 4)`. The tier is read at their drop-in, in `dropIn` (`Raid.cs`).
+  - `beginWave` (`Raid.cs`) adds `CrackWaveExtra` mobs: +1 every 2 tiers from tier 6, at most 3 a wave; drones, then walkers from tier 8. Wave 4's extra mobs join its last group.
+  - Overwhelming comes from quality: never more than 3 extra wave mobs, 3 units a patrol, or 8 patrol units alive.
+- **Losing the op:** `Campaign.LoseRaid` becomes `LoseOp`. A wipe, a quit (`Abandon`) or a crash (`ResolveInterrupted`) in this pilot's own op step does this:
+  - `Step` and `Checkpoint` go to 0 and `Run` goes up by 1, so the stops are drawn again.
+  - `StopDone`, `StallBought`, `Exposed` and `Crack` go to 0; armour goes to full.
+  - `Paid`, the bank and the collection are kept.
+  - The report routes to the city map. Unknown stops are no longer death checkpoints, and quitting at a stop or the city map keeps the op.
+- **Stolen plans:** +1,250 to `OpProgress.Crack`. `Exposed` is cleared when the op ends (EX-5).
+  - New permanent `Records.PlansLore` (a bit per `Stops.Unit`) is set the first time a pilot acquires Plans for a type, kept for good.
+  - The monster page shows the weak-point lore under placeholder keys `lore.plans.<unit>` until kr0 picks from `content/text/_proposed/2026-11-21-stolen-plans-lore.candidates.yaml`.
+  - The Defector offers every type not exposed this op.
+- **Expunge records:** -1,000 on this op's meter, never below 0.
+- **Co-op:**
+  - **EX-2:** `PilotSet` carries the pilot's op id with the meter. `RoomCrack` is the highest meter among pilots whose own op is the room's op; a climb room uses the host's `ClimbCrack`. After the mission each of those pilots sets its meter to the room's end meter. Markers stay solo only (the wire strips them).
+  - **EX-1:** only the pilot who quits or crashes loses their own op. A pilot whose mission someone else ended (the host left, the link dropped) keeps their op as it was at that mission's start: no loss, no bank. A free raid never loses the guest's op.
+  - **Default for kr0's open case (flagged):** a pilot who crashes while the team extracts counts as extracted, not lost. The reloading machine cannot see the extract, so it keeps the op at the mission's start; paying that extract needs a host-side record (out of scope).
+- **Views (juicer):**
+  - HUD: TIER n without a top, and the bar within the tier.
+  - Plans card: "WARNING: Crackdown TIER a -> TIER b (+1,250) for this op".
+  - Expunge card: "TIER a -> b (-1,000)" or "stays TIER a".
+  - Report: +N CRACKDOWN, and OP LOST with the kept list (bank, parts, vows, goods, unlocks, collection).
+  - City map: the meter of the op in progress (view only).
+  - Collection: the weak-point lore section.
+- **Versions:** `CampaignSave`, `CampaignCode` and `HlBuild.Protocol` go to the next free numbers at land (no backcompat; `Crack` and `PlansLore` are in the code).
+  - TDD `hardlight-tdd.md` sections 4, 7 and 8; the spec's Campaign bullet.
+- **Hash and goldens:** the scale, the extra mobs and the director run only from tier 5, so a fresh-start golden below 3,300 points hashes as the branch did. Op replays that reach tier 5 move: re-record on kr0-linux.
+- **Tests (EditMode):**
+  - `CampaignCrackdownTests` (rewritten):
+    - 0 at `StartOp`, a Sweep and after `LoseOp`; gone after an Uplink extract and `LeaveOp`.
+    - A wipe, `Abandon` and `ResolveInterrupted` restart at step 0 with full armour and a new `Run`, `Paid` kept.
+    - A stop or map quit keeps the op.
+    - Plans +1,250; Expunge -1,000, floor 0.
+    - EX-5: buy, lose the op: the card is offered again, `Exposed` is 0, `PlansLore` stays.
+    - Climb clock 0 at alert 1.
+  - `HardlightCrackdownTests`:
+    - The formula at 299/300/1,049/1,050 and at tier 40; the table's rows, credits and group of at most 3.
+    - Elites alive per tier; the D155 cap of 2.
+    - Scale factors on a wave, a site and a patrol unit at tiers 4, 5 and 9, the boss unscaled.
+    - Extra mobs 0/1/2/3, wave 4's in its last group.
+    - Same seed, same hash.
+  - `HardlightCampaignCrackdownTests`, co-op: an off-op guest is ignored by `RoomCrack`; each pilot takes the room's end meter; a guest whose host left keeps the op at the mission's start; the quitter loses theirs; a free raid never loses the guest's op.
+  - `CampaignCodeTests` (the new version round trip), `NetCoreTests` (Setup and PilotSet, hash equality, protocol), the pins, juicer `HardlightStopFeelTests` (card texts), a Collection lore test.
+  - Verifier: a pace run of op 2 logging the tier at each Uplink and the solo Uplink loss rate.
+- **Player moment:** deep in op 2 the strip ticks to TIER 5. The next wave lands with two extra drones and the walkers hit harder. I have one Sabotage left, I know this op is the whole game, and every minute I linger I pay for it.
+- **Fun criteria (game-feel grades):**
+  - Each op opens quiet and ends hot.
+  - Past tier 5 the fight feels harder, not busier: never more than 3 units a patrol or 3 extra mobs a wave.
+  - The Plans warning names both tiers before the second press.
+  - OP LOST reads as fair: it shows what was kept.
+  - A team on pace reaches about tier 3 at op 2's Uplink.
+- **Specialists:**
+  - `exploit-hunter` build audit: co-op quit and crash paths, `RoomCrack` across ops, `Exposed` on loss, reroll by wipe.
+  - `game-feel` build mode on the juicer's pass: the fun gate, tiers 5 to 10 with a capture.
+  - `narrative-consistency` on the weak-point lore once kr0 picks.
+- **Claims.**
+  - Implementer:
+    - `Core/Campaign/{Campaign,CampaignSave,CampaignCode,OpProgress,Stops,Collection}.cs`, `Core/Profile/RulesProfile.cs`
+    - `Core/Tests/{CampaignCrackdownTests,CampaignCodeTests,CampaignOpSaveTests,StopsTests,VowsTests,CollectionTests}.cs`
+    - `Hardlight/Sim/{RaidCrackdown,HlTune,Raid}.cs` (Raid: the `dropIn` scale and the `beginWave` extra mobs only)
+    - `Hardlight/Net/{NetMsg,NetHost,NetClient,NetLink,HlBuild}.cs`
+    - `Hardlight/Runtime/{HlGame,HlGame.Ops,HlGame.Coop,OpFlow}.cs`
+    - `Hardlight/Tests/{HardlightCrackdownTests,HardlightDefectorTests,HardlightCampaignCrackdownTests,HardlightUnknownStopTests,HardlightOpFlowTests}.cs`, `Hardlight/Tests/Net/NetCoreTests.cs`, and the protocol pin lines in `HardlightSalvageTests`, `HardlightTuneDataTests`, `HardlightFlagTests`
+    - `design/prototypes/{hardlight,hardlight-tdd}.md`
+  - Juicer:
+    - `Hardlight/Runtime/Ui/{CrackdownMeter,SafehouseScreen,ReportScreen,CityMapScreen,CollectionScreen}.cs`
+    - `Hardlight/Runtime/Feel/Tests/HardlightStopFeelTests.cs`
+  - All under `unity/Assets/` except the docs.
 
 ### Campaign Crackdown: accepted, building (thread "Design campaign-wide Crackdown meter", 2026-11-21)
 
