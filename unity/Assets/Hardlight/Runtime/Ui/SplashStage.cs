@@ -13,6 +13,10 @@ namespace Hardlight.Runtime.Ui
     {
         public const float W = 1920f, H = 1080f;
         const int RainDrops = 120, Chips = 22, Streaks = 10;
+        /// The overlay rain leans RainLean degrees and drifts along that same lean (2026-11-21: it leaned 12.5 degrees but fell almost straight,
+        /// so the drops slid sideways, and the plates paint their rain near vertical); RainNearA and RainFarA its alpha (was 0.28 and 0.18: unseen).
+        const float RainLean = 4f, RainNearA = 0.4f, RainFarA = 0.24f;
+        static readonly float RainDrift = Mathf.Tan(RainLean * Mathf.Deg2Rad);
 
         public RectTransform Stage { get; private set; }   // the 1920 x 1080 picture, scaled to cover the screen
         public RectTransform Shake { get; private set; }   // the plate and everything on it: shaken and zoomed at the impact
@@ -122,8 +126,8 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < RainDrops; i++)
             {
                 bool near = i % 4 == 0; float len = near ? 34f : 16f;
-                var d = Spr(rainNode, "Drop", null, new Color(RainCol.r, RainCol.g, RainCol.b, near ? 0.28f : 0.18f), 0, 0, near ? 1.5f : 1f, len);
-                d.rectTransform.localRotation = Quaternion.Euler(0, 0, -12.5f); st.rain.Add(d);
+                var d = Spr(rainNode, "Drop", null, new Color(RainCol.r, RainCol.g, RainCol.b, near ? RainNearA : RainFarA), 0, 0, near ? 2f : 1.5f, len);
+                d.rectTransform.localRotation = Quaternion.Euler(0, 0, -RainLean); st.rain.Add(d);
             }
             var dark = Full(st.Stage, "Darkness"); st.Darkness = dark.gameObject.AddComponent<CanvasGroup>(); st.Darkness.blocksRaycasts = false;
             var fill = dark.gameObject.AddComponent<Image>(); fill.color = new Color(q.DarkR, q.DarkG, q.DarkB, DarkAlpha(q.DarkA)); fill.raycastTarget = false;
@@ -203,7 +207,7 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < rain.Count; i++)
             {
                 bool near = i % 4 == 0; float sp = near ? 2600f : 1700f;
-                float y = (SplashPlayer.Rnd(i + 999) * H + f.T * sp) % (H + 60f) - 30f, x = SplashPlayer.Rnd(i) * (W + 300f) - 150f - y / H * 40f;
+                float y = (SplashPlayer.Rnd(i + 999) * H + f.T * sp) % (H + 60f) - 30f, x = SplashPlayer.Rnd(i) * (W + 300f) - 150f + (H * 0.5f - y) * RainDrift;
                 rain[i].rectTransform.anchoredPosition = new Vector2(x, -y);
             }
             Darkness.alpha = f.Dark; Darkness.gameObject.SetActive(f.Dark > 0.002f);
