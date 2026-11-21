@@ -69,7 +69,7 @@ namespace Hardlight.Runtime.Feel
         public const float WeakMinPx = 12f, WeakRefHeight = 1080f;       // at least 12 px of half size at 1080p, scaled by the screen's height
         public const float WeakHz = 1f, WeakAlphaLo = 0.55f, WeakSizePulse = 0.08f, WeakSteadyAlpha = 0.8f;
         public const float WeakFadeIn = 0.4f, WeakFadeOut = 0.15f, WeakHitTime = 0.12f, WeakHitWhite = 0.35f;
-        public const float WeakGlobalGap = 0.25f, WeakMobGap = 0.6f, WeakVolume = 0.25f, WeakVolumeReduced = 0.15f;
+        public const float WeakGlobalGap = 0.5f, WeakMobGap = 0.6f, WeakVolume = 0.25f, WeakVolumeReduced = 0.15f;
 
         /// True when this mob shows a diamond: marked (Enemy.Exposed) and not a boss (a boss keeps its core and its WEAK POINT! banner).
         public static bool Marked(Enemy e) => e != null && e.Exposed && e.Kind != EnemyKind.Boss;
@@ -142,7 +142,7 @@ namespace Hardlight.Runtime.Feel
         public static Cue Peek => new Cue { Sound = Sfx.Whoosh, Volume = 0.16f, Pitch = 1.8f, World = true, Gap = 0.15f };
         public static Cue Lurk => new Cue { Sound = Sfx.GripHiss, Volume = 0.14f, Pitch = 0.55f, Burst = Burst.Dust, Count = 3, World = true, Gap = 0.4f };   // GDD-D149: a breath, not a threat
         public static Cue PackCall => new Cue { Sound = Sfx.CommsClick, Volume = 0.6f, Pitch = 0.7f, Burst = Burst.RedFlare, Count = 2, Trauma = 0.03f, World = true, Gap = 1f };   // GDD-D149: the pack radios it in
-        public static Cue WeakHit(bool reduced) => new Cue { Sound = Sfx.Mark, Volume = reduced ? MobFeel.WeakVolumeReduced : MobFeel.WeakVolume, Pitch = 1.8f, World = true, Gap = MobFeel.WeakGlobalGap };   // GDD-D153 (8): a quiet tick under a hit's own impact, 0.25 s apart (and 0.6 s per mob, MobAiFx)
+        public static Cue WeakHit(bool reduced) => new Cue { Sound = Sfx.Mark, Volume = reduced ? MobFeel.WeakVolumeReduced : MobFeel.WeakVolume, Pitch = 1.8f, World = true, Gap = MobFeel.WeakGlobalGap };   // GDD-D153 (8): a quiet tick under a hit's own impact, 0.5 s apart (and 0.6 s per mob, MobAiFx)
         public static Cue StompBlow => new Cue { Sound = Sfx.Boom, Volume = 0.8f, Pitch = 1.35f, Burst = Burst.DustRing, Count = 8, Trauma = 0.22f, World = true, Gap = 0.08f };
     }
 

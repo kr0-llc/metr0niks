@@ -139,7 +139,9 @@ namespace Hardlight.Tests
             {
                 var t = sh.Cards[1 + i].GetComponentInChildren<UnityEngine.UI.Text>().text;
                 StringAssert.Contains(Stops.UnitName(offer[i]).ToUpperInvariant(), t); StringAssert.Contains($"{c.PlansPrice()} scrap", t);
-                StringAssert.Contains("1 in 3", t); StringAssert.Contains("x1.5", t); StringAssert.Contains("tier 2", t); StringAssert.Contains("until you extract", t);
+                bool boss = offer[i] == Stops.Unit.Juggernaut || offer[i] == Stops.Unit.Warden;   // a boss has one weak point of its own: not "1 in 3"
+                if (boss) StringAssert.Contains("weak point", t); else StringAssert.Contains("1 in 3", t);
+                StringAssert.Contains("x1.5", t); StringAssert.Contains("tier 2", t); StringAssert.Contains("until you extract", t);
             }
         }
 

@@ -1956,6 +1956,25 @@
       "status": "answered",
       "answered": "2026-11-21",
       "answer": "Keep (kr0, 2026-11-21, Review Desk). The Defector glances back once a loop with the Juggernaut's face to scale; ASSET-084 r2 is in the game (stop-defector-loop.webm); recorded on art/specs/ASSET-084-defector-back-alley.md."
+    },
+    {
+      "id": "q-plans-heat",
+      "kind": "question",
+      "title": "How hard should taking Plans hit the Crackdown meter?",
+      "ask": "You said taking the Defector's Plans should raise the Crackdown meter a lot. As built, the next solo mission starts at tier 2 (300 of 1000 points: patrols from the first second, the 5-minute mark of a normal mission), held until you extract; a death keeps it. Game-feel calls that fair but mild, because the Plans themselves last the whole campaign. Keep tier 2, or make it harder?",
+      "options": [
+        "Keep tier 2 (300)",
+        "Tier 3 (450)",
+        "Tier 2 and it also lasts through the next mission after a death",
+        "Change it (say what in the note)"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "feedback/synthetic/game-feel/2026-11-21-weak-points-rework-audit.md"
+      ],
+      "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-21",
+      "status": "open"
     }
   ]
 }
