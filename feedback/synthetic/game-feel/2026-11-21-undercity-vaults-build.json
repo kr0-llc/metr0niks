@@ -1,0 +1,302 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-21-undercity-vaults-build",
+  "date": "2026-11-21",
+  "mode": "build",
+  "brief": {
+    "path": "feedback/synthetic/game-feel/briefs/2026-11-21-undercity-vaults-build.yaml",
+    "question": "Does the vaults and cameras slice meet its seven Fun criteria?",
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "BOARD.md#undercity-vaults-and-cameras-plan" },
+    { "path": "decisions/gdd-decisions.md#GDD-D166" },
+    { "path": "unity/Assets/Hardlight/Sim/RaidVaults.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Feel/FeelCues.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Ui/NetsightVaults.cs" },
+    { "path": "design/gdd.md#the-mission" },
+    { "path": "design/gdd.md#netsight" },
+    { "path": "art/hardlight/playtest/vaults/" }
+  ],
+  "verdict": "concerns",
+  "summary": "No 0 on readable, responsive or fair, so no block, but not a pass: stills only, never played. The sim meets the squad rules as written. The risks are pacing (waves chain on 3 s breathers, so the First Light nudge and every street detour happen with a live wave), finding vaults off the Netsight frame, a payoff hidden behind the mech, and a camera choice the player only learns afterwards.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "The First Light nudge fires 1.8 s before wave 2 drops, so the first vault detour is taken inside wave 2",
+      "evidence": [
+        { "path": "design/gdd.md", "line": 65, "quote": "Waves 1 to 3 are followed by a 3 s breather and the next wave." },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "line": 98, "quote": "public const float Delay = 1.2f;" },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "line": 30, "quote": "public const float CallLife = 3.2f, NudgeLife = 4.6f, CallIn = 0.18f, CallOut = 0.6f, SquadCallDelay = 0.35f;" },
+        { "path": "design/gdd.md", "line": 244, "quote": "While it is open the mech **braces**: it can't move, fire, dash or jet and takes half damage" },
+        { "path": "design/gdd.md", "line": 54, "quote": "| 2 | 4 | 1 | 0 | 1 | 3 | 0 | |" }
+      ],
+      "recommendation": "Do not point a new pilot at a vault 1.8 s before the wave that teaches the sniper and the tick pack. Either (a) move the nudge to the Uplink walk (wave 4's clear, 'There is no timer'), pointing at the podium vault, the only real lull in the mission; or (b) keep it after wave 1 but word it as a plan ('after this wave') and start the Netsight pulse only when wave 2 reaches its last few. As a rule option for the architect and kr0: at alert 1, a breach while a wave is alive calls drones only (no walkers) until that wave clears.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "wave 1 clear to wave 2 drop (First Light, alert 1)",
+        "dimension": "pacing",
+        "risk": { "type": "frustration", "player_moment": "Dz33 told me to open the map, the map froze my mech, and wave 2 with its sniper landed on me while I was reading it" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": {
+          "columns": ["t after wave 1 clear (s)", "event"],
+          "rows": [[0, "wave 1 clear"], [1.2, "nudge card + 8 s Netsight pulse"], [3.0, "wave 2 drops: 4 drones, 1 walker, 1 sniper, 3 ticks (9)"], [5.8, "nudge card ends"], [9.2, "pulse ends"], ["breach in band 2", "+4 squad (cams up) on top of the 9 wave units; cap 5 counts only non-wave units"]]
+        },
+        "knobs": [
+          { "param": "VaultNudge trigger", "file": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "now": "WaveCleared wave 1 + 1.2 s", "try": "wave 4 clear (Uplink lit) + 2 s, nearest shut vault (usually the podium)" },
+          { "param": "NudgeLife", "file": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "now": "4.6 s", "try": "1.7 s if it stays after wave 1 (card gone before wave 2 lands)" },
+          { "param": "SquadWalkersPerCam while a wave is alive at alert 1 (rule change)", "file": "unity/Assets/Hardlight/Sim/RaidVaults.cs", "now": "1", "try": "0 (drones only) until the wave clears; kr0 decides" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "Netsight shows only the vaults inside its frame; the 'under 10 s' find is unproven",
+      "evidence": [
+        { "path": "art/hardlight/playtest/vaults/after-netsight.png", "quote": "One grey CRACKED box with two red lines in frame; 'VAULTS 1 OF 4' card on the right; the three shut vaults are not in view and no pin points to them; the pulse ring sits beside the TRACE card." },
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/NetsightVaults.cs", "line": 10, "quote": "(grey and dashed once shot), a \"VAULTS n OF 4\" card on the right edge over the legend cap, and the VAULT legend row (NetsightScreen)." },
+        { "path": "BOARD.md", "line": 181, "quote": "a vault is found on Netsight in under 10 s; each detour costs 10 to 20 s, never a dead end" }
+      ],
+      "recommendation": "Pin every shut vault that is off the Netsight frame to the frame edge (amber chevron with metres), as the street does for REPAIR. While the nudge pulse runs, open Netsight framed on the pulsed vault. Keep the pulse clear of the power-card row. Then time five fresh-eyes opens; the goal is under 10 s from TAB to the vault box.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "opening Netsight to look for a vault",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "It says 1 of 4 but I can only see the one I already opened" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "off-frame vault pins", "file": "unity/Assets/Hardlight/Runtime/Ui/NetsightVaults.cs", "now": "none", "try": "edge chevron + 'VAULT 48 M' for each shut vault off frame" },
+          { "param": "Netsight open framing while PulseVault >= 0", "file": "unity/Assets/Hardlight/Runtime/Ui/NetsightVaults.cs", "now": "centred on the mech", "try": "fit mech and pulsed vault" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "The payoff is hidden: the mech covers the door at the hold and the breach, and the burst was never captured",
+      "evidence": [
+        { "path": "BOARD.md", "line": 202, "quote": "the chase lens sits behind the mech, so at the door the mech covers the plate (the frame shows from 10 m); the breach burst itself is not caught in a still (the CLI capture lags ~1 s)" },
+        { "path": "art/hardlight/playtest/vaults/after-breach.png", "quote": "Mech silhouette fills the door; no plate, cubes or sparks visible; only the squad card and scrap 20 show the breach happened." },
+        { "path": "art/hardlight/playtest/vaults/after-cracked.png", "quote": "Door again behind the mech; scrap 10, Crackdown bar barely moved; the open plate is not visible." }
+      ],
+      "recommendation": "During a hold (HoldBy == local) ease the chase lens 2 to 3 m sideways and lift so the plate is seen over the shoulder; bias the cube spray out along the door normal (and up) so cubes fly past the mech into view. Owe a short video of a hold breach and a pile-bunker breach before calling the beat satisfying.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "the 3 s hold and the breach",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "I held E, the screen shook and a number went up; I never saw the door open" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "hold lens offset", "file": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "now": "none", "try": "2.5 m side, +1.5 m up over 0.4 s while holding" },
+          { "param": "stash spray Vx/Vz", "file": "unity/Assets/Hardlight/Sim/RaidVaults.cs", "now": "(Float - .5) x 12, symmetric", "try": "symmetric spread + 4 m/s along the door normal (sim draw order: architect)" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "low",
+      "title": "The breach is not the loudest non-combat beat: Uplink activation outranks it",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "line": 29, "quote": "public const float BreachTrauma = 0.42f, BreachHold = 0.07f, BreachPunch = 2.5f, NearR = 12f, FarR = 80f;" },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/FeelCues.cs", "line": 173, "quote": "case HlEv.Activated: return new Cue { Sound = Sfx.ActivateThud, Volume = 1f, Pitch = 1f, Burst = Burst.DustRing, Count = 40, Trauma = 0.45f, Punch = -4f, Flash = 0.3f };" }
+      ],
+      "recommendation": "Keep the activation on top (it is the climax). Reword the criterion to 'the loudest beat before the Uplink', which the numbers already meet (pod take 0.05, wave clear 0, camera 0.03). If kr0 wants the literal criterion, add a 0.15 flash to the breach rather than more shake.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "breach vs Uplink activation",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "Cracking a vault felt smaller than pressing the Uplink button" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "columns": ["beat", "trauma", "punch", "flash"], "rows": [["Activated", 0.45, -4, 0.3], ["Vault breach", 0.42, -2.5, 0], ["Extracted", 0.2, -5, 0.4], ["Pod taken", 0.05, -1.5, 0], ["Camera shot", 0.03, 0, 0]] },
+        "knobs": [ { "param": "breach flash", "file": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "now": "none", "try": "0.15 for the breacher" } ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "The camera choice is learned only after the breach: nothing says a camera means a walker",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "line": 35, "quote": "public static string Prompt(string useKey = \"E\") => \"HOLD \" + useKey + \" · \" + Crack;" },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "line": 362, "quote": "if (c.BrokenBy == local) feel.CameraFx.Shake.Add(0.03f);" },
+        { "path": "art/hardlight/playtest/vaults/after-netsight.png", "quote": "Legend row reads 'VAULT · RED LINE: CAMERA'; nothing ties a camera to the squad size." }
+      ],
+      "recommendation": "Show the price before the choice: the hold prompt gets a second line 'SQUAD 4 · 2 CAMERAS' that drops to 'SQUAD 2' as cameras fall; a shot camera flashes a 1 s 'CAMERA DOWN · SQUAD -1' on the call card; the legend row reads 'CAMERA: +1 WALKER'. Dz33's nudge line should name the cameras.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "approaching a watched door",
+        "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "Two walkers jumped me; I had no idea shooting those little cameras would have stopped them" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "prompt sub-line", "file": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "now": "HOLD E · CRACK VAULT", "try": "+ 'SQUAD n · k CAMERAS' (n = VaultFeel.SquadSize)" },
+          { "param": "camera-down call", "file": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "now": "sparks, Crack 0.4, trauma 0.03", "try": "add 1.0 s card 'CAMERA DOWN · SQUAD -1'" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "low",
+      "title": "The squad call card overlaps the street edge-arrow labels",
+      "evidence": [
+        { "path": "art/hardlight/playtest/vaults/after-breach.png", "quote": "'RESPONSE SQUAD INBOUND · 4' card runs into 'REPAIR 16x M' and 'REPAIR 193 M' and their cyan arrows at the lower right." },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "line": 413, "quote": "new Vector2(0, -250), new Vector2(820, 64)" }
+      ],
+      "recommendation": "Move the call card above the crosshair (y +200, under the wave line) or shrink it to 560 px; edge arrows own the lower band.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "breach + 0.35 s, squad call-out",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "The warning and the repair arrows were on top of each other" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [ { "param": "VaultCall anchor", "file": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "now": "(0, -250), 820 x 64", "try": "(0, +200), 600 x 56" } ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "medium",
+      "title": "The squad lands out of sight and unmarked, with no direction; risk of hits from nowhere",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/RaidVaults.cs", "line": 305, "quote": "// LandLo to LandHi from (x, z) in plan, out of every living mech's sight, never by the zone, reachable on foot for a walker. With none out of" },
+        { "path": "unity/Assets/Hardlight/Sim/RaidVaults.cs", "line": 299, "quote": "e.Trickle = true; e.Crack = true; e.Vault = vault; e.SquadAt = Tick;" }
+      ],
+      "recommendation": "Keep them unmarked in the sim, but give the view a direction: for 2 s after each squad drop, a small State-red edge tick toward the landing spot (EnemySpawn with Vault >= 0), and a ping on Netsight. The call card can carry an arrow toward the first drop.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "squad drop, 0 to 10 s after the breach",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "The card said four were coming, then a walker hit me from behind" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [ { "param": "squad drop edge tick", "file": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "now": "none (EnemySpawn cue only)", "try": "2 s red edge tick per unit with Vault >= 0" } ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "low",
+      "title": "Doors seal silently at activation; the podium vault can be lost without warning",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/RaidVaults.cs", "line": 97, "quote": "public bool VaultsSealed => Choosing || Phase >= ExtractPhase.Boss;" },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "line": 47, "quote": "/// The door glow with the doors sealed (from the Uplink's activation, Raid.VaultsSealed): dark, so a sealed door never invites a detour." }
+      ],
+      "recommendation": "When the Uplink lights with VaultsLeft > 0, say it once (Dz33 or toast 'VAULTS SEAL AT ACTIVATION · n LEFT'), and add 'VAULTS SEAL' under the terminal's hold prompt while any vault is shut. The seal itself is right (kr0's call); only the warning is missing.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "raid",
+        "beat": "Uplink lit to activation",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I was going to open the big one by the Uplink after, and it just went grey" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 1 },
+        "knobs": [ { "param": "seal warning", "file": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "now": "none", "try": "one card on Uplink lit when VaultsLeft > 0; prompt sub-line at the terminal" } ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-9",
+      "severity": "low",
+      "title": "Far vaults overrun the 20 s detour and do not glow from the route",
+      "evidence": [
+        { "path": "BOARD.md", "line": 174, "quote": "20 to 60 m off the route line (a detour of about 10 s each way)" },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "line": 28, "quote": "public const float GlowR = 40f, ConeR = 50f, HoldTickGap = 0.5f;" }
+      ],
+      "recommendation": "Either cap the street offset at 45 m in VaultSites or raise GlowR to 60 m so every street vault can be seen from the route; confirm with a timed autopilot detour on seeds 1 to 20.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "leaving the route for a street vault",
+        "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "That took ages and the wave moved on without me" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "columns": ["offset (m)", "walk there and back at 8 m/s (s)", "+ hold 3 s, cubes ~2 s, Netsight ~2 s", "glows from route?"], "rows": [[20, 5, 12, "yes"], [40, 10, 17, "edge"], [60, 15, 22, "no"]] },
+        "knobs": [
+          { "param": "street vault max offset", "file": "unity/Assets/Hardlight/Gen/VaultSites.cs", "now": "60 m", "try": "45 m" },
+          { "param": "GlowR", "file": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "now": "40 m", "try": "60 m" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-10",
+      "severity": "low",
+      "title": "Netsight keeps a cracked vault's watch lines solid red; the CRACKED label is hard to read",
+      "evidence": [
+        { "path": "art/hardlight/playtest/vaults/after-netsight.png", "quote": "Cracked vault: grey box, faint 'CRACKED' label, two solid red camera lines still drawn as if live." }
+      ],
+      "recommendation": "Once a vault is cracked or sealed, draw its watch lines grey and dashed like a shot camera's, and give the CRACKED/SEALED label the paper card behind it so it reads on the cyan grid.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "Netsight after a breach",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "Is that one still guarded or already done?" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [ { "param": "watch line style when vault Cracked", "file": "unity/Assets/Hardlight/Runtime/Ui/NetsightVaults.cs", "now": "red solid (unless camera shot)", "try": "grey dashed" } ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-11",
+      "severity": "low",
+      "title": "Close up, the camera cone becomes a red wash over the street, which reads as hostile",
+      "evidence": [
+        { "path": "art/hardlight/playtest/vaults/after-street.png", "quote": "A wide red translucent wedge covers the top-left third of the screen over the door; it looks like a danger zone." },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "line": 51, "quote": "public static float Cone(float d) => d >= ConeR ? 0f : Mathf.Clamp01((ConeR - d) / 15f);" }
+      ],
+      "recommendation": "Fade the cone near the camera as well as far from it (full at 15 to 40 m, down to 0.3 under 10 m), or draw only its rim lines when the mech is close; the lens dot carries the read up close.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "walking up to a watched door",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I thought the red area was going to hurt me" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [ { "param": "VaultFeel.Cone near fade", "file": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.cs", "now": "rises to 1 inside 35 m", "try": "x Clamp01(0.3 + (d - 4) / 10)" } ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-12",
+      "severity": "low",
+      "title": "Campaign: on First Light replays all four vaults are worth about two thirds of a mission, so skipping feels like a loss",
+      "evidence": [
+        { "path": "BOARD.md", "line": 175, "quote": "All four at alert 1 = 55 cubes against a typical alert-1 extract of 60 to 100" },
+        { "path": "design/gdd.md", "line": 661, "quote": "a solo pilot keeps redoing it until op 2 plays" },
+        { "path": "unity/Assets/Hardlight/Sim/RaidVaults.cs", "line": 350, "quote": "if (!vaultsTouched) return;   // an untouched raid hashes as before GDD-D166" }
+      ],
+      "recommendation": "The skip-is-not-punished criterion passes in the rules (an untouched raid plays and hashes as before). Do watch the feel: run a sweep of First Light with 0, 2 and 4 vaults (scrap a minute, deaths) before op 2; if four is the obvious best every run, cut the street stash to 8.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "First Light replays before op 2",
+        "dimension": "reward_cadence",
+        "risk": { "type": "disengagement", "player_moment": "I have to clear all four vaults every run or I'm wasting it" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [ { "param": "VaultTune.StreetCubes", "file": "unity/Assets/Hardlight/Sim/RaidVaults.cs", "now": "10", "try": "8 if the sweep shows 4 vaults always wins" } ],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "Nothing was played: no live hold, breach, squad fight or co-op pair; every 'feel' grade is from stills or numbers",
+    "The breach burst, siren mix and held frame in motion (no video); the pile-bunker, winch, buster and plasma breaches",
+    "Squad walker catch-up (3.5) and the 30 s no-leash in play; the cap of 5 or 6 under a chained breach",
+    "Co-op: the partner's read of a remote breach, the shared hold ring, two crate items in one mission",
+    "Reduced-effects pass (F8) and the Dz33 VaultNearby line (not written yet; fallback toast graded)",
+    "RAG queries not run (no Bash): lore:ask 'State vault' and 'response squad'; art:find 'vault door' and 'State camera'"
+  ]
+}
