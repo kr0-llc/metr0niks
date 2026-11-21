@@ -5,7 +5,7 @@ using Hardlight.Sim;
 namespace Hardlight.Dev
 {
     // The Foundry hazards (slice 8, BOARD "Foundry hazards: plan"): list them, bring the gallery's legs down, topple the chimney, spill a pool
-    // (steam was dropped, GDD-D158). Solo only (NetPolicy.Off): each one calls a sim entry point in RaidHazards.cs on the local raid. Registered by RegisterHazard
+    // (steam was dropped, GDD-D160). Solo only (NetPolicy.Off): each one calls a sim entry point in RaidHazards.cs on the local raid. Registered by RegisterHazard
     // at the end of Register, so DevConsole.cs keeps one line.
     public sealed partial class DevConsole
     {

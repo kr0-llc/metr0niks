@@ -50,7 +50,7 @@ namespace Hardlight.Sim
         public float TeamHpShare = 2f / 3f, TeamMinGap = 8f, TeamHopLo = 6f, TeamHopHi = 9f;
         // ---- hazards (slice 8)
         public float PoolSize = 6f, PoolTime = 8f, PoolEnemyDps = 25f, PoolMechDps = 10f, PoolHeat = 8f;
-        public float VentCue = 1f, VentJet = 4f, VentCalm = 6f, VentCool = 10f;   // unused, GDD-D158 (steam dropped)
+        public float VentCue = 1f, VentJet = 4f, VentCalm = 6f, VentCool = 10f;   // unused, GDD-D160 (steam dropped)
         // ---- the Strike's later additions (slice 5; new numbers go here, at the end)
         public float CollapseR = 2f;                     // base chunks within this of a support's footprint go with it (a chimney stands on two street blocks), and so does every chunk stacked over them
         public float PickupR = 4f;                       // a mech within this of the lit pickup can hold E to extract

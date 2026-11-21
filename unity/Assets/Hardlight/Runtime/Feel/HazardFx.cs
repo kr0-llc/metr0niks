@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace Hardlight.Runtime.Feel
 {
-    // The Foundry hazards (slice 8, GDD-D131 as changed by D158 no steam, D159 supports fall only to a charge, D160 6 m pools; BOARD.md "Foundry hazards"
+    // The Foundry hazards (slice 8, GDD-D131 as changed by D160 no steam, D161 supports fall only to a charge, D162 6 m pools; BOARD.md "Foundry hazards"
     // Juicer brief and its Delta). Views only (TDD-D16): it reads Raid.Pools, Raid.InPool, Raid.Strikes (a planted charge) and District.ToppleStep/ToppleT/
     // ToppleStack/ToppleFall/ToppleGroup, and the hazard events, and never writes a rule. FeelCues is silent for PoolStart, PoolEnd, ChimneyTopple and
     // MechHit B 8 and a slag pulse's EnemyHit (B Raid.SlagHitB) (HazardCues.Owns), and, with the raid in hand, for the lay-down's ChunkFalls
@@ -16,7 +16,7 @@ namespace Hardlight.Runtime.Feel
     //            "CRUSHED x N" chip over the pool, open while it burns, with a pink scrap burst at the body (GF-7)
     //   my slag  the first slag hit after a gap: one damage flash and a sizzle; then an orange burn edge and a hiss every BurnHissEvery s while it
     //            burns, no flash per pulse (GF-8)
-    //   chimney  a faint dashed lane on the fall rect from the charge planted at the stack's site (GF-10, D159); footprint and lane red through the creak
+    //   chimney  a faint dashed lane on the fall rect from the charge planted at the stack's site (GF-10, D161); footprint and lane red through the creak
     //            and the swing; a ghost of the stack swings onto the lane over ChimneySwing and is gone on the sim's lay-down (B 2), which plays the boom,
     //            the dust run and the shake, and clears the stack's riding dressing, kit skin and cracks (review S1)
     // Pooled: at most MaxPools pool views, built once a raid; no allocation per frame. Never strobes.
@@ -83,7 +83,7 @@ namespace Hardlight.Runtime.Feel
         /// A kill at (x, y, z) (EnemyKilled's point: the body's centre) counts for the pool when it lies over the square and near its floor.
         public static bool KilledIn(SlagPool p, float x, float y, float z, float reachY) => p != null && p.Contains(x, z) && y >= p.Y - 1f && y <= p.Y + reachY + 6f;
 
-        /// What the chimney's lane shows: nothing, a faint dash once the charge is planted at the stack's site (GF-10, D159), red through the creak and the swing, nothing once it is down.
+        /// What the chimney's lane shows: nothing, a faint dash once the charge is planted at the stack's site (GF-10, D161), red through the creak and the swing, nothing once it is down.
         public enum Lane : byte { None, Dashed, Red, Down }
         public static Lane LaneFor(int step, bool planted) => step >= 2 ? Lane.Down : step >= 0 ? Lane.Red : planted ? Lane.Dashed : Lane.None;
         public static float LaneAlpha(float time, bool reduced) => reduced ? LaneFill : LaneFill * (0.75f + 0.25f * Mathf.Sin(time * LaneHz * 2f * Mathf.PI));
@@ -94,7 +94,7 @@ namespace Hardlight.Runtime.Feel
         /// The ghost's length: from the stack's east face (its hinge) to the fall rect's far end, so its tip lands where the sim's tip lands.
         public static float ProxyLength(Hardlight.Gen.Rect2 stack, Hardlight.Gen.Rect2 fall) => Mathf.Max(1f, fall.X1 - stack.X1);
 
-        /// True while a Strike charge is planted on a chunk of the chimney's group (site 2): since D159 the only way the stack can fall (the dashed lane).
+        /// True while a Strike charge is planted on a chunk of the chimney's group (site 2): since D161 the only way the stack can fall (the dashed lane).
         public static bool StackPlanted(Raid raid)
         {
             if (raid == null || !raid.District.HasTopple || raid.District.ToppleStep >= 0) return false;
@@ -124,7 +124,7 @@ namespace Hardlight.Runtime.Feel
             return false;
         }
 
-        /// The heat bar's edge for the local pilot (GF-8; the HlHud hook reads it): slag orange while it stands in a pool (D158: no steam tint).
+        /// The heat bar's edge for the local pilot (GF-8; the HlHud hook reads it): slag orange while it stands in a pool (D160: no steam tint).
         public static bool HeatBarEdge(Raid raid, int local, out Color colour)
         {
             colour = default;

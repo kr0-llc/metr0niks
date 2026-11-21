@@ -169,7 +169,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(r.Tune.ChargeMechDmg, a0 - m.Armor, 0.01f, "a mech under the collapse takes ChargeMechDmg, once, in place of LandMechDmg");
         }
 
-        // GDD-D159: a support falls only to its charge. Fire on the chimney's base leaves it standing at full health and the site open, unpaid.
+        // GDD-D161: a support falls only to its charge. Fire on the chimney's base leaves it standing at full health and the site open, unpaid.
         [Test] public void ASupportShotBeforePlanting_Holds_AndTheSiteStaysOpen()
         {
             var r = Make(4, 1, t => t.FuseTime = 1f); r.ClearEnemies();
