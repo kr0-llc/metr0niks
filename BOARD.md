@@ -458,6 +458,15 @@ Not built: the lurker's "red strip dims" (its strip is `EnemyView.Tripo.cs`'s te
 - **Should fix:** the spur fence can never be placed (rail band grown 4 m); `PlaceBridge` skips the street check K7 asserts; tie `BridgeChunk` to `HlTune.UpperChunk`; the held-end sim test breaks the bridge's own chunks; the bridge walk on a 3 m joint, the jet and walker nav; K8 per point; K11 lines to lane and disc; K14 roof pockets; a test for `PlaceH6`; 32 vs 33 bridge seeds.
 - **For the city-planner and kr0 (to Open questions if round 3 leaves them):** the bridge wording; H6 never fits; K6 north street; K8 three-of-five; the 10 m mark ring that empties H1; the 3 m vs 4 m top band against floors 4-7 and cap 25; flues against the half-height rule.
 
+**City planning, slice 4a review (city-planner, 2026-11-20).** s13 reworded (uncommitted): bridge held by one hall, 1-3 m joint, plain blocks not a span, crossed on foot, no skin over the joint; housing top band 3 m, tenements 4-6 floors; lots kept 10 m off marks and off perch, sniper and turret lines, sliding down to a 12 m lot; mark-ring and keep-out front cells are allowed K6 gaps, packer shortfall is a miss; the north street measured at the north row's face line; H6 on the free part of an empty slot (rail band trimmed out, at least 12 x 12 m); half-height binds housing and fillers, flues go through K8; K8 is per-point non-regression. The implementer tests:
+- **K6:** misses = unbuilt front cells outside hall gaps, one 8 m alley per 48 m, a yard gate, a mark's 10 m ring or a keep-out; a free run under the 12 m lot is a miss once the alley is spent; log the held share per rect; hall rows on the avenue, the canyon street and the north street (within 10 m of the north row's face line) >= 70 %, housing >= 80 %. If H1 still fails, that case goes pending naming this note.
+- **H1 lines:** no housing cell on any Perch, SniperSpot or Turret line to the lane or the disc (integer sampling).
+- **H6:** `PlaceH6` on the free part of the slot; assert it builds on the seeds where the south row's east slot is empty, or log which seeds and why.
+- **Floors:** tenement 19, 22 or 25 m (4 + 3n + 3, n 4-6); workshop <= 16.
+- **K7:** street and canyon-street check in `PlaceBridge`; joint 1-3 m; sim: a mech walks the 3 m joint without the jet; breaking the holding hall's chunks only drops the bridge; the far hall going leaves it.
+- **K8:** for every point and target, clear with structure off implies clear with it on; no housing or filler over half a stack or tower within 96 m.
+- **For kr0, only if H6 still never builds on seeds 1-60:** keep H6 as "builds when a slot is free" or drop it from "all six".
+
 ## Last 5 decisions
 
 - [GDD-D153](decisions/gdd-decisions.md) (kr0, 2026-11-20, Review Desk, with kr0's change): every non-mission op step is an Unknown stop and checkpoint: Chapel, Night Bazaar or Meet the Defector, equal odds, one of each per op, drawn anew each run.
