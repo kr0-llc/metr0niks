@@ -22,3 +22,15 @@ out = np.dstack([o.astype('uint8'), (a*255).astype('uint8')])
 Image.fromarray(out, 'RGBA').crop((x0, y0, x1, y1)).save(f'game/{s}/dust.png')
 json.dump({'x': x0, 'y': y0, 'w': x1-x0, 'h': y1-y0}, open(f'game/{s}/dust.json', 'w'))
 print(s, 'dust', x1-x0, y1-y0, 'coverage', round(a.mean()*100, 1), '%')
+
+# r8c: "rest" layer = the canon panel's own pixels behind and between the Breaker's limbs (mech silhouette grown 41 px, minus the Breaker), so the landed frame is the concept again, not the patched fill
+from PIL import ImageDraw, ImageChops
+src = open('clean-plate.py').read(); i = src.index('MECH = {'); j = src.index('}[scene]', i)
+exec('import sys\nscene = %r\n' % s + src[i:j] + '}[scene]', globals())
+mk = Image.new('L', (1920, 1080), 0); ImageDraw.Draw(mk).polygon([tuple(p) for p in MECH], fill=255); mk = mk.filter(ImageFilter.MaxFilter(41)).filter(ImageFilter.GaussianBlur(3))
+ra = np.asarray(mk) / 255.0 * (1 - ba)
+ra = np.asarray(Image.fromarray((ra*255).astype('uint8')).filter(ImageFilter.GaussianBlur(1.0)))
+ys, xs = np.where(ra > 0); X0, X1, Y0, Y1 = xs.min(), xs.max() + 1, ys.min(), min(ys.max() + 1, 1080)
+Image.fromarray(np.dstack([o.astype('uint8'), ra]), 'RGBA').crop((X0, Y0, X1, Y1)).save(f'game/{s}/rest.png')
+json.dump({'x': int(X0), 'y': int(Y0), 'w': int(X1 - X0), 'h': int(Y1 - Y0)}, open(f'game/{s}/rest.json', 'w'))
+print(s, 'rest', X1 - X0, Y1 - Y0)
