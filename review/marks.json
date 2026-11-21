@@ -4907,7 +4907,8 @@
       "submission": "sub-20261121015512-174",
       "rev": "a93652a7",
       "at": "2026-11-21T01:50:59.703Z",
-      "done": false
+      "done": false,
+      "done_note": "Checked 2026-11-21 (research/2026-11-21-branch-cleanup.md, Result): 46 branches to delete, 3 kept with work missing from main. The cloud session may not delete branches (403); kr0 runs the one git push --delete line in the note."
     },
     "q-crack-death": {
       "mark": "Keep the points (recommended)",
@@ -4952,7 +4953,8 @@
       "submission": "sub-20261121015512-174",
       "rev": "43e01de2",
       "at": "2026-11-21T01:51:48.133Z",
-      "done": false
+      "done": true,
+      "done_note": "GDD-D90 Retired, moved to archive/gdd-decisions-2026-11-21.md (2026-11-21)."
     },
     "q-splash-underpass-r9": {
       "mark": "Use the dark reveal instead",
@@ -4961,7 +4963,8 @@
       "submission": "sub-20261121015512-174",
       "rev": "9481f7e9",
       "at": "2026-11-21T01:45:15.202Z",
-      "done": false
+      "done": true,
+      "done_note": "Dark reveal made the underpass splash (r9, -tilt files kept unused); question answered."
     }
   }
 }
