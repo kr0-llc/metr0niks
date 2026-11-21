@@ -29,7 +29,23 @@ namespace Hardlight.Runtime
         Hardlight.InkKit.Breaker b;
         bool r5; float torYaw, tu; Vector3 torPivot, torAt;
 
+        // A point of the mounted torso (fractions of its bounds), slimmed with it in r5/r6.
+        Vector3 TorsoPoint(TripoAsset tor, Vector3 uvw)
+        {
+            var p = TripoKit.Point(tor, torYaw, TorsoScale, torPivot, torAt, uvw);
+            if (!r5) return p;
+            var d = p - torAt; return torAt + new Vector3(d.x * R5.TorsoWidth, d.y, d.z * R5.TorsoWidth);
+        }
+
         static Material Grade(Material m) { TripoKit.GradeCrew(m); return m; }
+        // Narrows a mounted mesh by w across its width and depth about its pivot point (r6: the torso 0.9 wide and deep). The yaw is about Y,
+        // so an equal scale on the mesh's X and Z is the same scale on the oriented X and Z.
+        static void Slim(Transform t, TripoAsset a, float yaw, float scale, Vector3 uvw, Vector3 target, float w)
+        {
+            var s = new Vector3(scale * w, scale, scale * w);
+            t.localScale = s;
+            t.localPosition = target - Vector3.Scale(s, TripoKit.Frac(TripoKit.Oriented(a, yaw), uvw));
+        }
         // An r5 part's vertices are in torso units about its own pivot (export-unity.py): scale by tu, mirror X for the left leg.
         static void Hang(Transform pivot, TripoAsset a, float tu, int side, Material m, string name)
         {
@@ -43,8 +59,11 @@ namespace Hardlight.Runtime
         /// point (0.5, 0, 0.5), with glTF's X flipped to Unity's. The legs stay centred under the rig; the torso shifts to sit on the pelvis.
         public static class R5
         {
-            public const float TorsoYaw = -5f;                                               // glTF +5 (the centreline fix) is -5 about Unity's Y
-            public static readonly Vector3 HipR = new Vector3(0.20941f, -0.11325f, 0.08475f), HipL = new Vector3(-0.35736f, -0.1092f, 0.08475f);
+            public const float TorsoYaw = -5f;
+            /// r6 proportions (kr0 keep 2026-11-21, against the canon turnaround): the torso 0.9 wide and deep, arms and weapons 1.7x.
+            /// The thigh (1.25x) and shin (1.7x) girth is baked into the GLBs.
+            public const float TorsoWidth = 0.9f, ArmScale = 1.7f;                                               // glTF +5 (the centreline fix) is -5 about Unity's Y
+            public static readonly Vector3 HipR = new Vector3(0.217f, -0.11325f, 0.08225f), HipL = new Vector3(-0.34977f, -0.1092f, 0.08225f);   // r6 (torso 0.9 wide and deep)
             public const float ThighLength = 0.45f, ShinToSole = 0.45f, SoleY = -1.01325f;
             public static readonly Vector3 TorsoBase = new Vector3(0.5f, 0f, 0.5f);
             public const float HipY = -0.1f;                                                 // the rig's hip joints sit 0.1 under the Hips pivot
@@ -145,7 +164,7 @@ namespace Hardlight.Runtime
             ventMat = new Material(PInk.Glow(MechSkins.Cyan, 2.6f, MechSkins.Cyan)) { name = "skin vent" };   // own copy: PInk.Glow is a shared cache
             foreach (var uvw in new[] { VentL, VentR })
             {
-                var at = TripoKit.Point(tor, yaw, TorsoScale, torPivot, torAt, uvw);
+                var at = TorsoPoint(tor, uvw);
                 var v = PInk.Cyl(vents, at, VentSize, 0.08f, ventMat, new Vector3(90, 0, 0));
                 v.GetComponent<MeshRenderer>().renderingLayerMask |= Feel.HlLook.ActorLayer;   // a lamp left out of the actor mask gets inked over
             }
@@ -179,9 +198,11 @@ namespace Hardlight.Runtime
             r5 = pel != null && thi5 != null && shn5 != null && b.Hips.Find("ThighL") != null && b.Hips.Find("ThighR") != null;
             torYaw = yaw[0]; torPivot = TorsoPivot; torAt = TorsoAt;
             if (r5) R5.SeatTorso(tor, yaw[0], TorsoScale, out torYaw, out torPivot, out torAt, out tu);
-            parts.Add(TripoKit.Mount(b.TorsoPitch, tor, torYaw, TorsoScale, torPivot, torAt, mTor, "tripo torso"));
-            socketL = TripoKit.Point(tor, torYaw, TorsoScale, torPivot, torAt, SocketL);
-            socketR = TripoKit.Point(tor, torYaw, TorsoScale, torPivot, torAt, SocketR);
+            var torGo = TripoKit.Mount(b.TorsoPitch, tor, torYaw, TorsoScale, torPivot, torAt, mTor, "tripo torso");
+            if (r5) Slim(torGo.transform, tor, torYaw, TorsoScale, torPivot, torAt, R5.TorsoWidth);
+            parts.Add(torGo);
+            float arm = r5 ? R5.ArmScale : 1f;
+            socketL = TorsoPoint(tor, SocketL); socketR = TorsoPoint(tor, SocketR);
             BuildVents(tor, torYaw);
 
             // arms: a pivot at each shoulder socket that copies the rig's arm pose (recoil, wind-back), the mesh hung from its shoulder
@@ -192,16 +213,16 @@ namespace Hardlight.Runtime
             {
                 var mHou = TripoKit.MakeMaterial(hou, net); var mBar = TripoKit.MakeMaterial(bar, net);
                 TripoKit.GradeCrew(mHou); TripoKit.GradeCrew(mBar); Skin(mHou); Skin(mBar);
-                miniMesh = TripoKit.Mount(armL, hou, yaw[(int)TripoPart.Housing], HousingScale, HousingShoulder, Vector3.zero, mHou, "tripo minigun housing").transform;
-                var muzzle = TripoKit.Point(hou, yaw[(int)TripoPart.Housing], HousingScale, HousingShoulder, Vector3.zero, HousingMuzzle);
+                miniMesh = TripoKit.Mount(armL, hou, yaw[(int)TripoPart.Housing], HousingScale * arm, HousingShoulder, Vector3.zero, mHou, "tripo minigun housing").transform;
+                var muzzle = TripoKit.Point(hou, yaw[(int)TripoPart.Housing], HousingScale * arm, HousingShoulder, Vector3.zero, HousingMuzzle);
                 barrelPivot = PInk.Pivot(armL, "tripo barrels", muzzle);
-                TripoKit.Mount(barrelPivot, bar, yaw[(int)TripoPart.Barrels], BarrelScale, BarrelSeat, Vector3.zero, mBar, "tripo barrel cluster");
+                TripoKit.Mount(barrelPivot, bar, yaw[(int)TripoPart.Barrels], BarrelScale * arm, BarrelSeat, Vector3.zero, mBar, "tripo barrel cluster");
                 barrelAt = muzzle;
             }
-            else miniMesh = TripoKit.Mount(armL, mini, yaw[1], MinigunScale, MinigunPivot, Vector3.zero, mMini, "tripo minigun").transform;
+            else miniMesh = TripoKit.Mount(armL, mini, yaw[1], MinigunScale * arm, MinigunPivot, Vector3.zero, mMini, "tripo minigun").transform;
             miniAt = miniMesh.localPosition; parts.Add(armL.gameObject);
             armR = PInk.Pivot(b.TorsoPitch, "tripo armR", socketR);
-            bunkerMesh = TripoKit.Mount(armR, bun, yaw[2], BunkerScale, BunkerPivot, Vector3.zero, mBun, "tripo bunker").transform;
+            bunkerMesh = TripoKit.Mount(armR, bun, yaw[2], BunkerScale * arm, BunkerPivot, Vector3.zero, mBun, "tripo bunker").transform;
             bunkerAt = bunkerMesh.localPosition; parts.Add(armR.gameObject);
 
             // legs: v2 puts a thigh on each rig hip pivot and a shin on each rig Shin pivot, so the knee folds with the rig's walk cycle;
