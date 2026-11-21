@@ -1,6 +1,6 @@
 # Elite walker (the Riot Captain)
 
-Government unit for Hardlight Raid. The Elite of the State police walkers: an upright officer torso on a four-legged ram base, about 9 m (1.3 x the walker). Concept picked by kr0 on 18 November 2026 (thread: "go with centaur. it's great."), replacing the recoloured police walker. Spec: `art/specs/ASSET-075-elite-walker.md`; meshes and rig: `art/hardlight/meshes/elite/`; lore: `lore/enemies/enemy.police-walker.md` (the Elite is its officer; no entry of its own yet).
+Government unit for Hardlight Raid. The Elite of the State police walkers: an upright officer torso on a four-legged ram base, about 9 m (1.3 x the walker). Concept picked by kr0 on 18 November 2026 (thread: "go with centaur. it's great."), replacing the recoloured police walker. Spec: `art/specs/ASSET-075-elite-walker.md`; meshes and rig: `art/hardlight/meshes/elite/`; lore: `lore/enemies/enemy.riot-captain.md` (canon, LORE-D11; the police walkers' officer, see `lore/enemies/enemy.police-walker.md`).
 
 | File | What it is |
 | --- | --- |

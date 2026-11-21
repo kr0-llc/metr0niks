@@ -2487,23 +2487,23 @@
       ],
       "links": [
         "art/specs/ASSET-055-ui-drop-splash-mockups.md",
-        "art/drafts/ASSET-055/r9b/game/README.md",
+        "art/drafts/ASSET-055/_retired/r9b/game/README.md",
         "art/ui/canon/drop-splash-underpass-v1.jpeg"
       ],
       "images": [
-        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-open.jpg",
-        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-fall.jpg",
-        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-game-poster.jpg"
+        "art/drafts/ASSET-055/_retired/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-open.jpg",
+        "art/drafts/ASSET-055/_retired/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-fall.jpg",
+        "art/drafts/ASSET-055/_retired/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-game-poster.jpg"
       ],
       "videos": [
-        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-game.mp4",
-        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker.mp4"
+        "art/drafts/ASSET-055/_retired/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-game.mp4",
+        "art/drafts/ASSET-055/_retired/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker.mp4"
       ],
       "from": "art-director",
       "added": "2026-11-21",
       "status": "answered",
       "answered": "2026-11-21",
-      "answer": "Keep, build it (kr0, Review Desk 2026-11-21). r9b is the Undercity drop splash: the Breaker falls into the regenerated empty plate and the landed frame is the concept. r10 is retired (art/drafts/ASSET-055/_retired/r10). Next: the smelter row and freight yard get the same treatment (run r11), and the game wiring waits for kr0's PC."
+      "answer": "kr0 2026-11-21 08:30Z in the UI thread: \"r10 looks good\". r9b retired to art/drafts/ASSET-055/_retired/r9b."
     },
     {
       "id": "q-camp-box-dash",
@@ -2546,6 +2546,64 @@
       "status": "answered",
       "answered": "2026-11-21",
       "answer": "Loses the mission like any wipe (kr0, Review Desk 2026-11-21). Not built yet: the Convoy wipe rules (GDD-D156) are being redesigned with kr0 in a separate thread, which carries this answer."
+    },
+    {
+      "id": "q-splash-r11",
+      "kind": "question",
+      "title": "Drop splash r11: smelter row and freight yard, the Breaker drops in like the Undercity",
+      "ask": "You kept r9b for the Undercity. The other two scenes now do the same: Scenario regenerated the empty street (30 CU each, 60 total), the Breaker falls in at 0.60 s, the painted dust punches out, and the last frame is the canon still. Convoy (smelter row) and Sabotage (freight yard) show their own head line, button and job line. Look at the game cuts (2.5 s). If they are good, the three scenes are ready for the build (needs your PC).",
+      "options": [
+        "Keep both, build them",
+        "Changes first (say what in the note)"
+      ],
+      "links": [
+        "art/specs/ASSET-055-ui-drop-splash-mockups.md",
+        "art/drafts/ASSET-055/r11/game/README.md"
+      ],
+      "images": [
+        "art/drafts/ASSET-055/r11/ASSET-055-r11-foundry-belt-convoy-breaker-game-poster.jpg",
+        "art/drafts/ASSET-055/r11/ASSET-055-r11-foundry-belt-sabotage-breaker-game-poster.jpg"
+      ],
+      "videos": [
+        "art/drafts/ASSET-055/r11/ASSET-055-r11-foundry-belt-convoy-breaker-game.mp4",
+        "art/drafts/ASSET-055/r11/ASSET-055-r11-foundry-belt-sabotage-breaker-game.mp4",
+        "art/drafts/ASSET-055/r11/ASSET-055-r11-foundry-belt-convoy-breaker.mp4",
+        "art/drafts/ASSET-055/r11/ASSET-055-r11-foundry-belt-sabotage-breaker.mp4"
+      ],
+      "from": "art-director",
+      "added": "2026-11-21",
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Superseded (kr0, 08:30Z in the UI thread: \"r10 looks good\"): the dark reveal is the splash. Smelter row and freight yard now follow r10 in run r12 (art/drafts/ASSET-055/r12); r11 stays as the lighter, unused version."
+    },
+    {
+      "id": "q-splash-r12",
+      "kind": "question",
+      "title": "Drop splash r12: smelter row and freight yard with the dark reveal",
+      "ask": "You kept r10 for the Undercity. The other two now match it: night until the 0.60 s landing with the lamps lit, then the flash, shake and painted dust, ending on the concept still. Convoy (smelter row) and Sabotage (freight yard) each show their own head line, button and job line. The 2.5 s game cuts are the build's pace. If you keep them, all three scenes are ready to build (needs your PC).",
+      "options": [
+        "Keep both, build them",
+        "Changes first (say what in the note)"
+      ],
+      "links": [
+        "art/specs/ASSET-055-ui-drop-splash-mockups.md",
+        "art/drafts/ASSET-055/r12/game/README.md"
+      ],
+      "images": [
+        "art/drafts/ASSET-055/r12/ASSET-055-r12-foundry-belt-convoy-breaker-game-poster.jpg",
+        "art/drafts/ASSET-055/r12/ASSET-055-r12-foundry-belt-sabotage-breaker-game-poster.jpg"
+      ],
+      "videos": [
+        "art/drafts/ASSET-055/r12/ASSET-055-r12-foundry-belt-convoy-breaker-game.mp4",
+        "art/drafts/ASSET-055/r12/ASSET-055-r12-foundry-belt-sabotage-breaker-game.mp4",
+        "art/drafts/ASSET-055/r12/ASSET-055-r12-foundry-belt-convoy-breaker.mp4",
+        "art/drafts/ASSET-055/r12/ASSET-055-r12-foundry-belt-sabotage-breaker.mp4"
+      ],
+      "from": "art-director",
+      "added": "2026-11-21",
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "kr0 2026-11-21 on the Review Desk (sub-20261121095955-496): \"Keep both, build them\". r12 is the smelter row and freight yard splash; recorded in art/specs/ASSET-055-ui-drop-splash-mockups.md. Build needs kr0's PC."
     }
   ]
 }

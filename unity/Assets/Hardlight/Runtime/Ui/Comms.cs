@@ -327,6 +327,39 @@ namespace Hardlight.Runtime.Ui
         public void Clear() { Current = CommsBeat.None; Waiting = CommsBeat.None; Shown = 0f; }
     }
 
+    // The Krew card takes over the HUD's old words for the same moment (UI follow-ups, kr0 2026-11-21): when it says NetsightReady, Overheat,
+    // EliteInbound or CrateOpened, the toast for that event and the tip for that moment stay quiet, so the player reads one message. A beat
+    // the lines have no words for is not said (CommsCard.Feed gives None), so the old toast or tip stays as the fallback. View only.
+    public sealed class CommsTakeover
+    {
+        int crateBy = -1;   // the pilot whose crate pick the card said: the CrateOpened right behind it (same tick) toasts nothing
+
+        /// The HUD's own toast for this event stays quiet: said is what CommsCard.Feed returned for the same event.
+        public bool Quiet(in HlEvent e, CommsBeat said)
+        {
+            switch (e.Type)
+            {
+                case HlEv.Overheat: return said == CommsBeat.Overheat;
+                case HlEv.EnemySpawn: return said == CommsBeat.EliteInbound;
+                case HlEv.CratePicked: crateBy = said == CommsBeat.CrateOpened ? e.A : -1; return false;
+                case HlEv.CrateOpened: { bool q = crateBy >= 0 && crateBy == e.A; crateBy = -1; return q; }
+                default: return false;
+            }
+        }
+
+        /// The moment tip or nudge a beat says in the Krew's words (null: none): the HUD tells TipNudges.KrewSaid.
+        public static TipId? TipFor(CommsBeat b)
+        {
+            switch (b)
+            {
+                case CommsBeat.NetsightReady: return TipId.Netsight;
+                case CommsBeat.Overheat: return TipId.Overheat;
+                case CommsBeat.EliteInbound: return TipId.Elite;
+                default: return null;
+            }
+        }
+    }
+
     // The card: a paper strip with the speaker's square portrait on the left, their name on a tag in their colour, and the line typed on
     // (TipCardState's wipe and typing) with a block cursor. A small slide-in from the left; none under reduced effects (F8). Frames are built
     // once per line; per frame it only picks one.
@@ -397,8 +430,19 @@ namespace Hardlight.Runtime.Ui
         public CommsBeat Showing => Queue.Current;
         public string LineShown => line;
 
-        /// Feed every sim event (before any partner filter: the comms are the crew's, not one pilot's).
-        public void Feed(in HlEvent e, bool reduced) => Queue.Push(Picker.Note(e), reduced);
+        /// Feed every sim event (before any partner filter: the comms are the crew's, not one pilot's). Returns the beat the card takes for it
+        /// (None: no beat, or the lines have no words for it, so the HUD's own toast or tip stays: CommsTakeover).
+        public CommsBeat Feed(in HlEvent e, bool reduced)
+        {
+            var b = Picker.Note(e);
+            if (b == CommsBeat.None || Queue.Lines(b) == null) return CommsBeat.None;
+            Queue.Push(b, reduced);
+            return b;
+        }
+
+        /// The beat the card took from the local pilot's own moments on the last Tick (NetsightReady, InReach, ZonePaused), None when it had
+        /// no words or nothing came.
+        public CommsBeat Watched { get; private set; }
 
         /// The card's offset left of its place while it slides in (0 under reduced effects, and once open).
         public static float Slide(float alpha, bool reduced) => reduced ? 0f : SlideIn * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(alpha)));
@@ -408,7 +452,9 @@ namespace Hardlight.Runtime.Ui
         {
             if (!ReferenceEquals(r, raid)) { raid = r; Picker.Clear(); Queue.Clear(); frames = null; lineFor = CommsBeat.None; line = null; }
             Picker.Raid = r; Picker.LocalIdx = m != null ? m.Idx : -1;
-            Queue.Push(Picker.Watch(r, m, canCast), reduced);
+            var w = Picker.Watch(r, m, canCast);
+            Watched = w != CommsBeat.None && Queue.Lines(w) != null ? w : CommsBeat.None;
+            Queue.Push(w, reduced);
             Queue.Step(dt, reduced);
             var now = Queue.Current;
             bool started = now != CommsBeat.None && now != lineFor;   // a beat Feed started between frames counts as new on this frame

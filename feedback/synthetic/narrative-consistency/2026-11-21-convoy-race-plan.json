@@ -1,0 +1,575 @@
+{
+  "agent": "narrative-consistency",
+  "request_id": "2026-11-21-convoy-race-plan",
+  "date": "2026-11-21",
+  "mode": "plan",
+  "brief": {
+    "question": "Does LORE-D9 (kill-code, burnt link, sealed pilot, Relink spike) fit the bible, factions, Night Bazaar, extraction and no-revive rules? Does the Convoy's lockdown/sealed/impounded fiction fit the State? What happens to sealed pilots when a mission is lost?",
+    "scope": [
+      "decisions/lore-decisions.md#LORE-D9",
+      "design/plans/2026-11-21-convoy-race.md",
+      "lore/bible.md",
+      "lore/places/place.night-bazaar.md",
+      "lore/factions/faction.government.md",
+      "lore/places/place.garage.md",
+      "design/gdd.md#co-op"
+    ],
+    "budget": {
+      "max_findings": 10
+    }
+  },
+  "inputs_read": [
+    {
+      "path": "lore/bible.md"
+    },
+    {
+      "path": "lore/style.md"
+    },
+    {
+      "path": "decisions/lore-decisions.md"
+    },
+    {
+      "path": "design/plans/2026-11-21-convoy-race.md"
+    },
+    {
+      "path": "lore/places/place.night-bazaar.md"
+    },
+    {
+      "path": "lore/factions/faction.government.md"
+    },
+    {
+      "path": "lore/factions/faction.crew.md"
+    },
+    {
+      "path": "lore/places/place.garage.md"
+    },
+    {
+      "path": "lore/places/place.extraction-point.md"
+    },
+    {
+      "path": "lore/terms/term.netsight.md"
+    },
+    {
+      "path": "lore/characters/char.dao-mandela.md"
+    },
+    {
+      "path": "design/gdd.md"
+    },
+    {
+      "path": "decisions/gdd-decisions.md"
+    },
+    {
+      "path": "design/concepts/01-hardlight-raid.md"
+    },
+    {
+      "path": "content/text/_proposed/2026-11-06-state-bot-catchphrases.yaml"
+    }
+  ],
+  "verdict": "concerns",
+  "summary": "LORE-D9 fits well: a black-market chip from Bazaar fixers suits canon place.night-bazaar and Dao, and a sealed living pilot explains D136 and no revive. Gaps: where the kill-code fires from (Krew-held nodes, Blackout), the 'garage bench' with no garage mid-op, and the lost-mission fate. The Convoy's lockdown and impound fit the State; 'district sealed' revives a dropped canon word.",
+  "findings": [
+    {
+      "id": "NC-1",
+      "severity": "high",
+      "title": "'District sealed' brings back the seal idea canon dropped",
+      "evidence": [
+        {
+          "path": "design/plans/2026-11-21-convoy-race.md",
+          "line": 27,
+          "quote": "If overtime ends with nobody holding, the **district is sealed and the truck impounded: the mission is lost**"
+        },
+        {
+          "path": "lore/places/place.extraction-point.md",
+          "line": 25,
+          "quote": "Id kept; the earlier \"podium\", \"seal\" and \"cutter\" wording is dropped."
+        }
+      ],
+      "recommendation": "The lockdown and impound themselves fit the State (procedure, control of transit); only the word 'sealed' collides. Also note LORE-D9 now uses 'sealed' for the pilot in the cockpit: two seals in one mission.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": {
+          "path": "design/plans/2026-11-21-convoy-race.md",
+          "line": 27,
+          "quote": "If overtime ends with nobody holding, the **district is sealed and the truck impounded: the mission is lost**",
+          "lore_id": null
+        },
+        "b": {
+          "path": "lore/places/place.extraction-point.md",
+          "line": 25,
+          "quote": "Id kept; the earlier \"podium\", \"seal\" and \"cutter\" wording is dropped.",
+          "lore_id": "place.extraction-point"
+        },
+        "canon_status": {
+          "a": "not_in_bible",
+          "b": "canon"
+        },
+        "options": [
+          "Keep LOCKDOWN and IMPOUNDED, drop 'sealed' (report title e.g. LOCKDOWN · TRUCK IMPOUNDED)",
+          "kr0 brings the seal back as a Convoy-only State procedure, which also settles the open Warden bark 'District sealed. Nobody leaves.' (proposed)",
+          "Reword to 'district locked down'; the 1st concept pitch already says 'the lockdown seals the streets'"
+        ],
+        "blast_radius": {
+          "option1": [
+            "design/plans/2026-11-21-convoy-race.md 2.1, 4"
+          ],
+          "option2": [
+            "place.extraction-point open question",
+            "content/text/_proposed/2026-11-06-state-bot-catchphrases.yaml",
+            "term.lockdown (new)"
+          ],
+          "option3": [
+            "design/plans/2026-11-21-convoy-race.md 4"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NC-2",
+      "severity": "medium",
+      "title": "LOCKDOWN clock and Crackdown meter: two State-pressure names on one HUD",
+      "evidence": [
+        {
+          "path": "design/plans/2026-11-21-convoy-race.md",
+          "line": 107,
+          "quote": "Label LOCKDOWN under it. Replaces nothing; the Crackdown strip stays where it is."
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 87,
+          "quote": "the State answers every mission, whatever the wave or event. **Crackdown** is a clock for one op"
+        }
+      ],
+      "recommendation": "Neither word has a lore entry; both are State procedure words a player will read side by side. Ask kr0 which stays.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "name_collision",
+        "a": {
+          "path": "design/plans/2026-11-21-convoy-race.md",
+          "line": 107,
+          "quote": "Label LOCKDOWN under it. Replaces nothing; the Crackdown strip stays where it is.",
+          "lore_id": null
+        },
+        "b": {
+          "path": "design/gdd.md",
+          "line": 87,
+          "quote": "the State answers every mission, whatever the wave or event. **Crackdown** is a clock for one op",
+          "lore_id": null
+        },
+        "canon_status": {
+          "a": "not_in_bible",
+          "b": "not_in_bible"
+        },
+        "options": [
+          "Keep both, and give each a one-line lore meaning (Crackdown = the State hunting the Krew across the op; Lockdown = this district closing its gates) (proposed)",
+          "Rename the Convoy clock to a word that does not rhyme with Crackdown (e.g. CURFEW) (proposed)",
+          "Show the clock with no State noun, just the time and IMPOUNDED at 0"
+        ],
+        "blast_radius": {
+          "option1": [
+            "term.lockdown (new)",
+            "term.crackdown (new)"
+          ],
+          "option2": [
+            "plan 2.1, 4, tests HlEv.Lockdown"
+          ],
+          "option3": [
+            "plan 4"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NC-3",
+      "severity": "high",
+      "title": "Where the kill-code comes from: grid flood breaks against Krew-held nodes, Blackout and collapses",
+      "evidence": [
+        {
+          "path": "decisions/lore-decisions.md",
+          "line": 7,
+          "quote": "Every State unit carries a kill-code. When a Krew mech's armour breaks, the State floods its link"
+        },
+        {
+          "path": "lore/places/place.extraction-point.md",
+          "line": 29,
+          "quote": "A Krew-held uplink means the State's government bots stop working: they can no longer receive signals from the State"
+        }
+      ],
+      "recommendation": "If the flood comes over the State's network, it should fail in a Krew-held district (every Sweep, First Light's Undercity), during the Uplink hold after the flip, and inside a Blackout (term.netsight line 19: 'enemies inside shut off'); mechs also go down to collapses and ricochets with no State unit involved. 'Every State unit carries a kill-code' reads as local, which fits canon 'the bots continue' (extraction-point line 33); the entry should say so plainly.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": {
+          "path": "decisions/lore-decisions.md",
+          "line": 7,
+          "quote": "Every State unit carries a kill-code. When a Krew mech's armour breaks, the State floods its link",
+          "lore_id": null
+        },
+        "b": {
+          "path": "lore/places/place.extraction-point.md",
+          "line": 29,
+          "quote": "A Krew-held uplink means the State's government bots stop working: they can no longer receive signals from the State",
+          "lore_id": "place.extraction-point"
+        },
+        "canon_status": {
+          "a": "proposed",
+          "b": "canon"
+        },
+        "options": [
+          "The code is local: it sits in every State-built core, including the salvaged cores in Krew frames, and fires itself when armour breaks; no grid needed (proposed)",
+          "The nearest State unit fires it (then Blackout, Krew-held Sweeps and collapse deaths need an answer)",
+          "Keep 'the State floods' and accept the edge cases silently"
+        ],
+        "blast_radius": {
+          "option1": [
+            "term.kill-code (new)",
+            "frame.breaker"
+          ],
+          "option2": [
+            "term.netsight",
+            "place.extraction-point",
+            "GDD Co-op"
+          ],
+          "option3": [
+            "term.kill-code (new)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NC-4",
+      "severity": "medium",
+      "title": "Why a Krew mech can be kill-coded, and the 'neural link', are in no lore entry",
+      "evidence": [
+        {
+          "path": "decisions/lore-decisions.md",
+          "line": 7,
+          "quote": "the pilot's neural link burns out and the frame goes dark. The pilot lives, sealed in the cockpit"
+        },
+        {
+          "path": "lore/bible.md",
+          "line": 7,
+          "quote": "renegades and punks band together and scrap mechs out of what the city throws away"
+        }
+      ],
+      "recommendation": "The fit is good (bible line 15: 'stolen and rewired'), but nothing yet says pilots are neurally linked or why a State code reaches a Krew frame. One sentence in term.kill-code closes it.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "uncited_fact",
+        "a": {
+          "path": "decisions/lore-decisions.md",
+          "line": 7,
+          "quote": "the pilot's neural link burns out and the frame goes dark. The pilot lives, sealed in the cockpit",
+          "lore_id": null
+        },
+        "b": {
+          "path": "lore/bible.md",
+          "line": 7,
+          "quote": "renegades and punks band together and scrap mechs out of what the city throws away",
+          "lore_id": null
+        },
+        "canon_status": {
+          "a": "proposed",
+          "b": "proposed"
+        },
+        "options": [
+          "term.kill-code says Krew frames run on salvaged State cores that keep the State's backdoor: the Krew rewires everything but that (proposed)",
+          "A separate term for the pilot's link, so 'relink' and 'burnt link' have a referent (proposed)",
+          "Leave the mechanism unsaid; the item text carries it"
+        ],
+        "blast_radius": {
+          "option1": [
+            "term.kill-code (new)",
+            "faction.crew"
+          ],
+          "option2": [
+            "term.link (new)",
+            "item.relink-spike (new)"
+          ],
+          "option3": [
+            "item.relink-spike (new)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NC-5",
+      "severity": "high",
+      "title": "'A burnt link needs a garage bench' vs ops with no garage between missions",
+      "evidence": [
+        {
+          "path": "decisions/lore-decisions.md",
+          "line": 7,
+          "quote": "A burnt link needs a garage bench and a fixer, so a dark frame stays dark for the mission."
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 596,
+          "quote": "Refits (frame, parts, powers, upgrades) happen only in the garage before an op's first mission; the Night Bazaar's goods are the one exception."
+        }
+      ],
+      "recommendation": "A pilot downed in op mission 1 who goes with the team plays mission 2 with no garage visit (only a Chapel or Bazaar repair at a stop, and co-op stops are Chapels). The fiction 'garage bench needed' has no garage in the loop.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "ludonarrative",
+        "a": {
+          "path": "decisions/lore-decisions.md",
+          "line": 7,
+          "quote": "A burnt link needs a garage bench and a fixer, so a dark frame stays dark for the mission.",
+          "lore_id": null
+        },
+        "b": {
+          "path": "design/gdd.md",
+          "line": 596,
+          "quote": "Refits (frame, parts, powers, upgrades) happen only in the garage before an op's first mission; the Night Bazaar's goods are the one exception.",
+          "lore_id": null
+        },
+        "canon_status": {
+          "a": "proposed",
+          "b": "not_in_bible"
+        },
+        "options": [
+          "Say a fixer (not the garage) cold-patches the link between missions, wherever the Krew picks the pilot up (proposed)",
+          "Say the link heals on its own once the State's flood stops; only in a mission is it dead (proposed)",
+          "Architect states what a downed pilot's frame has at the next op mission (armour carries with no floor, line 147), then lore follows"
+        ],
+        "blast_radius": {
+          "option1": [
+            "term.kill-code (new)",
+            "place.garage"
+          ],
+          "option2": [
+            "term.kill-code (new)"
+          ],
+          "option3": [
+            "design/gdd.md Death, victory and the climb; GDD-D136"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NC-6",
+      "severity": "medium",
+      "title": "Lost mission: what happens to sealed pilots is open, and two of the floated answers break rules",
+      "evidence": [
+        {
+          "path": "decisions/lore-decisions.md",
+          "line": 7,
+          "quote": "Open: what happens to the sealed pilots when a mission is lost (the State takes the frames? the Krew pulls them out before the seal?)"
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 596,
+          "quote": "Kept: the bank, parts, vows, Bazaar goods, unlocks, taken districts and the collection. Lost: the mission's scrap and crate, the op's progress and armour"
+        }
+      ],
+      "recommendation": "'The Krew pulls them out before the seal' contradicts LORE-D9's own rule that the seal is instant on armour break. 'The State takes the frames' contradicts parts kept. Option 1 maps the fiction onto exactly what the rules take (mission scrap, crate, op progress) and keep (parts, bank), and fits Dao ('Bring it in. I won't ask whose it was.'; fears a State sweep of the Bazaar) and the Convoy's 'truck impounded'.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "ludonarrative",
+        "a": {
+          "path": "decisions/lore-decisions.md",
+          "line": 7,
+          "quote": "Open: what happens to the sealed pilots when a mission is lost (the State takes the frames? the Krew pulls them out before the seal?)",
+          "lore_id": null
+        },
+        "b": {
+          "path": "design/gdd.md",
+          "line": 596,
+          "quote": "Kept: the bank, parts, vows, Bazaar goods, unlocks, taken districts and the collection. Lost: the mission's scrap and crate, the op's progress and armour",
+          "lore_id": null
+        },
+        "canon_status": {
+          "a": "proposed",
+          "b": "not_in_bible"
+        },
+        "options": [
+          "The impound: the State hauls dark frames to an impound yard; Dao's fixers buy them back through the Night Bazaar, no questions asked, and the mission's scrap is the price (proposed)",
+          "The seal holds: the State cannot open a sealed cockpit without the pilot, so it dumps dark frames for scrap and the Krew pulls them from the heap (proposed)",
+          "The State keeps the frames and Spooky J rebuilds from parts the pilot owns (strains 'parts never lost' and 'starter can't be lost')"
+        ],
+        "blast_radius": {
+          "option1": [
+            "term.kill-code (new)",
+            "place.night-bazaar",
+            "char.dao-mandela"
+          ],
+          "option2": [
+            "term.kill-code (new)"
+          ],
+          "option3": [
+            "design/gdd.md line 147-149",
+            "place.garage"
+          ]
+        }
+      },
+      "proposed": true
+    },
+    {
+      "id": "NC-7",
+      "severity": "low",
+      "title": "'Goes with the team' vs canon 'every living mech leaves together'",
+      "evidence": [
+        {
+          "path": "decisions/lore-decisions.md",
+          "line": 7,
+          "quote": "The pilot lives, sealed in the cockpit, which is why a downed pilot goes with the team if anyone extracts"
+        },
+        {
+          "path": "lore/places/place.extraction-point.md",
+          "line": 31,
+          "quote": "When the hold is done, every living mech leaves together. Scrap still on the floor is lost (GDD-D101)."
+        }
+      ],
+      "recommendation": "Small, but the dark frame needs a way out in the fiction.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": {
+          "path": "decisions/lore-decisions.md",
+          "line": 7,
+          "quote": "The pilot lives, sealed in the cockpit, which is why a downed pilot goes with the team if anyone extracts",
+          "lore_id": null
+        },
+        "b": {
+          "path": "lore/places/place.extraction-point.md",
+          "line": 31,
+          "quote": "When the hold is done, every living mech leaves together. Scrap still on the floor is lost (GDD-D101).",
+          "lore_id": "place.extraction-point"
+        },
+        "canon_status": {
+          "a": "proposed",
+          "b": "canon"
+        },
+        "options": [
+          "Say the Krew's pickup tows dark frames out with the team (the Convoy bail already names a 'Krew pickup') (proposed)",
+          "Read 'living' as the pilot, not the frame; add one line to term.kill-code",
+          "Leave it; the banner already tells the player"
+        ],
+        "blast_radius": {
+          "option1": [
+            "term.kill-code (new)",
+            "place.extraction-point"
+          ],
+          "option2": [
+            "term.kill-code (new)"
+          ],
+          "option3": []
+        }
+      }
+    },
+    {
+      "id": "NC-8",
+      "severity": "low",
+      "title": "Rules still say 'destroyed' and 'death' where the lore now says the pilot lives",
+      "evidence": [
+        {
+          "path": "design/gdd.md",
+          "line": 512,
+          "quote": "an extract advances a pilot's alert (unless the room played below it), a death sends that pilot's climb back to alert 1"
+        },
+        {
+          "path": "decisions/lore-decisions.md",
+          "line": 7,
+          "quote": "The pilot lives, sealed in the cockpit"
+        }
+      ],
+      "recommendation": "Not a blocker; just a wording drift to settle once kr0 rules on LORE-D9.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "ludonarrative",
+        "a": {
+          "path": "design/gdd.md",
+          "line": 512,
+          "quote": "an extract advances a pilot's alert (unless the room played below it), a death sends that pilot's climb back to alert 1",
+          "lore_id": null
+        },
+        "b": {
+          "path": "decisions/lore-decisions.md",
+          "line": 7,
+          "quote": "The pilot lives, sealed in the cockpit",
+          "lore_id": null
+        },
+        "canon_status": {
+          "a": "not_in_bible",
+          "b": "proposed"
+        },
+        "options": [
+          "Keep 'death' as a rules word; player-facing text says DOWN or DARK",
+          "gdd-keeper swaps 'death' for 'going down' in the GDD once LORE-D9 is canon",
+          "Leave as is"
+        ],
+        "blast_radius": {
+          "option1": [
+            "Runtime player text",
+            "art/ui/canon/report-destroyed-v1.jpg (VOID receipt)"
+          ],
+          "option2": [
+            "design/gdd.md Death, victory and the climb; Co-op"
+          ],
+          "option3": []
+        }
+      }
+    },
+    {
+      "id": "NC-9",
+      "severity": "low",
+      "title": "The clamper is a new State unit role with no lore line",
+      "evidence": [
+        {
+          "path": "design/plans/2026-11-21-convoy-race.md",
+          "line": 42,
+          "quote": "the lead walker of **every third segment drop** is a clamper (a Police walker with a clamp on its back; the Enforcer"
+        },
+        {
+          "path": "lore/style.md",
+          "line": 9,
+          "quote": "A new proper noun needs a lore entry (proposed is fine) before it appears in any line."
+        }
+      ],
+      "recommendation": "A wheel clamp is exactly the State's clinical procedure; it fits the tone. Only the record is missing.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "uncited_fact",
+        "a": {
+          "path": "design/plans/2026-11-21-convoy-race.md",
+          "line": 42,
+          "quote": "the lead walker of **every third segment drop** is a clamper (a Police walker with a clamp on its back; the Enforcer",
+          "lore_id": null
+        },
+        "b": {
+          "path": "lore/style.md",
+          "line": 9,
+          "quote": "A new proper noun needs a lore entry (proposed is fine) before it appears in any line.",
+          "lore_id": null
+        },
+        "canon_status": {
+          "a": "not_in_bible",
+          "b": "proposed"
+        },
+        "options": [
+          "Add a clamp fact to enemy.police-walker and enemy.enforcer (impound procedure) (proposed)",
+          "Treat 'clamper' as a generic job, not a name; no entry needed",
+          "Hold the word until the Enforcer has a unit"
+        ],
+        "blast_radius": {
+          "option1": [
+            "enemy.police-walker",
+            "enemy.enforcer"
+          ],
+          "option2": [],
+          "option3": [
+            "plan 2.3, 4"
+          ]
+        }
+      }
+    }
+  ],
+  "not_checked": [
+    "lore/README.md (not re-read this run)",
+    "faction.megacorps (megacorp districts and the kill-code)",
+    "art boards for the stall card or relink FX",
+    "Relink spike item text (not drafted yet)",
+    "Overtime as a player word after GDD-D102 retired the old overtime (GDD no longer mentions it; TDD keeps HlEv.Retired)"
+  ]
+}

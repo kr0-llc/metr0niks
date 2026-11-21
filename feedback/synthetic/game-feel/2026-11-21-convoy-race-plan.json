@@ -1,0 +1,281 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-21-convoy-race-plan",
+  "date": "2026-11-21",
+  "mode": "plan",
+  "brief": {
+    "question": "Does the Convoy race (lockdown clock, overtime, clamps, 5 stops, midpoint bail-out) make single-player Convoy fun and tense like Overwatch payload, and does the Relink spike (one revive item) keep deaths meaningful? Are the numbers right solo and duo?",
+    "scope": [
+      "design/plans/2026-11-21-convoy-race.md",
+      "decisions/gdd-decisions.md#GDD-D161",
+      "decisions/gdd-decisions.md#GDD-D162",
+      "design/gdd.md#co-op",
+      "feedback/synthetic/qa/2026-11-21-playtester.md",
+      "feedback/synthetic/game-feel/2026-11-18-foundry-convoy-build.md"
+    ],
+    "change_ref": "BOARD.md (Convoy race plan)",
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "design/plans/2026-11-21-convoy-race.md" },
+    { "path": "decisions/gdd-decisions.md" },
+    { "path": "design/gdd.md" },
+    { "path": "feedback/synthetic/qa/2026-11-21-playtester.md" },
+    { "path": "feedback/synthetic/game-feel/2026-11-18-foundry-convoy-build.md" },
+    { "path": "tools/schemas/README.md" }
+  ],
+  "verdict": "concerns",
+  "summary": "The race fixes the right thing: the State becomes the second team, every stop is an audible +time beat, clamps are short and readable. On paper only, so concerns at most. Three risks: the bail-out at stop 3 is always-take solo (op-loss stakes, the death leg right after), the act-2 leg still kills every solo bot, and a 3 s fuse can lose the op to one walker shove.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "Bail-out is always-take solo: it sits right before the death leg and pushing on risks the whole op",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 61, "quote": "When **stop 3 (rail crossing) is cleared**, a **Krew pickup** lights beside its plaza" },
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 62, "quote": "Pay: **50% of the delivery pay** (40 x the alert scale, 48 at alert 2), plus the stop pay and cubes already carried; **no crate**" },
+        { "path": "feedback/synthetic/qa/2026-11-21-playtester.md", "line": 10, "quote": "Convoy 0/12 (every ace and camper run dies on the act-2 leg, stop 3 to 4)" },
+        { "path": "design/gdd.md", "line": 148, "quote": "In an op a lost mission loses the op, which starts over from its first mission with full armour and a fresh Crackdown meter" }
+      ],
+      "recommendation": "The choice compares +48 scrap and a crate against replaying the op from mission 1, at the exact point where the hardest leg begins. Per minute the bail also pays more (about 84 in 5 min vs about 144 plus crate in 12). Make pushing on worth its risk rather than only cutting the bail: pay the clock left at the delivery (Overwatch's banked time as reward), and cut the bail to 35%. Alternative for kr0 (Q1): light the pickup after the fork (stop 4), so the choice is 'last leg plus dock and Elite, or leave now' with the barricade already behind you.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "raid",
+        "beat": "stop 3 cleared, the 30 s bail window",
+        "dimension": "agency",
+        "risk": { "type": "disengagement", "player_moment": "Of course I bail, the next bit always kills me and I'd lose the op." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": [
+          { "path": "bail at stop 3", "minutes": 5, "pay_alert2": "48 + 3 x 12 stop pay = 84 + cubes", "risk": "none after the hold" },
+          { "path": "push on", "minutes": 12, "pay_alert2": "96 + 4 x 12 = 144 + cubes + Elite crate", "risk": "barricade leg (0/12 bots), overtime, the op" }
+        ],
+        "knobs": [
+          { "param": "BailPayShare", "file": "MissionTune", "now": "0.5", "try": "0.35" },
+          { "param": "new RaceTimePay (scrap per 10 s left at delivery, x alert scale)", "file": "MissionTune", "now": "none", "try": "1 (3:00 left pays 18 at alert 1)" },
+          { "param": "BailAfterStop", "file": "MissionTune", "now": "3", "try": "4 (kr0 choice: after the fork)" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "high",
+      "title": "The solo act-2 leg is still a wall, and the race now removes the resume that softened it",
+      "evidence": [
+        { "path": "feedback/synthetic/qa/2026-11-21-playtester.md", "line": 47, "quote": "7 of 8 ace and camper runs clear stops 1 to 3 (ace seed 4 by 156 s), then die between the rail crossing and the fork" },
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 57, "quote": "the barricade on the stop 3 to 4 leg (420 solo, 700 with two), the first Bulwark on that leg" },
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 184, "quote": "Accept: solo ace finishes in 10 to 13 min, reaches overtime in 30 to 60% of runs, loses to lockdown in at most 25%" }
+      ],
+      "recommendation": "The clock is only tense if the run is winnable; today solo dies on this leg with or without a clock, and a wipe now loses the op. Before tuning the clock, make the leg survivable solo: barricade 350 solo, and either skip the first Bulwark solo or move it after the fork. Add a verifier accept line on deaths, not only lockdowns: solo ace dies on the stop 3 to 4 leg in at most 30% of runs (bot ace, seeds 4 to 9).",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "rail crossing to fork: barricade, first Bulwark, act-2 drops",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "Same spot, same death, and now I replay the whole op." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "BarricadeHp solo", "file": "MissionTune", "now": "420", "try": "350" },
+          { "param": "first Bulwark on the stop 3 to 4 leg, solo", "file": "Sim/RaidConvoy.cs", "now": "placed", "try": "not placed solo, or moved to act 3" },
+          { "param": "verifier accept", "file": "design/plans/2026-11-21-convoy-race.md section 8", "now": "lockdown share only", "try": "+ deaths on the act-2 leg <= 30%" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "high",
+      "title": "A 3 s overtime fuse can lose the op to one walker shove",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 35, "quote": "While nobody qualifies, a **3 s overtime fuse** burns; anyone qualifying refills it. When it runs out: lockdown, mission lost." },
+        { "path": "feedback/synthetic/qa/2026-11-21-playtester.md", "line": 14, "quote": "the mech flies 4.3 to 14.9 m in 0.5 s (WalkerShove 9.4 m), then the walker tells again" }
+      ],
+      "recommendation": "Solo, one ram can throw the only pilot past 12 m, and recovering under fire plus a dash back is close to 3 s; the cost is the whole op, not a round. Overwatch's overtime is lenient because the stake is one round. Give solo a longer fuse, freeze the fuse during the relink reboot, and let the fuse drain slower than it refills so contact touches count.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "overtime at the dock unload",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "A walker knocked me off the truck and the op was gone before I landed." },
+        "rubric": { "readable": 2, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "OvertimeFuse (solo)", "file": "MissionTune", "now": "3", "try": "5 (new OvertimeFuseSolo; keep 3 with two)" },
+          { "param": "fuse during a Relink reboot", "file": "Sim/RaidConvoyRace.cs", "now": "burns", "try": "frozen until the 2 s shield ends" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "Overtime has two hold rules but the HUD lights only one",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 34, "quote": "**or inside the current stop's control** (a capture ring, a console's reach, the signal box ring, a fork entry ring" },
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 108, "quote": "The truck's ground ring brightens while a pilot qualifies." }
+      ],
+      "recommendation": "Fun criterion: 'readable without a tutorial'. A solo pilot at a console 40 m out sees the truck ring stay dim and runs back, losing the stop. Light whichever ring the pilot is holding (truck or control) in the same overtime red, and put a 'HOLDING' tick under the fuse bar.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "clock hits 0:00 during stop work",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "Am I holding it from here or not?" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "overtime qualifying highlight", "file": "Runtime/MissionViews/ConvoyRaceHud.cs", "now": "truck ring only", "try": "truck ring or the current control ring, plus HOLDING under the fuse" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "Solo clock has 3 min of slack and no cap: tense only at the dock",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 103, "quote": "Solo: about 2:35 left at stop 1; +2:00 at each stop; about 2:45 after the barricade leg; about 3:10 at the dock arrival" },
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 192, "quote": "the clock is never \"free\" (some time is always at stake) and never hopeless at stop 1." }
+      ],
+      "recommendation": "Total solo budget is 3:00 + 4 x 2:00 + 2 x 1:00 + 2:00 = 15:00 for a 12:00 run; the clock never drops under about 2:30 before the dock, so the player moment (0:09 near the dock) only happens on a bad unload, and a fast player banks more and more. Cap the clock so speed buys a little, not a cushion, and trim the solo add slightly. Also state whether the 3:10 at the dock includes the dock's +2:00; the verifier should log both.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "stops 1 to 4 and the last leg",
+        "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "Two and a half minutes left, always; I stopped looking at the clock." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "team": "solo", "budget_s": 900, "run_s": 720, "slack_s": 180 },
+          { "team": "two", "budget_s": 720, "run_s": 630, "slack_s": 90 }
+        ],
+        "knobs": [
+          { "param": "new RaceCap", "file": "MissionTune", "now": "none", "try": "240 s (the add pop shows MAX when capped)" },
+          { "param": "RaceStopAddSolo", "file": "MissionTune", "now": "120", "try": "105" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "medium",
+      "title": "Duo is tighter than solo, and a pilot left alone keeps the duo adds",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 103, "quote": "Two pilots: about 1:55 at the dock, overtime most runs." },
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 119, "quote": "A partner relink during overtime means leaving the truck: the fuse runs unless the frame lies within the 12 m." },
+        { "path": "feedback/synthetic/game-feel/2026-11-18-foundry-convoy-build.md", "line": 20, "quote": "Garrisons (stops 1, 2, 8) ignore pilot count while drops, lifts and the surge add a drone per extra pilot, so solo meets the duo garrison." }
+      ],
+      "recommendation": "Duo has half the slack of solo (1:30 vs 3:00), meets more drop bodies, and pays for a relink with fuse time; the plan's own overtime target is 30 to 60%, duo sits above it. When a partner is down the survivor is solo but earns +1:30. Pick the add by living pilots at the moment of the clear, and nudge the duo add up.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "duo stop clears; one pilot down",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "My partner went down and I got the two-pilot time for a solo fight." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "RaceStopAdd", "file": "MissionTune", "now": "90", "try": "105" },
+          { "param": "add chosen by", "file": "Sim/RaidConvoyRace.cs", "now": "pilots in the room", "try": "living pilots at the clear (solo rate when one is down)" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "medium",
+      "title": "Relink at 30% and 2 s where you fell repeats the playtester's worst moment",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 78, "quote": "Their mech stands up where it fell with **30% of max armour** (today's revive share) and **2 s of no damage**, then the spike is spent." },
+        { "path": "feedback/synthetic/qa/2026-11-21-playtester.md", "line": 66, "quote": "Worst: the Convoy resume: back at stop 3 with 30 armour and a 507-armour truck, dead again 43 s later" }
+      ],
+      "recommendation": "A 144-scrap second life that dies again within a minute feels like a tax, not 'a second life you planned for'. Solo, stand up with more armour and a longer shield so the player can dash out of the crossfire that killed them; co-op can stay at 30% because the partner covers.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "solo spike fires",
+        "dimension": "reward_cadence",
+        "risk": { "type": "frustration", "player_moment": "I paid for that spike and died again 20 s later." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "RelinkArmor (solo)", "file": "RulesProfile", "now": "0.3", "try": "0.5 (co-op stays 0.3)" },
+          { "param": "RelinkShield", "file": "RulesProfile", "now": "2", "try": "3" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "medium",
+      "title": "No spike is reachable before the first Convoy, and co-op-only players never get one",
+      "evidence": [
+        { "path": "design/gdd.md", "line": 602, "quote": "| 2 | Foundry Belt | 2 | Convoy, ?, Sabotage, ?, Uplink |" },
+        { "path": "design/gdd.md", "line": 653, "quote": "Op 1: one Uplink raid in the Undercity at alert 1" },
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 80, "quote": "In co-op Unknown stops play as Chapels (GDD-D153 (10)), so a spike is bought in a solo op and brought into a room." }
+      ],
+      "recommendation": "Op 1 has no stops and op 2 opens with the Convoy, so the hardest mission is met with no spike; a Bazaar shows in about 2 of 3 op runs, and a pair who only play together never see one. The price itself (144 at alert 2, against 88 to 384 goods) is right for 'precious'. For kr0: Dao fronts one spike when op 2 first opens (once a campaign), so the player learns it before they must plan for it.",
+      "routes_to": "kr0",
+      "proposed": true,
+      "details": {
+        "loop_level": "campaign",
+        "beat": "first op 2 Convoy; co-op rooms",
+        "dimension": "reward_cadence",
+        "risk": { "type": "disengagement", "player_moment": "There's a revive item? I've never seen one." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "starter spike", "file": "Core/Campaign/Campaign.cs", "now": "none", "try": "1 given when op 2 first opens, once a campaign" },
+          { "param": "RelinkPriceScale", "file": "RulesProfile", "now": "120", "try": "keep (Q4: yes)" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-9",
+      "severity": "low",
+      "title": "Route markers are free time with no fight: the last leg stays 4 to 5 min of rolling",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 26, "quote": "adds **+0:45** (two pilots) or **+1:00** (solo). Shown on the route like a stop, with no work." }
+      ],
+      "recommendation": "Markers meet the 6-minute rule on paper but are a stamp, not a beat. Time a clamper drop so it lands just before each marker: the add then reads as a reward for winning a fight. Q3: keep markers over a faster truck; a faster truck shortens the leg but leaves it empty.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "fork to dock, plate-store and slag-spill markers",
+        "dimension": "downtime",
+        "risk": { "type": "disengagement", "player_moment": "Free minute, again, for driving." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "clamper drop timing on the last leg", "file": "MissionTune (ClampEvery)", "now": "every 3rd drop", "try": "the drop before each marker leads with a clamper" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-10",
+      "severity": "low",
+      "title": "Clamps are a good, short beat; check the walker health scale at alert 5",
+      "evidence": [
+        { "path": "design/plans/2026-11-21-convoy-race.md", "line": 45, "quote": "**150 armour x the alert's walker health scale**, **x0.7 solo** (105 at alert 1 solo, about 2.4 s of starter minigun)" }
+      ],
+      "recommendation": "Holds: a clamp only matters while the truck rolls, which means a pilot is within 12 m and sees it, and the 2 s tell is killable. Keep it under the 5 s criterion at every alert: the verifier logs shoot-off seconds at alert 2 and 5 solo; if over 5 s, cap the clamp's scale.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "clamp bolted on a leg",
+        "dimension": "escalation",
+        "risk": { "type": "frustration", "player_moment": "Shooting a bolt for ten seconds while the clock drains." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "ClampHp scale cap", "file": "MissionTune", "now": "x walker health scale", "try": "cap so solo shoot-off <= 5 s at alert 5" }
+        ],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "Any played, captured or swept evidence: plan mode, on paper only; build mode after the verifier's pace runs.",
+    "Exact walker health scale per alert (clamp armour at alerts 2 to 5).",
+    "Bail-out farming across ops (exploit-hunter's brief).",
+    "Lore of the kill-code and the spike (narrative-consistency).",
+    "After-delivery wipe: distance from the delivery to the extract ring (kr0's rule stands; check it is short in build mode).",
+    "Audio and HUD feel of the clock pop and the overtime alarm (juicer, build mode)."
+  ]
+}
