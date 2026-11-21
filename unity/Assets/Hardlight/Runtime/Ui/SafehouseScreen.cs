@@ -20,7 +20,7 @@ namespace Hardlight.Runtime.Ui
     public static class StopText
     {
         public const string DefectorPrompt = "A State officer under a cheap umbrella. Wants out, needs scrap.\nOne deal, or walk on.";   // LORE-WRITER
-        // GDD-D154 (kr0 2026-11-21): the deals are Expunge records and Stolen plans, and both move the campaign's one Crackdown meter. kr0: the
+        // GDD-D158 (kr0 2026-11-21): the deals are Expunge records and Stolen plans, and both move this op's Crackdown meter. kr0: the
         // player must understand the trade-off, so each card ends on the move in tiers, and the confirm line (the second press) repeats it.
         public const string ExpungeName = "EXPUNGE RECORDS", PlansName = "STOLEN PLANS";
         public static readonly string ExpungeLine = $"The officer burns your file: Crackdown {Signed(-Stops.ExpungeCrack)} at once.";
@@ -636,7 +636,7 @@ namespace Hardlight.Runtime.Ui
             Cards[i].gameObject.SetActive(true); HlUi.SetText(Cards[i], text); Cards[i].interactable = live;   // greyed when the bank is short
         }
 
-        /// The Defector met again (or answered): the campaign's Crackdown tier now (GDD-D154) and the types exposed so far.
+        /// The Defector met again (or answered): this op's Crackdown tier now (GDD-D158) and the types exposed this op.
         public static string DealsText(OpProgress p, int crack)
         {
             var sb = new StringBuilder(CrackdownStrip.CampaignLine(crack)).Append(" · EXPOSED: ");
