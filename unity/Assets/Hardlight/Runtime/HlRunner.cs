@@ -230,6 +230,7 @@ namespace Hardlight.Runtime
 
         public void Restart(Loadout loadout, int level, LevelPlan plan)
         {
+            HlPhoto.Clear();   // photo mode ends with the raid it was set in
             var spec = TakeSpec();
             var sw = System.Diagnostics.Stopwatch.StartNew();
             Feed = null; netRaid = false; LocalIdx = 0; InputMuted = false; SyncProgress = 1f;

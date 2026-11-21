@@ -253,5 +253,32 @@ namespace Hardlight.Tests
             }
             finally { UnityEngine.Object.DestroyImmediate(dv.gameObject); UnityEngine.Object.DestroyImmediate(stamp.gameObject); }
         }
+
+        // Review item 1: photo mode never outlives a play session (domain reload may be off): the SubsystemRegistration hook sets it off.
+        [Test]
+        public void PhotoMode_IsResetByTheRuntimeInitHook()
+        {
+            var m = typeof(HlPhoto).GetMethod("ResetOnLoad", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            Assert.NotNull(m, "HlPhoto.ResetOnLoad");
+            var a = m.GetCustomAttributes(typeof(RuntimeInitializeOnLoadMethodAttribute), false);
+            Assert.AreEqual(1, a.Length);
+            Assert.AreEqual(RuntimeInitializeLoadType.SubsystemRegistration, ((RuntimeInitializeOnLoadMethodAttribute)a[0]).loadType);
+            HlPhoto.On = true; m.Invoke(null, null);
+            Assert.IsFalse(HlPhoto.On);
+        }
+
+        // Review item 1: a raid (re)start ends photo mode (HlRunner.Restart calls Clear) and tells the console to put the HUD back.
+        [Test]
+        public void ClearingPhotoMode_EndsIt_AndRaisesCleared_OnlyWhenItWasOn()
+        {
+            int n = 0; System.Action h = () => n++; HlPhoto.Cleared += h;
+            try
+            {
+                Assert.IsFalse(HlPhoto.Clear()); Assert.AreEqual(0, n, "off: nothing to clear");
+                HlPhoto.On = true;
+                Assert.IsTrue(HlPhoto.Clear()); Assert.IsFalse(HlPhoto.On); Assert.AreEqual(1, n);
+            }
+            finally { HlPhoto.Cleared -= h; }
+        }
     }
 }

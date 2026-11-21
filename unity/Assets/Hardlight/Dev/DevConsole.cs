@@ -791,7 +791,16 @@ namespace Hardlight.Dev
         }
 
         // photo on|off (fix round W, item c): the HUD state before `photo on` comes back with `photo off`; works with no running game (the guides only)
-        bool photoHud = true, photoLoop = true, photoFeel = true;
+        static bool photoHud = true, photoLoop = true, photoFeel = true;
+        static void PhotoRestore()
+        {
+            var run = UnityEngine.Object.FindFirstObjectByType<Hardlight.Runtime.HlRunner>(FindObjectsInactive.Include);
+            var loop = UnityEngine.Object.FindFirstObjectByType<Hardlight.Runtime.Ui.LoopHud>(FindObjectsInactive.Include);
+            var feel = UnityEngine.Object.FindFirstObjectByType<Hardlight.Runtime.Feel.HlFeelHud>(FindObjectsInactive.Include);
+            if (run != null && run.Hud != null) run.Hud.gameObject.SetActive(photoHud);
+            if (loop != null) loop.gameObject.SetActive(photoLoop);
+            if (feel != null) feel.gameObject.SetActive(photoFeel);
+        }
         string Photo(string[] a)
         {
             if (a.Length < 2) return "photo " + (HlPhoto.On ? "on" : "off");
@@ -806,13 +815,9 @@ namespace Hardlight.Dev
                 if (run != null && run.Hud != null) run.Hud.gameObject.SetActive(false);
                 if (loop != null) loop.gameObject.SetActive(false);
                 if (feel != null) feel.gameObject.SetActive(false);   // the torso reticle (the pink diamond) and its tether
+                HlPhoto.Cleared -= PhotoRestore; HlPhoto.Cleared += PhotoRestore;   // a raid restart ends photo mode and puts the HUD back
             }
-            else
-            {
-                if (run != null && run.Hud != null) run.Hud.gameObject.SetActive(photoHud);
-                if (loop != null) loop.gameObject.SetActive(photoLoop);
-                if (feel != null) feel.gameObject.SetActive(photoFeel);
-            }
+            else PhotoRestore();
             return "photo " + (on ? "on" : "off");
         }
 

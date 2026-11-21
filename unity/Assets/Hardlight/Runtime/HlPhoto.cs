@@ -10,7 +10,16 @@ namespace Hardlight.Runtime
         /// True while photo mode hides the world guides.
         public static bool On;
 
+        /// Raised by Clear when photo mode was on (the dev console puts the HUD back).
+        public static event System.Action Cleared;
+
         /// Sets the mode; true when it changed.
         public static bool Set(bool on) { if (On == on) return false; On = on; return true; }
+
+        /// Leaves photo mode when a raid (re)starts: the new raid never begins with its guides and HUD hidden. True when it was on.
+        public static bool Clear() { if (!On) return false; On = false; Cleared?.Invoke(); return true; }
+
+        // Domain and scene reload are off in the Editor: photo mode never outlives a play session.
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetOnLoad() => On = false;
     }
 }
