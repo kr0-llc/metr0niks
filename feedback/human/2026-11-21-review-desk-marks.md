@@ -14,3 +14,5 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | q-weak-point-tick | Weak-point tick on exposed State units: pink or white? | see-note |  | Weak point works the same as other weak points.  | 2026-11-20T23:43:03.249Z |
 | art-asset-081 | ASSET-081 Foundry Belt city kit, set f (Blender-scripted wall, trim, roof and clutter pieces and the trim atlas) | fix |  | Its hard to judge piece by piece id want to see a diagram of the pieces and example buildings etc using the pieces. So far I can't judge these | 2026-11-21T00:09:11.688Z |
 | dec-tdd-d51 | TDD-D51 (2026-11-20) | accept |  |  | 2026-11-21T00:10:32.815Z |
+| art-asset-051 | ASSET-051 Breaker thigh and shin, canon pink-slate, ball and socket | keep | breaker-assembled-4-views.jpg, pelvis-ref-a.jpg, ASSET-051-r2-breaker-shin.jpg, ASSET-051-r2-breaker-thigh.jpg, ASSET-051-r1-breaker-shin.jpg, ASSET-051-r1-breaker-thigh.jpg |  | 2026-11-21T00:13:57.201Z |
+| dec-tdd-d52 | TDD-D52 (2026-11-20) | accept |  |  | 2026-11-21T00:15:59.599Z |

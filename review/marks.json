@@ -2585,12 +2585,19 @@
       "done": false
     },
     "art-asset-051": {
-      "mark": "fix",
-      "note": "Pelvis and torso need to be aligned they look askew",
-      "keep": [],
-      "submission": "sub-20261121000744-803",
-      "rev": "efc428f6",
-      "at": "2026-11-21T00:00:21.057Z",
+      "mark": "keep",
+      "note": "",
+      "keep": [
+        "art/drafts/ASSET-051/r5/breaker-assembled-4-views.jpg",
+        "art/drafts/ASSET-051/r3/pelvis-ref-a.jpg",
+        "art/drafts/ASSET-051/r2/ASSET-051-r2-breaker-shin.jpg",
+        "art/drafts/ASSET-051/r2/ASSET-051-r2-breaker-thigh.jpg",
+        "art/drafts/ASSET-051/r1/ASSET-051-r1-breaker-shin.jpg",
+        "art/drafts/ASSET-051/r1/ASSET-051-r1-breaker-thigh.jpg"
+      ],
+      "submission": "sub-20261121001512-923",
+      "rev": "2d3392b5",
+      "at": "2026-11-21T00:13:57.201Z",
       "done": false
     },
     "art-asset-052": {
@@ -4855,6 +4862,15 @@
       "submission": "sub-20261121001047-280",
       "rev": "ba274964",
       "at": "2026-11-21T00:09:11.688Z",
+      "done": false
+    },
+    "dec-tdd-d52": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121001604-931",
+      "rev": "33a8b661",
+      "at": "2026-11-21T00:15:59.599Z",
       "done": false
     }
   }
