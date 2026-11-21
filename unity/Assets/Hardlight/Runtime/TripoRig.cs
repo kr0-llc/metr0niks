@@ -21,8 +21,8 @@ namespace Hardlight.Runtime
         static readonly Vector3 HousingShoulder = new Vector3(0.5f, 0.70f, 0.10f), HousingMuzzle = new Vector3(0.5f, 0.50f, 1.0f), BarrelSeat = new Vector3(0.5f, 0.5f, 0.12f);
 
         static readonly Vector3 TorsoPivot = new Vector3(0.5f, 0f, 0.45f);
-        static readonly Vector3 SocketL = new Vector3(0.08f, 0.58f, 0.55f), SocketR = new Vector3(0.92f, 0.58f, 0.55f);
-        static readonly Vector3 MinigunPivot = new Vector3(0.75f, 0.85f, 0.14f), BunkerPivot = new Vector3(0.5f, 0.85f, 0.38f);
+        public static Vector3 SocketL = new Vector3(0.08f, 0.58f, 0.55f), SocketR = new Vector3(0.92f, 0.58f, 0.55f);
+        public static Vector3 MinigunPivot = new Vector3(0.75f, 0.85f, 0.14f), BunkerPivot = new Vector3(0.5f, 0.85f, 0.38f);
         static readonly Vector3 LegPivot = new Vector3(0.5f, 0.87f, 0.40f);
         static readonly Vector3 ArmLRest = new Vector3(-1.05f, 0.25f, 0.05f), ArmRRest = new Vector3(1.05f, 0.25f, 0.05f);
 
@@ -62,7 +62,10 @@ namespace Hardlight.Runtime
             public const float TorsoYaw = -5f;
             /// r6 proportions (kr0 keep 2026-11-21, against the canon turnaround): the torso 0.9 wide and deep, arms and weapons 1.7x.
             /// The thigh (1.25x) and shin (1.7x) girth is baked into the GLBs.
-            public const float TorsoWidth = 0.9f, ArmScale = 1.7f;                                               // glTF +5 (the centreline fix) is -5 about Unity's Y
+            public const float TorsoWidth = 0.9f, ArmScale = 1.7f;
+            /// The light-gun shoulder (quality pass 2026-11-21): the torso wears a mirrored pauldron there (MirrorPauldron) and the minigun arm,
+            /// its own shoulder plate cut off (GunShoulderCutY), hangs from under it like the bunker arm from the other one.
+            public static Vector3 SocketL = new Vector3(0.08f, 0.66f, 0.55f), MinigunPivot = new Vector3(0.55f, 0.65f, 0.14f);                                               // glTF +5 (the centreline fix) is -5 about Unity's Y
             public static readonly Vector3 HipR = new Vector3(0.217f, -0.11325f, 0.08225f), HipL = new Vector3(-0.34977f, -0.1092f, 0.08225f);   // r6 (torso 0.9 wide and deep)
             public const float ThighLength = 0.45f, ShinToSole = 0.45f, SoleY = -1.01325f;
             public static readonly Vector3 TorsoBase = new Vector3(0.5f, 0f, 0.5f);
@@ -94,6 +97,25 @@ namespace Hardlight.Runtime
                 }
             }
         }
+        /// Joint drums (quality pass 2026-11-21, kr0: "knee and hip joints are misaligned and overlap oddly"): the kept thigh and shin only
+        /// overlap about 0.1 torso units round the knee, so a stride opened a gap there, and the hip showed no joint at all. The canon
+        /// turnaround has a dark axle drum at each knee and hip; each is a cylinder across the leg on the rig's own pivot (so it turns with the
+        /// joint and always fills it). Torso units: x diameter, y length across the leg, z the end cap's diameter (0: none); the offset is
+        /// (inward toward the pelvis, up, forward) from the pivot.
+        public static Vector3 KneeDrum = new Vector3(0.15f, 0.24f, 0.1f), KneeDrumAt = new Vector3(0.015f, 0f, 0.02f);
+        public static Vector3 HipDrum = new Vector3(0.14f, 0.2f, 0f), HipDrumAt = new Vector3(0.09f, 0f, 0f);
+        public static Color DrumDark = new Color32(0x3a, 0x38, 0x3c, 0xff), DrumRib = new Color32(0x24, 0x22, 0x26, 0xff), DrumCap = new Color32(0x5f, 0x5b, 0x5c, 0xff);
+        static void JointDrum(Transform pivot, int side, float tu, Vector3 size, Vector3 at, string name)
+        {
+            if (size.x <= 0f) return;
+            var d = PInk.Pivot(pivot, name, new Vector3(-side * at.x, at.y, at.z) * tu);
+            var axis = new Vector3(0, 0, 90);
+            Ink(PInk.Cyl(d, Vector3.zero, size.x * tu, size.y * tu, PInk.Mat(DrumDark, PInk.Pink), axis));
+            foreach (var f in new[] { -0.3f, 0.3f })   // two ribs, so it reads as a machined joint
+                Ink(PInk.Cyl(d, new Vector3(f * size.y * tu, 0, 0), size.x * 1.12f * tu, size.y * 0.12f * tu, PInk.Mat(DrumRib, PInk.Pink), axis));
+            if (size.z > 0f) Ink(PInk.Cyl(d, new Vector3(side * size.y * 0.5f * tu, 0, 0), size.z * tu, 0.03f * tu, PInk.Mat(DrumCap, PInk.Pink), axis));   // the capped outer end
+        }
+        static void Ink(GameObject g) { var r = g.GetComponent<MeshRenderer>(); r.renderingLayerMask |= Feel.HlLook.ActorLayer; }   // inked and hatched with the mech
         Renderer[] primitives;
         readonly List<GameObject> parts = new List<GameObject>();
         Transform armL, armR, legL, legR, thighL, thighR, shinL, shinR;
@@ -200,9 +222,10 @@ namespace Hardlight.Runtime
             if (r5) R5.SeatTorso(tor, yaw[0], TorsoScale, out torYaw, out torPivot, out torAt, out tu);
             var torGo = TripoKit.Mount(b.TorsoPitch, tor, torYaw, TorsoScale, torPivot, torAt, mTor, "tripo torso");
             if (r5) Slim(torGo.transform, tor, torYaw, TorsoScale, torPivot, torAt, R5.TorsoWidth);
+            if (r5) MirrorPauldron(tor, torGo);
             parts.Add(torGo);
             float arm = r5 ? R5.ArmScale : 1f;
-            socketL = TorsoPoint(tor, SocketL); socketR = TorsoPoint(tor, SocketR);
+            socketL = TorsoPoint(tor, r5 ? R5.SocketL : SocketL); socketR = TorsoPoint(tor, SocketR);
             BuildVents(tor, torYaw);
 
             // arms: a pivot at each shoulder socket that copies the rig's arm pose (recoil, wind-back), the mesh hung from its shoulder
@@ -224,8 +247,8 @@ namespace Hardlight.Runtime
             }
             else
             {
-                miniMesh = TripoKit.Mount(armL, mini, yaw[1], MinigunScale * arm, MinigunPivot, Vector3.zero, mMini, "tripo minigun").transform;
-                SplitBarrels(mini, miniMesh, mMini);
+                miniMesh = TripoKit.Mount(armL, mini, yaw[1], MinigunScale * arm, r5 ? R5.MinigunPivot : MinigunPivot, Vector3.zero, mMini, "tripo minigun").transform;
+                SplitBarrels(mini, miniMesh, mMini, r5 ? GunShoulderCutY : float.MaxValue);
             }
             miniAt = miniMesh.localPosition; parts.Add(armL.gameObject);
             armR = PInk.Pivot(b.TorsoPitch, "tripo armR", socketR);
@@ -250,6 +273,7 @@ namespace Hardlight.Runtime
                     var th = side < 0 ? thighL : thighR; var sh = side < 0 ? shinL : shinR;
                     var hp = PInk.Pivot(th, "tripo thigh", Vector3.zero); var sp = PInk.Pivot(sh, "tripo shin", Vector3.zero);
                     Hang(hp, thi5, tu, side, mThi, "tripo thigh mesh"); Hang(sp, shn5, tu, side, mShn, "tripo shin mesh");
+                    JointDrum(hp, side, tu, HipDrum, HipDrumAt, "tripo hip drum"); JointDrum(sp, side, tu, KneeDrum, KneeDrumAt, "tripo knee drum");
                     parts.Add(hp.gameObject); parts.Add(sp.gameObject);
                 }
                 parts.Add(pp.gameObject);
@@ -296,12 +320,13 @@ namespace Hardlight.Runtime
         // The one-piece minigun arm (r5/r6, canon assembled-r6) keeps its look and its spin: the triangles of the barrel cluster (the front 45% of
         // the mesh, mesh-local -X is the muzzle) are copied into their own mesh on a pivot through the cluster's axis, and the arm mesh keeps the rest.
         // The pivot takes the rig's barrel spin in LateUpdate. Built once per mesh.
-        static Mesh gunRest, gunBarrels; static Vector3 gunAxis; static Mesh gunSrc;
+        static Mesh gunRest, gunBarrels; static Vector3 gunAxis; static Mesh gunSrc; static float gunCut;
         public static float BarrelCutX = -0.02f;   // mesh-local X: triangles whose centre is left of this are barrels
-        void SplitBarrels(TripoAsset a, Transform arm, Material mat)
+        public static float GunShoulderCutY = 0.12f;   // mesh-local Y: triangles whose centre is above this (the arm's shoulder plate and disc) go
+        void SplitBarrels(TripoAsset a, Transform arm, Material mat, float cutY)
         {
             if (a == null || a.Mesh == null || !a.Mesh.isReadable) return;
-            if (gunSrc != a.Mesh || gunRest == null || gunBarrels == null)
+            if (gunSrc != a.Mesh || gunRest == null || gunBarrels == null || gunCut != cutY)
             {
                 var m = a.Mesh; var v = m.vertices; var tri = m.triangles;
                 var rest = new List<int>(); var bar = new List<int>();
@@ -309,6 +334,8 @@ namespace Hardlight.Runtime
                 for (int i = 0; i + 2 < tri.Length; i += 3)
                 {
                     float cx = (v[tri[i]].x + v[tri[i + 1]].x + v[tri[i + 2]].x) / 3f;
+                    float cy = (v[tri[i]].y + v[tri[i + 1]].y + v[tri[i + 2]].y) / 3f;
+                    if (cy > cutY) continue;   // the arm's own square shoulder plate and disc: the torso's mirrored pauldron covers the shoulder now
                     var into = cx < BarrelCutX ? bar : rest;
                     into.Add(tri[i]); into.Add(tri[i + 1]); into.Add(tri[i + 2]);
                     if (cx < BarrelCutX - 0.2f) for (int k = 0; k < 3; k++) { lo = Vector3.Min(lo, v[tri[i + k]]); hi = Vector3.Max(hi, v[tri[i + k]]); }   // the tips: the cluster's axis
@@ -317,7 +344,7 @@ namespace Hardlight.Runtime
                 gunRest = Instantiate(m); gunRest.name = "minigun rest"; gunRest.SetTriangles(rest, 0);
                 gunBarrels = Instantiate(m); gunBarrels.name = "minigun barrels"; gunBarrels.SetTriangles(bar, 0);
                 gunRest.RecalculateBounds(); gunBarrels.RecalculateBounds();
-                gunAxis = new Vector3(0f, (lo.y + hi.y) * 0.5f, (lo.z + hi.z) * 0.5f); gunSrc = m;
+                gunAxis = new Vector3(0f, (lo.y + hi.y) * 0.5f, (lo.z + hi.z) * 0.5f); gunSrc = m; gunCut = cutY;
             }
             arm.GetComponent<MeshFilter>().sharedMesh = gunRest;
             gunSpin = PInk.Pivot(arm, "tripo gun spin", gunAxis);
@@ -325,6 +352,52 @@ namespace Hardlight.Runtime
             bg.AddComponent<MeshFilter>().sharedMesh = gunBarrels;
             var mr = bg.AddComponent<MeshRenderer>(); var src = arm.GetComponent<MeshRenderer>();
             mr.sharedMaterial = mat; mr.shadowCastingMode = src.shadowCastingMode; mr.receiveShadows = true; mr.renderingLayerMask = src.renderingLayerMask;
+        }
+
+        // The torso mesh is lopsided: a big rounded pauldron over the heavy arm, only an open socket ring over the light gun. The canon
+        // turnaround (art/characters/breaker/canon/turnaround-v1.jpg) has a pauldron on both shoulders, so with r5/r6 the light-gun side wears
+        // a mirror of the heavy side's. The body is symmetric about mesh-local z = PauldronMirrorZ (its paired vents and lamps say so):
+        // every triangle more than PauldronCut out on the ring side (-z) goes, and every triangle more than
+        // PauldronCut out on the pauldron side is copied across the mirror plane; the two bands overlap by
+        // PauldronOverlap so the seam has no cracks. Built once per mesh.
+        public static float PauldronMirrorZ = -0.082f, PauldronCut = 0.3f, PauldronOverlap = 0.04f;
+        static Mesh torsoMirrored, torsoSrc; static Vector3 torsoKey;
+        static void MirrorPauldron(TripoAsset a, GameObject torso)
+        {
+            if (a == null || a.Mesh == null || !a.Mesh.isReadable) return;
+            var key = new Vector3(PauldronMirrorZ, PauldronCut, PauldronOverlap);
+            if (torsoSrc != a.Mesh || torsoMirrored == null || torsoKey != key)
+            {
+                var m = a.Mesh; var v = m.vertices; var n = m.normals; var uv = m.uv; var tan = m.tangents; var col = m.colors; var tri = m.triangles;
+                bool hasN = n.Length == v.Length, hasUv = uv.Length == v.Length, hasT = tan.Length == v.Length, hasC = col.Length == v.Length;
+                var V = new List<Vector3>(v); var N = hasN ? new List<Vector3>(n) : null; var U = hasUv ? new List<Vector2>(uv) : null;
+                var T = hasT ? new List<Vector4>(tan) : null; var C = hasC ? new List<Color>(col) : null;
+                var keep = new List<int>(tri.Length + tri.Length / 4); var copy = new Dictionary<int, int>();
+                int Mirror(int i)
+                {
+                    if (copy.TryGetValue(i, out var j)) return j;
+                    j = V.Count; copy[i] = j;
+                    var p = v[i]; V.Add(new Vector3(p.x, p.y, 2f * PauldronMirrorZ - p.z));
+                    if (hasN) { var q = n[i]; N.Add(new Vector3(q.x, q.y, -q.z)); }
+                    if (hasUv) U.Add(uv[i]);
+                    if (hasT) { var t = tan[i]; T.Add(new Vector4(t.x, t.y, -t.z, -t.w)); }
+                    if (hasC) C.Add(col[i]);
+                    return j;
+                }
+                for (int i = 0; i + 2 < tri.Length; i += 3)
+                {
+                    float d = (v[tri[i]].z + v[tri[i + 1]].z + v[tri[i + 2]].z) / 3f - PauldronMirrorZ;   // > 0: the pauldron side
+                    if (d < -PauldronCut - PauldronOverlap) continue;                                       // the socket ring
+                    keep.Add(tri[i]); keep.Add(tri[i + 1]); keep.Add(tri[i + 2]);
+                    if (d > PauldronCut - PauldronOverlap) { keep.Add(Mirror(tri[i])); keep.Add(Mirror(tri[i + 2])); keep.Add(Mirror(tri[i + 1])); }   // mirrored: flip the winding
+                }
+                if (torsoMirrored != null) Kill(torsoMirrored);
+                torsoMirrored = new Mesh { name = m.name + " (two pauldrons)", indexFormat = V.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : m.indexFormat };
+                torsoMirrored.SetVertices(V); if (hasN) torsoMirrored.SetNormals(N); if (hasUv) torsoMirrored.SetUVs(0, U);
+                if (hasT) torsoMirrored.SetTangents(T); if (hasC) torsoMirrored.SetColors(C);
+                torsoMirrored.SetTriangles(keep, 0); torsoMirrored.RecalculateBounds(); torsoSrc = m; torsoKey = key;
+            }
+            torso.GetComponent<MeshFilter>().sharedMesh = torsoMirrored;
         }
 
         // A fitted rail rifle or heavy replaces the weapon on its arm (ItemViews): that arm's Tripo mesh goes, the rig's own arm is shown instead.
