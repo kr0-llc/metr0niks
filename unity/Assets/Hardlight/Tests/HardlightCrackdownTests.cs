@@ -6,9 +6,9 @@ using NUnit.Framework;
 namespace Hardlight.Tests
 {
     // GDD-D137 Crackdown (RaidCrackdown): an always-on State pressure meter. Time and noise raise it, it never falls, its tiers send patrols
-    // that are not the wave, pay half and survive the activation, and wave 4's clear doubles its clock. GDD-D154: the meter is the campaign's
-    // (8 tiers, one every 1,250 from 300); a raid starts at RulesProfile.CrackStart silently, no patrol in its first 30 s, and a retry hold
-    // (RulesProfile.CrackHold) caps the patrols, never the meter.
+    // that are not the wave, pay half and survive the activation, and wave 4's clear doubles its clock. GDD-D158: the meter is the op's (tier 1
+    // at 300, then one every 750, no top); a raid starts at RulesProfile.CrackStart silently, no patrol in its first 30 s; a budget buys at most
+    // 3 patrol units, stronger from tier 5; from tier 5 every enemy but the boss lands tougher and waves field extra mobs.
     public class HardlightCrackdownTests
     {
         const int Hz = FixedClock.Hz;
@@ -81,7 +81,7 @@ namespace Hardlight.Tests
         public void ATier_SaysSo_AndSendsAPatrolThatIsNotTheWave()
         {
             var r = Quiet();
-            r.CrackdownNoise(HlTune.CrackTiers[0]);
+            r.CrackdownNoise(HlTune.CrackFirst);
             var ev = Run(r, 1);
             Assert.AreEqual(1, r.CrackdownTier);
             Assert.AreEqual(1, Count(ev, HlEv.CrackdownTier));
@@ -94,24 +94,21 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void AtTheTopTier_PatrolsStayUnderTheirCap_AndBringAnElite()
+        public void AtTheTableTop_PatrolsStayUnderTheirCaps_AndBringElites()
         {
             var r = Quiet();
-            r.CrackdownNoise(HlTune.CrackMax);
-            int most = 0; bool elite = false, walker = false;
+            r.CrackdownNoise(HlTune.CrackTierAt(HlTune.CrackTableTop));
+            int most = 0, mostEl = 0;
             for (int s = 0; s < 120; s++)
             {
                 Run(r, Hz);
                 int n = 0, el = 0;
-                foreach (var e in r.Enemies) if (e.Alive && e.Crack) { n++; if (e.Elite) { elite = true; el++; } else if (e.Kind == EnemyKind.Walker) walker = true; }
-                Assert.LessOrEqual(el, 1, "one patrol Elite at a time");
-                if (n > most) most = n;
+                foreach (var e in r.Enemies) if (e.Alive && e.Crack) { n++; if (e.Elite) el++; }
+                most = System.Math.Max(most, n); mostEl = System.Math.Max(mostEl, el);
             }
-            Assert.AreEqual(HlTune.CrackTiers.Length, r.CrackdownTier);
-            Assert.LessOrEqual(most, HlTune.CrackCap[HlTune.CrackTiers.Length]);
-            Assert.Greater(most, 1);
-            Assert.IsTrue(elite, "an Elite came with a patrol");
-            Assert.IsTrue(walker || elite, "walkers lead patrols from tier 2");
+            Assert.AreEqual(HlTune.CrackTableTop, r.CrackdownTier);
+            Assert.LessOrEqual(most, HlTune.CrackCap[HlTune.CrackTableTop]); Assert.LessOrEqual(mostEl, HlTune.CrackElites[HlTune.CrackTableTop]);
+            Assert.Greater(most, 1); Assert.Greater(mostEl, 0, "Elites came with the patrols");
         }
 
         [Test]
@@ -120,7 +117,7 @@ namespace Hardlight.Tests
             var r = Quiet();
             r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             Run(r, 2);
-            r.CrackdownNoise(HlTune.CrackTiers[0]);
+            r.CrackdownNoise(HlTune.CrackFirst);
             Run(r, (int)(HlTune.CrackEvery[1] * Hz) + 2);
             int patrol = 0; foreach (var e in r.Enemies) if (e.Alive && e.Crack) patrol = e.Id;
             Assert.AreNotEqual(0, patrol, "a patrol landed");
@@ -141,7 +138,7 @@ namespace Hardlight.Tests
         public void TwoRaids_WithTheSameNoise_HashTheSame()
         {
             var a = Quiet(); var b = Quiet();
-            a.CrackdownNoise(HlTune.CrackTiers[2]); b.CrackdownNoise(HlTune.CrackTiers[2]);
+            a.CrackdownNoise(HlTune.CrackTierAt(3)); b.CrackdownNoise(HlTune.CrackTierAt(3));
             Run(a, 60 * Hz); Run(b, 60 * Hz);
             Assert.AreEqual(a.StateHash(), b.StateHash());
         }
@@ -160,7 +157,7 @@ namespace Hardlight.Tests
         {
             var r = Quiet();
             var inp = new PilotInput[1];
-            inp[0] = inp[0].WithDev(DevOps.Set, DevOps.Crackdown, (short)HlTune.CrackTiers[3]);
+            inp[0] = inp[0].WithDev(DevOps.Set, DevOps.Crackdown, (short)HlTune.CrackTierAt(4));
             r.Step(inp);
             bool said = false; foreach (var e in r.Events) if (e.Type == HlEv.CrackdownTier && e.A == 4) said = true;
             Assert.IsTrue(said);
@@ -172,17 +169,17 @@ namespace Hardlight.Tests
         [Test]
         public void TheTunables_RiseByTier()
         {
-            int n = HlTune.CrackTiers.Length;
-            Assert.AreEqual(n + 1, HlTune.CrackEvery.Length); Assert.AreEqual(n + 1, HlTune.CrackGroup.Length); Assert.AreEqual(n + 1, HlTune.CrackCap.Length);
-            for (int i = 1; i < n; i++) Assert.Greater(HlTune.CrackTiers[i], HlTune.CrackTiers[i - 1]);
+            int n = HlTune.CrackTableTop;
+            Assert.AreEqual(n + 1, HlTune.CrackEvery.Length); Assert.AreEqual(n + 1, HlTune.CrackCredits.Length);
+            Assert.AreEqual(n + 1, HlTune.CrackCap.Length); Assert.AreEqual(n + 1, HlTune.CrackElites.Length);
             for (int t = 2; t <= n; t++)
             {
                 Assert.LessOrEqual(HlTune.CrackEvery[t], HlTune.CrackEvery[t - 1], "patrols come more often");
                 Assert.GreaterOrEqual(HlTune.CrackCap[t], HlTune.CrackCap[t - 1]);
-                Assert.GreaterOrEqual(HlTune.CrackGroup[t], HlTune.CrackGroup[t - 1]);
+                Assert.Greater(HlTune.CrackCredits[t], HlTune.CrackCredits[t - 1]);
+                Assert.GreaterOrEqual(HlTune.CrackElites[t], HlTune.CrackElites[t - 1]);
             }
-            Assert.LessOrEqual(HlTune.CrackCap[n], HlTune.Wave5Cap, "never more patrol units than wave 5's cap");
-            Assert.GreaterOrEqual(HlTune.CrackMax, HlTune.CrackTiers[n - 1]);
+            Assert.LessOrEqual(HlTune.CrackCap[n], 8, "never more than 8 patrol units alive (GDD-D158 (3))");
         }
 
         [Test]
@@ -196,67 +193,166 @@ namespace Hardlight.Tests
             Assert.AreEqual(HlTune.CrackBoard, r.noiseOf(down));
         }
 
-        // ---- GDD-D154: the campaign meter's tiers, start and hold
+        // ---- GDD-D158: the op meter's tiers, start, director, scale and extra wave mobs
 
-        static Raid Started(int start, int hold = -1)
+        static Raid Started(int start)
         {
-            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1, null, RulesProfile.Default.With(q => { q.CrackStart = start; q.CrackHold = hold; }));
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1, null, RulesProfile.Default.With(q => q.CrackStart = start));
             r.Dev.God = true;
             r.Queue.Clear(); r.ClearEnemies(); r.Events.Clear();
             return r;
         }
-
-        [Test]
-        public void TheTiers_AreEight_From300_EveryOne1250()
+        static readonly string[] Code = { "drone", "walker", "Elite", "", "", "Bulwark" };
+        static string Group(int tier, int room = 3, int elitesAlive = 0)
         {
-            CollectionAssert.AreEqual(new[] { 300, 1550, 2800, 4050, 5300, 6550, 7800, 9050 }, HlTune.CrackTiers);
-            for (int i = 1; i < HlTune.CrackTiers.Length; i++) Assert.AreEqual(1250, HlTune.CrackTiers[i] - HlTune.CrackTiers[i - 1]);
+            var k = new byte[3]; int n = HlTune.CrackGroupPlan(tier, room, elitesAlive, k);
+            var s = new List<string>(); for (int i = 0; i < n; i++) s.Add(Code[k[i]]); return string.Join(", ", s);
         }
 
         [Test]
-        public void ThePatrolRows_RepeatTier5_ForTiers6To8_AndOnlyTheGapShortens()
+        public void TheTiers_Are300_ThenEvery750_WithNoTop()
         {
-            CollectionAssert.AreEqual(new[] { 0f, 40f, 30f, 24f, 18f, 12f, 10f, 8f, 6f }, HlTune.CrackEvery);
-            CollectionAssert.AreEqual(new[] { 0, 1, 2, 2, 3, 3, 3, 3, 3 }, HlTune.CrackGroup);
-            CollectionAssert.AreEqual(new[] { 0, 2, 3, 4, 5, 6, 6, 6, 6 }, HlTune.CrackCap);
-            Assert.AreEqual(30f, HlTune.CrackFirstMin);
-        }
-
-        [Test]
-        public void TheMeterCap_IsTheSavesCap()
-        {
-            Assert.AreEqual(CampaignSave.MaxCrackdown, HlTune.CrackMax);
-        }
-
-        [Test]
-        public void CrackTierOf_CountsTheThresholdsReached()
-        {
+            Assert.AreEqual(300, HlTune.CrackFirst); Assert.AreEqual(750, HlTune.CrackStep);
             Assert.AreEqual(0, HlTune.CrackTierOf(0)); Assert.AreEqual(0, HlTune.CrackTierOf(299)); Assert.AreEqual(1, HlTune.CrackTierOf(300));
-            Assert.AreEqual(1, HlTune.CrackTierOf(1549)); Assert.AreEqual(2, HlTune.CrackTierOf(1550)); Assert.AreEqual(4, HlTune.CrackTierOf(5000));
-            Assert.AreEqual(8, HlTune.CrackTierOf(9050)); Assert.AreEqual(8, HlTune.CrackTierOf(HlTune.CrackMax));
+            Assert.AreEqual(1, HlTune.CrackTierOf(1049)); Assert.AreEqual(2, HlTune.CrackTierOf(1050));
+            Assert.AreEqual(40, HlTune.CrackTierOf(300 + 39 * 750)); Assert.AreEqual(39, HlTune.CrackTierOf(300 + 39 * 750 - 1));
+            Assert.AreEqual(300 + 39 * 750, HlTune.CrackTierAt(40)); Assert.Greater(HlTune.CrackTierOf(HlTune.CrackMax), 1000000, "no top tier");
+        }
+
+        [Test]
+        public void TheMeterGuard_IsTheSavesGuard()
+        {
+            Assert.AreEqual(CampaignSave.MaxCrack, HlTune.CrackMax);
         }
 
         [Test]
         public void CrackTierShare_IsTheWayToTheNextTier()
         {
             Assert.AreEqual(0f, HlTune.CrackTierShare(0), 1e-5f); Assert.AreEqual(0.5f, HlTune.CrackTierShare(150), 1e-5f);
-            Assert.AreEqual(0f, HlTune.CrackTierShare(300), 1e-5f); Assert.AreEqual(0.5f, HlTune.CrackTierShare(925), 1e-5f);
-            Assert.AreEqual(1f, HlTune.CrackTierShare(9050), 1e-5f); Assert.AreEqual(1f, HlTune.CrackTierShare(HlTune.CrackMax), 1e-5f, "the top tier is full");
+            Assert.AreEqual(0f, HlTune.CrackTierShare(300), 1e-5f); Assert.AreEqual(0.5f, HlTune.CrackTierShare(675), 1e-5f);
+            Assert.AreEqual(0f, HlTune.CrackTierShare(1050), 1e-5f, "a new tier starts its bar empty");
         }
 
         [Test]
-        public void AStartOf2000_IsTier2_WithNoTierEvent()
+        public void ThePatrolTable_IsTheArchitectsRows()
         {
-            var r = Started(2000);
+            CollectionAssert.AreEqual(new[] { 0f, 40f, 30f, 24f, 18f, 12f, 10f, 10f, 10f, 10f, 10f, 10f, 10f }, HlTune.CrackEvery);
+            CollectionAssert.AreEqual(new[] { 0, 1, 4, 6, 10, 12, 15, 18, 21, 24, 27, 30, 33 }, HlTune.CrackCredits);
+            CollectionAssert.AreEqual(new[] { 0, 2, 3, 4, 5, 6, 6, 7, 7, 8, 8, 8, 8 }, HlTune.CrackCap);
+            CollectionAssert.AreEqual(new[] { 0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3 }, HlTune.CrackElites);
+            Assert.AreEqual(30f, HlTune.CrackFirstMin); Assert.AreEqual(3, HlTune.CrackMaxGroup);
+            Assert.AreEqual(HlTune.CrackTableTop, HlTune.CrackRow(40), "past tier 12 the row repeats");
+        }
+
+        [Test]
+        public void TheCredits_BuyTheTablesPatrols_StrongestFirst()
+        {
+            Assert.AreEqual("", Group(0));
+            Assert.AreEqual("drone", Group(1));
+            Assert.AreEqual("walker, drone", Group(2));
+            Assert.AreEqual("walker, walker", Group(3));
+            Assert.AreEqual("Elite, walker, drone", Group(4));
+            Assert.AreEqual("Elite, walker, walker", Group(5));
+            Assert.AreEqual("Elite, Bulwark, Bulwark", Group(6));
+            Assert.AreEqual("Elite, Elite, Bulwark", Group(7)); Assert.AreEqual("Elite, Elite, Bulwark", Group(8)); Assert.AreEqual("Elite, Elite, Bulwark", Group(9));
+            Assert.AreEqual("Elite, Elite, Elite", Group(10)); Assert.AreEqual("Elite, Elite, Elite", Group(12)); Assert.AreEqual("Elite, Elite, Elite", Group(40));
+        }
+
+        [Test]
+        public void APatrol_IsNeverMoreThan3_NorPastTheRoom()
+        {
+            var k = new byte[3];
+            for (int tier = 1; tier <= 40; tier++) Assert.LessOrEqual(HlTune.CrackGroupPlan(tier, 99, 0, k), 3, "tier " + tier);
+            Assert.AreEqual("Elite", Group(5, room: 1), "room for one: the strongest it can buy");
+            Assert.AreEqual("", Group(9, room: 0));
+        }
+
+        [Test]
+        public void ElitesAlive_AreCappedByTier()
+        {
+            Assert.AreEqual("walker, walker, drone", Group(4, elitesAlive: 1), "tier 4 holds one patrol Elite: the next patrol brings none");
+            Assert.AreEqual("Bulwark, Bulwark, Bulwark", Group(7, elitesAlive: 2), "tier 7 holds two: the credits buy Bulwarks");
+            Assert.AreEqual("Elite, Bulwark, Bulwark", Group(10, elitesAlive: 2), "tier 10 holds three");
+        }
+
+        [Test]
+        public void TheScale_StartsAtTier5()
+        {
+            Assert.AreEqual(1f, HlTune.CrackHpMul(4)); Assert.AreEqual(1f, HlTune.CrackDmgMul(4));
+            Assert.AreEqual(1.08f, HlTune.CrackHpMul(5), 1e-5f); Assert.AreEqual(1.06f, HlTune.CrackDmgMul(5), 1e-5f);
+            Assert.AreEqual(1.40f, HlTune.CrackHpMul(9), 1e-5f); Assert.AreEqual(1.30f, HlTune.CrackDmgMul(9), 1e-5f);
+        }
+
+        static Enemy WaveWalker(Raid r) { r.Spawn(1); Enemy w = null; foreach (var e in r.Enemies) if (e.Kind == EnemyKind.Walker && !e.Crack) w = e; return w; }
+
+        [Test]
+        public void AWaveUnit_LandsTougher_FromTier5_ByItsDropInTier()
+        {
+            var plain = WaveWalker(Started(0));
+            foreach (int tier in new[] { 4, 5, 9 })
+            {
+                var w = WaveWalker(Started(HlTune.CrackTierAt(tier)));
+                Assert.AreEqual(plain.MaxHp * HlTune.CrackHpMul(tier), w.MaxHp, 1e-3f, "tier " + tier);
+                Assert.AreEqual(plain.DmgMul * HlTune.CrackDmgMul(tier), w.DmgMul, 1e-5f, "tier " + tier);
+            }
+        }
+
+        [Test]
+        public void AnyDropIn_ScalesToo_AGuardSiteOrAPatrolUnit_ButNeverTheBoss()   // sites, objectives and patrols all land through dropIn
+        {
+            var a = Started(0); var b = Started(HlTune.CrackTierAt(9));
+            float x = a.ExtractX, z = a.ExtractZ;
+            Assert.AreEqual(a.SpawnAt(EnemyKind.Bulwark, false, x, z).MaxHp * HlTune.CrackHpMul(9), b.SpawnAt(EnemyKind.Bulwark, false, x, z).MaxHp, 1e-2f);
+            Assert.AreEqual(a.SpawnAt(EnemyKind.Boss, false, x, z).MaxHp, b.SpawnAt(EnemyKind.Boss, false, x, z).MaxHp, 1e-3f, "the boss is unscaled");
+            Assert.AreEqual(a.SpawnAt(EnemyKind.Boss, false, x, z).DmgMul, b.SpawnAt(EnemyKind.Boss, false, x, z).DmgMul, 1e-6f);
+            Run(b, 31 * Hz);
+            Enemy p = null; foreach (var e in b.Enemies) if (e.Crack) p = e;
+            Assert.IsNotNull(p, "a patrol landed"); Assert.AreEqual(HlTune.CrackDmgMul(9), p.DmgMul / (LevelScale.Dmg(RulesProfile.Default, 1) * (p.Elite ? HlTune.EliteDmg : 1f)), 1e-4f);
+        }
+
+        [Test]
+        public void ExtraWaveMobs_AreNoneThen1_2_3()
+        {
+            Assert.AreEqual(0, HlTune.CrackWaveExtra(5)); Assert.AreEqual(1, HlTune.CrackWaveExtra(6)); Assert.AreEqual(1, HlTune.CrackWaveExtra(7));
+            Assert.AreEqual(2, HlTune.CrackWaveExtra(8)); Assert.AreEqual(2, HlTune.CrackWaveExtra(9)); Assert.AreEqual(3, HlTune.CrackWaveExtra(10));
+            Assert.AreEqual(3, HlTune.CrackWaveExtra(40), "never more than 3 a wave");
+        }
+
+        static int Of(List<byte> q, byte code) { int n = 0; foreach (var b in q) if (b == code) n++; return n; }
+
+        [Test]
+        public void AWave_FieldsItsExtras_DronesThenWalkersFromTier8()
+        {
+            var a = Started(0); a.DevJumpWave(2); var b = Started(HlTune.CrackTierAt(6)); b.DevJumpWave(2);
+            Assert.AreEqual(a.Queue.Count + 1, b.Queue.Count); Assert.AreEqual(Of(a.Queue, 0) + 1, Of(b.Queue, 0), "a drone at tier 6");
+            var c = Started(HlTune.CrackTierAt(10)); c.DevJumpWave(2);
+            Assert.AreEqual(a.Queue.Count + 3, c.Queue.Count); Assert.AreEqual(Of(a.Queue, 1) + 3, Of(c.Queue, 1), "walkers from tier 8");
+            var d = Started(HlTune.CrackTierAt(5)); d.DevJumpWave(2); Assert.AreEqual(a.Queue.Count, d.Queue.Count, "none at tier 5");
+        }
+
+        [Test]
+        public void Wave4sExtras_JoinItsLastGroup()   // GDD-D155's groups stay as they were
+        {
+            var a = Started(0); a.DevJumpWave(4); var b = Started(HlTune.CrackTierAt(8)); b.DevJumpWave(4);
+            CollectionAssert.AreEqual(a.Queue, b.Queue, "the first group is unchanged");
+            Assert.AreEqual(a.Held.Count + 2, b.Held.Count);
+            Assert.AreEqual(1, b.Held[b.Held.Count - 1]); Assert.AreEqual(1, b.Held[b.Held.Count - 2]);
+            CollectionAssert.AreEqual(a.Held, b.Held.GetRange(0, a.Held.Count));
+        }
+
+        [Test]
+        public void AStartOf1800_IsTier3_WithNoTierEvent()
+        {
+            var r = Started(1800);
             var ev = Run(r, 2);
-            Assert.AreEqual(2, r.CrackdownTier); Assert.AreEqual(0, Count(ev, HlEv.CrackdownTier), "the start tier is silent: no siren, no comms");
-            Assert.AreEqual(2000, r.CrackdownStart);
+            Assert.AreEqual(3, r.CrackdownTier); Assert.AreEqual(0, Count(ev, HlEv.CrackdownTier), "the start tier is silent: no siren, no comms");
+            Assert.AreEqual(1800, r.CrackdownStart);
         }
 
         [Test]
-        public void AStartOf2000_SendsItsFirstPatrolAt30s()
+        public void AStartOf1800_SendsItsFirstPatrolAt30s()
         {
-            var r = Started(2000);
+            var r = Started(1800);
             var ev = Run(r, 30 * Hz - 2);
             Assert.AreEqual(0, Count(ev, HlEv.CrackdownDrop), "nothing lands inside 30 s");
             ev = Run(r, 4);
@@ -264,30 +360,30 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void AStartOf9100_IsTier8_AndStillWaits30s_Not6()
+        public void AStartAtTier12_StillWaits30s_Not10()
         {
-            var r = Started(9100);
+            var r = Started(HlTune.CrackTierAt(12));
             var ev = Run(r, 30 * Hz - 2);
-            Assert.AreEqual(8, r.CrackdownTier); Assert.AreEqual(0, Count(ev, HlEv.CrackdownTier));
-            Assert.AreEqual(0, Count(ev, HlEv.CrackdownDrop), "not at 6 s");
+            Assert.AreEqual(12, r.CrackdownTier); Assert.AreEqual(0, Count(ev, HlEv.CrackdownTier));
+            Assert.AreEqual(0, Count(ev, HlEv.CrackdownDrop), "not at 10 s");
             ev = Run(r, 4);
             Assert.Greater(Count(ev, HlEv.CrackdownDrop), 0);
         }
 
         [Test]
-        public void FromAStartOf2000_Reaching2800_SaysSoOnce()
+        public void FromAStartOf1800_Reaching2550_SaysSoOnce()
         {
-            var r = Started(2000); Run(r, 2);
-            r.CrackdownNoise(800);
+            var r = Started(1800); Run(r, 2);
+            r.CrackdownNoise(750);
             var ev = Run(r, 2);
-            Assert.AreEqual(1, Count(ev, HlEv.CrackdownTier)); Assert.AreEqual(3, r.CrackdownTier);
+            Assert.AreEqual(1, Count(ev, HlEv.CrackdownTier)); Assert.AreEqual(4, r.CrackdownTier);
             Assert.AreEqual(0, Count(Run(r, Hz), HlEv.CrackdownTier), "once");
         }
 
         [Test]
-        public void AtATier8Start_TheUplinkCapHoldsTwoPatrolUnits_BeforeWave4Clears()   // GDD-D155
+        public void AtATier12Start_TheUplinkCapHoldsTwoPatrolUnits_BeforeWave4Clears()   // GDD-D155
         {
-            var r = Started(9100);
+            var r = Started(HlTune.CrackTierAt(12));
             int most = 0, came = 0;
             for (int s = 0; s < 90; s++)
             {
@@ -301,33 +397,6 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void AHoldOf300_AtA5000Meter_SendsTier1Patrols_WhileTheMeterAndItsTierClimb()
-        {
-            var r = Started(5000, 300);
-            Assert.AreEqual(1, HlTune.CrackTierOf(300));
-            var all = new List<HlEvent>();
-            all.AddRange(Run(r, 2));
-            Assert.AreEqual(4, r.CrackdownTier, "the HUD tier is the meter's"); Assert.AreEqual(1, r.CrackdownPatrolTier, "the patrols are held");
-            r.CrackdownNoise(400);
-            all.AddRange(Run(r, 90 * Hz));
-            Assert.AreEqual(5, r.CrackdownTier, "the meter climbs past the hold"); Assert.Greater(r.CrackdownPts, 5400);
-            Assert.AreEqual(1, Count(all, HlEv.CrackdownTier), "and says so");
-            Assert.AreEqual(1, r.CrackdownPatrolTier);
-            int drops = 0;
-            foreach (var e in all) if (e.Type == HlEv.CrackdownDrop) { drops++; Assert.AreEqual(1, e.B, "every patrol at tier 1"); }
-            Assert.Greater(drops, 0);
-            foreach (var e in r.Enemies) if (e.Crack) Assert.AreEqual(EnemyKind.Drone, e.Kind, "tier 1 leads with a drone, never a walker or an Elite");
-        }
-
-        [Test]
-        public void AHoldBelowTier1_SendsNoPatrol()
-        {
-            var r = Started(5000, 100);
-            Assert.AreEqual(0, Count(Run(r, 60 * Hz), HlEv.CrackdownDrop));
-            Assert.AreEqual(4, r.CrackdownTier);
-        }
-
-        [Test]
         public void CrackdownGained_IsTheMeterLessTheStart_NeverBelowZero()
         {
             var r = Started(2000); r.Dev.Freeze = true;
@@ -338,12 +407,20 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheStartAndHold_HashWhenSet_AndTheDefaultsHashAsBefore()
+        public void TheStart_HashesWhenSet_AndTheDefaultHashesAsBefore()
         {
             ulong plain = new Raid(HlTune.Seed, 1, true, HlTune.Seed).StateHash();
-            Assert.AreEqual(plain, new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1, null, RulesProfile.Default.With(q => { q.CrackStart = 0; q.CrackHold = -1; })).StateHash());
+            Assert.AreEqual(plain, new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1, null, RulesProfile.Default.With(q => q.CrackStart = 0)).StateHash());
             Assert.AreNotEqual(plain, new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1, null, RulesProfile.Default.With(q => q.CrackStart = 2000)).StateHash());
-            Assert.AreNotEqual(plain, new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1, null, RulesProfile.Default.With(q => q.CrackHold = 300)).StateHash());
+        }
+
+        [Test]
+        public void TwoRaids_AtTier9_WithTheSameSeed_HashTheSame()   // the director, the scale and the extras draw only in tick order
+        {
+            var a = Started(HlTune.CrackTierAt(9)); var b = Started(HlTune.CrackTierAt(9));
+            a.DevJumpWave(2); b.DevJumpWave(2);
+            Run(a, 60 * Hz); Run(b, 60 * Hz);
+            Assert.AreEqual(a.StateHash(), b.StateHash());
         }
     }
 }
