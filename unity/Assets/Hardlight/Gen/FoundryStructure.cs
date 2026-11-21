@@ -520,14 +520,14 @@ namespace Hardlight.Gen
                         Rect2 s = f.Halls[si], n = f.Halls[ni];
                         int ox0 = Math.Max(s.X0, n.X0), ox1 = Math.Min(s.X1, n.X1), span = n.Z0 - s.Z1;
                         string why = null; int gate = -1; bool needsLip = false;
-                        if (span <= 0 || span > p.BridgeSpanMax) why = "no pair facing within " + p.BridgeSpanMax + " m";
+                        if (span <= 0 || span > p.BridgeSpanMax) why = BridgeTrace == null ? "-" : "no pair facing within " + p.BridgeSpanMax + " m";
                         int hs = 0, hn = 0, top = 0;
                         if (why == null)
                         {
                             hs = TopM(g, s.X0 + 1, s.Z1 - 1); hn = TopM(g, n.X0 + 1, n.Z0 + p.ToothD); top = Math.Min(hs, hn);
                             if (hs - top > p.RoofClimb) why = "the south roof over the climb";
                             else if (hn + p.ToothH - top > p.RoofClimb) why = "the tooth box";
-                            else if (top - p.BridgeT < p.BridgeUnder) why = "underside under " + p.BridgeUnder + " m";
+                            else if (top - p.BridgeT < p.BridgeUnder) why = BridgeTrace == null ? "-" : "underside under " + p.BridgeUnder + " m";
                         }
                         if (why == null)
                         {
@@ -558,10 +558,10 @@ namespace Hardlight.Gen
                                 var c = new ConveyorBridge { Built = true, Rect = r, Top = top, Bottom = top - p.BridgeT, South = si, North = ni, Joint = joint, HeldSouth = held, Lip = lr };
                                 (lip ? lipped : plain).Add(c);
                             }
-                            if (gate < 0) why = "x overlap under " + (p.BridgeW + 2 * p.BridgeEdgeIn) + " m";
+                            if (gate < 0) why = BridgeTrace == null ? "-" : "x overlap under " + (p.BridgeW + 2 * p.BridgeEdgeIn) + " m";
                             else if (gate < 9) why = BridgeGates[gate];
                         }
-                        BridgeTrace?.Invoke($"S{si} {s} N{ni} {n}: {why ?? (needsLip ? "passes with a landing lip" : "passes")}");
+                        if (BridgeTrace != null) BridgeTrace($"S{si} {s} N{ni} {n}: {why ?? (needsLip ? "passes with a landing lip" : "passes")}");
                     }
                 var cands = plain.Count > 0 ? plain : lipped;
                 if (cands.Count == 0) return;
