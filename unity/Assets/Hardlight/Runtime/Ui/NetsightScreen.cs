@@ -23,7 +23,7 @@ namespace Hardlight.Runtime.Ui
         public const float OpenTime = 0.06f, CloseTime = 0.04f, FlapSlide = 40f, PopTime = 0.28f, StampTime = 2.2f, DeniedTime = 0.5f;
 
         Canvas canvas; Font letter, shout;
-        RectTransform root, markers, fx, flapTop, flapBottom, flapLeft, flapRight, compass, compassN; CanvasGroup mapGroup, paperGroup;
+        RectTransform root, markers, vaultLayer, fx, flapTop, flapBottom, flapLeft, flapRight, compass, compassN; CanvasGroup mapGroup, paperGroup;
         Image reticle, hatch, vignette; Text titleText, deniedText;
         public static readonly Color HeaderCyan = new Color(0.1f, 0.56f, 0.63f);
         Sprite panel, ringSprite;
@@ -113,7 +113,7 @@ namespace Hardlight.Runtime.Ui
             var map = Node(root, "map"); mapGroup = map.gameObject.AddComponent<CanvasGroup>();
             hatch = Strip(map, "hatch", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.27f, 0.88f, 1f, 0.06f), NetsightArt.Hatch()); hatch.type = Image.Type.Tiled;
             vignette = Strip(map, "vignette", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(Wash.r, Wash.g, Wash.b, 0.92f), NetsightArt.Vignette());
-            fx = Node(map, "stamps"); markers = Node(map, "markers");
+            fx = Node(map, "stamps"); vaultLayer = Node(map, "vaults"); markers = Node(map, "markers");   // the vaults under the crew and enemy pictograms
             // the paper frame: four flaps that fold in
             paperGroup = root.gameObject.AddComponent<CanvasGroup>();
             var frame = Node(root, "frame");
@@ -178,6 +178,7 @@ namespace Hardlight.Runtime.Ui
             compassN = Words(compass, "N", shout, 30, Ink, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 62), new Vector2(40, 36), TextAnchor.MiddleCenter, true).rectTransform;
             compassN.GetComponent<Text>().color = PInk.Pink;
             BuildLegend(flapRight);
+            vaults = new NetsightVaults(this, vaultLayer, flapRight, letter, shout, panel);   // GDD-D166: the vault boxes, camera lines and VAULTS n OF 4
             legendCap = Box(flapRight, "legend cap", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -390), new Vector2(210, 56), paper, panel).rectTransform;
             Words(legendCap, PlayerWords.LegendCap, letter, 30, Ink, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200, 50), TextAnchor.MiddleCenter, false);
             // the reticle, the cost chips and the denied text
@@ -194,8 +195,12 @@ namespace Hardlight.Runtime.Ui
 
         // ---- the legend: only what is on the map now (UI build S3, kr0 2026-11-03: no permanent eight rows)
 
-        [System.Flags] public enum LegendRow { None = 0, Crew = 1, Drone = 2, Walker = 4, Elite = 8, Pod = 16, Decoy = 32, Ping = 64, Dashes = 128 }
-        public const int LegendRows = 8;
+        [System.Flags] public enum LegendRow { None = 0, Crew = 1, Drone = 2, Walker = 4, Elite = 8, Pod = 16, Decoy = 32, Ping = 64, Dashes = 128, Vault = 256 }
+        public const int LegendRows = 9;
+        const int DashRow = 7, VaultRow = 8;
+        NetsightVaults vaults;
+        /// GDD-D166: the State vaults on the map (the nudge's pulse is set through it).
+        public NetsightVaults Vaults => vaults;
         RectTransform legendCard; readonly RectTransform[] legendLines = new RectTransform[LegendRows];
         public LegendRow LegendShown { get; private set; } = (LegendRow)(-1);
 
@@ -243,7 +248,11 @@ namespace Hardlight.Runtime.Ui
             }
             var dash = Node(legendCard, "row dashes"); dash.anchorMin = dash.anchorMax = new Vector2(0, 1); dash.pivot = new Vector2(0, 0.5f); dash.sizeDelta = new Vector2(300, 36);
             Words(dash, "<color=#1aa6c9><b>- - -</b></color>  Blackout, Trace, Decoy", letter, 22, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(270, 30), TextAnchor.MiddleLeft, false);
-            legendLines[LegendRows - 1] = dash;
+            legendLines[DashRow] = dash;
+            var vault = Node(legendCard, "row vault"); vault.anchorMin = vault.anchorMax = new Vector2(0, 1); vault.pivot = new Vector2(0, 0.5f); vault.sizeDelta = new Vector2(300, 36);
+            Box(vault, "icon", new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(34, 0), new Vector2(30, 30), MarkAmber, NetsightArt.Crate());
+            Words(vault, NetsightVaults.LegendWords, letter, 22, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(62, 0), new Vector2(230, 30), TextAnchor.MiddleLeft, false);
+            legendLines[VaultRow] = vault;
             ShowLegend(LegendRow.None);
         }
 
@@ -358,6 +367,9 @@ namespace Hardlight.Runtime.Ui
 
         Vector2 ToCanvas(Vector3 sp) => new Vector2(sp.x, sp.y) / Mathf.Max(0.01f, canvas.scaleFactor);
 
+        /// A world point on the map canvas (false: behind the lens or well off screen). NetsightVaults places its boxes with it.
+        internal bool ProjectPoint(Vector3 world, out Vector2 pos) => Project(world, out pos);
+
         bool Project(Vector3 world, out Vector2 pos)
         {
             var sp = cam.WorldToScreenPoint(world); pos = ToCanvas(sp);
@@ -428,7 +440,7 @@ namespace Hardlight.Runtime.Ui
 
         static void Trim(List<Marker> pool, int used) { for (int i = used; i < pool.Count; i++) if (pool[i].Rt.gameObject.activeSelf) { pool[i].Rt.gameObject.SetActive(false); pool[i].Id = int.MinValue; } }
 
-        /// Crew, enemies, pods, marked pillars and decoys as pictograms (reads the raid, changes nothing).
+        /// Crew, enemies, pods, marked pillars, decoys and the State vaults (NetsightVaults) as pictograms (reads the raid, changes nothing).
         public void DrawMarkers(Raid raid, int localIdx)
         {
             float now = Time.unscaledTime;
@@ -496,7 +508,8 @@ namespace Hardlight.Runtime.Ui
             }
             Trim(holos, k);
             int pings = DrawFlags(now);
-            ShowLegend(LegendFor(raid, pings));
+            vaults.Draw(raid, now);
+            ShowLegend(LegendFor(raid, pings) | NetsightVaults.LegendFor(raid));
         }
 
         // The crew Flags (GDD-D91; FlagView hides its world markers while the map is open): the same inked diamond, in the owner's colour,

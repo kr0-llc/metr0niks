@@ -1,0 +1,525 @@
+using System.Collections.Generic;
+using Hardlight.Runtime.Ui;
+using Hardlight.Sim;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.UI;
+
+namespace Hardlight.Runtime.Feel
+{
+    // State vaults and cameras (GDD-D166), the feel and view layer. Views only (TDD-D16): it polls Raid.Vaults, Raid.Cameras and the vault
+    // counters (no new HlEv) and listens to WaveCleared for First Light's nudge; the sim never waits on it.
+    //   the door     a gunmetal plate on the wall with an amber frame; the frame and a ground spill glow up within GlowR (40 m), dark beyond;
+    //                once cracked the plate swings open and the frame goes grey; sealed (from the Uplink's activation) the frame goes grey and dark too
+    //   a camera     a gunmetal body aimed at its door, a red lens, a faint red cone down to the door (within ConeR); on a mast when no wall holds
+    //                it; shot, it droops, the lens goes dark and the cone goes out, with a small spark puff and a quiet crack
+    //   the hold     doors not sealed, within reach (VaultTune.Reach, 4 m) "HOLD E · CRACK VAULT" over the crosshair with an amber 3 s ring (Vault.Hold);
+    //                a soft tick each half second while it fills, a low blip on a let-go
+    //   the breach   the loudest non-combat beat: gunmetal chips, amber and red sparks and dust from the door, a door boom, the State siren, a
+    //                trauma kick by distance, a short held frame and lens push for the pilot who cracked it; then "RESPONSE SQUAD INBOUND · n"
+    //   the nudge    First Light (alert 1) only: once, VaultNudge.Delay after wave 1's clear with no vault cracked, Dz33's line on the Krew card
+    //                when the lines file has one, else the toast "STATE VAULT NEARBY · OPEN NETSIGHT (TAB)"; the nearest vault pulses on
+    //                Netsight for 8 s (NetsightVaults)
+    // Reduced effects (F8): bursts halved, no held frame, shake scaled by the camera fx, no throb on the map. Nothing strobes.
+
+    /// Pure numbers and words behind the vault feel; the EditMode tests read them.
+    public static class VaultFeel
+    {
+        public const float GlowR = 40f, ConeR = 50f, HoldTickGap = 0.5f;
+        public const float BreachTrauma = 0.42f, BreachHold = 0.07f, BreachPunch = 2.5f, NearR = 12f, FarR = 80f;
+        public const float CallLife = 3.2f, NudgeLife = 4.6f, CallIn = 0.18f, CallOut = 0.6f, SquadCallDelay = 0.35f;
+        public const int Chips = 18, Sparks = 14, RedSparks = 8, Dust = 8, CamSparks = 8, CamChips = 4, MaxBurst = 60;
+        public const string Crack = "CRACK VAULT";
+
+        /// The hold prompt with the bound Use key (E by default).
+        public static string Prompt(string useKey = "E") => "HOLD " + useKey + " · " + Crack;
+
+        /// The fallback nudge (Dz33's comms line replaces it when the lines file has a VaultNearby line).
+        public static string NudgeText(string netKey = "TAB") => "STATE VAULT NEARBY · OPEN NETSIGHT (" + netKey + ")";
+
+        /// The response squad's call-out: 2 drones and a walker per standing camera.
+        public static string SquadText(int units) => "RESPONSE SQUAD INBOUND · " + units;
+        public static int SquadSize(int standingCams) => VaultTune.SquadDrones + VaultTune.SquadWalkersPerCam * standingCams;
+
+        /// The door glow at plan distance d: 0 beyond GlowR, rising to 1 at the door (eased, so it wakes as you come round the corner).
+        public static float Glow(float d) => d >= GlowR ? 0f : Mathf.SmoothStep(0f, 1f, 1f - Mathf.Max(0f, d) / GlowR);
+
+        /// The door glow with the doors sealed (from the Uplink's activation, Raid.VaultsSealed): dark, so a sealed door never invites a detour.
+        public static float DoorGlow(float d, bool shut) => shut ? 0f : Glow(d);
+
+        /// A camera cone's strength at plan distance d from the local mech: 0 beyond ConeR.
+        public static float Cone(float d) => d >= ConeR ? 0f : Mathf.Clamp01((ConeR - d) / 15f);
+
+        /// The breach's shake falls off with distance: full within NearR, none past FarR.
+        public static float Fall(float d) => 1f - Mathf.Clamp01((d - NearR) / (FarR - NearR));
+
+        /// A burst's count, halved with reduced effects (at least 1).
+        public static int Count(int n, bool reduced) => reduced ? Mathf.Max(1, n / 2) : n;
+
+        /// The whole breach burst stays under MaxBurst particles.
+        public static int BreachParticles(bool reduced) => Count(Chips, reduced) + Count(Sparks, reduced) + Count(RedSparks, reduced) + Count(Dust, reduced);
+
+        /// The mech is in the sim's reach of the door (VaultTune.Reach in plan, ReachDy in height): the prompt shows.
+        public static bool InReach(Vault v, float x, float y, float z)
+            => v != null && (x - v.X) * (x - v.X) + (z - v.Z) * (z - v.Z) <= VaultTune.Reach * VaultTune.Reach && Mathf.Abs(y - v.Floor) <= VaultTune.ReachDy;
+
+        /// The vault whose prompt shows for a mech: a shut vault in reach, doors not sealed; -1 none.
+        public static int PromptVault(Raid raid, Mech m)
+        {
+            if (raid == null || m == null || m.Dead || m.InMap || raid.VaultsSealed || raid.State != RaidState.Playing) return -1;
+            var vs = raid.Vaults;
+            for (int i = 0; i < vs.Count; i++) if (!vs[i].Cracked && InReach(vs[i], m.X, m.Y, m.Z)) return i;
+            return -1;
+        }
+
+        /// The nearest shut vault to (x, z) in plan; -1 none.
+        public static int Nearest(Raid raid, float x, float z)
+        {
+            int best = -1; float bd = float.MaxValue;
+            if (raid == null) return -1;
+            var vs = raid.Vaults;
+            for (int i = 0; i < vs.Count; i++)
+            {
+                if (vs[i].Cracked) continue;
+                float d = (vs[i].X - x) * (vs[i].X - x) + (vs[i].Z - z) * (vs[i].Z - z);
+                if (d < bd) { bd = d; best = i; }
+            }
+            return best;
+        }
+
+        /// A call-out's alpha at age: eases in, holds, fades; never flashes.
+        public static float CallAlpha(float age, float life) => age < 0f || age >= life ? 0f : Mathf.Min(Mathf.Clamp01(age / CallIn), Mathf.Clamp01((life - age) / CallOut));
+    }
+
+    /// First Light's vault nudge: once a raid, at alert 1 only, Delay after wave 1's clear, and only while no vault is cracked (never mid-fight:
+    /// wave 2 lands after the breather, longer than Delay).
+    public sealed class VaultNudge
+    {
+        public const float Delay = 1.2f;
+        float t = -1f;
+        public bool Shown { get; private set; }
+        public bool Armed => t >= 0f;
+
+        public void Clear() { t = -1f; Shown = false; }
+
+        /// A wave's clear: arms the nudge when it is wave 1's, at alert 1, with a vault on the map and none cracked.
+        public void OnWaveCleared(int wave, int alert, int vaults, int cracked)
+        {
+            if (Shown || t >= 0f) return;
+            if (wave == 1 && alert == 1 && vaults > 0 && cracked == 0) t = 0f;
+        }
+
+        /// True on the one frame the nudge shows. A vault cracked while it waits cancels it for the raid.
+        public bool Tick(float dt, int cracked)
+        {
+            if (t < 0f || Shown) return false;
+            if (cracked > 0) { t = -1f; Shown = true; return false; }
+            t += dt;
+            if (t < Delay) return false;
+            Shown = true; t = -1f;
+            return true;
+        }
+    }
+
+    /// Draws the vaults and cameras in the street, the hold prompt, the breach and the nudge. Mounted by HlRunner after the feel layer.
+    public sealed class VaultFx : MonoBehaviour
+    {
+        sealed class Door { public Transform Root, Plate; public Material Frame; public Renderer Spill; public Material SpillMat; public Vector3 At, Normal; public float Open; }
+        sealed class CamView { public Transform Body; public Renderer Cone; public Material Lens, ConeMat; public bool Broken; }
+
+        static readonly Color Gunmetal = HlPalette.Hex("3b4048"), Amber = HlPalette.Hex("ffb02e"), GreyFrame = HlPalette.Hex("6c6f7a");
+        HlRunner runner; HlFeel feel;
+        Raid seen;
+        readonly List<Door> doors = new List<Door>();
+        readonly List<CamView> camViews = new List<CamView>();
+        readonly VaultNudge nudge = new VaultNudge();
+        Transform world; Material plateMat; Texture2D soft; Mesh cone;
+        int breaches, camsBroken, lastCrackTick = -1, lastCamTick = -1;
+        float holdTickT, squadCallT = -1f; int squadCallN; int lastHold = -1;
+        // the HUD bits: the prompt round the crosshair and one call-out card
+        Canvas canvas; RectTransform prompt, call; Image ring, track; Text promptText, callText; CanvasGroup callGroup; float callAge = -1f, callLife;
+        string promptShown;
+
+        public int Breaches => breaches;
+        public int NudgesShown { get; private set; }
+        public int SquadCalls { get; private set; }
+        public string PromptShown => prompt != null && prompt.gameObject.activeSelf ? promptText.text : null;
+        public float RingFill => ring != null && prompt.gameObject.activeSelf ? ring.fillAmount : -1f;
+        public string CallShown => call != null && call.gameObject.activeSelf ? callText.text : null;
+        public VaultNudge Nudge => nudge;
+
+        public void Init(HlRunner r)
+        {
+            runner = r; feel = r != null ? r.FeelLayer : null;
+            if (runner != null) { runner.SimEvent -= OnSim; runner.SimEvent += OnSim; }
+        }
+
+        void OnEnable() { if (runner != null) { runner.SimEvent -= OnSim; runner.SimEvent += OnSim; } }
+        void OnDisable() { if (runner != null) runner.SimEvent -= OnSim; }
+
+        void OnSim(HlEvent e)
+        {
+            if (e.Type != HlEv.WaveCleared || runner == null || runner.Raid == null) return;
+            var raid = runner.Raid;
+            nudge.OnWaveCleared(e.A, raid.Spec.Alert, raid.Vaults.Count, NetsightVaults.Cracked(raid));
+        }
+
+        // ---- the raid changes: rebuild the street pieces, take the counters as they stand (a view never replays a breach)
+
+        void Rebuild(Raid raid)
+        {
+            seen = raid;
+            if (world != null) Destroy(world.gameObject);
+            foreach (var d in doors) { Kill(d.Frame); Kill(d.SpillMat); }
+            foreach (var c in camViews) { Kill(c.Lens); Kill(c.ConeMat); }
+            doors.Clear(); camViews.Clear(); nudge.Clear();
+            callAge = -1f; squadCallT = -1f; lastHold = -1;
+            if (call != null) call.gameObject.SetActive(false);
+            if (runner != null && runner.Net != null && runner.Net.Map != null && runner.Net.Map.Vaults != null) runner.Net.Map.Vaults.ClearPulse();
+            breaches = raid != null ? raid.VaultBreaches : 0; camsBroken = raid != null ? raid.CamerasBroken : 0;
+            lastCrackTick = raid != null ? raid.LastBreachTick : -1; lastCamTick = raid != null ? raid.LastCameraTick : -1;
+            if (raid == null || raid.Vaults.Count == 0) return;
+            world = new GameObject("vaults").transform; world.SetParent(transform, false);
+            if (plateMat == null) { plateMat = new Material(HlPalette.Lit) { name = "vault gunmetal" }; plateMat.SetColor("_BaseColor", Gunmetal); }
+            foreach (var v in raid.Vaults) doors.Add(MakeDoor(raid, v));
+            foreach (var c in raid.Cameras) camViews.Add(MakeCam(raid, c));
+        }
+
+        Door MakeDoor(Raid raid, Vault v)
+        {
+            var n = Facing(raid.District, v);
+            var root = new GameObject("vault " + v.Index).transform; root.SetParent(world, false);
+            var at = new Vector3(v.X, v.Floor, v.Z) - n * 0.5f;                     // the wall's face, behind the door cell's centre
+            root.position = at; root.rotation = Quaternion.LookRotation(n, Vector3.up);
+            var frame = new Material(HlPalette.Lit) { name = "vault frame" }; frame.SetColor("_BaseColor", Amber * 0.6f);
+            // the plate hangs on a hinge at its left edge, so it can swing open into the street
+            var hinge = new GameObject("hinge").transform; hinge.SetParent(root, false); hinge.localPosition = new Vector3(-2f, 0f, 0.25f);
+            Piece(hinge, PrimitiveType.Cube, new Vector3(2f, 2.5f, 0f), new Vector3(4f, 5f, 0.4f), plateMat, "plate");
+            Piece(hinge, PrimitiveType.Cube, new Vector3(2f, 2.5f, 0.22f), new Vector3(0.5f, 0.5f, 0.1f), frame, "lock");
+            Piece(root, PrimitiveType.Cube, new Vector3(-2.25f, 2.75f, 0.2f), new Vector3(0.35f, 5.5f, 0.4f), frame, "frame left");
+            Piece(root, PrimitiveType.Cube, new Vector3(2.25f, 2.75f, 0.2f), new Vector3(0.35f, 5.5f, 0.4f), frame, "frame right");
+            Piece(root, PrimitiveType.Cube, new Vector3(0f, 5.35f, 0.2f), new Vector3(4.85f, 0.35f, 0.4f), frame, "frame top");
+            // the amber spill on the street in front of the door
+            if (soft == null) soft = SoftDisc();
+            var spillMat = new Material(HlShaderRefs.Find("Sprites/Default")) { name = "vault spill", mainTexture = soft };
+            var spill = new GameObject("spill", typeof(MeshFilter), typeof(MeshRenderer));
+            spill.transform.SetParent(root, false); spill.transform.localPosition = new Vector3(0f, 0.06f, 3f); spill.transform.localScale = new Vector3(9f, 1f, 7f);
+            spill.GetComponent<MeshFilter>().sharedMesh = PrimitiveMeshes.GroundQuad();
+            var sr = spill.GetComponent<MeshRenderer>(); sr.sharedMaterial = spillMat; sr.shadowCastingMode = ShadowCastingMode.Off; sr.receiveShadows = false;
+            var d = new Door { Root = root, Plate = hinge, Frame = frame, Spill = sr, SpillMat = spillMat, At = new Vector3(v.X, v.DoorY, v.Z), Normal = n, Open = v.Cracked ? 1f : 0f };
+            Shade(d, v, 0f, 0f);
+            return d;
+        }
+
+        CamView MakeCam(Raid raid, VaultCamera c)
+        {
+            var root = new GameObject("vault camera " + c.Index).transform; root.SetParent(world, false);
+            var at = new Vector3(c.X, c.Y, c.Z); root.position = at;
+            var v = c.Vault >= 0 && c.Vault < raid.Vaults.Count ? raid.Vaults[c.Vault] : null;
+            var look = v != null ? new Vector3(v.X, v.DoorY, v.Z) - at : Vector3.down;
+            if (look.sqrMagnitude < 0.01f) look = Vector3.forward;
+            float ground = Mast(raid.District, c);
+            if (ground >= 0f)                                                         // no wall holds it: a pole down to the street
+            {
+                float h = c.Y - ground;
+                Piece(root, PrimitiveType.Cylinder, new Vector3(0f, -h * 0.5f, 0f), new Vector3(0.3f, h * 0.5f, 0.3f), plateMat, "mast");
+            }
+            var body = new GameObject("body").transform; body.SetParent(root, false); body.rotation = Quaternion.LookRotation(look.normalized, Vector3.up);
+            Piece(body, PrimitiveType.Cube, Vector3.zero, new Vector3(0.8f, 0.7f, 1.4f), plateMat, "housing");
+            var lens = new Material(HlPalette.Lit) { name = "vault camera lens" };
+            Piece(body, PrimitiveType.Sphere, new Vector3(0f, 0f, 0.72f), Vector3.one * 0.5f, lens, "lens");
+            if (cone == null) cone = ConeMesh(12);
+            var coneMat = new Material(HlShaderRefs.Find("Sprites/Default")) { name = "vault camera cone" };
+            var cg = new GameObject("cone", typeof(MeshFilter), typeof(MeshRenderer));
+            cg.transform.SetParent(body, false); cg.transform.localPosition = new Vector3(0f, 0f, 0.8f);
+            float len = Mathf.Max(1f, look.magnitude - 0.8f);
+            cg.transform.localScale = new Vector3(2.6f, 2.6f, len);
+            cg.GetComponent<MeshFilter>().sharedMesh = cone;
+            var cr = cg.GetComponent<MeshRenderer>(); cr.sharedMaterial = coneMat; cr.shadowCastingMode = ShadowCastingMode.Off; cr.receiveShadows = false;
+            var cv = new CamView { Body = body, Cone = cr, Lens = lens, ConeMat = coneMat };
+            Break(cv, c.Broken);
+            return cv;
+        }
+
+        static void Break(CamView cv, bool broken)
+        {
+            cv.Broken = broken;
+            cv.Lens.SetColor("_BaseColor", broken ? HlPalette.Hex("3a3a40") : HlPalette.GovGlow);
+            cv.Lens.SetColor("_EmissionColor", broken ? Color.black : HlPalette.GovGlow * 2.6f);
+            if (broken) cv.Body.rotation = Quaternion.AngleAxis(38f, cv.Body.right) * cv.Body.rotation * Quaternion.Euler(0f, 0f, 14f);   // it droops on its mount
+            cv.Cone.enabled = !broken;
+        }
+
+        // the door's light: the frame's emission and the spill follow the glow; grey and dark once cracked
+        void Shade(Door d, Vault v, float glow, float now, bool shut = false)
+        {
+            if (v.Cracked || shut)
+            {
+                d.Frame.SetColor("_BaseColor", GreyFrame); d.Frame.SetColor("_EmissionColor", Color.black);
+                d.Spill.enabled = false;
+                return;
+            }
+            bool calm = FeelSettings.Reduced;
+            float breathe = calm ? 1f : 0.85f + 0.15f * Mathf.Sin(now * 2.2f + v.Index);   // a slow breath (0.35 Hz), never a blink
+            d.Frame.SetColor("_BaseColor", Amber * 0.6f);
+            d.Frame.SetColor("_EmissionColor", Amber * (0.15f + 1.7f * glow * breathe));
+            d.Spill.enabled = glow > 0.01f;
+            if (d.Spill.enabled) { var c = Amber; c.a = 0.45f * glow * breathe; d.SpillMat.color = c; }
+        }
+
+        // ---- per frame
+
+        void Update()
+        {
+            var raid = runner != null ? runner.Raid : null;
+            if (!ReferenceEquals(raid, seen)) Rebuild(raid);
+            if (raid == null || doors.Count == 0) { ShowPrompt(-1, null); TickCall(Time.unscaledDeltaTime); return; }
+            if (feel == null && runner != null) feel = runner.FeelLayer;
+            float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
+            int local = Mathf.Clamp(runner.LocalIdx, 0, Mathf.Max(0, raid.Mechs.Count - 1));
+            var m = raid.Mechs.Count > 0 ? raid.Mechs[local] : null;
+            var vs = raid.Vaults;
+            for (int i = 0; i < doors.Count && i < vs.Count; i++)
+            {
+                var d = doors[i]; var v = vs[i];
+                float dist = m != null ? Plan(m.X, m.Z, v.X, v.Z) : float.MaxValue;
+                if (v.Cracked && d.Open < 1f) d.Open = Mathf.MoveTowards(d.Open, 1f, dt / (FeelSettings.Reduced ? 0.5f : 0.22f));
+                d.Plate.localRotation = Quaternion.Euler(0f, -100f * EaseOut(d.Open), 0f);
+                Shade(d, v, VaultFeel.DoorGlow(dist, raid.VaultsSealed), now, raid.VaultsSealed);
+            }
+            var cs = raid.Cameras;
+            for (int i = 0; i < camViews.Count && i < cs.Count; i++)
+            {
+                var cv = camViews[i]; var c = cs[i];
+                if (c.Broken && !cv.Broken) Break(cv, true);
+                if (cv.Broken) continue;
+                bool watching = c.Vault >= 0 && c.Vault < vs.Count && !vs[c.Vault].Cracked && !raid.VaultsSealed;   // nothing left to watch: the cone goes out
+                float a = m != null && watching ? VaultFeel.Cone(Plan(m.X, m.Z, c.X, c.Z)) : 0f;
+                cv.Cone.enabled = a > 0.01f;
+                if (cv.Cone.enabled) { var col = HlPalette.GovGlow; col.a = 0.13f * a; cv.ConeMat.color = col; }
+            }
+            Breach(raid, local);
+            CamerasDown(raid, local);
+            Hold(raid, m, local, dt);
+            if (nudge.Tick(dt, NetsightVaults.Cracked(raid))) ShowNudge(raid, m);
+            if (squadCallT >= 0f && (squadCallT -= dt) < 0f) { Call(VaultFeel.SquadText(squadCallN), HlPalette.GovGlow, VaultFeel.CallLife); SquadCalls++; }
+            TickCall(dt);
+        }
+
+        // A new breach (or more than one in a frame): the burst, the boom and the siren, the shake by distance; the held frame for its pilot.
+        void Breach(Raid raid, int local)
+        {
+            if (raid.VaultBreaches == breaches) return;
+            breaches = raid.VaultBreaches;
+            var cam = runner.Cam;
+            foreach (var v in raid.Vaults)
+            {
+                if (!v.Cracked || v.CrackedTick <= lastCrackTick) continue;
+                var door = v.Index < doors.Count ? doors[v.Index] : null;
+                var n = door != null ? door.Normal : Vector3.forward;
+                var at = new Vector3(v.X, v.DoorY, v.Z) + n * 0.6f;
+                bool reduced = FeelSettings.Reduced;
+                if (feel != null)
+                {
+                    feel.Bursts.Floor(v.Floor);
+                    feel.Bursts.Emit(Burst.Chips, at, VaultFeel.Count(VaultFeel.Chips, reduced), n, 1.5f, Gunmetal);
+                    feel.Bursts.Emit(Burst.Sparks, at, VaultFeel.Count(VaultFeel.Sparks, reduced), n + Vector3.up * 0.5f, 1.3f, Amber);
+                    feel.Bursts.Emit(Burst.Sparks, at + Vector3.up, VaultFeel.Count(VaultFeel.RedSparks, reduced), Vector3.up, 1.1f, HlPalette.GovGlow);
+                    feel.Bursts.Emit(Burst.Dust, new Vector3(at.x, v.Floor + 0.4f, at.z), VaultFeel.Count(VaultFeel.Dust, reduced), n, 1.7f);
+                    feel.Audio.Play(Sfx.Boom, 0.85f, 0.72f, at);
+                    feel.Audio.Play(Sfx.Crack, 0.6f, 0.8f, at);
+                    feel.Audio.Play(Sfx.FarSiren, 0.8f, 1.12f, at);                    // the State siren: the block knows
+                    float dist = cam != null ? Vector3.Distance(cam.transform.position, at) : 0f;
+                    feel.CameraFx.Shake.Add(VaultFeel.BreachTrauma * VaultFeel.Fall(dist));
+                    if (v.CrackedBy == local)
+                    {
+                        feel.HoldFrame(VaultFeel.BreachHold);
+                        feel.CameraFx.Punch(-FeelSettings.Punch(VaultFeel.BreachPunch));
+                        if (cam != null) feel.CameraFx.PushToward(at - cam.transform.position, reduced ? 0.5f : 1f);
+                    }
+                }
+                int standing = 0; foreach (int ci in v.Cams) if (ci >= 0 && ci < raid.Cameras.Count && !raid.Cameras[ci].Broken) standing++;
+                squadCallN = VaultFeel.SquadSize(standing); squadCallT = VaultFeel.SquadCallDelay;
+                if (runner.Net != null && runner.Net.Map != null && runner.Net.Map.Vaults != null && runner.Net.Map.Vaults.PulseVault == v.Index) runner.Net.Map.Vaults.ClearPulse();
+            }
+            lastCrackTick = raid.LastBreachTick;
+        }
+
+        // A camera shot: a small spark puff and a quiet crack, a hair of shake only for the pilot who shot it. Proportional: a camera is not a kill.
+        void CamerasDown(Raid raid, int local)
+        {
+            if (raid.CamerasBroken == camsBroken) return;
+            camsBroken = raid.CamerasBroken;
+            foreach (var c in raid.Cameras)
+            {
+                if (!c.Broken || c.BrokenTick <= lastCamTick) continue;
+                if (feel == null) continue;
+                var at = new Vector3(c.X, c.Y, c.Z);
+                bool reduced = FeelSettings.Reduced;
+                feel.Bursts.Emit(Burst.Sparks, at, VaultFeel.Count(VaultFeel.CamSparks, reduced), Vector3.down, 0.9f, HlPalette.GovGlow);
+                feel.Bursts.Emit(Burst.Chips, at, VaultFeel.Count(VaultFeel.CamChips, reduced), Vector3.down, 0.7f, Gunmetal);
+                feel.Audio.Play(Sfx.Crack, 0.4f, 1.45f, at);
+                if (c.BrokenBy == local) feel.CameraFx.Shake.Add(0.03f);
+            }
+            lastCamTick = raid.LastCameraTick;
+        }
+
+        // The prompt and the 3 s ring (Vault.Hold, whoever holds it), a soft tick as it fills for the local pilot, a blip on a let-go.
+        void Hold(Raid raid, Mech m, int local, float dt)
+        {
+            int vi = VaultFeel.PromptVault(raid, m);
+            bool live = runner.Game == null || runner.Game.Phase == Phase.Raid;
+            ShowPrompt(live ? vi : -1, vi >= 0 ? raid.Vaults[vi] : null);
+            int holding = -1;
+            foreach (var v in raid.Vaults) if (!v.Cracked && v.HoldBy == local && v.HoldTicks > 0) { holding = v.Index; break; }
+            if (holding >= 0 && feel != null)
+            {
+                holdTickT -= dt;
+                if (holdTickT <= 0f) { holdTickT = VaultFeel.HoldTickGap; feel.Audio.Play(Sfx.HoldTick, 0.35f, 0.9f + 0.35f * raid.Vaults[holding].Hold, null); }
+            }
+            else
+            {
+                if (lastHold >= 0 && feel != null && lastHold < raid.Vaults.Count && !raid.Vaults[lastHold].Cracked) feel.Audio.Play(Sfx.HoldLost, 0.3f, 1f, null);
+                holdTickT = 0f;
+            }
+            lastHold = holding;
+        }
+
+        void ShowNudge(Raid raid, Mech m)
+        {
+            NudgesShown++;
+            var comms = runner.Hud != null ? runner.Hud.Comms : null;
+            if (comms != null && comms.Queue.Lines(CommsBeat.VaultNearby) != null) comms.Queue.Push(CommsBeat.VaultNearby, FeelSettings.Reduced);
+            else { Call(VaultFeel.NudgeText(KeyMap.Current.Label(Act.Netsight).ToUpperInvariant()), Ui.Krew.Cyan, VaultFeel.NudgeLife); UiSfx.Play(Sfx.TipChime, 0.35f, 1f); }
+            int near = m != null ? VaultFeel.Nearest(raid, m.X, m.Z) : -1;
+            if (near >= 0 && runner.Net != null && runner.Net.Map != null && runner.Net.Map.Vaults != null) runner.Net.Map.Vaults.Pulse(near, Time.unscaledTime);
+        }
+
+        // ---- the HUD bits
+
+        void BuildHud()
+        {
+            if (canvas != null) return;
+            canvas = HlUi.Canvas("HlVaults", 24); canvas.transform.SetParent(transform, false);
+            var gr = canvas.GetComponent<GraphicRaycaster>(); if (gr != null) gr.enabled = false;
+            prompt = HlUi.Node(canvas.transform, "VaultPrompt");
+            var ringSprite = Hardlight.InkKit.InkUiArt.Ring(7f, 0, 4f);
+            track = HlUi.Img(prompt, "Track", ringSprite, new Color(0.08f, 0.07f, 0.12f, 0.45f), Vector2.zero, new Vector2(190, 190), new Vector2(0.5f, 0.5f));
+            ring = HlUi.Img(prompt, "Ring", ringSprite, Amber, Vector2.zero, new Vector2(190, 190), new Vector2(0.5f, 0.5f));
+            ring.type = Image.Type.Filled; ring.fillMethod = Image.FillMethod.Radial360; ring.fillOrigin = (int)Image.Origin360.Top; ring.fillClockwise = true;
+            promptText = HlUi.Label(prompt, "", 40, Amber, new Vector2(0, 128), new Vector2(620, 56), TextAnchor.MiddleCenter, true, 3f);
+            promptText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            prompt.gameObject.SetActive(false);
+            var card = HlUi.Img(canvas.transform, "VaultCall", HlUi.Panel, new Color(0.17f, 0.16f, 0.24f, 0.92f), new Vector2(0, -250), new Vector2(820, 64), new Vector2(0.5f, 0.5f));
+            call = card.rectTransform; callGroup = card.gameObject.AddComponent<CanvasGroup>(); callGroup.blocksRaycasts = false; callGroup.interactable = false;
+            callText = HlUi.Label(call, "", 34, Amber, Vector2.zero, new Vector2(800, 58), TextAnchor.MiddleCenter, true, 2f);
+            callText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            call.gameObject.SetActive(false);
+        }
+
+        void ShowPrompt(int vi, Vault v)
+        {
+            bool on = vi >= 0 && v != null;
+            if (!on) { if (prompt != null && prompt.gameObject.activeSelf) prompt.gameObject.SetActive(false); return; }
+            BuildHud();
+            if (!prompt.gameObject.activeSelf) prompt.gameObject.SetActive(true);
+            var s = VaultFeel.Prompt(KeyMap.Current.Label(Act.Use).ToUpperInvariant());
+            if (!ReferenceEquals(s, promptShown) && s != promptShown) { promptShown = s; promptText.text = s; }
+            ring.fillAmount = v.HoldBy >= 0 ? v.Hold : 0f;
+            ring.rectTransform.localScale = Vector3.one * (FeelSettings.Reduced ? 1f : 1f + 0.06f * ring.fillAmount);
+        }
+
+        void Call(string text, Color col, float life)
+        {
+            BuildHud();
+            callText.text = text; callText.color = col; callAge = 0f; callLife = life; callGroup.alpha = 0f;
+            call.gameObject.SetActive(true);
+        }
+
+        void TickCall(float dt)
+        {
+            if (callAge < 0f || call == null) return;
+            callAge += dt;
+            callGroup.alpha = VaultFeel.CallAlpha(callAge, callLife);
+            if (callAge >= callLife) { callAge = -1f; call.gameObject.SetActive(false); }
+        }
+
+        // ---- helpers
+
+        static float Plan(float ax, float az, float bx, float bz) => Mathf.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
+        static float EaseOut(float x) { x = Mathf.Clamp01(x); return 1f - (1f - x) * (1f - x) * (1f - x); }
+
+        // The door's outward normal: from the solid wall cell beside the door cell toward the street.
+        static Vector3 Facing(District d, Vault v)
+        {
+            int x = Mathf.FloorToInt(v.X), z = Mathf.FloorToInt(v.Z), y = Mathf.FloorToInt(v.Floor) + 1;
+            if (d != null)
+            {
+                if (d.Solid(x - 1, y, z) && d.Solid(x - 1, y + 2, z)) return Vector3.right;
+                if (d.Solid(x + 1, y, z) && d.Solid(x + 1, y + 2, z)) return Vector3.left;
+                if (d.Solid(x, y, z - 1) && d.Solid(x, y + 2, z - 1)) return Vector3.forward;
+                if (d.Solid(x, y, z + 1) && d.Solid(x, y + 2, z + 1)) return Vector3.back;
+                if (d.Solid(x - 1, y, z)) return Vector3.right;
+                if (d.Solid(x + 1, y, z)) return Vector3.left;
+                if (d.Solid(x, y, z - 1)) return Vector3.forward;
+                if (d.Solid(x, y, z + 1)) return Vector3.back;
+            }
+            return Vector3.forward;
+        }
+
+        // A camera with no wall beside its cell stands on a mast: the street's height under it (-1: on a wall).
+        static float Mast(District d, VaultCamera c)
+        {
+            if (d == null) return -1f;
+            int x = Mathf.FloorToInt(c.X), z = Mathf.FloorToInt(c.Z), y = Mathf.FloorToInt(c.Y - 0.5f);
+            if (d.Solid(x + 1, y, z) || d.Solid(x - 1, y, z) || d.Solid(x, y, z + 1) || d.Solid(x, y, z - 1)) return -1f;
+            for (int k = y - 1; k >= 0; k--) if (d.Solid(x, k, z)) return k + 1;
+            return 0f;
+        }
+
+        static void Piece(Transform parent, PrimitiveType type, Vector3 pos, Vector3 scale, Material mat, string name)
+        {
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(parent, false); go.transform.localPosition = pos; go.transform.localScale = scale;
+            go.GetComponent<MeshFilter>().sharedMesh = PrimitiveMeshes.Get(type);
+            var r = go.GetComponent<MeshRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        // An open cone along +z: apex at the origin, a unit-radius rim at z = 1 (scaled to the door). Drawn both sides by Sprites/Default.
+        static Mesh ConeMesh(int seg)
+        {
+            var vs = new Vector3[seg + 1]; var tri = new int[seg * 3];
+            vs[0] = Vector3.zero;
+            for (int i = 0; i < seg; i++) { float a = i * Mathf.PI * 2f / seg; vs[i + 1] = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 1f); }
+            for (int i = 0; i < seg; i++) { tri[i * 3] = 0; tri[i * 3 + 1] = 1 + i; tri[i * 3 + 2] = 1 + (i + 1) % seg; }
+            var m = new Mesh { name = "vault camera cone", vertices = vs, triangles = tri };
+            m.RecalculateBounds();
+            return m;
+        }
+
+        // A soft round spot (white, alpha falling to the rim), for the door's ground spill.
+        static Texture2D SoftDisc()
+        {
+            const int n = 64;
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "vault spill", wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[n * n];
+            for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++)
+                {
+                    float dx = (i + 0.5f) / n * 2f - 1f, dy = (j + 0.5f) / n * 2f - 1f, r = Mathf.Sqrt(dx * dx + dy * dy);
+                    px[j * n + i] = new Color32(255, 255, 255, (byte)(255 * Mathf.Clamp01(1f - r) * Mathf.Clamp01(1f - r)));
+                }
+            t.SetPixels32(px); t.Apply(false, true);
+            return t;
+        }
+
+        static void Kill(Object o) { if (o == null) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
+
+        void OnDestroy()
+        {
+            foreach (var d in doors) { Kill(d.Frame); Kill(d.SpillMat); }
+            foreach (var c in camViews) { Kill(c.Lens); Kill(c.ConeMat); }
+            Kill(plateMat); Kill(soft); Kill(cone);
+        }
+    }
+}
