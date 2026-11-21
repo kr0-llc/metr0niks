@@ -1110,7 +1110,9 @@ namespace Hardlight.Tests
         {
             var d = new District(ViewSeed, new List<HlEvent>(), ProfileId.FoundryBelt);
             ulong grid = d.Grid.Hash(), chunks = d.Hash();
-            var off = View(d, false); var on = View(d, true);
+            bool lmOld = DistrictView.LandmarksOn; DistrictView.LandmarksOn = false;   // skin mode only: the landmarks (replace mode) have their own tests
+            DistrictView off = null, on = null;
+            try { off = View(d, false); on = View(d, true); } finally { DistrictView.LandmarksOn = lmOld; }
             try
             {
                 Assert.IsFalse(off.FoundryKitMounted); Assert.AreEqual(0, off.FoundryKitLive); Assert.AreEqual(0, off.FoundryKitRenderers); Assert.AreEqual(0, off.FoundryKitMaterials);
