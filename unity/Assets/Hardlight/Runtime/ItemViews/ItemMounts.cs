@@ -183,6 +183,7 @@ namespace Hardlight.Runtime
             {
                 var shin = b.Hips != null && b.Hips.Find(name) is Transform th ? th.Find("Shin") : null;
                 if (shin == null) continue;
+                shin = shin.Find("ItemShin") ?? shin;   // r5/r6: TripoRig's anchor fitted onto the kept shin
                 PInk.Cyl(shin, new Vector3(0, -0.36f, -0.36f), 0.14f, 0.8f, cyan);
                 PInk.Box(shin, new Vector3(0, -0.8f, -0.42f), new Vector3(0.18f, 0.12f, 0.36f), dark, new Vector3(30, 0, 0));
             }
@@ -194,7 +195,7 @@ namespace Hardlight.Runtime
             foreach (var name in new[] { "ThighL", "ThighR" })
             {
                 var th = b.Hips != null ? b.Hips.Find(name) : null;
-                var foot = th != null && th.Find("Shin") is Transform sh ? sh.Find("Foot") : null;
+                var foot = th != null && th.Find("Shin") is Transform sh ? (sh.Find("ItemShin/ItemFoot") ?? sh.Find("Foot")) : null;   // r5/r6: the fitted foot
                 if (foot == null) continue;
                 PInk.Box(foot, new Vector3(0, -0.1f, 0.12f), new Vector3(0.82f, 0.42f, 1.55f), dark);
                 foreach (var z in new[] { -0.45f, 0.12f, 0.69f }) PInk.Cyl(foot, new Vector3(0, -0.12f, z), 0.38f, 0.88f, grey, new Vector3(0, 0, 90));
