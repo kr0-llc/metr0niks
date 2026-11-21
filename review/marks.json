@@ -4869,7 +4869,8 @@
       "submission": "sub-20261121011658-293",
       "rev": "05ad5414",
       "at": "2026-11-21T01:08:51.388Z",
-      "done": false
+      "done": true,
+      "done_note": "ASSET-081 set canon (kr0, 2026-11-21): overview sheet, elevations and examples contact sheet moved to art/levels/foundry-belt/canon/; GLBs and atlas stay in unity/Assets/Hardlight/Art/Meshes/FoundryKit/."
     },
     "dec-tdd-d52": {
       "mark": "accept",
