@@ -231,6 +231,7 @@ namespace Hardlight.Sim
             District.OnFall += c => propChunk(c.Id, c.LastBy);    // GDD-D135: and with a chunk that falls (LastBy: whoever brought it down)
             RefreshFlow();
             if (Spec.Kind == RaidKind.Convoy) initConvoy();   // the truck, the route, the depot (RaidConvoy)
+            initHazards();   // slice 8 (RaidHazards): the Foundry's vats, chimney and immune supports; nothing on a district without their marks
         }
 
         // One fixed tick. inputs[i] drives Mechs[i]; missing entries are an idle pilot.
@@ -1033,7 +1034,7 @@ namespace Hardlight.Sim
             HashGarrisons(ref h);
             HashConvoy(ref h);
             HashStrike(ref h);
-            HashHazards(ref h);   // slice 8: nothing until a vat spills, a dev pool or a dev vent shift (the topple rides District.Hash)
+            HashHazards(ref h);   // slice 8: nothing until a vat spills or a dev pool (the topple rides District.Hash)
             if (Tune.UplinkSniperRefill > 0f) h.F(refillT);   // the Foundry Uplink's refill clock; off (and unhashed) by default
             HashCrackdown(ref h);   // GDD-D137: nothing below tier 1
             h.U((ulong)Queue.Count); foreach (var k in Queue) h.U(k);

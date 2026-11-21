@@ -260,6 +260,9 @@ namespace Hardlight.Sim
             if (grounded.Length < Chunks.Count) grounded = new bool[Chunks.Count + 64];
             Array.Clear(grounded, 0, grounded.Length);
             grounded[GroundId] = true; q.Clear(); q.Enqueue(GroundId);
+            if (!charging && Immune.Count > 0)   // GDD-D159: outside a charge's chain an immune chunk stands as if on the ground, and so does what rests on it
+                foreach (var c in Chunks)
+                    if (Immune.Contains(c.Id) && Carries(c) && !grounded[c.Id]) { grounded[c.Id] = true; q.Enqueue(c.Id); }
             while (q.Count > 0)
             {
                 var c = Chunks[q.Dequeue()];
@@ -283,6 +286,7 @@ namespace Hardlight.Sim
             foreach (var c in Chunks)
             {
                 if (c.Kind == ChunkKind.Ground || !Carries(c) || grounded[c.Id]) continue;
+                if (!charging && Immune.Count > 0 && Immune.Contains(c.Id)) continue;   // GDD-D159: an immune chunk lets go only in a charge's chain (Charged comes only from Collapse, whose one sim caller is the Sabotage charge)
                 c.State = ChunkState.Creaking; c.Timer = c.Kind == ChunkKind.Span ? Math.Max(HlTune.CreakTime, HlTune.SpanCreakTime) : HlTune.CreakTime;
                 if (charging) Charged.Add(c.Id);
                 c.LastBy = settleBy;   // GDD Kill credit: what a break brings down belongs to the mech that broke it (nobody's when an enemy did)
@@ -321,6 +325,7 @@ namespace Hardlight.Sim
 
         public void Break(Chunk c)
         {
+            if (Immune.Count > 0 && Immune.Contains(c.Id)) return;   // GDD-D159: nothing breaks a support or the stack but its charge (the boss's slam calls this directly)
             c.Hp = 0; c.State = ChunkState.Gone; Broken++;
             OnBreak?.Invoke(c);
             Emit(HlEv.ChunkBroken, c);

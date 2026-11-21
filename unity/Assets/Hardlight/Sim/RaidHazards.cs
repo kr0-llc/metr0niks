@@ -27,12 +27,14 @@ namespace Hardlight.Sim
     {
         public readonly List<SlagPool> Pools = new List<SlagPool>();
 
-        bool hazInit, hazOn;
+        bool hazOn;
         int[][] vatChunks;                // per vat: the chunks holding its cells
         int[] vatX, vatZ;                 // per vat: its centre (the mark)
         bool[] vatSpilled;
         int spills, poolIds;
         bool slagHit;                     // a slag pulse is resolving: a Bulwark's shield neither blocks nor breaks (EX-4)
+        /// <summary>EnemyHit's B for a slag pulse (not a mech): the views keep it quiet (no impact click, no flash, no hit marker).</summary>
+        public const int SlagHitB = -2;
 
         /// <summary>True while the enemy stands in a live pool (the view's white-hot feet).</summary>
         public bool InPool(Enemy e)
@@ -58,11 +60,10 @@ namespace Hardlight.Sim
             }
         }
 
-        // ---- setup, on the first tick
+        // ---- setup, in the constructor (after initConvoy), so a support is immune from tick 1
 
         void initHazards()
         {
-            hazInit = true;
             var F = Level.Foundry;
             if (F == null) return;   // the Undercity and the arena: no hazard
             var T = Tune;
@@ -105,7 +106,6 @@ namespace Hardlight.Sim
         // Once a tick, from updateObjective (after the objective, so a charge blown this tick is seen by the chimney next tick, before its creak runs).
         void updateHazards(float dt)
         {
-            if (!hazInit) initHazards();
             if (!hazOn) return;
             spillVats();
             updatePools();
@@ -132,26 +132,49 @@ namespace Hardlight.Sim
             }
         }
 
-        // GF-1: the slag pours off the rubble. The square sits on the nearest street floor past the rubble edge from the vat's (x, z), inner edge flush
-        // with it, searched out to PoolPourR (south, north, west, east on a tie); with no street floor in reach it sits on the rubble top.
+        // GF-1: the slag pours off the rubble toward the garrison. The square sits on the street floor past the rubble edge, inner edge flush with
+        // it, searched out to PoolPourR from the vat's cell: first on the side the vat's Strike site posts its guards (pourSide), then the
+        // nearest on any side (south, north, west, east on a tie); with no street floor in reach it sits on the rubble top.
         void spill(int vat, int by)
         {
             var T = Tune;
             int S = Math.Max(1, DetMath.ToInt(T.PoolSize + 0.5f)), R = Math.Max(1, DetMath.ToInt(T.PoolPourR + 0.5f));
             int mx = vatX[vat], mz = vatZ[vat], h = S / 2;
             int x0 = mx - h, z0 = mz - h; float y = -1;
-            for (int k = 1; k <= R && y < 0; k++)
-                for (int d = 0; d < 4 && y < 0; d++)
-                {
-                    int ax = d == 0 || d == 1 ? mx - h : d == 2 ? mx - k + 1 - S : mx + k;
-                    int az = d == 0 ? mz - k + 1 - S : d == 1 ? mz + k : mz - h;
-                    if (!streetSquare(ax, az, S)) continue;
-                    x0 = ax; z0 = az; y = 1;
-                }
+            int side = pourSide(mx, mz);
+            for (int pass = side < 0 ? 1 : 0; pass < 2 && y < 0; pass++)
+                for (int k = 1; k <= R && y < 0; k++)
+                    for (int d = 0; d < 4 && y < 0; d++)
+                    {
+                        if (pass == 0 && d != side) continue;
+                        int ax = d == 0 || d == 1 ? mx - h : d == 2 ? mx - k + 1 - S : mx + k;
+                        int az = d == 0 ? mz - k + 1 - S : d == 1 ? mz + k : mz - h;
+                        if (!streetSquare(ax, az, S)) continue;
+                        x0 = ax; z0 = az; y = 1;
+                    }
             if (y < 0) y = FloorAt(mx, mz, h, District.Grid.H);   // no street floor in reach: on the rubble top
             var p = new SlagPool { Id = ++poolIds, Vat = vat, By = by, X0 = x0, Z0 = z0, X1 = x0 + S, Z1 = z0 + S, Y = y, Life = Math.Max(1, DetMath.ToInt(T.PoolTime * FixedClock.Hz + 0.5f)) };
             Pools.Add(p);
             Emit(HlEv.PoolStart, p.Id, vat, p.CX, p.Y, p.CZ, p.Life / (float)FixedClock.Hz, Grade.None, S);
+        }
+
+        // The side (0 south, 1 north, 2 west, 3 east) of the gallery that faces the guard posts of the Strike site holding the vat: the mean post
+        // against the gallery's centre, the larger axis. -1 when no site holds it or it has no posts (any side, nearest first).
+        int pourSide(int x, int z)
+        {
+            var M = Level.Mission;
+            if (M == null || M.Strike == null) return -1;
+            var gal = Level.Foundry.Profile.Gallery;
+            foreach (var site in M.Strike)
+            {
+                if (x < site.X || x >= site.X + site.W || z < site.Z || z >= site.Z + site.D || site.Posts == null || site.Posts.Length == 0) continue;
+                long sx = 0, sz = 0;
+                foreach (var p in site.Posts) { sx += 2 * p[0] + 1; sz += 2 * p[2] + 1; }   // twice the post cells' centres, whole numbers
+                long n = site.Posts.Length, dx = sx - n * (gal.X0 + gal.X1), dz = sz - n * (gal.Z0 + gal.Z1);   // against twice the centre
+                if (dx == 0 && dz == 0) return -1;
+                return Math.Abs(dz) >= Math.Abs(dx) ? (dz < 0 ? 0 : 1) : (dx < 0 ? 2 : 3);
+            }
+            return -1;
         }
 
         // Every column of the square is street floor: the ground under it and nothing on it, and none under the gallery's deck. The rest of the deck
@@ -191,8 +214,12 @@ namespace Hardlight.Sim
                         var e = Enemies[k];
                         if (!burns(p, e)) continue;
                         slagHit = true;
+                        float flash = e.Flash; int at = Events.Count;
                         hitEnemy(e, T.PoolEnemyDps * per, e.LastBy >= 0 ? e.LastBy : p.By, HitKind.Collapse, Grade.None);
                         slagHit = false;
+                        e.Flash = flash;   // S2: no white flash per pulse (view only, not hashed)
+                        for (int q = at; q < Events.Count; q++)   // and its EnemyHit is tagged B -2 (a slag pulse, no pilot's hit marker); the credit stays with LastBy
+                            if (Events[q].Type == HlEv.EnemyHit && Events[q].A == e.Id) { var ev = Events[q]; ev.B = SlagHitB; Events[q] = ev; }
                     }
                     foreach (var m in Mechs)
                     {
@@ -211,10 +238,9 @@ namespace Hardlight.Sim
 
         // ---- dev entry points (the console's `hazard` command, solo only)
 
-        /// <summary>Dev: spill a pool PoolSize square centred 10 m ahead of the mech, on the floor there (nobody's credit). Null with no hazards on this district.</summary>
+        /// <summary>Dev: spill a pool PoolSize square centred 10 m ahead of the mech, on the floor there (nobody's credit). Never null.</summary>
         public SlagPool DevPool(Mech m)
         {
-            if (!hazInit) initHazards();
             Forward(m.Aim, out float fx, out float fz);
             int S = Math.Max(1, DetMath.ToInt(Tune.PoolSize + 0.5f));
             int x0 = DetMath.ToInt((float)Math.Floor(m.X + fx * 10f)) - S / 2, z0 = DetMath.ToInt((float)Math.Floor(m.Z + fz * 10f)) - S / 2;
@@ -224,7 +250,6 @@ namespace Hardlight.Sim
         /// <summary>Dev and tests: a pool with its south-west corner at (x0, z0) on floor y, nobody's credit.</summary>
         public SlagPool DevPoolAt(int x0, int z0, float y)
         {
-            if (!hazInit) initHazards();
             int S = Math.Max(1, DetMath.ToInt(Tune.PoolSize + 0.5f));
             var p = new SlagPool { Id = ++poolIds, Vat = -1, By = -1, X0 = x0, Z0 = z0, X1 = x0 + S, Z1 = z0 + S, Y = y, Life = Math.Max(1, DetMath.ToInt(Tune.PoolTime * FixedClock.Hz + 0.5f)) };
             Pools.Add(p); hazOn = true; spills++;
@@ -235,7 +260,6 @@ namespace Hardlight.Sim
         /// <summary>Dev: bring the gallery's legs (site 1's supports) down as a Sabotage charge would, credited to the given pilot (no pay). Returns how many let go.</summary>
         public int DevBreakGallery(int by = -1)
         {
-            if (!hazInit) initHazards();
             if (Level.Mission == null) return 0;
             var legs = new List<Chunk>();
             foreach (var m in Level.Mission.Marks)
@@ -250,7 +274,6 @@ namespace Hardlight.Sim
         /// <summary>Dev: start the chimney's topple by bringing its support down as a Sabotage charge would. False when there is no stack or it has begun.</summary>
         public bool DevTopple(int by = -1)
         {
-            if (!hazInit) initHazards();
             if (!District.HasTopple || District.ToppleStep >= 0 || District.ToppleTriggers.Count == 0) return false;
             return District.Collapse(new List<Chunk> { District.Chunks[District.ToppleTriggers[0]] }, by, true) > 0;
         }

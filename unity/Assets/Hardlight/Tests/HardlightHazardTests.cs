@@ -12,13 +12,14 @@ namespace Hardlight.Tests
     // chimney's topple, supports that fall only to a Sabotage charge (GDD-D159); steam was dropped (GDD-D158). One rule per test. Pure sim (Hardlight.Sim, Hardlight.Gen, Metr0niks.Core): it runs under NUnitLite too.
     public class HardlightHazardTests
     {
-        const float Hz = 60f;
+        const float Hz = FixedClock.Hz;
         static readonly PilotInput Use = new PilotInput { Ext = PilotInput.Use };
         static readonly HlMoveTune Move = new HlMoveTune();
 
-        static Raid Strike(int districtSeed = 4, int players = 1, Action<MissionTune> tune = null, RulesProfile rules = null)
+        // The Foundry's gallery, vats, stack and sites do not move with the district seed (the layout is fixed), so one seed covers them.
+        static Raid Strike(int districtSeed = 4, int players = 1, Action<MissionTune> tune = null, RulesProfile rules = null, int alert = 2)
         {
-            var spec = RaidSpec.Strike(2).With(s => { if (tune != null) s.Tune = s.Tune.With(tune); });
+            var spec = RaidSpec.Strike(alert).With(s => { if (tune != null) s.Tune = s.Tune.With(tune); });
             var r = new Raid(spec, 77, players, true, districtSeed, rules: rules);
             foreach (var m in r.Mechs) m.Armor = m.MaxArmor = 1e6f;
             r.Step(null);   // the sites and the hazards are laid out on the first tick
@@ -61,6 +62,26 @@ namespace Hardlight.Tests
             return e;
         }
 
+        // A 6 m street square south of the gallery (ground under it, nothing on it to 3 m): its south-west corner. Derived, not a seed-4 coordinate.
+        static (int x, int z) StreetSquare(Raid r)
+        {
+            var gal = r.Level.Foundry.Profile.Gallery; var d = r.District; int S = 6;
+            for (int z0 = gal.Z0 - S - 6; z0 > gal.Z0 - 60; z0--)
+                for (int x0 = gal.X0 + 2; x0 < gal.X1 - S; x0++)
+                {
+                    bool ok = true;
+                    for (int x = x0; x < x0 + S && ok; x++) for (int z = z0; z < z0 + S && ok; z++)
+                    {
+                        if (!d.Solid(x, 0, z)) ok = false;
+                        for (int y = 1; y <= 3 && ok; y++) if (d.Solid(x, y, z)) ok = false;
+                    }
+                    if (ok) return (x0, z0);
+                }
+            Assert.Fail("no street square south of the gallery"); return (0, 0);
+        }
+
+        static SlagPool StreetPool(Raid r) { var (x, z) = StreetSquare(r); return r.DevPoolAt(x, z, 1); }
+
         // ---- the Undercity
 
         [Test] public void AnUndercityRaid_HasNoHazard_AndNoHazardEvent()
@@ -77,7 +98,7 @@ namespace Hardlight.Tests
             var a = Strike(); var b = Strike();
             Ticks(a, 120); Ticks(b, 120);
             Assert.AreEqual(a.StateHash(), b.StateHash(), "two identical runs");
-            b.DevPoolAt(178, 72, 1);
+            StreetPool(b);
             Assert.AreNotEqual(a.StateHash(), b.StateHash(), "a pool is state");
             Ticks(a, 60); Ticks(b, 60);
             Assert.AreNotEqual(a.StateHash(), b.StateHash());
@@ -87,11 +108,12 @@ namespace Hardlight.Tests
 
         static int DistinctVatPools(Raid r) => r.Events.Where(e => e.Type == HlEv.PoolStart).Select(e => e.B).Distinct().Count();
 
-        [Test] public void Site1sCharge_SpillsFourPools_OnePerVat_Seeds1To20()
+        [TestCase(1, 2), TestCase(4, 4)]
+        public void Site1sCharge_SpillsFourPools_OnePerVat(int players, int alert)
         {
-            for (int seed = 1; seed <= 20; seed++)
             {
-                var r = Strike(seed, tune: t => t.FuseTime = 1f);
+                int seed = 4;
+                var r = Strike(seed, players, t => t.FuseTime = 1f, alert: alert);
                 Assert.IsTrue(StrikePlant(r, 0), "planted, seed " + seed);
                 Run(r, 6f);
                 Assert.AreEqual(4, Count(r, HlEv.PoolStart), "seed " + seed);
@@ -149,7 +171,7 @@ namespace Hardlight.Tests
         [Test] public void ABulwarkInAPool_KeepsItsShield_AndTakesTheDamage()
         {
             var r = Strike(); r.Dev.Freeze = true;
-            var p = r.DevPoolAt(178, 72, 1);
+            var p = StreetPool(r);
             var bw = Stand(r, EnemyKind.Bulwark, p.CX, p.CZ, 1);
             float hp = bw.Hp;
             Run(r, 1f);
@@ -162,8 +184,9 @@ namespace Hardlight.Tests
         {
             var r = Strike(players: 2);
             var a = r.Mechs[0]; var b = r.Mechs[1];
-            Put(r, a, 180, 74); Put(r, b, 205, 74);
-            var p = r.DevPoolAt(178, 72, a.Y);
+            var (px, pz) = StreetSquare(r);
+            Put(r, a, px + 3, pz + 3); Put(r, b, px + 30, pz + 3);
+            var p = r.DevPoolAt(px, pz, a.Y);
             a.Heat = b.Heat = 50f; float arm = a.Armor;
             Run(r, 1f);
             Assert.AreEqual(arm - 10f, a.Armor, 1e-3f);
@@ -174,7 +197,7 @@ namespace Hardlight.Tests
         [Test] public void AHoveringDrone_IsNotBurned()
         {
             var r = Strike(); r.Dev.Freeze = true;
-            var p = r.DevPoolAt(178, 72, 1);
+            var p = StreetPool(r);
             var d = Stand(r, EnemyKind.Drone, p.CX, p.CZ, 1);
             float hp = d.Hp;
             Run(r, 2f);
@@ -184,7 +207,7 @@ namespace Hardlight.Tests
         [Test] public void APoolEndsAfter8Seconds_WithPoolEnd()
         {
             var r = Strike();
-            var p = r.DevPoolAt(178, 72, 1);
+            var p = StreetPool(r);
             Ticks(r, (int)(r.Tune.PoolTime * Hz) - 1);
             Assert.AreEqual(1, r.Pools.Count); Assert.AreEqual(0, Count(r, HlEv.PoolEnd));
             Ticks(r, 1);
@@ -271,6 +294,8 @@ namespace Hardlight.Tests
             LaneSpot(r, Move.MechRadius, Move.MechHeight, out float x, out float z);
             Assert.IsTrue(LaneSpot(r, HlTune.WalkerRadius, HlTune.WalkerHeight, out float wx, out float wz, x + Move.MechRadius + HlTune.WalkerRadius + 1f));
             var before = LaneCells(r);
+            var smelter = SmelterCells(r);
+            Assert.IsNotEmpty(smelter, "a group chunk also holds smelter cells (a mixed chunk)");
             Assert.IsTrue(StrikePlant(r, 1, 0), "planted at the stack");
             var m = r.Mechs[1]; Put(r, m, x, z);
             Put(r, r.Mechs[0], 300, 300);
@@ -282,7 +307,20 @@ namespace Hardlight.Tests
             Assert.IsFalse(w.Alive, "a walker under it is crushed");
             Assert.AreEqual(arm - r.Tune.ChargeMechDmg, m.Armor, 1e-3f, "a charge's collapse hurts for ChargeMechDmg, once");
             Assert.AreEqual(1, r.Events.Count(e => e.Type == HlEv.MechHit && e.A == 1 && e.B == 2));
-            Assert.IsTrue(r.District.Solid(129, 16, 370), "the smelter's cells in the mixed chunk stay");
+            foreach (var (cx, cy, cz) in smelter) Assert.IsTrue(r.District.Solid(cx, cy, cz), "the smelter's cells in the mixed chunk stay");
+        }
+
+        // Cells of the topple group outside the stack's footprint: another building's part of a mixed chunk.
+        static List<(int, int, int)> SmelterCells(Raid r)
+        {
+            var d = r.District; var st = r.Level.Foundry.Profile.Stack; int W = d.Grid.W, D = d.Grid.D; var o = new List<(int, int, int)>();
+            foreach (int id in d.ToppleGroup)
+                foreach (int i in d.Chunks[id].Cells)
+                {
+                    int x = i % W, y = i / (W * D), z = (i / W) % D;
+                    if (x < st.X0 || x >= st.X1 || z < st.Z0 || z >= st.Z1) o.Add((x, y, z));
+                }
+            return o;
         }
 
         // EX-1: only the stack's support chunk or a ground-level chunk holding stack cells starts the fall; a smelter-only base block beside it never does.
@@ -306,18 +344,16 @@ namespace Hardlight.Tests
         }
 
         // EX-9: the group is fixed at the start, and the topple latches once a raid.
-        [Test] public void TheStackToppplesOnce_NeverAgainFromItsRubble()
+        [Test] public void TheStackTopplesOnce_NeverAgainFromItsRubble()
         {
             var r = Strike();
             r.DevTopple(0);
             Run(r, 3f);
             Assert.AreEqual(1, Count(r, HlEv.ChimneyTopple, 2));
-            foreach (var c in r.District.Chunks.Where(c => c.Kind == ChunkKind.Rubble && c.State == ChunkState.Standing && c.MinX >= 132 && c.MaxX < 200 && c.MinZ >= 360 && c.MaxZ < 384).ToList())
-            {
-                int i = c.Cells[0], W = r.District.Grid.W, D = r.District.Grid.D;
-                r.District.Damage(i % W, i / (W * D), (i / W) % D, c.Hp + 1f, 0);
-            }
-            foreach (int id in r.District.ToppleTriggers) { var c = r.District.Chunks[id]; if (c.State == ChunkState.Standing && c.Cells.Count > 0) { int i = c.Cells[0], W = r.District.Grid.W, D = r.District.Grid.D; r.District.Damage(i % W, i / (W * D), (i / W) % D, c.Hp + 1f, 0); } }
+            var f = r.Level.Foundry.ChimneyFall; int W = r.District.Grid.W, D = r.District.Grid.D;
+            var rubble = r.District.Chunks.Where(c => c.Kind == ChunkKind.Rubble && c.State == ChunkState.Standing && c.MaxX >= f.X0 && c.MinX < f.X1 && c.MaxZ >= f.Z0 && c.MinZ < f.Z1).ToList();
+            Assert.IsNotEmpty(rubble, "the laid-down body");
+            foreach (var c in rubble) { int i = c.Cells[0]; r.District.Damage(i % W, i / (W * D), (i / W) % D, c.Hp + 1f, 0); }
             Run(r, 5f);
             Assert.AreEqual(1, Count(r, HlEv.ChimneyTopple, 2), "one ChimneyTopple B 2 a raid");
             Assert.AreEqual(1, Count(r, HlEv.ChimneyTopple, 0));
@@ -337,10 +373,10 @@ namespace Hardlight.Tests
 
         static Raid Kind(int k, int seed)
         {
-            if (k == 0) return Yard(seed);
+            if (k == 0) return Yard(seed);   // one pilot
             Raid r;
-            if (k == 1) { r = new Raid(RaidSpec.Convoy(2), 77, 1, true, seed); r.Step(null); }
-            else r = Strike(seed);
+            if (k == 1) { r = new Raid(RaidSpec.Convoy(2), 77, 2, true, seed); r.Step(null); }   // two
+            else r = Strike(seed, 4, alert: 4);   // four, at alert 4
             foreach (var m in r.Mechs) m.Armor = m.MaxArmor = 1e6f;
             return r;
         }
@@ -362,13 +398,13 @@ namespace Hardlight.Tests
             return ids;
         }
 
-        [Test] public void GunfireAHeavyAndDirectDamage_LeaveEverySupportAndTheStackStanding_InAnUplinkAConvoyAndASabotage_Seeds1To20()
+        [TestCase(0), TestCase(1), TestCase(2)]
+        public void GunfireAHeavyDirectDamageAndABreak_LeaveEverySupportAndTheStackStanding(int k)
         {
             string[] kinds = { "Uplink", "Convoy", "Sabotage" };
-            for (int k = 0; k < 3; k++)
-                for (int seed = 1; seed <= 20; seed++)
-                {
-                    var r = Kind(k, seed); var d = r.District; string at = kinds[k] + " seed " + seed;
+            {
+                    int seed = 4;
+                    var r = Kind(k, seed); var d = r.District; string at = kinds[k];
                     Assert.IsTrue(d.HasTopple, "a stack, " + at);
                     var ids = Standing(r);
                     if (k > 0) Assert.GreaterOrEqual(ids.Count, 5, "three legs, the stack's support and the pump house at least, " + at);
@@ -381,6 +417,7 @@ namespace Hardlight.Tests
                         Assert.IsFalse(d.Damage(x, y, z, HlTune.GunStruct, 0), "gunfire, " + at);
                         Assert.IsFalse(d.Damage(x, y, z, HlTune.MortarStruct, 0), "a heavy, " + at);
                         Assert.IsFalse(d.Damage(x, y, z, c.Hp + 1f, -1), "direct damage, " + at);
+                        d.Break(c);   // the boss's slam breaks a chunk directly
                         Assert.AreEqual(c.MaxHp, c.Hp, "full health, " + at); Assert.AreEqual(ChunkState.Standing, c.State, at);
                     }
                     Assert.AreEqual(0, d.Collapse(ids.Select(id => d.Chunks[id]).ToList(), 0), "a non-sabotage collapse drops none, " + at);
@@ -417,8 +454,124 @@ namespace Hardlight.Tests
             var legs = r.Level.Mission.Marks.Where(m => m.Kind == FoundryMarkKind.Support && m.Ref == 0).Select(m => r.District.SupportChunkAt(m.X, m.Z)).ToList();
             Assert.AreEqual(3, legs.Count);
             foreach (int id in legs) Assert.IsTrue(r.District.Immune.Contains(id));
+            int W = r.District.Grid.W, D = r.District.Grid.D;
+            foreach (int id in legs) { var c = r.District.Chunks[id]; int i = c.Cells[0]; Assert.IsFalse(r.District.Damage(i % W, i / (W * D), (i / W) % D, HlTune.MortarStruct, 0), "a heavy on a leg"); }
             Run(r, 4f);
+            foreach (int id in legs) Assert.AreEqual(ChunkState.Standing, r.District.Chunks[id].State);
             Assert.AreEqual(0, r.Pools.Count); Assert.AreEqual(0, Count(r, HlEv.PoolStart));
+        }
+
+        // ---- review round 1 (S2, S3, S5, nit 5)
+
+        // S3: the slag pours toward the site's posted guards: on this layout every pool lies south of the gallery, where site 1's ground guard
+        // posts, and that guard burns in one after the charge drops the gallery.
+        [Test] public void Site1sCharge_PoursTowardItsGarrison_AndThePostedGroundGuardBurns()
+        {
+            var spec = RaidSpec.Strike(2).With(s2 => s2.Tune = s2.Tune.With(t => { t.FuseTime = 1f; t.GuardSight = 0.5f; t.GuardHear = 0.5f; }));
+            var r = new Raid(spec, 77, 1, true, 4);
+            foreach (var m in r.Mechs) m.Armor = m.MaxArmor = 1e6f;
+            r.Step(null);
+            var site = r.Level.Mission.Strike[0];
+            var guard = r.Enemies.FirstOrDefault(e => e.Site == 0 && e.Kind == EnemyKind.Walker);
+            Assert.IsNotNull(guard, "site 1 posts a ground guard");
+            foreach (var e in r.Enemies.Where(e => e.Site == 0)) { e.Stag = 1e6f; e.Cd = 99; }   // at its post: it neither walks off nor fights
+            Assert.IsTrue(StrikePlant(r, 0), "planted");
+            Put(r, r.Mechs[0], site.X + site.W * 0.5f, site.Z - 30f);
+            var gal = r.Level.Foundry.Profile.Gallery;
+            bool burned = false;
+            for (int i = 0; i < 6 * FixedClock.Hz && guard.Alive; i++)
+            {
+                int at = r.Events.Count; r.Step(null);
+                if (r.Events.Skip(at).Any(e => e.Type == HlEv.EnemyHit && e.A == guard.Id && e.B == Raid.SlagHitB)) burned = true;
+            }
+            Assert.AreEqual(4, r.Pools.Count + r.Events.Count(e => e.Type == HlEv.PoolEnd));
+            foreach (var p in r.Pools) Assert.AreEqual(gal.Z0, p.Z1, "south of the gallery, flush: the garrison's side");
+            Assert.IsTrue(burned, "the posted guard burned in the slag");
+        }
+
+        // S2: a pulse does not flash the enemy, and its EnemyHit is tagged B -2 so the views keep it quiet; damage and credit are unchanged.
+        [Test] public void APulse_IsTaggedSlag_AndDoesNotFlash()
+        {
+            var r = Strike(); r.Dev.Freeze = true;
+            var p = StreetPool(r);
+            var w = Stand(r, EnemyKind.Walker, p.CX, p.CZ);
+            r.hitEnemy(w, 1f, 0, HitKind.Light, Grade.None);
+            w.Flash = 0; int at = r.Events.Count;
+            Ticks(r, 12);
+            var hits = r.Events.Skip(at).Where(e => e.Type == HlEv.EnemyHit && e.A == w.Id).ToList();
+            Assert.AreEqual(1, hits.Count); Assert.AreEqual(Raid.SlagHitB, hits[0].B); Assert.AreEqual(5f, hits[0].V, 1e-3f);
+            Assert.LessOrEqual(w.Flash, 0f, "no flash (it only counts down)");
+            Assert.AreEqual(0, w.LastBy, "the credit stays with its last hitter");
+        }
+
+        // Nit 5: a dev pool (nobody's) kills with nobody's credit.
+        [Test] public void ADevPoolKill_CreditsNobody()
+        {
+            var r = Strike(); r.Dev.Freeze = true;
+            var p = StreetPool(r);
+            var w = Stand(r, EnemyKind.Walker, p.CX, p.CZ); w.Hp = 4f;
+            Ticks(r, 13);
+            Assert.IsFalse(w.Alive); Assert.AreEqual(-1, w.LastBy); Assert.AreEqual(HitKind.Collapse, w.LastKind);
+            Assert.AreEqual(0, r.Stats.At(0, r.Wave).KillsCollapse, "no pilot's kill");
+        }
+
+        // Nit 5: with no street floor in reach, the pool sits on the rubble top.
+        [Test] public void WithNoStreetInReach_ThePoolSitsOnTheRubbleTop()
+        {
+            var r = Strike(tune: t => t.PoolPourR = 1f);
+            r.DevBreakGallery(0);
+            Run(r, 5f);
+            Assert.AreEqual(4, r.Pools.Count);
+            var gal = r.Level.Foundry.Profile.Gallery;
+            foreach (var p in r.Pools)
+            {
+                Assert.Greater(p.Y, 1f, "on the rubble, above the street");
+                Assert.IsTrue(p.X0 < gal.X1 && gal.X0 < p.X1 && p.Z0 < gal.Z1 && gal.Z0 < p.Z1, "over the gallery's footprint");
+            }
+        }
+
+        // S5: break every breakable neighbour of every immune chunk, four passes deep: nothing immune moves, nothing topples, no site counts as blown.
+        [TestCase(0), TestCase(2)]
+        public void BreakingEveryNeighbour_LeavesTheImmuneStanding(int k)
+        {
+            var r = Kind(k, 4); var d = r.District; int W = d.Grid.W, D = d.Grid.D;
+            var imm = Standing(r);
+            for (int pass = 0; pass < 4; pass++)
+            {
+                var ns = new List<Chunk>();
+                foreach (int id in d.Immune)
+                    foreach (int n in d.Chunks[id].Links)
+                    {
+                        var c = d.Chunks[n];
+                        if (c.Kind == ChunkKind.Ground || c.State != ChunkState.Standing || d.Immune.Contains(n) || c.Cells.Count == 0 || ns.Contains(c)) continue;
+                        ns.Add(c);
+                    }
+                ns.Sort((a, b) => a.Id.CompareTo(b.Id));
+                foreach (var c in ns) { int i = c.Cells[0]; d.Damage(i % W, i / (W * D), (i / W) % D, c.Hp + 1f, 0); }
+                Run(r, 3f);
+            }
+            foreach (int id in d.Immune) Assert.AreEqual(ChunkState.Standing, d.Chunks[id].State, "chunk " + id);
+            Assert.AreEqual(0, Count(r, HlEv.ChimneyTopple)); Assert.AreEqual(-1, d.ToppleStep);
+            foreach (var s in r.Strikes) Assert.AreNotEqual(StrikeSite.Blown, s.State);
+        }
+
+        // S5: two raids in lockstep through the gallery drop and the topple hash alike every tick; a topple a tick later hashes apart.
+        [Test] public void TwoRaidsInLockstep_ThroughTheGalleryDropAndTheTopple_HashAlike_AndATopplesTimingIsHashed()
+        {
+            var a = Strike(players: 2); var b = Strike(players: 2); var c = Strike(players: 2);
+            a.DevBreakGallery(0); b.DevBreakGallery(0); c.DevBreakGallery(0);
+            a.DevTopple(1); b.DevTopple(1);
+            c.Step(null); a.Step(null); b.Step(null); c.DevTopple(1);   // c topples a tick later
+            bool apart = false;
+            for (int i = 0; i < 900; i++)
+            {
+                a.Step(null); b.Step(null); c.Step(null);
+                Assert.AreEqual(a.StateHash(), b.StateHash(), "tick " + a.Tick);
+                if (a.StateHash() != c.StateHash()) apart = true;
+                a.Events.Clear(); b.Events.Clear(); c.Events.Clear();
+            }
+            Assert.AreEqual(2, a.District.ToppleStep, "laid down");
+            Assert.IsTrue(apart, "the topple's timing is in the hash");
         }
 
         // ---- helpers from the Strike tests

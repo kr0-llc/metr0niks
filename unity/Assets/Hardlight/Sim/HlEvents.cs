@@ -8,7 +8,7 @@ namespace Hardlight.Sim
     public enum HlEv : byte
     {
         Shot,            // A mech; X..Z muzzle, X2..Z2 end; B: 0 nothing, 1 enemy, 2 world
-        EnemyHit,        // A enemy, B mech (-1 none), V damage
+        EnemyHit,        // A enemy, B mech (-1 none, -2 a slag pulse: Raid.SlagHitB, no flash), V damage
         EnemyKilled,     // A enemy, B kind, V scrap dropped
         EnemyShot,       // A enemy; X..Z from; B 1 a riot bolt (GDD-D142), else 0
         EnemySpawn,      // A enemy, B kind; X..Z landing point

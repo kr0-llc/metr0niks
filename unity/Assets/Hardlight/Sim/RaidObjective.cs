@@ -21,7 +21,7 @@ namespace Hardlight.Sim
                     updateSniperRefill(dt);                   // GDD-D143: snipers keep coming until the boss dies (off unless the spec's tune sets it)
                     break;
             }
-            updateHazards(dt);   // slice 8 (RaidHazards): the Foundry's vats, pools, vents and chimney; nothing on a district without their marks
+            updateHazards(dt);   // slice 8 (RaidHazards): the Foundry's vats, pools and chimney; nothing on a district without their marks
         }
     }
 }
