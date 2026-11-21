@@ -246,6 +246,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [tuning-runs/README.md](tuning-runs/README.md) | Metr0niks tuning history |
 | [release/hardlight-2026-11-18-notes.md](release/hardlight-2026-11-18-notes.md) | Hardlight 2026-11-18 release notes (Crackdown, monsters harder GDD-D138, buildings, UI; protocol 15, no backcompat) |
 | [release/hardlight-2026-11-18-ready.md](release/hardlight-2026-11-18-ready.md) | Hardlight 2026-11-18 ready-to-push report: build paths, preflight, tests, butler commands (kr0 runs them) |
+| [release/hardlight-2026-11-21-notes.md](release/hardlight-2026-11-21-notes.md) | Hardlight 2026-11-21 release: build 2026-11-21.3231134e on windows-hardlight, linux-hardlight and web-hardlight; Mac dropped; checks, contents, what is parked |
 | [tuning-runs/2026-11-18-monsters-harder.md](tuning-runs/2026-11-18-monsters-harder.md) | GDD-D138 monsters harder: before and after survival numbers |
 | [tuning-runs/2026-11-19-smarter-mobs.md](tuning-runs/2026-11-19-smarter-mobs.md) | GDD-D145 to D147 smarter mobs: camper and ace against main, still-pilot probes, boss phase reach, the QA1 quiet gap |
 | [tuning-runs/2026-11-21-op2-fixes.md](tuning-runs/2026-11-21-op2-fixes.md) | GDD-D156, D157 op 2 fixes: camp share by CampBox 8 to 12 (ace, camper, dash shuttle), the Convoy act-2 leg solo with no resume, QA-1 to 3 reruns; rows in the matching `.jsonl` |
