@@ -26,7 +26,9 @@
       ],
       "from": "Finish the garage experience",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Changes first (kr0, Review Desk 2026-11-21): \"remove the leader lines\". Done in round 4: leader lines removed, the mech turns on drag instead. Round 5 (stats-led panel, whole item art in slots and rows, mech centred on the pad, small kr0 mark) is on main; layout OK for the juicer asked in the thread."
     },
     {
       "id": "q-garage-live",
