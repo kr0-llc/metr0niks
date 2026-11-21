@@ -150,9 +150,13 @@ namespace Hardlight.Runtime.Ui
         // r3 (kr0 2026-11-21: "the right hand menu cards don't match ... we want to see the item art well"): taller cards, the item's art
         // big across each one; two show whole and the third peeks under them like P2's, the rest scroll
         const float SW = ColW, SH = ColH, CardW = ColW - 20f, ListTop = -14f, DX = 0f;
-        public const float CardH = 150f, CardStep = 156f, ListH = 340f, CardArtW = 400f, DetailArtW = 250f, DetailArtH = 130f;
+        public const float CardH = 108f, CardStep = 114f, ListH = 3 * CardStep + 4f, CardArtW = 400f, DetailArtW = 250f, DetailArtH = 130f;
         /// The dark fade under a card's words (top and foot), so cream words read on the art.
         public const float CardShade = 66f;
+        /// How far the item art overfills a card's height (its own cream margin is cut; the item itself stays big, like P2's).
+        public const float CardArtZoom = 1.45f;
+        /// Room kept clear right of the item art for the state and rarity pills.
+        public const float CardArtRight = 96f;
         public static Vector2 ColumnSize => new Vector2(ColW, ColH);
         /// The part's one line (N8): its top 9 px under the shelf's top edge, three lines tall, 500 wide from the list's right edge.
         public const float LineTop = 146f, LineH = 84f, LineW = ColW - 30f, LineX = 0f;   // P2: the part's line in the detail block (three lines: the Bunker-buster's)
@@ -182,22 +186,22 @@ namespace Hardlight.Runtime.Ui
             HlUi.Img(chip.rectTransform, "Rim", HlUi.Border, TermCyan, Vector2.zero, new Vector2(300, 70), Mid);
             HlUi.Img(chip.rectTransform, "Gear", HlUi.Gear, TermCyan, new Vector2(-112, 0), new Vector2(40, 40), Mid);
             bank = HlUi.Label(chip.rectTransform, "", 42, HlUi.Paper, new Vector2(24, 0), new Vector2(230, 64), TextAnchor.MiddleCenter, true);
-            bank.horizontalOverflow = HorizontalWrapMode.Overflow;   // a six-digit bank never wraps
+            bank.horizontalOverflow = HorizontalWrapMode.Wrap; bank.resizeTextForBestFit = true; bank.resizeTextMinSize = 26; bank.resizeTextMaxSize = 42;   // r4: a six-digit bank shrinks to fit, never spills
             devChip = HlUi.Label(root, "DEV", 34, PInk.Pink, new Vector2(-560, 470), new Vector2(100, 60), TextAnchor.MiddleCenter, true, 2f);   // TDD-D50: a dev campaign
             devChip.name = "DevChip"; devChip.gameObject.SetActive(false);
 
             // bottom left: Dao's counter (the city map) and the campaign's one line, then SAVE CODE and COLLECTION
             counter = HlUi.Button(root, "Opens after First Light", new Vector2(RailX, -345), new Vector2(RailW + 30, 48), HlUi.Paper, () => { if (game != null && CounterOpen(game.Campaign)) game.ShowCityMap(); }, MinText, false);
             counter.name = "Counter";   // QA B8: not the label it was built with (the label changes)
-            opStatusBack = HlUi.Img(root, "StatusBack", HlUi.Panel, TermPanel, new Vector2(RailX, -397), new Vector2(RailW + 100, 40), Mid);
-            opStatus = HlUi.Label(root, "", MinText, TermCyanSoft, new Vector2(RailX, -397), new Vector2(RailW + 90, 36), TextAnchor.MiddleCenter, false, 1.5f);
-            saveCode = HlUi.Button(root, PlayerWords.SaveCodeCaps, new Vector2(565, -503), new Vector2(170, 36), TermMetal, CopyCode, 24);   // P2: the small keys under DROP IN
+            opStatusBack = HlUi.Img(root, "StatusBack", HlUi.Panel, TermPanel, new Vector2(RailX, -397), new Vector2(RailW + 30, 40), Mid);   // r4: clear of the bezel
+            opStatus = HlUi.Label(root, "", MinText, TermCyanSoft, new Vector2(RailX, -397), new Vector2(RailW + 20, 36), TextAnchor.MiddleCenter, false, 1.5f);
+            saveCode = HlUi.Button(root, PlayerWords.SaveCodeCaps, new Vector2(495, -500), new Vector2(190, 44), TermMetal, CopyCode, 24);   // r4: 44 px keys   // P2: the small keys under DROP IN
             saveCode.name = "SaveCode";
-            codeText = HlUi.Label(root, "", MinText, HlUi.Paper, new Vector2(250, -503), new Vector2(420, 26), TextAnchor.MiddleRight, false, 1.5f);
-            collection = HlUi.Button(root, PlayerWords.CollectionCaps, new Vector2(745, -503), new Vector2(170, 36), TermMetal, () => CollectionScreen.Open(game), 24);
+            codeText = HlUi.Label(root, "", MinText, HlUi.Paper, new Vector2(170, -500), new Vector2(420, 26), TextAnchor.MiddleRight, false, 1.5f);
+            collection = HlUi.Button(root, PlayerWords.CollectionCaps, new Vector2(700, -500), new Vector2(200, 44), TermMetal, () => CollectionScreen.Open(game), 24);
             collection.name = "Collection";
             // top right: BACK, a key cap
-            back = HlUi.Button(root, "BACK", new Vector2(885, -503), new Vector2(90, 36), TermMetal, () => game.GarageBack(), 24);
+            back = HlUi.Button(root, "BACK", new Vector2(866, -500), new Vector2(120, 44), TermMetal, () => game.GarageBack(), 24);
             back.name = "Back";
 
             BuildFeeds(root);      // the crew tabs: three webcam feeds over the column
@@ -211,6 +215,9 @@ namespace Hardlight.Runtime.Ui
             BuildBrackets(root);   // C: the target brackets round the frame
 
             // the first-visit tip, top centre over the bay
+            // r4: the loadout keys, under the rail on PARTS
+            keyLine = HlUi.Label(root, PlayerWords.GarageKeys, MinText, TermCyanSoft, new Vector2(RailX, -452), new Vector2(RailW + 30, 30), TextAnchor.MiddleCenter, false, 1.5f);
+            keyLine.name = "KeyLine"; keyLine.horizontalOverflow = HorizontalWrapMode.Overflow;
             hintBack = HlUi.Img(root, "HintBack", HlUi.Panel, HlUi.Paper, new Vector2(-190, 470), new Vector2(600, 48), Mid);
             hint = HlUi.Label(hintBack.rectTransform, "", MinText, HlUi.Ink0, Vector2.zero, new Vector2(580, 44), TextAnchor.MiddleCenter, false, 0f);
             ApplyTab();
@@ -368,10 +375,13 @@ namespace Hardlight.Runtime.Ui
                 var tb = HlUi.Button(Rail, SlotNames[i], at, new Vector2(TileW, TileH), TermPanel, () => PickSlot((Slot)s), 28);
                 tb.name = "Tab " + SlotNames[i];
                 var tl = tb.GetComponentInChildren<Text>(); tl.alignment = TextAnchor.MiddleCenter; tl.color = TermCyanSoft;
-                tl.rectTransform.anchoredPosition = new Vector2(0, -TileH / 2 + 22); tl.rectTransform.sizeDelta = new Vector2(TileW - 10, 32); tl.horizontalOverflow = HorizontalWrapMode.Overflow;
+                tl.alignment = TextAnchor.MiddleLeft; tl.fontSize = 24;
+                tl.rectTransform.anchoredPosition = new Vector2(0, TileH / 2 - 18); tl.rectTransform.sizeDelta = new Vector2(TileW - 20, 28); tl.horizontalOverflow = HorizontalWrapMode.Overflow;   // r4: the slot's name on top
+                tileName[i] = HlUi.Label(tb.transform, "", MinText, HlUi.Paper, new Vector2(0, -TileH / 2 + 18), new Vector2(TileW - 12, 28), TextAnchor.MiddleCenter, true);   // r4 (expert critic): what is fitted, readable without a click
+                tileName[i].name = "Fitted"; tileName[i].resizeTextForBestFit = true; tileName[i].resizeTextMinSize = 16; tileName[i].resizeTextMaxSize = MinText;
                 tileRims[i] = HlUi.Img(tb.transform, "Rim", HlUi.Border, TermCyan, Vector2.zero, new Vector2(TileW, TileH), Mid); tileRims[i].raycastTarget = false;
                 // the art of the part fitted in this slot (the slot's pictogram when it is empty)
-                var art = HlUi.Img(tb.transform, "Art", SlotIcons.For((Slot)i), Color.white, new Vector2(0, 16), new Vector2(TileW - 22, TileH - 60), Mid);
+                var art = HlUi.Img(tb.transform, "Art", SlotIcons.For((Slot)i), Color.white, new Vector2(0, -1), new Vector2(TileW - 26, TileH - 72), Mid);
                 art.preserveAspect = true; tileArt[i] = art;
                 slotNew[i] = HlUi.Img(tb.transform, "New", HlUi.Panel, PInk.Pink, new Vector2(TileW / 2 - 30, TileH / 2 - 16), new Vector2(54, 26), Mid);   // a crate part not looked at yet
                 HlUi.Label(slotNew[i].rectTransform, "NEW", MinText, Color.white, Vector2.zero, new Vector2(52, 28), TextAnchor.MiddleCenter, true).horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -380,7 +390,9 @@ namespace Hardlight.Runtime.Ui
             }
         }
 
-        readonly Image[] tileArt = new Image[6], tileRims = new Image[6];
+        readonly Image[] tileArt = new Image[6], tileRims = new Image[6]; readonly Text[] tileName = new Text[6];
+        /// The name on a slot tile's foot: the fitted part (with its Mk on an upgraded weapon), or EMPTY.
+        public static string TileWord(Campaign c, Slot s) { var p = Parts.Get(c.FittedIn(s)); if (p == null) return "EMPTY"; var mk = MkText(c, p); return p.Name.ToUpperInvariant() + (mk.Length > 0 && c.Owned(p.Id) != null && c.Owned(p.Id).Mk > 1 ? " " + mk.ToUpperInvariant() : ""); }
         static readonly Color TilePicked = PInk.Hex("3b1631");
         /// Where slot tile i sits (ASSET-082 r2 P2): a 3 x 2 grid, CORE | ARM R, ARM L | SHOULDER, LEGS | REACTOR.
         public static Vector2 TilePos(int i)
@@ -399,6 +411,7 @@ namespace Hardlight.Runtime.Ui
                 if (tileRims[i] != null) tileRims[i].color = on ? PInk.Pink : TermCyan;
                 var t = tabs[i].GetComponentInChildren<Text>(); if (t != null) t.color = on ? PInk.Pink : TermCyanSoft;
                 var fit = c.FittedIn((Slot)i); var sp = CardArt(fit);
+                if (tileName[i] != null) { tileName[i].text = TileWord(c, (Slot)i); tileName[i].color = fit == null ? TermCyanSoft : on ? PInk.Pink : HlUi.Paper; }
                 if (tileArt[i] != null) { tileArt[i].sprite = sp != null ? sp : SlotIcons.For((Slot)i); tileArt[i].color = sp != null ? Color.white : (on ? PInk.Pink : TermCyanSoft); }
             }
         }
@@ -512,7 +525,7 @@ namespace Hardlight.Runtime.Ui
             list.onValueChanged.AddListener(_ => ShowArrows());
         }
 
-        Text detailName, detailRarity, detailRange; Image detailArt;
+        Text detailName, detailRarity, detailRange, keyLine; Image detailArt;
         /// The picked part's block (P2): its name and rarity, its range on a gun, and its art (the slot's pictogram when empty).
         void RefreshDetail(PartDef sel)
         {
@@ -697,7 +710,8 @@ namespace Hardlight.Runtime.Ui
                 if (cap != null && feedCaps[i] != null) { cap.text = feedCaps[i]; cap.color = on ? PInk.Pink : HlUi.Paper; }   // the head word pink on the open tab, cream on the others; the crew name cyan
             }
             Panel.gameObject.SetActive(Current == Tab.Parts);
-            if (Rail != null) Rail.gameObject.SetActive(Current == Tab.Parts);   // the slot tiles and their leader lines belong to PARTS
+            if (Rail != null) Rail.gameObject.SetActive(Current == Tab.Parts);
+            if (keyLine != null) keyLine.gameObject.SetActive(Current == Tab.Parts);   // the slot tiles and their leader lines belong to PARTS
             if (frames != null) frames.gameObject.SetActive(Current == Tab.Parts);   // the FRAME strip belongs to PARTS
             handPanel.gameObject.SetActive(Current == Tab.Powers);
             Note.gameObject.SetActive(Current == Tab.NextRaid);
@@ -775,6 +789,7 @@ namespace Hardlight.Runtime.Ui
             bool refit = c.CanRefit();   // mid-op the garage is read only (Foundry rule, kr0 2026-11-18): grey the refit controls and say why
             action.interactable = refit && !fitted && (owned || c.CanBuy(selected));
             HlUi.SetText(action, ActionLabel(c, slot, selected));
+            action.GetComponent<Image>().color = ActionColour(fitted, action.interactable);   // r4: only what you can press is pink
             int up = selected != null ? c.UpgradePrice(selected) : 0; var o = c.Owned(selected ?? "");
             bool canUp = sel != null && sel.IsWeapon && owned && o != null;
             upgrade.gameObject.SetActive(canUp);
@@ -844,6 +859,11 @@ namespace Hardlight.Runtime.Ui
         }
 
         // The one button says what it does: FITTED, FIT, BUY FROM DAO · 79 (NC-2) or NEED 30 MORE.
+        /// The action button's colour (r4, new-player critic: FITTED, NEED MORE and BUY all read as the same pink): pink when it can be
+        /// pressed, the crew's teal when the part is already on, grey when it cannot be bought yet.
+        public static Color ActionColour(bool fitted, bool canPress) => canPress ? PInk.Pink : fitted ? HlUi.Done : ActionGrey;
+        public static readonly Color ActionGrey = PInk.Hex("5b5f6e");
+
         public static string ActionLabel(Campaign c, Slot slot, string id)
         {
             if (c.FittedIn(slot) == id) return PlayerWords.Fitted;
@@ -1081,27 +1101,26 @@ namespace Hardlight.Runtime.Ui
             float fw = CardW - 12, fh = CardH - 12, top = fh / 2 - CardPad, left = -fw / 2 + CardPad, right = fw / 2 - CardPad;
             var face = HlUi.Img(b.transform, "Face", HlUi.Panel, FacePlain, Vector2.zero, new Vector2(fw, fh), Mid);
             face.gameObject.AddComponent<RectMask2D>();   // the art bleeds past the card's edge and is cut there
+            // r4 (critics: three whole rows, the whole item on cream like P2, words that read): the item fits the card's height (a little
+            // over, its own cream margin cut), right-aligned; the name in ink on the cream at top left; the state and rarity on pills
             var cardArt = CardArtItem(id);
             Image pic, edge = null;
             if (cardArt != null)
             {
-                float aw = CardArtW, ah = aw * cardArt.rect.height / Mathf.Max(1f, cardArt.rect.width);
-                pic = HlUi.Img(face.rectTransform, "Art", cardArt, Color.white, new Vector2(fw / 2 - aw / 2 + 8f, 0f), new Vector2(aw, ah), Mid);
+                float ah = fh * CardArtZoom, aw = ah * cardArt.rect.width / Mathf.Max(1f, cardArt.rect.height);
+                pic = HlUi.Img(face.rectTransform, "Art", cardArt, Color.white, new Vector2(fw / 2 - CardArtRight - aw / 2, -6f), new Vector2(aw, ah), Mid);
                 pic.preserveAspect = true;
-                // the art's left edge fades into the card's face, so the art reads as the card's ground, not a box on it
-                edge = HlUi.Img(face.rectTransform, "ArtEdge", Shade, FacePlain, new Vector2(fw / 2 - aw + 8f + 30f, 0f), new Vector2(fh + 4f, 60f), Mid);
-                edge.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 90f); edge.raycastTarget = false;   // the fade's solid side to the left
+                edge = HlUi.Img(face.rectTransform, "ArtEdge", Shade, FacePlain, new Vector2(fw / 2 - CardArtRight - aw + 28f, 0f), new Vector2(fh + 4f, 56f), Mid);
+                edge.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 90f); edge.raycastTarget = false;   // the art's left edge fades into the face
             }
             else { pic = HlUi.Img(face.rectTransform, "Hatch", HlUi.Hatch, Color.white, Vector2.zero, new Vector2(fw, fh), Mid); pic.type = Image.Type.Tiled; }   // a part with no card art yet
             pic.raycastTarget = false;
-            var dark = new Color(TermPanel.r, TermPanel.g, TermPanel.b, 0.92f);
-            HlUi.Img(face.rectTransform, "ShadeTop", Shade, dark, new Vector2(0, fh / 2 - CardShade / 2), new Vector2(fw, CardShade), Mid).raycastTarget = false;   // opaque at the card's top edge
-            var foot = HlUi.Img(face.rectTransform, "ShadeFoot", Shade, dark, new Vector2(0, -fh / 2 + CardShade / 2), new Vector2(fw, CardShade), Mid);
-            foot.rectTransform.localScale = new Vector3(1f, -1f, 1f); foot.raycastTarget = false;   // turned over: opaque at the foot
+            var statePill = HlUi.Img(face.rectTransform, "StatePill", HlUi.Panel, new Color(TermPanel.r, TermPanel.g, TermPanel.b, 1f), new Vector2(right - 56, top - 15), new Vector2(116, 30), Mid);
+            statePill.raycastTarget = false;
             var v = new CardView { Id = id, Back = b.GetComponent<Image>(), Face = face, Art = cardArt != null ? pic : null, Edge = edge };
-            var t = HlUi.Label(face.rectTransform, p == null ? "Empty" : p.Name.ToUpperInvariant(), CardName, HlUi.Paper, new Vector2(left + 130, top - 15), new Vector2(260, 30), TextAnchor.MiddleLeft, true);
+            var t = HlUi.Label(face.rectTransform, p == null ? "Empty" : p.Name.ToUpperInvariant(), CardName, HlUi.Ink0, new Vector2(left + 130, top - 15), new Vector2(260, 30), TextAnchor.MiddleLeft, true);
             t.name = "Name"; t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            v.State = HlUi.Label(face.rectTransform, "", CardStateSize, HlUi.Paper, new Vector2(right - 60, top - 15), new Vector2(120, 30), TextAnchor.MiddleRight, true);
+            v.State = HlUi.Label(face.rectTransform, "", CardStateSize, HlUi.Paper, new Vector2(right - 56, top - 15), new Vector2(108, 30), TextAnchor.MiddleCenter, true);
             v.State.name = "State";
             if (p != null)
             {
@@ -1109,7 +1128,7 @@ namespace Hardlight.Runtime.Ui
                 var rw = HlUi.Label(face.rectTransform, PlayerWords.RarityWord(p.Rarity), MinText, Color.white, new Vector2(right - 41, -top + 15), new Vector2(80, 28), TextAnchor.MiddleCenter, true, 1.5f);
                 rw.name = "Rarity"; rw.horizontalOverflow = HorizontalWrapMode.Overflow;
             }
-            v.Mk = HlUi.Label(face.rectTransform, "", MinText, HlUi.Paper, new Vector2(right - 116, -top + 15), new Vector2(60, 28), TextAnchor.MiddleCenter, true);
+            v.Mk = HlUi.Label(face.rectTransform, "", MinText, HlUi.Ink0, new Vector2(right - 116, -top + 15), new Vector2(60, 28), TextAnchor.MiddleCenter, true);
             v.Mk.name = "Mk";
             v.WornChip = HlUi.Img(face.rectTransform, "WornChip", HlUi.Panel, PInk.Pink, new Vector2(right - 60, top - 44), new Vector2(120, 26), Mid);
             v.Worn = HlUi.Label(face.rectTransform, "", MinText, Color.white, new Vector2(right - 60, top - 44), new Vector2(116, 28), TextAnchor.MiddleCenter, true, 1.5f);
@@ -1117,7 +1136,7 @@ namespace Hardlight.Runtime.Ui
             var chip = RangeChip(p);
             if (chip.HasValue)
             {
-                var cl = HlUi.Label(face.rectTransform, chip.Value.text.ToUpperInvariant(), MinText, chip.Value.weak ? PInk.Pink : TermCyanSoft, new Vector2(left + 100, -top + 15), new Vector2(200, 28), TextAnchor.MiddleLeft, true);
+                var cl = HlUi.Label(face.rectTransform, chip.Value.text.ToUpperInvariant(), MinText, chip.Value.weak ? PInk.Pink : HlUi.Dark, new Vector2(left + 100, -top + 15), new Vector2(200, 28), TextAnchor.MiddleLeft, true);
                 cl.name = "Range"; cl.horizontalOverflow = HorizontalWrapMode.Overflow;
             }
             views.Add(v);
@@ -1194,6 +1213,7 @@ namespace Hardlight.Runtime.Ui
                 int digit = k.digit1Key.wasPressedThisFrame ? 1 : k.digit2Key.wasPressedThisFrame ? 2 : k.digit3Key.wasPressedThisFrame ? 3 : 0;
                 var t = KeyTab(Current, k.qKey.wasPressedThisFrame, k.eKey.wasPressedThisFrame, digit);
                 if (t.HasValue && t.Value != Current) OpenTab(t.Value);   // UiFeel.OnTab plays the tab's own cue
+                if (Current == Tab.Parts) KeyLoadout(k);
             }
             var es = EventSystem.current; var cur = es != null ? es.currentSelectedGameObject : null;
             if (cur != lastFocus)
@@ -1201,6 +1221,30 @@ namespace Hardlight.Runtime.Ui
                 lastFocus = cur;
                 for (int i = 0; i < rows.Count; i++) if (rows[i] != null && rows[i].gameObject == cur) { ScrollTo(i); break; }
             }
+        }
+
+        /// r4 (expert critic: quick loadouts without menu digging): A and D step the slot, W and S step the part (the frame previews it),
+        /// Enter buys or fits it. The keys sit in the key line under the rail.
+        void KeyLoadout(Keyboard k)
+        {
+            int ds = (k.dKey.wasPressedThisFrame ? 1 : 0) - (k.aKey.wasPressedThisFrame ? 1 : 0);
+            if (ds != 0) { tabs[((int)slot + ds + 6) % 6].onClick.Invoke(); return; }
+            int dp = (k.sKey.wasPressedThisFrame ? 1 : 0) - (k.wKey.wasPressedThisFrame ? 1 : 0);
+            if (dp != 0 && rows.Count > 0)
+            {
+                int at = StepPart(SlotParts(slot).ConvertAll(x => x?.Id), selected, dp);
+                rows[at].onClick.Invoke(); ScrollTo(at);
+                return;
+            }
+            if ((k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame) && action.interactable) action.onClick.Invoke();
+        }
+
+        /// The card index W/S lands on from the picked part: one step, wrapping.
+        public static int StepPart(List<string> ids, string selected, int dir)
+        {
+            int n = ids.Count; if (n == 0) return 0;
+            int i = ids.IndexOf(selected); if (i < 0) i = dir > 0 ? -1 : 0;
+            return ((i + dir) % n + n) % n;
         }
 
         void Act()

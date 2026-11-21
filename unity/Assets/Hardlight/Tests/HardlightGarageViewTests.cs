@@ -253,7 +253,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheScrollArrows_ShowOnlyWhenTheCardsOverflow()
         {
-            Assert.AreEqual((false, false), GarageScreen.Arrows(2, 0f), "two art cards fit (garage r3: taller cards, the third peeks under them)"); Assert.AreEqual((false, true), GarageScreen.Arrows(3, 0f), "a third scrolls");
+            Assert.AreEqual((false, false), GarageScreen.Arrows(3, 0f), "three whole cards fit (garage r4, the critics)"); Assert.AreEqual((false, true), GarageScreen.Arrows(4, 0f), "a fourth scrolls");
             Assert.AreEqual((false, true), GarageScreen.Arrows(GarageScreen.SlotParts(Slot.Shoulder).Count, 0f), "the shoulder's cards overflow: more to the right");
             Assert.AreEqual((true, false), GarageScreen.Arrows(6, 1f));
             Assert.AreEqual((true, true), GarageScreen.Arrows(6, 0.5f));
@@ -403,6 +403,17 @@ namespace Hardlight.Tests
             Assert.AreEqual(GarageScreen.TilePos(0).y, GarageScreen.TilePos(1).y, "CORE and ARM R share a row");
             Assert.AreEqual(GarageScreen.TilePos(4).y, GarageScreen.TilePos(5).y, "P2: LEGS beside REACTOR");
             Assert.AreEqual(GarageScreen.TilePos(0).x, GarageScreen.TilePos(4).x, "P2: a 3 x 2 grid");
+        }
+
+        [Test]
+        public void LoadoutKeys_StepAndWrap_AndOnlyWhatCanBePressedIsPink()
+        {
+            var ids = new System.Collections.Generic.List<string> { null, "a", "b" };
+            Assert.AreEqual(2, GarageScreen.StepPart(ids, "a", 1)); Assert.AreEqual(0, GarageScreen.StepPart(ids, "b", 1), "wraps");
+            Assert.AreEqual(2, GarageScreen.StepPart(ids, null, -1), "wraps back"); Assert.AreEqual(0, GarageScreen.StepPart(ids, "zz", 1), "an unknown pick starts at the top");
+            Assert.AreEqual(Hardlight.InkKit.Ink.Pink, GarageScreen.ActionColour(false, true));
+            Assert.AreEqual(HlUi.Done, GarageScreen.ActionColour(true, false), "FITTED is the crew's teal");
+            Assert.AreEqual(GarageScreen.ActionGrey, GarageScreen.ActionColour(false, false), "NEED MORE is grey");
         }
 
         [Test]

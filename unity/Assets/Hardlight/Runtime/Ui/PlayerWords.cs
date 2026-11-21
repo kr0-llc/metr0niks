@@ -77,6 +77,8 @@ namespace Hardlight.Runtime.Ui
         // ---- the garage (ASSET-056 garage-shelf-v1, garage-powers-v1): the crew are the tabs (char.spooky-j fits parts, char.dz33 installs
         // powers, char.dao-mandela hands out the contract and sells parts)
         public const string TabParts = "PARTS · SPOOKY J", TabPowers = "POWERS · DZ33", TabNextRaid = "NEXT MISSION · DAO";
+        /// The garage's loadout keys on PARTS (r4).
+        public const string GarageKeys = "A D  SLOT   ·   W S  PART   ·   ENTER  FIT";
         public static string ScrapChip(int n) => $"{n} SCRAP";
         public const string Fit = "FIT", Fitted = "FITTED", Owned = "OWNED";
         /// NC-2: Dao sells the parts (Spooky J fits them).
