@@ -413,9 +413,9 @@ namespace Hardlight.Tests
         public void ALeaderLine_NeverCrossesTheFrame_FarPartsAreReachedRoundIt()
         {
             var mech = new Rect(-200, -300, 400, 600); var pts = new System.Collections.Generic.List<Vector2>();
-            GarageScreen.Route(new Vector2(-600, 100), -120f, 0f, new Vector2(-170, 80), new Vector2(-60, 80), mech, 460f, pts);
+            GarageScreen.Route(new Vector2(-600, 100), -120f, 0f, new Vector2(-170, 80), new Vector2(-60, 80), mech, 460f, 400f, pts);
             Assert.AreEqual(2, pts.Count, "a part on the rail's side: one straight line"); Assert.AreEqual(new Vector2(-170, 80), pts[1], "to its near edge");
-            GarageScreen.Route(new Vector2(-600, 100), 150f, 0f, new Vector2(120, 80), new Vector2(190, 80), mech, 460f, pts);
+            GarageScreen.Route(new Vector2(-600, 100), 150f, 0f, new Vector2(120, 80), new Vector2(190, 80), mech, 460f, 400f, pts);
             Assert.AreEqual(6, pts.Count, "a part on the far side: round the frame");
             for (int k = 0; k < pts.Count - 2; k++)   // every segment but the last (which comes in onto the part's outer edge) stays outside the frame's rect
             {
@@ -424,8 +424,10 @@ namespace Hardlight.Tests
                 Assert.IsTrue(outside, $"segment {k} clear of the frame");
             }
             Assert.AreEqual(new Vector2(190, 80), pts[5], "onto the part's outer edge");
-            GarageScreen.Route(new Vector2(-600, 100), 150f, 0f, new Vector2(120, 80), new Vector2(190, 80), mech, 210f, pts);
-            Assert.LessOrEqual(pts[3].x, 210f, "never into the data column");
+            GarageScreen.Route(new Vector2(-600, 100), 150f, 0f, new Vector2(120, 80), new Vector2(190, 80), mech, 210f, 400f, pts);
+            Assert.LessOrEqual(pts[3].x, 210f, "never into the data column"); Assert.LessOrEqual(pts[5].x, 210f, "the dot stays clear of the column too");
+            GarageScreen.Route(new Vector2(-600, 100), 150f, 0f, new Vector2(120, 80), new Vector2(190, 80), mech, 460f, 320f, pts);
+            Assert.LessOrEqual(pts[2].y, 320f, "never up into the feeds' captions");
         }
 
         [Test]

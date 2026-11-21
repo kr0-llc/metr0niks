@@ -18,6 +18,8 @@ namespace Hardlight.Runtime.Garage
         public const float Behind = 9f, RainSpeed = 1.4f;
         /// The frame's soles over its root on the turntable (GarageMech.PadLift less the 0.44 m the soles reach below the rig's origin).
         public const float SoleY = GarageMech.PadLift - 0.44f;
+        /// The frame's size on the painted pad (P2: about two thirds of the screen's height, its arms clear of the data column).
+        public const float MechScale = 0.88f;
 
         static GarageBayPlate current;
         /// True while the painted bay is behind the frame.
@@ -63,6 +65,7 @@ namespace Hardlight.Runtime.Garage
             if (quad != null) quad.gameObject.SetActive(on);
             if (stage != null) stage.ShowRoom(!on);
             if (!on && mech != null) mech.transform.localPosition = Vector3.zero;   // back on the built turntable
+            if (mech != null) mech.transform.localScale = Vector3.one * (on ? MechScale : 1f);
             if (on) Place();
         }
 
@@ -136,7 +139,7 @@ namespace Hardlight.Runtime.Garage
         // plus Behind. The ray's direction does not depend on the distance, so it is taken at 1 m.
         float PlateDist(Camera c)
         {
-            float floorY = (mech != null && mech.transform.parent != null ? mech.transform.parent.position.y : c.transform.position.y - 5f) + SoleY;
+            float floorY = (mech != null && mech.transform.parent != null ? mech.transform.parent.position.y : c.transform.position.y - 5f) + SoleY * MechScale;
             var dir = c.transform.TransformDirection(PadLocal(Cover(c.fieldOfView, c.aspect, plateAspect, 1f), 1f));
             float depth = dir.y < -1e-3f ? (floorY - c.transform.position.y) / dir.y : 15f;   // the ray's local z is 1, so this is the depth
             return Mathf.Clamp(depth, 4f, 40f) + Behind;
@@ -151,9 +154,9 @@ namespace Hardlight.Runtime.Garage
             quad.localPosition = new Vector3(0f, 0f, d); quad.localRotation = Quaternion.identity; quad.localScale = new Vector3(size.x, size.y, 1f);
             if (mech == null) return;
             var at = cam.transform.TransformPoint(PadLocal(size, d)); var o = cam.transform.position; var dir = at - o;
-            float floorY = (mech.transform.parent != null ? mech.transform.parent.position.y : 0f) + SoleY;
+            float floorY = (mech.transform.parent != null ? mech.transform.parent.position.y : 0f) + SoleY * MechScale;
             if (dir.y > -1e-3f) return;
-            mech.transform.position = o + dir * ((floorY - o.y) / dir.y) - Vector3.up * SoleY;   // the soles (not the root) on the painted pad's top
+            mech.transform.position = o + dir * ((floorY - o.y) / dir.y) - Vector3.up * (SoleY * MechScale);   // the soles (not the root) on the painted pad's top
         }
 
         void OnDestroy()

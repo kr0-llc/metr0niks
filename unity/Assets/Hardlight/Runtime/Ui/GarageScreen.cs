@@ -152,7 +152,7 @@ namespace Hardlight.Runtime.Ui
         const float SW = ColW, SH = ColH, CardW = 430f, ListTop = -14f, DX = 0f;
         public const float CardH = 150f, CardStep = 156f, ListH = 340f, CardArtW = 330f, DetailArtW = 210f, DetailArtH = 130f;
         /// The dark fade under a card's words (top and foot), so cream words read on the art.
-        public const float CardShade = 58f;
+        public const float CardShade = 66f;
         public static Vector2 ColumnSize => new Vector2(ColW, ColH);
         /// The part's one line (N8): its top 9 px under the shelf's top edge, three lines tall, 500 wide from the list's right edge.
         public const float LineTop = 146f, LineH = 84f, LineW = 420f, LineX = 0f;   // P2: the part's line in the detail block (three lines: the Bunker-buster's)
@@ -431,13 +431,14 @@ namespace Hardlight.Runtime.Ui
         public const float RouteGap = 26f;
         /// The leader's route (canvas points, first the tile's edge): straight to `nearEdge` when the part sits on the rail's side of the
         /// core (`partCentreX` <= `coreX`), else round the frame (`mech`, its screen rect): up its near side, over its head, down its far
-        /// side (never right of `maxX`, the data column's edge) and in onto `farEdge`, the part's outer edge.
-        public static void Route(Vector2 from, float partCentreX, float coreX, Vector2 nearEdge, Vector2 farEdge, Rect mech, float maxX, List<Vector2> pts)
+        /// side (never right of `maxX`, the data column's edge, nor above `maxY`, the feeds' captions) and in onto `farEdge`, the part's
+        /// outer edge (a part that reaches under the column is met at the column's edge).
+        public static void Route(Vector2 from, float partCentreX, float coreX, Vector2 nearEdge, Vector2 farEdge, Rect mech, float maxX, float maxY, List<Vector2> pts)
         {
             pts.Clear(); pts.Add(from);
             if (partCentreX <= coreX) { pts.Add(nearEdge); return; }
-            float x0 = mech.xMin - RouteGap, x1 = Mathf.Min(mech.xMax + RouteGap, maxX), y = mech.yMax + RouteGap * 0.5f;
-            pts.Add(new Vector2(x0, from.y)); pts.Add(new Vector2(x0, y)); pts.Add(new Vector2(x1, y)); pts.Add(new Vector2(x1, farEdge.y)); pts.Add(farEdge);
+            float x0 = mech.xMin - RouteGap, x1 = Mathf.Min(mech.xMax + RouteGap, maxX), y = Mathf.Min(mech.yMax + RouteGap * 0.5f, maxY);
+            pts.Add(new Vector2(x0, from.y)); pts.Add(new Vector2(x0, y)); pts.Add(new Vector2(x1, y)); pts.Add(new Vector2(x1, farEdge.y)); pts.Add(new Vector2(Mathf.Min(farEdge.x, x1 - RouteGap), farEdge.y));
         }
 
         bool PartRect(Garage.GarageMech gm, Slot s, Camera cam, RectTransform canvas, out Rect r)
@@ -493,9 +494,9 @@ namespace Hardlight.Runtime.Ui
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas, cs, null, out var core);
                 var from = TilePos(i) + new Vector2(TileW / 2f, 0f);
                 float cx = to.x; Vector2 near = to, far = to;
-                if (PartRect(gm, (Slot)i, cam, canvas, out var pr)) { cx = pr.center.x; near = new Vector2(pr.xMin + 8f, to.y); far = new Vector2(pr.xMax - 8f, to.y); }
+                if (PartRect(gm, (Slot)i, cam, canvas, out var pr)) { cx = pr.center.x; near = new Vector2(pr.xMin + 8f, to.y); far = new Vector2(pr.xMax - 8f, Mathf.Lerp(to.y, pr.center.y, 0.5f)); }   // the far side comes in at the arm's middle: the gun, not the hand under it
                 else if (i == (int)Slot.Core || i == (int)Slot.Legs || i == (int)Slot.Reactor) cx = core.x - 1f;   // the body itself: straight to its point
-                Route(from, cx, core.x, near, far, MechScreenRect, ColX - ColW / 2f - 14f, routePts);
+                Route(from, cx, core.x, near, far, MechScreenRect, ColX - ColW / 2f - 14f, FeedY - FeedH / 2f - 14f, routePts);
                 leaders[i].enabled = leaderDots[i].enabled = true;
                 Seg(leaders[i], routePts[0], routePts[1]);
                 for (int k = 1; k < routePts.Count - 1 && k - 1 < routeSegs.Length; k++) { routeSegs[k - 1].enabled = true; Seg(routeSegs[k - 1], routePts[k], routePts[k + 1]); }
@@ -1104,9 +1105,9 @@ namespace Hardlight.Runtime.Ui
             {
                 if (shade != null) return shade;
                 const int w = 4, h = 32; var px = new Color32[w * h];
-                for (int y = 0; y < h; y++)   // solid over its outer 40%
+                for (int y = 0; y < h; y++)   // solid over its outer 55%
                 {
-                    byte a = (byte)(255f * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(y / (h - 1f) / 0.6f)));
+                    byte a = (byte)(255f * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(y / (h - 1f) / 0.45f)));
                     for (int x = 0; x < w; x++) px[y * w + x] = new Color32(255, 255, 255, a);
                 }
                 var tex = new Texture2D(w, h, TextureFormat.RGBA32, false, true) { name = "card shade", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
@@ -1158,6 +1159,8 @@ namespace Hardlight.Runtime.Ui
         }
         /// The selected card's face (QA U3: the selection must not read like the FITTED card): a pink wash inside the pink rim.
         public static readonly Color FacePlain = PInk.Hex("fbf6ea"), FacePicked = PInk.Hex("ffd9e8");
+        /// r3: the picked card's wash over its art: the cream of the art times this is the picked face's pink, so card and art match.
+        public static readonly Color ArtPicked = new Color(1f, 0.882f, 0.99f, 1f);
 
         Button Row(PartDef p, int i)
         {
@@ -1221,8 +1224,8 @@ namespace Hardlight.Runtime.Ui
             var c = game.Campaign; bool picked = selected == v.Id;
             v.Back.color = picked ? PInk.Pink : Color.white;
             v.Face.color = picked ? FacePicked : FacePlain;
-            if (v.Art != null) v.Art.color = picked ? FacePicked : Color.white;
-            if (v.Edge != null) v.Edge.color = picked ? FacePicked : FacePlain;   // r3: the wash runs over the art too, or the card splits in two
+            if (v.Art != null) v.Art.color = picked ? ArtPicked : Color.white;   // r3: the wash runs over the art too, or the card splits in two
+            if (v.Edge != null) v.Edge.color = picked ? FacePicked : FacePlain;
             v.State.text = CardState(c, slot, p);
             v.State.color = c.FittedIn(slot) == v.Id ? HlUi.Done : HlUi.Paper;   // FITTED in the crew's teal: what is on the mech, not what is picked
             v.Mk.text = MkText(c, p);
