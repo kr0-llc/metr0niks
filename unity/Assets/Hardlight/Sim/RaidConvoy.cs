@@ -42,6 +42,8 @@ namespace Hardlight.Sim
         // Tunables (kr0 2026-11-21: a Convoy team wipe loses the mission, like every other mission). Not MissionTune: pinned in HardlightConvoyFixTests.
         /// <summary>Crew wipes a Convoy forgives before the delivery; 0 (kr0's rule): the first wipe loses. Read with MissionTune.MaxResumes, the lower wins.</summary>
         public static int MaxResumes = 0;
+        /// <summary>Crew wipes the Convoy still forgives before the delivery (a read for the views, not hashed): 0 means a wipe loses, so a checkpoint is no safety net.</summary>
+        public int ResumesLeft => Math.Max(0, Math.Min(Tune.MaxResumes, MaxResumes) - Resumes);
         /// <summary>GF-2 (a tune number, no row): the barricade's armour x this for a solo pilot (700 to 420).</summary>
         public static float SoloBarricadeScale = 0.6f;
 

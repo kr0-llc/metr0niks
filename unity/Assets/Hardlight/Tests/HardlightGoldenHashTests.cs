@@ -98,7 +98,9 @@ namespace Hardlight.Tests
         // Re-recorded 2026-11-18 (Editor, -batchmode, Mono), cause: the Juggernaut dread kit (leap, wider quake, the burning wreck on the fallen span).
         // Re-recorded 2026-11-19 (Editor, interactive, Mono), cause: GDD-D147 (the Juggernaut's hurl, drone call and shorter windows) and the drone squad. Was 3597592639499430179.
         // re-recorded 2026-11-20 (Editor, interactive, Mono), cause: GDD-D147 Juggernaut chase 6.0 m/s and shoulder bash, GDD-D149 walker pack (new hashed fields), kr0: no backwards compatibility; was 13615304128177560264
-        const ulong DeckJuggernaut = 15139856708183160491UL;
+        // Moved 2026-11-21, cause: GDD-D157 (1) CampBox 9 m (was 14): the pair camps in BossStage, so the drone, walker and Juggernaut waits change. Was 15139856708183160491.
+        // This value is from the headless .NET 8 harness; the verifier must confirm it on Unity EditMode (Mono) before the push.
+        const ulong DeckJuggernaut = 9613618218845476547UL;
 
         [Test]
         public void DeckJuggernautPairKeepsItsStateHash()

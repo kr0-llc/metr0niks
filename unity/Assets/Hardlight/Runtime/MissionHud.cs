@@ -224,7 +224,7 @@ namespace Hardlight.Runtime.Mission
             if (canvas != null && canvas.enabled != on) canvas.enabled = on;
         }
 
-        /// A sim event, for what only an event says (a progress share, a hit, a checkpoint).
+        /// A sim event, for what only an event says (a progress share, a hit, a checkpoint). No "CHECKPOINT" toast once a wipe cannot go back there (GDD-D156).
         public void OnSim(in HlEvent e, Raid r)
         {
             switch (e.Type)
@@ -233,7 +233,7 @@ namespace Hardlight.Runtime.Mission
                 case HlEv.StopProgress: if (r == null || e.A == r.CurStop) prog = e.V; break;
                 case HlEv.DockProgress: prog = e.V; break;
                 case HlEv.TruckHit: hitAt = clock; flashT = MissionHudText.FlashSeconds; sinceHit = 0f; break;
-                case HlEv.Checkpoint: if (e.V < 0.5f) { toastT = MissionHudText.ToastSeconds; toast.text = "CHECKPOINT"; } else { toastT = MissionHudText.ToastSeconds; toast.text = "RESUMED"; } break;
+                case HlEv.Checkpoint: if (e.V < 0.5f) { if (r != null && r.ResumesLeft == 0) break; toastT = MissionHudText.ToastSeconds; toast.text = "CHECKPOINT"; } else { toastT = MissionHudText.ToastSeconds; toast.text = "RESUMED"; } break;
             }
         }
 

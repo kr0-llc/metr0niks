@@ -459,7 +459,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheCampNumbers()
         {
-            Assert.AreEqual(12f, HlTune.CampWindow); Assert.AreEqual(9f, HlTune.CampBox);   // GDD-D157 (1): 9 m (was 14) Assert.AreEqual(5f, HlTune.CampAfter);
+            Assert.AreEqual(12f, HlTune.CampWindow); Assert.AreEqual(9f, HlTune.CampBox); Assert.AreEqual(5f, HlTune.CampAfter);   // GDD-D157 (1): CampBox 9 m (was 14)
             Assert.AreEqual(0.2f, HlTune.SquadFireGap); Assert.AreEqual(4, HlTune.SquadRays); Assert.AreEqual(0.5f, HlTune.SquadThink);
             Assert.AreEqual(3f, HlTune.CoverMax); Assert.AreEqual(4f, HlTune.CoverCd);
         }
