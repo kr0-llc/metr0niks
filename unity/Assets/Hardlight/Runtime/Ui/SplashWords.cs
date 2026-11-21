@@ -10,8 +10,13 @@ namespace Hardlight.Runtime.Ui
         public const string Sabotage = "Plant the charges at the guarded sites across the district.";
         public const string DropIn = "DROP IN";
 
-        /// The one-line job for the mission type (GDD: Convoy, Sabotage); an Uplink raid, or no op, keeps the tip's line (TipText.BriefingLine).
-        public static string Job(StepKind k) => k == StepKind.Convoy ? Convoy : k == StepKind.Strike ? Sabotage : TipText.BriefingLine;
+        /// The one-line job for the mission type (GDD: Convoy, Sabotage); an Uplink raid, or no op, names the boss it meets (TipText.BriefingFor):
+        /// never the word "boss" on screen (kr0).
+        public static string Job(StepKind k, BossKind boss = BossKind.Juggernaut) => k == StepKind.Convoy ? Convoy : k == StepKind.Strike ? Sabotage : TipText.BriefingFor(boss);
+
+        /// The Uplink boss the next raid meets: the Warden only with GDD-D133's switch on in the rules the raid builds with (the dev console's
+        /// `bosses warden`, which no op sets); otherwise the Juggernaut.
+        public static BossKind UplinkBoss(RulesProfile rules) => rules != null && WaveTable.WardenSwitch(rules) ? BossKind.Warden : BossKind.Juggernaut;
 
         /// "DROP IN · CONVOY": the garage's DROP IN plus the mission type (PlayerWords.MissionKindCaps); "DROP IN" alone outside an op.
         public static string DropButton(OpStamp s) => s.IsOp && Ops.Get(s.OpId) != null ? DropIn + " · " + PlayerWords.MissionKindCaps(s.Kind) : DropIn;

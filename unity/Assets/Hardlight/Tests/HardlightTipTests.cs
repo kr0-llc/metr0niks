@@ -119,7 +119,7 @@ namespace Hardlight.Tests
                 Assert.AreEqual(LevelPlan.Name(p.Contract), b.Contract.text);
                 Assert.AreEqual(LevelPlan.Name(p.Condition), b.Condition.text);
                 Assert.IsTrue(b.GetComponentsInChildren<Text>(true).Any(t => t.text == TipText.BriefingLine));
-                Assert.AreEqual("Clear the waves, get to the Uplink, drop the boss, hold the zone.", TipText.BriefingLine);
+                Assert.AreEqual("Clear the waves, get to the Uplink, drop the Juggernaut, hold the zone.", TipText.BriefingLine, "kr0: never \"boss\" on screen");
             }
             finally { Object.DestroyImmediate(g.gameObject); }
         }

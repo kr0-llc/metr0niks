@@ -148,7 +148,7 @@ namespace Hardlight.Tests
         {
             Assert.AreEqual(Seq("smelter-row").Job, SplashWords.Job(StepKind.Convoy));
             Assert.AreEqual(Seq("freight-yard").Job, SplashWords.Job(StepKind.Strike));
-            Assert.AreEqual(TipText.BriefingLine, SplashWords.Job(StepKind.Uplink), "the Uplink raid keeps the tip's line (the boss: Juggernaut or Warden)");
+            Assert.AreEqual(TipText.BriefingLine, SplashWords.Job(StepKind.Uplink), "the Uplink raid keeps the tip's line");
         }
 
         [Test]
@@ -188,6 +188,37 @@ namespace Hardlight.Tests
             var l = Seq("smelter-row").LayerOf("card1");
             Assert.AreEqual(1.1f, SplashPlayer.Pose(l, l.Start + 0.7f * l.Dur, false).Scale, 1e-3f, "0.6 to 1.1 at 70%, back to 1");
             Assert.AreEqual(0.6f, SplashPlayer.Pose(l, l.Start + 1e-5f, false).Scale, 1e-2f);
+        }
+
+        [Test]
+        public void TheUplinkJob_NamesTheBossTheRaidMeets()
+        {
+            Assert.AreEqual(BossKind.Juggernaut, SplashWords.UplinkBoss(null), "default rules: the Juggernaut");
+            Assert.AreEqual(BossKind.Juggernaut, SplashWords.UplinkBoss(RulesProfile.Default));
+            Assert.AreEqual(BossKind.Warden, SplashWords.UplinkBoss(RulesProfile.WardenUplink), "GDD-D133's switch on");
+            StringAssert.Contains("Juggernaut", SplashWords.Job(StepKind.Uplink, BossKind.Juggernaut));
+            StringAssert.Contains("Warden", SplashWords.Job(StepKind.Uplink, BossKind.Warden));
+        }
+
+        [Test]
+        public void NoSplashString_SaysBoss()
+        {
+            var words = new System.Collections.Generic.List<string> { SplashWords.DropButton(OpStamp.None), DropSplash.OpLine(OpStamp.None), TipText.BriefingLine };
+            foreach (var op in new[] { 1, 2 }) for (int i = 0; i < Ops.Get(op).Route.Length; i++) { var st = Step(op, i); words.Add(DropSplash.OpLine(st)); words.Add(SplashWords.DropButton(st)); words.Add(DropSplash.Title(st)); }
+            foreach (StepKind k in System.Enum.GetValues(typeof(StepKind))) foreach (BossKind b in System.Enum.GetValues(typeof(BossKind))) words.Add(SplashWords.Job(k, b));
+            foreach (Twist t in System.Enum.GetValues(typeof(Twist))) words.Add(SplashWords.TwistName(t));
+            var s = DropSplash.Create(null);
+            try
+            {
+                foreach (var st in new[] { Step(1, 0), Step(2, 0), Step(2, 2), Step(2, 4), OpStamp.None })
+                    foreach (BossKind b in System.Enum.GetValues(typeof(BossKind)))
+                    {
+                        s.Fill(st, 5, LevelPlan.For(5, 2), b);
+                        foreach (var t in s.GetComponentsInChildren<Text>(true)) words.Add(t.text);
+                    }
+            }
+            finally { Object.DestroyImmediate(s.gameObject); }
+            foreach (var w in words) StringAssert.DoesNotContain("BOSS", (w ?? "").ToUpperInvariant(), "kr0: \"boss\" is never on screen: " + w);
         }
 
         [Test]

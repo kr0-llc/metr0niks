@@ -150,7 +150,8 @@ namespace Hardlight.Runtime.Ui
             var next = game.NextRaidPreview();   // Foundry 6a review M6: an op step plays its own seed at the op's alert
             if (next.HasValue) { seed = next.Value.seed; lvl = next.Value.level; }
             var s = next.HasValue && next.Value.what != null ? game.NextRaidStamp() : OpStamp.None;
-            Fill(s, seed, LevelPlan.For(seed, lvl));
+            var run = game.GetComponent<HlRunner>();
+            Fill(s, seed, LevelPlan.For(seed, lvl), SplashWords.UplinkBoss(run != null ? run.Rules : null));
         }
 
         /// The amber line over the district (ASSET-055 r7, kr0 2026-11-20 21:57Z: no step count): the op, its name when it has its own
@@ -167,7 +168,7 @@ namespace Hardlight.Runtime.Ui
         }
 
         /// Letters the splash for a raid (its op stamp and seed) and its plan, and loads its scene.
-        public void Fill(OpStamp s, int seed, LevelPlan p)
+        public void Fill(OpStamp s, int seed, LevelPlan p, BossKind boss = BossKind.Juggernaut)
         {
             Load(PanelName(s, seed));
             Level.text = OpLine(s);
@@ -175,7 +176,7 @@ namespace Hardlight.Runtime.Ui
             Contract.text = p != null ? LevelPlan.Name(p.Contract) : "None";
             Condition.text = p != null ? LevelPlan.Name(p.Condition) : "None";
             Twist.text = p != null ? SplashWords.TwistName(p.Twist) : "None";
-            Job.text = SplashWords.Job(s.IsOp ? s.Kind : StepKind.Uplink);
+            Job.text = SplashWords.Job(s.IsOp ? s.Kind : StepKind.Uplink, boss);
             DropLabel.text = SplashWords.DropButton(s);
         }
 

@@ -9,8 +9,12 @@ namespace Hardlight.Runtime
 
         public const string ZoneChargeTip = "Stay in the ring to charge it";
         public const string BriefingOld = "Clear five waves, then extract.";
-        public const string BriefingZone = "Clear the waves, get to the Uplink, drop the boss, hold the zone.";   // "the boss": the Juggernaut, or the Warden behind its switch (terminology audit)   // the one-line job, shown on the drop splash (UI build S1 round 2)
+        // The one-line job on the drop splash (UI build S1 round 2). kr0: "boss" is never on screen, so it names the boss the raid meets: the
+        // Juggernaut, or the Warden when GDD-D133's switch (`bosses warden`, off by default) puts it at the Uplink.
+        public const string BriefingZone = "Clear the waves, get to the Uplink, drop the Juggernaut, hold the zone.";
+        public const string BriefingWarden = "Clear the waves, get to the Uplink, drop the Warden, hold the zone.";
 
         public static string BriefingLine => ExtractionZone ? BriefingZone : BriefingOld;
+        public static string BriefingFor(Metr0niks.Core.BossKind boss) => !ExtractionZone ? BriefingOld : boss == Metr0niks.Core.BossKind.Warden ? BriefingWarden : BriefingZone;
     }
 }
