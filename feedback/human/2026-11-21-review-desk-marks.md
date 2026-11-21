@@ -12,3 +12,5 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | q-plans-price | St0len OEM Plans: how should the price work? | Keep 60 x scale |  |  | 2026-11-21T00:05:06.245Z |
 | q-repair-before-uplink | Should the stop before the Uplink always offer repair? | Keep equal odds |  |  | 2026-11-20T23:53:26.095Z |
 | q-weak-point-tick | Weak-point tick on exposed State units: pink or white? | see-note |  | Weak point works the same as other weak points.  | 2026-11-20T23:43:03.249Z |
+| art-asset-081 | ASSET-081 Foundry Belt city kit, set f (Blender-scripted wall, trim, roof and clutter pieces and the trim atlas) | fix |  | Its hard to judge piece by piece id want to see a diagram of the pieces and example buildings etc using the pieces. So far I can't judge these | 2026-11-21T00:09:11.688Z |
+| dec-tdd-d51 | TDD-D51 (2026-11-20) | accept |  |  | 2026-11-21T00:10:32.815Z |

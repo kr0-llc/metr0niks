@@ -4089,14 +4089,13 @@
       "done_note": "Applied to the decision row (2026-11-20)"
     },
     "dec-tdd-d51": {
-      "mark": "change",
-      "note": "can we host metr0niks-web on itch?",
+      "mark": "accept",
+      "note": "",
       "keep": [],
-      "submission": "sub-20261120120642-234",
-      "rev": "db798c9b",
-      "at": "2026-11-20T11:44:52.177Z",
-      "done": true,
-      "done_note": "Applied to the decision row (2026-11-20)"
+      "submission": "sub-20261121001047-280",
+      "rev": "9c6953b9",
+      "at": "2026-11-21T00:10:32.815Z",
+      "done": false
     },
     "q-d150-cap": {
       "mark": "Grow: one count for State and ads",
@@ -4847,6 +4846,15 @@
       "submission": "sub-20261121000744-803",
       "rev": "29982564",
       "at": "2026-11-20T23:43:03.249Z",
+      "done": false
+    },
+    "art-asset-081": {
+      "mark": "fix",
+      "note": "Its hard to judge piece by piece id want to see a diagram of the pieces and example buildings etc using the pieces. So far I can't judge these",
+      "keep": [],
+      "submission": "sub-20261121001047-280",
+      "rev": "ba274964",
+      "at": "2026-11-21T00:09:11.688Z",
       "done": false
     }
   }
