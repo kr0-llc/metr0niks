@@ -471,10 +471,12 @@ namespace Hardlight.Tests
         {
             var m = Plain();
             var a = m.PartBounds[(int)HeroPart.PlantTowerA]; var b = m.PartBounds[(int)HeroPart.PlantTowerB];
-            Assert.AreEqual(FoundryHeroes.PlantAH, Over(a.max.y) - FoundryHeroes.LampSize, 0.05f, "tower A 140 m (its lip lamps on the rim)");
-            Assert.AreEqual(FoundryHeroes.PlantBH, Over(b.max.y) - FoundryHeroes.LampSize, 0.05f, "tower B 128 m");
-            Assert.That(a.size.x, Is.InRange(98f, 106f), "tower A's base as slice A's"); Assert.That(b.size.x, Is.InRange(89f, 97f), "tower B scaled with its height");
-            Assert.AreEqual(180f, FoundryHeroes.PlantAX); Assert.AreEqual(772f, FoundryHeroes.PlantAZ, "the plan's (180, 760), 12 m north for K25");
+            Assert.AreEqual(FoundryHeroes.PlantAH, Over(a.max.y) - FoundryHeroes.LampSize, 0.05f, "tower A 104 m (its lip lamps on the rim)");
+            Assert.AreEqual(FoundryHeroes.PlantBH, Over(b.max.y) - FoundryHeroes.LampSize, 0.05f, "tower B 96 m");
+            Assert.That(FoundryHeroes.PlantAH, Is.InRange(60f, 150f), "tower A in the Hero class"); Assert.That(FoundryHeroes.PlantBH, Is.InRange(60f, 150f), "tower B too");
+            Assert.Greater(FoundryHeroes.PlantAH, FoundryHeroes.PlantBH, "A is the taller of the pair");
+            Assert.AreEqual(2f * FoundryHeroes.BasinR(FoundryHeroes.PlantAH / FoundryHeroes.TowerH), a.size.x, 0.5f, "tower A's base scaled with its height");
+            Assert.AreEqual(2f * FoundryHeroes.BasinR(FoundryHeroes.PlantBH / FoundryHeroes.TowerH), b.size.x, 0.5f, "tower B's base scaled with its height");
             var d = m.PartBounds[(int)HeroPart.Dome];
             Assert.AreEqual(70f, FoundryHeroes.DomeCrown, 1e-3f, "crown 70"); Assert.AreEqual(52f, FoundryHeroes.DomeR * 2f, 1e-3f, "52 across");
             Assert.That(Over(d.max.y), Is.InRange(70f, 72f), "the dome's top (its crown lamps)");
@@ -487,7 +489,8 @@ namespace Hardlight.Tests
             Assert.AreEqual(FoundryHeroes.PylonH, Over(y.max.y), 0.01f, "pylons 36 m"); Assert.AreEqual(6, FoundryHeroes.Pylons.Length);
             var f = m.PartBounds[(int)HeroPart.Fence];
             Assert.That(Over(f.max.y), Is.InRange(16f, 18f), "the masts are the fence's tallest (16 m and a lamp)");
-            Assert.AreEqual(10f, FoundryHeroes.FenceWallH + FoundryHeroes.FenceMeshH, "6 m wall and 4 m mesh");
+            Assert.AreEqual(12f, FoundryHeroes.FenceWallH + FoundryHeroes.FenceMeshH, "4 m wall and 8 m posts and rails (look fix)");
+            Assert.AreEqual(68f, FoundryHeroes.PlantDz, "the compound 68 m north of the plan's site (K25 under the panel)");
         }
 
         static float Gap(Rect a, Rect b) => Mathf.Max(Mathf.Max(a.xMin - b.xMax, b.xMin - a.xMax), Mathf.Max(a.yMin - b.yMax, b.yMin - a.yMax));
@@ -520,27 +523,49 @@ namespace Hardlight.Tests
             foreach (var c in FoundryHeroes.CableCorridors()) Assert.GreaterOrEqual(c.yMin, D.Grid.D + FoundryHeroes.MinPastEdge, "no cable corridor over the grid");
         }
 
-        // ---- K25: the play frame (the chase camera at rest; ChaseCamera's own pitch, FOV, height and distance, never copied numbers)
+        // ---- K25: the play frame (fix pass 2026-11-21, reviewer round 1 must fix 1 and the orchestrator's ruling). The lens is the live one,
+        // ChaseCamera.Play* (HlRunner.InkGrade sets exactly these on every raid camera: FOV 60, height 7.5, distance 19, shoulder 7), at the
+        // resting pitch ChaseCamera.RestPitch (12) and HlFeel's start pitch HlLook.StartPitch (5). The limit is not the frame top: it is the
+        // bottom edge of the top-centre objective panel (StrikeHud's box; the Convoy's MissionHudText box is the same), at 1920 x 1080 and at
+        // 16:10, less PanelMarginPx. Each plant part's every vertex stands under it from each of its street points, camera turned toward it.
 
-        struct Rest { public float Pitch, Fov, Up, Back; public float Limit => Fov * 0.5f - Pitch - 1f; }
+        struct Lens { public float Pitch, Fov, Height, Distance, Shoulder; }
 
-        static Rest RestCamera()
+        static Lens Live(float pitch) => new Lens { Pitch = pitch, Fov = ChaseCamera.PlayFov, Height = ChaseCamera.PlayHeight, Distance = ChaseCamera.PlayDistance, Shoulder = ChaseCamera.PlayShoulder };
+
+        /// <summary>The lens of a mech standing at feet (xz, on the street top) with the camera turned toward `at` (ChaseCamera.Follow's
+        /// placement with no wall in the way: pivot over the feet, then the shoulder and the distance in the camera's frame).</summary>
+        static Vector3 LensAt(Lens l, Vector2 feet, Vector3 at, out Quaternion rot)
         {
-            var go = new GameObject("rest cam");
-            try
-            {
-                var c = go.AddComponent<ChaseCamera>(); float p = c.Pitch * Mathf.Deg2Rad;
-                return new Rest { Pitch = c.Pitch, Fov = c.Fov, Up = c.Height + c.Distance * Mathf.Sin(p), Back = c.Distance * Mathf.Cos(p) };
-            }
-            finally { Object.DestroyImmediate(go); }
+            float yaw = Mathf.Atan2(at.x - feet.x, at.z - feet.y) * Mathf.Rad2Deg;
+            rot = Quaternion.Euler(l.Pitch, yaw, 0f);
+            var pivot = new Vector3(feet.x, FoundryHeroes.Ground + l.Height, feet.y);
+            return pivot + rot * new Vector3(l.Shoulder, 0f, -l.Distance);
         }
 
-        /// <summary>A point's height over the horizon (degrees) from the lens of a mech standing at feet (xz) with the camera turned toward it.</summary>
-        static float Elevation(Rest r, Vector2 feet, Vector3 v)
+        /// <summary>A point's height on screen (viewport y, -1 bottom to 1 top) through that lens.</summary>
+        static float ScreenY(Lens l, Vector2 feet, Vector3 aim, Vector3 p)
         {
-            float d = Vector2.Distance(feet, new Vector2(v.x, v.z)) + r.Back;
-            return Mathf.Atan2(v.y - (FoundryHeroes.Ground + r.Up), d) * Mathf.Rad2Deg;
+            var cam = LensAt(l, feet, aim, out var rot); var c = Quaternion.Inverse(rot) * (p - cam);
+            return c.y / (c.z * Mathf.Tan(l.Fov * 0.5f * Mathf.Deg2Rad));
         }
+
+        /// <summary>How far under the objective panel's bottom edge a key point must stay (canvas units, 1080 high).</summary>
+        const float PanelMarginPx = 8f;
+
+        /// <summary>The canvas a screen of this size gets (HlUi.Canvas: 1920 x 1080 reference, Expand).</summary>
+        static Vector2 Canvas(float sw, float sh) { float k = Mathf.Min(sw / 1920f, sh / 1080f); return new Vector2(sw / k, sh / k); }
+
+        /// <summary>The objective panel's bottom edge, less the margin, as a viewport y (-1..1) on a screen of this size.</summary>
+        static float PanelLimit(float sw, float sh)
+        {
+            var c = Canvas(sw, sh);
+            float bottom = Mathf.Min(Hardlight.Runtime.Mission.StrikeHud.BoxRect(c, false).yMin, Hardlight.Runtime.Mission.MissionHudText.BoxRect(c, false).yMin) - PanelMarginPx;
+            return bottom / c.y * 2f - 1f;
+        }
+
+        /// <summary>The play-frame limit: the lower of the panel's edge at 16:9 and at 16:10.</summary>
+        static float FrameLimit() => Mathf.Min(PanelLimit(1920f, 1080f), PanelLimit(1920f, 1200f));
 
         /// <summary>The north street's centreline z (the street named so in the profile; z 305 on today's map).</summary>
         static float RunZ()
@@ -549,30 +574,55 @@ namespace Hardlight.Tests
             Assert.Fail("no north street"); return 0f;
         }
 
-        /// <summary>Slice B's street points (plan item 3): the north street at the plate store (260), at the east lane (384) and east of it
-        /// (416), the east lane (384, 330); the towers' pair from the north street's west end (140) and 260.</summary>
+        /// <summary>Slice B's street points (plan item 3, the orchestrator's four): the north street at the plate store (260), at the east lane
+        /// (384) and east of it (416) for the compound; the north street's west end (140) and 260 for the tower pair.</summary>
         static List<(string, Vector2)> PlantPoints(HeroPart hp)
         {
             float z = RunZ();
             if (hp == HeroPart.PlantTowerA || hp == HeroPart.PlantTowerB) return new List<(string, Vector2)> { ("north 140", new Vector2(140, z)), ("north 260", new Vector2(260, z)) };
-            return new List<(string, Vector2)> { ("north 260", new Vector2(260, z)), ("north 384", new Vector2(384, z)), ("north 416", new Vector2(416, z)), ("east lane", new Vector2(384, 330)) };
+            return new List<(string, Vector2)> { ("north 260", new Vector2(260, z)), ("north 384", new Vector2(384, z)), ("north 416", new Vector2(416, z)) };
         }
 
         [Test]
-        public void K25_EveryPlantPiece_StandsInTheRestingFrame_FromItsStreetPoints()
+        public void K25_TheLens_IsTheLiveOne_AndThePanelEdge_Is16By9sAndLooserAt16By10()
         {
-            var r = RestCamera(); var m = Plain(); var log = new StringBuilder($"K25 (pitch {r.Pitch}, FOV {r.Fov}, frame top {r.Fov * 0.5f - r.Pitch} deg, limit {r.Limit}):\n");
+            var go = new GameObject("lens");
+            try { Assert.AreEqual(ChaseCamera.RestPitch, go.AddComponent<ChaseCamera>().Pitch, "a fresh chase camera rests at RestPitch"); }
+            finally { Object.DestroyImmediate(go); }
+            Assert.Less(Hardlight.Runtime.Feel.HlLook.StartPitch, ChaseCamera.RestPitch, "the start look is the flatter one; the rest pitch binds");
+            float wide = PanelLimit(1920f, 1080f), tall = PanelLimit(1920f, 1200f);
+            Assert.That(wide, Is.EqualTo(1f - 2f * (16f + 134f + PanelMarginPx) / 1080f).Within(1e-4f), "the box spans y 16-150 from the top at 1080");
+            Assert.Greater(tall, wide, "16:10 has more room over the panel's edge, so 16:9 binds");
+            Assert.AreEqual(wide, FrameLimit());
+            Debug.Log($"K25 limit: viewport y {wide:0.000} at 16:9, {tall:0.000} at 16:10; at pitch {ChaseCamera.RestPitch} and FOV {ChaseCamera.PlayFov} that is " +
+                      $"{Mathf.Atan(wide * Mathf.Tan(ChaseCamera.PlayFov * 0.5f * Mathf.Deg2Rad)) * Mathf.Rad2Deg - ChaseCamera.RestPitch:0.0} deg over the horizon");
+        }
+
+        [Test]
+        public void K25_EveryPlantPiece_StandsUnderTheObjectivePanel_FromItsStreetPoints_AtRestAndAtTheStartPitch()
+        {
+            var m = Plain(); float lim = FrameLimit(); var log = new StringBuilder($"K25 (live lens FOV {ChaseCamera.PlayFov}, height {ChaseCamera.PlayHeight}, distance {ChaseCamera.PlayDistance}; panel edge y {lim:0.000}):\n");
             Assert.That(RunZ(), Is.InRange(295f, 315f), "the north street at z 305");
-            foreach (var hp in PlantParts)
+            foreach (float pitch in new[] { ChaseCamera.RestPitch, Hardlight.Runtime.Feel.HlLook.StartPitch })
             {
-                foreach (var (name, feet) in PlantPoints(hp))
+                var l = Live(pitch);
+                foreach (var hp in PlantParts)
                 {
-                    float worst = -90f;
-                    for (int i = m.V0[(int)hp]; i < m.V1[(int)hp]; i++) worst = Mathf.Max(worst, Elevation(r, feet, m.V[i]));
-                    log.Append($"{hp} from {name}: top {worst:0.0} deg\n");
-                    Assert.LessOrEqual(worst, r.Limit, $"{hp}'s top from {name} is {worst:0.0} deg over the horizon (in frame: {r.Limit})\n{log}");
+                    var aim = FoundryHeroes.Top(hp);
+                    foreach (var (name, feet) in PlantPoints(hp))
+                    {
+                        float worst = -9f, bottom = 9f;
+                        for (int i = m.V0[(int)hp]; i < m.V1[(int)hp]; i++) { float y = ScreenY(l, feet, aim, m.V[i]); worst = Mathf.Max(worst, y); bottom = Mathf.Min(bottom, y); }
+                        log.Append($"pitch {pitch}: {hp} from {name}: top y {worst:0.000} ({(lim - worst) * 540f:0} px under the panel), foot y {bottom:0.000}\n");
+                        Assert.LessOrEqual(worst, lim, $"{hp}'s top from {name} at pitch {pitch} is under the objective panel (y {worst:0.000} over {lim:0.000})\n{log}");
+                        Assert.Greater(worst, -1f, $"{hp} is on screen from {name} at pitch {pitch}");
+                    }
                 }
             }
+            // logged, not required: the east lane, 25 m nearer (the closer the mech walks, the higher a hero stands; the north street is the named set)
+            var east = new Vector2(384, 330); float d = -9f;
+            for (int i = m.V0[(int)HeroPart.Dome]; i < m.V1[(int)HeroPart.Dome]; i++) d = Mathf.Max(d, ScreenY(Live(ChaseCamera.RestPitch), east, FoundryHeroes.Top(HeroPart.Dome), m.V[i]));
+            log.Append($"(logged) dome from the east lane (384, 330) at rest: top y {d:0.000}, {(lim - d) * 540f:0} px from the panel's edge\n");
             Debug.Log(log.ToString());
         }
 
@@ -589,15 +639,18 @@ namespace Hardlight.Tests
             return false;
         }
 
+        /// <summary>The dome's one street point with no clear line at seed 4242, at the 6 m eye or the resting lens (BOARD.md, slice B notes:
+        /// the grid's buildings cut it). Named, and asserted blocked, so the exception goes stale loudly when the map or the dome moves.</summary>
+        const string DomeBlockedPoint = "north 260";
+
         [Test]
-        public void ThePlant_IsInSight_FromItsStreets_DomeFromAll4AndFrom3Of14_TowersFrom3_AndThePairClearOfSliceAsTower()
+        public void ThePlant_IsInSight_FromItsStreets_DomeFromAllButItsNamedException_AndFrom3Of14_TowersFrom3_AndThePairClearOfSliceAsTower()
         {
             var g = D.Grid; var eyes = Eyes(D); var log = new StringBuilder("plant sight (eye 6 m, seed 4242):\n"); float y = FoundryHeroes.Ground + 6f;
             var plantEyes = new List<(string, Vector3)>();
             foreach (var (n, f) in PlantPoints(HeroPart.Dome)) plantEyes.Add((n, new Vector3(f.x + 0.5f, y, f.y + 0.5f)));
-            plantEyes.Add(("north 140", new Vector3(140.5f, y, RunZ() + 0.5f)));
-            // the dome's top third: its crown and a point a third of the way down its south face
-            // its crown, and points on its face toward each eye at 50 and 70 degrees of elevation (all in the top third, over 52 m)
+            plantEyes.Add(("east lane", new Vector3(384.5f, y, 330.5f)));
+            // the dome's top third: its crown, and points on its face toward each eye at 50 and 70 degrees of elevation (all over 52 m)
             Vector3[] Dome(Vector3 eye)
             {
                 var c = new Vector3(FoundryHeroes.DomeX, FoundryHeroes.Ground + FoundryHeroes.DrumH, FoundryHeroes.DomeZ); var to = new Vector3(eye.x - c.x, 0f, eye.z - c.z).normalized;
@@ -606,40 +659,42 @@ namespace Hardlight.Tests
                 return l.ToArray();
             }
             bool Sees(Vector3 eye, Vector3[] ts) { foreach (var t in ts) if (Clear(g, eye, t)) return true; return false; }
-            var miss = new List<string>();
-            // at the 6 m eye, or from the resting lens the player actually looks through. North 260 is logged, not required: the
-            // grid's buildings cut the line to the dome from there at seed 4242, at the eye and at the lens (BOARD note; K25's frame holds there)
-            var rest = RestCamera();
+            var rest = Live(ChaseCamera.RestPitch); var miss = new List<string>(); var fallback = new List<string>(); int byEye = 0; bool exceptionSeen = false;
             foreach (var (n, e) in plantEyes)
             {
-                if (n == "north 140") continue;
                 bool ok = Sees(e, Dome(e)), lensOk = false;
-                if (!ok)
+                if (ok) byEye++;
+                else
                 {
-                    var dir = new Vector2(FoundryHeroes.DomeX - e.x, FoundryHeroes.DomeZ - e.z).normalized;
-                    var lens = new Vector3(e.x - dir.x * rest.Back, FoundryHeroes.Ground + rest.Up, e.z - dir.y * rest.Back);
+                    var lens = LensAt(rest, new Vector2(e.x, e.z), FoundryHeroes.Top(HeroPart.Dome), out _);
                     lensOk = Sees(lens, Dome(lens));
+                    if (lensOk) fallback.Add(n);
                 }
-                log.Append($"dome from {n} {(ok ? "Y (6 m eye)" : lensOk ? "Y (resting lens)" : "n")}\n"); if (!ok && !lensOk && n != "north 260") miss.Add(n);
+                log.Append($"dome from {n}: {(ok ? "Y (6 m eye)" : lensOk ? "Y (resting lens fallback)" : "n")}\n");
+                if (n == DomeBlockedPoint)
+                {
+                    exceptionSeen = true;
+                    Assert.IsFalse(ok || lensOk, $"the dome is now in sight from {DomeBlockedPoint}: drop the DomeBlockedPoint exception\n{log}");
+                }
+                else if (!ok && !lensOk) miss.Add(n);
             }
-            Assert.IsEmpty(miss, $"the dome's top third from every listed street point\n{log}");
+            Assert.IsTrue(exceptionSeen, "the named exception is one of the dome's street points");
+            Assert.IsEmpty(miss, $"the dome's top third from every listed street point but {DomeBlockedPoint}\n{log}");
+            Assert.GreaterOrEqual(byEye, 2, $"at least 2 of the 4 points see the dome from the 6 m eye, not only the lens\n{log}");
+            log.Append($"resting lens fallback used at: {(fallback.Count == 0 ? "none" : string.Join(", ", fallback))}\n");
             int seen = 0; foreach (var (n, e) in eyes) if (Sees(e, Dome(e))) seen++;
             log.Append($"dome from slice A's 14: {seen}\n"); Assert.GreaterOrEqual(seen, 3, "the dome from 3 or more of slice A's 14\n" + log);
+            var towerEyes = new List<(string, Vector3)>(plantEyes); towerEyes.Add(("north 140", new Vector3(140.5f, y, RunZ() + 0.5f)));
             foreach (var hp in new[] { HeroPart.PlantTowerA, HeroPart.PlantTowerB })
             {
                 var lip = new[] { FoundryHeroes.Top(hp) + Vector3.up }; int k = 0;
-                foreach (var (n, e) in plantEyes) if (Sees(e, lip)) k++;
+                foreach (var (n, e) in towerEyes) if (Sees(e, lip)) k++;
                 foreach (var (n, e) in eyes) if (Sees(e, lip)) k++;
                 log.Append($"{hp} lip from the plant's 5 and slice A's 14: {k}\n");
                 Assert.GreaterOrEqual(k, 3, $"{hp} from 3 or more street points\n{log}");
                 // never behind slice A's tower from its own K25 points (the pair reads as two towers, not one)
-                var r = RestCamera();
                 foreach (var (n, f) in PlantPoints(hp))
-                {
-                    var dir = (new Vector2(FoundryHeroes.Top(hp).x, FoundryHeroes.Top(hp).z) - f).normalized; var lensXZ = f - dir * r.Back;
-                    var lens = new Vector3(lensXZ.x, FoundryHeroes.Ground + r.Up, lensXZ.y);
-                    Assert.IsFalse(BehindSliceATower(lens, FoundryHeroes.Top(hp)), $"{hp}'s lip hidden behind slice A's tower from {n}");
-                }
+                    Assert.IsFalse(BehindSliceATower(LensAt(rest, f, FoundryHeroes.Top(hp), out _), FoundryHeroes.Top(hp)), $"{hp}'s lip hidden behind slice A's tower from {n}");
             }
             Debug.Log(log.ToString());
         }
@@ -665,18 +720,42 @@ namespace Hardlight.Tests
 
         // ---- the uplink tower stays the one read (plan item 6: every glowing plant part 3 degrees or more off it in azimuth from the 5 run
         // points and the insertion; its top's line to the sky clear of every plant piece). From run x 450 and 550 the hall's glazing, the
-        // switchyard gantry lamps and the east masts stand right behind the uplink tower (the plan's hall and yard sites): there a glow
-        // within 3 degrees of its azimuth must sit 3 degrees or more under its lit top, i.e. behind its body, never beside its beacon.
+        // switchyard's gantry lamps and the east masts stand right behind the uplink tower. Fix pass (reviewer round 1, should fix 4; the rule
+        // change goes to the architect): a glow within 3 degrees of its azimuth passes only if the line from the eye to it runs through the
+        // uplink's body (the 48 m spire base or the 8 m mast over it), not merely under its top, so nothing glows beside the mast.
+
+        /// <summary>The uplink's solid body (world boxes): the spire base and the mast over it (FoundryGen's boxes, on the street top).</summary>
+        static Bounds[] UplinkBody(DistrictProfile p)
+        {
+            float g = FoundryHeroes.Ground; int ux = p.Spire.CX - p.UplinkW / 2, uz = p.Spire.CZ - p.UplinkW / 2;
+            var b = new Bounds(); b.SetMinMax(new Vector3(p.Spire.X0, g, p.Spire.Z0), new Vector3(p.Spire.X1, g + p.SpireH, p.Spire.Z1));
+            var mast = new Bounds(); mast.SetMinMax(new Vector3(ux, g + p.SpireH, uz), new Vector3(ux + p.UplinkW, g + p.UplinkTop, uz + p.UplinkW));
+            return new[] { b, mast };
+        }
+
+        static bool Hidden(Bounds[] body, Vector3 eye, Vector3 v)
+        {
+            var d = v - eye; float len = d.magnitude; var ray = new Ray(eye, d / len);
+            foreach (var b in body) if (b.IntersectRay(ray, out float t) && t < len - 0.5f) return true;
+            return false;
+        }
 
         [Test]
-        public void FromTheRunAndTheInsertion_EveryPlantGlow_Is3DegreesOffTheUplinkTower_AndItsSkyLineIsClear()
+        public void FromTheRunAndTheInsertion_EveryPlantGlow_Is3DegreesOffTheUplinkTower_OrBehindItsBody_AndItsSkyLineIsClear()
         {
-            var p = FoundryGen.Generate(ViewSeed).Profile; var m = Plain(); float runZ = p.Streets[0].Area.CZ + 0.5f;
+            var p = FoundryGen.Generate(ViewSeed).Profile; var m = Plain(); float runZ = p.Streets[0].Area.CZ + 0.5f; var body = UplinkBody(p);
             var eyes = new List<Vector3>(); for (int k = 0; k < 5; k++) eyes.Add(new Vector3(150 + 100 * k + 0.5f, 7f, runZ));
             eyes.Add(new Vector3(p.Insert[0] + 0.5f, 7f, p.Insert[1] + 0.5f));
             var top = new Vector3(p.Spire.CX + 0.5f, FoundryHeroes.Ground + p.UplinkTop, p.Spire.CZ + 0.5f);
             int lo = m.V0[(int)FoundryHeroes.PlantFirst], behind = 0; float worst = 999f;
-            float Up(Vector3 e, Vector3 v) => Mathf.Atan2(v.y - e.y, Vector2.Distance(new Vector2(e.x, e.z), new Vector2(v.x, v.z))) * Mathf.Rad2Deg;
+            // the body test bites: from the insertion, a point 150 m past the spire straight behind its base is hidden; one 2.5 degrees off its
+            // azimuth whose line crosses the spire's distance at 70 m (beside the 8 m mast, inside the old "3 degrees under its top" pass) is not
+            var e0 = eyes[eyes.Count - 1]; var to = new Vector2(top.x - e0.x, top.z - e0.z); float dist = to.magnitude; to /= dist;
+            var behindBase = new Vector3(e0.x + to.x * (dist + 150f), e0.y + (FoundryHeroes.Ground + 20f - e0.y) * (dist + 150f) / dist, e0.z + to.y * (dist + 150f));
+            var side = (Vector2)(Quaternion.Euler(0f, 0f, 2.5f) * to); float yBeside = e0.y + (FoundryHeroes.Ground + 70f - e0.y) * (dist + 150f) / dist;
+            var beside = new Vector3(e0.x + side.x * (dist + 150f), yBeside, e0.z + side.y * (dist + 150f));
+            Assert.IsTrue(Hidden(body, e0, behindBase), "a glow straight behind the spire base is hidden");
+            Assert.IsFalse(Hidden(body, e0, beside), "a glow beside the mast at 70 m is not");
             foreach (var eye in eyes)
             {
                 float sb = Bearing(eye, top.x, top.z);
@@ -685,13 +764,106 @@ namespace Hardlight.Tests
                     if (i < lo) continue;
                     float d = Mathf.Abs(Mathf.DeltaAngle(Bearing(eye, m.V[i].x, m.V[i].z), sb));
                     if (d >= 3f) { worst = Mathf.Min(worst, d); continue; }
-                    float under = Up(eye, top) - Up(eye, m.V[i]); behind++;
-                    Assert.GreaterOrEqual(under, 3f, $"a {PartOf(m, i)} glow at {m.V[i]} is {d:0.0} deg off the uplink tower from {eye} and only {under:0.0} deg under its top");
+                    behind++;
+                    Assert.IsTrue(Hidden(body, eye, m.V[i]), $"a {PartOf(m, i)} glow at {m.V[i]} is {d:0.0} deg off the uplink tower from {eye} and not behind its body");
                 }
                 var ray = new Ray(top, (top - eye).normalized);
                 foreach (var hp in PlantParts) Assert.IsFalse(m.PartBounds[(int)hp].IntersectRay(ray), $"{hp} stands in the uplink tower's sky line from {eye}");
             }
-            Debug.Log($"plant glows: nearest clear one {worst:0.0} deg off the uplink tower; {behind} glow vertices sit behind its body, 3+ deg under its top");
+            Debug.Log($"plant glows: nearest clear one {worst:0.0} deg off the uplink tower; {behind} glow vertices within 3 deg sit behind its body");
+        }
+
+        // ---- s13 K21(d) (reviewer round 1, should fix 5): from the insertion pad centre every hero stands 15 degrees or more off the bearing to
+        // the uplink tower (T): slice A's tower and stack, the plant pair, the dome, and the hall and switchyard too (Big class, held to it anyway).
+
+        [Test]
+        public void K21d_FromTheInsertionPad_EveryHero_Is15DegreesOrMoreOffTheBearingToTheUplink()
+        {
+            var p = FoundryGen.Generate(ViewSeed).Profile; var pad = new Vector3(p.Insert[0] + 0.5f, 7f, p.Insert[1] + 0.5f);
+            float t = Bearing(pad, p.Spire.CX + 0.5f, p.Spire.CZ + 0.5f); var log = new StringBuilder($"K21(d) from the pad ({p.Insert[0]}, {p.Insert[1]}), T at {t:0.0} deg:\n");
+            foreach (var hp in new[] { HeroPart.Tower, HeroPart.Stack, HeroPart.PlantTowerA, HeroPart.PlantTowerB, HeroPart.Dome, HeroPart.TurbineHall, HeroPart.Switchyard })
+            {
+                var c = FoundryHeroes.Top(hp); float d = Mathf.Abs(Mathf.DeltaAngle(Bearing(pad, c.x, c.z), t));
+                log.Append($"{hp}: {d:0.0} deg off T\n");
+                Assert.GreaterOrEqual(d, 15f, $"{hp} from the insertion pad\n{log}");
+            }
+            Debug.Log(log.ToString());
+        }
+
+        // ---- slice A unchanged (reviewer round 1, must fix 2): slice A's mesh data (positions, normals, colours, uvs and its set and glow
+        // triangles) hash to the value its builder gave on main d5a5e540 (recorded in the Editor from that commit's FoundryHeroes.cs, built
+        // alone, with the colour function below). Slices C and D move the shared builder again; this pin says whether slice A moved with it.
+
+        /// <summary>Slice A's hash from main d5a5e540 (FoundryHeroes.cs at that commit, built in the Editor 2026-11-21).</summary>
+        const ulong SliceAPin = 0xf47989e6fd8d4c50UL;
+
+        static Color32 PinColour(byte ink, int tone, float x) => new Color32(ink, (byte)tone, (byte)(Mathf.FloorToInt(x) & 255), 255);
+
+        /// <summary>FNV-1a over the first vEnd vertices (position, normal, colour, uv) and every set and glow triangle whose first index is under vEnd.</summary>
+        public static ulong MeshHash(List<Vector3> v, List<Vector3> n, List<Color32> c, List<Vector2> uv, List<int> set, List<int> glow, int vEnd)
+        {
+            ulong h = 14695981039346656037UL;
+            void U(uint x) { for (int k = 0; k < 4; k++) { h ^= (x >> (8 * k)) & 255u; h *= 1099511628211UL; } }
+            void F(float x) => U((uint)System.BitConverter.SingleToInt32Bits(x));
+            U((uint)vEnd);
+            for (int i = 0; i < vEnd; i++) { F(v[i].x); F(v[i].y); F(v[i].z); F(n[i].x); F(n[i].y); F(n[i].z); U((uint)(c[i].r | c[i].g << 8 | c[i].b << 16 | c[i].a << 24)); F(uv[i].x); F(uv[i].y); }
+            foreach (var list in new[] { set, glow })
+            {
+                int tris = 0;
+                for (int i = 0; i + 2 < list.Count; i += 3) if (list[i] < vEnd) { U((uint)list[i]); U((uint)list[i + 1]); U((uint)list[i + 2]); tris++; }
+                U((uint)tris);
+            }
+            return h;
+        }
+
+        [Test]
+        public void SliceA_MeshData_IsByteIdentical_ToMainD5a5e540()
+        {
+            var m = FoundryHeroes.Build(PinColour, new Color32(255, 154, 46, 255), true, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.9f));
+            int vEnd = m.V1[(int)HeroPart.PipeRun];
+            Assert.AreEqual(0, m.V0[(int)HeroPart.Tower], "slice A is built first");
+            ulong h = MeshHash(m.V, m.N, m.C, m.Uv, m.Set, m.Glow, vEnd);
+            Debug.Log($"slice A: {vEnd} vertices, hash 0x{h:x16} (pin 0x{SliceAPin:x16})");
+            Assert.AreEqual(SliceAPin, h, "slice A's mesh data moved: a shared builder change leaked into it");
+        }
+
+        // ---- the look fix (2026-11-21, ASSET-088 r2): the dome is rusted and streaked, its green is panels, the airlock is not Slate, the
+        // pylons and the fence read at distance; all vertex colour and widths on the existing materials
+
+        [Test]
+        public void ThePlantLook_DomeRustAndGrime_GreenPanels_StoneAirlock_ThickPylons_TallPostedFence()
+        {
+            var m = Plain(); int d0 = m.V0[(int)HeroPart.Dome], d1 = m.V1[(int)HeroPart.Dome];
+            // rust strips: Rust tone 0 (the ring pipe is tone 1) on the drum and the dome
+            int rust = 0; for (int i = d0; i < d1; i++) if (m.C[i].r == RInk.Rust && m.C[i].g == 0) rust++;
+            int rustStrips = 0; for (int k = 0; k < FoundryHeroes.DrumStreaks; k++) if (FoundryHeroes.DrumStreakRust(k)) rustStrips++;
+            Assert.GreaterOrEqual(rust, rustStrips * 4 + 8, "rust strips down the drum and the dome");
+            // grime strips: a build where Stone tone 0 is a distinct grey, so the grime shade shows as one byte value
+            var shaded = FoundryHeroes.Build((ink, tone, x) => ink == RInk.Stone && tone == 0 ? new Color32(200, 200, 200, 255) : new Color32(ink, (byte)tone, 0, 255), new Color32(255, 154, 46, 255), true, Vector2.zero, Vector2.one);
+            byte gr = FoundryHeroes.Shade(new Color32(200, 0, 0, 0), FoundryHeroes.GrimeShade).r; int grime = 0;
+            for (int i = shaded.V0[(int)HeroPart.Dome]; i < shaded.V1[(int)HeroPart.Dome]; i++) { var c = shaded.C[i]; if (c.r == gr && c.g == gr && c.b == gr) grime++; }
+            Assert.GreaterOrEqual(grime, (FoundryHeroes.DrumStreaks - rustStrips) * 4, "grime strips on the drum and the dome");
+            Assert.Less(FoundryHeroes.StreakW, 2f * Mathf.PI * FoundryHeroes.DomeR / FoundryHeroes.DomeSegs, "strips narrower than a shell quad (streaks, not patches)");
+            // the green: panels PanelW wide, not 1.2 m lines; on the dome only
+            Assert.GreaterOrEqual(FoundryHeroes.PanelW, 3f, "panels, not slits");
+            int greens = 0; var gv = FoundryHeroes.ReactorGlow;
+            foreach (int i in m.Glow) if (m.C[i].r == gv.r && m.C[i].g == gv.g && m.C[i].b == gv.b) { greens++; Assert.AreEqual(HeroPart.Dome, PartOf(m, i)); }
+            Assert.AreEqual((FoundryHeroes.DrumPanels + FoundryHeroes.DomePanels * 2) * 6, greens, "12 drum panels and 8 two-step dome panels");
+            // the airlock: no Slate vertex at its foot (it read teal)
+            for (int i = d0; i < d1; i++)
+            {
+                var v = m.V[i];
+                if (v.x >= FoundryHeroes.AirlockX0 && v.x <= FoundryHeroes.AirlockX1 && v.z <= FoundryHeroes.AirlockZ0 + 0.01f && v.y <= FoundryHeroes.Ground + FoundryHeroes.AirlockH)
+                    Assert.AreNotEqual(RInk.Slate, m.C[i].r, $"airlock vertex {v} is Slate");
+            }
+            // the pylons: legs 1 m or more, cables 0.3 m or more (they read past 150 m)
+            Assert.GreaterOrEqual(FoundryHeroes.PylonLegW, 1f); Assert.GreaterOrEqual(FoundryHeroes.CableR, 0.3f); Assert.GreaterOrEqual(FoundryHeroes.PylonBraceW, 0.6f);
+            // the fence: 12 m with its outrigger over it, a post every 18 m or closer
+            var f = m.PartBounds[(int)HeroPart.Fence];
+            Assert.GreaterOrEqual(FoundryHeroes.FenceWallH + FoundryHeroes.FenceMeshH, 12f, "a 12 m security fence");
+            Assert.LessOrEqual(FoundryHeroes.PostPitch, 18f, "posts read as a fence, not a rail");
+            Assert.LessOrEqual(m.Tris[(int)HeroPart.Fence], FoundryHeroes.FenceTris);
+            Assert.That(Over(f.max.y), Is.InRange(16f, 18f), "the masts still stand over the fence");
         }
     }
 }

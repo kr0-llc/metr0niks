@@ -58,3 +58,20 @@ Shapes match (drum and dome, ring band, pipe bridge, sawtooth hall, pylons, fenc
 - With heroes off the outskirts cards fill the plant site (keep-out follows the toggle): expected, noted for the A/B.
 - The mech faced the camera in photo poses despite the aim north (cosmetic).
 - `git status` clean after the session (no `Tex/street-*.jpg` re-encode happened).
+
+## Fix pass (tech-artist, 2026-11-21): `fix-*`
+
+Same worktree and branch, code at the fix pass (uncommitted on `683f2a3c` when shot, so the stamp reads `683f2a3c`; committed right after). One Editor (`-hlnosave`), `HardlightRaid.unity`, play mode, audio muted, run in background on for the session and restored after. `strike 4242`, `clear; god on; freeze on; look kit on; look heroes on; cam chase`, night `look night 1; look rain on`, day `look night 0; look rain off`. Captured with `capture game_view --width 1920 --height 1080`, saved 1280x720 JPG q85. Console: 0 errors.
+
+- **Gameplay (`fix-play-<x>-<z>-p<pitch>-<night|day>`)**: HUD on, `photo off`, chase camera, `Chase.Yaw` 0 (north), `Chase.Pitch` 12 (rest) and 5 (start), mech `tp` to the point. The lens read FOV 60 at (391.0, 12.45, 286.42) from (384, 305), exactly the test's model (`ChaseCamera.Play*`).
+- **Photo (`fix-photo-dome-*`, `fix-photo-fence-*`)**: `hud off; photo on`, `CameraFree`, FOV 58. Dome: (326, 22, 548) -> (386, 42, 628). Fence: (318, 9, 548) -> (400, 9, 592).
+
+| Shot | What it shows |
+| --- | --- |
+| `fix-play-384-305-p12-*`, `fix-play-416-305-p12-*` | The dome (now at z 628) stands whole **under the objective panel**, crown lamps a few px below its edge; green panels read night and day; the hall's teeth beside it. Pitch 5: the whole plant sits mid-frame, far under the panel |
+| `fix-play-260-305-p12-*` | Nothing plant-side touches the panel; the pair (A at -8, B at -21 degrees) stands **behind the in-play cooling towers** from the plate store roof; the dome is behind them too (the named `DomeBlockedPoint`) |
+| `fix-play-140-305-p12-*` | The dome under the panel at the right; **the pair is hidden by the brick block** in front (its top is higher on screen than the 104 m and 96 m lips at 500 m). Slice A's 140 m tower, pinned, still runs into the panel from here |
+| `fix-photo-dome-*` | Rust and grime strips down the drum and dome, the green as glowing panels, the airlock a dark Stone block (no longer teal), the Ochre band and ribs |
+| `fix-photo-fence-*` | The fence reads as a 12 m security fence: posts every 18 m, top and mid rails, the barbed outrigger leaning out, on a 4 m wall |
+
+Still open (for kr0, BOARD): the pair is under the panel but out of sight from its own two points (in-grid blocks); the panel rule plus the 400 m line cap a hero at about 100 m from the north street.

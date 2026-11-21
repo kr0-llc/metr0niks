@@ -42,6 +42,14 @@ namespace Hardlight.Runtime.Feel
         public static readonly Color GroundColour = HlPalette.Hex("2e2c3a"), CardColour = HlPalette.Hex("6a5f66");
         /// Industrial scale slice A: the keep-out round each hero footprint (plan item 1: footprint plus 20 m) and ring 1's north card cap.
         public const float KeepOutMargin = 20f, NorthCap = 60f;
+        /// Slice B fix pass (tech-artist, 2026-11-21; playtest orbit and r2match: cards as tall as the dome stood just behind and east of the
+        /// fence and flattened its scale): with the heroes drawn, a card within PlantHalo of the plant's fence (past its 20 m keep-out) stops at
+        /// PlantHaloCap, under the dome's 40 m band, so the dome and the hall stand over their neighbours. PlantHaloOn is the A/B.
+        public const float PlantHalo = 100f, PlantHaloCap = 30f;
+        public static bool PlantHaloOn = true;
+        /// How far each card is grown for the keep-out test (WinProud: a card flush with a keep-out edge must not push its window ribbons
+        /// into it). Signed off in the slice B fix pass: it only drops cards whose ribbons would cross a keep-out; tests log the count at 0.
+        public static float KeepOutGrow = WinProud;
         /// Whether the Foundry heroes draw this frame (the same switches DistrictView.MountHeroes reads), so the cards make room for them.
         public static bool HeroesShown => FoundryHeroes.On && LookProfile.Kit && LookProfile.Heroes;
 
@@ -194,19 +202,24 @@ namespace Hardlight.Runtime.Feel
                         case 2: x0 = -off - cd; x1 = -off; z0 = a; z1 = b; break;          // west
                         default: x0 = w + off; x1 = w + off + cd; z0 = a; z1 = b; break;   // east
                     }
+                    // the plant's halo: a card near the fence stops under the dome's band (no hash drawn, so the layout stays the same)
+                    bool nearPlant = capNorth && PlantHaloOn && NearPlant(x0, x1, z0, z1);
+                    float chStep = ch;   // the stepped top's draw below reads the height before the halo, so the hash stream never moves
+                    if (nearPlant) ch = Mathf.Min(ch, PlantHaloCap);
                     // the heroes' keep-out: the card is left out, its hashes still drawn, so the rest of the ring keeps its place
-                    // (grown by WinProud: a card flush with a keep-out edge must not push its window ribbons into it; slice B's 18 keep-outs met one)
-                    bool kept = !Blocked(x0 - WinProud, x1 + WinProud, z0 - WinProud, z1 + WinProud);
+                    // (grown by KeepOutGrow: a card flush with a keep-out edge must not push its window ribbons into it; slice B's keep-outs met one)
+                    bool kept = !Blocked(x0 - KeepOutGrow, x1 + KeepOutGrow, z0 - KeepOutGrow, z1 + KeepOutGrow);
                     if (kept)
                     {
                         Box(x0, x1, y, y + ch, z0, z1);
                         if (Windows) Ribbons(ref hw, side, x0, x1, z0, z1, y, y + ch, floorStep);
                     }
-                    if (steps && Next(ref h) < 0.3f && ch + 12f <= MaxHeight)
+                    if (steps && Next(ref h) < 0.3f && chStep + 12f <= MaxHeight)
                     {
                         float ix = (x1 - x0) * 0.22f, iz = (z1 - z0) * 0.22f;
                         float top = Mathf.Min(MaxHeight, ch + Mathf.Lerp(8f, 24f, Next(ref h)));
                         if (north1) top = Mathf.Min(top, NorthCap);
+                        if (nearPlant) top = Mathf.Min(top, PlantHaloCap);
                         if (kept && top > ch + 0.5f) Box(x0 + ix, x1 - ix, y + ch, y + top, z0 + iz, z1 - iz);
                     }
                     a = b + Mathf.Lerp(gLo, gHi, Next(ref h));
@@ -220,6 +233,14 @@ namespace Hardlight.Runtime.Feel
             var f = FoundryHeroes.Footprints(); var r = new Rect[f.Length];
             for (int i = 0; i < f.Length; i++) r[i] = Rect.MinMaxRect(f[i].xMin - KeepOutMargin, f[i].yMin - KeepOutMargin, f[i].xMax + KeepOutMargin, f[i].yMax + KeepOutMargin);
             return r;
+        }
+
+        /// The plant's halo (xz): its fence rect grown by PlantHalo.
+        public static Rect PlantHaloRect() => Rect.MinMaxRect(FoundryHeroes.FenceX0 - PlantHalo, FoundryHeroes.FenceZ0 - PlantHalo, FoundryHeroes.FenceX1 + PlantHalo, FoundryHeroes.FenceZ1 + PlantHalo);
+        static bool NearPlant(float x0, float x1, float z0, float z1)
+        {
+            var r = PlantHaloRect();
+            return x1 > r.xMin && x0 < r.xMax && z1 > r.yMin && z0 < r.yMax;
         }
 
         static bool Blocked(float x0, float x1, float z0, float z1)

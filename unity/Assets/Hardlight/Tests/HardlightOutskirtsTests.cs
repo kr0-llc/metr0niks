@@ -187,6 +187,50 @@ namespace Hardlight.Tests
             finally { Object.DestroyImmediate(m); LookProfile.Heroes = true; FoundryHeroes.On = true; }
         }
 
+        // Industrial scale slice B (tech-artist, fix pass 2026-11-21; playtest orbit and r2match: cards as tall as the dome crowded the fence).
+        // With the heroes drawn, a card within PlantHalo of the plant's fence stops at PlantHaloCap; no card moves (only heights drop, and a
+        // stepped top may go); with the halo off the cards there do stand taller (the test bites). Logs the seed 4242 triangle counts for the
+        // sign-off of the WinProud keep-out grow (reviewer round 1, should fix 7).
+        [Test]
+        public void WithTheHeroes_CardsNearThePlantsFence_StopUnderTheDomesBand_AndNoCardMoves()
+        {
+            var m = new Mesh(); var halo = HlOutskirts.PlantHaloRect();
+            try
+            {
+                Assert.Less(HlOutskirts.PlantHaloCap, FoundryHeroes.DomeBandY, "under the dome's band");
+                int capped = 0, tallerOff = 0;
+                foreach (int seed in new[] { 1, 7, 42, 4242, 9001 })
+                {
+                    HlOutskirts.PlantHaloOn = false; tops.Clear(); HlOutskirts.Fill(m, W, D, 1f, seed, false, true);
+                    var off = CardBoxes(m); var offTops = new List<float>(tops);
+                    for (int i = 0; i < off.Count; i++) if (Overlaps(off[i], halo) && offTops[i] - 1f > HlOutskirts.PlantHaloCap + 0.01f) tallerOff++;
+                    HlOutskirts.PlantHaloOn = true; tops.Clear(); HlOutskirts.Fill(m, W, D, 1f, seed, false, true);
+                    var on = CardBoxes(m);
+                    for (int i = 0; i < on.Count; i++)
+                    {
+                        if (Overlaps(on[i], halo)) { capped++; Assert.That(tops[i] - 1f, Is.LessThanOrEqualTo(HlOutskirts.PlantHaloCap + 0.01f), $"seed {seed}: card {on[i]} by the plant at {tops[i] - 1f:0} m"); }
+                        bool found = false;
+                        foreach (var r in off) if (Mathf.Abs(r.xMin - on[i].xMin) < 0.01f && Mathf.Abs(r.xMax - on[i].xMax) < 0.01f && Mathf.Abs(r.yMin - on[i].yMin) < 0.01f && Mathf.Abs(r.yMax - on[i].yMax) < 0.01f) { found = true; break; }
+                        Assert.IsTrue(found, $"seed {seed}: card {on[i]} is not where the halo-off layout has one (a card moved)");
+                    }
+                }
+                Assert.Greater(capped, 0, "cards stand by the plant"); Assert.Greater(tallerOff, 0, "and without the halo some stand taller (the test bites)");
+                // the sign-off log: seed 4242, heroes on, the keep-out grow at 0 (before slice B's WinProud touch) and at WinProud, the halo off and on
+                float grow = HlOutskirts.KeepOutGrow;
+                try
+                {
+                    HlOutskirts.KeepOutGrow = 0f; HlOutskirts.PlantHaloOn = false; int g0 = HlOutskirts.Fill(m, W, D, 1f, 4242, false, true);
+                    HlOutskirts.KeepOutGrow = HlOutskirts.WinProud; int g1 = HlOutskirts.Fill(m, W, D, 1f, 4242, false, true);
+                    HlOutskirts.PlantHaloOn = true; int g2 = HlOutskirts.Fill(m, W, D, 1f, 4242, false, true);
+                    int heroesOff = HlOutskirts.Fill(m, W, D, 1f, 4242, false, false);
+                    Debug.Log($"outskirts seed 4242 triangles: heroes off {heroesOff}; heroes on, grow 0 {g0}, grow WinProud {g1}, plus the plant halo {g2}");
+                    Assert.LessOrEqual(g2, HlOutskirts.MaxTris);
+                }
+                finally { HlOutskirts.KeepOutGrow = grow; }
+            }
+            finally { Object.DestroyImmediate(m); HlOutskirts.PlantHaloOn = true; }
+        }
+
         // the high orbit's seam (playtest s7, broken 2): the skirt is the district's own street colour
         [Test]
         public void TheSkirt_IsTheStreetsColour()

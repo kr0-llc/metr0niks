@@ -207,8 +207,9 @@ namespace Hardlight.Runtime
                 if (vol != null && vol.sharedProfile != null && vol.sharedProfile.TryGet(out UnityEngine.Rendering.Universal.ColorAdjustments g2)) g2.saturation.Override(0f);
             }
             // look 3: a street-level, over-the-shoulder lens like the board (buildings close on both sides) instead of one above the rooftops
-            if (Chase != null) { Chase.Distance = 19f; Chase.Height = 7.5f;   // 9.5 put the mech's feet behind the hand cards (QA fix round 1)
-             Chase.Shoulder = 7f; Chase.MinDistance = 13f; Chase.Fov = 60f; Chase.FovUnderDeck = 68f; }
+            // (the numbers live on ChaseCamera.Play*, shared with the Foundry heroes' play-frame test)
+            if (Chase != null) { Chase.Distance = ChaseCamera.PlayDistance; Chase.Height = ChaseCamera.PlayHeight;   // 9.5 put the mech's feet behind the hand cards (QA fix round 1)
+             Chase.Shoulder = ChaseCamera.PlayShoulder; Chase.MinDistance = ChaseCamera.PlayMinDistance; Chase.Fov = ChaseCamera.PlayFov; Chase.FovUnderDeck = ChaseCamera.PlayFovUnderDeck; }
         }
 
 
@@ -246,7 +247,7 @@ namespace Hardlight.Runtime
             Net.Cursor = new Vector3(Raid.Mechs[0].X + 20, Raid.Mechs[0].Y, Raid.Mechs[0].Z);
             BuildMs = sw.Elapsed.TotalMilliseconds;
             var m = Raid.Mechs[0];
-            Chase.Yaw = m.Aim * Mathf.Rad2Deg; Chase.Pitch = 12f;
+            Chase.Yaw = m.Aim * Mathf.Rad2Deg; Chase.Pitch = ChaseCamera.RestPitch;
             acc = 0; Hud.ShowEnd(null);
             FirstContact = -1; LongestGap = 0; lastSeen = 0; pacingLogged = false;
             if (!Hud.TitleShown) Paused = false;
@@ -413,7 +414,7 @@ namespace Hardlight.Runtime
             RebuildViews();
             var m = Raid.Mechs[LocalIdx];
             Net.Cursor = new Vector3(m.X + 20, m.Y, m.Z);
-            Chase.Yaw = m.Aim * Mathf.Rad2Deg; Chase.Pitch = 12f;
+            Chase.Yaw = m.Aim * Mathf.Rad2Deg; Chase.Pitch = ChaseCamera.RestPitch;
             acc = 0; Hud.ShowEnd(null); Hud.SetLocalSlot(LocalIdx);
             FirstContact = -1; LongestGap = 0; lastSeen = 0; pacingLogged = false;
             SyncProgress = feed.SyncTarget > 0 ? 0f : 1f;
