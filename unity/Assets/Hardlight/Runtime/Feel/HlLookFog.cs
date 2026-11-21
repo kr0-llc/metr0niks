@@ -59,7 +59,7 @@ namespace Hardlight.Runtime.Feel
         /// Pass events after BeforeRenderingPostProcessing (the ink pass): the fog at + FogEvent, the extract field at + FieldEvent, so the
         /// objective is never fogged whatever order the two subscribed in (reviewer round 1 should-fix 1). Plain ints: tests read them
         /// without the URP assembly.
-        public const int FogEvent = 1, FieldEvent = 2;
+        public const int FogEvent = 1, FieldEvent = 2, BeaconEvent = 3;
 
         // ---- fog from above (fix round W, item d; walkthrough 2026-11-21: high views washed pink and lavender, roofs lost their edges).
         // One ease of the camera's height over the street, HighEase: 0 up to HighFrom metres (eye height 6 to 12 m is untouched, pinned by

@@ -4,6 +4,7 @@ using Hardlight.Runtime.Feel;
 using Hardlight.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using PInk = Hardlight.InkKit.Ink;
 
 namespace Hardlight.Runtime.Mission
@@ -115,6 +116,9 @@ namespace Hardlight.Runtime.Mission
         readonly List<SiteViz> sites = new List<SiteViz>();
         readonly List<Object> owned = new List<Object>();
         readonly Vector3[] quad = new Vector3[4];
+        BeaconLatePass latePass; bool lateHooked;
+        /// <summary>The late pass that draws the near shafts after the ink and fog passes (null until the first build).</summary>
+        public BeaconLatePass LatePass => latePass;
         Transform root, pickupColumn; Material pickNear, pickGhost; GroundShape pickupRing;
         float t;
         StrikeHud hud;
@@ -179,6 +183,9 @@ namespace Hardlight.Runtime.Mission
                 foreach (var z in s.Zones) z.Destroy();
             }
             if (pickupRing != null) pickupRing.Destroy();
+            if (lateHooked) RenderPipelineManager.beginCameraRendering -= EnqueueLate;
+            lateHooked = false;
+            if (latePass != null) latePass.Items.Clear();
             foreach (var o in owned) Kill(o);
             owned.Clear(); sites.Clear();
             if (root != null) Kill(root.gameObject);
@@ -212,6 +219,7 @@ namespace Hardlight.Runtime.Mission
                 // the beacon: an opaque cutout column and its ghost seen through buildings (the extract column's recipe)
                 v.Near = BeaconMat("strike beacon " + i, false); v.Ghost = BeaconMat("strike beacon ghost " + i, true);
                 v.Column = Part("site beacon " + i, v.Near, v.Ghost);
+                LateAdd(v.Column, v.Near);
                 // the compound outline: line only
                 v.Outline = Shape("site outline " + i); v.Outline.Line.widthMultiplier = StrikeLook.LineWidth;
                 var r = v.Area;
@@ -240,17 +248,32 @@ namespace Hardlight.Runtime.Mission
             // the pickup: a cyan column 260 m tall and a ring, off until it lights
             pickNear = BeaconMat("pickup column", false); pickGhost = BeaconMat("pickup column ghost", true);
             pickupColumn = Part("pickup column", pickNear, pickGhost);
+            LateAdd(pickupColumn, pickNear);
             pickupRing = Shape("pickup ring"); pickupRing.Line.widthMultiplier = StrikeLook.LineWidth * 1.4f;
             pickupColumn.gameObject.SetActive(false); pickupRing.Go.SetActive(false);
         }
 
         // ---- parts
 
+        // The near shaft is drawn after the fog by BeaconLatePass; only the occluded ghost stays a normal renderer (queue 3051).
+        void LateAdd(Transform col, Material near)
+        {
+            if (latePass == null) latePass = new BeaconLatePass();
+            latePass.Items.Add(new BeaconLatePass.Item { T = col, Mat = near, Mesh = PrimitiveMeshes.Get(PrimitiveType.Cylinder) });
+            if (!lateHooked && Application.isPlaying) { RenderPipelineManager.beginCameraRendering += EnqueueLate; lateHooked = true; }
+        }
+
+        void EnqueueLate(ScriptableRenderContext ctx, Camera cam)
+        {
+            if (latePass == null || cam.cameraType != CameraType.Game) return;
+            cam.GetUniversalAdditionalCameraData().scriptableRenderer?.EnqueuePass(latePass);
+        }
+
         Transform Part(string name, Material near, Material ghost)
         {
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer)); go.transform.SetParent(root, false);
             go.GetComponent<MeshFilter>().sharedMesh = PrimitiveMeshes.Get(PrimitiveType.Cylinder);
-            var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterials = new[] { near, ghost };
+            var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterials = new[] { ghost };   // the near shaft is drawn by BeaconLatePass (after the ink pass and the fog), see LateAdd
             mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
             go.SetActive(false);
             return go.transform;

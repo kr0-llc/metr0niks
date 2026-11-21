@@ -232,6 +232,30 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void Photo_HidesTheTerminalsPinkGroundRing_AndOffAndClearRestoreIt()
+        {
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
+            var dv = new GameObject("district pad").AddComponent<DistrictView>();
+            try
+            {
+                dv.Init(r.District);
+                var band = Hardlight.Runtime.Dressing.Band.Avenue;
+                var pink = dv.PadPaintColour(band);
+                dv.TickExtract(r, null, 0f);
+                Assert.IsFalse(dv.PadPaintHidden);
+                HlPhoto.On = true; dv.TickExtract(r, null, 0.1f);
+                Assert.IsTrue(dv.PadPaintHidden, "photo on: the ring is hidden");
+                Assert.AreNotEqual(pink, dv.PadPaintColour(band), "its material is the street's, not pink");
+                HlPhoto.On = false; dv.TickExtract(r, null, 0.2f);
+                Assert.IsFalse(dv.PadPaintHidden); Assert.AreEqual(pink, dv.PadPaintColour(band), "photo off: pink again");
+                HlPhoto.On = true; dv.TickExtract(r, null, 0.3f); Assert.IsTrue(dv.PadPaintHidden);
+                HlPhoto.Clear(); dv.TickExtract(r, null, 0.4f);
+                Assert.AreEqual(pink, dv.PadPaintColour(band), "HlPhoto.Clear: pink again");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(dv.gameObject); }
+        }
+
+        [Test]
         public void Photo_HidesTheExtractColumn_AndTheBuildStamp_AndOffRestoresThem()
         {
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);

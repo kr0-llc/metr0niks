@@ -107,6 +107,7 @@ namespace Hardlight.Runtime
 
         public void TickExtract(Raid r, Camera cam, float t)
         {
+            ApplyPhotoPad();
             TickTerminal(r);
             bool on = BeaconOn(r);
             if (!on)

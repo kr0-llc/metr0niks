@@ -121,6 +121,23 @@ namespace Hardlight.Tests
             for (int i = 0; i < v.SiteCount; i++) Assert.IsTrue(v.BeaconBlended(i), $"site {i}");
         }
 
+        [Test] public void NearShaft_IsDrawnByTheLatePass_AfterTheFogAndFieldPasses_NotByItsRenderer()
+        {
+            Assert.Greater(HlFogRules.BeaconEvent, HlFogRules.FieldEvent, "after the field");
+            Assert.Greater(HlFogRules.FieldEvent, HlFogRules.FogEvent);
+            Assert.Less(HlFogRules.BeaconEvent, 50, "before AfterRenderingPostProcessing: the bloom still catches it");
+            StringAssert.Contains("BeforeRenderingPostProcessing + HlFogRules.BeaconEvent;", System.IO.File.ReadAllText("Assets/Hardlight/Runtime/Feel/BeaconLatePass.cs"));
+            var r = Make(); var v = View(); v.Tick(Dt, r, 0);
+            Assert.IsNotNull(v.LatePass);
+            Assert.AreEqual(v.SiteCount + 1, v.LatePass.Items.Count, "one near shaft per site and the pickup column");
+            foreach (var it in v.LatePass.Items)
+            {
+                Assert.AreEqual(3050, it.Mat.renderQueue, "the near material keeps its blended queue");
+                var mats = it.T.GetComponent<MeshRenderer>().sharedMaterials;
+                CollectionAssert.DoesNotContain(mats, it.Mat, "the renderer no longer draws the near shaft (it would be inked and fogged)");
+            }
+        }
+
         [Test] public void ThreeBeacons_Outlines_AndPlantZones_StandAfterTheFirstTick()
         {
             var r = Make(); var v = View(); v.Tick(Dt, r, 0);
