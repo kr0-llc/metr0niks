@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Hardlight.Tests
 {
     // Unknown stops, feel layer (GDD-D153; juicer 2026-11-20, game-feel audit GF-1 to GF-3): the "?" reveal, the stamp, the malfunction's shake and
-    // flash, the route's "?", the Crackdown strip's WIPED and FLAGGED tags and the weak-point diamond (GDD-D153 (8) reworked). View rules only: the tests hand the views sim state and
+    // flash, the route's "?", the weak-point diamond (GDD-D153 (8) reworked), and the campaign Crackdown's drop pulse, deal warnings and report line (GDD-D154). View rules only: the tests hand the views sim state and
     // events and step their clocks; no sound plays (AudioGate mutes automated runs; no music is touched). One rule per test.
     public class HardlightStopFeelTests
     {
@@ -91,47 +91,133 @@ namespace Hardlight.Tests
             Assert.Less(StopFeel.Flash(0f, true), StopFeel.Flash(0f, false), "reduced: a third");
         }
 
-        // ---- GF-1: the WIPED tag and the weak-point tick
+        // ---- GDD-D154: the campaign meter on the HUD strip, the drop pulse (GF-5) and the deal warnings (GF-6). WIPED and FLAGGED are gone.
 
-        [Test]
-        public void TheWipedTag_ShowsOnlyWhileTheCrackdownClockIsSlowed_InCrewPink()
-        {
-            Assert.IsFalse(CrackdownStrip.Wiped(null)); Assert.IsFalse(CrackdownStrip.Wiped(RulesProfile.Default));
-            Assert.IsTrue(CrackdownStrip.Wiped(RulesProfile.Default.With(q => q.CrackTimeEvery = 2)));
-            Assert.AreEqual(Brand.Pink, CrackdownStrip.TagColour); Assert.AreEqual("WIPED", CrackdownStrip.WipedText);
-        }
-
-        [Test]
-        public void TheCrackdownStrip_ShowsTheWipedTag_InAWipedRaid_AndNotInAPlainOne()
+        CrackdownMeter Strip()
         {
             go = new GameObject("hud", typeof(RectTransform));
             var scrap = new GameObject("scrap", typeof(RectTransform)); scrap.transform.SetParent(go.transform, false);
-            var meter = CrackdownMeter.Build((RectTransform)scrap.transform, 40f, null);
-            meter.Tick(new Raid(HlTune.Seed, 1, waves: false), 0.1f, false);
-            Assert.IsTrue(meter.Visible); Assert.IsFalse(meter.WipedShown, "a plain raid");
-            meter.Tick(new Raid(HlTune.Seed, 1, waves: false, rules: RulesProfile.Default.With(q => q.CrackTimeEvery = 2)), 0.1f, false);
-            Assert.IsTrue(meter.WipedShown, "Wipe the file");
+            return CrackdownMeter.Build((RectTransform)scrap.transform, 40f, null);
+        }
+        static Raid StartingAt(int pts) => new Raid(HlTune.Seed, 1, waves: false, rules: RulesProfile.Default.With(q => q.CrackStart = pts));
+
+        [Test]
+        public void TheStrip_HasATickPerTier_AndNoWipedOrFlaggedTag()
+        {
+            var meter = Strip();
+            Assert.AreEqual(8, HlTune.CrackTiers.Length);
+            for (int i = 1; i <= 8; i++) Assert.IsNotNull(meter.Root.Find("Tier" + i), "tick " + i);
+            Assert.IsNull(meter.Root.Find("Wiped")); Assert.IsNull(meter.Root.Find("Flagged"));
         }
 
         [Test]
-        public void TheFlaggedTag_ShowsOnlyWhileTheRaidStartedUnderTheHeat()
+        public void TheDropPulse_ComesOnlyAboveTierZero()
         {
-            Assert.IsFalse(CrackdownStrip.Flagged(null)); Assert.IsFalse(CrackdownStrip.Flagged(RulesProfile.Default));
-            Assert.IsTrue(CrackdownStrip.Flagged(RulesProfile.Default.With(q => q.CrackStart = Stops.PlansHeat)));
-            Assert.AreEqual("FLAGGED", CrackdownStrip.FlaggedText); Assert.AreEqual(CrackdownStrip.Red, CrackdownStrip.FlagColour, "State red; the WIPED tag stays crew pink");
+            Assert.IsFalse(CrackdownStrip.DropPulse(0)); Assert.IsFalse(CrackdownStrip.DropPulse(HlTune.CrackTiers[0] - 1));
+            Assert.IsTrue(CrackdownStrip.DropPulse(HlTune.CrackTiers[0])); Assert.IsTrue(CrackdownStrip.DropPulse(2000));
         }
 
         [Test]
-        public void TheCrackdownStrip_ShowsTheFlaggedTag_UnderThePlansHeat_AndNotInAPlainRaid_NorOverTheWipedOne()
+        public void ARaidStartingAtTierTwo_ShowsItAtTheDrop_WithOneSilentPulse_NoGlowNoFlash()
         {
-            go = new GameObject("hud", typeof(RectTransform));
-            var scrap = new GameObject("scrap", typeof(RectTransform)); scrap.transform.SetParent(go.transform, false);
-            var meter = CrackdownMeter.Build((RectTransform)scrap.transform, 40f, null);
-            meter.Tick(new Raid(HlTune.Seed, 1, waves: false), 0.1f, false);
-            Assert.IsFalse(meter.FlaggedShown, "a plain raid");
-            meter.Tick(new Raid(HlTune.Seed, 1, waves: false, rules: RulesProfile.Default.With(q => { q.CrackStart = Stops.PlansHeat; q.CrackTimeEvery = 2; })), 0.1f, false);
-            Assert.IsTrue(meter.FlaggedShown, "the Plans' Heat"); Assert.IsTrue(meter.WipedShown, "both can show");
-            Assert.AreNotEqual(meter.FlaggedTag.rectTransform.anchoredPosition.y, ((RectTransform)meter.Root.Find("Wiped")).anchoredPosition.y, "stacked, never over each other");
+            var meter = Strip();
+            meter.Tick(StartingAt(2000), 0.05f, false);
+            Assert.AreEqual(2, meter.TierShown, "the start tier reads at once, before the sim's first tick");
+            Assert.AreEqual("CRACKDOWN · TIER 2", meter.LabelShown);
+            Assert.IsTrue(meter.DropPulsing); Assert.Greater(meter.ScaleShown, 1f, "the pulse");
+            Assert.IsFalse(meter.EdgeGlow.gameObject.activeSelf, "silent: no red edge glow");
+            Assert.AreEqual(HlTune.CrackTierShare(2000), meter.FillShown, 1e-4f, "the bar is the way to the next tier, not the whole meter");
+        }
+
+        [Test]
+        public void ARaidStartingAtTierZero_GetsNoDropPulse()
+        {
+            var meter = Strip();
+            meter.Tick(StartingAt(0), 0.05f, false);
+            Assert.AreEqual(0, meter.TierShown); Assert.IsFalse(meter.DropPulsing); Assert.AreEqual(1f, meter.ScaleShown, 1e-5f);
+        }
+
+        [Test]
+        public void TheDropPulse_IsStillUnderReducedEffects()
+        {
+            var meter = Strip();
+            meter.Tick(StartingAt(2000), 0.05f, true);
+            Assert.AreEqual(2, meter.TierShown); Assert.AreEqual(1f, meter.ScaleShown, 1e-5f, "no scale under reduced effects");
+            Assert.IsFalse(meter.EdgeGlow.gameObject.activeSelf);
+        }
+
+        [Test]
+        public void TheCampaignLine_NamesTheTier_AndMaxAtTheTop()
+        {
+            Assert.AreEqual("CRACKDOWN · TIER 0", CrackdownStrip.CampaignLine(0));
+            Assert.AreEqual("CRACKDOWN · TIER 2", CrackdownStrip.CampaignLine(1550));
+            Assert.AreEqual("CRACKDOWN · MAX", CrackdownStrip.CampaignLine(HlTune.CrackMax));
+        }
+
+        [Test]
+        public void ThePlansWarning_NamesBothTiers_ThePoints_AndForGood()
+        {
+            Assert.AreEqual("WARNING: Crackdown TIER 2 -> TIER 3 (+1,250), for good.", StopText.PlansWarning(2000));
+            Assert.AreEqual("WARNING: Crackdown TIER 0 -> TIER 1 (+1,250), for good.", StopText.PlansWarning(0));
+            Assert.AreEqual("WARNING: Crackdown TIER 7 -> TIER 8 (+1,250), for good.", StopText.PlansWarning(7800));
+        }
+
+        [Test]
+        public void ThePlansWarning_AtTheTopTier_SaysNoTierChange()
+        {
+            Assert.AreEqual("WARNING: Crackdown already TIER 8: no tier change (+1,250), for good.", StopText.PlansWarning(9050));
+            StringAssert.Contains("already TIER 8: no tier change", StopText.PlansWarning(HlTune.CrackMax));
+        }
+
+        [Test]
+        public void TheExpungeLine_MirrorsIt_MovingOrStaying()
+        {
+            Assert.AreEqual("Crackdown TIER 3 -> TIER 2 (-1,000).", StopText.ExpungeWarning(2900));
+            Assert.AreEqual("Crackdown stays TIER 2 (-1,000).", StopText.ExpungeWarning(2700));
+            Assert.AreEqual("Crackdown TIER 1 -> TIER 0 (-1,000).", StopText.ExpungeWarning(500));
+            Assert.AreEqual(StopText.ExpungeNone, StopText.ExpungeWarning(0));
+        }
+
+        [Test]
+        public void ThePlansCard_EndsOnTheWarning_InStateRed()
+        {
+            string card = StopText.PlansCard((int)Stops.Unit.Walker, 72, 2000);
+            StringAssert.EndsWith(StopText.Red(StopText.PlansWarning(2000)), card);
+            StringAssert.Contains("<color=#" + StopText.WarnHex + ">", card);
+            Assert.AreEqual(StopText.WarnHex, ColorUtility.ToHtmlStringRGB(HlPalette.GovRed).ToLowerInvariant(), "the warning is the State's red");
+        }
+
+        [Test]
+        public void TheConfirmLine_RepeatsTheWarning_AfterThePrice()
+        {
+            string line = StopText.ConfirmLine("STOLEN PLANS Walker", 72, StopText.PlansWarning(2000), true);
+            StringAssert.StartsWith("PAY 72 SCRAP", line); StringAssert.Contains(StopText.PlansWarning(2000), line);
+        }
+
+        // ---- the report's Crackdown line (GDD-D154)
+
+        [Test]
+        public void TheReport_SaysPlusNCrackdown_AndTheTierMoveOnlyWhenItMoved()
+        {
+            Assert.AreEqual("+640 CRACKDOWN", ReportScreen.CrackGainLine(640)); Assert.AreEqual("+1,250 CRACKDOWN", ReportScreen.CrackGainLine(1250));
+            Assert.AreEqual("TIER 3 -> TIER 4", ReportScreen.CrackTierLine(3800, 4440));
+            Assert.AreEqual("TIER 3", ReportScreen.CrackTierLine(2800, 3440));
+        }
+
+        [Test]
+        public void TheReportCount_RisesEvenlyToTheGain_AndIsWholeUnderReducedEffects()
+        {
+            Assert.AreEqual(0, ReportScreen.CrackShownAt(0f, 1f, 640, false), "waits for BANKED");
+            Assert.AreEqual(640, ReportScreen.CrackShownAt(1f + ReportScreen.CrackCount, 1f, 640, false));
+            int last = 0;
+            for (float t = 0f; t < 3f; t += 0.02f) { int v = ReportScreen.CrackShownAt(t, 1f, 640, false); Assert.GreaterOrEqual(v, last); last = v; }
+            Assert.AreEqual(640, ReportScreen.CrackShownAt(0f, 1f, 640, true), "reduced: no count");
+        }
+
+        [Test]
+        public void TheReport_ShowsNoCrackdownLine_ForADevRaidOrNoGain()
+        {
+            Assert.IsTrue(ReportScreen.CrackLineShown(true, 1)); Assert.IsFalse(ReportScreen.CrackLineShown(false, 640)); Assert.IsFalse(ReportScreen.CrackLineShown(true, 0));
         }
 
         // ---- the weak-point diamond (GDD-D153 (8) reworked): one persistent, pulsing, yellow diamond per marked mob
