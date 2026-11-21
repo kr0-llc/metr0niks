@@ -1033,6 +1033,7 @@ namespace Hardlight.Sim
             HashGarrisons(ref h);
             HashConvoy(ref h);
             HashStrike(ref h);
+            HashHazards(ref h);   // slice 8: nothing until a vat spills, a dev pool or a dev vent shift (the topple rides District.Hash)
             if (Tune.UplinkSniperRefill > 0f) h.F(refillT);   // the Foundry Uplink's refill clock; off (and unhashed) by default
             HashCrackdown(ref h);   // GDD-D137: nothing below tier 1
             h.U((ulong)Queue.Count); foreach (var k in Queue) h.U(k);

@@ -47,6 +47,9 @@ namespace Hardlight.Tests
             Assert.AreEqual(0.3f, t.NearGrace); Assert.AreEqual(15f, t.RestClearAfter); Assert.AreEqual(90f, t.RestClearR); Assert.AreEqual(50f, t.PayR); Assert.AreEqual(12f, t.PayDy);
             Assert.AreEqual(8, t.ResponseMax); Assert.AreEqual(3, t.SpillDropsCap); Assert.AreEqual(4, t.LastLoadDropsCap); Assert.AreEqual(3, t.MaxResumes); Assert.AreEqual(60f, t.LockBreak);
             Assert.AreEqual(1f, t.VentCue); Assert.AreEqual(4f, t.VentJet); Assert.AreEqual(6f, t.VentCalm); Assert.AreEqual(10f, t.VentCool);
+            Assert.AreEqual(0.2f, t.PoolPulse); Assert.AreEqual(2f, t.PoolReachY); Assert.AreEqual(8f, t.PoolPourR);
+            Assert.AreEqual(1.5f, t.ChimneyCreak); Assert.AreEqual(0.8f, t.ChimneySwing);
+            Assert.AreEqual(4f, t.VentJetR); Assert.AreEqual(12f, t.VentJetH); Assert.AreEqual(30f, t.VentGroupR); Assert.AreEqual(8f, t.SteamSeeR);
         }
 
         [Test]

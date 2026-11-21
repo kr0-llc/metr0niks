@@ -82,6 +82,14 @@ namespace Hardlight.Sim
         public int UplinkSnipers = 0;                    // GDD-D143: extra rooftop snipers in an Uplink raid's boss wave
         public float UplinkSniperRefill = 0f;            // GDD-D143 (kr0, 2026-11-20): while the boss lives, a sniper below the cap is replaced this many seconds after the count dropped; 0 = off
         public int UplinkSniperCap = 4;                  // the most snipers alive at once that the refill keeps up
+        // ---- the hazards' build additions (slice 8, 2026-11-21; placeholders, pinned in MissionTuneTests)
+        public float PoolPulse = 0.2f;                   // a pool burns in pulses this far apart: 5 to an enemy, 2 and 1.6 heat to a mech a pulse (exact, no rounding)
+        public float PoolReachY = 2f;                    // a body burns while its feet are within this of the pool's floor (a drone at 8 m is clear)
+        public float PoolPourR = 8f;                     // the slag pours off the rubble onto street floor at most this far from the vat; none in reach: it pools on the rubble top
+        public float ChimneyCreak = 1.5f, ChimneySwing = 0.8f;   // the stack creaks, then swings, then lays down along its fall rect (the crush lands on the swing's last tick)
+        public float VentJetR = 4f, VentJetH = 12f;      // a mech within this radius of a jetting vent and under this height is in steam
+        public float VentGroupR = 30f;                   // vents within this of each other (single link, in mark order) share one phase
+        public float SteamSeeR = 8f;                     // a guard within this sees a mech through steam (kr0 q-hazard-steam-guards, default)
 
         public static readonly MissionTune Default = new MissionTune();   // never edit; use With
 

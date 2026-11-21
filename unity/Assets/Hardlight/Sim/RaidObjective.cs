@@ -8,7 +8,7 @@ namespace Hardlight.Sim
         public bool HeatWaveOn => Has(Condition.HeatWave) || Spec.FurnaceDraftOn;
 
         // The kind's own rules, once a tick (TDD-D37). The Uplink is today's: the waves, then the approach, the activation and the charge.
-        // The Strike (RaidStrike) and the Convoy (RaidConvoy) are their slices' to fill.
+        // The Strike (RaidStrike) and the Convoy (RaidConvoy) are their slices' to fill. Then the hazards, in every kind.
         void updateObjective(float dt, PilotInput[] inputs)
         {
             switch (Spec.Kind)
@@ -21,6 +21,7 @@ namespace Hardlight.Sim
                     updateSniperRefill(dt);                   // GDD-D143: snipers keep coming until the boss dies (off unless the spec's tune sets it)
                     break;
             }
+            updateHazards(dt);   // slice 8 (RaidHazards): the Foundry's vats, pools, vents and chimney; nothing on a district without their marks
         }
     }
 }

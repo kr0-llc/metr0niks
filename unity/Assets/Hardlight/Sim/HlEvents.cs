@@ -18,7 +18,7 @@ namespace Hardlight.Sim
         Knock,           // A enemy, B mech; X2..Z2 direction
         KnockImpact,     // A enemy, B chunk; V structural damage
         Stagger,         // A enemy
-        MechHit,         // A mech, V damage, B: 0 shot, 1 ram, 2 collapse, 3 drop-in, 4 spear, 5 spear wall slam, 6 Riot surge slam (GDD-D142)
+        MechHit,         // A mech, V damage, B: 0 shot, 1 ram, 2 collapse, 3 drop-in, 4 spear, 5 spear wall slam, 6 Riot surge slam (GDD-D142), 8 a slag pool (one per PoolPulse while it stands in it)
         MechDead,        // A mech
         Heavy,           // A mech, G grade; X..Z strike point
         RingStart,       // A mech
@@ -233,6 +233,13 @@ namespace Hardlight.Sim
         BossHurlTell,    // GDD-D147: A boss, B the target mech (-2 again at the lock, the last HlRoster.LobLock s); X..Z the aim (the ring; it follows the mech until the lock); V the tell seconds
         BossHurl,        // GDD-D147: A boss, B the target mech; X..Z the release point (its fist); X2..Z2 the aim; V flight seconds. A LobImpact with B 1 follows
         WalkerStompTell, // GDD-D146: A walker, B the target mech; X..Z its centre; V the tell seconds; X2 the ring's radius (HlTune.StompR). The stamp is a Shockwave with B 2
+        // ---- Foundry hazards (slice 8, RaidHazards); appended at the end, never renumber. A slag burn on a mech is a MechHit with B 8
+        PoolStart,       // A pool, B vat; X..Z the square's centre on its floor; V seconds it burns (PoolTime); X2 its side (PoolSize). Raid.Pools holds the square
+        PoolEnd,         // A pool; X..Z the square's centre on its floor (it cooled)
+        VentPhase,       // A vent (Raid.Vents index), B 0 calm / 1 cue / 2 jet; X..Z its base; V seconds left of the phase (its whole length on a natural change); X2 the jet radius (VentJetR)
+        SteamHide,       // A mech, B 1 it is in a jet now (hidden from guards' sight beyond SteamSeeR and from snipers) / 0 out of it; X..Z the mech
+        ChimneyTopple,   // A the base chunk that let go, B 0 the creak starts / 1 the swing starts / 2 it lays down (the crush lands this tick); X..Z the stack's base; X2..Z2 the tip on the ground; V seconds of the step (0 at B 2)
+        SteamBlock,      // A sniper, B mech; X..Z the mech: a winding laser went dark because its mech stepped into a jet (a SniperTell B 1 fires the same tick)
     }
 
     public struct HlEvent
