@@ -21,7 +21,7 @@ namespace Hardlight.Tests
         // The Convoy tunables are static fields of Raid: every test leaves them at their defaults. The resume path is kept behind MaxResumes (0 since
         // kr0's 2026-11-21 rule: a team wipe loses); its tests turn it on with Resumable().
         [TearDown]
-        public void Defaults() { Raid.MaxResumes = 0; Raid.SoloBarricadeScale = 0.6f; }
+        public void Defaults() { Raid.MaxResumes = 0; }
         static void Resumable() => Raid.MaxResumes = 3;
 
         // ---- code fixes
@@ -93,14 +93,14 @@ namespace Hardlight.Tests
         // ---- exploits
 
         [Test]
-        public void EX1_TheDeliveryPaysOnceAndAWipeAtTheExitRestartsNothing()
+        public void EX1_TheDeliveryPaysOnceAndAWipeAtTheExitLosesWithNoSecondPay()   // GDD-D161: no stand-up after the delivery
         {
             var r = Stage(9); r.DockFill = 0.99f; r.Enemies.Clear(); r.LastLoadOn = true;
-            var ev = Run(r, 3, each: d => Follow(d)); Assert.IsTrue(r.Delivered);
-            int s = r.Mechs[0].Scrap; Wipe(r);
-            ev = Run(r, 3); Assert.AreEqual(RaidState.Playing, r.State); Assert.IsFalse(r.Mechs[0].Dead, "the crew stands up");
+            var ev = Run(r, 3, each: d => Follow(d)); Assert.IsTrue(r.Delivered); Assert.AreEqual(1, Count(ev, HlEv.ConvoyDelivered));
+            Wipe(r);
+            ev = Run(r, 3); Assert.AreEqual(RaidState.Lost, r.State, "the wipe after the delivery is the loss");
             Assert.AreEqual(0, Count(ev, HlEv.StopStart), "no stop begins again"); Assert.AreEqual(0, Count(ev, HlEv.ConvoyDelivered), "no second delivery");
-            Assert.AreEqual(s, r.Mechs[0].Scrap, "no second pay"); Assert.AreEqual(-1, r.CurStop); Assert.IsTrue(r.ExitLit);
+            Assert.AreEqual(0, r.Banked, "nothing banked");
         }
 
         [Test]
@@ -221,7 +221,7 @@ namespace Hardlight.Tests
         // ---- kr0 2026-11-21: a Convoy team wipe loses the mission (MaxResumes 0)
 
         [Test]
-        public void TheConvoyNumbers() { Assert.AreEqual(0, Raid.MaxResumes); Assert.AreEqual(0.6f, Raid.SoloBarricadeScale); }
+        public void TheConvoyNumbers() { Assert.AreEqual(0, Raid.MaxResumes); Assert.AreEqual(0.5f, new MissionTune().SoloBarricadeScale); }
 
         [Test]
         public void TheFirstWipeBeforeTheDeliveryLosesTheRaid()
@@ -235,14 +235,14 @@ namespace Hardlight.Tests
         // ---- the solo barricade (GF-2) and EX-4
 
         [Test]
-        public void TheSoloBarricadeIs420_AtTheStartAndAfterAResume_TwoPilots700()
+        public void TheSoloBarricadeIs350_AtTheStartAndAfterAResume_TwoPilots700()   // GDD-D161 (GF-2): 0.6 to 0.5
         {
-            Assert.AreEqual(420f, Make(1).BarHp, 0.01f); Assert.AreEqual(700f, Make(2).BarHp, 0.01f);
+            Assert.AreEqual(350f, Make(1).BarHp, 0.01f); Assert.AreEqual(700f, Make(2).BarHp, 0.01f);
             Resumable();
             var r = Stage(3); Put(r, 0, Ctl(r, 3)[0], Ctl(r, 3)[2]); Run(r, 31);
-            Assert.AreEqual(4, r.Cp.Next); Assert.AreEqual(420f, r.BarricadeMax, 0.01f);
+            Assert.AreEqual(4, r.Cp.Next); Assert.AreEqual(350f, r.BarricadeMax, 0.01f);
             r.BarOn = false; r.BarHp = 0; Wipe(r); Run(r, 0.2f);
-            Assert.IsTrue(r.BarOn); Assert.AreEqual(420f, r.BarHp, 0.5f, "a solo resume (resumes on) stands it at 420 again");
+            Assert.IsTrue(r.BarOn); Assert.AreEqual(350f, r.BarHp, 0.5f, "a solo resume (resumes on) stands it at 350 again");
         }
     }
 }

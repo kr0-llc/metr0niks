@@ -233,6 +233,21 @@ namespace Hardlight.Sim
         BossHurlTell,    // GDD-D147: A boss, B the target mech (-2 again at the lock, the last HlRoster.LobLock s); X..Z the aim (the ring; it follows the mech until the lock); V the tell seconds
         BossHurl,        // GDD-D147: A boss, B the target mech; X..Z the release point (its fist); X2..Z2 the aim; V flight seconds. A LobImpact with B 1 follows
         WalkerStompTell, // GDD-D146: A walker, B the target mech; X..Z its centre; V the tell seconds; X2 the ring's radius (HlTune.StompR). The stamp is a Shockwave with B 2
+        // ==== the Convoy race (GDD-D161, RaidConvoyRace) and the Relink spike (GDD-D162, Slice B: reserved, unused until it lands); this thread's block, appended at the end, never renumber ====
+        RaceClock,       // A 1 the IMPOUND clock starts (the truck leaves the depot); X..Z the truck; V seconds on it
+        RaceAdd,         // A seconds added (after the cap), B 0 a stop / 1 the dock arrival / 2 a route marker, X2 the stop or marker index; X..Z the truck; V seconds lost to the cap (> 0: show MAX)
+        Overtime,        // A 1 overtime starts (the clock hit 0) / 0 an add ended it; V the budget seconds
+        Impounded,       // A 0 the fuse ran out / 1 the budget ran out; X..Z the truck. RaidLost follows the same tick
+        ClamperDrop,     // A the clamper's enemy id; X..Z where it lands (EnemySpawn fires too)
+        ClampTell,       // A the clamper, B 0 the bolt starts (V its seconds) / 1 broken off (it left the reach, was staggered or shut off); X..Z the clamper
+        ClampOn,         // A the clamper (a plain walker from now), V the clamp's armour; X..Z the truck. The truck stops (TruckMove B 6)
+        ClampOff,        // A the mech that shot it off (-1 none), B 0 shot off / 1 the clamper died before the bolt (A its id); X..Z the truck
+        BailLit,         // the Krew pickup lights: X..Z the ring; V its seconds
+        BailDark,        // the window closed unused (or the cargo was delivered); X..Z the ring
+        BailOut,         // A scrap paid to each living pilot (the delivery share); X..Z the ring. Extracted follows the same tick
+        RaceTimePay,     // A scrap paid to each pilot with the truck at the delivery; V the seconds left on the clock
+        Relinked,        // Slice B (reserved): A the mech, B the spike's owner; X..Z where it stands; V its armour
+        RelinkHold,      // Slice B (reserved): A the partner, B the downed mech; V share 0 to 1
     }
 
     public struct HlEvent

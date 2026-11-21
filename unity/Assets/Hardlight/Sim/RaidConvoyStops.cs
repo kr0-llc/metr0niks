@@ -97,7 +97,7 @@ namespace Hardlight.Sim
                     var pp = DistrictProfile.Foundry.PodPad; layTruckPod(pp.CX, pp.CZ, 0f);
                     break;
                 case StopKind.Dock:
-                    if (!resumed) DockFill = 0f;
+                    if (!resumed) { DockFill = 0f; raceDockReached(); }   // GDD-D161: reaching the dock adds a stop's time (the unloading)
                     ckDock = DockFill >= Tune.DockCheckpointAt;
                     break;
             }
@@ -110,8 +110,10 @@ namespace Hardlight.Sim
             int pay = (int)Math.Round(Tune.StopPay * scrapScale);
             payAll(pay); repairTruck(Tune.StopRepair);
             Emit(HlEv.StopDone, i, pay, Truck.X, Truck.Y, Truck.Z);
-            lastDone = i; NextStop = i + 1; CurStop = -1; Calm = Math.Max(Calm, Tune.StopLull);
+            lastDone = i; NextStop = nextLiveStop(i + 1); CurStop = -1; Calm = Math.Max(Calm, Tune.StopLull);   // GDD-D161: the truck rolls past a skipped stop
             if (i == Tune.ActStart1) { shuntPend = true; restT = 0; startAct(2); }   // the shunt calm starts on a clear field or after RestClearAfter
+            else if (i == Tune.Act3After && Act < 3) startAct(3);                    // GDD-D161: act 3 from the fork
+            raceStopDone(i);                                                         // the stop's time on the clock; the pickup after the fork
             makeCheckpoint(0, i);
         }
 
@@ -121,6 +123,7 @@ namespace Hardlight.Sim
             Delivered = true; CurStop = -1; NextStop = LastStopIdx + 1;
             int pay = (int)Math.Round(Rules.ConvoyDelivery * scrapScale);
             payAll(pay);
+            raceDelivered();   // GDD-D161: the clock stops and the time left pays
             var d = Level.Mission.Dock; ExitX = d[0] + Tune.ExitDx; ExitZ = d[2] + Tune.ExitDz; ExitLit = true;
             Emit(HlEv.ConvoyDelivered, pay, 0, ExitX, Truck.Y, ExitZ);
         }
@@ -170,7 +173,7 @@ namespace Hardlight.Sim
             for (int i = 0; i < Mechs.Count; i++)
                 if (!Mechs[i].Dead && inputs != null && i < inputs.Length && inputs[i].Using && Dist2(Mechs[i].X, Mechs[i].Z, Truck.X, Truck.Z) <= Tune.ConsoleR * Tune.ConsoleR) hold = true;
             gateT = hold ? gateT + dt : 0f;
-            if (gateT >= Tune.DepotHold || StopT >= Tune.LoadOutWait) { CurStop = -1; NextStop = 1; startAct(1); }
+            if (gateT >= Tune.DepotHold || StopT >= Tune.LoadOutWait) { CurStop = -1; NextStop = 1; startAct(1); raceStart(); }   // GDD-D161: the IMPOUND clock starts as the truck leaves
         }
 
         // The ring rule (Capture and HeldControl): progress never drains and persists when the pilot steps away; an enemy in the ring (under RingHeightCap above the ground) freezes it;
@@ -351,7 +354,7 @@ namespace Hardlight.Sim
             }
             eliteHp = hpNow;
             DockLocked = lockOn && DockFill >= Tune.DockLockAt;
-            if (anyNearTruck() && !DockLocked)
+            if (anyNearTruck() && !DockLocked && !ClampOn)   // GDD-D161: a clamp pauses the unloading
             {
                 startShield();
                 float cap = lockOn ? Tune.DockLockAt : 1f;
@@ -386,7 +389,7 @@ namespace Hardlight.Sim
             if (n < 0) return false;
             var made = spawnGroup(kinds, Nav.NX[n], Nav.NZ[n], Nav.NY[n], first);
             if (made.Count == 0) return false;
-            if (first) { dockEliteId = 0; foreach (var e in made) if (e.Elite) { dockEliteId = e.Id; break; } }
+            if (first) { dockEliteId = 0; foreach (var e in made) if (e.Elite) { dockEliteId = e.Id; break; } clampFrom(made); }   // GDD-D161: the last load's lead walker is a clamper
             return true;
         }
 
@@ -406,17 +409,21 @@ namespace Hardlight.Sim
         {
             if (Truck == null) return;
             if (stop > 4) Branch = branch;
-            lastDone = stop - 1; NextStop = stop; CurStop = -1; Act = stop >= Tune.ActStart2 ? 3 : stop > Tune.ActStart1 ? 2 : 1;
+            lastDone = stop - 1; NextStop = stop; CurStop = -1; Act = stop >= Tune.ActStart2 || stop > Tune.Act3After ? 3 : stop > Tune.ActStart1 ? 2 : 1;
+            if (stop > 0) raceStart();   // the clock runs from the depot: a jump past it starts it (at RaceStart)
             if (stop > 3) BarOn = false;
             placeTruck(stopArc(stop)); reached = Math.Max(reached, stop - 1); Calm = 0; dropT = actInterval();
+            raceJumpMarks();   // GDD-D161: route markers behind the jump are passed with no add
             if (stop > 5) Truck.Loaded = true;
             beginStop(stop);
         }
 
         /// <summary>Dev and tests: the stop being worked counts as cleared (no pay, no checkpoint, no calm) and the truck is free to roll to the next.</summary>
-        public void DevConvoyLeave() { if (CurStop < 0) return; lastDone = CurStop; NextStop = CurStop + 1; CurStop = -1; }
+        public void DevConvoyLeave() { if (CurStop < 0) return; lastDone = CurStop; NextStop = nextLiveStop(CurStop + 1); CurStop = -1; }
         public int SegDrops => segCount;
         public float DockArc => stopArc(LastStopIdx);   // metres along the route to the dock
+        /// <summary>Metres along the route (the chosen branch) to stop `i`'s spot, a skipped one too.</summary>
+        public float StopArc(int i) => stopArc(i);
         public int SpillDrops => spillDrops;
         public int LastDrops => lastDrops;
         public bool LockBroken => lockBroken;

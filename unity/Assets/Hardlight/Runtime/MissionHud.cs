@@ -50,6 +50,7 @@ namespace Hardlight.Runtime.Mission
                 case 3: return "CONTESTED · CLEAR THE RING";
                 case 4: return valvesLeft > 0 ? "SLAG · SHOOT THE VALVES" : "CRUST FORMING";
                 case 5: return garrisonAlive ? "GATE SHUT · CLEAR THE GUARDS" : "HOLD E AT THE CONSOLE";
+                case 6: return "CLAMPED · SHOOT IT OFF";   // GDD-D161
                 default: return ForKind(kind);
             }
         }
@@ -128,6 +129,32 @@ namespace Hardlight.Runtime.Mission
         /// The armour bar's colour: bone on gunmetal, red under 30%, white for the flash after a hit.
         public static Color ArmourColour(float share, float flash) => flash > 0f ? Color.white : share < LowArmour ? Feel.HlPalette.GovGlow : StatePalette.Bone;
 
+        // ---- the Convoy race (GDD-D161, Slice A): a minimal functional read-out; the juicer's ConvoyRaceHud replaces it
+
+        public const float RaceTop = 196f;   // the clock line sits under the bark
+
+        /// The clock: "m:ss" (whole seconds, rounded up so 0:00 is overtime), or OVERTIME.
+        public static string RaceClock(bool overtime, float seconds)
+        {
+            if (overtime) return "OVERTIME";
+            int s = Mathf.Max(0, Mathf.CeilToInt(seconds));
+            return (s / 60) + ":" + (s % 60).ToString("D2");
+        }
+
+        /// The line under the clock: IMPOUND, or in overtime the budget and the fuse, and HOLDING while the local pilot holds.
+        public static string RaceSub(bool overtime, float budget, float fuse, bool holding)
+        {
+            if (!overtime) return "IMPOUND";
+            return "BUDGET " + Mathf.CeilToInt(Mathf.Max(0f, budget)) + " · FUSE " + Mathf.Max(0f, fuse).ToString("0.0") + (holding ? " · HOLDING" : "");
+        }
+
+        /// The bail card while the pickup is lit ("" when dark).
+        public static string BailCard(bool lit, float secondsLeft, int inRing, int alive)
+        {
+            if (!lit) return "";
+            return "BAIL OUT · HALF PAY · ALL HOLD E  " + Mathf.CeilToInt(Mathf.Max(0f, secondsLeft)) + "s  (" + inRing + "/" + alive + ")\nPUSH ON · FULL PAY + TIME LEFT";
+        }
+
         /// The current stamp's pulse, steady with reduced effects.
         public static float Pulse(float t, bool reduced) => reduced ? 1f : 0.65f + 0.35f * Mathf.Sin(t * Mathf.PI * 2f * PulseHz);
     }
@@ -137,7 +164,8 @@ namespace Hardlight.Runtime.Mission
     public sealed class MissionHud : MonoBehaviour
     {
         Canvas canvas; RectTransform root, strip, barkRoot, arrow;
-        Text title, chipText, barkText, toast, stopWord, truckWord;
+        Text title, chipText, barkText, toast, stopWord, truckWord, raceClock, raceSub, bailCard;
+        int raceKey = int.MinValue, bailKey = int.MinValue;
         Image plate, chip, progTrack, progFill, armTrack, armFill, track, marker;
         readonly Image[] stamp = new Image[MissionHudText.Stamps];
         readonly int[] stampShown = new int[MissionHudText.Stamps];
@@ -200,6 +228,10 @@ namespace Hardlight.Runtime.Mission
             barkRoot.anchoredPosition = new Vector2(0f, -MissionHudText.BarkTop);
             barkText = HlUi.Label(barkRoot, "TRUCK UNDER FIRE", 34, Feel.HlPalette.GovGlow, Vector2.zero, new Vector2(500f, 44f), TextAnchor.MiddleCenter, true, 2.5f);
             barkRoot.gameObject.SetActive(false);
+            // GDD-D161: the IMPOUND clock, overtime and the bail card (minimal; the juicer's pass replaces it)
+            raceClock = HlUi.Label(canvas.transform, "", 44, Color.white, Vector2.zero, new Vector2(300f, 52f), TextAnchor.MiddleCenter, true, 2.5f); Top(raceClock.rectTransform, 0f, MissionHudText.RaceTop);
+            raceSub = HlUi.Label(canvas.transform, "", 18, StatePalette.Bone, Vector2.zero, new Vector2(520f, 24f), TextAnchor.MiddleCenter, true, 1.5f); Top(raceSub.rectTransform, 0f, MissionHudText.RaceTop + 36f);
+            bailCard = HlUi.Label(canvas.transform, "", 20, Brand.Pink, Vector2.zero, new Vector2(700f, 52f), TextAnchor.MiddleCenter, true, 1.5f); Top(bailCard.rectTransform, 0f, MissionHudText.RaceTop + 70f);
             var a = HlUi.Img(canvas.transform, "truck arrow", HlUi.Down, Feel.HlPalette.GovGlow, Vector2.zero, new Vector2(46f, 40f), mid);
             arrow = a.rectTransform; arrow.gameObject.SetActive(false);
         }
@@ -238,7 +270,7 @@ namespace Hardlight.Runtime.Mission
         }
 
         /// Drops the progress and timers (a new raid).
-        public void Reset() { prog = 0f; shownProg = shownArm = -1f; hitAt = barkAt = -99f; sinceHit = 99f; toastT = flashT = 0f; shownTitle = shownChip = null; for (int i = 0; i < stampShown.Length; i++) stampShown[i] = -1; }
+        public void Reset() { raceKey = bailKey = int.MinValue; prog = 0f; shownProg = shownArm = -1f; hitAt = barkAt = -99f; sinceHit = 99f; toastT = flashT = 0f; shownTitle = shownChip = null; for (int i = 0; i < stampShown.Length; i++) stampShown[i] = -1; }
 
         /// One frame. `show` is the caller's hide rules (raid playing, not an Uplink, no free camera, the street shown); `cam` may be null.
         public void Tick(float dt, Raid r, int local, bool show, Camera cam)
@@ -284,6 +316,20 @@ namespace Hardlight.Runtime.Mission
             }
             marker.rectTransform.anchoredPosition = new Vector2((MissionHudText.TruckFrac(r) - 0.5f) * 680f, 0f);
             marker.color = ConvoyLook.Lamp(t.Rolling, t.Why);
+
+            // the race (GDD-D161): rebuilt only when a shown number changes (no per-frame strings)
+            bool holding = local >= 0 && local < r.Mechs.Count && r.Overtime && r.Holds(r.Mechs[local]);
+            int key = r.Overtime ? -1 - (Mathf.CeilToInt(r.OtBudget) * 1000 + Mathf.CeilToInt(r.OtFuse * 10f) * 2 + (holding ? 1 : 0)) : Mathf.CeilToInt(r.RaceT);
+            if (key != raceKey)
+            {
+                raceKey = key;
+                raceClock.text = MissionHudText.RaceClock(r.Overtime, r.RaceT);
+                raceSub.text = MissionHudText.RaceSub(r.Overtime, r.OtBudget, r.OtFuse, holding);
+                raceClock.color = r.Overtime || r.RaceT < 30f ? Feel.HlPalette.GovGlow : Color.white;
+            }
+            int alive = 0, inRing = 0; for (int i = 0; i < r.Mechs.Count; i++) { if (r.Mechs[i].Dead) continue; alive++; if (r.InBail(i)) inRing++; }
+            int bk = r.BailLit ? Mathf.CeilToInt(r.BailT) * 100 + inRing * 10 + alive : -1;
+            if (bk != bailKey) { bailKey = bk; bailCard.text = MissionHudText.BailCard(r.BailLit, r.BailT, inRing, alive); }
 
             // the checkpoint toast
             if (toastT > 0f) { toastT -= dt; if (toastT <= 0f) toast.gameObject.SetActive(false); else if (!toast.gameObject.activeSelf) toast.gameObject.SetActive(true); }
