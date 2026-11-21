@@ -79,6 +79,8 @@ namespace Hardlight.Runtime.Feel
             // Smarter mobs (GDD-D145, D146, D147): their sound and looks are MobAiFx's, placed at the machine that makes them (the generic Where would put them at the
             // local mech's feet), so the table is silent for them. The call's roar (BossTell B 6) and the drones' landing (BossCall X2 1) keep the roster's roar out too.
             if (MobCues.Owns(e)) return default;
+            // The Foundry hazards (slice 8): the pools, vents, steam, the chimney and a slag pulse on a mech (MechHit B 8, no flash per pulse) are HazardFx's.
+            if (HazardCues.Owns(e)) return default;
             switch (e.Type)
             {
                 case HlEv.Shot:
