@@ -22,6 +22,10 @@ kr0 approved these on Oct 28 with the GDD-D55 round, so they are GDD rules now a
 
 ## 2. Ideas not adopted
 
+### Mech map and camera best practice (2026-11-21, from kr0's pasted guide)
+
+Five candidates from `research/2026-11-21-mech-map-camera-guide.md` section 3, none adopted: (1) a near-lens dither fade for view-only hanging signs, cables and kit glow (view only); (2) kit scale checks: human-scale anchor props never scaled, facades in three bands (0-4 m human floor, 4-12 m wall sign band, mass above), hanging-over-street clutter above 12 m; (3) chamfered building corners at fight-street crossings; (4) a step-up skyline with clean roof centres where a district has a roof route; (5) ledge forgiveness (auto-vault when a jet is 1 to 1.5 m short), only after the roof-camping fix and an exploit-hunter pass. Left out on purpose: the guide's camera boom and pivot (ours is higher and farther), traversal-sized dash and hover gaps, Rigidbody props in the sim (co-op determinism), Cinemachine, floating origin.
+
 ### Crackdown patrol cap on Convoy and Sabotage (2026-11-21, game-feel GF-7)
 
 The cap of 2 patrol units alive before the Uplink lights only exists on Uplink missions. A 15 to 20 minute Convoy that starts at tier 3 or 4 on the campaign meter could run the full patrol table the whole way. Idea: hold the same cap on Convoy and Sabotage until their last act. Not built; for kr0. Source: feedback/synthetic/game-feel/2026-11-21-campaign-crackdown-plan.md.

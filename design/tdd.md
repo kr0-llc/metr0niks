@@ -66,6 +66,7 @@ This is the general technical design of Metr0niks: the engineering rules every p
 | Rules | [GDD](gdd.md), general |
 | Build specifics (look, scale, controls, dev tools, status) | `design/prototypes/<name>.md` |
 | Technical design of a build | `design/prototypes/<name>-tdd.md` |
+| Map and camera best practice (reference, not rules) | `research/2026-11-21-mech-map-camera-guide.md` |
 | Retrieval over all of it | `npm run lore:ask`, `art:find`, `rag:context` (kinds `rule` and `prototype`) |
 | Agents | `.claude/agents/`, run by `.claude/skills/metr0niks-crew/SKILL.md` |
 
