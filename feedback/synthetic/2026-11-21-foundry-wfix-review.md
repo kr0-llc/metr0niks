@@ -29,3 +29,38 @@ Diff `6f6e2866..4010080a` on `claude/foundry-walkthrough-fixes` (43f9cc70 tech-a
 - **Landmark columns.** `KitCover.LandmarkColumns` measures towers on the live grid. If `look kit` is switched on after a drum has fallen, that tower can be missed (the result is cached per plan).
 - **Tower outline.** The implementer found the radius diagnosis did not hold. The tech-artist review should confirm the outline on the verifier's captures.
 - **`HlOutskirts.Make`.** It returns null materials when `HlPalette.Lit` is missing, so the cards would draw magenta. Skip the build instead.
+
+## Round 2 (reviewer, 2026-11-21)
+
+Diff `f13c83f7..181eb439`, art captures left out: c4200a54, e9de49b5, 1c76075d, look pass 6c86b305 (merged at 88f35968), 181eb439. Read only, no Unity. `npm test` passes on the tip.
+
+**Verdict: ship with fixes** (round 2 of 3). Both round-1 must-fixes and the should-fix are closed. What is left is docs plus one missed raid-start path.
+
+### Round 1 items
+- **1 Photo static (closed).** `HlPhoto.ResetOnLoad` runs at `SubsystemRegistration`. `HlPhoto.Clear()` runs at the top of `HlRunner.Restart` (`HlRunner.cs:233`) and raises `Cleared`. The console's `photoHud/Loop/Feel` are static now, and `PhotoRestore` is subscribed with `-=` before `+=`, so it is never added twice. Tests cover the attribute, the reset, and that Clear raises the event only when photo mode was on. The fixture's SetUp and TearDown save and restore `HlPhoto.On`, so no static leaks between tests.
+- **2 Beacon roof (closed).** `HardlightStrikeViewTests.cs:112` asserts at least one roof beacon on seed 4242.
+- **3 Lip walk (closed).** `LipSeed` generates at `LipAlert` 2, the raid and the District use the same alert, and the Inconclusive is now an assert.
+- **Gen strings (done).** `FoundryStructure.cs:523-564` sets `why` to `"-"` when no one is tracing. The value is still non-null, so the gate order and the single `Range` draw do not change.
+
+### Sim / Gen / Net
+The diff touches nothing in `Sim/` or `Net/`. Protocol stays 32 and no pin moved. `FoundryLandmarks.LipPlate` lives in Runtime (`DistrictView.Landmarks.cs`). It changes only which cells the landmark mesh replaces, and the sim keeps every voxel.
+
+### Render pass (BeaconLatePass)
+- **Holds.** It is enqueued from `beginCameraRendering` for Game cameras only. The `lateHooked` flag guards against a double add, and `Release` unhooks and clears `Items`; `Release` is reached from Bind, Clear and OnDestroy. Edit mode never hooks. It is not a renderer feature, so there is nothing to miss: with no URP renderer `?.` skips it, and with no intermediate texture it returns. There is no per-frame allocation. Event +3 comes after fog (+1) and field (+2) and before post. `DrawMesh` pass 0 is `PodBeacon`'s "Beacon" pass, with ZTest LEqual and no ZWrite against a read-only depth attachment. MSAA is off in both RP assets, so the colour and depth sample counts match. The pass uses no keyword and no compute, so it is fine on WebGL2.
+- **Watch.** The pass binds `activeDepthTexture` as an attachment and also declares `UseTexture(cameraDepthTexture)`. If a URP path ever aliases the two (depth priming or a copy-depth mode change), RenderGraph will reject the pass. The Beacon pass does not sample the depth texture, so drop the `UseTexture` line (`BeaconLatePass.cs:42`) unless the shader needs it. Also confirm on a WebGL capture with `strike 4242`.
+- If the shader falls back to `Sprites/Default`, pass 0 still draws.
+
+### Look pass
+Shader changes are `step` and `lerp` on existing uniforms, with no new keyword. Outskirts now has 3 submeshes and at most 12k triangles, matched by tests and by TDD s11. The camp ring and PadPaint hide in photo mode and come back after. The PadPaint is polled every `TickExtract`, so it also returns after `Clear`, and a test covers that.
+
+### SignAtlas
+No file in the diff touches `HardlightBuildingsLookTests.cs` or the sign atlas code, so the batch-only `SignAtlas_EntriesAreUpright` failure predates this branch.
+
+### Must fix (implementer)
+1. **TDD and BOARD are stale for 181eb439, c4200a54 and the PadPaint change.** `hardlight-tdd.md` s9 documents `ZoneFieldPass` and `HlLookFogPass` but not `BeaconLatePass`: add its event (`BeforeRenderingPostProcessing + HlFogRules.BeaconEvent` 3), why it exists, the depth handling, and that the renderer now carries only the ghost. Line 302's photo list should add the camp ring and the PadPaint ring, plus "a raid restart clears it (`HlPhoto.Clear`); reset on play start". BOARD has no round-2 implementer note.
+
+### Should fix
+2. **The co-op raid start does not clear photo mode.** `HlRunner.StartNetRaid` (`HlRunner.cs:396`) builds the raid without `HlPhoto.Clear()`, so a guest or host who typed `photo on` starts the net raid with the guides hidden. Add the same one-line clear and a test (or a comment saying why it is skipped).
+
+### Watch
+- `unity/Assets/TmpRec/` is untracked in the worktree. Keep it out of any commit.
