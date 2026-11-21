@@ -202,11 +202,31 @@ namespace Hardlight.Sim
         public const int CrackLateMul = 2;          // ... x2 once wave 4 is clear (the Uplink lit and on): the pressure to leave
         public const int CrackKillDrone = 1, CrackKillWalker = 3, CrackKillHeavy = 4, CrackKillElite = 6;   // noise per kill (drone and tick drone; walker; sniper and Bulwark; Elite). The boss: none
         public const int CrackChunk = 1, CrackSpan = 15, CrackAlert = 10, CrackBoard = 2;   // a broken chunk, a dropped span, a guarded site alerted, a torn propaganda board (GDD-D135)
-        public const int CrackMax = 1000;           // the meter stops here
-        public static readonly int[] CrackTiers = { 150, 300, 450, 600, 750 };   // the meter's points at tiers 1 to 5 (time alone: 2:30, 5:00, ...)
-        public static readonly float[] CrackEvery = { 0f, 40f, 30f, 24f, 18f, 12f };   // seconds between patrols, by tier (0: none)
-        public static readonly int[] CrackGroup = { 0, 1, 2, 2, 3, 3 };          // units a patrol, by tier
-        public static readonly int[] CrackCap = { 0, 2, 3, 4, 5, 6 };            // patrol units alive at most, by tier
+        // GDD-D154 (Accepted, kr0 2026-11-21): one meter for the whole campaign (CampaignSave.Crackdown); a raid starts at it (RulesProfile.CrackStart).
+        public const int CrackMax = 30000;          // the meter stops here (= CampaignSave.MaxCrackdown, test-pinned)
+        // The meter's points at tiers 1 to 8: 300, then one tier every 1,250 (GDD-D154 (3)); tiers 6 to 8 are q-crack-late's default (ops 4 to 6
+        // still climb). The arrays' length is the knob: trim every array below to 5 tiers (6 rows) for the other answer.
+        public static readonly int[] CrackTiers = { 300, 1550, 2800, 4050, 5300, 6550, 7800, 9050 };
+        public static readonly float[] CrackEvery = { 0f, 40f, 30f, 24f, 18f, 12f, 10f, 8f, 6f };   // seconds between patrols, by tier (0: none)
+        public static readonly int[] CrackGroup = { 0, 1, 2, 2, 3, 3, 3, 3, 3 };          // units a patrol, by tier (tiers 6 to 8 repeat tier 5's)
+        public static readonly int[] CrackCap = { 0, 2, 3, 4, 5, 6, 6, 6, 6 };            // patrol units alive at most, by tier (tiers 6 to 8 repeat tier 5's)
+        public const float CrackFirstMin = 30f;     // game-feel GF-5: no patrol lands in a raid's first 30 s, whatever the start tier
+        /// <summary>The tier of a meter at pts: the number of thresholds it has reached (0 to CrackTiers.Length). Pure; the HUD, the report and
+        /// the stop cards read it too.</summary>
+        public static int CrackTierOf(int pts)
+        {
+            int tier = 0;
+            while (tier < CrackTiers.Length && pts >= CrackTiers[tier]) tier++;
+            return tier;
+        }
+        /// <summary>How far a meter at pts is from its tier's threshold to the next one, 0..1 (the HUD bar). 1 at the top tier.</summary>
+        public static float CrackTierShare(int pts)
+        {
+            int tier = CrackTierOf(pts);
+            if (tier >= CrackTiers.Length) return 1f;
+            int lo = tier == 0 ? 0 : CrackTiers[tier - 1], hi = CrackTiers[tier];
+            return System.Math.Max(0f, System.Math.Min(1f, (pts - lo) / (float)(hi - lo)));
+        }
         public const int CrackWalkerTier = 2, CrackEliteTier = 4;               // a patrol leads with a walker from tier 2, with an Elite (one alive at a time) from tier 4
         public const float CrackLeash = 160f;       // a patrol unit this far from every living mech lifts off (no scrap)
 

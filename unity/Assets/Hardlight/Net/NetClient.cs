@@ -31,9 +31,12 @@ namespace Hardlight.Netplay
             Token = token; Name = name; Phase = NetPhase.Lobby; LastRecv = Clock(); LocalSlot = -1;
         }
 
-        public void SetLocal(string name, int level, int highest, Loadout loadout)
+        /// <summary>GDD-D154: this pilot's campaign Crackdown meter, sent as PilotSet's trailing int32 (the room plays at the highest).</summary>
+        public int Crack;
+
+        public void SetLocal(string name, int level, int highest, Loadout loadout, int crack = 0)
         {
-            Name = name; Level = level; Highest = highest; Loadout = loadout; SendSet();
+            Name = name; Level = level; Highest = highest; Loadout = loadout; Crack = Math.Max(0, Math.Min(CampaignSave.MaxCrackdown, crack)); SendSet();
         }
 
         public void SetReady(bool ready) { Ready = ready; SendSet(); }
@@ -45,7 +48,7 @@ namespace Hardlight.Netplay
         {
             if (!Welcomed || Phase != NetPhase.Lobby) return;
             Send(0, new W(MsgKind.PilotSet).Str(Name).I(Level).I(Highest).Bool(Ready).Str(Summary(Loadout)).Loadout(Loadout ?? Metr0niks.Core.Loadout.Starter())
-                .B((byte)(Dev ? 1 : 0)).Done());   // TDD-D50 (c): the trailing dev byte
+                .B((byte)(Dev ? 1 : 0)).I(Crack).Done());   // TDD-D50 (c): the trailing dev byte; GDD-D154: then the campaign meter
         }
 
         public void CancelReady() { Ready = false; if (Welcomed) Send(0, new W(MsgKind.Cancel).Done()); }
