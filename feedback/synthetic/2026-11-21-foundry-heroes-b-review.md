@@ -31,3 +31,19 @@ No creep. `DistrictView.Heroes.cs` changes only a log line. The `HlOutskirts` an
 ## Hand-back
 
 Implementer: items 1 (the test half; the HlRunner claim via the orchestrator), 2, 3, 4 and 5 (the test). Architect: items 1 (the docs), 5 (the numbers), 6 and the item 4 rule note. Tech-artist: item 7. Round 1 of 3.
+
+## Round 2 (reviewer, 2026-11-21; tip c0f8bef7, diff bdff97a8..HEAD minus art binaries)
+
+**Verdict: approve (0 must-fix).** `npm test` exit 0. No Unity run by me. No file under `Sim/`, `Gen/`, `Net/` or `Core/` in `git diff d5a5e540..HEAD`. Protocol 33.
+
+**Round-1 must-fix, closed.**
+1. K25 live lens: `ChaseCamera.Play*` (19 / 13 / 7.5 / 7 / FOV 60 / 68 under deck) and `RestPitch` 12 are exactly the literals `HlRunner.InkGrade` and both `Restart` paths set at d5a5e540 (diffed line by line). The field defaults (21 / 9.5 / 4.2 / 58) are unchanged and still overridden at runtime, so play is unchanged. The test projects every vertex through the live placement at pitch 12 and `HlLook.StartPitch` 5 and asserts against the panel edge, which is derived from `StrikeHud.BoxRect` / `MissionHudText.BoxRect`, not copied. s13 K25 and plan item 2 now say FOV 60.
+2. Slice A pin: `SliceA_MeshData_IsByteIdentical_ToMainD5a5e540` asserts an FNV-1a hash over V, N, C, UV and the Set and Glow triangles below `V1[PipeRun]`. I cannot verify by hand that 0xf47989e6fd8d4c50 came from d5a5e540 (BOARD says a renamed copy was built in batch). The verifier should spot-check this once: check out d5a5e540's `FoundryHeroes.cs`, run `MeshHash`, and compare.
+
+**Should-fix 3-7: closed.** `DomeBlockedPoint` is asserted blocked, with 2 or more eye hits required. The uplink check is now a body ray test that is checked both ways (the rule change still needs the architect to accept it). K21(d) is asserted. The docs are refreshed. Outskirts: `KeepOutGrow` is signed off with a logged before/after, and the plant halo test checks both ways that no card moves.
+
+**Notes (not blocking).**
+- Margins are thin: tower A clears the panel by 2 px past the 8 px margin, the dome by 4 px. Any lens or HUD retune in slices C and D will trip K25 first. That is intended, but the architect should know.
+- The pair cannot be seen from north 140 and north 260 (orchestrator accepted this: they read from jets and high views). Follow-up for kr0/architect: K25 passes there only on framing, not on line of sight.
+- `HlOutskirts.PlantHaloOn` and `KeepOutGrow` are public static mutable fields that tests toggle (restored in `finally`). This is view-only, but a test that fails between the set and the `finally` cannot leak state, so it is fine. Keep them out of runtime menus unless they are saved.
+- BOARD lines 125 and 174 (slice A item 3, view item V) still say "FOV 58". They are history, but the gdd-keeper or architect should fix them at the next trim.
