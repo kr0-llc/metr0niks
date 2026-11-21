@@ -22,6 +22,14 @@ kr0 approved these on Oct 28 with the GDD-D55 round, so they are GDD rules now a
 
 ## 2. Ideas not adopted
 
+### Convoy ideas from kr0's pasted guide (2026-11-21, not adopted)
+
+kr0 pasted an escort design guide (playtest thread, 2026-11-21). Sorted against the Convoy race ([GDD-D161](../decisions/gdd-decisions.md)), which is built on branch `claude/project-thread-6b4tfn`, not yet on main.
+- **Adopt (recommended next Convoy pass):** (1) **Floor it:** after the fork the truck goes into an IMPOUND alarm run, faster and unable to stop, and pilots must race ahead to clear barricades and clampers; this replaces the two route markers on the dull 715 to 855 m last leg. (2) **Paint for the truck:** the truck carries a point-defence gun that fires only at an enemy a pilot has Pinged (the Ping exists). (3) **Driver radio:** the driver calls threats and stalls ("walker on the catwalk", "clamp on, get it off"), plus visible damage states at about two thirds and one third armour (a blown tyre or engine smoke); views and barks first.
+- **Adapt:** a **pit-stop aura** within 12 m of the truck that vents heat faster and charges the heavy weapon, but restores no armour (armour stays scarce within an op, GDD-D158); **crane drops**, where shooting a gantry hook drops its load on pursuers (fits the existing crane gate; later, with the Foundry hazards); the risk/reward **fork** and **gatehouse holds** already exist as the route branch and stops.
+- **Drop for now:** the tow cable (clamps already make the stalled-truck beat), conveyor shortcuts, steam that breaks missile locks (no lock-ons in the game; the hazards thread owns steam vents), and floodlights that blind snipers (no light or stealth system).
+- **Answers to the guide's questions:** the mechs are fast and dash-heavy (a dash carries about 10 m, closer to Armored Core than MechWarrior). The truck's cargo has no lore yet.
+
 ### Mech map and camera best practice (2026-11-21, from kr0's pasted guide)
 
 Five candidates from `research/2026-11-21-mech-map-camera-guide.md` section 3, none adopted: (1) a near-lens dither fade for view-only hanging signs, cables and kit glow (view only); (2) kit scale checks: human-scale anchor props never scaled, facades in three bands (0-4 m human floor, 4-12 m wall sign band, mass above), hanging-over-street clutter above 12 m; (3) chamfered building corners at fight-street crossings; (4) a step-up skyline with clean roof centres where a district has a roof route; (5) ledge forgiveness (auto-vault when a jet is 1 to 1.5 m short), only after the roof-camping fix and an exploit-hunter pass. Left out on purpose: the guide's camera boom and pivot (ours is higher and farther), traversal-sized dash and hover gaps, Rigidbody props in the sim (co-op determinism), Cinemachine, floating origin.
