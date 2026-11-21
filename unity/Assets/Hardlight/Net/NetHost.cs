@@ -190,18 +190,18 @@ namespace Hardlight.Netplay
         // and rejoins this room (or its next lobby) takes the host's result for that raid, sent on its Welcome. Keyed by the pilot's token (its
         // slot's identity across a reconnect and a restart); a raid the pilot plays again replaces it (BeginRaid clears it).
         public const byte EndNone = 0, EndExtracted = 1, EndLost = 2;
-        public struct RoomEnd { public byte End; public int Op, Step; }
+        public struct RoomEnd { public byte End; public int Op, Step, Crack; }   // Crack: the raid's end meter (round 5)
         readonly Dictionary<string, RoomEnd> endOf = new Dictionary<string, RoomEnd>();
         int raidOp, raidStep;
         readonly List<string> raidTokens = new List<string>();   // the raid's guests at its start (a dropped slot's token is blanked after its 60 s)
 
         /// <summary>The host's raid ended (HlGame: an extract, EndExtracted; a team wipe, EndLost), called on the end tick before EndRaid drops
-        /// the pilots who left: every guest slot of the raid, connected or dropped, gets the result with the raid's op step (0, 0 a climb room).
+        /// the pilots who left, with the raid's end meter (Raid.CrackdownPts): every guest slot of the raid, connected or dropped, gets the result with the raid's op step (0, 0 a climb room).
         /// A host who quits closes the room instead (a mission the host ended keeps the guest's op).</summary>
-        public void RecordEnd(byte end)
+        public void RecordEnd(byte end, int crack = 0)
         {
             if (Phase != NetPhase.Raid || (end != EndExtracted && end != EndLost)) return;
-            foreach (var t in raidTokens) endOf[t] = new RoomEnd { End = end, Op = raidOp, Step = raidStep };
+            foreach (var t in raidTokens) endOf[t] = new RoomEnd { End = end, Op = raidOp, Step = raidStep, Crack = Math.Max(0, Math.Min(CampaignSave.MaxCrack, crack)) };
         }
         /// <summary>The recorded result for a pilot token (End 0: none).</summary>
         public RoomEnd EndFor(string token) => token != null && endOf.TryGetValue(token, out var e) ? e : default;
@@ -505,7 +505,7 @@ namespace Hardlight.Netplay
             else PilotList[slot].Connected = true;
             slotOf[peer] = slot; tokenOf[peer] = token; dirty = true; CountdownLeft = -1;
             var e = EndFor(token);   // protocol 33 (round 4): how this pilot's last raid in the room ended, for a pilot who missed its end
-            Send(peer, new W(MsgKind.Welcome).I(slot).Str(BuildId).B(e.End).I(e.Op).I(e.Step).Done());
+            Send(peer, new W(MsgKind.Welcome).I(slot).Str(BuildId).B(e.End).I(e.Op).I(e.Step).I(e.Crack).Done());
         }
 
         // ---- hashes (plan 2.5)

@@ -36,11 +36,12 @@ namespace Hardlight.Netplay
         public int CrackOp, Crack;
 
         // GDD-D158 round 4 (EX-1, EX-2): the host's recorded result of this pilot's last raid in the room, from the Welcome of a rejoin.
-        byte roomEnd; int roomEndOp, roomEndStep;
-        /// <summary>Takes the host's recorded result once (end NetHost.EndExtracted or EndLost; op 0 a climb room). False when none came.</summary>
-        public bool TakeRoomEnd(out byte end, out int op, out int step)
+        byte roomEnd; int roomEndOp, roomEndStep, roomEndCrack;
+        /// <summary>Takes the host's recorded result once (end NetHost.EndExtracted or EndLost; op 0 a climb room; crack the raid's end meter).
+        /// False when none came.</summary>
+        public bool TakeRoomEnd(out byte end, out int op, out int step, out int crack)
         {
-            end = roomEnd; op = roomEndOp; step = roomEndStep; roomEnd = 0;
+            end = roomEnd; op = roomEndOp; step = roomEndStep; crack = roomEndCrack; roomEnd = 0;
             return end != 0;
         }
 
@@ -100,8 +101,8 @@ namespace Hardlight.Netplay
                     Rejected = (NetErr)r.I(); RejectedBuild = r.Str();
                     Say(Rejected.Value, RejectedBuild, BuildId); End(Rejected.Value); T.Shutdown(); break;
                 case MsgKind.Welcome:
-                    LocalSlot = r.I(); r.Str(); Welcomed = true;
-                    if (r.More) { byte e = r.B(); int op = r.I(), step = r.I(); if (e == NetHost.EndExtracted || e == NetHost.EndLost) { roomEnd = e; roomEndOp = op; roomEndStep = step; } }   // protocol 33 (round 4)
+                    LocalSlot = r.I(); r.Str(); Welcomed = true; roomEnd = 0;   // round 5: every Welcome replaces the last one's result, so none outlives it
+                    if (r.More) { byte e = r.B(); int op = r.I(), step = r.I(), crack = r.More ? r.I() : 0; if (e == NetHost.EndExtracted || e == NetHost.EndLost) { roomEnd = e; roomEndOp = op; roomEndStep = step; roomEndCrack = Math.Max(0, Math.Min(CampaignSave.MaxCrack, crack)); } }   // protocol 33 (round 4, the meter round 5)
                     SendSet(); break;
                 case MsgKind.Lobby:
                     HostInLobby = true;

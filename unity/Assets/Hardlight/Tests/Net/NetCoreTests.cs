@@ -98,7 +98,7 @@ namespace Hardlight.Tests
                     if (Probe != null) { if (!Probes.ContainsKey(p)) Probes[p] = new Dictionary<int, int>(); Probes[p][r.Tick] = Probe(r); }
                     var rr = r; var pp = p;
                     p.AfterStep(r.Tick, () => { var h = rr.StateHash(); Hashes[pp][rr.Tick] = h; return h; });
-                    if (EndAt > 0 && r.Tick >= EndAt) { if (p is NetHost h) { if (HostEnd != 0) h.RecordEnd(HostEnd); h.EndRaid(); break; } else if (!EndOnlyHost) { ((NetClient)p).EndRaid(); break; } }
+                    if (EndAt > 0 && r.Tick >= EndAt) { if (p is NetHost h) { if (HostEnd != 0) h.RecordEnd(HostEnd, r.CrackdownPts); h.EndRaid(); break; } else if (!EndOnlyHost) { ((NetClient)p).EndRaid(); break; } }
                 }
             }
 
@@ -847,16 +847,16 @@ namespace Hardlight.Tests
         public void AGuestWhoDropped_AndRejoinsAfterAWipe_IsToldTheRaidWasLost()
         {
             var rig = new Rig(); var again = DropThenRejoinAfterTheEnd(rig, "tok-wipe", NetHost.EndLost);
-            Assert.IsTrue(again.TakeRoomEnd(out var end, out int op, out int step));
-            Assert.AreEqual(NetHost.EndLost, end); Assert.AreEqual(2, op); Assert.AreEqual(2, step, "the raid's op step, as at its start");
-            Assert.IsFalse(again.TakeRoomEnd(out _, out _, out _), "taken once");
+            Assert.IsTrue(again.TakeRoomEnd(out var end, out int op, out int step, out int crack));
+            Assert.AreEqual(NetHost.EndLost, end); Assert.AreEqual(2, op); Assert.AreEqual(2, step, "the raid's op step, as at its start"); Assert.AreEqual(rig.Raids[rig.Host].CrackdownPts, crack, "the raid's end meter");
+            Assert.IsFalse(again.TakeRoomEnd(out _, out _, out _, out _), "taken once");
         }
 
         [Test]
         public void AGuestWhoDropped_AndRejoinsAfterAnExtract_IsToldItExtracted()
         {
             var rig = new Rig(); var again = DropThenRejoinAfterTheEnd(rig, "tok-out", NetHost.EndExtracted);
-            Assert.IsTrue(again.TakeRoomEnd(out var end, out int op, out _));
+            Assert.IsTrue(again.TakeRoomEnd(out var end, out int op, out _, out _));
             Assert.AreEqual(NetHost.EndExtracted, end); Assert.AreEqual(2, op);
             Assert.AreEqual(NetHost.EndExtracted, rig.Host.EndFor("tok-out").End); Assert.AreEqual(NetHost.EndNone, rig.Host.EndFor("someone").End);
         }
@@ -865,9 +865,21 @@ namespace Hardlight.Tests
         public void ARaidWithNoRecordedEnd_SendsNoResult()   // the room ended without a result (a raid that banked nothing): the op stays as it was
         {
             var rig = new Rig(); var again = DropThenRejoinAfterTheEnd(rig, "tok-none", NetHost.EndNone);
-            Assert.IsFalse(again.TakeRoomEnd(out _, out _, out _));
+            Assert.IsFalse(again.TakeRoomEnd(out _, out _, out _, out _));
             var fresh = new Rig(); var c = fresh.Add("tok-new"); fresh.Run(0.5);
-            Assert.IsTrue(c.Welcomed); Assert.IsFalse(c.TakeRoomEnd(out _, out _, out _), "a first join carries none");
+            Assert.IsTrue(c.Welcomed); Assert.IsFalse(c.TakeRoomEnd(out _, out _, out _, out _), "a first join carries none");
+        }
+
+        [Test]
+        public void ALaterWelcome_WithNoRecord_DropsAnUntakenResult()   // review round 2 item 4: no stale result outlives a Welcome
+        {
+            var rig = new Rig(); var c = rig.Add("tok-stale"); rig.Run(0.5); Assert.IsTrue(c.Welcomed);
+            var ht = rig.Wires[rig.Host]; int to = rig.Wires[c].LocalId;
+            ht.Send(to, new W(MsgKind.Welcome).I(1).Str(HlBuild.Id).B(NetHost.EndLost).I(2).I(0).I(900).Done()); rig.Run(0.2);
+            ht.Send(to, new W(MsgKind.Welcome).I(1).Str(HlBuild.Id).Done()); rig.Run(0.2);
+            Assert.IsFalse(c.TakeRoomEnd(out _, out _, out _, out _), "the later Welcome had no result, so the earlier one is gone");
+            ht.Send(to, new W(MsgKind.Welcome).I(1).Str(HlBuild.Id).B(NetHost.EndLost).I(2).I(0).I(900).Done()); rig.Run(0.2);
+            Assert.IsTrue(c.TakeRoomEnd(out var e, out int op, out _, out int crack)); Assert.AreEqual(NetHost.EndLost, e); Assert.AreEqual(2, op); Assert.AreEqual(900, crack);
         }
 
         [Test]
