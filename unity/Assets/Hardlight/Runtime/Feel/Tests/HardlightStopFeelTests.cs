@@ -384,5 +384,153 @@ namespace Hardlight.Tests
             tells.OnSim(Hit(walker, 0), raid); tells.Mobs.Tick(0.016f, raid);
             Assert.AreEqual(0, tells.Mobs.WeakHits); Assert.AreEqual(0, tells.Mobs.ActiveWeakMarks);
         }
+
+        // ---- GDD-D158 (juicer 2026-11-21): the open-ended strip and the tier 5+ beat
+
+        [Test]
+        public void TheStrip_LightsATickATier_AllEightPastEight_AndNamesAnyTier()
+        {
+            Assert.AreEqual(0, CrackdownStrip.LitTicks(0)); Assert.AreEqual(3, CrackdownStrip.LitTicks(3));
+            Assert.AreEqual(8, CrackdownStrip.LitTicks(8)); Assert.AreEqual(8, CrackdownStrip.LitTicks(40));
+            Assert.AreEqual("CRACKDOWN · TIER 40", CrackdownStrip.Label(40));
+        }
+
+        [Test]
+        public void TheHardLook_StartsAtTierFive_WhereEnemiesLandTougher()
+        {
+            Assert.IsFalse(CrackdownStrip.Hard(4)); Assert.IsTrue(CrackdownStrip.Hard(5)); Assert.IsTrue(CrackdownStrip.Hard(12));
+            Assert.AreEqual(HlTune.CrackScaleFrom, 5);
+        }
+
+        [Test]
+        public void ATierFivePlusPulse_IsStrongerAndLonger_ButStillOneBeat()
+        {
+            Assert.AreEqual(1.5f, CrackdownStrip.Pulse(0f, false, true), 1e-4f); Assert.Greater(CrackdownStrip.Pulse(0f, false, true), CrackdownStrip.Pulse(0f, false));
+            Assert.Greater(CrackdownStrip.Pulse(0.7f, false, true), 1f); Assert.AreEqual(1f, CrackdownStrip.Pulse(CrackdownStrip.HardPulseTime, false, true), 1e-4f);
+            Assert.LessOrEqual(CrackdownStrip.Pulse(0f, false, true), UiMotion.MaxScale + 1e-4f, "inside the UI's scale cap");
+            float last = CrackdownStrip.Glow(0f, false, true); Assert.AreEqual(CrackdownStrip.HardGlowPeak, last, 1e-4f); Assert.LessOrEqual(last, 0.8f);
+            for (float t = 0f; t < 1.5f; t += 0.01f) { float a = CrackdownStrip.Glow(t, false, true); Assert.LessOrEqual(a, last + 1e-5f, "one fade, never a strobe"); last = a; }
+        }
+
+        [Test]
+        public void ATierFivePlusPulse_IsStillUnderReducedEffects_AndItsGlowAtAThird()
+        {
+            Assert.AreEqual(1f, CrackdownStrip.Pulse(0f, true, true));
+            Assert.AreEqual(CrackdownStrip.HardGlowPeak * 0.35f, CrackdownStrip.Glow(0f, true, true), 1e-4f);
+        }
+
+        [Test]
+        public void ReachingTierFive_PulsesHard_AndTurnsThePlateRed()
+        {
+            var meter = Strip(); var r = StartingAt(HlTune.CrackTierAt(4));
+            meter.Tick(r, 0.05f, false); meter.Tick(r, 1f, false);
+            Assert.AreEqual(4, meter.TierShown); Assert.IsFalse(meter.HardShown, "tier 4: the plain plate");
+            r.DevCrackdown(HlTune.CrackTierAt(5));
+            meter.Tick(r, 0.05f, false);
+            Assert.AreEqual(5, meter.TierShown); Assert.IsTrue(meter.HardPulsing); Assert.IsTrue(meter.HardShown);
+            Assert.Greater(meter.ScaleShown, 1.4f, "the stronger beat");
+        }
+
+        [Test]
+        public void ATierFourTierUp_KeepsTheOrdinaryPulse()
+        {
+            var meter = Strip(); var r = StartingAt(HlTune.CrackTierAt(3));
+            meter.Tick(r, 0.05f, false); meter.Tick(r, 1f, false);
+            r.DevCrackdown(HlTune.CrackTierAt(4)); meter.Tick(r, 0.0f, false);
+            Assert.AreEqual(4, meter.TierShown); Assert.IsFalse(meter.HardPulsing); Assert.AreEqual(1.3f, meter.ScaleShown, 1e-3f);
+        }
+
+        [Test]
+        public void ADropAtTierSix_IsSilent_ButWearsTheRedPlate()
+        {
+            var meter = Strip(); meter.Tick(StartingAt(HlTune.CrackTierAt(6)), 0.05f, false);
+            Assert.IsTrue(meter.DropPulsing); Assert.IsFalse(meter.HardPulsing, "the drop pulse stays the quiet one");
+            Assert.IsTrue(meter.HardShown); Assert.IsFalse(meter.EdgeGlow.gameObject.activeSelf);
+        }
+
+        // ---- GDD-D158: OP LOST names what is lost and what is kept
+
+        [Test]
+        public void OpLost_NamesTheRouteTheTierAndThePlans_AsLost()
+        {
+            var d = ReportScreen.OpDestroyedLines(new ReportScreen.Snap { Carried = 40 }, new OpStamp { OpId = 2, Step = 2, Kind = StepKind.Convoy, Alert = 2 }, 0, 300, HlTune.CrackTierAt(5) + 10, true);
+            StringAssert.Contains("40 mission scrap", d.lost); StringAssert.Contains("the op's route", d.lost);
+            StringAssert.Contains("Crackdown TIER 5", d.lost); StringAssert.Contains("Stolen plans", d.lost);
+            StringAssert.StartsWith("OP LOST · BACK TO STEP 1", d.reached);
+        }
+
+        [Test]
+        public void OpLost_NoMeterAndNoPlans_SaysNeither()
+        {
+            var d = ReportScreen.OpDestroyedLines(new ReportScreen.Snap { Carried = 0 }, new OpStamp { OpId = 1, Step = 0, Kind = StepKind.Uplink, Alert = 1 }, 0, 0);
+            StringAssert.DoesNotContain("Crackdown", d.lost); StringAssert.DoesNotContain("plans", d.lost);
+        }
+
+        [Test]
+        public void OpLost_ListsEverythingKept()
+        {
+            string k = ReportScreen.OpLostKept(340);
+            foreach (var w in new[] { "340 banked scrap", "parts", "vows", "stall goods", "unlocks", "collection" }) StringAssert.Contains(w, k);
+        }
+
+        // ---- GDD-D158: the city map's op meter
+
+        [Test]
+        public void TheCityMapLine_NamesTheOpAndItsTier()
+        {
+            Assert.AreEqual("OP 2 · CRACKDOWN · TIER 0", CityMapScreen.CrackLine(2, 0));
+            Assert.AreEqual("OP 3 · CRACKDOWN · TIER 5", CityMapScreen.CrackLine(3, HlTune.CrackTierAt(5)));
+        }
+
+        // ---- GDD-D158 (5): the weak-point lore on the monster page
+
+        [Test]
+        public void EveryPlansLoreKey_HasItsPlaceholderPage()
+        {
+            for (int u = 0; u < Collection.PlansLoreTypes; u++)
+            {
+                Assert.IsTrue(CollectionScreen.PlansLore(u).HasValue, Collection.PlansLoreKey(u));
+                StringAssert.StartsWith("<b>", CollectionScreen.PlansSection(u));
+            }
+            Assert.IsFalse(CollectionScreen.PlansLore(-1).HasValue);
+        }
+
+        [Test]
+        public void EveryMonsterCard_MapsToItsOwnPlansType()
+        {
+            Assert.AreEqual(Collection.Monsters, CollectionScreen.PlansUnitOfMonster.Length);
+            Assert.AreEqual(Collection.Monsters, new System.Collections.Generic.HashSet<int>(CollectionScreen.PlansUnitOfMonster).Count);
+            Assert.AreEqual((int)Stops.Unit.Walker, CollectionScreen.PlansUnitOfMonster[System.Array.IndexOf(Collection.MonsterIds, "walker")]);
+            Assert.AreEqual((int)Stops.Unit.Warden, CollectionScreen.PlansUnitOfMonster[System.Array.IndexOf(Collection.MonsterIds, "warden")]);
+        }
+
+        CollectionScreen MonstersWith(int plansLore)
+        {
+            var c = new Campaign(CampaignSave.NewCampaign(7)); c.Save.Records.PlansLore = plansLore;
+            go = new GameObject("game"); var g = go.AddComponent<HlGame>(); g.Campaign = c;
+            var cs = CollectionScreen.Create(g); cs.Show(true); cs.SetTab(CollectionScreen.Tab.Monsters);
+            return cs;
+        }
+
+        [Test]
+        public void AMonsterPage_ShowsThePlansSection_OnlyOnceThePlansLoreIsSet()
+        {
+            int walker = System.Array.IndexOf(Collection.MonsterIds, "walker"), bulwark = System.Array.IndexOf(Collection.MonsterIds, "bulwark");
+            var cs = MonstersWith(1 << (int)Stops.Unit.Walker);
+            Assert.IsTrue(cs.CardShowsPlans(walker)); Assert.AreEqual(CollectionScreen.PlansSection((int)Stops.Unit.Walker), cs.CardLine(walker));
+            Assert.IsFalse(cs.CardShowsPlans(bulwark)); StringAssert.DoesNotContain("<b>", cs.CardLine(bulwark));
+        }
+
+        [Test]
+        public void EveryPlansSection_FitsItsCard()
+        {
+            var cs = MonstersWith(Collection.PlansLoreMaskAll);
+            Canvas.ForceUpdateCanvases();
+            for (int i = 0; i < Collection.Monsters; i++)
+            {
+                var t = cs.CardLineText(i);
+                Assert.LessOrEqual(t.preferredHeight, t.rectTransform.rect.height + 0.5f, Collection.MonsterIds[i] + "'s plans overflow the card");
+            }
+        }
     }
 }
