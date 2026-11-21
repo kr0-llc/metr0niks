@@ -8,8 +8,8 @@ using NUnit.Framework;
 
 namespace Hardlight.Tests
 {
-    // The Foundry hazards (GDD-D131, build plan slice 8, BOARD "Foundry hazards: plan"): slag vats and pools, the chimney's topple, steam vents,
-    // the Convoy's standing gallery. One rule per test. Pure sim (Hardlight.Sim, Hardlight.Gen, Metr0niks.Core): it runs under NUnitLite too.
+    // The Foundry hazards (GDD-D131, build plan slice 8, BOARD "Foundry hazards: plan" and its Delta): slag vats and 6 m pools (GDD-D160), the
+    // chimney's topple, supports that fall only to a Sabotage charge (GDD-D159); steam was dropped (GDD-D158). One rule per test. Pure sim (Hardlight.Sim, Hardlight.Gen, Metr0niks.Core): it runs under NUnitLite too.
     public class HardlightHazardTests
     {
         const float Hz = 60f;
@@ -26,11 +26,11 @@ namespace Hardlight.Tests
             return r;
         }
 
-        // A Foundry Uplink with no waves: the vents, nothing else moving.
-        static Raid Yard(int players = 1, Action<MissionTune> tune = null, RaidRule rule = RaidRule.None, RulesProfile rules = null)
+        // A Foundry Uplink with no waves.
+        static Raid Yard(int districtSeed = 4, int players = 1)
         {
-            var spec = RaidSpec.Uplink(2).With(s => { s.Profile = ProfileId.FoundryBelt; s.Rule = rule; if (tune != null) s.Tune = s.Tune.With(tune); });
-            var r = new Raid(spec, 77, players, false, 4, rules: rules);
+            var spec = RaidSpec.Uplink(2).With(s => { s.Profile = ProfileId.FoundryBelt; });
+            var r = new Raid(spec, 77, players, false, districtSeed);
             foreach (var m in r.Mechs) m.Armor = m.MaxArmor = 1e6f;
             r.Step(null);
             r.ClearEnemies();
@@ -61,16 +61,14 @@ namespace Hardlight.Tests
             return e;
         }
 
-        static SteamVent Vent0(Raid r) => r.Vents.First(v => v.Group == 0);
-
         // ---- the Undercity
 
         [Test] public void AnUndercityRaid_HasNoHazard_AndNoHazardEvent()
         {
             var r = new Raid(HlTune.Seed, 1, waves: true);
             Ticks(r, 600);
-            Assert.AreEqual(0, r.Pools.Count); Assert.AreEqual(0, r.Vents.Count); Assert.IsFalse(r.District.HasTopple);
-            Assert.IsFalse(r.Events.Any(e => e.Type >= HlEv.PoolStart && e.Type <= HlEv.SteamBlock), "no hazard event");
+            Assert.AreEqual(0, r.Pools.Count); Assert.IsFalse(r.District.HasTopple); Assert.AreEqual(0, r.District.Immune.Count);
+            Assert.IsFalse(r.Events.Any(e => e.Type >= HlEv.PoolStart && e.Type <= HlEv.ChimneyTopple), "no hazard event");
             Assert.AreEqual(0, r.Events.Count(e => e.Type == HlEv.MechHit && e.B == 8));
         }
 
@@ -98,20 +96,8 @@ namespace Hardlight.Tests
                 Run(r, 6f);
                 Assert.AreEqual(4, Count(r, HlEv.PoolStart), "seed " + seed);
                 Assert.AreEqual(4, DistinctVatPools(r), "one per vat, seed " + seed);
-            }
-        }
-
-        [Test] public void TheGallerysLegsShotOut_SpillFourPools_OnePerVat_Seeds1To20()
-        {
-            for (int seed = 1; seed <= 20; seed++)
-            {
-                var r = Strike(seed);
-                Assert.AreEqual(3, r.DevBreakGallery(0), "three legs, seed " + seed);
-                Run(r, 5f);
-                Assert.AreEqual(4, Count(r, HlEv.PoolStart), "seed " + seed);
-                Assert.AreEqual(4, DistinctVatPools(r), "seed " + seed);
-                Run(r, 10f);
-                Assert.AreEqual(4, Count(r, HlEv.PoolStart), "each vat spills once, seed " + seed);
+                Assert.IsTrue(r.Events.Where(e => e.Type == HlEv.PoolStart).All(e => e.X2 == 6f), "6 m pools (GDD-D160), seed " + seed);
+                Assert.IsTrue(r.Pools.All(p => p.X1 - p.X0 == 6 && p.Z1 - p.Z0 == 6));
             }
         }
 
@@ -264,30 +250,6 @@ namespace Hardlight.Tests
             return o.ToArray();
         }
 
-        [Test] public void AShotBase_LaysTheStackDownAlongItsFall_After1Point5And0Point8Seconds()
-        {
-            var r = Strike(players: 2); r.Dev.Freeze = true;
-            Assert.IsTrue(LaneSpot(r, Move.MechRadius, Move.MechHeight, out float mx, out float mz));
-            var m = r.Mechs[1]; Put(r, m, mx, mz); Assert.AreEqual(1f, m.Y, "the mech stands in the lane");
-            Assert.IsTrue(LaneSpot(r, HlTune.WalkerRadius, HlTune.WalkerHeight, out float wx, out float wz, mx + Move.MechRadius + HlTune.WalkerRadius + 1f));
-            var w = Stand(r, EnemyKind.Walker, wx, wz);
-            Put(r, r.Mechs[0], 300, 300);
-            var before = LaneCells(r);
-            int t0 = r.Tick;
-            Assert.IsTrue(r.DevTopple(0), "the support shot out");
-            float arm = m.Armor;
-            var (b0, b1, b2) = ToppleTicks(r, 200);
-            Assert.AreEqual(t0 + 1, b0, "the creak starts on the next tick");
-            Assert.AreEqual(b0 + (int)Math.Round(r.Tune.ChimneyCreak * Hz), b1, "the swing after 1.5 s");
-            Assert.AreEqual(b1 + (int)Math.Round(r.Tune.ChimneySwing * Hz), b2, "the lay-down after 0.8 s more");
-            AssertLaidDown(r, before);
-            Assert.IsFalse(w.Alive, "a walker under it is crushed");
-            Assert.AreEqual(arm - HlTune.LandMechDmg, m.Armor, 1e-3f, "a mech hurt once (a shot base: the landing's 30)");
-            Assert.AreEqual(1, r.Events.Count(e => e.Type == HlEv.MechHit && e.A == 1 && e.B == 2));
-            Assert.IsTrue(r.District.Solid(129, 16, 370), "the smelter's cells in the mixed chunk stay");
-            Assert.AreEqual(StrikeSite.Blown, r.Strikes[1].State, "nothing left to plant on: site 2 counts as blown");
-        }
-
         [Test] public void TheMechIsNotHurt_BeforeTheLayDown()
         {
             var r = Strike(players: 2); r.Dev.Freeze = true;
@@ -307,34 +269,20 @@ namespace Hardlight.Tests
         {
             var r = Strike(players: 2, tune: t => t.FuseTime = 1f);
             LaneSpot(r, Move.MechRadius, Move.MechHeight, out float x, out float z);
+            Assert.IsTrue(LaneSpot(r, HlTune.WalkerRadius, HlTune.WalkerHeight, out float wx, out float wz, x + Move.MechRadius + HlTune.WalkerRadius + 1f));
             var before = LaneCells(r);
             Assert.IsTrue(StrikePlant(r, 1, 0), "planted at the stack");
             var m = r.Mechs[1]; Put(r, m, x, z);
             Put(r, r.Mechs[0], 300, 300);
+            var w = Stand(r, EnemyKind.Walker, wx, wz); w.Stag = 1e6f; w.Cd = 99;
             float arm = m.Armor;
             var (b0, b1, b2) = ToppleTicks(r, 300);
-            Assert.Greater(b0, 0); Assert.AreEqual(b0 + 90, b1); Assert.AreEqual(b1 + 48, b2);
+            Assert.Greater(b0, 0); Assert.AreEqual(b0 + 90, b1, "the swing after 1.5 s"); Assert.AreEqual(b1 + 48, b2, "the lay-down after 0.8 s more");
             AssertLaidDown(r, before);
+            Assert.IsFalse(w.Alive, "a walker under it is crushed");
             Assert.AreEqual(arm - r.Tune.ChargeMechDmg, m.Armor, 1e-3f, "a charge's collapse hurts for ChargeMechDmg, once");
-        }
-
-        // EX-1: a shot upper chunk drops straight down, as today; it does not topple the stack or blow site 2.
-        [Test] public void ShootingTheStacksUpperChunks_DropsThemStraight_AndNeitherTopplesItNorBlowsSite2()
-        {
-            var r = Strike();
-            var grp = r.District.ToppleGroup.Select(id => r.District.Chunks[id]).ToList();
-            int topY = grp.Max(c => c.MinY);
-            var top = grp.First(c => c.MinY == topY && c.MinX >= 136);
-            int W = r.District.Grid.W, D = r.District.Grid.D;
-            bool Shoot(Chunk c) { int i = c.Cells[0]; return r.District.Damage(i % W, i / (W * D), (i / W) % D, c.Hp + 1f, 0); }
-            Assert.IsTrue(Shoot(top), "the top chunk shot away");
-            Run(r, 1f);
-            int midY = grp.Where(c => c.MinY < topY).Max(c => c.MinY) - 8;   // a whole layer below the top two: what stands on it is left hanging
-            foreach (var c in grp.Where(c => c.MinY == midY).ToList()) Assert.IsTrue(Shoot(c));
-            Run(r, 6f);
-            Assert.Greater(Count(r, HlEv.ChunkFall), 0, "what stood on it fell straight down");
-            Assert.AreEqual(0, Count(r, HlEv.ChimneyTopple)); Assert.AreEqual(-1, r.District.ToppleStep);
-            Assert.AreEqual(StrikeSite.Open, r.Strikes[1].State, "site 2 still stands");
+            Assert.AreEqual(1, r.Events.Count(e => e.Type == HlEv.MechHit && e.A == 1 && e.B == 2));
+            Assert.IsTrue(r.District.Solid(129, 16, 370), "the smelter's cells in the mixed chunk stay");
         }
 
         // EX-1: only the stack's support chunk or a ground-level chunk holding stack cells starts the fall; a smelter-only base block beside it never does.
@@ -385,245 +333,92 @@ namespace Hardlight.Tests
             Assert.IsTrue(r.ChimneyCracked, "a charge at site 2");
         }
 
-        // ---- the Convoy's gallery (EX-8)
+        // ---- supports fall only to a Sabotage charge (GDD-D159)
 
-        [Test] public void InAConvoy_TheGallerysLegsTakeNoDamage_AndACollapseDoesNotDropThem()
+        static Raid Kind(int k, int seed)
         {
-            var r = new Raid(RaidSpec.Convoy(2), 77, 1, true, 4);
-            r.Step(null);
+            if (k == 0) return Yard(seed);
+            Raid r;
+            if (k == 1) { r = new Raid(RaidSpec.Convoy(2), 77, 1, true, seed); r.Step(null); }
+            else r = Strike(seed);
+            foreach (var m in r.Mechs) m.Armor = m.MaxArmor = 1e6f;
+            return r;
+        }
+
+        // Every mission support (the gallery's legs, the stack's support, the pump house) and the stack, by its support and its top chunk.
+        static List<int> Standing(Raid r)
+        {
+            var d = r.District; var ids = new List<int>();
+            if (r.Level.Mission != null)
+                foreach (var m in r.Level.Mission.Marks)
+                    if (m.Kind == FoundryMarkKind.Support) { int id = d.SupportChunkAt(m.X, m.Z); if (id > District.GroundId && !ids.Contains(id)) ids.Add(id); }
+            if (d.HasTopple)
+            {
+                var grp = d.ToppleGroup.Select(id => d.Chunks[id]).ToList();
+                int top = grp.OrderByDescending(c => c.MaxY).ThenBy(c => c.Id).First().Id;
+                if (!ids.Contains(top)) ids.Add(top);
+                foreach (int id in d.ToppleTriggers) if (!ids.Contains(id)) ids.Add(id);
+            }
+            return ids;
+        }
+
+        [Test] public void GunfireAHeavyAndDirectDamage_LeaveEverySupportAndTheStackStanding_InAnUplinkAConvoyAndASabotage_Seeds1To20()
+        {
+            string[] kinds = { "Uplink", "Convoy", "Sabotage" };
+            for (int k = 0; k < 3; k++)
+                for (int seed = 1; seed <= 20; seed++)
+                {
+                    var r = Kind(k, seed); var d = r.District; string at = kinds[k] + " seed " + seed;
+                    Assert.IsTrue(d.HasTopple, "a stack, " + at);
+                    var ids = Standing(r);
+                    if (k > 0) Assert.GreaterOrEqual(ids.Count, 5, "three legs, the stack's support and the pump house at least, " + at);
+                    int W = d.Grid.W, D = d.Grid.D;
+                    foreach (int id in ids)
+                    {
+                        var c = d.Chunks[id];
+                        Assert.IsTrue(d.Immune.Contains(id), "immune: chunk " + id + ", " + at);
+                        int i = c.Cells[0], x = i % W, y = i / (W * D), z = (i / W) % D;
+                        Assert.IsFalse(d.Damage(x, y, z, HlTune.GunStruct, 0), "gunfire, " + at);
+                        Assert.IsFalse(d.Damage(x, y, z, HlTune.MortarStruct, 0), "a heavy, " + at);
+                        Assert.IsFalse(d.Damage(x, y, z, c.Hp + 1f, -1), "direct damage, " + at);
+                        Assert.AreEqual(c.MaxHp, c.Hp, "full health, " + at); Assert.AreEqual(ChunkState.Standing, c.State, at);
+                    }
+                    Assert.AreEqual(0, d.Collapse(ids.Select(id => d.Chunks[id]).ToList(), 0), "a non-sabotage collapse drops none, " + at);
+                    Run(r, 1f);
+                    foreach (int id in ids) Assert.AreEqual(ChunkState.Standing, d.Chunks[id].State, at);
+                    Assert.AreEqual(0, Count(r, HlEv.ChimneyTopple), at); Assert.AreEqual(0, r.Pools.Count, at);
+                }
+        }
+
+        [Test] public void TheGallerysDeck_StaysBreakable()
+        {
+            var r = Strike(); var d = r.District; var gal = r.Level.Foundry.Profile.Gallery;
+            var deck = d.Chunks.First(c => c.State == ChunkState.Standing && c.Kind != ChunkKind.Ground && c.MaxX >= 0 && !d.Immune.Contains(c.Id)
+                && c.MinX >= gal.X0 && c.MaxX < gal.X1 && c.MinZ >= gal.Z0 && c.MaxZ < gal.Z1 && c.MinY > 4);
+            int i = deck.Cells[0], W = d.Grid.W, D = d.Grid.D;
+            Assert.IsTrue(d.Damage(i % W, i / (W * D), (i / W) % D, deck.Hp + 1f, 0), "a deck chunk still breaks");
+        }
+
+        [Test] public void Site3sCharge_StillDropsThePumpHouse()
+        {
+            var r = Strike(tune: t => t.FuseTime = 1f);
+            var s = r.Strikes[2];
+            Assert.IsTrue(s.Chunks.Any(id => id >= 0 && r.District.Immune.Contains(id)), "the pump house's support is immune");
+            Assert.IsTrue(StrikePlant(r, 2), "planted at the pump house");
+            Run(r, 6f);
+            Assert.AreEqual(StrikeSite.Blown, s.State);
+            foreach (int id in s.Chunks) if (id >= 0) Assert.AreNotEqual(ChunkState.Standing, r.District.Chunks[id].State, "chunk " + id);
+            Assert.AreEqual(0, Count(r, HlEv.ChimneyTopple), "not the stack");
+        }
+
+        [Test] public void InAConvoy_NothingDropsTheGallery()
+        {
+            var r = Kind(1, 4);
             var legs = r.Level.Mission.Marks.Where(m => m.Kind == FoundryMarkKind.Support && m.Ref == 0).Select(m => r.District.SupportChunkAt(m.X, m.Z)).ToList();
             Assert.AreEqual(3, legs.Count);
             foreach (int id in legs) Assert.IsTrue(r.District.Immune.Contains(id));
-            Assert.AreEqual(0, r.DevBreakGallery(0), "shots break nothing");
-            foreach (int id in legs) Assert.AreEqual(r.District.Chunks[id].MaxHp, r.District.Chunks[id].Hp);
-            Assert.AreEqual(0, r.District.Collapse(legs.Select(id => r.District.Chunks[id]).ToList(), 0), "a blast drops nothing");
             Run(r, 4f);
             Assert.AreEqual(0, r.Pools.Count); Assert.AreEqual(0, Count(r, HlEv.PoolStart));
-        }
-
-        [Test] public void InAStrike_TheGallerysLegsBreak()
-        {
-            var r = Strike();
-            Assert.AreEqual(0, r.District.Immune.Count);
-            Assert.AreEqual(3, r.DevBreakGallery(0));
-        }
-
-        // ---- steam vents
-
-        [Test] public void Vents_CycleCalmCueJet_OffTheRaidClock_WithVentPhase()
-        {
-            var r = Yard();
-            Assert.AreEqual(3, r.Vents.Count);
-            Assert.AreEqual(3, r.Events.Count(e => e.Type == HlEv.VentPhase), "each vent's phase on the first tick");
-            int cyc = (int)Math.Round((r.Tune.VentCalm + r.Tune.VentCue + r.Tune.VentJet) * Hz);
-            int at = r.Events.Count;
-            Ticks(r, cyc);
-            var ev = r.Events.Skip(at).Where(e => e.Type == HlEv.VentPhase).ToList();
-            foreach (var v in r.Vents)
-            {
-                var mine = ev.Where(e => e.A == v.Id).ToList();
-                Assert.AreEqual(3, mine.Count, "calm, cue and jet once a cycle");
-                var jet = mine.Single(e => e.B == 2); var cue = mine.Single(e => e.B == 1); var calm = mine.Single(e => e.B == 0);
-                Assert.AreEqual(r.Tune.VentJet, jet.V, 1e-4f); Assert.AreEqual(r.Tune.VentCue, cue.V, 1e-4f); Assert.AreEqual(r.Tune.VentCalm, calm.V, 1e-4f);
-                Assert.AreEqual(r.Tune.VentJetR, jet.X2);
-            }
-            // the slag yard's three vents stand 69 m apart: three groups, a third of a cycle apart
-            Assert.AreEqual(3, r.Vents.Select(v => v.Group).Distinct().Count());
-        }
-
-        [Test] public void VentsWithinVentGroupR_ShareAPhase()
-        {
-            var r = Yard(tune: t => t.VentGroupR = 90f);
-            Assert.AreEqual(1, r.Vents.Select(v => v.Group).Distinct().Count(), "one group");
-            for (int i = 0; i < 700; i += 7) { Ticks(r, 7); Assert.AreEqual(1, r.Vents.Select(v => v.Phase).Distinct().Count(), "one phase"); }
-        }
-
-        // GF-11, EX-3: steam is never permanent cover. A mech that waits in each jet and then runs at full speed to the next vent is hidden at most 4 s in any 11 s.
-        [Test] public void AMechRunningBetweenTheYardsVents_IsNeverHiddenMoreThan4sIn11()
-        {
-            var r = Yard();
-            var m = r.Mechs[0]; Put(r, m, r.Vents[0].X, r.Vents[0].Z);
-            int cyc = (int)Math.Round((r.Tune.VentCalm + r.Tune.VentCue + r.Tune.VentJet) * Hz), jet = (int)Math.Round(r.Tune.VentJet * Hz);
-            var hid = new List<bool>(); int goal = 0; bool wasIn = false;
-            for (int i = 0; i < cyc * 6; i++)
-            {
-                var v = r.Vents[goal];
-                float dx = v.X - m.X, dz = v.Z - m.Z, d = (float)Math.Sqrt(dx * dx + dz * dz);
-                bool there = d < 2f;
-                if (wasIn && !r.InSteam(m) && there) { goal = (goal + 1) % r.Vents.Count; v = r.Vents[goal]; dx = v.X - m.X; dz = v.Z - m.Z; d = (float)Math.Sqrt(dx * dx + dz * dz); there = false; }
-                var inp = there ? PilotInput.Make(0, 0, m.X, m.Y + 5, m.Z + 40, 0) : PilotInput.Make(dx / d, dz / d, m.X + dx, m.Y + 5, m.Z + dz, 0);
-                wasIn = r.InSteam(m);
-                r.Step(new[] { inp });
-                hid.Add(r.InSteam(m));
-            }
-            Assert.Greater(hid.Count(h => h), jet, "it reached more than one jet");
-            int most = 0;
-            for (int s = 0; s + cyc <= hid.Count; s++) { int n = 0; for (int k = s; k < s + cyc; k++) if (hid[k]) n++; most = Math.Max(most, n); }
-            Assert.LessOrEqual(most, jet, "hidden at most VentJet in any cycle-long window");
-        }
-
-        static Garrison Guarded(Raid r, float gx, float gz, out Enemy guard)
-        {
-            var g = r.AddGarrison(gx, gz);
-            guard = r.AddGuard(g, EnemyKind.Walker, false, gx, r.FloorAt(gx, gz, HlTune.WalkerRadius, 40), gz);
-            return g;
-        }
-
-        // the vent group 0's base, a mech on it, and a spot `d` metres from it in open floor (searched round the compass)
-        static bool OpenSpot(Raid r, SteamVent v, float d, out float x, out float z)
-        {
-            for (int a = 0; a < 24; a++)
-            {
-                x = v.X + d * FoundryGen.Cos[a] / 1000f; z = v.Z + d * FoundryGen.Sin[a] / 1000f;
-                float y = r.FloorAt(x, z, HlTune.WalkerRadius, 4);
-                if (Math.Abs(y - v.Y) < 0.5f && !r.Blocked(x, z, y, HlTune.WalkerRadius, HlTune.WalkerHeight) && r.Los(x, y + 4, z, v.X, v.Y + Move.ChestY, v.Z)) return true;
-            }
-            x = z = 0; return false;
-        }
-
-        [Test] public void AGuardWithSight_StaysCalmThroughAJet_AndAlertsInTheCalm()
-        {
-            var r = Yard(); var v = Vent0(r); var m = r.Mechs[0]; Put(r, m, v.X, v.Z);
-            Assert.IsTrue(OpenSpot(r, v, 10f, out float gx, out float gz));
-            r.DevVentPhase(2); r.Step(null);
-            var g = Guarded(r, gx, gz, out var guard);
-            Assert.IsTrue(r.InSteam(m));
-            Assert.AreEqual(1, Count(r, HlEv.SteamHide, 1));
-            Ticks(r, (int)Math.Round(r.Tune.VentJet * Hz) - 2);
-            Assert.IsTrue(r.InSteam(m)); Assert.IsFalse(g.Alerted, "hidden through the whole jet");
-            Ticks(r, 3);
-            Assert.IsFalse(r.InSteam(m)); Assert.AreEqual(1, Count(r, HlEv.SteamHide, 0));
-            Assert.IsTrue(g.Alerted, "seen in the calm");
-        }
-
-        [Test] public void AGuardWithinSteamSeeR_SeesThroughTheJet()
-        {
-            var r = Yard(); var v = Vent0(r); var m = r.Mechs[0]; Put(r, m, v.X, v.Z);
-            Assert.IsTrue(OpenSpot(r, v, 6f, out float gx, out float gz));
-            r.DevVentPhase(2); r.Step(null);
-            var g = Guarded(r, gx, gz, out _);
-            Ticks(r, 2);
-            Assert.IsTrue(r.InSteam(m)); Assert.IsTrue(g.Alerted);
-        }
-
-        [Test] public void GunfireFromAJet_StillAlerts()
-        {
-            var r = Yard(); var v = Vent0(r); var m = r.Mechs[0]; Put(r, m, v.X, v.Z);
-            Assert.IsTrue(OpenSpot(r, v, 20f, out float gx, out float gz));
-            r.DevVentPhase(2); r.Step(null);
-            var g = Guarded(r, gx, gz, out _);
-            Ticks(r, 30);
-            Assert.IsFalse(g.Alerted);
-            m.Aim = DetMath.Atan2(v.X - gx, v.Z - gz);   // aim away from the guard
-            Run(r, 0.5f, i => new[] { RaidFixtures.Idle(m, PilotInput.Fire) });
-            Assert.IsTrue(r.InSteam(m)); Assert.IsTrue(g.Alerted);
-            Assert.AreEqual(1, r.Events.Count(e => e.Type == HlEv.SiteAlert && e.B == 1), "gunfire");
-        }
-
-        [Test] public void TheCue_HidesNothing()
-        {
-            var r = Yard(); var v = Vent0(r); var m = r.Mechs[0]; Put(r, m, v.X, v.Z);
-            Assert.IsTrue(OpenSpot(r, v, 10f, out float gx, out float gz));
-            r.DevVentPhase(1); r.Step(null);
-            Assert.AreEqual(1, v.Phase);
-            var g = Guarded(r, gx, gz, out _);
-            Ticks(r, 2);
-            Assert.IsFalse(r.InSteam(m)); Assert.IsTrue(g.Alerted);
-        }
-
-        [Test] public void TraceFromAJet_StillMarksAGuard()
-        {
-            var r = Yard(); var v = Vent0(r); var m = r.Mechs[0]; Put(r, m, v.X, v.Z);
-            OpenSpot(r, v, 20f, out float gx, out float gz);
-            r.DevVentPhase(2); r.Step(null);
-            Guarded(r, gx, gz, out var guard);
-            m.Bw.Value = HlTune.BandwidthMax;
-            var ping = RaidFixtures.Idle(m); ping.Power = HlTune.PingSlot;
-            r.Step(new[] { ping });
-            Assert.IsTrue(r.InSteam(m)); Assert.Greater(guard.Ping, 0f);
-        }
-
-        // GF-9, EX-7: a jet takes VentCool a second more heat off, not scaled by the Furnace draft.
-        [TestCase(RaidRule.None), TestCase(RaidRule.FurnaceDraft)]
-        public void AJet_Takes40MoreHeatOff_ThanTheSame4sOutside(RaidRule rule)
-        {
-            var rules = RulesProfile.Default.With(p => p.HeatDrain = 5f);   // a slow drain, so neither run bottoms out
-            var a = Yard(rule: rule, rules: rules); var b = Yard(rule: rule, rules: rules);
-            var va = Vent0(a);
-            Put(a, a.Mechs[0], va.X, va.Z); Put(b, b.Mechs[0], va.X + 40f, va.Z);
-            a.DevVentPhase(2); b.DevVentPhase(2);
-            a.Mechs[0].Heat = b.Mechs[0].Heat = 99f;
-            int jet = (int)Math.Round(a.Tune.VentJet * Hz);
-            Ticks(a, jet); Ticks(b, jet);
-            Assert.IsFalse(b.InSteam(b.Mechs[0]));
-            Assert.AreEqual(40f, b.Mechs[0].Heat - a.Mechs[0].Heat, 0.01f);
-            Assert.Greater(a.Mechs[0].Heat, 0f, "not bottomed out");
-        }
-
-        // ---- snipers (EX-2, GF-3)
-
-        static Enemy Sniper(Raid r, float x, float z)
-        {
-            var s = Stand(r, EnemyKind.Sniper, x, z);
-            s.JumpIn = 1e4f; s.Cd = 0f; s.Retry = 1e4f;
-            return s;
-        }
-
-        [Test] public void AWindingLaser_GoesDark_WhenItsMechStepsIntoAJet()
-        {
-            var r = Yard(); var v = Vent0(r); var m = r.Mechs[0];
-            Assert.IsTrue(OpenSpot(r, v, 45f, out float sx, out float sz));
-            Put(r, m, v.X + 6f * Math.Sign(v.X - sx + 0.01f), v.Z);   // just outside the jet
-            r.DevVentPhase(1); r.Step(null);                           // the cue: the jet starts in a second
-            var s = Sniper(r, sx, sz);
-            Ticks(r, 10);
-            Assert.Greater(s.Wind, 0f, "winding on the mech");
-            Put(r, m, v.X, v.Z);
-            Ticks(r, 60);
-            Assert.IsTrue(r.InSteam(m));
-            Assert.AreEqual(1, Count(r, HlEv.SteamBlock));
-            var sb = r.Events.First(e => e.Type == HlEv.SteamBlock); Assert.AreEqual(s.Id, sb.A); Assert.AreEqual(0, sb.B);
-            Assert.AreEqual(0f, s.Wind, "the laser went dark");
-            Assert.AreEqual(0, r.Events.Count(e => e.Type == HlEv.SniperShot && e.B == 1));
-        }
-
-        [Test] public void Coop_ASniperWindsOnTheMechInTheOpen_NotTheNearerOneInSteam()
-        {
-            var r = Yard(players: 2); var v = Vent0(r);
-            Assert.IsTrue(OpenSpot(r, v, 45f, out float sx, out float sz));
-            var a = r.Mechs[0]; var b = r.Mechs[1];
-            Put(r, a, v.X, v.Z);
-            float bx = v.X + (v.X - sx) * 0.3f, bz = v.Z + (v.Z - sz) * 0.3f;   // farther from the sniper, beyond the vent
-            Put(r, b, bx, bz);
-            r.DevVentPhase(2); r.Step(null);
-            var s = Sniper(r, sx, sz);
-            Ticks(r, 10);
-            Assert.IsTrue(r.InSteam(a)); Assert.IsFalse(r.InSteam(b));
-            Assert.Greater(s.Wind, 0f, "it winds");
-            Assert.AreEqual(b.X, s.Ax, 0.01f); Assert.AreEqual(b.Z, s.Az, 0.01f);
-        }
-
-        [Test] public void ASniperWhoseOnlyMechSitsInSteam_IsBlind_AndDoesNotCountItTowardItsHop()
-        {
-            var r = Yard(); var v = Vent0(r); var m = r.Mechs[0];
-            Assert.IsTrue(OpenSpot(r, v, 45f, out float sx, out float sz));
-            Put(r, m, v.X, v.Z);
-            r.DevVentPhase(2); r.Step(null);
-            var s = Sniper(r, sx, sz);
-            Ticks(r, (int)Math.Round(r.Tune.VentJet * Hz) - 10);
-            Assert.IsTrue(r.InSteam(m));
-            Assert.AreEqual(0f, s.T, "no blind time in steam");
-            Assert.AreEqual(0f, s.Wind); Assert.AreEqual(0, Count(r, HlEv.SniperTell)); Assert.AreEqual(0, Count(r, HlEv.SniperCrouch));
-        }
-
-        [Test] public void AJetNeverHidesTheTruck()
-        {
-            var r = new Raid(RaidSpec.Convoy(2), 77, 1, true, 4);
-            r.Step(null);
-            r.DevVentPhase(2);
-            Run(r, 2f);
-            Assert.IsTrue(r.Vents.Any(v => v.Jetting));
-            Assert.IsFalse(r.Events.Any(e => e.Type == HlEv.SteamHide && e.A < 0), "steam walks Mechs only: the truck is never in it");
         }
 
         // ---- helpers from the Strike tests

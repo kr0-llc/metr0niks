@@ -304,7 +304,7 @@ namespace Hardlight.Sim
         {
             var c = ChunkAtCell(x, y, z);
             if (c == null || c.Kind == ChunkKind.Ground || c.State != ChunkState.Standing || amount <= 0) return false;
-            if (Immune.Count > 0 && Immune.Contains(c.Id)) return false;   // the Convoy's gallery legs (RaidHazards, EX-8)
+            if (Immune.Count > 0 && Immune.Contains(c.Id)) return false;   // a Foundry support or the chimney (RaidHazards, GDD-D159): only a Sabotage charge brings it down
             int stage = c.Stage;
             c.Hp -= amount; c.LastBy = by;
             int shot = BlocksShot(c);
@@ -481,14 +481,14 @@ namespace Hardlight.Sim
         public readonly HashSet<int> Charged = new HashSet<int>();
         bool charging;
 
-        /// <summary>The Strike's charge (slice 5): every standing block, pillar or cap in the list lets go at once as the usual creak and fall, taking whatever rests on it with it (a collapse: it lands, crushes and leaves rubble), and the support rules settle once for all of them. By is the planter, who is credited. Returns how many were set creaking.</summary>
-        public int Collapse(List<Chunk> list, int by)
+        /// <summary>The Strike's charge (slice 5): every standing block, pillar or cap in the list lets go at once as the usual creak and fall, taking whatever rests on it with it (a collapse: it lands, crushes and leaves rubble), and the support rules settle once for all of them. By is the planter, who is credited. Only a Sabotage charge (sabotage true, RaidStrike.blow) lets an Immune chunk go (GDD-D159). Returns how many were set creaking.</summary>
+        public int Collapse(List<Chunk> list, int by, bool sabotage = false)
         {
             int n = 0;
             charging = true;
             foreach (var c in list)
             {
-                if (c == null || c.State != ChunkState.Standing || c.Kind == ChunkKind.Ground || c.Kind == ChunkKind.Rubble || Immune.Contains(c.Id)) continue;
+                if (c == null || c.State != ChunkState.Standing || c.Kind == ChunkKind.Ground || c.Kind == ChunkKind.Rubble || (!sabotage && Immune.Contains(c.Id))) continue;
                 c.State = ChunkState.Creaking; c.Timer = HlTune.CreakTime; c.LastBy = by; Charged.Add(c.Id);
                 Emit(HlEv.ChunkCreak, c); n++;
             }
@@ -510,11 +510,11 @@ namespace Hardlight.Sim
 
         // ---- the Foundry hazards (RaidHazards configures them; nothing here runs on a district without them)
 
-        /// <summary>Chunks that take no damage and that no charge brings down: the Convoy's gallery legs (EX-8, city planning section 12, FoundryGen F13).</summary>
+        /// <summary>Chunks that take no damage and that only a Sabotage charge brings down (GDD-D159): every Foundry mission's supports and the chimney's topple group.</summary>
         public readonly HashSet<int> Immune = new HashSet<int>();
 
         // The chimney's topple (slice 8, plan (b)). The group is every chunk holding a cell of the stack's footprint, computed once (EX-9); only a trigger chunk
-        // (the support, or a base block by it) leaving Standing starts it (EX-1), once a district. The group then leaves the creak loop: it creaks
+        // (the support, or a ground chunk of the stack) leaving Standing starts it, once a district; the group is Immune, so only site 2's charge does (GDD-D159). The group then leaves the creak loop: it creaks
         // ToppleCreak, swings ToppleSwing and, on the swing's last tick, lays down along the fall rect: the stack's own cells clear (another
         // building's cells in a mixed chunk stay and settle), one rubble chunk fills the empty cells of the fall rect up to toppleRows, and one
         // Landing (the base chunk's id, its credit and its Charged mark) crushes what is under it as any collapse does.

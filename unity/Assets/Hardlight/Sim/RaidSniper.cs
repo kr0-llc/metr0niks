@@ -180,15 +180,13 @@ namespace Hardlight.Sim
             if (b.FallFrom > 0 || b.Stag > 0) { b.Wind = 0; return; }   // falling, or just landed hard
             var p = nearestPlayer(b.X, b.Z);
             if (p == null) return;
-            bool steamBlind = false;   // slice 8 (EX-2, GF-3): it aims at the nearest mech not in steam; with every mech in a jet it is blind, and that time is not blind time
-            if (Vents.Count > 0) { var o = nearestOpen(b.X, b.Z); if (o != null) p = o; else steamBlind = true; }
             float ex = b.X, ey = b.Y + b.H * 0.8f, ez = b.Z;
             float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
             float cy = p.Y + Move.ChestY;
-            bool sees = !steamBlind && dist < HlRoster.SniperSight && Los(ex, ey, ez, p.X, cy, p.Z);
+            bool sees = dist < HlRoster.SniperSight && Los(ex, ey, ez, p.X, cy, p.Z);
             b.Head = AngTo(b.Head, DetMath.Atan2(dx, dz), 6f, dt);
             b.Cd -= dt * (b.Overclocked ? Rules.EnemyOverclockMul : 1f); b.JumpIn -= dt;
-            if (sees) b.T = 0; else if (!steamBlind) b.T += dt;                 // T: seconds without sight of a mech (steam holds it)
+            if (sees) b.T = 0; else b.T += dt;                                   // T: seconds without sight of a mech
             bool winding = b.Wind > 0, near = dist < HlRoster.SniperNearHop;
             b.Retry -= dt;
             // QA-1: it must commit. Two leaps without a shot, or 15 s as one of the last enemies without one, and it comes down to the street and closes in.
@@ -217,14 +215,7 @@ namespace Hardlight.Sim
                 }
                 return;
             }
-            var lm = Vents.Count > 0 ? laserMech(b) : null;
-            bool steamed = lm != null && InSteam(lm);                                                              // its mech stepped into a jet (slice 8)
-            if (!sees || steamed)                                                                                  // lost it: the laser goes dark
-            {
-                b.Wind = 0; b.Cd = SpacedCd(b, 0.6f); Emit(HlEv.SniperTell, b.Id, 1, ex, ey, ez, 0);
-                if (steamed) Emit(HlEv.SteamBlock, b.Id, lm.Idx, lm.X, lm.Y, lm.Z);
-                return;
-            }
+            if (!sees) { b.Wind = 0; b.Cd = SpacedCd(b, 0.6f); Emit(HlEv.SniperTell, b.Id, 1, ex, ey, ez, 0); return; }   // lost it: the laser goes dark
             float was = b.Wind; b.Wind -= dt;
             if (b.Wind > HlRoster.SniperLockAt) { b.Ax = p.X; b.Ay = cy; b.Az = p.Z; }                            // the laser still follows the mech
             else if (was > HlRoster.SniperLockAt) Emit(HlEv.SniperLock, b.Id, 0, ex, ey, ez, 0, Metr0niks.Core.Grade.None, b.Ax, b.Ay, b.Az);

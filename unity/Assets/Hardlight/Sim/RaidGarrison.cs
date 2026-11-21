@@ -60,8 +60,8 @@ namespace Hardlight.Sim
             return false;
         }
 
-        /// <summary>Steam may hide a mech from a guard's eyes (slice 8, RaidHazards.steamHides: not from a guard within SteamSeeR); gunfire is still heard.</summary>
-        bool hiddenFromGuards(Mech m, Enemy guard) => steamHides(m, guard);
+        /// <summary>Steam, a Blackout or a decoy may hide a mech from a guard's eyes (slice 8's steam fills this; gunfire is still heard).</summary>
+        bool hiddenFromGuards(Mech m) => false;
 
         // Once a tick, after the objective: sight, gunfire and hits raise the alert, quiet lowers it, an alerted site calls its response.
         void updateGarrisons(float dt)
@@ -83,7 +83,7 @@ namespace Hardlight.Sim
                         if (m.Dead) continue;
                         float d2 = Dist2(e.X, e.Z, m.X, m.Z);
                         if ((m.Firing || m.Beaming || heavyThisTick(m.Idx)) && d2 <= hear2 && cause < 0) cause = 1;   // gunfire
-                        if (d2 <= sight2 && !hiddenFromGuards(m, e) && Los(e.X, e.CentreY, e.Z, m.X, m.Y + Move.ChestY, m.Z)) { cause = 0; }   // sight outranks the others
+                        if (d2 <= sight2 && !hiddenFromGuards(m) && Los(e.X, e.CentreY, e.Z, m.X, m.Y + Move.ChestY, m.Z)) { cause = 0; }   // sight outranks the others
                     }
                 }
                 if (cause >= 0)

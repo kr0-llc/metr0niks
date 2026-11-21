@@ -49,8 +49,8 @@ namespace Hardlight.Sim
         public int TeamSize = 3, TeamCubes = 9;
         public float TeamHpShare = 2f / 3f, TeamMinGap = 8f, TeamHopLo = 6f, TeamHopHi = 9f;
         // ---- hazards (slice 8)
-        public float PoolSize = 4f, PoolTime = 8f, PoolEnemyDps = 25f, PoolMechDps = 10f, PoolHeat = 8f;
-        public float VentCue = 1f, VentJet = 4f, VentCalm = 6f, VentCool = 10f;
+        public float PoolSize = 6f, PoolTime = 8f, PoolEnemyDps = 25f, PoolMechDps = 10f, PoolHeat = 8f;
+        public float VentCue = 1f, VentJet = 4f, VentCalm = 6f, VentCool = 10f;   // unused, GDD-D158 (steam dropped)
         // ---- the Strike's later additions (slice 5; new numbers go here, at the end)
         public float CollapseR = 2f;                     // base chunks within this of a support's footprint go with it (a chimney stands on two street blocks), and so does every chunk stacked over them
         public float PickupR = 4f;                       // a mech within this of the lit pickup can hold E to extract
@@ -87,9 +87,6 @@ namespace Hardlight.Sim
         public float PoolReachY = 2f;                    // a body burns while its feet are within this of the pool's floor (a drone at 8 m is clear)
         public float PoolPourR = 8f;                     // the slag pours off the rubble onto street floor at most this far from the vat; none in reach: it pools on the rubble top
         public float ChimneyCreak = 1.5f, ChimneySwing = 0.8f;   // the stack creaks, then swings, then lays down along its fall rect (the crush lands on the swing's last tick)
-        public float VentJetR = 4f, VentJetH = 12f;      // a mech within this radius of a jetting vent and under this height is in steam
-        public float VentGroupR = 30f;                   // vents within this of each other (single link, in mark order) share one phase
-        public float SteamSeeR = 8f;                     // a guard within this sees a mech through steam (kr0 q-hazard-steam-guards, default)
 
         public static readonly MissionTune Default = new MissionTune();   // never edit; use With
 

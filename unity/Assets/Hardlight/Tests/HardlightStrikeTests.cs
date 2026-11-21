@@ -169,21 +169,16 @@ namespace Hardlight.Tests
             Assert.AreEqual(r.Tune.ChargeMechDmg, a0 - m.Armor, 0.01f, "a mech under the collapse takes ChargeMechDmg, once, in place of LandMechDmg");
         }
 
-        [Test] public void ASupportShotDownBeforePlanting_CountsAsBlown_AndTheStrikeStillFinishes()
+        // GDD-D159: a support falls only to its charge. Fire on the chimney's base leaves it standing at full health and the site open, unpaid.
+        [Test] public void ASupportShotBeforePlanting_Holds_AndTheSiteStaysOpen()
         {
             var r = Make(4, 1, t => t.FuseTime = 1f); r.ClearEnemies();
             var s = r.Strikes[1]; var c = r.District.Chunks[s.Chunks[0]];
-            r.District.Damage(c.MinX, c.MinY, c.MinZ, 1e9f, 0);          // fire brings the chimney's base down
-            Assert.AreNotEqual(ChunkState.Standing, c.State);
+            Assert.IsFalse(r.District.Damage(c.MinX, c.MinY, c.MinZ, 1e9f, 0), "fire on the chimney's base breaks nothing");
+            Assert.AreEqual(ChunkState.Standing, c.State); Assert.AreEqual(c.MaxHp, c.Hp);
             r.Mechs[0].X -= 40f; r.Mechs[0].Y = r.FloorAt(r.Mechs[0].X, r.Mechs[0].Z, 2f, 6);
-            Run(r, 0.1f);
-            Assert.AreEqual(StrikeSite.Blown, s.State); Assert.AreEqual(1, r.StrikeBlown);
-            int scrap = r.Mechs[0].Scrap; Assert.AreEqual(r.Rules.ChargePay, scrap, "paid as a charge");
-            foreach (int i in new[] { 0, 2 }) { Assert.IsTrue(Plant(r, i)); r.Mechs[0].X += 25f; Run(r, 1.5f); }
-            Assert.IsTrue(r.PickupOn, "the pickup lights after the other two");
-            var m = r.Mechs[0]; m.X = r.PickupX - 2f; m.Z = r.PickupZ; m.Y = r.FloorAt(m.X, m.Z, 2f, 8);
-            Run(r, r.Tune.PickupHold + 0.5f, i => Hold(r));
-            Assert.AreEqual(RaidState.Extracted, r.State);
+            Run(r, 0.5f);
+            Assert.AreEqual(StrikeSite.Open, s.State); Assert.AreEqual(0, r.StrikeBlown); Assert.AreEqual(0, r.Mechs[0].Scrap, "nothing paid");
         }
 
         [Test] public void ACharge_MarksTheNavDirty_SoTheFallenSiteIsRebaked()
