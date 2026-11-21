@@ -42,7 +42,7 @@ namespace Hardlight.Sim
         // Tunables (kr0 2026-11-21: a Convoy team wipe loses the mission, like every other mission). Not MissionTune: pinned in HardlightConvoyFixTests.
         /// <summary>Crew wipes a Convoy forgives before the delivery; 0 (kr0's rule): the first wipe loses. Read with MissionTune.MaxResumes, the lower wins.</summary>
         public static int MaxResumes = 0;
-        /// <summary>GDD-D156 (GF-2): the barricade's armour x this for a solo pilot (700 to 420).</summary>
+        /// <summary>GF-2 (a tune number, no row): the barricade's armour x this for a solo pilot (700 to 420).</summary>
         public static float SoloBarricadeScale = 0.6f;
 
         float[][] routeX, routeZ; float[] routeLen;            // branch A (0) and B (1), a sample every metre
@@ -301,7 +301,9 @@ namespace Hardlight.Sim
         /// <summary>The barricade's full armour in this raid (the solo scale applied): the view's bar divides by it.</summary>
         public float BarricadeMax => barricadeHp();
 
-        // Everyone is down: back to the last checkpoint (the truck as it stood, the crew whole, the field cleared), never the loss; the truck's own death is the loss (hitTruck).
+        // Everyone is down. Before the delivery: back to the last checkpoint (the truck as it stood, the crew whole, the field cleared) while Resumes < min(MissionTune.MaxResumes,
+        // MaxResumes), else the loss; MaxResumes is 0 (kr0 2026-11-21: a team wipe loses the mission), so the first wipe loses. After the delivery: the crew stands up (unchanged, open for kr0).
+        // The truck's own death is the loss (hitTruck).
         bool convoyResume()
         {
             if (Truck == null || !Truck.Alive || Cp == null) return false;

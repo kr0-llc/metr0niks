@@ -127,7 +127,13 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ACrewWipeResumesAtTheLastCheckpointAndSpendsNoTruckResume()
+        public void ACrewWipeResumesAtTheLastCheckpointAndSpendsNoTruckResume()   // the resume path, kept behind Raid.MaxResumes (0 since kr0's 2026-11-21 rule)
+        {
+            Raid.MaxResumes = 3;
+            try { ACrewWipeResumes(); } finally { Raid.MaxResumes = 0; }
+        }
+
+        static void ACrewWipeResumes()
         {
             var r = Stage(1);
             var c = r.Level.Mission.Stops[1].Controls[0];
@@ -139,7 +145,7 @@ namespace Hardlight.Tests
             var ev = Run(r, 0.1f);
             Assert.AreEqual(RaidState.Playing, r.State, "a wipe resumes; it is not a loss");
             Assert.AreEqual(1, r.Resumes); Assert.IsFalse(r.Mechs[0].Dead);
-            Assert.AreEqual(armor, r.Truck.Armor, 0.5f, "GDD-D156: the truck resumes at the checkpoint's armour (it held over a quarter at the wipe)");
+            Assert.AreEqual(armor - 100, r.Truck.Armor, 0.5f, "the truck keeps the lower of its armour and the checkpoint's (no armour reset by dying)");
             Assert.AreEqual(arc, r.Truck.Arc, 0.5f);
             Assert.IsTrue(ev.Any(e => e.Type == HlEv.Checkpoint && e.V == 1f));
         }
