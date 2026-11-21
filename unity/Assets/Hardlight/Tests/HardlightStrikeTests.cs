@@ -134,15 +134,31 @@ namespace Hardlight.Tests
             foreach (int id in r.Strikes[0].Chunks) Assert.AreNotEqual(ChunkState.Standing, r.District.Chunks[id].State);
         }
 
+        // The first street spot (floor 1, room to stand) in the chimney's fall rect, past the stack and from x on.
+        static bool LaneSpot(Raid r, float rad, float h, float from, out float x, out float z)
+        {
+            var f = r.ChimneyLane; var st = r.Level.Foundry.Profile.Stack;
+            for (int cx = Math.Max(st.X1 + 6, (int)Math.Ceiling(from)); cx < f.X1 - 3; cx++)
+            {
+                x = cx + 0.5f; z = (f.Z0 + f.Z1) * 0.5f;
+                if (r.FloorAt(x, z, rad, 4) == 1 && !r.Blocked(x, z, 1, rad, h)) return true;
+            }
+            x = z = 0; return false;
+        }
+
         [Test] public void TheCollapse_HurtsWhenThePiecesLand_ExactlyOncePerMech()
         {
             var r = Make(2, 1, t => t.GuardSight = 0.5f); r.ClearEnemies();   // the guards beside the mech do not see it: nothing else drops or disarms
             Assert.IsTrue(Plant(r, 1));
-            var s = r.Strikes[1]; var c = r.District.Chunks[s.Chunks[0]];
+            var s = r.Strikes[1];
             var m = r.Mechs[0]; float a0 = m.Armor;
-            var foe = r.SpawnAt(EnemyKind.Walker, false, c.CentreX, c.CentreZ);   // on the base's footprint
+            // site 2's charge lays the chimney down along its fall (Foundry hazards): the foe and the mech stand in that lane
+            float mr = new HlMoveTune().MechRadius, mh = new HlMoveTune().MechHeight;
+            Assert.IsTrue(LaneSpot(r, HlTune.WalkerRadius, HlTune.WalkerHeight, 0, out float fx, out float fz), "street floor in the chimney's fall");
+            Assert.IsTrue(LaneSpot(r, mr, mh, fx + HlTune.WalkerRadius + mr + 1f, out float mx, out float mz), "room for the mech beside it");
+            var foe = r.SpawnAt(EnemyKind.Walker, false, fx, fz);
             foe.Dropping = false; foe.Y = 1; foe.Stag = 1e6f; foe.Cd = 99; foe.Site = s.Id;   // a guard at its post: it neither walks off nor disarms
-            m.X = c.CentreX + 1.5f; m.Z = c.CentreZ; m.Y = 1; m.Vx = m.Vz = m.Vy = 0;
+            m.X = mx; m.Z = mz; m.Y = 1; m.Vx = m.Vz = m.Vy = 0;
             Run(r, r.Tune.FuseTime - 0.5f);
             Assert.AreEqual(a0, m.Armor, "nothing hurts before the pieces land (the blast itself does no damage)"); Assert.IsTrue(foe.Alive);
             Run(r, 0.6f);                                       // the fuse ends: creak, not yet a fall
