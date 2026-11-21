@@ -633,18 +633,20 @@ namespace Hardlight.Runtime.Ui
 
         public Button Counter => counter;
         public string StatusText => opStatus.text;
-        /// True once First Light is taken: the counter opens the map.
         /// The first-visit tip is up (it sits where the counter pill would).
         public bool HintUp => hint != null && hint.text.Length > 0;
         public bool CounterShown => counter.gameObject.activeSelf;
 
+        /// Dao's counter shows only once it opens (kr0 2026-11-21: hide the locked button), never in co-op or under the first-visit tip.
+        public static bool ShowCounter(bool coop, bool hintUp, bool open) => open && !coop && !hintUp;
+        /// True once First Light is taken: the counter opens the map.
         public static bool CounterOpen(Campaign c) => c != null && c.Progress != null && c.Progress.IsDone(Ops.FirstLight);
 
         public void RefreshCounter()
         {
             bool coop = game != null && game.InCoop; var c = game != null ? game.Campaign : null;
-            counter.gameObject.SetActive(!coop && !HintUp); opStatus.gameObject.SetActive(false);   // the first-visit tip takes the pill's place (release pass); the status strip is gone (kr0 2026-11-21, desk: "can remove this button")
             bool open = CounterOpen(c);
+            counter.gameObject.SetActive(ShowCounter(coop, HintUp, open)); opStatus.gameObject.SetActive(false);   // shown only once open (kr0 2026-11-21: no locked button); the first-visit tip takes the pill's place (release pass); the status strip is gone (kr0 2026-11-21, desk: "can remove this button")
             counter.interactable = open;
             HlUi.SetText(counter, open ? "DAO'S COUNTER: CITY MAP" : "Opens after First Light");
             opStatus.text = coop ? "" : StatusLine(c);
@@ -821,7 +823,7 @@ namespace Hardlight.Runtime.Ui
             bool first = s.Bank == 0 && s.Records.Extracts == 0;
             hint.text = first ? "Nothing to buy yet: drop in, extract, spend the scrap here." : "";
             hintBack.gameObject.SetActive(hint.text.Length > 0);
-            counter.gameObject.SetActive(!(game != null && game.InCoop) && !HintUp);   // the tip replaces the "Opens after First Light" pill: one card, no overlap
+            counter.gameObject.SetActive(ShowCounter(game != null && game.InCoop, HintUp, CounterOpen(game != null ? game.Campaign : null)));   // the tip and the counter never overlap
             if (first && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(drop.gameObject);
         }
 
@@ -1077,6 +1079,7 @@ namespace Hardlight.Runtime.Ui
         public static string CardState(Campaign c, Slot slot, PartDef p)
         {
             string id = p?.Id; bool owned = p == null || c.Owns(id);
+            if (p == null) return "";   // the empty tile: no FITTED, price or OWNED pill (kr0 2026-11-21)
             if (c.FittedIn(slot) == id) return PlayerWords.Fitted;
             if (owned && p != null && SalvageRules.IsNew(c.Save, p.Id)) return $"{Brand.PinkTag}<b>NEW</b></color>";
             if (owned) return PlayerWords.Owned;
@@ -1085,7 +1088,7 @@ namespace Hardlight.Runtime.Ui
         }
 
         // One card's parts that change on a click (the rest is built once per slot).
-        sealed class CardView { public string Id; public Image Back, Face, WornChip, Art, Edge; public Text State, Mk, Worn; }
+        sealed class CardView { public string Id; public Image Back, Face, WornChip, Art, Edge, StatePill; public Text State, Mk, Worn; }
 
         /// The rarity mark's colour: grey, blue, purple.
         public static Color RarityColour(Rarity r) => r == Rarity.Epic ? HlUi.Epic : r == Rarity.Rare ? HlUi.Rare : PInk.Hex("8a8698");
@@ -1135,7 +1138,7 @@ namespace Hardlight.Runtime.Ui
             float stripY = -fh / 2 + TileStrip / 2f + 4f;
             var statePill = HlUi.Img(face.rectTransform, "StatePill", HlUi.Panel, new Color(TermPanel.r, TermPanel.g, TermPanel.b, 1f), new Vector2(right - 52, top - 15), new Vector2(108, 30), Mid);
             statePill.raycastTarget = false;
-            var v = new CardView { Id = id, Back = b.GetComponent<Image>(), Face = face, Art = cardArt != null ? pic : null };
+            var v = new CardView { Id = id, Back = b.GetComponent<Image>(), Face = face, Art = cardArt != null ? pic : null, StatePill = statePill };
             float nameW = fw - 2 * CardPad;   // the whole strip: the rarity chip sits top left
             var t = HlUi.Label(face.rectTransform, p == null ? "EMPTY" : p.Name.ToUpperInvariant(), CardName, HlUi.Paper, new Vector2(0f, stripY), new Vector2(nameW, 28), TextAnchor.MiddleLeft, true);
             t.name = "Name"; t.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -1167,6 +1170,7 @@ namespace Hardlight.Runtime.Ui
             if (v.Edge != null) v.Edge.color = picked ? FacePicked : FacePlain;
             v.State.text = CardState(c, slot, p);
             v.State.color = c.FittedIn(slot) == v.Id ? HlUi.Done : HlUi.Paper;   // FITTED in the crew's teal: what is on the mech, not what is picked
+            v.StatePill.gameObject.SetActive(v.State.text.Length > 0);
             v.Mk.text = MkText(c, p);
             int w = WearPct(c, v.Id);
             v.Worn.text = w > 0 ? PlayerWords.WornTag(w) : "";
