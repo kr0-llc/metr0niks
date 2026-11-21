@@ -255,8 +255,10 @@ namespace Hardlight.Tests
             // a carrying clamper alive (staggered, waiting): the next due drop leads with a plain walker
             var (q, c) = Clamper();
             int drops = q.SegDrops;
-            var ev2 = Run(q, 130, each: d => { Follow(d); d.Calm = 0f; d.Enemies.RemoveAll(e => e.Id != c.Id); c.Stag = 1e6f; d.Truck.Armor = 1e6f; d.DevRace(10000f); });
-            Assert.GreaterOrEqual(q.SegDrops - drops, 3, "drops while it waits"); Assert.AreEqual(0, Count(ev2, HlEv.ClamperDrop), "EX-10: one carrying at a time"); Assert.AreEqual(c.Id, q.ClamperId);
+            var ev2 = Run(q, 130, each: d => { Follow(d); d.Calm = 0f; d.Enemies.RemoveAll(e => e.Id != d.ClamperId); foreach (var e in d.Enemies) e.Stag = 1e6f; d.Truck.Armor = 1e6f; d.DevRace(10000f); });
+            Assert.GreaterOrEqual(q.SegDrops - drops, 3, "drops while it waits");
+            Assert.AreEqual(0, ev2.Count(e => e.Type == HlEv.ClamperDrop && e.B == 0), "EX-10: one carrying at a time (a recalled one lands again, B 1)"); Assert.AreNotEqual(0, q.ClamperId);
+            Assert.AreEqual(ev2.Count(e => e.Type == HlEv.ClampOff && e.B == 3), ev2.Count(e => e.Type == HlEv.ClamperDrop && e.B == 1), "each recall lands one again");
         }
 
         [Test]
@@ -292,6 +294,41 @@ namespace Hardlight.Tests
             var (r, c) = Clamper(); c.Stag = 0f; At(r, c, 30f);
             var ev = Run(r, 30, each: d => { d.DevRace(1000f); Far(d); });
             Assert.IsTrue(r.ClampOn, "it reached the truck and bolted (ClampTell " + Count(ev, HlEv.ClampTell) + ")");
+        }
+
+        [Test]
+        public void T14c_AClamperLeftBehindIsRecalledAndLandsAheadOfTheTruck()
+        {
+            var (r, c) = Clamper(); c.Stag = 1e6f; At(r, c, -60f);
+            var ev = Run(r, 4.5f, each: d => { Follow(d); d.DevRace(1000f); });
+            Assert.IsFalse(c.Alive); Assert.AreEqual(1, ev.Count(e => e.Type == HlEv.ClampOff && e.B == 3 && e.A == c.Id));
+            var again = ev.Single(e => e.Type == HlEv.ClamperDrop && e.B == 1);
+            Assert.AreEqual(again.A, r.ClamperId); Assert.AreNotEqual(c.Id, r.ClamperId);
+        }
+
+        // The scripted good team (ConvoyBot) on seed 4, solo and pair: every clamper bolts or is killed (none is lost behind the truck for good).
+        [Test]
+        public void T14d_InTheScriptedRunsEveryClamperBoltsOrIsKilled()
+        {
+            foreach (int n in new[] { 1, 2 })
+            {
+                var r = Make(n); var b = new ConvoyBot(r); var open = new Dictionary<int, float>(); int bolted = 0, killed = 0, drops = 0;
+                for (int t = 0; t < 60 * 60 * 30 && r.State == RaidState.Playing; t++)
+                {
+                    r.Step(b.Tick());
+                    foreach (var e in r.Events)
+                    {
+                        if (e.Type == HlEv.ClamperDrop) { open[e.A] = r.Clock; drops++; }
+                        else if (e.Type == HlEv.ClampOn && open.Remove(e.A)) bolted++;
+                        else if (e.Type == HlEv.ClampOff && e.B == 1 && open.Remove(e.A)) killed++;
+                        else if (e.Type == HlEv.ClampOff && e.B >= 2) open.Remove(e.A);   // recalled (landed again: its successor is tracked) or stood down at the delivery
+                    }
+                    r.Events.Clear();
+                }
+                TestContext.Out.WriteLine(n + " pilots: " + drops + " clamper drops, " + bolted + " bolted, " + killed + " killed, " + r.State + " at " + (int)r.Clock + " s");
+                Assert.Greater(bolted + killed, 0, n + " pilots: clampers happen");
+                foreach (var kv in open) Assert.Less(r.Clock - kv.Value, 20f, n + " pilots: clamper " + kv.Key + " neither bolted nor was killed (only one landed in the last 20 s may be pending)");
+            }
         }
 
         [Test]

@@ -425,12 +425,12 @@ namespace Hardlight.Sim
             for (int i = 0; i < n; i++) kinds.Add(Act <= 1 ? (i % 3 == 2 ? EnemyKind.Walker : EnemyKind.Drone) : (i % 3 == 0 ? EnemyKind.Drone : EnemyKind.Walker));
             if (Act >= 3 && Tune.ActBulwarkEvery > 0 && segCount % Tune.ActBulwarkEvery == 0) kinds[kinds.Count - 1] = EnemyKind.Bulwark;
             if (ticksOn && segCount % 3 == 0) for (int i = 0; i < kinds.Count; i++) kinds[i] = EnemyKind.Tick;   // a tick pack now and then once the plate store is reached, or in act 3 (GDD-D161: after the fork)
-            bool clamp = clampDropDue() && clampFree;   // GDD-D161: the clamper leads (a plain walker when one is already out or a clamp is on, EX-10)
-            if (clamp) kinds[0] = EnemyKind.Walker;
+            bool clamp = clampDropDue() && clampFree;   // GDD-D161: the clamper leads (none when one is already out or a clamp is on, EX-10)
+            if (clamp && kinds.Count > 1) kinds.RemoveAt(0);   // it lands on its own, ahead of the truck on the route (dropClamper); the rest as ever
             int c = pickAroundTruck(Tune.SegDropLo, Tune.SegDropHi, kinds.Contains(EnemyKind.Walker) || kinds.Contains(EnemyKind.Bulwark), spire);
             if (c < 0) return;
-            var made = spawnGroup(kinds, Nav.NX[c], Nav.NZ[c], Nav.NY[c]);
-            if (clamp) clampFrom(made);
+            spawnGroup(kinds, Nav.NX[c], Nav.NZ[c], Nav.NY[c]);
+            if (clamp) dropClamper(0);
         }
 
         // A drop-in node lo to hi metres from the truck, 20 m or more from every mech, that a walker can reach; `spire` prefers the quay's north side. -1 when none.

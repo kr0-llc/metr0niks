@@ -33,6 +33,7 @@ namespace Hardlight.Tests
             var t = R.Truck; x = t.X - 6; z = t.Z - 5; aim = null; use = false;
             int s = R.CurStop; var M = R.Level.Mission;
             if (R.BarOn && t.Arc >= R.BarArc - 45f) { var b = M.Barricade; x = b[0] - 10; z = b[2]; aim = new float[] { b[0], t.Y + 2f, b[2] }; return; }
+            if (R.ClampOn) { x = t.X - 10; z = t.Z; aim = new float[] { t.X, t.Y + 2f, t.Z }; return; }   // GDD-D161: a clamp on the truck is shot off first
             if (R.ExitLit) { x = R.ExitX; z = R.ExitZ; use = true; return; }
             if (s < 0) return;
             var st = M.Stops[s];

@@ -17,7 +17,7 @@ namespace Hardlight.Sim
         public bool ClampOn; public float ClampHp, ClampMax;   // a clamp bolted on the truck: it stops, and its armour is shot off
         public int ClamperId; public float ClampBoltT;         // the clamper still carrying its clamp (0 none) and its bolt progress
         public bool BailLit; public float BailT, BailHoldT, BailX, BailY, BailZ;   // the Krew pickup: seconds left, E held by every living pilot so far, the ring
-        int raceMarks, clampMarks; bool bailDone;
+        int raceMarks, clampMarks; bool bailDone; float clampFarT;
 
         /// <summary>The fuse when full: by pilots in the mission (a duo with one down keeps the duo fuse, plan section 5).</summary>
         public float FuseFull => Mechs.Count == 1 ? Tune.OvertimeFuseSolo : Tune.OvertimeFuse;
@@ -175,6 +175,18 @@ namespace Hardlight.Sim
             }
         }
 
+        // The clamper of a segment drop: one Police walker `ClampAhead` metres ahead of the truck on the route, in the lane, so the truck drives into it. `again` 1: a recall.
+        void dropClamper(int again)
+        {
+            routeAt(Branch == 2 ? 1 : 0, Math.Max(0f, Math.Min(routeEnd - 2f, Truck.Arc + Tune.ClampAhead)), out float x, out float z, out _, out _);
+            int n = Nav.NodeAt(x, Truck.Y, z);
+            if (n < 0 || !Nav.Alive[n] || Dist2(Nav.NX[n], Nav.NZ[n], x, z) > 144f) n = pickAroundTruck(Tune.ClampAhead * 0.6f, Tune.ClampAhead * 1.4f + 10f, true, false);
+            if (n < 0) return;
+            var e = dropIn(EnemyKind.Walker, false, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
+            ClamperId = e.Id; ClampBoltT = 0f; clampFarT = 0f;
+            Emit(HlEv.ClamperDrop, e.Id, again, e.X, e.Y, e.Z);
+        }
+
         void updateClamp(float dt)
         {
             if (Truck == null || !Truck.Alive) return;
@@ -184,8 +196,16 @@ namespace Hardlight.Sim
                 foreach (var e in Enemies) if (e.Id == ClamperId && e.Alive) { c = e; break; }
                 if (c == null || Delivered)
                 {   // killed before the bolt (or the cargo is down): no clamp
-                    Emit(HlEv.ClampOff, ClamperId, 1, Truck.X, Truck.Y, Truck.Z);
+                    Emit(HlEv.ClampOff, ClamperId, c == null ? 1 : 2, Truck.X, Truck.Y, Truck.Z);
+                    ClamperId = 0; ClampBoltT = 0f; clampFarT = 0f;
+                }
+                else if (!c.Dropping && (clampFarT = Dist2(c.X, c.Z, Truck.X, Truck.Z) > Tune.ClampLeash * Tune.ClampLeash ? clampFarT + dt : 0f) >= Tune.ClampLeashT)
+                {   // left behind (the flow field led it to a mech, or the truck outran it): it lifts off and lands ahead again, so a clamp is always a beat
+                    c.Alive = false; c.Hp = 0;
+                    Emit(HlEv.TrickleRecalled, c.Id, (int)c.Kind, c.X, c.Y, c.Z);
+                    Emit(HlEv.ClampOff, c.Id, 3, Truck.X, Truck.Y, Truck.Z);
                     ClamperId = 0; ClampBoltT = 0f;
+                    dropClamper(1);
                 }
                 else
                 {
@@ -273,7 +293,7 @@ namespace Hardlight.Sim
         void HashRace(ref StateHasher h)
         {
             h.U(0xC0A2); h.B(RaceOn); h.F(RaceT); h.B(Overtime); h.F(OtFuse); h.F(OtBudget);
-            h.B(ClampOn); h.F(ClampHp); h.F(ClampMax); h.U((ulong)ClamperId); h.F(ClampBoltT);
+            h.B(ClampOn); h.F(ClampHp); h.F(ClampMax); h.U((ulong)ClamperId); h.F(ClampBoltT); h.F(clampFarT);
             h.B(BailLit); h.F(BailT); h.F(BailHoldT); h.F(BailX); h.F(BailY); h.F(BailZ); h.B(bailDone);
             h.U((ulong)raceMarks); h.U((ulong)clampMarks);
         }

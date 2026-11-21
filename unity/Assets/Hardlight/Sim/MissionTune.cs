@@ -164,6 +164,8 @@ namespace Hardlight.Sim
         public int Act3After = 4;                        // act 3 starts when this stop is cleared (the fork; ActStart2 still starts it at the slag spill if that stop runs)
         public int SoloLeg3Bulwark = 0;                  // 1: the first Bulwark stands on the stop 3 to 4 leg solo too (GF-2: off)
         public float SoloBarricadeScale = 0.5f;          // the barricade's armour x this for a solo pilot (700 to 350; was a Raid static at 0.6)
+        public float ClampAhead = 40f;                   // a segment drop's clamper lands this far ahead of the truck on the route, in the lane (the truck drives into it)
+        public float ClampLeash = 45f, ClampLeashT = 4f; // a carrying clamper farther than this from the truck for this long is recalled and lands ahead again
         // ==== end of the Convoy race block ====
     }
 }
