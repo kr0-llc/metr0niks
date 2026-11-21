@@ -134,6 +134,15 @@ namespace Hardlight.Tests
             Assert.AreEqual(MobFeel.WeakTickMin, MobFeel.WeakTickBase(0.2f)); Assert.AreEqual(MobFeel.WeakTickMax, MobFeel.WeakTickBase(40f));
         }
 
+        [Test]
+        public void TheWeakPointTick_IsTheBossWeakPointYellow_NotCrewPink()
+        {
+            var c = MobFeel.WeakTickColour;
+            Assert.AreNotEqual(Brand.Pink, c);
+            Assert.Greater(c.r, c.b, "yellow-white, warm"); Assert.Greater(c.g, c.b * 0.9f);
+            Assert.AreEqual(Color.Lerp(HlHud.Hazard, Color.white, 0.35f), c, "derived from the HUD's WEAK POINT! colour so the two never drift");
+        }
+
         static HlEvent Hit(Enemy e, int by) => new HlEvent { Type = HlEv.EnemyHit, A = e.Id, B = by, X = e.X, Y = e.Y, Z = e.Z, V = 5f };
 
         [Test]

@@ -2,7 +2,7 @@
 id: ASSET-083
 name: "Night Bazaar stall: full-screen animated Unknown stop"
 category: ui
-status: review
+status: canon
 owner: art-director
 lore_ids: [char.dao-mandela, faction.crew]
 target: ui
@@ -13,10 +13,15 @@ model: "Nano Banana 2.1 via Scenario (plates) + hand compositing (loops)"
 credit_budget: 60
 reference_images: [art/ui/canon/chapel-b-plate-v1.jpg]
 reference_approved_by: "kr0 (ASSET-077 canon, 2026-11-20)"
-canon: []
+canon: [art/ui/canon/bazaar-plate-v1.jpg, art/ui/canon/bazaar-poster-v1.jpg, art/ui/canon/bazaar-loop-v1.mp4, art/ui/canon/bazaar-lady-edit-1-v1.jpg, art/ui/canon/bazaar-lady-edit-2-v1.jpg]
 tags: [ink, hardlight, night-bazaar, stall, unknown-stop, ui, animated, loop, full-screen, dao]
-canon_tags: []
-updated: 2026-11-20
+canon_tags:
+  - "art/ui/canon/bazaar-plate-v1.jpg | unknown stop night bazaar stall lanterns weapons hologram lady vape animated loop"
+  - "art/ui/canon/bazaar-poster-v1.jpg | unknown stop night bazaar stall lanterns weapons hologram lady vape animated loop"
+  - "art/ui/canon/bazaar-loop-v1.mp4 | unknown stop night bazaar stall lanterns weapons hologram lady vape animated loop"
+  - "art/ui/canon/bazaar-lady-edit-1-v1.jpg | unknown stop night bazaar stall lanterns weapons hologram lady vape animated loop"
+  - "art/ui/canon/bazaar-lady-edit-2-v1.jpg | unknown stop night bazaar stall lanterns weapons hologram lady vape animated loop"
+updated: 2026-11-21
 ---
 
 ## Why
@@ -50,3 +55,6 @@ kr0, 2026-11-20 (Review Desk, q-unknown-nodes and [GDD-D153](../../decisions/gdd
 | --- | --- | --- | --- |
 | 2026-11-20 | r1 | fix | "i like it. add a shady guy on the side or some cyberpunk hoe that looks like an old prostitute from bladerunner movie smoking a cigarette on the dark alley part of the photo." (Review Desk art-asset-083, sub-20261120223043-567) |
 | 2026-11-20 | r1 | fix | "I want the shady lady character on the side smoking a futuristic vape." (Review Desk art-asset-083, sub-20261120225640-493; replaces the note above) |
+| 2026-11-21 | r2 | keep | no note (Review Desk art-asset-083; kept images r2-1, r2-2, the loop preview, poster and plate) |
+
+The keep makes r2 canon: the plate (the r1 plate with the lady pasted in), poster, the game's own 24 s loop (as a review MP4) and the two raw edits moved to `art/ui/canon/bazaar-*-v1`; the loop page now reads the canon plate. The preview WebP stays in `art/drafts/ASSET-083/r2/`.

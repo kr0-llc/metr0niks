@@ -1875,7 +1875,7 @@
       "kind": "question",
       "from": "Make animated Safehouse chapel art",
       "added": "2026-11-20",
-      "status": "open",
+      "status": "answered",
       "id": "q-plans-price",
       "title": "St0len OEM Plans: how should the price work?",
       "ask": "At Meet the Defector, St0len OEM Plans cost 60 x the alert's scrap scale (72 at op 2, up to 108) for x1.25 damage against one State unit type for the rest of the campaign, at most 5 types. The exploit-hunter found op 2 is always the cheapest place to buy, all five cost 360, and a walker Plans is worth far more than a Juggernaut one at the same price. Keep it, or change the price?",
@@ -1888,13 +1888,15 @@
       "links": [
         "decisions/gdd-decisions.md",
         "feedback/synthetic/exploit-hunter/2026-11-20-unknown-stops-audit.md"
-      ]
+      ],
+      "answered": "2026-11-21",
+      "answer": "Keep 60 x scale (kr0, 2026-11-21, Review Desk). St0len OEM Plans stay 60 x the alert's scrap scale (GDD-D153 (8)); the exploit-hunter's note on op 2 being the cheapest stays accepted."
     },
     {
       "kind": "question",
       "from": "Make animated Safehouse chapel art",
       "added": "2026-11-20",
-      "status": "open",
+      "status": "answered",
       "id": "q-repair-before-uplink",
       "title": "Should the stop before the Uplink always offer repair?",
       "ask": "With equal odds, about 1 op run in 3 puts Meet the Defector right before the Uplink, so the boss mission starts with no repair since the first stop (only the Chapel and Night Bazaar repair). GDD-D153 only promises a repair somewhere in the op. Guarantee one right before the Uplink, or keep pure equal odds?",
@@ -1907,13 +1909,15 @@
       "links": [
         "decisions/gdd-decisions.md",
         "feedback/synthetic/game-feel/2026-11-20-unknown-stops-audit.md"
-      ]
+      ],
+      "answered": "2026-11-21",
+      "answer": "Keep equal odds (kr0, 2026-11-20, Review Desk). The draw stays pure equal odds with no guaranteed repair before the Uplink (GDD-D153 (3), (5))."
     },
     {
       "kind": "question",
       "from": "Make animated Safehouse chapel art",
       "added": "2026-11-20",
-      "status": "open",
+      "status": "answered",
       "id": "q-weak-point-tick",
       "title": "Weak-point tick on exposed State units: pink or white?",
       "ask": "When you hit a unit type your St0len OEM Plans exposed, a small diamond and a quiet tick show at the hit. It is Krew pink (#ff4f9a) to mark the player's advantage, the only pink on a State unit. Keep pink, or white so State units stay in the State palette?",
@@ -1924,7 +1928,9 @@
       ],
       "links": [
         "unity/Assets/Hardlight/Runtime/Feel/MobAiFx.cs"
-      ]
+      ],
+      "answered": "2026-11-21",
+      "answer": "See note (kr0, 2026-11-20, Review Desk): \"Weak point works the same as other weak points.\" Applied: the Plans weak-point tick uses the boss weak point's hazard yellow (HlHud.Hazard) instead of crew pink, no new colour; recorded on GDD-D153 (8)."
     },
     {
       "id": "q-defector-glance",
@@ -1945,7 +1951,9 @@
       ],
       "from": "Make animated Safehouse chapel art",
       "added": "2026-11-20",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Keep (kr0, 2026-11-21, Review Desk). The Defector glances back once a loop with the Juggernaut's face to scale; ASSET-084 r2 is in the game (stop-defector-loop.webm); recorded on art/specs/ASSET-084-defector-back-alley.md."
     }
   ]
 }

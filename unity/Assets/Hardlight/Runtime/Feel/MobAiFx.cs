@@ -22,8 +22,8 @@ namespace Hardlight.Runtime.Feel
     //                 roof camper hears the pack slink off without seeing it; its rush (B 6) is the sprint's own tell and lane (WalkerSprintTell, same tick);
     //                 the pack's call (BossCall X2 2) is a radio squelch pitched down and a red flare over the calling walker. No new sounds (the table is full).
     //   Weak point (GDD-D153 (8), juicer 2026-11-20, game-feel GF-1): every hit a mech lands on a State unit type the St0len OEM Plans exposed
-    //                 (Raid.Rules.WeakPoints with Raid.ExposedBit) pops a small diamond at the hit and a short bright tick. The one exception to
-    //                 "no crew colour here": the diamond is crew pink, because it marks the pilot's own edge, not the unit (the unit keeps its red).
+    //                 (Raid.Rules.WeakPoints with Raid.ExposedBit) pops a small diamond at the hit and a short bright tick. kr0 2026-11-21 (desk, q-weak-point-tick):
+    //                 "Weak point works the same as other weak points": the diamond is the weak-point yellow (HlHud.Hazard, the boss WEAK POINT! colour), no crew pink.
     // Every sound goes through HlAudio.Play (so AudioGate.Muted silences an automated run) and is placed at the machine that makes it; nothing loops except the
     // clip itself, and no music is touched.
 
@@ -59,7 +59,9 @@ namespace Hardlight.Runtime.Feel
             p[0] = b - dir * ChevronDepth * 0.5f - side * ChevronHalf; p[1] = b + dir * ChevronDepth * 0.5f; p[2] = b - dir * ChevronDepth * 0.5f + side * ChevronHalf;
         }
 
-        // ---- the weak-point tick (GDD-D153 (8)): a pink diamond at the hit, swelling and fading out; a pool of MaxWeakTicks, the oldest reused
+        // ---- the weak-point tick (GDD-D153 (8)): a weak-point yellow diamond at the hit, swelling and fading out; a pool of MaxWeakTicks, the oldest reused
+        /// The tick's colour: the boss weak point's hazard yellow, a little lightened (kr0: a Plans weak point looks like every other weak point).
+        public static Color WeakTickColour => Color.Lerp(HlHud.Hazard, Color.white, 0.35f);
         public const int MaxWeakTicks = 6;
         public const float WeakTickTime = 0.3f, WeakTickGrow = 0.6f, WeakTickMin = 0.7f, WeakTickMax = 2.4f, WeakTickWidth = 0.16f;
 
@@ -276,7 +278,7 @@ namespace Hardlight.Runtime.Feel
             float s = MobFeel.WeakTickSize(w.Size, w.Age, reduced);
             diaBuf[0] = w.At - right * s; diaBuf[1] = w.At + Vector3.up * s; diaBuf[2] = w.At + right * s; diaBuf[3] = w.At - Vector3.up * s;
             w.Lr.SetPositions(diaBuf);
-            var col = Brand.Pink; col.a = MobFeel.WeakTickAlpha(w.Age, reduced);
+            var col = MobFeel.WeakTickColour; col.a = MobFeel.WeakTickAlpha(w.Age, reduced);
             w.Lr.startColor = w.Lr.endColor = col;
         }
 
