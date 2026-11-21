@@ -177,6 +177,7 @@ namespace Hardlight.Gen
         public int CoverPerchM;             // roof cover keeps this far (box) off every Perch and SniperSpot mark: a cover top plus a jet and a dash reach about 24 m (exploit audit EX-5)
         public int SightLaneR, SightLaneStep, SightDiscOut;   // sight lines (section 13 rule 3): each Perch, SniperSpot and Turret to lane points this close, every step m, and to the terminal and this far out from it
         public int BridgeW, BridgeT, BridgeSpanMax, BridgeUnder, BridgeEdgeIn, BridgeJointMax, BridgeMarkM;   // the conveyor bridge
+        public int BridgeLipJoint;          // a landing lip stops this far (metres) from the bridge end: the joint a mech crosses on foot (section 13, fix round W)
         public int BridgeChunk;             // District's upper chunk cell (Sim HlTune.UpperChunk, 8 m; Gen cannot see Sim): the bridge's joint end stops outside that hall's cell
 
         // The Undercity as RaidGen draws it today: read only, so nothing moves (RaidGenTests pins unchanged). Fields RaidGen has
@@ -334,7 +335,7 @@ namespace Hardlight.Gen
             FillerH = 3, FillerT = 1, FillerRun = 36, FillerOpen = 12, GateW = 8, GateH = 5, FillerMarkM = 4,   // GateH, TankH 5: full cover both ways (a 4 m top stopped drone orbs, not the mech's muzzle; EX-3)
             FlueW = 2, FlueH = 8, FluesHi = 2, TankW = 4, TankH = 5, ShackH = 3, PlantH = 2, CoverEdgeIn = 4, CoverMarkM = 8, CoverTries = 8, CoverRoofCap = 28, CoverPerchM = 24,
             SightLaneR = 102, SightLaneStep = 8, SightDiscOut = 40,   // SightLaneR: the sniper's longest pick (HlRoster.SniperRangeHi)
-            BridgeW = 4, BridgeT = 4, BridgeSpanMax = 25, BridgeUnder = 14, BridgeEdgeIn = 4, BridgeJointMax = 3, BridgeMarkM = 8, BridgeChunk = 8,
+            BridgeW = 4, BridgeT = 4, BridgeSpanMax = 25, BridgeUnder = 14, BridgeEdgeIn = 4, BridgeJointMax = 3, BridgeMarkM = 8, BridgeChunk = 8, BridgeLipJoint = 2,
         };
 
         // Strike sites at an alert (D129: 3, or StrikeSitesHigh at alert StrikeHighAlert and up).

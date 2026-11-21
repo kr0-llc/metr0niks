@@ -60,6 +60,25 @@ namespace Hardlight.Runtime.Feel
             BloomThreshold = 1.05f, BloomIntensity = 0.95f, BloomScatter = 0.6f, BloomTint = new Color(1f, 0.78f, 0.94f), LutWeight = 0.2f,
         };
 
+        // ---- the Foundry's day key (fix round W, item e: the walkthrough's and the final captures' day pass read as night blue, not a
+        // working day). An overcast industrial day: a grey-white sky with a little blue, a soft warm-white key, neutral shadows (the Day key's
+        // shadow tint leans blue: 0.78, 0.82, 0.92), a lighter grey haze, a touch more gain and lift. Only the Foundry Belt reads it
+        // (HlLook.ApplyAt, HlFogRules.At with FoundryDayOn); the Undercity keeps HlLook.Day exactly. Post (bloom, saturation) as Day.
+        public static readonly HlLook.LookValues FoundryDay = new HlLook.LookValues
+        {
+            FogColor = new Color(0.62f, 0.63f, 0.67f), FogStart = 160f, FogEnd = 720f,
+            Ambient = new Color(0.46f, 0.47f, 0.52f), Background = new Color(0.70f, 0.72f, 0.76f),
+            Key = HlPalette.Hex("f2ebe0"), KeyIntensity = 1.15f,
+            SkyTop = new Color(0.60f, 0.66f, 0.76f), SkyBottom = new Color(0.86f, 0.86f, 0.86f),
+            Haze = new Color(1f, 0.5f, 0.78f, 0.06f),
+            LobePink = HlPalette.Hex("ff4f9a"), LobeCyan = HlPalette.Hex("38e1ff"), Lobes = 0f,
+            Saturation = 0f,
+            Facade = true, ShadowTint = new Color(0.86f, 0.86f, 0.89f), PaperTint = 0.2f, Grade = new Vector4(0.32f, 1.22f, 1.0f, 0.085f),
+            BloomThreshold = HlNeonPost.DayThreshold, BloomIntensity = HlNeonPost.DayIntensity, BloomScatter = HlNeonPost.DayScatter, BloomTint = HlNeonPost.DayTint, LutWeight = 0f,
+        };
+        /// The A/B switch for the Foundry day key (on: FoundryDay; off: HlLook.Day everywhere, the look before fix round W).
+        public static bool FoundryDayOn = true;
+
         static Color C(Color a, Color b, float u)   // a linear-space lerp of two sRGB colours
         {
             if (u <= 0f) return a; if (u >= 1f) return b;
@@ -71,9 +90,13 @@ namespace Hardlight.Runtime.Feel
 
         /// The look at blend t (clamped): Blend(0) is HlLook.Day and Blend(1) is HlLook.Night exactly. Facade is always set (Day writes
         /// InkGrade's own values, so writing it every frame changes nothing at t = 0). Pure.
-        public static HlLook.LookValues Blend(float t)
+        public static HlLook.LookValues Blend(float t) => Blend(t, false);
+
+        /// The look at blend t with the day key of the district: foundry (and FoundryDayOn) takes FoundryDay at t = 0, else HlLook.Day.
+        /// Dusk and Night are shared. Pure.
+        public static HlLook.LookValues Blend(float t, bool foundry)
         {
-            var d = HlLook.Day; var n = HlLook.Night;
+            var d = foundry && FoundryDayOn ? FoundryDay : HlLook.Day; var n = HlLook.Night;
             if (!(t > 0f)) return d;        // also NaN
             if (t >= 1f) return n;
             bool lo = t < 0.5f; var a = lo ? d : Dusk; var b = lo ? Dusk : n; float u = lo ? t * 2f : (t - 0.5f) * 2f;

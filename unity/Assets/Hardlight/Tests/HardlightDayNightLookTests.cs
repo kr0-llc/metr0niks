@@ -34,6 +34,67 @@ namespace Hardlight.Tests
             Assert.That(HlLook.Night.LutWeight, Is.EqualTo(0.5f)); Assert.That(HlLook.Night.BloomThreshold, Is.EqualTo(1.1f));
         }
 
+        // ---- fix round W, item e: the Foundry's day (walkthrough and final captures: the day pass read as night blue, many windows lit)
+
+        static float Luma(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+
+        [Test]
+        public void FoundryDay_IsItsOwnDayKey_TheUndercityKeepsDay()
+        {
+            Assert.That(HlDayNight.Blend(0f, true), Is.EqualTo(HlDayNight.FoundryDay));
+            Assert.That(HlDayNight.Blend(0f, false), Is.EqualTo(HlLook.Day), "the Undercity's day unchanged");
+            Assert.That(HlDayNight.Blend(1f, true), Is.EqualTo(HlLook.Night), "night is shared");
+            Assert.That(HlDayNight.Blend(0.5f, true), Is.EqualTo(HlDayNight.Blend(0.5f, false)), "dusk is shared");
+            HlDayNight.FoundryDayOn = false;
+            try { Assert.That(HlDayNight.Blend(0f, true), Is.EqualTo(HlLook.Day), "the A/B: off is the day before fix round W"); }
+            finally { HlDayNight.FoundryDayOn = true; }
+            // continuous from the Foundry day into the dusk: no step between 0 and a hair over it
+            var a = HlDayNight.Blend(0f, true); var b = HlDayNight.Blend(0.002f, true);
+            Assert.That(Mathf.Abs(a.KeyIntensity - b.KeyIntensity), Is.LessThan(0.01f)); Assert.That(Mathf.Abs(Luma(a.SkyBottom) - Luma(b.SkyBottom)), Is.LessThan(0.01f));
+            StringAssert.Contains("HlDayNight.Blend(t, foundryNow)", File.ReadAllText("Assets/Hardlight/Runtime/Feel/HlLook.cs"), "the look asks for the district's day key");
+        }
+
+        [Test]
+        public void FoundryDay_ReadsAsAnOvercastDay_NotNightBlue()
+        {
+            var f = HlDayNight.FoundryDay; var d = HlLook.Day; var n = HlLook.Night;
+            // overcast: a pale grey horizon and a sky top with only a little blue
+            Assert.That(Luma(f.SkyBottom), Is.GreaterThan(0.8f)); Assert.That(f.SkyBottom.b - f.SkyBottom.r, Is.LessThan(0.05f), "a grey horizon, not blue");
+            Assert.That(f.SkyTop.b - f.SkyTop.r, Is.LessThan(d.SkyTop.b - d.SkyTop.r), "a greyer sky top than the clear day");
+            // light, not night blue: shadows neutral (less blue lean than Day's), ambient and background lighter than Day's, a warm-white key
+            Assert.That(f.ShadowTint.b - f.ShadowTint.r, Is.LessThan(d.ShadowTint.b - d.ShadowTint.r)); Assert.That(f.ShadowTint.b - f.ShadowTint.r, Is.LessThanOrEqualTo(0.05f));
+            Assert.That(Luma(f.ShadowTint), Is.GreaterThanOrEqualTo(Luma(d.ShadowTint)));
+            Assert.That(Luma(f.Ambient), Is.GreaterThan(Luma(d.Ambient))); Assert.That(Luma(f.Background), Is.GreaterThan(Luma(d.Background)));
+            Assert.That(f.FogColor.b - f.FogColor.r, Is.LessThan(d.FogColor.b - d.FogColor.r), "a grey haze, not a blue one");
+            Assert.That(f.Key.r, Is.GreaterThanOrEqualTo(f.Key.b), "warm-white key"); Assert.That(f.KeyIntensity, Is.GreaterThanOrEqualTo(1f));
+            Assert.That(f.Grade.z, Is.GreaterThanOrEqualTo(d.Grade.z)); Assert.That(f.Grade.w, Is.GreaterThanOrEqualTo(d.Grade.w)); Assert.That(f.Grade.y, Is.LessThanOrEqualTo(d.Grade.y), "a touch less saturated: overcast");
+            Assert.That(Luma(f.Background) - Luma(n.Background), Is.GreaterThan(0.4f), "day and night read apart at a glance");
+            // the post is the day's (no LUT, no neon bloom by day); no neon lobes
+            Assert.That(f.LutWeight, Is.EqualTo(0f)); Assert.That(f.Lobes, Is.EqualTo(0f)); Assert.That(f.BloomThreshold, Is.EqualTo(d.BloomThreshold));
+            // the street fog's day colour follows the Foundry key: grey, not blue
+            var fog = HlFogRules.At(0f, 0f); Assert.That(fog.Colour.b - fog.Colour.r, Is.LessThan(0.05f));
+        }
+
+        [Test]
+        public void KitPanes_ByDay_LightTheDayShare_AndGlowFarLess()
+        {
+            // the day share is KitPlan's 16 % of rolls; by day a lit pane glows at KitWinDayGain, so a facade's mean window glow by day is
+            // under a tenth of the night's (the walkthrough's day pass read as lit windows)
+            float day = 0f, night = 0f;
+            for (int r = 0; r < 100; r++)
+            {
+                byte a = HlLook.KitRollAlpha(r);
+                day += HlLook.KitWindowOn(a, HlDayNight.Windows(0f)) * HlLook.KitGlowGain(HlDayNight.Windows(0f), a);
+                night += HlLook.KitWindowOn(a, HlDayNight.Windows(1f)) * HlLook.KitGlowGain(HlDayNight.Windows(1f), a);
+            }
+            Assert.That(HlDayNight.Windows(0f), Is.EqualTo(0f), "look night 0 writes no window schedule (_HlNeon.x 0)");
+            Assert.That(day / 100f, Is.EqualTo(0.16f * HlLook.KitWinDayGain).Within(1e-4f));
+            Assert.That(day / night, Is.LessThan(0.1f));
+            // the furnace band (always lit, amber) by day at KitBandDayGain; the north-light heads at KitNorthGain of the night's glow
+            Assert.That(HlLook.KitGlowGain(0f, HlLook.KitAlwaysLit, true), Is.LessThan(HlLook.KitGlowGain(1f, HlLook.KitAlwaysLit, true) * 0.5f));
+            Assert.That(HlLook.KitGlowGain(1f, HlLook.KitRollAlpha(20), true, true), Is.EqualTo(HlLook.KitWinNightGain * HlLook.KitNorthGain).Within(1e-5f));
+        }
+
         [Test]
         public void Blend_DuskIsARealKeyBetweenThem()
         {

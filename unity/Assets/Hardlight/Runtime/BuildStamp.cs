@@ -75,6 +75,17 @@ namespace Hardlight.Runtime
             Label("stamp", Vector2.zero, new Color(1f, 1f, 1f, 0.42f));
         }
 
+        // photo mode (fix round W) hides the stamp; off brings it back
+        Canvas canvas;
+        void LateUpdate()
+        {
+            if (canvas == null) canvas = GetComponent<Canvas>();
+            ApplyPhoto(canvas);
+        }
+
+        /// The stamp's canvas follows photo mode: off while HlPhoto.On, on again after.
+        public static void ApplyPhoto(Canvas c) { if (c != null && c.enabled == HlPhoto.On) c.enabled = !HlPhoto.On; }
+
         void Label(string name, Vector2 nudge, Color colour)
         {
             var go = new GameObject(name, typeof(RectTransform)); go.transform.SetParent(transform, false);

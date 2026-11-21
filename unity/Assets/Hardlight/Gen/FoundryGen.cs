@@ -67,7 +67,7 @@ namespace Hardlight.Gen
     // The conveyor bridge (section 13): BridgeW wide along x, from Rect.Z0 to Rect.Z1 over the canyon between a south-row and a north-row hall,
     // rows Bottom..Top (Top flush with the lower roof). It touches the hall it hangs from (HeldSouth: the south one) and stops Joint metres
     // short of the other, in another chunk lattice cell, so it stands while that end stands (District links by face; plain blocks).
-    public struct ConveyorBridge { public bool Built; public Rect2 Rect; public int Top, Bottom, South, North, Joint; public bool HeldSouth; }
+    public struct ConveyorBridge { public bool Built; public Rect2 Rect; public int Top, Bottom, South, North, Joint; public bool HeldSouth; public Rect2 Lip; }   // Joint: bridge end to the far wall, or to the landing Lip (W 0: none; fix round W)
 
     // The Foundry Belt (op 2): a 600 x 480 m district from a seed (design/city-planning.md section 12, TDD-D38). Integer maths and
     // SplitMix64 draws only; every number is a DistrictProfile field. The streets, zones and set pieces are the profile's; the seed

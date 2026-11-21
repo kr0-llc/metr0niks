@@ -461,7 +461,7 @@ namespace Hardlight.Runtime.Feel
                 c.A = Mathf.MoveTowards(c.A, on ? 1f : 0f, dt * (on ? 2f : 3f));
                 if (c.A <= 0f) { c.Lr.gameObject.SetActive(false); c.Has = false; continue; }
                 if (on && (!c.Has || c.At.x != m.CampX || c.At.y != m.CampZ)) PlaceRing(raid, c, m);
-                c.Lr.gameObject.SetActive(true);
+                c.Lr.gameObject.SetActive(!HlPhoto.On);   // photo mode (fix round W): the camp ring is a world guide, hidden; it keeps easing underneath
                 bool mine = m != null && m.Idx == LocalIdx;
                 var col = HlPalette.GovGlow; col.a = c.A * MobFeel.CampAlpha(Time.time, calm) * (mine ? 1f : 0.55f);
                 c.Lr.startColor = c.Lr.endColor = col; c.Lr.widthMultiplier = mine ? 0.55f : 0.35f;

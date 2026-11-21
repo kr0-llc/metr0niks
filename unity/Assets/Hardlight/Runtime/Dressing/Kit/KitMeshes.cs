@@ -590,8 +590,14 @@ namespace Hardlight.Runtime.Dressing
         /// never every pane at once.
         public static Color32 PaneGlow(KitPiece p, in KitInstance it)
         {
-            var c = AmberGlow; c.a = p.Glow ? Feel.HlLook.KitAlwaysLit : Feel.HlLook.KitRollAlpha(it.Roll); return c;
+            var c = p.NorthLight ? NorthGlow : AmberGlow; c.a = p.Glow ? Feel.HlLook.KitAlwaysLit : Feel.HlLook.KitRollAlpha(it.Roll); return c;
         }
+
+        /// Look pass 2026-11-21 (sawtooth glare): every north light lights at night, and its vertical pane runs the tooth's full height, so at
+        /// the window gain a hall roof read as one yellow sheet from any raised camera. A north light's glow vertex is the amber at NorthGlowScale
+        /// (the emission scales, the albedo keeps the hue): a warm line per tooth in the grade, under the walls' windows. 1 = as before.
+        public const float NorthGlowScale = 0.35f;
+        public static Color32 NorthGlow { get { var a = AmberGlow; return new Color32((byte)Mathf.RoundToInt(a.r * NorthGlowScale), (byte)Mathf.RoundToInt(a.g * NorthGlowScale), (byte)Mathf.RoundToInt(a.b * NorthGlowScale), 255); } }
 
         // ---- the glow binds set F's atlas: a housing piece's glow faces read F's rows (budget ruling item 3: "H glazing and neon map to F's
         // glazing and flat rows"; no H-atlas glow copy). Rows from trim_layout.json and trim_layout_h.json (2048 px, y down; pinned by

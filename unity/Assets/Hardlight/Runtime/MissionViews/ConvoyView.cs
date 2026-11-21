@@ -47,7 +47,7 @@ namespace Hardlight.Runtime.Mission
     {
         sealed class Rig
         {
-            public GameObject Root; public StopKind Kind; public int Index;
+            public GameObject Root, Guides; public StopKind Kind; public int Index;
             public GroundShape[] Rings = new GroundShape[0]; public int[][] Ctl = new int[0][]; public float[] R = new float[0];
             public LineRenderer[] Beams = new LineRenderer[0];
             public Transform Bar, Hook, Train, Slab, Crust, Pump; public Transform[] Valves = new Transform[0];
@@ -56,7 +56,7 @@ namespace Hardlight.Runtime.Mission
         }
 
         HlRunner runner; HlFeel feel;
-        Raid bound; Transform world; MissionHud hud;
+        Raid bound; Transform world, guides; MissionHud hud;   // guides: the route, rings, beams and pips that photo mode hides (HlPhoto)
         readonly Dictionary<long, Material> mats = new Dictionary<long, Material>();
         readonly List<Rig> rigs = new List<Rig>();
         readonly List<Material> owned = new List<Material>();
@@ -82,6 +82,8 @@ namespace Hardlight.Runtime.Mission
         public bool StacksShown => stacks != null && stacks.gameObject.activeSelf;
         public bool BarricadeShown => wallRoot != null && wallRoot.activeSelf;
         public int RigCount => rigs.Count;
+        /// False while photo mode hides the Convoy's guides (the route, the truck's ring, beam and pips, the stop rings, beams and glyphs, the exit ring and beam).
+        public bool GuidesShown { get { if (guides == null || !guides.gameObject.activeSelf) return false; foreach (var g in rigs) if (g.Guides != null && !g.Guides.activeSelf) return false; return true; } }
         public int WorldObjects => world != null ? world.GetComponentsInChildren<Transform>(true).Length - 1 : 0;
         public bool StopShown(int stop) { foreach (var g in rigs) if (g.Index == stop) return g.Root.activeSelf; return false; }
         public GroundShape[] StopRings(int stop) { foreach (var g in rigs) if (g.Index == stop) return g.Rings; return null; }
@@ -126,6 +128,7 @@ namespace Hardlight.Runtime.Mission
             if (hud != null) hud.Reset();
             if (!Active(raid)) return;
             world = new GameObject("convoy world").transform; world.SetParent(transform, false);
+            guides = new GameObject("convoy guides").transform; guides.SetParent(world, false);
             BuildTruck(raid); BuildRoute(raid); BuildStops(raid); BuildBarricade(raid); BuildExit(raid);
             Built = true;
         }
@@ -138,7 +141,7 @@ namespace Hardlight.Runtime.Mission
             foreach (var m in ownedMeshes) Kill(m); ownedMeshes.Clear();
             foreach (var m in mats.Values) Kill(m); mats.Clear();
             foreach (var g in rigs) { foreach (var s in g.Rings) if (s != null) s.Destroy(); }
-            rigs.Clear(); truck = lampT = stacks = wall = wallBar = null; lampR = null; nearRing = null; truckBeam = null; pips = null; pipR = null; routeMesh = null; routeCols = null;
+            rigs.Clear(); guides = null; truck = lampT = stacks = wall = wallBar = null; lampR = null; nearRing = null; truckBeam = null; pips = null; pipR = null; routeMesh = null; routeCols = null;
             dashCount = 0; dashDone = -1; wallRoot = null; exitRing = null; exitBeam = null; routeEnd = 0f;
         }
 
@@ -215,9 +218,9 @@ namespace Hardlight.Runtime.Mission
                 Box(stacks, "plate", new Vector3(0f, 2.55f + h * 0.38f, -3.6f + i * 1.9f), new Vector3(3.2f, 0.3f, 1.6f), h == 2 ? bone : light);
             stacks.gameObject.SetActive(false);
             pips = new Transform[3]; pipR = new Renderer[3];
-            for (int i = 0; i < 3; i++) { pips[i] = Box(world, "lift pip " + i, Vector3.zero, new Vector3(0.9f, 0.9f, 0.9f), Mat(ConvoyLook.Bone, true)); pipR[i] = pips[i].GetComponent<Renderer>(); pips[i].gameObject.SetActive(false); }
-            nearRing = Ring(world, "stay near ring", 0.6f); nearRing.Radius = r.Tune.ConvoyNearR;
-            truckBeam = Beam(world, "truck beam");
+            for (int i = 0; i < 3; i++) { pips[i] = Box(guides, "lift pip " + i, Vector3.zero, new Vector3(0.9f, 0.9f, 0.9f), Mat(ConvoyLook.Bone, true)); pipR[i] = pips[i].GetComponent<Renderer>(); pips[i].gameObject.SetActive(false); }
+            nearRing = Ring(guides, "stay near ring", 0.6f); nearRing.Radius = r.Tune.ConvoyNearR;
+            truckBeam = Beam(guides, "truck beam");
         }
 
         void BuildRoute(Raid r)
@@ -238,7 +241,7 @@ namespace Hardlight.Runtime.Mission
             }
             routeMesh = new Mesh { name = "convoy route" }; ownedMeshes.Add(routeMesh);
             routeMesh.SetVertices(vs); routeMesh.SetTriangles(ts, 0); routeCols = cs.ToArray(); routeMesh.colors = routeCols; routeMesh.RecalculateBounds();
-            var go = new GameObject("route", typeof(MeshFilter), typeof(MeshRenderer)); go.transform.SetParent(world, false);
+            var go = new GameObject("route", typeof(MeshFilter), typeof(MeshRenderer)); go.transform.SetParent(guides, false);
             go.GetComponent<MeshFilter>().sharedMesh = routeMesh;
             var mat = new Material(HlShaderRefs.Find("Sprites/Default")) { name = "convoy route" }; owned.Add(mat);
             var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
@@ -266,8 +269,10 @@ namespace Hardlight.Runtime.Mission
                 var st = M.Stops[i];
                 var g = new Rig { Kind = st.Kind, Index = i, Root = new GameObject("stop " + i + " " + st.Kind) };
                 g.Root.transform.SetParent(world, false);
+                g.Guides = new GameObject("guides"); g.Guides.transform.SetParent(g.Root.transform, false);
+                var gt = g.Guides.transform;
                 var rings = new List<GroundShape>(); var radii = new List<float>(); var ctl = new List<int[]>(); var beams = new List<LineRenderer>();
-                void AddRing(int[] c, float rad) { var s = Ring(g.Root.transform, "ring " + rings.Count); s.Radius = rad; var at = Ground(r, c); at.y += ConvoyLook.Lift; s.C = at; s.SetRing(at, rad, 0f); rings.Add(s); radii.Add(rad); ctl.Add(c); beams.Add(Beam(g.Root.transform, "beam " + beams.Count)); }
+                void AddRing(int[] c, float rad) { var s = Ring(gt, "ring " + rings.Count); s.Radius = rad; var at = Ground(r, c); at.y += ConvoyLook.Lift; s.C = at; s.SetRing(at, rad, 0f); rings.Add(s); radii.Add(rad); ctl.Add(c); beams.Add(Beam(gt, "beam " + beams.Count)); }
                 switch (st.Kind)
                 {
                     case StopKind.Capture: AddRing(st.Controls[0], T.CaptureR); break;
@@ -304,7 +309,7 @@ namespace Hardlight.Runtime.Mission
                             var at = Ground(r, st.Controls[k]); at.y += ConvoyLook.Lift + 0.05f;
                             foreach (var line in ConvoyLook.Glyph(k == 0 ? 'A' : 'B'))
                             {
-                                var lr = Beam(g.Root.transform, "glyph " + (k == 0 ? 'A' : 'B')); lr.widthMultiplier = 0.4f; lr.positionCount = line.Length;
+                                var lr = Beam(gt, "glyph " + (k == 0 ? 'A' : 'B')); lr.widthMultiplier = 0.4f; lr.positionCount = line.Length;
                                 for (int p = 0; p < line.Length; p++) lr.SetPosition(p, at + new Vector3(line[p].x, 0f, line[p].y - 1f) * ConvoyLook.GlyphSize * 0.5f);
                                 lr.startColor = lr.endColor = ConvoyLook.Bone;
                             }
@@ -353,7 +358,7 @@ namespace Hardlight.Runtime.Mission
 
         void BuildExit(Raid r)
         {
-            exitRing = Ring(world, "exit ring", 0.8f); exitRing.Radius = r.Tune.ExitR; exitBeam = Beam(world, "exit beam");
+            exitRing = Ring(guides, "exit ring", 0.8f); exitRing.Radius = r.Tune.ExitR; exitBeam = Beam(guides, "exit beam");
             exitRing.Go.SetActive(false); exitBeam.gameObject.SetActive(false);
         }
 
@@ -386,9 +391,12 @@ namespace Hardlight.Runtime.Mission
         public void Tick(float dt, Raid raid, int local)
         {
             if (raid != bound) Bind(raid);
-            bool show = raid != null && raid.State == RaidState.Playing && (runner == null || (!runner.CameraFree && (runner.Hud == null || runner.Hud.StreetShown)));
+            bool show = !HlPhoto.On && raid != null && raid.State == RaidState.Playing && (runner == null || (!runner.CameraFree && (runner.Hud == null || runner.Hud.StreetShown)));
             if (hud != null) hud.Tick(dt, raid, local, show && Built, runner != null ? runner.Cam : null);
             if (!Built || !Active(raid)) return;
+            bool guide = !HlPhoto.On;   // photo mode: the guides go, the truck, the stop props and the barricade stay
+            if (guides.gameObject.activeSelf != guide) guides.gameObject.SetActive(guide);
+            foreach (var g in rigs) if (g.Guides.activeSelf != guide) g.Guides.SetActive(guide);
             var r = raid; var T = r.Tune; var t = r.Truck; bool reduced = FeelSettings.Reduced;
             Mech lm = local >= 0 && local < r.Mechs.Count && !r.Mechs[local].Dead ? r.Mechs[local] : null;
             float clock = Time.time;

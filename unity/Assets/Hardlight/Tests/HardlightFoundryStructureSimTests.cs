@@ -155,6 +155,75 @@ namespace Hardlight.Tests
             Assert.Greater(lowest, b.Bottom, $"{at}: it never dropped into the joint");
         }
 
+        // The first seed of 1 to 60 whose bridge has a landing lip (fix round W, s13 K7).
+        // The raid below is built at this alert (Raid.LevelNo = Spec.Alert), and the seed is picked at the same alert, so the rule runs.
+        const int LipAlert = 2;
+        static int LipSeed()
+        {
+            for (int s = 1; s <= 60; s++)
+            {
+                var f = FoundryGen.Generate(s, 1, DistrictProfile.Foundry, LipAlert);
+                if (f.Bridge.Built && f.Bridge.Lip.W > 0) return s;
+            }
+            Assert.Inconclusive("no seed of 1 to 60 has a landing lip");
+            return 0;
+        }
+
+        static List<int> LipCells(District d, ConveyorBridge b)
+        {
+            var g = d.Grid; var o = new List<int>();
+            for (int y = b.Bottom + 1; y <= b.Top; y++)
+                for (int z = b.Lip.Z0; z < b.Lip.Z1; z++)
+                    for (int x = b.Lip.X0; x < b.Lip.X1; x++) o.Add(g.Index(x, y, z));
+            return o;
+        }
+
+        // s13 K7 (fix round W): a mech walks from the bridge deck over the lip's 1-3 m joint onto the lip, on foot, no jet, and never drops.
+        [Test]
+        public void AMechWalksFromTheDeckOverTheLipJoint_WithoutTheJet()
+        {
+            int seed = LipSeed();
+            var r = new Raid(RaidSpec.Convoy(LipAlert), 77, 1, false, seed);
+            r.Step(null);
+            var b = r.District.Level.Foundry.Bridge;
+            Assert.Greater(b.Lip.W, 0, $"seed {seed}: the raid's alert ({LipAlert}) draws the lip the seed was picked for");
+            float cx = (b.Rect.X0 + b.Rect.X1) * 0.5f;
+            float z0 = b.HeldSouth ? b.Rect.Z1 - 3f : b.Rect.Z0 + 3f, z1 = (b.Lip.Z0 + b.Lip.Z1) * 0.5f; int dir = z1 > z0 ? 1 : -1;   // to the lip's middle (a 2 m lip: the far wall stops the mech's radius past it)
+            var m = r.Mechs[0]; m.Armor = m.MaxArmor = 1e6f;
+            m.X = cx; m.Z = z0; m.Y = r.FloorAt(m.X, m.Z, Move.MechRadius, 60); m.Vx = m.Vz = m.Vy = 0; m.Grounded = true;
+            Assert.GreaterOrEqual(m.Y, b.Top - 0.1f, "it starts on the deck");
+            float lowest = m.Y;
+            for (int t = 0; t < 10 * 60 && (z1 - m.Z) * dir > 0; t++)
+            {
+                r.Step(new[] { new PilotInput { MoveZ = (short)(256 * dir), MoveX = (short)Math.Max(-256, Math.Min(256, (cx - m.X) * 256)) } });
+                r.Events.Clear();
+                lowest = Math.Min(lowest, m.Y);
+            }
+            string at = $"seed {seed}: joint {b.Joint} m, lip {b.Lip}, bridge {b.Rect}";
+            Assert.GreaterOrEqual((m.Z - z1) * dir, -0.3f, $"{at}: it got onto the lip (its centre at the lip's middle)");
+            Assert.IsTrue(m.Z > b.Lip.Z0 && m.Z < b.Lip.Z1, $"{at}: its centre over the lip, past the joint");
+            Assert.Greater(lowest, b.Top - 1.5f, $"{at}: it never dropped into the joint");
+        }
+
+        // s13 K7 (fix round W): the lip is the far hall's: shooting out the far hall's chunks behind it drops the lip and leaves the bridge.
+        [Test]
+        public void ShootingOutTheFarHall_DropsTheLip_AndLeavesTheBridge()
+        {
+            int seed = LipSeed();
+            var d = new District(seed, new List<HlEvent>(), ProfileId.FoundryBelt, LipAlert);
+            var b = d.Level.Foundry.Bridge; var g = d.Grid;
+            Assert.Greater(b.Lip.W, 0, $"seed {seed} has a lip");
+            int zWall = b.HeldSouth ? b.Lip.Z1 : b.Lip.Z0 - 1;   // the far hall's face row behind the lip
+            var far = new HashSet<int>();
+            foreach (int i in LipCells(d, b)) Assert.AreNotEqual(0, g.Cells[i], "the lip stands");
+            for (int y = b.Bottom + 1; y <= b.Top; y++) for (int x = b.Lip.X0; x < b.Lip.X1; x++) far.Add(d.ChunkOf[g.Index(x, y, zWall)]);
+            far.Remove(0);
+            foreach (int c in far) { var ch = d.Chunks[c]; if (ch.State == ChunkState.Standing) d.Break(ch); }
+            for (int t = 0; t < 12 * 60; t++) d.Step(1f / 60f);
+            foreach (int i in LipCells(d, b)) if (g.Cells[i] != 0) Assert.Fail($"a lip cell still stands at {i % g.W},{i / (g.W * g.D)},{(i / g.W) % g.D}");
+            foreach (int i in Cells(d, b)) if (g.Cells[i] == 0) Assert.Fail($"a bridge cell went at {i % g.W},{i / (g.W * g.D)},{(i / g.W) % g.D}");
+        }
+
         // Walker nav at the bridge (review should-fix 10, for exploit-hunter): the nav graph (2 m columns, 5 m footprint) from a node on the deck
         // to the held hall's roof and to the far hall's roof. Logged per bridge seed; asserted: no walker crosses a joint of NavStep m or more
         // (a nav column falls in it and has no floor), so a mech on the far roof is not reached across the joint. Walkers cannot reach canyon hall roofs at all; roof camping is the Sim pack rules' job.

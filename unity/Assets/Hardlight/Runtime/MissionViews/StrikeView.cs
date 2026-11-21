@@ -4,6 +4,7 @@ using Hardlight.Runtime.Feel;
 using Hardlight.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using PInk = Hardlight.InkKit.Ink;
 
 namespace Hardlight.Runtime.Mission
@@ -52,6 +53,17 @@ namespace Hardlight.Runtime.Mission
             return BeaconColour(st);
         }
 
+        /// <summary>Where a site's beacon starts (fix round W): on the top solid voxel over its anchor, so a beacon over the smelter's roof rises
+        /// from that roof and never draws through it from the street; the street top (world y 1) where nothing stands over the anchor.</summary>
+        public static float BeaconBase(VoxelGrid g, float x, float z)
+        {
+            if (g == null) return 0f;
+            int cx = Mathf.FloorToInt(x), cz = Mathf.FloorToInt(z);
+            if (cx < 0 || cz < 0 || cx >= g.W || cz >= g.D) return 0f;
+            for (int y = g.H - 1; y >= 0; y--) if (g.Get(cx, y, cz) != 0) return y + 1;
+            return 0f;
+        }
+
         public static float WidthAt(float metres, SiteLook st) => (ColumnWidth + Mathf.Max(0f, metres) * ColumnWiden) * (st == SiteLook.Blown ? BlownNarrow : 1f);
 
         /// <summary>The fuse ring's radius: full at the plant, down to a small ring at the blast.</summary>
@@ -97,13 +109,16 @@ namespace Hardlight.Runtime.Mission
         {
             public StrikeSite S; public Site Area; public Transform Column; public Material Near, Ghost;
             public GroundShape Outline, ChargeRing; public readonly List<GroundShape> Zones = new List<GroundShape>();
-            public Transform Charge; public Material ChargeMat; public SiteLook Look; public Color Col;
+            public Transform Charge; public Material ChargeMat; public SiteLook Look; public Color Col; public float Base;
         }
 
         HlRunner runner; HlFeel feel; Raid bound; bool built;
         readonly List<SiteViz> sites = new List<SiteViz>();
         readonly List<Object> owned = new List<Object>();
         readonly Vector3[] quad = new Vector3[4];
+        BeaconLatePass latePass; bool lateHooked;
+        /// <summary>The late pass that draws the near shafts after the ink and fog passes (null until the first build).</summary>
+        public BeaconLatePass LatePass => latePass;
         Transform root, pickupColumn; Material pickNear, pickGhost; GroundShape pickupRing;
         float t;
         StrikeHud hud;
@@ -115,6 +130,11 @@ namespace Hardlight.Runtime.Mission
         public string LastToast { get; private set; } = "";
         public int Blasts { get; private set; }
         public StrikeHud Hud => hud;
+        /// <summary>False while photo mode hides the Strike's world guides (HlPhoto); each part keeps its own state under it.</summary>
+        public bool GuidesShown => root != null && root.gameObject.activeSelf;
+        public float BeaconBaseOf(int i) => sites[i].Base;
+        /// <summary>True when site i's near shaft draws blended (no halftone cutout).</summary>
+        public bool BeaconBlended(int i) => sites[i].Near.GetFloat("_Cutout") < 0.5f && sites[i].Near.GetFloat("_Dst") == 10f;
         public bool PickupShown => pickupColumn != null && pickupColumn.gameObject.activeSelf;
         public float PickupRingRadius => pickupRing != null && pickupRing.Go.activeSelf ? pickupRing.Radius : 0f;
         public bool BeaconShown(int i) => i < sites.Count && sites[i].Column.gameObject.activeSelf;
@@ -163,6 +183,9 @@ namespace Hardlight.Runtime.Mission
                 foreach (var z in s.Zones) z.Destroy();
             }
             if (pickupRing != null) pickupRing.Destroy();
+            if (lateHooked) RenderPipelineManager.beginCameraRendering -= EnqueueLate;
+            lateHooked = false;
+            if (latePass != null) latePass.Items.Clear();
             foreach (var o in owned) Kill(o);
             owned.Clear(); sites.Clear();
             if (root != null) Kill(root.gameObject);
@@ -196,6 +219,7 @@ namespace Hardlight.Runtime.Mission
                 // the beacon: an opaque cutout column and its ghost seen through buildings (the extract column's recipe)
                 v.Near = BeaconMat("strike beacon " + i, false); v.Ghost = BeaconMat("strike beacon ghost " + i, true);
                 v.Column = Part("site beacon " + i, v.Near, v.Ghost);
+                LateAdd(v.Column, v.Near);
                 // the compound outline: line only
                 v.Outline = Shape("site outline " + i); v.Outline.Line.widthMultiplier = StrikeLook.LineWidth;
                 var r = v.Area;
@@ -224,17 +248,32 @@ namespace Hardlight.Runtime.Mission
             // the pickup: a cyan column 260 m tall and a ring, off until it lights
             pickNear = BeaconMat("pickup column", false); pickGhost = BeaconMat("pickup column ghost", true);
             pickupColumn = Part("pickup column", pickNear, pickGhost);
+            LateAdd(pickupColumn, pickNear);
             pickupRing = Shape("pickup ring"); pickupRing.Line.widthMultiplier = StrikeLook.LineWidth * 1.4f;
             pickupColumn.gameObject.SetActive(false); pickupRing.Go.SetActive(false);
         }
 
         // ---- parts
 
+        // The near shaft is drawn after the fog by BeaconLatePass; only the occluded ghost stays a normal renderer (queue 3051).
+        void LateAdd(Transform col, Material near)
+        {
+            if (latePass == null) latePass = new BeaconLatePass();
+            latePass.Items.Add(new BeaconLatePass.Item { T = col, Mat = near, Mesh = PrimitiveMeshes.Get(PrimitiveType.Cylinder) });
+            if (!lateHooked && Application.isPlaying) { RenderPipelineManager.beginCameraRendering += EnqueueLate; lateHooked = true; }
+        }
+
+        void EnqueueLate(ScriptableRenderContext ctx, Camera cam)
+        {
+            if (latePass == null || cam.cameraType != CameraType.Game) return;
+            cam.GetUniversalAdditionalCameraData().scriptableRenderer?.EnqueuePass(latePass);
+        }
+
         Transform Part(string name, Material near, Material ghost)
         {
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer)); go.transform.SetParent(root, false);
             go.GetComponent<MeshFilter>().sharedMesh = PrimitiveMeshes.Get(PrimitiveType.Cylinder);
-            var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterials = new[] { near, ghost };
+            var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterials = new[] { ghost };   // the near shaft is drawn by BeaconLatePass (after the ink pass and the fog), see LateAdd
             mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
             go.SetActive(false);
             return go.transform;
@@ -252,10 +291,12 @@ namespace Hardlight.Runtime.Mission
             var sh = Feel.HlPalette.PodBeacon;
             if (sh == null) sh = HlShaderRefs.Find("Sprites/Default");
             var m = new Material(sh) { name = name };
+            // fix round W (final captures): the near shaft is alpha blended, not the extract column's halftone cutout, so its fading ladder
+            // reads as a light at street height and not as columns of dithered white squares; the ghost behind buildings is unchanged
             m.SetFloat("_Ring", 0f); m.SetFloat("_Ghost", ghost ? 1f : 0f);
-            m.SetFloat("_Cutout", ghost ? 0f : 1f); m.SetFloat("_ZTest", ghost ? 5f : 4f); m.SetFloat("_ZWrite", ghost ? 0f : 1f);
-            m.SetFloat("_Src", ghost ? 5f : 1f); m.SetFloat("_Dst", ghost ? 10f : 0f);
-            m.renderQueue = ghost ? 3051 : 2460;
+            m.SetFloat("_Cutout", 0f); m.SetFloat("_ZTest", ghost ? 5f : 4f); m.SetFloat("_ZWrite", 0f);
+            m.SetFloat("_Src", 5f); m.SetFloat("_Dst", 10f);
+            m.renderQueue = ghost ? 3051 : 3050;
             owned.Add(m);
             return m;
         }
@@ -313,9 +354,10 @@ namespace Hardlight.Runtime.Mission
             var m = local >= 0 && local < raid.Mechs.Count ? raid.Mechs[local] : null;
             foreach (var v in sites) UpdateSite(v, raid, m, cam, reduced);
             UpdatePickup(raid, cam);
+            if (root != null && root.gameObject.activeSelf == HlPhoto.On) root.gameObject.SetActive(!HlPhoto.On);   // photo mode: every guide off, each part's state kept
             if (hud != null)
             {
-                bool hidden = runner != null && (runner.CameraFree || runner.Hud == null || !runner.Hud.StreetShown);
+                bool hidden = HlPhoto.On || (runner != null && (runner.CameraFree || runner.Hud == null || !runner.Hud.StreetShown));
                 hud.Tick(raid, local, dt, cam, !hidden);
             }
         }
@@ -323,11 +365,12 @@ namespace Hardlight.Runtime.Mission
         void UpdateSite(SiteViz v, Raid raid, Mech m, Camera cam, bool reduced)
         {
             var s = v.S; var st = StrikeLook.StateOf(s); v.Look = st;
-            var centre = new Vector3(s.G.X, 0f, s.G.Z);
+            v.Base = StrikeLook.BeaconBase(raid.District != null ? raid.District.Grid : null, s.G.X, s.G.Z);   // the roof over the anchor as it stands now
+            var centre = new Vector3(s.G.X, v.Base, s.G.Z);
             var col = StrikeLook.Beacon(st, t, reduced, out float h, out float pulse);
             float dist = cam != null ? Vector3.Distance(cam.transform.position, centre) : 0f;
             float w = StrikeLook.WidthAt(dist, st); v.Col = col;
-            SetBeacon(v.Near, col, pulse, h, 0f, reduced); SetBeacon(v.Ghost, col, pulse, h, 0f, reduced);
+            SetBeacon(v.Near, col, pulse, h, v.Base, reduced); SetBeacon(v.Ghost, col, pulse, h, v.Base, reduced);
             v.Column.gameObject.SetActive(true);
             v.Column.position = centre + Vector3.up * (h * 0.5f); v.Column.localScale = new Vector3(w, h * 0.5f, w);
             // the outline follows the state; a blown site's outline stays, grey

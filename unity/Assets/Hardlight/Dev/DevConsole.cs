@@ -203,6 +203,7 @@ namespace Hardlight.Dev
             Add("look", "old|new|<switch> on|off|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>|lineweight 0..1|kitwalls warm|slate|shader plain|ink|cel|celall|flat|flatsteps|flatshadow|flatgrade", "A/B the district look: old (night off, the rest off) or new (night auto, the six on, rain off), or flip one of night decals signrule stateskin kinds neon rain boards props boardwords cel facade signwords roofs kit; kit is the Foundry Belt building kit on the halls and the shed (off by default, view only); cel is the flat two-band shading and thick mech outline (celband the light threshold, celline and celenemy the outline px at 1080p); lineweight is the world line hierarchy (0 = the even line, 1 = full, the default); kitwalls is the kit's hall walls (warm rust-brown, the default, kr0 2026-11-20, or slate); night is auto (the mission's day-to-night blend, a mission starts in day), on (1), off (0) or a fixed 0..1; statefleet is the State colour family (0 old one-red, 1 the red ramp, 2 red, gunmetal, white, grey and sodium orange); quality low drops spill lights, LUT, bloom and rain; no args shows them", NetPolicy.Any, a => Look(a), false);
             Add("netsight", "open|close", "open or close the Netsight map", NetPolicy.Any, a => Netsight(Arg(a, 1)));
             Add("hud", "on|off", "show or hide the HUD", NetPolicy.Any, a => Hud(OnOff(a, 1)));
+            Add("photo", "on|off", "photo mode: the HUD off and every world guide hidden (Strike beacons and outlines, the Convoy route, the torso reticle and its line, the extract column, the build stamp); off restores them", NetPolicy.Any, a => Photo(a), false);
             Add("screenshot", "[name]", "save a PNG to the -hlshots folder (default Temp/shots)", NetPolicy.Any, a => Shot(a.Length > 1 ? a[1] : null), false);
             Add("log", "state", "one JSON line of the key mission state", NetPolicy.Any, a => Arg(a, 1).ToLowerInvariant() == "state" ? LogState() : "error: log state", false);
             Add("code", "", "print the save code for the current campaign (also the SAVE CODE button on the garage, pause and report screens)", NetPolicy.Any, a => Code(), false);
@@ -787,6 +788,37 @@ namespace Hardlight.Dev
             var run = Ctx.Run; if (run == null) throw new Exception("needs the running game");
             if (what == "open") run.Input.OpenNetsight(); else if (what == "close") run.Input.CloseNetsight(); else throw new Exception("netsight open|close");
             return "netsight " + what;
+        }
+
+        // photo on|off (fix round W, item c): the HUD state before `photo on` comes back with `photo off`; works with no running game (the guides only)
+        static bool photoHud = true, photoLoop = true, photoFeel = true;
+        static void PhotoRestore()
+        {
+            var run = UnityEngine.Object.FindFirstObjectByType<Hardlight.Runtime.HlRunner>(FindObjectsInactive.Include);
+            var loop = UnityEngine.Object.FindFirstObjectByType<Hardlight.Runtime.Ui.LoopHud>(FindObjectsInactive.Include);
+            var feel = UnityEngine.Object.FindFirstObjectByType<Hardlight.Runtime.Feel.HlFeelHud>(FindObjectsInactive.Include);
+            if (run != null && run.Hud != null) run.Hud.gameObject.SetActive(photoHud);
+            if (loop != null) loop.gameObject.SetActive(photoLoop);
+            if (feel != null) feel.gameObject.SetActive(photoFeel);
+        }
+        string Photo(string[] a)
+        {
+            if (a.Length < 2) return "photo " + (HlPhoto.On ? "on" : "off");
+            bool on = OnOff(a, 1);
+            if (!HlPhoto.Set(on)) return "photo " + (on ? "on" : "off");
+            var run = Ctx.Run;
+            var loop = UnityEngine.Object.FindFirstObjectByType<Hardlight.Runtime.Ui.LoopHud>(FindObjectsInactive.Include);
+            var feel = UnityEngine.Object.FindFirstObjectByType<Hardlight.Runtime.Feel.HlFeelHud>(FindObjectsInactive.Include);
+            if (on)
+            {
+                photoHud = run != null && run.Hud != null && run.Hud.gameObject.activeSelf; photoLoop = loop != null && loop.gameObject.activeSelf; photoFeel = feel != null && feel.gameObject.activeSelf;
+                if (run != null && run.Hud != null) run.Hud.gameObject.SetActive(false);
+                if (loop != null) loop.gameObject.SetActive(false);
+                if (feel != null) feel.gameObject.SetActive(false);   // the torso reticle (the pink diamond) and its tether
+                HlPhoto.Cleared -= PhotoRestore; HlPhoto.Cleared += PhotoRestore;   // a raid restart ends photo mode and puts the HUD back
+            }
+            else PhotoRestore();
+            return "photo " + (on ? "on" : "off");
         }
 
         string Hud(bool on)

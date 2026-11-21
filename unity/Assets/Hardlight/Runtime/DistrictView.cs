@@ -103,6 +103,37 @@ namespace Hardlight.Runtime
                     Facade(inkMats[b][i], (Dressing.Band)b, i);
                 }
             KitFacade();   // the Foundry hall kind while the kit stands (DistrictView.Kit)
+            padHidden = false; ApplyPhotoPad();   // a recolour while photo mode holds keeps the ring hidden
+        }
+
+        // ---- photo mode (fix round W): the pink PadPaint ring painted on the ground around the uplink terminal is a world guide, so it goes
+        // with the rest. Its material takes the street's colour with no emission while HlPhoto.On, and Recolour-s back after (Clear included:
+        // polled every TickExtract). A view-only colour change; no voxel, no rule.
+        bool padHidden;
+        /// <summary>True while photo mode holds the terminal's pink ground ring hidden.</summary>
+        public bool PadPaintHidden => padHidden;
+        /// <summary>The PadPaint material's base colour in a band (tests read it).</summary>
+        public Color PadPaintColour(Dressing.Band band) => inkMats != null ? inkMats[(int)band][RInk.PadPaint].GetColor("_BaseColor") : default;
+
+        void ApplyPhotoPad()
+        {
+            if (inkMats == null || padHidden == HlPhoto.On) return;
+            padHidden = HlPhoto.On;
+            for (int b = 0; b < Bands; b++)
+            {
+                var m = inkMats[b][RInk.PadPaint]; if (m == null) continue;
+                var band = (Dressing.Band)b;
+                var col = Dressing.BoardPalette.District(RInk.PadPaint, Raw(RInk.Rgb[RInk.PadPaint]), band);
+                if (padHidden)
+                {
+                    var street = Dressing.BoardPalette.District(RInk.Street, Raw(RInk.Rgb[RInk.Street]), band); street.a = col.a;
+                    m.SetColor("_BaseColor", street); m.SetColor("_EmissionColor", Color.black);
+                }
+                else
+                {
+                    m.SetColor("_BaseColor", col); m.SetColor("_EmissionColor", col * Dressing.BoardPalette.Glow(RInk.PadPaint));
+                }
+            }
         }
 
         // The band of a world x (a column's centre or a piece's origin); the avenue set when there is no level to ask.
