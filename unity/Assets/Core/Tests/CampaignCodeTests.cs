@@ -136,17 +136,17 @@ namespace Metr0niks.Core.Tests
         }
         [Test] public void AnUnknownOpFlagBit_IsStillRefused()
         {
-            var code = Recode(CampaignCode.Encode(Rich()), b => b[b.Count - CampaignCode.OpBlockBytes + 5] = 16);   // 8 is the Wipe since version 11
+            var code = Recode(CampaignCode.Encode(Rich()), b => b[b.Count - CampaignCode.OpBlockBytes + 5] = 32);   // 8 is the Wipe since version 11, 16 the Heat since 14
             StringAssert.Contains("damaged", CampaignCode.Decode(code, RulesProfile.Default, out var s)); Assert.IsNull(s);
             code = Recode(CampaignCode.Encode(Rich()), b => b[b.Count - CampaignCode.OpBlockBytes + 5] = 4);
             Assert.IsNull(CampaignCode.Decode(code, RulesProfile.Default, out s)); Assert.IsTrue(s.Dev, "bit 2 alone is the dev mark");
         }
         [Test] public void TheDevMark_DoesNotBumpTheCodeVersion()
         {
-            Assert.AreEqual(13, CampaignCode.Version);
+            Assert.AreEqual(14, CampaignCode.Version);
             var s = Rich(); s.Dev = true;
             var body = System.Convert.FromBase64String(Pad(CampaignCode.Encode(s).Substring(4)));
-            Assert.AreEqual(13, body[0]);
+            Assert.AreEqual(14, body[0]);
             Assert.AreEqual(CampaignCode.Encode(Rich()).Length, CampaignCode.Encode(s).Length, "no extra byte: the spare bit only");
         }
 
@@ -187,10 +187,10 @@ namespace Metr0niks.Core.Tests
         // ---- GDD-D153 (Unknown stops): version 11 carries the run count, this run's stop choices, the Wipe, the exposed types and the stall buys
 
         // GDD-D153 slices 2 and 3: the Defector, then the Night Bazaar, are built, so the stops of an older code would redraw: refused as older (Stops.cs)
-        [Test] public void TheCodeVersion_IsThirteen_AndVersion10To12CodesAreRefusedAsOlder()
+        [Test] public void TheCodeVersion_IsFourteen_AndVersion10To13CodesAreRefusedAsOlder()
         {
-            Assert.AreEqual(13, CampaignCode.Version);
-            foreach (byte v in new byte[] { 10, 11, 12 })
+            Assert.AreEqual(14, CampaignCode.Version);
+            foreach (byte v in new byte[] { 10, 11, 12, 13 })
             {
                 var code = Recode(CampaignCode.Encode(Rich()), b => b[0] = v);
                 Assert.AreEqual(CampaignCode.OlderBuild, CampaignCode.Decode(code, RulesProfile.Default, out var s), "v" + v); Assert.IsNull(s);
@@ -224,10 +224,26 @@ namespace Metr0niks.Core.Tests
             var code = Recode(CampaignCode.Encode(Rich()), b => b[b.Count - CampaignCode.OpBlockBytes + 5] = (byte)CampaignCode.WipeFlag);
             StringAssert.Contains("not a valid campaign", CampaignCode.Decode(code, RulesProfile.Default, out _));
         }
-        [Test] public void ACodeWithAnUnknownExposedType_IsRefusedByValidate()
+        // GDD-D153 (8) reworked: version 14 fills the exposed byte (8 types) and carries the Plans' Heat as flag bit 4
+        [Test] public void TheCode_RoundTripsAnEightBitExposedMask_AndTheHeat()
         {
-            var s = Rich(); s.OpState.Exposed = 1 << Stops.ExposedTypes;
-            StringAssert.Contains("not a valid campaign", CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out _));
+            Ops.ResetBuilt(); Stops.ResetBuilt();
+            var c = new Campaign(Rich()); c.Progress.Take(1); Assert.IsNull(c.StartOp(2, 9));
+            c.Progress.Exposed = Stops.ExposedMaskAll; c.Progress.Heat = true;
+            Assert.AreEqual(255, Stops.ExposedMaskAll);
+            Assert.IsNull(c.Save.Validate(RulesProfile.Default));
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), RulesProfile.Default, out var b));
+            Assert.AreEqual(255, b.OpState.Exposed, "all eight types: Drone, Tick and Warden ride bits 5 to 7"); Assert.IsTrue(b.OpState.Heat);
+        }
+        [Test] public void TheHeat_SitsInBit4OfTheOpFlagByte_AndRidesOutsideAnOp()
+        {
+            Assert.AreEqual(16, CampaignCode.HeatFlag);
+            var s = Rich(); s.OpState.Heat = true;   // the Plans' Heat outlives the op (LeaveOp keeps it)
+            Assert.IsNull(s.Validate(RulesProfile.Default));
+            var body = new List<byte>(System.Convert.FromBase64String(Pad(CampaignCode.Encode(s).Substring(4)))); body.RemoveRange(body.Count - 4, 4);
+            Assert.AreEqual(CampaignCode.HeatFlag, body[body.Count - CampaignCode.OpBlockBytes + 5] & CampaignCode.HeatFlag, "the flag byte carries the Heat");
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out var b)); Assert.IsTrue(b.OpState.Heat);
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(Rich()), RulesProfile.Default, out b)); Assert.IsFalse(b.OpState.Heat);
         }
 
         [Test] public void ACodeWithPosterBit14_IsRefused()

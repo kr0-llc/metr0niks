@@ -8,6 +8,9 @@ namespace Hardlight.Sim
         /// <summary>GDD-D137: a Crackdown patrol unit. It is also Trickle (not the wave, never marked, half scrap), but the activation's
         /// recallTrickle leaves it be, and the approach trickle's cap does not count it. Hashed only when set.</summary>
         public bool Crack;
+        /// <summary>GDD-D153 (8): this mob carries the St0len OEM Plans' weak-point marker: every hit does x Stops.PlansDamage (a boss only while its
+        /// weak point is open). Rolled at its drop-in; hashed only when set.</summary>
+        public bool Exposed;
     }
 
     // GDD-D137 Crackdown (kr0 2026-11-18: "always just in the background, regardless of wave or event"). The State's pressure on the raid: an
@@ -100,7 +103,7 @@ namespace Hardlight.Sim
             if (Choosing || Phase == ExtractPhase.Choose || Dev.Freeze) return;
             int tier = CrackdownTier, living = 0; bool elite = false;
             foreach (var e in Enemies) if (e.Alive && e.Crack) { living++; if (e.Elite) elite = true; }
-            int cap = HlTune.CrackCap[tier]; if (Phase == ExtractPhase.Waves && !FinalClear) cap = Math.Min(cap, HlTune.CrackWaveCap);   // GDD-D152: before the Uplink lights
+            int cap = HlTune.CrackCap[tier]; if (Phase == ExtractPhase.Waves && !FinalClear) cap = Math.Min(cap, HlTune.CrackWaveCap);   // GDD-D155: before the Uplink lights
             int room = cap - living;
             if (Phase == ExtractPhase.Boss || Phase == ExtractPhase.Charge) room = Math.Min(room, Wave5Room);
             int n = Math.Min(room, HlTune.CrackGroup[tier]);
@@ -148,7 +151,7 @@ namespace Hardlight.Sim
         void HashCrackdown(ref StateHasher h)
         {
             // GDD-D153 (8): a raid under the Defector's deals hashes them; the defaults hash nothing (every golden stays)
-            if (Rules.CrackTimeEvery != 1 || Rules.WeakPoints != 0) { h.U(0xD153UL); h.U((ulong)(uint)Rules.CrackTimeEvery); h.U((ulong)(uint)Rules.WeakPoints); }
+            if (Rules.CrackTimeEvery != 1 || Rules.WeakPoints != 0 || Rules.CrackStart != 0) { h.U(0xD153UL); h.U((ulong)(uint)Rules.CrackTimeEvery); h.U((ulong)(uint)Rules.WeakPoints); h.U((ulong)(uint)Rules.CrackStart); }
             if (CrackdownTier == 0) return;   // below tier 1 a raid hashes as before Crackdown (no patrol yet)
             h.U(0xC2AC); h.U((ulong)CrackdownPts); h.U((ulong)CrackdownTier); h.U((ulong)(crackNext + 1));
         }

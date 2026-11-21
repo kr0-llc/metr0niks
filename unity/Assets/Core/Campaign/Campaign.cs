@@ -368,6 +368,7 @@ namespace Metr0niks.Core
             {
                 res.Scrap = SweepScrap(res.Scrap); res.CrateItem = 0;
                 BankExtract(res, sweep: true);
+                if (!res.Coop) p.Heat = false;   // GDD-D153 (8): a solo raid played under the Plans' Heat, whatever it paid, spent it
                 return op == null ? "no op in progress: banked at Sweep pay" : "not this pilot's op step: banked at Sweep pay";
             }
             bool full = StepPaysFull();
@@ -376,7 +377,7 @@ namespace Metr0niks.Core
             BankExtract(res, sweep: !full);
             if (full) p.MarkPaid(op.Id, p.Step);
             if (res.CrateItem != 0) p.CrateOps |= Ops.Bit(op.Id);
-            if (!res.Coop) p.Wipe = false;   // GDD-D153 (8): Wipe the file holds until the solo mission after it is extracted (EX-6: a co-op raid never used it)
+            if (!res.Coop) { p.Wipe = false; p.Heat = false; }   // GDD-D153 (8): Wipe the file and the Plans' Heat hold until the solo mission after are extracted (EX-6: a co-op raid never used them); a death keeps both
             p.Step++;
             if (p.Step >= op.Route.Length)
             {
@@ -510,12 +511,13 @@ namespace Metr0niks.Core
         public bool DefectorOpen { get { var p = Save.OpState; return CurrentStopFor(false) == StopType.Defector && !p.StopAnswered(p.Step); } }
         public int WipePrice() => Stops.WipePrice(Rules, AlertNow);
         public int PlansPrice() => Stops.PlansPrice(Rules, AlertNow);
-        // The unit type this Defector's Plans name (Stops.Unit), or -1 when no Plans are offered here (not a Defector, or all five exposed).
-        public int PlansUnit()
+        // The Plans this Defector offers (Stops.Unit types, up to Stops.PlansCards, none already exposed); empty when not a Defector or every
+        // offerable type is exposed (8 with a Warden in the rules, 7 without).
+        public int[] PlansOffer()
         {
             var p = Save.OpState;
-            if (CurrentStopFor(false) != StopType.Defector) return -1;
-            return Stops.PlansUnit(p.OpSeed, p.Run, p.Step, p.Exposed);
+            if (CurrentStopFor(false) != StopType.Defector) return new int[0];
+            return Stops.PlansOffer(p.OpSeed, p.Run, p.Step, p.Exposed, WaveTable.WardenSwitch(Rules));
         }
 
         // Wipe the file: the next mission's Crackdown climbs from time at half speed until that mission is extracted (a death keeps it,
@@ -531,16 +533,16 @@ namespace Metr0niks.Core
             return null;
         }
 
-        // St0len OEM Plans: the named unit type takes x Stops.PlansDamage from every hit for the rest of the campaign. Null or why not.
-        public string TakePlans()
+        // St0len OEM Plans: about 1 in Stops.PlansOneIn of the named type's mobs carry a weak point (x Stops.PlansDamage) for the rest of the
+        // campaign, and the next solo raid starts at Crackdown tier 2 until one is extracted (Heat). unit must be one of PlansOffer. Null or why not.
+        public string TakePlans(int unit)
         {
             if (!DefectorOpen) return "no deal is offered here";
-            int unit = PlansUnit();
-            if (unit < 0) return "every unit type is already exposed";
+            if (Array.IndexOf(PlansOffer(), unit) < 0) return "those Plans are not offered here";
             int price = PlansPrice();
             if (Save.Bank < price) return "not enough scrap";
             var p = Save.OpState;
-            Save.Bank -= price; p.Exposed |= 1 << unit; p.MarkStopDone(p.Step);
+            Save.Bank -= price; p.Exposed |= 1 << unit; p.Heat = true; p.MarkStopDone(p.Step);
             return null;
         }
 
@@ -553,15 +555,16 @@ namespace Metr0niks.Core
         }
 
         // The rules a solo raid plays under the Defector's deals, over r (the vowed rules, or a dev profile): the Wipe in an op, the exposed
-        // types always (they outlive ops). r itself when neither is set, so a raid without a deal is the same raid as before.
+        // types and the Plans' Heat always (they outlive ops). r itself when none is set, so a raid without a deal is the same raid as before.
         public RulesProfile StopRules(RulesProfile r)
         {
             var p = Save.OpState; if (r == null) r = Rules;
             bool wipe = p != null && p.InOp && p.Wipe;
             int exposed = p != null ? p.Exposed & Stops.ExposedMaskAll : 0;
-            if (!wipe && exposed == 0) return r;
+            int heat = p != null && p.Heat ? Stops.PlansHeat : 0;
+            if (!wipe && exposed == 0 && heat == 0) return r;
             int every = (int)Math.Round(Stops.WipeTimeEvery);
-            return r.With(q => { if (wipe) q.CrackTimeEvery = every; q.WeakPoints = exposed; });
+            return r.With(q => { if (wipe) q.CrackTimeEvery = every; q.WeakPoints = exposed; q.CrackStart = heat; });
         }
 
         // ---- the Night Bazaar (GDD-D153 (7), slice 3): Dao's stall. Up to three goods the pilot lacks, each bought once, as many as the bank

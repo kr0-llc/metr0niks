@@ -1,6 +1,6 @@
 # ASSET-055 r8: drop splash, game-ready sequence (draft, not canon)
 
-For the implementer of `DropSplash` (`unity/Assets/Hardlight/Runtime/Ui/DropSplash.cs`). One folder per scene: `underpass` (Undercity, op 1, Uplink raid), `smelter-row` (Foundry Belt, Convoy), `freight-yard` (Foundry Belt, Sabotage). The animatics `../ASSET-055-r8-seq-<scene>.mp4` (4.5 s review pace) and `-game.mp4` (2.5 s, the build's pace) are rendered by `../capture-seq.mjs` from exactly these files, so they show what the build must do.
+For the implementer of `DropSplash` (`unity/Assets/Hardlight/Runtime/Ui/DropSplash.cs`). One folder per scene: `underpass` (Undercity, op 1, Uplink raid), `smelter-row` (Foundry Belt, Convoy), `freight-yard` (Foundry Belt, Sabotage). The animatics `../ASSET-055-r8-<district>-<mission>-<frame>.mp4` (4.5 s review pace) and `-game.mp4` (2.5 s, the build's pace) are rendered by `../capture-seq.mjs` from exactly these files, so they show what the build must do.
 
 ## Files per scene
 
@@ -31,3 +31,7 @@ The splash shows about 2.5 s (`DropSplash.Hold`); any key skips after 1 s (`Skip
 ## Not in the files
 
 Drawn in code, not baked: all text and cards (Bangers and Patrick Hand SC as in r7), the cream frame, the dust and debris (a particle system is fine; the numbers are in `beats`), the lens flash.
+
+## r8b: painted landing dust (kr0 2026-11-21: the animation looked blurry and lost the cloud)
+
+Each scene folder now has `dust.png` (RGBA, cut from the canon panel by `../make-dust.py`: the painted dust cloud, water splash, chips and the blue jet glow) and `dust.json` (its x, y, w, h on the 1920x1080 plate). Draw it under the Breaker, above the contact shadow, inside the plate clip. At impact it scales out from the foot point (x 0.5 to 1 and y 0.6 to 1 over 0.2 s, outCubic), fades in over 0.06 s, then settles to 65% by about 2.2 s. The code-drawn puff ring stays as a faint extra. Encodes are sharper too (animatics CRF 17, ambient loops CRF 24, screenshots at quality 98).

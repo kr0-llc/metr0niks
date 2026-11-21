@@ -160,11 +160,11 @@ namespace Hardlight.Sim
         // waves
         public int Wave;
         public readonly List<byte> Queue = new List<byte>();   // 0 drone, 1 walker, 2 elite walker
-        public readonly List<byte> Held = new List<byte>();    // GDD-D152: wave 4's later groups, behind the live one (groups split by 255)
-        public float LullT;                                    // GDD-D152: seconds to the next held group (0 none running)
-        /// GDD-D152: a unit of the wave itself (not the trickle, a Crackdown patrol, a called drone or a garrison response): only these hold a wave open.
+        public readonly List<byte> Held = new List<byte>();    // GDD-D155: wave 4's later groups, behind the live one (groups split by 255)
+        public float LullT;                                    // GDD-D155: seconds to the next held group (0 none running)
+        /// GDD-D155: a unit of the wave itself (not the trickle, a Crackdown patrol, a called drone or a garrison response): only these hold a wave open.
         public static bool isWaveUnit(Enemy e) => e.Alive && !e.Trickle && !e.Called && e.RespOf < 0 && !e.Crack;
-        /// GDD-D152: units still to land (held groups) plus the live queue.
+        /// GDD-D155: units still to land (held groups) plus the live queue.
         public int Unlanded => Queue.Count + HeldCount;
         public int HeldCount { get { int n = 0; foreach (var k in Held) if (k != 255) n++; return n; } }
         public float SpawnT, Breather = 1f, WaveT, ExitT, TailT;   // TailT: seconds the queue has been empty with enemies still alive   // wave 1 drops 1 s after insertion
@@ -209,6 +209,7 @@ namespace Hardlight.Sim
             Nav = new Nav(District.Grid) { BossHeight = Move.BossHeight };
             WavesOn = waves && Spec.Kind == RaidKind.Uplink;   // Strike and Convoy raids run no waves: their objectives drop their own enemies
             Stats = new RaidStats(Math.Max(1, players));
+            if (HlTune.CrackdownOn && Rules.CrackStart > 0) CrackdownPts = Math.Min(HlTune.CrackMax, Rules.CrackStart);   // GDD-D153 (8): the Plans' Heat; the first tick raises the tier and says so (updateCrackdown)
             var ins = Level.Route[Has(Twist.DeeperInsertion) ? 1 : 0];
             float ix = Has(Twist.DeeperInsertion) ? ins[0] : ins[0] + 6;
             int hist = Math.Max(1, (int)Math.Round(Rules.StillWindow / HlTune.StillSample));
@@ -633,7 +634,7 @@ namespace Hardlight.Sim
             // drop order (GDD Wave pacing): the boss slot, then Bulwarks and walkers, snipers, drones, and last the tick pack (it lands together)
             if (n == 4 && HlTune.Wave4Groups >= 3)
             {
-                // GDD-D152: three groups, a lull between: Elites, walkers and half the drones; Bulwarks, snipers and the rest; the tick pack.
+                // GDD-D155: three groups, a lull between: Elites, walkers and half the drones; Bulwarks, snipers and the rest; the tick pack.
                 int d1 = (drones + 1) / 2;
                 if (boss) Queue.Add(6);
                 for (int k = 0; k < elites; k++) Queue.Add(2);
@@ -666,7 +667,7 @@ namespace Hardlight.Sim
             if (Breather > 0) { if ((Breather -= dt) <= 0) beginWave(Wave + 1); return; }
             if (Choosing || Phase == ExtractPhase.Approach) return;   // GDD-D101: wave 5 waits for the activation
             WaveT += dt; Stats.At(0, Wave).Time += dt;
-            int alive = 0; foreach (var e in Enemies) if (isWaveUnit(e)) alive++;   // the trickle, patrols, called and response drones are not the wave (GDD-D152)
+            int alive = 0; foreach (var e in Enemies) if (isWaveUnit(e)) alive++;   // the trickle, patrols, called and response drones are not the wave (GDD-D155)
             if (Queue.Count > 0 && Wave == Rules.Waves.Length && Phase >= ExtractPhase.Boss)
             {
                 wave5Release(dt);   // GDD-D116, D120: staged lander, then groups under the cap
@@ -686,7 +687,7 @@ namespace Hardlight.Sim
             }
             else if (alive == 0 && Held.Count > 0)
             {
-                // GDD-D152: the group is down: a lull, then the next lands
+                // GDD-D155: the group is down: a lull, then the next lands
                 if (LullT <= 0) LullT = HlTune.Wave4Lull;
                 else if ((LullT -= dt) <= 0)
                 {
@@ -914,6 +915,7 @@ namespace Hardlight.Sim
             }
             e.MaxHp = e.Hp; e.Cd = Math.Max(e.Cd, 0.6f + Rng.Float());
             armElite(e);   // GDD-D142: the Riot Captain's kit (switch RulesProfile.EliteKit)
+            rollExposed(e);   // GDD-D153 (8): the St0len OEM Plans' weak-point marker (RaidCombat); a Warden's own marker is set in wardenBody
             Enemies.Add(e); Spawned++; if (e.Elite) EliteSpawned++;
             Emit(HlEv.EnemySpawn, e.Id, (int)kind, e.X, floorY, e.Z, e.Elite ? 1 : 0);
             return e;
@@ -1034,7 +1036,7 @@ namespace Hardlight.Sim
             if (Tune.UplinkSniperRefill > 0f) h.F(refillT);   // the Foundry Uplink's refill clock; off (and unhashed) by default
             HashCrackdown(ref h);   // GDD-D137: nothing below tier 1
             h.U((ulong)Queue.Count); foreach (var k in Queue) h.U(k);
-            if (Held.Count > 0 || LullT > 0) { h.U(0x4E1D); h.U((ulong)Held.Count); foreach (var k in Held) h.U(k); h.F(LullT); }   // GDD-D152: wave 4's groups
+            if (Held.Count > 0 || LullT > 0) { h.U(0x4E1D); h.U((ulong)Held.Count); foreach (var k in Held) h.U(k); h.F(LullT); }   // GDD-D155: wave 4's groups
             foreach (var p in Mechs)
             {
                 h.F(p.X); h.F(p.Y); h.F(p.Z); h.F(p.Vx); h.F(p.Vz); h.F(p.Vy); h.B(p.Grounded); h.B(p.Dead); h.F(p.Leg); h.F(p.Aim);
@@ -1064,6 +1066,7 @@ namespace Hardlight.Sim
                 if (e.Burst != 0) { h.U(0xB0257); h.U((ulong)e.Burst); }
                 if (e.Trickle) h.U(0x7C1);
                 if (e.Crack) h.U(0xC2A);   // GDD-D137: a Crackdown patrol unit
+                if (e.Exposed) h.U(0xE805);   // GDD-D153 (8): a marked weak-point mob (only a raid under the Plans sets it)
                 if (e.Climbing) { h.U(0xC11B); h.U((ulong)(e.Nx + 1)); h.U((ulong)(e.Nz + 1)); h.B(e.ClimbUp); h.F(e.StuckY); }
                 if (e.PerfBy >= 0) { h.U(0x7A4D); h.U((ulong)e.PerfBy); h.U((ulong)e.PerfTick); h.B(e.Chained); }
                 if (e.Off > 0 || e.OffFall) { h.U(0x0FF); h.F(e.Off); h.B(e.OffFall); }

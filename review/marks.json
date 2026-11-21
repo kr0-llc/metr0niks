@@ -2598,7 +2598,8 @@
       "submission": "sub-20261121001512-923",
       "rev": "2d3392b5",
       "at": "2026-11-21T00:13:57.201Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon in art/characters/breaker/canon/ (assembled-r5, pelvis, thigh and shin refs); the pelvis and legs are on the in-game Breaker (TripoRig.R5), torso seated as in r5."
     },
     "art-asset-052": {
       "mark": "keep",
@@ -4388,16 +4389,21 @@
       "done": false
     },
     "art-asset-082": {
-      "mark": "fix",
-      "note": "I like the slot tiles of r2-m1 otherwise let's focus on this layout. show me now the actual garage with animations here in review desk. i ahven't been able to play gifs or see animations on metr0niks desk",
+      "mark": "keep",
+      "note": "",
       "keep": [
-        "art/drafts/ASSET-082/r2/ASSET-082-r2-M1.jpg",
-        "art/drafts/ASSET-082/r2/ASSET-082-r2-P2.jpg"
+        "art/drafts/ASSET-082/r3/ASSET-082-r3-bay-plate.jpg",
+        "art/drafts/ASSET-082/r3/ASSET-082-r3-feed-dz33.jpg",
+        "art/drafts/ASSET-082/r3/ASSET-082-r3-feed-spooky-j.jpg",
+        "art/drafts/ASSET-082/r3/raw/ASSET-082-r3-bay-1.jpg",
+        "art/drafts/ASSET-082/r3/raw/ASSET-082-r3-dao-1.jpg",
+        "art/drafts/ASSET-082/r3/raw/ASSET-082-r3-dz33-1.jpg"
       ],
-      "submission": "sub-20261120223043-567",
-      "rev": "a9fd2252",
-      "at": "2026-11-20T22:26:08.551Z",
-      "done": false
+      "submission": "sub-20261121011658-293",
+      "rev": "dfbd876d",
+      "at": "2026-11-21T01:11:08.645Z",
+      "done": true,
+      "done_note": "Starred r3 bay plate and Spooky J 1, Dz33 1, Dao 1 portraits moved to art/ui/canon/garage-*-v1.jpg, spec status canon; game uses them (Feeds/dao-mandela.jpg now Dao 1)."
     },
     "aud-draft-music-ace": {
       "mark": "keep",
@@ -4857,13 +4863,14 @@
       "done": false
     },
     "art-asset-081": {
-      "mark": "fix",
-      "note": "Its hard to judge piece by piece id want to see a diagram of the pieces and example buildings etc using the pieces. So far I can't judge these",
+      "mark": "keep",
+      "note": "This is good for now. I'll reassess the district and give more feedback.",
       "keep": [],
-      "submission": "sub-20261121001047-280",
-      "rev": "ba274964",
-      "at": "2026-11-21T00:09:11.688Z",
-      "done": false
+      "submission": "sub-20261121011658-293",
+      "rev": "05ad5414",
+      "at": "2026-11-21T01:08:51.388Z",
+      "done": true,
+      "done_note": "ASSET-081 set canon (kr0, 2026-11-21): overview sheet, elevations and examples contact sheet moved to art/levels/foundry-belt/canon/; GLBs and atlas stay in unity/Assets/Hardlight/Art/Meshes/FoundryKit/."
     },
     "dec-tdd-d52": {
       "mark": "accept",
@@ -4874,6 +4881,171 @@
       "at": "2026-11-21T00:15:59.599Z",
       "done": true,
       "done_note": "TDD-D52 set Accepted (kr0, 2026-11-21) in decisions/tdd-decisions.md and folded into design/prototypes/hardlight-tdd.md (Foundry kit rule bullet); no GDD change (view-only build rule)."
+    },
+    "q-plans-heat": {
+      "mark": "see-note",
+      "note": "The crackdown meter is for the whole campaign actually fix that. It's like risk of rain 2. ",
+      "keep": [],
+      "submission": "sub-20261121011658-293",
+      "rev": "1ef2c69d",
+      "at": "2026-11-21T01:16:35.853Z",
+      "done": false
+    },
+    "dec-gdd-d154": {
+      "mark": "accept",
+      "note": "What is sweep in this context",
+      "keep": [],
+      "submission": "sub-20261121015512-174",
+      "rev": "891d47e5",
+      "at": "2026-11-21T01:53:29.896Z",
+      "done": false
+    },
+    "q-branch-cleanup": {
+      "mark": "Delete A, and C after the check",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121015512-174",
+      "rev": "a93652a7",
+      "at": "2026-11-21T01:50:59.703Z",
+      "done": false,
+      "done_note": "Checked 2026-11-21 (research/2026-11-21-branch-cleanup.md, Result): 46 branches to delete, 3 kept with work missing from main. The cloud session may not delete branches (403); kr0 runs the one git push --delete line in the note."
+    },
+    "q-crack-death": {
+      "mark": "Keep the points (recommended)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121015512-174",
+      "rev": "2267770e",
+      "at": "2026-11-21T01:47:48.479Z",
+      "done": false
+    },
+    "q-crack-pace": {
+      "mark": "Every 1,250 (harsher)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121015512-174",
+      "rev": "12dc0b97",
+      "at": "2026-11-21T01:47:08.722Z",
+      "done": false
+    },
+    "q-crack-plans": {
+      "mark": "+2,500 (a whole tier)",
+      "note": "Refer to as stolen plans. Make sure use understand the trade off with warning. ",
+      "keep": [],
+      "submission": "sub-20261121015512-174",
+      "rev": "badfc350",
+      "at": "2026-11-21T01:49:39.357Z",
+      "done": false
+    },
+    "q-crack-wipe": {
+      "mark": "Minus 1,000 (recommended)",
+      "note": "Let's call it expunge records. ",
+      "keep": [],
+      "submission": "sub-20261121015512-174",
+      "rev": "a38b8eaf",
+      "at": "2026-11-21T01:50:36.818Z",
+      "done": false
+    },
+    "q-d90-opener": {
+      "mark": "Retire D90",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121015512-174",
+      "rev": "43e01de2",
+      "at": "2026-11-21T01:51:48.133Z",
+      "done": true,
+      "done_note": "GDD-D90 Retired, moved to archive/gdd-decisions-2026-11-21.md (2026-11-21)."
+    },
+    "q-splash-underpass-r9": {
+      "mark": "Use the dark reveal instead",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121015512-174",
+      "rev": "9481f7e9",
+      "at": "2026-11-21T01:45:15.202Z",
+      "done": true,
+      "done_note": "Dark reveal made the underpass splash (r9, -tilt files kept unused); question answered."
+    },
+    "q-breaker-r6-proportions": {
+      "mark": "Keep r6, put it in the game",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121024537-923",
+      "rev": "b02582c9",
+      "at": "2026-11-21T02:45:31.500Z",
+      "done": false
+    },
+    "q-crack-coop": {
+      "mark": "Highest meter in the room (recommended)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121024537-923",
+      "rev": "a2c9bd40",
+      "at": "2026-11-21T02:41:56.582Z",
+      "done": false
+    },
+    "q-crack-late": {
+      "mark": "Change it (say what in the note)",
+      "note": "Keep climbing like in risk of rain. It never stops.  Be smart with mob spawning and scaling. It should feel harder and harder and eventually overwhelming. But not ridiculous spam. ",
+      "keep": [],
+      "submission": "sub-20261121024537-923",
+      "rev": "134d33af",
+      "at": "2026-11-21T02:34:18.145Z",
+      "done": false
+    },
+    "q-crack-retry": {
+      "mark": "see-note",
+      "note": "If you lose a mission you lose the op. You lose a mission if your team wiped. Maybe crackdown should be associated with districts. You always start a district at fresh crackdown. We can a high score crackdown per district. This probably changed the balance you'll need to brainstorm this mechanic and run exploit Hunter.",
+      "keep": [],
+      "submission": "sub-20261121024537-923",
+      "rev": "f482cbff",
+      "at": "2026-11-21T02:41:43.295Z",
+      "done": false
+    },
+    "q-crack-savecode": {
+      "mark": "see-note",
+      "note": "Campaign crackdown level is tied to the district update and five suggestions. We might want to start having saved games.",
+      "keep": [],
+      "submission": "sub-20261121024537-923",
+      "rev": "eaf8406f",
+      "at": "2026-11-21T02:45:01.921Z",
+      "done": false
+    },
+    "q-hazard-chimney-pay": {
+      "mark": "see-note",
+      "note": "These should be special holding points that can only be destroyed by sabotage.",
+      "keep": [],
+      "submission": "sub-20261121024537-923",
+      "rev": "a1712b73",
+      "at": "2026-11-21T02:30:22.663Z",
+      "done": false
+    },
+    "q-hazard-pool-size": {
+      "mark": "6 m",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261121024537-923",
+      "rev": "ddc4c602",
+      "at": "2026-11-21T02:30:50.616Z",
+      "done": false
+    },
+    "q-hazard-steam-guards": {
+      "mark": "see-note",
+      "note": "This is a boring use for steam vents. Let's just get rid of the mechanic completely for now we want to ship.",
+      "keep": [],
+      "submission": "sub-20261121024537-923",
+      "rev": "cee08fed",
+      "at": "2026-11-21T02:28:40.046Z",
+      "done": false
+    },
+    "q-hazard-vent-draft": {
+      "mark": "see-note",
+      "note": "Drop steam mechanics for now",
+      "keep": [],
+      "submission": "sub-20261121024537-923",
+      "rev": "9325aca7",
+      "at": "2026-11-21T02:29:07.718Z",
+      "done": false
     }
   }
 }

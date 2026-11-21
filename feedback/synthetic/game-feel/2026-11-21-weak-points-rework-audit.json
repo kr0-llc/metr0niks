@@ -1,0 +1,464 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-21-weak-points-rework-audit",
+  "date": "2026-11-21",
+  "mode": "audit",
+  "brief": {
+    "request_id": "2026-11-21-weak-points-rework-audit",
+    "mode": "audit",
+    "question": "Does the weak-point diamond read at a glance and not clutter at wave 4, is x1.5 on a 1-in-3 mob meaningful but not mandatory, is a tier-2 start a fair 'a lot' price, is the choice clear before paying, are ticks and drones visible and worth marking?",
+    "scope": [
+      "BOARD.md#Weak points rework",
+      "decisions/gdd-decisions.md#GDD-D153",
+      "unity/Assets/Hardlight/Runtime/Feel/MobAiFx.cs",
+      "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs",
+      "unity/Assets/Hardlight/Runtime/Ui/CrackdownMeter.cs",
+      "unity/Assets/Hardlight/Sim/RaidCombat.cs",
+      "unity/Assets/Core/Campaign/Stops.cs"
+    ],
+    "budget": {
+      "max_findings": 12
+    }
+  },
+  "inputs_read": [
+    {
+      "path": "BOARD.md"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Runtime/Feel/MobAiFx.cs"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Sim/HlTune.cs"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Sim/RaidCrackdown.cs"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Sim/Raid.cs"
+    },
+    {
+      "path": "tools/schemas/README.md"
+    }
+  ],
+  "verdict": "concerns",
+  "summary": "On paper the rework meets kr0's ruling and the fun criteria: one persistent diamond per marked mob, hard cap 6, no per-hit spawn, a quiet gated tick, a two-press card that names mob, odds, multiplier and cost. Nothing has been seen or heard (not compiled, no capture), so this cannot be pass. Concerns: ticks and drones die before the 0.4 s fade-in finishes and gain nothing from.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "medium",
+      "title": "Ticks and drones: the marker is mostly never seen and x1.5 changes nothing for a mob that dies...",
+      "evidence": [
+        {
+          "path": "unity/Assets/Hardlight/Runtime/Feel/MobAiFx.cs",
+          "line": 71,
+          "quote": "WeakFadeIn = 0.4f, WeakFadeOut = 0.15f, WeakHitTime = 0.12f"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 202,
+          "quote": "Tick and Drone Plans are weak for the flat price: two cards offered, so a dud draw is skippable"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 194,
+          "quote": "Called drones, patrol and swarm units roll like any (the cap is the clutter guard)."
+        }
+      ],
+      "recommendation": "Tick and Drone Plans are not worth marking at the same price: a mob that dies in a hit or two reaches full alpha only after 0.4 s, so the diamond is a flicker, and x1.5 on a one-hit kill is overkill. Options for the architect: drop Drone and Tick from the offer, give them a cheaper price, or make their marker show at once (no fade-in under 0.15 s). If kept, a card should say 'dies fast' so the buyer knows. Also let small types skip the roll for called and swarm spawns so they do not burn the 6 cap.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "a swarm of ticks or a called drone wave in wave 3 or 4",
+        "dimension": "reward_cadence",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "I paid for Tick Plans and never saw a diamond before the tick was dead"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 1,
+          "satisfying": 0,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "curve": [
+          {
+            "type": "Drone/Tick",
+            "fade_in_s": 0.4,
+            "fade_out_s": 0.15,
+            "small_cap": 2,
+            "gain_from_x1.5": "near zero (dies in 1-2 hits)"
+          },
+          {
+            "type": "walker/elite",
+            "gain_from_x1.5": "marked one dies a third faster"
+          }
+        ],
+        "knobs": [
+          {
+            "param": "Stops.ExposedTypes offer (Drone, Tick)",
+            "file": "unity/Assets/Core/Campaign/Stops.cs",
+            "now": "all 8 offerable",
+            "try": "keep Drone and Tick out of the offer, or price them lower"
+          },
+          {
+            "param": "MobFeel.WeakFadeIn",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/MobAiFx.cs",
+            "now": "0.4 s",
+            "try": "0.15 s for R under 1.2"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "Marker size and occlusion: the 0.9 m half-size floor is a full body wide on a small mob, and...",
+      "evidence": [
+        {
+          "path": "unity/Assets/Hardlight/Runtime/Feel/MobAiFx.cs",
+          "line": 68,
+          "quote": "WeakHalfMin = 0.9f, WeakHalfMax = 2.4f, WeakWidth = 0.16f, WeakHeightAt = 0.75f"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 199,
+          "quote": "at `e.Y + 0.75 H`, depth-tested, billboarded"
+        }
+      ],
+      "recommendation": "clamp(R*0.5, 0.9, 2.4) puts every mob up to R 1.8 on the same 1.8 m diamond, so a Tick (R 1.0) wears a marker as wide as its body: it reads, but it can also hide the mob and its telegraph. The 12 px floor is then rarely the binding rule. Depth-testing at 0.75 H means walls and a mob in front can cover it; for the 'which of four walkers' moment the diamond should sit above the head (about 1.1 H) and not be hidden by other mobs. Judge in the owed capture at wave 4 with 6 diamonds.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "wave 4, 10 elites with up to 6 marked, 3 or 4 expected",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I could not tell which walker was marked, the diamond was behind another mob"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 1,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "curve": [
+          {
+            "mob": "Tick R1.0",
+            "half_m": 0.9,
+            "body_m": 2.0
+          },
+          {
+            "mob": "R1.8 or less",
+            "half_m": 0.9,
+            "body_m": "up to 3.6"
+          },
+          {
+            "wave4_10_elites": "1/3 each",
+            "expected_marked": 3.3,
+            "cap": 6
+          }
+        ],
+        "knobs": [
+          {
+            "param": "MobFeel.WeakHalfMin",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/MobAiFx.cs",
+            "now": 0.9,
+            "try": "0.6 for R under 1.2, keep the 12 px floor"
+          },
+          {
+            "param": "MobFeel.WeakHeightAt",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/MobAiFx.cs",
+            "now": 0.75,
+            "try": "1.1 and test without depth test"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "low",
+      "title": "Clutter at wave 4 is bounded: expected 3 diamonds of 10 elites, hard cap 6, breath phased by id",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 204,
+          "quote": "never more than 6 diamonds on screen; a Tick's diamond readable at 1080p; no per-hit flashing"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Runtime/Feel/MobAiFx.cs",
+          "line": 349,
+          "quote": "float t = weakClock + e.Id * 0.37f;   // a little apart, so a group does not blink as one"
+        }
+      ],
+      "recommendation": "No change on paper: 1 in 3 gives about 3.3 marked of 10, the 6 cap is a worst case at about 0.2 percent, phases are apart, no object per hit. Watch two things in the capture. First, yellow is the hazard colour (the boss weak point uses HlHud.Hazard), so six yellow diamonds beside hazard yellow may read as a threat; second, the plan's '+0.35 white on a hit' on a colour already lightened 0.35 toward white may wash out the pulse. Both are capture checks.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "wave 4 with 10 elites",
+        "dimension": "feedback_juice",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "Everything is flashing yellow and I cannot tell hazard from bonus"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "curve": [
+          {
+            "elites": 10,
+            "p_mark": 0.333,
+            "expected": 3.3,
+            "cap": 6,
+            "pulse_hz": 1,
+            "alpha": "0.55 to 1"
+          }
+        ],
+        "knobs": [
+          {
+            "param": "MobFeel.WeakAlphaLo",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/MobAiFx.cs",
+            "now": 0.55,
+            "try": "0.65 if six breathing diamonds feel busy in capture"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "x1.5 on a 1-in-3 mob is meaningful and not mandatory, but it is a target-choice gain only",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 202,
+          "quote": "+16.7% average damage on a type (1 in 3 x 0.5), but target choice is the real gain (a marked walker dies a third faster)"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Sim/RaidCombat.cs",
+          "line": 224,
+          "quote": "if (Rules.WeakPoints != 0 && (Rules.WeakPoints & exposedBit(e)) != 0) d *= Metr0niks.Core.Stops.PlansDamage;"
+        }
+      ],
+      "recommendation": "The numbers are sound: average gain 16.7 percent on one type, 50 percent on the marked mob (63 percent after Trace, x1.9), below a core hit. It is optional, since nothing needs it, and only pays if the player shoots the diamond first, which is what kr0 asked for. The risk is a silent benefit: no kill-time or score cue tells the buyer it worked. One cue worth adding at no clutter cost: the diamond's hit brighten is the only confirm, so keep it. Do not raise the multiplier; if it feels thin in play, raise the chance (1 in 2) rather than x2, to keep the cap-6 clutter rule meaningful.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "first fight with a Plans type after buying",
+        "dimension": "reward_cadence",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "I bought it and cannot tell it did anything"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 1,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "curve": [
+          {
+            "case": "marked mob",
+            "damage": 1.5,
+            "time_to_kill": "0.67x"
+          },
+          {
+            "case": "marked and Trace",
+            "damage": 1.9
+          },
+          {
+            "case": "type average",
+            "gain_pct": 16.7
+          }
+        ],
+        "knobs": [
+          {
+            "param": "Stops.PlansOneIn",
+            "file": "unity/Assets/Core/Campaign/Stops.cs",
+            "now": 3,
+            "try": "2 if a sweep shows the gain is not felt; keep PlansDamage 1.5"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "A tier-2 start is a fair but mild 'a lot' against a permanent buff, and a death keeps the Heat",
+      "evidence": [
+        {
+          "path": "unity/Assets/Hardlight/Sim/HlTune.cs",
+          "line": 206,
+          "quote": "CrackTiers = { 150, 300, 450, 600, 750 };   // the meter's points at tiers 1 to 5 (time alone: 2:30, 5:00, ...)"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Sim/HlTune.cs",
+          "line": 209,
+          "quote": "CrackCap = { 0, 2, 3, 4, 5, 6 };            // patrol units alive at most, by tier"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 197,
+          "quote": "kept by `Clear`/`LeaveOp` (an exit otherwise), cleared in `CompleteRaid` on a solo extract"
+        }
+      ],
+      "recommendation": "Tier 2 is 300 of 1000 points, the 5:00 mark, so the meter starts 5 minutes ahead and the third patrol cap (3) applies from the first second. It is real but it ends at one solo extract, while the buff is permanent and stacks to eight types: the price fits one deal, but a veteran with good routes will see it as cheap, and kr0 asked for 'a lot'. If kr0 wants more weight, tier 3 (450) is the next step; the 7-minute mission already ends near tier 5 at 300 start. Fairness: Heat survives a death, so a failed run restarts at tier 2 again; that is hunted and still winnable, but a short-handed player on a retry spiral gets no relief. Consider clearing on a death after the second retry, or telling the card.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "raid",
+        "beat": "the first mission after taking Plans",
+        "dimension": "fairness",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I died and the next try starts hunted again, with no way out but extracting"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "curve": [
+          {
+            "start_points": 0,
+            "tier": 0,
+            "patrol_cap": 0,
+            "tier5_after_min": "12.5"
+          },
+          {
+            "start_points": 300,
+            "tier": 2,
+            "patrol_cap": 3,
+            "tier5_after_min": "7.5"
+          },
+          {
+            "start_points": 450,
+            "tier": 3,
+            "patrol_cap": 4,
+            "tier5_after_min": "5"
+          }
+        ],
+        "knobs": [
+          {
+            "param": "Stops.PlansHeat",
+            "file": "unity/Assets/Core/Campaign/Stops.cs",
+            "now": 300,
+            "try": "450 if kr0 wants a lot; keep 300 for a first campaign"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "medium",
+      "title": "The card names the cost but not what tier 2 does or that a death keeps it",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 198,
+          "quote": "1 in 3 carry a yellow weak point. Hits on it do x1.5. Cost: the Crackdown starts at tier 2 next mission, until you extract."
+        },
+        {
+          "path": "BOARD.md",
+          "line": 198,
+          "quote": "Two presses on every deal: first selects the card (a \"PAY N SCRAP? Press again\" line"
+        }
+      ],
+      "recommendation": "The choice is mostly clear: mob, odds, multiplier, cost and price are on the card, with two presses and Esc to cancel. Two gaps for a player who has not yet seen tier 2: the word 'tier 2' means nothing without a number (say 'patrols from the first second, up to 3 at once'), and 'until you extract' hides that a death repeats it. Put 'you keep it if you die' on the second-press line. The card cannot show how the mob looks, so with ticks and drones named only by type, an image or a 'dies in 1 hit' tag would help.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "the Defector stop, before paying",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I did not know a death would keep the State on me"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "knobs": [
+          {
+            "param": "StopText.PlansLine",
+            "file": "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs",
+            "now": "Crackdown starts at tier 2 next mission, until you extract",
+            "try": "State patrols from the first second, kept if you die, until you extract"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "low",
+      "title": "The quiet tick can still sound 4 times a second under sustained fire",
+      "evidence": [
+        {
+          "path": "unity/Assets/Hardlight/Runtime/Feel/MobAiFx.cs",
+          "line": 72,
+          "quote": "WeakGlobalGap = 0.25f, WeakMobGap = 0.6f, WeakVolume = 0.25f, WeakVolumeReduced = 0.15f"
+        }
+      ],
+      "recommendation": "Per mob every 0.6 s is gentle, but three marked mobs under a rapid weapon can chain a tick every 0.25 s for the whole fight: a steady 4 Hz beep at pitch 1.8 under the mixer. 'One quiet tick sound with gaps' is the intent; make the global gap 0.5 s and let only the first hit on a mob since its last 1.5 s of rest voice, so it reads as 'you hit the weak one' not a metronome. The 0.12 s brighten on a fast weapon also stays near-constant; acceptable, it is a steady brighten and not a flash.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "minigun on three marked walkers",
+        "dimension": "feedback_juice",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "a high beep never stops during the fight"
+        },
+        "rubric": {
+          "readable": 2,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 1,
+          "fair": 2
+        },
+        "curve": [
+          {
+            "gap": "global 0.25 s",
+            "max_rate_hz": 4
+          },
+          {
+            "gap": "per mob 0.6 s",
+            "max_rate_hz": 1.67
+          }
+        ],
+        "knobs": [
+          {
+            "param": "MobFeel.WeakGlobalGap",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/MobAiFx.cs",
+            "now": 0.25,
+            "try": 0.5
+          }
+        ],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "Nothing compiled or played: no capture of the diamonds, the FLAGGED chip or the two-press card (the playtester's tier-2 capture with 6 diamonds is still owed).",
+    "Whether wave 4 has 10 elites in practice, and the elite's own armour or tell marker colliding with the diamond.",
+    "Boss weak point (x1.5 while open, core x3): not judged for feel, no marker.",
+    "Co-op: deals are solo only.",
+    "Whether the pixel floor (12 px at 1080p) ever binds given the 0.9 m metre floor: needs camera distance numbers."
+  ]
+}

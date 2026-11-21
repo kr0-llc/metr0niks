@@ -6,7 +6,8 @@ namespace Hardlight.Runtime
 {
     public enum TripoPart { Torso, Minigun, Bunker, Leg, Walker, Drone, Thigh, Shin, Housing, Barrels, WalkerBody, WalkerLeg, Rubble, AcUnit, Skybridge, Dumpster,
         JugTorso, JugUpperArm, JugForearm, JugSmallArm, JugThigh, JugShin, TickHull, TickLeg,   // ASSET-048 Juggernaut parts, ASSET-049 tick drone
-        TickLegLod1 }   // the tick leg decimated to 998 tris (1,044 verts) for the far LOD (art/hardlight/meshes/tick-drone/leg-lod1.glb); shares TickLeg's texture
+        TickLegLod1,
+        BreakerPelvis, BreakerR5Thigh, BreakerR5Shin }   // ASSET-051 r5 (kr0 keep 2026-11-21): baked in torso units by art/hardlight/meshes/breaker/export-unity.py (TripoRig.R5)   // the tick leg decimated to 998 tris (1,044 verts) for the far LOD (art/hardlight/meshes/tick-drone/leg-lod1.glb); shares TickLeg's texture
 
     // A view that has a Tripo-mesh look and a primitive look; F1 flips them all (ActorViews.Update).
     public interface ITripoView { void ApplyTripo(bool on); }
@@ -26,7 +27,7 @@ namespace Hardlight.Runtime
         static readonly string[] files = { "breaker-torso", "breaker-arm-minigun", "breaker-arm-bunker", "breaker-leg", "police-walker", "riot-drone",
             "breaker-thigh", "breaker-shin", "breaker-minigun-housing", "breaker-barrels", "walker-body", WalkerLegPart, "rubble-pile", "ac-unit", "skybridge", "dumpster-crates",
             "juggernaut-torso", "juggernaut-super-upper-arm", "juggernaut-super-forearm", "juggernaut-small-arm", "juggernaut-thigh", "juggernaut-shin", "tick-hull", "tick-leg",
-            "tick-leg-lod1" };
+            "tick-leg-lod1", "breaker-r5-pelvis", "breaker-r5-thigh", "breaker-r5-shin" };
         // Total yaw about Y that turns each mesh to face +Z in Unity: 90 degrees is the GLB's scene node (Tripo's -90 about Y in
         // glTF), then each mesh's own forward axis (README table; glTF yaw reads with the opposite sign after glTFast's handedness flip).
         public static readonly float[] Yaw = { 90f, 90f, 180f, 90f, 0f, 90f, 90f, 90f, 0f, 180f, 0f, 0f, 0f, 0f, 0f, 0f,   // v2 parts (ASSET-033): code yaw = 90 - README yaw (the v1 rule), tuned on import
@@ -34,7 +35,8 @@ namespace Hardlight.Runtime
             // the scene frame the rig files measure in (JuggernautRig.NodeYaw; HardlightJuggernautViewTests checks them against the import)
             // r9 (2026-11-13): the super upper arm, super forearm and shin GLBs were remade; their mesh nodes' yaw and scale changed (JuggernautBody.NodeScale)
             88.78f, 86.70f, 88.96f, 92.66f, 115.08f, 115.98f, 113.22f, 61.38f,
-            61.38f };   // tick-leg-lod1: decimated in place, the same nodes as tick-leg
+            61.38f,   // tick-leg-lod1: decimated in place, the same nodes as tick-leg
+            0f, 0f, 0f };   // breaker-r5-*: one identity node, vertices already in the assembly frame (+Z front)
         static readonly TripoAsset[] cache = new TripoAsset[files.Length];
         static readonly bool[] tried = new bool[files.Length];
         static readonly List<ITripoView> views = new List<ITripoView>();

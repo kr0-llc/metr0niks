@@ -16,3 +16,23 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | dec-tdd-d51 | TDD-D51 (2026-11-20) | accept |  |  | 2026-11-21T00:10:32.815Z |
 | art-asset-051 | ASSET-051 Breaker thigh and shin, canon pink-slate, ball and socket | keep | breaker-assembled-4-views.jpg, pelvis-ref-a.jpg, ASSET-051-r2-breaker-shin.jpg, ASSET-051-r2-breaker-thigh.jpg, ASSET-051-r1-breaker-shin.jpg, ASSET-051-r1-breaker-thigh.jpg |  | 2026-11-21T00:13:57.201Z |
 | dec-tdd-d52 | TDD-D52 (2026-11-20) | accept |  |  | 2026-11-21T00:15:59.599Z |
+| art-asset-081 | ASSET-081 Foundry Belt city kit, set f (Blender-scripted wall, trim, roof and clutter pieces and the trim atlas) | keep |  | This is good for now. I'll reassess the district and give more feedback. | 2026-11-21T01:08:51.388Z |
+| art-asset-082 | ASSET-082 Garage UI rework, three layout directions (A Overwatch loadout, B JSR graffiti workshop, C State-terminal hack rig) | keep | ASSET-082-r3-bay-plate.jpg, ASSET-082-r3-feed-dz33.jpg, ASSET-082-r3-feed-spooky-j.jpg, ASSET-082-r3-bay-1.jpg, ASSET-082-r3-dao-1.jpg, ASSET-082-r3-dz33-1.jpg |  | 2026-11-21T01:11:08.645Z |
+| q-plans-heat | How hard should taking Plans hit the Crackdown meter? | see-note |  | The crackdown meter is for the whole campaign actually fix that. It's like risk of rain 2.  | 2026-11-21T01:16:35.853Z |
+| dec-gdd-d154 | GDD-D154 (2026-11-21) | accept |  | What is sweep in this context | 2026-11-21T01:53:29.896Z |
+| q-branch-cleanup | Delete old branches? | Delete A, and C after the check |  |  | 2026-11-21T01:50:59.703Z |
+| q-crack-death | Campaign Crackdown: does a death keep the points from the lost mission? | Keep the points (recommended) |  |  | 2026-11-21T01:47:48.479Z |
+| q-crack-pace | Campaign Crackdown: how fast should it climb across the campaign? | Every 1,250 (harsher) |  |  | 2026-11-21T01:47:08.722Z |
+| q-crack-plans | Campaign Crackdown: how much should taking Plans add? | +2,500 (a whole tier) |  | Refer to as stolen plans. Make sure use understand the trade off with warning.  | 2026-11-21T01:49:39.357Z |
+| q-crack-wipe | Campaign Crackdown: what should Wipe the file do now? | Minus 1,000 (recommended) |  | Let's call it expunge records.  | 2026-11-21T01:50:36.818Z |
+| q-d90-opener | Level-1 opener (GDD-D90): keep or retire? | Retire D90 |  |  | 2026-11-21T01:51:48.133Z |
+| q-splash-underpass-r9 | Drop splash r9: the Undercity underpass is now the canon painting itself | Use the dark reveal instead |  |  | 2026-11-21T01:45:15.202Z |
+| q-breaker-r6-proportions | Breaker r6: parts rescaled toward the concept | Keep r6, put it in the game |  |  | 2026-11-21T02:45:31.500Z |
+| q-crack-coop | Campaign Crackdown: whose meter does a co-op room play at? | Highest meter in the room (recommended) |  |  | 2026-11-21T02:41:56.582Z |
+| q-crack-late | Campaign Crackdown: what happens past tier 5? | Change it (say what in the note) |  | Keep climbing like in risk of rain. It never stops.  Be smart with mob spawning and scaling. It should feel harder and harder and eventually overwhelming. But not ridiculous spam.  | 2026-11-21T02:34:18.145Z |
+| q-crack-retry | Campaign Crackdown: should a retried mission get harder each try? | see-note |  | If you lose a mission you lose the op. You lose a mission if your team wiped. Maybe crackdown should be associated with districts. You always start a district at fresh crackdown. We can a high score crackdown per district. This probably changed the balance you'll need to brainstorm this mechanic and run exploit Hunter. | 2026-11-21T02:41:43.295Z |
+| q-crack-savecode | Campaign Crackdown: is pasting an old save code to undo a lost mission OK? | see-note |  | Campaign crackdown level is tied to the district update and five suggestions. We might want to start having saved games. | 2026-11-21T02:45:01.921Z |
+| q-hazard-chimney-pay | Sabotage: does a support brought down without a charge still pay? | see-note |  | These should be special holding points that can only be destroyed by sabotage. | 2026-11-21T02:30:22.663Z |
+| q-hazard-pool-size | Foundry slag: keep the pool at 4 m or make it 6 m? | 6 m |  |  | 2026-11-21T02:30:50.616Z |
+| q-hazard-steam-guards | Foundry steam: does a guard right beside you still see you? | see-note |  | This is a boring use for steam vents. Let's just get rid of the mechanic completely for now we want to ship. | 2026-11-21T02:28:40.046Z |
+| q-hazard-vent-draft | Foundry steam: should a vent cool you at full rate under the Furnace draft? | see-note |  | Drop steam mechanics for now | 2026-11-21T02:29:07.718Z |

@@ -447,13 +447,14 @@ namespace Metr0niks.Core.Tests
             q.Wipe = true; Assert.IsNotNull(c.Save.Validate(P), "a Wipe outside an op"); q.Wipe = false;
             q.StopDone = 2; Assert.IsNotNull(c.Save.Validate(P), "a stop choice outside an op"); q.StopDone = 0;
             q.Exposed = 3; Assert.IsNull(c.Save.Validate(P), "the exposed types outlive the op"); q.Exposed = 0;
+            q.Heat = true; Assert.IsNull(c.Save.Validate(P), "the Plans' Heat outlives the op"); q.Heat = false;
             c.Save.OpState = null; Assert.IsNotNull(c.Save.Validate(P));
         }
 
         [Test] public void TheSave_RoundTripsThroughJsonUtility_MidOp()
         {
             var c = WithTaken(1); c.StartOp(2, 777); Extract(c, 12, 41); c.Progress.CrateOps = Ops.Bit(1);
-            c.Progress.StopDone = 1 << 1; c.Progress.Wipe = true; c.Progress.Exposed = 0b10110; c.Progress.StallBought = 0b011;
+            c.Progress.StopDone = 1 << 1; c.Progress.Wipe = true; c.Progress.Heat = true; c.Progress.Exposed = 0b11110110; c.Progress.StallBought = 0b011;
             var json = UnityEngine.JsonUtility.ToJson(c.Save);
             StringAssert.Contains(Cur, json); StringAssert.Contains("\"OpState\":", json);
             var back = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); back.Migrate();
@@ -466,11 +467,11 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual((q.Done, q.Unlocked, q.Op, q.Step, q.Checkpoint, q.CarriedArmor, q.CheckpointArmor, q.Sweep, q.InOp),
                             (p.Done, p.Unlocked, p.Op, p.Step, p.Checkpoint, p.CarriedArmor, p.CheckpointArmor, p.Sweep, p.InOp));
             Assert.AreEqual((q.CrateOps, q.OpSeed, q.SeedBase, q.Run), (p.CrateOps, p.OpSeed, p.SeedBase, p.Run));
-            Assert.AreEqual((q.StopDone, q.Wipe, q.Exposed, q.StallBought), (p.StopDone, p.Wipe, p.Exposed, p.StallBought));
+            Assert.AreEqual((q.StopDone, q.Wipe, q.Heat, q.Exposed, q.StallBought), (p.StopDone, p.Wipe, p.Heat, p.Exposed, p.StallBought));
             CollectionAssert.AreEqual(q.Paid, p.Paid);
         }
 
-        static readonly string Cur = "\"Version\":" + CampaignSave.CurrentVersion;   // the version JsonUtility writes today (8 since GDD-D153 slices 2, 3)
+        static readonly string Cur = "\"Version\":" + CampaignSave.CurrentVersion;   // the version JsonUtility writes today (9 since GDD-D153 (8) reworked)
         static string WithoutOps(string json) => System.Text.RegularExpressions.Regex.Replace(json, ",?\"OpState\":\\{[^}]*\\}", "");
 
         [Test] public void AVersion3File_Loads_WithOp1Unlocked_AndDoneWhenThePilotHasExtracted()

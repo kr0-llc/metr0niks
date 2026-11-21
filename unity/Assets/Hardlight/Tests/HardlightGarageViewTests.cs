@@ -118,7 +118,7 @@ namespace Hardlight.Tests
             c.Save.Bank = price + 5; Assert.AreEqual($"BUY FROM DAO · {price}", GarageScreen.ActionLabel(c, Slot.ArmR, "shotgun"));   // UI S4 NC-2: Dao sells the parts
             c.Save.Bank = price - 30; Assert.AreEqual("NEED 30 MORE", GarageScreen.ActionLabel(c, Slot.ArmR, "shotgun"));
             c.Save.Bank = 0; Assert.AreEqual($"NEED {Parts.Price(Parts.Get("rail"), c.Rules)} MORE", GarageScreen.ActionLabel(c, Slot.ArmR, "rail"), "no part is locked by level (GDD-D88)");
-            Assert.AreEqual("FITTED", GarageScreen.ActionLabel(c, Slot.Shoulder, null), "an empty shoulder is fitted at the start");
+            Assert.AreEqual(PlayerWords.EmptySlot, GarageScreen.ActionLabel(c, Slot.Shoulder, null), "an empty shoulder at the start says so (r4: not FITTED)");
             c.Save.Fitted[(int)Slot.Shoulder] = "magnet"; Assert.AreEqual("FIT", GarageScreen.ActionLabel(c, Slot.Shoulder, null), "emptying is free");
         }
 
@@ -253,7 +253,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheScrollArrows_ShowOnlyWhenTheCardsOverflow()
         {
-            Assert.AreEqual((false, false), GarageScreen.Arrows(3, 0f), "three cards fit (garage rework: the data column)"); Assert.AreEqual((false, true), GarageScreen.Arrows(4, 0f), "a fourth scrolls");
+            Assert.AreEqual((false, false), GarageScreen.Arrows(3, 0f), "three whole cards fit (garage r4, the critics)"); Assert.AreEqual((false, true), GarageScreen.Arrows(4, 0f), "a fourth scrolls");
             Assert.AreEqual((false, true), GarageScreen.Arrows(GarageScreen.SlotParts(Slot.Shoulder).Count, 0f), "the shoulder's cards overflow: more to the right");
             Assert.AreEqual((true, false), GarageScreen.Arrows(6, 1f));
             Assert.AreEqual((true, true), GarageScreen.Arrows(6, 0.5f));
@@ -392,12 +392,8 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ALeaderLine_RunsFromTheTileToTheSlot()
+        public void TheSlotTiles_AreAThreeByTwoGrid()
         {
-            GarageScreen.Leader(new Vector2(-610, 150), new Vector2(-10, 150), out var start, out float len, out float ang);
-            Assert.AreEqual(new Vector2(-610, 150), start); Assert.AreEqual(600f, len, 1e-3f); Assert.AreEqual(0f, ang, 1e-3f);
-            GarageScreen.Leader(Vector2.zero, new Vector2(0, -50), out _, out len, out ang);
-            Assert.AreEqual(50f, len, 1e-3f); Assert.AreEqual(-90f, ang, 1e-3f);
             // kr0's ASSET-082 r2 P2 tiles: CORE | ARM R, ARM L | SHOULDER, LEGS | REACTOR; no two touch
             for (int i = 0; i < 6; i++) for (int j = i + 1; j < 6; j++)
             {
@@ -407,6 +403,48 @@ namespace Hardlight.Tests
             Assert.AreEqual(GarageScreen.TilePos(0).y, GarageScreen.TilePos(1).y, "CORE and ARM R share a row");
             Assert.AreEqual(GarageScreen.TilePos(4).y, GarageScreen.TilePos(5).y, "P2: LEGS beside REACTOR");
             Assert.AreEqual(GarageScreen.TilePos(0).x, GarageScreen.TilePos(4).x, "P2: a 3 x 2 grid");
+        }
+
+        [Test]
+        public void LoadoutKeys_StepAndWrap_AndOnlyWhatCanBePressedIsPink()
+        {
+            var ids = new System.Collections.Generic.List<string> { null, "a", "b" };
+            Assert.AreEqual(2, GarageScreen.StepPart(ids, "a", 1)); Assert.AreEqual(0, GarageScreen.StepPart(ids, "b", 1), "wraps");
+            Assert.AreEqual(2, GarageScreen.StepPart(ids, null, -1), "wraps back"); Assert.AreEqual(0, GarageScreen.StepPart(ids, "zz", 1), "an unknown pick starts at the top");
+            Assert.AreEqual(Hardlight.InkKit.Ink.Pink, GarageScreen.ActionColour(false, true));
+            Assert.AreEqual(HlUi.Done, GarageScreen.ActionColour(true, false), "FITTED is the crew's teal");
+            Assert.AreEqual(GarageScreen.ActionGrey, GarageScreen.ActionColour(false, false), "NEED MORE is grey");
+        }
+
+        [Test]
+        public void TheBayPlate_CoversTheView_NeverStretched()
+        {
+            float pa = 2752f / 1536f;
+            foreach (var aspect in new[] { 16f / 9f, 16f / 10f, 21f / 9f })
+            {
+                var sz = Hardlight.Runtime.Garage.GarageBayPlate.Cover(46f, aspect, pa, 60f);
+                float h = 2f * 60f * Mathf.Tan(23f * Mathf.Deg2Rad), w = h * aspect;
+                Assert.GreaterOrEqual(sz.x, w - 1e-3f, aspect + ": covers the width"); Assert.GreaterOrEqual(sz.y, h - 1e-3f, aspect + ": covers the height");
+                Assert.AreEqual(pa, sz.x / sz.y, 1e-4f, aspect + ": the plate's own aspect");
+                Hardlight.Runtime.Garage.GarageBayPlate.Layout(46f, aspect, pa, 60f, out var ls, out var off);   // r4: slid left for the wider column
+                Assert.Less(off.x, 0f, aspect + ": slid left");
+                Assert.LessOrEqual(off.x - ls.x / 2f, -w / 2f + 1e-3f, aspect + ": still covers the left edge"); Assert.GreaterOrEqual(off.x + ls.x / 2f, w / 2f - 1e-3f, aspect + ": and the right");
+                Assert.LessOrEqual(off.y - ls.y / 2f, -h / 2f + 1e-3f, aspect + ": the foot"); Assert.GreaterOrEqual(off.y + ls.y / 2f, h / 2f - 1e-3f, aspect + ": the top");
+                Assert.AreEqual(pa, ls.x / ls.y, 1e-4f, aspect + ": never stretched");
+            }
+        }
+
+        [Test]
+        public void AFeed_ShowsThePortraitUnstretched_AndBreathesALittle()
+        {
+            float box = (GarageScreen.FeedW - 10) / (GarageScreen.FeedVideoH - 10);
+            for (float t = 0f; t < 30f; t += 0.7f)
+            {
+                var r = GarageScreen.FeedUv(4f / 3f, box, t, 1);
+                Assert.AreEqual(box, (r.width * 4f / 3f) / r.height, 1e-3f, "the crop keeps the box's shape: no stretch");
+                Assert.GreaterOrEqual(r.xMin, 0f); Assert.LessOrEqual(r.xMax, 1f); Assert.GreaterOrEqual(r.yMin, 0f); Assert.LessOrEqual(r.yMax, 1f);
+                Assert.GreaterOrEqual(r.width, 1f / (1f + GarageScreen.FeedBreathe) - 1e-4f, "a slow breathe, never a zoom");
+            }
         }
 
         [Test]
