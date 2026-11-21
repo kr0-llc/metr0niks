@@ -56,8 +56,9 @@ Style prompt: `art/prompts/ASSET-087-style.txt` (to write with the first run): t
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r0 (mounted views from the game) | 2026-11-21 | Unity, `BreakerProbe.CaptureItems` (each part fitted alone, front and three-quarter) | none | 0 | `art/drafts/ASSET-087/r0/<id>.jpg`, contact sheet `sheet.jpg`. Finding: on the r6 Breaker the item views do not sit on the mech. A light gun or heavy that replaces an arm (shotgun, rail, plasma, buster, winch) hides the Tripo arm and floats beside the body with no arm; shoulder items (mortar, magnet, uplink, cryo, vent) stand on posts well above the new pauldron; the treads float under the feet; slag and composite are flat boxes on the chest. The drawn art should show where each part really mounts; the item views need a fit pass to the r6 arms (`ArmScale` 1.7) and pauldrons |
+| r1 (mounted views, 5 items) | 2026-11-21 | Scenario, Gemini 3.1, 4:3 1K, reference turnaround-v1 (asset_xGJjzhoDGEzKdz8TtJCrm8Jn) | rail EY7jRMZMdcg4RJNdfHLh8KGf, pSn9J3Z89gTQk3qwbN6oFHki; shotgun S1EF96rfjhGeAoZnmCoLjrpe; winch pftbhXDvC7ADeJPHnc22kjsM; mortar PC7gDmjxypHKn1N2BhkV3mT5; uplink Uoy4N9TMm6pLG4iN9MoGtR5N (all prefixed `asset_`) | 78 | Style matches the r6 Breaker (pink-slate, mint spray, ink line); weapons read as embedded arm systems; mortar and Uplink sit on the pauldron. Files `art/drafts/ASSET-087/r1/`, sheet `sheet.jpg`. Rail pick: a (b shows the same weapon on the left arm) |
 
-Not run yet: no image model reachable from kr0-linux on 2026-11-21 (Scenario needs sign-in, the Gemini MCP failed to connect, no Gemini key in the environment). Budget: 100 CU until kr0 approves more; 600 CU proposed for the full set: 20 items x (1 piece + 1 mounted view) x about 13 CU, plus rerolls; kr0 to confirm.
+Image runs are made from the cloud thread (Scenario MCP is signed in there; kr0-linux has no image model). Budget: 100 CU until kr0 approves more; 600 CU proposed for the full set: 20 items x (1 piece + 1 mounted view) x about 13 CU, plus rerolls; kr0 to confirm.
 
 ## kr0's marks
 
