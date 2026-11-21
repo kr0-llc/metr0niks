@@ -100,6 +100,12 @@ Not canon yet. Do not use as reference.
 | ASSET-064 | [Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)](specs/ASSET-064-loadout-tree-explorer.md) | spec | `frame.breaker` `frame.longshot` `char.spooky-j` `place.garage` |
 | ASSET-085 | [Foundry Belt landmarks (Blender-scripted smelter stack, cooling tower, ladle gantry, State booth, spire top, conveyor bridge)](specs/ASSET-085-foundry-landmarks.md) | review | `place.the-city` `faction.government` |
 | ASSET-086 | [Foundry Belt city kit, housing set h (tenement and workshop block walls, base fronts, piers, caps, roof deck, canopy, fire escape and the H trim atlas)](specs/ASSET-086-foundry-housing-set.md) | review | `place.the-city` `faction.crew` |
+| ASSET-087 | [Foundry industrial zone at night, street-level scale key art (mech under the pipe run, dome and towers looming)](specs/ASSET-087-foundry-industrial-key-art.md) | review | `place.the-city` `faction.government` `faction.crew` `frame.tim-o` |
+| ASSET-088 | [Foundry nuclear plant: containment dome, turbine hall and switchyard (hero structure)](specs/ASSET-088-foundry-nuclear-plant.md) | review | `place.the-city` `faction.government` |
+| ASSET-089 | [Foundry hero cooling tower, 115 m hyperbolic shell (skyline landmark)](specs/ASSET-089-foundry-cooling-tower-hero.md) | review | `place.the-city` `faction.government` |
+| ASSET-090 | [Foundry blast furnace with 100 m chimney, three stove halls and curved flues (hero structure)](specs/ASSET-090-foundry-blast-furnace-chimney.md) | review | `place.the-city` `faction.government` |
+| ASSET-091 | [Foundry long pipe run on trestles with a filter box (hero structure)](specs/ASSET-091-foundry-pipe-run-filter.md) | review | `place.the-city` `faction.government` |
+| ASSET-092 | [Foundry war-machine assembly bay: open hall, gantry crane, half-built giant State mech frame (hero structure)](specs/ASSET-092-foundry-war-machine-assembly-bay.md) | review | `place.the-city` `faction.government` |
 
 ## Retired
 
