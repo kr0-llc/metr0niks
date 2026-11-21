@@ -136,7 +136,7 @@ namespace Metr0niks.Core.Tests
         }
         [Test] public void AnUnknownOpFlagBit_IsStillRefused()
         {
-            var code = Recode(CampaignCode.Encode(Rich()), b => b[b.Count - CampaignCode.OpBlockBytes + 5] = 16);   // 8 is the Wipe since version 11
+            var code = Recode(CampaignCode.Encode(Rich()), b => b[b.Count - CampaignCode.OpBlockBytes + 5] = 32);   // 8 is the Wipe since version 11, 16 the Heat since 14
             StringAssert.Contains("damaged", CampaignCode.Decode(code, RulesProfile.Default, out var s)); Assert.IsNull(s);
             code = Recode(CampaignCode.Encode(Rich()), b => b[b.Count - CampaignCode.OpBlockBytes + 5] = 4);
             Assert.IsNull(CampaignCode.Decode(code, RulesProfile.Default, out s)); Assert.IsTrue(s.Dev, "bit 2 alone is the dev mark");
