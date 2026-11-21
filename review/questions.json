@@ -2137,6 +2137,78 @@
       "from": "gdd-keeper",
       "added": "2026-11-21",
       "status": "open"
+    },
+    {
+      "id": "q-hazard-steam-guards",
+      "kind": "question",
+      "title": "Foundry steam: does a guard right beside you still see you?",
+      "ask": "GDD-D131 says a steam jet hides a mech from guards' sight for its 4 s. If it hides you at any range, one timed jet next to a guard gives a guaranteed quiet plant (planting takes 4 s, the jet lasts 4 s). The build uses: a guard within 8 m still sees a mech in steam; farther out, the steam hides it. The 8 m is a tunable (MissionTune.SteamSeeR). The other way: steam hides you from guards at any range.",
+      "options": [
+        "Within 8 m still sees (built default)",
+        "Hidden at any range",
+        "Another range (say which)"
+      ],
+      "links": [
+        "BOARD.md",
+        "decisions/gdd-decisions.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-foundry-hazards-plan.md"
+      ],
+      "from": "Add Foundry Belt hazards",
+      "added": "2026-11-21",
+      "status": "open"
+    },
+    {
+      "id": "q-hazard-vent-draft",
+      "kind": "question",
+      "title": "Foundry steam: should a vent cool you at full rate under the Furnace draft?",
+      "ask": "A jet sheds 10 heat a second on top of the normal drain. Under the Furnace draft (heat drains 30% slower), standing in a jet drains 24 a second, faster than the plain 20, and over a full vent cycle about 17.6 a second, while the 15% faster heavy charge stays. It is limited by the jet being on 4 s in 11, and by snipers firing in the calm. The build uses: vent cooling is not reduced by the Furnace draft (a test pins it). The other way: scale vent cooling by the draft too (7 a second).",
+      "options": [
+        "Full 10 a second (built default)",
+        "Scale it by the draft"
+      ],
+      "links": [
+        "BOARD.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-foundry-hazards-plan.md"
+      ],
+      "from": "Add Foundry Belt hazards",
+      "added": "2026-11-21",
+      "status": "open"
+    },
+    {
+      "id": "q-hazard-chimney-pay",
+      "kind": "question",
+      "title": "Sabotage: does a support brought down without a charge still pay?",
+      "ask": "If a pilot shoots out the chimney's base (or the gallery's legs) instead of planting, the site counts as blown and today every pilot gets the full 25 charge pay, with no garrison fight and no plant. The build keeps that: full pay (it is today's rule; only the base or support chunks can start the chimney's fall, not a shot at its top). The other way: a site brought down without a plant pays nothing, or half.",
+      "options": [
+        "Full 25 (built default, today's rule)",
+        "Half",
+        "Nothing without a plant"
+      ],
+      "links": [
+        "BOARD.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-foundry-hazards-plan.md"
+      ],
+      "from": "Add Foundry Belt hazards",
+      "added": "2026-11-21",
+      "status": "open"
+    },
+    {
+      "id": "q-hazard-pool-size",
+      "kind": "question",
+      "title": "Foundry slag: keep the pool at 4 m or make it 6 m?",
+      "ask": "The district design says a spilled vat leaves a 4 x 4 m pool for 8 s. A mech is 6 m wide, and a walker at alert 2 (192 HP) needs about 8 s in a pool to die, so pools mostly kill ticks and deny ground; the gallery's crush does the real killing. The build uses 4 m (MissionTune.PoolSize, one number). The other way: 6 x 6 m, so a pool covers a mech's width and catches more of the garrison.",
+      "options": [
+        "4 m (built default)",
+        "6 m"
+      ],
+      "links": [
+        "BOARD.md",
+        "design/plans/2026-11-16-foundry-belt-district.md",
+        "feedback/synthetic/game-feel/2026-11-21-foundry-hazards-plan.md"
+      ],
+      "from": "Add Foundry Belt hazards",
+      "added": "2026-11-21",
+      "status": "open"
     }
   ]
 }
