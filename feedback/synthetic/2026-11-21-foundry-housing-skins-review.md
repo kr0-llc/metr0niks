@@ -55,3 +55,81 @@ Reviewer, 2026-11-21, read cold. Branch `claude/foundry-housing`, `git diff bd01
 
 - `HardlightFoundryKitTests.cs` `TheKitHoldsTheDesktopAndWebCounts`: the note should print the worst ring renderers (web and desktop) and the seed of the desktop worst.
 - TDD 4b bullet: when the rows settle, move the as-built budget numbers into `hardlight-tdd.md` section 11, as the plan header asks.
+
+## Round 2 (2026-11-21)
+
+Reviewer, read cold. Diff `3058790d..cf8a4fef`: the architect's ruling dd5b3bde (BOARD "Budget ruling", plan s2 rows and ruling paragraph), the tech-artist's shader 2b19bb38 (`_EmissionFromVertex`), and the implementer's fix round b917e714 and cf8a4fef. Unity was not run here. The counts are the implementer's: web 81 draw calls (target 90, row 120), desktop 150 (target 150, row 200), renderers 13 / 24, resident mesh 9.88 MB, atlases 10.67 / 1.33 MB.
+
+**Verdict: not review-clean. 2 must-fix, both in docs and wording; the code passes. 6 should-fix.**
+
+### Round 1 items
+
+- **Must-fix 1 (lattice and slack): resolved, not weakened.** `TheKitHoldsTheDesktopAndWebCounts` puts the eye on an 8 m lattice. It counts renderers and draw calls with `LodFor(d, web, 1)` and memory with `LodFor(d, false, 0)` (the desktop LOD0 ring plus slack, also used for web, which is conservative). It asserts both the targets (90 / 150) and the rows (120 / 200), and logs the worst renderers and draw calls per build with their seeds.
+- **Must-fix 2 (H atlas memory): resolved.** `TheKitAtlasesHoldTheTextureMemoryRow` reads the importer's size, its WebGL override and the automatic format per platform, adds the mip chain, and asserts against 24 / 6 MB. It also asserts mipmaps on, not readable, and the 1024 override.
+- **Must-fix 3 (K5 bound): resolved as an interim.** `genSame <= 51` and `toned <= 86` are now regression ceilings (`HardlightFoundryKitTests.cs:2040-2041`). Ruling item 4, the Gen colour pass with `genSame == 0` and a pin re-record, is **not built**. It belongs to 4a (`Gen/`). It stays open until that lands, so the ceiling is not the end state.
+- **Should-fix 1 (canopy): done** (`CanopyY` 3). The rule 2 question for the city-planner is carried in the TDD.
+- **Should-fix 2 (accretion): recorded** as not built in the TDD round 2 bullet.
+
+### The ruling, built as written
+
+- **3 materials, with the makeup asserted.** `AssertKitMaterialMakeup` checks:
+  - F, H and the glow are distinct;
+  - exactly one material has `_EmissionFromVertex`, with `_KitWin` 1, a raw grey gain of 3.4 and a white base;
+  - the glow binds F's atlas;
+  - the set materials have no emission-from-vertex and no schedule;
+  - H is on its own atlas;
+  - `MaxMaterials - 3 >= 3` (slots left for St, I and the tag decal).
+- **Neon is back on every housing base.** `NeonOffMixedChunks` and the chessboard are gone. The hue comes from the shopfront's own `LitRoll`. A test asserts that both hues share a chunk. Measured: 445 neon shopfronts in mixed chunks.
+- **Fallback (c) was applied as the ruling allows.** It came after (a)+(b) counted 93 web draw calls, which is over 90. Now 81 of 90.
+- **Shader.** The vertex-hue branch is a material float in UnityPerMaterial: no keyword, no variant. Off, the albedo and emission are exactly as before (`emis = _EmissionColor` when off). GLES3 and Vulkan compiles of every pass are pinned. The 8-bit encode is checked: amber (75, 36, 2) over 3.4 is within one step, and the neon peak 1.7^2.2 ≈ 3.2 is under the 3.4 gain, so it does not clip.
+
+### Determinism and WebGL
+
+- **Determinism: clean.** `git diff --stat 3058790d..cf8a4fef` on `Sim/`, `Gen/` and `Net/` is empty. The neon hue is `LitRoll(seed, index, f, i, -7)`, a pure hash. `GlowInit` caches constants only. No clock, `Random` or Unity time is read in the plan. `KitPlan` is not in the sim hash, any golden or the wire. `Free` and `DesktopOnly` hash as 0 when the frontage is off, and the plan hash has no pinned value, only self-consistency. GoldenHash 2/5 is this branch's old base, as stated.
+- **WebGL: clean in code.** `Lod1Web` 96 is used only through `LodFor`. The atlas WebGL override is tested. `FrontageWeb` is a `const`.
+- **Dev toggles: cannot reach a shipping build or the plan hash while off.**
+  - `FrontageOn`, `FrontageFull`, `FrontageRingM` and `FrontageOverlay` are plain statics. No console command or setting writes them.
+  - `Frontage()` runs only under `FrontageOn`. `FrontageFull` and `FrontageRingM` are read only inside it.
+  - The overlay returns early unless its flag is set.
+  - `TheH1Frontage_IsOffByDefault` pins the default, and the on-test resets in `finally`.
+
+### Budget verdicts
+
+- **Desktop at exactly 150 of its 150 target: acceptable.** The ruling's target is "at most", and the 200 row still keeps 24 for slice 3 and 26 for slice 5. Two notes:
+  - A draw call here is a chunk-slot (3 slots at most a chunk). Further 4b pieces on the existing materials (the accretion set) add no draw calls unless a chunk gains a slot, so the 150 is less fragile than it looks.
+  - Any later slice 1, 2 or 4 change that adds a slot to a chunk goes to the architect. It must not raise the target.
+- **The plan file still says 112 m: yes, flag it** (must-fix 1).
+
+### Must-fix
+
+1. **The 96 m web ring made three doc claims false (architect).**
+   - `design/plans/2026-11-20-foundry-city-kit.md:37-38`: the LOD1 ring row and the impostor row still read "48 to 112 m" and "past 112 m". The ruling calls (c) "a plan tunable", so update both rows to 96 with a dated "(c) applied 2026-11-21, 93 > 90" note.
+   - `design/prototypes/hardlight-tdd.md:277`: the Foundry kit rule bullet says "LOD rings ... 48 and 112 m". Add "web LOD1 96 m since the 2026-11-21 budget ruling (c)". TDD-D52 calls these tunables, so this needs no new decision row.
+   - `unity/Assets/Hardlight/Runtime/Feel/HlFacadeHalls.cs:42` (a comment, "112 m on the web") is stale too. That one goes to the implementer and is trivial.
+   - Say on BOARD that the web kit now pops to the voxel face 16 m nearer, so kr0 sees the trade.
+2. **The H1 frontage breaks section 13 rule 2 (honest cover) when on, and nothing kr0 reads says so (implementer, wording only).** A free-standing 8 m x 4 m set H front on the ground, with no voxel and no collider ("Mechs can walk through it", `hardlight-tdd.md:286`), is not "flat on a face, thin or overhead". Rule 2 requires such a piece to be S. Shots and mechs pass through what reads as a wall. The frontage test checks only rule 3 (K11 lines) and the mark rings.
+   - Today `FrontageOn = false` (`KitPlan.cs:255`), so nothing ships broken.
+   - Do: add "breaks rule 2 (honest cover): turning it on needs a collider or voxel (a Gen slice and a pin re-record) or a section 13 rule change by kr0" to the `KitPlan.cs:255` comment, the TDD round 2 bullet, and the kr0 question for the frontage.
+   - The coordinator's decision was a view-only experiment. Keep it as one; flipping the toggle is not the whole decision.
+
+### Should-fix
+
+1. **The overlay finds its shader the wrong way.** `Runtime/DistrictView.FrontageOverlay.cs:14` calls `Shader.Find("Sprites/Default")`. Do:
+   - Use `HlShaderRefs.Find`, which `hardlight-tdd.md` s9 says is the only way Runtime gets a shader.
+   - Null-guard it: `new Material(null)` throws.
+   - Destroy the material when the kit unmounts. Today it leaks on each remount.
+2. **The overlay draws a different ring from the one that gates the fronts.** `KitPlan.Frontage.cs:63` (`Res.FrontageRing = P.HousingMarkM`) and `:87` (`NoteCrossings` grows by `P.HousingMarkM`) use the profile's 10 m, but the gate (`:71`) uses `FrontageRingM`. Both are 10 now. Once kr0 tunes `FrontageRingM`, the overlay shows the wrong ring. Use `FrontageRingM` in both places.
+3. **"The web count holds" for the frontage is untested.** The claim is at `hardlight-tdd.md:286`. `TheKitHoldsTheDesktopAndWebCounts` runs with the frontage off, and desktop sits exactly on its 150 target, so one strip in a chunk with no set H slot would break it. Either run the counts once with `FrontageOn = true` and log them (not asserted against the targets until kr0 turns it on), or drop the claim.
+4. **The fixture teardown does not reset the dev toggles.** `Tests/HardlightFoundryKitTests.cs:48` `Forget()` should also reset `FrontageOn`, `FrontageFull`, `FrontageRingM` and `FrontageOverlay`, so a dev who sets one in the Editor cannot leak it into the cached plans of a later run.
+5. **The neon look review is still owed.** It covers ruling item 3's "tech-artist look review judges the neon share" and the H glazing remap. `GlowV` shows slices of F's 4 m window patterns in H's 1 m windows. No tech-artist file dated 2026-11-21 exists.
+   - In `r2-h2-street-night.png` the bright pink and cyan at street level are the dressing signs. The kit's own neon displays are hard to find among the shutters.
+   - Neon now also gets the night gain (1.2) and the fog keep, a look change the TDD records.
+   - Tech-artist: judge these; art-director: decide on moving H glazing into F's spare rows.
+   - Verifier: capture a web build at the new 96 m pop, and measure SRP batches (round 1 should-fix 4, still unmeasured).
+6. **Scope.** The H1 frontage (`KitPlan.Frontage.cs`, `DistrictView.FrontageOverlay.cs`, a new `KitBuilding` member, two hashed instance fields) is outside the 4b plan and the ruling. It is acceptable because it is off and pending kr0, but it needs a BOARD line and a Review Desk question that includes must-fix 2. Otherwise it is dead code with no owner.
+
+### Open for kr0 (orchestrator to BOARD; the reviewer does not edit BOARD)
+
+- K5 Gen colour rule (ruling item 4) not built; 4b's ceiling of 51 is interim.
+- The H1 frontage: on or off, and the rule 2 cost if on.
+- Web kit ring at 96 m: a visible pop 16 m nearer on the web.
