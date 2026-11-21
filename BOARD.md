@@ -109,6 +109,8 @@ Every other claim is released.
 
 ## Done this sprint (2026-11-08 to 11-19, all on main)
 
+- **Breaker legs and pelvis in the game (ASSET-051 r5, kr0 keep 2026-11-21):** canon in `art/characters/breaker/canon/`; `TripoRig.R5` mounts the pelvis on the hips, thigh on the hip ball, shin on the knee ball, torso seated as in r5 (yaw -5, waist on the pelvis); rig hip height 1.92 and `ActorViews.BreakerHeight` 4.05 so the mech stays MechHeight. Views only, no `Sim/` change.
+
 - **Campaign:** garage hub and city map (op 1 opens them), op flow, the resume code as the only save ([TDD-D40](decisions/tdd-decisions.md)); First Light is always redone solo as the Undercity's Uplink ([GDD-D148](decisions/gdd-decisions.md)); a downed pilot banks nothing at the extract ([GDD-D136](decisions/gdd-decisions.md)).
 - **Foundry Belt op 2 playable:** generator, raid kinds and garrisons, Convoy ([GDD-D132](decisions/gdd-decisions.md)) and Strike with their views, the Uplink as the Juggernaut plus snipers ([GDD-D143](decisions/gdd-decisions.md)), Safehouse vows ([GDD-D144](decisions/gdd-decisions.md), [TDD-D49](decisions/tdd-decisions.md)); verified round 2 at protocol 24.
   - **Uplink sniper refill (verifier, 2026-11-20, kr0-linux, Unity batchmode, music off, `-hlnosave`; ship-first):** c7a5fc53 merged with main, no conflicts. Snipers keep coming until the Juggernaut dies, starting with 4 (GDD-D143 answer); `MissionTune.UplinkSniperRefill`/`UplinkSniperCap` are off by default. Protocol **25** (main was 24). Compile 0 errors. EditMode **171/171**: FoundryUplink 12, OpSpec 4, OpFlow 41, MissionTune 12, RaidSpec 10, GoldenHash 4, NetCore 88. Goldens unchanged; `npm test` passes. Not run: PlayMode, Editor play.
@@ -126,7 +128,6 @@ New crew agent (2026-11-19, kr0): **gdd-keeper** (`.claude/agents/gdd-keeper.md`
 
 On the Review Desk unless noted.
 
-- **Breaker assembly r5 (ASSET-051, 2026-11-20):** torso now sits square on the pelvis (the torso mesh's waist was off-centre; upper body moved, rig `waist_seat`). Mark keep or fix; legs and pelvis stay out of the game until keep.
 - **Sprint order:** `q-sprint-2026-11-20` (approve or reorder the table above).
 - **Web look and page tracking (tech-artist, 2026-11-19, not pushed):** the hosted web build now ships in the Metr0niks page (`unity/Assets/WebGLTemplates/Metr0niks`, set only under `-hlWebHosted`) and the dashboard has the same look plus a Load funnel; page events `page_view`, `load_*`, `page_hidden_before_load` go to `/api/event`. Captures: `art/hardlight/web-page/index.html`. `Sim/` diff hash before and after `da39a3ee5e6b4b0d3255bfef95601890afd80709` (unchanged). Decide: the header tagline and the always-on DEV BUILD badge (drop it for a public launch).
 - **Online play:** `kr0.space` still lists the domain.com nameservers, so `play.kr0.space` cannot work. Set Cloudflare's two nameservers at domain.com, or finish the transfer, or say "funnel" in the online play thread.

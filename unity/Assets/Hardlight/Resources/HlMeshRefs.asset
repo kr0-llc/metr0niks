@@ -31,6 +31,15 @@ MonoBehaviour:
   - name: breaker-minigun-housing
     mesh: {fileID: 2998150779646032428, guid: d03c16c26eaf6c4449c26201b319c87b, type: 3}
     texture: {fileID: 2800000, guid: 7e4b18f127e67d64cb0ffb0ffd869700, type: 3}
+  - name: breaker-r5-pelvis
+    mesh: {fileID: -499895029096191037, guid: 3b3218c63760c2d04a5293adb1062425, type: 3}
+    texture: {fileID: 2800000, guid: 846c9d27674732a9590f3bb7cbaab8f6, type: 3}
+  - name: breaker-r5-shin
+    mesh: {fileID: 4667279975952670640, guid: b5d4bb7314ac9ca59b0dec943232dc80, type: 3}
+    texture: {fileID: 2800000, guid: 617c8766934958d7284fb722e7ec3590, type: 3}
+  - name: breaker-r5-thigh
+    mesh: {fileID: 5979390491706303863, guid: 4f661f5e9c32e71f78e6a0ece989fbfa, type: 3}
+    texture: {fileID: 2800000, guid: bed791534a168c3f18c1aca472e6cf09, type: 3}
   - name: breaker-shin
     mesh: {fileID: 138726049382059859, guid: e2f970b61bbc96344bedadcb3fc64f55, type: 3}
     texture: {fileID: 2800000, guid: b529c31239a67914e9fbe8bf9ff12a5e, type: 3}
