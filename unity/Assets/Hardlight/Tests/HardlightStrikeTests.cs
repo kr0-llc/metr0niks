@@ -171,9 +171,9 @@ namespace Hardlight.Tests
             var g = Make(); g.ClearEnemies(); Near(g, 1, 0);
             Run(g, 2f, i => Hold(g)); Run(g, 0.1f);
             var gs = g.Strikes[1]; Assert.Greater(gs.Plant, 1f);
-            var c = g.District.Chunks[gs.Chunks[0]]; g.District.Damage(c.MinX, c.MinY, c.MinZ, 1e9f, 0);
+            g.District.Collapse(gs.Chunks.Where(id => id >= 0).Select(id => g.District.Chunks[id]).ToList(), 0, true);   // GDD-D164: gunfire can't break a support, so a sabotage collapse takes them away
             g.Mechs[0].X -= 40f; g.Mechs[0].Y = g.FloorAt(g.Mechs[0].X, g.Mechs[0].Z, 2f, 6);
-            Run(g, 0.1f);
+            Run(g, 3f);
             Assert.AreEqual(StrikeSite.Blown, gs.State); Assert.AreEqual(0f, gs.Plant, "a site gone from Open keeps nothing");
         }
 
