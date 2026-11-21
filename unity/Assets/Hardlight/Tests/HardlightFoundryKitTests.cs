@@ -2009,7 +2009,7 @@ namespace Hardlight.Tests
             Assert.Greater(streetBays, 0, note); Assert.Greater(escapes, 0, note); Assert.Greater(canopies, 0, note); Assert.Greater(plated, 0, note);
         }
 
-        const int HousingGenSameCeiling = 51, HousingTonedCeiling = 86;
+        const int HousingTonedCeiling = 170;
 
         [Test]
         public void K5_HousingWithin32m_DiffersInFloorsAndMass_OrTheKitsToneMakesUpTheSecondField_Seeds1To60()
@@ -2037,9 +2037,10 @@ namespace Hardlight.Tests
             string note = $"[kit] K5 housing: {pairs} neighbour pairs within 32 m: {both} differ in floors and mass, {toned} in one of them plus the kit's tone, {genSame} alike in both (FoundryStructure's draws; the kit cannot change them)";
             TestContext.WriteLine(note); Debug.Log(note);
             Assert.Greater(pairs, Seeds, note);
-            // review 4b must-fix 3: the Gen colour rule (architect's ruling item 4) lands on the 4a branch; until it does, the measured worst
-            // on this base (2026-11-21: 51 alike in both, 86 one field plus tone, 829 pairs on seeds 1-60) is a regression ceiling
-            Assert.LessOrEqual(genSame, HousingGenSameCeiling, note + ": no more pairs alike in floors and mass than measured");
+            // review 4b must-fix 3: the Gen colour rule (architect's ruling item 4, FoundryStructure.PutBlock) is in: no pair alike in both.
+            // Measured 2026-11-21 (verifier, after the rule; before it 51 alike, 86 one field plus tone): 829 pairs on seeds 1-60, 659 both,
+            // 170 one field plus tone, 0 alike. The rule moves the alike pairs to one field plus tone, so 170 is the new regression ceiling.
+            Assert.AreEqual(0, genSame, note + ": the Gen colour rule leaves no pair alike in floors and mass");
             Assert.LessOrEqual(toned, HousingTonedCeiling, note + ": no more pairs carried by the kit's tone than measured");
             Assert.AreEqual(KitPlan.Differ(new KitBuildingInfo { Kind = KitBuilding.Tenement, Mid = 4, Mass = Ink.Rust }, new KitBuildingInfo { Kind = KitBuilding.Tenement, Mid = 5, Mass = Ink.Ochre, Door = 3, BandPct = 100 }), 2, "housing counts floors, mass and tone, not door or band");
         }

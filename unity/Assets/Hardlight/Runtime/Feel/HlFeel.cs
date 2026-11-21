@@ -35,6 +35,7 @@ namespace Hardlight.Runtime.Feel
         public WardenFx Warden { get; private set; }               // the Warden, the Uplink boss (GDD-D133, W3)
         public DeckSmashFx Deck { get; private set; }              // the Juggernaut's road smash on the overpass (GDD-D134)
         public TandemFx Tandem { get; private set; }
+        public StunFx Stun { get; private set; }                   // the stun halo and crackle (GDD-D159)
         public HlDressing Dressing { get; private set; }
         readonly RateGate gate = new RateGate();
         readonly TellVoices tellVoices = new TellVoices();
@@ -81,6 +82,7 @@ namespace Hardlight.Runtime.Feel
             Warden = new GameObject("warden fx").AddComponent<WardenFx>(); Warden.transform.SetParent(transform, false); Warden.Init(runner, this);
             Deck = new GameObject("deck smash fx").AddComponent<DeckSmashFx>(); Deck.transform.SetParent(transform, false); Deck.Init(runner, this);
             Tandem = gameObject.AddComponent<TandemFx>(); Tandem.Init(runner);
+            Stun = new GameObject("stun fx").AddComponent<StunFx>(); Stun.transform.SetParent(transform, false); Stun.Init(runner, this);
             gameObject.AddComponent<Mission.StrikeView>().Init(runner, this);   // the Strike's sites, charges and pickup, and its objective strip (hand-off B)
             Dressing = new GameObject("dressing").AddComponent<HlDressing>();
             Dressing.transform.SetParent(transform, false);
@@ -110,6 +112,7 @@ namespace Hardlight.Runtime.Feel
             var cue = CueFor(e, local, runner.Raid, knocker, tellVoices);
             bool chained = TandemCues.Chained(runner.TickEvents, e);               // the Perfect half of a Tandem: the Tandem plays in its place
             if (chained) cue = TandemCues.Absorb(cue);
+            if (e.Type == HlEv.Stagger) cue = StunCues.Gate(cue, runner.TickEvents, e);   // one lens beat per pile through a crowd, none under a Tandem
             bool partner = FeelCues.Partners(e, local, runner.Raid, knocker);
             Hud.Partner = partner;                                                // no stamp, impact frame, edge or toast for it, from any feel piece below
             try { Play(e, cue, partner, chained); }
@@ -195,6 +198,10 @@ namespace Hardlight.Runtime.Feel
                     Hud.Impact();
                     Bursts.Emit(cue.Burst, at, cue.Count, Vector3.zero, 2.2f);
                     Tandem.Play(e);
+                    break;
+                case HlEv.Stagger:                                                   // GDD-D159: the halo, the spark pop and the crackle; a big stun holds the stunned enemy, not the nearest
+                    Stun.OnStagger(e);
+                    if (cue.HitStop > 0f) { HitStop(cue.HitStop, e.A); CameraFx.PushToward(at - runner.Cam.transform.position, FeelSettings.Reduced ? 0.7f : 1.4f); }
                     break;
                 case HlEv.MechHit: Hud.Hurt(cue.Flash); break;
                 case HlEv.DroneTell: Bursts.Emit(Burst.RedCharge, new Vector3(e.X, e.Y, e.Z), 1, Vector3.zero, Mathf.Max(0.15f, e.V)); break;

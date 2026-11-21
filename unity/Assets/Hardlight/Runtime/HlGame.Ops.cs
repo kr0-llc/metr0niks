@@ -205,7 +205,7 @@ namespace Hardlight.Runtime
             if (err != null) return err;
             Save(Campaign.Save);
             CopyResumeCode();
-            Toast = "Op saved at this stop. Save code copied: " + ShortCode(ResumeCode()) + " (paste it under Replay a seed in the garage to carry on).";
+            Toast = "Op saved at this stop. Save code copied: " + ShortCode(ResumeCode()) + " (paste it on the title screen to carry on).";
             ShowTitle();
             return null;
         }

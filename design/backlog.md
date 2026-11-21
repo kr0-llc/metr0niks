@@ -69,6 +69,7 @@ Not planned: Krew tagging of propaganda boards and the tag editor (kr0, Review D
 | Match stats in full | About 15 stats per pilot per wave and a per-wave chart in the raid report (kills by source, damage taken by source, pods stolen, Bandwidth spent, and so on) |
 | Music | The Warden's own theme, rising a step each time a leg breaks |
 | Pirate radio | Accepted direction (kr0, Review Desk 2026-11-20: "Radio, synthwave plus breakbeat"). The Krew comms become a pirate station cutting into the State's grid: a host reads the drop splash, the Uplink beats and the raid receipt on air, and the music plays as a radio mix that widens the synthwave spine with breakbeat. The station, its host and its lines wait on the lore-writer; needs a decision row before it is tagged Planned in the GDD ([JSR options](jsr-influence-options.md), option 3) |
+| Garage loadout presets | Three saved loadouts beside SAVE CODE: one click fits a whole build (parts already owned), kept in the save. Raised by the garage UI critics for quick loadouts; kr0 2026-11-21: "not yet. put in backlog" |
 | Loadout tree screen | The garage's frame and slot tree (frames, slots with alternatives, Mk tracks and mods per frame), mocked up as ASSET-064 r1 to r5; parked by kr0 on the Review Desk 2026-11-20 ("Let's leave this for later") until the frames slice |
 | Settings | Remappable keys (the key map, saved bindings in `keys.json` and arrow keys are built; a Keys row in Settings and prompts that name the bound key are not) |
 

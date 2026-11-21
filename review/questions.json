@@ -2488,6 +2488,44 @@
       "from": "art-director",
       "added": "2026-11-21",
       "status": "open"
+    },
+    {
+      "id": "q-camp-box-dash",
+      "kind": "question",
+      "title": "Camping: 9 m circle (built), 11 to 12 m, or count distance moved?",
+      "ask": "A pilot is camping when they have stayed inside a small circle for 5 s; then drones surround them and walkers sprint at them. At the old 14 m, a pilot strafing round a fight was flagged a third of the mission, so the build now uses 9 m. The catch: one dash carries a mech about 10 m, so at 9 m a pilot who just dashes back and forth on the spot is never flagged, and a pilot strafing back and forth along a short line (under about 18 m) can still flicker into camping at its middle. At 11 to 12 m a dash stays inside the circle, so the dash trick is caught again, but more strafing gets flagged (lines up to about 24 m). The third way is a new rule: camping means moving less than about 20 m in total over the last few seconds, which never flags strafing but needs dashes left out of the count to catch the dash trick, and is more work to build.",
+      "options": [
+        "9 m, as built",
+        "11 to 12 m, a dash stays inside",
+        "Count distance moved (new rule)"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "feedback/synthetic/2026-11-21-op2-fixes-review.md",
+        "BOARD.md"
+      ],
+      "from": "Lock in op 2 and the harder mobs",
+      "added": "2026-11-21",
+      "status": "open"
+    },
+    {
+      "id": "q-convoy-after-delivery-wipe",
+      "kind": "question",
+      "title": "Convoy: what happens if the team wipes after the truck is delivered?",
+      "ask": "You ruled that a Convoy team wipe before the delivery loses the mission, like every other mission. A wipe after the truck is delivered still works the old way: it is never counted, every mech stands back up and the team carries on to the extract, again and again. So once the truck is in, the team cannot lose. Options: a wipe after the delivery loses the mission like any wipe; or it counts as a loss, but the delivery still pays its scrap; or keep it as it is.",
+      "options": [
+        "Loses the mission like any wipe",
+        "Loses, but the delivery still pays",
+        "Keep: the team stands back up"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "feedback/synthetic/exploit-hunter/2026-11-21-op2-fixes-plan.md",
+        "feedback/synthetic/2026-11-21-op2-fixes-review.md"
+      ],
+      "from": "Lock in op 2 and the harder mobs",
+      "added": "2026-11-21",
+      "status": "open"
     }
   ]
 }

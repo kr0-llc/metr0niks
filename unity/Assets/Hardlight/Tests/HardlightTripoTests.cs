@@ -87,6 +87,7 @@ namespace Hardlight.Tests
         {
             foreach (TripoPart p in System.Enum.GetValues(typeof(TripoPart)))
             {
+                if (p == TripoPart.BreakerPelvis || p == TripoPart.BreakerR5Thigh || p == TripoPart.BreakerR5Shin) continue;   // ASSET-051 r5/r6 parts are baked in torso units (TripoRig.R5), not normalised
                 var s = TripoKit.Get(p).Mesh.bounds.size;
                 Assert.That(Mathf.Max(s.x, Mathf.Max(s.y, s.z)), Is.EqualTo(1f).Within(0.02f), p + " (the mounts scale from 1.0)");
             }

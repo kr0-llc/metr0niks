@@ -237,7 +237,7 @@ namespace Hardlight.Tests
         // Re-recorded 2026-11-18 (Editor, -batchmode, Mono), cause: GDD-D138 (faster walkers and drone fire in the wave-5 groups); the pre-D138 Sim kept the old pin.
         // Re-recorded 2026-11-19 (Editor, interactive, Mono), cause: the smarter mobs (GDD-D145..D147; the wave-5 boss hurls and calls drones, the groups fight as squads). Was 4336532004587929389.
         // re-recorded 2026-11-20 (Editor, interactive, Mono), cause: GDD-D147 Juggernaut chase 6.0 m/s and shoulder bash, GDD-D149 walker pack (new hashed fields), kr0: no backwards compatibility. Was 10870213766915523900
-        const ulong ScriptedWave5 = 2472525950495601598UL;
+        const ulong ScriptedWave5 = 16816427070125319542UL;   // re-recorded 2026-11-21 (Editor, interactive, Mono), cause: GDD-D159 pile-bunker Perfect (whiff = Miss, PileStun 1.5 s, PileReach 1.8; protocol 29) on top of GDD-D153 weak points and GDD-D155 lulls; was 2472525950495601598
         [Test]
         public void AScriptedWave5_ThroughTheLandingTheFirstSmashAndTheNextGroup_KeepsItsStateHash()
         {

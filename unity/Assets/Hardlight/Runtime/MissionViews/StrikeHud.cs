@@ -15,6 +15,10 @@ namespace Hardlight.Runtime.Mission
     {
         public const float ClearR = 20f;                 // "GET CLEAR" shows while the local mech is within this of a planted charge
         public const string DropDown = "DROP DOWN TO PLANT", Plant = "PLANT THE CHARGES", Hold = "HOLD E", Planting = "PLANTING", Pickup = "PICKUP", Disarm = "DISARM!";
+        public const string Kept = "KEPT · HOLD E";       // GDD-D157 (2): the dim arc's word, a site's plant progress kept after a shove
+        public const float KeptR = 18f;                  // the kept arc shows while the local mech is within this of a support with kept progress (a dash is about 10 m)
+        public const float DrainLatch = 0.25f;           // seconds "draining" holds after the last drop seen (frames outrun sim ticks)
+        public const float KeptAlpha = 0.42f, KeptBreath = 0.14f;   // the dim arc's alpha, and how far it breathes while it drains (StrikeLook.PulseHz, under 2 Hz; none with reduced effects)
         public const string Disarmed = "CHARGE DISARMED", Inbound = "RESPONSE INBOUND", Second = "SECOND ALERT · DOUBLE RESPONSE";
 
         /// <summary>Sites with a charge down or blown (planted or blown), the n of "n/3".</summary>
@@ -35,6 +39,30 @@ namespace Hardlight.Runtime.Mission
             }
             return best;
         }
+
+        /// <summary>GDD-D157 (2): the Open site with kept plant progress nearest the living mech, within KeptR of one of its supports, or null; kept is its share, 0 to 1.</summary>
+        public static StrikeSite KeptNear(Raid r, Mech m, out float kept)
+        {
+            kept = 0f;
+            if (m == null || m.Dead) return null;
+            StrikeSite best = null; float bd = KeptR;
+            foreach (var s in r.Strikes)
+            {
+                if (s.State != StrikeSite.Open) continue;
+                float k = r.PlantProgress(s.Id);
+                if (k <= 0f) continue;
+                for (int l = 0; l < s.Legs.Count; l++)
+                {
+                    float d = Dist(m, s.LegX(l), s.LegZ(l));
+                    if (d <= bd) { bd = d; best = s; kept = k; }
+                }
+            }
+            return best;
+        }
+
+        /// <summary>The kept arc's alpha: steady while it holds or climbs (a partner planting), breathing slowly while it drains; steady with reduced effects.</summary>
+        public static float KeptAlphaAt(bool draining, float time, bool reduced)
+            => !draining || reduced ? KeptAlpha : KeptAlpha + KeptBreath * Mathf.Sin(time * StrikeLook.PulseHz * 2f * Mathf.PI);
 
         /// <summary>The objective line: what to do now. m is the local mech (null: a spectator).</summary>
         public static string Title(Raid r, Mech m)
@@ -131,8 +159,9 @@ namespace Hardlight.Runtime.Mission
         static readonly Color Plate = new Color(StatePalette.Gunmetal.r, StatePalette.Gunmetal.g, StatePalette.Gunmetal.b, 0.62f);
 
         RectTransform root, box, ringRect, arrowRect;
-        Text title, toast, ringLabel, arrowLabel;
-        Image ring, ringTrack, arrow;
+        Text title, toast, ringLabel, arrowLabel, keptLabel;
+        Image ring, ringTrack, arrow, kept;
+        float lastKept, drainHold; int lastKeptSite = -1;   // drainHold latches "draining" across frames with no sim tick, so the breath never flickers
         readonly Image[] pipBack = new Image[3], pipLine = new Image[3];
         readonly Text[] pipText = new Text[3];
         float toastT; bool shown;
@@ -147,6 +176,8 @@ namespace Hardlight.Runtime.Mission
         public bool RingShown => ring != null && ring.gameObject.activeSelf;
         public float RingFill => ring != null ? ring.fillAmount : 0f;
         public string RingText => ringLabel != null ? ringLabel.text : "";
+        public bool KeptShown => kept != null && kept.gameObject.activeSelf;
+        public float KeptFill => kept != null ? kept.fillAmount : 0f;
         public bool ArrowShown => arrow != null && arrowRect.gameObject.activeSelf;
         public string ArrowText => arrowLabel != null ? arrowLabel.text : "";
 
@@ -217,6 +248,12 @@ namespace Hardlight.Runtime.Mission
             toast.horizontalOverflow = HorizontalWrapMode.Overflow;
             // the hold ring: round the crosshair, filled by PlantShare or PickupShare
             ringTrack = HlUi.Img(root, "hold track", HlUi.Ring, new Color(0.08f, 0.07f, 0.12f, 0.45f), Vector2.zero, new Vector2(RingSize, RingSize), new Vector2(0, 0));
+            // the kept arc (GDD-D157 (2)): the site's progress after a shove, dim and draining, under the live fill
+            kept = HlUi.Img(root, "kept arc", HlUi.Ring, StrikeLook.Plant, Vector2.zero, new Vector2(RingSize, RingSize), new Vector2(0, 0));
+            kept.type = Image.Type.Filled; kept.fillMethod = Image.FillMethod.Radial360; kept.fillOrigin = (int)Image.Origin360.Top; kept.fillClockwise = true;
+            kept.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            keptLabel = HlUi.Label(kept.rectTransform, StrikeHudText.Kept, 30, StrikeLook.Plant, new Vector2(0, -RingSize * 0.5f - 22f), new Vector2(320f, 44f), TextAnchor.MiddleCenter, true, 2.5f);
+            kept.gameObject.SetActive(false);
             ring = HlUi.Img(root, "hold ring", HlUi.Ring, StrikeLook.Plant, Vector2.zero, new Vector2(RingSize, RingSize), new Vector2(0, 0));
             ring.type = Image.Type.Filled; ring.fillMethod = Image.FillMethod.Radial360; ring.fillOrigin = (int)Image.Origin360.Top; ring.fillClockwise = true;
             ringRect = ring.rectTransform; ringRect.pivot = ringTrack.rectTransform.pivot = new Vector2(0.5f, 0.5f);
@@ -234,7 +271,8 @@ namespace Hardlight.Runtime.Mission
         {
             toastT = 0f; if (toast != null) toast.text = "";
             if (box != null) box.gameObject.SetActive(false);
-            if (ring != null) { ring.gameObject.SetActive(false); ringTrack.gameObject.SetActive(false); }
+            if (ring != null) { ring.gameObject.SetActive(false); ringTrack.gameObject.SetActive(false); kept.gameObject.SetActive(false); }
+            lastKept = 0f; lastKeptSite = -1; drainHold = 0f;
             if (arrowRect != null) { arrowRect.gameObject.SetActive(false); arrowLabel.gameObject.SetActive(false); }
             shown = false;
         }
@@ -252,7 +290,8 @@ namespace Hardlight.Runtime.Mission
             bool live = show && raid != null && raid.Spec != null && raid.Spec.Kind == RaidKind.Strike && raid.State == RaidState.Playing && raid.Strikes.Count > 0;
             if (!live)
             {
-                if (shown || box.gameObject.activeSelf) { box.gameObject.SetActive(false); ring.gameObject.SetActive(false); ringTrack.gameObject.SetActive(false); arrowRect.gameObject.SetActive(false); arrowLabel.gameObject.SetActive(false); shown = false; }
+                if (shown || box.gameObject.activeSelf) { box.gameObject.SetActive(false); ring.gameObject.SetActive(false); ringTrack.gameObject.SetActive(false); kept.gameObject.SetActive(false); arrowRect.gameObject.SetActive(false); arrowLabel.gameObject.SetActive(false); shown = false; }
+                lastKept = 0f; lastKeptSite = -1; drainHold = 0f;
                 return;
             }
             shown = true;
@@ -284,16 +323,37 @@ namespace Hardlight.Runtime.Mission
             float plant = m != null ? raid.PlantShare(m.Idx) : 0f, pick = m != null ? raid.PickupShare(m.Idx) : 0f;
             float share = Mathf.Max(plant, pick);
             bool hold = share > 0f;
-            if (ring.gameObject.activeSelf != hold) { ring.gameObject.SetActive(hold); ringTrack.gameObject.SetActive(hold); }
+            // the kept arc: not holding, near a site whose charge is part planted (shoved off, or a partner on it): dim, breathing while it drains
+            float keptShare = 0f; StrikeSite ks = null;
+            if (!hold) ks = StrikeHudText.KeptNear(raid, m, out keptShare);
+            bool keptOn = ks != null;
+            if (keptOn && ks.Id == lastKeptSite && keptShare < lastKept - 1e-5f) drainHold = StrikeHudText.DrainLatch;
+            else if (!keptOn || ks.Id != lastKeptSite || keptShare > lastKept + 1e-5f) drainHold = 0f;
+            else drainHold -= dt;
+            bool draining = drainHold > 0f;
+            lastKept = keptShare; lastKeptSite = keptOn ? ks.Id : -1;
+            bool track = hold || keptOn;
+            if (ringTrack.gameObject.activeSelf != track) ringTrack.gameObject.SetActive(track);
+            if (ring.gameObject.activeSelf != hold) ring.gameObject.SetActive(hold);
+            if (kept.gameObject.activeSelf != keptOn) kept.gameObject.SetActive(keptOn);
+            if (track)
+            {
+                Vector2 at = size * 0.5f;
+                if (cam != null && m != null) { var sp = cam.WorldToScreenPoint(new Vector3(m.AimX, m.AimY, m.AimZ)); at = new Vector2(sp.x, sp.y) * (size.x / Mathf.Max(1, Screen.width)); }
+                ringTrack.rectTransform.anchoredPosition = ringRect.anchoredPosition = kept.rectTransform.anchoredPosition = at;
+            }
+            if (keptOn)
+            {
+                kept.fillAmount = keptShare;
+                var kc = StrikeLook.Plant; kc.a = StrikeHudText.KeptAlphaAt(draining, Time.unscaledTime, Feel.FeelSettings.Reduced);
+                kept.color = kc; keptLabel.color = kc;
+            }
             if (hold)
             {
                 ring.fillAmount = share;
                 bool isPick = pick > 0f;
                 var rc = isPick ? StrikeLook.Ours : StrikeLook.Plant; ring.color = rc; ringLabel.color = rc;
                 string lbl = isPick ? StrikeHudText.Pickup : StrikeHudText.Planting; if (ringLabel.text != lbl) ringLabel.text = lbl;
-                Vector2 at = size * 0.5f;
-                if (cam != null && m != null) { var sp = cam.WorldToScreenPoint(new Vector3(m.AimX, m.AimY, m.AimZ)); at = new Vector2(sp.x, sp.y) * (size.x / Mathf.Max(1, Screen.width)); }
-                ringTrack.rectTransform.anchoredPosition = ringRect.anchoredPosition = at;
             }
             // the edge arrow: toward the nearest open site (the pickup once lit) when it is off screen
             bool arrowOn = false;
