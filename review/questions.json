@@ -2,6 +2,33 @@
   "_how": "Open questions and asks for kr0 that have no other home. Any agent may add one: unique id (q-<slug>), kind 'question', title, ask, optional options (2-4 short labels), links (repo paths or URLs), optional images (repo image paths, shown full size), from (agent), added (YYYY-MM-DD), status 'open'. When kr0 answers, record the answer where it belongs and set status 'answered' with 'answer'. See review/README.md.",
   "items": [
     {
+      "id": "q-garage-r3",
+      "kind": "question",
+      "title": "Garage with the painted bay and webcam portraits: layout final?",
+      "ask": "Your notes on the last video, in the game: the painted cartoon bay behind the 3D Breaker, the painted crew portraits as webcam feeds (with REC, a slow breathe and scanlines), part cards with the item art across the card, and a leader line that no longer crosses the mech. Still off from the P2 design: the Breaker turns side-on in its idle sway, long guns show only their middle on the cards, the ARM R line goes the long way round, and the plate is cropped at 21:9. If the layout is final, the juicer pass (motion and feedback on click, buy and swap) comes next.",
+      "options": [
+        "Layout final, run the juicer",
+        "Changes first (say what in the note)"
+      ],
+      "videos": [
+        "art/hardlight/garage-pass/rework/garage-live-r3.mp4"
+      ],
+      "images": [
+        "art/hardlight/garage-pass/rework/14-r3-parts-shotgun-preview.png",
+        "art/hardlight/garage-pass/rework/13-r3-parts-arm-r.png",
+        "art/hardlight/garage-pass/rework/16-r3-powers.png",
+        "art/hardlight/garage-pass/rework/17-r3-next-mission.png",
+        "art/hardlight/garage-pass/rework/19-r3-parts-21x9.png",
+        "art/drafts/ASSET-082/r2/ASSET-082-r2-P2.jpg"
+      ],
+      "links": [
+        "art/specs/ASSET-082-garage-ui-rework-concepts.md"
+      ],
+      "from": "Finish the garage experience",
+      "added": "2026-11-21",
+      "status": "open"
+    },
+    {
       "id": "q-garage-live",
       "kind": "question",
       "title": "The reworked garage in motion: is the layout final?",
