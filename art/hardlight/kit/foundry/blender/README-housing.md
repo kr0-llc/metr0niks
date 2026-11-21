@@ -1,6 +1,6 @@
-# Foundry city kit, housing set h (ASSET-083)
+# Foundry city kit, housing set h (ASSET-086)
 
-Tenement and workshop block pieces (`design/city-planning.md` section 13, Recipes and Housing) and their trim atlas, for slice 4b (BOARD.md slice 4 plan). Spec: `art/specs/ASSET-083-foundry-housing-set.md` (status review, not canon). Set f (halls) is `../README.md`; every convention there holds here unless this file says otherwise.
+Tenement and workshop block pieces (`design/city-planning.md` section 13, Recipes and Housing) and their trim atlas, for slice 4b (BOARD.md slice 4 plan). Spec: `art/specs/ASSET-086-foundry-housing-set.md` (status review, not canon). Set f (halls) is `../README.md`; every convention there holds here unless this file says otherwise.
 
 ## Rebuild
 
@@ -23,7 +23,7 @@ python3 art/hardlight/kit/foundry/blender/preview_housing.py --compose /tmp/hpre
 | `preview_housing.py` | Preview tiles, a tenement and a workshop block, and the sheet |
 | `../foundry-kit-h-trim.jpg` | The atlas (copy at `unity/Assets/Hardlight/Art/Meshes/Tex/foundry-kit-h-trim.jpg`; the WebGL override caps every `Tex/*.jpg` to 1024, so it is covered once Unity makes its `.meta`) |
 | `../preview/housing-sheet.png` | The sheet: street and high views on top, every piece below (LOD0 left, LOD1 right) |
-| `unity/Assets/Hardlight/Art/Meshes/FoundryKit/H/kit-h-<id>-lod<n>.glb` | The meshes (same bytes in `art/drafts/ASSET-083/meshes/h/`, drafts until kr0 marks ASSET-083) |
+| `unity/Assets/Hardlight/Art/Meshes/FoundryKit/H/kit-h-<id>-lod<n>.glb` | The meshes (same bytes in `art/drafts/ASSET-086/meshes/h/`, drafts until kr0 marks ASSET-086) |
 
 ## Frame, roles, UVs, heights
 

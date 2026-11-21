@@ -1,5 +1,5 @@
 ---
-id: ASSET-083
+id: ASSET-086
 name: Foundry Belt city kit, housing set h (tenement and workshop block walls, base fronts, piers, caps, roof deck, canopy, fire escape and the H trim atlas)
 category: level
 status: review
@@ -43,7 +43,7 @@ None: no generation. Scripts: `art/hardlight/kit/foundry/blender/build_housing.p
 
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
-| r1 | 2026-11-20 | Blender 5.3 bpy + numpy/PIL; Quaternius Downtown City MegaKit (CC0) layouts | 14 pieces `kit-h-*` (26 GLBs) in `art/drafts/ASSET-083/meshes/h/` (same bytes in `unity/Assets/Hardlight/Art/Meshes/FoundryKit/H/`), atlas `foundry-kit-h-trim.jpg`, sheet `art/hardlight/kit/foundry/preview/housing-sheet.png` | 0 | All pieces inside their budgets and boxes. Self-check: pass on palette roles, no text, no faction colour, silhouette (window grid, shop base, awnings, fire escape read at street distance). Open: the preview places raw GLBs, so worn brick patches and roof deck patches repeat per storey and per tile; in game the per-instance U shift (k x 4 m) varies them. The preview's piece borders are Freestyle lines between separate objects, not mesh lines. Nothing dropped. |
+| r1 | 2026-11-20 | Blender 5.3 bpy + numpy/PIL; Quaternius Downtown City MegaKit (CC0) layouts | 14 pieces `kit-h-*` (26 GLBs) in `art/drafts/ASSET-086/meshes/h/` (same bytes in `unity/Assets/Hardlight/Art/Meshes/FoundryKit/H/`), atlas `foundry-kit-h-trim.jpg`, sheet `art/hardlight/kit/foundry/preview/housing-sheet.png` | 0 | All pieces inside their budgets and boxes. Self-check: pass on palette roles, no text, no faction colour, silhouette (window grid, shop base, awnings, fire escape read at street distance). Open: the preview places raw GLBs, so worn brick patches and roof deck patches repeat per storey and per tile; in game the per-instance U shift (k x 4 m) varies them. The preview's piece borders are Freestyle lines between separate objects, not mesh lines. Nothing dropped. |
 
 ## kr0's marks
 

@@ -1,4 +1,4 @@
-"""Build the Foundry city kit housing set (set h, ASSET-083) in Blender, headless.
+"""Build the Foundry city kit housing set (set h, ASSET-086) in Blender, headless.
 
   blender -b -P art/hardlight/kit/foundry/blender/build_housing.py [-- --only bay-window]
 
@@ -11,7 +11,7 @@ behind the wall face and 0.02 to 0.1 m mouldings; our contract allows nothing be
 awning pitch, fire escape deck and rail heights) and is rebuilt chunky; no pack vertex or texture ships.
 
 Writes
-  art/drafts/ASSET-083/meshes/h/kit-h-<id>-lod<n>.glb
+  art/drafts/ASSET-086/meshes/h/kit-h-<id>-lod<n>.glb
   unity/Assets/Hardlight/Art/Meshes/FoundryKit/H/kit-h-<id>-lod<n>.glb (same bytes)
   rows "kit-h-<id>" in art/hardlight/kit/foundry/pieces.json (set h; every other row is kept)
 
@@ -311,7 +311,7 @@ def fire_escape(lod):
 def main():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     only = argv[argv.index('--only') + 1] if '--only' in argv else None
-    out_art = os.path.join(K.REPO, 'art', 'drafts', 'ASSET-083', 'meshes', 'h')
+    out_art = os.path.join(K.REPO, 'art', 'drafts', 'ASSET-086', 'meshes', 'h')
     out_unity = os.path.join(K.REPO, 'unity', 'Assets', 'Hardlight', 'Art', 'Meshes', 'FoundryKit', 'H')
     os.makedirs(out_unity, exist_ok=True)
     table, errors = {}, []

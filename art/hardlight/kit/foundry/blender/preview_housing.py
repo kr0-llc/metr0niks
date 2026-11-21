@@ -1,4 +1,4 @@
-"""Render the housing set preview (set h, ASSET-083): one tile per piece (LOD0 left, LOD1 right), a tenement and a workshop block.
+"""Render the housing set preview (set h, ASSET-086): one tile per piece (LOD0 left, LOD1 right), a tenement and a workshop block.
 
   blender -b -P art/hardlight/kit/foundry/blender/preview_housing.py -- --out /tmp/hprev
   python3 art/hardlight/kit/foundry/blender/preview_housing.py --compose /tmp/hprev      # preview/housing-sheet.png
@@ -34,7 +34,7 @@ def compose(src):
     rows = (len(T) + COLS - 1) // COLS
     sheet = Image.new('RGB', (W, 40 + street.height + rows * (TILE + LABEL) + 10), (244, 236, 220))
     d = ImageDraw.Draw(sheet)
-    d.text((12, 10), 'Foundry kit, housing set h r1 (ASSET-083, review): tenement Rust, workshop Ochre with AwnTeal; LOD0 left, LOD1 right; from Quaternius (CC0), rebuilt', fill=(20, 20, 30), font=big)
+    d.text((12, 10), 'Foundry kit, housing set h r1 (ASSET-086, review): tenement Rust, workshop Ochre with AwnTeal; LOD0 left, LOD1 right; from Quaternius (CC0), rebuilt', fill=(20, 20, 30), font=big)
     sheet.paste(street, (0, 40)); sheet.paste(high, (aw, 40))
     y0 = 40 + street.height
     for i, (key, t) in enumerate(T.items()):

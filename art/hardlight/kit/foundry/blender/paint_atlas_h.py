@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Paint the Foundry kit housing trim atlas (set h, ASSET-083): 2048 x 2048, value and ink line only.
+"""Paint the Foundry kit housing trim atlas (set h, ASSET-086): 2048 x 2048, value and ink line only.
 
   python3 art/hardlight/kit/foundry/blender/paint_atlas.py --set h      (or run this file)
 

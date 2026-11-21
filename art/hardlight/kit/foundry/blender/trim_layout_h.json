@@ -5,7 +5,7 @@
   "px_per_m": 128,
   "u_period_m": 16,
   "pad_px": 4,
-  "round": "r1 (2026-11-20, ASSET-083): the housing set (tenements and workshop blocks, design/city-planning.md section 13). Same conventions as set f (trim_layout.json): 128 px per metre, U tiles, V never leaves a strip, every strip safe under a k x 4 m U shift. Strip names reuse set f's where the job is the same (mass, glazing, roller, plated, roof, glow, trim, plinth, door), so HlMeshRefsBuilder.KitStrips can read this file as it reads set f's (it has no 'panel': KitStrips falls back to 'mass', the brick).",
+  "round": "r1 (2026-11-20, ASSET-086): the housing set (tenements and workshop blocks, design/city-planning.md section 13). Same conventions as set f (trim_layout.json): 128 px per metre, U tiles, V never leaves a strip, every strip safe under a k x 4 m U shift. Strip names reuse set f's where the job is the same (mass, glazing, roller, plated, roof, glow, trim, plinth, door), so HlMeshRefsBuilder.KitStrips can read this file as it reads set f's (it has no 'panel': KitStrips falls back to 'mass', the brick).",
   "uv_note": "y_px counts down from the image top. v0/v1 are UV space (v up from the bottom). U tiles (wrap) along every strip; V never leaves a strip (UVs inset pad_px). Every strip is 4 m periodic-safe: an instance may add k*4 m (u += k*0.25) to pick another window, board, shutter or brick-patch layout without a seam.",
   "value_note": "Value and ink only (greyscale). Colour comes from the role vertex colour COLOR_0: mass (1,0,0), trim (0,1,0), glow (0,0,1), glass and recess (0,0,0). Brick is drawn as value (courses, worn patches), never the pack's PBR texture.",
   "strips": [

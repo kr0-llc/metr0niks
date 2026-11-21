@@ -16,7 +16,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..', '..', '..'))
 import sys
-if '--set' in sys.argv and sys.argv[sys.argv.index('--set') + 1].lower() == 'h':   # the housing atlas (ASSET-083): its own painter and layout
+if '--set' in sys.argv and sys.argv[sys.argv.index('--set') + 1].lower() == 'h':   # the housing atlas (ASSET-086): its own painter and layout
     import runpy
     runpy.run_path(os.path.join(HERE, 'paint_atlas_h.py'), run_name='__main__')
     sys.exit(0)

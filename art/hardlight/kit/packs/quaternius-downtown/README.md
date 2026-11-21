@@ -31,7 +31,7 @@ All six ids are new and **pending kr0's yes** before `KitCatalog` takes them (se
 
 `Metal_Column_3` and `_4` (stepped steel angles, they read as corner trim, not pipes), `Metal_Column_Small_Center` (a plain shaft; `_Bottom` has the joint), every brick, sign, marble, street and building piece (slice 4 decides the housing walls).
 
-## Housing set h (ASSET-083, slice 4b)
+## Housing set h (ASSET-086, slice 4b)
 
 Copied to `_source/` as used (byte copies, no textures): `WornBrick_Plain_3`, `WornBrick_Plain_4`, `WornBrick_Inset_Plain`, `WornBrick_Bottom`, `WornBrick_WindowTriple`, `WhiteBrick_Window`, `WhiteBrick_Column`, `Brick_Window_Square_Single`, `Brick_CornerColumn_Bottom`, `_Center`, `_Top`, `Cornice_WornBrick_Center`, `Cornice_WhiteBrick_Center`, `Cornice_Metal_Center`, `Cornice_Small_Metal_Center`, `Roof_4x4`, `DoorFrame_WornBrick`, `DoorFrame_MetalBrick`, `Metal_FirstFloor_Window`, `Door_3`, `Prop_Awning`, `Prop_Awning_Long`, `Prop_FireEscape_Bottom`, `_Center`, `_Top`.
 
