@@ -23,7 +23,7 @@ namespace Hardlight.Runtime.Ui
     // upgrade and repair as small words beside it; DROP IN above the shelf on the right. POWERS is a cyan holo over the bay: Blackout, Decoy,
     // Supply and Trace with their slot keys and costs. NEXT RAID is Dao's contract card with the level, condition and twist (no seed field since kr0 2026-11-21).
     // Garage finish (BOARD.md "Garage finish: plan" (a) and (c), kr0 2026-11-20): the FRAME strip on PARTS (GarageFrames: the Breaker, the
-    // Longshot NOT YET AVAILABLE); crew portraits on the tabs; COLLECTION top right; Q and E (or 1 to 3) cycle the tabs; slot icons and a
+    // Longshot COMING SOON); crew portraits on the tabs; COLLECTION top right; Q and E (or 1 to 3) cycle the tabs; slot icons and a
     // NEW chip on the slot tabs; cards with a 150 px art box, a rarity mark, Mk on owned weapons and WORN n%, updated in place (focus kept);
     // scroll arrows when a slot's cards overflow; BOUGHT, FITTED, UPGRADED and REPAIRED say what happened.
     public sealed class GarageScreen : MonoBehaviour

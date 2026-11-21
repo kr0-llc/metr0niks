@@ -18,7 +18,7 @@ namespace Hardlight.Runtime.Ui
 
     // The garage's frame tease (BOARD.md "Garage finish: plan" (a); kr0 2026-11-20: "tease also the other frame choice. just label it as Not
     // yet available but show the frame art in the selector"). A FRAME column at the left edge of PARTS: the Breaker (YOUR FRAME, pink rim) and
-    // the Longshot, its canon art greyed under a hatch with a NOT YET AVAILABLE stamp. Frames stay unbuilt (GDD Campaign, "Frames and a simple
+    // the Longshot, its canon art greyed under a hatch with a COMING SOON stamp. Frames stay unbuilt (GDD Campaign, "Frames and a simple
     // kit", Planned): nothing here is a Selectable, so Tab and the arrows never reach it, and a click on the Longshot is a soft deny (the UI
     // click, quiet and low) that changes nothing. Views only: it never reads or writes the campaign.
     public sealed class GarageFrames : MonoBehaviour
@@ -126,7 +126,7 @@ namespace Hardlight.Runtime.Ui
             var stamp = stampImg = HlUi.Img(bg.rectTransform, "Stamp", HlUi.Panel, StampPink, new Vector2(0, ArtY - 6f), new Vector2(CardW + 4f, 40), mid);   // P2: a pink COMING SOON stamp across the art
             stamp.rectTransform.localRotation = Quaternion.Euler(0, 0, -14f);
             HlUi.Img(stamp.rectTransform, "StampRim", HlUi.Border, PInk.Pink, Vector2.zero, new Vector2(CardW + 4f, 40), mid);
-            var words = HlUi.Label(stamp.rectTransform, PlayerWords.NotYetAvailable, 24, PInk.Pink, Vector2.zero, new Vector2(CardW - 2f, 38), TextAnchor.MiddleCenter, true);
+            var words = HlUi.Label(stamp.rectTransform, PlayerWords.ComingSoon, 24, PInk.Pink, Vector2.zero, new Vector2(CardW - 2f, 38), TextAnchor.MiddleCenter, true);
             words.name = "NotYet"; words.lineSpacing = 0.8f;   // two lines in the narrow portrait
             bg.gameObject.AddComponent<FrameDeny>().Init(this, c.Id);
         }

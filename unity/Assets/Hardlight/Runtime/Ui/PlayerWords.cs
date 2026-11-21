@@ -101,7 +101,7 @@ namespace Hardlight.Runtime.Ui
         public static string Roman(int n) => n <= 1 ? "I" : n == 2 ? "II" : "III";
 
         // ---- the garage finish (BOARD.md "Garage finish: plan", kr0 2026-11-20): the frame tease, the card words, the success line
-        public const string FrameHead = "FRAME", YourFrame = "YOUR FRAME", NotYetAvailable = "COMING SOON";   // kr0 2026-11-20: match ASSET-082 r2 P2
+        public const string FrameHead = "FRAME", YourFrame = "YOUR FRAME", ComingSoon = "COMING SOON";   // kr0 2026-11-20: match ASSET-082 r2 P2
         public const string BreakerCaps = "BREAKER", LongshotCaps = "LONGSHOT";
         public const string CollectionCaps = "COLLECTION";
         /// QA B1/B2: with no op picked, DROP IN opens the city map (or the rest stop), and Dao's card says so instead of a climb contract.
