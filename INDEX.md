@@ -24,6 +24,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/hardlight/kit/foundry/README.md](art/hardlight/kit/foundry/README.md) | Foundry kit set f: Blender-scripted pieces and trim atlas (ASSET-081, review): rebuild steps, piece table with triangle counts, strip table, gaps against city-planning section 13 |
 | [art/specs/ASSET-081-foundry-kit-pieces.md](art/specs/ASSET-081-foundry-kit-pieces.md) | Art spec ASSET-081: the Foundry kit pieces and trim atlas (Blender, 0 credits, review, not canon) |
 | [art/hardlight/playtest/2026-11-20-foundry-kit/README.md](art/hardlight/playtest/2026-11-20-foundry-kit/README.md) | Foundry kit captures, kit off vs on from fixed cameras, with frame stats and memory: slice 1 (and round2/), slice 2 (slice2/, round 1 in s2r1/) |
+| [art/hardlight/playtest/2026-11-21-breaker-quality/README.md](art/hardlight/playtest/2026-11-21-breaker-quality/README.md) | Breaker model quality pass: shoulder (mirrored pauldron) and knee and hip drums, before and after against the concept at equal height |
 | [feedback/synthetic/2026-11-20-foundry-kit-slice-2-review.md](feedback/synthetic/2026-11-20-foundry-kit-slice-2-review.md) | Reviewer: Foundry kit slice 2 |
 | [feedback/synthetic/tech-artist/2026-11-20-foundry-kit-slice-2-look.md](feedback/synthetic/tech-artist/2026-11-20-foundry-kit-slice-2-look.md) | Tech-artist look review: Foundry kit slice 2 (trim share, line hierarchy, glow, far match), ranked changes |
 | [research/2026-11-20-quaternius-downtown-megakit.md](research/2026-11-20-quaternius-downtown-megakit.md) | Quaternius Downtown City MegaKit (CC0, kr0's download): contents, grid (2 m modules, 3 and 4 m floors), triangles, style, what fits the Foundry kit as clutter and housing, import rules |
@@ -169,6 +170,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [archive/board-2026-11-03.md](archive/board-2026-11-03.md) | Metr0niks board, full detail archived 2026-11-03 |
 | [archive/board-2026-11-08.md](archive/board-2026-11-08.md) | Metr0niks board, full detail archived 2026-11-08 (every plan and note before the one-page cut) |
 | [archive/board-2026-11-19.md](archive/board-2026-11-19.md) | Metr0niks board, full detail archived 2026-11-19 (every plan, hand-off and verifier note of the 2026-11-08 to 11-19 sprint) |
+| [archive/board-2026-11-21.md](archive/board-2026-11-21.md) | Metr0niks board, full detail archived 2026-11-21 (every plan, build note and verifier note up to main dd9a7d31) |
 | [archive/gdd-decisions-2026-11-03.md](archive/gdd-decisions-2026-11-03.md) | Metr0niks GDD decisions, archived 2026-11-03 |
 | [archive/gdd-decisions-2026-11-21.md](archive/gdd-decisions-2026-11-21.md) | Metr0niks GDD decisions, archived 2026-11-21 (sprint start trim) |
 | [archive/tdd-decisions-2026-11-21.md](archive/tdd-decisions-2026-11-21.md) | Metr0niks TDD decisions D32 to D42, archived 2026-11-21 (sprint start trim) |

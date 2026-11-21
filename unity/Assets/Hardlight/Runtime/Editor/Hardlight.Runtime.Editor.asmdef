@@ -4,6 +4,7 @@
     "references": [
         "Hardlight.Runtime",
         "Hardlight.Sim",
+        "Hardlight.Ink",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

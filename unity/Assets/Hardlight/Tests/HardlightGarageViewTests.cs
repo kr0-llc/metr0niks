@@ -123,6 +123,25 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheEmptyTile_HasNoStatePill_EvenWhenTheSlotIsEmpty()
+        {
+            var c = new Campaign(CampaignSave.NewCampaign(7));
+            Assert.IsNull(c.FittedIn(Slot.Shoulder), "the shoulder starts empty");
+            Assert.AreEqual("", GarageScreen.CardState(c, Slot.Shoulder, null), "kr0 2026-11-21: the empty row showed a FITTED pill");
+            c.Save.Fitted[(int)Slot.Shoulder] = "magnet"; Assert.AreEqual("", GarageScreen.CardState(c, Slot.Shoulder, null));
+            Assert.AreEqual(PlayerWords.Fitted, GarageScreen.CardState(c, Slot.Shoulder, Parts.Get("magnet")));
+        }
+
+        [Test]
+        public void DaosCounter_ShowsOnlyOnceOpen_NeverInCoopOrUnderTheTip()
+        {
+            Assert.IsFalse(GarageScreen.ShowCounter(false, false, false), "no locked 'Opens after First Light' button");
+            Assert.IsTrue(GarageScreen.ShowCounter(false, false, true));
+            Assert.IsFalse(GarageScreen.ShowCounter(true, false, true), "co-op");
+            Assert.IsFalse(GarageScreen.ShowCounter(false, true, true), "the first-visit tip");
+        }
+
+        [Test]
         public void EveryPartOfASlot_IsARow_AndDropInSitsBottomRight_AndTheSoloContractIsNotShared()
         {
             var g = new GameObject("game").AddComponent<HlGame>();
@@ -156,7 +175,7 @@ namespace Hardlight.Tests
                 g.Campaign = new Campaign(CampaignSave.NewCampaign(7));
                 var s = GarageScreen.Create(g); s.Refresh(); s.RefreshCounter();
                 Assert.IsTrue(s.HintUp, "0 scrap, no extract: the tip shows");
-                Assert.IsFalse(s.CounterShown, "and the Opens... pill is not under it");
+                Assert.IsFalse(s.CounterShown, "and the counter is not under it");
             }
             finally { Object.DestroyImmediate(g.gameObject); }
         }
@@ -253,8 +272,9 @@ namespace Hardlight.Tests
         [Test]
         public void TheScrollArrows_ShowOnlyWhenTheCardsOverflow()
         {
-            Assert.AreEqual((false, false), GarageScreen.Arrows(3, 0f), "three whole cards fit (garage r4, the critics)"); Assert.AreEqual((false, true), GarageScreen.Arrows(4, 0f), "a fourth scrolls");
-            Assert.AreEqual((false, true), GarageScreen.Arrows(GarageScreen.SlotParts(Slot.Shoulder).Count, 0f), "the shoulder's cards overflow: more to the right");
+            Assert.AreEqual((false, false), GarageScreen.Arrows(4, 0f), "layout A: two rows of two tiles fit"); Assert.AreEqual((false, true), GarageScreen.Arrows(5, 0f), "a fifth scrolls");
+            int sh = GarageScreen.SlotParts(Slot.Shoulder).Count; Assert.AreEqual((false, sh > 4), GarageScreen.Arrows(sh, 0f), "the shoulder scrolls only past four tiles");
+            Assert.AreEqual(2, GarageScreen.GridRows(3)); Assert.AreEqual(GarageScreen.GridPos(0).y, GarageScreen.GridPos(1).y, "two across"); Assert.Less(GarageScreen.GridPos(0).x, 0f);
             Assert.AreEqual((true, false), GarageScreen.Arrows(6, 1f));
             Assert.AreEqual((true, true), GarageScreen.Arrows(6, 0.5f));
         }

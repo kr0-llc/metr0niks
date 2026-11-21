@@ -2,7 +2,7 @@
 id: ASSET-085
 name: Foundry Belt landmarks (Blender-scripted smelter stack, cooling tower, ladle gantry, State booth, spire top, conveyor bridge)
 category: level
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city, faction.government]
 target: mesh
@@ -14,10 +14,11 @@ credit_budget: 0
 reference_images: [art/levels/foundry-belt/canon/kit-concept-a-jsr-street-v1.jpg, art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg, art/levels/foundry-belt/canon/kit-concept-b-overwatch-street-v1.jpg]
 reference_approved_by: kr0
 kr0_ok: "Review Desk q-foundry-kit-spend, 2026-11-20: up to 270 Scenario CU for generated landmarks (any later spend on this spec draws on it)"
-canon: []
+canon: [art/levels/foundry-belt/canon/kit-landmarks-sheet-v1.png]
 tags: [foundry, city, kit, landmark, blender, mesh, smelter, stack, chimney, cooling-tower, ladle, gantry, state-booth, checkpoint, spire, dish, conveyor-bridge, hardlight]
-canon_tags: []
-updated: 2026-11-20
+canon_tags:
+  - "art/levels/foundry-belt/canon/kit-landmarks-sheet-v1.png | foundry kit landmarks sheet smelter stack cooling tower ladle gantry state booth spire conveyor bridge"
+updated: 2026-11-21
 ---
 
 ## Why
@@ -78,4 +79,4 @@ No prompt: r1 is scripted. Script: `art/hardlight/kit/foundry/blender/build_land
 
 ## kr0's marks
 
-None yet.
+- 2026-11-21 (Review Desk, ASSET-085): keep. No note, no images starred; the landmarks preview sheet moved to canon as the reference. The GLBs stay in `unity/Assets/Hardlight/Art/Meshes/FoundryKit/` and the build script's output in `art/drafts/ASSET-085/meshes/`.
