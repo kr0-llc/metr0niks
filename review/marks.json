@@ -4963,7 +4963,8 @@
       "submission": "sub-20261121015512-174",
       "rev": "9481f7e9",
       "at": "2026-11-21T01:45:15.202Z",
-      "done": false
+      "done": true,
+      "done_note": "Dark reveal made the underpass splash (r9, -tilt files kept unused); question answered."
     }
   }
 }

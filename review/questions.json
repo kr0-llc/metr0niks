@@ -2032,7 +2032,9 @@
       ],
       "from": "art-director",
       "added": "2026-11-21",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Use the dark reveal instead (kr0, Review Desk 2026-11-21). The dark reveal is now the underpass drop splash (art/drafts/ASSET-055/r9, game README); the tilt cut is kept as -tilt files, unused. Next: do the smelter row and freight yard the same way."
     },
     {
       "id": "q-crack-pace",
