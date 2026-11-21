@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a332e6ad5fd49bcae38f881c84edc82, type: 3}
+  m_Name: underpass
+  m_EditorClassIdentifier: 
+  Plate: {fileID: 2800000, guid: 836bf4c7bd984895a0ff006bf65e4830, type: 3}
+  Canon: {fileID: 0}
+  Rest: {fileID: 2800000, guid: 68ea56feee2b4702bec57858ab95d8ef, type: 3}
+  Breaker: {fileID: 2800000, guid: bc2a01287ef14b56b93dcb73871a9ac2, type: 3}
+  Dust: {fileID: 2800000, guid: 26b0c618a53b4489bc99683c9379fe28, type: 3}
+  Sequence: {fileID: 4900000, guid: b976c281ee2f485d99caea78c418923d, type: 3}
+  DustBox: {fileID: 4900000, guid: 240ed781103b44b1ab393cbc0f808bd1, type: 3}
+  RestBox: {fileID: 4900000, guid: 6f82fe851780405fa2251633f7e12cdf, type: 3}

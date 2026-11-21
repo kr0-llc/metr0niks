@@ -164,7 +164,7 @@ namespace Hardlight.Runtime.Feel
 
         HlGame game; Phase was = (Phase)(-1);
         // splash
-        CanvasGroup splashGroup, nameGroup, sticker0Group, sticker1Group; RectTransform sticker0, sticker1; float splashT = -1f;
+        float splashT = -1f;   // the splash moves itself now (DropSplash plays the ASSET-055 sequence); the feel layer only sounds its beats
         // wipe
         Canvas wipeCanvas; RectTransform wipeBand; Image wipeImg; float wipeT = -1f;
         // report: the receipt (feed, lines, BANKED row, PAID stamp) and the destroyed card (its stamp)
@@ -195,13 +195,6 @@ namespace Hardlight.Runtime.Feel
         void Bind(HlGame g)
         {
             game = g; was = (Phase)(-1); splashT = wipeT = reportT = pauseT = -1f; pauseWas = false; lastEffects = -1f;
-            var s = g.Splash;
-            if (s != null && s.Root != null)
-            {
-                splashGroup = Group(s.Root); nameGroup = Group(s.District);
-                sticker0 = s.Contract != null ? (RectTransform)s.Contract.transform.parent : null; sticker1 = s.Condition != null ? (RectTransform)s.Condition.transform.parent : null;
-                sticker0Group = Group(sticker0); sticker1Group = Group(sticker1);
-            }
             var r = g.Report;
             if (r != null) BindReport(r);
             BindGarage(g.GetComponentInChildren<GarageScreen>(true));
@@ -327,25 +320,13 @@ namespace Hardlight.Runtime.Feel
 
         void TickSplash(float dt, bool reduced)
         {
-            float prev = splashT; splashT += dt; float t = splashT;
-            var s = game.Splash; if (s == null || s.Root == null) return;
-            s.Root.localScale = Vector3.one * UiMotion.Pop(t, UiMotion.SplashFrom, UiMotion.SplashIn, reduced);
-            if (splashGroup != null) splashGroup.alpha = UiMotion.Appear(t, reduced);
-            float nt = t - UiMotion.NameAt;
-            if (s.District != null) s.District.rectTransform.localScale = Vector3.one * (nt < 0f ? 1f : UiMotion.Slam(nt, UiMotion.NameFrom, UiMotion.NameSlam, reduced));
-            if (nameGroup != null) nameGroup.alpha = UiMotion.Appear(nt, reduced);
-            if (UiMotion.Crossed(prev, t, UiMotion.NameAt + (reduced ? 0f : UiMotion.NameSlam))) UiSfx.Play(UiCues.NameStamp);
-            Sticker(sticker0, sticker0Group, prev, t, UiMotion.StickerAt0, reduced);
-            Sticker(sticker1, sticker1Group, prev, t, UiMotion.StickerAt1, reduced);
-        }
-
-        static void Sticker(RectTransform card, CanvasGroup grp, float prev, float t, float at, bool reduced)
-        {
-            if (card == null) return;
-            float st = t - at;
-            card.localScale = Vector3.one * UiMotion.Pop(st, UiMotion.StickerFrom, UiMotion.StickerPop, reduced);
-            if (grp != null) grp.alpha = UiMotion.Appear(st, reduced);
-            if (UiMotion.Crossed(prev, t, at)) UiSfx.Play(UiCues.Sticker);
+            // The splash plays its own sequence (DropSplash, SplashPlayer); this only sounds its beats on its clock: the name stamp when the
+            // name lands, a sticker as each card pops (the impact's own cue waits on the juicer: FeelCues is another thread's claim).
+            var s = game.Splash; if (s == null) return;
+            float prev = splashT; splashT = s.T; float t = splashT;
+            var q = s.Picture != null ? s.Picture.Seq : null; if (q == null || t < prev) return;
+            var nm = q.LayerOf("name"); if (nm != null && UiMotion.Crossed(prev, t, nm.Start + nm.Dur)) UiSfx.Play(UiCues.NameStamp);
+            foreach (var id in new[] { "card1", "card2", "card3" }) { var l = q.LayerOf(id); if (l != null && UiMotion.Crossed(prev, t, l.Start)) UiSfx.Play(UiCues.Sticker); }
         }
 
         void TickWipe(float dt, bool reduced)

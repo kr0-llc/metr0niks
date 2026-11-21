@@ -224,13 +224,12 @@ namespace Hardlight.Tests
         static OpStamp Step(int op, int step) { var d = Ops.Get(op); return new OpStamp { OpId = op, Step = step, Kind = d.Route[step], Alert = d.Alert }; }
 
         [Test]
-        public void TheSplash_HasEveryDistrictPanel()
+        public void TheSplash_HasEveryDistrictScene()
         {
             foreach (var name in DropSplash.UndercityPanels.Concat(DropSplash.FoundryPanels))
             {
-                var t = DropSplash.Panel(name);
-                Assert.IsNotNull(t, name);
-                Assert.LessOrEqual(Mathf.Max(t.width, t.height), 2048);
+                var sc = DropSplash.Scene(name);
+                Assert.IsNotNull(sc, name); Assert.IsNotNull(sc.Plate, name); Assert.IsNotNull(sc.Breaker, name); Assert.IsNotNull(sc.Seq, name);
             }
         }
 
@@ -247,18 +246,16 @@ namespace Hardlight.Tests
             Assert.AreEqual("smelter-row", DropSplash.PanelName(Step(2, 0), 7), "Foundry Convoy");
             Assert.AreEqual("freight-yard", DropSplash.PanelName(Step(2, 2), 7), "Foundry Sabotage");
             Assert.AreEqual("smelter-row", DropSplash.PanelName(Step(2, 4), 7), "Foundry Uplink raid");
-            Assert.AreEqual("underpass", DropSplash.PanelName(Step(1, 0), 4), "First Light, even seed");
-            Assert.AreEqual("terminus-yard", DropSplash.PanelName(Step(1, 0), 5), "First Light, odd seed");
-            for (int seed = 1; seed < 40; seed++) CollectionAssert.DoesNotContain(new[] { "glass-quarter", "smelter-row", "freight-yard" }, DropSplash.PanelName(Step(1, 0), seed));
+            for (int seed = 1; seed < 40; seed++) Assert.AreEqual("underpass", DropSplash.PanelName(Step(1, 0), seed), "First Light: the r10 underpass drop, every seed");
         }
 
         [Test]
-        public void TheSplash_OpLineNamesOpStepAndMissionType()
+        public void TheSplash_OpLineNamesOpAndMissionType()
         {
             Assert.AreEqual("OP 1 · FIRST LIGHT · UPLINK RAID", DropSplash.OpLine(Step(1, 0)));
-            Assert.AreEqual("OP 2 · STEP 1 OF 5 · CONVOY", DropSplash.OpLine(Step(2, 0)));
-            Assert.AreEqual("OP 2 · STEP 3 OF 5 · SABOTAGE", DropSplash.OpLine(Step(2, 2)), "GDD glossary: Strike is never on screen");
-            Assert.AreEqual("OP 2 · STEP 5 OF 5 · UPLINK RAID", DropSplash.OpLine(Step(2, 4)));
+            Assert.AreEqual("OP 2 · CONVOY", DropSplash.OpLine(Step(2, 0)), "ASSET-055 r7: no step count");
+            Assert.AreEqual("OP 2 · SABOTAGE", DropSplash.OpLine(Step(2, 2)), "GDD glossary: Strike is never on screen");
+            Assert.AreEqual("OP 2 · UPLINK RAID", DropSplash.OpLine(Step(2, 4)));
         }
 
         [Test]
