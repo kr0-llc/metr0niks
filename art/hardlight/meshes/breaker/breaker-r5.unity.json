@@ -1,0 +1,76 @@
+{
+ "pelvis": {
+  "origin_tu": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "min_tu": [
+   -0.23484,
+   -0.255,
+   -0.16266
+  ],
+  "max_tu": [
+   0.38599,
+   0.15,
+   0.28221
+  ]
+ },
+ "thigh": {
+  "origin_tu": [
+   -0.20941,
+   -0.11325,
+   0.08475
+  ],
+  "min_tu": [
+   -0.12576,
+   -0.51726,
+   -0.10426
+  ],
+  "max_tu": [
+   0.16396,
+   0.06517,
+   0.13832
+  ]
+ },
+ "shin": {
+  "origin_tu": [
+   -0.20941,
+   -0.56325,
+   0.08475
+  ],
+  "min_tu": [
+   -0.07828,
+   -0.45,
+   -0.1406
+  ],
+  "max_tu": [
+   0.09145,
+   0.0403,
+   0.18594
+  ]
+ },
+ "_how": "ASSET-051 r5 to Unity: bake the pelvis, right thigh and right shin of the kept r5 assembly (assemble-preview.py)\ninto GLBs whose vertices are in torso units (TU, torso height 1, glTF frame: +Y up, +Z front), each relative to its own\npivot: the pelvis to the torso's preview pivot (bounds 0.5, 0, 0.5 after the torso's +5 degree yaw), the thigh to its hip\nball, the shin to its knee ball. The left leg is the right one mirrored on X. Writes the pivots to breaker-r5.unity.json.\nRun: python3 export-unity.py <out dir>   (TripoRig reads the json numbers, copied into BreakerR5)",
+ "hipR_tu": [
+  -0.20941,
+  -0.11325,
+  0.08475
+ ],
+ "hipL_tu": [
+  0.35736,
+  -0.1092,
+  0.08475
+ ],
+ "knee_from_hip_tu": [
+  0.0,
+  -0.45,
+  0.0
+ ],
+ "sole_y_tu": -1.01325,
+ "torso_yaw_deg": 5.0,
+ "upper_body_shift_tu": [
+  -0.07367,
+  -0.1,
+  -0.10126
+ ]
+}

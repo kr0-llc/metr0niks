@@ -2,7 +2,7 @@
 id: ASSET-081
 name: Foundry Belt city kit, set f (Blender-scripted wall, trim, roof and clutter pieces and the trim atlas)
 category: level
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city, faction.government]
 target: mesh
@@ -13,10 +13,13 @@ model: "Blender 5.3 bpy script (art/hardlight/kit/foundry/blender/), atlas paint
 credit_budget: 0
 reference_images: [art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg, art/levels/foundry-belt/canon/kit-concept-a-jsr-street-v1.jpg, art/levels/foundry-belt/canon/kit-concept-b-overwatch-street-v1.jpg]
 reference_approved_by: kr0
-canon: []
-tags: [foundry, city, kit, modular, blender, mesh, atlas, trim, sawtooth, hardlight]
-canon_tags: []
-updated: 2026-11-20
+canon: [art/levels/foundry-belt/canon/kit-f-overview-sheet-v1.png, art/levels/foundry-belt/canon/kit-f-overview-elevations-v1.png, art/levels/foundry-belt/canon/kit-f-examples-contact-v1.jpg]
+tags: [foundry, city, kit, modular, blender, mesh, atlas, trim, sawtooth, hardlight, overview, example-buildings]
+canon_tags:
+  - "art/levels/foundry-belt/canon/kit-f-overview-sheet-v1.png | foundry belt kit set f piece overview sheet 4 m grid ids sizes triangles"
+  - "art/levels/foundry-belt/canon/kit-f-overview-elevations-v1.png | foundry belt kit set f piece front elevations"
+  - "art/levels/foundry-belt/canon/kit-f-examples-contact-v1.jpg | foundry belt kit set f example buildings hall shed smelter scale house street tenement workshop pieces used"
+updated: 2026-11-21
 ---
 
 ## Why
@@ -44,7 +47,9 @@ No image model. The scripts are the prompt: `art/hardlight/kit/foundry/blender/b
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-20 | Blender 5.3 bpy (headless) + numpy/PIL atlas | `art/drafts/ASSET-081/meshes/f/kit-f-*-lod{0,1}.glb` (34 files), `art/hardlight/kit/foundry/foundry-kit-f-trim.jpg`, preview `art/hardlight/kit/foundry/preview/kit-f-sheet.png` | 0 CU | 19 pieces, all inside the plan's budgets (wall bay 80/16, pier 120/24, roof 40/12, clutter 150); measured counts in `art/hardlight/kit/foundry/pieces.json`. Self-check in the README: sawtooth, furnace band, base doors and cornice read; blank bays and the LOD1 panels still read as flat boxes. |
 | r2 | 2026-11-20 | Blender 5.3 bpy (headless) + numpy/PIL atlas | same 34 GLB names (28 rebuilt; clutter and cornice bytes unchanged), atlas, preview sheet | 0 CU | Round 2 on the look reviews (`feedback/synthetic/tech-artist/2026-11-20-foundry-kit-slice-2-look.md`, `feedback/synthetic/2026-11-20-foundry-kit-slice-2-review.md`): no floor belt or sill rail on middle bays, no lintel, plain-step pilasters, base service rail gone, pier shafts and buttress mass with trim at the base top and cap; atlas gains a clean `panel` strip and a `streak` strip, the `mass` strip shrinks to the base only; no painted vertical seams. Middle bays lose 8 to 22 tris. Preview: a tall plain shed. Needs in-game captures at 22, 60 and 140 m. |
+| r3-overview | 2026-11-20 | Blender 5.3 bpy (headless), Cycles CPU + Freestyle; PIL compose (`art/hardlight/kit/foundry/render_overview.py`) | new: `art/drafts/ASSET-081/r3-overview-sheet.png`, `r3-overview-elevations.png`, `r3-example-{hall,shed,smelter,scalehouse,street,tenement,workshop}-{day,night}.jpg`, `r3-examples-contact.jpg` (converted from the Blender PNGs to keep the repo small) | 0 CU | Overview round for kr0's fix note (below); no mesh or atlas changed. Every set f piece on a 4 m grid in rows by role (base, middle, top, roof, trim, props), labelled with id, size and LOD0/LOD1 triangles from `pieces.json`, in 3/4 and front elevation, plain daylight. Example buildings assembled only from the kit GLBs on section 13 recipes, day and night (amber windows, sodium street light), each in a 3/4 street view and from above: foundry hall, flank shed, smelter with `smelter-stack`, scale house with `state-booth`, a street of two halls with the north-south `conveyor-bridge`, and a tenement and a workshop block from the housing set (ASSET-086). Colours: hall walls `#94775f`, trim `#5e4536` (kr0's pick), roofs Rust on the atlas roof strip, glow amber `#ffb82a` (working). Not kit pieces, labelled as such: the voxel mass box, code-built set f roof decks, the 069 street mast and barricade, a 1.8 m figure. Assembly findings: (1) corner piers do not wrap the corner: two flat pier strips meet in a 0.5 m notch from plinth to cap and the two caps read as two blocks; (2) the cornice covers bays only, so it breaks at every corner pier; (3) `pier-buttress` every 2 bays cuts the furnace band, which section 13 wants as one strip; (4) the sawtooth slope is the trim role, so with the `#5e4536` trim a roof draws dark brown, not Rust: the sheets colour it Rust, the game needs the same mapping; (5) the smelter stack (section 12 position) straddles three east bays, so two 2 m slivers of bare mass show beside it: section 13 has no rule for bays behind a landmark; (6) the bridge's ends (y 20-24) run into the top band and cornice: the sheets drop one top-band bay and its cornice on each hall, section 13 needs that rule; (7) on the 4 m scale house the 16 m corner piers squash to 4 m, so the 8 m belt lands at 1.9 m; (8) missing pieces show: no `roof-flue-stack` on the halls, no `roof-shack`, `roof-tank`, `balcony-cage`, `sign-arm` or `cable-bundle` on the tenement, no `flat-roof-plant` on the workshop. No z-fighting or floating pieces seen. |
 
 ## kr0's marks
 
-None yet.
+- 2026-11-20 (Review Desk, ASSET-081 set f): fix. "Its hard to judge piece by piece id want to see a diagram of the pieces and example buildings etc using the pieces. So far I can't judge these". Answered by the r3-overview run (piece sheet, elevations, seven example buildings day and night, contact sheet).
+- 2026-11-21 (Review Desk, ASSET-081 set f): keep. "This is good for now. I'll reassess the district and give more feedback." No images starred; the overview sheet, front elevations and examples contact sheet moved to canon as the kit's reference. The GLB pieces and atlas stay in `unity/Assets/Hardlight/Art/Meshes/FoundryKit/`; the day and night example renders stay in `art/drafts/ASSET-081/` as drafts.
