@@ -5174,7 +5174,7 @@
       "submission": "sub-20261121095955-496",
       "rev": "ce69a9c1",
       "at": "2026-11-21T09:57:22.045Z",
-      "done": false
+      "done": true
     },
     "dec-lore-d9": {
       "mark": "accept",
@@ -5183,7 +5183,7 @@
       "submission": "sub-20261121095955-496",
       "rev": "2a751a59",
       "at": "2026-11-21T09:57:42.893Z",
-      "done": false
+      "done": true
     },
     "lore-char-the-defector--0da8f1": {
       "mark": "accept",
