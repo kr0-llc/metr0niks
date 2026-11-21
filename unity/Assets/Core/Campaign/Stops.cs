@@ -22,8 +22,8 @@ namespace Metr0niks.Core
         public const int PlansCap = 6;                 // at most this many marked mobs alive (a boss never counts)
         public const int PlansSmallCap = 2;            // ... of which at most this many drones and ticks together
         public const int PlansCards = 2;                // the Defector offers at most this many Plans, as many cards
-        public const int PlansCrack = 1250;            // GDD-D154 (5): Stolen plans add this many points to the campaign's Crackdown meter at once, for good (one tier; kr0 2026-11-21)
-        public const int ExpungeCrack = 1000;          // GDD-D154 (6): Expunge records takes this many off the meter at once, never below 0
+        public const int PlansCrack = 1250;            // GDD-D158 (5): Stolen plans add this many points to this op's Crackdown meter at once (kr0 2026-11-21)
+        public const int ExpungeCrack = 1000;          // GDD-D158 (6): Expunge records takes this many off this op's meter at once, never below 0
         public const int BazaarMarkup = 2;             // Night Bazaar weapons cost 2 x their garage price
         public const int BazaarNetPrice = 200;         // Supply and the third Netsight slot, each
         public const int BazaarRepairPerScrap = 2;     // the stall repairs 1 scrap per 2 armour, Tithe or not

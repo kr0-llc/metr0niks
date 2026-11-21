@@ -2,10 +2,10 @@ using NUnit.Framework;
 
 namespace Metr0niks.Core.Tests
 {
-    // GDD-D154 (Accepted, kr0 2026-11-21: "The crackdown meter is for the whole campaign ... like risk of rain 2"): one Crackdown meter a campaign
-    // (CampaignSave.Crackdown). NEW CAMPAIGN starts it at 0; missions add to it (Campaign.AddCrackdown); nothing between missions moves it; a
-    // crash banks the in-raid writes (EX-5); Stolen plans add 1,250 and Expunge records takes 1,000 off. The retry hold (OpProgress.StepCrack,
-    // q-crack-retry) records the meter at a step's first try. Engine-free, one rule per test.
+    // GDD-D158 (Accepted, kr0 2026-11-21: "it's like risk of rain. during the op. the op ends and we're done"): one Crackdown clock per op
+    // (OpProgress.Crack). Every op run starts it at 0 and it is gone when the op ends, taken or lost; a lost mission loses the op (LoseOp);
+    // Stolen plans add 1,250 to this op and their weak points end with it, the lore stays (Records.PlansLore, EX-5); Expunge records takes
+    // 1,000 off; the climb has its own clock (CampaignSave.ClimbCrack), fresh at level 1. Engine-free, one rule per test.
     public class CampaignCrackdownTests
     {
         static readonly RulesProfile P = RulesProfile.Default;
@@ -13,7 +13,7 @@ namespace Metr0niks.Core.Tests
         [SetUp] public void BuildEveryKind() { Ops.BuildEverything(); Stops.ChapelOnly(); }
         [TearDown] public void ShipTheTables() { Ops.ResetBuilt(); Stops.ResetBuilt(); }
 
-        static Campaign Fresh(int crack = 0) { var s = CampaignSave.NewCampaign(7); s.Crackdown = crack; return new Campaign(s, P); }
+        static Campaign Fresh() => new Campaign(CampaignSave.NewCampaign(7), P);
         static RaidResult Out(Campaign c)
         {
             var op = c.CurrentOp;
@@ -21,213 +21,212 @@ namespace Metr0niks.Core.Tests
         }
         static string Extract(Campaign c) => c.CompleteRaid(Out(c));
         // op 2 started (op 1 taken): Convoy, ?, Strike, ?, Uplink
-        static Campaign InOp2(int crack = 0) { var c = Fresh(crack); c.Progress.Take(1); Assert.IsNull(c.StartOp(2, 77)); return c; }
-        // op 2 at its first stop, a Defector, with a bank
+        static Campaign InOp2() { var c = Fresh(); c.Progress.Take(1); Assert.IsNull(c.StartOp(2, 77)); return c; }
+        // op 2 at its first stop, a Defector, with a bank and this meter
         static Campaign AtDefector(int crack, int bank = 500)
         {
             Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
-            var c = InOp2(crack); Assert.IsNull(Extract(c));
+            var c = InOp2(); Assert.IsNull(Extract(c)); c.Progress.Crack = crack;
             Assert.AreEqual(StopType.Defector, c.CurrentStop); c.Save.Bank = bank; return c;
         }
+        // a mission of op 2 played to the end at this meter (the Runtime's BankCrackdown: EndCrack before the extract or the loss)
+        static void Played(Campaign c, int end) => Assert.IsTrue(c.EndCrack(c.Progress.Op, end));
 
-        // ---- the meter
+        // ---- one clock per op
 
-        [Test] public void ANewCampaign_StartsTheMeterAtZero()
+        [Test] public void EveryOpRun_StartsTheMeterAtZero()
         {
-            Assert.AreEqual(0, CampaignSave.NewCampaign(11).Crackdown);
-            Assert.AreEqual(0, CampaignSave.NewCampaign(11).InRaidCrack);
-            Assert.AreEqual(-1, CampaignSave.NewCampaign(11).OpState.StepCrack);
+            var c = InOp2(); Assert.AreEqual(0, c.Progress.Crack, "a first run");
+            Played(c, 900); Assert.IsNull(Extract(c)); Assert.AreEqual(900, c.Progress.Crack);
+            Assert.IsNull(c.LeaveOp()); Assert.IsNull(c.StartOp(2)); Assert.AreEqual(0, c.Progress.Crack, "a start over");
+            c.Progress.Take(2); c.Progress.Clear(); Assert.IsNull(c.StartOp(2)); Assert.IsTrue(c.Progress.Sweep); Assert.AreEqual(0, c.Progress.Crack, "a Sweep");
         }
 
-        [Test] public void AddCrackdown_Adds_AndClampsAtTheMax()
+        [Test] public void TheMeter_CarriesFromMissionToMission_InsideTheOp()
         {
-            var c = Fresh(100);
-            c.AddCrackdown(250); Assert.AreEqual(350, c.Save.Crackdown);
-            c.AddCrackdown(CampaignSave.MaxCrackdown); Assert.AreEqual(CampaignSave.MaxCrackdown, c.Save.Crackdown);
-            Assert.AreEqual(30000, CampaignSave.MaxCrackdown);
+            var c = InOp2(); Played(c, 700); Assert.IsNull(Extract(c));
+            Assert.IsNull(c.LeaveRestStop()); Assert.AreEqual(700, c.CrackNow, "the Strike starts where the Convoy ended");
+            Assert.AreEqual(700, c.StopRules(P).CrackStart);
         }
 
-        [Test] public void AddCrackdown_IgnoresZeroAndNegatives()
+        [Test] public void TheMeter_IsGone_WhenTheOpIsTakenOrLeft()
         {
-            var c = Fresh(500);
-            c.AddCrackdown(0); c.AddCrackdown(-300); c.AddCrackdown(int.MinValue);
-            Assert.AreEqual(500, c.Save.Crackdown, "only Expunge records lowers the meter");
+            var c = InOp2(); Played(c, 400);
+            Assert.IsNull(c.LeaveOp()); Assert.AreEqual(0, c.Progress.Crack, "left");
+            c = Fresh(); Assert.IsNull(c.StartOp(1)); Played(c, 500); Assert.IsNull(Extract(c));   // First Light: one Uplink mission
+            Assert.IsFalse(c.Progress.InOp); Assert.AreEqual(0, c.Progress.Crack, "taken"); Assert.IsNull(c.Save.Validate(P));
         }
 
-        [Test] public void TheMeter_IsKeptByLeaveOpAndStartOp()
+        [Test] public void NothingBetweenMissions_MovesTheMeter()
         {
-            var c = InOp2(1234);
-            Assert.IsNull(c.LeaveOp()); Assert.AreEqual(1234, c.Save.Crackdown);
-            Assert.IsNull(c.StartOp(3, 77)); Assert.AreEqual(1234, c.Save.Crackdown);
+            var c = InOp2(); Played(c, 1000); Assert.IsNull(Extract(c));
+            c.Save.Bank = 500; c.Progress.CarriedArmor = 10;
+            c.SafehouseRepair(20); c.SkipVow(); Assert.IsNull(c.QuitAtRestStop()); Assert.IsNull(c.StartOp(2)); Assert.IsNull(c.LeaveRestStop());
+            Assert.AreEqual(1000, c.Progress.Crack, "repair, vows, a quit, a resume and Continue move nothing");
         }
 
-        [Test] public void TheMeter_IsKeptByASweep()
+        // ---- a lost mission loses the op (GDD-D158 (4))
+
+        [Test] public void AWipe_StartsTheOpOver_AtFullArmour_AsANewRun_PaidKept()
         {
-            var c = Fresh(2000); Assert.IsNull(c.StartOp(1, 5)); Assert.IsNull(Extract(c));
-            Assert.IsTrue(c.Progress.IsDone(1)); Assert.AreEqual(2000, c.Save.Crackdown, "the extract itself moves nothing: HlGame banks the gain");
-            Assert.IsNull(c.StartOp(1, 5)); Assert.IsTrue(c.Progress.Sweep); Assert.AreEqual(2000, c.Save.Crackdown);
+            var c = InOp2(); Played(c, 600); Assert.IsNull(Extract(c)); Assert.IsNull(c.LeaveRestStop());
+            int run = c.Progress.Run, bank = c.Save.Bank;
+            c.BeginRaid(9, 2, c.Progress.Step); Played(c, 1400); c.LoseOp();
+            Assert.AreEqual(0, c.Progress.Step); Assert.AreEqual(0, c.Progress.Checkpoint); Assert.AreEqual(c.MaxArmorNow(), c.ArmorNow());
+            Assert.AreEqual(run + 1, c.Progress.Run); Assert.AreEqual(0, c.Progress.Crack, "a fresh meter");
+            Assert.IsTrue(c.Progress.StepPaid(2, 0), "the paid Convoy stays paid"); Assert.AreEqual(bank, c.Save.Bank);
+            Assert.IsTrue(c.Progress.InOp); Assert.IsNull(c.Save.Validate(P));
         }
 
-        [Test] public void TheMeter_IsKeptByADeath()
+        [Test] public void ACrash_LosesTheOpLikeAWipe()
         {
-            var c = InOp2(2000); c.BeginRaid(9, 2, 0); c.LoseRaid();
-            Assert.AreEqual(2000, c.Save.Crackdown);
+            var c = InOp2(); Played(c, 600); Assert.IsNull(Extract(c)); Assert.IsNull(c.LeaveRestStop());
+            int run = c.Progress.Run;
+            c.BeginRaid(9, 2, c.Progress.Step);
+            var after = new Campaign(c.Save, P);   // the game died here
+            Assert.IsTrue(after.ResolveInterrupted());
+            Assert.AreEqual(0, after.Progress.Step); Assert.AreEqual(run + 1, after.Progress.Run); Assert.AreEqual(0, after.Progress.Crack);
+            Assert.AreEqual(after.MaxArmorNow(), after.ArmorNow());
         }
 
-        [Test] public void TheMeter_IsKeptByAQuitAtAStop()
+        [Test] public void ADeathInSomeoneElsesOp_MovesNothing()
         {
-            var c = InOp2(700); Assert.IsNull(Extract(c));
-            Assert.IsNull(c.QuitAtRestStop()); Assert.AreEqual(700, c.Save.Crackdown);
-            Assert.IsNull(c.StartOp(2)); Assert.AreEqual(700, c.Save.Crackdown, "the resume");
+            var c = InOp2(); Played(c, 600); Assert.IsNull(Extract(c));
+            c.BeginRaid(9, 3, 0); c.LoseOp(false);
+            Assert.AreEqual(1, c.Progress.Step); Assert.AreEqual(600, c.Progress.Crack);
+            c.BeginRaid(9, 3, 0); Assert.IsTrue(c.ResolveInterrupted()); Assert.AreEqual(1, c.Progress.Step, "nor does a crash in it");
         }
 
-        [Test] public void AClimbExtractAndDeath_BankToTheOneMeter()   // q-crack-climb: no climb meter
+        [Test] public void AClimbRaidLost_NeverLosesTheOp()   // a free raid (a climb room) never loses the guest's op
         {
-            var c = Fresh(100);
-            c.BeginRaid(5, -1, 0); c.AddCrackdown(240); c.Advance(new RaidResult { MaxArmor = 100f });
-            Assert.AreEqual(340, c.Save.Crackdown);
-            c.BeginRaid(6, -1, 0); c.AddCrackdown(60); c.Lose();
-            Assert.AreEqual(400, c.Save.Crackdown, "the death kept the mission's points");
+            var c = InOp2(); Played(c, 600); Assert.IsNull(Extract(c));
+            c.BeginRaid(9, -1, 0); Assert.IsTrue(c.ResolveInterrupted());
+            Assert.IsTrue(c.Progress.InOp); Assert.AreEqual(1, c.Progress.Step); Assert.AreEqual(600, c.Progress.Crack);
         }
 
-        [Test] public void ACrash_BanksTheInRaidWrites()   // exploit-hunter EX-5
+        [Test] public void AQuitAtAStopOrTheCityMap_KeepsTheOp()
         {
-            var c = InOp2(1000); c.BeginRaid(9, 2, 0);
-            Assert.AreEqual(0, c.Save.InRaidCrack, "BeginRaid starts the write at 0");
-            c.Save.InRaidCrack = 500;   // the 60 s write, no tier crossed
-            Assert.IsTrue(c.ResolveInterrupted());
-            Assert.AreEqual(1500, c.Save.Crackdown); Assert.AreEqual(0, c.Save.InRaidCrack); Assert.IsFalse(c.Save.InRaid);
+            var c = InOp2(); Played(c, 600); Assert.IsNull(Extract(c));
+            Assert.IsNull(c.QuitAtRestStop()); Assert.IsNull(c.StartOp(2)); Assert.AreEqual(1, c.Progress.Step, "a quit at the stop");
+            Assert.IsNull(c.LeaveRestStop()); Assert.IsNull(c.StartOp(2));
+            Assert.AreEqual(2, c.Progress.Step, "a quit at the city map before the Strike"); Assert.AreEqual(600, c.Progress.Crack);
         }
 
-        [Test] public void TheMeterAndTheInRaidWrite_AreValidatedInRange()
+        // ---- the end meter (EndCrack, CrackFor)
+
+        [Test] public void EndCrack_SetsThisOpsMeter_OnlyForThisPilotsOwnOp()
         {
-            var c = Fresh();
-            c.Save.Crackdown = -1; Assert.IsNotNull(c.Save.Validate(P));
-            c.Save.Crackdown = CampaignSave.MaxCrackdown + 1; Assert.IsNotNull(c.Save.Validate(P));
-            c.Save.Crackdown = CampaignSave.MaxCrackdown; Assert.IsNull(c.Save.Validate(P));
-            c.Save.InRaidCrack = -5; Assert.IsNotNull(c.Save.Validate(P)); c.Save.InRaidCrack = 0;
+            var c = InOp2();
+            Assert.IsTrue(c.EndCrack(2, 1500)); Assert.AreEqual(1500, c.Progress.Crack);
+            Assert.IsFalse(c.EndCrack(3, 9000), "another op's room"); Assert.AreEqual(1500, c.Progress.Crack);
+            Assert.IsFalse(c.EndCrack(0, 9000), "unstamped"); Assert.AreEqual(1500, c.Progress.Crack);
+            Assert.IsTrue(c.EndCrack(2, -5)); Assert.AreEqual(0, c.Progress.Crack, "clamped at 0");
         }
 
-        // ---- the retry hold (q-crack-retry: OpProgress.StepCrack)
-
-        [Test] public void TheHold_IsRecordedOnAStepsFirstTry_Only()
+        [Test] public void CrackFor_CountsOnlyThisOp_OrTheClimb()   // exploit-hunter EX-2
         {
-            var c = InOp2(1000);
-            Assert.AreEqual(-1, c.CrackHoldFor(2, 0), "the first try has no hold");
-            c.BeginRaid(9, 2, 0); Assert.AreEqual(1000, c.Progress.StepCrack);
-            c.LoseRaid(); c.Save.Crackdown = 1400;
-            Assert.AreEqual(1000, c.CrackHoldFor(2, 0), "the retry is held at the first try's start");
-            c.BeginRaid(9, 2, 0); Assert.AreEqual(1000, c.Progress.StepCrack, "a retry never overwrites it");
+            var c = InOp2(); c.Progress.Crack = 800;
+            Assert.AreEqual(800, c.CrackFor(2)); Assert.AreEqual(-1, c.CrackFor(3), "an off-op pilot does not count"); Assert.AreEqual(-1, c.CrackFor(0));
+            c.Save.Level = 2; c.Save.Highest = 2; c.Save.ClimbCrack = 450;
+            Assert.AreEqual(450, c.CrackFor(-1), "a climb room counts the climb's clock");
         }
 
-        [Test] public void TheHold_TakesTheRoomsStart_WhenGiven()
+        // ---- the climb's own clock (GDD-D158 (7))
+
+        [Test] public void TheClimb_HasItsOwnClock_FreshAtLevel1()
         {
-            var c = InOp2(1000); c.BeginRaid(9, 2, 0, 3000);
-            Assert.AreEqual(3000, c.Progress.StepCrack, "co-op: the room's start meter");
+            var c = Fresh(); Assert.AreEqual(1, c.Save.Level);
+            c.Save.ClimbCrack = 900; Assert.AreEqual(0, c.ClimbCrackNow, "level 1 starts the climb over");
+            c.BeginRaid(9, -1, 0); Assert.AreEqual(0, c.Save.ClimbCrack);
+            Assert.IsTrue(c.EndCrack(-1, 420)); c.Advance(new RaidResult { MaxArmor = 100f });
+            Assert.AreEqual(2, c.Save.Level); Assert.AreEqual(420, c.ClimbCrackNow); Assert.AreEqual(420, c.CrackNow);
+            Assert.AreEqual(420, c.StopRules(P).CrackStart, "a climb raid starts at the climb's clock");
+            Assert.AreEqual(0, c.Progress.Crack, "the climb never touches an op's meter");
         }
 
-        [Test] public void TheHold_IsKeptByADeath_AndResetWhenTheStepMoves()
+        [Test] public void AClimbInAnOp_LeavesTheOpsMeter()
         {
-            var c = InOp2(800); c.BeginRaid(9, 2, 0); c.LoseRaid();
-            Assert.AreEqual(800, c.Progress.StepCrack, "kept by the death");
-            Assert.IsNull(Extract(c)); Assert.AreEqual(-1, c.Progress.StepCrack, "the extract moved the step");
-            Assert.AreEqual(-1, c.CrackHoldFor(2, 2), "a new step has none");
+            var c = InOp2(); c.Progress.Crack = 300;
+            Assert.IsTrue(c.EndCrack(-1, 2000)); Assert.AreEqual(300, c.Progress.Crack); Assert.AreEqual(2000, c.Save.ClimbCrack);
         }
 
-        [Test] public void TheHold_IsKeptAcrossTheStopBeforeTheStep()
+        // ---- Stolen plans and Expunge records
+
+        [Test] public void StolenPlans_AddTwelveFifty_ToThisOp()
         {
-            var c = InOp2(800); Assert.IsNull(Extract(c)); Assert.IsNull(c.LeaveRestStop());   // step 2, the Strike, after the stop at 1
-            c.BeginRaid(9, 2, 2); c.LoseRaid();
-            Assert.AreEqual(1, c.Progress.Step, "back at the stop"); Assert.IsNull(c.LeaveRestStop());
-            Assert.AreEqual(800, c.CrackHoldFor(2, 2));
+            var c = AtDefector(1500); int unit = c.PlansOffer()[0];
+            Assert.IsNull(c.TakePlans(unit));
+            Assert.AreEqual(2750, c.Progress.Crack); Assert.AreEqual(1 << unit, c.Progress.Exposed);
+            Assert.AreEqual(2750, c.StopRules(P).CrackStart); Assert.AreEqual(1 << unit, c.StopRules(P).WeakPoints);
         }
 
-        [Test] public void TheHold_GoesWhenAnEarlierMissionMustBeReplayedFirst()
+        [Test] public void StolenPlans_JoinTheMonsterCollection_TheFirstTime()
         {
-            var c = Fresh(500); c.Progress.Take(1); c.Progress.Take(2); c.Progress.Take(3);
-            Assert.IsNull(c.StartOp(4, 77)); Assert.IsNull(Extract(c));   // op 4: Strike, Convoy, ... ; now at step 1
-            c.BeginRaid(9, 4, 1); c.LoseRaid();
-            Assert.AreEqual(0, c.Progress.Step, "no stop yet: back to the start");
-            Assert.AreEqual(-1, c.Progress.StepCrack, "step 0 replays first: the hold belonged to step 1");
+            var c = AtDefector(0); int unit = c.PlansOffer()[0];
+            Assert.IsFalse(Collection.HasPlansLore(c.Save.Records, unit));
+            Assert.IsNull(c.TakePlans(unit)); Assert.IsTrue(Collection.HasPlansLore(c.Save.Records, unit));
+            Assert.AreEqual("lore.plans." + Collection.PlansLoreIds[unit], Collection.PlansLoreKey(unit));
         }
 
-        [Test] public void TheHold_IsResetWhenTheOpClears_AndRefusedOutsideAnOp()
+        [Test] public void ALostOp_DropsItsStolenPlans_TheLoreStays_AndTheCardComesBack()   // exploit-hunter EX-5
         {
-            var c = InOp2(800); c.BeginRaid(9, 2, 0); c.LoseRaid();
-            Assert.IsNull(c.LeaveOp()); Assert.AreEqual(-1, c.Progress.StepCrack);
-            c.Progress.StepCrack = 5; Assert.IsNotNull(c.Save.Validate(P), "a hold outside an op");
+            var c = AtDefector(0); var offer = c.PlansOffer(); int unit = offer[0];
+            Assert.IsNull(c.TakePlans(unit)); Assert.IsNull(c.LeaveRestStop());
+            c.BeginRaid(9, 2, c.Progress.Step); c.LoseOp();
+            Assert.AreEqual(0, c.Progress.Exposed, "the markers are gone"); Assert.AreEqual(0, c.StopRules(P).WeakPoints);
+            Assert.IsTrue(Collection.HasPlansLore(c.Save.Records, unit), "the lore stays");
+            Assert.IsNull(Extract(c)); Assert.AreEqual(StopType.Defector, c.CurrentStop);
+            var p = c.Progress;
+            CollectionAssert.AreEqual(Stops.PlansOffer(p.OpSeed, p.Run, p.Step, 0, WaveTable.WardenSwitch(P)), c.PlansOffer(), "nothing is exposed this op: every type can be offered again");
+            Assert.IsTrue(c.DefectorOpen);
         }
 
-        [Test] public void AClimbOrAnotherPilotsOp_RecordsNoHold()
+        [Test] public void ATakenOp_DropsItsStolenPlans()
         {
-            var c = InOp2(800);
-            c.BeginRaid(9, -1, 0); Assert.AreEqual(-1, c.Progress.StepCrack, "a climb raid");
-            c.BeginRaid(9, 3, 0); Assert.AreEqual(-1, c.Progress.StepCrack, "the room's op is not mine");
-            Assert.AreEqual(-1, c.CrackHoldFor(3, 0));
+            var c = Fresh(); Assert.IsNull(c.StartOp(1)); c.Progress.Exposed = 0b1;
+            Assert.IsNull(Extract(c)); Assert.AreEqual(0, c.Progress.Exposed); Assert.IsNull(c.Save.Validate(P));
         }
 
-        // ---- the solo raid's rules (Campaign.StopRules): the meter is the start, the hold rides with it
-
-        [Test] public void StopRules_StartAtTheMeter_AndCarryTheHold()
+        [Test] public void ADevCampaign_CollectsNoPlansLore()
         {
-            var c = InOp2(4000);
-            var r = c.StopRules(P, 2800);
-            Assert.AreEqual(4000, r.CrackStart); Assert.AreEqual(2800, r.CrackHold);
-            Assert.AreEqual(-1, c.StopRules(P).CrackHold, "no hold by default");
-            Assert.AreEqual(0, P.CrackStart, "Default is never edited"); Assert.AreEqual(-1, P.CrackHold);
+            var c = AtDefector(0); c.MarkDev(); int unit = c.PlansOffer()[0];
+            Assert.IsNull(c.TakePlans(unit)); Assert.AreEqual(0, c.Save.Records.PlansLore);
         }
 
-        [Test] public void StopRules_AtZeroWithNoHoldAndNothingExposed_AreTheRulesAsTheyWere()
+        [Test] public void ExpungeRecords_TakesOneThousandOffThisOp_NeverBelowZero()
         {
-            var c = InOp2(0);
-            Assert.AreSame(P, c.StopRules(P));
-        }
-
-        // ---- the Defector's deals (GDD-D154 (5), (6))
-
-        [Test] public void StolenPlans_Add1250_ForGood()
-        {
-            var c = AtDefector(1000);
-            Assert.IsNull(c.TakePlans(c.PlansOffer()[0]));
-            Assert.AreEqual(2250, c.Save.Crackdown);
-            Assert.IsNull(c.LeaveOp()); Assert.AreEqual(2250, c.Save.Crackdown, "for good");
-        }
-
-        [Test] public void StolenPlans_ClampAtTheMax()
-        {
-            var c = AtDefector(CampaignSave.MaxCrackdown - 100);
-            Assert.IsNull(c.TakePlans(c.PlansOffer()[0])); Assert.AreEqual(CampaignSave.MaxCrackdown, c.Save.Crackdown);
-        }
-
-        [Test] public void ExpungeRecords_Takes1000Off_AtTheWipePrice()
-        {
-            var c = AtDefector(3000);
-            Assert.IsNull(c.TakeExpunge());
-            Assert.AreEqual(2000, c.Save.Crackdown); Assert.AreEqual(500 - c.WipePrice(), c.Save.Bank); Assert.IsTrue(c.Progress.StopAnswered(1));
-        }
-
-        [Test] public void ExpungeRecords_NeverGoesBelowZero()
-        {
-            var c = AtDefector(400);
-            Assert.IsNull(c.TakeExpunge()); Assert.AreEqual(0, c.Save.Crackdown);
+            var c = AtDefector(2500); Assert.IsNull(c.TakeExpunge()); Assert.AreEqual(1500, c.Progress.Crack);
+            c = AtDefector(400); Assert.IsNull(c.TakeExpunge()); Assert.AreEqual(0, c.Progress.Crack);
         }
 
         [Test] public void ExpungeRecords_IsRefusedAtZero_AndWhenTheBankIsShort()
         {
-            var c = AtDefector(0);
-            Assert.IsNotNull(c.TakeExpunge()); Assert.AreEqual(500, c.Save.Bank); Assert.IsTrue(c.DefectorOpen, "greyed, not spent");
-            var d = AtDefector(2000, 10);
-            Assert.AreEqual("not enough scrap", d.TakeExpunge()); Assert.AreEqual(2000, d.Save.Crackdown); Assert.AreEqual(10, d.Save.Bank);
+            var c = AtDefector(0); Assert.AreEqual("no records to expunge", c.TakeExpunge()); Assert.IsTrue(c.DefectorOpen);
+            c = AtDefector(2000, 0); Assert.AreEqual("not enough scrap", c.TakeExpunge()); Assert.AreEqual(2000, c.Progress.Crack);
         }
 
         [Test] public void OneDealAVisit()
         {
-            var c = AtDefector(3000);
-            Assert.IsNull(c.TakeExpunge());
-            Assert.IsNotNull(c.TakePlans(c.PlansOffer()[0])); Assert.AreEqual(2000, c.Save.Crackdown);
-            var d = AtDefector(3000);
-            Assert.IsNull(d.TakePlans(d.PlansOffer()[0]));
-            Assert.IsNotNull(d.TakeExpunge()); Assert.AreEqual(4250, d.Save.Crackdown);
+            var c = AtDefector(2500); Assert.IsNull(c.TakeExpunge());
+            Assert.IsNotNull(c.TakeExpunge()); Assert.IsNotNull(c.TakePlans(0)); Assert.AreEqual(1500, c.Progress.Crack);
+        }
+
+        // ---- ranges
+
+        [Test] public void TheMeters_AreRangeChecked()
+        {
+            var c = InOp2();
+            c.Progress.Crack = -1; Assert.IsNotNull(c.Save.Validate(P)); c.Progress.Crack = CampaignSave.MaxCrack; Assert.IsNull(c.Save.Validate(P));
+            c.Progress.Crack = 0; c.Save.ClimbCrack = -1; Assert.IsNotNull(c.Save.Validate(P)); c.Save.ClimbCrack = 0;
+            c.Save.Records.PlansLore = Stops.ExposedMaskAll; Assert.IsNull(c.Save.Validate(P));
+            c.Save.Records.PlansLore = 1 << 8; Assert.IsNotNull(c.Save.Validate(P));
+            Assert.AreEqual(Stops.ExposedTypes, Collection.PlansLoreTypes); Assert.AreEqual(Stops.ExposedMaskAll, Collection.PlansLoreMaskAll);
+        }
+
+        [Test] public void StolenPlans_Clamp_AtTheGuard()
+        {
+            var c = AtDefector(CampaignSave.MaxCrack - 10); Assert.IsNull(c.TakePlans(c.PlansOffer()[0]));
+            Assert.AreEqual(CampaignSave.MaxCrack, c.Progress.Crack);
         }
     }
 }

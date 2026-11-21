@@ -211,8 +211,8 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(2, q.Run); Assert.AreEqual(1 << 1, q.StopDone); Assert.AreEqual(0b10011, q.Exposed); Assert.AreEqual(0b110000110, q.StallBought);
             Assert.AreEqual(2, q.Step); Assert.AreEqual(1, q.Checkpoint);
         }
-        // GDD-D154 (code version 15): flag bits 3 (the Wipe) and 4 (the Heat) are retired and refused; the campaign's Crackdown meter and the retry
-        // hold ride as two int32 at the end of the body
+        // GDD-D158 (code version 15): flag bits 3 (the Wipe) and 4 (the Heat) are retired and refused; the op's meter, the climb's and the
+        // Stolen plans lore ride as three int32 at the end of the body
         [Test] public void TheRetiredWipeAndHeatBits_AreRefused()
         {
             foreach (byte bit in new byte[] { 8, 16 })
@@ -231,32 +231,33 @@ namespace Metr0niks.Core.Tests
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), RulesProfile.Default, out var b));
             Assert.AreEqual(255, b.OpState.Exposed, "all eight types: Drone, Tick and Warden ride bits 5 to 7");
         }
-        [Test] public void AVersion15Code_RoundTripsTheCrackdownMeterAndTheRetryHold()
+        [Test] public void AVersion15Code_RoundTripsTheOpAndClimbMeters_AndThePlansLore()
         {
             Ops.ResetBuilt(); Stops.ResetBuilt();
             var c = new Campaign(Rich()); c.Progress.Take(1); Assert.IsNull(c.StartOp(2, 9));
-            c.Save.Crackdown = 4321; c.Progress.StepCrack = 2800;
+            c.Progress.Crack = 4321; c.Save.ClimbCrack = 777; c.Save.Records.PlansLore = 0b1000_0001;
             Assert.IsNull(c.Save.Validate(RulesProfile.Default));
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), RulesProfile.Default, out var b));
-            Assert.AreEqual(4321, b.Crackdown); Assert.AreEqual(2800, b.OpState.StepCrack);
+            Assert.AreEqual(4321, b.OpState.Crack); Assert.AreEqual(777, b.ClimbCrack); Assert.AreEqual(0b1000_0001, b.Records.PlansLore);
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(Rich()), RulesProfile.Default, out b));
-            Assert.AreEqual(0, b.Crackdown, "a new campaign's meter"); Assert.AreEqual(-1, b.OpState.StepCrack, "no hold outside an op");
+            Assert.AreEqual(0, b.OpState.Crack, "a new campaign's meter"); Assert.AreEqual(0, b.Records.PlansLore);
         }
-        [Test] public void TheCrackBytes_AreTheLastEightOfTheBody()
+        [Test] public void TheCrackBytes_AreTheLastTwelveOfTheBody()
         {
-            var s = Rich(); s.Crackdown = 1234;
+            var s = Rich(); s.ClimbCrack = 1234; s.Records.PlansLore = 5;
             var body = new List<byte>(System.Convert.FromBase64String(Pad(CampaignCode.Encode(s).Substring(4)))); body.RemoveRange(body.Count - 4, 4);
-            Assert.AreEqual(8, CampaignCode.CrackBytes);
-            Assert.AreEqual(1234, System.BitConverter.ToInt32(body.ToArray(), body.Count - 8), "the meter");
-            Assert.AreEqual(-1, System.BitConverter.ToInt32(body.ToArray(), body.Count - 4), "the hold (none)");
+            Assert.AreEqual(12, CampaignCode.CrackBytes);
+            Assert.AreEqual(0, System.BitConverter.ToInt32(body.ToArray(), body.Count - 12), "the op meter (no op)");
+            Assert.AreEqual(1234, System.BitConverter.ToInt32(body.ToArray(), body.Count - 8), "the climb's");
+            Assert.AreEqual(5, System.BitConverter.ToInt32(body.ToArray(), body.Count - 4), "the plans lore");
         }
-        [Test] public void ACodeWithAMeterOutOfRange_OrAHoldOutsideAnOp_IsRefused()
+        [Test] public void ACodeWithAMeterOutOfRange_AnOpMeterOutsideAnOp_OrUnknownLore_IsRefused()
         {
-            var s = Rich(); s.Crackdown = CampaignSave.MaxCrackdown + 1;
+            var s = Rich(); s.ClimbCrack = -1;
             StringAssert.Contains("not a valid campaign", CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out _));
-            s = Rich(); s.Crackdown = -1;
+            s = Rich(); s.OpState.Crack = 300;
             StringAssert.Contains("not a valid campaign", CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out _));
-            s = Rich(); s.OpState.StepCrack = 300;
+            s = Rich(); s.Records.PlansLore = 1 << 8;
             StringAssert.Contains("not a valid campaign", CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out _));
         }
 

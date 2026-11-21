@@ -236,20 +236,21 @@ namespace Metr0niks.Core.Tests
             c.Progress.Take(1); c.Progress.Take(2); Assert.IsNotNull(c.StartOp(3)); Assert.AreEqual(0, c.Progress.Run, "its district is not built");
         }
 
-        [Test] public void ADeath_NeverMovesTheRunCount_NorTheStopsType()
+        // GDD-D158 (4): a lost mission loses the op, and the restarted op is a new run whose stops draw anew
+        [Test] public void ALostOp_IsANewRun()
         {
             BuildAllTypes();
             var c = Fresh(); c.Progress.Take(1); Assert.IsNull(c.StartOp(2, 5)); Assert.IsNull(Extract(c));
-            int run = c.Progress.Run; var type = c.CurrentStop;
-            Assert.IsNull(c.LeaveRestStop()); c.BeginRaid(); c.LoseRaid();
-            Assert.AreEqual(run, c.Progress.Run); Assert.AreEqual(type, c.CurrentStop, "the stop met again is the same type");
+            int run = c.Progress.Run;
+            Assert.IsNull(c.LeaveRestStop()); c.BeginRaid(); c.LoseOp();
+            Assert.AreEqual(run + 1, c.Progress.Run); Assert.AreEqual(0, c.Progress.Step); Assert.AreEqual(0, c.Progress.StopDone);
         }
 
-        [Test] public void ACrash_NeverMovesTheRunCount()
+        [Test] public void ACrash_LosesTheOp_AsANewRun()   // GDD-D158 (4): a crash is a wipe
         {
             var c = Fresh(); c.Progress.Take(1); Assert.IsNull(c.StartOp(2, 5)); Assert.IsNull(Extract(c)); Assert.IsNull(c.LeaveRestStop());
             int run = c.Progress.Run; c.BeginRaid(5, 2, 2);
-            Assert.IsTrue(c.ResolveInterrupted()); Assert.AreEqual(run, c.Progress.Run);
+            Assert.IsTrue(c.ResolveInterrupted()); Assert.AreEqual(run + 1, c.Progress.Run); Assert.AreEqual(0, c.Progress.Step);
         }
 
         [Test] public void AQuitAndResume_NeverMovesTheRunCount_NorTheStopsType()

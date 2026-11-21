@@ -63,10 +63,10 @@ namespace Metr0niks.Core.Tests
         [Test] public void Unlocks_NeverRelock_AfterADeathALeftOpOrAReplay()
         {
             var c = WithTaken(1);
-            Assert.IsNull(c.StartOp(2)); c.BeginRaid(); c.LoseRaid();
+            Assert.IsNull(c.StartOp(2)); c.BeginRaid(); c.LoseOp();
             Assert.AreEqual(Bits(1, 2, 3), c.Progress.Unlocked);
             Assert.IsNull(c.LeaveOp()); Assert.AreEqual(Bits(1, 2, 3), c.Progress.Unlocked); Assert.AreEqual(Bits(1), c.Progress.Done);
-            Assert.IsNull(c.StartOp(1)); Assert.IsTrue(c.Progress.Sweep); c.BeginRaid(); c.LoseRaid();   // a Sweep of op 1, lost
+            Assert.IsNull(c.StartOp(1)); Assert.IsTrue(c.Progress.Sweep); c.BeginRaid(); c.LoseOp();   // a Sweep of op 1, lost
             Assert.AreEqual(Bits(1, 2, 3), c.Progress.Unlocked); Assert.AreEqual(Bits(1), c.Progress.Done);
             c.BeginRaid(); Assert.IsNull(Extract(c, 10, 50));   // the Sweep extracted
             Assert.AreEqual(Bits(1, 2, 3), c.Progress.Unlocked); Assert.AreEqual(Bits(1), c.Progress.Done);
@@ -133,24 +133,26 @@ namespace Metr0niks.Core.Tests
             Assert.IsTrue(c.Progress.IsDone(2));
         }
 
-        [Test] public void ADeathInTheConvoy_ResumesAtTheOpsStart_AtFullArmour()
+        [Test] public void ADeathInTheConvoy_LosesTheOp_BackToItsStartAtFullArmour()
         {
-            var c = WithTaken(1); c.StartOp(2); c.BeginRaid(); c.LoseRaid();
+            var c = WithTaken(1); c.StartOp(2); int run = c.Progress.Run; c.BeginRaid(); c.LoseOp();
             Assert.AreEqual(0, c.Progress.Step); Assert.AreEqual(0, c.Progress.Checkpoint); Assert.AreEqual(StepKind.Convoy, c.CurrentStep);
-            Assert.AreEqual(Full, c.ArmorNow()); Assert.IsNull(c.Save.Validate(P));
+            Assert.AreEqual(Full, c.ArmorNow()); Assert.AreEqual(run + 1, c.Progress.Run, "a new run: the stops draw anew"); Assert.IsNull(c.Save.Validate(P));
         }
 
-        [Test] public void ADeathInTheStrike_ResumesAtTheFirstUnknownStop_WithThatArmour()
+        // GDD-D158 (4): a stop is no longer a death checkpoint; a lost mission loses the op, the bank stays
+        [Test] public void ADeathInTheStrike_LosesTheOp_TheBankStays()
         {
             var c = WithTaken(1); c.Save.Bank = 30; c.StartOp(2);
             c.BeginRaid(); Assert.IsNull(Extract(c, 20, 37.2f));   // the Convoy, out with 37.2 armour
-            Assert.AreEqual(StepKind.Unknown, c.CurrentStep); Assert.AreEqual(1, c.Progress.Checkpoint); Assert.AreEqual(38, c.ArmorNow());
+            Assert.AreEqual(StepKind.Unknown, c.CurrentStep); Assert.AreEqual(38, c.ArmorNow());
             int bank = c.Save.Bank; Assert.AreEqual(50, bank);
             Assert.IsNull(c.LeaveRestStop()); Assert.AreEqual(StepKind.Strike, c.CurrentStep);
-            c.BeginRaid(); c.LoseRaid();
-            Assert.AreEqual(1, c.Progress.Step); Assert.AreEqual(StepKind.Unknown, c.CurrentStep); Assert.AreEqual(38, c.ArmorNow());
+            c.BeginRaid(); c.LoseOp();
+            Assert.AreEqual(0, c.Progress.Step); Assert.AreEqual(StepKind.Convoy, c.CurrentStep); Assert.AreEqual(Full, c.ArmorNow());
             Assert.AreEqual(bank, c.Save.Bank, "what was banked before the death stays"); Assert.IsTrue(c.Progress.InOp);
-            Assert.IsNull(c.StartOp(2), "relaunching resumes the op"); Assert.AreEqual(1, c.Progress.Step); Assert.AreEqual(38, c.ArmorNow());
+            Assert.IsTrue(c.Progress.StepPaid(2, 0), "the paid Convoy stays paid: its replay pays at Sweep rates");
+            Assert.IsNull(c.StartOp(2), "relaunching resumes the op at its start"); Assert.AreEqual(0, c.Progress.Step);
         }
 
         [Test] public void AStepReplayedAfterAResume_PaysSweepPayAndNoCrate()
@@ -158,7 +160,7 @@ namespace Metr0niks.Core.Tests
             var c = WithTaken(1, 2, 3); c.StartOp(4);   // Sabotage, Convoy, ?, Sabotage, ?, Uplink: two missions before the first stop
             int bank = c.Save.Bank;
             Assert.IsNull(Extract(c, 100, Full)); Assert.AreEqual(bank + 100, c.Save.Bank, "the Strike pays in full once");
-            c.BeginRaid(); c.LoseRaid(); Assert.AreEqual(0, c.Progress.Step, "the Convoy death resumes at the op's start");
+            c.BeginRaid(); c.LoseOp(); Assert.AreEqual(0, c.Progress.Step, "the Convoy death resumes at the op's start");
             Assert.IsFalse(c.StepPaysFull()); Assert.AreEqual(0UL, c.ToLoadout().CratePool);
             Assert.IsNull(Extract(c, 100, Full, SalvageRules.PartItem("rail")));
             Assert.AreEqual(bank + 100 + (int)System.Math.Floor(100 * P.SweepPay + 0.5f), c.Save.Bank, "the replayed Strike pays at Sweep rates");
@@ -167,13 +169,13 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(bank + 110 + (int)System.Math.Floor(100 * P.SweepPay + 0.5f), c.Save.Bank);
         }
 
-        [Test] public void ARaidLeftMidWayInAnOp_IsThatRaidLost_AndResumesAtTheCheckpoint()
+        [Test] public void ARaidLeftMidWayInAnOp_IsACrash_AndLosesTheOp()
         {
             var c = WithTaken(1); c.StartOp(2);
-            Extract(c, 0, 40); c.LeaveRestStop(); c.BeginRaid();
+            Extract(c, 0, 40); c.LeaveRestStop(); c.BeginRaid(2, 2, c.Progress.Step);
             int levelBefore = c.Save.Level;
             Assert.IsTrue(c.ResolveInterrupted());
-            Assert.IsFalse(c.Save.InRaid); Assert.AreEqual(1, c.Progress.Step); Assert.AreEqual(40, c.ArmorNow());
+            Assert.IsFalse(c.Save.InRaid); Assert.AreEqual(0, c.Progress.Step); Assert.AreEqual(Full, c.ArmorNow());
             Assert.AreEqual(levelBefore, c.Save.Level, "no climb level reset inside an op");
         }
 
@@ -197,29 +199,30 @@ namespace Metr0niks.Core.Tests
 
         // ---- GDD-D153: the Unknown stop is the checkpoint, and its one choice a run survives a death
 
-        [Test] public void EveryUnknownStop_IsTheCheckpoint_ReachingItSavesTheOpThere()
+        [Test] public void AnUnknownStop_IsNoDeathCheckpoint_ButAQuitThereKeepsTheOp()
         {
             var c = WithTaken(1, 2, 3); c.StartOp(4);   // Sabotage, Convoy, ?, Sabotage, ?, Uplink
             Extract(c, 0, 50); Extract(c, 0, 44);
-            Assert.AreEqual(StepKind.Unknown, c.CurrentStep); Assert.AreEqual(2, c.Progress.Checkpoint); Assert.AreEqual(44, c.Progress.CheckpointArmor);
+            Assert.AreEqual(StepKind.Unknown, c.CurrentStep); Assert.AreEqual(2, c.Progress.Checkpoint);
+            Assert.IsNull(c.QuitAtRestStop()); Assert.IsNull(c.StartOp(4)); Assert.AreEqual(2, c.Progress.Step, "a quit at the stop keeps the op there"); Assert.AreEqual(44, c.ArmorNow());
             c.LeaveRestStop(); Extract(c, 0, 30);
-            Assert.AreEqual(4, c.Progress.Checkpoint, "the second stop is the checkpoint too"); Assert.AreEqual(30, c.ArmorNow());
-            c.LeaveRestStop(); c.BeginRaid(); c.LoseRaid();
-            Assert.AreEqual(4, c.Progress.Step); Assert.AreEqual(StepKind.Unknown, c.CurrentStep); Assert.AreEqual(30, c.ArmorNow());
+            Assert.IsNull(c.StartOp(4)); Assert.AreEqual(4, c.Progress.Step); Assert.AreEqual(30, c.ArmorNow());
+            c.LeaveRestStop(); c.BeginRaid(); c.LoseOp();
+            Assert.AreEqual(0, c.Progress.Step, "a death at step 5 starts the op over"); Assert.AreEqual(Full, c.ArmorNow());
             Assert.IsNull(c.Save.Validate(P));
         }
 
-        [Test] public void StopDone_SurvivesADeathAndAResume_AndClearsOnANewStart()
+        [Test] public void StopDone_SurvivesAResume_AndClearsOnALostOpOrANewStart()
         {
             var c = WithTaken(1); c.StartOp(2); Extract(c, 0, 40);
             Assert.AreEqual(StopType.Chapel, c.CurrentStop); Assert.IsFalse(c.Progress.StopAnswered(1));
             Assert.IsNotNull(c.VowOffer()); Assert.IsNull(c.SkipVow());
             Assert.IsTrue(c.Progress.StopAnswered(1)); Assert.IsNull(c.VowOffer(), "one choice a visit");
-            c.LeaveRestStop(); c.BeginRaid(); c.LoseRaid();
-            Assert.AreEqual(1, c.Progress.Step); Assert.IsTrue(c.Progress.StopAnswered(1), "a death keeps the choice"); Assert.IsNull(c.VowOffer());
             var back = UnityEngine.JsonUtility.FromJson<CampaignSave>(UnityEngine.JsonUtility.ToJson(c.Save)); back.Migrate();
             var d = new Campaign(back, P); Assert.IsNull(d.StartOp(2), "relaunch resumes");
             Assert.IsTrue(d.Progress.StopAnswered(1), "a quit and resume keeps it"); Assert.IsNull(d.VowOffer());
+            d.LeaveRestStop(); d.BeginRaid(); d.LoseOp();
+            Assert.AreEqual(0, d.Progress.StopDone, "GDD-D158 (4): a lost op drops its stop choices");
             Assert.IsNull(d.LeaveOp()); Assert.AreEqual(0, d.Progress.StopDone, "leaving the op drops the run's choices");
             Assert.IsNull(d.StartOp(2)); Extract(d, 0, 40);
             Assert.IsFalse(d.Progress.StopAnswered(1), "starting the op again resets its stops"); Assert.IsNull(d.Save.Validate(P));
@@ -279,7 +282,7 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(bank + (int)System.Math.Floor(100 * P.SweepPay + 0.5f), c.Save.Bank);
             var gone = Out(c, 100, Full); gone.Present = false;
             Assert.IsNotNull(c.CompleteRaid(gone)); Assert.AreEqual(5, c.Progress.Step); Assert.AreEqual(bank + (int)System.Math.Floor(100 * P.SweepPay + 0.5f), c.Save.Bank, "not there, nothing banked");
-            c.BeginRaid(); c.LoseRaid(false); Assert.AreEqual(5, c.Progress.Step, "a death in someone else's op moves nothing");
+            c.BeginRaid(); c.LoseOp(false); Assert.AreEqual(5, c.Progress.Step, "a death in someone else's op moves nothing");
         }
 
         // ---- armour
@@ -301,7 +304,7 @@ namespace Metr0niks.Core.Tests
             var c = WithTaken(1); c.Save.Bank = P.MaxBank; Assert.IsTrue(c.CanRefit(), "between ops");
             Assert.IsNull(c.Buy("slag")); Assert.IsNull(c.Fit(Slot.Core, Parts.Starter[(int)Slot.Core])); Assert.IsNull(c.Fit(Slot.Core, "slag"));
             Assert.IsNull(c.StartOp(2)); Assert.IsTrue(c.CanRefit(), "started, nothing extracted: the op has not begun (a death at step 0 retries here)");
-            c.BeginRaid(); c.LoseRaid(); Assert.IsTrue(c.CanRefit(), "a death at the start retries from the garage");
+            c.BeginRaid(); c.LoseOp(); Assert.IsTrue(c.CanRefit(), "a death at the start retries from the garage");
             Extract(c, 0, Full - 20); Assert.IsFalse(c.CanRefit());          // op 2's first raid paid: now at its first stop (a Chapel)
             int bank = c.Save.Bank; string fitted = c.FittedIn(Slot.Core);
             Assert.AreEqual(Campaign.RefitRefused, c.Buy("slag2"), "buy"); Assert.AreEqual(Campaign.RefitRefused, c.Fit(Slot.Core, Parts.Starter[(int)Slot.Core]), "fit");
@@ -311,7 +314,7 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(bank, c.Save.Bank); Assert.AreEqual(fitted, c.FittedIn(Slot.Core), "nothing changed");
             Assert.IsNull(c.SafehouseRepair(4), "the rest stop repairs");
             c.LeaveRestStop(); Assert.IsFalse(c.CanRefit(), "still mid-op after the stop");
-            c.BeginRaid(); c.LoseRaid(); Assert.IsFalse(c.CanRefit(), "a death back to the rest stop is still mid-op");
+            c.BeginRaid(); c.LoseOp(); Assert.IsTrue(c.CanRefit(), "GDD-D158: a lost op starts over, so the garage refits again");
             c.LeaveOp(); Assert.IsTrue(c.CanRefit(), "leaving the op opens the garage again");
         }
 
@@ -354,8 +357,8 @@ namespace Metr0niks.Core.Tests
             Assert.IsNull(c.SafehouseRepair(1000)); Assert.AreEqual(Full, c.ArmorNow());
             Assert.AreEqual(98 - c.SafehouseRepairPrice(missing), c.Save.Bank, "only the missing armour is paid for");
             Assert.IsNotNull(c.SafehouseRepair(5), "armour is full");
-            c.LeaveRestStop(); c.BeginRaid(); c.LoseRaid();
-            Assert.AreEqual(Full, c.ArmorNow(), "the checkpoint keeps the paid repair");
+            c.LeaveRestStop(); c.BeginRaid(); c.LoseOp();
+            Assert.AreEqual(Full, c.ArmorNow(), "a lost op starts over at full armour");
         }
 
         [Test] public void ThirtyFourOnePointRepairs_AreNotFree()
@@ -444,24 +447,24 @@ namespace Metr0niks.Core.Tests
             q.Step = 4; Assert.IsNotNull(c.Save.Validate(P), "a first run past raid steps that never paid"); q.Step = 0;
             Assert.IsNull(c.Save.Validate(P));
             c.LeaveOp(); q.Step = 1; Assert.IsNotNull(c.Save.Validate(P), "a step outside an op"); q.Step = 0;
-            q.StepCrack = 300; Assert.IsNotNull(c.Save.Validate(P), "a retry hold outside an op"); q.StepCrack = -1;
+            q.Crack = 300; Assert.IsNotNull(c.Save.Validate(P), "an op meter outside an op"); q.Crack = 0;
             q.StopDone = 2; Assert.IsNotNull(c.Save.Validate(P), "a stop choice outside an op"); q.StopDone = 0;
-            q.Exposed = 3; Assert.IsNull(c.Save.Validate(P), "the exposed types outlive the op"); q.Exposed = 0;
-            c.Save.Crackdown = 5000; Assert.IsNull(c.Save.Validate(P), "the campaign meter lives outside any op"); c.Save.Crackdown = 0;
+            q.Exposed = 3; Assert.IsNotNull(c.Save.Validate(P), "GDD-D158 (5), EX-5: the Stolen plans end with the op"); q.Exposed = 0;
+            c.Save.ClimbCrack = 5000; Assert.IsNull(c.Save.Validate(P), "the climb's clock lives outside any op"); c.Save.ClimbCrack = 0;
             c.Save.OpState = null; Assert.IsNotNull(c.Save.Validate(P));
         }
 
         [Test] public void TheSave_RoundTripsThroughJsonUtility_MidOp()
         {
             var c = WithTaken(1); c.StartOp(2, 777); Extract(c, 12, 41); c.Progress.CrateOps = Ops.Bit(1);
-            c.Progress.StopDone = 1 << 1; c.Progress.StepCrack = 1234; c.Progress.Exposed = 0b11110110; c.Progress.StallBought = 0b011;
-            c.Save.Crackdown = 2345; c.Save.InRaidCrack = 77;
+            c.Progress.StopDone = 1 << 1; c.Progress.Crack = 1234; c.Progress.Exposed = 0b11110110; c.Progress.StallBought = 0b011;
+            c.Save.ClimbCrack = 2345; c.Save.Records.PlansLore = 0b101;
             var json = UnityEngine.JsonUtility.ToJson(c.Save);
             StringAssert.Contains(Cur, json); StringAssert.Contains("\"OpState\":", json);
             var back = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); back.Migrate();
             Assert.IsNull(back.Validate(P));
             AssertSame(c.Progress, back.OpState);
-            Assert.AreEqual(2345, back.Crackdown); Assert.AreEqual(77, back.InRaidCrack);
+            Assert.AreEqual(2345, back.ClimbCrack); Assert.AreEqual(0b101, back.Records.PlansLore);
         }
 
         static void AssertSame(OpProgress q, OpProgress p)
@@ -469,11 +472,11 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual((q.Done, q.Unlocked, q.Op, q.Step, q.Checkpoint, q.CarriedArmor, q.CheckpointArmor, q.Sweep, q.InOp),
                             (p.Done, p.Unlocked, p.Op, p.Step, p.Checkpoint, p.CarriedArmor, p.CheckpointArmor, p.Sweep, p.InOp));
             Assert.AreEqual((q.CrateOps, q.OpSeed, q.SeedBase, q.Run), (p.CrateOps, p.OpSeed, p.SeedBase, p.Run));
-            Assert.AreEqual((q.StopDone, q.StepCrack, q.Exposed, q.StallBought), (p.StopDone, p.StepCrack, p.Exposed, p.StallBought));
+            Assert.AreEqual((q.StopDone, q.Crack, q.Exposed, q.StallBought), (p.StopDone, p.Crack, p.Exposed, p.StallBought));
             CollectionAssert.AreEqual(q.Paid, p.Paid);
         }
 
-        static readonly string Cur = "\"Version\":" + CampaignSave.CurrentVersion;   // the version JsonUtility writes today (10 since GDD-D154)
+        static readonly string Cur = "\"Version\":" + CampaignSave.CurrentVersion;   // the version JsonUtility writes today (10 since GDD-D158)
         static string WithoutOps(string json) => System.Text.RegularExpressions.Regex.Replace(json, ",?\"OpState\":\\{[^}]*\\}", "");
 
         [Test] public void AVersion3File_Loads_WithOp1Unlocked_AndDoneWhenThePilotHasExtracted()
@@ -516,7 +519,7 @@ namespace Metr0niks.Core.Tests
         [Test] public void ACode_RoundTripsTheOpBlock()
         {
             var c = WithTaken(1); c.StartOp(2, 777); Extract(c, 12, 41); c.Progress.CrateOps = Ops.Bit(1); c.SkipVow(); c.LeaveRestStop();
-            c.Progress.StepCrack = 2800; c.Progress.Exposed = 0b11001; c.Progress.StallBought = 0b101;
+            c.Progress.Crack = 2800; c.Progress.Exposed = 0b11001; c.Progress.StallBought = 0b101;
             Assert.AreEqual(1 << 1, c.Progress.StopDone); Assert.Greater(c.Progress.Run, 1, "WithTaken ran op 1 first");
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var b));
             AssertSame(c.Progress, b.OpState);

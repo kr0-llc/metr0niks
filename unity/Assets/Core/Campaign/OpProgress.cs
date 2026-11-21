@@ -13,8 +13,8 @@ namespace Metr0niks.Core
     // death, a quit, a resume or a code load), which with OpSeed and the step fixes each stop's type (Stops.TypeAt). StopDone holds, by
     // step, the stops of this run whose one choice was made (a vow taken or walked on, a deal); it replaces the per-op VowAsked and clears
     // when the op is started again. Exposed (slice 2: the State unit types the Stolen plans exposed, a bit each, for the rest of the campaign)
-    // and StallBought (slice 3: the Night Bazaar goods bought at the checkpoint stop, a bit per good, Stops.GoodCount). GDD-D154 (save 10):
-    // StepCrack, the campaign Crackdown meter at the start of this step's first try (-1 none), the retry hold (Campaign.CrackHoldFor).
+    // and StallBought (slice 3: the Night Bazaar goods bought at the checkpoint stop, a bit per good, Stops.GoodCount). GDD-D158 (save 10):
+    // Crack, this op's Crackdown clock (0 at every fresh start, gone with the op); Exposed now lasts only to the end of the op (EX-5).
     // Public fields only so JsonUtility reads and writes it.
     [Serializable]
     public sealed class OpProgress
@@ -30,8 +30,8 @@ namespace Metr0niks.Core
         public int SeedBase;                        // drawn once, at the first op ever started, and kept for good (0: not drawn yet)
         public int Run;                             // GDD-D153: the campaign's run count; the run in progress is run Run (0: no op ever started)
         public int StopDone;                        // GDD-D153 (4): bit n set when route step n's stop choice was made in this run
-        public int Exposed;                         // GDD-D153 (8), slice 2: the exposed State unit types (Stops.ExposedMaskAll); outlives ops
-        public int StepCrack = -1;                  // GDD-D154 retry hold: the meter at the start of this step's first try (-1 none); set by Campaign.BeginRaid, kept by a death, reset when an extract moves the step and by Clear
+        public int Exposed;                         // GDD-D153 (8), GDD-D158 (5): the State unit types this op's Stolen plans exposed (Stops.ExposedMaskAll); cleared with the op
+        public int Crack;                           // GDD-D158 (1): this op's Crackdown meter, 0..CampaignSave.MaxCrack; 0 at StartOp, gone with Clear and a lost op
         public int StallBought;                     // GDD-D153 (7), slice 3: the Bazaar goods bought at the checkpoint stop, a bit per good (Stops.StallMaskAll)
 
         public static OpProgress Fresh() => new OpProgress { Unlocked = Ops.Bit(Ops.FirstLight) };
@@ -68,15 +68,15 @@ namespace Metr0niks.Core
             Unlocked |= Ops.UnlockedBy(Done);
         }
 
-        // Leaves the op (finished or left). Done, Unlocked, Paid, CrateOps, SeedBase, Run and Exposed are kept; this run's stop choices, the
-        // stall's buys and the retry hold go (GDD-D153: starting it again resets its stops; GDD-D154: the campaign meter lives in CampaignSave).
+        // Leaves the op (finished or left). Done, Unlocked, Paid, CrateOps, SeedBase and Run are kept; this run's stop choices, the stall's
+        // buys, the op's Crackdown and its Stolen plans go (GDD-D153: starting it again resets its stops; GDD-D158 (1), (5)).
         public void Clear()
         {
             InOp = false; Sweep = false;
             Op = 0; Step = 0; Checkpoint = 0;
             CarriedArmor = 0; CheckpointArmor = 0;
             OpSeed = 0;
-            StopDone = 0; StallBought = 0; StepCrack = -1;
+            StopDone = 0; StallBought = 0; Crack = 0; Exposed = 0;
         }
 
         // The highest armour any save may carry: the profile's base armour at the stat bar's cap. CampaignSave.Validate also
@@ -96,7 +96,7 @@ namespace Metr0niks.Core
             if (Run < 0) return "negative run count";
             if ((Exposed & ~Stops.ExposedMaskAll) != 0) return "an unknown unit type is exposed";
             if ((StallBought & ~Stops.StallMaskAll) != 0) return "an unknown Bazaar good is marked bought";
-            if (StepCrack < -1 || StepCrack > CampaignSave.MaxCrackdown) return "the retry hold is out of range";
+            if (Crack < 0 || Crack > CampaignSave.MaxCrack) return "the op's Crackdown is out of range";
             int cap = ArmorCap(rules);
             if (CarriedArmor < 0 || CheckpointArmor < 0) return "negative armour";
             if (CarriedArmor > cap || CheckpointArmor > cap) return "armour above the mech's maximum";
@@ -104,7 +104,7 @@ namespace Metr0niks.Core
             {
                 if (Op != 0 || Step != 0 || Checkpoint != 0 || Sweep || OpSeed != 0) return "op progress is set outside an op";
                 if (StopDone != 0 || StallBought != 0) return "a stop choice is set outside an op";
-                if (StepCrack != -1) return "a retry hold is set outside an op";
+                if (Crack != 0 || Exposed != 0) return "an op's Crackdown or Stolen plans are set outside an op";
                 return null;
             }
             var def = Ops.Get(Op);

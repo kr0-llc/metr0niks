@@ -116,11 +116,10 @@ namespace Metr0niks.Core
         public int ChargePay = 25;               // Strike: scrap per charge planted (slice 5 reads it)
         public int QuietPay = 15;                // Strike: quiet bonus for a charge planted with no alert at its site (slice 5 reads it)
 
-        // ---- the solo raid's campaign inputs, built by Campaign.StopRules (a co-op raid takes CrackStart and CrackHold from RaidSetup instead).
+        // ---- the solo raid's campaign inputs, built by Campaign.StopRules (a co-op raid takes CrackStart from RaidSetup instead).
         // The defaults change nothing and hash nothing (Raid.HashCrackdown hashes them only when set), so every golden and replay stays as it was.
         public int WeakPoints;                   // GDD-D153 (8): State unit types the Stolen plans exposed (Stops.Unit bits): about 1 in Stops.PlansOneIn mobs of one carry a marker (Enemy.Exposed) and take x Stops.PlansDamage, after Trace
-        public int CrackStart;                   // GDD-D154: the campaign's Crackdown meter at the start of the raid (CampaignSave.Crackdown); its tier is set silently on the first tick
-        public int CrackHold = -1;               // GDD-D154 retry hold (q-crack-retry): patrols play at no more than the tier of these points (-1 none); the meter and its tier climb as normal
+        public int CrackStart;                   // GDD-D158: the op's (or the climb's) Crackdown meter at the start of the raid (Campaign.CrackNow); its tier is set silently on the first tick
 
         public bool Has(Features f) => (Features & f) == f;
 

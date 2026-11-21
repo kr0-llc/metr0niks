@@ -188,39 +188,42 @@ namespace Metr0niks.Core
         public void BeginRaid(int seed = 0) => BeginRaid(seed, 0, 0);   // unstamped: a crash keeps the pre-6a rule
 
         // The same, stamped with the op step the raid plays (opId -1: a climb or dev raid), so a crash resolves the right way (EX-7).
-        // GDD-D154: the in-raid gain starts at 0, and the first try of this pilot's own op step records the meter it starts at (StepCrack,
-        // the retry hold): crackStart is the raid's start meter (a co-op room's, RaidSetup.CrackStart), -1 this save's own Crackdown.
-        public void BeginRaid(int seed, int opId, int opStep, int crackStart = -1)
+        // GDD-D158 (7): a climb raid at level 1 starts the climb's clock fresh.
+        public void BeginRaid(int seed, int opId, int opStep)
         {
             Save.InRaid = true; Save.InRaidLevel = Save.Level;
             Save.InRaidOp = opId; Save.InRaidStep = opStep;
-            Save.InRaidCrack = 0;
-            var p = Save.OpState;
-            if (opId > 0 && p != null && p.InOp && p.Op == opId && p.Step == opStep && p.StepCrack < 0)
-                p.StepCrack = Math.Max(0, Math.Min(CampaignSave.MaxCrackdown, crackStart < 0 ? Save.Crackdown : crackStart));
+            if (opId < 0 && Save.Level <= 1) Save.ClimbCrack = 0;
             if (SeedCode.IsValid(seed)) Save.ClimbSeed = seed;
         }
 
-        // ---- the campaign Crackdown meter (GDD-D154, Accepted by kr0 2026-11-21: "like risk of rain 2")
+        // ---- the Crackdown clock (GDD-D158, Accepted by kr0 2026-11-21: "it's like risk of rain. during the op. the op ends and we're done")
 
-        /// <summary>Adds a mission's gain (or the Stolen plans' jump) to the campaign meter, clamped to CampaignSave.MaxCrackdown. A gain of 0
-        /// or less adds nothing: only Expunge records lowers the meter.</summary>
-        public void AddCrackdown(int gained)
-        {
-            if (gained <= 0) return;
-            Save.Crackdown = (int)Math.Min(CampaignSave.MaxCrackdown, (long)Math.Max(0, Save.Crackdown) + gained);
-        }
+        /// <summary>The climb's clock as the next climb raid starts it: 0 at level 1 (the climb starts over), else what the last climb raid left.</summary>
+        public int ClimbCrackNow => Save.Level <= 1 ? 0 : Math.Max(0, Math.Min(CampaignSave.MaxCrack, Save.ClimbCrack));
 
-        /// <summary>q-crack-retry (built at its default, one branch): a retry of an op step after a death plays its patrols at no more than the
-        /// tier of the meter its first try started at, so a retry is never harder in patrols than the try that failed. False: no hold.</summary>
-        public const bool RetryHold = true;
+        /// <summary>The meter this pilot's next solo raid starts at: the op's in an op, else the climb's.</summary>
+        public int CrackNow { get { var p = Save.OpState; return p != null && p.InOp ? Math.Max(0, Math.Min(CampaignSave.MaxCrack, p.Crack)) : ClimbCrackNow; } }
 
-        /// <summary>The retry hold for a raid of this op step (RulesProfile.CrackHold): the meter the step's first try started at, or -1 (none:
-        /// the first try, a new step, a climb, another pilot's op). Read before BeginRaid, which records the first try's.</summary>
-        public int CrackHoldFor(int opId, int opStep)
+        /// <summary>The meter for a room playing this op (opId > 0; -1 the climb): this pilot's op meter when its own op is that op, the climb's
+        /// clock for a climb room, else -1 (this pilot's meter does not count: exploit-hunter EX-2).</summary>
+        public int CrackFor(int opId)
         {
             var p = Save.OpState;
-            return RetryHold && opId > 0 && p != null && p.InOp && p.Op == opId && p.Step == opStep && p.StepCrack >= 0 ? p.StepCrack : -1;
+            if (opId > 0) return p != null && p.InOp && p.Op == opId ? Math.Max(0, Math.Min(CampaignSave.MaxCrack, p.Crack)) : -1;
+            return opId < 0 ? ClimbCrackNow : -1;
+        }
+
+        /// <summary>A mission's end (extract, death or quit, before the loss is applied): the meter the raid ended at (a co-op room's end meter
+        /// for every pilot whose own op is the room's op, EX-2) becomes this op's meter, or the climb's for a climb raid (opId -1). A raid of
+        /// another pilot's op, or one unstamped (0), touches neither. True when a meter was set.</summary>
+        public bool EndCrack(int opId, int end)
+        {
+            end = Math.Max(0, Math.Min(CampaignSave.MaxCrack, end));
+            var p = Save.OpState;
+            if (opId > 0) { if (p == null || !p.InOp || p.Op != opId) return false; p.Crack = end; return true; }
+            if (opId < 0) { Save.ClimbCrack = end; return true; }
+            return false;
         }
 
         // An extract: the player banks its wallet, its fitted non-starter parts wear by WearShare x damage taken / max armour,
@@ -246,16 +249,15 @@ namespace Metr0niks.Core
         }
 
         // On load: a raid left without an end event counts as a death. A raid stamped with an op step (BeginRaid's opId > 0) is that raid
-        // lost: this pilot's own step resumes the op at its checkpoint (TDD-D40, GDD-D124), anyone else's (a guest in another pilot's op)
-        // counts the death and moves nothing (LoseRaid(false), EX-7). A climb or dev raid (-1) is the climb's death. A file from before
+        // lost: in this pilot's own step the op is lost (GDD-D158 (4): a crash is a wipe; LoseOp), anyone else's (a guest in another pilot's op)
+        // counts the death and moves nothing (LoseOp(false), EX-7). A climb or dev raid (-1) is the climb's death. A file from before
         // slice 6a (0) keeps the old rule: inside an op the op's raid, else the climb's.
         public bool ResolveInterrupted()
         {
             if (!Save.InRaid) return false;
-            AddCrackdown(Save.InRaidCrack); Save.InRaidCrack = 0;   // GDD-D154, EX-5: the crash banks the gain written so far (each tier event and every 60 s)
             var p = Save.OpState;
-            if (Save.InRaidOp > 0) LoseRaid(p != null && p.InOp && p.Op == Save.InRaidOp && p.Step == Save.InRaidStep);
-            else if (Save.InRaidOp == 0 && p != null && p.InOp) LoseRaid();
+            if (Save.InRaidOp > 0) LoseOp(p != null && p.InOp && p.Op == Save.InRaidOp && p.Step == Save.InRaidStep);
+            else if (Save.InRaidOp == 0 && p != null && p.InOp) LoseOp();
             else Lose();
             return true;
         }
@@ -354,8 +356,7 @@ namespace Metr0niks.Core
             if (p.InOp)
             {
                 if (p.Op != id) return $"op {p.Op} is in progress";
-                p.Step = p.Checkpoint; p.CarriedArmor = p.CheckpointArmor;
-                return null;
+                return null;   // GDD-D158 (4): a quit at a stop or the city map keeps the op where it stands (no checkpoint rewind)
             }
             if (!Ops.DistrictBuilt(op.District)) return "not built yet: its district is not in this build";   // GDD-D153 (1): only built districts start
             var unbuilt = Ops.FirstUnbuilt(id);   // no stand-ins (kr0 2026-11-18): an op with a step kind that is not built yet is not startable
@@ -405,7 +406,7 @@ namespace Metr0niks.Core
             BankExtract(res, sweep: !full);
             if (full) p.MarkPaid(op.Id, p.Step);
             if (res.CrateItem != 0) p.CrateOps |= Ops.Bit(op.Id);
-            p.Step++; p.StepCrack = -1;   // GDD-D154: the step moved, so the next step's first try records its own start
+            p.Step++;
             if (p.Step >= op.Route.Length)
             {
                 if (Ops.Unlockable(op.Id, p.Done) && p.IsUnlocked(op.Id)) p.Take(op.Id);   // the node is taken for good
@@ -547,22 +548,23 @@ namespace Metr0niks.Core
             return Stops.PlansOffer(p.OpSeed, p.Run, p.Step, p.Exposed, WaveTable.WardenSwitch(Rules));
         }
 
-        // GDD-D154 (6), Expunge records (renamed from Wipe the file): takes Stops.ExpungeCrack off the campaign's Crackdown meter at once, never
+        // GDD-D158 (6), Expunge records (renamed from Wipe the file): takes Stops.ExpungeCrack off this op's Crackdown meter at once, never
         // below 0, at WipePrice. Refused (greyed) while the meter is at 0. The only way the meter falls. Null or why not.
         public string TakeExpunge()
         {
             if (!DefectorOpen) return "no deal is offered here";
-            if (Save.Crackdown <= 0) return "no records to expunge";
+            if (Save.OpState.Crack <= 0) return "no records to expunge";
             int price = WipePrice();
             if (Save.Bank < price) return "not enough scrap";
             var p = Save.OpState;
-            Save.Bank -= price; Save.Crackdown = Math.Max(0, Save.Crackdown - Stops.ExpungeCrack); p.MarkStopDone(p.Step);
+            Save.Bank -= price; p.Crack = Math.Max(0, p.Crack - Stops.ExpungeCrack); p.MarkStopDone(p.Step);
             return null;
         }
 
-        // GDD-D154 (5), Stolen plans (renamed from St0len OEM Plans): about 1 in Stops.PlansOneIn of the named type's mobs carry a weak point
-        // (x Stops.PlansDamage) for the rest of the campaign, and the campaign's Crackdown meter jumps Stops.PlansCrack at once, for good
-        // (clamped). unit must be one of PlansOffer. Null or why not.
+        // GDD-D158 (5), Stolen plans (renamed from St0len OEM Plans): about 1 in Stops.PlansOneIn of the named type's mobs carry a weak point
+        // (x Stops.PlansDamage) to the end of this op, and this op's Crackdown meter jumps Stops.PlansCrack at once (clamped). The first time a
+        // pilot acquires a type's plans, its weak-point lore joins the monster collection for good (Records.PlansLore; none on a dev campaign).
+        // unit must be one of PlansOffer. Null or why not.
         public string TakePlans(int unit)
         {
             if (!DefectorOpen) return "no deal is offered here";
@@ -570,7 +572,9 @@ namespace Metr0niks.Core
             int price = PlansPrice();
             if (Save.Bank < price) return "not enough scrap";
             var p = Save.OpState;
-            Save.Bank -= price; p.Exposed |= 1 << unit; AddCrackdown(Stops.PlansCrack); p.MarkStopDone(p.Step);
+            Save.Bank -= price; p.Exposed |= 1 << unit; p.MarkStopDone(p.Step);
+            p.Crack = (int)Math.Min(CampaignSave.MaxCrack, (long)Math.Max(0, p.Crack) + Stops.PlansCrack);
+            if (!Save.Dev) { var r = Save.Records ?? (Save.Records = new SaveRecords()); r.PlansLore |= 1 << unit; }
             return null;
         }
 
@@ -582,17 +586,16 @@ namespace Metr0niks.Core
             return null;
         }
 
-        // The rules a solo raid plays under, over r (the vowed rules, or a dev profile): the types the Stolen plans exposed (they outlive ops),
-        // the campaign's Crackdown meter as the start (GDD-D154) and the retry hold (hold, CrackHoldFor; -1 none). r itself when none is set,
-        // so a raid with nothing exposed, a meter at 0 and no hold is the same raid as before.
-        public RulesProfile StopRules(RulesProfile r, int hold = -1)
+        // The rules a solo raid plays under, over r (the vowed rules, or a dev profile): the types this op's Stolen plans exposed and the
+        // meter it starts at (GDD-D158: the op's, or the climb's outside an op; CrackNow). r itself when neither is set, so a raid with nothing
+        // exposed and a meter at 0 is the same raid as before.
+        public RulesProfile StopRules(RulesProfile r)
         {
             var p = Save.OpState; if (r == null) r = Rules;
-            int exposed = p != null ? p.Exposed & Stops.ExposedMaskAll : 0;
-            int start = Math.Max(0, Math.Min(CampaignSave.MaxCrackdown, Save.Crackdown));
-            if (hold < 0) hold = -1;
-            if (exposed == 0 && start == 0 && hold < 0) return r;
-            return r.With(q => { q.WeakPoints = exposed; q.CrackStart = start; q.CrackHold = hold; });
+            int exposed = p != null && p.InOp ? p.Exposed & Stops.ExposedMaskAll : 0;
+            int start = CrackNow;
+            if (exposed == 0 && start == 0) return r;
+            return r.With(q => { q.WeakPoints = exposed; q.CrackStart = start; });
         }
 
         // ---- the Night Bazaar (GDD-D153 (7), slice 3): Dao's stall. Up to three goods the pilot lacks, each bought once, as many as the bank
@@ -698,23 +701,21 @@ namespace Metr0niks.Core
             return null;
         }
 
-        // A death (or a lost Convoy truck) in this pilot's own op raid: that raid's scrap and crate item are lost (never banked),
-        // everything banked stays, and the op goes back to its last Unknown stop (or its start) with CheckpointArmor. The run count and the
-        // run's stop choices stay (GDD-D153 (3), (9): a death never rerolls a stop or repeats a choice). Nothing relocks
-        // and no level resets. ownStep false (a guest's death in someone else's op, slice 6a) counts the death and moves nothing (EX-3).
-        public void LoseRaid(bool ownStep = true)
+        // GDD-D158 (4): a lost mission loses the op. A wipe (or a lost Convoy truck), a quit or a crash in this pilot's own op raid: that raid's
+        // scrap and crate item are lost (never banked) and the op starts over from its first step with full armour, a new run (its stops draw
+        // anew), no stop choices or stall buys, no Stolen plans and a fresh meter. Kept: the bank, parts, vows, Bazaar goods, unlocks, the paid
+        // steps (a replay pays at Sweep rates, EX-1) and the collection. ownStep false (a guest's death in someone else's op) counts the death and
+        // moves nothing (EX-3).
+        public void LoseOp(bool ownStep = true)
         {
             Save.InRaid = false; Save.Records.Deaths++;
             var p = Save.OpState;
             if (!ownStep || p == null || !p.InOp) return;
-            // GDD-D154 retry hold: the hold belongs to the step it was recorded at. A death keeps it when the retry plays that step first after the
-            // checkpoint; when an earlier mission must be replayed first (two missions in a row on the route), it goes, as a moved step does.
-            var op = CurrentOp;
-            if (op != null && FirstRaidFrom(op, p.Checkpoint) != p.Step) p.StepCrack = -1;
-            p.Step = p.Checkpoint; p.CarriedArmor = p.CheckpointArmor;
+            p.Step = 0; p.Checkpoint = 0;
+            p.Run = p.Run < int.MaxValue ? p.Run + 1 : 1;
+            p.StopDone = 0; p.StallBought = 0; p.Exposed = 0; p.Crack = 0;
+            p.CarriedArmor = p.CheckpointArmor = MaxArmorNow();
         }
-
-        static int FirstRaidFrom(OpDef op, int step) { for (int i = Math.Max(0, step); i < op.Route.Length; i++) if (Ops.IsRaid(op.Route[i])) return i; return -1; }
     }
 
     // What a finished raid hands the campaign for one player.

@@ -16,8 +16,8 @@ namespace Metr0niks.Core
     // exposed unit types (Exposed) and the stall slots bought (StallBought). Version 12 keeps that layout: the Defector joins the built stop types.
     // Version 13: the Night Bazaar joins them, and StallBought is two bytes (a ushort, a bit per Bazaar good).
     // Version 14 (GDD-D153 (8) reworked): the Plans' Heat is bit 4 of the flag byte, and the exposed byte uses all eight bits.
-    // Version 15 (GDD-D154, the campaign Crackdown meter): flag bits 3 (the Wipe) and 4 (the Heat) are retired and refused; the campaign's
-    // meter (CampaignSave.Crackdown) and the retry hold (OpProgress.StepCrack) are appended, an int32 each.
+    // Version 15 (GDD-D158, the op Crackdown): flag bits 3 (the Wipe) and 4 (the Heat) are retired and refused; the op's meter
+    // (OpProgress.Crack), the climb's (CampaignSave.ClimbCrack) and the Stolen plans lore (Records.PlansLore) are appended, an int32 each.
     // No backward compatibility (kr0 2026-11-18): only the current version reads; any older code is refused ("code from an older build").
     // TDD-D50: the op block's flag byte also carries the campaign's dev mark (bit 2, DevFlag); a version 8 code without it reads clean.
     // An in-raid mark is never stored (a code is a garage state), but a code does carry a position inside an op (an Unknown stop or the next mission's step). Decode builds a CampaignSave and runs Validate on it.
@@ -25,7 +25,7 @@ namespace Metr0niks.Core
     public static class CampaignCode
     {
         public const string Prefix = "HL1-";
-        public const byte Version = 15;   // 15: the campaign Crackdown meter and the retry hold appended, flag bits 3 and 4 retired (GDD-D154); 14: the Plans' Heat flag (bit 4 of the op flags) and Exposed fills its byte (8 types, GDD-D153 (8) reworked); 13: the Night Bazaar is built (GDD-D153 slice 3) and StallBought grows to a ushort, a bit per good (Stops.GoodCount 9); 12: format unchanged; the Defector is a built stop type (GDD-D153 slice 2), so a v11 code would redraw its stops (Stops.Built); 11: the run count, the stop choices of the run, the Wipe, the exposed types and the stall buys (GDD-D153); the per-op vow offers and the pending salvage item go; 10: format unchanged; Posters grows to 14 cuts (the megacorp ads) and a Bestiary bit means a kill, not a spawn, so v9 codes are refused (collection round 2, kr0 2026-11-20); 9 appends the vows and chapel arts seen (GDD-D144 collection); 8 appends the Safehouse vow mask and the answered offers (TDD-D49); 7 appends Records.Posters and .Bestiary (TDD-D45); 6 Records.Torn (TDD-D43); 5 the op block (TDD-D40); 4 the crate-taken flag (GDD-D92); 3 dropped the salvaged-parts list (GDD-D88); 2 the Netsight levels. Older codes are refused (no migration, kr0 2026-11-18)
+        public const byte Version = 15;   // 15: the op and climb Crackdown meters and the Stolen plans lore appended, flag bits 3 and 4 retired (GDD-D158); 14: the Plans' Heat flag (bit 4 of the op flags) and Exposed fills its byte (8 types, GDD-D153 (8) reworked); 13: the Night Bazaar is built (GDD-D153 slice 3) and StallBought grows to a ushort, a bit per good (Stops.GoodCount 9); 12: format unchanged; the Defector is a built stop type (GDD-D153 slice 2), so a v11 code would redraw its stops (Stops.Built); 11: the run count, the stop choices of the run, the Wipe, the exposed types and the stall buys (GDD-D153); the per-op vow offers and the pending salvage item go; 10: format unchanged; Posters grows to 14 cuts (the megacorp ads) and a Bestiary bit means a kill, not a spawn, so v9 codes are refused (collection round 2, kr0 2026-11-20); 9 appends the vows and chapel arts seen (GDD-D144 collection); 8 appends the Safehouse vow mask and the answered offers (TDD-D49); 7 appends Records.Posters and .Bestiary (TDD-D45); 6 Records.Torn (TDD-D43); 5 the op block (TDD-D40); 4 the crate-taken flag (GDD-D92); 3 dropped the salvaged-parts list (GDD-D88); 2 the Netsight levels. Older codes are refused (no migration, kr0 2026-11-18)
         public const string OlderBuild = "That code is from an older build of the game; it can't be read any more.";
 
         // The op block at the end of the body: done, unlocked, op, step, checkpoint, flags (1 in an op, 2 Sweep, 4 the dev mark; 8 and 16 retired), crate ops,
@@ -40,7 +40,7 @@ namespace Metr0niks.Core
         public const int VowBytes = 4;    // the vow mask (int32), after the collections (version 8)
         public const int StopBytes = 4;   // OpProgress.StopDone and Exposed, one byte each, and StallBought, a ushort (version 13), after the vow mask (version 11)
         public const int SeenBytes = 8;   // Records.VowsSeen and .Chapels, int32 each, after the stop bytes (version 9)
-        public const int CrackBytes = 8;  // CampaignSave.Crackdown and OpProgress.StepCrack, int32 each, after the seen masks (version 15)
+        public const int CrackBytes = 12; // OpProgress.Crack, CampaignSave.ClimbCrack and Records.PlansLore, int32 each, after the seen masks (version 15)
         public const int OpBlockBytes = OpBytes + TornBytes + CollectionBytes + VowBytes + StopBytes + SeenBytes + CrackBytes;
 
         static readonly int[] NetIds = { NetsightRules.Blackout, NetsightRules.Ping, NetsightRules.Decoy, NetsightRules.Supply };
@@ -73,7 +73,7 @@ namespace Metr0niks.Core
             w.Write(s.Vows);   // version 8
             w.Write((byte)p.StopDone); w.Write((byte)p.Exposed); w.Write((ushort)p.StallBought);   // version 11, StallBought a ushort since 13 (Validate keeps each inside its width)
             w.Write(r.VowsSeen); w.Write(r.Chapels);   // version 9
-            w.Write(s.Crackdown); w.Write(p.StepCrack);   // version 15 (GDD-D154)
+            w.Write(p.Crack); w.Write(s.ClimbCrack); w.Write(r.PlansLore);   // version 15 (GDD-D158)
             w.Flush();
             var body = ms.ToArray();
             var all = new byte[body.Length + 4]; Array.Copy(body, all, body.Length);
@@ -129,7 +129,7 @@ namespace Metr0niks.Core
                 s.Vows = r.ReadInt32();
                 p.StopDone = r.ReadByte(); p.Exposed = r.ReadByte(); p.StallBought = r.ReadUInt16();   // version 11; StallBought a ushort since 13
                 s.Records.VowsSeen = r.ReadInt32(); s.Records.Chapels = r.ReadInt32();   // version 9
-                s.Crackdown = r.ReadInt32(); p.StepCrack = r.ReadInt32();   // version 15 (GDD-D154); Validate keeps both in range
+                p.Crack = r.ReadInt32(); s.ClimbCrack = r.ReadInt32(); s.Records.PlansLore = r.ReadInt32();   // version 15 (GDD-D158); Validate keeps each in range
                 if (p.InOp && Ops.Get(p.Op) != null && p.Step >= 0 && p.Step < Ops.Get(p.Op).Route.Length)
                 {
                     // wear goes through the code at 1/255, so the decoded max armour can round 1 under the encoded one (review L1); read after the vows, which change the max
