@@ -13,7 +13,7 @@ namespace Hardlight.Runtime.Dressing
     public static partial class FoundryHeroes
     {
         /// <summary>How many hero parts the mesh carries (HeroPart's count).</summary>
-        public const int Parts = (int)HeroPart.WarMachine + 1;
+        public const int Parts = (int)HeroPart.Water + 1;
         /// <summary>The first of slice B's parts in HeroPart order (slice A's are below it).</summary>
         public const HeroPart PlantFirst = HeroPart.PlantTowerA;
 
@@ -23,10 +23,24 @@ namespace Hardlight.Runtime.Dressing
         /// of the grid keeps a lip under the panel from the north street's west end (140, 305) and the plate store (260, 305), so the pair is
         /// scaled down and pushed to the 400 m line: A 104 m at (184, 836), B 96 m at (72, 800), 13 degrees apart from (140, 305), both clear of
         /// slice A's tower from both points.</summary>
-        public const float PlantAX = 184f, PlantAZ = 836f, PlantAH = 104f, PlantBX = 72f, PlantBZ = 800f, PlantBH = 96f;
+        /// Grow pass (tech-artist, 2026-11-21, under the relaxed K25; kr0: "the industrial part must look and feel HUGE"): A 104 to 132 m
+        /// (8 m south, so its basin stays inside the 400 m line), B 96 to 122 m.
+        public const float PlantAX = 184f, PlantAZ = 828f, PlantAH = 132f, PlantBX = 72f, PlantBZ = 800f, PlantBH = 122f;
         /// <summary>The compound (dome, airlock, hall and bridge, switchyard and its pylon lines, fence and masts) stands this far north of the
         /// plan's site (s13 O1 at z 520-664), so the dome's crown sits under the objective panel from the north street (K25).</summary>
         public const float PlantDz = 68f;
+        /// <summary>The compound's site (grow pass 2026-11-21, relaxed K25): the dome, hall, switchyard and fence are built at their design
+        /// sizes below and drawn PlantS times bigger about the gate's middle on the fence's south line (design (384, 588)), which lands at
+        /// (PlantToX, PlantToZ): 16 m nearer the north street and 8 m east, so the fence keeps 10 m off slice A's tower. Every joint inside
+        /// the compound holds (the pipe bridge still meets the drum, the cables their pylons).</summary>
+        public const float PlantS = 1.25f, PlantFromX = 384f, PlantFromZ = 520f + PlantDz, PlantToX = 392f, PlantToZ = 572f;
+        public static HeroSite PlantSite => new HeroSite(new Vector3(PlantFromX, Ground, PlantFromZ), new Vector3(PlantToX, Ground, PlantToZ), PlantS);
+        /// <summary>A design point of the compound where it stands (world).</summary>
+        public static Vector3 PlantW(Vector3 design) => PlantSite.Apply(design);
+        /// <summary>A design xz rect of the compound where it stands (world).</summary>
+        public static Rect PlantRect(Rect design) => PlantSite.Apply(design);
+        /// <summary>The fence's rect where it stands (world xz): HlOutskirts' plant halo grows it.</summary>
+        public static Rect FenceRect() => PlantRect(Rect.MinMaxRect(FenceX0, FenceZ0, FenceX1, FenceZ1));
 
         // ---- the containment dome (52 across, a 44 m drum and a hemisphere, crown 70) and its airlock block
         public const float DomeX = 384f, DomeZ = 560f + PlantDz, DomeR = 26f, DrumH = 44f, DomeBandY = 40f, DomeBandH = 3f, DomeBandOut = 0.4f;
@@ -42,9 +56,10 @@ namespace Hardlight.Runtime.Dressing
         public const int DrumPanels = 12, DomePanels = 8, DomeRibs = 8;
 
         // ---- the turbine hall (96 x 40, walls 30, a sawtooth roof of 8 teeth to 36, glazed east) and the pipe bridge to the drum
-        public const float HallX0 = 424f, HallX1 = 520f, HallZ0 = 536f + PlantDz, HallZ1 = 576f + PlantDz, HallWallH = 30f, ToothPitch = 12f, ToothRise = 6f;
+        /// Grow pass: walls 30 to 38 and teeth 6 to 8 (design), so the hall stands 57.5 m over the street once the compound's site grows it.
+        public const float HallX0 = 424f, HallX1 = 520f, HallZ0 = 536f + PlantDz, HallZ1 = 576f + PlantDz, HallWallH = 38f, ToothPitch = 12f, ToothRise = 8f;
         public static float HallTop => HallWallH + ToothRise;
-        public const float RibbonY0 = 22f, RibbonY1 = 25f, RailDoorX0 = 499f, RailDoorW = 8f, RailDoorH = 14f;
+        public const float RibbonY0 = 29f, RibbonY1 = 32f, RailDoorX0 = 499f, RailDoorW = 8f, RailDoorH = 14f;
         public const float BridgeY = 20f, BridgePipeD = 2.4f;
         public static readonly float[] BridgeZs = { 553f + PlantDz, 559f + PlantDz };
 
@@ -55,8 +70,9 @@ namespace Hardlight.Runtime.Dressing
         /// <summary>The pylons' members (look fix 2026-11-21: at 0.6 m the legs were hair-thin past 150 m): legs, X braces, cross arm, peak,
         /// and the cables' radius. Widths only: no triangle added.</summary>
         public const float PylonLegW = 1.4f, PylonBraceW = 0.8f, PylonArmW = 1.3f, PylonPeakW = 1.8f, CableR = 0.4f;
-        /// <summary>The north line (three pylons, closer pitched to stay inside the 400 m line) and the east line (three), each fed from its own gantry.</summary>
-        public static readonly Vector2[] Pylons = { new Vector2(480, 766), new Vector2(480, 814), new Vector2(480, 862), new Vector2(580, 708), new Vector2(650, 728), new Vector2(720, 748) };
+        /// <summary>The north line (three pylons, closer pitched to stay inside the 400 m line; grow pass: 34 m apart in design, 42.5 m drawn)
+        /// and the east line (three), each fed from its own gantry. Design points: PlantW places them.</summary>
+        public static readonly Vector2[] Pylons = { new Vector2(480, 750), new Vector2(480, 784), new Vector2(480, 818), new Vector2(580, 708), new Vector2(650, 728), new Vector2(720, 748) };
         /// <summary>Each gantry's two cable heads (xz) at GantryH: the north line's, then the east line's.</summary>
         public static readonly Vector2[] GantryNorth = { new Vector2(474, 714), new Vector2(486, 714) }, GantryEast = { new Vector2(526, 686), new Vector2(526, 698) };
 
@@ -77,7 +93,7 @@ namespace Hardlight.Runtime.Dressing
             HeroPart.PlantTowerA or HeroPart.PlantTowerB => PlantTowerTris, HeroPart.Dome => DomeTris, HeroPart.TurbineHall => HallTris,
             HeroPart.Switchyard => SwitchyardTris, HeroPart.Fence => FenceTris,
             HeroPart.Furnace => FurnaceTris, HeroPart.Stoves => StovesTris, HeroPart.Chimney => ChimneyTris, HeroPart.GasPlant => GasPlantTris,
-            HeroPart.AssemblyBay => AssemblyBayTris, HeroPart.GantryCrane => CraneTris, _ => MachineTris,
+            HeroPart.AssemblyBay => AssemblyBayTris, HeroPart.GantryCrane => CraneTris, HeroPart.WarMachine => MachineTris, _ => WaterTris,
         };
 
         // ---- the glow hues (K24 as amended, pending kr0: green only on the dome's panels; the hall's glazing and ribbon in the kit's own amber)
@@ -98,10 +114,12 @@ namespace Hardlight.Runtime.Dressing
         {
             m.Begin(HeroPart.PlantTowerA); CoolingTower(m, PlantAX, PlantAZ, PlantAH / TowerH, 11, false); m.End();
             m.Begin(HeroPart.PlantTowerB); CoolingTower(m, PlantBX, PlantBZ, PlantBH / TowerH, 23, false); m.End();
+            m.Site(PlantSite);   // the compound: built at design sizes, drawn grown by its site (grow pass)
             m.Begin(HeroPart.Dome); Dome(m); m.End();
             m.Begin(HeroPart.TurbineHall); Hall(m); m.End();
             m.Begin(HeroPart.Switchyard); Switchyard(m); m.End();
             m.Begin(HeroPart.Fence); Fence(m); m.End();
+            m.Site(HeroSite.None);
         }
 
         /// <summary>A plant tower's basin radius (its footprint's half side) at scale s.</summary>
@@ -113,10 +131,10 @@ namespace Hardlight.Runtime.Dressing
         {
             HeroPart.PlantTowerA => new Vector3(PlantAX, Ground + PlantAH, PlantAZ),
             HeroPart.PlantTowerB => new Vector3(PlantBX, Ground + PlantBH, PlantBZ),
-            HeroPart.Dome => new Vector3(DomeX, Ground + DomeCrown, DomeZ),
-            HeroPart.TurbineHall => new Vector3(HallX0 + ToothPitch, Ground + HallTop, HallZ0),
-            HeroPart.Switchyard => new Vector3(480f, Ground + GantryH, GantryNorth[0].y),
-            _ => new Vector3((GateX0 + GateX1) * 0.5f, Ground + GateH, FenceZ0),
+            HeroPart.Dome => PlantW(new Vector3(DomeX, Ground + DomeCrown, DomeZ)),
+            HeroPart.TurbineHall => PlantW(new Vector3(HallX0 + ToothPitch, Ground + HallTop, HallZ0)),
+            HeroPart.Switchyard => PlantW(new Vector3(480f, Ground + GantryH, GantryNorth[0].y)),
+            _ => PlantW(new Vector3((GateX0 + GateX1) * 0.5f, Ground + GateH, FenceZ0)),
         };
 
         /// <summary>Slice B's solid footprints: the two plant towers' basins, the fenced compound (dome, airlock, hall, bridge, switchyard and
@@ -128,9 +146,9 @@ namespace Hardlight.Runtime.Dressing
             {
                 Rect.MinMaxRect(PlantAX - ra, PlantAZ - ra, PlantAX + ra, PlantAZ + ra),
                 Rect.MinMaxRect(PlantBX - rb, PlantBZ - rb, PlantBX + rb, PlantBZ + rb),
-                Rect.MinMaxRect(FenceX0, FenceZ0, FenceX1, FenceZ1),
+                FenceRect(),
             };
-            foreach (var p in Pylons) l.Add(Rect.MinMaxRect(p.x - PylonBaseHalf - 1f, p.y - PylonBaseHalf - 1f, p.x + PylonBaseHalf + 1f, p.y + PylonBaseHalf + 1f));
+            foreach (var p in Pylons) l.Add(PlantRect(Rect.MinMaxRect(p.x - PylonBaseHalf - 1f, p.y - PylonBaseHalf - 1f, p.x + PylonBaseHalf + 1f, p.y + PylonBaseHalf + 1f)));
             return l.ToArray();
         }
 
@@ -142,7 +160,7 @@ namespace Hardlight.Runtime.Dressing
             foreach (var (a, b) in Spans())
             {
                 float r = PylonArmHalf + 1f;
-                l.Add(Rect.MinMaxRect(Mathf.Min(a.x, b.x) - r, Mathf.Min(a.y, b.y) - r, Mathf.Max(a.x, b.x) + r, Mathf.Max(a.y, b.y) + r));
+                l.Add(PlantRect(Rect.MinMaxRect(Mathf.Min(a.x, b.x) - r, Mathf.Min(a.y, b.y) - r, Mathf.Max(a.x, b.x) + r, Mathf.Max(a.y, b.y) + r)));
             }
             return l.ToArray();
         }

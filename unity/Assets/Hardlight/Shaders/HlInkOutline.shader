@@ -57,6 +57,15 @@ Shader "Hardlight/InkOutline"
             // kept in it. The skyscrapers painted behind the works stood twice their height on screen and made them read small; in the
             // sector the skyline drops to low industrial roofs (ASSET-090 r2's background). A plain global: no keyword, no variant, ~8 ALU on sky pixels.
             float4 _HlSkyDip;
+            // Two more sectors (Foundry industrial scale grow pass, 2026-11-21, tech-artist): the nuclear plant's (north, from the north street)
+            // and the assembly bay's (east-south-east, from Stop 8), the same form; zero vectors leave the skyline as it is. ~16 ALU more on sky pixels.
+            float4 _HlSkyDipN, _HlSkyDipE;
+
+            float HlSkyDipK(float az, float4 d)
+            {
+                float a = abs(atan2(sin(az - d.x), cos(az - d.x)));
+                return lerp(1.0, d.z, (1.0 - smoothstep(d.y * 0.6, d.y, a)) * step(0.0001, d.y));
+            }
 
             // Night (BOARD District ambience item 3): two neon lobes in the low cloud, pink about 50 degrees left and cyan 50 degrees
             // right of where the camera looks, so the city's two sides bounce their own colour. Zero when the lobes are off.
@@ -301,6 +310,7 @@ Shader "Hardlight/InkOutline"
                     float hM = 0.045 + 0.15 * InkNoise2(float2(colM, 7.0)) + 0.08 * step(0.85, InkNoise2(float2(colM, 2.0)));
                     float dipA = abs(atan2(sin(az - _HlSkyDip.x), cos(az - _HlSkyDip.x)));
                     float dip = lerp(1.0, _HlSkyDip.z, (1.0 - smoothstep(_HlSkyDip.y * 0.6, _HlSkyDip.y, dipA)) * step(0.0001, _HlSkyDip.y));
+                    dip *= HlSkyDipK(az, _HlSkyDipN) * HlSkyDipK(az, _HlSkyDipE);   // the plant's and the bay's sectors (grow pass)
                     hF *= dip; hN *= dip; hM *= dip;   // the works' sector: low roofs behind the furnace (HlOutskirts.SkyDip)
                     float midB = step(el, hM) * step(0.0, el + 0.05);
                     float far = step(el, hF) * step(0.0, el + 0.05);

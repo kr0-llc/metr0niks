@@ -42,6 +42,9 @@ namespace Hardlight.Runtime.Feel
         public static readonly Color GroundColour = HlPalette.Hex("2e2c3a"), CardColour = HlPalette.Hex("6a5f66");
         /// Industrial scale slice A: the keep-out round each hero footprint (plan item 1: footprint plus 20 m) and ring 1's north card cap.
         public const float KeepOutMargin = 20f, NorthCap = 60f;
+        /// Grow pass (tech-artist, 2026-11-21): with the heroes drawn, ring 2's north cards stop at NorthCap2, so none behind the plant out-tops
+        /// the grown turbine hall or dome from the north street (a 125 m card 560 m out stood over the hall's sawtooth from (260, 305)).
+        public const float NorthCap2 = 80f;
         /// Slice B fix pass (tech-artist, 2026-11-21; playtest orbit and r2match: cards as tall as the dome stood just behind and east of the
         /// fence and flattened its scale): with the heroes drawn, a card within PlantHalo of the plant's fence (past its 20 m keep-out) stops at
         /// PlantHaloCap, under the dome's 40 m band, so the dome and the hall stand over their neighbours. PlantHaloOn is the A/B.
@@ -59,8 +62,21 @@ namespace Hardlight.Runtime.Feel
         /// (centred on SkyDipAz, west, SkyDipHalf wide) keeps SkyDipKeep of its height, so no painted tower stands over the furnace; zero
         /// (no dip) anywhere else. WorksHaloOn is its A/B too.
         public const float SkyDipAz = -Mathf.PI * 0.5f, SkyDipHalf = 60f * Mathf.Deg2Rad, SkyDipKeep = 0.35f;
-        static readonly int SkyDipId = Shader.PropertyToID("_HlSkyDip");
+        static readonly int SkyDipId = Shader.PropertyToID("_HlSkyDip"), SkyDipNId = Shader.PropertyToID("_HlSkyDipN"), SkyDipEId = Shader.PropertyToID("_HlSkyDipE");
+        /// Grow pass (tech-artist, 2026-11-21; slice D owed): with the heroes drawn, a card in the bay's halo (FoundryHeroes.BayHalo: the harbour
+        /// east of the water, behind and beside the assembly bay as Stop 8 sees it) stops at BayHaloCap, the works' low-shed height, a third of
+        /// the bay's 73 m eaves (at 40 m the cards 200 m out still crowded the Stop 8 frame), so across the water only the bay stands tall; no
+        /// card moves. BayHaloOn is the A/B.
+        public const float BayHaloCap = 24f;
+        public static bool BayHaloOn = true;
         public static Vector4 SkyDip(bool foundry, bool heroes) => foundry && heroes && WorksHaloOn ? new Vector4(SkyDipAz, SkyDipHalf, SkyDipKeep, 0f) : Vector4.zero;
+        /// Grow pass (tech-artist, 2026-11-21; gameplay captures: painted skyscrapers stood over the grown dome from the north street and
+        /// dwarfed the bay from Stop 8): two more sectors of the same form, the plant's (centred SkyDipNAz, north, SkyDipNHalf wide: tower B
+        /// to the hall's east end from every north-street point sits in its full-dip core) and the bay's (SkyDipEAz, east-south-east, from
+        /// Stop 8 and the dock, wide enough that the whole frame east from Stop 8 drops to low roofs). PlantHaloOn and BayHaloOn are their A/Bs.
+        public const float SkyDipNAz = 5f * Mathf.Deg2Rad, SkyDipNHalf = 70f * Mathf.Deg2Rad, SkyDipEAz = 110f * Mathf.Deg2Rad, SkyDipEHalf = 60f * Mathf.Deg2Rad;
+        public static Vector4 SkyDipPlant(bool foundry, bool heroes) => foundry && heroes && PlantHaloOn ? new Vector4(SkyDipNAz, SkyDipNHalf, SkyDipKeep, 0f) : Vector4.zero;
+        public static Vector4 SkyDipBay(bool foundry, bool heroes) => foundry && heroes && BayHaloOn ? new Vector4(SkyDipEAz, SkyDipEHalf, SkyDipKeep, 0f) : Vector4.zero;
         /// How far each card is grown for the keep-out test (WinProud: a card flush with a keep-out edge must not push its window ribbons
         /// into it). Signed off in the slice B fix pass: it only drops cards whose ribbons would cross a keep-out; tests log the count at 0.
         public static float KeepOutGrow = WinProud;
@@ -68,7 +84,7 @@ namespace Hardlight.Runtime.Feel
         public static bool HeroesShown => FoundryHeroes.On && LookProfile.Kit && LookProfile.Heroes;
 
         HlRunner runner; HlWeather weather;
-        Hardlight.Sim.Raid built; float builtY = float.NaN; bool builtLow, builtOn, builtHeroes, builtDip;
+        Hardlight.Sim.Raid built; float builtY = float.NaN; bool builtLow, builtOn, builtHeroes, builtDip, builtDipN, builtDipE;
         GameObject go; Mesh mesh; Material ground, cards, wins; bool builtWin;
         /// The mesh now drawn (null when none): tests read it.
         public Mesh Mesh => go != null && go.activeSelf ? mesh : null;
@@ -83,9 +99,10 @@ namespace Hardlight.Runtime.Feel
             float y = weather != null ? weather.StreetY : 0f;
             bool low = LookProfile.LowQuality;
             bool heroes = HeroesShown;
-            if (want == builtOn && raid == built && y == builtY && low == builtLow && Windows == builtWin && heroes == builtHeroes && WorksHaloOn == builtDip) return;
-            builtOn = want; built = raid; builtY = y; builtLow = low; builtWin = Windows; builtHeroes = heroes; builtDip = WorksHaloOn;
+            if (want == builtOn && raid == built && y == builtY && low == builtLow && Windows == builtWin && heroes == builtHeroes && WorksHaloOn == builtDip && PlantHaloOn == builtDipN && BayHaloOn == builtDipE) return;
+            builtOn = want; built = raid; builtY = y; builtLow = low; builtWin = Windows; builtHeroes = heroes; builtDip = WorksHaloOn; builtDipN = PlantHaloOn; builtDipE = BayHaloOn;
             Shader.SetGlobalVector(SkyDipId, SkyDip(want, heroes));
+            Shader.SetGlobalVector(SkyDipNId, SkyDipPlant(want, heroes)); Shader.SetGlobalVector(SkyDipEId, SkyDipBay(want, heroes));
             if (!want) { if (go != null) go.SetActive(false); return; }
             var lv = raid.District.Level;
             BuildFor(raid.District.Grid.W, raid.District.Grid.D, y, raid.Seed, low, heroes,
@@ -158,7 +175,7 @@ namespace Hardlight.Runtime.Feel
         static Color32 winHue;
         static Rect[] keepOut;   // the heroes' footprints grown by KeepOutMargin (xz), null with no heroes
         static bool capNorth;
-        static Rect worksHalo; static Rect[] corridor;   // slice C's halo and sight corridor (FoundryHeroes), read once a fill
+        static Rect worksHalo, bayHalo; static Rect[] corridor;   // slice C's halo and sight corridor (FoundryHeroes), read once a fill
 
         /// Fills m with the skirt (submesh 0), the cards (submesh 1) and the window ribbons (submesh 2); returns the triangle count.
         public static int Fill(Mesh m, int w, int d, float y, int seed, bool low) => Fill(m, w, d, y, seed, low, false);
@@ -167,7 +184,7 @@ namespace Hardlight.Runtime.Feel
         public static int Fill(Mesh m, int w, int d, float y, int seed, bool low, bool heroes)
         {
             keepOut = heroes ? KeepOutRects() : null; capNorth = heroes;
-            worksHalo = FoundryHeroes.FurnaceHalo(); corridor = FoundryHeroes.FurnaceSightCorridors();
+            worksHalo = FoundryHeroes.FurnaceHalo(); corridor = FoundryHeroes.FurnaceSightCorridors(); bayHalo = FoundryHeroes.BayHalo();
             V.Clear(); N.Clear(); G.Clear(); C.Clear(); Wn.Clear(); Col.Clear();
             winHue = WinHue;
             float gy = y - 0.05f;   // a hair under the street: no fight with the district's own floor at the edge
@@ -207,7 +224,7 @@ namespace Hardlight.Runtime.Feel
                     float cw = Mathf.Lerp(wLo, wHi, Next(ref h)), cd = Mathf.Lerp(16f, 40f, Next(ref h));
                     float off = Mathf.Lerp(inner, Mathf.Max(inner, outer - cd), Next(ref h));
                     float ch = Mathf.Lerp(lo, hi, Next(ref h) * Next(ref h) * 0.5f + Next(ref h) * 0.5f);
-                    bool north1 = capNorth && side == 1 && floorStep == 1;
+                    bool north1 = capNorth && side == 1 && floorStep == 1, north2 = capNorth && side == 1 && floorStep == 2;
                     if (north1) ch = Mathf.Min(ch, NorthCap);
                     float b = Mathf.Min(a + cw, a1);
                     // the card's footprint in world x, z (out from the edge by off, cd deep)
@@ -222,9 +239,12 @@ namespace Hardlight.Runtime.Feel
                     // the plant's halo: a card near the fence stops under the dome's band (no hash drawn, so the layout stays the same)
                     bool nearPlant = capNorth && PlantHaloOn && NearPlant(x0, x1, z0, z1);
                     float chStep = ch;   // the stepped top's draw below reads the height before the halo, so the hash stream never moves
+                    if (north2) ch = Mathf.Min(ch, NorthCap2);   // after chStep: the cap draws no hash
                     if (nearPlant) ch = Mathf.Min(ch, PlantHaloCap);
                     float worksCap = capNorth && WorksHaloOn ? WorksCap(x0, x1, z0, z1) : float.MaxValue;   // slice C's halo and corridor (no hash drawn)
                     ch = Mathf.Min(ch, worksCap);
+                    bool nearBay = capNorth && BayHaloOn && NearBay(x0, x1, z0, z1);   // the bay's halo (no hash drawn)
+                    if (nearBay) ch = Mathf.Min(ch, BayHaloCap);
                     // the heroes' keep-out: the card is left out, its hashes still drawn, so the rest of the ring keeps its place
                     // (grown by KeepOutGrow: a card flush with a keep-out edge must not push its window ribbons into it; slice B's keep-outs met one)
                     bool kept = !Blocked(x0 - KeepOutGrow, x1 + KeepOutGrow, z0 - KeepOutGrow, z1 + KeepOutGrow);
@@ -238,8 +258,10 @@ namespace Hardlight.Runtime.Feel
                         float ix = (x1 - x0) * 0.22f, iz = (z1 - z0) * 0.22f;
                         float top = Mathf.Min(MaxHeight, ch + Mathf.Lerp(8f, 24f, Next(ref h)));
                         if (north1) top = Mathf.Min(top, NorthCap);
+                        if (north2) top = Mathf.Min(top, NorthCap2);
                         if (nearPlant) top = Mathf.Min(top, PlantHaloCap);
                         top = Mathf.Min(top, worksCap);
+                        if (nearBay) top = Mathf.Min(top, BayHaloCap);
                         if (kept && top > ch + 0.5f) Box(x0 + ix, x1 - ix, y + ch, y + top, z0 + iz, z1 - iz);
                     }
                     a = b + Mathf.Lerp(gLo, gHi, Next(ref h));
@@ -255,8 +277,13 @@ namespace Hardlight.Runtime.Feel
             return r;
         }
 
-        /// The plant's halo (xz): its fence rect grown by PlantHalo.
-        public static Rect PlantHaloRect() => Rect.MinMaxRect(FoundryHeroes.FenceX0 - PlantHalo, FoundryHeroes.FenceZ0 - PlantHalo, FoundryHeroes.FenceX1 + PlantHalo, FoundryHeroes.FenceZ1 + PlantHalo);
+        /// The plant's halo (xz): its fence rect where it stands (FoundryHeroes.FenceRect, through the compound's site) grown by PlantHalo.
+        public static Rect PlantHaloRect() { var f = FoundryHeroes.FenceRect(); return Rect.MinMaxRect(f.xMin - PlantHalo, f.yMin - PlantHalo, f.xMax + PlantHalo, f.yMax + PlantHalo); }
+        static bool NearBay(float x0, float x1, float z0, float z1)
+        {
+            var r = bayHalo;
+            return x1 > r.xMin && x0 < r.xMax && z1 > r.yMin && z0 < r.yMax;
+        }
         static bool NearPlant(float x0, float x1, float z0, float z1)
         {
             var r = PlantHaloRect();
@@ -334,7 +361,7 @@ namespace Hardlight.Runtime.Feel
 
         void OnDestroy()
         {
-            Shader.SetGlobalVector(SkyDipId, Vector4.zero);
+            Shader.SetGlobalVector(SkyDipId, Vector4.zero); Shader.SetGlobalVector(SkyDipNId, Vector4.zero); Shader.SetGlobalVector(SkyDipEId, Vector4.zero);
             if (mesh != null) Destroy(mesh);
             if (ground != null) Destroy(ground);
             if (cards != null) Destroy(cards);

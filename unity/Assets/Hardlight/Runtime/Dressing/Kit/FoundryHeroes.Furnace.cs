@@ -24,6 +24,17 @@ namespace Hardlight.Runtime.Dressing
         /// <summary>The first of slice C's parts in HeroPart order (slices A and B's are below it).</summary>
         public const HeroPart FurnaceFirst = HeroPart.Furnace;
 
+        // ---- the works' site (grow pass, tech-artist 2026-11-21, under the relaxed K25; kr0: "the industrial part must look and feel HUGE").
+        // Every size and place below is the design; the works are drawn WorksS times bigger about (WorksFromX, WorksFromZ) on the street,
+        // so the furnace, stoves and chimney stand 1.3 times taller while the gas main on the city side stays 40 m or more past the west
+        // edge (the anchor is as far east as that allows: the works grow west and both ways along z). Every joint inside holds.
+        public const float WorksS = 1.3f, WorksFromX = -130f, WorksFromZ = 400f, WorksToX = -130f, WorksToZ = 400f;
+        public static HeroSite WorksSite => new HeroSite(new Vector3(WorksFromX, Ground, WorksFromZ), new Vector3(WorksToX, Ground, WorksToZ), WorksS);
+        /// <summary>A design point of the works where it stands (world).</summary>
+        public static Vector3 WorksW(Vector3 design) => WorksSite.Apply(design);
+        /// <summary>A design xz rect of the works where it stands (world).</summary>
+        public static Rect WorksRect(Rect design) => WorksSite.Apply(design);
+
         // ---- the furnace (hearth 32 across, bosh to 36 at 26 m, shaft cone to 18 at 48, throat to 53), its cast house and head frame
         public const float FurnX = -220f, FurnZ = 405f;
         public const float HearthR = 16f, HearthH = 14f, BoshR = 18f, BoshY = 26f, ShaftTopR = 9f, ShaftTopY = 48f, ThroatR = 7f, ThroatTopY = 53f;
@@ -82,8 +93,10 @@ namespace Hardlight.Runtime.Dressing
         public static float ChimR(float y) => Mathf.Lerp(ChimBaseD, ChimTopD, Mathf.Clamp01(y / ChimH)) * 0.5f;
 
         // ---- the gas plant (dust catcher, two scrubbers, the gas main on its trestles, the ore bunkers): the works' near-ground bulk
-        public const float CatchX = -104f, CatchZ = 270f, CatchR = 8f, CatchLegH = 10f, CatchDrumH = 28f, CatchTopH = 36f;
-        public const float ScrubX = -82f, ScrubR = 6.5f, ScrubDrumH = 38f;
+        /// Grow pass: the catcher and the scrubbers 8 and 11 m lower in design, so grown with the works they stay under the objective panel
+        /// straight ahead of the west road at z 260 (they stand on its axis, about 215 m out, on the relaxed K25's capture heading there).
+        public const float CatchX = -104f, CatchZ = 270f, CatchR = 8f, CatchLegH = 10f, CatchDrumH = 22f, CatchTopH = 28f;
+        public const float ScrubX = -82f, ScrubR = 6.5f, ScrubDrumH = 27f;
         public static readonly float[] ScrubZs = { 248f, 278f };
         public static float ScrubTop => ScrubDrumH + ScrubR;
         /// <summary>The gas main: GasMainR, its centreline GasMainY up, north along x GasMainX from z GasMainZ0, west along z GasMainZ to the
@@ -105,22 +118,24 @@ namespace Hardlight.Runtime.Dressing
 
         static void Furnace(HeroMesh m)
         {
+            m.Site(WorksSite);   // the works: built at design sizes, drawn grown by their site (grow pass)
             m.Begin(HeroPart.Furnace); FurnaceBody(m); m.End();
             m.Begin(HeroPart.Stoves); Stoves(m); m.End();
             m.Begin(HeroPart.Chimney); Chimney(m); m.End();
             m.Begin(HeroPart.GasPlant); GasPlant(m); m.End();
+            m.Site(HeroSite.None);
         }
 
         /// <summary>Slice C's key points: the head frame's top deck centre, the middle stove's dome top, the chimney's mouth, the near scrubber's top.</summary>
         static Vector3 FurnaceTop(HeroPart p) => p switch
         {
-            HeroPart.Furnace => new Vector3(FurnX, Ground + FrameDeckY, FurnZ),
-            HeroPart.Stoves => new Vector3(StoveX, Ground + StoveTop, StoveZs[1]),
-            HeroPart.Chimney => new Vector3(ChimX, Ground + ChimH, ChimZ),
-            _ => new Vector3(ScrubX, Ground + ScrubTop, ScrubZs[1]),
+            HeroPart.Furnace => WorksW(new Vector3(FurnX, Ground + FrameDeckY, FurnZ)),
+            HeroPart.Stoves => WorksW(new Vector3(StoveX, Ground + StoveTop, StoveZs[1])),
+            HeroPart.Chimney => WorksW(new Vector3(ChimX, Ground + ChimH, ChimZ)),
+            _ => WorksW(new Vector3(ScrubX, Ground + ScrubTop, ScrubZs[1])),
         };
 
-        /// <summary>The downcomer's centreline (a quadratic arc from the uptakes' meeting point over the throat, bowed west out of the head
+        /// <summary>The downcomer's centreline (design space; WorksW places it) (a quadratic arc from the uptakes' meeting point over the throat, bowed west out of the head
         /// frame, into the chimney's side at DowncomerInY), DowncomerSegs segments.</summary>
         public const int DowncomerSegs = 12;
         public static List<Vector3> DowncomerPath()
@@ -146,8 +161,17 @@ namespace Hardlight.Runtime.Dressing
 
         /// <summary>Slice C's solid footprints: the furnace with its cast house and the skip pit, the stove row with the main's trestles and the
         /// valve house, the chimney's plinth, each ground-standing downcomer support, the gas cleaning (catcher and scrubbers), the gas main's
-        /// two trestle lines, the ore bunkers. The works are one site: these may touch each other (never overlap), and keep 10 m from slices A and B.</summary>
+        /// two trestle lines, the ore bunkers. The works are one site: these may touch each other (never overlap), and keep 10 m from slices A and B.
+        /// World rects (through the works' site); FurnaceFootprintsDesign are the same in design space.</summary>
         public static Rect[] FurnaceFootprints()
+        {
+            var d = FurnaceFootprintsDesign(); var w = new Rect[d.Length];
+            for (int i = 0; i < d.Length; i++) w[i] = WorksRect(d[i]);
+            return w;
+        }
+
+        /// <summary>Slice C's footprints in design space (before the works' site).</summary>
+        public static Rect[] FurnaceFootprintsDesign()
         {
             var l = new List<Rect>
             {
@@ -178,10 +202,10 @@ namespace Hardlight.Runtime.Dressing
         /// works that the lines from the K25 street points cross on their way to the chimney, the head frame and the stoves. HlOutskirts caps
         /// its cards here at CorridorCap (under every such line) instead of clearing them, so the works stand in a yard of low sheds, not on
         /// an empty field.</summary>
-        public static Rect[] FurnaceSightCorridors() => new[] { Rect.MinMaxRect(-290f, 290f, -40f, 530f) };
+        public static Rect[] FurnaceSightCorridors() { var r = WorksRect(Rect.MinMaxRect(-290f, 290f, -40f, 530f)); r.xMax = -MinPastEdge; return new[] { r }; }
 
         /// <summary>The works' halo (xz): from the west streets every outskirts card in it stands lower than the works (HlOutskirts.WorksHaloCap).</summary>
-        public static Rect FurnaceHalo() => Rect.MinMaxRect(-440f, 140f, 20f, 920f);
+        public static Rect FurnaceHalo() { var r = WorksRect(Rect.MinMaxRect(-440f, 140f, 20f, 920f)); r.xMax = 20f; return r; }
 
         // ---------------------------------------------------------------- the furnace (ASSET-090 r2: rust shell, lattice head frame, skip bridge)
 
@@ -431,7 +455,7 @@ namespace Hardlight.Runtime.Dressing
             var rust = m.Col(RInk.Rust, 1, x); var rustLow = m.Col(RInk.Rust, 0, x); var ochre = m.Col(RInk.Ochre, 1, x); var stone = m.Col(RInk.Stone, 0, x);
             // the dust catcher: a Rust drum on four legs, a hopper under it, a cone over it to the raw-gas pipe
             float cx = CatchX, cz = CatchZ, cr = CatchR;
-            var crings = new List<Vector2> { new Vector2(g + CatchLegH - 4f, 2f), new Vector2(g + CatchLegH, cr), new Vector2(g + 18f, cr), new Vector2(g + CatchDrumH, cr), new Vector2(g + CatchTopH, 1.6f) };
+            var crings = new List<Vector2> { new Vector2(g + CatchLegH - 4f, 2f), new Vector2(g + CatchLegH, cr), new Vector2(g + 16f, cr), new Vector2(g + CatchDrumH, cr), new Vector2(g + CatchTopH, 1.6f) };
             m.LatheShaded(cx, cz, crings, 16, (band, seg, upper) => Shade(band == 0 ? rustLow : rust, SideShade((seg + 0.5f) * Mathf.PI * 2f / 16)));
             foreach (float sx in new[] { -1f, 1f }) foreach (float sz in new[] { -1f, 1f })
                 m.Beam(new Vector3(cx + sx * cr * 0.75f, g - Sink, cz + sz * cr * 0.75f), new Vector3(cx + sx * cr * 0.7f, g + CatchLegH + 0.5f, cz + sz * cr * 0.7f), 1f, dark);
@@ -439,7 +463,7 @@ namespace Hardlight.Runtime.Dressing
             int k = 0;
             foreach (float sz in ScrubZs)
             {
-                var r = new List<Vector2> { new Vector2(g - Sink, ScrubR), new Vector2(g + 13f, ScrubR), new Vector2(g + 26f, ScrubR), new Vector2(g + ScrubDrumH, ScrubR) };
+                var r = new List<Vector2> { new Vector2(g - Sink, ScrubR), new Vector2(g + 9f, ScrubR), new Vector2(g + 18f, ScrubR), new Vector2(g + ScrubDrumH, ScrubR) };
                 int drum = r.Count - 1;
                 foreach (int e in new[] { 35, 70, 90 }) { float a = e * Mathf.Deg2Rad; r.Add(new Vector2(g + ScrubDrumH + ScrubR * Mathf.Sin(a), e == 90 ? 0f : ScrubR * Mathf.Cos(a))); }
                 int kk = k;
@@ -450,7 +474,7 @@ namespace Hardlight.Runtime.Dressing
                     if (band < drum && fromTop < st && (fromTop < st - 1 || upper)) sh *= GrimeShade;
                     return Shade(band >= drum && sh >= 1f ? steelLit : steel, sh);
                 });
-                m.Lathe(ScrubX, sz, new List<Vector2> { new Vector2(g + 30f, ScrubR + 0.3f), new Vector2(g + 31.4f, ScrubR + 0.3f) }, 16, ochre, false);
+                m.Lathe(ScrubX, sz, new List<Vector2> { new Vector2(g + 21f, ScrubR + 0.3f), new Vector2(g + 22.4f, ScrubR + 0.3f) }, 16, ochre, false);
                 // the clean-gas stub east into the gas main's south leg
                 m.Tube(new List<Vector3> { new Vector3(ScrubX + ScrubR - 0.8f, g + GasMainY, sz), new Vector3(GasMainX, g + GasMainY, sz) }, 1.2f, 8, rust, false, false);
                 m.Lamp(new Vector3(ScrubX, g + ScrubTop - 0.3f, sz));
@@ -458,7 +482,7 @@ namespace Hardlight.Runtime.Dressing
             }
             // the raw-gas pipe from the catcher's top over to the scrubbers' header
             float hz = (ScrubZs[0] + ScrubZs[1]) * 0.5f;
-            m.Tube(new List<Vector3> { new Vector3(cx, g + CatchTopH - 1f, cz), new Vector3(cx, g + CatchTopH + 4f, cz - 3f), new Vector3(cx + 8f, g + CatchTopH + 5f, hz), new Vector3(ScrubX, g + CatchTopH + 5f, hz), new Vector3(ScrubX, g + 30f, hz) }, 1.6f, 8, rust, false, false);
+            m.Tube(new List<Vector3> { new Vector3(cx, g + CatchTopH - 1f, cz), new Vector3(cx, g + CatchTopH + 4f, cz - 3f), new Vector3(cx + 8f, g + CatchTopH + 5f, hz), new Vector3(ScrubX, g + CatchTopH + 5f, hz), new Vector3(ScrubX, g + ScrubDrumH - 2f, hz) }, 1.6f, 8, rust, false, false);
             // the gas main: north along x GasMainX on trestles, a bend, west along z GasMainZ to the valve house by the north stove
             float y = g + GasMainY, rb = 6f;
             var mainPts = new List<Vector3>

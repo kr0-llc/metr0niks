@@ -154,7 +154,7 @@ namespace Hardlight.Tests
             {
                 var keep = HlOutskirts.KeepOutRects();
                 Assert.AreEqual(FoundryHeroes.Footprints().Length, keep.Length, "a keep-out per hero footprint and cable corridor (slice A three, slice B the plant, slice C the works, slice D the far quay)");
-                Assert.AreEqual(FoundryHeroes.SliceAFootprints().Length + FoundryHeroes.PlantFootprints().Length + FoundryHeroes.CableCorridors().Length + FoundryHeroes.FurnaceFootprints().Length + FoundryHeroes.BayFootprints().Length, keep.Length, "slice C's sight corridor is no keep-out (it caps cards); slice D adds its far quay");
+                Assert.AreEqual(FoundryHeroes.SliceAFootprints().Length + FoundryHeroes.PlantFootprints().Length + FoundryHeroes.CableCorridors().Length + FoundryHeroes.FurnaceFootprints().Length + FoundryHeroes.BayFootprints().Length + FoundryHeroes.WaterFootprints().Length, keep.Length, "slice C's sight corridor is no keep-out (it caps cards); slice D adds its far quay and the water");
                 Assert.AreEqual(20f, HlOutskirts.KeepOutMargin);
                 // each slice past its own edge (reviewer round 1, should fix 4): A, B and the cable corridors north, C's works west
                 foreach (var f in FoundryHeroes.SliceAFootprints()) Assert.GreaterOrEqual(f.yMin, D + FoundryHeroes.MinPastEdge - 0.01f, $"slice A footprint {f} past the north edge");
@@ -162,7 +162,8 @@ namespace Hardlight.Tests
                 foreach (var f in FoundryHeroes.CableCorridors()) Assert.GreaterOrEqual(f.yMin, D + FoundryHeroes.MinPastEdge - 0.01f, $"cable corridor {f} past the north edge");
                 foreach (var f in FoundryHeroes.FurnaceFootprints()) Assert.LessOrEqual(f.xMax, -FoundryHeroes.MinPastEdge + 0.01f, $"slice C footprint {f} past the west edge");
                 foreach (var f in FoundryHeroes.FurnaceSightCorridors()) Assert.LessOrEqual(f.xMax, -FoundryHeroes.MinPastEdge + 0.01f, $"slice C's corridor {f} past the west edge");
-                foreach (var f in FoundryHeroes.BayFootprints()) Assert.GreaterOrEqual(f.xMin, W + FoundryHeroes.MinPastEdge - 0.01f, $"slice D footprint {f} past the east edge (the water x {W}-{W + FoundryHeroes.MinPastEdge} open)");
+                foreach (var f in FoundryHeroes.BayFootprints()) Assert.GreaterOrEqual(f.xMin, W + FoundryHeroes.MinPastEdge - 0.01f, $"slice D footprint {f} past the east edge (the water x {W}-{W + FoundryHeroes.MinPastEdge} between)");
+                foreach (var f in FoundryHeroes.WaterFootprints()) { Assert.AreEqual(W, f.xMin, 0.01f, "the water from the east edge"); Assert.AreEqual(W + FoundryHeroes.MinPastEdge, f.xMax, 0.01f, "to the far quay"); }
                 int clashesOff = 0;
                 foreach (int seed in new[] { 1, 7, 42, 4242, 9001 })
                 {
@@ -291,16 +292,37 @@ namespace Hardlight.Tests
                 Assert.That(v.z, Is.InRange(0.2f, 0.5f), "low roofs, not a gap");
                 // the works' bearings from the four K25 points sit inside the sector's full-dip core (0.6 of its half width)
                 foreach (var feet in new[] { new Vector2(130, 260), new Vector2(130, 400), new Vector2(140, 305), new Vector2(144, 340) })
-                    foreach (var t in new[] { new Vector2(FoundryHeroes.FurnX, FoundryHeroes.FurnZ), new Vector2(FoundryHeroes.ChimX, FoundryHeroes.ChimZ), new Vector2(FoundryHeroes.StoveX, FoundryHeroes.StoveZs[2]) })
+                    foreach (var w3 in new[] { FoundryHeroes.Top(HeroPart.Furnace), FoundryHeroes.Top(HeroPart.Chimney), FoundryHeroes.WorksW(new Vector3(FoundryHeroes.StoveX, 0f, FoundryHeroes.StoveZs[2])) })
+                    {
+                        var t = new Vector2(w3.x, w3.z);
                         Assert.Less(Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2(t.x - feet.x, t.y - feet.y) * Mathf.Rad2Deg, v.x * Mathf.Rad2Deg)), v.y * 0.6f * Mathf.Rad2Deg, $"{t} from {feet}");
+                    }
                 Assert.AreEqual(Vector4.zero, HlOutskirts.SkyDip(false, true), "off the Foundry: none");
+                // grow pass: the plant's and the bay's sectors, the same form; each hero's bearing from its street points in the full-dip core
+                var n = HlOutskirts.SkyDipPlant(true, true); var e = HlOutskirts.SkyDipBay(true, true);
+                // each part from its own street points (slice B's: the pair from 140 and 260, the compound from 260, 384 and 416)
+                var towers = new[] { FoundryHeroes.Top(HeroPart.PlantTowerA), FoundryHeroes.Top(HeroPart.PlantTowerB) };
+                var compound = new[] { FoundryHeroes.Top(HeroPart.Dome), FoundryHeroes.PlantW(new Vector3(FoundryHeroes.HallX0, 0f, FoundryHeroes.HallZ0)), FoundryHeroes.PlantW(new Vector3(FoundryHeroes.HallX1, 0f, FoundryHeroes.HallZ0)) };
+                foreach (var (feet, set) in new[] { (new Vector2(140, 305), towers), (new Vector2(260, 305), towers), (new Vector2(260, 305), compound), (new Vector2(384, 305), compound), (new Vector2(416, 305), compound) })
+                    foreach (var w3 in set)
+                        Assert.Less(Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2(w3.x - feet.x, w3.z - feet.y) * Mathf.Rad2Deg, n.x * Mathf.Rad2Deg)), n.y * 0.6f * Mathf.Rad2Deg, $"plant {w3} from {feet}");
+                foreach (var feet in new[] { new Vector2(480, 184), new Vector2(552, 184), new Vector2(552, 104) })
+                    foreach (var w3 in new[] { FoundryHeroes.BayP(0f, -FoundryHeroes.BayW * 0.5f, 0f), FoundryHeroes.BayP(0f, FoundryHeroes.BayW * 0.5f, 0f), FoundryHeroes.BayP(FoundryHeroes.BayL, -FoundryHeroes.BayW * 0.5f, 0f), FoundryHeroes.BayP(FoundryHeroes.BayL, FoundryHeroes.BayW * 0.5f, 0f) })
+                        Assert.Less(Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2(w3.x - feet.x, w3.z - feet.y) * Mathf.Rad2Deg, e.x * Mathf.Rad2Deg)), e.y * 0.6f * Mathf.Rad2Deg, $"bay corner {w3} from {feet}");
+                Assert.AreEqual(n.z, v.z); Assert.AreEqual(e.z, v.z);
+                Assert.AreEqual(Vector4.zero, HlOutskirts.SkyDipPlant(true, false)); Assert.AreEqual(Vector4.zero, HlOutskirts.SkyDipBay(false, true));
+                HlOutskirts.PlantHaloOn = false; HlOutskirts.BayHaloOn = false;
+                Assert.AreEqual(Vector4.zero, HlOutskirts.SkyDipPlant(true, true)); Assert.AreEqual(Vector4.zero, HlOutskirts.SkyDipBay(true, true));
+                HlOutskirts.PlantHaloOn = true; HlOutskirts.BayHaloOn = true;
                 Assert.AreEqual(Vector4.zero, HlOutskirts.SkyDip(true, false), "heroes off: none");
                 HlOutskirts.WorksHaloOn = false; Assert.AreEqual(Vector4.zero, HlOutskirts.SkyDip(true, true), "the A/B");
                 var src = System.IO.File.ReadAllText("Assets/Hardlight/Shaders/HlInkOutline.shader");
                 StringAssert.Contains("float4 _HlSkyDip;", src);
                 StringAssert.Contains("hF *= dip; hN *= dip; hM *= dip;", src);
+                StringAssert.Contains("float4 _HlSkyDipN, _HlSkyDipE;", src);
+                StringAssert.Contains("dip *= HlSkyDipK(az, _HlSkyDipN) * HlSkyDipK(az, _HlSkyDipE);", src);
             }
-            finally { HlOutskirts.WorksHaloOn = true; }
+            finally { HlOutskirts.WorksHaloOn = true; HlOutskirts.PlantHaloOn = true; HlOutskirts.BayHaloOn = true; }
         }
 
         // the high orbit's seam (playtest s7, broken 2): the skirt is the district's own street colour
@@ -324,6 +346,81 @@ namespace Hardlight.Tests
                 if (o.Root != null) { var mr = o.Root.GetComponent<MeshRenderer>(); foreach (var mat in mr.sharedMaterials) if (mat != null) Object.DestroyImmediate(mat); Object.DestroyImmediate(o.Root.GetComponent<MeshFilter>().sharedMesh); }
                 Object.DestroyImmediate(go);
             }
+        }
+
+        // Grow pass (tech-artist, 2026-11-21; slice D owed, and the B and C heroes grown under the relaxed K25): from each hero's street points
+        // (the 6 m eye) no outskirts card that shares a hero's azimuth span stands higher on screen than that hero's top; the bay's halo caps
+        // its cards at BayHaloCap (no card moves: only heights drop); no card stands in the water (its keep-out); with the bay halo off a
+        // card there stands taller (the test bites).
+        static readonly (string name, Vector2 feet, HeroPart[] parts)[] HeroEyes =
+        {
+            ("north 140", new Vector2(140, 305), new[] { HeroPart.PlantTowerA, HeroPart.PlantTowerB }),
+            ("north 260", new Vector2(260, 305), new[] { HeroPart.PlantTowerA, HeroPart.PlantTowerB, HeroPart.Dome, HeroPart.TurbineHall }),
+            ("north 384", new Vector2(384, 305), new[] { HeroPart.Dome, HeroPart.TurbineHall }),
+            ("north 416", new Vector2(416, 305), new[] { HeroPart.Dome, HeroPart.TurbineHall }),
+            ("west road 260", new Vector2(130, 260), new[] { HeroPart.Furnace, HeroPart.Stoves, HeroPart.Chimney }),
+            ("west road 400", new Vector2(130, 400), new[] { HeroPart.Furnace, HeroPart.Stoves, HeroPart.Chimney }),
+            ("smelter yard", new Vector2(144, 340), new[] { HeroPart.Furnace, HeroPart.Stoves, HeroPart.Chimney }),
+            ("stop 8", new Vector2(480, 184), new[] { HeroPart.AssemblyBay }),
+        };
+
+        [Test]
+        public void WithTheHeroes_NoCardOutTopsAHeroFromItsStreets_TheBaysHaloCapsItsCards_NoneInTheWater_AndNoCardMoves()
+        {
+            var m = new Mesh(); var halo = FoundryHeroes.BayHalo();
+            var hm = FoundryHeroes.Build((ink, tone, x) => new Color32(ink, (byte)tone, 0, 255), new Color32(255, 154, 46, 255), true, Vector2.zero, Vector2.one);
+            try
+            {
+                Assert.Less(HlOutskirts.BayHaloCap, FoundryHeroes.BayEave, "the bay's cards under its eaves");
+                var water = FoundryHeroes.WaterFootprints()[0];
+                int capped = 0, tallerOff = 0, checkedCards = 0; float tightest = 99f; string tightAt = ""; var outTops = new List<string>();
+                foreach (int seed in new[] { 1, 7, 42, 4242, 9001 })
+                {
+                    HlOutskirts.BayHaloOn = false; tops.Clear(); HlOutskirts.Fill(m, W, D, 1f, seed, false, true);
+                    var off = CardBoxes(m); var offTops = new List<float>(tops);
+                    for (int i = 0; i < off.Count; i++) if (Overlaps(off[i], halo) && offTops[i] - 1f > HlOutskirts.BayHaloCap + 0.01f) tallerOff++;
+                    HlOutskirts.BayHaloOn = true; tops.Clear(); HlOutskirts.Fill(m, W, D, 1f, seed, false, true);
+                    var on = CardBoxes(m); var onTops = new List<float>(tops);
+                    for (int i = 0; i < on.Count; i++)
+                    {
+                        Assert.IsFalse(Overlaps(on[i], water), $"seed {seed}: card {on[i]} in the water");
+                        if (Overlaps(on[i], halo)) { capped++; Assert.That(onTops[i] - 1f, Is.LessThanOrEqualTo(HlOutskirts.BayHaloCap + 0.01f), $"seed {seed}: card {on[i]} by the bay at {onTops[i] - 1f:0} m"); }
+                        bool found = false;
+                        foreach (var r in off) if (Mathf.Abs(r.xMin - on[i].xMin) < 0.01f && Mathf.Abs(r.xMax - on[i].xMax) < 0.01f && Mathf.Abs(r.yMin - on[i].yMin) < 0.01f && Mathf.Abs(r.yMax - on[i].yMax) < 0.01f) { found = true; break; }
+                        Assert.IsTrue(found, $"seed {seed}: card {on[i]} is not where the halo-off layout has one (a card moved)");
+                    }
+                    // no card out-tops a hero it shares an azimuth with, from the hero's street points
+                    foreach (var (name, feet, parts) in HeroEyes)
+                    {
+                        var eye = new Vector3(feet.x + 0.5f, 7f, feet.y + 0.5f);
+                        float El(Vector3 p) => Mathf.Atan2(p.y - eye.y, new Vector2(p.x - eye.x, p.z - eye.z).magnitude) * Mathf.Rad2Deg;
+                        foreach (var hp in parts)
+                        {
+                            var c = FoundryHeroes.Top(hp); float b0 = Mathf.Atan2(c.x - eye.x, c.z - eye.z) * Mathf.Rad2Deg, a0 = 999f, a1 = -999f, top = -99f;
+                            for (int v = hm.V0[(int)hp]; v < hm.V1[(int)hp]; v++)
+                            {
+                                var p = hm.V[v]; float a = Mathf.DeltaAngle(b0, Mathf.Atan2(p.x - eye.x, p.z - eye.z) * Mathf.Rad2Deg);
+                                a0 = Mathf.Min(a0, a); a1 = Mathf.Max(a1, a); top = Mathf.Max(top, El(p));
+                            }
+                            for (int i = 0; i < on.Count; i++)
+                            {
+                                var r = on[i]; float ca0 = 999f, ca1 = -999f, ct = -99f;
+                                foreach (var q in new[] { new Vector3(r.xMin, onTops[i], r.yMin), new Vector3(r.xMax, onTops[i], r.yMin), new Vector3(r.xMin, onTops[i], r.yMax), new Vector3(r.xMax, onTops[i], r.yMax) })
+                                { float a = Mathf.DeltaAngle(b0, Mathf.Atan2(q.x - eye.x, q.z - eye.z) * Mathf.Rad2Deg); ca0 = Mathf.Min(ca0, a); ca1 = Mathf.Max(ca1, a); ct = Mathf.Max(ct, El(q)); }
+                                var cc = r.center; if (Mathf.Abs(Mathf.DeltaAngle(b0, Mathf.Atan2(cc.x - eye.x, cc.y - eye.z) * Mathf.Rad2Deg)) > 90f) continue;   // behind the eye
+                                if (ca1 < a0 || ca0 > a1) continue;
+                                checkedCards++;
+                                if (top - ct < tightest) { tightest = top - ct; tightAt = $"{hp} from {name} vs card {r} at {onTops[i] - 1f:0} m (seed {seed})"; }
+                                if (ct >= top) outTops.Add($"seed {seed}: card {r} ({onTops[i] - 1f:0} m) out-tops {hp} from {name}: {ct:0.0} over {top:0.0} deg");
+                            }
+                        }
+                    }
+                }
+                Assert.IsEmpty(outTops, string.Join("\n", outTops.GetRange(0, Mathf.Min(20, outTops.Count))));
+                Assert.Greater(capped, 0, "cards stand by the bay"); Assert.Greater(tallerOff, 0, "and without the halo some stand taller (the test bites)");
+                Debug.Log($"outskirts vs heroes: {checkedCards} card-hero pairs share an azimuth over 5 seeds; tightest {tightest:0.0} deg under the hero ({tightAt}); {capped} bay-halo cards");
+            }
+            finally { Object.DestroyImmediate(m); HlOutskirts.BayHaloOn = true; }
         }
 
         // the high orbit's sky (playtest s7: "a ring of skyline buildings hangs upside down across the sky", over a pale gap above the far

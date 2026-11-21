@@ -56,7 +56,36 @@ namespace Hardlight.Runtime.Dressing
         public const float ScaffoldH = 52.5f, ScaffoldDeck = 7.5f;
 
         // ---- the budget (plan item 7: slice D 6,000)
-        public const int BayMaxTris = 6000, AssemblyBayTris = 2600, CraneTris = 1000, MachineTris = 2400;
+        public const int BayMaxTris = 6000, AssemblyBayTris = 2592, CraneTris = 1000, MachineTris = 2400, WaterTris = 8;   // grow pass: the water's 8 from the bay's unused share
+
+        // ---- the water (grow pass, tech-artist 2026-11-21; owed by slice D): a flat view-only plane over the channel between the grid's
+        // east edge (x 600 on the Foundry's 600 x 480 map) and the far quay, from WaterZ0 (past the quay's south end) to the grid's north
+        // edge, WaterY over the street (a hair over the skirt, never fighting it; the quay stands 1.5 m over it). The district's own water
+        // ink (FoundryGen paints the dock's barge water Indigo) on the kit's F material; no collider, no new material, Foundry only (it
+        // mounts with the heroes). Its footprint keeps every outskirts card out of it.
+        public const float WaterX0 = 600f, WaterX1 = BayQuayX0, WaterZ0 = -120f, WaterZ1 = 480f, WaterY = 0.06f;
+        public const int WaterStrips = 4;
+        /// <summary>The water's shade over the ink's dark tone (one of Shades: deep water, not a lit blue floor; the orbit capture read the plain
+        /// tone as a saturated stripe).</summary>
+        public const float WaterShade = ShadowShade;
+        /// <summary>The water's footprint (world xz): HlOutskirts keeps its cards out of it.</summary>
+        public static Rect[] WaterFootprints() => new[] { Rect.MinMaxRect(WaterX0, WaterZ0, WaterX1, WaterZ1) };
+        static Vector3 WaterTop() => new Vector3((WaterX0 + WaterX1) * 0.5f, Ground + WaterY, (WaterZ0 + WaterZ1) * 0.5f);
+
+        static void Water(HeroMesh m)
+        {
+            var c = Shade(m.Col(RInk.Indigo, 0, WaterX0), WaterShade); float y = Ground + WaterY, dz = (WaterZ1 - WaterZ0) / WaterStrips;
+            for (int i = 0; i < WaterStrips; i++)
+            {
+                float z0 = WaterZ0 + i * dz, z1 = z0 + dz;
+                m.Quad(new Vector3(WaterX0, y, z0), new Vector3(WaterX0, y, z1), new Vector3(WaterX1, y, z1), new Vector3(WaterX1, y, z0), Vector3.up, c);
+            }
+        }
+
+        /// <summary>The bay's halo (world xz, grow pass): the harbour east of the water, from the far south ring to the water's north end. From
+        /// Stop 8 and the dock its cards stand behind or beside the bay (the capture set: 60-120 m cards east-north-east of Stop 8 dwarfed it),
+        /// so they stop at HlOutskirts.BayHaloCap and never out-top it: across the water only the bay stands tall.</summary>
+        public static Rect BayHalo() => Rect.MinMaxRect(WaterX0, -440f, 1040f, WaterZ1);
 
         // ---- the State's colours (K24: GovRed only on the machine): vertex colours on the kit's F material, not district inks
         /// <summary>State gunmetal (DistrictView.LandmarkGunmetal, the Vault ink) at a tone step, linear, as KitColour.</summary>

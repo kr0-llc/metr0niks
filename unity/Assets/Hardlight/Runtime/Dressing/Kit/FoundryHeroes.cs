@@ -9,8 +9,9 @@ namespace Hardlight.Runtime.Dressing
     /// and cables, the fence with its masts; then slice C's blast furnace works (FoundryHeroes.Furnace.cs): the furnace with its head frame,
     /// skip bridge, cast house, uptakes and downcomer; the three stoves with their flues and the hot-blast main; the chimney; the gas plant (dust
     /// catcher, scrubbers, the gas main on its trestles, the ore bunkers; fix pass 2026-11-21); then slice D's assembly bay across the water east
-    /// (FoundryHeroes.Bay.cs): the bay with its far quay and flatcars, the gantry crane with its hook and plate, the half-built war machine.</summary>
-    public enum HeroPart : byte { Tower, Stack, PipeRun, PlantTowerA, PlantTowerB, Dome, TurbineHall, Switchyard, Fence, Furnace, Stoves, Chimney, GasPlant, AssemblyBay, GantryCrane, WarMachine }
+    /// (FoundryHeroes.Bay.cs): the bay with its far quay and flatcars, the gantry crane with its hook and plate, the half-built war machine;
+    /// last the water of the channel between the grid's east edge and the far quay (grow pass 2026-11-21, owed by slice D).</summary>
+    public enum HeroPart : byte { Tower, Stack, PipeRun, PlantTowerA, PlantTowerB, Dome, TurbineHall, Switchyard, Fence, Furnace, Stoves, Chimney, GasPlant, AssemblyBay, GantryCrane, WarMachine, Water }
 
     /// <summary>The Foundry heroes, slice A (BOARD.md "Foundry industrial scale plan", items 1, 2 and 5; design/city-planning.md section 13
     /// "Industrial scale"): a 150 m banded stack, a 140 m hyperbolic cooling tower on raking legs with a ladder and a riser on its south face,
@@ -82,6 +83,7 @@ namespace Hardlight.Runtime.Dressing
             var l = new List<Rect>(SliceAFootprints()); l.AddRange(PlantFootprints()); l.AddRange(CableCorridors());
             l.AddRange(FurnaceFootprints());   // slice C's sight corridor is no keep-out since the fix pass: HlOutskirts caps its cards instead
             l.AddRange(BayFootprints());       // slice D: the far quay east of the water
+            l.AddRange(WaterFootprints());     // and the water itself (grow pass): no card stands in the channel
             return l.ToArray();
         }
 
@@ -107,7 +109,7 @@ namespace Hardlight.Runtime.Dressing
 
         /// <summary>The top of a hero (world point): the tower's lip centre, the stack's mouth, the run's deck middle.</summary>
         public static Vector3 Top(HeroPart p) =>
-            p >= HeroPart.AssemblyBay ? BayTop(p) : p >= HeroPart.Furnace ? FurnaceTop(p) : p >= HeroPart.PlantTowerA ? PlantTop(p) : p == HeroPart.Tower ? new Vector3(TowerX, Ground + TowerH, TowerZ) : p == HeroPart.Stack ? new Vector3(StackX, Ground + StackH, StackZ)
+            p >= HeroPart.Water ? WaterTop() : p >= HeroPart.AssemblyBay ? BayTop(p) : p >= HeroPart.Furnace ? FurnaceTop(p) : p >= HeroPart.PlantTowerA ? PlantTop(p) : p == HeroPart.Tower ? new Vector3(TowerX, Ground + TowerH, TowerZ) : p == HeroPart.Stack ? new Vector3(StackX, Ground + StackH, StackZ)
             : new Vector3((PipeX0 + PipeX1) * 0.5f, Ground + DeckY + PipeD, (PipeZ0 + PipeZ1) * 0.5f);
 
         /// <summary>Builds the merged hero mesh data. colour(ink, tone, x) is the kit's vertex colour of a role (DistrictView.KitColour); lamp
@@ -121,6 +123,7 @@ namespace Hardlight.Runtime.Dressing
             Plant(m);
             Furnace(m);
             Bay(m);
+            m.Begin(HeroPart.Water); Water(m); m.End();
             return m;
         }
 
@@ -362,6 +365,27 @@ namespace Hardlight.Runtime.Dressing
         }
     }
 
+    /// <summary>A site transform (grow pass 2026-11-21): world = To + (design - From) x S, uniform about From on the street, so a slice built
+    /// at its design sizes stands grown S times and moved by To - From, every joint inside it kept (a pipe still meets its drum). Heights
+    /// scale over the street top (From.y is the street).</summary>
+    public readonly struct HeroSite
+    {
+        public readonly Vector3 From, To; public readonly float S;
+        public HeroSite(Vector3 from, Vector3 to, float s) { From = from; To = to; S = s; }
+        public static HeroSite None => default;
+        public bool IsNone => S == 0f;
+        public Vector3 Apply(Vector3 p) => IsNone ? p : To + (p - From) * S;
+        /// <summary>A design xz rect (x, y = world x, z) through the site.</summary>
+        public Rect Apply(Rect r)
+        {
+            if (IsNone) return r;
+            var a = Apply(new Vector3(r.xMin, From.y, r.yMin)); var b = Apply(new Vector3(r.xMax, From.y, r.yMax));
+            return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.z, b.z), Mathf.Max(a.x, b.x), Mathf.Max(a.z, b.z));
+        }
+        /// <summary>A design height over the street, through the site.</summary>
+        public float H(float h) => IsNone ? h : h * S;
+    }
+
     /// <summary>The merged hero mesh as lists (district space): positions, normals, colours, uvs, the set and glow triangles, and per part
     /// its triangle count and bounds (tests).</summary>
     public sealed class HeroMesh
@@ -383,6 +407,11 @@ namespace Hardlight.Runtime.Dressing
 
         readonly System.Func<byte, int, float, Color32> colour; readonly Color32 lamp; readonly bool glowSub; readonly Vector2 uv, glowUv;
         int part, t0, vStart;
+        HeroSite site = HeroSite.None;
+
+        /// <summary>The site transform End applies to the part being built (grow pass 2026-11-21: slices B and C are drawn at their design
+        /// sizes and placed, grown, by their site; HeroSite.None leaves a part as built). Uniform, so the normals hold.</summary>
+        public void Site(HeroSite s) => site = s;
 
         public HeroMesh(System.Func<byte, int, float, Color32> colour, Color32 lamp, bool glowSub, Vector2 uv, Vector2 glowUv)
         { this.colour = colour; this.lamp = lamp; this.glowSub = glowSub; this.uv = uv; this.glowUv = glowUv; }
@@ -392,6 +421,7 @@ namespace Hardlight.Runtime.Dressing
         public void Begin(HeroPart p) { part = (int)p; t0 = Set.Count + Glow.Count; vStart = V.Count; }
         public void End()
         {
+            if (!site.IsNone) for (int i = vStart; i < V.Count; i++) V[i] = site.Apply(V[i]);
             Tris[part] = (Set.Count + Glow.Count - t0) / 3; V0[part] = vStart; V1[part] = V.Count;
             var b = new Bounds(V[vStart], Vector3.zero); for (int i = vStart; i < V.Count; i++) b.Encapsulate(V[i]);
             PartBounds[part] = b;
