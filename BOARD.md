@@ -266,6 +266,10 @@ Full crew (Sim rule, combat). Rule [GDD-D159](decisions/gdd-decisions.md); GDD "
 
 ### Op Crackdown (GDD-D158): plan (architect, 2026-11-21)
 
+**Parked 2026-11-21 (kr0: wrap up threads).** Built and reviewed on `claude/project-thread-u0zl01` (head 8a79467c; save 10, code 15, protocol 33 at the branch's base): reviewer pass with items (all fixed), exploit-hunter concerns (fixed in rounds 4 and 5). **Remains:** merge main into the branch and take the next free protocol; `unity recompile` plus EditMode and PlayMode on kr0-linux (nothing outside Core has been compiled); re-record op replays that reach tier 5; verifier op 2 pace run; game-feel build mode (fun gate, tiers 5 to 10, captures); push to main; gdd-keeper `land` (drop In progress, state the room meter as "highest among pilots on the room's op"); kr0 picks the Stolen plans lore on the desk. Then tell the Convoy thread (cmsg_017NvcCSaUMDz5BccNGz4RjqLnJSSzjMT6NXMgjKgQchML) that Campaign, Net, HlGame and OpFlow are free. The Campaign Crackdown plan below is superseded.
+
+
+
 [GDD-D158](decisions/gdd-decisions.md) (Accepted, simplified) replaces D154. GDD "Crackdown", "The campaign" and "Collection" (In progress). [Exploit-hunter](feedback/synthetic/exploit-hunter/2026-11-21-op-crackdown-rules.md) EX-1, EX-2 and EX-5 are folded below. This supersedes the "Campaign Crackdown" plan underneath and the [district proposal](design/plans/2026-11-21-district-crackdown.md).
 
 Full crew. The implementer **merges main into `claude/project-thread-u0zl01` first** (conflicts: `HlBuild.cs`, `hardlight-tdd.md`, the protocol pins), then reworks it. Load `metr0niks-unity`, `unity:ui-ugui`; no new package.
