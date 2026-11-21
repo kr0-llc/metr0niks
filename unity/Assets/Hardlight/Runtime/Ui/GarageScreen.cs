@@ -141,7 +141,7 @@ namespace Hardlight.Runtime.Ui
         /// The feeds row (top right) and DROP IN (bottom right) frame the column.
         public const float FeedY = 415f, FeedW = 220f, FeedH = 150f, FeedVideoH = 118f, FeedGap = 10f, DropY = -428f, DropH = 84f;   // P2: C1-style feeds, 220 wide with REC
         /// The slot rail: x centre, width, the first tile's y, the step, the tile height.
-        public const float RailX = -760f, RailW = 300f, RailTop = 107f, RailStep = 170f, TileH = 160f, TileW = 140f, TileGap = 10f;   // kr0 2026-11-20: match ASSET-082 r2 P2 (a 3 x 2 grid of dark tiles)
+        public const float RailX = -760f, RailW = 300f, RailTop = 107f, RailStep = 182f, TileH = 172f, TileW = 156f, TileGap = 10f;   // kr0 2026-11-21: slots slightly bigger, the item art whole   // kr0 2026-11-20: match ASSET-082 r2 P2 (a 3 x 2 grid of dark tiles)
         public const float TopY = 476f;
         static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
         public static readonly Color HoloFill = new Color(0.03f, 0.16f, 0.2f, 0.55f), HoloRim = PInk.Hex("44e0ff");
@@ -195,10 +195,10 @@ namespace Hardlight.Runtime.Ui
             devChip.name = "DevChip"; devChip.gameObject.SetActive(false);
 
             // bottom left: Dao's counter (the city map) and the campaign's one line, then SAVE CODE and COLLECTION
-            counter = HlUi.Button(root, "Opens after First Light", new Vector2(RailX, -345), new Vector2(RailW + 30, 48), HlUi.Paper, () => { if (game != null && CounterOpen(game.Campaign)) game.ShowCityMap(); }, MinText, false);
+            counter = HlUi.Button(root, "Opens after First Light", new Vector2(RailX, -374), new Vector2(RailW + 30, 48), HlUi.Paper, () => { if (game != null && CounterOpen(game.Campaign)) game.ShowCityMap(); }, MinText, false);
             counter.name = "Counter";   // QA B8: not the label it was built with (the label changes)
-            opStatusBack = HlUi.Img(root, "StatusBack", HlUi.Panel, TermPanel, new Vector2(RailX, -397), new Vector2(RailW + 30, 40), Mid);   // r4: clear of the bezel
-            opStatus = HlUi.Label(root, "", MinText, TermCyanSoft, new Vector2(RailX, -397), new Vector2(RailW + 20, 36), TextAnchor.MiddleCenter, false, 1.5f);
+            opStatusBack = HlUi.Img(root, "StatusBack", HlUi.Panel, TermPanel, new Vector2(RailX, -432), new Vector2(RailW + 30, 40), Mid);   // r4: clear of the bezel
+            opStatus = HlUi.Label(root, "", MinText, TermCyanSoft, new Vector2(RailX, -432), new Vector2(RailW + 20, 36), TextAnchor.MiddleCenter, false, 1.5f);
             saveCode = HlUi.Button(root, PlayerWords.SaveCodeCaps, new Vector2(495, -500), new Vector2(190, 44), TermMetal, CopyCode, 24);   // r4: 44 px keys   // P2: the small keys under DROP IN
             saveCode.name = "SaveCode";
             codeText = HlUi.Label(root, "", MinText, HlUi.Paper, new Vector2(230, -500), new Vector2(300, 26), TextAnchor.MiddleRight, false, 1.5f);
@@ -385,7 +385,7 @@ namespace Hardlight.Runtime.Ui
                 tileName[i].name = "Fitted"; tileName[i].resizeTextForBestFit = true; tileName[i].resizeTextMinSize = 16; tileName[i].resizeTextMaxSize = MinText;
                 tileRims[i] = HlUi.Img(tb.transform, "Rim", HlUi.Border, TermCyan, Vector2.zero, new Vector2(TileW, TileH), Mid); tileRims[i].raycastTarget = false;
                 // the art of the part fitted in this slot (the slot's pictogram when it is empty)
-                var art = HlUi.Img(tb.transform, "Art", SlotIcons.For((Slot)i), Color.white, new Vector2(0, -1), new Vector2(TileW - 26, TileH - 72), Mid);
+                var art = HlUi.Img(tb.transform, "Art", SlotIcons.For((Slot)i), Color.white, new Vector2(0, -1), new Vector2(TileW - 16, TileH - 62), Mid);   // the whole item, fitted (not a cropped band)
                 art.preserveAspect = true; tileArt[i] = art;
                 slotNew[i] = HlUi.Img(tb.transform, "New", HlUi.Panel, PInk.Pink, new Vector2(TileW / 2 - 30, TileH / 2 - 16), new Vector2(54, 26), Mid);   // a crate part not looked at yet
                 HlUi.Label(slotNew[i].rectTransform, "NEW", MinText, Color.white, Vector2.zero, new Vector2(52, 28), TextAnchor.MiddleCenter, true).horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -414,7 +414,7 @@ namespace Hardlight.Runtime.Ui
                 tabs[i].GetComponent<Image>().color = on ? TilePicked : TermPanel;   // P2: the picked tile glows pink, the rest are dark with a cyan rim
                 if (tileRims[i] != null) tileRims[i].color = on ? PInk.Pink : TermCyan;
                 var t = tabs[i].GetComponentInChildren<Text>(); if (t != null) t.color = on ? PInk.Pink : TermCyanSoft;
-                var fit = c.FittedIn((Slot)i); var sp = CardArt(fit);
+                var fit = c.FittedIn((Slot)i); var sp = CardArtItem(fit);   // kr0 2026-11-21: "make item art bigger and fit instead of cropped"
                 if (tileName[i] != null) { tileName[i].text = TileWord(c, (Slot)i); tileName[i].color = fit == null ? TermCyanSoft : on ? PInk.Pink : HlUi.Paper; }
                 if (tileArt[i] != null) { tileArt[i].sprite = sp != null ? sp : SlotIcons.For((Slot)i); tileArt[i].color = sp != null ? Color.white : (on ? PInk.Pink : TermCyanSoft); }
             }
