@@ -177,6 +177,8 @@ namespace Hardlight.Runtime
         // If the partner left while I was on the report (or the host closed the room), I get a toast and the solo garage.
         /// Where the receipt's continue button goes after this report (the report names it): the city map after an op extract, else the garage.
         public bool ReportGoesToCityMap => NextAfterReport == OpAfter.CityMap && !CoopGarageWouldBe();
+        /// Op 2 playthrough: the continue button opens the Unknown stop (RouteAfterReport) after a Convoy or Sabotage extract, so it says so.
+        public bool ReportGoesToRestStop => NextAfterReport == OpAfter.RestStop && Campaign != null && Campaign.AtRestStop && !CoopGarageWouldBe();
 
         // The same answer as CoopGarageNow without its side effects (the report asks while it shows; asking through CoopGarageNow
         // spent netAfterRaid, so the report's Continue then fell back to the stale coopGarage: the solo garage with the room still open).
