@@ -24,3 +24,5 @@ One line per run, newest first; the record holds the detail.
 | 2026-11-11 | D extract rate, autopilot level 1 solo | [2026-11-11-d-extract-rate.jsonl](2026-11-11-d-extract-rate.jsonl) |
 | 2026-11-06 | Nav sizing; Elite fit | [2026-11-06-nav-sizing.md](2026-11-06-nav-sizing.md), `2026-11-06-fitelite-*.jsonl` |
 | 2026-10-28 to 10-29 | Reference-sim sweeps and tuning pass 1 (legacy) | `2026-10-2*.jsonl`, archive above |
+
+- **Pilot change, 2026-11-21 (Convoy gate tuning):** `QaOpPilot` is truck-first on Convoy (it closes to 10 m and kills a walker or Bulwark ramming the truck before its objective). Every `QaOpProbe` and `QaGateProbe` Convoy run from then on uses it, so compare older Convoy rows only with `PT_NOTRUCKFIRST=1`, which gives the old pilot.
