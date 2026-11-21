@@ -267,5 +267,74 @@ namespace Hardlight.Tests
             Assert.IsNull(HudText.WaveLine(r, 0), "no WAVE 4/4 · 0 LEFT");
             r.Wave = 3; Assert.AreEqual("WAVE 3/4 · 0 LEFT", HudText.WaveLine(r, 0), "an earlier wave's clear is unchanged");
         }
+
+        // ---- the Krew card takes over the old toasts and tips (UI follow-ups, 2026-11-21): one message per moment, the toast the fallback
+
+        const string SideLines = "{\"lines\":[{\"event\":\"Overheat\",\"speaker\":\"spooky-j\",\"variants\":[\"Heat lock. Ease off.\"]}," +
+            "{\"event\":\"EliteInbound\",\"speaker\":\"dao\",\"variants\":[\"Elite walker. Strip it.\"]}," +
+            "{\"event\":\"CrateOpened\",\"speaker\":\"dao\",\"variants\":[\"I will buy that.\"]}]}";
+
+        static Hud WithLines(string json) { var h = new Hud(); h.H.Comms.Lines = KrewLines.Parse(json); return h; }
+
+        [Test]
+        public void WhenTheKrewSaysOverheat_TheOverheatToastStaysQuiet()
+        {
+            using (var hud = WithLines(SideLines))
+            {
+                hud.H.OnEvent(Ev(HlEv.Overheat, 0));
+                Assert.AreEqual(CommsBeat.Overheat, hud.H.Comms.Queue.Current, "the card says it");
+                Assert.AreNotEqual("Overheated: guns locked", hud.H.ToastText);
+            }
+        }
+
+        [Test]
+        public void WithNoKrewWordsForOverheat_TheOldToastIsTheFallback()
+        {
+            using (var hud = WithLines(null))
+            {
+                hud.H.OnEvent(Ev(HlEv.Overheat, 0));
+                Assert.AreEqual("Overheated: guns locked", hud.H.ToastText);
+            }
+        }
+
+        [Test]
+        public void WhenTheKrewSaysEliteInbound_TheEliteToastStaysQuiet()
+        {
+            using (var hud = WithLines(SideLines))
+            {
+                hud.H.OnEvent(Ev(HlEv.EnemySpawn, 6, (int)EnemyKind.Walker, 1f));
+                Assert.AreEqual(CommsBeat.EliteInbound, hud.H.Comms.Queue.Current);
+                Assert.AreNotEqual("Elite walker inbound", hud.H.ToastText);
+            }
+        }
+
+        [Test]
+        public void WhenTheKrewSaysCrateOpened_TheCrateToastStaysQuiet()
+        {
+            using (var hud = WithLines(SideLines))
+            {
+                hud.H.OnEvent(Ev(HlEv.CratePicked, 0, 3)); hud.H.OnEvent(Ev(HlEv.CrateOpened, 0, 3));
+                Assert.AreEqual(CommsBeat.CrateOpened, hud.H.Comms.Queue.Current);
+                StringAssert.DoesNotContain("Salvage crate", hud.H.ToastText);
+            }
+        }
+
+        [Test]
+        public void ThePartnersCratePick_NeverQuietsMyOwnCrateToast()
+        {
+            var t = new CommsTakeover();
+            t.Quiet(Ev(HlEv.CratePicked, 1, 3), CommsBeat.CrateOpened);
+            Assert.IsTrue(t.Quiet(Ev(HlEv.CrateOpened, 1, 3), CommsBeat.None), "the partner's own opened event is the one the card said");
+            Assert.IsFalse(t.Quiet(Ev(HlEv.CrateOpened, 0, 3), CommsBeat.None), "a later crate of mine toasts");
+        }
+
+        [Test]
+        public void TheSideBeats_NameTheTipsTheyTakeOver()
+        {
+            Assert.AreEqual(TipId.Netsight, CommsTakeover.TipFor(CommsBeat.NetsightReady));
+            Assert.AreEqual(TipId.Overheat, CommsTakeover.TipFor(CommsBeat.Overheat));
+            Assert.AreEqual(TipId.Elite, CommsTakeover.TipFor(CommsBeat.EliteInbound));
+            Assert.IsNull(CommsTakeover.TipFor(CommsBeat.GetToUplink), "the Uplink beats have no tip of their own");
+        }
     }
 }

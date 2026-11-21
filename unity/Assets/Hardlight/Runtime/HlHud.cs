@@ -408,13 +408,16 @@ namespace Hardlight.Runtime
         }
 
         int localIdx;   // the local pilot's mech, set each Tick: only their refused casts toast
+        readonly Ui.CommsTakeover takeover = new Ui.CommsTakeover();
 
         // noGrade: the Perfect heavy that chained into a Tandem this tick (HlRunner): TANDEM is its grade, so the PERFECT line stays off, but the
         // tips and everything else still see it.
         public void OnEvent(in HlEvent e, bool noGrade = false)
         {
             // a partner's own feedback (their heavy grade, refusals, overheat, combo, casts) never prints on my HUD (kr0, 2026-11-07)
-            comms?.Feed(e, Feel.FeelSettings.Reduced);                     // the crew's comms: before the partner filter
+            var said = comms != null ? comms.Feed(e, Feel.FeelSettings.Reduced) : Ui.CommsBeat.None;   // the crew's comms: before the partner filter
+            bool krewQuiet = takeover.Quiet(e, said);                      // the Krew card said this moment: its old toast stays quiet (Ui.CommsTakeover)
+            { var kt = Ui.CommsTakeover.TipFor(said); if (kt.HasValue) tips?.KrewSaid(kt.Value); }
             switch (holdVoice.Note(e, localIdx))
             {
                 case Feel.UplinkBeat.Drop: dropFrom = Mathf.Max(dropFrom, holdVoice.DropFrom); dropT = 0f; dropShake = 1f; break;   // the let-go: the fill drains, the ring shakes
@@ -444,13 +447,13 @@ namespace Hardlight.Runtime
                     break;
                 case HlEv.WaveStart: { var w = HudText.WaveToast(e.A, RulesProfile.Default.Waves.Length); if (w != null) Toast(w); break; }      // wave 5 is the boss's: the banner says it
                 case HlEv.WaveCleared: { var w = HudText.ClearedToast(e.A, RulesProfile.Default.Waves.Length); if (w != null) { Toast(w); toastCleared = true; } break; }
-                case HlEv.Overheat: Toast("Overheated: guns locked"); break;
-                case HlEv.EnemySpawn: if (e.V > 0) Toast("Elite walker inbound"); break;
+                case HlEv.Overheat: if (!krewQuiet) Toast("Overheated: guns locked"); break;
+                case HlEv.EnemySpawn: if (e.V > 0 && !krewQuiet) Toast("Elite walker inbound"); break;
                 case HlEv.EnemyOff:
                     if (Hardlight.Runtime.Feel.OffLook.HintDue(PlayerPrefs.GetInt(Hardlight.Runtime.Feel.OffLook.HintKey, 0) == 1, e.B))
                     { PlayerPrefs.SetInt(Hardlight.Runtime.Feel.OffLook.HintKey, 1); PlayerPrefs.Save(); Toast(Hardlight.Runtime.Feel.OffLook.HintText); }
                     break;
-                case HlEv.CrateOpened: Toast($"Salvage crate: {ItemInfo.ItemName(e.B)}. Extract to keep it"); break;
+                case HlEv.CrateOpened: if (!krewQuiet) Toast($"Salvage crate: {ItemInfo.ItemName(e.B)}. Extract to keep it"); break;
                 case HlEv.PowerDenied: if (e.A != localIdx) break; Toast(e.V >= 2 ? "Trace cooling down" : Ui.PlayerWords.NeedBandwidth); chipShake = 0.3f; break;
                 case HlEv.PowerCast: { var pw = (Power)e.B; var nm = NetsightView.Name(pw); Toast(nm.Substring(0, 1) + nm.Substring(1).ToLowerInvariant()); break; }
             }
@@ -831,6 +834,7 @@ namespace Hardlight.Runtime
             hintRoot.anchoredPosition = tabAt + new Vector2(sh, 0f);
             TickTips(r, m, idx, cam, TipDt >= 0 ? TipDt : dt);
             if (comms.Tick(r, m, TipDt >= 0 ? TipDt : dt, Feel.FeelSettings.Reduced, any)) Feel.UiSfx.Play(Feel.Sfx.CommsClick);
+            { var kt = Ui.CommsTakeover.TipFor(comms.Watched); if (kt.HasValue) tips?.KrewSaid(kt.Value); }   // NetsightReady: the Krew says TAB, the nudge stays quiet
             crackdown.Tick(r, dt, Feel.FeelSettings.Reduced);   // GDD-D137
             { // [R] TRACE cost: ready when the meter covers it and the cooldown is over; the cap's fill is the cooldown, then the meter toward its cost
                 float cost = Bandwidth.Cost(Power.Trace, m.Loadout.NetMkOf((int)Power.Trace), m.Stats.Uplink); bool okBw = HudText.TickLit(bwv, cost), okCd = m.PingCd <= 0, ready = okBw && okCd;

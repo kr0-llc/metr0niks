@@ -46,7 +46,7 @@ namespace Hardlight.Runtime
 
         readonly int me; readonly bool canDash, hasHeavy; readonly string moveText, fireText, heavyText, jetDashText, jetText, dashText, castText;
         readonly HashSet<string> seen; readonly System.Action<string> markSeen;
-        readonly bool[] used = new bool[Count], triggered = new bool[Count];
+        readonly bool[] used = new bool[Count], triggered = new bool[Count], krew = new bool[Count];
         readonly Queue<TipId> moments = new Queue<TipId>(8);
         float idle, played, enemyT, quietT, bwT, mapT, hurtT, gapT, left, moved;
         bool jetted, dashed, wasInMap, confirmed;
@@ -56,7 +56,7 @@ namespace Hardlight.Runtime
         public TipId? CurrentId => Hidden || !Enabled ? null : current;
         public string Current => CurrentId.HasValue ? TextOf(current.Value) : null;
         /// True while the Elite moment tip can still happen: the HUD looks for an Elite in view only then.
-        public bool NeedsElite => Enabled && !Hidden && !triggered[(int)TipId.Elite] && !seen.Contains(IdName(TipId.Elite));
+        public bool NeedsElite => Enabled && !Hidden && !triggered[(int)TipId.Elite] && !krew[(int)TipId.Elite] && !seen.Contains(IdName(TipId.Elite));
         /// The Netsight-cast nudge is the one tip drawn over the map.
         public bool ShowsInMap => CurrentId == TipId.NetsightCast;
         /// The HUD element to wiggle while the current tip is drawn: Trace's R chip or the Netsight hint.
@@ -91,7 +91,7 @@ namespace Hardlight.Runtime
                 case TipId.Overheat: return "Heat 100: locked 3 s. Ease off the trigger";
                 case TipId.Elite: return "The Riot Captain: an Elite. It may carry a crate";
                 case TipId.Crate: return "The Elite dropped a crate: walk into it";
-                case TipId.Boss: return "A boss. Aim for the glowing weak points";
+                case TipId.Boss: return "The big one is here. Aim for the glowing weak points";   // a Juggernaut or a Warden: no "boss" in a player string
                 case TipId.ZoneCharge: return TipText.ZoneChargeTip;
             }
             return "";
@@ -137,7 +137,7 @@ namespace Hardlight.Runtime
             // a nudge on screen whose moment has passed goes (the map closed under the cast nudge)
             if (current == TipId.NetsightCast && !v.InMap) End();
             if (current.HasValue || !Enabled || Hidden || hurtT > 0 || gapT > 0) return;
-            if (moments.Count > 0) { Show(moments.Dequeue(), MomentSeconds); return; }
+            while (moments.Count > 0) { var mo = moments.Dequeue(); if (krew[(int)mo]) continue; Show(mo, MomentSeconds); return; }
             if (v.InMap) { if (mapT >= NetsightCastAfter) Offer(TipId.NetsightCast); return; }
             // each branch falls through when its nudge is refused (seen or used), so a spent one never blocks the rest
             if (idle >= IdleMove && Offer(TipId.Move)) { }
@@ -164,6 +164,10 @@ namespace Hardlight.Runtime
         /// "Reset tips" in the pause: the tips seen so far can show again, in the raid that is running too (a moment already spent this raid stays spent).
         public void ResetSeen() => seen.Clear();
 
+        /// The Krew card said this moment in its own words (Ui.CommsTakeover): its tip stays quiet for the rest of this raid and goes now if it
+        /// is up. Not marked seen: a raid whose lines have no words for the beat still gets the tip.
+        public void KrewSaid(TipId id) { krew[(int)id] = true; if (current == id) End(); }
+
         /// H hides the tips for the rest of the raid.
         public void Hide() { Hidden = true; current = null; moments.Clear(); }
 
@@ -171,7 +175,7 @@ namespace Hardlight.Runtime
 
         bool Offer(TipId id)
         {
-            if (used[(int)id] || seen.Contains(IdName(id))) return false;
+            if (used[(int)id] || krew[(int)id] || seen.Contains(IdName(id))) return false;
             Show(id, NudgeSeconds); return true;
         }
 
@@ -179,7 +183,7 @@ namespace Hardlight.Runtime
 
         void Moment(TipId id)
         {
-            if (!Enabled || Hidden || triggered[(int)id]) return;
+            if (!Enabled || Hidden || triggered[(int)id] || krew[(int)id]) return;
             triggered[(int)id] = true;
             if (seen.Contains(IdName(id))) return;
             if (!current.HasValue && hurtT <= 0 && gapT <= 0) Show(id, MomentSeconds); else moments.Enqueue(id);

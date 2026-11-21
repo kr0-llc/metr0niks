@@ -250,7 +250,7 @@ namespace Hardlight.Tests
         {
             var s = New(); Feed(s, HlEv.Overheat); StringAssert.Contains("Heat 100", s.Current);
             s = New(); Feed(s, HlEv.CrateDropped); StringAssert.Contains("crate", s.Current);
-            s = New(); Feed(s, HlEv.EnemySpawn, 0, (int)EnemyKind.Boss); StringAssert.Contains("boss", s.Current);
+            s = New(); Feed(s, HlEv.EnemySpawn, 0, (int)EnemyKind.Boss); StringAssert.Contains("weak points", s.Current);
             s = New(); s.EliteSeen(); StringAssert.Contains("Elite", s.Current);
             s = New(); s.ZoneChargeStarted(); Assert.AreEqual(TipText.ZoneChargeTip, s.Current);
         }
@@ -291,6 +291,38 @@ namespace Hardlight.Tests
             long before = System.GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 300; i++) { s.Observe(i % 2 == 0 ? a : b, Dt); s.Tick(Dt); var c = s.Current; var w = s.Wiggle; }
             Assert.AreEqual(before, System.GC.GetAllocatedBytesForCurrentThread());
+        }
+
+        // ---- the Krew card takes these moments over (UI follow-ups, 2026-11-21)
+
+        [Test] public void TheOverheatTip_StaysQuiet_WhenTheKrewSaidIt()
+        {
+            var s = New(); s.KrewSaid(TipId.Overheat); Feed(s, HlEv.Overheat);
+            Assert.IsNull(s.CurrentId);
+        }
+
+        [Test] public void TheNetsightNudge_StaysQuiet_WhenTheKrewSaidIt()
+        {
+            var s = New(); s.KrewSaid(TipId.Netsight); Run(s, V(cast: true), TipNudges.NetsightAfter + 1f);
+            Assert.IsNull(s.CurrentId);
+        }
+
+        [Test] public void TheEliteTip_StopsLooking_WhenTheKrewSaidIt()
+        {
+            var s = New(); s.KrewSaid(TipId.Elite);
+            Assert.IsFalse(s.NeedsElite); s.EliteSeen(); Assert.IsNull(s.CurrentId);
+        }
+
+        [Test] public void AKrewTakeover_IsNotMarkedSeen()
+        {
+            var marked = new List<string>(); var s = New(mark: marked.Add); s.KrewSaid(TipId.Overheat);
+            CollectionAssert.DoesNotContain(marked, "overheat", "a raid whose lines have no words for it still tips");
+        }
+
+        [Test] public void TheBossTip_NamesNoBoss_AndHasNoApostrophe()
+        {
+            var t = New().TextOf(TipId.Boss);
+            StringAssert.DoesNotContain("boss", t.ToLowerInvariant()); StringAssert.DoesNotContain("'", t);
         }
     }
 }

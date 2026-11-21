@@ -128,7 +128,7 @@ namespace Hardlight.Runtime.Ui
             int me = Mathf.Clamp(localIdx, 0, r.Mechs.Count - 1);
             var sc = Shade.color; sc.a = net ? ShadeNet : ShadeSolo; Shade.color = sc;
             NetLine.text = net ? $"The mission keeps running · armour {r.Mechs[me].Armor:0}" : NetLineFor(pausedBy);
-            string where = $"<b>ALERT {r.LevelNo}</b> · {DropSplash.DistrictName(r.LevelNo)}";   // canon pause-v1: no seed
+            string where = WhereLine(r, game != null ? game.RaidOp : OpStamp.None);   // canon pause-v1: no seed
             if (r.Plan != null)
             {
                 var c = r.Plan.Contract; int goal = LevelPlan.Goal(rules, c);
@@ -150,6 +150,17 @@ namespace Hardlight.Runtime.Ui
             int cast = PlayerWords.CastSlots(game != null && game.Campaign != null ? game.Campaign.Save : null);
             var l = r.Mechs[me].Loadout;
             if (!ReferenceEquals(l, shownLoadout) || cast != shownCast) { shownLoadout = l; shownCast = cast; BuildKeys(l, cast); }
+        }
+
+        /// The pause's where line (in the raid, so ALERT as the GDD glossary has it): "ALERT 2 · FOUNDRY BELT · Convoy" in an op, the district
+        /// from the op the raid belongs to (DropSplash.Title) and the step's mission type; outside an op (the dev climb, a co-op climb room) the
+        /// raid's own district alone. Never the old per-level names (DropSplash.DistrictName printed "Freight Yard" on op 2).
+        public static string WhereLine(Raid r, OpStamp s)
+        {
+            string alert = $"<b>ALERT {r.LevelNo}</b> · ";
+            if (s.IsOp && Ops.Get(s.OpId) != null) return alert + DropSplash.Title(s) + " · " + OpFlow.Name(s.Kind);
+            var d = r.Spec != null && r.Spec.Profile == Hardlight.Gen.ProfileId.FoundryBelt ? DistrictId.FoundryBelt : DistrictId.Undercity;
+            return alert + OpFlow.Name(d).ToUpperInvariant();
         }
 
         static bool ContractFailed(Raid r) => false;   // no contract fails mid-raid today: an unfinished one shows FAILED on the report only
