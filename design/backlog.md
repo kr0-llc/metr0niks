@@ -1,6 +1,6 @@
 # Metr0niks design backlog
 
-Updated Nov 20, 2026 · @kr0
+Updated Nov 21, 2026 · @kr0
 
 Content that was designed (most of it accepted by kr0) but is not in the game yet. When Hardlight became the game on 2026-11-15, the [GDD](gdd.md) was rewritten to describe only what plays today; these designs moved here so nothing is lost. The full rules text for each is in the last general-rules GDD, [archive/gdd-2026-11-15.md](../archive/gdd-2026-11-15.md), under the section named in each row. Building one moves it back into the GDD (and its numbers are re-checked against the build). Ideas kr0 has not adopted stay in [proposals](proposals.md).
 
@@ -53,6 +53,9 @@ All under Raid rules (Contracts, Sector conditions) in the archive.
 | Item | Designed rule, in short | Archive section |
 | --- | --- | --- |
 | Hazard props | Water tower, container stacks, gantry crane, slag vat, billboard: supports that fall as collapses with their own effects (slag pools burn and heat) | Destruction and environment |
+| Convoy stop: loading hold | The plate store as a Convoy stop kind for a later route: three crane lifts of 25 s, each starting when the last lift's wave is dead. Cut from op 2's Convoy ([GDD-D161](../decisions/gdd-decisions.md)) | Convoy race plan (design/plans) |
+| Convoy stop: refuel | A Convoy stop kind for a later route: 40 s with no drops, a repair pod, and the truck repaired 30%. Cut from op 2's Convoy with the loading hold ([GDD-D161](../decisions/gdd-decisions.md)) | Convoy race plan (design/plans) |
+| Slag spill | A Foundry hazard on a later Convoy route: break three quench valves across the lane, then the crust creeps along it at 1 m/s and the truck follows; belongs with the Foundry hazards (slag pools, vats). Cut from op 2's Convoy ([GDD-D161](../decisions/gdd-decisions.md)) | Convoy race plan (design/plans) |
 | Generator marks | Turrets, cameras, patrols and vaults are marked by the district generator but nothing uses them yet | (build only) |
 | Demolition raid | Bring down a marked State tower before 4 minutes run out; double collapse scrap. Folded into Strike (2026-11-16: the charge brings the structure down); can return as its own raid type | Campaign spec (design/plans) |
 | Hold raid | Defend a liberated uplink node through four waves of counterattack (endgame) | Campaign spec (design/plans) |
