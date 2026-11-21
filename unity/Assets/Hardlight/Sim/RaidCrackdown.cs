@@ -103,7 +103,7 @@ namespace Hardlight.Sim
             if (Choosing || Phase == ExtractPhase.Choose || Dev.Freeze) return;
             int tier = CrackdownTier, living = 0; bool elite = false;
             foreach (var e in Enemies) if (e.Alive && e.Crack) { living++; if (e.Elite) elite = true; }
-            int cap = HlTune.CrackCap[tier]; if (Phase == ExtractPhase.Waves && !FinalClear) cap = Math.Min(cap, HlTune.CrackWaveCap);   // GDD-D152: before the Uplink lights
+            int cap = HlTune.CrackCap[tier]; if (Phase == ExtractPhase.Waves && !FinalClear) cap = Math.Min(cap, HlTune.CrackWaveCap);   // GDD-D155: before the Uplink lights
             int room = cap - living;
             if (Phase == ExtractPhase.Boss || Phase == ExtractPhase.Charge) room = Math.Min(room, Wave5Room);
             int n = Math.Min(room, HlTune.CrackGroup[tier]);

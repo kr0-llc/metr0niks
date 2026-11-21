@@ -1,0 +1,247 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-21-campaign-crackdown-plan",
+  "date": "2026-11-21",
+  "mode": "plan",
+  "brief": {
+    "request_id": "2026-11-21-campaign-crackdown-plan",
+    "mode": "plan",
+    "question": "Does a campaign-wide Crackdown clock (GDD-D154) keep pressure to leave without a death spiral or a flat late game, and do the start tier at drop, the Stolen plans warning and the report line read?",
+    "scope": [
+      "BOARD.md#campaign-crackdown-plan-architect-2026-11-21",
+      "decisions/gdd-decisions.md",
+      "design/gdd.md#crackdown",
+      "design/gdd.md#the-campaign",
+      "design/plans/2026-11-21-campaign-crackdown.md"
+    ],
+    "change_ref": "BOARD.md#campaign-crackdown-plan-architect-2026-11-21",
+    "budget": { "max_findings": 10 },
+    "note": "Stolen plans = +1,250 (one tier), kr0's follow-up card 2026-11-21."
+  },
+  "inputs_read": [
+    { "path": "BOARD.md" },
+    { "path": "design/plans/2026-11-21-campaign-crackdown.md" },
+    { "path": "decisions/gdd-decisions.md" },
+    { "path": "design/gdd.md" },
+    { "path": ".claude/skills/game-feel/SKILL.md" },
+    { "path": "tools/schemas/README.md" },
+    { "path": "tools/schemas/specialist-report.schema.json" }
+  ],
+  "verdict": "concerns",
+  "summary": "On paper the clock keeps pressure through op 3, then goes flat: at pace tier 5 lands by op 3's Uplink, so ops 4 to 6 lose the pressure to leave, Stolen plans cost nothing and the report's +N means nothing. Today's First Light loop has no Expunge. Deaths in op 2 push the retry to tier 4. Drop tier and warning text need work.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "Tier 5 by op 3 at pace: ops 4 to 6 play flat, and lingering, Plans and Expunge stop mattering",
+      "evidence": [
+        { "path": "decisions/gdd-decisions.md", "line": 7, "quote": "one tier every 1,250 points: 300, 1,550, 2,800, 4,050, 5,300 (kr0 chose the harsher pace: tier 5 around op 3 at pace)" },
+        { "path": "design/plans/2026-11-21-campaign-crackdown.md", "line": 23, "quote": "Estimate (not measured): a 6 to 9 minute mission adds about 600 points (time plus noise), a 15 to 20 minute Convoy about 1,300." },
+        { "path": "BOARD.md", "line": 196, "quote": "`CrackTiers` {300, 1550, 2800, 4050, 5300}, `CrackMax` 30,000" },
+        { "path": "design/gdd.md", "line": 99, "quote": "Every minute a team lingers raises the patrols of every mission after it, for the rest of the campaign." }
+      ],
+      "recommendation": "Once the meter passes 5,300 nothing it does is felt: a lingering minute raises no patrol, Stolen plans' +1,250 costs nothing, Expunge's -1,000 changes nothing above 6,300, and the report's +N CRACKDOWN counts up to no effect. That is half the campaign (ops 4 to 6, the alert 3 to 5 ops). Keep kr0's pace through tier 5, but give the meter somewhere to go after it: either RoR2-style tiers past 5 (each further 1,250 shortens the patrol interval or adds a unit, under the existing caps), or a scaled step per op so tier 5 lands at op 5. Until then the warning and report should say so honestly at max (see GF-6).",
+      "routes_to": "kr0",
+      "proposed": true,
+      "details": {
+        "loop_level": "campaign",
+        "beat": "ops 4 to 6, every mission after the meter passes 5,300",
+        "dimension": "escalation",
+        "risk": { "type": "disengagement", "player_moment": "The meter has been full since op 3; farming another wave costs me nothing, so I stopped caring about it" },
+        "rubric": { "readable": 2, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": {
+          "columns": ["after", "points (est.)", "tier"],
+          "rows": [
+            ["op 1 Uplink", 600, 1],
+            ["op 2 Convoy", 1900, 2],
+            ["op 2 Sabotage", 2500, 2],
+            ["op 2 Uplink", 3100, 3],
+            ["op 3 Sabotage", 3700, 3],
+            ["op 3 Convoy", 5000, 4],
+            ["op 3 Uplink", 5600, 5],
+            ["op 6 end", 13800, 5]
+          ],
+          "note": "Sabotage assumed 600 like a wave mission; on paper only, verifier's run to measure"
+        },
+        "knobs": [
+          { "param": "CrackTiers beyond tier 5 (or a per-op step)", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "5 tiers, max at 5,300", "try": "tiers 6 to 8 every 1,250 (patrol every 10 s, 8 s, 6 s, caps unchanged) so lingering still bites in ops 4 to 6" },
+          { "param": "CrackTierShare at MAX", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "1 at MAX", "try": "if tiers stay at 5, show MAX and drop the bar so the HUD does not imply a next step" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "high",
+      "title": "Today's only loop, First Light Sweeps, is a one-way ratchet with no Defector and no relief",
+      "evidence": [
+        { "path": "design/gdd.md", "line": 595, "quote": "after it a solo pilot always redoes First Light as the Undercity's Uplink mission (a Sweep) until the next op plays" },
+        { "path": "design/gdd.md", "line": 601, "quote": "| 1, First Light | Undercity | 1 | Uplink |" },
+        { "path": "design/gdd.md", "line": 99, "quote": "A Sweep's missions add to the meter like any other, so replaying an op for scrap costs Crackdown." },
+        { "path": "design/gdd.md", "line": 100, "quote": "It is the only way the meter falls." }
+      ],
+      "recommendation": "Op 2's Convoy and Sabotage are not playable yet, so a solo pilot's campaign is First Light again and again. Op 1 has no Unknown stop, so no Defector and no Expunge. At about 600 a run the pilot reaches tier 5 after about nine runs of an alert 1 mission they had no choice but to replay, and carries it into op 2 when it lands. That is not farming: it is the only content. Either First Light Sweeps add nothing (or half) to the meter while op 2 cannot start, or the meter holds below tier 2 (1,549) until op 2 has been started once. Decide before the build lands on main.",
+      "routes_to": "kr0",
+      "proposed": true,
+      "details": {
+        "loop_level": "campaign",
+        "beat": "First Light Sweep loop before op 2 is playable",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "I replayed the only mission there is and now I start op 2 already at tier 5" },
+        "rubric": { "readable": 2, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "columns": ["First Light runs", "points (est.)", "tier"], "rows": [[1, 600, 1], [3, 1800, 2], [5, 3000, 3], [7, 4200, 4], [9, 5400, 5]] },
+        "knobs": [
+          { "param": "op 1 Sweep Crackdown banking", "file": "unity/Assets/Core/Campaign/Campaign.cs", "now": "full gain", "try": "0 while no op past 1 can start, or clamp the meter to 1,549 until op 2 is started" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "high",
+      "title": "Death spiral risk: two deaths in op 2 put the retried Uplink at tier 4",
+      "evidence": [
+        { "path": "design/gdd.md", "line": 87, "quote": "A death or a quit keeps the mission's points: time spent is spent." },
+        { "path": "design/gdd.md", "line": 94, "quote": "| 4 | 4,050 | 18 s | 3 | 5 | an Elite (one alive at a time) |" },
+        { "path": "BOARD.md", "line": 209, "quote": "a death spiral does not set in (a team that dies twice in op 2 can still clear it)" }
+      ],
+      "recommendation": "A death resumes the same mission or more, and keeps its points, so every retry is strictly harder than the try that failed. On paper op 2 ends at about 3,100 at pace; two failed missions (a lost Convoy is 10 minutes or more, about 700 to 1,300 each) put the Uplink at about 4,500 to 5,700: tier 4 or 5, Elite-led patrols every 12 to 18 s, on top of wave 5, the boss and the charge trickle, at alert 2. D155's cap protects waves 1 to 4 only, not the Uplink phase where teams die. kr0 chose to keep the points; a knob that keeps that: the retry of a failed step plays at the tier the first attempt started at (the meter still banks every point and shows it). The verifier's op 2 run should include a two-death line.",
+      "routes_to": "kr0",
+      "proposed": true,
+      "details": {
+        "loop_level": "campaign",
+        "beat": "op 2 Uplink after two lost missions",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "Every time I die the next try is harder, and now Elites drop every 18 s" },
+        "rubric": { "readable": 2, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "columns": ["op 2 Uplink start", "points (est.)", "tier"], "rows": [["at pace", 2500, 2], ["one death", 3500, 3], ["two deaths", 4500, 4]] },
+        "knobs": [
+          { "param": "retry tier (patrol table only)", "file": "unity/Assets/Hardlight/Runtime/HlGame.Ops.cs", "now": "tier of the banked meter", "try": "tier of the meter when the failed step was first started; points still bank" },
+          { "param": "CrackWaveCap scope", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "2 alive before the Uplink lights", "try": "test a cap of 3 to 4 through the Uplink on a retry" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "Fun criterion 'tier 3 around op 3, not op 2' contradicts D154 'tier 5 around op 3'",
+      "evidence": [
+        { "path": "BOARD.md", "line": 209, "quote": "a team on pace meets tier 3 around op 3, not op 2 (verifier's run)" },
+        { "path": "decisions/gdd-decisions.md", "line": 7, "quote": "(kr0 chose the harsher pace: tier 5 around op 3 at pace)" }
+      ],
+      "recommendation": "At the 1,250 step the plan's own estimate puts tier 3 at op 2's Uplink (about 3,100) and tier 5 by op 3's Uplink. The criterion was written for the 2,500 step and cannot pass. Restate it to kr0's pace (tier 3 at op 2's Uplink, tier 5 at op 3's) or the verifier's run will fail a slice that is built as decided.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "verifier's op 1 and op 2 pace run",
+        "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "The gate measures a pace nobody chose" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "Fun criteria line", "file": "BOARD.md", "now": "tier 3 around op 3, not op 2", "try": "tier 2 in op 2's first mission, tier 3 at op 2's Uplink (±1 mission)" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "Silent start tier: at tier 4 to 5 the first patrol lands 12 to 18 s in, before the tier reads",
+      "evidence": [
+        { "path": "BOARD.md", "line": 197, "quote": "On the first `updateCrackdown` the tier is set from the start points **silently** (no `CrackdownTier` event, so no siren or \"Crackdown rising\" comms at every drop)" },
+        { "path": "BOARD.md", "line": 206, "quote": "**Out of scope:** the drop splash showing the host's meter" },
+        { "path": "design/gdd.md", "line": 103, "quote": "a quiet strip under the scrap count shows CRACKDOWN in the State's red" },
+        { "path": "design/gdd.md", "line": 95, "quote": "| 5 | 5,300 | 12 s | 3 | 6 | an Elite |" }
+      ],
+      "recommendation": "No siren at a drop is right. But the only place the tier shows at the drop is a quiet strip in a corner, and the first patrol is planned at CrackEvery[tier]: 12 s at tier 5. The criterion 'the tier at the drop reads before the first patrol' fails at high tiers, and worse in co-op where a guest plays at the host's tier and may never have seen it. Add a silent visual beat at the drop (the strip pulses once, as it does on a new tier, with no sound), and plan the first patrol at max(CrackEvery[tier], 30 s). Bring the drop splash's CRACKDOWN TIER n line into scope for co-op.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "insertion, first 30 s",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "A patrol hit me 12 s after the drop and I never saw we were at tier 5" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "first patrol delay at a start tier", "file": "unity/Assets/Hardlight/Sim/RaidCrackdown.cs", "now": "CrackEvery[tier] (12 to 40 s)", "try": "max(CrackEvery[tier], 30 s)" },
+          { "param": "drop pulse", "file": "unity/Assets/Hardlight/Runtime/Ui/CrackdownMeter.cs", "now": "none (silent)", "try": "one silent pulse of the strip and tier label at the drop when tier >= 1" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "medium",
+      "title": "Warning text misreads: 'TIER n for the rest of the campaign' hides the from-tier and lies at tier 5",
+      "evidence": [
+        { "path": "BOARD.md", "line": 203, "quote": "\"WARNING: Crackdown {now} to {now+1,250}: TIER {n} for the rest of the campaign.\"" },
+        { "path": "BOARD.md", "line": 203, "quote": "Expunge shows \"{now} to {max(0, now-1,000)}, TIER {n}\"" }
+      ],
+      "recommendation": "'TIER 3 for the rest of the campaign' reads as 'you stay at tier 3', which is false both ways: the meter keeps climbing, and Expunge can lower it. Players weigh tiers, not four-digit points. Lead with the tier step: 'WARNING: Crackdown TIER 2 → TIER 3 (+1,250), for good.' At tier 5 say the truth: 'Crackdown already TIER 5: no change' (or, with GF-1's extra tiers, the next one). Expunge mirrors it: 'TIER 3 → TIER 2' when it moves, 'stays TIER 3' when it does not. The two-press confirm line repeats the tier step only.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "Meet the Defector, Stolen plans card select and confirm",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "It said tier 3 for the rest of the campaign, so why am I at tier 4 two missions later?" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "StopText.PlansWarning", "file": "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs", "now": "{now} to {now+1,250}: TIER {n} for the rest of the campaign", "try": "TIER {a} → TIER {b} (+1,250), for good; at max: already TIER 5" },
+          { "param": "Expunge line", "file": "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs", "now": "{now} to {max(0, now-1,000)}, TIER {n}", "try": "TIER {a} → TIER {b} (-1,000), or stays TIER {a}" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "medium",
+      "title": "The before-Uplink patrol cap is tied to waves; Convoy and Sabotage at a high campaign tier have none",
+      "evidence": [
+        { "path": "design/gdd.md", "line": 97, "quote": "while waves 1 to 4 are fought, Crackdown holds at most 2 patrol units alive whatever the tier" },
+        { "path": "design/gdd.md", "line": 634, "quote": "**Convoy:** an Overwatch-style escort, 15 to 20 minutes in three acts" }
+      ],
+      "recommendation": "Before D154 a mission started at tier 0, so the cap only mattered late. Now op 3's Convoy starts around tier 3 to 4 and runs 15 to 20 minutes with no waves 1 to 4 for the cap to hang on, so the full table (3 units every 18 s, 5 alive) may run the whole escort. State the cap for non-wave missions (for example at most 2 alive until the final act) before Convoy and Sabotage land.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "Convoy act 1 at a start tier of 3 or more",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "The truck stalls because Elite patrols keep landing from minute one" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "CrackWaveCap for non-wave missions", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "defined by waves 1 to 4 only", "try": "2 alive until the mission's final act (Convoy act 3, Sabotage's last site)" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "low",
+      "title": "The plan and D154 cite the patrol cap as D152; it is D155",
+      "evidence": [
+        { "path": "BOARD.md", "line": 196, "quote": "Patrol tables, `CrackLateMul`, noise and `CrackWaveCap` (D152) unchanged." },
+        { "path": "decisions/gdd-decisions.md", "line": 10, "quote": "| GDD-D152 | 2026-11-20 | **The game is called Metr0niks, and there is no revive.**" },
+        { "path": "decisions/gdd-decisions.md", "line": 9, "quote": "Crackdown holds at most 2 patrol units alive; the full tier table applies from wave 4's clear." }
+      ],
+      "recommendation": "D155 was renumbered from D152. Fix the reference in the BOARD plan and in D154 (3) so the cap's source and its tests (`CrackWaveCap`) point to the right row; GF-3 and GF-7 lean on it.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "docs",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "None directly; a wrong source sends the cap's next change to the wrong row" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "Report '+N CRACKDOWN' count-up (tick per 100, red tier stamp, death and quit too): reads well on paper; grade in build mode with a capture",
+    "Co-op: a high-meter guest riding a fresh host's room (exploit-hunter's), and a fresh guest dragged into a high host's tier (see GF-5 for the read)",
+    "Climb meter (reset at alert 1): not a campaign pacing concern",
+    "Sabotage length and points: no mission yet; assumed 600",
+    "Garage and city map meter widgets: layout not specified enough to grade",
+    "Sound and comms on tier change: unchanged from D137, not re-graded"
+  ]
+}
