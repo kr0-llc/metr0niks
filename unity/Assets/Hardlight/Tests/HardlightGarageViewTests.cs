@@ -118,7 +118,7 @@ namespace Hardlight.Tests
             c.Save.Bank = price + 5; Assert.AreEqual($"BUY FROM DAO · {price}", GarageScreen.ActionLabel(c, Slot.ArmR, "shotgun"));   // UI S4 NC-2: Dao sells the parts
             c.Save.Bank = price - 30; Assert.AreEqual("NEED 30 MORE", GarageScreen.ActionLabel(c, Slot.ArmR, "shotgun"));
             c.Save.Bank = 0; Assert.AreEqual($"NEED {Parts.Price(Parts.Get("rail"), c.Rules)} MORE", GarageScreen.ActionLabel(c, Slot.ArmR, "rail"), "no part is locked by level (GDD-D88)");
-            Assert.AreEqual("FITTED", GarageScreen.ActionLabel(c, Slot.Shoulder, null), "an empty shoulder is fitted at the start");
+            Assert.AreEqual(PlayerWords.EmptySlot, GarageScreen.ActionLabel(c, Slot.Shoulder, null), "an empty shoulder at the start says so (r4: not FITTED)");
             c.Save.Fitted[(int)Slot.Shoulder] = "magnet"; Assert.AreEqual("FIT", GarageScreen.ActionLabel(c, Slot.Shoulder, null), "emptying is free");
         }
 
@@ -253,7 +253,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheScrollArrows_ShowOnlyWhenTheCardsOverflow()
         {
-            Assert.AreEqual((false, false), GarageScreen.Arrows(2, 0f), "two art cards fit (garage r3: taller cards, the third peeks under them)"); Assert.AreEqual((false, true), GarageScreen.Arrows(3, 0f), "a third scrolls");
+            Assert.AreEqual((false, false), GarageScreen.Arrows(3, 0f), "three whole cards fit (garage r4, the critics)"); Assert.AreEqual((false, true), GarageScreen.Arrows(4, 0f), "a fourth scrolls");
             Assert.AreEqual((false, true), GarageScreen.Arrows(GarageScreen.SlotParts(Slot.Shoulder).Count, 0f), "the shoulder's cards overflow: more to the right");
             Assert.AreEqual((true, false), GarageScreen.Arrows(6, 1f));
             Assert.AreEqual((true, true), GarageScreen.Arrows(6, 0.5f));
@@ -392,12 +392,8 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ALeaderLine_RunsFromTheTileToTheSlot()
+        public void TheSlotTiles_AreAThreeByTwoGrid()
         {
-            GarageScreen.Leader(new Vector2(-610, 150), new Vector2(-10, 150), out var start, out float len, out float ang);
-            Assert.AreEqual(new Vector2(-610, 150), start); Assert.AreEqual(600f, len, 1e-3f); Assert.AreEqual(0f, ang, 1e-3f);
-            GarageScreen.Leader(Vector2.zero, new Vector2(0, -50), out _, out len, out ang);
-            Assert.AreEqual(50f, len, 1e-3f); Assert.AreEqual(-90f, ang, 1e-3f);
             // kr0's ASSET-082 r2 P2 tiles: CORE | ARM R, ARM L | SHOULDER, LEGS | REACTOR; no two touch
             for (int i = 0; i < 6; i++) for (int j = i + 1; j < 6; j++)
             {
@@ -410,24 +406,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ALeaderLine_NeverCrossesTheFrame_FarPartsAreReachedRoundIt()
+        public void LoadoutKeys_StepAndWrap_AndOnlyWhatCanBePressedIsPink()
         {
-            var mech = new Rect(-200, -300, 400, 600); var pts = new System.Collections.Generic.List<Vector2>();
-            GarageScreen.Route(new Vector2(-600, 100), -120f, 0f, new Vector2(-170, 80), new Vector2(-60, 80), mech, 460f, 400f, pts);
-            Assert.AreEqual(2, pts.Count, "a part on the rail's side: one straight line"); Assert.AreEqual(new Vector2(-170, 80), pts[1], "to its near edge");
-            GarageScreen.Route(new Vector2(-600, 100), 150f, 0f, new Vector2(120, 80), new Vector2(190, 80), mech, 460f, 400f, pts);
-            Assert.AreEqual(6, pts.Count, "a part on the far side: round the frame");
-            for (int k = 0; k < pts.Count - 2; k++)   // every segment but the last (which comes in onto the part's outer edge) stays outside the frame's rect
-            {
-                var a = pts[k]; var b = pts[k + 1];
-                bool outside = Mathf.Max(a.x, b.x) < mech.xMin || Mathf.Min(a.y, b.y) > mech.yMax || Mathf.Min(a.x, b.x) > mech.xMax;
-                Assert.IsTrue(outside, $"segment {k} clear of the frame");
-            }
-            Assert.AreEqual(new Vector2(190, 80), pts[5], "onto the part's outer edge");
-            GarageScreen.Route(new Vector2(-600, 100), 150f, 0f, new Vector2(120, 80), new Vector2(190, 80), mech, 210f, 400f, pts);
-            Assert.LessOrEqual(pts[3].x, 210f, "never into the data column"); Assert.LessOrEqual(pts[5].x, 210f, "the dot stays clear of the column too");
-            GarageScreen.Route(new Vector2(-600, 100), 150f, 0f, new Vector2(120, 80), new Vector2(190, 80), mech, 460f, 320f, pts);
-            Assert.LessOrEqual(pts[2].y, 320f, "never up into the feeds' captions");
+            var ids = new System.Collections.Generic.List<string> { null, "a", "b" };
+            Assert.AreEqual(2, GarageScreen.StepPart(ids, "a", 1)); Assert.AreEqual(0, GarageScreen.StepPart(ids, "b", 1), "wraps");
+            Assert.AreEqual(2, GarageScreen.StepPart(ids, null, -1), "wraps back"); Assert.AreEqual(0, GarageScreen.StepPart(ids, "zz", 1), "an unknown pick starts at the top");
+            Assert.AreEqual(Hardlight.InkKit.Ink.Pink, GarageScreen.ActionColour(false, true));
+            Assert.AreEqual(HlUi.Done, GarageScreen.ActionColour(true, false), "FITTED is the crew's teal");
+            Assert.AreEqual(GarageScreen.ActionGrey, GarageScreen.ActionColour(false, false), "NEED MORE is grey");
         }
 
         [Test]
@@ -440,6 +426,11 @@ namespace Hardlight.Tests
                 float h = 2f * 60f * Mathf.Tan(23f * Mathf.Deg2Rad), w = h * aspect;
                 Assert.GreaterOrEqual(sz.x, w - 1e-3f, aspect + ": covers the width"); Assert.GreaterOrEqual(sz.y, h - 1e-3f, aspect + ": covers the height");
                 Assert.AreEqual(pa, sz.x / sz.y, 1e-4f, aspect + ": the plate's own aspect");
+                Hardlight.Runtime.Garage.GarageBayPlate.Layout(46f, aspect, pa, 60f, out var ls, out var off);   // r4: slid left for the wider column
+                Assert.Less(off.x, 0f, aspect + ": slid left");
+                Assert.LessOrEqual(off.x - ls.x / 2f, -w / 2f + 1e-3f, aspect + ": still covers the left edge"); Assert.GreaterOrEqual(off.x + ls.x / 2f, w / 2f - 1e-3f, aspect + ": and the right");
+                Assert.LessOrEqual(off.y - ls.y / 2f, -h / 2f + 1e-3f, aspect + ": the foot"); Assert.GreaterOrEqual(off.y + ls.y / 2f, h / 2f - 1e-3f, aspect + ": the top");
+                Assert.AreEqual(pa, ls.x / ls.y, 1e-4f, aspect + ": never stretched");
             }
         }
 

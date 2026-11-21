@@ -1,0 +1,5 @@
+ASSET-055 r9b (2026-11-21): 30 Scenario CU, 0 Gemini. Underpass only.
+kr0 on r9: "I want undercity to be like foundry belt where the character comes down. Otherwise it looks good." Then: "Just regenerate the background without the mech if you need to."
+Empty plate: Scenario GPT Image 2.5 inpaint of art/ui/canon/drop-splash-underpass-v1.jpeg over the Breaker, jets, dust and chips (run by the coordinator; assets asset_PDtEnZir5FWLyMMg9Ser1Yno, asset_dqeUq873HpiPo1mrAhfsgaid), composited back into the canon outside a feathered mask: art/drafts/ASSET-055/r9/plates/underpass-empty-a.png (used) and -b.png.
+Post (no repaint): tone-seam.py tone-matches the top seam's lighter haze arch to the canon and replaces two mid-air chips with the pixel-aligned ASSET-053 r5 brace variant.
+Sequence: r8 Foundry Belt convoy beats (fall, squash, dust, 2.6 px shake, lens flash) with the full-res Breaker and dust cut from the canon, then the canon fades in, so the end frame is the canon still.

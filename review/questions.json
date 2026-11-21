@@ -2313,6 +2313,56 @@
         "Hide SAVE CODE during a mission",
         "Change it (say what in the note)"
       ]
+    },
+    {
+      "id": "q-breaker-r6-proportions",
+      "kind": "question",
+      "title": "Breaker r6: parts rescaled toward the concept",
+      "ask": "For your note \"ours is maybe a bit chunky\": at equal height our torso and leg split already matches the concept (about 45 and 55%). The difference was the shins at half the concept's girth, small feet, arms and weapons far too small (the concept's minigun reaches the knee) and a slightly wide, deep torso, so the body read top-heavy. r6 only rescales the existing meshes: arms and weapons 1.7x, shins 1.7x and thighs 1.25x thicker, torso 0.9x wide and deep, arms hanging a little lower. No new meshes. The game still shows r5; if you keep r6 I put the same scales in the game.",
+      "options": [
+        "Keep r6, put it in the game",
+        "Keep r5",
+        "Changes first (say what in the note)"
+      ],
+      "links": [
+        "art/specs/ASSET-051-breaker-legs.md",
+        "art/characters/breaker/canon/turnaround-v1.jpg",
+        "art/drafts/ASSET-051/r6/breaker-assembled.glb"
+      ],
+      "images": [
+        "art/drafts/ASSET-051/r6/canon-vs-r5-r6.jpg",
+        "art/drafts/ASSET-051/r6/breaker-assembled-4-views.jpg"
+      ],
+      "from": "art-director (Breaker art thread)",
+      "added": "2026-11-21",
+      "status": "open"
+    },
+    {
+      "id": "q-splash-underpass-r9b",
+      "kind": "question",
+      "title": "Drop splash r9b: the Breaker now falls into the Undercity underpass",
+      "ask": "For your note on r9, \"I want undercity to be like foundry belt where the character comes down\": the Breaker falls onto an empty underpass, as in the Foundry Belt convoy cut (impact at 0.60 s, squash, dust burst, small shake). The empty plate is a Scenario inpaint of the canon panel (30 CU); outside the mech and dust area it is the canon itself. After the landing the canon painting fades back in, so the last frame is the canon still. The painting stays sharp and the painted dust punch is kept. Game cut 2.5 s, review cut 4.5 s. If you keep it, the smelter row and freight yard keep their r8 cuts and the build uses this package for the Undercity.",
+      "options": [
+        "Keep, build it",
+        "Changes first (say what in the note)"
+      ],
+      "links": [
+        "art/specs/ASSET-055-ui-drop-splash-mockups.md",
+        "art/drafts/ASSET-055/r9b/game/README.md",
+        "art/ui/canon/drop-splash-underpass-v1.jpeg"
+      ],
+      "images": [
+        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-open.jpg",
+        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-fall.jpg",
+        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-game-poster.jpg"
+      ],
+      "videos": [
+        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-game.mp4",
+        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker.mp4"
+      ],
+      "from": "art-director",
+      "added": "2026-11-21",
+      "status": "open"
     }
   ]
 }

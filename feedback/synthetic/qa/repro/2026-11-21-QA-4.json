@@ -1,0 +1,6 @@
+{
+  "name": "2026-11-21-QA-4",
+  "note": "QA-4 (playtester 2026-11-21): the Riot Captain cannot touch a pilot who keeps moving. Level 1, one Elite walker 40 m ahead, no wave. Never fire: walk and dash away, keep 30 m or more and break its line of sight. Expected (GDD-D142): its spear, sprint or ram reaches you sometimes. Actual (headless kiter, 12 of 12 seeds, L1 and L3): 0 armour lost in 150 s, no ram tell at all, at most one spear throw.",
+  "level": 1,
+  "commands": [ "spawn walker elite 1 ahead 40" ]
+}

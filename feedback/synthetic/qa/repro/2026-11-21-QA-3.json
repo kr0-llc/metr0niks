@@ -1,0 +1,6 @@
+{
+  "name": "2026-11-21-QA-3",
+  "note": "QA-3 (playtester 2026-11-21): the Convoy's act-2 leg is a death spiral solo. Level 2, a Convoy, the truck at stop 3 (the rail crossing). Clear it and roll on to the fork: the barricade before stop 4 needs shooting from up to 40 m off the truck (the truck holds: no pilot within 12 m) while the act-2 drops, a Bulwark and snipers land. Die once: you resume at stop 3 with 30 armour of 100 and the truck keeps its damage. Headless: 7 of 8 ace and camper runs reached this leg and all died on it; 0 of 10 resumes passed it.",
+  "level": 2,
+  "commands": [ "convoy 4", "stop 3", "check watch on" ]
+}

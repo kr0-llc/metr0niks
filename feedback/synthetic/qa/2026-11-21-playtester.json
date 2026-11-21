@@ -1,0 +1,202 @@
+{
+ "persona": "playtester",
+ "request_id": "2026-11-21-playtester",
+ "date": "2026-11-21",
+ "runs_read": [
+  "feedback/synthetic/qa/runs-2026-11-21/waves-L1-w2.jsonl",
+  "feedback/synthetic/qa/runs-2026-11-21/waves-L1-w3.jsonl",
+  "feedback/synthetic/qa/runs-2026-11-21/waves-L3-w2.jsonl",
+  "feedback/synthetic/qa/runs-2026-11-21/waves-L3-w3.jsonl",
+  "feedback/synthetic/qa/runs-2026-11-21/waves-L1-w2-nocamp.jsonl",
+  "feedback/synthetic/qa/runs-2026-11-21/waves-L1-w3-nocamp.jsonl",
+  "feedback/synthetic/qa/runs-2026-11-21/waves-L3-w2-nocamp.jsonl",
+  "feedback/synthetic/qa/runs-2026-11-21/waves-L3-w3-nocamp.jsonl",
+  "feedback/synthetic/qa/runs-2026-11-21/waves-L3-w2-acekit.jsonl",
+  "feedback/synthetic/qa/runs-2026-11-21/uplink-L1.jsonl",
+  "feedback/synthetic/qa/runs-2026-11-21/uplink-L3.jsonl",
+  "feedback/synthetic/qa/runs-2026-11-21/op2-convoy.jsonl",
+  "feedback/synthetic/qa/runs-2026-11-21/op2-strike.jsonl",
+  "feedback/synthetic/qa/runs-2026-11-21/op2-uplink.jsonl",
+  "feedback/synthetic/qa/runs-2026-11-21/captain-L1.jsonl",
+  "feedback/synthetic/qa/runs-2026-11-21/captain-L3.jsonl",
+  "feedback/synthetic/qa/runs-2026-11-21/jugg-L1.jsonl",
+  "feedback/synthetic/qa/runs-2026-11-21/jugg-L3.jsonl",
+  "feedback/synthetic/qa/runs-2026-11-21/backoff.txt",
+  "feedback/synthetic/qa/runs-2026-11-21/roof-fall.txt",
+  "feedback/synthetic/qa/runs-2026-11-21/convoy-ace-4-trace.txt"
+ ],
+ "other_inputs_read": [
+  "tuning-runs/2026-11-19-smarter-mobs.md",
+  "decisions/gdd-decisions.md",
+  ".claude/agents/playtester.md",
+  "unity/Assets/Hardlight/Tests/QA/QaOpPilot.cs",
+  "unity/Assets/Hardlight/Tests/QA/QaOpProbe.cs"
+ ],
+ "verdict": {
+  "fun": 3,
+  "clarity": 3,
+  "overall": "concerns",
+  "basis": "numbers"
+ },
+ "summary": "Headless, bots only (no Unity). Standing still costs 3-17x the armour a minute of moving, but the camping rules add only ~10%. The Riot Captain never hits a kiter. Op 2 cannot be finished solo by any bot: Convoy 0/12 (act-2 leg plus a resume at 30% armour), Sabotage 0/12, Uplink 0/12. The Juggernaut kills every bot; kr0's hand check decides. No-go for an op 2 itch push.",
+ "bugs": [
+  {
+   "id": "QA-1",
+   "severity": "medium",
+   "title": "A moving pilot is flagged camping 20 to 37% of a raid (red ring and marked tone)",
+   "repro": [
+    "ace (QaOpPilot), Undercity Uplink, level 1, seeds 4 to 9, whole raid",
+    "the pilot strafes and dashes all the time (moving share 0.94 to 1.0) yet Camping B 1 fires 34 to 64 times a raid"
+   ],
+   "expected": "No camping state while the pilot keeps moving round a fight",
+   "actual": "campingShare 0.20 to 0.37 for the ace, 0.06 to 0.44 for the kiter",
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs-2026-11-21/uplink-L1.jsonl",
+     "quote": "\"style\":\"ace\",\"seed\":4,\"outcome\":\"lost\",\"seconds\":480,... \"campingShare\":0.246 ... \"campingOn\":64"
+    }
+   ],
+   "routes_to": "implementer",
+   "repro_scenario": "feedback/synthetic/qa/repro/2026-11-21-QA-1.json"
+  },
+  {
+   "id": "QA-2",
+   "severity": "low",
+   "title": "After its shove a walker sprint-tells at a camping mech only 14.7 m away (a wasted beat)",
+   "repro": [
+    "Backoff probe: level 1, one walker 15 m west of a still mech, 25 s",
+    "the ram's shove puts the mech at 14.9 m; camping, the walker starts a 0.7 s sprint tell at 14.7 m (> WalkerEngage 13.75) instead of its ram tell"
+   ],
+   "expected": "Camping makes the walker faster to hit, not slower",
+   "actual": "7 hits (154 armour) in 25 s camping vs 8 hits (176) not camping",
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs-2026-11-21/backoff.txt",
+     "quote": "walker camp=True d0=15: ... first sprint tell 5.3 s, first ram tell 2.8 s, first hit 4.4 s; min 4.3; in 25 s: 7 hits, 154 armour"
+    }
+   ],
+   "routes_to": "implementer",
+   "repro_scenario": "feedback/synthetic/qa/repro/2026-11-21-QA-2.json"
+  },
+  {
+   "id": "QA-3",
+   "severity": "high",
+   "title": "Convoy solo: the act-2 leg (stop 3 to 4) kills every run, and resumes come back at 30% armour",
+   "repro": [
+    "ace and camper, op 2 Convoy at alert 2, seeds 4 to 7",
+    "stops 1 to 3 clear; the barricade before the fork is shot from 40+ m off the truck, the truck holds (why 0), act-2 drops pile on",
+    "each wipe resumes at stop 3 with 30 armour of 100 and the truck's damage kept"
+   ],
+   "expected": "A resume is a fair retry of the leg",
+   "actual": "0 of 12 deliveries; 0 of 10 resumes pass the leg; the truck dies (Lost)",
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs-2026-11-21/convoy-ace-4-trace.txt",
+     "quote": "t250 arc 421 rolling False why 0 truck 631 (-124/10s) shield 0.0 cur -1 next 4 act 2 bar False mech 22 dTruck 41 enemies 11 calm 0"
+    },
+    {
+     "path": "feedback/synthetic/qa/runs-2026-11-21/op2-convoy.jsonl",
+     "quote": "\"truckArmourShare\":0.013 ... \"nextStop\":4 ... \"delivered\":false"
+    }
+   ],
+   "routes_to": "architect",
+   "repro_scenario": "feedback/synthetic/qa/repro/2026-11-21-QA-3.json"
+  },
+  {
+   "id": "QA-4",
+   "severity": "medium",
+   "title": "The Riot Captain never hits a pilot who keeps moving (0 armour in 150 s, 12 of 12)",
+   "repro": [
+    "kiter, one Elite walker 40 m away down the open street, no wave, levels 1 and 3, seeds 4 to 9, 150 s"
+   ],
+   "expected": "GDD-D142's spear, sprint and ram reach a mover sometimes",
+   "actual": "no ram tell at all, at most one spear throw, armourLost 0 on every run",
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs-2026-11-21/captain-L1.jsonl",
+     "quote": "\"style\":\"kiter\",\"seed\":4,\"outcome\":\"timeout\",\"seconds\":150,\"wave\":0,\"phase\":\"Waves\",\"kills\":0,\"armourLostPerMin\":0"
+    }
+   ],
+   "routes_to": "architect",
+   "repro_scenario": "feedback/synthetic/qa/repro/2026-11-21-QA-4.json"
+  }
+ ],
+ "ux_confusions": [
+  {
+   "id": "UX-1",
+   "where": "Camping ring and marked tone (MobAiFx)",
+   "what": "A pilot who never stops moving is told it is camping every 7 to 13 s: the feedback contradicts what the player did.",
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs-2026-11-21/uplink-L1.jsonl",
+     "quote": "ace seed 4: \"campingShare\":0.246, \"campingOn\":64 in 480 s"
+    }
+   ]
+  },
+  {
+   "id": "UX-2",
+   "where": "Convoy truck banner at the barricade",
+   "what": "The truck holds for 20 to 40 s with no pilot near while the pilot shoots the barricade; a solo player needs to be told the truck waits for them.",
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs-2026-11-21/convoy-ace-4-trace.txt",
+     "quote": "t210 arc 356 rolling False why 0 truck 887 (-0/10s) shield 0.0 cur -1 next 4 act 2 bar True mech 54 dTruck 49 enemies 5 calm 0"
+    }
+   ]
+  }
+ ],
+ "best_moment": {
+  "what": "The ace against the Riot Captain alone: it reads the ram tells and dashes, and kills it in 12 to 32 s for 0 to 66 armour.",
+  "evidence": [
+   {
+    "path": "feedback/synthetic/qa/runs-2026-11-21/captain-L1.jsonl",
+    "quote": "\"style\":\"ace\",\"seed\":4,\"outcome\":\"done\",\"seconds\":14.4"
+   }
+  ]
+ },
+ "worst_moment": {
+  "what": "The Convoy resume: back at stop 3 with 30 armour and a damaged truck, dead again 43 s later.",
+  "evidence": [
+   {
+    "path": "feedback/synthetic/qa/runs-2026-11-21/convoy-ace-4-trace.txt",
+    "quote": "t280 arc 271 rolling True why 0 truck 507 (-0/10s) shield 14.3 cur -1 next 4 act 2 bar True mech 30 dTruck 9 enemies 3 calm 14"
+   }
+  ]
+ },
+ "top_fixes": [
+  {
+   "fix": "Convoy wipe resume at full armour with the checkpoint's truck armour (RaidConvoy.convoyResume), and solo BarricadeHp 700 to 350",
+   "why": "0 of 12 deliveries; every retry of the act-2 leg starts weaker than the last",
+   "routes_to": "architect",
+   "refs": [
+    "QA-3",
+    "UX-2"
+   ]
+  },
+  {
+   "fix": "Decide whether the camping rule itself must bite (camping off changes a camper's loss by +10% mean); if yes add a camping-only fire rate (HlTune.CampFireMul 0.6) and shrink CampBox 14 to 8 m",
+   "why": "Standing still already costs 3 to 17x moving, but from base fire; the rule's own share is small and it flags movers",
+   "routes_to": "kr0",
+   "refs": [
+    "QA-1",
+    "UX-1"
+   ]
+  },
+  {
+   "fix": "Give the Riot Captain a reach on movers: HlElite.SpearMax 30 to 45, SprintCdElite 4.5 to 3",
+   "why": "A kiter takes 0 from it in 150 s on 12 of 12 seeds",
+   "routes_to": "architect",
+   "refs": [
+    "QA-4"
+   ]
+  }
+ ],
+ "not_checked": [
+  "Hands-on pass: not run, no Unity in the cloud; kr0 plays by hand (no screenshots, no on-screen UI/UX checklist)",
+  "Co-op",
+  "Op 2 seeds 8 and 9 (runtime)",
+  "Other Foundry district seeds (the game plays HlTune.Seed's)",
+  "Taller roofs than the 14 m block at (76, 262)",
+  "Juggernaut leap ring readability (the QaMover does not read it)"
+ ]
+}

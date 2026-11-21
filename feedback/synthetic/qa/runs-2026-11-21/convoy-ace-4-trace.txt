@@ -1,0 +1,67 @@
+stop 0: Depot
+stop 1: Capture
+stop 2: CraneGate
+stop 3: RailCrossing
+stop 4: Fork
+stop 5: PlateStore
+stop 6: Refuel
+stop 7: SlagSpill
+stop 8: QuayGate
+stop 9: Dock
+truck max 1080.0001; BarArc 397 BarOn True
+t0 arc 0 rolling False why 1 truck 1080 (-0/10s) shield 0.0 cur 0 next 0 act 0 bar True mech 100 dTruck 10 enemies 7 calm 0
+t10 arc 21 rolling True why 0 truck 1080 (-0/10s) shield 0.0 cur -1 next 1 act 1 bar True mech 100 dTruck 6 enemies 6 calm 0
+t20 arc 51 rolling True why 0 truck 1080 (-0/10s) shield 0.0 cur -1 next 1 act 1 bar True mech 100 dTruck 4 enemies 5 calm 0
+t30 arc 60 rolling False why 1 truck 1080 (-0/10s) shield 16.3 cur 1 next 1 act 1 bar True mech 100 dTruck 38 enemies 5 calm 0
+  t37 StopDone a1 b12
+t40 arc 61 rolling True why 0 truck 1080 (-0/10s) shield 6.3 cur -1 next 2 act 1 bar True mech 100 dTruck 9 enemies 3 calm 17
+t50 arc 88 rolling True why 0 truck 1072 (-8/10s) shield 0.0 cur -1 next 2 act 1 bar True mech 100 dTruck 5 enemies 4 calm 7
+t60 arc 115 rolling True why 0 truck 1057 (-15/10s) shield 0.0 cur -1 next 2 act 1 bar True mech 100 dTruck 3 enemies 7 calm 0
+t70 arc 130 rolling False why 1 truck 997 (-60/10s) shield 0.0 cur 2 next 2 act 1 bar True mech 100 dTruck 23 enemies 4 calm 0
+  t74 StopDone a2 b12
+t80 arc 136 rolling True why 0 truck 1080 (-0/10s) shield 11.3 cur -1 next 3 act 1 bar True mech 100 dTruck 12 enemies 3 calm 14
+t90 arc 166 rolling True why 0 truck 1080 (-0/10s) shield 1.3 cur -1 next 3 act 1 bar True mech 100 dTruck 7 enemies 3 calm 4
+t100 arc 196 rolling True why 0 truck 1080 (-0/10s) shield 0.0 cur -1 next 3 act 1 bar True mech 100 dTruck 2 enemies 5 calm 0
+t110 arc 226 rolling True why 0 truck 1050 (-30/10s) shield 0.0 cur -1 next 3 act 1 bar True mech 100 dTruck 9 enemies 6 calm 0
+t120 arc 254 rolling False why 1 truck 1050 (-0/10s) shield 0.0 cur 3 next 3 act 1 bar True mech 100 dTruck 4 enemies 6 calm 0
+t130 arc 254 rolling False why 1 truck 812 (-238/10s) shield 0.0 cur 3 next 3 act 1 bar True mech 76 dTruck 17 enemies 5 calm 0
+t140 arc 254 rolling False why 1 truck 741 (-71/10s) shield 12.9 cur 3 next 3 act 1 bar True mech 76 dTruck 37 enemies 5 calm 0
+t150 arc 254 rolling False why 1 truck 741 (-0/10s) shield 2.9 cur 3 next 3 act 1 bar True mech 69 dTruck 45 enemies 4 calm 0
+  t156 StopDone a3 b12
+t160 arc 254 rolling False why 0 truck 903 (-0/10s) shield 0.0 cur -1 next 4 act 2 bar True mech 69 dTruck 20 enemies 3 calm 21
+t170 arc 281 rolling True why 0 truck 903 (-0/10s) shield 0.0 cur -1 next 4 act 2 bar True mech 69 dTruck 7 enemies 3 calm 11
+t180 arc 311 rolling True why 0 truck 903 (-0/10s) shield 0.0 cur -1 next 4 act 2 bar True mech 69 dTruck 5 enemies 3 calm 1
+t190 arc 341 rolling True why 0 truck 903 (-0/10s) shield 0.0 cur -1 next 4 act 2 bar True mech 69 dTruck 0 enemies 5 calm 0
+t200 arc 356 rolling False why 0 truck 887 (-16/10s) shield 0.0 cur -1 next 4 act 2 bar True mech 69 dTruck 42 enemies 5 calm 0
+t210 arc 356 rolling False why 0 truck 887 (-0/10s) shield 0.0 cur -1 next 4 act 2 bar True mech 54 dTruck 49 enemies 5 calm 0
+t220 arc 362 rolling False why 0 truck 870 (-16/10s) shield 0.0 cur -1 next 4 act 2 bar False mech 54 dTruck 3 enemies 5 calm 0
+t230 arc 384 rolling True why 0 truck 832 (-39/10s) shield 0.0 cur -1 next 4 act 2 bar False mech 54 dTruck 6 enemies 6 calm 0
+t240 arc 408 rolling False why 0 truck 755 (-77/10s) shield 0.0 cur -1 next 4 act 2 bar False mech 54 dTruck 22 enemies 8 calm 0
+t250 arc 421 rolling False why 0 truck 631 (-124/10s) shield 0.0 cur -1 next 4 act 2 bar False mech 22 dTruck 41 enemies 11 calm 0
+t260 arc 433 rolling True why 0 truck 507 (-124/10s) shield 0.0 cur -1 next 4 act 2 bar False mech 22 dTruck 6 enemies 7 calm 0
+t270 arc 459 rolling True why 0 truck 507 (-0/10s) shield 0.0 cur -1 next 4 act 2 bar False mech 22 dTruck 9 enemies 8 calm 0
+  t274 MechDead a0 b0
+t280 arc 271 rolling True why 0 truck 507 (-0/10s) shield 14.3 cur -1 next 4 act 2 bar True mech 30 dTruck 9 enemies 3 calm 14
+t290 arc 301 rolling True why 0 truck 507 (-0/10s) shield 4.3 cur -1 next 4 act 2 bar True mech 30 dTruck 10 enemies 3 calm 4
+t300 arc 331 rolling True why 0 truck 507 (-0/10s) shield 0.0 cur -1 next 4 act 2 bar True mech 30 dTruck 10 enemies 6 calm 0
+t310 arc 356 rolling False why 0 truck 476 (-30/10s) shield 0.0 cur -1 next 4 act 2 bar True mech 30 dTruck 26 enemies 6 calm 0
+  t317 MechDead a0 b0
+t320 arc 262 rolling True why 0 truck 430 (-46/10s) shield 17.3 cur -1 next 4 act 2 bar True mech 30 dTruck 6 enemies 3 calm 17
+t330 arc 292 rolling True why 0 truck 430 (-0/10s) shield 7.3 cur -1 next 4 act 2 bar True mech 30 dTruck 7 enemies 5 calm 7
+t340 arc 322 rolling True why 0 truck 430 (-0/10s) shield 0.0 cur -1 next 4 act 2 bar True mech 30 dTruck 9 enemies 4 calm 0
+t350 arc 352 rolling True why 0 truck 414 (-16/10s) shield 0.0 cur -1 next 4 act 2 bar True mech 30 dTruck 8 enemies 4 calm 0
+t360 arc 360 rolling False why 0 truck 349 (-65/10s) shield 0.0 cur -1 next 4 act 2 bar True mech 30 dTruck 40 enemies 6 calm 0
+t370 arc 360 rolling False why 0 truck 326 (-23/10s) shield 0.0 cur -1 next 4 act 2 bar False mech 30 dTruck 41 enemies 6 calm 0
+t380 arc 375 rolling False why 0 truck 311 (-15/10s) shield 0.0 cur -1 next 4 act 2 bar False mech 6 dTruck 48 enemies 5 calm 0
+t390 arc 375 rolling True why 0 truck 264 (-48/10s) shield 0.0 cur -1 next 4 act 2 bar False mech 6 dTruck 12 enemies 5 calm 0
+  t395 MechDead a0 b0
+t400 arc 270 rolling True why 0 truck 264 (-0/10s) shield 14.6 cur -1 next 4 act 2 bar True mech 30 dTruck 8 enemies 3 calm 15
+t410 arc 300 rolling True why 0 truck 264 (-0/10s) shield 4.6 cur -1 next 4 act 2 bar True mech 30 dTruck 9 enemies 2 calm 5
+t420 arc 330 rolling False why 0 truck 264 (-0/10s) shield 0.0 cur -1 next 4 act 2 bar True mech 30 dTruck 20 enemies 4 calm 0
+t430 arc 355 rolling False why 0 truck 247 (-16/10s) shield 0.0 cur -1 next 4 act 2 bar True mech 30 dTruck 8 enemies 3 calm 0
+t440 arc 357 rolling False why 0 truck 199 (-49/10s) shield 0.0 cur -1 next 4 act 2 bar True mech 30 dTruck 43 enemies 5 calm 0
+t450 arc 365 rolling True why 0 truck 176 (-23/10s) shield 0.0 cur -1 next 4 act 2 bar False mech 30 dTruck 7 enemies 6 calm 0
+t460 arc 388 rolling False why 0 truck 137 (-39/10s) shield 0.0 cur -1 next 4 act 2 bar False mech 22 dTruck 15 enemies 6 calm 0
+t470 arc 409 rolling True why 0 truck 22 (-116/10s) shield 0.0 cur -1 next 4 act 2 bar False mech 22 dTruck 6 enemies 8 calm 0
+  t471 MechDead a0 b0
+end Lost
