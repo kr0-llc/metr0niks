@@ -1,5 +1,5 @@
 // ASSET-055 r8: node capture-seq.mjs <scene> [review|game|ambient]
-//   review  -> ASSET-055-r8-seq-<scene>.mp4 + -poster.jpg (4.5 s)       game -> ASSET-055-r8-seq-<scene>-game.mp4 (2.5 s, what the build does)
+//   review  -> ASSET-055-r8-<district>-<mission>-<frame>.mp4 + -poster.jpg (4.5 s)       game -> ASSET-055-r8-<district>-<mission>-<frame>-game.mp4 (2.5 s, what the build does)
 //   ambient -> game/<scene>/ambient.mp4 (8 s seamless loop) + poster.jpg
 // Everything is read from game/<scene>/sequence.json. Needs playwright (global), ffmpeg, python3 http.server.
 import { createRequire } from 'node:module';
@@ -25,7 +25,13 @@ for (let i = 0; i < N; i++) {
   else { await page.evaluate(t => renderAt(t), i / FPS); await page.screenshot({ path: f, type: 'jpeg', quality: 98 }); }
 }
 await browser.close(); srv.kill();
-const out = mode === 'ambient' ? path.join(dir, 'game', scene, 'ambient') : path.join(dir, `ASSET-055-r8-seq-${scene}${mode === 'game' ? '-game' : ''}`);
+// File names say district, mission type and frame (kr0 2026-11-21); the scene folders under game/ keep the plate names.
+const FILE_NAME = {
+  'underpass': 'undercity-uplink-raid-breaker',
+  'smelter-row': 'foundry-belt-convoy-breaker',
+  'freight-yard': 'foundry-belt-sabotage-breaker',
+};
+const out = mode === 'ambient' ? path.join(dir, 'game', scene, 'ambient') : path.join(dir, `ASSET-055-r8-${FILE_NAME[scene] || scene}${mode === 'game' ? '-game' : ''}`);
 spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(tmp, 'f%04d.jpg'), '-c:v', 'libx264', '-preset', 'slow', '-crf', process.env.CRF || (mode === 'ambient' ? '24' : '17'), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out + '.mp4'], { stdio: 'inherit' });
 if (mode === 'ambient') fs.copyFileSync(path.join(tmp, 'f0000.jpg'), path.join(dir, 'game', scene, 'poster.jpg'));
 else fs.copyFileSync(path.join(tmp, `f${String(N - 1).padStart(4, '0')}.jpg`), out + '-poster.jpg');

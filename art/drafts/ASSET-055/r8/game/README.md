@@ -1,6 +1,6 @@
 # ASSET-055 r8: drop splash, game-ready sequence (draft, not canon)
 
-For the implementer of `DropSplash` (`unity/Assets/Hardlight/Runtime/Ui/DropSplash.cs`). One folder per scene: `underpass` (Undercity, op 1, Uplink raid), `smelter-row` (Foundry Belt, Convoy), `freight-yard` (Foundry Belt, Sabotage). The animatics `../ASSET-055-r8-seq-<scene>.mp4` (4.5 s review pace) and `-game.mp4` (2.5 s, the build's pace) are rendered by `../capture-seq.mjs` from exactly these files, so they show what the build must do.
+For the implementer of `DropSplash` (`unity/Assets/Hardlight/Runtime/Ui/DropSplash.cs`). One folder per scene: `underpass` (Undercity, op 1, Uplink raid), `smelter-row` (Foundry Belt, Convoy), `freight-yard` (Foundry Belt, Sabotage). The animatics `../ASSET-055-r8-<district>-<mission>-<frame>.mp4` (4.5 s review pace) and `-game.mp4` (2.5 s, the build's pace) are rendered by `../capture-seq.mjs` from exactly these files, so they show what the build must do.
 
 ## Files per scene
 
