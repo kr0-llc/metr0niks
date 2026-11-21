@@ -1184,5 +1184,547 @@
   "pivot": "the module's lower-left on the bridge underside; +X along the span, Z across (0 to 4), Y up; the flat top at y 4 is the standable walk",
   "scale": "a 4 m module: lay n = round(span / 4) end to end and scale X by span / (4 n)",
   "recipe": "Foundry: Rust mass (cladding, slab), Ochre trim (truss, roof deck as the hall roof texture)"
+ },
+ "kit-h-bay-blank": {
+  "set": "h",
+  "id": "bay-blank",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 3.0,
+  "relief": 0.3,
+  "nominal_h": 3.0,
+  "kind": "bay",
+  "tri0": 2,
+  "tri1": 2,
+  "budget0": 80,
+  "budget1": 16,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from WornBrick_Plain_3, WhiteBrick_Plain_3",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    3,
+    0
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    3,
+    0
+   ]
+  ]
+ },
+ "kit-h-bay-window": {
+  "set": "h",
+  "id": "bay-window",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 3.0,
+  "relief": 0.3,
+  "nominal_h": 3.0,
+  "kind": "bay",
+  "tri0": 70,
+  "tri1": 14,
+  "budget0": 80,
+  "budget1": 16,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from WhiteBrick_Window, Brick_Window_Square_Single",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    3,
+    0.24
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    3,
+    0
+   ]
+  ]
+ },
+ "kit-h-bay-plated": {
+  "set": "h",
+  "id": "bay-plated",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 3.0,
+  "relief": 0.3,
+  "nominal_h": 3.0,
+  "kind": "bay",
+  "tri0": 50,
+  "tri1": 14,
+  "budget0": 80,
+  "budget1": 16,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from WhiteBrick_Window",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    3,
+    0.24
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    3,
+    0
+   ]
+  ]
+ },
+ "kit-h-bay-blank-base": {
+  "set": "h",
+  "id": "bay-blank-base",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 4.0,
+  "relief": 0.3,
+  "nominal_h": 4.0,
+  "kind": "bay",
+  "tri0": 16,
+  "tri1": 6,
+  "budget0": 80,
+  "budget1": 16,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from WornBrick_Plain_4, WornBrick_Bottom",
+  "variant_of": "bay-blank",
+  "variant": "base",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    0.3
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    0
+   ]
+  ]
+ },
+ "kit-h-bay-shutter": {
+  "set": "h",
+  "id": "bay-shutter",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 4.0,
+  "relief": 0.4,
+  "nominal_h": 4.0,
+  "kind": "bay",
+  "tri0": 60,
+  "tri1": 16,
+  "budget0": 80,
+  "budget1": 16,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from DoorFrame_MetalBrick",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    0.4
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    0
+   ]
+  ]
+ },
+ "kit-h-bay-workshop-front": {
+  "set": "h",
+  "id": "bay-workshop-front",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 4.0,
+  "relief": 0.3,
+  "nominal_h": 4.0,
+  "kind": "bay",
+  "tri0": 76,
+  "tri1": 16,
+  "budget0": 80,
+  "budget1": 16,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from DoorFrame_WornBrick, Metal_FirstFloor_Window, Door_3",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    0.3
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    4,
+    0
+   ]
+  ]
+ },
+ "kit-h-corner-pier-2": {
+  "set": "h",
+  "id": "corner-pier-2",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 2,
+  "h": 16.0,
+  "relief": 0.5,
+  "nominal_h": 16.0,
+  "kind": "pier",
+  "tri0": 90,
+  "tri1": 20,
+  "budget0": 120,
+  "budget1": 24,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from Brick_CornerColumn_Bottom, Brick_CornerColumn_Center, Brick_CornerColumn_Top, WhiteBrick_Column",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    2,
+    16,
+    0.5
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    2,
+    16,
+    0.5
+   ]
+  ]
+ },
+ "kit-h-corner-pier-3": {
+  "set": "h",
+  "id": "corner-pier-3",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 3,
+  "h": 16.0,
+  "relief": 0.5,
+  "nominal_h": 16.0,
+  "kind": "pier",
+  "tri0": 90,
+  "tri1": 20,
+  "budget0": 120,
+  "budget1": 24,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from Brick_CornerColumn_Bottom, Brick_CornerColumn_Center, Brick_CornerColumn_Top, WhiteBrick_Column",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    3,
+    16,
+    0.5
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    3,
+    16,
+    0.5
+   ]
+  ]
+ },
+ "kit-h-corner-pier-4": {
+  "set": "h",
+  "id": "corner-pier-4",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 16.0,
+  "relief": 0.5,
+  "nominal_h": 16.0,
+  "kind": "pier",
+  "tri0": 90,
+  "tri1": 20,
+  "budget0": 120,
+  "budget1": 24,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from Brick_CornerColumn_Bottom, Brick_CornerColumn_Center, Brick_CornerColumn_Top, WhiteBrick_Column",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    16,
+    0.5
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    16,
+    0.5
+   ]
+  ]
+ },
+ "kit-h-parapet": {
+  "set": "h",
+  "id": "parapet",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 1,
+  "relief": 0.4,
+  "nominal_h": 1,
+  "kind": "roof",
+  "tri0": 24,
+  "tri1": 4,
+  "budget0": 40,
+  "budget1": 12,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from Cornice_WornBrick_Center, Cornice_Small_Metal_Center",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    1,
+    0.4
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    1,
+    0
+   ]
+  ]
+ },
+ "kit-h-cornice": {
+  "set": "h",
+  "id": "cornice",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 1,
+  "relief": 0.45,
+  "nominal_h": 1,
+  "kind": "roof",
+  "tri0": 32,
+  "tri1": 4,
+  "budget0": 40,
+  "budget1": 12,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from Cornice_Metal_Center",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    1,
+    0.45
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    1,
+    0
+   ]
+  ]
+ },
+ "kit-h-parapet-deck": {
+  "set": "h",
+  "id": "parapet-deck",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 0.0,
+  "relief": 0.0,
+  "nominal_h": 0.0,
+  "kind": "roof",
+  "tri0": 4,
+  "tri1": 4,
+  "budget0": 40,
+  "budget1": 12,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from Roof_4x4",
+  "roof": true,
+  "depth": 4.0,
+  "variant_of": "parapet",
+  "variant": "deck",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    0,
+    4
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    0,
+    4
+   ]
+  ]
+ },
+ "kit-h-canopy": {
+  "set": "h",
+  "id": "canopy",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 1.0,
+  "relief": 1.5,
+  "nominal_h": 1.0,
+  "kind": "clutter",
+  "tri0": 38,
+  "tri1": 0,
+  "budget0": 150,
+  "budget1": 0,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from Prop_Awning, Prop_Awning_Long",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    1,
+    1.5
+   ]
+  ]
+ },
+ "kit-h-fire-escape": {
+  "set": "h",
+  "id": "fire-escape",
+  "dir": "FoundryKit/H",
+  "atlas": "foundry-kit-h-trim",
+  "w": 4,
+  "h": 3.0,
+  "relief": 1.5,
+  "nominal_h": 3.0,
+  "kind": "clutter",
+  "tri0": 60,
+  "tri1": 0,
+  "budget0": 150,
+  "budget1": 0,
+  "source": "Quaternius Downtown City MegaKit (CC0), rebuilt from Prop_FireEscape_Bottom, Prop_FireEscape_Center, Prop_FireEscape_Top",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    3,
+    1.5
+   ]
+  ]
  }
 }

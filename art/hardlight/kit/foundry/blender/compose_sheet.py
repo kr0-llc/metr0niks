@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..', '..', '..'))
 SRC = sys.argv[1] if len(sys.argv) > 1 else '/tmp/kitprev'
 T = json.load(open(os.path.join(REPO, 'art', 'hardlight', 'kit', 'foundry', 'pieces.json')))
-ORDER = [k for k, v in T.items() if v.get('kind') != 'landmark']   # landmarks: preview_landmarks.py
+ORDER = [k for k, v in T.items() if v.get('kind') != 'landmark' and v.get('set') != 'h']   # landmarks: preview_landmarks.py; set h: preview_housing.py
 COLS, TILE, LABEL = 5, 360, 44
 font = None
 for f in ('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf'):

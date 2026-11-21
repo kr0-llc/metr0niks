@@ -99,6 +99,7 @@ Not canon yet. Do not use as reference.
 | ASSET-081 | [Foundry Belt city kit, set f (Blender-scripted wall, trim, roof and clutter pieces and the trim atlas)](specs/ASSET-081-foundry-kit-pieces.md) | review | `place.the-city` `faction.government` |
 | ASSET-082 | [Garage UI rework, three layout directions (A Overwatch loadout, B JSR graffiti workshop, C State-terminal hack rig)](specs/ASSET-082-garage-ui-rework-concepts.md) | review | `place.garage` `faction.crew` `char.dao-mandela` `char.dz33` `char.spooky-j` `frame.breaker` `frame.longshot` |
 | ASSET-085 | [Foundry Belt landmarks (Blender-scripted smelter stack, cooling tower, ladle gantry, State booth, spire top, conveyor bridge)](specs/ASSET-085-foundry-landmarks.md) | review | `place.the-city` `faction.government` |
+| ASSET-086 | [Foundry Belt city kit, housing set h (tenement and workshop block walls, base fronts, piers, caps, roof deck, canopy, fire escape and the H trim atlas)](specs/ASSET-086-foundry-housing-set.md) | review | `place.the-city` `faction.crew` |
 
 ## Retired
 
