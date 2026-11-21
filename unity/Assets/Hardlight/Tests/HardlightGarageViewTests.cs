@@ -437,6 +437,38 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void ALongPartName_ShrinksToOneLineInsideItsTile()
+        {
+            var go = new GameObject("tile"); 
+            try
+            {
+                var t = HlUi.Label(go.transform, "CRYO-VENT HEATSINK", GarageScreen.MinText, Color.white, Vector2.zero, new Vector2(GarageScreen.TileW - 12, 28), TextAnchor.MiddleCenter, true);
+                GarageScreen.FitOneLine(t, GarageScreen.MinText, GarageScreen.TileNameMin);
+                Assert.Less(t.fontSize, GarageScreen.MinText, "a long name shrinks");
+                Assert.GreaterOrEqual(t.fontSize, GarageScreen.TileNameMin);
+                Assert.AreEqual(HorizontalWrapMode.Overflow, t.horizontalOverflow, "one line, never a second that spills out of the tile");
+                Assert.LessOrEqual(t.preferredWidth, t.rectTransform.sizeDelta.x, "it fits the tile");
+                t.text = "EMPTY"; GarageScreen.FitOneLine(t, GarageScreen.MinText, GarageScreen.TileNameMin);
+                Assert.AreEqual(GarageScreen.MinText, t.fontSize, "a short name keeps the full size");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void LoadoutEnter_ActsFromACardOrNoFocus_NeverWhenAnotherButtonHasIt()
+        {
+            var card = new GameObject("card").AddComponent<UnityEngine.UI.Button>(); var drop = new GameObject("drop").AddComponent<UnityEngine.UI.Button>();
+            try
+            {
+                var rows = new List<UnityEngine.UI.Button> { null, card };
+                Assert.IsTrue(GarageScreen.EnterActs(null, rows), "no focus: Enter buys or fits");
+                Assert.IsTrue(GarageScreen.EnterActs(card.gameObject, rows), "a focused card: Enter buys or fits it");
+                Assert.IsFalse(GarageScreen.EnterActs(drop.gameObject, rows), "DROP IN, COLLECTION or the action itself: the EventSystem's submit presses it, once");
+            }
+            finally { Object.DestroyImmediate(card.gameObject); Object.DestroyImmediate(drop.gameObject); }
+        }
+
+        [Test]
         public void TheBayPlate_CoversTheView_NeverStretched()
         {
             float pa = 2752f / 1536f;
