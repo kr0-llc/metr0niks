@@ -139,7 +139,7 @@ namespace Hardlight.Tests
             var ev = Run(r, 0.1f);
             Assert.AreEqual(RaidState.Playing, r.State, "a wipe resumes; it is not a loss");
             Assert.AreEqual(1, r.Resumes); Assert.IsFalse(r.Mechs[0].Dead);
-            Assert.AreEqual(armor - 100, r.Truck.Armor, 0.5f, "the truck keeps the lower of its armour and the checkpoint's (no armour reset by dying)");
+            Assert.AreEqual(armor, r.Truck.Armor, 0.5f, "GDD-D156: the truck resumes at the checkpoint's armour (it held over a quarter at the wipe)");
             Assert.AreEqual(arc, r.Truck.Arc, 0.5f);
             Assert.IsTrue(ev.Any(e => e.Type == HlEv.Checkpoint && e.V == 1f));
         }

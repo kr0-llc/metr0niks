@@ -348,22 +348,53 @@ namespace Hardlight.Tests
             Assert.That(best, Is.LessThanOrEqualTo(45f));
         }
 
+        // GDD-D157 (1): the circle is 9 m. A dash (about 10.4 m here) no longer fits inside it, so dashing back and forth every 2.5 s now leaves the
+        // circle and is not camping (D145's "a dash-hop inside the circle does not reset" holds only for a hop shorter than CampBox; flagged for kr0).
         [Test]
-        public void ADashHop_DoesNotResetCamping()   // EX-1
+        public void ADashHopBackAndForth_SpansMoreThanTheNineMetreCircle()   // EX-1, re-read at GDD-D157
         {
             var r = Level(); var m = r.Mechs[0];
-            bool hopped = false;
+            bool hopped = false; float lo = m.X, hi = m.X;
             for (int t = 0; t < Ticks(12f); t++)
             {
                 byte b = 0; float mx = 0;
                 int ph = t % Ticks(2.5f);
-                if (ph < 2) { b = PilotInput.Dash; mx = (t / Ticks(2.5f)) % 2 == 0 ? 1 : -1; }   // a dash every 2.5 s, back and forth (8.8 m)
+                if (ph < 2) { b = PilotInput.Dash; mx = (t / Ticks(2.5f)) % 2 == 0 ? 1 : -1; }   // a dash every 2.5 s, back and forth
                 var i = Idle(m, b); i = PilotInput.Make(mx, 0, i.AimXf, i.AimYf, i.AimZf, b);
                 r.Step(new[] { i }); r.Events.Clear();
                 if (m.DashT > 0) hopped = true;
+                lo = Math.Min(lo, m.X); hi = Math.Max(hi, m.X);
             }
             Assert.IsTrue(hopped, "it dashed");
-            Assert.IsTrue(m.Camping, "hopping inside the box is still camping");
+            Assert.Greater(hi - lo, HlTune.CampBox, "a dash is longer than the circle");
+            Assert.IsFalse(m.Camping, "so the hops leave it");
+        }
+
+        // Strafes a circle of `diameter` round the crossing for `seconds` (the tangent, steered back onto the circle); true when it camped at any point.
+        static bool Circle(float diameter, float seconds, out float across)
+        {
+            var r = Level(); var m = r.Mechs[0]; float cx = m.X, cz = m.Z, R = diameter * 0.5f; bool camped = false; across = 0;
+            m.X = cx + R; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
+            for (int k = 0; k < m.HistX.Length; k++) { m.HistX[k] = m.X; m.HistZ[k] = m.Z; }
+            for (int t = 0; t < Ticks(seconds); t++)
+            {
+                float dx = m.X - cx, dz = m.Z - cz, d = (float)Math.Sqrt(dx * dx + dz * dz) + 1e-4f;
+                float ux = -dz / d + (R - d) / R * dx / d, uz = dx / d + (R - d) / R * dz / d;   // round, and back onto the circle
+                float l = (float)Math.Sqrt(ux * ux + uz * uz); if (l > 1f) { ux /= l; uz /= l; }
+                var i = Idle(m); i = PilotInput.Make(ux, uz, i.AimXf, i.AimYf, i.AimZf, 0);
+                r.Step(new[] { i }); r.Events.Clear();
+                camped |= m.Camping; across = Math.Max(across, 2f * d);
+            }
+            return camped;
+        }
+
+        [Test]
+        public void StrafingRoundATwelveMetreCircle_IsNotCamping_RoundAnEightIs()   // GDD-D157 (1), GF-6 and QA-1
+        {
+            Assert.IsFalse(Circle(12f, 15f, out float wide), "strafing round a fight 12 m across never camps");
+            Assert.GreaterOrEqual(wide, 11f, "it kept to the circle");
+            Assert.IsTrue(Circle(8f, 15f, out float narrow), "circling an 8 m patch camps");
+            Assert.LessOrEqual(narrow, 9f);
         }
 
         [Test]
@@ -428,7 +459,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheCampNumbers()
         {
-            Assert.AreEqual(12f, HlTune.CampWindow); Assert.AreEqual(14f, HlTune.CampBox); Assert.AreEqual(5f, HlTune.CampAfter);
+            Assert.AreEqual(12f, HlTune.CampWindow); Assert.AreEqual(9f, HlTune.CampBox);   // GDD-D157 (1): 9 m (was 14) Assert.AreEqual(5f, HlTune.CampAfter);
             Assert.AreEqual(0.2f, HlTune.SquadFireGap); Assert.AreEqual(4, HlTune.SquadRays); Assert.AreEqual(0.5f, HlTune.SquadThink);
             Assert.AreEqual(3f, HlTune.CoverMax); Assert.AreEqual(4f, HlTune.CoverCd);
         }

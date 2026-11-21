@@ -227,7 +227,7 @@ namespace Hardlight.Sim
         // Camping (EX-1: a trailing window, the GDD-D97 ring pattern, so a dash-hop does not reset it): positions sampled every StillSample over
         // CampWindow; a mech whose samples have stayed within CampBox of where it stands now for CampAfter is camping (CampAfterZone inside the
         // charging extraction zone, EX-5). A Decoy does not pause it (EX-8).
-        public const float CampWindow = 12f, CampBox = 14f, CampAfter = 5f, CampAfterZone = 10f;
+        public const float CampWindow = 12f, CampBox = 9f, CampAfter = 5f, CampAfterZone = 10f;   // CampBox: GDD-D157 (1), 9 m (was 14; Proposed, built 2026-11-21)
 
         // ---- GDD-D146 (Proposed, ship-first): the police walker sprints and stomps (RaidWalker). Its walk is unchanged (WalkerSpeed).
         public const float SprintLo = 20f, SprintHi = 40f;   // in sight this far away (a camping mech: any range in sight beyond WalkerEngage); reviewer F5: 40 (was 55), so every sprint can land

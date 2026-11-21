@@ -18,6 +18,10 @@ namespace Hardlight.Tests
         static void Wipe(Raid r) { foreach (var m in r.Mechs) { m.Armor = 0; m.Dead = true; } }
         static void Inert(Raid d) { foreach (var e in d.Enemies) { e.Stag = 1e6f; e.Cd = 99; } }
 
+        // GDD-D156's tunables are static fields of Raid: every test leaves them at their defaults.
+        [TearDown]
+        public void Defaults() { Raid.ResumeMechArmor = 1; Raid.ResumeTruckArmor = 1; Raid.ResumeTruckFloor = 0.25f; Raid.MaxResumes = 3; Raid.SoloBarricadeScale = 0.6f; }
+
         // ---- code fixes
 
         [Test]
@@ -138,8 +142,9 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void EX5_AResumeRevivesAtTheReviveShareCapsAtThreeAndNeverMendsTheTruck()
+        public void EX5_ModesZeroZero_AResumeRevivesAtTheReviveShareCapsAtThreeAndNeverMendsTheTruck()   // the pre-D156 resume, kr0's "keep"
         {
+            Raid.ResumeMechArmor = 0; Raid.ResumeTruckArmor = 0;
             var r = Stage(1); var c = Ctl(r, 1); Put(r, 0, c[0], c[2]); Run(r, 11); Assert.AreEqual(1, r.CheckpointNo);
             r.Truck.Armor = r.Cp.Armor * 0.4f; float low = r.Truck.Armor;
             for (int i = 1; i <= 3; i++)
@@ -205,6 +210,102 @@ namespace Hardlight.Tests
             Assert.AreEqual(4, r.Cp.Next);
             r.BarOn = false; r.BarHp = 0; Wipe(r); Run(r, 0.2f);
             Assert.IsTrue(r.BarOn, "the barricade stands again"); Assert.AreEqual(r.Tune.BarricadeHp, r.BarHp, 0.5f);
+        }
+
+        // ---- GDD-D156: a wipe resumes at the checkpoint's armour (Proposed, built at its defaults 2026-11-21)
+
+        // Stop 1 cleared with mech armour held at `armor` (the second pilot, when there is one, down the whole time): the checkpoint snaps them.
+        static Raid Checkpointed(float armor, int players = 1)
+        {
+            var r = Stage(1, players); var c = Ctl(r, 1);
+            foreach (var m in r.Mechs) { m.MaxArmor = 100; m.Armor = armor; }
+            if (players > 1) { r.Mechs[1].Armor = 0; r.Mechs[1].Dead = true; }
+            Put(r, 0, c[0], c[2]); Run(r, players > 1 ? 16 : 11, each: d => { d.Enemies.Clear(); if (d.CheckpointNo == 0) d.Mechs[0].Armor = armor; });
+            Assert.AreEqual(1, r.CheckpointNo, "stop 1 cleared");
+            return r;
+        }
+
+        [Test]
+        public void TheResumeNumbers()
+        {
+            Assert.AreEqual(1, Raid.ResumeMechArmor); Assert.AreEqual(1, Raid.ResumeTruckArmor); Assert.AreEqual(0.25f, Raid.ResumeTruckFloor);
+            Assert.AreEqual(3, Raid.MaxResumes); Assert.AreEqual(0.6f, Raid.SoloBarricadeScale);
+        }
+
+        [Test]
+        public void AWipeResumesEachMechAtItsCheckpointArmour_OrTheReviveShare()
+        {
+            var r = Checkpointed(69f); Assert.AreEqual(69f, r.Cp.MechArmor[0], 0.01f);
+            r.Mechs[0].Armor = 10; Wipe(r); Run(r, 0.1f);
+            Assert.AreEqual(1, r.Resumes); Assert.AreEqual(69f, r.Mechs[0].Armor, 0.01f, "as it stood at the checkpoint");
+
+            var low = Checkpointed(20f, 2); float share = Revive.Armor(low.Rules, 100);
+            Assert.AreEqual(0f, low.Cp.MechArmor[1], "a mech down at the checkpoint is snapped at 0");
+            Wipe(low); Run(low, 0.1f);
+            Assert.AreEqual(Math.Max(20f, share), low.Mechs[0].Armor, 0.01f, "made at 20: never under the Revive share");
+            Assert.AreEqual(share, low.Mechs[1].Armor, 0.01f, "down at the checkpoint: the Revive share");
+        }
+
+        [Test]
+        public void AWipeResumesTheTruckAtItsCheckpointArmour()
+        {
+            var r = Checkpointed(80f); float cp = r.Cp.Armor; r.Truck.Armor = cp * 0.6f;
+            Wipe(r); Run(r, 0.1f);
+            Assert.AreEqual(cp, r.Truck.Armor, 0.5f, "back as it stood");
+        }
+
+        [Test]
+        public void EX1_ATruckUnderAQuarter_GainsOnlyAQuarter()
+        {
+            var r = Checkpointed(80f); float max = r.Truck.MaxArmor;
+            Assume.That(r.Cp.Armor, Is.GreaterThan(0.3f * max));
+            r.Truck.Armor = 0.05f * max; Wipe(r); Run(r, 0.1f);
+            Assert.AreEqual(0.30f * max, r.Truck.Armor, 0.5f, "a wipe at 5% resumes at 30%, not the checkpoint's");
+        }
+
+        [Test]
+        public void TheModes_ZeroZeroIsToday_TwoOneIsFull()
+        {
+            Raid.ResumeMechArmor = 0; Raid.ResumeTruckArmor = 0;
+            var r = Checkpointed(69f); float cp = r.Cp.Armor; r.Truck.Armor = cp * 0.6f; Wipe(r); Run(r, 0.1f);
+            Assert.AreEqual(Revive.Armor(r.Rules, 100), r.Mechs[0].Armor, 0.01f, "(0, 0): the Revive share"); Assert.AreEqual(cp * 0.6f, r.Truck.Armor, 0.5f, "and the lower truck");
+            Raid.ResumeMechArmor = 2; Raid.ResumeTruckArmor = 1;
+            var f = Checkpointed(69f); float fc = f.Cp.Armor; f.Truck.Armor = fc * 0.6f; Wipe(f); Run(f, 0.1f);
+            Assert.AreEqual(100f, f.Mechs[0].Armor, 0.01f, "(2, 1): full"); Assert.AreEqual(fc, f.Truck.Armor, 0.5f);
+        }
+
+        [Test]
+        public void TheFourthWipeLoses_AndAtMaxResumesZeroTheFirstDoes()
+        {
+            var r = Checkpointed(69f);
+            for (int i = 1; i <= 3; i++) { Wipe(r); Run(r, 0.1f); Assert.AreEqual(RaidState.Playing, r.State, "resume " + i); }
+            Wipe(r); Run(r, 0.1f); Assert.AreEqual(RaidState.Lost, r.State, "the fourth wipe is the loss");
+            Raid.MaxResumes = 0;
+            var z = Checkpointed(69f); Wipe(z); Run(z, 0.1f);
+            Assert.AreEqual(RaidState.Lost, z.State, "no resumes: the first wipe before the delivery loses"); Assert.AreEqual(0, z.Resumes);
+        }
+
+        [Test]
+        public void EX2_AResumeCostsTheLegsScrap_AndClearsTheCubesDroppedSince()
+        {
+            var r = Checkpointed(69f); int cp = r.Cp.MechScrap[0]; int floor = r.Scraps.Count;
+            r.Mechs[0].Scrap = cp + 50; r.Scraps.Add(new ScrapCube { X = r.Truck.X + 30, Y = r.Truck.Y, Z = r.Truck.Z, Worth = 1 });
+            Wipe(r); Run(r, 0.05f);
+            Assert.AreEqual(cp, r.Mechs[0].Scrap, "back to the checkpoint's scrap"); Assert.AreEqual(floor, r.Scraps.Count, "the cube dropped since is gone");
+            var s = Checkpointed(69f); s.Mechs[0].Scrap = s.Cp.MechScrap[0] - 5; Wipe(s); Run(s, 0.05f);
+            Assert.AreEqual(s.Cp.MechScrap[0] - 5, s.Mechs[0].Scrap, "a spend since is never refunded");
+        }
+
+        // ---- the solo barricade (GF-2) and EX-4
+
+        [Test]
+        public void TheSoloBarricadeIs420_AtTheStartAndAfterAResume_TwoPilots700()
+        {
+            Assert.AreEqual(420f, Make(1).BarHp, 0.01f); Assert.AreEqual(700f, Make(2).BarHp, 0.01f);
+            var r = Stage(3); Put(r, 0, Ctl(r, 3)[0], Ctl(r, 3)[2]); Run(r, 31);
+            Assert.AreEqual(4, r.Cp.Next);
+            r.BarOn = false; r.BarHp = 0; Wipe(r); Run(r, 0.2f);
+            Assert.IsTrue(r.BarOn); Assert.AreEqual(420f, r.BarHp, 0.5f, "a solo resume stands it at 420 again");
         }
     }
 }
