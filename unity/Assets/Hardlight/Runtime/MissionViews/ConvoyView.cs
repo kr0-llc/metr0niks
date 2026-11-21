@@ -28,6 +28,11 @@ namespace Hardlight.Runtime.Mission
             switch (why) { case 0: case 4: return Sodium; case 2: case 3: case 5: return Red; default: return Bone; }
         }
 
+        /// The truck's ring steps back (faint line, no fill) while the stop's work is at its own ring, console, signal box or lanes: two bone rings
+        /// read as one, and pilots held the truck's instead (playtest 2026-11-21).
+        public static bool RingQuiet(bool rolling, int why, bool atStop, StopKind kind)
+            => !rolling && why == 1 && atStop && (kind == StopKind.Capture || kind == StopKind.CraneGate || kind == StopKind.QuayGate || kind == StopKind.RailCrossing || kind == StopKind.Fork);
+
         /// The polylines of the fork's letters on the ground (x, z in a unit box 0 to 2 high), A and B.
         public static Vector2[][] Glyph(char c)
         {
@@ -416,7 +421,9 @@ namespace Hardlight.Runtime.Mission
             var rc = new Vector3(t.X, t.Y + ConvoyLook.Lift + 0.05f, t.Z); nearRing.C = rc;
             float fillR = truckProg ? T.ConvoyNearR * Mathf.Clamp01(prog) : inside ? T.ConvoyNearR : 0f;
             nearRing.SetRing(rc, T.ConvoyNearR, fillR);
-            var lineC = lamp; lineC.a = 0.9f; var fillC = lamp; fillC.a = truckProg ? 0.3f : 0.12f; nearRing.Colour(lineC, fillC);
+            var lineC = lamp; lineC.a = 0.9f; var fillC = lamp; fillC.a = truckProg ? 0.3f : 0.12f;
+            if (ConvoyLook.RingQuiet(t.Rolling, t.Why, cur >= 0, curKind)) { lineC.a = 0.3f; fillC.a = 0f; }
+            nearRing.Colour(lineC, fillC);
             SetBeam(truckBeam, new Vector3(t.X, t.Y, t.Z), lamp, 0.35f);
 
             PaintRoute(t.Arc);

@@ -161,6 +161,7 @@ namespace Hardlight.Tests
             var r = ConvoyFixtures.Make(); var m = r.Mechs[0];
             var p = new CommsPicker { LocalIdx = 0 };
             r.Truck.Arc = 0f; r.Truck.Rolling = false; r.Truck.Why = 0; m.X = r.Truck.X + 80f; m.Z = r.Truck.Z;
+            Assert.AreEqual(CommsBeat.ConvoyStart, p.Watch(r, m), "the opening line is watched: the first-tick event comes before the card meets the raid");
             Assert.AreEqual(CommsBeat.None, p.Watch(r, m), "the truck has not rolled yet: the start line covers it");
             r.Truck.Arc = 40f; m.X = r.Truck.X + 5f;
             Assert.AreEqual(CommsBeat.None, p.Watch(r, m), "a pilot is with it");

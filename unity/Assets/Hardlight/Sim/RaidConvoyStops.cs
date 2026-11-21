@@ -271,6 +271,20 @@ namespace Hardlight.Sim
         }
 
         // The plate store: LoadLifts crane lifts; a lift runs only while a mech is within ConvoyNearR of the truck, the next starts when the last lift's wave is dead.
+        /// The plate store's lift wave still alive after a lift has filled (the stop waits for it): how many, and the nearest to (x, z).
+        /// A read for the HUD (playtest 2026-11-21: "DEFEND THE LIFT" over a full bar never said that the wave, a rooftop sniper too, must die). Not hashed.
+        public int LiftWaveLeft(float x, float z, out Enemy nearest)
+        {
+            nearest = null; int n = 0; float bd = float.MaxValue;
+            if (Truck == null || CurStop < 0 || liftPhase != 2 || Level.Mission.Stops[CurStop].Kind != StopKind.PlateStore) return 0;
+            foreach (var e in Enemies)
+            {
+                if (!e.Alive || e.Id <= liftLo || e.Id > liftHi) continue;
+                n++; float d = Dist2(e.X, e.Z, x, z); if (d < bd) { bd = d; nearest = e; }
+            }
+            return n;
+        }
+
         void plate(float dt)
         {
             var pk = Level.Mission.LiftPockets;

@@ -300,6 +300,13 @@ namespace Hardlight.Runtime.Ui
         public CommsBeat Watch(Raid r, Mech m, bool canCast = false)
         {
             if (r == null || m == null) return CommsBeat.None;
+            // the mission's opening line: watched, not fed, since the raid's first-tick events reach the card before it has met the raid
+            // (Tick clears the picker and the queue for a new raid), so a ConvoyStart or StrikeStart event alone was never said (playtest 2026-11-21)
+            if (r.State == RaidState.Playing && !m.Dead)
+            {
+                if (r.Truck != null && !Said(CommsBeat.ConvoyStart)) return Once(CommsBeat.ConvoyStart);
+                if (r.Strikes.Count > 0 && !Said(CommsBeat.SabotageStart)) return Once(CommsBeat.SabotageStart);
+            }
             if (r.Phase == ExtractPhase.Approach && !Said(CommsBeat.Activated) && r.InReach(m)) return Once(CommsBeat.InReach);
             if (ExtractHud.Paused(r)) return Once(CommsBeat.ZonePaused);
             if (canCast && r.State == RaidState.Playing && !m.Dead) return Once(CommsBeat.NetsightReady);

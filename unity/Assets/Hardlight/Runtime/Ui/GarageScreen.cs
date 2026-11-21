@@ -879,6 +879,15 @@ namespace Hardlight.Runtime.Ui
             return c.Save.Bank >= price ? PlayerWords.BuyFromDao(price) : PlayerWords.NeedMore(price - c.Save.Bank);
         }
 
+        /// The card's last line: the op step, then the twist. Every twist is about waves (wave 4's Elite, wave 4's band, a deeper drop), so a
+        /// Convoy or Sabotage step, which has no waves, shows no twist (playtest 2026-11-21: a Convoy card said "An Elite walker joins wave 4").
+        public static string SeedLine(string opLine, OpStamp next, Twist twist)
+        {
+            bool waves = !next.IsOp || next.Kind == StepKind.Uplink;
+            if (!waves) return opLine ?? "";
+            return (opLine != null ? opLine + " · " : "") + "twist: " + LevelPlan.Desc(twist);
+        }
+
         // The note and the seed label for the seed the next drop-in will use (the field calls this on every keystroke, so it never steals focus).
         public void RefreshSeed() { ShowPlan(); }
 
@@ -911,7 +920,7 @@ namespace Hardlight.Runtime.Ui
             noteGoal.text = $"0/{LevelPlan.Goal(rules, pl.Contract)}";
             notePay.text = $"+{LevelPlan.Pay(rules, level)} scrap each";
             noteCond.text = LevelPlan.Name(pl.Condition).ToUpperInvariant();
-            seedLabel.text = (opLine != null && !lobby.HasValue ? $"{opLine} · " : "") + $"twist: {LevelPlan.Desc(pl.Twist)}";
+            seedLabel.text = SeedLine(opLine != null && !lobby.HasValue ? opLine : null, game.NextRaidStamp(), pl.Twist);
         }
 
         // ---- the Netsight powers (the holo)

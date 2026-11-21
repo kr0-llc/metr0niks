@@ -240,6 +240,44 @@ namespace Hardlight.Tests
             Assert.That(MissionHudText.ArrowDue(false, true, true), Is.False, "delivered: the exit matters now");
         }
 
+        // playtest 2026-11-21: the stop's own ring or console is pointed at and its metres said, the truck's ring steps back, the exit is named
+        [Test] public void AControlStop_PointsAtItsRing_UntilThePilotStandsInIt()
+        {
+            var r = ConvoyFixtures.Stage(1); var m = r.Mechs[0];
+            var st = r.Level.Mission.Stops[1]; Assume.That(st.Kind, Is.EqualTo(StopKind.Capture));
+            r.CurStop = 1; r.Truck.Rolling = false; r.Truck.Why = 1;
+            m.X = r.Truck.X; m.Z = r.Truck.Z;
+            float far = Mathf.Sqrt((st.Controls[0][0] - m.X) * (st.Controls[0][0] - m.X) + (st.Controls[0][2] - m.Z) * (st.Controls[0][2] - m.Z));
+            Assume.That(far, Is.GreaterThan(r.Tune.CaptureR), "the ring sits away from the truck");
+            Assert.That(MissionHudText.Goal(r, m, out var at, out var word), Is.True);
+            Assert.That(word, Is.EqualTo("RING")); Assert.That(at.x, Is.EqualTo(st.Controls[0][0]).Within(0.01f));
+            Assert.That(MissionHudText.Chip(r, m), Does.StartWith(MissionHudText.Chip(r)).And.Contains("RING").And.EndsWith(" M"));
+            m.X = st.Controls[0][0]; m.Z = st.Controls[0][2];
+            Assert.That(MissionHudText.Goal(r, m, out _, out _), Is.False, "standing in it");
+            Assert.That(MissionHudText.Chip(r, m), Is.EqualTo(MissionHudText.Chip(r)));
+            Assert.That(ConvoyLook.RingQuiet(false, 1, true, StopKind.Capture), Is.True, "the truck's ring steps back");
+            Assert.That(ConvoyLook.RingQuiet(false, 1, true, StopKind.Refuel), Is.False, "the refuel is at the truck");
+            Assert.That(ConvoyLook.RingQuiet(true, 0, false, StopKind.Depot), Is.False);
+        }
+
+        [Test] public void TheMissionCard_ShowsAWaveTwist_OnlyForAnUplinkStep()
+        {
+            var convoy = new OpStamp { OpId = 2, Step = 0, Alert = 2, Kind = Metr0niks.Core.StepKind.Convoy };
+            var uplink = new OpStamp { OpId = 2, Step = 4, Alert = 2, Kind = Metr0niks.Core.StepKind.Uplink };
+            Assert.That(Hardlight.Runtime.Ui.GarageScreen.SeedLine("OP 2", convoy, Metr0niks.Core.Twist.Wave4Elite), Is.EqualTo("OP 2"), "a Convoy has no waves");
+            Assert.That(Hardlight.Runtime.Ui.GarageScreen.SeedLine("OP 2", uplink, Metr0niks.Core.Twist.Wave4Elite), Does.StartWith("OP 2 · twist: "));
+            Assert.That(Hardlight.Runtime.Ui.GarageScreen.SeedLine(null, OpStamp.None, Metr0niks.Core.Twist.Wave4Elite), Does.StartWith("twist: "), "the dev climb keeps its twist");
+        }
+
+        [Test] public void AfterTheDelivery_TheChipSendsYouToTheExit_NotToTheCab()
+        {
+            var r = ConvoyFixtures.Make(); var m = r.Mechs[0];
+            r.Delivered = true; r.ExitLit = true; r.ExitX = m.X + 40f; r.ExitZ = m.Z; r.CurStop = -1;
+            Assert.That(MissionHudText.Chip(r, m), Is.EqualTo("GET TO THE EXIT · 40 M"));
+            Assert.That(MissionHudText.Goal(r, m, out _, out var w), Is.True); Assert.That(w, Is.EqualTo("EXIT"));
+            m.X = r.ExitX; Assert.That(MissionHudText.Goal(r, m, out _, out _), Is.False, "in the ring");
+        }
+
         [Test] public void Bark_NeedsAHitAndEveryoneFar_AtMostOncePerSixSeconds()
         {
             Assert.That(MissionHudText.BarkDue(0.5f, true, 99f), Is.True);

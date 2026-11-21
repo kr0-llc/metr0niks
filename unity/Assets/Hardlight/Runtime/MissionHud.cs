@@ -110,6 +110,58 @@ namespace Hardlight.Runtime.Mission
         /// The edge arrow to the truck: while it barks (red), and whenever every living pilot is far from it before the delivery (cyan).
         public static bool ArrowDue(bool barking, bool allFar, bool delivered) => barking || (allFar && !delivered);
 
+        /// Where the local pilot must stand or shoot for the stop to move, when that is away from the truck (playtest 2026-11-21: "HOLD THE RING"
+        /// and "HOLD E AT THE CONSOLE" read as the truck's own ring, 35 to 45 m short of the real one). The exit after the delivery, the stop's
+        /// ring, console, signal box or lane A while the stop waits on it, or the nearest of the plate store's lift wave. False: nothing to point at,
+        /// or the pilot already stands in it. `word` names it for the chip.
+        public static bool Goal(Raid r, Mech m, out Vector3 at, out string word)
+        {
+            at = default; word = null;
+            if (r == null || m == null || m.Dead || r.Truck == null || r.Level?.Mission?.Stops == null) return false;
+            if (r.Delivered)
+            {
+                if (!r.ExitLit) return false;
+                at = new Vector3(r.ExitX, r.Truck.Y, r.ExitZ); word = "EXIT"; return Flat(m, at) > 6f;
+            }
+            if (r.CurStop < 0) return false;
+            var st = r.Level.Mission.Stops[r.CurStop];
+            if (st.Kind == StopKind.PlateStore)
+            {
+                if (r.LiftWaveLeft(m.X, m.Z, out var e) <= 0 || e == null) return false;
+                at = new Vector3(e.X, e.Y + 2f, e.Z); word = "LIFT WAVE"; return true;
+            }
+            if (st.Controls == null || st.Controls.Length == 0 || r.Truck.Rolling) return false;
+            float reach;
+            switch (st.Kind)
+            {
+                case StopKind.Capture: word = "RING"; reach = r.Tune.CaptureR; break;
+                case StopKind.CraneGate: case StopKind.QuayGate: word = "CONSOLE"; reach = r.Tune.ConsoleR; break;
+                case StopKind.RailCrossing: word = "SIGNAL BOX"; reach = r.Tune.ControlR; break;
+                case StopKind.Fork: word = "LANE"; reach = st.ControlR != null && st.ControlR.Length > 0 ? st.ControlR[0] : 6f; break;
+                default: return false;
+            }
+            int best = 0; float bd = float.MaxValue;
+            for (int i = 0; i < st.Controls.Length; i++) { var c = st.Controls[i]; float d = Flat(m, new Vector3(c[0], 0f, c[2])); if (d < bd) { bd = d; best = i; } }
+            var cc = st.Controls[best];
+            at = new Vector3(cc[0], r.Truck.Y + 2f, cc[2]);
+            return bd > reach;
+        }
+
+        static float Flat(Mech m, Vector3 p) { float dx = p.x - m.X, dz = p.z - m.Z; return Mathf.Sqrt(dx * dx + dz * dz); }
+
+        /// The chip with the local pilot's own errand: the metres to the goal, or the lift wave's count. Falls back to Chip(r).
+        public static string Chip(Raid r, Mech m)
+        {
+            if (r != null && r.Truck != null && r.Delivered) return Goal(r, m, out var ex, out _) ? "GET TO THE EXIT · " + Mathf.RoundToInt(Flat(m, ex)) + " M" : "GET TO THE EXIT";
+            if (m != null && r != null && r.Truck != null)
+            {
+                int left = r.LiftWaveLeft(m.X, m.Z, out _);
+                if (left > 0) return "CLEAR THE LIFT WAVE · " + left + " LEFT";
+                if (Goal(r, m, out var at, out var word) && word != "LIFT WAVE") return Chip(r) + " · " + word + " " + Mathf.RoundToInt(Flat(m, at)) + " M";
+            }
+            return Chip(r);
+        }
+
         /// True when every living mech is more than FarMetres from the truck.
         public static bool AllFar(Raid r)
         {
@@ -258,7 +310,8 @@ namespace Hardlight.Runtime.Mission
             var t = r.Truck;
 
             // the objective line and the held-reason chip
-            string ti = MissionHudText.Title(r), ch = MissionHudText.Chip(r);
+            var lm = local >= 0 && local < r.Mechs.Count ? r.Mechs[local] : null;
+            string ti = MissionHudText.Title(r), ch = MissionHudText.Chip(r, lm);
             if (ti != shownTitle) { shownTitle = ti; title.text = ti; }
             if (ch != shownChip) { shownChip = ch; chipText.text = ch; }
             var tone = ConvoyLook.Lamp(t.Rolling, t.Why);
@@ -297,9 +350,15 @@ namespace Hardlight.Runtime.Mission
             bool barking = clock - barkAt < MissionHudText.HitWindow + 0.5f && barkAt > -50f && far;
             if (barkRoot.gameObject.activeSelf != barking) barkRoot.gameObject.SetActive(barking);
             // playtest 2026-11-21: the arrow also leads a pilot who has wandered off back to a quiet truck (cyan), red only while it is under fire
-            bool showArrow = false;
-            if (MissionHudText.ArrowDue(barking, far, r.Delivered) && cam != null) showArrow = PlaceArrow(cam, new Vector3(t.X, t.Y + 2f, t.Z));
-            if (showArrow) arrowImg.color = barking ? Feel.HlPalette.GovGlow : ConvoyLook.Cyan;
+            // the arrow: the truck under fire (red), else the pilot's own goal (bone: the stop's ring or console, the lift wave, the exit), else a quiet
+            // truck everyone has left (cyan). The goal wins over the quiet truck: a pilot holding a ring 40 m out must not be sent back
+            bool showArrow = false; bool hasGoal = MissionHudText.Goal(r, lm, out var goal, out _);
+            if (cam != null)
+            {
+                if (barking) { showArrow = PlaceArrow(cam, new Vector3(t.X, t.Y + 2f, t.Z)); if (showArrow) arrowImg.color = Feel.HlPalette.GovGlow; }
+                else if (hasGoal) { showArrow = PlaceArrow(cam, goal); if (showArrow) arrowImg.color = ConvoyLook.Bone; }
+                else if (MissionHudText.ArrowDue(false, far, r.Delivered)) { showArrow = PlaceArrow(cam, new Vector3(t.X, t.Y + 2f, t.Z)); if (showArrow) arrowImg.color = ConvoyLook.Cyan; }
+            }
             if (arrow.gameObject.activeSelf != showArrow) arrow.gameObject.SetActive(showArrow);
         }
 
