@@ -44,12 +44,60 @@ namespace Metr0niks.Core.Tests
 
         [Test] public void TheTunables_AreGddD153s()
         {
-            Assert.AreEqual(40, Stops.WipeScale); Assert.AreEqual(60, Stops.PlansScale); Assert.AreEqual(1.25f, Stops.PlansDamage);
+            Assert.AreEqual(40, Stops.WipeScale); Assert.AreEqual(60, Stops.PlansScale); Assert.AreEqual(1.5f, Stops.PlansDamage);
             Assert.AreEqual(2f, Stops.WipeTimeEvery); Assert.AreEqual(2, Stops.BazaarMarkup); Assert.AreEqual(200, Stops.BazaarNetPrice);
             Assert.AreEqual(2, Stops.BazaarRepairPerScrap); Assert.AreEqual(3, Stops.StallGoods); Assert.AreEqual(3, Stops.MalfunctionOneIn);
             Assert.AreEqual(0.25f, Stops.MalfunctionArmor);
-            Assert.AreEqual(5, Stops.ExposedTypes); Assert.AreEqual(31, Stops.ExposedMaskAll);
+            Assert.AreEqual(8, Stops.ExposedTypes); Assert.AreEqual(255, Stops.ExposedMaskAll);
+            Assert.AreEqual(3, Stops.PlansOneIn); Assert.AreEqual(6, Stops.PlansCap); Assert.AreEqual(2, Stops.PlansSmallCap); Assert.AreEqual(2, Stops.PlansCards); Assert.AreEqual(300, Stops.PlansHeat);
+            Assert.AreEqual(5, (int)Stops.Unit.Drone); Assert.AreEqual(6, (int)Stops.Unit.Tick); Assert.AreEqual(7, (int)Stops.Unit.Warden, "the new types append: the bits of the first five never move");
             Assert.AreEqual(9, Stops.GoodCount); Assert.AreEqual(511, Stops.StallMaskAll, "a bit per Bazaar good");
+        }
+
+        // ---- the Plans' offer and the weak-point roll (GDD-D153 (8), reworked 2026-11-20)
+
+        [Test] public void ThePlansOffer_IsTwoDistinctUnexposedTypes_FixedBySeedRunAndStep()
+        {
+            for (int run = 1; run <= 40; run++)
+            {
+                var a = Stops.PlansOffer(777, run, 3, 0, false);
+                Assert.AreEqual(2, a.Length); Assert.AreNotEqual(a[0], a[1]);
+                CollectionAssert.AreEqual(a, Stops.PlansOffer(777, run, 3, 0, false), "same seed, run and step: the same two");
+                foreach (int u in a) Assert.IsTrue(u >= 0 && u < Stops.ExposedTypes);
+            }
+        }
+        [Test] public void ThePlansOffer_NeverNamesAnExposedType()
+        {
+            int exposed = 0b00011111;   // the original five
+            for (int run = 1; run <= 40; run++) foreach (int u in Stops.PlansOffer(5, run, 1, exposed, false)) Assert.IsTrue(u == 5 || u == 6, "only the drone or the tick is left");
+        }
+        [Test] public void ThePlansOffer_ShrinksAsTypesRunOut_AndNoWardenWhileTheRulesDoNotField_It()
+        {
+            Assert.AreEqual(1, Stops.PlansOffer(5, 1, 1, 0b01111111 & ~(1 << 6), false).Length, "one type left: one card");
+            Assert.AreEqual(0, Stops.PlansOffer(5, 1, 1, 0b01111111, false).Length, "seven exposed, no Warden: none offered (the cap is 7)");
+            CollectionAssert.AreEqual(new[] { (int)Stops.Unit.Warden }, Stops.PlansOffer(5, 1, 1, 0b01111111, true), "with the Warden fielded the eighth is offered");
+            Assert.AreEqual(0, Stops.PlansOffer(5, 1, 1, 255, true).Length);
+            for (int run = 1; run <= 60; run++) CollectionAssert.DoesNotContain(Stops.PlansOffer(9, run, 2, 0, false), (int)Stops.Unit.Warden);
+            Assert.AreEqual(7, Stops.Offerable(false)); Assert.AreEqual(8, Stops.Offerable(true));
+        }
+        [Test] public void ThePlansOffer_ReachesEveryOfferableType()
+        {
+            var seen = new HashSet<int>();
+            for (int run = 1; run <= 400; run++) foreach (int u in Stops.PlansOffer(31, run, 1, 0, true)) seen.Add(u);
+            Assert.AreEqual(8, seen.Count);
+        }
+        [Test] public void ThePlansRoll_HitsAboutOneInThree_Over3000Ids()
+        {
+            int hits = 0; for (int id = 1; id <= 3000; id++) if (Stops.PlansRoll(1234, id)) hits++;
+            Assert.AreEqual(1000, hits, 90, "1 in 3 within 3% of 3,000");
+            hits = 0; for (int id = 1; id <= 3000; id++) if (Stops.PlansRoll(98765, id)) hits++;
+            Assert.AreEqual(1000, hits, 90);
+        }
+        [Test] public void ThePlansRoll_IsStateless_SameInputsSameRoll()
+        {
+            for (int id = 1; id <= 200; id++) Assert.AreEqual(Stops.PlansRoll(42, id), Stops.PlansRoll(42, id));
+            int diff = 0; for (int id = 1; id <= 200; id++) if (Stops.PlansRoll(42, id) != Stops.PlansRoll(43, id)) diff++;
+            Assert.Greater(diff, 0, "another raid seed rolls other mobs");
         }
 
         [Test] public void TheArrivalTitles_AreChapelNightBazaarAndTheDefector()

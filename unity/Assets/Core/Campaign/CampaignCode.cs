@@ -15,6 +15,7 @@ namespace Metr0niks.Core
     // carries the Wipe (bit 3, WipeFlag), and the per-op answered vow offers become three bytes: this run's stop choices (StopDone), the
     // exposed unit types (Exposed) and the stall slots bought (StallBought). Version 12 keeps that layout: the Defector joins the built stop types.
     // Version 13: the Night Bazaar joins them, and StallBought is two bytes (a ushort, a bit per Bazaar good).
+    // Version 14 (GDD-D153 (8) reworked): the Plans' Heat is bit 4 of the flag byte, and the exposed byte uses all eight bits.
     // No backward compatibility (kr0 2026-11-18): only the current version reads; any older code is refused ("code from an older build").
     // TDD-D50: the op block's flag byte also carries the campaign's dev mark (bit 2, DevFlag); a version 8 code without it reads clean.
     // An in-raid mark is never stored (a code is a garage state), but a code does carry a position inside an op (an Unknown stop or the next mission's step). Decode builds a CampaignSave and runs Validate on it.
@@ -22,16 +23,18 @@ namespace Metr0niks.Core
     public static class CampaignCode
     {
         public const string Prefix = "HL1-";
-        public const byte Version = 13;   // 13: the Night Bazaar is built (GDD-D153 slice 3) and StallBought grows to a ushort, a bit per good (Stops.GoodCount 9); 12: format unchanged; the Defector is a built stop type (GDD-D153 slice 2), so a v11 code would redraw its stops (Stops.Built); 11: the run count, the stop choices of the run, the Wipe, the exposed types and the stall buys (GDD-D153); the per-op vow offers and the pending salvage item go; 10: format unchanged; Posters grows to 14 cuts (the megacorp ads) and a Bestiary bit means a kill, not a spawn, so v9 codes are refused (collection round 2, kr0 2026-11-20); 9 appends the vows and chapel arts seen (GDD-D144 collection); 8 appends the Safehouse vow mask and the answered offers (TDD-D49); 7 appends Records.Posters and .Bestiary (TDD-D45); 6 Records.Torn (TDD-D43); 5 the op block (TDD-D40); 4 the crate-taken flag (GDD-D92); 3 dropped the salvaged-parts list (GDD-D88); 2 the Netsight levels. Older codes are refused (no migration, kr0 2026-11-18)
+        public const byte Version = 14;   // 14: the Plans' Heat flag (bit 4 of the op flags) and Exposed fills its byte (8 types, GDD-D153 (8) reworked); 13: the Night Bazaar is built (GDD-D153 slice 3) and StallBought grows to a ushort, a bit per good (Stops.GoodCount 9); 12: format unchanged; the Defector is a built stop type (GDD-D153 slice 2), so a v11 code would redraw its stops (Stops.Built); 11: the run count, the stop choices of the run, the Wipe, the exposed types and the stall buys (GDD-D153); the per-op vow offers and the pending salvage item go; 10: format unchanged; Posters grows to 14 cuts (the megacorp ads) and a Bestiary bit means a kill, not a spawn, so v9 codes are refused (collection round 2, kr0 2026-11-20); 9 appends the vows and chapel arts seen (GDD-D144 collection); 8 appends the Safehouse vow mask and the answered offers (TDD-D49); 7 appends Records.Posters and .Bestiary (TDD-D45); 6 Records.Torn (TDD-D43); 5 the op block (TDD-D40); 4 the crate-taken flag (GDD-D92); 3 dropped the salvaged-parts list (GDD-D88); 2 the Netsight levels. Older codes are refused (no migration, kr0 2026-11-18)
         public const string OlderBuild = "That code is from an older build of the game; it can't be read any more.";
 
-        // The op block at the end of the body: done, unlocked, op, step, checkpoint, flags (1 in an op, 2 Sweep, 4 the dev mark, 8 the Wipe), crate ops,
+        // The op block at the end of the body: done, unlocked, op, step, checkpoint, flags (1 in an op, 2 Sweep, 4 the dev mark, 8 the Wipe, 16 the Heat), crate ops,
         // the paid steps (one byte per op), then carried armour, checkpoint armour, op seed, seed base and the run count (int32 each).
         public const int OpBytes = 7 + Ops.Count + 5 * 4;
         /// TDD-D50: the campaign's dev mark (CampaignSave.Dev) rides the spare bit 2 of the op block's flag byte, so the version stays 8.
         public const int DevFlag = 4;
         /// GDD-D153 slice 2: Wipe the file held (OpProgress.Wipe), bit 3 of the op block's flag byte (version 11).
         public const int WipeFlag = 8;
+        /// GDD-D153 (8) reworked: the Plans' Heat held (OpProgress.Heat), bit 4 of the op block's flag byte (version 14).
+        public const int HeatFlag = 16;
         public const int TornBytes = 4;         // Records.Torn, int32, after the op block
         public const int CollectionBytes = 8;   // Records.Posters and .Bestiary, int32 each, after Torn (version 7)
         /// Everything after the crate-taken flag: the op block, the Torn tally and the collection masks. The op block starts at
@@ -62,7 +65,7 @@ namespace Metr0niks.Core
             w.Write((byte)(s.CrateTaken ? 1 : 0));
             var p = s.OpState ?? OpProgress.Fresh();
             w.Write((byte)p.Done); w.Write((byte)p.Unlocked); w.Write((byte)p.Op); w.Write((byte)p.Step); w.Write((byte)p.Checkpoint);
-            w.Write((byte)((p.InOp ? 1 : 0) | (p.Sweep ? 2 : 0) | (s.Dev ? DevFlag : 0) | (p.Wipe ? WipeFlag : 0)));   // TDD-D50: bit 2 the dev mark; GDD-D153: bit 3 the Wipe
+            w.Write((byte)((p.InOp ? 1 : 0) | (p.Sweep ? 2 : 0) | (s.Dev ? DevFlag : 0) | (p.Wipe ? WipeFlag : 0) | (p.Heat ? HeatFlag : 0)));   // TDD-D50: bit 2 the dev mark; GDD-D153: bit 3 the Wipe
             w.Write((byte)p.CrateOps);
             for (int i = 0; i < Ops.Count; i++) w.Write(p.Paid != null && i < p.Paid.Length ? p.Paid[i] : (byte)0);
             w.Write(p.CarriedArmor); w.Write(p.CheckpointArmor); w.Write(p.OpSeed); w.Write(p.SeedBase); w.Write(p.Run);
@@ -115,8 +118,8 @@ namespace Metr0niks.Core
                 s.HandOpen = r.ReadByte();
                 s.CrateTaken = r.ReadByte() != 0;
                 var p = new OpProgress { Done = r.ReadByte(), Unlocked = r.ReadByte(), Op = r.ReadByte(), Step = r.ReadByte(), Checkpoint = r.ReadByte() };
-                int flags = r.ReadByte(); p.InOp = (flags & 1) != 0; p.Sweep = (flags & 2) != 0; s.Dev = (flags & DevFlag) != 0; p.Wipe = (flags & WipeFlag) != 0;
-                if ((flags & ~(1 | 2 | DevFlag | WipeFlag)) != 0) return "The code is damaged; copy it again whole.";
+                int flags = r.ReadByte(); p.InOp = (flags & 1) != 0; p.Sweep = (flags & 2) != 0; s.Dev = (flags & DevFlag) != 0; p.Wipe = (flags & WipeFlag) != 0; p.Heat = (flags & HeatFlag) != 0;
+                if ((flags & ~(1 | 2 | DevFlag | WipeFlag | HeatFlag)) != 0) return "The code is damaged; copy it again whole.";
                 p.CrateOps = r.ReadByte();
                 for (int i = 0; i < Ops.Count; i++) p.Paid[i] = r.ReadByte();
                 p.CarriedArmor = r.ReadInt32(); p.CheckpointArmor = r.ReadInt32(); p.OpSeed = r.ReadInt32(); p.SeedBase = r.ReadInt32(); p.Run = r.ReadInt32();

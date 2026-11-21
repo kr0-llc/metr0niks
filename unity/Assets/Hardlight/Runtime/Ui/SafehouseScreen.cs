@@ -22,7 +22,10 @@ namespace Hardlight.Runtime.Ui
         public const string DefectorPrompt = "A State officer under a cheap umbrella. Wants out, needs scrap.\nOne deal, or walk on.";   // LORE-WRITER
         public const string WipeName = "WIPE THE FILE", PlansName = "ST0LEN OEM PLANS";
         public const string WipeLine = "Next mission, Crackdown climbs half as fast: tier 1 at 5:00, not 2:30. Holds till you extract.";   // GF-7: in tiers, as the GDD says it
-        public static string PlansLine(int unit) => $"{Stops.UnitName(unit)}: every hit does 25% more, for the rest of the campaign.";
+        // GDD-D153 (8), what the card says before the choice: the mob, 1 in 3, the damage and what it costs.
+        public static string PlansLine(int unit) => unit == (int)Stops.Unit.Juggernaut || unit == (int)Stops.Unit.Warden
+            ? $"{Stops.UnitName(unit)}: its weak point takes x1.5 more. Cost: the Crackdown starts at tier 2 next mission, until you extract."
+            : $"{Stops.UnitName(unit)}: 1 in {Stops.PlansOneIn} carry a yellow weak point. Hits on it do x1.5. Cost: the Crackdown starts at tier 2 next mission, until you extract.";
         public const string DealDone = "The officer is gone. The rain isn't.";   // LORE-WRITER
 
         public const string BazaarPrompt = "Dao's stall under the El. Dao stepped out; the prices didn't.\nWhat you buy is fitted now. Or walk on.";   // LORE-WRITER
@@ -504,8 +507,8 @@ namespace Hardlight.Runtime.Ui
                 if (open)
                 {
                     SetCard(cards++, $"<size=24><b>{StopText.WipeName}</b></size>   <b>{c.WipePrice()} scrap</b>\n{StopText.WipeLine}", c.Save.Bank >= c.WipePrice());
-                    int unit = c.PlansUnit();
-                    if (unit >= 0) SetCard(cards++, $"<size=24><b>{StopText.PlansName}</b></size>   <b>{c.PlansPrice()} scrap</b>\n{StopText.PlansLine(unit)}", c.Save.Bank >= c.PlansPrice());
+                    plans = c.PlansOffer();
+                    foreach (int unit in plans) SetCard(cards++, $"<size=24><b>{StopText.PlansName}</b></size>   <b>{c.PlansPrice()} scrap</b>\n{StopText.PlansLine(unit)}", c.Save.Bank >= c.PlansPrice());
                 }
                 Prompt.text = StopText.DefectorPrompt;
                 VowsLine.text = DealsText(p);
@@ -571,6 +574,7 @@ namespace Hardlight.Runtime.Ui
 
         StopType stopNow = StopType.Chapel;
         int[] stock = new int[0];
+        int[] plans = new int[0];   // the Plans cards on offer (Stops.Unit types), after the Wipe card
         /// <summary>True when the last stall buy malfunctioned (the screen says MALFUNCTION; the juicer shakes it).</summary>
         public bool LastMalfunction { get; private set; }
         /// <summary>The armour the last malfunction really burned (0 when none): the nominal 25%, or less when the mech stopped at 1.</summary>
@@ -619,7 +623,7 @@ namespace Hardlight.Runtime.Ui
                 if (err == null) Bought(bankBefore, LastMalfunction ? StopFeel.Malfunction : StopFeel.Sold, CardY(card), LastMalfunction);
                 Refresh(); return err;
             }
-            if (stopNow == StopType.Defector) err = card == 0 ? game.TakeWipe() : card == 1 ? game.TakePlans() : "no such deal";
+            if (stopNow == StopType.Defector) err = card == 0 ? game.TakeWipe() : card >= 1 && card <= plans.Length ? game.TakePlans(plans[card - 1]) : "no such deal";
             else
             {
                 if (card < 0 || card >= shown.Length) return "no such vow";

@@ -221,9 +221,9 @@ namespace Hardlight.Sim
             if (e.Kind == EnemyKind.Bulwark && hitFromBehind(e, by)) d *= HlRoster.BulwarkBackMul;   // the back is the weak side
             if (e.Stag > 0) d *= 1 + HlTune.StaggerTaken;
             if (e.Ping > 0) d *= HlTune.PingDmg;   // a pinged enemy is marked: it takes more from every hit
-            if (Rules.WeakPoints != 0 && (Rules.WeakPoints & ExposedBit(e)) != 0) d *= Metr0niks.Core.Stops.PlansDamage;   // GDD-D153 (8): St0len OEM Plans, the step after Trace
-            if (e.HeldBy != 0) d *= HlRoster.HeldDmgMul;   // GDD-D117: the drone in the Juggernaut's fist takes double
             bool weak = e.Kind == EnemyKind.Boss && e.Weak > 0;   // a boss's weak points are open: hits count double and ignore its armour
+            if (e.Exposed && (e.Kind != EnemyKind.Boss || weak)) d *= Metr0niks.Core.Stops.PlansDamage;   // GDD-D153 (8): St0len OEM Plans, a marked mob (a hit has no location: the body is the weak spot), the step after Trace; a marked boss only while its weak point is open
+            if (e.HeldBy != 0) d *= HlRoster.HeldDmgMul;   // GDD-D117: the drone in the Juggernaut's fist takes double
             if (e.W != null) d *= wardenHullMul(e);   // GDD-D133 (RaidWarden): the hull takes half while a rider rides
             if (e.Armored && kind == HitKind.Light && !ignoreArmor && !weak) d *= HlTune.WalkerMinigun;
             if (weak) d *= HlRoster.BossWeakMul; else if (e.Kind == EnemyKind.Boss && e.W == null) d *= HlRoster.BossOutsideMul;   // GDD-D133: the Warden has no outside cut
@@ -251,7 +251,8 @@ namespace Hardlight.Sim
             return d;
         }
 
-        // GDD-D153 (8): the Stops.Unit bit of a State unit (public and pure: the views read it for the weak-point tick) the St0len OEM Plans can expose (0 for anything else: drones, ticks, the Warden and its parts).
+        // GDD-D153 (8): the Stops.Unit bit of a State unit (public and pure) the St0len OEM Plans can expose: a Warden is a boss with W set;
+        // 0 for its parts (and anything else).
         public static int ExposedBit(Enemy e)
         {
             switch (e.Kind)
@@ -259,9 +260,29 @@ namespace Hardlight.Sim
                 case EnemyKind.Walker: return 1 << (int)(e.Elite ? Metr0niks.Core.Stops.Unit.RiotCaptain : Metr0niks.Core.Stops.Unit.Walker);
                 case EnemyKind.Bulwark: return 1 << (int)Metr0niks.Core.Stops.Unit.Bulwark;
                 case EnemyKind.Sniper: return 1 << (int)Metr0niks.Core.Stops.Unit.Sniper;
-                case EnemyKind.Boss: return e.W == null ? 1 << (int)Metr0niks.Core.Stops.Unit.Juggernaut : 0;
+                case EnemyKind.Drone: return 1 << (int)Metr0niks.Core.Stops.Unit.Drone;
+                case EnemyKind.Tick: return 1 << (int)Metr0niks.Core.Stops.Unit.Tick;
+                case EnemyKind.Boss: return 1 << (int)(e.W == null ? Metr0niks.Core.Stops.Unit.Juggernaut : Metr0niks.Core.Stops.Unit.Warden);
                 default: return 0;
             }
+        }
+
+        // GDD-D153 (8), at a mob's drop-in: a boss of an exposed type is always marked and uses no cap; any other mob of an exposed type is
+        // marked 1 in Stops.PlansOneIn by a hash of the raid seed and its id (never Raid.Rng), while fewer than PlansCap marked mobs live and,
+        // for a drone or tick, fewer than PlansSmallCap of those.
+        void rollExposed(Enemy e)
+        {
+            if (Rules.WeakPoints == 0 || (Rules.WeakPoints & ExposedBit(e)) == 0 || e.Kind == EnemyKind.Part) return;
+            if (e.Kind == EnemyKind.Boss) { e.Exposed = true; return; }
+            bool small = e.Kind == EnemyKind.Drone || e.Kind == EnemyKind.Tick;
+            int living = 0, smalls = 0;
+            foreach (var q in Enemies)
+            {
+                if (!q.Alive || !q.Exposed || q.Kind == EnemyKind.Boss) continue;
+                living++; if (q.Kind == EnemyKind.Drone || q.Kind == EnemyKind.Tick) smalls++;
+            }
+            if (living >= Metr0niks.Core.Stops.PlansCap || (small && smalls >= Metr0niks.Core.Stops.PlansSmallCap)) return;
+            if (Metr0niks.Core.Stops.PlansRoll(Seed, e.Id)) e.Exposed = true;
         }
 
         // ---- Tandem (GDD-D98): co-op only. A Perfect heavy that got past the shield chains when the partner's Perfect anchored this enemy
