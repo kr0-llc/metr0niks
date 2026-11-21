@@ -104,7 +104,9 @@ namespace Hardlight.Tests
         // fillers, roof cover, the conveyor bridge), so a change to the Foundry grid, its chunks, nav or the Convoy rules shows here.
         // Recorded 2026-11-20 in the Editor (interactive, Mono), cause: Foundry kit slice 4a, the structure pass (kr0 on the Review Desk:
         // q-foundry-kit-housing, q-foundry-kit-roofs; no backwards compatibility), protocol 27.
-        const ulong FoundryConvoyPair = 3797487255622516903UL;
+        // Re-recorded 2026-11-20 (Editor batch, Mono), cause: the main merge 82838cdc (GDD-D152 no stand-up at a Convoy checkpoint, wave 4 held
+        // groups and isWaveUnit, the walker pack fixes; that merge alone moved it to 2606482545644912863) and the Foundry kit slice 4a review round 2 (integer sight lines, housing off the sight lines and sliding to 12 m lots, H6 on the free part of a slot, H2 party walls, H3 to the map edge, tanks and gates 5 m, fillers 6 m off tenements, the spur fence, flues 24 m off perches); protocol 29. Was 3797487255622516903.
+        const ulong FoundryConvoyPair = 7720338533805960673UL;
 
         [Test]
         public void FoundryConvoyPairKeepsItsStateHash()

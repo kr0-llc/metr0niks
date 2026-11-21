@@ -62,11 +62,12 @@ namespace Hardlight.Tests
             var cells = Cells(d, b); var mine = new HashSet<int>();
             foreach (int i in cells) { Assert.AreNotEqual(0, g.Cells[i], "the bridge stands"); mine.Add(d.ChunkOf[i]); }
             foreach (int c in mine) Assert.IsFalse(d.Chunks[c].Links.Contains(District.GroundId), "no anchor: the bridge stands on its hall alone");
-            // the held end's hall chunks: those holding the bridge's end cells, and those face to face with them
-            int zEnd = b.HeldSouth ? b.Rect.Z0 : b.Rect.Z1 - 1, zHall = b.HeldSouth ? b.Rect.Z0 - 1 : b.Rect.Z1;
+            // the held end's hall chunks only: those holding the hall's face row behind the bridge's end (one may also hold the bridge's first
+            // cells when the face is not on the 8 m chunk lattice); the bridge's own chunks further out are left to fall
+            int zHall = b.HeldSouth ? b.Rect.Z0 - 1 : b.Rect.Z1;
             var held = new HashSet<int>();
             for (int y = b.Bottom + 1; y <= b.Top; y++)
-                for (int x = b.Rect.X0; x < b.Rect.X1; x++) { held.Add(d.ChunkOf[g.Index(x, y, zHall)]); held.Add(d.ChunkOf[g.Index(x, y, zEnd)]); }
+                for (int x = b.Rect.X0; x < b.Rect.X1; x++) held.Add(d.ChunkOf[g.Index(x, y, zHall)]);
             held.Remove(0);
             foreach (int c in held) { var ch = d.Chunks[c]; d.Damage((int)ch.CentreX, ch.MinY, ch.MinZ, 1e9f, 0); if (ch.State == ChunkState.Standing) d.Break(ch); }
             for (int t = 0; t < 12 * 60; t++) d.Step(1f / 60f);
@@ -88,6 +89,112 @@ namespace Hardlight.Tests
             foreach (int c in other) { var ch = d.Chunks[c]; if (ch.State == ChunkState.Standing) d.Break(ch); }
             for (int t = 0; t < 12 * 60; t++) d.Step(1f / 60f);
             foreach (int i in Cells(d, b)) if (g.Cells[i] == 0) Assert.Fail($"a bridge cell went at {i % g.W},{i / (g.W * g.D)},{(i / g.W) % g.D}");
+        }
+
+        // Gen cannot see Sim: the profile's copy of District's upper chunk cell must stay equal to it, or the joint end lands in the far hall's
+        // chunk cell and the bridge would hang from both halls.
+        [Test]
+        public void TheBridgeChunkIsTheUpperChunk()
+        {
+            Assert.AreEqual(HlTune.UpperChunk, DistrictProfile.Foundry.BridgeChunk);
+        }
+
+        // The first seed of 1 to 60 whose bridge has the widest joint (BridgeJointMax).
+        static int WidestJointSeed()
+        {
+            for (int s = 1; s <= 60; s++)
+            {
+                var f = FoundryGen.Generate(s);
+                if (f.Bridge.Built && f.Bridge.Joint == f.Profile.BridgeJointMax) return s;
+            }
+            Assert.Inconclusive("no seed of 1 to 60 has a 3 m joint");
+            return 0;
+        }
+
+        // Section 13: a mech crosses the 1-3 m joint on foot, no jet. On the widest-joint seed, a mech walks over the joint from the higher
+        // side to the lower one (the bridge top is flush with the lower roof; the other side may stand up to RoofClimb higher, which needs a
+        // jet the other way: that is the climb, not the joint) and never drops into the canyon.
+        [Test]
+        public void AMechWalksAcrossAThreeMetreJoint_WithoutTheJet()
+        {
+            int seed = WidestJointSeed();
+            var r = new Raid(RaidSpec.Convoy(), 77, 1, false, seed);
+            r.Step(null);
+            var f = r.District.Level.Foundry; var b = f.Bridge;
+            Rect2 s = f.Halls[b.South], n = f.Halls[b.North];
+            float cx = (b.Rect.X0 + b.Rect.X1) * 0.5f;
+            // the joint: [j0, j1) in z; the bridge's side and the far hall's side of it
+            int j0 = b.HeldSouth ? b.Rect.Z1 : s.Z1, j1 = b.HeldSouth ? n.Z0 : b.Rect.Z0;
+            float deckZ = b.HeldSouth ? j0 - 3f : j1 + 3f, farZ = b.HeldSouth ? j1 + 3f : j0 - 3f;
+            float deckY = r.FloorAt(cx, deckZ, Move.MechRadius, 60), farY = r.FloorAt(cx, farZ, Move.MechRadius, 60);
+            bool fromDeck = farY <= deckY + HlTune.StepUp;
+            float z0 = fromDeck ? deckZ : farZ, z1 = fromDeck ? farZ : deckZ; int dir = z1 > z0 ? 1 : -1;
+            var m = r.Mechs[0]; m.Armor = m.MaxArmor = 1e6f;
+            m.X = cx; m.Z = z0; m.Y = r.FloorAt(m.X, m.Z, Move.MechRadius, 60); m.Vx = m.Vz = m.Vy = 0; m.Grounded = true;
+            float lowest = m.Y;
+            for (int t = 0; t < 10 * 60 && (z1 - m.Z) * dir > 0; t++)
+            {
+                r.Step(new[] { new PilotInput { MoveZ = (short)(256 * dir), MoveX = (short)Math.Max(-256, Math.Min(256, (cx - m.X) * 256)) } });
+                r.Events.Clear();
+                lowest = Math.Min(lowest, m.Y);
+            }
+            string at = $"seed {seed}: joint {b.Joint} m at z {j0}-{j1}, deck {deckY:0.0}, far roof {farY:0.0}, from the {(fromDeck ? "deck" : "far roof")}";
+            Assert.GreaterOrEqual((m.Z - z1) * dir, 0f, $"{at}: it got across");
+            Assert.Greater(lowest, b.Bottom, $"{at}: it never dropped into the joint");
+        }
+
+        // Walker nav at the bridge (review should-fix 10, for exploit-hunter): the nav graph (2 m columns, 5 m footprint) from a node on the deck
+        // to the held hall's roof and to the far hall's roof. Logged per bridge seed; asserted: no walker crosses a joint of NavStep m or more
+        // (a nav column falls in it and has no floor), so a mech on the far roof is reached by walkers only the long way round.
+        [Test]
+        public void WalkerNavAtTheBridge_DoesNotCrossAJointOfTwoMetresOrMore()
+        {
+            var log = new System.Text.StringBuilder(); int checkedJoints = 0;
+            foreach (int seed in new[] { Seed, WidestJointSeed() })
+            {
+                var d = new District(seed, new List<HlEvent>(), ProfileId.FoundryBelt);
+                var f = d.Level.Foundry; var b = f.Bridge; if (!b.Built) continue;
+                Rect2 s = f.Halls[b.South], n = f.Halls[b.North];
+                var nav = new Nav(d.Grid);
+                float cx = (b.Rect.X0 + b.Rect.X1) * 0.5f;
+                int start = nav.NodeAt(cx, b.Top + 1, (b.Rect.Z0 + b.Rect.Z1) * 0.5f);
+                var seen = new HashSet<int> { start }; var q = new Queue<int>(); q.Enqueue(start);
+                while (q.Count > 0) { int c = q.Dequeue(); for (int k = 0; k < 8; k++) { int nb = nav.Neighbour(c, k); if (nb >= 0 && seen.Add(nb)) q.Enqueue(nb); } }
+                bool Reached(Rect2 hall, float z) { int id = nav.NodeAt(cx, 80, z); return id >= 0 && seen.Contains(id) && nav.NY[id] > b.Bottom; }
+                bool heldSide = Reached(b.HeldSouth ? s : n, b.HeldSouth ? s.Z1 - 6 : n.Z0 + 6), farSide = Reached(b.HeldSouth ? n : s, b.HeldSouth ? n.Z0 + 6 : s.Z1 - 6);
+                log.AppendLine($"seed {seed}: joint {b.Joint} m, deck node {(start >= 0 ? "yes" : "none")}, held hall roof {(heldSide ? "reached" : "not reached")}, far hall roof {(farSide ? "reached" : "not reached")}");
+                if (start >= 0 && b.Joint >= HlTune.NavStep) { checkedJoints++; Assert.IsFalse(farSide, $"seed {seed}: a walker crossed a {b.Joint} m joint"); }
+            }
+            Console.WriteLine("walker nav at the bridge:\n" + log);
+        }
+
+        // Exploit audit EX-8: the fallen bridge does not cut the row canyon. Every canyon cell between the two halls the mech walk reached
+        // before the fall it still reaches after, but for the rubble's own strip (the bridge's x plus a mech's footing each side).
+        [Test]
+        public void AfterTheBridgeFalls_TheCanyonUnderItIsStillWalked()
+        {
+            var d = new District(Seed, new List<HlEvent>(), ProfileId.FoundryBelt);
+            var f = d.Level.Foundry; var b = f.Bridge; var g = d.Grid; var p = f.Profile;
+            Rect2 s = f.Halls[b.South], n = f.Halls[b.North];
+            var canyon = new Rect2(Math.Max(s.X0, n.X0), s.Z1, Math.Min(s.X1, n.X1), n.Z0);
+            var before = (bool[])FoundryGen.Walk(g, d.Level.Route[0], p.WalkClear, p.WalkFoot, p.MaxDrop).Clone();
+            int zHall = b.HeldSouth ? b.Rect.Z0 - 1 : b.Rect.Z1; var held = new HashSet<int>();
+            for (int y = b.Bottom + 1; y <= b.Top; y++) for (int x = b.Rect.X0; x < b.Rect.X1; x++) held.Add(d.ChunkOf[g.Index(x, y, zHall)]);
+            held.Remove(0);
+            foreach (int c in held) { var ch = d.Chunks[c]; if (ch.State == ChunkState.Standing) d.Break(ch); }
+            for (int t = 0; t < 12 * 60; t++) d.Step(1f / 60f);
+            var after = FoundryGen.Walk(g, d.Level.Route[0], p.WalkClear, p.WalkFoot, p.MaxDrop);
+            int was = 0;
+            for (int z = canyon.Z0; z < canyon.Z1; z++)
+                for (int x = canyon.X0; x < canyon.X1; x++)
+                {
+                    if (x >= b.Rect.X0 - p.WalkFoot - 1 && x < b.Rect.X1 + p.WalkFoot + 1) continue;
+                    int i = g.Index(x, 1, z);
+                    if (!before[i]) continue;
+                    was++;
+                    Assert.IsTrue(after[i], $"canyon cell {x},{z} walked before the bridge fell, not after");
+                }
+            Assert.Greater(was, 0, "the canyon was walked before");
         }
     }
 }
