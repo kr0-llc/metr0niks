@@ -10,7 +10,7 @@ namespace Hardlight.Runtime.Dressing
     /// <summary>The Foundry heroes, slice A (BOARD.md "Foundry industrial scale plan", items 1, 2 and 5; design/city-planning.md section 13
     /// "Industrial scale"): a 150 m banded stack, a 140 m hyperbolic cooling tower on raking legs with a ladder and a riser on its south face,
     /// and a 134 m double pipe run on 14 m trestles from the stack's foot to a filter box under the tower, all past the grid's north edge.
-    /// View only (TDD-D52): no voxel, no collider, no Gen or Sim reference, never hashed. Pure placement and code-built shapes (lathe shells,
+    /// View only (TDD-D52): no voxel, no collider, no Gen or Sim state (only Gen's ink role constants), never hashed. Pure placement and code-built shapes (lathe shells,
     /// box trestles, tubes): fixed tunables, no Rng, no clock, so both co-op machines draw the same skyline. The kit pipeline's Blender heroes
     /// may replace these shapes later; the plain view never waits on art.</summary>
     public static class FoundryHeroes
@@ -39,9 +39,12 @@ namespace Hardlight.Runtime.Dressing
         public static readonly float[] RiserXs = { 262f, 266f };
         public const float LadderX = 274f, RiserD = 2f, RiserY0 = 28f, RiserY1 = 98f;
         /// <summary>The hero pipe run: its strip (z), its span (x, stack foot to the filter box), the trestle deck, pitch and the pipes.</summary>
-        public const float PipeZ0 = 520f, PipeZ1 = 528f, PipeX0 = StackX + 16f, PipeX1 = 252f, DeckY = 14f, TrestlePitch = 12f, PipeD = 3.5f, LineD = 1.5f;
-        /// <summary>Where the pipes start: inside the stack's shell (its foot), so the run reads as leaving the stack.</summary>
-        public const float PipeStartX = StackX + 6f, LineZ = 524f;
+        /// PipeX0 is the first trestle, under the west elbow (reviewer round 1: the run used to end 11 m south of the stack, open, over 10 m of air).
+        public const float PipeZ0 = 520f, PipeZ1 = 528f, PipeX0 = StackX, PipeX1 = 252f, DeckY = 14f, TrestlePitch = 12f, PipeD = 3.5f, LineD = 1.5f;
+        /// <summary>The west end: each pipe turns north at its own x (the north pipe first, so they never cross; the line between them) and runs
+        /// into the stack's shell to ElbowEndZ, inside its south face (StackZ - StackR(DeckY) is about z 537.3), so the run reads as leaving
+        /// the stack. A cross trestle at HeaderZ carries the north legs over the plinth's south edge (z 535).</summary>
+        public const float LineZ = 524f, ElbowSouthX = StackX - 2.4f, ElbowNorthX = StackX + 2.4f, ElbowLineX = StackX, ElbowEndZ = 541f, HeaderZ = 532.5f;
         /// <summary>The filter box on legs at the run's east end, under the tower (its body BoxH tall, on BoxLegH legs).</summary>
         public const float BoxX0 = 252f, BoxX1 = 270f, BoxZ0 = 520f, BoxZ1 = 534f, BoxH = 16f, BoxLegH = 4f;
 
@@ -66,6 +69,19 @@ namespace Hardlight.Runtime.Dressing
 
         /// <summary>The stack's radius at height y (a straight taper).</summary>
         public static float StackR(float y) => Mathf.Lerp(StackBaseD, StackTopD, Mathf.Clamp01(y / StackH)) * 0.5f;
+
+        /// <summary>Each hero's ground footprint (xz rects, x and y = world x and z): the tower's basin wall, the stack's plinth, the pipe run with
+        /// its header trestle and filter box. HlOutskirts keeps its cards out of these plus its margin (plan item 1).</summary>
+        public static Rect[] Footprints()
+        {
+            float rb = TowerBaseD * 0.5f + 1.5f;
+            return new[]
+            {
+                Rect.MinMaxRect(TowerX - rb, TowerZ - rb, TowerX + rb, TowerZ + rb),
+                Rect.MinMaxRect(StackX - 10f, StackZ - 10f, StackX + 10f, StackZ + 10f),
+                Rect.MinMaxRect(PipeX0 - 3.5f, PipeZ0, BoxX1 + 0.4f, Mathf.Max(BoxZ1 + 0.4f, HeaderZ + 1.2f)),
+            };
+        }
 
         /// <summary>The ground x of each trestle (every TrestlePitch from PipeX0, the last short of the filter box).</summary>
         public static List<float> TrestleXs()
@@ -93,8 +109,36 @@ namespace Hardlight.Runtime.Dressing
 
         // ---------------------------------------------------------------- the cooling tower (ref-2: hyperbolic shell, lattice skirt, ladder line)
 
-        static readonly float[] TowerRingY = { TowerSkirtH, 22f, 36f, 52f, 68f, 84f, 98f, TowerWaistY, 118f, 128f, 136f };
+        static readonly float[] TowerRingY = { TowerSkirtH, 22f, 36f, 52f, RingA0, RingA1, 68f, 84f, 98f, TowerWaistY, RingB1, 118f, 128f, 136f };
+        static readonly float[] LadderY = { TowerSkirtH, 22f, 36f, 52f, 68f, 84f, 98f, TowerWaistY, 118f, 128f, 136f };
         public const float LipY0 = 136f;
+        public const int LipLamps = 8;
+        /// <summary>The two thin Slate rings on the shell (ASSET-089: at 42 and 78 percent of the height; the second sits on the waist).</summary>
+        public const float RingA0 = 58f, RingA1 = 60.5f, RingB0 = TowerWaistY, RingB1 = 110.5f;
+
+        // ---- form (fix pass 2026-11-21, tech-artist: by day the tower read flat grey, the Foundry day key's shadow tint is 0.86). Baked into
+        // the vertex colour on the existing F material, no new material or triangle: the shell's quads facing away from the key (HlRunner's
+        // directional light, Euler 50, -38) take ShadowShade, a hard ink step on segment lines; grime streaks run down from the lip on a fixed
+        // pattern of segments (GrimeShade at their top, fading out at their foot); the foot band darkens toward the skirt; the lit side
+        // above the waist takes the light tone, so the top reads paler, as far things do.
+        /// <summary>The key light's direction toward the light, flattened to the ground (HlRunner: the directional light at Euler 50, -38).</summary>
+        public static readonly Vector2 KeyFlat = KeyOf();
+        static Vector2 KeyOf() { var f = -(Quaternion.Euler(50f, -38f, 0f) * Vector3.forward); return new Vector2(f.x, f.z).normalized; }
+        /// <summary>The shade on a shell quad facing away from the key (dot with KeyFlat under ShadowDot: about where HlInkLit's own lit band ends
+        /// for a wall under a key 50 degrees up), and on a grime streak (linear multipliers).</summary>
+        public const float ShadowShade = 0.45f, MidShade = 0.74f, GrimeShade = 0.55f, ShadowDot = 0.15f, MidDot = 0.6f;
+        /// <summary>Every shade a hero vertex colour may take over its role tone (the colour-role test reads it).</summary>
+        public static readonly float[] Shades = { 1f, ShadowShade, MidShade, GrimeShade, ShadowShade * GrimeShade, MidShade * GrimeShade };
+        /// <summary>A role colour (linear vertex colour) at a shade.</summary>
+        public static Color32 Shade(Color32 c, float k) =>
+            k >= 1f ? c : new Color32((byte)Mathf.RoundToInt(c.r * k), (byte)Mathf.RoundToInt(c.g * k), (byte)Mathf.RoundToInt(c.b * k), c.a);
+        /// <summary>Whether a shell segment (its centre angle a, radians, x = cos, z = sin) faces away from the key.</summary>
+        public static bool InShadow(float a) => KeyDot(a) < ShadowDot;
+        static float KeyDot(float a) => Mathf.Cos(a) * KeyFlat.x + Mathf.Sin(a) * KeyFlat.y;
+        /// <summary>The side shade of a shell segment at angle a: the shadow, a mid step (the turn toward the terminator, MidDot), or lit.</summary>
+        public static float SideShade(float a) { float d = KeyDot(a); return d < ShadowDot ? ShadowShade : d < MidDot ? MidShade : 1f; }
+        /// <summary>How many shell bands a grime streak runs down from the lip on segment j (0: none); a fixed pattern, no Rng.</summary>
+        public static int StreakBands(int j) { int k = (j * 7 + 3) % 5; return k == 0 ? 0 : k == 1 ? 2 : k == 2 ? 4 : k == 3 ? 0 : 3; }
 
         static void Tower(HeroMesh m)
         {
@@ -103,7 +147,18 @@ namespace Hardlight.Runtime.Dressing
             // the outer shell, skirt top to the lip
             var rings = new List<Vector2>();
             foreach (float y in TowerRingY) { rings.Add(new Vector2(g + y, TowerR(y))); m.TowerRings.Add(new Vector2(y, TowerR(y))); }
-            m.Lathe(cx, cz, rings, TowerSegs, stone, false);
+            var stoneLit = m.Col(RInk.Stone, 2, x); var stoneLow = m.Col(RInk.Stone, 0, x); var ringCol = m.Col(RInk.Slate, 0, x);
+            int nb = TowerRingY.Length - 1;
+            m.LatheShaded(cx, cz, rings, TowerSegs, (band, seg, upper) =>
+            {
+                float y0 = TowerRingY[band];
+                bool ring = y0 == RingA0 || y0 == RingB0;
+                float k = SideShade((seg + 0.5f) * Mathf.PI * 2f / TowerSegs);
+                var c = ring ? ringCol : band == 0 ? (upper ? stone : stoneLow) : (k >= 1f && y0 >= TowerWaistY ? stoneLit : stone);
+                int st = StreakBands(seg), fromTop = nb - 1 - band;   // a streak covers the top st bands, its lowest band fading to nothing
+                if (!ring && fromTop < st && (fromTop < st - 1 || upper)) k *= GrimeShade;
+                return Shade(c, k);
+            });
             // the lip: a Slate band flared out to TowerLipD, its underside step, its top rim back to the inner shell
             float rIn = TowerR(TowerH) - TowerShellT, rLip = TowerLipD * 0.5f, rStep = TowerR(LipY0) + 0.8f;
             m.Annulus(cx, g + LipY0, cz, TowerR(LipY0), rStep, TowerSegs, lipCol, false);
@@ -112,7 +167,7 @@ namespace Hardlight.Runtime.Dressing
             m.TowerRings.Add(new Vector2(TowerH, rLip));
             // the inner shell from the waist up (seen from the jet apex and the high orbit) and a dark floor at the waist
             var inner = new List<Vector2>();
-            foreach (float y in new[] { TowerWaistY, 118f, 128f, 136f, TowerH }) inner.Add(new Vector2(g + y, TowerR(y) - TowerShellT));
+            foreach (float y in new[] { TowerWaistY, 124f, TowerH }) inner.Add(new Vector2(g + y, TowerR(y) - TowerShellT));
             m.Lathe(cx, cz, inner, TowerSegs, m.Col(RInk.Slate, 0, x), true);
             m.Annulus(cx, g + TowerWaistY, cz, 0f, TowerR(TowerWaistY) - TowerShellT, TowerSegs, m.Col(RInk.Slate, 0, x), true);
             // the skirt (ASSET-089 r2 ink: an X lattice): a post at each shell vertex and two crossing braces in each bay between posts
@@ -134,9 +189,9 @@ namespace Hardlight.Runtime.Dressing
             m.Annulus(cx, g + 2f, cz, rFoot + 0.5f, rb, TowerSegs, m.Col(RInk.Stone, 0, x), true);
             // the ladder on the south face (two Ochre rails in the plane x = LadderX, rest landings) and the two Rust risers in x = RiserXs
             var ochre = m.Col(RInk.Ochre, 2, x);
-            for (int i = 0; i + 1 < TowerRingY.Length; i++)
+            for (int i = 0; i + 1 < LadderY.Length; i++)
             {
-                float y0 = TowerRingY[i], y1 = TowerRingY[i + 1];
+                float y0 = LadderY[i], y1 = LadderY[i + 1];
                 foreach (float dx in new[] { -0.45f, 0.45f })
                 {
                     var p0 = FacePoint(LadderX + dx, y0, 1.0f); var p1 = FacePoint(LadderX + dx, y1, 1.0f);
@@ -151,10 +206,10 @@ namespace Hardlight.Runtime.Dressing
                 for (float y = RiserY0; y <= RiserY1 + 0.1f; y += 14f) riser.Add(FacePoint(rx, y, RiserD * 0.5f + 0.3f));
                 m.Tube(riser, RiserD * 0.5f, 6, rust, false, true);
             }
-            // the lip's Sodium service lamps (four, on the compass points)
-            for (int k = 0; k < 4; k++)
+            // the lip's Sodium service lamps (eight, a beacon ring: at 140 m the lit points give the lip its size at night)
+            for (int k = 0; k < LipLamps; k++)
             {
-                float a = k * Mathf.PI * 0.5f + Mathf.PI * 0.25f, r = rLip - 0.6f;
+                float a = k * Mathf.PI * 2f / LipLamps + Mathf.PI * 0.125f, r = rLip - 0.6f;
                 m.Lamp(new Vector3(cx + r * Mathf.Cos(a), g + TowerH, cz + r * Mathf.Sin(a)));
             }
         }
@@ -174,7 +229,7 @@ namespace Hardlight.Runtime.Dressing
             var rust = m.Col(RInk.Rust, 1, x);
             var rings = new List<Vector2>();
             for (int i = 0; i <= 6; i++) { float y = StackH * i / 6f; rings.Add(new Vector2(g + (i == 0 ? -Sink : y), StackR(y))); }
-            m.Lathe(cx, cz, rings, StackSegs, rust, false);
+            m.LatheShaded(cx, cz, rings, StackSegs, (band, seg, upper) => Shade(rust, SideShade((seg + 0.5f) * Mathf.PI * 2f / StackSegs)));
             // the mouth: a rim, a short inner wall and a dark floor
             float rt = StackR(StackH), ri = rt - 0.5f;
             m.Annulus(cx, g + StackH, cz, ri, rt, StackSegs, m.Col(RInk.Slate, 1, x), true);
@@ -236,17 +291,29 @@ namespace Hardlight.Runtime.Dressing
                 k++;
             }
             // two stringers under the pipes
-            m.Box(PipeX0 - 0.5f, deck - 0.6f, PipeZ0 + 0.6f, BoxX0, deck - 0.1f, PipeZ0 + 1.2f, slate, true);
-            m.Box(PipeX0 - 0.5f, deck - 0.6f, PipeZ1 - 1.2f, BoxX0, deck - 0.1f, PipeZ1 - 0.6f, slate, true);
-            // the two 3.5 m pipes from inside the stack's foot to the filter box face, Ochre ring bands at each trestle, the 1.5 m line on its posts
+            m.Box(PipeX0 - 3.5f, deck - 0.6f, PipeZ0 + 0.6f, BoxX0, deck - 0.1f, PipeZ0 + 1.2f, slate, true);
+            m.Box(PipeX0 - 3.5f, deck - 0.6f, PipeZ1 - 1.2f, BoxX0, deck - 0.1f, PipeZ1 - 0.6f, slate, true);
+            // the header trestle: a cross frame at HeaderZ (legs east and west of the elbows, south of the plinth) under the north legs
+            float hz = HeaderZ;
+            m.Box(StackX - 5f - lw * 0.5f, g - Sink, hz - lw * 0.5f, StackX - 5f + lw * 0.5f, deck - 0.8f, hz + lw * 0.5f, slate, false, false);
+            m.Box(StackX + 5f - lw * 0.5f, g - Sink, hz - lw * 0.5f, StackX + 5f + lw * 0.5f, deck - 0.8f, hz + lw * 0.5f, slate, false, false);
+            m.Box(StackX - 5.6f, deck - 0.8f, hz - 1.2f, StackX + 5.6f, deck, hz + 1.2f, slate, true);
+            m.TrestleEnds.Add(new Vector3(StackX, deck, hz));
+            // the two 3.5 m pipes from the filter box face west along the deck, each turning north at its elbow into the stack's shell;
+            // Ochre ring bands at each trestle; the 1.5 m line on its posts, turning between them
             float r = PipeD * 0.5f, yc = deck + r;
-            foreach (float zc in new[] { PipeZ0 + 0.3f + r, PipeZ1 - 0.3f - r })
+            float zS = PipeZ0 + 0.3f + r, zN = PipeZ1 - 0.3f - r;
+            foreach (var (zc, ex) in new[] { (zS, ElbowSouthX), (zN, ElbowNorthX) })
             {
-                m.Tube(new List<Vector3> { new Vector3(PipeStartX, yc, zc), new Vector3(BoxX0, yc, zc) }, r, 10, rust, false, false);
-                foreach (float tx in xs) m.Tube(new List<Vector3> { new Vector3(tx - 0.35f, yc, zc), new Vector3(tx + 0.35f, yc, zc) }, r + 0.25f, 10, ochre, false, false);
+                var run = new List<Vector3> { new Vector3(BoxX0, yc, zc), new Vector3(ex + 2.5f, yc, zc), new Vector3(ex, yc, zc + 2.5f), new Vector3(ex, yc, ElbowEndZ) };
+                m.Tube(run, r, 10, rust, false, false);
+                m.PipeEnds.Add(run[0]); m.PipeEnds.Add(run[run.Count - 1]);
+                foreach (float tx in xs) if (tx > ex + 3f) m.Tube(new List<Vector3> { new Vector3(tx - 0.35f, yc, zc), new Vector3(tx + 0.35f, yc, zc) }, r + 0.25f, 10, ochre, false, false);
             }
             float lr = LineD * 0.5f, ly = deck + PipeD + 0.2f + lr;
-            m.Tube(new List<Vector3> { new Vector3(PipeStartX, ly, LineZ), new Vector3(BoxX0, ly, LineZ) }, lr, 8, rust, false, false);
+            var line = new List<Vector3> { new Vector3(BoxX0, ly, LineZ), new Vector3(ElbowLineX + 1.5f, ly, LineZ), new Vector3(ElbowLineX, ly, LineZ + 1.5f), new Vector3(ElbowLineX, ly, ElbowEndZ) };
+            m.Tube(line, lr, 8, rust, false, false);
+            m.PipeEnds.Add(line[0]); m.PipeEnds.Add(line[line.Count - 1]);
             // the filter box on four legs, its roof trim, and the riser from its top to the tower's south face (the tower's riser continues it)
             var boxCol = m.Col(RInk.Slate, 1, BoxX0); var trim = m.Col(RInk.Rust, 2, BoxX0);
             float by0 = g + BoxLegH, by1 = by0 + BoxH;
@@ -278,6 +345,9 @@ namespace Hardlight.Runtime.Dressing
         /// <summary>The tower's outer rings (height over the street, radius) and the run's trestle x (the size tests).</summary>
         public readonly List<Vector2> TowerRings = new List<Vector2>();
         public readonly List<float> TrestleX = new List<float>();
+        /// <summary>The pipe run's tube end points (each pipe and the line: the filter box end, then the stack end) and the cross trestle's deck
+        /// centre under the elbows (the pipe-end tests).</summary>
+        public readonly List<Vector3> PipeEnds = new List<Vector3>(), TrestleEnds = new List<Vector3>();
         public int Triangles => (Set.Count + Glow.Count) / 3;
 
         readonly System.Func<byte, int, float, Color32> colour; readonly Color32 lamp; readonly bool glowSub; readonly Vector2 uv, glowUv;
@@ -337,6 +407,31 @@ namespace Hardlight.Runtime.Dressing
                     int j1 = (j + 1) % segs, a = b + i * segs + j, b1 = b + i * segs + j1, c = b + (i + 1) * segs + j1, d = b + (i + 1) * segs + j;
                     QuadIdx(a, b1, c, d, N[a] + N[b1] + N[c] + N[d], Set);
                 }
+        }
+
+        /// <summary>As Lathe, but each quad has its own four vertices (smooth normals kept), so its colour is its own: colour(band, segment,
+        /// upper vertex) gives a hard ink step between quads and a fade within one (the shell's shadow side, rings and grime streaks).</summary>
+        public void LatheShaded(float cx, float cz, List<Vector2> rings, int segs, System.Func<int, int, bool, Color32> colour)
+        {
+            int n = rings.Count;
+            for (int i = 0; i + 1 < n; i++)
+            {
+                for (int j = 0; j < segs; j++)
+                {
+                    int j1 = (j + 1) % segs;
+                    Vector3 P(int ri, int sj) { float a = sj * Mathf.PI * 2f / segs; return new Vector3(cx + rings[ri].y * Mathf.Cos(a), rings[ri].x, cz + rings[ri].y * Mathf.Sin(a)); }
+                    Vector3 Nrm(int ri, int sj)
+                    {
+                        int ia = Mathf.Max(0, ri - 1), ib = Mathf.Min(n - 1, ri + 1);
+                        float dy = rings[ib].x - rings[ia].x, dr = rings[ib].y - rings[ia].y, s = dy > 1e-4f ? -dr / dy : 0f, a = sj * Mathf.PI * 2f / segs;
+                        return new Vector3(Mathf.Cos(a), s, Mathf.Sin(a)).normalized;
+                    }
+                    Color32 lo = colour(i, j, false), hi = colour(i, j, true);
+                    int a0 = Vert(P(i, j), Nrm(i, j), lo, false), b0 = Vert(P(i, j1), Nrm(i, j1), lo, false);
+                    int c0 = Vert(P(i + 1, j1), Nrm(i + 1, j1), hi, false), d0 = Vert(P(i + 1, j), Nrm(i + 1, j), hi, false);
+                    QuadIdx(a0, b0, c0, d0, N[a0] + N[b0] + N[c0] + N[d0], Set);
+                }
+            }
         }
 
         /// <summary>A flat ring at world y between radii r0 and r1 (r0 0: a disc), facing up (or down).</summary>

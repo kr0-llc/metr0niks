@@ -19,6 +19,9 @@ namespace Hardlight.Runtime.Feel
     // floor), 0.15 m proud of the wall, drawn with a kit-glow material (HlInkLit _KitWin 1, the Foundry kit's night schedule: a run's lit
     // roll in vertex alpha, 40% of runs never lit, the rest 16% lit at 0.3 by day and 60% at 1.2 by night, at half the kit glow; an unlit run is dark glass), so the edge follows the same clock as the
     // halls. HlInkLit skips the facade day cells on _SeeThrough 0 walls, so no coloured day windows remain on the slabs. `Windows` is the A/B.
+    // Foundry industrial scale slice A (tech-artist, fix pass 2026-11-21): with the heroes drawn (HeroesShown) no card stands within a hero's
+    // footprint plus KeepOutMargin (FoundryHeroes.Footprints), and ring 1's north cards stop at NorthCap so the heroes lead the skyline. The
+    // skirt takes the district's own street colour (StreetGround), so the play ground and the skirt meet without a seam from the high orbit.
     public sealed class HlOutskirts : MonoBehaviour
     {
         public const float Ring1In = 60f, Ring1Out = 180f, Ring2In = 200f, Ring2Out = 400f, SkirtOut = 900f;
@@ -37,9 +40,13 @@ namespace Hardlight.Runtime.Feel
         /// The ribbons' vertex hue: the kit amber at WinGlow (HlInkLit _EmissionFromVertex: the albedo keeps the hue, the emission scales).
         public static Color32 WinHue { get { var a = KitMeshes.AmberGlow; return new Color32((byte)(a.r * WinGlow), (byte)(a.g * WinGlow), (byte)(a.b * WinGlow), 255); } }
         public static readonly Color GroundColour = HlPalette.Hex("2e2c3a"), CardColour = HlPalette.Hex("6a5f66");
+        /// Industrial scale slice A: the keep-out round each hero footprint (plan item 1: footprint plus 20 m) and ring 1's north card cap.
+        public const float KeepOutMargin = 20f, NorthCap = 60f;
+        /// Whether the Foundry heroes draw this frame (the same switches DistrictView.MountHeroes reads), so the cards make room for them.
+        public static bool HeroesShown => FoundryHeroes.On && LookProfile.Kit && LookProfile.Heroes;
 
         HlRunner runner; HlWeather weather;
-        Hardlight.Sim.Raid built; float builtY = float.NaN; bool builtLow, builtOn;
+        Hardlight.Sim.Raid built; float builtY = float.NaN; bool builtLow, builtOn, builtHeroes;
         GameObject go; Mesh mesh; Material ground, cards, wins; bool builtWin;
         /// The mesh now drawn (null when none): tests read it.
         public Mesh Mesh => go != null && go.activeSelf ? mesh : null;
@@ -53,17 +60,27 @@ namespace Hardlight.Runtime.Feel
             bool want = On && HlFogRules.IsFoundry(raid) && raid.District != null;
             float y = weather != null ? weather.StreetY : 0f;
             bool low = LookProfile.LowQuality;
-            if (want == builtOn && raid == built && y == builtY && low == builtLow && Windows == builtWin) return;
-            builtOn = want; built = raid; builtY = y; builtLow = low; builtWin = Windows;
+            bool heroes = HeroesShown;
+            if (want == builtOn && raid == built && y == builtY && low == builtLow && Windows == builtWin && heroes == builtHeroes) return;
+            builtOn = want; built = raid; builtY = y; builtLow = low; builtWin = Windows; builtHeroes = heroes;
             if (!want) { if (go != null) go.SetActive(false); return; }
-            BuildFor(raid.District.Grid.W, raid.District.Grid.D, y, raid.Seed, low);
+            var lv = raid.District.Level;
+            BuildFor(raid.District.Grid.W, raid.District.Grid.D, y, raid.Seed, low, heroes,
+                lv != null ? StreetGround(BuildingKinds.BandOf(lv, raid.District.Grid.W / 2)) : GroundColour);
         }
 
+        /// The skirt's colour: the district's own street (the ink materials' Street colour in that band), so the play ground runs on
+        /// into the skirt with no seam (the s7 high orbit showed a hard line at the grid edge against the old darker #2e2c3a).
+        public static Color StreetGround(Band band) => DistrictView.StreetColour(band);
+
         /// Builds (or rebuilds) the outskirts for a grid of w x d metres with its street at y; tests call it directly.
-        public void BuildFor(int w, int d, float y, int seed, bool low)
+        public void BuildFor(int w, int d, float y, int seed, bool low) => BuildFor(w, d, y, seed, low, false, GroundColour);
+
+        /// As BuildFor, with the heroes' keep-out (heroes true) and the skirt's colour.
+        public void BuildFor(int w, int d, float y, int seed, bool low, bool heroes, Color groundCol)
         {
             if (mesh == null) mesh = new Mesh { name = "hl outskirts" };
-            Fill(mesh, w, d, y, seed, low);
+            Fill(mesh, w, d, y, seed, low, heroes);
             if (go == null)
             {
                 go = new GameObject("outskirts");
@@ -77,6 +94,7 @@ namespace Hardlight.Runtime.Feel
                 wins = MakeWindows();
                 mr.sharedMaterials = new[] { ground, cards, wins };
             }
+            if (ground != null) ground.SetColor("_BaseColor", groundCol);
             go.SetActive(true);
         }
 
@@ -115,10 +133,16 @@ namespace Hardlight.Runtime.Feel
         static readonly List<Color32> Col = new List<Color32>(16384);
         static readonly List<int> G = new List<int>(64), C = new List<int>(8192), Wn = new List<int>(16384);
         static Color32 winHue;
+        static Rect[] keepOut;   // the heroes' footprints grown by KeepOutMargin (xz), null with no heroes
+        static bool capNorth;
 
         /// Fills m with the skirt (submesh 0), the cards (submesh 1) and the window ribbons (submesh 2); returns the triangle count.
-        public static int Fill(Mesh m, int w, int d, float y, int seed, bool low)
+        public static int Fill(Mesh m, int w, int d, float y, int seed, bool low) => Fill(m, w, d, y, seed, low, false);
+
+        /// As Fill; heroes true keeps every card out of each hero footprint plus KeepOutMargin and caps ring 1's north cards at NorthCap.
+        public static int Fill(Mesh m, int w, int d, float y, int seed, bool low, bool heroes)
         {
+            keepOut = heroes ? KeepOutRects() : null; capNorth = heroes;
             V.Clear(); N.Clear(); G.Clear(); C.Clear(); Wn.Clear(); Col.Clear();
             winHue = WinHue;
             float gy = y - 0.05f;   // a hair under the street: no fight with the district's own floor at the edge
@@ -158,6 +182,8 @@ namespace Hardlight.Runtime.Feel
                     float cw = Mathf.Lerp(wLo, wHi, Next(ref h)), cd = Mathf.Lerp(16f, 40f, Next(ref h));
                     float off = Mathf.Lerp(inner, Mathf.Max(inner, outer - cd), Next(ref h));
                     float ch = Mathf.Lerp(lo, hi, Next(ref h) * Next(ref h) * 0.5f + Next(ref h) * 0.5f);
+                    bool north1 = capNorth && side == 1 && floorStep == 1;
+                    if (north1) ch = Mathf.Min(ch, NorthCap);
                     float b = Mathf.Min(a + cw, a1);
                     // the card's footprint in world x, z (out from the edge by off, cd deep)
                     float x0, x1, z0, z1;
@@ -168,16 +194,38 @@ namespace Hardlight.Runtime.Feel
                         case 2: x0 = -off - cd; x1 = -off; z0 = a; z1 = b; break;          // west
                         default: x0 = w + off; x1 = w + off + cd; z0 = a; z1 = b; break;   // east
                     }
-                    Box(x0, x1, y, y + ch, z0, z1);
-                    if (Windows) Ribbons(ref hw, side, x0, x1, z0, z1, y, y + ch, floorStep);
+                    // the heroes' keep-out: the card is left out, its hashes still drawn, so the rest of the ring keeps its place
+                    bool kept = !Blocked(x0, x1, z0, z1);
+                    if (kept)
+                    {
+                        Box(x0, x1, y, y + ch, z0, z1);
+                        if (Windows) Ribbons(ref hw, side, x0, x1, z0, z1, y, y + ch, floorStep);
+                    }
                     if (steps && Next(ref h) < 0.3f && ch + 12f <= MaxHeight)
                     {
                         float ix = (x1 - x0) * 0.22f, iz = (z1 - z0) * 0.22f;
-                        Box(x0 + ix, x1 - ix, y + ch, y + Mathf.Min(MaxHeight, ch + Mathf.Lerp(8f, 24f, Next(ref h))), z0 + iz, z1 - iz);
+                        float top = Mathf.Min(MaxHeight, ch + Mathf.Lerp(8f, 24f, Next(ref h)));
+                        if (north1) top = Mathf.Min(top, NorthCap);
+                        if (kept && top > ch + 0.5f) Box(x0 + ix, x1 - ix, y + ch, y + top, z0 + iz, z1 - iz);
                     }
                     a = b + Mathf.Lerp(gLo, gHi, Next(ref h));
                 }
             }
+        }
+
+        /// The heroes' footprints (xz, FoundryHeroes.Footprints) grown by KeepOutMargin.
+        public static Rect[] KeepOutRects()
+        {
+            var f = FoundryHeroes.Footprints(); var r = new Rect[f.Length];
+            for (int i = 0; i < f.Length; i++) r[i] = Rect.MinMaxRect(f[i].xMin - KeepOutMargin, f[i].yMin - KeepOutMargin, f[i].xMax + KeepOutMargin, f[i].yMax + KeepOutMargin);
+            return r;
+        }
+
+        static bool Blocked(float x0, float x1, float z0, float z1)
+        {
+            if (keepOut == null) return false;
+            foreach (var k in keepOut) if (x1 > k.xMin && x0 < k.xMax && z1 > k.yMin && z0 < k.yMax) return true;
+            return false;
         }
 
         // The window ribbons on a card's face toward the city (south side: its +z face; north: -z; west: +x; east: -x): per floor (every

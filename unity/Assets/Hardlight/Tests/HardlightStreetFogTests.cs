@@ -379,7 +379,9 @@ namespace Hardlight.Tests
             StringAssert.Contains("* (1.0 - _HlHighFog.z));", outline, "far world lines keep their ink");
             Assert.That(outline, Does.Not.Contain("multi_compile _HL"), "no new keyword");
             var look = System.IO.File.ReadAllText("Assets/Hardlight/Runtime/Feel/HlLook.cs");
-            StringAssert.Contains("Shader.SetGlobalVector(HighFogId, HlFogRules.HighGlobal(e));", look);
+            // industrial scale fix pass (2026-11-21): w carries the sky skyline's drop (HlFogRules.SkyDrop), xyz still HighGlobal(e)
+            StringAssert.Contains("var hg = HlFogRules.HighGlobal(e); hg.w = drop;", look);
+            StringAssert.Contains("Shader.SetGlobalVector(HighFogId, hg);", look);
             var hg = HlFogRules.HighGlobal(1f);
             Assert.That(hg.x, Is.EqualTo(HlFogRules.HighHazeCut)); Assert.That(hg.y, Is.EqualTo(HlFogRules.HighIndigo)); Assert.That(hg.z, Is.EqualTo(HlFogRules.HighLineCut));
             Assert.That(HlFogRules.HighGlobal(float.NaN), Is.EqualTo(Vector4.zero));

@@ -310,6 +310,7 @@ namespace Hardlight.Runtime.Dressing
                 else if (n == "rain" && !RainSet) { var w = UnityEngine.Object.FindFirstObjectByType<Feel.HlWeather>(); sb.Append(w == null ? "auto (op 2 at night)" : w.RainShown ? "auto (on)" : "auto (off)"); }   // nothing typed: the district and the night decide (HlFogRules.RainShown); report what shows
                 else sb.Append(Get(n) ? "on" : "off");
             }
+            sb.Append(" heroes ").Append(Heroes ? "on" : "off");   // kept out of Names (the look-list tests pin it): listed by hand
             sb.Append(" statefleet ").Append(StateFleet);
             sb.Append(" celband ").Append(CelBand.ToString("0.##", CultureInfo.InvariantCulture))
               .Append(" celline ").Append(CelLine.ToString("0.#", CultureInfo.InvariantCulture))

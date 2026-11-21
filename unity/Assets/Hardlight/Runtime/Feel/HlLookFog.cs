@@ -75,6 +75,11 @@ namespace Hardlight.Runtime.Feel
         public static float FogStretch(float e) => Mathf.Lerp(1f, HighFogStretch, Mathf.Clamp01(e));
         /// _HlHighFog for HlInkOutline at ease e: x the share of the neon haze cut, y how far its colour goes to the sky top, z the share of the
         /// far world line fade cut. Zero at the street (and the global's default when no look runs).
+        /// The sky skyline's drop (HlInkOutline, _HlHighFog.w; fix pass 2026-11-21, playtest s7): from SkyDropFrom metres over the street
+        /// the painted skyline sinks by the camera's extra height over SkyDropDist (a city that far out), so its foot stays under the far
+        /// ground's horizon from the high orbit. 0 at eye height and for NaN.
+        public const float SkyDropFrom = 20f, SkyDropDist = 900f;
+        public static float SkyDrop(float camH) => float.IsNaN(camH) ? 0f : Mathf.Max(0f, camH - SkyDropFrom) / SkyDropDist;
         public static Vector4 HighGlobal(float e) { e = float.IsNaN(e) ? 0f : Mathf.Clamp01(e); return new Vector4(HighHazeCut * e, HighIndigo * e, HighLineCut * e, 0f); }
 
         /// The street fog seen from a camera camH metres over the street at blend t: the cover eases to HighFogKeep and the high colour

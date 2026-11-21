@@ -128,6 +128,115 @@ namespace Hardlight.Tests
             finally { Object.DestroyImmediate(m); HlOutskirts.Windows = true; }
         }
 
+        // Industrial scale slice A (tech-artist, fix pass 2026-11-21; reviewer round 1 should-fix 3, playtest broken 1: a slab stood inside the
+        // hero tower's base and the stack). With the heroes drawn no card box overlaps a hero footprint plus KeepOutMargin, and ring 1's north
+        // cards stop at NorthCap so the heroes lead; with them off the layout is what it was.
+        static List<Rect> CardBoxes(Mesh m)
+        {
+            var v = m.vertices; var c = m.GetTriangles(1); var l = new List<Rect>();
+            for (int t = 0; t + 29 < c.Length; t += 30)   // a card box: a top and four sides, 10 triangles in order
+            {
+                float x0 = float.MaxValue, x1 = float.MinValue, z0 = float.MaxValue, z1 = float.MinValue, top = float.MinValue;
+                for (int k = 0; k < 30; k++) { var p = v[c[t + k]]; x0 = Mathf.Min(x0, p.x); x1 = Mathf.Max(x1, p.x); z0 = Mathf.Min(z0, p.z); z1 = Mathf.Max(z1, p.z); top = Mathf.Max(top, p.y); }
+                l.Add(Rect.MinMaxRect(x0, z0, x1, z1)); tops.Add(top);
+            }
+            return l;
+        }
+        static readonly List<float> tops = new List<float>();
+
+        static bool Overlaps(Rect a, Rect b) => a.xMax > b.xMin && a.xMin < b.xMax && a.yMax > b.yMin && a.yMin < b.yMax;
+
+        [Test]
+        public void WithTheHeroes_NoCardStandsInAHeroFootprintPlus20m_AndRing1NorthStopsAt60m()
+        {
+            var m = new Mesh();
+            try
+            {
+                var keep = HlOutskirts.KeepOutRects();
+                Assert.AreEqual(3, keep.Length, "tower, stack, pipe run");
+                Assert.AreEqual(20f, HlOutskirts.KeepOutMargin);
+                foreach (var f in FoundryHeroes.Footprints()) Assert.That(f.yMin, Is.GreaterThanOrEqualTo(D + FoundryHeroes.MinPastEdge - 0.01f), "a footprint past the north edge");
+                int clashesOff = 0;
+                foreach (int seed in new[] { 1, 7, 42, 4242, 9001 })
+                {
+                    tops.Clear(); HlOutskirts.Fill(m, W, D, 1f, seed, false, false);
+                    foreach (var b in CardBoxes(m)) foreach (var k in keep) if (Overlaps(b, k)) clashesOff++;
+                    tops.Clear(); HlOutskirts.Fill(m, W, D, 1f, seed, false, true);
+                    var boxes = CardBoxes(m);
+                    for (int i = 0; i < boxes.Count; i++)
+                    {
+                        foreach (var k in keep) Assert.IsFalse(Overlaps(boxes[i], k), $"seed {seed}: card {boxes[i]} inside a hero keep-out {k}");
+                        bool ring1North = boxes[i].yMin >= D + HlOutskirts.Ring1In - 0.01f && boxes[i].yMax <= D + HlOutskirts.Ring1Out + 0.01f && boxes[i].xMin >= -HlOutskirts.Ring1Out && boxes[i].xMax <= W + HlOutskirts.Ring1Out;
+                        if (ring1North) Assert.That(tops[i] - 1f, Is.LessThanOrEqualTo(HlOutskirts.NorthCap + 0.01f), $"seed {seed}: ring 1 north card {boxes[i]} at {tops[i] - 1f:0} m");
+                    }
+                    // the window ribbons go with their card
+                    var v = m.vertices; var wn = m.GetTriangles(2);
+                    foreach (int i in wn) foreach (var k in keep) Assert.IsFalse(k.Contains(new Vector2(v[i].x, v[i].z)), $"seed {seed}: a window ribbon in a keep-out");
+                }
+                Assert.Greater(clashesOff, 0, "without the keep-out the rings do clash with the heroes (the test bites)");
+                // heroes off: the layout as before the keep-out
+                Mesh a = new Mesh(), b2 = new Mesh();
+                try { HlOutskirts.Fill(a, W, D, 1f, 4242, false); HlOutskirts.Fill(b2, W, D, 1f, 4242, false, false); CollectionAssert.AreEqual(a.vertices, b2.vertices); }
+                finally { Object.DestroyImmediate(a); Object.DestroyImmediate(b2); }
+                // the switch HlOutskirts reads is the heroes' own
+                FoundryHeroes.On = true; LookProfile.Kit = true; LookProfile.Heroes = true; Assert.IsTrue(HlOutskirts.HeroesShown);
+                LookProfile.Heroes = false; Assert.IsFalse(HlOutskirts.HeroesShown);
+                LookProfile.Heroes = true; LookProfile.Kit = false; Assert.IsFalse(HlOutskirts.HeroesShown);
+            }
+            finally { Object.DestroyImmediate(m); LookProfile.Heroes = true; FoundryHeroes.On = true; }
+        }
+
+        // the high orbit's seam (playtest s7, broken 2): the skirt is the district's own street colour
+        [Test]
+        public void TheSkirt_IsTheStreetsColour()
+        {
+            var go = new GameObject("fog"); var o = go.AddComponent<HlOutskirts>();
+            try
+            {
+                o.Init(null, null);
+                var street = HlOutskirts.StreetGround(Band.Civic);
+                Assert.AreEqual(Hardlight.Runtime.DistrictView.StreetColour(Band.Civic), street);
+                Assert.AreNotEqual(HlOutskirts.GroundColour, street, "not the old darker plain");
+                o.BuildFor(W, D, 1f, 4242, false, true, street);
+                var ground = o.Root.GetComponent<MeshRenderer>().sharedMaterials[0];
+                var got = ground.GetColor("_BaseColor");
+                Assert.That(got.r, Is.EqualTo(street.r).Within(1e-3f)); Assert.That(got.g, Is.EqualTo(street.g).Within(1e-3f)); Assert.That(got.b, Is.EqualTo(street.b).Within(1e-3f));
+            }
+            finally
+            {
+                if (o.Root != null) { var mr = o.Root.GetComponent<MeshRenderer>(); foreach (var mat in mr.sharedMaterials) if (mat != null) Object.DestroyImmediate(mat); Object.DestroyImmediate(o.Root.GetComponent<MeshFilter>().sharedMesh); }
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        // the high orbit's sky (playtest s7: "a ring of skyline buildings hangs upside down across the sky", over a pale gap above the far
+        // ground): the painted skyline sinks as the camera rises (HlFogRules.SkyDrop, HlInkOutline _HlHighFog.w), so its foot stays under
+        // the skirt's horizon; nothing moves at eye height
+        [Test]
+        public void TheSkySkyline_SinksWithTheCameraHeight_SoItsFootStaysUnderTheFarGround()
+        {
+            Assert.AreEqual(0f, HlFogRules.SkyDrop(6f)); Assert.AreEqual(0f, HlFogRules.SkyDrop(HlFogRules.SkyDropFrom)); Assert.AreEqual(0f, HlFogRules.SkyDrop(float.NaN));
+            const float foot = -0.05f;   // HlInkOutline: the bands start at el -0.05
+            foreach (float camH in new[] { 40f, 80f, 120f, 175f, 260f })
+            {
+                // the farthest skirt edge from a camera over the grid's south edge: grid depth plus SkirtOut
+                float far = D + HlOutskirts.SkirtOut + 100f, horizon = -camH / far;
+                Assert.That(foot - HlFogRules.SkyDrop(camH), Is.LessThan(horizon), $"camera {camH} m: the skyline's foot under the skirt's horizon (no pale gap)");
+            }
+            var outline = System.IO.File.ReadAllText("Assets/Hardlight/Shaders/HlInkOutline.shader");
+            StringAssert.Contains("float el = dir.y + _HlHighFog.w;", outline, "the sky skyline reads the drop");
+        }
+
+        // photo mode hides the see-through lens (playtest broken 4): the stipple cone is off while HlPhoto.On
+        [Test]
+        public void PhotoMode_TurnsTheSeeThroughLensOff()
+        {
+            Assert.AreEqual(1f, HlLook.FadeGlobal(true, false, 0.18f, 4.5f).x);
+            Assert.AreEqual(0f, HlLook.FadeGlobal(true, true, 0.18f, 4.5f).x, "photo on: no lens");
+            Assert.AreEqual(0f, HlLook.FadeGlobal(false, false, 0.18f, 4.5f).x);
+            Assert.AreEqual(new Vector4(1f, 0.18f, 4.5f, 0f), HlLook.FadeGlobal(true, false, 0.18f, 4.5f));
+        }
+
         [Test]
         public void Layout_IsAPureFunctionOfTheSeed()
         {

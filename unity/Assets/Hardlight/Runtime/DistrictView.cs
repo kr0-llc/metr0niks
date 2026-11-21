@@ -88,6 +88,9 @@ namespace Hardlight.Runtime
             m.SetVector(FacadeParamsId, new Vector4(Dressing.LookProfile.FacadeFade, Dressing.LookProfile.Sodium, Dressing.LookProfile.Grime, 0f));
         }
 
+        /// <summary>The street's colour in a band, as its ink material draws it (HlOutskirts' skirt matches it at the grid edge).</summary>
+        public static Color StreetColour(Dressing.Band band) => Dressing.BoardPalette.District(RInk.Street, Raw(RInk.Rgb[RInk.Street]), band);
+
         static Color Raw(uint k) => new Color(((k >> 16) & 255) / 255f, ((k >> 8) & 255) / 255f, (k & 255) / 255f);
 
         /// Re-reads every material's colour from BoardPalette (a `look kinds` flip); no remesh, the submeshes keep their materials.

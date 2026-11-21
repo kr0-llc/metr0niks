@@ -66,6 +66,43 @@ namespace Hardlight.Tests
             Assert.That(pr.max.x, Is.GreaterThanOrEqualTo(FoundryHeroes.BoxX1), "and ends at the filter box under the tower");
         }
 
+        // ---- the pipe run's two ends (reviewer round 1, must fix 2): the west end turns north into the stack's shell, the east end meets the
+        // filter box face, both in x and in z, and a trestle stands under each end (no open pipe over the air)
+
+        [Test]
+        public void PipeRun_BothEnds_MeetTheirStructures_InXAndZ_WithATrestleUnderEach()
+        {
+            var m = Plain(); float r = FoundryHeroes.PipeD * 0.5f, lr = FoundryHeroes.LineD * 0.5f;
+            Assert.AreEqual(6, m.PipeEnds.Count, "two pipes and the line, each with a box end and a stack end");
+            for (int k = 0; k < 3; k++)
+            {
+                var east = m.PipeEnds[2 * k]; var west = m.PipeEnds[2 * k + 1]; float tr = k < 2 ? r : lr;
+                // east: on the filter box's west face, inside its z and its height
+                Assert.AreEqual(FoundryHeroes.BoxX0, east.x, 1e-3f, $"tube {k} east end x on the box face");
+                Assert.That(east.z - tr, Is.GreaterThanOrEqualTo(FoundryHeroes.BoxZ0), $"tube {k} east end z inside the box (south)");
+                Assert.That(east.z + tr, Is.LessThanOrEqualTo(FoundryHeroes.BoxZ1), $"tube {k} east end z inside the box (north)");
+                float by0 = FoundryHeroes.Ground + FoundryHeroes.BoxLegH, by1 = by0 + FoundryHeroes.BoxH;
+                Assert.That(east.y - tr, Is.GreaterThanOrEqualTo(by0)); Assert.That(east.y + tr, Is.LessThanOrEqualTo(by1), $"tube {k} east end inside the box's height");
+                // west: the whole end disc inside the stack's shell at that height, in x and z
+                float sr = FoundryHeroes.StackR(Over(west.y)), dx = west.x - FoundryHeroes.StackX, dz = west.z - FoundryHeroes.StackZ;
+                Assert.That(Mathf.Abs(dx) + tr, Is.LessThan(sr), $"tube {k} west end x inside the stack (dx {dx:0.0}, r {sr:0.0})");
+                Assert.That(Mathf.Abs(dz), Is.LessThan(sr), $"tube {k} west end z inside the stack (dz {dz:0.0})");
+                Assert.That(Mathf.Sqrt(dx * dx + dz * dz) + tr, Is.LessThan(sr), $"tube {k} west end disc wholly inside the shell");
+                Assert.That(west.z, Is.GreaterThan(FoundryHeroes.StackZ - sr), $"tube {k} reaches past the stack's south face");
+            }
+            // a trestle under each end: the first deck trestle at the west elbows (cantilever under 4 m), the cross trestle under the north
+            // legs between the plinth and the run, and the last trestle within a bay of the box (whose own legs carry the east end)
+            float westMost = Mathf.Min(FoundryHeroes.ElbowSouthX, FoundryHeroes.ElbowLineX);
+            Assert.That(Mathf.Abs(m.TrestleX[0] - westMost), Is.LessThan(4f), "the first trestle stands under the west elbows");
+            Assert.AreEqual(1, m.TrestleEnds.Count, "one cross trestle under the north legs");
+            var h = m.TrestleEnds[0];
+            Assert.That(h.z, Is.InRange(FoundryHeroes.PipeZ1, FoundryHeroes.StackZ - 10f), "the cross trestle between the run and the plinth (z 535)");
+            Assert.That(FoundryHeroes.StackZ - FoundryHeroes.StackR(FoundryHeroes.DeckY) - h.z, Is.LessThan(8f), "the north legs' free span to the stack face");
+            Assert.That(FoundryHeroes.BoxX0 - m.TrestleX[m.TrestleX.Count - 1], Is.LessThanOrEqualTo(FoundryHeroes.TrestlePitch), "the last trestle within a bay of the box");
+            var pr = m.PartBounds[(int)HeroPart.PipeRun];
+            Assert.That(pr.min.x, Is.GreaterThanOrEqualTo(FoundryHeroes.StackX - 10f), "no stringer past the plinth's west side");
+        }
+
         // ---- placement (plan item 1: view only past the edge, its nearest part 40 m or more out, none over a grid cell)
 
         [Test]
@@ -231,9 +268,10 @@ namespace Hardlight.Tests
                 var mesh = dv.FoundryHeroMesh; var cols = mesh.colors32;
                 var allowed = new HashSet<Color32>(new C32Eq());
                 var xs = new[] { (int)FoundryHeroes.TowerX, (int)FoundryHeroes.StackX, (int)((FoundryHeroes.PipeX0 + FoundryHeroes.PipeX1) * 0.5f), (int)FoundryHeroes.BoxX0 };
-                foreach (byte ink in FoundryHeroes.MassInks) foreach (int x in xs) for (int t = 0; t < 3; t++) allowed.Add(dv.KitColourOf(ink, x, t));
+                // the role tones at the shell's baked shades (the shadow side, the grime streaks: FoundryHeroes.Shades), never a new hue
+                foreach (byte ink in FoundryHeroes.MassInks) foreach (int x in xs) for (int t = 0; t < 3; t++) foreach (float k in FoundryHeroes.Shades) allowed.Add(FoundryHeroes.Shade(dv.KitColourOf(ink, x, t), k));
                 var banned = new HashSet<Color32>(new C32Eq());
-                foreach (byte ink in new[] { RInk.AwnRed, RInk.NeonPink, RInk.NeonCyan }) foreach (int x in xs) for (int t = 0; t < 3; t++) banned.Add(dv.KitColourOf(ink, x, t));
+                foreach (byte ink in new[] { RInk.AwnRed, RInk.NeonPink, RInk.NeonCyan }) foreach (int x in xs) for (int t = 0; t < 3; t++) foreach (float k in FoundryHeroes.Shades) banned.Add(FoundryHeroes.Shade(dv.KitColourOf(ink, x, t), k));
                 foreach (int i in mesh.GetTriangles(0))
                 {
                     Assert.IsTrue(allowed.Contains(cols[i]), $"set vertex colour {cols[i]} is not a Stone, Rust, Ochre or Slate role");
@@ -318,6 +356,64 @@ namespace Hardlight.Tests
                 FoundryHeroes.On = false; dv.FoundryKitLookChanged(); Assert.IsFalse(dv.FoundryHeroesMounted, "the A/B static");
             }
             finally { Drop(dv); }
+        }
+
+        // reviewer round 1, should fix 5: a mount never leaks its mesh (heroes off/on five times, a kit re-mount, a drop)
+        static int HeroMeshes() { int n = 0; foreach (var me in Resources.FindObjectsOfTypeAll<Mesh>()) if (me != null && me.name == "foundry heroes") n++; return n; }
+
+        [Test]
+        public void RepeatedMountAndUnmount_FreesTheHeroMesh_CountStaysFlat()
+        {
+            DistrictView dv = null; int before = HeroMeshes();
+            try
+            {
+                dv = View(D, true);
+                Assert.AreEqual(before + 1, HeroMeshes(), "one hero mesh once mounted");
+                for (int i = 0; i < 5; i++)
+                {
+                    LookProfile.Heroes = false; dv.FoundryKitLookChanged(); Assert.AreEqual(before, HeroMeshes(), $"off {i}: freed");
+                    LookProfile.Heroes = true; dv.FoundryKitLookChanged(); Assert.AreEqual(before + 1, HeroMeshes(), $"on {i}: exactly one");
+                }
+                bool kw = LookProfile.KitWarm;   // `look kitwalls`: re-merges the whole kit through MountFoundryKit
+                try { LookProfile.KitWarm = !kw; dv.FoundryKitLookChanged(); Assert.AreEqual(before + 1, HeroMeshes(), "after the re-mount"); }
+                finally { LookProfile.KitWarm = kw; }
+                dv.FoundryKitLookChanged();
+                Assert.AreEqual(before + 1, HeroMeshes(), "a kit re-mount keeps exactly one");
+            }
+            finally { Drop(dv); }
+            Assert.AreEqual(before, HeroMeshes(), "none after the drop");
+        }
+
+        // fix pass 2026-11-21 (tech-artist, look item 4): the tower shell has form by day: a shadow side facing away from the key, two Slate
+        // rings, grime streaks from the lip; all on the existing F material, inside the tower's triangle budget
+        [Test]
+        public void TheTowerShell_HasAShadowSide_TwoRings_AndGrimeStreaks()
+        {
+            var m = Plain(); int v0 = m.V0[(int)HeroPart.Tower], v1 = m.V1[(int)HeroPart.Tower];
+            int shadow = 0, lit = 0, ringV = 0, grime = 0, mid = 0;
+            for (int i = v0; i < v1; i++)
+            {
+                var c = m.C[i]; var p = m.V[i]; float y = Over(p.y);
+                if (c.r == RInk.Slate && (Mathf.Abs(y - FoundryHeroes.RingA0) < 0.01f || Mathf.Abs(y - FoundryHeroes.RingB1) < 0.01f)) ringV++;
+            }
+            // the shade per vertex from a coloured build: Stone tone 1 is 200 grey here, its shades are distinct bytes
+            var shaded = FoundryHeroes.Build((ink, tone, x) => new Color32(200, 200, 200, 255), new Color32(255, 154, 46, 255), true, Vector2.zero, Vector2.one);
+            for (int i = shaded.V0[0]; i < shaded.V1[0]; i++)
+            {
+                byte r = shaded.C[i].r;
+                if (r == FoundryHeroes.Shade(new Color32(200, 0, 0, 0), FoundryHeroes.ShadowShade).r) shadow++;
+                else if (r == FoundryHeroes.Shade(new Color32(200, 0, 0, 0), FoundryHeroes.GrimeShade).r || r == FoundryHeroes.Shade(new Color32(200, 0, 0, 0), FoundryHeroes.ShadowShade * FoundryHeroes.GrimeShade).r
+                    || r == FoundryHeroes.Shade(new Color32(200, 0, 0, 0), FoundryHeroes.MidShade * FoundryHeroes.GrimeShade).r) grime++;
+                else if (r == FoundryHeroes.Shade(new Color32(200, 0, 0, 0), FoundryHeroes.MidShade).r) mid++;
+                else if (r == 200) lit++;
+            }
+            Assert.Greater(ringV, 0, "the Slate rings at 42 and 78 percent of the height");
+            Assert.Greater(shadow, 100, "a shadow side"); Assert.Greater(mid, 40, "a mid step at the turn"); Assert.Greater(lit, 100, "and a lit side");
+            Assert.Greater(grime, 40, "grime streaks down from the lip");
+            Assert.That(FoundryHeroes.RingA0 / FoundryHeroes.TowerH, Is.InRange(0.4f, 0.44f)); Assert.That(FoundryHeroes.RingB0 / FoundryHeroes.TowerH, Is.InRange(0.75f, 0.8f));
+            Assert.IsTrue(FoundryHeroes.InShadow(Mathf.Atan2(-FoundryHeroes.KeyFlat.y, -FoundryHeroes.KeyFlat.x)), "the side away from the key is the shadow side");
+            Assert.IsFalse(FoundryHeroes.InShadow(Mathf.Atan2(FoundryHeroes.KeyFlat.y, FoundryHeroes.KeyFlat.x)), "the side toward it is lit");
+            Assert.LessOrEqual(m.Tris[(int)HeroPart.Tower], FoundryHeroes.TowerTris, "inside the tower's budget");
         }
 
         [Test]

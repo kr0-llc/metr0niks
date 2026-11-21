@@ -49,3 +49,16 @@ Capture set for the "Foundry industrial scale plan" (BOARD.md, item 3), playtest
 5. Pipe run west end: from s6 the pipes reach the stack's plinth, but the join is hard to judge at this distance (reviewer round 1 says it misses; not confirmed or refuted here).
 6. One Editor play session ended on its own between captures (no error in the console); the next frame after that came out flat cyan with only outlines. A restart fixed it; the shots here are all from the restarted session or before the stop.
 7. No popping, z-fighting on the heroes themselves, or fog mistakes on them were seen at the shot poses; ink outlines hold on the tower and stack silhouettes at 150-550 m.
+
+## Fix pass (tech-artist, 2026-11-21)
+
+After shots at the same poses, same commands (`strike 4242`; `clear; god on; freeze on; hud off; photo on; look kit on; look heroes on`; night: `look night 1; look rain on`, day: `look night 0; look rain off`), the free camera on `HlRunner.Cam` at FOV 58, captured with `capture game_view --source camera` at 1920x1080 and saved 1280x720 JPG q85. The Settings shader pick was flat in both sessions (PlayerPrefs).
+
+| File | Pose | What changed |
+| --- | --- | --- |
+| `fix-s7-orbit-{night,day}` | as s7 | The sky skyline now stands on the far horizon behind the outskirts (no band hanging from the top, no pale gap above the far ground: `HlFogRules.SkyDrop`); the skirt is the street's colour, so no seam at the grid edge. |
+| `fix-s1-street-{night,day}` | as s1 | The tower shows a shadow side, a mid step and the lit side, two thin Slate rings, grime streaks from the lip and eight lip lamps; ring 1's north cards stop at 60 m and none stand by the stack, so the stack and tower lead. On screen the tower is still about the works towers' size here (it is 300 m off, they 100 m): open for kr0. |
+| `fix-s3-scale-{night,day}` | as s3 | The same form on the tower over the mech; no card inside the tower's base. |
+| `fix-pipe-elbow-day` | (75, 35, 505) -> (104, 15, 532) | The pipe run's west end: each pipe turns north over the first trestle and a cross trestle into the stack's shell. |
+
+The see-through lens is off in photo mode (`HlLook.FadeGlobal`, EditMode test); no behind-a-wall pose was captured for it.

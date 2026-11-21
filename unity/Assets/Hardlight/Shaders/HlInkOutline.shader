@@ -48,6 +48,9 @@ Shader "Hardlight/InkOutline"
             // Fog from above (fix round W, item d; HlFogRules.HighGlobal, set by HlLook from the camera's height over the Foundry street;
             // zero at eye height and wherever no look runs): x the share of the neon haze cut, y how far the haze colour goes from the
             // lavender lobes to the sky top's indigo, z the share of the far world line fade cut. A plain global: no keyword, no variant.
+            // w (industrial scale fix pass, 2026-11-21): the sky skyline's drop, in elevation (HlFogRules.SkyDrop): as the camera rises the
+            // painted skyline sinks as a city about 900 m out would, so from the high orbit it stands on the far ground, not over a pale gap
+            // in the sky (playtest s7: "a ring of skyline buildings hangs upside down across the sky"). 0 at eye height and off the Foundry.
             float4 _HlHighFog;
 
             // Night (BOARD District ambience item 3): two neon lobes in the low cloud, pink about 50 degrees left and cyan 50 degrees
@@ -284,7 +287,7 @@ Shader "Hardlight/InkOutline"
                     float3 wpos = ComputeWorldSpacePosition(uv, UNITY_NEAR_CLIP_VALUE, UNITY_MATRIX_I_VP);
                     float3 dir = normalize(wpos - _WorldSpaceCameraPos);
                     float az = atan2(dir.x, dir.z);
-                    float el = dir.y;
+                    float el = dir.y + _HlHighFog.w;
                     float3 hazeCol = lerp(_InkSkyBottom.rgb, _HlSky.rgb + HlNeonLobes(uv) * 0.8, 0.35);   // night: the skyline haze takes the lobe under it
                     float colF = floor(az * 22.0), colN = floor(az * 41.0 + 7.0);
                     float hF = 0.07 + 0.16 * InkNoise2(float2(colF, 3.0)) + 0.10 * step(0.82, InkNoise2(float2(colF, 9.0)));
