@@ -11,16 +11,16 @@ def piv(g,u,v,w):
     lo,hi=g.bounds;return lo+(hi-lo)*np.array([u,v,w])
 T=yaw(raw('breaker-torso.glb'),-90)   # raw +X forward -> +Z
 k=1/np.ptp(T.vertices[:,1]);T.apply_scale(k)   # torso height 1
-# proportion pass (kr0 2026-11-21, 'a bit chunky' against the canon turnaround): torso width TW and depth TD
-T.apply_transform(np.diag([float(os.environ.get('TW','1')),1,float(os.environ.get('TD','1')),1]))
+# proportion pass r6 (kept by kr0 2026-11-21; defaults are r6, 'a bit chunky' against the canon turnaround): torso width TW and depth TD
+T.apply_transform(np.diag([float(os.environ.get('TW','0.9')),1,float(os.environ.get('TD','0.9')),1]))
 T=yaw(T,float(__import__('os').environ.get('TY','5')))  # torso yaw: 5 degrees makes it mirror-symmetric about the centreline (kr0 2026-11-16)
 T.apply_translation(-piv(T,0.5,0,0.5))
 # shoulders: u 0.08 / 0.92 on lateral X; which is left? left = +X in glTF (+Z front, +Y up -> +X is model's left)
 shL=piv(T,0.97,0.58,0.55);shR=piv(T,0.03,0.58,0.55)
 hipL=piv(T,0.70,0.03,0.45);hipR=piv(T,0.30,0.03,0.45)
 parts=[('torso',T)]
-AP=float(__import__('os').environ.get('AP','25'))
-AS=float(os.environ.get('AS','1'))   # arm and weapon scale (canon arms reach the knee)
+AP=float(__import__('os').environ.get('AP','35'))
+AS=float(os.environ.get('AS','1.7'))   # arm and weapon scale (canon arms reach the knee)
 def place(g,p_src,p_dst,s):
     g.apply_translation(-p_src);g.apply_scale(s)
     g.apply_transform(trimesh.transformations.rotation_matrix(np.radians(AP),[1,0,0]))
@@ -53,7 +53,7 @@ for side,hip,mir in (('R',hipR,False),('L',hipL,True)):
         a=A[n];c=np.array(rig[n]['joints']['ball']['center'])
         LG=float(__import__('os').environ.get('LG','1.18'))
         v=R.from_quat(a['rotation']).apply((g.vertices-c)*a['scale'])
-        G=LG*float(os.environ.get('TG' if n=='breaker-thigh' else 'SG','1'))   # per-part girth on top of LG
+        G=LG*float(os.environ.get('TG' if n=='breaker-thigh' else 'SG','1.25' if n=='breaker-thigh' else '1.7'))   # per-part girth on top of LG
         v[:,0]*=G;v[:,2]*=G
         v=v+np.array(a['ball_at'])*np.array([LG,1,LG])
         LY=np.radians(float(__import__('os').environ.get('LY','-41')))  # leg yaw about the hip: -41 points the feet straight ahead (kr0 2026-11-16)
