@@ -2034,7 +2034,7 @@
       "added": "2026-11-21",
       "status": "answered",
       "answered": "2026-11-21",
-      "answer": "Use the dark reveal instead (kr0, Review Desk 2026-11-21). The dark reveal is now the underpass drop splash (art/drafts/ASSET-055/r9, game README); the tilt cut is kept as -tilt files, unused. Next: do the smelter row and freight yard the same way."
+      "answer": "Use the dark reveal instead (kr0, Review Desk 2026-11-21). The dark reveal is now the underpass drop splash (art/drafts/ASSET-055/r9, game README); the tilt cut is kept as -tilt files, unused. Next: do the smelter row and freight yard the same way. Later the same day (relayed by the coordinator): \"I want undercity to be like foundry belt where the character comes down. Otherwise it looks good.\" and \"Just regenerate the background without the mech if you need to.\" Answered by r9b (q-splash-underpass-r9b)."
     },
     {
       "id": "q-crack-pace",
@@ -2313,6 +2313,33 @@
         "Hide SAVE CODE during a mission",
         "Change it (say what in the note)"
       ]
+    },
+    {
+      "id": "q-splash-underpass-r9b",
+      "kind": "question",
+      "title": "Drop splash r9b: the Breaker now falls into the Undercity underpass",
+      "ask": "For your note on r9, \"I want undercity to be like foundry belt where the character comes down\": the Breaker falls onto an empty underpass, as in the Foundry Belt convoy cut (impact at 0.60 s, squash, dust burst, small shake). The empty plate is a Scenario inpaint of the canon panel (30 CU); outside the mech and dust area it is the canon itself. After the landing the canon painting fades back in, so the last frame is the canon still. The painting stays sharp and the painted dust punch is kept. Game cut 2.5 s, review cut 4.5 s. If you keep it, the smelter row and freight yard keep their r8 cuts and the build uses this package for the Undercity.",
+      "options": [
+        "Keep, build it",
+        "Changes first (say what in the note)"
+      ],
+      "links": [
+        "art/specs/ASSET-055-ui-drop-splash-mockups.md",
+        "art/drafts/ASSET-055/r9b/game/README.md",
+        "art/ui/canon/drop-splash-underpass-v1.jpeg"
+      ],
+      "images": [
+        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-open.jpg",
+        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-fall.jpg",
+        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-game-poster.jpg"
+      ],
+      "videos": [
+        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker-game.mp4",
+        "art/drafts/ASSET-055/r9b/ASSET-055-r9b-undercity-uplink-raid-breaker.mp4"
+      ],
+      "from": "art-director",
+      "added": "2026-11-21",
+      "status": "open"
     }
   ]
 }
