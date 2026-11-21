@@ -22,8 +22,8 @@ namespace Hardlight.Runtime.Ui
         public const string DefectorPrompt = "A State officer under a cheap umbrella. Wants out, needs scrap.\nOne deal, or walk on.";   // LORE-WRITER
         public const string WipeName = "WIPE THE FILE", PlansName = "ST0LEN OEM PLANS";
         public const string WipeLine = "Next mission, Crackdown climbs half as fast: tier 1 at 5:00, not 2:30. Holds till you extract.";   // GF-7: in tiers, as the GDD says it
-        // GDD-D153 (8) reworked (kr0 2026-11-20): what a Plans card says BEFORE the choice: the mob, 1 in 3, the damage, the cost, the price.
-        // The body is two short lines; a boss has one weak point of its own, so it is not "1 in 3".
+        // GDD-D153 (8) reworked (kr0 2026-11-20): what a Plans card says BEFORE the choice: the mob, 1 in 10, the damage, the cost, the price.
+        // The body is two short lines; a boss has one weak point of its own, so it is not "1 in 10".
         public const string PlansCost = "Crackdown starts at tier 2 next mission, until you extract.";
         public static string PlansTitle(int unit, int price) => $"<size=24><b>{PlansName}: {Stops.UnitName(unit).ToUpperInvariant()}</b></size>   <b>{price} scrap</b>";
         public static string PlansLine(int unit) => unit == (int)Stops.Unit.Juggernaut || unit == (int)Stops.Unit.Warden

@@ -18,7 +18,7 @@ namespace Metr0niks.Core
         public const int WipeScale = 40;               // Wipe the file: 40 x the alert's scrap scale (48 at alert 2 ... 72 at alert 5)
         public const int PlansScale = 60;              // St0len OEM Plans: 60 x the alert's scrap scale (72 ... 108)
         public const float PlansDamage = 1.5f;         // every hit on a marked mob, a step after Trace in the damage order (kr0 2026-11-20: was 1.25; a boss only while its weak point is open)
-        public const int PlansOneIn = 3;               // a mob of an exposed type carries the marker 1 time in 3, rolled at its spawn (Stops.PlansRoll)
+        public const int PlansOneIn = 10;              // a mob of an exposed type carries the marker 1 time in 10 (10%, kr0 2026-11-21), rolled at its spawn (Stops.PlansRoll)
         public const int PlansCap = 6;                 // at most this many marked mobs alive (a boss never counts)
         public const int PlansSmallCap = 2;            // ... of which at most this many drones and ticks together
         public const int PlansCards = 2;                // the Defector offers at most this many Plans, as many cards

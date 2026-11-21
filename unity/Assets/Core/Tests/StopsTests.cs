@@ -49,7 +49,7 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(2, Stops.BazaarRepairPerScrap); Assert.AreEqual(3, Stops.StallGoods); Assert.AreEqual(3, Stops.MalfunctionOneIn);
             Assert.AreEqual(0.25f, Stops.MalfunctionArmor);
             Assert.AreEqual(8, Stops.ExposedTypes); Assert.AreEqual(255, Stops.ExposedMaskAll);
-            Assert.AreEqual(3, Stops.PlansOneIn); Assert.AreEqual(6, Stops.PlansCap); Assert.AreEqual(2, Stops.PlansSmallCap); Assert.AreEqual(2, Stops.PlansCards); Assert.AreEqual(300, Stops.PlansHeat);
+            Assert.AreEqual(10, Stops.PlansOneIn); Assert.AreEqual(6, Stops.PlansCap); Assert.AreEqual(2, Stops.PlansSmallCap); Assert.AreEqual(2, Stops.PlansCards); Assert.AreEqual(300, Stops.PlansHeat);
             Assert.AreEqual(5, (int)Stops.Unit.Drone); Assert.AreEqual(6, (int)Stops.Unit.Tick); Assert.AreEqual(7, (int)Stops.Unit.Warden, "the new types append: the bits of the first five never move");
             Assert.AreEqual(9, Stops.GoodCount); Assert.AreEqual(511, Stops.StallMaskAll, "a bit per Bazaar good");
         }
@@ -86,12 +86,12 @@ namespace Metr0niks.Core.Tests
             for (int run = 1; run <= 400; run++) foreach (int u in Stops.PlansOffer(31, run, 1, 0, true)) seen.Add(u);
             Assert.AreEqual(8, seen.Count);
         }
-        [Test] public void ThePlansRoll_HitsAboutOneInThree_Over3000Ids()
+        [Test] public void ThePlansRoll_HitsAboutOneInTen_Over3000Ids()
         {
             int hits = 0; for (int id = 1; id <= 3000; id++) if (Stops.PlansRoll(1234, id)) hits++;
-            Assert.AreEqual(1000, hits, 90, "1 in 3 within 3% of 3,000");
+            Assert.AreEqual(300, hits, 50, "1 in 10 within about 1.7% of 3,000");
             hits = 0; for (int id = 1; id <= 3000; id++) if (Stops.PlansRoll(98765, id)) hits++;
-            Assert.AreEqual(1000, hits, 90);
+            Assert.AreEqual(300, hits, 50);
         }
         [Test] public void ThePlansRoll_IsStateless_SameInputsSameRoll()
         {

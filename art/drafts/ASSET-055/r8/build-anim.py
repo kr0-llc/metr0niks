@@ -35,5 +35,5 @@ canvas{position:absolute;left:0;top:0;width:1920px;height:1080px}
 ''' + amb + ambient + new + '''
 </script></body></html>
 '''
-out = out.replace("load('breaker', `game/${scene}/breaker.png`)]", "load('breaker', `game/${scene}/breaker.png`), load('dust', `game/${scene}/dust.png`).catch(() => {}), fetch(`game/${scene}/dust.json`).then(r => r.json()).then(j => { window.DUSTBOX = j; }).catch(() => {})]")
+out = out.replace("load('breaker', `game/${scene}/breaker.png`)]", "load('breaker', `game/${scene}/breaker.png`), load('dust', `game/${scene}/dust.png`).catch(() => {}), fetch(`game/${scene}/dust.json`).then(r => r.json()).then(j => { window.DUSTBOX = j; }).catch(() => {}), load('rest', `game/${scene}/rest.png`).catch(() => {}), fetch(`game/${scene}/rest.json`).then(r => r.json()).then(j => { window.RESTBOX = j; }).catch(() => {})]")
 open('anim.html', 'w').write(out)

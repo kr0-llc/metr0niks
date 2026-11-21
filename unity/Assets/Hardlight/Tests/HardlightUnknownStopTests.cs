@@ -101,7 +101,7 @@ namespace Hardlight.Tests
             Assert.IsNotNull(sh.DoTake(1), "the Plans are gone with the officer");
         }
 
-        // GDD-D153 (8) reworked: every deal is two presses, and the card names the mob, 1 in 3, x1.5, the Crackdown cost and the price first
+        // GDD-D153 (8) reworked: every deal is two presses, and the card names the mob, 1 in 10, x1.5, the Crackdown cost and the price first
         [Test] public void TheFirstPress_OnlySelectsADeal_ShowingThePrice_TheSecondPays()
         {
             Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
@@ -139,7 +139,9 @@ namespace Hardlight.Tests
             {
                 var t = sh.Cards[1 + i].GetComponentInChildren<UnityEngine.UI.Text>().text;
                 StringAssert.Contains(Stops.UnitName(offer[i]).ToUpperInvariant(), t); StringAssert.Contains($"{c.PlansPrice()} scrap", t);
-                StringAssert.Contains("1 in 3", t); StringAssert.Contains("x1.5", t); StringAssert.Contains("tier 2", t); StringAssert.Contains("until you extract", t);
+                bool boss = offer[i] == Stops.Unit.Juggernaut || offer[i] == Stops.Unit.Warden;   // a boss has one weak point of its own: not "1 in 10"
+                if (boss) StringAssert.Contains("weak point", t); else StringAssert.Contains("1 in 10", t);
+                StringAssert.Contains("x1.5", t); StringAssert.Contains("tier 2", t); StringAssert.Contains("until you extract", t);
             }
         }
 
@@ -159,7 +161,7 @@ namespace Hardlight.Tests
 
         [Test] public void ABossPlansCard_SaysItsOwnWeakPoint_NotOneInThree()
         {
-            StringAssert.DoesNotContain("1 in 3", StopText.PlansLine((int)Stops.Unit.Juggernaut)); StringAssert.Contains("x1.5", StopText.PlansLine((int)Stops.Unit.Warden));
+            StringAssert.DoesNotContain("1 in 10", StopText.PlansLine((int)Stops.Unit.Juggernaut)); StringAssert.Contains("x1.5", StopText.PlansLine((int)Stops.Unit.Warden));
             StringAssert.Contains("tier 2", StopText.PlansLine((int)Stops.Unit.Juggernaut));
         }
 

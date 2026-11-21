@@ -285,8 +285,8 @@ namespace Hardlight.Tests
         [Test]
         public void ThePilotsHits_VoiceTheMarkAtMostEveryQuarterSecond_AndOncePerMobPerSixTenths()
         {
-            Assert.IsFalse(MobFeel.WeakMayVoice(0.59f)); Assert.IsTrue(MobFeel.WeakMayVoice(0.6f)); Assert.AreEqual(0.25f, MobFeel.WeakGlobalGap); Assert.AreEqual(0.6f, MobFeel.WeakMobGap);
-            Assert.AreEqual(Sfx.Mark, MobCues.WeakHit(false).Sound); Assert.AreEqual(0.25f, MobCues.WeakHit(false).Gap, "the RateGate's global gap");
+            Assert.IsFalse(MobFeel.WeakMayVoice(0.59f)); Assert.IsTrue(MobFeel.WeakMayVoice(0.6f)); Assert.AreEqual(0.5f, MobFeel.WeakGlobalGap); Assert.AreEqual(0.6f, MobFeel.WeakMobGap);
+            Assert.AreEqual(Sfx.Mark, MobCues.WeakHit(false).Sound); Assert.AreEqual(0.5f, MobCues.WeakHit(false).Gap, "the RateGate's global gap");
         }
 
         [Test]

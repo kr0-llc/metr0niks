@@ -365,20 +365,20 @@ namespace Hardlight.Tests
         [Test] public void AtMostSixAreMarkedAlive_ASeventhMarksNothing_AndADeathFreesASlot()
         {
             var r = Quiet(P.With(p => p.WeakPoints = Stops.ExposedMaskAll));
-            for (int i = 0; i < 60; i++) r.SpawnAt(EnemyKind.Walker, false, r.Mechs[0].X + 12f, r.Mechs[0].Z);
-            Assert.AreEqual(6, Marked(r), "the cap, reached by 60 walkers at 1 in 3");
+            for (int i = 0; i < 400; i++) r.SpawnAt(EnemyKind.Walker, false, r.Mechs[0].X + 12f, r.Mechs[0].Z);
+            Assert.AreEqual(6, Marked(r), "the cap, reached by 400 walkers at 1 in 10");
             foreach (var e in r.Enemies) if (e.Exposed) { e.Alive = false; break; }
             Assert.AreEqual(5, Marked(r));
-            for (int i = 0; i < 60; i++) r.SpawnAt(EnemyKind.Walker, false, r.Mechs[0].X + 12f, r.Mechs[0].Z);
+            for (int i = 0; i < 400; i++) r.SpawnAt(EnemyKind.Walker, false, r.Mechs[0].X + 12f, r.Mechs[0].Z);
             Assert.AreEqual(6, Marked(r), "the freed slot filled, never a seventh");
         }
 
         [Test] public void AtMostTwoDronesAndTicksTogetherAreMarked_WalkersStillRoll()
         {
             var r = Quiet(P.With(p => p.WeakPoints = Stops.ExposedMaskAll));
-            for (int i = 0; i < 60; i++) r.SpawnAt(i % 2 == 0 ? EnemyKind.Drone : EnemyKind.Tick, false, r.Mechs[0].X + 12f, r.Mechs[0].Z);
+            for (int i = 0; i < 400; i++) r.SpawnAt(i % 2 == 0 ? EnemyKind.Drone : EnemyKind.Tick, false, r.Mechs[0].X + 12f, r.Mechs[0].Z);
             Assert.AreEqual(Stops.PlansSmallCap, Smalls(r), "two small marks, drones and ticks sharing them");
-            for (int i = 0; i < 60; i++) r.SpawnAt(EnemyKind.Walker, false, r.Mechs[0].X + 12f, r.Mechs[0].Z);
+            for (int i = 0; i < 400; i++) r.SpawnAt(EnemyKind.Walker, false, r.Mechs[0].X + 12f, r.Mechs[0].Z);
             Assert.AreEqual(Stops.PlansCap, Marked(r), "the walkers fill the rest"); Assert.AreEqual(2, Smalls(r));
         }
 
