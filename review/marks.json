@@ -4102,7 +4102,8 @@
       "submission": "sub-20261121001047-280",
       "rev": "9c6953b9",
       "at": "2026-11-21T00:10:32.815Z",
-      "done": true
+      "done": true,
+      "done_note": "TDD-D51 set Accepted (kr0, 2026-11-21) and folded into design/prototypes/hardlight-tdd.md section 2 (Hardlight.Web row)."
     },
     "q-d150-cap": {
       "mark": "Grow: one count for State and ads",
@@ -4871,7 +4872,8 @@
       "submission": "sub-20261121001604-931",
       "rev": "33a8b661",
       "at": "2026-11-21T00:15:59.599Z",
-      "done": false
+      "done": true,
+      "done_note": "TDD-D52 set Accepted (kr0, 2026-11-21) in decisions/tdd-decisions.md and folded into design/prototypes/hardlight-tdd.md (Foundry kit rule bullet); no GDD change (view-only build rule)."
     }
   }
 }
