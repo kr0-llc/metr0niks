@@ -13,17 +13,42 @@ namespace Hardlight.Runtime
         [MenuItem("Hardlight/Capture/Breaker probe")]
         static void Menu() => Capture(Path.GetFullPath(Path.Combine(Application.dataPath, "../../art/hardlight/meshes/breaker/unity-probe.jpg")));
 
-        public static bool NoArms;   // leave the arms out of every view (to see the torso's shoulders)
+        public static bool NoArms;
+        /// Fits parts to the probe's mech after the Tripo meshes (ItemViews.Mount), for the Breaker-with-item views.
+        public static System.Action<Hardlight.InkKit.Breaker> Fit;
+
+        /// ASSET-087's stand-in mounted views: for every part, the Breaker wearing only that part (the rest stock), front and three-quarter,
+        /// one JPG per part id in outDir. Returns the ids written.
+        public static string CaptureItems(string outDir, int panel = 500)
+        {
+            var done = new System.Collections.Generic.List<string>();
+            try
+            {
+                foreach (var p in Metr0niks.Core.Parts.All)
+                {
+                    var id = p.Id; var slot = (int)p.Slot;
+                    Fit = b => { var l = new Metr0niks.Core.Loadout(); l.Fitted[slot] = id; ItemViews.Mount(b, l); };
+                    Capture(Path.Combine(outDir, id + ".jpg"), panel, 0f, new[] { 0, 1 });
+                    done.Add(id);
+                }
+            }
+            finally { Fit = null; }
+            return string.Join(" ", done);
+        }   // leave the arms out of every view (to see the torso's shoulders)
         static bool Under(Transform t, string prefix) { for (; t != null; t = t.parent) if (t.name.StartsWith(prefix)) return true; return false; }
 
-        public static string Capture(string outPath, int panel = 600, float stride = 0f)
+        public static string Capture(string outPath, int panel = 600, float stride = 0f, int[] only = null)
         {
             var root = new GameObject("breaker probe") { hideFlags = HideFlags.DontSave };
+            // a flat grey ambient, so an empty Editor scene (no lighting set up) does not render the mech black; put back after
+            var ambMode = RenderSettings.ambientMode; var amb = RenderSettings.ambientLight;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = new Color(0.55f, 0.55f, 0.58f);
             root.transform.position = new Vector3(5000, 0, 5000);
             try
             {
                 var b = Hardlight.InkKit.Breaker.Build(root.transform);
                 var rig = TripoRig.Attach(b);
+                Fit?.Invoke(b);
                 // one rest frame of the rig, then the Tripo meshes follow it (both are LateUpdates)
                 var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
                 typeof(Hardlight.InkKit.Breaker).GetMethod("LateUpdate", flags).Invoke(b, null);
@@ -55,11 +80,12 @@ namespace Hardlight.Runtime
                     (90f, c + new Vector3(0, -h * 0.18f, 0), h * 0.22f),                      // hips and knees, side (the bunker side: the minigun hides the legs)
                 };
                 var rt = new RenderTexture(panel, panel, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
-                var sheet = new Texture2D(panel * 4, panel * 2, TextureFormat.RGB24, false);
+                var pick = only ?? new[] { 0, 1, 2, 3, 4, 5, 6, 7 };
+                var sheet = only == null ? new Texture2D(panel * 4, panel * 2, TextureFormat.RGB24, false) : new Texture2D(panel * only.Length, panel, TextureFormat.RGB24, false);
                 var tex = new Texture2D(panel, panel, TextureFormat.RGB24, false);
-                for (int i = 0; i < shots.Length; i++)
+                for (int k = 0; k < pick.Length; k++)
                 {
-                    var s = shots[i];
+                    int i = pick[k]; var s = shots[i];
                     // the leg close-ups leave the arms out, so the hip and knee read
                     foreach (var r in root.GetComponentsInChildren<Renderer>(true))
                         if (Under(r.transform, "tripo arm")) r.forceRenderingOff = i >= 6 || NoArms;
@@ -69,7 +95,7 @@ namespace Hardlight.Runtime
                     lightGo.transform.rotation = cam.transform.rotation * Quaternion.Euler(35, -25, 0);
                     cam.orthographicSize = s.half; cam.targetTexture = rt; cam.Render();
                     RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, panel, panel), 0, 0); tex.Apply();
-                    int col = i % 4, row = 1 - i / 4;
+                    int col = only == null ? i % 4 : k, row = only == null ? 1 - i / 4 : 0;
                     sheet.SetPixels(col * panel, row * panel, panel, panel, tex.GetPixels());
                 }
                 RenderTexture.active = null; cam.targetTexture = null;
@@ -80,7 +106,7 @@ namespace Hardlight.Runtime
                 Object.DestroyImmediate(camGo); Object.DestroyImmediate(lightGo);
                 return outPath + " height " + h.ToString("0.00");
             }
-            finally { Object.DestroyImmediate(root); }
+            finally { Object.DestroyImmediate(root); RenderSettings.ambientMode = ambMode; RenderSettings.ambientLight = amb; }
         }
     }
 }

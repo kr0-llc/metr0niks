@@ -100,6 +100,7 @@ Not canon yet. Do not use as reference.
 | ASSET-044 | [Hardlight garage screen concept: one bay, one panel, three stats, shared contract](specs/ASSET-044-hardlight-garage-ui-concept.md) | review | `faction.crew` `frame.breaker` |
 | ASSET-048 | [Juggernaut (boss) Tripo part meshes](specs/ASSET-048-juggernaut-meshes.md) | review | `faction.government` `enemy.juggernaut` |
 | ASSET-064 | [Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)](specs/ASSET-064-loadout-tree-explorer.md) | spec | `frame.breaker` `frame.longshot` `char.spooky-j` `place.garage` |
+| ASSET-087 | [Breaker items in the r6 look: one piece per item, plus the Breaker wearing it](specs/ASSET-087-breaker-items-r6.md) | spec | `faction.crew` `frame.breaker` `place.garage` |
 
 ## Retired
 
