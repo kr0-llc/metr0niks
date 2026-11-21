@@ -115,6 +115,7 @@ Every other claim is released.
 
 ## Done this sprint (2026-11-08 to 11-19, all on main)
 
+- **Project status dashboard (2026-11-21, kr0: "Make an artifact called Project status for my Custom view"):** https://claude.ai/artifact/Bq3TTQsLwz2TBrdWG4kL6k shows threads and what each waits on, what waits on kr0, parked branches, builds and Review Desk counts. Snapshot data, not live: refresh with `tools/status/` (README).
 - **Breaker legs and pelvis in the game (ASSET-051 r5, kr0 keep 2026-11-21):** canon in `art/characters/breaker/canon/`; `TripoRig.R5` mounts the pelvis on the hips, thigh on the hip ball, shin on the knee ball, torso seated as in r5 (yaw -5, waist on the pelvis); rig hip height 1.92 and `ActorViews.BreakerHeight` 4.05 so the mech stays MechHeight. Views only, no `Sim/` change.
 - **Breaker r6 proportions in the game (kr0 keep 2026-11-21):** arms and weapons 1.7x, shins 1.7x and thighs 1.25x girth, torso 0.9x wide and deep (`TripoRig.R5.TorsoWidth`, `ArmScale`); canon `art/characters/breaker/canon/assembled-r6-*`. Views only.
 

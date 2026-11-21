@@ -18,6 +18,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [review/README.md](review/README.md) | Review Desk: kr0's one page for marks and all art (art, lore, text, decisions, questions, canon, reference sheets, ink and originals, sounds, all-art gallery); sources, commands, how to read marks |
 | [review/reference.json](review/reference.json) | The old Reference Sheets page folded into the Review Desk (sheets, ink and original boards, sounds, questions), made by tools/review/import-reference.mjs |
 | [review/questions.json](review/questions.json) | Open questions for kr0 that have no other home (any agent adds) |
+| [tools/status/README.md](tools/status/README.md) | Project status dashboard data: thread snapshot, `build.mjs`, how to refresh the artifact |
 | [tools/gap/README.md](tools/gap/README.md) | The gap agent (`npm run gap`): GDD and backlog against the code, `priority_score()`, claim check, build loop |
 | [submissions/metr0niks-gap-agent/README.md](submissions/metr0niks-gap-agent/README.md) | Course write-up: the gap agent and the remappable keys it built |
 | [art/hardlight/kit/foundry/README.md](art/hardlight/kit/foundry/README.md) | Foundry kit set f: Blender-scripted pieces and trim atlas (ASSET-081, review): rebuild steps, piece table with triangle counts, strip table, gaps against city-planning section 13 |
