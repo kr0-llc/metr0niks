@@ -2034,7 +2034,7 @@
       "added": "2026-11-21",
       "status": "answered",
       "answered": "2026-11-21",
-      "answer": "Use the dark reveal instead (kr0, Review Desk 2026-11-21). The dark reveal is now the underpass drop splash (art/drafts/ASSET-055/r9, game README); the tilt cut is kept as -tilt files, unused. Next: do the smelter row and freight yard the same way. Later the same day (relayed by the coordinator): \"I want undercity to be like foundry belt where the character comes down. Otherwise it looks good.\" and \"Just regenerate the background without the mech if you need to.\" Answered by r9b (q-splash-underpass-r9b)."
+      "answer": "Use the dark reveal instead (kr0, Review Desk 2026-11-21). The dark reveal is now the underpass drop splash (art/drafts/ASSET-055/r9, game README); the tilt cut is kept as -tilt files, unused. Next: do the smelter row and freight yard the same way."
     },
     {
       "id": "q-crack-pace",
@@ -2313,6 +2313,29 @@
         "Hide SAVE CODE during a mission",
         "Change it (say what in the note)"
       ]
+    },
+    {
+      "id": "q-breaker-r6-proportions",
+      "kind": "question",
+      "title": "Breaker r6: parts rescaled toward the concept",
+      "ask": "For your note \"ours is maybe a bit chunky\": at equal height our torso and leg split already matches the concept (about 45 and 55%). The difference was the shins at half the concept's girth, small feet, arms and weapons far too small (the concept's minigun reaches the knee) and a slightly wide, deep torso, so the body read top-heavy. r6 only rescales the existing meshes: arms and weapons 1.7x, shins 1.7x and thighs 1.25x thicker, torso 0.9x wide and deep, arms hanging a little lower. No new meshes. The game still shows r5; if you keep r6 I put the same scales in the game.",
+      "options": [
+        "Keep r6, put it in the game",
+        "Keep r5",
+        "Changes first (say what in the note)"
+      ],
+      "links": [
+        "art/specs/ASSET-051-breaker-legs.md",
+        "art/characters/breaker/canon/turnaround-v1.jpg",
+        "art/drafts/ASSET-051/r6/breaker-assembled.glb"
+      ],
+      "images": [
+        "art/drafts/ASSET-051/r6/canon-vs-r5-r6.jpg",
+        "art/drafts/ASSET-051/r6/breaker-assembled-4-views.jpg"
+      ],
+      "from": "art-director (Breaker art thread)",
+      "added": "2026-11-21",
+      "status": "open"
     },
     {
       "id": "q-splash-underpass-r9b",
