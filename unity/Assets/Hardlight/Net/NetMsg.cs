@@ -25,17 +25,17 @@ namespace Hardlight.Netplay
         /// bytes, no hash term, no protocol bump (32 is the retired Overtime bit). An older host never sets it: a clean room.
         public const byte DevRoomBit = 16;
         public bool DevRoom;
-        /// <summary>GDD-D154 (protocol 29): the room's start meter (NetHost.RoomCrack, the highest connected pilot's campaign Crackdown) and the
-        /// host's retry hold (-1 none). Two int32 after the flag byte, always sent; applied over the wire rules by Build and NewLog (RulesFor), never
-        /// part of Rules itself, so a room with a meter is not a dev room (NetHost.DevSetup).</summary>
-        public int CrackStart, CrackHold = -1;
-        /// <summary>The rules every machine builds the raid from: the wire rules with CrackStart and CrackHold over them (the wire rules
-        /// themselves when the meter is 0 and there is no hold, so such a raid is the raid as before).</summary>
+        /// <summary>GDD-D158 (protocol 32): the room's start meter (NetHost.RoomCrack: the highest meter among the pilots whose own op is the room's
+        /// op, or the host's climb clock). One int32 after the flag byte, always sent; applied over the wire rules by Build and NewLog (RulesFor),
+        /// never part of Rules itself, so a room with a meter is not a dev room (NetHost.DevSetup).</summary>
+        public int CrackStart;
+        /// <summary>The rules every machine builds the raid from: the wire rules with CrackStart over them (the wire rules themselves at 0, so such
+        /// a raid is the raid as before).</summary>
         public RulesProfile RulesFor()
         {
-            int start = Math.Max(0, CrackStart), hold = CrackHold < 0 ? -1 : CrackHold;
-            if (start == 0 && hold < 0) return Rules;
-            return (Rules ?? RulesProfile.Default).With(q => { q.CrackStart = start; q.CrackHold = hold; });
+            int start = Math.Max(0, CrackStart);
+            if (start == 0) return Rules;
+            return (Rules ?? RulesProfile.Default).With(q => q.CrackStart = start);
         }
         /// <summary>The spec a machine builds from: Spec with its Alert set to Level, or null for the plain one.</summary>
         public RaidSpec BuildSpec => Spec == null ? null : Spec.Alert == Level ? Spec : Spec.With(x => x.Alert = Level);
@@ -56,7 +56,9 @@ namespace Hardlight.Netplay
         public int Slot; public string Name = ""; public int Level = 1, Highest = 1; public bool Ready, Connected; public int PingMs;
         public string Summary = ""; public string Token = ""; public Loadout Loadout;
         public bool Dev;   // TDD-D50 (c): this pilot plays a dev campaign (PilotSet's trailing byte; the Lobby's trailing mask)
-        public int Crack;  // GDD-D154 (protocol 29): this pilot's campaign Crackdown meter (PilotSet's trailing int32, after the dev byte); the room plays at the highest
+        // GDD-D158 (protocol 32), exploit-hunter EX-2: the op this pilot has in progress (0 none; -1 the host's climb clock) and its meter there,
+        // PilotSet's two trailing int32 after the dev byte. The room plays at the highest meter among the pilots whose op is the room's (RoomCrack).
+        public int CrackOp, Crack;
     }
 
     // Little binary messages on a byte[]; a tick of input is about 37 bytes a pilot. Engine-free.
@@ -98,7 +100,7 @@ namespace Hardlight.Netplay
             bool tuned = s.Move != null && !s.Move.IsDefault;
             bool warden = s.Rules != null && WaveTable.WardenSwitch(s.Rules);
             B((byte)((tuned ? RaidSetup.TuneBit : 0) | (s.WiresMission ? RaidSetup.MissionBit : 0) | (warden ? RaidSetup.WardenBit : 0) | (s.WiresSpec ? RaidSetup.SpecBit : 0) | (s.DevRoom ? RaidSetup.DevRoomBit : 0)));   // flag byte: see RaidSetup's bits
-            I(s.CrackStart).I(s.CrackHold);   // protocol 29 (GDD-D154): the room's start meter and the retry hold
+            I(s.CrackStart);   // protocol 32 (GDD-D158): the room's start meter
             if (tuned) { var v = s.Move.ToArray(); b.Write(HlMoveTune.WireHash); b.Write((byte)v.Length); foreach (float f in v) b.Write(f); }
             if (s.WiresSpec) b.Write(s.Spec.WireBytes());   // protocol 11 (TDD-D37)
             if (s.WiresMission) { var v = s.Spec.Tune.ToArray(); b.Write(MissionTune.WireHash); b.Write((byte)v.Length); foreach (float f in v) b.Write(f); }   // protocol 11 (TDD-D41)
@@ -147,8 +149,8 @@ namespace Hardlight.Netplay
         {
             var s = new RaidSetup { Seed = I(), DistrictSeed = I(), Level = I(), Players = I() };
             int flags = b.ReadByte();
-            s.CrackStart = I(); s.CrackHold = I();   // protocol 29 (GDD-D154)
-            if (s.CrackStart < 0 || s.CrackStart > CampaignSave.MaxCrackdown || s.CrackHold < -1 || s.CrackHold > CampaignSave.MaxCrackdown) throw new InvalidDataException("Crackdown start " + s.CrackStart + " or hold " + s.CrackHold + " out of range");
+            s.CrackStart = I();   // protocol 32 (GDD-D158)
+            if (s.CrackStart < 0 || s.CrackStart > CampaignSave.MaxCrack) throw new InvalidDataException("Crackdown start " + s.CrackStart + " out of range");
             if ((flags & 1) != 0)
             {
                 uint wh = b.ReadUInt32();

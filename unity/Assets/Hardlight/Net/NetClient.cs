@@ -31,12 +31,14 @@ namespace Hardlight.Netplay
             Token = token; Name = name; Phase = NetPhase.Lobby; LastRecv = Clock(); LocalSlot = -1;
         }
 
-        /// <summary>GDD-D154: this pilot's campaign Crackdown meter, sent as PilotSet's trailing int32 (the room plays at the highest).</summary>
-        public int Crack;
+        /// <summary>GDD-D158: the op this pilot has in progress (0 none) and its meter there, sent as PilotSet's two trailing int32 (the room plays
+        /// at the highest meter among the pilots whose op is the room's, NetHost.RoomCrack).</summary>
+        public int CrackOp, Crack;
 
-        public void SetLocal(string name, int level, int highest, Loadout loadout, int crack = 0)
+        public void SetLocal(string name, int level, int highest, Loadout loadout, int crackOp = 0, int crack = 0)
         {
-            Name = name; Level = level; Highest = highest; Loadout = loadout; Crack = Math.Max(0, Math.Min(CampaignSave.MaxCrackdown, crack)); SendSet();
+            Name = name; Level = level; Highest = highest; Loadout = loadout;
+            CrackOp = Math.Max(0, crackOp); Crack = Math.Max(0, Math.Min(CampaignSave.MaxCrack, crack)); SendSet();
         }
 
         public void SetReady(bool ready) { Ready = ready; SendSet(); }
@@ -48,7 +50,7 @@ namespace Hardlight.Netplay
         {
             if (!Welcomed || Phase != NetPhase.Lobby) return;
             Send(0, new W(MsgKind.PilotSet).Str(Name).I(Level).I(Highest).Bool(Ready).Str(Summary(Loadout)).Loadout(Loadout ?? Metr0niks.Core.Loadout.Starter())
-                .B((byte)(Dev ? 1 : 0)).I(Crack).Done());   // TDD-D50 (c): the trailing dev byte; GDD-D154: then the campaign meter
+                .B((byte)(Dev ? 1 : 0)).I(CrackOp).I(Crack).Done());   // TDD-D50 (c): the trailing dev byte; GDD-D158: then the op and its meter
         }
 
         public void CancelReady() { Ready = false; if (Welcomed) Send(0, new W(MsgKind.Cancel).Done()); }

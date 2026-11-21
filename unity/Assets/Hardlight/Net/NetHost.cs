@@ -51,10 +51,10 @@ namespace Hardlight.Netplay
 
         // ---- the host's own pilot and the lobby
 
-        public void SetLocal(string name, int level, int highest, Loadout loadout, int crack = 0)
+        public void SetLocal(string name, int level, int highest, Loadout loadout, int crackOp = 0, int crack = 0)
         {
             var p = PilotList[0]; p.Name = PilotNames.ForSlot(name, 0); p.Level = level; p.Highest = highest; p.Loadout = loadout; p.Summary = Summary(loadout);
-            p.Crack = Math.Max(0, Math.Min(CampaignSave.MaxCrackdown, crack));   // GDD-D154: the host's campaign meter
+            p.CrackOp = crackOp; p.Crack = Math.Max(0, Math.Min(CampaignSave.MaxCrack, crack));   // GDD-D158: the host's op and its meter (PushRoomOp sets the room's)
             if (HostLevel > highest) HostLevel = highest;
             dirty = true;
         }
@@ -74,21 +74,28 @@ namespace Hardlight.Netplay
         /// TDD-D50 (c): a room with a connected dev pilot is a dev room: its raid banks nothing on any machine.
         public bool DevRoomNow { get { foreach (var p in PilotList) if (p.Connected && p.Dev) return true; return false; } }
 
-        /// <summary>GDD-D154, q-crack-coop (built at its default): the meter a co-op raid starts at, the highest campaign Crackdown among the
-        /// connected pilots (a disconnected one is ignored). The one place the rule lives: host-only would be `PilotList[0].Crack`.</summary>
+        /// <summary>GDD-D158 (7), exploit-hunter EX-2: the meter a co-op raid starts at. An op room: the highest meter among the connected pilots
+        /// whose own op is the room's op (a pilot from another op does not count). A climb room (OpId 0): the host's climb clock alone. The one
+        /// place the rule lives.</summary>
         public int RoomCrack()
         {
             int m = 0;
-            foreach (var p in PilotList) if (p.Connected) m = Math.Max(m, p.Crack);
-            return Math.Max(0, Math.Min(CampaignSave.MaxCrackdown, m));
+            foreach (var p in PilotList)
+            {
+                if (p.Slot != 0 && !p.Connected) continue;
+                if (OpId > 0 ? p.CrackOp == OpId : p.Slot == 0) m = Math.Max(m, p.Crack);
+            }
+            return Math.Max(0, Math.Min(CampaignSave.MaxCrack, m));
         }
 
-        /// <summary>GDD-D154: the host's own campaign meter, kept fresh with the room's op (HlGame.PushRoomOp, every lobby frame and at the start).</summary>
-        public void SetLocalCrack(int crack) { int c = Math.Max(0, Math.Min(CampaignSave.MaxCrackdown, crack)); if (PilotList[0].Crack == c) return; PilotList[0].Crack = c; dirty = true; }
-
-        /// <summary>GDD-D154 retry hold for the room's raid (-1 none): the host's record of its op step's first try (Campaign.CrackHoldFor),
-        /// pushed by the game with the room's op (HlGame.PushRoomOp).</summary>
-        public int CrackHold = -1;
+        /// <summary>GDD-D158: the host's own meter for the room's op (or its climb clock, op -1), kept fresh with the room's op (HlGame.PushRoomOp,
+        /// every lobby frame and at the start).</summary>
+        public void SetLocalCrack(int op, int crack)
+        {
+            var p = PilotList[0]; int c = Math.Max(0, Math.Min(CampaignSave.MaxCrack, crack));
+            if (p.CrackOp == op && p.Crack == c) return;
+            p.CrackOp = op; p.Crack = c; dirty = true;
+        }
 
         public void SetLevel(int level) { HostLevel = Math.Max(1, Math.Min(PilotList[0].Highest, level)); dirty = true; }
 
@@ -144,7 +151,7 @@ namespace Hardlight.Netplay
             for (int i = 0; i < Players; i++) loadouts[i] = PilotList[i].Loadout ?? Loadout.Starter();
             setup = new RaidSetup { Seed = Seed, DistrictSeed = HlTune.Seed, Level = lvl, Players = Players, Plan = LevelPlan.For(Seed, lvl), Loadouts = loadouts, Move = TuneSource?.Invoke(), Rules = RaidSetup.WireRules(RulesSource?.Invoke()), Spec = SpecSource?.Invoke() };
             setup.DevRoom = DevRoomNow || DevSetup(setup);   // TDD-D50 (c): Setup bit 16; round 2 (EX-1): the host's dev tune or rules switch too
-            setup.CrackStart = RoomCrack(); setup.CrackHold = CrackHold < 0 ? -1 : Math.Min(CampaignSave.MaxCrackdown, CrackHold);   // GDD-D154: the room's meter and the host's retry hold
+            setup.CrackStart = RoomCrack();   // GDD-D158: the room's meter
             int maxRtt = 0; foreach (var p in PilotList) if (p.Slot != 0) maxRtt = Math.Max(maxRtt, p.PingMs);
             DelayTicks = DelayFor(maxRtt);
             closed = 0; log.Clear(); hostHash.Clear(); clientHash.Clear(); CountdownLeft = -1;
@@ -420,7 +427,8 @@ namespace Hardlight.Netplay
                 case MsgKind.PilotSet:
                     p.Name = PilotNames.ForSlot(r.Str(), slot); p.Level = r.I(); p.Highest = r.I(); p.Ready = r.Bool(); p.Summary = r.Str(); p.Loadout = r.Loadout();
                     p.Dev = r.More && r.B() != 0;   // TDD-D50 (c): the trailing dev byte; a guest without it is clean
-                    p.Crack = r.More ? Math.Max(0, Math.Min(CampaignSave.MaxCrackdown, r.I())) : 0;   // GDD-D154 (protocol 29): the guest's campaign meter, clamped
+                    if (r.More) { p.CrackOp = r.I(); p.Crack = Math.Max(0, Math.Min(CampaignSave.MaxCrack, r.I())); } else { p.CrackOp = 0; p.Crack = 0; }   // GDD-D158 (protocol 32): the guest's op and its meter
+                    if (p.CrackOp < 0 || p.CrackOp > Ops.Count) { p.CrackOp = 0; p.Crack = 0; }   // only the host's own pilot speaks for the climb (-1)
                     if (!p.Ready) CountdownLeft = -1;
                     dirty = true; break;
                 case MsgKind.Cancel: p.Ready = false; CountdownLeft = -1; dirty = true; break;

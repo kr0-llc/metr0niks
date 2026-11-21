@@ -325,67 +325,103 @@ namespace Hardlight.Tests
             Assert.IsTrue(NetHost.DevSetup(new RaidSetup { Move = HlMoveTune.Default.With(m => m.GunRange = 100f) }));
         }
 
-        // ---- GDD-D154 (protocol 29), q-crack-coop: the room plays at the highest campaign meter among its pilots; the host's retry hold rides too
+        // ---- GDD-D158 (protocol 32), EX-2: an op room plays at the highest meter among the pilots whose own op is the room's op; a climb room
+        // at the host's climb clock. The meter rides as RaidSetup.CrackStart; PilotSet carries each pilot's op and meter.
 
         [Test]
-        public void Setup_CarriesCrackStartAndCrackHold_AndBuildsWithThem()
+        public void Setup_CarriesCrackStart_AndBuildsWithIt()
         {
-            var s = new RaidSetup { Seed = 4242, DistrictSeed = HlTune.Seed, Level = 2, Players = 1, Loadouts = new[] { Loadout.Starter() }, CrackStart = 2800, CrackHold = 1550 };
+            var s = new RaidSetup { Seed = 4242, DistrictSeed = HlTune.Seed, Level = 2, Players = 1, Loadouts = new[] { Loadout.Starter() }, CrackStart = 2800 };
             var back = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
-            Assert.AreEqual(2800, back.CrackStart); Assert.AreEqual(1550, back.CrackHold);
+            Assert.AreEqual(2800, back.CrackStart);
             Assert.IsNull(back.Rules, "the meter is not in the wire rules");
             Assert.IsFalse(NetHost.DevSetup(back), "a meter never makes a dev room");
             var r = back.Build();
-            Assert.AreEqual(2800, r.Rules.CrackStart); Assert.AreEqual(1550, r.Rules.CrackHold); Assert.AreEqual(2800, r.CrackdownStart);
+            Assert.AreEqual(2800, r.Rules.CrackStart); Assert.AreEqual(2800, r.CrackdownStart);
             Assert.AreEqual(2800, back.NewLog().Rules.CrackStart, "the log builds the same raid");
             var plain = new RaidSetup { Seed = 1, Players = 1, Level = 1, Loadouts = new[] { Loadout.Starter() } };
-            Assert.AreEqual(-1, plain.CrackHold); Assert.IsNull(plain.RulesFor(), "no meter, no hold: the wire rules as they are");
+            Assert.AreEqual(0, plain.CrackStart); Assert.IsNull(plain.RulesFor(), "no meter: the wire rules as they are");
         }
 
         [Test]
         public void Setup_ACrackStartOutOfRange_IsRefused()
         {
-            var s = new RaidSetup { Seed = 1, DistrictSeed = HlTune.Seed, Level = 1, Players = 1, Loadouts = new[] { Loadout.Starter() }, CrackStart = CampaignSave.MaxCrackdown + 1 };
+            var s = new RaidSetup { Seed = 1, DistrictSeed = HlTune.Seed, Level = 1, Players = 1, Loadouts = new[] { Loadout.Starter() }, CrackStart = CampaignSave.MaxCrack + 1 };
+            Assert.Throws<System.IO.InvalidDataException>(() => new R(new W(MsgKind.Start).Setup(s).Done()).Setup());
+            s.CrackStart = -1;
             Assert.Throws<System.IO.InvalidDataException>(() => new R(new W(MsgKind.Start).Setup(s).Done()).Setup());
         }
 
-        [Test]
-        public void RoomCrack_IsTheHighestConnectedPilotsMeter()
+        static Rig OpRoom(int hostOp, int hostCrack, int guestOp, int guestCrack, out NetClient c)
         {
             var rig = new Rig(new NetConfig { Countdown = 0.2 });
-            rig.Host.SetLocal("Host", 1, 5, Loadout.Starter(), 1200);
-            var c = rig.Add(); c.SetLocal("Guest tok1", 1, 5, Loadout.Starter(), 3100); rig.Run(0.5);
+            rig.Host.SetLocal("Host", 1, 5, Loadout.Starter(), hostOp, hostCrack);
+            c = rig.Add(); c.SetLocal("Guest tok1", 1, 5, Loadout.Starter(), guestOp, guestCrack);
+            rig.Host.SetOp(2, 0, (byte)StepKind.Convoy, 2); rig.Run(0.5);
+            return rig;
+        }
+
+        [Test]
+        public void RoomCrack_IsTheHighestMeter_AmongThePilotsOfTheRoomsOp()
+        {
+            var rig = OpRoom(2, 1200, 2, 3100, out var c);
             Assert.AreEqual(3100, rig.Host.RoomCrack(), "the guest's meter is higher");
-            rig.Host.SetLocalCrack(4000); Assert.AreEqual(4000, rig.Host.RoomCrack());
-            rig.Host.CrackHold = 900;
+            rig.Host.SetLocalCrack(2, 4000); Assert.AreEqual(4000, rig.Host.RoomCrack());
             rig.StartRaid();
             Assert.AreEqual(4000, rig.Host.Setup.CrackStart); Assert.AreEqual(4000, rig.SetupOf[c].CrackStart, "the guest reads it off the wire");
-            Assert.AreEqual(900, rig.SetupOf[c].CrackHold, "the host's retry hold");
+        }
+
+        [Test]
+        public void RoomCrack_IgnoresAPilotFromAnotherOp()   // EX-2: a high meter from op 3 never starts op 2's room
+        {
+            var rig = OpRoom(2, 500, 3, 9000, out _);
+            Assert.AreEqual(500, rig.Host.RoomCrack());
+            rig.Host.SetLocalCrack(0, 0); Assert.AreEqual(0, rig.Host.RoomCrack(), "a host with no op in progress brings no meter either");
         }
 
         [Test]
         public void RoomCrack_IgnoresADisconnectedPilot()
         {
-            var rig = new Rig(new NetConfig { Countdown = 0.2 });
-            rig.Host.SetLocal("Host", 1, 5, Loadout.Starter(), 500);
-            var c = rig.Add(); c.SetLocal("Guest tok1", 1, 5, Loadout.Starter(), 9000); rig.Run(0.5);
+            var rig = OpRoom(2, 500, 2, 9000, out _);
             Assert.AreEqual(9000, rig.Host.RoomCrack());
             foreach (var p in rig.Host.Pilots) if (p.Slot != 0) p.Connected = false;
             Assert.AreEqual(500, rig.Host.RoomCrack());
         }
 
         [Test]
-        public void AHostAndAGuestAt2000_HashAlike_Over600Ticks()
+        public void RoomCrack_InAClimbRoom_IsTheHostsClimbClockAlone()   // a free raid: the guest's op meter never counts
         {
             var rig = new Rig(new NetConfig { Countdown = 0.2 });
-            rig.Host.SetLocal("Host", 1, 5, Loadout.Starter(), 2000);
-            var c = rig.Add(); c.SetLocal("Guest tok1", 1, 5, Loadout.Starter(), 2000); rig.Run(0.5);
-            rig.StartRaid();
-            Assert.AreEqual(2000, rig.SetupOf[c].CrackStart);
-            Assert.IsTrue(rig.RunUntil(() => rig.Raids[rig.Host].Tick >= 600 && rig.Raids[c].Tick >= 600, 20), "600 ticks on both");
-            Assert.AreEqual(2, rig.Raids[rig.Host].CrackdownTier, "tier 2 from the start");
-            AssertSameHashes(rig, rig.Host, c, 5);
-            Assert.AreEqual(0, rig.Desyncs);
+            rig.Host.SetLocal("Host", 1, 5, Loadout.Starter(), -1, 700);
+            var c = rig.Add(); c.SetLocal("Guest tok1", 1, 5, Loadout.Starter(), 2, 9000); rig.Run(0.5);
+            Assert.AreEqual(0, rig.Host.OpId); Assert.AreEqual(700, rig.Host.RoomCrack());
+        }
+
+        [Test]
+        public void APilotSetResend_UpdatesTheRoomsMeter()   // PushPilot after a mission: the new meter reaches the host on the next push
+        {
+            var rig = OpRoom(2, 400, 2, 600, out var c);
+            Assert.AreEqual(600, rig.Host.RoomCrack());
+            c.SetLocal("Guest tok1", 1, 5, Loadout.Starter(), 2, 2500); rig.Run(0.5);
+            Assert.AreEqual(2500, rig.Host.RoomCrack(), "the guest's PilotSet carried its new meter");
+            c.SetLocal("Guest tok1", 1, 5, Loadout.Starter(), 0, 0); rig.Run(0.5);
+            Assert.AreEqual(400, rig.Host.RoomCrack(), "the guest left its op: its meter no longer counts");
+        }
+
+        [Test]
+        public void TwoPilotsAtDifferentMeters_BuildTheRoomsMeter_AndHashAlike_Over600Ticks()
+        {
+            foreach (var (host, guest) in new[] { (2000, 500), (500, 2000) })
+            {
+                var rig = OpRoom(2, host, 2, guest, out var c);
+                rig.StartRaid();
+                Assert.AreEqual(2000, rig.Host.Setup.CrackStart); Assert.AreEqual(2000, rig.SetupOf[c].CrackStart, "both machines build at the room's meter");
+                Assert.IsTrue(rig.RunUntil(() => rig.Raids[rig.Host].Tick >= 600 && rig.Raids[c].Tick >= 600, 20), "600 ticks on both");
+                Assert.AreEqual(HlTune.CrackTierOf(2000), rig.Raids[rig.Host].CrackdownTier, "tier 3 from the start");
+                Assert.AreEqual(rig.Raids[rig.Host].CrackdownStart, rig.Raids[c].CrackdownStart);
+                AssertSameHashes(rig, rig.Host, c, 5);
+                Assert.AreEqual(0, rig.Desyncs);
+            }
         }
 
         [Test]
