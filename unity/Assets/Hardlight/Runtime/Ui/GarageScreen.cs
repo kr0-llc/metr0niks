@@ -149,19 +149,21 @@ namespace Hardlight.Runtime.Ui
         /// A part card in the column: a wide data card, art left, words right; three show, the rest scroll.
         // r3 (kr0 2026-11-21: "the right hand menu cards don't match ... we want to see the item art well"): taller cards, the item's art
         // big across each one; two show whole and the third peeks under them like P2's, the rest scroll
-        const float SW = ColW, SH = ColH, CardW = ColW - 20f, ListTop = 30f, DX = 0f;   // the list starts higher for taller rows (kr0: more of the item picture)
+        const float SW = ColW, SH = ColH, CardW = ColW - 20f, ListTop = 14f, DX = 0f;   // the list starts higher for taller rows (kr0: more of the item picture)
         public const float CardH = 120f, CardStep = 126f, ListH = 3 * CardStep + 4f, CardArtW = 400f, DetailArtW = 250f, DetailArtH = 100f;
         /// The dark fade under a card's words (top and foot), so cream words read on the art.
         public const float CardShade = 66f;
         /// How far the item art overfills a card's height (its own cream margin is cut; the item itself stays big, like P2's).
         public const float CardArtZoom = 1.12f;
+        /// The stat rows at the top of the detail block (kr0: mostly the major stats): the first row's y, the step, the bar's x and width.
+        public const float StatTop = 262f, StatStep = 30f, StatBarX = 40f, StatBarW = 240f;
         /// The item's window on the right of a part card (the words take the left).
         public const float CardArtWin = 230f;
         /// Room kept clear right of the item art for the state and rarity pills.
         public const float CardArtRight = 96f;
         public static Vector2 ColumnSize => new Vector2(ColW, ColH);
         /// The part's one line (N8): its top 9 px under the shelf's top edge, three lines tall, 500 wide from the list's right edge.
-        public const float LineTop = 166f, LineH = 84f, LineW = ColW - 30f, LineX = 0f;   // P2: the part's line in the detail block (three lines: the Bunker-buster's)
+        public const float LineTop = 152f, LineH = 84f, LineW = ColW - 30f, LineX = 0f;   // P2: the part's line in the detail block (three lines: the Bunker-buster's)
         public Text Line => line;
         /// The selected part's one line: its name and verb (or description), or the empty slot.
         public static string PartLine(PartDef sel, Slot slot) => sel == null ? $"<b>Empty</b>: nothing on the {SlotWords[(int)slot]}." : $"<b>{sel.Name}</b>: {(string.IsNullOrEmpty(sel.Verb) ? sel.Desc : sel.Verb)}";
@@ -488,30 +490,36 @@ namespace Hardlight.Runtime.Ui
             detailRarity.name = "DetailRarity";
             detailRange = HlUi.Label(Panel, "", MinText, TermCyanSoft, new Vector2(-75, 296), new Vector2(360, 26), TextAnchor.MiddleLeft);
             detailRange.name = "DetailRange";
-            var artBack = HlUi.Img(Panel, "DetailArtBack", HlUi.Panel, FacePlain, new Vector2(-130, 234), new Vector2(DetailArtW + 8, DetailArtH + 8), Mid);   // r3: the item art large
+            // kr0 2026-11-21 (desk, 23-r4): "this top of the panel should be mostly the major stats". The part rows show the item's
+            // picture, so the top is the stats: three wide bars with their numbers and the change, then power and weight
+            var artBack = HlUi.Img(Panel, "DetailArtBack", HlUi.Panel, FacePlain, new Vector2(-130, 234), new Vector2(DetailArtW + 8, DetailArtH + 8), Mid);
             detailArt = HlUi.Img(artBack.rectTransform, "DetailArt", null, Color.white, Vector2.zero, new Vector2(DetailArtW, DetailArtH), Mid); detailArt.preserveAspect = true;
+            artBack.gameObject.SetActive(false);
             bars = new HlUi.Bar[Bars.Length]; signs = new Text[Bars.Length];
             for (int i = 0; i < Bars.Length; i++)
             {
-                float y = 268 - i * 27;
-                HlUi.Label(Panel, Bars[i].ToString().ToUpperInvariant(), 24, HlUi.Paper, new Vector2(56, y), new Vector2(96, 24), TextAnchor.MiddleLeft, true).name = "Bar " + Bars[i];
-                bars[i] = HlUi.MakeBar(Panel, "", new Vector2(165, y), 110);
-                var track = (RectTransform)bars[i].Now.transform.parent; track.sizeDelta = new Vector2(110, 18);
-                bars[i].Value.text = ""; bars[i].Value.gameObject.SetActive(false); bars[i].Label.gameObject.SetActive(false);
-                signs[i] = HlUi.Label(Panel, "", MinText, HlUi.Paper, new Vector2(246, y), new Vector2(34, 24), TextAnchor.MiddleCenter, true);
+                float y = StatTop - i * StatStep;
+                HlUi.Label(Panel, Bars[i].ToString().ToUpperInvariant(), 26, HlUi.Paper, new Vector2(-172, y), new Vector2(150, 26), TextAnchor.MiddleLeft, true).name = "Bar " + Bars[i];
+                bars[i] = HlUi.MakeBar(Panel, "", new Vector2(StatBarX, y), StatBarW);
+                var track = (RectTransform)bars[i].Now.transform.parent; track.sizeDelta = new Vector2(StatBarW, 24);
+                track.GetComponent<Image>().color = PInk.Hex("2a2d3c"); bars[i].Now.color = Bars[i] == StatBar.Heat ? PInk.Hex("ff8f6b") : TermCyan;   // dark track, a bright fill that reads as a value
+                bars[i].Label.gameObject.SetActive(false);
+                var val = bars[i].Value; val.transform.SetParent(Panel, false); val.rectTransform.anchorMin = val.rectTransform.anchorMax = val.rectTransform.pivot = Mid;
+                val.rectTransform.anchoredPosition = new Vector2(196, y); val.rectTransform.sizeDelta = new Vector2(52, 28); val.alignment = TextAnchor.MiddleRight; val.fontSize = 28; val.color = HlUi.Paper; val.name = "Value " + Bars[i];
+                signs[i] = HlUi.Label(Panel, "", MinText, HlUi.Paper, new Vector2(246, y), new Vector2(38, 26), TextAnchor.MiddleCenter, true);
                 signs[i].horizontalOverflow = HorizontalWrapMode.Overflow;
             }
-            Chips = HlUi.Label(Panel, "", MinText, TermCyanSoft, new Vector2(130, 184), new Vector2(240, 24), TextAnchor.MiddleLeft, true);
+            Chips = HlUi.Label(Panel, "", 24, TermCyanSoft, new Vector2(0, 170), new Vector2(490, 26), TextAnchor.MiddleLeft, true);
             Chips.horizontalOverflow = HorizontalWrapMode.Overflow;
             line = HlUi.Label(Panel, "", MinText, HlUi.Paper, new Vector2(LineX, LineTop - LineH / 2), new Vector2(LineW, LineH), TextAnchor.UpperLeft, false, 0f);
             line.name = "Line"; line.lineSpacing = 0.86f;
-            action = HlUi.Button(Panel, PlayerWords.Fit, new Vector2(DX - 125, 57), new Vector2(250, 40), PInk.Pink, Act, 28);
-            upgrade = HlUi.Button(Panel, "UPGRADE", new Vector2(DX + 76, 57), new Vector2(136, 40), HlUi.Paper, Upgrade, MinText, false);
-            repair = HlUi.Button(Panel, "REPAIR", new Vector2(DX + 207, 57), new Vector2(118, 40), HlUi.Paper, Repair, MinText, false);
+            action = HlUi.Button(Panel, PlayerWords.Fit, new Vector2(DX - 125, 44), new Vector2(250, 40), PInk.Pink, Act, 28);
+            upgrade = HlUi.Button(Panel, "UPGRADE", new Vector2(DX + 76, 44), new Vector2(136, 40), HlUi.Paper, Upgrade, MinText, false);
+            repair = HlUi.Button(Panel, "REPAIR", new Vector2(DX + 207, 44), new Vector2(118, 40), HlUi.Paper, Repair, MinText, false);
             upgrade.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow; repair.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow;
             // r4 pass 2 (critic: the BOUGHT/FITTED line sat faint under the buttons): the result is a pill over the foot of the part's art
-            msgBack = HlUi.Img(Panel, "MsgBack", HlUi.Panel, new Color(TermPanel.r, TermPanel.g, TermPanel.b, 0.94f), new Vector2(-130, 196), new Vector2(256, 30), Mid); msgBack.raycastTarget = false;
-            msg = HlUi.Label(Panel, "", MinText, PInk.Pink, new Vector2(-130, 196), new Vector2(246, 24), TextAnchor.MiddleCenter, false, 0f);
+            msgBack = HlUi.Img(Panel, "MsgBack", HlUi.Panel, new Color(TermPanel.r, TermPanel.g, TermPanel.b, 0.94f), new Vector2(135, 296), new Vector2(250, 30), Mid); msgBack.raycastTarget = false;   // r4: on the name's row, right
+            msg = HlUi.Label(Panel, "", MinText, PInk.Pink, new Vector2(135, 296), new Vector2(240, 24), TextAnchor.MiddleCenter, false, 0f);
             msg.horizontalOverflow = HorizontalWrapMode.Overflow;   // one line (QA B4)
             HlUi.Img(Panel, "Split", null, new Color(TermCyan.r, TermCyan.g, TermCyan.b, 0.5f), new Vector2(0, ListTop + 3), new Vector2(ColW - 24, 2), Mid).raycastTarget = false;
             // the part list
@@ -771,7 +779,7 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < Bars.Length; i++)
             {
                 float va = Value(a, Bars[i]), vb = Value(b, Bars[i]);
-                bars[i].Set(va, vb, MechStats.StatMax, HigherIsBetter(Bars[i]), "");
+                bars[i].Set(va, vb, MechStats.StatMax, HigherIsBetter(Bars[i]), vb.ToString("0"));   // r4: the number beside the bar
                 int sign = Change(va, vb, HigherIsBetter(Bars[i]));
                 float d = vb - va;
                 signs[i].text = sign == 0 ? "" : (d > 0 ? "+" : "") + d.ToString("0");   // the change chip (canon "+18")
