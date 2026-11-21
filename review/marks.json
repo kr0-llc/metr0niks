@@ -2619,7 +2619,8 @@
       "submission": "sub-20261121000744-803",
       "rev": "e39c39b3",
       "at": "2026-11-20T23:24:42.658Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon: r8 stills moved to art/ui/canon/drop-splash-*-v2.jpg; game package stays in drafts/r8/game."
     },
     "art-asset-056": {
       "mark": "keep",
