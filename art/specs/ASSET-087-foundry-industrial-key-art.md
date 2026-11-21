@@ -9,7 +9,7 @@ target: key-art
 size: "1920x1080"
 format: png
 tool: hand
-model: "r1: Blender 5.3 bpy block-out (art/drafts/ASSET-087/r1/scale_study.py), Cycles CPU and Freestyle ink lines, 0 CU. r2 (not run): Gemini 3.1 image via npm run art:gemini or Scenario Nano Banana 2.1"
+model: "r1: Blender 5.3 bpy block-out (art/drafts/ASSET-087/r1/scale_study.py), Cycles CPU and Freestyle ink lines, 0 CU. r2: Scenario Nano Banana 2.1, 13 CU, art/drafts/<id>/r2-ink/ (2026-11-21)"
 credit_budget: 20
 reference_images: [art/levels/foundry-belt/canon/kit-concept-a-jsr-district-v1.jpg, art/levels/megacity/canon/power-data-v1.jpg, art/characters/tim-o/canon/turnaround-ink-v1.jpg]
 canon: []
