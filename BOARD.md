@@ -365,6 +365,49 @@ Full crew. The implementer **merges main into `claude/project-thread-u0zl01` fir
     - `Hardlight/Runtime/Feel/Tests/HardlightStopFeelTests.cs`
   - All under `unity/Assets/` except the docs.
 
+#### Implementer build note (Op Crackdown, 2026-11-21)
+
+- **Merge:** main merged (ddeeb217); docs took main's version; code and TDD took both. Versions are now save 10, code 15 and protocol 32 (main + 1).
+- **Built as planned:**
+  - **Meter:** `OpProgress.Crack` and `CampaignSave.ClimbCrack` (0 at climb level 1). `Campaign.CrackNow`, `CrackFor(op)` and `EndCrack(op, end)`. Matching is by op id only (EX-2).
+  - **Losing the op:** `LoseOp(own)` replaces LoseRaid. On a wipe, Abandon or crash it resets the op to step 0 at full armour, adds 1 to Run, and clears stops, the stall, Exposed and Crack. It keeps paid steps and the bank. `OpFlow.Lost` routes to the city map.
+  - **Stops:** Plans add 1,250 to this op's meter and set `Records.PlansLore` (8 units, `Collection.PlansLoreKey`). Expunge takes 1,000 (floor 0).
+  - **Sim:** open tiers (300, then every 750). `HlTune.CrackGroupPlan` buys up to 3 units strongest first and upgrades from tier 5, over 12 table rows. From tier 5 the scale is ×(1 + 0.08 × (tier − 4)) on health and ×(1 + 0.06 × (tier − 4)) on damage (not bosses or parts). Waves get +1 extra every 2 tiers from 6 (at most 3; walkers from 8); wave 4's go in its last group.
+  - **Removed:** the retry hold, the in-raid crash write and `InRaidCrack`.
+  - **Co-op:**
+    - PilotSet carries the pilot's op and meter; `HlGame.PilotCrack` reads them fresh on every PushPilot.
+    - `RoomCrack` is the highest meter among connected pilots of the room's op; a climb room uses the host's alone.
+    - `RoomEndedWithoutMe` and `NetEnded` call `KeepOpAfterRoomEnd`: no loss and no meter. Round 2 asked for a bank here; the plan's co-op rule says no bank, so the plan wins.
+    - A guest in a climb room touches neither meter (`CrackOpFor` = 0).
+- **Tests:**
+  - **Core:**
+    - `CampaignCrackdownTests` rewritten.
+    - `CampaignCodeTests`: v15 round-trip with 12 bytes.
+    - `VowsTests`: v9 migrates the meters to 0.
+    - `StopsTests`: a lost op is a new run.
+    - `CampaignOpSaveTests` also updated.
+  - **Hardlight:**
+    - `HardlightCrackdownTests`: tiers, the table, credits, at most 3 units, Elites alive, the scale at tiers 4/5/9, extras 0 to 3, wave 4's held extras, a silent start, tier-9 hash.
+    - `HardlightCampaignCrackdownTests` rewritten: the end meter, a death loses the op, a foreign op moves nothing, the climb clock, the room-end keep, the quitter loses, a free raid never loses, PilotCrack after a bank.
+    - `NetCoreTests`: CrackStart only; off-op, disconnected and climb-room pilots ignored; a PilotSet re-send updates RoomCrack; meters 2,000/500 and 500/2,000 hash alike over 600 ticks.
+    - `HardlightOpFlowTests`, `HardlightDefectorTests` and `HardlightUnknownStopTests` follow the new rules.
+- **Unconfirmed:**
+  - Only Core was compiled and run, under mono: 408 tests, 395 pass, and the 13 failures are the known JsonUtility stubs.
+  - Sim, Net, Runtime and all Hardlight tests were never compiled, because mcs cannot read Hardlight.Sim. The verifier owes a `unity recompile` and an EditMode run.
+  - `npm test` passes.
+- **Minimal fixes outside my claims:**
+  - Juicer files: CrackdownMeter (Label, NearNext, TickCount 8), SafehouseScreen (`Progress.Crack`; the warning now reads "for this op."), CityMapScreen, ReportScreen (`after` = `r.CrackdownPts`; its doc comment still says LoseRaid), HardlightStopFeelTests.
+  - Unclaimed files: DevConsole (help text), HardlightNightBazaarTests, HardlightMobAiFeelTests, HardlightHudLayoutTests, HardlightWave4LullTests.
+- **Open:**
+  - The default for a crash during a teammate's extract is not built: that crash still counts as lost.
+  - Re-record op replays that reach tier 5 on kr0-linux.
+  - GDD text goes to the gdd-keeper.
+  - `CommsBeat.CrackdownMax` is unused.
+- **Sim events for the juicer:** none new.
+  - Read `Raid.CrackdownStart`/`Gained`/`TierShare`/`ScaleTier`, `OpProgress.Crack`, and `HlTune.CrackTierOf`/`CrackTierAt`/`CrackTierShare`.
+  - `HlEv.CrackdownTier` stays silent at the start tier.
+  - `CrackdownDrop` B is the tier (Bulwarks can drop now).
+
 ### Campaign Crackdown: accepted, building (thread "Design campaign-wide Crackdown meter", 2026-11-21)
 
 kr0 on `q-plans-heat`: "The crackdown meter is for the whole campaign actually fix that. It's like risk of rain 2." Proposal: [design/plans/2026-11-21-campaign-crackdown.md](design/plans/2026-11-21-campaign-crackdown.md), [GDD-D154](decisions/gdd-decisions.md) (Proposed). One meter a campaign, rising only in missions by today's rules; tier thresholds 300 then every 2,500; a death keeps the points; Plans +1,000 for good (FLAGGED goes); Wipe -1,000; co-op at the host's meter. **Accepted 2026-11-21:** every 1,250 (300 to 5,300), death keeps points, Stolen plans +1,250 (one tier, kr0 follow-up card) with a trade-off warning, Expunge records -1,000. Build: full crew (Sim, save, co-op). **kr0 2026-11-21 (decision card): Stolen plans add +1,250 (one tier), not +2,500**; D154 (5) needs that number (orchestrator, Proposed amendment or gdd-keeper fold).
