@@ -5386,7 +5386,8 @@
       "submission": "sub-20261121124003-728",
       "rev": "1d33c22b",
       "at": "2026-11-21T12:38:24.418Z",
-      "done": false
+      "done": true,
+      "done_note": "Sheet to canon art/levels/foundry-belt/canon/kit-landmarks-sheet-v1.png, spec status canon, index rebuilt"
     },
     "art-asset-086": {
       "mark": "keep",
@@ -5395,7 +5396,8 @@
       "submission": "sub-20261121124003-728",
       "rev": "0c59f640",
       "at": "2026-11-21T12:38:35.856Z",
-      "done": false
+      "done": true,
+      "done_note": "Sheet to canon art/levels/foundry-belt/canon/kit-housing-sheet-v1.png, spec status canon, index rebuilt"
     },
     "q-garage-panel-layout": {
       "mark": "A Tile grid",
