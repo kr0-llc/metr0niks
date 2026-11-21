@@ -1,0 +1,657 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-21-uplink-relays-plan",
+  "date": "2026-11-21",
+  "mode": "plan",
+  "brief": {
+    "question": "Do the proposed Uplink relays (GDD-D167) with the accepted State vaults (GDD-D166) make the Uplink mission funner and motivate moving and exploring, without boring or frustrating players? Pacing of the after-wave-4 walk, route choice, splicing under fire, First Light tutorial load, co-op split with no revive, clarity of LOCKED · RELAYS n OF N, and plan Q1 to Q3.",
+    "scope": [
+      "BOARD.md#Uplink relays: plan",
+      "decisions/gdd-decisions.md#GDD-D167",
+      "BOARD.md#Undercity vaults and cameras: plan",
+      "design/gdd.md#Extraction",
+      "design/gdd.md#Crackdown",
+      "design/gdd.md#The district"
+    ],
+    "change_ref": "BOARD.md#Uplink relays: plan",
+    "budget": {
+      "max_findings": 12
+    }
+  },
+  "inputs_read": [
+    {
+      "path": "BOARD.md"
+    },
+    {
+      "path": "decisions/gdd-decisions.md"
+    },
+    {
+      "path": "design/gdd.md"
+    },
+    {
+      "path": "design/prototypes/hardlight.md"
+    },
+    {
+      "path": "tools/schemas/README.md"
+    },
+    {
+      "path": "tools/schemas/specialist-report.schema.json"
+    },
+    {
+      "path": ".claude/skills/game-feel/SKILL.md"
+    }
+  ],
+  "verdict": "concerns",
+  "summary": "Relays plus vaults give the walk to the Uplink real content and a reason to read Netsight: right direction for kr0's goal. Main risks: a lone co-op pilot can meet guards, trickle, patrols and a vault squad at once with no revive; the early splice is mostly out of reach; the loop length is unbounded at alert 3; the locked beacon pulls new pilots to a refusing terminal.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "Co-op split can stack every non-wave hunter on one lone pilot after wave 4, with no revive",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 195,
+          "quote": "Splitting is faster but a lone pilot meets a guard site alone with no revive (GDD-D152): sites stay small (2 or 3 guards, 2 response drones), and Netsight shows where the partner is."
+        },
+        {
+          "path": "BOARD.md",
+          "line": 193,
+          "quote": "The **approach trickle** (one drone every 12 s, at most 2 alive) lands 40 to 80 m ahead of the mech toward its next goal instead of along the route."
+        },
+        {
+          "path": "BOARD.md",
+          "line": 176,
+          "quote": "before the Uplink lights, patrol and squad units together stay at **5 alive**"
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 509,
+          "quote": "a downed mech stays down for the rest of the mission"
+        }
+      ],
+      "recommendation": "The 5-alive cap ends when the beacon lights, exactly when the relay walk starts. A lone pilot at a relay can face 2 or 3 guards + 2 responses + 2 trickle drones aimed at that same relay + tier patrols + a podium-vault squad (2 to 4, the vault sits by the Under relay). Add one after-wave-4 cap on non-wave hunters near one pilot (trickle + patrol + squad + relay responses, 6 alive, as wave 5's room), aim the trickle at the goal of the pilot with fewer hunters within 40 m (not the nearest mech's), and in co-op skip relay response drones while a vault squad is hunting the same pilot. Add a co-op split test: alert 3, both relays split, podium vault breached, count hunters per pilot.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "raid",
+        "beat": "after wave 4's clear, pilots split to two relays",
+        "dimension": "fairness",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "We split like Netsight said, I got swarmed at the roof relay, and now my partner finishes the op alone."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "curve": [
+          {
+            "source": "relay guards (alert 3)",
+            "alive": "3"
+          },
+          {
+            "source": "relay response drones",
+            "alive": "2"
+          },
+          {
+            "source": "approach trickle aimed at that relay",
+            "alive": "2"
+          },
+          {
+            "source": "Crackdown patrol, tier 1 to 2 after wave 4",
+            "alive": "2 to 3"
+          },
+          {
+            "source": "podium vault squad, cameras up",
+            "alive": "4 (queued before, lands at once after the cap lifts)"
+          },
+          {
+            "source": "worst case on one pilot",
+            "alive": "13 to 14"
+          }
+        ],
+        "knobs": [
+          {
+            "param": "new WalkHunterCapPerPilot (trickle+patrol+squad+relay responses within 60 m)",
+            "file": "Sim/RaidRelays.cs",
+            "now": "none",
+            "try": "6"
+          },
+          {
+            "param": "approach trickle aim",
+            "file": "Sim/RaidExtract.cs",
+            "now": "nearest mech's next goal",
+            "try": "goal of the pilot with fewer hunters within 40 m"
+          },
+          {
+            "param": "relay Garrison.Mul while a vault squad hunts that pilot",
+            "file": "Sim/RaidRelays.cs",
+            "now": "0.5",
+            "try": "0 (no responses)"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "Loop length is unbounded: relays can sit on opposite sides; alert 3's three likely exceed 90 s",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 190,
+          "quote": "70 to 130 m from the terminal, 25 to 70 m off the route line, at least 60 m apart and in different quarters seen from the terminal"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 199,
+          "quote": "relays add 45 to 90 s to the walk after wave 4 when left for last, and about 0 when spliced early"
+        },
+        {
+          "path": "design/prototypes/hardlight.md",
+          "line": 40,
+          "quote": "| Mech top speed | about 8 m/s, reached in 0.4 to 0.6 s |"
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 100,
+          "quote": "half that past wave 4 where the clock runs double."
+        }
+      ],
+      "recommendation": "Only a minimum spacing is set. Two relays 130 m out on opposite sides are 260 m apart; three in three quarters make a lap round the podium. Add a max: the walk wave-4 clear point -> relays (best order) -> terminal at most about 1.8x the direct walk plus 250 m, and test it on seeds 1 to 60 at alerts 1 and 3 so the 45 to 90 s criterion is a generator pin, not a hope. Prefer adjacent quarters over opposite ones for 2 relays.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "raid",
+        "beat": "the walk after wave 4",
+        "dimension": "pacing",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "Third relay, all the way round the back again, on the hot clock."
+        },
+        "rubric": {
+          "readable": 2,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "curve": [
+          {
+            "case": "today, direct",
+            "metres": "about 150",
+            "seconds": "about 19 walk"
+          },
+          {
+            "case": "2 relays, adjacent quarters",
+            "metres": "about 330",
+            "seconds": "about 41 walk + 6 splice + 20 to 40 guards = 70 to 90 (extra 50 to 70)"
+          },
+          {
+            "case": "2 relays, opposite quarters",
+            "metres": "about 590",
+            "seconds": "about 74 + 6 + 40 = 120 (extra about 100)"
+          },
+          {
+            "case": "alert 3, 3 relays",
+            "metres": "640 to 800",
+            "seconds": "80 to 100 + 9 + 60 = 150 to 170 (extra 130 to 150, about 0.4 tier of Crackdown)"
+          }
+        ],
+        "knobs": [
+          {
+            "param": "new RelayLoopMaxExtra (m over the direct walk)",
+            "file": "Gen/RelaySites.cs",
+            "now": "none",
+            "try": "250 (2 relays), 330 (3 relays)"
+          },
+          {
+            "param": "quarter rule for 2 relays",
+            "file": "Gen/RelaySites.cs",
+            "now": "different quarters",
+            "try": "adjacent quarters, never opposite"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "'Explore early' is mostly out of reach: relays sit near the Uplink while waves 1 to 3 pull play 150 to 300 m back",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 191,
+          "quote": "Splicing is allowed **from the drop on**, so exploring early pays off."
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 63,
+          "quote": "Waves 1 to 4 land in the band of their number, 60 to 100 m from the mechs along the way ahead, so the mission moves forward"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 196,
+          "quote": "Krew nudge once at wave 2's clear (the vault nudge has wave 1): \"relays on Netsight, splice them any time\""
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 62,
+          "quote": "wave 4's units land in three groups with a 6 s lull between"
+        }
+      ],
+      "recommendation": "At wave 2's clear the relays are bands away; the nudge says 'any time' but the only real early window is wave 4's lulls. Move the First Light relay nudge to wave 3's clear (vault nudge stays at wave 1) and pulse the nearest relay for 8 s, as the vault nudge does; place one relay on the insertion side of the terminal (toward band 4) so splicing during wave 4's lulls is real. Then 'about 0 when spliced early' is reachable.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "raid",
+        "beat": "wave 2 clear nudge; wave 4 lulls",
+        "dimension": "agency",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "It said splice any time, but they're miles ahead and the next wave is dropping."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "First Light relay nudge beat",
+            "file": "Runtime/Ui/Comms.cs",
+            "now": "wave 2 clear",
+            "try": "wave 3 clear, with an 8 s nearest-relay pulse"
+          },
+          {
+            "param": "near-side relay rule",
+            "file": "Gen/RelaySites.cs",
+            "now": "none",
+            "try": "at least one relay in the quarter facing the insertion"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "A locked beacon 'seen from anywhere' still pulls new pilots to a terminal that refuses them",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 193,
+          "quote": "**The walk after wave 4:** the beacon lights as today but locked."
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 73,
+          "quote": "then the terminal lights a beacon seen from anywhere."
+        },
+        {
+          "path": "BOARD.md",
+          "line": 191,
+          "quote": "the beacon reads UPLINK LOCKED · RELAYS n OF 2."
+        }
+      ],
+      "recommendation": "The beacon and the edge arrow to the Uplink compete with the cube trail to the relay. Make the objective line read SPLICE RELAYS n OF N while any is left (GET TO UPLINK only after), draw the beacon locked (red-grey, no cyan) and show one lit segment on the tower per spliced relay; at the locked terminal, E pulses the remaining relays on Netsight and the prompt reads LOCKED · RELAYS 1 OF 2 · NEXT 85 m. Use N, not a hard-coded 2.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "minute",
+        "beat": "wave 4 clear, the beacon lights",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I walked all the way to the big light and it just says locked."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "knobs": [
+          {
+            "param": "objective line while relays left",
+            "file": "Runtime/Ui/NetsightRelays.cs",
+            "now": "GET TO UPLINK + locked beacon",
+            "try": "SPLICE RELAYS n OF N"
+          },
+          {
+            "param": "locked terminal E press",
+            "file": "Runtime/Feel/RelayFx.cs",
+            "now": "refused",
+            "try": "refused + Netsight pulse of unspliced relays + distance"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "Roof relay asks a tutorial pilot for jet platforming on the one mission that must not stall",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 190,
+          "quote": "**Roof** (a podium tower roof the jump-jets reach from a standable cell or a skywalk next to it"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 199,
+          "quote": "First Light teaches Netsight (a new pilot finds both relays without help in under 2 min)"
+        }
+      ],
+      "recommendation": "Reachable by a jet's apex is not the same as findable by a first-time pilot. At alert 1 place Pocket and Under only; Roof joins from alert 2, where it is the best kind of variety. If kept at alert 1, mark the launch cell on Netsight and in the world.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "minute",
+        "beat": "First Light, the second relay",
+        "dimension": "fairness",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "The relay is on that roof and I can't work out how to get up there."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 2,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "knobs": [
+          {
+            "param": "kinds at alert 1",
+            "file": "Gen/RelaySites.cs",
+            "now": "any 2 of Pocket, Under, Roof",
+            "try": "Pocket + Under"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "medium",
+      "title": "Three hold-E rules in one mission: vault and terminal restart on let-go, the relay keeps",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 175,
+          "quote": "holds E for **3 s** (letting go or stepping out restarts it; two pilots do not stack)"
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 74,
+          "quote": "Letting go or stepping out of reach starts the hold over."
+        },
+        {
+          "path": "BOARD.md",
+          "line": 191,
+          "quote": "Progress is **kept** when the pilot lets go or is shoved (no drain; two pilots do not stack)."
+        }
+      ],
+      "recommendation": "Keep kept progress (Q2 yes: it is what makes a splice under fire possible and kind). But make it read: a notched ring that stays filled and visible from 60 m on the mast, the prompt HOLD E · SPLICE RELAY 40% KEPT, a soft 'latched' click on release instead of the fail sound the other holds use.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "second",
+        "beat": "releasing E mid-splice when shot",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I let go to dodge and assumed I'd lost it, so I fought the drones instead of finishing."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 2,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "relay ring style",
+            "file": "Runtime/Feel/RelayFx.cs",
+            "now": "kept ring",
+            "try": "notched ring on the mast, visible within 60 m, % in prompt"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "medium",
+      "title": "Route choice is thin with 2 relays and a trail to the nearest; offer 'any 2 of 3' from alert 3",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 199,
+          "quote": "the order is a real choice (no relay is always first)"
+        },
+        {
+          "path": "decisions/gdd-decisions.md",
+          "line": 7,
+          "quote": "2 relays on alerts 1 and 2, 3 from alert 3."
+        },
+        {
+          "path": "BOARD.md",
+          "line": 193,
+          "quote": "The **cube trail** runs from the nearest mech to the nearest unspliced relay"
+        }
+      ],
+      "recommendation": "With 2 relays solo the order is nearest-first almost always and the trail confirms it, so the choice is mostly in co-op. For Q3, an option for kr0: from alert 3 place 3 relays and need any 2 (kinds differ, so the choice is roof jet vs pocket fight vs under-deck), which adds a real decision and caps the walk; keep 2-of-2 at alerts 1 and 2. If kr0 keeps 3-of-3, GF-2's loop cap becomes required.",
+      "routes_to": "kr0",
+      "proposed": true,
+      "details": {
+        "loop_level": "raid",
+        "beat": "wave 4 clear, reading Netsight",
+        "dimension": "agency",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "There's no choice, I just follow the cubes to the closest one."
+        },
+        "rubric": {
+          "readable": 2,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "relays needed from alert 3",
+            "file": "Sim/RaidRelays.cs",
+            "now": "3 of 3",
+            "try": "2 of 3"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "low",
+      "title": "A splice pays nothing visible; early completion has no payoff beat",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 193,
+          "quote": "with today's total cube count split across the legs (no extra pay)"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 196,
+          "quote": "in the world a relay mast glows cyan within 60 m; within 4 m \"HOLD E · SPLICE RELAY\" with its kept ring."
+        }
+      ],
+      "recommendation": "No scrap is right (vaults are the scrap). Give the splice a felt beat: a cyan pulse running the Netsight link line to the tower and one tower segment lighting, seen from anywhere. If every relay is spliced before wave 4's clear, the beacon lights UPLINK OPEN with a short Krew line, so early exploring is rewarded where the player can see it.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "minute",
+        "beat": "each splice; wave 4 clear with relays done",
+        "dimension": "reward_cadence",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "I did the relays early and nothing happened."
+        },
+        "rubric": {
+          "readable": 2,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "splice beat",
+            "file": "Runtime/Feel/RelayFx.cs",
+            "now": "a line at each splice (alert 1)",
+            "try": "link-line pulse + tower segment, every alert"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-9",
+      "severity": "low",
+      "title": "Under relay at the vault colonnade can share a 4 m prompt zone with the podium vault door",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 190,
+          "quote": "**Under** (beneath the metroliner station deck or the vault colonnade)"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 174,
+          "quote": "plus the **podium vault** (the existing mark)"
+        }
+      ],
+      "recommendation": "Keep every relay at least 12 m from any vault door so one E never means two things. The pairing itself is good: a loop past the podium vault makes the walk a rich detour; keep it, just spaced.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "second",
+        "beat": "standing between podium vault and Under relay",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I meant to splice and cracked the vault, and now a squad is on me."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 2,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "min relay to vault door distance",
+            "file": "Gen/RelaySites.cs",
+            "now": "none",
+            "try": "12 m"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-10",
+      "severity": "low",
+      "title": "Q1: relays on every Undercity Uplink, not First Light only",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 203,
+          "quote": "Q1 relays every Undercity Uplink, on the climb and Sweeps too (default yes), or First Light only"
+        }
+      ],
+      "recommendation": "Default yes. First Light only would teach a mechanic the game then drops; on every Uplink with seed-varied spots and kinds, the walk differs each run, which is kr0's 'move around and explore' goal. It also slows a Sweep a little, which eases the vault Sweep pay concern. Revisit only if GF-2's loop cap is not built.",
+      "routes_to": "kr0",
+      "proposed": true,
+      "details": {
+        "loop_level": "campaign",
+        "beat": "climb and Sweep replays of the Undercity",
+        "dimension": "escalation",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "The Uplink walk is the same straight line every time."
+        },
+        "rubric": {
+          "readable": 2,
+          "responsive": 2,
+          "satisfying": 2,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-11",
+      "severity": "low",
+      "title": "A re-seated relay moves under the player with no world cue",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 194,
+          "quote": "it re-seats at its fallback cell, keeps its progress and its guards, and Netsight moves the icon (one event)."
+        }
+      ],
+      "recommendation": "Good fail-safe. Add a toast RELAY MOVED, re-lay the cube trail at once, and keep the old spot's glow for 2 s pointing to the new one, so a pilot who just dropped the deck on it sees what happened.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "minute",
+        "beat": "a collapse buries a relay",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "The relay vanished when the deck fell, is it gone?"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 2,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "re-seat cue",
+            "file": "Runtime/Feel/RelayFx.cs",
+            "now": "Netsight icon moves",
+            "try": "toast + trail re-lay + 2 s ghost glow"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "Played feel: no build, capture or sweep; every finding is on_paper. Build mode needs the verifier's captures of a solo alert-1 and a co-op alert-3 relay walk.",
+    "Guard site tuning beyond the plan's numbers (RaidGarrison behaviour, sight and gunfire wake radii) was not read in code.",
+    "Exploit angles (early splice then wave skipping, guard farming, trickle aim abuse) are exploit-hunter's.",
+    "Narrative fit of 'relay' against place.extraction-point is narrative-consistency's.",
+    "Comms line wording (lore-writer drafts) and the total First Light comms density across Crackdown tier lines, vault and relay beats.",
+    "RAG queries still wanted (no Bash): lore:ask 'relay mast Uplink node pirate broadcast', art:find 'Uplink beacon tower lights'."
+  ]
+}
