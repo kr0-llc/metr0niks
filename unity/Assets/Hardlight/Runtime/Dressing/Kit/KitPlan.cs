@@ -25,6 +25,8 @@ namespace Hardlight.Runtime.Dressing
                                           // glow material's night window schedule (_KitWin) lights it as the share rises from 16 % by day to 45 % at night
         public bool Flat;                 // K10: it faces a guarded cell under 12 m, so it draws as the flat skin (no relief)
         public int[] Cells;               // grid indices of sampled voxels behind it: the view asks the district which chunks own them
+        public bool Free;                 // view only with no voxel behind it (the H1 frontage): no Cells, never dropped by a fall
+        public bool DesktopOnly;          // not mounted on the web (KitPlan.FrontageWeb false)
     }
 
     public struct KitBuildingInfo
@@ -35,6 +37,9 @@ namespace Hardlight.Runtime.Dressing
         // the variation draws: section 13's tuple (door bay, band length, trim tone; the roof main prop waits on slice 4) and two more the
         // walls show (wall rhythm, pipe corner). K5 counts only the section 13 fields the kind's recipe draws (KitPlan.Differ).
         public int Door, BandPct, Tone, Rhythm, Pipe;
+        // housing (slice 4b): the block's mass colour (FoundryStructure drew it with the floor count, Mid), the housing rect it stands in
+        // (H 1 to 6) and its own pavement (the cells a canopy or fire escape may reach over: its HousingAt rect, or H6's lot grown 4 m)
+        public byte Mass; public int House; public Rect2 Own;
     }
 
     public sealed class KitPlanResult
@@ -43,6 +48,11 @@ namespace Hardlight.Runtime.Dressing
         public readonly List<KitBuildingInfo> Buildings = new List<KitBuildingInfo>();
         public int Skipped;               // slots left bare because the wall behind is not whole, something stands against it, or it carries a neon cell
         public int Clash;                 // K5: same-kind neighbour pairs within 32 m that still differ in fewer than 2 tuple fields (0 on every seed so far)
+        public int HousingClash;          // K5 for housing: neighbour pairs the kit's tone could not lift to 2 fields (FoundryStructure's floors and mass both equal)
+        public int FrontageRing;           // the housing mark ring (m) the overlay draws
+        public int FrontageStrips;        // view only: the H1 frontage's placed 4 m strips
+        public readonly List<KitPlan.Sight> FrontageSights = new List<KitPlan.Sight>();   // the K11 rays a frontage strip crosses (overlay, cost count)
+        public readonly List<Mark> FrontageMarks = new List<Mark>();                       // the marks whose housing ring a strip enters
         public int Dropped;               // clutter and roof slopes left out by K11 (a sight line) or K12 (a roof mark's 8 m ring)
         public bool[] Guard;              // per (x, z) cell: a street, apron, plaza, lane, rail, pad or support cell (K10)
         public int L, D;
@@ -57,11 +67,11 @@ namespace Hardlight.Runtime.Dressing
             foreach (var i in Instances)
             {
                 U(i.Piece); U((int)i.Set); U((int)i.Kind); U((int)i.Zone); U(i.Building); U(i.Face); U(i.U); U(i.W); U(i.Y); U(i.Hgt);
-                U(i.X); U(i.Z); U(i.Depth); U(i.Mass); U(i.Trim); U(i.Tone); U(i.Wrap); U(i.Variant); U(i.Join); U(i.Flat ? 1 : 0); U(i.Lit ? 1 : 0); U(i.Roll);
+                U(i.X); U(i.Z); U(i.Depth); U(i.Mass); U(i.Trim); U(i.Tone); U(i.Wrap); U(i.Variant); U(i.Join); U(i.Flat ? 1 : 0); U(i.Lit ? 1 : 0); U(i.Roll); U(i.Free ? 1 : 0); U(i.DesktopOnly ? 1 : 0);
                 if (i.Cells != null) foreach (int c in i.Cells) U(c);
             }
-            foreach (var b in Buildings) { U(b.Door); U(b.BandPct); U(b.Tone); U(b.Rhythm); U(b.Pipe); }
-            U(Skipped); U(Dropped); U(Clash);
+            foreach (var b in Buildings) { U(b.Door); U(b.BandPct); U(b.Tone); U(b.Rhythm); U(b.Pipe); U(b.Mass); U(b.House); }
+            U(Skipped); U(Dropped); U(Clash); U(HousingClash);
             return h;
         }
     }
@@ -70,7 +80,7 @@ namespace Hardlight.Runtime.Dressing
     // scale house and the control spire's base, each from its section 13 recipe. Pure and engine-free: it reads the layout FoundryGen drew and
     // its grid, writes no voxel, and draws from its own SplitMix64 stream per building (the seed folded with a constant), never the sim's, so
     // the kit on or off gives the same sim hash (K3) and one seed gives one kit (K5).
-    public static class KitPlan
+    public static partial class KitPlan
     {
         public const int North = 0, East = 1, South = 2, West = 3, Roof = 4;
         // A wall face's frame on the ground plane: the way it runs and the way it looks. Each is the north face turned a quarter (no mirror).
@@ -90,6 +100,7 @@ namespace Hardlight.Runtime.Dressing
         public const int NorthLo = 17, NorthN = 27;                      // a north light's roll: 17..43, so it is dark by day (share 0.16) and lit at night (0.45)
         public const int RingW = 4;                                      // the roof's walk ring (section 13 Roofs)
         public const byte VCap = 0, VSlope = 1;                          // sawtooth-roof-segment: the shell over the voxel tooth, the angled slope over the gap
+        public const byte VNeonPink = 4, VNeonCyan = 5;                  // bay-workshop-front: a shop neon display (housing bases only; 0 is the WinWarm display on the schedule)
         public const byte VDown = 0, VRun = 1;                           // pipe-run: a downpipe on a bay line, a run along a floor line
         public const byte VFull = 0, VSegment = 1;                       // corner-pier: street to cornice in one piece, or one band's segment where the corner is not clear
         public const int PersonnelDoor = 4;                              // a bay-loading-door 4 m wide is the personnel door (8 m: the roller door)
@@ -240,11 +251,21 @@ namespace Hardlight.Runtime.Dressing
         /// Whether a kind's recipe places doors (so the door bay shows) and a furnace band (so the band length shows).
         public static bool HasDoor(KitBuilding k) => k == KitBuilding.Hall || k == KitBuilding.Shed || k == KitBuilding.Smelter;
         public static bool HasBand(KitBuilding k) => k == KitBuilding.Hall;
+        /// Off by default; a lone false front read as a floating slab, 2026-11-21; kr0 decides. HONEST COVER CONFLICT: when on, the H1 frontage is a
+        /// free-standing view-only front with no voxel or collider, so mechs and shots pass through it; it breaks section 13 rule 2 (honest cover)
+        /// unless it becomes voxels (a Gen slice and one pin re-record) or kr0 changes the rule.
+        public static bool FrontageOn = false;
+        /// The view-only H1 frontage (KitPlan.Frontage).
+        public static bool IsFrontage(KitBuilding k) => k == KitBuilding.Frontage;
+        /// A housing block (slice 4b): a tenement or a workshop block, set H.
+        public static bool IsHousing(KitBuilding k) => k == KitBuilding.Tenement || k == KitBuilding.Workshop;
 
         /// The section 13 tuple fields two buildings of one kind differ in (K5): door bay and band length where the kind draws them, and the
-        /// trim tone. The roof main prop and its corner are not built yet (slice 4); rhythm and pipe corner vary too but are not counted.
+        /// trim tone; on housing the floor count and the mass colour (FoundryStructure's draws) and the trim tone. The roof main prop and its
+        /// corner are not built yet; rhythm and pipe corner vary too but are not counted.
         public static int Differ(in KitBuildingInfo a, in KitBuildingInfo b) =>
-            (HasDoor(a.Kind) && a.Door != b.Door ? 1 : 0) + (HasBand(a.Kind) && a.BandPct != b.BandPct ? 1 : 0) + (a.Tone != b.Tone ? 1 : 0);
+            IsHousing(a.Kind) ? (a.Mid != b.Mid ? 1 : 0) + (a.Mass != b.Mass ? 1 : 0) + (a.Tone != b.Tone ? 1 : 0)
+            : (HasDoor(a.Kind) && a.Door != b.Door ? 1 : 0) + (HasBand(a.Kind) && a.BandPct != b.BandPct ? 1 : 0) + (a.Tone != b.Tone ? 1 : 0);
 
         /// A voxel the kit never covers: neon, holo and crew colour cells keep showing (a skin over them would hide the district's own light).
         /// WinWarm is not here: the hall's and smelter's voxel furnace windows sit in the base and the furnace band row stands for them.
@@ -385,6 +406,10 @@ namespace Hardlight.Runtime.Dressing
             if (p.Smelter.W > 0 && p.Smelter.D > 0) b.Building(p.Smelter, Smelter, seed);
             if (p.ScaleHouse.W > 0 && p.ScaleHouse.D > 0) b.Building(p.ScaleHouse, ScaleHouse, seed);
             if (p.Spire.W > 0 && p.Spire.D > 0) b.Building(p.Spire, Spire, seed);
+            // the housing blocks (slice 4b), after every section 12 kind so their indices and streams leave the halls' kit as it was
+            for (int k = 0; k < f.Housing.Count; k++) b.House(f.Housing[k], OwnPavement(f, f.Housing[k]), seed);
+            // the view-only H1 frontage, last, so every building before it keeps its index and stream
+            if (FrontageOn) b.Frontage(f, seed);
             DropBlindingClutter(res, sights);
             return res;
         }
@@ -412,7 +437,7 @@ namespace Hardlight.Runtime.Dressing
             res.Instances.RemoveRange(w, res.Instances.Count - w);
         }
 
-        sealed class B
+        sealed partial class B
         {
             public VoxelGrid G; public DistrictProfile P; public KitPlanResult Res; public List<Mark> Marks;
             readonly List<int> cells = new List<int>();
@@ -569,17 +594,25 @@ namespace Hardlight.Runtime.Dressing
             // does not move) and the first with the fewest clashing neighbours wins; any clash left is counted in Clash for K5 to report.
             void Distinct(ref KitBuildingInfo info)
             {
-                int t0 = info.Tone, d0 = info.Door, b0 = (info.BandPct - 60) / 20, best = -1, bestClash = int.MaxValue;
-                for (int k = 0; k < 36 && bestClash > 0; k++)
+                // housing scores the fields still missing (2 - Differ, summed), not the clashing pairs: a pair FoundryStructure drew alike in
+                // floors and mass clashes whatever the tone, and the tone must still differ from it (one field rather than none)
+                bool house = IsHousing(info.Kind);
+                int t0 = info.Tone, d0 = info.Door, b0 = (info.BandPct - 60) / 20, best = -1, bestClash = int.MaxValue, bestScore = int.MaxValue;
+                for (int k = 0; k < 36 && bestScore > 0; k++)
                 {
                     Combo(ref info, t0, d0, b0, k);
-                    int clash = 0;
+                    int clash = 0, missing = 0;
                     foreach (var o in Res.Buildings)
-                        if (o.Kind == info.Kind && Neighbours(o.Rect, info.Rect) && Differ(o, info) < 2) clash++;
-                    if (clash < bestClash) { bestClash = clash; best = k; }
+                    {
+                        if (o.Kind != info.Kind || !Neighbours(o.Rect, info.Rect)) continue;
+                        int d = Differ(o, info);
+                        if (d < 2) { clash++; missing += 2 - d; }
+                    }
+                    int score = house ? missing : clash;
+                    if (score < bestScore) { bestScore = score; bestClash = clash; best = k; }
                 }
                 Combo(ref info, t0, d0, b0, best);
-                Res.Clash += bestClash;
+                if (IsHousing(info.Kind)) Res.HousingClash += bestClash; else Res.Clash += bestClash;
             }
 
             static void Combo(ref KitBuildingInfo info, int t0, int d0, int b0, int k)
@@ -716,6 +749,7 @@ namespace Hardlight.Runtime.Dressing
                 if ((wrap & 2) != 0 && !CornerFree(ox, oz, f, u + w, y, hgt)) wrap &= 0xFD;
                 if (flat) wrap = 0;
                 byte trim = piece == rec.Cap ? rec.CapTrim : rec.Trim;
+                if (rec.Set == KitSet.H && (piece == KitCatalog.BayShutter || piece == KitCatalog.Canopy)) trim = Ink.AwnTeal;   // the shutter curtain and the awning cloth (section 13: AwnTeal shutters)
                 Res.Instances.Add(new KitInstance
                 {
                     Piece = piece, Set = rec.Set, Kind = rec.Kind, Zone = zone, Building = index, Face = f, U = u, W = w, Y = y, Hgt = hgt,
@@ -807,9 +841,11 @@ namespace Hardlight.Runtime.Dressing
             // covers is skinned flat with the Rust roof texture, the 4 m walk ring at the roof's edge in the walk colour (VWalk) so it reads over
             // it. A deck is the recipe's top line laid on the roof (cornice or parapet, Face Roof; section 13 has no roof surface id), Hgt 0,
             // a skin thick: it stands on nothing, hides nothing and keeps the shed flat (K12). Patches: the 4 m ring rows and columns, 8 m inside.
+            // A housing roof (slice 4b) is all deck, `parapet` with the H atlas's Rust roof strip, round every tank, shack and plant voxel; no ring.
             void Decks(Rect2 r, int h)
             {
-                if (rec.Kind != KitBuilding.Hall && rec.Kind != KitBuilding.Shed) return;
+                bool house = IsHousing(rec.Kind);
+                if (rec.Kind != KitBuilding.Hall && rec.Kind != KitBuilding.Shed && !house) return;
                 if (roofRect.X0 != r.X0 || roofRect.Z0 != r.Z0 || roofCover == null || roofCover.Length != r.W * r.D) { roofRect = r; roofCover = new bool[r.W * r.D]; }
                 for (int z = r.Z0; z < r.Z1; z++) for (int x = r.X0; x < r.X1; x++) if (G.Get(x, 1 + h, z) != 0) Covered(r, x, z);
                 var xs = Cuts(r.W); var zs = Cuts(r.D);
@@ -827,7 +863,7 @@ namespace Hardlight.Runtime.Dressing
                             }
                         if (!whole) { Res.Skipped++; continue; }
                         if (!bare) continue;
-                        bool ring = xs[b] < RingW || xs[b + 1] > r.W - RingW || zs[a] < RingW || zs[a + 1] > r.D - RingW;
+                        bool ring = !house && (xs[b] < RingW || xs[b + 1] > r.W - RingW || zs[a] < RingW || zs[a + 1] > r.D - RingW);
                         Res.Instances.Add(new KitInstance
                         {
                             Piece = rec.Cap, Set = rec.Set, Kind = rec.Kind, Zone = KitZone.Roof, Building = index, Face = Roof, U = xs[b], W = x1 - x0, Y = h, Hgt = 0,

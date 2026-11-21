@@ -39,7 +39,7 @@ namespace Hardlight.Runtime.Feel
 
         // Warm far halls (reviewer round 2 should-fix 2 on Foundry kit slice 2b): under `look kitwalls warm` the kit's halls are brown
         // (DistrictView.KitWarmMass, KitWarmTrim) out to the kit ring, and past it the voxel face (kind 6) was the band's Slate, so the
-        // halls popped from brown to blue at 160 m (112 m on the web). The shader now tints kind 6 inside the hall rects toward the same
+        // halls popped from brown to blue at 160 m (96 m on the web since the 2026-11-21 budget ruling). The shader now tints kind 6 inside the hall rects toward the same
         // pair: the mass on the walls (the 8 m base keeps kind 6's 0.72 shade, as KitBaseShade), the trim on the 8 to 8.8 m belt (the
         // hall recipe's Rust trim). Fed here from LookProfile.KitWarm on every Feed and every LookProfile.Changed: two global vectors, no
         // keyword, no variant, no material. Off (slate): alpha 0 and the face is exactly as before.

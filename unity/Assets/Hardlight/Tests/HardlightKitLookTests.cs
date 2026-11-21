@@ -103,10 +103,81 @@ namespace Hardlight.Tests
             StringAssert.Contains("/ " + HlLook.KitWinSwitch.ToString("0.00", inv) + ")", s);
             StringAssert.Contains("lerp(1.0, " + HlLook.KitWinNightGain.ToString("0.0", inv) + ", saturate(_HlNeon.x))", s);
             StringAssert.Contains("i.color.a * (255.0 / 254.0)", s);
-            StringAssert.Contains("_EmissionColor.rgb * kitE * (_KitWin > 0.5 ? fogKeep : 1.0)", s, "off: the emission exactly as before");
+            StringAssert.Contains("float3 emis = _EmissionFromVertex > 0.5 ? i.color.rgb * _EmissionColor.rgb : _EmissionColor.rgb;", s, "off: the emission exactly as before");
+            StringAssert.Contains("c += emis * kitE * (_KitWin > 0.5 ? fogKeep : 1.0)", s);
             int kb = s.IndexOf("if (_KitWin > 0.5)", System.StringComparison.Ordinal), ke = s.IndexOf("Light L = GetMainLight", kb, System.StringComparison.Ordinal);
             Assert.That(kb, Is.GreaterThan(0)); Assert.That(ke, Is.GreaterThan(kb));
             Assert.That(s.Substring(kb, ke - kb), Does.Not.Contain("_Time"), "hash only: both co-op machines light the same panes");
+        }
+
+        // ---- one glow material (Foundry kit budget ruling, architect 2026-11-21, item 3): furnace amber, lit windows and both shop-neon
+        // hues share one HlInkLit material; _EmissionFromVertex 1 reads the HDR emission from the vertex rgb times the material's grey gain.
+        /// The glow material's gain (its _EmissionColor, set raw with SetVector so it is not gamma-converted): the brightest channel of
+        /// today's neon emission is GammaToLinear(1.7) = 3.39 (KitNeon: SetColor of c x BoardPalette.Glow 1.7 in a linear project).
+        const float GlowGain = 3.4f;
+        /// The C# twin the implementer writes per glow vertex: the linear HDR emission over the gain, alpha the pane's roll (255 always lit).
+        static Color32 GlowVertex(Color hdrLinear, byte alpha) =>
+            new Color32(B(hdrLinear.r), B(hdrLinear.g), B(hdrLinear.b), alpha);
+        static byte B(float v) => (byte)Mathf.Clamp(Mathf.RoundToInt(v / GlowGain * 255f), 0, 255);
+        /// The shader half: emission = vertex rgb x _EmissionColor.rgb; albedo hue = vertex rgb over its largest channel.
+        static Vector3 Emis(Color32 v) => new Vector3(v.r, v.g, v.b) / 255f * GlowGain;
+        static Vector3 Hue(Color32 v) { var c = new Vector3(v.r, v.g, v.b) / 255f; return c / Mathf.Max(Mathf.Max(c.x, c.y), Mathf.Max(c.z, 1f / 255f)); }
+        static Color Raw(uint k) => new Color(((k >> 16) & 255) / 255f, ((k >> 8) & 255) / 255f, (k & 255) / 255f);
+
+        [Test]
+        public void InkLit_EmissionFromVertex_IsAMaterialFloat_NoKeyword_OffIsToday()
+        {
+            var s = File.ReadAllText(Lit);
+            int cb = s.IndexOf("CBUFFER_START(UnityPerMaterial)", System.StringComparison.Ordinal), ce = s.IndexOf("CBUFFER_END", cb, System.StringComparison.Ordinal);
+            Assert.That(s.IndexOf("float _EmissionFromVertex;", cb, System.StringComparison.Ordinal), Is.InRange(cb, ce), "in UnityPerMaterial: SRP batcher safe");
+            StringAssert.Contains("_EmissionFromVertex (\"Glow hue from vertex colour", s);
+            StringAssert.Contains("\", Float) = 0", s.Substring(s.IndexOf("_EmissionFromVertex (", System.StringComparison.Ordinal)), "off by default");
+            // off: the albedo multiplies the raw vertex colour and the emission is _EmissionColor, exactly as before
+            StringAssert.Contains("float3 vtx = i.color.rgb;", s);
+            StringAssert.Contains("if (_EmissionFromVertex > 0.5) vtx = vtx / max(max(vtx.r, vtx.g), max(vtx.b, 1.0 / 255.0));", s);
+            StringAssert.Contains("float3 albedo = _BaseColor.rgb * tex * lerp(float3(1, 1, 1), vtx, _UseVertexColor);", s);
+            StringAssert.Contains("float3 emis = _EmissionFromVertex > 0.5 ? i.color.rgb * _EmissionColor.rgb : _EmissionColor.rgb;", s);
+            // no keyword, no variant: the same eight keyword pragmas as before (ForwardLit 7, DepthNormals 1), none for emission
+            int pragmas = 0, at = 0;
+            while ((at = s.IndexOf("#pragma multi_compile", at, System.StringComparison.Ordinal)) >= 0) { pragmas++; at++; }
+            Assert.That(pragmas, Is.EqualTo(8));
+            Assert.That(s, Does.Not.Contain("shader_feature"));
+            Assert.That(s, Does.Not.Contain("_EMISSION"));
+            var m = new Material(Shader.Find("Hardlight/InkLit"));
+            try { Assert.IsTrue(m.HasProperty("_EmissionFromVertex")); Assert.AreEqual(0f, m.GetFloat("_EmissionFromVertex"), "a new material is off: today's look"); }
+            finally { Object.DestroyImmediate(m); }
+        }
+
+        [Test]
+        public void GlowVertex_CarriesAmberPinkAndCyan_AtTodaysEmission()
+        {
+            // today: the amber glow is _EmissionColor = KitAmber (gain 1, linear); the neons are SetColor(c x 1.7), stored as (c x 1.7).linear
+            var amber = DistrictView.KitAmber.linear;
+            var pink = (Raw(Ink.Rgb[Ink.NeonPink]) * BoardPalette.Glow(Ink.NeonPink)).linear;
+            var cyan = (Raw(Ink.Rgb[Ink.NeonCyan]) * BoardPalette.Glow(Ink.NeonCyan)).linear;
+            Assert.That(Mathf.Max(pink.r, Mathf.Max(pink.g, pink.b)), Is.LessThanOrEqualTo(GlowGain), "the gain holds the brightest neon channel");
+            Assert.That(Mathf.Max(cyan.r, Mathf.Max(cyan.g, cyan.b)), Is.LessThanOrEqualTo(GlowGain));
+            foreach (var (name, hdr, albedoToday) in new[] { ("amber", amber, DistrictView.KitAmber.linear), ("pink", pink, Raw(Ink.Rgb[Ink.NeonPink]).linear), ("cyan", cyan, Raw(Ink.Rgb[Ink.NeonCyan]).linear) })
+            {
+                var v = GlowVertex(hdr, HlLook.KitAlwaysLit);
+                var e = Emis(v);
+                // 8-bit steps of 3.4 / 255 = 0.013: every channel within one step of today's emission
+                Assert.That(e.x, Is.EqualTo(hdr.r).Within(0.014f), name + " r"); Assert.That(e.y, Is.EqualTo(hdr.g).Within(0.014f), name + " g"); Assert.That(e.z, Is.EqualTo(hdr.b).Within(0.014f), name + " b");
+                // the lit albedo takes the emission's own hue at full brightness (under a glow of 1 to 3.4 the albedo hardly shows); today's
+                // neon albedo was c.linear, a little off its HDR emission's hue (cyan's g most: gamma on c x 1.7 is not hue-preserving), logged
+                var h = Hue(v); var eh = new Vector3(hdr.r, hdr.g, hdr.b) / Mathf.Max(hdr.r, Mathf.Max(hdr.g, hdr.b));
+                Assert.That((h - eh).magnitude, Is.LessThan(0.03f), name + " hue");
+                var t = new Vector3(albedoToday.r, albedoToday.g, albedoToday.b); t /= Mathf.Max(t.x, Mathf.Max(t.y, t.z));
+                Debug.Log($"glow {name}: vertex {v}, albedo hue drift from today {(h - t).magnitude:0.000}");
+                Assert.That((h - t).magnitude, Is.LessThan(0.2f), name + ": same hue family as today's albedo");
+                Assert.AreEqual(1f, HlLook.KitWindowOn(v.a, 0f), name + ": always lit by day"); Assert.AreEqual(1f, HlLook.KitWindowOn(v.a, 1f), name + ": and by night");
+            }
+            // side by side the three stay three: crew pink and cyan never read as the furnace amber
+            var hp = Hue(GlowVertex(pink, 255)); var hc = Hue(GlowVertex(cyan, 255)); var ha = Hue(GlowVertex(amber, 255));
+            Assert.Greater((hp - ha).magnitude, 0.4f); Assert.Greater((hc - ha).magnitude, 0.8f); Assert.Greater((hp - hc).magnitude, 0.8f);
+            // a scheduled window keeps its roll in alpha and the amber in rgb: rgb and alpha are independent
+            var w = GlowVertex(amber, HlLook.KitRollAlpha(30));
+            Assert.AreEqual(HlLook.KitRollAlpha(30), w.a); Assert.AreEqual(GlowVertex(amber, 255).r, w.r);
         }
 
         [Test]

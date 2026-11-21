@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Hardlight.Tests
 {
     // The Foundry kit, slice 3: the landmarks, view only, in replace mode (design/plans/2026-11-20-foundry-city-kit.md sections 1, 2 and 4 row 3;
-    // design/city-planning.md section 13 check K7; art/specs/ASSET-082-foundry-landmarks.md). One rule per test: where each landmark stands (K7),
+    // design/city-planning.md section 13 check K7; art/specs/ASSET-085-foundry-landmarks.md). One rule per test: where each landmark stands (K7),
     // the GLBs fit their footprints and the budget, the view takes the replaced voxels out of the columns and puts them back when a chunk under a
     // landmark breaks, the LOD rings, the casters, the hologram, `look kit off`, the State colours, and the pending spire top.
     public sealed class HardlightFoundryLandmarkTests

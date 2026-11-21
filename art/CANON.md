@@ -99,6 +99,7 @@ Not canon yet. Do not use as reference.
 | ASSET-048 | [Juggernaut (boss) Tripo part meshes](specs/ASSET-048-juggernaut-meshes.md) | review | `faction.government` `enemy.juggernaut` |
 | ASSET-064 | [Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)](specs/ASSET-064-loadout-tree-explorer.md) | spec | `frame.breaker` `frame.longshot` `char.spooky-j` `place.garage` |
 | ASSET-085 | [Foundry Belt landmarks (Blender-scripted smelter stack, cooling tower, ladle gantry, State booth, spire top, conveyor bridge)](specs/ASSET-085-foundry-landmarks.md) | review | `place.the-city` `faction.government` |
+| ASSET-086 | [Foundry Belt city kit, housing set h (tenement and workshop block walls, base fronts, piers, caps, roof deck, canopy, fire escape and the H trim atlas)](specs/ASSET-086-foundry-housing-set.md) | review | `place.the-city` `faction.crew` |
 
 ## Retired
 

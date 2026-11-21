@@ -8,7 +8,7 @@ using RInk = Hardlight.Gen.Ink;
 
 namespace Hardlight.Runtime
 {
-    /// <summary>The Foundry landmarks the kit can mount (ASSET-082; design/city-planning.md section 13 ids, but `spire-top`, which is pending).</summary>
+    /// <summary>The Foundry landmarks the kit can mount (ASSET-085; design/city-planning.md section 13 ids, but `spire-top`, which is pending).</summary>
     public enum LandmarkKind : byte { SmelterStack, CoolingTower, LadleGantry, SpireTop, ConveyorBridge, StateBooth }
 
     /// <summary>Where one landmark mesh stands and which voxels it replaces (world metres; boxes are cells x0..x1-1, y0..y1-1, z0..z1-1).</summary>
@@ -34,7 +34,7 @@ namespace Hardlight.Runtime
         /// <summary>Plan section 2: at most 8 landmark shadow casters; the triangle budget per LOD.</summary>
         public const int MaxCasters = 8;
         public static readonly int[] TriBudget = { 8000, 3000, 800 };
-        /// <summary>The cooling tower GLB's reference size (ASSET-082): 34 m across, 50 m tall; each tower scales to its own draws.</summary>
+        /// <summary>The cooling tower GLB's reference size (ASSET-085): 34 m across, 50 m tall; each tower scales to its own draws.</summary>
         public const float TowerRefD = 34f, TowerRefH = 50f, BridgeModule = 4f;
         /// <summary>`spire-top` is not a section 13 id (section 13 has `control-spire` for the whole building): placed, flagged pending until kr0 names it.</summary>
         public static bool IsPending(string id) => id == "spire-top";
@@ -157,7 +157,7 @@ namespace Hardlight.Runtime
         public static Vector3 ToWorld(LandmarkPlace lp, Vector3 local) => lp.Pivot + Quaternion.Euler(0f, lp.Yaw, 0f) * Vector3.Scale(local, lp.Scale);
     }
 
-    // Kit plan slice 3: the Foundry landmarks in replace mode (plan section 1; ASSET-082, the scripted GLBs in Art/Meshes/FoundryKit/Landmarks
+    // Kit plan slice 3: the Foundry landmarks in replace mode (plan section 1; ASSET-085, the scripted GLBs in Art/Meshes/FoundryKit/Landmarks
     // through HlMeshRefs). Each landmark mesh stands over the voxels FoundryLandmarks.Place says it replaces, and those voxels are left out of the
     // column meshes while it stands (the PlazaKit pattern: a KitMount in `kit` with no root of its own, so PlazaHide takes the cells out and
     // MountPlazaKit's restart never destroys this file's objects). The sim keeps every voxel for collision, sight and breaking. When any chunk

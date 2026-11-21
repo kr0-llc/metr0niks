@@ -10,7 +10,10 @@ namespace Hardlight.Runtime.Dressing
     public enum KitZone : byte { Base, Middle, Top, Roof }
     // The section 12 kinds the kit dresses (slice 2): halls, the flank shed, the smelter, the weigh-gate's scale house and the control spire's
     // base. Cooling towers, gantries and the spire top are landmarks (slice 3); the depot is a yard, not a mass.
-    public enum KitBuilding : byte { Hall, Shed, Smelter, ScaleHouse, Spire }
+    // Slice 4b adds the housing blocks FoundryStructure builds (H1 to H6, design/city-planning.md section 13 Housing): tenements and
+    // workshop blocks, set H, on the H material and the H atlas (ASSET-086).
+    // Frontage: the view-only H1 street front (KitPlan.Frontage; coordinator's decision 2026-11-21, pending kr0).
+    public enum KitBuilding : byte { Hall, Shed, Smelter, ScaleHouse, Spire, Tenement, Workshop, Frontage }
     // How KitMeshes builds a piece in code until its .glb exists (slice 2): None = no mesh yet.
     public enum KitShape : byte { None, Panel, Plated, Framed, Pier, Run, Cap, Pipe, Post }
 
@@ -33,6 +36,7 @@ namespace Hardlight.Runtime.Dressing
     {
         // ---- the grid (section 13 "Grid"; every number a tunable)
         public const int Bay = 4, Floor = 4, HallBase = 8, TopBand = 4, CornerMin = 2, CornerMax = 4;
+        public const int HouseFloor = 3, HouseBase = 4;   // housing: 3 m floors over a 4 m base (section 13 Grid), the top band takes the rest
         public const int ClearUnder = 12;                 // K10: nothing hangs lower than this over a street, apron, plaza, lane, rail or pad cell
         public const float Skin = 0.02f, MaxRelief = 0.5f;  // a skin sits this proud of the voxel face; a D piece's relief cap unless its row says more
 
@@ -41,8 +45,15 @@ namespace Hardlight.Runtime.Dressing
         public const int BayTri0 = 80, BayTri1 = 16, PierTri0 = 120, PierTri1 = 24, RoofTri0 = 40, RoofTri1 = 12, ClutterTri0 = 150, ClutterTri1 = 0;
         public const int RingTrisDesktop = 600000, RingTrisWeb = 320000;
         public const int RenderersDesktop = 48, RenderersWeb = 32, DrawCallsDesktop = 200, DrawCallsWeb = 120, Passes = 3;   // lit, depth-normals, ink mask
-        public const int InstancesPerChunk = 600, WallInstances = 16000, MaxMaterials = 6;
+        // the budget ruling (architect 2026-11-21): slices 1, 2 and 4 hold at most these draw calls, leaving 12 / 24 for slice 3's landmarks
+        // and 18 / 26 for slice 5 under the 120 / 200 rows
+        public const int DrawCallsWebTarget = 90, DrawCallsDesktopTarget = 150;
+        // MaxMaterials: the row's makeup, one per set (F, H, St, I), one glow, one tag decal; KitMaterials: what slices 1, 2 and 4 use (F, H, glow)
+        public const int InstancesPerChunk = 600, WallInstances = 16000, MaxMaterials = 6, KitMaterials = 3;
+        // the mesh memory row: the resident peak (every chunk's LOD1 + the LOD0 inside the LOD0 ring and slack + the GLB sources), both builds
         public const int MeshBytesMax = 12 * 1024 * 1024;
+        // the texture memory row (plan s2): the kit's trim atlases, desktop and WebGL
+        public const int TextureBytesDesktop = 24 * 1024 * 1024, TextureBytesWeb = 6 * 1024 * 1024;
         // What a merged kit vertex costs: position 12 + normal 12 + colour 4 + uv 8 bytes; a quad is 4 vertices and 6 indices, 2 bytes an index
         // while a chunk's mesh stays at 65,535 vertices or fewer and 4 above (DistrictView.MergeKit switches to UInt32). The plan's 24 bytes
         // counted the position and the colour only.
@@ -51,7 +62,9 @@ namespace Hardlight.Runtime.Dressing
         public static int IndexBytesFor(long vertices) => vertices > IndexWideOver ? IndexBytesWide : IndexBytes;
         /// Bytes of merged mesh data for a triangle count (a quad is 2 triangles and 4 vertices).
         public static long MeshBytes(long triangles) => triangles * 2 * VertexBytes + triangles * 3 * IndexBytes;
-        public const float Lod0Desktop = 64f, Lod1Desktop = 160f, Lod0Web = 48f, Lod1Web = 112f, LodSlack = 4f;
+        // Lod1Web 96 (was 112): the budget ruling's fallback (c), applied 2026-11-21 when the 8 m lattice with slack counted 93 web draw calls
+        // (seed 1) over the 90 target; past 96 m the voxel face is the impostor on the web
+        public const float Lod0Desktop = 64f, Lod1Desktop = 160f, Lod0Web = 48f, Lod1Web = 96f, LodSlack = 4f;
         public const int LodNone = 2;
 
         /// The LOD a kit chunk draws at a distance (metres, eye to the chunk's box on the ground plane): 0, 1 or LodNone (the voxel face
@@ -88,10 +101,10 @@ namespace Hardlight.Runtime.Dressing
             Win(D("bay-window-pair", S(KitSet.F), KitShape.Framed, 0.3f, 0.08f, 0.7f, false, BayTri0, BayTri1)),   // two narrow windows on one sill (kr0's id)
             D("bay-furnace-band", S(KitSet.F), KitShape.Framed, 0.4f, 0.1f, 0.5f, true, BayTri0, BayTri1),
             D("bay-blank-base", S(KitSet.F), KitShape.Panel, 0.45f, 0.12f, 0f, false, BayTri0, BayTri1),             // bay-blank at the 8 m base, with its plinth (kr0's id)
-            D("bay-shutter", S(KitSet.H)),
+            D("bay-shutter", S(KitSet.H), KitShape.Framed, 0.4f, 0.1f, 0.6f, false, BayTri0, BayTri1),                     // a roller shutter on a housing base (ASSET-086; its curtain AwnTeal)
             D("bay-loading-door", S(KitSet.F), KitShape.Framed, 0.5f, 0.1f, 0.75f, false, BayTri0, BayTri1),
             D("bay-loading-door-4", S(KitSet.F), KitShape.Framed, 0.5f, 0.1f, 0.75f, false, BayTri0, BayTri1),       // the 4 m personnel door bay (kr0's id)
-            D("bay-workshop-front", S(KitSet.H)),
+            Win(D("bay-workshop-front", S(KitSet.H), KitShape.Framed, 0.3f, 0.08f, 0.6f, false, BayTri0, BayTri1)),        // a shopfront: its display is a lit window (WinWarm on the schedule, or shop neon)
             D("bay-plated", S(KitSet.F, KitSet.H), KitShape.Plated, 0.3f, 0.1f, 0.5f, false, BayTri0, BayTri1),
             D("corner-pier", All, KitShape.Pier, 0.5f, 0.15f, 0f, false, PierTri0, PierTri1),
             D("pier-buttress", S(KitSet.F, KitSet.I)),
@@ -111,7 +124,7 @@ namespace Hardlight.Runtime.Dressing
             Pk(WallClut(D("pipe-stack", S(KitSet.F, KitSet.I), KitShape.Pipe, 0.3f, 0.05f, 0f, false, ClutterTri0, ClutterTri1))),   // a riser one floor tall on a bay line (section 13 row; pack, CC0)
             D("cable-bundle", S(KitSet.H, KitSet.F)),
             D("sign-arm", S(KitSet.H)),
-            D("fire-escape", S(KitSet.H)),
+            Clut(D("fire-escape", S(KitSet.H), KitShape.Panel, FireEscapeOut, 0.05f, 0f, false, ClutterTri0, ClutterTri1)),   // one floor of a fire escape, 1.5 m out (its section 13 row); tenements, one a face
             D("balcony-cage", S(KitSet.H)),
             St("ladle-gantry", S(KitSet.F)),
             St("smelter-stack", S(KitSet.F)),
@@ -133,12 +146,14 @@ namespace Hardlight.Runtime.Dressing
 
         /// How far the canopy stands out of the wall: section 13's 2 m, over margin cells only.
         public const float CanopyOut = 2f;
+        /// How far a fire escape stands out of the wall (its section 13 row: 1.5 m), over a housing lot's own pavement only.
+        public const float FireEscapeOut = 1.5f;
 
         public static readonly int BayBlank = IndexOf("bay-blank"), BayWindow = IndexOf("bay-window"), BayFurnaceBand = IndexOf("bay-furnace-band"), BayLoadingDoor = IndexOf("bay-loading-door"),
             BayPlated = IndexOf("bay-plated"), CornerPier = IndexOf("corner-pier"), Parapet = IndexOf("parapet"), Cornice = IndexOf("cornice"),
             SawtoothRoofSegment = IndexOf("sawtooth-roof-segment"), PipeRun = IndexOf("pipe-run"),
             BayWindowPair = IndexOf("bay-window-pair"), BayBlankBase = IndexOf("bay-blank-base"), BayLoadingDoor4 = IndexOf("bay-loading-door-4"), PipeRunH = IndexOf("pipe-run-h"),
-            Canopy = IndexOf("canopy"), WallAc = IndexOf("wall-ac"), PipeStack = IndexOf("pipe-stack"), CanopyPost = IndexOf("canopy-post"), DoorMetalSide = IndexOf("door-metal-side");
+            Canopy = IndexOf("canopy"), BayShutter = IndexOf("bay-shutter"), BayWorkshopFront = IndexOf("bay-workshop-front"), FireEscape = IndexOf("fire-escape"), WallAc = IndexOf("wall-ac"), PipeStack = IndexOf("pipe-stack"), CanopyPost = IndexOf("canopy-post"), DoorMetalSide = IndexOf("door-metal-side");
 
         /// True for an id section 13 lists (K15): the kit places no other piece.
         public static bool InSection13(int index) => index >= 0 && index < Section13;
