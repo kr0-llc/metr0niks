@@ -159,6 +159,10 @@ Not claimed yet; each needs a thread (the coordinator orders them with the sprin
 
 ## Plans
 
+### Campaign Crackdown: proposal (thread "Design campaign-wide Crackdown meter", 2026-11-21)
+
+kr0 on `q-plans-heat`: "The crackdown meter is for the whole campaign actually fix that. It's like risk of rain 2." Proposal: [design/plans/2026-11-21-campaign-crackdown.md](design/plans/2026-11-21-campaign-crackdown.md), [GDD-D154](decisions/gdd-decisions.md) (Proposed). One meter a campaign, rising only in missions by today's rules; tier thresholds 300 then every 2,500; a death keeps the points; Plans +1,000 for good (FLAGGED goes); Wipe -1,000; co-op at the host's meter. Waiting on kr0: desk `q-crack-pace`, `q-crack-death`, `q-crack-plans`, `q-crack-wipe`. **Build: full crew, not started; no files claimed.** Do not touch Stops or Crackdown code until the weak-point Unity run on kr0-linux reports. The GDD Crackdown section is unchanged until kr0 accepts.
+
 ### Unknown "?" stops: plan (architect, 2026-11-20; thread "Make animated Safehouse chapel art")
 
 [GDD-D153](decisions/gdd-decisions.md) **Accepted with kr0's change** (Review Desk sub-20261120215752-890, `q-unknown-nodes` answered). Full crew (save format, `Sim/`, economy, new mechanic), solo first, three slices in order; units are Hardlight (`unity/Assets/Hardlight`) and Core (`unity/Assets/Core`). Load `metr0niks-unity`; `unity:ui-ugui` for the screens.
