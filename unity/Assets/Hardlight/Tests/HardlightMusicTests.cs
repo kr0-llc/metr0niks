@@ -54,13 +54,45 @@ namespace Hardlight.Tests
                 Assert.IsNotNull(MusicPlan.File(c), c.ToString());
                 Assert.IsTrue(System.IO.File.Exists($"Assets/Hardlight/Resources/{MusicPlan.Folder}{MusicPlan.File(c)}.mp3"), c.ToString());
             }
-            Assert.IsTrue(System.IO.File.Exists("Assets/Hardlight/Resources/HlAudio/Music/music-netsight.mp3"));
         }
 
-        [Test] public void NetsightDucksTheRaidTrack_AndFadesTheLayerIn()
+        [Test] public void NetsightMuffles_OpenAtRest_ClosedAtFull_AndNeverJumps()
         {
-            Assert.AreEqual(1f, MusicPlan.DuckGain(0f)); Assert.AreEqual(0f, MusicPlan.LayerGain(0f));
-            Assert.Less(MusicPlan.DuckGain(1f), 0.6f); Assert.Greater(MusicPlan.LayerGain(1f), 0.3f);
+            Assert.AreEqual(MusicPlan.OpenCutoff, MusicPlan.CutoffHz(0f), 0.01f);
+            Assert.LessOrEqual(MusicPlan.CutoffHz(1f), 1000f); Assert.GreaterOrEqual(MusicPlan.CutoffHz(1f), 600f);
+            float prev = MusicPlan.CutoffHz(0f);
+            for (int i = 1; i <= 100; i++) { float c = MusicPlan.CutoffHz(i / 100f); Assert.LessOrEqual(c, prev); prev = c; }
+        }
+
+        [Test] public void NetsightPitchDropsGently_AndTheDuckIsSmall()
+        {
+            Assert.AreEqual(1f, MusicPlan.PitchAt(0f), 1e-5f);
+            Assert.Less(MusicPlan.PitchAt(1f), 1f); Assert.Greater(MusicPlan.PitchAt(1f), 0.9f);
+            Assert.AreEqual(1f, MusicPlan.DuckGain(0f)); Assert.GreaterOrEqual(MusicPlan.DuckGain(1f), 0.75f); Assert.Less(MusicPlan.DuckGain(1f), 1f);
+        }
+
+        [Test] public void NetsightLayerIsSilentAtRest_AndSubtleAtFull()
+        {
+            Assert.AreEqual(0f, MusicPlan.LayerGain(0f));
+            Assert.Greater(MusicPlan.LayerGain(1f), 0.05f); Assert.LessOrEqual(MusicPlan.LayerGain(1f), 0.2f);
+        }
+
+        [Test] public void BreathEaseMovesTowardTheTarget_WithoutOvershoot()
+        {
+            float b = 0f;
+            for (int i = 0; i < 10; i++) { float n = MusicPlan.EaseBreath(b, 1f, 0.016f); Assert.Greater(n, b); Assert.LessOrEqual(n, 1f); b = n; }
+            Assert.Less(b, 0.7f);
+        }
+
+        [Test] public void NetsightBlipsAreDeterministic_NonSilent_AndQuiet()
+        {
+            var x = NetsightBlips.Samples(); var y = NetsightBlips.Samples();
+            Assert.AreEqual(NetsightBlips.Rate * NetsightBlips.Seconds, x.Length);
+            float peak = 0f; int active = 0;
+            for (int i = 0; i < x.Length; i++) { Assert.AreEqual(x[i], y[i]); float m = Mathf.Abs(x[i]); if (m > peak) peak = m; if (m > 0.01f) active++; }
+            Assert.Greater(peak, 0.1f); Assert.Less(peak, 0.95f);
+            Assert.Less(active, x.Length / 4);                       // sparse: mostly silence
+            Assert.AreEqual(0f, x[x.Length - 1]); Assert.AreEqual(0f, x[0]);   // the loop seam is silent
         }
 
         [Test] public void EveryDistrictHasAName_AndLevelsClamp()

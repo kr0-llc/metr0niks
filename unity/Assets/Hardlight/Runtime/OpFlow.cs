@@ -94,26 +94,29 @@ namespace Hardlight.Runtime
         public static string ComingSoonLine(int id)
         {
             var k = ViewlessKinds(id);
-            return k == null ? null : $"Coming soon: the {k} {(k.Contains(" and ") ? "raids are" : "raid is")} not in this build yet";
+            return k == null ? null : $"Coming soon: the {k} {(k.Contains(" and ") ? "missions are" : "mission is")} not in this build yet";
         }
 
-        // Why an op cannot start yet, for the city map and the Start button, or null when it can (Ops.Startable). Not built kinds are named.
+        // Why an op cannot start yet, for the city map and the Start button, or null when it can (Ops.Startable). GDD-D153 (1): an op whose
+        // district is not built names the district; otherwise the not built kinds are named.
         public static string NotBuiltLine(int id)
         {
+            var def = Ops.Get(id); if (def == null) return null;
+            if (!Ops.DistrictBuilt(def.District)) return $"not built yet (the {Name(def.District)} district)";
             var kinds = Ops.UnbuiltKinds(id);
             return kinds == null ? null : $"not built yet ({kinds})";
         }
 
-        // The line under the map when no op beyond First Light can start: what unlocks the rest.
-        public const string NextOpsLine = "The next ops unlock when the Bazaar stall and the Salvage yard are built.";
+        // The line under the map when no op beyond the built districts can start: what unlocks the rest.
+        public const string NextOpsLine = "The next ops open as their districts are built.";
 
         public static string Name(StepKind k)
         {
             switch (k)
             {
                 case StepKind.Uplink: return "Uplink raid";
-                case StepKind.Bazaar: return "Bazaar stall";
-                case StepKind.Salvage: return "Salvage yard";
+                case StepKind.Strike: return "Sabotage";   // GDD-D151: the Strike mission type reads Sabotage
+                case StepKind.Unknown: return "Unknown";   // GDD-D153 (11): UNKNOWN as its label, "?" on the route; the type shows only on arrival
                 default: return k.ToString();
             }
         }
@@ -159,7 +162,7 @@ namespace Hardlight.Runtime
             return RaidSeed(opSeed, s.Step);
         }
 
-        // The step this pilot's own op plays next, or None when the current step is a rest stop or no op is in progress.
+        // The step this pilot's own op plays next, or None when the current step is an Unknown stop or no op is in progress.
         public static OpStamp Current(Campaign c)
         {
             var op = c.CurrentOp; var k = c.CurrentStep;
@@ -181,6 +184,7 @@ namespace Hardlight.Runtime
                 if (p.IsDone(Ops.FirstLight)) return Drop.CityMap;
                 if (c.StartOp(Ops.FirstLight, seed) != null) return Drop.CityMap;
             }
+            if (c.CurrentOp != null && !Ops.DistrictBuilt(c.CurrentOp.District)) return Drop.CityMap;   // GDD-D153 (1): an op in an unbuilt district (a hand-made code) goes to the map, where it can be left
             if (c.CurrentOp != null && Ops.Startable(c.CurrentOp.Id) && !Playable(c.CurrentOp.Id)) return Drop.CityMap;   // review 2026-11-18: a viewless op (op 2) goes to the map note, even from its rest stop
             if (c.AtRestStop) return Drop.RestStop;
             stamp = Current(c);
@@ -203,13 +207,8 @@ namespace Hardlight.Runtime
 
         static OpStamp StampAt(int id, int step, RulesProfile rules = null) { var op = Ops.Get(id); return new OpStamp { OpId = id, Step = step, Kind = op.Route[step], Alert = AlertAt(rules ?? RulesProfile.Default, op, step) }; }
 
-        // The alert an op's step runs at: the op's own, SalvageAlertUp higher right after a Salvage yard (Campaign.AlertNow's rule).
-        public static int AlertAt(RulesProfile rules, OpDef op, int step)
-        {
-            int a = op.Alert;
-            if (step > 0 && op.Route[step - 1] == StepKind.Salvage) a += rules.SalvageAlertUp;
-            return Math.Max(1, Math.Min(rules.MaxAlert, a));
-        }
+        // The alert an op's step runs at: the op's own (Campaign.AlertNow's rule; the Salvage yard's +1 left with the yard, GDD-D153).
+        public static int AlertAt(RulesProfile rules, OpDef op, int step) => Math.Max(1, Math.Min(rules.MaxAlert, op.Alert));
 
         // The op step the room says it plays, checked on every machine (exploit-hunter EX-8, 6a review M2): a known op, a raid step on its
         // route of that kind, the alert that step runs at, and the raid level the setup built (the alert, capped at MaxLevel). Anything else
@@ -230,7 +229,7 @@ namespace Hardlight.Runtime
             var p = c.Progress; if (!room.IsOp || p == null || c.Save.InRaid) return;
             if (p.InOp)
             {
-                if (p.Op == room.OpId && c.AtRestStop && p.Step + 1 == room.Step) c.LeaveRestStop();
+                if (p.Op == room.OpId && c.AtRestStop && p.Step + 1 == room.Step) c.LeaveRestStop(true);   // a co-op stop is a Chapel (GDD-D153 (10)); leaving it closes its solo choice (EX-1)
                 return;
             }
             if (room.Step == 0 && p.IsUnlocked(room.OpId) && !p.IsDone(room.OpId)) c.StartOp(room.OpId, seed);
@@ -256,10 +255,10 @@ namespace Hardlight.Runtime
             // GDD-D135: the boards torn bank into Records.Torn as in CampaignExtensions.Advance (QA-1, 2026-11-18: an op raid banked 0); GDD-D136:
             // a pilot who is down at the extract banks no tally, like no scrap and no crate (CampaignExtensions: down ? 0 : torn).
             int torn = m.Dead ? 0 : raid.Stats.Total(p).Propaganda;
-            CampaignExtensions.Collected(raid, idx, out int cuts, out int seen);   // GDD-D140, GDD-D141: the collections (0 when down or a dev raid)
+            CampaignExtensions.Collected(raid, idx, out int cuts, out int killed);   // GDD-D140, GDD-D141: the collections (0 when down or a dev raid)
             return new RaidResult
             {
-                Scrap = m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, BestCombo = bestCombo, CrateItem = m.CrateItem, Propaganda = torn, PropCuts = cuts, Seen = seen,
+                Scrap = m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, BestCombo = bestCombo, CrateItem = m.CrateItem, Propaganda = torn, PropCuts = cuts, Killed = killed,
                 ArmorEnd = m.Armor, OpId = s.OpId, OpStep = s.Step, Kind = s.Kind, Present = present,
             };
         }
@@ -279,18 +278,18 @@ namespace Hardlight.Runtime
             note = null;
             var p = c.Progress;
             bool firstLightBefore = p != null && p.IsDone(Ops.FirstLight);
-            if (!alive) { res.Scrap = 0; res.CrateItem = 0; res.Propaganda = 0; res.PropCuts = 0; res.Seen = 0; res.ArmorEnd = Math.Max(1f, res.ArmorEnd); }   // died in the raid: nothing unbanked comes out, the pilot still moves on
+            if (!alive) { res.Scrap = 0; res.CrateItem = 0; res.Propaganda = 0; res.PropCuts = 0; res.Killed = 0; res.ArmorEnd = Math.Max(1f, res.ArmorEnd); }   // died in the raid: nothing unbanked comes out, the pilot still moves on
             if (OwnStep(c, s))
             {
                 note = c.CompleteRaid(res);
-                if (!alive) note = "down at the extract: the team's win moves your op on, but you bank nothing from this raid" + (note != null && note.StartsWith("not present") ? " (" + note + ")" : "");
+                if (!alive) note = "down at the extract: the team's win moves your op on, but you bank nothing from this mission" + (note != null && note.StartsWith("not present") ? " (" + note + ")" : "");
                 if (!p.InOp) return p.IsDone(s.OpId) ? OpAfter.CityMap : OpAfter.Garage;
                 return c.AtRestStop ? OpAfter.RestStop : OpAfter.Garage;
             }
             if (s.IsOp && (p == null || !p.IsUnlocked(s.OpId))) { res.Scrap = 0; res.CrateItem = 0; res.PropCuts = 0; }   // nothing banked: no new-poster pay either
             note = c.CompleteRaid(res);
             if (s.IsOp && (p == null || !p.IsUnlocked(s.OpId))) note = $"op {s.OpId} isn't open on your map: nothing banked";
-            if (CreditNode(c, s, res.Present)) note = (note == null ? "" : note + "; ") + $"op {s.OpId}'s uplink node taken";
+            if (CreditNode(c, s, res.Present)) note = (note == null ? "" : note + "; ") + $"UPLINK TAKEN · {OpName(s.OpId)}";
             return !firstLightBefore && p != null && p.IsDone(Ops.FirstLight) ? OpAfter.CityMap : OpAfter.Garage;
         }
 

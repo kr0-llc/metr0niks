@@ -181,7 +181,7 @@ namespace Hardlight.Sim
         // inside ShoulderR, each pushed straight out ShoulderPush m in ShoulderPushTime s (siege treads: the damage, no push). A stagger or a Blackout
         // cancels the tell. Then ShoulderCd (ShoulderCdRage enraged), counted from the tell; the count starts again from 0. Live once it lands (Dread):
         // the Uplink and the wave-3 overpass Juggernaut, never the Warden. Every number the architect's, a tunable.
-        public const float ShoulderNear = 9f, ShoulderRise = 8f /* review round 1: was 4; a jet hop inside the tell is still hit, only a roof is out of reach */, ShoulderDwell = 2.0f, ShoulderDrain = 2f;
+        public const float ShoulderNear = 9f, ShoulderRise = 12f /* exploit audit EX-5: was 8 (round 1: 4); every jet hop is hit (a jet peaks near 11 m), only a 14 m roof is out of reach */, ShoulderDwell = 2.0f, ShoulderDrain = 2f;
         public const float ShoulderTell = 0.7f, ShoulderR = 9.5f, ShoulderDmg = 16f, ShoulderPush = 16f, ShoulderPushTime = 0.35f;
         public const float ShoulderCd = 6f, ShoulderCdRage = 4f;
     }

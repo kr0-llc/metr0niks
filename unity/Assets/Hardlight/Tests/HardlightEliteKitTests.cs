@@ -377,6 +377,48 @@ namespace Hardlight.Tests
             Assert.IsTrue(ev3); Assert.AreEqual(0f, e.K.LockT); Assert.AreEqual(HlElite.LockCd, e.K.LockCd, 2 * Dt);
         }
 
+        [Test]
+        public void APerfectHeavy_InTheSpearTell_CancelsIt_AndTheNextThrowWaitsSpearEvery()
+        {
+            var r = Level(2); var e = Elite(r, 20f, spear: true);
+            Run(r, 10, null);
+            Assert.AreEqual(EState.Spear, e.State);
+            r.hitEnemy(e, 10, -1, HitKind.Heavy, Grade.Perfect);
+            Assert.AreNotEqual(EState.Spear, e.State); Assert.IsFalse(e.K.Locked);
+            Assert.AreEqual(HlElite.SpearEvery, e.K.SpearCd, 1e-4f);
+            int thr = 0, last = (int)((HlElite.SpearEvery - 0.5f) / Dt);
+            Run(r, last, (t, ev) => { if (ev.A == e.Id && ev.Type == HlEv.SpearThrow) thr++; });
+            Assert.AreEqual(0, thr, "no throw before SpearEvery");
+        }
+
+        [Test]
+        public void ABlackout_InTheSpearTell_IsACancelledTell_NoThrowBeforeSpearEvery()
+        {
+            var r = Level(2); var e = Elite(r, 20f, spear: true);
+            Run(r, 10, null);
+            Assert.AreEqual(EState.Spear, e.State);
+            r.Blackouts.Add(new Blackout { Id = 99, X = e.X, Z = e.Z, T = HlTune.BlackoutTime, Hit = new List<int>() });
+            int thr = -1;
+            Run(r, 1, null);
+            Assert.That(e.Off, Is.GreaterThan(0)); Assert.IsFalse(e.K.Locked);
+            Assert.AreEqual(HlElite.SpearEvery, e.K.SpearCd, 2 * Dt);
+            Run(r, (int)((HlElite.SpearEvery - 0.5f) / Dt), (t, ev) => { if (ev.A == e.Id && ev.Type == HlEv.SpearThrow && thr < 0) thr = t; });
+            Assert.AreEqual(-1, thr, "no throw before SpearEvery, though it reboots in range and in sight");
+        }
+
+        [Test]
+        public void ASpearShove_IntoAWall_DuringASurge_SlamsOnce()
+        {
+            var r = Level(2); var m = r.Mechs[0]; var e = Surger(r, 10f);
+            int wx = (int)Math.Floor(m.X - HlTune.MechRadius - 3f), fy = (int)Math.Floor(m.Y);
+            r.District.Grid.FillBox(wx - 2, fy, (int)m.Z - 6, wx + 1, fy + 20, (int)m.Z + 6, 1);
+            e.State = EState.Surge; e.T = 1f; e.K.SurgeUsed = true;
+            SpearAt(r, m, 99);   // another Elite's spear shoves it west into the wall while the surge draws it east
+            int slams = 0; float d = 0;
+            Run(r, 12, (t, ev) => { if (ev.Type == HlEv.SpearSlam) { slams++; d = ev.V; } });
+            Assert.AreEqual(1, slams); Assert.AreEqual(8f, d, 1e-3f);
+        }
+
         // ---- spear spin
 
         static float Taken(EState s, float fromX, float fromZ, HitKind kind)

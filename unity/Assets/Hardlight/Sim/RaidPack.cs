@@ -33,6 +33,9 @@ namespace Hardlight.Sim
         // Review round 1: PkT while lurking is the seconds seen there (to LurkMax); PkHeld: it holds a back-off point in sight; PkMX, PkMZ: where the
         // mech stood when the spot or point was picked; LurkCd: seconds before it may lurk again after giving up. Hashed for walkers.
         public bool PkHeld; public float PkMX, PkMZ, LurkCd;
+        // Exploit audit 2026-11-20: PkHp: its HP last lurking tick (EX-1: a hit from the mech it hides from makes it re-hide at once); PkHunt: the mech
+        // (Idx + 1, 0 none) it left its lurk to hunt (EX-4: a grounded mech it saw within LurkSwitchR). Hashed for walkers.
+        public float PkHp; public int PkHunt;
         /// <summary>GDD-D149: on a drone a walker pack called, the mech's Idx + 1 (0 none). Hashed when set.</summary>
         public int PackOf;
         /// <summary>GDD-D149 view hook: the walker is lurking out of sight or backing off from a mech on a roof.</summary>
@@ -45,6 +48,7 @@ namespace Hardlight.Sim
     {
         public int LastRamAt = -100000;                    // GDD-D149: the tick the last walker ram tell at this mech began (starts are PackRamGap apart)
         public float PackCallT = HlTune.PackCallAfter;     // GDD-D149: seconds of lurking pack left before its pack calls drones (hashed when not the default)
+        public int PackCalls;                              // GDD-D152: pack calls made this wave (reset by beginWave; hashed when above 0)
     }
 
     public sealed partial class Raid
@@ -72,7 +76,7 @@ namespace Hardlight.Sim
         int packCount(Mech p)
         {
             int n = 0;
-            foreach (var d in Enemies) if (d.Alive && !d.Dropping && packWalker(d) && huntTarget(d) == p) n++;
+            foreach (var d in Enemies) if (d.Alive && !d.Dropping && packWalker(d) && huntOf(d) == p) n++;
             return n;
         }
 
@@ -94,14 +98,18 @@ namespace Hardlight.Sim
             float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
             if (b.Pk >= 3)
             {
+                bool hurt = b.Hp < b.PkHp && b.LastBy == p.Idx; b.PkHp = b.Hp;
                 if (b.DownT >= HlTune.RoofClear) return lurkEnd(b, p, dist, dt);
-                if (think && packCount(p) < 2) { packOff(b); return false; }                       // the last of the pack never lurks: it hunts
+                int rays = 0;
+                if (think && lurkSwitch(b, p, ref rays)) { packOff(b); return false; }            // EX-4: a grounded mech in sight near it: it hunts that one
+                if (b.Elite || (think && packCount(p) < 2)) { packOff(b); return false; }          // the last of the pack never lurks: it hunts (EX-2: nor an Elite)
                 if (dist > HlTune.LurkHold && mechMoved(b, p)) { packOff(b); return false; }      // the mech walked off over the roofs: follow the flow
-                lurkTick(b, p, dist, think, dt);
+                if (hurt) { rehide(b, p); think = false; }                                       // EX-1: hit by the mech it hides from: a new spot at once
+                lurkTick(b, p, dist, think, dt, rays);
                 if (b.PkT >= HlTune.LurkMax) { packOff(b); b.LurkCd = HlTune.LurkRest; return false; }   // seen too long: it gives up and hunts
                 return true;
             }
-            if (b.UpT >= HlTune.RoofAfter && dist <= HlTune.LurkHold && think && b.LurkCd <= 0 && packCount(p) >= 2)
+            if (b.UpT >= HlTune.RoofAfter && dist <= HlTune.LurkHold && think && b.LurkCd <= 0 && !b.Elite && packCount(p) >= 2)   // EX-2: an Elite never lurks
             {
                 startLurk(b, p);
                 lurkTick(b, p, dist, false, dt);
@@ -130,7 +138,7 @@ namespace Hardlight.Sim
             foreach (var d in Enemies)
             {
                 if (!d.Alive || d.Dropping || d.Pk >= 3 || !packWalker(d)) continue;
-                if (d != self && huntTarget(d) != p) continue;
+                if (d != self && huntOf(d) != p) continue;
                 packBuf.Add(d);
             }
             if (!packBuf.Contains(self)) packBuf.Add(self);
@@ -179,6 +187,7 @@ namespace Hardlight.Sim
         void startLurk(Enemy b, Mech p)
         {
             if (b.K != null) gunStop(b);
+            b.PkT = 0; b.PkHp = b.Hp;                      // EX-3: the seen clock starts with the lurk and runs across every spot until it ends
             int rays = 0;
             if (!seekLurk(b, p, ref rays)) backOff(b, p);
             PackRaysPeak = Math.Max(PackRaysPeak, rays);
@@ -204,7 +213,7 @@ namespace Hardlight.Sim
                 if (Los(ex, ey, ez, cx, fl + b.H * 0.6f, cz)) continue;
                 bool fresh = b.Pk != 3 || Dist2(cx, cz, b.PkX, b.PkZ) > 1f;
                 b.Pk = 3; b.PkX = cx; b.PkZ = cz; b.PkHeld = false; b.PkMX = p.X; b.PkMZ = p.Z;
-                if (fresh) { b.PkT = 0; Emit(HlEv.SquadMove, b.Id, 5, cx, fl, cz); }   // a new spot: its own sight clock (the view cue only on a new spot)
+                if (fresh) Emit(HlEv.SquadMove, b.Id, 5, cx, fl, cz);   // the view cue only on a new spot (EX-3: the seen clock runs on)
                 return true;
             }
             return false;
@@ -219,15 +228,72 @@ namespace Hardlight.Sim
             if (fresh) Emit(HlEv.SquadMove, b.Id, 5, b.PkX, b.Y, b.PkZ);
         }
 
+        // EX-1: hit by the mech it hides from: a new hidden spot LurkStep off at once; none, and it was holding a point in sight or backing off: it
+        // runs to the building's base under the mech (the roof's edge hides it); else it backs off to LurkFar.
+        void rehide(Enemy b, Mech p)
+        {
+            int rays = 0;
+            bool held = b.Pk == 4 || b.PkHeld;
+            if (!seekLurk(b, p, ref rays))
+            {
+                if (!held) backOff(b, p);
+                else
+                {
+                    b.Pk = 3; b.PkX = p.X; b.PkZ = p.Z; b.PkHeld = false; b.PkMX = p.X; b.PkMZ = p.Z;
+                    Emit(HlEv.SquadMove, b.Id, 5, p.X, b.Y, p.Z);
+                }
+            }
+            PackRaysPeak = Math.Max(PackRaysPeak, rays);
+        }
+
+        // EX-4 (co-op): on a think, the nearest other mech that stands on the ground (not RoofRise above the walker's floor) within LurkSwitchR and in
+        // its sight: it leaves the lurk and hunts that mech (PkHunt) while it lives and stays within LurkHold. One ray per mech in range.
+        bool lurkSwitch(Enemy b, Mech p, ref int rays)
+        {
+            Mech best = null; float bd = HlTune.LurkSwitchR * HlTune.LurkSwitchR;
+            foreach (var q in Mechs)
+            {
+                if (q == p || q.Dead || !q.Grounded || q.Y - b.Y >= HlTune.RoofRise) continue;
+                float d = Dist2(q.X, q.Z, b.X, b.Z);
+                if (d > bd || rays >= HlTune.LurkRays - 1) continue;
+                rays++;
+                if (!Los(b.X, b.Y + b.H * .6f, b.Z, q.X, q.Y + Move.ChestY, q.Z)) continue;
+                best = q; bd = d;
+            }
+            if (best == null) return false;
+            b.PkHunt = best.Idx + 1;
+            return true;
+        }
+
+        // The walker's hunt target: the mech it left a lurk for (EX-4) while that one lives and is within LurkHold, else the usual (huntTarget).
+        Mech huntOf(Enemy b)
+        {
+            if (b.PkHunt > 0 && b.PkHunt <= Mechs.Count)
+            {
+                var q = Mechs[b.PkHunt - 1];
+                if (!q.Dead && Dist2(q.X, q.Z, b.X, b.Z) <= HlTune.LurkHold * HlTune.LurkHold) return q;
+            }
+            return huntTarget(b);
+        }
+
+        /// <summary>loaderAI's target: huntOf, dropping a PkHunt that no longer holds.</summary>
+        Mech packTarget(Enemy b)
+        {
+            var q = huntOf(b);
+            if (b.PkHunt > 0 && (q == null || q.Idx != b.PkHunt - 1)) b.PkHunt = 0;
+            return q;
+        }
+
         // A lurking tick: no shots, no ram; on a think, check the spot is still hidden (one ray) and look again if not; backing off, stop once
         // LurkFar off or out of sight (one ray). Then walk (to the spot, or straight away), or stand facing the mech.
-        void lurkTick(Enemy b, Mech p, float dist, bool think, float dt)
+        void lurkTick(Enemy b, Mech p, float dist, bool think, float dt, int rays0 = 0)
         {
             if (b.K != null) gunStop(b);
             float ex = p.X, ey = p.Y + Move.EyeHeight, ez = p.Z;
+            PackRaysPeak = Math.Max(PackRaysPeak, rays0);
             if (think)
             {
-                int rays = 1;
+                int rays = rays0 + 1;
                 bool seen = Los(ex, ey, ez, b.X, b.Y + b.H * 0.6f, b.Z);   // one ray at the walker itself (at its spot, the spot's own test)
                 if (b.Pk == 3)
                 {
@@ -307,7 +373,8 @@ namespace Hardlight.Sim
         void packCall(Mech p, Enemy caller)
         {
             int n = Math.Min(HlTune.PackCallSize, HlTune.PackCallMax - packCalledAlive(p)), W = District.Grid.W, D = District.Grid.D;
-            if (n <= 0) return;
+            if (n <= 0 || p.PackCalls >= HlTune.PackCallsPerWave) return;   // GDD-D152: at most PackCallsPerWave calls a wave
+            p.PackCalls++;
             for (int i = 0; i < n; i++)
             {
                 float a = Rng.Float() * DetMath.TwoPi, rr = Rng.Range(HlTune.PackCallLo, HlTune.PackCallHi);
@@ -322,7 +389,7 @@ namespace Hardlight.Sim
 
         void HashPack(ref StateHasher h, Enemy e)
         {
-            if (e.Kind == EnemyKind.Walker) { h.U(0x9AC4); h.U(e.Pk); h.F(e.PkX); h.F(e.PkZ); h.F(e.PkT); h.F(e.UpT); h.F(e.DownT); h.U((ulong)(e.PkMech + 1)); h.B(e.PkHeld); h.F(e.PkMX); h.F(e.PkMZ); h.F(e.LurkCd); }
+            if (e.Kind == EnemyKind.Walker) { h.U(0x9AC4); h.U(e.Pk); h.F(e.PkX); h.F(e.PkZ); h.F(e.PkT); h.F(e.UpT); h.F(e.DownT); h.U((ulong)(e.PkMech + 1)); h.B(e.PkHeld); h.F(e.PkMX); h.F(e.PkMZ); h.F(e.LurkCd); h.F(e.PkHp); h.U((ulong)e.PkHunt); }
             if (e.PackOf != 0) { h.U(0x9ACC); h.U((ulong)e.PackOf); }
         }
 
@@ -330,6 +397,7 @@ namespace Hardlight.Sim
         {
             h.U(0x9A3D); h.U((ulong)(uint)p.LastRamAt);
             if (p.PackCallT != HlTune.PackCallAfter) h.F(p.PackCallT);
+            if (p.PackCalls > 0) { h.U(0x9A3E); h.U((ulong)p.PackCalls); }
         }
     }
 }

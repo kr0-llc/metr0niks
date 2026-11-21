@@ -26,6 +26,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [feedback/synthetic/2026-11-20-foundry-kit-slice-2-review.md](feedback/synthetic/2026-11-20-foundry-kit-slice-2-review.md) | Reviewer: Foundry kit slice 2 |
 | [feedback/synthetic/tech-artist/2026-11-20-foundry-kit-slice-2-look.md](feedback/synthetic/tech-artist/2026-11-20-foundry-kit-slice-2-look.md) | Tech-artist look review: Foundry kit slice 2 (trim share, line hierarchy, glow, far match), ranked changes |
 | [research/2026-11-20-quaternius-downtown-megakit.md](research/2026-11-20-quaternius-downtown-megakit.md) | Quaternius Downtown City MegaKit (CC0, kr0's download): contents, grid (2 m modules, 3 and 4 m floors), triangles, style, what fits the Foundry kit as clutter and housing, import rules |
+| [research/2026-11-20-terminology-audit.md](research/2026-11-20-terminology-audit.md) | Terminology audit: what the GDD glossary was missing, six word questions for kr0, and the code and UI strings that disagree with the glossary |
 | [research/2026-11-20-cyberpunk-metropolis-kit.md](research/2026-11-20-cyberpunk-metropolis-kit.md) | Real cyberpunk metropolises (Hong Kong, Kowloon, Chongqing, Shenzhen, Tokyo, Ruhr) and the three game directions, distilled into rules for the Foundry Belt modular kit |
 | [research/2026-11-16-project-desk-plan.md](research/2026-11-16-project-desk-plan.md) | Project Desk plan: the Review Desk as a web app on kr0's PC (Cloudflare Tunnel and Access), git as the marks' source of truth, notify chain, parity checklist, milestones M0 to M5, open questions |
 | [tools/rag/README.md](tools/rag/README.md) | The RAG and lore system: corpus, retrieval, context packs, NPC profiles and flags, critic, eval |
@@ -74,6 +75,8 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/README.md](art/README.md) | Metr0niks art workflow: spec, generate, review, canon |
 | [art/bible.md](art/bible.md) | Metr0niks art bible: Grime Micro style, palette, shapes, scale |
 | [art/audio/music/canon/README.md](art/audio/music/canon/README.md) | Canon music: the twelve tracks kr0 kept 2026-11-20 (eleven game cues and music-eleven, not wired yet), where each plays |
+| [art/audio/sfx/canon/README.md](art/audio/sfx/canon/README.md) | Canon sound effects: the sounds kr0 kept 2026-11-20; the game still synthesises them until a clip table is wired |
+| [art/audio/music/bank/README.md](art/audio/music/bank/README.md) | Music bank: ink prototype tracks kr0 kept 2026-11-20 but held out of the game (candidates for ? nodes or a radio) |
 | [art/hardlight/web-page/index.html](art/hardlight/web-page/index.html) | The Metr0niks web page and dashboard look (WebGL template, loading screen, phone message, error card, funnel): captures at 1280, 1920, 1024, 390 px |
 | [art/hardlight/web-textures/index.html](art/hardlight/web-textures/index.html) | Web build texture shrink: WebGL-only 1024/512 px override, download 134.8 MB to 72.8 MB, before and after crops (script `tools/web/webgl-texture-sizes.py`) |
 | [art/hardlight/meshes/MESH-RUNBOOK.md](art/hardlight/meshes/MESH-RUNBOOK.md) | Runbook: concept art to a jointed 3D mesh with pivots (ball and socket rule, critic gates, joint measuring, canon comparison loop); written for smaller or local models |
@@ -191,6 +194,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [design/gdd-template.md](design/gdd-template.md) | GDD template |
 | [design/gdd.md](design/gdd.md) | Metr0niks GDD: the game (Hardlight) as it plays |
 | [tools/web/README.md](tools/web/README.md) | Web stack: build.sh, serve.mjs and its API, the local-only dashboard, feedback:pull, the data folder and the surface field, auto deploy of main (autodeploy.sh, systemd units, releases, rollback) |
+| [tools/desk/README.md](tools/desk/README.md) | Project Desk M1: the Review Desk read only at full size on kr0's PC (npm run desk, 127.0.0.1:4317), /media allowlist and thumbnails, Cloudflare Access JWT check, pull loop, systemd user unit |
 | [tools/web/systemd/](tools/web/systemd/) | systemd user units for the web server, dashboard and auto deploy timer (copies of what runs in ~/.config/systemd/user) |
 | [tests/web/deploy-check.mjs](tests/web/deploy-check.mjs) | Auto deploy decisions: changed paths, retries, Editor cap, keep 3 releases, link swap |
 | [design/plans/2026-11-20-foundry-city-kit.md](design/plans/2026-11-20-foundry-city-kit.md) | Foundry Belt city kit build plan: kit meshes as a view layer over the voxel district, the performance budget for desktop and WebGL, the Blender asset pipeline, five slices (slice 1 view only), risks, questions for kr0; TDD-D52 |

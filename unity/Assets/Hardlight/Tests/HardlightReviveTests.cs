@@ -21,7 +21,7 @@ namespace Hardlight.Tests
 
         static Raid Pair(int level = 1)
         {
-            var r = new Raid(HlTune.Seed, 2, true, HlTune.Seed, null, null, level);
+            var r = new Raid(HlTune.Seed, 2, true, HlTune.Seed, null, null, level, null, ReviveOn);   // GDD-D152: the rule path, on
             r.Dev.God = true; r.Dev.Freeze = true;
             return r;
         }
@@ -29,9 +29,26 @@ namespace Hardlight.Tests
         static void Down(Mech m) { m.Dead = true; m.Armor = 0; m.Ring = -1; }
 
         // Wave n is running with nothing left: the next tick clears it.
-        static void EmptyWave(Raid r, int n) { r.DevJumpWave(n); r.Queue.Clear(); r.ClearEnemies(); r.Events.Clear(); }
+        static void EmptyWave(Raid r, int n) { r.DevJumpWave(n); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear(); }   // Held: wave 4's later groups (wave 4 lull)
 
         static HlEvent? Find(List<HlEvent> evs, HlEv t) { foreach (var e in evs) if (e.Type == t) return e; return null; }
+
+        // GDD-D152: with the default rules there is no revive; a down partner stays down even when the survivor holds the price.
+        [TestCase(1)] [TestCase(4)]
+        public void DefaultRules_ClearNeverRevives_EvenWhenTheSurvivorHoldsThePrice(int wave)
+        {
+            var r = new Raid(HlTune.Seed, 2, true, HlTune.Seed, null, null, 1);
+            r.Dev.God = true; r.Dev.Freeze = true;
+            Assert.IsFalse(r.Rules.ReviveAtClear, "off by default");
+            EmptyWave(r, wave);
+            Down(r.Mechs[1]); r.Mechs[0].Scrap = 100;
+            var evs = Step(r);
+            Assert.IsNotNull(Find(evs, HlEv.WaveCleared), "the wave cleared this tick");
+            Assert.IsTrue(r.Mechs[1].Dead, "still down after the clear of wave " + wave);
+            Assert.AreEqual(100, r.Mechs[0].Scrap, "nobody paid");
+            Assert.IsNull(Find(evs, HlEv.Revived)); Assert.IsNull(Find(evs, HlEv.ReviveShort), "no revive line either");
+            Assert.AreEqual(0, r.Stats.Total(0).Revives);
+        }
 
         [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)]
         public void Clear_OfWaves1To4_RevivesTheDownPartnerWhenTheSurvivorHoldsThePrice(int wave)
@@ -162,7 +179,7 @@ namespace Hardlight.Tests
         [Test]
         public void Solo_NeverRevives()
         {
-            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed); r.Dev.God = true;
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, rules: ReviveOn); r.Dev.God = true;
             Down(r.Mechs[0]); r.Mechs[0].Scrap = 100;
             r.reviveCheck();
             Assert.IsTrue(r.Mechs[0].Dead); Assert.AreEqual(100, r.Mechs[0].Scrap); Assert.AreEqual(0, r.Events.Count);
@@ -196,7 +213,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheRichestLivingPilotPays()
         {
-            var r = new Raid(HlTune.Seed, 3, true, HlTune.Seed); r.Dev.God = true; r.Dev.Freeze = true; EmptyWave(r, 1);
+            var r = new Raid(HlTune.Seed, 3, true, HlTune.Seed, rules: ReviveOn); r.Dev.God = true; r.Dev.Freeze = true; EmptyWave(r, 1);
             Down(r.Mechs[0]); r.Mechs[1].Scrap = 45; r.Mechs[2].Scrap = 60;
             Step(r);
             Assert.IsFalse(r.Mechs[0].Dead);

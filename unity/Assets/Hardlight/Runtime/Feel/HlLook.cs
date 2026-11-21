@@ -219,7 +219,8 @@ namespace Hardlight.Runtime.Feel
         {
             float w = neon ? HlDayNight.Windows(t) : 0f, post = neon ? HlDayNight.Post(t) : 0f;
             // the base desaturation (-18 at night) lives in the ink pass under neon (emissive exempt), in the Volume otherwise
-            Shader.SetGlobalVector(NeonId, new Vector4(w, neon ? 1f + v.Saturation / 100f : 1f, post, 0f));
+            bool flat = LookProfile.Flat;   // the flat look keeps true colours: no base desaturation, in the ink pass or the Volume
+            Shader.SetGlobalVector(NeonId, new Vector4(w, neon && !flat ? 1f + v.Saturation / 100f : 1f, post, 0f));
             Shader.SetGlobalFloat(WinSeedId, winSeed);
             if (neonPost == null) neonPost = new HlNeonPost();
             var pv = v;
@@ -227,6 +228,7 @@ namespace Hardlight.Runtime.Feel
             var profile = vol != null ? vol.sharedProfile : null;
             float sat = neon ? 0f : v.Saturation;
             if (!writeSat && profile != null && profile.TryGet(out ColorAdjustments ca0)) sat = ca0.saturation.value;   // ink v1 day: the Volume keeps InkGrade's value
+            if (flat) sat = 0f;
             neonPost.Apply(profile, pv, !low, !low, sat);
         }
 
@@ -267,7 +269,7 @@ namespace Hardlight.Runtime.Feel
         bool appliedV2;
         static readonly int FocusId = Shader.PropertyToID("_HlFocus"), FadeId = Shader.PropertyToID("_HlFade"),
             LineId = Shader.PropertyToID("_HlLine"), SkyId = Shader.PropertyToID("_HlSky"),
-            InkV2Id = Shader.PropertyToID("_HlInkV2"), PaperTexId = Shader.PropertyToID("_HlPaperTex"), CelId = Shader.PropertyToID("_HlCel");
+            InkV2Id = Shader.PropertyToID("_HlInkV2"), PaperTexId = Shader.PropertyToID("_HlPaperTex"), CelId = Shader.PropertyToID("_HlCel"), FlatId = Shader.PropertyToID("_HlFlat"), FlatShadowId = Shader.PropertyToID("_HlFlatShadow");
 
         public void Init(HlRunner r)
         {
@@ -292,7 +294,8 @@ namespace Hardlight.Runtime.Feel
             paperTex = MakePaper(512);
             if (outlineMat != null) outlineMat.SetTexture(PaperTexId, paperTex);
             pass = new InkOutlinePass(outlineMat) { JfaMaterial = jfaMat, ActorLayer = ActorLayer, EnemyLayer = EnemyLayer, EnemyLinePx = ActorLinePx(DefaultEnemyLine, 1080) };
-            InkV2On = InkV2;
+            if (Application.isPlaying) LookProfile.LoadShader(PlayerPrefs.GetInt(LookProfile.ShaderKey, (int)LookProfile.DefaultShader));   // the player's pick (Settings, Display); no Changed: the first ApplyProfile reads it
+            InkV2On = InkV2 || plainForced;   // PLAIN turned the static off last frame (or last Play): the mirror stays the A/B's own value
             appliedV2 = InkV2;
             Shader.SetGlobalFloat(InkV2Id, InkV2 ? 1f : 0f);
             RenderPipelineManager.beginCameraRendering += Enqueue;
@@ -347,6 +350,7 @@ namespace Hardlight.Runtime.Feel
             Shader.SetGlobalFloat(InkV2Id, 0f);
             Shader.SetGlobalFloat(WorldLineId, 0f);
             Shader.SetGlobalVector(CelId, Vector4.zero);
+            Shader.SetGlobalVector(FlatId, Vector4.zero);
             if (ink != null) ink.injectPass = true;
         }
 
@@ -360,10 +364,17 @@ namespace Hardlight.Runtime.Feel
         }
 
         /// The cel look shows only on top of ink v2 (its outline is the v2 jump flood): `look cel on` with v2 off draws v2-off exactly.
-        public static bool CelActive => InkV2 && LookProfile.Cel;
+        public static bool CelActive => InkV2 && LookProfile.Cel && LookProfile.CelLook;
+
+        /// _HlFlat for Hardlight/InkLit and InkOutline (the flat look, LookProfile.Shader Flat): x on, y light steps (1..4), z how dark the shadow
+        /// step is, w the share of the palette grade kept (0 = the model's own colours).
+        public static Vector4 FlatGlobal(bool on, float steps, float shadow, float grade)
+            => on ? new Vector4(1f, Mathf.Clamp(Mathf.Round(steps), 1f, 4f), Mathf.Clamp(shadow, 0.2f, 0.9f), Mathf.Clamp01(grade)) : Vector4.zero;
+        /// The flat look's shadow: the surface's own colour at the shadow share, leaning cool (a coloured shadow, never grey or black).
+        public static Vector4 FlatShadowTint(float shadow) { float s = Mathf.Clamp(shadow, 0.2f, 0.9f); return new Vector4(s * 0.92f, s * 0.94f, Mathf.Min(1f, s * 1.3f), 1f); }
 
         /// _HlCel for Hardlight/InkLit: x on, y the light band threshold (0.05..0.95), z the bake's two steps (0.42 and 0.9 of the grade ramp).
-        public static Vector4 CelGlobal(bool on, float band) => on ? new Vector4(1f, Mathf.Clamp(band, 0.05f, 0.95f), 0.42f, 0.9f) : Vector4.zero;
+        public static Vector4 CelGlobal(bool on, float band, bool world = false) => on ? new Vector4(world ? 2f : 1f, Mathf.Clamp(band, 0.05f, 0.95f), 0.42f, 0.9f) : Vector4.zero;
 
         /// The actor line in pixels at this screen height (ActorLine is px at 1080p), clamped to what the flood covers well.
         public static float ActorLinePx(float at1080, int screenHeight)
@@ -422,6 +433,7 @@ namespace Hardlight.Runtime.Feel
             return (h & 0xffffff) / 16777215f;
         }
 
+        static bool plainForced;
         bool profileOnFrame;
         void LateUpdate()
         {
@@ -440,13 +452,18 @@ namespace Hardlight.Runtime.Feel
             // A/B: F11 in Play, or tick InkV2On on the HlFeel object; the static follows the Inspector mirror
             var kb = Keyboard.current;
             if (kb != null && kb.f11Key.wasPressedThisFrame) InkV2On = !InkV2On;
-            InkV2 = InkV2On;
+            plainForced = LookProfile.Shader == ShaderLook.Plain;
+            InkV2 = InkV2On && !plainForced;   // Settings, Display: PLAIN is the old toon look
             float k = Screen.height / 1080f;
             Shader.SetGlobalVector(LineId, new Vector4(Silhouette * Mathf.Max(0.6f, k), Interior * Mathf.Max(0.6f, k), InteriorDarkness, ThinFrom));
             Shader.SetGlobalFloat(WorldLineId, WorldLineWeightClamped);
             Shader.SetGlobalFloat(InkV2Id, InkV2 ? 1f : 0f);
             bool cel = CelActive;
-            Shader.SetGlobalVector(CelId, CelGlobal(cel, LookProfile.CelBand));
+            Shader.SetGlobalVector(CelId, CelGlobal(cel, LookProfile.CelBand, LookProfile.Shader == ShaderLook.CelAll));
+            bool flat = LookProfile.Flat;
+            Shader.SetGlobalVector(FlatId, FlatGlobal(flat, LookProfile.FlatSteps, LookProfile.FlatShadow, LookProfile.FlatGrade));
+            Shader.SetGlobalVector(FlatShadowId, FlatShadowTint(LookProfile.FlatShadow));
+            if (flat) cel = true;   // the flat look keeps the steady thick actor line
             if (pass != null)
             {
                 // cel look (LookProfile.Cel): the thick mech line and a lighter enemy line, even (no boil along the contour)

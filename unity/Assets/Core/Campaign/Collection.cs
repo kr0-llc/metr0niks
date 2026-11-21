@@ -6,14 +6,19 @@ namespace Metr0niks.Core
     // of SaveRecords.Posters and .Bestiary is fixed here: never reorder, only append (a reorder is a new resume code version).
     public static class Collection
     {
-        /// The 8 State cuts of ASSET-042, in BoardRefs.Cuts order (a Unity test pins it): bit i of Records.Posters is PosterIds[i].
+        /// The 14 cuts of ASSET-042 in BoardRefs.Cuts order (a Unity test pins it): bit i of Records.Posters is PosterIds[i]. The 8 State
+        /// cuts come first, then the 6 megacorp ads (kr0 2026-11-20: "Mega Corp ads are propaganda and show up in collection").
         public static readonly string[] PosterIds =
         {
             "a-eye-crowd", "a-brick-hands", "a-many-hands", "a-gear-heart", "a-labor-tower", "a-officer-drones", "a-feeds-all", "f-eye-truss",
+            "b-exec-smile", "b-grin", "b-helper-bot", "b-holo-doctor", "b-pill-pack", "b-umbrella-family",
         };
-        public const int PosterCuts = 8;
+        public const int PosterCuts = 14;
+        /// The State cuts are bits 0 .. StateCuts-1, the megacorp ads bits StateCuts .. PosterCuts-1 (the collection screen's two sections).
+        public const int StateCuts = 8, AdCuts = PosterCuts - StateCuts;
 
-        /// The discoverable monsters (GDD-D141): bit i of Records.Bestiary. The Enforcer has lore but no unit, so it is not here yet.
+        /// The discoverable monsters (GDD-D141): bit i of Records.Bestiary. A monster is filed when the pilot lands the killing blow on one
+        /// (kr0 2026-11-20: "Monster needs a kill to count as discovered"). The Enforcer has lore but no unit, so it is not here yet.
         public const int Drone = 0, Walker = 1, Sniper = 2, Tick = 3, Bulwark = 4, Juggernaut = 5, Warden = 6;
         public static readonly string[] MonsterIds = { "drone", "walker", "sniper", "tick", "bulwark", "juggernaut", "warden" };
         public const int Monsters = 7;
@@ -32,7 +37,7 @@ namespace Metr0niks.Core
         /// once per cut per save. Hardlight's HlTune.PropNewPay reads it (PropPay + NewPosterBonus), so the number lives in one place.
         public const int NewPosterBonus = 9;
 
-        /// The poster index of a cut id, or -1 (a megacorp cut, an unknown id).
+        /// The poster index of a cut id, or -1 (an unknown id).
         public static int PosterIndex(string cutId) => cutId == null ? -1 : Array.IndexOf(PosterIds, cutId);
 
         public static int Count(int mask)

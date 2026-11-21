@@ -12,10 +12,10 @@ namespace Hardlight.Tests
     // autopilot, music off (AudioGate). OpFlow holds the decisions HlGame.Ops wires to the phases; these tests drive it on a Campaign.
     public sealed class HardlightOpFlowTests
     {
-        // Ops 2 to 6 start only once Convoy and Strike are built (kr0 2026-11-18, no stand-ins); the route tests build them all, and the
-        // tests of the gate itself call Ops.ResetBuilt() first.
-        [SetUp] public void BuildEveryKind() { foreach (StepKind k in Enum.GetValues(typeof(StepKind))) { Ops.SetBuilt(k, true); OpFlow.SetViewsBuilt(k, true); } }
-        [TearDown] public void ShipTheTable() { Ops.ResetBuilt(); OpFlow.ResetViewsBuilt(); }
+        // Ops 2 to 6 start only once their kinds and districts are built (kr0 2026-11-18, no stand-ins; GDD-D153 (1)); the route tests build
+        // them all, and the tests of the gate itself call Ops.ResetBuilt() first. Stop types stay as shipped: every stop is a Chapel.
+        [SetUp] public void BuildEveryKind() { Ops.BuildEverything(); Stops.ChapelOnly(); foreach (StepKind k in Enum.GetValues(typeof(StepKind))) OpFlow.SetViewsBuilt(k, true); }
+        [TearDown] public void ShipTheTable() { Ops.ResetBuilt(); Stops.ResetBuilt(); OpFlow.ResetViewsBuilt(); }
 
         [Test] public void ReleaseGate_ClosedByHand_Op2IsNotPlayable()
         {
@@ -23,9 +23,9 @@ namespace Hardlight.Tests
             Assert.IsTrue(OpFlow.Playable(2), "the shipped default: every kind has views");
             OpFlow.SetViewsBuilt(StepKind.Convoy, false); OpFlow.SetViewsBuilt(StepKind.Strike, false);   // the mechanism, closed by hand
             Assert.IsFalse(OpFlow.ViewsBuilt(StepKind.Convoy)); Assert.IsFalse(OpFlow.ViewsBuilt(StepKind.Strike));
-            Assert.IsTrue(OpFlow.ViewsBuilt(StepKind.Uplink)); Assert.IsTrue(OpFlow.ViewsBuilt(StepKind.Safehouse));
+            Assert.IsTrue(OpFlow.ViewsBuilt(StepKind.Uplink)); Assert.IsTrue(OpFlow.ViewsBuilt(StepKind.Unknown));
             Assert.IsTrue(OpFlow.Playable(1)); Assert.IsFalse(OpFlow.Playable(2));
-            Assert.AreEqual("Convoy and Strike", OpFlow.ViewlessKinds(2));
+            Assert.AreEqual("Convoy and Sabotage", OpFlow.ViewlessKinds(2));
         }
 
         [Test] public void ReleaseGate_SoloDropIntoAViewlessStep_OpensTheMap()
@@ -97,7 +97,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(OpFlow.Drop.Raid, OpFlow.SoloDrop(c, 77, out var s));
             Assert.AreEqual(StepKind.Convoy, s.Kind); Assert.AreEqual(2, s.Alert);
             Assert.AreEqual(OpAfter.RestStop, PlayAndExtract(c, 30, 70));
-            Assert.AreEqual(1, c.Progress.Step); Assert.AreEqual(1, c.Progress.Checkpoint, "reaching the Safehouse writes the checkpoint");
+            Assert.AreEqual(1, c.Progress.Step); Assert.AreEqual(1, c.Progress.Checkpoint, "reaching the Chapel writes the checkpoint");
             Assert.AreEqual(OpFlow.Drop.RestStop, OpFlow.SoloDrop(c, 77, out _));
             Assert.IsNull(c.LeaveRestStop());
             Assert.AreEqual(OpFlow.Drop.Raid, OpFlow.SoloDrop(c, 77, out s)); Assert.AreEqual(StepKind.Strike, s.Kind);
@@ -110,12 +110,12 @@ namespace Hardlight.Tests
         [Test] public void DeathMidOp_ResumesAtTheCheckpoint_WithItsArmour()
         {
             var c = AfterFirstLight(); c.StartOp(2, 77);
-            PlayAndExtract(c, 30, 70);                                   // Convoy done, Safehouse reached at 70 armour
+            PlayAndExtract(c, 30, 70);                                   // Convoy done, Chapel reached at 70 armour
             Assert.IsNull(c.LeaveRestStop());
             Assert.AreEqual(OpFlow.Drop.Raid, OpFlow.SoloDrop(c, 77, out var s)); Assert.AreEqual(2, s.Step);
             c.BeginRaid(9); int bank = c.Save.Bank;
             OpFlow.Lost(c, s);
-            Assert.AreEqual(1, c.Progress.Step, "back at the Safehouse"); Assert.AreEqual(70, c.Progress.CarriedArmor);
+            Assert.AreEqual(1, c.Progress.Step, "back at the Chapel"); Assert.AreEqual(70, c.Progress.CarriedArmor);
             Assert.AreEqual(bank, c.Save.Bank, "banked scrap stays"); Assert.IsTrue(c.Progress.IsDone(1), "nothing relocks");
             Assert.AreEqual(OpFlow.Drop.RestStop, OpFlow.SoloDrop(c, 77, out _), "Drop in after the death stands at the rest stop");
             Assert.IsNull(c.Save.Validate(RulesProfile.Default));
@@ -161,7 +161,7 @@ namespace Hardlight.Tests
         [Test] public void TheResumeCode_CarriesAnOpAtItsRestStop_AndResumesThere()
         {
             var c = AfterFirstLight(); c.StartOp(2, 77);
-            PlayAndExtract(c, 30, 70);                                    // the Safehouse, 70 armour, checkpoint written
+            PlayAndExtract(c, 30, 70);                                    // the Chapel, 70 armour, checkpoint written
             c.QuitAtRestStop();
             var back = ViaCode(c);
             Assert.IsTrue(back.Progress.InOp); Assert.AreEqual(2, back.Progress.Op); Assert.AreEqual(1, back.Progress.Step); Assert.AreEqual(1, back.Progress.Checkpoint);
@@ -175,13 +175,13 @@ namespace Hardlight.Tests
         [Test] public void TheResumeCode_CarriesAnOpBetweenStops_AndADeathStillGoesBackToTheCheckpoint()
         {
             var c = AfterFirstLight(); c.StartOp(2, 77);
-            PlayAndExtract(c, 30, 70); c.LeaveRestStop();                 // past the Safehouse, about to play the Strike
+            PlayAndExtract(c, 30, 70); c.LeaveRestStop();                 // past the Chapel, about to play the Strike
             var back = ViaCode(c);
             Assert.AreEqual(2, back.Progress.Step); Assert.AreEqual(1, back.Progress.Checkpoint); Assert.AreEqual(70, back.Progress.CheckpointArmor);
             Assert.AreEqual(OpFlow.Drop.Raid, OpFlow.SoloDrop(back, 77, out var s)); Assert.AreEqual(StepKind.Strike, s.Kind);
             Assert.AreEqual(OpFlow.RaidSeed(c.Progress.OpSeed, 2), OpFlow.SeedFor(back, s, 1, null), "the same step seed after the round trip");
             back.BeginRaid(9, s.OpId, s.Step); OpFlow.Lost(back, s);
-            Assert.AreEqual(1, back.Progress.Step, "the death resumes at the Safehouse"); Assert.AreEqual(70, back.Progress.CarriedArmor);
+            Assert.AreEqual(1, back.Progress.Step, "the death resumes at the Chapel"); Assert.AreEqual(70, back.Progress.CarriedArmor);
         }
 
         [Test] public void TheResumeCode_CarriesTheOpsDoneAndUnlocked_AndASweep()
@@ -210,17 +210,18 @@ namespace Hardlight.Tests
 
         // ---- no stand-ins (kr0 2026-11-18, q-foundry-standin-pay): an op with a kind that is not built is not startable
 
-        [Test] public void Op1AndOp2AreStartable_WhileTheBazaarAndSalvageStepsAreNotBuilt()
+        [Test] public void Op1AndOp2AreStartable_WhileTheOtherDistrictsAreNotBuilt()
         {
             Ops.ResetBuilt();
             var c = AfterFirstLight();
             Assert.IsTrue(c.Progress.IsUnlocked(2) && c.Progress.IsUnlocked(3), "op 2 and 3 are open on the map ...");
-            foreach (int id in new[] { 3, 4, 5 }) Assert.IsFalse(Ops.Startable(id), "op " + id + " has a Bazaar stall or a Salvage yard");
-            Assert.IsTrue(Ops.Startable(1) && Ops.Startable(2), "op 2 (Convoy, Safehouse, Strike, Safehouse, Uplink) is all built");
+            for (int id = 3; id <= Ops.Count; id++) Assert.IsFalse(Ops.Startable(id), "op " + id + "'s district is not built (GDD-D153 (1))");
+            Assert.IsTrue(Ops.Startable(1) && Ops.Startable(2), "op 2 (Convoy, ?, Sabotage, ?, Uplink) is all built");
             var err = c.StartOp(3, 77);
             StringAssert.Contains("not built yet", err); Assert.IsFalse(c.Progress.InOp, "nothing started");
-            Assert.AreEqual("not built yet (Bazaar)", OpFlow.NotBuiltLine(3)); Assert.IsNull(OpFlow.NotBuiltLine(1)); Assert.IsNull(OpFlow.NotBuiltLine(2));
-            StringAssert.Contains("Bazaar", OpFlow.NextOpsLine);
+            Assert.AreEqual("not built yet (the Night Bazaar district)", OpFlow.NotBuiltLine(3)); Assert.IsNull(OpFlow.NotBuiltLine(1)); Assert.IsNull(OpFlow.NotBuiltLine(2));
+            Assert.AreEqual("not built yet (the Ministry Core district)", OpFlow.NotBuiltLine(6));
+            StringAssert.Contains("districts", OpFlow.NextOpsLine);
         }
 
         [Test] public void AfterOp1_TheMapOpens_OnlyOp2Starts_AndSoloDropKeepsTheMap()
@@ -240,8 +241,8 @@ namespace Hardlight.Tests
             Ops.ResetBuilt();
             Ops.SetBuilt(StepKind.Strike, false); Assert.IsFalse(Ops.Startable(2), "op 2 needs Strike");
             Ops.SetBuilt(StepKind.Strike, true); Assert.IsTrue(Ops.Startable(2));
-            Assert.IsFalse(Ops.Startable(3), "op 3 has a Bazaar stall (slice 10)"); Assert.IsFalse(Ops.Startable(4), "op 4 has a Salvage yard (slice 10)");
-            Ops.SetBuilt(StepKind.Bazaar, true); Assert.IsTrue(Ops.Startable(3), "the Bazaar opens op 3");
+            Assert.IsFalse(Ops.Startable(3), "op 3's district is not built"); Assert.IsFalse(Ops.Startable(4), "nor op 4's");
+            Ops.SetDistrictBuilt(DistrictId.NightBazaar, true); Assert.IsTrue(Ops.Startable(3), "building the Night Bazaar district opens op 3");
         }
 
         [Test] public void ARoomStamp_OnAnUnbuiltKind_IsAFreeRaid()
@@ -286,7 +287,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(Ops.FirstLight, OpFlow.RoomOp(host).OpId, "a host without op 1 opens the room on First Light");
             PlayAndExtract(host, 30, 90);
             Assert.IsFalse(OpFlow.RoomOp(host).IsOp, "op 1 taken and no op in progress: a climb room");
-            host.StartOp(2, 77); PlayAndExtract(host, 30, 70);              // at the Safehouse
+            host.StartOp(2, 77); PlayAndExtract(host, 30, 70);              // at the Chapel
             var room = OpFlow.RoomOp(host);
             Assert.AreEqual(2, room.OpId); Assert.AreEqual(2, room.Step); Assert.AreEqual(StepKind.Strike, room.Kind); Assert.AreEqual(2, room.Alert);
             OpFlow.JoinRoomOp(host, room, 77);
@@ -339,12 +340,12 @@ namespace Hardlight.Tests
             Assert.AreEqual(1, guest.Progress.Step, "a team wipe: the op resumes at the last rest stop");
         }
 
-        // A guest who paid op 2's raid steps on their own save, then left it at the second Safehouse (step 3) while the room plays step 4.
+        // A guest who paid op 2's raid steps on their own save, then left it at the second Chapel (step 3) while the room plays step 4.
         static Campaign GuestWhoPaidTheRoute()
         {
             var g = AfterFirstLight(); g.StartOp(2, 7);
-            PlayAndExtract(g, 30, 70); g.LeaveRestStop();                   // Convoy paid, Safehouse
-            PlayAndExtract(g, 30, 60);                                      // Strike paid, at the second Safehouse (step 3)
+            PlayAndExtract(g, 30, 70); g.LeaveRestStop();                   // Convoy paid, Chapel
+            PlayAndExtract(g, 30, 60);                                      // Strike paid, at the second Chapel (step 3)
             return g;
         }
 
@@ -355,7 +356,7 @@ namespace Hardlight.Tests
             Assert.IsFalse(OpFlow.OwnStep(guest, room), "the guest stands on step 3");
             guest.BeginRaid(7);
             OpFlow.Extracted(guest, room, Res(room, 50, 60), true, out var note);
-            Assert.IsTrue(guest.Progress.IsDone(2)); StringAssert.Contains("uplink node", note);
+            Assert.IsTrue(guest.Progress.IsDone(2)); StringAssert.Contains("UPLINK TAKEN", note);
             Assert.IsFalse(guest.Progress.InOp, "the guest's op 2 closes with its node");
             Assert.IsNull(guest.Save.Validate(RulesProfile.Default));
         }
@@ -459,10 +460,11 @@ namespace Hardlight.Tests
             Assert.AreEqual(2, OpFlow.CheckRoomStamp(2, 2, (byte)StepKind.Strike, 2, 2, r).OpId);
             Assert.IsFalse(OpFlow.CheckRoomStamp(2, 2, (byte)StepKind.Strike, 1, 1, r).IsOp, "a wrong alert");
             Assert.IsFalse(OpFlow.CheckRoomStamp(2, 2, (byte)StepKind.Strike, 2, 1, r).IsOp, "the setup built another level");
-            Assert.IsFalse(OpFlow.CheckRoomStamp(2, 1, (byte)StepKind.Safehouse, 2, 2, r).IsOp, "a rest stop is no raid");
+            Assert.IsFalse(OpFlow.CheckRoomStamp(2, 1, (byte)StepKind.Unknown, 2, 2, r).IsOp, "an Unknown stop is no mission");
             Assert.IsFalse(OpFlow.CheckRoomStamp(2, 2, (byte)StepKind.Convoy, 2, 2, r).IsOp, "the wrong kind");
             Assert.IsFalse(OpFlow.CheckRoomStamp(9, 0, 0, 2, 2, r).IsOp); Assert.IsFalse(OpFlow.CheckRoomStamp(2, 7, 0, 2, 2, r).IsOp);
-            Assert.AreEqual(4, OpFlow.CheckRoomStamp(4, 5, (byte)StepKind.Uplink, 4, 4, r).Alert, "the raid after op 4's Salvage yard runs one higher");
+            Assert.AreEqual(3, OpFlow.CheckRoomStamp(4, 5, (byte)StepKind.Uplink, 3, 3, r).Alert, "op 4's Uplink after its second stop runs at the op's own alert");
+            Assert.IsFalse(OpFlow.CheckRoomStamp(4, 5, (byte)StepKind.Uplink, 4, 4, r).IsOp, "no stop raises the alert (the Salvage yard is dropped, GDD-D153)");
         }
 
         [Test] public void ACrash_InAnotherPilotsOp_IsADeathThatMovesNothing()

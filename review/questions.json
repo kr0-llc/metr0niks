@@ -2,6 +2,55 @@
   "_how": "Open questions and asks for kr0 that have no other home. Any agent may add one: unique id (q-<slug>), kind 'question', title, ask, optional options (2-4 short labels), links (repo paths or URLs), optional images (repo image paths, shown full size), from (agent), added (YYYY-MM-DD), status 'open'. When kr0 answers, record the answer where it belongs and set status 'answered' with 'answer'. See review/README.md.",
   "items": [
     {
+      "id": "q-garage-live",
+      "kind": "question",
+      "title": "The reworked garage in motion: is the layout final?",
+      "ask": "30 s of the real garage on the round 2 P2 layout with the M1 slot tiles: title into the garage, the slots, previewing and buying the shotgun, dragging the mech round, the rail rifle, POWERS, NEXT MISSION. No sound. The bay has the cartoon cel shading on but still reads close to the old look; that needs a lighting pass. If the layout is final, the juicer pass (motion and feedback on click, buy and swap) comes next.",
+      "options": [
+        "Layout final, run the juicer",
+        "Changes first (say what in the note)"
+      ],
+      "videos": [
+        "art/hardlight/garage-pass/rework/garage-live.mp4"
+      ],
+      "images": [
+        "art/hardlight/garage-pass/rework/12-p2-parts-shotgun.png",
+        "art/drafts/ASSET-082/r2/ASSET-082-r2-P2.jpg"
+      ],
+      "links": [
+        "feedback/synthetic/qa/2026-11-20-garage-rework-playtest.md",
+        "art/specs/ASSET-082-garage-ui-rework-concepts.md"
+      ],
+      "from": "Finish the garage experience",
+      "added": "2026-11-20",
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Changes first (kr0, Review Desk 2026-11-21): \"The webcam portraits aren't matching the concept art, the background also doesn't match. The right had menu cards don't match. We want to see the item art well.\" Next: painted crew webcam portraits and a painted cartoon bay plate in the concept style (needs a credit card over the 100 CU limit), and right-column cards rebuilt so the item art fills them."
+    },
+    {
+      "id": "q-garage-r2",
+      "kind": "question",
+      "title": "Garage round 2 designs: build these?",
+      "ask": "Your notes folded into the C + A direction: crew webcam feeds top right, only the picked slot's leader line, Longshot says COMING SOON, part cards are mostly item art, the stats and BUY sit above the part list, and the bay is cartoony like the concept. Three screens: PARTS, POWERS, NEXT MISSION. The game build on your Linux machine follows whichever you pick.",
+      "options": [
+        "Build these",
+        "Changes first (say what in the note)"
+      ],
+      "images": [
+        "art/drafts/ASSET-082/r2/ASSET-082-r2-P2.jpg",
+        "art/drafts/ASSET-082/r2/ASSET-082-r2-W1.jpg",
+        "art/drafts/ASSET-082/r2/ASSET-082-r2-M1.jpg"
+      ],
+      "links": [
+        "art/specs/ASSET-082-garage-ui-rework-concepts.md"
+      ],
+      "from": "Finish the garage experience",
+      "added": "2026-11-20",
+      "status": "answered",
+      "answered": "2026-11-20",
+      "answer": "Changes first (kr0, Review Desk 2026-11-20): \"the need to align on the part slot tiles on the left. it's different across layout.\" Plus on art-asset-082: \"I like the slot tiles of r2-m1 otherwise let's focus on this layout\" (starred P2 and M1). Final: the P2 layout with the M1 slot tiles on every screen (BOARD, Garage UI rework plan). kr0 also asked to see the actual animated garage on the desk."
+    },
+    {
       "id": "q-story-names",
       "title": "Story names",
       "ask": "What are the story's names (the city, who leads the State, the Krew's members beyond Dao, Dz33 and Spooky J)?",
@@ -1167,7 +1216,7 @@
       "from": "Pay players for destroyed propaganda",
       "added": "2026-11-18",
       "status": "answered",
-      "answer": "Keep 1 scrap a board, a new poster 10 once, cap 20 a pilot a raid (kr0, Review Desk 2026-11-20).",
+      "answer": "Keep 1 scrap a board, a new poster 10 once, cap 20 a pilot a raid (kr0, Review Desk 2026-11-20). Round 2 (kr0, 2026-11-20): \"Pay size is fine.\" Megacorp ads pay the same, so the lifetime new-poster pay grows to 14 x 10 = 140.",
       "answered": "2026-11-20"
     },
     {
@@ -1202,7 +1251,7 @@
         "D Siege Hound"
       ],
       "links": [
-        "art/drafts/ASSET-075/concept-r1/",
+        "art/drafts/ASSET-075/_retired/concept-r1/",
         "art/specs/ASSET-075-elite-walker.md"
       ],
       "from": "art-director",
@@ -1228,7 +1277,7 @@
       "from": "Pay players for destroyed propaganda",
       "added": "2026-11-18",
       "status": "answered",
-      "answer": "Keep these defaults (kr0, Review Desk 2026-11-20): 8 State poster cuts, a monster is discovered when it spawns in a raid you extract with, both collections reset with a new campaign, a new poster pays 10 on extract. One change from kr0's other marks the same day: megacorp ads now count as propaganda and show up in the collection (q-propaganda-which, kr0's note on GDD-D135).",
+      "answer": "Keep these defaults (kr0, Review Desk 2026-11-20): 8 State poster cuts, a monster is discovered when it spawns in a raid you extract with, both collections reset with a new campaign, a new poster pays 10 on extract. One change from kr0's other marks the same day: megacorp ads now count as propaganda and show up in the collection (q-propaganda-which, kr0's note on GDD-D135). Round 2 (kr0, thread \"Pay players for destroyed propaganda\", 2026-11-20): \"Monster needs a kill to count as discovered. Mega Corp ads are propaganda and show up in collection.\" So a monster is discovered by a kill, per pilot, and the collection holds 14 poster cuts (8 State, 6 ads); collections still reset with a new campaign.",
       "answered": "2026-11-20"
     },
     {
@@ -1420,7 +1469,9 @@
       ],
       "from": "Finish the garage experience",
       "added": "2026-11-20",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-20",
+      "answer": "Another pass (kr0, Review Desk 2026-11-20, sub-20261120173017-994): \"I only see the new item pictures. I think garage looks bad. I can't see the comparison the picture is black. This ui needs major rework.\" The black picture was the after 03 capture, taken mid ink wipe; side-by-side before/after images are now in art/hardlight/garage-pass/compare/. The major garage UI rework is planned on BOARD.md (\"Garage UI rework: plan\"), starting with three layout concepts for kr0 to pick."
     },
     {
       "id": "q-longshot-promise",
@@ -1480,7 +1531,9 @@
       ],
       "from": "Apply Review Desk answers and Krew comms",
       "added": "2026-11-20",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-11-20",
+      "answer": "Grow: one count for State and ads (kr0, Review Desk 2026-11-20): \"its the propaganda count\". Recorded on GDD-D150 and in the GDD (Collection: Posters, Planned)."
     },
     {
       "id": "q-foundry-kit-rain",
@@ -1651,6 +1704,258 @@
       "added": "2026-11-20",
       "status": "answered",
       "answer": "kr0, 2026-11-20 (Review Desk, sub-20261120120642-234): \"Yes, add the four ids\". Applied by the thread \"Build Foundry Belt modular city kit\": plan design/plans/2026-11-20-foundry-city-kit.md and city-planning section 13."
+    },
+    {
+      "id": "q-term-mission",
+      "kind": "question",
+      "title": "Is 'mission' a player word?",
+      "ask": "kr0 called First Light 'the Uplink mission of the first district' (GDD-D148). Screens and the GDD say raid; the code calls a raid type a mission (MissionHud). Should players ever read 'mission'? Recommended: no, raid on screen, mission stays internal.",
+      "options": [
+        "Raid only (recommended)",
+        "Mission = one raid in an op",
+        "Mission replaces raid"
+      ],
+      "links": [
+        "design/gdd.md",
+        "research/2026-11-20-terminology-audit.md",
+        "decisions/gdd-decisions.md"
+      ],
+      "from": "thread Align Hardlight terminology glossary",
+      "added": "2026-11-20",
+      "status": "answered",
+      "answer": "kr0, 2026-11-20: Mission replaces raid as the player word; \"Let's make uplink raid the mission type\". Applied: GDD-D151, GDD text and glossary."
+    },
+    {
+      "id": "q-term-strike",
+      "kind": "question",
+      "title": "Two things called Strike",
+      "ask": "'Strike' is the planned raid type (plant charges, GDD-D129) and the Breaker's planned melee heavy arm (GDD-D125); the city map's finale also says 'The State strikes back'. Which one keeps the name? Recommended: the raid type keeps Strike, the melee heavy gets a new name (for example Ram).",
+      "options": [
+        "Raid type keeps Strike (recommended)",
+        "Melee keeps Strike, rename the raid",
+        "Keep both"
+      ],
+      "links": [
+        "design/gdd.md",
+        "research/2026-11-20-terminology-audit.md",
+        "decisions/gdd-decisions.md"
+      ],
+      "from": "thread Align Hardlight terminology glossary",
+      "added": "2026-11-20",
+      "status": "answered",
+      "answer": "kr0, 2026-11-20: \"Rename strike mission to sabotage\"; the Breaker's melee heavy keeps Strike. Applied: GDD-D151, GDD and glossary."
+    },
+    {
+      "id": "q-term-new-climb",
+      "kind": "question",
+      "title": "Title screen still says NEW CLIMB",
+      "ask": "Ops replaced the climb, but the title says NEW CLIMB and CONTINUE · LEVEL N. What should it say? Recommended: NEW CAMPAIGN, and CONTINUE · OP N STEP N.",
+      "options": [
+        "NEW CAMPAIGN (recommended)",
+        "NEW GAME",
+        "Keep NEW CLIMB"
+      ],
+      "links": [
+        "design/gdd.md",
+        "research/2026-11-20-terminology-audit.md",
+        "unity/Assets/Hardlight/Runtime/Ui/TitleScreen.cs"
+      ],
+      "from": "thread Align Hardlight terminology glossary",
+      "added": "2026-11-20",
+      "status": "answered",
+      "answer": "kr0, 2026-11-20: NEW CAMPAIGN. Applied: GDD-D151, GDD Interface and glossary; code follows in the quick-fix pass."
+    },
+    {
+      "id": "q-term-level-alert",
+      "kind": "question",
+      "title": "Level or alert?",
+      "ask": "One difficulty number, two words: the co-op lobby says RAID LEVEL, the op card says ALERT, the GDD uses both. Recommended: ALERT on op screens, LEVEL inside a raid and in the lobby (alert 3 = level 3).",
+      "options": [
+        "Alert for ops, level in raids (recommended)",
+        "Alert everywhere",
+        "Level everywhere"
+      ],
+      "links": [
+        "design/gdd.md",
+        "research/2026-11-20-terminology-audit.md"
+      ],
+      "from": "thread Align Hardlight terminology glossary",
+      "added": "2026-11-20",
+      "status": "answered",
+      "answer": "kr0, 2026-11-20: Alert everywhere (no RAID LEVEL). Applied: GDD-D151, the GDD's difficulty word is now alert."
+    },
+    {
+      "id": "q-term-uplink-node",
+      "kind": "question",
+      "title": "Do players read 'Uplink node'?",
+      "ask": "LORE-D8 took 'uplink node' off the screen, but completing an op 'takes the district's Uplink node' (GDD), you said 'Uplink nodes, not Crowns' (2026-11-16), and the op note prints 'op N's uplink node taken'. Recommended: Uplink node stays the design word; on screen a taken district reads KREW-HELD and the note says UPLINK TAKEN.",
+      "options": [
+        "Screen says UPLINK TAKEN / KREW-HELD (recommended)",
+        "Screen says Uplink node",
+        "Something else"
+      ],
+      "links": [
+        "design/gdd.md",
+        "research/2026-11-20-terminology-audit.md",
+        "decisions/lore-decisions.md"
+      ],
+      "from": "thread Align Hardlight terminology glossary",
+      "added": "2026-11-20",
+      "status": "answered",
+      "answer": "kr0, 2026-11-20: screen says UPLINK TAKEN / KREW-HELD. Applied: GDD-D151, GDD campaign and glossary."
+    },
+    {
+      "id": "q-term-krew-crew",
+      "kind": "question",
+      "title": "Krew or crew for the pilots?",
+      "ask": "Krew is the faction. Lowercase 'crew' is used for the pilots in a raid (crew marker, crew comms, crew pink). Recommended: Krew for the faction and its people, 'team' for the pilots in one raid; drop lowercase crew from player text.",
+      "options": [
+        "Krew faction, team for pilots (recommended)",
+        "Krew for both",
+        "Keep crew lowercase"
+      ],
+      "links": [
+        "design/gdd.md",
+        "research/2026-11-20-terminology-audit.md"
+      ],
+      "from": "thread Align Hardlight terminology glossary",
+      "added": "2026-11-20",
+      "status": "answered",
+      "answer": "kr0, 2026-11-20: Krew for the faction, team for the pilots. Applied: GDD-D151, GDD and glossary."
+    },
+    {
+      "id": "q-garage-direction",
+      "kind": "question",
+      "title": "Garage rework: which direction?",
+      "ask": "You said the garage looks bad and the UI needs a major rework. Three full-screen directions for the garage, each showing PARTS with the frame picker (Longshot NOT YET AVAILABLE), scrap, the three crew tabs and DROP IN. A Overwatch loadout: the Breaker as hero on a turntable, slot tiles with leader lines, a fanned card carousel. B Jet Set Radio graffiti workshop: the UI is painted into the room (crew stencils on the shutter, slot tags on the floor, paste-up cards, a DROP IN arrow). C Hacked State terminal: a stolen State screen bezel sprayed pink, holo callouts on the mech, crew as webcam feeds, cards in a side column. Whichever you pick, the game's bay is rebuilt to match it (bigger, centred mech, richer contrast like the title poster). The critic's scores: C 0.85, A 0.8, B 0.65. My recommendation: C, with A's card fan as a fallback if C reads too busy.",
+      "options": [
+        "A Overwatch loadout",
+        "B JSR graffiti workshop",
+        "C Hacked State terminal",
+        "Mix (say which parts in the note)"
+      ],
+      "images": [
+        "art/drafts/ASSET-082/r1/ASSET-082-r1-A1.jpg",
+        "art/drafts/ASSET-082/r1/ASSET-082-r1-B1.jpg",
+        "art/drafts/ASSET-082/r1/ASSET-082-r1-C1.jpg",
+        "art/hardlight/garage-pass/compare/10-parts-arm-r.jpg"
+      ],
+      "links": [
+        "art/specs/ASSET-082-garage-ui-rework-concepts.md",
+        "feedback/synthetic/critic/ASSET-082-r1.md",
+        "BOARD.md"
+      ],
+      "from": "Finish the garage experience",
+      "added": "2026-11-20",
+      "status": "answered",
+      "answered": "2026-11-20",
+      "answer": "Mix (kr0, 2026-11-20 in the thread): \"I like C with elements of A. Slot tiles with leader lines of A. For sure the webcam feeds. Can turnstile hero by dragging recenter on item selection or change. Really try out this experience use a qa agent to play test the garage for feel and a juicer after we finish selecting final layout.\" Building: C terminal bezel and side card column, A slot tiles with leader lines to the mech, crew as webcam feeds, the hero mech turns when dragged and recenters on a selection or change."
+    },
+    {
+      "id": "q-unknown-nodes",
+      "kind": "question",
+      "title": "Unknown \"?\" stops: accept GDD-D153 and pick what to build first",
+      "ask": "GDD-D153 (Proposed) turns every Safehouse step of ops 2 to 6 (and op 4's Salvage yard) into a \"?\" stop drawn from the campaign seed, once per campaign: Safehouse chapel 50, Dead drop 20 (+25 x scrap scale to the bank, or 30% armour back), The Defector 20 (he pays 30 x scale and the next mission's Crackdown starts at tier 1, or you pay 20 x scale and it climbs at half speed), Salvage yard 10 (next mission one alert higher, its extract pays a crate item). Every \"?\" is a checkpoint; ops with no Bazaar stall always get one Safehouse; the Bazaar stall stays a known stop. Until a second type is built every \"?\" is the chapel. Accept the row, and which type should be built next?",
+      "options": [
+        "Accept, Dead drop first",
+        "Accept, The Defector first",
+        "Accept, Salvage yard first",
+        "Change it (say what in the note)"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "design/gdd.md",
+        "art/specs/ASSET-077-safehouse-chapel.md"
+      ],
+      "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-20",
+      "status": "answered",
+      "answered": "2026-11-20",
+      "answer": "Change it (kr0, 2026-11-20, Review Desk sub-20261120215752-890): \"there are no known stops, the ? is a checkpoint. night bazaar is another type of unknown node. don't limit to once per campaign. make them equally likely to occur but only 1 of each type per op. I like the 'Talk to defector in a backalley somewhere' node idea (pay either to basically reset the crackdown threat meter or to give you 'St0len OEM Plans' that expose a weak point on X state mob. drop 'salvage yard' as one of the nodes. Chapel, Night bazaar, Meet Defector. Build each of them.\" Applied: GDD-D153 rewritten and Accepted with kr0's change (every non-mission step is an Unknown stop and checkpoint; Chapel, Night Bazaar, Meet the Defector, equal odds, one of each per op, drawn anew each run of an op). Build plan on BOARD.md, three slices: Chapel through the draw, then the Defector, then the Night Bazaar."
+    },
+    {
+      "kind": "question",
+      "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-20",
+      "status": "answered",
+      "id": "q-plans-price",
+      "title": "St0len OEM Plans: how should the price work?",
+      "ask": "At Meet the Defector, St0len OEM Plans cost 60 x the alert's scrap scale (72 at op 2, up to 108) for x1.25 damage against one State unit type for the rest of the campaign, at most 5 types. The exploit-hunter found op 2 is always the cheapest place to buy, all five cost 360, and a walker Plans is worth far more than a Juggernaut one at the same price. Keep it, or change the price?",
+      "options": [
+        "Keep 60 x scale",
+        "Flat 72 anywhere",
+        "Rises with each type already exposed",
+        "Change it (say what in the note)"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "feedback/synthetic/exploit-hunter/2026-11-20-unknown-stops-audit.md"
+      ],
+      "answered": "2026-11-21",
+      "answer": "Keep 60 x scale (kr0, 2026-11-21, Review Desk). St0len OEM Plans stay 60 x the alert's scrap scale (GDD-D153 (8)); the exploit-hunter's note on op 2 being the cheapest stays accepted."
+    },
+    {
+      "kind": "question",
+      "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-20",
+      "status": "answered",
+      "id": "q-repair-before-uplink",
+      "title": "Should the stop before the Uplink always offer repair?",
+      "ask": "With equal odds, about 1 op run in 3 puts Meet the Defector right before the Uplink, so the boss mission starts with no repair since the first stop (only the Chapel and Night Bazaar repair). GDD-D153 only promises a repair somewhere in the op. Guarantee one right before the Uplink, or keep pure equal odds?",
+      "options": [
+        "Keep equal odds",
+        "Last stop before the Uplink is never the Defector",
+        "The Defector also sells a small repair",
+        "Change it (say what in the note)"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md",
+        "feedback/synthetic/game-feel/2026-11-20-unknown-stops-audit.md"
+      ],
+      "answered": "2026-11-21",
+      "answer": "Keep equal odds (kr0, 2026-11-20, Review Desk). The draw stays pure equal odds with no guaranteed repair before the Uplink (GDD-D153 (3), (5))."
+    },
+    {
+      "kind": "question",
+      "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-20",
+      "status": "answered",
+      "id": "q-weak-point-tick",
+      "title": "Weak-point tick on exposed State units: pink or white?",
+      "ask": "When you hit a unit type your St0len OEM Plans exposed, a small diamond and a quiet tick show at the hit. It is Krew pink (#ff4f9a) to mark the player's advantage, the only pink on a State unit. Keep pink, or white so State units stay in the State palette?",
+      "options": [
+        "Keep pink",
+        "White",
+        "Change it (say what in the note)"
+      ],
+      "links": [
+        "unity/Assets/Hardlight/Runtime/Feel/MobAiFx.cs"
+      ],
+      "answered": "2026-11-21",
+      "answer": "See note (kr0, 2026-11-20, Review Desk): \"Weak point works the same as other weak points.\" Applied: the Plans weak-point tick uses the boss weak point's hazard yellow (HlHud.Hazard) instead of crew pink, no new colour; recorded on GDD-D153 (8)."
+    },
+    {
+      "id": "q-defector-glance",
+      "kind": "question",
+      "title": "Meet the Defector: he glances back with the Juggernaut's face. Keep?",
+      "ask": "As you asked: about 10 s into the 24 s loop the Defector turns his head, looks at us for under 2 seconds with the Juggernaut's bald round deadpan face and glowing pink eyes, to scale, then looks away again. It is in the game now. The animated preview and a still of the glance are attached. Keep it, or what should change (timing, how often, the eyes)?",
+      "options": [
+        "Keep",
+        "Fix (say what in the note)"
+      ],
+      "links": [
+        "art/drafts/ASSET-084/r2/ASSET-084-r2-defector-loop-preview.webp",
+        "art/specs/ASSET-084-defector-back-alley.md"
+      ],
+      "images": [
+        "art/drafts/ASSET-084/r2/ASSET-084-r2-glance-still.jpg",
+        "art/drafts/ASSET-084/r2/ASSET-084-r2-defector-loop-preview.webp"
+      ],
+      "from": "Make animated Safehouse chapel art",
+      "added": "2026-11-20",
+      "status": "answered",
+      "answered": "2026-11-21",
+      "answer": "Keep (kr0, 2026-11-21, Review Desk). The Defector glances back once a loop with the Juggernaut's face to scale; ASSET-084 r2 is in the game (stop-defector-loop.webm); recorded on art/specs/ASSET-084-defector-back-alley.md."
     }
   ]
 }

@@ -48,9 +48,10 @@ namespace Hardlight.Tests
             return PilotInput.Make(dx / l, dz / l, near.X, near.CentreY, near.Z, 0);
         }
 
+        // GDD-D152: the revive at clears is off by default; the scripted pair keeps it on (RaidFixtures.ReviveOn) so the golden still covers the rule path.
         static Raid Scripted(InputLog log, out int tandem, out int revive)
         {
-            var r = new Raid(Seed, 2, true, HlTune.Seed, null, null, Level);
+            var r = new Raid(Seed, 2, true, HlTune.Seed, null, null, Level, null, RaidFixtures.ReviveOn);
             var a = new HlAutopilot(0); var b = new HlAutopilot(1);
             var f = new PilotInput[2];
             tandem = -1; revive = -1;
@@ -80,7 +81,7 @@ namespace Hardlight.Tests
             foreach (int level in new[] { 3 })
                 for (int seed = 30; seed <= 60 && !found; seed++)
                 {
-                    var r = new Raid(seed, 2, true, HlTune.Seed, null, null, level);
+                    var r = new Raid(seed, 2, true, HlTune.Seed, null, null, level, null, RaidFixtures.ReviveOn);
                     var a = new HlAutopilot(0); var b = new HlAutopilot(1); var f = new PilotInput[2]; int tandem = -1, revive = -1;
                     for (int t = 0; t < 20000 && r.State == RaidState.Playing; t++)
                     {
@@ -101,7 +102,7 @@ namespace Hardlight.Tests
         [Test]
         public void ATandemAndARevive_ThroughInputsAlone_ReplayToTheSameHash()
         {
-            var log = new InputLog(Seed, 2, null, Level);
+            var log = new InputLog(Seed, 2, null, Level, rules: RaidFixtures.ReviveOn);
             var r = Scripted(log, out int tandem, out int revive);
             // Re-pinned under kr0's no-backcompat ruling 2026-11-18 (catch-up, GDD-D138): seeds 30 to 300 at level 3 scanned, none gives a Tandem then a revive any more
             // (seed 33 still gives the Tandem, at 9738), so this test pins replay identity on that raid and no longer demands the events.
@@ -114,7 +115,7 @@ namespace Hardlight.Tests
         [Test]
         public void TandemRevivePairKeepsItsStateHash()
         {
-            var r = Scripted(new InputLog(Seed, 2, null, Level), out _, out _);
+            var r = Scripted(new InputLog(Seed, 2, null, Level, rules: RaidFixtures.ReviveOn), out _, out _);
             Assert.AreEqual(TandemRevivePair, r.StateHash(), "tick " + r.Tick);
         }
     }

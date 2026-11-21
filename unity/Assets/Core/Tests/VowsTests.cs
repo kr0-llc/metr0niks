@@ -5,13 +5,13 @@ using NUnit.Framework;
 
 namespace Metr0niks.Core.Tests
 {
-    // Safehouse vows (GDD-D144, TDD-D49): the table, Apply, the offer, the save and the code. One rule per test.
+    // Chapel vows (GDD-D144, TDD-D49; the Safehouse's before GDD-D153): the table, Apply, the offer, the save and the code. One rule per test.
     public class VowsTests
     {
         static readonly RulesProfile P = RulesProfile.Default;
 
-        [SetUp] public void BuildEveryKind() { foreach (StepKind k in Enum.GetValues(typeof(StepKind))) Ops.SetBuilt(k, true); }
-        [TearDown] public void ShipTheTable() => Ops.ResetBuilt();
+        [SetUp] public void BuildEveryKind() { Ops.BuildEverything(); Stops.ChapelOnly(); }   // every stop is a Chapel
+        [TearDown] public void ShipTheTable() { Ops.ResetBuilt(); Stops.ResetBuilt(); }
 
         // every public numeric field of the profile, by name, flattened (arrays element by element)
         static Dictionary<string, string> Numbers(RulesProfile r)
@@ -78,35 +78,42 @@ namespace Metr0niks.Core.Tests
 
         // ---- the offer
 
-        [Test] public void TheOffer_IsTheSameForTheSameSeedAndStep()
+        [Test] public void TheOffer_IsTheSameForTheSameSeedRunAndStep()
         {
-            var a = Vows.Offer(1234, 1, 0); var b = Vows.Offer(1234, 1, 0);
+            var a = Vows.Offer(1234, 1, 1, 0); var b = Vows.Offer(1234, 1, 1, 0);
             Assert.AreEqual(3, a.Length); for (int i = 0; i < 3; i++) Assert.AreSame(a[i], b[i]);
         }
         [Test] public void TheOffer_HoldsThreeDifferentVows()
         {
             for (int seed = 1; seed < 60; seed++)
             {
-                var o = Vows.Offer(seed, 3, 0); var ids = new HashSet<int>(); foreach (var v in o) ids.Add(v.Id);
+                var o = Vows.Offer(seed, 1, 3, 0); var ids = new HashSet<int>(); foreach (var v in o) ids.Add(v.Id);
                 Assert.AreEqual(3, ids.Count, "seed " + seed);
             }
         }
         [Test] public void TheOffer_NeverIncludesAHeldVow()
         {
             int held = (1 << 0) | (1 << 3) | (1 << 9);
-            for (int seed = 1; seed < 60; seed++) foreach (var v in Vows.Offer(seed, 1, held)) Assert.IsFalse(Vows.Holds(held, v.Id), "seed " + seed);
+            for (int seed = 1; seed < 60; seed++) foreach (var v in Vows.Offer(seed, 1, 1, held)) Assert.IsFalse(Vows.Holds(held, v.Id), "seed " + seed);
         }
         [Test] public void TheOffer_ShrinksWhenFewerAreLeft()
         {
             int all = Vows.AllMask;
-            Assert.AreEqual(2, Vows.Offer(5, 1, all & ~((1 << 4) | (1 << 8))).Length);
-            Assert.AreEqual(1, Vows.Offer(5, 1, all & ~(1 << 6)).Length);
-            Assert.AreEqual(0, Vows.Offer(5, 1, all).Length);
+            Assert.AreEqual(2, Vows.Offer(5, 1, 1, all & ~((1 << 4) | (1 << 8))).Length);
+            Assert.AreEqual(1, Vows.Offer(5, 1, 1, all & ~(1 << 6)).Length);
+            Assert.AreEqual(0, Vows.Offer(5, 1, 1, all).Length);
         }
         [Test] public void TheOffer_DiffersAcrossStepsAndSeeds()
         {
             bool differs = false;
-            for (int seed = 1; seed < 30 && !differs; seed++) differs = Vows.Offer(seed, 1, 0)[0].Id != Vows.Offer(seed, 3, 0)[0].Id;
+            for (int seed = 1; seed < 30 && !differs; seed++) differs = Vows.Offer(seed, 1, 1, 0)[0].Id != Vows.Offer(seed, 1, 3, 0)[0].Id;
+            Assert.IsTrue(differs);
+        }
+        // GDD-D153 (6): a new run of the op draws its Chapel's vows again
+        [Test] public void TheOffer_DiffersAcrossRuns()
+        {
+            bool differs = false;
+            for (int seed = 1; seed < 30 && !differs; seed++) differs = Vows.Offer(seed, 1, 1, 0)[0].Id != Vows.Offer(seed, 2, 1, 0)[0].Id;
             Assert.IsTrue(differs);
         }
 
@@ -123,21 +130,30 @@ namespace Metr0niks.Core.Tests
         static Campaign AtSafehouse(float armourEnd = 60f)
         {
             var c = WithOp1Done(); Assert.IsNull(c.StartOp(2)); Assert.IsNull(Extract(c, 0, armourEnd));
-            Assert.AreEqual(StepKind.Safehouse, c.CurrentStep); return c;
+            Assert.AreEqual(StepKind.Unknown, c.CurrentStep); Assert.AreEqual(StopType.Chapel, c.CurrentStop); return c;
         }
 
         [Test] public void ANewCampaign_HoldsNoVowsAndHasAnsweredNothing()
         {
             var s = CampaignSave.NewCampaign(7);
-            Assert.AreEqual(0, s.Vows); CollectionAssert.AreEqual(new byte[Ops.Count], s.OpState.VowAsked); Assert.IsNull(s.Validate(P));
+            Assert.AreEqual(0, s.Vows); Assert.AreEqual(0, s.OpState.StopDone); Assert.AreEqual(0, s.OpState.Run); Assert.IsNull(s.Validate(P));
         }
-        [Test] public void TheSaveVersion_IsSix() => Assert.AreEqual(6, CampaignSave.CurrentVersion);
+        [Test] public void TheSaveVersion_IsEight() => Assert.AreEqual(8, CampaignSave.CurrentVersion);
 
-        [Test] public void AVersion4Save_MigratesWithNoVowsAndNoAnsweredOffers()
+        // review 2026-11-20 S1: a version 7 save (Chapels only, StallBought by slot) carries no stop choice into version 8
+        [Test] public void AVersion7Save_MigratesWithNoStopChoiceOrStallBuy()
         {
-            var s = CampaignSave.NewCampaign(7); s.Version = 4; s.Vows = 0b1011; s.OpState.VowAsked = null;
+            var s = CampaignSave.NewCampaign(7); s.Version = 7; s.OpState.StopDone = 0b10; s.OpState.StallBought = 0b101; s.OpState.Exposed = 0b11;
             s.Migrate();
-            Assert.AreEqual(CampaignSave.CurrentVersion, s.Version); Assert.AreEqual(0, s.Vows); CollectionAssert.AreEqual(new byte[Ops.Count], s.OpState.VowAsked); Assert.IsNull(s.Validate(P));
+            Assert.AreEqual(8, s.Version); Assert.AreEqual(0, s.OpState.StopDone); Assert.AreEqual(0, s.OpState.StallBought);
+            Assert.AreEqual(0b11, s.OpState.Exposed, "the exposed types are the campaign's, kept");
+        }
+
+        [Test] public void AVersion4Save_MigratesWithNoVowsAndNoAnsweredStops()
+        {
+            var s = CampaignSave.NewCampaign(7); s.Version = 4; s.Vows = 0b1011; s.OpState.StopDone = 0b10;
+            s.Migrate();
+            Assert.AreEqual(CampaignSave.CurrentVersion, s.Version); Assert.AreEqual(0, s.Vows); Assert.AreEqual(0, s.OpState.StopDone); Assert.IsNull(s.Validate(P));
         }
 
         [Test] public void Validate_RefusesAVowPastTheTable()
@@ -145,23 +161,23 @@ namespace Metr0niks.Core.Tests
             var s = CampaignSave.NewCampaign(7); s.Vows = 1 << 10;
             StringAssert.Contains("vow", s.Validate(P));
         }
-        [Test] public void Validate_RefusesAnAnsweredOfferPastTheRoute()
+        [Test] public void Validate_RefusesAnAnsweredStopOutsideAnOp()
         {
-            var s = CampaignSave.NewCampaign(7); s.OpState.VowAsked[1] = (byte)(1 << Ops.Get(2).Route.Length);
-            StringAssert.Contains("vow offer", s.Validate(P));
+            var s = CampaignSave.NewCampaign(7); s.OpState.StopDone = 1 << 1;
+            StringAssert.Contains("stop choice", s.Validate(P));
         }
 
-        [Test] public void TheCode_RoundTripsTheVowsAndTheAnsweredOffers()
+        [Test] public void TheCode_RoundTripsTheVowsAndTheAnsweredStops()
         {
             var c = AtSafehouse(); var offer = c.VowOffer(); Assert.IsNull(c.TakeVow(offer[1].Id));
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var back));
-            Assert.AreEqual(c.Save.Vows, back.Vows); CollectionAssert.AreEqual(c.Save.OpState.VowAsked, back.OpState.VowAsked);
+            Assert.AreEqual(c.Save.Vows, back.Vows); Assert.AreEqual(c.Save.OpState.StopDone, back.OpState.StopDone); Assert.AreEqual(1 << 1, back.OpState.StopDone);
         }
-        [Test] public void TheCodeVersion_IsNine_AndAVersion8CodeIsRefusedAsOlder()
+        [Test] public void TheCodeVersion_IsThirteen_AndAVersion10CodeIsRefusedAsOlder()
         {
-            Assert.AreEqual(9, CampaignCode.Version);
+            Assert.AreEqual(13, CampaignCode.Version);
             var code = CampaignCode.Encode(CampaignSave.NewCampaign(7));
-            var body = new List<byte>(Convert.FromBase64String(Pad(code.Substring(4)))); body.RemoveRange(body.Count - 4, 4); body[0] = 8;
+            var body = new List<byte>(Convert.FromBase64String(Pad(code.Substring(4)))); body.RemoveRange(body.Count - 4, 4); body[0] = 10;
             uint h = 2166136261u; foreach (var x in body) { h ^= x; h *= 16777619u; }
             for (int i = 0; i < 4; i++) body.Add((byte)(h >> (8 * i)));
             var old = "HL1-" + Convert.ToBase64String(body.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
@@ -176,7 +192,7 @@ namespace Metr0niks.Core.Tests
             var c = AtSafehouse(); var o = c.VowOffer();
             Assert.AreEqual(3, o.Length);
         }
-        [Test] public void NoOfferOutsideASafehouse()
+        [Test] public void NoOfferOutsideAChapel()
         {
             var c = WithOp1Done(); Assert.IsNull(c.VowOffer());
             Assert.IsNull(c.StartOp(2)); Assert.IsNull(c.VowOffer(), "at the Convoy");
@@ -188,7 +204,7 @@ namespace Metr0niks.Core.Tests
             Assert.IsNotNull(c.TakeVow(notOffered)); Assert.AreEqual(0, c.Save.Vows); Assert.IsNotNull(c.VowOffer(), "still open");
             Assert.IsNull(c.TakeVow(o[0].Id)); Assert.AreEqual(1 << o[0].Id, c.Save.Vows);
         }
-        [Test] public void AnOffer_IsAnsweredOncePerStep()
+        [Test] public void AnOffer_IsAnsweredOnceAVisit()
         {
             var c = AtSafehouse(); var o = c.VowOffer(); Assert.IsNull(c.TakeVow(o[0].Id));
             Assert.IsNull(c.VowOffer()); Assert.IsNotNull(c.TakeVow(o[1].Id)); Assert.AreEqual(1 << o[0].Id, c.Save.Vows);
@@ -212,7 +228,18 @@ namespace Metr0niks.Core.Tests
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var s));
             var d = new Campaign(s, P); Assert.IsNull(d.StartOp(2)); Assert.IsNull(d.VowOffer());
         }
-        // Makes this Safehouse offer vow id by moving the op seed (tests only: the saved seed no longer matches Validate afterwards).
+        // GDD-D153 (6): the vows are offered once a visit; the same Chapel in a later run of the op offers again, drawn for that run.
+        [Test] public void TheSameChapelInANewRun_OffersAgain()
+        {
+            var c = AtSafehouse(); Assert.IsNull(c.SkipVow()); Assert.IsNull(c.VowOffer());
+            int run = c.Progress.Run;
+            Assert.IsNull(c.LeaveOp()); Assert.IsNull(c.StartOp(2)); Assert.AreEqual(run + 1, c.Progress.Run);
+            Assert.IsNull(Extract(c, 0, 60f)); Assert.AreEqual(StopType.Chapel, c.CurrentStop);
+            var o = c.VowOffer(); Assert.IsNotNull(o, "a new run, a new visit");
+            var want = Vows.Offer(c.Progress.OpSeed, run + 1, 1, c.Save.Vows);
+            for (int i = 0; i < want.Length; i++) Assert.AreEqual(want[i].Id, o[i].Id);
+        }
+        // Makes this Chapel offer vow id by moving the op seed (tests only: the saved seed no longer matches Validate afterwards).
         static void OfferWith(Campaign c, int id)
         {
             for (int k = 0; k < 500; k++)
@@ -250,7 +277,7 @@ namespace Metr0niks.Core.Tests
         {
             var c = AtSafehouse(); c.TakeVow(c.VowOffer()[0].Id); Assert.AreNotEqual(0, c.Save.Vows);
             var fresh = CampaignSave.NewCampaign(9); Assert.AreEqual(0, fresh.Vows);
-            CollectionAssert.AreEqual(new byte[Ops.Count], fresh.OpState.VowAsked);
+            Assert.AreEqual(0, fresh.OpState.StopDone); Assert.AreEqual(0, fresh.OpState.Run);
         }
         [Test] public void ANoVowCampaign_UsesTheBaseRulesItself() => Assert.AreSame(P, Fresh().VowedRules);
         // ---- GDD-D144 revised (kr0 2026-11-20): random offers that come back, fresh per campaign, held vows never carried over
@@ -259,13 +286,13 @@ namespace Metr0niks.Core.Tests
         static Campaign AtSafehouseOn(int seed)
         {
             var c = WithOp1Done(); Assert.IsNull(c.StartOp(2, seed)); Assert.IsNull(Extract(c, 0, 60f));
-            Assert.AreEqual(StepKind.Safehouse, c.CurrentStep); return c;
+            Assert.AreEqual(StepKind.Unknown, c.CurrentStep); Assert.AreEqual(StopType.Chapel, c.CurrentStop); return c;
         }
         // from the first Safehouse on to the second (step 3), through the Strike
         static void OnToTheSecondSafehouse(Campaign c)
         {
             Assert.IsNull(c.LeaveRestStop()); Assert.IsNull(Extract(c, 0, 60f));
-            Assert.AreEqual(StepKind.Safehouse, c.CurrentStep); Assert.AreEqual(3, c.Progress.Step);
+            Assert.AreEqual(StepKind.Unknown, c.CurrentStep); Assert.AreEqual(3, c.Progress.Step);
         }
         static HashSet<int> Ids(VowDef[] o) { var h = new HashSet<int>(); foreach (var v in o) h.Add(v.Id); return h; }
 
@@ -278,7 +305,7 @@ namespace Metr0niks.Core.Tests
                 Assert.IsNull(c.SkipVow());
                 OnToTheSecondSafehouse(c);
                 var second = c.VowOffer();
-                var want = Vows.Offer(c.Progress.OpSeed, 3, 0);   // drawn from every vow: nothing passed over was used up
+                var want = Vows.Offer(c.Progress.OpSeed, c.Progress.Run, 3, 0);   // drawn from every vow: nothing passed over was used up
                 Assert.AreEqual(want.Length, second.Length);
                 for (int i = 0; i < want.Length; i++) Assert.AreEqual(want[i].Id, second[i].Id, "seed " + seed);
                 foreach (var v in second) cameBack |= first.Contains(v.Id);

@@ -82,6 +82,10 @@ main { min-width: 0; }
 .lines { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .lines li { border-left: 2px solid var(--line); padding-left: 10px; font-size: 14px; }
 .lines .who { font: 500 11px var(--mono); color: var(--muted); }
+.vids { display: grid; gap: 8px; margin-bottom: 8px; }
+.vids figure { margin: 0; display: grid; gap: 4px; }
+.vids video { width: 100%; max-height: 80vh; background: #000; border-radius: 4px; }
+.vids figcaption { font: 12px var(--mono); color: var(--muted); }
 .imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
 .img { position: relative; margin: 0; }
 .img button.open { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: var(--chip); cursor: zoom-in; overflow: hidden; }
@@ -132,15 +136,18 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
 .lib span { color: var(--muted); font-size: 13px; }
 .how { font-size: 13px; color: var(--muted); max-width: 80ch; }
 .how code { font: 12px var(--mono); }
-#lb { border: 0; padding: 0; background: transparent; max-width: 96vw; max-height: 94vh; }
-dialog::backdrop { background: rgba(10,10,14,.88); }
-#lb img { max-width: 96vw; max-height: 88vh; display: block; cursor: zoom-in; }
-#lb.zoom { max-width: 100vw; max-height: 100vh; width: 100vw; height: 100vh; overflow: auto; background: rgba(10,10,14,.96); }
-#lb.zoom img { max-width: none; max-height: none; cursor: zoom-out; }
+/* Lightbox: the whole viewport; the image is placed with a transform (wheel or pinch zooms, drag pans, click toggles fit and 1:1). */
+#lb { border: 0; padding: 0; margin: 0; background: transparent; width: 100vw; height: 100vh; max-width: 100vw; max-height: 100vh; overflow: hidden; }
+dialog::backdrop { background: rgba(10,10,14,.92); }
+#lbview { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
+#lbview.drag { cursor: grabbing; }
+#lb img { position: absolute; left: 0; top: 0; max-width: none; max-height: none; display: block; transform-origin: 0 0; user-select: none; -webkit-user-drag: none; }
 #lb p a { color: #9fe3ef; margin-left: 10px; }
 .meta.stale { border-color: var(--pink); color: var(--pink); opacity: 1; }
 #syncb { font: 600 12px var(--body); color: inherit; background: none; border: 1px solid rgba(255,255,255,.4); border-radius: 4px; padding: 3px 9px; cursor: pointer; }
-#lb p { color: #eee; font: 12px var(--mono); margin: 6px 0 0; }
+#lb p { position: fixed; left: 0; right: 0; bottom: 0; color: #eee; font: 12px var(--mono); margin: 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); background: rgba(10,10,14,.7); overflow-wrap: anywhere; }
+.ro-note { font-size: 12px; color: var(--muted); font-style: italic; }
+.mark-shown { font: 600 12px var(--body); padding: 3px 10px; border-radius: 4px; background: var(--ink); color: var(--paper); text-transform: capitalize; }
 #lb button { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); font: 600 14px var(--body); padding: 6px 12px; border-radius: 4px; border: 0; cursor: pointer; }
 /* Submit marks: marks are staged (db collection drafts) until Submit moves them to marks and pings Claude. */
 .btn { font: 600 13px var(--body); padding: 7px 14px; border-radius: 4px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer; }
@@ -210,7 +217,7 @@ canvas.m3d { display: block; width: 100%; height: 400px; background: var(--chip)
   <main><div class="wrap" id="main"></div></main>
 </div>
 <div id="scrim"></div>
-<dialog id="lb"><button type="button" id="lbx">Close</button><img id="lbimg" alt=""><p id="lbcap"></p></dialog>
+<dialog id="lb"><div id="lbview"><img id="lbimg" alt="" draggable="false"></div><button type="button" id="lbx">Close</button><p id="lbcap"></p></dialog>
 
 <script>
 /*__SYNTH__*/
@@ -220,11 +227,17 @@ const D = /*__DATA__*/null;
 const K = D.kinds;
 const BROWSE = ['canon', 'gallery', 'mesh'];   // browse, not a to-do: never in To do, "Only flagged" instead of "Only unmarked"
 const flagged = it => current(it)?.mark && current(it).mark !== 'ok';
-const src = p => (D.full || {})[p] || D.imgs[p] || D.gimgs[p];
+// Server mode (tools/desk, M1): images are URLs; cards load thumbnails (?w=640 / ?w=320), the lightbox the original.
+// Artifact mode: D.full holds the uploaded full-size copies, else inline thumbnails.
+const SERVER = D.mode === 'server', RO = !!D.readonly;
+const RO_NOTE = 'Marking arrives in M2';
+const src = p => SERVER ? (D.imgs[p] || D.gimgs[p] || D.full[p]) : (D.full || {})[p] || D.imgs[p] || D.gimgs[p];
+const fullSrc = p => (D.full || {})[p] || src(p);
+const shotSrc = p => SERVER ? (D.full[p] ? D.full[p] + '?w=1280' : src(p)) : (D.full[p] || src(p));
 const BYID = Object.fromEntries(D.items.map(it => [it.id, it]));
 // Three db collections. marks: what kr0 SUBMITTED (threads read only this). drafts: staged, not sent yet.
 // submissions: one doc per Submit {at, status new|received, ids, items, notified, received_at, commit, next}.
-const marks = {};           // id -> {mark, note, keep, tags, rev, at, submission}
+const marks = Object.assign({}, D.marks || {});   // id -> {mark, note, keep, tags, rev, at, submission}; server mode: review/marks.json
 const drafts = {};          // id -> same shape, staged
 let subs = [];
 const sticky = new Set();   // marked in this visit: stays on screen until you change view
@@ -311,6 +324,7 @@ const normTag = t => String(t).toLowerCase().replace(/^#+/, '').replace(/[^a-z0-
 
 // Every edit is staged in `drafts`; nothing reaches `marks` (or the crew) until Submit.
 function save(it, patch) {
+  if (RO) { setStatus('Read only · ' + RO_NOTE); return Promise.resolve(false); }
   const base = Object.assign({}, current(it) || {});
   for (const k of ['submission', 'submitted_at', 'done', 'done_note']) delete base[k];
   const m = Object.assign({ mark: '', note: '', keep: [], tags: tagsOf(it) }, base, patch, { rev: it.rev, at: new Date().toISOString(), title: it.title, kind: it.kind }, it.parent ? { parent: it.parent } : {});
@@ -381,8 +395,16 @@ function card(it) {
   for (const p of it.models || []) c.append(modelBox(p, it.size_mb));
   if (it.kind === 'audio') c.append(audioBox(it));
   if (it.kind === 'audio' && radio.cur === it.id) c.classList.add('playing');
+  if (it.videos && it.videos.length) c.append(el('div', { class: 'vids' }, it.videos.map(p => {
+    const url = (D.vids || {})[p], name = p.split('/').pop();
+    const v = url ? el('video', { src: url, controls: true, loop: true, muted: true, playsinline: true, preload: 'metadata', 'aria-label': name }) : null;
+    if (v) { v.muted = true; v.autoplay = true; v.setAttribute('autoplay', ''); v.preload = 'auto';
+      // Play while on screen, pause off screen (a desk can hold many clips); controls and sound stay available.
+      if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }), { threshold: 0.25 }).observe(v); }
+    return el('figure', { class: 'vid' }, v || el('p', { class: 'detail' }, 'Video not on the desk yet: ' + p), el('figcaption', {}, name));
+  })));
   if (it.kind === 'gallery' && it.current) {
-    c.append(el('div', { class: 'shots' }, it.images.map(p => el('figure', {}, el('button', { type: 'button', 'aria-label': 'Open ' + p.split('/').pop(), onclick: () => lightbox(p) }, el('img', { src: D.full[p] || src(p), alt: p.split('/').pop(), loading: 'lazy' })), el('figcaption', {}, p.split('/').pop().replace(/\.\w+$/, '').replace(/^(\d+)-/, '$1 · ').replace(/-/g, ' '))))));
+    c.append(el('div', { class: 'shots' }, it.images.map(p => el('figure', {}, el('button', { type: 'button', 'aria-label': 'Open ' + p.split('/').pop(), onclick: () => lightbox(p) }, el('img', { src: shotSrc(p), alt: p.split('/').pop(), loading: 'lazy' })), el('figcaption', {}, p.split('/').pop().replace(/\.\w+$/, '').replace(/^(\d+)-/, '$1 · ').replace(/-/g, ' '))))));
   } else if (it.kind === 'gallery') {
     c.append(el('div', { class: 'gal' }, it.images.map(p => el('button', { type: 'button', 'aria-label': 'Open ' + p.split('/').pop(), title: p, onclick: () => lightbox(p) }, el('img', { src: src(p), alt: p.split('/').pop(), loading: 'lazy' })))));
     if (it.more) c.append(el('p', { class: 'detail' }, `+${it.more} more in ${it.source}`));
@@ -390,7 +412,7 @@ function card(it) {
     const keep = new Set(m.keep || []);
     c.append(el('div', { class: 'imgs' }, it.images.map(p => {
       const name = p.split('/').slice(-2).join('/');
-      const star = it.kind === 'art' ? el('button', { class: 'star', type: 'button', 'aria-pressed': String(keep.has(p)), 'aria-label': 'Keep ' + name, title: 'Star to keep this image', onclick: e => {
+      const star = it.kind === 'art' && (!RO || keep.has(p)) ? el('button', { class: 'star', type: 'button', disabled: RO, 'aria-pressed': String(keep.has(p)), 'aria-label': 'Keep ' + name, title: 'Star to keep this image', onclick: e => {
         const k = new Set((current(it) || {}).keep || []); k.has(p) ? k.delete(p) : k.add(p);
         e.currentTarget.setAttribute('aria-pressed', String(k.has(p))); save(it, { keep: [...k] }).then(() => tabs());
       } }, '★') : null;
@@ -402,6 +424,7 @@ function card(it) {
   if (it.owner && isActionable(it)) c.append(el('div', { class: 'owner' }, 'Your marks go to: ', el('b', {}, it.owner.title)));
   c.append(el('div', { class: 'src' }, it.id, ' · ', it.source, it.page ? ' · ' + it.page : '', it.lore_ids && it.lore_ids.length ? ' · ' + it.lore_ids.join(' ') : ''));
   const row = el('div', { class: 'marks' });
+  if (RO) return roCard(c, it, m, row, saved);
   for (const o of opts) row.append(el('button', { type: 'button', class: it.kind === 'question' ? 'opt' : '', 'data-v': o, 'aria-pressed': String(m.mark === o), onclick: () => {
     const v = (current(it) || {}).mark === o ? '' : o;
     save(it, { mark: v }); render(true);
@@ -429,6 +452,17 @@ function card(it) {
   return c;
 }
 
+// Read only (server mode, M1): kr0's submitted mark, note and stars show; no buttons, no note box.
+function roCard(c, it, m, row, saved) {
+  if (it.kind === 'sound') row.append(el('button', { type: 'button', class: 'play', 'aria-label': 'Play ' + it.title, onclick: () => { try { HL.play(it.steps); } catch (e) { setStatus('Cannot play: ' + (e?.message || e)); } } }, '▶ Play'));
+  if (m.mark) row.append(el('span', { class: 'mark-shown', 'data-v': m.mark }, 'Your mark: ' + m.mark));
+  if (isActionable(it)) row.append(el('span', { class: 'ro-note' }, RO_NOTE));
+  row.append(saved);
+  c.append(row);
+  if (m.note) c.append(el('p', { class: 'last' }, el('b', {}, 'Your note: '), m.note));
+  return c;
+}
+
 function stateText(it) {
   if (isStaged(it)) return 'Staged ' + (drafts[it.id].at || '').slice(11, 16) + ' · not sent';
   const m = sent(it); return m ? 'Sent ' + String(m.submitted_at || m.at || '').slice(0, 16).replace('T', ' ') : '';
@@ -445,6 +479,7 @@ function partRow(p) {
   li.append(el('div', { class: 'sec' }, p.kind === 'text-line' ? [p.line_id, p.who, p.context].filter(Boolean).join(' · ') : (p.section || 'Fact')));
   li.append(el('div', { class: 'ptxt' }, fmt(p.text)));
   const row = el('div', { class: 'marks' });
+  if (RO) { if (m.mark) row.append(el('span', { class: 'mark-shown' }, 'Your mark: ' + m.mark)); row.append(el('span', { class: 'saved' }, stateText(p))); li.append(row); if (m.note) li.append(el('p', { class: 'last' }, el('b', {}, 'Your note: '), m.note)); return li; }
   for (const o of K[p.kind].options) row.append(el('button', { type: 'button', 'data-v': o, 'aria-pressed': String(m.mark === o), 'aria-label': o + ': ' + p.title, onclick: () => {
     save(p, { mark: (current(p) || {}).mark === o ? '' : o }); render(true);
   } }, o));
@@ -465,6 +500,11 @@ function partRow(p) {
 function tagRow(it) {
   const have = tagsOf(it), sug = (it.tags_suggested || []).filter(t => !have.includes(t));
   const box = el('div', { class: 'tags', 'aria-label': 'Hashtags' });
+  if (RO) {
+    for (const t of have) box.append(el('span', { class: 'tag' }, el('button', { type: 'button', title: 'Show everything tagged #' + t, onclick: () => filterTag(t) }, '#' + t)));
+    for (const t of sug) box.append(el('button', { type: 'button', class: 'tag sug', title: 'Show everything tagged #' + t, onclick: () => filterTag(t) }, '#' + t));
+    return box;
+  }
   for (const t of have) box.append(el('span', { class: 'tag' },
     el('button', { type: 'button', title: 'Show everything tagged #' + t, onclick: () => filterTag(t) }, '#' + t),
     el('button', { type: 'button', class: 'x', 'aria-label': 'Remove #' + t, onclick: () => { save(it, { tags: tagsOf(it).filter(x => x !== t) }); render(true); } }, '×')));
@@ -530,11 +570,15 @@ function toGlb(json) {
 async function showModel(p, box, cap) {
   const T = await loadThree(), THREE = T.THREE;
   const url = (D.served || {})[p] || p;
-  let glb = MODELS.get(p);
-  if (!glb) { const res = await fetch(url); if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`); glb = toGlb(await res.json()); MODELS.set(p, glb); }
-  // Load textures through <img> (data: URIs), not fetch: hide createImageBitmap while the parser picks its loader.
-  const cib = window.createImageBitmap;
-  const gltf = await new Promise((ok, bad) => { try { window.createImageBitmap = undefined; new T.GLTFLoader().parse(glb, '', ok, bad); } catch (e) { bad(e); } finally { window.createImageBitmap = cib; } });
+  let gltf;
+  if (/\.(glb|gltf)(\?|$)/i.test(url)) gltf = await new T.GLTFLoader().loadAsync(url);   // Project Desk: the .glb itself from /media/
+  else {
+    let glb = MODELS.get(p);
+    if (!glb) { const res = await fetch(url); if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`); glb = toGlb(await res.json()); MODELS.set(p, glb); }
+    // Load textures through <img> (data: URIs), not fetch: hide createImageBitmap while the parser picks its loader.
+    const cib = window.createImageBitmap;
+    gltf = await new Promise((ok, bad) => { try { window.createImageBitmap = undefined; new T.GLTFLoader().parse(glb, '', ok, bad); } catch (e) { bad(e); } finally { window.createImageBitmap = cib; } });
+  }
   const canvas = el('canvas', { class: 'm3d', 'aria-label': '3D model ' + p.split('/').pop() });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   box.replaceChildren(canvas, cap);
@@ -584,6 +628,7 @@ function submitPage() {
   const box = el('div', { style: 'display:grid;gap:14px;min-width:0' });
   const ids = Object.keys(drafts).sort((a, b) => String(drafts[b].at).localeCompare(String(drafts[a].at)));
   box.append(el('h2', { class: 'vh' }, 'Staged marks', el('small', {}, String(ids.length))));
+  if (RO) { box.append(el('div', { class: 'empty' }, RO_NOTE + '. This desk is read only for now: it shows the marks you already submitted (review/marks.json). Staging and Submit come with M2.')); return box; }
   box.append(el('p', { class: 'how', style: 'margin:0' }, 'Marks, notes, stars and tags wait here until you press Submit. It sends them to the crew: Claude copies them into the repo word for word and passes each one to the thread that asked for it.'));
   const topSb = el('button', { type: 'button', class: 'btn primary', disabled: submitting || !ids.length || !col, onclick: () => submit(topSb) }, submitting ? 'Submitting…' : ids.length ? `Submit ${ids.length} marks` : 'Nothing to submit');
   box.append(el('div', { class: 'bar' }, topSb, !col ? el('span', {}, 'Open the desk signed in to claude.ai to submit.') : null));
@@ -772,7 +817,8 @@ function radioBar() {
   const ta = el('textarea', { placeholder: 'Note on the track that is playing (staged like any mark)', 'aria-label': 'Note for the track that is playing' });
   let t = null;
   ta.addEventListener('input', () => { const it = BYID[radio.cur]; if (!it) return; clearTimeout(t); setStatus('Typing…'); t = setTimeout(() => save(it, { note: ta.value }).then(() => tabs()), 700); });
-  bar.append(el('h3', { class: 'sh' }, 'Krew radio'), el('p', { class: 'how' }, 'The Music tracks, shuffled, one after another. Mark the track that is playing; it stages like any mark (Staged marks, then Submit).'),
+  if (RO) { row.hidden = true; ta.hidden = true; }
+  bar.append(el('h3', { class: 'sh' }, 'Krew radio'), el('p', { class: 'how' }, RO ? 'The Music tracks, shuffled, one after another. ' + RO_NOTE + ' (keep, fix, drop for the playing track).' : 'The Music tracks, shuffled, one after another. Mark the track that is playing; it stages like any mark (Staged marks, then Submit).'),
     el('div', { class: 'rctl' }, play, skip, el('label', { class: 'rvol' }, 'Volume', vol)),
     el('p', { class: 'rnow', 'aria-live': 'polite' }, 'Nothing playing yet'), el('p', { class: 'detail rmsg', hidden: true }), row, ta);
   radio.el = bar; return bar;
@@ -903,6 +949,7 @@ async function askAgent(q, out) {
 function askPage() {
   const box = el('div', { style: 'display:grid;gap:14px;min-width:0' });
   box.append(el('h2', { class: 'vh' }, 'Ask the lore agent'));
+  if (SERVER) { box.append(el('div', { class: 'empty' }, 'The lore agent arrives in M2 on this desk (it will run on this PC). Until then, ask in a thread or run npm run lore:ask in the repo.')); return box; }
   box.append(el('p', { class: 'how', style: 'margin:0' }, 'Ask about the world, the rules or the art. Claude searches the same files the crew\'s RAG reads (lore, GDD and TDD, specs, decisions, your verdicts) and cites them. Answers are not canon: to change lore or a rule, mark it on the desk or tell a thread.'));
   const log = el('div', { class: 'chat', 'aria-live': 'polite' });
   const bubble = m => {
@@ -938,7 +985,9 @@ function render(keepScroll) {
   const main = document.getElementById('main'); const y = window.scrollY;
   main.replaceChildren();
   const V = findView(view);
-  if (!db) main.append(el('div', { class: 'banner' }, 'Marks save only when this page is open signed in to claude.ai. You can still read everything.'));
+  if (RO) main.append(el('div', { class: 'banner' }, 'Read only. ' + RO_NOTE + ': this desk shows everything at full size and the marks you already submitted (review/marks.json).'));
+  else if (!db) main.append(el('div', { class: 'banner' }, 'Marks save only when this page is open signed in to claude.ai. You can still read everything.'));
+  if (D.pull && D.pull.ok === false) main.append(el('div', { class: 'banner' }, `This desk could not pull main since ${String(D.pull.last_ok || 'it started').slice(0, 16).replace('T', ' ')} (${D.pull.failures} tries): ${D.pull.error || 'git pull failed'}. It shows commit ${D.pull.head || D.commit}; see journalctl --user -u metr0niks-desk.`));
   const page = f => { try { main.append(f()); } catch (e) { main.append(el('div', { class: 'banner' }, 'This page hit an error: ' + (e?.message || e) + '. Reload the desk; your staged marks are safe.')); console.error(e); } if (keepScroll) window.scrollTo(0, y); };
   if (V.id === 'library') { page(library); return; }
   if (V.id === 'staged') { page(submitPage); return; }
@@ -971,20 +1020,61 @@ function render(keepScroll) {
   if (keepScroll) window.scrollTo(0, y);
 }
 
+// Lightbox: the full-size image (D.full) fitted to the window. Wheel or pinch zooms at the pointer, drag pans,
+// a click (no drag) toggles fit and 1:1, a click on the dark area outside the image closes it.
+const LB = { s: 1, x: 0, y: 0, fit: 1, w: 0, h: 0, pts: new Map(), moved: 0, pinch: null };
+const lbImg = document.getElementById('lbimg'), lbView = document.getElementById('lbview');
+function lbApply() { lbImg.style.transform = `translate(${LB.x}px, ${LB.y}px) scale(${LB.s})`; }
+function lbFit() {
+  const vw = lbView.clientWidth, vh = lbView.clientHeight - 40;
+  LB.fit = Math.min(1, vw * 0.96 / LB.w, vh * 0.96 / LB.h); LB.s = LB.fit;
+  LB.x = (vw - LB.w * LB.s) / 2; LB.y = (vh - LB.h * LB.s) / 2; lbApply();
+}
+function lbZoomTo(s, cx, cy) {
+  s = Math.max(Math.min(LB.fit, 1) * 0.5, Math.min(16, s));
+  LB.x = cx - (cx - LB.x) * s / LB.s; LB.y = cy - (cy - LB.y) * s / LB.s; LB.s = s; lbApply();
+}
 function lightbox(p) {
-  const d = document.getElementById('lb'), u = src(p), cap = document.getElementById('lbcap');
-  d.classList.remove('zoom'); document.getElementById('lbimg').src = u;
-  cap.replaceChildren(p, (D.full || {})[p] ? el('a', { href: u, target: '_blank', rel: 'noopener' }, 'Open full size') : el('span', { style: 'opacity:.7;margin-left:10px' }, '(thumbnail; full size in the repo)'), el('span', { style: 'opacity:.7;margin-left:10px' }, 'Click the image to zoom'));
+  const d = document.getElementById('lb'), u = fullSrc(p), cap = document.getElementById('lbcap');
+  const isFull = !!(D.full || {})[p];
+  lbImg.style.visibility = 'hidden'; lbImg.removeAttribute('src');
+  lbImg.onload = () => { LB.w = lbImg.naturalWidth || 1; LB.h = lbImg.naturalHeight || 1; lbImg.style.width = LB.w + 'px'; lbImg.style.height = LB.h + 'px'; lbFit(); lbImg.style.visibility = ''; dims.textContent = ` · ${LB.w}×${LB.h}`; };
+  const dims = el('span', { style: 'opacity:.7' }, '');
+  lbImg.src = u;
+  cap.replaceChildren(p, dims, isFull ? el('a', { href: u, target: '_blank', rel: 'noopener' }, 'Open full size') : el('span', { style: 'opacity:.7;margin-left:10px' }, '(thumbnail; full size in the repo)'), el('span', { style: 'opacity:.7;margin-left:10px' }, 'Wheel or pinch to zoom · drag to pan · click for 1:1'));
   d.showModal();
 }
-document.getElementById('lbimg').onclick = e => { e.stopPropagation(); document.getElementById('lb').classList.toggle('zoom'); };
+lbView.addEventListener('wheel', e => { e.preventDefault(); const r = lbView.getBoundingClientRect(); lbZoomTo(LB.s * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+lbView.addEventListener('pointerdown', e => { lbView.setPointerCapture(e.pointerId); LB.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); LB.moved = LB.pts.size > 1 ? 99 : 0; LB.pinch = null; lbView.classList.add('drag'); });
+lbView.addEventListener('pointermove', e => {
+  const p = LB.pts.get(e.pointerId); if (!p) return;
+  const r = lbView.getBoundingClientRect();
+  if (LB.pts.size === 1) { LB.x += e.clientX - p.x; LB.y += e.clientY - p.y; LB.moved += Math.abs(e.clientX - p.x) + Math.abs(e.clientY - p.y); lbApply(); }
+  p.x = e.clientX; p.y = e.clientY;
+  if (LB.pts.size === 2) {
+    const [a, b] = [...LB.pts.values()], dist = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
+    if (LB.pinch) { LB.x += mx - LB.pinch.mx; LB.y += my - LB.pinch.my; lbZoomTo(LB.s * dist / LB.pinch.dist, mx, my); }
+    LB.pinch = { dist, mx, my };
+  }
+});
+const lbUp = e => {
+  if (!LB.pts.has(e.pointerId)) return;
+  LB.pts.delete(e.pointerId); LB.pinch = null; if (!LB.pts.size) lbView.classList.remove('drag');
+  if (e.type !== 'pointerup' || LB.pts.size || LB.moved > 6) return;
+  const r = lbView.getBoundingClientRect(), cx = e.clientX - r.left, cy = e.clientY - r.top;
+  const ir = lbImg.getBoundingClientRect(), onImg = e.clientX >= ir.left && e.clientX <= ir.right && e.clientY >= ir.top && e.clientY <= ir.bottom;
+  if (!onImg) { document.getElementById('lb').close(); return; }
+  if (Math.abs(LB.s - 1) > 0.01) lbZoomTo(1, cx, cy); else lbFit();
+};
+lbView.addEventListener('pointerup', lbUp); lbView.addEventListener('pointercancel', lbUp);
+window.addEventListener('resize', () => { if (document.getElementById('lb').open && LB.w) lbFit(); });
 document.getElementById('lbx').onclick = () => document.getElementById('lb').close();
-document.getElementById('lb').addEventListener('click', e => { if (e.target.id === 'lb') e.target.close(); });
 
 document.getElementById('q').addEventListener('input', e => { q = e.target.value; clearTimeout(window._qt); window._qt = setTimeout(() => render(true), 200); });
 hh(); render(); trayButton(); hh();
 (async () => {
   const timer = setTimeout(() => { if (!db) { setStatus('Read only'); } }, 10000);
+  if (RO) { clearTimeout(timer); setStatus('Read only · sent marks: ' + Object.values(marks).filter(m => m.mark || m.note).length); return; }
   try { db = await window.claude?.use?.('db'); } catch (e) { db = null; }
   clearTimeout(timer);
   if (!db) { setStatus('Read only'); render(true); return; }

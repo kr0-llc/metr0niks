@@ -133,7 +133,9 @@ function boardRows() {
 }
 const fmtMd = s => String(s).replace(/`([^`]+)`/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1');
 
-function artItems(art) {
+// caps: the artifact page shows at most 10 images per spec and 24 (40) per gallery folder; the Project Desk
+// (tools/desk, caps false) shows every image. rev is always taken from the capped list, so ids and rev match.
+function artItems(art, caps = true) {
   const out = [];
   for (const a of art) {
     if (a.art_status === 'canon' || a.art_status === 'retired') {
@@ -145,13 +147,13 @@ function artItems(art) {
       continue;
     }
     const rounds = roundsOf(a.asset_id);
-    const images = rounds.flatMap(r => r.files).slice(0, 10);
+    const all = rounds.flatMap(r => r.files), capped = all.slice(0, 10), images = caps ? capped : all;
     const models = modelsUnder(`art/drafts/${a.asset_id}`);
     out.push({
       id: `art-${slug(a.asset_id)}`, kind: 'art', title: `${a.asset_id} ${a.name}`, status: a.art_status,
       ask: images.length ? `Keep makes it canon (star the images to keep). Fix starts a new run with your note.` : `No drafts yet (status ${a.art_status}). Mark drop to retire the spec, or note what you want.`,
       detail: clip(a.look || a.why, 420), last: lastMark(a.marks), source: a.path, lore_ids: a.lore_ids,
-      images, models, rounds: rounds.map(r => ({ round: r.round, n: r.files.length })), rev: hash(images.join() + models.join() + a.art_status), ui: isUiAsset(a) && uiGroupOfAsset(a),
+      images, models, rounds: rounds.map(r => ({ round: r.round, n: r.files.length })), rev: hash(capped.join() + models.join() + a.art_status), ui: isUiAsset(a) && uiGroupOfAsset(a),
     });
   }
   return out;
@@ -238,8 +240,8 @@ function decisionItems() {
 function questionItems() {
   const q = JSON.parse(rd('review/questions.json'));
   const out = q.items.filter(i => i.status === 'open').map(i => ({
-    id: i.id, kind: 'question', title: i.title, ask: i.ask, options: i.options || [], links: i.links || [], images: i.images || [],
-    from: i.from, source: 'review/questions.json', rev: hash(i.ask + (i.options || []).join() + (i.images || []).join()),
+    id: i.id, kind: 'question', title: i.title, ask: i.ask, options: i.options || [], links: i.links || [], images: i.images || [], videos: i.videos || [],
+    from: i.from, source: 'review/questions.json', rev: hash(i.ask + (i.options || []).join() + (i.images || []).join() + (i.videos || []).join()),
   }));
   if (exists('design/proposals.md')) {
     const sec = rd('design/proposals.md').split(/^## /m).find(s => /^3\. Open calls/.test(s)) || '';
@@ -278,7 +280,7 @@ function referenceItems() {
   return out;
 }
 
-function galleryItems() {
+function galleryItems(caps = true) {
   const dirs = new Map();
   const walk = rel => {
     for (const e of fs.readdirSync(path.join(ROOT, rel), { withFileTypes: true })) {
@@ -295,11 +297,11 @@ function galleryItems() {
   return [...dirs].sort((a, b) => a[0].localeCompare(b[0])).map(([dir, files]) => {
     files.sort();
     const cap = dir.includes('/sprites/') ? 1 : dir === newest ? 40 : 24;
-    const images = files.slice(0, cap);
+    const capped = files.slice(0, cap), images = caps ? capped : files;
     const g = galleryGroup(dir);
     return {
       id: `gal-${slug(dir.slice(4))}`, kind: 'gallery', title: dir === newest ? `Game UI now (captured ${dir.match(/\d{4}-\d\d-\d\d/)[0]})` : dir, ask: dir === newest ? 'The newest playtest walk through every screen of the build. Flag a screen with Fix and a note.' : '', images, more: files.length - images.length,
-      source: dir, rev: hash(dir + images.join() + files.length), group: g,
+      source: dir, rev: hash(dir + capped.join() + files.length), group: g,
       ui: dir === newest ? 'game' : g === 'ui' && !screenSets.includes(dir) && uiGroupOfDir(dir) !== 'game' ? uiGroupOfDir(dir) : false, current: dir === newest || undefined, screens: screenSets.includes(dir) || undefined,
     };
   });
@@ -409,7 +411,7 @@ function audioUploads(items) {
   for (const it of items) if (it.kind === 'audio' && !/^(https:|\/)/.test(it.audio.served)) {
     const f = path.join(dir, it.audio.key + '.webm');
     if (!fs.existsSync(f)) {
-      try { execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(ROOT, it.audio.source), '-vn', '-c:a', 'libopus', '-b:a', '96k', f]); }
+      try { execFileSync('ffmpeg', ['-v', 'error', '-y', '-t', '120', '-i', path.join(ROOT, it.audio.source), '-vn', '-c:a', 'libopus', '-b:a', '96k', f]); }
       catch { continue; }   // no ffmpeg: the mp3 is published as a file instead
     }
     todo.push(path.relative(ROOT, f).split(path.sep).join('/'));
@@ -522,12 +524,44 @@ export function ownerOf(id, o = owners()) {
   return hit ? { thread: hit.thread, title: hit.title } : o.fallback;
 }
 
-export function collect() {
+// ---------- video: .mp4/.webm/.gif on an item (`videos`, or listed in `images`) ----------
+// Served like audio: one webm (VP9, Opus when it has sound, max 1280 px wide) per unique file at
+// .cache/review/vid-up/vid-<sha1 16>.webm; review/assets.json maps vid-<sha1 16> -> the url the upload returned.
+const VIDEO = /\.(mp4|webm|gif)$/i;
+const vidKey = p => 'vid-' + crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, p))).digest('hex').slice(0, 16);
+export function videoUploads(items, assets) {
+  const dir = path.join(ROOT, '.cache/review/vid-up'); fs.mkdirSync(dir, { recursive: true });
+  const todo = [], seen = new Set();
+  for (const p of [...new Set(items.flatMap(i => i.videos || []))]) {
+    if (!exists(p)) continue;
+    const key = vidKey(p);
+    if (assets[key] || seen.has(key)) continue; seen.add(key);
+    const f = path.join(dir, key + '.webm');
+    if (!fs.existsSync(f)) {
+      const gif = /\.gif$/i.test(p);
+      const sound = !gif && (() => { try { return execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', path.join(ROOT, p)]).toString().trim() !== ''; } catch { return false; } })();
+      const args = ['-v', 'error', '-y', '-t', '120', '-i', path.join(ROOT, p), '-vf', gif ? "scale='min(1280,iw)':-2:flags=lanczos,format=yuv420p" : "scale='min(1280,iw)':-2", '-c:v', 'libvpx-vp9', '-b:v', '1.2M', '-deadline', 'good', '-cpu-used', '4', ...(sound ? ['-c:a', 'libopus', '-b:a', '96k'] : ['-an']), f];
+      try { execFileSync('ffmpeg', args); } catch { fs.rmSync(f, { force: true }); continue; }
+    }
+    todo.push(path.relative(ROOT, f).split(path.sep).join('/'));
+  }
+  return todo;
+}
+
+export function collect({ caps = true } = {}) {
   const o = owners();
-  const items = [...artItems(loadArt()), ...loreItems(), ...textItems(), ...decisionItems(), ...questionItems(), ...referenceItems(), ...galleryItems(), ...meshItems(), ...audioItems()];
+  const items = [...artItems(loadArt(), caps), ...loreItems(), ...textItems(), ...decisionItems(), ...questionItems(), ...referenceItems(), ...galleryItems(caps), ...meshItems(), ...audioItems()];
   for (const it of items) if (!it.parent) { it.tags_suggested = suggestTags(it); it.owner = ownerOf(it.id, o); }
   const byId = new Map(items.map(i => [i.id, i]));
   for (const it of items) if (it.parent) it.owner = byId.get(it.parent)?.owner || null;
+  // Videos: .mp4/.webm/.gif entries in `images` move to `videos` (served as webm, never as images).
+  for (const it of items) {
+    const all = it.images || [];
+    if (all.some(p => VIDEO.test(p)) || (it.videos || []).length) {
+      it.videos = [...new Set([...(it.videos || []), ...all.filter(p => VIDEO.test(p))])];
+      it.images = all.filter(p => !VIDEO.test(p));
+    }
+  }
   const marks = readMarks();
   for (const it of items) {
     const m = marks[it.id];
@@ -558,6 +592,41 @@ function thumbs(files, width = 560, quality = 70, asFiles = false) {
   if (asFiles) return out;
   for (const f of files) out[f] = 'data:image/jpeg;base64,' + fs.readFileSync(out[f]).toString('base64');
   return out;
+}
+
+// The parts of the page data both the artifact build and the Project Desk use (no images, no items).
+export function deskMeta() {
+  const commit = (() => { try { return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch (e) { return ''; } })();
+  // The project view: BOARD.md sections, verbatim markdown (the page renders tables, bullets, bold and code).
+  const board = exists('BOARD.md') ? rd('BOARD.md') : '';
+  const project = board.split(/^## /m).slice(1).map(sec => ({ title: sec.split('\n')[0].trim(), md: sec.split('\n').slice(1).join('\n').trim() }))
+    .filter(x => /^(Goal|In flight|Open for kr0|Last 5 decisions)/.test(x.title));
+  return { commit, project, threads: JSON.parse(exists('review/threads.json') ? rd('review/threads.json') : '{}'), built: new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z', board: boardRows(), kinds: KINDS, library: JSON.parse(rd('review/library.json')).links };
+}
+
+// page.html with the data object and the synth inlined (the same page for the artifact and the Project Desk).
+export function renderPage(data) {
+  return rd('tools/review/page.html').replace('/*__SYNTH__*/', () => rd('tools/review/synth.js')).replace('/*__DATA__*/null', () => JSON.stringify(data).replace(/</g, '\\u003c'));
+}
+
+// The Project Desk's data (tools/desk/server.mjs): the same items, ids and rev, but every image (no caps) and every
+// file referenced by URL under /media/ (originals, ?w= thumbnails), nothing inlined, no page budget. Read only in M1:
+// kr0's submitted marks come from review/marks.json (D.marks); nothing is written.
+export function buildData({ images = 'urls', media = '/media/' } = {}) {
+  if (images !== 'urls') throw new Error('buildData: only images "urls" (the artifact build inlines in build())');
+  const items = collect({ caps: false });
+  const u = p => media + p.split('/').map(encodeURIComponent).join('/');
+  const imgs = {}, gimgs = {}, full = {};
+  for (const it of items) for (const p of it.images || []) {
+    if (it.kind === 'gallery') gimgs[p] ??= u(p) + '?w=320'; else imgs[p] ??= u(p) + '?w=640';
+    full[p] = u(p);
+  }
+  const models = [...new Set(items.flatMap(i => i.models || []))];
+  for (const it of items) if (it.kind === 'audio') {
+    const p = it.audio.paths.find(x => x.startsWith('art/')) || it.audio.source;
+    it.audio.served = u(p);
+  }
+  return { ...deskMeta(), mode: 'server', readonly: true, pending: 0, sync: null, notify: null, items, imgs, gimgs, full, served: Object.fromEntries(models.map(p => [p, u(p)])), audioServed: items.filter(i => i.kind === 'audio').map(i => i.audio.served), vids: Object.fromEntries([...new Set(items.flatMap(i => i.videos || []))].map(p => [p, u(p)])), marks: readMarks() };
 }
 
 async function build() {
@@ -605,7 +674,6 @@ async function build() {
     fs.copyFileSync(cached, path.join(outDir, 'files', served));
     full[f] = served;
   }
-  const library = JSON.parse(rd('review/library.json')).links;
   const desk = exists('review/desk.json') ? JSON.parse(rd('review/desk.json')) : {};
   const models = [...new Set(items.flatMap(i => i.models || []))];
   // Artifacts do not serve .glb, so each model is published as the same glTF in its JSON form (buffers embedded)
@@ -623,25 +691,26 @@ async function build() {
   const audUp = audioUploads(items);
   fs.writeFileSync(path.join(outDir, 'audio-upload.json'), JSON.stringify({ batches: Array.from({ length: Math.ceil(audUp.length / 25) }, (_, i) => audUp.slice(i * 25, i * 25 + 25)) }, null, 1));
   fs.writeFileSync(path.join(outDir, 'audio.json'), JSON.stringify(audioMan, null, 1));
-  // The project view: BOARD.md sections, verbatim markdown (the page renders tables, bullets, bold and code).
-  const board = exists('BOARD.md') ? rd('BOARD.md') : '';
-  const project = board.split(/^## /m).slice(1).map(sec => ({ title: sec.split('\n')[0].trim(), md: sec.split('\n').slice(1).join('\n').trim() }))
-    .filter(x => /^(Goal|In flight|Open for kr0|Last 5 decisions)/.test(x.title));
+  // Videos are never inlined: served from the asset store once uploaded (vids: path -> url), else a note on the card.
+  const vidAssets = exists('review/assets.json') ? JSON.parse(rd('review/assets.json')).assets || {} : {};
+  const vids = {};
+  for (const p of new Set(items.flatMap(i => i.videos || []))) if (exists(p) && vidAssets[vidKey(p)]) vids[p] = vidAssets[vidKey(p)];
+  const vidUp = videoUploads(items, vidAssets);
+  fs.writeFileSync(path.join(outDir, 'video-upload.json'), JSON.stringify({ batches: Array.from({ length: Math.ceil(vidUp.length / 25) }, (_, i) => vidUp.slice(i * 25, i * 25 + 25)) }, null, 1));
   // The lore agent's corpus: the same chunks the RAG searches (tools/rag), published next to the page as rag/chunks.json.
   const rag = await import('../rag/lib.mjs');
   const chunks = rag.buildChunks().map(c => ({ i: c.chunk_id, h: c.heading || '', t: String(c.text).slice(0, 1800), p: c.path, k: c.kind, s: c.status || '', id: c.lore_id || '' }));
   const syn = exists('tools/rag/synonyms.json') ? JSON.parse(rd('tools/rag/synonyms.json')).groups || [] : [];
   fs.mkdirSync(path.join(outDir, 'files/rag'), { recursive: true });
   fs.writeFileSync(path.join(outDir, 'files/rag/chunks.json'), JSON.stringify({ built: new Date().toISOString(), chunks, synonyms: syn }));
-  const commit = (() => { try { return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT }).toString().trim(); } catch (e) { return ''; } })();
-  const data = { commit, pending: uniq.length, sync: desk.sync || null, project, threads: JSON.parse(exists('review/threads.json') ? rd('review/threads.json') : '{}'), built: new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z', board: boardRows(), kinds: KINDS, items, imgs, gimgs, library, notify: desk.notify || null, full, served: Object.fromEntries(manifest.map(m => [m.path, m.served])), audioServed: audioMan.map(a => a.served) };
-  const tpl = rd('tools/review/page.html');
-  const html = tpl.replace('/*__SYNTH__*/', () => rd('tools/review/synth.js')).replace('/*__DATA__*/null', () => JSON.stringify(data).replace(/</g, '\\u003c'));
+  const data = { ...deskMeta(), pending: uniq.length, sync: desk.sync || null, items, imgs, gimgs, notify: desk.notify || null, full, served: Object.fromEntries(manifest.map(m => [m.path, m.served])), audioServed: audioMan.map(a => a.served), vids };
+  const html = renderPage(data);
   fs.writeFileSync(path.join(outDir, 'dashboard.html'), html);
   const mb = (Buffer.byteLength(html) / 1e6).toFixed(1);
   console.log(`review: ${items.length} items (${Object.keys(KINDS).map(k => `${k} ${items.filter(i => i.kind === k).length}`).join(', ')}), page ${mb} MB -> .cache/review/dashboard.html`);
   console.log(`review: ${uniq.length} review images to upload (${Math.ceil(uniq.length / 25)} batches in .cache/review/upload.json), ${Object.keys(full).length} served from the asset store`);
   console.log(`review: ${audioMan.length} audio files (${(audioMan.reduce((s, a) => s + a.bytes, 0) / 1e6).toFixed(1)} MB) in .cache/review/audio.json; published as files at audio/<id>.mp3, not inlined`);
+  console.log(`review: ${vidUp.length} videos to upload (.cache/review/video-upload.json), ${Object.keys(vids).length} served from the asset store`);
   console.log(`review: ${models.length} 3D models (${(manifest.reduce((s, m) => s + m.bytes, 0) / 1e6).toFixed(1)} MB as glTF JSON) in .cache/review/models.json; publish new or changed ones in files as {served: source}`);
 }
 
@@ -676,6 +745,8 @@ function check() {
   JSON.parse(rd('review/library.json'));
   const seen = new Set();
   for (const i of collect()) { if (seen.has(i.id)) errs.push(`duplicate item id ${i.id}`); seen.add(i.id); }
+  for (const i of collect()) for (const p of i.videos || []) if (!VIDEO.test(p)) errs.push(`${i.id}: video ${p} must be .mp4, .webm or .gif`); else if (!exists(p)) errs.push(`${i.id}: missing video ${p}`);
+  { const q = JSON.parse(rd('review/questions.json')); for (const i of q.items) { if (i.videos && !Array.isArray(i.videos)) errs.push(`question ${i.id}: videos must be a list`); for (const p of Array.isArray(i.videos) ? i.videos : []) if (!VIDEO.test(p)) errs.push(`question ${i.id}: video ${p} must be .mp4, .webm or .gif`); else if (!exists(p)) errs.push(`question ${i.id}: missing video ${p}`); } }
   const aud = collect().filter(i => i.kind === 'audio'), served = new Set();
   for (const a of aud) {
     if (!/^aud-[a-z0-9-]+$/.test(a.id)) errs.push(`audio ${a.id}: bad id`);
@@ -718,6 +789,7 @@ function plan() {
   const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else files[path.relative(path.join(out, 'files'), f).split(path.sep).join('/')] = path.relative(ROOT, f).split(path.sep).join('/'); } };
   if (fs.existsSync(path.join(out, 'files/shots'))) walk(path.join(out, 'files/shots'));
   const up = JSON.parse(fs.readFileSync(path.join(out, 'upload.json'), 'utf8')).batches;
+  const vup = fs.existsSync(path.join(out, 'video-upload.json')) ? JSON.parse(fs.readFileSync(path.join(out, 'video-upload.json'), 'utf8')).batches : [];
   const aup = fs.existsSync(path.join(out, 'audio-upload.json')) ? JSON.parse(fs.readFileSync(path.join(out, 'audio-upload.json'), 'utf8')).batches : [];
   // One publish sends at most 64 MB: the page goes with publish-files.json; the rest follow as publish-files-2.json, ...
   const batches = [{}]; let used = 0;
@@ -737,6 +809,8 @@ Review Desk sync plan (${JSON.parse(rd('review/desk.json')).url})
    and run: npm run review:assets -- <that file>; then npm run review:build again (the page now serves them).
    Audio: upload the ${aup.reduce((s, b) => s + b.length, 0)} .webm files in .cache/review/audio-upload.json the same way (record them with
    review:assets too); until then those tracks are published as mp3 files below, if they fit.
+   Video: upload the ${vup.reduce((s, b) => s + b.length, 0)} .webm files in .cache/review/video-upload.json the same way (review:assets records them);
+   until then a card shows "Video not on the desk yet".${vup.flat().length ? '\n   ' + vup.flat().join('\n   ') : ''}
 2. Publish .cache/review/dashboard.html (${mb} MB) to the desk url with files = .cache/review/publish-files.json
    (${Object.keys(batches[0]).length} files; models and audio only when new or changed). Read the desk first if this session has not.${batches.length > 1 ? `
    Then publish the same page again to the same url with files = publish-files-2.json${batches.length > 2 ? ` ... publish-files-${batches.length}.json, one publish each` : ''} (64 MB per publish).` : ''}${removed.length ? `
@@ -763,7 +837,7 @@ function published() {
   console.log(`review: ${Object.keys(cur.models).length} served models and ${Object.keys(cur.audio).length} served audio files recorded in review/published.json`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const cmd = process.argv[2] || 'list';
   const fn = { build, list, check, plan, published }[cmd];
   if (!fn) { console.error('usage: build.mjs build|list|check|plan|published'); process.exit(2); }

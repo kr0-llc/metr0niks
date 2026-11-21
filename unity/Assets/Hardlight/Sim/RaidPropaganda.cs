@@ -4,7 +4,7 @@ using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
-    // One State propaganda board as a target (GDD-D135, Proposed; BOARD.md "Dao pays for propaganda", items 1 to 3). The view builds the
+    // One propaganda board (State poster or megacorp ad, collection round 2) as a target (GDD-D135, Proposed; BOARD.md "Dao pays for propaganda", items 1 to 3). The view builds the
     // list from the board placement (Runtime/Dressing/PropagandaTargets) and hands it to the raid once before the first tick; the sim
     // only reads integer boxes, so both co-op machines tear the same boards on the same tick. Named PropTarget, not the plan's Prop:
     // Hardlight.Gen already has a Prop (the edge-band breakables).
@@ -38,7 +38,7 @@ namespace Hardlight.Sim
         }
     }
 
-    // Dao pays for propaganda (GDD-D135 default): one hit from any weapon ray or heavy tears a State board down, and a board falls with
+    // Dao pays for propaganda (GDD-D135 default): one hit from any weapon ray or heavy tears a board (State or megacorp ad) down, and a board falls with
     // its chunk (credited to the chunk's LastBy). The tearing pilot gets HlTune.PropPay scrap into the raid wallet, up to HlTune.PropCap
     // a raid; the tally (WaveStats.Propaganda) counts every board, past the cap too. DetMath-safe: multiplies, divides and compares only.
     public sealed partial class Raid
@@ -140,34 +140,40 @@ namespace Hardlight.Sim
             foreach (int p in propPaid) h.U((ulong)p);
         }
 
-        // ---- GDD-D141: the bestiary. Every monster that spawns in the raid is seen by the team; CampaignExtensions.Advance and OpFlow
-        // hand SeenMask to each pilot who banks the raid. Not hashed and never read by the sim (a record, not a rule input).
-        int seenKinds;
-        readonly List<Enemy> seenBosses = new List<Enemy>();   // a boss's BossKind is set after dropIn emits (RaidWarden): read it when asked
+        // ---- GDD-D141: the bestiary (kr0 2026-11-20: "Monster needs a kill to count as discovered"). killBot ORs the kind's bit into
+        // the mask of the last pilot to damage the unit (Enemy.LastBy, as scrap and kill stats credit; exploit-hunter 2026-11-20 EX-3:
+        // LastBy is never reset, so a unit an enemy or a Warden shell finishes still files for the pilot who hit it last); CampaignExtensions.Collected and OpFlow hand
+        // KilledMask(idx) to that pilot when they bank the raid. Not hashed and never read by the sim (a record, not a rule input).
+        int[] killed = Array.Empty<int>();
 
-        /// The monsters seen this raid, as Collection bits (Drone .. Warden).
-        public int SeenMask
-        {
-            get
-            {
-                int m = seenKinds;
-                foreach (var b in seenBosses) m |= 1 << (b.Boss == BossKind.Warden ? Collection.Warden : Collection.Juggernaut);
-                return m;
-            }
-        }
+        /// The monsters pilot p landed the killing blow on this raid, as Collection bits (Drone .. Warden).
+        public int KilledMask(int p) => p >= 0 && p < killed.Length ? killed[p] : 0;
 
-        // Called where an enemy is made (dropIn, after its EnemySpawn). A Warden leg or rider platform (Part) is not a monster.
-        void seen(Enemy e)
+        /// The Collection bit of an enemy, or -1: a Warden leg or rider platform (Part) is not a monster; a Boss is the Warden when it
+        /// carries a WardenState, else the Juggernaut; a rider Sniper is a Sniper.
+        public static int MonsterBit(Enemy e)
         {
             switch (e.Kind)
             {
-                case EnemyKind.Drone: seenKinds |= 1 << Collection.Drone; break;
-                case EnemyKind.Walker: seenKinds |= 1 << Collection.Walker; break;
-                case EnemyKind.Sniper: seenKinds |= 1 << Collection.Sniper; break;
-                case EnemyKind.Tick: seenKinds |= 1 << Collection.Tick; break;
-                case EnemyKind.Bulwark: seenKinds |= 1 << Collection.Bulwark; break;
-                case EnemyKind.Boss: if (!seenBosses.Contains(e)) seenBosses.Add(e); break;
+                case EnemyKind.Drone: return Collection.Drone;
+                case EnemyKind.Walker: return Collection.Walker;
+                case EnemyKind.Sniper: return Collection.Sniper;
+                case EnemyKind.Tick: return Collection.Tick;
+                case EnemyKind.Bulwark: return Collection.Bulwark;
+                case EnemyKind.Boss: return e.W != null ? Collection.Warden : Collection.Juggernaut;
+                default: return -1;
             }
+        }
+
+        // Called by killBot after its Part early-out: the last pilot to damage the unit files its kind. A unit a boss called counts
+        // (discovery pays nothing); a unit no pilot ever damaged (LastBy -1) files nothing, nor does a hurled drone (Thrown: spent as
+        // ammo, it never reaches killBot; guarded here too) or a swarm dying with its boss (rosterDown, not killBot).
+        void killedBy(Enemy b)
+        {
+            int by = b.LastBy, bit = MonsterBit(b);
+            if (b.Thrown || by < 0 || by >= Mechs.Count || bit < 0) return;
+            if (killed.Length < Mechs.Count) Array.Resize(ref killed, Mechs.Count);
+            killed[by] |= 1 << bit;
         }
     }
 }

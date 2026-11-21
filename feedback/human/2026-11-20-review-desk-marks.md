@@ -108,3 +108,78 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | q-foundry-kit-roof-tone | Foundry kit: roof colour from above | Rust roofs (slice 1) |  | rust is more of a texture no? | 2026-11-20T12:06:04.062Z |
 | q-foundry-kit-roofs | Foundry kit: roof cover and a walkable conveyor bridge? | Yes to both (recommended) |  |  | 2026-11-20T11:48:47.865Z |
 | q-foundry-kit-spend | Foundry kit: mesh sources, spend and the web floor | Yes to both (recommended) |  | i downloaded quaternius downtown city megakit  | 2026-11-20T12:03:54.255Z |
+| art-asset-055 | ASSET-055 Hardlight drop splash (replaces the briefing): mockups | fix |  | Make these work for the districts we currently have in the game. You already have most of it. Just need the name of district maybe the name of op or raid too.  | 2026-11-20T17:19:34.799Z |
+| art-asset-064 | ASSET-064 Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup) | fix |  | Give another 3 types of load out ui views.  | 2026-11-20T17:20:01.328Z |
+| aud-music-netsight | Music · music-netsight | fix |  | The netsight overlay shouldnt be it's own music. The background music should get muffled or pitch shifted. Then a layer of sci Fi sound on top minimal beep boops and modem sounds but like subtle. Experience of switching shouldn't feel jarring. | 2026-11-20T17:27:54.503Z |
+| aud-sfx-blackout | SFX · sfx-blackout | keep |  |  | 2026-11-20T17:28:09.827Z |
+| aud-sfx-boom | SFX · sfx-boom | keep |  |  | 2026-11-20T17:28:13.230Z |
+| aud-sfx-clang | SFX · sfx-clang | keep |  |  | 2026-11-20T17:28:17.832Z |
+| aud-sfx-far-siren | SFX · sfx-far-siren | keep |  |  | 2026-11-20T17:28:36.842Z |
+| aud-sfx-impact | SFX · sfx-impact | keep |  |  | 2026-11-20T17:28:43.152Z |
+| aud-sfx-kill | SFX · sfx-kill | keep |  |  | 2026-11-20T17:28:48.819Z |
+| aud-sfx-land | SFX · sfx-land | keep |  |  | 2026-11-20T17:29:02.809Z |
+| aud-sfx-minigun | SFX · sfx-minigun | keep |  |  | 2026-11-20T17:29:00.627Z |
+| aud-sfx-pod-take | SFX · sfx-pod-take | keep |  |  | 2026-11-20T17:29:06.007Z |
+| aud-sfx-scuttler | SFX · sfx-scuttler | keep |  |  | 2026-11-20T17:29:15.336Z |
+| aud-sfx-wave-horn | SFX · sfx-wave-horn | keep |  |  | 2026-11-20T17:29:34.002Z |
+| dec-tdd-d47 | TDD-D47 (2026-11-18) | accept |  |  | 2026-11-20T17:20:36.809Z |
+| q-garage-finish | Is the garage looking great and immersive now? | Another pass (say what in the note) |  | I only see the new item pictures. I think garage looks bad. I can't see the comparison the picture is black. This ui needs major rework. | 2026-11-20T17:21:56.861Z |
+| q-term-krew-crew | Krew or crew for the pilots? | Krew faction, team for pilots (recommended) |  |  | 2026-11-20T17:25:54.995Z |
+| q-term-level-alert | Level or alert? | Alert everywhere |  |  | 2026-11-20T17:24:45.873Z |
+| q-term-mission | Is 'mission' a player word? | Mission replaces raid |  | Let's make uplink raid the mission type | 2026-11-20T17:23:24.143Z |
+| q-term-new-climb | Title screen still says NEW CLIMB | NEW CAMPAIGN (recommended) |  |  | 2026-11-20T17:24:12.118Z |
+| q-term-strike | Two things called Strike | see-note |  | Rename strike mission to sabotage | 2026-11-20T17:24:16.343Z |
+| q-term-uplink-node | Do players read 'Uplink node'? | Screen says UPLINK TAKEN / KREW-HELD (recommended) |  |  | 2026-11-20T17:25:28.438Z |
+| art-asset-055 | ASSET-055 Hardlight drop splash (replaces the briefing): mockups | fix | ASSET-055-r6-a-undercity-underpass.jpg, ASSET-055-r6-b-foundry-smelter-row.jpg, ASSET-055-r6-c-foundry-freight-yard.jpg, ASSET-055-r4-b-glass-quarter.jpg | dn't have to include 'step x of y'  I'd like for the screen sequence to start with the background, then the mech drops in, then the rest comes in. | 2026-11-20T21:34:14.221Z |
+| art-asset-075 | ASSET-075 Elite walker redesign: concept, sheet, meshes | drop |  | we already have an approved model and concepts don't change them. these can be archived.  | 2026-11-20T21:35:00.887Z |
+| art-asset-082 | ASSET-082 Garage UI rework, three layout directions (A Overwatch loadout, B JSR graffiti workshop, C State-terminal hack rig) | fix | ASSET-082-r1-A1.jpg, ASSET-082-r1-C1.jpg, ASSET-082-r1-C2.jpg | here are my choices. i've already told you about this. | 2026-11-20T21:37:32.673Z |
+| aud-draft-music-ace | Drafts · music-ace | keep |  |  | 2026-11-20T21:57:34.739Z |
+| aud-draft-sfx-footstep | Drafts · sfx-footstep | keep |  |  | 2026-11-20T21:57:42.212Z |
+| aud-draft-sfx-laser | Drafts · sfx-laser | keep |  |  | 2026-11-20T21:57:45.617Z |
+| aud-ink-claw | Ink prototype · claw | drop |  |  | 2026-11-20T21:54:29.900Z |
+| aud-ink-collapse | Ink prototype · collapse | drop |  |  | 2026-11-20T21:54:33.666Z |
+| aud-ink-dash | Ink prototype · dash | drop |  |  | 2026-11-20T21:54:36.086Z |
+| aud-ink-drop | Ink prototype · drop | drop |  |  | 2026-11-20T21:54:38.795Z |
+| aud-ink-enemy-shot | Ink prototype · enemy-shot | drop |  |  | 2026-11-20T21:54:41.420Z |
+| aud-ink-explode | Ink prototype · explode | drop |  |  | 2026-11-20T21:54:46.042Z |
+| aud-ink-hit-building | Ink prototype · hit-building | drop |  |  | 2026-11-20T21:54:47.849Z |
+| aud-ink-jump-land | Ink prototype · jump-land | drop |  |  | 2026-11-20T21:54:50.282Z |
+| aud-ink-minigun | Ink prototype · minigun | drop |  |  | 2026-11-20T21:54:51.966Z |
+| aud-ink-music-extract | Ink prototype · music-extract | drop |  |  | 2026-11-20T21:55:02.431Z |
+| aud-ink-music-garage | Ink prototype · music-garage | keep |  | keep as candidate for one of the ? nodes like chapel. | 2026-11-20T21:55:41.832Z |
+| aud-ink-music-wrecked | Ink prototype · music-wrecked | drop |  |  | 2026-11-20T21:55:54.568Z |
+| aud-ink-overheat | Ink prototype · overheat | drop |  |  | 2026-11-20T21:55:57.300Z |
+| aud-ink-pile | Ink prototype · pile | drop |  |  | 2026-11-20T21:55:59.194Z |
+| aud-ink-ring | Ink prototype · ring | drop |  |  | 2026-11-20T21:56:01.476Z |
+| aud-ink-scrap | Ink prototype · scrap | drop |  |  | 2026-11-20T21:56:03.377Z |
+| aud-ink-step | Ink prototype · step | drop |  |  | 2026-11-20T21:56:05.079Z |
+| aud-ink-synth-battle | Ink prototype · synth-battle | keep |  | keep in the music bank in case we want to use it for something later like if we use a radio. don't put into hardlight game just yet. | 2026-11-20T21:56:40.045Z |
+| aud-ink-synth-garage | Ink prototype · synth-garage | keep |  | keep in the music bank maybe for a ? node. don't add to game just yet. | 2026-11-20T21:57:13.657Z |
+| aud-ink-ui-click | Ink prototype · ui-click | drop |  |  | 2026-11-20T21:57:16.882Z |
+| aud-ink-ui-confirm | Ink prototype · ui-confirm | drop |  |  | 2026-11-20T21:57:22.727Z |
+| aud-sfx-dash | SFX · sfx-dash | keep |  |  | 2026-11-20T21:53:56.400Z |
+| aud-sfx-drone-zap | SFX · sfx-drone-zap | keep |  |  | 2026-11-20T21:54:00.887Z |
+| aud-sfx-ui-confirm | SFX · sfx-ui-confirm | keep |  |  | 2026-11-20T21:54:23.131Z |
+| dec-gdd-d153 | GDD-D153 (2026-11-20) | change |  | don't define in terms of a specific op. we only have 2 districts.  every ? node is an "Unknown stop" and some ops have these. there are different types of unknown stops: Chapel, Night Bazaar where players can buy exotic weapons and netsight powers sometimes the powers malfunction and player will lose health or otherwise (try to keep night bazaar simple for now, the items should be very expensive, same 2d art with choices as the chapel)    Keep the sequence of op along with the district info.  | 2026-11-20T21:45:46.420Z |
+| q-foundry-one-op | One op at a time | One at a time |  |  | 2026-11-20T21:46:01.865Z |
+| q-unknown-nodes | Unknown "?" stops: accept GDD-D153 and pick what to build first | Change it (say what in the note) |  | there are no known stops, the ? is a checkpoint. night bazaar is another type of unknown node. don't limit to once per campaign. make them equally likely to occur but only 1 of each type per op.  I like the "Talk to defector in a backalley somewhere" node idea (pay either to basically reset the crackdown threat meter or to give you "St0len OEM Plans" that expose a weak point on X state mob. drop "salvage yard" as one of the nodes.  Chapel, Night bazaar, Meet Defector. Build each of them. | 2026-11-20T21:53:52.842Z |
+| aud-ink-enemy-die | Ink prototype · enemy-die | drop |  |  | 2026-11-20T21:59:09.466Z |
+| aud-ink-hurt | Ink prototype · hurt | drop |  |  | 2026-11-20T21:59:12.721Z |
+| aud-ink-music-battle | Ink prototype · music-battle | keep |  | keep in music bank but don't add to hardlight. we can use for something later. | 2026-11-20T21:59:34.635Z |
+| aud-ink-perfect | Ink prototype · perfect | drop |  |  | 2026-11-20T21:59:38.595Z |
+| art-asset-055 | ASSET-055 Hardlight drop splash (replaces the briefing): mockups | fix |  | looking good. raid type on the button. currently they all have instructions to play Uplink Raid rather than convoy or sabotage. otherwise keep as is for now. make sure they are properly animated for the game.  | 2026-11-20T22:19:39.683Z |
+| art-asset-082 | ASSET-082 Garage UI rework, three layout directions (A Overwatch loadout, B JSR graffiti workshop, C State-terminal hack rig) | fix | ASSET-082-r2-M1.jpg, ASSET-082-r2-P2.jpg | I like the slot tiles of r2-m1 otherwise let's focus on this layout. show me now the actual garage with animations here in review desk. i ahven't been able to play gifs or see animations on metr0niks desk | 2026-11-20T22:26:08.551Z |
+| art-asset-083 | ASSET-083 Night Bazaar stall: full-screen animated Unknown stop | fix |  | I want the shady lady character on the side smoking a futuristic vape.  | 2026-11-20T22:55:55.234Z |
+| art-asset-084 | ASSET-084 Meet the Defector: back-alley full-screen animated Unknown stop | keep |  |  | 2026-11-20T22:56:05.595Z |
+| aud-draft-ink-music-battle | Drafts · ink-music-battle | keep |  | keep in sound bank but don't put in game for now. i don't want to see asking for review. already clicked keep. | 2026-11-20T22:30:17.640Z |
+| aud-draft-ink-music-garage | Drafts · ink-music-garage | keep |  | keep in sound bank but don't put in game for now. i don't want to see asking for review. already clicked keep. | 2026-11-20T22:30:22.394Z |
+| aud-draft-ink-synth-battle | Drafts · ink-synth-battle | keep |  | keep in sound bank but don't put in game for now. i don't want to see asking for review. already clicked keep. | 2026-11-20T22:30:25.066Z |
+| aud-draft-ink-synth-garage | Drafts · ink-synth-garage | keep |  | keep in sound bank but don't put in game for now. i don't want to see asking for review. already clicked keep. | 2026-11-20T22:30:27.351Z |
+| q-garage-r2 | Garage round 2 designs: build these? | Changes first (say what in the note) |  | the need to align on the part slot tiles on the left. it's different across layout. | 2026-11-20T22:29:27.161Z |
+
+Earlier notes from submission sub-20261120223043-567, replaced in `marks` by sub-20261120225640-493 (kept verbatim from the submission doc):
+
+| id | mark | note |
+| --- | --- | --- |
+| art-asset-083 | fix | i like it. add a shady guy on the side or some cyberpunk hoe that looks like an old prostitute from bladerunner movie smoking a cigarette on the dark alley part of the photo. |
+| art-asset-084 | keep | make sure you get it animated and interesting for the game. |

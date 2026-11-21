@@ -221,6 +221,7 @@ namespace Hardlight.Sim
             if (e.Kind == EnemyKind.Bulwark && hitFromBehind(e, by)) d *= HlRoster.BulwarkBackMul;   // the back is the weak side
             if (e.Stag > 0) d *= 1 + HlTune.StaggerTaken;
             if (e.Ping > 0) d *= HlTune.PingDmg;   // a pinged enemy is marked: it takes more from every hit
+            if (Rules.WeakPoints != 0 && (Rules.WeakPoints & ExposedBit(e)) != 0) d *= Metr0niks.Core.Stops.PlansDamage;   // GDD-D153 (8): St0len OEM Plans, the step after Trace
             if (e.HeldBy != 0) d *= HlRoster.HeldDmgMul;   // GDD-D117: the drone in the Juggernaut's fist takes double
             bool weak = e.Kind == EnemyKind.Boss && e.Weak > 0;   // a boss's weak points are open: hits count double and ignore its armour
             if (e.W != null) d *= wardenHullMul(e);   // GDD-D133 (RaidWarden): the hull takes half while a rider rides
@@ -250,6 +251,19 @@ namespace Hardlight.Sim
             return d;
         }
 
+        // GDD-D153 (8): the Stops.Unit bit of a State unit (public and pure: the views read it for the weak-point tick) the St0len OEM Plans can expose (0 for anything else: drones, ticks, the Warden and its parts).
+        public static int ExposedBit(Enemy e)
+        {
+            switch (e.Kind)
+            {
+                case EnemyKind.Walker: return 1 << (int)(e.Elite ? Metr0niks.Core.Stops.Unit.RiotCaptain : Metr0niks.Core.Stops.Unit.Walker);
+                case EnemyKind.Bulwark: return 1 << (int)Metr0niks.Core.Stops.Unit.Bulwark;
+                case EnemyKind.Sniper: return 1 << (int)Metr0niks.Core.Stops.Unit.Sniper;
+                case EnemyKind.Boss: return e.W == null ? 1 << (int)Metr0niks.Core.Stops.Unit.Juggernaut : 0;
+                default: return 0;
+            }
+        }
+
         // ---- Tandem (GDD-D98): co-op only. A Perfect heavy that got past the shield chains when the partner's Perfect anchored this enemy
         // within TandemWindow and that anchor is not chained yet.
         bool tandemChains(Enemy e, int by) =>
@@ -277,6 +291,7 @@ namespace Hardlight.Sim
             if (b.Kind == EnemyKind.Part) { b.Alive = false; b.Hp = 0; partBroken(b); return; }   // GDD-D133 (RaidWarden): a leg or platform breaks: no scrap, 9 Bandwidth
             if (b.HeldBy != 0) gripShot(b);   // GDD-D111: the boss was holding it
             b.Alive = false; b.Hp = 0;
+            killedBy(b);   // GDD-D141 (kr0 2026-11-20): the last pilot to damage it files the monster in their bestiary (RaidPropaganda.cs)
             if (b.Climbing) { letGo(b); b.Y = FloorAt(b.X, b.Z, b.R, b.Y); }   // GDD-D104: shot off a wall, it falls and goes down where it lands
             var pl = b.LastBy >= 0 && b.LastBy < Mechs.Count ? Mechs[b.LastBy] : null;
             ScrapRange(b.Kind, out int lo, out int hi);

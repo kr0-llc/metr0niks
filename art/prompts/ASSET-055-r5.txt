@@ -1,0 +1,15 @@
+ASSET-055 r5 (2026-11-20): no image model, 0 Scenario CU, 0 Gemini. Hand-made, code only.
+
+kr0's mark on ASSET-055 (Review Desk, 2026-11-20 17:30Z): "Make these work for the districts we currently have in the game. You already have most of it. Just need the name of district maybe the name of op or raid too."
+
+Source: research/2026-11-13-hardlight-ui-review/mockups-055-r5.html (copy of the r4 file, SPL5 layout), rendered with Playwright to art/drafts/ASSET-055/r5/. Plates: the r4 canon-panel plates (art/drafts/ASSET-055/r4/plates/), original Breaker pose, nothing redrawn. The glass-quarter plate is not used (planned district, not in the game).
+
+Four stills, 1920x1080:
+- a: Undercity, op 1 FIRST LIGHT (Uplink raid, level 1), underpass plate.
+- b: Foundry Belt, op 2 step 1 of 5 (Convoy, level 2), smelter-row plate.
+- c: Foundry Belt, op 2 step 3 of 5 (Strike, level 2), freight-yard plate.
+- d: Undercity, op 1 FIRST LIGHT (level 1), terminus-yard plate.
+
+Text: top line in amber "OP n . [STEP k OF 5 .] KIND . LEVEL n", then the district name huge (Bangers 196 px, white, ink stroke). Left column of three tilted cards (contract, condition, twist) clear of the Breaker's fist and feet, then the GDD's one-line job; SPACE: DROP NOW bar bottom right as r4. No footer caption.
+Only names the GDD has: conditions Reinforced, Heat wave, Scrap storm; contracts Bring it down, Full combo, Wrecking crew; pay 15 x (1 + 0.1 (level - 1)) rounded (L1 15, L2 17); twists Deeper insertion, Wave 4 elsewhere, Elite on wave 4. Foundry stills skip Bring it down and Wave 4 elsewhere (no overpass spans or deck there).
+The r4 loops are unchanged (the same panels keep their loops).

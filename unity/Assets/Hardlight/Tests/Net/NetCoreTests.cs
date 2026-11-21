@@ -30,6 +30,7 @@ namespace Hardlight.Tests
             public readonly Dictionary<NetPeer, int> GodAt = new Dictionary<NetPeer, int>();
             public Func<Raid, int> Probe;
             public readonly Dictionary<NetPeer, Dictionary<int, int>> Probes = new Dictionary<NetPeer, Dictionary<int, int>>();
+            public RulesProfile RulesFor;                                    // set by a test: the rules every machine builds with (the wire carries only the GDD-D133 switch), e.g. ReviveAtClear on (GDD-D152)
             public InputLog HostLog;                                         // every frame the host stepped, from its own Setup
             // the crew Flag (protocol 6): a press queued for the host's or the guest's next sample; each machine feeds its own FlagBoard
             public readonly Queue<PilotInput> HostFlag = new Queue<PilotInput>(), GuestFlag = new Queue<PilotInput>();
@@ -84,7 +85,7 @@ namespace Hardlight.Tests
 
             void StepPeer(NetPeer p)
             {
-                if (p.TakeSetup(out var s)) { SetupOf[p] = s; if (p is NetHost) HostLog = s.NewLog(); Setups[p] = (Setups.TryGetValue(p, out var k) ? k : 0) + 1; Raids[p] = s.Build(); if (!Hashes.ContainsKey(p)) Hashes[p] = new Dictionary<int, ulong>(); else Hashes[p].Clear(); }
+                if (p.TakeSetup(out var s)) { if (RulesFor != null) s.Rules = RulesFor; SetupOf[p] = s; if (p is NetHost) HostLog = s.NewLog(); Setups[p] = (Setups.TryGetValue(p, out var k) ? k : 0) + 1; Raids[p] = s.Build(); if (!Hashes.ContainsKey(p)) Hashes[p] = new Dictionary<int, ulong>(); else Hashes[p].Clear(); }
                 if (!Raids.TryGetValue(p, out var r)) return;
                 while (p.TryNextFrame(out var f))
                 {
@@ -495,7 +496,7 @@ namespace Hardlight.Tests
         [Test]
         public void Frames_ATandemAndAReviveKeepTheHashesEqual()
         {
-            var rig = new Rig(); var c = rig.Add(); rig.StartRaid();
+            var rig = new Rig { RulesFor = RulesProfile.Default.With(q => q.ReviveAtClear = true) }; var c = rig.Add(); rig.StartRaid();   // GDD-D152: the revive rule path, on, on both machines
             int t0 = Math.Max(rig.Raids[rig.Host].Tick + 20, 80);   // wave 1 is on (it begins at tick 60)
             rig.Probe = r =>
             {
@@ -783,7 +784,7 @@ namespace Hardlight.Tests
             var inp = PilotInput.Make(0.5f, 0, 10, 2, 10, PilotInput.Fire).WithDev((byte)(DevOps.Set | DevOps.God | DevOps.InfAmmo), DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Walker, true, 5));
             var back = new R(new W(MsgKind.Input).Input(inp).Done()).Input();
             Assert.AreEqual(inp, back); Assert.AreEqual(inp.DevArg, back.DevArg);
-            Assert.AreEqual(27, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), the boss switch bit another (8), DetMath and the fingerprint another (9), the Warden another (10), the mission tune and the raid spec another (11)");
+            Assert.AreEqual(29, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), the boss switch bit another (8), DetMath and the fingerprint another (9), the Warden another (10), the mission tune and the raid spec another (11)");
         }
 
         // ---- protocol 9: the DetMath fingerprint in the join payload (TDD-D36)
@@ -968,7 +969,7 @@ namespace Hardlight.Tests
             rig.Run(0.5);
             bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
             Assert.IsTrue(rejected, "a build without the flag bytes is refused"); Assert.AreEqual(1, rig.Host.Pilots.Count);
-            Assert.AreEqual(27, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
+            Assert.AreEqual(29, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
         }
 
         // ---- protocol 7: the Ext byte (Use, E held: start the boss at the extraction point, GDD-D101)

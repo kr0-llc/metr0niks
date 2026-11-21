@@ -7,6 +7,11 @@ namespace Hardlight.Runtime.Dressing
     /// Off is blend 0, Fixed holds LookProfile.FixedBlend (`look night 0.25`, for captures).
     public enum NightMode { Auto, On, Off, Fixed }
 
+    /// The shader look the player picks in Settings, Display (kr0 2026-11-20: "we should be able to set shader in the settings"). Plain: the old
+    /// toon look (ink v2 off). Ink: ink v2, no cel. Cel: ink v2 with cel on mechs and enemies (the default, today's look). CelAll: cel on the
+    /// world too. Flat: true model colours in flat steps with a coloured shadow on everything (a Flat Kit style look). View only.
+    public enum ShaderLook { Plain = 0, Ink = 1, Cel = 2, CelAll = 3, Flat = 4 }
+
     // The look A/B (BOARD.md, District ambience and State skins; Cyberpunk lighting round 1 added neon; Juggernaut plan item 7 made night a
     // blend and item 8 added rain): seven switches. A dev command (`look old|new`, `look <switch> on|off`, `look night auto|on|off|<0..1>`,
     // `look quality low|high`) flips them at runtime so old and new can be compared at the same camera. View only; nothing here is a rule.
@@ -57,6 +62,57 @@ namespace Hardlight.Runtime.Dressing
         public static float CelBand = DefaultCelBand;            // where light turns to shadow (N.L times shadow, 0..1); `look celband 0.4`
         public static float CelLine = DefaultCelLine;            // the mech outline in px at 1080p; `look celline 9`
         public static float CelEnemyLine = DefaultCelEnemyLine;  // enemies and bosses, px at 1080p, never wider than a mech; `look celenemy 4.5`
+
+        // The shader look (Settings, Display; `look shader plain|ink|cel|celall|flat`). FLAT is the default (kr0 2026-11-20); under CEL the Cel switch decides.
+        public const string ShaderKey = "hl.shaderLook2";   // 2: FLAT became the default (kr0 2026-11-20 "make flat all by default"); an old saved pick is dropped
+        public const ShaderLook DefaultShader = ShaderLook.Flat;
+        public static readonly string[] ShaderNames = { "PLAIN", "INK", "CEL", "CEL ALL", "FLAT" };
+        public static ShaderLook Shader = DefaultShader;
+        public const float DefaultFlatSteps = 2f, DefaultFlatShadow = 0.55f, DefaultFlatGrade = 0f;
+        public static float FlatSteps = DefaultFlatSteps;       // light steps of the flat look, 1..4; `look flatsteps 2`
+        public static float FlatShadow = DefaultFlatShadow;     // how dark the flat look's shadow step is, 0.2..0.9 of the lit colour; `look flatshadow 0.55`
+        public static float FlatGrade = DefaultFlatGrade;       // share of the crew and State palette grade the flat look keeps (0 = the model's own colours); `look flatgrade 0`
+        public static bool Flat => Shader == ShaderLook.Flat;
+        /// True when the look's cel bands may show (the Cel switch and ink v2 still decide): Cel and CelAll.
+        public static bool CelLook => Shader == ShaderLook.Cel || Shader == ShaderLook.CelAll;
+
+        public static void SetShader(ShaderLook look)
+        {
+            if ((int)look < 0 || (int)look > (int)ShaderLook.Flat) look = DefaultShader;
+            if (Shader == look) return;
+            Shader = look; Changed?.Invoke();
+        }
+
+        /// Sets the look without raising Changed (the saved pick, read once as the raid view starts).
+        public static void LoadShader(int saved) { Shader = saved < 0 || saved > (int)ShaderLook.Flat ? DefaultShader : (ShaderLook)saved; }
+
+        /// Parses the `look shader` word: plain, ink, cel, celall or flat.
+        public static void SetShader(string word)
+        {
+            switch (Norm(word))
+            {
+                case "plain": case "toon": SetShader(ShaderLook.Plain); return;
+                case "ink": SetShader(ShaderLook.Ink); return;
+                case "cel": SetShader(ShaderLook.Cel); return;
+                case "celall": case "celworld": SetShader(ShaderLook.CelAll); return;
+                case "flat": SetShader(ShaderLook.Flat); return;
+            }
+            throw new ArgumentException("look shader plain|ink|cel|celall|flat");
+        }
+
+        /// Sets a flat tunable (`look flatsteps|flatshadow|flatgrade <n>`): steps 1..4, shadow 0.2..0.9, grade 0..1.
+        public static void SetFlatValue(string name, string word)
+        {
+            if (!float.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) || float.IsNaN(v) || float.IsInfinity(v)) throw new ArgumentException("look " + name + " <number>");
+            switch (Norm(name))
+            {
+                case "flatsteps": FlatSteps = (float)Math.Round(v < 1f ? 1f : v > 4f ? 4f : v); break;
+                case "flatshadow": FlatShadow = v < 0.2f ? 0.2f : v > 0.9f ? 0.9f : v; break;
+                case "flatgrade": FlatGrade = v < 0f ? 0f : v > 1f ? 1f : v; break;
+                default: throw new ArgumentException("look flatsteps|flatshadow|flatgrade <number>");
+            }
+            Changed?.Invoke();
+        }
 
         // Raised after any switch changes, so the owners can rebuild (the dressing) or re-apply (HlLook.ApplyProfile).
         public static event Action Changed;
@@ -259,6 +315,10 @@ namespace Hardlight.Runtime.Dressing
             sb.Append(" lineweight ").Append(LineWeight.ToString("0.##", CultureInfo.InvariantCulture));
             sb.Append(" kitwalls ").Append(KitWarm ? "warm" : "slate");
             sb.Append(" quality ").Append(LowQuality ? "low" : "high");
+            sb.Append(" shader ").Append(Shader.ToString().ToLowerInvariant())
+              .Append(" flatsteps ").Append(FlatSteps.ToString("0", CultureInfo.InvariantCulture))
+              .Append(" flatshadow ").Append(FlatShadow.ToString("0.##", CultureInfo.InvariantCulture))
+              .Append(" flatgrade ").Append(FlatGrade.ToString("0.##", CultureInfo.InvariantCulture));
             return sb.ToString();
         }
     }

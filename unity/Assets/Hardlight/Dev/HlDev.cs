@@ -94,7 +94,7 @@ namespace Hardlight.Dev
         void LateUpdate()
         {
             var c = HlDev.Console;
-            if (c.DropStaleDeferral()) Debug.Log("HLDEV co-op: the lobby's queued raid side was dropped (left the room, a solo raid or a guest now)");   // review #1, EX-2
+            if (c.DropStaleDeferral()) Debug.Log("HLDEV co-op: the lobby's queued mission side was dropped (left the room, a solo mission or a guest now)");   // review #1, EX-2
             if (!c.Checks.Watch) { lastRaid = null; last = "ok"; return; }
             var r = c.Ctx.Raid; if (r == null) return;
             if (r == lastRaid && r.Tick - lastTick < Metr0niks.Core.FixedClock.Hz) return;

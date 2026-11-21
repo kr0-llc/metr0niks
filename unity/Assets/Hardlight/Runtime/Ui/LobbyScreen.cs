@@ -36,12 +36,12 @@ namespace Hardlight.Runtime.Ui
             var root = HlUi.Node(transform, "Lobby");
             HlUi.Img(root, "Shade", null, new Color(0.06f, 0.05f, 0.13f, 0.7f), Vector2.zero, new Vector2(4000, 3000), Mid);
             var card = HlUi.Img(root, "Card", HlUi.Panel, HlUi.Paper, new Vector2(0, 10), new Vector2(1500, 900), Mid).rectTransform;
-            HlUi.Label(card, "CO-OP RAID", 90, PInk.Pink, new Vector2(0, 380), new Vector2(1400, 100), TextAnchor.MiddleCenter, true, 3f);
+            HlUi.Label(card, "CO-OP MISSION", 90, PInk.Pink, new Vector2(0, 380), new Vector2(1400, 100), TextAnchor.MiddleCenter, true, 3f);
 
             // ---- entry
             entry = HlUi.Node(card, "Entry").gameObject;
             var e = entry.transform;
-            hostBtn = HlUi.Button(e, "HOST A RAID", new Vector2(0, 240), new Vector2(640, 100), PInk.Pink, () => link.HostOnline(), 52);
+            hostBtn = HlUi.Button(e, "HOST A MISSION", new Vector2(0, 240), new Vector2(640, 100), PInk.Pink, () => link.HostOnline(), 52);
             HlUi.Label(e, "or join a friend", 38, HlUi.Ink0, new Vector2(0, 140), new Vector2(900, 50));
             joinField = Field(e, "Paste the code or the whole invite", new Vector2(-150, 60), new Vector2(900, 84));
             joinBtn = HlUi.Button(e, "JOIN", new Vector2(520, 60), new Vector2(300, 84), PInk.Pink, JoinNow, 44);
@@ -114,7 +114,7 @@ namespace Hardlight.Runtime.Ui
         {
             var c = link.Session.Code;
             if (string.IsNullOrEmpty(c)) return;
-            GUIUtility.systemCopyBuffer = link.Lan ? "Hardlight Raid | join on the same network | " + c + " | build " + HlBuild.Id : NetCode.Invite(c, HlBuild.Id, game.PlayLink);
+            GUIUtility.systemCopyBuffer = link.Lan ? "Metr0niks | join on the same network | " + c + " | build " + HlBuild.Id : NetCode.Invite(c, HlBuild.Id, game.PlayLink);
             link.Toasts.Push("Invite copied. Paste it to your friend.", NetLink.Now, false);
         }
         void ToggleReady()
@@ -197,7 +197,7 @@ namespace Hardlight.Runtime.Ui
                 cardText[i].text = sb.ToString();
             }
             int effective = host != null ? host.EffectiveLevel : cl.EffectiveLevelShown, pick = host != null ? host.HostLevel : cl.HostLevelShown;
-            levelText.text = effective < pick ? $"RAID LEVEL {effective}  (host picked {pick}, capped)" : $"RAID LEVEL {effective}";
+            levelText.text = effective < pick ? $"ALERT {effective}  (host picked {pick}, capped)" : $"ALERT {effective}";
             lvlDown.gameObject.SetActive(host != null); lvlUp.gameObject.SetActive(host != null);
             double cd = host != null ? host.CountdownLeft : cl.CountdownShown;
             countText.text = cd >= 0 ? Mathf.CeilToInt((float)cd).ToString() : "";
@@ -206,7 +206,7 @@ namespace Hardlight.Runtime.Ui
             HlUi.SetText(ready, iAmReady ? "NOT READY" : "READY");
             start.gameObject.SetActive(host != null);
             if (host != null) { start.interactable = host.CanStart || host.CountdownLeft >= 0; HlUi.SetText(start, host.CountdownLeft >= 0 ? "CANCEL" : "START"); }
-            hint.text = host != null ? (host.AllReady ? "Everyone is ready. Press START." : "Refit in the GARAGE, then press READY. START opens when everyone is ready.") : "Refit in the GARAGE, then press READY. The host starts the raid.";
+            hint.text = host != null ? (host.AllReady ? "Everyone is ready. Press START." : "Refit in the GARAGE, then press READY. START opens when everyone is ready.") : "Refit in the GARAGE, then press READY. The host starts the mission.";
         }
     }
 }

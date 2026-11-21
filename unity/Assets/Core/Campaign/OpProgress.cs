@@ -2,14 +2,20 @@ using System;
 
 namespace Metr0niks.Core
 {
-    // One pilot's place in the campaign's ops (TDD-D40), saved inside CampaignSave (version 4) and the resume code (version 5).
+    // One pilot's place in the campaign's ops (TDD-D40), saved inside CampaignSave (version 7) and the resume code (version 13).
     // Done and Unlocked are bitsets by op id (Ops.Bit); Unlocked is always exactly Ops.UnlockedBy(Done). While InOp: Op is the
-    // op, Step the index in its route of the step to play next, Checkpoint the rest stop it resumes at after a death (0: the op's
+    // op, Step the index in its route of the step to play next, Checkpoint the Unknown stop it resumes at after a death (0: the op's
     // start), CarriedArmor the armour the next raid starts with and CheckpointArmor the armour a death goes back to. Sweep marks
     // a replay of a taken op (always IsDone(Op), never chosen by a caller). Paid and CrateOps outlive an op (exploit-hunter
     // EX-1, EX-4): Paid holds, per op, the route steps that already paid in full; CrateOps the ops whose crate item was banked.
-    // OpSeed comes from SeedBase and the op id, so checkpoints, quits and leaving never reroll it (EX-8, review L6); SalvagePending is reserved for the
-    // Salvage yard's item (slice 10; 0 none, else a SalvageRules item code). Public fields only so JsonUtility reads and writes it.
+    // OpSeed comes from SeedBase and the op id, so checkpoints, quits and leaving never reroll it (EX-8, review L6).
+    // GDD-D153 (Unknown stops): Run is the campaign's run count (+1 each time an op is started fresh, a Sweep and a restart too; never on a
+    // death, a quit, a resume or a code load), which with OpSeed and the step fixes each stop's type (Stops.TypeAt). StopDone holds, by
+    // step, the stops of this run whose one choice was made (a vow taken or walked on, a deal); it replaces the per-op VowAsked and clears
+    // when the op is started again. Wipe (slice 2: the Defector's Wipe the file, held until the next mission is extracted or the op is left),
+    // Exposed (slice 2: the State unit types the St0len OEM Plans exposed, a bit each, for the rest of the campaign) and StallBought (slice 3:
+    // the Night Bazaar goods bought at the checkpoint stop, a bit per good, Stops.GoodCount) land with slice 1 so the save bumps once.
+    // Public fields only so JsonUtility reads and writes it.
     [Serializable]
     public sealed class OpProgress
     {
@@ -19,11 +25,14 @@ namespace Metr0niks.Core
         public int CarriedArmor, CheckpointArmor;
         public bool Sweep, InOp;
         public byte[] Paid = new byte[Ops.Count];   // by op id - 1: bit n set when route step n has paid in full
-        public byte[] VowAsked = new byte[Ops.Count];   // GDD-D144: by op id - 1: bit n set when route step n's Safehouse vow offer was answered (taken or walked on); outlives an op
         public uint CrateOps;                      // by op bit: this op's crate item has been banked
         public int OpSeed;                          // Ops.SeedFor(SeedBase, Op) while in an op
         public int SeedBase;                        // drawn once, at the first op ever started, and kept for good (0: not drawn yet)
-        public int SalvagePending;
+        public int Run;                             // GDD-D153: the campaign's run count; the run in progress is run Run (0: no op ever started)
+        public int StopDone;                        // GDD-D153 (4): bit n set when route step n's stop choice was made in this run
+        public bool Wipe;                           // GDD-D153 (8), slice 2: Wipe the file holds for the next mission
+        public int Exposed;                         // GDD-D153 (8), slice 2: the exposed State unit types (Stops.ExposedMaskAll); outlives ops
+        public int StallBought;                     // GDD-D153 (7), slice 3: the Bazaar goods bought at the checkpoint stop, a bit per good (Stops.StallMaskAll)
 
         public static OpProgress Fresh() => new OpProgress { Unlocked = Ops.Bit(Ops.FirstLight) };
 
@@ -46,11 +55,11 @@ namespace Metr0niks.Core
         public void FillMissing()
         {
             if (Paid == null || Paid.Length != Ops.Count) { var b = new byte[Ops.Count]; if (Paid != null) Array.Copy(Paid, b, Math.Min(Paid.Length, b.Length)); Paid = b; }
-            if (VowAsked == null || VowAsked.Length != Ops.Count) { var b = new byte[Ops.Count]; if (VowAsked != null) Array.Copy(VowAsked, b, Math.Min(VowAsked.Length, b.Length)); VowAsked = b; }
         }
 
-        public bool VowAnswered(int id, int step) => VowAsked != null && id >= 1 && id <= VowAsked.Length && step >= 0 && step < 8 && (VowAsked[id - 1] >> step & 1) != 0;
-        public void MarkVowAsked(int id, int step) { FillMissing(); if (id >= 1 && id <= Ops.Count && step >= 0 && step < 8) VowAsked[id - 1] |= (byte)(1 << step); }
+        // GDD-D153 (4): the stop at this step of the run in progress has had its one choice (vow, deal or walk on).
+        public bool StopAnswered(int step) => step >= 0 && step < 8 && (StopDone >> step & 1) != 0;
+        public void MarkStopDone(int step) { if (step >= 0 && step < 8) StopDone |= 1 << step; }
 
         // Takes the op's uplink node for good and opens every op that needs it. Nothing ever relocks.
         public void Take(int id)
@@ -59,13 +68,15 @@ namespace Metr0niks.Core
             Unlocked |= Ops.UnlockedBy(Done);
         }
 
-        // Leaves the op (finished or left). Done, Unlocked, Paid and CrateOps are kept; a pending Salvage item is forfeited.
+        // Leaves the op (finished or left). Done, Unlocked, Paid, CrateOps, SeedBase, Run and Exposed are kept; this run's stop choices,
+        // a Wipe and the stall's buys go (GDD-D153: leaving the op drops a Wipe; starting it again resets its stops).
         public void Clear()
         {
             InOp = false; Sweep = false;
             Op = 0; Step = 0; Checkpoint = 0;
             CarriedArmor = 0; CheckpointArmor = 0;
-            OpSeed = 0; SalvagePending = 0;
+            OpSeed = 0;
+            StopDone = 0; Wipe = false; StallBought = 0;
         }
 
         // The highest armour any save may carry: the profile's base armour at the stat bar's cap. CampaignSave.Validate also
@@ -82,26 +93,33 @@ namespace Metr0niks.Core
             if (SeedBase < 0 || SeedBase > CampaignSave.MaxSeed) return "op seed base out of range";
             if (Paid == null || Paid.Length != Ops.Count) return "paid steps missing";
             for (int id = 1; id <= Ops.Count; id++) if ((Paid[id - 1] >> Ops.Get(id).Route.Length) != 0) return $"op {id} has a paid step past its route";
-            if (VowAsked == null || VowAsked.Length != Ops.Count) return "vow offers missing";
-            for (int id = 1; id <= Ops.Count; id++) if ((VowAsked[id - 1] >> Ops.Get(id).Route.Length) != 0) return $"op {id} has an answered vow offer past its route";
+            if (Run < 0) return "negative run count";
+            if ((Exposed & ~Stops.ExposedMaskAll) != 0) return "an unknown unit type is exposed";
+            if ((StallBought & ~Stops.StallMaskAll) != 0) return "an unknown Bazaar good is marked bought";
             int cap = ArmorCap(rules);
             if (CarriedArmor < 0 || CheckpointArmor < 0) return "negative armour";
             if (CarriedArmor > cap || CheckpointArmor > cap) return "armour above the mech's maximum";
             if (!InOp)
             {
-                if (Op != 0 || Step != 0 || Checkpoint != 0 || Sweep || OpSeed != 0 || SalvagePending != 0) return "op progress is set outside an op";
+                if (Op != 0 || Step != 0 || Checkpoint != 0 || Sweep || OpSeed != 0) return "op progress is set outside an op";
+                if (StopDone != 0 || Wipe || StallBought != 0) return "a stop choice is set outside an op";
                 return null;
             }
             var def = Ops.Get(Op);
             if (def == null) return $"unknown op {Op}";
             if (!IsUnlocked(Op)) return $"op {Op} is not unlocked";
+            if (!Ops.DistrictBuilt(def.District)) return $"op {Op}'s district is not in this build";   // GDD-D153 (1): no op in progress in an unbuilt district
             if (Sweep != IsDone(Op)) return Sweep ? $"op {Op} is a Sweep before its node is taken" : $"op {Op} is taken: it can only run as a Sweep";
             if (Step < 0 || Step >= def.Route.Length) return $"step {Step} is past op {Op}'s route";
             if (Checkpoint < 0 || Checkpoint > Step) return $"checkpoint {Checkpoint} is out of range";
-            if (Checkpoint > 0 && !Ops.IsRestStop(def.Route[Checkpoint])) return $"checkpoint {Checkpoint} is not a rest stop";
+            if (Checkpoint > 0 && !Ops.IsRestStop(def.Route[Checkpoint])) return $"checkpoint {Checkpoint} is not an Unknown stop";
+            if (Run < 1) return "an op is in progress with no run count";
+            for (int i = 0; i < 32; i++)
+                if ((StopDone >> i & 1) != 0 && (i >= def.Route.Length || !Ops.IsRestStop(def.Route[i]) || i > Step)) return $"stop choice {i} is not a stop reached in this run";
+            if (StallBought != 0 && Checkpoint == 0) return "stall goods are bought with no stop reached";
+            if (Wipe && Checkpoint == 0) return "a Wipe with no stop reached";   // GDD-D153 (8): bought at a stop, which is then the checkpoint
             if (SeedBase <= 0 || OpSeed != Ops.SeedFor(SeedBase, Op)) return "op seed does not match the op";
             if (!Sweep) for (int i = 0; i < Step; i++) if (Ops.IsRaid(def.Route[i]) && !StepPaid(Op, i)) return $"op {Op} is past raid step {i}, which never paid";
-            if (SalvagePending != 0 && !SalvageRules.IsItem(SalvagePending)) return $"pending salvage {SalvagePending} is not an item";
             return null;
         }
     }

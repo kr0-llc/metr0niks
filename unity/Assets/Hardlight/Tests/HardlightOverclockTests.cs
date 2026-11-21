@@ -179,7 +179,7 @@ namespace Hardlight.Tests
         {
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
             r.Dev.God = true; r.Dev.Freeze = true;
-            r.DevJumpWave(4); r.Queue.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             Assert.That(r.PodsDue, Is.GreaterThan(0), "wave 4 has pods due");
             var m = r.Mechs[0];
             r.Pods.Add(new Pod { Id = 99, Type = PodType.Repair, X = m.X + 40, Y = m.Y, Z = m.Z, Landed = true });
@@ -230,7 +230,7 @@ namespace Hardlight.Tests
         [Test]
         public void Overclock_ARevivedMechEndsItsLeftoverOverclock()
         {
-            var r = new Raid(HlTune.Seed, 2, true, HlTune.Seed, null, null, 1);
+            var r = new Raid(HlTune.Seed, 2, true, HlTune.Seed, null, null, 1, null, ReviveOn);   // GDD-D152: the revive rule path, on
             r.Dev.God = true; r.Dev.Freeze = true;
             r.DevJumpWave(1); r.Queue.Clear(); r.ClearEnemies(); r.Events.Clear();
             var d = r.Mechs[1]; d.Overclock = 9; d.Dead = true; d.Armor = 0; d.Ring = -1; r.Mechs[0].Scrap = 100;

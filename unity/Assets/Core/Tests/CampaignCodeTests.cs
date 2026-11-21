@@ -5,6 +5,8 @@ namespace Metr0niks.Core.Tests
 {
     public class CampaignCodeTests
     {
+        [TearDown] public void ShipTheTables() { Ops.ResetBuilt(); Stops.ResetBuilt(); }   // a test that narrows the built tables never leaks them
+
         static CampaignSave Rich()
         {
             var s = CampaignSave.NewCampaign(4242);
@@ -134,17 +136,17 @@ namespace Metr0niks.Core.Tests
         }
         [Test] public void AnUnknownOpFlagBit_IsStillRefused()
         {
-            var code = Recode(CampaignCode.Encode(Rich()), b => b[b.Count - CampaignCode.OpBlockBytes + 5] = 8);
+            var code = Recode(CampaignCode.Encode(Rich()), b => b[b.Count - CampaignCode.OpBlockBytes + 5] = 16);   // 8 is the Wipe since version 11
             StringAssert.Contains("damaged", CampaignCode.Decode(code, RulesProfile.Default, out var s)); Assert.IsNull(s);
             code = Recode(CampaignCode.Encode(Rich()), b => b[b.Count - CampaignCode.OpBlockBytes + 5] = 4);
             Assert.IsNull(CampaignCode.Decode(code, RulesProfile.Default, out s)); Assert.IsTrue(s.Dev, "bit 2 alone is the dev mark");
         }
         [Test] public void TheDevMark_DoesNotBumpTheCodeVersion()
         {
-            Assert.AreEqual(9, CampaignCode.Version);
+            Assert.AreEqual(13, CampaignCode.Version);
             var s = Rich(); s.Dev = true;
             var body = System.Convert.FromBase64String(Pad(CampaignCode.Encode(s).Substring(4)));
-            Assert.AreEqual(9, body[0]);
+            Assert.AreEqual(13, body[0]);
             Assert.AreEqual(CampaignCode.Encode(Rich()).Length, CampaignCode.Encode(s).Length, "no extra byte: the spare bit only");
         }
 
@@ -167,6 +169,71 @@ namespace Metr0niks.Core.Tests
         {
             var code = Recode(CampaignCode.Encode(Rich()), b => b[0] = 8);
             Assert.AreEqual(CampaignCode.OlderBuild, CampaignCode.Decode(code, RulesProfile.Default, out var s)); Assert.IsNull(s);
+        }
+
+        // ---- collection round 2 (kr0 2026-11-20): 14 poster cuts (State 8, megacorp ads 6) and a bestiary of kills ride a version 10 code
+
+        [Test] public void AVersion10Code_RoundTripsTheLastAdCut()
+        {
+            var s = Rich(); s.Records.Posters = (1 << 13) | (1 << 8) | 1; s.Records.Bestiary = 1 << Collection.Juggernaut;
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out var b));
+            Assert.AreEqual(s.Records.Posters, b.Records.Posters); Assert.AreEqual(s.Records.Bestiary, b.Records.Bestiary);
+        }
+        [Test] public void AVersion9Code_IsRefusedAsOlder()   // its bestiary bits came from spawns: no shim
+        {
+            var code = Recode(CampaignCode.Encode(Rich()), b => b[0] = 9);
+            Assert.AreEqual(CampaignCode.OlderBuild, CampaignCode.Decode(code, RulesProfile.Default, out var s)); Assert.IsNull(s);
+        }
+        // ---- GDD-D153 (Unknown stops): version 11 carries the run count, this run's stop choices, the Wipe, the exposed types and the stall buys
+
+        // GDD-D153 slices 2 and 3: the Defector, then the Night Bazaar, are built, so the stops of an older code would redraw: refused as older (Stops.cs)
+        [Test] public void TheCodeVersion_IsThirteen_AndVersion10To12CodesAreRefusedAsOlder()
+        {
+            Assert.AreEqual(13, CampaignCode.Version);
+            foreach (byte v in new byte[] { 10, 11, 12 })
+            {
+                var code = Recode(CampaignCode.Encode(Rich()), b => b[0] = v);
+                Assert.AreEqual(CampaignCode.OlderBuild, CampaignCode.Decode(code, RulesProfile.Default, out var s), "v" + v); Assert.IsNull(s);
+            }
+        }
+        [Test] public void TheCode_RoundTripsTheStopFields()
+        {
+            Ops.ResetBuilt(); Stops.ChapelOnly();   // SkipVow below needs a Chapel
+            var c = new Campaign(Rich());
+            c.Progress.Take(1); Assert.IsNull(c.StartOp(1, 555)); Assert.IsNull(c.LeaveOp()); Assert.IsNull(c.StartOp(2, 555));   // run 2
+            var op = c.CurrentOp;
+            Assert.IsNull(c.CompleteRaid(new RaidResult { MaxArmor = 100f, ArmorEnd = 50f, Present = true, OpId = 2, OpStep = 0, Kind = op.Route[0] }));
+            Assert.IsNull(c.SkipVow()); Assert.IsNull(c.LeaveRestStop());
+            var p = c.Progress; p.Wipe = true; p.Exposed = 0b10011; p.StallBought = 0b110000110;   // the stall mask is a ushort since v13
+            Assert.IsNull(c.Save.Validate(RulesProfile.Default));
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), RulesProfile.Default, out var b));
+            var q = b.OpState;
+            Assert.AreEqual(2, q.Run); Assert.AreEqual(1 << 1, q.StopDone); Assert.IsTrue(q.Wipe); Assert.AreEqual(0b10011, q.Exposed); Assert.AreEqual(0b110000110, q.StallBought);
+            Assert.AreEqual(2, q.Step); Assert.AreEqual(1, q.Checkpoint);
+        }
+        [Test] public void TheWipe_SitsInBit3OfTheOpFlagByte()
+        {
+            Assert.AreEqual(8, CampaignCode.WipeFlag);
+            Ops.ResetBuilt(); Stops.ResetBuilt();
+            var c = new Campaign(Rich()); c.Progress.Take(1); Assert.IsNull(c.StartOp(2, 9)); c.Progress.Wipe = true;
+            var body = new List<byte>(System.Convert.FromBase64String(Pad(CampaignCode.Encode(c.Save).Substring(4)))); body.RemoveRange(body.Count - 4, 4);
+            Assert.AreEqual(1 | CampaignCode.WipeFlag, body[body.Count - CampaignCode.OpBlockBytes + 5], "flags: in an op, no Sweep, no dev, the Wipe");
+        }
+        [Test] public void ACodeWithAWipeOutsideAnOp_IsRefusedByValidate()
+        {
+            var code = Recode(CampaignCode.Encode(Rich()), b => b[b.Count - CampaignCode.OpBlockBytes + 5] = (byte)CampaignCode.WipeFlag);
+            StringAssert.Contains("not a valid campaign", CampaignCode.Decode(code, RulesProfile.Default, out _));
+        }
+        [Test] public void ACodeWithAnUnknownExposedType_IsRefusedByValidate()
+        {
+            var s = Rich(); s.OpState.Exposed = 1 << Stops.ExposedTypes;
+            StringAssert.Contains("not a valid campaign", CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out _));
+        }
+
+        [Test] public void ACodeWithPosterBit14_IsRefused()
+        {
+            var s = Rich(); s.Records.Posters = 1 << 14;
+            StringAssert.Contains("not a valid campaign", CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out _));
         }
     }
 }

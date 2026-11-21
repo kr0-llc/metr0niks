@@ -34,8 +34,26 @@ namespace Metr0niks.Core.Tests
         {
             var op = Ops.Get(2);
             Assert.AreEqual(DistrictId.FoundryBelt, op.District); Assert.AreEqual(2, op.Alert);
-            CollectionAssert.AreEqual(new[] { StepKind.Convoy, StepKind.Safehouse, StepKind.Strike, StepKind.Safehouse, StepKind.Uplink }, op.Route);
+            CollectionAssert.AreEqual(new[] { StepKind.Convoy, StepKind.Unknown, StepKind.Strike, StepKind.Unknown, StepKind.Uplink }, op.Route);
             Assert.AreEqual(OpBoss.SniperTeam, op.Boss); Assert.AreEqual(DistrictRule.FurnaceDraft, op.Rule);
+        }
+
+        // GDD-D153 (1): routes are data; every step that is not a mission is an Unknown stop ("?"). S = Sabotage (StepKind.Strike), ? = Unknown.
+        [Test] public void TheRoutes_AreGddD153s()
+        {
+            const StepKind S = StepKind.Strike, C = StepKind.Convoy, Q = StepKind.Unknown, U = StepKind.Uplink;
+            CollectionAssert.AreEqual(new[] { U }, Ops.Get(1).Route, "op 1 Undercity: Uplink");
+            CollectionAssert.AreEqual(new[] { C, Q, S, Q, U }, Ops.Get(2).Route, "op 2 Foundry Belt: Convoy, ?, Sabotage, ?, Uplink");
+            CollectionAssert.AreEqual(new[] { S, Q, C, Q, U }, Ops.Get(3).Route, "op 3 Night Bazaar: Sabotage, ?, Convoy, ?, Uplink");
+            CollectionAssert.AreEqual(new[] { S, C, Q, S, Q, U }, Ops.Get(4).Route, "op 4 Stacks: Sabotage, Convoy, ?, Sabotage, ?, Uplink");
+            CollectionAssert.AreEqual(new[] { S, Q, C, Q, U }, Ops.Get(5).Route, "op 5 Glass Quarter: Sabotage, ?, Convoy, ?, Uplink");
+            CollectionAssert.AreEqual(new[] { S, Q, C, Q, S, U }, Ops.Get(6).Route, "op 6 Ministry Core: Sabotage, ?, Convoy, ?, Sabotage, Uplink");
+        }
+
+        [Test] public void NoKnownStopsRemain_TheStepKindsAreFourMissionsAndTheUnknownStop()
+        {
+            CollectionAssert.AreEqual(new[] { StepKind.Uplink, StepKind.Strike, StepKind.Convoy, StepKind.Unknown, StepKind.Hold }, (StepKind[])System.Enum.GetValues(typeof(StepKind)));
+            Assert.AreEqual(3, (int)StepKind.Unknown); Assert.AreEqual(4, (int)StepKind.Hold);   // the co-op op kind byte (HlBuild.Protocol 28)
         }
 
         [Test] public void TheAlerts_Are1_2_2_3_4_5()
@@ -73,29 +91,52 @@ namespace Metr0niks.Core.Tests
 
         // ---- no stand-ins (kr0 2026-11-18, q-foundry-standin-pay): the table of built step kinds
 
-        [Test] public void UplinkStrikeConvoyAndTheSafehouse_AreBuiltToday()
+        [Test] public void UplinkStrikeConvoyAndTheUnknownStop_AreBuiltToday_HoldIsNot()
         {
             Ops.ResetBuilt();
-            foreach (StepKind k in System.Enum.GetValues(typeof(StepKind))) Assert.AreEqual(k == StepKind.Uplink || k == StepKind.Strike || k == StepKind.Safehouse || k == StepKind.Convoy, Ops.KindBuilt(k), k.ToString());
-            Assert.IsTrue(Ops.Startable(1)); Assert.IsTrue(Ops.Startable(2), "op 2: Convoy, Safehouse, Strike, Safehouse, Uplink are all built");
-            foreach (int id in new[] { 3, 4, 5 }) Assert.IsFalse(Ops.Startable(id), "op " + id);
-            Assert.AreEqual(StepKind.Bazaar, Ops.FirstUnbuilt(3)); Assert.AreEqual(StepKind.Salvage, Ops.FirstUnbuilt(4)); Assert.IsNull(Ops.FirstUnbuilt(2)); Assert.IsNull(Ops.FirstUnbuilt(99));
-            Assert.AreEqual("Bazaar", Ops.UnbuiltKinds(3)); Assert.IsNull(Ops.UnbuiltKinds(2));
+            foreach (StepKind k in System.Enum.GetValues(typeof(StepKind))) Assert.AreEqual(k != StepKind.Hold, Ops.KindBuilt(k), k.ToString());
+            for (int id = 1; id <= Ops.Count; id++) Assert.IsNull(Ops.FirstUnbuilt(id), "op " + id + ": every kind on its route is built");
+            Assert.IsNull(Ops.FirstUnbuilt(99)); Assert.IsNull(Ops.UnbuiltKinds(2));
+            Ops.SetBuilt(StepKind.Strike, false);
+            try { Assert.AreEqual(StepKind.Strike, Ops.FirstUnbuilt(2)); Assert.AreEqual("Sabotage", Ops.UnbuiltKinds(2)); Assert.IsFalse(Ops.Startable(2)); }
+            finally { Ops.ResetBuilt(); }
         }
 
-        [Test] public void StartOp_RefusesAnUnbuiltOp_AndStartsItOnceItsKindsAreBuilt()
+        // GDD-D153 (1): only two districts are built; an op whose district is not built reads NOT BUILT YET and cannot start.
+        [Test] public void TheDistrictGate_OnlyTheUndercityAndTheFoundryBeltAreBuilt()
+        {
+            Ops.ResetBuilt();
+            foreach (DistrictId d in System.Enum.GetValues(typeof(DistrictId))) Assert.AreEqual(d == DistrictId.Undercity || d == DistrictId.FoundryBelt, Ops.DistrictBuilt(d), d.ToString());
+            Assert.IsTrue(Ops.Startable(1)); Assert.IsTrue(Ops.Startable(2));
+            for (int id = 3; id <= Ops.Count; id++) Assert.IsFalse(Ops.Startable(id), "op " + id + "'s district is not built");
+            Assert.IsFalse(Ops.DistrictBuilt((DistrictId)0)); Assert.IsFalse(Ops.DistrictBuilt((DistrictId)7));
+        }
+
+        [Test] public void StartOp_RefusesAnOpWhoseDistrictIsNotBuilt_AndStartsItOnceItIs()
         {
             Ops.ResetBuilt();
             try
             {
                 var c = new Campaign(CampaignSave.NewCampaign(7)); c.Progress.Take(1);
                 c.Progress.Take(2);
-                var err = c.StartOp(3); StringAssert.Contains("not built yet", err); StringAssert.Contains("Bazaar", err);
-                Assert.IsFalse(c.Progress.InOp); Assert.IsNull(c.Save.Validate(RulesProfile.Default));
-                Ops.SetBuilt(StepKind.Bazaar, true);
+                var err = c.StartOp(3); StringAssert.Contains("not built yet", err); StringAssert.Contains("district", err);
+                Assert.IsFalse(c.Progress.InOp); Assert.AreEqual(0, c.Progress.Run, "a refused start is no run"); Assert.IsNull(c.Save.Validate(RulesProfile.Default));
+                Ops.SetDistrictBuilt(DistrictId.NightBazaar, true);
                 Assert.IsNull(c.StartOp(3)); Assert.IsTrue(c.Progress.InOp);
             }
             finally { Ops.ResetBuilt(); }
+        }
+
+        [Test] public void BuildEverything_OpensEveryOp_AndResetBuilt_PutsBothTablesBack()
+        {
+            try
+            {
+                Ops.BuildEverything();
+                for (int id = 1; id <= Ops.Count; id++) Assert.IsTrue(Ops.Startable(id), "op " + id);
+                Assert.IsTrue(Ops.KindBuilt(StepKind.Hold));
+            }
+            finally { Ops.ResetBuilt(); }
+            Assert.IsFalse(Ops.KindBuilt(StepKind.Hold)); Assert.IsFalse(Ops.DistrictBuilt(DistrictId.Stacks));
         }
 
         [Test] public void AnOpsSeed_IsFixedByTheBaseAndTheOp_AndInRange()
@@ -107,9 +148,9 @@ namespace Metr0niks.Core.Tests
             }
         }
 
-        [Test] public void RestStops_AreSafehouseBazaarAndSalvage_TheRestAreRaids()
+        [Test] public void TheOnlyStop_IsTheUnknownStop_TheRestAreMissions()
         {
-            Assert.IsTrue(Ops.IsRestStop(StepKind.Safehouse)); Assert.IsTrue(Ops.IsRestStop(StepKind.Bazaar)); Assert.IsTrue(Ops.IsRestStop(StepKind.Salvage));
+            Assert.IsTrue(Ops.IsRestStop(StepKind.Unknown)); Assert.IsFalse(Ops.IsRaid(StepKind.Unknown));
             Assert.IsTrue(Ops.IsRaid(StepKind.Uplink)); Assert.IsTrue(Ops.IsRaid(StepKind.Strike)); Assert.IsTrue(Ops.IsRaid(StepKind.Convoy)); Assert.IsTrue(Ops.IsRaid(StepKind.Hold));
         }
     }

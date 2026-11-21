@@ -146,5 +146,14 @@
   "torso_yaw_deg": 5,
   "leg_yaw_deg": -41,
   "pelvis_yaw_deg": 0
+ },
+ "waist_seat": {
+  "_how": "kr0 fix mark 2026-11-20 on r4: 'Notice alignment of torso and pelvis aren't correct. Fix the alignment.' Measured: the torso mesh's waist (its lower body, slices y 0.1 to 0.3 in torso units, after the +5 degree yaw) is centred at x +0.075, z +0.031 of the torso pivot, not on it, while the pelvis top plate is centred at x 0.001, z -0.071; and the torso's back skirt left a gap over the plate. Fix: move the whole upper body (torso and both arms) by upper_body_shift so the waist sits square on the pelvis plate and beds 0.1 into it. assemble-preview.py measures both centres and applies it (env WS = sink). Unity mounts should use the same offset between the torso and the pelvis.",
+  "upper_body_shift": [
+   -0.074,
+   -0.1,
+   -0.101
+  ],
+  "sink": 0.1
  }
 }

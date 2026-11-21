@@ -3,7 +3,7 @@ using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
-    // Co-op revive (GDD Co-op "Partner down and revive"; sim.js revive()). At the clear of waves 1 to 4 (the wave-4 clear runs it as the
+    // Co-op revive, off by default (GDD-D152: Rules.ReviveAtClear; a rare item may turn it on later) (GDD Co-op "Partner down and revive"; sim.js revive()). At the clear of waves 1 to 4 (the wave-4 clear runs it as the
     // extraction point lights), each down mech comes back beside the living mech with the most raid scrap that
     // holds Revive.Price; that mech pays it. Never on the wave-5 clear or the charge's end, never solo (GDD-D102: no Overtime check).
     public sealed partial class Raid
@@ -12,6 +12,7 @@ namespace Hardlight.Sim
         // Open question 3: the revived pilot keeps Bandwidth; heat, the ring and the combo start over (ReviveReset).
         internal void reviveCheck()
         {
+            if (!Rules.ReviveAtClear) return;   // GDD-D152: no revive at wave clears; the path stays for a future rare revive item
             if (Mechs.Count < 2) return;   // solo never revives
             int price = Revive.Price(Rules, LevelNo);
             bool any = false;

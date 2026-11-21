@@ -15,8 +15,60 @@ namespace Hardlight.Runtime.Dressing
     {
         public static Color District(byte i, Color raw, Band band)
         {
+            if (LookProfile.Flat)
+            {
+                if (LookProfile.Kinds && FlatBlock(BuildingKinds.Of(band, i), i, out var fb)) return fb;
+                return FlatBase(i, raw);
+            }
             if (LookProfile.Kinds && Block(BuildingKinds.Of(band, i), i, out var block)) return block;
             return Base(i, raw);
+        }
+
+        // The flat look (Settings FLAT, kr0 2026-11-20: a Flat Kit / Jet Set Radio style toon look with true colours, visible in the world): the district
+        // has no texture colour underneath, so FLAT swaps in its own palette. Clean, saturated colour blocks, warm neutrals for the ground instead of
+        // the boards' blue-grey; the State colours stay canon (StatePalette: gunmetal, grey, bone white, sodium orange; red only on the annex stripe).
+        public static bool FlatBlock(BuildingKind kind, byte wall, out Color c)
+        {
+            c = default;
+            switch (kind)
+            {
+                case BuildingKind.Noodle:     c = wall == RInk.Ochre ? Hex("eab03a") : Hex("cf5a36"); return true;   // mustard, brick orange
+                case BuildingKind.Clinic:     c = wall == RInk.Stone ? Hex("dfe6df") : Hex("f6e8c6"); return true;   // mint white, cream
+                case BuildingKind.Transit:    c = Hex("13a3ad"); return true;                                        // teal
+                case BuildingKind.StateAnnex: c = StatePalette.GunmetalLight; return true;                          // State gunmetal; the red is its stripe
+                case BuildingKind.Megacorp:
+                    c = wall == RInk.Glass ? Hex("62d6f4") : wall == RInk.Indigo ? Hex("2f4fd0") : wall == RInk.Cream ? Hex("f2f2f6") : Hex("8fb2ec");
+                    return true;
+                default: return false;
+            }
+        }
+
+        public static Color FlatBase(byte i, Color raw)
+        {
+            switch (i)
+            {
+                case RInk.Street: return Hex("4a4656");   // warm charcoal asphalt
+                case RInk.Pave: return Hex("c8b596");     // sand pavement
+                case RInk.Cream: return Hex("f4e4bf");
+                case RInk.Stone: return StatePalette.Grey;
+                case RInk.Indigo: return Hex("3550c0");
+                case RInk.Slate: return Hex("2c8fbc");
+                case RInk.Rust: return Hex("c9573c");     // brick, off the State red axis
+                case RInk.Ochre: return Hex("e4a836");
+                case RInk.AwnRed: return Hex("ff3d8b");
+                case RInk.AwnTeal: return Hex("12c6c0");
+                case RInk.Glass: return Hex("78d8f2");
+                case RInk.Pillar: return Hex("b4b8c2");
+                case RInk.Deck: return Hex("504a56");   // within a value step of the asphalt: decals on a deck read as on the road
+                case RInk.Rail: return StatePalette.Gunmetal;
+                case RInk.Garden: return Hex("4cb05c");
+                case RInk.Tree: return Hex("2a7c48");
+                case RInk.Vault: return Hex("3c3f58");
+                case RInk.Lane: return Hex("fff0bc");
+                case RInk.Podium: return Hex("ddd4c0");
+                case RInk.Tram: return StatePalette.Bone;
+                default: return raw;
+            }
         }
 
         /// The colour block of a kind for one of its wall bytes; false when the kind has none (None, or a byte it does not own).

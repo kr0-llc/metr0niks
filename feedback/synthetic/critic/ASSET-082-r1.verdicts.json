@@ -1,0 +1,170 @@
+{
+  "request_id": "ASSET-082-r1",
+  "round": 1,
+  "kind": "art",
+  "spec": "art/specs/ASSET-082-garage-ui-rework-concepts.md",
+  "keep_rule": "one pick per direction (A, B, C); directions not ranked against each other",
+  "verdicts": [
+    {
+      "id": "art/drafts/ASSET-082/r1/ASSET-082-r1-A1.jpg",
+      "status": "fail",
+      "direction": "A",
+      "pick": true,
+      "score": 0.7,
+      "reason": [
+        "Off-model Longshot: the NOT YET AVAILABLE frame portrait is a hatched silhouette with the Breaker's mass (broad pauldrons, blocky chest, thick legs), not the Longshot's slender body, antenna head and long thin legs (art/characters/longshot/canon/turnaround-v1.jpg; lore/places/place.garage.md:21 'Mechs shown inside must match the reference sheets').",
+        "The part-card carousel hides the Breaker's shins and feet; spec art/specs/ASSET-082-garage-ui-rework-concepts.md:29 'whole, head to feet ... never cropped by a panel'."
+      ],
+      "notes": [
+        "Breaker on-model: gatling on its right arm, drill on its left, as the canon front view (art/characters/breaker/canon/turnaround-v1.jpg); no red on the mech.",
+        "All six slots, three crew chips on-model (Spooky J afro and goggles, Dz33 blonde bob and green hoodie), 450 SCRAP fixed top-right, DROP IN strongest pink: best must-show coverage of the round.",
+        "Minor: Dao's chip wears goggles, canon sheet has a headlamp band; wall tags include a letter-like 'P' (spec :62 'no letters on walls')."
+      ],
+      "post_fix": [
+        "replace the Longshot silhouette with one traced from the canon Longshot turnaround",
+        "drop or shrink the card carousel so the feet show (or raise the turntable)",
+        "turn the 'P' tag into a pictogram"
+      ]
+    },
+    {
+      "id": "art/drafts/ASSET-082/r1/ASSET-082-r1-A2.jpg",
+      "status": "fail",
+      "direction": "A",
+      "pick": false,
+      "reason": [
+        "Off-model Breaker: arms mirrored, drill on its right arm and gatling on its left; canon front view has the gatling on its right and the drill on its left (art/characters/breaker/canon/turnaround-v1.jpg); spec :29 names the canon turnaround; lore/places/place.garage.md:21.",
+        "The ARM R tile shows a gatling while the mech's right arm carries the drill, so the slot rail contradicts the mech it points at.",
+        "SHOULDER slot missing from the rail; spec :31 lists CORE, ARM R, ARM L, SHOULDER, LEGS, REACTOR."
+      ],
+      "notes": [
+        "Insets usable as layout reference only: Dz33 at a holo table and Dao with a clipped job sheet are on-model."
+      ]
+    },
+    {
+      "id": "art/drafts/ASSET-082/r1/ASSET-082-r1-B1.jpg",
+      "status": "fail",
+      "direction": "B",
+      "pick": true,
+      "score": 0.6,
+      "reason": [
+        "Government red on crew UI: the Longshot frame stencil is crossed out with a red X under the hazard tape (sampled about rgb 173,81,82), on the Krew's own painted frame selector; art/bible.md:48 'Government red on crew'; art/style/hardlight-ink.md:35 'red belongs to the government'; spec :42 red only on State things.",
+        "Off-model Longshot: the taped-off stencil is a bulky, round-headed mech, not the slender canon Longshot (art/characters/longshot/canon/turnaround-v1.jpg; lore/places/place.garage.md:21)."
+      ],
+      "notes": [
+        "Breaker on-model (gatling right, drill left); Dz33 on-model in scene; crew stencils read as Spooky J, Dz33, Dao.",
+        "An extra unlabelled dark frame silhouette sits under FRAME beside BREAKER: reads as a third frame.",
+        "Mech about 47% of screen height vs spec :29 at least 55%; visible paint-out smudges (blurred patches on the shelf wall and over Dz33's head)."
+      ],
+      "post_fix": [
+        "remove the red X (hazard tape alone does the job) or make it crew pink",
+        "redraw the Longshot stencil from canon",
+        "paint out the unlabelled dark silhouette",
+        "clean the smudged paint-outs"
+      ]
+    },
+    {
+      "id": "art/drafts/ASSET-082/r1/ASSET-082-r1-B2.jpg",
+      "status": "fail",
+      "direction": "B",
+      "pick": false,
+      "reason": [
+        "Same base as B1, so it carries B1's red X on the Longshot stencil (art/bible.md:48) and the off-model Longshot (art/characters/longshot/canon/turnaround-v1.jpg).",
+        "The NEXT RAID polaroid's job sheet carries lines of scribble pseudo-text; spec :62 'no letters on ... posters', lore/style.md:30 bans text an image model put on an art board."
+      ],
+      "notes": [
+        "POWERS polaroid has a third, cut-off polaroid with a half face and a blank patch under it. Insets show the B opening idea well (Dz33 on a holo stencil wall, Dao pasting the sheet)."
+      ]
+    },
+    {
+      "id": "art/drafts/ASSET-082/r1/ASSET-082-r1-C1.jpg",
+      "status": "fail",
+      "direction": "C",
+      "pick": true,
+      "score": 0.8,
+      "reason": [
+        "Real-world emblem: the State mark on the top bezel is a heraldic spread-wing eagle over a ring with spokes, the layout of real national and military eagle insignia (strongly evokes the Reichsadler); art/bible.md:48 'Real brands, logos'; lore/style.md:8 'No real brands'. The run log itself painted out the same eagle seals on C2 as real-world-looking (spec :80)."
+      ],
+      "notes": [
+        "Otherwise the strongest draft: Breaker on-model and whole, about 62% of height, ARM R callout on the gatling and ARM L on the drill as canon; all six bracketed callouts; crew feeds and the three crew in scene on-model (Spooky J apron and goggles, Dz33 headphones and laptop, Dao headlamp at the bench).",
+        "Red padlock on LONGSHOT is the State terminal's lock the spec asks for (spec :54, :68); keep it or make it gunmetal if kr0 reads it as crew UI. Longshot row is not hatched (spec :30 'greyed, hatched').",
+        "POWERS and NEXT RAID openings not shown in C1 (C2 shows them)."
+      ],
+      "post_fix": [
+        "replace the eagle with a non-heraldic State pictogram (an eye or a camera lens) in red, taped over and sprayed pink",
+        "hatch the LONGSHOT row"
+      ]
+    },
+    {
+      "id": "art/drafts/ASSET-082/r1/ASSET-082-r1-C2.jpg",
+      "status": "fail",
+      "direction": "C",
+      "pick": false,
+      "reason": [
+        "Slot callouts contradict the canon arms: ARM R points at the shoulder over the drill arm, which is the Breaker's left (art/characters/breaker/canon/turnaround-v1.jpg, gatling right, drill left), and there is no ARM L callout; spec :31 lists six slots including ARM L.",
+        "Off-model head: a separate grey dome head with the pink eye moved down into the chest; canon has the one eye in the round socket at the top of the hull (art/characters/breaker/canon/turnaround-v1.jpg; lore/places/place.garage.md:21)."
+      ],
+      "notes": [
+        "Good reference for C's POWERS (Dz33 over a cyan city grid) and NEXT RAID (Dao with a map) feed windows; crew on-model. Pink drips smeared on the left bezel."
+      ]
+    }
+  ],
+  "picks": {
+    "A": "art/drafts/ASSET-082/r1/ASSET-082-r1-A1.jpg",
+    "B": "art/drafts/ASSET-082/r1/ASSET-082-r1-B1.jpg",
+    "C": "art/drafts/ASSET-082/r1/ASSET-082-r1-C1.jpg"
+  },
+  "regenerate": false,
+  "regenerate_note": "No draft passes as is, but every pick fails on something a post paint-over fixes (one emblem, one silhouette, one red X); 90 of 100 CU are spent. Fix the picks in post and re-run the critic on the fixed files before the Review Desk; regenerate only a direction whose fix fails.",
+  "avoid": [
+    "a Longshot silhouette or stencil drawn from the Breaker's mass; trace it from the canon Longshot turnaround",
+    "mirrored Breaker arms: gatling on its right, drill on its left (canon front view: gatling on the viewer's left)",
+    "heraldic eagles, seals or wreaths as the State mark",
+    "red cross-outs or red accents on crew-painted UI",
+    "cards or panels over the mech's feet",
+    "letters or pseudo-text on walls, posters and job sheets"
+  ],
+  "round_2": {
+    "round": 2,
+    "date": "2026-11-20",
+    "scope": "re-check of round 1 failures on the post-fixed A1, B1, C1 only (spec Runs row 'r1 critic fixes')",
+    "verdicts": [
+      {
+        "id": "art/drafts/ASSET-082/r1/ASSET-082-r1-A1.jpg",
+        "status": "pass",
+        "score": 0.8,
+        "pick": true,
+        "notes": [
+          "LONGSHOT card now shows the canon Longshot front pose (antenna head, slender legs, rifle), greyed and hatched under the NOT YET AVAILABLE stamp; matches art/characters/longshot/canon/turnaround-v1.jpg.",
+          "Correction to round 1: at full size the shins and both feet show above the card fan; only the toe of one foot touches the SHOTGUN card's top edge. Not a crop that hides the mech (spec :29); the UI build should still keep the fan clear of the feet."
+        ]
+      },
+      {
+        "id": "art/drafts/ASSET-082/r1/ASSET-082-r1-B1.jpg",
+        "status": "pass",
+        "score": 0.65,
+        "pick": true,
+        "notes": [
+          "Red X gone; no red on the crew frame wall (art/bible.md:48 now satisfied).",
+          "Longshot stencil redrawn from the canon front pose (thin antenna head, long legs) under yellow-black hazard tape with NOT YET AVAILABLE; faint but on-model.",
+          "Extra dark silhouette painted out; a blank grey smudge remains under FRAME. Mech still about 47% of height vs spec :29 at least 55% (score, not a fail)."
+        ]
+      },
+      {
+        "id": "art/drafts/ASSET-082/r1/ASSET-082-r1-C1.jpg",
+        "status": "pass",
+        "score": 0.85,
+        "pick": true,
+        "notes": [
+          "Eagle replaced by a plain State lens mark (red ring and dot on gunmetal) with crew-pink spray and slash: no heraldry, red stays on a State thing as spec :54 asks.",
+          "LONGSHOT row now greyed and hatched; red padlock kept as the State lock (spec :54, :68), flagged for kr0."
+        ]
+      }
+    ],
+    "picks": {
+      "A": "art/drafts/ASSET-082/r1/ASSET-082-r1-A1.jpg",
+      "B": "art/drafts/ASSET-082/r1/ASSET-082-r1-B1.jpg",
+      "C": "art/drafts/ASSET-082/r1/ASSET-082-r1-C1.jpg"
+    },
+    "regenerate": false
+  }
+}

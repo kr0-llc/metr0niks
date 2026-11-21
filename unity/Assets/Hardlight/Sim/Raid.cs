@@ -160,6 +160,13 @@ namespace Hardlight.Sim
         // waves
         public int Wave;
         public readonly List<byte> Queue = new List<byte>();   // 0 drone, 1 walker, 2 elite walker
+        public readonly List<byte> Held = new List<byte>();    // GDD-D152: wave 4's later groups, behind the live one (groups split by 255)
+        public float LullT;                                    // GDD-D152: seconds to the next held group (0 none running)
+        /// GDD-D152: a unit of the wave itself (not the trickle, a Crackdown patrol, a called drone or a garrison response): only these hold a wave open.
+        public static bool isWaveUnit(Enemy e) => e.Alive && !e.Trickle && !e.Called && e.RespOf < 0 && !e.Crack;
+        /// GDD-D152: units still to land (held groups) plus the live queue.
+        public int Unlanded => Queue.Count + HeldCount;
+        public int HeldCount { get { int n = 0; foreach (var k in Held) if (k != 255) n++; return n; } }
         public float SpawnT, Breather = 1f, WaveT, ExitT, TailT;   // TailT: seconds the queue has been empty with enemies still alive   // wave 1 drops 1 s after insertion
         public bool Done;
         public int Banked, EnemyIds, Spawned;
@@ -616,7 +623,7 @@ namespace Hardlight.Sim
         // The wave's drop queue at this level: see WaveTable.Counts (M2 GF-2).
         void beginWave(int n)
         {
-            Wave = n; Breather = 0; SpawnT = 0; WaveT = 0; TailT = 0; Queue.Clear(); FinalClear = false;
+            Wave = n; Breather = 0; SpawnT = 0; WaveT = 0; TailT = 0; Queue.Clear(); Held.Clear(); LullT = 0; FinalClear = false; foreach (var m in Mechs) m.PackCalls = 0;
             w5Anchor = -1; w5Group = -1; w5Left = 0;   // GDD-D120: wave 5's groups (RaidExtract)
             WaveTable.Counts(Rules, n, LevelNo, Plan, out int drones, out int walkers, out int elites);
             WaveTable.Roster(Rules, n, LevelNo, out int snipers, out int ticks, out int bulwarks);
@@ -624,6 +631,20 @@ namespace Hardlight.Sim
             bool boss = WaveTable.HasBoss(Rules, n, LevelNo);   // a boss takes the place of one Elite (GDD-D71)
             if (boss && elites > 0) elites--;
             // drop order (GDD Wave pacing): the boss slot, then Bulwarks and walkers, snipers, drones, and last the tick pack (it lands together)
+            if (n == 4 && HlTune.Wave4Groups >= 3)
+            {
+                // GDD-D152: three groups, a lull between: Elites, walkers and half the drones; Bulwarks, snipers and the rest; the tick pack.
+                int d1 = (drones + 1) / 2;
+                if (boss) Queue.Add(6);
+                for (int k = 0; k < elites; k++) Queue.Add(2);
+                for (int k = 0; k < walkers; k++) Queue.Add(1);
+                for (int k = 0; k < d1; k++) Queue.Add(0);
+                for (int k = 0; k < bulwarks; k++) Held.Add(5);
+                for (int k = 0; k < snipers; k++) Held.Add(3);
+                for (int k = 0; k < drones - d1; k++) Held.Add(0);
+                if (ticks > 0) { Held.Add(255); for (int k = 0; k < ticks; k++) Held.Add(4); }
+                planPods(n); Emit(HlEv.WaveStart, n); return;
+            }
             if (boss) Queue.Add(6);
             for (int k = 0; k < elites; k++) Queue.Add(2);
             for (int k = 0; k < bulwarks; k++) Queue.Add(5);
@@ -645,7 +666,7 @@ namespace Hardlight.Sim
             if (Breather > 0) { if ((Breather -= dt) <= 0) beginWave(Wave + 1); return; }
             if (Choosing || Phase == ExtractPhase.Approach) return;   // GDD-D101: wave 5 waits for the activation
             WaveT += dt; Stats.At(0, Wave).Time += dt;
-            int alive = 0; foreach (var e in Enemies) if (e.Alive && !e.Trickle) alive++;   // the trickle is not the wave
+            int alive = 0; foreach (var e in Enemies) if (isWaveUnit(e)) alive++;   // the trickle, patrols, called and response drones are not the wave (GDD-D152)
             if (Queue.Count > 0 && Wave == Rules.Waves.Length && Phase >= ExtractPhase.Boss)
             {
                 wave5Release(dt);   // GDD-D116, D120: staged lander, then groups under the cap
@@ -663,6 +684,16 @@ namespace Hardlight.Sim
                     if (k == 4 && Queue.Count > 0 && Queue[0] == 4) SpawnT = HlRoster.TickPackGap;   // a tick pack lands together
                 }
             }
+            else if (alive == 0 && Held.Count > 0)
+            {
+                // GDD-D152: the group is down: a lull, then the next lands
+                if (LullT <= 0) LullT = HlTune.Wave4Lull;
+                else if ((LullT -= dt) <= 0)
+                {
+                    LullT = 0; SpawnT = 0; TailT = 0;   // review m1: the new group's straggler clock starts fresh
+                    while (Held.Count > 0) { byte k = Held[0]; Held.RemoveAt(0); if (k == 255) { if (Queue.Count > 0) break; continue; } Queue.Add(k); }
+                }
+            }
             else if (alive == 0)
             {
                 if (FinalClear) return;                                                          // wave 5 is clear and the zone is charging: nothing more to drop
@@ -673,7 +704,7 @@ namespace Hardlight.Sim
                 else { reviveCheck(); Breather = Rules.WaveBreather; }                             // G: a down partner comes back at the clear of waves 1 to 3
             }
             else if (alive <= HlTune.MarkLast || (TailT += dt) >= HlTune.CloseInAfter)   // the last few, or any straggler once the wave has dragged on: mark them so they close in
-                foreach (var e in Enemies) if (e.Alive && !e.Marked && !e.Trickle) { e.Marked = true; Emit(HlEv.Marked, e.Id, 0, e.X, e.Y, e.Z); }
+                foreach (var e in Enemies) if (isWaveUnit(e) && !e.Marked) { e.Marked = true; Emit(HlEv.Marked, e.Id, 0, e.X, e.Y, e.Z); }
         }
 
         // ---- Extract (GDD-D37, GDD-D102): at 100% the prompt opens for 6 s; Enter extracts, the timer extracts. No Overtime.
@@ -885,7 +916,6 @@ namespace Hardlight.Sim
             armElite(e);   // GDD-D142: the Riot Captain's kit (switch RulesProfile.EliteKit)
             Enemies.Add(e); Spawned++; if (e.Elite) EliteSpawned++;
             Emit(HlEv.EnemySpawn, e.Id, (int)kind, e.X, floorY, e.Z, e.Elite ? 1 : 0);
-            seen(e);   // GDD-D141: the bestiary (RaidPropaganda.cs)
             return e;
         }
 
@@ -1004,6 +1034,7 @@ namespace Hardlight.Sim
             if (Tune.UplinkSniperRefill > 0f) h.F(refillT);   // the Foundry Uplink's refill clock; off (and unhashed) by default
             HashCrackdown(ref h);   // GDD-D137: nothing below tier 1
             h.U((ulong)Queue.Count); foreach (var k in Queue) h.U(k);
+            if (Held.Count > 0 || LullT > 0) { h.U(0x4E1D); h.U((ulong)Held.Count); foreach (var k in Held) h.U(k); h.F(LullT); }   // GDD-D152: wave 4's groups
             foreach (var p in Mechs)
             {
                 h.F(p.X); h.F(p.Y); h.F(p.Z); h.F(p.Vx); h.F(p.Vz); h.F(p.Vy); h.B(p.Grounded); h.B(p.Dead); h.F(p.Leg); h.F(p.Aim);

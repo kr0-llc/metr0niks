@@ -59,8 +59,10 @@ namespace Hardlight.Runtime.Garage
         // Puts this loadout on the gantry. Returns true when the shown mech changed.
         public bool Show(Loadout l, Slot focus, bool previewing)
         {
+            bool refocus = focus != FocusSlot;
             FocusSlot = focus;
             string key = KeyOf(l);
+            if (refocus || key != Key) Recenter();   // a pick or a slot change brings the frame back round to the lens
             bool changed = key != Key;
             Previewing = previewing;
             if (!changed && Mech != null) return false;
@@ -147,6 +149,26 @@ namespace Hardlight.Runtime.Garage
         public Vector3 SlotWorld(Slot s) => Turntable != null ? Turntable.TransformPoint(SlotPoint(s) * ActorViews.MechScale) : transform.position;
         /// The reactor's vent on the mech's back: GarageFx puffs steam from it now and then.
         public Vector3 VentWorld => Turntable != null ? Turntable.TransformPoint((SlotPoint(Slot.Reactor) + new Vector3(0f, 0.6f, -0.6f)) * ActorViews.MechScale) : transform.position;
+        // ---- the turntable (garage rework, kr0 2026-11-20: "turnstile hero by dragging, recenter on item selection or change")
+
+        /// The idle sway's reach and speed, the drag's degrees per canvas pixel, how fast a recenter eases, and how long after a drag the
+        /// sway waits before it comes back.
+        public const float BaseYaw = 160f, SwayDeg = 30f, SwaySpeed = 0.35f, DragDegPerPx = 0.4f, RecenterRate = 6f, SwayRest = 3f, SwayBack = 1.5f;
+        float dragYaw, targetYaw, lastDrag = -99f; bool dragging;
+        public float DragYaw => dragYaw;
+        public bool Dragging => dragging;
+        /// A drag on the bay turns the frame (degrees; positive turns it to the lens's left). The sway holds still while the player turns it.
+        public void Drag(float deg) { dragging = true; dragYaw += deg; targetYaw = dragYaw; lastDrag = Time.unscaledTime; }
+        public void EndDrag() { dragging = false; lastDrag = Time.unscaledTime; }
+        /// Turns the frame back to face the lens with the focused slot toward it (a pick or a slot change).
+        public void Recenter() { dragging = false; targetYaw = RecenterYaw(FocusSlot); dragYaw = Mathf.Repeat(dragYaw - targetYaw + 180f, 360f) - 180f + targetYaw; }
+        /// The yaw (on top of BaseYaw) that turns a slot toward the lens: the gun arm and the heavy arm a quarter turn each way.
+        public static float RecenterYaw(Slot s) => s == Slot.ArmR ? -22f : s == Slot.ArmL ? 22f : 0f;
+        /// How much of the idle sway shows: none while dragging and for SwayRest after, then back over SwayBack.
+        public static float SwayWeight(float sinceDrag, bool dragging) => dragging ? 0f : Mathf.Clamp01((sinceDrag - SwayRest) / SwayBack);
+        /// The turntable's yaw now: the base, the player's turn (eased to its target), and the idle sway when nobody is turning it.
+        public float TurnYaw(float t) => BaseYaw + dragYaw + SwayWeight(t - lastDrag, dragging) * Mathf.Sin(t * SwaySpeed) * SwayDeg;
+
         /// A part clamped on: the frame drops on its slings and settles (GarageMotion.Jolt, scaled 0..1). Reduced effects: nothing.
         public void Jolt(float amp) { joltAt = Time.unscaledTime; joltAmp = Mathf.Clamp01(amp); }
 
@@ -156,6 +178,7 @@ namespace Hardlight.Runtime.Garage
             float t = Time.unscaledTime; bool reduced = Feel.FeelSettings.Reduced;
             if (Mech != null) Mech.transform.localPosition = Vector3.up * (PadLift + Feel.GarageMotion.Idle(t, reduced) + Feel.GarageMotion.Jolt(t - joltAt, reduced) * joltAmp);
             if (lamp != null) lamp.intensity = 2.2f * Feel.GarageMotion.Lamp(t, reduced) + (t - joltAt < 0.25f ? 3f * (1f - (t - joltAt) / 0.25f) : 0f);
+            if (!dragging) dragYaw = Mathf.Lerp(dragYaw, targetYaw, 1f - Mathf.Exp(-RecenterRate * Time.unscaledDeltaTime));
             var centre = new Vector3(0f, 2.4f, 0f);
             var want = Turntable.TransformVector((SlotPoint(FocusSlot) - centre) * ActorViews.MechScale) * NudgeShare;
             CamNudge = Vector3.Lerp(CamNudge, want, 1f - Mathf.Exp(-NudgeRate * Time.unscaledDeltaTime));

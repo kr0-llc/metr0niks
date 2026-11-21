@@ -6,7 +6,7 @@ using NUnit.Framework;
 namespace Hardlight.Tests
 {
     // The collections in the raid (GDD-D140 posters, GDD-D141 bestiary, TDD-D45; Proposed, built behind these defaults). The sim records
-    // which cuts each pilot tore (Raid.PropagandaCuts) and which monsters spawned (Raid.SeenMask); neither is hashed, and the bank pays
+    // which cuts each pilot tore (Raid.PropagandaCuts) and which monsters each pilot killed (Raid.KilledMask); neither is hashed, and the bank pays
     // the new-poster bonus (Core CollectionTests). One rule per test.
     public class HardlightCollectionTests
     {
@@ -89,42 +89,93 @@ namespace Hardlight.Tests
             Assert.AreEqual(a.StateHash(), b.StateHash());
         }
 
-        // ---- the bestiary (GDD-D141)
+        // ---- the bestiary (GDD-D141; kr0 2026-11-20: "Monster needs a kill to count as discovered"): the kill files it for the last pilot to damage the unit (Enemy.LastBy), per pilot
 
-        [Test] public void ASpawn_MarksItsKindSeen()
+        // the killing blow by pilot `by` (a collapse hit: no shield, no armour in the way)
+        static void Kill(Raid r, Enemy e, int by) { r.hitEnemy(e, 1e9f, by, HitKind.Collapse, Grade.None, ignoreArmor: true); Assert.IsFalse(e.Alive, "killed"); }
+
+        [Test] public void ASpawnAlone_DiscoversNothing()
         {
             var r = Quiet(); var m = r.Mechs[0];
-            Assert.AreEqual(0, r.SeenMask);
-            r.SpawnAt(EnemyKind.Walker, false, m.X + 10f, m.Z);
-            r.SpawnAt(EnemyKind.Tick, false, m.X + 12f, m.Z);
-            Assert.AreEqual((1 << Collection.Walker) | (1 << Collection.Tick), r.SeenMask);
+            r.SpawnAt(EnemyKind.Walker, false, m.X + 10f, m.Z); r.SpawnAt(EnemyKind.Boss, false, m.X + 20f, m.Z);
+            Assert.AreEqual(0, r.KilledMask(0));
         }
 
-        [Test] public void ABoss_IsAJuggernaut_UnlessItIsAWarden()
+        [Test] public void AKill_FilesItsKind_ForTheKiller()
         {
             var r = Quiet(); var m = r.Mechs[0];
-            r.SpawnAt(EnemyKind.Boss, false, m.X + 20f, m.Z);
-            Assert.AreEqual(1 << Collection.Juggernaut, r.SeenMask);
-            var w = Quiet(); var wm = w.Mechs[0];
-            var e = w.SpawnAt(EnemyKind.Boss, false, wm.X + 20f, wm.Z);
-            e.Boss = BossKind.Warden;   // as RaidWarden.spawnWarden sets it, after dropIn
-            Assert.AreEqual(1 << Collection.Warden, w.SeenMask);
+            Kill(r, r.SpawnAt(EnemyKind.Walker, false, m.X + 10f, m.Z), 0);
+            Kill(r, r.SpawnAt(EnemyKind.Tick, false, m.X + 12f, m.Z), 0);
+            Assert.AreEqual((1 << Collection.Walker) | (1 << Collection.Tick), r.KilledMask(0));
         }
 
-        [Test] public void SeenMask_SurvivesTheEnemysDeath()
+        [Test] public void AnEarlierHit_FilesNothing_TheLastPilotToDamageItDoes()
+        {
+            var r = Quiet(2); var m = r.Mechs[0];
+            var e = r.SpawnAt(EnemyKind.Walker, false, m.X + 10f, m.Z);
+            r.hitEnemy(e, 1f, 0, HitKind.Collapse, Grade.None, ignoreArmor: true); Assert.IsTrue(e.Alive);
+            Kill(r, e, 1);
+            Assert.AreEqual(0, r.KilledMask(0)); Assert.AreEqual(1 << Collection.Walker, r.KilledMask(1));
+        }
+
+        [Test] public void InCoop_EachPilotFilesOnlyTheirOwnKills()
+        {
+            var r = Quiet(2); var m = r.Mechs[0];
+            Kill(r, r.SpawnAt(EnemyKind.Drone, false, m.X + 10f, m.Z), 0);
+            Kill(r, r.SpawnAt(EnemyKind.Bulwark, false, m.X + 14f, m.Z), 1);
+            Assert.AreEqual(1 << Collection.Drone, r.KilledMask(0)); Assert.AreEqual(1 << Collection.Bulwark, r.KilledMask(1));
+        }
+
+        [Test] public void AnEnemyFinish_FilesForTheLastPilotToDamageIt()   // exploit-hunter 2026-11-20 EX-3: LastBy is never reset
+        {
+            var r = Quiet(2); var m = r.Mechs[0];
+            var e = r.SpawnAt(EnemyKind.Walker, false, m.X + 10f, m.Z);
+            r.hitEnemy(e, 1f, 1, HitKind.Collapse, Grade.None, ignoreArmor: true);
+            r.hitEnemy(e, 1e9f, -1, HitKind.Collapse, Grade.None, ignoreArmor: true);
+            Assert.IsFalse(e.Alive); Assert.AreEqual(1 << Collection.Walker, r.KilledMask(1)); Assert.AreEqual(0, r.KilledMask(0));
+        }
+
+        [Test] public void ADeathNoPilotEverDamaged_FilesNothing()
         {
             var r = Quiet(); var m = r.Mechs[0];
-            r.SpawnAt(EnemyKind.Drone, false, m.X + 10f, m.Z);
-            r.ClearEnemies();
-            Assert.AreEqual(1 << Collection.Drone, r.SeenMask);
+            var e = r.SpawnAt(EnemyKind.Walker, false, m.X + 10f, m.Z);
+            r.hitEnemy(e, 1e9f, -1, HitKind.Collapse, Grade.None, ignoreArmor: true);
+            Assert.IsFalse(e.Alive); Assert.AreEqual(0, r.KilledMask(0));
         }
 
-        [Test] public void SeenMask_IsNotHashed()
+        [Test] public void ABossKill_IsAJuggernaut_UnlessItIsAWarden()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            Kill(r, r.SpawnAt(EnemyKind.Boss, false, m.X + 20f, m.Z), 0);
+            Assert.AreEqual(1 << Collection.Juggernaut, r.KilledMask(0));
+            Assert.AreEqual(Collection.Warden, Raid.MonsterBit(new Enemy { Kind = EnemyKind.Boss, W = new WardenState() }));
+        }
+
+        [Test] public void AWardenLegOrPlatform_IsNoMonster()
+            => Assert.AreEqual(-1, Raid.MonsterBit(new Enemy { Kind = EnemyKind.Part }));
+
+        [Test] public void ARiderSniper_FilesAsASniper()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            var e = r.SpawnAt(EnemyKind.Sniper, false, m.X + 10f, m.Z); e.Host = 99; e.Slot = 0;
+            Kill(r, e, 0);
+            Assert.AreEqual(1 << Collection.Sniper, r.KilledMask(0));
+        }
+
+        [Test] public void ACalledUnit_StillFiles()   // a boss-called unit pays nothing (EX-2), but discovery pays nothing either
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            var e = r.SpawnAt(EnemyKind.Drone, false, m.X + 10f, m.Z); e.Called = true;
+            Kill(r, e, 0);
+            Assert.AreEqual(1 << Collection.Drone, r.KilledMask(0));
+        }
+
+        [Test] public void KilledMask_IsNotHashed()
         {
             var a = Quiet(); var b = Quiet();
-            ulong h = a.StateHash();
-            b.SpawnAt(EnemyKind.Walker, false, b.Mechs[0].X + 10f, b.Mechs[0].Z); b.ClearEnemies();
-            Assert.AreEqual(h, a.StateHash()); Assert.AreNotEqual(0, b.SeenMask);
+            var ea = a.SpawnAt(EnemyKind.Walker, false, a.Mechs[0].X + 10f, a.Mechs[0].Z); var eb = b.SpawnAt(EnemyKind.Walker, false, b.Mechs[0].X + 10f, b.Mechs[0].Z);
+            Kill(a, ea, 0); Kill(b, eb, 0);
+            Assert.AreEqual(a.StateHash(), b.StateHash()); Assert.AreNotEqual(0, b.KilledMask(0));
         }
 
         // ---- what a pilot banks (CampaignExtensions.Collected)
@@ -133,7 +184,7 @@ namespace Hardlight.Tests
         {
             var r = Quiet(); var m = r.Mechs[0];
             r.SetPropaganda(new[] { Box(0, 0, -1, 1, 2, 1, cut: 1) }); Rake(r, 0, 1f, 0f);
-            r.SpawnAt(EnemyKind.Walker, false, m.X + 10f, m.Z);
+            Kill(r, r.SpawnAt(EnemyKind.Walker, false, m.X + 10f, m.Z), 0);
             CampaignExtensions.Collected(r, 0, out int cuts, out int seen);
             Assert.AreEqual(1 << 1, cuts); Assert.AreEqual(1 << Collection.Walker, seen);
             m.Dead = true;
@@ -145,7 +196,7 @@ namespace Hardlight.Tests
         {
             var r = Quiet(); var m = r.Mechs[0];
             r.SetPropaganda(new[] { Box(0, 0, -1, 1, 2, 1, cut: 1) }); Rake(r, 0, 1f, 0f);
-            r.SpawnAt(EnemyKind.Walker, false, m.X + 10f, m.Z);
+            Kill(r, r.SpawnAt(EnemyKind.Walker, false, m.X + 10f, m.Z), 0);
             r.Dev.God = true;
             CampaignExtensions.Collected(r, 0, out int cuts, out int seen);
             Assert.AreEqual(0, cuts); Assert.AreEqual(0, seen);
@@ -157,7 +208,9 @@ namespace Hardlight.Tests
         [Test] public void TheWarden_IsCollectedByPlay_OnlyOnceItsSwitchShips()   // exploit-hunter EX-2: `bosses warden` never fills its card
         {
             var r = Quiet(); var m = r.Mechs[0];
-            r.SpawnAt(EnemyKind.Boss, false, m.X + 20f, m.Z).Boss = BossKind.Warden;
+            var w = r.SpawnAt(EnemyKind.Boss, false, m.X + 20f, m.Z); w.Boss = BossKind.Warden; w.W = new WardenState();
+            Kill(r, w, 0);
+            Assert.AreEqual(1 << Collection.Warden, r.KilledMask(0));
             CampaignExtensions.Collected(r, 0, out _, out int seen);
             Assert.AreEqual(WaveTable.WardenSwitch(RulesProfile.Default), (seen & (1 << Collection.Warden)) != 0);
         }
@@ -166,36 +219,74 @@ namespace Hardlight.Tests
         {
             var r = Quiet(); var m = r.Mechs[0];
             r.SetPropaganda(new[] { Box(0, 0, -1, 1, 2, 1, cut: 0), Box(5, 0, -1, 6, 2, 1, cut: 7) }); Rake(r, 0, 1f, 0f);
-            r.SpawnAt(EnemyKind.Drone, false, m.X + 10f, m.Z);
+            Kill(r, r.SpawnAt(EnemyKind.Drone, false, m.X + 10f, m.Z), 0);
+            int carried = m.Scrap;   // the tears' 1s (the kill's cubes lie on the ground, not carried)
             var c = new Campaign(CampaignSave.NewCampaign(7)); c.Save.Records.Posters = 1;   // cut 0 already collected
             int bank = c.Save.Bank;
             c.Advance(r, 0);
             Assert.AreEqual(1 | (1 << 7), c.Save.Records.Posters);
             Assert.AreEqual(1 << Collection.Drone, c.Save.Records.Bestiary);
-            Assert.AreEqual(bank + m.Scrap + Collection.NewPosterBonus, c.Save.Bank, "the raid's scrap (the two 1s in it) and one new cut's 9");
+            Assert.AreEqual(bank + carried + Collection.NewPosterBonus, c.Save.Bank, "the raid's scrap (the two 1s in it) and one new cut's 9");
+        }
+
+        [Test] public void ADownedPilot_BanksNoMonster()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            Kill(r, r.SpawnAt(EnemyKind.Walker, false, m.X + 10f, m.Z), 0);
+            m.Dead = true;
+            var c = new Campaign(CampaignSave.NewCampaign(7));
+            c.Advance(r, 0);
+            Assert.AreEqual(0, c.Save.Records.Bestiary);
+        }
+
+        // ---- collection round 2 (kr0 2026-11-20): megacorp ads are propaganda; they share the State boards' pay, cap and Crackdown noise
+
+        [Test] public void AnAdTear_SetsItsBit_AndPaysTheTearsOne()
+        {
+            var r = Quiet(); int before = r.Mechs[0].Scrap;
+            r.SetPropaganda(new[] { Box(0, 0, -1, 1, 2, 1, cut: 8), Box(5, 0, -1, 6, 2, 1, cut: 13) });
+            Rake(r, 0, 1f, 0f);
+            Assert.AreEqual((1 << 8) | (1 << 13), r.PropagandaCuts(0));
+            Assert.AreEqual(before + 2 * HlTune.PropPay, r.Mechs[0].Scrap);
+        }
+
+        [Test] public void AnAdCut_PaysTheNineMoreAtTheBank()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            r.SetPropaganda(new[] { Box(0, 0, -1, 1, 2, 1, cut: 10) }); Rake(r, 0, 1f, 0f);
+            var c = new Campaign(CampaignSave.NewCampaign(7)); int bank = c.Save.Bank, carried = m.Scrap;
+            c.Advance(r, 0);
+            Assert.AreEqual(1 << 10, c.Save.Records.Posters);
+            Assert.AreEqual(bank + carried + Collection.NewPosterBonus, c.Save.Bank);
+        }
+
+        [Test] public void StateBoardsAndAds_ShareTheCap()
+        {
+            var r = Quiet(); var list = new List<PropTarget>();
+            for (int i = 0; i < HlTune.PropCap + 4; i++) list.Add(Box(i * 2, 0, -1, i * 2 + 1, 2, 1, cut: i % 2 == 0 ? 0 : 9));
+            r.SetPropaganda(list); Rake(r, 0, 1f, 0f);
+            Assert.AreEqual(HlTune.PropCap, r.PropagandaPaid(0));
+            Assert.AreEqual(HlTune.PropCap + 4, r.Stats.Total(0).Propaganda, "past the cap a board still counts");
         }
     }
 
 #if UNITY_5_3_OR_NEWER
-    // TDD-D45: Collection.PosterIds is the State cuts of BoardRefs.Cuts, in order, and the list builder maps each State cut onto its bit.
+    // TDD-D45, collection round 2: Collection.PosterIds is every cut of BoardRefs.Cuts, in order (State 8, then the 6 megacorp ads),
+    // and the list builder maps each cut onto its bit.
     public class HardlightCollectionPinTests
     {
-        [Test] public void PosterIds_AreTheStateCutsOfBoardRefs_InOrder()
+        [Test] public void PosterIds_AreTheCutsOfBoardRefs_InOrder_StateThenAds()
         {
-            var ids = new List<string>();
-            foreach (var c in Hardlight.Runtime.Dressing.BoardRefs.Cuts) if (c.Fac == Hardlight.Runtime.Dressing.Faction.State) ids.Add(c.Id);
+            var ids = new List<string>(); int state = 0;
+            foreach (var c in Hardlight.Runtime.Dressing.BoardRefs.Cuts) { ids.Add(c.Id); if (c.Fac == Hardlight.Runtime.Dressing.Faction.State) Assert.AreEqual(state++, ids.Count - 1, "the State cuts come first"); }
             CollectionAssert.AreEqual(Collection.PosterIds, ids);
+            Assert.AreEqual(Collection.StateCuts, state);
         }
 
-        [Test] public void CutOf_MapsStateCutsToTheirBit_AndAdsToNone()
+        [Test] public void CutOf_MapsEveryCutToItsBit()
         {
             var cuts = Hardlight.Runtime.Dressing.BoardRefs.Cuts;
-            for (int i = 0; i < cuts.Length; i++)
-            {
-                byte k = Hardlight.Runtime.Dressing.PropagandaTargets.CutOf(i);
-                if (cuts[i].Fac == Hardlight.Runtime.Dressing.Faction.State) Assert.AreEqual(Collection.PosterIndex(cuts[i].Id), k);
-                else Assert.AreEqual(255, k);
-            }
+            for (int i = 0; i < cuts.Length; i++) Assert.AreEqual(Collection.PosterIndex(cuts[i].Id), Hardlight.Runtime.Dressing.PropagandaTargets.CutOf(i), cuts[i].Id);
         }
     }
 #endif

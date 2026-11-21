@@ -51,7 +51,7 @@ namespace Hardlight.Netplay
         // One line a friend can paste anywhere. The play link joins when kr0 picks a host; until then it is left out.
         public static string Invite(string code, string build, string playLink = null)
         {
-            var s = "Hardlight Raid | join code " + code + " | build " + build;
+            var s = "Metr0niks | join code " + code + " | build " + build;
             if (!string.IsNullOrEmpty(playLink)) s += " | " + playLink + (playLink.Contains("?") ? "&" : "?") + "join=" + code;
             return s;
         }

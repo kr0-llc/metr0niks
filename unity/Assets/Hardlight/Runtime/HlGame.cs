@@ -79,7 +79,7 @@ namespace Hardlight.Runtime
             if (s != null)
             {
                 Campaign = new Campaign(s);
-                if (Campaign.ResolveInterrupted()) { Save(s); LoadError = null; Toast = "Your last raid was left mid-way: it counts as a death."; }
+                if (Campaign.ResolveInterrupted()) { Save(s); LoadError = null; Toast = "Your last mission was left mid-way: it counts as a death."; }
             }
             title = TitleScreen.Create(this); splash = DropSplash.Create(this); settings = SettingsScreen.Create(this); music = Feel.HlMusic.Create(this, run); garage = GarageScreen.Create(this); cityMap = CityMapScreen.Create(this); safehouse = SafehouseScreen.Create(this); report = ReportScreen.Create(this); collection = CollectionScreen.Create(this); pause = PauseScreen.Create(this); loopHud = LoopHud.Create(this, run);
             Link = NetLink.Create(transform); Link.OnDesync = WriteDesyncReport; Link.TuneSource = () => run.Tune; Link.RulesSource = () => run.Rules; Link.SpecSource = () => run.TakeSpec(); lobby = LobbyScreen.Create(this, Link); overlay = NetOverlay.Create(this, Link, run);
@@ -138,12 +138,12 @@ namespace Hardlight.Runtime
 
         // Co-op dev console (R1-2, R2-2): a raid where a host dev input landed (Raid.Dev.Used, the same on every machine) banks nothing
         // (EndDevRaid), and every later write of the session goes to a temp folder, as the dev console's own sandbox does. Release builds too.
-        public const string DevRaidNote = "Dev raid: nothing banked";
+        public const string DevRaidNote = "Dev mission: nothing banked";
         // TDD-D50 (Accepted, kr0 2026-11-19; exploit-hunter EX-1): a campaign a dev console command edited is a dev campaign (CampaignSave.Dev,
         // carried by the resume code). A raid on it banks nothing, the EndDevRaid way (a); in co-op a dev pilot in the room makes the raid bank
         // nothing for everyone (c). Release builds too: this is Runtime, not Hardlight.Dev.
         public const string DevCampaignNote = "Dev campaign: nothing banked";
-        public const string DevRoomNote = "Raid with a dev pilot: nothing banked";
+        public const string DevRoomNote = "Mission with a dev pilot: nothing banked";
         public const string DevCodeNote = "Dev campaign: made with dev tools";
         /// The campaign carries the dev mark (the garage's and the title's DEV chip).
         public bool IsDevCampaign => Campaign != null && Campaign.Save.Dev;
@@ -217,7 +217,7 @@ namespace Hardlight.Runtime
             ReplacingCampaign();                                  // TDD-D50 round 2 (EX-2): a loaded code starts with no dev switches
             Campaign = new Campaign(save); LoadError = null; SeedText = ""; RollSeed(); DevClimb = false; ForgetCollectionMarks();
             Save(Campaign.Save);                                  // the loaded campaign is the save now (the old file is the backup)
-            Toast = save.Dev ? DevCodeNote + ": level " + save.Level + ", " + save.Bank + " scrap. Its raids bank nothing."   // TDD-D50
+            Toast = save.Dev ? DevCodeNote + ": alert " + save.Level + ", " + save.Bank + " scrap. Its missions bank nothing."   // TDD-D50
                              : "Campaign loaded from the code: level " + save.Level + ", " + save.Bank + " scrap.";
             return null;
         }
@@ -271,8 +271,8 @@ namespace Hardlight.Runtime
             BeginRaidMark(seed);                           // the in-raid mark carries the op step (6a EX-7)
             Save(save);                                    // EX-1: the in-raid mark (and the seed) is on disk before the first tick
             if (op.IsOp) run.Spec = OpFlow.SpecFor(op);   // op 2's raids run on the Foundry Belt (the dev climb keeps its own `convoy` / `strike` spec)
-            var keptRules = run.Rules;   // GDD-D144 (Proposed): a solo raid plays under the vows this save holds, applied over the dev profile when one is set; co-op starts are untouched
-            if (Campaign.Save.Vows != 0) run.Rules = keptRules == null ? Campaign.VowedRules : Vows.Apply(keptRules, Campaign.Save.Vows);
+            var keptRules = run.Rules;   // GDD-D144 (Proposed): a solo raid plays under the vows this save holds, applied over the dev profile when one is set; GDD-D153 (8): then the Defector's deals; co-op starts are untouched
+            run.Rules = SoloRaidRules(keptRules);
             run.Restart(Campaign.ToLoadout(), level, LastPlan, seed);
             run.Rules = keptRules;
             AfterOpStart(true);
@@ -583,7 +583,7 @@ namespace Hardlight.Runtime
                 Garage.GarageStage.FrontPose(GaragePos, t, GarageMech != null ? GarageMech.CamNudge : Vector3.zero, out var pos, out var rot);   // eases toward the chosen slot
                 cam.transform.SetPositionAndRotation(pos, rot);
                 cam.fieldOfView = Garage.GarageStage.FrontFov;
-                if (GarageMech != null) GarageMech.Turntable.rotation = Quaternion.Euler(0, 160f + Mathf.Sin(t * 0.35f) * 30f, 0);   // the frame sways on its turntable, front to the lens
+                if (GarageMech != null) GarageMech.Turntable.rotation = Quaternion.Euler(0, GarageMech.TurnYaw(t), 0);   // the frame sways on its turntable, front to the lens; the player can turn it (GarageMech)
                 return;
             }
             // the report and the lobby: a slow orbit over the district

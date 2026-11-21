@@ -14,7 +14,7 @@ namespace Metr0niks.Core
         public Campaign(CampaignSave save, RulesProfile rules = null) { Save = save; Rules = rules ?? RulesProfile.Default; }
 
         // GDD-D144, TDD-D49 (Proposed): the rules under the vows this save holds. No vows: Rules itself. The campaign's own sums (max
-        // armour, the Safehouse repair price) and the solo raid read this; Rules stays the base the vows apply to.
+        // armour, the Chapel repair price) and the solo raid read this; Rules stays the base the vows apply to.
         RulesProfile vowedFor; int vowedMask = -1;
         public RulesProfile VowedRules
         {
@@ -67,12 +67,12 @@ namespace Metr0niks.Core
         // ---- the garage
 
         // Refits happen only before an op (kr0 2026-11-18, q-foundry-refit: "Only before the op"): no frame, part, loadout or upgrade
-        // change once an op has moved on from its start. A rest stop offers Safehouse repair, never a refit. Every refit action below
+        // change once an op has moved on from its start. An Unknown stop offers repair (the Chapel), never a refit. Every refit action below
         // (SetHand, Buy, Fit, Upgrade, UpgradeNet) answers RefitRefused while this is false; a view reads CanRefit to grey its controls and
         // shows RefitRefused. An op still at its first step (started, or lost and about to retry: Step 0, nothing extracted) has not begun:
         // the garage is the only screen a pilot who died in First Light can reach, so it must still refit. Repair All of worn parts is
         // upkeep, not a refit, and stays. A climb or dev raid (no op) refits as before.
-        public const string RefitRefused = "no refits during an op: finish or leave it first (a rest stop offers Safehouse repair)";
+        public const string RefitRefused = "no refits during an op: finish or leave it first (a Chapel offers repair)";
         public bool CanRefit() => Save.OpState == null || !Save.OpState.InOp || Save.OpState.Step == 0;
 
         // Puts power 1, 4 or 5 in hand slot 0..2. A slot at or past HandOpen and a locked ability answer "locked"; Ping and id 2 are
@@ -253,13 +253,13 @@ namespace Metr0niks.Core
             r.BestCombo = Math.Max(r.BestCombo, res.BestCombo);
             r.Torn = (int)Math.Min(SaveRecords.MaxTorn, Math.Max(0L, (long)r.Torn + Math.Max(0, res.Propaganda)));   // GDD-D135: the tally banks where scrap banks (EX-3: clamped, never wraps)
             // GDD-D140 (TDD-D45): each cut this pilot tore and had not collected pays Collection.NewPosterBonus (the tear's 1 was paid in the raid)
-            // and joins the collection, once per cut per save; GDD-D141: the monsters seen join the bestiary. Unknown bits are dropped.
+            // and joins the collection, once per cut per save; GDD-D141: the monsters this pilot killed join the bestiary. Unknown bits are dropped.
             int newCuts = res.PropCuts & Collection.PosterMaskAll & ~r.Posters;
             long bonus = (long)Collection.Count(newCuts) * Collection.NewPosterBonus;
-            if (sweep) bonus = SweepScrap((int)bonus);   // at most 72, so the int cast is safe
+            if (sweep) bonus = SweepScrap((int)bonus);   // at most 126, so the int cast is safe
             Save.Bank = (int)Math.Min(Rules.MaxBank, (long)Save.Bank + bonus);
             r.Posters |= newCuts;
-            r.Bestiary |= res.Seen & Collection.MonsterMaskAll;
+            r.Bestiary |= res.Killed & Collection.MonsterMaskAll;
             ClampCarried();   // wear can lower the max under an op's stored armour
         }
 
@@ -272,16 +272,25 @@ namespace Metr0niks.Core
         public StepKind? CurrentStep { get { var op = CurrentOp; return op == null ? (StepKind?)null : op.Route[Save.OpState.Step]; } }
         public bool AtRestStop { get { var k = CurrentStep; return k.HasValue && Ops.IsRestStop(k.Value); } }
 
-        // The alert the next raid of the op runs at (1..MaxAlert): the op's own, SalvageAlertUp higher right after a Salvage yard. 0 outside an op.
+        // GDD-D153 (3): the type of the Unknown stop the pilot stands on, or null when the current step is a mission or no op is in progress.
+        // Fixed by the op's seed, the run count and the step (Stops.TypeAt), so a death, a quit or a code load shows the same type.
+        public StopType? CurrentStop => CurrentStopFor(false);
+        // GDD-D153 (10): in a co-op op every Unknown stop plays as a Chapel (repair, no vows) until stops ride the room setup.
+        public StopType? CurrentStopFor(bool coop)
+        {
+            var op = CurrentOp; if (op == null || !AtRestStop) return null;
+            if (coop) return StopType.Chapel;
+            var p = Save.OpState;
+            return Stops.TypeAt(p.OpSeed, p.Run, op.Route, p.Step);
+        }
+
+        // The alert the next raid of the op runs at (1..MaxAlert): the op's own. 0 outside an op. (The Salvage yard's +1 left with the yard, GDD-D153.)
         public int AlertNow
         {
             get
             {
                 var op = CurrentOp; if (op == null) return 0;
-                int a = op.Alert;
-                int s = Save.OpState.Step;
-                if (s > 0 && op.Route[s - 1] == StepKind.Salvage) a += Rules.SalvageAlertUp;
-                return Math.Max(1, Math.Min(Rules.MaxAlert, a));
+                return Math.Max(1, Math.Min(Rules.MaxAlert, op.Alert));
             }
         }
 
@@ -301,8 +310,9 @@ namespace Metr0niks.Core
             p.CarriedArmor = Math.Min(p.CarriedArmor, max); p.CheckpointArmor = Math.Min(p.CheckpointArmor, max);
         }
 
-        // Starts op id at full armour, or resumes it at its last rest stop with the armour it had there when it is the op in
-        // progress: never a restart (EX-2). A taken op runs as a Sweep, decided by this pilot's own Done bit, never by the caller.
+        // Starts op id at full armour, or resumes it at its last Unknown stop with the armour it had there when it is the op in
+        // progress: never a restart (EX-2). A fresh start (a first run, a Sweep, or a start after leaving) is a new run: the run count goes up
+        // by one and the op's stops draw anew (GDD-D153 (3)); a resume moves nothing. A taken op runs as a Sweep, decided by this pilot's own Done bit, never by the caller.
         // The seed (SeedCode range; anything else falls back to the save's raid seed) becomes the save's seed base the first time
         // any op starts; each op's seed is then Ops.SeedFor(base, id), so no quit, leave or restart rerolls it (EX-8, review L6). Starting a different op while one is in progress is refused: LeaveOp first.
         // Returns null or why not.
@@ -318,10 +328,12 @@ namespace Metr0niks.Core
                 p.Step = p.Checkpoint; p.CarriedArmor = p.CheckpointArmor;
                 return null;
             }
+            if (!Ops.DistrictBuilt(op.District)) return "not built yet: its district is not in this build";   // GDD-D153 (1): only built districts start
             var unbuilt = Ops.FirstUnbuilt(id);   // no stand-ins (kr0 2026-11-18): an op with a step kind that is not built yet is not startable
             if (unbuilt.HasValue) return $"not built yet: its route has a {unbuilt.Value} step (it opens when {Ops.UnbuiltKinds(id)} {(Ops.UnbuiltKinds(id).Contains(",") ? "are" : "is")} built)";
             p.Clear();
             p.InOp = true; p.Op = id; p.Sweep = p.IsDone(id);
+            p.Run = p.Run < int.MaxValue ? p.Run + 1 : 1;   // GDD-D153 (3): a new run, so the stops draw anew
             if (p.SeedBase == 0) p.SeedBase = SeedCode.IsValid(seed) ? seed : SeedCode.IsValid(Save.ClimbSeed) ? Save.ClimbSeed : 1;
             p.OpSeed = Ops.SeedFor(p.SeedBase, id);
             p.CarriedArmor = p.CheckpointArmor = MaxArmorNow();   // an op starts at full armour
@@ -346,7 +358,7 @@ namespace Metr0niks.Core
         // return says so. A matching extract banks in full on a step's first pay, else at SweepPay with no crate (a Sweep, or a
         // step replayed after a checkpoint resume: EX-1); carries ArmorEnd as a whole number clamped to the max; and moves to the
         // next step. Extracting the last step (the uplink raid) takes the district's node if this pilot's own save can (EX-3)
-        // and unlocks the next ops; reaching a rest stop saves the op there. Null: the route moved.
+        // and unlocks the next ops; reaching an Unknown stop saves the op there (the checkpoint, GDD-D153 (2)). Null: the route moved.
         public string CompleteRaid(RaidResult res)
         {
             var p = Save.OpState; var op = CurrentOp;
@@ -364,6 +376,7 @@ namespace Metr0niks.Core
             BankExtract(res, sweep: !full);
             if (full) p.MarkPaid(op.Id, p.Step);
             if (res.CrateItem != 0) p.CrateOps |= Ops.Bit(op.Id);
+            if (!res.Coop) p.Wipe = false;   // GDD-D153 (8): Wipe the file holds until the solo mission after it is extracted (EX-6: a co-op raid never used it)
             p.Step++;
             if (p.Step >= op.Route.Length)
             {
@@ -378,39 +391,52 @@ namespace Metr0niks.Core
 
         int SweepScrap(int scrap) => Math.Max(0, (int)Math.Floor(scrap * Rules.SweepPay + 0.5f));
 
-        // Saves the op at the rest stop it stands on: a later death resumes here. Returns null or why not.
+        // Saves the op at the Unknown stop it stands on (GDD-D153 (2): every stop is the checkpoint): a later death resumes here. A new
+        // stop's stall buys start empty. Returns null or why not.
         public string ReachRestStop()
         {
             var p = Save.OpState;
-            if (!AtRestStop) return "not at a rest stop";
+            if (!AtRestStop) return "not at a stop";
+            if (p.Checkpoint != p.Step) p.StallBought = 0;   // slice 3's "this visit": the buys belong to the checkpoint stop
             p.Checkpoint = p.Step; p.CheckpointArmor = p.CarriedArmor;
             return null;
         }
 
-        // Moves on from the rest stop to the next step of the route. The armour a death goes back to is set here, after any
-        // repair or refit at the stop (EX-5).
-        public string LeaveRestStop()
+        // Moves on from the stop to the next step of the route. The armour a death goes back to is set here, after any
+        // repair or refit at the stop (EX-5). Leaving a solo Defector or Night Bazaar walks on: its one choice is made (GDD-D153 (4)), so a
+        // death back to it shows what was taken and offers nothing new. A Chapel's vow is answered before its Continue. A co-op visit (a
+        // Chapel for the room, GDD-D153 (10)) closes the stop's solo choice too (exploit-hunter 2026-11-20 EX-1): a later solo resume at the
+        // same stop shows its own type with nothing left to take, never a Defector deal or Bazaar stock after the co-op repair.
+        public string LeaveRestStop(bool coop = false)
         {
             var bad = ReachRestStop();
             if (bad != null) return bad;
+            if (coop || CurrentStop == StopType.Defector || CurrentStop == StopType.Bazaar) Save.OpState.MarkStopDone(Save.OpState.Step);
             ClampCarried();
             Save.OpState.CheckpointArmor = Save.OpState.CarriedArmor;
             Save.OpState.Step++;
             return null;
         }
 
-        // Quitting from a rest stop keeps the op there: relaunching it (StartOp) resumes at this stop.
-        public string QuitAtRestStop() => ReachRestStop();
+        // Quitting from a stop keeps the op there: relaunching it (StartOp) resumes at this stop, the same type with what was taken. A co-op
+        // visit's quit closes the stop's solo choice (EX-1, as LeaveRestStop).
+        public string QuitAtRestStop(bool coop = false)
+        {
+            var bad = ReachRestStop();
+            if (bad == null && coop) Save.OpState.MarkStopDone(Save.OpState.Step);
+            return bad;
+        }
 
-        // Scrap to repair this much armour at a Safehouse: the call's whole amount / RepairPerScrap, rounded up (EX-9: 34 one-point
+        // Scrap to repair this much armour at a Chapel: the call's whole amount / RepairPerScrap, rounded up (EX-9: 34 one-point
         // repairs cost 34, never 0).
         public int SafehouseRepairPrice(int armour) { int per = Math.Max(1, VowedRules.RepairPerScrap); return armour <= 0 ? 0 : (armour + per - 1) / per; }
 
-        // Repairs up to this much armour at a Safehouse (capped at the mech's max) and pays for it. Returns null or why not.
-        public string SafehouseRepair(int armour)
+        // Repairs up to this much armour at a Chapel (capped at the mech's max) and pays for it. Repair stays open after the stop's choice
+        // (GDD-D153 (4)). Returns null or why not. coop: the co-op Chapel (GDD-D153 (10)).
+        public string SafehouseRepair(int armour, bool coop = false)
         {
             var p = Save.OpState;
-            if (CurrentStep != StepKind.Safehouse) return "not at a Safehouse";
+            if (CurrentStopFor(coop) != StopType.Chapel) return "not at a Chapel";
             ClampCarried();
             int now = Math.Min(p.CarriedArmor, MaxArmorNow());
             int add = Math.Min(armour, MaxArmorNow() - now);
@@ -420,62 +446,230 @@ namespace Metr0niks.Core
             Save.Bank -= price;
             p.CarriedArmor = now + add;
             if (p.Checkpoint == p.Step) p.CheckpointArmor = p.CarriedArmor;
+            if (coop) p.MarkStopDone(p.Step);   // EX-1: a co-op repair at the Chapel rate closes the stop's solo choice (no deal or stock after it)
             return null;
         }
 
-        // ---- Safehouse vows (GDD-D144, TDD-D49)
+        // ---- Chapel vows (GDD-D144, TDD-D49; GDD-D153 (6): offered once a visit, a later Chapel in this run or another offers again)
 
-        // The vows this Safehouse offers (up to 3, the same on every visit), or null when this step is not a Safehouse, its offer was
-        // answered before, or the pilot holds every vow. A Bazaar or Salvage stop never offers.
-        public VowDef[] VowOffer()
+        // The vows this Chapel offers (up to 3, the same each time this run meets it: Vows.Offer by op seed, run count and step), or null
+        // when this step is not a Chapel, its choice was made this run, or the pilot holds every vow. coop: GDD-D153 (10), a co-op stop is a
+        // Chapel with repair and no vows, so it never offers (the Runtime decides co-op once, on arrival at the stop: HlGame.ArriveAtStop).
+        public VowDef[] VowOffer(bool coop = false)
         {
             var p = Save.OpState;
-            if (CurrentStep != StepKind.Safehouse || p.VowAnswered(p.Op, p.Step)) return null;
-            var offer = Vows.Offer(p.OpSeed, p.Step, Save.Vows);
+            if (coop || CurrentStopFor(false) != StopType.Chapel || p.StopAnswered(p.Step)) return null;
+            var offer = Vows.Offer(p.OpSeed, p.Run, p.Step, Save.Vows);
             return offer.Length == 0 ? null : offer;
         }
 
-        // GDD-D144 (kr0 2026-11-20): the vows this Safehouse shows and its chapel art join the pilot's collection the moment they are
-        // shown (a Safehouse is between raids: nothing to bank or lose). The Runtime calls it when the Safehouse screen opens; TakeVow and
+        // GDD-D144 (kr0 2026-11-20): the vows this Chapel shows and its chapel art join the pilot's collection the moment they are
+        // shown (a stop is between missions: nothing to bank or lose). The Runtime calls it when the stop screen opens; TakeVow and
         // SkipVow call it too, so an answered offer is always collected. An answered offer shows no vows, but the chapel still counts. A
-        // dev campaign adds nothing (TDD-D50). Returns true when the collection grew (the caller saves).
-        public bool SeeSafehouse()
+        // dev campaign adds nothing (TDD-D50). Returns true when the collection grew (the caller saves). coop: the co-op Chapel shows its
+        // art but no vows, so only the art is collected.
+        public bool SeeSafehouse(bool coop = false)
         {
-            if (Save.Dev || CurrentStep != StepKind.Safehouse) return false;
+            if (Save.Dev || CurrentStopFor(coop) != StopType.Chapel) return false;
             var r = Save.Records ?? (Save.Records = new SaveRecords());
             int vows = r.VowsSeen, chapels = r.Chapels;
-            var offer = VowOffer();
+            var offer = VowOffer(coop);
             if (offer != null) foreach (var v in offer) r.VowsSeen |= v.Bit;
             r.Chapels |= 1 << Collection.ChapelFor(Save.OpState.Op);
             return r.VowsSeen != vows || r.Chapels != chapels;
         }
 
-        // Takes one of the offered vows for the rest of the campaign. Returns null or why not.
-        public string TakeVow(int id)
+        // Takes one of the offered vows for the rest of the campaign. Returns null or why not (a co-op stop offers none).
+        public string TakeVow(int id, bool coop = false)
         {
-            var offer = VowOffer();
+            var offer = VowOffer(coop);
             if (offer == null) return "no vow is offered here";
             if (Array.FindIndex(offer, v => v.Id == id) < 0) return "that vow is not offered";
             SeeSafehouse();
             var p = Save.OpState;
             Save.Vows |= 1 << id;
-            p.MarkVowAsked(p.Op, p.Step);
+            p.MarkStopDone(p.Step);
             Save.Bank = (int)Math.Min(Rules.MaxBank, (long)Save.Bank + Vows.BankNow(id));
             ClampCarried();   // Glass and Quick Feet lower the max
             return null;
         }
 
-        // Walks on with no vow: the offer is answered and does not come back.
-        public string SkipVow()
+        // Walks on with no vow: the offer is answered and does not come back this run.
+        public string SkipVow(bool coop = false)
         {
-            if (VowOffer() == null) return "no vow is offered here";
+            if (VowOffer(coop) == null) return "no vow is offered here";
             SeeSafehouse();
-            var p = Save.OpState; p.MarkVowAsked(p.Op, p.Step);
+            var p = Save.OpState; p.MarkStopDone(p.Step);
+            return null;
+        }
+
+        // ---- Meet the Defector (GDD-D153 (8), slice 2): Wipe the file or St0len OEM Plans, one a visit, or walk on. Solo only: a co-op stop
+        // is a Chapel (GDD-D153 (10)), so every call here reads the solo draw and the Runtime never offers it in co-op.
+
+        // True while this solo stop is a Defector whose choice is still open.
+        public bool DefectorOpen { get { var p = Save.OpState; return CurrentStopFor(false) == StopType.Defector && !p.StopAnswered(p.Step); } }
+        public int WipePrice() => Stops.WipePrice(Rules, AlertNow);
+        public int PlansPrice() => Stops.PlansPrice(Rules, AlertNow);
+        // The unit type this Defector's Plans name (Stops.Unit), or -1 when no Plans are offered here (not a Defector, or all five exposed).
+        public int PlansUnit()
+        {
+            var p = Save.OpState;
+            if (CurrentStopFor(false) != StopType.Defector) return -1;
+            return Stops.PlansUnit(p.OpSeed, p.Run, p.Step, p.Exposed);
+        }
+
+        // Wipe the file: the next mission's Crackdown climbs from time at half speed until that mission is extracted (a death keeps it,
+        // leaving the op drops it). Null or why not.
+        public string TakeWipe()
+        {
+            if (!DefectorOpen) return "no deal is offered here";
+            var p = Save.OpState;
+            if (p.Wipe) return "your file is already wiped";
+            int price = WipePrice();
+            if (Save.Bank < price) return "not enough scrap";
+            Save.Bank -= price; p.Wipe = true; p.MarkStopDone(p.Step);
+            return null;
+        }
+
+        // St0len OEM Plans: the named unit type takes x Stops.PlansDamage from every hit for the rest of the campaign. Null or why not.
+        public string TakePlans()
+        {
+            if (!DefectorOpen) return "no deal is offered here";
+            int unit = PlansUnit();
+            if (unit < 0) return "every unit type is already exposed";
+            int price = PlansPrice();
+            if (Save.Bank < price) return "not enough scrap";
+            var p = Save.OpState;
+            Save.Bank -= price; p.Exposed |= 1 << unit; p.MarkStopDone(p.Step);
+            return null;
+        }
+
+        // Walks on from the Defector with no deal: the choice is made and does not come back this run.
+        public string WalkOnFromDefector()
+        {
+            if (!DefectorOpen) return "no deal is offered here";
+            var p = Save.OpState; p.MarkStopDone(p.Step);
+            return null;
+        }
+
+        // The rules a solo raid plays under the Defector's deals, over r (the vowed rules, or a dev profile): the Wipe in an op, the exposed
+        // types always (they outlive ops). r itself when neither is set, so a raid without a deal is the same raid as before.
+        public RulesProfile StopRules(RulesProfile r)
+        {
+            var p = Save.OpState; if (r == null) r = Rules;
+            bool wipe = p != null && p.InOp && p.Wipe;
+            int exposed = p != null ? p.Exposed & Stops.ExposedMaskAll : 0;
+            if (!wipe && exposed == 0) return r;
+            int every = (int)Math.Round(Stops.WipeTimeEvery);
+            return r.With(q => { if (wipe) q.CrackTimeEvery = every; q.WeakPoints = exposed; });
+        }
+
+        // ---- the Night Bazaar (GDD-D153 (7), slice 3): Dao's stall. Up to three goods the pilot lacks, each bought once, as many as the bank
+        // covers, owned for good and fitted at once (the only refit during an op), until the pilot walks on; repair at 1 scrap per 2 armour
+        // stays open. Solo only (a co-op stop is a Chapel).
+
+        public bool AtBazaar => CurrentStopFor(false) == StopType.Bazaar;
+        // True while the stall still sells this visit (the stop's choice not made: no walk on, no Continue).
+        public bool StallOpen { get { var p = Save.OpState; return AtBazaar && !p.StopAnswered(p.Step); } }
+        // The stall's goods this visit (Stops good indexes), empty away from a Bazaar.
+        public int[] StallStock()
+        {
+            if (!AtBazaar) return new int[0];
+            var p = Save.OpState;
+            return Stops.StallStock(Save, p.OpSeed, p.Run, p.Step, p.StallBought);
+        }
+        public bool StallSold(int good) { var p = Save.OpState; return p != null && good >= 0 && good < Stops.GoodCount && (p.StallBought >> good & 1) != 0; }
+        public int StallPrice(int good) => Stops.GoodPrice(Rules, good);
+        // The armour a malfunction burns: MalfunctionArmor of the mech's max, rounded half up.
+        public int MalfunctionLoss() => (int)Math.Floor(MaxArmorNow() * Stops.MalfunctionArmor + 0.5f);
+
+        public string BuyAtStall(int slot) => BuyAtStall(slot, out _);
+        // Buys the good on stall card `slot` (0..2): pays StallPrice, owns it for good (SalvageRules.Apply) and fits it now. A weapon takes its
+        // slot (the part it replaces stays owned); Supply goes in the first empty open hand slot, else waits for the garage; the third slot
+        // opens holding an unlocked power not in the hand. A Netsight good that Stops.Malfunctions still installs, but burns MalfunctionLoss
+        // armour (never below 1), and the checkpoint keeps the lower armour. Null or why not.
+        public string BuyAtStall(int slot, out bool malfunction)
+        {
+            malfunction = false;
+            if (!StallOpen) return "the stall is closed";
+            var stock = StallStock();
+            if (slot < 0 || slot >= stock.Length) return "no such good";
+            int good = stock[slot];
+            if (StallSold(good)) return "already bought";
+            int item = Stops.GoodItem(good);
+            if (!SalvageRules.InPool(SalvageRules.Pool(Save), item)) return "already owned";
+            int price = StallPrice(good);
+            if (Save.Bank < price) return "not enough scrap";
+            var p = Save.OpState;
+            Save.Bank -= price;
+            SalvageRules.Apply(Save, item);
+            p.StallBought |= 1 << good;
+            FitStallGood(good);
+            if (Stops.Malfunctions(p.OpSeed, p.Run, p.Step, good))
+            {
+                malfunction = true;
+                p.CarriedArmor = Math.Max(1, Math.Min(p.CarriedArmor, MaxArmorNow()) - MalfunctionLoss());
+            }
+            ClampCarried();
+            if (p.Checkpoint == p.Step) p.CheckpointArmor = p.CarriedArmor;
+            return null;
+        }
+
+        void FitStallGood(int good)
+        {
+            if (good >= 0 && good < Stops.BazaarWeapons.Count)
+            {
+                var part = Parts.Get(Stops.BazaarWeapons[good]);
+                Save.Fitted[(int)part.Slot] = part.Id;
+                return;
+            }
+            if (!Loadout.HandValid(Save.Hand)) Save.Hand = Loadout.MigrateHand(Save.Hand);
+            if (good == Stops.SupplyGood)
+            {
+                if (Array.IndexOf(Save.Hand, (byte)NetsightRules.Supply) >= 0) return;
+                for (int i = 0; i < Save.HandOpen && i < Save.Hand.Length; i++) if (Save.Hand[i] == 0) { Save.Hand[i] = (byte)NetsightRules.Supply; return; }
+                return;   // no empty slot: it waits for the garage
+            }
+            if (good == Stops.Slot3Good)
+            {
+                int last = Loadout.HandSize - 1;
+                if (Save.HandOpen <= last || Save.Hand[last] != 0) return;
+                foreach (int power in new[] { NetsightRules.Blackout, NetsightRules.Decoy, NetsightRules.Supply })
+                    if (NetUnlocked(power) && Array.IndexOf(Save.Hand, (byte)power) < 0) { Save.Hand[last] = (byte)power; return; }
+            }
+        }
+
+        // Walks on from the stall: it closes for this visit (repair stays open).
+        public string WalkOnFromStall()
+        {
+            if (!StallOpen) return "the stall is closed";
+            var p = Save.OpState; p.MarkStopDone(p.Step);
+            return null;
+        }
+
+        // Scrap to repair this much armour at the stall: 1 per BazaarRepairPerScrap armour, rounded up, Tithe or not.
+        public int StallRepairPrice(int armour) { int per = Math.Max(1, Stops.BazaarRepairPerScrap); return armour <= 0 ? 0 : (armour + per - 1) / per; }
+
+        // Repairs up to this much armour at the Night Bazaar (capped at the mech's max) and pays for it. Open before and after the choice.
+        public string StallRepair(int armour)
+        {
+            var p = Save.OpState;
+            if (!AtBazaar) return "not at the Night Bazaar";
+            ClampCarried();
+            int now = Math.Min(p.CarriedArmor, MaxArmorNow());
+            int add = Math.Min(armour, MaxArmorNow() - now);
+            if (add <= 0) return armour <= 0 ? "nothing to repair" : "armour is full";
+            int price = StallRepairPrice(add);
+            if (Save.Bank < price) return "not enough scrap";
+            Save.Bank -= price;
+            p.CarriedArmor = now + add;
+            if (p.Checkpoint == p.Step) p.CheckpointArmor = p.CarriedArmor;
             return null;
         }
 
         // A death (or a lost Convoy truck) in this pilot's own op raid: that raid's scrap and crate item are lost (never banked),
-        // everything banked stays, and the op goes back to its last rest stop (or its start) with CheckpointArmor. Nothing relocks
+        // everything banked stays, and the op goes back to its last Unknown stop (or its start) with CheckpointArmor. The run count and the
+        // run's stop choices stay (GDD-D153 (3), (9): a death never rerolls a stop or repeats a choice). Nothing relocks
         // and no level resets. ownStep false (a guest's death in someone else's op, slice 6a) counts the death and moves nothing (EX-3).
         public void LoseRaid(bool ownStep = true)
         {
@@ -494,11 +688,12 @@ namespace Metr0niks.Core
         public int CrateItem;                         // the salvage crate item this player carried out (SalvageRules item code, 0: none)
         public int Propaganda;                        // GDD-D135: State boards this player tore down in the raid (banked into Records.Torn on an extract)
         public int PropCuts;                          // GDD-D140: the poster cuts this player tore in the raid (Collection bits; 0 for a downed pilot)
-        public int Seen;                              // GDD-D141: the monsters that spawned in the raid (Collection bits; 0 for a downed pilot)
+        public int Killed;                            // GDD-D141: the monsters this player landed the killing blow on (Collection bits; 0 for a downed pilot)
         // Ops (TDD-D40, exploit-hunter EX-3, EX-5); the climb ignores them. Present: this pilot extracted from this raid.
         public float ArmorEnd;                        // the mech's armour at the extract, carried to the op's next raid
         public int OpId, OpStep;                      // the op and route step the raid was started for
         public StepKind Kind;                         // the raid kind it played
         public bool Present;                          // covers EX-3's AliveAtActivation: in Hardlight a dead mech cannot extract
+        public bool Coop;                             // a co-op raid (the net was live): it played without the Defector's deals, so its extract keeps the Wipe (exploit-hunter 2026-11-20 EX-6)
     }
 }

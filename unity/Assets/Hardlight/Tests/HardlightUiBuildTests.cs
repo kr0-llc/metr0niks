@@ -111,10 +111,10 @@ namespace Hardlight.Tests
         public void TheTitle_SaysContinueLevelN_WithACampaign_AndNewClimbWithout()
         {
             var title = TitleScreen.Create(g); title.Show(true);
-            Assert.AreEqual("NEW CLIMB", title.Primary.GetComponentInChildren<Text>().text);
+            Assert.AreEqual("NEW CAMPAIGN", title.Primary.GetComponentInChildren<Text>().text);
             Assert.IsFalse(title.NewClimbWord.gameObject.activeSelf, "no second NEW CLIMB in the small words");
             WithCampaign(2); title.Show(true);
-            Assert.AreEqual("CONTINUE · LEVEL 2", title.Primary.GetComponentInChildren<Text>().text);
+            Assert.AreEqual("CONTINUE · ALERT 2", title.Primary.GetComponentInChildren<Text>().text);
             Assert.IsTrue(title.NewClimbWord.gameObject.activeSelf);
         }
 
@@ -221,15 +221,62 @@ namespace Hardlight.Tests
             Assert.AreEqual(DropSplash.Step.Drop, DropSplash.Next(2.5f, false), "2.5 s drops in by itself");
         }
 
+        static OpStamp Step(int op, int step) { var d = Ops.Get(op); return new OpStamp { OpId = op, Step = step, Kind = d.Route[step], Alert = d.Alert }; }
+
         [Test]
-        public void TheSplash_HasAPanelForEveryLevel()
+        public void TheSplash_HasEveryDistrictPanel()
         {
-            for (int lvl = 1; lvl <= 5; lvl++)
+            foreach (var name in DropSplash.UndercityPanels.Concat(DropSplash.FoundryPanels))
             {
-                var t = DropSplash.Panel(lvl);
-                Assert.IsNotNull(t, "level " + lvl);
+                var t = DropSplash.Panel(name);
+                Assert.IsNotNull(t, name);
                 Assert.LessOrEqual(Mathf.Max(t.width, t.height), 2048);
             }
+        }
+
+        [Test]
+        public void TheSplash_TitleIsTheOpsDistrict()
+        {
+            Assert.AreEqual("UNDERCITY", DropSplash.Title(Step(1, 0)), "op 1, First Light");
+            foreach (int st in new[] { 0, 2, 4 }) Assert.AreEqual("FOUNDRY BELT", DropSplash.Title(Step(2, st)), "op 2 step " + st);
+        }
+
+        [Test]
+        public void TheSplash_PanelIsPickedByDistrictAndStep()
+        {
+            Assert.AreEqual("smelter-row", DropSplash.PanelName(Step(2, 0), 7), "Foundry Convoy");
+            Assert.AreEqual("freight-yard", DropSplash.PanelName(Step(2, 2), 7), "Foundry Sabotage");
+            Assert.AreEqual("smelter-row", DropSplash.PanelName(Step(2, 4), 7), "Foundry Uplink raid");
+            Assert.AreEqual("underpass", DropSplash.PanelName(Step(1, 0), 4), "First Light, even seed");
+            Assert.AreEqual("terminus-yard", DropSplash.PanelName(Step(1, 0), 5), "First Light, odd seed");
+            for (int seed = 1; seed < 40; seed++) CollectionAssert.DoesNotContain(new[] { "glass-quarter", "smelter-row", "freight-yard" }, DropSplash.PanelName(Step(1, 0), seed));
+        }
+
+        [Test]
+        public void TheSplash_OpLineNamesOpStepAndMissionType()
+        {
+            Assert.AreEqual("OP 1 · FIRST LIGHT · UPLINK RAID", DropSplash.OpLine(Step(1, 0)));
+            Assert.AreEqual("OP 2 · STEP 1 OF 5 · CONVOY", DropSplash.OpLine(Step(2, 0)));
+            Assert.AreEqual("OP 2 · STEP 3 OF 5 · SABOTAGE", DropSplash.OpLine(Step(2, 2)), "GDD glossary: Strike is never on screen");
+            Assert.AreEqual("OP 2 · STEP 5 OF 5 · UPLINK RAID", DropSplash.OpLine(Step(2, 4)));
+        }
+
+        [Test]
+        public void TheSplash_OpLineShowsNoAlertOrLevel()
+        {
+            foreach (var s in new[] { Step(1, 0), Step(2, 0), Step(2, 2), Step(2, 4), OpStamp.None })
+            {
+                var line = DropSplash.OpLine(s);
+                StringAssert.DoesNotContain("ALERT", line, "kr0 2026-11-20: the alert has its own meter"); StringAssert.DoesNotContain("LEVEL", line); StringAssert.DoesNotContain("'", line);
+            }
+        }
+
+        [Test]
+        public void TheSplash_OutsideAnOp_ShowsTheUndercityAlone()
+        {
+            Assert.AreEqual("", DropSplash.OpLine(OpStamp.None), "the dev climb or a co-op climb room: no op line");
+            Assert.AreEqual("UNDERCITY", DropSplash.Title(OpStamp.None));
+            CollectionAssert.Contains(DropSplash.UndercityPanels, DropSplash.PanelName(OpStamp.None, 11));
         }
 
         [Test]
@@ -237,13 +284,13 @@ namespace Hardlight.Tests
         {
             WithCampaign(3);
             var s = DropSplash.Create(g); s.Show(true);
-            Assert.AreEqual("FIRST LIGHT", s.Level.text, "release pass: a new save drops into First Light, and the splash says so");
-            Assert.AreEqual(DropSplash.DistrictName(1).ToUpperInvariant(), s.District.text, "First Light plays at alert 1");
-            s.Fill(3, null); Assert.AreEqual("LEVEL 3 OF 5", s.Level.text, "outside an op (the dev climb): the level");
+            Assert.AreEqual("OP 1 · FIRST LIGHT · UPLINK RAID", s.Level.text, "release pass: a new save drops into First Light, and the splash says so");
+            Assert.AreEqual("UNDERCITY", s.District.text, "First Light plays in the Undercity");
+            s.Fill(OpStamp.None, 1, null); Assert.AreEqual("", s.Level.text, "outside an op (the dev climb): no op line");
             Assert.AreEqual(0, s.GetComponentsInChildren<Button>(true).Length, "no DEPLOY: the splash drops in by itself");
             Assert.IsFalse(Texts(s).Any(t => t.text.Contains("REPLAY") || t.text.Contains("Twist")), "no seed and no twist");
             Assert.AreEqual(TipText.BriefingLine, s.Job.text, "the one-line job under the stickers");
-            StringAssert.Contains("Uplink", s.Job.text); StringAssert.Contains("Juggernaut", s.Job.text);
+            StringAssert.Contains("Uplink", s.Job.text); StringAssert.Contains("the boss", s.Job.text);
         }
 
         // ---- settings
@@ -442,7 +489,7 @@ namespace Hardlight.Tests
             // the partner standing: made it out when the team extracted, still in the raid when I left (an abandon)
             r.Mechs[0].Dead = false;
             Assert.IsFalse(ReportScreen.Snapshot(r, 1).Partners[0].Extracted);
-            StringAssert.Contains("still in the raid", ReportScreen.PartnerLine(ReportScreen.Snapshot(r, 1).Partners[0], "Dz33"));
+            StringAssert.Contains("still in the mission", ReportScreen.PartnerLine(ReportScreen.Snapshot(r, 1).Partners[0], "Dz33"));
             r.State = RaidState.Extracted;
             StringAssert.Contains("made it out", ReportScreen.PartnerLine(ReportScreen.Snapshot(r, 1).Partners[0], "Dz33"));
         }
@@ -600,7 +647,7 @@ namespace Hardlight.Tests
             var s = Garage();
             Assert.AreEqual("BACK", s.BackButton.GetComponentInChildren<Text>().text);
             var p = ((RectTransform)s.BackButton.transform).anchoredPosition;
-            Assert.Greater(p.x, 800); Assert.Greater(p.y, 440);
+            Assert.Greater(p.x, 800); Assert.Less(p.y, -440, "ASSET-082 r2 P2: the small keys sit bottom right, under DROP IN");
         }
 
         // ---- the map
@@ -630,7 +677,7 @@ namespace Hardlight.Tests
             map.ToggleLegend();   // UI S4: the legend shows after L
             Assert.IsNull(map.LegendText(NetsightScreen.LegendRow.Crew), "nothing on the map, no card");
             map.ShowLegend(NetsightScreen.LegendRow.Crew | NetsightScreen.LegendRow.Pod);
-            Assert.AreEqual("CREW", map.LegendText(NetsightScreen.LegendRow.Crew));
+            Assert.AreEqual("TEAM", map.LegendText(NetsightScreen.LegendRow.Crew));
             StringAssert.StartsWith("POD", map.LegendText(NetsightScreen.LegendRow.Pod));
             Assert.IsNull(map.LegendText(NetsightScreen.LegendRow.Drone));
             Assert.IsNull(map.LegendText(NetsightScreen.LegendRow.Ping));
@@ -666,8 +713,9 @@ namespace Hardlight.Tests
         public void Garage_TabsCrewNames_OneOpen()
         {
             var s = Garage();
-            Assert.AreEqual(PlayerWords.TabParts, Words(s.TabButton(GarageScreen.Tab.Parts)));
-            Assert.AreEqual("PARTS · SPOOKY J", PlayerWords.TabParts); Assert.AreEqual("POWERS · DZ33", PlayerWords.TabPowers); Assert.AreEqual("NEXT RAID · DAO", PlayerWords.TabNextRaid);
+            var feed = s.TabButton(GarageScreen.Tab.Parts).GetComponentsInChildren<Text>(true).Select(x => x.text).ToList();   // garage rework: a webcam feed, the tab's word under it and the crew name on it
+            Assert.IsTrue(feed.Any(x => x.StartsWith("PARTS · ") && x.Contains("SPOOKY J")), "the caption names the tab and the crew member"); CollectionAssert.Contains(feed, "REC");
+            Assert.AreEqual("PARTS · SPOOKY J", PlayerWords.TabParts); Assert.AreEqual("POWERS · DZ33", PlayerWords.TabPowers); Assert.AreEqual("NEXT MISSION · DAO", PlayerWords.TabNextRaid);
             Assert.AreEqual(GarageScreen.Tab.Parts, s.Current, "PARTS by default");
             foreach (GarageScreen.Tab t in Enum.GetValues(typeof(GarageScreen.Tab)))
             {
@@ -775,7 +823,7 @@ namespace Hardlight.Tests
             // Before First Light, DROP IN plays First Light (op 1, alert 1): the card shows that raid, not the save's climb level (stale since the op rule)
             var next = g.NextRaidPreview();
             Assert.IsTrue(next.HasValue); Assert.AreEqual(1, next.Value.level, "First Light plays at alert 1"); StringAssert.StartsWith("OP 1 FIRST LIGHT", next.Value.what);
-            Assert.AreEqual("LEVEL 1", s.NoteLevel.text, "the card shows First Light's level");
+            Assert.AreEqual("ALERT 1", s.NoteLevel.text, "the card shows First Light's level");
             Assert.AreEqual(PlayerWords.NextRaidLevel(next.HasValue ? next.Value.level : g.Campaign.Save.Level), s.NoteLevel.text, "NC-11: the card opens with the level");
             var pl = next.HasValue ? LevelPlan.For(next.Value.seed, next.Value.level) : g.Campaign.PlanFor(g.ChosenSeed);
             Assert.AreEqual(LevelPlan.Name(pl.Contract), s.NoteName);
@@ -785,7 +833,7 @@ namespace Hardlight.Tests
             Assert.IsTrue(fold.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("twist: " + LevelPlan.Desc(pl.Twist))));
         }
 
-        static Rect RectOf(RectTransform r) => new Rect(r.anchoredPosition - Vector2.Scale(r.sizeDelta, r.pivot), r.sizeDelta);
+        static Rect RectOf(RectTransform r) { var size = Vector2.Scale(r.sizeDelta, (Vector2)r.localScale); return new Rect(r.anchoredPosition - Vector2.Scale(size, r.pivot), size); }   // garage rework: Dao's sheet opens at 0.8 in the column
 
         [Test]
         public void Garage_NoOverlap_16x9_16x10_21x9()
@@ -837,7 +885,7 @@ namespace Hardlight.Tests
                 for (int j = i + 1; j < set.Count; j++) Assert.IsFalse(grown.Overlaps(RectOf(set[j])), set[i].name + " within 3 px of " + set[j].name);
             }
         }
-        static readonly Vector2 GarageScreenShelf = new Vector2(1880f, 290f);
+        static Vector2 GarageScreenShelf => GarageScreen.ColumnSize;   // garage rework: the data column
 
         // ==== Garage finish (BOARD.md "Garage finish: plan" (a) and (c), kr0 2026-11-20)
 

@@ -168,11 +168,16 @@ Shader "Hardlight/InkLit"
                 if (_SeeThrough > 0.5) HlClipColour(ws, i.positionCS.xy);
                 float3 n = normalize(i.normalWS);
                 // cel look: mechs, bosses and enemies (HlLook.ActorLayer bit 8, EnemyLayer bit 9) get flat two-band shading; the world keeps the ink v2 wash
-                bool cel = _HlCel.x > 0.5 && (asuint(unity_RenderingLayer.x) & 0x300u) != 0u;
+                // _HlCel.x 2 (Settings CEL ALL): the world takes the two flat bands too
+                bool cel = _HlCel.x > 0.5 && (_HlCel.x > 1.5 || (asuint(unity_RenderingLayer.x) & 0x300u) != 0u);
+                // flat look (Settings FLAT): every surface keeps its own colour, lit in flat steps with a coloured shadow; no wash, grime, dry brush or hatch
+                bool flatLook = _HlFlat.x > 0.5;
 
                 float3 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
+                float3 texRaw = tex;
                 tex = lerp(dot(tex, float3(0.299, 0.587, 0.114)).xxx, tex, _MapSaturation);
                 tex = pow(max(tex, 0.0001), _MapGamma);
+                if (flatLook) tex = lerp(texRaw, tex, _HlFlat.w);   // flat: the model's own colours
                 // mech skin (TripoRig MechSkins, 2026-11-07): the bake's most saturated pink (graffiti tags, the lens) and cyan (lamps)
                 // are read before the grade, then repainted after it as neon in the pilot's colours, with a glow. Alpha 0 = off.
                 float tagM = 0, lampM = 0;
@@ -216,7 +221,7 @@ Shader "Hardlight/InkLit"
                     }
                     else gm = gl < 0.5 ? lerp(_GradeDark.rgb, _GradeMid.rgb, gl * 2) : lerp(_GradeMid.rgb, _GradeLight.rgb, (gl - 0.5) * 2);
                     float keep = smoothstep(_GradeKeepLo, _GradeKeepHi, tex.r - tex.g) * _GradeKeep;
-                    tex = lerp(tex, lerp(gm, tex, keep), _GradeAmount);
+                    tex = lerp(tex, lerp(gm, tex, keep), _GradeAmount * (flatLook ? _HlFlat.w : 1.0));   // flat: the grade only as far as `look flatgrade` keeps it
                 }
                 tex = lerp(tex, _SkinTag.rgb, tagM);
                 tex = lerp(tex, _SkinLight.rgb, lampM);
@@ -240,9 +245,9 @@ Shader "Hardlight/InkLit"
                 float rim = smoothstep(0.28, 0.48, w) * (1 - smoothstep(0.48, 0.56, w));
                 float gran = InkNoise3(ws * 9.0);
                 float washMul = (0.84 + 0.32 * w) * (1 - 0.16 * rim) * (0.96 + 0.08 * gran);
-                if (!cel) albedo *= lerp(1, washMul, _InkWash);   // cel: flat colour blocks, no wash mottling
+                if (!cel && !flatLook) albedo *= lerp(1, washMul, _InkWash);   // cel: flat colour blocks, no wash mottling
                 // grime: the foot of a wall is darker and dirtier (the boards' streets), fading out over _Grime metres
-                if (_Grime > 0 && abs(n.y) < 0.5) albedo *= lerp(0.62 + 0.12 * gran, 1.0, saturate((ws.y - 1.0) / _Grime + (w - 0.5) * 0.6));
+                if (_Grime > 0 && abs(n.y) < 0.5 && !flatLook) albedo *= lerp(0.62 + 0.12 * gran, 1.0, saturate((ws.y - 1.0) / _Grime + (w - 0.5) * 0.6));
 
                 // facade ink detail (look 7): floor lines, panel seams, pilasters, window panes with mullions, sills, vents and AC boxes,
                 // grime streaks running down from sills and units; plain walls only (set dressing carries its own vertex colours)
@@ -360,7 +365,7 @@ Shader "Hardlight/InkLit"
                 {
                     float3 sp = abs(n.y) > 0.7 ? float3(ws.x * 0.5, ws.z * 0.5, 0.3) : float3((ws.x + ws.z) * 0.45, ws.y * 0.09, 0.7);
                     float dry = InkNoise3(sp * float3(1.0, 1.0, 1.0)) * 0.6 + InkNoise3(sp * float3(3.1, 3.1, 1.0) + 7.0) * 0.4;
-                    if (!cel) albedo *= 1 + (dry - 0.5) * 0.28 * _InkWash;
+                    if (!cel && !flatLook) albedo *= 1 + (dry - 0.5) * 0.28 * _InkWash;
                 }
 
                 Light L = GetMainLight(TransformWorldToShadowCoord(ws));
@@ -370,6 +375,8 @@ Shader "Hardlight/InkLit"
                 float band = lit > _InkRamp.x + wob ? 1.0 : (lit > _InkRamp.y + wob ? 0.5 : 0.0);
                 float litW = max(fwidth(lit) * 2.5, 0.02);   // outside the branch: derivatives stay well defined
                 float celAA = max(fwidth(lit) * 0.75, 0.004);
+                float flatN = max(_HlFlat.y, 1.0);
+                float flatAA = max(fwidth(lit * flatN) * 0.75, 0.004);
 
                 float3 litCol = albedo * lerp(float3(1, 1, 1), L.color, 0.35);
                 float3 shadowCol = albedo * _InkShadowTint.rgb;
@@ -381,6 +388,18 @@ Shader "Hardlight/InkLit"
                     c *= 1.0 - 0.18 * (1.0 - smoothstep(0.0, litW, abs(lit - (_InkRamp.x + wob))));
                 }
                 if (cel) c = lerp(shadowCol, litCol, smoothstep(_HlCel.y - celAA, _HlCel.y + celAA, lit));   // cel: two flat bands, a crisp anti-aliased edge, no wobble
+
+                if (flatLook)
+                {
+                    // flat steps: _HlFlat.y bands between the coloured shadow and the lit colour, each edge crisp and anti-aliased
+                    float fx = lit * flatN;
+                    float fq = saturate((floor(fx) + smoothstep(0.5 - flatAA, 0.5 + flatAA, frac(fx))) / flatN);
+                    // the world (not mechs or enemies) steps harder: a deeper shadow block and a lit face lifted clean, so walls read as two or three paint colours
+                    bool flatWorld = (asuint(unity_RenderingLayer.x) & 0x300u) == 0u;
+                    float3 fs = albedo * _HlFlatShadow.rgb * (flatWorld ? 0.78 : 1.0);
+                    float3 fl = flatWorld ? albedo * lerp(float3(1, 1, 1), L.color, 0.2) * 1.08 : litCol;
+                    c = lerp(fs, fl, fq);
+                }
 
                 float3 an = abs(n);
                 float2 huv = an.y > an.x && an.y > an.z ? ws.xz : (an.x > an.z ? ws.zy : ws.xy);
@@ -402,7 +421,7 @@ Shader "Hardlight/InkLit"
                     hatch = max(h1 * max(crowd, contact * 0.6), h2 * 0.8 * smoothstep(0.24, 0.36, occ));
                 }
                 hatch *= saturate(1.6 - distance(ws, _WorldSpaceCameraPos) / 26.0);
-                if (cel) hatch = 0;   // cel: shadow is one flat block
+                if (cel || flatLook) hatch = 0;   // cel: shadow is one flat block
                 c = lerp(c, _InkHatchColor.rgb, saturate(hatch * _InkHatch));
                 c = max(c, litCol * (0.5 * famMetal));   // State family (K): gunmetal never sinks below half its lit colour (StatePalette.MetalFloor). A night floor off the albedo was tried (review round): it did not lift the legs at 40 m, whose black is the line pass, so it is not kept   // State family (K): gunmetal never sinks below half its lit colour (StatePalette.MetalFloor)
 
@@ -459,7 +478,7 @@ Shader "Hardlight/InkLit"
                     c += _SkinTag.rgb * _SkinRim * (smoothstep(0.62, 0.7, fr) * 0.6 + smoothstep(0.82, 0.88, fr) * 0.6);
                 }
                 c = lerp(c, _FlashColor.rgb * 1.5, _Flash);
-                c = MixFog(c, i.fog);
+                c = flatLook ? lerp(c, MixFog(c, i.fog), 0.35) : MixFog(c, i.fog);   // flat: a light haze only, the colour blocks stay clean at range
 
                 if (_InkNetsight > 0.001)
                 {

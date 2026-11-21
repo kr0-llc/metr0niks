@@ -7,14 +7,14 @@ namespace Metr0niks.Core.Tests
     {
         static RulesProfile P => RulesProfile.Default;
         static Campaign Fresh() => new Campaign(CampaignSave.NewCampaign(7), P);
-        static RaidResult Res(int cuts = 0, int seen = 0, int scrap = 0) => new RaidResult { Scrap = scrap, MaxArmor = 100f, PropCuts = cuts, Seen = seen, Present = true };
+        static RaidResult Res(int cuts = 0, int killed = 0, int scrap = 0) => new RaidResult { Scrap = scrap, MaxArmor = 100f, PropCuts = cuts, Killed = killed, Present = true };
 
         [Test] public void TheTables_HaveTheirFixedSizes()
         {
             Assert.AreEqual(Collection.PosterCuts, Collection.PosterIds.Length);
             Assert.AreEqual(Collection.Monsters, Collection.MonsterIds.Length);
             Assert.AreEqual("warden", Collection.MonsterIds[Collection.Warden]); Assert.AreEqual("juggernaut", Collection.MonsterIds[Collection.Juggernaut]);
-            Assert.AreEqual(7, Collection.PosterIndex("f-eye-truss")); Assert.AreEqual(-1, Collection.PosterIndex("b-grin"), "a megacorp ad is not a poster");
+            Assert.AreEqual(7, Collection.PosterIndex("f-eye-truss")); Assert.AreEqual(-1, Collection.PosterIndex("nutrient-plus"), "an unknown cut has no bit");
         }
 
         [Test] public void AnExtract_PaysTheBonusPerNewCut_AndAddsTheCuts()
@@ -45,15 +45,15 @@ namespace Metr0niks.Core.Tests
         [Test] public void UnknownBits_AreDropped()
         {
             var c = Fresh();
-            c.Advance(Res(cuts: ~0, seen: ~0));
+            c.Advance(Res(cuts: ~0, killed: ~0));
             Assert.AreEqual(Collection.PosterMaskAll, c.Save.Records.Posters); Assert.AreEqual(Collection.MonsterMaskAll, c.Save.Records.Bestiary);
             Assert.IsNull(c.Save.Validate(P));
         }
 
-        [Test] public void AnExtract_OrsTheMonstersSeen_IntoTheBestiary_AndPaysNothingForThem()
+        [Test] public void AnExtract_OrsTheMonstersKilled_IntoTheBestiary_AndPaysNothingForThem()
         {
             var c = Fresh(); c.Save.Records.Bestiary = 1 << Collection.Drone; c.Save.Bank = 50;
-            c.Advance(Res(seen: (1 << Collection.Walker) | (1 << Collection.Drone)));
+            c.Advance(Res(killed: (1 << Collection.Walker) | (1 << Collection.Drone)));
             Assert.AreEqual((1 << Collection.Drone) | (1 << Collection.Walker), c.Save.Records.Bestiary);
             Assert.AreEqual(50, c.Save.Bank);
         }
@@ -91,6 +91,31 @@ namespace Metr0niks.Core.Tests
             s.Records.Bestiary = 1 << Collection.Monsters; Assert.IsNotNull(s.Validate(P));
         }
 
+        // ---- collection round 2 (kr0 2026-11-20): the megacorp ads are propaganda and join the collection
+
+        [Test] public void ThePosterSet_IsFourteenCuts_StateThenAds()
+        {
+            Assert.AreEqual(14, Collection.PosterCuts); Assert.AreEqual(0x3FFF, Collection.PosterMaskAll);
+            Assert.AreEqual(8, Collection.StateCuts); Assert.AreEqual(6, Collection.AdCuts);
+            Assert.AreEqual(8, Collection.PosterIndex("b-exec-smile")); Assert.AreEqual(13, Collection.PosterIndex("b-umbrella-family"));
+        }
+
+        [Test] public void AnAdCut_PaysTheNewPosterBonus_LikeAStateCut()
+        {
+            var c = Fresh(); c.Save.Bank = 0;
+            c.Advance(Res(cuts: (1 << 8) | (1 << 13)));
+            Assert.AreEqual(2 * Collection.NewPosterBonus, c.Save.Bank);
+            Assert.AreEqual((1 << 8) | (1 << 13), c.Save.Records.Posters);
+        }
+
+        [Test] public void EveryCut_PaysAtMost126AtTheBank_OverALifetime()   // 14 x 9; the tear's 1 each is paid in the raid
+        {
+            var c = Fresh(); c.Save.Bank = 0;
+            c.Advance(Res(cuts: Collection.PosterMaskAll));
+            c.Save.Level = 1; c.Advance(Res(cuts: Collection.PosterMaskAll));
+            Assert.AreEqual(126, c.Save.Bank);
+        }
+
         [Test] public void ANewCampaign_StartsBothCollectionsEmpty()
         {
             var s = CampaignSave.NewCampaign(7);
@@ -100,15 +125,15 @@ namespace Metr0niks.Core.Tests
 
         static Campaign AtFirstSafehouse()
         {
-            foreach (StepKind k in System.Enum.GetValues(typeof(StepKind))) Ops.SetBuilt(k, true);
+            Ops.BuildEverything(); Stops.ChapelOnly();   // every stop is a Chapel
             var c = Fresh(); c.Progress.Take(1); Assert.IsNull(c.StartOp(2, 4321));
             var op = c.CurrentOp;
             Assert.IsNull(c.CompleteRaid(new RaidResult { MaxArmor = 100f, ArmorEnd = 80f, Present = true, OpId = op.Id, OpStep = c.Progress.Step, Kind = op.Route[c.Progress.Step] }));
-            Assert.AreEqual(StepKind.Safehouse, c.CurrentStep); return c;
+            Assert.AreEqual(StepKind.Unknown, c.CurrentStep); Assert.AreEqual(StopType.Chapel, c.CurrentStop); return c;
         }
         static int Mask(VowDef[] o) { int m = 0; foreach (var v in o) m |= v.Bit; return m; }
 
-        [TearDown] public void ShipTheTable() => Ops.ResetBuilt();
+        [TearDown] public void ShipTheTable() { Ops.ResetBuilt(); Stops.ResetBuilt(); }
 
         [Test] public void SeeingASafehouse_CollectsEveryVowShown_AndItsChapel()
         {
@@ -175,7 +200,7 @@ namespace Metr0niks.Core.Tests
         {
             var s = CampaignSave.NewCampaign(7); s.Version = 5; s.Records.VowsSeen = 3; s.Records.Chapels = 1;
             s.Migrate();
-            Assert.AreEqual(6, s.Version); Assert.AreEqual(0, s.Records.VowsSeen); Assert.AreEqual(0, s.Records.Chapels);
+            Assert.AreEqual(CampaignSave.CurrentVersion, s.Version); Assert.AreEqual(0, s.Records.VowsSeen); Assert.AreEqual(0, s.Records.Chapels);
         }
 
         [Test] public void TheChapelTable_HasOneArtToday() { Assert.AreEqual(Collection.ChapelArts, Collection.ChapelIds.Length); Assert.AreEqual(1, Collection.ChapelArts); }

@@ -8,16 +8,17 @@ using Metr0niks.Core;
 
 namespace Hardlight.Tests
 {
-    // GDD-D144 / TDD-D49 (Proposed): the Safehouse chapel screen, the vow cards, and a raid built under a vow. EditMode, no scene, one rule per test.
+    // GDD-D144 / TDD-D49 (Proposed), GDD-D153: the Chapel stop screen (SafehouseScreen), the vow cards, and a raid built under a vow. EditMode, no scene, one rule per test.
     public sealed class HardlightSafehouseVowTests
     {
         GameObject root; HlGame g;
 
-        [TearDown] public void Drop() { Ops.ResetBuilt(); OpFlow.ResetViewsBuilt(); if (root != null) Object.DestroyImmediate(root); root = null; }
+        [TearDown] public void Drop() { Ops.ResetBuilt(); Stops.ResetBuilt(); OpFlow.ResetViewsBuilt(); if (root != null) Object.DestroyImmediate(root); root = null; }
 
         // Op 2 at its first Safehouse (route step 1), views built, a bank to pay for repairs.
         Campaign AtSafehouse()
         {
+            Stops.ChapelOnly();   // the Chapel's screen: every stop a Chapel
             Ops.SetBuilt(StepKind.Convoy, true); Ops.SetBuilt(StepKind.Strike, true);
             OpFlow.SetViewsBuilt(StepKind.Convoy, true); OpFlow.SetViewsBuilt(StepKind.Strike, true);
             var c = new Campaign(CampaignSave.NewCampaign(11)); c.Progress.Take(1);

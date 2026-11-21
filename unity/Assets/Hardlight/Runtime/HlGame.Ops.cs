@@ -40,7 +40,7 @@ namespace Hardlight.Runtime
         /// Dev console "freshsave" (the console sandboxes the session first): a brand-new campaign; the old file is kept as a timestamped backup.
         public string FreshSave()
         {
-            if (Phase == Phase.Raid) return "leave the raid first";
+            if (Phase == Phase.Raid) return "leave the mission first";
             DevClimb = false;
             NewCampaign(); ShowGarage();
             return "fresh campaign: First Light is next" + (PersistCampaign && Store != null ? " (save folder " + Store.Dir + ")" : " (save code only; `code` prints it)");
@@ -68,13 +68,21 @@ namespace Hardlight.Runtime
         public (int seed, int level, string what)? NextRaidPreview()
         {
             if (Campaign == null) return null;
-            if (DevClimb) return (ChosenSeed, Campaign.Save.Level, null);
-            var p = Campaign.Progress; OpStamp s;
-            if (p == null) return (ChosenSeed, Campaign.Save.Level, null);
-            if (p.InOp) { if (Campaign.AtRestStop) return null; s = OpFlow.Current(Campaign); }
-            else if (!p.IsDone(Ops.FirstLight)) s = new OpStamp { OpId = Ops.FirstLight, Step = 0, Kind = StepKind.Uplink, Alert = Ops.Get(Ops.FirstLight).Alert };
-            else return null;
+            if (DevClimb || Campaign.Progress == null) return (ChosenSeed, Campaign.Save.Level, null);
+            var s = NextRaidStamp();
+            if (!s.IsOp) return null;
             return (OpSeed(s), Math.Max(1, Math.Min(Campaign.Rules.MaxLevel, s.Alert)), $"OP {s.OpId} {OpFlow.OpName(s.OpId).ToUpperInvariant()} · STEP {s.Step + 1} {OpFlow.Name(s.Kind).ToUpperInvariant()} · ALERT {s.Alert}");
+        }
+
+        /// The op step the next Drop in plays (the drop splash names it, ASSET-055 r5): this pilot's op step, or First Light on a save that
+        /// has not taken it. None for the dev climb, a rest stop, or when Drop in opens the city map.
+        public OpStamp NextRaidStamp()
+        {
+            if (Campaign == null || DevClimb) return OpStamp.None;
+            var p = Campaign.Progress; if (p == null) return OpStamp.None;
+            if (p.InOp) return Campaign.AtRestStop ? OpStamp.None : OpFlow.Current(Campaign);
+            if (!p.IsDone(Ops.FirstLight)) return new OpStamp { OpId = Ops.FirstLight, Step = 0, Kind = StepKind.Uplink, Alert = Ops.Get(Ops.FirstLight).Alert };
+            return OpStamp.None;
         }
 
         // The in-raid mark's op stamp (EX-7): a crash loses only this pilot's own step.
@@ -100,6 +108,7 @@ namespace Hardlight.Runtime
         {
             int idx = run.LocalIdx;
             var res = OpFlow.Result(run.Raid, idx, RaidOp, true);
+            res.Coop = run.NetLive;   // EX-6: a co-op extract never spends the Wipe
             if (run.NetLive) res.ArmorEnd = OpFlow.CoopArmorEnd(opStartArmor, res.Taken, res.ArmorEnd);   // EX-1: a co-op raid started full
             bool alive = !run.Raid.Mechs[idx].Dead;
             NextAfterReport = OpFlow.Extracted(Campaign, RaidOp, res, alive, out LastOpNote);
@@ -134,10 +143,22 @@ namespace Hardlight.Runtime
             ShowOpPhase(Phase.CityMap);
         }
 
+        /// GDD-D153: the type of the Unknown stop this pilot stands on (Chapel, Night Bazaar, the Defector), or null at a mission. In co-op every
+        /// stop is a Chapel (GDD-D153 (10)). The stop screen titles itself by it (Stops.Title).
+        public StopType? CurrentStop => Campaign != null ? Campaign.CurrentStopFor(StopIsCoop) : null;
+        /// GDD-D153 (10): this visit to the stop plays as co-op (a Chapel: repair, no vows). Decided once, on arrival (ArriveAtStop), never
+        /// re-read from the live link, so the title, repair and vows of one visit always agree (review 2026-11-20 item 2). Not saved.
+        public bool StopIsCoop { get; private set; }
+        /// Arrival at a stop: fixes StopIsCoop for this visit. ShowRestStop passes whether a co-op link is up; tests call it directly.
+        public void ArriveAtStop(bool coop) => StopIsCoop = coop;
+        /// The vows this visit offers (none in co-op), for the stop screen.
+        public VowDef[] StopVowOffer() => Campaign != null ? Campaign.VowOffer(StopIsCoop) : null;
+
         public void ShowRestStop()
         {
             if (Campaign == null || !Campaign.AtRestStop) { ShowGarage(); return; }
-            if (Campaign.SeeSafehouse()) Save(Campaign.Save);   // GDD-D144: the vows shown here and the chapel join the collection now (none on a dev campaign)
+            ArriveAtStop(InCoop || (Link != null && Link.Feed != null));   // the stop screen's co-op line reads the same link
+            if (Campaign.SeeSafehouse(StopIsCoop)) Save(Campaign.Save);   // GDD-D144: the vows shown at a Chapel and its art join the collection now (none on a dev campaign)
             ShowOpPhase(Phase.RestStop);
         }
 
@@ -153,6 +174,7 @@ namespace Hardlight.Runtime
         {
             var p = Campaign.Progress;
             bool resume = p != null && p.InOp && p.Op == id;   // the op in progress plays on from its step: StartOp would rewind it to the checkpoint
+            if (Ops.Get(id) != null && !Ops.DistrictBuilt(Ops.Get(id).District)) return OpFlow.NotBuiltLine(id);   // GDD-D153 (1): never resume an op whose district is not built (a hand-made code)
             if (Ops.Startable(id) && !OpFlow.Playable(id)) return OpFlow.ComingSoonLine(id);   // release gate: no Convoy or Strike without its views (start or resume); dev `op N` bypasses
             var err = resume ? null : Campaign.StartOp(id, PendingSeed);   // never a typed seed as the seed base (EX-6)
             if (err != null) return err;
@@ -168,7 +190,7 @@ namespace Hardlight.Runtime
         /// Rest stop: move on to the next step and drop into it.
         public string ContinueFromRestStop()
         {
-            var err = Campaign.LeaveRestStop();
+            var err = Campaign.LeaveRestStop(StopIsCoop);
             if (err != null) return err;
             Save(Campaign.Save);
             DropIn();
@@ -179,11 +201,11 @@ namespace Hardlight.Runtime
         /// it is copied and shown on the title.
         public string QuitAtRestStop()
         {
-            var err = Campaign.QuitAtRestStop();
+            var err = Campaign.QuitAtRestStop(StopIsCoop);   // EX-1: a co-op visit closes the stop's solo choice
             if (err != null) return err;
             Save(Campaign.Save);
             CopyResumeCode();
-            Toast = "Op saved at this rest stop. Save code copied: " + ShortCode(ResumeCode()) + " (paste it under Replay a seed in the garage to carry on).";
+            Toast = "Op saved at this stop. Save code copied: " + ShortCode(ResumeCode()) + " (paste it under Replay a seed in the garage to carry on).";
             ShowTitle();
             return null;
         }
@@ -199,20 +221,56 @@ namespace Hardlight.Runtime
             return "disk saves on, folder " + Store.Dir;
         }
 
-        /// Safehouse: repair to full, as far as the bank pays (1 scrap per RepairPerScrap armour).
+        /// Chapel: repair to full, as far as the bank pays (1 scrap per RepairPerScrap armour). Night Bazaar (GDD-D153 (5)): the same at the
+        /// stall's rate, 1 scrap per Stops.BazaarRepairPerScrap armour, Tithe or not.
         public string RepairAtSafehouse()
         {
             int want = Campaign.MaxArmorNow() - Campaign.Progress.CarriedArmor;
+            if (CurrentStop == StopType.Bazaar)
+            {
+                var e = Campaign.StallRepair(Math.Min(want, Campaign.Save.Bank * Math.Max(1, Stops.BazaarRepairPerScrap)));
+                if (e == null) Save(Campaign.Save);
+                return e;
+            }
             int afford = Campaign.Save.Bank * Math.Max(1, Campaign.VowedRules.RepairPerScrap);   // Tithe changes the rate
-            var err = Campaign.SafehouseRepair(Math.Min(want, afford));
+            var err = Campaign.SafehouseRepair(Math.Min(want, afford), StopIsCoop);
             if (err == null) Save(Campaign.Save);
             return err;
         }
 
-        /// Safehouse (GDD-D144): take one of the offered vows for the whole campaign. Null, or why not.
-        public string TakeVow(int id) { var err = Campaign.TakeVow(id); if (err == null) Save(Campaign.Save); return err; }
-        /// Safehouse (GDD-D144): walk on with no vow; the offer does not come back.
-        public string SkipVow() { var err = Campaign.SkipVow(); if (err == null) Save(Campaign.Save); return err; }
+        /// Chapel (GDD-D144): take one of the offered vows for the whole campaign. Null, or why not.
+        public string TakeVow(int id) { var err = Campaign.TakeVow(id, StopIsCoop); if (err == null) Save(Campaign.Save); return err; }
+        /// Chapel (GDD-D144): walk on with no vow; the offer does not come back this run.
+        public string SkipVow() { var err = Campaign.SkipVow(StopIsCoop); if (err == null) Save(Campaign.Save); return err; }
+
+        /// The Defector (GDD-D153 (8)): Wipe the file. Null, or why not. Solo only (a co-op stop is a Chapel).
+        public string TakeWipe() { if (StopIsCoop) return "no deal is offered here"; var err = Campaign.TakeWipe(); if (err == null) Save(Campaign.Save); return err; }
+        /// The Defector (GDD-D153 (8)): St0len OEM Plans. Null, or why not.
+        public string TakePlans() { if (StopIsCoop) return "no deal is offered here"; var err = Campaign.TakePlans(); if (err == null) Save(Campaign.Save); return err; }
+        /// The Defector: walk on with no deal.
+        public string WalkOnFromDefector() { if (StopIsCoop) return "no deal is offered here"; var err = Campaign.WalkOnFromDefector(); if (err == null) Save(Campaign.Save); return err; }
+
+        /// The Night Bazaar (GDD-D153 (7)): buy the good on stall card `slot`; malfunction says the Netsight install surged. Null, or why not.
+        public string BuyAtStall(int slot, out bool malfunction)
+        {
+            malfunction = false;
+            if (StopIsCoop) return "the stall is closed";
+            var err = Campaign.BuyAtStall(slot, out malfunction);
+            if (err == null) Save(Campaign.Save);
+            return err;
+        }
+        /// The Night Bazaar: walk on; the stall closes for this visit, repair stays open.
+        public string WalkOnFromStall() { if (StopIsCoop) return "the stall is closed"; var err = Campaign.WalkOnFromStall(); if (err == null) Save(Campaign.Save); return err; }
+
+        // The rules a solo raid plays under (DropIn): the vows this save holds, over the dev profile when one is set (GDD-D144), then the
+        // Defector's Wipe and exposed types (GDD-D153 (8), Campaign.StopRules). Null (the run's own default) when none of them applies.
+        public RulesProfile SoloRaidRules(RulesProfile kept)
+        {
+            var r = kept;
+            if (Campaign.Save.Vows != 0) r = kept == null ? Campaign.VowedRules : Vows.Apply(kept, Campaign.Save.Vows);
+            var withStops = Campaign.StopRules(r);
+            return ReferenceEquals(withStops, r ?? Campaign.Rules) ? r : withStops;
+        }
 
         // ---- co-op: the room plays the host's op step and alert (campaign spec section 11)
 

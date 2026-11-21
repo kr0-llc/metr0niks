@@ -2,7 +2,6 @@
   "_how": "Model files the Review Desk serves (served path -> source sha), so a sync sends only new or changed ones. Written by `node tools/review/build.mjs published` after a publish.",
   "models": {
     "art/drafts/ASSET-048/r12/juggernaut-r12-assembled.gltf.json": "c0570d85",
-    "art/drafts/ASSET-051/r3/breaker-assembled.gltf.json": "1aa2a6e2",
     "art/hardlight/meshes/breaker-arm-bunker.gltf.json": "4c999316",
     "art/hardlight/meshes/breaker-arm-minigun.gltf.json": "fc0d717e",
     "art/hardlight/meshes/breaker-leg.gltf.json": "a2366f89",
@@ -110,7 +109,8 @@
     "art/drafts/ASSET-081/meshes/f/kit-f-pipe-run-lod0.gltf.json": "d1d36349",
     "art/drafts/ASSET-081/meshes/f/kit-f-roof-ac-cluster-lod0.gltf.json": "6930dde4",
     "art/drafts/ASSET-081/meshes/f/kit-f-sawtooth-roof-segment-lod0.gltf.json": "55d9d3f3",
-    "art/drafts/ASSET-081/meshes/f/kit-f-sawtooth-roof-segment-lod1.gltf.json": "f5b7c717"
+    "art/drafts/ASSET-081/meshes/f/kit-f-sawtooth-roof-segment-lod1.gltf.json": "f5b7c717",
+    "art/drafts/ASSET-051/r5/breaker-assembled.gltf.json": "a4342d85"
   },
   "audio": {}
 }

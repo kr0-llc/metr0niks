@@ -29,12 +29,76 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void ShaderLook_PicksOneOfFiveAndFlatKeepsModelColours()
+        {
+            var was = Hardlight.Runtime.Dressing.LookProfile.Shader; bool v2 = HlLook.InkV2;
+            float steps = Hardlight.Runtime.Dressing.LookProfile.FlatSteps, shadow = Hardlight.Runtime.Dressing.LookProfile.FlatShadow, grade = Hardlight.Runtime.Dressing.LookProfile.FlatGrade;
+            int raised = 0; System.Action on = () => raised++;
+            Hardlight.Runtime.Dressing.LookProfile.Changed += on;
+            try
+            {
+                HlLook.InkV2 = true;
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.ShaderNames.Length, Is.EqualTo(5), "one Settings button per look");
+                Hardlight.Runtime.Dressing.LookProfile.SetShader("cel"); raised = 0;
+                Assert.That(HlLook.CelActive, Is.True, "CEL is today's look");
+                Assert.That(HlLook.CelGlobal(true, 0.4f, true).x, Is.EqualTo(2f), "CEL ALL marks the world");
+                Hardlight.Runtime.Dressing.LookProfile.SetShader("ink"); Assert.That(HlLook.CelActive, Is.False); Assert.That(raised, Is.EqualTo(1));
+                Hardlight.Runtime.Dressing.LookProfile.SetShader("ink"); Assert.That(raised, Is.EqualTo(1), "no change, no Changed");
+                Hardlight.Runtime.Dressing.LookProfile.SetShader("celall"); Assert.That(HlLook.CelActive, Is.True);
+                Hardlight.Runtime.Dressing.LookProfile.SetShader("flat"); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Flat, Is.True); Assert.That(HlLook.CelActive, Is.False);
+                StringAssert.Contains("shader flat", Hardlight.Runtime.Dressing.LookProfile.Describe());
+                Assert.Throws<System.ArgumentException>(() => Hardlight.Runtime.Dressing.LookProfile.SetShader("oil"));
+                Hardlight.Runtime.Dressing.LookProfile.LoadShader(99); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Shader, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.Flat), "a bad saved value is the default, FLAT");
+                Hardlight.Runtime.Dressing.LookProfile.SetFlatValue("flatsteps", "9"); Assert.That(Hardlight.Runtime.Dressing.LookProfile.FlatSteps, Is.EqualTo(4f));
+                Hardlight.Runtime.Dressing.LookProfile.SetFlatValue("flatshadow", "0"); Assert.That(Hardlight.Runtime.Dressing.LookProfile.FlatShadow, Is.EqualTo(0.2f));
+                Hardlight.Runtime.Dressing.LookProfile.SetFlatValue("flatgrade", "2"); Assert.That(Hardlight.Runtime.Dressing.LookProfile.FlatGrade, Is.EqualTo(1f));
+                Assert.That(HlLook.FlatGlobal(false, 2f, 0.55f, 0f), Is.EqualTo(Vector4.zero));
+                var g = HlLook.FlatGlobal(true, 2f, 0.55f, 0f);
+                Assert.That(g.x, Is.EqualTo(1f)); Assert.That(g.y, Is.EqualTo(2f)); Assert.That(g.w, Is.EqualTo(0f), "grade 0: the model's own colours");
+                var t = HlLook.FlatShadowTint(0.55f);
+                Assert.That(t.z, Is.GreaterThan(t.x), "the shadow leans cool"); Assert.That(t.x, Is.GreaterThan(0.3f), "never black");
+            }
+            finally
+            {
+                Hardlight.Runtime.Dressing.LookProfile.Changed -= on;
+                Hardlight.Runtime.Dressing.LookProfile.FlatSteps = steps; Hardlight.Runtime.Dressing.LookProfile.FlatShadow = shadow; Hardlight.Runtime.Dressing.LookProfile.FlatGrade = grade;
+                Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)was); HlLook.InkV2 = v2;
+            }
+        }
+
+        [Test]
+        public void FlatLook_GivesTheWorldItsOwnCleanerPaletteAndKeepsStateColours()
+        {
+            var was = Hardlight.Runtime.Dressing.LookProfile.Shader;
+            try
+            {
+                Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)Hardlight.Runtime.Dressing.ShaderLook.Cel);
+                var inkStreet = Hardlight.Runtime.Dressing.BoardPalette.District(Hardlight.Gen.Ink.Street, Color.black, Hardlight.Runtime.Dressing.Band.Avenue);
+                var inkSlate = Hardlight.Runtime.Dressing.BoardPalette.District(Hardlight.Gen.Ink.Slate, Color.black, Hardlight.Runtime.Dressing.Band.Avenue);
+                Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)Hardlight.Runtime.Dressing.ShaderLook.Flat);
+                var flatStreet = Hardlight.Runtime.Dressing.BoardPalette.District(Hardlight.Gen.Ink.Street, Color.black, Hardlight.Runtime.Dressing.Band.Avenue);
+                var flatSlate = Hardlight.Runtime.Dressing.BoardPalette.District(Hardlight.Gen.Ink.Slate, Color.black, Hardlight.Runtime.Dressing.Band.Avenue);
+                Assert.That(flatStreet, Is.Not.EqualTo(inkStreet), "FLAT has its own street colour");
+                Color.RGBToHSV(inkStreet, out _, out _, out _);
+                Assert.That(flatStreet.b - flatStreet.r, Is.LessThan(inkStreet.b - inkStreet.r), "the street is less blue-grey");
+                Color.RGBToHSV(inkSlate, out _, out float s0, out _); Color.RGBToHSV(flatSlate, out _, out float s1, out _);
+                Assert.That(s1, Is.GreaterThan(s0 + 0.15f), "the colour blocks are more saturated");
+                Assert.That(Hardlight.Runtime.Dressing.BoardPalette.FlatBase(Hardlight.Gen.Ink.Stone, Color.black), Is.EqualTo(Hardlight.Runtime.StatePalette.Grey), "State grey stays canon");
+                Assert.That(Hardlight.Runtime.Dressing.BoardPalette.FlatBase(Hardlight.Gen.Ink.Rail, Color.black), Is.EqualTo(Hardlight.Runtime.StatePalette.Gunmetal), "State gunmetal stays canon");
+            }
+            finally { Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)was); }
+        }
+
+        [Test]
         public void CelLook_DefaultsOnAndTunablesClampAndOnlyShowsOverInkV2()
         {
             bool v2 = Hardlight.Runtime.Feel.HlLook.InkV2;
             float band = Hardlight.Runtime.Dressing.LookProfile.CelBand, line = Hardlight.Runtime.Dressing.LookProfile.CelLine, enemy = Hardlight.Runtime.Dressing.LookProfile.CelEnemyLine;
+            var shader = Hardlight.Runtime.Dressing.LookProfile.Shader;
             try
             {
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.Shader, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.Flat), "FLAT is the default look (kr0 2026-11-20)");
+                Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)Hardlight.Runtime.Dressing.ShaderLook.Cel);   // the cel switch below is the CEL look's
                 Assert.That(Hardlight.Runtime.Dressing.LookProfile.Get("cel"), Is.True, "cel defaults on (kr0 2026-11-18)");
                 Hardlight.Runtime.Dressing.LookProfile.Set("cel", false); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Cel, Is.False);
                 StringAssert.Contains("cel off", Hardlight.Runtime.Dressing.LookProfile.Describe());
@@ -57,6 +121,7 @@ namespace Hardlight.Tests
             }
             finally
             {
+                Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)shader);
                 Hardlight.Runtime.Feel.HlLook.InkV2 = v2;
                 Hardlight.Runtime.Dressing.LookProfile.CelBand = band; Hardlight.Runtime.Dressing.LookProfile.CelLine = line; Hardlight.Runtime.Dressing.LookProfile.CelEnemyLine = enemy;
                 Hardlight.Runtime.Dressing.LookProfile.SetAll(true);

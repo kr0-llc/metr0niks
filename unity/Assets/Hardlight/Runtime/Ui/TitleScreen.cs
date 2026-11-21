@@ -24,7 +24,7 @@ namespace Hardlight.Runtime.Ui
         public Button SettingsWord => settingsWord;
         public InputField ResumeField => resume;
         public GameObject Default => Confirming ? Ask.Buttons[Ask.Buttons.Length - 1].gameObject : cont.gameObject;
-        public const string LostLine = "Your climb is lost unless you copied its save code.";
+        public const string LostLine = "Your campaign is lost unless you copied its save code.";
 
         public static TitleScreen Create(HlGame g)
         {
@@ -43,7 +43,7 @@ namespace Hardlight.Runtime.Ui
             // a soft dark wash under the logo corner so the paper letters read on any backdrop
             HlUi.Img(root, "Wash", HlUi.SoftCorner, new Color(0.06f, 0.05f, 0.12f, 0.8f), new Vector2(0, 0), new Vector2(1240, 720), Vector2.zero);   // soft-edged, fading up and right
             Brand.Style(HlUi.Label(root, HlUi.Logo, 170, HlUi.Paper, new Vector2(-500, -110), new Vector2(900, 190), TextAnchor.MiddleLeft, true, 5f));   // the slashed pink 0 (kr0 2026-11-17)
-            HlUi.Label(root, "HARDLIGHT RAID", 70, PInk.Pink, new Vector2(-500, -215), new Vector2(900, 90), TextAnchor.MiddleLeft, true, 3f);
+            // kr0 2026-11-20: the game title is Metr0niks; no HARDLIGHT RAID line under the logo
             cont = HlUi.Button(root, "CONTINUE", new Vector2(-640, -320), new Vector2(620, 104), PInk.Pink, Primary_, 56);
 
             // the small words, lined up by a layout so a hidden one leaves no gap
@@ -51,7 +51,7 @@ namespace Hardlight.Runtime.Ui
             words.pivot = new Vector2(0f, 0.5f);
             var row = words.gameObject.AddComponent<HorizontalLayoutGroup>(); row.childAlignment = TextAnchor.MiddleLeft; row.spacing = 10;
             row.childControlWidth = row.childControlHeight = true; row.childForceExpandWidth = row.childForceExpandHeight = false;
-            newWord = HlUi.Word(words, "NEW CLIMB", Vector2.zero, () => AskFirst(StartNewClimb), 44);
+            newWord = HlUi.Word(words, "NEW CAMPAIGN", Vector2.zero, () => AskFirst(StartNewClimb), 44);
             newDot = Dot(words);
             coopWord = HlUi.Word(words, "CO-OP", Vector2.zero, () => game.OpenLobby(), 44);
             Dot(words);
@@ -107,7 +107,7 @@ namespace Hardlight.Runtime.Ui
         }
 
         /// The pink button: CONTINUE · LEVEL n with a campaign (level > 0), NEW CLIMB without.
-        public static string PrimaryLabel(int level) => level > 0 ? $"CONTINUE · LEVEL {level}" : "NEW CLIMB";
+        public static string PrimaryLabel(int level) => level > 0 ? $"CONTINUE · ALERT {level}" : "NEW CAMPAIGN";
 
         void Primary_() { if (game.Campaign != null) game.ShowGarage(); else StartNewClimb(); }
 

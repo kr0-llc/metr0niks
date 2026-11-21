@@ -47,7 +47,7 @@ namespace Hardlight.Runtime.Ui
             new[] { "Tree tier 2", "A second pick on every frame's tree." },
             new[] { "Tree tier 3", "The third and last pick." },
             new[] { "Alternate signature moves", "One more choice of move per frame." },
-            new[] { "The finale", "The State strikes back: defend nodes." },
+            new[] { "The finale", "The State hits back: hold the Uplinks." },
         };
 
         /// The district block of op id in map space (x, y, width, height).
@@ -328,7 +328,7 @@ namespace Hardlight.Runtime.Ui
                 chips[i].gameObject.SetActive(on);
                 if (!on) continue;
                 var k = op.Route[i]; bool rest = Ops.IsRestStop(k);
-                chipTexts[i].text = $"{i + 1}  {OpFlow.Name(k)}";
+                chipTexts[i].text = $"{i + 1}  {StopFeel.RouteName(k)}";   // GDD-D153 (11): an Unknown step is "?" on the route
                 chips[i].color = current && p.Step == i ? KrewPink : rest ? Amber : OpenCyan;
             }
             BossLine.text = $"BOSS: {BossName(op.Boss)}";

@@ -4,6 +4,6 @@
 import fs from 'node:fs';
 const txt = fs.readFileSync(process.argv[2], 'utf8').replace(/\\"/g, '"').replace(/\\u2192/g, '→');
 const out = new Map();
-for (const m of txt.matchAll(/"([^"\s]*\/((?:rd|aud)-[0-9a-f]{16})\.(?:jpg|webm))" \([^)]*\) → "(\/_blob\/[0-9a-f]{32})"/g)) out.set(m[2], { file: m[1], url: m[3] });
+for (const m of txt.matchAll(/"([^"\s]*\/((?:rd|aud|vid)-[0-9a-f]{16})\.(?:jpg|webm))" \([^)]*\) → "(\/_blob\/[0-9a-f]{32})"/g)) out.set(m[2], { file: m[1], url: m[3] });
 process.stdout.write(JSON.stringify([...out.values()], null, 1));
 console.error(`found ${out.size} uploads`);

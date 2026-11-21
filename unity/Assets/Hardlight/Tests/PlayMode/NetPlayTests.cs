@@ -173,8 +173,10 @@ namespace Hardlight.Tests
             r.Mechs[1].Dead = true; r.Mechs[1].Armor = 0; r.Mechs[0].Scrap = 100; r.Scraps.Clear(); r.Queue.Clear(); r.ClearEnemies();
         }
 
+        // GDD-D152: no revive at wave clears. The guest goes down in wave 1 with the host holding the price; at the clear it stays down on
+        // both machines, nobody pays, and the hashes stay equal. (The revive rule path itself is covered in EditMode: NetCoreTests, with the rule on.)
         [UnityTest]
-        public IEnumerator Host_GuestDownInWave1_IsRevivedAtTheClearOnBothMachines()
+        public IEnumerator Host_GuestDownInWave1_StaysDownAtTheClearOnBothMachines()
         {
             yield return Load();
             var guest = new Remote(); yield return HostWithGuest(guest);
@@ -183,12 +185,12 @@ namespace Hardlight.Tests
             guest.AfterStep = r => DownAndClearAt(r, k);
             yield return Until(() => run.Raid.Tick > k + 30 && guest.Raid.Tick > k + 30, 6, guest, "both raids past the clear");
             run.AfterNetStep = null; guest.AfterStep = null;
-            Assert.IsFalse(run.Raid.Mechs[1].Dead, "the host's machine sees the guest back"); Assert.IsFalse(guest.Raid.Mechs[1].Dead, "so does the guest's");
-            Assert.AreEqual(Revive.Price(run.Raid.Rules, run.Raid.LevelNo), run.Raid.Stats.Total(0).ReviveSpent, "the host paid the price");
+            Assert.IsTrue(run.Raid.Mechs[1].Dead, "the host's machine sees the guest still down"); Assert.IsTrue(guest.Raid.Mechs[1].Dead, "so does the guest's");
+            Assert.AreEqual(0, run.Raid.Stats.Total(0).ReviveSpent, "nobody paid");
             Assert.AreEqual(RaidState.Playing, run.Raid.State);
             var hh = game.Link.Host.HostHashes; int same = 0;
             foreach (var kv in guest.Hashes) if (kv.Key >= k && hh.TryGetValue(kv.Key, out var h)) { Assert.AreEqual(h, kv.Value, "StateHash at tick " + kv.Key); same++; }
-            Assert.GreaterOrEqual(same, 1, "hashes compared after the revive");
+            Assert.GreaterOrEqual(same, 1, "hashes compared after the clear");
             Assert.IsFalse(game.Link.Host.Log.Exists(l => l.StartsWith("Desync")), "no drift");
         }
 

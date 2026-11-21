@@ -34,7 +34,7 @@ namespace Hardlight.Dev
         /// Runs every oracle. reportShown: the game's report screen is up (a report while the raid still plays is out of order).
         public string Check(Raid r, bool reportShown = false)
         {
-            if (r == null) return "ok: no raid";
+            if (r == null) return "ok: no mission";
             var fails = new List<string>();
             Nan(r, fails);
             Sequence(r, reportShown, fails);
@@ -89,7 +89,7 @@ namespace Hardlight.Dev
                     foreach (var e in r.Enemies)
                         if (e.Alive && e.Id == r.ChargeBossId) { fails.Add("FAIL sequence: extracted with wave 5's " + e.Kind.ToString().ToLowerInvariant() + " " + e.Id + " alive"); break; }
             }
-            if (reportShown && r.State == RaidState.Playing) fails.Add("FAIL sequence: the report is up while the raid still plays");
+            if (reportShown && r.State == RaidState.Playing) fails.Add("FAIL sequence: the report is up while the mission still plays");
             // a co-op dev raid (a host op landed) may jump waves on every machine: no skip there
             if (seen == r && !jumpOk && !r.Dev.Used && r.Wave != lastWave && (r.Wave > lastWave + 1 || r.Wave < lastWave))
                 fails.Add("FAIL sequence: wave " + lastWave + " to " + r.Wave + " with no console jump");

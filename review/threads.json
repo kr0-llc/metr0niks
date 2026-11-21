@@ -6,12 +6,26 @@
   },
   "threads": [
     {
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqXtkSPfPbM8vnHFWMXATSrk",
+      "title": "Finish the garage experience",
+      "match": [
+        "^q-garage-",
+        "^(art|canon)-asset-0(43|82)$",
+        "^gal-drafts-asset-0(43|82)"
+      ]
+    },
+    {
       "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqAcFGm1yFGNNoxotu3ugqLL",
       "title": "Build Foundry Belt modular city kit",
       "match": [
         "^q-foundry-kit-",
         "^(art|canon)-asset-079$",
-        "^gal-drafts-asset-079"
+        "^gal-drafts-asset-079",
+        "^(art|canon)-asset-08[1-3]$",
+        "^gal-drafts-asset-08[1-3]",
+        "^mesh-hardlight-kit",
+        "^gal-hardlight-kit",
+        "^gal-hardlight-playtest-2026-11-20-foundry-kit"
       ]
     },
     {

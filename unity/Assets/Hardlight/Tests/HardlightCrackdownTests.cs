@@ -45,7 +45,7 @@ namespace Hardlight.Tests
         public void AfterWaveFour_TheClockRunsAtTheLateRate()
         {
             var r = Quiet(); r.Dev.Freeze = true;
-            r.DevJumpWave(4); r.Queue.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             Run(r, 2);
             Assert.AreEqual(ExtractPhase.Approach, r.Phase);
             Assert.IsTrue(r.CrackdownLate);
@@ -116,7 +116,7 @@ namespace Hardlight.Tests
         public void TheActivation_LeavesPatrolsBe()
         {
             var r = Quiet();
-            r.DevJumpWave(4); r.Queue.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             Run(r, 2);
             r.CrackdownNoise(HlTune.CrackTiers[0]);
             Run(r, (int)(HlTune.CrackEvery[1] * Hz) + 2);
@@ -181,6 +181,17 @@ namespace Hardlight.Tests
             }
             Assert.LessOrEqual(HlTune.CrackCap[n], HlTune.Wave5Cap, "never more patrol units than wave 5's cap");
             Assert.GreaterOrEqual(HlTune.CrackMax, HlTune.CrackTiers[n - 1]);
+        }
+
+        [Test]
+        public void ATornMegacorpAd_IsAsLoudAsAStateBoard()   // collection round 2 (kr0 2026-11-20): ads are propaganda; Crackdown +2 comes from HlEv.PropagandaDown
+        {
+            var r = Quiet();
+            r.SetPropaganda(new[] { new PropTarget { Lx = 0, Ly = 0, Lz = -10, Hx = 10, Hy = 20, Hz = 10, Cut = (byte)Collection.StateCuts, By = -1 } });
+            r.propRay(0, -1000f, 1f, 0f, 1f, 0f, 0f, 3000f);
+            var down = r.Events.Find(e => e.Type == HlEv.PropagandaDown);
+            Assert.AreEqual(HlEv.PropagandaDown, down.Type, "the ad came down");
+            Assert.AreEqual(HlTune.CrackBoard, r.noiseOf(down));
         }
     }
 }

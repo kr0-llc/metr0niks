@@ -254,9 +254,12 @@ namespace Hardlight.Sim
         public const float LurkFar = 28f;              // no spot: it backs off straight away from the mech until this far off or out of sight
         public const float LurkMax = 8f, LurkRest = 6f;   // review round 1 (5): a lurker seen this long in all gives up and hunts, and does not lurk again for LurkRest
         public const float LurkReplan = 6f;            // review round 1 (6): a lurker re-plans (or ends at LurkHold) only once the mech has moved this far from where it stood
+        public const float LurkSwitchR = 30f;          // exploit audit EX-4: a lurker that sees a grounded mech this near hunts it instead
         public const float LurkHold = 40f;             // the architect's: a lurker whose mech is farther than this follows the flow again (the mech walked off over the roofs)
         public const float PackCallAfter = 10f, PackCallEvery = 15f;   // a mech up out of reach this long with a lurking pack has its pack call drones; again every PackCallEvery while it stays up
         public const int PackCallSize = 2, PackCallMax = 2;            // two riot drones a call, at most two called by one pack alive (Called: they pay nothing)
+        public const int PackCallsPerWave = 2;                          // GDD-D152: calls a pack makes in one wave
+        public const float Wave4Lull = 6f; public const int Wave4Groups = 3, CrackWaveCap = 2;   // GDD-D152: wave 4's lull between groups; patrols alive at most before the Uplink lights
         public const float PackCallLo = 20f, PackCallHi = 30f;         // they land this far from the mech
     }
 }

@@ -16,3 +16,6 @@ MonoBehaviour:
   - {fileID: 32900000, guid: 3b8c35b2312844e5a734da85bdecc774, type: 3}
   - {fileID: 32900000, guid: f77cb42c104b49328db8703e1ba46bf7, type: 3}
   - {fileID: 32900000, guid: 7f701e74ca2345448b17389d4edbafbf, type: 3}
+  StopScenes:
+  - {fileID: 32900000, guid: 3a193d02e4be4a6eb411be9bc3bb58fc, type: 3}
+  - {fileID: 32900000, guid: 318f02f2b6214ca08907a609ed787e8e, type: 3}
