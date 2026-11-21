@@ -408,6 +408,30 @@ Full crew. The implementer **merges main into `claude/project-thread-u0zl01` fir
   - `HlEv.CrackdownTier` stays silent at the start tier.
   - `CrackdownDrop` B is the tier (Bulwarks can drop now).
 
+#### Juicer note (Op Crackdown views, 2026-11-21; not compiled here: Unity recompile and EditMode owed)
+
+- **Sim/ check:** `git diff -- unity/Assets/Hardlight/Sim unity/Assets/Core | sha1sum` = `da39a3ee5e6b4b0d3255bfef95601890afd80709` (empty) before and after. No Sim or Core file touched.
+- **Files:** `Runtime/Ui/{CrackdownMeter,SafehouseScreen (comments only),ReportScreen,CityMapScreen,CollectionScreen}.cs`, tests in `Runtime/Feel/Tests/HardlightStopFeelTests.cs` (+17).
+- **Reads only:** `Raid.CrackdownTier/Start/Pts/TierShare/Gained`, `Raid.Rules.WeakPoints`, `OpProgress.Crack/Op/InOp`, `Records.PlansLore`, `HlTune.CrackTierOf/CrackTierShare/CrackTierAt/CrackScaleFrom`, `Collection.PlansLoreKey`.
+- **Stolen plans text:** the implementer's compile fix already reads "WARNING: Crackdown TIER a -> TIER b (+1,250) for this op.", on the card and on confirm; Expunge mirrors it. Kept as is.
+- **Weak-point lore:** placeholder pages under `lore.plans.<unit>`, each the first kept candidate per slot in `content/text/_proposed/2026-11-21-stolen-plans-lore.yaml` (proposed, not canon) until kr0 picks. The Riot Captain has no monster card, so its page has nowhere to show yet.
+- **For the verifier:** `EveryPlansSection_FitsItsCard` checks 15 pt in 324 x 110. If it fails, shorten the title before the font. A death no longer shows the +N stamp: the op and its meter are lost, and OP LOST names the tier.
+
+Feedback map (unscaled time; reduced effects: no scale, no count, no slam, glows at a third):
+
+| Action or event | Visual | Audio | Motion | Timing |
+| --- | --- | --- | --- | --- |
+| Tier up, tiers 1 to 4 | as before: label TIER n, tick flashes white into red, edge glow 0.55 | existing siren (RosterCues) | x1.3 pulse | 600 ms, glow 400 ms |
+| Tier up, tier 5 and every tier after | plate turns dark State red and stays; ticks 5 to 8 taller; past 8 all lit, the label (best fit) carries the number | existing siren only, nothing new | x1.5 pulse; edge glow 0.8, one fade | 800 ms, glow 600 ms |
+| Drop at a start tier (any) | tier shown at once; red plate from 5 | none | the quiet x1.3 pulse, no glow | 600 ms |
+| Stolen plans card / confirm | red bold "WARNING: Crackdown TIER a -> TIER b (+1,250) for this op." | card click | selected card sodium | static |
+| Extract report | "+N CRACKDOWN" count, then "TIER a -> TIER b" stamp | UiClick per 100; stamp thud on a move | slam 1.8 to 1 | after BANKED 1.5 s, count 800 ms |
+| OP LOST card | LOST: mission scrap, the op's route, its Crackdown TIER n, its Stolen plans; KEPT: bank, parts, vows, stall goods, unlocks, collection; OP LOST · BACK TO STEP 1 | as before (MECH DESTROYED) | as before | as before |
+| City map | "OP n · CRACKDOWN · TIER t" and a bar by the bank, hidden between ops, red plate from 5 | none | none | static |
+| Monster card with plans lore | hazard-yellow STOLEN PLANS chip (top left); the line becomes the plans title and weak-point text | none | deals in with the card | as the tab |
+
+Unity checks owed: `unity recompile` and EditMode `Hardlight`, then captures of a tier 4-to-5 tier up, a tier 9 strip, OP LOST, the city map mid-op, and a monster card with plans lore.
+
 ### Campaign Crackdown: accepted, building (thread "Design campaign-wide Crackdown meter", 2026-11-21)
 
 kr0 on `q-plans-heat`: "The crackdown meter is for the whole campaign actually fix that. It's like risk of rain 2." Proposal: [design/plans/2026-11-21-campaign-crackdown.md](design/plans/2026-11-21-campaign-crackdown.md), [GDD-D154](decisions/gdd-decisions.md) (Proposed). One meter a campaign, rising only in missions by today's rules; tier thresholds 300 then every 2,500; a death keeps the points; Plans +1,000 for good (FLAGGED goes); Wipe -1,000; co-op at the host's meter. **Accepted 2026-11-21:** every 1,250 (300 to 5,300), death keeps points, Stolen plans +1,250 (one tier, kr0 follow-up card) with a trade-off warning, Expunge records -1,000. Build: full crew (Sim, save, co-op). **kr0 2026-11-21 (decision card): Stolen plans add +1,250 (one tier), not +2,500**; D154 (5) needs that number (orchestrator, Proposed amendment or gdd-keeper fold).
