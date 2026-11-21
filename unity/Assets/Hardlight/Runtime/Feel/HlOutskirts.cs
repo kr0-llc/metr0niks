@@ -13,18 +13,34 @@ namespace Hardlight.Runtime.Feel
     // collider, no shadow, two draw calls and at most MaxTris triangles on every platform (the web too); quality low drops ring 2 and the
     // stepped tops. The layout is a hash of the raid seed (no Random, no clock), so both co-op machines draw the same skyline.
     // Mounted by HlLookFog; built for op 2 (the Foundry Belt) only, rebuilt when the raid, the street height or the quality changes.
+    // Look pass 2026-11-21 (tech-artist, fix round W item f): the near slabs were blank, and their only windows were the facade shader's
+    // day cells (lit pink and cyan by day, none at night: HlWindow fades out by 160 m and skips _SeeThrough 0). Submesh 2 is now window
+    // ribbons on every card's face toward the city: one quad a run of 1 to 4 bays (the facade's 4.2 m x 3.6 m cell; ring 2 every second
+    // floor), 0.15 m proud of the wall, drawn with a kit-glow material (HlInkLit _KitWin 1, the Foundry kit's night schedule: a run's lit
+    // roll in vertex alpha, 40% of runs never lit, the rest 16% lit at 0.3 by day and 60% at 1.2 by night, at half the kit glow; an unlit run is dark glass), so the edge follows the same clock as the
+    // halls. HlInkLit skips the facade day cells on _SeeThrough 0 walls, so no coloured day windows remain on the slabs. `Windows` is the A/B.
     public sealed class HlOutskirts : MonoBehaviour
     {
         public const float Ring1In = 60f, Ring1Out = 180f, Ring2In = 200f, Ring2Out = 400f, SkirtOut = 900f;
         public const float Ring1Lo = 40f, Ring1Hi = 90f, Ring2Lo = 60f, Ring2Hi = 140f, MaxHeight = 140f;
-        public const int MaxTris = 6000, Draws = 2, FacadeKind = 1;
+        public const int MaxTris = 12000, Draws = 3, FacadeKind = 1;
+        /// The window ribbons' cell (the facade's 4.2 m x 3.6 m), first floor line over the street, the ribbon's sill and head in the floor,
+        /// how far proud of the wall, and the share of runs that light by day and by night (HlInkLit _KitWin: 0.16 and 0.60 of the roll).
+        public const float WinBay = 4.2f, WinFloor = 3.6f, WinFirst = 4f, WinSill = 1.1f, WinHead = 2.7f, WinProud = 0.15f;
         /// The A/B switch (off: no outskirts, the edge as before; the fog's edge term stays with the fog).
         public static bool On = true;
+        /// The window ribbons' A/B (off: the slabs as before the look pass, no submesh 2 triangles).
+        public static bool Windows = true;
+        /// The ribbons' glow over the kit amber's (the far city stays under the Foundry's own windows), and the share of runs never lit (offices
+        /// dark all night): with the kit schedule about 10% of runs lit by day and 36% at night.
+        public const float WinGlow = 0.5f, WinDark = 0.4f;
+        /// The ribbons' vertex hue: the kit amber at WinGlow (HlInkLit _EmissionFromVertex: the albedo keeps the hue, the emission scales).
+        public static Color32 WinHue { get { var a = KitMeshes.AmberGlow; return new Color32((byte)(a.r * WinGlow), (byte)(a.g * WinGlow), (byte)(a.b * WinGlow), 255); } }
         public static readonly Color GroundColour = HlPalette.Hex("2e2c3a"), CardColour = HlPalette.Hex("6a5f66");
 
         HlRunner runner; HlWeather weather;
         Hardlight.Sim.Raid built; float builtY = float.NaN; bool builtLow, builtOn;
-        GameObject go; Mesh mesh; Material ground, cards;
+        GameObject go; Mesh mesh; Material ground, cards, wins; bool builtWin;
         /// The mesh now drawn (null when none): tests read it.
         public Mesh Mesh => go != null && go.activeSelf ? mesh : null;
         public GameObject Root => go;
@@ -37,8 +53,8 @@ namespace Hardlight.Runtime.Feel
             bool want = On && HlFogRules.IsFoundry(raid) && raid.District != null;
             float y = weather != null ? weather.StreetY : 0f;
             bool low = LookProfile.LowQuality;
-            if (want == builtOn && raid == built && y == builtY && low == builtLow) return;
-            builtOn = want; built = raid; builtY = y; builtLow = low;
+            if (want == builtOn && raid == built && y == builtY && low == builtLow && Windows == builtWin) return;
+            builtOn = want; built = raid; builtY = y; builtLow = low; builtWin = Windows;
             if (!want) { if (go != null) go.SetActive(false); return; }
             BuildFor(raid.District.Grid.W, raid.District.Grid.D, y, raid.Seed, low);
         }
@@ -58,12 +74,28 @@ namespace Hardlight.Runtime.Feel
                 mr.lightProbeUsage = LightProbeUsage.Off; mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
                 ground = Make("hl outskirts ground", GroundColour, 0);
                 cards = Make("hl outskirts cards", CardColour, FacadeKind);
-                mr.sharedMaterials = new[] { ground, cards };
+                wins = MakeWindows();
+                mr.sharedMaterials = new[] { ground, cards, wins };
             }
             go.SetActive(true);
         }
 
         static readonly int FacadeKindId = Shader.PropertyToID("_FacadeKind"), FacadeParamsId = Shader.PropertyToID("_FacadeParams");
+        static readonly int KitWinId = Shader.PropertyToID("_KitWin"), EmissionFromVertexId = Shader.PropertyToID("_EmissionFromVertex");
+
+        // The ribbons' material: DistrictView.Kit's glow recipe (vertex hue, the grey gain raw, the night schedule) with no atlas and no stipple.
+        static Material MakeWindows()
+        {
+            var sh = HlPalette.Lit;
+            if (sh == null) return null;
+            var m = new Material(sh) { name = "hl outskirts windows", enableInstancing = true };
+            m.SetColor("_BaseColor", Color.white); m.SetFloat("_UseVertexColor", 1f);
+            m.SetFloat(EmissionFromVertexId, 1f);
+            m.SetVector("_EmissionColor", new Vector4(KitMeshes.GlowGain, KitMeshes.GlowGain, KitMeshes.GlowGain, 1f));
+            m.SetFloat(KitWinId, 1f);
+            m.SetFloat("_SeeThrough", 0f); m.SetFloat("_Grime", 0f);
+            return m;
+        }
         static Material Make(string name, Color c, int kind)
         {
             var sh = HlPalette.Lit;
@@ -79,13 +111,16 @@ namespace Hardlight.Runtime.Feel
 
         // ---- the mesh (pure: tests build it without a scene)
 
-        static readonly List<Vector3> V = new List<Vector3>(4096), N = new List<Vector3>(4096);
-        static readonly List<int> G = new List<int>(64), C = new List<int>(8192);
+        static readonly List<Vector3> V = new List<Vector3>(16384), N = new List<Vector3>(16384);
+        static readonly List<Color32> Col = new List<Color32>(16384);
+        static readonly List<int> G = new List<int>(64), C = new List<int>(8192), Wn = new List<int>(16384);
+        static Color32 winHue;
 
-        /// Fills m with the skirt (submesh 0) and the cards (submesh 1); returns the triangle count.
+        /// Fills m with the skirt (submesh 0), the cards (submesh 1) and the window ribbons (submesh 2); returns the triangle count.
         public static int Fill(Mesh m, int w, int d, float y, int seed, bool low)
         {
-            V.Clear(); N.Clear(); G.Clear(); C.Clear();
+            V.Clear(); N.Clear(); G.Clear(); C.Clear(); Wn.Clear(); Col.Clear();
+            winHue = WinHue;
             float gy = y - 0.05f;   // a hair under the street: no fight with the district's own floor at the edge
             float o = SkirtOut;
             // the skirt: four trapezoids from the grid's rect out to the outer rect, normals up
@@ -94,22 +129,25 @@ namespace Hardlight.Runtime.Feel
             Quad(G, new Vector3(0, gy, d), new Vector3(-o, gy, d + o), new Vector3(w + o, gy, d + o), new Vector3(w, gy, d), Vector3.up);    // north
             Quad(G, new Vector3(-o, gy, -o), new Vector3(-o, gy, d + o), new Vector3(0, gy, d), new Vector3(0, gy, 0), Vector3.up);          // west
             uint h = (uint)seed * 2654435761u ^ 0x5bd1e995u;
-            Ring(ref h, w, d, gy, Ring1In, Ring1Out, Ring1Lo, Ring1Hi, 24f, 48f, 3f, 12f, !low);
-            if (!low) Ring(ref h, w, d, gy, Ring2In, Ring2Out, Ring2Lo, Ring2Hi, 30f, 70f, 6f, 20f, true);
+            // the windows hash on their own stream, so the cards' layout (and its tests) stays what it was
+            uint hw = (uint)seed * 0x9E3779B1u ^ 0x2f6b3c1du; if (hw == 0) hw = 1;
+            Ring(ref h, ref hw, w, d, gy, Ring1In, Ring1Out, Ring1Lo, Ring1Hi, 24f, 48f, 3f, 12f, !low, 1);
+            if (!low) Ring(ref h, ref hw, w, d, gy, Ring2In, Ring2Out, Ring2Lo, Ring2Hi, 30f, 70f, 6f, 20f, true, 2);
+            while (Col.Count < V.Count) Col.Add(new Color32(255, 255, 255, 255));   // the skirt and cards: white (their materials ignore it)
             m.Clear();
             m.indexFormat = V.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
-            m.SetVertices(V); m.SetNormals(N);
-            m.subMeshCount = 2;
-            m.SetTriangles(G, 0, false); m.SetTriangles(C, 1, false);
+            m.SetVertices(V); m.SetNormals(N); m.SetColors(Col);
+            m.subMeshCount = Draws;
+            m.SetTriangles(G, 0, false); m.SetTriangles(C, 1, false); m.SetTriangles(Wn, 2, false);
             m.RecalculateBounds();
-            return (G.Count + C.Count) / 3;
+            return (G.Count + C.Count + Wn.Count) / 3;
         }
 
         static float Next(ref uint h) { h ^= h << 13; h ^= h >> 17; h ^= h << 5; return (h & 0xffffff) / 16777216f; }
 
         // Cards along the four sides of the rect grown by [inner, outer]: north and south run the full grown width (they close the corners),
         // east and west the grid's depth.
-        static void Ring(ref uint h, int w, int d, float y, float inner, float outer, float lo, float hi, float wLo, float wHi, float gLo, float gHi, bool steps)
+        static void Ring(ref uint h, ref uint hw, int w, int d, float y, float inner, float outer, float lo, float hi, float wLo, float wHi, float gLo, float gHi, bool steps, int floorStep)
         {
             for (int side = 0; side < 4; side++)
             {
@@ -131,12 +169,47 @@ namespace Hardlight.Runtime.Feel
                         default: x0 = w + off; x1 = w + off + cd; z0 = a; z1 = b; break;   // east
                     }
                     Box(x0, x1, y, y + ch, z0, z1);
+                    if (Windows) Ribbons(ref hw, side, x0, x1, z0, z1, y, y + ch, floorStep);
                     if (steps && Next(ref h) < 0.3f && ch + 12f <= MaxHeight)
                     {
                         float ix = (x1 - x0) * 0.22f, iz = (z1 - z0) * 0.22f;
                         Box(x0 + ix, x1 - ix, y + ch, y + Mathf.Min(MaxHeight, ch + Mathf.Lerp(8f, 24f, Next(ref h))), z0 + iz, z1 - iz);
                     }
                     a = b + Mathf.Lerp(gLo, gHi, Next(ref h));
+                }
+            }
+        }
+
+        // The window ribbons on a card's face toward the city (south side: its +z face; north: -z; west: +x; east: -x): per floor (every
+        // floorStep-th), runs of 1 to 4 bays with gaps of 0 to 2, each run one quad with its own lit roll. Bays on the world 4.2 m grid.
+        static void Ribbons(ref uint hw, int side, float x0, float x1, float z0, float z1, float y0, float y1, int floorStep)
+        {
+            bool alongX = side < 2;
+            float a0 = alongX ? x0 : z0, a1 = alongX ? x1 : z1;
+            float face = side == 0 ? z1 + WinProud : side == 1 ? z0 - WinProud : side == 2 ? x1 + WinProud : x0 - WinProud;
+            Vector3 n = side == 0 ? Vector3.forward : side == 1 ? Vector3.back : side == 2 ? Vector3.right : Vector3.left;
+            int b0 = Mathf.CeilToInt((a0 + 1.5f) / WinBay), b1 = Mathf.FloorToInt((a1 - 1.5f) / WinBay);   // whole bays 1.5 m in from the corners
+            if (b1 - b0 < 1) return;
+            int f0 = Mathf.CeilToInt((y0 + WinFirst) / WinFloor), f1 = Mathf.FloorToInt((y1 - 3f) / WinFloor);
+            for (int f = f0; f < f1; f += floorStep)
+            {
+                float ys = f * WinFloor + WinSill, yh = f * WinFloor + WinHead;
+                for (int b = b0 + (int)(Next(ref hw) * 3f); b < b1;)
+                {
+                    int len = Mathf.Min(1 + (int)(Next(ref hw) * 4f), b1 - b);
+                    float rr = Next(ref hw);
+                    byte roll = HlLook.KitRollAlpha(Next(ref hw) < WinDark ? 61 + (int)(rr * 38f) : (int)(rr * 100f));   // a dark office: over the night's 60
+                    var c = winHue; c.a = roll;
+                    float s = b * WinBay + 0.5f, e = (b + len) * WinBay - 0.5f;
+                    Vector3 p0, p1, p2, p3;
+                    if (alongX) { p0 = new Vector3(s, ys, face); p1 = new Vector3(s, yh, face); p2 = new Vector3(e, yh, face); p3 = new Vector3(e, ys, face); }
+                    else { p0 = new Vector3(face, ys, s); p1 = new Vector3(face, yh, s); p2 = new Vector3(face, yh, e); p3 = new Vector3(face, ys, e); }
+                    // wind toward n: Quad wants a, b, c, d clockwise seen from n's side
+                    if (Vector3.Dot(Vector3.Cross(p1 - p0, p2 - p0), n) < 0f) { var t = p1; p1 = p3; p3 = t; }
+                    while (Col.Count < V.Count) Col.Add(new Color32(255, 255, 255, 255));
+                    Quad(Wn, p0, p1, p2, p3, n);
+                    Col.Add(c); Col.Add(c); Col.Add(c); Col.Add(c);
+                    b += len + (int)(Next(ref hw) * 3f);
                 }
             }
         }
@@ -165,6 +238,7 @@ namespace Hardlight.Runtime.Feel
             if (mesh != null) Destroy(mesh);
             if (ground != null) Destroy(ground);
             if (cards != null) Destroy(cards);
+            if (wins != null) Destroy(wins);
         }
     }
 }

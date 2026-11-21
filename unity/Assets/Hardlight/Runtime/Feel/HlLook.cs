@@ -48,7 +48,9 @@ namespace Hardlight.Runtime.Feel
         public const float KitWinDayGain = 0.3f, KitBandDayGain = 0.5f, KitAmberBlue = 6f;
         /// Fix round W (final captures, high night: the sawtooth north lights were the brightest thing in the frame): a lit pane whose face
         /// looks up (normal y over KitUpNy: the north light's glazed head, KitMeshes.Cap) glows at KitNorthGain, its lit albedo at KitNorthAlbedo.
-        public const float KitUpNy = 0.3f, KitNorthGain = 0.5f, KitNorthAlbedo = 0.6f;
+        /// Look pass 2026-11-21 (sawtooth glare: at night every hall roof read as one sheet of yellow from above): the threshold drops to
+        /// 0.1 so the steep glazing counts too (walls are 0), the glow to 0.2 and the lit albedo to 0.3, so a lit roof is a warm line in the grade.
+        public const float KitUpNy = 0.1f, KitNorthGain = 0.2f, KitNorthAlbedo = 0.3f;
         public const byte KitAlwaysLit = 255;
         /// The vertex alpha for a pane whose roll is 0..99 (KitPlan.LitRoll): 0..251, so roll r reads back as r / 100 in the shader.
         public static byte KitRollAlpha(int roll) => (byte)Mathf.Clamp(Mathf.RoundToInt(Mathf.Clamp(roll, 0, 99) * 2.54f), 0, 254);

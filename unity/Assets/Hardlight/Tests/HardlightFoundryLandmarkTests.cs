@@ -81,6 +81,39 @@ namespace Hardlight.Tests
             }
         }
 
+        // Look pass 2026-11-21 (tech-artist): the landing lip draws as a plate flush with the deck top. The bridge replaces the lip's Rust body
+        // (every row under the deck course) and keeps its 1 m Ochre deck course; `LipPlate` off is the whole lip box as before.
+        [Test]
+        public void TheBridgeReplacesTheLipBody_KeepsItsDeckCourse_AsAPlateFlushWithTheDeck()
+        {
+            int seed = 0; FoundryLevel f = null;
+            for (int s = 1; s <= Seeds && seed == 0; s++) { var t = FoundryGen.Generate(s); if (t.Bridge.Built && t.Bridge.Lip.W > 0) { seed = s; f = t; } }
+            if (seed == 0) Assert.Inconclusive("no seed of 1 to 60 has a landing lip");
+            var g = f.Level.Grid; var b = f.Bridge; int G = FoundryLandmarks.G;
+            bool old = FoundryLandmarks.LipPlate;
+            try
+            {
+                FoundryLandmarks.LipPlate = true;
+                var br = FoundryLandmarks.Place(f, g).Find(l => l.Kind == LandmarkKind.ConveyorBridge);
+                var cells = new HashSet<int>(FoundryLandmarks.Cells(br, g));
+                int body = 0, course = 0;
+                for (int y = G + b.Bottom; y < G + b.Top; y++)
+                    for (int z = b.Lip.Z0; z < b.Lip.Z1; z++)
+                        for (int x = b.Lip.X0; x < b.Lip.X1; x++)
+                        {
+                            int i = g.Index(x, y, z); if (g.Get(x, y, z) == 0) continue;
+                            if (y == G + b.Top - 1) { Assert.IsFalse(cells.Contains(i), $"seed {seed}: the deck course ({x},{y},{z}) stays: the plate"); course++; }
+                            else { Assert.IsTrue(cells.Contains(i), $"seed {seed}: the lip body ({x},{y},{z}) is replaced"); body++; }
+                        }
+                Assert.Greater(body, 0, "the lip has a body"); Assert.Greater(course, 0, "and a deck course flush with the bridge deck");
+                Assert.IsTrue(br.Foot.Contains(b.Lip.X0, b.Lip.Z0) && br.Foot.Contains(b.Lip.X1 - 1, b.Lip.Z1 - 1), "the footprint takes the lip in");
+                FoundryLandmarks.LipPlate = false;
+                var br0 = FoundryLandmarks.Place(f, g).Find(l => l.Kind == LandmarkKind.ConveyorBridge);
+                foreach (int i in FoundryLandmarks.Cells(br0, g)) { int x = i % g.W, z = (i / g.W) % g.D; Assert.IsFalse(b.Lip.Contains(x, z), "off: the lip box as before"); }
+            }
+            finally { FoundryLandmarks.LipPlate = old; }
+        }
+
         static bool Inside(Rect2 a, Rect2 b) => a.X0 >= b.X0 && a.Z0 >= b.Z0 && a.X1 <= b.X1 && a.Z1 <= b.Z1;
 
         // ---- the meshes

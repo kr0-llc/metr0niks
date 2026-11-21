@@ -242,17 +242,17 @@ Shader "Hardlight/InkLit"
                 if (_KitWin > 0.5)
                 {
                     float kr = i.color.a >= 0.998 ? -1.0 : i.color.a * (255.0 / 254.0);
-                    // fix round W: an upward glow face is the sawtooth north light's glazed head (KitMeshes.Cap; from above it outshone
-                    // the street): half the glow, a darker lit albedo; amber (furnace band, windows) vs shop neon by the vertex hue
+                    // fix round W and the look pass: an upward or sloped glow face is the sawtooth north light (KitMeshes.Cap; from above it outshone
+                    // the street, then read as one yellow sheet at night): a fifth of the glow, a darker lit albedo; amber vs shop neon by the vertex hue
                     float kAmber = step(i.color.b * 6.0, i.color.r);
-                    float kUp = step(0.3, n.y) * kAmber;
+                    float kUp = step(0.1, n.y) * kAmber;
                     float kShare = lerp(0.16, 0.60, saturate(_HlNeon.x));
                     float kOn = saturate((kShare - kr) / 0.01);
                     float3 kWarm = lerp(float3(1, 1, 1), float3(1.0, 0.8, 0.6), step(0.7, frac(kr * 7.31)) * step(0.0, kr));   // some rooms a warmer lamp
-                    albedo = lerp(float3(0.07, 0.075, 0.1), albedo * kWarm * lerp(1.0, 0.6, kUp), kOn);
+                    albedo = lerp(float3(0.07, 0.075, 0.1), albedo * kWarm * lerp(1.0, 0.3, kUp), kOn);
                     // by day a lit window glows at 0.3 and the furnace band at 0.5 (fix round W: the day pass read as lit windows), shop neon whole
                     float kDay = kr >= 0.0 ? 0.3 : lerp(1.0, 0.5, kAmber);
-                    kitE = kWarm * (kOn * lerp(kDay, 1.2, saturate(_HlNeon.x)) * lerp(1.0, 0.5, kUp));
+                    kitE = kWarm * (kOn * lerp(kDay, 1.2, saturate(_HlNeon.x)) * lerp(1.0, 0.2, kUp));
                 }
                 float w = InkFbm3(ws * _WashScale);
                 float rim = smoothstep(0.28, 0.48, w) * (1 - smoothstep(0.48, 0.56, w));
@@ -302,7 +302,9 @@ Shader "Hardlight/InkLit"
                         float3 glassCol = lerp(albedo * fo.glass, fo.glass * 0.55, 0.45);
                         albedo = lerp(albedo, glassCol, fo.win * fade * 0.85);
                         float k7f = frac(cr * 7.3);
-                        winGlow += fo.win * fade * step(0.84, k7f) * (k7f > 0.95 ? float3(1.0, 0.31, 0.6) : (k7f > 0.91 ? float3(0.27, 0.88, 1.0) : float3(1.0, 0.78, 0.5))) * (1.0 - smoothstep(0.0, 0.5, _HlNeon.x));
+                        // day cells on walls only (_SeeThrough 1), as the night rooms below: HlOutskirts' slabs (_SeeThrough 0) carry their own
+                        // scheduled window ribbons, so their facade no longer lights pink and cyan cells by day and none at night (look pass 2026-11-21)
+                        winGlow += fo.win * fade * step(0.5, _SeeThrough) * step(0.84, k7f) * (k7f > 0.95 ? float3(1.0, 0.31, 0.6) : (k7f > 0.91 ? float3(0.27, 0.88, 1.0) : float3(1.0, 0.78, 0.5))) * (1.0 - smoothstep(0.0, 0.5, _HlNeon.x));
                         if (_HlNeon.x > 0.001)
                             winGlow += fo.win * step(0.5, _SeeThrough) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x, distC, _HlNeon.x);
                         albedo = lerp(albedo, ink, saturate(fo.lines * fade));
