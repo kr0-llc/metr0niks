@@ -325,6 +325,69 @@ namespace Hardlight.Tests
             Assert.IsTrue(NetHost.DevSetup(new RaidSetup { Move = HlMoveTune.Default.With(m => m.GunRange = 100f) }));
         }
 
+        // ---- GDD-D154 (protocol 29), q-crack-coop: the room plays at the highest campaign meter among its pilots; the host's retry hold rides too
+
+        [Test]
+        public void Setup_CarriesCrackStartAndCrackHold_AndBuildsWithThem()
+        {
+            var s = new RaidSetup { Seed = 4242, DistrictSeed = HlTune.Seed, Level = 2, Players = 1, Loadouts = new[] { Loadout.Starter() }, CrackStart = 2800, CrackHold = 1550 };
+            var back = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
+            Assert.AreEqual(2800, back.CrackStart); Assert.AreEqual(1550, back.CrackHold);
+            Assert.IsNull(back.Rules, "the meter is not in the wire rules");
+            Assert.IsFalse(NetHost.DevSetup(back), "a meter never makes a dev room");
+            var r = back.Build();
+            Assert.AreEqual(2800, r.Rules.CrackStart); Assert.AreEqual(1550, r.Rules.CrackHold); Assert.AreEqual(2800, r.CrackdownStart);
+            Assert.AreEqual(2800, back.NewLog().Rules.CrackStart, "the log builds the same raid");
+            var plain = new RaidSetup { Seed = 1, Players = 1, Level = 1, Loadouts = new[] { Loadout.Starter() } };
+            Assert.AreEqual(-1, plain.CrackHold); Assert.IsNull(plain.RulesFor(), "no meter, no hold: the wire rules as they are");
+        }
+
+        [Test]
+        public void Setup_ACrackStartOutOfRange_IsRefused()
+        {
+            var s = new RaidSetup { Seed = 1, DistrictSeed = HlTune.Seed, Level = 1, Players = 1, Loadouts = new[] { Loadout.Starter() }, CrackStart = CampaignSave.MaxCrackdown + 1 };
+            Assert.Throws<System.IO.InvalidDataException>(() => new R(new W(MsgKind.Start).Setup(s).Done()).Setup());
+        }
+
+        [Test]
+        public void RoomCrack_IsTheHighestConnectedPilotsMeter()
+        {
+            var rig = new Rig(new NetConfig { Countdown = 0.2 });
+            rig.Host.SetLocal("Host", 1, 5, Loadout.Starter(), 1200);
+            var c = rig.Add(); c.SetLocal("Guest tok1", 1, 5, Loadout.Starter(), 3100); rig.Run(0.5);
+            Assert.AreEqual(3100, rig.Host.RoomCrack(), "the guest's meter is higher");
+            rig.Host.SetLocalCrack(4000); Assert.AreEqual(4000, rig.Host.RoomCrack());
+            rig.Host.CrackHold = 900;
+            rig.StartRaid();
+            Assert.AreEqual(4000, rig.Host.Setup.CrackStart); Assert.AreEqual(4000, rig.SetupOf[c].CrackStart, "the guest reads it off the wire");
+            Assert.AreEqual(900, rig.SetupOf[c].CrackHold, "the host's retry hold");
+        }
+
+        [Test]
+        public void RoomCrack_IgnoresADisconnectedPilot()
+        {
+            var rig = new Rig(new NetConfig { Countdown = 0.2 });
+            rig.Host.SetLocal("Host", 1, 5, Loadout.Starter(), 500);
+            var c = rig.Add(); c.SetLocal("Guest tok1", 1, 5, Loadout.Starter(), 9000); rig.Run(0.5);
+            Assert.AreEqual(9000, rig.Host.RoomCrack());
+            foreach (var p in rig.Host.Pilots) if (p.Slot != 0) p.Connected = false;
+            Assert.AreEqual(500, rig.Host.RoomCrack());
+        }
+
+        [Test]
+        public void AHostAndAGuestAt2000_HashAlike_Over600Ticks()
+        {
+            var rig = new Rig(new NetConfig { Countdown = 0.2 });
+            rig.Host.SetLocal("Host", 1, 5, Loadout.Starter(), 2000);
+            var c = rig.Add(); c.SetLocal("Guest tok1", 1, 5, Loadout.Starter(), 2000); rig.Run(0.5);
+            rig.StartRaid();
+            Assert.AreEqual(2000, rig.SetupOf[c].CrackStart);
+            Assert.IsTrue(rig.RunUntil(() => rig.Raids[rig.Host].Tick >= 600 && rig.Raids[c].Tick >= 600, 20), "600 ticks on both");
+            Assert.AreEqual(2, rig.Raids[rig.Host].CrackdownTier, "tier 2 from the start");
+            AssertSameHashes(rig, rig.Host, c, 5);
+            Assert.AreEqual(0, rig.Desyncs);
+        }
+
         [Test]
         public void Lobby_AMessageWithoutTheOpFields_ReadsAsNoOp()
         {
@@ -784,7 +847,7 @@ namespace Hardlight.Tests
             var inp = PilotInput.Make(0.5f, 0, 10, 2, 10, PilotInput.Fire).WithDev((byte)(DevOps.Set | DevOps.God | DevOps.InfAmmo), DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Walker, true, 5));
             var back = new R(new W(MsgKind.Input).Input(inp).Done()).Input();
             Assert.AreEqual(inp, back); Assert.AreEqual(inp.DevArg, back.DevArg);
-            Assert.AreEqual(28, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), the boss switch bit another (8), DetMath and the fingerprint another (9), the Warden another (10), the mission tune and the raid spec another (11)");
+            Assert.AreEqual(29, HlBuild.Protocol, "29 the campaign Crackdown in PilotSet and Setup (GDD-D154), a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), the boss switch bit another (8), DetMath and the fingerprint another (9), the Warden another (10), the mission tune and the raid spec another (11)");
         }
 
         // ---- protocol 9: the DetMath fingerprint in the join payload (TDD-D36)
@@ -969,7 +1032,7 @@ namespace Hardlight.Tests
             rig.Run(0.5);
             bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
             Assert.IsTrue(rejected, "a build without the flag bytes is refused"); Assert.AreEqual(1, rig.Host.Pilots.Count);
-            Assert.AreEqual(28, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
+            Assert.AreEqual(29, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
         }
 
         // ---- protocol 7: the Ext byte (Use, E held: start the boss at the extraction point, GDD-D101)
