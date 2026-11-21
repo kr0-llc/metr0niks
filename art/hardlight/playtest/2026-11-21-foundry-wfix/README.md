@@ -53,11 +53,11 @@ It is the flank shed's kit wall seen from inside, not a stray object. The render
 
 ## Final photo-mode walkthrough
 
-`foundry-wfix-photo-walkthrough.mp4`: 79.7 s, 1280x720, 30 fps, H.264 (crf 23, preset slow), 25.6 MB, one video stream and no audio stream (ffprobe).
+`foundry-wfix-photo-walkthrough.mp4`: 83.6 s, 1280x720, 30 fps, H.264 (crf 23, preset slow), 25.8 MB, one video stream and no audio stream (ffprobe).
 
-- **Build:** branch `claude/foundry-walkthrough-fixes` at `181eb439` (pass 3: Strike beacon shaft drawn after ink and fog, terminal ring hidden in photo mode). Unity 6000.6.5f1 Editor, `HardlightRaid.unity`, play mode, game view 1920x1080 scaled to 720p; stills scaled to 1280 wide (JPEG q~85). The in-game build stamp (seen only with `photo off`) still reads `2026-11-21.e857e279 editor`, not the tip hash.
-- **Settings:** `strike 4242`, then `clear; god on; freeze on; hud off; photo on; look kit on; look night 1; look rain on`; day pass `look night 0; look rain off`. Looks were switched between batches with `unity command eval` (`HlDev.Run`), never inside the recorder. Audio muted (`EditorUtility.audioMasterMute`), save in a temp folder. Same method as above: temporary recorder MonoBehaviour (deleted), Hermite spline, `Time.captureFramerate = 30`, 40-frame hold per shot before capture, one batch per shot, ffmpeg stitch.
-- **Pause guard:** an empty `HlRunner.ScriptedInput` was set for the session, because losing Editor focus pauses a solo raid (`HlGame.OnApplicationFocus`) and put the PAUSED card into a first take of the tower shot.
+- **Build:** branch `claude/foundry-walkthrough-fixes` at `562d46a4` (pass 3: the conveyor bridge lip drawn as a deck plate with knee brackets; the rest as in `882a5a1d`). Unity 6000.6.5f1 Editor, `HardlightRaid.unity`, play mode, game view 1920x1080 scaled to 720p; stills scaled to 1280 wide (JPEG q~85).
+- **Settings:** `strike 4242`, then `clear; god on; freeze on; hud off; photo on; look kit on; look night 1; look rain on`; day pass `look night 0; look rain off`. Looks were switched between batches with `unity command script eval` (`HlDev.Run`), never inside the recorder. Audio muted (`EditorUtility.audioMasterMute`), Editor sandbox save. Free camera (`HlRunner.CameraFree`) posed from render-pipeline callbacks run by `script eval_file` (no asset written), Hermite spline, `Time.captureFramerate = 30`, 40-frame hold per shot before capture, one batch per shot, ffmpeg stitch.
+- **Pause guard:** an empty `HlRunner.ScriptedInput` was set for the session, because losing Editor focus pauses a solo raid (`HlGame.OnApplicationFocus`).
 
 | Time | Shot | Camera route |
 | --- | --- | --- |
@@ -65,19 +65,20 @@ It is the flank shed's kit wall seen from inside, not a stray object. The render
 | 10.6-18.6 s | Descent onto the pod pad and Uplink terminal | (420, 120, 250) to (488, 34, 318), looking at (512, 0, 352) |
 | 18.6-26.6 s | H4 housing row, street level | (194, 6.4, 28.6) to (214, 6.5, 23.5) |
 | 26.6-35.6 s | Main avenue north | x 273.7, z 55 to 150, 7.8 m up |
-| 35.6-44.6 s | Canyon street, rise to the conveyor bridge lip | (278.5, 8, 179.5) to (290, 36, 216) |
-| 44.6-52.6 s | Smelter, stack and cooling towers | (178, 20, 263) to (172, 34, 270): z >= 263 throughout, outside the flank shed |
-| 52.6-57.6 s | Cooling tower close | (190, 30, 318) rising to 40 m |
-| 57.6-63.6 s | Climb out toward the Uplink spire | (300, 60, 300) to (380, 110, 330) |
-| 63.6-79.7 s | Day: avenue, then canyon street to the lip | as the night shots |
+| 35.6-44.6 s | Canyon street, rise past the conveyor bridge to its lip | (278.5, 8, 179.5) via (281, 13, 200) to (290, 36, 216) |
+| 44.6-48.6 s | Conveyor lip pass (new) | (294, 33, 211) to (318, 33, 211), looking at the lip (306, 26.5, 197) |
+| 48.6-56.6 s | Smelter, stack and cooling towers | (178, 20, 263) to (172, 34, 270): z >= 263 throughout |
+| 56.6-61.6 s | Cooling tower close | (190, 30, 318) rising to 40 m |
+| 61.6-67.6 s | Climb out toward the Uplink spire | (300, 60, 300) to (380, 110, 330) |
+| 67.6-83.6 s | Day: avenue, then canyon street to the lip | as the night shots |
 
-**Route changes:** the stack shot starts at the README's safe pose (178, 20, 263), euler about (-8, 4, 0), and never goes below z 263, so the flank shed's culled walls and the striped mast are gone. The descent now goes to the terminal pad (512, 352) instead of the scale house, to show photo mode on the pad. The housing dolly is shortened to 20 m so the camera no longer brushes the end wall. The first 10 frames of the orbit (a cyan fog frame after the look switch) are cut.
+**Route changes:** a 4 s lip pass was added after the canyon rise: the camera crosses over the bridge's north end beside the deck, outside the hall (a first take from z 188 sat inside the hall, whose single-sided walls culled). Everything else as before (stack at z >= 263, 20 m housing dolly, orbit starts after the hold).
 
-**Stills:**
+**Stills:** (only the lip still is re-shot at `562d46a4`; the others are from `181eb439`)
 
 - `final-beacon-night.jpg` (`photo off`, camera (82, 34, 338) looking up at (110, 60, 372)): the smelter beacon shaft is clean white against the night sky and over the skyline, not fog-tinted and not painted over by the ink or the outskirts. The shaft reads as stacked capsules (gaps between segments), and the cyan diamond marker sits on it.
-- `final-lip-night.jpg` (290, 36, 216) to (306, 27, 198): still wrong. The lip plate draws as a short orange box offset up and to the right of the deck end, stuck on the hall wall, with a visible gap between the deck end and the wall; it does not read as a landing flush with the deck.
+- `final-lip-night.jpg` (290, 36, 216) to (306, 27, 198), re-shot at `562d46a4`: better, not fixed. The lip now has a deck plate and knee brackets, so it reads as fixed to the hall wall rather than a floating crate, but the plate still sits about a metre above the deck top and off to the right of the deck end; the deck stops short of it, so it is not one flush landing (also 44.6-48.6 s in the video).
 - `final-pad-photo.jpg` (`photo on`, (478, 58, 300) to (512, 2, 360)): no pink ring and no red dashed ring (the mech's red dashed ring is also gone with `photo on` at the spawn, checked, not kept). A thin dark square frame stays round the terminal base. The pad disc is still a flat pale grey with a stair-stepped edge.
 - `final-stack-night.jpg` (178, 20, 263): no mast, no black line; stack, smelter and towers read cleanly.
 
-**Still wrong in the video:** the conveyor lip (above), the flat pale pad disc, the power cables cross the lens at close range in the canyon rise (35-40 s and 64-70 s), the cartoon cloud blobs by day, and the outskirts slabs look flat and dark in the climb-out (58-63 s).
+**Still wrong in the video:** the conveyor lip plate proud of and offset from the deck end (above; 41-48 s, 81-83 s); the flat pale pad disc with a stair-stepped edge, which fills the frame at the end of the descent (15-18 s) and in the climb-out; the power cables cross the lens at close range in the canyon rise (35-39 s and 75-79 s); the cartoon cloud blobs by day; the outskirts slabs look flat and dark in the climb-out (62-67 s). No PAUSED card, HUD, rings or beacons seen.
