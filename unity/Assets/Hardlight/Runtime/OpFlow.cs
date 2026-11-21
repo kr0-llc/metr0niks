@@ -325,8 +325,8 @@ namespace Hardlight.Runtime
         // for the same raid (op and step; op 0 is a climb room, marked -1). Extracted: the pilot counts as extracted and down (GDD-D136): the op
         // moves on, nothing is banked; a climb raid banks nothing and keeps the level. Lost: the raid is lost (Lost: this pilot's own op step
         // loses the op; another pilot's op or a climb raid is the climb's death). False (nothing changed) when there is no mark or it is
-        // another raid's. note says what happened (the toast).
-        public static bool RoomEnd(Campaign c, byte end, int op, int step, out string note)
+        // another raid's. crack: the room's end meter, taken on an extract (EndCrack). note says what happened (the toast).
+        public static bool RoomEnd(Campaign c, byte end, int op, int step, int crack, out string note)
         {
             note = null;
             var save = c?.Save;
@@ -345,6 +345,7 @@ namespace Hardlight.Runtime
                 return true;
             }
             if (!s.IsOp) { save.InRaid = false; note = "Your team extracted while you were cut off: nothing banked."; return true; }
+            c.EndCrack(s.OpId, crack);   // round 5: the mission's end meter, as for a pilot who stayed (only this pilot's own op takes it, never lower)
             var res = new RaidResult { MaxArmor = c.MaxArmorNow(), ArmorEnd = 1f, OpId = s.OpId, OpStep = s.Step, Kind = s.Kind, Present = true, Coop = true };
             Extracted(c, s, res, false, out var why);
             save.InRaid = false;

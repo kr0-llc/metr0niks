@@ -52,7 +52,7 @@ namespace Hardlight.Runtime
         bool PrepareSoloDrop(out OpStamp stamp)
         {
             stamp = OpStamp.None;
-            if (Campaign != null && Campaign.CoopEndPending) { Campaign.ResolveInterrupted(); Save(Campaign.Save); Toast = "Your cut-off co-op mission counts as lost."; }   // round 4: never rejoined, so a solo raid resolves it first
+            ResolveHeldCoop();   // round 4: never rejoined, so a solo raid resolves it first
             if (DevClimb) { RaidOp = OpStamp.None; return true; }   // the dev climb raid (H2)
             var d = OpFlow.SoloDrop(Campaign, PendingSeed, out stamp);   // the roll, never a typed seed, becomes the seed base (EX-6)
             if (d == OpFlow.Drop.CityMap) { RaidOp = OpStamp.None; ShowCityMap(); return false; }
@@ -114,26 +114,35 @@ namespace Hardlight.Runtime
 
         /// <summary>GDD-D158 round 4 (EX-1, EX-2): applies the host's recorded result of this pilot's last raid in the room (OpFlow.RoomEnd) to
         /// the in-raid mark a drop or a crash left, saves, and says so. False when it did not match this pilot's mark.</summary>
-        public bool ApplyRoomEnd(byte end, int op, int step)
+        public bool ApplyRoomEnd(byte end, int op, int step, int crack = 0)
         {
-            if (Campaign == null || !OpFlow.RoomEnd(Campaign, end, op, step, out var note)) return false;
+            if (Campaign == null || !OpFlow.RoomEnd(Campaign, end, op, step, crack, out var note)) return false;
             Save(Campaign.Save);
             Toast = note;
             if (Link != null) Link.Toasts.Push(note, NetLink.Now, end == NetHost.EndLost);
             return true;
         }
         // Takes the result the host sent on this pilot's Welcome, if any, and applies it. True when it changed the save.
-        bool TakeRoomEnd() { var cl = Link != null ? Link.Client : null; return cl != null && cl.TakeRoomEnd(out var e, out var op, out var st) && ApplyRoomEnd(e, op, st); }
+        bool TakeRoomEnd() { var cl = Link != null ? Link.Client : null; return cl != null && cl.TakeRoomEnd(out var e, out var op, out var st, out var cr) && ApplyRoomEnd(e, op, st, cr); }
+
+        /// <summary>Round 4/5: a held co-op mark the pilot never rejoined for (kr0: a crash is a wipe) is resolved as lost before a solo
+        /// drop, a pick on the city map or leaving the op. True when it resolved one.</summary>
+        public bool ResolveHeldCoop()
+        {
+            if (Campaign == null || !Campaign.CoopEndPending) return false;
+            Campaign.ResolveInterrupted(); Save(Campaign.Save); Toast = "Your cut-off co-op mission counts as lost.";
+            return true;
+        }
 
         // The host's side: how the room's raid ended, for a guest who dropped or crashed and rejoins (NetHost.RecordEnd). Before EndRaid.
-        void RecordRoomEnd(byte end) { if (run != null && run.NetLive && Link != null && Link.Host != null) Link.Host.RecordEnd(end); }
+        void RecordRoomEnd(byte end) { if (run != null && run.NetLive && Link != null && Link.Host != null) Link.Host.RecordEnd(end, run.Raid != null ? run.Raid.CrackdownPts : 0); }
 
         /// <summary>GDD-D158 (4), exploit-hunter EX-1: a mission someone else ended (the host left, the room ended without this pilot): no death,
         /// no loss and no meter: this pilot's op stays as it was at the mission's start. The in-raid mark clears so a restart is no crash.</summary>
         public void KeepOpAfterRoomEnd()
         {
             if (Campaign == null) return;
-            Campaign.Save.InRaid = false; Save(Campaign.Save);
+            Campaign.Save.InRaid = false; Campaign.Save.InRaidCoop = false; Save(Campaign.Save);   // round 5: both marks together
         }
 
         // After run.Restart (solo) or the net start: the carried armour (solo only).
@@ -220,6 +229,7 @@ namespace Hardlight.Runtime
         /// City map: start or resume op id (one op at a time: another op in progress must be left first). Null, or why not.
         public string PickOp(int id)
         {
+            ResolveHeldCoop();   // round 5: a held co-op mark never blocks the map (StartOp refuses in a raid)
             var p = Campaign.Progress;
             bool resume = p != null && p.InOp && p.Op == id;   // the op in progress plays on from its step: StartOp would rewind it to the checkpoint
             if (Ops.Get(id) != null && !Ops.DistrictBuilt(Ops.Get(id).District)) return OpFlow.NotBuiltLine(id);   // GDD-D153 (1): never resume an op whose district is not built (a hand-made code)
@@ -233,7 +243,7 @@ namespace Hardlight.Runtime
         }
 
         /// City map: leave the op in progress (plan 16.11). Null, or why not.
-        public string LeaveCurrentOp() { var err = Campaign.LeaveOp(); if (err == null) Save(Campaign.Save); return err; }
+        public string LeaveCurrentOp() { ResolveHeldCoop(); var err = Campaign.LeaveOp(); if (err == null) Save(Campaign.Save); return err; }
 
         /// Rest stop: move on to the next step and drop into it.
         public string ContinueFromRestStop()
