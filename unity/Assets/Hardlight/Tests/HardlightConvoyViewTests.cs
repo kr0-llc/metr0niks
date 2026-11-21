@@ -231,6 +231,15 @@ namespace Hardlight.Tests
             Assert.That(v.Hud.Shown, Is.False, "no strip once the raid is over");
         }
 
+        // playtest 2026-11-21: a pilot who wanders off a quiet truck gets the edge arrow back to it, not only when it is shot
+        [Test] public void TruckArrow_LeadsBackWheneverEveryoneIsFar_UntilTheDelivery()
+        {
+            Assert.That(MissionHudText.ArrowDue(true, true, false), Is.True, "under fire");
+            Assert.That(MissionHudText.ArrowDue(false, true, false), Is.True, "quiet, but everyone is far");
+            Assert.That(MissionHudText.ArrowDue(false, false, false), Is.False, "a pilot is with it");
+            Assert.That(MissionHudText.ArrowDue(false, true, true), Is.False, "delivered: the exit matters now");
+        }
+
         [Test] public void Bark_NeedsAHitAndEveryoneFar_AtMostOncePerSixSeconds()
         {
             Assert.That(MissionHudText.BarkDue(0.5f, true, 99f), Is.True);

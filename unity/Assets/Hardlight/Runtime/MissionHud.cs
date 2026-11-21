@@ -107,6 +107,9 @@ namespace Hardlight.Runtime.Mission
         /// The bark: a hit in the last HitWindow s, every living mech more than FarMetres away, and none in the last BarkEvery s.
         public static bool BarkDue(float sinceHit, bool allFar, float sinceBark) => sinceHit <= HitWindow && allFar && sinceBark >= BarkEvery;
 
+        /// The edge arrow to the truck: while it barks (red), and whenever every living pilot is far from it before the delivery (cyan).
+        public static bool ArrowDue(bool barking, bool allFar, bool delivered) => barking || (allFar && !delivered);
+
         /// True when every living mech is more than FarMetres from the truck.
         public static bool AllFar(Raid r)
         {
@@ -138,7 +141,7 @@ namespace Hardlight.Runtime.Mission
     {
         Canvas canvas; RectTransform root, strip, barkRoot, arrow;
         Text title, chipText, barkText, toast, stopWord, truckWord;
-        Image plate, chip, progTrack, progFill, armTrack, armFill, track, marker;
+        Image plate, chip, progTrack, progFill, armTrack, armFill, track, marker, arrowImg;
         readonly Image[] stamp = new Image[MissionHudText.Stamps];
         readonly int[] stampShown = new int[MissionHudText.Stamps];
         float prog, shownProg = -1f, shownArm = -1f, clock, hitAt = -99f, barkAt = -99f, toastT, flashT, sinceHit = 99f;
@@ -201,7 +204,7 @@ namespace Hardlight.Runtime.Mission
             barkText = HlUi.Label(barkRoot, "TRUCK UNDER FIRE", 34, Feel.HlPalette.GovGlow, Vector2.zero, new Vector2(500f, 44f), TextAnchor.MiddleCenter, true, 2.5f);
             barkRoot.gameObject.SetActive(false);
             var a = HlUi.Img(canvas.transform, "truck arrow", HlUi.Down, Feel.HlPalette.GovGlow, Vector2.zero, new Vector2(46f, 40f), mid);
-            arrow = a.rectTransform; arrow.gameObject.SetActive(false);
+            arrow = a.rectTransform; arrowImg = a; arrow.gameObject.SetActive(false);
         }
 
         static Image Bar(RectTransform parent, string name, Color c, float w, float h, float top)
@@ -293,8 +296,10 @@ namespace Hardlight.Runtime.Mission
             if (MissionHudText.BarkDue(sinceHit, far, clock - barkAt)) { barkAt = clock; }
             bool barking = clock - barkAt < MissionHudText.HitWindow + 0.5f && barkAt > -50f && far;
             if (barkRoot.gameObject.activeSelf != barking) barkRoot.gameObject.SetActive(barking);
+            // playtest 2026-11-21: the arrow also leads a pilot who has wandered off back to a quiet truck (cyan), red only while it is under fire
             bool showArrow = false;
-            if (barking && cam != null) showArrow = PlaceArrow(cam, new Vector3(t.X, t.Y + 2f, t.Z));
+            if (MissionHudText.ArrowDue(barking, far, r.Delivered) && cam != null) showArrow = PlaceArrow(cam, new Vector3(t.X, t.Y + 2f, t.Z));
+            if (showArrow) arrowImg.color = barking ? Feel.HlPalette.GovGlow : ConvoyLook.Cyan;
             if (arrow.gameObject.activeSelf != showArrow) arrow.gameObject.SetActive(showArrow);
         }
 
