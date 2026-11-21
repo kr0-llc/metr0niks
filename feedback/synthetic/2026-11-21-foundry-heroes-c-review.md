@@ -36,3 +36,38 @@ Reviewer, 2026-11-21. Branch `claude/foundry-heroes-c`, tip 0480f9ce, base 8acd3
 ## Not checked (no Unity)
 
 EditMode run of the 6 new tests and the two pins, the 3,922 count, any capture. The verifier owns these. Round 1 of 3.
+
+## Round 2 (reviewer, 2026-11-21; diff f67ca63f..09ffcb36, art binaries skipped)
+
+`npm test`: pass (exit 0). No Unity run; the EditMode counts, pins and budget numbers are the implementer's batch results (BOARD fix pass note); the verifier re-runs them.
+
+**Verdict: pass with 1 must-fix (docs). No code must-fix.**
+
+### Round 1 items
+1. s13 O2 (city-planning): rewritten to the as-built site. Closed, but see must-fix A.
+2. BOARD plan item 4: marked "As built", points at the fix pass note. Closed.
+3. Corridor clearing: now a height cap (CorridorCap 18 in `FurnaceSightCorridors`, WorksHaloCap 24 in `FurnaceHalo`), no card moves; test asserts the caps, that low cards stand in the corridor, that the halo-off layout is identical in position, and that every K25 sight line clears the 18 m cap. Closed (look still needs the verifier's orbit and (130, 260) captures, listed in the README).
+4. Per-slice outskirts asserts: A, B, cables north; C footprints and corridor west. Closed.
+5. Fun risk, west road: (130, 400) added as a K25 point; open point (a) on BOARD for kr0. Carried, not a blocker.
+6. Downcomer: two supports (t 0.4, 0.72), span <= 30 m asserted, supports clear the frame columns. Closed.
+7. Stale comment: fixed ("over the gap to the main"). Closed.
+8. Proposals: "Smelter skin" confirmed as the owed line. Closed.
+
+### Checked and fine
+- **View only.** No file under `Sim/`, `Gen/`, `Net/`, `Core/`; protocol 33; no hashed state. Fixed constants, no Rng, clock or Unity state at build. No determinism risk.
+- **Pins.** `SliceAPin` 0xf47989e6fd8d4c50 and `SliceABPin` 0x842d8bc4e85ae840 untouched; `GasPlant` appended after the slice C parts.
+- **Budget.** Slice C cap 5,000 -> 7,000; part caps 2,500 + 1,800 + 700 + 2,000 asserted to sum to it; built 6,228; A-D cap 26,900 -> 28,900 (slice D's 6,000 unchanged). TDD s11 row updated. Draws +0, materials +0.
+- **Sky dip is Foundry-only.** `SkyDip(want, heroes)` where `want` already requires `HlFogRules.IsFoundry`; zero off the Foundry, with the heroes off, with `WorksHaloOn` off, and on `OnDestroy`. Shader multiplies by `step(0.0001, y)`, so a zero vector is a no-op. Test covers all three zero cases and the four K25 bearings inside the full-dip core.
+- **Fog.** `HlStreetFog` is drawn only when `FogShown(..., foundry)`, so the Undercity cannot see the warm-past-edge change; inside the grid `eu` is 0, so the in-play fog is identical. C# twin `WarmPastEdge` is linear in the same `eu` as the shader; source-string test pins the shader line. Fine.
+- **Rain reach.** `GroundAhead` feeds only the rain box placement in `HlWeather` (view). At the rest pitch (12) the chase camera's 55 m is under the 60 m cap and the test pins it. No gameplay read.
+- **Yaw-sweep K25 for the gas plant** is the stricter form (every vertex, every yaw within +-30 degrees of its bearing that puts it in the panel's columns, 16:9 and 16:10) and is asserted. Sound; the K25 text in s13 states it.
+
+### Must fix (docs)
+A. **s13 O2 numbers disagree with the code** (`design/city-planning.md`): it says corridor cards "stop at 20 m" and halo cards "at 36 m"; code and BOARD say `CorridorCap = 18`, `WorksHaloCap = 24`. Correct O2 to 18 and 24 (implementer, one line).
+
+### Should fix
+B. **Rain "unchanged" holds only near rest pitch.** Between about 8.6 and 11.5 degrees of pitch (the start pitch 5 easing to 12), the old ground point was 55-76 m out; it is now capped at 60, so the rain box sits a little nearer during that ease. View only and harmless; make the BOARD/TDD wording "unchanged at rest pitch" or add one assert at pitch 9.
+C. **Yaw-sweep window is assumed, not checked.** `WorstUnderPanel` sweeps +-30 degrees; it covers the panel columns only if `PanelHalfX` maps to under about 30 degrees of yaw from the shoulder camera. Add an assert that the sweep's end yaws put the point outside the columns, so a wider panel later cannot pass silently.
+D. **Heroes at the panel's edge columns** (logged, not asserted): chimney 7 px and furnace 4 px into the panel from (130, 400) when the camera is not turned toward them. Within K25 as written; keep it in BOARD open point (a) for kr0 so it is decided, not forgotten.
+
+Round 2 of 3.
