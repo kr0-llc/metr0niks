@@ -29,3 +29,24 @@ Reviewer, 2026-11-21, round 1 of 3. Branch `claude/foundry-industrial-huge`, tip
 ## Hand-back
 
 Implementer: items 2, 5, 6 (and the nit). Art-director or lander: item 1. Tech-artist: item 3 before verification. Architect and city-planner: item 4 before slice B. Round 2 needs only the pipe-end geometry and its test, the leak test, and a green `npm test`.
+
+## Round 2 (reviewer, 2026-11-21)
+
+Tip 900c20cc (fix commit f00ea59c, main d7b36c5b merged). Read `git diff origin/main...HEAD` outside `art/`. No Unity run; `npm test` exit 0.
+
+**Verdict: OK to verify. No must-fix.**
+
+- **Round 1 must-fix closed.** (1) `npm test` passes; CANON is current; no `Temp.meta` tracked. (2) Each pipe and the line turn north at their own elbow, with a cross trestle at z 532.5, into the stack shell to z 541. `PipeRun_BothEnds_MeetTheirStructures_InXAndZ_WithATrestleUnderEach` asserts both ends in x, z and height, the whole end disc inside `StackR`, the first trestle within 4 m of the elbows and the cross trestle's free span under 8 m. The TDD s9 text matches.
+- **Should-fix closed.** (3) Outskirts keep-out (footprint plus 20 m) and the 60 m north cap on ring 1 (`side == 1` is north, checked). The test runs 5 seeds, shows the rule bites with heroes off (`clashesOff > 0`), and pins the heroes-off layout byte for byte. (5) Leak test: 5 off/on toggles, a kitwalls re-mount, and a drop. (6) `look heroes` shows in Describe, Tab completion, help and the error text; `DevConsoleTests` covers it. The doc nit (item 4 of round 1, "no Gen or Sim reference") is not checked; cosmetic.
+- **Boundary.** No path under `Sim/`, `Gen/`, `Core/` or `Net/` differs from main. Protocol 32 needs no bump (view only). The builder has no Random or clock call. The outskirts rebuild on a heroes toggle reads only view switches.
+- **Shader (HlInkOutline).** One float add on a plain global (`el = dir.y + _HlHighFog.w`). It adds no keyword, variant or texture, so it is safe on WebGL2. `w` is set only in `HlLook.ApplyHigh` under `HighEaseOn && IsFoundry`, and it is 0 up to 20 m over the street, so the Undercity sky skyline at street height is unchanged. Normal Foundry play moves it very little: the chase and top-down cameras top out at about 27 to 35 m, a drop of at most 0.017 in elevation. The `HardlightStreetFogTests` source pin was updated on purpose and still asserts both the xyz and the SetGlobal lines.
+
+### Follow-ups (not blocking)
+
+1. **No test that `w` stays 0 off the Foundry.** The Undercity guarantee rests on the `IsFoundry` gate alone. Implementer: add an assert to an existing HlLook high-fog test that `Shader.GetGlobalVector("_HlHighFog").w == 0` with an Undercity raid at camera height 200.
+2. **A stale global.** If HlLook is destroyed while high over the Foundry, `w` stays set until the next HlLook starts (`dropApplied = -1` forces a write then). xyz had the same issue before this change. Low risk.
+3. **Night fog on the heroes.** Whether `HlFogRules.EdgeCover` reaches the F material on the heroes is still unverified (round 1 item 3). Verifier: check it in the night captures.
+4. **s13 vs the BOARD plan (round 1 item 4)** does not block slice A: slice A follows the BOARD plan, and the stack move to x 102 is recorded there. Architect and city-planner: reconcile s13 O1/D2/K21 with slice A as built before slice B is planned.
+5. **Test smell.** `CardBoxes` in `HardlightOutskirtsTests` fills a static `tops` list as a side effect. It works; tidy it when that file is next touched.
+
+Round 2 of 3. Hand to the verifier.
